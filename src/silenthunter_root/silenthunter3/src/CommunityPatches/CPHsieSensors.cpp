@@ -53,7 +53,7 @@ int TorpedoPistol(int tube)
 {
     char* tdc = TDC();
     char* ts = tdc ? *(char**)(tdc + 0x2c) : 0;             // CTDC::m_pTubes
-    if (!ts || tube < 0)
+    if (!ts || tube < 0 || tube >= *(int*)(ts + 0xb0))      // (AimGun's own `index < count`; the patch reads past it)
         return 0;
     char* tubes = *(char**)(ts + 0xac);                     // CTubeSystem::m_pTubes (STube, 0x38 bytes)
     char* torp = tubes ? *(char**)(tubes + tube * 0x38) : 0;

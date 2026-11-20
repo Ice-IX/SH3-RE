@@ -55,6 +55,14 @@ bool FuelLow()
 
 namespace cp
 {
+namespace radio
+{
+bool MenuStringExists(int id)
+{
+    return g_MenuStrings.GetString(id) != 0;
+}
+} // namespace radio
+
 namespace hooks
 {
 
@@ -82,6 +90,10 @@ int BdUReply(int id, void* sim, int neutral, int allied, int axis)
         if (!s || !*s)
             r = 4837;
     }
+    // A menu file without H.sie's strings (e.g. the stock one): GetString(r) would be 0, which the caller
+    // passes to ShowRadioMessage; keep the vanilla answer then.
+    if (!radio::MenuStringExists(r))
+        return id;
     return r;
 }
 

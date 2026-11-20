@@ -48,6 +48,8 @@ class OrdersQueue                           // sh3commands/InOutCmd/AI_SM_Action
 public:
     static void Report(int station, int msg, int type, float value);   // 0x516b20
 };
+class CMenuStrings { public: virtual char* GetString(int i); };   // menubase/menuruntime.h
+extern CMenuStrings g_MenuStrings;          // 0x566058 (menubase.cpp)
 
 namespace
 {
@@ -127,8 +129,12 @@ unsigned MinuteOfDay()
 }
 
 // H.sie V16B1: hsie.helper.report (0x637000 / 0x6371d4)
+// The patches' messages (48xx) are GWX menu strings: a menu file without the id (GetString 0 past its last
+// string) would make OrdersQueue::Report's sprintf take a NULL format, so such a report is dropped.
 void Report(int station, int msgId, float value)
 {
+    if (!g_MenuStrings.GetString(msgId))
+        return;
     OrdersQueue::Report(station, msgId, -1, value);
 }
 
@@ -314,13 +320,20 @@ namespace gwx
 // TEMPORARY (GWX-DLL compatibility): mgr->Action(dt) (virtual slot 9, thiscall) made from the kept call, so
 // that the return address SH3Collisions.act compares is 0x4d741f.  Registers as at the original site:
 // ecx = mgr, eax = its vtable, dt pushed.  Remove with KEPT_SITES; see docs/community-patches/PLAN.md.
+// The kept code is `call [eax+24h]` (Action is thiscall: the callee pops dt) followed by `ret`.  So we JUMP to
+// it with our own return address pushed BELOW dt: the callee then pops dt, and the kept `ret` returns to
+// `done`.  (Calling it instead put a second return address between dt and the callee's, so the callee
+// popped that one and the kept `ret` returned to dt's bits: a crash at address 0 on the first game frame.)
 void SceneActionCall(void* mgr, float dt)
 {
     __asm {
         mov ecx, mgr
         mov eax, [ecx]
+        lea edx, done
+        push edx
         push dt
-        call cp_gwx_SceneActionCall
+        jmp cp_gwx_SceneActionCall
+    done:
     }
 }
 } // namespace gwx

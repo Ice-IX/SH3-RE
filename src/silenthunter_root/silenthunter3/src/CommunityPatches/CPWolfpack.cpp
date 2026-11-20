@@ -82,9 +82,10 @@ int WolfpackContactReply(int id)
     HsieSaved* s = core::Saved();
     if (!s->bduPendingReply)
         return id;
-    id = s->bduPendingReply;
+    int pending = s->bduPendingReply;
     s->bduPendingReply = 0;
-    return id;
+    // a menu file without H.sie's strings: GetString(pending) would be 0 (ShowRadioMessage dereferences it)
+    return radio::MenuStringExists(pending) ? pending : id;
 }
 
 // H.sie V16B1: the report interval (hook 0x492a8d): hourly (55 min) instead of every 12 h; the gap is

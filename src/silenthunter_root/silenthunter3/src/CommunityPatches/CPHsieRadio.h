@@ -32,6 +32,9 @@ struct BdUInput {
 // The string id to show; *lastTonnage is H.sie's tonnage memory (saved crew record 1 "Grad").  Only the
 // answers 0x1065 / 0x1066 change; 0x1067 ("return to base") and every other id are returned unchanged.
 int  BdUReplyOf(const BdUInput& in, int* lastTonnage, const RadioRng& rng);
+// Game accessor (CPHsieRadio.cpp): the menu string exists (GetString(id) != 0; ids at or beyond the last
+// string of the language's _menu.txt give 0, which ShowRadioMessage would dereference).
+bool MenuStringExists(int id);
 } // namespace radio
 
 namespace wolfpack
