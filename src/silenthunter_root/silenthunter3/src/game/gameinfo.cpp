@@ -15,6 +15,15 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #include <io.h>
 #include <direct.h>
 #include "gameinfo.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
+#include "../CommunityPatches/CPStieblerCmd.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_PATROL_READ(endYear, flotilla)
+#define CP_DATED_REPORT_25B                 DatedCrewReport
+#define CP_FIDO_KIND(kind)
+#define CP_FIDO_AFTER_CONTACTS()
+#endif
+#line 18
 extern const float g_gi52dea4 = -1000.0f;   // FITTED (fableL19): the object's plain .rdata is one -1000.0f at 0x52dea4 that no code reads, in front of CMsgRecord's vftable 0x52dea8 (as ContactSettings.obj's 0x52a758 and four more objects': MisContacts.h's kContactUnknown, a named header constant whose uses fold); external linkage keeps it emitted
 // sh3.exe globals of other TUs used below
 extern char g_reportIdx[200];       // 0x566898  crew report -> message slot (-1: none; CheckTorpedoReports)
@@ -2918,7 +2927,7 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
         m_patrols[career][idx].m_realMin = g_patrolsIni.GetPrivateProfileInt(section, "RealMin", 0);
         m_patrols[career][idx].m_startLocation = g_patrolsIni.GetPrivateProfileInt(section, "StartLocation", 0);
         m_patrols[career][idx].m_endLocation = g_patrolsIni.GetPrivateProfileInt(section, "EndLocation", 0);
-        m_patrols[career][idx].m_5f3c = g_patrolsIni.GetPrivateProfileInt(section, "Flotilla", 0);
+        m_patrols[career][idx].m_5f3c = g_patrolsIni.GetPrivateProfileInt(section, "Flotilla", 0); CP_PATROL_READ(m_patrols[career][idx].m_endYear, m_patrols[career][idx].m_5f3c)   // (community-patch build: stiebler.null_grid_fix)
         if (own)
             UpdateFlotillaBase(career, idx);
         m_patrols[career][idx].m_048 = g_patrolsIni.GetPrivateProfileInt(section, "SubType", 0);
@@ -4959,6 +4968,20 @@ void CGameInfo::CheckDamageReports(int kind, int side, CGameSimView *sim, bool f
     }
 }
 
+#ifdef CP_ENABLED   // community-patch build: DatedCrewReport with the text Stiebler's Fido hook may replace (0x25b)
+__forceinline void DatedCrewReportFido(CGameInfo *gi, CGameSimView *sim, int strId, int cat, int msg,
+                                       long date, long time)
+{
+    char text[256];
+    text[0] = 0;
+    sprintf(text + strlen(text), "%s", cp::hooks::FidoHullReportText(sim->m_getString(strId)));
+    if (text[0] && gi->IsCrewSlotFilled(cat)) {
+        sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0));
+        gi->QueueMessage(cat, msg, date, time);
+    }
+}
+#endif
+#line 4129
 // Hull damage crew reports (texts 0x25a..0x25e). Each report is the log book + crew
 // message sequence of CrewReport, with the date taken once at the start; the `new` is
 // that of the inlined report helper, gameinfo.cpp line 4639 (hence the literal).
@@ -4974,10 +4997,10 @@ void CGameInfo::CheckHullReports(int side, CGameSimView *sim, bool flag)
             } else if (m_1fead3) {
                 DatedCrewReport(this, sim, 0x25d, 1, 0, date, time);
             } else if (m_1fea9c) {
-                DatedCrewReport(this, sim, 0x25b, 4, 0, date, time);
+                CP_DATED_REPORT_25B(this, sim, 0x25b, 4, 0, date, time);   // (community-patch build: stiebler.air_torpedo_fido)
             }
         } else if (m_1fea9c) {
-            DatedCrewReport(this, sim, 0x25b, 4, 0, date, time);
+            CP_DATED_REPORT_25B(this, sim, 0x25b, 4, 0, date, time);       // (both: one call site in sh3.exe)
         }
     } else if (m_1fead4) {
         DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
@@ -5008,7 +5031,7 @@ void CGameInfo::UpdateMonitoring(int *msg, CGameSimView *sim, bool damage, int a
     dmgA = 0;
     dmgB = 0;
     type = 0;
-    CheckContactsInRange(sim, side);
+    CheckContactsInRange(sim, side); CP_FIDO_AFTER_CONTACTS()   // (community-patch build: stiebler.air_torpedo_fido)
     if (m_1fea8c) {
         if (m_1fea98 > 0) {
             if (*msg < 0x3e || *msg > 0x42)
@@ -5017,9 +5040,9 @@ void CGameInfo::UpdateMonitoring(int *msg, CGameSimView *sim, bool damage, int a
         } else {
             int kind = m_1fead0 ? 1 : (m_1fead1 ? 2 : 0);
             if (*msg < 0x39 || (*msg > 0x3d && m_1fead5))
-                CheckDamageReports(kind, side, sim, m_1fead5);
+                CP_FIDO_KIND(kind) CheckDamageReports(kind, side, sim, m_1fead5);   // (community-patch build: stiebler.air_torpedo_fido)
             else if (side && m_1fea94 && !m_1fea80)
-                CheckDamageReports(kind, side, sim, m_1fead5);
+                CP_FIDO_KIND(kind) CheckDamageReports(kind, side, sim, m_1fead5);   // (both calls: one call site in sh3.exe)
             *msg = 0x39 + ReportVariant(a3, side);
         }
     } else if (!HasUnseenEnemyContacts()) {

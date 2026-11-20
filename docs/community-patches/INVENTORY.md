@@ -60,33 +60,33 @@ file / function at the main hook (MATCH unless marked **DIFF**); section = where
 ### H.sie V16B1 (sh3.exe layer 1, plus hsie.act, CameraBehavior, SH3Collisions, EnvSim, SH3Sim parts)
 | id | H.sie's name | GWX | where | source home | section |
 |---|---|---|---|---|---|
-| hsie.realistic_repair | Realistic Repair Times | on, factor 60 | exe | SH3/Pages/PageBarracks.cpp CPageBarracks::FormatHours, Decay | H.sie A |
-| hsie.wo_range_inaccuracy | WO Range Inaccuracy | on | exe | sh3commands/InOutCmd/MisCmd.cpp MisCmd::ReportContact | H.sie A |
-| hsie.wp_range_inaccuracy | WP Range Inaccuracy | on | exe | Mission/MisTDC.cpp CTDC::Observe | H.sie A |
-| hsie.snorkelling | Snorkelling Fix | off (ini winds 10/15) | exe | game/scene.cpp CGameSim::Action (per-second dispatcher) | H.sie C |
-| hsie.periscopes (+ hsie.periscope_vibration) | Periscopes Fix | off (4.5 / 7 kn) | exe + CameraBehavior.act (blur) | scene.cpp dispatcher; CameraBehavior CCameraEffects | H.sie C, DLL |
-| hsie.hydrophone_fix | Hydrophone Fix | off | exe | Sensors/Sensors.cpp UpdateSensorStates, Mission/MisUnits.cpp IsGunManned, CrewAI.cpp CSpeedTask::Update, dispatcher | H.sie A, C |
-| hsie.fog_warning | Fog Warning | on | exe | scene.cpp dispatcher | H.sie C |
-| hsie.crashdive_blues | CrashDive Blues Bugfix | on | exe | scene.cpp dispatcher | H.sie C |
-| hsie.external_torpedo_reload | External Torpedo Reload | on | exe + SH3Sim.act | sh3commands/SH3Commands.cpp SH3Commands::Action; dispatcher; SH3Sim wpn_SubTorpedoSys::Reload (**DIFF**) | H.sie A, C, DLL |
-| hsie.internal_torpedo_reload | Internal Torpedo Reload | on, 16 m | exe + SH3Sim.act | dispatcher (messages); SH3Sim Reload (**DIFF**) | H.sie C, DLL |
-| hsie.move_1wo_to_bridge | Move 1WO to bridge | on | exe | dispatcher | H.sie C |
-| hsie.oxygen_supply | Oxygen supply Fix | on, sliders 2.0 / 2.5 | exe | PageBarracks.cpp UpdateWatch, Decay; dispatcher | H.sie A, C |
-| hsie.u_tanker | U-Tanker Fix | on | exe (+ reads SH3Sim internals) | SH3/Pages/CareerUtils.cpp CountCrewGrades, PageFinal.cpp CPageFinal::Message | H.sie A |
-| hsie.bdu_messages | BDU Messages | on | exe | Menu/RadioReports.cpp CRadioReports::Update | H.sie B |
-| hsie.war_news | War News Fix | on | exe | Mission/CampaignRadioMessages.cpp CRadioMessageList::Update | H.sie A |
-| hsie.radar_fix | Radar Bugfix | on | exe | Mission/CrewAI.cpp CWeaponStations::Aim | H.sie A |
-| hsie.wolfpack (+ hsie.wolfpack_sensor) | Wolfpack Mod | on | exe + SH3Sim.act (+ Campaign_SCR.mis units, AI_Sensors_WP.dat) | RadioReports.cpp Update / SendContactReport; MisUnits.cpp DistanceToPlayer; SH3Sim cmdr_AIFight::Detect (**DIFF**) | H.sie B, A, DLL |
-| hsie.wolfpack_less_reports | Wolfpk less contact reports | on | exe | (wolfpack state machine) | H.sie B |
-| hsie.torpedo_failure | Torpedo Failure Fix | off (ini rates) | exe | sh3commands/InOutCmd/SubCmd.cpp SubCmd::AimGun | H.sie A |
-| hsie.diesel_damage | Diesel Damage Fix | off | exe | dispatcher | H.sie C |
-| hsie.night_vision | Night Vision Fix | off (0.5) | EnvSim.act (movable to exe) | EnvSim FogTable / exe fog consumers | DLL |
+| hsie.realistic_repair | Realistic Repair Times | on, factor 60 | exe | SH3/Pages/PageBarracks.cpp CPageBarracks::FormatHours, Decay: **implemented** (WP4, CPHsieCrew.cpp; WP4.md) | H.sie A |
+| hsie.wo_range_inaccuracy | WO Range Inaccuracy | on | exe | sh3commands/InOutCmd/MisCmd.cpp MisCmd::ReportContact: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
+| hsie.wp_range_inaccuracy | WP Range Inaccuracy | on | exe | Mission/MisTDC.cpp CTDC::Observe: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
+| hsie.snorkelling | Snorkelling Fix | off (ini winds 10/15) | exe | game/scene.cpp CGameSim::Action (per-second dispatcher): **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie C |
+| hsie.periscopes (+ hsie.periscope_vibration) | Periscopes Fix | off (4.5 / 7 kn) | exe + CameraBehavior.act (blur) | scene.cpp dispatcher; CameraBehavior CCameraEffects: **implemented** (WP5, CPHsieSensors.cpp, vibration in the exe through WP3's post effect; WP5.md) | H.sie C, DLL |
+| hsie.hydrophone_fix | Hydrophone Fix | off | exe | Sensors/Sensors.cpp UpdateSensorStates, Mission/MisUnits.cpp IsGunManned, CrewAI.cpp CSpeedTask::Update, dispatcher: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A, C |
+| hsie.fog_warning | Fog Warning | on | exe | scene.cpp dispatcher: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie C |
+| hsie.crashdive_blues | CrashDive Blues Bugfix | on | exe | scene.cpp dispatcher: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie C |
+| hsie.external_torpedo_reload | External Torpedo Reload | on | exe + SH3Sim.act | sh3commands/SH3Commands.cpp SH3Commands::Action; dispatcher; SH3Sim wpn_SubTorpedoSys::Reload (**DIFF**); exe part **implemented** (WP5, CPHsieReload.cpp + CPHsieSensors.cpp; WP5.md) | H.sie A, C, DLL |
+| hsie.internal_torpedo_reload | Internal Torpedo Reload | on, 16 m | exe + SH3Sim.act | dispatcher (messages); SH3Sim Reload (**DIFF**); exe part **implemented** (WP5, CPHsieReload.cpp; WP5.md) | H.sie C, DLL |
+| hsie.move_1wo_to_bridge | Move 1WO to bridge | on | exe | dispatcher: **implemented** (WP4, CPHsieCrew.cpp; WP4.md) | H.sie C |
+| hsie.oxygen_supply | Oxygen supply Fix | on, sliders 2.0 / 2.5 | exe | PageBarracks.cpp UpdateWatch, Decay; dispatcher: **implemented** (WP4, CPHsieCrew.cpp; WP4.md) | H.sie A, C |
+| hsie.u_tanker | U-Tanker Fix | on | exe (+ reads SH3Sim internals) | SH3/Pages/CareerUtils.cpp CountCrewGrades, PageFinal.cpp CPageFinal::Message: **implemented** (WP4, CPHsieCrew.cpp; WP4.md) | H.sie A |
+| hsie.bdu_messages | BDU Messages | on | exe | Menu/RadioReports.cpp CRadioReports::Update: **implemented** (WP6, CPHsieRadio.cpp; WP6.md) | H.sie B |
+| hsie.war_news | War News Fix | on | exe | Mission/CampaignRadioMessages.cpp CRadioMessageList::Update: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
+| hsie.radar_fix | Radar Bugfix | on | exe | Mission/CrewAI.cpp CWeaponStations::Aim: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
+| hsie.wolfpack (+ hsie.wolfpack_sensor) | Wolfpack Mod | on | exe + SH3Sim.act (+ Campaign_SCR.mis units, AI_Sensors_WP.dat) | RadioReports.cpp Update / SendContactReport; MisUnits.cpp DistanceToPlayer; SH3Sim cmdr_AIFight::Detect (**DIFF**); exe part **implemented** (WP6, CPWolfpack.cpp; WP6.md; markers WP3) | H.sie B, A, DLL |
+| hsie.wolfpack_less_reports | Wolfpk less contact reports | on | exe | (wolfpack state machine): **implemented** (WP6, CPWolfpackCalc.cpp; WP6.md) | H.sie B |
+| hsie.torpedo_failure | Torpedo Failure Fix | off (ini rates) | exe | sh3commands/InOutCmd/SubCmd.cpp SubCmd::AimGun: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie A |
+| hsie.diesel_damage | Diesel Damage Fix | off | exe | dispatcher: **implemented** (WP5, CPHsieSensors.cpp; WP5.md) | H.sie C |
+| hsie.night_vision | Night Vision Fix | off (0.5) | EnvSim.act (movable to exe) | EnvSim FogTable / exe fog consumers: exe form **implemented** behind `NightVisionInExe` (WP5, CPHsieSensors.cpp: scene fog via WP3, Sensors.cpp; WP5.md) | DLL |
 | hsie.bad_weather | Bad Weather Fix | switch on, **no effect** (hooks removed by Stiebler's EnvSim) | EnvSim.act | EnvSim SEnvMgr::Animate (**DIFF**) | DLL |
 | hsie.weather_timer_random | (part of Bad Weather Fix: random first weather period) | active (no switch) | EnvSim.act | SEnvMgr::Animate (**DIFF**) | DLL |
 | hsie.battery_min_drain | Battery Discharge Bugfix | active (no switch) | SH3Sim.act | unit_Submarine::vf42 (**DIFF**) | DLL |
 | hsie.collision_damage | Ship Collision Damage Fix | factor 8 (no switch) | SH3Collisions.act | ColisionableObject::HitDamage (**DIFF**) | DLL |
-| hsie.pistol_switch_all_tubes | Torpedo Pistol Switch BugFix | active (no switch) | exe | SubCmd::ExecuteCmd -> CTDC::SetTorpedoFlag | H.sie A |
-| hsie.version_string | (version "v 1.6B1" in the main menu) | active | exe | SH3/Pages/PageMain.cpp CPageMain::SaveScrollOrigin | H.sie A |
+| hsie.pistol_switch_all_tubes | Torpedo Pistol Switch BugFix | active (no switch) | exe | SubCmd::ExecuteCmd -> CTDC::SetTorpedoFlag: **implemented** (WP5, CPHsieSensorsCalc.cpp; WP5.md) | H.sie A |
+| hsie.version_string | (version "v 1.6B1" in the main menu) | active | exe | SH3/Pages/PageMain.cpp CPageMain::SaveScrollOrigin: **implemented** (WP4, CPHsieCrew.cpp; WP4.md) | H.sie A |
 | hsie.large_address_aware | 4GB-Patch (selector) | set | build (link flag) | - | GWX / headers |
 | hsie.act_ini_loader | hsie.ini parameters | active | hsie.act | new loader (communitypatches.ini): **implemented** (WP1, CommunityPatches/CommunityPatches.cpp + GwxCompat.cpp; hsie.act skipped) | DLL |
 | helpers | per_second_gate, dispatcher, weather_snapshot (CGameSim::IsInRange rewrite), state_init (LoadScene), report, day_number, random, range_round, marker_units, savegame_store, telegraph_cap, sh3sim_base | - | exe (+SH3Sim) | game/scene.cpp etc.: **implemented** (WP3, CommunityPatches/CPHsieCore.cpp + CPHsieCoreCalc.cpp, state CommunityPatchState.h, hooks CPHooks.h; sh3sim_base is GWX's SH3Sim -> CP_SHARED.sh3simBase); docs/community-patches/WP3.md | H.sie A, B, C, DLL |
@@ -102,7 +102,7 @@ file / function at the main hook (MATCH unless marked **DIFF**); section = where
 | stiebler.reduce_ship_sighted | Reduce 'Ship Sighted' mod (warning dialog box) | on | exe | MisCmd.cpp MisCmd::CheckClosestContacts | Stiebler B |
 | stiebler.change_patrol_grid | Change Patrol Grid mod | on (switch unread) | exe | input.cpp CGameInput::PutChar, menucontrols.cpp MenuButton::Action, per-second dispatch | Stiebler A |
 | stiebler.minimum_tc | Minimum TC fix | on, 128 (gated by switch 5) | exe | input.cpp PutChar, scene.cpp CGameSim::Action end | Stiebler A |
-| stiebler.bdu_message_improvement | BdU message improvement | on (patch-time) | exe | RadioReports.cpp CRadioReports::Update (H.sie code) | H.sie B |
+| stiebler.bdu_message_improvement | BdU message improvement | on (patch-time) | exe | RadioReports.cpp CRadioReports::Update (H.sie code): **implemented** as an option (WP6, CPHsieRadioCalc.cpp; WP6.md) | H.sie B |
 | stiebler.null_grid_fix | Null Grid Fix | on | exe | CareerUtils.cpp UpdateCareerStatus, gameinfo.cpp ReadPatrolsFile, MisEvTrigObj.cpp UpdatePatrolOrders | Stiebler A |
 | stiebler.weather_meter | Weather Meter | on | exe | SH3/Pages/PageLayout.cpp CPageLayout::Update47ce20 | Stiebler B |
 | stiebler.air_torpedo_fido (+ speech) | Air Torpedo (Fido) | off | exe + SH3Sound.act | game/gameinfo.cpp CheckHullReports, UpdateMonitoring | Stiebler A, DLL |
@@ -342,6 +342,8 @@ Shared helpers come first, then the features.
 - open questions: why H.sie skipped 0x63f000-0x63f0ff (reserved for something not in this image?).
 
 #### hsie.version_string
+- status: **implemented** (WP4): PageMain.cpp `CP_MAIN_VERSION` -> `cp::hooks::MainVersionLabel` (keys VersionLabel /
+  VersionLabelSuffix; pure `VersionLabelOf`, tested); docs/community-patches/WP4.md
 - patch / author name: H.sie ("v 1.6B1" version label)
 - player effect: the main menu's version text shows "v 1.6B1" instead of "v 1.4" (vanilla menu string 213
   "v %d.%d" with the exe file version).
@@ -365,6 +367,9 @@ Shared helpers come first, then the features.
 - test idea: none needed.
 
 #### hsie.realistic_repair
+- status: **implemented** (WP4): PageBarracks.cpp ShowCategoryInfo item line / TrainItem / Decay ->
+  `cp::hooks::BarracksRepairHours`, `BarracksRepairItem`, `BarracksDecayStep` (pure `RepairHoursOf`, `RepairStepOf`,
+  tested); docs/community-patches/WP4.md
 - patch / author name: H.sie "Realistic Repair Times"
 - player effect: damaged equipment repairs take Val1 (60) times longer. The damage control page shows the
   repair time of each item as whole hours.
@@ -410,6 +415,9 @@ Shared helpers come first, then the features.
 - open questions: the "h+1, 00" rounding always adds an hour, even for exact hours. This is faithful.
 
 #### hsie.oxygen_supply
+- status: **implemented** (WP4): PageBarracks.cpp UpdateWatch -> `cp::hooks::BarracksOxygenTick` /
+  `BarracksOxygenSurfaced`, Decay -> `BarracksDecayStep` (activity 3), dispatcher `HsieOxygenFeed` (pure
+  `OxygenTickOf`, `OxygenSurfacedOf`, `O2ActivityFeedOf`, tested); deficit kept in g_crew[1] "Renown"; WP4.md
 - patch / author name: H.sie "Oxygen supply Fix"
 - player effect:
   - Submerged, the air first degrades from renewable air: it is reported as "Oxygen: NN Percent", falling
@@ -512,6 +520,10 @@ Shared helpers come first, then the features.
   - TimeComprManager+8 is the current compression (set to 1.0). The meaning is inferred.
 
 #### hsie.u_tanker
+- status: **implemented** (WP4): CareerUtils.cpp CountCrewGrades -> `cp::hooks::UTankerClearDock`; PageFinal.cpp
+  ResetAlpha -> `UTankerDockFound` / `UTankerDockCheck`, Message "Continue mission" -> `UTankerContinueMission`
+  (pure `UTankerRefusalOf`, `UTankerFuelOf`, `UTankerStoreOf`, `UTankerLoadOf`, dock tests, tested); bug fix
+  `FixUTankerDockText`; torpedoes only with GWX's SH3Sim (`CP_SHARED.sh3simBase`); WP4.md
 - patch / author name: H.sie "U-Tanker Fix" (pseudo docking at a U-tanker)
 - player effect:
   - When the end-of-patrol page finds a "base" whose name starts with "U-" within 25 km, it shows
@@ -604,6 +616,8 @@ Shared helpers come first, then the features.
     crew record's "Patrols" holds.
 
 #### hsie.wo_range_inaccuracy
+- status: **implemented** (WP5): MisCmd.cpp `CP_MISCMD_REPORT_RANGE` -> `cp::hooks::WatchOfficerRange` (pure
+  `cp::hsie::WatchOfficerRangeOf`, tested); the km bug fixed by default (`FixWOKmRounding`). WP5.md
 - patch / author name: H.sie "WO Range Inaccuracy"
 - player effect: the watch officer's spotting reports give ranges rounded to coarse steps (50 m up to 1 km,
   then 100/200/500/1000/2000 m).
@@ -628,6 +642,7 @@ Shared helpers come first, then the features.
   unit conversion in C++, or reproduce it.
 
 #### hsie.wp_range_inaccuracy
+- status: **implemented** (WP5): MisTDC.cpp `CP_TDC_OBS_RANGE` -> `cp::hooks::TdcObservedRange` (RangeRoundOf). WP5.md
 - patch / author name: H.sie "WP Range Inaccuracy" (weapons officer)
 - player effect: the range the weapons officer feeds to the TDC (auto targeting) is rounded to the same
   coarse steps, so torpedo solutions are less exact.
@@ -647,6 +662,8 @@ Shared helpers come first, then the features.
 - open questions: none
 
 #### hsie.radar_fix
+- status: **implemented** (WP5): CrewAI.cpp `CP_CREWAI_MANNED` / `CP_CREWAI_UNMAN` -> `cp::hooks::RadarStationManned`
+  / `RadarStationOff` (pure `RadarClearMannedOf`, tested). WP5.md
 - patch / author name: H.sie "Radar Bugfix"
 - player effect:
   - The station handled by CWeaponStations::Aim no longer loses its "manned/on" state when it becomes
@@ -687,6 +704,9 @@ Shared helpers come first, then the features.
   451 creates one).
 
 #### hsie.hydrophone_fix
+- status: **implemented** (WP5): MisUnits.cpp IsGunManned -> `HydrophoneStation`, Sensors.cpp `CP_SENSORS_ACTIVE` ->
+  `HydrophoneSensorActive`, CrewAI.cpp CSpeedTask::Update -> `HydrophoneFollowOrder`, dispatcher `HsieHydrophone`
+  (pure `HydrophoneStepOf`, tested). WP5.md
 - patch / author name: H.sie "Hydrophone Fix"
 - player effect: the hydrophone is deaf while the boat is near the surface or running its diesels. Follow
   orders (follow nearest sound contact / warship) are cancelled. It recovers 10 s after the condition ends.
@@ -733,6 +753,8 @@ Shared helpers come first, then the features.
   - Our names CGunTargeting/IsGunManned and CSpeedTask are misleading for these objects.
 
 #### hsie.war_news
+- status: **implemented** (WP5): CampaignRadioMessages.cpp `CP_WARNEWS_TC_STOP` (the shared tail's two copies) ->
+  `cp::hooks::WarNewsKeepTC`. WP5.md
 - patch / author name: H.sie "War News Fix"
 - player effect: campaign radio messages (war news) no longer drop time compression to 1x.
 - switch: flag[14] 0x63cf0e, GWX on
@@ -753,6 +775,8 @@ Shared helpers come first, then the features.
 - open questions: none
 
 #### hsie.external_torpedo_reload (command lockout part)
+- status: **implemented** (WP5): SH3Commands.cpp `CP_RELOAD_LOCKOUT` -> `cp::hooks::DiveCommandBlocked` (pure
+  `DiveLockoutOf`, tested); the index-0 quirk fixed by default (`FixReloadLockoutIndex`). WP5.md
 - patch / author name: H.sie "External Torpedo Reload". The state machine itself is in the per-frame routine
   (hsie-c, 0x63541e-0x6355e5).
 - player effect: while external torpedoes are being reloaded (state 1) or during the forced wait after an
@@ -798,6 +822,8 @@ Shared helpers come first, then the features.
   - Commands carrying high flag bits whose low byte matches are blocked too.
 
 #### hsie.torpedo_failure
+- status: **implemented** (WP5): SubCmd.cpp AimGun `CP_SUBCMD_AIMGUN` -> `cp::hooks::TorpedoLaunchDepth` (pure
+  `DudProbabilityOf`, tested). WP5.md
 - patch / author name: H.sie "Torpedo Failure Fix"
 - player effect: each fired torpedo may fail (a dud running deep at 25 m).
   - The probability depends on the pistol (impact or magnetic), the date (before Jun 1940, before Jun 1942,
@@ -852,6 +878,8 @@ Shared helpers come first, then the features.
   there as well.
 
 #### hsie.pistol_switch_all_tubes
+- status: **implemented** (WP5): SubCmd.cpp `CP_SUBCMD_SET_PISTOL` -> `cp::hooks::PistolAllSelectedTubes` (pure
+  `PistolAllSelectedTubesOf`, tested on a fake tube set), then vanilla's SetTorpedoFlag. WP5.md
 - patch / author name: H.sie (no option; part of the torpedo pistol handling)
 - player effect: switching the torpedo pistol (impact/magnetic) applies to every selected tube, not only to
   the first selected tube.
@@ -885,7 +913,8 @@ Shared helpers come first, then the features.
 
 #### hsie.helper.marker_units (collection of off-map marker units)
 - status: **implemented** (WP3): `cp::hooks::MarkerUnitCandidate(index, unit, x, z)` (pure `MarkerStep`, tested;
-  FixWolfpackDuplicateMarkers); the call in Mission/MisUnits.cpp is WP5's to insert
+  FixWolfpackDuplicateMarkers); called from Mission/MisUnits.cpp UpdateUnits' first unit loop, right after the
+  `DistanceToPlayer(unit)` call that the patch hooked (WP5, `CP_MISUNITS_MARKER`)
 - patch / author name: H.sie, infrastructure for the BdU / wolfpack radio features (the consumer is
   0x633cef in the SendContactReport chain, hsie-b)
 - player effect: none by itself
@@ -1046,6 +1075,8 @@ Common facts used below:
 - test idea: DayIndex(1943-05-01) == 1561; Random/Chance with an injected RNG.
 
 #### hsie.bdu_messages
+- status: **implemented** (WP6): `cp::hooks::BdUReply` (CPHsieRadio.cpp), pure `cp::radio::BdUReplyOf`
+  (CPHsieRadioCalc.cpp); hook `CP_RADIO_BDU_REPLY` in Menu/RadioReports.cpp; Fix `FixBdUHullMessage`. WP6.md.
 - patch / author name: H.sie V16B1 "BDU Messages".
 - player effect: BdU's answer to a patrol report (vanilla: one of 3 fixed answers 4197/4198/4199) becomes one of
   28 answers (4835-4862) chosen by the tonnage sunk since the previous answer, the tonnage category reached,
@@ -1113,6 +1144,8 @@ Common facts used below:
 - open questions: none for the logic. H.sie's tonnage memory is per career, not per patrol (looks unintended).
 
 #### stiebler.bdu_message_improvement
+- status: **implemented** (WP6) as the runtime option `[Stiebler] BdUMessageImprovement` inside
+  `cp::radio::BdUReplyOf`; the damaged-hull id is `BdUHullMessageId`. WP6.md.
 - patch / author name: Stiebler 4C "BdU message improvement" (congratulations by whole-patrol tonnage).
 - player effect: tonnage congratulations and tonnage-band messages are graded on the whole patrol's net
   tonnage at every patrol report instead of the tonnage since the previous BdU answer; acknowledgement odds and the
@@ -1145,6 +1178,11 @@ Common facts used below:
   base patch (they are in the same rewritten block, so treat them as part of the option).
 
 #### hsie.wolfpack
+- status: exe part **implemented** (WP6): hooks in CPWolfpack.cpp (`CP_RADIO_*` macros in Menu/RadioReports.cpp),
+  pure state machine `cp::wolfpack::StepOf` (CPWolfpackCalc.cpp); marker units WP3. Found in WP6: the
+  50-report forced launch is dead code in the cave (`cmp al,0x32` after `and eax,0x10000`): Fix
+  `FixWolfpackForcedLaunch` (default 1); the gap thresholds also abort a just-started episode (about 82 %):
+  possible fix `FixWolfpackFirstReportAbort` (default 0). SH3Sim's hsie.wolfpack_sensor stays in GWX's DLL. WP6.md.
 - patch / author name: H.sie V16B1 "Wolfpack Mod".
 - player effect: contact reports can be sent hourly (min. 55 min) instead of every 12 h; for convoys the
   reported course/speed are the values the player set on the TDC dials. Every contact report advances a
@@ -1311,6 +1349,7 @@ Common facts used below:
   duplicate already moved, so a pack may be smaller than 4.
 
 #### hsie.wolfpack_less_reports
+- status: **implemented** (WP6, `StepInput::lessReports` in `cp::wolfpack::StepOf`). WP6.md.
 - patch / author name: H.sie V16B1 "Wolfpk less contact reports".
 - player effect: a wolfpack needs 2-12 homing reports instead of 2-24 before it can attack.
 - switch: 0x63cf11 HSIE_FLAG[17], GWX 0xFF (HSIE reference image: off).
@@ -1484,6 +1523,8 @@ Conventions used below:
 ---
 
 #### hsie.diesel_damage
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsieDieselDamage` (CPHsieSensors.cpp; pure `DieselCountOf`,
+  `DieselProbabilityOf`, `DieselPerRealSecondOf`, `DieselEngineOf`, `DieselDamageOf`, tested). WP5.md
 - patch / author: H.sie V16B1 "Diesel Damage Fix".
 - player effect: running the diesels at flank on the surface can damage a diesel engine at random. The
   chance depends on throttle and on how many engines are already damaged. A hit drops TC to 1, and the
@@ -1550,6 +1591,7 @@ Conventions used below:
   PageBarracks.cpp (SwapWatch).
 
 #### hsie.hydrophone
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsieHydrophone` (pure `HydrophoneStepOf`, tested). WP5.md
 - patch / author: H.sie "Hydrophone Fix".
 - player effect: the hydrophone is deaf at or above hydrophone depth (it is out of the water or in surface
   noise) and while the diesels run. It needs 10 s of quiet submerged running before it works again.
@@ -1583,6 +1625,8 @@ Conventions used below:
 - open questions: none for this block.
 
 #### hsie.move_1wo_to_bridge
+- status: **implemented** (WP4): dispatcher entry `cp::hooks::HsieMove1WOToBridge` (pure `Move1WOZoneOf`,
+  `Move1WOSourceOf`, tested); docs/community-patches/WP4.md
 - patch / author: H.sie "Move 1WO to bridge".
 - player effect: on surfacing, if the bridge watch officer post is empty, an officer from the crew quarters
   officer posts is moved there automatically (unless the conning-tower zone is badly damaged). If the crew
@@ -1631,6 +1675,8 @@ Conventions used below:
   0x1000 distance rule is not explained.
 
 #### hsie.internal_torpedo_reload (message part)
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsieInternalReloadMessages` (CPHsieReload.cpp; pure
+  `InternalReloadMessageOf`, tested over all pairs). WP5.md
 - patch / author: H.sie "Internal Torpedo Reload".
 - player effect: if the sea is too rough at shallow depth, internal reloading pauses with a message asking to
   go deeper. When it can continue, a second message announces that reloading continues.
@@ -1661,6 +1707,8 @@ Conventions used below:
 - open questions: station number 2 is presumably the torpedo-room speaker (OrdersQueue station). Not verified.
 
 #### hsie.external_torpedo_reload (state machine)
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsieExternalReload` (CPHsieReload.cpp; pure
+  `ExtReloadStepOf`, tested: every transition, 270 s at TC 8 in 34 steps). WP5.md
 - patch / author: H.sie "External Torpedo Reload".
 - player effect: while external torpedoes are transferred, speed is limited to 1/4. Bad weather stops the
   transfer. Ordering a dive during the transfer raises an alarm: the crew needs a random 4.5-13 game minutes
@@ -1720,6 +1768,7 @@ Conventions used below:
 - open questions: station 2 as speaker (see above). The "75% rule" is in SH3Sim.act and not verified here.
 
 #### hsie.crashdive_blues
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsieCrashDiveBlues` (pure `CrashDiveEndOf`, tested). WP5.md
 - patch / author: H.sie "CrashDive Blues Bugfix".
 - player effect: when a crash dive ends, a dive-control value of the boat is set back to 0.5. The fix presumably
   ends the steep or endless diving after a crash dive.
@@ -1743,6 +1792,7 @@ Conventions used below:
 - open questions: the names of Submarine +0x438/+0x440. Someone should check them in SH3Sim.act.
 
 #### hsie.fog_warning
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsieFogWarning` (pure `FogWarningOf`, `TCCapOf`, tested). WP5.md
 - patch / author: H.sie "Fog Warning".
 - player effect: the watch officer reports when fog begins or lifts (only when the boat is at or above about
   periscope depth), and time compression above 16 is cut to 16 at that moment.
@@ -1771,6 +1821,8 @@ Conventions used below:
 - open questions: what the meaning of CMission+0x275c values other than 3 is.
 
 #### hsie.periscopes
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsiePeriscopes` (pure `PeriscopesOf`, tested); the vibration
+  flag in `CP_SHARED.periscopeVibration` for GWX's CameraBehavior and WP5's `PeriscopeVibrationActive`. WP5.md
 - patch / author: H.sie "Periscopes Fix".
 - player effect: at periscope depth, the periscope view blurs above Val18 knots (blur done by patched
   CameraBehavior.act). Above Val19 knots both periscopes are lowered.
@@ -1804,6 +1856,7 @@ Conventions used below:
 - open questions: whether SubPeriscope +0xb4 is the current or the target height (instant drop vs order).
 
 #### hsie.snorkelling
+- status: **implemented** (WP5): dispatcher `cp::hooks::HsieSnorkelling` (pure `SnorkelStepOf`, `SnorkelCapOf`, tested). WP5.md
 - patch / author: H.sie "Snorkelling Fix".
 - player effect: 20 s after snorkelling begins (diesels while deeper than 10 m), the telegraph is capped by the
   wind: <= Val20 m/s -> 0.45, up to Val21 -> 0.25, above -> 0 (stop).
@@ -1832,6 +1885,7 @@ Conventions used below:
 - open questions: the name of CGameSim+0x3d0 (the wind speed is assumed). It is in m_water.
 
 #### hsie.oxygen_supply (activity feed part only)
+- status: **implemented** (WP4): `cp::hooks::HsieOxygenFeed` (runs with OxygenSupply); docs/community-patches/WP4.md
 - patch / author: H.sie "Oxygen supply Fix" (consumption is computed in the UpdateWatch cave 0x6332dd, other
   agent).
 - player effect: crew activity raises O2 use: silent running 0.7, normal 1.0, torpedo reloading 1.3, repairs 1.5
@@ -1929,6 +1983,7 @@ Conventions used below:
 ---
 
 #### stiebler.helper.show_ok_dialog
+- status: **implemented** (WP7): `cp::stiebler::ShowOK` (CPStieblerCmd.cpp; nothing for an empty text)
 - patch / author name: Stiebler 4C, an inline idiom (not a routine).
 - player effect: shows the standard one-button message box.
 - switch: none.
@@ -1942,6 +1997,8 @@ Conventions used below:
 - test idea: none (UI).
 
 #### stiebler.helper.bdu_radio_message
+- status: **implemented** (WP7): `cp::stiebler::BdURadio` (CPStieblerCmd.cpp); the grid goes into a copy of
+  2923 (pure `GridTextOf`, tested), the string table is not modified
 - patch / author name: Stiebler 4C, shared helper of Change Patrol Grid.
 - player effect: a radio message "From: BdU" appears in the radio log (no sound).
 - switch: none.
@@ -1965,6 +2022,8 @@ Conventions used below:
 - open questions: none.
 
 #### stiebler.helper.mission_reset
+- status: **implemented** (WP7): `cp::hooks::StieblerEnterGame` (CPStieblerCmd.cpp; called in SH3/Game.cpp
+  CGame::EnterGame just before SetupSlots, i.e. before ClearSlots), which calls WP8's StieblerSimOnEnterGame
 - patch / author name: Stiebler 4C, per-mission state reset.
 - player effect: none by itself.
 - switch: always on.
@@ -1995,6 +2054,10 @@ Conventions used below:
 ---
 
 #### stiebler.change_patrol_grid
+- status: **implemented** (WP7): Shift+M in `cp::hooks::StieblerHotKey` (SH3/input.cpp PutChar), the button
+  in `MenuButtonReleased` (menubase/menucontrols.cpp MenuButton::Action), `RequestNewGrid` and the reply timer
+  `StieblerPatrolGridReply` (CPPatrolGrid.cpp), pure `GridAreaOf` / `PickGridOf` / `GridRequestOf` /
+  `GridDenyOf` / `GridReplyDueOf` / `GridTextOf` (tested). No new commands (WP7.md). State per scene (GWX)
 - patch / author name: Stiebler 4C "Change Patrol Grid" (request new patrol orders from BdU).
 - player effect: Shift+M, or the new radio-operator button "Request new patrol orders" (MnID 0x3F290006), asks
   BdU for a new grid. It works only at a depth of 10 m or less. BdU acknowledges at once (2925). About 2 game hours
@@ -2141,8 +2204,9 @@ Conventions used below:
   is taken as metres. 0x63f048 never resetting may be a bug, not a design choice.
 
 #### stiebler.minimum_tc
-- status: the call site is in place (WP3: every exit of CGameSim::Action calls `cp::hooks::MinimumTCEnforce`, a
-  stub in CPStieblerCmd.cpp that WP7 fills in)
+- status: **implemented** (WP7): toggle in `cp::hooks::StieblerHotKey` ('N', SH3/input.cpp PutChar),
+  `MinimumTCEnforce` (CPStieblerCmd.cpp, called by WP3 at every exit of CGameSim::Action), pure `MinimumTCOf`
+  (tested); keys MinimumTC, MinimumTCValue, FixMinimumTCGate. Toggle reset per scene (GWX, WP3.md)
 - patch / author name: Stiebler 4C "Minimum TC" (Shift+N).
 - player effect: Shift+N toggles a "minimum time compression" mode and shows 4997 "Minimum Time Compression
   switched ON (min. 128)" or 4998 "... OFF". While it is ON (and flag 5 is on), the game raises the time compression
@@ -2191,6 +2255,11 @@ Conventions used below:
 - open questions: whether Stiebler meant flag 7 (the coupling to flag 5 may be an error in his switch table).
 
 #### stiebler.surrender
+- status: **implemented** (WP7): `cp::hooks::SurrenderArm` (call in MisCmd.cpp: WP5), `SurrenderPatrolReport`
+  (RadioReports.cpp: WP6), `StieblerCmdSceneFrame` (the countdown, called by WP3), `SurrenderFinalText` /
+  `SurrenderFinalCrew` (PageFinal.cpp: WP4), all in CPStieblerCmd.cpp; pure `ScuttleDueByMinuteOf` /
+  `ScuttleDueByTimeOf` / `SavedByUboatOf` / `SurvivorSplitOf` (tested). No MenuStaticText::Draw hook: the
+  final page texts are copies (bug 1 not reproduced)
 - patch / author name: Stiebler 4C "Surrender option" (abandon / scuttle the boat). The trigger part is
   documented by stiebler-b as stiebler.surrender_option (hooks 0x513ac2 / 0x513cea).
 - player effect: the radio operator's "Abandon" button (vanilla CMD_Report_nearest_radio_contact, MnID
@@ -2318,6 +2387,10 @@ Conventions used below:
   The code does not change it, and Stiebler's documentation would tell whether the career should continue.
 
 #### stiebler.null_grid_fix
+- status: **implemented** (WP7): `cp::hooks::NullGridPatrolRead` (game/gameinfo.cpp ReadPatrolsFile),
+  `NullGridName` (call in CareerUtils.cpp: WP4), `NullGridOrder` (Mission/MisEvTrigObj.cpp UpdatePatrolOrders;
+  a heap copy, hazards 2/3 not reproduced), all in CPPatrolGrid.cpp; pure `NullGridYearClassOf` /
+  `NullGridFlotillaOf` / `NullGridPickOf` (tested); FixNullGridPatrolData
 - patch / author name: Stiebler 4C "Null Grid Fix".
 - player effect: after a flotilla / base transfer, vanilla gives the next patrol the order "NULL" (no patrol grid).
   With the fix the patrol gets a random grid that suits the year, the flotilla and the boat type.
@@ -2419,6 +2492,10 @@ Conventions used below:
   g_crew[1] is ever populated.
 
 #### stiebler.air_torpedo_fido
+- status: **implemented** (WP8): `cp::hooks::FidoDamageReportKind` / `FidoHullReportText` /
+  `FidoAfterContactsInRange` (CPStieblerSim.cpp; calls in game/gameinfo.cpp by WP7), pure `FidoArmedOf` /
+  `FidoExpiredOf` / `FidoHitOf` / `FidoHullAfterHitOf` (tested); bug fix `FixFidoMidnightWindow`; state per
+  scene (WP3.md); see WP8.md
 - patch / author name: Stiebler 4C "Air Torpedo (Fido)".
 - player effect (flag on; GWX off): from June 1943, when an aircraft attack produces the "Depth charges in the
   water!" crew report, the report reads "Incoming Torpedo!!" instead, the speech becomes "SoM_K_IncomingTorpedo"
@@ -2608,6 +2685,9 @@ which is the current TC.
 - open questions: none.
 
 #### stiebler.smoke_on_horizon
+- status: **implemented** (WP8): `cp::hooks::SmokeOnHorizonFormat` (CPStieblerSim.cpp; call in
+  Menu/RadioReports.cpp by WP6), reset in `StieblerSimOnEnterGame`; pure `SmokeConvoyContactOf` /
+  `SmokeIntervalOk` / `SmokeTextMatches` (tested); `FixLanguageIndependentText` (string id 810); see WP8.md
 - patch / author name: Stiebler 4C, "Smoke on Horizon" mod.
 - player effect: in daytime and good visibility, when an enemy convoy (a group contact of size class >= 1) is in the
   contact list, a new visual "Ship spotted" report reads "Smoke on horizon, sir! Bearing NNN! <range> range!"
@@ -2687,6 +2767,8 @@ which is the current TC.
   or another mechanism; not found here.
 
 #### stiebler.reduce_ship_sighted
+- status: **implemented** (WP8): `cp::hooks::ReduceShipSightedMode` (CPStieblerSim.cpp; call in
+  sh3commands/InOutCmd/MisCmd.cpp by WP5), pure `ReduceShipSightedModeOf` (tested); see WP8.md
 - patch / author name: Stiebler 4C, "Warning Dialog Box" / Reduce 'Ship Sighted' mod.
 - player effect: after a new-closest-contact warning has dropped TC once, further ship/sub/land warnings within 6
   game hours no longer drop TC. Aircraft warnings always drop it. The warning message itself is still sent.
@@ -2727,6 +2809,8 @@ which is the current TC.
   to "update on every real drop").
 
 #### stiebler.surrender_option (exe trigger part; the main logic belongs to the other group)
+- status: **implemented** (WP7): `cp::hooks::SurrenderArm` (CPStieblerCmd.cpp), called by WP5 in MisCmd.cpp
+  ExecuteCmd case CMD_Report_nearest_radio_contact (no register trick)
 - patch / author name: Stiebler 4C, Surrender / Abandon-the-boat option.
 - player effect: the vanilla "report nearest radar contact" command (GWX relabels it via strings 2905 "Abandon the
   boat!" and 4809/4810 "Prepare to abandon the boat!") now also arms the abandon sequence.
@@ -2763,6 +2847,9 @@ which is the current TC.
 - open questions: none for this part.
 
 #### stiebler.cam_ship
+- status: **implemented** (WP8): hooks `CP_CAM_*` in Mission/MisFight.cpp (UpdateAirStrikes, CreateAirStrike)
+  -> `cp::hooks::CamSquadron` / `CamClamp` / `CamPlaneName` / `CamStrikeEnd`, ClearSlots part in
+  `StieblerSimOnEnterGame` (call in SH3/Game.cpp by WP7); pure `CamStrikeStepOf` (tested); see WP8.md
 - patch / author name: Stiebler 4C, CAM-ship mod.
 - player effect: the CAM-ship fighter (a squadron whose aircraft definition has range 232.55 km, i.e. GWX's
   "CAMHurricane") is used up. The first CAM strike after a new game removes the squadron's plane. After a
@@ -2826,6 +2913,9 @@ which is the current TC.
   strike consumes), maybe unintended.
 
 #### stiebler.shallow_water_asdic (exe part)
+- status: **implemented** (WP8): hook `CP_ASDIC_HEIGHT` in game/TerUtils.cpp CTerrainTiles::GetHeight ->
+  `cp::hooks::AsdicHeightSample` -> `CP_SHARED.asdicMinSurface`; pure `AsdicMinSurfaceOf` (tested; heights
+  above the last band clamp to band 3); see WP8.md
 - patch / author name: Stiebler 4C, Shallow-water Asdic mod (the exe computes a value; SH3Sim.act applies it).
 - player effect: escorts' Asdic minimum target surface depends on the sea depth: deeper than 150 m -> 100 m^2,
   100-150 m -> 150, 50-100 m -> 200, shallower than 50 m -> 300 (worse detection in shallow water).
@@ -2865,6 +2955,8 @@ which is the current TC.
 - open questions: which caller's GetHeight value is current when the DLL reads it (timing). Leave to the DLL agent.
 
 #### stiebler.radar_on_turms
+- status: **implemented** (WP8): hook `CP_RADAR_TURMS` in Mission/MisUnitsConfig.cpp GetUnitTexture ->
+  `cp::hooks::RadarOnTurms`; pure `RadarTurmsOf` (tested); `FixRadarOnTurmsPointer`; see WP8.md
 - patch / author name: Stiebler 4C, Radar on Turms fix.
 - player effect: on Type VII/IX boats, a radar configured for the first radar node is shown on the second (turm)
   node instead, unless its equipment name has '2' at index 4.
@@ -2902,6 +2994,8 @@ which is the current TC.
   node 1, but this is not verified against the GWX data.
 
 #### stiebler.weather_meter
+- status: **implemented** (WP8): hook `CP_WEATHER_METER` in SH3/Pages/PageLayout.cpp Update47ce20 ->
+  `cp::hooks::WeatherMeterZoom`; pure `WeatherMeterZoomOf` / `LayoutMarkOf` (tested); see WP8.md
 - patch / author name: Stiebler 4C, Weather Meter.
 - player effect: the HUD's 5-mark meter (vanilla zoom/noise marks 0x3f380001..5; GWX relabels them "Visibility:
   No fog / Distant haze / Medium fog / Medium fog / Heavy fog!", strings 5014-5017) shows the fog level (and high
@@ -2948,6 +3042,8 @@ which is the current TC.
   from data or the GWX edit.
 
 #### stiebler.ship_speed (exe guard part; the DLL logic belongs to the SH3Sim.act agent)
+- status: **implemented** (WP8): `cp::hooks::PlayerSpeedOrder` -> `CP_SHARED.playerSpeedOrder` (call in
+  sh3commands/InOutCmd/SubCmd.cpp by WP5); see WP8.md
 - patch / author name: Stiebler 4C, Ship-Speed item (implemented in SH3Sim.act). The exe supplies a guard byte.
 - player effect: in the DLL, a speed value between 1.5 and 40 is multiplied by 1.0 / 0.85 / 0.7 for wind
   (H.sie's 0x63e104) < 10 / >= 10 / >= 14 m/s, except while the guard byte 0x63f082 == 1. The guard is set only
@@ -2978,6 +3074,8 @@ which is the current TC.
 - open questions: the DLL agent should confirm what [esi+0x18] is and which units the DLL routine scales.
 
 #### stiebler.silent_running
+- status: **implemented** (WP8): `cp::hooks::StieblerSilentRunning` (per-second dispatcher entry, WP3), pure
+  `SilentRunningStepOf` (tested); see WP8.md
 - patch / author name: Stiebler 4C, Silent-Running fix.
 - player effect: in silent running below 100 m, a slow boat slowly sinks: the ordered depth creeps deeper by
   0.0025 per game second at speed <= 1.8 (about 9 m per game hour) and 0.001 at <= 3.3 (about 3.6 m/h), up to
@@ -3316,7 +3414,8 @@ meaning.
 
 #### hsie.periscope_vibration (CameraBehavior part of the H.sie "Periscopes Fix")
 - status: exe form, scene part **implemented** (WP3: DrawMuseum -> `cp::hooks::ScenePostEffect` sets the drops effect
-  (m_900 = 1, m_postEffect = 1.0) above the water when WP5's `PeriscopeVibrationActive()` says so; stub until WP5)
+  (m_900 = 1, m_postEffect = 1.0) above the water when WP5's `PeriscopeVibrationActive()` says so); the condition
+  **implemented** (WP5: `PeriscopesFix` and the dispatcher's vibration flag, CPHsieSensors.cpp; WP5.md)
 - patch / author: H.sie V16B1 (CameraBehavior.act identical to the supplement).
 - player effect: at periscope depth and own speed >= Val18 (4.5 kn), the water-drop/blur camera effect stays
   on at full strength, which simulates periscope vibration. (The exe part lowers the periscopes at >= Val19.)
@@ -3405,8 +3504,10 @@ meaning.
 
 #### hsie.night_vision (EnvSim part of the H.sie "Night Vision Fix")
 - status: scene consumer **implemented** (WP3: DrawMuseum's above-water fog far value times
-  `cp::hooks::NightFogFactor()`, WP5's, stub 1.0; the pure factor `cp::core::NightFactorOf` is tested). The
-  sensor consumer (Sensors.cpp) is WP5's.
+  `cp::hooks::NightFogFactor()`; the pure factor `cp::core::NightFactorOf` is tested). Exe form **implemented**
+  (WP5: `NightFogFactor` by g_sunDirection[1], and the sensor consumer CSensorsCtl::Action's g_fSensorMoon via
+  `CP_SENSORS_NIGHT_FOG`), active only with `NightVisionFix=1` and `NightVisionInExe=1` (otherwise GWX's EnvSim
+  applies it through switch 20; GwxCompat::Fill sets that switch only when NightVisionInExe=0). WP5.md
 - patch / author: H.sie V16B1 (the code is identical in the supplement and GWX).
 - player effect: at night the fog far distance, and with it visual detection range and render visibility, is
   reduced to Val2 x normal. Linear over the dusk band.
@@ -4028,6 +4129,8 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
   `cp::tycho::LoadingPathDefault` (the six ints of the option as "x,y, x,y, x,y"). Tested (test_cp_tycho.cpp).
 
 #### gwx.stopwatch_activation
+- status: **implemented** (WP7): `cp::hooks::StatBmpArrayReleased` (CPStieblerCmd.cpp; called in
+  menubase/menucontrols.cpp MenuStatBmpArray::Action before the release message), key StopwatchActivationId
 - player effect: GWX's periscope GUI has a draggable "Dial" (menu item 0x3FF00000, gwx_per_parts.tga) with an
   "Activation" area, menu item 0x3F310005 (Type 1031, a MenuStatBmpArray; GWX's menu_1024_768.ini comments say
   the id must be exactly this). Clicking it toggles the gui dials (stopwatch) and stops following a torpedo,

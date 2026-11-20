@@ -26,6 +26,13 @@ inline void MC_L1(); inline void MC_L2(); inline void MC_L2b();  // FITTED (emis
 #include <windows.h>
 #include "menucontrols.h"
 #include "../SH3/input.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
+#include "../CommunityPatches/CPStieblerCmd.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_MENU_BUTTON_RELEASED(id)
+#define CP_STATBMP_RELEASED(id)
+#endif
+#line 29
 
 // ---------------------------------------------------------------------------
 // Functions defined inline in menucontrols.h.  They are emitted at the end of
@@ -1240,7 +1247,7 @@ void MenuStatBmpArray::Action(float dt)
                     m_dragY = 0;
                 }
                 if (g_MenuInput.IsMouseOver(this))
-                    m_parent->Message(0xaaaa0004, ID[0], 0);
+                    CP_STATBMP_RELEASED(ID[0]) m_parent->Message(0xaaaa0004, ID[0], 0);   // (community-patch build: gwx.stopwatch_activation)
                 g_MenuInputCaptured_g3 = true;   // one tail: sh3.exe falls through to the final MenuControl::Action
             }
         }
@@ -1658,7 +1665,7 @@ void MenuButton::Action(float dt)
         g_MenuInput.RestoreModal();
         m_focusable = 2;
         if (g_MenuInput.IsMouseOver(this))
-            m_parent->Message(0xaaaa0004, ID[0], 0);
+            CP_MENU_BUTTON_RELEASED(ID[0]) m_parent->Message(0xaaaa0004, ID[0], 0);   // (community-patch build: Stiebler's request-new-grid button)
         g_MenuInputCaptured_g3 = true;
     }
     MenuControl::Action(dt);

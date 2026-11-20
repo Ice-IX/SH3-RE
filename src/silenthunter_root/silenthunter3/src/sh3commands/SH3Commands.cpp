@@ -104,7 +104,12 @@ bool SH3Commands::RegisterCmdHandler(InOutCmd *handler)
     handler->Link((sAutoList **)&s_pCmdList);
     return true;
 }
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
+#include "../CommunityPatches/CPHsieSensors.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_RELOAD_LOCKOUT(list, cmds, i)        list
+#endif
+#line 108
 // FUNCTION: SH3 0x0050ef60
 void SH3Commands::Action(float dt)
 {
@@ -130,7 +135,7 @@ void SH3Commands::Action(float dt)
     for (i = 0; i < MAX_QUEUED_COMMANDS; i++) {
         if (!m_cmds[1][i])
             break;
-        for (h = s_pCmdList; h; h = (InOutCmd *)h->next)
+        for (h = CP_RELOAD_LOCKOUT(s_pCmdList, m_cmds[1], i); h; h = (InOutCmd *)h->next)
             h->Execute(m_cmds[1][i], m_params[1][0][i], m_params[1][1][i], m_params[1][2][i]);
     }
 

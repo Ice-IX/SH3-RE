@@ -109,8 +109,9 @@ static const OptionDesc s_options[] = {
     CP_OPT("HSie", "FixBdUHullMessage", kBool, 1, hsie.fixBdUHullMessage, "1", "0", NR),
     CP_OPT("HSie", "FixUTankerDockText", kBool, 1, hsie.fixUTankerDockText, "1", "0", NR),
     CP_OPT("HSie", "FixWolfpackForcedLaunch", kBool, 1, hsie.fixWolfpackForcedLaunch, "1", "0", NR),
-    // probable bug, not certain (H.sie may have meant it): default keeps H.sie's behaviour
-    CP_OPT("HSie", "FixWolfpackFirstReportAbort", kBool, 1, hsie.fixWolfpackFirstReportAbort, "0", "0", NR),
+    // H.sie's V16B1 readme ties the report-gap penalty to shadowing (regular hourly reports) and calls wolfpack
+    // availability "very high" in 1942: the penalty on an episode's first report contradicts it, so it is fixed
+    CP_OPT("HSie", "FixWolfpackFirstReportAbort", kBool, 1, hsie.fixWolfpackFirstReportAbort, "1", "0", NR),
 
     CP_OPT("Stiebler", "CAMShip", kBool, 1, stiebler.camShip, "1", "0", NR),
     CP_OPT("Stiebler", "CAMShipFreeStrikes", kInt, 1, stiebler.camShipFreeStrikes, "5", "5", 0.0f, 20.0f),

@@ -20,10 +20,13 @@ TESTS = {
     'test_cp_loader.cpp': [os.path.join(CP, 'CommunityPatches.cpp'), os.path.join(CP, 'GwxCompat.cpp')],
     'test_cp_core.cpp': [os.path.join(CP, 'CPHsieCoreCalc.cpp')],
     'test_cp_radio.cpp': [os.path.join(CP, 'CPHsieRadioCalc.cpp'), os.path.join(CP, 'CPWolfpackCalc.cpp')],
-    'test_cp_crew.cpp': [os.path.join(CP, 'CPHsieCrewCalc.cpp')],
+    'test_cp_crew.cpp': [os.path.join(CP, 'CPHsieCrewCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
     'test_cp_stiebler_sim.cpp': [os.path.join(CP, n) for n in ('CPStieblerSimCalc.cpp', 'CPHsieCoreCalc.cpp', 'CommunityPatches.cpp', 'GwxCompat.cpp')],
     'test_cp_tycho.cpp': [os.path.join(CP, 'CPTycho.cpp'), os.path.join(CP, 'CommunityPatches.cpp'),
                           os.path.join(CP, 'GwxCompat.cpp')],
+    'test_cp_hsie_sensors.cpp': [os.path.join(CP, 'CPHsieSensorsCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
+    'test_cp_patrolgrid.cpp': [os.path.join(CP, 'CPPatrolGridCalc.cpp')],
+    'test_cp_stieblercmd.cpp': [os.path.join(CP, 'CPStieblerCmdCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
 }
 
 

@@ -122,10 +122,14 @@ def main(argv):
         rs, cs = containing(rmap, va), containing(cmap, va)
         check(rs == cs and rs[0] == name, '%#x: %s (byte-identical build %s)' % (va, cs, rs))
         sites = [m.start() for m in re.finditer(re.escape(struct.pack('<I', va)), tdata)]
-        same = sum(1 for o in sites if cp.read(text[1] + o, 4) == struct.pack('<I', va))
+        # a reference inside a function the patches changed is now in the moved copy (its filler holds
+        # int3s there); the moved copy references the same symbol, whose address is checked above
+        moved = [o for o in sites if (containing(rmap, text[1] + o) or ('',))[0] + build_cp.FILLER_TAG in cmap]
+        kept = [o for o in sites if o not in moved]
+        same = sum(1 for o in kept if cp.read(text[1] + o, 4) == struct.pack('<I', va))
         gsame = sum(1 for o in sites if g and g.read(text[1] + o, 4) == struct.pack('<I', va))
-        check(same == len(sites), '%#x: %d absolute references in .text, %d unchanged in the CP exe, %d in GWX\'s'
-              % (va, len(sites), same, gsame))
+        check(same == len(kept), '%#x: %d absolute references in .text (%d in moved functions), %d of the other %d '
+              'unchanged in the CP exe; %d equal in GWX\'s' % (va, len(sites), len(moved), same, len(kept), gsame))
     # the return address
     fn = containing(cmap, RET_ADDR)
     rfn = containing(rmap, RET_ADDR)
@@ -189,6 +193,28 @@ def main(argv):
             check(abs(v - want) < 1e-4, 'constant %#x: GWX %g, GwxCompat::Fill %g' % (va, v, want))
         v = struct.unpack('<I', g.read(HELD_MARKER[0], 4))[0]
         check(v == HELD_MARKER[1], 'constant %#x: GWX %#x, GwxCompat::Fill %#x' % (HELD_MARKER[0], v, HELD_MARKER[1]))
+    # every code filler jumps to the start of a function in .cptext, and sits where its function was
+    cpt = [s for s in cp.secs if s[0] == '.cptext']
+    nfill = bad = 0
+    for name, (va, obj) in cmap.items():
+        if not name.endswith(build_cp.FILLER_TAG):
+            continue
+        orig = rmap.get(name[:-len(build_cp.FILLER_TAG)])
+        if orig is None or orig[0] != va:
+            bad += 1
+            print('     filler %s at %#x, its function was at %s' % (name, va, orig and hex(orig[0])))
+            continue
+        b5 = cp.read(va, 5)
+        if b5[0] != 0xe9:
+            continue                                   # data filler, or a function under 5 bytes
+        nfill += 1
+        target = (va + 5 + struct.unpack('<i', b5[1:])[0]) & 0xffffffff
+        t = containing(cmap, target)
+        if not (cpt and cpt[0][1] <= target < cpt[0][1] + cpt[0][2] and t and t[1] == target):
+            bad += 1
+            print('     filler %s jumps to %#x (%s)' % (name, target, t))
+    check(bad == 0, '%d code fillers jump to the start of their moved function in .cptext; all fillers at their '
+          'function\'s reference address' % nfill)
     # bytes of the original sections that differ from the byte-identical build
     diff_funcs = {}
     for s in ref.secs:

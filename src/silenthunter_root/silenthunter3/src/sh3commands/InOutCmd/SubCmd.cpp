@@ -137,10 +137,17 @@ void SubCmd::Stop()
         MsgNet::GetDefaultIDManager()->ReleaseID(m_id);
     m_id.SetNil();
 }
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
+#include "../../CommunityPatches/CPHsieSensors.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_SUBCMD_AIMGUN(depthBits, tube)
+#define CP_SUBCMD_SET_PISTOL(tdc, v)            tdc->SetTorpedoFlag(v)
+#define CP_SUBCMD_SPEED_ORDER(call)             call
+#endif
+#line 141
 // FUNCTION: SH3 0x00510a90
 int SubCmd::AimGun(Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget)
-{
+{ CP_SUBCMD_AIMGUN(target, index)
     WeaponSystem *weapons = sub->m_weapons;
     if (weapons && index < weapons->count) {
         WeaponEntry *entry = &weapons->entries[index];
@@ -813,11 +820,11 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                     ShowMessageValue(0, 0x114d, -1, 100);
                 break;
             case CMD_Set_speed:
-                if (m_sub->SetThrottle(*(float *)&p1 / m_sub->m_telegraph->m_pEngine->m_fMaxSpeed, -1))
+                if (CP_SUBCMD_SPEED_ORDER(m_sub->SetThrottle(*(float *)&p1 / m_sub->m_telegraph->m_pEngine->m_fMaxSpeed, -1)))
                     ShowMessage(0, 0x10ff, -1, 0, false);
                 break;
             case CMD_Set_throttle:
-                if (m_sub->SetThrottle(*(float *)&p1, -1))
+                if (CP_SUBCMD_SPEED_ORDER(m_sub->SetThrottle(*(float *)&p1, -1)))
                     ShowMessage(0, 0x10ff, -1, 0, false);
                 break;
             case CMD_Ahead_slow:
@@ -1003,7 +1010,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 tdc->SetTorpRunSpeed(tdc->GetSpeedTableEntry(FloatToIndex(*(float *)&p1)), true);
                 break;
             case CMD_Set_torpedo_pistol:
-                tdc->SetTorpedoFlag(FloatToIndex(*(float *)&p1));
+                CP_SUBCMD_SET_PISTOL(tdc, FloatToIndex(*(float *)&p1));
                 break;
             case CMD_Set_torpedo_straight_run:
                 tdc->SetTorpedoDepth(*(float *)&p1);

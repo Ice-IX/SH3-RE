@@ -7,7 +7,7 @@
 #ifdef CP_ENABLED
 #include <stdio.h>
 #include <string.h>
-#include <math.h>
+#include "CPHsieCore.h"                     // RoundNearestEven (frndint; no new import: PLAN.md)
 #include "CPHsieCrew.h"
 
 namespace cp
@@ -74,10 +74,7 @@ int OxygenTickOf(O2State* s, float* air, int mode, int crew, float renewableFact
     s->deficit += x / renewableFactor;
     // frndint in the default rounding mode: to nearest, halves to even
     double e = 21.0 - (double)s->deficit * 3.5 / (double)kO2Limit[j];
-    double r = floor(e + 0.5);
-    if (r - e == 0.5 && fmod(r, 2.0) != 0.0)
-        r -= 1.0;
-    float p = (float)r;
+    float p = (float)cp::core::RoundNearestEven(e);
     if (p == s->lastPercent || !(p < 21.0f))
         return 0;
     s->lastPercent = p;

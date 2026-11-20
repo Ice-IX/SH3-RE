@@ -75,7 +75,12 @@ build reuses it and keeps its layout, so every address GWX's plugins use stays v
 3. Per member (`cp_object`): an object whose sections, relocations and symbols equal the vanilla one's is used
    as it is. Otherwise a changed or new COMDAT moves to a CP section (`.text*` -> `.cptext`, `.rdata` ->
    `.cprdata`, `.data`/`.bss` -> `.cpdata`), and in its old place a filler COMDAT of the vanilla size keeps the
-   layout (code: `jmp` to the moved function, then int3; data: zeros); the order file names the filler. The
+   layout (code: `jmp` to the moved function, then int3; data: zeros); the order file names the filler. A
+   COMDAT the order file does not list (link places it by object order, e.g. all of Sensors.obj) gets its
+   filler in the moved section's own slot of the object (`in_place_filler`); a vanilla COMDAT the image
+   never contained (discarded by /OPT:REF) needs no filler, nor does one that disappeared from the object
+   but that another vanilla object defines too (e.g. a `__real@` constant): its order entry stays and
+   places the other copy at the same address. The
    object keeps the vanilla object's order of undefined externals (that order is the import order). Plain
    sections must keep their size (error otherwise). New COMDATs that a vanilla object also defines stay where
    they are. The CommunityPatches TUs go into one library searched last.
@@ -95,7 +100,9 @@ No exports yet (`CP_GetOptions` etc.): an export directory would grow `.rdata`; 
 DLLs locating `g_cp` through a registered pointer).
 
 ### Address compatibility (`re/tools/check_cp_compat.py OUT`)
-Result of phase A: compatible. g_sunDirection 0x541cec, g_pGuiDials 0x5543dc, g_pSim 0x554a88 are the same
+The script also checks that every code filler sits at its function's reference address and jumps to the
+start of the moved copy in `.cptext`, and it skips references to the globals that now lie in moved
+functions (the moved copy refers to the same symbol). Result of phase A: compatible. g_sunDirection 0x541cec, g_pGuiDials 0x5543dc, g_pSim 0x554a88 are the same
 symbols, and all their absolute references in `.text` (2 / 31 / 155) are unchanged and equal GWX's; 0x4d741f is
 still the return address of CGameSim::Action's `call [eax+0x24]` (bytes equal GWX's); `g_gwxBlock` is at
 0x63c000 in a readable, writable section covering 0x63c000-0x63ffff; GWX's hsie.ini values (24), GWX's switch

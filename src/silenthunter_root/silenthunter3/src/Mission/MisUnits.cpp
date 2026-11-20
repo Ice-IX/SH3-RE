@@ -129,7 +129,13 @@ void CMisUnitsConfig::Reset()
             delete m_pRadio;
     }
 }
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
+#include "../CommunityPatches/CPHsieSensors.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_MISUNITS_MARKER(i, unit)
+#define CP_MISUNITS_HYDRO_SENSOR(sensor)
+#endif
+#line 133
 // Distance (m) from a unit to the nearest player boat (FLT_MAX without one); the spawn and
 // despawn decisions use it.
 // FUNCTION: SH3 0x004b9c20
@@ -728,7 +734,7 @@ void CMisUnitsConfig::UpdateUnits()
         bool human = false;
         if (unit->m_nCommander == 1 || unit->m_nCommander == 2)
             human = true;
-        double d = DistanceToPlayer(unit);
+        double d = DistanceToPlayer(unit); CP_MISUNITS_MARKER(i, unit)
         if ((d < 34000.0 && d > m_d28) || human) {
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
             msg->Init(m_id, (SNetEntity*)unit);
@@ -954,7 +960,7 @@ bool CGunTargeting::IsAAGunManned()
 
 // FUNCTION: SH3 0x004bc060
 bool CGunTargeting::IsGunManned()
-{ MU_L3();
+{ MU_L3(); CP_MISUNITS_HYDRO_SENSOR(m_nGun)
     // bool `a && b && c' (full-eax 0/1; the callers test al)
     return m_nGun >= 0 && m_nGun < 10 && m_pStations->m_bManned[m_nGun];
 

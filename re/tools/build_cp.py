@@ -20,7 +20,11 @@ the original ones.
       * the object keeps the vanilla object's order of undefined externals (keep_undefined_order: that
         order is the import table's);
       * in its old place a filler COMDAT of the vanilla size and alignment keeps the layout: code = `jmp`
-        to the moved function + int3 padding, data = zeros; the order file names the filler instead;
+        to the moved function + int3 padding, data = zeros; the order file names the filler instead.  A
+        COMDAT the order file does not list (placed by object order) gets the filler in its own section
+        slot (in_place_filler); one the vanilla image does not contain (/OPT:REF) gets none; one that
+        is gone from the object but defined by another vanilla object too (a __real@ constant) gets none
+        either: its order entry stays and places the other copy at the same address;
       * a new COMDAT that another vanilla object defines, or that the order file names, stays where it is
         (the vanilla copy wins: the member libraries come first);
       * plain (non-COMDAT) sections must keep their size: new globals in an existing TU would move the
@@ -278,7 +282,68 @@ def keep_undefined_order(a, b):
     b.assign_indices()
     for s, tag in weak:
         s.aux = struct.pack('<I', tag.index) + s.aux[4:]
+    b.cp_weak = weak                                   # refreshed again before saving (fix_weak)
     return [s.name for s in want if s.name not in byname]
+
+
+def fix_weak(b):
+    """Weak-external tags hold symbol-table indices: renumber them after symbols were inserted."""
+    b.assign_indices()
+    for s, tag in getattr(b, 'cp_weak', ()):
+        s.aux = struct.pack('<I', tag.index) + s.aux[4:]
+
+
+def in_place_filler(b, sec, old, cname, errors, member, ref_map):
+    """Filler for a changed COMDAT that the order file does not place (link puts it by object order: the
+    member's section order).  The moved code / data leaves section `sec` (already a CP section) for a new
+    section appended to the object; `sec` itself, at its original index, becomes the filler with the
+    vanilla section's name, characteristics and size (`jmp` to the moved function + int3, or zeros), so
+    the sections around it keep their places.  Needs b's relocations as Symbol references
+    (keep_undefined_order ran).  Returns the filler's name (for /INCLUDE) or None."""
+    import coff
+    secsym, lead = section_symbols(b).get(sec.index, (None, None))
+    if secsym is None or lead is None:
+        errors.append('%s: %s: no section / leader symbol' % (member, cname))
+        return None
+    # the moved copy: a new section with sec's current content
+    new = b.add_section(coff.Section(sec.name, sec.chars, bytes(sec.data), sec.size))
+    new.relocs = sec.relocs
+    new.comdat_sel = sec.comdat_sel
+    nsym = coff.Symbol(sec.name, 0, new.index, 0, coff.SYM_CLASS_STATIC, bytes(secsym.aux))
+    nsym.section_def = new
+    # leader, labels and other symbols of the section move behind the new section symbol (link wants the
+    # section symbol with its aux record first, then the COMDAT symbol)
+    rest = [s for s in b.symbols if s.secnum == sec.index and s is not secsym and s is not lead]
+    for s in [lead] + rest:
+        b.symbols.remove(s)
+        s.secnum = new.index
+    b.symbols.extend([nsym, lead] + rest)
+    for t in b.sections:                               # moved associative sections follow the moved copy
+        if t.is_comdat and t.comdat_sel == 5 and t.comdat_assoc == sec.index and t.name.startswith('.cp'):
+            t.comdat_assoc = new.index
+            for s in b.symbols:
+                if s.secnum == t.index and s.name == t.name and len(s.aux) == 18:
+                    s.aux = s.aux[:12] + struct.pack('<H', new.index) + s.aux[14:]
+    # the filler in the old slot
+    is_code = bool(old.chars & coff.SCN_CNT_CODE)
+    sec.name, sec.chars = old.name, old.chars
+    secsym.name = old.name
+    if old.chars & coff.SCN_CNT_UNINITIALIZED_DATA:
+        sec.data, sec.size = bytearray(), old.size
+    else:
+        sec.data = bytearray(b'\xcc' * old.size if is_code else old.size)
+        sec.size = old.size
+    sec.relocs = []
+    if is_code and old.size >= 5:
+        sec.data[0:5] = b'\xe9\0\0\0\0'                # jmp rel32 to the moved function (addend 0)
+        sec.relocs.append(coff.Reloc(1, lead, 0x14))
+    secsym.section_def = sec                           # size / relocation count refreshed on save
+    fname = cname + FILLER_TAG
+    fsym = coff.Symbol(fname, 0, sec.index, 0x20 if is_code else 0, coff.SYM_CLASS_EXTERNAL)
+    b.symbols.insert(b.symbols.index(secsym) + 1, fsym)
+    if KEPT_SITES.get(cname):
+        errors.append('%s: kept site in the unordered COMDAT %s: not supported' % (member, cname))
+    return fname
 
 
 def order_name(sym, sec, member):
@@ -351,6 +416,9 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
     added_refs = keep_undefined_order(a, b)
     # A side: a filler for every vanilla COMDAT that changed or is gone (keeps the layout)
     includes = []
+    unlinked = []                                      # changed vanilla COMDATs the vanilla image does not contain
+    in_place = []                                      # unordered COMDATs whose filler took the section's slot
+    shared_kept = []                                   # gone here, another vanilla object's copy keeps the slot
     for key, old in sa.items():
         if key[0] != 'comdat' or (key in sb and key not in changed) or old.name.startswith('.debug$'):
             continue
@@ -364,8 +432,29 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
         cname = oname                                  # the COFF name; the order file writes C names
         if oname not in ordered and oname.startswith('_') and oname[1:] in ordered:
             oname = oname[1:]                          # without the leading underscore (WinMain@16)
+        if key not in sb and oname in ordered and lead.sclass == coff.SYM_CLASS_EXTERNAL and \
+                base_defined.get(lead.name, set()) - {member}:
+            # gone from this object, but another vanilla object defines the same COMDAT (e.g. a __real@
+            # constant): no filler; the order entry stays and places the other copy at the same address
+            # (/INCLUDE keeps it should nothing reference it any more)
+            shared_kept.append(lead.name)
+            includes.append(lead.name)
+            continue
         if oname not in ordered:
-            errors.append('%s: changed COMDAT %s is not in the order file (its place is not fixed)' % (member, oname))
+            if ref_map is not None and cname not in ref_map and oname not in ref_map:
+                # not in the vanilla image at all (e.g. a __forceinline helper's out-of-line copy that
+                # /OPT:REF discards): it has no place to keep, so no filler is needed
+                unlinked.append(cname)
+                continue
+            if key not in sb:
+                errors.append('%s: COMDAT %s is gone, and its place is not fixed by the order file (link places '
+                              'it by object order): keep the function' % (member, oname))
+                continue
+            # placed by object order (no order-file entry): the filler takes the moved section's slot
+            fname = in_place_filler(b, sb[key], old, cname, errors, member, ref_map)
+            if fname:
+                in_place.append(cname)
+                includes.append(fname)
             continue
         fname = cname + FILLER_TAG
         forder = oname + FILLER_TAG
@@ -403,12 +492,15 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
         add_directive(b, ''.join('/INCLUDE:"%s" ' % n for n in includes))
     if errors:
         raise SystemExit('\n'.join(errors))
-    if not moved and not fillers and not any(k[0] == 'plain' for k in changed):
+    if not moved and not fillers and not in_place and not shared_kept and \
+            not any(k[0] == 'plain' for k in changed):
         return a_path, {}, None                        # nothing that links differently: the vanilla object
     path = os.path.join(objdir, member + '.cp.obj')
+    fix_weak(b)
     b.save(path)
     return path, fillers, {'moved': sorted(moved), 'fillers': sorted(fillers), 'kept_new': sorted(kept_new),
-                           'kept_references': added_refs}
+                           'kept_references': added_refs, 'unlinked': sorted(unlinked),
+                           'in_place_fillers': sorted(in_place), 'shared_copy_kept': sorted(shared_kept)}
 
 
 def cp_new_object(name, path, objdir, base_defined):
@@ -548,10 +640,12 @@ def main(argv):
     os.makedirs(objdir)
     import coff
     from coff import CoffObject
-    base_defined = set()
+    base_defined = {}                                  # external name -> the vanilla members defining it
     for m, cpp in members.items():
         o = CoffObject.load(buildtus.obj_path(cpp))
-        base_defined.update(s.name for s in o.symbols if s.secnum > 0 and s.sclass == coff.SYM_CLASS_EXTERNAL)
+        for s in o.symbols:
+            if s.secnum > 0 and s.sclass == coff.SYM_CLASS_EXTERNAL:
+                base_defined.setdefault(s.name, set()).add(m)
     ordered = set(x.strip() for x in open(os.path.join(DATA, 'sh3.order')) if x.strip())
     ref_map = read_map(os.path.join(ref, 'sh3.map'))
     report = {'defines': defines, 'reference_sha256': ref_hash, 'members': {}}

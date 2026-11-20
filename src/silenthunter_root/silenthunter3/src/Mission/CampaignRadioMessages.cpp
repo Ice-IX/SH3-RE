@@ -396,7 +396,12 @@ struct SRadioKey {
 //
 //
 //
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
+#include "../CommunityPatches/CPHsieSensors.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_WARNEWS_TC_STOP()                    GetTimeComprManager()->SetTimeCompr(1, 1.0f)
+#endif
+#line 400
 // Plays the messages that are due at (date, time): first the repeating ones queued earlier
 // (removed once they are more than five minutes late), then the next messages of the
 // date-ordered list.  m_nDay/m_nHour are the message's date/time key, m_n24/m_n28 the time it
@@ -457,12 +462,12 @@ void CRadioMessageList::Update(int x, int y, long date, long time)
                 m->m_n28 = time;
                 m_played.push_back(m);
                 continue;
-            }   g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle); GetTimeComprManager()->SetTimeCompr(1, 1.0f); continue;   // own copy: sh3.exe cross-jumps it into the tail below (item 97.3)
+            }   g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle); CP_WARNEWS_TC_STOP(); continue;   // own copy: sh3.exe cross-jumps it into the tail below (item 97.3)
         } else if (!hit || !radio) {
             continue;
         }
         g_pRadioReports->ShowRadioMessage((CGameSim*)x, (CLogbook*)y, m->m_pszText, 0, m->m_pszFrom, m->m_pszTitle);
-        GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+        CP_WARNEWS_TC_STOP();
     }
 }
 

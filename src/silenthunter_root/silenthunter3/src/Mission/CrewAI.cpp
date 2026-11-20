@@ -151,10 +151,17 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
     }
     return 0;
 }
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
+#include "../CommunityPatches/CPHsieSensors.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_CREWAI_SPEEDTASK(order)
+#define CP_CREWAI_MANNED(w)                     w->m_bManned
+#define CP_CREWAI_UNMAN(w)                      w->m_bManned = false
+#endif
+#line 155
 // FUNCTION: SH3 0x004c3e80
 void CSpeedTask::Update(float dt)
-{
+{ CP_CREWAI_SPEEDTASK(m_nOrder)
     if (m_nOrder >= 0x125 && m_nOrder <= 0x126)
         Execute(dt, m_nOrder == 0x126);
 }
@@ -1007,11 +1014,11 @@ __declspec(noinline) void CWeaponStations::Aim(float dt)
         w = (CWeaponCtl*)m_pWeapons->m_slots[m_nSelected].m_ptr.Get();
     else
         w = 0;
-    if (!w || !w->m_bManned || !(m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bEnabled[m_nSelected])) {
+    if (!w || !CP_CREWAI_MANNED(w) || !(m_nSelected >= 0 && m_nSelected < 10 && m_pWeapons->m_bEnabled[m_nSelected])) {
         if (m_pTurret)
             m_pTurret->SetActive(0);
         if (w)
-            w->m_bManned = false;
+            CP_CREWAI_UNMAN(w);
         m_b2c = false;
         return;
     }

@@ -3,6 +3,12 @@
 // TU: 0x4b54d0-0x4b604f, rdata 0x529e68-0x529e87.  The torpedo data computer (CTDC, 0x4b6050-0x4b793f) is MisTDC.cpp
 // (pb26 split; its lines here are `//` pads: this TU has __LINE__ users, every line keeps its number).
 #include "MisEvTrigObj.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
+#include "../CommunityPatches/CPStieblerCmd.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_NULL_GRID_ORDER(grid)            grid
+#endif
+#line 6
 
 inline void MT_L1(); inline void MT_L2(); inline void MT_L3(); inline void MT_L4(); inline void MT_L5(); inline void MT_L6(); inline void MT_L7(); inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // FindObjective: name FITTED (import order, fableL18): sh3.exe loads CMission::FindObjectiveByName in front of FindMapZoneByName of CheckZoneTrigger, the first function of the object, so a dropped COMDAT at the head of the object names it: an inline around the call that both users expand (byte-identical).  MT_L1..7: FITTED (emission order, pb25): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 // How mission scripting works (sh3.exe; evaluated every 91 s of game time by
@@ -309,7 +315,7 @@ void CMisUnitsConfig::DoObjectiveEvent(CEvent* ev, CMissionMgr* mgr)
 // FUNCTION: SH3 0x004b5720
 void CMisUnitsConfig::UpdatePatrolOrders()
 { MT_L1();
-    if (!m_pPos || !m_pszGrid)
+    if (!m_pPos || !CP_NULL_GRID_ORDER(m_pszGrid))   // (community-patch build: stiebler.null_grid_fix may install an order)
         return;
     if (!m_bReached && strcmp(m_pszGrid, GetGridName(m_pPos, false)) == 0)
         m_bReached = true;

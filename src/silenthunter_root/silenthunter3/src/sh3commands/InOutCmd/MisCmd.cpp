@@ -38,7 +38,14 @@ MisCmdClass g_MisCmdClass("MisCmd");  // the name from here: its literal is the 
 inline CGameInterface *CmdInterface();
 inline void ShowGameMessage(const char *text, int category);
 inline double ContactDistance(const sContactPos &a, const sContactPos &b);
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
+#include "../../CommunityPatches/CPHsieSensors.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_MISCMD_REPORT_RANGE(vanilla, hundreds, inKm) vanilla
+#define CP_MISCMD_SURRENDER_ARM()
+#define CP_MISCMD_TC_MODE(category)             1
+#endif
+#line 42
 // FUNCTION: SH3 0x005139e0
 void MisCmd::Reset()
 {
@@ -73,7 +80,7 @@ int MisCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
         ReportContact(FindNearestContact(0x0C, IsSurfaceType), 4, 0x133a, 0x133b, false, false);
         break;
     case CMD_Report_nearest_radio_contact:
-        ReportContact(FindNearestContact(0x40, 0), 3, 0x12c9, 0x12ca, true, true);
+        ReportContact(FindNearestContact(0x40, 0), 3, 0x12c9, 0x12ca, true, true); CP_MISCMD_SURRENDER_ARM()
         break;
     case CMD_Send_contact_report:
         SendContactReport();
@@ -94,7 +101,7 @@ void MisCmd::CheckClosestContacts()
     for (int i = 0; i < 5; i++) {
         sUnitContact *c = g_pContactsMgr->GetClosest(i);
         if (c) {
-            GetTimeComprManager()->SetTimeCompr(1, 1.0f);
+            GetTimeComprManager()->SetTimeCompr(CP_MISCMD_TC_MODE(i), 1.0f);
             int sent;
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x200, (unsigned)c, &sent);
             if (sent)
@@ -136,7 +143,7 @@ void MisCmd::ReportContact(sUnitContact *c, int category, int msg, int msgNone, 
             sprintf(buf, fmt, typeName, speedName, aspect, bearing, g_MenuStrings.GetString(rangeMsg));
         } else {
             float hundreds = (int)(dist * 0.01f);
-            sprintf(buf, g_MenuStrings.GetString(msg), bearing, inKm ? hundreds * 0.1f : hundreds * 100.0f);
+            sprintf(buf, g_MenuStrings.GetString(msg), bearing, CP_MISCMD_REPORT_RANGE(inKm ? hundreds * 0.1f : hundreds * 100.0f, hundreds, inKm));
         }
     } else {
         strcpy(buf, g_MenuStrings.GetString(msgNone));

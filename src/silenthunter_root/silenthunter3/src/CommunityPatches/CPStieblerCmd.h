@@ -21,7 +21,7 @@
 #define CP_ENTER_GAME()                     cp::hooks::StieblerEnterGame();         // CGame::EnterGame
 #define CP_PATROL_READ(endYear, flotilla)   cp::hooks::NullGridPatrolRead(endYear, flotilla);   // ReadPatrolsFile
 #define CP_NULL_GRID_ORDER(grid)            cp::hooks::NullGridOrder(&grid)         // UpdatePatrolOrders
-#define CP_CREW_REPORT_TEXT(sim, id)        ((id) == 0x25b ? cp::hooks::FidoHullReportText(sim->m_getString(id)) : sim->m_getString(id))
+#define CP_DATED_REPORT_25B                 DatedCrewReportFido     // CheckHullReports' report 0x25b (gameinfo.cpp)
 #define CP_FIDO_KIND(kind)                  cp::hooks::FidoDamageReportKind(kind),  // UpdateMonitoring
 #define CP_FIDO_AFTER_CONTACTS()            cp::hooks::FidoAfterContactsInRange();  // UpdateMonitoring
 

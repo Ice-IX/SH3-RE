@@ -319,7 +319,13 @@ int CSensorsCtl::Message(int msg, unsigned int a, unsigned int b)
     }
     return 0;
 }
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
+#include "../CommunityPatches/CPHsieSensors.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_SENSORS_ACTIVE(i)                    true
+#define CP_SENSORS_NIGHT_FOG(fogEnd)            fogEnd
+#endif
+#line 323
 // Per-frame state of each collected sensor, ahead of the detection pass:
 //  * its height above the sea (m) and whether it is above or below the local wave surface;
 //    air sensors (visual, radar, RWR, DF) are off under water, sonar and hydrophone above it,
@@ -345,7 +351,7 @@ void CSensorsCtl::UpdateSensorStates(float dt)
             s->m_fAboveWater = 1.0f;
         else
             s->m_fAboveWater = 0.0f;
-        m_bSensorActive[i] = true;
+        m_bSensorActive[i] = CP_SENSORS_ACTIVE(i);
         if ((s->m_nType == SENSOR_RADIO_DF || s->m_nType == SENSOR_RADAR_WARNING || s->m_nType == SENSOR_VISUAL ||
              s->m_nType == SENSOR_RADAR) && s->m_fAboveWater == 0.0f)
             m_bSensorActive[i] = false;
@@ -893,7 +899,7 @@ void CSensorsCtl::Action(float dt)
         return;
     }
     g_fSensorLight = m_pRootUnit->m_fVisibility * m_pRootUnit->m_fSunLight * 10.0f;
-    g_fSensorMoon = m_pRootUnit->m_fVisibility * m_pRootUnit->m_fMoonLight * 10.0f;
+    g_fSensorMoon = m_pRootUnit->m_fVisibility * CP_SENSORS_NIGHT_FOG(m_pRootUnit->m_fMoonLight) * 10.0f;
     float waves = (float)fabs(m_pRootUnit->m_water.GetHeight(0, 0)) * 10.0f;
     float t = dt < 10.0f ? dt : 10.0f;
     g_fSensorWaves = (waves - g_fSensorWaves) * t * 0.1f + g_fSensorWaves;

@@ -258,7 +258,7 @@ Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
 | Stiebler | FixHotKeysInTextEntry | Shift+M / Shift+N also fire while typing text |
 | Stiebler | FixLanguageIndependentText | contacts / losses are recognised by their English message text |
 | HSie | FixWolfpackForcedLaunch | the "launch the pack after 50 homing reports" test reads a register that is always 0, so it never fires |
-| HSie | FixWolfpackFirstReportAbort | (default 0: probable bug, may be intended) the gap since the previous contact report adds abort chance on the first report of a new episode, so ~82% abort at once |
+| HSie | FixWolfpackFirstReportAbort | (default 1: H.sie's V16B1 readme penalises only irregular reports while shadowing and calls 1942 availability "very high") the gap since the previous contact report adds abort chance on the first report of a new episode, so ~82% abort at once |
 | HSie | FixUTankerDockText | a U-tanker dock is recognised only by the English/German final-page text "Dock at: U-" / "Anlegen in: U-" |
 | Stiebler | FixPatrolGridTableTypo | area 11 of the Change-Patrol-Grid table is "Cf98", which a case-sensitive compare never completes |
 | Stiebler | FixNullGridPatrolData | the null grid's year class / flotilla are zeroed before use, so the Med / 12th flotilla / 1942 / 1945 tables are never used |
