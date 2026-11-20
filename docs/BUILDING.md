@@ -372,8 +372,21 @@ The build writes `OUT\Kernel.dll`, `Kernel.map`, `Kernel.lib` and `check.json`; 
 unresolved symbols and every check passed (exports and ordinals, imports, exported vftables slot by slot,
 exported data, sections, base). The original is looked for in `vanilla\steam\` (else `GWX\`) of the
 repository root, or `--original`. Functions sit at other addresses than in the original: with GWX's
-patched SH3Collisions.act the H.sie collision-damage fix then no longer applies (QUESTIONS.md Q4). Not
-tested in the game yet.
+patched SH3Collisions.act the H.sie collision-damage fix then no longer applies (QUESTIONS.md Q4).
+
+What it compiles: the ten game TUs with `/GL` exactly as `ltcgmatch.py` does, plus two plain (non-/GL)
+objects, `cServer\cServer.cpp` and `ActionOrder.cpp`, linked with `/LTCG`. The build defines
+`KERNEL_K1_ACTION_ORDER` for every TU (the recipe's `defines`): `sTransform3DController::Action` then calls
+`ActionOrder.cpp`, which keeps the original's floating-point summation order. The byte-matching tools
+(`ltcgmatch.py`, the hybrid relink) compile without it. A build takes a few seconds; the TimeDateStamp
+differs per build, so the SHA-256 of `Kernel.dll` changes every time (compare with `check_dll.py`, not by
+hash). Every function is byte-identical to the original (MATCH) or recorded as functionally equal
+(FUNC-EQ, `re/tools/data/func_eq/kernel.json`); status and evidence:
+[dll-rebuild/KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md) section 9. Tests:
+`python src\tests\Kernel\run_tests.py`, `run_k1_tests.py`, `run_k3_tests.py` and
+`python -m pytest re\tests\test_build_kernel.py re\tests\test_emucheck.py re\tests\test_kernel_load.py
+re\tests\test_texmgr_emu.py`. How to try it in the game (on a copy of the game folder):
+[dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md).
 
 ## Troubleshooting
 

@@ -97,6 +97,13 @@
   ],
   "symbol": "?Load@sTransform3DController@@UAEHPADH@Z"
  },
+ "10005310": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 kfinal: FIXED: the two inlined ComposeTransform translations were summed in another association (1 ulp in ~20 % of the cases at 24-bit x87 precision); the functional build (build_kernel.py, KERNEL_K1_ACTION_ORDER) calls ActionComposeOriginal (ActionOrder.cpp, a non-/GL object, so the LTCG inline budget and every MATCH function are unchanged): the same stores and the two MatrixProduct calls with the same arguments in the same order, the original's association per row; k1emu with the helper executed on our side (--follow-new _ActionComposeOriginal): seeds 1 and 7 at fpcw 0x27f and seeds 3 and 4 at fpcw 0x7f (D3D's 24-bit mode), 300 cases each, all equal; the old inline form fails 19 of 100 at 0x7f (docs/dll-rebuild/K1.md, KERNEL_ASSESSMENT.md section 9)"
+  ],
+  "symbol": "?Action@sTransform3DController@@UAEXM@Z"
+ },
  "10005710": {
   "evidence": [
    "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",

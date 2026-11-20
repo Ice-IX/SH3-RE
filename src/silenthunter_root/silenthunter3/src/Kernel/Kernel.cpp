@@ -647,8 +647,8 @@ int sTransform3DController::Load(char *data, int size)
     return 0x4c;
 }
 
-#ifdef KERNEL_K1_ACTION_ORDER
-static __declspec(noinline) void ActionTranslation(float (&)[3], Transform3D &, Transform3D &, Transform3D &);
+#ifdef KERNEL_K1_ACTION_ORDER   // the functional build (build_kernel.py): see ActionOrder.cpp
+extern "C" void ActionComposeOriginal(Transform3D *target, Transform3D *pivot, Transform3D *tr, Transform3D *post);
 #endif
 
 // FUNCTION: KERNEL 0x10005310
@@ -683,12 +683,12 @@ void sTransform3DController::Action(float dt)
     }
     running = controllers ? controllers->running : false;
     if ((!_unk_0x38 || *(bool *)_unk_0x38) && tr.flag) {
-        // K1 precision exception (docs/dll-rebuild/K1.md): rows y/z of both inlined translations
-        // are summed in another order than the original; left as is (see there why)
-        ComposeTransform(*(Transform3D *)target, pivot, tr);
-        ComposeTransform(*(Transform3D *)target, *(Transform3D *)target, post);
-#ifdef KERNEL_K1_ACTION_ORDER
-        ActionTranslation(((Transform3D *)target)->t, tr, pivot, post);
+        // our LTCG sums rows y/z of these two header inlines in another order than the original (1 ulp
+        // at 24-bit x87 precision); the functional build calls the original's order instead (ActionOrder.cpp)
+#ifndef KERNEL_K1_ACTION_ORDER
+        ComposeTransform(*(Transform3D *)target, pivot, tr); ComposeTransform(*(Transform3D *)target, *(Transform3D *)target, post);
+#else
+        ActionComposeOriginal((Transform3D *)target, &pivot, &tr, &post);
 #endif
         if (_unk_0x34)
             *(bool *)_unk_0x34 = true;
@@ -912,28 +912,24 @@ void sFloatArrayController::Reset()
 // FUNCTION: KERNEL 0x10003400 sPointSpriteGeometry::GetClassID
 // FUNCTION: KERNEL 0x10003410 sPointSpriteGeometry::IsKindOf
 // FUNCTION: KERNEL 0x10003440 sPointSpriteGeometry::Clone
+// Compiler-emitted code of this object without a definition of its own (K6, KERNEL_ASSESSMENT.md
+// section 2.1): Kernel.h inlines, an implicit member and the closures.  Not annotated: the out-of-line
+// ComposeTransform 0x10001180 / RelativeTransform 0x100011f0 and the `vector destructor iterator'
+// 0x10001330 (an annotation makes ltcgmatch bind them to the wrong copies; the callers' relocations
+// already bind them by inference), and the `vector constructor iterator' 0x10006a50 of Lights.
+// FUNCTION: KERNEL 0x10001f50 sTexture::SetData (Kernel.h inline)
+// FUNCTION: KERNEL 0x10002040 sTextureManager::SetActive (Kernel.h inline)
+// FUNCTION: KERNEL 0x10002490 sGeometry `default constructor closure' (??_F)
+// FUNCTION: KERNEL 0x10003480 sPointSpriteGeometry::operator= (implicit)
+// FUNCTION: KERNEL 0x100034f0 sPointSpriteGeometry `default constructor closure' (??_F)
 
 // ---------------------------------------------------------------------------
-// K1 precision exception, OFF by default (docs/dll-rebuild/K1.md): the translation of
-// sTransform3DController::Action's two inlined ComposeTransform calls with the ORIGINAL's summation
-// order per row.  Our LTCG sums rows y / z of those header inlines in another order (1 ulp in about
-// 20 % of the transforms at D3D's 24-bit x87 precision; exact at 53-bit).  With KERNEL_K1_ACTION_ORDER
-// defined, Action overwrites target->t with this (emulation-equal at both precisions), but ANY change
-// of Action's code makes our LTCG inline the header ctors / dtors differently: 11 Kernel.cpp MATCH
-// functions drift (and do not emulate equal).  The volatile doubles hold the x87 partial sums exactly
-// (float operands, 24- or 53-bit precision), so they force the order without changing any value.
-#ifdef KERNEL_K1_ACTION_ORDER
-#define DotK(a0, b0, a1, b1, a2, b2, t) \
-    (s = (double)(a0) * (b0) + (double)(a1) * (b1), u = s + (double)(a2) * (b2), (float)(u + (t)))
-static __declspec(noinline) void ActionTranslation(float (&out)[3], Transform3D &tr, Transform3D &pivot, Transform3D &post)
-{
-    volatile double s, u;
-    float x = DotK(tr.m[0][1], pivot.t[1], tr.m[0][2], pivot.t[2], tr.m[0][0], pivot.t[0], tr.t[0]);
-    float y = DotK(tr.m[1][0], pivot.t[0], tr.m[1][1], pivot.t[1], tr.m[1][2], pivot.t[2], tr.t[1]);
-    float z = DotK(tr.m[2][0], pivot.t[0], tr.m[2][1], pivot.t[1], tr.m[2][2], pivot.t[2], tr.t[2]);
-    out[0] = DotK(post.m[0][2], z, post.m[0][1], y, post.m[0][0], x, post.t[0]);
-    out[1] = DotK(post.m[1][2], z, post.m[1][0], x, post.m[1][1], y, post.t[1]);
-    out[2] = DotK(post.m[2][2], z, post.m[2][0], x, post.m[2][1], y, post.t[2]);
-}
-#undef DotK
-#endif
+// sTransform3DController::Action in the functional build (KERNEL_K1_ACTION_ORDER, defined by
+// re/tools/build_kernel.py only): its two ComposeTransform calls are one call of
+// ActionComposeOriginal (ActionOrder.cpp, a plain non-/GL object), which computes them with the
+// original's summation order per row (K1.md section 3; kfinal, KERNEL_ASSESSMENT.md section 9).  An
+// LTCG helper or any IL added to Action crossed the link's whole-program inline budget (kernel.md
+// "Session 2026-11-05 (LTCG inline budget)", margin 0): 15 MATCH functions in five TUs then inlined
+// less.  A native object is not IL, and Action's own IL shrinks (one call instead of two inlines),
+// so no other function changes.  The byte-level tools (ltcgmatch, the hybrid relink) compile the
+// header inlines as before.

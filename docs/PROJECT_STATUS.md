@@ -160,7 +160,8 @@ Since 2026-11-20 `progress.py` skips reports whose TU source no longer exists an
 once, by its `.ltcg.json`; this corrected kernel (1,009 / 754 before), statemachine (148 / 147) and
 filemanager (263 / 254). A DIFF function recorded as functionally equal (reviewed and/or
 emulation-tested, `re/tools/data/func_eq/<image>.json`) stays a DIFF here; `progress.py` lists it on a
-separate **FUNC-EQ** line (so far kernel 1: `GetBezierCoefs`, emulation-tested; MATCH + FUNC-EQ 497/569).
+separate **FUNC-EQ** line (kernel, 2026-11-20 after packages K1-K7 and kfinal: all 71 DIFF functions
+FUNC-EQ, MATCH + FUNC-EQ 574/574; [KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md) section 9).
 
 | image | file | annotated | MATCH | DIFF | MATCH bytes | DIFF bytes | survey | relink as recorded (differing bytes) | doc |
 |---|---|---|---|---|---|---|---|---|---|
@@ -188,7 +189,7 @@ separate **FUNC-EQ** line (so far kernel 1: `GetBezierCoefs`, emulation-tested; 
 | sh3controllers | SH3Controllers.act | 575 | 535 | 40 | 46,259 | 25,011 | ~661 | hybrid 813; from source 112,697 | [sh3controllers.md](../re/docs/sh3controllers.md) |
 | sound | Sound.act | 229 | 188 | 41 | 17,762 | 12,856 | ~510 | hybrid 3,734; from source 145,205 | [sound.md](../re/docs/sound.md) |
 | envsim | EnvSim.act | 318 | 264 | 54 | 35,070 | 39,710 | ~368 | hybrid 563; from source 105,870 | [envsim.md](../re/docs/envsim.md) |
-| kernel | Kernel.dll | 569 | 496 | 73 | 57,700 | 50,497 | 1,204 (Ghidra) | hybrid 410; default 109,348; functional from source: checks pass (`build_kernel.py`) | [kernel.md](../re/docs/kernel.md), [KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md) |
+| kernel | Kernel.dll | 574 | 503 (+71 FUNC-EQ) | 71 | 58,522 | 49,825 | 1,204 (Ghidra) | hybrid 410; default 109,348; functional from source: checks pass, every DIFF FUNC-EQ (`build_kernel.py`; in-game test pending, [KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md)) | [kernel.md](../re/docs/kernel.md), [KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md) |
 | sh3collisions | SH3Collisions.act | 543 | 424 | 119 | 29,476 | 55,415 | ~645 | hybrid 674; from source 135,920 | [sh3collisions.md](../re/docs/sh3collisions.md) |
 | sh3sim | SH3Sim.act | 978 | 715 | 263 (1 MISSING) | 53,955 | 132,947 | ~1,067 | hybrid 2,433; from source 176,263 | [sh3sim.md](../re/docs/sh3sim.md) |
 

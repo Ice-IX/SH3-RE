@@ -7,7 +7,9 @@ byte of the original DLL is used; the original is read only by the check step.
 
  1. the ten game TUs are compiled exactly as ltcgmatch.py compiles them (the project's build.json `flags`
     + `ltcg_flags` = /GL, defines, the DirectX 9.0a SDK include path); cServer/cServer.cpp with its own
-    build.json as it stands (non-/GL, /Gy).  --jobs N (default 2) compiles N at once.
+    build.json as it stands (non-/GL, /Gy) and ActionOrder.cpp with Kernel/build.json's flags (non-/GL).
+    The recipe's `defines` (KERNEL_K1_ACTION_ORDER) are added to every TU: the functional build's
+    switches, which the byte-level tools leave off.  --jobs N (default 2) compiles N at once.
  2. link 7.10: /DLL /LTCG /OPT:REF /OPT:ICF /BASE:0x10000000 /NODEFAULTLIB, the objects in the original's
     TU order, then the libraries the original linked: the SDK's d3d9.lib and d3dx9.lib (the original's
     static D3DX is that library), the VC7.1 msvcrt.lib / oldnames.lib (-> MSVCR71.dll, the default
@@ -61,7 +63,11 @@ RECIPES = {
         # the original's object (= link) order (re/layouts/kernel.py TUS)
         'gl_tus': ['Kernel.cpp', 'UserInput.cpp', 'Lights.cpp', 'Load.cpp', 'Math.cpp', 'Object.cpp',
                    'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp'],
-        'plain_tus': [os.path.join('cServer', 'cServer.cpp')],
+        'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp'],
+        # functional-build switches, defined for every TU of this build only (ltcgmatch and the hybrid
+        # relink compile without them): KERNEL_K1_ACTION_ORDER = sTransform3DController::Action calls
+        # ActionOrder.cpp (the original's summation order; Kernel.cpp, KERNEL_ASSESSMENT.md section 9)
+        'defines': ['KERNEL_K1_ACTION_ORDER'],
         'libs': [os.path.join(DXSDK_LIB, 'd3d9.lib'), os.path.join(DXSDK_LIB, 'd3dx9.lib'),
                  os.path.join(toolpaths.VC7LIB, 'msvcrt.lib'), os.path.join(toolpaths.VC7LIB, 'oldnames.lib'),
                  os.path.join(toolpaths.VC71, 'lib', 'kernel32.lib')] +
@@ -82,14 +88,18 @@ def log(msg):
     print(msg, flush=True)
 
 
-def compile_one(cpp, out_obj, gl):
-    """One TU: /GL as ltcgmatch compiles it, or the project's flags as they stand (sh3match)."""
+def compile_one(cpp, out_obj, gl, defines=()):
+    """One TU: /GL as ltcgmatch compiles it, or the project's flags as they stand (sh3match); `defines`
+    (the recipe's functional-build switches) are added to the project's."""
     import sh3match
     if gl:
         import ltcgmatch
-        ltcgmatch.compile_gl(cpp, out_obj)
+        ltcgmatch.compile_gl(cpp, out_obj, defines)
     else:
         proj_dir, cfg = sh3match.find_build_json(cpp)
+        if defines:
+            cfg = dict(cfg)
+            cfg['defines'] = list(cfg.get('defines') or []) + list(defines)
         sh3match.compile_tu(cpp, proj_dir, cfg, out_obj)
     return out_obj
 
@@ -111,7 +121,7 @@ def compile_all(recipe, objdir, jobs, reuse=False):
     def one(item):
         cpp, obj, gl = item
         try:
-            compile_one(cpp, obj, gl)
+            compile_one(cpp, obj, gl, recipe.get('defines', ()))
             return cpp, None
         except BaseException as e:      # sh3match raises SystemExit on a compile error
             return cpp, str(e) or e.__class__.__name__

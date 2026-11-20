@@ -84,10 +84,13 @@ UNRESOLVED_C = re.compile(r'unresolved external symbol (\S+)(?: referenced in fu
 
 
 # --------------------------------------------------------------------------- build
-def compile_gl(cpp, out_obj):
+def compile_gl(cpp, out_obj, defines=()):
+    """`defines`: extra /D names (build_kernel.py's functional-build switches); ltcgmatch passes none."""
     proj_dir, cfg = sh3match.find_build_json(cpp)
     cfg = dict(cfg)
     cfg['flags'] = cfg.get('flags', sh3match.DEFAULT_FLAGS) + ' ' + cfg.get('ltcg_flags', '/GL')
+    if defines:
+        cfg['defines'] = list(cfg.get('defines') or []) + list(defines)
     sh3match.compile_tu(cpp, proj_dir, cfg, out_obj)
     return proj_dir, cfg
 
