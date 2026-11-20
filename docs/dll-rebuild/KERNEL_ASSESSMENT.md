@@ -531,7 +531,7 @@ with `re/experiments/kbool/sitecustomize.py` on PYTHONPATH (records every execut
 images in every harness: k1emu, k2emu/cases.py, k3emu/evidence.py, k4emu/cases.sh, test_texmgr_emu.py),
 and `branchcov.py` lists for each function every conditional jump of the original and of ours that went
 one way only. Each one-sided jump was read: the test of a bool / flag / small-enum argument, member or
-global was then given its other value(s) in `re/experiments/kbool/runs.sh` (about 90 extra runs, all
+global was then given its other value(s) in `re/experiments/kbool/runs.sh` (about 70 extra runs, all
 equal); the rest are documented below.
 
 New inputs (all equal on both sides; **no behaviour difference found**): float-array masks with empty

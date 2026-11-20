@@ -114,21 +114,24 @@
  "10005860": {
   "evidence": [
    "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
-   "review 2026-11-20 K1: same frame/offset selection, flags&1 offset, mask and no-mask loops for cases 0/1, lastKey early-out, return values; emulated with hand-made frames and masks; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+   "review 2026-11-20 K1: same frame/offset selection, flags&1 offset, mask and no-mask loops for cases 0/1, lastKey early-out, return values; emulated with hand-made frames and masks; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): masks with empty bytes (k1emu --zeromask), seeds 1 and 7 at fpcw 0x27f and seed 3 at 0x7f, 300 cases each, all equal; every jcc of both sides taken both ways (branchcov.py)"
   ],
   "symbol": "?ComputeValue@sFloatArrayController@@UAE_NHM@Z"
  },
  "10005ab0": {
   "evidence": [
    "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
-   "review 2026-11-20 K1: FIXED: inv was 1/scale from the unrounded register (original: 1/the stored float scale), 25/200 cases gave shorts off by one; source now stores the scale first, as the original; min/max loops, mask walk, quantisation and the ComputeValue(0,0) vcall as the original; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+   "review 2026-11-20 K1: FIXED: inv was 1/scale from the unrounded register (original: 1/the stored float scale), 25/200 cases gave shorts off by one; source now stores the scale first, as the original; min/max loops, mask walk, quantisation and the ComputeValue(0,0) vcall as the original; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): masks with empty bytes (k1emu --zeromask), seeds 1 and 7 at fpcw 0x27f and seed 3 at 0x7f, 300 cases each, all equal; every jcc of both sides taken both ways (branchcov.py)"
   ],
   "symbol": "?Reset@sFloatArrayController@@UAEXXZ"
  },
  "10006590": {
   "evidence": [
    "review 2026-11-20 K2: side by side every instruction aligned, only register/schedule differences; same stores (vftable, fields, float defaults), same two calls with the same arguments (docs/dll-rebuild/K2.md)",
-   "emucheck 2026-11-20: 200 cases (seed 1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different"
+   "emucheck 2026-11-20: 200 cases (seed 1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "kfinal 2026-11-20 flag re-verification (KERNEL_ASSESSMENT.md 9.3): emucheck 200 cases re-run on the final build, equal; its one jcc is the x87 NaN branch of the default-range compare (one-sided, the same on both sides)"
   ],
   "symbol": "??0sLight@@QAE@PAUsObject@@PAUsGeometry@@IMPAPAUsRuntimeInstance@@@Z"
  },
@@ -142,7 +145,8 @@
  "10006c80": {
   "evidence": [
    "review 2026-11-20 K2: same branch structure (off path, slot hit, new slot, enable, per-class position/direction update with the 0x10 -> 0xf fall-through), same calls and arguments; the slot pointer is kept in esi in ours and recomputed into ebp in the original; the original's out-of-range slot indices only (generated inputs >= 9) touch neighbouring .bss, whose order differs (docs/dll-rebuild/K2.md)",
-   "emucheck 2026-11-20 (K2 harness: fake device, scripted GetClassID 0xd/0xe/0xf/0x10/0x11, fixed light/table layouts over on/off, slot -1/3/8, owned, enabled, index 2/8, order 0/5, frame, dirty): 245 layouts x 2 cases, all equal (2466 calls, 9612 bytes written)"
+   "emucheck 2026-11-20 (K2 harness: fake device, scripted GetClassID 0xd/0xe/0xf/0x10/0x11, fixed light/table layouts over on/off, slot -1/3/8, owned, enabled, index 2/8, order 0/5, frame, dirty): 245 layouts x 2 cases, all equal (2466 calls, 9612 bytes written)",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): a null light (ecx 0) with on 0 and 1, 20 cases each, equal; every jcc of both sides taken both ways (branchcov.py)"
   ],
   "symbol": "?ActivateLight@@YGXPAUsLight@@_NPAUsLightTable@@PAUTransform3D@@H@Z"
  },
@@ -197,7 +201,8 @@
  "1000c050": {
   "evidence": [
    "review 2026-11-20 K3: FIXED: original rounds az,ax,da,ga,gb,inv, the sz term and sz to float32, keeps bz,bx,db,sx on the x87 stack and reloads the stored n[i]; ours now the same (volatile, FITTED function) and d = ez*ez+ex*ex; d += ey*ey; bit-exact at PC 24/53/64 (docs/dll-rebuild/K3.md)",
-   "emucheck 2026-11-20: 3 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 220 cases, 219 equal, 0 within ftol, 1 timeout, 0 fault, 0 different; best single-run coverage 1291/1374 bytes"
+   "emucheck 2026-11-20: 3 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 220 cases, 219 equal, 0 within ftol, 1 timeout, 0 fault, 0 different; best single-run coverage 1291/1374 bytes",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): 17-40 faces over 4 vertices (more than 16 faces per vertex: the adjacency cap), 40 cases at fpcw 0x27f and 30 at 0x7f, equal"
   ],
   "symbol": "?ComputeMeshNormals@sBiCubicEvaluator@@SAXPAY02M0PAY02GHM@Z"
  },
@@ -211,7 +216,8 @@
  "1000d4e0": {
   "evidence": [
    "review 2026-11-20 K3: block order of the !faceIndices exit; the four sphere tests, the side/face loops and stores equal (docs/dll-rebuild/K3.md)",
-   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 300 cases, 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 928/969 bytes"
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 300 cases, 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 928/969 bytes",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): null distance pointer, the bool argument 0/1, 150 cases, equal"
   ],
   "symbol": "?RayIntersect@sGeometry@@QAEHAAY02M0MPAM_N@Z"
  },
@@ -239,7 +245,8 @@
  "1000eca0": {
   "evidence": [
    "review 2026-11-20 K3: shr al,2 vs shr eax,2/and 0xffffff01 give the same bool; rest identical (docs/dll-rebuild/K3.md)",
-   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 100 cases, 70 equal, 0 within ftol, 30 timeout, 0 fault, 0 different; best single-run coverage 277/291 bytes"
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 100 cases, 70 equal, 0 within ftol, 30 timeout, 0 fault, 0 different; best single-run coverage 277/291 bytes",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): the rtp filter callback set in every other case (its bool result both ways), 100 cases: 75 equal, 25 both timed out (generated sibling lists)"
   ],
   "symbol": "?RayIntersect@sObject@@QAEHD@Z"
  },
@@ -260,7 +267,8 @@
  "1000f1c0": {
   "evidence": [
    "review 2026-11-20 K3: xor edx placement only (docs/dll-rebuild/K3.md)",
-   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 299/305 bytes"
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 299/305 bytes",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): colour alpha 0xff so that flags & 1 decides _unk_0xa4, flags 0..127, texture set and null, 140 cases, equal"
   ],
   "symbol": "??0sMaterial@@QAE@IIMMMIPAUsTexture@@PAPAUsRuntimeInstance@@@Z"
  },
@@ -274,7 +282,8 @@
  "1000fe30": {
   "evidence": [
    "review 2026-11-20 K3: counts-only: register (docs/dll-rebuild/K3.md)",
-   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 480/489 bytes"
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 480/489 bytes",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): worldObject null in every other case, 60 cases, equal; every jcc of both sides taken both ways (branchcov.py)"
   ],
   "symbol": "?Pick@sCamera@@QAEPAUsObject@@HHPAHPAY02M1P6A_NPAU2@@Z@Z"
  },
@@ -295,7 +304,8 @@
  "10011710": {
   "evidence": [
    "review 2026-11-20 K4: audit IDENTICAL; side by side the same preset/field walk, SetSamplerState/SetTextureStageState/SetRenderState calls with the same arguments, only register/schedule differences (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness re/experiments/k4emu, cases.sh: fake device with d3d9.h callee pops, TU statics named, CRT 64-bit shifts real): 120 cases (stage 0-3, presets 0..4 and raw fields, random masks), all equal"
+   "emucheck 2026-11-20 (K4 harness re/experiments/k4emu, cases.sh: fake device with d3d9.h callee pops, TU statics named, CRT 64-bit shifts real): 120 cases (stage 0-3, presets 0..4 and raw fields, random masks), all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): colour / alpha ops MODULATE and ADDSIGNED (TexOpMap 5 / 8) with the 2X / 4X bits 24 / 25 in all combinations, 5 x 30 cases, equal"
   ],
   "symbol": "?SetStageState@@YAXHPAUsMaterial@@_K1@Z"
  },
@@ -309,7 +319,8 @@
  "100125d0": {
   "evidence": [
    "review 2026-11-20 K4: audit counts-only; same branch structure and calls (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh; NumTMU 4): 280 cases over on/off sets, modes 0-4, planes/tr/t null or not, bReflectionTexGen, an active vertex program; texgen matrices and stage state compared, all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh; NumTMU 4): 280 cases over on/off sets, modes 0-4, planes/tr/t null or not, bReflectionTexGen, an active vertex program; texgen matrices and stage state compared, all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): stage 4..9 with NumTMU 4 (rejected) and on = off = 0, 2 x 40 cases, equal"
   ],
   "symbol": "?EnableTexGen@sCamera@@SA_NEEEW4TexGenMode@@PAUQuat@@PAUTransform3D@@1@Z"
  },
@@ -323,21 +334,24 @@
  "10012c90": {
   "evidence": [
    "review 2026-11-20 K4: audit IDENTICAL; the same call sequence (RelativeTransform/TransformPoint out-of-line copies, culling, lights, draw-list / strip / face paths, recursion) with the same LTCG register arguments (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made camera/object/geometry/light scene, scripted Render/IsKindOf/PointInsideEqPolyhedron, register arguments of DrawFace/DrawBatch/SetPointSpriteStates/ActivateLight compared): 15 layouts x 15 cases incl. sortmode, draw list, strips, faces, child and sibling recursion, 24-bit x87, all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made camera/object/geometry/light scene, scripted Render/IsKindOf/PointInsideEqPolyhedron, register arguments of DrawFace/DrawBatch/SetPointSpriteStates/ActivateLight compared): 15 layouts x 15 cases incl. sortmode, draw list, strips, faces, child and sibling recursion, 24-bit x87, all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): 8 more layouts x 15 cases: invisible object, _unk_0xae 3, _unk_0xb1 bits 1/2/8, _unk_0xa0 set, geometry _unk_0xa5 bits 4/8, flags 0/1/3, invisible lights (slot -1 / 3); all equal"
   ],
   "symbol": "?LowRender@sCamera@@QAEXPAUsObject@@H@Z"
  },
  "10013640": {
   "evidence": [
    "review 2026-11-20 K4: audit counts-only; same per-corner vertex assembly and flush test (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh; m in eax, g in ebx on both sides): 80 cases (normals, texgen stage, material switch, flush threshold), vertex batch compared, all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh; m in eax, g in ebx on both sides): 80 cases (normals, texgen stage, material switch, flush threshold), vertex batch compared, all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): TexGenCoords[1] with bVertexNormals, and NumTMU 1, 2 x 30 cases, equal; every jcc of both sides taken both ways (branchcov.py)"
   ],
   "symbol": "?DrawFace@@YAXPAUsMaterial@@PAUsGeometry@@H@Z"
  },
  "100139d0": {
   "evidence": [
    "review 2026-11-20 K4: audit counts-only; same strip walk, back-face tests and batching calls (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made strip list with single-face, 3- and 2-entry strips; DrawFace register arguments compared): 80 cases incl. two-sided material and 24-bit x87, vertex batch compared, all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made strip list with single-face, 3- and 2-entry strips; DrawFace register arguments compared): 80 cases incl. two-sided material and 24-bit x87, vertex batch compared, all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): 7 variants x 20 cases: material textures null, tc sets null, TexGenCoords[0/1] set, bVertexNormals with no diffuse, NumTMU 1, _unk_0xb1 bit 2 with a sorted material; all equal"
   ],
   "symbol": "?RenderStripList@sCamera@@AAEXPAUsObject@@AAUTransform3D@@@Z"
  },
@@ -351,14 +365,16 @@
  "10015070": {
   "evidence": [
    "review 2026-11-20 K4: audit IDENTICAL, 3 differing bytes (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh): 180 cases (flush threshold, bNoFlush, 24-bit x87), vertex buffer and statics compared, all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 180 cases (flush threshold, bNoFlush, 24-bit x87), vertex buffer and statics compared, all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): colour 0, the flush threshold with PrimCount 0, with and without bNoFlush, 3 x 30 cases, equal"
   ],
   "symbol": "?LineTo2D@sCamera@@QAEXMMI@Z"
  },
  "10015230": {
   "evidence": [
    "review 2026-11-20 K4: bytes equal except relocations to the TU statics, which sit at other addresses in our build (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh): 180 cases (flush threshold, bNoFlush), all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 180 cases (flush threshold, bNoFlush), all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): colour 0, the flush threshold with PrimCount 0, with and without bNoFlush, 3 x 30 cases, equal"
   ],
   "symbol": "?LineTo3D@sCamera@@QAEXAAY02MI@Z"
  },
@@ -379,14 +395,16 @@
  "100156d0": {
   "evidence": [
    "review 2026-11-20 K4: audit IDENTICAL, 3 differing bytes; original bug kept: t->data is read in the stage loop before t is tested for null (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made texture / sTexData / D3D texture with callee pops): 100 cases (plain and cube texture, other kind, active stage hit, target already set), all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made texture / sTexData / D3D texture with callee pops): 100 cases (plain and cube texture, other kind, active stage hit, target already set), all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): a render target already set (returns at once), and no texture with NumTMU 0, 2 x 10 cases, equal"
   ],
   "symbol": "?SetRenderTarget@sCamera@@QAEXPAUsTexture@@HHMMMMM@Z"
  },
  "10015880": {
   "evidence": [
    "review 2026-11-20 K4: bytes equal except relocations to the TU statics (our saved width/height in swapped order, used consistently with SetRenderTarget) (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh): 80 cases (no target / target set), all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 80 cases (no target / target set), all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): no saved camera, and a saved camera, with fake vtables on the surfaces (a null slot of a generated vtable sent both sides into code at address 0: harness artefact, also fixed in cases.sh), 2 x 40 cases, equal; every jcc both ways"
   ],
   "symbol": "?ReleaseRenderTarget@sCamera@@QAEXXZ"
  },
@@ -400,21 +418,24 @@
  "10015e50": {
   "evidence": [
    "review 2026-11-20 K4: audit counts-only (__alloca_probe = __chkstk); same batching, hashing and buffer creation; original quirk kept: only a warning at 0xffff vertices (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh: malloc as a bump allocator, fake vertex/index buffers whose Lock data is compared, OptimizeIndices convention mapped): 72 cases (dynamic/static, normals, diffuse/specular, 1-2 tex sets, tc dim 2-4, optimize, material runs, source geometry), all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh: malloc as a bump allocator, fake vertex/index buffers whose Lock data is compared, OptimizeIndices convention mapped): 72 cases (dynamic/static, normals, diffuse/specular, 1-2 tex sets, tc dim 2-4, optimize, material runs, source geometry), all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): VertexProcessing 0x80 with and without geometry _unk_0xa5 bit 0x10, the four bool arguments 0/1, 2 x 8 cases, equal"
   ],
   "symbol": "?CreateDrawList@sGeometry@@UAEX_N000@Z"
  },
  "10016820": {
   "evidence": [
    "review 2026-11-20 K4: the same walk (pointer in ebp in the original, on the stack in ours), same calls and frees (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made draw list of 3 entries): 70 cases incl. current stream/index buffer hits and no list, all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made draw list of 3 entries): 70 cases incl. current stream/index buffer hits and no list, all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): an empty draw list (count 0), 20 cases, equal"
   ],
   "symbol": "?DeleteDrawList@sGeometry@@QAEXXZ"
  },
  "100177f0": {
   "evidence": [
    "review 2026-11-20 K4: same shadow-state stores and device calls; the stage loop addresses from base +8 (original) / +4 (ours) (docs/dll-rebuild/K4.md)",
-   "emucheck 2026-11-20 (K4 harness, cases.sh; reset in al): 44 cases (reset and restore paths, NumTMU 2/4/8, stage transform state, specular, active camera), all equal"
+   "emucheck 2026-11-20 (K4 harness, cases.sh; reset in al): 44 cases (reset and restore paths, NumTMU 2/4/8, stage transform state, specular, active camera), all equal",
+   "kfinal 2026-11-20 flag re-verification (re/experiments/kbool/runs.sh, KERNEL_ASSESSMENT.md 9.3): restore path with ColorMask 0 / 5 / 0x0a / 3 and a stencil function 0 and 3, 5 x 6 cases, equal"
   ],
   "symbol": "?InitRenderStates@@YAX_N@Z"
  },
@@ -429,7 +450,8 @@
   "evidence": [
    "review 2026-11-20 K5: every instruction aligned except the texFormat store (and ~0x40 on a copy in eax vs in ebp, same value) and the name the audit gives the stored vftable pointer (same vftable); same calls (sRuntimeInstance ctor, EngAlloc x2, strlen/strcpy, ActivateMaterial, Load) with the same arguments (docs/dll-rebuild/K5.md)",
    "emucheck 2026-11-20: 40 cases (seed 1), 40 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
-   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): ctor with load = true (this ecx, TexType eax), 800 cases equal"
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): ctor with load = true (this ecx, TexType eax), 800 cases equal",
+   "kfinal 2026-11-20 flag re-verification (KERNEL_ASSESSMENT.md 9.3): emucheck 40 cases re-run on the final build (random `load` byte), equal; call tree with load false in 1 of 6 of 300 cases (TEXMGR_EMU_FLAGS=1), equal"
   ],
   "symbol": "??0sTexture@@QAE@PAD0W4MatFlag@@W4TexFormat@@HHW4DataFormat@@W4TexType@@HPAPAUsRuntimeInstance@@_N@Z"
  },
@@ -443,7 +465,8 @@
  "10019910": {
   "evidence": [
    "review 2026-11-20 K5: same calls in the same order with the same arguments, same field stores; differences are the palette-expansion pointer form (dst+0..3 vs -3..0, same bytes), block order of the screen-copy mip tail, registers, frame and scheduling (docs/dll-rebuild/K5.md)",
-   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): this in edi; 2,000 cases equal (every DataFormat 0-7 x TexType 0/1/2, MatFlag/TexFormat bits, globals, partial format support), 800 more through the ctor; a changed colour-key mask in our copy is detected"
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): this in edi; 2,000 cases equal (every DataFormat 0-7 x TexType 0/1/2, MatFlag/TexFormat bits, globals, partial format support), 800 more through the ctor; a changed colour-key mask in our copy is detected",
+   "kfinal 2026-11-20 flag re-verification (TEXMGR_EMU_FLAGS=1 test_texmgr_emu.py, KERNEL_ASSESSMENT.md 9.3): also pixels null and renderTarget already set (each in 1 of 6 cases), 600 cases, equal; ctor with load false in 1 of 6 of 300 cases, equal"
   ],
   "symbol": "?Load@sTexture@@QAE_NXZ"
  },
