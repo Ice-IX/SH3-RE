@@ -57,6 +57,8 @@ struct ModState
     bool inMenuPass;
     bool suspended;         // Mod_UiSuspend .. Mod_UiResume (a render target or screen-pixel drawing)
     bool logOpen;
+    bool bdMode;            // Borderless with a display-mode change to the configured size
+    bool bdApplied;         //   ... currently switched (off while the game is in the background)
     DisplayConfig cfg;
     int mode;               // the resolved WindowMode (never kWindowAuto)
     int desktopW, desktopH;
@@ -192,6 +194,27 @@ void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bo
                 h = 768;
             }
         }
+    } else if (g.mode == kWindowBorderless && g.cfg.width > 0 && g.cfg.height > 0 &&
+               (g.cfg.width != g.desktopW || g.cfg.height != g.desktopH)) {
+        // Borderless at another size than the desktop: the display mode is switched to it (temporarily,
+        // CDS_FULLSCREEN: Windows restores it when the process ends; Mod_Activate restores it on focus loss)
+        // so that the frameless window fills the screen; a size the monitor does not offer -> the desktop
+        ResolveSize(g.cfg.width, g.cfg.height, g.desktopW, g.desktopH, 0, 0, w, h);
+        if (g.cfg.refreshRate > 0 && !HasDisplayMode(w, h, g.cfg.refreshRate)) {
+            sprintf(msg, "no display mode %d x %d at %d Hz: the default refresh rate is used", w, h,
+                    g.cfg.refreshRate);
+            Log(msg);
+            g.cfg.refreshRate = 0;
+        }
+        if (HasDisplayMode(w, h, 0)) {
+            g.bdMode = true;
+        } else {
+            sprintf(msg, "Borderless: no display mode %d x %d x 32: the desktop size %d x %d is used", w, h,
+                    g.desktopW, g.desktopH);
+            Log(msg);
+            w = g.desktopW;
+            h = g.desktopH;
+        }
     } else {
         // a window cannot be larger than the desktop (CWindow::Create clamps the window; the back buffer
         // must have the same size, so it is clamped here; the vanilla 1024 x 768 stays as sh3.exe has it)
@@ -218,15 +241,63 @@ void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bo
     Log(msg);
 }
 
+// the Borderless display mode on (true) or back to the registry's mode (false)
+static bool SetBorderlessMode(bool on)
+{
+    if (!g.bdMode || on == g.bdApplied)
+        return true;
+    LONG r;
+    if (on) {
+        DEVMODEA dm;
+        memset(&dm, 0, sizeof(dm));
+        dm.dmSize = sizeof(dm);
+        dm.dmPelsWidth = g.reqW;
+        dm.dmPelsHeight = g.reqH;
+        dm.dmBitsPerPel = 32;
+        dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL;
+        if (g.cfg.refreshRate > 0) {
+            dm.dmDisplayFrequency = (DWORD)g.cfg.refreshRate;
+            dm.dmFields |= DM_DISPLAYFREQUENCY;
+        }
+        r = ChangeDisplaySettingsA(&dm, CDS_FULLSCREEN);
+    } else {
+        r = ChangeDisplaySettingsA(NULL, 0);
+    }
+    if (r != DISP_CHANGE_SUCCESSFUL) {
+        char msg[200];
+        sprintf(msg, "Borderless: the display mode change %s failed (%ld)", on ? "to the configured size" :
+                "back to the desktop", (long)r);
+        Log(msg);
+        return false;
+    }
+    g.bdApplied = on;
+    return true;
+}
+
+void Mod_Activate(bool active)
+{
+    if (g.configured && g.bdMode)
+        SetBorderlessMode(active);
+}
+
 static void CreateBorderless(CWindow* win, unsigned w, unsigned h)
 {
     if (win->m_hWnd)
         DestroyWindow(win->m_hWnd);
     win->m_hWnd = NULL;
+    if (g.bdMode) {
+        if (SetBorderlessMode(true)) {
+            // CWindow's destructor restores the desktop mode it found at start-up when m_mode differs
+            win->m_mode.dmPelsWidth = w;
+            win->m_mode.dmPelsHeight = h;
+        } else {
+            g.bdMode = false;           // the window stays at the configured size on the desktop
+        }
+    }
     UnregisterClassA(win->m_class.lpszClassName, win->m_instance);
     RegisterClassA(&win->m_class);
-    int x = ((int)win->m_desktopWidth - (int)w) / 2;
-    int y = ((int)win->m_desktopHeight - (int)h) / 2;
+    int x = g.bdMode ? 0 : ((int)win->m_desktopWidth - (int)w) / 2;
+    int y = g.bdMode ? 0 : ((int)win->m_desktopHeight - (int)h) / 2;
     if (x < 0)
         x = 0;
     if (y < 0)
@@ -538,12 +609,13 @@ void Mod_UiResume(void* cam)
     Mod_UiApply(cam);
 }
 
-float Mod_UiHeight(void* cam, float vanilla)
+float Mod_LoadingPathHeight(void* cam, float vanilla)
 {
-    if (!cam || !g.started)
+    // only in the loading mapping (otherwise the camera's own pixels, as vanilla); see ModCalc.h
+    // LoadingPathToScreen for why the flip uses the UI layout height and not the loading one
+    if (!cam || !g.started || !IsLoadCam(cam) || !g.load.active || !IsUiState(cam, g.load))
         return vanilla;
-    UiMap& m = MapOf(cam);
-    return m.active && IsUiState(cam, m) ? m.t.lh : vanilla;
+    return g.menu.t.lh;
 }
 
 int Mod_UiSpanX(void* cam, int vanilla)

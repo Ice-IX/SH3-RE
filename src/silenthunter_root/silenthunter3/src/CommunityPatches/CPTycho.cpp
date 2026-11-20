@@ -68,7 +68,7 @@ void GridLineColors(unsigned int* colors)
 }
 
 // GWX: the loading screen's default animated route (used when a mission's media.cfg has no [Loading]
-// Path).  sh3.exe: "59,690, 250,690, 550,690"; GWX moved the three y values to 999 (off screen).
+// Path).  sh3.exe: "59,690, 250,690, 550,690"; GWX moved the three y values to 999 (the bottom of its 1080-high screen).
 bool FormatLoadingPath(const int xy[6], char* out, int size)
 {
     char buf[128];

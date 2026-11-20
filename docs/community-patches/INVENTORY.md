@@ -4162,8 +4162,11 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
   would overflow the 128-byte name buffer falls back to the game folder). Tested (test_cp_tycho.cpp).
 
 #### gwx.loading_map_path_y
-- player effect: the animated route on the loading-screen map is drawn off-screen (y 690 -> 999), i.e. hidden,
-  unless a mission's media.cfg gives its own [Loading] Path.
+- player effect: the animated route on the loading-screen map (the "loading bar") moves from y 690 to 999,
+  unless a mission's media.cfg gives its own [Loading] Path. CLoadingPage::Draw flips y with the real screen
+  height, which GWX's d3d9.dll wrapper makes 1080: 999 is 81 pixels above the bottom, the place of the stock
+  690 on 768 (correction of 2026-11-20: this entry first read "drawn off-screen"; see
+  docs/modernization/RESOLUTION_DESIGN.md, loading screens).
 - sites: .rdata 52677b/526784/52678d: the default string "59,690, 250,690, 550,690" -> "59,999, 250,999,
   550,999".
 - source home: CLoadingPage::Start (Menu/PageLoading.cpp, MATCH), default argument of

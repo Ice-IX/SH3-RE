@@ -348,6 +348,11 @@ void ScreenToLayout(const UiTransform& t, float xs, float ys, float& xl, float& 
     yl = (ys - t.by) / t.ty;
 }
 
+void LoadingPathToScreen(const UiTransform& loading, float uiLayoutH, float x, float y, float& xs, float& ys)
+{
+    LayoutToScreen(loading, x, uiLayoutH - y, xs, ys);
+}
+
 void UiCameraFields(const UiTransform& t, float& f100, float& f104, float& d8, float& dc)
 {
     // DrawBitmap: ndc x = (2x - 1) * f100 - 1 - d8, ndc y = (2y + 1) * f104 - 1 - dc (Kernel OTLENG_dx.CPP)

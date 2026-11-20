@@ -25,7 +25,7 @@
 #include "../Modernization/Modernization.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_FORCE(cam)
-#define MOD_UI_HEIGHT(cam, v)               v
+#define MOD_LOAD_PATH_H(cam, v)             v
 #define MOD_LOAD_W(v)                       v
 #define MOD_LOAD_H(v)                       v
 #endif
@@ -142,7 +142,7 @@ void CLoadingPage::Draw(void *c)
             }
             cam->BeginDrawPrimitive(m_point, 4, false);
             for (int i = 0; i < m_drawn; i++)
-                cam->DrawBitmap(m_path[i][0], MOD_UI_HEIGHT(cam, (float)cam->viewportBottom) - m_path[i][1], w, h, -1.0f,
+                cam->DrawBitmap(m_path[i][0], MOD_LOAD_PATH_H(cam, (float)cam->viewportBottom) - m_path[i][1], w, h, -1.0f,
                                 m_color[0], m_color[1], m_color[2], m_alpha * m_color[3],
                                 0.0f, 0.0f, 1.0f, 1.0f);
             cam->EndDrawPrimitive();

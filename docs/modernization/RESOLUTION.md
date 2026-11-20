@@ -10,8 +10,10 @@ wrapper. How it works and why: [RESOLUTION_DESIGN.md](RESOLUTION_DESIGN.md). How
 ## 1. Installation
 
 1. Copy the built `sh3.exe` **and `communitypatches.ini`** into a copy of your game folder:
-   * `mod_build2\` is the modernization alone, for the stock or Steam game;
-   * `mod_cp_build2\` is the modernization plus the community patches, for GWX.
+   * `build_cp.py --mode mod` (e.g. `build\mod_build3\`): the modernization alone, for the stock or
+     Steam game;
+   * `build_cp.py --mode cp+mod` (e.g. `build\mod_cp_build3\`): the modernization plus the community
+     patches, for GWX.
 2. **Remove GWX's `d3d9.dll` and `d3d9.ini`** from the game folder. The wrapper forces its own
    back-buffer size and rescales the loading screens itself, and it would fight this build. If the
    wrapper is still there, the game writes a warning into `SH3Modernization.log` (see 5).
@@ -36,8 +38,8 @@ main.cfg is not changed by this build. Its own `FullScreen` key still decides th
 
 | Key | Values | Shipped (GWX) | Vanilla (no file) | Meaning |
 |---|---|---|---|---|
-| `Width`, `Height` | pixels, or `0` for the desktop size | `1920`, `1080` | `1024`, `768` | The screen (back-buffer) size. Limits: 640 x 480 to 7680 x 4320. A window cannot be larger than the desktop. |
-| `WindowMode` | `Borderless`, `Fullscreen`, `Windowed`, `Auto` | `Borderless` | `Auto` | `Borderless` (recommended): a window without a frame, no display-mode change. `Fullscreen`: exclusive, the display mode changes; a size the monitor does not offer falls back to the desktop size. `Windowed`: a normal window. `Auto`: main.cfg's `FullScreen` decides. |
+| `Width`, `Height` | pixels, or `0` for the desktop size | `1920`, `1080` | `1024`, `768` | The screen (back-buffer) size. Limits: 640 x 480 to 7680 x 4320. A `Windowed` window cannot be larger than the desktop. |
+| `WindowMode` | `Borderless`, `Fullscreen`, `Windowed`, `Auto` | `Borderless` | `Auto` | `Borderless` (recommended): a window without a frame over the whole screen; when `Width` x `Height` differs from the desktop, the display mode is switched to that size while the game has the focus (alt-tab or minimising restores the desktop, returning switches again; Windows also restores it if the game ends abnormally); a size the monitor does not offer falls back to the desktop size; `0`, `0` = the desktop, no mode change. `Fullscreen`: exclusive, the display mode changes; a size the monitor does not offer falls back to the desktop size. `Windowed`: a normal window. `Auto`: main.cfg's `FullScreen` decides. |
 | `RefreshRate` | Hz, `0` = default | `0` | `0` | Exclusive full screen only. It is applied to the display mode before the 3D engine starts; whether Direct3D keeps it depends on the driver (the engine itself asks for the default rate). |
 | `UIScaleMode` | `Stretch`, `Fit`, `Native` | `Stretch` | `Stretch` | `Stretch`: the interface fills the whole screen; a 4:3 interface on a 16:9 screen gets wider. `Fit`: the interface keeps its proportions and is centred, with black bars; full-screen 3D views still fill the whole screen. `Native`: no scaling; the interface must be made for exactly this screen size (`menu_<W>_<H>.ini`). |
 | `UILayoutSize` | `W,H` | `1920,1080` | `1024,768` | The size the interface (`data\Menu\menu_1024_768.ini`, whatever its name) was made for. Stock and Steam: `1024,768`. GWX: `1920,1080`. |
@@ -131,8 +133,8 @@ the scopes, 95 on the gun sight, 72 for the free cameras) are used as GWX define
 ## 8. What to test (first play)
 
 1. Without communitypatches.ini (MOD-only exe): exactly the vanilla game.
-2. The shipped file with GWX: main menu, options, career pages, the loading screen (map, route, end
-   marker: 1024 x 768 layout stretched to the screen), the in-game pages (navigation and attack map, crew,
+2. The shipped file with GWX: main menu, options, career pages, the loading screen (map, the red
+   progress route near the bottom, end marker: 1024 x 768 layout stretched to the screen), the in-game pages (navigation and attack map, crew,
    captain's log); fonts and bitmaps smooth, not blocky.
 3. Mouse: clicks land on the buttons; tooltips stay on screen; selecting a crew member in the interior
    and a ship in the external view.
@@ -141,3 +143,5 @@ the scopes, 95 on the gun sight, 72 for the free cameras) are used as GWX define
 5. The event camera window and the museum.
 6. `WindowMode=Fullscreen` and `Windowed`; `FOVMode=HorPlus` on the free and bridge cameras;
    `UIFilter=Point`.
+7. `Borderless` with a size other than the desktop's: the display switches to it; alt-tab shows the
+   desktop at its own size, returning switches again; after quitting the desktop is back.

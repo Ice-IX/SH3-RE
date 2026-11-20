@@ -23,6 +23,7 @@ class CWindow;
 void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bool record);
 void Mod_CreateWindow(CWindow* window, unsigned width, unsigned height, bool fullscreen);
 void Mod_AfterDevice(HWND hWnd);                                    // reads the real back-buffer size
+void Mod_Activate(bool active);         // WM_ACTIVATEAPP: Borderless display mode off / on again
 unsigned Mod_GameWidth(unsigned width);                             // CGame's m_width / m_height: the
 unsigned Mod_GameHeight(unsigned height);                           //   UI layout size L
 // ---- input (SH3/input.cpp, menubase.cpp)
@@ -38,7 +39,9 @@ void Mod_UiForce(void* cam);            // the loading-screen mapping on a loadi
 void Mod_UiNative(void* cam);           // back to the engine's own pixel mapping
 void Mod_UiSuspend(void* cam);          // the engine's mapping until Mod_UiResume (render targets, screen-
 void Mod_UiResume(void* cam);           //   pixel drawing), then the UI mapping again
-float Mod_UiHeight(void* cam, float vanilla);   // the 2D height a page flips y with
+// the height the loading route (media.cfg Path, y down) is flipped with: the UI layout height (ModCalc.h
+// LoadingPathToScreen: GWX's routes are authored for its 1080-high wrapper screen)
+float Mod_LoadingPathHeight(void* cam, float vanilla);
 int Mod_UiSpanX(void* cam, int vanilla);        // a page's 2D viewport width / height: L in the UI mapping
 int Mod_UiSpanY(void* cam, int vanilla);
 // the layout width / height for a page's 1024 / 768 literal (menus: UILayoutSize; loading screens:
@@ -73,7 +76,8 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
 #define MOD_UI_REAPPLY(cam)                     Mod_UiResume(cam);
 #define MOD_UI_FORCE(cam)                       Mod_UiForce(cam);
 #define MOD_UI_NATIVE(cam)                      Mod_UiSuspend(cam);
-#define MOD_UI_HEIGHT(cam, v)                   Mod_UiHeight(cam, v)
+#define MOD_LOAD_PATH_H(cam, v)                 Mod_LoadingPathHeight(cam, v)
+#define MOD_ACTIVATE(active)                    Mod_Activate(active);
 #define MOD_UI_SPAN_X(cam, v)                   Mod_UiSpanX(cam, v)
 #define MOD_UI_SPAN_Y(cam, v)                   Mod_UiSpanY(cam, v)
 #define MOD_UI_VIEWPORT(w, h)                   Mod_LayoutViewport(w, h)

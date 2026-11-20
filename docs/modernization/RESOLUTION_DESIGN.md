@@ -109,7 +109,15 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 * main.cfg is neither read for these settings nor written; only its own `FullScreen` key is honoured
   (`WindowMode=Auto`, or no file), as in sh3.exe 1.4b.
 * Sizes: exclusive sizes are checked with `EnumDisplaySettings` (fallback: the desktop, then
-  1024 x 768); windows are clamped to the desktop (except the vanilla 1024 x 768). The refresh rate is
+  1024 x 768); windows are clamped to the desktop (except the vanilla 1024 x 768).
+* **Borderless at another size than the desktop** switches the display mode to `Width` x `Height`
+  (`RefreshRate` if set) with `ChangeDisplaySettingsA(..., CDS_FULLSCREEN)` before the window is created
+  (both functions are already imported by sh3.exe: no new import), and puts the frameless window at 0,0.
+  The change is temporary (Windows restores the mode when the process ends); `WM_ACTIVATEAPP`
+  (`MOD_ACTIVATE` in MainWndProc) restores the desktop mode when the game loses the focus and switches
+  again when it gets it back; `CWindow`'s destructor restores it at exit. The D3D device is windowed, so
+  a mode change is a lost device that Kernel's `PresentFrame` waits out and resets. A size the monitor
+  does not offer: the desktop size (logged). `0`, `0` = the desktop, no change. The refresh rate is
   set with the display mode before `CWindow::Create`; Kernel's present parameters still ask for the
   default rate.
 * **Log:** `SH3Modernization.log` in the game folder.
@@ -118,14 +126,14 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 
 | Where | Hook | Effect |
 |---|---|---|
-| `SH3/Main.cpp` WinMain | `MOD_VIDEO_CONFIG`, `MOD_CREATE_WINDOW`, `MOD_AFTER_DEVICE`, `MOD_LAYOUT_W/H` | `[Display]`; the size given to `CWindow::Create` and `Init3DEngine`; the borderless window (`WS_POPUP` at the size, centred, no mode change; `Init3DEngine` windowed); the refresh rate; after the device: the **real back-buffer size** (`GetViewport`) is S; a `d3d9.dll` in the game folder or a resized back buffer is logged; a 1024 x 768 request with a 1024 x 768 layout + a resizing wrapper = sh3.exe 1.4b behaviour; `CGame` gets L as `m_width/m_height` (menu ini name, `PageEventCamera`'s divisor) |
+| `SH3/Main.cpp` WinMain, MainWndProc | `MOD_VIDEO_CONFIG`, `MOD_CREATE_WINDOW`, `MOD_AFTER_DEVICE`, `MOD_LAYOUT_W/H`, `MOD_ACTIVATE` | `[Display]`; the size given to `CWindow::Create` and `Init3DEngine`; the borderless window (`WS_POPUP` at the size, `Init3DEngine` windowed; the display mode switched to the size when it differs from the desktop, off / on again on `WM_ACTIVATEAPP`); the refresh rate; after the device: the **real back-buffer size** (`GetViewport`) is S; a `d3d9.dll` in the game folder or a resized back buffer is logged; a 1024 x 768 request with a 1024 x 768 layout + a resizing wrapper = sh3.exe 1.4b behaviour; `CGame` gets L as `m_width/m_height` (menu ini name, `PageEventCamera`'s divisor) |
 | `SH3/Game.cpp` | `MOD_MENU_BEGIN/CURSOR/END`, `MOD_MENU_INI_PATH` | the menu pass: a black clear (the wrapper's), the UI mapping on the menu camera; `menu_<Lw>_<Lh>.ini`, else `menu_1024_768.ini` |
 | `menubase/menubase.cpp` | `MOD_UI_APPLY` in `MenuItem::Draw`'s child loop, `MOD_FOCUS_CURSOR`, `MOD_UI_TEXFLAGS` | the mapping again before each child (a page's 3D view re-runs `SetParameters`, which resets the fields); the focus warp maps L to client pixels (vanilla used `0x300 - y` at every size); the bitmaps' filter |
 | `SH3/input.cpp` `CGameInput::Update` | `MOD_MOUSE_TO_LAYOUT` | `sInput::mouseX/Y` in L (all menu code reads them through `g_MenuInput`) |
 | `menucontrols.cpp` `MenuLabel::Place`, `NavMap.cpp` `CMapView` | `MOD_UI_VIEWPORT` | their `GetViewport` becomes L (tooltip clamp; map views, whose Maps.cfg pixels are layout pixels) |
 | `menucontrols.cpp` (4 sites), `game/font.cpp` `CFontBase::LoadFont` | `MOD_UI_TEXFLAGS` | bilinear filtering of the scaled UI (below) |
 | `UnitPicker.cpp` (2) | `MOD_CAM_PICK` | `sCamera::Pick` gets screen pixels (L -> S), with the engine's own mapping and (Hor+) the rendered projection |
-| `Menu/PageLoading.cpp` | `MOD_UI_FORCE`, `MOD_LOAD_W/H`, `MOD_UI_HEIGHT` | the loading pages' own cameras in the **loading-screen mapping** (`LoadingLayoutSize`, same scale mode); the full-screen pictures and the end-zone flip at the loading layout size (replaces the wrapper's loading-screen projection hack) |
+| `Menu/PageLoading.cpp` | `MOD_UI_FORCE`, `MOD_LOAD_W/H`, `MOD_LOAD_PATH_H` | the loading pages' own cameras in the **loading-screen mapping** (`LoadingLayoutSize`, same scale mode); the full-screen pictures and the end-zone flip at the loading layout size; the route flipped with the UI layout height (below) (replaces the wrapper's loading-screen projection hack) |
 | page literals | `MOD_LW/LH` | PageBackground (mask), PageCareer, PageCareerMain (backgrounds), PageBarracks (two rectangles), PageNavigationMap (the strip), the title of PageFore, PageMain, PageSelMission, PageSetPlayerName, PageSettings, PageSettingsMenu, PageCareerNew and `SHOW_GAME_TITLE` (PageVideosettings): 1024 / 768 -> Lw / Lh |
 | `PageDeckgun.cpp` | `MOD_UI_SPAN_X/Y` | the centre cross and range scale from L |
 | `PageGuiEventCamera.cpp`, `PageLayout.cpp` (pause shade), `PageInterior.cpp` (2 render targets) | `MOD_UI_NATIVE` / `MOD_UI_REAPPLY` | drawn with the engine's own mapping (the letterbox of the real screen, the full-screen shade, the 1024 x 1024 station screens), then the UI mapping again |
@@ -144,6 +152,21 @@ render-target pass, so no `SetActive` or `SetRenderTarget` sees them. The mappin
 set again before each menu child and after each 3D bracket. The loading pages' own cameras get the same
 treatment with the `LoadingLayoutSize` transform, so a 1920 x 1080 UI and 1024 x 768 loading screens
 both map to the screen.
+
+**The loading route ("loading bar") and its two layouts.** The mission loading page draws the growing
+route of red points from media.cfg `[Loading] Path` (or the default `59,690 250,690 550,690`; the CP
+build's `LoadingPathDefault`, GWX `59,999 ...`). `CLoadingPage::Draw` flips their y (given from the top)
+with the camera's viewport bottom, the **real screen height**, while the map, the end-zone marker
+(`768 - y`) and the x values are in 1024 x 768. Under GWX's d3d9.dll wrapper the real height is 1080
+(and the wrapper's projection hack scales the 1024 x 768 loading drawing to the screen), so GWX's routes
+are authored for a 1080-high flip: `Path=211,1001 ...` (data/Museum/Media.cfg) and the default y 999 sit
+79-81 pixels above the bottom, like the stock 690 on 768. The first modernization builds flipped with the
+loading layout height (768): y = 768 - 1001 < 0, the route was below the screen, i.e. the bar was gone.
+Fix: the route's flip height is the UI layout height (`UILayoutSize`, the screen the mod was made for:
+768 stock, 1080 GWX), the points are then mapped with the loading transform (`Mod_LoadingPathHeight`,
+`mod::LoadingPathToScreen`, unit-tested with the stock and GWX points at five screen sizes). The
+intro screen's bar (`CPageLoadMenu::UpdateBar`, 303,89, 410 x 14) and the end-zone marker are plain
+1024 x 768 loading-layout coordinates.
 
 ### UI filtering (point vs bilinear)
 

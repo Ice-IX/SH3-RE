@@ -89,6 +89,16 @@ namespace mod
     // nearest integer (round half away from zero)
     int RoundToInt(float v);
 
+    // A point of a mission's loading route (media.cfg [Loading] Path, x right / y down) on the screen.
+    // CLoadingPage::Draw flips y with the real screen height (the camera's viewport bottom), not with 768
+    // (the end-zone marker's literal): with sh3.exe 1.4b that is 768, with GWX's d3d9.dll wrapper it is
+    // 1080, so GWX's routes are authored for a 1080-high flip (Path=211,1001 ...: 79 from the bottom) while
+    // their x and the maps are in the 1024 x 768 loading layout (the wrapper's projection hack scaled them).
+    // The flip height is therefore the UI layout height (the screen the mod was made for), and the point is
+    // then mapped with the loading-screen transform.  (The exe draws through the camera, i.e. LayoutToScreen
+    // of (x, uiLayoutH - y); this is that computation for the unit tests.)
+    void LoadingPathToScreen(const UiTransform& loading, float uiLayoutH, float x, float y, float& xs, float& ys);
+
     // ---------------------------------------------------------------- 3D views
     // A camera view as sCamera::SetParameters takes it: viewport fractions of the screen (l, t, r, b with
     // t < b, y up), the horizontal scale sx = tan(horizontal FOV / 2) and the vertical factor sy.

@@ -125,6 +125,46 @@ static void TestShippedIni(const char* dist)
     CHECK(memcmp(&c, &g, sizeof(c)) == 0);
 }
 
+// ---------------------------------------------------------------- the loading route ("loading bar")
+// media.cfg [Loading] Path points (y down): stock default 59,690 250,690 550,690 (1024 x 768 game);
+// GWX (data/Museum/Media.cfg) 211,1001 500,1001 749,1001, authored under GWX's d3d9.dll wrapper, where
+// CLoadingPage::Draw flips y with the real 1080-pixel screen height and the wrapper scales the 1024 x 768
+// loading projection: 1080 - 1001 = 79 loading-layout pixels from the bottom, as the stock 768 - 690 = 78.
+static void TestLoadingRoute()
+{
+    static const int screens[][2] = { {1920, 1080}, {2560, 1440}, {3840, 2160}, {1280, 1024}, {1024, 768} };
+    for (int si = 0; si < 5; si++)
+        for (int m = 0; m < 2; m++) {
+            float sw = (float)screens[si][0], sh = (float)screens[si][1];
+            UiTransform load;
+            ComputeUiTransform(1024, 768, sw, sh, m ? kScaleFit : kScaleStretch, load);
+            float xs, ys;
+            // stock: UI 1024 x 768
+            static const float stock[3][2] = { {59, 690}, {250, 690}, {550, 690} };
+            for (int i = 0; i < 3; i++) {
+                LoadingPathToScreen(load, 768, stock[i][0], stock[i][1], xs, ys);
+                CHECK(xs > 0 && xs < sw && ys > 0 && ys < sh);
+                CHECK(Near(ys, load.by + 78.0f * load.ty, 1e-3f) && Near(xs, load.bx + stock[i][0] * load.tx, 1e-3f));
+            }
+            // GWX: UI 1920 x 1080, loading screens 1024 x 768
+            static const float gwx[3][2] = { {211, 1001}, {500, 1001}, {749, 1001} };
+            for (int i = 0; i < 3; i++) {
+                LoadingPathToScreen(load, 1080, gwx[i][0], gwx[i][1], xs, ys);
+                CHECK(xs > 0 && xs < sw && ys > 0 && ys < sh);
+                CHECK(Near(ys, load.by + 79.0f * load.ty, 1e-3f));
+                // the first modernization build flipped with the loading height (768): off the screen
+                LoadingPathToScreen(load, 768, gwx[i][0], gwx[i][1], xs, ys);
+                CHECK(ys < 0);
+            }
+        }
+    // vanilla (1024 x 768 screen, identity): exactly sh3.exe's 768 - y
+    UiTransform id;
+    ComputeUiTransform(1024, 768, 1024, 768, kScaleStretch, id);
+    float xs, ys;
+    LoadingPathToScreen(id, 768, 59, 690, xs, ys);
+    CHECK(xs == 59.0f && ys == 78.0f);
+}
+
 // ---------------------------------------------------------------- UI transform
 static void TestTransform()
 {
@@ -159,6 +199,7 @@ static void TestTransform()
     ComputeUiTransform(1024, 768, 1920, 1080, kScaleFit, load);
     LayoutToScreen(load, 0, 0, lx, ly);
     CHECK(lx == 240.0f && ly == 0.0f);
+    TestLoadingRoute();
     // the box corners and the inverse (the mouse)
     static const int screens[][2] = { {1920, 1080}, {2560, 1440}, {3840, 2160}, {1280, 1024}, {1600, 1200}, {2560, 1080} };
     static const int layouts[][2] = { {1024, 768}, {1920, 1080} };
