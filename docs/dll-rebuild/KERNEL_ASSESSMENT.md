@@ -1,6 +1,7 @@
 # Kernel.dll: assessment for a functional from-source build
 
-State of 2026-11-20 (assessment only; no source was changed). Goal of this phase: `Kernel.dll` built from
+State of 2026-11-20 (assessment; the review packages K0-K7 and the final pass followed the same day:
+**current status in [section 9](#9-status-after-the-review-packages-final)**). Goal of this phase: `Kernel.dll` built from
 source alone with the current toolchain (cl 13.10.3077 / link 7.10.3077, `/GL` + `/LTCG` as the original),
 **functionally** identical to the original: same exports, behaviour, data formats and the class / vtable
 layouts the other modules use. Byte identity is no longer required.
@@ -469,3 +470,135 @@ Exit 0 = all passed. `re/tests/test_kernel_load.py` runs it in a private RELINK_
 plus a negative check (dwrev patched into the identity in a copy of OUR build must fail). Result
 2026-11-20: 637/637 exports resolved by name and ordinal, 197/197 hand checks, 35 functions x 40 cases
 compared, all exact (native = our emulated function in every case); no behaviour difference.
+
+## 9. Status after the review packages (final)
+
+State of 2026-11-20 after K0-K7 ([K1](K1.md), [K2](K2.md), [K3](K3.md), [K4](K4.md), [K5](K5.md),
+[K7](K7.md)) and the final pass (kfinal: K6, the Action fix, the flag re-verification).
+
+### 9.1 Counts
+
+`progress.py kernel` (shared reports refreshed by ltcgmatch over the ten /GL TUs, cServer by sh3match):
+
+| | functions | bytes |
+|---|---|---|
+| annotated | 574 (569 + the 5 K6 annotations) | 108,347 |
+| MATCH (byte-identical under the real LTCG codegen) | 503 | 58,522 |
+| DIFF, recorded FUNC-EQ (`re/tools/data/func_eq/kernel.json`) | 71 of 71 | 49,825 |
+| **MATCH + FUNC-EQ** | **574 / 574** | |
+| not yet | 0 | |
+
+0 CONFLICTs, 2 ALIASes (EngFree / `operator delete`, EngAlloc / `operator new`: ICF twins). Per TU:
+Kernel 201/219 + 18, UserInput 6/6, Lights 39/42 + 3, Load 21/23 + 2, Math 42/48 + 6, Object 54/67 + 13,
+OTLENG_dx 73/91 + 18, Runtime 40/41 + 1, TEXMGR_dx 17/25 + 8, tga 2/3 + 1, cServer 8/9 + 1.
+
+**Unannotated compiler-emitted code (K6).** Five of the 15 are annotated now (end of Kernel.cpp, all
+MATCH): `sTexture::SetData` 0x10001f50, `sTextureManager::SetActive` 0x10002040, the sGeometry and
+sPointSpriteGeometry default-ctor closures 0x10002490 / 0x100034f0, `sPointSpriteGeometry::operator=`
+0x10003480. Left without an annotation, on purpose: the out-of-line ComposeTransform 0x10001180 /
+RelativeTransform 0x100011f0 and `??_I` 0x10001330 (with an annotation ltcgmatch binds them to the wrong
+copies and 48 `??_E` / ctor MATCHes lose their relocation inference; their callers bind them by inference
+and they are byte-checked that way), `??_H` 0x10006a50 (Lights; ltcgmatch finds no binding), and the six
+atexit thunks (`_$E<n>` names, not stable). All of them are emitted by the build (the exports resolve).
+
+**Named data (K6).** `re/experiments/kbool/datacmp.py OUR\Kernel.dll` compares the 218 named data items
+known on both sides. Of the three items flagged in section 3, **`TexFormats` was a real difference**:
+entries 18-20 (D24X8, D24X4S4, D24S8 in the original) were in another order in our source, while the
+parallel FormatDepthBits / FormatStencilBits tables have the original's order, so FindDepthFormat would
+have set `sCamera::StencilBits` = 0 for a D24S8 depth buffer. Fixed (OTLENG_dx.CPP, data only). The
+`Incompatible 3D engine version` string and `TextureStages` are equal over their real size; the
+differences lie past it, in unnamed neighbours in another order (Load's TexFormatTable, the Identity
+block), as the assessment guessed. After the fix: 216 equal, those 2 differ only past their extent.
+
+### 9.2 sTransform3DController::Action
+
+The last DIFF without FUNC-EQ ([K1.md](K1.md) section 3) is fixed: the functional build
+(`build_kernel.py` defines `KERNEL_K1_ACTION_ORDER`) calls `ActionComposeOriginal` in the new plain
+(non-/GL) object `Kernel/ActionOrder.cpp`, which does the two ComposeTransform calls' work with the
+original's summation order. The drift K1 saw is the whole-link inline budget (kernel.md "Session
+2026-11-05"): measured with exported probe functions (`-FI` header, `CL` environment), the tree has margin
+0; one probe, an LTCG helper or extra IL in Action flips the same 15 MATCH functions in five TUs (the
+controllers' ctors, ~sFloatArrayController / `??_E`, ~sGeometry, CreateClones, sObject::Load,
+Transform3D::Rotate, SweepSubObjects inline less). A native object is no IL and Action's IL shrinks, so
+only Action changes (map comparison of all functions: 1 differs) and the margin grows to 1. Evidence:
+k1emu with the helper executed (`--follow-new`), 4 x 300 cases at 53- and 24-bit precision, all equal.
+**There is no precision exception left in the functional build** except K4's LoadModelViewMatrix (below).
+
+### 9.3 Bool / flag re-verification
+
+K3 found that generic inputs make every bool true. For all 71 FUNC-EQ functions the evidence was re-run
+with `re/experiments/kbool/sitecustomize.py` on PYTHONPATH (records every executed block edge of both
+images in every harness: k1emu, k2emu/cases.py, k3emu/evidence.py, k4emu/cases.sh, test_texmgr_emu.py),
+and `branchcov.py` lists for each function every conditional jump of the original and of ours that went
+one way only. Each one-sided jump was read: the test of a bool / flag / small-enum argument, member or
+global was then given its other value(s) in `re/experiments/kbool/runs.sh` (about 90 extra runs, all
+equal); the rest are documented below.
+
+New inputs (all equal on both sides; **no behaviour difference found**): float-array masks with empty
+bytes (ComputeValue, Reset); the sLight ctor and a null light in ActivateLight; sMaterial's `flags & 1`
+with an opaque colour; Pick without a world object; sObject::RayIntersect with the rtp filter callback;
+ComputeMeshNormals with vertices of more than 16 faces (the adjacency cap); sGeometry::RayIntersect
+without a distance pointer; SetStageState's MODULATE / ADDSIGNED ops with the 2X / 4X bits; EnableTexGen
+with a stage beyond NumTMU and with on = off = 0; LowRender with an invisible object, `_unk_0xae` 3, the
+`_unk_0xb1` / `_unk_0xa0` / geometry `_unk_0xa5` flag bits, invisible lights; RenderStripList and DrawFace
+without textures / tc sets, with TexGenCoords, bVertexNormals and NumTMU 1; LineTo2D / LineTo3D with
+colour 0 and the flush threshold; SetRenderTarget with a target already set and with no texture;
+ReleaseRenderTarget without a saved camera; DeleteDrawList with an empty list; InitRenderStates with
+ColorMask bits and a non-default stencil function; CreateDrawList with VertexProcessing 0x80; the
+sTexture ctor with `load` false, Load with no pixels and with renderTarget set (TEXMGR_EMU_FLAGS=1).
+
+Left one-sided, by kind (read side by side, the same test on both sides): `cEngAnswer::Answer` (by
+review, K2: every branch paired by `answer_check.py`); inlined EngAlloc / EngFree tails (size 0, the
+"Memory OK" message); x87 NaN-only branches (`jp` after `fnstsw`); unsigned-conversion fixups after
+`fild`; loop-entry tests of counts that are never 0 in the layouts; null tests of pointers the callers never
+pass null; aliasing tests (SetTriangle); globals that only other functions set (WriteText's font flags);
+the dead 15-bit TGA path (K5 bug 1). Harness fixes made on the way: K4's `pairs.txt` (the stencil pair),
+two ReleaseRenderTarget runs (fake vtables: a null slot of a generated vtable sends both sides into
+generated code at address 0, where emucheck does not intercept the call, and they part ways there).
+
+### 9.4 Precision exceptions
+
+* **sCamera::LoadModelViewMatrix** (K4): the texgen inverse-world translation sums in another order; at
+  24-bit precision about 1 case in 6 differs by a few ulp (within 1e-5) in `_42` / `_43` of a texture
+  matrix of texgen stages; nothing is read back into game state. The only one.
+
+### 9.5 Original bugs kept (QUESTIONS.md Q7), all packages
+
+| function | bug | found |
+|---|---|---|
+| sFloatController / sVectorController::ComputeValue | interpolation modes 1 (step) and 3 have no case: the target is not written, the function returns true; Bezier with 2 keys falls back to linear | K1 |
+| sFloatArrayController::Reset | all selected values equal: scale 0, inv = +inf, (v - mid) * inv = NaN, stored as short 0 | K1 |
+| sTransform3DController::Action | sets `self` on the second sub-controller when there is one, else on the first | K1 |
+| sGeometry::Load (TMAP chunk) | the texture-set number (signed char) is only tested `< 4`: 0 or >= 0x80 index fields before `_unk_0x48` | K2 |
+| sGeometry::ComputeNormals | the vertex sum writes `normals` without the null test of the memset; the shared-flag walk tests this geometry's bit at every step | K3 |
+| sCamera::SetRenderTarget | dereferences `t->data` in the stage loop before testing `t` for null | K4 |
+| sGeometry::CreateDrawList | only warns at 0xffff vertices and goes on with wrapping 16-bit indices | K4 |
+| SetSwapTarget / SetSwapSource (MATCH) | the rectangle's bottom is `y + w` (should be `y + h`) | K4 |
+| gliReadTGA | 15-bit true-colour TGAs are rejected (the `bpp != 15` test is dead) | K5 |
+| gliReadTGA | colour maps with a first index > 0 are misplaced and partly left BGR (Kilgard's tga.c bug); no bounds checks of header sizes / RLE runs; Load's palette expansion does not check the index | K5 |
+| ReadSurface | wrong 16-bit decodes (X1R5G5B5 / A1R5G5B5 green/blue/red, A2B10G10R10 alpha 0..3, grey PixelFormat 8 = (r + 2b + g) >> 2) | K5 |
+| WriteSurface / UploadSurface | DataFormat 7 (float RGBA) uploads nothing defined | K5 |
+| sTexture::Load | volume textures (TexType 1) become 2D textures, every slice into level 0 | K5 |
+| sHashTable::Clean (key mode 0) | stores through the entry's ID[1] (0 in that mode): a mode-0 table with entries crashes when cleaned / destroyed | K7 |
+| sHashTable::Find (modes 0-2) | calls FindByID on a null bucket head (works because Sweep tests `this`) | K7 |
+| copyoverlap | a forward `rep movsb`: an overlapping copy to a higher address repeats the pattern | K7 |
+
+Not original bugs but our own, fixed during the review: ComputeNormals' argument roles (K3), five x87
+orderings (K1 x3, K3 x4: ComputeValue x2, Reset, PointInsideExtendedTriangleQuad, EvalY,
+ComputeMeshNormals, RecCloneSubHierarchy), Action (kfinal) and the TexFormats order (kfinal).
+
+**GWX:** with GWX's patched SH3Collisions.act, H.sie's collision-damage fix does not apply with this
+Kernel.dll (free layout, section 3 and the note at the top); re-verify it once our own SH3Collisions is
+native.
+
+### 9.6 Release build and checks
+
+`python re\tools\build_kernel.py build\kernel_build1`: link rc 0, 0 unresolved, check PASS (637/637
+exports with the original ordinals, 93/93 imports, 38 exported vftables / 458 slots, 71 exported data
+items). The SHA-256 changes with every build (link's TimeDateStamp). Tests on that build: src/tests/Kernel
+`run_tests.py` (637 exports by name and ordinal, 197 hand checks, 35 x 40 differential cases: PASS),
+`run_k1_tests.py` (16 checks), `run_k3_tests.py` (13 checks); `re/tests` test_build_kernel, test_emucheck,
+test_kernel_load, test_texmgr_emu: 15 passed; the K1-K5 evidence scripts and `kbool/runs.sh` on it: all
+runs PASS (after the two harness fixes above). The byte-identical sh3.exe build is unaffected
+(`build_sh3exe.py`: SHA-256 9914dace..., identical to the reference). How to test it in the game:
+[KERNEL_TEST.md](KERNEL_TEST.md).
