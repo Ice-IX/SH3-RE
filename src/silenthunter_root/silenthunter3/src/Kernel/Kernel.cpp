@@ -647,10 +647,9 @@ int sTransform3DController::Load(char *data, int size)
     return 0x4c;
 }
 
-// ((a0 b0 + a1 b1) + a2 b2) + t in this order: the volatile doubles hold the x87 sums exactly (float
-// operands), so the values are the original's register values and our compiler cannot reassociate
-static __forceinline float DotK(float a0, float b0, float a1, float b1, float a2, float b2, float t)
-{ volatile double s = (double)a0 * b0 + (double)a1 * b1; volatile double u = s + (double)a2 * b2; return (float)(u + t); }
+#ifdef KERNEL_K1_ACTION_ORDER
+static __declspec(noinline) void ActionTranslation(float (&)[3], Transform3D &, Transform3D &, Transform3D &);
+#endif
 
 // FUNCTION: KERNEL 0x10005310
 void sTransform3DController::Action(float dt)
@@ -684,17 +683,13 @@ void sTransform3DController::Action(float dt)
     }
     running = controllers ? controllers->running : false;
     if ((!_unk_0x38 || *(bool *)_unk_0x38) && tr.flag) {
-        // ComposeTransform(target, pivot, tr), then (target, target, post), written out with
-        // the original's summation order per row (DotK; our LTCG reorders the inlined header sums)
-        Transform3D &o = *(Transform3D *)target;
-        float x = DotK(tr.m[0][1], pivot.t[1], tr.m[0][2], pivot.t[2], tr.m[0][0], pivot.t[0], tr.t[0]);
-        float y = DotK(tr.m[1][0], pivot.t[0], tr.m[1][1], pivot.t[1], tr.m[1][2], pivot.t[2], tr.t[1]);
-        o.t[2] = DotK(tr.m[2][0], pivot.t[0], tr.m[2][1], pivot.t[1], tr.m[2][2], pivot.t[2], tr.t[2]);
-        o.t[0] = x; o.t[1] = y; MatrixProduct(o.m, pivot.m, tr.m);
-        x = DotK(post.m[0][2], o.t[2], post.m[0][1], o.t[1], post.m[0][0], o.t[0], post.t[0]);
-        y = DotK(post.m[1][2], o.t[2], post.m[1][0], o.t[0], post.m[1][1], o.t[1], post.t[1]);
-        o.t[2] = DotK(post.m[2][2], o.t[2], post.m[2][0], o.t[0], post.m[2][1], o.t[1], post.t[2]);
-        o.t[0] = x; o.t[1] = y; MatrixProduct(o.m, o.m, post.m);
+        // K1 precision exception (docs/dll-rebuild/K1.md): rows y/z of both inlined translations
+        // are summed in another order than the original; left as is (see there why)
+        ComposeTransform(*(Transform3D *)target, pivot, tr);
+        ComposeTransform(*(Transform3D *)target, *(Transform3D *)target, post);
+#ifdef KERNEL_K1_ACTION_ORDER
+        ActionTranslation(((Transform3D *)target)->t, tr, pivot, post);
+#endif
         if (_unk_0x34)
             *(bool *)_unk_0x34 = true;
     }
@@ -752,8 +747,9 @@ sFloatArrayController::~sFloatArrayController()
     }
 }
 
-// (K1 2026-11-20: the functional fixes above added lines; this keeps Load's new(__FILE__, __LINE__)
-// arguments at the original's 760 / 764)
+// (K1 2026-11-20: the functional fixes above added lines; this keeps the logical line numbers of
+// the rest of the file, e.g. Load's new(__FILE__, __LINE__) at 760 / 764; the inlined allocator
+// ignores them, so this is for the matcher's line-distance binding, not for behaviour)
 #line 741
 // FUNCTION: KERNEL 0x10005710
 int sFloatArrayController::Load(char *data, int size)
@@ -916,3 +912,28 @@ void sFloatArrayController::Reset()
 // FUNCTION: KERNEL 0x10003400 sPointSpriteGeometry::GetClassID
 // FUNCTION: KERNEL 0x10003410 sPointSpriteGeometry::IsKindOf
 // FUNCTION: KERNEL 0x10003440 sPointSpriteGeometry::Clone
+
+// ---------------------------------------------------------------------------
+// K1 precision exception, OFF by default (docs/dll-rebuild/K1.md): the translation of
+// sTransform3DController::Action's two inlined ComposeTransform calls with the ORIGINAL's summation
+// order per row.  Our LTCG sums rows y / z of those header inlines in another order (1 ulp in about
+// 20 % of the transforms at D3D's 24-bit x87 precision; exact at 53-bit).  With KERNEL_K1_ACTION_ORDER
+// defined, Action overwrites target->t with this (emulation-equal at both precisions), but ANY change
+// of Action's code makes our LTCG inline the header ctors / dtors differently: 11 Kernel.cpp MATCH
+// functions drift (and do not emulate equal).  The volatile doubles hold the x87 partial sums exactly
+// (float operands, 24- or 53-bit precision), so they force the order without changing any value.
+#ifdef KERNEL_K1_ACTION_ORDER
+#define DotK(a0, b0, a1, b1, a2, b2, t) \
+    (s = (double)(a0) * (b0) + (double)(a1) * (b1), u = s + (double)(a2) * (b2), (float)(u + (t)))
+static __declspec(noinline) void ActionTranslation(float (&out)[3], Transform3D &tr, Transform3D &pivot, Transform3D &post)
+{
+    volatile double s, u;
+    float x = DotK(tr.m[0][1], pivot.t[1], tr.m[0][2], pivot.t[2], tr.m[0][0], pivot.t[0], tr.t[0]);
+    float y = DotK(tr.m[1][0], pivot.t[0], tr.m[1][1], pivot.t[1], tr.m[1][2], pivot.t[2], tr.t[1]);
+    float z = DotK(tr.m[2][0], pivot.t[0], tr.m[2][1], pivot.t[1], tr.m[2][2], pivot.t[2], tr.t[2]);
+    out[0] = DotK(post.m[0][2], z, post.m[0][1], y, post.m[0][0], x, post.t[0]);
+    out[1] = DotK(post.m[1][2], z, post.m[1][0], x, post.m[1][1], y, post.t[1]);
+    out[2] = DotK(post.m[2][2], z, post.m[2][0], x, post.m[2][1], y, post.t[2]);
+}
+#undef DotK
+#endif

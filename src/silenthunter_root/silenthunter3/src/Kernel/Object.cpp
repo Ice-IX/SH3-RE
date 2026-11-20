@@ -164,29 +164,29 @@ void sGeometry::ComputeBoundingBox()
     radius = (float)sqrt(radius);
 }
 // FUNCTION: KERNEL 0x1000d2d0
-void sGeometry::ComputeNormals(bool clear, bool accumulate, bool normalize)
+void sGeometry::ComputeNormals(bool unitFaces, bool vertexNormals, bool unitVertices)
 {
     int i;
     if (!numVertices || !faces) return;
-    if (clear && normals)
+    if (vertexNormals && normals)   // K3 fix: the 2nd argument decides (was the 1st; 0x1000d2ec)
         memset(normals, 0, numVertices * 12);
     for (i = 0; i < numFaces; i++) {
         ComputeFaceNormal(((Quat *)faces)[i], vertices[faceIndices[i][0]], vertices[faceIndices[i][1]],
-                          vertices[faceIndices[i][2]], clear);
-        if (accumulate) {
+                          vertices[faceIndices[i][2]], unitFaces);
+        if (vertexNormals) {
             for (int k = 0; k < 3; k++)
                 VectorAdd(normals[faceIndices[i][k]], normals[faceIndices[i][k]],
                           *(float (*)[3])&((Quat *)faces)[i]);
-
-
-
+            // The 1st argument only normalizes the face planes; the 2nd recomputes the vertex
+            // normals (sum of the face normals; an original quirk: no null test of normals here),
+            // the 3rd normalizes them.  K3 found that the 1st was tested in place of the 2nd.
         }
     }
-    if (clear && normalize)
+    if (vertexNormals && unitVertices)   // K3 fix: the 2nd argument, as above
         for (i = 0; i < numVertices; i++)
             Normalize(normals[i], normals[i]);
     _unk_0xa4 = 0;
-    if (clear) {
+    if (vertexNormals) {   // K3 fix: the 2nd argument, as above
         sGeometry *g = this;
         while (!(sharedFlags & 1) && g->source)
             g = g->source;

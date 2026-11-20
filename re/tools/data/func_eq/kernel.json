@@ -28,8 +28,8 @@
  },
  "10009d60": {
   "evidence": [
-   "review 2026-11-20 K2: identical except base/index order of two stores (edi+eax vs eax+edi)",
-   "emucheck 2026-11-20 (K2 harness: 34 hand-made geometry chunks: texcoords 0/3, NORM, TMAP sets incl. k >= 4, unknown chunk, flags; generated and zeroed objects): 68 runs x 3 cases, all equal"
+   "review 2026-11-20 K2: identical except base/index order of two stores (edi+eax vs eax+edi); original bug kept: TMAP set number 0 or >= 0x80 gives a negative index into GEO_TEXIDX (signed char, only k < 4 tested)",
+   "emucheck 2026-11-20 (K2 harness re/experiments/k2emu/cases.py geometry: 36 hand-made geometry chunks: texcoords 0/3, NORM, TMAP sets incl. k >= 4 and set numbers 0 / 200, unknown chunk, flags; generated and zeroed objects): 72 runs x 3 cases, all equal"
   ],
   "symbol": "?Load@sGeometry@@UAEHPADH@Z"
  },
@@ -39,12 +39,203 @@
   ],
   "symbol": "?GetBezierCoefs@@YAXAAUQuat@@MMMM@Z"
  },
+ "10011710": {
+  "evidence": [
+   "review 2026-11-20 K4: audit IDENTICAL; side by side the same preset/field walk, SetSamplerState/SetTextureStageState/SetRenderState calls with the same arguments, only register/schedule differences (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness re/experiments/k4emu, cases.sh: fake device with d3d9.h callee pops, TU statics named, CRT 64-bit shifts real): 120 cases (stage 0-3, presets 0..4 and raw fields, random masks), all equal"
+  ],
+  "symbol": "?SetStageState@@YAXHPAUsMaterial@@_K1@Z"
+ },
+ "100123e0": {
+  "evidence": [
+   "review 2026-11-20 K4: the static Default's constructor stores its fields in another order (same final contents, same atexit dtor); same point-sprite render states in the same order (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 150 cases (GetClassID 0x1f / other, defaults set / not, guard set / not), all equal except 3 both-timeout"
+  ],
+  "symbol": "?SetPointSpriteStates@@YAXPAUsGeometry@@@Z"
+ },
+ "100125d0": {
+  "evidence": [
+   "review 2026-11-20 K4: audit counts-only; same branch structure and calls (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh; NumTMU 4): 280 cases over on/off sets, modes 0-4, planes/tr/t null or not, bReflectionTexGen, an active vertex program; texgen matrices and stage state compared, all equal"
+  ],
+  "symbol": "?EnableTexGen@sCamera@@SA_NEEEW4TexGenMode@@PAUQuat@@PAUTransform3D@@1@Z"
+ },
+ "10012a90": {
+  "evidence": [
+   "review 2026-11-20 K4: audit IDENTICAL; same calls and stores; the three inverse-translation sums are associated differently by cl (not controllable from the source); precision exception documented in docs/dll-rebuild/K4.md",
+   "emucheck 2026-11-20 (K4 harness, cases.sh; matrices passed to SetTransform/D3DXMatrixMultiply compared, --deref 64): 53-bit x87: 620 cases all exact (TexGenMask 0xf/0x5/0, null tr); 24-bit x87 (D3D's mode): 200 cases, 166 exact, 34 within ftol 1e-5 (last bits of _42/_43)"
+  ],
+  "symbol": "?LoadModelViewMatrix@sCamera@@SA_NPAUTransform3D@@@Z"
+ },
+ "10012c90": {
+  "evidence": [
+   "review 2026-11-20 K4: audit IDENTICAL; the same call sequence (RelativeTransform/TransformPoint out-of-line copies, culling, lights, draw-list / strip / face paths, recursion) with the same LTCG register arguments (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made camera/object/geometry/light scene, scripted Render/IsKindOf/PointInsideEqPolyhedron, register arguments of DrawFace/DrawBatch/SetPointSpriteStates/ActivateLight compared): 15 layouts x 15 cases incl. sortmode, draw list, strips, faces, child and sibling recursion, 24-bit x87, all equal"
+  ],
+  "symbol": "?LowRender@sCamera@@QAEXPAUsObject@@H@Z"
+ },
+ "10013640": {
+  "evidence": [
+   "review 2026-11-20 K4: audit counts-only; same per-corner vertex assembly and flush test (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh; m in eax, g in ebx on both sides): 80 cases (normals, texgen stage, material switch, flush threshold), vertex batch compared, all equal"
+  ],
+  "symbol": "?DrawFace@@YAXPAUsMaterial@@PAUsGeometry@@H@Z"
+ },
+ "100139d0": {
+  "evidence": [
+   "review 2026-11-20 K4: audit counts-only; same strip walk, back-face tests and batching calls (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made strip list with single-face, 3- and 2-entry strips; DrawFace register arguments compared): 80 cases incl. two-sided material and 24-bit x87, vertex batch compared, all equal"
+  ],
+  "symbol": "?RenderStripList@sCamera@@AAEXPAUsObject@@AAUTransform3D@@@Z"
+ },
+ "100142f0": {
+  "evidence": [
+   "review 2026-11-20 K4: audit counts-only; compare forms equal to the original's (NaN form fixed 2026-11-04) (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 660 cases (about 190 reach the projection), 53- and 24-bit x87, all equal"
+  ],
+  "symbol": "?ProjectToViewport@sCamera@@QAE_NPAMAAY02M@Z"
+ },
+ "10015070": {
+  "evidence": [
+   "review 2026-11-20 K4: audit IDENTICAL, 3 differing bytes (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 180 cases (flush threshold, bNoFlush, 24-bit x87), vertex buffer and statics compared, all equal"
+  ],
+  "symbol": "?LineTo2D@sCamera@@QAEXMMI@Z"
+ },
+ "10015230": {
+  "evidence": [
+   "review 2026-11-20 K4: bytes equal except relocations to the TU statics, which sit at other addresses in our build (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 180 cases (flush threshold, bNoFlush), all equal"
+  ],
+  "symbol": "?LineTo3D@sCamera@@QAEXAAY02MI@Z"
+ },
+ "10015550": {
+  "evidence": [
+   "review 2026-11-20 K4: audit IDENTICAL; ref and mask go to the statics the original uses for them (source names corrected, docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 60 cases (func 0-7), all equal"
+  ],
+  "symbol": "?SetStencilFunc@sCamera@@SAXW4Func@@II@Z"
+ },
+ "100155c0": {
+  "evidence": [
+   "review 2026-11-20 K4: audit IDENTICAL (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 40 cases, all equal"
+  ],
+  "symbol": "?SetStencilOp@sCamera@@SAXW4StencilOp@@00@Z"
+ },
+ "100156d0": {
+  "evidence": [
+   "review 2026-11-20 K4: audit IDENTICAL, 3 differing bytes; original bug kept: t->data is read in the stage loop before t is tested for null (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made texture / sTexData / D3D texture with callee pops): 100 cases (plain and cube texture, other kind, active stage hit, target already set), all equal"
+  ],
+  "symbol": "?SetRenderTarget@sCamera@@QAEXPAUsTexture@@HHMMMMM@Z"
+ },
+ "10015880": {
+  "evidence": [
+   "review 2026-11-20 K4: bytes equal except relocations to the TU statics (our saved width/height in swapped order, used consistently with SetRenderTarget) (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh): 80 cases (no target / target set), all equal"
+  ],
+  "symbol": "?ReleaseRenderTarget@sCamera@@QAEXXZ"
+ },
+ "10015ac0": {
+  "evidence": [
+   "review 2026-11-20 K4: audit counts-only; same allocation, cache model and AddFace calls; LTCG passes nVerts in eax in the original and on the stack in ours (each build's callers consistent) (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh: AddFace (MATCH) executed on both sides, nVerts moved to the other convention): 25 cases, fixed and random index buffers (120 indices, 40 vertices), reordered indices compared, all equal"
+  ],
+  "symbol": "?OptimizeIndices@@YAXHPAGHH@Z"
+ },
+ "10015e50": {
+  "evidence": [
+   "review 2026-11-20 K4: audit counts-only (__alloca_probe = __chkstk); same batching, hashing and buffer creation; original quirk kept: only a warning at 0xffff vertices (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh: malloc as a bump allocator, fake vertex/index buffers whose Lock data is compared, OptimizeIndices convention mapped): 72 cases (dynamic/static, normals, diffuse/specular, 1-2 tex sets, tc dim 2-4, optimize, material runs, source geometry), all equal"
+  ],
+  "symbol": "?CreateDrawList@sGeometry@@UAEX_N000@Z"
+ },
+ "10016820": {
+  "evidence": [
+   "review 2026-11-20 K4: the same walk (pointer in ebp in the original, on the stack in ours), same calls and frees (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh: hand-made draw list of 3 entries): 70 cases incl. current stream/index buffer hits and no list, all equal"
+  ],
+  "symbol": "?DeleteDrawList@sGeometry@@QAEXXZ"
+ },
+ "100177f0": {
+  "evidence": [
+   "review 2026-11-20 K4: same shadow-state stores and device calls; the stage loop addresses from base +8 (original) / +4 (ours) (docs/dll-rebuild/K4.md)",
+   "emucheck 2026-11-20 (K4 harness, cases.sh; reset in al): 44 cases (reset and restore paths, NumTMU 2/4/8, stage transform state, specular, active camera), all equal"
+  ],
+  "symbol": "?InitRenderStates@@YAX_N@Z"
+ },
  "100187b0": {
   "evidence": [
    "review 2026-11-20 K2: every instruction aligned, only the esi/edi roles swapped",
    "emucheck 2026-11-20 (K2 harness: fixed finder/object layouts over id0 0/A, id1 0/B, mode 0/1/2/3/0xfe, matching and non-matching IDs, vtable callee pops set): 80 layouts x 3 cases, all equal"
   ],
   "symbol": "?Message@sStdIDFinder@@UAEHHII@Z"
+ },
+ "10019610": {
+  "evidence": [
+   "review 2026-11-20 K5: every instruction aligned except the texFormat store (and ~0x40 on a copy in eax vs in ebp, same value) and the name the audit gives the stored vftable pointer (same vftable); same calls (sRuntimeInstance ctor, EngAlloc x2, strlen/strcpy, ActivateMaterial, Load) with the same arguments (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20: 40 cases (seed 1), 40 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): ctor with load = true (this ecx, TexType eax), 800 cases equal"
+  ],
+  "symbol": "??0sTexture@@QAE@PAD0W4MatFlag@@W4TexFormat@@HHW4DataFormat@@W4TexType@@HPAPAUsRuntimeInstance@@_N@Z"
+ },
+ "10019840": {
+  "evidence": [
+   "review 2026-11-20 K5: every instruction aligned; only the LTCG register roles of src/w/h (original eax/edx/ecx, ours edx/ecx/eax; each side's Load passes its own) and one imul operand order (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): reached 326 times from sTexture::Load / the ctor (cross cube and plain layouts) in 2,800 equal cases"
+  ],
+  "symbol": "?UploadMipChain@@YAXPAUsTexture@@HHHHPAEHH@Z"
+ },
+ "10019910": {
+  "evidence": [
+   "review 2026-11-20 K5: same calls in the same order with the same arguments, same field stores; differences are the palette-expansion pointer form (dst+0..3 vs -3..0, same bytes), block order of the screen-copy mip tail, registers, frame and scheduling (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): this in edi; 2,000 cases equal (every DataFormat 0-7 x TexType 0/1/2, MatFlag/TexFormat bits, globals, partial format support), 800 more through the ctor; a changed colour-key mask in our copy is detected"
+  ],
+  "symbol": "?Load@sTexture@@QAE_NXZ"
+ },
+ "1001a720": {
+  "evidence": [
+   "review 2026-11-20 K5: every instruction aligned, two loads in the other order (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20: 40 cases (seed 1), 35 equal, 0 within ftol, 2 timeout, 3 fault, 0 different",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): 600 cases equal (plain and cube textures, PixelFormat 0-11, null pf), ReadSurface native"
+  ],
+  "symbol": "?GetPixels@sTexture@@QAEXPAXHHPAW4PixelFormat@@PAW4DataType@@@Z"
+ },
+ "1001aba0": {
+  "evidence": [
+   "review 2026-11-20 K5: every instruction aligned except one byte reloaded instead of copied in the 1555 decode (same value) (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): through GetScreenPixels (clipping, h < 0) and sTexture::GetPixels: 1,200 cases equal over 17 surface formats x PixelFormat 0-11"
+  ],
+  "symbol": "?ReadSurface@@YAXPAUIDirect3DSurface9@@HHHHPAXPAW4PixelFormat@@@Z"
+ },
+ "1001afc0": {
+  "evidence": [
+   "review 2026-11-20 K5: same loop and CheckDeviceFormat call; count read into eax (original) / ecx (ours), ours zeroes eax up front (dead store) (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): reached 1,409 times from ChooseFormat with partial format support in 2,800 equal Load/ctor cases"
+  ],
+  "symbol": "?FirstSupported@@YA?AW4_D3DFORMAT@@PBW41@HKW4_D3DRESOURCETYPE@@@Z"
+ },
+ "1001b4c0": {
+  "evidence": [
+   "review 2026-11-20 K5: every instruction aligned except where stride * bytes is computed (same value) (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): direct (w ecx, stride eax, six on the stack, the same on both sides): 600 cases equal over 24 surface formats, DataFormat 0/1/4/5/7, strides 0/w/w+3/w-1, out-of-range rectangles, the D3DX fallback"
+  ],
+  "symbol": "?UploadSurface@@YAXPAUIDirect3DSurface9@@HHHHHPAEH@Z"
+ },
+ "1001b6f0": {
+  "evidence": [
+   "review 2026-11-20 K5: same rectangle test, accepted formats, LockRect flags, per-pixel decode and packing, row skip and return values; register allocation and block layout differ (tail-merged alpha store in the original); original bug kept: DataFormat 7 leaves the colour uninitialised (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): inside the 600 UploadSurface cases and reached 4,776 times from Load/ctor, all equal (padded pitches)"
+  ],
+  "symbol": "?WriteSurface@@YAHPAUIDirect3DSurface9@@HHHHHPAEH@Z"
+ },
+ "1001bf50": {
+  "evidence": [
+   "review 2026-11-20 K5: the type/bpp/colour-map checks are the same conditions in another block order; the read callback is a function pointer in a stack slot on both sides; original bugs kept (15-bit TGAs rejected, colour-map index > 0 misplaced) (docs/dll-rebuild/K5.md)",
+   "emucheck 2026-11-20 (K5 call-tree harness re/tests/test_texmgr_emu.py: whole call tree native on each side, msvcr71 and fake D3D objects with real surface memory, D3DX stubbed; compares trace, surfaces, heap, image writes): 1,500 generated TGA files equal (1,097 decoded over 56 header classes, 403 rejected), std_read/rle_read/EngAlloc/EngFree native"
+  ],
+  "symbol": "?gliReadTGA@@YAPAUgliGenericImage@@PAD@Z"
  },
  "10047000": {
   "evidence": [
