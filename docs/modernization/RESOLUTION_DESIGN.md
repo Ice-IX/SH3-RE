@@ -1,8 +1,10 @@
 # Resolution, antialiasing and UI scaling: design options
 
-Design of 2026-11-20 (branch SH3-Modernization). No code was changed. The facts this design relies
-on, with their evidence, are in [RESOLUTION_INVESTIGATION.md](RESOLUTION_INVESTIGATION.md) (cited
-below as "Inv. section n").
+Design of 2026-11-20 (branch SH3-Modernization). The facts this design relies on, with their
+evidence, are in [RESOLUTION_INVESTIGATION.md](RESOLUTION_INVESTIGATION.md) (cited below as "Inv.
+section n"). The user chose **R1 + U1** (Stretch default, Fit as an option); they are implemented, see
+[Implementation](#implementation-r1--u1) at the end. The user guide is
+[RESOLUTION.md](RESOLUTION.md). The option sections below are kept as the record of the choice.
 
 ## Goals
 
@@ -185,7 +187,8 @@ copy, says `1024 x 800`, which is not a valid mode. Giving it meaning would chan
 installation. Either new keys are used (proposal), or `Resolution` is read only when a new switch is
 set (Q2).
 
-Proposed new keys (all optional; missing = today's behaviour):
+Proposed new keys (all optional; missing = today's behaviour). **Superseded:** the final key names and
+values are in [Implementation](#keys-final); the keys are written into main.cfg on the first start.
 
 | Key | Values | Default | Meaning |
 |---|---|---|---|
@@ -288,3 +291,163 @@ tested by running the game from here.
     font lookup by scale (higher-resolution font files supplied by mods) come with it?
 11. Horizontal FOV: keep today's behaviour (vertical view shrinks on wide screens), or add Hor+ as
     an option once the optics are checked?
+
+Answers (user): 1 vanilla without new keys; and then (later) the keys are written on the first start
+with vanilla values; 2 new keys; 3 Stretch default, Fit as an option; 4 full-screen 3D views fill the
+screen in Fit; 5 `UILayoutSize` in main.cfg; 6 borderless when a size is set; 7 MSAA inside the game
+(deferred, see below); 8 warn (log); 9 a define, combinable with `CP_ENABLED`; 10 soft fonts
+acceptable in phase 1; 11 Hor+ as an option, never on reticle views.
+
+## Implementation (R1 + U1)
+
+Code of 2026-11-20, behind the build define **`MOD_ENABLED`** (independent of `CP_ENABLED`, combinable).
+Without it every object is byte-identical (objhash over all 521 TUs: no existing TU differs) and
+`build_sh3exe.py` still gives `9914dace...`. Build: `re/tools/build_cp.py OUT --mode mod` or
+`--mode cp+mod` ([BUILDING.md](../BUILDING.md#modernization-build-branch-sh3-modernization)). Not
+tested in the game yet.
+
+Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_mod`):
+
+* `ModCalc.h/.cpp`: the pure parts (key parsing and clamping, the first-run key writer, the UI
+  transform and its inverse, the camera fields, the 3D view remap). Unit tests:
+  `src/tests/Modernization/run_tests.py` (`test_mod_calc.cpp`, about 260,000 checks).
+* `Modernization.h/.cpp`: the runtime hooks. Only functions sh3.exe already imports (no new import);
+  all state in this TU; no `__asm`; every pointer checked; with the identity transform every hook
+  takes sh3.exe 1.4b's path.
+* Existing files get hook macros on existing lines (their vanilla forms are the original tokens, or
+  nothing), with `#line` after each include block.
+
+### Keys (final)
+
+`[VIDEO]` of the user's main.cfg (FileManager's user path: `Documents\SH3` or GWX's `Documents\KC`):
+
+| Key | Values | First-start value | Notes |
+|---|---|---|---|
+| `Width`, `Height` | pixels, `0` = desktop | `1024`, `768` | clamped to 640 x 480 .. 7680 x 4320; windows also to the desktop (except the vanilla 1024 x 768) |
+| `WindowMode` | `Auto`, `Fullscreen`, `Borderless`, `Windowed` | `Auto` | `Auto` = the `FullScreen` key (so the options page keeps working); exclusive sizes are checked with `EnumDisplaySettings` (fallback: desktop, then 1024 x 768) |
+| `RefreshRate` | Hz, 0 | `0` | exclusive only; set with the display mode before `CWindow::Create`; Kernel's present parameters still ask for the default rate |
+| `UIScaleMode` | `Stretch`, `Fit`, `Native` | `Stretch` | |
+| `UILayoutSize` | `W,H` (also `WxH`) | `1024,768` | GWX: `1920,1080` |
+| `FOVMode` | `Vanilla`, `HorPlus` | `Vanilla` | full-screen views only |
+| `AntiAliasing` | 0 | `0` | reserved; a non-zero value is logged and ignored |
+
+**First start** (`Mod_WriteDefaultKeys`, WinMain after the `CopyFileA` of main.cfg, before
+`CreateIniData`): the file is edited as text. Every missing key is inserted after the last non-blank
+line of the first `[VIDEO]` section (or a new section at the end); existing keys (case-insensitive)
+are never touched, and the rest of the file (comments, order, other sections, CRLF / LF) stays byte
+for byte. The first-start values reproduce sh3.exe 1.4b (identity transform: every hook inactive).
+
+**Do the options page's saves keep the keys?** Yes (code reading): `g_MainCfg` holds the whole file,
+and `CIniFile::SaveFileAs` (`FileManager/IniFile.cpp`) writes every section, entry and comment it has
+in memory; `SetPrivateProfile*` appends a missing key at the end of its section. The new keys are
+read into `g_MainCfg` at start-up, so a save writes them back (in CIniFile's own format). Should one be
+lost anyway, the next start adds it again.
+
+**Log:** `SH3Modernization.log` in the game folder (configuration, real size, corrections, warnings).
+
+### What the hooks do
+
+| Where | Hook | Effect |
+|---|---|---|
+| `SH3/Main.cpp` WinMain | `MOD_CFG_DEFAULTS`, `MOD_VIDEO_CONFIG`, `MOD_CREATE_WINDOW`, `MOD_AFTER_DEVICE`, `MOD_LAYOUT_W/H` | the keys; the size given to `CWindow::Create` and `Init3DEngine`; the borderless window (`WS_POPUP` at the size, centred, no mode change; `Init3DEngine` windowed); the refresh rate; after the device: the **real back-buffer size** (`GetViewport`) is S; a `d3d9.dll` in the game folder or a resized back buffer is logged; vanilla keys + a resizing wrapper = sh3.exe 1.4b behaviour; `CGame` gets L as `m_width/m_height` (menu ini name, `PageEventCamera`'s divisor) |
+| `SH3/Game.cpp` | `MOD_MENU_BEGIN/CURSOR/END`, `MOD_MENU_INI_PATH` | the menu pass: a black clear (the wrapper's), the UI mapping on the menu camera; `menu_<Lw>_<Lh>.ini`, else `menu_1024_768.ini` |
+| `menubase/menubase.cpp` | `MOD_UI_APPLY` in `MenuItem::Draw`'s child loop, `MOD_FOCUS_CURSOR` | the mapping again before each child (a page's 3D view re-runs `SetParameters`, which resets the fields); the focus warp maps L to client pixels (vanilla used `0x300 - y` at every size) |
+| `SH3/input.cpp` `CGameInput::Update` | `MOD_MOUSE_TO_LAYOUT` | `sInput::mouseX/Y` in L (all menu code reads them through `g_MenuInput`) |
+| `menucontrols.cpp` `MenuLabel::Place`, `NavMap.cpp` `CMapView` | `MOD_UI_VIEWPORT` | their `GetViewport` becomes L (tooltip clamp; map views, whose Maps.cfg pixels are layout pixels) |
+| `UnitPicker.cpp` (2) | `MOD_CAM_PICK` | `sCamera::Pick` gets screen pixels (L -> S), with the engine's own mapping and (Hor+) the rendered projection |
+| `Menu/PageLoading.cpp` | `MOD_UI_FORCE`, `MOD_LW/LH`, `MOD_UI_HEIGHT` | the loading pages' own cameras in the UI mapping; the full-screen pictures and the end-zone flip at L (replaces the wrapper's loading-screen projection hack) |
+| page literals | `MOD_LW/LH` | PageBackground (mask), PageCareer, PageCareerMain (backgrounds), PageBarracks (two rectangles), PageNavigationMap (the strip), the title of PageFore, PageMain, PageSelMission, PageSetPlayerName, PageSettings, PageSettingsMenu, PageCareerNew and `SHOW_GAME_TITLE` (PageVideosettings): 1024 / 768 -> Lw / Lh |
+| `PageDeckgun.cpp` | `MOD_UI_SPAN_X/Y` | the centre cross and range scale from L |
+| `PageGuiEventCamera.cpp`, `PageLayout.cpp` (pause shade), `PageInterior.cpp` (2 render targets) | `MOD_UI_NATIVE` / `MOD_UI_REAPPLY` | drawn with the engine's own mapping (the letterbox of the real screen, the full-screen shade, the 1024 x 1024 station screens), then the UI mapping again |
+| `game/scene.cpp` `DrawMuseum` | `MOD_CAM_SETPARAMS`, `MOD_RT_ASPECT`, `MOD_SCENE_END` | the per-frame `SetParameters` gets the remapped view (below); the post-effect target's aspect follows it; the logical horizontal scale is put back for the plugins |
+| `Menu/PeriscopeView.cpp` (4 brackets), `PageBinocular.cpp` | `MOD_VIEW_ENTER_LAYOUT` / `MOD_UI_REAPPLY` | inside each camera-viewport bracket (query `0xce48e02a`) the camera's viewport, aspect and pixel factors are the rendered view expressed in L, so the scope centre and size, the bearing ticks, the stadimeter drag (`ViewportTo3D`) and the target markers are computed in layout pixels and drawn through the UI transform |
+
+**The UI mapping.** `sCamera` maps 2D pixels with `+0x100 = 1/w`, `+0x104 = 1/h` and the offsets
+`+0xd8/+0xdc` (Inv. 3). For L -> S: `+0x100 = tx/Sw`, `+0x104 = ty/Sh`, `+0xd8 = -2 bx/Sw`,
+`+0xdc = -2 by/Sh` (Stretch: `tx = Sw/Lw`, `ty = Sh/Lh`, no offset; Fit: one scale, the layout centred).
+The offsets work because the device's projection has `_31 = _32 = 0` (every `SetActive` in sh3.exe runs
+with the engine's offsets 0); the fields are only set on a full-screen camera whose own offsets are 0,
+and they are restored before every render-target pass, so no `SetActive` or `SetRenderTarget` sees
+them. The mapping is not stored: it is set again before each menu child and after each 3D bracket.
+
+### Field of view and reticle calibration
+
+**Where the FOV comes from.** Each camera of `data/Library/Cameras.dat` has a `CameraParams` controller
+(CameraBehavior.act): `AngularAngle` is the **horizontal** field of view in degrees
+(`CCameraParams::Apply`: `sx = tan(angle / 2)`), `Viewport` its window as screen fractions (applied by
+`CCameraParams::ApplyViewport` when sh3.exe sends query `0xce48e02a` 1, restored by `0xce48e02a` 0), and
+`Optical` (periscopes, UZO, binoculars, guns) divides the FOV by the zoom. sh3.exe re-applies the
+fractions and `sx` every frame in `CGameSim::DrawMuseum`. The vertical FOV follows from the viewport's
+pixel aspect (`SetParameters`, Inv. 3). Nothing in sh3.exe changes the FOV.
+
+**Stock vs GWX** (read from both Cameras.dat files; fractions as Left-Right x Bottom-Top):
+
+| Camera (type) | stock FOV, viewport (pixels at 1024 x 768) | GWX FOV, viewport (pixels at 1920 x 1080) |
+|---|---|---|
+| Periscope (2), ObsPeriscope (27) | 57.265, 0.0654-0.6416 x 0.1732-0.9414 (590 x 590); zoom 1.5 / 6 (obs: 1 / 4) | 50.75, 0.1198-0.5698 x 0.1352-0.9352 (864 x 864); zoom 1.5 / 6 |
+| UZO (18) | 57.265, 0.0371-0.7207 x 0.2604-0.8333 (700 x 440); zoom 7 | 50.75, the periscope's square (864 x 864); zoom 7.1 |
+| Binocular (6) | 91.8, 0.0313-0.9688 x 0.1875-0.9505 (960 x 586); zoom 7 | 50.75, the periscope's square; zoom 8 |
+| DeckGunZoom (17) | 75, full screen; zoom 1 / 2 | 95, the periscope's square; zoom 1 / 5 |
+| Museum (26) | 75, 0.0117-0.9883 x 0.3906-0.9896 | 72, 0.0026-0.9974 x 0.3843-0.9954 |
+| all other views | 75, full screen | 72, full screen (FarDistance 22000 instead of 10000) |
+
+GWX's reticles (its `menu_1024_768.ini` at 1920 x 1080 and the periscope scale sh3.exe draws) are
+calibrated for GWX's FOV and its 1920 x 1080 viewports, exactly as the stock ones are for the stock data
+at 1024 x 768.
+
+**The rule** (`mod::ComputeView`, applied in `DrawMuseum` and mirrored by `MOD_VIEW_ENTER_LAYOUT`):
+
+* A camera with a **partial viewport** is a calibrated view: every partial viewport in both data sets is
+  framed by layout artwork (scope, UZO and binocular masks, GWX's gun sight, the museum and event-camera
+  windows). Its projection is the one the data defines **at the layout size**, carried through the same
+  transform as the 2D overlay: Stretch keeps the fractions and multiplies `sy` by `ty / tx` (the 3D
+  picture is stretched exactly like the reticle); Fit maps the fractions into the layout box. Hor+ never
+  applies. So an angle lands on the same screen point in the 3D picture and on the reticle.
+* A **full-screen** view keeps the whole screen in every mode with its natural aspect (the data's
+  horizontal FOV); with `FOVMode=HorPlus` its `sx` grows by `(Sw/Sh) / (Lw/Lh)`, so its vertical FOV is
+  the one it has at the layout size.
+* The remap is kept apart from the logical values (the last applied view is remembered; the plugins'
+  `sx` is restored at the end of `DrawMuseum`), so it never compounds from frame to frame or into the
+  zoom.
+
+**Proof** (`test_mod_calc.cpp`, `TestCalibration`): the engine's `SetParameters` + `ProjectToViewport`
+re-implemented from Kernel's source; for the stock periscope, UZO, binoculars and museum (1024 x 768) and
+GWX's periscope / UZO and gun sight (1920 x 1080), three zoom levels, Stretch and Fit, Vanilla and
+HorPlus, screens 1920x1080, 2560x1440, 3840x2160, 1280x1024, 1024x768, 1600x1200, 2560x1080, and a 13 x
+13 angle grid: the screen point of the rendered projection equals the layout-size projection carried
+through the UI transform to 0.02 px (within one pixel with the engine's integer viewports), and the
+overlay code's own projection in layout pixels lands there too. With `UILayoutSize=1920,1080` at 1920 x
+1080 the applied view is GWX's data unchanged (`TestFullScreenViews`).
+
+### Audit: 2D drawing outside the menu pass
+
+* sh3.exe, during the 3D pass (`DrawMuseum`): SunHalo (projects and draws with the 3D camera's own
+  mapping: consistent at any size), the underwater gradient and the fade quad (the viewport's own
+  pixels), the stats overlay (debug). No change needed.
+* sh3.exe after the menu pass: the FPS counter in `DoFrame` (debug, screen pixels).
+* sh3.exe loading pages: their own cameras, now in the UI mapping (`MOD_UI_FORCE`).
+* Plugins (not rebuilt; screen pixels): MenuEdit (the menu editor overlay, drawn before the UI
+  mapping), CameraBehavior `AxisRender` (debug) and `ReportCamera`'s letterbox (computed from the real
+  screen: fine), LipsSync `EyeBall` (reads `sInput::mouseX/Y`, now layout pixels: the eyes follow a
+  slightly different point), SH3Controllers `RadarView` (to check in the game), EnvSim (clouds, sun,
+  wakes) and Particles (3D pass: fine).
+
+### Antialiasing: deferred
+
+Not implemented; `AntiAliasing` is reserved. The user wants real MSAA inside the game, not a proxy DLL,
+and that needs a buildable Kernel.dll: Kernel's `SetAntiAliasing` (`0x10010b30`, exported, never
+called; it must run before `Init3DEngine`; its second argument means "fullscreen") makes
+`Init3DEngine` use `SwapEffect = DISCARD` without `LOCKABLE_BACKBUFFER`, and then `PresentFrame`
+(`0x100115c0`) still passes source and destination rectangles to `Present` (invalid with DISCARD) and
+the F11 screenshot (`GetScreenPixels` `0x1001af30`) locks a back buffer that cannot be locked (Inv. 4).
+Both need Kernel fixes (option A4), which wait for the Kernel reconstruction (`PresentFrame` and
+`Init3DEngine` are not matched yet; no runnable from-source Kernel exists).
+
+### What remains
+
+* In-game testing ([RESOLUTION.md](RESOLUTION.md#8-what-to-test-first-play)).
+* AA (above). Font lookup by scale, `Anchored` mode, a resolution list on the options page, the
+  post-effect target sized from S (Later items of the recommended path).
+* The plugins' own drawing and mouse use (audit above), when those plugins are rebuilt.
+* Pick in a calibrated (partial) view uses the full-screen projection outside the bracket, as in
+  sh3.exe 1.4b.

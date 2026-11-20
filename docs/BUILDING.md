@@ -316,6 +316,33 @@ copy of the game folder):
 | on | Steam 1.4b | the exe-side features; the plugin-side ones (night vision unless `NightVisionInExe=1`, weather, collision damage, battery, ship speed, asdic, reload halves, wolfpack sensor, speech, user folder) are absent. Safe: nothing in the exe needs a patched plugin. |
 | off | GWX's | not a vanilla setup: GWX's plugins contain unswitched changes of their own (Stiebler's weather and ship-speed changes, H.sie's battery drain and random first weather period, FileManager's `KC` user folder) |
 
+## Modernization build (branch SH3-Modernization)
+
+Native resolution and automatic UI scaling ([modernization/RESOLUTION_DESIGN.md](modernization/RESOLUTION_DESIGN.md);
+user guide [modernization/RESOLUTION.md](modernization/RESOLUTION.md)). The code is behind the define
+`MOD_ENABLED` (new code in `src\...\Modernization\`, hook macros in existing files); `build_cp.py` builds
+it in the same way and with the same checks as the community patches:
+
+```
+python re\tools\build_cp.py OUT (--icon sh3.ico | --no-icon) --mode mod      [--jobs N] [--no-laa]
+python re\tools\build_cp.py OUT (--icon sh3.ico | --no-icon) --mode cp+mod   [--jobs N] [--no-laa] [--no-gwx-compat]
+python re\tools\check_cp_compat.py OUT        (cp+mod only)
+python src\tests\Modernization\run_tests.py
+```
+
+* `--mode mod`: the modernization alone (no community patches, no GWX block at 0x63c000): for the stock
+  and Steam plugins.
+* `--mode cp+mod`: both, with the GWX compatibility block; `OUT\communitypatches.ini` is copied as in
+  the community-patch build. `--mode cp` (the default) is the community-patch build above.
+* Step 1 is again the byte-identical build (`9914dace...`); without `MOD_ENABLED` every object is the
+  vanilla one. The script stops with an error unless every reference symbol keeps its address and the
+  import table is the reference's.
+
+Install: copy `OUT\sh3.exe` (and for `cp+mod` `OUT\communitypatches.ini`) into a copy of the game
+folder, remove GWX's `d3d9.dll` / `d3d9.ini`, start once (the new `[VIDEO]` keys are added to main.cfg
+with vanilla values), then edit main.cfg ([RESOLUTION.md](modernization/RESOLUTION.md)). Not tested in the
+game yet.
+
 ## Troubleshooting
 
 * **"not found in <folder>: ..."**: a download is missing or is a different build. Compare its size and

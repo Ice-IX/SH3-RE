@@ -1,6 +1,14 @@
-r"""build_cp.py OUT [--icon ICO | --no-icon] [--jobs N] [--no-gwx-compat] [--no-laa]:
+r"""build_cp.py OUT [--icon ICO | --no-icon] [--mode cp|mod|cp+mod] [--jobs N] [--no-gwx-compat] [--no-laa]:
 the community-patch build of sh3.exe (branch SH3-Community-Patches; docs/community-patches/PLAN.md section 1,
-docs/BUILDING.md "Community-patch build").
+docs/BUILDING.md "Community-patch build"), the modernization build (native resolution and UI scaling,
+branch SH3-Modernization; docs/modernization/RESOLUTION_DESIGN.md) or both.
+
+--mode cp (default): CP_ENABLED (+ CP_GWX_COMPAT) and the CommunityPatches TUs, as before.
+--mode mod: MOD_ENABLED and the Modernization TUs only (no community patches, no GWX block at 0x63c000:
+    use it with the Steam / stock plugins; GWX's patched plugins need the CP layout).
+--mode cp+mod: both sets of defines and TUs, with the GWX block (check_cp_compat.py applies).
+Every mode keeps the layout below and the reference import table.  In the text below "CP" stands for the
+changed build in any mode.
 
 The exe keeps sh3.exe's layout: every function and data unit that the patches do not change stays at the
 address the byte-identical build (build_sh3exe.py) gives it, so the fixed addresses the GWX-patched plugins
@@ -58,6 +66,8 @@ import toolpaths  # noqa: E402
 
 DATA = os.path.join(HERE, 'data', 'sh3exe_build')
 CP_DIR = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'CommunityPatches')
+MOD_DIR = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'Modernization')
+MODES = ('cp', 'mod', 'cp+mod')
 DIST_INI = os.path.join(toolpaths.ROOT, 'dist', 'communitypatches.ini')
 GWX_BLOCK_VA = 0x63c000
 GWX_BLOCK_SIZE = 0x4000
@@ -595,7 +605,12 @@ def main(argv):
         return 1
     out = os.path.abspath(argv[0])
     jobs = int(argv[argv.index('--jobs') + 1]) if '--jobs' in argv else 2
-    compat = '--no-gwx-compat' not in argv
+    mode = argv[argv.index('--mode') + 1] if '--mode' in argv else 'cp'
+    if mode not in MODES:
+        raise SystemExit('--mode must be one of %s' % ', '.join(MODES))
+    with_cp = 'cp' in mode.split('+')
+    with_mod = 'mod' in mode.split('+')
+    compat = with_cp and '--no-gwx-compat' not in argv
     laa = '--no-laa' not in argv
     icon_args = []
     if '--icon' in argv:
@@ -625,11 +640,14 @@ def main(argv):
     # 2. the CP compile
     recipe = json.load(open(os.path.join(DATA, 'recipe.json')))
     pull = json.load(open(os.path.join(DATA, 'pull_refs.json')))
-    defines = ['CP_ENABLED'] + (['CP_GWX_COMPAT'] if compat else [])
+    defines = (['CP_ENABLED'] + (['CP_GWX_COMPAT'] if compat else []) if with_cp else []) + \
+        (['MOD_ENABLED'] if with_mod else [])
     members = {m['member']: os.path.join(buildtus.SRC, *m['cpp'].split('/')) for m in recipe['members']}
-    cp_tus = sorted(os.path.join(CP_DIR, f) for f in os.listdir(CP_DIR) if f.endswith('.cpp'))
-    log('== step 2: CP compile (%s): %d members + %d community-patch TUs' % (' '.join(defines), len(members),
-                                                                            len(cp_tus)))
+    cp_tus = sorted(os.path.join(CP_DIR, f) for f in os.listdir(CP_DIR) if f.endswith('.cpp')) if with_cp else []
+    mod_tus = sorted(os.path.join(MOD_DIR, f) for f in os.listdir(MOD_DIR) if f.endswith('.cpp')) if with_mod else []
+    log('== step 2: %s compile (%s): %d members + %d community-patch + %d modernization TUs'
+        % (mode, ' '.join(defines), len(members), len(cp_tus), len(mod_tus)))
+    cp_tus = cp_tus + mod_tus
     reuse = set(members.values()) if '--reuse-cp' in argv else ()
     cp_objs = compile_cp(list(members.values()) + cp_tus, os.path.join(out, 'tus_cp'), defines, jobs, reuse)
 
@@ -648,7 +666,7 @@ def main(argv):
                 base_defined.setdefault(s.name, set()).add(m)
     ordered = set(x.strip() for x in open(os.path.join(DATA, 'sh3.order')) if x.strip())
     ref_map = read_map(os.path.join(ref, 'sh3.map'))
-    report = {'defines': defines, 'reference_sha256': ref_hash, 'members': {}}
+    report = {'mode': mode, 'defines': defines, 'reference_sha256': ref_hash, 'members': {}}
     fillers = {}
     objs = {}
     for m, cpp in members.items():
@@ -695,7 +713,8 @@ def main(argv):
     inputs.append(build_sh3exe.compile_rc(icon_args[1] if icon_args[0] == '--icon' else None, objdir))
     new_objs = [cp_new_object(os.path.splitext(os.path.basename(c))[0], cp_objs[c], objdir, base_defined)
                 for c in cp_tus]
-    inputs.append(build_sh3exe.static_lib(new_objs, os.path.join(objdir, 'communitypatches.lib')))
+    inputs.append(build_sh3exe.static_lib(new_objs, os.path.join(objdir, 'communitypatches.lib' if with_cp else
+                                                                 'modernization.lib')))
     order = os.path.join(objdir, 'sh3cp.order')
     with open(order, 'w') as f:
         for x in open(os.path.join(DATA, 'sh3.order')):
@@ -762,7 +781,7 @@ def main(argv):
                   shifted_count=len(moved_off), missing=sorted(missing)[:200], missing_count=len(missing),
                   imports_identical=imp_ref == imp_cp, gwx_compat=compat, laa=laa, gwxpad=pad)
     json.dump(report, open(os.path.join(out, 'cp_report.json'), 'w'), indent=1)
-    if os.path.exists(DIST_INI):
+    if with_cp and os.path.exists(DIST_INI):
         shutil.copyfile(DIST_INI, os.path.join(out, 'communitypatches.ini'))
     h = hashlib.sha256(open(exe, 'rb').read()).hexdigest()
     log('sections: ' + ', '.join('%s %s+%s' % s for s in report['sections']))

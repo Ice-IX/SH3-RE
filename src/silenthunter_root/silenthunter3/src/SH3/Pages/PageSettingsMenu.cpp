@@ -1,6 +1,12 @@
 #include "StdAfx.h"  // PageSettingsMenu.cpp -- "Page settings menu" (id 0x05000000).
 // TU name reconstructed; code 0x451c80-0x4520cf, .rdata 0x5218cc-0x52197f.
 #include "PageSettingsMenu.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
+#line 4
 
 // FUNCTION: SH3 0x00451c80
 CPageSettingsMenu::CPageSettingsMenu(MenuItem* parent, const char* name)
@@ -72,13 +78,13 @@ void CPageSettingsMenu::ResetAlpha()
     g_pGame->m_7a0 = 0x5000000;
     m_highlight->m_state = 0;
     sRuntimeInstance* game = FindGameObjectL(0x62000000);
-    PageItem108(game)->MoveTo(1024.0f, 50.0f, 0, 32.0f, 0);
+    PageItem108(game)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     PageItem108(game)->m_state = 1;
     MenuItem* t = PageItem108(game);
     *(int*)((char*)game + 0x10c) = 0;
     float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
                       - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
-    PageItem108(game)->MoveTo(1024.0f - w, 50.0f, w, 32.0f, 0.16f);
+    PageItem108(game)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     m_title->MenuText::SetText(m_titleText);

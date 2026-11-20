@@ -8,6 +8,12 @@ typedef int VsOrdPin0,VsOrdPin1,VsOrdPin2,VsOrdPin3,VsOrdPin4,VsOrdPin5,VsOrdPin
 #include "PageMessage.h"
 #include "../../FileManager/FileManager.h"
 #include "../../Utils/Utils.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md): SHOW_GAME_TITLE (PagesE_ext.h)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
+#line 11
 
 extern CPageMessage* g_pExitPrompt_r3;  // Game.cpp, 0x54499c
 extern CIniFile g_MainCfg;              // Main.cpp, 0x544698

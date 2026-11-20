@@ -34,6 +34,13 @@ inline void PL_Late(); inline void PL_Late2();   // FITTED (emission order), def
 #else                               // the byte-identical build: nothing (no include: it takes a $L number)
 #define CP_WEATHER_METER(zoom)
 #endif
+#ifdef MOD_ENABLED                  // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                               // the byte-identical build: nothing (no include)
+#define MOD_UI_NATIVE(cam)
+#define MOD_UI_REAPPLY(cam)
+#endif
+#line 37
 
 
 
@@ -538,9 +545,9 @@ void CPageLayout::Draw(void* cam)
             x = (float)(c->viewportRight - c->viewportLeft);
             y = (float)(c->viewportBottom - c->viewportTop);
             if (m_5ac != 0.0f) {
-                c->BeginDrawPrimitive(&s_shade, 4, false);
+                MOD_UI_NATIVE(c) c->BeginDrawPrimitive(&s_shade, 4, false);   // (modernization build: the whole screen, in screen pixels)
                 c->DrawBitmap(0, y, x, y, -1.0f, 0, 0, 0, m_5ac * 0.6666667f, 0, 0, 1.0f, 1.0f);
-                c->EndDrawPrimitive();
+                c->EndDrawPrimitive(); MOD_UI_REAPPLY(c)
             }
         }
         if (m_108 && g_MenuFocus_p3 && g_MenuFocus_p3->name && FindMenuKey(g_MenuFocus_p3->name, 0)) {

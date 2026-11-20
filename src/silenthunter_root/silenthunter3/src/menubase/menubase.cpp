@@ -5,6 +5,13 @@
 #include <windows.h>
 #include "menuruntime.h"
 #include "../SH3/input.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_UI_APPLY(cam)
+#define MOD_FOCUS_CURSOR(x, y)              ((CGameInput*)sInput::Input)->SetCursorClientPos(x, 0x300 - y)
+#endif
+#line 8
 // menubase.cpp -- MenuItem and its bitmap/text mix-ins (sh3.exe 0x4caf10-0x4ccd10).  The definition order is
 // sh3.exe's emission order read back through cl's end phase (TU_MAP.md "Function order").
 
@@ -306,7 +313,7 @@ void MenuItem::Draw(void* cam)
     if (m_alpha < 1e-05f)
         return;
     for (MenuItem* c = m_children; c; c = (MenuItem*)c->next)
-        c->Draw(cam);
+        MOD_UI_APPLY(cam) c->Draw(cam);   // (modernization build: the UI mapping again after a child's 3D view)
     if (g_MenuShowFrames_z0)
         DrawFrame(cam, 0xffffff40, 0, 0);
 }
@@ -423,7 +430,7 @@ void MenuItem::SetFocus(MenuItem* item, bool moveMouse)
         int my = (int)(y - g_MenuFocus_p3->m_h * 0.5f);
         g_MenuInput.m_mouseX = mx;
         g_MenuInput.m_mouseY = my;
-        ((CGameInput*)sInput::Input)->SetCursorClientPos(mx, 0x300 - my);
+        MOD_FOCUS_CURSOR(mx, my);   // SetCursorClientPos(mx, 0x300 - my) (modernization build: the layout -> client map)
     }
 }
 // FUNCTION: SH3 0x004cb800

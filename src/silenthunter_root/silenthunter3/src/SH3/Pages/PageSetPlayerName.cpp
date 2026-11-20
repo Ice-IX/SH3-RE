@@ -9,6 +9,12 @@
 #include <direct.h>
 #include <io.h>
 #include "PageSetPlayerName.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
+#line 12
 static const char s_charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-" "\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7" "\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // FITTED name: the edit box charset, first in this object's .rdata (0x521a28, before the vftables)
 // FUNCTION: SH3 0x00452550
 CPageSetPlayerName::CPageSetPlayerName(MenuItem* parent, const char* name)
@@ -266,14 +272,14 @@ void CPageSetPlayerName::ResetAlpha()
     MenuPage::ResetAlpha();
     MenuPage* game = (MenuPage*)FindGameObjectL(0x62000000);
     MenuItem** gameTitle = (MenuItem**)((char*)game + 0x108);
-    (*gameTitle)->MoveTo(1024.0f, 50.0f, 0, 32.0f, 0);
+    (*gameTitle)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     (*gameTitle)->m_state = 1;
     m_highlight->m_state = 0;
     *(int*)((char*)game + 0x10c) = 0;
     MenuItem* t = *gameTitle;
     float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
                       - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
-    (*gameTitle)->MoveTo(1024.0f - w, 50.0f, w, 32.0f, 0.16f);
+    (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_title, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     m_14ec->MenuText::SetText(m_title);

@@ -8,6 +8,13 @@
 // 0xaaaa0005 check box toggled, 0xaaaa0007 radio / tab checked, 0xaaaa0008 edit box opened,
 // 0xaaaa0009 edit box closed, 0xaaaa000c list box selection validated, 0xaaaa000e selection changed.
 #include "PageCareer.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#define MOD_LH(v)                           v
+#endif
+#line 11
 
 // Shows the boat picture group (0x27b50001 / 0x27c50001 / 0x69000030) only for the middle tab
 // of the first row.
@@ -159,7 +166,7 @@ CPageCareer::CPageCareer(MenuItem* parent, const char* name)
     m_294->MenuText::SetText(g_MenuStrings.GetString(0x20));
 
     m_back = new MenuStaticBmp(this, NULL, 0x69000035);
-    m_back->MoveTo(0, 768.0f, 1024.0f, 768.0f, 0);
+    m_back->MoveTo(0, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0);   // (modernization build: the layout size)
     m_back->SetBitmap(0, "data\\menu\\data\\BLB00.tga", 0, 2, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
 }
 

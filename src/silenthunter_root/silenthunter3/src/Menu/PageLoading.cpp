@@ -21,6 +21,14 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_GWX_LOADING_PATH(vanilla)        vanilla
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_UI_FORCE(cam)
+#define MOD_UI_HEIGHT(cam, v)               v
+#define MOD_LW(v)                           v
+#define MOD_LH(v)                           v
+#endif
 #line 20
 #define LOAD_PROGRESS_MSG 0x194e
 static const float s_barColor[4] = { 187.0f / 255.0f, 27.0f / 255.0f, 57.0f / 255.0f, 1.0f };   // rdataA: the object's plain .rdata 0x526510 (nothing reads it: UpdateBar's three uses fold to immediates, the alpha is m_alpha)
@@ -134,7 +142,7 @@ void CLoadingPage::Draw(void *c)
             }
             cam->BeginDrawPrimitive(m_point, 4, false);
             for (int i = 0; i < m_drawn; i++)
-                cam->DrawBitmap(m_path[i][0], (float)cam->viewportBottom - m_path[i][1], w, h, -1.0f,
+                cam->DrawBitmap(m_path[i][0], MOD_UI_HEIGHT(cam, (float)cam->viewportBottom) - m_path[i][1], w, h, -1.0f,
                                 m_color[0], m_color[1], m_color[2], m_alpha * m_color[3],
                                 0.0f, 0.0f, 1.0f, 1.0f);
             cam->EndDrawPrimitive();
@@ -318,7 +326,7 @@ CPageLoadMenu::CPageLoadMenu(MenuItem *parent, const char *name)
     m_back = new MenuStaticBmp(this, 0, 0x80000001);
     m_back->SetBitmap(0, "data/menu/Loading/intro.tga", 0, 8, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
     m_back->m_frame = 0;
-    m_back->MoveTo(0.0f, 768.0f, 1024.0f, 768.0f, 0.0f);
+    m_back->MoveTo(0.0f, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0.0f);   // (modernization build: the layout size)
     m_barMat = new sMaterial((unsigned int)-2, 0, 0, 0, 0, 0, 0, 0);
     sprintf(path, "%s/data/cfg/progress.cfg", GetUserPath());
     m_ini = new CIniFile(path, false);
@@ -335,7 +343,7 @@ CPageLoadMenu::CPageLoadMenu(MenuItem *parent, const char *name)
     if (snd)
         snd->Message(0, (unsigned int)this, LOAD_PROGRESS_MSG);
     sCamera *cam = &m_camera;
-    cam->SetActive();
+    cam->SetActive(); MOD_UI_FORCE(cam)   // (modernization build: the loading page in layout pixels)
     ResetAlpha();
     Show(true, 0.3f, true);
     for (int i = 10; i; i--) {
@@ -456,16 +464,16 @@ void CLoadingPage::Start(char *mission)
     }
     strcpy(path, "data/menu/Loading/");
     strcat(path, map);
-    m_camera.SetActive();
+    m_camera.SetActive(); MOD_UI_FORCE(&m_camera)   // (modernization build: the loading page in layout pixels)
     m_map = new MenuStaticBmp(this, 0, 0x80000001);
     if (m_map) {
         m_map->SetBitmap(0, path, 0, 8, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
         m_map->m_frame = 0;
-        m_map->MoveTo(0.0f, 768.0f, 1024.0f, 768.0f, 0.0f);
+        m_map->MoveTo(0.0f, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0.0f);
     }
     if (m_endX == -1.0f && m_endY == -1.0f)
         m_endZone->m_state = 0;
-    m_endZone->MoveTo(m_endX, 768.0f - m_endY, 76.0f, 76.0f, 0.0f);
+    m_endZone->MoveTo(m_endX, MOD_LH(768.0f) - m_endY, 76.0f, 76.0f, 0.0f);
     ResetAlpha();
     Show(true, 0.5f, true);
     for (int i = 20; i; i--) {

@@ -32,6 +32,11 @@ inline void MC_L1(); inline void MC_L2(); inline void MC_L2b();  // FITTED (emis
 #define CP_MENU_BUTTON_RELEASED(id)
 #define CP_STATBMP_RELEASED(id)
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
+#endif
 #line 29
 
 // ---------------------------------------------------------------------------
@@ -675,7 +680,7 @@ void MenuLabel::Place(float x, float y)
     float w = GetWidth();
     float h = left && left->m_font ? (float)FontOf(left)->m_height + 4.0f : 1.0f;
     int vw, vh;
-    GetViewport(vw, vh);
+    MOD_UI_VIEWPORT(vw, vh);   // GetViewport (modernization build: the UI layout size)
     if (w + x > (float)vw)
         x = ((float)vw - w) - 1.0f;
     if (h + y > (float)vh)

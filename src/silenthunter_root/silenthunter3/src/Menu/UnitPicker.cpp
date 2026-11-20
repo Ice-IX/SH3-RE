@@ -7,6 +7,12 @@
 // taken as one TU; .bss 0x5543e0-0x5543e7.  TU name invented.
 #include "../Kernel/Kernel.h"
 #include "menucontrols.h"           // ../Menubase/ via /I
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_CAM_PICK(cam, x, y, f)          cam->Pick(x, y, 0, 0, 0, f)
+#endif
+#line 10
 
 class SH3Commands {
 public:
@@ -267,7 +273,7 @@ void CUnitPicker::Update(float dt)
 // FUNCTION: SH3 0x004a2ca0
 sOrderCtl* CUnitPicker::PickAt(sCamera* cam, int x, int y)
 {
-    sObject* o = cam && !g_MenuFocus_p3 ? cam->Pick(x, y, 0, 0, 0, PickFilter) : 0;
+    sObject* o = cam && !g_MenuFocus_p3 ? MOD_CAM_PICK(cam, x, y, PickFilter) : 0;   // cam->Pick(x, y, 0, 0, 0, PickFilter) (modernization build: layout -> screen pixels)
     return FindOrderCtl((char*)o, CREW_ORDER_CTL, 0);
 }
 
@@ -316,7 +322,7 @@ void CUnitPicker::DrawName(void* cam, float x, float y, float w, float h)
 CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
 {
     char* owner;
-    sObject* o = cam && !g_MenuFocus_p3 ? cam->Pick(x, y, 0, 0, 0, PickFilter) : 0;
+    sObject* o = cam && !g_MenuFocus_p3 ? MOD_CAM_PICK(cam, x, y, PickFilter) : 0;   // cam->Pick(x, y, 0, 0, 0, PickFilter) (modernization build: layout -> screen pixels)
     CViewUnit* u = (CViewUnit*)FindOrderCtl((char*)o, CREW_ORDER_CTL, &owner);
     if (u == m_4)
         u = 0;

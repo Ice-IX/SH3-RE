@@ -28,6 +28,14 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_ENTER_GAME()
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_MENU_BEGIN(cam)
+#define MOD_MENU_CURSOR(cam)
+#define MOD_MENU_END(cam)
+#define MOD_MENU_INI_PATH(path, w, h)       sprintf(path, "data/menu/menu_%d_%d.ini", w, h)
+#endif
 #line 26
 extern const char s_szMenuEditor[]; extern const char s_MenuTypeNames_51dca8[20][16];   // defined with the other section names below (the constructor group stands in front of them)
 // The crew figure of a slot's model (id 0x78d85a4c): game/ConfigureMan.h CCrewFigure (local view).
@@ -619,10 +627,10 @@ void CGame::RenderMenus()
         if (g_pOverlay_e2->running)
             return;
     }
-    MenuItem::Draw(&m_sim->m_camera);
+    MOD_MENU_BEGIN(&m_sim->m_camera) MenuItem::Draw(&m_sim->m_camera);   // (modernization build: the UI transform on the menu camera)
     if (m_sound)
         m_sound->Message(0, 0, 0);
-    g_MenuInput.DrawCursor(&m_sim->m_camera);
+    MOD_MENU_CURSOR(&m_sim->m_camera) g_MenuInput.DrawCursor(&m_sim->m_camera); MOD_MENU_END(&m_sim->m_camera)
 }
 
 // Reads and clears the simulation's restart request (set when a mission/scene must be
@@ -1547,7 +1555,7 @@ void LoadMenuKeySettings(CIniFile* ini);       // 0x446480 (menu utilities TU)
 bool CGame::LoadMenus()
 {
     char path[256];
-    sprintf(path, "data/menu/menu_%d_%d.ini", m_width, m_height);
+    MOD_MENU_INI_PATH(path, m_width, m_height);   // sprintf(path, "data/menu/menu_%d_%d.ini", m_width, m_height) (modernization build: falls back to menu_1024_768.ini)
     CIniFile* menuIni = &m_menuIni;
     menuIni->CreateIniData(path);
     if (!menuIni->GetPrivateProfileYesNo(s_szMenuEditor, "Saved", false))

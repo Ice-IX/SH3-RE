@@ -9,6 +9,11 @@
 #else                                       // the byte-identical build: nothing (no include: it takes a $L number)
 #define CP_MAIN_VERSION(buf)
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
 #line 7
 
 // FUNCTION: SH3 0x0044b1b0
@@ -240,7 +245,7 @@ void CPageMain::ResetAlpha()
     g_pGame->m_7a0 = 0x63000000;
     MenuPage* game = (MenuPage*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0);
     MenuItem** title = (MenuItem**)((char*)game + 0x108);
-    (*title)->MoveTo(1024.0f, 50.0f, 0, 32.0f, 0);
+    (*title)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     (*title)->m_state = 1;
     g_gameMode = 0;
     m_highlight->m_state = 0;
@@ -248,7 +253,7 @@ void CPageMain::ResetAlpha()
     *(int*)((char*)game + 0x10c) = 0;
     float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
                       - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
-    (*title)->MoveTo(1024.0f - w, 50.0f, w, 32.0f, 0.16f);
+    (*title)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     if (!g_PlayerName[0])
         strcpy(g_PlayerName, MenuStr(0x60));
     int rank = g_PlayerRank + 0xa0;

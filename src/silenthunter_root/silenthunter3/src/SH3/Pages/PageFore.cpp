@@ -2,6 +2,12 @@
 // foreground title line that scrolls in from the right.
 // TU and class names reconstructed.
 #include "PageFore_inl.h"        // PagesD_ext.h, PageFore.h and the TU's inlines: the TU's own PCH (SH3/build.json)
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
+#line 5
 
 float RandomFloat(float lo, float hi);  // 0x417ee0 (PageBarracks.cpp, worker B)
 
@@ -25,12 +31,12 @@ void CPageFore::SaveScrollOrigin()
 // FUNCTION: SH3 0x00456670 (title-bar width: one expression, the font read for each call)
 void CPageFore::ResetAlpha()
 {
-    m_title->MoveTo(1024.0f, 50.0f, 0, 32.0f, 0);
+    m_title->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     MenuItem* t = m_title;
     m_scroll = 0;
     float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
                       - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
-    m_title->MoveTo(1024.0f - w, 50.0f, w, 32.0f, 0.16f);
+    m_title->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     MenuPage::ResetAlpha();
     Show(true, 0, true);
 }
@@ -62,13 +68,13 @@ int CPageFore::Message(int msg, unsigned int id, unsigned int p)
         MenuItem* t = m_title;
         char* text = t->m_text;
         if (n > (int)strlen(text) - 1 && x >= 1.0f) {
-            t->MoveTo(25.0f, t->m_y, 1024.0f, 32.0f, 0.2f);
+            t->MoveTo(25.0f, t->m_y, MOD_LW(1024.0f), 32.0f, 0.2f);
         } else {
             CPageFore* page = CheckedFore(this);
             t = page->m_title;
             float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + page->m_scroll, 1.0f)
                               - ((MenuFontMetrics*)t->m_font)->GetTextWidth(text + n + 1, 1.0f));
-            m_title->MoveTo(x - w, m_title->m_y, 1024.0f - x + w, 32.0f, RandomFloat(0.875f, 1.125f) * 0.16f);
+            m_title->MoveTo(x - w, m_title->m_y, MOD_LW(1024.0f) - x + w, 32.0f, RandomFloat(0.875f, 1.125f) * 0.16f);
         }
     }
     return MenuGroup::Message(msg, id, p);

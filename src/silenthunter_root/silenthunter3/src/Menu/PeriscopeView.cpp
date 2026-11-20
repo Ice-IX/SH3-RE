@@ -21,6 +21,12 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_TYCHO(field, vanilla)            vanilla
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: nothing (no include)
+#define MOD_VIEW_ENTER_LAYOUT(cam)
+#define MOD_UI_REAPPLY(cam)
+#endif
 #line 20
 // Mission (MisEvTrigObj.h): the torpedo data computer (this TU's view; PagesF_ext.h has a
 // smaller one, so this TU does not include it).
@@ -425,13 +431,13 @@ void CPeriscopeView::SetRecognition(bool on)
 // FUNCTION: SH3 0x004b0ae0
 void CPeriscopeView::UpdateViewport(void* cam)
 {
-    g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0);
+    g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the scope view in UI layout pixels)
 
     m_cx = (((sCamera*)cam)->viewportRight + ((sCamera*)cam)->viewportLeft) * 0.5f;
     m_cy = (((sCamera*)cam)->viewportBottom + ((sCamera*)cam)->viewportTop) * 0.5f;
     m_hw = (((sCamera*)cam)->viewportRight - ((sCamera*)cam)->viewportLeft) * 0.5f;
     m_hh = (((sCamera*)cam)->viewportBottom - ((sCamera*)cam)->viewportTop) * 0.5f;
-    g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0);
+    g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(cam)
 }
 
 inline float WrapAngle2Pi(float a)      // 0 .. 2 pi (NavMap's WrapAngle 0x4a3530 is the -pi .. pi one: the two names clashed in a link from the objects)
@@ -678,7 +684,7 @@ void CPeriscopeView::DrawTargetMarker(void* cam)
         && *(char**)((char*)g_pSourceContact + 0xf8)) {
         char* view = *(char**)((char*)g_pSourceContact + 0xf8);
         sCamera* c = (sCamera*)cam;
-        g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0);
+        g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
         float out[2];
         float v[3];
         VectorInverseTransform(v, *(Transform3D*)((char*)c + 0x6c),
@@ -693,7 +699,7 @@ void CPeriscopeView::DrawTargetMarker(void* cam)
             out[0] = 1.0f;
             out[1] = 0;
         }
-        g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0);
+        g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
         float x = out[0] + m_cx - m_hw;
         float y = m_cy;
         float bearing = *(float*)((char*)g_pSubWeapon->m_pTDC + 0x9c);
@@ -762,14 +768,14 @@ bool CPeriscopeView::CanRaise()
         m_dragStart = __max(__min(m_dragStart, __max(m_hw, m_hh)), 0.0f);
         m_dragY = (float)g_MenuInput.m_mouseY;
         sCamera* c = sCamera::camlist;
-        g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0);
+        g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
         float v[3];
         v[0] = m_cx - c->viewportLeft;
         v[1] = m_cy - c->viewportTop + m_dragStart;
         v[2] = 1.0f;
         c->ViewportTo3D(v, v);
         m_7c = (float)(atan(v[1]) * 57.295784f);
-        g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0);
+        g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
     }
     if (!m_zoomDrag) {
         *(float*)((char*)g_pSubWeapon->m_pTDC + 0x70) = -1e10f;
@@ -847,7 +853,7 @@ inline void PV_Late();   // FITTED (emission order), defined on the last line
 void CPeriscopeView::UpdateTicks(void* cam, float scale)
 {
     sCamera* c = (sCamera*)cam;
-    g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0);
+    g_pGame->m_cameraManager->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(c)
     scale = 1.0f / scale;
     float out[2];
     float v[3];
@@ -858,7 +864,7 @@ void CPeriscopeView::UpdateTicks(void* cam, float scale)
         c->ProjectToViewport(out, v);
         m_ticks[i - 1] = (int)((out[1] - m_hh) * scale);
     }
-    g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0);
+    g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
 }
 
 // The reticle: centre cross, the stadimeter line, and degree ticks along both axes (every 5th tick

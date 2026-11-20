@@ -4,6 +4,12 @@
 // -> "Page single mission" 0x66000000) or load a saved mission (0x1f000002, -> "Page
 // LoadInMission" 0x1c000000; the member name m_career is a misnomer kept from the first pass).
 #include "PagesE_ext.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
+#line 7
 
 class CPageSelMission : public MenuPage {
 public:
@@ -88,13 +94,13 @@ void CPageSelMission::ResetAlpha()
     m_backHighlight->m_state = 0;
     MenuPage* game = (MenuPage*)FindGameObjectL(0x62000000);
     MenuItem** gameTitle = (MenuItem**)((char*)game + 0x108);
-    (*gameTitle)->MoveTo(1024.0f, 50.0f, 0, 32.0f, 0);
+    (*gameTitle)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     (*gameTitle)->m_state = 1;
     MenuItem* t = *gameTitle;
     *(int*)((char*)game + 0x10c) = 0;
     float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
                       - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
-    (*gameTitle)->MoveTo(1024.0f - w, 50.0f, w, 32.0f, 0.16f);
+    (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     m_title->MenuText::SetText(m_titleText);

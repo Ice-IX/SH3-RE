@@ -2,6 +2,12 @@
 // TU and class names reconstructed.
 #include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
 #include "PageSettings.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
+#line 5
 MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex);   void SetTextLanguage(int lang);   // PagesD_ext.h (0x4966d0, 0x440cb0)
 MenuItem* CreateMenuText(MenuItem* parent, unsigned id, char* text);   MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);   // (0x4968c0, 0x496930)
 // The career object reached through g_pGame->m_sim (layout from sh3.exe).
@@ -160,13 +166,13 @@ void CPageSettings::ResetAlpha()
     m_lang[2] = GetLanguage(2);
     MenuPage* game = (MenuPage*)FindGameObjectL(0x62000000);
     MenuItem** gameTitle = (MenuItem**)((char*)game + 0x108);
-    (*gameTitle)->MoveTo(1024.0f, 50.0f, 0, 32.0f, 0);
+    (*gameTitle)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     (*gameTitle)->m_state = 1;
     MenuItem* t = *gameTitle;
     *(int*)((char*)game + 0x10c) = 0;
     float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
                       - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
-    (*gameTitle)->MoveTo(1024.0f - w, 50.0f, w, 32.0f, 0.16f);
+    (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     m_title->MenuText::SetText(m_titleText);

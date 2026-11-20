@@ -32,6 +32,12 @@ bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x54
 #define CP_BARRACKS_O2_TICK(air, mode, crew)
 #define CP_BARRACKS_O2_SURFACED()
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#define MOD_LH(v)                           v
+#endif
 #line 26
 // Members of the not yet laid out parts of the page (offset access, same code as a member).
 #define PB_AT(T, off) (*(T*)((char*)this + (off)))
@@ -4929,7 +4935,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
         }
         m_13fc->m_state = 0;
         m_2660 = new MenuStatBmpArray(this, NULL, 0x27a10001, 4, false, 0, 0, false, false, 0, 0, 0, true, false);
-        m_2660->MoveTo(0, 605.0f, 1024.0f, 128.0f, 0);
+        m_2660->MoveTo(0, 605.0f, MOD_LW(1024.0f), 128.0f, 0);   // (modernization build: the layout width)
         char typ[4][256] = {"DATA/Menu/Data/Damage/Typ2.tga", "DATA/Menu/Data/Damage/Typ7.tga",
                             "DATA/Menu/Data/Damage/Typ9.tga", "DATA/Menu/Data/Damage/Typ21.tga"};
         for (i = 0; i < 4; i++)
@@ -4965,7 +4971,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
             }
         }
         m_27f4 = new MenuStatBmpArray(this, NULL, 0x67000415, 2, false, 1, 0, true, true, 0, 0, 0, true, false);
-        m_27f4->MoveTo(0, 768.0f, 1024.0f, 768.0f, 0);
+        m_27f4->MoveTo(0, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0);   // (modernization build: the layout size)
         for (i = 0; i < 2; i++) {
             char back[256];
             if (i == 0)

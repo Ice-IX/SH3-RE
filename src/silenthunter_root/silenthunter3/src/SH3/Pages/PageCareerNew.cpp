@@ -6,6 +6,12 @@
 // (0x3000001, -> "Page career main"), "Load" (0x3000002, -> "Page Load_Career" 0x17000000) and
 // "Continue" (0x3000005, back to the career hub in port).  Back goes to "Page SetPlayerName".
 #include "PageCareerNew.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
+#line 9
 
 // FUNCTION: SH3 0x00450790
 CPageCareerNew::CPageCareerNew(MenuItem* parent, const char* name)
@@ -156,13 +162,13 @@ void CPageCareerNew::ResetAlpha()
     g_pGame->m_7a0 = 0x3000000;
     m_highlight->m_state = 0;
     sRuntimeInstance* fg = FindGameObjectL(0x62000000);
-    PageItem108(fg)->MoveTo(1024.0f, 50.0f, 0, 32.0f, 0);
+    PageItem108(fg)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     PageItem108(fg)->m_state = 1;
     MenuItem* bar = PageItem108(fg);
     *(int*)((char*)fg + 0x10c) = 0;
     float w = (float)(((MenuFontMetrics*)bar->m_font)->GetTextWidth(bar->m_text, 1.0f)
                       - ((MenuFontMetrics*)bar->m_font)->GetTextWidth(bar->m_text + 1, 1.0f));
-    PageItem108(fg)->MoveTo(1024.0f - w, 50.0f, w, 32.0f, 0.16f);
+    PageItem108(fg)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);
     m_title->MenuText::SetText(m_titleText);

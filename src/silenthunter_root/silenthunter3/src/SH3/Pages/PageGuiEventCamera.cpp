@@ -3,6 +3,13 @@
 // TU name reconstructed; code 0x47add0-0x47b060, .rdata 0x524c1c-0x524cc8,
 // .bss 0x553f18-0x553fc4 (the letterbox material and its guard).
 #include "PagesF_ext.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: nothing (no include)
+#define MOD_UI_NATIVE(cam)
+#define MOD_UI_REAPPLY(cam)
+#endif
+#line 6
 
 class CPageGuiEventCamera : public MenuPage {
 public:
@@ -59,7 +66,7 @@ void CPageGuiEventCamera::Draw(void* c)
         return;
     static sMaterial s_letterbox(0xff, 0, 0.0f, 0.0f, 0.0f, 0, NULL, NULL);
     sCamera* cam = (sCamera*)c;
-    cam->BeginDrawPrimitive(&s_letterbox, 4, false);
+    MOD_UI_NATIVE(cam) cam->BeginDrawPrimitive(&s_letterbox, 4, false);   // (modernization build: the 16:9 letterbox of the real screen, in screen pixels)
     int w = cam->viewportRight;
     int h = (cam->viewportBottom - w * 9 / 16) / 2;
     if (h < 64)
@@ -68,6 +75,6 @@ void CPageGuiEventCamera::Draw(void* c)
     cam->DrawBitmap(0.0f, bar, (float)w, bar, -1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f);
     cam->DrawBitmap(0.0f, (float)cam->viewportBottom, (float)cam->viewportRight, bar, -1.0f,
                     1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f);
-    cam->EndDrawPrimitive();
+    cam->EndDrawPrimitive(); MOD_UI_REAPPLY(cam)
     MenuGroup::Draw(cam);
 }

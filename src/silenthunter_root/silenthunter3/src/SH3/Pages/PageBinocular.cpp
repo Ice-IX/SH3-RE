@@ -8,6 +8,13 @@
 // Opening / closing sweeps message 0xb858fe17 with 1 / 0 over the simulation's objects (the
 // flag the particle generators use for ship-wake colouring, see Particles/).
 #include "PagesF_ext.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: nothing (no include)
+#define MOD_VIEW_ENTER_LAYOUT(cam)
+#define MOD_UI_REAPPLY(cam)
+#endif
+#line 11
 extern const float g_binocularHead = 5.0f; inline void CopyVec3(float* d, const float* s);   // 5.0f: 0x524538, the TU's plain .rdata head (no reference; docs/sh3exe-link.md); CopyVec3 FITTED: defined after DrawTargetMark
 class CPageBinocular : public MenuPage {
 public:
@@ -125,7 +132,7 @@ void CPageBinocular::DrawTargetMark(sCamera* cam, SGunContact* target, float siz
 {
     if (!target || !target->m_view || !target->m_view->m_obj)
         return;
-    ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 1, 0);
+    ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the view in UI layout pixels)
     float pos[3];
     float* src = target->m_view->m_obj->m_geom->m_pos;
     CopyVec3(pos, src);
@@ -136,7 +143,7 @@ void CPageBinocular::DrawTargetMark(sCamera* cam, SGunContact* target, float siz
     bool visible = cam->ProjectToViewport(screen, pos);
     screen[0] += cam->viewportLeft;
     screen[1] += cam->viewportTop;
-    ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 0, 0);
+    ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(cam)
     if (!visible)
         return;
     DrawMarker(cam, screen[0], screen[1] - 3.0f, size, color, width, true);

@@ -1,6 +1,13 @@
 // PageBackground.cpp -- "Page background" and "Page foreground" (ids 0xf0000000, 0x60000000).
 // TU name reconstructed; code 0x44aef0-0x44b1a9, .rdata 0x520f24-0x52108f.
 #include "PageBackground.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#define MOD_LH(v)                           v
+#endif
+#line 4
 char g_maskFile[256] = "DATA/Menu/Data/mask512.tga";   // 0x53cab0: the object's .data (256 bytes; the mask's file name is this buffer, not a literal; name invented)
 // FUNCTION: SH3 0x0044aef0
 void CPageBackground::SaveScrollOrigin()
@@ -56,7 +63,7 @@ CPageBackground::CPageBackground(MenuItem* parent, const char* name)
         m_mask = new MenuStaticBmp(this, NULL, 0xf0000001);
         if (m_mask) {
             m_mask->SetBitmap(0, g_maskFile, 1, 9, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
-            m_mask->MoveTo(0, 768.0f, 1024.0f, 768.0f, 0);
+            m_mask->MoveTo(0, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0);   // (modernization build: the layout size)
         }
     }
 }

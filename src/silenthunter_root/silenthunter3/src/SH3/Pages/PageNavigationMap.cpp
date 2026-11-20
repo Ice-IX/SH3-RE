@@ -11,6 +11,11 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_TYCHO_NEEDLESS(vanilla)          vanilla
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#endif
 #line 10
 class CPageNavigationMap : public MenuPage {
 public:
@@ -91,7 +96,7 @@ void CPageNavigationMap::Draw(void* c)
             m_map->Draw(cam);
             if (g_pMapBackground[0]) {
                 cam->BeginDrawPrimitive(g_pMapBackground[0], CP_TYCHO_NEEDLESS(4), false);
-                cam->DrawBitmap(0.0f, 112.0f, 1024.0f, 112.0f, -1.0f, 0.7607843f, 0.8f, 0.7411765f, 1.0f,
+                cam->DrawBitmap(0.0f, 112.0f, MOD_LW(1024.0f), 112.0f, -1.0f, 0.7607843f, 0.8f, 0.7411765f, 1.0f,
                                 0.0f, 0.0f, 1.0f, 1.0f);
                 cam->EndDrawPrimitive();
             }

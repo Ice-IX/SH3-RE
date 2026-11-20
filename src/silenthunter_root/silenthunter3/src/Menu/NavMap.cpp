@@ -19,6 +19,11 @@
 #define CP_TYCHO(field, vanilla)            vanilla
 #define CP_TYCHO_PAPER(view, vanilla)       vanilla
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
+#endif
 #line 17
 // DrawLib's drawable objects as sh3.exe sees them (DrawLib/DrawingObjects.h is the DLL's view).
 // The constructors have in-class noinline bodies (as sMaterial in Kernel.h): cl calls the
@@ -2255,7 +2260,7 @@ CMapView::CMapView(int id, CIniFile* ini, int width)
     m_58 = 0.0;
     m_id = id;
     int w, h;
-    GetViewport(w, h);
+    MOD_UI_VIEWPORT(w, h);   // GetViewport (modernization build: the UI layout size; Maps.cfg pixels are layout pixels)
     m_w = (float)w;
     m_h = (float)h;
     m_x = m_y = 0.0f;

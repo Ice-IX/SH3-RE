@@ -9,6 +9,13 @@
 // ("%03.0f") and its target class while a gun is active.  Mouse handling as on the exterior
 // page (unit picker; right click: command 8 with the selected entry's command id).
 #include "PagesF_ext.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: nothing (no include)
+#define MOD_UI_NATIVE(cam)
+#define MOD_UI_REAPPLY(cam)
+#endif
+#line 12
 Quat g_White = {1.0f, 1.0f, 1.0f, 1.0f};        // 0x53cbc0: the TU's whole .data (4 x 0x3f800000)
 // sTexture seen through its vtable (slot 10).
 struct ITextureF {
@@ -132,9 +139,9 @@ void CPageInterior::SetupScreen(CMapView* view, sObject* library)
         m_screen->Show();
     sCamera* cam = sCamera::camlist;
     if (cam && m_screen && m_screenTex) {
-        cam->SetRenderTarget(m_screenTex, 0, 0, 0, 0, 1.0f, 1.0f, 1.0f);
+        MOD_UI_NATIVE(cam) cam->SetRenderTarget(m_screenTex, 0, 0, 0, 0, 1.0f, 1.0f, 1.0f);   // (modernization build: the engine's own mapping in the render target)
         m_screen->Draw(cam);
-        cam->ReleaseRenderTarget();
+        cam->ReleaseRenderTarget(); MOD_UI_REAPPLY(cam)
     }
 }
 
@@ -339,9 +346,9 @@ void CPageInterior::Draw(void* c)
     sCamera* cam = (sCamera*)c;
     MenuGroup::Draw(cam);
     if (m_screen && m_screenTex) {
-        cam->SetRenderTarget(m_screenTex, 0, 0, 0, 0, 1.0f, 1.0f, 1.0f);
+        MOD_UI_NATIVE(cam) cam->SetRenderTarget(m_screenTex, 0, 0, 0, 0, 1.0f, 1.0f, 1.0f);   // (modernization build: the engine's own mapping in the render target)
         m_screen->Draw(cam);
-        cam->ReleaseRenderTarget();
+        cam->ReleaseRenderTarget(); MOD_UI_REAPPLY(cam)
     }
     if (g_pUnitPicker)
         g_pUnitPicker->Draw(cam);

@@ -2,6 +2,14 @@
 // unit model library, crew figures, sky, render loop.  Code 0x4d68f0-0x4db64f.  Huge functions are STUBs with approximate or summarised bodies (see TU_MAP.md).
 #define SCENE_CPP    // scene.h: CSceneNode's constructor is declared only; this file defines it (inline) in front of CGameSim::LoadScene
 #include "scene.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_CAM_SETPARAMS(cam, a, b, c, d, e, f, g, h, i, j)   cam.SetParameters(a, b, c, d, e, f, g, h, i, j)
+#define MOD_RT_ASPECT(a)                    a
+#define MOD_SCENE_END(cam)
+#endif
+#line 5
 static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass the pointer stores; zero-initialised: behind g_ctlType 0x5661b0, the object's only uninitialised global, and in front of the block at the end of the file)
 // (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer now, as g_triangleObject and g_bObjectFlag2: static as before (Answer's h[8] load for `|= 8' passes its store, 0x4da5be; fableS4), and at its address: behind DrawMuseum's statics, not in front of g_ctlType; fableL4, Answer's code unchanged)
 // FUNCTION: SH3 0x004d6910
@@ -958,7 +966,7 @@ void CGameSim::DrawMuseum()
     for (;;)
     {
         float zFar = g_bUnderwater ? m_fogUnder.end * m_fogDistance : m_fogDistance;
-        m_camera.SetParameters(camParams[0], camParams[1], camParams[2], camParams[3], zFar,
+        MOD_CAM_SETPARAMS(m_camera, camParams[0], camParams[1], camParams[2], camParams[3], zFar,   // m_camera.SetParameters (modernization build: calibrated / Hor+ views)
                                m_camera.zNear, m_camera._unk_0xe4, 1.0f, 0.0f, 0.0f);
         SFogParams fog;
         fog.start = 0.0f;
@@ -997,8 +1005,8 @@ void CGameSim::DrawMuseum()
                 GetViewport(w, h);
                 sTexture *t = m_858.textures[0];
                 m_camera.SetRenderTarget(t, 0, 0, 0.0f, 0.0f, 1.0f, 1.0f,
-                                         (camParams[2] - camParams[0]) * t->height * w /
-                                             ((camParams[3] - camParams[1]) * (t->width * h)));
+                                         MOD_RT_ASPECT((camParams[2] - camParams[0]) * t->height * w /
+                                             ((camParams[3] - camParams[1]) * (t->width * h))));
             }
         }
         else
@@ -1107,7 +1115,7 @@ void CGameSim::DrawMuseum()
     }
     m_water.m_sea.m_heightScale = savedSea[0];
     m_water.m_sea.m_14 = savedSea[1];
-    m_water.m_sea.m_18 = savedSea[2];
+    m_water.m_sea.m_18 = savedSea[2]; MOD_SCENE_END(&m_camera)
 }
 
 // Loads the object library (data/Library: every unit file type) and the animations

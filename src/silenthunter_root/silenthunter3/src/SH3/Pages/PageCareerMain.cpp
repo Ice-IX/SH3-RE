@@ -8,6 +8,13 @@
 // ORDINAL PIN (not original source; decomp-guide.md "Ordinal pins"; emits nothing): Message 0x44fe50's tie depends only on the ordinals of g_MenuStrings (menubase.h) and its 2 literals, so they are declared/pinned here, before all headers; header edits cannot move it. Typedef count window (2026-11-04): 59..42 mod 64; 18 = middle. TU_MAP_43d800-453000.md.
 typedef int CmOrdPin0,CmOrdPin1,CmOrdPin2,CmOrdPin3,CmOrdPin4,CmOrdPin5,CmOrdPin6,CmOrdPin7,CmOrdPin8,CmOrdPin9,CmOrdPin10,CmOrdPin11,CmOrdPin12,CmOrdPin13,CmOrdPin14,CmOrdPin15,CmOrdPin16,CmOrdPin17; class CMenuStrings; extern CMenuStrings g_MenuStrings; inline void CmLiteralPin(const char** p) { p[0] = "CareerMain"; p[1] = "%s: %s"; }
 #include "PageCareerMain.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_LW(v)                           v
+#define MOD_LH(v)                           v
+#endif
+#line 11
 
 // Re-binds the controls by item id after the page was created from the menu ini; the name edit
 // box's int at +0x108 is set to 0x11 (presumably its length limit; the field is not named yet).
@@ -204,7 +211,7 @@ CPageCareerMain::CPageCareerMain(MenuItem* parent, const char* name)
         m_list23c->AddItemID(0x3ca + i);
     MenuStaticBmp* back = new MenuStaticBmp(this, NULL, 0x64000008);
     back->SetBitmap(0, "data\\menu\\data\\career00.tga", 1, 9, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
-    back->MoveTo(0, 768.0f, 1024.0f, 768.0f, 0);
+    back->MoveTo(0, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0);   // (modernization build: the layout size)
 }
 
 // FUNCTION: SH3 0x0044f6c0 CPageCareerMain::`scalar deleting destructor'

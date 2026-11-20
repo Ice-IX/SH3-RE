@@ -7,6 +7,13 @@
 // Closing posts command 0xc3 (CMD_Deactivate_gun).
 #include "PagesF_ext.h"
 #include "GunSight.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_UI_SPAN_X(cam, v)               v
+#define MOD_UI_SPAN_Y(cam, v)               v
+#endif
+#line 10
 static const float s_fTwo = 2.0f;   // FITTED name: Deckgun's own .rdata 2.0f (0x5247e8, first in its .rdata), read by all 8 sites
 class CPageDeckgun : public MenuPage {
 public:
@@ -306,8 +313,8 @@ void CPageDeckgun::Draw(void* cam)
         if (gun) {
             m_sight.Draw(cam, gun);
             sCamera* c = (sCamera*)cam;
-            int w = c->viewportRight - c->viewportLeft;
-            int h = c->viewportBottom - c->viewportTop;
+            int w = MOD_UI_SPAN_X(c, c->viewportRight - c->viewportLeft);   // (modernization build: the layout size)
+            int h = MOD_UI_SPAN_Y(c, c->viewportBottom - c->viewportTop);
             if (m_zoom < s_fTwo)
                 DrawCross(c, (float)(w >> 1), (float)(h >> 1), 20.0f, 8.0f, 0xff000070);
             CMessageFinder finder(0x790e9087, 0, 0);

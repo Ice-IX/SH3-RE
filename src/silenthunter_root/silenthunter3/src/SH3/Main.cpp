@@ -18,6 +18,16 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_GWX_SCREENSHOT_FORMAT(vanilla)   vanilla
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_CFG_DEFAULTS(path)
+#define MOD_VIDEO_CONFIG(ini, w, h, fs, rec)
+#define MOD_CREATE_WINDOW(win, w, h, fs)    win->Create(w, h, 32, fs)
+#define MOD_AFTER_DEVICE(hwnd)
+#define MOD_LAYOUT_W(w)                     w
+#define MOD_LAYOUT_H(h)                     h
+#endif
 #line 16
 #ifndef WM_MOUSEWHEEL
 #define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
@@ -228,7 +238,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
 
-    CopyFileA("data\\cfg\\main.cfg", cfgPath, TRUE);
+    CopyFileA("data\\cfg\\main.cfg", cfgPath, TRUE); MOD_CFG_DEFAULTS(cfgPath)   // (modernization build: the missing [VIDEO] keys, vanilla values)
     g_MainCfg.CreateIniData(cfgPath);
     GetGameplaySettings()->Init();
     WriteMessage = IgnoreMessage;   // the engine's log output is discarded
@@ -236,9 +246,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // The window is created with the configured mode before the 3D engine starts;
     // [VIDEO] FullScreen=Yes switches the display mode in CWindow::Create.
 
-    g_bFS = g_MainCfg.GetPrivateProfileYesNo("VIDEO", "FullScreen", false);
+    g_bFS = g_MainCfg.GetPrivateProfileYesNo("VIDEO", "FullScreen", false); MOD_VIDEO_CONFIG(&g_MainCfg, width, height, g_bFS, g_bRecord)   // (modernization build: [VIDEO] Width, Height, WindowMode, ...)
     g_Window = new (__FILE__, __LINE__) CWindow(hInstance, MainWndProc, g_szAppName, g_szWndClass);
-    g_Window->Create(width, height, 32, g_bFS);
+    MOD_CREATE_WINDOW(g_Window, width, height, g_bFS);   // g_Window->Create(width, height, 32, g_bFS) (modernization build: also the borderless window)
 
     char logo[1024], intro[1024];
     sprintf(logo, "data\\Movies\\Intro\\Logo.wmv");
@@ -259,12 +269,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         if (g_MainCfg.GetPrivateProfileYesNo("VIDEO", "Synchronized", false))
             SetSwapInterval(1);
         WSADATA wsa;
-        WSAStartup(2, &wsa);
+        WSAStartup(2, &wsa); MOD_AFTER_DEVICE(g_Window->m_hWnd)   // (modernization build: the real back-buffer size, the d3d9.dll check)
         g_GameInput.m_hWnd = g_Window->m_hWnd;
         // One frame is pumped before the game object exists (DoFrame skips it while
         // g_pGame is NULL); the game then runs until WM_QUIT.
         if (DoFrame()) {
-            new (__FILE__, __LINE__) CGame(width, height, g_Window->m_hWnd);    // sets g_pGame
+            new (__FILE__, __LINE__) CGame(MOD_LAYOUT_W(width), MOD_LAYOUT_H(height), g_Window->m_hWnd);    // sets g_pGame (modernization build: the layout size)
             while (DoFrame()) {
                 if (!g_pGame->TakeRestartRequest() && g_pGame->Idle() == 2)
                     RequestQuit();

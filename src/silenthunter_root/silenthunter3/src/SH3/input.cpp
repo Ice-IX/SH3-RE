@@ -10,6 +10,11 @@
 #define CP_INPUT_PUTCHAR(c)
 #define CP_INPUT_MOUSE_SCALE(v)             v
 #endif
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: nothing (no include)
+#define MOD_MOUSE_TO_LAYOUT(x, y)
+#endif
 #line 7
 static const char* g_ActDirs[2] = { "", "../" };   // .act plugins are looked for in the game directory, then its parent
 static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss.  The 8 bytes 0x543b08 in front of it are not a variable (fableL17; `double g_LoadTime` stood here): link starts a section group at the strictest alignment of its contributions, .data ends at 0x543b04 and SeaFFT.obj's .bss is 16-aligned (its movaps buffers), so the group starts at 0x543b10
@@ -185,7 +190,7 @@ void CGameInput::Update(float dt)
     ScreenToClient(m_hWnd, &pt);
     GetViewport(mouseX, mouseY);
     mouseX = pt.x;
-    mouseY = mouseY - pt.y;
+    mouseY = mouseY - pt.y; MOD_MOUSE_TO_LAYOUT(mouseX, mouseY)   // (modernization build: in UI layout pixels)
 
     if (!m_captured) {
         if (keys[VK_LBUTTON] != 0.0f) {
