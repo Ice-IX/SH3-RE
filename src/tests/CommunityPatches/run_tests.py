@@ -18,6 +18,7 @@ CP = r'E:\SH3\src\silenthunter_root\silenthunter3\src\CommunityPatches'
 DIST_INI = r'E:\SH3\dist\communitypatches.ini'
 TESTS = {
     'test_cp_loader.cpp': [os.path.join(CP, 'CommunityPatches.cpp'), os.path.join(CP, 'GwxCompat.cpp')],
+    'test_cp_core.cpp': [os.path.join(CP, 'CPHsieCoreCalc.cpp')],
 }
 
 

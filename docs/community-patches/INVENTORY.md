@@ -89,7 +89,7 @@ file / function at the main hook (MATCH unless marked **DIFF**); section = where
 | hsie.version_string | (version "v 1.6B1" in the main menu) | active | exe | SH3/Pages/PageMain.cpp CPageMain::SaveScrollOrigin | H.sie A |
 | hsie.large_address_aware | 4GB-Patch (selector) | set | build (link flag) | - | GWX / headers |
 | hsie.act_ini_loader | hsie.ini parameters | active | hsie.act | new loader (communitypatches.ini): **implemented** (WP1, CommunityPatches/CommunityPatches.cpp + GwxCompat.cpp; hsie.act skipped) | DLL |
-| helpers | per_second_gate, dispatcher, weather_snapshot (CGameSim::IsInRange rewrite), state_init (LoadScene), report, day_number, random, range_round, marker_units, savegame_store, telegraph_cap, sh3sim_base | - | exe (+SH3Sim) | game/scene.cpp etc. | H.sie A, B, C, DLL |
+| helpers | per_second_gate, dispatcher, weather_snapshot (CGameSim::IsInRange rewrite), state_init (LoadScene), report, day_number, random, range_round, marker_units, savegame_store, telegraph_cap, sh3sim_base | - | exe (+SH3Sim) | game/scene.cpp etc.: **implemented** (WP3, CommunityPatches/CPHsieCore.cpp + CPHsieCoreCalc.cpp, state CommunityPatchState.h, hooks CPHooks.h; sh3sim_base is GWX's SH3Sim -> CP_SHARED.sh3simBase); docs/community-patches/WP3.md | H.sie A, B, C, DLL |
 
 ### Stiebler 4C (sh3.exe layer 2a, plus EnvSim, SH3Sim, SH3Sound parts)
 | id | Stiebler's name | GWX | where | source home | section |
@@ -109,7 +109,7 @@ file / function at the main hook (MATCH unless marked **DIFF**); section = where
 | stiebler.radar_on_turms | Radar on Turms fix | off | exe (+ Anvart turm models) | Mission/MisUnitsConfig.cpp GetUnitTexture | Stiebler B |
 | stiebler.ship_speed_wind | Ship-Speed Mod | active (no switch) | SH3Sim.act + exe guard | SH3Sim unit_Ship::vf41; SubCmd::ExecuteCmd guard | Stiebler B, DLL |
 | stiebler.envsim_weather | EnvSim weather (foggy storms fix, NYGM weather) | active (no switch) | EnvSim.act | SEnvMgr::Animate (**DIFF**) | DLL |
-| helpers | show_ok_dialog, bdu_radio_message, mission_reset (ClearSlots), game_hour_key, per_second_dispatch | - | exe | various | Stiebler A, B |
+| helpers | show_ok_dialog, bdu_radio_message, mission_reset (ClearSlots), game_hour_key, per_second_dispatch | - | exe | various; game_hour_key and per_second_dispatch **implemented** (WP3: cp::core::GameHourKey, the dispatcher in CPHsieCore.cpp) | Stiebler A, B |
 
 ### Tycho v3 and GWX
 26 Tycho option groups (colours, sizes, digits, render limit, reticle, sea foam, upgrade-page string, mouse) and
@@ -154,6 +154,7 @@ Shared helpers come first, then the features.
 ---
 
 #### hsie.helper.report
+- status: **implemented** (WP3): `cp::core::Report(station, id, value)` (CommunityPatches/CPHsieCore.cpp)
 - patch / author name: H.sie, a shared helper (no option of its own)
 - player effect: none by itself. It posts a crew message line in the message box.
 - switch: none
@@ -176,6 +177,7 @@ Shared helpers come first, then the features.
 - open questions: none
 
 #### hsie.helper.day_number
+- status: **implemented** (WP3): `cp::core::DayNumber()` / pure `DayNumberOf` (CPHsieCoreCalc.cpp, tested)
 - patch / author name: H.sie helper
 - player effect: none by itself
 - switch: none
@@ -192,6 +194,7 @@ Shared helpers come first, then the features.
 - open questions: none
 
 #### hsie.helper.random
+- status: **implemented** (WP3): `cp::core::Random(n)`, `Chance(pct)`, `RandomChance(p)`, pure `RandomOf` (tested)
 - patch / author name: H.sie helper
 - cave code: 0x6370f4-0x63712c
 - logic: `unsigned __stdcall HsieRandom(int n)`:
@@ -205,6 +208,7 @@ Shared helpers come first, then the features.
 - open questions: none
 
 #### hsie.helper.range_round (shared by WO and WP range inaccuracy)
+- status: **implemented** (WP3): pure `cp::core::RangeRoundOf(x)` (CPHsieCoreCalc.cpp, tested with the numbers below)
 - cave code: 0x6331e7-0x633246
 - logic: it rounds x87 st0 in place:
   ```
@@ -218,6 +222,8 @@ Shared helpers come first, then the features.
   13100 -> 14000, 975 -> 1000, 4.5 -> 0.
 
 #### hsie.helper.weather_snapshot (CGameSim::IsInRange rewritten)
+- status: **implemented** (WP3): scene.cpp IsInRange -> `cp::hooks::SceneIsInRange` (pure `InRangeOf`, tested); the
+  float wind / precipitation in `g_cps.hsie`, the int wind, fog and the two flags in `CP_SHARED` (GWX's SH3Sim reads them)
 - patch / author name: H.sie. It is infrastructure for Fog Warning, U-tanker, torpedo failure, the radio
   report features (hsie-b), the per-frame routine (hsie-c) and Stiebler's weather meter.
 - player effect: none by itself. IsInRange keeps its vanilla result.
@@ -272,6 +278,9 @@ Shared helpers come first, then the features.
 - open questions: what m_820 is (rain or precipitation intensity?). Who reads 0x63e108/10c/110/114.
 
 #### hsie.helper.state_init (CGameSim::LoadScene: zeroing the H.sie state block)
+- status: **implemented** (WP3): scene.cpp LoadScene entry -> `cp::hooks::SceneLoad` (GWX's form: `g_cps.hsie`,
+  `g_cps.stiebler` and CP_SHARED 0x63e100-0x63feff zeroed; then the packages' OnSceneLoad hooks; pure
+  `ResetSceneState`, tested)
 - patch / author name: H.sie V16B1. Changed by Stiebler 4C in GWX.
 - player effect: every H.sie per-scene state is reset whenever a 3D scene (mission, patrol start, loaded
   savegame) is loaded.
@@ -875,6 +884,8 @@ Shared helpers come first, then the features.
 - open questions: whether g_pSubWeapon->[0]->+0x30 is the same mask GetNextTube reads (likely).
 
 #### hsie.helper.marker_units (collection of off-map marker units)
+- status: **implemented** (WP3): `cp::hooks::MarkerUnitCandidate(index, unit, x, z)` (pure `MarkerStep`, tested;
+  FixWolfpackDuplicateMarkers); the call in Mission/MisUnits.cpp is WP5's to insert
 - patch / author name: H.sie, infrastructure for the BdU / wolfpack radio features (the consumer is
   0x633cef in the SendContactReport chain, hsie-b)
 - player effect: none by itself
@@ -980,6 +991,8 @@ Common facts used below:
 ---
 
 #### hsie.helper.savegame_store
+- status: **implemented** (WP3) as kept by the user decision (crew record 1, GWX save compatibility): `HsieSaved`
+  (CommunityPatchState.h), `cp::core::Saved()`
 - patch / author name: H.sie V16B1, the "store data in the savegame" method credited by H.sie (used by BDU
   Messages and Wolfpack Mod).
 - player effect: none by itself; lets the BdU/wolfpack state survive save/load and (for the BdU tonnage) patrols.
@@ -1380,6 +1393,7 @@ Conventions used below:
 ---
 
 #### hsie.helper.per_second_gate
+- status: **implemented** (WP3): scene.cpp Action entry -> `cp::hooks::SceneActionBegin(dt)` (pure `PerSecondStep`, tested)
 - patch / author: H.sie V16B1 (infrastructure for all features below).
 - player effect: none by itself. It runs the dispatcher about once per real second.
 - switch: always on (no switch).
@@ -1420,6 +1434,8 @@ Conventions used below:
   the original timing).
 
 #### hsie.helper.dispatcher (0x635049-0x6357ee)
+- status: **implemented** (WP3): `PerSecond()` in CPHsieCore.cpp, in this order; the telegraph sampler is WP3's,
+  every feature block is an entry point of CPHooks.h (stubs in the owners' TUs: WP4 / WP5 / WP7 / WP8)
 - `pushal; pushfd` ... `popfd; popal; ret`. Every block starts with 3 nops (patch slots, no effect).
 - Order of evaluation (the C++ function must keep it):
   1. 0x63504b `call 0x638df4`: **Stiebler 4C per-frame routine** (GWX only. H.sie had 5 nops here. It is the
@@ -1440,6 +1456,7 @@ Conventions used below:
 - Recommended C++: one function `HsiePerSecond()` with these blocks in this order, each gated by its ini bool.
 
 #### hsie.helper.telegraph_cap (0x637231)
+- status: **implemented** (WP3): `cp::core::CapTelegraph(limit)` (pure `TelegraphCapOf`, tested), on g_pGuiDials->m_4
 - `CapTelegraph(float limit)` (stdcall, ret 4, preserves eax/ecx/edx):
   ```
   t = TEL; neg = (t < 0.0f);
@@ -1454,6 +1471,8 @@ Conventions used below:
   `fabs(TEL) > [ebx] -> SetThrottle(sign*[ebx]...)`. It is dead code and needs no port.
 
 #### hsie.helper.pow / one_minus (0x6371a8, 0x635818, 0x6357f5, 0x6371fd)
+- status: **implemented** (WP3) except CountDamage (diesel-only, WP5): `cp::core::AtLeastOnceOf` (tested),
+  `RandomChance`; Pow is the CRT pow (imported as _CIpow)
 - 0x6371a8 `Pow(float x, float y)` (stdcall 8): returns `pow((double)x, (double)y)` in ST0. The address of
   MSVCR71 `pow` is computed as `[IAT atol 0x51d678] - 0xdd50`. Verified against GWX\msvcr71.dll: atol RVA
   0x11d80, minus 0xdd50 gives 0x4030 = `pow`. This only works with that exact msvcr71 build. C++: `pow()`.
@@ -2122,6 +2141,8 @@ Conventions used below:
   is taken as metres. 0x63f048 never resetting may be a bug, not a design choice.
 
 #### stiebler.minimum_tc
+- status: the call site is in place (WP3: every exit of CGameSim::Action calls `cp::hooks::MinimumTCEnforce`, a
+  stub in CPStieblerCmd.cpp that WP7 fills in)
 - patch / author name: Stiebler 4C "Minimum TC" (Shift+N).
 - player effect: Shift+N toggles a "minimum time compression" mode and shows 4997 "Minimum Time Compression
   switched ON (min. 128)" or 4998 "... OFF". While it is ON (and flag 5 is on), the game raises the time compression
@@ -2562,6 +2583,8 @@ which is the current TC.
 ---
 
 #### stiebler.helper.game_hour_key
+- status: **implemented** (WP3): `cp::core::GameHourKey()` (stores g_cps.stiebler.hourKey), pure `HourKeyOf`,
+  `MinuteOfDay()` / `MinuteOfDayOf` (tested)
 - patch / author name: Stiebler 4C, shared helper (used by Reduce 'Ship Sighted' and by Change Patrol Grid).
 - player effect: none by itself. It turns the game clock into a comparable "hour stamp".
 - switch: none.
@@ -2995,6 +3018,8 @@ which is the current TC.
   gauge pulled down by speed") was not compared.
 
 #### stiebler.helper.per_second_dispatch
+- status: **implemented** (WP3): the first two calls of the dispatcher (`StieblerSilentRunning` WP8,
+  `StieblerPatrolGridReply` WP7)
 - patch / author name: Stiebler 4C, the routine Stiebler hangs on H.sie's once-per-second hook.
 - player effect: none by itself.
 - switch: none.
@@ -3290,6 +3315,8 @@ meaning.
 - open questions: none for the loader.
 
 #### hsie.periscope_vibration (CameraBehavior part of the H.sie "Periscopes Fix")
+- status: exe form, scene part **implemented** (WP3: DrawMuseum -> `cp::hooks::ScenePostEffect` sets the drops effect
+  (m_900 = 1, m_postEffect = 1.0) above the water when WP5's `PeriscopeVibrationActive()` says so; stub until WP5)
 - patch / author: H.sie V16B1 (CameraBehavior.act identical to the supplement).
 - player effect: at periscope depth and own speed >= Val18 (4.5 kn), the water-drop/blur camera effect stays
   on at full strength, which simulates periscope vibration. (The exe part lowers the periscopes at >= Val19.)
@@ -3331,6 +3358,8 @@ meaning.
   when the camera's CameraEffects is enabled.
 
 #### hsie.collision_damage (SH3Collisions "Collision Damages Fix")
+- status: with GWX's SH3Collisions: the return address 0x4d741f is kept (WP3: CGameSim::Action calls
+  m_818->Action through `cp::gwx::SceneActionCall` and build_cp.py's KEPT_SITES; check_cp_compat.py passes)
 - patch / author: H.sie V16B1 (SH3Collisions.act identical to the supplement).
 - player effect: damage to the player's U-boat from a collision with a ship is multiplied by Val17 (8).
 - switch: always on (no flag check in the DLL; not one of the 22 H.sie flags). Parameter Val17 float
@@ -3375,6 +3404,9 @@ meaning.
   done). The H.sie description and the type of the multiplied value make it very likely.
 
 #### hsie.night_vision (EnvSim part of the H.sie "Night Vision Fix")
+- status: scene consumer **implemented** (WP3: DrawMuseum's above-water fog far value times
+  `cp::hooks::NightFogFactor()`, WP5's, stub 1.0; the pure factor `cp::core::NightFactorOf` is tested). The
+  sensor consumer (Sensors.cpp) is WP5's.
 - patch / author: H.sie V16B1 (the code is identical in the supplement and GWX).
 - player effect: at night the fog far distance, and with it visual detection range and render visibility, is
   reduced to Val2 x normal. Linear over the dusk band.

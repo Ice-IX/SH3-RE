@@ -382,6 +382,7 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
         if is_code and old.size >= 5 and key in sb:
             target = lead_b.get(sb[key].index)
             sec.data[0] = 0xe9                         # jmp rel32 to the moved function
+            sec.data[1:5] = b'\0\0\0\0'                # REL32 addend 0 (the int3 fill would add 0xcccccccc)
             sec.relocs.append(coff.Reloc(1, target, 0x14))   # IMAGE_REL_I386_REL32
         for site in KEPT_SITES.get(cname, ()):
             # TEMPORARY (GWX-DLL compatibility): an instruction whose return address a GWX DLL compares

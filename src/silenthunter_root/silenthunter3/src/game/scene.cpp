@@ -605,13 +605,25 @@ void CSiblingSwitch::Action(float dt)
         m_savedSibling = 0;
     }
 }
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP3)
+#include "../CommunityPatches/CPHooks.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_SCENE_LOAD()
+#define CP_SCENE_ACTION_BEGIN(dt)
+#define CP_SCENE_ACTION_RETURN                  return
+#define CP_SCENE_ACTION_END(gameDt)
+#define CP_SCENE_ISINRANGE(vanilla, obj, career, range, rain, seaWind) vanilla
+#define CP_SCENE_NIGHT_FOG(fogEnd, above)       fogEnd
+#define CP_SCENE_POST_EFFECT(effect, strength, underwater)
+#define CP_SCENE_COLMGR_ACTION(mgr, dt)         mgr->Action(dt)
+#endif
+#line 609
 
 // Loads a mission scene: the scene files, the mission, the player's submarine interior,
 // the intro camera, the sea and sky colours of the sea type, then the terrain.
 // FUNCTION: SH3 0x004d7fe0
 void CGameSim::LoadScene()
-{
+{ CP_SCENE_LOAD()
     unsigned int seed = Random32();
     m_loader->m_2255 = false;
     g_bLoadErrors = false;
@@ -942,7 +954,7 @@ void CGameSim::DrawMuseum()
     m_loader->World()->AddChild(&m_water);
     sCamera *cam = &m_camera;
     m_water.ComputeHorizon(cam);
-    sCamera::EnableDepthTest(true);
+    sCamera::EnableDepthTest(true); CP_SCENE_POST_EFFECT(&m_900, &m_postEffect, g_bUnderwater)
     for (;;)
     {
         float zFar = g_bUnderwater ? m_fogUnder.end * m_fogDistance : m_fogDistance;
@@ -956,7 +968,7 @@ void CGameSim::DrawMuseum()
         {
             SFogParams *p = g_bUnderwater ? &m_fogUnder : &m_fogAbove;
             fog = *p;
-            fog.end = fog.end * m_fogDistance * 10.0f;
+            fog.end = CP_SCENE_NIGHT_FOG(fog.end, p == &m_fogAbove) * m_fogDistance * 10.0f;
             fog.start = fog.start * m_fogDistance * 10.0f;
         }
         else
@@ -1354,9 +1366,9 @@ void CGameSim::SetupSky()
 // sub steps of at most one second, then the terrain, the objects and the game clock.
 // FUNCTION: SH3 0x004d7190
 void CGameSim::Action(float dt)
-{
+{ CP_SCENE_ACTION_BEGIN(dt)
     if (!g_bSceneDirty && dt != 0.0f && GetTimeCompr((E_TimeCompr)0x12) == GetTimeCompr((E_TimeCompr)0))
-        return;
+        CP_SCENE_ACTION_RETURN;
     if (m_848 != 0.0f)
     {
         m_848 -= dt;
@@ -1404,7 +1416,7 @@ void CGameSim::Action(float dt)
             o->Action(step);
         }
         if (m_818)
-            m_818->Action(step);
+            CP_SCENE_COLMGR_ACTION(m_818, step);
         m_units->UpdateLogic(step);
         m_gameInfo->CheckDepthReports((CGameSimView *)this, step);
         GetTimeComprManager()->vf11();
@@ -1447,7 +1459,7 @@ void CGameSim::Action(float dt)
     // Ctrl+P: hide the particles near the view
     if (sInput::Input->keys[0x50] > sInput::Input->prevKeys[0x50] && sInput::Input->keys[0x11] != 0.0f)
         g_bHideParticles = !g_bHideParticles;
-}
+CP_SCENE_ACTION_END(done) }
 
 // The 15 time-compression factors from [TIME COMPRESSION] of the main config (keys are the
 // manager's level names; -1 when missing).
@@ -1471,7 +1483,7 @@ bool CGameSim::IsInRange(sObject *obj, bool career)
     if (!obj)
         return false;
     float range = career ? m_mission->m_fWeather2778 : m_water.m_sea.m_windSpeed;
-    return range > ((float *)obj)[0xb0 / 4] || m_820 > ((float *)obj)[0xb4 / 4];
+    return CP_SCENE_ISINRANGE(range > ((float *)obj)[0xb0 / 4] || m_820 > ((float *)obj)[0xb4 / 4], obj, career, range, m_820, m_water.m_sea.m_windSpeed);
 }
 
 
