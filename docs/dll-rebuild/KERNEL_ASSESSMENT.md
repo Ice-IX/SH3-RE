@@ -325,7 +325,7 @@ LTCG-static functions cannot be ordered (LNK4037) and go after the ordered ones,
    in-memory buffers, runtime classes, TGA reading from a file we generate. No D3D device is needed for
    those; DllMain and the static initializers run without one. Rendering functions (OTLENG_dx, TEXMGR_dx
    device paths) need a device; a hidden-window `D3DDEVTYPE_REF`/`NULLREF` device could be tried, but it
-   tests only "does not crash", not equivalence.
+   tests only "does not crash", not equivalence. *Done for the device-free exports (K7, section 8.2).*
 6. **Not allowed / needs a decision:** loading the *original* Kernel.dll in a test process means running an
    original game binary (excluded by the project rules), so a direct A/B call comparison is not possible.
    An alternative is differential **emulation** of single DIFF functions (unicorn is installed): run the
@@ -444,3 +444,28 @@ nothing) and Python-side page generation makes such runs slow. x87 is QEMU softf
 for both sides, so precision differences of spills (80-bit register vs 32/64-bit memory) are real
 differences of the code and show up as "close" with `--ftol`; fsin/fcos are host approximations, the
 same on both sides.
+
+### 8.2 Load harness (`src/tests/Kernel/`; package K7, [K7.md](K7.md))
+
+`python src/tests/Kernel/run_tests.py [--out DIR] [--dll OUR_DLL] [--cases N] [--seed S] [--no-oracle]
+[--json F]` builds Kernel.dll with build_kernel.py into `OUT\dll` (or takes `--dll`, one of OUR builds
+with its `.map` / `.lib`), copies the toolchain's msvcr71.dll next to it and:
+
+* compares our export table with that of a **copy** of the original (read as data): names, ordinals, kind;
+* `kernel_probe.exe` (no import library) `LoadLibraryEx`'s our DLL (DllMain and the static initializers
+  run, no D3D device), resolves all 637 exports by name and by ordinal (same address, equal to our export
+  table's) and `FreeLibrary`'s it (unloaded, static destructors run);
+* `test_kernel_calls.exe` (Kernel.h client view + our Kernel.lib) runs 197 hand checks of the
+  side-effect-free exports (math, Transform3D, quaternions, Random, fastsin, EngAlloc accounting, the
+  runtime-class lists, sHashTable / sAssocTable, finders, sAutoPointer, gliReadTGA from memory,
+  sBiCubicEvaluator) with expected values from closed formulas;
+* differential cases: 38 pure math exports, N generated input sets each; the original (from the copy) and
+  ours are emulated with emucheck's emulator, ours also runs natively in `test_kernel_calls.exe`; native
+  results (return value, every byte of every argument buffer) are compared with the emulated original.
+  Functions whose original calls a non-CRT callee (ColorToQuat, ComputeFaceNormal, Transform3D::Rotate)
+  and the sine-table readers (fastsin, fastcos, VersorAngleToQuat) are hand-tested only.
+
+Exit 0 = all passed. `re/tests/test_kernel_load.py` runs it in a private RELINK_TMP directory (20 cases)
+plus a negative check (dwrev patched into the identity in a copy of OUR build must fail). Result
+2026-11-20: 637/637 exports resolved by name and ordinal, 197/197 hand checks, 35 functions x 40 cases
+compared, all exact (native = our emulated function in every case); no behaviour difference.

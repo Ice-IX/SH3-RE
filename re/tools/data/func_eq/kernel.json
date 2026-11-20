@@ -1,9 +1,57 @@
 {
+ "10006590": {
+  "evidence": [
+   "review 2026-11-20 K2: side by side every instruction aligned, only register/schedule differences; same stores (vftable, fields, float defaults), same two calls with the same arguments (docs/dll-rebuild/K2.md)",
+   "emucheck 2026-11-20: 200 cases (seed 1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different"
+  ],
+  "symbol": "??0sLight@@QAE@PAUsObject@@PAUsGeometry@@IMPAPAUsRuntimeInstance@@@Z"
+ },
+ "10006b60": {
+  "evidence": [
+   "review 2026-11-20 K2: same 9-iteration slot loop and stores; the inlined DisableSlot test is index < 8 in the original and the equivalent loop-pointer compare (lParam+0x28+i*0x68 < lParam+0x368) in ours; LightEnable(i, FALSE) / SetRenderState(D3DRS_AMBIENT, 0) and SetLightingParameters with the same arguments (docs/dll-rebuild/K2.md)",
+   "emucheck 2026-11-20 (K2 harness: fake IDirect3DDevice9 in pD3DDevice, callee-pop counts from d3d9.h): 40 cases, 40 equal, 0 timeout, 0 fault, 0 different (390 calls)"
+  ],
+  "symbol": "?ResetLightSlots@@YGXPAUsLightTable@@@Z"
+ },
+ "10006c80": {
+  "evidence": [
+   "review 2026-11-20 K2: same branch structure (off path, slot hit, new slot, enable, per-class position/direction update with the 0x10 -> 0xf fall-through), same calls and arguments; the slot pointer is kept in esi in ours and recomputed into ebp in the original; the original's out-of-range slot indices only (generated inputs >= 9) touch neighbouring .bss, whose order differs (docs/dll-rebuild/K2.md)",
+   "emucheck 2026-11-20 (K2 harness: fake device, scripted GetClassID 0xd/0xe/0xf/0x10/0x11, fixed light/table layouts over on/off, slot -1/3/8, owned, enabled, index 2/8, order 0/5, frame, dirty): 245 layouts x 2 cases, all equal (2466 calls, 9612 bytes written)"
+  ],
+  "symbol": "?ActivateLight@@YGXPAUsLight@@_NPAUsLightTable@@PAUTransform3D@@H@Z"
+ },
+ "100078a0": {
+  "evidence": [
+   "review 2026-11-20 K2: 2381-row side by side; all 259 paired direct branches map to paired targets except the 18 into the shared IsKindOf(0x12) tail, which ours places at the end (same code: optional vtable+0x34 call, ID copy when no parent, +0x18 counter, IsKindOf(0x12) then +0x28 = self or the vtable+0x2c call, return 0); all 50 jump-table entries (6 tables) map to the corresponding cases; the other differing rows are register choice, independent store order and operand order of FindByID/sCloneRequest argument loads (docs/dll-rebuild/K2.md)"
+  ],
+  "symbol": "?Answer@cEngAnswer@@UAEHHHH@Z"
+ },
+ "10009d60": {
+  "evidence": [
+   "review 2026-11-20 K2: identical except base/index order of two stores (edi+eax vs eax+edi)",
+   "emucheck 2026-11-20 (K2 harness: 34 hand-made geometry chunks: texcoords 0/3, NORM, TMAP sets incl. k >= 4, unknown chunk, flags; generated and zeroed objects): 68 runs x 3 cases, all equal"
+  ],
+  "symbol": "?Load@sGeometry@@UAEHPADH@Z"
+ },
  "1000bac0": {
   "evidence": [
    "emucheck 2026-11-20: 200 cases (seed 1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different"
   ],
   "symbol": "?GetBezierCoefs@@YAXAAUQuat@@MMMM@Z"
+ },
+ "100187b0": {
+  "evidence": [
+   "review 2026-11-20 K2: every instruction aligned, only the esi/edi roles swapped",
+   "emucheck 2026-11-20 (K2 harness: fixed finder/object layouts over id0 0/A, id1 0/B, mode 0/1/2/3/0xfe, matching and non-matching IDs, vtable callee pops set): 80 layouts x 3 cases, all equal"
+  ],
+  "symbol": "?Message@sStdIDFinder@@UAEHHII@Z"
+ },
+ "10047000": {
+  "evidence": [
+   "review 2026-11-20 K2: same calls in order with the same arguments (socket/htons/bind/listen, select with the zero static timeval, accept/closesocket, recv loop, Answer vcall, 0x2000 clamp, send twice); the return-false tail of the socket()/select() failures is a different but equivalent block; the closesocket path stores sock = -1 before instead of after the pops",
+   "emucheck 2026-11-20 (K2 harness: wsock32 callee pops; the static timeval named on both sides): 100 generated cases equal; 32 layouts with scripted socket results (socket/bind fail, select 0/1, listen and accept paths, short and full recv, payload 0/0x30, old buffer, Answer 0/0x10/0x3000, send ok/fail) x 2 cases, all equal"
+  ],
+  "symbol": "?Poll@cAnswer@@QAE_NXZ"
  },
  "_doc": "FUNC-EQ (user decision 2026-11-20, docs/dll-rebuild/QUESTIONS.md Q1): DIFF functions of Kernel.dll that are functionally equal to the original. Key: the original address (8 hex digits). Entry: {\"symbol\": decorated name, \"evidence\": [lines]} with at least one line 'review <date> <package>: <verdict, what was compared>' (side-by-side reading as in FITTED_AND_UNMATCHED.md section B) and/or 'emucheck <date>: ...' (re/tools/emucheck.py --record writes that line; only on a pass with inputs that reach the function's paths). progress.py reports these on a FUNC-EQ line, separately from MATCH; an entry whose function became a MATCH should be removed."
 }

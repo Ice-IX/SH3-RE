@@ -735,7 +735,7 @@ void sObject::ChangeParent(sObject *np, bool keepWorld)
         local = world;
     local.flag = true;
 }
-
+#pragma inline_depth(0)   // FITTED (function, K3): ChangeParent out of line; our inlined ComposeTransform reassociated its sums
 // FUNCTION: KERNEL 0x1000eba0
 void sObject::RecCloneSubHierarchy(sObject *src)
 {
@@ -745,7 +745,7 @@ void sObject::RecCloneSubHierarchy(sObject *src)
     for (; n; n--)
         src->child->ChangeParent(this, false);
 }
-
+#pragma inline_depth(8)   // the default depth again
 // FUNCTION: KERNEL 0x1000eca0
 int sObject::RayIntersect(char flags)
 {

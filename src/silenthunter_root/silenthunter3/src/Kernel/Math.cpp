@@ -382,8 +382,8 @@ int PointInsideExtendedTriangleQuad(float (&a)[3], float (&b)[3], float (&c)[3],
         float *e0 = v[i];
         float *e1 = v[i + 1];
         float du = e0[u] - e1[u];
-        float dv = e0[ax[1]] - e1[ax[1]];
-        float f = (e0[u] - e1[u]) * p[ax[1]] - (e0[ax[1]] - e1[ax[1]]) * p[u] + e0[ax[1]] * e1[u] - e0[u] * e1[ax[1]];
+        float dv = e0[w] - e1[w];
+        float f = (e0[ax[0]] - e1[ax[0]]) * p[ax[1]] - (e0[ax[1]] - e1[ax[1]]) * p[ax[0]] + e0[ax[1]] * e1[ax[0]] - e0[ax[0]] * e1[ax[1]];
         f = fabs(f) * f + (du * du + dv * dv) * fabs(dist) * dist;
         if (f != 0.0f && (f < 0.0f ? -1 : 1) != sign)
             return i;
@@ -601,11 +601,11 @@ void MatrixToQuat(float (&m)[3][3], Quat &q)
 // FUNCTION: KERNEL 0x1000bac0
 void GetBezierCoefs(Quat &c, float p0, float p1, float t0, float t1)
 {
-    c.x = t0;
-    c.w = p0;
     t1 = 2 * p0 - p1 - p1 + t0 + t1;
     c.z = t1;
     c.y = p1 - p0 - t0 - t1;
+    c.x = t0;
+    c.w = p0;
 }
 
 // FUNCTION: KERNEL 0x1000bb00
@@ -795,21 +795,21 @@ void sBiCubicEvaluator::SetTriangle(float (&p0)[3], float (&p1)[3], float (&p2)[
 void sBiCubicEvaluator::EvalY(float x, float z, float *y, float (*n)[3])
 {
     sBiCubicData *d = (sBiCubicData *)this;
-    float s = x * d->s[0] + z * d->s[1] + d->s[2];
-    float t = x * d->t[0] + z * d->t[1] + d->t[2];
+    volatile float s = x * d->s[0] + z * d->s[1] + d->s[2];   // FITTED (function, K3): the original keeps s and t
+    volatile float t = x * d->t[0] + z * d->t[1] + d->t[2];   // as float32 stack slots read at every use (rounded)
     if (n) {
         float f = (t * d->c[0] * 1.5f + s * d->c[1] + d->c[2]) * t;
-        (*n)[0] = s * d->c[3] * s + 2 * f + d->c[6];
+        (*n)[0] = s * (d->c[3] * s) + 2 * f + d->c[6];
         f = (t * d->c[3] + s * d->c[4] * 1.5f + d->c[5]) * s;
-        (*n)[2] = t * d->c[1] * t + 2 * f + d->c[7];
-        (*n)[1] = 1.0f;
+        (*n)[2] = t * (d->c[1] * t) + 2 * f + d->c[7];
         float nx = -(d->t[0] * (*n)[0]) - (*n)[2] * d->s[0];
-        (*n)[2] = -(d->t[1] * (*n)[0]) - (*n)[2] * d->s[1];
+        (*n)[2] = -(d->t[1] * (*n)[0]) - (*n)[2] * d->s[1];   // n[2] read as the unrounded x87 value (fst)
+        (*n)[1] = 1.0f;
         (*n)[0] = nx;
     }
     if (y)
-        *y = (t * d->c[0] + s * d->c[1] + d->c[2]) * t * t + s * s * (t * d->c[3] + s * d->c[4] + d->c[5])
-             + t * d->c[6] + s * d->c[7] + d->c[8];
+        *y = (t * d->c[0] + s * d->c[1] + d->c[2]) * (t * t) + (t * d->c[3] + s * d->c[4] + d->c[5]) * (s * s)
+             + (t * d->c[6] + s * d->c[7] + d->c[8]);
 }
 
 // ComputeMeshNormals: the other two corners of a face, after corner k
@@ -853,9 +853,11 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
     do {
         maxd = 0.0f;
         for (i = 0; i < nv; i++) {
+            // FITTED (function, K3): `volatile` marks the values the original keeps as float32 stack
+            // slots (rounded at the store, reloaded at each use); the others stay on the x87 stack.
             float sx = 0.0f;
             float num = 0.0f;
-            float sz = 0.0f;
+            volatile float sz = 0.0f;
             int c;
             for (c = 0; c < 16; c++) {
                 unsigned short face = adj[i][c];
@@ -873,27 +875,32 @@ void sBiCubicEvaluator::ComputeMeshNormals(float (*v)[3], float (*n)[3], unsigne
                 float bz = v[b][2] - v[i][2];
                 float bx = v[i][0] - v[b][0];
                 float db = v[i][2] * v[b][0] - v[i][0] * v[b][2];
-                float az = v[i][2] - v[a][2];
-                float ax = v[a][0] - v[i][0];
-                float da = v[i][0] * v[a][2] - v[i][2] * v[a][0];
-                float ga = ((az * n[b][2] - ax * n[b][0]) + (v[a][1] - v[i][1]) * 24.0f
-                            - (az * n[a][2] - ax * n[a][0]) * 11.0f) * (1.0f / 14.0f);
-                float gb = ((bx * n[a][0] - bz * n[a][2]) + (v[b][1] - v[i][1]) * 24.0f
-                            - (bx * n[b][0] - bz * n[b][2]) * 11.0f) * (1.0f / 14.0f);
-                float inv = -1.0f / (v[b][2] * v[a][0] + da + db - v[a][2] * v[b][0]);
+                volatile float az = v[i][2] - v[a][2];
+                volatile float ax = v[a][0] - v[i][0];
+                volatile float da = v[i][0] * v[a][2] - v[i][2] * v[a][0];
+                volatile float ga = ((az * n[b][2] - ax * n[b][0]) + (v[a][1] - v[i][1]) * 24.0f
+                                     - (az * n[a][2] - ax * n[a][0]) * 11.0f) * (1.0f / 14.0f);
+                volatile float gb = ((bx * n[a][0] - bz * n[a][2]) + (v[b][1] - v[i][1]) * 24.0f
+                                     - (bx * n[b][0] - bz * n[b][2]) * 11.0f) * (1.0f / 14.0f);
+                volatile float inv = -1.0f / (v[b][2] * v[a][0] + da + db - v[a][2] * v[b][0]);
+                volatile float tz = (bx * ga + gb * ax) * inv;
                 sx += (gb * az + bz * ga) * inv;
                 num += 1.0f;
-                sz += (bx * ga + gb * ax) * inv;
+                sz += tz;
             }
             if (c) {
-                float ox = n[i][0];
-                float oy = n[i][1];
-                float oz = n[i][2];
-                float r = 1.0f / num;
-                n[i][1] = 1.0f;
-                n[i][0] = r * sx;
-                n[i][2] = sz * r;
-                float d = (oz - n[i][2]) * (oz - n[i][2]) + (ox - n[i][0]) * (ox - n[i][0]) + (oy - n[i][1]) * (oy - n[i][1]);
+                volatile float *ni = n[i];   // the original reloads the stored (rounded) n[i] for d
+                float ox = ni[0];
+                float oy = ni[1];
+                float oz = ni[2];
+                volatile float r = 1.0f / num;
+                ni[1] = 1.0f;
+                ni[0] = r * sx;
+                ni[2] = sz * r;
+                float ex = ox - ni[0];
+                float ey = oy - ni[1];
+                float ez = oz - ni[2];
+                float d = ez * ez + ex * ex; d += ey * ey;
                 if (!(maxd > d))   // NaN-faithful: the original stores on NaN (test ah,41h / je)
                     maxd = d;
             }

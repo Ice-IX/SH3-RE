@@ -359,13 +359,12 @@ bool sFloatController::ComputeValue(int key, float t)
     switch (flags & 3) {
     case 2:
         if (keyCount > 2) {
-            float t2 = t * t;
-            float t3 = t2 * t;
-            float m0;
-            float m1 = GetDefBezierTangents(v, keyCount, 1, key, &m0);
-            Quat c;     // GetBezierCoefs is inlined (cross-module); its exported copy has no caller
-            GetBezierCoefs(c, v[key], v[key + 1], m0, m1);
-            *(float *)target = c.y * t2 + c.z * t3 + c.x * t + c.w;
+            // GetBezierCoefs written out (see the vector controller): t2 / t3 are float stores
+            // before the call; cz = ((2 p0 - p1 - p1) + m0) + m1, rounded to float for cy and the sum
+            float tt[2]; tt[0] = t * t; tt[1] = tt[0] * t;
+            float m0, m1 = GetDefBezierTangents(v, keyCount, 1, key, &m0), p0 = v[key], p1 = v[key + 1];
+            volatile float cz = m1 + (2 * p0 - p1 - p1 + m0);
+            *(float *)target = (p1 - p0 - m0 - cz) * tt[0] + cz * tt[1] + m0 * t + p0;
             break;
         }
     case 0:
@@ -447,11 +446,12 @@ bool sVectorController::ComputeValue(int key, float t)
             float t3 = t2 * t;
             float *p = v + key * 3;
             for (int i = 0; i < 3; i++, p++) {
-                float m0;
-                float m1 = GetDefBezierTangents(v + i, keyCount, 3, key, &m0);
-                Quat c;
-                GetBezierCoefs(c, p[0], p[3], m0, m1);
-                ((float *)target)[i] = c.z * t3 + c.y * t2 + c.x * t + c.w;
+                // GetBezierCoefs written out: inlined, our LTCG added m1 before m0 (the original m0
+                // first: double rounding of cz); cz = ((2 p0 - p1 - p1) + m0) + m1 is spelled so,
+                // rounded to float (volatile) as the original's spill, for cy and the result
+                float m0, m1 = GetDefBezierTangents(v + i, keyCount, 3, key, &m0);
+                volatile float cz = m1 + (2 * p[0] - p[3] - p[3] + m0);
+                ((float *)target)[i] = cz * t3 + (p[3] - p[0] - m0 - cz) * t2 + m0 * t + p[0];
             }
             break;
         }
@@ -647,6 +647,11 @@ int sTransform3DController::Load(char *data, int size)
     return 0x4c;
 }
 
+// ((a0 b0 + a1 b1) + a2 b2) + t in this order: the volatile doubles hold the x87 sums exactly (float
+// operands), so the values are the original's register values and our compiler cannot reassociate
+static __forceinline float DotK(float a0, float b0, float a1, float b1, float a2, float b2, float t)
+{ volatile double s = (double)a0 * b0 + (double)a1 * b1; volatile double u = s + (double)a2 * b2; return (float)(u + t); }
+
 // FUNCTION: KERNEL 0x10005310
 void sTransform3DController::Action(float dt)
 {
@@ -679,8 +684,17 @@ void sTransform3DController::Action(float dt)
     }
     running = controllers ? controllers->running : false;
     if ((!_unk_0x38 || *(bool *)_unk_0x38) && tr.flag) {
-        ComposeTransform(*(Transform3D *)target, pivot, tr);
-        ComposeTransform(*(Transform3D *)target, *(Transform3D *)target, post);
+        // ComposeTransform(target, pivot, tr), then (target, target, post), written out with
+        // the original's summation order per row (DotK; our LTCG reorders the inlined header sums)
+        Transform3D &o = *(Transform3D *)target;
+        float x = DotK(tr.m[0][1], pivot.t[1], tr.m[0][2], pivot.t[2], tr.m[0][0], pivot.t[0], tr.t[0]);
+        float y = DotK(tr.m[1][0], pivot.t[0], tr.m[1][1], pivot.t[1], tr.m[1][2], pivot.t[2], tr.t[1]);
+        o.t[2] = DotK(tr.m[2][0], pivot.t[0], tr.m[2][1], pivot.t[1], tr.m[2][2], pivot.t[2], tr.t[2]);
+        o.t[0] = x; o.t[1] = y; MatrixProduct(o.m, pivot.m, tr.m);
+        x = DotK(post.m[0][2], o.t[2], post.m[0][1], o.t[1], post.m[0][0], o.t[0], post.t[0]);
+        y = DotK(post.m[1][2], o.t[2], post.m[1][0], o.t[0], post.m[1][1], o.t[1], post.t[1]);
+        o.t[2] = DotK(post.m[2][2], o.t[2], post.m[2][0], o.t[0], post.m[2][1], o.t[1], post.t[2]);
+        o.t[0] = x; o.t[1] = y; MatrixProduct(o.m, o.m, post.m);
         if (_unk_0x34)
             *(bool *)_unk_0x34 = true;
     }
@@ -738,6 +752,9 @@ sFloatArrayController::~sFloatArrayController()
     }
 }
 
+// (K1 2026-11-20: the functional fixes above added lines; this keeps Load's new(__FILE__, __LINE__)
+// arguments at the original's 760 / 764)
+#line 741
 // FUNCTION: KERNEL 0x10005710
 int sFloatArrayController::Load(char *data, int size)
 {
@@ -851,8 +868,10 @@ void sFloatArrayController::Reset()
                         n++;
                     }
             }
-            mid = (hi + lo) * 0.5f;
+            // scale first: inv divides by the STORED (float) scale, as the original (a mid-first
+            // order divides by the unrounded register value: last-bit differences in the shorts)
             ((float *)frame)[-2] = (hi - lo) * (1.0f / 65534.0f);
+            mid = (hi + lo) * 0.5f;
             ((float *)frame)[-1] = mid;
             inv = 1.0f / ((float *)frame)[-2];
             n = 0;
@@ -869,8 +888,8 @@ void sFloatArrayController::Reset()
                 if (hi < *p)
                     hi = *p;
             }
-            mid = (hi + lo) * 0.5f;
             ((float *)frame)[-2] = (hi - lo) * (1.0f / 65534.0f);
+            mid = (hi + lo) * 0.5f;
             ((float *)frame)[-1] = mid;
             inv = 1.0f / ((float *)frame)[-2];
             for (n = 0; n < FA_WIDTH; n++)

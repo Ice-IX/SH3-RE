@@ -1,0 +1,505 @@
+r"""Load harness of OUR rebuilt Kernel.dll (package K7, docs/dll-rebuild/K7.md).
+
+Usage: python run_tests.py [--out DIR] [--dll KERNEL_DLL] [--cases N] [--seed S] [--no-oracle] [--json F]
+
+ 1. Builds Kernel.dll from source with re/tools/build_kernel.py into OUT\dll (or takes --dll, a DLL of
+    OURS with its Kernel.map and Kernel.lib next to it) and copies the toolchain's msvcr71.dll next to it.
+ 2. Reads the export table of a COPY of the original Kernel.dll (OUT\orig; read as data with pefile,
+    never loaded or run) and checks that our DLL exports the same names under the same ordinals.
+ 3. kernel_probe.exe (no import library) LoadLibrary's our DLL, resolves all 637 exports by name AND by
+    ordinal and unloads it; every export must resolve, name and ordinal must give the same address and
+    that address must be our export table's.
+ 4. test_kernel_calls.exe (Kernel.h client view, linked with our Kernel.lib) runs the hand tests of the
+    side-effect-free exports (math, vectors/matrices/quaternions, Random, fastsin, EngAlloc accounting,
+    runtime-class lists, hash/association tables, finders, auto pointers, TGA decoding from memory,
+    bicubic evaluator) and then the differential cases of step 5.
+ 5. Differential cases (unless --no-oracle): for each pure math export, N input sets are generated; the
+    ORIGINAL function (from the copy) and our function are emulated on them with re/tools/emucheck.py's
+    emulator, and our function is also run natively by test_kernel_calls.exe on the same inputs.  The
+    native results are compared with the emulated original (bytes of every argument buffer, return value)
+    and, for triage, with our emulated function.  Functions whose original calls anything but an
+    emulated CRT helper (the callee would be a stub) are reported and not compared.
+
+No D3D device, window or file outside OUT is created.  Exit status 0 = everything passed.
+Environment: SH3_TOOLS etc. via re/tools/toolpaths.py; SH3MATCH_TMP for the build (default OUT\tmp).
+"""
+import argparse
+import json
+import os
+import random
+import shutil
+import struct
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+TOOLS = os.path.join(ROOT, 're', 'tools')
+sys.path.insert(0, TOOLS)
+import toolpaths  # noqa: E402
+from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
+
+KERNEL_SRC = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'Kernel')
+MSVCR71 = os.path.normpath(os.path.join(toolpaths.VC7LIB, '..', '..', 'SDK', 'v1.1', 'Bin', 'msvcr71.dll'))
+FLAGS = '/nologo /O2 /MD /W3 /DWIN32 /DNDEBUG /D_WINDOWS'.split()
+BUF, OFS = 256, 64             # argument buffer size and pointer offset (test_kernel_calls.cpp)
+
+# ------------------------------------------------------------------ differential case specifications
+# name (test_kernel_calls.cpp's wrapper) -> (decorated-name prefix, this spec, argument specs)
+# b = 256-byte buffer, b? = buffer or null, f = float in +-[0.125, 8), B = bool, i:LO:HI, x = dword, h = word
+SPECS = {
+    'MatrixTranspose': ('?MatrixTranspose@@', None, ['b']),
+    'MatrixProduct': ('?MatrixProduct@@', None, ['b', 'b', 'b']),
+    'MatrixProductWithTranspose': ('?MatrixProductWithTranspose@@', None, ['b', 'b', 'b']),
+    'VectorInverseRotate': ('?VectorInverseRotate@@', None, ['b', 'b', 'b']),
+    'VectorInverseTransform': ('?VectorInverseTransform@@', None, ['b', 'b', 'b']),
+    'VectorialProduct': ('?VectorialProduct@@', None, ['b', 'b', 'b']),
+    'Normalize': ('?Normalize@@', None, ['b', 'b']),
+    'FastNormalize': ('?FastNormalize@@', None, ['b', 'b']),
+    'GetNormalVector': ('?GetNormalVector@@', None, ['b', 'b']),
+    'ColorToVector': ('?ColorToVector@@', None, ['x', 'b', 'B']),
+    'ColorToQuat': ('?ColorToQuat@@', None, ['x', 'b', 'B']),
+    'QuatToColor': ('?QuatToColor@@', None, ['b']),
+    'PointInsideTriangleQuad': ('?PointInsideTriangleQuad@@', None, ['b', 'b', 'b', 'b', 'b', 'b?']),
+    'PointInsideExtendedTriangleQuad': ('?PointInsideExtendedTriangleQuad@@', None,
+                                        ['b', 'b', 'b', 'b', 'b', 'f', 'b?']),
+    'PointInsideEqPolygon': ('?PointInsideEqPolygon@@', None, ['b', 'i:0:5', 'b', 'f']),
+    'PointInsideEqPolyhedron': ('?PointInsideEqPolyhedron@@', None, ['b', 'i:0:4', 'b', 'f']),
+    'PointProjectionOnLine': ('?PointProjectionOnLine@@', None, ['b', 'b', 'b', 'B']),
+    'GetReflexionTransform': ('?GetReflexionTransform@@', None, ['b', 'b']),
+    'Reflect': ('?Reflect@@', None, ['b', 'b', 'b']),
+    'GetLineFrom2Points': ('?GetLineFrom2Points@@', None, ['b', 'b', 'b']),
+    'ComputeFaceNormal': ('?ComputeFaceNormal@@', None, ['b', 'b', 'b', 'b', 'B']),
+    'QuatToMatrix': ('?QuatToMatrix@@', None, ['b', 'b']),
+    'QuatToVersorAngle': ('?QuatToVersorAngle@@', None, ['b', 'b']),
+    'QuatProduct': ('?QuatProduct@@', None, ['b', 'b', 'b']),
+    'MatrixToQuat': ('?MatrixToQuat@@', None, ['b', 'b']),
+    'GetBezierCoefs': ('?GetBezierCoefs@@', None, ['b', 'f', 'f', 'f', 'f']),
+    'GetDefBezierTangents': ('?GetDefBezierTangents@@', None, ['b', 'i:1:5', 'i:1:3', 'i:0:4', 'b']),
+    'copyoverlap': ('?copyoverlap@@', None, ['b', 'b', 'i:0:128']),
+    'shiftright': ('?shiftright@@', None, ['b', 'i:0:40']),
+    'dwrev': ('?dwrev@@', None, ['x']),
+    'wrev': ('?wrev@@', None, ['h']),
+    'Transform3D::Init': ('?Init@Transform3D@@', 'b', ['B', 'B']),
+    'Transform3D::Rotate': ('?Rotate@Transform3D@@', 'b', ['i:0:3', 'f', 'i:0:1']),
+    'Transform3D::ToRadAngles': ('?ToRadAngles@Transform3D@@', 'b', ['b', 'i:0:5']),
+    'Transform3D::SetRotation': ('?SetRotation@Transform3D@@', 'b', ['f', 'f', 'f', 'i:0:5']),
+    'Transform3D::Inverse': ('?Inverse@Transform3D@@', 'b', ['b']),
+    'sBiCubicEvaluator::SetTriangle': ('?SetTriangle@sBiCubicEvaluator@@', 'b', ['b'] * 6),
+    'sBiCubicEvaluator::EvalY': ('?EvalY@sBiCubicEvaluator@@', 'b', ['f', 'f', 'b?', 'b?']),
+}
+# not in the differential set, hand-tested only: fastsin / fastcos / VersorAngleToQuat read the sine
+# table that the DLL's static initializer fills (zero in an emulated image); Random32 / RandomSeed /
+# EngAlloc / EngFree use global state.
+NOT_DIFFERENTIAL = {
+    'fastsin': 'sine table filled by a static initializer (zero in the emulated image)',
+    'fastcos': 'sine table filled by a static initializer (zero in the emulated image)',
+    'VersorAngleToQuat': 'calls/inlines fastsin/fastcos (sine table)',
+}
+FTOL = 2e-6                    # relative bound for "close" float results (x87 vs host libm, see K7.md)
+# known x87 precision differences of OUR code, under review in another package: name -> (relative bound,
+# reason); compared with the wider bound, counted separately ("known") and printed, never silently passed.
+# (2026-11-20: sBiCubicEvaluator::EvalY differed in the last bits in an earlier build of the day, about 1e-5
+# relative in 3 of 5 cases; a fresh build of the later sources compares exact in 40 of 40, so it is empty.)
+KNOWN = {}
+
+
+def log(*a):
+    print(*a)
+    sys.stdout.flush()
+
+
+def env_for_cl():
+    return dict(os.environ, INCLUDE=os.pathsep.join(SYSTEM_INCLUDES),
+                LIB=os.pathsep.join(SYSTEM_LIBS + [toolpaths.VC7LIB]),
+                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
+
+
+def compile_exe(src, exe, objdir, extra_libs):
+    cmd = [os.path.join(VC, 'bin', 'cl.exe')] + FLAGS + ['/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe,
+                                                         src, '/link', '/NOLOGO'] + extra_libs
+    r = subprocess.run(cmd, env=env_for_cl(), capture_output=True, text=True, cwd=objdir)
+    if r.returncode:
+        raise SystemExit('compile %s failed:\n%s%s' % (os.path.basename(src), r.stdout, r.stderr))
+    warn = [l for l in r.stdout.splitlines() if ': warning ' in l]
+    for w in warn:
+        log('  ' + w)
+
+
+# ------------------------------------------------------------------ export tables
+def export_table(path):
+    import check_dll
+    pe = check_dll.PE(path)
+    return {name: (o, va - pe.base, pe.is_code(va)) for name, (o, va) in pe.exports.items()}, pe.base
+
+
+def check_exports(orig, ours, probe_out):
+    """Failures of the export comparison and the probe's results."""
+    fails = []
+    for n in sorted(set(orig) | set(ours)):
+        if n not in ours:
+            fails.append('missing export %s' % n)
+        elif n not in orig:
+            fails.append('extra export %s' % n)
+        elif orig[n][0] != ours[n][0]:
+            fails.append('ordinal of %s: original %d, ours %d' % (n, orig[n][0], ours[n][0]))
+        elif orig[n][2] != ours[n][2]:
+            fails.append('kind of %s: original %s, ours %s' % (n, 'code' if orig[n][2] else 'data',
+                                                                 'code' if ours[n][2] else 'data'))
+    seen = set()
+    freed = None
+    for line in open(probe_out):
+        p = line.split()
+        if p[0] == 'base':
+            continue
+        if p[0] == 'free':
+            freed = (int(p[1]), int(p[2]))
+            continue
+        o, n, rn, ro = int(p[0]), p[1], int(p[2]), int(p[3])
+        seen.add(n)
+        if rn < 0:
+            fails.append('GetProcAddress by name failed: %s' % n)
+        elif ro < 0:
+            fails.append('GetProcAddress by ordinal %d failed: %s' % (o, n))
+        elif rn != ro:
+            fails.append('%s: by name rva %x, by ordinal %d rva %x' % (n, rn, o, ro))
+        elif n in ours and rn != ours[n][1]:
+            fails.append('%s: resolved rva %x, export table rva %x' % (n, rn, ours[n][1]))
+    for n in set(orig) - seen:
+        fails.append('not probed: %s' % n)
+    if freed != (1, 0):
+        fails.append('FreeLibrary/unload: %r' % (freed,))
+    return fails, len(seen)
+
+
+# ------------------------------------------------------------------ differential cases
+def find_symbol(prefix, names):
+    hits = [n for n in names if n.startswith(prefix)]
+    if len(hits) != 1:
+        raise SystemExit('symbol for %s: %r' % (prefix, hits))
+    return hits[0]
+
+
+def gen_scalar(rng, spec):
+    import emucheck
+    if spec == 'f':
+        return emucheck.pval(rng)
+    if spec == 'B':
+        return rng.randint(0, 1)
+    if spec == 'x':
+        return rng.getrandbits(32)
+    if spec == 'h':
+        return rng.getrandbits(16)
+    if spec.startswith('i:'):
+        lo, hi = (int(v, 0) for v in spec[2:].split(':'))
+        return rng.randint(lo, hi)
+    raise ValueError(spec)
+
+
+def make_case(spec, seed, case):
+    """(regs, stack args, tokens for the case file, windows {address: (index, bytes)})."""
+    import emucheck
+    this_spec, arg_specs = spec[1], spec[2]
+    regs, _ = emucheck.make_inputs(seed, case, '', '')
+    rng = random.Random(seed * 104729 + case)
+    windows = {}
+
+    def buffer(index):
+        page = 0x20000000 + (index + 2) * 0x10000      # one page per argument: no aliasing
+        content = emucheck.page_content(seed, case, page, 'floats')
+        addr = page + 0x100
+        data = content[0x100 - OFS:0x100 - OFS + BUF]
+        windows[addr] = (index, data)
+        return addr, 'b' + data.hex()
+
+    this_tok = '-'
+    if this_spec:
+        regs['ecx'], this_tok = buffer(-1)
+    args, toks = [], []
+    for i, s in enumerate(arg_specs):
+        if s in ('b', 'b?'):
+            if s == 'b?' and rng.random() < 0.3:
+                args.append(0)
+                toks.append('n')
+            else:
+                a, t = buffer(i)
+                args.append(a)
+                toks.append(t)
+        else:
+            v = gen_scalar(rng, s) & 0xffffffff
+            args.append(v)
+            toks.append('v%08x' % v)
+    while len(args) < emucheck.NARGS:
+        args.append(emucheck.pval(rng))
+    return regs, args, this_tok, toks, windows
+
+
+def expected_from(res, windows, kind):
+    """(return dword, {window address: bytes}, [problems]) of one emulated run."""
+    probs = []
+    if res['outcome'] != 'return':
+        probs.append('outcome %s' % res['outcome'])
+    out = {a: bytearray(d) for a, (i, d) in windows.items()}
+    for addr, byte in res['writes'].items():
+        for a, d in out.items():
+            if a - OFS <= addr < a - OFS + BUF:
+                d[addr - (a - OFS)] = byte
+                break
+        else:
+            probs.append('write outside the argument buffers at %08x' % addr)
+            break
+    eax = res['regs']['eax']
+    if kind == 'float':
+        ret = struct.unpack('<I', struct.pack('<f', res['st0']))[0]
+    elif kind == 'bool':
+        ret = eax & 0xff
+    elif kind == 'short':
+        ret = eax & 0xffff
+    elif kind == 'void':
+        ret = None
+    else:
+        ret = eax
+    return ret, {a: bytes(d) for a, d in out.items()}, probs
+
+
+def foreign_calls(res):
+    import emucheck
+    bad = set()
+    for c in res['calls']:
+        names = set(c['callee'])
+        if not names & set(emucheck.INTRINSICS):
+            bad.add(sorted(names)[0])
+    return bad
+
+
+def cmp_dwords(a, b, known_tol=None):
+    """('exact' | 'close' | 'known' | 'diff', worst relative difference) for two byte strings of equal
+    length (dword-wise float tolerance)."""
+    if a == b:
+        return 'exact', 0.0
+    worst, rel = 'exact', 0.0
+    for o in range(0, len(a), 4):
+        x, y = a[o:o + 4], b[o:o + 4]
+        if x == y:
+            continue
+        fx, fy = struct.unpack('<f', x)[0], struct.unpack('<f', y)[0]
+        if not (fx == fx and fy == fy):
+            return 'diff', float('inf')
+        r = abs(fx - fy) / max(abs(fx), abs(fy), 1e-30)
+        rel = max(rel, r)
+        if r <= FTOL:
+            worst = 'close' if worst == 'exact' else worst
+        elif known_tol is not None and r <= known_tol:
+            worst = 'known'
+        else:
+            return 'diff', r
+    return worst, rel
+
+
+def build_cases(dll, orig_copy, cases, seed):
+    import emucheck
+    import check_dll  # noqa: F401
+    sides = {}
+    for label, path, kw in (('original', orig_copy, {'image': 'kernel'}),
+                            ('new', dll, {'map_path': os.path.splitext(dll)[0] + '.map'})):
+        s = emucheck.Side(label, path, **kw)
+        buf = bytearray(s.hi - s.lo)
+        hdr = s.pe.raw[:emucheck.PAGE]
+        buf[s.pe.base - s.lo:s.pe.base - s.lo + len(hdr)] = hdr
+        for name, va, vsize, ch, rawp, rawn in s.pe.sections:
+            data = s.pe.raw[rawp:rawp + min(rawn, vsize)]
+            buf[va - s.lo:va - s.lo + len(data)] = data
+        for slot, name in s.pe.iat.items():
+            struct.pack_into('<I', buf, slot - s.lo, emucheck.imp_target(name))
+        s.image_bytes = bytes(buf)
+        sides[label] = s
+    sides['original'].sig_names = emucheck.signature_names(sides['new'])
+    opts = {'fill': 'floats', 'max_insns': 200000, 'pops': {}, 'fpcw': 0x027f}
+    lines, expect, info = [], {}, {}
+    names_orig = list(sides['original'].by_name)
+    for fname, spec in SPECS.items():
+        sym = find_symbol(spec[0], names_orig)
+        kind = emucheck.name_info(sym)[0]
+        ova, nva = sides['original'].by_name[sym], sides['new'].by_name.get(sym)
+        oend, nend = sides['original'].extent(ova), sides['new'].extent(nva)
+        info[fname] = {'symbol': sym, 'original': '%08x' % ova, 'kind': kind, 'skipped': None, 'cases': 0}
+        calls = set()
+        for case in range(cases):
+            regs, args, this_tok, toks, windows = make_case(spec, seed, case)
+            ro = emucheck.emulate(sides['original'], ova, oend, dict(regs), args, seed, case, opts)
+            rn = emucheck.emulate(sides['new'], nva, nend, dict(regs), args, seed, case, opts)
+            calls |= foreign_calls(ro)
+            eo = expected_from(ro, windows, kind)
+            en = expected_from(rn, windows, kind)
+            cid = '%s#%d' % (fname, case)
+            order = sorted(windows, key=lambda a: windows[a][0])     # this (-1) first, then the arguments
+            expect[cid] = (fname, eo, en, order)
+            lines.append('%s %s %s %d %s' % (cid, fname, this_tok, len(toks), ' '.join(toks)))
+            info[fname]['cases'] += 1
+        if calls:
+            info[fname]['skipped'] = 'the original calls %s (emulated as a stub)' % ', '.join(sorted(calls))
+    return lines, expect, info
+
+
+def compare_cases(results_path, expect, info):
+    per = {f: {'exact': 0, 'close': 0, 'known': 0, 'diff': 0, 'new_emu_exact': 0, 'max_rel': 0.0, 'examples': []}
+           for f in info}
+    got = {}
+    for line in open(results_path):
+        p = line.split()
+        got[p[0]] = p
+    for cid, (fname, eo, en, order) in expect.items():
+        st = per[fname]
+        p = got.get(cid)
+        if p is None:
+            st['diff'] += 1
+            st['examples'].append('%s: no result' % cid)
+            continue
+        ret = int(p[1], 16)
+        bufs = [bytes.fromhex(x) for x in p[2:] if x != '-']
+        oret, obufs, oprobs = eo
+        nret, nbufs, nprobs = en
+        kind = info[fname]['kind']
+        mask = {'bool': 0xff, 'short': 0xffff}.get(kind, 0xffffffff)
+        native = struct.pack('<I', ret & mask) + b''.join(bufs)
+        want_o = (struct.pack('<I', oret) if oret is not None else struct.pack('<I', ret & mask)) + \
+            b''.join(obufs[a] for a in order)
+        want_n = (struct.pack('<I', nret) if nret is not None else struct.pack('<I', ret & mask)) + \
+            b''.join(nbufs[a] for a in order)
+        if oprobs:
+            verdict, rel = 'diff', float('inf')
+        else:
+            verdict, rel = cmp_dwords(native, want_o, KNOWN.get(fname, (None,))[0])
+        st[verdict] += 1
+        st['max_rel'] = max(st['max_rel'], rel)
+        st['new_emu_exact'] += native == want_n
+        if verdict == 'diff' and len(st['examples']) < 3:
+            where = []
+            for o in range(0, len(native), 4):
+                if native[o:o + 4] != want_o[o:o + 4]:
+                    where.append('%s+%d: ours %s original %s' % ('ret' if o == 0 else 'buf', o,
+                                                                 native[o:o + 4].hex(), want_o[o:o + 4].hex()))
+                    if len(where) >= 3:
+                        break
+            st['examples'].append('%s: %s%s' % (cid, '; '.join(oprobs) + ' ' if oprobs else '', ' | '.join(where)))
+    return per
+
+
+# ------------------------------------------------------------------ main
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--out', default=os.path.join(HERE, 'build'))
+    ap.add_argument('--dll', help='a Kernel.dll of OURS (Kernel.map, Kernel.lib next to it); default: build one')
+    ap.add_argument('--cases', type=int, default=40)
+    ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--no-oracle', action='store_true')
+    ap.add_argument('--json')
+    a = ap.parse_args(argv)
+    out = os.path.abspath(a.out)
+    os.makedirs(out, exist_ok=True)
+    summary = {'ok': False}
+
+    # 1. our DLL
+    if a.dll:
+        dll = os.path.abspath(a.dll)
+    else:
+        bdir = os.path.join(out, 'dll')
+        env = dict(os.environ)
+        env.setdefault('SH3MATCH_TMP', os.path.join(out, 'tmp'))
+        log('build_kernel.py %s' % bdir)
+        r = subprocess.run([sys.executable, os.path.join(TOOLS, 'build_kernel.py'), bdir, '--jobs', '2'],
+                           capture_output=True, text=True, env=env)
+        tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+        for l in tail:
+            log('  ' + l)
+        if r.returncode:
+            raise SystemExit('build_kernel.py failed (rc %d)' % r.returncode)
+        dll = os.path.join(bdir, 'Kernel.dll')
+    ddir = os.path.dirname(dll)
+    shutil.copyfile(MSVCR71, os.path.join(ddir, 'msvcr71.dll'))
+
+    # 2. export tables (the original only through a copy, read as data)
+    import build_kernel
+    odir = os.path.join(out, 'orig')
+    os.makedirs(odir, exist_ok=True)
+    orig_copy = os.path.join(odir, 'Kernel.dll')
+    shutil.copyfile(build_kernel.RECIPES['kernel']['original'], orig_copy)
+    orig_exp, _ = export_table(orig_copy)
+    our_exp, our_base = export_table(dll)
+    lst = os.path.join(out, 'exports.txt')
+    with open(lst, 'w', newline='\n') as f:
+        for n, (o, rva, code) in sorted(orig_exp.items(), key=lambda kv: kv[1][0]):
+            f.write('%d %s\n' % (o, n))
+
+    # 3. probe (LoadLibrary, names and ordinals)
+    odir_obj = os.path.join(out, 'obj')
+    os.makedirs(odir_obj, exist_ok=True)
+    probe = os.path.join(ddir, 'kernel_probe.exe')
+    calls = os.path.join(ddir, 'test_kernel_calls.exe')
+    compile_exe(os.path.join(HERE, 'kernel_probe.cpp'), probe, odir_obj, [])
+    compile_exe(os.path.join(HERE, 'test_kernel_calls.cpp'), calls, odir_obj,
+                [os.path.join(ddir, 'Kernel.lib'), 'user32.lib'])
+    pout = os.path.join(out, 'probe.txt')
+    r = subprocess.run([probe, dll, lst, pout], capture_output=True, text=True, cwd=ddir)
+    log(r.stdout.strip() or r.stderr.strip())
+    if not os.path.exists(pout):
+        raise SystemExit('kernel_probe failed (rc %d): %s' % (r.returncode, r.stderr))
+    efails, nprobed = check_exports(orig_exp, our_exp, pout)
+    log('exports: original %d, ours %d, probed %d, %d failure(s)' % (len(orig_exp), len(our_exp), nprobed,
+                                                                      len(efails)))
+    for f in efails[:20]:
+        log('  ' + f)
+    summary.update(exports=[len(orig_exp), len(our_exp)], probed=nprobed, export_failures=efails,
+                   probe_rc=r.returncode)
+
+    # 5. differential cases (generated before the native run)
+    cases_path = os.path.join(out, 'cases.txt')
+    res_path = os.path.join(out, 'results.txt')
+    expect, info = {}, {}
+    if not a.no_oracle:
+        log('emulating %d functions x %d cases (original copy and ours)...' % (len(SPECS), a.cases))
+        lines, expect, info = build_cases(dll, orig_copy, a.cases, a.seed)
+        with open(cases_path, 'w', newline='\n') as f:
+            f.write('\n'.join(lines) + '\n')
+
+    # 4. native calls
+    cmd = [calls] + ([cases_path, res_path] if expect else [])
+    r = subprocess.run(cmd, capture_output=True, text=True, cwd=ddir)
+    log(r.stdout.strip())
+    hand = [l for l in r.stdout.splitlines() if l.startswith('hand tests:')]
+    hand_fail = [l for l in r.stdout.splitlines() if l.startswith('FAIL ')]
+    summary.update(calls_rc=r.returncode, hand=hand[0] if hand else None, hand_failures=hand_fail)
+    if r.returncode < 0 or r.returncode > 0xffff or not hand:
+        log('test_kernel_calls.exe crashed or did not finish: rc %d %s' % (r.returncode, r.stderr))
+
+    dfail = 0
+    if expect:
+        per = compare_cases(res_path, expect, info)
+        log('differential: our function run natively vs the original emulated (ownemu = native equals our '
+            'emulated function)')
+        log('  %-32s %6s %6s %6s %6s %6s %9s' % ('function', 'exact', 'close', 'known', 'diff', 'ownemu', 'max rel'))
+        for fname in SPECS:
+            st, inf = per[fname], info[fname]
+            if inf['skipped']:
+                log('  %-32s not compared: %s' % (fname, inf['skipped']))
+                continue
+            note = ('  known: ' + KNOWN[fname][1]) if st['known'] else ''
+            log('  %-32s %6d %6d %6d %6d %6d %9.2g%s' % (fname, st['exact'], st['close'], st['known'], st['diff'],
+                                                        st['new_emu_exact'], st['max_rel'], note))
+            dfail += st['diff']
+            for e in st['examples']:
+                log('      ' + e)
+        summary['differential'] = {f: dict(per[f], **info[f]) for f in SPECS}
+        summary['differential_not_run'] = NOT_DIFFERENTIAL
+    summary['differential_failures'] = dfail
+    summary['ok'] = not efails and r.returncode == 0 and not hand_fail and bool(hand) and dfail == 0
+    log('RESULT: %s' % ('PASS' if summary['ok'] else 'FAIL'))
+    if a.json:
+        with open(a.json, 'w', newline='\n') as f:
+            json.dump(summary, f, indent=1, sort_keys=True)
+            f.write('\n')
+    return 0 if summary['ok'] else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

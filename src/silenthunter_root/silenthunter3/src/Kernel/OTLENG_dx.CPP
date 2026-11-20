@@ -71,8 +71,8 @@ static unsigned int SavedHeight = 0, SavedWidth = 0;   // 0x10077268
 static IDirect3DSurface9 *SavedDepth = 0;         // 0x10077270
 static IDirect3DSurface9 *SavedTarget = 0;        // 0x10077274
 static int StencilFunc = 0;                       // 0x10077278
-static unsigned int StencilMaskR = 0;             // 0x1007727c
-static unsigned int StencilRef = 0;               // 0x10077280
+static unsigned int StencilRef = 0;               // 0x1007727c (SetStencilFunc stores ref here)
+static unsigned int StencilMaskR = 0;             // 0x10077280 (and the mask here)
 static int StencilFail = 0;                       // 0x10077284
 static int StencilZFail = 0;                      // 0x10077288
 static int StencilPass = 0;                       // 0x1007728c
