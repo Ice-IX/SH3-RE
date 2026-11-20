@@ -1,0 +1,151 @@
+// CommunityPatches.h -- runtime options of the community patches built into sh3.exe (branch
+// SH3-Community-Patches): H.sie V16B1 (with LGN1, Stiebler, Makman94, Rubini and the others he credits),
+// Stiebler 4C (icons by SquareSteelBar), Tycho Sh3 Patch v3 and the GWX team's own edits.
+//
+// Compiled only into the community-patch build (build_cp.py defines CP_ENABLED); the byte-identical
+// build of sh3.exe never sees this file's code.  Schema and semantics: docs/community-patches/
+// communitypatches.ini.md; features: INVENTORY.md; work packages: PLAN.md.
+//
+// Rules for feature code (phase B):
+//  * read options only through g_cp (filled once by CommunityPatches::Startup in WinMain, before the .act
+//    plugins load); with communitypatches.ini missing or [General] Enabled=0 every switch is false and every
+//    constant has its vanilla 1.4b value, so `if (g_cp.hsie.realisticRepair)` is the whole test;
+//  * live state the patched DLLs exchange with the exe goes through CP_SHARED (GwxCompat.h), never through
+//    literal addresses.
+#ifndef COMMUNITYPATCHES_H
+#define COMMUNITYPATCHES_H
+
+#define CP_OPTIONS_VERSION 1        // bumped whenever CommunityPatchOptions changes layout
+
+struct CommunityPatchOptions
+{
+    struct General {
+        bool enabled;               // master switch: false = vanilla (file missing, or Enabled=0)
+        bool fileFound;             // communitypatches.ini exists (informational)
+        bool reloadOnMissionLoad;   // re-read the gameplay sections at each LoadScene (not implemented yet)
+        char skipActs[256];         // comma-separated .act names CActLoader does not load (StartupOnly)
+        char logFile[260];          // optional log of parse warnings (relative to the game folder)
+    } general;
+
+    struct Hsie {                   // [HSie] H.sie V16B1
+        bool  realisticRepair;      float repairFactor;
+        bool  woRangeInaccuracy, wpRangeInaccuracy;
+        bool  snorkellingFix;       float snorkelSlowWind, snorkelStopWind;  int snorkelDelaySeconds;
+        bool  periscopesFix;        float periscopeBlurKnots, periscopeLowerKnots;
+        bool  hydrophoneFix;
+        bool  fogWarning;           float fogWarningMaxTC;
+        bool  crashDiveBluesFix;
+        bool  externalTorpedoReload; float extReloadSpeedCap;
+        bool  internalTorpedoReload; float internalReloadMinDepth;
+        bool  move1WOToBridge;
+        bool  oxygenSupply;         float o2RenewableFactor, o2BottledFactor;
+        bool  uTankerResupply;      int uTankerMinDays; float uTankerFuelFraction; int uTankerMaxTorpedoes;
+        bool  bduMessages;          int bduHullMessageId;
+        bool  warNewsNoTCDrop;
+        bool  radarFix;
+        bool  wolfpackMod, wolfpackLessReports;
+        bool  torpedoFailure;
+        float dudImpact[3];         // pre-1940, pre-1942, later
+        float dudMagnetic[3];
+        bool  dudShowMessage;
+        bool  dieselDamageFix;      float dieselPdso, dieselPThreshold, dieselFactor[3], dieselExponent[3];
+        bool  nightVisionFix;       float nightVisionFactor;
+        bool  badWeatherFix;        float badWeatherMaxFogPeriods, badWeatherMaxStormPeriods;
+        bool  randomFirstWeatherPeriod;
+        float collisionDamageFactor;           // 1.0 = vanilla
+        bool  batteryFullDrain;     float batteryMinDrainW;
+        bool  pistolSwitchAllTubes;
+        char  versionLabel[64];                // replaces the main menu's version text ("" = keep it)
+        char  versionLabelSuffix[64];          // appended to the version text
+        // fixes of bugs in the patch (true = fixed; false = the patch's original behaviour)
+        bool  fixWOKmRounding, fixReloadLockoutIndex, fixWolfpackDuplicateMarkers, fixBdUHullMessage;
+    } hsie;
+
+    struct Stiebler {               // [Stiebler] Stiebler 4C
+        bool  camShip;              int camShipFreeStrikes; float camShipRangeMarkerKm;
+        bool  surrenderOption;      int surrenderScuttleMinutes;
+        bool  smokeOnHorizon;       int smokeOnHorizonIntervalHours;
+        bool  silentRunningSink;
+        bool  shallowWaterAsdic;    float asdicDepthBands[3], asdicMinSurface[4];
+        bool  reduceShipSighted;    int reduceShipSightedHours;
+        bool  changePatrolGrid;     float changePatrolGridMaxDepth, changePatrolGridMinFuel, changePatrolGridDenyChance;
+        int   changePatrolGridReplyHours;
+        bool  minimumTC;            float minimumTCValue;
+        bool  bduMessageImprovement;
+        bool  nullGridFix;
+        bool  weatherMeter;
+        bool  airTorpedoFido;
+        bool  radarOnTurms;
+        bool  shipSpeedWind;
+        bool  foggyStormsWeather;
+        bool  fixPatrolGridReplyTiming, fixPatrolGridOncePerPatrol, fixPatrolGridDialogTitle, fixMinimumTCGate,
+              fixRadarOnTurmsPointer, fixSurrenderCrewTest, fixHotKeysInTextEntry, fixLanguageIndependentText;
+    } stiebler;
+
+    struct Tycho {                  // [Tycho] Tycho Sh3 Patch v3 (colours are 0xRRGGBBAA, stored unchanged)
+        unsigned mapBorderColor, mapScaleLineColors[4], mapScaleTextColors[4], equatorColor, greenwichColor;
+        unsigned gridLineColors[4], gridLabelColors[3], toolDrawColors[6], toolDrawnColors[4];
+        unsigned toolHighlightColor, courseHighlightColor;
+        int      mapPaperOpacity[2];
+        unsigned longLabelColor;    float longLabelPos;
+        unsigned latLabelColor;     int latLabelSetup; float latLabelPos;
+        int      toolDecimals[5];
+        bool     rulerRhombs;
+        float    toolMarkSizes[6];
+        int      mapRenderLimit;
+        bool     navMapNeedlessElement;
+        float    scopeReticleWidths[7];
+        float    seaFoamMinWind;
+        int      upgradeNoneStringId;
+        float    mouseSlowdown;
+    } tycho;
+
+    struct Gwx {                    // [GWX] GWX edits beyond the three patches
+        char  screenshotFolder[128];
+        int   loadingPathDefault[6];
+        int   stopwatchActivationId;
+        char  userFolderName[16];
+        bool  iniNewSectionFix;
+    } gwx;
+};
+
+extern CommunityPatchOptions g_cp;
+
+namespace CommunityPatches
+{
+    enum LoadResult { kFileMissing = 0, kDisabled = 1, kLoaded = 2 };
+    enum Type { kBool, kInt, kFloat, kColor, kString, kFloats, kInts, kColors };
+
+    // One option: [section] key, its type / element count, its place in CommunityPatchOptions, the
+    // value text used when the file exists but the key is missing (GWX) and when the feature is off
+    // (vanilla), and the clamp range (lo > hi: none).
+    struct OptionDesc {
+        const char* section; const char* key; unsigned char type, count; unsigned short size; unsigned offset;
+        const char* gwx; const char* vanilla; float lo, hi;
+    };
+    const OptionDesc* Options(int* count);
+
+    void SetVanilla(CommunityPatchOptions& o);      // every feature off, vanilla constants
+    void SetGwxDefaults(CommunityPatchOptions& o);  // what an empty communitypatches.ini gives
+    int  Load(const char* iniPath, CommunityPatchOptions& o);   // LoadResult; never fails, never blocks
+    void Startup(const char* exeDir);               // WinMain: g_cp from <exeDir>communitypatches.ini
+    bool IsActSkipped(const char* fileName);        // [General] SkipActs (case-insensitive)
+    void* LoadAct(const char* fileName);            // CActLoader: LoadLibraryA unless skipped (NULL then)
+
+    // Value parsers (pure; true = the whole text is a valid value).  Leading / trailing blanks and a
+    // trailing `; comment` are ignored by Load before these are called.
+    bool ParseBool(const char* s, bool* out);       // 0/1, true/false, on/off, yes/no
+    bool ParseInt(const char* s, int* out);         // decimal or 0x hex, optional sign
+    bool ParseFloat(const char* s, float* out);     // [+-]digits[.digits][e[+-]digits]
+    bool ParseColor(const char* s, unsigned* out);  // 0xRRGGBBAA (or decimal)
+    int  ParseList(int type, const char* s, void* out, int count);  // elements parsed (== count on success)
+
+    int  WarningCount();                            // malformed / clamped values seen by the last Load
+    const char* Warning(int i);
+}
+
+// The CActLoader / WinMain hooks (SH3/input.h maps CP_STARTUP / CP_LOAD_ACT to these).
+#define CP_STARTUP_IMPL(dir)    CommunityPatches::Startup(dir)
+#define CP_LOAD_ACT_IMPL(name)  ((HMODULE)CommunityPatches::LoadAct(name))
+
+#endif

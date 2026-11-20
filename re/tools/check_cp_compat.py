@@ -1,0 +1,208 @@
+r"""check_cp_compat.py CPDIR [--gwx DIR]: the address-compatibility check of the community-patch build
+(build_cp.py OUT = CPDIR: CPDIR\sh3.exe + sh3.map, the byte-identical build in CPDIR\ref).
+
+TEMPORARY (GWX-DLL compatibility): the GWX-patched plugins use sh3.exe addresses directly
+(docs/community-patches/INVENTORY.md "The exe<->DLL interface").  This checks, for every one of them, that
+the community-patch exe has there what GWX's sh3.exe has (remove together with GwxCompat.cpp):
+  * the exe globals g_sunDirection 0x541cec (+4 = 0x541cf0), g_pGuiDials 0x5543dc, g_pSim 0x554a88: the same
+    symbol at the same address as in the byte-identical build, and every absolute reference to them in the
+    byte-identical .text is unchanged in the CP exe (GWX's sh3.exe is compared at the same sites);
+  * the code address 0x4d741f (SH3Collisions compares a stack slot with it): the return address of
+    CGameSim::Action's call `m_818->Action(dt)`: the function is not moved and the call bytes equal GWX's;
+  * the block 0x63c000-0x63ffff: g_gwxBlock at 0x63c000, a writable section covering the whole block;
+    the hsie.ini values GWX's hsie.act writes (GWX\hsie.ini Adr/Val) and the switch / slider bytes of GWX's
+    sh3.exe equal dist\communitypatches.ini; H.sie's constants the DLLs read equal GwxCompat::Fill's
+    (the field offsets themselves are compile-time / unit-test checks, src\tests\CommunityPatches);
+  * hsie.act: 0x63cc02 holds no "1.6B1", so a stray hsie.act refuses to patch (and SkipActs skips it).
+Also lists the bytes of the original sections that differ from the byte-identical build, by function
+(fillers of moved functions and the rel32 calls to them).  Reads GWX's files (default SH3_ROOT\GWX)
+read-only; copies nothing.  Exit 0 = compatible.
+"""
+import configparser
+import os
+import re
+import struct
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import toolpaths  # noqa: E402
+import build_cp  # noqa: E402
+
+GLOBALS = [(0x541cec, '?g_sunDirection@@3PAMA'), (0x541cf0, '?g_sunDirection@@3PAMA'),
+           (0x5543dc, '?g_pGuiDials@@3PAUCGuiDials@@A'), (0x554a88, '?g_pSim@@3PAVCGameSim@@A')]
+RET_ADDR = 0x4d741f
+BLOCK = (0x63c000, 0x640000)
+# hsie.ini Adr -> communitypatches.ini key (what hsie.act wrote, INVENTORY hsie.act_ini_loader)
+INI_KEYS = {0x63c000: 'RepairFactor', 0x63c0e8: 'NightVisionFactor', 0x63c084: 'DudImpactPre1940',
+            0x63c088: 'DudImpactPre1942', 0x63c08c: 'DudImpactLate', 0x63c090: 'DudMagneticPre1940',
+            0x63c094: 'DudMagneticPre1942', 0x63c098: 'DudMagneticLate', 0x63c0a4: 'DieselPdso',
+            0x63c0a8: 'DieselPThreshold', 0x63c0ac: 'DieselFactor0', 0x63c0b0: 'DieselFactor1',
+            0x63c0b4: 'DieselFactor2', 0x63c0b8: 'DieselExponent0', 0x63c0bc: 'DieselExponent1',
+            0x63c0c0: 'DieselExponent2', 0x63c0c4: 'CollisionDamageFactor', 0x63c0c8: 'PeriscopeBlurKnots',
+            0x63c0cc: 'PeriscopeLowerKnots', 0x63c0d0: 'SnorkelSlowWind', 0x63c0d4: 'SnorkelStopWind',
+            0x63c0d8: 'BadWeatherMaxFogPeriods', 0x63c0dc: 'BadWeatherMaxStormPeriods',
+            0x63c0e4: 'InternalReloadMinDepth'}
+HSIE_SWITCHES = ['RealisticRepair', 'WORangeInaccuracy', 'WPRangeInaccuracy', 'SnorkellingFix', 'PeriscopesFix',
+                 'HydrophoneFix', 'FogWarning', 'CrashDiveBluesFix', 'ExternalTorpedoReload',
+                 'InternalTorpedoReload', 'Move1WOToBridge', 'OxygenSupply', 'UTankerResupply', 'BdUMessages',
+                 'WarNewsNoTCDrop', 'RadarFix', 'WolfpackMod', 'WolfpackLessReports', 'TorpedoFailure',
+                 'DieselDamageFix', 'NightVisionFix', 'BadWeatherFix']
+STIEBLER_SWITCHES = ['CAMShip', 'SurrenderOption', 'SmokeOnHorizon', 'SilentRunningSink', 'ShallowWaterAsdic',
+                     'ReduceShipSighted', 'ChangePatrolGrid', 'MinimumTC', 'BdUMessageImprovement',
+                     'NullGridFix', 'WeatherMeter', 'AirTorpedoFido', 'RadarOnTurms']
+# switches whose GWX byte is on although the feature has no effect in GWX (our default = the effect)
+NO_EFFECT = {'BadWeatherFix'}
+SLIDERS = {0x63c074: ('HSie', 'O2RenewableFactor'), 0x63c078: ('HSie', 'O2BottledFactor'),
+           0x63def8: ('Stiebler', 'MinimumTCValue')}
+# H.sie constants the DLLs read, and the values GwxCompat::Fill writes
+CONSTANTS = {0x63c09c: 0.98, 0x63c0e0: 1.9, 0x63c0ec: 0.0, 0x63c0f0: -0.2588, 0x63c400: -1.0, 0x63c40c: 0.25,
+             0x63c458: 1000.0, 0x63c45c: 6000.0, 0x63c460: 10000.0}
+HELD_MARKER = (0x63c424, 0x3f800001)
+
+
+class Image:
+    def __init__(self, path):
+        self.d = open(path, 'rb').read()
+        lfanew = struct.unpack_from('<I', self.d, 0x3c)[0]
+        nsec, opt = struct.unpack_from('<H12xH', self.d, lfanew + 6)
+        self.base = struct.unpack_from('<I', self.d, lfanew + 24 + 28)[0]
+        self.secs = []
+        for i in range(nsec):
+            name, vs, va, rs, raw = struct.unpack_from('<8sIIII', self.d, lfanew + 24 + opt + 40 * i)
+            ch = struct.unpack_from('<I', self.d, lfanew + 24 + opt + 40 * i + 36)[0]
+            self.secs.append((name.rstrip(b'\0').decode('latin1'), self.base + va, vs, raw, rs, ch))
+
+    def section_at(self, va):
+        for s in self.secs:
+            if s[1] <= va < s[1] + max(s[2], s[4]):
+                return s
+        return None
+
+    def read(self, va, n):
+        s = self.section_at(va)
+        if s is None:
+            return None
+        off = va - s[1]
+        if off + n > s[4]:
+            return bytes(n)                     # virtual part: zero
+        return self.d[s[3] + off:s[3] + off + n]
+
+
+def containing(symmap, va):
+    best = None
+    for name, (a, obj) in symmap.items():
+        if a <= va and (best is None or a > best[1]):
+            best = (name, a)
+    return best
+
+
+def main(argv):
+    if not argv or argv[0].startswith('-'):
+        print(__doc__)
+        return 1
+    cpdir = os.path.abspath(argv[0])
+    gwx = argv[argv.index('--gwx') + 1] if '--gwx' in argv else toolpaths.GWX
+    cp, ref = Image(os.path.join(cpdir, 'sh3.exe')), Image(os.path.join(cpdir, 'ref', 'sh3.exe'))
+    cmap = build_cp.read_map(os.path.join(cpdir, 'sh3.map'))
+    rmap = build_cp.read_map(os.path.join(cpdir, 'ref', 'sh3.map'))
+    gpath = os.path.join(gwx, 'sh3.exe')
+    g = Image(gpath) if os.path.exists(gpath) else None
+    fails = []
+
+    def check(ok, msg):
+        print('%s %s' % ('ok  ' if ok else 'FAIL', msg))
+        if not ok:
+            fails.append(msg)
+
+    # globals
+    text = [s for s in ref.secs if s[0] == '.text'][0]
+    tdata = ref.d[text[3]:text[3] + text[4]]
+    for va, name in GLOBALS:
+        rs, cs = containing(rmap, va), containing(cmap, va)
+        check(rs == cs and rs[0] == name, '%#x: %s (byte-identical build %s)' % (va, cs, rs))
+        sites = [m.start() for m in re.finditer(re.escape(struct.pack('<I', va)), tdata)]
+        same = sum(1 for o in sites if cp.read(text[1] + o, 4) == struct.pack('<I', va))
+        gsame = sum(1 for o in sites if g and g.read(text[1] + o, 4) == struct.pack('<I', va))
+        check(same == len(sites), '%#x: %d absolute references in .text, %d unchanged in the CP exe, %d in GWX\'s'
+              % (va, len(sites), same, gsame))
+    # the return address
+    fn = containing(cmap, RET_ADDR)
+    check(fn == containing(rmap, RET_ADDR) and 'Action@CGameSim' in fn[0],
+          '%#x in %s at %#x (not moved)' % (RET_ADDR, fn[0], fn[1]))
+    call = cp.read(RET_ADDR - 3, 3)
+    check(call == ref.read(RET_ADDR - 3, 3) and call[0] == 0xff and (g is None or g.read(RET_ADDR - 3, 3) == call),
+          '%#x: the call in front of it (%s) equals the byte-identical build%s' %
+          (RET_ADDR, call.hex(), "'s and GWX's" if g else "'s"))
+    # the block
+    blk = cmap.get(build_cp.GWX_SYMBOL, (None,))[0]
+    check(blk == BLOCK[0], 'g_gwxBlock at %s' % (hex(blk) if blk else None))
+    s = cp.section_at(BLOCK[0])
+    check(s is not None and s[1] <= BLOCK[0] and s[1] + s[2] >= BLOCK[1] and s[5] & 0x80000000 and s[5] & 0x40000000,
+          'section %s covers %#x-%#x, readable and writable' % (s[0] if s else None, BLOCK[0], BLOCK[1]))
+    vs = cp.read(0x63cc02, 6)
+    check(vs != b'1.6B1\0', '0x63cc02 is not "1.6B1": a stray hsie.act refuses to run')
+    if g is None:
+        print('(no GWX sh3.exe at %s: GWX comparisons skipped)' % gpath)
+    dist = configparser.ConfigParser(inline_comment_prefixes=(';',), interpolation=None)
+    dist.optionxform = str
+    dist.read(build_cp.DIST_INI)
+
+    def dist_value(section, key):
+        return dist.get(section, key)
+
+    ini = os.path.join(gwx, 'hsie.ini')
+    if os.path.exists(ini):
+        h = configparser.ConfigParser(inline_comment_prefixes=(';',), interpolation=None)
+        h.read(ini)
+        sec = h['sh3_exe_patches']
+        n = int(sec.get('nParam', '0'))
+        for i in range(1, n + 1):
+            adr = int(sec.get('Adr%d' % i), 0)
+            val = float(sec.get('Val%d' % i))
+            key = INI_KEYS.get(adr)
+            ours = float(dist_value('HSie', key)) if key else None
+            check(key is not None and abs(ours - val) <= 1e-9 + 1e-6 * abs(val),
+                  'hsie.ini Val%d (%#x) = %g; communitypatches.ini [HSie] %s = %s' % (i, adr, val, key, ours))
+    if g is not None:
+        for i, key in enumerate(HSIE_SWITCHES):
+            b = g.read(0x63cf00 + i, 1)[0]
+            ours = dist_value('HSie', key) == '1'
+            check((b == 0xff) == ours or key in NO_EFFECT, 'H.sie switch %d %s: GWX %#04x, ours %d%s'
+                  % (i, key, b, ours, ' (no effect in GWX)' if key in NO_EFFECT else ''))
+        for i, key in enumerate(STIEBLER_SWITCHES):
+            b = g.read(0x63df00 + i, 1)[0]
+            ours = dist_value('Stiebler', key) == '1'
+            check((b == 0xff) == ours, 'Stiebler switch %d %s: GWX %#04x, ours %d' % (i, key, b, ours))
+        for va, (section, key) in SLIDERS.items():
+            v = struct.unpack('<f', g.read(va, 4))[0]
+            check(abs(v - float(dist_value(section, key))) < 1e-6, 'slider %#x %s: GWX %g, ours %s'
+                  % (va, key, v, dist_value(section, key)))
+        for va, want in CONSTANTS.items():
+            v = struct.unpack('<f', g.read(va, 4))[0]
+            check(abs(v - want) < 1e-4, 'constant %#x: GWX %g, GwxCompat::Fill %g' % (va, v, want))
+        v = struct.unpack('<I', g.read(HELD_MARKER[0], 4))[0]
+        check(v == HELD_MARKER[1], 'constant %#x: GWX %#x, GwxCompat::Fill %#x' % (HELD_MARKER[0], v, HELD_MARKER[1]))
+    # bytes of the original sections that differ from the byte-identical build
+    diff_funcs = {}
+    for s in ref.secs:
+        if s[0] == '.rsrc':
+            continue
+        cs = [x for x in cp.secs if x[0] == s[0]]
+        if not cs:
+            continue
+        a = ref.d[s[3]:s[3] + s[4]]
+        b = cp.d[cs[0][3]:cs[0][3] + cs[0][4]]
+        for o in range(min(len(a), len(b))):
+            if a[o] != b[o]:
+                f = containing(rmap, s[1] + o)
+                diff_funcs[(s[0], f[0] if f else '?')] = diff_funcs.get((s[0], f[0] if f else '?'), 0) + 1
+    print('original sections, bytes that differ from the byte-identical build:')
+    for (sec, name), n in sorted(diff_funcs.items()):
+        print('   %-6s %-60s %d' % (sec, name, n))
+    print('%s: %d check(s) failed' % ('INCOMPATIBLE' if fails else 'compatible', len(fails)))
+    return 1 if fails else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

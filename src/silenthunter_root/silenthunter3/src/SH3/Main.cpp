@@ -182,7 +182,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     unsigned frame = 0, width = 0;
     g_Instance = hInstance;
     WORD startDirBuf[MAX_PATH / 2] = { 0 }; char* startDir = (char*)startDirBuf;   // (16-bit first store)
-    GetCurrentDirectoryA(MAX_PATH, startDir); SetCurrentDirectoryA(g_ExeDir.m_path);
+    GetCurrentDirectoryA(MAX_PATH, startDir); SetCurrentDirectoryA(g_ExeDir.m_path); CP_STARTUP(g_ExeDir.m_path);   // (community-patch build: options before the plugins)
     CActLoader* actLoader = new (__FILE__, __LINE__) CActLoader;
 
     // The .act plugins (DLLs in the game directory and its parent) are loaded before

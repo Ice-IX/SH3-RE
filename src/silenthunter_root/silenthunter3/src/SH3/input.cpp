@@ -23,7 +23,7 @@ CActLoader::CActLoader()
             h = _findfirst("*.act", &fd);
             int k = 0;
             do {
-                m_modules[k++] = LoadLibraryA(fd.name);
+                m_modules[k++] = CP_LOAD_ACT(fd.name);   // LoadLibraryA (community-patch build: unless [General] SkipActs names it)
             } while (_findnext(h, &fd) == 0);
             _findclose(h);
         }

@@ -8,6 +8,19 @@
 #include "../FileManager/FileManager.h"
 #include "../Intro/Intro.h"
 
+// Community-patch hooks (branch SH3-Community-Patches, docs/community-patches/PLAN.md).  Only the
+// community-patch build (re/tools/build_cp.py) defines CP_ENABLED; without it the hooks expand to the
+// vanilla code, so the byte-identical build of sh3.exe is unchanged.  They are macros on existing lines
+// because Main.cpp and input.cpp pass __LINE__ to the allocator (no line may move).
+#ifdef CP_ENABLED
+#include "../CommunityPatches/CommunityPatches.h"
+#define CP_STARTUP(exeDir)  CP_STARTUP_IMPL(exeDir)       // WinMain: read communitypatches.ini
+#define CP_LOAD_ACT(name)   CP_LOAD_ACT_IMPL(name)        // CActLoader: honour [General] SkipActs
+#else
+#define CP_STARTUP(exeDir)  ((void)0)
+#define CP_LOAD_ACT(name)   LoadLibraryA(name)
+#endif
+
 // Loads every "*.act" plugin DLL found in the game directory (and its parent)
 // and keeps the module handles.  Created by WinMain.
 class CActLoader {
