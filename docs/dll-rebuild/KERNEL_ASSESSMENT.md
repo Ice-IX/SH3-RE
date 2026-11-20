@@ -547,6 +547,9 @@ ReleaseRenderTarget without a saved camera; DeleteDrawList with an empty list; I
 ColorMask bits and a non-default stencil function; CreateDrawList with VertexProcessing 0x80; the
 sTexture ctor with `load` false, Load with no pixels and with renderTarget set (TEXMGR_EMU_FLAGS=1).
 
+Final coverage over all evidence on the release build (`branchcov.py "cov/f*.jsonl" ...`): the 71
+original functions have 1,251 conditional jumps; 788 ran both ways, 229 one way, 234 never (200 of them in
+`cEngAnswer::Answer`, which is FUNC-EQ by review); our side 1,242 / 787 / 228 / 227.
 Left one-sided, by kind (read side by side, the same test on both sides): `cEngAnswer::Answer` (by
 review, K2: every branch paired by `answer_check.py`); inlined EngAlloc / EngFree tails (size 0, the
 "Memory OK" message); x87 NaN-only branches (`jp` after `fnstsw`); unsigned-conversion fixups after
