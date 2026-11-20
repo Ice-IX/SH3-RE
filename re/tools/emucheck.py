@@ -77,9 +77,18 @@ RET_ADDR = 0x00300000
 STUB_BASE, STUB_SIZE = 0x00400000, 0x00100000
 STUB_DATA = STUB_BASE + 0x00080000
 INTR_BASE = 0x00500000
+IMP_BASE, IMP_SIZE = 0x00600000, 0x00100000    # fake import targets: the IAT slots point here
 NARGS = 12
+MAX_WRITES = 1 << 18        # bytes written outside the stack before a case counts as a timeout
 FIXED = [(STACK_LO, STACK_HI), (RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE),
          (INTR_BASE, INTR_BASE + 0x10000)]
+MAPPED = FIXED + [(IMP_BASE, IMP_BASE + IMP_SIZE)]
+
+
+def imp_target(name):
+    """The fake address an import's IAT slot holds (deterministic by name, the same on both sides)."""
+    import zlib
+    return IMP_BASE + 16 * (zlib.crc32(name.lower().encode()) % (IMP_SIZE // 16))
 
 # --------------------------------------------------------------------------- CRT helpers (x87 code)
 _FTOL2 = bytes.fromhex('83EC0C' 'D97C2408' '668B442408' '660D000C' '668944240A' 'D96C240A' 'DF3C24'
@@ -179,6 +188,8 @@ class Side:
         self._pop = {}
         self._ident = {}
         self.sig_names = None             # set by the runner for the original (signature fallback)
+        # the IAT is not bound (no loader): every slot gets a fake target that names its import
+        self.imp_at = {imp_target(n): 'imp:' + n for n in self.pe.iat.values()}
 
     def extent(self, va):
         i = bisect.bisect_right(self.code_starts, va)
@@ -190,6 +201,9 @@ class Side:
 
     def identity(self, va):
         if va in self._ident:
+            return self._ident[va]
+        if va in self.imp_at:
+            self._ident[va] = frozenset([self.imp_at[va]])
             return self._ident[va]
         ids = set(self.pe.identity(va)) if self.in_image(va) else set()
         if not ids and self.in_image(va) and self.sig_names is not None:
@@ -315,7 +329,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     img = side.image_bytes
     uc.mem_map(side.lo, side.hi - side.lo)
     uc.mem_write(side.lo, img)
-    for lo, hi in FIXED:
+    for lo, hi in MAPPED:
         uc.mem_map(lo, hi - lo)
     uc.mem_write(RET_ADDR, b'\xf4' * PAGE)
     intr_at = {}
@@ -328,7 +342,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
 
     def on_unmapped(uc_, access, addr, size, value, data):
         for page in {addr & ~(PAGE - 1), (addr + max(size, 1) - 1) & ~(PAGE - 1)}:
-            if any(lo <= page < hi for lo, hi in FIXED) or side.lo <= page < side.hi:
+            if any(lo <= page < hi for lo, hi in MAPPED) or side.lo <= page < side.hi:
                 continue
             try:
                 uc_.mem_map(page, PAGE)
@@ -343,6 +357,9 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         v = value & ((1 << (8 * size)) - 1) if size <= 8 else value
         for i in range(min(size, 8)):
             state['writes'][addr + i] = (v >> (8 * i)) & 0xff
+        if len(state['writes']) > MAX_WRITES:
+            state['error'] = 'limit: more than %d bytes written' % MAX_WRITES
+            uc_.emu_stop()
 
     def stub_for(callee_va, ident, ret_addr):
         """Address of the generated stub for one generic call; records the call."""
@@ -400,7 +417,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         if fn_va <= addr < fn_end:
             return
         if state['seq'] > 20000:
-            state['error'] = 'call limit'
+            state['error'] = 'limit: calls'
             uc_.emu_stop()
             return
         ident = side.identity(addr)
@@ -418,7 +435,9 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     uc.hook_add(U.UC_HOOK_MEM_READ_UNMAPPED | U.UC_HOOK_MEM_WRITE_UNMAPPED | U.UC_HOOK_MEM_FETCH_UNMAPPED,
                 on_unmapped)
     uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write)
-    uc.hook_add(U.UC_HOOK_CODE, on_code)
+    # only code outside the function is intercepted (no Python callback per instruction inside it)
+    uc.hook_add(U.UC_HOOK_CODE, on_code, None, 1, fn_va - 1)
+    uc.hook_add(U.UC_HOOK_CODE, on_code, None, fn_end, 0xffffffff)
     esp = STACK_TOP
     frame = struct.pack('<I', RET_ADDR) + b''.join(struct.pack('<I', a) for a in args)
     uc.mem_write(esp, frame)
@@ -431,7 +450,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     try:
         uc.emu_start(fn_va, RET_ADDR, count=opts['max_insns'])
         if state['error']:
-            outcome = 'fault: ' + state['error']
+            outcome = 'timeout' if state['error'].startswith('limit') else 'fault: ' + state['error']
         elif uc.reg_read(X.UC_X86_REG_EIP) != RET_ADDR:
             outcome = 'timeout'
     except U.UcError as e:
@@ -563,8 +582,8 @@ def compare(t, ra, rb, ret_kind, ftol):
         done.update(base + i for i in range(4))
         if None not in da and None not in db:
             xa, xb = (struct.unpack('<I', bytes(d))[0] for d in (da, db))
-            if eq(xa, xb):
-                continue
+            if eq(xa, xb) or (t.orig.in_image(xa) and t.orig_to_new(xa) == xb):
+                continue        # (a stored pointer into the image: compared by name + offset)
             bad.append('0x%08x: original 0x%08x, new 0x%08x' % (base, xa, xb))
         else:
             bad.append('0x%08x: written %s, %s' % (base, 'by the original' if None not in da else 'partly',
@@ -647,6 +666,8 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
             for name, va, vsize, ch, rawp, rawn in s.pe.sections:
                 data = s.pe.raw[rawp:rawp + min(rawn, vsize)]
                 buf[va - s.lo:va - s.lo + len(data)] = data
+            for slot, name in s.pe.iat.items():      # bind the IAT to the fake import targets
+                struct.pack_into('<I', buf, slot - s.lo, imp_target(name))
             s.image_bytes = bytes(buf)
         orig.sig_names = signature_names(new)
         ova, nva, sym, status = find_function(func, orig, new, image)

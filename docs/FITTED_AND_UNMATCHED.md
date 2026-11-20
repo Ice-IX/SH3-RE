@@ -353,7 +353,8 @@ and the number of functions (MATCH / DIFF), counted the same way as in (a):
   FollowPath 1, FreeMove 1 (D), ReportCamera 1, ShocksCollision 3, Spherical 2.
 * **effectmanagers** 1 (1 / 0): LightEffect 1.
 * **envsim** 7 (2 / 5): SEnvMgr 6, ShipWakeRender 1.
-* **kernel** 20 (12 / 8): Kernel 1, Lights 4, Math 3, OTLENG_dx 2, Object 6, TEXMGR_dx 4.
+* **kernel** 16 (12 / 4): Kernel 1, Lights 3, Math 3, OTLENG_dx 2, Object 3, TEXMGR_dx 4 (recounted
+  2026-11-20 against the deduplicated LTCG reports; the earlier 20 (12 / 8) counted stale plain reports).
 * **multiplayer** 63 (60 / 3): PageNetSession 15, GameServer 9, PageModes 5, Replay 3,
   GameClient 3, and 1 or 2 each in 20 other files.
 * **particles** 10 (5 / 5): FastParticleGenerator 4, ParticleGenerator 6.
@@ -449,19 +450,13 @@ wrongly, for example a tie between identical candidates or a relocation or data 
 | 0x10002dc0 | `EvLaunchTorpedo::Action` | EvLaunch.cpp | 425 | 293 |
 | 0x100031e0 | `EvLaunchBomb::Action` | EvLaunch.cpp | 521 | 201 |
 
-**FileManager.dll**: 9, 1,824 bytes.
+**FileManager.dll**: 2, 1,459 bytes (2026-11-20: the seven `IniFile_hi.cpp` rows listed here before came
+from a stale report of a TU that no longer exists; those addresses are MATCH in `IniFile.cpp`).
 
 | address | function | file | size | byte diffs |
 |---|---|---|---|---|
 | 0x10002390 | `CBigFileManager::OpenBigFile` | BigFile.cpp | 749 | 68 |
-| 0x10005250 | `std::_Tree<..>::_Buynode` | IniFile_hi.cpp | 164 | 0 |
-| 0x10005300 | `std::_Tree<..>::_Buynode` | IniFile_hi.cpp | 145 | 0 |
-| 0x100053a0 | `_Tree<..>::const_iterator::operator*` | IniFile_hi.cpp | 12 | 7 |
-| 0x10005760 | EH handler of a `_Buynode` | IniFile_hi.cpp | 10 | 2 |
-| 0x10005a80 | `_Tree<..>::const_iterator::operator++` | IniFile_hi.cpp | 12 | 6 |
-| 0x10005c50 | `_Tree<..>::iterator::operator++` | IniFile_hi.cpp | 12 | 8 |
 | 0x10005dc0 | `CIniFile::CreateIniData` | IniFile.cpp | 710 | 492 |
-| 0x10005dc0 | EH handler of a `_Buynode` (same address as above: a misbinding) | IniFile_hi.cpp | 10 | 1 |
 
 **LipsSync.act**: 3, 1,083 bytes.
 
@@ -552,8 +547,9 @@ and stack-slot differences (`re/docs/particles.md`).
 | 0x10016b50 | `CEvent` vector deleting dtor | StdAfx.cpp | 100 | 82 |
 | 0x100188e0 | `CUnitGroup::ComputeCenterPoint` | Units.cpp | 480 | 168 |
 
-**StateMachine.dll**: 1, `SME::CAction::RegisterAction` 0x10004680 (364 bytes, 0 differing: it
-does not match by binding or relocation, not by its code bytes).
+**StateMachine.dll**: none (2026-11-20). The one DIFF listed here before, `SME::CAction::RegisterAction`
+0x10004680, came from the stale report `_v_u2.json` of a TU that no longer exists; StateMachine.cpp's
+report has it as a MATCH (74/74).
 
 **StateMachineCtl.act**: 8, 1,048 bytes.
 
@@ -588,7 +584,7 @@ does not match by binding or relocation, not by its code bytes).
 | 0x100050d0 | `utl::IntersectSphereWithBB` | Geometry.cpp | 197 | 56 |
 | 0x100051a0 | `utl::IntersectSphereMesh` | Geometry.cpp | 403 | 6 |
 
-DrawLib.dll and property.dll have no unmatched function.
+DrawLib.dll, property.dll and StateMachine.dll have no unmatched function.
 
 **Larger images, per source file** (count of unmatched functions, bytes):
 
@@ -596,11 +592,13 @@ DrawLib.dll and property.dll have no unmatched function.
   VisualDamage.cpp 4 (5,016), Rain.cpp 4 (2,816), ShipWakeRender.cpp 1 (1,304),
   GeneratorControl.cpp 2 (1,029), EnvColors.cpp 3 (569), Float.cpp 1 (560),
   VisualDamageManager.cpp 1 (143), GlobalWind.cpp 1 (61).
-* **Kernel.dll**: 255, 94,836 bytes. Load.cpp 13 (17,828), Object.cpp 50 (17,604),
-  OTLENG_dx.CPP 18 (15,715), Kernel.cpp 80 (14,487), OTLENG_dx_a.cpp 37 (10,007),
-  TEXMGR_dx.CPP 9 (6,893), Math.cpp 21 (6,671), Lights.cpp 13 (2,390), Runtime.cpp 12 (1,513),
-  tga.cpp 1 (1,112), cServer/cServer.cpp 1 (616). Only part of Kernel's ~1,204 functions are
-  annotated yet (`re/docs/kernel.md`).
+* **Kernel.dll**: 73, 50,497 bytes (2026-11-20, the LTCG reports only; the earlier 255 / 94,836
+  counted the plain non-/GL reports and a stale `OTLENG_dx_a` report as well). OTLENG_dx.CPP 18
+  (15,715), Object.cpp 14 (8,886), Load.cpp 2 (8,219), TEXMGR_dx.CPP 8 (6,613), Kernel.cpp 18 (4,482),
+  Math.cpp 7 (3,503), Lights.cpp 3 (1,204), tga.cpp 1 (1,112), cServer/cServer.cpp 1 (616),
+  Runtime.cpp 1 (147). Every game function is annotated except 15 small compiler-emitted ones; the
+  per-function list and the review plan (FUNC-EQ) are in
+  [dll-rebuild/KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md).
 * **SH3Collisions.act**: 119, 55,415 bytes. SH3ColManager.cpp 15 (14,715), ColisionableObject.cpp 22
   (9,163), DamageEffects.cpp 18 (7,329), SH3ZonesCtrl.cpp 24 (6,670), StaticObject.cpp 9 (4,867),
   DamageMessages.cpp 14 (3,427), SH3ZonesProps.cpp 3 (3,292), TerrainCollider.cpp 6 (2,904),

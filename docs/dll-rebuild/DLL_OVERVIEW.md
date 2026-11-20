@@ -11,7 +11,9 @@ not necessarily byte-identical.
   `progress.py`, which counts every report file: StateMachine has a stale copy `_v_u2.json` of its one TU
   (148 annotated in PROJECT_STATUS, really 74, all MATCH); FileManager a stale `IniFile_hi.json`
   (263 -> 232, 9 DIFF -> 2); MessageNet's 124 annotations sit at 111 addresses (ICF folds, not an error);
-  Kernel see KERNEL_ASSESSMENT.md.
+  Kernel see KERNEL_ASSESSMENT.md. *Fixed 2026-11-20 (K0): the stale reports are deleted and `progress.py`
+  skips reports of missing TUs and plain reports of TUs that have an `.ltcg.json`; it now gives these
+  figures (MessageNet's ICF aliases aside).*
 * **STUB**: annotations still marked STUB in the source.
 * **unannotated**: code in the image's own range that no annotation covers (rough scan: Ghidra starts +
   report addresses, padding excluded). Mostly compiler-emitted code (STL instantiations, implicit
@@ -27,7 +29,7 @@ not necessarily byte-identical.
 
 | image | functions | MATCH | DIFF (n / bytes) | STUB | unannotated | pure-source link | GWX patched | notes |
 |---|---|---|---|---|---|---|---|---|
-| Kernel.dll | 569 | 496 | 73 / 50,609 | 0 | 15 small (compiler-emitted) | trial link done (no layout yet) | no | /LTCG; static D3DX 9.0a; see KERNEL_ASSESSMENT.md |
+| Kernel.dll | 569 | 496 | 73 / 50,609 | 0 | 15 small (compiler-emitted) | yes: `build_kernel.py` + `check_dll.py` pass (K0) | no | /LTCG; static D3DX 9.0a; see KERNEL_ASSESSMENT.md |
 | DrawLib.dll | 81 | 81 | 0 | 0 | ~0.1 KB | yes, byte-identical | no | done |
 | property.dll | 86 | 86 | 0 | 0 | 0 | yes, 1 byte (.reloc VirtualSize) | no | done |
 | StateMachine.dll | 74 | 74 | 0 | 0 | ~7 KB STL, static CRT (/MT) | yes, 421 (ICF survivors) | no | done functionally |
@@ -54,6 +56,12 @@ not necessarily byte-identical.
 | SH3Collisions.act | 543 | 424 | 119 / 55,415 | 0 | ~1.5 KB | _src 135,920 (hybrid 674) | yes (H.sie) | native plan: HitDamage (DIFF) or GetDamage (MATCH) |
 | SH3Sim.act | 978 | 715 | 262 / 132,947 + 1 MISSING | 1 | ~4.7 KB | _src 176,263 (hybrid 2,433); the layout's placeholder table for unwritten names is empty | yes (H.sie, Stiebler) | /LTCG (38 of 41 objects); native plan: Reload, Detect, vf42 (DIFF), vf41, obj_Sensor copy ctor (MATCH) |
 | Intro.dll | - | - | - | - | all (~42 KB .text) | no: only `Intro/Intro.h` (the one export `PlayIntro`) | no | not started; static CRT, uses ole32 (video playback); imported by sh3.exe only |
+
+> **NOTE (SH3Collisions.act; user decision 2026-11-20, QUESTIONS.md Q4).** The from-source Kernel.dll has a
+> free layout, so GWX's patched SH3Collisions no longer finds its return-address fingerprint in Kernel's
+> `sObject::Action` (0x1000e8a0) and **H.sie's collision-damage fix silently stops working with GWX's
+> plugins**. It must be **re-verified once our own SH3Collisions is native** (the native plan moves the fix
+> into it; community-patches/PLAN.md).
 
 Not game code, not planned: `sh3.dll` (StarForce), `binkw32.dll` (RAD Bink), `EaxMan.dll` (Creative),
 `msvcr71.dll` / `msvcp71.dll` / `dbghelp.dll` (Microsoft), `Sh3MissionEditor.exe` (the editor), `hsie.act`

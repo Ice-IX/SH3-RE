@@ -3,6 +3,34 @@
 Each question has a recommendation. Background: [KERNEL_ASSESSMENT.md](KERNEL_ASSESSMENT.md),
 [DLL_OVERVIEW.md](DLL_OVERVIEW.md).
 
+## Answers (user decisions, 2026-11-20; binding for the DLL rebuild)
+
+* **Goal.** Kernel.dll, then the other DLLs, built from source alone and **functionally** identical to the
+  original (exports, behaviour, data formats, interfaces / vtables), not byte-identical. Toolchain stays
+  cl 13.10.3077 / link 7.10, LTCG on as in the original (Q3: on).
+* **Q1: yes.** A DIFF function that is functionally reviewed and, where feasible, emulation-tested counts
+  as done, with the new status **FUNC-EQ** (recorded in `re/tools/data/func_eq/<image>.json`, reported by
+  `progress.py` separately from MATCH).
+* **Q2: yes.** The build links the SDK's `d3dx9.lib` (the original's own library). The later toolchain
+  question stays open.
+* **Q4: (b), free layout.** No address-preserving `/ORDER` for Kernel. Accepted consequence: GWX's patched
+  SH3Collisions recognises a return address in Kernel's `sObject::Action` (0x1000e8a0), which no longer
+  matches, so that GWX collision-damage fix silently stops working with GWX's plugins. **This fix must be
+  re-verified once our own SH3Collisions is native** (notes in KERNEL_ASSESSMENT.md, DLL_OVERVIEW.md,
+  community-patches/PLAN.md and STATUS.md).
+* **Q5: yes.** Differential emulation of single ORIGINAL functions (unicorn, from a copy of the original
+  DLL; never the game or a whole binary) is allowed for equivalence tests: `re/tools/emucheck.py`.
+* **Q6: yes.** Byte-identity-only steps (POST, Rich header, phantoms, hint values, IAT order) are not used
+  for functional builds; the hybrid relink and its test stay as the byte-level record.
+* **Q7: keep.** Original game bugs are reproduced and documented, not fixed; fixes come later, switchable.
+* **Q8: yes.** Done 2026-11-20 (package K0): the stale reports were deleted, `progress.py` skips reports
+  whose TU no longer exists and counts an LTCG TU by its `.ltcg.json` only; PROJECT_STATUS.md corrected.
+* **Q10: (b) / (c).** Sound.act: the public sources of the matching libogg / libvorbis version (BSD);
+  Multiplayer.act: the ubi.com online part becomes a graceful stub that keeps LAN play. (Not package K0.)
+* **Q11: yes.** `re/tools/build_kernel.py` keeps the image-specific part in a recipe (`RECIPES`), reusable
+  for SH3Sim.act.
+* Q9 (who tests in game) is unchanged: agents build, the user tests on a copy of the game folder.
+
 **Q1. Does a DIFF function that is functionally reviewed count as done?**
 Proposal: yes, with a new status (for example `FUNC-EQ`) recorded per function with its evidence (the
 fingerprint comparison plus a written side-by-side verdict, as for the 25 sh3.exe functions in

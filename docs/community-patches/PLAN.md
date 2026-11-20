@@ -205,6 +205,13 @@ link from source, or as a hybrid that can take the changed functions):
 | CameraBehavior.act | periscope vibration (moves to the exe instead) | - | none (exe-only) |
 | SH3Sound.act | smoke / Fido speech substitution | SdSpeechCtl::Speak (MATCH) | links fully from source: ready |
 | FileManager.dll | user folder name, NewSection fix | SetUserPath, CIniFile::NewSection (MATCH) | links fully from source: ready |
+**NOTE (2026-11-20, docs/dll-rebuild/QUESTIONS.md Q4): the from-source Kernel.dll uses a free layout.**
+GWX's patched SH3Collisions recognises the collision call path also by a return address inside Kernel's
+`sObject::Action` (low 16 bits 0xe8a0, original placement); with our Kernel.dll that fingerprint no longer
+matches, so **the hsie.collision_damage fix silently stops working with GWX's plugins**. It must be
+**re-verified once our own SH3Collisions is native** (the row above; the native version does not depend on
+Kernel's addresses).
+
 Interface: each rebuilt plugin finds the exe's options and shared state at its initialisation (an export of
 the exe, placed so that it does not move `.rdata`, or a pointer the exe passes through an existing plugin
 call); NULL = an old exe = feature off. No fixed addresses.

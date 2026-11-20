@@ -355,6 +355,26 @@ Install: copy `OUT\sh3.exe` and `OUT\communitypatches.ini` into a copy of the ga
 `d3d9.dll` / `d3d9.ini`, and edit `[Display]` ([RESOLUTION.md](modernization/RESOLUTION.md)); without the
 file the exe is the vanilla game. Not tested in the game yet.
 
+## Kernel.dll from source (functional build)
+
+Kernel.dll is built from source alone and checked against your own original at the interface level
+(functionally identical, not byte-identical; [dll-rebuild/KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md)
+section 8). It needs the toolchain above plus the DirectX 9.0a SDK libraries in `dxsdk_2003\` of the
+tooling folder (`d3d9.lib`, `d3dx9.lib`, the include folder), and `pip install pefile`:
+
+```
+python re\tools\build_kernel.py OUT [--jobs N] [--audit]
+python re\tools\check_dll.py ORIGINAL\Kernel.dll OUT\Kernel.dll --image kernel      (also run by the build)
+python re\tools\emucheck.py SYMBOL --new OUT\Kernel.dll                             (pip install unicorn capstone)
+```
+
+The build writes `OUT\Kernel.dll`, `Kernel.map`, `Kernel.lib` and `check.json`; exit 0 means linked with 0
+unresolved symbols and every check passed (exports and ordinals, imports, exported vftables slot by slot,
+exported data, sections, base). The original is looked for in `vanilla\steam\` (else `GWX\`) of the
+repository root, or `--original`. Functions sit at other addresses than in the original: with GWX's
+patched SH3Collisions.act the H.sie collision-damage fix then no longer applies (QUESTIONS.md Q4). Not
+tested in the game yet.
+
 ## Troubleshooting
 
 * **"not found in <folder>: ..."**: a download is missing or is a different build. Compare its size and

@@ -7,7 +7,7 @@
   * negative checks of check_dll on modified copies of OUR build (never of the original): a swapped
     vftable slot and a changed byte of exported data must each fail.
 
-Takes about a minute.  Skipped when the toolchain, the SDK libraries or the original DLL are missing.
+Takes a few seconds (the /GL compiles are fast; code generation runs in link).  Skipped when the toolchain, the SDK libraries or the original DLL are missing.
 Run: python -m pytest re/tests/test_build_kernel.py
 Environment: RELINK_TMP / RELINK_KEEP (scratch directories, see relinktmp.py); SH3_TOOLS etc. via
 toolpaths.py.

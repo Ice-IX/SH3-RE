@@ -1,0 +1,9 @@
+{
+ "1000bac0": {
+  "evidence": [
+   "emucheck 2026-11-20: 200 cases (seed 1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different"
+  ],
+  "symbol": "?GetBezierCoefs@@YAXAAUQuat@@MMMM@Z"
+ },
+ "_doc": "FUNC-EQ (user decision 2026-11-20, docs/dll-rebuild/QUESTIONS.md Q1): DIFF functions of Kernel.dll that are functionally equal to the original. Key: the original address (8 hex digits). Entry: {\"symbol\": decorated name, \"evidence\": [lines]} with at least one line 'review <date> <package>: <verdict, what was compared>' (side-by-side reading as in FITTED_AND_UNMATCHED.md section B) and/or 'emucheck <date>: ...' (re/tools/emucheck.py --record writes that line; only on a pass with inputs that reach the function's paths). progress.py reports these on a FUNC-EQ line, separately from MATCH; an entry whose function became a MATCH should be removed."
+}

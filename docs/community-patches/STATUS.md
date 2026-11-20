@@ -252,3 +252,8 @@ Tycho / GWX
 - stiebler.cam_ship hooks a function that is not byte-matched yet (CMisUnitsConfig::UpdateAirStrikes, DIFF);
   reviewed by hand.
 - No exports: future native plugins will need a layout-neutral way to find the options (PLAN.md section 1).
+- **With the from-source Kernel.dll (free layout, docs/dll-rebuild/QUESTIONS.md Q4) the H.sie collision-damage
+  fix (hsie.collision_damage) silently stops working with GWX's SH3Collisions**: GWX's hook also checks a
+  return address inside the original Kernel's `sObject::Action` (0x1000e8a0). Use the original Kernel.dll
+  while relying on that fix; it must be re-verified once our own SH3Collisions is native (PLAN.md, native-DLL
+  plan).

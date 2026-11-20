@@ -5,6 +5,14 @@ source alone with the current toolchain (cl 13.10.3077 / link 7.10.3077, `/GL` +
 **functionally** identical to the original: same exports, behaviour, data formats and the class / vtable
 layouts the other modules use. Byte identity is no longer required.
 
+> **NOTE (user decision 2026-11-20, QUESTIONS.md Q4: free layout).** The functional build has no
+> address-preserving `/ORDER`, so `sObject::Action` no longer sits at 0x1000e7e0 and GWX's patched
+> SH3Collisions' return-address fingerprint (0x1000e8a0, section 3) does not match: **H.sie's collision-damage
+> fix silently stops working with GWX's plugins** (no crash). This fix must be **re-verified once our own
+> SH3Collisions is native** (community-patches/PLAN.md, the native-DLL plan).
+
+Build and check tools exist since package K0: [section 8](#8-how-to-build-and-check).
+
 Short answer: **a pure-source `Kernel.dll` already links today** (trial link below: 0 unresolved symbols,
 no original byte, the same 637 exports with the same ordinals, the same imports, all 38 exported vftables
 slot-for-slot the same functions). What is left is to *prove* the behaviour of the 73 non-matching
@@ -29,7 +37,10 @@ That figure counts most TUs twice: `progress.py kernel` adds both the plain sh3m
 compiled without /GL, not the real codegen) and the LTCG report (`<TU>.ltcg.json`) of the same TU, plus a
 stale `OTLENG_dx_a.ltcg.json` of a TU file that no longer exists. The 5 Kernel CONFLICTs also come from
 the stale plain reports. The real figures are below (569 annotated). The same kind of stale duplicate
-inflates StateMachine and FileManager (see [DLL_OVERVIEW.md](DLL_OVERVIEW.md)).
+inflates StateMachine and FileManager (see [DLL_OVERVIEW.md](DLL_OVERVIEW.md)). *Fixed 2026-11-20 (K0):*
+the stale reports are deleted, `progress.py` skips a report whose TU no longer exists and counts a TU with an
+`.ltcg.json` by that report only; the shared Kernel reports were refreshed (ltcgmatch over the ten TUs,
+sh3match for cServer): `progress.py kernel` = 496/569 MATCH, 0 CONFLICTs.
 
 ## 2. Per-function status
 
@@ -241,7 +252,9 @@ Item by item:
     depths (`esp+0x1ac`, `esp+0x1c0`) across Kernel's frames. sObject::Action is a MATCH, so its frame is
     right; but it must sit at an address ending in 0xe7e0 (mod 0x10000). With the trial link it does not, so
     with GWX's plugins that one fix would silently stop applying (no crash). The native plan moves this fix
-    into our own SH3Collisions, which removes the dependence (QUESTIONS.md Q4).
+    into our own SH3Collisions, which removes the dependence (QUESTIONS.md Q4). **Decided 2026-11-20: free
+    layout (Q4 b); the GWX fix stops with the from-source Kernel and must be re-verified once our own
+    SH3Collisions is native.**
 
 ## 4. Build design
 
@@ -351,6 +364,83 @@ for the pure code"; plus the user's in-game test.
 
 * `progress.py kernel` double-counts (plain + LTCG reports) and includes the stale `OTLENG_dx_a.ltcg.json`;
   the 5 CONFLICTs come from the stale plain reports. The shared `re/progress/kernel` reports date from
-  2026-11-04; a fresh run gives 496 MATCH (sTexture::Update is now a MATCH).
+  2026-11-04; a fresh run gives 496 MATCH (sTexture::Update is now a MATCH). *Fixed 2026-11-20 (K0), see
+  section 1.*
 * kernel.md "The third-party range is D3DX9" still says the library is a 9.0c release; the later section
   "DirectX 9.0a SDK: the matching library" corrects it (9.0a, the one in `E:\tools\dxsdk_2003`).
+
+## 8. How to build and check
+
+(Package K0, 2026-11-20.) Three tools, all reading the original only as data:
+
+**Build.** `python re/tools/build_kernel.py OUT [--jobs N] [--audit] [--no-check] [--keep-objs]` compiles the
+ten game TUs exactly as ltcgmatch does (build.json `flags` + `ltcg_flags` /GL) and cServer with its own
+build.json (non-/GL), and links `link /DLL /LTCG /OPT:REF /OPT:ICF /BASE:0x10000000 /NODEFAULTLIB` with the
+SDK's `d3d9.lib` / `d3dx9.lib`, VC7.1 `msvcrt.lib` / `oldnames.lib` and the PSDK libraries (section 4.2; no
+/ORDER, no POST). Output: `OUT\Kernel.dll`, `Kernel.map`, `Kernel.lib` (import library), `link.log`,
+`check.json`. Exit 0 = linked with 0 unresolved and every check passed; 1 = a check failed; 2 = compile /
+link failed. `--audit` also runs `kernel_audit.py` on the result. The image-specific part is
+`RECIPES['kernel']` (Q11). A full build takes a few seconds (the /GL compiles are fast; code generation
+runs in link). Result 2026-11-20: link rc 0, 0 unresolved, check PASS.
+
+**Interface check.** `python re/tools/check_dll.py ORIGINAL NEW [--image kernel] [--verbose] [--json F]`
+(called by build_kernel.py): ImageBase / Machine / DLL flag / Subsystem; section names, order and
+characteristics; exports by name with the same ordinal and code/data kind; imports per DLL; every
+exported `??_7` vftable slot by slot by function identity (ours by the link map, the original by its
+exports, the re/progress reports and import thunks); every other exported data item byte by byte over its
+extent, pointer fields (a `.reloc` entry) by target name + offset. Result 2026-11-20: 637/637 exports
+(ordinals equal), 93/93 imports, 38 vftables / 458 slots equal, 71 data items equal; 0 failures. It is
+generic (any game DLL whose build writes a map; `--image` names the original from that image's reports).
+
+**Tests.** `re/tests/test_build_kernel.py` (build + check in a private RELINK_TMP directory; negative cases:
+a swapped vftable slot and a changed data byte in a copy of our build must fail) and
+`re/tests/test_emucheck.py`.
+
+### 8.1 Differential emulation (`re/tools/emucheck.py`; Q5)
+
+`python re/tools/emucheck.py FUNC --new OUT\Kernel.dll [--cases N] [--seed S] [--args SPEC] [--ftol REL]
+[--record]` copies the original DLL to a temporary directory, maps both images (as data) into separate
+unicorn x86-32 instances and runs **one function** of each, from its entry until it returns, on the same
+generated inputs; FUNC is the decorated symbol or the original address. The docstring has the details;
+the essentials:
+
+* Inputs: registers and 12 stack dwords whose default class is a value that is both a valid pointer and a
+  float in +-[0.125, 8), and lazily mapped memory with deterministic content (pointers chase into more
+  generated memory). `--args` sets per-argument classes (`p`, `f:LO:HI`, `i:LO:HI`, `x`, `z`, `k:V`), e.g.
+  `--args p,p,i:0:64` for a byte count. x87 control word 0x027f (`--fpcw`).
+* Calls out of the function are not executed: each is recorded (callee name, stack arguments, ecx/edx by
+  convention) and returns a deterministic value; the IAT is bound to fake per-name targets. CRT helpers
+  (`__ftol2`, `_ftol`, `__chkstk`, `__security_check_cookie`, `floor`, `ceil`, the `_CI*` x87 helpers)
+  are emulated for real.
+* Compared: outcome, return value (kind from the decorated name), callee-saved registers, esp delta, x87
+  depth, the final bytes written outside the stack (image addresses and stored image pointers translated
+  by name + offset), and the call trace. `--ftol` accepts float differences up to a relative bound
+  (counted as "close").
+* Results 2026-11-20 on the Math TU (60 cases each): every MATCH function compares equal except
+  `copyoverlap` / `shiftright` (their count argument needs `--args ...,i:0:64`; then equal); the DIFF
+  functions SetRotation, PointInsideTriangleQuad, PointInsideExtendedTriangleQuad, GetBezierCoefs and
+  sBiCubicEvaluator::SetTriangle compare equal; sBiCubicEvaluator::EvalY differs in the last bits of
+  float results (x87 spill precision; 39 of 200 cases exact, all 200 within `--ftol 1e-5`, 4 outside
+  1e-6: to be judged in review K3); ComputeMeshNormals needs argument specs (its loops run on generated
+  counts). Negative test: an fmul turned into fadd in a copy of our VectorialProduct is found. Runtime
+  TU (20 cases, partial run): the constructors / list functions compare equal once stored vftable and
+  global pointers are compared by name; list walkers (FindSubObjectByID, sHashTable::Find, ...) time out
+  on generated memory and need hand-made inputs. First FUNC-EQ entry: `GetBezierCoefs` (200 cases equal).
+* Status: `--record` (only for a DIFF function, only when it passes) adds an emucheck evidence line to
+  `re/tools/data/func_eq/kernel.json`; review packages add their written verdict to the same entry
+  (`"evidence": ["review ...", "emucheck ..."]`). `progress.py kernel` reports those functions on a
+  **FUNC-EQ** line, separately from MATCH. FUNC-EQ needs a review verdict and/or an emucheck pass with
+  inputs that reach the function's paths (check the written-bytes / calls figures it prints: a run that
+  writes nothing and calls nothing tested little).
+
+**Limits.** Callees are stubs, so only the function's own logic is compared; a callee inlined on one side
+only, or calls in another order, show as call-trace differences that need reading. D3D / COM / virtual
+calls are recorded call traces only; their effects (device state, returned objects) are not modelled, and
+an indirect callee's stack-pop count is unknown (`--pop ADDR=N`). LTCG custom register conventions of
+static callees are not recorded (stack arguments and ecx/edx by name only). Stack stores and pointers into
+the stack are not compared (frame layout). No aliasing between argument buffers is generated. Loops over
+linked structures or generated counts can time out (both sides timing out is not a difference; it tests
+nothing) and Python-side page generation makes such runs slow. x87 is QEMU softfloat: 80-bit, the same
+for both sides, so precision differences of spills (80-bit register vs 32/64-bit memory) are real
+differences of the code and show up as "close" with `--ftol`; fsin/fcos are host approximations, the
+same on both sides.

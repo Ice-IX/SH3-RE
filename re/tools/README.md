@@ -54,7 +54,7 @@ Environment variables used throughout:
 |---|---|
 | `sh3match.py` | **Core.** Compiles one reconstructed TU exactly as the original build did, binds the annotations to compiled functions, verifies them and writes `re/progress/<image>/<tu>.json`. |
 | `ltcgmatch.py` | **Core.** Matcher for the /GL images (Kernel.dll, SH3Sim.act): links the TUs /LTCG into a scratch DLL and verifies the generated functions. |
-| `progress.py` | **Core.** TOTAL match counts per image, matches that depend on pinned FITTED devices, the share of .text built from source, CONFLICT/ALIAS lines. |
+| `progress.py` | **Core.** TOTAL match counts per image, matches that depend on pinned FITTED devices, FUNC-EQ functions (data/func_eq), the share of .text built from source, CONFLICT/ALIAS lines. Skips stale reports (TU gone) and plain reports of TUs with an .ltcg.json. |
 | `buildtus.py` | **Core.** Compiles every sh3.exe TU into `build\tus` (`BUILDTUS_OUT`) for the relink and the from-source link. |
 | `match.py` | **Core** library. Byte and relocation matcher used by sh3match (`match_object`, `show_diff`); its old stand-alone command line is obsolete. |
 | `cc.py` | **Core** helper. Toolchain include paths and a plain cl compile. |
@@ -397,6 +397,9 @@ checks and source-variant runners.
 
 | Tool | Purpose |
 |---|---|
+| `build_kernel.py` | **Core.** Functional from-source build of Kernel.dll (/GL TUs + cServer, link /LTCG with the SDK and CRT libraries, no /ORDER), then `check_dll.py` against the original; recipe-based for later /LTCG images. |
+| `check_dll.py` | **Core.** Interface check of a from-source DLL against the original: exports + ordinals, imports, exported vftables slot by slot, exported data, sections, base. Generic. |
+| `emucheck.py` | Differential emulation (unicorn) of one function: the original's (from a copy of the DLL) against ours on generated inputs; compares returns, memory writes, call traces. `--record` adds FUNC-EQ evidence. |
 | `kernel_audit.py` | Logic-audit fingerprints of non-matching functions. |
 | `kernel_constcheck.py` | Float/double constants of relinked functions vs original. |
 | `kernel_mapcheck.py` | Relink map against the original addresses. |
@@ -584,6 +587,7 @@ as the record of those passes.
 - `data/`: committed data that tools read.
   - `data/sh3exe_build/`: the recorded public build.
   - `data/pinned_matches/`: matches that depend on large FITTED devices (read by progress.py).
+  - `data/func_eq/`: DIFF functions recorded as functionally equal (FUNC-EQ: review and/or emucheck evidence; read by progress.py).
   - `data/bogus_starts/`, `data/extra_starts/`: function-start corrections.
 - `*.json` and `*.txt` next to the tools: inputs or recorded results of single experiments (ICF wants and targets, menubase pads).
 - `msi_dump.ps1`, `msi_extract_map.ps1`: PowerShell aids for inspecting .msi databases.

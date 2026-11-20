@@ -156,25 +156,30 @@ image: the "survey" column is the rough function count from `re/docs/act-plugins
 about +/-25 %, CRT included) or the image's own doc. "Pinned" counts the matches that need a large
 FITTED device; only `sh3exe` keeps such a list. "Relink" is the last differing-byte figure recorded
 in the image's test or doc. It is not re-run for this page, so treat it as *as recorded*.
+Since 2026-11-20 `progress.py` skips reports whose TU source no longer exists and counts a /GL TU
+once, by its `.ltcg.json`; this corrected kernel (1,009 / 754 before), statemachine (148 / 147) and
+filemanager (263 / 254). A DIFF function recorded as functionally equal (reviewed and/or
+emulation-tested, `re/tools/data/func_eq/<image>.json`) stays a DIFF here; `progress.py` lists it on a
+separate **FUNC-EQ** line (so far kernel 1: `GetBezierCoefs`, emulation-tested; MATCH + FUNC-EQ 497/569).
 
 | image | file | annotated | MATCH | DIFF | MATCH bytes | DIFF bytes | survey | relink as recorded (differing bytes) | doc |
 |---|---|---|---|---|---|---|---|---|---|
 | sh3exe | sh3.exe | 3,970 | 3,945 (12 pinned) | 25 | 1,034,323 | 94,426 | | from source: 538 `.rdata` + 51,211 `.text` (above); hybrid 951 | [sh3exe-link.md](../re/docs/sh3exe-link.md) |
 | drawlib | DrawLib.dll | 81 | 81 | 0 | 6,843 | 0 | | **0 (byte-identical)** | [drawlib.md](../re/docs/drawlib.md) |
 | property | property.dll | 86 | 86 | 0 | 9,364 | 0 | | 1 (`.reloc` VirtualSize) | [property.md](../re/docs/property.md) |
+| statemachine | StateMachine.dll | 74 | 74 | 0 | 5,970 | 0 | | 421 | [statemachine.md](../re/docs/statemachine.md) |
 | missionengine | MissionEngine.dll | 21 | 20 | 1 | 4,477 | 309 | | 137 (all in GetInGameTime) | [missionengine.md](../re/docs/missionengine.md) |
 | movietex | movietex.act | 31 | 30 | 1 | 3,113 | 3,196 | 39 | 50 (all in Action) | [movietex.md](../re/docs/movietex.md) |
-| statemachine | StateMachine.dll | 148 | 147 | 1 | 11,576 | 364 | | 421 | [statemachine.md](../re/docs/statemachine.md) |
 | bezierwaypoint | BezierWaypoint.act | 50 | 48 | 2 | 3,692 | 352 | ~65 | 857 | [bezierwaypoint.md](../re/docs/bezierwaypoint.md) |
 | messagenet | MessageNet.dll | 124 | 122 | 2 | 5,628 | 1,418 | | bound 7,463 | [messagenet.md](../re/docs/messagenet.md) |
 | anim | anim.act | 68 | 66 | 2 | 4,596 | 1,783 | ~88 | 3,220 | [anim.md](../re/docs/anim.md) |
+| filemanager | FileManager.dll | 232 | 230 | 2 | 24,347 | 1,459 | | 595 | [filemanager.md](../re/docs/filemanager.md) |
 | lipssync | LipsSync.act | 132 | 129 | 3 | 10,462 | 1,083 | ~101 | 10,665 | [lipssync.md](../re/docs/lipssync.md) |
 | eventcamera | EventCamera.act | 88 | 84 | 4 | 6,930 | 3,657 | ~99 | 11,495 | [eventcamera.md](../re/docs/eventcamera.md) |
 | cameramanager | CameraManager.act | 62 | 55 | 7 | 4,946 | 213 | ~86 | 4,513 | [cameramanager.md](../re/docs/cameramanager.md) |
 | camerabehavior | CameraBehavior.act | 380 | 373 | 7 | 35,860 | 2,826 | ~461 | hybrid 0; from source 58,916 | [camerabehavior.md](../re/docs/camerabehavior.md) |
 | statemachinectl | StateMachineCtl.act | 159 | 151 | 8 | 14,244 | 1,048 | ~201 | 23,644 | [statemachinectl.md](../re/docs/statemachinectl.md) |
 | particles | Particles.act | 48 | 40 | 8 | 18,170 | 16,418 | ~73 | 41,966 | [particles.md](../re/docs/particles.md) |
-| filemanager | FileManager.dll | 263 | 254 | 9 | 26,945 | 1,824 | | 595 | [filemanager.md](../re/docs/filemanager.md) |
 | sh3sound | SH3Sound.act | 192 | 182 | 10 | 23,276 | 10,287 | ~238 | 45,873 | [sh3sound.md](../re/docs/sh3sound.md) |
 | multiplayer | Multiplayer.act | 1,134 | 1,119 | 15 | 118,681 | 4,543 | ~2,300 | hybrid 1,165; from source 185,216 | [multiplayer.md](../re/docs/multiplayer.md) |
 | utils | Utils.dll | 201 | 186 | 15 | 17,955 | 7,423 | ~185 | 7,338 | [utils.md](../re/docs/utils.md) |
@@ -183,8 +188,8 @@ in the image's test or doc. It is not re-run for this page, so treat it as *as r
 | sh3controllers | SH3Controllers.act | 575 | 535 | 40 | 46,259 | 25,011 | ~661 | hybrid 813; from source 112,697 | [sh3controllers.md](../re/docs/sh3controllers.md) |
 | sound | Sound.act | 229 | 188 | 41 | 17,762 | 12,856 | ~510 | hybrid 3,734; from source 145,205 | [sound.md](../re/docs/sound.md) |
 | envsim | EnvSim.act | 318 | 264 | 54 | 35,070 | 39,710 | ~368 | hybrid 563; from source 105,870 | [envsim.md](../re/docs/envsim.md) |
+| kernel | Kernel.dll | 569 | 496 | 73 | 57,700 | 50,497 | 1,204 (Ghidra) | hybrid 410; default 109,348; functional from source: checks pass (`build_kernel.py`) | [kernel.md](../re/docs/kernel.md), [KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md) |
 | sh3collisions | SH3Collisions.act | 543 | 424 | 119 | 29,476 | 55,415 | ~645 | hybrid 674; from source 135,920 | [sh3collisions.md](../re/docs/sh3collisions.md) |
-| kernel | Kernel.dll | 1,009 | 754 | 255 | 74,203 | 94,836 | 1,204 (Ghidra) | hybrid 410; default 109,348 | [kernel.md](../re/docs/kernel.md) |
 | sh3sim | SH3Sim.act | 978 | 715 | 263 (1 MISSING) | 53,955 | 132,947 | ~1,067 | hybrid 2,433; from source 176,263 | [sh3sim.md](../re/docs/sh3sim.md) |
 
 Notes:
@@ -192,8 +197,8 @@ Notes:
 * A hybrid relink residue (blobs plus spliced code) does not measure how much is reconstructed. A
   hybrid that is byte-identical can still consist mostly of original bytes. The *from source*
   figures (where a `_src` layout exists) and the MATCH counts are the measure.
-* `progress.py` reports CONFLICTs (one name bound to two addresses) for five images: kernel 5,
-  multiplayer 7, sh3collisions 7 and sound 2. Most of them are pairs of byte-identical functions
+* `progress.py` reports CONFLICTs (one name bound to two addresses) for three images:
+  multiplayer 7, sh3collisions 7 and sound 2 (kernel's 5 came from stale reports, gone since 2026-11-20). Most of them are pairs of byte-identical functions
   (constructors, deleting destructors, ICF twins) that two TUs bind crosswise. sh3exe has 0.
 * `Kernel.dll`'s game objects were built with `/GL` and linked with `/LTCG`, and so were 38 of
   `SH3Sim.act`'s 41 C++ objects. Their functions are matched with `re/tools/ltcgmatch.py`
