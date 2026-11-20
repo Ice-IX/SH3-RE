@@ -10,13 +10,22 @@
   2. source path: the original build compiled from e:\ubi_projects\silenthunter_root (some headers'
      __FILE__ strings spell it out), so E:\ubi_projects must lead to this clone's src\ folder: a
      junction on an existing E: drive, or a temporary `subst E:` of a folder inside -Tools.
-  3. build: re\tools\build_sh3exe.py compiles all 159 translation units and links sh3.exe into -Out,
-     then prints its SHA-256.
+  3. build (-Mode, default cp+mod on this branch): re\tools\build_cp.py builds the community patches and
+     the modernization (resolution / UI scaling) into sh3.exe in -Out, with communitypatches.ini next to it,
+     and checks the GWX-DLL compatibility (re\tools\check_cp_compat.py). It first builds the byte-identical
+     sh3.exe as its reference. -Mode vanilla runs only re\tools\build_sh3exe.py: the byte-identical 1.4b
+     sh3.exe, compared with the recorded reference hash.
 
 .PARAMETER Installers   folder holding the downloads (searched recursively, matched by size and SHA-256)
 .PARAMETER VS2003       the Visual Studio .NET 2003 disc (mounted ISO / copy); only Vc7\atlmfc is used
 .PARAMETER Tools        the tooling folder (default: <repo>\tools)
-.PARAMETER Out          the output folder (default: <repo>\build\sh3exe)
+.PARAMETER Mode         what to build: cp+mod (default: community patches + modernization), cp (community
+                        patches only), mod (modernization only), vanilla (the byte-identical 1.4b sh3.exe)
+.PARAMETER Out          the output folder (default: <repo>\build\sh3exe for vanilla, <repo>\build\sh3exe_<mode>
+                        otherwise, e.g. build\sh3exe_cp_mod)
+.PARAMETER NoGwxCompat  cp / cp+mod: build without the TEMPORARY GWX-DLL compatibility layout (then GWX's
+                        patched plugins must not be used; docs/community-patches/PLAN.md)
+.PARAMETER NoLaa        cp / mod / cp+mod: leave out the large-address-aware (4 GB) flag
 .PARAMETER GameExe      your own installed sh3.exe: only its icon is taken (the game's art is not in the repo)
 .PARAMETER NoIcon       build without the icon (sh3.exe then differs in .rsrc and its size fields)
 .PARAMETER SkipSetup    use an existing tooling folder as it is
@@ -27,13 +36,17 @@
 .PARAMETER ClTmp        root of cl's private TMP folders (at most 20 characters; default <Tools>\t, else
                         E:\t on the subst drive, else E:\sh3_cltmp)
 .PARAMETER SetupOnly    stop after the setup and the toolchain check
-.PARAMETER NoRich       keep the Rich header link writes (default: the FITTED post-link step writes the
-                        recovered entries of the original link; docs/BUILDING.md)
+.PARAMETER NoRich       vanilla only: keep the Rich header link writes (default: the FITTED post-link step
+                        writes the recovered entries of the original link; docs/BUILDING.md)
 .PARAMETER AllowPathMismatch  build even when E:\ubi_projects cannot be made (other __FILE__ strings:
                         the image is not byte-identical)
 #>
 [CmdletBinding()]
 param(
+    [ValidateSet('cp+mod', 'cp', 'mod', 'vanilla')]
+    [string]$Mode = 'cp+mod',
+    [switch]$NoGwxCompat,
+    [switch]$NoLaa,
     [string]$Installers,
     [string]$VS2003,
     [string]$Tools,
@@ -53,7 +66,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $Repo = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Tools) { $Tools = Join-Path $Repo 'tools' }
-if (-not $Out) { $Out = Join-Path $Repo 'build\sh3exe' }
+if (-not $Out) {
+    if ($Mode -eq 'vanilla') { $Out = Join-Path $Repo 'build\sh3exe' }
+    else { $Out = Join-Path $Repo ('build\sh3exe_' + ($Mode -replace '\+', '_')) }
+}
 $Data = Join-Path $Repo 're\tools\data\sh3exe_build'
 $MsiX = Join-Path $Repo 're\tools\msiextract.py'
 $Tools = [System.IO.Path]::GetFullPath($Tools)
@@ -269,8 +285,15 @@ try {
     $env:BUILDTUS_OUT = Join-Path $Out 'tus'
     $env:SH3MATCH_TMP = Join-Path $Out 'tmp'
     New-Item -ItemType Directory -Force $Out | Out-Null
-    $bargs = @((Join-Path $Repo 're\tools\build_sh3exe.py'), $Out, '--jobs', "$Jobs")
-    if ($NoRich) { $bargs += '--no-rich' }
+    if ($Mode -eq 'vanilla') {
+        $bargs = @((Join-Path $Repo 're\tools\build_sh3exe.py'), $Out, '--jobs', "$Jobs")
+        if ($NoRich) { $bargs += '--no-rich' }
+    } else {
+        $bargs = @((Join-Path $Repo 're\tools\build_cp.py'), $Out, '--jobs', "$Jobs", '--mode', $Mode)
+        if ($NoGwxCompat) { $bargs += '--no-gwx-compat' }
+        if ($NoLaa) { $bargs += '--no-laa' }
+        if ($NoRich) { Say 'WARNING: -NoRich only applies to -Mode vanilla; ignored' }
+    }
     if ($NoIcon) {
         $bargs += '--no-icon'
     } else {
@@ -283,7 +306,8 @@ try {
         }
         $bargs += @('--icon', $ico)
     }
-    Say 'building (159 translation units, then the link) ...'
+    if ($Mode -eq 'vanilla') { Say 'building the byte-identical sh3.exe (159 translation units, then the link) ...' }
+    else { Say "building sh3.exe, mode $Mode (first the byte-identical reference, then the patched build) ..." }
     Invoke-Py @bargs
 } finally {
     if ($madeJunction) { cmd.exe /c rmdir "$madeJunction" | Out-Null }
@@ -294,6 +318,17 @@ $exe = Join-Path $Out 'sh3.exe'
 $h = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLower()
 Say "sh3.exe: $exe"
 Say "SHA-256: $h"
+if ($Mode -ne 'vanilla') {
+    if ($Mode -ne 'mod' -and -not $NoGwxCompat) {
+        $env:SH3_TOOLS = $Tools
+        $env:SH3_ROOT = $Repo
+        Invoke-Py (Join-Path $Repo 're\tools\check_cp_compat.py') $Out
+    }
+    $ini = Join-Path $Out 'communitypatches.ini'
+    if (Test-Path $ini) { Say "communitypatches.ini (GWX settings): $ini - copy it next to sh3.exe (no ini = vanilla behaviour)" }
+    Say 'install: sh3.exe + communitypatches.ini into a COPY of the game folder (docs/community-patches/STATUS.md, docs/modernization/RESOLUTION.md)'
+    exit 0
+}
 $exp = Get-Content -Raw (Join-Path $Data 'expected.json') | ConvertFrom-Json
 $want = $(if ($NoIcon) { $exp.sha256_no_icon } else { $exp.sha256 })
 if ($NoRich) { Say 'built with -NoRich: link''s own Rich header (not comparable with the reference hash)' }

@@ -141,6 +141,16 @@ by Windows Installer as full administrative images (`msiexec /a <msi> /qb TARGET
 build.cmd -Installers D:\sh3-installers -VS2003 F:\ -GameExe "C:\Games\Silent Hunter III\sh3.exe"
 ```
 
+**What it builds (`-Mode`).** On this branch the default is `-Mode cp+mod`: the community patches plus the
+modernization (resolution and UI scaling) through `re\tools\build_cp.py`, into `build\sh3exe_cp_mod\`
+with `communitypatches.ini` next to `sh3.exe`, followed by the GWX-DLL compatibility check. The other
+modes: `-Mode cp` (community patches only), `-Mode mod` (modernization only) and `-Mode vanilla` (only
+`re\tools\build_sh3exe.py`: the byte-identical 1.4b `sh3.exe`, compared with the recorded reference hash;
+the steps below describe that build, which every other mode also runs first as its reference).
+`-NoGwxCompat` and `-NoLaa` pass `--no-gwx-compat` / `--no-laa` to `build_cp.py`; `-NoRich` applies to
+`-Mode vanilla` only. Once the toolchain is unpacked, later runs need only
+`build.cmd -SkipSetup -GameExe <your sh3.exe>`.
+
 The steps:
 
 1. **Setup.** The script verifies the installers by SHA-256. It then unpacks:
@@ -258,8 +268,9 @@ python re\tools\build_cp.py OUT (--icon sh3.ico | --no-icon) [--jobs N] [--no-gw
 python re\tools\check_cp_compat.py OUT [--gwx <GWX game folder>]
 ```
 
-**Environment.** `build.cmd` does not run this build. Set it up as for `build_sh3exe.py` without the
-script (see "Usage" above): the tooling folder unpacked by `build.cmd -SetupOnly`; the variables
+**Environment.** `build.cmd` runs this build by default (`-Mode cp+mod`, or `-Mode cp` / `-Mode mod`; see
+"Usage") and sets the environment up itself. To run `build_cp.py` by hand, set it up as for
+`build_sh3exe.py` without the script: the tooling folder unpacked by `build.cmd -SetupOnly`; the variables
 `SH3_TOOLS` (the tooling folder), `SH3_ROOT` (the clone) and `SH3_UBI` (`E:\ubi_projects`); the path
 `E:\ubi_projects` leading to the clone's `src\` (for example `mklink /J E:\ubi_projects <clone>\src`, or
 the `subst` form described in "The drive letter E:"; `build.cmd` removes its own junction at the end); and

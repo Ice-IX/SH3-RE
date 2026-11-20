@@ -45,7 +45,8 @@ The full list of what is implemented, what lives in the plugins and what is not 
 | branch | builds | result |
 |---|---|---|
 | `main` | `build.cmd` (`re/tools/build_sh3exe.py`) | the byte-identical `sh3.exe` 1.4b (SHA-256 `9914dace...`, see [docs/BUILDING.md](docs/BUILDING.md)) |
-| `SH3-Community-Patches` (this one) | `re/tools/build_cp.py` | a community-patch `sh3.exe`: **not** byte-identical to any shipped exe |
+| `SH3-Community-Patches` | `re/tools/build_cp.py` | a community-patch `sh3.exe`: **not** byte-identical to any shipped exe |
+| `SH3-Modernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_cp.py --mode cp+mod`; `-Mode vanilla` = the byte-identical build) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)) |
 
 All community-patch code is behind the build-time define `CP_ENABLED` (new code lives in its own folder,
 `src/silenthunter_root/silenthunter3/src/CommunityPatches/`; existing files only get hook calls). Built
@@ -66,8 +67,9 @@ Reports of what works and what does not are welcome.
 1. **Prerequisites:** the 2003 Microsoft toolchain, Python and your own game icon, exactly as for the
    byte-identical build: [docs/BUILDING.md](docs/BUILDING.md). Run `build.cmd -SetupOnly ...` once to
    unpack the toolchain (or a full `build.cmd` run), and make the icon with
-   `python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`. `build.cmd` does not run the community-patch
-   build, so set up its environment yourself (the `SH3_*` variables and the `E:\ubi_projects` path):
+   `python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`. On `SH3-Modernization`, `build.cmd` runs the
+   community-patch + modernization build by default (`-Mode cp+mod`) and sets up its environment itself;
+   to run `build_cp.py` by hand, set up the `SH3_*` variables and the `E:\ubi_projects` path:
    [docs/BUILDING.md, "Community-patch build"](docs/BUILDING.md#community-patch-build-branch-sh3-community-patches).
 2. **Build:**
 
@@ -193,7 +195,7 @@ unpacks them into one tooling folder ([docs/BUILDING.md](docs/BUILDING.md)). `sh
    plus *blobs* (verbatim original bytes for not-yet-reconstructed code, with recovered
    relocations) and the real CRT/import libraries with link 7.10, then diffs against the
    vanilla image. As TUs are reconstructed they replace blob ranges; the image must stay identical.
-3. **From source** - `re/tools/build_sh3exe.py` (what `build.cmd` runs) links `sh3.exe` from the
+3. **From source** - `re/tools/build_sh3exe.py` (what `build.cmd -Mode vanilla` runs) links `sh3.exe` from the
    compiled objects alone, with no original byte, replaying the recorded link
    ([docs/BUILDING.md](docs/BUILDING.md#how-the-build-works)).
 
