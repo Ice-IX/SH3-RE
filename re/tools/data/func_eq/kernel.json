@@ -1,4 +1,123 @@
 {
+ "10001f70": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same stores (vftable, fields, globals by name) and calls; only the position of the +0x40 store and register choice differ; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "??0sTextureManager@@QAE@XZ"
+ },
+ "10002320": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same field-by-field copy in the same order (block copies as 4 movs vs an esi/edi pair), no calls; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "??4sGeometry@@QAEAAU0@ABU0@@Z"
+ },
+ "100040b0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: IDENTICAL fingerprint; same base-ctor calls, Transform3D(true) inits and stores; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "??0sTransform3DController@@QAE@PAPAUsRuntimeInstance@@@Z"
+ },
+ "100048e0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same early-out on keyValues/keyTimes, CreateKeys(count, data, 4) call, key loop and return keyCount*8+4; loop addressing form only; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Load@sFloatController@@UAEHPADH@Z"
+ },
+ "10004950": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys, GetDefBezierTangents; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: FIXED: our build kept t^3 unrounded across the GetDefBezierTangents call (original: t^3 spilled as float before the call) and summed cz = 2p0-p1-p1+m1+m0 (original: +m0 then +m1); 15/200 cases differed in the last bits; source now spells the original order (volatile float cz, tt[] floats); instruction-by-instruction the original arithmetic; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?ComputeValue@sFloatController@@UAE_NHM@Z"
+ },
+ "10004a50": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same early-out, CreateKeys(count, data, 1), 5-byte key loop, return keyCount*5+4; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Load@sByteController@@UAEHPADH@Z"
+ },
+ "10004b00": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same early-out, CreateKeys(count, data, 12), 16-byte key loop, return keyCount*16+4; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Load@sVectorController@@UAEHPADH@Z"
+ },
+ "10004b80": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys, GetDefBezierTangents; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: FIXED: inlined GetBezierCoefs summed m1 before m0 (original m0 first; double rounding of cz only, not seen in 200 random cases); source now spells cz = ((2p0-p1-p1)+m0)+m1 with a volatile float cz as the original spill; operation order now the original's; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?ComputeValue@sVectorController@@UAE_NHM@Z"
+ },
+ "10004ce0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: IDENTICAL fingerprint; same dot, |dot| threshold 1e-5, acos/sin path and lerp flag; emulated with unit / near-equal / opposite quaternions (both branches); also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?InitCacheData@sQuatController@@QAEXH@Z"
+ },
+ "10004dc0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same early-out, CreateKeys(count, data, 16), delete[] cache, new cache, key loop with InitCacheData(i-1), return keyCount*20+4; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Load@sQuatController@@UAEHPADH@Z"
+ },
+ "10004ea0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys, QuatToMatrix; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same c[3]==0 test (NaN-aware fucompp), sin path and lerp path, same quaternion blend; the quaternion passed to QuatToMatrix compared through a copying stand-in; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?ComputeValue@sQuatController@@UAE_NHM@Z"
+ },
+ "10004fe0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same early-out, CreateKeys(count, data, 16), MaxColor==1 scale test per key, ColorToVector call, alpha = (color & 0xff) [/255]; emulated with MaxColor 1, 255 and 0.5; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Load@sRGBAController@@UAEHPADH@Z"
+ },
+ "100050d0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same 4-component lerp (p1-p0)*t+p0, same stores; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?ComputeValue@sRGBAController@@UAE_NHM@Z"
+ },
+ "10005250": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same stores of priority/flags, the three translation copies and three SetRotation calls with the same arguments, length = -1, return 0x4c; block-copy form only; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Load@sTransform3DController@@UAEHPADH@Z"
+ },
+ "10005710": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same early-out, CreateKeys(count, data, 2), key loop, count/width, flag-0x80 key-0 rewrite and count++, two inlined allocations (malloc/_msize imports) and memcpys with the same sizes, return size; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Load@sFloatArrayController@@UAEHPADH@Z"
+ },
+ "10005860": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: same frame/offset selection, flags&1 offset, mask and no-mask loops for cases 0/1, lastKey early-out, return values; emulated with hand-made frames and masks; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?ComputeValue@sFloatArrayController@@UAE_NHM@Z"
+ },
+ "10005ab0": {
+  "evidence": [
+   "emucheck 2026-11-20: 300 cases (seed 1, K1 driver: hand-made controller, keys and target; x87 stand-ins for CreateKeys; fpcw 0x27f), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different",
+   "review 2026-11-20 K1: FIXED: inv was 1/scale from the unrounded register (original: 1/the stored float scale), 25/200 cases gave shorts off by one; source now stores the scale first, as the original; min/max loops, mask walk, quantisation and the ComputeValue(0,0) vcall as the original; also emulation-equal with seed 7 and under x87 24-bit precision (fpcw 0x7f, D3D's in-game mode), 300 cases each (docs/dll-rebuild/K1.md)"
+  ],
+  "symbol": "?Reset@sFloatArrayController@@UAEXXZ"
+ },
  "10006590": {
   "evidence": [
    "review 2026-11-20 K2: side by side every instruction aligned, only register/schedule differences; same stores (vftable, fields, float defaults), same two calls with the same arguments (docs/dll-rebuild/K2.md)",
@@ -33,11 +152,138 @@
   ],
   "symbol": "?Load@sGeometry@@UAEHPADH@Z"
  },
- "1000bac0": {
+ "1000a670": {
   "evidence": [
-   "emucheck 2026-11-20: 200 cases (seed 1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different"
+   "review 2026-11-20 K3: same stores to m[ax[i]][ax[j]], products differ only by commutation; register/stack-slot choice (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 3 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 320 cases, 320 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 474/474 bytes"
   ],
-  "symbol": "?GetBezierCoefs@@YAXAAUQuat@@MMMM@Z"
+  "symbol": "?SetRotation@Transform3D@@QAEXMMMW4AxisMode@@@Z"
+ },
+ "1000afe0": {
+  "evidence": [
+   "review 2026-11-20 K3: same tests and NaN masks; `last` pointer in esi (orig) / ebx (ours), same selection (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 300 cases, 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 524/536 bytes"
+  ],
+  "symbol": "?PointInsideTriangleQuad@@YAHAAY02M0000PAY02M@Z"
+ },
+ "1000b200": {
+  "evidence": [
+   "review 2026-11-20 K3: FIXED: ours rounded dv to a float32 spill for du*du+dv*dv; now du/dv on the x87 stack and f recomputed as the original (dv via w, f via ax[0]/ax[1]); loop instruction for instruction equal (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 300 cases, 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 409/411 bytes"
+  ],
+  "symbol": "?PointInsideExtendedTriangleQuad@@YAHAAY02M0000MPAY02M@Z"
+ },
+ "1000bd60": {
+  "evidence": [
+   "review 2026-11-20 K3: same computations; ours stores c[6] before the s/t scaling (differs only if this aliased an input vector) (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 200 cases, 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 443/443 bytes"
+  ],
+  "symbol": "?SetTriangle@sBiCubicEvaluator@@QAEXAAY02M00000@Z"
+ },
+ "1000bf20": {
+  "evidence": [
+   "review 2026-11-20 K3: FIXED: original keeps s,t as rounded float32 slots, reuses the unrounded n[2] (fst) and sums U*(t*t)+V*(s*s)+(t*c6+s*c7+c8); ours now volatile s,t (FITTED function) and that association; bit-exact at PC 24/53/64 (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 5 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 520 cases, 520 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 298/298 bytes"
+  ],
+  "symbol": "?EvalY@sBiCubicEvaluator@@QAEXMMPAMPAY02M@Z"
+ },
+ "1000c050": {
+  "evidence": [
+   "review 2026-11-20 K3: FIXED: original rounds az,ax,da,ga,gb,inv, the sz term and sz to float32, keeps bz,bx,db,sx on the x87 stack and reloads the stored n[i]; ours now the same (volatile, FITTED function) and d = ez*ez+ex*ex; d += ey*ey; bit-exact at PC 24/53/64 (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 3 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 220 cases, 219 equal, 0 within ftol, 1 timeout, 0 fault, 0 different; best single-run coverage 1291/1374 bytes"
+  ],
+  "symbol": "?ComputeMeshNormals@sBiCubicEvaluator@@SAXPAY02M0PAY02GHM@Z"
+ },
+ "1000d110": {
+  "evidence": [
+   "review 2026-11-20 K3: counts-only: reloads; same compares and stores (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 200 cases, 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 437/437 bytes"
+  ],
+  "symbol": "?ComputeBoundingBox@sGeometry@@QAEXXZ"
+ },
+ "1000d4e0": {
+  "evidence": [
+   "review 2026-11-20 K3: block order of the !faceIndices exit; the four sphere tests, the side/face loops and stores equal (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 300 cases, 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 928/969 bytes"
+  ],
+  "symbol": "?RayIntersect@sGeometry@@QAEHAAY02M0MPAM_N@Z"
+ },
+ "1000d900": {
+  "evidence": [
+   "review 2026-11-20 K3: counts-only: register; followed from CreateStrips, every byte executed (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: executed (followed) by both sides in the CreateStrips runs: 2 runs, 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; coverage 448/448 bytes"
+  ],
+  "symbol": "?ConnectFaces@@YAXPAUsGeometry@@HHPAUsStripFace@@H@Z"
+ },
+ "1000dac0": {
+  "evidence": [
+   "review 2026-11-20 K3: counts-only: register / import caching (free,_msize in registers in the original); not executed only padding and EngFree \"Memory OK\" tails (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 2377/2484 bytes"
+  ],
+  "symbol": "?CreateStrips@sGeometry@@QAEPAEXZ"
+ },
+ "1000eba0": {
+  "evidence": [
+   "review 2026-11-20 K3: FIXED: our inlined ChangeParent->ComposeTransform reassociated t1/t2; now calls the out-of-line ChangeParent (MATCH 0x1000eb20, whose ComposeTransform is MATCH 0x10001180) via #pragma inline_depth(0) (FITTED function) (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 100 cases, 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 237/253 bytes"
+  ],
+  "symbol": "?RecCloneSubHierarchy@sObject@@QAEXPAU1@@Z"
+ },
+ "1000eca0": {
+  "evidence": [
+   "review 2026-11-20 K3: shr al,2 vs shr eax,2/and 0xffffff01 give the same bool; rest identical (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 100 cases, 70 equal, 0 within ftol, 30 timeout, 0 fault, 0 different; best single-run coverage 277/291 bytes"
+  ],
+  "symbol": "?RayIntersect@sObject@@QAEHD@Z"
+ },
+ "1000eff0": {
+  "evidence": [
+   "review 2026-11-20 K3: register only (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 100 cases, 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 87/87 bytes"
+  ],
+  "symbol": "?AddVisibleSector@@YAXPAUsBind@@@Z"
+ },
+ "1000f070": {
+  "evidence": [
+   "review 2026-11-20 K3: vftable store scheduled after the box stores; nothing reads it in between (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 60 cases, 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 81/81 bytes"
+  ],
+  "symbol": "??0sSectorAlignedBox@@QAE@PAUsObject@@PAUsGeometry@@PAPAUsRuntimeInstance@@@Z"
+ },
+ "1000f1c0": {
+  "evidence": [
+   "review 2026-11-20 K3: xor edx placement only (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 299/305 bytes"
+  ],
+  "symbol": "??0sMaterial@@QAE@IIMMMIPAUsTexture@@PAPAUsRuntimeInstance@@@Z"
+ },
+ "1000f7d0": {
+  "evidence": [
+   "review 2026-11-20 K3: header store scheduling and plane-loop base; same values; w==0 and the zero-length Normalize paths read by hand (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 1120/1161 bytes"
+  ],
+  "symbol": "?SetParameters@sCamera@@QAEXMMMMMMMMMM@Z"
+ },
+ "1000fe30": {
+  "evidence": [
+   "review 2026-11-20 K3: counts-only: register (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 140 cases, 140 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 480/489 bytes"
+  ],
+  "symbol": "?Pick@sCamera@@QAEPAUsObject@@HHPAHPAY02M1P6A_NPAU2@@Z@Z"
+ },
+ "10010020": {
+  "evidence": [
+   "review 2026-11-20 K3: loop counts down vs up with equal arithmetic, font fields paired by address; branches depending on callee-set globals read by hand (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 1 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 100 cases, 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 953/1048 bytes"
+  ],
+  "symbol": "?WriteText@sCamera@@QAEXHHHPADIH@Z"
+ },
+ "10010860": {
+  "evidence": [
+   "review 2026-11-20 K3: register only (docs/dll-rebuild/K3.md)",
+   "emucheck 2026-11-20: 2 runs (K3 structured inputs, docs/dll-rebuild/K3.md), 160 cases, 160 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; best single-run coverage 273/273 bytes"
+  ],
+  "symbol": "?SortObject@sCamera@@CAXPAUsObject@@MPAXMMMMMMMMMMMM@Z"
  },
  "10011710": {
   "evidence": [
