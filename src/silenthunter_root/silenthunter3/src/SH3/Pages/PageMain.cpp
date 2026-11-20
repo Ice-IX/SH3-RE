@@ -4,6 +4,12 @@
 #include "../MPMaster.h"
 #include "CareerUtils.h"
 #include "PageMessage.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
+#include "../../CommunityPatches/CPHsieCrew.h"
+#else                                       // the byte-identical build: nothing (no include: it takes a $L number)
+#define CP_MAIN_VERSION(buf)
+#endif
+#line 7
 
 // FUNCTION: SH3 0x0044b1b0
 CPageMain::CPageMain(MenuItem* parent, const char* name)
@@ -101,7 +107,7 @@ void CPageMain::SaveScrollOrigin()
         VS_FIXEDFILEINFO fi;
         if (GetExeVersion(&fi)) {
             char* format = g_MenuStrings.GetString(0xd5);
-            sprintf(m_version, format, HIWORD(fi.dwFileVersionMS), LOWORD(fi.dwFileVersionMS));
+            sprintf(m_version, format, HIWORD(fi.dwFileVersionMS), LOWORD(fi.dwFileVersionMS)); CP_MAIN_VERSION(m_version)
         }
         version->SetText(m_version);
     }

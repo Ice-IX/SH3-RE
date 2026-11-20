@@ -23,6 +23,16 @@ inline void PB_Late2();   // FITTED (emission order, pb20): the late chain, defi
 #include "PageBarracks.h"
 bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order (FITTED zero initialisers, see the end of the file)
 #include "CareerUtils.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
+#include "../../CommunityPatches/CPHsieCrew.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_BARRACKS_ITEM_HOURS(f, t, buf)   f(t, buf)
+#define CP_BARRACKS_REPAIR_DECAY(f, dt, p)  f(dt, p)
+#define CP_BARRACKS_DECAY_STEP(step, v)     step
+#define CP_BARRACKS_O2_TICK(air, mode, crew)
+#define CP_BARRACKS_O2_SURFACED()
+#endif
+#line 26
 // Members of the not yet laid out parts of the page (offset access, same code as a member).
 #define PB_AT(T, off) (*(T*)((char*)this + (off)))
 // Career fields not in the shared CCareer layout (offset access).
@@ -3600,7 +3610,7 @@ void CPageBarracks::Decay(float dt, float* v)
     if (!g_pGame->m_sim->m_career->m_1fea5c) {
         float d = k * dt * 0.2f;
         if (!(d <= 0.0f)) {
-            *v -= d * (1.0f / 60.0f);
+            *v -= CP_BARRACKS_DECAY_STEP(d * (1.0f / 60.0f), v);
             if (*v < 0.0f)
                 *v = 0.0f;
         }
@@ -6286,9 +6296,9 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc)
     if (*acc >= 1.0f) {
         *acc = 0;
         if (g_541c6c == cat)
-            Decay(g_pGame->m_sim->m_career->m_74[cat] + g_pGame->m_sim->m_career->m_74[11], p);
+            CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_career->m_74[cat] + g_pGame->m_sim->m_career->m_74[11], p);
         else
-            Decay(g_pGame->m_sim->m_career->m_74[cat], p);
+            CP_BARRACKS_REPAIR_DECAY(Decay, g_pGame->m_sim->m_career->m_74[cat], p);
         SetGauge(cat, *p);
         if (g_566960[k] != -1)
             g_5fd860[g_566960[k]] = *p;
@@ -7378,7 +7388,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
             n = strlen(m_3044);
             sprintf(m_3044 + n, "%s\n", "");
         } else if (g_5fd860[m_32d8[cat][i]] > 0.0f && rate > 0.0f && IsCategoryFull(cat)) {
-            FormatHours(g_5fd860[m_32d8[cat][i]] / rate * 60.0f, buf);
+            CP_BARRACKS_ITEM_HOURS(FormatHours, g_5fd860[m_32d8[cat][i]] / rate * 60.0f, buf);
             n = strlen(m_3044);
             sprintf(m_3044 + n, "%s\n", buf);
         } else {
@@ -10082,7 +10092,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
         else if (!g_pGame->m_sim->m_career->m_1da484)
             level = 0.0f;
         if (((int*)GetGameplaySettings())[2] != 0 && level < 1.0f) {
-            switch (g_CampaignMode) {
+            CP_BARRACKS_O2_TICK(&g_pGame->m_sim->m_career->m_1fea60, g_CampaignMode, *(int*)((char*)g_pGame->m_sim->m_7ec + 0x6c)) switch (g_CampaignMode) {
             case 0:
                 g_pGame->m_sim->m_career->m_1fea60 += 0.0055555557f;
                 break;
@@ -10108,7 +10118,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
                 RefreshAll();
             }
         } else
-            g_pGame->m_sim->m_career->m_1fea60 = 0.0f;
+            CP_BARRACKS_O2_SURFACED() g_pGame->m_sim->m_career->m_1fea60 = 0.0f;
         m_378 = g_pGame->m_sim->m_828;
         m_37c = g_pGame->m_sim->m_824;
         for (i = 0; i < 12; i++) {

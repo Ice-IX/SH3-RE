@@ -23,6 +23,12 @@
 #include "MenuPages.h"
 
 #include "GameShared.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
+#include "../CommunityPatches/CPStieblerCmd.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_ENTER_GAME()
+#endif
+#line 26
 extern const char s_szMenuEditor[]; extern const char s_MenuTypeNames_51dca8[20][16];   // defined with the other section names below (the constructor group stands in front of them)
 // The crew figure of a slot's model (id 0x78d85a4c): game/ConfigureMan.h CCrewFigure (local view).
 struct SFigureLightSet; struct CCrewFigure {
@@ -432,7 +438,7 @@ void CGame::EnterGame()
     page = (MenuItem*)FindGameObject(0x62000000);
     if (page && page->IsKindOf(0x403))
         page->Refresh();
-    SetupSlots(true);
+    CP_ENTER_GAME() SetupSlots(true);   // (community-patch build: Stiebler's per-mission reset, where ClearSlots runs)
     ((CGameInput*)sInput::Input)->ShowMouse(true, 0, 0);
     ShowCursor(FALSE);
     m_e0 = new CSubTargeting((SContactObject*)m_sim, (SContactObject*)m_sim->m_7f8, m_sim->m_7ec, (void*)m_sim->m_79c);

@@ -80,11 +80,11 @@ int RleDecode16(char *dst, char *src, int len)
 // Map units are metres (Terrain.cpp converts scene positions, 10 m units, with * 10 and heights
 // with * 0.1), so the game's globe has 120 km per degree and a sample every 200 m.
 //
-//
-//
-//
-//
-//
+#ifdef CP_ENABLED                   // community-patch hook (stiebler.shallow_water_asdic, WP8; docs/community-patches/PLAN.md)
+#include "../CommunityPatches/CPStieblerSim.h"
+#else                               // the byte-identical build: nothing (no include: it takes a $L number)
+#define CP_ASDIC_HEIGHT(h)
+#endif
 //
 //
 //
@@ -738,7 +738,7 @@ float CTerrainTiles::GetHeight(double x, double z)
     GetMapSquare(x, z, &lon, &lat, &sx, &sz, &fx, &fz);
     CTerrainTile *tile = GetTile(lon, lat);
     unsigned char *p = &((unsigned char *)tile->m_data)[m_sizeX * sz + sx];
-    float h = s_heights[p[0]];
+    float h = s_heights[p[0]]; CP_ASDIC_HEIGHT(h)
     if (fx == 0.0f && fz == 0.0f)
         return h;
     float h1 = s_heights[p[1]];

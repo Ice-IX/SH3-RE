@@ -194,6 +194,7 @@ they are proposed because they are cheap, and may be left out.
 | DieselExponent0 / 1 / 2 | float | 200.0 / 20.0 / 10.0 | - | " | ini Val14-16 |
 | NightVisionFix | bool | 0 | 0 | hsie.night_vision | switch 20 |
 | NightVisionFactor | float 0.2..1.0 | 0.5 | - | hsie.night_vision | ini Val2 |
+| NightVisionInExe | bool | 0 | 0 | hsie.night_vision | new: 1 = exe applies the factor (Steam EnvSim); switch 20 = NightVisionFix && !NightVisionInExe |
 | BadWeatherFix | bool | 0 (GWX switch is on but has no effect in GWX) | 0 | hsie.bad_weather | switch 21 |
 | BadWeatherMaxFogPeriods | float 1..10 | 3.0 | - | hsie.bad_weather | ini Val22 |
 | BadWeatherMaxStormPeriods | float 1..15 | 5.0 | - | hsie.bad_weather | ini Val23 |
@@ -256,6 +257,13 @@ Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
 | Stiebler | FixSurrenderCrewTest | the surrender crew test reads the wrong crew field (+0x50) |
 | Stiebler | FixHotKeysInTextEntry | Shift+M / Shift+N also fire while typing text |
 | Stiebler | FixLanguageIndependentText | contacts / losses are recognised by their English message text |
+| HSie | FixWolfpackForcedLaunch | the "launch the pack after 50 homing reports" test reads a register that is always 0, so it never fires |
+| HSie | FixWolfpackFirstReportAbort | (default 0: probable bug, may be intended) the gap since the previous contact report adds abort chance on the first report of a new episode, so ~82% abort at once |
+| HSie | FixUTankerDockText | a U-tanker dock is recognised only by the English/German final-page text "Dock at: U-" / "Anlegen in: U-" |
+| Stiebler | FixPatrolGridTableTypo | area 11 of the Change-Patrol-Grid table is "Cf98", which a case-sensitive compare never completes |
+| Stiebler | FixNullGridPatrolData | the null grid's year class / flotilla are zeroed before use, so the Med / 12th flotilla / 1942 / 1945 tables are never used |
+| Stiebler | FixSurrenderTimer | the scuttle countdown compares minute-of-day, so started after 23:49 it never fires |
+| Stiebler | FixFidoMidnightWindow | the Fido torpedo's 10-minute window test wraps at midnight, so a torpedo dropped 23:51-00:09 expires at once |
 Feature packages may find more; each gets a key here (PLAN.md section 0: through the WP1 owner).
 
 ### [Tycho]  (Tycho Sh3 Patch v3; every group of his map, `@@@`-disabled groups included)
@@ -358,6 +366,7 @@ the version label decision above.
     DieselExponent2=10.0
     NightVisionFix=0
     NightVisionFactor=0.5
+    NightVisionInExe=0
     BadWeatherFix=0
     BadWeatherMaxFogPeriods=3.0
     BadWeatherMaxStormPeriods=5.0

@@ -12,6 +12,7 @@
   "../SH3/",
   "../Menubase/",
   "../MessageNet/",
+  "../../../lib/include",
   "E:/tools/vs2003/atlmfc/include",
   "E:/tools/psdk2003/iesdk/include"
  ],

@@ -248,10 +248,30 @@ bool IsSternAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, floa
     return false;
 }
 
-
-
-
-
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP6)
+#include "../CommunityPatches/CPHooks.h"
+#include "../CommunityPatches/CPHsieRadio.h"
+#define CP_RADIO_CONTACT_REPLY(id)          cp::hooks::WolfpackContactReply(id)
+#define CP_RADIO_BDU_REPLY(id, sim)         cp::hooks::BdUReply(id, sim, MSTATE(sim)->m_2800, MSTATE(sim)->m_2804, MSTATE(sim)->m_2808)
+#define CP_RADIO_TOO_SOON(m)                cp::hooks::WolfpackReportTooSoon(m)
+#define CP_RADIO_FRESH(test)                (cp::hooks::WolfpackKeepAllContacts() || (test))
+#define CP_RADIO_WOLFPACK_STEP(sim)         cp::hooks::WolfpackStep(sim);
+#define CP_RADIO_CONVOY_SPEED(v)            cp::hooks::WolfpackConvoySpeed(v)
+#define CP_RADIO_CONVOY_COURSE(v)           cp::hooks::WolfpackConvoyCourse(v)
+#define CP_RADIO_SURRENDER_LINE(line)       cp::hooks::SurrenderPatrolReport(line);
+#define CP_RADIO_SMOKE_FMT(fmt, id)         cp::hooks::SmokeOnHorizonFormat(fmt, id)
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_RADIO_CONTACT_REPLY(id)          id
+#define CP_RADIO_BDU_REPLY(id, sim)         id
+#define CP_RADIO_TOO_SOON(m)                m < 720
+#define CP_RADIO_FRESH(test)                test
+#define CP_RADIO_WOLFPACK_STEP(sim)
+#define CP_RADIO_CONVOY_SPEED(v)            v
+#define CP_RADIO_CONVOY_COURSE(v)           v
+#define CP_RADIO_SURRENDER_LINE(line)
+#define CP_RADIO_SMOKE_FMT(fmt, id)         fmt
+#endif
+#line 255
 // FUNCTION: SH3 0x00490b10
 void GetPatrolPortName(CGameSim* sim, char* out)
 {
@@ -389,7 +409,7 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
         if (w->m_slots[k].m_torpedo)
             torpedoes++;
     sprintf(line, g_MenuStrings.GetString(0x104c), torpedoes);
-    strcat(text, "\n");
+    CP_RADIO_SURRENDER_LINE(line) strcat(text, "\n");
     strcat(text, line);
     int subs = 0;
     int others = 0;
@@ -542,7 +562,7 @@ void CRadioReports::Update(CGameSim* sim)
                 ShowRadioMessage(sim, &MSTATE(sim)->m_logRadio, g_MenuStrings.GetString(0x1064), false, 0, 0);
             MSTATE(sim)->m_40 = MSTATE(sim)->m_nReports;
         } else if (on && RandomInt(100) <= 2) {
-            ShowRadioMessage(sim, &MSTATE(sim)->m_logRadio, g_MenuStrings.GetString(0x1064), false, 0, 0);
+            ShowRadioMessage(sim, &MSTATE(sim)->m_logRadio, g_MenuStrings.GetString(CP_RADIO_CONTACT_REPLY(0x1064)), false, 0, 0);
             MSTATE(sim)->m_40 = MSTATE(sim)->m_nReports;
         }
     }
@@ -551,12 +571,12 @@ void CRadioReports::Update(CGameSim* sim)
         if (m > 60) {
             if (on) {
                 int id = MSTATE(sim)->m_54 + 0x1065;
-                ShowRadioMessage(sim, &MSTATE(sim)->m_logRadio, g_MenuStrings.GetString(id), false, 0, 0);
+                ShowRadioMessage(sim, &MSTATE(sim)->m_logRadio, g_MenuStrings.GetString(CP_RADIO_BDU_REPLY(id, sim)), false, 0, 0);
             }
             MSTATE(sim)->m_48 = MSTATE(sim)->m_nPatrolReports;
         } else if (on && RandomInt(100) <= 5) {
             int id = MSTATE(sim)->m_54 + 0x1065;
-            ShowRadioMessage(sim, &MSTATE(sim)->m_logRadio, g_MenuStrings.GetString(id), false, 0, 0);
+            ShowRadioMessage(sim, &MSTATE(sim)->m_logRadio, g_MenuStrings.GetString(CP_RADIO_BDU_REPLY(id, sim)), false, 0, 0);
             MSTATE(sim)->m_48 = MSTATE(sim)->m_nPatrolReports;
         }
     }
@@ -708,7 +728,7 @@ void CRadioReports::AddContact(sUnitContact* c)
         int cls = c->m_class;
         v[0] = -1; v[1] = -1; v[2] = -1; v[3] = -1; v[4] = -1; v[5] = -1; v[6] = -1;
         if (IsWarshipOrSubClass(cls)) {
-            sprintf(buf, SIMSTR(0x32a), bearing, SIMSTR(range));
+            sprintf(buf, CP_RADIO_SMOKE_FMT(SIMSTR(0x32a), 0x32a), bearing, SIMSTR(range));
             v[0] = 1;
             v[1] = 0;
             v[2] = bearing;
@@ -897,7 +917,7 @@ void CRadioReports::SendContactReport(CGameSim* sim)
     SMissionStateV* ms = (SMissionStateV*)sim->m_7ec;
     if (!ms->m_mission)
         return;
-    if (ms->m_nReports && MinutesBetweenDates(ms->m_lastDate, ms->m_lastTime, date, time) < 720)
+    if (ms->m_nReports && CP_RADIO_TOO_SOON(MinutesBetweenDates(ms->m_lastDate, ms->m_lastTime, date, time)))
         return;
     if (!g_pContactsMgr)
         return;
@@ -906,7 +926,7 @@ void CRadioReports::SendContactReport(CGameSim* sim)
     for (sUnitContact* c = g_pContactList; c; c = c->m_next) {
         if (c->m_11c == 0 && !c->m_110 && IsWarshipOrSubClass(c->m_class)
             && IsEnemySideI(g_pOwnContact->m_side, c->m_side)
-            && (c->m_flags & 1) && now - c->m_time <= 300 && c->m_10c >= 1) {
+            && CP_RADIO_FRESH((c->m_flags & 1) && now - c->m_time <= 300) && c->m_10c >= 1) {
             sUnitContact* p = c;
             contacts.push_back(p);
         }
@@ -916,7 +936,7 @@ void CRadioReports::SendContactReport(CGameSim* sim)
     char line[0x200];
     char header[0x100];
     char text[0x2000];
-    sprintf(header, "%s %s", FormatTime(time), g_MenuStrings.GetString(0x1068));
+    CP_RADIO_WOLFPACK_STEP(sim) sprintf(header, "%s %s", FormatTime(time), g_MenuStrings.GetString(0x1068));
     strcpy(text, FormatDateTimeDDMMYY(date, time));
     char* fmt = g_MenuStrings.GetString(0x1069);
     SMissionV* m = ((SMissionStateV*)sim->m_7ec)->m_mission;
@@ -928,7 +948,7 @@ void CRadioReports::SendContactReport(CGameSim* sim)
         if (c->m_class >= 0 && c->m_class <= 13)
             { fmt = g_MenuStrings.GetString(0x106b); sprintf(line, fmt, (int)c->m_speed, (int)c->m_heading); }
         else
-            { fmt = g_MenuStrings.GetString(0x106a); sprintf(line, fmt, (int)c->m_speed, (int)c->m_heading); }
+            { fmt = g_MenuStrings.GetString(0x106a); sprintf(line, fmt, CP_RADIO_CONVOY_SPEED((int)c->m_speed), CP_RADIO_CONVOY_COURSE((int)c->m_heading)); }
         strcat(text, "\n");
         strcat(text, line);
     }

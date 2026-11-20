@@ -50,6 +50,7 @@ struct CommunityPatchOptions
         bool  dudShowMessage;
         bool  dieselDamageFix;      float dieselPdso, dieselPThreshold, dieselFactor[3], dieselExponent[3];
         bool  nightVisionFix;       float nightVisionFactor;
+        bool  nightVisionInExe;     // 1 = the exe applies the night factor (Steam EnvSim); 0 = GWX's EnvSim does
         bool  badWeatherFix;        float badWeatherMaxFogPeriods, badWeatherMaxStormPeriods;
         bool  randomFirstWeatherPeriod;
         float collisionDamageFactor;           // 1.0 = vanilla
@@ -59,6 +60,8 @@ struct CommunityPatchOptions
         char  versionLabelSuffix[64];          // appended to the version text after a space ("" = nothing)
         // fixes of bugs in the patch (true = fixed; false = the patch's original behaviour)
         bool  fixWOKmRounding, fixReloadLockoutIndex, fixWolfpackDuplicateMarkers, fixBdUHullMessage;
+        bool  fixUTankerDockText;
+        bool  fixWolfpackForcedLaunch, fixWolfpackFirstReportAbort;
     } hsie;
 
     struct Stiebler {               // [Stiebler] Stiebler 4C
@@ -80,6 +83,7 @@ struct CommunityPatchOptions
         bool  foggyStormsWeather;
         bool  fixPatrolGridReplyTiming, fixPatrolGridOncePerPatrol, fixPatrolGridDialogTitle, fixMinimumTCGate,
               fixRadarOnTurmsPointer, fixSurrenderCrewTest, fixHotKeysInTextEntry, fixLanguageIndependentText;
+        bool  fixPatrolGridTableTypo, fixNullGridPatrolData, fixSurrenderTimer, fixFidoMidnightWindow;
     } stiebler;
 
     struct Tycho {                  // [Tycho] Tycho Sh3 Patch v3 (colours are 0xRRGGBBAA, stored unchanged)

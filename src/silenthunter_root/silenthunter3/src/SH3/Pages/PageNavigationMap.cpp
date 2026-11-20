@@ -6,7 +6,12 @@
 // header strip (g_pMapBackground) and an overlay drawn additively while the periscope is
 // not raised.  Hovering a tip control for 0.8 s sends its command.
 #include "PagesF_ext.h"
-
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO_NEEDLESS(vanilla)          vanilla
+#endif
+#line 10
 class CPageNavigationMap : public MenuPage {
 public:
     CPageNavigationMap(MenuItem* parent, const char* name);
@@ -85,7 +90,7 @@ void CPageNavigationMap::Draw(void* c)
         if (m_map) {
             m_map->Draw(cam);
             if (g_pMapBackground[0]) {
-                cam->BeginDrawPrimitive(g_pMapBackground[0], 4, false);
+                cam->BeginDrawPrimitive(g_pMapBackground[0], CP_TYCHO_NEEDLESS(4), false);
                 cam->DrawBitmap(0.0f, 112.0f, 1024.0f, 112.0f, -1.0f, 0.7607843f, 0.8f, 0.7411765f, 1.0f,
                                 0.0f, 0.0f, 1.0f, 1.0f);
                 cam->EndDrawPrimitive();

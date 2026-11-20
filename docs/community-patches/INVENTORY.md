@@ -3991,6 +3991,16 @@ differs) plus 4739e4; GWX's reticle edit changes only the high bytes of four flo
 "marker mark size" with identical bytes (no-ops). Tycho's readme says the sea-foam float is at 0x10511a;
 the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0x50511c.
 
+- status: **implemented** (WP2) for every row except tycho.mouse_sensitivity (CGameInput::Update, SH3/input.cpp:
+  WP7's file). Each literal is `CP_TYCHO(<option>, <vanilla literal>)` (CommunityPatches/CPTycho.h) in the
+  function named in the table; special forms: map_paper_opacity `CP_TYCHO_PAPER` (0xffffff00 | alpha),
+  map_ruler_no_rhombs `CP_TYCHO_RHOMB` (the step factor 1.0 / 100000.0 on `dx / d` and `dy / d`),
+  map_needless_element `CP_TYCHO_NEEDLESS`, the marker size `CP_TYCHO_MARK_SIZE` in CMapMark's constructor body
+  (sh3.exe: the inlined CMapTool constructor's 8.0), map_grid_colors `CP_TYCHO_GRID_COLORS` at the entry of
+  CMapGrid::Draw (the static g_MapGrid table cannot read an option; nothing else writes it). Checked:
+  test_cp_tycho.cpp (vanilla option values = the replaced literals; shipped file = Layer 2b/2c values), every
+  site disassembled in sh3.exe (WP2.md).
+
 ### GWX beyond the three patches (GWX team; origin of each not documented)
 
 #### gwx.screenshot_folder
@@ -4002,6 +4012,9 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
   Note: the folder must exist (the game does not create it; SaveScreenshot's file open fails silently
   otherwise). Implementation should CreateDirectory it.
 - ini: `[GWX] ScreenshotFolder` string, default "Screenshots\\", vanilla "" (game folder).
+- status: **implemented** (WP2): SH3/Main.cpp MainWndProc `sprintf(name, CP_GWX_SCREENSHOT_FORMAT(...))` ->
+  `cp::tycho::ScreenshotFormat` (folder + format, `%` doubled, the folder created with `_mkdir`; a folder that
+  would overflow the 128-byte name buffer falls back to the game folder). Tested (test_cp_tycho.cpp).
 
 #### gwx.loading_map_path_y
 - player effect: the animated route on the loading-screen map is drawn off-screen (y 690 -> 999), i.e. hidden,
@@ -4011,6 +4024,8 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
 - source home: CLoadingPage::Start (Menu/PageLoading.cpp, MATCH), default argument of
   `ini.GetPrivateProfileString("Loading", "Path", ...)`.
 - ini: `[GWX] LoadingPathDefault` string, default "59,999, 250,999, 550,999", vanilla "59,690, 250,690, 550,690".
+- status: **implemented** (WP2): Menu/PageLoading.cpp CLoadingPage::Start `CP_GWX_LOADING_PATH(...)` ->
+  `cp::tycho::LoadingPathDefault` (the six ints of the option as "x,y, x,y, x,y"). Tested (test_cp_tycho.cpp).
 
 #### gwx.stopwatch_activation
 - player effect: GWX's periscope GUI has a draggable "Dial" (menu item 0x3FF00000, gwx_per_parts.tga) with an
@@ -4029,6 +4044,7 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
 - ini: `[GWX] StopwatchActivationId` int (hex), default 0x3F310005, 0 = off (vanilla).
 
 #### gwx.sea_foam (see tycho.sea_foam_min_wind: GWX uses 5.0 m/s, a value from Tycho's readme list)
+- status: **implemented** (WP2) as tycho.sea_foam_min_wind (game/SeaFoam.cpp CSeaFoam ctor, `[Tycho] SeaFoamMinWind`).
 
 #### Not features
 - IAT (.rdata 0x51d000-0x51da74, ~2,900 bytes in 20 runs, part of the Stiebler bsdiff): GWX's/Stiebler's

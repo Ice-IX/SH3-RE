@@ -12,6 +12,27 @@
 #include "PageBarracks.h"
 #include "PagePatrolHist.h"
 #include "../../FileManager/FileManager.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
+#include "../../CommunityPatches/CPHsieCrew.h"
+#define CP_FINAL_HEADING()                  m_4334->m_text = (char*)cp::hooks::FinalHeadingText(m_4334->m_text);
+#define CP_FINAL_DOCK_FOUND(name)           cp::hooks::UTankerDockFound(name);
+#define CP_FINAL_DOCK_CHECK(text)           cp::hooks::UTankerDockCheck(text);
+#define CP_FINAL_CREW_BEGIN(h, w, d)        int cpH = h, cpW = w, cpD = d; cp::hooks::SurrenderFinalCrew(&cpH, &cpW, &cpD);
+#define CP_FINAL_CREW_H(h)                  cpH
+#define CP_FINAL_CREW_W(w)                  cpW
+#define CP_FINAL_CREW_D(d)                  cpD
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_FINAL_TITLE(id, text)            text
+#define CP_FINAL_CONTINUE()
+#define CP_FINAL_HEADING()
+#define CP_FINAL_DOCK_FOUND(name)
+#define CP_FINAL_DOCK_CHECK(text)
+#define CP_FINAL_CREW_BEGIN(h, w, d)
+#define CP_FINAL_CREW_H(h)                  h
+#define CP_FINAL_CREW_W(w)                  w
+#define CP_FINAL_CREW_D(d)                  d
+#endif
+#line 15
 
 // The objectives of the running mission (CGameSim+0x7e4; layout from sh3.exe).
 struct CObjectiveD {
@@ -312,7 +333,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
         leave:
             g_pGame->LeaveGame();
             break;
-        case 0x20000003:
+        case 0x20000003: CP_FINAL_CONTINUE()
             if (SH3Commands::IsContextActive("Final"))
                 SH3Commands::PopContext();
             SH3Commands::PostCommand(12, 0, 0, 0);
@@ -331,10 +352,10 @@ void CPageFinal::FormatStats(char* buf, CGameSim* sim, bool sunk, char* out)
 {
     char* fmt;
     if (sunk) {
-        sprintf(buf, g_MenuStrings.GetString(0x246));
+        sprintf(buf, g_MenuStrings.GetString(0x246)); CP_FINAL_CREW_BEGIN(MissionStateF(sim)->m_78, MissionStateF(sim)->m_7c, MissionStateF(sim)->m_80)
         fmt = g_MenuStrings.GetString(0x201);
         sprintf(out, fmt, MissionStateF(sim)->m_6c, MissionStateF(sim)->m_70, MissionStateF(sim)->m_74,
-                MissionStateF(sim)->m_78, MissionStateF(sim)->m_7c, MissionStateF(sim)->m_80);
+                CP_FINAL_CREW_H(MissionStateF(sim)->m_78), CP_FINAL_CREW_W(MissionStateF(sim)->m_7c), CP_FINAL_CREW_D(MissionStateF(sim)->m_80));
         return;
     }
     fmt = g_MenuStrings.GetString(0x247);
@@ -407,7 +428,7 @@ void CPageFinal::ResetAlpha()
             m_buttons[0]->m_state = 1;
         } else {
             int id = titles[st - 0x4e]; __assume(id);
-            m_subtitle->MenuText::SetText(g_MenuStrings.GetString(id));
+            m_subtitle->MenuText::SetText(CP_FINAL_TITLE(id, g_MenuStrings.GetString(id)));
             m_buttons[0]->m_state = 0;
         }
         m_title->m_state = 1;
@@ -431,7 +452,7 @@ void CPageFinal::ResetAlpha()
         int st = g_pGame->m_sim->m_career->m_1fea58;
         if (st > 0x4d) {
             int id = titles[st - 0x4e]; __assume(id);
-            m_subtitle->MenuText::SetText(g_MenuStrings.GetString(id));
+            m_subtitle->MenuText::SetText(CP_FINAL_TITLE(id, g_MenuStrings.GetString(id)));
             g_pGame->m_sim->m_career->m_1da35c = false;
             m_title->m_state = 1;
             m_subtitle->m_state = 1;
@@ -446,7 +467,7 @@ void CPageFinal::ResetAlpha()
             CBaseUnitD* base = FindNearbyBase(s->m_88, sim->m_7e4, s->m_14, s->m_18, 25000.0f);
             if (base) {
                 char* fmt = g_MenuStrings.GetString(0x97);
-                sprintf(m_44cc, fmt, base->m_name);
+                sprintf(m_44cc, fmt, base->m_name); CP_FINAL_DOCK_FOUND(base->m_name)
                 g_pGame->m_sim->m_career->m_1da35c = true;
             } else {
                 if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100)
@@ -463,7 +484,7 @@ void CPageFinal::ResetAlpha()
     if (state != 0x52 && state != 0x4d && state != 0x55)
         ((CPageBarracks*)g_pGame->m_100)->RefreshAll();
     CMissionStateF* st = MissionStateF(g_pGame->m_sim);
-    CountCrewGrades(&st->m_78, &st->m_7c, &st->m_80);
+    CountCrewGrades(&st->m_78, &st->m_7c, &st->m_80); CP_FINAL_DOCK_CHECK(m_44cc) CP_FINAL_HEADING()
     for (i = 0; i < 2; i++)
         FormatStats(m_text[i], g_pGame->m_sim, !i, m_4124);
     Show(true, 0, true);

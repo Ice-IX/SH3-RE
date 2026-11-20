@@ -20,7 +20,13 @@
 #include <windows.h>
 #include "../Kernel/Kernel.h"
 #include "MenuStub.h"
-
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO(field, vanilla)            vanilla
+#define CP_TYCHO_GRID_COLORS(colors)
+#endif
+#line 24
 class CMapGrid {
 public:
     char m_name[16];                // +0x04 last square name
@@ -233,14 +239,14 @@ void DrawGridLine(float x0, float y0, float x1, float y1)
 void DrawGridLabel(char* text, float x, float y)
 {
     g_pGridCam->WriteText((int)(x * g_gridScaleX + g_gridOffX - 5.0f), (int)(y * g_gridScaleY + g_gridOffY) - 8, -1,
-                          text, 0x111111ff, -1);
+                          text, CP_TYCHO(gridLabelColors[0], 0x111111ff), -1);
 }
 
 // FUNCTION: SH3 0x00497670
 void DrawGridLabel2(char* text, float x, float y)
 {
     g_pGridCam->WriteText((int)(x * g_gridScaleX + g_gridOffX - 5.0f), (int)(y * g_gridScaleY + g_gridOffY), -1,
-                          text, 0x333333aa, -1);
+                          text, CP_TYCHO(gridLabelColors[1], 0x333333aa), -1);
 }
 
 // FUNCTION: SH3 0x004976c0
@@ -249,7 +255,7 @@ void DrawSquareLabel(char* text, float x, float y)
     char buf[32] = { g_pMapGrid->m_prefix[0], g_pMapGrid->m_prefix[1], 0 };
     strcat(buf, text);
     g_pGridCam->WriteText((int)(x * g_gridScaleX + g_gridOffX - 10.0f), (int)(y * g_gridScaleY + g_gridOffY), -1,
-                          buf, 0x333333aa, -1);
+                          buf, CP_TYCHO(gridLabelColors[2], 0x333333aa), -1);
 }
 
 // Index of a two-letter large square ("AN", "BE", ...; the letter I is skipped) in the grid's own
@@ -2115,7 +2121,7 @@ void CMapGrid::DrawGrid(double x0, double y0, double x1, double y1)
 // FUNCTION: SH3 0x004a0e60
 void CMapGrid::Draw(sCamera* cam, float x0, float y0, float x1, float y1, float offX, float offY,
                     float scaleX, float scaleY, int flags, FILE* fp)
-{
+{ CP_TYCHO_GRID_COLORS(m_colors)
     g_pGridCam = cam;
     if (!cam)
         return;

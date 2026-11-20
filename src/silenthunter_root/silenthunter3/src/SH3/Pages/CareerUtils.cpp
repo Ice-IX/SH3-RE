@@ -15,6 +15,13 @@
 #include "PageMessage.h"
 #include <direct.h>
 #include <math.h>
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP4)
+#include "../../CommunityPatches/CPHsieCrew.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_CAREER_COUNT_GRADES()
+#define CP_CAREER_NULL_GRID(baseName)
+#endif
+#line 18
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew data are one object, g_CrewData (../GameShared.h)
 #define g_CampaignMode g_CrewData.campaignMode  // 0x5f603c  nation / campaign index
@@ -549,7 +556,7 @@ void InitCrewRanges()
 // FUNCTION: SH3 0x00440180
 void CountCrewGrades(int* a, int* b, int* c)
 {
-    InitCrewRanges();
+    CP_CAREER_COUNT_GRADES() InitCrewRanges();
     *a = 0;
     *b = 0;
     *c = 0;
@@ -1019,7 +1026,7 @@ void UpdateCareerStatus()
             (&GIC()->m_careers[career][cur].m_170)[k] = (&GIC()->m_1d9e50)[k];
         *(float*)&GIC()->m_careers[career][cur].m_180 = *(float*)&GIC()->m_1d9e60;
         if (GIC()->m_careers[career][cur].m_16c != GIC()->m_1d9e48)
-            strcpy(GIC()->m_baseName, "NULL");
+            CP_CAREER_NULL_GRID(GIC()->m_baseName) strcpy(GIC()->m_baseName, "NULL");
         char* pos = FormatPosition(GIC()->m_base == -1 ? GIC()->m_careers[career][cur - 1].m_170
                                                        : GIC()->m_careers[career][cur].m_170,
                                    GIC()->m_base == -1 ? GIC()->m_careers[career][cur - 1].m_178

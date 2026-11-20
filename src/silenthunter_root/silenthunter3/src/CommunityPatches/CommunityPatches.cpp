@@ -92,6 +92,7 @@ static const OptionDesc s_options[] = {
     CP_OPT("HSie", "DieselExponent2", kFloat, 1, hsie.dieselExponent[2], "10.0", "10.0", 0.0f, 10000.0f),
     CP_OPT("HSie", "NightVisionFix", kBool, 1, hsie.nightVisionFix, "0", "0", NR),
     CP_OPT("HSie", "NightVisionFactor", kFloat, 1, hsie.nightVisionFactor, "0.5", "0.5", 0.2f, 1.0f),
+    CP_OPT("HSie", "NightVisionInExe", kBool, 1, hsie.nightVisionInExe, "0", "0", NR),
     CP_OPT("HSie", "BadWeatherFix", kBool, 1, hsie.badWeatherFix, "0", "0", NR),
     CP_OPT("HSie", "BadWeatherMaxFogPeriods", kFloat, 1, hsie.badWeatherMaxFogPeriods, "3.0", "3.0", 1.0f, 10.0f),
     CP_OPT("HSie", "BadWeatherMaxStormPeriods", kFloat, 1, hsie.badWeatherMaxStormPeriods, "5.0", "5.0", 1.0f, 15.0f),
@@ -106,6 +107,10 @@ static const OptionDesc s_options[] = {
     CP_OPT("HSie", "FixReloadLockoutIndex", kBool, 1, hsie.fixReloadLockoutIndex, "1", "0", NR),
     CP_OPT("HSie", "FixWolfpackDuplicateMarkers", kBool, 1, hsie.fixWolfpackDuplicateMarkers, "1", "0", NR),
     CP_OPT("HSie", "FixBdUHullMessage", kBool, 1, hsie.fixBdUHullMessage, "1", "0", NR),
+    CP_OPT("HSie", "FixUTankerDockText", kBool, 1, hsie.fixUTankerDockText, "1", "0", NR),
+    CP_OPT("HSie", "FixWolfpackForcedLaunch", kBool, 1, hsie.fixWolfpackForcedLaunch, "1", "0", NR),
+    // probable bug, not certain (H.sie may have meant it): default keeps H.sie's behaviour
+    CP_OPT("HSie", "FixWolfpackFirstReportAbort", kBool, 1, hsie.fixWolfpackFirstReportAbort, "0", "0", NR),
 
     CP_OPT("Stiebler", "CAMShip", kBool, 1, stiebler.camShip, "1", "0", NR),
     CP_OPT("Stiebler", "CAMShipFreeStrikes", kInt, 1, stiebler.camShipFreeStrikes, "5", "5", 0.0f, 20.0f),
@@ -142,6 +147,10 @@ static const OptionDesc s_options[] = {
     CP_OPT("Stiebler", "FixSurrenderCrewTest", kBool, 1, stiebler.fixSurrenderCrewTest, "1", "0", NR),
     CP_OPT("Stiebler", "FixHotKeysInTextEntry", kBool, 1, stiebler.fixHotKeysInTextEntry, "1", "0", NR),
     CP_OPT("Stiebler", "FixLanguageIndependentText", kBool, 1, stiebler.fixLanguageIndependentText, "1", "0", NR),
+    CP_OPT("Stiebler", "FixPatrolGridTableTypo", kBool, 1, stiebler.fixPatrolGridTableTypo, "1", "0", NR),
+    CP_OPT("Stiebler", "FixNullGridPatrolData", kBool, 1, stiebler.fixNullGridPatrolData, "1", "0", NR),
+    CP_OPT("Stiebler", "FixSurrenderTimer", kBool, 1, stiebler.fixSurrenderTimer, "1", "0", NR),
+    CP_OPT("Stiebler", "FixFidoMidnightWindow", kBool, 1, stiebler.fixFidoMidnightWindow, "1", "0", NR),
 
     CP_OPT("Tycho", "MapBorderColor", kColor, 1, tycho.mapBorderColor, "0x222222f0", "0x222222f0", NR),
     CP_OPT("Tycho", "MapScaleLineColors", kColors, 4, tycho.mapScaleLineColors,

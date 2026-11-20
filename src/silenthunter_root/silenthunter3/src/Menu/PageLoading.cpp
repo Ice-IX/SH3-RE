@@ -16,7 +16,12 @@
 #include "../SH3/Game.h"
 #include "../SH3/GameShared.h"
 #include "MenuStub.h"
-
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_GWX_LOADING_PATH(vanilla)        vanilla
+#endif
+#line 20
 #define LOAD_PROGRESS_MSG 0x194e
 static const float s_barColor[4] = { 187.0f / 255.0f, 27.0f / 255.0f, 57.0f / 255.0f, 1.0f };   // rdataA: the object's plain .rdata 0x526510 (nothing reads it: UpdateBar's three uses fold to immediates, the alpha is m_alpha)
 extern sVirtual *g_loadProgress;       // 0x56663c (scene.cpp)
@@ -433,7 +438,7 @@ void CLoadingPage::Start(char *mission)
             strcpy(path + sep + 1, "media.cfg");
             CIniFile ini(path, false);
             ini.GetPrivateProfileString("Loading", "Map", map, map, 0x40);
-            ini.GetPrivateProfileString("Loading", "Path", "59,690, 250,690, 550,690", buf, 0x1000);
+            ini.GetPrivateProfileString("Loading", "Path", CP_GWX_LOADING_PATH("59,690, 250,690, 550,690"), buf, 0x1000);
             LoadPath(buf);
             ini.GetPrivateProfileString("Loading", "EndZone", "", buf, 0x1000);
             if (sscanf(buf, "%f,%f", &m_endX, &m_endY) != 2) {

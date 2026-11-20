@@ -19,7 +19,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "Sea.h"
-
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO(field, vanilla)            vanilla
+#endif
+#line 23
 inline unsigned int FtoU(float f)
 {
     f += 8388608.0f;
@@ -48,7 +53,7 @@ CSeaFoam::CSeaFoam()
     m_enabled = true;
     m_maxSlope = 1.33f;
     m_14 = 40.0f;
-    m_minWind = 9.0f;
+    m_minWind = CP_TYCHO(seaFoamMinWind, 9.0f);
     for (int i = 0; i < 12; i++) {
         char name[128];
         char path[128];

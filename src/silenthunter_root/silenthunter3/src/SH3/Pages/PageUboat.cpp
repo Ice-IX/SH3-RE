@@ -14,7 +14,12 @@
 #include <io.h>
 #include "../../SimData/SimData.h"
 #include "PageBarracks.h"
-
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO(field, vanilla)            vanilla
+#endif
+#line 18
 // ---- the career fields used here (view of CCareer, GameShared.h; owner gameinfo.cpp)
 struct CUboatBoatDef {                      // 0xdc bytes
     int m_type;                             // +0x00
@@ -2212,7 +2217,7 @@ void CPageUboat::FillEquipGroup(int g)
             m_c04->m_firstLine = 0;
             m_c04->m_state = 1;
         } else if (cur < 0) {
-            m_list2->AddItemID(0x1004);
+            m_list2->AddItemID(CP_TYCHO(upgradeNoneStringId, 0x1004));
             if (g != 7) { int* pn = &m_bac[g].m_count; if (g != 0) m_list2->SetSelection(*pn); else m_list2->SetSelection(*pn - 1); }
             else m_list2->SetSelection(1);
         }

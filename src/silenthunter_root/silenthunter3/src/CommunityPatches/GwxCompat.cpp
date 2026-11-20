@@ -63,7 +63,8 @@ void Fill(const CommunityPatchOptions& o)
                           h.periscopesFix, h.hydrophoneFix, h.fogWarning, h.crashDiveBluesFix,
                           h.externalTorpedoReload, h.internalTorpedoReload, h.move1WOToBridge, h.oxygenSupply,
                           h.uTankerResupply, h.bduMessages, h.warNewsNoTCDrop, h.radarFix, h.wolfpackMod,
-                          h.wolfpackLessReports, h.torpedoFailure, h.dieselDamageFix, h.nightVisionFix,
+                          h.wolfpackLessReports, h.torpedoFailure, h.dieselDamageFix,
+                          h.nightVisionFix && !h.nightVisionInExe,   // EnvSim scales the fog only if the exe does not
                           h.badWeatherFix };
     for (int k = 0; k < 22; k++)
         c.hsieSwitch[k] = Switch(hs[k]);

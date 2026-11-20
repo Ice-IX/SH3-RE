@@ -13,6 +13,12 @@
 #include "Locations_decls.h"
 #include "scene.h"
 #include "Terrain_decls.h"
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO(field, vanilla)            vanilla
+#endif
+#line 16
 #include "TerHeights.h"   // the heights table: this object's plain .rdata 0x5314f0 (1024 bytes no code of it uses; fableL4)
 // FUNCTION: SH3 0x00509710
 // std::_Tree<...>::const_iterator::_Inc (template, ICF-shared by the three multimaps)
@@ -379,7 +385,7 @@ CTerrain::CTerrain(CGameSim *scene)
     m_ambient = 0;
     m_sun = 0;
     CIBigFileManager::ms_pIBFManager->OpenBigFile("Data/Terrain/Data/TerrainData.BFI", true);
-    m_maps = new CTerrainMaps("Data/Terrain/TerMaps.cfg", m_tiles, 1024, 1024);
+    m_maps = new CTerrainMaps("Data/Terrain/TerMaps.cfg", m_tiles, CP_TYCHO(mapRenderLimit, 1024), CP_TYCHO(mapRenderLimit, 1024));
     m_mines = 0;
     m_nets = 0;
     GetGameplaySettings()->_unk_0x9c = 4500.0f;

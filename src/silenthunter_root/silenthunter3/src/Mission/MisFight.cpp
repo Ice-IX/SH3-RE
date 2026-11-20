@@ -44,15 +44,15 @@
 //   100 m up, everything jittered with the strike's random seed.  Clients get a
 //   CCreateAirStrikeMsg with the same seed and build the same strike.
 //
-//
-//
-//
-//
-//
-//
-//
-//
-//
+#ifdef CP_ENABLED                   // community-patch hooks (stiebler.cam_ship, WP8; docs/community-patches/PLAN.md)
+#include "../CommunityPatches/CPStieblerSim.h"
+#else                               // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_CAM_SQUADRON(rangeKm)
+#define CP_CAM_CLAMP(planes)
+#define CP_CAM_PLANE(name)
+#define CP_CAM_RETURN               return
+#define CP_CAM_STRIKE_END()
+#endif
 //
 //
 //
@@ -228,7 +228,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                             int size = 1; if (target->m_pGroup) size = target->m_pGroup->m_units.size();
                             size /= 2; int half = size < 4 ? 4 : size < 12 ? size : 12;   // fableC6: the clamped count is its own variable (stores 4 / size / 12 at 0x4bfe1c..) and carries the plane count below (one frame symbol of weight 8)
                             SAirSquadron* sq = ag->m_pSquadrons[pick];
-                            float r = sq->m_pDef->m_fRange * 1000.0f;
+                            CP_CAM_SQUADRON(sq->m_pDef->m_fRange) float r = sq->m_pDef->m_fRange * 1000.0f;
                             if (0.001f > r)
                                 r = 0.001f;
                             float f = (float)ceil((float)(r - dist) / r * 3.0f + 1.0f); half = (int)((float)half * f * crew);
@@ -237,7 +237,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                             planes = (int)(RandomDouble() * half);
                             if (planes < 1)
                                 planes = 1;
-                            if (planes >= sq->m_nPlanes)
+                            CP_CAM_CLAMP(&sq->m_nPlanes) if (planes >= sq->m_nPlanes)
                                 planes = sq->m_nPlanes;
                         }
                         int seed = Random32();
@@ -267,11 +267,11 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
     else
         ag = ((CSea*)plat)->GetAirGroup(((SUnitsConfigView*)this)->m_nDate);
     if (!ag)
-        return;
+        CP_CAM_RETURN;
     SAircraftDef* def = ((SAirGroupView*)ag)->m_pEntries[group]->m_pDef;
     CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(base->m_pszCountry, def->m_pszClass);
     if (!roster)
-        return;
+        CP_CAM_RETURN;
     SAirLoadout* loadout = 0;
     for (int l = 0; l < def->m_nLoadouts; l++) {
         SAirLoadout* ld = def->m_ppLoadouts[l];
@@ -295,8 +295,8 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
     for (int i = 0; i < planes; i++) {
         char* name = ((SStrikeSim*)g_pSim)->m_pMission->m_usedNames.GetNextAvailableName(roster, ((SUnitsConfigView*)this)->m_nDate);
         if (!name)
-            return;
-        CUnit* u = new(__FILE__, __LINE__) CUnit((EUnitType)def->m_eType, base->m_pszCountry, def->m_pszClass, name,
+            CP_CAM_RETURN;
+        CP_CAM_PLANE(name) CUnit* u = new(__FILE__, __LINE__) CUnit((EUnitType)def->m_eType, base->m_pszCountry, def->m_pszClass, name,
                                                  (EUnitSide)base->m_nSide, (EUnitCommander)0, -1, (ECargoType)-1,
                                                  to.m_dX + offX, to.m_dZ + offZ, from.m_fY, 0.0f,
                                                  def->m_fSpeed * 0.8f, 1500, (ECrewRating)base->m_nCrewRating);
@@ -361,7 +361,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
             wp1->NormalizeCoords();
         }
     }
-    RandomSeed(oldSeed);
+    RandomSeed(oldSeed); CP_CAM_STRIKE_END()
 }
 
 //

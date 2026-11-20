@@ -100,8 +100,13 @@ void CMisUnitsConfig::ApplyPlayerNames()
 
 // (sh3.exe's out-of-line copy of the inline GetPlayerSettings, 0x4b8da0, is defined out of class after GetPlayerSlot)
 //
-
-extern char g_UnitSkin[0x280];              // 0x554808 (defined below)
+#ifdef CP_ENABLED                   // community-patch hook (stiebler.radar_on_turms, WP8; docs/community-patches/PLAN.md)
+#include "../CommunityPatches/CPStieblerSim.h"
+#else                               // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_RADAR_TURMS(key, r)      r
+#endif
+#line 104
+extern char g_UnitSkin[0x280];            // 0x554808 (defined below)
 bool __cdecl IsSurfaceType(int cls);       // 0x467300 (types 0-13)
 bool __cdecl IsSubmarineType(int cls);     // 0x4672e0 (types 100-104)
 bool __cdecl IsLandType(int cls);  // 0x467340 (types 300-306)
@@ -203,7 +208,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
                 return cfg ? cfg->m_pszModel : 0;
             }
             strncpy(name, key, 3);
-            char* r = ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, 0);
+            char* r = CP_RADAR_TURMS(key, ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, 0));
             if (r)
                 return r;
             if (!sensor) { SNamedCfg* eq = (SNamedCfg*)g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_pszModel : 0; }

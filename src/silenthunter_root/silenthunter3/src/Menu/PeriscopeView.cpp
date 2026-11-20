@@ -16,7 +16,12 @@
 #include "../Utils/Utils.h"
 #include "../SH3/Pages/MenuUtils.h"
 #include "MenuStub.h"
-
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO(field, vanilla)            vanilla
+#endif
+#line 20
 // Mission (MisEvTrigObj.h): the torpedo data computer (this TU's view; PagesF_ext.h has a
 // smaller one, so this TU does not include it).
 class CTDC {
@@ -865,20 +870,20 @@ void CPeriscopeView::DrawScale(void* cam, Quat* color)
     static sMaterial s_material(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
     sCamera* c = (sCamera*)cam;
     c->BeginDrawPrimitive(&s_material, 4, false);
-    c->DrawBitmap(m_cx, m_hh + m_cy, 1.0f, m_hh + m_hh, -1.0f, color->x, color->y, color->z, color->w,
+    c->DrawBitmap(m_cx, m_hh + m_cy, CP_TYCHO(scopeReticleWidths[0], 1.0f), m_hh + m_hh, -1.0f, color->x, color->y, color->z, color->w,
                   0.0f, 0.0f, 1.0f, 1.0f);
-    c->DrawBitmap(m_cx - m_ticks[14] - 1.0f, m_hh + m_cy, 1.0f, m_hh + m_hh, -1.0f, color->x, color->y,
+    c->DrawBitmap(m_cx - m_ticks[14] - 1.0f, m_hh + m_cy, CP_TYCHO(scopeReticleWidths[1], 1.0f), m_hh + m_hh, -1.0f, color->x, color->y,
                   color->z, color->w, 0.0f, 0.0f, 1.0f, 1.0f);
-    c->DrawBitmap(m_cx - m_hw, m_cy, m_hw + m_hw, 1.0f, -1.0f, color->x, color->y, color->z, color->w,
+    c->DrawBitmap(m_cx - m_hw, m_cy, m_hw + m_hw, CP_TYCHO(scopeReticleWidths[2], 1.0f), -1.0f, color->x, color->y, color->z, color->w,
                   0.0f, 0.0f, 1.0f, 1.0f);
-    c->DrawBitmap(m_cx - m_hw, m_ticks[14] + m_cy + 1.0f, m_hw + m_hw, 1.0f, -1.0f, color->x, color->y,
+    c->DrawBitmap(m_cx - m_hw, m_ticks[14] + m_cy + 1.0f, m_hw + m_hw, CP_TYCHO(scopeReticleWidths[3], 1.0f), -1.0f, color->x, color->y,
                   color->z, color->w, 0.0f, 0.0f, 1.0f, 1.0f);
-    c->DrawBitmap(m_cx - m_hw, m_dragStart + m_cy, m_hw + m_hw, 1.0f, -1.0f, color->x, color->y, color->z,
+    c->DrawBitmap(m_cx - m_hw, m_dragStart + m_cy, m_hw + m_hw, CP_TYCHO(scopeReticleWidths[4], 1.0f), -1.0f, color->x, color->y, color->z,
                   color->w, 0.0f, 0.0f, 1.0f, 1.0f);
     int n = 1;
     for (int i = 0; i < 20; i++, n++) {
         float len = n - n / 10 * 10 == 0 ? 10.0f : 6.0f;
-        float w = n - n / 5 * 5 == 0 ? 2.0f : 1.0f;
+        float w = n - n / 5 * 5 == 0 ? CP_TYCHO(scopeReticleWidths[5], 2.0f) : CP_TYCHO(scopeReticleWidths[6], 1.0f);
         c->DrawBitmap(m_cx - m_ticks[14], m_ticks[i] + m_cy + 1.0f, len, w, -1.0f, color->x, color->y, color->z,
                       color->w, 0.0f, 0.0f, 1.0f, 1.0f);
         c->DrawBitmap(m_cx - m_ticks[14], m_cy - m_ticks[i], len, w, -1.0f, color->x, color->y, color->z,

@@ -13,6 +13,12 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #include "Timer.h"
 #include "Window.h"
 #include "Game.h"
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_GWX_SCREENSHOT_FORMAT(vanilla)   vanilla
+#endif
+#line 16
 #ifndef WM_MOUSEWHEEL
 #define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
 #endif
@@ -109,7 +115,7 @@ LRESULT CALLBACK MainWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
             case VK_F8: g_bDisplayFps = !g_bDisplayFps; break;
             case VK_F11: {                                                  // screenshot
                 SYSTEMTIME t; GetLocalTime(&t);
-                char name[128]; sprintf(name, "SH3Img@%u-%u-%u_%u.%u.%u_%u.bmp", t.wDay, t.wMonth, t.wYear, t.wHour,
+                char name[128]; sprintf(name, CP_GWX_SCREENSHOT_FORMAT("SH3Img@%u-%u-%u_%u.%u.%u_%u.bmp"), t.wDay, t.wMonth, t.wYear, t.wHour,
                         t.wMinute, t.wSecond, t.wMilliseconds);
                 SaveScreenshot(name); break; }
             }

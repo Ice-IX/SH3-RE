@@ -23,15 +23,15 @@ using namespace MsgNet;
 // A date record written next to a career save (PageSaveInGame).
 #include "SaveDate.h"
 static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "map"; static const char s_szSep[] = ",";   // rdataA: the plain .rdata 0x529464 (5 degrees, unread: DrawCircle / DrawArcLine get it as an immediate), "map" 0x529468, "," 0x52946c (Save / Load and the label code read these; sh3.exe's other "," 0x52d6c4 is scene.obj's literal).  The block lies behind "rb" (SSaveDate::Load), in the middle of the range: the head of a second object (CMapPoint ..)?  The order device places it there
-
-
-
-
-
-
-
-
-int g_mapToolCount;                     // 0x554530 point label counter ("Mark %d")
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO(field, vanilla)            vanilla
+#define CP_TYCHO_RHOMB(step)                step
+#define CP_TYCHO_MARK_SIZE(w, h)
+#endif
+#line 34
+int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
 // The MessageNet stream helpers (SH3/Pages/NetStream.h; WriteString 0x409660 and ReadString
 // 0x4096f0 are the copies of NetSettings.cpp).
@@ -320,7 +320,7 @@ bool CMapTool::OnMove(double x, double y)
 // FUNCTION: SH3 0x004aa520
 void CMapTool::Highlight()
 {
-    m_color = 0x333333dd;
+    m_color = CP_TYCHO(toolHighlightColor, 0x333333dd);
     m_drag = 0;
     m_hover = 0;
 }
@@ -328,7 +328,7 @@ void CMapTool::Highlight()
 // FUNCTION: SH3 0x004aa530
 void CMapTool::Deactivate()
 {
-    m_color = 0x55555588;
+    m_color = CP_TYCHO(toolDrawnColors[0], 0x55555588);
     m_drag = 0;
     m_hover = 0;
 }
@@ -348,7 +348,7 @@ void CMapTool::Load(CIniFile* ini)
 
 // FUNCTION: SH3 0x004aa5c0
 CMapMark::CMapMark(const char* name) : CMapTool(name)
-{
+{ CP_TYCHO_MARK_SIZE(m_34, m_38)
 }
 
 // The mark counter restarts with the tool (labels "Mark 1", "Mark 2" ... from string 0x8ce).
@@ -409,7 +409,7 @@ void CMapMark::Draw(sCamera* cam, float x, float y, float* off, float* scale, fl
         float sy = (float)(scale[1] * p->m_obj->m_dZ + off[1]);
         if (active && sx - m_34 <= x && sx + m_34 >= x && sy - m_38 <= y && sy + m_38 >= y)
             m_hover = p;
-        unsigned int color = p == m_hover || p == m_drag ? 0x881111fe : m_color;
+        unsigned int color = p == m_hover || p == m_drag ? CP_TYCHO(toolDrawColors[0], 0x881111fe) : m_color;
         DrawCrossMark(cam, sx, sy, m_34, color, true);
         DrawLabel(cam, ((CMapLabelPoint*)p)->m_label, sx, sy - m_38, color, 1);
     }
@@ -418,16 +418,16 @@ void CMapMark::Draw(sCamera* cam, float x, float y, float* off, float* scale, fl
 // FUNCTION: SH3 0x004aa760
 CMapRuler::CMapRuler(const char* name) : CMapTool(name)
 {
-    m_34 = 5.0f;
-    m_38 = 5.0f;
+    m_34 = CP_TYCHO(toolMarkSizes[1], 5.0f);
+    m_38 = CP_TYCHO(toolMarkSizes[1], 5.0f);
     m_40 = 0;
 }
 
 // FUNCTION: SH3 0x004aa7b0
 CMapRange::CMapRange(const char* name) : CMapTool(name)
 {
-    m_34 = 5.0f;
-    m_38 = 5.0f;
+    m_34 = CP_TYCHO(toolMarkSizes[2], 5.0f);
+    m_38 = CP_TYCHO(toolMarkSizes[2], 5.0f);
     m_40 = 0;
 }
 
@@ -488,7 +488,7 @@ top:
 // FUNCTION: SH3 0x004aa8e0
 void CMapRuler::Deactivate()
 {
-    m_color = 0x55555588;
+    m_color = CP_TYCHO(toolDrawnColors[1], 0x55555588);
     m_drag = 0;
     m_hover = 0;
     m_40 = 0;
@@ -503,8 +503,8 @@ bool CMapRuler::IsBusy()
 // FUNCTION: SH3 0x004aa910
 CMapAngle::CMapAngle(const char* name) : CMapTool(name)
 {
-    m_34 = 12.0f;
-    m_38 = 12.0f;
+    m_34 = CP_TYCHO(toolMarkSizes[3], 12.0f);
+    m_38 = CP_TYCHO(toolMarkSizes[3], 12.0f);
     m_40 = 0;
     m_44 = 0;
 }
@@ -542,7 +542,7 @@ del:
 // FUNCTION: SH3 0x004aaa00
 void CMapAngle::Deactivate()
 {
-    m_color = 0x55555588;
+    m_color = CP_TYCHO(toolDrawnColors[2], 0x55555588);
     m_drag = 0;
     m_hover = 0;
     m_40 = 0;
@@ -602,7 +602,7 @@ bool CMapRange::OnClick()
 
 void CMapRange::Deactivate()
 {
-    m_color = 0x55555588;
+    m_color = CP_TYCHO(toolDrawnColors[1], 0x55555588);
     m_drag = 0;
     m_hover = 0;
     m_40 = 0;
@@ -673,7 +673,7 @@ void CMapWaypoint::Deactivate()
 {
     if (m_points && m_points->next && m_drag == m_points)
         SendCommand(0xb4, 0, 0, 0);
-    m_color = 0x55555588;
+    m_color = CP_TYCHO(toolDrawnColors[3], 0x55555588);
     m_drag = 0;
     m_hover = 0;
 }
@@ -1156,7 +1156,7 @@ void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
                     m_hover = q;
             }
             unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag || q == m_40
-                ? 0x881111fe : m_color;
+                ? CP_TYCHO(toolDrawColors[1], 0x881111fe) : m_color;
             DrawCrossMark(cam, sx0, sy0, m_34, color, false);
             DrawCrossMark(cam, sx1, sy1, m_34, color, false);
             DrawLine(cam, sx0, sy0, sx1, sy1, color);
@@ -1164,25 +1164,25 @@ void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
             float dy = sy1 - sy0;
             float d = (float)sqrt(dx * dx + dy * dy);
             if (!(d < 10.0f)) {
-                float stepX = (dx / d) * (size * scale[0]);
-                float stepY = (dy / d) * (size * scale[1]);
+                float stepX = (CP_TYCHO_RHOMB(dx / d)) * (size * scale[0]);
+                float stepY = (CP_TYCHO_RHOMB(dy / d)) * (size * scale[1]);
                 float t2 = stepX * stepX + stepY * stepY;
                 float tick;
                 *(unsigned int*)&tick = (*(unsigned int*)&t2 >> 1) + 0x1fbc4b00;
                 float px = sx0;
                 float py = sy0;
                 int flags = (dx > 0.0f ? 2 : 0) | (dy > 0.0f ? 8 : 0);
-                DrawValue(cam, 0.0f, sx0, sy0, color, flags, "", 1);
+                DrawValue(cam, 0.0f, sx0, sy0, color, flags, "", CP_TYCHO(toolDecimals[0], 1));
                 for (float pos = tick, val = size; pos < d; pos += tick, val += size) {
                     px += stepX;
                     py += stepY;
                     DrawDiamond(cam, px, py, 2.0f, color);
                     if (pos < d - tick * 0.2f)
-                        DrawValue(cam, val * 0.001f, px, py, color, flags, "", 1);
+                        DrawValue(cam, val * 0.001f, px, py, color, flags, "", CP_TYCHO(toolDecimals[1], 1));
                 }
                 if (q == m_40)
                     flags |= 2;
-                DrawValue(cam, d / scale[0] * 0.001f, sx1, sy1, color, flags, "", 1);
+                DrawValue(cam, d / scale[0] * 0.001f, sx1, sy1, color, flags, "", CP_TYCHO(toolDecimals[2], 1));
             }
         }
     }
@@ -1237,13 +1237,13 @@ void CMapRange::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
                 }
             }
             unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag || q == m_40
-                ? 0x881111fe : m_color;
+                ? CP_TYCHO(toolDrawColors[2], 0x881111fe) : m_color;
             DrawCrossMark(cam, sx0, sy0, m_34, color, false);
             DrawArrow(cam, sx0, sy0, sx1, sy1, color, m_34 * 2.0f);
             DrawCircle(cam, sx0, sy0, d, color, s_fArcStep);
             if (!(d < 10.0f)) {
                 int flags = (dx > 0.0f ? 2 : 0) | (dy > 0.0f ? 0 : 8);
-                DrawValue(cam, d / scale[0] * 0.001f, sx0, sy0, color, flags, "", 1);
+                DrawValue(cam, d / scale[0] * 0.001f, sx0, sy0, color, flags, "", CP_TYCHO(toolDecimals[3], 1));
             }
         }
     }
@@ -1313,7 +1313,7 @@ void CMapAngle::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
                 m_hover = r;
         }
         unsigned int color = p == m_hover || p == m_drag || q == m_hover || q == m_drag
-            || r == m_hover || r == m_drag || q == m_40 || r == m_40 ? 0x881111fe : m_color;
+            || r == m_hover || r == m_drag || q == m_40 || r == m_40 ? CP_TYCHO(toolDrawColors[3], 0x881111fe) : m_color;
         DrawArrow(cam, qx, qy, px, py, color, m_34);
         DrawArrow(cam, qx, qy, rx, ry, color, m_34);
         float a0 = (float)atan2(qx - px, qy - py);
@@ -1326,7 +1326,7 @@ void CMapAngle::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
         DrawArcLine(cam, qx, qy, 10.0f, -(a0 + 1.5707963f), -(sad + a0 + 1.5707963f), color, s_fArcStep);
         float mid = sad * 0.5f + a0;
         int fy = fastsin(mid) >= 0.0f ? 0 : 2;
-        DrawValue(cam, ad * 57.295784f, qx, qy, color, (fastcos(mid) >= 0.0f ? 8 : 0) | fy, "\xb0", 0);
+        DrawValue(cam, ad * 57.295784f, qx, qy, color, (fastcos(mid) >= 0.0f ? 8 : 0) | fy, "\xb0", CP_TYCHO(toolDecimals[4], 0));
         p = (CMapPoint*)r->next;
     }
 }
@@ -1638,8 +1638,8 @@ void CMapWaypoint::Save(CIniFile* ini)
 // FUNCTION: SH3 0x004ace80
 CMapWaypoint::CMapWaypoint(const char* name, sUnitContact** contact) : CMapTool(name)
 {
-    m_34 = 8.0f;
-    m_38 = 12.0f;
+    m_34 = CP_TYCHO(toolMarkSizes[4], 8.0f);
+    m_38 = CP_TYCHO(toolMarkSizes[5], 12.0f);
     m_44 = false;
     m_45 = false;
     m_40 = contact;
@@ -1683,7 +1683,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
     if (!active)
         m_drag = 0;
     m_hover = 0;
-    unsigned int color = !unit->m_nCurWaypoint ? 0x114411fe : m_color;
+    unsigned int color = !unit->m_nCurWaypoint ? CP_TYCHO(courseHighlightColor, 0x114411fe) : m_color;
     CMapPoint* prev = m_points;
     float sx = (float)(scale[0] * prev->m_obj->m_dX) + off[0];   // FITTED: (float) on the product at all five sites (item 56 slot device, code-neutral)
     float dist = 0;
@@ -1714,7 +1714,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
         color = m_color;
         if (active && sx - m_34 <= x && sx + m_34 >= x && y >= sy && sy + m_38 >= y)
             m_hover = p;
-        unsigned int c = p == m_hover || p == m_drag ? 0x881111fe : color;
+        unsigned int c = p == m_hover || p == m_drag ? CP_TYCHO(toolDrawColors[4], 0x881111fe) : color;
         DrawFlag(cam, sx, sy, m_34, m_38, c);
         if (fabs(px - sx) > 30.0f || fabs(py - sy) > 30.0f) {
             DrawValue(cam, dist * 0.001f, sx + m_34, sy + m_38, c, 0, g_MenuStrings.GetString(0xa8a), 0);
@@ -1723,9 +1723,9 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
     }
     if (m_drag)
         prev = m_drag;
-    if (m_color == 0x333333dd && !m_hover && prev)
+    if (m_color == CP_TYCHO(toolHighlightColor, 0x333333dd) && !m_hover && prev)
         DrawLine(cam, (float)(scale[0] * prev->m_obj->m_dX) + off[0], (float)(scale[1] * prev->m_obj->m_dZ) + off[1],
-                 x, y, 0x33333322);
+                 x, y, CP_TYCHO(toolDrawColors[5], 0x33333322));
 }
 
 // `a' is the address of the player's contact pointer (g_pOwnContact) for the waypoint tool.  The

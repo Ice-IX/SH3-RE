@@ -13,7 +13,13 @@
 #include "../DrawLib/DrawingBase.h"
 #include "MenuStub.h"
 #include "../game/Locations.h"
-
+#ifdef CP_ENABLED                           // community-patch options (docs/community-patches/PLAN.md, WP2)
+#include "../CommunityPatches/CPTycho.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_TYCHO(field, vanilla)            vanilla
+#define CP_TYCHO_PAPER(view, vanilla)       vanilla
+#endif
+#line 17
 // DrawLib's drawable objects as sh3.exe sees them (DrawLib/DrawingObjects.h is the DLL's view).
 // The constructors have in-class noinline bodies (as sMaterial in Kernel.h): cl calls the
 // import and then stores the client's own vtable (0x529120 bitmap, 0x5290e4 lines, ...), so
@@ -1033,10 +1039,10 @@ void CMapView::DrawGrid(sCamera* cam, float range, int width, float sx, float sy
     while (x < m_mapRight) {
         unsigned int color;
         if (++n >= (int)sx) {
-            color = 0x11111177;
+            color = CP_TYCHO(mapScaleLineColors[0], 0x11111177);
             n -= (int)sx;
         } else
-            color = 0x11111133;
+            color = CP_TYCHO(mapScaleLineColors[2], 0x11111133);
         cam->MoveTo2D(px, m_scrTop, color);
         cam->LineTo2D(px, m_scrBottom, 0u);
         x += range;
@@ -1049,10 +1055,10 @@ void CMapView::DrawGrid(sCamera* cam, float range, int width, float sx, float sy
     while (y < m_mapTop) {
         unsigned int color;
         if (++n >= (int)sy) {
-            color = 0x11111177;
+            color = CP_TYCHO(mapScaleLineColors[1], 0x11111177);
             n -= (int)sy;
         } else
-            color = 0x11111133;
+            color = CP_TYCHO(mapScaleLineColors[3], 0x11111133);
         cam->MoveTo2D(m_scrLeft, py, color);
         cam->LineTo2D(m_scrRight, py, 0u);
         y += range;
@@ -1625,7 +1631,7 @@ void CMapView::AddBitmap(char* tga, float x, float y, float r, float b, float u0
     CDrawingLines* lines = new CDrawingLines("Map border");
     m_maskLayer->AddObject(lines);
     for (int i = 0; i < 4; i++) {
-        lines->SetColor(0x222222f0);
+        lines->SetColor(CP_TYCHO(mapBorderColor, 0x222222f0));
         lines->Rectangle(m_scrLeft - d[i], d[i] + m_scrTop, m_scrRight + d[i], m_scrBottom - d[i]);
     }
 }
@@ -1665,17 +1671,17 @@ void CMapView::DrawRuler(sCamera* cam, long range, int steps)   // the scale bar
     if (range <= 1000) {
         for (int i = 0; i <= steps; i++) {
             sprintf(buf, "%d", i * range);
-            cam->WriteText((int)x - strlen(buf) * 4, (int)y, -1, buf, 0x222222ff, -1);
+            cam->WriteText((int)x - strlen(buf) * 4, (int)y, -1, buf, CP_TYCHO(mapScaleTextColors[0], 0x222222ff), -1);
             x += scale;
         }
-        cam->WriteText((int)(x - scale) + strlen(buf) * 4, (int)y, -1, g_MenuStrings.GetString(0xa89), 0x222222ff, -1);
+        cam->WriteText((int)(x - scale) + strlen(buf) * 4, (int)y, -1, g_MenuStrings.GetString(0xa89), CP_TYCHO(mapScaleTextColors[1], 0x222222ff), -1);
     } else {
         for (int i = 0; i <= steps; i++) {
             sprintf(buf, "%.0f", i * range * 0.001f);
-            cam->WriteText((int)x - strlen(buf) * 4, (int)y, -1, buf, 0x222222ff, -1);
+            cam->WriteText((int)x - strlen(buf) * 4, (int)y, -1, buf, CP_TYCHO(mapScaleTextColors[2], 0x222222ff), -1);
             x += scale;
         }
-        cam->WriteText((int)(x - scale) + strlen(buf) * 4, (int)y, -1, g_MenuStrings.GetString(0xa8a), 0x222222ff, -1);
+        cam->WriteText((int)(x - scale) + strlen(buf) * 4, (int)y, -1, g_MenuStrings.GetString(0xa8a), CP_TYCHO(mapScaleTextColors[3], 0x222222ff), -1);
     }
 }
 
@@ -1801,11 +1807,11 @@ void CMapView::DrawTerrain(sCamera* cam)
         float sy = MapToScreenY(0.0);
         cam->BeginLines(false);
         if (equator) {
-            cam->MoveTo2D(m_scrLeft, sy, 0xa0111177);
+            cam->MoveTo2D(m_scrLeft, sy, CP_TYCHO(equatorColor, 0xa0111177));
             cam->LineTo2D(m_scrRight, sy, 0u);
         }
         if (meridian) {
-            cam->MoveTo2D(sx, m_scrTop, 0x1111a077);
+            cam->MoveTo2D(sx, m_scrTop, CP_TYCHO(greenwichColor, 0x1111a077));
             cam->LineTo2D(sx, m_scrBottom, 0u);
         }
         cam->EndLines();
@@ -1842,7 +1848,7 @@ void CMapView::DrawTerrain(sCamera* cam)
         for (; i < iEnd; i++) {
             char buf[8];
             sprintf(buf, "%d", abs(i));
-            font->DrawText(cam, x, m_scrTop + 12.0f, 20.0f, 12.0f, buf, 9, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
+            font->DrawText(cam, x, m_scrTop + 12.0f, 20.0f, CP_TYCHO(longLabelPos, 12.0f), buf, 9, CP_TYCHO(longLabelColor, 0xee), 1.0f, 1.0f, 0, 0, 0, 0);
             font->DrawText(cam, x, m_scrBottom, 20.0f, 12.0f, buf, 1, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
             x += lonStep;
         }
@@ -1855,7 +1861,7 @@ void CMapView::DrawTerrain(sCamera* cam)
         for (int j = jFirst; j < jEnd; j++) {
             char buf[8];
             sprintf(buf, "%d", abs(j));
-            font->DrawText(cam, m_scrLeft - 20.0f, y, 20.0f, 12.0f, buf, 6, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
+            font->DrawText(cam, m_scrLeft - 20.0f, y, CP_TYCHO(latLabelPos, 20.0f), 12.0f, buf, CP_TYCHO(latLabelSetup, 6), CP_TYCHO(latLabelColor, 0xee), 1.0f, 1.0f, 0, 0, 0, 0);
             font->DrawText(cam, m_scrRight, y, 20.0f, 12.0f, buf, 4, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
             y += latStep;
         }
@@ -2358,7 +2364,7 @@ CAttackMapView::CAttackMapView(int id, CIniFile* ini, int width)
 {
     AddBitmap("data/menu/gui/StrTactMap.tga", m_x, m_y, m_w + m_x, m_y - m_h, 0.0f, 0.0f, 1.0f, 1.0f,
               0x20, 8, -2, 8.0f);
-    AddMask(g_pTerrainPal ? g_pTerrainPal->m_material : 0, m_scrLeft, m_scrTop, m_scrRight, m_scrBottom, -0x80);
+    AddMask(g_pTerrainPal ? g_pTerrainPal->m_material : 0, m_scrLeft, m_scrTop, m_scrRight, m_scrBottom, CP_TYCHO_PAPER(1, -0x80));
     ShowCursor(false);
     m_xform.Init(true, true);
 }
@@ -2394,7 +2400,7 @@ CNavMapView::CNavMapView(int id, CIniFile* ini, int width)
     SetScreenRect(m_30 + m_x, m_y - m_34, m_x + m_w - m_30, m_y - m_h + m_34);
     AddBitmap("data/menu/gui/StrTactMap.tga", m_x, m_y, m_x + m_w, m_y - m_h, 0.0f, 0.0f, 1.0f, 1.0f,
               0x20, 8, -2, 8.0f);
-    AddMask(g_pTerrainPal ? g_pTerrainPal->m_material : 0, m_scrLeft, m_scrTop, m_scrRight, m_scrBottom, -0x80);
+    AddMask(g_pTerrainPal ? g_pTerrainPal->m_material : 0, m_scrLeft, m_scrTop, m_scrRight, m_scrBottom, CP_TYCHO_PAPER(0, -0x80));
     ShowCursor(false);
     m_ad = false;
     m_tools = new CMapTools((int)&g_pOwnContact);
@@ -2482,7 +2488,7 @@ int CreateMapViews(char* cfg, CTerrainMaps* maps)
 {
     char key[32];
     CIniFile ini(cfg, false);
-    g_pTerrainPal = new CTerrainPal(maps, 0x400, 0x400);
+    g_pTerrainPal = new CTerrainPal(maps, CP_TYCHO(mapRenderLimit, 0x400), CP_TYCHO(mapRenderLimit, 0x400));
     LoadMapMaterials(&ini);
     g_nMapViews = ini.GetPrivateProfileInt("MAPS", "MapsNb", 0);
     int i = 0;

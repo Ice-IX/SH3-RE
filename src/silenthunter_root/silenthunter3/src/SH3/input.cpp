@@ -4,6 +4,13 @@
 #include <io.h>
 #include <direct.h>
 #include "input.h"
+#ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
+#include "../CommunityPatches/CPStieblerCmd.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
+#define CP_INPUT_PUTCHAR(c)
+#define CP_INPUT_MOUSE_SCALE(v)             v
+#endif
+#line 7
 static const char* g_ActDirs[2] = { "", "../" };   // .act plugins are looked for in the game directory, then its parent
 static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss.  The 8 bytes 0x543b08 in front of it are not a variable (fableL17; `double g_LoadTime` stood here): link starts a section group at the strictest alignment of its contributions, .data ends at 0x543b04 and SeaFFT.obj's .bss is 16-aligned (its movaps buffers), so the group starts at 0x543b10
 KERNEL_API inline void* __cdecl operator new[](unsigned int size, char const* file, int line) { return EngAlloc(size, file, line); }   // Kernel exports it (??_U, absent from the IAT: inlined)
@@ -193,7 +200,7 @@ void CGameInput::Update(float dt)
     m_dragging = false;
     if (dt < 1e-6f)
         dt = 1e-6f;
-    float scale = (1.0f / 600.0f) / dt;
+    float scale = CP_INPUT_MOUSE_SCALE((1.0f / 600.0f)) / dt;   // (community-patch build: tycho.mouse_sensitivity)
     int cx, cy;
     GetClientCenter(cx, cy);
     int dx = cursor.x - cx;
@@ -221,7 +228,7 @@ void CGameInput::PutChar(int c)
 {
     int next = (m_charTail + 1) & 15;
     if (next != m_charHead) {
-        m_charBuf[m_charTail] = c;
+        m_charBuf[m_charTail] = c; CP_INPUT_PUTCHAR(c)   // (community-patch build: Stiebler's Shift+M / Shift+N)
         m_charTail = next;
     }
 }

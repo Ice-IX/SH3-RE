@@ -29,11 +29,11 @@ static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash f
 #include "../../Menu/Gui/GuiDials.h"
 
 inline void PL_Late(); inline void PL_Late2();   // FITTED (emission order), defined on the last line
-
-
-
-
-
+#ifdef CP_ENABLED                   // community-patch hook (stiebler.weather_meter, WP8; docs/community-patches/PLAN.md)
+#include "../../CommunityPatches/CPStieblerSim.h"
+#else                               // the byte-identical build: nothing (no include: it takes a $L number)
+#define CP_WEATHER_METER(zoom)
+#endif
 
 
 
@@ -854,7 +854,7 @@ void CPageLayout::Update47ce20(float dt)
             zoom = (1.0f / 60.0f) / ((SLayoutRange*)((char*)cam + 0x198))->GetMax();
         else
             zoom = dt;
-        int sel = -1;
+        CP_WEATHER_METER(zoom) int sel = -1;
         if (m_598[0]) {
             m_598[0]->m_state = 0;
             if (zoom <= g_layoutZoom[0])
