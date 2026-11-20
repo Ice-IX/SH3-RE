@@ -1,0 +1,78 @@
+# Decisions needed for the functional DLL rebuild
+
+Each question has a recommendation. Background: [KERNEL_ASSESSMENT.md](KERNEL_ASSESSMENT.md),
+[DLL_OVERVIEW.md](DLL_OVERVIEW.md).
+
+**Q1. Does a DIFF function that is functionally reviewed count as done?**
+Proposal: yes, with a new status (for example `FUNC-EQ`) recorded per function with its evidence (the
+fingerprint comparison plus a written side-by-side verdict, as for the 25 sh3.exe functions in
+FITTED_AND_UNMATCHED.md section B). MATCH stays the stronger proof and is still preferred when a review
+finds a cheap natural fix. Kernel then needs 73 reviews, not 73 matches.
+
+**Q2. D3DX: may the build link the SDK's `d3dx9.lib`?**
+The original's static D3DX *is* the DirectX 9.0a `d3dx9.lib` at `E:\tools\dxsdk_2003` (identified member by
+member), so for this phase linking it is functionally identical by construction. Recommendation: yes. For
+the later toolchain change it needs a decision: (a) keep linking this old static library (VC7.0-era COFF;
+newer linkers usually accept it, but it imports msvcr71-era CRT entry points such as `_CIpow`); (b) switch
+to the redistributable `d3dx9_NN.dll` (a different D3DX version: the shader assembler and texture filter
+are not bit-identical); (c) replace the four calls the game makes (D3DXAssembleShader,
+D3DXLoadSurfaceFromMemory, D3DXFilterTexture, D3DXMatrixMultiply) with own code. Recommendation for later:
+(a) while possible, then (c).
+
+**Q3. LTCG on or off?**
+Recommendation: on (`/GL` + `/LTCG`) for this phase, as the original. Every MATCH proof is a proof of the
+LTCG output; turning LTCG off changes the code of almost every function and would turn proven MATCHes into
+unreviewed code. For the later toolchain change the question comes back (and then applies to every function
+anyway).
+
+**Q4. Keep Kernel's code at its original addresses?**
+Nothing loads Kernel at a fixed address and every import is by name, so placement is not needed for
+function. One exception: GWX's patched SH3Collisions.act recognises a call path by the low 16 bits of a
+return address inside Kernel's `sObject::Action` (0x...e8a0) and by fixed stack depths. Without the original
+placement that GWX fix silently stops working while GWX's plugins are in use (no crash). Options: (a) an
+/ORDER layout that keeps the addresses (one extra session; 4 longer DIFF functions to fix or move); (b)
+accept it, because the native plan moves the collision-damage fix into our own SH3Collisions.
+Recommendation: (b), with (a) only if the rebuilt Kernel must be used with GWX's patched plugins before
+the native SH3Collisions exists.
+
+**Q5. May single original functions be executed in an emulator for differential tests?**
+Loading the original Kernel.dll in a test process would run an original game binary, which the project
+rules exclude. Emulating one original function's bytes (unicorn, installed) on synthetic memory, with no
+OS and no game, would turn most DIFF verdicts from "reviewed" into "tested" (math, controllers, geometry,
+TGA reading). It still executes original code, so it needs an explicit yes. Recommendation: allow it for
+the pure functions of the DIFF list, read-only copies only.
+
+**Q6. Drop the byte-identity-only steps in the functional build?**
+TimeDateStamp, the Rich header, import hint values, the phantom-import and .reloc ballast devices, and the
+IAT order exist only for byte identity. Recommendation: leave them out of `build_kernel.py`; the hybrid
+relink and its test stay as the byte-level record.
+
+**Q7. Original-game bugs: keep or fix?**
+"Functionally identical" means keeping them. Recommendation: keep them in the default build; any fix goes
+behind a switch (as the community patches do), so the default stays the original behaviour. None were found
+in the Kernel audit so far.
+
+**Q8. Stale progress reports and the published counts.**
+`progress.py` double-counts Kernel (plain and LTCG reports of the same TU, and a stale
+`OTLENG_dx_a.ltcg.json`), StateMachine (`_v_u2.json`) and FileManager (`IniFile_hi.json`), so
+PROJECT_STATUS.md shows Kernel 1,009 / 754 instead of 569 / 496. May an agent delete the stale reports
+(they are git-ignored), make `progress.py` prefer `.ltcg.json` over the plain report of the same TU, and
+correct PROJECT_STATUS.md? Recommendation: yes.
+
+**Q9. Where do functional builds go, and who tests in game?**
+Proposal: `build_kernel.py OUT` writes into a build directory; the user copies the DLL into a copy of the
+game folder and plays (as for the from-source sh3.exe). Agents never run the game. Is a checklist of
+what to exercise (rendering, textures, lights, cameras, loading, save/load) wanted with each DLL?
+
+**Q10. Third-party code with no source for this toolchain.**
+Sound.act's Ogg Vorbis / libogg / EAX code (built with VC6) and Multiplayer.act's ubi.com SDK. Options:
+(a) keep them as binary objects extracted from the user's own files at build time (not "from source alone",
+nothing of it in the repository); (b) Sound: compile the matching public libvorbis/libogg release with the
+current toolchain (functionally identical if the version matches; to be identified); EAX: to be checked whether
+that code is only glue to DirectSound property sets / `EaxMan.dll` (then it can be rewritten); (c) Multiplayer: stub the ubi.com online part, keep LAN if it
+does not depend on the SDK. Recommendation: (b) for Sound; for Multiplayer decide whether it is in scope
+at all.
+
+**Q11. One LTCG build tool for Kernel and SH3Sim?**
+Both images are /LTCG. Recommendation: write `build_kernel.py` so that the image-specific part is a
+recipe (TU list, libraries, checks), and reuse it as `build_ltcg_dll.py` for SH3Sim.
