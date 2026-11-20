@@ -58,7 +58,7 @@ struct ModState
     bool suspended;         // Mod_UiSuspend .. Mod_UiResume (a render target or screen-pixel drawing)
     bool logOpen;
     bool bdMode;            // Borderless with a display-mode change to the configured size
-    bool bdApplied;         //   ... currently switched (off while the game is in the background)
+    bool bdApplied;         //   ... switched (once, at window creation)
     DisplayConfig cfg;
     int mode;               // the resolved WindowMode (never kWindowAuto)
     int desktopW, desktopH;
@@ -197,8 +197,9 @@ void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bo
     } else if (g.mode == kWindowBorderless && g.cfg.width > 0 && g.cfg.height > 0 &&
                (g.cfg.width != g.desktopW || g.cfg.height != g.desktopH)) {
         // Borderless at another size than the desktop: the display mode is switched to it (temporarily,
-        // CDS_FULLSCREEN: Windows restores it when the process ends; Mod_Activate restores it on focus loss)
-        // so that the frameless window fills the screen; a size the monitor does not offer -> the desktop
+        // CDS_FULLSCREEN: Windows restores it when the process ends; kept while the game runs, also in the
+        // background) so that the frameless window fills the screen; a size the monitor does not offer ->
+        // the desktop
         ResolveSize(g.cfg.width, g.cfg.height, g.desktopW, g.desktopH, 0, 0, w, h);
         if (g.cfg.refreshRate > 0 && !HasDisplayMode(w, h, g.cfg.refreshRate)) {
             sprintf(msg, "no display mode %d x %d at %d Hz: the default refresh rate is used", w, h,
@@ -241,43 +242,33 @@ void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bo
     Log(msg);
 }
 
-// the Borderless display mode on (true) or back to the registry's mode (false)
-static bool SetBorderlessMode(bool on)
+// the Borderless display mode: switched once before the window exists and kept while the game runs (also
+// in the background: no restore on focus loss, so returning needs no mode change); restored at exit by
+// CWindow's destructor, or by Windows (CDS_FULLSCREEN) if the process ends otherwise
+static bool SetBorderlessMode()
 {
-    if (!g.bdMode || on == g.bdApplied)
+    if (!g.bdMode || g.bdApplied)
         return true;
-    LONG r;
-    if (on) {
-        DEVMODEA dm;
-        memset(&dm, 0, sizeof(dm));
-        dm.dmSize = sizeof(dm);
-        dm.dmPelsWidth = g.reqW;
-        dm.dmPelsHeight = g.reqH;
-        dm.dmBitsPerPel = 32;
-        dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL;
-        if (g.cfg.refreshRate > 0) {
-            dm.dmDisplayFrequency = (DWORD)g.cfg.refreshRate;
-            dm.dmFields |= DM_DISPLAYFREQUENCY;
-        }
-        r = ChangeDisplaySettingsA(&dm, CDS_FULLSCREEN);
-    } else {
-        r = ChangeDisplaySettingsA(NULL, 0);
+    DEVMODEA dm;
+    memset(&dm, 0, sizeof(dm));
+    dm.dmSize = sizeof(dm);
+    dm.dmPelsWidth = g.reqW;
+    dm.dmPelsHeight = g.reqH;
+    dm.dmBitsPerPel = 32;
+    dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL;
+    if (g.cfg.refreshRate > 0) {
+        dm.dmDisplayFrequency = (DWORD)g.cfg.refreshRate;
+        dm.dmFields |= DM_DISPLAYFREQUENCY;
     }
+    LONG r = ChangeDisplaySettingsA(&dm, CDS_FULLSCREEN);
     if (r != DISP_CHANGE_SUCCESSFUL) {
         char msg[200];
-        sprintf(msg, "Borderless: the display mode change %s failed (%ld)", on ? "to the configured size" :
-                "back to the desktop", (long)r);
+        sprintf(msg, "Borderless: the display mode change to %u x %u failed (%ld)", g.reqW, g.reqH, (long)r);
         Log(msg);
         return false;
     }
-    g.bdApplied = on;
+    g.bdApplied = true;
     return true;
-}
-
-void Mod_Activate(bool active)
-{
-    if (g.configured && g.bdMode)
-        SetBorderlessMode(active);
 }
 
 static void CreateBorderless(CWindow* win, unsigned w, unsigned h)
@@ -286,7 +277,7 @@ static void CreateBorderless(CWindow* win, unsigned w, unsigned h)
         DestroyWindow(win->m_hWnd);
     win->m_hWnd = NULL;
     if (g.bdMode) {
-        if (SetBorderlessMode(true)) {
+        if (SetBorderlessMode()) {
             // CWindow's destructor restores the desktop mode it found at start-up when m_mode differs
             win->m_mode.dmPelsWidth = w;
             win->m_mode.dmPelsHeight = h;

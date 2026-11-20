@@ -24,7 +24,6 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #define MOD_VIDEO_CONFIG(w, h, fs, rec)
 #define MOD_CREATE_WINDOW(win, w, h, fs)    win->Create(w, h, 32, fs)
 #define MOD_AFTER_DEVICE(hwnd)
-#define MOD_ACTIVATE(active)
 #define MOD_LAYOUT_W(w)                     w
 #define MOD_LAYOUT_H(h)                     h
 #endif
@@ -110,7 +109,7 @@ LRESULT CALLBACK MainWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATEAPP:
-        g_GameInput.Init(); g_bActivated = wParam != 0; if (g_pGame) g_pGame->Activate(g_bActivated); MOD_ACTIVATE(g_bActivated) break;   // (modernization build: the Borderless display mode)
+        g_GameInput.Init(); g_bActivated = wParam != 0; if (g_pGame) g_pGame->Activate(g_bActivated); break;
     case WM_CLOSE:
         if (g_pGame->CanClose()) { delete g_pGame; g_pGame = NULL; Close3DEngine(); delete g_Window; }
         break;

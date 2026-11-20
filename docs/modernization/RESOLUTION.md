@@ -39,7 +39,7 @@ main.cfg is not changed by this build. Its own `FullScreen` key still decides th
 | Key | Values | Shipped (GWX) | Vanilla (no file) | Meaning |
 |---|---|---|---|---|
 | `Width`, `Height` | pixels, or `0` for the desktop size | `1920`, `1080` | `1024`, `768` | The screen (back-buffer) size. Limits: 640 x 480 to 7680 x 4320. A `Windowed` window cannot be larger than the desktop. |
-| `WindowMode` | `Borderless`, `Fullscreen`, `Windowed`, `Auto` | `Borderless` | `Auto` | `Borderless` (recommended): a window without a frame over the whole screen; when `Width` x `Height` differs from the desktop, the display mode is switched to that size while the game has the focus (alt-tab or minimising restores the desktop, returning switches again; Windows also restores it if the game ends abnormally); a size the monitor does not offer falls back to the desktop size; `0`, `0` = the desktop, no mode change. `Fullscreen`: exclusive, the display mode changes; a size the monitor does not offer falls back to the desktop size. `Windowed`: a normal window. `Auto`: main.cfg's `FullScreen` decides. |
+| `WindowMode` | `Borderless`, `Fullscreen`, `Windowed`, `Auto` | `Borderless` | `Auto` | `Borderless` (recommended): a window without a frame over the whole screen; when `Width` x `Height` differs from the desktop, the display mode is switched to that size while the game runs (it stays switched after alt-tab or minimising, so returning to the game is instant; quitting restores the desktop, and Windows also restores it if the game ends abnormally); a size the monitor does not offer falls back to the desktop size; `0`, `0` = the desktop, no mode change. `Fullscreen`: exclusive, the display mode changes; a size the monitor does not offer falls back to the desktop size. `Windowed`: a normal window. `Auto`: main.cfg's `FullScreen` decides. |
 | `RefreshRate` | Hz, `0` = default | `0` | `0` | Exclusive full screen only. It is applied to the display mode before the 3D engine starts; whether Direct3D keeps it depends on the driver (the engine itself asks for the default rate). |
 | `UIScaleMode` | `Stretch`, `Fit`, `Native` | `Stretch` | `Stretch` | `Stretch`: the interface fills the whole screen; a 4:3 interface on a 16:9 screen gets wider. `Fit`: the interface keeps its proportions and is centred, with black bars; full-screen 3D views still fill the whole screen. `Native`: no scaling; the interface must be made for exactly this screen size (`menu_<W>_<H>.ini`). |
 | `UILayoutSize` | `W,H` | `1920,1080` | `1024,768` | The size the interface (`data\Menu\menu_1024_768.ini`, whatever its name) was made for. Stock and Steam: `1024,768`. GWX: `1920,1080`. |
@@ -143,5 +143,6 @@ the scopes, 95 on the gun sight, 72 for the free cameras) are used as GWX define
 5. The event camera window and the museum.
 6. `WindowMode=Fullscreen` and `Windowed`; `FOVMode=HorPlus` on the free and bridge cameras;
    `UIFilter=Point`.
-7. `Borderless` with a size other than the desktop's: the display switches to it; alt-tab shows the
-   desktop at its own size, returning switches again; after quitting the desktop is back.
+7. `Borderless` with a size other than the desktop's: the display switches to it at start; after
+   alt-tab the display stays at the game's size (other windows appear at that size) and returning
+   to the game shows it at once; after quitting the desktop resolution is back.

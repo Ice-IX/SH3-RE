@@ -23,7 +23,6 @@ class CWindow;
 void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bool record);
 void Mod_CreateWindow(CWindow* window, unsigned width, unsigned height, bool fullscreen);
 void Mod_AfterDevice(HWND hWnd);                                    // reads the real back-buffer size
-void Mod_Activate(bool active);         // WM_ACTIVATEAPP: Borderless display mode off / on again
 unsigned Mod_GameWidth(unsigned width);                             // CGame's m_width / m_height: the
 unsigned Mod_GameHeight(unsigned height);                           //   UI layout size L
 // ---- input (SH3/input.cpp, menubase.cpp)
@@ -77,7 +76,6 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
 #define MOD_UI_FORCE(cam)                       Mod_UiForce(cam);
 #define MOD_UI_NATIVE(cam)                      Mod_UiSuspend(cam);
 #define MOD_LOAD_PATH_H(cam, v)                 Mod_LoadingPathHeight(cam, v)
-#define MOD_ACTIVATE(active)                    Mod_Activate(active);
 #define MOD_UI_SPAN_X(cam, v)                   Mod_UiSpanX(cam, v)
 #define MOD_UI_SPAN_Y(cam, v)                   Mod_UiSpanY(cam, v)
 #define MOD_UI_VIEWPORT(w, h)                   Mod_LayoutViewport(w, h)

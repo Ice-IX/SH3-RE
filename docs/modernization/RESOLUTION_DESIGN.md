@@ -113,11 +113,12 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 * **Borderless at another size than the desktop** switches the display mode to `Width` x `Height`
   (`RefreshRate` if set) with `ChangeDisplaySettingsA(..., CDS_FULLSCREEN)` before the window is created
   (both functions are already imported by sh3.exe: no new import), and puts the frameless window at 0,0.
-  The change is temporary (Windows restores the mode when the process ends); `WM_ACTIVATEAPP`
-  (`MOD_ACTIVATE` in MainWndProc) restores the desktop mode when the game loses the focus and switches
-  again when it gets it back; `CWindow`'s destructor restores it at exit. The D3D device is windowed, so
-  a mode change is a lost device that Kernel's `PresentFrame` waits out and resets. A size the monitor
-  does not offer: the desktop size (logged). `0`, `0` = the desktop, no change. The refresh rate is
+  The mode is switched once and kept while the game runs, also in the background (user decision: no
+  restore on alt-tab / focus loss / minimise, so returning needs no mode change and, the D3D device being
+  windowed, no device reset; nothing in sh3.exe minimises the window or makes it topmost on focus loss).
+  Quitting restores the desktop mode (`CWindow`'s destructor); the change is `CDS_FULLSCREEN`, so
+  Windows also restores it if the process ends otherwise. A size the monitor does not offer: the desktop
+  size (logged). `0`, `0` = the desktop, no change. The refresh rate is
   set with the display mode before `CWindow::Create`; Kernel's present parameters still ask for the
   default rate.
 * **Log:** `SH3Modernization.log` in the game folder.
@@ -126,7 +127,7 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 
 | Where | Hook | Effect |
 |---|---|---|
-| `SH3/Main.cpp` WinMain, MainWndProc | `MOD_VIDEO_CONFIG`, `MOD_CREATE_WINDOW`, `MOD_AFTER_DEVICE`, `MOD_LAYOUT_W/H`, `MOD_ACTIVATE` | `[Display]`; the size given to `CWindow::Create` and `Init3DEngine`; the borderless window (`WS_POPUP` at the size, `Init3DEngine` windowed; the display mode switched to the size when it differs from the desktop, off / on again on `WM_ACTIVATEAPP`); the refresh rate; after the device: the **real back-buffer size** (`GetViewport`) is S; a `d3d9.dll` in the game folder or a resized back buffer is logged; a 1024 x 768 request with a 1024 x 768 layout + a resizing wrapper = sh3.exe 1.4b behaviour; `CGame` gets L as `m_width/m_height` (menu ini name, `PageEventCamera`'s divisor) |
+| `SH3/Main.cpp` WinMain | `MOD_VIDEO_CONFIG`, `MOD_CREATE_WINDOW`, `MOD_AFTER_DEVICE`, `MOD_LAYOUT_W/H` | `[Display]`; the size given to `CWindow::Create` and `Init3DEngine`; the borderless window (`WS_POPUP` at the size, `Init3DEngine` windowed; the display mode switched to the size when it differs from the desktop, kept until exit); the refresh rate; after the device: the **real back-buffer size** (`GetViewport`) is S; a `d3d9.dll` in the game folder or a resized back buffer is logged; a 1024 x 768 request with a 1024 x 768 layout + a resizing wrapper = sh3.exe 1.4b behaviour; `CGame` gets L as `m_width/m_height` (menu ini name, `PageEventCamera`'s divisor) |
 | `SH3/Game.cpp` | `MOD_MENU_BEGIN/CURSOR/END`, `MOD_MENU_INI_PATH` | the menu pass: a black clear (the wrapper's), the UI mapping on the menu camera; `menu_<Lw>_<Lh>.ini`, else `menu_1024_768.ini` |
 | `menubase/menubase.cpp` | `MOD_UI_APPLY` in `MenuItem::Draw`'s child loop, `MOD_FOCUS_CURSOR`, `MOD_UI_TEXFLAGS` | the mapping again before each child (a page's 3D view re-runs `SetParameters`, which resets the fields); the focus warp maps L to client pixels (vanilla used `0x300 - y` at every size); the bitmaps' filter |
 | `SH3/input.cpp` `CGameInput::Update` | `MOD_MOUSE_TO_LAYOUT` | `sInput::mouseX/Y` in L (all menu code reads them through `g_MenuInput`) |
