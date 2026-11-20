@@ -1,0 +1,349 @@
+# communitypatches.ini: proposed schema and loading mechanism
+
+This is the design for the runtime options of the community-patch features (H.sie V16B1, Stiebler 4C,
+Tycho v3 and the GWX-only edits) once they are built into our sh3.exe from source. Feature ids refer to
+[INVENTORY.md](INVENTORY.md); the work order is in [PLAN.md](PLAN.md). Credit for every feature goes to its
+authors: H.sie (with LGN1, Stiebler, Makman94, Rubini and others he credits), Stiebler (icons by
+SquareSteelBar), Tycho, and the GWX team.
+
+## 1. Mechanism
+
+### File and location
+- File: `communitypatches.ini`, in the game root next to `sh3.exe`. Our exe makes that folder the current
+  directory at startup (`CExeDir`, `g_ExeDir.m_path`, SH3/Main.cpp), so the absolute path is
+  `g_ExeDir.m_path + "\\communitypatches.ini"`. It must not use the per-user folder (`GetUserPath()`), because
+  the options belong to the installation (a JSGME mod can ship its own copy).
+- Format: ordinary Windows ini, read with `GetPrivateProfileStringA` (KERNEL32, already imported). Not
+  `CIniFile`: the options are needed before FileManager's user path exists, and `GetPrivateProfileString`
+  needs no new code. One section per patch, plus `[General]`.
+- Value syntax: bool `0/1` (also `true/false`, `on/off`, `yes/no`); int decimal or `0x` hex; float with `.`;
+  colour `0xAARRGGBB` (alpha first, as a person writes a colour; the loader converts it to the
+  little-endian dword the game code uses, see "Colour convention" below); lists as comma-separated values.
+  Values outside the documented range are clamped and logged once (no message box: H.sie's loader shows a
+  modal box per bad entry, ours must not block startup).
+
+### When it is read
+- `CommunityPatches::Load()` is called in `WinMain` (SH3/Main.cpp) **right after
+  `SetCurrentDirectoryA(g_ExeDir.m_path)` and before `new CActLoader`**. That is before any `.act` plugin
+  loads, which matters because rebuilt plugins may ask the exe for their options during their own
+  initialisation (section 3), and it is where H.sie's `hsie.act` used to inject its values (plugins load
+  first in WinMain, so in GWX the values were effective from the first frame).
+- All values are startup values. A few are only meaningful at startup and say so (`StartupOnly` in the tables):
+  the large-address-aware flag (a link-time PE flag, not an ini key at all), the FileManager user folder name,
+  the map render limit (render targets are created once in `CreateMapViews` / the `CTerrain` constructor), and
+  the plugin skip list.
+- Optional (question Q3 in PLAN.md): re-read the gameplay sections at every `CGameSim::LoadScene` so a player
+  can change options between missions without restarting. The loader is written to support this (it is
+  idempotent and writes only the option struct).
+
+### Behaviour when the file or a key is missing
+- **File missing: vanilla.** Every feature is off and every constant has its vanilla value, so our exe
+  without the file behaves exactly like sh3.exe 1.4b (and the byte-identical build stays meaningful as a
+  reference). This is the safe default for people who do not use a supermod.
+- **File present, key missing: the documented default = GWX's effective value.** So an empty
+  `communitypatches.ini` (or one with only `[General]`) gives GWX behaviour, and an old ini keeps working when
+  new keys are added.
+- **`[General] Enabled=0`** turns everything off without deleting the file (vanilla).
+- The repository ships the full default file (section 4) as `communitypatches.ini` beside the exe sources
+  (proposed: `src/silenthunter_root/silenthunter3/src/SH3/communitypatches.ini`, copied next to the built exe
+  by the build script). Its values are GWX's effective settings.
+- "GWX's effective value" means: the H.sie/Stiebler switch bytes and sliders as set in GWX's sh3.exe, the
+  values of GWX's `hsie.ini` (which hsie.act wrote over the exe's `.pconst` defaults at startup; they differ
+  in 11 places, see hsie.act_ini_loader in INVENTORY.md), GWX's Tycho selection and GWX's own edits. Where a
+  GWX switch is "on" but has no effect in GWX (H.sie Bad Weather Fix: Stiebler's EnvSim.act removed its hooks)
+  the default is the effective behaviour and the table says so.
+
+### Storage in the exe
+- One header `SH3/CommunityPatches.h` (new) declares `struct CommunityPatchOptions` with one nested struct per
+  section (`Hsie`, `Stiebler`, `Tycho`, `Gwx`, `General`), plain PODs only (bool / int / float / unsigned
+  colour / small fixed arrays), and `extern CommunityPatchOptions g_cp;`. `SH3/CommunityPatches.cpp` (new)
+  holds `g_cp`, the vanilla defaults (`SetVanilla()`), the GWX defaults (`SetGwxDefaults()`), the parser and
+  `Load(const char* path)`.
+- Each feature tests its option at the point the patch hooked, e.g.
+  `if (g_cp.hsie.realisticRepair) t *= g_cp.hsie.repairFactor;`. A Tycho constant becomes
+  `g_cp.tycho.equatorColor` in place of the literal. There are no function pointers, no runtime patching and
+  no fixed addresses.
+- Feature state (timers, counters, the wolfpack state machine, the patrol-grid request, the surrender
+  countdown) lives in one `CommunityPatchState` struct (new, `SH3/CommunityPatchState.h`), reset where H.sie
+  reset its `.pdata` block (`CGameSim::LoadScene`) and where Stiebler reset his (`CGame::ClearSlots` /
+  EnterGame). State that the patches kept across saves (H.sie hid it in crew record 1's Type / Grad /
+  HealthStatus / Rank / Renown / Patrols fields) is saved under keys of its own (question Q5 in PLAN.md).
+- Unit-testable: the parser is a pure function `ParseValue(type, text, &out)`, and `Load` takes the path, so
+  tests feed it ini text from a temp file (tests in src/tests style).
+
+### Colour convention
+The colour argument of these draw calls is a dword `0xRRGGBBAA` (red in the high byte, alpha in the low
+byte). Tycho's readme states it: the RGBA colour 1F45B4FF is stored as the bytes FF B4 45 1F, i.e. the
+little-endian dword 0x1F45B4FF. Check: vanilla's equator colour 0xa0111177 is red 0xa0 at alpha 0x77, a
+translucent red line; Greenwich 0x1111a077 is a translucent blue line. **In the ini a colour is written as
+that same `0xRRGGBBAA`**, which is also how image editors show RGBA hex, so the loader stores it unchanged.
+All colour values in this document are in that form.
+
+## 2. Exe <-> plugin interface (for the DLL-side features)
+The features that live in patched `.act` plugins (INVENTORY.md "DLL-side features") need the options too.
+Proposal: sh3.exe exports one function
+
+    extern "C" __declspec(dllexport) const CommunityPatchOptions* CP_GetOptions(unsigned* version);
+    extern "C" __declspec(dllexport) CommunityPatchShared* CP_GetShared();   // live exe state the DLLs read
+
+and a rebuilt plugin resolves them with `GetProcAddress(GetModuleHandleA(NULL), "CP_GetOptions")` in its
+initialisation (NULL = old exe = feature off). `CommunityPatchShared` replaces H.sie's fixed addresses
+(0x63e104 wind, 0x63e110/0x63e114 weather blocks, 0x63e118 fog, 0x63e138 periscope vibration, 0x63e140 /
+0x63e144 / 0x63e158 reload states, 0x63f002 / 0x63f08a speech requests, 0x63f03b asdic MinSurface, 0x63f082
+player speed-order guard). The GWX-patched DLLs themselves cannot work with our exe (they hard-code those
+addresses and SH3Sim.act writes 0x63e000 when it loads), see PLAN.md risk R1.
+
+`[General] SkipActs` (StartupOnly) lists plugin file names CActLoader must not load (default `hsie.act`): our
+exe has no H.sie sections, so hsie.act's version check would fail with a message box.
+
+## 3. Keys
+
+Types: bool, int, float, colour (0xAARRGGBB, see above), string, list. "GWX" = default when the file
+exists; "vanilla" = value when the feature is off / the file is missing. All keys of a patch's section are
+listed; keys marked (extra) expose a constant the patch hard-codes (not an option of the original patch kit);
+they are proposed because they are cheap, and may be left out.
+
+### [General]
+| key | type | GWX | vanilla | notes |
+|---|---|---|---|---|
+| Enabled | bool | 1 | 0 | master switch |
+| SkipActs | list | hsie.act | (empty) | StartupOnly; plugin names CActLoader skips |
+| ReloadOnMissionLoad | bool | 0 | 0 | re-read the gameplay sections at each LoadScene (Q3) |
+| LogFile | string | (empty) | (empty) | optional log of parse errors / clamps |
+
+### [HSie]  (H.sie V16B1; 22 switches of his options selector, the 2 oxygen sliders, the 24 hsie.ini values)
+| key | type, range | GWX | vanilla | feature id | patch source |
+|---|---|---|---|---|---|
+| RealisticRepair | bool | 1 | 0 | hsie.realistic_repair | switch 0 |
+| RepairFactor | float 10..300 | 60.0 | 1.0 | hsie.realistic_repair | ini Val1 |
+| WORangeInaccuracy | bool | 1 | 0 | hsie.wo_range_inaccuracy | switch 1 |
+| WPRangeInaccuracy | bool | 1 | 0 | hsie.wp_range_inaccuracy | switch 2 |
+| SnorkellingFix | bool | 0 | 0 | hsie.snorkelling | switch 3 |
+| SnorkelSlowWind | float 1..10 (H.sie range; GWX uses 10) | 10.0 | - | hsie.snorkelling | ini Val20 |
+| SnorkelStopWind | float 2..15 | 15.0 | - | hsie.snorkelling | ini Val21 |
+| SnorkelDelaySeconds | int 0..120 (extra) | 20 | - | hsie.snorkelling | constant |
+| PeriscopesFix | bool | 0 | 0 | hsie.periscopes + hsie.periscope_vibration | switch 4 |
+| PeriscopeBlurKnots | float 1..20 | 4.5 | - | hsie.periscopes | ini Val18 |
+| PeriscopeLowerKnots | float 1..20 | 7.0 | - | hsie.periscopes | ini Val19 |
+| HydrophoneFix | bool | 0 | 0 | hsie.hydrophone_fix | switch 5 |
+| FogWarning | bool | 1 | 0 | hsie.fog_warning | switch 6 |
+| FogWarningMaxTC | float 1..1024 (extra) | 16.0 | - | hsie.fog_warning | constant |
+| CrashDiveBluesFix | bool | 1 | 0 | hsie.crashdive_blues | switch 7 |
+| ExternalTorpedoReload | bool | 1 | 0 | hsie.external_torpedo_reload (+ SH3Sim part) | switch 8 |
+| ExtReloadSpeedCap | float 0..1 (extra) | 0.25 | - | hsie.external_torpedo_reload | constant |
+| InternalTorpedoReload | bool | 1 | 0 | hsie.internal_torpedo_reload (+ SH3Sim part) | switch 9 |
+| InternalReloadMinDepth | float 1..50 | 16.0 | - | hsie.internal_torpedo_reload | ini Val24 |
+| Move1WOToBridge | bool | 1 | 0 | hsie.move_1wo_to_bridge | switch 10 |
+| OxygenSupply | bool | 1 | 0 | hsie.oxygen_supply | switch 11 |
+| O2RenewableFactor | float 0.5..5 | 2.0 | - | hsie.oxygen_supply | slider 1 |
+| O2BottledFactor | float 0.5..5 | 2.5 | - | hsie.oxygen_supply | slider 2 |
+| UTankerResupply | bool | 1 | 0 | hsie.u_tanker | switch 12 |
+| UTankerMinDays | int 0..60 (extra) | 14 | - | hsie.u_tanker | constant |
+| UTankerFuelFraction | float 0..1 (extra) | 0.3 | - | hsie.u_tanker | constant |
+| UTankerMaxTorpedoes | int 0..4 (extra) | 4 | - | hsie.u_tanker | constant |
+| BdUMessages | bool | 1 | 0 | hsie.bdu_messages | switch 13 |
+| WarNewsNoTCDrop | bool | 1 | 0 | hsie.war_news | switch 14 |
+| RadarFix | bool | 1 | 0 | hsie.radar_fix | switch 15 |
+| WolfpackMod | bool | 1 | 0 | hsie.wolfpack (+ SH3Sim wolfpack_sensor) | switch 16 |
+| WolfpackLessReports | bool | 1 | 0 | hsie.wolfpack_less_reports | switch 17 |
+| TorpedoFailure | bool | 0 | 0 | hsie.torpedo_failure | switch 18 |
+| DudImpactPre1940 | float 0..0.99 | 0.25 | - | hsie.torpedo_failure | ini Val3 |
+| DudImpactPre1942 | float 0..0.99 | 0.10 | - | " | ini Val4 |
+| DudImpactLate | float 0..0.99 | 0.03 | - | " | ini Val5 |
+| DudMagneticPre1940 | float 0..0.99 | 0.15 | - | " | ini Val6 |
+| DudMagneticPre1942 | float 0..0.99 | 0.10 | - | " | ini Val7 |
+| DudMagneticLate | float 0..0.99 | 0.02 | - | " | ini Val8 |
+| DudShowMessage | bool (extra) | 0 | - | " | .pconst 0x63c0a0 (0 in both images) |
+| DieselDamageFix | bool | 0 | 0 | hsie.diesel_damage | switch 19 |
+| DieselPdso | float 0..1e-2 | 2e-4 | - | " | ini Val9 (H.sie: "do not change") |
+| DieselPThreshold | float | 1e-6 | - | " | ini Val10 |
+| DieselFactor0 / 1 / 2 | float | 1.0 / 4.0 / 8.0 | - | " | ini Val11-13 |
+| DieselExponent0 / 1 / 2 | float | 200.0 / 20.0 / 10.0 | - | " | ini Val14-16 |
+| NightVisionFix | bool | 0 | 0 | hsie.night_vision | switch 20 |
+| NightVisionFactor | float 0.2..1.0 | 0.5 | - | hsie.night_vision | ini Val2 |
+| BadWeatherFix | bool | 0 (GWX switch is on but has no effect in GWX) | 0 | hsie.bad_weather | switch 21 |
+| BadWeatherMaxFogPeriods | float 1..10 | 3.0 | - | hsie.bad_weather | ini Val22 |
+| BadWeatherMaxStormPeriods | float 1..15 | 5.0 | - | hsie.bad_weather | ini Val23 |
+| RandomFirstWeatherPeriod | bool | 1 | 0 | hsie.weather_timer_random | unswitched EnvSim change |
+| CollisionDamageFactor | float 1..16 (1 = off) | 8.0 | 1.0 | hsie.collision_damage | ini Val17 |
+| BatteryFullDrain | bool | 1 | 0 | hsie.battery_min_drain | unswitched SH3Sim change |
+| PistolSwitchAllTubes | bool | 1 | 0 | hsie.pistol_switch_all_tubes | unswitched |
+| VersionLabel | string | "v 1.6B1" | (vanilla text) | hsie.version_string | (propose a project label, Q8) |
+
+The selector's "4GB patch" (LARGE_ADDRESS_AWARE) is a link flag (`/LARGEADDRESSAWARE`) of the modern build, not
+an ini key (it cannot change at runtime). GWX has it set.
+
+### [Stiebler]  (Stiebler 4C; the 13 switches of the V16B selector page, slider 1 = minimum TC)
+| key | type, range | GWX | vanilla | feature id | patch source |
+|---|---|---|---|---|---|
+| CAMShip | bool | 1 | 0 | stiebler.cam_ship | switch 0 |
+| CAMShipFreeStrikes | int 0..20 (extra) | 5 | - | " | constant |
+| CAMShipRangeMarkerKm | float (extra) | 232.55 | - | " | constant (data marker) |
+| SurrenderOption | bool | 1 | 0 | stiebler.surrender | switch 1 |
+| SurrenderScuttleMinutes | int 1..60 (extra) | 10 | - | " | constant |
+| SmokeOnHorizon | bool | 1 | 0 | stiebler.smoke_on_horizon (+ SH3Sound speech) | switch 2 |
+| SmokeOnHorizonIntervalHours | int 1..48 (extra) | 12 | - | " | constant |
+| SilentRunningSink | bool | 0 | 0 | stiebler.silent_running | switch 3 |
+| ShallowWaterAsdic | bool | 0 | 0 | stiebler.shallow_water_asdic (+ SH3Sim part) | switch 4 |
+| AsdicDepthBands | list float | 150,100,50 | - | " | constant table |
+| AsdicMinSurface | list float | 100,150,200,300 | - | " | constant table |
+| ReduceShipSighted | bool | 1 | 0 | stiebler.reduce_ship_sighted | switch 5 |
+| ReduceShipSightedHours | int 0..48 (extra) | 6 | - | " | constant |
+| ChangePatrolGrid | bool | 1 | 0 | stiebler.change_patrol_grid | switch 6 (unread in GWX: always active) |
+| MinimumTC | bool | 1 | 0 | stiebler.minimum_tc (Shift+N) | switch 7 (unread; GWX gates enforcement on switch 5) |
+| MinimumTCValue | float 32/64/128/256 | 128.0 | - | " | slider 1 |
+| BdUMessageImprovement | bool | 1 | 0 | stiebler.bdu_message_improvement | switch 8 (unread: patch-time code) |
+| NullGridFix | bool | 1 | 0 | stiebler.null_grid_fix | switch 9 |
+| WeatherMeter | bool | 1 | 0 | stiebler.weather_meter | switch 10 |
+| AirTorpedoFido | bool | 0 | 0 | stiebler.air_torpedo_fido (+ SH3Sound speech) | switch 11 |
+| RadarOnTurms | bool | 0 | 0 | stiebler.radar_on_turms | switch 12 |
+| ShipSpeedWind | bool | 1 | 0 | stiebler.ship_speed_wind (SH3Sim; exe guard) | no switch (SH3Sim.act) |
+| FoggyStormsWeather | bool | 1 | 0 | stiebler.envsim_weather (EnvSim) | no switch (EnvSim.act) |
+
+Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
+
+### [Tycho]  (Tycho Sh3 Patch v3; every group of his map, `@@@`-disabled groups included)
+Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword the code uses.
+| key | type | GWX | vanilla | Tycho map value | feature id |
+|---|---|---|---|---|---|
+| MapBorderColor | colour | 0x222222f0 | 0x222222f0 | 0x111111ff | tycho.map_border_color |
+| MapScaleLineColors | list colour x4 (v-out, h-out, v-in, h-in) | vanilla | 0x11111177,0x11111177,0x11111133,0x11111133 | 0xffffff00 x4 | tycho.map_scale_lines_color |
+| MapScaleTextColors | list colour x4 (m, "M", km, "KM") | vanilla | 0x222222ff x4 | 0x080808ff x4 | tycho.map_scale_text_color |
+| EquatorColor | colour | 0xbf1c1cff | 0xa0111177 | 0xbf1c1cff | tycho.map_equator_color |
+| GreenwichColor | colour | 0x1c1cbfff | 0x1111a077 | 0x1c1cbfff | tycho.map_greenwich_color |
+| GridLineColors | list colour x4 | vanilla | 0x286c50ff,0x32805a8c,0x3c8a6450,0x32805a8c | 0x706b67ff,0x7d7872f0,0x99938ce0,0x7d7872f0 | tycho.map_grid_colors |
+| GridLabelColors | list colour x3 | vanilla | 0x111111ff,0x333333aa,0x333333aa | 0x010108ff,0x286c50e0,0x286c50e0 | tycho.map_grid_label_colors |
+| ToolDrawColors | list colour x6 | vanilla | 0x881111fe x5, 0x33333322 | 0x2a2d30ff x4, 0x2a1cb1ff, 0x00397cff | tycho.map_tool_draw_colors |
+| ToolDrawnColors | list colour x4 | vanilla | 0x55555588 x4 | 0x616b75ff,0x316b75ff,0x616b75ff,0x4c7099ff | tycho.map_tool_drawn_colors |
+| ToolHighlightColor | colour | vanilla | 0x333333dd | 0xc6201fff | tycho.map_tool_highlight_color |
+| CourseHighlightColor | colour | vanilla | 0x114411fe | 0x1e9930ff | tycho.map_course_highlight_color |
+| MapPaperOpacity | list int x2 (nav, attack) 0x80..0xff | 0x80,0x80 | 0x80,0x80 | 0xa0,0xa0 | tycho.map_paper_opacity |
+| LongLabelColor | colour | 0x1c1cbfff | 0x000000ee | 0x1c1cbfff | tycho.map_long_label_color |
+| LongLabelPos | float | 30.0 | 12.0 | 30.0 | tycho.map_long_label_pos |
+| LatLabelColor | colour | 0xbf1c1cff | 0x000000ee | 0xbf1c1cff | tycho.map_lat_label_color |
+| LatLabelSetup | int | 9 | 6 | 9 | tycho.map_lat_label_setup |
+| LatLabelPos | float | 63.0 | 20.0 | 63.0 | tycho.map_lat_label_pos |
+| ToolDecimals | list int x5 0..3 (ruler start, ruler rhombs, ruler final, compass, protractor) | 1,1,1,1,0 | 1,1,1,1,0 | 1,2,3,3,1 | tycho.map_tool_decimals |
+| RulerRhombs | bool | 1 | 1 | 0 | tycho.map_ruler_no_rhombs |
+| ToolMarkSizes | list float x6 | 8,5,5,12,8,12 | 8,5,5,12,8,12 | 8,6,6,10,12,16 | tycho.map_tool_mark_sizes |
+| MapRenderLimit | int 1024/2048, StartupOnly | 2048 | 1024 | 2048 (disabled group) | tycho.map_render_limit_2048 |
+| NavMapNeedlessElement | bool | 0 | 1 | 0 (disabled group) | tycho.map_needless_element |
+| ScopeReticleWidths | list float x7 (v-centre, left v, h-centre, top h, stadimeter, 5/10-deg, 1-deg) | 1,0,1,0,1,0,0 | 1,1,1,1,1,2,1 | 0 x7 (disabled group) | tycho.scope_reticle |
+| SeaFoamMinWind | float 0..9 | 5.0 | 9.0 | 0.0 (alternatives 0..8) | tycho.sea_foam_min_wind |
+| UpgradeNoneStringId | int | 4100 | 4100 | 2800 | tycho.upgrade_none_string_id |
+| MouseSlowdown | float 1..9 | 2.0 | 1.0 | 2..9 (disabled group) | tycho.mouse_sensitivity |
+
+### [GWX]  (edits in GWX beyond the three patches)
+| key | type | GWX | vanilla | feature id |
+|---|---|---|---|---|
+| ScreenshotFolder | string | Screenshots\ | (empty = game folder) | gwx.screenshot_folder |
+| LoadingPathDefault | string | 59,999, 250,999, 550,999 | 59,690, 250,690, 550,690 | gwx.loading_map_path_y |
+| StopwatchActivationId | int (hex), 0 = off | 0x3F310005 | 0 | gwx.stopwatch_activation |
+| UserFolderName | string, StartupOnly (FileManager.dll) | KC | SH3 | gwx.filemanager_userfolder |
+| IniNewSectionFix | bool (FileManager.dll) | 1 | 0 | gwx.filemanager_newsection_fix |
+
+## 4. Default file (GWX settings)
+
+    ; communitypatches.ini - community patches built into sh3.exe
+    ; H.sie V16B1 (h.sie and helpers), Stiebler 4C (Stiebler), Tycho Sh3 Patch v3 (Tycho), GWX edits (GWX team).
+    ; File missing = vanilla game. Key missing = the value below (GWX). See docs/community-patches/.
+    [General]
+    Enabled=1
+    SkipActs=hsie.act
+    ReloadOnMissionLoad=0
+
+    [HSie]
+    RealisticRepair=1
+    RepairFactor=60.0
+    WORangeInaccuracy=1
+    WPRangeInaccuracy=1
+    SnorkellingFix=0
+    SnorkelSlowWind=10.0
+    SnorkelStopWind=15.0
+    PeriscopesFix=0
+    PeriscopeBlurKnots=4.5
+    PeriscopeLowerKnots=7.0
+    HydrophoneFix=0
+    FogWarning=1
+    CrashDiveBluesFix=1
+    ExternalTorpedoReload=1
+    InternalTorpedoReload=1
+    InternalReloadMinDepth=16.0
+    Move1WOToBridge=1
+    OxygenSupply=1
+    O2RenewableFactor=2.0
+    O2BottledFactor=2.5
+    UTankerResupply=1
+    BdUMessages=1
+    WarNewsNoTCDrop=1
+    RadarFix=1
+    WolfpackMod=1
+    WolfpackLessReports=1
+    TorpedoFailure=0
+    DudImpactPre1940=0.25
+    DudImpactPre1942=0.10
+    DudImpactLate=0.03
+    DudMagneticPre1940=0.15
+    DudMagneticPre1942=0.10
+    DudMagneticLate=0.02
+    DieselDamageFix=0
+    DieselPdso=2e-4
+    DieselPThreshold=1e-6
+    DieselFactor0=1.0
+    DieselFactor1=4.0
+    DieselFactor2=8.0
+    DieselExponent0=200.0
+    DieselExponent1=20.0
+    DieselExponent2=10.0
+    NightVisionFix=0
+    NightVisionFactor=0.5
+    BadWeatherFix=0
+    BadWeatherMaxFogPeriods=3.0
+    BadWeatherMaxStormPeriods=5.0
+    RandomFirstWeatherPeriod=1
+    CollisionDamageFactor=8.0
+    BatteryFullDrain=1
+    PistolSwitchAllTubes=1
+    VersionLabel=v 1.6B1
+
+    [Stiebler]
+    CAMShip=1
+    SurrenderOption=1
+    SmokeOnHorizon=1
+    SilentRunningSink=0
+    ShallowWaterAsdic=0
+    ReduceShipSighted=1
+    ChangePatrolGrid=1
+    MinimumTC=1
+    MinimumTCValue=128
+    BdUMessageImprovement=1
+    NullGridFix=1
+    WeatherMeter=1
+    AirTorpedoFido=0
+    RadarOnTurms=0
+    ShipSpeedWind=1
+    FoggyStormsWeather=1
+
+    [Tycho]
+    EquatorColor=0xbf1c1cff
+    GreenwichColor=0x1c1cbfff
+    LongLabelColor=0x1c1cbfff
+    LongLabelPos=30.0
+    LatLabelColor=0xbf1c1cff
+    LatLabelSetup=9
+    LatLabelPos=63.0
+    MapRenderLimit=2048
+    NavMapNeedlessElement=0
+    ScopeReticleWidths=1,0,1,0,1,0,0
+    SeaFoamMinWind=5.0
+    MouseSlowdown=2.0
+    ; the other Tycho keys stay at their vanilla values in GWX (see the schema)
+
+    [GWX]
+    ScreenshotFolder=Screenshots\
+    LoadingPathDefault=59,999, 250,999, 550,999
+    StopwatchActivationId=0x3F310005
+    UserFolderName=KC
+    IniNewSectionFix=1
+
+Note: keys that are omitted take the GWX default anyway; the file lists the switches so a player sees them.
