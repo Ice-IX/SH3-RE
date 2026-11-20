@@ -1,69 +1,66 @@
 // ModCalc.h -- the pure parts of the modernization build (native resolution and UI scaling,
-// docs/modernization/RESOLUTION_DESIGN.md): main.cfg [VIDEO] value parsing, the first-run key writer,
-// the UI transform from the layout size L to the screen size S and its inverse (mouse), and the 3D view
-// remap (calibrated / reticle views, Hor+).  No engine dependency: the unit tests
-// (src/tests/Modernization) link this TU alone.  Only compiled with MOD_ENABLED.
+// docs/modernization/RESOLUTION_DESIGN.md): the communitypatches.ini [Display] keys (table, defaults,
+// parsing), the UI transform from a layout size L to the screen size S and its inverse (mouse), the 2D
+// camera fields, and the 3D view remap (calibrated / reticle views, Hor+).  No engine, Windows or CRT
+// dependency: the unit tests (src/tests/Modernization) link this TU alone.  Only compiled with MOD_ENABLED.
 #ifndef MODCALC_H
 #define MODCALC_H
 
 namespace mod
 {
-    // ---------------------------------------------------------------- main.cfg [VIDEO]
+    // ---------------------------------------------------------------- communitypatches.ini [Display]
     enum WindowMode { kWindowAuto = 0, kWindowFullscreen = 1, kWindowBorderless = 2, kWindowWindowed = 3 };
     enum ScaleMode { kScaleStretch = 0, kScaleFit = 1, kScaleNative = 2 };
     enum FovMode { kFovVanilla = 0, kFovHorPlus = 1 };
+    enum UiFilter { kFilterLinear = 0, kFilterPoint = 1 };
 
     enum { kMinWidth = 640, kMinHeight = 480, kMaxWidth = 7680, kMaxHeight = 4320 };
 
-    // the parsed keys (before the desktop size and the display modes are known)
-    struct VideoConfig
+    struct DisplayConfig
     {
         int width, height;          // 0 = desktop size
         int windowMode;             // WindowMode
         int refreshRate;            // Hz, 0 = default
         int scaleMode;              // ScaleMode
-        int layoutW, layoutH;       // UILayoutSize
+        int layoutW, layoutH;       // UILayoutSize: what the menu ini is laid out for
+        int loadingW, loadingH;     // LoadingLayoutSize: what the loading screens are laid out for
+        int uiFilter;               // UiFilter (only when the UI is scaled)
         int fovMode;                // FovMode
         int antiAliasing;           // reserved (not implemented: waits for the Kernel reconstruction)
-        unsigned warnings;          // kWarn* bits: a value was invalid and replaced / clamped
+        unsigned warnings;          // 1 << key index: the value was invalid (default kept) or clamped
     };
-    enum { kWarnWidth = 1, kWarnHeight = 2, kWarnWindowMode = 4, kWarnScaleMode = 8, kWarnLayout = 16,
-           kWarnFov = 32, kWarnRefresh = 64, kWarnAntiAliasing = 128 };
 
-    // the values that reproduce sh3.exe 1.4b (also what the first-run writer puts into main.cfg)
-    void SetVanilla(VideoConfig& c);
+    // The keys, in the order of communitypatches.ini, with the value used when the key is missing from a
+    // present file (GWX's setting) and the vanilla value (no file: sh3.exe 1.4b).  The MOD_KEY lines are
+    // read by the shipped-ini check script.
+    struct DisplayKey { const char* key; const char* gwx; const char* vanilla; };
+    enum { kKeyWidth, kKeyHeight, kKeyWindowMode, kKeyRefreshRate, kKeyUIScaleMode, kKeyUILayoutSize,
+           kKeyLoadingLayoutSize, kKeyUIFilter, kKeyFOVMode, kKeyAntiAliasing, kDisplayKeys };
+    const DisplayKey& DisplayKeyAt(int i);
+    extern const char kDisplaySection[];    // "Display"
+
+    // no communitypatches.ini: 1024 x 768, WindowMode Auto (main.cfg's FullScreen), no scaling
+    void SetVanilla(DisplayConfig& c);
+    // the file is present: every missing key takes GWX's value
+    void SetGwxDefaults(DisplayConfig& c);
 
     // case-insensitive keyword parsers; `ok` = false (and the default returned) for anything else
     int ParseWindowMode(const char* s, bool& ok);       // Auto, Fullscreen, Borderless, Windowed
     int ParseScaleMode(const char* s, bool& ok);        // Stretch, Fit, Native
     int ParseFovMode(const char* s, bool& ok);          // Vanilla, HorPlus
-    // "W,H" or "W x H" / "WxH"; false if not two positive numbers
-    bool ParseSize(const char* s, int& w, int& h);
-    // an integer key value ("" or garbage -> false)
-    bool ParseInt(const char* s, int& v);
+    int ParseUiFilter(const char* s, bool& ok);         // Linear, Point
+    bool ParseSize(const char* s, int& w, int& h);      // "W,H" or "W x H"; false if not two positive numbers
+    bool ParseInt(const char* s, int& v);               // "" or garbage -> false; a trailing ";..." is ignored
 
-    // Fills c from the raw key strings (NULL = key missing -> the vanilla value).  Clamps and records
-    // warnings: size 0 or [640..7680] x [480..4320]; layout [640..7680] x [480..4320]; refresh [0..1000].
-    void ParseVideoConfig(VideoConfig& c, const char* width, const char* height, const char* windowMode,
-                          const char* refresh, const char* scaleMode, const char* layout, const char* fov,
-                          const char* antiAliasing);
+    // filePresent = false: SetVanilla, values ignored.  Otherwise SetGwxDefaults, then every non-NULL
+    // value[k] (k = kKey*) replaces its default; invalid values keep the default, numbers are clamped
+    // (sizes 0 or [640..7680] x [480..4320], layouts [640..7680] x [480..4320], refresh [0..1000]).
+    void ParseDisplayConfig(DisplayConfig& c, bool filePresent, const char* const values[kDisplayKeys]);
 
     int ClampInt(int v, int lo, int hi);
     // the requested back-buffer size: 0 -> desktop, then clamped to the limits; `limitW/H` > 0 also clamps
     // to that (the desktop for windowed and borderless windows)
     void ResolveSize(int w, int h, int desktopW, int desktopH, int limitW, int limitH, int& outW, int& outH);
-
-    // ---------------------------------------------------------------- the first-run key writer
-    // The [VIDEO] keys of this build with their vanilla values, in the order they are written.
-    struct DefaultKey { const char* key; const char* value; };
-    int DefaultKeyCount();
-    const DefaultKey& DefaultKeyAt(int i);
-    // Text of main.cfg in -> out with every missing [VIDEO] key appended at the end of the [VIDEO] section
-    // (after its last non-blank line; a new section at the end of the file if there is none).  Nothing
-    // else changes: existing keys (case-insensitive) keep their values, comments, order, other sections
-    // and the line endings (CRLF if the file uses CRLF) stay as they are.  Returns the length of out, or
-    // -1 if out (cap bytes) is too small.  *added = the number of keys written.
-    int AddMissingVideoKeys(const char* in, int len, char* out, int cap, int* added);
 
     // ---------------------------------------------------------------- UI transform (layout -> screen)
     // Screen and layout coordinates are pixels with the origin at the bottom left and y up (the engine's
@@ -81,12 +78,15 @@ namespace mod
     void ComputeUiTransform(float lw, float lh, float sw, float sh, int mode, UiTransform& t);
     void LayoutToScreen(const UiTransform& t, float xl, float yl, float& xs, float& ys);
     void ScreenToLayout(const UiTransform& t, float xs, float ys, float& xl, float& yl);
-    // the four 2D mapping fields of an sCamera whose viewport is the whole screen (+0x100, +0x104,
-    // +0xd8, +0xdc) so that DrawBitmap / DrawPrimitive(screen) / LineTo2D take layout pixels.  The
-    // offsets rely on the device's projection having _31 = _32 = 0 (the camera's last SetActive with
-    // the engine's own offsets 0), which is what every caller in sh3.exe uses.
+    // The four 2D mapping fields of an sCamera whose viewport is the whole screen (+0x100, +0x104, +0xd8,
+    // +0xdc) so that DrawBitmap / DrawPrimitive(screen) take layout pixels and keep the engine's D3D9
+    // half-pixel rule in screen pixels (a quad edge at layout x lands on screen bx + x * tx - 0.5, as the
+    // unscaled engine puts x at x - 0.5): bitmap texels then meet pixel centres as the engine intends.
+    // LineTo2D (no half-pixel term) is off by (tx - 1) / 2 screen pixels.  The offsets rely on the device
+    // projection having _31 = _32 = 0 (the camera's last SetActive with the engine's own offsets 0),
+    // which is what every caller in sh3.exe uses.
     void UiCameraFields(const UiTransform& t, float& f100, float& f104, float& d8, float& dc);
-    // nearest integer (as the engine's FastFtoi for the values used here)
+    // nearest integer (round half away from zero)
     int RoundToInt(float v);
 
     // ---------------------------------------------------------------- 3D views
