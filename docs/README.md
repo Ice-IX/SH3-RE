@@ -16,6 +16,18 @@ the community patches, re-implemented in the source ([below](#docscommunity-patc
 | [mechanics/README.md](mechanics/README.md) | **How Silent Hunter III works**: an overview of the game's mechanics and how they connect, with the conventions (units, unit types, realism switches, game modes) and links to every page below. |
 | [mechanics/PLAYER_GUIDE.md](mechanics/PLAYER_GUIDE.md) | **Silent Hunter III mechanics for players**: what happens under the hood when you play (detection, sensors, torpedoes, TDC, guns, escorts, aircraft, diving, damage, crew, time compression, career and renown, quick missions, multiplayer), in player terms with the real numbers and tips. |
 
+## docs/modernization/ (branch SH3-Modernization)
+
+Native resolution and automatic UI scaling in `sh3.exe` (build define `MOD_ENABLED`, built with
+`re/tools/build_cp.py --mode mod` or `--mode cp+mod`, [BUILDING.md](BUILDING.md#modernization-build-branch-sh3-modernization)).
+Not tested in the game yet.
+
+| File | Content |
+|---|---|
+| [modernization/RESOLUTION.md](modernization/RESOLUTION.md) | User guide: the main.cfg `[VIDEO]` keys, examples (stock 1080p, GWX 1080p, 1440p, 4K), removing GWX's d3d9.dll, the log, known limitations, the first-play checklist. |
+| [modernization/RESOLUTION_DESIGN.md](modernization/RESOLUTION_DESIGN.md) | The options, the user's choices and the implementation: keys, hooks, the UI mapping, FOV and reticle calibration (stock vs GWX camera data), the 2D drawing audit, the antialiasing deferral. |
+| [modernization/RESOLUTION_INVESTIGATION.md](modernization/RESOLUTION_INVESTIGATION.md) | How resolution, the UI layout and GWX's d3d9.dll wrapper work in the original game. |
+
 ## docs/community-patches/ (branch SH3-Community-Patches)
 
 H.sie V16B1, Stiebler 4C, Tycho v3 and GWX's own exe edits, re-implemented in the source and switchable at

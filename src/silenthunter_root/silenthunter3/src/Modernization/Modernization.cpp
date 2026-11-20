@@ -56,7 +56,13 @@ struct ModState
     void* vcam;
     bool vvalid;
     View vlog, vapp;
+    // Mod_ViewEnterLayout: the camera and its fields before / after (as raw 32-bit words)
+    void* ecam;
+    int esaved[11], evirtual[11];
 };
+static const int kEnterOff[] = { kCamVpL, kCamVpT, kCamVpR, kCamVpB, kCamAsp, kCamInvSx, kCamInvAsp, kCamPixX,
+                                 kCamPixY, kCamOx, kCamOy };
+enum { kEnterFields = sizeof(kEnterOff) / sizeof(kEnterOff[0]) };
 static ModState g;
 
 // ---------------------------------------------------------------- log
@@ -323,6 +329,9 @@ void Mod_AfterDevice(HWND hWnd)
     }
     g.sw = sw;
     g.sh = sh;
+    // (the float comparisons below also give this TU the constants 1024.0f / 768.0f: the page TUs whose
+    // 1024 / 768 literals became Mod_LayoutW / H calls no longer define them but keep their references,
+    // build_cp.py keep_undefined_order; this TU's copies, in its own section, resolve them)
     if (resized && g.reqW == 1024 && g.reqH == 768 && g.lw == 1024.0f && g.lh == 768.0f &&
         g.cfg.scaleMode != kScaleNative) {
         // vanilla keys with the wrapper: what sh3.exe 1.4b does with it (the wrapper's UI and loading-screen
@@ -482,8 +491,12 @@ void Mod_UiSuspend(void* cam)
     g.suspended = true;
 }
 
+static void LeaveLayout(void* cam);
+
 void Mod_UiResume(void* cam)
 {
+    if (cam)
+        LeaveLayout(cam);
     g.suspended = false;
     Mod_UiApply(cam);
 }
@@ -597,6 +610,11 @@ void Mod_ViewEnterLayout(void* cam)
         return;
     // what the reticle / marker code reads (ProjectToViewport, ViewportTo3D, the viewport rectangle): the
     // view the scene renders, expressed in layout pixels
+    // kept so that Mod_UiResume can undo it if the camera plugin does not restore the camera (the query
+    // unanswered: no CameraParams on the active camera)
+    g.ecam = cam;
+    for (int i = 0; i < kEnterFields; i++)
+        g.esaved[i] = MODCAMI(cam, kEnterOff[i]);
     MODCAMI(cam, kCamVpL) = vl;
     MODCAMI(cam, kCamVpT) = vt;
     MODCAMI(cam, kCamVpR) = vr;
@@ -608,6 +626,21 @@ void Mod_ViewEnterLayout(void* cam)
     MODCAM(cam, kCamPixY) = 1.0f / (float)(vb - vt);
     MODCAM(cam, kCamOx) = 0.0f;
     MODCAM(cam, kCamOy) = 0.0f;
+    for (int i = 0; i < kEnterFields; i++)
+        g.evirtual[i] = MODCAMI(cam, kEnterOff[i]);
+}
+
+// after the bracket's restore query: if the camera still holds the layout-pixel view, put it back
+static void LeaveLayout(void* cam)
+{
+    if (!g.ecam || g.ecam != cam)
+        return;
+    g.ecam = NULL;
+    for (int i = 0; i < kEnterFields; i++)
+        if (MODCAMI(cam, kEnterOff[i]) != g.evirtual[i])
+            return;                                     // restored by the plugin
+    for (int i = 0; i < kEnterFields; i++)
+        MODCAMI(cam, kEnterOff[i]) = g.esaved[i];
 }
 
 sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObject*))

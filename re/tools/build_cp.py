@@ -37,7 +37,10 @@ the original ones.
         (the vanilla copy wins: the member libraries come first);
       * plain (non-COMDAT) sections must keep their size: new globals in an existing TU would move the
         original .data / .bss (put them into a community-patch TU instead); anything else is an error.
-    The community-patch TUs' sections all get the community-patch names, except .gwx (GwxCompat.cpp).
+    The community-patch TUs' sections all get the community-patch names, except .gwx (GwxCompat.cpp) and
+    COMDATs that a linked member object still defines or that the order file still places at their
+    vanilla address (their copy there wins); a shared constant whose every member user changed therefore
+    moves to the CP section with the new TU's copy instead of being placed by object order.
  4. the link of build_sh3exe.py (same objects, libraries, thunks, filler, resources, /ORDER with the
     fillers) plus one library of the community-patch objects at the end, /LARGEADDRESSAWARE (H.sie's
     "4GB patch", a PE header flag; --no-laa leaves it out) and, with the GWX compatibility block
@@ -711,7 +714,20 @@ def main(argv):
         thunks = fullarray.pull_refs(thunks, 'thunks', pull['thunks.obj'], objdir)
     inputs.append(thunks)
     inputs.append(build_sh3exe.compile_rc(icon_args[1] if icon_args[0] == '--icon' else None, objdir))
-    new_objs = [cp_new_object(os.path.splitext(os.path.basename(c))[0], cp_objs[c], objdir, base_defined)
+    # the externals the linked member objects still define: a COMDAT of a new TU stays in its original
+    # section only if one of them keeps a copy (a constant whose every vanilla user changed would otherwise
+    # be placed by object order and move what follows it), or if the order file (with the fillers) still
+    # places it at its vanilla address
+    final_defined = {}
+    for m, p in objs.items():
+        for s in CoffObject.load(p).symbols:
+            if s.secnum > 0 and s.sclass == coff.SYM_CLASS_EXTERNAL:
+                final_defined.setdefault(s.name, set()).add(m)
+    for x in ordered:
+        if x not in fillers:
+            final_defined.setdefault(x, set()).add('order')
+            final_defined.setdefault('_' + x, set()).add('order')
+    new_objs = [cp_new_object(os.path.splitext(os.path.basename(c))[0], cp_objs[c], objdir, final_defined)
                 for c in cp_tus]
     inputs.append(build_sh3exe.static_lib(new_objs, os.path.join(objdir, 'communitypatches.lib' if with_cp else
                                                                  'modernization.lib')))
