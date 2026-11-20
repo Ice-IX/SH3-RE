@@ -1,50 +1,191 @@
-# Silent Hunter III - byte-identical source reconstruction
+# Silent Hunter III - source reconstruction
 
 Reconstructing the C++ source of SH3 1.4b's `sh3.exe` and its game-specific DLLs/`.act`
 plugins so that the original toolchain rebuilds them **byte for byte**.
+
+## SH3 Community Patches branch
+
+**You are on the branch `SH3-Community-Patches`.** It contains the reconstructed source of `main` plus
+the best-known community patches of `sh3.exe`, re-implemented in C++:
+
+* **H.sie's V16B1** hardcode fixes (realistic repair times, oxygen supply, U-tanker resupply, BdU
+  messages, wolfpacks, torpedo failures, fog warning, external / internal torpedo reload, ...);
+* **Stiebler's 4C** add-on (change patrol grid, minimum time compression, abandon the boat, null grid fix,
+  smoke on horizon, CAM ships, weather meter, ...);
+* **Tycho's Sh3 Patch v3** (map colours, sizes and decimals, 2048 map render target, scope reticle, sea
+  foam, mouse sensitivity);
+* the **GWX team's own edits** of `sh3.exe` (screenshot folder, loading-screen map, periscope stopwatch).
+
+Every option is switchable at runtime from `communitypatches.ini`, a plain ini file next to `sh3.exe`:
+
+* **No `communitypatches.ini`** (or `[General] Enabled=0`): the game behaves as vanilla 1.4b.
+* **The shipped file** [dist/communitypatches.ini](dist/communitypatches.ini) turns on exactly GWX's
+  settings. Every key has a comment that gives its GWX and its vanilla value.
+* **Bugs found in the patches are fixed** by default. Each fix has its own `Fix...` key; 0 restores the
+  patch's original behaviour.
+
+The full list of what is implemented, what lives in the plugins and what is not done is in
+[docs/community-patches/STATUS.md](docs/community-patches/STATUS.md).
+
+### How this branch relates to `main`
+
+| branch | builds | result |
+|---|---|---|
+| `main` | `build.cmd` (`re/tools/build_sh3exe.py`) | the byte-identical `sh3.exe` 1.4b (SHA-256 `9914dace...`, see [docs/BUILDING.md](docs/BUILDING.md)) |
+| `SH3-Community-Patches` (this one) | `re/tools/build_cp.py` | a community-patch `sh3.exe`: **not** byte-identical to any shipped exe |
+
+All community-patch code is behind the build-time define `CP_ENABLED` (new code lives in its own folder,
+`src/silenthunter_root/silenthunter3/src/CommunityPatches/`; existing files only get hook calls). Built
+without it - `build.cmd` on this branch, or step 1 of `build_cp.py` - the branch's sources still give the
+identical exe, and `build_cp.py` checks that on every run.
+
+### Status: built and checked, NOT yet tested in the game
+
+The community-patch exe builds, and it has been checked statically: unit tests of every computation (with
+the numbers of the patches' own code), build checks (layout, import table, the addresses GWX's plugins use)
+and code review against the patches' behaviour. **It has not been played yet.** Expect bugs; use it only
+on a copy of your game folder. The first-play checklist is in
+[docs/community-patches/STATUS.md](docs/community-patches/STATUS.md#8-in-game-test-checklist).
+Reports of what works and what does not are welcome.
+
+### Quick start
+
+1. **Prerequisites:** the 2003 Microsoft toolchain, Python and your own game icon, exactly as for the
+   byte-identical build: [docs/BUILDING.md](docs/BUILDING.md). Run `build.cmd -SetupOnly ...` once to
+   unpack the toolchain (or a full `build.cmd` run), and make the icon with
+   `python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`. `build.cmd` does not run the community-patch
+   build, so set up its environment yourself (the `SH3_*` variables and the `E:\ubi_projects` path):
+   [docs/BUILDING.md, "Community-patch build"](docs/BUILDING.md#community-patch-build-branch-sh3-community-patches).
+2. **Build:**
+
+   ```
+   python re\tools\build_cp.py OUT --icon sh3.ico --jobs 2
+   python re\tools\check_cp_compat.py OUT
+   ```
+
+   The result is `OUT\sh3.exe`, with `OUT\communitypatches.ini` (a copy of the shipped file) next to it.
+   It compiles every TU twice: once for the byte-identical reference build (which it checks), once with
+   the patches.
+3. **Install into a COPY of a GWX installation**, never into your only install:
+   * copy the whole GWX game folder to a new folder;
+   * replace `sh3.exe` in the copy with `OUT\sh3.exe`, and put `communitypatches.ini` next to it;
+   * keep GWX's plugins (`SH3Sim.act`, `EnvSim.act`, `CameraBehavior.act`, `SH3Collisions.act`,
+     `SH3Sound.act`, `FileManager.dll`) and GWX's data files (the features' menu strings, menu items,
+     sounds and units come from them);
+   * `hsie.act` may stay in the folder: H.sie's loader plugin is not needed any more (the exe reads
+     `communitypatches.ini` itself), so the shipped ini skips it (`[General] SkipActs=hsie.act`).
+
+Supported combinations:
+
+| `communitypatches.ini` | plugins | result |
+|---|---|---|
+| missing, or `Enabled=0` | Steam 1.4b | vanilla 1.4b |
+| present (the shipped GWX values) | GWX's | GWX, with the patch bugs fixed |
+| present | Steam 1.4b | the exe-side features only; the plugin-side ones are absent. Safe: nothing in the exe needs a patched plugin |
+| missing | GWX's | not a vanilla setup: GWX's plugins keep their own unswitched changes |
+
+GWX careers and saves stay compatible: H.sie's saved state is kept where his patch kept it.
+
+### TEMPORARY: compatibility with GWX's patched plugins
+
+Some of the patches' features are not in `sh3.exe` but in GWX's patched `.act` plugins and
+`FileManager.dll` (night vision and weather in EnvSim, the reload halves, battery drain, ship speed and
+asdic in SH3Sim, the collision damage factor in SH3Collisions, speech in SH3Sound, the user folder in
+FileManager). Those plugins read and write `sh3.exe` at fixed addresses. So for now the community-patch exe:
+
+* keeps every function and data item the patches do not change at its original address (changed and new
+  code goes into new sections behind the original ones), and
+* provides H.sie's data block at 0x63c000, filled from `communitypatches.ini` at start-up.
+
+This is a deliberate, temporary bodge. All of it is marked `TEMPORARY (GWX-DLL compatibility)` in the code,
+it can be left out with `build_cp.py --no-gwx-compat`, and `check_cp_compat.py` verifies it after each
+build. **The plan** is to move these features into our own plugins rebuilt from source, which read the
+options from the exe through a proper interface instead of fixed addresses; then the compatibility layer
+goes away. SH3Sound.act and FileManager.dll already link from source; SH3Sim, EnvSim and SH3Collisions do
+not yet. See [docs/community-patches/PLAN.md](docs/community-patches/PLAN.md#temporary-gwx-dll-compatibility-and-the-native-dll-plan).
+
+### Credits
+
+The features are the work of their authors; this branch only re-implements them:
+
+* **H.sie** - V16B1 hardcode fixes, with ideas and help from LGN1, Stiebler, Makman94, Rubini,
+  SquareSteelBar, reaper7, FaderBerg and Sergbuto;
+* **Stiebler** - the 4C add-on (icons by SquareSteelBar, the ship-speed idea by Hitman, the CAM ship by
+  IABL);
+* **Tycho** - Sh3 Patch v3;
+* **the GWX team** - their own exe edits, and the settings the shipped ini reproduces.
+
+This is an **independent re-implementation** in C++, written from the documented behaviour of the patches.
+It contains none of their files and none of their code or bytes, and it is **not endorsed** by H.sie,
+Stiebler, Tycho or the GWX team. Bugs in it are ours, not theirs.
+
+### Disclaimer
+
+* **No game files are in this repository**: no executables, DLLs, `.act` files, game data or art. You need
+  your own legal copy of Silent Hunter III 1.4b (and of GWX, to use the GWX setup).
+* The project does **no DRM work** of any kind. `sh3.dll` (StarForce's `protect.dll`) is out of scope.
+* Use at your own risk, on a copy of your game folder.
+
+## The reconstruction project
 
 **Building sh3.exe yourself:** see [docs/BUILDING.md](docs/BUILDING.md) - the 2003 Microsoft
 installers it needs (with SHA-256), and `build.cmd`, which unpacks them into one tooling folder (nothing
 is installed) and builds `sh3.exe` from the source.
 
-## Documentation
+### Documentation
 | Page | What |
 |---|---|
 | [docs/README.md](docs/README.md) | Index of all documentation. |
 | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | What is done and what is not, how a match is proven, what is out of scope. |
-| [docs/BUILDING.md](docs/BUILDING.md) | Setting up the toolchain and building `sh3.exe` from source. |
-| [docs/community-patches/PLAN.md](docs/community-patches/PLAN.md) | Branch SH3-Community-Patches: H.sie / Stiebler / Tycho / GWX patches re-implemented in the source, switchable from `communitypatches.ini` ([default file](dist/communitypatches.ini)); build with `re/tools/build_cp.py` (docs/BUILDING.md "Community-patch build"); status, installation and in-game test checklist: [docs/community-patches/STATUS.md](docs/community-patches/STATUS.md). |
+| [docs/BUILDING.md](docs/BUILDING.md) | Setting up the toolchain and building `sh3.exe` from source; the community-patch build. |
+| [docs/community-patches/STATUS.md](docs/community-patches/STATUS.md) | This branch: what is implemented, installation, supported combinations, the in-game test checklist. |
+| [docs/community-patches/PLAN.md](docs/community-patches/PLAN.md) | This branch: the plan, the build mode, the work packages, the temporary GWX-plugin compatibility and the native-plugin plan. |
+| [docs/community-patches/communitypatches.ini.md](docs/community-patches/communitypatches.ini.md) | This branch: the ini schema and how the options are loaded; the shipped file is [dist/communitypatches.ini](dist/communitypatches.ini). |
+| [docs/community-patches/INVENTORY.md](docs/community-patches/INVENTORY.md) | This branch: every patch feature, its hook site, logic and data. |
 | [docs/mechanics/README.md](docs/mechanics/README.md) | How Silent Hunter III works: the game's mechanics as read from the source, with one page per subsystem. |
 | [docs/mechanics/PLAYER_GUIDE.md](docs/mechanics/PLAYER_GUIDE.md) | For players: what happens under the hood when you play (detection, torpedoes, escorts, aircraft, damage, crew, career and renown), with the real numbers and tips. |
 
-## Layout
+### Layout
+Paths marked *local* exist only on the project machine (game files, analysis exports, build output); they
+are not in the repository (`.gitignore` is a whitelist).
+
 | Path | What |
 |---|---|
-| `GWX\` | Installed game (GWX mod). Read-only reference, never modified. |
-| `vanilla\sh3.exe.vanilla` | Vanilla 1.4b sh3.exe, reconstructed by `re/tools/mkvanilla_sh3exe.py` (GWX bytes minus the H.sie patch layer; every byte cross-checked against the Steam copy's plain sections and an unprotected 1.4 retail executable dump, used read-only). **The build target.** |
-| `vanilla\steam\` | Steam copies of the DLLs/.act files (unprotected; clean originals of the six GWX patched). sh3.exe there has SteamStub-encrypted `.text` and is only used for `.rdata/.data/.rsrc`/headers. |
-| `src\silenthunter_root\` | Reconstructed source, mirroring `e:\ubi_projects\silenthunter_root\` (`E:\ubi_projects` is a junction to `E:\SH3\src`). |
-| `re\tools\` | Pipeline: COFF/PE tooling, function matcher, delinker, relinker, import-lib generator. |
+| `src\silenthunter_root\` | Reconstructed source, mirroring the original build path `e:\ubi_projects\silenthunter_root\` (the build makes `E:\ubi_projects` lead to the clone's `src\`, see docs/BUILDING.md). |
+| `src\silenthunter_root\silenthunter3\src\CommunityPatches\` | This branch: the community-patch code (options loader, features, the temporary GWX compatibility block). Only the community-patch build compiles it. |
+| `src\tests\` | Behaviour tests of reconstructed code; `src\tests\CommunityPatches\run_tests.py` runs this branch's unit tests. |
+| `dist\communitypatches.ini` | This branch: the shipped options file (GWX's settings, every key commented). |
+| `re\tools\` | Pipeline: COFF/PE tooling, function matcher, delinker, relinker, import-lib generator, the build scripts (`build_sh3exe.py`, `build_cp.py`, `check_cp_compat.py`). |
 | `re\layouts\` | Relink layouts (how each image is linked, recovered from the binary). |
-| `re\patches\sh3exe_gwx.json` | GWX/H.sie patch layer: vanilla + layer == GWX exe (verified). |
-| `re\analysis\` | Ghidra exports (functions, references, decompilation), source maps. |
-| `re\docs\` | `decomp-guide.md` (how to reconstruct/match code), link/toolchain notes. |
+| `re\docs\` | `decomp-guide.md` (how to reconstruct/match code), link/toolchain notes, the project log `STATUS.md`. |
 | `re\tests\` | Tooling tests: `python -m unittest discover -s re/tests`. |
-| `build\` | Generated: import libraries, relink outputs. |
+| `docs\` | The public documentation. |
+| `GWX\` | *Local.* Installed game (GWX mod). Read-only reference, never modified. |
+| `vanilla\sh3.exe.vanilla` | *Local.* Vanilla 1.4b sh3.exe, reconstructed by `re/tools/mkvanilla_sh3exe.py` from the local copies (GWX bytes minus the H.sie patch layer, cross-checked against the Steam copy's plain sections). The comparison target of the byte-identical build. |
+| `vanilla\steam\` | *Local.* Steam copies of the DLLs/.act files (clean originals of the six GWX patched). |
+| `re\patches\` | *Local.* The GWX/H.sie patch layer of the exe (vanilla + layer == GWX exe), used for analysis. |
+| `re\analysis\` | *Local.* Ghidra exports (functions, references, decompilation), source maps. |
+| `build\` | *Local.* Generated: import libraries, relink and build outputs. |
 
-## Toolchain (identified from Rich headers)
-cl 13.10.3077 + link 7.10.3077 (Visual C++ .NET 2003) in `E:\tools\vc71`, PSDK Feb 2003
-headers/libs, VC7.1 `msvcrt.lib` from the .NET SDK 1.1. `sh3.dll` is StarForce's
+### Toolchain (identified from Rich headers)
+cl 13.10.3077 + link 7.10.3077 (Visual C++ .NET 2003; the Visual C++ Toolkit 2003 1.01), PSDK Feb 2003
+headers/libs, VC7.1 `msvcrt.lib` from the .NET SDK 1.1, ATL 7.1 from Visual Studio .NET 2003. `build.cmd`
+unpacks them into one tooling folder ([docs/BUILDING.md](docs/BUILDING.md)). `sh3.dll` is StarForce's
 `protect.dll` (DRM; encrypted) and is out of scope.
 
-## How the byte-identical build works
+### How the byte-identical build works
 1. **Function level** - `re/tools/sh3match.py <TU.cpp>` compiles a TU through the original
    path and proves each annotated function identical (bytes, relocation targets, referenced data).
 2. **Image level** - `re/tools/relink.py re/layouts/sh3exe.py` links the reconstructed objects
    plus *blobs* (verbatim original bytes for not-yet-reconstructed code, with recovered
    relocations) and the real CRT/import libraries with link 7.10, then diffs against the
    vanilla image. As TUs are reconstructed they replace blob ranges; the image must stay identical.
-3. **GWX** - applying `re/patches/sh3exe_gwx.json` to the vanilla build reproduces the GWX exe.
+3. **From source** - `re/tools/build_sh3exe.py` (what `build.cmd` runs) links `sh3.exe` from the
+   compiled objects alone, with no original byte, replaying the recorded link
+   ([docs/BUILDING.md](docs/BUILDING.md#how-the-build-works)).
 
-## Status
-See `re/docs/STATUS.md`.
+The community-patch build reuses step 3 and keeps its layout ([docs/community-patches/PLAN.md](docs/community-patches/PLAN.md#1-build-mode-wp0-done-retoolsbuild_cppy), section 1).
+
+### Status
+[docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (summary) and [re/docs/STATUS.md](re/docs/STATUS.md)
+(the project log).

@@ -1,4 +1,4 @@
-# WP5: H.sie sensors, weapons and dive features
+# WP5: H.sie sensors, weapons and dive features (done)
 
 Work package WP5 of [PLAN.md](PLAN.md) section 2: H.sie V16B1's features in the TDC, the crew AI, the
 sensors, the command handlers and the per-second dispatcher, plus the exe forms of night vision and periscope

@@ -1,7 +1,9 @@
-# communitypatches.ini: proposed schema and loading mechanism
+# communitypatches.ini: schema and loading mechanism
 
-This is the design for the runtime options of the community-patch features (H.sie V16B1, Stiebler 4C,
-Tycho v3 and the GWX-only edits) once they are built into our sh3.exe from source. Feature ids refer to
+This is the design of the runtime options of the community-patch features (H.sie V16B1, Stiebler 4C,
+Tycho v3 and the GWX-only edits) built into our sh3.exe from source. It was written as a proposal before the
+implementation; where the two differ, the shipped [dist/communitypatches.ini](../../dist/communitypatches.ini)
+and the source (`CommunityPatches/CommunityPatches.h/.cpp`) are authoritative. Feature ids refer to
 [INVENTORY.md](INVENTORY.md); the work order is in [PLAN.md](PLAN.md). Credit for every feature goes to its
 authors: H.sie (with LGN1, Stiebler, Makman94, Rubini and others he credits), Stiebler (icons by
 SquareSteelBar), Tycho, and the GWX team.
@@ -48,9 +50,10 @@ SquareSteelBar), Tycho, and the GWX team.
   the large-address-aware flag (a link-time PE flag, not an ini key at all), the FileManager user folder name,
   the map render limit (render targets are created once in `CreateMapViews` / the `CTerrain` constructor), and
   the plugin skip list.
-- Optional (question Q3 in PLAN.md): re-read the gameplay sections at every `CGameSim::LoadScene` so a player
-  can change options between missions without restarting. The loader is written to support this (it is
-  idempotent and writes only the option struct).
+- Optional, not implemented (question Q3 in PLAN.md: start-up only; `ReloadOnMissionLoad` is reserved):
+  re-read the gameplay sections at every `CGameSim::LoadScene` so a player can change options between
+  missions without restarting. The loader is written to support this (it is idempotent and writes only the
+  option struct).
 
 ### Behaviour when the file or a key is missing
 - **File missing: vanilla.** Every feature is off and every constant has its vanilla value, so our exe
@@ -70,21 +73,23 @@ SquareSteelBar), Tycho, and the GWX team.
   the default is the effective behaviour and the table says so.
 
 ### Storage in the exe
-- One header `SH3/CommunityPatches.h` (new) declares `struct CommunityPatchOptions` with one nested struct per
-  section (`Hsie`, `Stiebler`, `Tycho`, `Gwx`, `General`), plain PODs only (bool / int / float / unsigned
-  colour / small fixed arrays), and `extern CommunityPatchOptions g_cp;`. `SH3/CommunityPatches.cpp` (new)
-  holds `g_cp`, the vanilla defaults (`SetVanilla()`), the GWX defaults (`SetGwxDefaults()`), the parser and
-  `Load(const char* path)`.
+- One header `CommunityPatches/CommunityPatches.h` declares `struct CommunityPatchOptions` with one nested
+  struct per section (`Hsie`, `Stiebler`, `Tycho`, `Gwx`, `General`), plain PODs only (bool / int / float /
+  unsigned colour / small fixed arrays), and `extern CommunityPatchOptions g_cp;`.
+  `CommunityPatches/CommunityPatches.cpp` holds `g_cp`, the vanilla defaults (`SetVanilla()`), the GWX
+  defaults (`SetGwxDefaults()`), the parser and `Load(path, options)`.
 - Each feature tests its option at the point the patch hooked, e.g.
   `if (g_cp.hsie.realisticRepair) t *= g_cp.hsie.repairFactor;`. A Tycho constant becomes
   `g_cp.tycho.equatorColor` in place of the literal. There are no function pointers, no runtime patching and
   no fixed addresses.
 - Feature state (timers, counters, the wolfpack state machine, the patrol-grid request, the surrender
-  countdown) lives in one `CommunityPatchState` struct (new, `SH3/CommunityPatchState.h`), reset where H.sie
-  reset its `.pdata` block (`CGameSim::LoadScene`) and where Stiebler reset his (`CGame::ClearSlots` /
-  EnterGame). State that the patches kept across saves (H.sie hid it in crew record 1's Type / Grad /
-  HealthStatus / Rank / Renown / Patrols fields) is saved under keys of its own (question Q5 in PLAN.md).
-- Unit-testable: the parser is a pure function `ParseValue(type, text, &out)`, and `Load` takes the path, so
+  countdown) lives in one `CommunityPatchState` struct (`CommunityPatches/CommunityPatchState.h`), reset where
+  H.sie reset its `.pdata` block (`CGameSim::LoadScene`) and where Stiebler reset his (`CGame::ClearSlots` /
+  EnterGame). State that the patches kept across saves stays where H.sie kept it, in crew record 1's Type /
+  Grad / HealthStatus / Rank / Renown / Patrols fields, so GWX careers and saves stay compatible (question
+  Q5 in PLAN.md; WP3.md).
+- Unit-testable: the parsers are pure functions (`ParseBool`, `ParseInt`, `ParseFloat`, `ParseColor`,
+  `ParseList`), and `Load` takes the path, so
   tests feed it ini text from a temp file (tests in src/tests style).
 
 ### Colour convention
@@ -133,8 +138,7 @@ vanilla. With the file missing, SkipActs is empty and the loader is vanilla.
 
 Types: bool, int, float, colour (0xRRGGBBAA, see above), string, list. "GWX" = default when the file
 exists; "vanilla" = value when the feature is off / the file is missing. All keys of a patch's section are
-listed; keys marked (extra) expose a constant the patch hard-codes (not an option of the original patch kit);
-they are proposed because they are cheap, and may be left out.
+listed; keys marked (extra) expose a constant the patch hard-codes (not an option of the original patch kit).
 
 ### [General]
 | key | type | GWX | vanilla | notes |
@@ -311,8 +315,9 @@ Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword t
 
 The shipped file is [dist/communitypatches.ini](../../dist/communitypatches.ini): every key with a comment
 (the unit test checks that it names every key and states exactly the built-in GWX defaults). The sketch
-below was the proposal; differences: the shipped file lists every key, adds the extra and Fix keys, and uses
-the version label decision above.
+below is the original proposal, kept for reference only; the shipped file differs: it lists every key, adds
+the extra and Fix keys, and keeps the game's version text with the suffix "+ Community Patches"
+(`VersionLabel` empty, `VersionLabelSuffix`) instead of H.sie's "v 1.6B1".
 
     ; communitypatches.ini - community patches built into sh3.exe
     ; H.sie V16B1 (h.sie and helpers), Stiebler 4C (Stiebler), Tycho Sh3 Patch v3 (Tycho), GWX edits (GWX team).

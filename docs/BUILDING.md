@@ -254,8 +254,17 @@ GWX team's edits, re-implemented in our source; [docs/community-patches/](commun
 built into a second exe:
 
 ```
-python re\tools\build_cp.py OUT --icon sh3.ico [--jobs 2] [--no-gwx-compat] [--no-laa]
+python re\tools\build_cp.py OUT (--icon sh3.ico | --no-icon) [--jobs N] [--no-gwx-compat] [--no-laa] [--reuse-cp]
+python re\tools\check_cp_compat.py OUT [--gwx <GWX game folder>]
 ```
+
+**Environment.** `build.cmd` does not run this build. Set it up as for `build_sh3exe.py` without the
+script (see "Usage" above): the tooling folder unpacked by `build.cmd -SetupOnly`; the variables
+`SH3_TOOLS` (the tooling folder), `SH3_ROOT` (the clone) and `SH3_UBI` (`E:\ubi_projects`); the path
+`E:\ubi_projects` leading to the clone's `src\` (for example `mklink /J E:\ubi_projects <clone>\src`, or
+the `subst` form described in "The drive letter E:"; `build.cmd` removes its own junction at the end); and
+`SH3_CLTMP_ROOT` when `<clone>\build\tmp` is longer than 20 characters. One of `--icon` / `--no-icon` is
+required; make the icon with `python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`. `--jobs` defaults to 2.
 
 1. It first runs the byte-identical build above into `OUT\ref` (objects in `OUT\tus`) and checks its
    SHA-256: without `CP_ENABLED` every community-patch change compiles away, so the branch's sources still
@@ -267,15 +276,26 @@ python re\tools\build_cp.py OUT --icon sh3.ico [--jobs 2] [--no-gwx-compat] [--n
    `.cprdata`, `.cpdata`); a filler of the original size (a `jmp` to the moved function) keeps everything
    else at its original address. The script checks that every symbol of `OUT\ref\sh3.map` that was not
    moved is at the same address and that the import table is unchanged. Its report is
-   `OUT\cp_report.json`.
-4. `python re\tools\check_cp_compat.py OUT` checks the addresses GWX's patched plugins use (below).
+   `OUT\cp_report.json`. The script exits with a non-zero code if the reference hash or any of these
+   checks fails. Output: `OUT\sh3.exe`, `OUT\sh3.map`, `OUT\link.log`, `OUT\cp_report.json` and
+   `OUT\communitypatches.ini`.
+4. `python re\tools\check_cp_compat.py OUT` checks the addresses GWX's patched plugins use (below): the exe
+   globals and the code address they use, the block at 0x63c000, and that the shipped ini's values equal
+   GWX's settings. It reads GWX's `sh3.exe` and `hsie.ini` read-only from `--gwx DIR` (default
+   `<clone>\GWX`); without them the GWX comparisons are skipped. Exit 0 = compatible.
+
+The unit tests of the community-patch code run with `python src\tests\CommunityPatches\run_tests.py` (with
+the original toolchain; the script currently expects the clone at `E:\SH3`).
 
 `OUT\communitypatches.ini` is a copy of `dist\communitypatches.ini` (GWX's settings, every key with a
-comment). Copy it next to the exe. Without the file the exe is the vanilla game.
+comment). Copy it next to the exe, in the game folder. Without the file the exe is the vanilla game.
+Installation and the in-game test checklist: [community-patches/STATUS.md](community-patches/STATUS.md),
+section 7.
 
 Switches: `--no-laa` builds without `/LARGEADDRESSAWARE` (H.sie's "4GB patch", which GWX has; it is a PE
 header flag, so it is a build-time choice and not an ini key). `--no-gwx-compat` builds without the GWX
-compatibility block. `--reuse-cp` reuses the member objects in `OUT\tus_cp` (only when iterating on the
+compatibility block (then GWX's patched plugins must not be used: only the Steam plugins).
+`--reuse-cp` reuses the member objects in `OUT\tus_cp` (only when iterating on the
 link; the community-patch sources are always recompiled).
 
 **Plugins (temporary).** For now the exe expects **GWX's patched plugins** (SH3Sim.act, EnvSim.act,
@@ -284,13 +304,16 @@ They read and write sh3.exe at fixed addresses: the block 0x63c000-0x63ffff of H
 globals and one code address. The community-patch exe provides that block (filled from
 `communitypatches.ini` at start-up) and keeps those addresses. This compatibility layer is a temporary
 bodge: once our own rebuilt plugins implement these features with a real interface, it goes away
-(docs/community-patches/PLAN.md, "Temporary GWX-DLL compatibility and the native-DLL plan").
+([community-patches/PLAN.md, "Temporary GWX-DLL compatibility and the native-DLL plan"](community-patches/PLAN.md#temporary-gwx-dll-compatibility-and-the-native-dll-plan)).
+
+Supported combinations (the community-patch exe has **not been tested in the game yet**; use it only in a
+copy of the game folder):
 
 | exe options | plugins | result |
 |---|---|---|
 | off (no `communitypatches.ini`, or `[General] Enabled=0`) | Steam 1.4b | vanilla 1.4b |
-| on | GWX's | GWX |
-| on | Steam 1.4b | the exe-side features; the plugin-side ones (night vision, weather, collision damage, battery, ship speed, asdic, reload halves, wolfpack sensor, speech, user folder) are absent. Safe: nothing in the exe needs a patched plugin. |
+| on (the shipped file) | GWX's | GWX, with the bugs found in the patches fixed (the `Fix...` keys) |
+| on | Steam 1.4b | the exe-side features; the plugin-side ones (night vision unless `NightVisionInExe=1`, weather, collision damage, battery, ship speed, asdic, reload halves, wolfpack sensor, speech, user folder) are absent. Safe: nothing in the exe needs a patched plugin. |
 | off | GWX's | not a vanilla setup: GWX's plugins contain unswitched changes of their own (Stiebler's weather and ship-speed changes, H.sie's battery drain and random first weather period, FileManager's `KC` user folder) |
 
 ## Troubleshooting

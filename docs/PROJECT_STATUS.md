@@ -17,7 +17,9 @@ behind (see the [per-image table](#per-image-function-counts)).
 The target of record for `sh3.exe` is the **vanilla 1.4b** image. The installed copies used during
 development were modded or DRM-wrapped, so the vanilla bytes were reconstructed and cross-checked
 (`re/tools/mkvanilla_sh3exe.py`). Patches applied by mods (for example the H.sie patch layer used by
-GWX) are kept as a separate patch layer and are never rebuilt as game source.
+GWX) are kept as a separate patch layer and are never rebuilt as game source. The branch
+`SH3-Community-Patches` re-implements them as switchable source on top of the reconstruction, without
+touching the byte-identical build ([below](#branch-sh3-community-patches)).
 
 ## Out of scope
 
@@ -27,7 +29,7 @@ GWX) are kept as a separate patch layer and are never rebuilt as game source.
 * **No game files are in the repository**: no executables, DLLs, `.act` files or game data. A build
   needs a legally owned installation of the game, from which the original images are read for
   comparison. The root `.gitignore` is a whitelist: only `src/`, `re/tools/`, `re/tests/`,
-  `re/layouts/`, `re/docs/`, `docs/` and a few root files are tracked. Analysis exports, build output,
+  `re/layouts/`, `re/docs/`, `docs/`, `dist/` and a few root files are tracked. Analysis exports, build output,
   patch data and the game binaries stay out.
 * Third-party code in the images that cannot be rebuilt from source with this toolchain (for example
   the VC6-built Ogg Vorbis / EAX libraries inside `Sound.act`, and the ubi.com SDK in
@@ -199,6 +201,25 @@ Notes:
 * `Intro.dll` (imported by `sh3.exe`) is not reconstructed: `src/.../Intro/` holds only the header
   `Intro.h` that declares the one import, and there is no build.json and no progress report for it.
 
+## Branch SH3-Community-Patches
+
+This branch adds H.sie's V16B1, Stiebler's 4C, Tycho's Sh3 Patch v3 and the GWX team's own exe edits,
+re-implemented in C++ in `src/.../CommunityPatches/` with hook calls in the existing sources, every option
+switchable from `communitypatches.ini` (missing file = vanilla; the shipped
+[dist/communitypatches.ini](../dist/communitypatches.ini) = GWX's settings, with the bugs found in the patches
+fixed by default through `Fix...` keys). The numbers above are unchanged by it: without the build define
+`CP_ENABLED` every TU compiles to the same object and the build gives the reference `sh3.exe`, which
+`re/tools/build_cp.py` checks before it links the community-patch exe. Details:
+[community-patches/STATUS.md](community-patches/STATUS.md).
+
+| | state |
+|---|---|
+| exe-side features | **implemented**: every exe-side feature of H.sie V16B1, Stiebler 4C, Tycho v3 and GWX's exe edits; H.sie's ini loader plugin `hsie.act` replaced by the exe's own loader; the large-address-aware flag as a build switch |
+| DLL-side features (13) | **temporary**: they work through GWX's own patched plugins (SH3Sim, EnvSim, SH3Collisions, SH3Sound, FileManager), for which the exe keeps the original layout and provides H.sie's data block at 0x63c000; absent with the Steam plugins. Native versions in our rebuilt plugins are planned (WP9) |
+| not done | Stiebler's two commands as command-list entries (the hot keys and GWX's buttons work); `[General] ReloadOnMissionLoad` (options are read at start-up); the native DLL-side forms |
+| checks | unit tests of the computations, `build_cp.py`'s layout / import checks, `check_cp_compat.py`, code review against the patches |
+| in-game test | **not done yet** (checklist in STATUS.md section 8) |
+
 ## Repository layout
 
 | path | contents |
@@ -210,6 +231,7 @@ Notes:
 | `re/tests/` | Tests of the tools and the relinks (72 files; `python -m pytest re/tests` or `python -m unittest discover -s re/tests`). Several tests replay random cases through the real compiler and linker to check the models. |
 | `re/docs/` | Technical notes: the decompilation guide, codegen recipes, compiler and linker internals, one note per image, and the status log `STATUS.md`. See the [index](README.md#redocs). |
 | `docs/` | This public documentation. See [README.md](README.md). |
+| `dist/` | Branch SH3-Community-Patches: the shipped `communitypatches.ini`. |
 
 Not tracked (whitelisted out by `.gitignore`): the game installations and original binaries, the
 reconstructed vanilla image, analysis exports (`re/analysis/`, Ghidra projects), patch layers,

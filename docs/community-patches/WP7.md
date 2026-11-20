@@ -1,4 +1,4 @@
-# WP7: Stiebler commands and UI, Tycho's mouse factor, GWX's stopwatch id
+# WP7: Stiebler commands and UI, Tycho's mouse factor, GWX's stopwatch id (done; the two commands not added)
 
 Work package WP7 of [PLAN.md](PLAN.md) section 2. Credit: Stiebler (4C: Change Patrol Grid, Minimum TC,
 Surrender option, Null Grid Fix, the hot keys and the per-mission reset), Tycho (Sh3 Patch v3: the mouse

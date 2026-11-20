@@ -1,7 +1,7 @@
 # Community patches: status, installation and test guide
 
 Branch `SH3-Community-Patches`. What the community-patch `sh3.exe` does today, how to build and install it,
-and how to check each feature in the game. Plan and rules: [PLAN.md](PLAN.md); feature details and the
+and how to check each feature in the game. The branch overview is in the [README](../../README.md). Plan and rules: [PLAN.md](PLAN.md); feature details and the
 analysis of the original patches: [INVENTORY.md](INVENTORY.md); options: [communitypatches.ini.md](communitypatches.ini.md)
 and the shipped [dist/communitypatches.ini](../../dist/communitypatches.ini); per-package notes:
 [WP2](WP2.md) (Tycho, GWX literals), [WP3](WP3.md) (H.sie infrastructure), [WP4](WP4.md) (crew / career),
@@ -10,18 +10,19 @@ commands / UI), [WP8](WP8.md) (Stiebler sim / sensors).
 
 Credit: H.sie (V16B1; with LGN1, Stiebler, Makman94, Rubini, SquareSteelBar, reaper7, FaderBerg, Sergbuto),
 Stiebler (4C; icons by SquareSteelBar, ship-speed idea by Hitman, CAM ship by IABL), Tycho (Sh3 Patch v3),
-the GWX team. Every feature is re-implemented in C++ from the documented behaviour; no patch code is copied.
+the GWX team. Every feature is re-implemented in C++ from the documented behaviour; no patch code or bytes
+are copied, and the work is not endorsed by the patches' authors.
 
 **Not tested in the game yet.** Everything below is checked by unit tests (the computations, with the numbers
-of the patches' disassembly), by build checks (layout, imports, addresses the GWX plugins use) and by code
-review against the patches; the in-game checklist in section 8 is for the first play test.
+taken from the patches' disassembly), by build checks (layout, imports, the addresses the GWX plugins use) and
+by code review against the patches; the in-game checklist in section 8 is for the first play test.
 
 ## 1. Summary
-| | count | |
+| | what | details |
 |---|---|---|
-| implemented in the exe | all exe-side features of H.sie V16B1, Stiebler 4C, Tycho v3 and the GWX exe edits | sections 2, 3 |
-| DLL-side (work through GWX's patched plugins for now) | 13 | section 4 |
-| not done | Stiebler's two commands, ReloadOnMissionLoad (and the native DLL-side forms) | section 5 |
+| implemented in the exe | every exe-side feature of H.sie V16B1, Stiebler 4C, Tycho v3 and the GWX exe edits | sections 2, 3 |
+| DLL-side (for now through GWX's patched plugins) | 13 features | section 4 |
+| not done | Stiebler's two commands, `ReloadOnMissionLoad`, the native DLL-side forms | section 5 |
 
 Missing `communitypatches.ini` or `[General] Enabled=0` = vanilla 1.4b. The shipped file = GWX's settings,
 with the bugs found in the patches fixed (`Fix...` keys, section 6).
@@ -79,8 +80,9 @@ with the bugs found in the patches fixed (`Fix...` keys, section 6).
 ## 4. DLL-side (TEMPORARY: work through GWX's patched plugins)
 These live in the `.act` plugins / FileManager.dll. With GWX's plugins they behave as in GWX: the exe keeps
 every address the plugins use and provides H.sie's data block at 0x63c000 (`GwxCompat`, `CP_SHARED`; all such
-code is marked `TEMPORARY (GWX-DLL compatibility)`). With the Steam plugins they are absent. Their ini keys
-only take effect once our own rebuilt plugins implement them (WP9, PLAN.md section 3).
+code is marked `TEMPORARY (GWX-DLL compatibility)`). With the Steam plugins they are absent. Where the table
+says "always on" or "no effect", GWX's plugin ignores the key: such keys only take effect once our own rebuilt
+plugins implement the features (WP9, PLAN.md section 3).
 
 | feature | plugin | with GWX's plugin | key |
 |---|---|---|---|
@@ -138,10 +140,11 @@ same effect as well).
 | Stiebler | FixFidoMidnightWindow | 1 | the Fido 10-minute window works across midnight |
 
 ## 7. Build and install
-Build (docs/BUILDING.md "Community-patch build"; needs the 2003 toolchain and your own game icon):
+Build ([BUILDING.md, "Community-patch build"](../BUILDING.md#community-patch-build-branch-sh3-community-patches):
+the 2003 toolchain, the build environment and your own game icon):
 
     python re\tools\build_cp.py OUT --icon sh3.ico --jobs 2
-    python re\tools\check_cp_compat.py OUT
+    python re\tools\check_cp_compat.py OUT --gwx <your GWX game folder>
 
 build_cp.py first rebuilds the byte-identical `sh3.exe` (SHA-256 9914dace...) as the layout reference, then
 `OUT\sh3.exe` with the patches; `OUT\communitypatches.ini` is a copy of the shipped file.
@@ -170,7 +173,8 @@ request / minimum-TC toggle reset on every scene load, as in GWX.
 
 ## 8. In-game test checklist
 Start with the shipped ini (GWX values) in the GWX copy. Set `LogFile=cp.log` in `[General]` to see parse
-warnings. For a "0" test change one key and restart the game (options are read at start-up).
+warnings. To test a feature switched off (or on), change one key and restart the game (options are read
+at start-up only). Each item below is one check; tick it when the game shows what it describes.
 
 General
 - [ ] The main menu shows the game's version text followed by "+ Community Patches".

@@ -2,7 +2,8 @@
 
 This repository is a source reconstruction of Silent Hunter III 1.4b: `sh3.exe` and the game's DLLs
 and `.act` plugins, rebuilt byte for byte with the original Visual C++ .NET 2003 toolchain
-(cl 13.10.3077 / link 7.10.3077). No game files are included.
+(cl 13.10.3077 / link 7.10.3077). No game files are included. The branch `SH3-Community-Patches` adds
+the community patches, re-implemented in the source ([below](#docscommunity-patches-branch-sh3-community-patches)).
 
 ## docs/ (public documentation)
 
@@ -11,10 +12,30 @@ and `.act` plugins, rebuilt byte for byte with the original Visual C++ .NET 2003
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | What the project is, what is done and what is not: function counts per image, how a match is proven, the state of the from-source `sh3.exe`, what is out of scope, and the repository layout. |
 | [FITTED_AND_UNMATCHED.md](FITTED_AND_UNMATCHED.md) | The functions that match only through FITTED (code-neutral steering) devices; the 25 `sh3.exe` functions that are equal-length but not byte-identical, with their functionality checks; the link-level FITTED devices of the from-source build; and the unmatched functions of the other images. |
 | [BUILDING.md](BUILDING.md) | How to set up the 2003 toolchain from the original installers and build `sh3.exe` from source with `build.cmd`; what to expect, how the build works, troubleshooting; the community-patch build (`build_cp.py`). |
-| [community-patches/PLAN.md](community-patches/PLAN.md) | Branch SH3-Community-Patches: plan, build mode, file ownership of the work packages, the temporary GWX-plugin compatibility; [INVENTORY.md](community-patches/INVENTORY.md) (every patch feature), [communitypatches.ini.md](community-patches/communitypatches.ini.md) (the options), [STATUS.md](community-patches/STATUS.md) (what is implemented, installation, in-game test checklist). |
 | [README.md](README.md) | This index. |
 | [mechanics/README.md](mechanics/README.md) | **How Silent Hunter III works**: an overview of the game's mechanics and how they connect, with the conventions (units, unit types, realism switches, game modes) and links to every page below. |
 | [mechanics/PLAYER_GUIDE.md](mechanics/PLAYER_GUIDE.md) | **Silent Hunter III mechanics for players**: what happens under the hood when you play (detection, sensors, torpedoes, TDC, guns, escorts, aircraft, diving, damage, crew, time compression, career and renown, quick missions, multiplayer), in player terms with the real numbers and tips. |
+
+## docs/community-patches/ (branch SH3-Community-Patches)
+
+H.sie V16B1, Stiebler 4C, Tycho v3 and GWX's own exe edits, re-implemented in the source and switchable at
+runtime from `communitypatches.ini`. Built with `re/tools/build_cp.py` ([BUILDING.md](BUILDING.md#community-patch-build-branch-sh3-community-patches)).
+Not tested in the game yet. Start with [STATUS.md](community-patches/STATUS.md).
+
+| file | contents |
+|---|---|
+| [community-patches/STATUS.md](community-patches/STATUS.md) | What is implemented, what lives in the plugins (temporarily through GWX's patched plugins) and what is not done; the `Fix...` keys; build and installation; supported plugin combinations; the in-game test checklist; known limitations. |
+| [community-patches/PLAN.md](community-patches/PLAN.md) | The plan: user decisions, ground rules, the build mode (`build_cp.py`, layout kept for GWX's plugins), the work packages WP0-WP10 and their file ownership, the temporary GWX-plugin compatibility and the native-plugin plan, checks and risks. |
+| [community-patches/INVENTORY.md](community-patches/INVENTORY.md) | Every feature of the patches: hook site, logic, data, option and implementation status; the exe<->plugin interface. |
+| [community-patches/communitypatches.ini.md](community-patches/communitypatches.ini.md) | The ini schema: file location, value syntax, behaviour when the file or a key is missing, the exe<->plugin interface, every section and key. |
+| [../dist/communitypatches.ini](../dist/communitypatches.ini) | The shipped options file: GWX's settings, every key with a comment giving its GWX and vanilla value, and the credits. |
+| [community-patches/WP2.md](community-patches/WP2.md) | WP2: Tycho v3 constants and the GWX literal edits. |
+| [community-patches/WP3.md](community-patches/WP3.md) | WP3: H.sie's infrastructure in the scene (weather snapshot, per-second dispatcher, state, helpers, saved state in crew record 1) and the cross-package hooks. |
+| [community-patches/WP4.md](community-patches/WP4.md) | WP4: H.sie crew and career features (repair, oxygen, 1WO to the bridge, U-tanker, version text). |
+| [community-patches/WP5.md](community-patches/WP5.md) | WP5: H.sie sensors, weapons and dive features (ranges, radar, hydrophone, duds, reloads, fog, periscopes, snorkel, diesels, night vision). |
+| [community-patches/WP6.md](community-patches/WP6.md) | WP6: H.sie radio: BdU messages (with Stiebler's improvement) and the wolfpack. |
+| [community-patches/WP7.md](community-patches/WP7.md) | WP7: Stiebler commands and UI (patrol grid, minimum TC, surrender, null grid), Tycho's mouse factor, GWX's stopwatch. |
+| [community-patches/WP8.md](community-patches/WP8.md) | WP8: Stiebler sim / sensor features (smoke on horizon, ship sighted, CAM ship, weather meter, radar on turms, silent running, asdic, ship speed, Fido). |
 
 ## docs/mechanics/ (how the game works)
 
