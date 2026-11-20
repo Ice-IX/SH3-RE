@@ -6,7 +6,9 @@ edits, implemented in our reconstructed C++ source and switchable at runtime fro
 Byte identity is not required on this branch. Credit: H.sie (and those he credits: LGN1, Stiebler, Makman94,
 Rubini, SquareSteelBar, reaper7, FaderBerg, Sergbuto), Stiebler (icons by SquareSteelBar), Tycho, the GWX team.
 
-Status: phase A (WP0 build mode, WP1 loader, this ownership map) is done; phase B (WP2-WP10) is next.
+Status: phase A (WP0 build mode, WP1 loader, this ownership map) and phase B (WP2-WP8) are done; WP9 (native
+plugins) and WP10 (data files) are open. What works, what is DLL-side or not done, how to install and how to
+test in the game: [STATUS.md](STATUS.md).
 
 ## User decisions (binding)
 - Missing `communitypatches.ini` = plain vanilla 1.4b behaviour. The shipped default file

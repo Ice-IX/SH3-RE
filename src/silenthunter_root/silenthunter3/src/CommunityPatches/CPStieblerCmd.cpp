@@ -107,13 +107,16 @@ const char kSavedByAllies[] = "Saved by Allies";
 const char kSavedByUboat[] = "Saved by U-boat";
 
 // Stiebler 4C: CountCrew (0x63868a): crew records with a name, a compartment and Morale (+0x50) == 0 (as
-// an integer).  FixSurrenderCrewTest: no record is excluded (see SurrenderFinalCrew).
-int CountCrewMoraleZero()
+// an integer).  FixSurrenderCrewTest: instead the men already lost before the surrender, HealthStatus (+0x58)
+// == 2 (SCrewRec::kind, game/gameinfo_decls.h m_58; 0 fit, 1 wounded, 2 lost as in CountCrewGrades), so that
+// only living crew (fit or wounded) can survive.  Counted when the sequence starts (the patrol report).
+int CountSurrenderExcluded()
 {
     int n = 0;
     for (int i = 0; i < 121; i++) {
         const char* r = (const char*)g_crew + i * 0xe4;
-        if (r[0] && *(const int*)(r + 0x38) != -1 && *(const int*)(r + 0x50) == 0)
+        if (cp::stiebler::SurrenderCrewExcludedOf(g_cp.stiebler.fixSurrenderCrewTest, i, r[0],
+                *(const int*)(r + 0x38), *(const int*)(r + 0x58), *(const int*)(r + 0x50)))
             n++;
     }
     return n;
@@ -293,7 +296,7 @@ void SurrenderPatrolReport(char* line)
     ResetSurrenderPage();
     if (line)
         strcpy(line, kAbandoning);
-    g_cps.stiebler.surrenderDead = (unsigned short)CountCrewMoraleZero();   // the patch's g_63f021 count
+    g_cps.stiebler.surrenderDead = (unsigned short)CountSurrenderExcluded();    // the patch's g_63f021 count
     stiebler::ShowOK(0, stiebler::MenuString(566));     // "Scuttling charges set! ..."
 }
 
@@ -333,15 +336,17 @@ const char* SurrenderFinalText(int stringId, const char* text)
 
 // Stiebler 4C: RewriteCrewLine (0x638591): survivors = a random fraction of the crew, wounded 0, the rest
 // dead.  The patch takes the start-crew total from the line's first triple; the end triple has the same
-// total, which is what this hook gets.  It excludes the crew counted by CountCrew, whose test reads Morale
-// (+0x50); FixSurrenderCrewTest excludes nobody (what that test gives in practice, without depending on it).
+// total, which is what this hook gets.  It excludes the crew counted at the start (CountSurrenderExcluded):
+// the patch's Morale (+0x50) test, or with FixSurrenderCrewTest the men already lost, who are part of the
+// end-crew dead count (so at most that many are excluded).
 void SurrenderFinalCrew(int* healthy, int* wounded, int* dead)
 {
     if (!g_cp.stiebler.surrenderOption || g_cps.stiebler.surrenderState != 2 || !healthy || !wounded || !dead)
         return;
     if (!s_page.crewDone) {
         int total = *healthy + *wounded + *dead;
-        int excluded = g_cp.stiebler.fixSurrenderCrewTest ? 0 : g_cps.stiebler.surrenderDead;
+        int excluded = stiebler::SurrenderExcludedOf(g_cp.stiebler.fixSurrenderCrewTest,
+                                                     g_cps.stiebler.surrenderDead, *dead);
         stiebler::SurvivorSplitOf(total, excluded, Random32(), &s_page.survivors, &s_page.dead);
         g_cps.stiebler.surrenderStartTotal = (unsigned short)total;
         g_cps.stiebler.surrenderSurvivors = (unsigned short)s_page.survivors;

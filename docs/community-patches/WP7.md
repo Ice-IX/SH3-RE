@@ -72,11 +72,15 @@ CMD_COUNT in a handler of a CP TU.
   "Abandoning U-boat" for 561-563, "Saved by U-boat" / "Saved by Allies" for 584 (rolled once against the
   hull %), and survivors = round(rnd8 / 256 * (total - excluded)), wounded 0, the rest dead.
 - Checked: caves 0x638300 / 0x638428 / 0x638591 / 0x63868a / 0x6386da; unit tests of the timers (incl. the
-  23:50 case), the heading roll (0.390625 scale, `>`), the split (halves to even).
-- Fixes: `FixSurrenderTimer` (elapsed game time; 0 = the minute-of-day test, which never fires after
-  23:49), `FixSurrenderCrewTest` (nobody excluded; 0 = the patch's Morale == 0 count. Its intent is unclear:
-  on the HealthStatus field the same test would exclude every healthy man), `FixLanguageIndependentText`
-  (title by id; 0 = the English "U-boat destroyed " prefix).
+  23:50 case), the heading roll (0.390625 scale, `>`), the split (halves to even), the excluded-crew test
+  (`SurrenderCrewExcludedOf` / `SurrenderExcludedOf`, both settings).
+- Fixes: `FixSurrenderCrewTest` (user decision: only living crew can survive. The men already lost when the
+  sequence starts, i.e. used crew records with HealthStatus +0x58 == 2 (`SCrewRec::kind` / `m_58`: 0 fit,
+  1 wounded, 2 lost, as CountCrewGrades counts the dead), are excluded from the survivor draw, at most the
+  end-crew dead count; wounded men can still be saved; record 1, H.sie's saved state, is skipped. 0 = the
+  patch's count of records with Morale +0x50 == 0, read as an integer, which in practice is about nobody),
+  `FixSurrenderTimer` (elapsed game time; 0 = the minute-of-day test, which never fires after
+  23:49), `FixLanguageIndependentText` (title by id; 0 = the English "U-boat destroyed " prefix).
 - Differences: no MenuStaticText::Draw hook; texts are returned per string id (the patch rewrote the global
   strings and counted the static texts drawn), so nothing needs restoring and the next mission's final page
   is clean (bug 1); the results are rolled once and kept until the next EnterGame / scene load, so a page

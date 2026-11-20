@@ -58,11 +58,36 @@ static void TestSurrenderRolls()
     CHECK(s == 0 && d == 10);
 }
 
+static void TestSurrenderCrewTest()
+{
+    // FixSurrenderCrewTest = 1: only men lost before the surrender (HealthStatus 2) are excluded
+    CHECK(SurrenderCrewExcludedOf(true, 20, 'A', 3, 2, 0x3f000000));
+    CHECK(!SurrenderCrewExcludedOf(true, 20, 'A', 3, 1, 0));          // wounded: can be saved
+    CHECK(!SurrenderCrewExcludedOf(true, 20, 'A', 3, 0, 0));          // fit (Morale 0 does not matter)
+    CHECK(!SurrenderCrewExcludedOf(true, 20, 'A', -1, 2, 0));         // empty record
+    CHECK(!SurrenderCrewExcludedOf(true, 20, 0, 3, 2, 0));            // no name
+    CHECK(!SurrenderCrewExcludedOf(true, 1, 'A', 3, 2, 0));           // record 1: H.sie's saved state
+    // 0 = the patch: Morale (+0x50) == 0 as an integer, HealthStatus ignored
+    CHECK(SurrenderCrewExcludedOf(false, 20, 'A', 3, 0, 0));
+    CHECK(SurrenderCrewExcludedOf(false, 1, 'A', 3, 0, 0));
+    CHECK(!SurrenderCrewExcludedOf(false, 20, 'A', 3, 2, 0x3f000000));
+    CHECK(!SurrenderCrewExcludedOf(false, 20, 'A', -1, 0, 0));
+    CHECK(SurrenderExcludedOf(true, 3, 5) == 3);
+    CHECK(SurrenderExcludedOf(true, 7, 5) == 5);                       // at most the end-crew dead
+    CHECK(SurrenderExcludedOf(true, 2, -1) == 0);
+    CHECK(SurrenderExcludedOf(false, 7, 5) == 7);                      // the patch: as counted
+    // 50 men, 4 lost before: the draw is over the 46 living
+    int s, d;
+    SurvivorSplitOf(50, SurrenderExcludedOf(true, 4, 4), 128, &s, &d);
+    CHECK(s == 23 && d == 27);
+}
+
 int main()
 {
     TestMinimumTC();
     TestScuttleTimer();
     TestSurrenderRolls();
+    TestSurrenderCrewTest();
     if (g_failures)
         printf("%d failure(s)\n", g_failures);
     else

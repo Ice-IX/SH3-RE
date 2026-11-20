@@ -131,7 +131,7 @@ vanilla. With the file missing, SkipActs is empty and the loader is vanilla.
 
 ## 3. Keys
 
-Types: bool, int, float, colour (0xAARRGGBB, see above), string, list. "GWX" = default when the file
+Types: bool, int, float, colour (0xRRGGBBAA, see above), string, list. "GWX" = default when the file
 exists; "vanilla" = value when the feature is off / the file is missing. All keys of a patch's section are
 listed; keys marked (extra) expose a constant the patch hard-codes (not an option of the original patch kit);
 they are proposed because they are cheap, and may be left out.
@@ -236,8 +236,9 @@ an ini key (it cannot change at runtime). GWX has it set.
 | RadarOnTurms | bool | 0 | 0 | stiebler.radar_on_turms | switch 12 |
 | ShipSpeedWind | bool | 1 | 0 | stiebler.ship_speed_wind (SH3Sim; exe guard) | no switch (SH3Sim.act) |
 | FoggyStormsWeather | bool | 1 | 0 | stiebler.envsim_weather (EnvSim) | no switch (EnvSim.act) |
-
-| ChangePatrolGridMaxDepth / MinFuel / DenyChance | float (extra) | 10.0 / 0.5 / 0.25 | - | stiebler.change_patrol_grid | constants |
+| ChangePatrolGridMaxDepth | float 0..50 m (extra) | 10.0 | - | stiebler.change_patrol_grid | constant (deepest depth for a request) |
+| ChangePatrolGridMinFuel | float 0..1 (extra) | 0.5 | - | stiebler.change_patrol_grid | constant (fuel at or below: refused) |
+| ChangePatrolGridDenyChance | float 0..1 (extra) | 0.25 | - | stiebler.change_patrol_grid | constant (random denial) |
 | ChangePatrolGridReplyHours | int 0..24 (extra) | 2 | - | stiebler.change_patrol_grid | constant |
 
 Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
@@ -254,7 +255,7 @@ Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
 | Stiebler | FixPatrolGridDialogTitle | the denial dialogs are titled "XXXX" or the last grid |
 | Stiebler | FixMinimumTCGate | minimum-TC enforcement is gated by the Reduce-Ship-Sighted switch |
 | Stiebler | FixRadarOnTurmsPointer | the saved pointer starts as the bytes "NULL" |
-| Stiebler | FixSurrenderCrewTest | the surrender crew test reads the wrong crew field (+0x50) |
+| Stiebler | FixSurrenderCrewTest | the surrender crew test reads the wrong crew field (Morale +0x50 == 0, in practice nobody). Fixed (user decision): only living crew can be saved; men already lost (HealthStatus +0x58 == 2) before the surrender are left out of the survivor draw, wounded men can survive |
 | Stiebler | FixHotKeysInTextEntry | Shift+M / Shift+N also fire while typing text |
 | Stiebler | FixLanguageIndependentText | contacts / losses are recognised by their English message text |
 | HSie | FixWolfpackForcedLaunch | the "launch the pack after 50 homing reports" test reads a register that is always 0, so it never fires |

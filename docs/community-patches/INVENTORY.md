@@ -1051,6 +1051,8 @@ Common facts used below:
 - open questions: whether record 1 is ever occupied on any boat type (if so this is a real H.sie bug).
 
 #### hsie.helper.random / chance / day_index / player_unit / in_rect (shared helpers used here)
+- status: **implemented** (WP3: `cp::core::Random` / `Chance` / `RandomChance` / `DayNumber`, CPHsieCore*.cpp;
+  the player-unit and rectangle tests in the features that use them)
 - patch / author name: H.sie V16B1 helpers (637033 and 6370f4 are also called from other H.sie caves, e.g. 0x6335a1).
 - switch: n/a.
 - cave code and logic:
@@ -2258,8 +2260,11 @@ Conventions used below:
 - status: **implemented** (WP7): `cp::hooks::SurrenderArm` (call in MisCmd.cpp: WP5), `SurrenderPatrolReport`
   (RadioReports.cpp: WP6), `StieblerCmdSceneFrame` (the countdown, called by WP3), `SurrenderFinalText` /
   `SurrenderFinalCrew` (PageFinal.cpp: WP4), all in CPStieblerCmd.cpp; pure `ScuttleDueByMinuteOf` /
-  `ScuttleDueByTimeOf` / `SavedByUboatOf` / `SurvivorSplitOf` (tested). No MenuStaticText::Draw hook: the
-  final page texts are copies (bug 1 not reproduced)
+  `ScuttleDueByTimeOf` / `SavedByUboatOf` / `SurvivorSplitOf` / `SurrenderCrewExcludedOf` /
+  `SurrenderExcludedOf` (tested). No MenuStaticText::Draw hook: the final page texts are copies (bug 1 not
+  reproduced). Bug 2: FixSurrenderTimer. Bug 4 (user decision): FixSurrenderCrewTest=1 excludes the men
+  already lost (HealthStatus +0x58 == 2) from the survivor draw, so only living crew (fit or wounded) can
+  survive; 0 = the patch's Morale == 0 count
 - patch / author name: Stiebler 4C "Surrender option" (abandon / scuttle the boat). The trigger part is
   documented by stiebler-b as stiebler.surrender_option (hooks 0x513ac2 / 0x513cea).
 - player effect: the radio operator's "Abandon" button (vanilla CMD_Report_nearest_radio_contact, MnID
@@ -2367,6 +2372,9 @@ Conventions used below:
   (3) The order of the static texts drawn after the title is assumed (3rd = crew line, 4th = heading).
   (4) CountCrew tests Morale == 0.0 (+0x50, our header gameinfo_decls.h:241), which looks like a wrong offset
   (HealthStatus is +0x58). In practice the count is probably 0, so survivors = rand fraction of the whole start crew.
+  Decided (user): the intent is "the men already lost cannot be saved": FixSurrenderCrewTest=1 counts used
+  records with HealthStatus == 2 (lost; 0 fit, 1 wounded: CountCrewGrades' cases, docs/mechanics
+  career-campaign.md), record 1 (H.sie's store) skipped, at most the end-crew dead count.
 - source home: arming in MisCmd::ExecuteCmd case CMD_Report_nearest_radio_contact (MisCmd.cpp, MATCH). The start
   in CRadioReports::SendPatrolReport (Menu/RadioReports.cpp, MATCH), at the "Torpedoes left" strcat (line built
   from string 0x104c). The 10-minute timer goes in a per-frame game-time hook (CGameSim::Action), not in a Draw
@@ -3327,6 +3335,9 @@ meaning.
 ### 2. Features
 
 #### hsie.act_ini_loader
+- status: **implemented** (WP1): replaced by our loader (CommunityPatches.cpp reads communitypatches.ini;
+  `GwxCompat::Fill` writes the hsie.ini values into the 0x63c000 block, TEMPORARY GWX-DLL compatibility);
+  hsie.act itself is skipped (`[General] SkipActs`)
 - patch / author: H.sie V16B1, `hsie.act` (MinGW gcc 4.4.1 TDM SJLJ, built 2012-02-12, image base
   0x6c700000, export `DllMain@12`, internal name hsie_act.dll, version string "1.6B1" in .data).
 - player effect: the values in GWX\hsie.ini, not the defaults compiled into .pconst, become the effective
@@ -3546,6 +3557,9 @@ meaning.
   because both read +0x7ac.
 
 #### hsie.bad_weather (EnvSim part of the H.sie "Bad Weather Fix"; inactive in GWX)
+- status: **DLL-side, not available** (EnvSim.act SEnvMgr::Animate, DIFF): GWX's EnvSim does not have it, so
+  `BadWeatherFix` / `BadWeatherMaxFogPeriods` / `BadWeatherMaxStormPeriods` take effect only with a native
+  EnvSim (PLAN.md section 3, WP9)
 - patch / author: H.sie V16B1. **GWX's EnvSim (Stiebler 4C's copy) restored the Steam bytes at both hook sites.**
   The code is still in `.patch` but unreachable. Since the exe never reads flag 0x63cf15, the "Bad Weather Fix"
   switch (GWX: on) has no effect in GWX at all. Stiebler's weather logic (stiebler.envsim_weather) replaces it.
@@ -3596,6 +3610,8 @@ meaning.
 - open questions: none about the code; whether to offer it at all, since GWX dropped it.
 
 #### hsie.weather_timer_random (EnvSim, unswitched H.sie change; active in GWX)
+- status: **DLL-side** (EnvSim.act SEnvMgr::Animate, DIFF): always on with GWX's EnvSim, absent with the Steam
+  one; `RandomFirstWeatherPeriod` takes effect only with a native EnvSim (WP9)
 - patch / author: H.sie V16B1 (kept by Stiebler/GWX). Probably part of the Bad Weather fix family; the readme
   name is unknown here.
 - player effect: when the weather timer is exactly 0 (a new mission or a loaded save: the timer is not saved),
@@ -3626,6 +3642,8 @@ meaning.
 - open questions: which readme item it belongs to.
 
 #### stiebler.envsim_weather (EnvSim "foggy storms" / NYGM weather: Stiebler 4C)
+- status: **DLL-side** (EnvSim.act SEnvMgr::Animate, DIFF): always on with GWX's EnvSim, absent with the Steam
+  one; `FoggyStormsWeather` takes effect only with a native EnvSim (WP9)
 - patch / author: Stiebler 4C (GWX's EnvSim = the kit copy). The readme name was not visible to this agent.
 - player effect: the minimum wind is 3 m/s. A storm cannot sit at maximum wind for long. When the new wind
   target would exceed the maximum: if there was no rain fog (fog 3) within the last 72 game hours, the wind
@@ -3678,6 +3696,8 @@ meaning.
   available to this agent.
 
 #### hsie.helper.sh3sim_base (SH3Sim entry hook)
+- status: **DLL-side**, TEMPORARY (GWX-DLL compatibility): GWX's SH3Sim writes its base into
+  `CP_SHARED.sh3simBase`; the exe's u_tanker torpedo part (WP4) uses it; 0 (Steam SH3Sim) = that part off
 - patch / author: H.sie V16B1.
 - effect: publishes SH3Sim.act's load address to sh3.exe, so that the exe's H.sie code and SH3Sim's own caves
   can address SH3Sim data relocation-free.
@@ -3697,6 +3717,9 @@ meaning.
 - ini proposal: none (infrastructure).
 
 #### hsie.internal_reload (SH3Sim part of the H.sie "Internal Torpedo Reload" fix)
+- status: **DLL-side** (SH3Sim.act Reload, DIFF), TEMPORARY through GWX's SH3Sim: block switch 9 and the reload
+  depth come from `GwxCompat::Fill`, the DLL reports `CP_SHARED.intReloadState` for the exe's messages (WP5);
+  0 with the Steam SH3Sim (no pause, no messages). Native: WP9
 - patch / author: H.sie V16B1.
 - player effect: in a storm (wind over the reload limit), reloading the internal tubes pauses while the boat is
   shallower than Val24 (16 m in GWX). The exe shows "paused" / "resumed" messages (menu ids 0x12db / 0x12da)
@@ -3731,6 +3754,9 @@ meaning.
 - open questions: the exe-side lever above.
 
 #### hsie.external_reload (SH3Sim part of the H.sie "External Torpedo Reload" fix)
+- status: **DLL-side** (SH3Sim.act wpn_SubTorpedoSys::Reload, DIFF), TEMPORARY through GWX's SH3Sim: it reads
+  block switch 8 and the exe's abort state (`CP_SHARED.extReloadAbort`) and reports `extTransferState`, which
+  the exe part (WP5) uses; with the Steam SH3Sim the state stays 0 (no messages). Native: WP9
 - patch / author: H.sie V16B1.
 - player effect: when weather blocks the reload (exe IsInRange true), a running transfer from external storage
   with more than 25% left is reset and held until the weather allows it; one with 25% or less left completes
@@ -3771,6 +3797,8 @@ meaning.
 - open questions: whether HELD survives a save/load.
 
 #### hsie.wolfpack_sensor (SH3Sim, unswitched H.sie change for the "Wolfpack Mod")
+- status: **DLL-side** (SH3Sim.act cmdr_AIFight::Detect, DIFF): always on with GWX's SH3Sim (and its data);
+  absent with the Steam SH3Sim (the wolfpack boats then use the normal sensor model). Native: WP9
 - patch / author: H.sie V16B1. Attributed to the Wolfpack Mod because the only sensor it matches in GWX's data
   is `WP_Visual` in data\Library\AI_Sensors_WP.dat (H.sie-made, Type 0 = visual, MaxRange 29999, MaxHeight
   25000).
@@ -3811,6 +3839,8 @@ meaning.
   data value 29999 is certain.
 
 #### hsie.battery_min_drain (SH3Sim, unswitched H.sie change)
+- status: **DLL-side** (SH3Sim.act unit_Submarine::vf42, DIFF): always on with GWX's SH3Sim, absent with the
+  Steam one; `BatteryFullDrain` / `BatteryMinDrainW` take effect only with a native SH3Sim (WP9)
 - patch / author: H.sie V16B1. The readme name is unknown here (no switch; maybe part of the snorkel/battery
   realism).
 - player effect: whenever the electric motors draw at least 1 W, the battery drain is at least 22 kW. Creeping
@@ -3833,6 +3863,9 @@ meaning.
 - open questions: the readme name; whether it also hits AI U-boats (it does: unit_Submarine is shared).
 
 #### stiebler.ship_speed_wind (SH3Sim "Ship-Speed" mod)
+- status: **DLL-side** (SH3Sim.act unit_Ship::vf41): always on with GWX's SH3Sim, absent with the Steam one;
+  the exe guard (`CP_SHARED.playerSpeedOrder`) is implemented (WP8); `ShipSpeedWind` takes effect only with a
+  native SH3Sim (WP9)
 - patch / author: Stiebler 4C (the kit says SH3Sim.act only).
 - player effect: AI ships (and the player's boat, except through its own engine orders) sail slower in strong
   wind: ordered speed x0.85 from 10 m/s wind, x0.70 from 14 m/s.
@@ -3866,6 +3899,8 @@ meaning.
 - open questions: how often IsInRange runs (how stale 0x63e104 can be).
 
 #### stiebler.shallow_water_asdic (SH3Sim part of the "Shallow-water Asdic" mod)
+- status: **DLL-side**, TEMPORARY through GWX's SH3Sim: the exe part (WP8) writes `CP_SHARED.asdicMinSurface`,
+  GWX's SH3Sim applies it; with the Steam SH3Sim nothing changes. Native: WP9
 - patch / author: Stiebler 4C.
 - player effect: escorts' asdic (sensors with MinSurface 100 m^2) need a larger target area in shallow water:
   100/150/200/300 m^2 by sea-depth band (exe part).
@@ -3890,6 +3925,8 @@ meaning.
 - open questions: none.
 
 #### stiebler.smoke_on_horizon_speech (SH3Sound part of "Smoke on Horizon")
+- status: **DLL-side**, TEMPORARY through GWX's SH3Sound: the exe (WP8) sets `CP_SHARED.smokeSpeechPending`;
+  with the Steam SH3Sound the normal "Ship spotted" speech plays. Native: WP9
 - patch / author: Stiebler 4C.
 - player effect: when the exe's Smoke-on-Horizon logic has flagged the new contact, the watch officer's "Ship
   spotted" line is replaced by WaO_K_SmokeHorizon.ogg. The next spoken line (the "Bearing" part of the same
@@ -3930,6 +3967,8 @@ meaning.
   WaO_K_Repeat.ogg that GWX lacks; not checked (kit not read).
 
 #### stiebler.fido_incoming_torpedo_speech (SH3Sound part of "Air Torpedo (Fido)")
+- status: **DLL-side**, TEMPORARY through GWX's SH3Sound: the exe (WP8) sets `CP_SHARED.fidoSpeechPending`;
+  with the Steam SH3Sound the normal speech plays. Native: WP9 (SH3Sound links from source)
 - patch / author: Stiebler 4C.
 - player effect: when the exe's Fido code detects an air-dropped torpedo, the sonar man's "Depth charges in the
   water" line is replaced by SoM_K_IncomingTorpedo.ogg, and the next line is muted (as above).
@@ -3942,6 +3981,9 @@ meaning.
 - test idea: as above.
 
 #### gwx.filemanager_userfolder
+- status: **DLL-side, not in the exe** (FileManager.dll SetUserPath, MATCH): GWX's patched FileManager.dll has
+  "KC" built in; `[GWX] UserFolderName` has no effect until our FileManager.dll is built from source (PLAN.md
+  section 3, WP9)
 - patch / author: GWX (the user says MultiSH3.exe writes this per-mod folder name; STATUS.md records it
   as verified against MultiSH3's patch routine).
 - player effect: settings, careers and saves go to "My Documents\KC" instead of "My Documents\SH3".
@@ -3958,6 +4000,8 @@ meaning.
 - test idea: SetUserPath with a fake SHGetFolderPath result: the buffer ends in "\KC".
 
 #### gwx.filemanager_newsection_fix
+- status: **DLL-side, not in the exe** (FileManager.dll CIniFile::NewSection, MATCH): built into GWX's
+  FileManager.dll; `[GWX] IniNewSectionFix` has no effect until our FileManager.dll is built from source (WP9)
 - patch / author: unknown (GWX copy only; not in any kit, not MultiSH3's).
 - player effect: none visible. It removes uninitialised data: a section header line with only a comment
   (`NewSection(line, secStart, -1, commentPos)`) used to leave `strSection::hash` (+8) uninitialised, and

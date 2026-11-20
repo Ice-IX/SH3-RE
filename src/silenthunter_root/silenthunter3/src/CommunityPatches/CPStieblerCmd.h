@@ -70,6 +70,14 @@ bool  SavedByUboatOf(unsigned rnd, float hullPercent);
 // The end-crew split: survivors = round((rnd & 0xff) / 256 * (total - excluded)), halves to even; dead = the
 // rest.  total - excluded is taken as 0 when negative (the patch's guard is dead code; see CPStieblerCmd.cpp).
 void  SurvivorSplitOf(int total, int excluded, unsigned rnd, int* survivors, int* dead);
+// The crew record test of the excluded count.  fix (FixSurrenderCrewTest): a man already lost before the
+// surrender, i.e. a used record (name, compartment != -1) with HealthStatus (+0x58) == 2 (0 fit, 1 wounded,
+// 2 lost: CountCrewGrades), record 1 (H.sie's saved state) skipped; 0 = the patch's test, Morale (+0x50)
+// == 0 read as an integer.
+bool  SurrenderCrewExcludedOf(bool fix, int index, char name0, int compartment, int healthStatus, int moraleBits);
+// The number excluded from the survivor draw: fix: the lost count, at most the end-crew dead count (those men
+// are part of it); 0 = the patch's count as it is.
+int   SurrenderExcludedOf(bool fix, int count, int endDead);
 
 // CPPatrolGridCalc.cpp ---------------------------------------------------- stiebler.change_patrol_grid
 // The area (0..16) of the current order's first two letters (signed char compares as in the patch).

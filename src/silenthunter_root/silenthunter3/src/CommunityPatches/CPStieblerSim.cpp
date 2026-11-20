@@ -346,6 +346,8 @@ float WeatherMeterZoom(float zoom)
 {
     if (!g_cp.stiebler.weatherMeter)
         return zoom;
+    // TEMPORARY (GWX-DLL compatibility): the fog and wind copies are in CP_SHARED because GWX's SH3Sim reads
+    // them; remove when our own SH3Sim implements its features; see docs/community-patches/PLAN.md
     return stiebler::WeatherMeterZoomOf(core::Depth(), CP_SHARED.missionFog, CP_SHARED.windSpeed);
 }
 

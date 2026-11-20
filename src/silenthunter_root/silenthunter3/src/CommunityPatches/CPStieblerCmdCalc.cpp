@@ -56,6 +56,27 @@ void SurvivorSplitOf(int total, int excluded, unsigned rnd, int* survivors, int*
     *dead = total - s;
 }
 
+// Stiebler 4C: CountCrew (0x63868a) tests Morale (+0x50) == 0, apparently meant as the HealthStatus field
+// (+0x58, INVENTORY stiebler.surrender bug 4).  FixSurrenderCrewTest: only living crew (fit or wounded) can be
+// saved; men already lost (HealthStatus 2, as CountCrewGrades counts the dead) are excluded from the draw.
+bool SurrenderCrewExcludedOf(bool fix, int index, char name0, int compartment, int healthStatus, int moraleBits)
+{
+    if (!name0 || compartment == -1)
+        return false;
+    if (!fix)
+        return moraleBits == 0;
+    return index != 1 && healthStatus == 2;
+}
+
+int SurrenderExcludedOf(bool fix, int count, int endDead)
+{
+    if (!fix)
+        return count;
+    if (endDead < 0)
+        endDead = 0;
+    return count < endDead ? count : endDead;
+}
+
 } // namespace stiebler
 } // namespace cp
 #endif

@@ -214,6 +214,9 @@ float NightFogFactor()
 // it as well (the same effect).
 bool PeriscopeVibrationActive()
 {
+    // TEMPORARY (GWX-DLL compatibility): the flag lives in CP_SHARED (0x63e138) because GWX's CameraBehavior
+    // reads it; remove when the flag moves to g_cps (our own CameraBehavior needs nothing); see
+    // docs/community-patches/PLAN.md
     return g_cp.hsie.periscopesFix && CP_SHARED.periscopeVibration == 1;
 }
 
