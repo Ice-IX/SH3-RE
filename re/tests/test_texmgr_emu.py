@@ -268,6 +268,9 @@ class DataNames:
         return '%s+%#x' % (self.items[i][1], a - self.items[i][0]) if i >= 0 else hex(a)
 
 
+FLAG_CASES = bool(os.environ.get('TEXMGR_EMU_FLAGS'))   # kfinal: flag/bool values the default cases keep fixed
+
+
 def load_case(side, case, via_ctor=False, reach=None):
     p = load_inputs(case)
     e = M.Emu(side)
@@ -307,8 +310,9 @@ def load_case(side, case, via_ctor=False, reach=None):
             name = M.INPUT_LO + 0x300100
             e.uc.mem_write(name, b'tex_%d\0' % p['seed'])
         # LTCG convention (both sides): this in ecx, TexType in eax, the other ten on the stack
+        load = 0 if FLAG_CASES and case % 6 == 3 else 1      # kfinal: the ctor's `load` false too
         r = e.call(e.g(CTOR), [name, M.INPUT_LO, p['flags'], p['tf'], p['w'], p['h'], p['df'],
-                               p['depth'] if p['type'] == 1 else 1, glist, 1], {'ecx': t, 'eax': p['type']})
+                               p['depth'] if p['type'] == 1 else 1, glist, load], {'ecx': t, 'eax': p['type']})
         vt = e.rd(t)
         e.wr(t, 0)                       # the vftable pointer is compared by name
         extra = [m.norm(vt), e.rd(glist) == t]
@@ -316,9 +320,11 @@ def load_case(side, case, via_ctor=False, reach=None):
     else:
         td = e.malloc(0x28)
         e.wr(td, struct.pack('<10I', 0, 0, 0, 1, 0, 1, 1, 1, 0x3f800000, 0))
-        e.wr(t + 0x28, struct.pack('<6I', p['w'], p['h'], p['depth'], 0, p['flags'], M.INPUT_LO))
+        # kfinal (TEXMGR_EMU_FLAGS=1): also no pixels, and renderTarget already set
+        pix = 0 if FLAG_CASES and case % 6 == 1 else M.INPUT_LO
+        e.wr(t + 0x28, struct.pack('<6I', p['w'], p['h'], p['depth'], 0, p['flags'], pix))
         e.wr(t + 0x40, struct.pack('<4I', p['df'], p['tf'], p['type'], td))
-        e.uc.mem_write(t + 0x50, b'\0\0')
+        e.uc.mem_write(t + 0x50, b'\1\0' if FLAG_CASES and case % 6 == 2 else b'\0\0')
         r = e.call(e.g(LOAD), [], {'ecx': t, 'edi': t})      # LTCG: `this` in edi on both sides
         r['eax'] &= 0xff
     names = DataNames(side)
