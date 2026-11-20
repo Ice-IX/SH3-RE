@@ -1,0 +1,602 @@
+[
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Unlock@_Mutex@std@@QAEXXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Lock@_Mutex@std@@QAEXXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??0bad_cast@@QAE@ABV0@@Z",
+  "anchor": [
+   "MSVCR71.dll",
+   "_itoa"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??1bad_cast@@UAE@XZ",
+  "anchor": [
+   "MSVCR71.dll",
+   "_itoa"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Register@facet@locale@std@@QAEXXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Incref@facet@locale@std@@QAEXXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??0bad_cast@@QAE@PBD@Z",
+  "anchor": [
+   "MSVCR71.dll",
+   "_itoa"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Getcat@?$ctype@D@std@@SAIPAPBVfacet@locale@2@@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Getfacet@locale@std@@QBEPBVfacet@12@I@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Id_cnt@id@locale@std@@0HA",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??1_Lockit@std@@QAE@XZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?id@?$ctype@D@std@@2V0locale@2@A",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??0_Lockit@std@@QAE@H@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Getcat@?$ctype@G@std@@SAIPAPBVfacet@locale@2@@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?id@?$ctype@G@std@@2V0locale@2@A",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??Y?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@ABV01@@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@ID@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??Y?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??Y?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@D@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??1?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAE@XZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??Y?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV01@ABV01@@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??0?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAE@ABV01@@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??0?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAE@PBG@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??0?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAE@IG@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??Y?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV01@PBG@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??Y?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV01@G@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?flush@?$basic_ostream@GU?$char_traits@G@std@@@std@@QAEAAV12@XZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Osfx@?$basic_ostream@GU?$char_traits@G@std@@@std@@QAEXXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?uncaught_exception@std@@YA_NXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Ipfx@?$basic_istream@GU?$char_traits@G@std@@@std@@QAE_N_N@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Ipfx@?$basic_istream@DU?$char_traits@D@std@@@std@@QAE_N_N@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?flush@?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEAAV12@XZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?_Osfx@?$basic_ostream@DU?$char_traits@D@std@@@std@@QAEXXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?clear@ios_base@std@@QAEXH_N@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?snextc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QAEHXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@ID@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?sgetc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QAEHXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?max_size@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEIXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?erase@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@II@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?npos@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@2IB",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_??1locale@std@@QAE@XZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?getloc@ios_base@std@@QBE?AVlocale@2@XZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?sbumpc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QAEHXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?sputc@?$basic_streambuf@DU?$char_traits@D@std@@@std@@QAEHD@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?snextc@?$basic_streambuf@GU?$char_traits@G@std@@@std@@QAEGXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?append@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@IG@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?is@?$ctype@G@std@@QBE_NFG@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?sgetc@?$basic_streambuf@GU?$char_traits@G@std@@@std@@QAEGXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?max_size@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QBEIXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?erase@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@QAEAAV12@II@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?npos@?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@2IB",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?sbumpc@?$basic_streambuf@GU?$char_traits@G@std@@@std@@QAEGXZ",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?sputc@?$basic_streambuf@GU?$char_traits@G@std@@@std@@QAEGG@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?widen@?$basic_ios@DU?$char_traits@D@std@@@std@@QBEDD@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageNetSession",
+  "symbol": "__imp_?widen@?$basic_ios@GU?$char_traits@G@std@@@std@@QBEGD@Z",
+  "anchor": [
+   "MSVCP71.dll",
+   "??4?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV01@PBD@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageComMain",
+  "symbol": "__imp___resetstkoflw",
+  "anchor": [
+   "MSVCR71.dll",
+   "_itoa"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "G.SH3_Pages_PageComMain",
+  "symbol": "__imp__wcscpy",
+  "anchor": [
+   "MSVCR71.dll",
+   "_itoa"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "A.game_scene",
+  "symbol": "__imp_??1sSectorAlignedBox@@UAE@XZ",
+  "anchor": [
+   "Kernel.dll",
+   "?Rotate@Transform3D@@QAEXIMH@Z"
+  ],
+  "side": 1,
+  "source": "compiled TU references it, image IAT lacks it (tools/phantoms.py)"
+ },
+ {
+  "member": "E.input",
+  "symbol": "__imp_??4sInput@@QAEAAU0@ABU0@@Z",
+  "anchor": [
+   "Kernel.dll",
+   "?EngAlloc@@YAPAXIPBDH@Z"
+  ],
+  "side": 1,
+  "source": "IAT fit needs a phantom Kernel.dll import right after EngAlloc. The NAME IS A PLACEHOLDER (2026-11-11): it was __imp_??_U@YAPAXIPBDH@Z (worker AV, inferred: input.cpp's new(__FILE__, __LINE__) HMODULE[n] only matches with the inline operator new[](size, file, line), which emits no reference). That name is refuted: loading Kernel.lib's ??_U member defines ??_U@YAPAXIPBDH@Z, and the all-MATCH objects Gui/Dials, InOutCmd/KeyCmd and SH3Commands define the same name as an inline COMDAT, so link 7.10 stops with LNK2005 (measured with Dials and SH3Commands as full members); the original link loaded all three. Only the DLL (Kernel) and the gap matter for the IAT qsort, so the placeholder is a Kernel.dll export that no object defines or references (sInput's copy assignment)."
+ },
+ {
+  "member": "G.Menu_MapTools",
+  "symbol": "__imp_?SetSaveLoadPath@@YAXPAD@Z",
+  "anchor": [
+   "FileManager.dll",
+   "?GetSaveLoadPath@@YAPADXZ"
+  ],
+  "side": 1,
+  "source": "IAT fit needs a phantom FileManager.dll import here; name is a guess (Worker AE: FileManager.h declares SetSaveLoadPath right after GetSaveLoadPath; MapTools (CMapTools::OnReceive 0x4ab070) first references both Get*). The binary cannot distinguish the name."
+ }
+]

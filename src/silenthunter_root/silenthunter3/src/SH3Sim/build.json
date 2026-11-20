@@ -1,0 +1,20 @@
+{
+ "image": "sh3sim",
+ "comment": "SH3Sim.act (Steam original; the GWX copy is patched by H.sie + Stiebler).  41 C++ objects: 38 compiled /GL (Rich 100/3077, link-time code generation, docs/ltcg.md) + 2 plain + the CRT's.  The only __FILE__ is ../Sim/Sim.h (an assert in a header; the TU names are not attested).  TU map from the .CRT$XCU initializers: re/docs/sh3sim.md.  Function matching uses re/tools/ltcgmatch.py (ltcg_flags; annotation tag SH3SIM); e.g. 0x100010b0 takes this in esi, the source in edi.  Reconstructed (link order): Sim.cpp (first object; ../Sim/Sim.h, the attested header, and ../Sim/SimUnit.h), Airplane.cpp (TU 2; ../Sim/Hydro.h, ../Sim/SimUnitNet.h), CostalDefense.cpp, Hydro.cpp (TU 4), Ship.cpp (TU 5), Submarine.cpp (TU 6), the weapons BoldsLauncher/Cannon/DCRack/Hedgehog/KGun/Searchlight/SubTorpedoSys.cpp (TUs 7-13; ../Sim/SimAttached.h), Turret.cpp (TU 14; ../Sim/Turret.h), the AI commanders AIAirplane/AICostalDefense/AIFight/AIHumanSub/AIShip/AIUnit.cpp (TUs 15-20; ../Sim/AICmdr.h), SimMessages.cpp (the 21 network messages and creators), SimNet.cpp (TU 30, the network controllers), SimLabel.cpp (TU 31, _SimLabel and CSimAttached's members), SimUnit.cpp (TU 38, the unit base classes), plus the FITTED caller stand-in SimRefs.cpp; spliced into the hybrid relink by re/tools/sim2_splice.py (re/layouts/sh3sim.py LTCG_TUS). File names other than Sim.h are FITTED.",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "ltcg_flags": "/GL",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "SH3SIM_EXPORTS",
+  "KERNEL_IMPLICIT_SCONTROLLER_DTOR",
+  "MSGNET_INLINE_ISAVELOAD_DTOR"
+ ],
+ "includes": [
+  "../Utils/",
+  "../Sim/"
+ ],
+ "source_prefix": ".\\"
+}

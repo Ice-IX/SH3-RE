@@ -1,0 +1,27 @@
+    float l = (float)log(u1);
+    float r = (float)sqrt(l * -2.0f);
+    return r * c;
+=====
+    float l = log(u1);
+    float r = sqrt(l * -2.0f);
+    return r * c;
+=====
+    float l = logf(u1);
+    float r = sqrtf(l * -2.0f);
+    return r * c;
+=====
+    float l = (float)log(u1);
+    float r = (float)sqrt(l * -2.0f);
+    return c * r;
+=====
+    float r = (float)sqrt((float)log(u1) * -2.0f);
+    return r * c;
+=====
+    float l = (float)log((double)u1);
+    float r = (float)sqrt(-2.0f * l);
+    return r * c;
+=====
+    float l = (float)log(u1);
+    l *= -2.0f;
+    float r = (float)sqrt(l);
+    return r * c;

@@ -1,0 +1,14 @@
+{
+ "image": "multiplayer",
+ "comment": "Multiplayer.act: the ubi.com game-service library (FITTED directory name; the original sources are .\\Source\\GameClient.cpp, GameLobbyLan.cpp, GameLobbyRemote.cpp, GameServer.cpp, ClientPlayerList.cpp, ServerPlayer.cpp, compiled from the library's project directory, which gives __FILE__ = .\\Source\\X.cpp).  Linked after the Kernel/property thunks (0x100100e0-0x100461e6) and after the CRT (0x10046884-0x1004d6e0).  Built WITHOUT /GS (eighth pass): the six .\\Source objects (0x10035660-0x100461e6) have no ___security_cookie reference (GameServer's Log 0x10039ea0 has a 512-byte char buffer and no cookie); the /GS code is the ubi.com SDK library linked before them (0x100100e0-0x10035000) and the late object (docs/multiplayer.md).  Built with /O2 alone, i.e. /Ob2 auto-inlining (tenth pass: the deleting destructors 0x10045c20 and 0x10045f60/0x10046070 inline the out-of-line destructors of their own TU; every other matched function is unchanged).  Its objects use new(__FILE__, __LINE__) (EngAlloc with the file and line).  Spliced TUs are listed in re/layouts/multiplayer.py SPLICE_TUS.",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "MULTIPLAYER_EXPORTS"
+ ],
+ "includes": ["../../Utils/"],
+ "source_prefix": ".\\"
+}

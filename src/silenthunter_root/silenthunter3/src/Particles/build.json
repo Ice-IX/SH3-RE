@@ -1,0 +1,16 @@
+{
+ "image": "particles",
+ "comment": "Particles.act: FastParticleGenerator.cpp and ParticleGenerator.cpp (__FILE__ .\\FastParticleGenerator.cpp, .\\ParticleGenerator.cpp) with FastParticleGenerator.h and ParticleGenerator.h (__FILE__ e:\\ubi_projects\\...\\src\\particles\\*.h, included relative to the TUs), plus Placeholder.cpp (Rich header only). No exports. Whole-file rebuild: re/layouts/particles.py, re/docs/particles.md.",
+ "flags": "/nologo /c /O2 /Ob1 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "KERNEL_DEFER_OPERATORS",
+  "KERNEL_PLAIN_SMATERIAL_CTOR",
+  "PROPERTY_NOINLINE_GROUP_CTORS"
+ ],
+ "includes": [],
+ "source_prefix": ".\\"
+}

@@ -1,0 +1,8 @@
+{
+ "image": "sh3exe",
+ "comment": "Menu base library (menumanagers.cpp, menubase.cpp, menucontrols.cpp), linked into sh3.exe piece E at 0x4c9f40-0x4d6640. No /GS (no __security_check_cookie calls although several functions have local char arrays). Headers are included relative to the .cpp, which yields the lowercased absolute directory in __FILE__ (e:\\ubi_projects\\...\\menubase\\menubase.h).",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": ["WIN32", "NDEBUG", "_WINDOWS"],
+ "includes": [],
+ "source_prefix": ".\\"
+}

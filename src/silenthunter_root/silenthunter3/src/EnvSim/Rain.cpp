@@ -1,0 +1,315 @@
+// Rain.cpp - EnvSim.act, __FILE__ .\Rain.cpp, 0x10004ed0-0x1000600f.  EngAlloc lines 28-43 (the
+// property tree) are attested: keep them in place.  The runtime class is a CRuntimeProps (.bss
+// 0x100201d8).  Action (0x10005a20) creates the drop material/geometry, moves the drops and
+// follows the rain intensity (reconstructed, as is the rest of the file).
+#include "Rain.h"
+#include <math.h>
+#include <string.h>
+#include <stdlib.h>
+
+inline float RandomRange(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10)) + min; }
+inline float FastSqrt(float f) { *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00; return f; }
+static float RandomBetween(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }   // == Flash.cpp's RandomRange (ICF); FITTED name
+inline float FastInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; }
+// The rain: DropsNumber streaks (head and tail colour/alpha, random size MinSize..MaxSize) kept in
+// a cylinder around the camera; each drop falls at FallSpeed and is blown by the global wind plus
+// a random gust wind that changes every ChangeTimeMin..ChangeTimeMax seconds (RandomWind group).
+// Drops that leave the cylinder are wrapped to the other side (Wrap).  The rain intensity (0..1,
+// set by SEnvMgr's weather) moves toward its target at RainIntensityChangeSpeed and decides how
+// many drops are drawn.
+// (The '//' lines keep the EngAlloc __LINE__ values of this file in place.)
+//
+//
+//
+// FUNCTION: ENVSIM 0x10004ed0
+RainClass::RainClass()
+{
+    ExportClass("Rain", "Rain Render Controller.", (RuntimeCategory)1001,
+    new(__FILE__, __LINE__) CGroupProp("RandomWind", "Random wind parameters", 0,
+    new(__FILE__, __LINE__) CCopyProp("ChangeTimeMin", "float", "The minimum time after which the random wind changes", (void *)0x40, 4, 
+    new(__FILE__, __LINE__) CCopyProp("ChangeTimeMax", "float", "The maximum time after which the random wind changes", (void *)0x44, 4, 
+    new(__FILE__, __LINE__) CCopyProp("RandomWindSpeedMax", "float", "The maximum intensity of the random wind", (void *)0x48, 4, 
+    new(__FILE__, __LINE__) CCopyProp("RandomWindSpeedVariationSpeed", "float", "The speed of intensity change for random wind", (void *)0x4C, 4, 
+    new(__FILE__, __LINE__) CCopyProp("RandomWindHeadingVariationSpeed", "float", "The speed of heading change for random wind", (void *)0x50, 4, 0))))), 
+
+    new(__FILE__, __LINE__) CCopyProp("DropsNumber", "int", "Total number of rain drops", (void *)0x58, 4, 
+    new(__FILE__, __LINE__) CCopyProp("FallSpeed", "float", "Rain drop fall speed", (void *)0x54, 4, 
+    new(__FILE__, __LINE__) CCopyProp("RainIntensityChangeSpeed", "float", "The speed of change for rain intensity", (void *)0x7C, 4, 
+    new(__FILE__, __LINE__) CCopyProp("MinSize", "float", "Rain drop minimum size", (void *)0x5C, 4, 
+    new(__FILE__, __LINE__) CCopyProp("MaxSize", "float", "Rain drop maximum size", (void *)0x60, 4, 
+    new(__FILE__, __LINE__) CCopyProp("HeadColor", "color", "The color of the start of the drop", (void *)0x68, 4, 
+    new(__FILE__, __LINE__) CCopyProp("HeadAlpha", "float", "The alpha of the start of the drop", (void *)0x70, 4, 
+    new(__FILE__, __LINE__) CCopyProp("TailColor", "color", "The color of the end of the drop", (void *)0x64, 4, 
+    new(__FILE__, __LINE__) CCopyProp("TailAlpha", "float", "The alpha of the end of the drop", (void *)0x6C, 4, 0)))))))))));
+}
+RainClass g_RainClass;
+
+// FUNCTION: ENVSIM 0x10005310
+Rain::Rain(sRuntimeInstance **list, sRuntimeInstance *root) : sRenderController(list)
+{
+    m_bInit = false;
+    m_fHalfHeight = 0.2f;
+    m_fHeight = 0.4f;
+    m_vWind[0] = 0;
+    m_vWind[1] = 0;
+    m_vWind[2] = 0;
+    m_fRadius = 0.3f;
+    m_fRadius2 = 0.09f;
+    m_fFallSpeed = 0.8f;
+    m_fMinSize = 0.024f;
+    m_fMaxSize = 0.032f;
+    m_dwTailColor = 0xDADADA00;
+    m_dwHeadColor = 0xDCDCDC00;
+    m_fTailAlpha = 16 / 255.0f;
+    m_fHeadAlpha = 48 / 255.0f;
+    m_ffa9c = 0;
+    m_nDrops = RAIN_MAXDROPS;
+    m_fWindSpeed = 0;
+    m_fWindSpeedTarget = 0;
+    m_fWindHeading = 0;
+    m_fWindHeadingTarget = 0;
+    m_fWindTimer = 0;
+    m_pRoot = 0;
+    if (root && root->GetClassID() == GAMEROOT_CLASSID)
+        m_pRoot = root;
+    m_fWindSpeedVariation = 0.005f;
+    m_fWindHeadingVariation = 0.005f;
+    m_fIntensity = 0;
+    m_fTargetIntensity = 0;
+    m_fChangeTimeMin = 3.0f;
+    m_fChangeTimeMax = 5.0f;
+    m_fRandomWindSpeedMax = 0.01f;
+    m_fIntensityChangeSpeed = 0.01f;
+    m_n80 = 1;
+}
+
+// FUNCTION: ENVSIM 0x10005430
+unsigned int Rain::GetClassID() { return RAIN_CLASSID; }
+
+// FUNCTION: ENVSIM 0x10005440
+bool Rain::IsKindOf(unsigned int classID) { return classID == RAIN_CLASSID || sRenderController::IsKindOf(classID); }
+
+// FUNCTION: ENVSIM 0x10005470
+sRuntimeClass *Rain::GetRuntimeClass() { return &g_RainClass; }
+
+// FUNCTION: ENVSIM 0x10005480
+bool Rain::Wrap(RainDrop *drop, float *move)
+{
+    bool inside = true;
+    if (drop->pos[1] < -m_fHalfHeight) {
+        inside = false;
+        drop->pos[1] += m_fHeight;
+    }
+    if (drop->pos[1] > m_fHalfHeight) {
+        inside = false;
+        drop->pos[1] -= m_fHeight;
+    }
+    float z = drop->pos[2];
+    float x = drop->pos[0];
+    if (x * x + z * z > m_fRadius2) {
+        drop->pos[0] = -(drop->pos[0] - drop->vel[0] - move[0]);
+        drop->pos[2] = -(drop->pos[2] - drop->vel[2] - move[2]);
+        return false;
+    }
+    return inside;
+}
+
+struct RainVec { float v[3]; };     // a vector copied as a block (device: no member names attested)
+
+// FUNCTION: ENVSIM 0x10005a20
+void Rain::Action(float dt)
+{
+    if (!m_bInit) {
+        // first frame: find the root of the object's hierarchy (the first ancestor of class 9),
+        // place the drops, and give the object a geometry with one material to draw them
+        sObject *obj = (sObject *)target;
+#define RAIN_ROOT ((sObject *)obj->_unk_0xa4)
+        for (obj->_unk_0xa4 = (int)obj; RAIN_ROOT->parent && !RAIN_ROOT->IsKindOf(9); obj->_unk_0xa4 = (int)RAIN_ROOT->parent)
+            ;
+        float *root = RAIN_ROOT->world.t;
+        m_vCamPos[0] = obj->world.t[0] - root[0];
+        m_vCamPos[1] = obj->world.t[1] - root[1];
+        m_vCamPos[2] = obj->world.t[2] - root[2];
+#undef RAIN_ROOT
+        InitDrops();
+        if (!obj->geometry) {
+            //
+            //
+            //
+            //
+            //
+            //
+            //
+            obj->geometry = new(__FILE__, __LINE__) sGeometry(0);
+            obj->geometry->refcount++;
+            obj->geometry->numMaterials = 1;
+            // one material
+            obj->geometry->materials = (sMaterial **)EngAlloc(sizeof(sMaterial *), __FILE__, __LINE__);
+            obj->geometry->materials[0] = new(__FILE__, __LINE__) sMaterial(0xFE, 0, 0, 0, 0, 0, 0, 0);
+            obj->geometry->materials[0]->refcount++;
+            obj->geometry->radius = 1e10f;
+        }
+        m_bInit = true;
+        m_dwTailColor = m_dwTailColor & 0xFFFFFF00 | (unsigned char)(m_fTailAlpha * 255.0f);
+        m_dwHeadColor = m_dwHeadColor & 0xFFFFFF00 | (unsigned char)(m_fHeadAlpha * 255.0f);
+        return;
+    }
+    // follow the rain intensity
+    float d = m_fTargetIntensity - m_fIntensity;
+    float step = (float)m_n80 * m_fIntensityChangeSpeed;
+    if (fabs(d) < step * dt)
+        m_fIntensity = m_fTargetIntensity;
+    else
+        m_fIntensity += (float)(d < 0 ? -1 : 1) * step * dt;
+    if (m_pRoot)
+        *(float *)((char *)m_pRoot + 0x820) = m_fIntensity;
+    if (m_fIntensity <= 0)
+        return;
+    m_ffa9c += dt;
+    m_fHeight = m_fHalfHeight + m_fHalfHeight;
+    // the wind: the game's (scaled) plus a random one that changes now and then
+    float wind[3];
+    if (m_pRoot) {
+        float k = dt * *(float *)((char *)m_pRoot + 0x3d0) * 0.040000003f;   // 0x3d23d70b, one ulp above 0.04f (a folded 0.1f * 0.4f?)
+        wind[0] = k * *(float *)((char *)m_pRoot + 0x3e8);
+        wind[1] = k * *(float *)((char *)m_pRoot + 0x3ec);
+        wind[2] = k * *(float *)((char *)m_pRoot + 0x3f0);
+    } else {
+        wind[2] = 0;
+        wind[1] = 0;
+        wind[0] = 0;
+    }
+    if ((m_fWindTimer -= dt) <= 0) {
+        m_fWindTimer = RandomBetween(m_fChangeTimeMin, m_fChangeTimeMax);
+        m_fWindSpeedTarget = RandomBetween(0, m_fRandomWindSpeedMax);
+        m_fWindHeadingTarget = RandomBetween(0, 6.283185f);
+    }
+    d = m_fWindSpeedTarget - m_fWindSpeed;
+    if (fabs(d) < dt * m_fWindSpeedVariation)
+        m_fWindSpeed = m_fWindSpeedTarget;
+    else
+        m_fWindSpeed += (float)(d < 0 ? -1 : 1) * dt * m_fWindSpeedVariation;
+    if (fabs(m_fWindHeading - m_fWindHeadingTarget) < dt * m_fWindHeadingVariation)
+        m_fWindHeading = m_fWindHeadingTarget;
+    else
+        m_fWindHeading += (float)(m_fWindHeadingTarget - m_fWindHeading < 0 ? -1 : 1) * dt * m_fWindHeadingVariation;
+    float c = cosf(m_fWindHeading) * m_fWindSpeed;
+    float sn = sinf(m_fWindHeading) * m_fWindSpeed;
+    wind[0] += c;
+    wind[2] += sn;
+    // the camera's move since the last frame
+    sObject *cam = sCamera::camlist;
+    float *root = ((sObject *)cam->_unk_0xa4)->world.t;
+    float pos[3], move[3];
+    pos[0] = cam->world.t[0] - root[0];
+    pos[1] = cam->world.t[1] - root[1];
+    pos[2] = cam->world.t[2] - root[2];
+    move[0] = m_vCamPos[0] - pos[0];
+    move[1] = m_vCamPos[1] - pos[1];
+    move[2] = m_vCamPos[2] - pos[2];
+    m_vCamPos[0] = pos[0];
+    m_vCamPos[1] = pos[1];
+    m_vCamPos[2] = pos[2];
+    for (unsigned short i = 0; i < m_nDrops; i++) {
+        RainDrop *drop = &m_drops[i];
+        *(RainVec *)drop->vel = *(RainVec *)wind;
+        drop->vel[1] -= dt * drop->speed;
+        drop->pos[0] += drop->vel[0];
+        drop->pos[1] += drop->vel[1];
+        drop->pos[2] += drop->vel[2];
+        drop->pos[0] += move[0];
+        drop->pos[1] += move[1];
+        drop->pos[2] += move[2];
+        drop->pos[1] -= (int)(drop->pos[1] / m_fHeight) * m_fHeight;
+        if (!Wrap(drop, move)) {
+            drop->size = RandomRange(m_fMinSize, m_fMaxSize);
+            drop->speed = FastSqrt(drop->size * 12.810457f) * m_fFallSpeed;
+        }
+    }
+}
+
+// Draws intensity * DropsNumber drops as lines (head colour to tail colour, one drop size long,
+// along the drop's velocity) in a cylinder just in front of the camera; nothing during the water
+// reflection pass (the owner answers message 10).
+// FUNCTION: ENVSIM 0x10005510
+bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
+{
+    int count = __min(m_nDrops, (int)(m_nDrops * m_fIntensity));
+    if (!count)
+        return false;
+    if (m_pRoot && m_pRoot->Message(10, 0, 0))
+        return false;
+    static float s_pos[3];
+    static float s_dir[3];
+    static Transform3D s_view;
+    cam->world.GetColumn(s_dir, 2);
+    float d = m_fRadius * 0.5f + cam->zNear;
+    s_pos[0] = s_dir[0] * d;
+    s_pos[1] = s_dir[1] * d;
+    s_pos[2] = s_dir[2] * d;
+    s_pos[0] += cam->world.t[0];
+    s_pos[1] += cam->world.t[1];
+    s_pos[2] += cam->world.t[2];
+    cam->world.Inverse(s_view);
+    sCamera::LoadModelViewMatrix(&s_view);
+    sCamera::EnableDepthWrite(false);
+    sCamera::SetLineStyle(1.0f, 0x1FFFF, false);
+    cam->BeginLines(false);
+    for (unsigned short i = 0; i < count; i++) {
+        RainDrop *drop = &m_drops[i];
+        float p[3], w[3], scr[3];
+        p[0] = drop->pos[0];
+        p[1] = drop->pos[1];
+        p[2] = drop->pos[2];
+        w[0] = s_pos[0] + p[0];
+        w[1] = s_pos[1] + p[1];
+        w[2] = s_pos[2] + p[2];
+        VectorInverseTransform(p, cam->world, w);
+        if (!cam->ProjectToViewport(scr, p))
+            continue;
+        cam->MoveTo3D(w, m_dwHeadColor);
+        float k = FastInvSqrt(drop->vel[2] * drop->vel[2] + drop->vel[1] * drop->vel[1] + drop->vel[0] * drop->vel[0]) * drop->size;
+        p[0] = k * drop->vel[0];
+        p[1] = k * drop->vel[1];
+        p[2] = k * drop->vel[2];
+        w[0] -= p[0];
+        w[1] -= p[1];
+        w[2] -= p[2];
+        cam->LineTo3D(w, m_dwTailColor);
+    }
+    cam->EndLines();
+    sCamera::SetLineStyle(1.0f, 0x1FFFF, false);
+    sCamera::LoadModelViewMatrix(0);
+    m_ffa9c = 0;
+    return false;
+}
+
+// Every drop gets a random size and a fall speed of FallSpeed * sqrt(12.8 * size) (bigger drops
+// fall faster), and a random place in the cylinder (radius m_fRadius, height 2 * m_fHalfHeight).
+// FUNCTION: ENVSIM 0x100057d0
+void Rain::InitDrops()
+{
+    RainDrop *d = m_drops;
+    for (int i = RAIN_MAXDROPS; i > 0; i--, d++) {
+        d->size = RandomRange(m_fMinSize, m_fMaxSize);
+        d->speed = FastSqrt(d->size * 12.810457f) * m_fFallSpeed;
+        float angle = RandomRange(-0.1f, 0.1f) * 31.415924f;
+        float r = RandomRange(0.001f, m_fRadius);
+        d->pos[0] = cosf(angle) * r;
+        d->pos[1] = RandomRange(-m_fHalfHeight, m_fHalfHeight);
+        d->pos[2] = sinf(angle) * r;
+        memset(d->vel, 0, sizeof(d->vel));
+    }
+}
+
+// Emitted with the vftable (bound by sh3match):
+// FUNCTION: ENVSIM 0x10005970
+// Rain::Clone
+// FUNCTION: ENVSIM 0x100059b0
+// RainClass::CreateInstance
+// FUNCTION: ENVSIM 0x100059f0
+// ??_GRain
+// FUNCTION: ENVSIM 0x10005fd0
+// sMaterial::`scalar deleting destructor' (the `new sMaterial` of Action)
+// FUNCTION: ENVSIM 0x10005ff0
+// sGeometry::`scalar deleting destructor'

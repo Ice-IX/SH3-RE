@@ -1,0 +1,3 @@
+# Byte-exact checkout: line endings and line counts are part of the build (__LINE__, __FILE__
+# and the rebuilt binaries depend on them), so git must never convert anything.
+* -text

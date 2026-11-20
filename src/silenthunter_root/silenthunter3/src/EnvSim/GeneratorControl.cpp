@@ -1,0 +1,284 @@
+// GeneratorControl.cpp - the fast particle generator controls (EnvSim.act, __FILE__
+// .\GeneratorControl.cpp, 0x10003f30-0x10004ad8).  EngAlloc lines 28-29, 100-110 and 193 are
+// attested: keep them in place.
+#include "GeneratorControl.h"
+// Two controllers for the fast particle generators (spray, smoke, wake foam) on the same object:
+//   FastGenHeightControl stops the generators while the object's height is outside [Min, Max]
+//     (e.g. bow spray only near the water line);
+//   FastGenSpeedControl scales the generators with the object's forward speed: below the minimum
+//     speed they use MinParameters (fading out to 0 opacity toward speed 0.05), at the maximum
+//     their own authored values, linearly in between (the speed is smoothed by 1% per tick).
+// (The '//' lines keep the EngAlloc __LINE__ values in place.)
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+// FUNCTION: ENVSIM 0x10003f30
+FastGenHeightControlClass::FastGenHeightControlClass()
+{
+    ExportClass("FastGenHeightControl", "Starts/Stops the ParticleGenerators depending on the height.", (RuntimeCategory)1000,
+        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Under this limit, the particles generator is stopped.", (void *)0x44, 4,
+        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Over this limit, the particles generator is stopped.", (void *)0x48, 4, 0)));
+}
+FastGenHeightControlClass g_FastGenHeightClass;
+
+// FUNCTION: ENVSIM 0x10003fe0
+unsigned int FastGenHeightControl::GetClassID() { return FASTGENHEIGHTCONTROL_CLASSID; }
+
+// FUNCTION: ENVSIM 0x10003ff0
+bool FastGenHeightControl::IsKindOf(unsigned int classID)
+{
+    return classID == FASTGENHEIGHTCONTROL_CLASSID || sController::IsKindOf(classID);
+}
+
+// FUNCTION: ENVSIM 0x10004020
+sRuntimeClass *FastGenHeightControl::GetRuntimeClass() { return &g_FastGenHeightClass; }
+
+// FUNCTION: ENVSIM 0x10004490
+void FastGenHeightControl::Action(float dt)
+{
+    sObject *obj = (sObject *)target;
+    if (!obj)
+        return;
+    if (!m_bInit) {
+        for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->_unk_0xa0; ctl; ctl = (sRuntimeInstance *)ctl->next)
+            if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
+                ((bool *)ctl)[0x8D] = true;
+        m_bInit = true;
+        return;
+    }
+    float pos[3];
+    VectorTransform(pos, obj->parent->world, obj->local.t);
+    m_bStopped = pos[1] < m_fMin || pos[1] > m_fMax;
+    for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->_unk_0xa0; ctl; ctl = (sRuntimeInstance *)ctl->next)
+        if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
+            ((bool *)ctl)[0x8D] = m_bStopped;
+}
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+// FUNCTION: ENVSIM 0x10004030
+FastGenSpeedControlClass::FastGenSpeedControlClass()
+{
+    ExportClass("FastGenSpeedControl", "Interpolates the WindSpeed, Velocity, Weight, Size and Opacity of the ParticleGenerators between the min and max speed limits", (RuntimeCategory)1000,
+        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Min speed to start interpolate.", (void *)0x44, 4,
+        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Max speed to stop interpolate.", (void *)0x48, 4,
+        new(__FILE__, __LINE__) CGroupProp("MinParameters", "Global scale coefficients for all subparticles", 0,
+            new(__FILE__, __LINE__) CCopyProp("VelocityScale", "float", "Velocity scale", (void *)0x54, 4,
+            new(__FILE__, __LINE__) CCopyProp("WeightScale", "float?=0.5", "Weight scale", (void *)0x58, 4,
+            new(__FILE__, __LINE__) CCopyProp("SizeScale", "float?=0.5", "Size scale", (void *)0x5C, 4,
+            new(__FILE__, __LINE__) CCopyProp("OpacityScale", "float?=0.5", "Opacity scale", (void *)0x60, 4,
+            new(__FILE__, __LINE__) CCopyProp("LifeScale", "float?=0.5", "Life scale", (void *)0x64, 4,
+            new(__FILE__, __LINE__) CCopyProp("DensityScale", "float?=0.5", "Density scale", (void *)0x68, 4,
+            new(__FILE__, __LINE__) CCopyProp("LocalWind", "struct{float x=0;float y=0;float z=0;}", "Wind speed in generator's space", (void *)0x6C, 0xC,
+            new(__FILE__, __LINE__) CCopyProp("LocalWind2", "struct{float x=0;float y=0;float z=0;}", "Wind speed in generator's space for the second generator (hack)", (void *)0x78, 0xC, 0)))))))),
+        0))));
+}
+FastGenSpeedControlClass g_FastGenSpeedControlClass;
+
+// FUNCTION: ENVSIM 0x10004360
+unsigned int FastGenSpeedControl::GetClassID() { return FASTGENSPEEDCONTROL_CLASSID; }
+
+// FUNCTION: ENVSIM 0x10004370
+sRuntimeClass *FastGenSpeedControl::GetRuntimeClass() { return &g_FastGenSpeedControlClass; }
+
+// FUNCTION: ENVSIM 0x10004380
+void VectorLerp(float (&out)[3], float (&a)[3], float (&b)[3], float t)
+{
+    out[0] = (b[0] - a[0]) * t + a[0];
+    out[1] = (b[1] - a[1]) * t + a[1];
+    out[2] = (b[2] - a[2]) * t + a[2];
+}
+
+// FUNCTION: ENVSIM 0x10004550
+FastGenSpeedControl::FastGenSpeedControl(sRuntimeInstance **list, sObject *owner) : sController(list)
+{
+    m_fMin = 0;
+    m_bInit = false;
+    m_nSaved = 0;
+    m_pSaved = 0;
+    m_fMax = 0.5f;
+    m_Params.velocity = 0.5f;
+    m_Params.weight = 0.5f;
+    m_Params.size = 0.5f;
+    m_Params.opacity = 0.5f;
+    m_Params.life = 0.5f;
+    m_Params.density = 0.5f;
+    m_Params.wind[0] = 0;
+    m_Params.wind[1] = 0;
+    m_Params.wind[2] = 0;
+    m_vWind2[0] = 0;
+    m_vWind2[1] = 0;
+    m_vWind2[2] = 0;
+    m_f84 = 0;
+    m_f88 = 0;
+}
+
+// FUNCTION: ENVSIM 0x100045c0
+bool FastGenSpeedControl::IsKindOf(unsigned int classID)
+{
+    return classID == FASTGENSPEEDCONTROL_CLASSID || sController::IsKindOf(classID);
+}
+
+// FUNCTION: ENVSIM 0x100045f0
+FastGenSpeedControl::FastGenSpeedControl(FastGenSpeedControl &other) : sController(other)
+{
+    m_fMin = other.m_fMin;
+    m_fMax = other.m_fMax;
+    m_bInit = false;
+    m_nSaved = 0;
+    m_pSaved = 0;
+    m_Params = other.m_Params;
+    m_vWind2[0] = other.m_vWind2[0];
+    m_vWind2[1] = other.m_vWind2[1];
+    m_vWind2[2] = other.m_vWind2[2];
+    m_f84 = other.m_f84;
+    m_f88 = other.m_f88;
+}
+
+// FUNCTION: ENVSIM 0x10004670
+void FastGenSpeedControl::Action(float dt)
+{
+    sObject *obj = (sObject *)target;
+    int i = 0;
+    if (!obj)
+        return;
+    if (!m_bInit) {
+        m_fMax -= m_fMin;
+        if (m_fMax <= 0)
+            return;
+        m_nSaved = 0;
+        for (sRuntimeInstance *ctl = (sRuntimeInstance *)obj->_unk_0xa0; ctl; ctl = (sRuntimeInstance *)ctl->next)
+            if (ctl->IsKindOf(FASTPARTICLEGENERATOR_CLASSID))
+                m_nSaved++;
+        if (!m_nSaved)
+            m_nSaved = 1;
+        // save the generators' own parameters and give them MinParameters
+        m_pSaved = (FastGenParams *)EngAlloc(m_nSaved * sizeof(FastGenParams), __FILE__, __LINE__);
+        int j = 0;
+        for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && j < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
+            if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID)) {
+                FastGenView *g = (FastGenView *)gen;
+                m_pSaved[i].velocity = g->velocity;
+                m_pSaved[i].weight = g->weight;
+                m_pSaved[i].size = g->size;
+                m_pSaved[i].opacity = g->opacity;
+                m_pSaved[i].life = g->life;
+                m_pSaved[i].density = g->density;
+                m_pSaved[i].wind[0] = g->wind[0];
+                m_pSaved[i].wind[1] = g->wind[1];
+                m_pSaved[i].wind[2] = g->wind[2];
+                g->velocity = m_Params.velocity;
+                g->weight = m_Params.weight;
+                g->size = m_Params.size;
+                g->opacity = m_Params.opacity;
+                if (i != 1) {
+                    g->wind[0] = m_Params.wind[0];
+                    g->wind[1] = m_Params.wind[1];
+                    g->wind[2] = m_Params.wind[2];
+                } else {
+                    g->wind[0] = m_vWind2[0];
+                    g->wind[1] = m_vWind2[1];
+                    g->wind[2] = m_vWind2[2];
+                }
+                i++;
+            }
+        }
+        m_bInit = true;
+        return;
+    }
+    if (dt == 0)
+        return;
+    bool done = false;
+    for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
+        FastGenView *g = (FastGenView *)gen;
+        if (!gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) || g->stopped)
+            continue;
+        if (!done) {
+            // the forward speed, smoothed
+            float v[3];
+            VectorInverseRotate(v, obj->world.m, g->dir);
+            float speed = v[2] > 0 ? v[2] : 0;
+            m_f84 += (speed - m_f84) * 0.01f;
+            done = true;
+        }
+        float t;
+        if (m_f84 > m_fMin) {
+            t = (m_f84 - m_fMin) / (m_fMax - m_fMin);
+            if (t > 1.0f)
+                t = 1.0f;
+            else if (t < 0)
+                t = 0;
+        } else
+            t = 0;
+        m_f88 = t;
+        g->velocity = (m_pSaved[i].velocity - m_Params.velocity) * t + m_Params.velocity;
+        g->weight = (m_pSaved[i].weight - m_Params.weight) * t + m_Params.weight;
+        g->size = (m_pSaved[i].size - m_Params.size) * t + m_Params.size;
+        if (m_f84 > m_fMin)
+            g->opacity = (m_pSaved[i].opacity - m_Params.opacity) * t + m_Params.opacity;
+        else {
+            float k = (m_f84 - 0.05f) / (m_fMin - 0.05f);
+            if (k < 0)
+                k = 0;
+            g->opacity = k * m_Params.opacity;
+        }
+        g->life = (m_pSaved[i].life - m_Params.life) * t + m_Params.life;
+        g->density = (m_pSaved[i].density - m_Params.density) * t + m_Params.density;
+        if (i != 1)
+            VectorLerp(g->wind, m_Params.wind, m_pSaved[i].wind, t);
+        else
+            VectorLerp(g->wind, m_vWind2, m_pSaved[i].wind, t);
+        i++;
+    }
+}
+
+// In-class members emitted with the vftables (bound by sh3match):
+// FUNCTION: ENVSIM 0x100043c0
+// FastGenHeightControl::Clone
+// FUNCTION: ENVSIM 0x10004410
+// FastGenHeightControlClass::CreateInstance
+// FUNCTION: ENVSIM 0x10004460
+// ??_GFastGenHeightControl
+// FUNCTION: ENVSIM 0x10004a30
+// FastGenSpeedControl::Clone
+// FUNCTION: ENVSIM 0x10004a60
+// FastGenSpeedControlClass::CreateInstance
+// FUNCTION: ENVSIM 0x10004aa0
+// ??_GFastGenSpeedControl

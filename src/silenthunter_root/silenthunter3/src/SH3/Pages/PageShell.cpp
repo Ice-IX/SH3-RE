@@ -1,0 +1,699 @@
+// PageShell.cpp -- the "Page shell" menu page (id 0x01000000): deck gun and flak ammunition.
+// TU name reconstructed (no __FILE__ of its own).  Code 0x4107c0-0x41288f, .rdata
+// 0x51fa70-0x51fb1b; see TU_MAP_409430-41fe00.md.
+// Work in progress: functions not annotated below are not reconstructed yet.
+// Part of sh3.exe.  The in-game ammunition store of the deck gun and the flak guns: one stock
+// button per mount (the gun installed there) and one icon per box of shells left, per gun and
+// ammunition kind (AP, HE, AA, SS).  At patrol start InitGuns fills each gun of the simulation's
+// deck-gun room (sub-object 0x2e7a6593) with the per-gun allowance of [AMMO_TYPE%d].  Mount
+// index of a gun = the value of its model's shell controller (FindShellValue): 0 the deck gun
+// (M01), 1 / 2 the A01 / A02 mounts, 3..5 the S01..S03 mounts (career m_guns[mount]).
+#include <stdio.h>
+#include "PageShell.h"
+#include "../Game.h"
+#include "PageTorpedo_ext.h"
+
+// The value (+0x40) of the first controller of class 0x7aa4bbee in a model tree, -1 if none.
+struct CShellController : public sRefTarget {
+    char _pad_28[0x40 - 0x28];
+    int m_40;                   // +0x40
+};
+
+// FUNCTION: SH3 0x004107c0
+inline int FindShellValue(sObject* obj)
+{
+    if (!obj)
+        return -1;
+    for (sRuntimeInstance* s = obj->subObjects; s; s = (sRuntimeInstance*)s->next)
+        if (((sRefTarget*)s)->IsKindOf(0x7aa4bbee))
+            return ((CShellController*)s)->m_40;
+    for (sObject* c = obj->child; c; c = c->sibling) {
+        int v = FindShellValue(c);
+        if (v != -1)
+            return v;
+    }
+    return -1;
+}
+
+// FUNCTION: SH3 0x00410820
+CPageShell::CPageShell(MenuItem* parent, const char* name) : MenuPage(parent, name, 0x1000000)
+{
+}
+
+// FUNCTION: SH3 0x00410860
+void CPageShell::SaveScrollOrigin()
+{
+    int i;
+    m_108 = FindByID(0x1000003, 0, false);
+    m_10c = (MenuStatBmpArray*)FindByID(0x1000002, 0, false);
+    for (i = 0; i < 7; i++) {
+        m_534[i] = FindByID(0x1000005 + i, 0, false);
+        m_534[i]->m_state = 0;
+    }
+    m_110 = FindByID(0x1010003, 0, false);
+    if (m_110)
+        m_110->m_state = 0;
+    m_114 = (MenuStatBmpArray*)FindByID(0x1010002, 0, false);
+    if (m_114)
+        m_114->m_state = 0;
+    m_118 = FindByID(0x1010001, 0, false);
+    if (m_118)
+        m_118->m_state = 0;
+    m_11c = FindByID(0x1000004, 0, false);
+    if (m_11c)
+        m_11c->m_state = 0;
+    for (i = 0; i < 16; i++)
+        m_130[i] = (MenuStatBmpArray*)FindByID(0x1020001 + i, 0, false);
+    for (i = 0; i < 4; i++) {
+        m_270[i] = (MenuStatBmpArray*)FindByID(0x1030001 + i, 0, false);
+        m_120[i] = FindByID(0x1030005 + i, 0, false);
+    }
+    m_284 = 0;
+}
+
+// FUNCTION: SH3 0x004109a0
+void CPageShell::ResetAlpha()
+{
+    MenuPage::ResetAlpha();
+    Show(true, 0, true);
+    if (g_pGame) {
+        CPage3f* page = (CPage3f*)g_pGame->m_children->sRuntimeInstance::FindByID(0x3f000000, 0, 0);
+        if (page && page->IsActive())
+            page->m_174 = this;
+    }
+}
+
+// Same as CPageTorpedo::LoadLayout (0x40bba0).
+// FUNCTION: SH3 0x004109f0
+void CPageShell::LoadLayout()
+{
+    CIniFile ini;
+    CIniFile* cfg = &ini;
+    char key[12];
+    char section[11]; // FITTED size: one byte less breaks the density tie with tv/gpos/pos (sh3.exe puts section right above key; codegen-recipes item 74)
+    char file[100];
+    char buf[256];
+    float pos[4];
+    float uv[4];
+    float x, y, bx, by;
+    sprintf(file, "data/menu/cfg/game/conning_barracks_%d.cfg", g_pGame->m_sim->m_career->m_boatType);
+    cfg->CreateIniData(file);
+    sprintf(section, "CT");
+    sprintf(key, "Pos");
+    char* str = cfg->GetPrivateProfileStringPtr(section, key, "");
+    sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
+    CBarracksView* barracks =
+        g_pGame ? (CBarracksView*)g_pGame->m_children->sRuntimeInstance::FindByID(0x67000000, 0, 0) : 0;
+    m_10c->GetAbsPos(&x, &y);
+    barracks->m_2660->GetAbsPos(&bx, &by);
+    pos[0] = (pos[0] - bx) * 0.7f + x;
+    pos[1] = (pos[1] - by) * 0.7f + y;
+    pos[2] = pos[2] * 0.7f;
+    pos[3] = pos[3] * 0.7f;
+    m_534[0]->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
+    m_534[0]->Free();
+    m_534[0]->Alloc(1);
+    for (int m = 0; m < 1; m++) {
+        sprintf(key, "Mat %d", m);
+        cfg->GetPrivateProfileString(section, key, "", buf, 0xff);
+        sprintf(key, "Crop %d", m);
+        str = cfg->GetPrivateProfileStringPtr(section, key, "");
+        if (*str == 0) {
+            uv[0] = 0;
+            uv[1] = 0;
+            uv[2] = 1.0f;
+            uv[3] = 1.0f;
+        } else {
+            sscanf(str, "%g,%g,%g,%g", &uv[0], &uv[1], &uv[2], &uv[3]);
+        }
+        m_534[0]->SetBitmap(m, buf, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
+    }
+    m_534[0]->m_state = 1;
+    for (int s = 1; s < 7; s++)   // the gun slots stay hidden until the loop below finds them.  A loop in the
+        m_534[s]->m_state = 0;    // source: c2 unrolls it into sh3.exe's six stores, and its temps give the
+    // operand order of the gun loop's m_guns[k] address ((career + k*4) + offset; codegen-recipes items
+    // 148, 150).  With the six stores written out the function is 2 bytes short and the address is
+    // associated the other way (the former *_LL_PINS device, 7 zero-trip loops, replaced the missing
+    // temps).
+    char names[7][5] = { "", "M01", "A01", "A02", "S01", "S02", "S03" };
+    for (int k = 0; k < 6; k++) {
+        sprintf(section, names[k + 1]);
+        sprintf(key, "Nb");
+        int n = cfg->GetPrivateProfileInt(section, key, -1);
+        for (int j = 0; j < n; j++) {
+            sprintf(key, "GunIdx%d", j);
+            if (!cfg->EntryExists(section, key))
+                continue;
+            if (cfg->GetPrivateProfileInt(section, key, -1) != g_pGame->m_sim->m_career->m_guns[k])
+                continue;
+            float gpos[4];
+            float guv[4];
+            sprintf(key, "Pos%d", j);
+            str = cfg->GetPrivateProfileStringPtr(section, key, "");
+            sscanf(str, "%g,%g,%g,%g", &gpos[0], &gpos[1], &gpos[2], &gpos[3]);
+            gpos[0] = (gpos[0] - bx) * 0.7f + x;
+            gpos[1] = (gpos[1] - by) * 0.7f + y;
+            gpos[2] = gpos[2] * 0.7f;
+            gpos[3] = gpos[3] * 0.7f;
+            m_534[k + 1]->MoveTo(gpos[0], gpos[1], gpos[2], gpos[3], 0);
+            m_534[k + 1]->Free();
+            m_534[k + 1]->Alloc(1);
+            for (int m = 0; m < 1; m++) {
+                sprintf(key, "Mat%d %d", j, m);
+                cfg->GetPrivateProfileString(section, key, "", buf, 0xff);
+                sprintf(key, "Crop%d %d", j, m);
+                str = cfg->GetPrivateProfileStringPtr(section, key, "");
+                if (*str == 0) {
+                    guv[0] = 0;
+                    guv[1] = 0;
+                    guv[2] = 1.0f;
+                    guv[3] = 1.0f;
+                } else {
+                    sscanf(str, "%g,%g,%g,%g", &guv[0], &guv[1], &guv[2], &guv[3]);
+                }
+                m_534[k + 1]->SetBitmap(m, buf, 1, 5, 0xfffffffe, guv[0], guv[1], guv[2], guv[3]);
+            }
+            m_534[k + 1]->m_state = 1;
+        }
+    }
+}
+
+// Opened: finds the boat's ammunition configuration, hides the icons beyond the boat's
+// ShellSlots count, clears the stocks and sets the box size per gun id from MaxAmmoPerSlot
+// (gun 0: [0], gun 1: [1], guns 2..4: [2], guns 5..10: [3]).
+// FUNCTION: SH3 0x00411030
+void CPageShell::OnOpen()
+{
+    int i, j;
+    m_284 = 0;
+    int flag = g_subVersion;
+    int mode = g_CampaignMode;
+    for (i = 0; i < 11; i++)
+        if (g_subAmmoCfg[i].m_type == mode && g_subAmmoCfg[i].m_version == flag)
+            break;
+    m_280 = i;
+    for (i = g_566a3c[m_280]; i < 16; i++)
+        m_130[i]->m_state = 0;
+    for (i = 0; i < 16; i++)
+        m_170[i].m_type = -1;
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 4; j++)
+            m_288[i].m_count[j] = 0;
+    int max[11] = { g_566a2c, g_566a30, g_566a34, g_566a34, g_566a34, g_566a38,
+                    g_566a38, g_566a38, g_566a38, g_566a38, g_566a38 };
+    for (i = 0; i < 11; i++) {
+        for (j = 0; j < 4; j++) {
+            m_300[i].m_count[j] = 0;
+            m_300[i].m_max = max[i];
+        }
+    }
+    m_434[0] = 0;
+    m_110->m_text = m_434;
+    m_10c->m_current = g_CampaignMode;
+    LoadLayout();
+    MenuPage::OnOpen();
+}
+
+// Views used by InitGuns (0x411190); owner unknown (simulation / game/gameinfo.h).
+struct CShellGun {                      // a gun of the deck-gun room
+    char _pad_0[0x2c];
+    sObject* m_model;                   // +0x2c
+    char _pad_30[0x13c - 0x30];
+    union {
+        struct {
+            int m_ap;                   // +0x13c
+            int _140;
+            int m_he;                   // +0x144
+            int _148;
+            int m_aa;                   // +0x14c
+            int _150;
+            int m_ss;                   // +0x154
+        };
+        struct { int m_n, _4; } m_ammo[4];  // +0x13c  AP, HE, AA, SS
+    };
+};
+struct CShellGunNode {
+    void* _0;
+    CShellGunNode* m_next;              // +0x04
+    void* _8;
+    CShellGun* m_gun;                   // +0x0c
+};
+struct CShellRoom {                     // sub-object 0x2e7a6593 of CGameSim::m_7f8
+    char _pad_0[0x2bc];
+    CShellGunNode* m_guns;              // +0x2bc
+};
+#define SHELL_AMMO(t) (g_pGame->m_sim->m_career->m_ammoTypes[t])     // [AMMO_TYPE%d] (CGameInfo +0x1ff910)
+
+// FUNCTION: SH3 0x00411190  (the halved id-10 ammo is a `?:' in both gun arms, not if/else: the case tails cl cross-jumps, permute.py)
+// Binds the deck-gun room and fills the ammunition of each installed gun from [AMMO_TYPE%d]
+// (the shell type of the gun model picks the equipment category; the gun's dummy name its id).
+// Called through Game.cpp 0x402ad0.
+// A gun only gets ammunition when the career has that gun id on its mount: deck guns 0 / 1:
+// AP, HE and SS; guns 6..10 on mounts 1 / 2: AP only (gun 10 gets half the allowance on the
+// boat of g_subAmmoCfg entry 8); guns 2..5 on mounts 3..5: AP and AA.
+void CPageShell::InitGuns()
+{
+    CShellRoom* room = (CShellRoom*)g_pGame->m_sim->m_7f8->FindSubObjectByID(0, 0x2e7a6593, 0);
+    m_284 = (int)room;
+    if (!room)
+        return;
+    for (CShellGunNode* node = room->m_guns; node; node = node->m_next) {
+        CShellGun* gun = node->m_gun;
+        int id = -1;
+        int type = FindShellValue(gun->m_model);
+        for (int j = 0; j < g_pGame->m_sim->m_career->m_equipCats[type + 1].m_count; j++)
+            if (!stricmp(g_pGame->m_sim->m_career->m_equipCats[type + 1].m_names[j], gun->m_model->name))
+                id = g_pGame->m_sim->m_career->m_equipCats[type + 1].m_ids[j];
+        gun->m_ap = 0;
+        gun->m_aa = 0;
+        gun->m_he = 0;
+        gun->m_ss = 0;
+        switch (type) {
+        case 0:
+            switch (id) {
+            case 0:
+                if (g_pGame->m_sim->m_career->m_guns[0] == 0) {
+                    gun->m_ap = SHELL_AMMO(0).m_ap;
+                    gun->m_he = SHELL_AMMO(0).m_he;
+                    gun->m_ss = SHELL_AMMO(0).m_ss;
+                }
+                break;
+            case 1:
+                if (g_pGame->m_sim->m_career->m_guns[0] == 1) {
+                    gun->m_ap = SHELL_AMMO(1).m_ap;
+                    gun->m_he = SHELL_AMMO(1).m_he;
+                    gun->m_ss = SHELL_AMMO(1).m_ss;
+                }
+                break;
+            }
+            break;
+        case 1:
+            switch (id) {
+            case 6:
+                if (g_pGame->m_sim->m_career->m_guns[1] == 6)
+                    gun->m_ap = SHELL_AMMO(6).m_ap;
+                break;
+            case 7:
+                if (g_pGame->m_sim->m_career->m_guns[1] == 7)
+                    gun->m_ap = SHELL_AMMO(7).m_ap;
+                break;
+            case 8:
+                if (g_pGame->m_sim->m_career->m_guns[1] == 8)
+                    gun->m_ap = SHELL_AMMO(8).m_ap;
+                break;
+            case 9:
+                if (g_pGame->m_sim->m_career->m_guns[1] == 9)
+                    gun->m_ap = SHELL_AMMO(9).m_ap;
+                break;
+            case 10:
+                if (g_pGame->m_sim->m_career->m_guns[1] == 10) {
+                    gun->m_ap = g_subAmmoCfg[8].m_type == g_CampaignMode
+                                && g_subAmmoCfg[8].m_version == g_subVersion
+                                ? SHELL_AMMO(10).m_ap / 2
+                                : SHELL_AMMO(10).m_ap;
+                }
+                break;
+            }
+            break;
+        case 2:
+            switch (id) {
+            case 6:
+                if (g_pGame->m_sim->m_career->m_guns[2] == 6)
+                    gun->m_ap = SHELL_AMMO(6).m_ap;
+                break;
+            case 7:
+                if (g_pGame->m_sim->m_career->m_guns[2] == 7)
+                    gun->m_ap = SHELL_AMMO(7).m_ap;
+                break;
+            case 8:
+                if (g_pGame->m_sim->m_career->m_guns[2] == 8)
+                    gun->m_ap = SHELL_AMMO(8).m_ap;
+                break;
+            case 9:
+                if (g_pGame->m_sim->m_career->m_guns[2] == 9)
+                    gun->m_ap = SHELL_AMMO(9).m_ap;
+                break;
+            case 10:
+                if (g_pGame->m_sim->m_career->m_guns[2] == 10) {
+                    gun->m_ap = g_subAmmoCfg[8].m_type == g_CampaignMode
+                                && g_subAmmoCfg[8].m_version == g_subVersion
+                                ? SHELL_AMMO(10).m_ap / 2
+                                : SHELL_AMMO(10).m_ap;
+                }
+                break;
+            }
+            break;
+        case 3:
+            switch (id) {
+            case 2:
+                if (g_pGame->m_sim->m_career->m_guns[3] == 2) {
+                    gun->m_ap = SHELL_AMMO(2).m_ap;
+                    gun->m_aa = SHELL_AMMO(2).m_aa;
+                }
+                break;
+            case 3:
+                if (g_pGame->m_sim->m_career->m_guns[3] == 3) {
+                    gun->m_ap = SHELL_AMMO(3).m_ap;
+                    gun->m_aa = SHELL_AMMO(3).m_aa;
+                }
+                break;
+            case 4:
+                if (g_pGame->m_sim->m_career->m_guns[3] == 4) {
+                    gun->m_ap = SHELL_AMMO(4).m_ap;
+                    gun->m_aa = SHELL_AMMO(4).m_aa;
+                }
+                break;
+            case 5:
+                if (g_pGame->m_sim->m_career->m_guns[3] == 5) {
+                    gun->m_ap = SHELL_AMMO(5).m_ap;
+                    gun->m_aa = SHELL_AMMO(5).m_aa;
+                }
+                break;
+            }
+            break;
+        case 4:
+            switch (id) {
+            case 2:
+                if (g_pGame->m_sim->m_career->m_guns[4] == 2) {
+                    gun->m_ap = SHELL_AMMO(2).m_ap;
+                    gun->m_aa = SHELL_AMMO(2).m_aa;
+                }
+                break;
+            case 3:
+                if (g_pGame->m_sim->m_career->m_guns[4] == 3) {
+                    gun->m_ap = SHELL_AMMO(3).m_ap;
+                    gun->m_aa = SHELL_AMMO(3).m_aa;
+                }
+                break;
+            case 4:
+                if (g_pGame->m_sim->m_career->m_guns[4] == 4) {
+                    gun->m_ap = SHELL_AMMO(4).m_ap;
+                    gun->m_aa = SHELL_AMMO(4).m_aa;
+                }
+                break;
+            case 5:
+                if (g_pGame->m_sim->m_career->m_guns[4] == 5) {
+                    gun->m_ap = SHELL_AMMO(5).m_ap;
+                    gun->m_aa = SHELL_AMMO(5).m_aa;
+                }
+                break;
+            }
+            break;
+        case 5:
+            switch (id) {
+            case 2:
+                if (g_pGame->m_sim->m_career->m_guns[5] == 2) {
+                    gun->m_ap = SHELL_AMMO(2).m_ap;
+                    gun->m_aa = SHELL_AMMO(2).m_aa;
+                }
+                break;
+            case 3:
+                if (g_pGame->m_sim->m_career->m_guns[5] == 3) {
+                    gun->m_ap = SHELL_AMMO(3).m_ap;
+                    gun->m_aa = SHELL_AMMO(3).m_aa;
+                }
+                break;
+            case 4:
+                if (g_pGame->m_sim->m_career->m_guns[5] == 4) {
+                    gun->m_ap = SHELL_AMMO(4).m_ap;
+                    gun->m_aa = SHELL_AMMO(4).m_aa;
+                }
+                break;
+            case 5:
+                if (g_pGame->m_sim->m_career->m_guns[5] == 5) {
+                    gun->m_ap = SHELL_AMMO(5).m_ap;
+                    gun->m_aa = SHELL_AMMO(5).m_aa;
+                }
+                break;
+            }
+            break;
+        }
+    }
+}
+
+// FUNCTION: SH3 0x004118d0
+void CPageShell::HideInfo()
+{
+    m_110->m_state = 0;
+    m_114->m_state = 0;
+    m_118->m_state = 0;
+    m_11c->m_state = 0;
+}
+
+// FUNCTION: SH3 0x00411910 CPageShell::`scalar deleting destructor'
+
+// FUNCTION: SH3 0x00411950
+void CPageShell::Refresh()
+{
+    MenuPage::Refresh();
+    m_110->m_state = 0;
+    m_114->m_state = 0;
+    m_118->m_state = 0;
+    m_11c->m_state = 0;
+    Show(false, 0, true);
+    Back();
+}
+
+// STUB: SH3 0x004119a0  (15 bytes: in the last loop the original keeps the type/box index in edx and the slot type in eax, ours swaps them; not an ordinal tie (0..63 sweep), store order / temp locals tried; fableX3: one colourer fact, the m_0c ternary temp must pop behind the split of j that id's pick makes (`pri:731:-63` = MATCH), codegen-recipes item 180)
+// Rebuilds the page from the deck-gun room: the ammunition stock of each mounted gun (m_288 per
+// mount type 0..5, +0x310 for the last stock button is m_288[6].m_type), the totals per shell type
+// (m_300) and the shell icons (m_130/m_170: one icon per full or partial box of m_max shells).
+// Icon count = ceil(shells / box size) per gun id and ammo kind, up to the boat's ShellSlots;
+// the icon picture is the gun group (0 deck gun 0, 1 deck gun 1, 2 guns 2..4, 3 guns 5..10).
+// The stock buttons m_270 show the gun of mounts 0..3, falling back to mounts 4 / 5 for
+// buttons 1 / 2 (frame offsets -6 / -2 map gun ids to the button pictures).
+void CPageShell::Action(float dt)
+{
+    int i, j;
+    if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
+        if (!m_284) {
+            m_284 = (int)g_pGame->m_sim->m_7f8->FindSubObjectByID(0, 0x2e7a6593, 0);
+            if (!m_284)
+                return;
+        }
+        if (m_state != 1)
+            return;
+        int slot = 0;
+        for (i = 0; i < 11; i++)
+            for (j = 0; j < 4; j++)
+                m_300[i].m_count[j] = 0;
+        for (i = 0; i < 16; i++)
+            m_170[i].m_type = -1;
+        for (i = 0; i < 4; i++)
+            m_288[i].m_type = -1;
+        for (i = 0; i < g_566a3c[m_280]; i++) {
+            if (m_130[i]->m_state == 0) {
+                float x, y;
+                m_130[i]->GetAbsPos(&x, &y);
+                if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
+                    m_110->m_state = 0;
+                    m_114->m_state = 0;
+                    m_118->m_state = 0;
+                    m_11c->m_state = 0;
+                }
+            }
+            m_130[i]->m_state = 0;
+        }
+        for (i = 0; i < 4; i++) {
+            m_270[i]->m_state = 0;
+            m_120[i]->m_state = 0;
+        }
+        for (CShellGunNode* node = ((CShellRoom*)m_284)->m_guns; node; node = node->m_next) {
+            CShellGun* gun = node->m_gun;
+            int id = -1;
+            int type = FindShellValue(gun->m_model);
+            for (j = 0; j < g_pGame->m_sim->m_career->m_equipCats[type + 1].m_count; j++)
+                if (!stricmp(g_pGame->m_sim->m_career->m_equipCats[type + 1].m_names[j], gun->m_model->name))
+                    id = g_pGame->m_sim->m_career->m_equipCats[type + 1].m_ids[j];
+            switch (type) {
+            case 0:
+                m_288[0].m_type = id;
+                for (j = 0; j < 4; j++) {     // a loop (unrolled by cl): the indexed store makes cl reload m_type
+                    m_288[0].m_count[j] = gun->m_ammo[j].m_n;
+                    m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                }
+                break;
+            case 1:
+                m_288[1].m_type = id;
+                for (j = 0; j < 4; j++) {
+                    m_288[1].m_count[j] = gun->m_ammo[j].m_n;
+                    m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                }
+                break;
+            case 2:
+                m_288[2].m_type = id;
+                for (j = 0; j < 4; j++) {
+                    m_288[2].m_count[j] = gun->m_ammo[j].m_n;
+                    m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                }
+                break;
+            case 3:
+                m_288[3].m_type = id;
+                for (j = 0; j < 4; j++) {
+                    m_288[3].m_count[j] = gun->m_ammo[j].m_n;
+                    m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                }
+                break;
+            case 4:
+                m_288[4].m_type = id;
+                for (j = 0; j < 4; j++) {
+                    m_288[4].m_count[j] = gun->m_ammo[j].m_n;
+                    m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                }
+                break;
+            case 5:
+                m_288[5].m_type = id;
+                for (j = 0; j < 4; j++) {
+                    m_288[5].m_count[j] = gun->m_ammo[j].m_n;
+                    m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                }
+                break;
+            }
+        }
+        for (i = 0; i < g_566a3c[m_280]; i++)
+            m_130[i]->m_current = 5;
+        for (i = 0; i < 4; i++) {
+            m_270[i]->m_current = m_288[i].m_type;
+            if (m_270[i]->m_current >= 0) {
+                m_270[i]->m_state = 1;
+                m_120[i]->m_state = 1;
+            } else {
+                float x, y;
+                m_270[i]->GetAbsPos(&x, &y);
+                if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
+                    if (g_pGame->m_sim->m_career->m_boatType != 8 || i != 1 && i != 2) {
+                        m_110->m_state = 0;
+                        m_114->m_state = 0;
+                        m_118->m_state = 0;
+                        m_11c->m_state = 0;
+                    }
+                }
+            }
+        }
+        for (i = 1; i < 3; i++) {
+            if (m_270[i]->m_current == -1) {
+                m_270[i]->m_current = m_288[i + 3].m_type - 2;
+                if (m_270[i]->m_current >= 0) {
+                    m_270[i]->m_state = 1;
+                    m_120[i]->m_state = 1;
+                } else {
+                    float x, y;
+                    m_270[i]->GetAbsPos(&x, &y);
+                    if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
+                        m_110->m_state = 0;
+                        m_114->m_state = 0;
+                        m_118->m_state = 0;
+                        m_11c->m_state = 0;
+                    }
+                }
+            } else
+                m_270[i]->m_current -= 6;
+        }
+        if (m_270[i]->m_current == -1) {
+            m_270[i]->m_current = m_288[i + 3].m_type - 2;
+            if (m_270[i]->m_current >= 0) {
+                m_270[i]->m_state = 1;
+                m_120[i]->m_state = 1;
+            } else {
+                float x, y;
+                m_270[i]->GetAbsPos(&x, &y);
+                if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
+                    m_110->m_state = 0;
+                    m_114->m_state = 0;
+                    m_118->m_state = 0;
+                    m_11c->m_state = 0;
+                }
+            }
+        } else
+            m_270[i]->m_current -= 2;
+        int kind[11] = { 0, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3 };
+        for (i = 0; i < 11; i++) {
+            for (j = 0; j < 4; j++) {
+                int n = m_300[i].m_count[j] / m_300[i].m_max;
+                int rem = m_300[i].m_count[j] % m_300[i].m_max;
+                if (rem)
+                    n++;
+                for (int k = 0; k < n; k++) {
+                    m_130[slot]->m_current = kind[i];
+                    m_130[slot]->m_state = 1;
+                    m_170[slot].m_type = j + kind[i] * 4;
+                    m_170[slot].m_04 = j;
+                    m_170[slot].m_08 = kind[i];
+                    m_170[slot].m_0c = (k < n - 1 || rem == 0) ? m_300[i].m_max : rem;
+                    if (++slot == g_566a3c[m_280]) {
+                        MenuPage::Action(dt);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+    if (m_state == 1 && !IsTimeStopped())
+        MenuPage::Action(dt);
+}
+
+// Click on an icon: frames it and shows its text, for a shell box "<kind> of <gun group>: n"
+// (strings 0x29b + group, 0x29f + kind, a6 = shells in the box), for a stock button the mount
+// name and its gun.  A second click on the same control hides the box.
+// FUNCTION: SH3 0x00412560
+void CPageShell::ShowInfo(MenuStatBmpArray* item, int type, bool stock, int a4, int a5, int a6)
+{
+    if (item->m_current == 5)
+        return;
+    float x, y;
+    item->GetAbsPos(&x, &y);
+    if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
+        HideInfo();
+        return;
+    }
+    m_11c->m_state = 1;
+    m_11c->MoveTo(x - 2.0f, y + 2.0f, item->m_w + 4.0f, item->m_h + 4.0f, 0);
+    if (!stock) {
+        char* fmt = g_MenuStrings.GetString(a5 + 0x29b);
+        sprintf(m_434, fmt, g_MenuStrings.GetString(a4 + 0x29f), a6);
+    } else {
+        int idx = g_pGame->m_sim->m_career->m_boatType == 8 && type < 3 ? type + 3 : type;
+        int id = m_288[idx].m_type + 0x4b0;
+        char* name = g_MenuStrings.GetString(type + 0x2a3);
+        char* fmt = g_MenuStrings.GetString(0x2a7);
+        sprintf(m_434, fmt, name, g_MenuStrings.GetString(id), " ", " ", " ");
+    }
+    m_110->m_state = 1;
+    m_114->m_state = 1;
+    m_118->m_state = 1;
+    m_114->m_current = type;
+    if (stock)
+        m_114->m_state = 0;
+}
+
+// 0xaaaa0004 (click): an icon or stock button shows its info; button 0x01000003 switches to the
+// torpedo page (0x40000000).
+// FUNCTION: SH3 0x00412770
+int CPageShell::Message(int msg, unsigned int a, unsigned int b)
+{
+    if (msg == 0xaaaa0004) {
+        if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(MCID_STAT_BMP_ARR)) {
+            if (a - 0x1020001 < 16) {
+                unsigned int i = a - 0x1020001;
+                ShowInfo(m_130[i], m_170[i].m_type, false, m_170[i].m_04, m_170[i].m_08, m_170[i].m_0c);
+            } else if (a - 0x1030001 < 4) {
+                unsigned int i = a - 0x1030001;
+                ShowInfo(m_270[i], i, true, -1, -1, -1);
+            }
+        } else if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(MCID_BUTTON)) {
+            unsigned int i = a - 0x1000003;
+            if (i == 0) {
+                ShowGamePage(0x40000000, true, 0);
+                ShowGamePage(0x1000000, false, 0);
+            }
+        }
+    }
+    return MenuPage::Message(msg, a, b);
+}
+
+// Folded (ICF) with CPageTDC::Draw (0x47fab0): the vftable slot points there.
+void CPageShell::Draw(void* cam)
+{
+    if (m_state == 1)
+        MenuGroup::Draw(cam);
+}

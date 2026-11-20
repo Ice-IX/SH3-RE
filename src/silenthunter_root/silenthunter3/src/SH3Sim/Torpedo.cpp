@@ -1,0 +1,665 @@
+// Torpedo.cpp - amun_Torpedo, the torpedo (FITTED file name; the runtime class name
+// "amun_Torpedo", its description and the property names are attested).  TU 25 of the map in
+// re/docs/sh3sim.md: 0x10020b10-0x10022ebf.  It opens with the torpedo net class and the
+// class-definition block of Torpedo.h (the inline members of all four torpedo classes).  Member
+// names FITTED.
+//
+// Image: SH3Sim.act.  In game terms: a running torpedo (and the base of the pattern-running,
+// ladder-running and acoustic torpedoes).  The submarine's tube system (wpn_SubTorpedoSys) clones a
+// torpedo prototype, sets its gyro angle, depth and speed setting and starts it.  Update then
+// integrates the run: speed from the selected "Speeds" entry (knots, with its range in metres),
+// depth keeping with a limited dive angle, the gyro turn towards the set course with a fixed turn
+// radius, the end of the run at the range (the torpedo becomes a dud and sinks), and the pistol:
+// arming distance, contact detonation with an impact-angle dependent dud chance, and for the
+// magnetic pistol a proximity detonation near a hull plus premature detonations in heavy seas.
+// The probabilities and distances come from STorpSteer (by type and game date) and are reduced to
+// a quarter when gameplay switch 10 (presumably the dud-torpedo realism option) is off.
+//
+// Units in the simulation: scene units of 10 m, radians, seconds; knots -> scene units/s is
+// x 0.0515 (0.515 m/s per knot / 10).
+#include "Torpedo.h"
+#include "SimUnit.h"
+#include "SimMath.h"
+#include <math.h>
+
+#define SIMMSG_TORPEDOEXPL      0x97F       // to the net side: the torpedo exploded at p1   // FITTED name
+amun_Torpedo *g_apSimTorpedoes[11];
+// The default value source of CSimAttached (0x10045990, .bss, just before g_apSimTorpedoes; placed
+// here by its address: FITTED).
+float g_fSimNullRef;
+
+static amun_TorpedoClass s_TorpedoClass;
+
+// FUNCTION: SH3SIM 0x10020bc0 amun_Torpedo::GetTorpedoes
+// FUNCTION: SH3SIM 0x10020bd0 amun_Torpedo::GetClassID
+// FUNCTION: SH3SIM 0x10020be0 amun_Torpedo::IsKindOf
+// FUNCTION: SH3SIM 0x10020c20 amun_Torpedo::Clone
+// FUNCTION: SH3SIM 0x10020c50 amun_TorpedoClass::CreateInstance
+// FUNCTION: SH3SIM 0x10020b10 CSimTorpedoNet::GetClassID
+// FUNCTION: SH3SIM 0x10020b20 CSimTorpedoNet::IsKindOf
+// FUNCTION: SH3SIM 0x10020b60 ??_GCSimTorpedoNet@@UAEPAXI@Z
+// (??_GCListProp 0x10008400: annotated in Ship.cpp, its first user)
+
+// The pistol model of one torpedo family (type, from the copy ctor's switch: 1 = T_I, T_I FAT,
+// T_I LUT before July 1943 and T_II; 2 = T_III, T_III FAT, T_III LUT; 3 = the T_I family from
+// July 1943; 4 = T_IV; 5 = T_V; 6 = T_XI and T_VII):
+//   m_f0       arming distance (m; scene units after Init): 150, 250, 400 or 300;
+//   m_f4..m_f20 four (cos impact angle, dud probability) pairs, read in order: an impact whose
+//              cosine (1 = square to the hull) is <= the first value of a pair is a dud with the
+//              second value's probability (e.g. type 1: beyond ~69 deg always, beyond ~40 deg 33%,
+//              else 1%; m_f1C/m_f20 are left unset for types 4-6, whose third pair already
+//              covers every angle);
+//   m_b24      the magnetic (proximity) pistol is active (always set here);
+//   m_n28      (read as a float) the strongest proximity signal so far;
+//   m_f2C      the premature-detonation rate of the magnetic pistol, scaled by the sea state.
+// With gameplay switch 10 off (presumably the "dud torpedoes" realism option) the dud and
+// premature rates are a quarter.
+// FUNCTION: SH3SIM 0x10021010
+STorpSteer::STorpSteer(int type)
+{
+    m_f0 = 150.0f;
+    m_f4 = 0;
+    m_f8 = 1.0f;
+    m_fC = 1.0f;
+    m_f10 = 0;
+    m_b24 = true;
+    m_n28 = 0;
+    m_f2C = 0;
+    switch (type) {
+    case 1: m_f0 = 250.0f; break;
+    case 4: m_f0 = 400.0f; break;
+    case 5: m_f0 = 300.0f; break;
+    }
+    switch (type) {
+    case 1:
+        m_f10 = 1.0f;
+        m_fC = (float)cos(1.2042771577835083);
+        m_f18 = 0.33f;
+        m_f1C = 1.0f;
+        m_f20 = 0.01f;
+        m_f14 = (float)cos(0.6981316804885864);
+        break;
+    case 2:
+    case 3:
+        m_f10 = 1.0f;
+        m_fC = (float)cos(1.2042771577835083);
+        m_f1C = 1.0f;
+        m_f20 = 0.01f;
+        m_f14 = (float)cos(0.6981316804885864);
+        m_f18 = 0.05f;                      // FITTED order (keeps cl from merging the case with case 1; the original stores it after m_fC)
+        break;
+    case 4:
+    case 5:
+    case 6:
+        m_f10 = 0.5f;
+        m_fC = (float)cos(1.483529806137085);
+        m_f14 = 1.0f;
+        m_f18 = 0.01f;
+        break;
+    }
+    switch (type) {
+    case 1: m_f2C = 0.5f; break;
+    case 2: case 3: m_f2C = 0.15f; break;
+    case 4: case 5: case 6: m_f2C = 0.05f; break;
+    }
+    GameplaySettings *gs = GetGameplaySettings();
+    if (gs && !gs->m_bSwitch[10]) {
+        m_f10 *= 0.25f;
+        m_f18 *= 0.25f;
+        m_f20 *= 0.25f;
+        m_f2C *= 0.25f;
+    }
+}
+
+// FUNCTION: SH3SIM 0x10021180
+amun_TorpedoClass::amun_TorpedoClass()
+{
+    ExportClass("amun_Torpedo", "Torpedo Controller.", (RuntimeCategory)1001,
+        new CCopyProp("type", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}",
+            "The torpedo's type.", (void *)0xA8, 4,
+        new CCopyProp("depth", "float", "Default torpedo's depth [m].", (void *)0xBC, 4,
+        new CCopyProp("max_dive_angle", "float", "The torpedo's max dive angle [deg].", (void *)0xC0, 4,
+        new CListProp("Speeds", "The torpedo's speeds settings.", (void *)0xCC, (void *)0xC4, 8,
+            new CGroupProp("", "", 0,
+                new CCopyProp("speed", "float", "The torpedo's speed [kt].", 0, 4,
+                new CCopyProp("range", "float", "The torpedo's range at this speed [m].", (void *)4, 4, 0)), 0),
+        new CCopyProp("max_turn_angle", "float", "The torpedo's max turn angle [deg].", (void *)0xF0, 4,
+        new CGroupProp("Detonating", "Torpedo's detonating settings.", 0,
+            new CCopyProp("impulse", "float", "The impulse applied to the hitted hydro object [t*m/s].", (void *)0xE4, 4,
+            new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)0xD0,
+                (sRuntimeInstance **)&sObject::globallist, 0, 0,
+            new CInstanceProp("dud_effect", "object", "Dud torpedo effect.", (void *)0xD4,
+                (sRuntimeInstance **)&sObject::globallist, 0, 0,
+            new CInstanceProp("water_explosion", "object", "Water column explosion effect.", (void *)0xD8,
+                (sRuntimeInstance **)&sObject::globallist, 0, 0,
+            new CInstanceProp("under_explosion", "object", "Under water explosion effect.", (void *)0xDC,
+                (sRuntimeInstance **)&sObject::globallist, 0, 0,
+            new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)0xE0,
+                (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
+}
+
+// FUNCTION: SH3SIM 0x100215c0 ??0amun_Torpedo@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
+amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(list, owner)
+{
+    m_nType = 0;
+    m_nSpeeds = m_nC8 = 0;
+    m_pSpeeds = 0;
+    m_pSplash = m_pDud = m_pWaterExpl = m_pUnderExpl = m_pAboveExpl = 0;
+    m_pSteer = 0;
+    m_fF4 = 0;
+    m_f108 = m_f10C = 0;
+    m_fF8 = 0;
+    m_vFC[0] = m_vFC[1] = m_vFC[2] = 0;
+    m_b9C = true;
+    m_fBC = 5.0f;
+    m_fC0 = 20.0f;
+    m_fImpulse = 2000.0f;
+    m_fEC = 95.0f;
+    m_fF0 = 135.0f;
+    m_f110 = 0.1627f;
+    m_v114[0] = m_v114[1] = m_v114[2] = 0;
+}
+
+// FUNCTION: SH3SIM 0x100216b0 ??_Gamun_Torpedo@@UAEPAXI@Z
+
+// The game date (CGameSim + 0x82C year, + 0x82E month) is before year/month.   // FITTED
+inline bool SimDateBefore(CGameSim *g, unsigned short y, unsigned short m)
+{
+    unsigned short gy = *(unsigned short *)((char *)g + 0x82c);
+    return !(gy > y || (gy == y && *(unsigned short *)((char *)g + 0x82e) >= m));
+}
+
+// The copy made when a torpedo is fired.  It picks the pistol model from the torpedo type and the
+// game date (types 0/1/7 get the improved pistol from July 1943, the early one before) and the
+// maximum gyro angle (95 deg before May 1941, 135 deg after).
+// FUNCTION: SH3SIM 0x100216d0 ??0amun_Torpedo@@QAE@AAV0@@Z
+amun_Torpedo::amun_Torpedo(amun_Torpedo &other) : CSimAmmo(other)
+{
+    m_nType = other.m_nType;
+    m_fBC = other.m_fBC;
+    m_fC0 = other.m_fC0;
+    unsigned int n = other.m_nSpeeds;
+    m_nSpeeds = n;
+    m_pSpeeds = (other.m_pSpeeds && n * 8)
+        ? (STorpSpeed *)memcpy(EngAlloc(n * 8, 0, 0), other.m_pSpeeds, n * 8) : 0;
+    m_nC8 = other.m_nC8;
+    m_pSplash = other.m_pSplash;
+    m_pDud = other.m_pDud;
+    m_pWaterExpl = other.m_pWaterExpl;
+    m_pUnderExpl = other.m_pUnderExpl;
+    m_pAboveExpl = other.m_pAboveExpl;
+    m_fImpulse = other.m_fImpulse;
+    int steer = 0;
+    switch (m_nType) {
+    case 0: case 1: case 7:
+        if (!SimDateBefore(m_pGame, 1943, 7)) {
+            steer = 3;
+            break;
+        }
+    case 2:
+        steer = 1;
+        break;
+    case 3: case 4: case 8:
+        steer = 2;
+        break;
+    case 5:
+        steer = 4;
+        break;
+    case 6:
+        steer = 5;
+        break;
+    case 9: case 10:
+        steer = 6;
+        break;
+    }
+    m_pSteer = new STorpSteer(steer);
+    m_fEC = other.m_fEC;
+    m_fF0 = SimDateBefore(m_pGame, 1941, 5) ? 95.0f : 135.0f;
+    m_fF4 = other.m_fF4;
+    m_vFC[0] = m_vFC[1] = m_vFC[2] = m_fF8 = m_f108 = m_f10C = 0;
+    m_f110 = other.m_f110;
+    m_v114[0] = m_v114[1] = m_v114[2] = 0;
+}
+
+// FUNCTION: SH3SIM 0x10021910
+amun_Torpedo::~amun_Torpedo()
+{
+    if (g_apSimTorpedoes[m_nType] == this)
+        g_apSimTorpedoes[m_nType] = 0;
+    if (m_pSpeeds)
+        EngFree(m_pSpeeds);
+    if (m_pSteer)
+        EngFree(m_pSteer);
+}
+
+// FUNCTION: SH3SIM 0x100219b0
+sRuntimeClass *amun_Torpedo::GetRuntimeClass()
+{
+    return &s_TorpedoClass;
+}
+
+// FUNCTION: SH3SIM 0x100219c0
+void amun_Torpedo::CreateNet()
+{
+    new CSimTorpedoNet(this);
+}
+
+// Loading a torpedo prototype registers it as the prototype of its type (g_apSimTorpedoes), which
+// the tube system clones when it fires that type.
+// FUNCTION: SH3SIM 0x10021a20
+int amun_Torpedo::Load(char *data, int size)
+{
+    int r = sRuntimeInstance::Load(data, size);
+    if (m_pGame) {
+        g_apSimTorpedoes[m_nType] = this;
+        SetBC(m_fBC);
+    }
+    return r;
+}
+
+// FUNCTION: SH3SIM 0x10021a70
+void amun_Torpedo::Stop()
+{
+    running = false;
+    if (target)
+        SimForAllCtls((sObject *)target, SimStopCtls, this, 0x12, true);
+}
+
+// FUNCTION: SH3SIM 0x10021a90
+void amun_Torpedo::Reset()
+{
+    running = true;
+    if (target)
+        SimForAllCtls((sObject *)target, SimResetCtls, this, 0x12, true);
+}
+
+// Spawn an effect at x/z of at (its own height kept).   // FITTED
+__forceinline sObject *SimSpawnXZ(sObject *proto, sObject *parent, const float *at)
+{
+    sObject *o = (sObject *)proto->Clone();
+    o->RecCloneSubHierarchy(proto);
+    o->ChangeParent(parent, false);
+    o->local.t[0] = at[0];
+    o->local.t[2] = at[2];
+    o->local.flag = true;
+    o->UpdateMatrix(1);
+    return o;
+}
+
+// The visual effects of the explosion only: above-water explosion, or water column plus the
+// underwater explosion (made 1.7x bigger).  Each effect is used once.
+// FUNCTION: SH3SIM 0x10021ab0
+void amun_Torpedo::Explode(float *at)
+{
+    sObject *obj = (sObject *)target;
+    if (!obj)
+        return;
+    if (at[1] > 0) {
+        if (m_pAboveExpl) {
+            sObject *proto = m_pAboveExpl;
+            sObject *o = (sObject *)proto->Clone();
+            o->RecCloneSubHierarchy(proto);
+            o->ChangeParent(obj->parent, false);
+            o->local.t[0] = at[0];
+            o->local.t[1] = at[1];
+            o->local.t[2] = at[2];
+            o->local.flag = true;
+            o->UpdateMatrix(1);
+            m_pAboveExpl = 0;
+        }
+        return;
+    }
+    if (m_pWaterExpl) {
+        SimSpawnXZ(m_pWaterExpl, obj->parent, at);
+        m_pWaterExpl = 0;
+    }
+    if (m_pUnderExpl) {
+        m_pUnderExpl = SimSpawn(m_pUnderExpl, obj->parent, obj->local.t);
+        for (sRuntimeInstance *e = (sRuntimeInstance *)m_pUnderExpl->_unk_0xa0; e; e = (sRuntimeInstance *)e->next) {
+            if (e->IsKindOf(0xB056FA34)) {
+                ((float *)e)[0x54 / 4] *= 1.7f;
+                break;
+            }
+        }
+        m_pUnderExpl = 0;
+    }
+}
+
+// A real detonation: effects, the net message to the clients, and the hit manager's explosion
+// (radius 1.5 scene units = 15 m) which damages the unit hit.
+// FUNCTION: SH3SIM 0x10021c70
+void amun_Torpedo::Detonate(SSimHit *hit)
+{
+    float *at = hit ? hit->m_vAt : ((sObject *)target)->local.t;
+    Explode(at);
+    if (m_bMaster && m_pNet)
+        m_pNet->Message(SIMMSG_TORPEDOEXPL, (unsigned int)at, 0);
+    if (SimHitMgr(m_pGame))
+        SimHitMgr(m_pGame)->Explode(at, 1.5f, this, hit);
+}
+
+// The torpedo fails (end of its range, or a hard dud impact): its sub-controllers (propeller
+// effects etc.) stop, the engine speed becomes 0 (it then sinks, see Update), the depth setting is
+// pushed out of reach and the pistol is removed so it can no longer detonate.
+// FUNCTION: SH3SIM 0x10021cd0
+void amun_Torpedo::Dud()
+{
+    SimForAllCtls((sObject *)target, SimStopCtls, this, 0x12, false);
+    SimDetach((sObject *)target, ((sObject *)target)->parent);
+    m_vFC[0] = 0;
+    m_fBC = 100.0f;
+    if (m_pSteer) {
+        EngFree(m_pSteer);
+        m_pSteer = 0;
+    }
+}
+
+// The running depth setting, limited to 1..25 m.
+// FUNCTION: SH3SIM 0x10021d30
+void amun_Torpedo::SetBC(float v)
+{
+    m_fBC = SimClamp(v, 1.0f, 25.0f);
+}
+
+// The launch: converts the settings to simulation units (depth and distances / 10, degrees to
+// radians, tonnes to kg), clamps the speed setting index and the gyro angle (+-max_turn_angle),
+// turns the gyro angle into an absolute course (relative to the launch heading), and sets up
+// m_vFC = (speed, range, distance run) and the turn rate m_f110 = speed / turn radius.  A torpedo
+// without speed settings removes itself.
+// FUNCTION: SH3SIM 0x10021d80
+int amun_Torpedo::Init()
+{
+    int r = CSimController::Init();
+    if (r)
+        return r;
+    sObject *obj = (sObject *)target;
+    SetBC(m_fBC);
+    m_fBC *= 0.1f;
+    m_fC0 *= 0.017453292f;
+    if (m_nSpeeds <= 0) {
+        obj->parent->RemoveChild(obj, true, true);
+        return 1;
+    }
+    m_nC8 = m_nC8 < 0 ? 0 : (m_nC8 > m_nSpeeds ? m_nSpeeds : m_nC8);
+    m_fImpulse *= 1016.047f;
+    if (m_pSteer) {
+        m_pSteer->m_f0 *= 0.1f;
+        m_pSteer->m_f2C *= m_pSpeeds[m_nC8].m_fSpeed / m_pSpeeds[m_nC8].m_fRange;
+    }
+    m_fEC *= 0.1f;
+    m_fF0 *= 0.017453292f;
+    SimWrap(&m_fF4, -3.1415925f, 3.1415925f);
+    m_fF4 = SimClamp(m_fF4, -m_fF0, m_fF0);
+    float a[3];
+    obj->local.ToRadAngles(a, (AxisMode)2);
+    m_f108 = a[1];
+    SimWrap(&m_f108, -3.1415925f, 3.1415925f);
+    m_f10C = a[0];
+    SimWrap(&m_f10C, -3.1415925f, 3.1415925f);
+    m_fF4 += m_f108;
+    SimScale(m_v114, m_v114, 0.1f);
+    STorpSpeed *sp = &m_pSpeeds[m_nC8];
+    m_vFC[2] = 0;
+    m_vFC[0] = sp->m_fSpeed * 0.051499933f;
+    m_vFC[1] = sp->m_fRange * 0.1f;
+    m_List.m_nC = (int)this;
+    m_f110 = m_vFC[0] / m_fEC;
+    m_List.Link((sAutoList **)&CSimController::s_p44984);
+    return 0;
+}
+
+// The sea surface (CGameSim + 0x2A8).   // FITTED view
+struct CSimSea
+{
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16();
+    virtual float Height(float x, float z);                                 // 17
+};
+
+// The drag step of a velocity component: (|v| + 1) * v * dt, never more than v.   // FITTED
+__forceinline float SimDampStep(float v, float dt)
+{
+    float s = v < 0 ? -1.0f : 1.0f;
+    float d = (float)fabs(SimDrag(v)) * dt;
+    float a = (float)fabs(v);
+    return (d < a ? d : a) * s;
+}
+
+// out = T.m * v + T.t (v may be out).   // FITTED
+inline void SimXform(float *out, Transform3D &T, float *v)
+{
+    float a = T.m[0][0] * v[0] + T.m[0][1] * v[1] + T.m[0][2] * v[2] + T.t[0];
+    float b = T.m[1][0] * v[0] + T.m[1][1] * v[1] + T.m[1][2] * v[2] + T.t[1];
+    out[2] = T.m[2][0] * v[0] + T.m[2][1] * v[1] + T.m[2][2] * v[2] + T.t[2];
+    out[0] = a;
+    out[1] = b;
+}
+
+inline float SimDot(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }   // FITTED
+
+// The run, in sub-steps of at most 0.05 s (m_v114: velocity in the torpedo's own frame):
+// - the master copy first lets the derived class steer (vf29: pattern/ladder/homing course);
+// - out of the water (above the wave height) only gravity acts; in the water the sideways and
+//   vertical velocity is damped, the forward speed approaches the set speed at 0.515 units/s^2,
+//   and with the engine stopped the torpedo sinks towards 3 m/s;
+// - pitch approaches (depth error clamped to +-1 unit) * max dive angle at 5 deg/s; once more than
+//   10 m are run, the heading turns towards the gyro course at m_f110 rad/s;
+// - the master copy then checks: deeper than 300 m -> destroyed; past the range -> dud; the
+//   pistol (only once the arming distance is run): random premature detonation in waves
+//   (Poisson draw: waves * rate * dt against -log(uniform)), a traced hit along the torpedo's
+//   length (ignoring the launcher in the first 10 m), the dud-by-angle draw, the bounce off the
+//   hull (restitution 1.3, deflected along the surface; a hard dud stops the engine), and the
+//   magnetic proximity signal from a 2 m trace at the torpedo, which detonates it once the
+//   signal falls 0.05 below its maximum (the torpedo has passed its closest point to a hull).
+// FUNCTION: SH3SIM 0x10021fc0
+void amun_Torpedo::Update(float dt)
+{
+    float rem = dt;
+    sObject *obj = (sObject *)target;
+    if (rem > 0.0005f) {
+    Transform3D *T = &obj->local;
+    do {
+        dt = rem < 0.05f ? rem : 0.05f;
+        m_fF8 -= dt;
+        if (m_fF8 < 0)
+            m_fF8 = 0;
+        Transform3D old = obj->local;
+        if (m_bMaster)
+            vf29(dt);
+        if (obj->local.t[1] > -0.1f
+            && obj->local.t[1] - ((CSimSea *)((char *)m_pGame + 0x2a8))->Height(obj->local.t[0], obj->local.t[2]) >= 0) {
+            float g = dt * -0.98100007f;
+            m_v114[0] += g * obj->local.m[1][0];
+            m_v114[1] += g * obj->local.m[1][1];
+            m_v114[2] += g * obj->local.m[1][2];
+            SimApproach(&m_f10C, SimClamp(-obj->local.t[1] - m_fBC, -1.0f, 1.0f) * m_fC0, 0.4363323f, dt);
+        } else {
+            if (m_vFC[0] != 0) {
+                if (m_v114[1] != 0)
+                    m_v114[1] -= SimDampStep(m_v114[1], dt);
+            } else
+                SimApproach(&m_v114[1], -0.3f, 0.03f, dt);
+            if (m_v114[0] != 0)
+                m_v114[0] -= SimDampStep(m_v114[0], dt);
+            SimApproach(&m_v114[2], m_vFC[0], 0.51499933f, dt);
+            m_vFC[2] += dt * m_v114[2];
+        }
+        float a[3];
+        SimScale(a, m_v114, dt);
+        SimXform(obj->local.t, *T, a);
+        if (a[1] != 0 && old.t[1] >= 0 && obj->local.t[1] <= 0 && m_pSplash) {
+            float at[3] = { obj->local.t[0], 0, obj->local.t[2] };
+            m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
+            for (sRuntimeInstance *e = (sRuntimeInstance *)m_pSplash->_unk_0xa0; e; e = (sRuntimeInstance *)e->next) {
+                if (e->IsKindOf(0xB056FA34)) {
+                    float k = SimClamp(-SimDot(m_v114, obj->local.m[1]), 0.1f, 1.5f);
+                    ((float *)e)[0x54 / 4] *= SimRandom(1.0f, 1.5f) * k;
+                    break;
+                }
+            }
+            m_pSplash = 0;
+        }
+        SimApproach(&m_f10C, SimClamp(-obj->local.t[1] - m_fBC, -1.0f, 1.0f) * m_fC0, 0.08726646f, dt);
+        if (m_vFC[2] > 1.0f)
+            SimApproach(&m_f108, m_fF4, m_f110, dt);
+        m_f108 -= dt * m_v114[0] * 1.5f;
+        obj->local.SetRotation(m_f10C, m_f108, 0, (AxisMode)2);
+        obj->local.flag = true;
+        if (m_bMaster) {
+            if (obj->local.t[1] < -30.0f)
+                goto die;
+            if (m_vFC[2] > m_vFC[1] && m_vFC[0] != 0)
+                Dud();
+            STorpSteer *s = 0;
+            float chance = 0;
+            if (m_pSteer && m_vFC[2] > m_pSteer->m_f0) {
+                s = m_pSteer;
+                if (s->m_b24)
+                    chance = (float)(_SimMan::s_pSimMan->m_fWaves * s->m_f2C * dt
+                                     > 22.18071f - (float)log((float)Random32() + 1.1754944e-38f));
+            }
+            SSimHit *hit = 0;
+            CSimHitMgr *mgr = SimHitMgr(m_pGame);
+            if (mgr) {
+                float r = *(float *)((char *)obj->geometry + 0x94);
+                float from[3], to[3];
+                from[0] = from[1] = 0;
+                from[2] = -r;
+                to[0] = to[1] = 0;
+                to[2] = r;
+                SimXform(from, old, from);
+                SimXform(to, *T, to);
+                hit = mgr->Trace(from, to, 0, this);
+                if (hit && (hit->m_pUnit != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
+                    CSimUnitBase *u = (CSimUnitBase *)hit->m_pUnit;
+                    float uv[3];
+                    if (u)
+                        SimScale(uv, u->m_vV, 0.1f);
+                    else
+                        uv[0] = uv[1] = uv[2] = 0;
+                    float *n = (float *)((char *)hit + 0x18);
+                    float d[3];
+                    d[0] = SimDot(obj->local.m[0], m_v114) - uv[0];
+                    d[1] = SimDot(obj->local.m[1], m_v114) - uv[1];
+                    d[2] = SimDot(obj->local.m[2], m_v114) - uv[2];
+                    float k = -1.3f * SimDot(d, n);
+                    d[0] += k * n[0];
+                    d[1] += k * n[1];
+                    d[2] += k * n[2];
+                    VectorInverseRotate(*(float (*)[3])m_v114, obj->local.m, d);
+                    if (s) {
+                        float z[3] = { obj->local.m[0][2], obj->local.m[1][2], obj->local.m[2][2] };
+                        float c = -SimDot(z, n);
+                        if (c >= 1.0f)
+                            c = 1.0f;
+                        float *tab = &s->m_f4;
+                        for (unsigned int i = 0; i < 4; i++) {
+                            if (c <= tab[i * 2]) {
+                                if (Random32() * (1.0 / 4294967296.0) >= tab[i * 2 + 1])
+                                    goto boom;
+                                break;
+                            }
+                        }
+                    }
+                    if (!hit->m_pUnit)
+                        goto die;
+                    if (m_pDud)
+                        SimSpawn(m_pDud, obj->parent, hit->m_vAt);
+                    if (k > 0.051499937f) {
+                        Dud();
+                        s = 0;
+                    }
+                    float *h = (float *)((char *)hit + 0x24);
+                    m_fF4 = m_f108 - (h[2] * n[0] - h[0] * n[2]);
+                    float e[3];
+                    e[0] = to[0] - hit->m_vAt[0];
+                    e[1] = to[1] - hit->m_vAt[1];
+                    e[2] = to[2] - hit->m_vAt[2];
+                    float *pos = obj->local.t;
+                    pos[0] -= e[0];
+                    pos[1] -= e[1];
+                    pos[2] -= e[2];
+                    float p = SimDot(e, n);
+                    to[0] = p * n[0];
+                    to[1] = p * n[1];
+                    to[2] = p * n[2];
+                    e[0] -= to[0];
+                    e[1] -= to[1];
+                    e[2] -= to[2];
+                    pos[0] += e[0];
+                    pos[1] += e[1];
+                    pos[2] += e[2];
+                } else {
+                    if (!s)
+                        goto next;
+                    if (s->m_b24) {
+                        float *pos = obj->local.t;
+                        hit = mgr->Trace(0, pos, 0.2f, this);
+                        if (hit) {
+                            float d[3];
+                            d[0] = hit->m_vAt[0] - pos[0];
+                            d[1] = hit->m_vAt[1] - pos[1];
+                            d[2] = hit->m_vAt[2] - pos[2];
+                            FastNormalize(d, d);
+                            float c = (float)fabs(d[2]);
+                            chance = c > 0.7f ? c : 0;
+                        }
+                    }
+                }
+            }
+            if (s && s->m_b24) {
+                if (chance + 0.05f < *(float *)&s->m_n28) {
+boom:
+                    Detonate(hit);
+                    goto die;
+                }
+                if (*(float *)&s->m_n28 < chance)
+                    *(float *)&s->m_n28 = chance;
+            }
+        }
+next:
+        rem -= dt;
+    } while (rem > 0.0005f);
+    return;
+die:
+    if (rem > 0.0005f) {
+        m_pWaterExpl = 0;
+        Explode(((sObject *)target)->local.t);
+        Destroy(true);
+    }
+    }
+}
+
+// The push given to the unit hit: an upward impulse ("Detonating/impulse") at the hit point
+// (lever arm shortened lengthwise), repeated after 1 s, and a 5x downward one after 0.3 s, which
+// lifts and drops the hull; then the unit's damage/target interface is notified.
+// FUNCTION: SH3SIM 0x10022d80
+void amun_Torpedo::Hit(CSimController *by)
+{
+    CSimAmmo::Hit(by);
+    CSimUnitBase *unit = *(CSimUnitBase **)((char *)by + 0x58);
+    if (!unit)
+        return;
+    float *at = (float *)by;
+    float j[3], r[3];
+    j[0] = 0;
+    j[1] = m_fImpulse;
+    j[2] = 0;
+    r[0] = at[3] - unit->m_vCenter[0];
+    r[1] = at[4] - unit->m_vCenter[1];
+    r[2] = at[5] - unit->m_vCenter[2];
+    SimScale(r, r, 10.0f);
+    r[0] *= 0.25f;
+    unit->ApplyImpulse(j, r);
+    unit->AddDelayedImpulse(j, r, 1.0f);
+    r[2] *= 0.25f;
+    j[1] *= -5.0f;
+    unit->AddDelayedImpulse(j, r, 0.3f);
+    if (unit->m_bMaster) {
+        sRuntimeInstance *f = *(sRuntimeInstance **)((char *)unit + 0x130);
+        if (f && f->next)
+            ((sVirtual *)f->next)->Message(SIMCONTROLLER_CLASSID, 0, 0);
+    }
+}

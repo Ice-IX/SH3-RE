@@ -1,0 +1,7 @@
+{
+"base": "psdk2003/common/Lib/Shell32.Lib",
+"hints": {
+  "_ShellExecuteA@24": 262
+},
+"kind": "base"
+}

@@ -1,0 +1,191 @@
+// WaterReflection.cpp - "WaterReflection" (SH3Controllers.act, __FILE__ .\WaterReflection.cpp;
+// EngAlloc lines 21-26 must stay).
+// Every function follows the original (2026-11-04); the ctors, Action and the render functions are DIFFs.
+#include "WaterReflection.h"
+
+// FUNCTION: SH3CONTROLLERS 0x10013040
+WaterReflectionClass::WaterReflectionClass()
+{
+    ExportClass("WaterReflection", "WaterReflection Render Controller.", (RuntimeCategory)1001,
+// "WaterReflection": controls how an object appears in the water reflection and refraction
+// passes (the cameras other than the main one; the main camera draws it normally).
+// Properties:
+//   ClipHeight    the object is clipped at this height above the local sea surface in those
+//                 passes, through the 1x2 ClipPlane texture (below -20: no clipping)
+//   Reflection / Refraction  appear in the above-water reflection / under-water refraction
+//                 (answered to the sea through Message(1, under); Message(0, on) switches
+//                 the clipping)
+//   FrustumTest   skip the reflection when the unit itself is not visible
+//   MinVisDim, MaxVisDim  the object's projected size (fraction of the screen) from which its
+//                 reflection starts to fade in and at which it is fully visible (0.1, 0.5)
+        new(__FILE__, __LINE__) CCopyProp("ClipHeight", "float", "Water clipping height (under -20 for no clipping)", (void *)0x50, 4,
+        new(__FILE__, __LINE__) CCopyProp("Reflection", "bool", "Above water reflection", (void *)0x69, 1,
+        new(__FILE__, __LINE__) CCopyProp("Refraction", "bool", "Under water refraction", (void *)0x6A, 1,
+        new(__FILE__, __LINE__) CCopyProp("FrustumTest", "bool", "Use frustum test for object to eliminate reflection", (void *)0x6B, 1,
+        new(__FILE__, __LINE__) CCopyProp("MinVisDim", "float", "Minimum screen dimension for reflection visibility (1 = screen dimension)", (void *)0x54, 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxVisDim", "float", "Screen dimension for maximum reflection visibility (1 = screen dimension)", (void *)0x58, 4, 0)))))));
+}
+WaterReflectionClass g_WaterReflectionClass;
+
+// FUNCTION: SH3CONTROLLERS 0x10013220
+WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(other)
+{
+    struct WRPlane { float v[4]; };     // FITTED: the plane (normal, clip) is copied as one 16-byte struct (item 30)
+    *(WRPlane *)m_vNormal = *(WRPlane *)other.m_vNormal;
+    //
+    //
+    m_b68 = false;
+    m_bReflection = other.m_bReflection;
+    m_bRefraction = other.m_bRefraction;
+    m_bFrustumTest = other.m_bFrustumTest;
+    m_fClipHeight = other.m_fClipHeight;
+    m_fMinVisDim = other.m_fMinVisDim;
+    m_fMaxVisDim = other.m_fMaxVisDim;
+    m_pSea = other.m_pSea;
+    m_pTexture = 0;
+}
+#line 34 // LAYOUT
+
+// FUNCTION: SH3CONTROLLERS 0x100132c0
+sRuntimeClass *WaterReflection::GetRuntimeClass() { return &g_WaterReflectionClass; }
+
+extern unsigned int g_ClipPlaneTexels[3];  // ClipPlane.cpp (0x1001f14c)
+unsigned int g_nWaterState;         // 0x1001f9a0  1: transparency set, 2: texgen set (for AfterRender)
+
+// FUNCTION: SH3CONTROLLERS 0x100132d0
+void WaterReflection::Action(float dt)
+{
+    sObject *obj = (sObject *)target;
+    if (!m_b68) {
+        m_fScale = 1.0f / (m_fMaxVisDim - m_fMinVisDim);
+        if (obj->geometry && obj->geometry->numFaces && m_fClipHeight > -20.0f) {
+            m_pTexture = Tex.AddTexture("ClipPlane", (char *)g_ClipPlaneTexels, (MatFlag)0x20, (TexFormat)9, 1, 2,
+                                        (DataFormat)0, (TexType)0, 1, true);
+            m_pTexture->refcount++;
+        }
+    }
+    m_b68 = true;
+    if (m_bFrustumTest) {
+        for (sObject **p = &obj->parent; !(*p)->IsKindOf(9); p = &obj->parent)
+            obj = *p;
+        m_bVisible = FLD(bool, obj, 0xB0);
+    } else
+        m_bVisible = true;
+}
+
+// FUNCTION: SH3CONTROLLERS 0x10013380
+void WaterReflection::AfterRender(sCamera *cam, Transform3D *tr, bool b)
+{
+    if (g_nWaterState & 1) {
+        sCamera::SetGlobalTransparencyFactor(1.0f);
+        sCamera::SetBlendFunction((BlendFunc)0, (BlendFunc)0);
+    }
+    if (g_nWaterState & 2) {
+        sCamera::EnableTexGen(2, 0, 2, (TexGenMode)4, 0, 0, 0);
+        for (int i = 0; i < ((sObject *)target)->geometry->numMaterials; i++) {
+            ((sObject *)target)->geometry->materials[i]->_unk_0xa7 = 0;
+            ((sObject *)target)->geometry->materials[i]->textures[2] = 0;
+        }
+    }
+}
+
+
+// FUNCTION: SH3CONTROLLERS 0x10013410
+int WaterReflection::Message(int msg, unsigned int a, unsigned int b)
+{
+    if (msg == 0) {
+        m_fClip = a ? m_fClipHeight : -1000.0f;
+        return 0;
+    }
+    if (msg == 1)
+        return a ? m_bRefraction : m_bReflection;
+    return 0;
+}
+
+// FUNCTION: SH3CONTROLLERS 0x10013490
+WaterReflection::WaterReflection(sRuntimeInstance **list, unsigned int id) : sRenderController(list)
+{
+    float *n = m_vNormal; n[0] = 0;
+    n[1] = 1.0f;
+    n[2] = 0;
+    m_fClip = 0;
+    m_b68 = false;
+    m_bReflection = true;
+    m_bRefraction = true;
+    m_bFrustumTest = true;
+    m_fClipHeight = 0;
+    m_fMinVisDim = 0.1f;
+    m_fMaxVisDim = 0.5f;
+    sRuntimeInstance *sea = (sRuntimeInstance *)id;
+    if (!sea || sea->ID[0] != 4 || sea->ID[1] != 1)
+        sea = 0;
+    m_pSea = sea;
+    m_pTexture = 0;
+}
+
+void VecScale(float *out, float *v, float s);   // BirdCtrl.cpp (0x100012e0)
+
+// FUNCTION: SH3CONTROLLERS 0x10013540
+bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
+{
+    g_nWaterState = 0;
+    if (!m_b68)
+        return false;
+    if (cam == sCamera::camlist)
+        return true;
+    sObject *obj = (sObject *)target;
+    unsigned int pass = FLD(unsigned int, cam, 8);
+    float l2 = tr->t[0] * tr->t[0] + tr->t[1] * tr->t[1] + tr->t[2] * tr->t[2] + 1e-05f;
+    int bits = 0x5F3485BD - (*(int *)&l2 >> 1);
+    float size = obj->geometry->radius * FLD(float, cam, 0xF0) * *(float *)&bits;
+    if (!pass) {
+        if (!m_bVisible)
+            g_nWaterState = 0;
+        if (size < m_fMinVisDim) {
+            g_nWaterState = 0;
+            return false;
+        }
+    }
+    float f = (size - m_fMinVisDim) * m_fScale;
+    if (f < 0.05f)
+        return false;
+    if (f < 1.0f) {
+        sCamera::SetGlobalTransparencyFactor(f);
+        sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
+        g_nWaterState |= 1;
+    }
+    if (!(m_fClip < -20.0f) && m_fClip != -20.0f) {
+        float planes[8];
+        planes[2] = 0;
+        planes[1] = 0;
+        planes[0] = 0;
+        planes[3] = 0;
+        VectorInverseRotate(*(float (*)[3])&planes[4], obj->world.m, m_vNormal);
+        VecScale(&planes[4], &planes[4], -1.0f);
+        planes[7] = (m_fClip - (m_vNormal[0] * obj->world.t[0] + m_vNormal[1] * obj->world.t[1] + m_vNormal[2] * obj->world.t[2])) + 0.5f;
+        if (m_pSea)
+            planes[7] -= ((WaveField *)((char *)m_pSea + SEA_WAVES_OFFSET))->GetHeight(obj->world.t[0], obj->world.t[2]);
+        sCamera::EnableTexGen(2, 2, 0, (TexGenMode)4, (Quat *)planes, 0, 0);
+        for (int i = 0; i < obj->geometry->numMaterials; i++) {
+            obj->geometry->materials[i]->_unk_0xa7 = 1;
+            obj->geometry->materials[i]->textures[2] = (sTexture *)m_pTexture;
+            obj->geometry->materials[i]->SetTexEnvFunction(2, (RGBAFunc)5, (RGBASource)0, (RGBASource)3,
+                (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0,
+                (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
+        }
+        g_nWaterState |= 2;
+    }
+    return true;
+}
+
+// Header (WaterReflection.h) and compiler-generated functions:
+// FUNCTION: SH3CONTROLLERS 0x10013210
+// WaterReflection::GetClassID (folded with WaterReflectionClass::GetClassID)
+// FUNCTION: SH3CONTROLLERS 0x10013290
+// WaterReflection::IsKindOf
+// FUNCTION: SH3CONTROLLERS 0x10013460
+// WaterReflection::Clone
+// FUNCTION: SH3CONTROLLERS 0x10013500
+// WaterReflection::`scalar deleting destructor'
+// FUNCTION: SH3CONTROLLERS 0x10013790
+// WaterReflectionClass::CreateInstance

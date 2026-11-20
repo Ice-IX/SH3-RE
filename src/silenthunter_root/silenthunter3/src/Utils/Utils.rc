@@ -1,0 +1,35 @@
+// Utils.rc - resources of Utils.dll: the MiniDumper report dialog (MiniDumper.cpp) and an
+// unused "Debug Info" dialog.  Compiled with rc.exe and cvtres (see re/layouts/utils.py).
+#include "resource.h"
+#include <windows.h>
+
+#ifndef IDC_STATIC
+#define IDC_STATIC (-1)
+#endif
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+#pragma code_page(1252)
+
+IDD_DEBUGINFO DIALOG  0, 0, 301, 223
+STYLE DS_SETFONT | DS_MODALFRAME | DS_SETFOREGROUND | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Debug Info"
+FONT 8, "MS Sans Serif"
+BEGIN
+    DEFPUSHBUTTON   "OK",IDOK,244,202,50,14
+    LISTBOX         IDC_DEBUGINFO,7,7,287,189,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_HSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Copy",IDCANCEL,7,202,50,14
+END
+
+IDD_CRASHREPORT DIALOGEX  0, 0, 237, 210
+STYLE DS_SETFONT | DS_MODALFRAME | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Crash report"
+FONT 8, "MS Shell Dlg", 400, 0, 0x1
+BEGIN
+    DEFPUSHBUTTON   "SEND",IDOK,7,189,50,14
+    PUSHBUTTON      "Save locally",IDCANCEL,180,189,50,14
+    EDITTEXT        IDC_COMMENTS,7,84,223,83,ES_AUTOHSCROLL
+    LTEXT           "The application has crashed. Sorry for the inconvenience. You can send along with the report a short comment that describes the situation when crashed happened. Also, you can edit the e-mail address where you want to send the report.",IDC_STATIC,7,7,223,36
+    LTEXT           "The report will be sent to the following e-mail address:",IDC_STATIC,7,47,175,9
+    EDITTEXT        IDC_EMAIL,7,58,223,10,ES_AUTOHSCROLL
+    LTEXT           "Version label is:",IDC_LABEL,7,172,223,8
+END

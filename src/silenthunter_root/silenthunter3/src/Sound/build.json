@@ -1,0 +1,17 @@
+{
+ "image": "sound",
+ "comment": "Sound.act (Steam copy == GWX): game TUs (__FILE__ .\\Playlist.cpp, .\\SdPlaylist.cpp, .\\Sound.cpp, .\\SoundFile.cpp, .\\SoundList.cpp, .\\SSource.cpp, .\\SMicrophone.cpp; headers sound\\Playlist.h, SMicrophone.h, SSource.h, SdPlaylist.h, SoundMgr.h included relative to the TUs) at 0x10001000-0x1000e804; the VC6-built Ogg Vorbis/EAX library code (Rich 10/8966 x21) and libogg's bitwise.c are third-party and stay blobs (re/layouts/sound.py).  Every game TU exists (re/docs/sound.md, fourth pass: Mp3Stream, Playlist, SdPlaylist, SMicrophone, Sound, SoundFile, SoundList, SoundMgr, SSource, SysMain; Placeholder.cpp is the from-source link's FITTED phantom caller).  The DirectX SDK include directory is for dsound.h (Sound.cpp, SoundFile.cpp).  Flags: plain /O2 (= /Ob2): SoundList's ??_G inlines the out-of-line ~SoundList (with /Ob1 it calls ??1).",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "SOUND_EXPORTS",
+  "PROPERTY_NOINLINE_CSTRPROP_CTOR"
+ ],
+ "includes": [
+  "E:\\tools\\dxsdk_2003\\Include"
+ ],
+ "source_prefix": ".\\"
+}

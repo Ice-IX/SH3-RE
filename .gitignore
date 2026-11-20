@@ -1,0 +1,43 @@
+# Whitelist: only source files are tracked. Original game binaries (GWX/, vanilla/),
+# analysis exports (re/analysis, ghidra_proj), patch data, build outputs and scratch stay out.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/docs/
+!/build.ps1
+!/build.cmd
+!/src/
+!/re/
+
+/re/*
+!/re/tools/
+!/re/tests/
+!/re/layouts/
+!/re/docs/
+
+# build outputs and caches anywhere
+build/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.obj
+*.lib
+*.exp
+*.exe
+*.dll
+*.act
+*.pdb
+*.pch
+*.idb
+*.ilk
+*.map
+*.res
+*.log
+*.bak
+*.orig
+*.zeroed
+*.wip*
+
+# agents' scratch copies inside the source tree (buildtus/recheck skip _ directories)
+/src/**/_*/

@@ -1,0 +1,8 @@
+{
+ "image": "sh3exe",
+ "comment": "Static-library piece C of sh3.exe (0x518100-0x519ff2): the sensors render controller and Data/Cfg/Sensors.cfg parameters. No __FILE__ strings, so the directory name 'Sensors' is an assumption. Flags as the Mission/SH3 game code: no /GS (0x519d00 has a 0x348-byte frame with char arrays and no __security_check_cookie), no /EHsc (0x519d00 has a local CIniFile with a destructor and no fs:[0] frame), /O2 (sAutoPointer ctor IAT slot cached in a register like the Mission code).",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": ["WIN32", "NDEBUG", "_WINDOWS"],
+ "includes": ["../../../lib/include", "../MessageNet/"],
+ "source_prefix": ".\\"
+}

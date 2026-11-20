@@ -1,0 +1,303 @@
+// Main.cpp -- WinMain, the window procedure and the frame loop of sh3.exe.
+#define KERNEL_DEFER_OPERATORS  // Kernel.h without operator new(size): Main.obj had none (Game.cpp's copy is the one kept)
+#include <winsock2.h>     // WSAStartup/WSACleanup are called through __imp_ (linked against wsock32.lib)
+#include <windows.h>
+#include <stdio.h>
+#include <float.h>
+inline unsigned RoundToUInt(float f) { f += 8388608.0f; return *(unsigned*)&f & 0x7fffff; }   // round(f) for 0 <= f < 2^23 (8388608.0f: Main.obj's first constant)
+#include "../Kernel/Kernel.h"
+inline void* __cdecl operator new(unsigned int size, char const* file, int line) { return EngAlloc(size, file, line); }
+inline void __cdecl operator delete(void* p) { EngFree(p); }
+#include "MPMaster.h"
+#include "input.h"
+#include "Timer.h"
+#include "Window.h"
+#include "Game.h"
+#ifndef WM_MOUSEWHEEL
+#define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
+#endif
+class CExeDir { public: CExeDir(); char m_path[512]; };   // the executable's directory; constructing it makes it the current directory
+static void IgnoreMessage(char*);
+// FUNCTION: SH3 0x00401690
+CExeDir::CExeDir()
+{
+    GetModuleFileNameA(NULL, m_path, sizeof(m_path));
+    char* sep = strrchr(m_path, '/');
+    if (sep || (sep = strrchr(m_path, '\\')) != NULL)
+        m_path[strlen(m_path) - strlen(sep) + 1] = '\0';
+    SetCurrentDirectoryA(m_path);
+}
+
+// Global names were chosen so that cl's hash-ordered .bss layout reproduces the
+// original addresses (see re/tools/sh3_bssorder.py); the real names are unknown.
+CWindow* g_Window;          // 0x543c10
+HINSTANCE g_Instance;       // 0x543c14
+bool g_bRecord;             // 0x543c18 sequence capture: every 4th frame to Sh3_Seq###_######.bmp
+bool g_bDisplayFps;         // 0x543c19 Ctrl+F8
+bool g_bActivated;          // 0x543c1a the application has the focus
+bool g_bFS;                 // 0x543c1b full screen (main.cfg [VIDEO] FullScreen)
+bool g_bCheat;              // 0x543c1c Ctrl+F1 toggle; nothing reads it
+// Dynamic initializers / atexit destructors (they sit at the end of .text):
+// FUNCTION: SH3 0x0051a250
+CExeDir g_ExeDir;
+// FUNCTION: SH3 0x0051a260
+// FUNCTION: SH3 0x0051bd90
+CGameInput g_GameInput;
+// FUNCTION: SH3 0x0051a280
+// FUNCTION: SH3 0x0051bdb0
+CIniFile g_MainCfg(NULL, false);
+void ShowEngineMessage(char* msg) { MessageBoxA(NULL, msg, "Engine Message", MB_OK); }   // unused (removed by /OPT:REF)
+// Writes the frame buffer to a 24-bit .bmp file (F11; every 4th frame while a
+// sequence capture runs).  The pixel data is written as returned by the engine
+// (GetScreenPixels delivers bottom-up RGB rows).
+// FUNCTION: SH3 0x004016f0
+void SaveScreenshot(const char* fileName)
+{
+    int width, height;
+    GetViewport(width, height);
+    BITMAPINFOHEADER info;
+    info.biSize = sizeof(info);
+    info.biWidth = width;
+    info.biHeight = height;
+    info.biPlanes = 1;
+    info.biBitCount = 0;
+    info.biCompression = 0;
+    info.biSizeImage = 0;
+    info.biXPelsPerMeter = 0;
+    info.biYPelsPerMeter = 0;
+    info.biClrUsed = 0;
+    info.biClrImportant = 0;
+    int pixels = width * height; void* data = EngAlloc(pixels * 4, __FILE__, __LINE__);
+    PixelFormat format = PixelFormat_RGB;
+    DataType type = DataType_UnsignedByte;
+    GetScreenPixels(0, 0, width, height, data, &format, &type);
+    if (format == PixelFormat_RGB) {
+        info.biBitCount = 24;
+        FILE* f = fopen(fileName, "wb");
+        if (f) {
+            BITMAPFILEHEADER header;
+            header.bfType = 'MB';
+            header.bfSize = pixels * 3 + 56;    // (sic: 2 more than the two headers)
+            header.bfReserved1 = 0; header.bfReserved2 = 0;
+            header.bfOffBits = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
+            fwrite(&header, 1, sizeof(header), f);
+            fwrite(&info, 1, sizeof(info), f);
+            fwrite(data, width, height * 3, f);
+            fclose(f);
+        }
+    }
+    EngFree(data);
+}
+
+// FUNCTION: SH3 0x00401830
+LRESULT CALLBACK MainWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+    switch (msg) {
+    case WM_ACTIVATEAPP:
+        g_GameInput.Init(); g_bActivated = wParam != 0; if (g_pGame) g_pGame->Activate(g_bActivated); break;
+    case WM_CLOSE:
+        if (g_pGame->CanClose()) { delete g_pGame; g_pGame = NULL; Close3DEngine(); delete g_Window; }
+        break;
+    case WM_DESTROY: PostQuitMessage(0); break;
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN:
+        g_GameInput.SetKey(wParam, 1.0f);
+        if (wParam == VK_F1 || wParam == VK_F4 || g_GameInput.keys[VK_CONTROL] != 0.0f) {
+            switch (wParam) {
+            case VK_F1: if (g_GameInput.keys[VK_CONTROL] != 0.0f) g_bCheat = !g_bCheat; break;
+            case VK_F4: return DefWindowProcA(hWnd, msg, wParam, lParam);    // Alt+F4
+            case VK_F8: g_bDisplayFps = !g_bDisplayFps; break;
+            case VK_F11: {                                                  // screenshot
+                SYSTEMTIME t; GetLocalTime(&t);
+                char name[128]; sprintf(name, "SH3Img@%u-%u-%u_%u.%u.%u_%u.bmp", t.wDay, t.wMonth, t.wYear, t.wHour,
+                        t.wMinute, t.wSecond, t.wMilliseconds);
+                SaveScreenshot(name); break; }
+            }
+        }
+        break;
+    case WM_CHAR: g_GameInput.PutChar(wParam); break;
+    case WM_KEYUP:
+    case WM_SYSKEYUP: g_GameInput.SetKey(wParam, 0.0f); break;
+    case WM_MOUSEWHEEL: if ((short)HIWORD(wParam) < 0) g_GameInput.m_wheel = -1.0f; else g_GameInput.m_wheel = 1.0f; break;
+    case WM_LBUTTONDBLCLK: g_GameInput.SetKey(6, 1.0f); break;
+    case WM_LBUTTONUP: g_GameInput.SetKey(VK_LBUTTON, 0.0f); break;
+    case WM_LBUTTONDOWN: g_GameInput.SetKey(VK_LBUTTON, 1.0f); break;
+    case WM_RBUTTONUP: g_GameInput.SetKey(VK_RBUTTON, 0.0f); break;
+    case WM_RBUTTONDOWN: g_GameInput.SetKey(VK_RBUTTON, 1.0f); break;
+    default: return DefWindowProcA(hWnd, msg, wParam, lParam);
+    }
+    return 0;
+}
+
+// Pumps the message queue and runs one frame.  Returns false on WM_QUIT.
+// FUNCTION: SH3 0x00401c10
+bool DoFrame()
+{
+    // FUNCTION: SH3 0x0051bdc0
+    static sMaterial s_fpsMaterial(0x50, 0, 0.0f, 0.0f, 0.0f, 0, NULL, NULL);
+    _controlfp(_PC_64, _MCW_PC);
+    memcpy(g_GameInput.prevKeys, g_GameInput.keys, sizeof(g_GameInput.keys));
+    MSG msg;
+    while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
+        if (msg.message == WM_QUIT) return false;
+        TranslateMessage(&msg); DispatchMessageA(&msg);
+    }
+    if (!g_bActivated) Sleep(15);  g_Timer.Update(0);   // channel 0 measures the frame
+    float dt = g_Timer.GetSeconds(0);
+    unsigned fps;
+    if (dt > 0.0f) {
+        fps = RoundToUInt(1.0f / dt);
+
+    } else fps = 0;
+    g_Timer.Reset(); g_Timer.Update(1);
+    if (dt <= 0.0f) dt = 1.0f / 60.0f; else if (dt > 1.0f / 6.0f) dt = 1.0f / 6.0f;   // frame time in seconds, at most 1/6 s per frame
+    if (g_bRecord) dt = 0.01f;   // a sequence capture runs on a fixed 100 Hz clock, whatever the real frame rate
+    if (g_bActivated) g_GameInput.Update(dt);
+    if (g_pGame) g_pGame->Update(dt, true);   // simulation + menus + rendering of one frame
+    sCamera* cam = sCamera::camlist;
+    if (cam && g_bDisplayFps) {
+        cam->BeginDrawPrimitive(&s_fpsMaterial, 4, false);
+        cam->DrawBitmap(475.0f, (float)cam->viewportBottom - cam->viewportTop, 60.0f, 12.0f, -1.0f, 1.0f, 1.0f, 1.0f,
+                        1.0f, 0.0f, 0.0f, 1.0f, 1.0f);
+        cam->EndDrawPrimitive();
+        char text[256]; sprintf(text, "%u FPS", fps);
+        cam->WriteText(478, cam->viewportBottom - cam->viewportTop - 10, -1, text, 0xffffffff, -1);
+    }
+    return true;
+}
+char g_szAppName[] = "SilentHunter3", g_szWndClass[] = "3D-Engine";    // 0x53b2b8, 0x53b2c8 (.data)
+// FUNCTION: SH3 0x00401e90
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd)
+{
+    static unsigned s_sequenceNo;
+    HANDLE mutex = CreateMutexA(NULL, FALSE, g_szAppName);
+    if (mutex && GetLastError() == ERROR_ALREADY_EXISTS) {
+        HWND other = FindWindowA(g_szWndClass, NULL); if (other) SetForegroundWindow(other);   // already running
+        return 0;
+    }
+    BOOL screenSaver;
+    SystemParametersInfoA(SPI_GETSCREENSAVEACTIVE, 0, &screenSaver, 0);
+    SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, FALSE, NULL, 0);
+    sInput::Input = &g_GameInput;
+    unsigned frame = 0, width = 0;
+    g_Instance = hInstance;
+    WORD startDirBuf[MAX_PATH / 2] = { 0 }; char* startDir = (char*)startDirBuf;   // (16-bit first store)
+    GetCurrentDirectoryA(MAX_PATH, startDir); SetCurrentDirectoryA(g_ExeDir.m_path);
+    CActLoader* actLoader = new (__FILE__, __LINE__) CActLoader;
+
+    // The .act plugins (DLLs in the game directory and its parent) are loaded before
+    // anything else and stay loaded until the game exits.
+    //
+    // Seed the engine's random generator from the performance counter.
+    LARGE_INTEGER counter;
+    QueryPerformanceCounter(&counter);
+    RandomSeed(counter.LowPart);
+
+    // "/<width>" on the command line: that resolution, sequence capture on, no FPS display
+    unsigned height;
+    if (*lpCmdLine == '/') {
+        sscanf(lpCmdLine, "/%u", &width);
+        g_bRecord = true;
+        g_bDisplayFps = false;
+    }
+    switch (width) {
+    case 320: height = 240; break;
+    case 640: height = 480; break;
+    case 768: height = 576; break;
+    case 800: height = 600; break;
+    default:
+        width = 1024;
+        height = 768;
+        break;
+    }
+
+    // main.cfg lives in the user's directory; the game's copy is the default.
+    // SetUserPath() establishes the per-user directory (FileManager.dll); the
+    // file is copied there only if it does not exist yet (bFailIfExists).
+    SetUserPath();
+    char cfgPath[1024];
+    sprintf(cfgPath, "%s\\data\\cfg\\main.cfg", GetUserPath());
+    // (keeps the user's settings across patches)
+
+
+
+
+    CopyFileA("data\\cfg\\main.cfg", cfgPath, TRUE);
+    g_MainCfg.CreateIniData(cfgPath);
+    GetGameplaySettings()->Init();
+    WriteMessage = IgnoreMessage;   // the engine's log output is discarded
+
+    // The window is created with the configured mode before the 3D engine starts;
+    // [VIDEO] FullScreen=Yes switches the display mode in CWindow::Create.
+
+    g_bFS = g_MainCfg.GetPrivateProfileYesNo("VIDEO", "FullScreen", false);
+    g_Window = new (__FILE__, __LINE__) CWindow(hInstance, MainWndProc, g_szAppName, g_szWndClass);
+    g_Window->Create(width, height, 32, g_bFS);
+
+    char logo[1024], intro[1024];
+    sprintf(logo, "data\\Movies\\Intro\\Logo.wmv");
+    sprintf(intro, "data\\Movies\\Intro\\Intro.wmv");
+    PlayIntro(logo, intro, hInstance, g_Window->m_hWnd);   // (Intro.dll; skippable)
+
+    // Init3DEngine(width, height, bpp, fullscreen, window, ?, ?)
+
+    // The engine renders into the window created above; on failure only the
+    // window is torn down and the cleanup below runs.
+
+
+
+    if (!Init3DEngine(width, height, 32, g_bFS, (int)g_Window->m_hWnd, true, 256)) {
+        MessageBoxA(g_Window->m_hWnd, "Can not initialize 3D engine", "Error", MB_OK);
+        delete g_Window;
+    } else {
+        if (g_MainCfg.GetPrivateProfileYesNo("VIDEO", "Synchronized", false))
+            SetSwapInterval(1);
+        WSADATA wsa;
+        WSAStartup(2, &wsa);
+        g_GameInput.m_hWnd = g_Window->m_hWnd;
+        // One frame is pumped before the game object exists (DoFrame skips it while
+        // g_pGame is NULL); the game then runs until WM_QUIT.
+        if (DoFrame()) {
+            new (__FILE__, __LINE__) CGame(width, height, g_Window->m_hWnd);    // sets g_pGame
+            while (DoFrame()) {
+                if (!g_pGame->TakeRestartRequest() && g_pGame->Idle() == 2)
+                    RequestQuit();
+                // Shift+F11 toggles the sequence capture
+                sInput* input = sInput::Input;
+                if (input->keys[VK_SHIFT] != 0.0f && input->keys[VK_F11] > input->prevKeys[VK_F11]) {
+                    if (g_bRecord) {
+                        g_bRecord = false;
+                    } else {
+                        if (MessageBoxA(NULL, "Do you want to start a sequence capture?", "Sequence capture",
+                                        MB_OKCANCEL) == IDOK)
+                            g_bRecord = true;
+                        if (g_bRecord) {
+                            ++s_sequenceNo;
+                            frame = 0;
+                        }
+                    }
+                }
+                if (g_bRecord && (frame++ & 3) == 0) {
+                    char name[256];
+                    sprintf(name, "Sh3_Seq%03u_%06u.bmp", s_sequenceNo, frame >> 2);
+                    SaveScreenshot(name);
+                }
+            }
+        }
+    }
+
+    if (GetMultiplayerMaster())
+        GetMultiplayerMaster()->Shutdown();
+    WSACleanup();
+    SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, screenSaver, NULL, 0);
+    delete actLoader;
+    if (mutex)
+        CloseHandle(mutex);
+    return 0;
+}
+
+
+// The engine's message hook is silenced (folded by /OPT:ICF with other empty functions).
+static void IgnoreMessage(char*)
+{
+}

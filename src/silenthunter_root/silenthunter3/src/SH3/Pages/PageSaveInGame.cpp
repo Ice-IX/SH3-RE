@@ -1,0 +1,489 @@
+#include "StdAfx.h"  // PageSaveInGame.cpp -- the "Page SaveInGame" menu page (0x46f190-0x4708bf): saving the
+// running game under a name (save directory of the career or SingleMissions, Replays).
+// TU and class names reconstructed.
+#include "PagesK_ext.h"
+#include "PageSaveInGame.h"
+#include "CareerUtils.h"
+#include "../MPMaster.h"
+#include <io.h>
+#include <direct.h>
+class CMisUnitsConfig { public: bool AreObjectivesComplete(); };   // CGameSim::m_7ec (Mission/MisUnitsConfig.h; 0x4b5d20 in MisEvTrigObj.cpp)
+// Characters allowed in a save name (.rdata 0x523830).
+const char g_SaveNameChars[] =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-"
+    "\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb"
+    "\xc7\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";
+
+// FUNCTION: SH3 0x0046f190
+CPageSaveInGame::CPageSaveInGame(MenuItem* parent, const char* name)
+    : MenuPage(parent, name, 0x1a000000)
+{
+    m_closeOnFadeOut = true;
+}
+
+// FUNCTION: SH3 0x0046f1d0
+void CPageSaveInGame::SaveScrollOrigin()
+{
+    for (int i = 0; i < 5; i++) {
+        m_slots[i] = (MenuButton*)FindByID(0x1a010001 + i, NULL, true);
+        if (m_slots[i])
+            m_slots[i]->m_124 = 13;
+    }
+    LinkMenuItemsV(5, true, m_slots[0], m_slots[1], m_slots[2], m_slots[3], m_slots[4]);
+    m_12c = FindByID(0x1a020000, NULL, false);
+    m_edit = (MenuEditBox*)FindByID(0x1a020008, NULL, false);
+    m_edit->SetText("");
+    m_edit->m_100 = (int)g_SaveNameChars;
+    MenuItem::SetFocus(m_edit, true);
+    m_edit->m_110 = false;
+    m_edit->m_maxLen = 10;
+    m_list = (MenuListBox*)FindByID(0x1a02000a, NULL, false);
+    m_128 = FindByID(0x1a02000c, NULL, false);
+    m_120 = (MenuButton*)FindByID(0x1a020009, NULL, false);
+    m_120->m_124 = 13;
+    m_934 = -1;
+    m_name[0] = 0;
+    MenuGroup::SaveScrollOrigin();
+}
+
+// FUNCTION: SH3 0x0046f320
+int CPageSaveInGame::ScanDir(const char* dir, const char* ext)
+{
+    int n = 0;
+    char pattern[MAX_PATH];
+    char base[0x100];
+    _finddata_t fd;
+    strcpy(pattern, dir);
+    strcat(pattern, "\\*.");
+    strcat(pattern, ext);
+    long h = _findfirst(pattern, &fd);
+    if (h == -1)
+        return 0;
+    do {
+        if (!(fd.attrib & _A_SUBDIR) && fd.name[0] != '.') {
+            char* dot = strrchr(fd.name, '.');
+            if (!dot)
+                base[0] = 0;
+            else {
+                strncpy(base, fd.name, dot - fd.name);
+                base[dot - fd.name] = 0;
+            }
+            strcpy(m_names[n], base);
+            m_list->AddItem(m_names[n]);
+            n++;
+        }
+    } while (_findnext(h, &fd) == 0);
+    _findclose(h);
+    return n;
+}
+
+// FUNCTION: SH3 0x0046f4c0
+void CPageSaveInGame::FillList(const char* ext)
+{
+    m_list->Clear();
+    if ((g_gameMode == 1 || g_gameMode == 7) && !strcmp(ext, "sav")) {
+        int cur = CareerK()->m_curPatrol;
+        int career = CareerK()->GetCurrentCareer();
+        CareerK()->GetSavedFilesPerPatrol(cur);
+        for (int i = 0; i < CareerK()->m_patrols[career][cur].m_nSaves; i++)
+            m_list->AddItem(CareerK()->m_patrols[career][cur].m_saves[i]);
+        if (m_934 == 2 || m_934 == 1 || m_934 == 3)
+            m_120->SetTextID(0x5ab);
+        else if (m_934 == 0)
+            m_120->SetTextID(0x5aa);
+    } else {
+        char dir[MAX_PATH];
+        if (!strcmp(ext, "sav"))
+            sprintf(dir, "%s\\SingleMissions", GetDataPath());
+        else
+            sprintf(dir, "%s\\Replays", GetDataPath());
+        ScanDir(dir, ext);
+        if (m_934 == 2 || m_934 == 1 || m_934 == 3)
+            m_120->SetTextID(0x5ab);
+        else if (m_934 == 0)
+            m_120->SetTextID(0x5aa);
+    }
+    m_list->SetSelection(m_list->m_numItems - 1);
+}
+
+// FUNCTION: SH3 0x0046f6c0
+void CPageSaveInGame::SetupDirs()
+{
+    WCHAR curBuf[MAX_PATH / 2] = {0};
+    char* cur = (char*)curBuf;
+    GetCurrentDirectoryA(MAX_PATH, cur);
+    if (g_gameMode != 1 && g_gameMode != 7) {
+        sprintf(m_saveDir, "%s/SingleMissions", GetDataPath());
+        if (_chdir(m_saveDir) == -1) {
+            _mkdir(m_saveDir);
+            _chdir(m_saveDir);
+        }
+    } else {
+        sprintf(m_saveDir, "%s/%d", GetPlayerPath(), ((CCareer*)g_pGame->m_sim->m_career)->m_curPatrol);
+        if (_chdir(m_saveDir) == -1) {
+            _mkdir(m_saveDir);
+            _chdir(m_saveDir);
+        }
+    }
+    _chdir(cur);
+    sprintf(m_replayDir, "%s/Replays", GetDataPath());
+    if (_chdir(m_replayDir) == -1) {
+        _mkdir(m_replayDir);
+        _chdir(m_replayDir);
+    }
+    _chdir(cur);
+}
+
+// FUNCTION: SH3 0x0046f7d0
+void CPageSaveInGame::Refresh()
+{
+    MenuPage::Refresh();
+    Show(false, 0, true);
+    m_state = 0;
+    Back();
+    m_edit->SetText("");
+    if (SH3Commands::IsContextActive("ModalMsg"))
+        SH3Commands::PopContext();
+    StopTime(false, false);
+}
+
+// FUNCTION: SH3 0x0046f830
+// (byte-identical; sh3match reports a reloc error only because it binds the referenced inline
+// MenuPage::Action copy to one of the STUB addresses)
+void CPageSaveInGame::Action(float dt)
+{
+    MenuPage::Action(dt);
+    if (m_state == 1) {
+        if (SH3Commands::IsContextActive("Pause"))
+            SH3Commands::PopContext();
+        g_MenuInput.ShowSystemCursor(false);
+    }
+}
+
+// Scalar deleting destructor (the destructor is an empty inline one; deferred under /Yu: it waits for the PCH operator delete):
+// FUNCTION: SH3 0x0046f880 CPageSaveInGame::`scalar deleting destructor'
+
+// FUNCTION: SH3 0x0046f8c0
+void CPageSaveInGame::QuitGame()
+{
+    m_12c->m_state = 0;
+    ShowGamePage(0x3d000000, false, 0.0f);
+    if (g_gameMode == 1 || g_gameMode == 7) {
+        g_pGame->m_sim->m_career->m_1fea58 = 0x4d;
+    } else {
+        ShowCursor(FALSE);
+        bool over = g_pGame->m_sim->m_career->m_1da484;
+        if (!over && ((bool (*)())IsCampaignOver)())
+            over = true;
+        g_pGame->m_sim->m_7ec->m_30 = ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->AreObjectivesComplete();
+        bool patrolOver = g_pGame->m_sim->m_career->Get1fea8c();
+        char text[256];
+        if (over) {
+            if (patrolOver) {
+                char* s = g_MenuStrings.GetString(0x236);
+                sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
+            } else if (!g_pGame->m_sim->m_7ec->m_30) {
+                char* s = g_MenuStrings.GetString(0x221);
+                sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
+            } else {
+                sprintf(text, "%s", g_MenuStrings.GetString(0x66));
+            }
+        } else {
+            char* s = g_MenuStrings.GetString(0x237);
+            sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
+        }
+        CGame::ResetObjects();
+        if (g_pExitPrompt_r3->Ask(0, text, 1) == 1)
+            return;
+        StopTime(false, false);
+        if (over && g_pGame->m_sim->m_7ec->m_30 && !patrolOver) {
+            g_pGame->m_sim->m_career->m_1fea58 = 0x4d;
+            g_pGame->m_sim->m_career->m_1feaca = false;
+        } else {
+            g_pGame->m_sim->m_career->m_1fea58 = 0x55;
+        }
+        ((char*)g_pGame->m_pageGame)[0x10c] = 0;
+    }
+    Refresh();
+    if (SH3Commands::IsContextActive("ModalMsg"))
+        SH3Commands::PopContext();
+    if (GetMultiplayerMaster()->GetMode() == 1)
+        SendCommand(0x1c, 0, 0, 0);
+    else
+        SendCommand(0x1b, 0, 0, 0);
+}
+
+// FUNCTION: SH3 0x0046fb70
+void CPageSaveInGame::FindSave(int* idx)
+{
+    int i;
+    for (i = 0; i < m_list->m_numItems; i++) {
+        if (!strcmpi(((CListBoxH*)m_list)->ItemAt(i), m_name)) {   // FITTED PCH inline (ItemAt, MenuStr below): defers FindSave..ShowDeleteResult past ??_G as in sh3.exe; same code
+            m_list->m_sel = i;
+            *idx = i;
+            break;
+        }
+    }
+    *idx = i;
+}
+
+// FUNCTION: SH3 0x0046fc00
+void CPageSaveInGame::LoadCrew(const char* file)
+{
+    int idx;
+    FindSave(&idx);
+    if (idx < m_list->m_numItems) {
+        CareerK()->LoadCrewFile(0, file);
+        ((CPageBarracks*)g_pGame->m_100)->ReloadOfficerFaces();
+    }
+}
+
+// FUNCTION: SH3 0x0046fc60
+int CPageSaveInGame::AddName(int askID)
+{
+    char buf[MAX_PATH];
+    int i;
+    for (i = 0; i < m_list->m_numItems; i++) {
+        sprintf(buf, "%s", m_list->m_items && m_list->m_items[i] ? m_list->m_items[i] : "");
+        if (!strcmpi(buf, m_name)) {
+            if (g_pExitPrompt_r3->Ask(0, MenuStr(askID), 1) == 1)
+                return 0;
+            break;
+        }
+    }
+    if (i == m_list->m_numItems) {
+        m_list->AddItem(m_name);
+        m_list->m_sel = m_list->m_numItems - 1;
+    }
+    return 1;
+}
+
+// FUNCTION: SH3 0x0046fd60
+void CPageSaveInGame::ResetAlpha()
+{
+    MenuPage::ResetAlpha();
+    g_MenuInput.RestoreModal();
+    Show(true, 0, true);
+    StopTime(true, false);
+    SetupDirs();
+    m_slots[2]->m_focusable = 1;
+    if (g_gameMode != 1 && g_gameMode != 7) {
+        m_slots[3]->m_state = 0;
+    } else {
+        m_slots[3]->m_state = 1;
+        bool over = g_pGame->m_sim->m_career->m_1da484;
+        if (!over && ((bool (*)())IsCampaignOver)())
+            over = true;
+        bool patrolOver = g_pGame->m_sim->m_career->Get1fea8c();
+        if (over && !patrolOver)
+            m_slots[2]->m_focusable = 1;
+        else
+            m_slots[2]->m_focusable = 0;
+    }
+    if (GetMultiplayerMaster()->GetMode() == 1)
+        m_slots[0]->m_state = 0;
+    else
+        m_slots[0]->m_state = 1;
+    if (!SH3Commands::IsContextActive("ModalMsg")) {
+        EnterContext("ModalMsg");
+        m_12c->m_state = 0;
+    } else {
+        m_12c->m_state = 0;
+    }
+}
+
+// FUNCTION: SH3 0x0046fed0
+int CPageSaveInGame::SaveReplay(bool msf)
+{
+    SSaveArgsK args;
+    char path[0x800];
+    args.dir = m_replayDir;
+    args.name = m_name;
+    INetState* st = GetMultiplayerMaster()->GetState();
+    if (msf) {
+        sprintf(path, "%s/%s.msf", args.dir, args.name);
+        if (st->GetWriter()->Write(g_LastMission, path))
+            return 0;
+    }
+    return st->Command(0x130, &args);
+}
+
+// FUNCTION: SH3 0x0046ffa0
+int CPageSaveInGame::SaveGame(bool msf)
+{
+    SSaveArgsK args;
+    char path[0x800];
+    args.dir = m_saveDir;
+    args.name = m_name;
+    INetState* st = GetMultiplayerMaster()->GetState();
+    if (msf) {
+        sprintf(path, "%s/%s.msf", args.dir, args.name);
+        if (st->GetWriter()->Write(g_LastMission, path))
+            return 0;
+    }
+    return st->Command(0x12f, &args);
+}
+
+// FUNCTION: SH3 0x00470070
+void CPageSaveInGame::ShowSaveResult(int ok)
+{
+    g_pExitPrompt_r3->ShowOK("", !ok ? MenuStr(0xbcf) : MenuStr(0xbce));
+}
+
+// FUNCTION: SH3 0x004700b0
+void CPageSaveInGame::ShowDeleteResult(int ok)
+{
+    g_pExitPrompt_r3->ShowOK("", !ok ? MenuStr(0xbd1) : MenuStr(0xbd0));
+}
+
+// FUNCTION: SH3 0x004700f0
+void CPageSaveInGame::SaveCareerGame(const char* crew)
+{
+    int cur = CareerK()->m_curPatrol;
+    int career = CareerK()->GetCurrentCareer();
+    int i;
+    for (i = 0; i < m_list->m_numItems; i++) {
+        char buf[0x20];
+        sprintf(buf, "%s", m_list->m_items && m_list->m_items[i] ? m_list->m_items[i] : "");
+        if (!strcmpi(buf, m_name)) {
+            if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x7a6), 1) == 1)
+                return;
+            break;
+        }
+    }
+    CareerK()->SaveCrewFile(0, crew);
+    if (i == m_list->m_numItems) {
+        m_list->AddItem(m_name);
+        strcpy(CareerK()->m_patrols[career][cur].m_saves[i], m_name);
+        CareerK()->m_patrols[career][cur].m_nSaves++;
+        m_list->m_sel = m_list->m_numItems - 1;
+    }
+    {
+        SSaveArgsK args;
+        args.dir = m_saveDir;
+        args.name = m_name;
+        INetState* st = GetMultiplayerMaster()->GetState();
+        g_pExitPrompt_r3->ShowOK("", !st->Command(0x12f, &args) ? g_MenuStrings.GetString(0xbcf) : g_MenuStrings.GetString(0xbce));
+    }
+}
+
+// FUNCTION: SH3 0x00470310 (the replay arm of case 3 leaves the switch with its own `break`: sh3.exe keeps that copy of the m_12c tail)
+int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
+{
+    char crew[0x400];
+    char buf[0x400];
+    CareerK()->GetCurrentCareer();
+    switch (msg) {
+    case BUTTON_RELEASED:
+        switch (id) {
+        case 0x1a010001:
+            m_edit->m_editing = false;
+            m_934 = 1;
+            m_edit->SetText("");
+            m_edit->SetText("");
+            MenuItem::SetFocus(m_edit, true);
+            FillList("sav");
+            m_12c->m_state = 1;
+            ShowGamePage(0x3d000000, false, 0.0f);
+            break;
+        case 0x1a010002:
+            Refresh();
+            break;
+        case 0x1a010003:
+            CareerK()->m_1da37c = false;
+            QuitGame();
+            break;
+        case 0x1a010004:
+            m_edit->m_editing = false;
+            m_934 = 2;
+            CareerK()->m_1da37c = true;
+            m_12c->m_state = 1;
+            FillList("sav");
+            ShowGamePage(0x3d000000, false, 0.0f);
+            break;
+        case 0x1a010005:
+            ShowGamePage(0x3d000000, true, 0.0f);
+            m_12c->m_state = 0;
+            break;
+        case 0x1a020009: {
+            strcpy(m_name, m_edit->m_text);
+            int len = strlen(m_name);
+            if (len != 0) {
+                sprintf(crew, "%s\\crew_config_%s.cfg", m_saveDir, m_name);
+                switch (m_934) {
+                case 3:
+                    if (!AddName(0x7ff))
+                        return MenuGroup::Message(msg, id, p);
+                    if (g_gameMode != 1 && g_gameMode != 7) {
+                        ShowDeleteResult(SaveReplay(true));
+                        m_12c->m_state = 0; break;
+                    } else {
+                        int cur = CareerK()->m_curPatrol;
+                        int career = CareerK()->GetCurrentCareer();
+                        SSaveDate date;
+                        date.m_year = CareerK()->m_patrols[career][cur].m_year;
+                        date.m_month = CareerK()->m_patrols[career][cur].m_month;
+                        date.m_day = CareerK()->m_patrols[career][cur].m_day;
+                        date.m_hour = CareerK()->m_patrols[career][cur].m_hour;
+                        date.m_minute = CareerK()->m_patrols[career][cur].m_minute;
+                        sprintf(buf, "%s/%s.dte", m_saveDir, m_name);
+                        date.Save(buf);
+                        ShowDeleteResult(SaveReplay(false));
+                        m_12c->m_state = 0;
+                    }
+                    break;
+                case 0:
+                    LoadCrew(crew);
+                    m_12c->m_state = 0;
+                    break;
+                case 1:
+                case 2:
+                    if (g_gameMode != 1 && g_gameMode != 7) {
+                        if (!AddName(0x7a6))
+                            return MenuGroup::Message(msg, id, p);
+                        CareerK()->SaveCrewFile(0, crew);
+                        ShowSaveResult(SaveGame(true));
+                    } else {
+                        SaveCareerGame(crew);
+                    }
+                    m_12c->m_state = 0;
+                    if (m_934 == 2)
+                        QuitGame();
+                    break;
+                }
+            } else {
+                g_pExitPrompt_r3->ShowOK(0, g_MenuStrings.GetString(0x6c2));
+                MenuItem::SetFocus(m_edit, true);
+            }
+            break;
+        }
+        }
+        break;
+    case LISTBOX_CURRENT_SELECTION_CHANGED:
+        if (id - 0x1a02000a == 0) {
+            strcpy(m_name, m_list->GetItem(m_list->m_sel));
+            m_edit->SetText(m_name);
+        }
+        break;
+    case EDITBOX_BEGINEDIT:
+        if (id == 0x1a020008)
+            m_930 = true;
+        break;
+    case EDITBOX_ENDEDIT:
+        if (id == 0x1a020008 && m_930) {
+            char text[0x20];
+            strcpy(text, m_edit->m_text);
+            int len = strlen(text);
+            if (len == 0) {
+                MenuItem::SetFocus(m_edit, true);
+                g_pExitPrompt_r3->ShowOK(0, g_MenuStrings.GetString(0x6c2));
+            } else {
+                m_930 = false;
+            }
+        }
+        break;
+    }
+    return MenuGroup::Message(msg, id, p);
+}
+
+typedef char size_check_CPageSaveInGame[sizeof(CPageSaveInGame) == 0x3c38 ? 1 : -1];

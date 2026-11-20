@@ -1,0 +1,570 @@
+// EventCamera.cpp - the event camera (EventCamera.act, __FILE__ .\EventCamera.cpp).
+// EngAlloc lines 46-51, 203, 265, 419 and 421 must stay.
+#include <string.h>
+#include <math.h>
+#include "EventCamera.h"
+#include "../FileManager/FileManager.h"
+#include "../Utils/Utils.h"
+// Definition order and the late inlines (Detach, OnHit, UpdateEnabled, ~EventProps) fix cl's emission order: re/docs/eventcamera.md.
+char s_szEventEnum[] = "enum {NONE = 0, TORPLAUNCH_LFT = 2, TORPLAUNCH_RGT, TORPEDOCRUISE, TORPEDOTARGET, TORPEDOIMPACT_FL, TORPEDOIMPACT_FR, TORPEDOIMPACT_BL, TORPEDOIMPACT_BR, DEPTHCHARGE, SHIPSINK, PLANETORPFIRE, PLANESINK, PLANEEXPLOSION, END_UNDERWATER, END_SURFACE, DEPTHCHARGES_LAUNCH}";
+
+// FUNCTION: EVENTCAMERA 0x10001000
+bool sCameraShake::IsActive() { return m_fTime != 0.0f; }
+// FUNCTION: EVENTCAMERA 0x10001020
+void Sub3(float *out, float *a, float *b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }
+// FUNCTION: EVENTCAMERA 0x10001050
+float Clamp(float lo, float hi, float v)
+{
+    if (v < lo)
+        return lo;
+    if (v > hi)
+        return hi;
+    return v;
+}
+
+//
+// Notified by the game (registered with the object at +0x818 of the root): hits.
+class IEventListener { public: virtual ~IEventListener() {}
+    virtual bool OnEvent(void *e) { return false; } virtual bool OnEvent2(void *e) { return false; } virtual bool OnEvent3(void *e) { return false; } };
+class CHitListener : public IEventListener { public: CEventCamera *m_pOwner;
+    CHitListener(CEventCamera *owner); virtual bool OnEvent(void *e); };
+static inline float Random01() { return (float)(Random32() * (1.0 / 4294967296.0)); }
+static inline float RandomRange(float lo, float hi)
+{
+    if (lo >= hi) return hi;
+    return (float)(Random01() * (double)(hi - lo)) + lo;
+}
+static inline int RandomSign() { return RandomRange(-1.0f, 1.0f) < 0.0f ? -1 : 1; }
+//
+//
+//
+//
+// FUNCTION: EVENTCAMERA 0x10001090
+EventPropsClass::EventPropsClass()
+{
+    ExportClass("EventProps", "EventProps User Data.", (RuntimeCategory)1002,
+        new(__FILE__, __LINE__) CCopyProp("Event", s_szEventEnum, "Event managed by these waypoints", (void *)0x18, 4,
+        new(__FILE__, __LINE__) CCopyProp("Priority", "int", "Priority (higher value -> higher priority)", (void *)0x1C, 4,
+        new(__FILE__, __LINE__) CCopyProp("IntrSamePrio", "enum{NO, YES, CONDITIONAL}", "Interrupt same priority (conditional=on same key)", (void *)0x20, 4,
+        new(__FILE__, __LINE__) CCopyProp("LifeTime", "float", "Event lifetime", (void *)0x24, 4,
+        new(__FILE__, __LINE__) CStrProp("WpCameraStart", "The name of the start waypoint for camera", (void *)0x28, 0x20,
+        new(__FILE__, __LINE__) CStrProp("WpTargetStart", "The name of the start waypoint for target", (void *)0x48, 0x20, 0)))))));
+}
+EventPropsClass g_EventPropsClass;
+__forceinline EventProps::EventProps(sRuntimeInstance **list) : sRuntimeInstance(list) { m_szTargetStart[0] = 0; m_szCameraStart[0] = 0; m_nEvent = 0; m_nIntrSamePrio = 0; m_fLifeTime = 10.0f; m_nPriority = 0x80; }
+// FUNCTION: EVENTCAMERA 0x100012a0
+bool EventProps::IsKindOf(unsigned int classID) { return classID == EVENTPROPS_CLASSID || sRuntimeInstance::IsKindOf(classID); }
+// FUNCTION: EVENTCAMERA 0x100012d0
+EventProps::EventProps(EventProps &other) : sRuntimeInstance(other)
+{
+    strcpy(m_szCameraStart, other.m_szCameraStart); strcpy(m_szTargetStart, other.m_szTargetStart);
+    m_fLifeTime = other.m_fLifeTime; m_nEvent = other.m_nEvent; m_nPriority = other.m_nPriority; m_nIntrSamePrio = other.m_nIntrSamePrio;
+}
+// FUNCTION: EVENTCAMERA 0x10001330
+sRuntimeClass *EventProps::GetRuntimeClass() { return &g_EventPropsClass; }
+// FUNCTION: EVENTCAMERA 0x10001340
+void ShakeAxis(Transform3D *tr, int axis, float phase, float amplitude)
+{
+    float sign = -1.0f;
+    if (!(phase < 0.0f)) sign = 1.0f; phase = phase * sign + 0.5f; int n = (int)floor((double)phase); float f = phase - n - 0.5f;
+    if (n & 1) f = -f; tr->Rotate(axis, sign * (f * amplitude), 1);
+}
+// FUNCTION: EVENTCAMERA 0x100013c0
+void sCameraShake::Apply(Transform3D &tr)
+{
+    if (m_fTime > 0.0f) {
+        float t = m_fTime / (m_fDuration * m_fFrequency); float a = (1.008f - t * t) * m_fMagnitude;
+        ShakeAxis(&tr, 0, m_fTime * m_fAxis[0], a); ShakeAxis(&tr, 1, m_fTime * m_fAxis[1], a); ShakeAxis(&tr, 2, m_fTime * m_fAxis[2], a);
+    }
+}
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+// FUNCTION: EVENTCAMERA 0x10001440
+void sCameraShake::Start(float magnitude, float frequency, float duration)
+{
+    m_fTime = 0.001f; m_fMagnitude = RandomRange(magnitude * 0.8f, magnitude * 1.2f);
+    m_fFrequency = RandomRange(frequency * 0.8f, frequency * 1.2f); m_fDuration = RandomRange(duration * 0.8f, duration * 1.2f);
+    int s = RandomSign(); m_fAxis[0] = RandomRange(0.4f, 0.6f) * s;
+    s = RandomSign(); m_fAxis[1] = RandomRange(0.8f, 1.0f) * s;
+    s = RandomSign(); m_fAxis[2] = RandomRange(0.35f, 0.5f) * s;
+}
+// FUNCTION: EVENTCAMERA 0x100016c0
+void sCameraShake::Update(float dt)
+{
+    if (m_fTime > 0.0f) {
+        m_fTime += dt * m_fFrequency;
+        if (m_fTime > m_fDuration * m_fFrequency) m_fTime = 0;
+    }
+}
+// ---------------------------------------------------------------------------------------
+// How the event camera works (CEventCamera, below)
+//
+// Setup (constructor): two private objects, m_Camera (moved along the camera path; it gets a
+// "TerrainCollider" so the camera does not go through terrain) and m_Target (the view: it
+// copies m_Camera's world transform each frame, plus the shake).  Each gets a "CameraParams"
+// (view angle 2 * atan(0.5) = about 53 degrees, near 0.1, far 10000, exterior environment).
+// The torpedo-impact effect values come from data/cfg/EventCamera.cfg, section
+// [TorpedoImpact]: ShakeMagnitude (0.03), ShakeFrequency (30), ShakeDuration (2 s),
+// BlurIntensity (1, clamped to 0..1), BlurDuration (2 s).
+//
+// First Action: finds "EventCamera_Waypoints" in the scene and indexes its children by their
+// EventProps event number, and registers a hit listener with the game.
+//
+// Starting event N (StartEvent): ignored while the option is off, or if no waypoint object
+// exists for N.  If an event is running, a new one replaces it only with a higher Priority
+// (a running depth-charge event that receives another depth charge just has its lifetime
+// renewed).  GetEventSetup decides which objects the camera and target paths are attached
+// to (event 1: the player's boat, left/right tube from the torpedo's side; event 5: the
+// torpedo itself; event 10: the destination object; otherwise camera on the source, target
+// on the destination).  A FollowPath controller (CameraBehavior.act) then runs m_Camera from
+// WpCameraStart with WpTargetStart as its look-at path, and auto pointers watch the two
+// objects so the event stops when one of them disappears.
+//
+// Each frame (Action): LifeTime counts down (0 -> stop), the blur time and the shake run
+// down, the camera path is advanced and the view transform is updated.
+//
+// The game reads the result through the messages (EventCamera.h): -100 to place its render
+// camera, -95 for the blur amount, -94 for the caption ("Torpedo Impact Front Left", ...).
+//
+// Camera shake (sCameraShake): a triangle-wave rotation about each axis with random signs
+// and weights (X 0.4..0.6, Y 0.8..1.0, Z 0.35..0.5); magnitude, frequency and duration are
+// randomized by +-20%; the amplitude decays as (1.008 - t^2) over the duration.
+//
+// (The comment lines of this block are line-number padding: the EngAlloc calls on lines 203,
+// 265, 419 and 421 must keep their original __LINE__ values.)
+// ---------------------------------------------------------------------------------------
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+//
+__forceinline void Detach(sObject *obj, sObject *parent);   // defined after StartEvent
+inline CEventCameraClass::CEventCameraClass()
+    { ExportClass("EventCamera", "EventCamera Action Controller.", (RuntimeCategory)0, 0); }
+
+// FUNCTION: EVENTCAMERA 0x10002470
+CEventCamera::CEventCamera(sRuntimeInstance **list, sObject *root)
+    : sController(list), m_Camera(0, 0, 0), m_Target(0, 0, 0)
+{
+    m_pRoot = root; m_pWaypoints = 0;
+    memset(m_pEventWaypoint, 0, sizeof(m_pEventWaypoint));   // no event waypoints yet
+
+    m_pTargetStart = 0;
+    m_pCameraStart = 0;
+    m_pWaypoint = 0;
+    m_fLifeTime = 0;
+    m_fBlurTime = 0;
+    m_fBlurIntensity = 0;
+    m_bEnabled = false;
+    m_bInitialized = false;
+    m_bActive = false;
+    m_Camera.refcount++;
+    m_Camera.name = new(__FILE__, __LINE__) char[16];
+    if (m_Camera.name) strcpy(m_Camera.name, "EventCamera");
+    m_pTargetObj = 0;
+    m_pCameraObj = 0;
+    m_nPriority = 0;
+    m_nEvent = 0;
+    m_nUnused = 0;
+    sRuntimeInstance *params = sRuntimeClass::Create("CameraParams", &m_Target.subObjects, 0, 0);
+    if (params) {
+        float fov = ((float)atan(0.5) + (float)atan(0.5)) * 57.295784f;
+        *(float *)((char *)params + 0x44) = 0.099999994f;
+        *(float *)((char *)params + 0x48) = 10000.0f;
+        *(int *)((char *)params + 0x50) = 3;
+        *(float *)((char *)params + 0x40) = fov;
+        params = sRuntimeClass::Create("CameraParams", &m_Camera.subObjects, 0, 0);
+        *(float *)((char *)params + 0x40) = fov;
+        *(float *)((char *)params + 0x44) = 0.099999994f;
+        *(float *)((char *)params + 0x48) = 10000.0f;
+        *(int *)((char *)params + 0x50) = 3;
+        *((char *)params + 0x4C) = 1;
+    }
+    sController *collider = (sController *)sRuntimeClass::Create("TerrainCollider", (sRuntimeInstance **)&m_Camera.controllers, (unsigned int)m_pRoot, 0);
+    if (collider) {
+        *(float *)((char *)collider + 0x5C) = 0.1f;
+        *(CEventCamera **)((char *)collider + 0x60) = this;
+        *(int *)((char *)collider + 0x64) = -91;
+        collider->Message(0xFACB8AF1, 4, 0);
+        collider->Assign(&m_Camera, 0, 0);
+        collider->Reset();
+    }
+    for (int j = 0; j < MAX_EVENTS; j++)
+        m_szEvent[j][0] = 0;
+    strcpy(m_szEvent[0], "None");
+    strcpy(m_szEvent[1], "Torpedo Launch");
+    strcpy(m_szEvent[2], "Torpedo Launch Left");
+    strcpy(m_szEvent[3], "Torpedo Launch Right");
+    strcpy(m_szEvent[4], "Torpedo Cruise");
+    strcpy(m_szEvent[5], "Torpedo Target");
+    strcpy(m_szEvent[6], "Torpedo Impact Front Left");
+    strcpy(m_szEvent[7], "Torpedo Impact Front Right");
+    strcpy(m_szEvent[8], "Torpedo Impact Rear Left");
+    strcpy(m_szEvent[9], "Torpedo Impact Rear Right");
+    strcpy(m_szEvent[10], "Depth Charges");
+    strcpy(m_szEvent[11], "Ship Sink");
+    strcpy(m_szEvent[12], "Plane Firing Torpedo");
+    strcpy(m_szEvent[13], "Plane Sink");
+    strcpy(m_szEvent[14], "Plane Explosion");
+    strcpy(m_szEvent[15], "End Mission Underwater");
+    strcpy(m_szEvent[16], "End Mission Surface");
+    strcpy(m_szEvent[17], "Depth Charges Launch");
+    CIniFile ini("data/cfg/EventCamera.cfg", false);
+    m_fShakeMagnitude = ini.GetPrivateProfileFloat("TorpedoImpact", "ShakeMagnitude", 0.03f);
+    m_fShakeFrequency = ini.GetPrivateProfileFloat("TorpedoImpact", "ShakeFrequency", 30.0f);
+    m_fShakeDuration = ini.GetPrivateProfileFloat("TorpedoImpact", "ShakeDuration", 2.0f);
+    float blur = ini.GetPrivateProfileFloat("TorpedoImpact", "BlurIntensity", 1.0f);
+    if (blur < 0.0f)
+        blur = 0.0f;
+    else if (blur > 1.0f)
+        blur = 1.0f;
+    m_fBlurIntensityCfg = blur;
+    m_fBlurDuration = ini.GetPrivateProfileFloat("TorpedoImpact", "BlurDuration", 2.0f);
+    UpdateEnabled();
+    m_pListener = new(__FILE__, __LINE__) CHitListener(this);
+}
+// FUNCTION: EVENTCAMERA 0x10001710
+CEventCamera::~CEventCamera()
+{
+    if (m_pCameraStart) m_pCameraStart->DeleteMe(); if (m_pTargetStart) m_pTargetStart->DeleteMe();
+    if (m_pRoot && m_Camera.parent == m_pRoot) m_pRoot->RemoveChild(&m_Camera, false, false);
+    if (m_pCameraObj) delete m_pCameraObj; if (m_pTargetObj) delete m_pTargetObj; if (m_pListener) delete m_pListener;
+}
+// FUNCTION: EVENTCAMERA 0x100017a0
+bool CEventCamera::IsKindOf(unsigned int classID) { return classID == EVENTCAMERA_CLASSID || sController::IsKindOf(classID); }
+CEventCameraClass g_EventCameraClass;
+// FUNCTION: EVENTCAMERA 0x100017d0
+sRuntimeClass *CEventCamera::GetRuntimeClass() { return &g_EventCameraClass; }
+// FUNCTION: EVENTCAMERA 0x100017e0
+sObject *FindChild(sObject *parent, char *name)
+    { sStdNameFinder finder(name); return parent->child ? parent->child->HierarchySweep(&finder, 0, 2) : 0; }
+// FUNCTION: EVENTCAMERA 0x10001840
+void Attach(sObject *obj, sObject *parent, int ref, Transform3D *tr)
+{
+    if (obj) {
+        obj->ChangeParent(parent, true);
+        if (tr) obj->local = *tr;
+        else obj->local.Init(true, true); obj->local.flag = true; obj->UpdateMatrix(1); obj->refcount += ref;
+    }
+}
+// FUNCTION: EVENTCAMERA 0x100018a0
+bool CEventCamera::GetEventSetup(int *event, sObject *src, sObject *dst, sObject **camParent, sObject **tgtParent, Transform3D *camTr, Transform3D *tgtTr)
+{
+    static Transform3D identity(true);
+    switch (*event) {
+    case 1: {
+        sObject *player = *(sObject **)((char *)m_pRoot + 0x7F8); *camParent = player; *tgtParent = player; *event = src->local.t[0] <= 0.0f ? 2 : 3;
+        *tgtTr = identity; *camTr = *tgtTr;
+        if (src->local.t[2] <= 0.0f) { camTr->t[2] -= 1.0f; camTr->Rotate(1, 3.1415925f, 1); }
+        return true;
+    }
+    case 5:
+        *camParent = src; *tgtParent = src; *tgtTr = identity; *camTr = *tgtTr;
+        if (dst) camTr->m[0][0] = -1.0f;
+        return true;
+    case 10: *camParent = dst; *tgtParent = dst; *tgtTr = identity; *camTr = *tgtTr; return true;
+    default: *camParent = src; *tgtParent = dst; break;
+    }
+    *tgtTr = identity; *camTr = *tgtTr;
+    return true;
+}
+//
+//
+//
+//
+//
+// FUNCTION: EVENTCAMERA 0x10002a50
+void CEventCamera::Action(float dt)
+{
+    if (!m_pRoot->IsKindOf(0x775ABC28)) return;
+    if (!m_bInitialized) {
+        m_pWaypoints = FindChild(*(sObject **)((char *)m_pRoot + 0xB4), "EventCamera_Waypoints");
+        if (m_pWaypoints) {
+            for (sObject *o = m_pWaypoints->child; o; o = o->sibling) {
+                EventProps *props = (EventProps *)o->subObjects->FindByID(0, EVENTPROPS_CLASSID, 0);
+                if (props && props->m_nEvent > 0 && props->m_nEvent < MAX_EVENTS) m_pEventWaypoint[props->m_nEvent] = o;
+            }
+        }
+        if (m_pListener) {
+            sVirtual *game = *(sVirtual **)((char *)m_pRoot + 0x818);
+            if (game) {
+                IEventListener *reg = (IEventListener *)game->Message(0x095BC8D4, 0, 0);
+                if (reg)
+                    reg->OnEvent(m_pListener);
+            }
+        }
+        m_bInitialized = true;
+        return;
+    }
+    if (!m_pWaypoints) return;
+    if (!m_Camera.parent)
+        m_pRoot->AddChild(&m_Camera);
+    if (m_fLifeTime > 0.0f && (m_fLifeTime -= dt) < 0.0f)
+        StartEvent(MSG_EVENT_STOP, 0, 0);
+    if (m_fBlurTime > 0.0f)
+        m_fBlurTime -= dt;
+    m_Shake.Update(dt);
+    m_Camera.Action(0.0001f);
+    m_Target.world = m_Camera.world;
+    m_Shake.Apply(m_Target.world);
+}
+// FUNCTION: EVENTCAMERA 0x10001b50
+void CEventCamera::StartEvent(int event, sObject *src, sObject *dst)
+{
+    if (event == MSG_EVENT_STOP && m_bActive) {
+        sController *ctl = (sController *)((sRuntimeInstance *)m_Camera._unk_0xa0)->FindByID(0, 0x1FEABC00, 0);
+        if (ctl) {
+            ctl->Stop(); delete ctl;
+        }
+        if (m_pWaypoint) {
+            Detach(m_pCameraStart, m_pWaypoint);
+            Detach(m_pTargetStart, m_pWaypoint);
+            //
+            //
+            //
+            //
+            //
+            //
+            //
+            //
+            m_pTargetStart = 0; m_pCameraStart = 0;
+            m_pWaypoint = 0;
+        }
+        if (m_pCameraObj) {
+            delete m_pCameraObj; m_pCameraObj = 0;
+        }
+        if (m_pTargetObj) {
+            delete m_pTargetObj; m_pTargetObj = 0;
+        }
+        m_nPriority = 0; m_nEvent = 0;
+        m_bActive = false;
+        return;
+    }
+    if (!m_bEnabled || event < 0 || event >= MAX_EVENTS) return;
+    sObject *camParent = 0; sObject *tgtParent = 0;
+    Transform3D camTr(false); Transform3D tgtTr(false);
+    if (!GetEventSetup(&event, src, dst, &camParent, &tgtParent, &camTr, &tgtTr)) return;
+    if (!m_pEventWaypoint[event]) return;
+    EventProps *props = (EventProps *)m_pEventWaypoint[event]->subObjects->FindByID(0, EVENTPROPS_CLASSID, 0);
+    if (m_bActive) {
+        if (m_nEvent == 10 && props->m_nEvent == 10)
+            m_fLifeTime = props->m_fLifeTime;
+        if (props->m_nPriority <= m_nPriority)
+            return;
+        StartEvent(MSG_EVENT_STOP, 0, 0);
+    }
+    m_pWaypoint = m_pEventWaypoint[event];
+    m_pTargetStart = 0;
+    m_pCameraStart = 0;
+    m_nPriority = props->m_nPriority;
+    m_nEvent = props->m_nEvent;
+    m_fLifeTime = props->m_fLifeTime;
+    for (sObject *o = m_pWaypoint->child; o; o = o->sibling) {
+        if (!m_pCameraStart && FindChild(o, props->m_szCameraStart))
+            m_pCameraStart = o;
+        if (!m_pTargetStart && FindChild(o, props->m_szTargetStart))
+            m_pTargetStart = o;
+    }
+    Attach(m_pCameraStart, camParent, 1, &camTr);
+    Attach(m_pTargetStart, tgtParent, 1, &tgtTr);
+    sController *path = (sController *)sRuntimeClass::Create("FollowPath", (sRuntimeInstance **)&m_Camera._unk_0xa0, (unsigned int)m_pRoot, 0);
+    if (path) {
+        path->Assign(&m_Camera, 0, 0);
+        path->Reset();
+        strcpy((char *)path + 0x44, props->m_szCameraStart);
+        strcpy((char *)path + 0x64, props->m_szTargetStart);
+        path->Action(0);
+    }
+    m_pCameraObj = new(__FILE__, __LINE__) sAutoPointer;
+    m_pCameraObj->Assign(camParent, 0, this, MSG_EVENT_STOP);
+    m_pTargetObj = new(__FILE__, __LINE__) sAutoPointer;
+    m_pTargetObj->Assign(tgtParent, 0, this, MSG_EVENT_STOP);
+    sController *ctl = utl::FindCtl(&m_Camera, 0xCA406B0B, false);
+    if (ctl)
+        ctl->Reset();
+    m_bActive = true;
+}
+// Puts a start waypoint back below its waypoint object (inlined into StartEvent, which it defers).
+__forceinline void Detach(sObject *obj, sObject *parent)
+{
+    if (obj) { obj->ChangeParent(parent, true); obj->local.Init(true, true); obj->local.flag = true; obj->UpdateMatrix(1); obj->refcount--; }
+}
+// FUNCTION: EVENTCAMERA 0x10001f50
+int CEventCamera::Message(int msg, unsigned int p1, unsigned int p2)
+{
+    switch (msg) {
+    case -98:
+        UpdateEnabled();
+        return m_bActive;
+    case -96:
+        UpdateEnabled();
+        return (int)&m_Target;
+    case -95: {
+        if (!p1) return 0;
+        UpdateEnabled(); memset((void *)p1, 0, 12);
+        float *blur = (float *)p1; sRefTarget **obj = (sRefTarget **)p1;
+        blur[0] = Clamp(0.0f, 1.0f, m_fBlurIntensity / m_fBlurDuration * m_fBlurTime); obj[1] = m_pCameraObj ? m_pCameraObj->Get() : 0;
+        obj[2] = m_pTargetObj ? m_pTargetObj->Get() : 0;
+        return 0;
+    }
+    case -94:
+        UpdateEnabled();
+        if (p1) strcpy((char *)p1, m_szEvent[m_nEvent]);
+        if (p2) *(float *)p2 = m_fLifeTime;
+        return m_nEvent;
+    case -99:
+        UpdateEnabled();
+    default:
+        if (!m_pWaypoints) return 0;
+        break;
+    case -91: {
+        if (m_nEvent != 15 && m_nEvent != 16) return 0;
+        sController *ctl = utl::FindCtl(&m_Camera, 0x1FEABC00, false);
+        if (ctl) { ctl->Stop(); return 0; }
+        return Message(MSG_EVENT_STOP, 0, 0);
+    }
+    }
+//
+//
+    switch (msg) {
+    case -100:
+        UpdateEnabled();
+        if (m_bActive) {
+            sObject *cam = p1 ? (sObject *)p1 : sCamera::camlist; cam->world = m_Target.world;
+            return 0;
+        }
+        break;
+    case -93:
+        UpdateEnabled();
+        if ((m_nEvent == 2 || m_nEvent == 3) && p1) {
+            sObject *o = (sObject *)p1; float dx = o->world.t[0] - m_Camera.world.t[0];
+            float dy = o->world.t[1] - m_Camera.world.t[1]; float dz = o->world.t[2] - m_Camera.world.t[2];
+            if (dx * dx + dy * dy + dz * dz < 0.36f && !m_Shake.IsActive()) {
+                m_Shake.Start(0.04f, 3.0f, 3.0f);
+                return 0;
+            }
+        }
+        break;
+    case -92:
+        UpdateEnabled(); OnHit((sObject *)p1);
+        return 0;
+    case MSG_EVENT_STOP:
+    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
+    case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: {
+#define PLAYER (*(sObject **)((char *)m_pRoot + 0x7F8))
+        UpdateEnabled(); StartEvent(msg, (sObject *)p1, (sObject *)p2);
+        if (!PLAYER || !m_pCameraObj) return 0;
+        float d[3]; sObject *obj = (sObject *)m_pCameraObj->Get();
+        if (obj) {
+            Sub3(d, PLAYER->local.t, obj->local.t);
+            if (Normalize(d, d) * 10.0f > GetGameplaySettings()->_unk_0x9c - 2000.0f) {
+                StartEvent(MSG_EVENT_STOP, 0, 0);
+                break;
+            }
+        }
+        if (!m_pTargetObj) return 0;
+        obj = (sObject *)m_pTargetObj->Get();
+        if (!obj) return 0;
+        Sub3(d, PLAYER->local.t, obj->local.t);
+        if (Normalize(d, d) * 10.0f > GetGameplaySettings()->_unk_0x9c - 2000.0f)
+            StartEvent(MSG_EVENT_STOP, 0, 0);
+        break;
+    }
+    }
+    return 0;
+}
+inline CHitListener::CHitListener(CEventCamera *owner) { m_pOwner = owner; }
+// FUNCTION: EVENTCAMERA 0x10002420
+bool CHitListener::OnEvent(void *e)
+{
+    CEventCamera *ec = m_pOwner;
+    if (ec && ec->m_bActive && ec->m_nEvent == 5 && *(sObject **)((char *)e + 0x44) && (*(sObject **)((char *)e + 0x44))->IsKindOf(0x2F39AE75))
+        ec->OnHit((*(sObject **)((char *)e + 0x44))->parent);
+    return false;
+}
+//
+//
+// FUNCTION: EVENTCAMERA 0x100019f0
+void CEventCamera::OnHit(sObject *obj)
+{
+    if (obj && m_pTargetObj && obj == m_pTargetObj->Get()) { m_Shake.Start(m_fShakeMagnitude, m_fShakeFrequency, m_fShakeDuration); m_fBlurTime = m_fBlurDuration; m_fBlurIntensity = m_fBlurIntensityCfg; }
+}
+__forceinline void CEventCamera::UpdateEnabled() { m_bEnabled = GetGameplaySettings()->m_bSwitch[12] == 0; }
+inline EventProps::~EventProps() {}
+
+// Header (EventCamera.h, TRuntime.h) and compiler-generated functions:
+// FUNCTION: EVENTCAMERA 0x10001080
+// IEventListener::OnEvent (folded with OnEvent2/OnEvent3)
+// FUNCTION: EVENTCAMERA 0x10001250
+// CCopyProp::`scalar deleting destructor' (local)
+// FUNCTION: EVENTCAMERA 0x10001270
+// CStrProp::`scalar deleting destructor' (local)
+// FUNCTION: EVENTCAMERA 0x10001290
+// EventProps::GetClassID (folded with EventPropsClass::GetClassID)
+// FUNCTION: EVENTCAMERA 0x10001700
+// CEventCamera::GetClassID (folded with CEventCameraClass::GetClassID)
+// FUNCTION: EVENTCAMERA 0x10001a50
+// EventProps::Clone
+// FUNCTION: EVENTCAMERA 0x10001a80
+// EventPropsClass::CreateInstance
+// FUNCTION: EVENTCAMERA 0x10001ae0
+// EventProps::`scalar deleting destructor'
+// FUNCTION: EVENTCAMERA 0x10001b10
+// IEventListener::`scalar deleting destructor' (folded with CHitListener's)
+// FUNCTION: EVENTCAMERA 0x10001b30
+// CEventCamera::`scalar deleting destructor'
+// FUNCTION: EVENTCAMERA 0x10001f30
+// sAutoPointer::`scalar deleting destructor' (local)
+// FUNCTION: EVENTCAMERA 0x10002be0
+// CEventCameraClass::CreateInstance
+// FUNCTION: EVENTCAMERA 0x10002c70
+// CRuntimeProps-derived `scalar deleting destructor' (EventPropsClass, CEventCameraClass, the RuntimeClasses)
+// FUNCTION: EVENTCAMERA 0x10003de0
+// dynamic initializer of g_EventPropsClass
+// FUNCTION: EVENTCAMERA 0x10003e00
+// dynamic initializer of EventCameraClass
+// FUNCTION: EVENTCAMERA 0x10003f80
+// atexit destructor thunk of g_EventPropsClass
+// FUNCTION: EVENTCAMERA 0x10003f90
+// atexit destructor thunk of EventCameraClass

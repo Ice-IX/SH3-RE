@@ -1,0 +1,49 @@
+// GSLobbyInfo.h - the 0x1d8-byte record of the game-service library (GSLobbyInfo.cpp, 0x100442a0-0x10044398;
+// vftable 0x10054f68), shared with the lobby message handler (GSLobbyMsgs.cpp) and the ubi.com lobby
+// (GameLobbyRemote.cpp).  FITTED: the header and every name in it.  The includer declares CGSItemBase first
+// (GSItem.h, or GSTask.h's view of the same class).
+#ifndef GSLOBBYINFO_H
+#define GSLOBBYINFO_H
+
+struct SGSLobbyEntry
+{
+    short m_nId;                // +0x00
+    bool  m_bFlag;              // +0x02
+    char  m_Name[0x11];         // +0x03
+};
+
+class CGSLobbyInfo : public CGSItemBase
+{
+public:
+    int            m_n1C;           // +0x1C
+    char           m_Host[0x10];    // +0x20
+    bool           m_b30;           // +0x30
+    char           m_Addr[0x11];    // +0x31
+    short          m_n42;           // +0x42
+    int            m_n44;           // +0x44
+    bool           m_b48;           // +0x48
+    bool           m_b49;           // +0x49
+    short          m_n4A;           // +0x4A
+    int            m_n4C;           // +0x4C
+    int            m_n50;           // +0x50
+    int            m_n54;           // +0x54
+    int            m_n58;           // +0x58
+    char           m_Key[0x11];     // +0x5C
+    bool           m_b6D;           // +0x6D
+    bool           m_b6E;           // +0x6E
+    int            m_n70;           // +0x70
+    int            m_n74;           // +0x74
+    char           m_Game[0x21];    // +0x78
+    char           m_Info[0x80];    // +0x99
+    char           m_Pass[0x11];    // +0x119
+    int            m_n12C;          // +0x12C
+    int            m_n130;          // +0x130
+    SGSLobbyEntry  m_Entries[8];    // +0x134
+    short          m_n1D4;          // +0x1D4
+
+    CGSLobbyInfo();
+    virtual ~CGSLobbyInfo();
+    void Clear();
+};
+
+#endif

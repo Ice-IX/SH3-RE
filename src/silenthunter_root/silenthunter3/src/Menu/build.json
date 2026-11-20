@@ -1,0 +1,19 @@
+{
+ "image": "sh3exe",
+ "comment": "sh3.exe 0x490820-0x4b26b0: the menu/GUI library (radio reports, loading page, SM sound actions, save messages, menu control factories, map grid, gui dials, unit picker, navigation map + tools, menu commands, periscope page/view, gun sight, list-model control). Project dir 'Menu' from the __FILE__ string '../Menu\\Gui\\Dials.h' (0x528e88): /I ../Menu + #include \"Gui\\Dials.h\" from a TU that is not itself in Menu/ (Gui/Dials.cpp). TVector.h is reached as '../../../lib/include\\TVector.h' (0x5264b0), so the project dir is one level below src (like Mission). No /GS (no cookie in 0x491020/0x4ab0a0 frames with char arrays), no /EH (CIniFile locals without EH frames, 0x4ab0a0). /Ob2 (not /Ob1 as SH3): NavMap ??_GCMapPoint 0x4ab320 inlines the out-of-line ~CMapPoint (0x4aa410), which cl 13.10 does only at /Ob2 (codegen-recipes item 3); NavMap 54 -> 56 matches, UnitPicker/RadioReports unchanged.",
+ "flags": "/nologo /c /O2 /Ob2 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS"
+ ],
+ "includes": [
+  "../../../lib/include",
+  "../Menu",
+  "../Menubase/",
+  "../MessageNet/",
+  "E:/tools/vs2003/atlmfc/include",
+  "E:/tools/psdk2003/iesdk/include"
+ ],
+ "source_prefix": ".\\"
+}

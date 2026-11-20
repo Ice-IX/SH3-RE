@@ -1,0 +1,286 @@
+# Building sh3.exe from source
+
+`build.cmd` (or `build.ps1`) unpacks the original 2003 Microsoft toolchain into a single tooling folder,
+compiles the 159 reconstructed translation units of `sh3.exe` with it and links them. The result is the
+from-source `sh3.exe` described in `re/docs/sh3exe-link.md`: every function sits at its original address,
+and no byte of the original program goes into it.
+
+Nothing is installed. The setup reads the installers as data and unpacks them. It runs no `setup.exe`,
+needs no administrator rights and makes no registry, PATH or Start-menu changes. Every tool ends up
+inside the tooling folder, and deleting that folder removes all of it.
+
+## What you need
+
+### Installers
+
+Put the downloads into one folder, for example `D:\sh3-installers`. Any subfolder layout works, because
+the script finds each file by its size and SHA-256. The 13 PSDK cabinets must stay together in one
+folder under their original names.
+
+| File | Product / version | Size (bytes) | SHA-256 | What the build takes from it |
+|---|---|---|---|---|
+| `VCToolkitSetup.exe` | Microsoft Visual C++ Toolkit 2003, **version 1.01** (cl 13.10.3077, link 7.10.3077) | 32,948,392 | `c040f6ffbc2259426dd523b7561575fe1704b58bc37092fbfe27b64aefc449f6` | `cl.exe`, `c1.dll`, `c1xx.dll`, `c2.dll`, `link.exe`, the C/C++ headers, `kernel32.lib`: all 182 files -> `vc71\` |
+| `PSDK-FULL.1.cab` ... `PSDK-FULL.13.cab` | Microsoft Platform SDK, February 2003, "full download" cabinet set (CoreSDK + Internet Explorer SDK) | 12 x 26,221,140 + 24,343,136 | see the table below | headers and import libraries (`common\include`, `common\Lib`), `RC.Exe` / `RcDll.Dll`, `cvtres.exe` 7.10.2240, IE SDK `Shlwapi.h` -> `psdk2003\` |
+| `setup.exe` | Microsoft .NET Framework SDK 1.1 (English, x86) | 111,366,152 | `ebcc8af65b21e7d736797a03b1fbf2fc7f929955cf57f6488c3f52e902d0f7dc` | the VC 7.1 `msvcrt.lib` and `oldnames.lib` -> `netsdk11\` |
+| Visual Studio .NET 2003 disc (mounted ISO or a copy of it) | Visual Studio .NET 2003 (VC 7.1) | - | `Vc7\atlmfc\lib\atls.lib`: `8b352ea9c19c64d158086b50041d604d8b0a20930c74feedfa5a2c831ba31bf4` | ATL 7.1: `Vc7\atlmfc\include\*` and `atls.lib` -> `vs2003\atlmfc\` |
+
+PSDK cabinets (SHA-256):
+
+| Cabinet | SHA-256 |
+|---|---|
+| PSDK-FULL.1.cab | `e20fa695e5ac114671cc975e48a73ba593670434ab4b8dce895df0234d93f9df` |
+| PSDK-FULL.2.cab | `d65e116ce802cd2d01c74251dd309465bbea83d34bf5a609c8ac9093d82344b3` |
+| PSDK-FULL.3.cab | `2b7bb79ed2db093a88566280e85c187525a9085f1ab6a0ab6ae4dea95d3f153f` |
+| PSDK-FULL.4.cab | `7af87c1f182c1c0ee5583e796672ddacb0cf1fa9742ac4803777f3233a439708` |
+| PSDK-FULL.5.cab | `8cb82051eed5697bd24333eae1cfb749829237e530844d6475eec8e0551b70d8` |
+| PSDK-FULL.6.cab | `71fac82b1d213fb4a0aed4a7a71e304521fe842cbd66cca8017ef570a342c581` |
+| PSDK-FULL.7.cab | `1873c835afa4a6c47fd2a24fe5203641aff743863f6ac5e3938fac94e804cd67` |
+| PSDK-FULL.8.cab | `eb4e0447554f117f719da09859547979913420beb0e666f65220689afe713eba` |
+| PSDK-FULL.9.cab | `66759d83844b7497903bdd20a8164a31bf46c4648f11a6dd04aaa067b054d6fe` |
+| PSDK-FULL.10.cab | `a802fcca9eff773d44fb7306c01ec34072098fecdaed570fdb8ab049af458594` |
+| PSDK-FULL.11.cab | `a0bf3e3467026ca7e8dc33e4e7977ce1ae8ec22d91e0d0ea93ba9d9233f650d2` |
+| PSDK-FULL.12.cab | `6c208a15529be78f92c1c5e937b4e87aa5b23b8fd5f93d129050579687b20786` |
+| PSDK-FULL.13.cab | `350e24f5dd52d8c5c7d20afc5874b2c0867429d95d59b18ad2cd7d4466006b48` |
+
+Where these came from:
+
+* The **Toolkit, PSDK and .NET SDK** were free downloads from the Microsoft Download Center. Microsoft has
+  since withdrawn them, but archived copies circulate, for example on archive.org. The SHA-256 values
+  above are the check that you have the right files. Two Toolkit setups exist: you need **1.01**. The
+  original 1.00 `VCToolkitSetup.exe` is 32,952,488 bytes, SHA-256 `03aad135...`; its compiler is
+  13.10.3052, which generates different code.
+* **Visual Studio .NET 2003** was never free (it came on MSDN or retail discs). The build uses only its
+  ATL 7.1 headers and `atls.lib`, because `sh3.exe` links ATL's `atlbase` / `atlstr` members. The script
+  copies those two items from the disc, which keeps its files uncompressed under
+  `Program Files\Microsoft Visual Studio .NET 2003\Vc7\atlmfc`. Nothing on the disc is run.
+* The DirectX SDKs are **not** needed for `sh3.exe`; only the game's DLLs use them.
+
+### Python
+
+* **Python 3.8 or newer** for Windows (tested with 3.13), on PATH as `python`, or pass `-Python <path>`.
+* `pip install olefile pefile`. `olefile` reads the `.msi` databases during the setup and is not needed
+  with `-UseMsiexec` or `-SkipSetup`. `pefile` reads the icon out of your `sh3.exe` and is not needed
+  with `-NoIcon`.
+
+### Game files
+
+None, except the icon. The icon is game art, so it is not in the repository. Give the script your own
+installed `sh3.exe` (Silent Hunter III 1.4b: the retail, Steam or GWX copy) with `-GameExe`, and it
+copies the icon out of the file's resources. The Steam and GWX copies give the expected icon (SHA-256
+`d8d79052...`). The script reads only the resource section and never runs the game. With `-NoIcon`, the
+build has no icon: `.rsrc` then lacks the icon group (2,248 differing bytes plus 4 header bytes: the
+resource directory size and the `.rsrc` virtual size), and everything else is identical.
+
+Everything else the link needs is committed as text under `re/tools/data/sh3exe_build/`: symbol names
+and numbers only, no game bytes. That covers the link order, the import libraries' export lists, the
+thunk list, the pull order and the alias names (see "How the build works").
+
+### Disk space
+
+About 0.5 GB for the downloads and 0.45 GB at the peak of the setup: the tooling folder ends at
+about 115 MB, and the unpacked PSDK / .NET SDK setup files (about 330 MB) are deleted afterwards. The
+build output takes about 30 MB.
+
+### The drive letter E:
+
+The original was compiled in `e:\ubi_projects\silenthunter_root\...`. Some headers are found next to
+the file that includes them, and their `__FILE__` strings, which end up in `.rdata` as assertion texts,
+spell that path out. So the build compiles through `E:\ubi_projects`, which must lead to the clone's
+`src\` folder:
+
+* If **drive E: exists**, the script makes a directory junction `E:\ubi_projects` -> `<clone>\src` for
+  the duration of the build and removes it at the end. It refuses to start if `E:\ubi_projects`
+  already exists and leads somewhere else.
+* If **there is no drive E:**, the script runs `subst E: <tools>\edrive`, a folder inside the tooling
+  folder that holds the junction `ubi_projects` -> `<clone>\src`. It removes the subst at the end. A
+  `subst` lasts only for the session and changes nothing permanent.
+* If neither works (for example, E: is a DVD drive and you cannot change that), `-AllowPathMismatch`
+  builds from the clone path itself. The build then has other `__FILE__` strings and is **not**
+  byte-identical: `.rdata` differs, and the data behind those strings moves.
+
+cl's temporary folder must also have a fixed path length: 34 characters, because the length changes
+c1xx's heap layout and with it the generated code (`re/tools/cltmp.py`). Its root (`-ClTmp`) can
+therefore be at most 20 characters long. The default is `<tools>\t` when that is short enough,
+otherwise `E:\t` on the subst drive, otherwise `E:\sh3_cltmp`. The script removes the folder at the
+end if it created it.
+
+## What goes where in the tooling folder
+
+`-Tools` defaults to `<clone>\tools`, which git ignores. Any folder works, as long as cl's temporary
+folder rule above is met.
+
+```
+<tools>\
+  vc71\                       Visual C++ Toolkit 2003 1.01, its whole program folder (bin\, include\, lib\, samples\)
+  psdk2003\common\include\    Platform SDK headers
+  psdk2003\common\Lib\        Platform SDK import libraries (Version, WSock32, AdvAPI32, User32, Shell32, ..)
+  psdk2003\x86\Bin\           RC.Exe, RcDll.Dll
+  psdk2003\bin\win64\         cvtres.exe (7.10.2240, an i386 program despite the folder name), msvcr70.dll
+  psdk2003\iesdk\include\     shlwapi.h (from the IE SDK)
+  psdk2003\CoreSDK-x86.msi    (copy of the database, as an administrative image keeps it)
+  netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib\   msvcrt.lib, oldnames.lib
+  netsdk11\netfxsdk.msi
+  vs2003\atlmfc\include\      ATL 7.1 / MFC 7.1 headers
+  vs2003\atlmfc\lib\atls.lib
+  t\                          cl's temporary folders during a build (removed if the script made it)
+  edrive\ubi_projects         only without a drive E: (junction -> <clone>\src)
+```
+
+The folder names are the ones the build tools expect. `re/tools/toolpaths.py` reads the environment
+variables `SH3_TOOLS` (this folder), `SH3_ROOT` (the clone) and `SH3_UBI` (`E:\ubi_projects`), and the
+script sets all three. After the setup, the script checks every one of the 1,421 files the build uses
+against `re/tools/data/sh3exe_build/tools.sha256`.
+
+The setup lays out only these files. With `-UseMsiexec`, the three `.msi` databases are instead unpacked
+by Windows Installer as full administrative images (`msiexec /a <msi> /qb TARGETDIR=<dir>`): about
+700 MB more, and still no installation.
+
+## Usage
+
+```
+build.cmd -Installers D:\sh3-installers -VS2003 F:\ -GameExe "C:\Games\Silent Hunter III\sh3.exe"
+```
+
+The steps:
+
+1. **Setup.** The script verifies the installers by SHA-256. It then unpacks:
+   * the Toolkit `.msi` from the InstallShield launcher's payload (`msiextract.py isx`; the launcher is
+     not run), and then the `.msi`;
+   * `CoreSDK-x86.msi`, `IESDK-x86.msi` and their cabinets from the PSDK cabinet set;
+   * `netfxsdk.msi` from the .NET SDK's IExpress package (its `CABINET` resource);
+   * each `.msi` into its folder, as `msiexec /a` lays out an administrative image (`msiextract.py msi`:
+     cabinets are decompressed by Windows' own `cabinet.dll`).
+
+   Last, it copies ATL from the disc and checks the tooling folder against the manifest.
+2. **Source path.** The script makes the junction or subst described above.
+3. **Build.** `re/tools/build_sh3exe.py <out>` compiles every TU exactly as `re/tools/sh3match.py` does,
+   two at a time (`-Jobs`), and links. The build takes about 10 minutes.
+4. The script prints the SHA-256 of `<out>\sh3.exe` and says whether it equals the reference build.
+
+The default output is `<clone>\build\sh3exe\`: `sh3.exe`, `sh3.map`, `link.rsp`, `link.log`, and
+`tus\` / `obj\` for the objects. To rebuild after a source change, run again with `-SkipSetup`.
+Objects in `tus\` are reused, so delete `tus\` to recompile everything.
+
+Other switches:
+
+| Switch | What it does |
+|---|---|
+| `-SkipSetup` | Use the existing tooling folder; it is still checked against the manifest. |
+| `-SetupOnly` | Stop after the setup and the check. |
+| `-Tools`, `-Out`, `-ClTmp` | Set the folders. |
+| `-NoIcon` | Build without the icon. |
+| `-NoRich` | Keep link's own Rich header (see "What to expect"). |
+| `-UseMsiexec` | Unpack the `.msi` files with Windows Installer instead of the repository's reader. |
+| `-Jobs N` | Run N compiles in parallel. |
+
+Without the script, set `SH3_TOOLS`, `SH3_ROOT` and `SH3_UBI` (and `SH3_CLTMP_ROOT` when needed) and run
+`python re\tools\build_sh3exe.py OUT --icon sh3.ico` (or `--no-icon`). Make the icon with
+`python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`.
+
+## What to expect
+
+`sh3.exe`, 1,331,200 bytes:
+
+| Build | SHA-256 |
+|---|---|
+| with the game's icon | `9914dace4f4067b4545b359d27b186ff20098168a43ef860ca3db4d230de6379` |
+| `-NoIcon` | `302e838e71b7af1da8febbaeba8bc32accb1b60f9f79355f68bac4651190a1d9` |
+
+The hashes describe the source tree at the time `re/tools/data/sh3exe_build/expected.json` was written.
+Any later change to the reconstructed source changes them.
+
+The build is deterministic, and two builds of the same tree are byte-identical. Two post-link steps
+write PE header fields that link 7.10 cannot produce from these inputs:
+
+* **TimeDateStamp.** It is set to `sh3.exe`'s own `0x42ae9b3e`, because link always writes the current
+  time. `--keep-timestamp` (build_sh3exe.py) leaves link's time. The PE checksum field is 0, as in
+  `sh3.exe`.
+* **Rich header (FITTED).** This step changes only the Rich block between the DOS stub and the PE
+  header, and `e_lfanew` stays 0x108. link records there which tools built its input objects and how
+  many. Ours are not the original link's: some original source files are merged in the reconstruction
+  (172 vs 165 cl objects), the generated `thunks.obj` has no `@comp.id` (an extra "0.0" entry), and one
+  import fewer is loaded. So the block is written from the entries recovered for the relink
+  (`RICH_ENTRIES` in `re/layouts/sh3exe.py`, copied into `recipe.json`). These are 11 (product, build,
+  count) numbers, and link's own checksum algorithm keys them. No byte is copied from `sh3.exe`.
+  `-NoRich` (build.ps1) / `--no-rich` (build_sh3exe.py) keeps link's block: 120 header bytes differ
+  then.
+
+Compared byte for byte with the original `sh3.exe` 1.4b (with the icon, default switches), the headers,
+`.data` and `.rsrc` are identical. What is left is all reconstruction residue; none of it comes from
+the build:
+
+* `.text`: 51,211 bytes. These are the 25 functions not yet byte-identical (equal length; register /
+  order variants) and the IAT-slot operands that the IAT order below moves.
+* `.rdata`: 538 bytes, the IAT / INT slot order inside 9 DLLs (`re/docs/sh3exe-link.md`).
+
+To compare two images by region, run `python re\tools\build_sh3exe.py --diff A.exe B.exe`.
+
+## How the build works
+
+`re/tools/build_sh3exe.py` replays a recorded link. `re/tools/build_sh3exe_record.py` writes the
+recording from the project's own from-source link; the project's machine has the original `sh3.exe` and
+the match reports, which a public build does not need. The recording lives in
+`re/tools/data/sh3exe_build/`:
+
+| File | What it holds |
+|---|---|
+| `recipe.json` | The 159 members (TU per member) in the original link's object order; the library sequence; the link flags; MisNet's section order; the three alias names (`re/docs/alias-decisions.md`); the original timestamp; the recovered Rich entries. |
+| `sh3.order` | The `/ORDER` file: function and data COMDAT names in `sh3.exe`'s address order (`fromsource_order.py` / `fromsource_rdata_order.py`). |
+| `pull_refs.json` | The import pull order (`fromsource_pull.py`). |
+| `thunks.txt` | The 139 import thunks `sh3.exe` has in the middle of `.text` (`fromsource_order.write_thunks`). |
+| `implib/*.json` | The import libraries. Engine DLLs and `msvcp71`: the export list, rebuilt with `link /lib /def`. `kernel32` / `user32` / `shell32`: the tooling folder's library plus the hints / `@comp.id` the original's had (`re/tools/implibdata.py`). |
+| `tools.sha256` | The toolchain manifest. |
+| `expected.json` | The reference hashes. |
+
+The link devices are documented in `re/docs/sh3exe-link.md` and marked FITTED there: `/ORDER`, static
+COMDATs as externals, plain `.rdata` as COMDATs, the pull references, the thunk object and
+`/FORCE:MULTIPLE`. Two more are new here:
+
+* **`/SECTION:.rsrc,R`.** sh3.exe's `.rsrc` is read-only (the original's cvtres 7.10.3052 wrote it so),
+  while the PSDK's cvtres 7.10.2240 marks it writable. This flag changes that one header byte and nothing
+  else (measured).
+* **The Rich post-link step** described above.
+
+`build_sh3exe.py --rsrc-writable --no-rich` leaves both out, which reproduces the earlier test build
+`fromsource2` (identical except the timestamp).
+
+After a source change that renames or adds symbols, regenerate the order / pull files on the project
+machine (`re/docs/sh3exe-link.md`, recipe) and run `build_sh3exe_record.py <link folder>` again.
+
+## Troubleshooting
+
+* **"not found in <folder>: ..."**: a download is missing or is a different build. Compare its size and
+  SHA-256 with the table. For the Toolkit, make sure you have 1.01.
+* **"the 13 PSDK-FULL.N.cab files must be together ..."**: each cabinet names the next one, so keep the set
+  in one folder and do not rename the files.
+* **"... atls.lib has SHA-256 ..."**: that disc is not VS.NET 2003 (VC 7.1), or it is a localized or service
+  pack variant that was not tested.
+* **"E:\ubi_projects exists and does not lead to ..."**: remove the old junction (`rmdir E:\ubi_projects`
+  deletes only the link) or point it at this clone.
+* **"subst E: failed"**: drive E: is taken by something that is not a file system. Free the letter or
+  use `-AllowPathMismatch`, which gives a build that is not byte-identical.
+* **"the tooling folder path is too long for cl's TMP"**: use a shorter `-Tools` or `-ClTmp`, at most 20
+  characters (for example `D:\sh3t`).
+* **"FDICreate / FDICopy failed"**: Windows' `cabinet.dll` could not read a cabinet. Re-check the
+  downloads and that the setup's staging folder (`<tools>\_stage`) has room.
+* **"compile failed: ..."**: the toolchain check passed, so look at the TU's error output. Check that
+  `E:\ubi_projects\silenthunter_root` shows this clone's files.
+* **The hash differs from the reference**: this is expected after any source change. Otherwise, rerun
+  with `-SkipSetup` after deleting `<out>\tus`, and compare with `build_sh3exe.py --diff`.
+
+## Tested / not tested
+
+On the project machine:
+
+* The setup stage with the repository's reader (the default) was run from the downloads into an empty
+  tooling folder. All 1,421 files equal the toolchain the project has always used. The unpacked
+  `vc71\` equals the project's whole `vc71` tree, and the `psdk2003\` / `netsdk11\` files equal the
+  administrative images Windows Installer made of the same `.msi` files. The build from that folder
+  equals the reference build.
+* The build stage, with both that tooling folder and the project's own, gave byte-identical results.
+* Not tested:
+  * `-UseMsiexec`, because no installer may run on the project machine;
+  * the path where the script creates the `E:\ubi_projects` junction, and the `subst E:` path (that
+    machine has the junction already);
+  * `-AllowPathMismatch`;
+  * PowerShell 7 (the script was run with Windows PowerShell 5.1).

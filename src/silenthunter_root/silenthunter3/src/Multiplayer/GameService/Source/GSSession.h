@@ -1,0 +1,90 @@
+// GSSession.h - the game-service library's session record and session list (GSSession.cpp, GSSessionList.cpp;
+// Multiplayer.act 0x10042330-0x10042d57).  FITTED: the header and every name in it.  The list calls the
+// record's constructor, destructor, Clear and Copy out of line, so the two classes are separate objects (the
+// .\Source objects are /Ob2 compiles).
+#ifndef GSSESSION_H
+#define GSSESSION_H
+
+#include <string.h>
+#include "GSBitStream.h"
+
+// The library's helpers (FITTED views; the calls bind by address).
+void GSClearString(char *s);                                // 0x10041be0
+void CopyName(char *dst, const char *src, int size);        // 0x10041c10
+int GSStrCmp(const char *a, const char *b);                 // 0x10041ca0
+long GSTime();                                              // 0x10042260
+
+#define GS_SESSION_PLAYERS  8
+#define GS_SESSIONS         64
+
+struct SGSSessionPlayer
+{
+    char m_Name[0x10];
+    char m_Data[0x10];
+    bool m_bFlag;
+};
+
+// The session data (a base at +4 of the record; the lobby passes it to its callback).
+struct SGSSessionInfo
+{
+    int              m_nId;                 // +0x04
+    char             m_Name[0x21];          // +0x08
+    char             m_Addr[0x10];          // +0x29
+    char             m_Host[0x10];          // +0x39
+    unsigned short   m_nPort;               // +0x4A
+    int              m_n4C;                 // +0x4C
+    int              m_n50;                 // +0x50
+    int              m_n54;                 // +0x54
+    int              m_nCountA;             // +0x58
+    int              m_nCountB;             // +0x5C
+    bool             m_b60;                 // +0x60
+    bool             m_b61;                 // +0x61
+    int              m_nAge;                // +0x64
+    int              m_nLeft;               // +0x68
+    bool             m_bTimed;              // +0x6C
+    char             m_Game[0x21];          // +0x6D
+    char             m_Info[0x80];          // +0x8E
+    SGSSessionPlayer m_Players[GS_SESSION_PLAYERS];    // +0x10E
+};
+
+class CGSSession : public SGSSessionInfo
+{
+public:
+    long          m_nStart;     // +0x218
+    long          m_nEnd;       // +0x21C
+    int           m_n220;       // +0x220
+    char          m_Key[0x11];  // +0x224
+    int           m_n238;       // +0x238
+    int           m_n23C;       // +0x23C
+    bool          m_bValid;     // +0x240
+    CGSBitStream  m_Stream;     // +0x244
+
+    CGSSession();
+    virtual ~CGSSession();
+    void Copy(CGSSession *from);
+    int Pack(char *buf, int size, bool write);
+    void Clear();
+    int FindPlayer(const char *name);
+    bool AddPlayer(const char *name, void *data, bool flag);
+    bool RemovePlayer(const char *name);
+    bool SetPlayerData(const char *name, void *data);
+};
+
+class CGSSessionList
+{
+public:
+    int        m_nCount;                    // +0x04
+    int        m_n8;                        // +0x08
+    CGSSession m_Sessions[GS_SESSIONS];     // +0x0C
+
+    CGSSessionList();
+    virtual ~CGSSessionList();
+    void Reset();
+    CGSSession *Find(const char *name, const char *host);
+    CGSSession *Get(int i);
+    bool Add(CGSSession *s);
+    bool Remove(CGSSession *s);
+    bool Purge();
+};
+
+#endif

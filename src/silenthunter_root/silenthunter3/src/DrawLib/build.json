@@ -1,0 +1,15 @@
+{
+ "image": "drawlib",
+ "comment": "DrawLib.dll: DrawingBase.cpp, DrawingLayer.cpp, DrawingObjects.cpp (+ Placeholder.cpp, Rich header only). No precompiled header. KERNEL_DEFER_OPERATORS: each TU defines the inline operator new/delete itself after its class headers (which ones matters, see re/docs/drawlib.md). Whole-file rebuild: re/layouts/drawlib.py.",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "DRAWLIB_EXPORTS",
+  "KERNEL_DEFER_OPERATORS"
+ ],
+ "includes": [],
+ "source_prefix": ".\\"
+}

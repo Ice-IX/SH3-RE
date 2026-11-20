@@ -1,0 +1,23 @@
+{
+"dll": "MissionEngine.dll",
+"exports": [
+  ["??0CMissionEngine@@QAE@ABV0@@Z", false, 1],
+  ["??0CMissionEngine@@QAE@XZ", false, 1],
+  ["??1CMissionEngine@@QAE@XZ", false, 1],
+  ["??4CMissionEngine@@QAEAAV0@ABV0@@Z", false, 1],
+  ["??_7CMissionEngine@@6B@", true, 1],
+  ["?AdvanceTime@CMissionEngine@@AAEXN@Z", false, 1],
+  ["?Clear@CMissionEngine@@QAEXXZ", false, 1],
+  ["?DoInitialEvolve@CMissionEngine@@QAEXXZ", false, 1],
+  ["?Evolve@CMissionEngine@@UAEXM@Z", false, 1],
+  ["?EvolveGroup@CMissionEngine@@AAEXPAVCUnitGroup@@N@Z", false, 1],
+  ["?EvolveObjects@CMissionEngine@@AAEXN@Z", false, 1],
+  ["?EvolveRandomGroup@CMissionEngine@@AAEXPAVCRandomUnitGroup@@N@Z", false, 1],
+  ["?EvolveRandomGroupInstance@CMissionEngine@@AAEXPAVCRandomUnitGroupInst@@PAVCRandomUnitGroup@@N@Z", false, 1],
+  ["?EvolveUnit@CMissionEngine@@AAEXPAVCUnit@@N@Z", false, 1],
+  ["?GetInGameTime@CMissionEngine@@AAENJJJJNAA_N00@Z", false, 1],
+  ["?Init@CMissionEngine@@QAEXPAVCMission@@I@Z", false, 1]
+],
+"hints": {},
+"kind": "def"
+}

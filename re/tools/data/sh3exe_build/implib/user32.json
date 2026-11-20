@@ -1,0 +1,17 @@
+{
+"base": "psdk2003/common/Lib/User32.Lib",
+"comp_id": [25, 9210],
+"hints": {
+  "_RegisterClassA@4": 534,
+  "_ScreenToClient@8": 561,
+  "_SetCursorPos@8": 591,
+  "_SetForegroundWindow@4": 599,
+  "_SetTimer@16": 634,
+  "_ShowCursor@4": 654,
+  "_SystemParametersInfoA@16": 665,
+  "_TranslateMessage@4": 682,
+  "_UnregisterClassA@8": 691,
+  "_wsprintfA": 726
+},
+"kind": "base"
+}

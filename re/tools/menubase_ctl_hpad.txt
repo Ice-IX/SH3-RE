@@ -1,0 +1,14 @@
+67 MENU_NEW MenuControl(*this
+122 MENU_NEW MenuGroup(*this
+160 MENU_NEW MenuPage(*this
+184 MENU_NEW MenuStaticBmp(*this
+223 MENU_NEW MenuStatBmpArray(*this
+245 MENU_NEW MenuStaticText(*this
+278 MENU_NEW MenuScrollText(*this
+319 MENU_NEW MenuButton(*this
+350 MENU_NEW MenuCheckBox(*this
+378 MENU_NEW MenuRadio(*this
+407 MENU_NEW MenuSlider(*this
+446 MENU_NEW MenuEditBox(*this
+502 MENU_NEW MenuListBox(*this
+549 MENU_NEW MenuHorizListBox(*this

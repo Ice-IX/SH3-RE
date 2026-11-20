@@ -1,0 +1,195 @@
+#include "StdAfx.h"  // PageCareerHist.cpp -- the "Page CareerHist" menu page (id 0x09000000, 0x463970-0x464800).
+// TU and class names reconstructed.  Image: sh3.exe.
+// The career summary of the logs page: player, rank, status (career ended / war over), renown,
+// patrol count, first and last patrol dates, last flotilla and location, boat, equipment, crew
+// losses, the flotillas served in, and the ships sunk per class.  Also shown when a finished
+// career is continued or loaded (escape target set by the caller).
+#include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
+#include "PageCareerHist.h"
+
+
+// FUNCTION: SH3 0x00463970
+CPageCareerHist::CPageCareerHist(MenuItem* parent, const char* name)
+    : MenuPage(parent, name, 0x09000000)
+{
+    m_escPage = 0x06000000;
+    m_closeOnFadeOut = true;
+    m_textBuf[0] = 0;
+}
+
+// FUNCTION: SH3 0x004639c0
+void CPageCareerHist::SaveScrollOrigin()
+{
+    m_108 = FindByID(0x09000008, NULL, false);
+    m_text = FindByID(0x09000002, NULL, false);
+    m_text->m_text = m_textBuf;
+    m_510 = FindByID(0x09000004, NULL, false);
+    m_514 = FindByID(0x09000005, NULL, false);
+    m_514->m_state = 0;
+    m_date = FindByID(0x09000003, NULL, false);
+    m_dateText[0] = 0;
+    m_date->m_text = m_dateText;
+    MenuGroup::SaveScrollOrigin();
+}
+
+// FUNCTION: SH3 0x00463a60
+int CPageCareerHist::Message(int msg, unsigned int id, unsigned int p)
+{
+    TraceMenuMessage("CareerHistMenu", msg, id, p);
+    switch (msg) {
+    case 0xaaaa0002:
+        if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
+            if (id - 0x9000001 == 0) {
+                m_514->m_state = 0;
+            } else if (id - 0x9000004 == 0) {
+                m_514->m_state = 1;
+                float x, y;
+                m_510->GetAbsPos(&x, &y);
+                m_514->MoveTo(x - 2.0f, y + 2.0f, m_510->m_w + 4.0f, m_510->m_h + 4.0f, 0);
+            }
+        }
+        break;
+    case 0xaaaa0004:
+        if (g_MenuFocus_p3 && g_MenuFocus_p3->IsKindOf(0x407)) {
+            if (id - 0x9000004 == 0)
+                Open(m_escPage, 0);
+        }
+        break;
+    }
+    return MenuGroup::Message(msg, id, p);
+}
+
+// Scalar deleting destructor:
+// FUNCTION: SH3 0x00463bc0 CPageCareerHist::`scalar deleting destructor'
+
+extern char g_BoatNames[][5][0x100];        // 0x53d2d8 (campaign, version): "SSTypeIIA"...
+extern int g_startYear, g_startMonth, g_startDay;   // 0x5f5fb4.. (gameinfo)
+
+#define CH_GIC (g_pGame->m_sim->m_career)
+#define CH_LINE "`T30`%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
+// The sunk-ship counts are read from m_careers[last][i] (i: the flotilla loop's final index), as in
+// sh3.exe; the rest of the text uses the career's last record m_careers[career][last].
+#define CH_SHIPS (CH_GIC->m_careers[last][i])
+
+// Builds the text of the career: player, status, dates, flotillas, boat and the sunk ships.
+// The data is the career record of the last patrol (ReloadCareerState's running totals).  Two
+// quirks of the original are kept: the status sprintf calls have an empty format, so the status
+// text stays empty, and the sunk-ship counts come from m_careers[last][i] (see CH_SHIPS).
+// FUNCTION: SH3 0x00463c00
+void CPageCareerHist::FillText()
+{
+    char ships[0x400];
+    char name[0x100];
+    char status[0x100];
+    char flot[0x200];
+    m_textBuf[0] = 0;
+    if (CH_GIC->m_curPatrol <= 0)
+        return;
+    int last = CH_GIC->m_curPatrol - 1;
+    int career = CH_GIC->GetCurrentCareer();
+    if (CH_GIC->m_careers[career][last].m_000 < 0)
+        return;
+    flot[0] = 0;
+    int i = 0;
+    for (i = 0; i < CH_GIC->m_careers[career][last].m_nTransfers; i++) {
+        char* s;
+        if (CH_GIC->m_careers[career][last].m_nTransfers == 1)
+            s = MenuStr(CH_GIC->m_flotillas[CH_GIC->m_flotList[CH_GIC->m_flotSel] - 902].m_id);
+        else
+            s = MenuStr(CH_GIC->m_careers[career][last].m_transfers[i].m_flotilla);
+        sprintf(flot + strlen(flot), "`T160``C0xDC6E00FF`%s\n`C0x00000000`", s);
+    }
+    status[0] = 0;
+    if (CH_GIC->m_careers[career][last].m_5c8 == true) {
+        sprintf(status, "", MenuStr(0x99));
+        if (CH_GIC->m_careers[career][last].m_5c9)
+            sprintf(status, "", MenuStr(0x79d));
+    }
+    ships[0] = 0;
+    if (CH_SHIPS.m_battleShipSunk)
+        sprintf(ships, CH_LINE, MenuStr(0x64d), CH_SHIPS.m_battleShipSunk);
+    if (CH_SHIPS.m_battleCruiserSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x64e), CH_SHIPS.m_battleCruiserSunk);
+    if (CH_SHIPS.m_aircraftCarrierSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x64f), CH_SHIPS.m_aircraftCarrierSunk);
+    if (CH_SHIPS.m_escortCarrierSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x650), CH_SHIPS.m_escortCarrierSunk);
+    if (CH_SHIPS.m_heavyCruiserSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x651), CH_SHIPS.m_heavyCruiserSunk);
+    if (CH_SHIPS.m_lightCruiserSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x652), CH_SHIPS.m_lightCruiserSunk);
+    if (CH_SHIPS.m_auxiliaryCruiserSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x653), CH_SHIPS.m_auxiliaryCruiserSunk);
+    if (CH_SHIPS.m_destroyerSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x654), CH_SHIPS.m_destroyerSunk);
+    if (CH_SHIPS.m_destroyerEscortSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x655), CH_SHIPS.m_destroyerEscortSunk);
+    if (CH_SHIPS.m_frigateSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x656), CH_SHIPS.m_frigateSunk);
+    if (CH_SHIPS.m_mineLayingShipSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x657), CH_SHIPS.m_mineLayingShipSunk);
+    if (CH_SHIPS.m_mineSweeperSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x658), CH_SHIPS.m_mineSweeperSunk);
+    if (CH_SHIPS.m_corvetteSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x659), CH_SHIPS.m_corvetteSunk);
+    if (CH_SHIPS.m_patrolCraftSunk)
+        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x65a), CH_SHIPS.m_patrolCraftSunk);
+    if (!strcmpi(CH_GIC->m_e0[0], "NULL")) {
+        sprintf(name, "%s", MenuStr(0xc92));
+    } else {
+        sprintf(name, "%s", strrchr(CH_GIC->m_e0[0], '/') + 1);
+        name[strlen(name) - 4] = 0;
+    }
+    
+    sprintf(m_textBuf,
+            "%s`T160``C0xDC6E00FF`%s %s\n`C0x00000000``C0xDC6E00FF`%s\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%.02f\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%d/%d/%d\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%d/%d/%d\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
+            "%s",
+            MenuStr(0x662), CH_GIC->m_careers[career][last].m_name, MenuStr(CH_GIC->m_careers[career][last].m_rank + 0xa0), status,
+            MenuStr(0x663), CH_GIC->m_careers[career][last].m_renown,
+            MenuStr(0x664), CH_GIC->m_careers[career][last].m_004,
+            MenuStr(0x665), CH_GIC->m_careers[career][last].m_14c[0], CH_GIC->m_careers[career][last].m_14c[1], CH_GIC->m_careers[career][last].m_14c[2],
+            MenuStr(0x666), CH_GIC->m_careers[career][last].m_14c[3], CH_GIC->m_careers[career][last].m_14c[4], CH_GIC->m_careers[career][last].m_14c[5],
+            MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_164),
+            MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_168),
+            MenuStr(0x669), g_BoatNames[CH_GIC->m_careers[career][last].m_1c4][CH_GIC->m_careers[career][last].m_1c8] + 6,
+            MenuStr(0x66a), name,
+            MenuStr(0x66b), CH_GIC->m_careers[career][last].m_1b8,
+            MenuStr(0x66c), CH_GIC->m_careers[career][last].m_1bc,
+            MenuStr(0x66d), CH_GIC->m_careers[career][last].m_1c0,
+            MenuStr(0x66e), flot,
+            ships);
+}
+#undef CH_GIC
+#undef CH_LINE
+#undef CH_SHIPS
+
+// FUNCTION: SH3 0x00464770
+void CPageCareerHist::ResetAlpha()
+{
+    MenuPage::ResetAlpha();
+    FillText();
+    char* month = g_MenuStrings.GetString(g_startMonth + 0x2b2);
+    sprintf(m_dateText, "%s %d, %d", month, g_startDay, g_startYear);
+    (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
+    Show(true, 0, true);
+}
+
+// Identical to a function of worker G's range (ICF kept 0x48f060).
+// FUNCTION: SH3 0x0048f060
+void CPageCareerHist::Refresh()
+{
+    MenuPage::Refresh();
+    Show(false, 0.001f, true);
+}

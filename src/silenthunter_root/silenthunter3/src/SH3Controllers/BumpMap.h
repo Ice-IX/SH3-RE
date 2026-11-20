@@ -1,0 +1,53 @@
+// BumpMap.h - the "BumpMap" render controller (SH3Controllers.act, __FILE__
+// ...\sh3controllers\BumpMap.h; EngAlloc lines 38 (Clone) and 50 (CreateInstance) must stay).
+// Field names follow the property names (BumpMap.cpp, BumpParamsProps); other names not attested.
+#ifndef SH3CONTROLLERS_BUMPMAP_H
+#define SH3CONTROLLERS_BUMPMAP_H
+#include "SH3CtlCommon.h"
+
+#define BUMPMAP_CLASSID 0x180FF4A7
+
+// one set of bump map parameters (0x30 bytes; defaults from the BumpMap constructor 0x10003810)
+struct BumpParams
+{
+    float        m_fHrzAngle, m_fVerAngle;          // +0x00  "LightDirection": 0, 90
+    float        m_f08;             // +0x08  10
+    unsigned int m_AmbientColor;    // +0x0C  0x20202080
+    unsigned int m_ParallelColor;   // +0x10  0xFFFFFFFF
+    float        m_fAmbientScale, m_fParallelScale; // +0x14  1, 1
+    float        m_fSpecularExp;    // +0x1C  8
+    float        m_fSpecularColor;  // +0x20  0
+    float        m_fBackLight;      // +0x24  0
+    int          m_n28;             // +0x28  saved geometry+0x64 (BeforeRender), restored by AfterRender
+    bool         m_bInverse, m_bUTangent;           // +0x2C  false, true
+    bool         m_b2E;             // +0x2E  true
+};
+
+class BumpMap : public sRenderController
+{
+public:
+    BumpParams m_Params;            // +0x40
+    bool       m_b70;               // +0x70  false
+    BumpMap(sRuntimeInstance **list, unsigned int id);   // 0x10003810
+    BumpMap(BumpMap &other);                             // 0x100038c0
+    virtual unsigned int GetClassID() { return BUMPMAP_CLASSID; }
+    virtual bool IsKindOf(unsigned int id) { return id == BUMPMAP_CLASSID || sRenderController::IsKindOf(id); }
+    virtual sRuntimeClass *GetRuntimeClass();
+    virtual void Action(float dt);
+    virtual sRuntimeInstance *Clone()
+    { return new(__FILE__, __LINE__) BumpMap(*this); }
+    virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
+    virtual void AfterRender(sCamera *cam, Transform3D *tr, bool b);
+};
+
+CProperty *BumpParamsProps(int ofs);   // the property list of a BumpParams at offset ofs (0x10003400)
+class BumpMapClass : public CRuntimeProps
+{
+public:
+    BumpMapClass() { ExportClass("BumpMap", "BumpMap Action Controller. Texture0 must be a RGB Normal_map. Texture1 is the regular texture. Disables vertex color and dynamic lighting", (RuntimeCategory)1001, BumpParamsProps(0x40)); }
+    virtual unsigned int GetClassID() { return BUMPMAP_CLASSID; }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id, unsigned int)
+    { return new(__FILE__, __LINE__) BumpMap(list, id); }
+};
+
+#endif // SH3CONTROLLERS_BUMPMAP_H

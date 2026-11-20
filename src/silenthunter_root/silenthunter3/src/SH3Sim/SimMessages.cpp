@@ -1,0 +1,416 @@
+// SimMessages.cpp - the network messages of SH3Sim.act and their object creators (FITTED file
+// name; no __FILE__).  Code 0x10025770-0x10027170: per message class its GetName, Serialize,
+// GetType/CreateObject, then the creators' destructors.  The stream helpers at 0x100243f0-
+// 0x10024580 lie before this TU (SimNetEx.cpp, the code-only object before it) and 0x100270b0
+// after the creators.  The CSimObjMsg destructor
+// (0x10002c70), its ??_G (0x10002cd0), GetID (0x10001000) and GetPhysicalDest 2 (0x10001060)
+// are COMDATs of the first object.  re/docs/sh3sim.md.
+#include <string.h>
+#include "SimMessages.h"
+
+// (The stream helpers 0x100243f0-0x10024580 are in SimNetEx.cpp, the object before this one.)
+//
+// Each Serialize writes (or reads back) the message's payload in the big-endian format of
+// Sim/SimSer.h; most begin with the 16-bit id of the destination object (m_To.id) and, for the
+// periodic state messages, the post time (m_TimePosted, used to drop out-of-order updates and to
+// simulate the state forward on receipt).  The roles of the messages: SimMessages.h.  The
+// one-line bodies marked "placeholder" are FITTED stand-ins, not the original wire format.
+
+// Every object message registers itself with MessageNet's ID manager, which gives it the
+// network-wide (id, machine) pair the other machines address it by.
+
+// ---------------------------------------------------------------- the messages
+// FUNCTION: SH3SIM 0x10025770
+CSimObjMsg::CSimObjMsg() : m_ID()
+{
+    m_Flags |= 4;
+    m_bStatic = true;
+    SIDNet id = GetDefaultIDManager()->RegisterObject(this);
+    m_ID.id = id.id;
+    m_ID.machine = id.machine;
+}
+
+// FUNCTION: SH3SIM 0x100257f0
+void sObjDestroyMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerByte(s, (unsigned char *)&m_b38);
+}
+
+// FUNCTION: SH3SIM 0x10025830
+sObjPosMsg::sObjPosMsg(bool)
+{
+    m_v60[0] = m_v60[1] = m_v60[2] = 0;
+    m_v6C[0] = m_v6C[1] = m_v6C[2] = 0;
+    m_v78[0] = m_v78[1] = m_v78[2] = 0;
+}
+
+// The stream helpers' conventions are open (see sh3sim.md); SimSerDouble (0x100254e0) is not written.
+// The body is the original's call sequence (time, z, x, y, the three vectors; checked against the
+// disassembly), but it stays a STUB: with our LTCG conventions of SimSerInt (stream ecx, value eax;
+// the original the reverse), SimWriteFloats/SimReadFloats (vector and count pushed; the original
+// passes them in ebx/eax and edi) it is 0xa5 bytes, over the original's 0x97 (test_tu_starts).
+// STUB: SH3SIM 0x10025890
+void sObjPosMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerDouble(s, &m_Pos.m_d10);
+    SimSerDouble(s, &m_Pos.m_d8);
+    SimSerInt(s, &m_Pos.m_n18);
+    if (s->writing)
+        SimWriteFloats(s, m_v60, 3);
+    else
+        SimReadFloats(s, m_v60, 3);
+    if (s->writing)
+        SimWriteFloats(s, m_v6C, 3);
+    else
+        SimReadFloats(s, m_v6C, 3);
+    if (s->writing)
+        SimWriteFloats(s, m_v78, 3);
+    else
+        SimReadFloats(s, m_v78, 3);
+}
+
+// FUNCTION: SH3SIM 0x100264a0
+bool CSimTargetMsg::OnReceive(IMessenger *messenger)
+{
+    if (m_pTarget)
+        ((IBaseObject *)((char *)m_pTarget + 0x40))->HandleMessage(this);
+    return true;
+}
+
+// FUNCTION: SH3SIM 0x10025940
+void sHydroStatMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerInt(s, &m_TimePosted);
+    SimSerInt(s, &m_f40);
+}
+
+void sShipCmdMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); SimSerInt(s, &m_TimePosted); }   // placeholder (FITTED; not the original's body)
+
+void sAirplaneCmdMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); SimSerInt(s, &m_TimePosted); }   // placeholder (FITTED; not the original's body)
+void sSubDepthMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); SimSerInt(s, &m_TimePosted); }   // placeholder (FITTED; not the original's body)
+
+// FUNCTION: SH3SIM 0x10025bc0
+void sTurretAnglesMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerInt(s, &m_f40);
+    SimSerInt(s, &m_f44);
+}
+
+void sCannonFireMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+void sSearchlightFireMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerByte(s, (unsigned char *)&m_b38);
+}
+
+// FUNCTION: SH3SIM 0x10025cd0
+void sDCRackFireMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerByte(s, (unsigned char *)&m_b38);
+    SimSerInt(s, &m_n3C);
+}
+
+// FUNCTION: SH3SIM 0x10025d10
+sKGunFireMsg::sKGunFireMsg(bool)
+{
+    m_Flags |= 0x100;
+    m_b38 = false;
+    m_n3C = 0;
+    m_v40[0] = m_v40[1] = m_v40[2] = 0;
+}
+
+// FUNCTION: SH3SIM 0x10025d50
+void sKGunFireMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerInt(s, &m_TimePosted);
+    SimSerByte(s, (unsigned char *)&m_b38);
+    SimSerInt(s, &m_n3C);
+    if (s->writing)
+        SimWriteFloats(s, m_v40, 3);
+    else
+        SimReadFloats(s, m_v40, 3);
+}
+
+// FUNCTION: SH3SIM 0x10025dd0
+sOpenTubeMsg::sOpenTubeMsg(bool)
+{
+    m_Flags |= 0x100;
+    m_b38 = false;
+    m_b39 = false;
+}
+
+// FUNCTION: SH3SIM 0x10025e50
+sFireTubeMsg::sFireTubeMsg(bool)
+{
+    m_Flags |= 0x100;
+    m_b39 = false;
+    m_b38 = false;
+    m_n3C = m_n40 = m_n44 = m_n48 = 0;
+}
+
+// FUNCTION: SH3SIM 0x10025f10
+sEndFireTubeMsg::sEndFireTubeMsg(bool)
+{
+    m_b38 = false;
+}
+
+// FUNCTION: SH3SIM 0x10025fa0
+void sHedgehogFireMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+}
+
+// FUNCTION: SH3SIM 0x10025e10
+void sOpenTubeMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerByte(s, (unsigned char *)&m_b38);
+    SimSerByte(s, (unsigned char *)&m_b39);
+}
+
+// FUNCTION: SH3SIM 0x10025ea0
+void sFireTubeMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerInt(s, &m_TimePosted);
+    SimSerByte(s, (unsigned char *)&m_b38);
+    SimSerByte(s, (unsigned char *)&m_b39);
+    SimSerInt(s, &m_n3C);
+    SimSerInt(s, &m_n40);
+    SimSerInt(s, &m_n44);
+    SimSerInt(s, &m_n48);
+}
+
+void sEndFireTubeMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerByte(s, (unsigned char *)&m_b38);
+}
+
+void sBoldFireMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+void sBombFireMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+// FUNCTION: SH3SIM 0x10025fc0
+sBombFireMsg::sBombFireMsg(bool)
+{
+    m_Flags |= 0x100;
+    m_v58[0] = m_v58[1] = m_v58[2] = 0;
+    m_v64[0] = m_v64[1] = m_v64[2] = 0;
+}
+void sTorpedoPosMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+// FUNCTION: SH3SIM 0x100260d0
+sTorpedoPosMsg::sTorpedoPosMsg(bool)
+{
+    m_b34 = false;
+    m_v60[0] = m_v60[1] = 0;
+    m_f68 = 0;
+    m_v6C[0] = m_v6C[1] = 0;
+    m_v74[0] = m_v74[1] = m_v74[2] = 0;
+}
+void sTorpedoExplMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+// FUNCTION: SH3SIM 0x10026200
+sTorpedoExplMsg::sTorpedoExplMsg(bool)
+{
+    m_Flags |= 0x100;
+}
+
+// FUNCTION: SH3SIM 0x10026300
+void sExtensiblePosMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerInt(s, &m_n40);
+}
+// FUNCTION: SH3SIM 0x10026340
+sContactMsg::sContactMsg(bool)
+{
+    m_n3C = 0;
+    m_f40 = 0;
+    m_f44 = 0;
+    memset(m_n48, 0, sizeof(m_n48));
+}
+void sContactMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+// FUNCTION: SH3SIM 0x100270b0
+bool SimSerShort(CMsgStream *s, unsigned short *v)
+{
+    if (s->writing) {
+        unsigned short x = *v;
+        if (s->error) return false;
+        if (s->pos + 2 > s->size) { s->error = true; return false; }
+        unsigned char *p = s->buffer + s->pos;
+        p[0] = (unsigned char)(x >> 8);
+        p[1] = (unsigned char)x;
+        s->pos += 2;
+        return true;
+    }
+    if (s->error) return false;
+    if (s->pos + 2 > s->size) { s->error = true; return false; }
+    unsigned short x = *(unsigned short *)(s->buffer + s->pos);
+    ((unsigned char *)v)[0] = (unsigned char)(x >> 8);
+    ((unsigned char *)v)[1] = (unsigned char)x;
+    s->pos += 2;
+    return true;
+}
+
+// ---------------------------------------------------------------- the creators
+TSimCreator<sObjDestroyMsg, 0x96C> sObjDestroyMsg::s_creator;
+TSimCreator<sObjPosMsg, 0x96D> sObjPosMsg::s_creator;
+TSimCreator<sHydroStatMsg, 0x96E> sHydroStatMsg::s_creator;
+TSimCreator<sShipCmdMsg, 0x96F> sShipCmdMsg::s_creator;
+TSimCreator<sAirplaneCmdMsg, 0x970> sAirplaneCmdMsg::s_creator;
+TSimCreator<sSubDepthMsg, 0x971> sSubDepthMsg::s_creator;
+TSimCreator<sTurretAnglesMsg, 0x972> sTurretAnglesMsg::s_creator;
+TSimCreator<sCannonFireMsg, 0x973> sCannonFireMsg::s_creator;
+TSimCreator<sSearchlightFireMsg, 0x974> sSearchlightFireMsg::s_creator;
+TSimCreator<sDCRackFireMsg, 0x975> sDCRackFireMsg::s_creator;
+TSimCreator<sKGunFireMsg, 0x976> sKGunFireMsg::s_creator;
+TSimCreator<sHedgehogFireMsg, 0x977> sHedgehogFireMsg::s_creator;
+TSimCreator<sOpenTubeMsg, 0x978> sOpenTubeMsg::s_creator;
+TSimCreator<sFireTubeMsg, 0x979> sFireTubeMsg::s_creator;
+TSimCreator<sEndFireTubeMsg, 0x97A> sEndFireTubeMsg::s_creator;
+TSimCreator<sBoldFireMsg, 0x97B> sBoldFireMsg::s_creator;
+TSimCreator<sBombFireMsg, 0x97C> sBombFireMsg::s_creator;
+TSimCreator<sTorpedoPosMsg, 0x97D> sTorpedoPosMsg::s_creator;
+TSimCreator<sTorpedoExplMsg, 0x97F> sTorpedoExplMsg::s_creator;
+TSimCreator<sExtensiblePosMsg, 0x980> sExtensiblePosMsg::s_creator;
+TSimCreator<sContactMsg, 0x981> sContactMsg::s_creator;
+
+// Header members (SimMessages.h), bound by decorated-name or Class::Member hints.
+// Identical bodies are ICF-folded in the original: one annotation per surviving address.
+// FUNCTION: SH3SIM 0x10025f50 sObjDestroyMsg::`scalar deleting destructor'
+// FUNCTION: SH3SIM 0x10026430 sObjDestroyMsg::GetPhysicalDest
+// FUNCTION: SH3SIM 0x10026450 sDCRackFireMsg::GetPhysicalDest
+// (0x10001000 GetID, 0x10001020 OnReceive and 0x10001060 GetPhysicalDest 2: Sim.cpp, the first object)
+// (0x10002c70 ~CSimObjMsg: annotated in Sim.cpp, whose object emits it first)
+// FUNCTION: SH3SIM 0x10002cd0 sHydroStatMsg::`scalar deleting destructor'
+// FUNCTION: SH3SIM 0x10026810 ?vf03@?$TSimCreator@VsObjDestroyMsg@@
+// Creators: GetType (= the message's GetObjectType), GetName, CreateObject, scalar deleting dtor.
+// FUNCTION: SH3SIM 0x10026420 ?GetType@?$TSimCreator@VsObjDestroyMsg@@
+// FUNCTION: SH3SIM 0x100257e0 ?GetName@?$TSimCreator@VsObjDestroyMsg@@
+// FUNCTION: SH3SIM 0x10026500 ?CreateObject@?$TSimCreator@VsObjDestroyMsg@@
+// FUNCTION: SH3SIM 0x10026b70 ??_G?$TSimCreator@VsObjDestroyMsg@@
+// FUNCTION: SH3SIM 0x10026440 ?GetType@?$TSimCreator@VsObjPosMsg@@
+// FUNCTION: SH3SIM 0x10025820 ?GetName@?$TSimCreator@VsObjPosMsg@@
+// FUNCTION: SH3SIM 0x10026bb0 ??_G?$TSimCreator@VsObjPosMsg@@
+// FUNCTION: SH3SIM 0x10026550 ?CreateObject@?$TSimCreator@VsObjPosMsg@@
+// FUNCTION: SH3SIM 0x10026460 ?GetType@?$TSimCreator@VsHydroStatMsg@@
+// FUNCTION: SH3SIM 0x10025930 ?GetName@?$TSimCreator@VsHydroStatMsg@@
+// FUNCTION: SH3SIM 0x10026570 ?CreateObject@?$TSimCreator@VsHydroStatMsg@@
+// FUNCTION: SH3SIM 0x10026bf0 ??_G?$TSimCreator@VsHydroStatMsg@@
+// FUNCTION: SH3SIM 0x10026470 ?GetType@?$TSimCreator@VsShipCmdMsg@@
+// FUNCTION: SH3SIM 0x10025970 ?GetName@?$TSimCreator@VsShipCmdMsg@@
+// FUNCTION: SH3SIM 0x100265b0 ?CreateObject@?$TSimCreator@VsShipCmdMsg@@
+// FUNCTION: SH3SIM 0x10026c30 ??_G?$TSimCreator@VsShipCmdMsg@@
+// FUNCTION: SH3SIM 0x10026480 ?GetType@?$TSimCreator@VsAirplaneCmdMsg@@
+// FUNCTION: SH3SIM 0x10025a60 ?GetName@?$TSimCreator@VsAirplaneCmdMsg@@
+// FUNCTION: SH3SIM 0x10026c70 ??_G?$TSimCreator@VsAirplaneCmdMsg@@
+// FUNCTION: SH3SIM 0x10026610 ?CreateObject@?$TSimCreator@VsAirplaneCmdMsg@@
+// FUNCTION: SH3SIM 0x10025a70 ??0sAirplaneCmdMsg@@QAE@_N@Z
+// FUNCTION: SH3SIM 0x10026490 ?GetType@?$TSimCreator@VsSubDepthMsg@@
+// FUNCTION: SH3SIM 0x10025b40 ?GetName@?$TSimCreator@VsSubDepthMsg@@
+// FUNCTION: SH3SIM 0x10026630 ?CreateObject@?$TSimCreator@VsSubDepthMsg@@
+// FUNCTION: SH3SIM 0x10026cb0 ??_G?$TSimCreator@VsSubDepthMsg@@
+// FUNCTION: SH3SIM 0x10026680 ?GetType@?$TSimCreator@VsTurretAnglesMsg@@
+// FUNCTION: SH3SIM 0x10025bb0 ?GetName@?$TSimCreator@VsTurretAnglesMsg@@
+// FUNCTION: SH3SIM 0x10026690 ?CreateObject@?$TSimCreator@VsTurretAnglesMsg@@
+// FUNCTION: SH3SIM 0x10026cf0 ??_G?$TSimCreator@VsTurretAnglesMsg@@
+// FUNCTION: SH3SIM 0x100264c0 ?GetType@?$TSimCreator@VsCannonFireMsg@@
+// FUNCTION: SH3SIM 0x10025bf0 ?GetName@?$TSimCreator@VsCannonFireMsg@@
+// FUNCTION: SH3SIM 0x100266e0 ?CreateObject@?$TSimCreator@VsCannonFireMsg@@
+// FUNCTION: SH3SIM 0x10026d30 ??_G?$TSimCreator@VsCannonFireMsg@@
+// FUNCTION: SH3SIM 0x10026740 ?GetType@?$TSimCreator@VsSearchlightFireMsg@@
+// FUNCTION: SH3SIM 0x10025cb0 ?GetName@?$TSimCreator@VsSearchlightFireMsg@@
+// FUNCTION: SH3SIM 0x10026750 ?CreateObject@?$TSimCreator@VsSearchlightFireMsg@@
+// FUNCTION: SH3SIM 0x10026d70 ??_G?$TSimCreator@VsSearchlightFireMsg@@
+// FUNCTION: SH3SIM 0x100267a0 ?GetType@?$TSimCreator@VsDCRackFireMsg@@
+// FUNCTION: SH3SIM 0x10025cc0 ?GetName@?$TSimCreator@VsDCRackFireMsg@@
+// FUNCTION: SH3SIM 0x100267b0 ?CreateObject@?$TSimCreator@VsDCRackFireMsg@@
+// FUNCTION: SH3SIM 0x10026db0 ??_G?$TSimCreator@VsDCRackFireMsg@@
+// FUNCTION: SH3SIM 0x10026820 ?GetType@?$TSimCreator@VsKGunFireMsg@@
+// FUNCTION: SH3SIM 0x10025d00 ?GetName@?$TSimCreator@VsKGunFireMsg@@
+// FUNCTION: SH3SIM 0x10026830 ?CreateObject@?$TSimCreator@VsKGunFireMsg@@
+// FUNCTION: SH3SIM 0x10026df0 ??_G?$TSimCreator@VsKGunFireMsg@@
+// FUNCTION: SH3SIM 0x10026890 ?GetType@?$TSimCreator@VsHedgehogFireMsg@@
+// FUNCTION: SH3SIM 0x10025db0 ?GetName@?$TSimCreator@VsHedgehogFireMsg@@
+// FUNCTION: SH3SIM 0x100268a0 ?CreateObject@?$TSimCreator@VsHedgehogFireMsg@@
+// FUNCTION: SH3SIM 0x10026e30 ??_G?$TSimCreator@VsHedgehogFireMsg@@
+// FUNCTION: SH3SIM 0x100268f0 ?GetType@?$TSimCreator@VsOpenTubeMsg@@
+// FUNCTION: SH3SIM 0x10025dc0 ?GetName@?$TSimCreator@VsOpenTubeMsg@@
+// FUNCTION: SH3SIM 0x10026900 ?CreateObject@?$TSimCreator@VsOpenTubeMsg@@
+// FUNCTION: SH3SIM 0x10026e70 ??_G?$TSimCreator@VsOpenTubeMsg@@
+// FUNCTION: SH3SIM 0x10026960 ?GetType@?$TSimCreator@VsFireTubeMsg@@
+// FUNCTION: SH3SIM 0x10025e40 ?GetName@?$TSimCreator@VsFireTubeMsg@@
+// FUNCTION: SH3SIM 0x10026970 ?CreateObject@?$TSimCreator@VsFireTubeMsg@@
+// FUNCTION: SH3SIM 0x10026eb0 ??_G?$TSimCreator@VsFireTubeMsg@@
+// FUNCTION: SH3SIM 0x100269d0 ?GetType@?$TSimCreator@VsEndFireTubeMsg@@
+// FUNCTION: SH3SIM 0x10025f00 ?GetName@?$TSimCreator@VsEndFireTubeMsg@@
+// FUNCTION: SH3SIM 0x100269e0 ?CreateObject@?$TSimCreator@VsEndFireTubeMsg@@
+// FUNCTION: SH3SIM 0x10026ef0 ??_G?$TSimCreator@VsEndFireTubeMsg@@
+// FUNCTION: SH3SIM 0x10026a30 ?GetType@?$TSimCreator@VsBoldFireMsg@@
+// FUNCTION: SH3SIM 0x10025f40 ?GetName@?$TSimCreator@VsBoldFireMsg@@
+// FUNCTION: SH3SIM 0x10026a40 ?CreateObject@?$TSimCreator@VsBoldFireMsg@@
+// FUNCTION: SH3SIM 0x10026f30 ??_G?$TSimCreator@VsBoldFireMsg@@
+// FUNCTION: SH3SIM 0x10026a90 ?GetType@?$TSimCreator@VsBombFireMsg@@
+// FUNCTION: SH3SIM 0x10025fb0 ?GetName@?$TSimCreator@VsBombFireMsg@@
+// FUNCTION: SH3SIM 0x10026f70 ??_G?$TSimCreator@VsBombFireMsg@@
+// FUNCTION: SH3SIM 0x10026aa0 ?CreateObject@?$TSimCreator@VsBombFireMsg@@
+// FUNCTION: SH3SIM 0x10026ac0 ?GetType@?$TSimCreator@VsTorpedoPosMsg@@
+// FUNCTION: SH3SIM 0x100260c0 ?GetName@?$TSimCreator@VsTorpedoPosMsg@@
+// FUNCTION: SH3SIM 0x10026fb0 ??_G?$TSimCreator@VsTorpedoPosMsg@@
+// FUNCTION: SH3SIM 0x10026ad0 ?CreateObject@?$TSimCreator@VsTorpedoPosMsg@@
+// FUNCTION: SH3SIM 0x100264d0 ?GetType@?$TSimCreator@VsTorpedoExplMsg@@
+// FUNCTION: SH3SIM 0x100261f0 ?GetName@?$TSimCreator@VsTorpedoExplMsg@@
+// FUNCTION: SH3SIM 0x10026ff0 ??_G?$TSimCreator@VsTorpedoExplMsg@@
+// FUNCTION: SH3SIM 0x10026af0 ?CreateObject@?$TSimCreator@VsTorpedoExplMsg@@
+// FUNCTION: SH3SIM 0x100264e0 ?GetType@?$TSimCreator@VsExtensiblePosMsg@@
+// FUNCTION: SH3SIM 0x100262f0 ?GetName@?$TSimCreator@VsExtensiblePosMsg@@
+// FUNCTION: SH3SIM 0x10026b10 ?CreateObject@?$TSimCreator@VsExtensiblePosMsg@@
+// FUNCTION: SH3SIM 0x10027030 ??_G?$TSimCreator@VsExtensiblePosMsg@@
+// FUNCTION: SH3SIM 0x100264f0 ?GetType@?$TSimCreator@VsContactMsg@@
+// FUNCTION: SH3SIM 0x10026330 ?GetName@?$TSimCreator@VsContactMsg@@
+// FUNCTION: SH3SIM 0x10027070 ??_G?$TSimCreator@VsContactMsg@@
+// FUNCTION: SH3SIM 0x10026130 ??_EsObjPosMsg@@
+//   sObjPosMsg vector deleting destructor (gap2)
+// FUNCTION: SH3SIM 0x100326c0
+//   dynamic initializer ($E14, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x100326f0
+//   dynamic initializer ($E17, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032720
+//   dynamic initializer ($E20, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032750
+//   dynamic initializer ($E23, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032780
+//   dynamic initializer ($E26, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x100327b0
+//   dynamic initializer ($E29, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x100327e0
+//   dynamic initializer ($E32, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032810
+//   dynamic initializer ($E35, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032840
+//   dynamic initializer ($E38, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032870
+//   dynamic initializer ($E41, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x100328a0
+//   dynamic initializer ($E44, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x100328d0
+//   dynamic initializer ($E47, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032900
+//   dynamic initializer ($E50, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032930
+//   dynamic initializer ($E53, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032960
+//   dynamic initializer ($E56, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x10032990
+//   dynamic initializer ($E59, TSimCreator registration; gap2)
+// FUNCTION: SH3SIM 0x100329c0
+//   dynamic initializer ($E62, TSimCreator registration; gap2)

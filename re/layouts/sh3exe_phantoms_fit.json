@@ -1,0 +1,47 @@
+{
+ "status": "FITTED (opt-in SH3_PHANTOM_FIT=1, docs/sh3exe-link.md 'IAT: three fitted phantoms'). Positions found by annealing in phantomfit's model with the 57 object-evidenced phantoms (PageNetSession 55, PageComMain 2) and atls' realloc fixed; with these 3 the model gives 0 mismatched IAT slots and the total is the Rich header's 61. The import NAMES are placeholders (the IAT qsort key is the DLL name only); the member and the DLL are what the fit determines. The three new stubs are read-only data COMDATs (relink.DATA_STUBS) and the three replaced ones stay as stub nodes that reference their anchor survivor (decoys), so the code /OPT:ICF array is the default build's.",
+ "replace": [
+  "__imp_??4sInput@@QAEAAU0@ABU0@@Z",
+  "__imp_?SetSaveLoadPath@@YAXPAD@Z",
+  "__imp_??1sSectorAlignedBox@@UAE@XZ"
+ ],
+ "add": [
+  {
+   "member": "G.SH3_Pages_PageComMain",
+   "symbol": "__imp__wcslen",
+   "anchor": [
+    "MSVCR71.dll",
+    "_itoa"
+   ],
+   "side": 1,
+   "source": "FITTED: one more round-1 MSVCR71 phantom anywhere among the game-inserted MSVCR71 imports (survivor gaps 302-359 all give 0); PageComMain already has two (ATL conversion helpers), name is a placeholder",
+   "stub": "data",
+   "dll": "MSVCR71.dll"
+  },
+  {
+   "member": "G.Menu_SoundSM",
+   "symbol": "__imp_?DeleteMe@CGraphElem@SME@@UAEXXZ",
+   "anchor": [
+    "StateMachine.dll",
+    "?SetName@CGraphElem@SME@@UAEXPAD@Z"
+   ],
+   "side": 1,
+   "source": "FITTED: a round-2 StateMachine phantom between ??1CActionRegister and ??0CGraphElem (gaps 589-591 give 0); SoundSM inserts all of 588-597; name is a placeholder (a CGraphElem export the image does not import)",
+   "stub": "data",
+   "dll": "StateMachine.dll"
+  },
+  {
+   "member": "C.Sensors_Sensors",
+   "symbol": "__imp_??1sSectorAlignedBox@@UAE@XZ",
+   "anchor": [
+    "MSVCR71.dll",
+    "__security_error_handler"
+   ],
+   "side": 1,
+   "source": "FITTED: a round-3 Kernel phantom (gap 663 only): an import piece C references (C is loaded in round 2, after the Kernel sweep), so the Kernel sweep of round 3 loads it before the round-3 kernel32 imports; the anchor only orders it last in the member; name is a placeholder (the former scene.cpp phantom)",
+   "stub": "data",
+   "dll": "Kernel.dll"
+  }
+ ],
+ "measured": "2026-11-10: SH3_PHANTOM_FIT=1 relink is byte-identical to vanilla sh3.exe (0 differing bytes, sha256 a2a7b152...); default build 951; 2026-11-11: still byte-identical (0) with PageGuiReplay full and no FITTED ICF node; default 951"
+}

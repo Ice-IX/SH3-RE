@@ -1,0 +1,13 @@
+{
+ "image": "kernel",
+ "comment": "cServer/cAnswer (WSOCK32 network code, Kernel.dll .text 0x10046d60-0x100473e2, .bss 0x1006ba38). Unlike the 12 game TUs this is a plain non-/GL object (comp.id 96/3077, Utc1310_CPP) with function-level COMDATs (/Gy). In the original it is a library member that link searches after D3DX and advapi32, and its 9 COMDATs enter the ICF array (re/docs/kernel.md, 'D3DX ICF survivors'). So there are no ltcg_flags: the layout compiles it with these flags as they stand. It includes only its own cServer.h (the DLL view of the two classes), not Kernel.h: a native reference to operator delete[] from every exported class's ??_E would cost LTCG that function's custom convention (see cServer.h). No /GS, unlike the game TUs: with /GS the sockaddr_in locals of Connect and Poll (char sin_zero[8]) get a security cookie, and the original has none.",
+ "flags": "/nologo /c /O2 /MD /W3 /Gy",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "KERNEL_EXPORTS"
+ ],
+ "source_prefix": ".\\"
+}

@@ -1,0 +1,76 @@
+// WaterInteraction.cpp - "WaterInteraction" (SH3Controllers.act, __FILE__ .\WaterInteraction.cpp;
+// EngAlloc lines 22-26 must stay).  The scalar deleting destructor is ICF-folded (0x10010ba0).
+// Not yet reconstructed (STUB): Action.
+#include "WaterInteraction.h"
+
+// FUNCTION: SH3CONTROLLERS 0x10012c60
+WaterInteractionClass::WaterInteractionClass()
+{
+    ExportClass("WaterInteraction", "WaterInteraction Action Controller.", (RuntimeCategory)1000,
+// "WaterInteraction": reacts when its object crosses the water surface, e.g. a falling shell,
+// debris or a bomb.  Each frame the object's world height minus "Depth" is compared with the
+// previous frame's; a sign change (in either direction) triggers:
+//   StopAllParticles  message 0x3E9 to the particle generators (classes 0x2D4176A5,
+//                     0x39EEEBA5) of the object (default on)
+//   CreateObject      a clone of this object (with its hierarchy) is created at the crossing
+//                     point, e.g. a splash; WorldLink: under the outermost ancestor below the
+//                     scene (kind 9) instead of the object's own parent
+//   DeleteMe          the object is removed (default off)
+// Note: Depth is subtracted only on the path that recomputes the world height from the
+// parent; when the world transform is current, the plain world height is used.
+// (The comment lines here pad the EngAlloc calls to their original lines 22-26.)
+        new(__FILE__, __LINE__) CCopyProp("StopAllParticles", "bool", "Stop all particle generators when the object enter in the water (Y becomes negative).", (void *)0x4C, 1,
+        new(__FILE__, __LINE__) EffInstanceProp("CreateObject", "object", "3D object referrence", (void *)0x40, (sRuntimeInstance **)&sObject::globallist, 0, 0,
+        new(__FILE__, __LINE__) CCopyProp("WorldLink", "bool", "Link the new created object to world (instead of generator's parent).", (void *)0x4D, 1,
+        new(__FILE__, __LINE__) CCopyProp("Depth", "float", "Depth interaction", (void *)0x48, 4,
+        new(__FILE__, __LINE__) CCopyProp("DeleteMe", "bool", "Delete owner object at interaction", (void *)0x4E, 1, 0))))));
+}
+WaterInteractionClass g_WaterInteractionClass;
+
+// FUNCTION: SH3CONTROLLERS 0x10012e30
+sRuntimeClass *WaterInteraction::GetRuntimeClass() { return &g_WaterInteractionClass; }
+
+// FUNCTION: SH3CONTROLLERS 0x10012ef0
+void WaterInteraction::Action(float dt)
+{
+    sObject *obj = (sObject *)target;
+    if (!obj)
+        return;
+    float y;
+    if (obj->local.flag || obj->parent->world.flag)
+    {
+        float *m = obj->parent->world.m[1];
+        y = obj->local.t[2] * m[2] + obj->local.t[1] * m[1] + obj->local.t[0] * m[0] + obj->parent->world.t[1] - m_fDepth;
+    }
+    else
+        y = obj->world.t[1];
+    if (y * m_fLastY < 0.0f) {
+        if (m_bStopAllParticles)
+            for (sRuntimeInstance *c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
+                if (c->IsKindOf(0x2D4176A5) || c->IsKindOf(0x39EEEBA5))
+                    c->Message(0x3E9, 0, 0);
+        if (m_pCreateObject) {
+            sObject *p = obj;
+            sObject *o = (sObject *)m_pCreateObject->Clone();
+            while (m_bWorldLink && p->parent && !p->parent->IsKindOf(9))
+                p = p->parent;
+            o->ChangeParent(p->parent, false);
+            o->RecCloneSubHierarchy((sObject *)m_pCreateObject);
+            VectorInverseTransform(o->local.t, o->parent->world, obj->world.t);
+            o->local.flag = true;
+        }
+        if (m_bDeleteMe)
+            obj->parent->RemoveChild(obj, true, true);
+    }
+    m_fLastY = y;
+}
+
+// Header (WaterInteraction.h) and compiler-generated functions:
+// FUNCTION: SH3CONTROLLERS 0x10012df0
+// WaterInteraction::GetClassID (folded with WaterInteractionClass::GetClassID)
+// FUNCTION: SH3CONTROLLERS 0x10012e00
+// WaterInteraction::IsKindOf
+// FUNCTION: SH3CONTROLLERS 0x10012e40
+// WaterInteraction::Clone
+// FUNCTION: SH3CONTROLLERS 0x10012ea0
+// WaterInteractionClass::CreateInstance

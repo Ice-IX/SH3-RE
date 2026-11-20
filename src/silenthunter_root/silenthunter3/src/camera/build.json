@@ -1,0 +1,19 @@
+{
+ "image": "cameramanager",
+ "comment": "CameraManager.act: CameraManager.cpp and GameCameras.cpp (__FILE__ .\\CameraManager.cpp, .\\GameCameras.cpp) with camera\\CameraManager.h and camera\\GameCameras.h (included relative to the TUs: lowercased absolute __FILE__) and TRuntime.H found through the absolute /I below (__FILE__ e:\\ubi_projects\\silenthunter_root\\silenthunter3\\src\\utils\\TRuntime.H), plus Placeholder.cpp (Rich header only). Exports come from __declspec(dllexport) on CCameraManager and TRuntime::rtClass. Whole-file rebuild: re/layouts/cameramanager.py, re/docs/cameramanager.md.",
+ "flags": "/nologo /c /O2 /Ob1 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "CAMERAMANAGER_EXPORTS",
+  "KERNEL_DEFER_OPERATORS",
+  "KERNEL_PLAIN_SMATERIAL_CTOR",
+  "KERNEL_INLINE_AUTOPOINTER_COPY"
+ ],
+ "includes": [
+  "e:\\ubi_projects\\silenthunter_root\\silenthunter3\\src\\utils"
+ ],
+ "source_prefix": ".\\"
+}

@@ -1,0 +1,97 @@
+// SdSplashWave.cpp - "SplashWave": the bow wave splash of a ship (SH3Sound.act; file name not
+// attested: no __FILE__, between SdSpeechCtl.obj and SdSubCtl.obj by code, .bss and .CRT$XCU).
+#include "SdCommon.h"
+
+class SdSplashWave : public TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>
+{
+public:
+    sRuntimeInstance *m_pWave;      // +0x48  sub-object 0xF4E9E843 (+0x4C false = the bow is splashing)
+    sRuntimeInstance *m_pBow;       // +0x4C  sub-object 0xE4B7F4E3 (+0x88: splash strength, 0..1)
+    SoundSource *m_pSound;          // +0x50  "SplashWave"
+    float        m_fStrength;       // +0x54  0..1, taken when a splash starts
+    float        m_fLength;         // +0x58  length of the sound (seconds)
+    bool         m_bOn;             // +0x5C
+    float        m_fTimer;          // +0x60  seconds of sound left (the whole sound, or a 3.2 s tail)
+
+    SdSplashWave(sRuntimeInstance **list, sObject *owner) : TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>(list, owner)
+        { m_pWave = 0; m_pBow = 0; m_pSound = 0; m_bOn = false; m_fLength = 0; m_fStrength = 0; m_fTimer = 0; }
+    SdSplashWave(SdSplashWave &other);
+    virtual bool IsKindOf(unsigned int id) { return id == SOUNDCTL_CLASSID || TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>::IsKindOf(id); }
+    virtual void Action(float dt);
+};
+
+template <> inline TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>::RuntimeClass::RuntimeClass()
+    { ExportClass("SplashWave", "SplashWave Action Controller.", (RuntimeCategory)1000, 0); }
+
+// FUNCTION: SH3SOUND 0x10006750
+SdSplashWave::SdSplashWave(SdSplashWave &other) : TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>(other)
+{
+    m_pWave = 0; m_pBow = 0; m_pSound = 0; m_fLength = 0;
+    m_bOn = other.m_bOn; m_fStrength = other.m_fStrength; m_fTimer = other.m_fTimer;
+}
+
+// Each splash restarts the sound at (80 + 20 * strength) %; the volume then decays to 60 % of that
+// over the last 2 s (* 0.8 with the camera under water, silent in the interior / on the hydrophone)
+// FUNCTION: SH3SOUND 0x100067a0
+void SdSplashWave::Action(float dt)
+{
+    sObject *obj = (sObject *)target;
+    if (!obj)
+        return;
+    if (!m_bFlag) {
+        m_pWave = obj->FindSubObjectByID(0, 0xF4E9E843, 0);
+        m_pBow = obj->FindSubObjectByID(0, 0xE4B7F4E3, 0);
+        m_pSound = FindSound(obj, "SplashWave");
+        m_bFlag = true;
+        return;
+    }
+    if (!m_pWave || !m_pBow || !m_pSound)
+        return;
+    if (m_fLength <= 0.0f)
+        m_fLength = m_pSound->GetLength();
+    bool on = !FLD(bool, m_pWave, 0x4C);
+    if (on != m_bOn) {
+        if (on) {
+            m_fStrength = Clamp(0.0f, 1.0f, FLD(float, m_pBow, 0x88));
+            m_pSound->Play(0, 0);
+            m_pSound->Action(0.001f);
+            m_pSound->Play(1, 0);
+            m_pSound->SetVolume(m_fStrength * 20.0f + 80.0f);
+            m_fTimer = m_fLength;
+        } else
+            m_fTimer = 3.2f;
+        m_bOn = on;
+    }
+    if (m_fTimer > 0.0f) {
+        float v = (Clamp(0.0f, 1.0f, m_fTimer * 0.5f) * 0.4f + 0.6f) * (m_fStrength * 20.0f + 80.0f);
+        if (g_nAmbientEnv == 2)
+            v = v * 0.8f;
+        else if (g_nAmbientEnv == 4 || g_nAmbientEnv == 3)
+            v = 0;
+        m_pSound->SetVolume(v);
+        if ((m_fTimer -= dt) <= 0.0f) {
+            m_fStrength = 0;
+            m_pSound->Play(0, 0);
+            m_pSound->Action(0.001f);
+        }
+    }
+}
+
+template class TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>;
+template <> TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>::RuntimeClass TRuntime<SdSplashWave, 1033720690, sController, CRuntimeProps>::rtClass;
+
+// Header-inline members and compiler-generated functions (bound by content):
+// FUNCTION: SH3SOUND 0x100066d0
+//   TRuntime<SdSplashWave>::IsKindOf
+// FUNCTION: SH3SOUND 0x10006700
+//   TRuntime<SdSplashWave>::GetRuntimeClass
+// FUNCTION: SH3SOUND 0x10006710
+//   TRuntime<SdSplashWave>::GetClassID
+// FUNCTION: SH3SOUND 0x10006720
+//   SdSplashWave::IsKindOf
+// FUNCTION: SH3SOUND 0x10006980
+//   TRuntime<SdSplashWave>::Clone
+// FUNCTION: SH3SOUND 0x100069b0
+//   TRuntime<SdSplashWave>::RuntimeClass::CreateInstance
+// FUNCTION: SH3SOUND 0x10009fd0
+//   dynamic initializer ($E1)

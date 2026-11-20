@@ -1,0 +1,951 @@
+{
+ "note": "written by tools/build_sh3exe_record.py; replayed by tools/build_sh3exe.py (docs/BUILDING.md)",
+ "members": [
+  {
+   "member": "E.input",
+   "cpp": "silenthunter3/src/SH3/input.cpp"
+  },
+  {
+   "member": "E.Main",
+   "cpp": "silenthunter3/src/SH3/Main.cpp"
+  },
+  {
+   "member": "E.Timer",
+   "cpp": "silenthunter3/src/SH3/Timer.cpp"
+  },
+  {
+   "member": "E.Window",
+   "cpp": "silenthunter3/src/SH3/Window.cpp"
+  },
+  {
+   "member": "G.SH3_Game",
+   "cpp": "silenthunter3/src/SH3/Game.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_NetSettings",
+   "cpp": "silenthunter3/src/SH3/Pages/NetSettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageTorpedo",
+   "cpp": "silenthunter3/src/SH3/Pages/PageTorpedo.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageShell",
+   "cpp": "silenthunter3/src/SH3/Pages/PageShell.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageBarracks",
+   "cpp": "silenthunter3/src/SH3/Pages/PageBarracks.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageMessage",
+   "cpp": "silenthunter3/src/SH3/Pages/PageMessage.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_CareerUtils",
+   "cpp": "silenthunter3/src/SH3/Pages/CareerUtils.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_CampaignUtils",
+   "cpp": "silenthunter3/src/SH3/Pages/CampaignUtils.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_MenuUtils",
+   "cpp": "silenthunter3/src/SH3/Pages/MenuUtils.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_MenuMovie",
+   "cpp": "silenthunter3/src/SH3/Pages/MenuMovie.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageBackground",
+   "cpp": "silenthunter3/src/SH3/Pages/PageBackground.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageMain",
+   "cpp": "silenthunter3/src/SH3/Pages/PageMain.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageGame",
+   "cpp": "silenthunter3/src/SH3/Pages/PageGame.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageEventCamera",
+   "cpp": "silenthunter3/src/SH3/Pages/PageEventCamera.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCareer",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCareer.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCareerMain",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCareerMain.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCareerNew",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCareerNew.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCareerMenu",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCareerMenu.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageSettingsMenu",
+   "cpp": "silenthunter3/src/SH3/Pages/PageSettingsMenu.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageGameplaySettings",
+   "cpp": "silenthunter3/src/SH3/Pages/PageGameplaySettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageSetPlayerName",
+   "cpp": "silenthunter3/src/SH3/Pages/PageSetPlayerName.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageSettings",
+   "cpp": "silenthunter3/src/SH3/Pages/PageSettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageAudioSettings",
+   "cpp": "silenthunter3/src/SH3/Pages/PageAudioSettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageSingleMission",
+   "cpp": "silenthunter3/src/SH3/Pages/PageSingleMission.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageFinal",
+   "cpp": "silenthunter3/src/SH3/Pages/PageFinal.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageFore",
+   "cpp": "silenthunter3/src/SH3/Pages/PageFore.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageLogs",
+   "cpp": "silenthunter3/src/SH3/Pages/PageLogs.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageUboat",
+   "cpp": "silenthunter3/src/SH3/Pages/PageUboat.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PagePatrolHist",
+   "cpp": "silenthunter3/src/SH3/Pages/PagePatrolHist.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCareerHist",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCareerHist.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageAwards",
+   "cpp": "silenthunter3/src/SH3/Pages/PageAwards.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageUboatAces",
+   "cpp": "silenthunter3/src/SH3/Pages/PageUboatAces.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PagePersFiles",
+   "cpp": "silenthunter3/src/SH3/Pages/PagePersFiles.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageTransfer",
+   "cpp": "silenthunter3/src/SH3/Pages/PageTransfer.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNavalAcademy",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNavalAcademy.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageMuseum",
+   "cpp": "silenthunter3/src/SH3/Pages/PageMuseum.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageLoadCareer",
+   "cpp": "silenthunter3/src/SH3/Pages/PageLoadCareer.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageEffects",
+   "cpp": "silenthunter3/src/SH3/Pages/PageEffects.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCampaign",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCampaign.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageAcademy",
+   "cpp": "silenthunter3/src/SH3/Pages/PageAcademy.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageSaveInGame",
+   "cpp": "silenthunter3/src/SH3/Pages/PageSaveInGame.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageReplay",
+   "cpp": "silenthunter3/src/SH3/Pages/PageReplay.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageLoadInMission",
+   "cpp": "silenthunter3/src/SH3/Pages/PageLoadInMission.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageVideosettings",
+   "cpp": "silenthunter3/src/SH3/Pages/PageVideosettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCredits",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCredits.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageSelMission",
+   "cpp": "silenthunter3/src/SH3/Pages/PageSelMission.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageUboatUpgr",
+   "cpp": "silenthunter3/src/SH3/Pages/PageUboatUpgr.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageIngameOptions",
+   "cpp": "silenthunter3/src/SH3/Pages/PageIngameOptions.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageHelp",
+   "cpp": "silenthunter3/src/SH3/Pages/PageHelp.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PeriscopeState",
+   "cpp": "silenthunter3/src/SH3/Pages/PeriscopeState.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNavigationMap",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNavigationMap.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageAttackMap",
+   "cpp": "silenthunter3/src/SH3/Pages/PageAttackMap.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageInterior",
+   "cpp": "silenthunter3/src/SH3/Pages/PageInterior.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageExterior",
+   "cpp": "silenthunter3/src/SH3/Pages/PageExterior.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageAttackPeriscope",
+   "cpp": "silenthunter3/src/SH3/Pages/PageAttackPeriscope.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageObsPeriscope",
+   "cpp": "silenthunter3/src/SH3/Pages/PageObsPeriscope.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageUZO",
+   "cpp": "silenthunter3/src/SH3/Pages/PageUZO.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageBinocular",
+   "cpp": "silenthunter3/src/SH3/Pages/PageBinocular.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageCaptainLog",
+   "cpp": "silenthunter3/src/SH3/Pages/PageCaptainLog.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageMissionOrder",
+   "cpp": "silenthunter3/src/SH3/Pages/PageMissionOrder.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageRadioMessages",
+   "cpp": "silenthunter3/src/SH3/Pages/PageRadioMessages.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageDeckgun",
+   "cpp": "silenthunter3/src/SH3/Pages/PageDeckgun.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_Page37mmGun",
+   "cpp": "silenthunter3/src/SH3/Pages/Page37mmGun.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_Page20mmGun",
+   "cpp": "silenthunter3/src/SH3/Pages/Page20mmGun.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageConsole",
+   "cpp": "silenthunter3/src/SH3/Pages/PageConsole.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageRecognitionManual",
+   "cpp": "silenthunter3/src/SH3/Pages/PageRecognitionManual.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageGuiEventCamera",
+   "cpp": "silenthunter3/src/SH3/Pages/PageGuiEventCamera.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageLayout",
+   "cpp": "silenthunter3/src/SH3/Pages/PageLayout.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageTDC",
+   "cpp": "silenthunter3/src/SH3/Pages/PageTDC.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageGuiReplay",
+   "cpp": "silenthunter3/src/SH3/Pages/PageGuiReplay.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageStatus",
+   "cpp": "silenthunter3/src/SH3/Pages/PageStatus.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetMain",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetMain.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetLobby",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetLobby.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetSession",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetSession.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetSession_pch",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetSession_pch.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetSync",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetSync.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetFinal",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetFinal.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageSpectator",
+   "cpp": "silenthunter3/src/SH3/Pages/PageSpectator.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetLogin",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetLogin.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetSessionSettings",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetSessionSettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetGameSettings",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetGameSettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetMissionSettings",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetMissionSettings.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageComMain",
+   "cpp": "silenthunter3/src/SH3/Pages/PageComMain.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageComLobby",
+   "cpp": "silenthunter3/src/SH3/Pages/PageComLobby.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_GroupComStatus",
+   "cpp": "silenthunter3/src/SH3/Pages/GroupComStatus.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetResults",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetResults.cpp"
+  },
+  {
+   "member": "G.SH3_Pages_PageNetClassament",
+   "cpp": "silenthunter3/src/SH3/Pages/PageNetClassament.cpp"
+  },
+  {
+   "member": "G.Menu_RadioReports",
+   "cpp": "silenthunter3/src/Menu/RadioReports.cpp"
+  },
+  {
+   "member": "G.Menu_PageLoading",
+   "cpp": "silenthunter3/src/Menu/PageLoading.cpp"
+  },
+  {
+   "member": "G.Menu_SoundSM",
+   "cpp": "silenthunter3/src/Menu/SoundSM.cpp"
+  },
+  {
+   "member": "G.Menu_SaveMsgs",
+   "cpp": "silenthunter3/src/Menu/SaveMsgs.cpp"
+  },
+  {
+   "member": "G.Menu_MenuCtlFactory",
+   "cpp": "silenthunter3/src/Menu/MenuCtlFactory.cpp"
+  },
+  {
+   "member": "G.Menu_MapGrid",
+   "cpp": "silenthunter3/src/Menu/MapGrid.cpp"
+  },
+  {
+   "member": "G.Menu_Gui_Dials",
+   "cpp": "silenthunter3/src/Menu/Gui/Dials.cpp"
+  },
+  {
+   "member": "G.Menu_UnitPicker",
+   "cpp": "silenthunter3/src/Menu/UnitPicker.cpp"
+  },
+  {
+   "member": "G.Menu_MapQuad",
+   "cpp": "silenthunter3/src/Menu/MapQuad.cpp"
+  },
+  {
+   "member": "G.Menu_NavMap",
+   "cpp": "silenthunter3/src/Menu/NavMap.cpp"
+  },
+  {
+   "member": "G.Menu_MapTools",
+   "cpp": "silenthunter3/src/Menu/MapTools.cpp"
+  },
+  {
+   "member": "G.Menu_Menu",
+   "cpp": "silenthunter3/src/Menu/Menu.cpp"
+  },
+  {
+   "member": "G.Menu_PeriscopePage",
+   "cpp": "silenthunter3/src/Menu/PeriscopePage.cpp"
+  },
+  {
+   "member": "G.Menu_GunSight",
+   "cpp": "silenthunter3/src/Menu/GunSight.cpp"
+  },
+  {
+   "member": "G.Menu_GunSightNames",
+   "cpp": "silenthunter3/src/Menu/GunSightNames.cpp"
+  },
+  {
+   "member": "G.Menu_ListModelCtl",
+   "cpp": "silenthunter3/src/Menu/ListModelCtl.cpp"
+  },
+  {
+   "member": "G.Menu_TerrainPal",
+   "cpp": "silenthunter3/src/Menu/TerrainPal.cpp"
+  },
+  {
+   "member": "G.Menu_PeriscopeView",
+   "cpp": "silenthunter3/src/Menu/PeriscopeView.cpp"
+  },
+  {
+   "member": "G.Mission_MisContacts",
+   "cpp": "silenthunter3/src/Mission/MisContacts.cpp"
+  },
+  {
+   "member": "G.Mission_MisTargeting",
+   "cpp": "silenthunter3/src/Mission/MisTargeting.cpp"
+  },
+  {
+   "member": "G.Mission_PlatformsInfo",
+   "cpp": "silenthunter3/src/Mission/PlatformsInfo.cpp"
+  },
+  {
+   "member": "G.Mission_MisEvTrigObj",
+   "cpp": "silenthunter3/src/Mission/MisEvTrigObj.cpp"
+  },
+  {
+   "member": "G.Mission_MisTDC",
+   "cpp": "silenthunter3/src/Mission/MisTDC.cpp"
+  },
+  {
+   "member": "G.Mission_Logging",
+   "cpp": "silenthunter3/src/Mission/Logging.cpp"
+  },
+  {
+   "member": "G.Mission_UnitUtils",
+   "cpp": "silenthunter3/src/Mission/UnitUtils.cpp"
+  },
+  {
+   "member": "G.Mission_MisSelection",
+   "cpp": "silenthunter3/src/Mission/MisSelection.cpp"
+  },
+  {
+   "member": "G.Mission_MisUnitsConfig",
+   "cpp": "silenthunter3/src/Mission/MisUnitsConfig.cpp"
+  },
+  {
+   "member": "G.Mission_MisUnits",
+   "cpp": "silenthunter3/src/Mission/MisUnits.cpp"
+  },
+  {
+   "member": "G.Mission_MissionGenerator",
+   "cpp": "silenthunter3/src/Mission/MissionGenerator.cpp"
+  },
+  {
+   "member": "G.Mission_MisFight",
+   "cpp": "silenthunter3/src/Mission/MisFight.cpp"
+  },
+  {
+   "member": "G.Mission_ContactSettings",
+   "cpp": "silenthunter3/src/Mission/ContactSettings.cpp"
+  },
+  {
+   "member": "G.Mission_CrewAI",
+   "cpp": "silenthunter3/src/Mission/CrewAI.cpp"
+  },
+  {
+   "member": "G.Mission_MisNet",
+   "cpp": "silenthunter3/src/Mission/MisNet.cpp"
+  },
+  {
+   "member": "G.Mission_MisUnitsDestroyed",
+   "cpp": "silenthunter3/src/Mission/MisUnitsDestroyed.cpp"
+  },
+  {
+   "member": "G.Mission_CampaignRadioMessages",
+   "cpp": "silenthunter3/src/Mission/CampaignRadioMessages.cpp"
+  },
+  {
+   "member": "G.Mission_MisConsole",
+   "cpp": "silenthunter3/src/Mission/MisConsole.cpp"
+  },
+  {
+   "member": "G.Mission_SM_Mission",
+   "cpp": "silenthunter3/src/Mission/SM_Mission.cpp"
+  },
+  {
+   "member": "G.menubase_menumanagers",
+   "cpp": "silenthunter3/src/menubase/menumanagers.cpp"
+  },
+  {
+   "member": "G.menubase_menubase",
+   "cpp": "silenthunter3/src/menubase/menubase.cpp"
+  },
+  {
+   "member": "G.menubase_menucontrols",
+   "cpp": "silenthunter3/src/menubase/menucontrols.cpp"
+  },
+  {
+   "member": "A.game_scene",
+   "cpp": "silenthunter3/src/game/scene.cpp"
+  },
+  {
+   "member": "A.game_gameinfo",
+   "cpp": "silenthunter3/src/game/gameinfo.cpp"
+  },
+  {
+   "member": "A.game_ConfigureMan",
+   "cpp": "silenthunter3/src/game/ConfigureMan.cpp"
+  },
+  {
+   "member": "A.game_GameInfoSensor",
+   "cpp": "silenthunter3/src/game/GameInfoSensor.cpp"
+  },
+  {
+   "member": "A.game_WaterObject",
+   "cpp": "silenthunter3/src/game/WaterObject.cpp"
+  },
+  {
+   "member": "A.game_SunHalo",
+   "cpp": "silenthunter3/src/game/SunHalo.cpp"
+  },
+  {
+   "member": "A.game_Sea",
+   "cpp": "silenthunter3/src/game/Sea.cpp"
+  },
+  {
+   "member": "A.game_SeaFoam",
+   "cpp": "silenthunter3/src/game/SeaFoam.cpp"
+  },
+  {
+   "member": "A.game_SeaFFT",
+   "cpp": "silenthunter3/src/game/SeaFFT.cpp"
+  },
+  {
+   "member": "A.game_TerrainMaps",
+   "cpp": "silenthunter3/src/game/TerrainMaps.cpp"
+  },
+  {
+   "member": "A.game_TerUtils",
+   "cpp": "silenthunter3/src/game/TerUtils.cpp"
+  },
+  {
+   "member": "A.game_Terrain",
+   "cpp": "silenthunter3/src/game/Terrain.cpp"
+  },
+  {
+   "member": "A.game_Env",
+   "cpp": "silenthunter3/src/game/Env.cpp"
+  },
+  {
+   "member": "A.game_MineFields",
+   "cpp": "silenthunter3/src/game/MineFields.cpp"
+  },
+  {
+   "member": "A.game_Locations",
+   "cpp": "silenthunter3/src/game/Locations.cpp"
+  },
+  {
+   "member": "A.game_font",
+   "cpp": "silenthunter3/src/game/font.cpp"
+  },
+  {
+   "member": "B.sh3commands_SH3Commands",
+   "cpp": "silenthunter3/src/sh3commands/SH3Commands.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_MenuCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/MenuCmd.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_SubCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/SubCmd.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_MisCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/MisCmd.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_SoundCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/SoundCmd.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_CameraCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/CameraCmd.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_VoiceCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/VoiceCmd.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_KeyCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/KeyCmd.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_AI_SM_Actions",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/AI_SM_Actions.cpp"
+  },
+  {
+   "member": "B.sh3commands_InOutCmd_InOutCmd",
+   "cpp": "silenthunter3/src/sh3commands/InOutCmd/InOutCmd.cpp"
+  },
+  {
+   "member": "C.Sensors_Sensors",
+   "cpp": "silenthunter3/src/Sensors/Sensors.cpp"
+  },
+  {
+   "member": "C.Sensors_SensorParams",
+   "cpp": "silenthunter3/src/Sensors/SensorParams.cpp"
+  }
+ ],
+ "cmdline": [
+  "E.input",
+  "E.Main",
+  "E.Timer",
+  "E.Window"
+ ],
+ "libs": [
+  {
+   "implib": "Kernel",
+   "file": "Kernel.lib"
+  },
+  {
+   "implib": "StateMachine",
+   "file": "StateMachine.lib"
+  },
+  {
+   "tool": "psdk2003/common/Lib/Version.Lib"
+  },
+  {
+   "tool": "psdk2003/common/Lib/WSock32.Lib"
+  },
+  {
+   "implib": "Intro",
+   "file": "Intro.lib"
+  },
+  {
+   "implib": "kernel32",
+   "file": "kernel32.lib"
+  },
+  {
+   "implib": "user32",
+   "file": "user32.lib"
+  },
+  {
+   "tool": "psdk2003/common/Lib/AdvAPI32.Lib"
+  },
+  {
+   "implib": "shell32",
+   "file": "shell32.lib"
+  },
+  {
+   "members": [
+    "C.Sensors_Sensors",
+    "C.Sensors_SensorParams"
+   ],
+   "piece": "C"
+  },
+  {
+   "members": [
+    "G.SH3_Game",
+    "G.SH3_Pages_NetSettings",
+    "G.SH3_Pages_PageTorpedo",
+    "G.SH3_Pages_PageShell",
+    "G.SH3_Pages_PageBarracks",
+    "G.SH3_Pages_PageMessage",
+    "G.SH3_Pages_CareerUtils",
+    "G.SH3_Pages_CampaignUtils",
+    "G.SH3_Pages_MenuUtils",
+    "G.SH3_Pages_MenuMovie",
+    "G.SH3_Pages_PageBackground",
+    "G.SH3_Pages_PageMain",
+    "G.SH3_Pages_PageGame",
+    "G.SH3_Pages_PageEventCamera",
+    "G.SH3_Pages_PageCareer",
+    "G.SH3_Pages_PageCareerMain",
+    "G.SH3_Pages_PageCareerNew",
+    "G.SH3_Pages_PageCareerMenu",
+    "G.SH3_Pages_PageSettingsMenu",
+    "G.SH3_Pages_PageGameplaySettings",
+    "G.SH3_Pages_PageSetPlayerName",
+    "G.SH3_Pages_PageSettings",
+    "G.SH3_Pages_PageAudioSettings",
+    "G.SH3_Pages_PageSingleMission",
+    "G.SH3_Pages_PageFinal",
+    "G.SH3_Pages_PageFore",
+    "G.SH3_Pages_PageLogs",
+    "G.SH3_Pages_PageUboat",
+    "G.SH3_Pages_PagePatrolHist",
+    "G.SH3_Pages_PageCareerHist",
+    "G.SH3_Pages_PageAwards",
+    "G.SH3_Pages_PageUboatAces",
+    "G.SH3_Pages_PagePersFiles",
+    "G.SH3_Pages_PageTransfer",
+    "G.SH3_Pages_PageNavalAcademy",
+    "G.SH3_Pages_PageMuseum",
+    "G.SH3_Pages_PageLoadCareer",
+    "G.SH3_Pages_PageEffects",
+    "G.SH3_Pages_PageCampaign",
+    "G.SH3_Pages_PageAcademy",
+    "G.SH3_Pages_PageSaveInGame",
+    "G.SH3_Pages_PageReplay",
+    "G.SH3_Pages_PageLoadInMission",
+    "G.SH3_Pages_PageVideosettings",
+    "G.SH3_Pages_PageCredits",
+    "G.SH3_Pages_PageSelMission",
+    "G.SH3_Pages_PageUboatUpgr",
+    "G.SH3_Pages_PageIngameOptions",
+    "G.SH3_Pages_PageHelp",
+    "G.SH3_Pages_PeriscopeState",
+    "G.SH3_Pages_PageNavigationMap",
+    "G.SH3_Pages_PageAttackMap",
+    "G.SH3_Pages_PageInterior",
+    "G.SH3_Pages_PageExterior",
+    "G.SH3_Pages_PageAttackPeriscope",
+    "G.SH3_Pages_PageObsPeriscope",
+    "G.SH3_Pages_PageUZO",
+    "G.SH3_Pages_PageBinocular",
+    "G.SH3_Pages_PageCaptainLog",
+    "G.SH3_Pages_PageMissionOrder",
+    "G.SH3_Pages_PageRadioMessages",
+    "G.SH3_Pages_PageDeckgun",
+    "G.SH3_Pages_Page37mmGun",
+    "G.SH3_Pages_Page20mmGun",
+    "G.SH3_Pages_PageConsole",
+    "G.SH3_Pages_PageRecognitionManual",
+    "G.SH3_Pages_PageGuiEventCamera",
+    "G.SH3_Pages_PageLayout",
+    "G.SH3_Pages_PageTDC",
+    "G.SH3_Pages_PageGuiReplay",
+    "G.SH3_Pages_PageStatus",
+    "G.SH3_Pages_PageNetMain",
+    "G.SH3_Pages_PageNetLobby",
+    "G.SH3_Pages_PageNetSession",
+    "G.SH3_Pages_PageNetSession_pch",
+    "G.SH3_Pages_PageNetSync",
+    "G.SH3_Pages_PageNetFinal",
+    "G.SH3_Pages_PageSpectator",
+    "G.SH3_Pages_PageNetLogin",
+    "G.SH3_Pages_PageNetSessionSettings",
+    "G.SH3_Pages_PageNetGameSettings",
+    "G.SH3_Pages_PageNetMissionSettings",
+    "G.SH3_Pages_PageComMain",
+    "G.SH3_Pages_PageComLobby",
+    "G.SH3_Pages_GroupComStatus",
+    "G.SH3_Pages_PageNetResults",
+    "G.SH3_Pages_PageNetClassament",
+    "G.Menu_RadioReports",
+    "G.Menu_PageLoading",
+    "G.Menu_SoundSM",
+    "G.Menu_SaveMsgs",
+    "G.Menu_MenuCtlFactory",
+    "G.Menu_MapGrid",
+    "G.Menu_Gui_Dials",
+    "G.Menu_UnitPicker",
+    "G.Menu_MapQuad",
+    "G.Menu_NavMap",
+    "G.Menu_MapTools",
+    "G.Menu_Menu",
+    "G.Menu_PeriscopePage",
+    "G.Menu_GunSight",
+    "G.Menu_GunSightNames",
+    "G.Menu_ListModelCtl",
+    "G.Menu_TerrainPal",
+    "G.Menu_PeriscopeView",
+    "G.Mission_MisContacts",
+    "G.Mission_MisTargeting",
+    "G.Mission_PlatformsInfo",
+    "G.Mission_MisEvTrigObj",
+    "G.Mission_MisTDC",
+    "G.Mission_Logging",
+    "G.Mission_UnitUtils",
+    "G.Mission_MisSelection",
+    "G.Mission_MisUnitsConfig",
+    "G.Mission_MisUnits",
+    "G.Mission_MissionGenerator",
+    "G.Mission_MisFight",
+    "G.Mission_ContactSettings",
+    "G.Mission_CrewAI",
+    "G.Mission_MisNet",
+    "G.Mission_MisUnitsDestroyed",
+    "G.Mission_CampaignRadioMessages",
+    "G.Mission_MisConsole",
+    "G.Mission_SM_Mission",
+    "G.menubase_menumanagers",
+    "G.menubase_menubase",
+    "G.menubase_menucontrols"
+   ],
+   "piece": "G"
+  },
+  {
+   "implib": "MessageNet",
+   "file": "MessageNet.lib"
+  },
+  {
+   "implib": "MissionEngine",
+   "file": "MissionEngine.lib"
+  },
+  {
+   "implib": "SimData",
+   "file": "SimData.lib"
+  },
+  {
+   "implib": "FileManager",
+   "file": "FileManager.lib"
+  },
+  {
+   "implib": "movietex",
+   "file": "movietex.lib"
+  },
+  {
+   "members": [
+    "A.game_scene",
+    "A.game_gameinfo",
+    "A.game_ConfigureMan",
+    "A.game_GameInfoSensor",
+    "A.game_WaterObject",
+    "A.game_SunHalo",
+    "A.game_Sea",
+    "A.game_SeaFoam",
+    "A.game_SeaFFT",
+    "A.game_TerrainMaps",
+    "A.game_TerUtils",
+    "A.game_Terrain",
+    "A.game_Env",
+    "A.game_MineFields",
+    "A.game_Locations",
+    "A.game_font"
+   ],
+   "piece": "A"
+  },
+  {
+   "implib": "Utils",
+   "file": "Utils.lib"
+  },
+  {
+   "members": [
+    "B.sh3commands_SH3Commands",
+    "B.sh3commands_InOutCmd_MenuCmd",
+    "B.sh3commands_InOutCmd_SubCmd",
+    "B.sh3commands_InOutCmd_MisCmd",
+    "B.sh3commands_InOutCmd_SoundCmd",
+    "B.sh3commands_InOutCmd_CameraCmd",
+    "B.sh3commands_InOutCmd_VoiceCmd",
+    "B.sh3commands_InOutCmd_KeyCmd",
+    "B.sh3commands_InOutCmd_AI_SM_Actions",
+    "B.sh3commands_InOutCmd_InOutCmd"
+   ],
+   "piece": "B"
+  },
+  {
+   "implib": "DrawLib",
+   "file": "DrawLib.lib"
+  },
+  {
+   "tool": "netsdk11/Program Files/Microsoft Visual Studio .NET 2003/Vc7/lib/msvcrt.lib"
+  },
+  {
+   "tool": "netsdk11/Program Files/Microsoft Visual Studio .NET 2003/Vc7/lib/oldnames.lib"
+  },
+  {
+   "implib": "msvcprt",
+   "file": "msvcprt.lib"
+  },
+  {
+   "tool": "vs2003/atlmfc/lib/atls.lib"
+  }
+ ],
+ "section_order": {
+  "G.Mission_MisNet": [
+   "??_E?$TMisNetMsg@$0HH@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HB@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HA@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HM@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HC@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HL@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HI@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HN@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HG@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HJ@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HF@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HE@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HK@@@W3AEPAXI@Z",
+   "??_E?$TMisNetMsg@$0HD@@@W3AEPAXI@Z"
+  ]
+ },
+ "aliases": [
+  [
+   "?Destroy@CTDC@@QAEXXZ",
+   "??1CTargetPtr@@QAE@XZ",
+   true
+  ],
+  [
+   "?GetTextWidth@MenuFontMetrics@@QAEHPBDM@Z",
+   "?GetTextWidth@CFontBase@@QAEHPADM@Z",
+   true
+  ],
+  [
+   "?g_CrewData@@3UCCrewData@@A",
+   "?g_CrewRanges@@3PAUCCrewRange@@A",
+   false
+  ]
+ ],
+ "link_flags": [
+  "/nologo",
+  "/SUBSYSTEM:WINDOWS",
+  "/MACHINE:X86",
+  "/INCREMENTAL:NO",
+  "/FIXED",
+  "/NODEFAULTLIB",
+  "/OPT:REF",
+  "/VERBOSE",
+  "/FORCE:MULTIPLE",
+  "/SECTION:.rsrc,R"
+ ],
+ "timestamp": "0x42ae9b3e",
+ "rich": {
+  "entries": [[105, 2067, 7], [15, 3077, 6], [95, 3077, 15], [25, 9210, 2], [93, 2067, 2], [93, 2179, 8],
+              [93, 3077, 25], [1, 0, 712], [96, 3077, 172], [94, 3052, 1], [90, 3077, 1]],
+  "reserved": 14
+ }
+}

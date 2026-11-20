@@ -1,0 +1,3 @@
+{
+ "100047ec": "libcmt _purecall (purevirt.obj): mov eax,[__pPurecall]; test; je; call eax; push 0x19; call __amsg_exit; pop ecx; ret. Follows RegisterAction (0x10004680, 364 bytes) with no int3 padding; Ghidra has no function there, so sh3match's end-of-function check reported RegisterAction as a prefix match (DIFF with 0 byte diffs)."
+}

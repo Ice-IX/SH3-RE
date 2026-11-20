@@ -1,0 +1,6 @@
+{
+"base": "vc71/lib/kernel32.lib",
+"comp_id": [93, 2067],
+"hints": {},
+"kind": "base"
+}

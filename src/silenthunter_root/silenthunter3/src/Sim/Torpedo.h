@@ -1,0 +1,246 @@
+// Torpedo.h - the torpedoes of SH3Sim: amun_Torpedo (TU 25), amun_LuTorpedo (TU 26),
+// amun_FaTorpedo (TU 27) and amun_AcousticTorpedo (TU 28) (FITTED file and member names; the
+// runtime class names, descriptions and property names are attested).  The inline members of all
+// four classes are emitted in the Torpedo object's class-definition block (0x10020bc0-0x10021010).
+// re/docs/sh3sim.md.
+//
+// Image: SH3Sim.act.  The run, depth keeping and pistol logic are in SH3Sim/Torpedo.cpp; the
+// pattern (LUT), ladder (FAT) and acoustic variants only add steering or settings.  Simulation
+// units: scene units of 10 m, radians, seconds.
+#ifndef SIM_TORPEDO_H
+#define SIM_TORPEDO_H
+#include "Amun.h"
+
+#define TORPEDO_CLASSID         0x2F39AE75
+#define LUTORPEDO_CLASSID       0xB383D103
+#define FATORPEDO_CLASSID       0x2F39AE76
+#define ACOUSTICTORPEDO_CLASSID 0x2F39AE77
+
+#define SIMTORPEDONET_CLASSID   0x2DD7CC02
+
+// The torpedo's net side (0x128 bytes, vftable 0x10037878; created by amun_Torpedo::CreateNet;
+// its members are in the SimNetEx area 0x10023cf0-0x100243ef).   // FITTED
+class CSimTorpedoNet : public CSimAmmoNet
+{
+public:
+    int            m_n84;                   // +0x84
+    sTorpedoPosMsg m_Pos;                   // +0x88
+    int            m_n108, m_n10C;          // +0x108
+    float          m_v110[3];               // +0x110
+    float          m_v11C[3];               // +0x11C
+
+    CSimTorpedoNet(CSimController *ctl) : CSimAmmoNet(ctl), m_Pos(false) { Refresh(); }
+    virtual unsigned int GetClassID() { return SIMTORPEDONET_CLASSID; }
+    virtual bool IsKindOf(unsigned int id) { return id == SIMTORPEDONET_CLASSID || CSimAmmoNet::IsKindOf(id); }
+    virtual void Action(float dt);                                          // 0x10023d60
+    virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10024090
+    virtual int SendNetMessage(int msg, unsigned int p1, unsigned int p2);  // 0x10023fb0
+    virtual void Refresh();                                                 // 0x10023cf0
+    virtual void SerializeState(CMsgStream *s);                             // 0x10024300
+};
+
+class amun_Torpedo;
+extern amun_Torpedo *g_apSimTorpedoes[];    // 0x10045998, by type   // FITTED name
+
+// A speed setting (8 bytes, "Speeds").   // FITTED
+struct STorpSpeed
+{
+    float m_fSpeed;                         // knots
+    float m_fRange;                         // metres run at that speed
+};
+
+// The torpedo's steering record (0x30 bytes; ctor 0x10021010, this esi, type ecx).   // FITTED
+// In game terms the pistol model (arming distance, dud chances by impact angle, magnetic pistol
+// state); the fields are described at its ctor in Torpedo.cpp.
+struct STorpSteer
+{
+    float m_f0, m_f4, m_f8, m_fC, m_f10, m_f14, m_f18, m_f1C, m_f20;
+    bool  m_b24;
+    int   m_n28;
+    float m_f2C;
+
+    __declspec(noinline) STorpSteer(int type);                             // FITTED noinline (a STUB)
+};
+
+// vftable 0x100376b0 (30 slots), 0x120 bytes.
+class amun_Torpedo : public CSimAmmo
+{
+public:
+    int           m_nType;                  // +0xA8  "type" (enum T_I .. T_VII)
+    SSimAutoList  m_List;                   // +0xAC  in the list of running torpedoes (CSimController::s_p44984)
+    float         m_fBC;                    // +0xBC  "depth" 5 (slot 28 clamps it to [1, 25]); running depth, m -> scene units in Init
+    float         m_fC0;                    // +0xC0  "max_dive_angle" 20 (deg -> rad in Init)
+    int           m_nSpeeds;                // +0xC4  "Speeds" count
+    int           m_nC8;                    // +0xC8  the selected speed setting (index into m_pSpeeds)
+    STorpSpeed   *m_pSpeeds;                // +0xCC  owned
+    sObject      *m_pSplash;                // +0xD0  "splash"
+    sObject      *m_pDud;                   // +0xD4  "dud_effect"
+    sObject      *m_pWaterExpl;             // +0xD8  "water_explosion"
+    sObject      *m_pUnderExpl;             // +0xDC  "under_explosion"
+    sObject      *m_pAboveExpl;             // +0xE0  "above_explosion"
+    float         m_fImpulse;               // +0xE4  "Detonating/impulse" 2000
+    STorpSteer   *m_pSteer;                 // +0xE8  owned; the pistol (0 after a dud)
+    float         m_fEC;                    // +0xEC  95: the turn radius (m; scene units after Init)
+    float         m_fF0;                    // +0xF0  "max_turn_angle" 135 (95 before May 1941): the gyro angle limit
+    float         m_fF4;                    // +0xF4  the gyro angle (radians); after Init the absolute course to steer
+    float         m_fF8;                    // +0xF8  a timer counted down to 0 each sub-step (use not identified)
+    float         m_vFC[3];                 // +0xFC  set speed (units/s; 0 = engine stopped), range, distance run (units)
+    float         m_f108, m_f10C;           // +0x108 heading (yaw) and pitch (radians)
+    float         m_f110;                   // +0x110 turn rate (rad/s): speed / turn radius
+    float         m_v114[3];                // +0x114 velocity in the torpedo's own frame (units/s)
+
+    __declspec(noinline) amun_Torpedo(sRuntimeInstance **list, sObject *owner);   // 0x100215c0 (this edx)   // FITTED noinline
+    __declspec(noinline) amun_Torpedo(amun_Torpedo &other);               // 0x100216d0 (this ebx)   // FITTED noinline
+    virtual ~amun_Torpedo();                                               // 0x10021910
+    virtual amun_Torpedo **GetTorpedoes() { return g_apSimTorpedoes; }     // 27
+    virtual unsigned int GetClassID() { return TORPEDO_CLASSID; }
+    virtual bool IsKindOf(unsigned int id) { return id == TORPEDO_CLASSID || CSimAmmo::IsKindOf(id); }
+    virtual sRuntimeInstance *Clone() { return new amun_Torpedo(*this); }
+    virtual sRuntimeClass *GetRuntimeClass();                              // 0x100219b0
+    virtual int Load(char *data, int size);                                // 0x10021a20
+    virtual void Reset();                                                  // 0x10021a90
+    virtual void Stop();                                                   // 0x10021a70
+    __declspec(noinline) virtual int Init();                               // 0x10021d80 (FITTED noinline: a STUB)
+    virtual void Update(float dt);                                         // 0x10021fc0
+    virtual void CreateNet();                                              // 0x100219c0
+    virtual void Hit(CSimController *by);                                  // 26 0x10022d80
+    virtual void SetBC(float v);                                           // 28 0x10021d30
+    virtual void vf29(float) {}                                            // 29 (0x1002f190)  the course steering hook (pattern runners)
+
+    void Dud();                                                            // 0x10021cd0 (this esi)
+    void Explode(float *at);                                               // 0x10021ab0 (this on the stack)
+    void Detonate(SSimHit *hit);                                           // 0x10021c70 (this esi, hit ebx)
+};
+
+class amun_TorpedoClass : public CRuntimeProps
+{
+public:
+    __declspec(noinline) amun_TorpedoClass();                              // 0x10021180 (FITTED noinline: a STUB)
+    virtual unsigned int GetClassID() { return TORPEDO_CLASSID; }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    {
+        return new amun_Torpedo(list, (sObject *)id0);
+    }
+};
+
+// vftable 0x10037618 (38 slots), 0x13c bytes.
+class amun_LuTorpedo : public amun_Torpedo
+{
+public:
+    float m_f120;                           // +0x120  105: the pattern turn radius (m)
+    float m_fStraightRun;                   // +0x124  "straight_run" 2500 (m)
+    float m_f128;                           // +0x128  the pattern's base course (deg relative to the launch; rad absolute after Init)
+    float m_f12C;                           // +0x12C  800: the leg length (m)
+    float m_f130;                           // +0x130  90: the legs' angle to the base course (deg; rad, signed after Init)
+    int   m_n134;                           // +0x134  the run state (0 straight, 1/2 turning, 3 leg)
+    float m_f138;                           // +0x138  where the leg started
+
+    __declspec(noinline) amun_LuTorpedo(sRuntimeInstance **list, sObject *owner); // 0x10022f30 (this esi)   // FITTED noinline
+    __declspec(noinline) amun_LuTorpedo(amun_LuTorpedo &other);           // 0x10022fc0 (this ebx, other esi)   // FITTED noinline
+    virtual ~amun_LuTorpedo() {}
+    virtual unsigned int GetClassID() { return LUTORPEDO_CLASSID; }
+    virtual bool IsKindOf(unsigned int id) { return id == LUTORPEDO_CLASSID || amun_Torpedo::IsKindOf(id); }
+    virtual sRuntimeInstance *Clone() { return new amun_LuTorpedo(*this); }
+    virtual sRuntimeClass *GetRuntimeClass();                              // 0x10023030
+    virtual int Init();                                                    // 0x10023040
+    virtual void vf29(float dt);                                           // 0x100231a0
+    virtual float GetStraightRun() { return m_fStraightRun; }              // 30
+    virtual void SetStraightRun(float v) { m_fStraightRun = v; }           // 31
+    virtual float Get128() { return m_f128; }                              // 32
+    virtual void Set128(float v) { m_f128 = v; }                           // 33
+    virtual float Get12C() { return m_f12C; }                              // 34
+    virtual void Set12C(float v) { m_f12C = v; }                           // 35
+    virtual float Get130() { return m_f130; }                              // 36
+    virtual void Set130(float v) { m_f130 = v; }                           // 37
+};
+
+class amun_LuTorpedoClass : public amun_TorpedoClass
+{
+public:
+    __declspec(noinline) amun_LuTorpedoClass();                            // 0x10022ec0 (FITTED noinline)
+    virtual unsigned int GetClassID() { return LUTORPEDO_CLASSID; }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    {
+        return new amun_LuTorpedo(list, (sObject *)id0);
+    }
+};
+
+// vftable 0x100378c0, 0x144 bytes: the ladder ("leg_length") torpedo.
+class amun_FaTorpedo : public amun_LuTorpedo
+{
+public:
+    int    m_nLegs;                         // +0x13C  "Ladder" count
+    float *m_pLegs;                         // +0x140  owned; the allowed leg lengths (m)
+
+    __declspec(noinline) amun_FaTorpedo(sRuntimeInstance **list, sObject *owner); // 0x100233a0 (this edx)   // FITTED noinline
+    __declspec(noinline) amun_FaTorpedo(amun_FaTorpedo &other);           // 0x10023450 (this ebx, other eax)   // FITTED noinline
+    virtual ~amun_FaTorpedo()
+    {
+        if (m_pLegs)
+            EngFree(m_pLegs);
+    }
+    virtual unsigned int GetClassID() { return FATORPEDO_CLASSID; }
+    virtual bool IsKindOf(unsigned int id) { return id == FATORPEDO_CLASSID || amun_LuTorpedo::IsKindOf(id); }
+    virtual sRuntimeInstance *Clone() { return new amun_FaTorpedo(*this); }
+    virtual sRuntimeClass *GetRuntimeClass();                              // 0x100234c0
+    virtual int Load(char *data, int size);                                // 0x10023530
+    virtual void Set128(float v) { m_f128 = (v < 0 ? -1 : 1) * 90.0f; }
+    virtual void Set12C(float v);                                          // 0x100234d0
+    virtual void Set130(float) { m_f130 = 90.0f; }
+};
+
+class amun_FaTorpedoClass : public amun_TorpedoClass
+{
+public:
+    __declspec(noinline) amun_FaTorpedoClass();                            // 0x100232b0 (FITTED noinline: a STUB)
+    virtual unsigned int GetClassID() { return FATORPEDO_CLASSID; }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    {
+        return new amun_FaTorpedo(list, (sObject *)id0);
+    }
+};
+
+// vftable 0x10037750, 0x134 bytes: the acoustic homing torpedo.
+class amun_AcousticTorpedo : public amun_Torpedo
+{
+public:
+    float m_fStraightRun;                   // +0x120  "straight_run" 400 (m, at least 400)
+    float m_f124;                           // +0x124  700; (3 / value)^2 after Init (role not identified)
+    float m_f128;                           // +0x128  0.1
+    float m_f12C;                           // +0x12C  0.2
+    float m_f130;                           // +0x130
+
+    amun_AcousticTorpedo(sRuntimeInstance **list, sObject *owner) : amun_Torpedo(list, owner)
+    {
+        m_fStraightRun = 400.0f;
+        m_f124 = 700.0f;
+        m_f128 = 0.1f;
+        m_f12C = 0.2f;
+    }
+    amun_AcousticTorpedo(amun_AcousticTorpedo &other) : amun_Torpedo(other)
+    {
+        m_fStraightRun = other.m_fStraightRun;
+        m_f124 = other.m_f124;
+        m_f128 = other.m_f128;
+        m_f12C = other.m_f12C;
+    }
+    virtual ~amun_AcousticTorpedo() {}
+    virtual unsigned int GetClassID() { return ACOUSTICTORPEDO_CLASSID; }
+    virtual bool IsKindOf(unsigned int id) { return id == ACOUSTICTORPEDO_CLASSID || amun_Torpedo::IsKindOf(id); }
+    virtual sRuntimeInstance *Clone() { return new amun_AcousticTorpedo(*this); }
+    virtual sRuntimeClass *GetRuntimeClass();                              // 0x10023620
+    virtual int Init();                                                    // 0x10023630
+};
+
+class amun_AcousticTorpedoClass : public amun_TorpedoClass
+{
+public:
+    __declspec(noinline) amun_AcousticTorpedoClass();                      // 0x10023580 (FITTED noinline)
+    virtual unsigned int GetClassID() { return ACOUSTICTORPEDO_CLASSID; }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    {
+        return new amun_AcousticTorpedo(list, (sObject *)id0);
+    }
+};
+
+#endif // SIM_TORPEDO_H

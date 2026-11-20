@@ -1,0 +1,80 @@
+// SelfColor.cpp - "SelfColor" (SH3Controllers.act, __FILE__ .\SelfColor.cpp; EngAlloc lines 26-33
+// and 62 must stay).
+#include "SelfColor.h"
+
+int *SelfColor::s_pVariables;
+
+// FUNCTION: SH3CONTROLLERS 0x1000e9a0
+SelfColorClass::SelfColorClass()
+{
+    ExportClass("SelfColor", "SelfColor Render Controller.", (RuntimeCategory)1001,
+// "SelfColor": an indicator lamp of the interior (tube ready lights, battery, recharge...).
+// Properties:
+//   Variable    which game light variable drives it (LI_TUBE1 .. LI_AUTO_TGT, below)
+//   ColorsList  one Color entry per value of the variable: Red, Green, Blue, Alpha (0..255)
+//               and Strength (the material's self-illumination)
+// The game hands the table of light variables to SetVariables (shared by all instances; it
+// is cleared again when any SelfColor is destroyed).  The first Action packs the colours to
+// RGBA, gives the object a private copy of its first material if that is shared, and binds
+// the variable; from then on BeforeRender sets material colour (+0x40) and strength (+0x4C)
+// from the entry selected by the variable's current value (no range check: the list must
+// have an entry for every value the game uses).
+//
+//
+//
+// (The comment lines here pad the EngAlloc calls to their original lines 26-33 and 62.)
+        new(__FILE__, __LINE__) CCopyProp("Variable", "enum {LI_TUBE1=0, LI_TUBE2, LI_TUBE3, LI_TUBE4, LI_TUBE5, LI_TUBE6, LI_FaT_OR_LuT, LI_RECHARGE_PORT, LI_RECHARGE_STARB, LI_LOW_BATTERY_FORE, LI_LOW_BATTERY_AFT, LI_AUTO_TGT}", "Variable", (void *)0x44, 4,
+        new(__FILE__, __LINE__) CListProp("ColorsList", "Colors list", (void *)0x50, (void *)0x4C, 0x18,
+        new(__FILE__, __LINE__) CGroupProp("Color", "", (void *)0,
+        new(__FILE__, __LINE__) CCopyProp("Red", "int", "Red", (void *)0x0, 4,
+        new(__FILE__, __LINE__) CCopyProp("Green", "int", "Green", (void *)0x4, 4,
+        new(__FILE__, __LINE__) CCopyProp("Blue", "int", "Blue", (void *)0x8, 4,
+        new(__FILE__, __LINE__) CCopyProp("Alpha", "int", "Alpha", (void *)0xC, 4,
+        new(__FILE__, __LINE__) CCopyProp("Strength", "float", "Strength", (void *)0x10, 4, 0))))), 0), 0)));
+}
+SelfColorClass g_SelfColorClass;
+// FUNCTION: SH3CONTROLLERS 0x1000ec50
+sRuntimeClass *SelfColor::GetRuntimeClass() { return &g_SelfColorClass; }
+// FUNCTION: SH3CONTROLLERS 0x1000ec60
+bool SelfColor::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
+{
+    if (b && m_bInit && m_pVariable && m_nColors) { sMaterial *mat = ((sObject *)target)->geometry->materials[0];
+        FLD(unsigned int, mat, 0x40) = m_pColors[*m_pVariable].packed; FLD(float, mat, 0x4C) = m_pColors[*m_pVariable].strength; }
+    return true;
+}
+// FUNCTION: SH3CONTROLLERS 0x1000ecc0
+void SelfColor::Action(float dt)
+{
+    sObject *obj = (sObject *)target;
+    if (m_bInit || !obj || !obj->geometry || !obj->geometry->materials || !obj->geometry->materials[0] || !s_pVariables) return;
+    for (int i = 0; i < m_nColors; i++) { SelfColorEntry &c = m_pColors[i];
+        c.packed = ((c.r << 8 | c.g & 0xFF) << 8 | c.b & 0xFF) << 8 | c.a & 0xFF; }
+    if (obj->geometry->materials[0]->refcount > 1) obj->geometry->ReplaceMaterial(0, (sMaterial *)obj->geometry->materials[0]->Clone());
+    int *var = &s_pVariables[m_nVariable]; m_bInit = true; m_pVariable = var;
+}
+// FUNCTION: SH3CONTROLLERS 0x1000edf0
+SelfColor::SelfColor(SelfColor &other) : sRenderController(other)
+{
+    m_bInit = false; m_pVariable = 0; m_nVariable = other.m_nVariable; m_nColors = other.m_nColors;
+    if (!m_nColors)
+        m_pColors = 0;
+    else {
+        m_pColors = new(__FILE__, __LINE__) SelfColorEntry[m_nColors];
+        memcpy(m_pColors, other.m_pColors, m_nColors * sizeof(SelfColorEntry)); }
+}
+
+// Header (SelfColor.h) and compiler-generated functions:
+// FUNCTION: SH3CONTROLLERS 0x1000ec00
+// SelfColor::GetClassID (folded with SelfColorClass::GetClassID)
+// FUNCTION: SH3CONTROLLERS 0x1000ec10
+// SelfColor::IsKindOf
+// FUNCTION: SH3CONTROLLERS 0x1000ec40
+// SelfColor::SetVariables
+// FUNCTION: SH3CONTROLLERS 0x1000eda0
+// SelfColorClass::CreateInstance
+// FUNCTION: SH3CONTROLLERS 0x1000ee90
+// SelfColor::Clone
+// FUNCTION: SH3CONTROLLERS 0x1000eec0
+// SelfColor::`scalar deleting destructor'
+// FUNCTION: SH3CONTROLLERS 0x1000e980
+// SelfColorEntry::SelfColorEntry

@@ -1,0 +1,14 @@
+{
+ "image": "messagenet",
+ "comment": "MessageNet.dll (E:\\SH3\\GWX\\MessageNet.dll == Steam/vanilla copy). Whole-file rebuild: re/layouts/messagenet.py, re/docs/messagenet.md. StdAfx.cpp is the /Yc precompiled header (it supplies the compiler-generated and in-class inline members of the exported classes, which come last in the DLL); sh3match compiles a TU without the PCH, which gives the same code for its own functions. No /EHsc (new-expressions have no EH cleanup; the STL's try/catch still builds EH frames) and no /GS. The STL headers are included by the TUs' private headers, not by StdAfx.h (decides where the std exception classes' members are emitted, and keeps basic_string::c_str inlined).",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "MESSAGENET_EXPORTS"
+ ],
+ "includes": [],
+ "source_prefix": ".\\"
+}

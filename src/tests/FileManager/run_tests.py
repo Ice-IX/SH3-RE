@@ -1,0 +1,108 @@
+"""Build and run the FileManager.dll unit tests with the original toolchain (cl/link 7.10.3077).
+
+Each test_<name>.cpp defines `int test_<name>()` returning the number of failures.  The
+reconstructed TU(s) it covers are compiled with the FileManager build.json flags from the
+project directory (so __FILE__ is ".\\X.cpp") and linked in.  Engine imports are bound with
+/ALTERNATENAME: __imp_ symbols listed in FAKES to the fake pointers the test defines, every
+other unresolved __imp_ symbol to `fake_unused` (a null pointer: must not be called) and
+unresolved plain symbols (vtable slots of Kernel classes) to `fake_unused_fn`.
+
+Usage: python run_tests.py [name ...]
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, r'E:\SH3\re\tools')
+from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = os.path.normpath(os.path.join(HERE, r'..\..\silenthunter_root\silenthunter3\src\FileManager'))
+OUT = os.path.join(HERE, 'build')
+VC7_LIB = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
+MSVCR71 = os.path.join(os.path.dirname(VC7_LIB), '..', 'SDK', 'v1.1', 'Bin', 'msvcr71.dll')
+IMPLIB = r'E:\SH3\build\implib'
+ENG = {
+    '__imp_?EngAlloc@@YAPAXIPBDH@Z': '_fake_EngAlloc',
+    '__imp_?EngFree@@YAXPAX@Z': '_fake_EngFree',
+}
+
+# test name -> (FileManager sources, import fakes)
+TESTS = {
+    # FM-A
+    'fm_cfgcrypt': (['CfgCrypt.cpp'], {'__imp_?EngFree@@YAXPAX@Z': '_fake_EngFree'}),
+    'fm_fmutil': (['fmutil.cpp'], ENG),
+    'fm_inifile': (['IniFile.cpp', 'CfgCrypt.cpp'], ENG),
+    # FM-B (each fakes the fmutil helpers it needs)
+    'fm_stdfile': (['StdFile.cpp'], {}),
+    'fm_archive': (['Archive.cpp'], {}),
+    'fm_userpath': (['UserPath.cpp'], {}),
+}
+
+
+def run(cmd, cwd):
+    env = dict(os.environ, INCLUDE=os.pathsep.join(SYSTEM_INCLUDES),
+               LIB=os.pathsep.join(SYSTEM_LIBS + [VC7_LIB, IMPLIB]),
+               PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
+    return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
+
+
+def build_and_run(name, srcs, fakes, flags):
+    objs = []
+    for src in srcs:
+        obj = os.path.join(OUT, os.path.splitext(src)[0] + '.obj')
+        r = run([os.path.join(VC, 'bin', 'cl.exe')] + flags + ['/Fo' + obj, '.\\' + src], PROJ)
+        if r.returncode:
+            raise SystemExit(r.stdout + r.stderr)
+        objs.append(obj)
+    main_cpp = os.path.join(OUT, 'main_%s.cpp' % name)
+    with open(main_cpp, 'w') as f:
+        f.write('#include <stdio.h>\nint test_%s();\nint main() { int n = test_%s(); '
+                'printf("%s: %%d failure(s)\\n", n); return n != 0; }\n' % (name, name, name))
+    for src in (os.path.join(HERE, 'test_%s.cpp' % name), main_cpp):
+        obj = os.path.join(OUT, os.path.splitext(os.path.basename(src))[0] + '.obj')
+        r = run([os.path.join(VC, 'bin', 'cl.exe'), '/nologo', '/c', '/O2', '/MD', '/W3', '/Fo' + obj, src], HERE)
+        if r.returncode:
+            raise SystemExit(r.stdout + r.stderr)
+        objs.append(obj)
+    exe = os.path.join(OUT, 'test_%s.exe' % name)
+    link = [os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/OUT:' + exe] + objs + ['user32.lib']
+    link += ['/ALTERNATENAME:%s=%s' % kv for kv in fakes.items()]
+    r = run(link, OUT)
+    if r.returncode:
+        extra = sorted(set(re.findall(r'unresolved external symbol "[^"]*" \((\S+)\)', r.stdout)) |
+                       set(re.findall(r'unresolved external symbol (\S+) ', r.stdout)))
+        alt = []
+        for s in extra:
+            if s in fakes:
+                continue
+            alt.append('/ALTERNATENAME:%s=%s' % (s, '_fake_unused' if s.startswith('__imp_') else '_fake_unused_fn'))
+        r = run(link + alt, OUT)
+        if r.returncode:
+            raise SystemExit(r.stdout + r.stderr)
+    for dll in ('msvcr71.dll', 'msvcp71.dll'):
+        if not os.path.exists(os.path.join(OUT, dll)):
+            shutil.copy(os.path.join(os.path.dirname(MSVCR71), dll), os.path.join(OUT, dll))
+    r = subprocess.run([exe], capture_output=True, text=True, cwd=OUT)
+    sys.stdout.write(r.stdout)
+    return r.returncode != 0
+
+
+def main(argv):
+    cfg = json.load(open(os.path.join(PROJ, 'build.json')))
+    flags = cfg['flags'].split() + ['/D' + d for d in cfg['defines']]
+    os.makedirs(OUT, exist_ok=True)
+    names = argv or list(TESTS)
+    bad = 0
+    for name in names:
+        srcs, fakes = TESTS[name]
+        bad += build_and_run(name, srcs, fakes, flags)
+    print('%d of %d test program(s) failed' % (bad, len(names)))
+    return bad
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

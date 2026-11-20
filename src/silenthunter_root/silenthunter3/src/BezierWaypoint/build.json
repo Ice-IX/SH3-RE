@@ -1,0 +1,15 @@
+{
+ "image": "bezierwaypoint",
+ "comment": "BezierWaypoint.act: one TU, BezierWaypoint.cpp (__FILE__ .\\BezierWaypoint.cpp) with its header BezierWaypoint.h (__FILE__ e:\\ubi_projects\\...\\src\\bezierwaypoint\\BezierWaypoint.h, included relative to the TU), plus Placeholder.cpp (Rich header only). Exports come from __declspec(dllexport) on sBezier. Whole-file rebuild: re/layouts/bezierwaypoint.py, re/docs/bezierwaypoint.md.",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "BEZIERWAYPOINT_EXPORTS",
+  "KERNEL_DEFER_OPERATORS"
+ ],
+ "includes": [],
+ "source_prefix": ".\\"
+}

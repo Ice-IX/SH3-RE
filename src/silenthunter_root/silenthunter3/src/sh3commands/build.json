@@ -1,0 +1,10 @@
+{
+ "image": "sh3exe",
+ "comment": "sh3commands static library (link piece B, 0x50ed50-0x517590). TUs are compiled from this directory as .\\SH3Commands.cpp and .\\InOutCmd\\X.cpp. No /GS: functions with local arrays never call __security_check_cookie.",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": ["WIN32", "NDEBUG", "_WINDOWS"],
+ "includes": [],
+ "source_prefix": ".\\",
+ "pch": {"header": "StdAfx.h", "source": "InOutCmd\\StdAfx.cpp", "users": ["SoundCmd.cpp"],
+         "comment": "FITTED (emission order only): SoundCmd.cpp is compiled /Yu with InOutCmd/StdAfx.h, so the inline fabs of <math.h> gets its IL at the TU end and ExecuteCmd, Stop and Execute are end-phase functions as in sh3.exe (sh3commands TU_MAP.md, fifth sweep)."}
+}

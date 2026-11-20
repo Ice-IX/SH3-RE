@@ -1,0 +1,196 @@
+// RestrictMovement.cpp - the "RestrictMovement" controller (SH3Collisions.act, 0x10008a20-0x10009033;
+// the image has no __FILE__ strings, so the file name is a reconstruction).  It keeps its object
+// away from the walls of a collision model ("Model") using a bounding sphere ("Radius").
+// Every function is reconstructed, the collision code (RotateVector, Push, Action) included
+// (re/docs/sh3collisions.md, seventh pass).
+#include <string.h>
+#include <math.h>
+#include "../Kernel/Kernel.h"
+#include "../property/property.h"
+#include "../Utils/Utils.h"
+
+#define RESTRICTMOVEMENT_CLASSID 0xF321AC32
+#define MSG_RM_STOP              0xCE48E004
+#define MSG_RM_RESET             0xCE48E005
+
+// For an object that moves inside or around a model it must not pass through: the object is a
+// sphere that may not penetrate the triangles of the named collision model, which is searched
+// below the owner object.
+class RestrictMovement : public sController
+{
+public:
+    bool  m_bInit;                  // +0x40
+    float m_fRadius;                // +0x44  "Radius"
+    char  m_szModel[0x40];          // +0x48  "Model" (CStrProp, 0x20 used by the property)
+    int   m_n88;                    // +0x88  the last position (m_n88..m_n90)
+    int   m_n8C;                    // +0x8C
+    int   m_n90;                    // +0x90
+    sObject *m_pModel;              // +0x94
+    sObject *m_pOwner;              // +0x98
+
+    __forceinline RestrictMovement(sRuntimeInstance **list, sObject *owner) : sController(list)   // FITTED: __forceinline
+    {
+        m_bInit = false; m_fRadius = 0; m_pModel = 0; m_szModel[0] = 0; m_pOwner = owner;
+        m_n90 = 0; m_n8C = 0; m_n88 = 0;
+    }
+    RestrictMovement(RestrictMovement &other);
+    virtual ~RestrictMovement() {}
+    virtual unsigned int GetClassID();
+    virtual bool IsKindOf(unsigned int classID);
+    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual sRuntimeInstance *Clone();
+    virtual sRuntimeClass *GetRuntimeClass();
+    virtual void Action(float dt);
+    void Push(float *sphere);
+};
+
+class RestrictMovementClass : public CRuntimeProps
+{
+public:
+    RestrictMovementClass();
+    virtual unsigned int GetClassID() { return RESTRICTMOVEMENT_CLASSID; }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+    {
+        return new RestrictMovement(list, (sObject *)id0);
+    }
+};
+
+// FUNCTION: SH3COLLISIONS 0x10008a20
+unsigned int RestrictMovement::GetClassID() { return RESTRICTMOVEMENT_CLASSID; }
+
+// FUNCTION: SH3COLLISIONS 0x10008a30
+bool RestrictMovement::IsKindOf(unsigned int classID) { return classID == RESTRICTMOVEMENT_CLASSID || sController::IsKindOf(classID); }
+
+RestrictMovementClass g_RestrictMovementClass;
+
+// FUNCTION: SH3COLLISIONS 0x10008a60
+sRuntimeClass *RestrictMovement::GetRuntimeClass() { return &g_RestrictMovementClass; }
+
+// The two control messages stop and restart the controller (sController::Stop / Reset).
+// FUNCTION: SH3COLLISIONS 0x10008a70
+int RestrictMovement::Message(int msg, unsigned int p1, unsigned int p2)
+{
+    switch (msg) {
+    case MSG_RM_STOP: Stop(); break;
+    case MSG_RM_RESET: Reset(); break;
+    }
+    return 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10008aa0
+// r = m * v (also called by SH3ColManager.cpp)   // FITTED name
+void RotateVector(float *r, float *m, float *v)
+{
+    r[0] = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
+    r[1] = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
+    r[2] = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
+}
+
+// FUNCTION: SH3COLLISIONS 0x10008b00
+RestrictMovementClass::RestrictMovementClass()
+{
+    ExportClass("RestrictMovement", "Keep an object away from walls.", (RuntimeCategory)1000,
+        new CCopyProp("Radius", "float", "Bounding Sphere Radius", (void *)0x44, 4,
+        new CStrProp("Model", "Collision Model Name", (void *)0x48, 0x20, 0)));
+}
+
+// FUNCTION: SH3COLLISIONS 0x10008bd0
+RestrictMovement::RestrictMovement(RestrictMovement &other) : sController(other)
+{
+    m_bInit = false;
+    m_fRadius = other.m_fRadius;
+    m_pModel = other.m_pModel;
+    m_pOwner = other.m_pOwner;
+    strcpy(m_szModel, other.m_szModel);
+    m_n90 = 0; m_n8C = 0; m_n88 = 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10008c40
+// Pushes the object out of the model's mesh (up to four steps).
+// `sphere` = {centre x, y, z, radius}; the centre is taken into the model's space, and while the
+// sphere intersects the mesh the object is moved along the contact normal by the penetration
+// depth plus 0.5% (so it ends up just outside), converted back into the parent's space.
+void RestrictMovement::Push(float *sphere)
+{
+    sObject *obj = (sObject *)target;
+    for (int i = 0; i < 4; i++) {
+        obj->UpdateMatrix(0);
+        VectorInverseTransform(*(float (*)[3])sphere, m_pModel->world, obj->world.t);
+        float depth = sphere[3];
+        float p[3], n[3], d[3];
+        if (!utl::IntersectSphereMesh(m_pModel->geometry, *(Quat *)sphere, p, n, depth))
+            return;
+        float k = (sphere[3] - depth) * 1.005f;
+        RotateVector(n, &m_pModel->world.m[0][0], n);
+        n[0] *= k;
+        n[1] *= k;
+        n[2] *= k;
+        VectorInverseRotate(d, obj->parent->world.m, n);
+        obj->local.t[0] += d[0];
+        obj->local.t[1] += d[1];
+        obj->local.t[2] += d[2];
+        obj->local.flag = true;
+        obj->UpdateMatrix(0);
+    }
+}
+
+// FUNCTION: SH3COLLISIONS 0x10008d90
+// Moves the object from its last position to the new one in steps of half its radius, pushing it
+// out of the model at each step.  Stepping keeps a fast object from tunnelling through a thin
+// wall in one frame.  The sphere radius is "Radius", or the object's geometry radius when 0.  On
+// the first tick the model is looked up by name; without it the controller deletes itself.
+void RestrictMovement::Action(float dt)
+{
+    sObject *obj = (sObject *)target;
+    float *last = (float *)&m_n88;
+    if (!m_bInit) {
+        sStdNameFinder finder(m_szModel);
+        if (m_pOwner)
+            m_pModel = m_pOwner->HierarchySweep(&finder, 0, 1);
+        if (!m_pModel) {
+            Remove();
+            DeleteMe();
+            return;
+        }
+        last[0] = obj->world.t[0];
+        last[1] = obj->world.t[1];
+        last[2] = obj->world.t[2];
+        m_bInit = true;
+    }
+    float sphere[4];
+    sphere[3] = m_fRadius == 0.0f ? obj->geometry->radius : m_fRadius;
+    float d[3];
+    d[0] = obj->world.t[0] - last[0];
+    d[1] = obj->world.t[1] - last[1];
+    d[2] = obj->world.t[2] - last[2];
+    float len = (float)sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    float step = sphere[3] * 0.5f;
+    float s = step;
+    if (s < len) {
+        float inv = 1.0f / len;
+        do {
+            float k = inv * s;
+            obj->world.t[0] = d[0] * k + last[0];
+            obj->world.t[1] = d[1] * k + last[1];
+            obj->world.t[2] = k * d[2] + last[2];
+            Push(sphere);
+            s += step;
+        } while (s < len);
+    }
+    obj->world.t[0] = d[0] + last[0];
+    obj->world.t[1] = d[1] + last[1];
+    obj->world.t[2] = d[2] + last[2];
+    Push(sphere);
+    last[0] = obj->world.t[0];
+    last[1] = obj->world.t[1];
+    last[2] = obj->world.t[2];
+}
+
+// FUNCTION: SH3COLLISIONS 0x10008fa0
+sRuntimeInstance *RestrictMovement::Clone() { return new RestrictMovement(*this); }
+
+// In-class members emitted with the vftables (bound by sh3match):
+// FUNCTION: SH3COLLISIONS 0x10008ba0
+// ??_GRestrictMovement
+// FUNCTION: SH3COLLISIONS 0x10008fd0
+// RestrictMovementClass::CreateInstance

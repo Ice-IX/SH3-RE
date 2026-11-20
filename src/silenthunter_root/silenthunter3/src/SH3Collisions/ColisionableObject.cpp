@@ -1,0 +1,1382 @@
+// ColisionableObject.cpp - the "ColisionableObject" render controller (SH3Collisions.act,
+// 0x10001670-0x1000521f; the image has no __FILE__ strings, so the file name is a reconstruction;
+// the class name is attested by its runtime class, "ColObjectCtrl Render Controller.").  The
+// collision and damage state of a ship: armour, hit points, crash depth and speed, rebound; its
+// net object (message 0x47), the hit listeners (CHitListeners) and the movement constraint
+// (CMoveConstraint, used by TerrainCollider).  The controller (0x1CC bytes, bases sRenderController,
+// CObjList, CCollisionFx, CColObjNet, ISaveLoad) was written in the eighth pass (FITTED member names;
+// the code follows the original's control flow, see re/docs/sh3collisions.md).
+#include <string.h>
+#include <math.h>
+#include <float.h>
+#include "../Kernel/Kernel.h"
+#include "../property/property.h"
+#include "../Utils/Utils.h"
+#include "SH3ColMessages.h"
+#include "AmmoDamageInfo.h"
+#include "ColisionableObject.h"
+#include "SH3ZonesCtrl.h"
+
+#define DAMAGEEFFECTS_CLASSID   0x3697E86F      // DamageEffects.cpp
+#define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp
+#define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
+#define HYDRO_CLASSID           0x2DD7AA02      // the ship's rigid body (another DLL)
+#define HALFBODY_CLASSID        0x2DD74AF8      // the rigid body of a broken half (another DLL)
+#define SHOOTER_CLASSID         0x2F39AE75      // FITTED name
+#define NOSINK_CLASSID          0x2E7A6593      // FITTED name
+
+// A zone type of the zone properties (a view of SH3ZonesProps.cpp's CZoneType).   // FITTED
+struct CZoneTypeV
+{
+    void *_vfptr;
+    float m_fMultiplier;            // +0x04
+    float m_fFlotation;             // +0x08
+    float m_f0C;                    // +0x0C
+    float m_fArmor;                 // +0x10
+    float m_f14;                    // +0x14
+    float m_fFlood;                 // +0x18
+    float m_fMaxDamage;             // +0x1C
+    bool  m_b20;                    // +0x20
+    float m_fChance;                // +0x24
+    bool  m_bCritical;              // +0x28
+    int   m_nOwner;                 // +0x2C
+    int   m_nHitPoints;             // +0x30
+    int   m_n34;                    // +0x34
+    void *m_p38;                    // +0x38
+    int   m_nValue;                 // +0x3C
+    float m_fDamageFactor;          // +0x40
+};
+
+// The zone properties' user data (SH3ZonesProps.cpp's CZonesPropsData +0x1C).   // FITTED view
+struct SZonesPropsData
+{
+    char  _pad[0x28];
+    char  (*m_szNames)[0x40];       // +0x28
+    int   m_n2C;                    // +0x2C
+    CZoneTypeV *m_pTypes;           // +0x30
+    unsigned short m_nDefault;      // +0x34
+};
+
+// The damage state of a zone (DamageEffects.cpp's CZoneState).   // FITTED view
+struct CZoneStateV
+{
+    virtual CZoneTypeV *GetType() = 0;                                      // 0
+    virtual void v1() = 0;
+    virtual void v2() = 0;
+    virtual float SetDamage(float damage, bool below, int type, float extra) = 0;   // 3
+    int    m_n04[3];
+    CZone *m_pZone;                 // +0x10
+    float  m_fLevel;                // +0x14
+    char   _pad18[0x5C - 0x18];
+    float  m_fFlood;                // +0x5C
+    char   _pad60[0x68 - 0x60];
+};
+
+// The controller that fired an ammunition (another DLL).   // FITTED view
+struct CShooter : public sController
+{
+    char  _pad40[0x84 - 0x40];
+    sRuntimeInstance *m_pCrew;      // +0x84
+    char  _pad88[0xA0 - 0x88];
+    int  *m_pOwner;                 // +0xA0  zone owner id, object ID pair
+
+    virtual void v14() = 0;
+    virtual void v15() = 0;
+    virtual void v16() = 0;
+    virtual void v17() = 0;
+    virtual void v18() = 0;
+    virtual void v19() = 0;
+    virtual void v20() = 0;
+    virtual void v21() = 0;
+    virtual void v22() = 0;
+    virtual void v23() = 0;
+    virtual void v24() = 0;
+    virtual short GetNetID() = 0;                   // 25
+    virtual void OnHitTarget(SRayHit *hit) = 0;     // 26
+};
+
+// The sweep of Sink: damages every zone of the hierarchy from a random point (vftable 0x10019730).  // FITTED
+struct CSinkSweep : public sVirtual
+{
+    float m_vPoint[3];              // +0x04
+    ColisionableObject *m_pOwner;   // +0x10
+    CSinkSweep(ColisionableObject *owner) { m_vPoint[2] = 0; m_vPoint[1] = 0; m_vPoint[0] = 0; m_pOwner = owner; }
+    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+};
+
+inline float FastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
+inline SZonesPropsData *ZonesProps(sRuntimeInstance *p) { return *(SZonesPropsData **)((char *)p + 0x1C); }
+
+typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
+sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx);            // SH3ZonesCtrl.cpp
+void UpdateZones(sObject *obj);                                     // SH3ZonesCtrl.cpp
+sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, float *normal, float *depth, unsigned int flags);  // SH3ColManager.cpp
+void ReparentChildren(sObject *obj, sObject *parent);               // DamageMessages.cpp
+bool IsSubmerged(sObject *obj, unsigned int flags);                 // DamageMessages.cpp
+float RandomRange(float min, float max);                            // AmmoDamageInfo.cpp
+
+class ColisionableObjectClass : public CRuntimeProps, public IRuntimeSwitch
+{
+public:
+    ColisionableObjectClass();
+    virtual unsigned int GetClassID() { return COLOBJECT_CLASSID; }
+    virtual int Message(int msg, unsigned int p1, unsigned int p2);
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int);
+    virtual void Enable(bool enable);
+
+    static bool s_bEnabled;
+};
+
+bool ColisionableObjectClass::s_bEnabled = true;    // 0x1002008c
+sAmmoDamageInfo g_DefaultAmmoInfo(0, 0);                // 0x100202d8: set up by the class (FITTED name)
+ColisionableObjectClass g_ColisionableObjectClass;  // 0x10020310
+sAutoList *g_ColisionableObjects;                            // 0x100202d4: the list of the controllers (FITTED name)
+static sRuntimeClass *s_pDamageEffectsClass;        // 0x100202d0 (FITTED name)
+
+// FUNCTION: SH3COLLISIONS 0x10001670
+void CObjList::Add(sAutoList *node) { node->Link(&m_pHead); }
+
+// FUNCTION: SH3COLLISIONS 0x10001690
+void CObjList::Remove(sAutoList *node) { node->Remove(); }
+
+// FUNCTION: SH3COLLISIONS 0x100016a0
+void TransformPoint(float *r, float *tr, float *v)
+{
+    r[0] = tr[0] * v[0] + tr[1] * v[1] + tr[2] * v[2] + tr[9];
+    r[1] = tr[3] * v[0] + tr[4] * v[1] + tr[5] * v[2] + tr[10];
+    r[2] = tr[6] * v[0] + tr[7] * v[1] + tr[8] * v[2] + tr[11];
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001700
+void ScaleVector(float *r, float *v, float s)       // FITTED name
+{
+    r[0] = s * v[0];
+    r[1] = s * v[1];
+    r[2] = s * v[2];
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001730
+bool PointInBox(float *box, float *p)
+{
+    return box[0] <= p[0] && p[0] < box[3] && box[1] <= p[1] && p[1] < box[4] && box[2] <= p[2] && p[2] < box[5];
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001790
+void ColisionableObjectClass::Enable(bool enable) { s_bEnabled = enable; }
+
+// FUNCTION: SH3COLLISIONS 0x100017a0
+sRuntimeClass *ColisionableObject::GetRuntimeClass()
+{
+    return ColisionableObjectClass::s_bEnabled ? &g_ColisionableObjectClass : 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x100017b0
+// Start's zone check: warns about zone types that destroy the ship or affect the flotation of an
+// object without a controller.   // FITTED name
+static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
+{
+    ColisionableObject *col = (ColisionableObject *)ctx;
+    if (!col)
+        return 0;
+    CZoneStateV *zone = (CZoneStateV *)zone_;
+    sObject *self = (sObject *)col->target;
+    SZonesPropsData *props = ZonesProps(col->m_pZonesProps);
+    if (obj == self) {
+        int type = zone->m_pZone->m_nType;
+        if (props->m_pTypes[type].m_bCritical && zone->m_fLevel < 1.0f)
+            WriteLog("The Ship %s has a zone of type %s which destroys the ship. This might cause application to crash!\n",
+                self->name ? self->name : "NO NAME", props->m_szNames[type]);
+    } else if (props->m_pTypes[zone->m_pZone->m_nType].m_fFlotation > 0.0f) {
+        if (!(*(sRuntimeInstance **)&obj->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0))
+            WriteLog("The object %s on ship %s has a zone which affect flotability. This might be useles!\n",
+                obj->name ? obj->name : "NO NAME", self->name ? self->name : "NO NAME");
+    }
+    return (int)zone_;
+}
+
+// FUNCTION: SH3COLLISIONS 0x100018f0
+// The armour of a zone: its own, or its type's (negative: a factor of the object's armour).
+float CArmorInfo::GetArmor(int zone_, int type_)
+{
+    CZone *zone = (CZone *)zone_;
+    CZoneTypeV *type = (CZoneTypeV *)type_;
+    if (zone->m_fArmor >= 0.0f)
+        return zone->m_fArmor;
+    if (type->m_fArmor >= 0.0f)
+        return -(type->m_fArmor * zone->m_fArmor);
+    return -(-(((ColisionableObject *)this)->m_fArmor * type->m_fArmor) * zone->m_fArmor);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001940
+int CMsgSender::Message(int msg, unsigned int p1, unsigned int p2)
+{
+    sRuntimeInstance *inst = (sRuntimeInstance *)p1;
+    int res = inst ? inst->Message(m_nMsg, m_p1, m_p2) : 0;
+    return m_bStop ? res : 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001980
+// Sends MSG_COL_SETNET to every controller of a hierarchy.   // FITTED name
+void SetNetHierarchy(sObject *obj, bool set, bool breakable)
+{
+    if (obj) {
+        bool net[2];
+        net[0] = breakable;
+        net[1] = set;
+        CMsgSender sender(MSG_COL_SETNET, (unsigned int)net, 0, false);
+        utl::FullHSweep::Sweep(obj, &sender, 0, 0x1D);
+    }
+}
+
+// FUNCTION: SH3COLLISIONS 0x100019f0
+// Starts (or creates) the DamageEffects controller of a damaged zone.
+void ColisionableObject::CreateDamage(sObject *obj, CZoneState *zone_, float *dir)
+{
+    CZoneStateV *zone = (CZoneStateV *)zone_;
+    if (obj && m_pZonesProps && ZonesProps(m_pZonesProps) && (zone->m_fLevel > 0.0f || zone->m_fFlood > 0.0f)
+        && s_pDamageEffectsClass) {
+        sRuntimeInstance *de = obj->controllers->FindByID(0, DAMAGEEFFECTS_CLASSID, 0);
+        if (!de) {
+            sObject *root = (sObject *)target;
+            for (sObject *p = root->parent; p; p = p->parent)
+                root = p;
+            de = s_pDamageEffectsClass->CreateInstance((sRuntimeInstance **)&obj->controllers, (unsigned int)root, (unsigned int)this);
+            if (!de)
+                return;
+            ((sController *)de)->Assign(obj, 0, 0);
+            ((sController *)de)->Reset();
+        }
+        ((sController *)de)->running = true;
+        if (dir) {
+            float *d = (float *)((char *)de + 0x9C);
+            d[0] = dir[0];
+            d[1] = dir[1];
+            d[2] = dir[2];
+        }
+    }
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001ad0
+int CSinkSweep::Message(int msg, unsigned int p1, unsigned int p2)
+{
+    sObject *obj = (sObject *)p1;
+    sObject *self = (sObject *)m_pOwner->target;
+    CZonesCtrl *zones;
+    if (obj == self)
+        zones = (CZonesCtrl *)m_pOwner->m_pZones;
+    else
+        zones = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
+    if (zones && zones->m_pStates) {
+        int n = zones->GetZoneCount();
+        float p[3];
+        if (obj == (sObject *)m_pOwner->target) {
+            p[0] = m_vPoint[0];
+            p[1] = m_vPoint[1];
+            p[2] = m_vPoint[2];
+        } else {
+            TransformPoint(p, &self->world.m[0][0], m_vPoint);
+            VectorInverseTransform(p, obj->world, p);
+        }
+        for (int i = 0; i < n; i++) {
+            CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
+            float d = z->m_pZone->Distance2(p, 0);
+            z->GetType();
+            float level;
+            if (z->GetType()->m_fFlotation <= 0.0f)
+                level = (float)(Random32() * 2.3283064365386963e-10);
+            else
+                level = 1.0f;
+            z->SetDamage(level, true, m_pOwner->m_nDamageType, FastSqrt(d) * 3.0f);
+            m_pOwner->CreateDamage(obj, (CZoneState *)z, 0);
+        }
+    }
+    return 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001c80
+// A hit of enough damage low in the hull near the break line breaks the ship in two.
+// Conditions: the ship has two halves, the damage is at least 10, the hit is at or below the
+// ship's waterline (local y <= 0) and the ship is not deeper than -1.  The damage is normalized
+// (damage / EF * 10, scaled up as the ship loses hit points); the distance to the break line
+// along the keel must be within 10% of the ship's length (0.3 without a geometry).  The break
+// chance in percent is then (1 - 10 * relative distance) * normalized damage.
+bool ColisionableObject::CanBreak(sRuntimeInstance *ammo, float *p, float damage)
+{
+    if (!m_bBreakable)
+        return false;
+    if (damage >= 10.0f && p[1] <= 0.0f && ((sObject *)target)->local.t[1] >= -1.0f) {
+        damage = damage / ((sAmmoDamageInfo *)ammo)->m_fEF * 10.0f;
+        if (m_fMaxHitPoints < 0.0f)
+            damage = (1.0f - m_fMaxHitPoints / m_fHitPoints) * damage;
+        sGeometry *g = ((sObject *)target)->geometry;
+        float d = (float)fabs(p[2] - m_fBreakZ);
+        if (!g) {
+            if (d > 0.3f)
+                return false;
+        } else {
+            d = d / (g->bboxMax[2] - g->bboxMin[2]);
+            if (d > 0.1f)
+                return false;
+        }
+        return RandomRange(0.0f, 100.0f) < (1.0f - d * 10.0f) * damage;
+    }
+    return false;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001da0
+// The two halves of a breakable ship: children named as the ship plus two characters.
+bool ColisionableObject::FindHalves()
+{
+    sObject *obj = (sObject *)target;
+    if (!obj)
+        return false;
+    sObject *c = obj->child;
+    if (!c || !obj->name)
+        return false;
+    int len = strlen(obj->name);
+    int n = 0;
+    sObject **h = m_pHalves;
+    do {
+        char *name = c->name;
+        if (name && strlen(name) == (unsigned int)(len + 2) && !strncmp(obj->name, name, len) && c->geometry) {
+            n++;
+            *h++ = c;
+        }
+    } while (n != 2 && (c = c->sibling) != 0);
+    return m_pHalves[1] != 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10001e70
+// Breaks the ship: the children go to the half they are over, the halves replace the ship.
+void ColisionableObject::Break()
+{
+    sObject *obj = (sObject *)target;
+    sObject *parent = obj->parent;
+    if (!parent)
+        return;
+    m_nState = 3;
+    for (sObject *c = obj->child; c;) {
+        sObject *next = c->sibling;
+        if (c->visible) {
+            for (int i = 0; i < 2; i++) {
+                float p[3];
+                VectorInverseTransform(p, m_pHalves[i]->local, *(float (*)[3])c->local.t);
+                sGeometry *g = m_pHalves[i]->geometry;
+                if (g->bboxMin[0] < p[0] && g->bboxMin[2] < p[2] && p[0] < g->bboxMax[0] && p[2] < g->bboxMax[2]) {
+                    if (c != m_pHalves[i])
+                        c->ChangeParent(m_pHalves[i], true);
+                    break;
+                }
+            }
+        }
+        c = next;
+    }
+    bool net[2];
+    net[0] = m_bBreakable;
+    net[1] = true;
+    unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorld(m_ID.machine);
+    int i;
+    for (i = 0; i < 2; i++) {
+        if (m_pHalves[i]) {
+            sController *ctl = utl::FindCtl(m_pHalves[i], COLOBJECT_CLASSID, false);
+            if (ctl)
+                ctl->Message(MSG_COL_SETNET, (unsigned int)net, 0);
+            m_pHalves[i]->ChangeParent(parent, true);
+        }
+    }
+    MsgNet::GetDefaultIDManager()->SetCrtWorld(world);
+    if (m_pBody)
+        m_pBody->SetHalves(m_pHalves, 2);
+    if (m_bBreakable && !m_ID.IsNil()) {
+        CShipBrakeMessage *msg = (CShipBrakeMessage *)IObjectCreator::Create(0x4F);
+        if (msg) {
+            msg->m_bStatic = false;
+            msg->m_To = m_ID;
+            msg->m_Pos.a = *(int *)&m_vBreak[0];
+            msg->m_Pos.b = *(int *)&m_vBreak[1];
+            msg->m_Pos.c = *(int *)&m_vBreak[2];
+            MsgNet::GetDefaultMessenger()->Post(static_cast<IMessage *>(msg), 0, 0);
+        }
+    }
+    CMsgSender sender(MSG_COL_SETNET, (unsigned int)net, 0, false);
+    utl::FullHSweep::Sweep(parent, &sender, 0, 0x1D);
+    m_Node.Remove();
+    for (i = 0; i < 2; i++) {
+        sObject *h = m_pHalves[i];
+        if (h) {
+            h->visible = true;
+            sController *body = utl::FindCtl(h, HALFBODY_CLASSID, false);
+            if (body) {
+                body->Reset();
+                float imp[3];
+                imp[0] = ((CRigidBody *)body)->m_vCenter[0] * -10.0f;
+                imp[1] = ((CRigidBody *)body)->m_vCenter[1] * -10.0f;
+                imp[2] = ((CRigidBody *)body)->m_vCenter[2] * -10.0f;
+                ((CRigidBody *)body)->ApplyImpulse(m_vBreak, imp);
+            }
+            sRuntimeInstance *col = (*(sRuntimeInstance **)&h->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
+            if (col) {
+                ((ColisionableObject *)col)->Reset();
+                ((ColisionableObject *)col)->Action(0);
+                ((ColisionableObject *)col)->m_fMaxHitPoints = 0;
+            }
+        }
+    }
+    parent->RemoveChild(obj, m_bBreakable, true);
+}
+
+// FUNCTION: SH3COLLISIONS 0x100022f0
+bool CSphereZone::Contains(float *p)
+{
+    float dx = p[0] - m_vCenter[0];
+    float dy = p[1] - m_vCenter[1];
+    float dz = p[2] - m_vCenter[2];
+    return dy * dy + dx * dx + dz * dz < m_fRadius * m_fRadius;
+}
+
+// FUNCTION: SH3COLLISIONS 0x100024f0
+void ColisionableObject::ComputeCenter()
+{
+    if (!m_bCenterValid) {
+        sObject *obj = (sObject *)target;
+        TransformPoint(m_vCenter, &obj->world.m[0][0], obj->geometry->center);
+        TransformPoint(m_vLocalCenter, &m_Local.m[0][0], obj->geometry->center);
+        m_bCenterValid = true;
+    }
+}
+
+// FUNCTION: SH3COLLISIONS 0x10002550
+ColisionableObjectClass::ColisionableObjectClass()
+{
+    ExportClass("ColisionableObject", "ColObjectCtrl Render Controller.", (RuntimeCategory)1001,
+        new CCopyProp("ArmorLevel", "float", "The armor level in cm [0..100]", (void *)0xB0, 4,
+        new CCopyProp("Hit_Points", "float", "The amount of hitpoints this ship can take", (void *)0xB4, 4,
+        new CCopyProp("CrashDepth", "float", "The maximum depth this ship survives", (void *)0xC0, 4,
+        new CCopyProp("CrashSpeed", "float", "The number of hitpoints to be acumulated in 1 sec when ship under crash depth", (void *)0xC4, 4,
+        new CCopyProp("Rebound", "float?=0.45", "The rebound coeficient [0..1] to be used when colliding with other objects", (void *)0xBC, 4, 0))))));
+    g_DefaultAmmoInfo.m_fMinRadius = 0.025f;
+    g_DefaultAmmoInfo.m_fMaxRadius = 0.1f;
+    g_DefaultAmmoInfo.m_fMinEF = 20.0f;
+    g_DefaultAmmoInfo.m_fMaxEF = 25.0f;
+    g_DefaultAmmoInfo.m_fAP = 100.0f;
+    g_DefaultAmmoInfo.Randomize();
+}
+
+// FUNCTION: SH3COLLISIONS 0x10002730
+// The first Action: the halves, the zones and the hydro controller; links the controller.
+bool ColisionableObject::Start()
+{
+    sObject *obj = (sObject *)target;
+    if (!obj->geometry) {
+        sAutoList::Remove();
+        sRefTarget::DeleteMe();
+        return false;
+    }
+    if (m_nState != 1) {
+        if (FindHalves()) {
+            sObject **ph = m_pHalves;
+            for (int n = 2; n; n--, ph++) {
+                sObject *h = *ph;
+                if (!h)
+                    continue;
+                h->visible = false;
+                ColisionableObject *col = (ColisionableObject *)(*(sRuntimeInstance **)&h->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
+                if (!col) {
+                    col = (ColisionableObject *)Clone();
+                    col->m_fMaxHitPoints *= 0.5f;
+                    col->m_fHitPoints *= 0.5f;
+                    col->Link((sAutoList **)&h->_unk_0xa0);
+                    col->Assign(h, 0, 0);
+                }
+                col->Stop();
+                float a[3], b[3];
+                a[2] = h->geometry->bboxMin[2];
+                b[2] = h->geometry->bboxMax[2];
+                a[0] = 0;
+                a[1] = 0;
+                b[0] = 0;
+                b[1] = 0;
+                TransformPoint(a, &h->local.m[0][0], a);
+                TransformPoint(b, &h->local.m[0][0], b);
+                float z = a[2];
+                if (fabs(b[2]) < fabs(a[2]))
+                    z = b[2];
+                if (m_fBreakZ != 0.0f)
+                    z = (z + m_fBreakZ) * 0.5f;
+                m_fBreakZ = z;
+            }
+        }
+        m_pZones = obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
+        UpdateZones(obj);
+        if (m_pZonesProps)
+            SweepZones(obj, CheckZone, this);
+        m_fMaxHitPoints = m_fHitPoints;
+        m_nState = 1;
+        m_fCrashDepth *= 0.1f;
+    }
+    if (!s_pDamageEffectsClass)
+        s_pDamageEffectsClass = sRuntimeClass::GetRuntimeClass("DamageEffects");
+    m_pBody = (CRigidBody *)utl::FindCtl(obj, HYDRO_CLASSID, false);
+    if (!m_pBody)
+        WriteLog("The ship %s has no hydro controller. The collisions won't properly work without it\n",
+            obj->name ? obj->name : "NO NAME");
+    else if (!m_pBody->m_bStarted) {
+        m_pBody->Action(0);
+        if (!m_pBody->m_bStarted)
+            return false;
+    }
+    sObject *root = obj;
+    for (sObject *p = obj->parent; p; p = p->parent)
+        root = p;
+    m_pColMgr = root->subObjects->FindByID(0, COLMANAGER_CLASSID, 0);
+    m_Node.owner = this;
+    m_Node.Remove();
+    m_Node.Link(&g_ColisionableObjects);
+    m_nState = 0;
+    return true;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10002a10
+void *ColisionableObject::GetInterface(unsigned int iid, unsigned short role)
+{
+    if (iid == 0x47)
+        return this;
+    if (iid == COLNET_SAVELOAD_IID)
+        return static_cast<ISaveLoad *>(this);
+    if (iid == MSGNET_IMESSAGE_IID && role == 0)
+        return static_cast<IMessage *>(this);
+    return 0;
+}
+
+// Messages: the collision effect slots, network registration on/off (MSG_COL_SETNET: p1 points
+// to {breakable, register}), the hit listener registry, a shift of the stored transforms by a
+// vector (MSG_COL_MOVE; the saved rigid-body transform is in 10x units) and the object list.
+// FUNCTION: SH3COLLISIONS 0x10002a60
+int ColisionableObject::Message(int msg, unsigned int p1, unsigned int p2)
+{
+    switch (msg) {
+    case MSG_COL_GETFX:
+        return (int)static_cast<CCollisionFx *>(this);
+    case MSG_COL_SETNET: {
+        bool *net = (bool *)p1;
+        if (net[1]) {
+            m_bBreakable = net[0];
+            if (m_ID.IsNil())
+                m_ID = MsgNet::GetDefaultIDManager()->RegisterObject(static_cast<IBaseObject *>(this));
+            m_pDamageMsg->m_To = m_ID;
+            return 0;
+        }
+        MsgNet::GetDefaultIDManager()->ReleaseID(m_ID);
+        m_ID.SetNil();
+        return 0;
+    }
+    case MSG_COL_LISTENERS:
+        return (int)m_pListeners;
+    case MSG_COL_MOVE: {
+        float *v = (float *)p2;
+        m_Local.t[0] -= v[0];
+        m_Local.t[1] -= v[1];
+        m_Local.t[2] -= v[2];
+        m_Saved.t[0] -= v[0] * 10.0f;
+        m_Saved.t[1] -= v[1] * 10.0f;
+        m_Saved.t[2] -= v[2] * 10.0f;
+        m_bCenterValid = false;
+        return 0;
+    }
+    case MSG_COL_GETLIST:
+        return (int)static_cast<CObjList *>(this);
+    }
+    return sRenderController::Message(msg, p1, p2);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10002bd0
+// The damage of an explosion to the zones of a hierarchy (recursive over the children).
+// Every zone in splash range takes AmmoDamageInfo::GetDamage(distance, zone armor) scaled by its
+// type's damage factor (1 / HitPoints, so 1.0 = destroyed); `below` tells whether the nearest
+// point of the zone is under water (flooding).  The return value is the summed "value" of the
+// damaged zones (their weight in the ship's total damage).
+float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObject *obj, int type)
+{
+    sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
+    if (m_bInvulnerable)
+        return 0.0f;
+    SZonesPropsData *props = ZonesProps(m_pZonesProps);
+    float total = 0.0f;
+    CZonesCtrl *zones;
+    if (obj == (sObject *)target)
+        zones = (CZonesCtrl *)m_pZones;
+    else
+        zones = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
+    if (zones && zones->m_pStates) {
+        int n = zones->GetZoneCount();
+        float lp[3];
+        VectorInverseTransform(lp, obj->world, hit->m_vFrom);
+        ammo->Penetrates((int)obj, (CHitTarget *)hit);
+        for (int i = 0; i < n; i++) {
+            CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
+            CZoneTypeV *t = &props->m_pTypes[z->m_pZone->m_nType];
+            if (!t)
+                continue;
+            float closest[3];
+            float d2 = z->m_pZone->Distance2(lp, closest);
+            float dist = d2 <= FLT_MIN ? 0.0f : FastSqrt(d2);
+            float armor = ((CArmorInfo *)this)->GetArmor((int)z->m_pZone, (int)t);
+            float dmg = ammo->GetDamage(dist, armor, n);
+            if (dmg > 0.0f) {
+                float extra = (dist * 40.0f + 5.0f) * 0.04f;
+                if (t->m_nHitPoints && extra < t->m_fMaxDamage)
+                    extra = t->m_fMaxDamage;
+                z->SetDamage(dmg * t->m_fDamageFactor, closest[1] + obj->world.t[1] < 0.0f, type, extra);
+                total = (float)z->GetType()->m_nValue * extra + total;
+                float s = ammo->m_fEF * 100.0f;
+                float dir[3];
+                dir[0] = s * hit->m_vDir[0];
+                dir[1] = s * hit->m_vDir[1];
+                dir[2] = s * hit->m_vDir[2];
+                CreateDamage(obj, (CZoneState *)z, dir);
+            }
+        }
+    }
+    if (obj != (sObject *)target && obj->sibling)
+        total += ZoneDamage(ammo, hit, obj->sibling, type);
+    if (obj->child)
+        total += ZoneDamage(ammo, hit, obj->child, type);
+    return total;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10002e70
+// The damage of the zones under their crash depth and of the hull under the crash depth.
+// Depths are measured along the ship's up axis from the sea surface and shrink with the damage
+// already taken (ratio = remaining / full hit points): a damaged hull fails shallower.  Damage
+// starts at 80% (zones) or 70% (hull) of that limit and grows linearly up to CrashSpeed hit points
+// per second at the limit (damage type 4 = pressure).  Note that m_fMaxHitPoints holds the
+// *remaining* hit points (the FITTED name is misleading) and m_fHitPoints the full value.
+float ColisionableObject::CrashDamage(sObject *obj, float dt)
+{
+    CZonesCtrl *zones = (CZonesCtrl *)m_pZones;
+    if (!m_bInvulnerable && zones && zones->m_pStates && m_fMaxHitPoints > 0.0f && m_fMaxHitPoints <= m_fHitPoints) {
+        float ratio = m_fMaxHitPoints / m_fHitPoints;
+        float ux = obj->world.m[1][0];
+        float uy = obj->world.m[1][1];
+        float uz = obj->world.m[1][2];
+        float ty = obj->world.t[1];
+        int n = zones->GetZoneCount();
+        for (int i = 0; i < n; i++) {
+            CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
+            if (z->GetType()->m_fFlood > 0.0f) {
+                float lim = ratio * z->GetType()->m_fFlood;
+                float lim8 = lim * 0.8f;
+                float *c = z->m_pZone->GetCenter();
+                float depth = -(c[0] * ux + c[1] * uy + c[2] * uz + ty);
+                if (lim8 < depth) {
+                    z->SetDamage((depth - lim8) / (lim - lim8) * m_fCrashSpeed * dt * z->GetType()->m_fDamageFactor, true, 4, 0);
+                    CreateDamage(obj, (CZoneState *)z, 0);
+                }
+            }
+        }
+        float k;
+        if (m_fCrashDepth <= 1.0f)
+            k = ratio * m_fCrashDepth;
+        else
+            k = (m_fCrashDepth - 1.0f) * ratio + 1.0f;
+        float k7 = k * 0.7f;
+        float x, yz;
+        if (m_pBody) {
+            yz = uy * m_pBody->m_vCenter[1] + uz * m_pBody->m_vCenter[2];
+            x = m_pBody->m_vCenter[0];
+        } else {
+            yz = uy * obj->world.t[1] + uz * obj->world.t[2];
+            x = obj->world.t[0];
+        }
+        float depth = -(ux * x + yz + ty);
+        if (k7 < depth) {
+            float dmg = (depth - k7) / (k - k7) * m_fCrashSpeed * dt;
+            if (dmg > 0.0f) {
+                m_nDamageType = 4;
+                m_fMaxHitPoints -= dmg;
+                return 0.0f;
+            }
+        }
+    }
+    return 0.0f;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10003100
+// Sinks the ship: every zone is damaged from a random point of the bounding box.
+void ColisionableObject::Sink()
+{
+    m_nState = 3;
+    CSinkSweep sweep(this);
+    sObject *obj = (sObject *)target;
+    if (obj->geometry) {
+        int i = (int)(2.0 * (Random32() * 2.3283064365386963e-10));
+        int j = (int)(2.0 * (Random32() * 2.3283064365386963e-10));
+        // (the geometry is read again at every use)
+        sweep.m_vPoint[0] = (&obj->geometry->bboxMin[0])[i * 3];
+        float hi = obj->geometry->bboxMax[1];
+        float lo = obj->geometry->bboxMin[1];
+        // (the height straight into the sweep point)
+        if (lo >= hi) sweep.m_vPoint[1] = hi; else
+            sweep.m_vPoint[1] = (float)((hi - lo) * (Random32() * 2.3283064365386963e-10) + lo);
+        //
+        sweep.m_vPoint[2] = (&obj->geometry->bboxMin[2])[j * 3];
+    }
+    obj->HierarchySweep(&sweep, 0, 1);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10003230
+void ColisionableObject::AddBreak(float *v)
+{
+    if (m_pHalves[1] && m_bBreakable && ((sObject *)target)->parent) {
+        m_vBreak[0] += v[0];
+        m_vBreak[1] += v[1];
+        m_vBreak[2] += v[2];
+        Break();
+    }
+}
+
+// FUNCTION: SH3COLLISIONS 0x100034e0
+ColisionableObject::~ColisionableObject()
+{
+    delete m_pListeners;
+    if (m_pDamageMsg) {
+        m_pDamageMsg->m_bStatic = false;
+        m_pDamageMsg->DeleteMe();
+    }
+}
+
+// FUNCTION: SH3COLLISIONS 0x10003590
+bool ColisionableObject::IsKindOf(unsigned int id)
+{
+    return id == COLOBJECT_CLASSID || sRenderController::IsKindOf(id);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10003600
+// The damage of a hit: the hull's hit points, then the zones (direct hit or explosion radius).
+// type: 1 shell/torpedo hit, 3 collision, 4 pressure (the type is kept in m_nDamageType for the
+// sinking logic).  A splash hit on the hull uses the depth of the explosion sphere in the hull
+// as distance.  A hit that breaks the keel (CanBreak) adds an upward break impulse, capped by the
+// rigid body's mass.
+float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, SRayHit *hit, int type)
+{
+    sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
+    if (m_bInvulnerable)
+        return 0.0f;
+    if (type == 1 || type == 3) {
+        hit->m_fDamage = 0;
+        if (hit->m_pHit == (sObject *)target || ammo->m_fMaxRadius <= FLT_MIN)
+            hit->m_fDamage = ammo->GetDamage(0.0f, m_fArmor, 1);
+        else {
+            float point[3], normal[3];
+            float depth = 0.0f;
+            if (SphereObjectHit((sObject *)target, hit->m_vFrom, ammo->m_fMaxRadius, point, normal, &depth, 0))
+                hit->m_fDamage = ammo->GetDamage(ammo->m_fMaxRadius - depth, m_fArmor, 1);
+        }
+        if (hit->m_fDamage >= FLT_MIN) {
+            m_nDamageType = type;
+            m_fMaxHitPoints -= hit->m_fDamage;
+        }
+    }
+    float total = -m_fMaxHitPoints;
+    if (total < 0.0f)
+        total = 0.0f;
+    if (ammo->m_fMaxRadius <= 0.0f) {
+        CZoneStateV *z = (CZoneStateV *)hit->m_pZone;
+        if (z) {
+            if (hit->m_fDamage < FLT_MIN)
+                return 0.0f;
+            float r = z->SetDamage(hit->m_fDamage * ((CZoneTypeV *)hit->m_pZoneType)->m_fDamageFactor, false, type, 0);
+            total = (float)z->GetType()->m_nValue * r + total;
+            sObject *o = hit->m_pHit;
+            if (!o)
+                o = hit->m_pObject;
+            float s = hit->m_fDamage * 100.0f;
+            float dir[3];
+            dir[0] = s * hit->m_vDir[0];
+            dir[1] = s * hit->m_vDir[1];
+            dir[2] = s * hit->m_vDir[2];
+            CreateDamage(o, (CZoneState *)z, dir);
+        }
+    } else
+        total += ZoneDamage(ammo, hit, hit->m_pObject, type);
+    if (CanBreak(ammo, hit->m_vLocal, total)) {
+        total *= 1000.0f;
+        if (m_pBody) {
+            float lim = 2.0f / m_pBody->m_fMass;
+            if (lim < total)
+                total = lim;
+        }
+        float v[3];
+        v[0] = total * 0.0f;
+        v[1] = total;
+        v[2] = v[0];
+        AddBreak(v);
+    }
+    return total;
+}
+
+// FUNCTION: SH3COLLISIONS 0x100039f0
+void CHitListeners::OnHit(char *hit)
+{
+    for (std::vector<IExplosive *>::iterator it = m_List.begin(); it != m_List.end(); ++it)
+        (*it)->OnHit(hit);
+}
+
+// Every tick: start-up on the first tick, the crash-depth damage, then the sinking logic:
+//   m_nState 0 = afloat, 1 = set-up done (Start), 2 = sunk (removed), 3 = sinking / broken.
+// The sink timer runs while m_nSinkFrames is non-zero (it is set from outside this TU, through
+// the controller's layout); after 30 s the ship counts as sunk: its rigid body stops and, if it is
+// breakable and submerged, its sub-objects are handed to the parent and the ship is removed (with
+// a CObjectDestroyedMessage to the other machines).  When the hit points run out the ship is
+// sunk (Sink) and a CShipDiedMessage carries the random seed so all machines sink it the same way.
+// FUNCTION: SH3COLLISIONS 0x10003a40
+void ColisionableObject::Action(float dt)
+{
+    CCollisionFx::Update(dt);
+    sObject *obj = (sObject *)target;
+    if (!obj)
+        return;
+    if (!m_bStarted) {
+        m_pObject = obj;
+        if (!Start())
+            return;
+        obj->UpdateMatrix(1);
+        ComputeCenter();
+        utl::ComputeBoundingBox(obj, *(float (*)[2][3])m_vBox);
+        m_bStarted = true;
+    }
+    m_Saved = m_pBody ? m_pBody->m_Transform : obj->local;
+    m_Local = obj->world;
+    CrashDamage(obj, dt);
+    if (m_nState != 2) {
+        if (!m_nSinkFrames)
+            m_fSinkTime = 0;
+        else {
+            m_nSinkFrames--;
+            m_fSinkTime += dt;
+            if (m_fSinkTime > 30.0f && m_pBody && !m_pBody->IsKindOf(NOSINK_CLASSID)) {
+                m_nState = 2;
+                m_fSinkTime = 5.0f;
+                m_pBody->Stop();
+                if (!m_bBreakable || !IsSubmerged(obj, 1))
+                    return;
+                if (!m_ID.IsNil()) {
+                    CObjectDestroyedMessage *msg = new CObjectDestroyedMessage(false);
+                    msg->m_To = m_ID;
+                    MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
+                }
+                SetNetHierarchy(obj, false, m_bBreakable);
+                ReparentChildren(obj, obj->parent);
+                m_Node.Remove();
+                obj->parent->RemoveChild(obj, true, true);
+                return;
+            }
+        }
+    }
+    if (m_nState == 0 && m_fMaxHitPoints <= 0.0f && m_bBreakable) {
+        if (!m_ID.IsNil()) {
+            CShipDiedMessage *msg = new CShipDiedMessage(false);
+            if (msg) {
+                msg->m_nShip = Random32();
+                msg->m_To = m_ID;
+                MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
+            }
+        }
+        m_fMaxHitPoints = 0;
+        Sink();
+    }
+}
+
+// Network state sync of the ship: state, remaining hit points and sink timer.
+// FUNCTION: SH3COLLISIONS 0x10003cd0
+void ColisionableObject::Serialize(CMsgStream *s)
+{
+    if (!m_bStarted) {
+        Action(0);
+        if (!m_bStarted)
+            return;
+    }
+    CColMsgStream *cs = (CColMsgStream *)s;
+    cs->SerializeInt(m_nState);
+    cs->SerializeInt(*(int *)&m_fMaxHitPoints);
+    cs->SerializeInt(*(int *)&m_fSinkTime);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10003d60
+// The damage of an ammunition hit: finds the zone hit, rolls the penetration of the zone, sends the
+// hit to the other machines, then applies it (HitDamage) and tells the listeners.
+// The zone's type modifies the shot: unless the shooter is aiming at this very zone type of this
+// ship (own[]), the shot only gets the zone's damage multiplier when a roll against the type's
+// hit chance succeeds and the AP penetrates; then EF and the splash radii are multiplied by it.
+// The posted CAmmoDamageMessage carries the random seed, so the receiving machine replays the
+// same rolls (HandleMessage).
+int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *expl_, SRayHit *hit, bool net)
+{
+    if (!hit)
+        return 0;
+    sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
+    CShooter *expl = (CShooter *)expl_;
+    ammo->Randomize();
+    if (ammo->m_n34 == 1)
+        net = false;
+    sObject *obj = (sObject *)target;
+    SZonesPropsData *props = m_pZonesProps ? ZonesProps(m_pZonesProps) : 0;
+    if (!hit->m_pZone) {
+        hit->m_pZoneType = props ? &props->m_pTypes[props->m_nDefault] : 0;
+        CZonesCtrl *zones;
+        float lp[3];
+        if (!hit->m_pHit || !(zones = (CZonesCtrl *)hit->m_pHit->subObjects->FindByID(0, ZONES_CLASSID, 0))) {
+            zones = (CZonesCtrl *)m_pZones;
+            VectorInverseTransform(lp, hit->m_pObject->world, hit->m_vPoint);
+            if (!zones)
+                goto nozone;
+        } else
+            VectorInverseTransform(lp, hit->m_pHit->world, hit->m_vPoint);
+        if (zones->m_pMesh) {
+            for (int i = 0; i < zones->GetZoneCount(); i++) {
+                CZone *z = ((CZoneStateV *)zones->m_pStates)[i].m_pZone;
+                bool in;
+                if (z->m_nShape == 0)
+                    in = ((CSphereZone *)z)->Contains(lp);
+                else if (z->m_nShape == 1)
+                    in = PointInBox(((CBoxZone *)z)->m_vMin, lp);
+                else
+                    continue;
+                if (in) {
+                    hit->m_pZone = (CZoneState *)&((CZoneStateV *)zones->m_pStates)[i];
+                    break;
+                }
+            }
+            if (hit->m_pZone)
+                hit->m_pZoneType = props ? &props->m_pTypes[((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType] : 0;
+        }
+    } else
+        hit->m_pZoneType = props ? &props->m_pTypes[((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType] : 0;
+nozone:
+    {
+    sAmmoDamageInfo local(*ammo);
+    CZoneStateV *zone = (CZoneStateV *)hit->m_pZone;
+    if (zone && expl && expl->IsKindOf(SHOOTER_CLASSID)) {
+        int *own = expl->m_pOwner;
+        if (!own || own[0] == -1 || own[0] != zone->GetType()->m_nOwner || own[1] != (int)obj->ID[0] || own[2] != (int)obj->ID[1]) {
+            if (zone->GetType()->m_fChance <= FLT_MIN)
+                goto done;
+            float r = RandomRange(0.0f, 1.0f);
+            if (zone->GetType()->m_fChance <= r || ammo->Penetrates((int)obj, (CHitTarget *)hit) != 2)
+                goto done;
+        }
+        CZoneTypeV *t = (CZoneTypeV *)hit->m_pZoneType;
+        local.m_fEF *= t->m_fMultiplier;
+        ammo = &local;
+        local.m_fMinRadius = local.m_fMinRadius * t->m_fMultiplier * 10.0f;
+        local.m_fMaxRadius = local.m_fMaxRadius * t->m_fMultiplier * 10.0f;
+    }
+done:
+    hit->m_pAmmo = ammo;
+    if (net) {
+        if (expl->m_pCrew) {
+            int *r = (int *)expl->m_pCrew->Message(0x9B191BF3, 0x4B911073, 0);
+            if (!r || !*r)
+                m_nAttacker = -1;
+            else
+                m_nAttacker = *(short *)(*r + 0x3C);
+        }
+        if (m_pDamageMsg && !m_ID.IsNil()) {
+            m_pDamageMsg->m_nSeed = Random32();
+            m_pDamageMsg->m_nShooter = expl->GetNetID();
+            m_pDamageMsg->m_nFlags = 0;
+            m_pDamageMsg->m_nAttacker = m_nAttacker;
+            if (hit->m_pHit == (sObject *)target)
+                m_pDamageMsg->m_nFlags |= 2;
+            VectorInverseTransform(*(float (*)[3])m_pDamageMsg->m_vPos, obj->world, hit->m_vFrom);
+            MsgNet::GetDefaultMessenger()->Post(m_pDamageMsg, 0, 0);
+        }
+    }
+    if (!hit->m_pZone)
+        hit->m_fDamage = ammo->GetDamage(0, m_fArmor, 1);
+    else
+        hit->m_fDamage = ammo->GetDamage(0, ((CArmorInfo *)this)->GetArmor((int)((CZoneStateV *)hit->m_pZone)->m_pZone,
+            (int)hit->m_pZoneType), hit->m_pHit == (sObject *)target);
+    HitDamage(ammo, hit, 1);
+    if (expl)
+        expl->OnHitTarget(hit);
+    if (hit->m_pSource)
+        m_pListeners->OnHit((char *)hit);
+    return 1;
+    }
+}
+
+// The network messages of a ship (multiplayer): 0x4D ship died (sink with the sender's seed),
+// 0x4E object destroyed (remove it), 0x4F ship broke (break at the given point), 0x50 ammunition
+// damage (rebuild the hit from the message and replay ApplyDamage with the sender's seed).
+// FUNCTION: SH3COLLISIONS 0x100041e0
+bool ColisionableObject::HandleMessage(IBaseObject *sender)
+{
+    if (!m_bStarted) {
+        Action(0);
+        if (!m_bStarted)
+            return true;
+    }
+    sObject *obj = (sObject *)target;
+    if (!sender)
+        return false;
+    switch (sender->GetObjectType()) {
+    case 0x4D: {
+        unsigned int seed = Random32();
+        RandomSeed(((CShipDiedMessage *)sender)->m_nShip);
+        Sink();
+        RandomSeed(seed);
+        return true;
+    }
+    case 0x4E:
+        m_nState = 2;
+        SetNetHierarchy(obj, false, m_bBreakable);
+        ReparentChildren(obj, obj->parent);
+        m_Node.Remove();
+        obj->parent->RemoveChild(obj, false, true);
+        return true;
+    case 0x4F:
+        m_vBreak[0] = *(float *)&((CShipBrakeMessage *)sender)->m_Pos.a;
+        m_vBreak[1] = *(float *)&((CShipBrakeMessage *)sender)->m_Pos.b;
+        m_vBreak[2] = *(float *)&((CShipBrakeMessage *)sender)->m_Pos.c;
+        Break();
+        return true;
+    case 0x50:
+        break;
+    default:
+        Trace("NET: Invalid message %d received by collisionable", sender->GetObjectType());
+        return false;
+    }
+    CAmmoDamageMessage *msg = (CAmmoDamageMessage *)sender;
+    static SRayHit s_NetHit;    // 0x10020330: the hit of a received CAmmoDamageMessage (FITTED name; its own .bss section)
+    s_NetHit.m_vLocal[0] = msg->m_vPos[0];
+    s_NetHit.m_vLocal[1] = msg->m_vPos[1];
+    s_NetHit.m_vLocal[2] = msg->m_vPos[2];
+    TransformPoint(s_NetHit.m_vPoint, &obj->world.m[0][0], s_NetHit.m_vLocal);
+    s_NetHit.m_vFrom[2] = s_NetHit.m_vPoint[2];
+    s_NetHit.m_pColObj = this;
+    s_NetHit.m_vFrom[0] = s_NetHit.m_vPoint[0];
+    s_NetHit.m_vFrom[1] = s_NetHit.m_vPoint[1];
+    s_NetHit.m_pBody = m_pBody;
+    int index = 0;
+    s_NetHit.m_pObject = obj;
+    if (!(msg->m_nFlags & 2)) {
+        float dist;
+        CZonesCtrl *zones = ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vLocal, 0.0001f, &dist, &index, 1, 0);
+        if (zones) {
+            s_NetHit.m_pZone = &zones->m_pStates[index];
+            s_NetHit.m_pHit = (sObject *)zones->m_n30;
+            goto found;
+        }
+        obj = 0;
+    }
+    s_NetHit.m_pHit = obj;
+    s_NetHit.m_pZone = 0;
+found:
+    s_NetHit.m_pSource = m_pBody->FindShooter(msg->m_nShooter);
+    if (!s_NetHit.m_pSource)
+        s_NetHit.m_pAmmo = 0;
+    else
+        s_NetHit.m_pAmmo = ((sObject *)((sController *)s_NetHit.m_pSource)->target)->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0);
+    unsigned int seed = Random32();
+    RandomSeed(msg->m_nSeed);
+    ApplyDamage((sRuntimeInstance *)s_NetHit.m_pAmmo, (sRuntimeInstance *)s_NetHit.m_pSource, &s_NetHit, false);
+    m_nAttacker = msg->m_nAttacker;
+    RandomSeed(seed);
+    return true;
+}
+
+// Register/Unregister are in-class virtuals (ColisionableObject.h): their IL comes with the vftable,
+// so the vector members they first use are compiled after them and inlined from IL (_Insert_n).
+// FUNCTION: SH3COLLISIONS 0x10004620
+#define COL_BIND_UNREGISTER CHitListeners::Unregister( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
+// FUNCTION: SH3COLLISIONS 0x100046d0
+#define COL_BIND_REGISTER CHitListeners::Register( // FITTED: binding marker (sh3match: an in-class body defined below its annotation)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// Defaults: armor 0, 120 hit points, rebound 0.45, crash depth 300 (multiplied by 0.1 in Start),
+// crash speed 1 hit point per second.  `owner` is the world: its SH3ZonesProps user data (the
+// shared Zones.cfg) is looked up there and created if missing.
+// FUNCTION: SH3COLLISIONS 0x10004ac0
+ColisionableObject::ColisionableObject(sRuntimeInstance **list, sObject *owner) : sRenderController(list)
+{
+    m_fArmor = 0;
+    m_fHitPoints = 120.0f;
+    m_fMaxHitPoints = 120.0f;
+    m_fRebound = 0.45f;
+    m_fCrashDepth = 300.0f;
+    m_fCrashSpeed = 1.0f;
+    m_bBreakable = true;
+    m_bInvulnerable = false;
+    m_nDamageType = 0;
+    m_nState = 0;
+    m_bStarted = false;
+    m_pBody = 0;
+    m_pDamageMsg = (CAmmoDamageMessage *)IObjectCreator::Create(0x50);
+    m_pDamageMsg->m_bStatic = true;
+    m_nAttacker = -1;
+    m_Local.Init(true, true);
+    m_Saved.Init(true, true);
+    m_pListeners = new CHitListeners;
+    m_Flags = 4;
+    m_n1C0 = 0;
+    m_b1BD = false;
+    m_b1C4 = false;
+    m_fDist2 = 0;
+    m_fBreakZ = 0;
+    m_vBreak[2] = m_vBreak[1] = m_vBreak[0] = 0;
+    m_pHalves[0] = 0;
+    m_pHalves[1] = 0;
+    m_nSinkFrames = 0;
+    m_fSinkTime = 0;
+    m_bCenterValid = false;
+    m_pColMgr = 0;
+    if (!owner) {
+        if (list)
+            WriteMessage("There is something wrong with creation of collision controller! There is no world!");
+        return;
+    }
+    m_pZonesProps = 0;
+    for (m_pZonesProps = owner->subObjects; m_pZonesProps && !m_pZonesProps->IsKindOf(ZONESPROPS_CLASSID);
+         m_pZonesProps = (sRuntimeInstance *)m_pZonesProps->next)
+        ;
+    if (!m_pZonesProps) {
+        m_pZonesProps = sRuntimeClass::Create("SH3ZonesProps", &owner->subObjects, (unsigned int)owner, 0);
+        if (!m_pZonesProps)
+            WriteMessage("Could not create the ZonesProps user data!");
+    }
+}
+
+// FUNCTION: SH3COLLISIONS 0x10004d60
+ColisionableObject::ColisionableObject(ColisionableObject &other) : sRenderController(other)
+{
+    m_fArmor = other.m_fArmor;
+    m_fMaxHitPoints = other.m_fMaxHitPoints;
+    m_fHitPoints = other.m_fHitPoints;
+    m_fRebound = other.m_fRebound;
+    m_fCrashDepth = other.m_fCrashDepth;
+    m_fCrashSpeed = other.m_fCrashSpeed;
+    m_bBreakable = other.m_bBreakable;
+    m_bInvulnerable = other.m_bInvulnerable;
+    m_nDamageType = 0;
+    m_nState = 0;
+    m_bStarted = false;
+    m_pBody = 0;
+    m_pDamageMsg = (CAmmoDamageMessage *)IObjectCreator::Create(0x50);
+    m_pDamageMsg->m_bStatic = true;
+    m_nAttacker = -1;
+    m_Local.Init(true, true);
+    m_Saved.Init(true, true);
+    m_pListeners = new CHitListeners;
+    m_b1BD = false;
+    m_n1C0 = 0;
+    m_b1C4 = false;
+    m_fDist2 = 0;
+    m_fBreakZ = 0;
+    m_Flags = 4;
+    m_vBreak[2] = m_vBreak[1] = m_vBreak[0] = 0;
+    m_pHalves[0] = 0;
+    m_pHalves[1] = 0;
+    m_nSinkFrames = 0;
+    m_fSinkTime = 0;
+    m_bCenterValid = false;
+    m_pColMgr = 0;
+    m_pZonesProps = other.m_pZonesProps;
+    m_b1BD = other.m_b1BD;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10004fa0
+// Tells the listeners of an impact (on a copy of the listener list).
+void ColisionableObject::NotifyImpact(char *hit)
+{
+    m_nSinkFrames = 3;
+    std::vector<IExplosive *> list(m_pListeners->m_List);
+    for (std::vector<IExplosive *>::iterator it = list.begin(); it != list.end(); ++it)
+        (*it)->OnImpact(hit);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10005000
+sRuntimeInstance *ColisionableObject::Clone()
+{
+    return new ColisionableObject(*this);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10005030
+sRuntimeInstance *ColisionableObjectClass::CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
+{
+    return new ColisionableObject(list, (sObject *)id0);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10005060
+CMoveConstraint::CMoveConstraint()
+{
+    m_vNormal[0] = m_vNormal[1] = m_vNormal[2] = 0;
+    m_fDepth = 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x10005080
+CMoveConstraint::CMoveConstraint(const CMoveConstraint &other)
+{
+    m_vNormal[0] = other.m_vNormal[0];
+    m_vNormal[1] = other.m_vNormal[1];
+    m_vNormal[2] = other.m_vNormal[2];
+    m_fDepth = other.m_fDepth;
+}
+
+// FUNCTION: SH3COLLISIONS 0x100050b0
+// Removes from a movement the part against the constraint plane and grows the constraint.
+void CMoveConstraint::Constrain(float (&from)[3], float (&to)[3])
+{
+    if (m_fDepth == 0.0f) {
+        m_fDepth = Normalize(m_vNormal, from);
+        to[0] = from[0];
+        to[1] = from[1];
+        to[2] = from[2];
+        return;
+    }
+    float d = m_vNormal[0] * from[0] + m_vNormal[1] * from[1] + m_vNormal[2] * from[2];
+    if (d < 0.0f) {
+        to[0] = from[0] - d * m_vNormal[0];
+        to[1] = from[1] - d * m_vNormal[1];
+        to[2] = from[2] - d * m_vNormal[2];
+    } else {
+        if (m_fDepth < d)
+            m_fDepth = d;
+        to[0] = from[0] - d * m_vNormal[0];
+        to[1] = from[1] - d * m_vNormal[1];
+        to[2] = from[2] - d * m_vNormal[2];
+    }
+    m_vNormal[0] = m_fDepth * m_vNormal[0];
+    m_vNormal[1] = m_fDepth * m_vNormal[1];
+    m_vNormal[2] = m_fDepth * m_vNormal[2];
+    m_vNormal[0] += to[0];
+    m_vNormal[1] += to[1];
+    m_vNormal[2] += to[2];
+    m_fDepth = Normalize(m_vNormal, m_vNormal);
+}
+
+// FUNCTION: SH3COLLISIONS 0x10005210
+void CMoveConstraint::Reset()
+{
+    m_vNormal[0] = m_vNormal[1] = m_vNormal[2] = 0;
+    m_fDepth = 0;
+}
+
+// FUNCTION: SH3COLLISIONS 0x100051f0
+void CMoveConstraint::Clear(float *out)
+{
+    float d = m_fDepth;
+    out[0] = d * m_vNormal[0];
+    out[1] = d * m_vNormal[1];
+    out[2] = d * m_vNormal[2];
+}
+
+// (0x10012eb0: folded with SinkingEffects' Message)
+int ColisionableObjectClass::Message(int msg, unsigned int p1, unsigned int p2)
+{
+    // folded with SinkingEffects' (MSG_GET_SWITCH returns the IRuntimeSwitch)
+    if (msg == 0x2711)
+        return (int)(IRuntimeSwitch *)this;
+    return 0;
+}
+
+// In-class, compiler-generated and STL members (bound by sh3match):
+// FUNCTION: SH3COLLISIONS 0x10001c60
+// ??_GCMsgFinder
+// FUNCTION: SH3COLLISIONS 0x10002720
+// ColisionableObjectClass::GetClassID
+// FUNCTION: SH3COLLISIONS 0x10002460
+// ??_GIHitListeners
+// FUNCTION: SH3COLLISIONS 0x100046a0
+// ??_GCHitListeners
+// FUNCTION: SH3COLLISIONS 0x10002480
+// ??_GIObjList
+// FUNCTION: SH3COLLISIONS 0x100024a0
+// ??_GCObjList
+// FUNCTION: SH3COLLISIONS 0x10001890
+// ColisionableObject::BeforeRender
+// FUNCTION: SH3COLLISIONS 0x100018a0
+// ColisionableObject::ConfigObject
+// FUNCTION: SH3COLLISIONS 0x100018c0
+// ColisionableObject::InstantSave
+// FUNCTION: SH3COLLISIONS 0x100021c0
+// ??_G TColMessage<0x47>
+// FUNCTION: SH3COLLISIONS 0x10003290
+// CColObjNet::~CColObjNet
+// FUNCTION: SH3COLLISIONS 0x10003300
+// ??_GCColObjNet
+// FUNCTION: SH3COLLISIONS 0x10003a20
+// ??_GColisionableObject
+// FUNCTION: SH3COLLISIONS 0x10003850
+// vector<IExplosive *>::_Buy
+// FUNCTION: SH3COLLISIONS 0x100038a0
+// vector<IExplosive *>::_Tidy
+// FUNCTION: SH3COLLISIONS 0x100038d0
+// _Uninit_copy (const_iterator)
+// FUNCTION: SH3COLLISIONS 0x10004470
+// vector<IExplosive *>::_Ucopy (const_iterator)
+// FUNCTION: SH3COLLISIONS 0x10004490
+// vector<IExplosive *> copy constructor
+// FUNCTION: SH3COLLISIONS 0x10004530
+// vector<IExplosive *>::reserve
+// FUNCTION: SH3COLLISIONS 0x10004660
+// vector<IExplosive *>::erase
+// FUNCTION: SH3COLLISIONS 0x10004710
+// vector<IExplosive *>::push_back
+// FUNCTION: SH3COLLISIONS 0x10004760
+// vector<IExplosive *>::insert
+// FUNCTION: SH3COLLISIONS 0x100047b0
+// vector<IExplosive *>::_Insert_n
+// FUNCTION: SH3COLLISIONS 0x10004a90
+// _Uninit_copy (IExplosive **)
+// FUNCTION: SH3COLLISIONS 0x10002210
+// std::logic_error/length_error dtor (ICF)
+// FUNCTION: SH3COLLISIONS 0x10002240
+// ??_G std::logic_error
+// FUNCTION: SH3COLLISIONS 0x10002280
+// ??_G std::length_error
+// FUNCTION: SH3COLLISIONS 0x100022b0
+// std::logic_error copy constructor
+// FUNCTION: SH3COLLISIONS 0x10003320
+// std::length_error copy constructor
+// FUNCTION: SH3COLLISIONS 0x10003350
+// allocator<IExplosive *>::construct
+// FUNCTION: SH3COLLISIONS 0x100039a0
+// CObjectDestroyedMessage(bool)
+// FUNCTION: SH3COLLISIONS 0x100035c0
+// ??_E ColisionableObject (adjustor)
+// FUNCTION: SH3COLLISIONS 0x100035d0
+// ??_E ColisionableObject (adjustor)
+// FUNCTION: SH3COLLISIONS 0x100035e0
+// ??_E ColisionableObject (adjustor)
+// FUNCTION: SH3COLLISIONS 0x100035f0
+// ??_E ColisionableObject (adjustor)
+// FUNCTION: SH3COLLISIONS 0x100023a0
+// ??_G TColMessage<0x4D>
+// FUNCTION: SH3COLLISIONS 0x100023f0
+// ??_G TColMessage<0x4E>
+// FUNCTION: SH3COLLISIONS 0x100033c0
+// a ??_G of the TU (ICF)

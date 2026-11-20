@@ -1,0 +1,8 @@
+{
+ "image": "simdata",
+ "comment": "SimData.dll (E:\\SH3\\GWX\\SimData.dll == Steam). Built with SIMDATA_EXPORTS so SimData.h's client-side inline parts switch off. TVector's __FILE__ in the DLL is '../../../LIB/Include\\TVector.h' (uppercase), hence /I ../../../LIB/Include and #include \"TVector.h\" before SimData.h (see StdAfx.h). Flags verified per TU (see TU_MAP.md).",
+ "flags": "/nologo /c /O2 /MD /W3",
+ "defines": ["WIN32", "NDEBUG", "_WINDOWS", "_USRDLL", "SIMDATA_EXPORTS"],
+ "includes": ["../../../LIB/Include"],
+ "source_prefix": ".\\"
+}

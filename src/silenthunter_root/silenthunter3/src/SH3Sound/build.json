@@ -1,0 +1,15 @@
+{
+ "image": "sh3sound",
+ "comment": "SH3Sound.act (Steam copy; the GWX copy carries the Stiebler hook): TUs SdAirplane.cpp, SdAmbient.cpp, SdDetect.cpp, SdMenu.cpp, SdMusic.cpp, SdProxyStop.cpp, SdShipCtl.cpp, SdSpeechCtl.cpp, SdSplashWave.cpp, SdSubCtl.cpp, SHSound.cpp, SonarCtl.cpp (link order; __FILE__ .\\Sd*.cpp where attested), headers sh3sound\\SdAirplane.h, SdDetect.h, SdProxyStop.h (included relative to the TUs: lowercased absolute __FILE__), SdCommon.h (name not attested) and TRuntime.h through /I ../Utils/ (__FILE__ ../Utils/TRuntime.h); Placeholder.cpp for the Rich header. Exports: the eleven TRuntime<...>::rtClass. Whole-file rebuild: re/layouts/sh3sound.py, re/docs/sh3sound.md.",
+ "flags": "/nologo /c /O2 /Ob2 /MD /W3",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "SH3SOUND_EXPORTS",
+  "PROPERTY_NOINLINE_CSTRPROP_CTOR"
+ ],
+ "includes": ["../Utils/"],
+ "source_prefix": ".\\"
+}

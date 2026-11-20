@@ -1,0 +1,155 @@
+# Documentation index
+
+This repository is a source reconstruction of Silent Hunter III 1.4b: `sh3.exe` and the game's DLLs
+and `.act` plugins, rebuilt byte for byte with the original Visual C++ .NET 2003 toolchain
+(cl 13.10.3077 / link 7.10.3077). No game files are included.
+
+## docs/ (public documentation)
+
+| file | contents |
+|---|---|
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | What the project is, what is done and what is not: function counts per image, how a match is proven, the state of the from-source `sh3.exe`, what is out of scope, and the repository layout. |
+| [FITTED_AND_UNMATCHED.md](FITTED_AND_UNMATCHED.md) | The functions that match only through FITTED (code-neutral steering) devices; the 25 `sh3.exe` functions that are equal-length but not byte-identical, with their functionality checks; the link-level FITTED devices of the from-source build; and the unmatched functions of the other images. |
+| [BUILDING.md](BUILDING.md) | How to set up the 2003 toolchain from the original installers and build `sh3.exe` from source with `build.cmd`; what to expect, how the build works, troubleshooting. |
+| [README.md](README.md) | This index. |
+| [mechanics/README.md](mechanics/README.md) | **How Silent Hunter III works**: an overview of the game's mechanics and how they connect, with the conventions (units, unit types, realism switches, game modes) and links to every page below. |
+| [mechanics/PLAYER_GUIDE.md](mechanics/PLAYER_GUIDE.md) | **Silent Hunter III mechanics for players**: what happens under the hood when you play (detection, sensors, torpedoes, TDC, guns, escorts, aircraft, diving, damage, crew, time compression, career and renown, quick missions, multiplayer), in player terms with the real numbers and tips. |
+
+## docs/mechanics/ (how the game works)
+
+One page per subsystem, read from the reconstructed source. Start with
+[mechanics/README.md](mechanics/README.md).
+
+**Game loop, menus and input (sh3.exe)**
+
+| file | subject |
+|---|---|
+| [mechanics/game-loop.md](mechanics/game-loop.md) | Start-up, the frame loop, `CGame`, the page registry, the menu ini, the HUD layout page |
+| [mechanics/menubase.md](mechanics/menubase.md) | The menu framework (menubase): item tree, controls, input, fonts, string table |
+| [mechanics/menu.md](mechanics/menu.md) | Game screen parts (Menu library): maps and map tools, naval grid, periscope tools, dials, radio reports, loading screens |
+| [mechanics/menu-pages.md](mechanics/menu-pages.md) | Front-end and utility pages: main menu, settings, credits, help, console, replays, event camera pages |
+| [mechanics/stations.md](mechanics/stations.md) | In-game station pages: torpedo room, ammunition, TDC, guns, periscopes, maps, recognition manual |
+| [mechanics/commands.md](mechanics/commands.md) | The command system (sh3commands): contexts, key bindings, voice commands, handler families |
+
+**Career and crew (sh3.exe)**
+
+| file | subject |
+|---|---|
+| [mechanics/career-campaign.md](mechanics/career-campaign.md) | Career and campaign (main career page): creation, port, patrol start and end, transfers, history, loading and saving, academy, museum |
+| [mechanics/career.md](mechanics/career.md) | The career state object `CGameInfo`: configuration and player files, renown, rank, player medals, crew reports |
+| [mechanics/crew-barracks.md](mechanics/crew-barracks.md) | Crew management and the barracks: stations, efficiency, fatigue, morale, casualties, repairs, hiring, courses, medals, promotions |
+| [mechanics/crew-ai.md](mechanics/crew-ai.md) | The player's crew AI: order tasks (attack turns, gun crews, targets, manning guns) and CrewAI.cfg |
+| [mechanics/uboat-upgrades-equipment.md](mechanics/uboat-upgrades-equipment.md) | U-boat page: boat class, conning tower, guns, torpedoes, equipment and their tables |
+
+**Missions, sensors and targeting (sh3.exe)**
+
+| file | subject |
+|---|---|
+| [mechanics/mission-logic.md](mechanics/mission-logic.md) | The mission manager: spawning, the 91 s logic step, scripting, kills, air strikes, radio, replication |
+| [mechanics/random-missions.md](mechanics/random-missions.md) | Random (quick) mission generation |
+| [mechanics/sensors.md](mechanics/sensors.md) | The player's side detection model and Sensors.cfg |
+| [mechanics/contacts-targeting.md](mechanics/contacts-targeting.md) | Contacts, target selection and the TDC |
+
+**World, terrain and water (sh3.exe)**
+
+| file | subject |
+|---|---|
+| [mechanics/scene.md](mechanics/scene.md) | The game world `CGameSim`: object library, scene loading, simulation step, sea types, crew figures, fonts |
+| [mechanics/terrain.md](mechanics/terrain.md) | Terrain: height tiles, sectors, terrain types, locations, mine fields and nets |
+| [mechanics/water.md](mechanics/water.md) | Water: FFT waves, sea rendering, foam, under-water view, sun halo, post effects |
+
+**Engine DLLs**
+
+| file | subject |
+|---|---|
+| [mechanics/kernel.md](mechanics/kernel.md) | The engine kernel (Kernel.dll): object model, scene graph, renderer, math |
+| [mechanics/property.md](mechanics/property.md) | Runtime property descriptions (property.dll) |
+| [mechanics/filemanager.md](mechanics/filemanager.md) | File handling (FileManager.dll): folders, archives, big files, ini files, user paths |
+| [mechanics/messagenet.md](mechanics/messagenet.md) | The message system (MessageNet.dll): objects, IDs, messages, packets |
+| [mechanics/simdata.md](mechanics/simdata.md) | Mission and unit data (SimData.dll): unit classes, rosters, missions, formations |
+| [mechanics/missionengine.md](mechanics/missionengine.md) | Mission engine (MissionEngine.dll): moving units over time |
+| [mechanics/statemachine.md](mechanics/statemachine.md) | State machines (StateMachine.dll, StateMachineCtl.act) |
+| [mechanics/utils.md](mechanics/utils.md) | Utilities (Utils.dll): time compression, realism settings, languages, variable sets |
+| [mechanics/drawlib.md](mechanics/drawlib.md) | 2D overlay drawing (DrawLib.dll) |
+
+**Plugins (.act)**
+
+| file | subject |
+|---|---|
+| [mechanics/simulation.md](mechanics/simulation.md) | Unit simulation (SH3Sim.act): rigid bodies, floating, ships, submarines, aircraft, replication, AI detection |
+| [mechanics/weapons.md](mechanics/weapons.md) | Weapons and ammunition (SH3Sim.act): torpedoes, tube system, guns, depth charges, decoys |
+| [mechanics/ai.md](mechanics/ai.md) | AI commanders (SH3Sim.act): ships, aircraft, shore batteries |
+| [mechanics/sh3collisions.md](mechanics/sh3collisions.md) | Collisions and damage (SH3Collisions.act): zones, hits, flooding, sinking, grounding |
+| [mechanics/sh3controllers.md](mechanics/sh3controllers.md) | Object controllers (SH3Controllers.act): water, lights, effects, dials, guns, sensor parameters |
+| [mechanics/envsim.md](mechanics/envsim.md) | Environment (EnvSim.act): time, sky, weather, sea parameters, wakes, damage decals |
+| [mechanics/camera.md](mechanics/camera.md) | Cameras (CameraManager.act, CameraBehavior.act, EventCamera.act) |
+| [mechanics/particles.md](mechanics/particles.md) | Particles (Particles.act) |
+| [mechanics/effectmanagers.md](mechanics/effectmanagers.md) | Interior and object effects (EffectManagers.act) |
+| [mechanics/lipssync.md](mechanics/lipssync.md) | Faces: lip sync, expressions and eyes (LipsSync.act) |
+| [mechanics/anim.md](mechanics/anim.md) | Keyframe animation clips (anim.act) |
+| [mechanics/bezierwaypoint.md](mechanics/bezierwaypoint.md) | Bezier waypoint paths (BezierWaypoint.act) |
+| [mechanics/movietex.md](mechanics/movietex.md) | Movie and animated textures (movietex.act) |
+| [mechanics/sound.md](mechanics/sound.md) | Sound (Sound.act, SH3Sound.act) |
+| [mechanics/multiplayer.md](mechanics/multiplayer.md) | Multiplayer (Multiplayer.act): sessions, lobbies, networking, replays |
+| [mechanics/multiplayer-pages.md](mechanics/multiplayer-pages.md) | Multiplayer front end: the menu pages and messages of sh3.exe |
+
+## re/docs/
+
+These are the working notes of the reconstruction: technical and dense, written while the work was
+done. The newest entries are at the top of each log.
+
+### Status and method
+
+| file | contents |
+|---|---|
+| [STATUS.md](../re/docs/STATUS.md) | The project log: one dated "Done" entry per working pass, newest first. |
+| [decomp-guide.md](../re/docs/decomp-guide.md) | The decompilation guide (for humans and agents): goal and target of record, toolchain, source tree, the workflow per function, matching tips, established findings, working rules and tool gotchas. |
+| [codegen-recipes.md](../re/docs/codegen-recipes.md) | Numbered codegen recipes for cl 13.10.3077: minimal experiments, each checked byte for byte against `sh3.exe`, that show which source form gives which code. |
+| [alias-decisions.md](../re/docs/alias-decisions.md) | ALIAS unification log for `sh3.exe`: which name and type were chosen when one address was known under several names, and why. |
+| [pch-survey.md](../re/docs/pch-survey.md) | Precompiled-header survey: which projects were built with a `/Yc` / `/Yu` PCH, and why it matters for emission order. |
+
+### Compiler and linker internals
+
+| file | contents |
+|---|---|
+| [c2-internals.md](../re/docs/c2-internals.md) | c2.dll (the code generator) internals: the scratch-register decision, the local allocator and colourer, read directly under a debugger. |
+| [il-oracle.md](../re/docs/il-oracle.md) | The IL oracle: editing c2's IL, or one decision, under the debugger to find out which compiler decision a DIFF needs. |
+| [cl-emission-order.md](../re/docs/cl-emission-order.md) | How cl 13.10.3077 orders the functions of an object file (model `re/tools/clemit.py`). |
+| [cl-data-order.md](../re/docs/cl-data-order.md) | How cl 13.10.3077 orders a TU's global data in `.bss` / `.data` (model `re/tools/clorder.py`). |
+| [ltcg.md](../re/docs/ltcg.md) | What `/GL` + `/LTCG` changes in VC 7.1, and the LTCG matcher `re/tools/ltcgmatch.py`. |
+| [link710-icf.md](../re/docs/link710-icf.md) | link 7.10.3077 identical-COMDAT folding (`/OPT:ICF`): the model `re/tools/linkicf.py` and its checks. |
+| [icf-rule.md](../re/docs/icf-rule.md) | The ICF survivor rule and what it means for linking `sh3.exe` from whole objects; how the survivors are steered. |
+| [link710-search-order.md](../re/docs/link710-search-order.md) | link 7.10.3077 library search order and IAT order (model `re/tools/linkorder.py`). |
+
+### Per image
+
+| file | contents |
+|---|---|
+| [sh3exe-link.md](../re/docs/sh3exe-link.md) | `sh3.exe`: the recovered link structure and the link-level handovers, among them the from-source build (opus-build1) and the `.rdata` from source (rdataA). |
+| [act-plugins.md](../re/docs/act-plugins.md) | Survey of the `.act` plugins (sizes, function counts, objects, exports, imports, GWX patches) and the reconstruction order. |
+| [kernel.md](../re/docs/kernel.md) | Kernel.dll: plan and state of the whole-file rebuild (engine core, LTCG objects). |
+| [simdata.md](../re/docs/simdata.md) | SimData.dll: whole-file rebuild from source (not yet byte-identical). |
+| [filemanager.md](../re/docs/filemanager.md) | FileManager.dll: whole-file rebuild from source (not yet byte-identical). |
+| [messagenet.md](../re/docs/messagenet.md) | MessageNet.dll: whole-file rebuild from source. |
+| [missionengine.md](../re/docs/missionengine.md) | MissionEngine.dll: whole-file rebuild from source, the pilot of the engine-DLL phase. |
+| [drawlib.md](../re/docs/drawlib.md) | DrawLib.dll: whole-file rebuild from source, byte for byte. |
+| [property.md](../re/docs/property.md) | property.dll: whole-file rebuild from source. |
+| [statemachine.md](../re/docs/statemachine.md) | StateMachine.dll: whole-file rebuild from source. |
+| [utils.md](../re/docs/utils.md) | Utils.dll: whole-file rebuild from source. |
+| [anim.md](../re/docs/anim.md) | anim.act: whole-file rebuild from source. |
+| [bezierwaypoint.md](../re/docs/bezierwaypoint.md) | BezierWaypoint.act: whole-file rebuild from source (the first plugin done). |
+| [cameramanager.md](../re/docs/cameramanager.md) | CameraManager.act: whole-file rebuild from source (the first plugin built on `TRuntime.h`). |
+| [camerabehavior.md](../re/docs/camerabehavior.md) | CameraBehavior.act: the hybrid and the from-source links. |
+| [effectmanagers.md](../re/docs/effectmanagers.md) | EffectManagers.act: rebuild from source. |
+| [envsim.md](../re/docs/envsim.md) | EnvSim.act: the hybrid and the from-source links. |
+| [eventcamera.md](../re/docs/eventcamera.md) | EventCamera.act: rebuild from source. |
+| [lipssync.md](../re/docs/lipssync.md) | LipsSync.act: rebuild from source. |
+| [movietex.md](../re/docs/movietex.md) | movietex.act: whole-file rebuild from source. |
+| [multiplayer.md](../re/docs/multiplayer.md) | Multiplayer.act: hybrid relink and from-source link (the largest plugin; the ubi.com SDK). |
+| [particles.md](../re/docs/particles.md) | Particles.act: whole-file rebuild from source. |
+| [sh3collisions.md](../re/docs/sh3collisions.md) | SH3Collisions.act: hybrid relink and from-source link. |
+| [sh3controllers.md](../re/docs/sh3controllers.md) | SH3Controllers.act: the hybrid and the from-source links. |
+| [sh3sim.md](../re/docs/sh3sim.md) | SH3Sim.act: the hybrid relinks and the LTCG passes. |
+| [sh3sound.md](../re/docs/sh3sound.md) | SH3Sound.act: whole-file rebuild from source. |
+| [sound.md](../re/docs/sound.md) | Sound.act: hybrid relink (contains third-party VC6 libraries). |
+| [statemachinectl.md](../re/docs/statemachinectl.md) | StateMachineCtl.act: rebuild from source. |

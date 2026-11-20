@@ -1,0 +1,17 @@
+{
+"dll": "movietex.act",
+"exports": [
+  ["??0movietex@@QAE@AAV0@@Z", false, 1],
+  ["??0movietex@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z", false, 1],
+  ["??1movietex@@UAE@XZ", false, 1],
+  ["??4movietex@@QAEAAV0@ABV0@@Z", false, 1],
+  ["??_7movietex@@6B@", true, 1],
+  ["?Action@movietex@@UAEXM@Z", false, 1],
+  ["?Clone@movietex@@UAEPAUsRuntimeInstance@@XZ", false, 1],
+  ["?GetClassID@movietex@@UAEIXZ", false, 1],
+  ["?GetRuntimeClass@movietex@@UAEPAUsRuntimeClass@@XZ", false, 1],
+  ["?IsKindOf@movietex@@UAE_NI@Z", false, 1]
+],
+"hints": {},
+"kind": "def"
+}

@@ -1,0 +1,8 @@
+{
+"dll": "Intro.dll",
+"exports": [
+  ["?PlayIntro@@YAJPAD0PAUHINSTANCE__@@PAUHWND__@@@Z", false, 1]
+],
+"hints": {},
+"kind": "def"
+}
