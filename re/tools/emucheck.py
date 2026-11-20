@@ -1,0 +1,760 @@
+r"""emucheck.py FUNC [--new DLL] [--original DLL] [--image IMAGE] [--cases N] [--seed S] [--args SPEC]
+              [--ecx SPEC] [--ret KIND] [--ftol REL] [--fill MODE] [--max-insns N] [--pop ADDR=N ...]
+              [--show N] [--record] [--json OUT]:
+differential emulation of ONE function: the original's copy against our build's (user decision 2026-11-20,
+docs/dll-rebuild/QUESTIONS.md Q5: single original functions, from a copy of the original DLL, in an
+emulator; never the game, never a whole binary).
+
+FUNC is a symbol (decorated, as in the reports and our link map), or the original's address (hex).  The
+original's address comes from the re/progress/<IMAGE> reports, ours from NEW's link map.  Both images are
+mapped (as data) into their own unicorn x86-32 instance at their preferred base; only the function under
+test is executed, from its first instruction until it returns.
+
+Inputs (the same for both sides, generated per case from --seed):
+  * registers eax ecx edx ebx esi edi ebp and 12 stack argument dwords.  Default value class "p": a
+    dword in 0x3e000000-0x40ffffff or 0xbe000000-0xc0ffffff, which is at the same time a valid pointer
+    (into the lazily mapped memory) and a float in +-[0.125, 8).  --args gives per-argument classes
+    (comma list, in stack order): p | f[:LO:HI] (float32) | i[:LO:HI] (int) | x (any dword) | z (0) |
+    k:VALUE.  --ecx sets the class of ecx (`this`).
+  * memory: every page outside the images, the stack and the stubs is mapped on first touch and filled
+    with deterministic content (--fill mixed: 85 % p-values, 10 % small ints 0..15, 5 % zero; floats:
+    100 % p-values), keyed by seed, case and address, so both sides see the same bytes.
+  * x87 control word 0x027f (MSVCRT's default, 53-bit precision); D3D's 24-bit mode: --fpcw 0x007f.
+Calls out of the function are not executed.  The callee is named (our map; the original's exports,
+reports, build.json known_symbols, import thunks, else by a masked 16-byte signature against our named
+functions) and recorded with its stack arguments (callee-pop count from its `ret n`, a cdecl count from
+the caller's `add esp, n` / `pop ecx` after the call), ecx for thiscall and ecx/edx for fastcall names.
+It returns a deterministic value (per call ordinal) in eax/edx, plus st0 when its decorated name returns
+float/double.  CRT helpers are emulated for real: __ftol2/_ftol, __chkstk/__alloca_probe,
+__security_check_cookie (no-op), floor, ceil and the _CIsqrt/_CIsin/_CIcos/_CItan/_CIatan/_CIatan2/
+_CIasin/_CIacos/_CIlog/_CIpow x87 helpers.
+
+Compared per case: the outcome (return / timeout / fault), the return value (--ret auto: from the
+decorated name; void|int|bool|short|int64|float|ptr), callee-saved registers ebx/esi/edi/ebp, the esp
+delta (callee pop), the x87 stack depth, the final contents of every byte written outside the stack
+(addresses in the images translated by name + offset, so a global at another address in our build
+compares to the same global), and the call trace in order.  --ftol REL accepts float32/64 values that
+differ by at most REL relative (x87 precision of spills); such cases count as "close", not "equal".
+
+Limits (see docs/dll-rebuild/KERNEL_ASSESSMENT.md "Differential emulation"): callees are stubs, so only
+the function's own logic is compared (a callee inlined on one side only shows as a call-trace
+difference); D3D / COM / virtual calls are recorded traces only, their effects are not modelled; an
+indirect call's callee-pop count is unknown (0 assumed; --pop ADDR=N for a known one); LTCG custom
+register conventions of static callees are not recorded (only stack args, ecx/edx by name); stores to
+the stack are not compared (frame layout), nor are pointers into the stack (compared as "stack");
+aliasing between argument buffers is not generated; loops bounded by generated values may time out
+(--max-insns, default 200000; both sides timing out counts as "timeout", not as a difference); x87 is
+QEMU softfloat (80-bit, fsin/fcos via the host), identical for both sides.
+
+Exit status 0 when no case differs (and at least one case returned on both sides), 1 on a difference,
+2 on a usage error.  --record (only for a DIFF function, only on exit 0) adds an emucheck evidence entry
+to tools/data/func_eq/<IMAGE>.json (FUNC-EQ status, progress.py).  Library use: run(...) -> dict.
+Pipeline role: verification tool for the functional DLL rebuild (review packages K1-K5).
+"""
+import argparse
+import bisect
+import datetime
+import glob
+import json
+import math
+import os
+import random
+import re
+import shutil
+import struct
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import check_dll  # noqa: E402
+import toolpaths  # noqa: E402
+
+PAGE = 0x1000
+STACK_LO, STACK_HI = 0x00100000, 0x00200000
+STACK_TOP = 0x001f0000
+RET_ADDR = 0x00300000
+STUB_BASE, STUB_SIZE = 0x00400000, 0x00100000
+STUB_DATA = STUB_BASE + 0x00080000
+INTR_BASE = 0x00500000
+NARGS = 12
+FIXED = [(STACK_LO, STACK_HI), (RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE),
+         (INTR_BASE, INTR_BASE + 0x10000)]
+
+# --------------------------------------------------------------------------- CRT helpers (x87 code)
+_FTOL2 = bytes.fromhex('83EC0C' 'D97C2408' '668B442408' '660D000C' '668944240A' 'D96C240A' 'DF3C24'
+                       'D96C2408' '8B0424' '8B542404' '83C40C' 'C3')
+
+
+def _round(mode):      # floor (0x0400) / ceil (0x0800): cdecl, double at [esp+4], result in st0
+    return bytes.fromhex('DD442404' '83EC04' 'D93C24' '668B0424' '6625FFF3' '660D' + struct.pack('<H', mode).hex() +
+                         '6689442402' 'D96C2402' 'D9FC' 'D92C24' '83C404' 'C3')
+
+
+_ONE_MINUS_SQ_SQRT = 'D9C0' 'D8C8' 'D9E8' 'DEE1' 'D9FA'      # st0 = x -> st0 = sqrt(1 - x*x), st1 = x
+INTRINSICS = {
+    '__ftol2': _FTOL2,
+    'imp:msvcr71.dll!_ftol': _FTOL2,
+    '__chkstk': bytes.fromhex('51' '8D4C2408' '2BC8' '8BC4' '8BE1' '8B08' '8B4004' '50' 'C3'),
+    '@__security_check_cookie@4': bytes.fromhex('C3'),
+    'imp:msvcr71.dll!floor': _round(0x0400),
+    'imp:msvcr71.dll!ceil': _round(0x0800),
+    'imp:msvcr71.dll!_CIsqrt': bytes.fromhex('D9FA' 'C3'),
+    'imp:msvcr71.dll!_CIsin': bytes.fromhex('D9FE' 'C3'),
+    'imp:msvcr71.dll!_CIcos': bytes.fromhex('D9FF' 'C3'),
+    'imp:msvcr71.dll!_CItan': bytes.fromhex('D9F2' 'DDD8' 'C3'),
+    'imp:msvcr71.dll!_CIatan': bytes.fromhex('D9E8' 'D9F3' 'C3'),
+    'imp:msvcr71.dll!_CIatan2': bytes.fromhex('D9F3' 'C3'),
+    'imp:msvcr71.dll!_CIasin': bytes.fromhex(_ONE_MINUS_SQ_SQRT + 'D9F3' 'C3'),
+    'imp:msvcr71.dll!_CIacos': bytes.fromhex(_ONE_MINUS_SQ_SQRT + 'D9C9' 'D9F3' 'C3'),
+    'imp:msvcr71.dll!_CIlog': bytes.fromhex('D9ED' 'D9C9' 'D9F1' 'C3'),
+    'imp:msvcr71.dll!_CIpow': bytes.fromhex('D9C9' 'D9F1' 'D9C0' 'D9FC' 'DCE9' 'D9C9' 'D9F0' 'D9E8' 'DEC1'
+                                            'D9FD' 'DDD9' 'C3'),
+}
+ALIASES = {'__alloca_probe': '__chkstk'}
+SILENT = {'@__security_check_cookie@4', '__chkstk'}      # not recorded in the call trace (frame mechanics)
+# stdcall argument bytes of imports a stub may meet (other non-CRT imports: unsupported -> fault)
+IMPORT_POP = {'kernel32.dll!GetTickCount': 0, 'kernel32.dll!QueryPerformanceCounter': 4,
+              'kernel32.dll!QueryPerformanceFrequency': 4, 'kernel32.dll!Sleep': 4,
+              'kernel32.dll!OutputDebugStringA': 4, 'd3d9.dll!Direct3DCreate9': 4}
+
+
+# --------------------------------------------------------------------------- decorated names
+def name_info(name):
+    """(return kind, convention) from an MSVC decorated name: kind void|int|bool|short|int64|float|ptr|
+    struct|None, convention cdecl|stdcall|fastcall|thiscall|None."""
+    if not name or not name.startswith('?'):
+        if name and name.startswith('@'):
+            return None, 'fastcall'
+        if name and re.match(r'_\w+@\d+$', name):
+            return None, 'stdcall'
+        return None, 'cdecl' if name else None
+    m = re.search(r'@@([A-Z])', name)
+    if not m:
+        return None, None
+    i = m.end(1)
+    acc = m.group(1)
+    if acc in 'YCDKLST':            # global or static member: convention, return
+        conv_c = name[i:i + 1]
+        i += 1
+    elif acc in 'ABEFIJMNQRUV':     # member: this-cv, convention, return
+        conv_c = name[i + 1:i + 2]
+        i += 2
+    else:
+        return None, None
+    conv = {'A': 'cdecl', 'E': 'thiscall', 'G': 'stdcall', 'I': 'fastcall'}.get(conv_c)
+    r = name[i:]
+    if name.startswith(('??0', '??1')) or r.startswith('@'):
+        return 'void', conv
+    kinds = [('_N', 'bool'), ('_J', 'int64'), ('_K', 'int64'), ('X', 'void'), ('M', 'float'), ('N', 'float'),
+             ('O', 'float'), ('H', 'int'), ('I', 'int'), ('J', 'int'), ('K', 'int'), ('W4', 'int'), ('C', 'bool'),
+             ('D', 'bool'), ('E', 'bool'), ('F', 'short'), ('G', 'short'), ('P', 'ptr'), ('Q', 'ptr'),
+             ('?A', 'struct'), ('V', 'struct'), ('U', 'struct')]
+    for code, kind in kinds:
+        if r.startswith(code):
+            return kind, conv
+    return None, conv
+
+
+# --------------------------------------------------------------------------- one side (an image)
+class Side:
+    def __init__(self, label, path, map_path=None, image=None, mapnames=None):
+        self.label = label
+        self.pe = check_dll.PE(path)
+        if map_path:
+            for va, n in check_dll.read_map(map_path):
+                self.pe.add_name(va, n)
+        if image:
+            check_dll.name_original(self.pe, image)
+            for va, n in known_symbols(image):
+                self.pe.add_name(va, n)
+        self.by_name = {}
+        for va, names in self.pe.names.items():
+            for n in names:
+                self.by_name.setdefault(n, va)
+        self.code_starts = sorted(va for va in self.pe.names if self.pe.is_code(va))
+        self.lo = min(s[1] for s in self.pe.sections) & ~(PAGE - 1)
+        self.lo = min(self.lo, self.pe.base)
+        self.hi = (max(s[1] + s[2] for s in self.pe.sections) + PAGE - 1) & ~(PAGE - 1)
+        self._pop = {}
+        self._ident = {}
+        self.sig_names = None             # set by the runner for the original (signature fallback)
+
+    def extent(self, va):
+        i = bisect.bisect_right(self.code_starts, va)
+        nxt = self.code_starts[i] if i < len(self.code_starts) else va + 0x10000
+        return min(nxt, va + 0x10000)
+
+    def in_image(self, va):
+        return self.lo <= va < self.hi
+
+    def identity(self, va):
+        if va in self._ident:
+            return self._ident[va]
+        ids = set(self.pe.identity(va)) if self.in_image(va) else set()
+        if not ids and self.in_image(va) and self.sig_names is not None:
+            ids = set(self.sig_names(self, va))
+        ids = {ALIASES.get(n, n) for n in ids}
+        if not ids:
+            ids = {'%s:0x%08x' % ('code' if self.in_image(va) else 'indirect', va)}
+            if not self.in_image(va):
+                ids = {'indirect:0x%08x' % va}      # same address on both sides (generated memory)
+        self._ident[va] = frozenset(ids)
+        return self._ident[va]
+
+    def signature(self, va, n=16):
+        """First n bytes of the function at va with relocated dwords and rel32 call/jmp operands masked."""
+        b = bytearray(self.pe.read(va, n) or b'')
+        for off in range(len(b)):
+            if va + off in self.pe.relocs:
+                b[off:off + 4] = b'\0\0\0\0'[:len(b) - off]
+        return bytes(b)
+
+    def callee_pop(self, va):
+        """Bytes a callee pops (its first `ret n`), or None if not found."""
+        if va in self._pop:
+            return self._pop[va]
+        import capstone
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        code = self.pe.read(va, 0x4000) or b''
+        pop = None
+        for ins in md.disasm(code, va):
+            if ins.mnemonic == 'ret':
+                pop = int(ins.op_str, 0) if ins.op_str else 0
+                break
+            if ins.mnemonic == 'int3':
+                break
+        self._pop[va] = pop
+        return pop
+
+
+def known_symbols(image):
+    """[(va, name)] of the build.json "known_symbols" of every project of `image`."""
+    out = []
+    for p in glob.glob(os.path.join(toolpaths.SRC, '**', 'build.json'), recursive=True):
+        try:
+            cfg = json.load(open(p))
+        except ValueError:
+            continue
+        if cfg.get('image') == image:
+            for n, a in (cfg.get('known_symbols') or {}).items():
+                out.append((int(a, 16), n))
+    return out
+
+
+# --------------------------------------------------------------------------- inputs
+def pval(rng):
+    hi = rng.choice((0x3e, 0x3f, 0x40, 0xbe, 0xbf, 0xc0))
+    return (hi << 24) | (rng.getrandbits(24) & ~3)
+
+
+def gen_value(rng, spec):
+    kind, _, rest = spec.partition(':')
+    if kind == 'p':
+        return pval(rng)
+    if kind == 'f':
+        lo, hi = (float(x) for x in rest.split(':')) if rest else (-8.0, 8.0)
+        return struct.unpack('<I', struct.pack('<f', rng.uniform(lo, hi)))[0]
+    if kind == 'i':
+        lo, hi = (int(x, 0) for x in rest.split(':')) if rest else (0, 15)
+        return rng.randint(lo, hi) & 0xffffffff
+    if kind == 'x':
+        return rng.getrandbits(32)
+    if kind == 'z':
+        return 0
+    if kind == 'k':
+        return int(rest, 0) & 0xffffffff
+    raise ValueError('bad value class %r' % spec)
+
+
+def page_content(seed, case, page, fill):
+    rng = random.Random((seed * 1000003 + case) * 0x100000 + (page >> 12))
+    out = bytearray(PAGE)
+    for i in range(0, PAGE, 4):
+        r = rng.random()
+        if fill == 'floats' or r < 0.85:
+            v = pval(rng)
+        elif r < 0.95:
+            v = rng.randint(0, 15)
+        else:
+            v = 0
+        struct.pack_into('<I', out, i, v)
+    return bytes(out)
+
+
+def make_inputs(seed, case, args_spec, ecx_spec):
+    rng = random.Random(seed * 7919 + case)
+    regs = {r: pval(rng) for r in ('eax', 'ecx', 'edx', 'ebx', 'esi', 'edi', 'ebp')}
+    if ecx_spec:
+        regs['ecx'] = gen_value(rng, ecx_spec)
+    specs = [s.strip() for s in args_spec.split(',')] if args_spec else []
+    args = [gen_value(rng, specs[i] if i < len(specs) and specs[i] else 'p') for i in range(NARGS)]
+    return regs, args
+
+
+# --------------------------------------------------------------------------- emulation of one side
+REGS = ('eax', 'ecx', 'edx', 'ebx', 'esp', 'ebp', 'esi', 'edi')
+
+
+def _x87_value(t):
+    mant, ex = t
+    sign = -1.0 if ex & 0x8000 else 1.0
+    e = ex & 0x7fff
+    if e == 0x7fff:
+        return float('nan') if mant & ((1 << 63) - 1) else sign * float('inf')
+    if mant == 0:
+        return 0.0 * sign
+    return sign * math.ldexp(mant, e - 16383 - 63)
+
+
+def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
+    import unicorn as U
+    from unicorn import x86_const as X
+    R = {n: getattr(X, 'UC_X86_REG_' + n.upper()) for n in REGS}
+    uc = U.Uc(U.UC_ARCH_X86, U.UC_MODE_32)
+    img = side.image_bytes
+    uc.mem_map(side.lo, side.hi - side.lo)
+    uc.mem_write(side.lo, img)
+    for lo, hi in FIXED:
+        uc.mem_map(lo, hi - lo)
+    uc.mem_write(RET_ADDR, b'\xf4' * PAGE)
+    intr_at = {}
+    off = 0
+    for name, code in INTRINSICS.items():
+        intr_at[name] = INTR_BASE + off
+        uc.mem_write(INTR_BASE + off, code)
+        off += (len(code) + 15) & ~15
+    state = {'writes': {}, 'calls': [], 'seq': 0, 'error': None}
+
+    def on_unmapped(uc_, access, addr, size, value, data):
+        for page in {addr & ~(PAGE - 1), (addr + max(size, 1) - 1) & ~(PAGE - 1)}:
+            if any(lo <= page < hi for lo, hi in FIXED) or side.lo <= page < side.hi:
+                continue
+            try:
+                uc_.mem_map(page, PAGE)
+            except U.UcError:
+                continue
+            uc_.mem_write(page, page_content(seed, case, page, opts['fill']))
+        return True
+
+    def on_write(uc_, access, addr, size, value, data):
+        if STACK_LO <= addr < STACK_HI:
+            return
+        v = value & ((1 << (8 * size)) - 1) if size <= 8 else value
+        for i in range(min(size, 8)):
+            state['writes'][addr + i] = (v >> (8 * i)) & 0xff
+
+    def stub_for(callee_va, ident, ret_addr):
+        """Address of the generated stub for one generic call; records the call."""
+        esp = uc.reg_read(R['esp'])
+        names = sorted(ident)
+        kinds = [name_info(n) for n in names]
+        conv = next((c for k, c in kinds if c), None)
+        rkind = next((k for k, c in kinds if k), None)
+        imp = next((n for n in names if n.startswith('imp:')), None)
+        if imp:
+            key = imp[4:]
+            if key.startswith('msvcr'):
+                pop, known = 0, False
+            elif key in IMPORT_POP:
+                pop, known = IMPORT_POP[key], True
+            else:
+                state['error'] = 'unsupported import %s' % key
+                uc.emu_stop()
+                return None
+        elif side.in_image(callee_va):
+            pop = side.callee_pop(callee_va)
+            known = pop is not None and pop > 0
+            pop = pop or 0
+        else:
+            pop = opts['pops'].get(callee_va, 0)
+            known = callee_va in opts['pops']
+        if pop and known:
+            nargs, counted = pop // 4, True
+        else:
+            nargs, counted = cdecl_count(uc, ret_addr)
+        a = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(nargs)]
+        rec = {'callee': ident, 'args': a, 'counted': counted}
+        if conv in ('thiscall', 'fastcall'):
+            rec['ecx'] = uc.reg_read(R['ecx'])
+        if conv == 'fastcall':
+            rec['edx'] = uc.reg_read(R['edx'])
+        state['calls'].append(rec)
+        seq = state['seq']
+        state['seq'] += 1
+        rng = random.Random(seed * 31337 + case * 7 + seq)
+        eax, edx = pval(rng), pval(rng)
+        code = bytearray(b'\xb8' + struct.pack('<I', eax) + b'\xba' + struct.pack('<I', edx))
+        if rkind == 'float':
+            dptr = STUB_DATA + 8 * (seq % 0x8000)
+            uc.mem_write(dptr, struct.pack('<d', rng.uniform(-8, 8)))
+            code += b'\xdd\x05' + struct.pack('<I', dptr)
+        code += (b'\xc2' + struct.pack('<H', pop)) if pop else b'\xc3'
+        at = STUB_BASE + 32 * (seq % 0x3000)
+        uc.mem_write(at, bytes(code))
+        return at
+
+    def on_code(uc_, addr, size, data):
+        if addr < side.lo and any(lo <= addr < hi for lo, hi in FIXED):
+            return
+        if fn_va <= addr < fn_end:
+            return
+        if state['seq'] > 20000:
+            state['error'] = 'call limit'
+            uc_.emu_stop()
+            return
+        ident = side.identity(addr)
+        ret_addr = struct.unpack('<I', uc_.mem_read(uc_.reg_read(R['esp']), 4))[0]
+        intr = next((n for n in ident if n in INTRINSICS), None)
+        if intr:
+            if intr not in SILENT:
+                state['calls'].append({'callee': frozenset([intr]), 'args': [], 'counted': True})
+            uc_.reg_write(X.UC_X86_REG_EIP, intr_at[intr])
+            return
+        at = stub_for(addr, ident, ret_addr)
+        if at is not None:
+            uc_.reg_write(X.UC_X86_REG_EIP, at)
+
+    uc.hook_add(U.UC_HOOK_MEM_READ_UNMAPPED | U.UC_HOOK_MEM_WRITE_UNMAPPED | U.UC_HOOK_MEM_FETCH_UNMAPPED,
+                on_unmapped)
+    uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write)
+    uc.hook_add(U.UC_HOOK_CODE, on_code)
+    esp = STACK_TOP
+    frame = struct.pack('<I', RET_ADDR) + b''.join(struct.pack('<I', a) for a in args)
+    uc.mem_write(esp, frame)
+    for n, v in regs.items():
+        uc.reg_write(R[n], v)
+    uc.reg_write(R['esp'], esp)
+    uc.reg_write(X.UC_X86_REG_FPCW, opts['fpcw'])
+    uc.reg_write(X.UC_X86_REG_FPTAG, 0xffff)
+    outcome = 'return'
+    try:
+        uc.emu_start(fn_va, RET_ADDR, count=opts['max_insns'])
+        if state['error']:
+            outcome = 'fault: ' + state['error']
+        elif uc.reg_read(X.UC_X86_REG_EIP) != RET_ADDR:
+            outcome = 'timeout'
+    except U.UcError as e:
+        outcome = 'fault: %s' % e
+    out = {'outcome': outcome, 'writes': state['writes'], 'calls': state['calls']}
+    out['regs'] = {n: uc.reg_read(R[n]) for n in REGS}
+    sw = uc.reg_read(X.UC_X86_REG_FPSW)
+    top = (sw >> 11) & 7
+    out['fpu_top'] = top
+    out['st0'] = _x87_value(uc.reg_read(X.UC_X86_REG_FP0 + top))
+    return out
+
+
+def cdecl_count(uc, ret_addr):
+    """(argument dwords, counted?) from the caller's stack cleanup right after the call."""
+    try:
+        b = bytes(uc.mem_read(ret_addr, 6))
+    except Exception:
+        return 0, False
+    if b[:2] == b'\x83\xc4':
+        return b[2] // 4, True
+    if b[:2] == b'\x81\xc4':
+        return struct.unpack('<I', b[2:6])[0] // 4, True
+    if b[:1] == b'\x59':
+        return (2 if b[1:2] == b'\x59' else 1), True
+    return 0, False
+
+
+# --------------------------------------------------------------------------- comparison
+def _f32(v):
+    return struct.unpack('<f', struct.pack('<I', v & 0xffffffff))[0]
+
+
+def close(a, b, ftol):
+    if a == b:
+        return True
+    if not ftol:
+        return False
+    if isinstance(a, float) or isinstance(b, float):
+        x, y = float(a), float(b)
+    else:
+        x, y = _f32(a), _f32(b)
+    if math.isnan(x) and math.isnan(y):
+        return True
+    if not (math.isfinite(x) and math.isfinite(y)):
+        return False
+    return abs(x - y) <= ftol * max(abs(x), abs(y), 1e-30)
+
+
+class Translator:
+    """Image addresses of the original -> our address (by name + offset); others unchanged."""
+
+    def __init__(self, orig, new):
+        self.orig, self.new = orig, new
+
+    def orig_to_new(self, va):
+        if not self.orig.in_image(va):
+            return va
+        names, d = self.orig.pe.containing(va)
+        for n in sorted(names):
+            if n in self.new.by_name:
+                return self.new.by_name[n] + d
+        return ('orig', va)
+
+    def value(self, side, v):
+        if STACK_LO <= v < STACK_HI:
+            return 'stack'
+        if side is self.orig:
+            return self.orig_to_new(v)
+        return v
+
+
+def compare(t, ra, rb, ret_kind, ftol):
+    """[difference text] and the number of float-tolerance acceptances."""
+    diffs = []
+    nclose = [0]
+
+    def eq(a, b):
+        if a == b:
+            return True
+        if close(a, b, ftol):
+            nclose[0] += 1
+            return True
+        return False
+    if ra['outcome'] != rb['outcome']:
+        return ['outcome: original %s, new %s' % (ra['outcome'], rb['outcome'])], 0
+    if ra['outcome'] != 'return':
+        return [], 0
+    A, B = ra['regs'], rb['regs']
+    if ret_kind in ('int', 'ptr', 'struct', None):
+        va, vb = t.value(t.orig, A['eax']), t.value(t.new, B['eax'])
+        if va != vb:
+            diffs.append('return eax: original 0x%08x, new 0x%08x' % (A['eax'], B['eax']))
+    elif ret_kind == 'bool' and (A['eax'] & 0xff) != (B['eax'] & 0xff):
+        diffs.append('return al: original %d, new %d' % (A['eax'] & 0xff, B['eax'] & 0xff))
+    elif ret_kind == 'short' and (A['eax'] & 0xffff) != (B['eax'] & 0xffff):
+        diffs.append('return ax: original 0x%04x, new 0x%04x' % (A['eax'] & 0xffff, B['eax'] & 0xffff))
+    elif ret_kind == 'int64' and (A['eax'], A['edx']) != (B['eax'], B['edx']):
+        diffs.append('return edx:eax differs')
+    elif ret_kind == 'float':
+        if not eq(ra['st0'], rb['st0']) and not (math.isnan(ra['st0']) and math.isnan(rb['st0'])):
+            diffs.append('return st0: original %r, new %r' % (ra['st0'], rb['st0']))
+    for r in ('ebx', 'esi', 'edi', 'ebp'):
+        if A[r] != B[r]:
+            diffs.append('%s after return: original 0x%08x, new 0x%08x' % (r, A[r], B[r]))
+    if A['esp'] != B['esp']:
+        diffs.append('esp after return: original +%d, new +%d' % (A['esp'] - STACK_TOP, B['esp'] - STACK_TOP))
+    if ra['fpu_top'] != rb['fpu_top']:
+        diffs.append('x87 stack depth after return differs (TOP %d vs %d)' % (ra['fpu_top'], rb['fpu_top']))
+    # memory: final bytes written outside the stack, in our address space
+    wa = {}
+    for a, v in ra['writes'].items():
+        wa[t.orig_to_new(a)] = v
+    wb = rb['writes']
+    keys = set(wa) | set(wb)
+    bad = []
+    done = set()
+    for k in sorted(keys, key=lambda x: (isinstance(x, tuple), x if not isinstance(x, tuple) else x[1])):
+        if k in done:
+            continue
+        if wa.get(k) == wb.get(k):
+            continue
+        if isinstance(k, tuple):
+            bad.append('write to unnamed original address 0x%08x' % k[1])
+            continue
+        base = k & ~3
+        da = [wa.get(base + i) for i in range(4)]
+        db = [wb.get(base + i) for i in range(4)]
+        done.update(base + i for i in range(4))
+        if None not in da and None not in db:
+            xa, xb = (struct.unpack('<I', bytes(d))[0] for d in (da, db))
+            if eq(xa, xb):
+                continue
+            bad.append('0x%08x: original 0x%08x, new 0x%08x' % (base, xa, xb))
+        else:
+            bad.append('0x%08x: written %s, %s' % (base, 'by the original' if None not in da else 'partly',
+                                                    'by new' if None not in db else 'partly'))
+    if bad:
+        diffs.append('memory (%d): %s%s' % (len(bad), '; '.join(bad[:4]), ' ...' if len(bad) > 4 else ''))
+    # calls
+    ca, cb = ra['calls'], rb['calls']
+    if len(ca) != len(cb):
+        diffs.append('calls: original %d, new %d (%s / %s)' % (
+            len(ca), len(cb), ' '.join(sorted(c['callee'])[0] for c in ca[:6]),
+            ' '.join(sorted(c['callee'])[0] for c in cb[:6])))
+    for i, (x, y) in enumerate(zip(ca, cb)):
+        if not x['callee'] & y['callee']:
+            diffs.append('call %d: original %s, new %s' % (i, sorted(x['callee'])[0], sorted(y['callee'])[0]))
+            break
+        n = len(x['args']) if x['counted'] and y['counted'] else min(len(x['args']), len(y['args']))
+        if x['counted'] and y['counted'] and len(x['args']) != len(y['args']):
+            diffs.append('call %d %s: %d vs %d arguments' % (i, sorted(x['callee'])[0], len(x['args']),
+                                                             len(y['args'])))
+        for j in range(n):
+            u, w = t.value(t.orig, x['args'][j]), t.value(t.new, y['args'][j])
+            if u != w and not (isinstance(u, int) and isinstance(w, int) and eq(u, w)):
+                diffs.append('call %d %s arg %d: original 0x%08x, new 0x%08x' % (
+                    i, sorted(x['callee'])[0], j, x['args'][j], y['args'][j]))
+        for r in ('ecx', 'edx'):
+            if r in x and r in y:
+                u, w = t.value(t.orig, x[r]), t.value(t.new, y[r])
+                if u != w:
+                    diffs.append('call %d %s %s: original 0x%08x, new 0x%08x' % (
+                        i, sorted(x['callee'])[0], r, x[r], y[r]))
+    return diffs, nclose[0]
+
+
+# --------------------------------------------------------------------------- driver
+def find_function(func, orig, new, image):
+    """(original va, our va, symbol, report status) for FUNC (symbol or original address)."""
+    import progress
+    want_va = None
+    if re.fullmatch(r'(0x)?[0-9a-fA-F]{6,8}', func):
+        want_va = int(func, 16)
+    for p, rep in progress.select_reports(image):
+        for f in rep['functions']:
+            names = [f.get('symbol')] + list(f.get('aliases') or [])
+            va = int(f['address'], 16)
+            if (want_va is not None and va == want_va) or func in names:
+                mine = next((new.by_name[n] for n in names if n and n in new.by_name), None)
+                return va, mine, f.get('symbol'), f.get('status')
+    if func in orig.by_name and func in new.by_name:
+        return orig.by_name[func], new.by_name[func], func, None
+    return None, None, func, None
+
+
+def signature_names(new):
+    table = {}
+    for va in new.code_starts:
+        if not new.in_image(va):
+            continue
+        sig = new.signature(va)
+        if len(sig) == 16 and sig.strip(b'\0\xcc'):
+            table.setdefault(sig, set()).update(new.pe.names[va])
+    def lookup(side, va):
+        names = table.get(side.signature(va))
+        return {'~' + n for n in names} | set(names) if names else set()
+    return lookup
+
+
+def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1, args_spec='', ecx_spec='',
+        ret='auto', ftol=0.0, fill='mixed', max_insns=200000, pops=None, fpcw=0x027f, show=3, log=print):
+    tmp = tempfile.mkdtemp(prefix='emucheck_')
+    try:
+        copy = os.path.join(tmp, os.path.basename(orig_dll))
+        shutil.copyfile(orig_dll, copy)            # the original is used only through this copy
+        orig = Side('original', copy, image=image)
+        new = Side('new', new_dll, map_path=new_map or os.path.splitext(new_dll)[0] + '.map')
+        for s in (orig, new):
+            buf = bytearray(s.hi - s.lo)
+            hdr = s.pe.raw[:PAGE]
+            buf[s.pe.base - s.lo:s.pe.base - s.lo + len(hdr)] = hdr
+            for name, va, vsize, ch, rawp, rawn in s.pe.sections:
+                data = s.pe.raw[rawp:rawp + min(rawn, vsize)]
+                buf[va - s.lo:va - s.lo + len(data)] = data
+            s.image_bytes = bytes(buf)
+        orig.sig_names = signature_names(new)
+        ova, nva, sym, status = find_function(func, orig, new, image)
+        if ova is None or nva is None:
+            raise SystemExit('emucheck: %s not found (original %s, new %s)' % (
+                func, ova and hex(ova), nva and hex(nva)))
+        oend, nend = orig.extent(ova), new.extent(nva)
+        rkind = name_info(sym)[0] if ret == 'auto' else (None if ret == 'unknown' else ret)
+        opts = {'fill': fill, 'max_insns': max_insns, 'pops': pops or {}, 'fpcw': fpcw}
+        log('emucheck %s  original 0x%08x (%d bytes) / new 0x%08x (%d bytes), report status %s, return %s' % (
+            sym, ova, oend - ova, nva, nend - nva, status, rkind))
+        t = Translator(orig, new)
+        res = {'function': sym, 'original': '%08x' % ova, 'new': '%08x' % nva, 'status': status,
+               'cases': cases, 'seed': seed, 'equal': 0, 'close': 0, 'timeout': 0, 'fault': 0, 'different': 0,
+               'examples': []}
+        for case in range(cases):
+            regs, args = make_inputs(seed, case, args_spec, ecx_spec)
+            ra = emulate(orig, ova, oend, regs, args, seed, case, opts)
+            rb = emulate(new, nva, nend, regs, args, seed, case, opts)
+            diffs, nclose = compare(t, ra, rb, rkind, ftol)
+            res['bytes_written'] = res.get('bytes_written', 0) + len(ra['writes'])
+            res['calls_seen'] = res.get('calls_seen', 0) + len(ra['calls'])
+            if diffs:
+                res['different'] += 1
+                if len(res['examples']) < show:
+                    res['examples'].append({'case': case, 'diffs': diffs})
+                    log('  case %d DIFFERENT: %s' % (case, ' | '.join(diffs)))
+            elif ra['outcome'] == 'timeout':
+                res['timeout'] += 1
+            elif ra['outcome'] != 'return':
+                res['fault'] += 1
+                if res['fault'] == 1:
+                    log('  case %d: both %s' % (case, ra['outcome']))
+            elif nclose:
+                res['close'] += 1
+            else:
+                res['equal'] += 1
+        res['ok'] = res['different'] == 0 and (res['equal'] + res['close']) > 0
+        log('  %d cases: %d equal, %d equal within ftol %g, %d both timed out, %d both faulted, %d DIFFERENT'
+            ' -> %s  (original side: %d bytes written, %d calls in all cases)' % (
+                cases, res['equal'], res['close'], ftol, res['timeout'], res['fault'], res['different'],
+                'PASS' if res['ok'] else 'FAIL', res.get('bytes_written', 0), res.get('calls_seen', 0)))
+        return res
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def record(image, res, note):
+    path = os.path.join(HERE, 'data', 'func_eq', image + '.json')
+    data = json.load(open(path)) if os.path.exists(path) else {}
+    e = data.setdefault(res['original'], {'symbol': res['function'], 'evidence': []})
+    e['evidence'] = [x for x in e.get('evidence', []) if not x.startswith('emucheck')]
+    e['evidence'].append('emucheck %s: %d cases (seed %d%s), %d equal, %d within ftol, %d timeout, %d fault, '
+                         '0 different' % (datetime.date.today().isoformat(), res['cases'], res['seed'],
+                                          (', ' + note) if note else '', res['equal'], res['close'],
+                                          res['timeout'], res['fault']))
+    with open(path, 'w', newline='\n') as f:
+        json.dump(data, f, indent=1, sort_keys=True)
+        f.write('\n')
+    return path
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('func')
+    ap.add_argument('--new', default=os.path.join(toolpaths.BUILD, 'kernel', 'Kernel.dll'),
+                    help='our build (build_kernel.py OUT\\Kernel.dll; its .map next to it)')
+    ap.add_argument('--map')
+    ap.add_argument('--original', help='the original DLL (default: build_kernel.py\'s recipe)')
+    ap.add_argument('--image', default='kernel')
+    ap.add_argument('--cases', type=int, default=200)
+    ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--args', default='')
+    ap.add_argument('--ecx', default='')
+    ap.add_argument('--ret', default='auto',
+                    choices=['auto', 'void', 'int', 'bool', 'short', 'int64', 'float', 'ptr', 'struct', 'unknown'])
+    ap.add_argument('--ftol', type=float, default=0.0)
+    ap.add_argument('--fill', default='mixed', choices=['mixed', 'floats'])
+    ap.add_argument('--fpcw', type=lambda s: int(s, 0), default=0x027f)
+    ap.add_argument('--max-insns', type=int, default=200000)
+    ap.add_argument('--pop', action='append', default=[], help='ADDR=N: callee-pop bytes of an indirect target')
+    ap.add_argument('--show', type=int, default=3)
+    ap.add_argument('--record', action='store_true')
+    ap.add_argument('--json')
+    a = ap.parse_args(argv)
+    orig = a.original
+    if not orig:
+        import build_kernel
+        orig = build_kernel.RECIPES[a.image]['original'] if a.image in build_kernel.RECIPES else None
+    if not orig or not os.path.exists(a.new):
+        ap.error('need --original and an existing --new build')
+    pops = {int(k, 16): int(v, 0) for k, v in (p.split('=') for p in a.pop)}
+    res = run(a.func, a.new, orig, a.image, a.map, a.cases, a.seed, a.args, a.ecx, a.ret, a.ftol, a.fill,
+              a.max_insns, pops, a.fpcw, a.show)
+    if a.json:
+        with open(a.json, 'w') as f:
+            json.dump(res, f, indent=1)
+    if a.record:
+        if not res['ok']:
+            print('not recorded: the check did not pass')
+        elif res['status'] == 'MATCH':
+            print('not recorded: the function is a MATCH (FUNC-EQ is for DIFF functions)')
+        else:
+            note = ', '.join(x for x in ['args ' + a.args if a.args else '', 'ftol %g' % a.ftol if a.ftol else '']
+                             if x)
+            print('recorded in %s' % record(a.image, res, note))
+    return 0 if res['ok'] else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

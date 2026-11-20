@@ -9,6 +9,18 @@ Core pipeline tool.  Prints one line per TU, the TOTAL line, the matches that re
 large FITTED device (tools/data/pinned_matches/<image>.json), the "BUILT FROM SOURCE" share
 from the last relink's E:\\SH3\\build\\relink\\<image>\\hybrid_coverage.json (if present), and
 CONFLICT / ALIAS lines.  Exit status 1 on any CONFLICT.  Paths are fixed (no environment).
+
+Which reports count (select_reports, 2026-11-20; docs/dll-rebuild/QUESTIONS.md Q8):
+  * a report whose TU source file no longer exists below src/silenthunter_root is STALE (a TU that
+    was split or renamed since, e.g. kernel OTLENG_dx_a, statemachine _v_u2, filemanager IniFile_hi)
+    and is skipped with a STALE line;
+  * a TU with an ltcgmatch report (<TU>.ltcg.json, the real /GL + /LTCG codegen) counts once, by
+    that report: its plain sh3match report <TU>.json (compiled without /GL) is skipped.
+FUNC-EQ (2026-11-20): a DIFF function recorded in tools/data/func_eq/<image>.json is functionally
+equal to the original (reviewed side by side and/or tested by differential emulation, emucheck.py).
+It stays a DIFF in the counts above and is reported on its own FUNC-EQ line; MATCH remains the
+stronger proof.  An entry whose function is a MATCH by now, or is not reported at all, is listed
+as a warning (remove it).
 """
 import glob
 import json
@@ -17,6 +29,43 @@ import sys
 
 PROGRESS = r'E:\SH3\re\progress'
 BUILD_RELINK = r'E:\SH3\build\relink'
+SRC_ROOT = os.path.join(os.path.dirname(os.path.dirname(PROGRESS)), 'src', 'silenthunter_root')
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
+
+
+def select_reports(image, notes=None):
+    """[(path, report)] of the reports of `image` that count (see the module docstring).  `notes`,
+    if a list, receives one line per skipped report."""
+    paths = sorted(glob.glob(os.path.join(PROGRESS, image, '**', '*.json'), recursive=True))
+    have = {p.lower() for p in paths}
+    out = []
+    for p in paths:
+        try:
+            rep = json.load(open(p))
+        except ValueError:
+            continue
+        if not isinstance(rep, dict) or 'functions' not in rep or 'tu' not in rep:
+            continue        # not a match report (e.g. re/progress/iat search records)
+        if not os.path.exists(os.path.join(SRC_ROOT, rep['tu'])):
+            if notes is not None:
+                notes.append('STALE %s: its TU %s no longer exists (skipped; delete the report)' % (
+                    os.path.relpath(p, PROGRESS), rep['tu']))
+            continue
+        if not p.lower().endswith('.ltcg.json') and (p[:-len('.json')] + '.ltcg.json').lower() in have:
+            if notes is not None:
+                notes.append('PLAIN %s: skipped, the TU counts by its .ltcg.json report' % (
+                    os.path.relpath(p, PROGRESS)))
+            continue
+        out.append((p, rep))
+    return out
+
+
+def func_eq_entries(image):
+    """{address (8 hex digits, lower case): entry} of tools/data/func_eq/<image>.json, or {}."""
+    path = os.path.join(DATA, 'func_eq', image + '.json')
+    if not os.path.exists(path):
+        return {}
+    return {k.lower().zfill(8): v for k, v in json.load(open(path)).items() if not k.startswith('_')}
 
 
 def main(argv):
@@ -25,12 +74,25 @@ def main(argv):
     seen = {}
     conflicts = []
     rows = []
-    for p in sorted(glob.glob(os.path.join(PROGRESS, image, '**', '*.json'), recursive=True)):
-        rep = json.load(open(p))
+    notes = []
+    selected = select_reports(image, notes)
+    feq = func_eq_entries(image)
+    feq_n = feq_b = 0
+    feq_status = {}
+    for p, rep in selected:
         n = len(rep['functions'])
         m = sum(1 for f in rep['functions'] if f.get('status') == 'MATCH')
         b = sum(f.get('size') or 0 for f in rep['functions'] if f.get('status') == 'MATCH')
-        rows.append((rep['tu'], m, n, b))
+        e = 0
+        for f in rep['functions']:
+            a = (f.get('address') or '').lower().zfill(8)
+            if a in feq:
+                feq_status[a] = f.get('status')
+                if f.get('status') != 'MATCH':
+                    e += 1
+                    feq_b += f.get('size') or 0
+        feq_n += e
+        rows.append((rep['tu'], m, n, b, e))
         total += n
         matched += m
         size_ok += b
@@ -45,17 +107,29 @@ def main(argv):
                 prev = seen.setdefault(name, (addr, rep['tu']))
                 if prev[0] != addr:
                     conflicts.append((name, prev, (addr, rep['tu'])))
-    for tu, m, n, b in rows:
-        print('%-60s %4d/%-4d matched  (%d bytes)' % (tu, m, n, b))
+    for line in notes:
+        print(line)
+    for tu, m, n, b, e in rows:
+        print('%-60s %4d/%-4d matched  (%d bytes)%s' % (tu, m, n, b, ('  +%d FUNC-EQ' % e) if e else ''))
     print('TOTAL %d/%d annotated functions match, %d bytes of code verified' % (matched, total, size_ok))
+    if feq:
+        # FUNC-EQ (2026-11-20): DIFF functions recorded as functionally equal; not MATCH
+        print('FUNC-EQ %d of the %d DIFF functions (%d bytes) are recorded as functionally equal '
+              '(tools/data/func_eq/%s.json); MATCH + FUNC-EQ %d/%d' % (
+                  feq_n, total - matched, feq_b, image, matched + feq_n, total))
+        for a in sorted(feq):
+            if a not in feq_status:
+                print('  FUNC-EQ warning: %s is not in any counted report' % a)
+            elif feq_status[a] == 'MATCH':
+                print('  FUNC-EQ warning: %s is a MATCH now (remove the entry)' % a)
     # Matches that rely on a large FITTED device are listed in tools/data/pinned_matches/<image>.json
     # (user decision 2026-11-11): still MATCH, but reported separately.
     pin_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'pinned_matches', image + '.json')
     if os.path.exists(pin_file):
         pins = {k.lower().zfill(8): v for k, v in json.load(open(pin_file)).items() if not k.startswith('_')}
         pm = pb = 0
-        for p in glob.glob(os.path.join(PROGRESS, image, '**', '*.json'), recursive=True):
-            for f in json.load(open(p))['functions']:
+        for p, rep in selected:
+            for f in rep['functions']:
                 if f.get('status') == 'MATCH' and f.get('address', '').lower().zfill(8) in pins:
                     pm += 1
                     pb += f.get('size') or 0
@@ -75,8 +149,8 @@ def main(argv):
     # /OPT:ICF folds of distinct functions; for data, and for one function seen by several TUs,
     # the TUs should agree on one name.  Informational: does not affect the exit code.
     code_names = set()
-    for p in sorted(glob.glob(os.path.join(PROGRESS, image, '**', '*.json'), recursive=True)):
-        for f in json.load(open(p))['functions']:
+    for p, rep in selected:
+        for f in rep['functions']:
             if f.get('status') == 'MATCH' and f.get('symbol'):
                 code_names.add(f['symbol'])
     by_addr = {}

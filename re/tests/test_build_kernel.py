@@ -1,0 +1,113 @@
+"""Functional from-source build of Kernel.dll (re/tools/build_kernel.py) and its interface checker
+(re/tools/check_dll.py; docs/dll-rebuild/KERNEL_ASSESSMENT.md "How to build and check").
+
+  * build_kernel.py into a private scratch directory: compile + link exit 0 with 0 unresolved symbols,
+    and check_dll passes against the original (exports + ordinals, imports, the 38 exported vftables
+    slot by slot, exported data, sections, base);
+  * negative checks of check_dll on modified copies of OUR build (never of the original): a swapped
+    vftable slot and a changed byte of exported data must each fail.
+
+Takes about a minute.  Skipped when the toolchain, the SDK libraries or the original DLL are missing.
+Run: python -m pytest re/tests/test_build_kernel.py
+Environment: RELINK_TMP / RELINK_KEEP (scratch directories, see relinktmp.py); SH3_TOOLS etc. via
+toolpaths.py.
+"""
+import json
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RE = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(RE, 'tools'))
+sys.path.insert(0, HERE)
+import relinktmp  # noqa: E402
+import toolpaths  # noqa: E402
+
+TOOL = os.path.join(RE, 'tools', 'build_kernel.py')
+LINK = os.path.join(toolpaths.VC71, 'bin', 'link.exe')
+
+
+def _recipe():
+    import build_kernel
+    return build_kernel.RECIPES['kernel']
+
+
+@unittest.skipUnless(os.path.exists(LINK) and os.path.exists(_recipe()['original']) and
+                     all(os.path.exists(x) for x in _recipe()['libs']), 'toolchain, SDK or original missing')
+class BuildKernel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.out = relinktmp.mkdtemp('build_kernel_')
+        env = dict(os.environ, SH3MATCH_TMP=os.path.join(cls.out, 'tmp'))
+        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--jobs', '2'], capture_output=True,
+                                  text=True, env=env)
+        cls.dll = os.path.join(cls.out, 'Kernel.dll')
+
+    def test_build_and_check(self):
+        out = self.proc.stdout + self.proc.stderr
+        self.assertEqual(self.proc.returncode, 0, out[-4000:])
+        self.assertIn('link rc 0, 0 unresolved', out)
+        res = json.load(open(os.path.join(self.out, 'check.json')))
+        self.assertEqual(res['failures'], [])
+        self.assertEqual(res['counts']['exports'], [637, 637])
+        self.assertEqual(res['counts']['vftables'], 38)
+        self.assertEqual(res['counts']['imports'], [93, 93])
+
+    def _modified(self, name, patch):
+        import check_dll
+        self.assertTrue(os.path.exists(self.dll), 'build failed')
+        bad = os.path.join(self.out, name + '.dll')
+        shutil.copyfile(self.dll, bad)
+        shutil.copyfile(os.path.splitext(self.dll)[0] + '.map', os.path.splitext(bad)[0] + '.map')
+        img = check_dll.PE(self.dll)
+        data = bytearray(open(bad, 'rb').read())
+        patch(img, data)
+        with open(bad, 'wb') as f:
+            f.write(data)
+        return check_dll.check(_recipe()['original'], bad, image='kernel')
+
+    @staticmethod
+    def _offset(img, va):
+        s = img.section_of(va)
+        return s[4] + va - s[1]
+
+    def test_swapped_vftable_slot_fails(self):
+        def patch(img, data):
+            # swap the first two distinct slots of the first exported vftable that has them
+            for name in sorted(img.exports):
+                if not name.startswith('??_7'):
+                    continue
+                import check_dll
+                va = img.exports[name][1]
+                slots = check_dll.vft_slots(img, va)
+                if len(slots) >= 2 and slots[0] != slots[1]:
+                    o = self._offset(img, va)
+                    struct.pack_into('<II', data, o, slots[1], slots[0])
+                    return
+            self.fail('no vftable with two distinct slots')
+        res = self._modified('bad_vft', patch)
+        self.assertTrue(any(f.startswith('vftable ') for f in res['failures']), res['failures'])
+
+    def test_changed_data_fails(self):
+        def patch(img, data):
+            # one byte of an initialized (raw) exported data item that is not a pointer field
+            for name in sorted(img.exports):
+                va = img.exports[name][1]
+                if name.startswith('??_7') or img.is_code(va):
+                    continue
+                s = img.section_of(va)
+                if va - s[1] >= s[5] or va in img.relocs:
+                    continue
+                data[self._offset(img, va)] ^= 0x5a
+                return
+            self.fail('no initialized exported data')
+        res = self._modified('bad_data', patch)
+        self.assertTrue(any(f.startswith('data ') for f in res['failures']), res['failures'])
+
+
+if __name__ == '__main__':
+    unittest.main()
