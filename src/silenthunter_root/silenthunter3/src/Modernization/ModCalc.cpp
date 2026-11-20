@@ -18,7 +18,7 @@ static bool IsSpace(char c)
     return c == ' ' || c == '\t' || c == '\r' || c == '\n';
 }
 
-// s (trimmed) equals word, case-insensitive
+// s (trimmed, up to an optional ';' comment) equals word, case-insensitive
 static bool WordIs(const char* s, const char* word)
 {
     while (IsSpace(*s))
@@ -31,17 +31,20 @@ static bool WordIs(const char* s, const char* word)
     }
     while (IsSpace(*s))
         s++;
-    return *s == 0;
+    return *s == 0 || *s == ';';
 }
 
-// [a, a + n) equals word, case-insensitive
-static bool RangeIs(const char* a, int n, const char* word)
+static bool ParseNumber(const char*& s, int& n)
 {
-    int i = 0;
-    for (; i < n && word[i]; i++)
-        if (Lower(a[i]) != Lower(word[i]))
+    if (*s < '0' || *s > '9')
+        return false;
+    n = 0;
+    while (*s >= '0' && *s <= '9') {
+        if (n > 100000000)
             return false;
-    return i == n && word[i] == 0;
+        n = n * 10 + (*s++ - '0');
+    }
+    return true;
 }
 
 bool ParseInt(const char* s, int& v)
@@ -53,14 +56,9 @@ bool ParseInt(const char* s, int& v)
     bool neg = false;
     if (*s == '-' || *s == '+')
         neg = *s++ == '-';
-    if (*s < '0' || *s > '9')
+    int n;
+    if (!ParseNumber(s, n))
         return false;
-    int n = 0;
-    while (*s >= '0' && *s <= '9') {
-        if (n > 100000000)
-            return false;
-        n = n * 10 + (*s++ - '0');
-    }
     while (IsSpace(*s))
         s++;
     if (*s && *s != ';')            // a trailing comment is not part of the value
@@ -77,15 +75,8 @@ bool ParseSize(const char* s, int& w, int& h)
     for (int k = 0; k < 2; k++) {
         while (IsSpace(*s))
             s++;
-        if (*s < '0' || *s > '9')
+        if (!ParseNumber(s, v[k]))
             return false;
-        int n = 0;
-        while (*s >= '0' && *s <= '9') {
-            if (n > 100000000)
-                return false;
-            n = n * 10 + (*s++ - '0');
-        }
-        v[k] = n;
         while (IsSpace(*s))
             s++;
         if (k == 0) {
@@ -148,91 +139,148 @@ int ParseFovMode(const char* s, bool& ok)
     return kFovVanilla;
 }
 
+int ParseUiFilter(const char* s, bool& ok)
+{
+    ok = true;
+    if (s) {
+        if (WordIs(s, "Linear") || WordIs(s, "Bilinear"))
+            return kFilterLinear;
+        if (WordIs(s, "Point") || WordIs(s, "Nearest"))
+            return kFilterPoint;
+    }
+    ok = false;
+    return kFilterLinear;
+}
+
 int ClampInt(int v, int lo, int hi)
 {
     return v < lo ? lo : v > hi ? hi : v;
 }
 
-void SetVanilla(VideoConfig& c)
+// ---------------------------------------------------------------- the [Display] keys
+const char kDisplaySection[] = "Display";
+
+#define MOD_KEY(key, gwx, vanilla) { key, gwx, vanilla }
+static const DisplayKey s_keys[kDisplayKeys] = {
+    MOD_KEY("Width", "1920", "1024"),
+    MOD_KEY("Height", "1080", "768"),
+    MOD_KEY("WindowMode", "Borderless", "Auto"),
+    MOD_KEY("RefreshRate", "0", "0"),
+    MOD_KEY("UIScaleMode", "Stretch", "Stretch"),
+    MOD_KEY("UILayoutSize", "1920,1080", "1024,768"),
+    MOD_KEY("LoadingLayoutSize", "1024,768", "1024,768"),
+    MOD_KEY("UIFilter", "Linear", "Linear"),
+    MOD_KEY("FOVMode", "Vanilla", "Vanilla"),
+    MOD_KEY("AntiAliasing", "0", "0"),
+};
+#undef MOD_KEY
+
+const DisplayKey& DisplayKeyAt(int i)
 {
-    c.width = 1024;
-    c.height = 768;
-    c.windowMode = kWindowAuto;
-    c.refreshRate = 0;
-    c.scaleMode = kScaleStretch;
-    c.layoutW = 1024;
-    c.layoutH = 768;
-    c.fovMode = kFovVanilla;
-    c.antiAliasing = 0;
-    c.warnings = 0;
+    return s_keys[ClampInt(i, 0, kDisplayKeys - 1)];
 }
 
-void ParseVideoConfig(VideoConfig& c, const char* width, const char* height, const char* windowMode,
-                      const char* refresh, const char* scaleMode, const char* layout, const char* fov,
-                      const char* antiAliasing)
+// applies one value; false if it is invalid (the current value stays), `clamped` set if it was clamped
+static bool Apply(DisplayConfig& c, int k, const char* s, bool& clamped)
 {
-    SetVanilla(c);
-    int v;
-    bool ok;
-    if (width) {
-        if (!ParseInt(width, v) || v < 0)
-            c.warnings |= kWarnWidth;
-        else if (v == 0)
-            c.width = 0;
-        else {
-            c.width = ClampInt(v, kMinWidth, kMaxWidth);
-            if (c.width != v)
-                c.warnings |= kWarnWidth;
+    int v, w, h;
+    bool ok = true;
+    clamped = false;
+    switch (k) {
+    case kKeyWidth:
+    case kKeyHeight: {
+        if (!ParseInt(s, v) || v < 0)
+            return false;
+        int lo = k == kKeyWidth ? kMinWidth : kMinHeight, hi = k == kKeyWidth ? kMaxWidth : kMaxHeight;
+        int r = v == 0 ? 0 : ClampInt(v, lo, hi);
+        clamped = r != v;
+        (k == kKeyWidth ? c.width : c.height) = r;
+        return true;
+    }
+    case kKeyWindowMode:
+        v = ParseWindowMode(s, ok);
+        if (ok)
+            c.windowMode = v;
+        return ok;
+    case kKeyRefreshRate:
+        if (!ParseInt(s, v) || v < 0)
+            return false;
+        c.refreshRate = ClampInt(v, 0, 1000);
+        clamped = c.refreshRate != v;
+        return true;
+    case kKeyUIScaleMode:
+        v = ParseScaleMode(s, ok);
+        if (ok)
+            c.scaleMode = v;
+        return ok;
+    case kKeyUILayoutSize:
+    case kKeyLoadingLayoutSize: {
+        if (!ParseSize(s, w, h))
+            return false;
+        int cw = ClampInt(w, kMinWidth, kMaxWidth), ch = ClampInt(h, kMinHeight, kMaxHeight);
+        clamped = cw != w || ch != h;
+        if (k == kKeyUILayoutSize) {
+            c.layoutW = cw;
+            c.layoutH = ch;
+        } else {
+            c.loadingW = cw;
+            c.loadingH = ch;
         }
+        return true;
     }
-    if (height) {
-        if (!ParseInt(height, v) || v < 0)
-            c.warnings |= kWarnHeight;
-        else if (v == 0)
-            c.height = 0;
-        else {
-            c.height = ClampInt(v, kMinHeight, kMaxHeight);
-            if (c.height != v)
-                c.warnings |= kWarnHeight;
-        }
+    case kKeyUIFilter:
+        v = ParseUiFilter(s, ok);
+        if (ok)
+            c.uiFilter = v;
+        return ok;
+    case kKeyFOVMode:
+        v = ParseFovMode(s, ok);
+        if (ok)
+            c.fovMode = v;
+        return ok;
+    case kKeyAntiAliasing:
+        if (!ParseInt(s, v) || v < 0 || v > 16)
+            return false;
+        c.antiAliasing = v;
+        return true;
     }
-    if (windowMode) {
-        c.windowMode = ParseWindowMode(windowMode, ok);
-        if (!ok)
-            c.warnings |= kWarnWindowMode;
+    return false;
+}
+
+static void SetFrom(DisplayConfig& c, bool gwx)
+{
+    c.warnings = 0;
+    for (int k = 0; k < kDisplayKeys; k++) {
+        bool clamped;
+        Apply(c, k, gwx ? s_keys[k].gwx : s_keys[k].vanilla, clamped);
     }
-    if (refresh) {
-        if (!ParseInt(refresh, v) || v < 0 || v > 1000)
-            c.warnings |= kWarnRefresh;
-        else
-            c.refreshRate = v;
+}
+
+void SetVanilla(DisplayConfig& c)
+{
+    SetFrom(c, false);
+}
+
+void SetGwxDefaults(DisplayConfig& c)
+{
+    SetFrom(c, true);
+}
+
+void ParseDisplayConfig(DisplayConfig& c, bool filePresent, const char* const values[kDisplayKeys])
+{
+    if (!filePresent) {
+        SetVanilla(c);
+        return;
     }
-    if (scaleMode) {
-        c.scaleMode = ParseScaleMode(scaleMode, ok);
-        if (!ok)
-            c.warnings |= kWarnScaleMode;
-    }
-    if (layout) {
-        int w, h;
-        if (!ParseSize(layout, w, h))
-            c.warnings |= kWarnLayout;
-        else {
-            c.layoutW = ClampInt(w, kMinWidth, kMaxWidth);
-            c.layoutH = ClampInt(h, kMinHeight, kMaxHeight);
-            if (c.layoutW != w || c.layoutH != h)
-                c.warnings |= kWarnLayout;
-        }
-    }
-    if (fov) {
-        c.fovMode = ParseFovMode(fov, ok);
-        if (!ok)
-            c.warnings |= kWarnFov;
-    }
-    if (antiAliasing) {
-        if (!ParseInt(antiAliasing, v) || v < 0 || v > 16)
-            c.warnings |= kWarnAntiAliasing;
-        else
-            c.antiAliasing = v;
+    SetGwxDefaults(c);
+    if (!values)
+        return;
+    for (int k = 0; k < kDisplayKeys; k++) {
+        if (!values[k])
+            continue;
+        bool clamped;
+        if (!Apply(c, k, values[k], clamped) || clamped)
+            c.warnings |= 1u << k;
     }
 }
 
@@ -252,156 +300,6 @@ void ResolveSize(int w, int h, int desktopW, int desktopH, int limitW, int limit
         h = limitH;
     outW = ClampInt(w, kMinWidth, kMaxWidth);
     outH = ClampInt(h, kMinHeight, kMaxHeight);
-}
-
-// ---------------------------------------------------------------- first-run keys
-static const DefaultKey s_defaults[] = {
-    { "Width", "1024" },
-    { "Height", "768" },
-    { "WindowMode", "Auto" },
-    { "RefreshRate", "0" },
-    { "UIScaleMode", "Stretch" },
-    { "UILayoutSize", "1024,768" },
-    { "FOVMode", "Vanilla" },
-    { "AntiAliasing", "0" },
-};
-enum { kDefaults = sizeof(s_defaults) / sizeof(s_defaults[0]) };
-
-int DefaultKeyCount()
-{
-    return kDefaults;
-}
-
-const DefaultKey& DefaultKeyAt(int i)
-{
-    return s_defaults[ClampInt(i, 0, kDefaults - 1)];
-}
-
-static int Append(char* out, int pos, int cap, const char* s, int n)
-{
-    if (pos < 0 || pos + n > cap)
-        return -1;
-    for (int i = 0; i < n; i++)
-        out[pos + i] = s[i];
-    return pos + n;
-}
-
-static int Length(const char* s)
-{
-    int n = 0;
-    while (s[n])
-        n++;
-    return n;
-}
-
-int AddMissingVideoKeys(const char* in, int len, char* out, int cap, int* added)
-{
-    if (added)
-        *added = 0;
-    if (!in || len < 0 || !out || cap <= 0)
-        return -1;
-    bool crlf = false;
-    for (int i = 0; i + 1 < len; i++)
-        if (in[i] == '\r' && in[i + 1] == '\n') {
-            crlf = true;
-            break;
-        }
-    const char* eol = crlf ? "\r\n" : "\n";
-    int eolLen = crlf ? 2 : 1;
-    bool have[kDefaults];
-    for (int k = 0; k < kDefaults; k++)
-        have[k] = false;
-    // scan the lines: the first [VIDEO] section's insertion point, and the keys of every [VIDEO] section
-    int insert = -1;                    // offset behind the last non-blank line of the first [VIDEO]
-    bool insertHasEol = true;
-    bool inVideo = false, seenVideo = false, firstOpen = false;
-    int pos = 0;
-    while (pos < len) {
-        int start = pos;
-        while (pos < len && in[pos] != '\n')
-            pos++;
-        int end = pos;                  // line without '\n'
-        bool hasEol = pos < len;
-        if (hasEol)
-            pos++;
-        int e = end;
-        if (e > start && in[e - 1] == '\r')
-            e--;
-        int a = start;
-        while (a < e && (in[a] == ' ' || in[a] == '\t'))
-            a++;
-        if (a < e && in[a] == '[') {
-            int b = a + 1;
-            while (b < e && in[b] != ']')
-                b++;
-            int n0 = a + 1, n1 = b;
-            while (n0 < n1 && (in[n0] == ' ' || in[n0] == '\t'))
-                n0++;
-            while (n1 > n0 && (in[n1 - 1] == ' ' || in[n1 - 1] == '\t'))
-                n1--;
-            bool video = RangeIs(in + n0, n1 - n0, "VIDEO");
-            firstOpen = video && !seenVideo;
-            if (firstOpen) {
-                seenVideo = true;
-                insert = pos;           // right behind the header (an empty section)
-                insertHasEol = hasEol;
-            }
-            inVideo = video;
-            continue;
-        }
-        if (!inVideo || a >= e)
-            continue;                   // blank line or outside [VIDEO]
-        if (firstOpen) {                // the insertion point follows the first section's last non-blank line
-            insert = pos;
-            insertHasEol = hasEol;
-        }
-        if (in[a] != ';') {
-            int q = a;
-            while (q < e && in[q] != '=')
-                q++;
-            if (q < e) {
-                int k1 = q;
-                while (k1 > a && (in[k1 - 1] == ' ' || in[k1 - 1] == '\t'))
-                    k1--;
-                for (int k = 0; k < kDefaults; k++)
-                    if (RangeIs(in + a, k1 - a, s_defaults[k].key))
-                        have[k] = true;
-            }
-        }
-    }
-    int missing = 0;
-    for (int k = 0; k < kDefaults; k++)
-        missing += !have[k];
-    int o = 0;
-    if (!missing)
-        return Append(out, 0, cap, in, len);
-    if (insert < 0) {                   // no [VIDEO] section: a new one at the end of the file
-        o = Append(out, o, cap, in, len);
-        if (len > 0 && in[len - 1] != '\n')
-            o = Append(out, o, cap, eol, eolLen);
-        o = Append(out, o, cap, "[VIDEO]", 7);
-        o = Append(out, o, cap, eol, eolLen);
-        insert = len;
-    } else {
-        o = Append(out, o, cap, in, insert);
-        if (!insertHasEol)              // the section's last line ends the file without a line break
-            o = Append(out, o, cap, eol, eolLen);
-    }
-    for (int k = 0; k < kDefaults; k++) {
-        if (have[k])
-            continue;
-        o = Append(out, o, cap, s_defaults[k].key, Length(s_defaults[k].key));
-        o = Append(out, o, cap, "=", 1);
-        o = Append(out, o, cap, s_defaults[k].value, Length(s_defaults[k].value));
-        o = Append(out, o, cap, eol, eolLen);
-        if (added && o >= 0)
-            (*added)++;
-    }
-    if (insert < len)
-        o = Append(out, o, cap, in + insert, len - insert);
-    if (o < 0 && added)
-        *added = 0;
-    return o;
 }
 
 // ---------------------------------------------------------------- UI transform
@@ -452,10 +350,11 @@ void ScreenToLayout(const UiTransform& t, float xs, float ys, float& xl, float& 
 
 void UiCameraFields(const UiTransform& t, float& f100, float& f104, float& d8, float& dc)
 {
+    // DrawBitmap: ndc x = (2x - 1) * f100 - 1 - d8, ndc y = (2y + 1) * f104 - 1 - dc (Kernel OTLENG_dx.CPP)
     f100 = t.tx / t.sw;
     f104 = t.ty / t.sh;
-    d8 = -2.0f * t.bx / t.sw;
-    dc = -2.0f * t.by / t.sh;
+    d8 = (1.0f - t.tx - 2.0f * t.bx) / t.sw;
+    dc = (t.ty - 1.0f - 2.0f * t.by) / t.sh;
 }
 
 // ---------------------------------------------------------------- 3D views

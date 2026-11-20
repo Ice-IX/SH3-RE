@@ -311,6 +311,28 @@ Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword t
 | UserFolderName | string, StartupOnly (FileManager.dll) | KC | SH3 | gwx.filemanager_userfolder |
 | IniNewSectionFix | bool (FileManager.dll) | 1 | 0 | gwx.filemanager_newsection_fix |
 
+### [Display]  (modernization build: native resolution and UI scaling)
+
+Read only by builds with the modernization (`build_cp.py --mode mod` or `--mode cp+mod`), by the
+modernization's own reader (`Modernization/Modernization.cpp`, `GetPrivateProfileStringA`; the key table
+is `ModCalc.cpp`'s `MOD_KEY` lines); the community-patch loader ignores the section, so the MOD-only and
+the MOD+CP exe read it identically and once. **Independent of `[General] Enabled`**: the resolution works
+with the patches off. No file: vanilla (the values in the vanilla column; the window mode from main.cfg's
+own `FullScreen` key). File present: a missing key takes the GWX value. User guide and examples:
+[../modernization/RESOLUTION.md](../modernization/RESOLUTION.md).
+
+| key | type | GWX | vanilla |
+|---|---|---|---|
+| Width, Height | int, 0 = desktop, else 640..7680 x 480..4320 | 1920, 1080 | 1024, 768 |
+| WindowMode | Auto, Borderless, Fullscreen, Windowed (Auto = main.cfg FullScreen) | Borderless | Auto |
+| RefreshRate | int Hz 0..1000 (exclusive full screen) | 0 | 0 |
+| UIScaleMode | Stretch, Fit, Native | Stretch | Stretch |
+| UILayoutSize | W,H | 1920,1080 | 1024,768 |
+| LoadingLayoutSize | W,H | 1024,768 | 1024,768 |
+| UIFilter | Linear, Point (only when the UI is scaled) | Linear | Linear |
+| FOVMode | Vanilla, HorPlus (never on reticle views) | Vanilla | Vanilla |
+| AntiAliasing | 0 (reserved) | 0 | 0 |
+
 ## 4. Default file (GWX settings)
 
 The shipped file is [dist/communitypatches.ini](../../dist/communitypatches.ini): every key with a comment

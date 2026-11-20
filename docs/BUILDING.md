@@ -338,10 +338,11 @@ python src\tests\Modernization\run_tests.py
   vanilla one. The script stops with an error unless every reference symbol keeps its address and the
   import table is the reference's.
 
-Install: copy `OUT\sh3.exe` (and for `cp+mod` `OUT\communitypatches.ini`) into a copy of the game
-folder, remove GWX's `d3d9.dll` / `d3d9.ini`, start once (the new `[VIDEO]` keys are added to main.cfg
-with vanilla values), then edit main.cfg ([RESOLUTION.md](modernization/RESOLUTION.md)). Not tested in the
-game yet.
+Both modes copy `dist\communitypatches.ini` to `OUT\communitypatches.ini`: its `[Display]` section holds
+the resolution settings (read by every modernization build, independent of `[General] Enabled`).
+Install: copy `OUT\sh3.exe` and `OUT\communitypatches.ini` into a copy of the game folder, remove GWX's
+`d3d9.dll` / `d3d9.ini`, and edit `[Display]` ([RESOLUTION.md](modernization/RESOLUTION.md)); without the
+file the exe is the vanilla game. Not tested in the game yet.
 
 ## Troubleshooting
 

@@ -52,7 +52,8 @@ the original ones.
     link.log, cp_report.json.
 
 Pipeline role: the branch's build of the community-patch exe.  Environment as build_sh3exe.py (BUILDTUS_OUT
-is set to OUT\tus).  The communitypatches.ini next to the built exe is dist\communitypatches.ini (copied).
+is set to OUT\tus).  The communitypatches.ini next to the built exe is dist\communitypatches.ini (copied in
+every mode: the community patches' options and the modernization's [Display] section).
 """
 import hashlib
 import json
@@ -797,7 +798,7 @@ def main(argv):
                   shifted_count=len(moved_off), missing=sorted(missing)[:200], missing_count=len(missing),
                   imports_identical=imp_ref == imp_cp, gwx_compat=compat, laa=laa, gwxpad=pad)
     json.dump(report, open(os.path.join(out, 'cp_report.json'), 'w'), indent=1)
-    if with_cp and os.path.exists(DIST_INI):
+    if os.path.exists(DIST_INI):                       # the patches' options and / or [Display] (modernization)
         shutil.copyfile(DIST_INI, os.path.join(out, 'communitypatches.ini'))
     h = hashlib.sha256(open(exe, 'rb').read()).hexdigest()
     log('sections: ' + ', '.join('%s %s+%s' % s for s in report['sections']))

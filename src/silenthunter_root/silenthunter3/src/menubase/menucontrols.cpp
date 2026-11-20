@@ -36,6 +36,7 @@ inline void MC_L1(); inline void MC_L2(); inline void MC_L2b();  // FITTED (emis
 #include "../Modernization/Modernization.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
+#define MOD_UI_TEXFLAGS(f)                  f
 #endif
 #line 29
 
@@ -1398,7 +1399,7 @@ void MenuScrollText::SetArrowBitmap(int i, char* file, unsigned int texFlags, un
 
 
 
-        m_arrowMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, texFlags, texFormat, 0), 0); // __LINE__ 1389 (menubase_ctl_cpad.txt)
+        m_arrowMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 1389 (menubase_ctl_cpad.txt)
         m_arrowUV[i][0] = u0; m_arrowUV[i][1] = v0; m_arrowUV[i][2] = u1; m_arrowUV[i][3] = v1;
     }
 }
@@ -1408,7 +1409,7 @@ void MenuScrollText::SetBarBitmap(int i, char* file, unsigned int texFlags, unsi
 {
     if (i < 4) {
 
-        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, texFlags, texFormat, 0), 0); // __LINE__ 1399 (menubase_ctl_cpad.txt)
+        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 1399 (menubase_ctl_cpad.txt)
         m_barUV[i][0] = u0; m_barUV[i][1] = v0; m_barUV[i][2] = u1; m_barUV[i][3] = v1;
     }
 }
@@ -2134,7 +2135,7 @@ void MenuSlider::SetKnobBitmap(int i, char* file, unsigned int texFlags, unsigne
 
 
 
-        m_knobMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, texFlags, texFormat, 0), 0); // __LINE__ 2125 (menubase_ctl_cpad.txt)
+        m_knobMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 2125 (menubase_ctl_cpad.txt)
         m_knobUV[i][0] = u0; m_knobUV[i][1] = v0; m_knobUV[i][2] = u1; m_knobUV[i][3] = v1;
     }
 }
@@ -2146,7 +2147,7 @@ void MenuSlider::SetBarBitmap(int i, char* file, unsigned int texFlags, unsigned
 
 
 
-        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, texFlags, texFormat, 0), 0); // __LINE__ 2137 (menubase_ctl_cpad.txt)
+        m_barMats[i] = new(__FILE__, __LINE__) sMaterial(0xfffffffe, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0), 0); // __LINE__ 2137 (menubase_ctl_cpad.txt)
         m_barUV[i][0] = u0; m_barUV[i][1] = v0; m_barUV[i][2] = u1; m_barUV[i][3] = v1;
     }
 }

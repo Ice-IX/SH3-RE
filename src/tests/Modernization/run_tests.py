@@ -3,7 +3,8 @@
 
 Usage: python run_tests.py
 Each test is compiled with the Modernization project's flags (build.json) plus MOD_ENABLED and linked with the
-TUs it tests (the pure ModCalc.cpp: no engine, no Windows calls).
+TUs it tests (the pure ModCalc.cpp: no engine, no Windows calls), then run with the shipped
+dist/communitypatches.ini (its [Display] section).
 """
 import json
 import os
@@ -16,6 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, 're', 'tools'))
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 MOD = os.path.join(ROOT, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'Modernization')
+DIST_INI = os.path.join(ROOT, 'dist', 'communitypatches.ini')
 TESTS = {
     'test_mod_calc.cpp': [os.path.join(MOD, 'ModCalc.cpp')],
 }
@@ -41,7 +43,7 @@ def main():
             print('%s: BUILD FAILED' % test)
             failed += 1
             continue
-        r = subprocess.run([exe], capture_output=True, text=True)
+        r = subprocess.run([exe, DIST_INI], capture_output=True, text=True)
         print('%s: %s' % (test, r.stdout.strip()))
         failed += r.returncode != 0
     return 1 if failed else 0

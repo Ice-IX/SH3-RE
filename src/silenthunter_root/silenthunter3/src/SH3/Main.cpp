@@ -21,8 +21,7 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../Modernization/Modernization.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include)
-#define MOD_CFG_DEFAULTS(path)
-#define MOD_VIDEO_CONFIG(ini, w, h, fs, rec)
+#define MOD_VIDEO_CONFIG(w, h, fs, rec)
 #define MOD_CREATE_WINDOW(win, w, h, fs)    win->Create(w, h, 32, fs)
 #define MOD_AFTER_DEVICE(hwnd)
 #define MOD_LAYOUT_W(w)                     w
@@ -238,7 +237,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 
 
-    CopyFileA("data\\cfg\\main.cfg", cfgPath, TRUE); MOD_CFG_DEFAULTS(cfgPath)   // (modernization build: the missing [VIDEO] keys, vanilla values)
+    CopyFileA("data\\cfg\\main.cfg", cfgPath, TRUE);
     g_MainCfg.CreateIniData(cfgPath);
     GetGameplaySettings()->Init();
     WriteMessage = IgnoreMessage;   // the engine's log output is discarded
@@ -246,7 +245,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // The window is created with the configured mode before the 3D engine starts;
     // [VIDEO] FullScreen=Yes switches the display mode in CWindow::Create.
 
-    g_bFS = g_MainCfg.GetPrivateProfileYesNo("VIDEO", "FullScreen", false); MOD_VIDEO_CONFIG(&g_MainCfg, width, height, g_bFS, g_bRecord)   // (modernization build: [VIDEO] Width, Height, WindowMode, ...)
+    g_bFS = g_MainCfg.GetPrivateProfileYesNo("VIDEO", "FullScreen", false); MOD_VIDEO_CONFIG(width, height, g_bFS, g_bRecord)   // (modernization build: communitypatches.ini [Display])
     g_Window = new (__FILE__, __LINE__) CWindow(hInstance, MainWndProc, g_szAppName, g_szWndClass);
     MOD_CREATE_WINDOW(g_Window, width, height, g_bFS);   // g_Window->Create(width, height, 32, g_bFS) (modernization build: also the borderless window)
 

@@ -2,19 +2,23 @@
 // RESOLUTION_DESIGN.md; user guide: docs/modernization/RESOLUTION.md).  The runtime side of the hooks
 // declared in Modernization.h; the pure computations are in ModCalc.cpp (unit-tested).
 //
+// The settings are the [Display] section of communitypatches.ini next to sh3.exe, read here with
+// GetPrivateProfileStringA (the community-patch loader reads its own sections and ignores this one, so
+// the MOD-only and the MOD+CP builds read [Display] the same way, once).  [Display] does not follow
+// [General] Enabled: the resolution works with the patches off.  No file: sh3.exe 1.4b, every hook inert.
+//
 // Rules this file keeps (the build mode re/tools/build_cp.py checks the first two):
 //  * only functions sh3.exe already imports (no new import-table entry): Kernel's GetViewport and the
-//    sCamera members, CIniFile's virtuals, user32 / kernel32 calls WinMain and CWindow already make, and
-//    msvcr71's fopen / fread / fwrite / fclose / sprintf / _strnicmp;
+//    sCamera members, user32 / kernel32 calls WinMain and CWindow already make (GetPrivateProfileStringA,
+//    GetFileAttributesA, GetModuleFileNameA, ...), and msvcr71's fopen / fwrite / fclose / sprintf;
 //  * all state in this TU (plain data, static initialisation only);
-//  * no __asm; every pointer is checked; when the configuration is not read (or the transform is the
-//    identity) every hook does what sh3.exe 1.4b does.
+//  * no __asm; every pointer is checked; when the file is missing (or a transform is the identity) every
+//    hook does what sh3.exe 1.4b does.
 #ifdef MOD_ENABLED
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
 #include "../Kernel/Kernel.h"
-#include "../FileManager/FileManager.h"
 #include "../SH3/Window.h"
 #include "../SH3/input.h"
 #include "Modernization.h"
@@ -33,25 +37,33 @@ enum {
 };
 
 static const char kLogName[] = "SH3Modernization.log";
+static const char kIniName[] = "communitypatches.ini";
+enum { kMaxLoadCams = 4, kTexLinear = 8 };      // MatFlag 8: the texture's min / mag filter is linear
+
+// one layout -> screen mapping (the menus, the loading screens)
+struct UiMap
+{
+    UiTransform t;
+    float f100, f104, d8, dc;       // the camera fields
+    bool active;                    // not the identity
+};
 
 struct ModState
 {
-    bool configured;        // main.cfg read (not a sequence capture)
+    bool configured;        // communitypatches.ini found (and not a sequence capture)
     bool started;           // the device exists, S is known
     bool legacyWrapper;     // a d3d9.dll resized a vanilla-size request: behave as sh3.exe 1.4b does
-    bool uiActive;          // the UI transform is not the identity
     bool viewActive;        // the 3D view remap does something (UI transform or Hor+)
     bool inMenuPass;
     bool suspended;         // Mod_UiSuspend .. Mod_UiResume (a render target or screen-pixel drawing)
     bool logOpen;
-    VideoConfig cfg;
+    DisplayConfig cfg;
     int mode;               // the resolved WindowMode (never kWindowAuto)
     int desktopW, desktopH;
     unsigned reqW, reqH;    // the size given to the window and to Init3DEngine
     int sw, sh;             // the real back-buffer size
-    float lw, lh;           // the layout size L
-    UiTransform ui;
-    float uf100, uf104, ud8, udc;   // the UI camera fields
+    UiMap menu, load;       // UILayoutSize, LoadingLayoutSize
+    void* loadCams[kMaxLoadCams];   // the loading pages' own cameras (Mod_UiForce)
     // the last view Mod_SceneSetParameters applied (keeps the remap from compounding frame by frame)
     void* vcam;
     bool vvalid;
@@ -88,59 +100,7 @@ static const char* ScaleModeName(int m)
     return m == kScaleFit ? "Fit" : m == kScaleNative ? "Native" : "Stretch";
 }
 
-// ---------------------------------------------------------------- first-run keys
-static char s_cfgIn[0x10000];
-static char s_cfgOut[0x10000 + 0x400];
-
-void Mod_WriteDefaultKeys(const char* cfgPath)
-{
-    if (!cfgPath || !*cfgPath)
-        return;
-    char msg[600];
-    FILE* f = fopen(cfgPath, "rb");
-    if (!f) {
-        sprintf(msg, "main.cfg not found (%.400s): [VIDEO] keys not written, vanilla settings", cfgPath);
-        Log(msg);
-        return;
-    }
-    int len = (int)fread(s_cfgIn, 1, sizeof(s_cfgIn), f);
-    bool full = len == (int)sizeof(s_cfgIn);
-    fclose(f);
-    if (len < 0 || full) {
-        Log("main.cfg is larger than 64 KB: [VIDEO] keys not written");
-        return;
-    }
-    int added = 0;
-    int n = AddMissingVideoKeys(s_cfgIn, len, s_cfgOut, sizeof(s_cfgOut), &added);
-    if (n < 0) {
-        Log("main.cfg: no room for the [VIDEO] keys: not written");
-        return;
-    }
-    if (!added)
-        return;
-    f = fopen(cfgPath, "wb");
-    if (!f) {
-        Log("main.cfg is read-only: [VIDEO] keys not written (vanilla values are used)");
-        return;
-    }
-    bool ok = (int)fwrite(s_cfgOut, 1, n, f) == n;
-    fclose(f);
-    sprintf(msg, "main.cfg: %d missing [VIDEO] key(s) written with the vanilla values%s", added,
-            ok ? "" : " (WRITE ERROR)");
-    Log(msg);
-}
-
 // ---------------------------------------------------------------- configuration
-static const char* Key(CIniFile* ini, const char* key, char* buf, int size)
-{
-    if (!ini->EntryExists("VIDEO", key))
-        return NULL;
-    buf[0] = 0;
-    ini->GetPrivateProfileString("VIDEO", key, "", buf, (unsigned short)size);
-    buf[size - 1] = 0;
-    return buf;
-}
-
 static bool HasDisplayMode(int w, int h, int refresh)
 {
     DEVMODEA dm;
@@ -154,27 +114,48 @@ static bool HasDisplayMode(int w, int h, int refresh)
     return false;
 }
 
-void Mod_ReadVideoConfig(CIniFile* ini, unsigned& width, unsigned& height, bool& fullscreen, bool record)
+// communitypatches.ini [Display] -> g.cfg; false if the file is not next to sh3.exe
+static bool ReadDisplaySection()
 {
-    if (!ini)
-        return;
-    if (record) {
-        Log("sequence capture (/<width> on the command line): resolution and UI scaling off");
-        return;
+    char path[MAX_PATH + 32];
+    DWORD n = GetModuleFileNameA(NULL, path, MAX_PATH);
+    if (!n || n >= MAX_PATH)
+        return false;
+    path[n] = 0;
+    int dir = 0;
+    for (int i = 0; path[i]; i++)
+        if (path[i] == '\\' || path[i] == '/')
+            dir = i + 1;
+    sprintf(path + dir, "%s", kIniName);
+    bool present = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+    static char buf[kDisplayKeys][96];
+    const char* values[kDisplayKeys];
+    for (int k = 0; k < kDisplayKeys; k++) {
+        values[k] = NULL;
+        if (!present)
+            continue;
+        buf[k][0] = 0;
+        GetPrivateProfileStringA(kDisplaySection, DisplayKeyAt(k).key, "\x01", buf[k], sizeof(buf[k]), path);
+        if (buf[k][0] != 1)
+            values[k] = buf[k];
     }
-    char b[8][64];
-    ParseVideoConfig(g.cfg, Key(ini, "Width", b[0], 64), Key(ini, "Height", b[1], 64),
-                     Key(ini, "WindowMode", b[2], 64), Key(ini, "RefreshRate", b[3], 64),
-                     Key(ini, "UIScaleMode", b[4], 64), Key(ini, "UILayoutSize", b[5], 64),
-                     Key(ini, "FOVMode", b[6], 64), Key(ini, "AntiAliasing", b[7], 64));
+    ParseDisplayConfig(g.cfg, present, values);
+    return present;
+}
+
+void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bool record)
+{
+    if (record)
+        return;                     // sequence capture (/<width> on the command line): its own sizes
+    if (!ReadDisplaySection())
+        return;                     // no communitypatches.ini: sh3.exe 1.4b
     char msg[400];
-    if (g.cfg.warnings) {
-        sprintf(msg, "main.cfg [VIDEO]: invalid values replaced or clamped (flags 0x%x): Width/Height %d..%d x "
-                "%d..%d or 0, WindowMode Auto|Fullscreen|Borderless|Windowed, UIScaleMode Stretch|Fit|Native, "
-                "UILayoutSize W,H, FOVMode Vanilla|HorPlus", g.cfg.warnings, kMinWidth, kMaxWidth, kMinHeight,
-                kMaxHeight);
-        Log(msg);
-    }
+    for (int k = 0; k < kDisplayKeys; k++)
+        if (g.cfg.warnings & (1u << k)) {
+            sprintf(msg, "communitypatches.ini [Display] %s: invalid value (GWX default kept) or clamped",
+                    DisplayKeyAt(k).key);
+            Log(msg);
+        }
     if (g.cfg.antiAliasing)
         Log("AntiAliasing is reserved and not implemented yet (it waits for the Kernel.dll reconstruction)");
     DEVMODEA dm;
@@ -190,7 +171,7 @@ void Mod_ReadVideoConfig(CIniFile* ini, unsigned& width, unsigned& height, bool&
     }
     g.mode = g.cfg.windowMode;
     if (g.mode == kWindowAuto)
-        g.mode = fullscreen ? kWindowFullscreen : kWindowWindowed;
+        g.mode = fullscreen ? kWindowFullscreen : kWindowWindowed;     // the game's own FullScreen setting
     int w, h;
     if (g.mode == kWindowFullscreen) {
         ResolveSize(g.cfg.width, g.cfg.height, g.desktopW, g.desktopH, 0, 0, w, h);
@@ -223,13 +204,17 @@ void Mod_ReadVideoConfig(CIniFile* ini, unsigned& width, unsigned& height, bool&
     width = g.reqW;
     height = g.reqH;
     fullscreen = g.mode == kWindowFullscreen;
-    g.lw = (float)g.cfg.layoutW;
-    g.lh = (float)g.cfg.layoutH;
+    g.menu.t.lw = (float)g.cfg.layoutW;
+    g.menu.t.lh = (float)g.cfg.layoutH;
+    g.load.t.lw = (float)g.cfg.loadingW;
+    g.load.t.lh = (float)g.cfg.loadingH;
     g.configured = true;
-    sprintf(msg, "requested %d x %d, %s%s, UI %s, layout %d x %d, FOV %s (desktop %d x %d)", w, h,
-            WindowModeName(g.mode), g.cfg.windowMode == kWindowAuto ? " (Auto: [VIDEO] FullScreen)" : "",
-            ScaleModeName(g.cfg.scaleMode), g.cfg.layoutW, g.cfg.layoutH,
-            g.cfg.fovMode == kFovHorPlus ? "HorPlus" : "Vanilla", g.desktopW, g.desktopH);
+    sprintf(msg, "communitypatches.ini [Display]: requested %d x %d, %s%s, UI %s %d x %d, loading screens %d x %d, "
+            "filter %s, FOV %s (desktop %d x %d)", w, h, WindowModeName(g.mode),
+            g.cfg.windowMode == kWindowAuto ? " (Auto: main.cfg FullScreen)" : "", ScaleModeName(g.cfg.scaleMode),
+            g.cfg.layoutW, g.cfg.layoutH, g.cfg.loadingW, g.cfg.loadingH,
+            g.cfg.uiFilter == kFilterPoint ? "Point" : "Linear", g.cfg.fovMode == kFovHorPlus ? "HorPlus" : "Vanilla",
+            g.desktopW, g.desktopH);
     Log(msg);
 }
 
@@ -293,6 +278,18 @@ static int DirLength(const char* p)
     return n;
 }
 
+static void SetupMap(UiMap& m, float lw, float lh, const char* what)
+{
+    ComputeUiTransform(lw, lh, (float)g.sw, (float)g.sh, g.cfg.scaleMode, m.t);
+    UiCameraFields(m.t, m.f100, m.f104, m.d8, m.dc);
+    m.active = !m.t.identity;
+    char msg[300];
+    sprintf(msg, "%s: layout %g x %g on %d x %d, %s: scale %g x %g, origin %g, %g%s", what, m.t.lw, m.t.lh, g.sw,
+            g.sh, ScaleModeName(g.cfg.scaleMode), m.t.tx, m.t.ty, m.t.bx, m.t.by,
+            m.active ? "" : " (identity: vanilla drawing)");
+    Log(msg);
+}
+
 void Mod_AfterDevice(HWND hWnd)
 {
     if (!g.configured)
@@ -307,14 +304,12 @@ void Mod_AfterDevice(HWND hWnd)
     }
     // a d3d9.dll in the game folder is not the system's: GWX's "SH3 enhancer" wrapper overwrites the
     // back-buffer size at CreateDevice (docs/modernization/RESOLUTION_INVESTIGATION.md section 1)
-    bool wrapper = false;
     HMODULE d3d = GetModuleHandleA("d3d9.dll");
     char dllPath[MAX_PATH], exePath[MAX_PATH];
     if (d3d && GetModuleFileNameA(d3d, dllPath, MAX_PATH) && GetModuleFileNameA(NULL, exePath, MAX_PATH)) {
         dllPath[MAX_PATH - 1] = exePath[MAX_PATH - 1] = 0;
         int a = DirLength(dllPath), b = DirLength(exePath);
-        wrapper = a == b && _strnicmp(dllPath, exePath, a) == 0;
-        if (wrapper) {
+        if (a == b && _strnicmp(dllPath, exePath, a) == 0) {
             sprintf(msg, "WARNING: a d3d9.dll in the game folder is loaded (%.400s). GWX's d3d9.dll wrapper "
                     "forces its own back-buffer size and rescales the loading screens; remove it (and d3d9.ini) "
                     "when this build sets the resolution (docs/modernization/RESOLUTION.md)", dllPath);
@@ -332,28 +327,24 @@ void Mod_AfterDevice(HWND hWnd)
     // (the float comparisons below also give this TU the constants 1024.0f / 768.0f: the page TUs whose
     // 1024 / 768 literals became Mod_LayoutW / H calls no longer define them but keep their references,
     // build_cp.py keep_undefined_order; this TU's copies, in its own section, resolve them)
-    if (resized && g.reqW == 1024 && g.reqH == 768 && g.lw == 1024.0f && g.lh == 768.0f &&
+    if (resized && g.reqW == 1024 && g.reqH == 768 && g.menu.t.lw == 1024.0f && g.menu.t.lh == 768.0f &&
         g.cfg.scaleMode != kScaleNative) {
-        // vanilla keys with the wrapper: what sh3.exe 1.4b does with it (the wrapper's UI and loading-screen
+        // vanilla values with the wrapper: what sh3.exe 1.4b does with it (the wrapper's UI and loading-screen
         // handling, no transform here)
         g.legacyWrapper = true;
-        Log("vanilla [VIDEO] values with a resizing d3d9.dll: sh3.exe 1.4b behaviour (no UI transform)");
+        Log("vanilla [Display] values with a resizing d3d9.dll: sh3.exe 1.4b behaviour (no UI transform)");
         return;
     }
+    float lw = g.menu.t.lw, lh = g.menu.t.lh, dw = g.load.t.lw, dh = g.load.t.lh;
     if (g.cfg.scaleMode == kScaleNative) {
-        g.lw = (float)sw;
-        g.lh = (float)sh;
+        lw = dw = (float)sw;
+        lh = dh = (float)sh;
     }
-    ComputeUiTransform(g.lw, g.lh, (float)sw, (float)sh, g.cfg.scaleMode, g.ui);
-    UiCameraFields(g.ui, g.uf100, g.uf104, g.ud8, g.udc);
-    g.uiActive = !g.ui.identity;
-    g.viewActive = g.uiActive || (g.cfg.fovMode == kFovHorPlus &&
-                                  (float)sw * (float)g.cfg.layoutH != (float)sh * (float)g.cfg.layoutW);
+    SetupMap(g.menu, lw, lh, "menus");
+    SetupMap(g.load, dw, dh, "loading screens");
+    g.viewActive = g.menu.active || (g.cfg.fovMode == kFovHorPlus &&
+                                     (float)sw * (float)g.cfg.layoutH != (float)sh * (float)g.cfg.layoutW);
     g.started = true;
-    sprintf(msg, "screen %d x %d, layout %g x %g, %s: scale %g x %g, origin %g, %g%s", sw, sh, g.lw, g.lh,
-            ScaleModeName(g.cfg.scaleMode), g.ui.tx, g.ui.ty, g.ui.bx, g.ui.by,
-            g.uiActive ? "" : " (identity: vanilla drawing)");
-    Log(msg);
 }
 
 static bool Layout()
@@ -363,29 +354,39 @@ static bool Layout()
 
 unsigned Mod_GameWidth(unsigned width)
 {
-    return Layout() ? (unsigned)g.lw : width;
+    return Layout() ? (unsigned)g.menu.t.lw : width;
 }
 
 unsigned Mod_GameHeight(unsigned height)
 {
-    return Layout() ? (unsigned)g.lh : height;
+    return Layout() ? (unsigned)g.menu.t.lh : height;
 }
 
 float Mod_LayoutW(float vanilla)
 {
-    return Layout() ? g.lw : vanilla;
+    return Layout() ? g.menu.t.lw : vanilla;
 }
 
 float Mod_LayoutH(float vanilla)
 {
-    return Layout() ? g.lh : vanilla;
+    return Layout() ? g.menu.t.lh : vanilla;
+}
+
+float Mod_LoadingW(float vanilla)
+{
+    return Layout() ? g.load.t.lw : vanilla;
+}
+
+float Mod_LoadingH(float vanilla)
+{
+    return Layout() ? g.load.t.lh : vanilla;
 }
 
 void Mod_LayoutViewport(int& w, int& h)
 {
     if (Layout()) {
-        w = (int)g.lw;
-        h = (int)g.lh;
+        w = (int)g.menu.t.lw;
+        h = (int)g.menu.t.lh;
         return;
     }
     GetViewport(w, h);
@@ -404,13 +405,22 @@ int Mod_MenuIniFallback(char* path, unsigned width, unsigned height, int length)
     return length;
 }
 
+unsigned Mod_UiTexFlags(unsigned flags)
+{
+    // a scaled UI with UIFilter=Linear: its bitmaps and fonts are sampled bilinearly (MatFlag 8 makes
+    // Kernel's texture setup choose D3DTEXF_LINEAR for min and mag; without it the fonts are point-sampled)
+    if (Layout() && g.started && (g.menu.active || g.load.active) && g.cfg.uiFilter == kFilterLinear)
+        return flags | kTexLinear;
+    return flags;
+}
+
 // ---------------------------------------------------------------- mouse
 void Mod_MouseToLayout(int& x, int& y)
 {
-    if (!g.uiActive)
+    if (!g.menu.active)
         return;
     float xl, yl;
-    ScreenToLayout(g.ui, (float)x, (float)y, xl, yl);
+    ScreenToLayout(g.menu.t, (float)x, (float)y, xl, yl);
     x = RoundToInt(xl);
     y = RoundToInt(yl);
 }
@@ -425,15 +435,28 @@ void Mod_SetCursorLayout(int x, int y)
         return;
     }
     float xs, ys;
-    LayoutToScreen(g.ui, (float)x, (float)y, xs, ys);
+    LayoutToScreen(g.menu.t, (float)x, (float)y, xs, ys);
     in->SetCursorClientPos(RoundToInt(xs), g.sh - RoundToInt(ys));
 }
 
 // ---------------------------------------------------------------- UI mapping on a camera
-static bool IsUiState(void* c)
+static bool IsLoadCam(void* c)
 {
-    return MODCAM(c, kCamPixX) == g.uf100 && MODCAM(c, kCamPixY) == g.uf104 && MODCAM(c, kCamOx) == g.ud8 &&
-           MODCAM(c, kCamOy) == g.udc;
+    for (int i = 0; i < kMaxLoadCams; i++)
+        if (g.loadCams[i] == c)
+            return true;
+    return false;
+}
+
+static UiMap& MapOf(void* c)
+{
+    return IsLoadCam(c) ? g.load : g.menu;
+}
+
+static bool IsUiState(void* c, const UiMap& m)
+{
+    return MODCAM(c, kCamPixX) == m.f100 && MODCAM(c, kCamPixY) == m.f104 && MODCAM(c, kCamOx) == m.d8 &&
+           MODCAM(c, kCamOy) == m.dc;
 }
 
 // the camera's viewport is the whole back buffer (not a 3D view, not a render target)
@@ -448,33 +471,47 @@ static bool IsFullScreenCamera(void* c)
            MODCAMI(c, kCamVpB) - MODCAMI(c, kCamVpT) == g.sh;
 }
 
-static void ApplyUi(void* c)
+static void ApplyUi(void* c, const UiMap& m)
 {
-    if (IsUiState(c) || !IsFullScreenCamera(c))
+    if (!m.active || IsUiState(c, m) || !IsFullScreenCamera(c))
         return;
     if (MODCAM(c, kCamOx) != 0.0f || MODCAM(c, kCamOy) != 0.0f)
         return;                                         // an off-centre projection: not a 2D camera
-    MODCAM(c, kCamPixX) = g.uf100;
-    MODCAM(c, kCamPixY) = g.uf104;
-    MODCAM(c, kCamOx) = g.ud8;
-    MODCAM(c, kCamOy) = g.udc;
+    MODCAM(c, kCamPixX) = m.f100;
+    MODCAM(c, kCamPixY) = m.f104;
+    MODCAM(c, kCamOx) = m.d8;
+    MODCAM(c, kCamOy) = m.dc;
 }
 
 void Mod_UiApply(void* cam)
 {
-    if (cam && g.uiActive && g.inMenuPass && !g.suspended)
-        ApplyUi(cam);
+    if (!cam || !g.started || g.suspended)
+        return;
+    if (IsLoadCam(cam))
+        ApplyUi(cam, g.load);
+    else if (g.inMenuPass)
+        ApplyUi(cam, g.menu);
 }
 
 void Mod_UiForce(void* cam)
 {
-    if (cam && g.uiActive)
-        ApplyUi(cam);
+    if (!cam || !Layout() || !g.started)
+        return;
+    if (!IsLoadCam(cam))
+        for (int i = 0; i < kMaxLoadCams; i++)
+            if (!g.loadCams[i]) {
+                g.loadCams[i] = cam;
+                break;
+            }
+    ApplyUi(cam, MapOf(cam));
 }
 
 void Mod_UiNative(void* cam)
 {
-    if (!cam || !g.uiActive || !IsUiState(cam))
+    if (!cam || !g.started)
+        return;
+    UiMap& m = MapOf(cam);
+    if (!m.active || !IsUiState(cam, m))
         return;
     // what sCamera::SetParameters computes for the camera's viewport (offsets 0)
     MODCAM(cam, kCamPixX) = 1.0f / (float)(MODCAMI(cam, kCamVpR) - MODCAMI(cam, kCamVpL));
@@ -485,7 +522,7 @@ void Mod_UiNative(void* cam)
 
 void Mod_UiSuspend(void* cam)
 {
-    if (!g.uiActive)
+    if (!g.started)
         return;
     Mod_UiNative(cam);
     g.suspended = true;
@@ -503,28 +540,37 @@ void Mod_UiResume(void* cam)
 
 float Mod_UiHeight(void* cam, float vanilla)
 {
-    return cam && g.uiActive && IsUiState(cam) ? g.lh : vanilla;
+    if (!cam || !g.started)
+        return vanilla;
+    UiMap& m = MapOf(cam);
+    return m.active && IsUiState(cam, m) ? m.t.lh : vanilla;
 }
 
 int Mod_UiSpanX(void* cam, int vanilla)
 {
-    return cam && g.uiActive && IsUiState(cam) ? (int)g.lw : vanilla;
+    if (!cam || !g.started)
+        return vanilla;
+    UiMap& m = MapOf(cam);
+    return m.active && IsUiState(cam, m) ? (int)m.t.lw : vanilla;
 }
 
 int Mod_UiSpanY(void* cam, int vanilla)
 {
-    return cam && g.uiActive && IsUiState(cam) ? (int)g.lh : vanilla;
+    if (!cam || !g.started)
+        return vanilla;
+    UiMap& m = MapOf(cam);
+    return m.active && IsUiState(cam, m) ? (int)m.t.lh : vanilla;
 }
 
 void Mod_MenuBegin(void* cam)
 {
     g.inMenuPass = true;
     g.suspended = false;
-    if (!cam || !g.uiActive)
+    if (!cam || !g.started || !g.menu.active)
         return;
     // the GWX wrapper's black clear: nothing stale stays outside the layout box (Fit) or the 3D viewports
     ((sCamera*)cam)->ClearViewport(1, 0, 0);
-    ApplyUi(cam);
+    ApplyUi(cam, g.menu);
 }
 
 void Mod_MenuEnd(void* cam)
@@ -543,6 +589,11 @@ static void ReadView(void* c, View& v)
     v.b = MODCAM(c, kCamB);
     v.sx = MODCAM(c, kCamSx);
     v.sy = MODCAM(c, kCamSy);
+}
+
+static void Compute(const View& in, View& out)
+{
+    ComputeView(g.menu.t, g.cfg.fovMode, (float)g.cfg.layoutW, (float)g.cfg.layoutH, in, out);
 }
 
 void Mod_SceneSetParameters(sCamera* cam, float l, float t, float r, float b, float zFar, float zNear, float sx,
@@ -573,7 +624,7 @@ void Mod_SceneSetParameters(sCamera* cam, float l, float t, float r, float b, fl
             in.sx = g.vlog.sx;
     }
     View out;
-    ComputeView(g.ui, g.cfg.fovMode, (float)g.cfg.layoutW, (float)g.cfg.layoutH, in, out);
+    Compute(in, out);
     g.vcam = cam;
     g.vlog = in;
     g.vapp = out;
@@ -599,22 +650,22 @@ void Mod_ViewEnterLayout(void* cam)
         return;
     View in, out;
     ReadView(cam, in);
-    ComputeView(g.ui, g.cfg.fovMode, (float)g.cfg.layoutW, (float)g.cfg.layoutH, in, out);
+    Compute(in, out);
     float rc[4];
-    LayoutViewportRect(g.ui, out, rc);
+    LayoutViewportRect(g.menu.t, out, rc);
     int vl = RoundToInt(rc[0]), vt = RoundToInt(rc[1]), vr = RoundToInt(rc[2]), vb = RoundToInt(rc[3]);
     if (vr <= vl || vb <= vt || out.sx == 0.0f)
         return;
     float asp = ViewAspect(out, (float)g.sw, (float)g.sh);
     if (asp == 0.0f)
         return;
-    // what the reticle / marker code reads (ProjectToViewport, ViewportTo3D, the viewport rectangle): the
-    // view the scene renders, expressed in layout pixels
     // kept so that Mod_UiResume can undo it if the camera plugin does not restore the camera (the query
     // unanswered: no CameraParams on the active camera)
     g.ecam = cam;
     for (int i = 0; i < kEnterFields; i++)
         g.esaved[i] = MODCAMI(cam, kEnterOff[i]);
+    // what the reticle / marker code reads (ProjectToViewport, ViewportTo3D, the viewport rectangle): the
+    // view the scene renders, expressed in layout pixels
     MODCAMI(cam, kCamVpL) = vl;
     MODCAMI(cam, kCamVpT) = vt;
     MODCAMI(cam, kCamVpR) = vr;
@@ -650,9 +701,9 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
     if (!g.viewActive)
         return cam->Pick(x, y, 0, 0, 0, filter);
     int xs = x, ys = y;
-    if (g.uiActive) {
+    if (g.menu.active) {
         float fx, fy;
-        LayoutToScreen(g.ui, (float)x, (float)y, fx, fy);
+        LayoutToScreen(g.menu.t, (float)x, (float)y, fx, fy);
         xs = RoundToInt(fx);
         ys = RoundToInt(fy);
     }
@@ -663,7 +714,7 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
     ReadView(cam, in);
     if (IsFullViewport(in) && in.sx != 0.0f) {
         // the ray of the projection the scene renders (Hor+)
-        ComputeView(g.ui, g.cfg.fovMode, (float)g.cfg.layoutW, (float)g.cfg.layoutH, in, out);
+        Compute(in, out);
         MODCAM(cam, kCamSx) = out.sx;
         MODCAM(cam, kCamAsp) = ViewAspect(out, (float)g.sw, (float)g.sh);
     }

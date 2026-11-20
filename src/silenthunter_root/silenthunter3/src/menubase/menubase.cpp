@@ -10,6 +10,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_APPLY(cam)
 #define MOD_FOCUS_CURSOR(x, y)              ((CGameInput*)sInput::Input)->SetCursorClientPos(x, 0x300 - y)
+#define MOD_UI_TEXFLAGS(f)                  f
 #endif
 #line 8
 // menubase.cpp -- MenuItem and its bitmap/text mix-ins (sh3.exe 0x4caf10-0x4ccd10).  The definition order is
@@ -123,7 +124,7 @@ void MenuMaterials::SetBitmap(int i, char* file, unsigned int texFlags, unsigned
     m_mats[i] = new(__FILE__, __LINE__) sMaterial(color, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0); // @line 116
     m_mats[i]->refcount++;
     if (file && *file) {
-        m_mats[i]->textures[0] = LoadTgaTexture(file, texFlags, texFormat, 0);
+        m_mats[i]->textures[0] = LoadTgaTexture(file, MOD_UI_TEXFLAGS(texFlags), texFormat, 0);   // (modernization build: bilinear when the UI is scaled)
         sTexture* tex = m_mats[i]->textures[0];
         if (!tex) {
             sprintf(msg, "File not found: %s", file);

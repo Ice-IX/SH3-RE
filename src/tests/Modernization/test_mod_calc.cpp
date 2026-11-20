@@ -1,10 +1,12 @@
 // Unit tests for Modernization/ModCalc.cpp (native resolution and UI scaling, docs/modernization/
 // RESOLUTION_DESIGN.md), built with the original toolchain and MOD_ENABLED (run_tests.py).
 //
-//  * main.cfg [VIDEO] parsing, clamping, the keyword parsers;
-//  * the first-run key writer (missing keys only, the rest of the file byte for byte, CRLF / LF);
+//  * communitypatches.ini [Display]: the key table, no file = vanilla, missing keys = GWX, parsing and
+//    clamping, the keyword parsers; the shipped dist/communitypatches.ini states exactly the GWX defaults
+//    (read with GetPrivateProfileStringA, as the exe does);
 //  * the UI transform, its inverse (the mouse), the Fit / Stretch rectangles and the camera fields
-//    against the engine's own 2D formulas (Kernel OTLENG_dx.CPP DrawPrimitive / LineTo2D);
+//    against the engine's own 2D formulas (Kernel OTLENG_dx.CPP DrawBitmap / DrawPrimitive / LineTo2D),
+//    a 1920 x 1080 UI with 1024 x 768 loading screens;
 //  * reticle calibration: for an angle grid, the 3D projection the engine computes at the screen size
 //    with the applied view (sCamera::SetParameters + ProjectToViewport, re-implemented here from
 //    Kernel Object.cpp / OTLENG_dx.CPP) lands on the same screen point as the overlay: the projection at
@@ -13,6 +15,7 @@
 //    binoculars, deck-gun sight) data, Stretch and Fit, screens 1920x1080, 2560x1440, 3840x2160,
 //    1280x1024, 1024x768, 1600x1200, 2560x1080.  Also the marker path (Mod_ViewEnterLayout's view in
 //    layout pixels), Hor+ only on full-screen views, and full-screen views keeping the screen in Fit.
+#include <windows.h>
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -25,36 +28,63 @@ static int g_failures, g_checks;
 
 static bool Near(float a, float b, float e) { return fabs(a - b) <= e; }
 
-// ---------------------------------------------------------------- config
+static void Parse(DisplayConfig& c, const char* w, const char* h, const char* mode, const char* rr,
+                  const char* scale, const char* ui, const char* load, const char* filter, const char* fov,
+                  const char* aa)
+{
+    const char* v[kDisplayKeys] = { w, h, mode, rr, scale, ui, load, filter, fov, aa };
+    ParseDisplayConfig(c, true, v);
+}
+
+// ---------------------------------------------------------------- [Display]
 static void TestParse()
 {
-    VideoConfig c;
-    ParseVideoConfig(c, 0, 0, 0, 0, 0, 0, 0, 0);
+    CHECK(strcmp(kDisplaySection, "Display") == 0);
+    static const char* names[kDisplayKeys] = { "Width", "Height", "WindowMode", "RefreshRate", "UIScaleMode",
+        "UILayoutSize", "LoadingLayoutSize", "UIFilter", "FOVMode", "AntiAliasing" };
+    for (int k = 0; k < kDisplayKeys; k++)
+        CHECK(strcmp(DisplayKeyAt(k).key, names[k]) == 0);
+    DisplayConfig c;
+    // no file: vanilla
+    ParseDisplayConfig(c, false, 0);
     CHECK(c.width == 1024 && c.height == 768 && c.windowMode == kWindowAuto && c.refreshRate == 0);
-    CHECK(c.scaleMode == kScaleStretch && c.layoutW == 1024 && c.layoutH == 768 && c.fovMode == kFovVanilla);
-    CHECK(c.antiAliasing == 0 && c.warnings == 0);
-    // the first-run values parse to the same
-    ParseVideoConfig(c, "1024", "768", "Auto", "0", "Stretch", "1024,768", "Vanilla", "0");
-    CHECK(c.width == 1024 && c.height == 768 && c.windowMode == kWindowAuto && c.warnings == 0);
-    ParseVideoConfig(c, "0", " 0 ", "borderless", "144", "FIT", "1920 x 1080", "HorPlus", "4");
-    CHECK(c.width == 0 && c.height == 0 && c.windowMode == kWindowBorderless && c.refreshRate == 144);
-    CHECK(c.scaleMode == kScaleFit && c.layoutW == 1920 && c.layoutH == 1080 && c.fovMode == kFovHorPlus);
-    CHECK(c.antiAliasing == 4 && c.warnings == 0);
-    ParseVideoConfig(c, "3840", "2160", "Fullscreen", "60", "Native", "1920x1080", "Hor+", "0");
-    CHECK(c.width == 3840 && c.height == 2160 && c.windowMode == kWindowFullscreen && c.scaleMode == kScaleNative);
+    CHECK(c.scaleMode == kScaleStretch && c.layoutW == 1024 && c.layoutH == 768 && c.loadingW == 1024 &&
+          c.loadingH == 768 && c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 0);
+    CHECK(c.warnings == 0);
+    const char* none[kDisplayKeys] = { 0 };
+    const char* vals[kDisplayKeys] = { "5000" };
+    ParseDisplayConfig(c, false, vals);                 // values without the file are ignored
+    CHECK(c.width == 1024);
+    // the file without the keys: GWX
+    ParseDisplayConfig(c, true, none);
+    CHECK(c.width == 1920 && c.height == 1080 && c.windowMode == kWindowBorderless && c.refreshRate == 0);
+    CHECK(c.scaleMode == kScaleStretch && c.layoutW == 1920 && c.layoutH == 1080 && c.loadingW == 1024 &&
+          c.loadingH == 768 && c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 0);
+    CHECK(c.warnings == 0);
+    DisplayConfig g;
+    SetGwxDefaults(g);
+    CHECK(memcmp(&c, &g, sizeof(c)) == 0);
+    // values
+    Parse(c, "0", " 0 ", "fullscreen", "144", "FIT", "1024 x 768", "1920x1080", "point", "HorPlus", "0");
+    CHECK(c.width == 0 && c.height == 0 && c.windowMode == kWindowFullscreen && c.refreshRate == 144);
+    CHECK(c.scaleMode == kScaleFit && c.layoutW == 1024 && c.layoutH == 768 && c.loadingW == 1920 &&
+          c.loadingH == 1080 && c.uiFilter == kFilterPoint && c.fovMode == kFovHorPlus && c.warnings == 0);
+    Parse(c, "2560 ; a comment", "1440", "Windowed ; x", 0, "Native", 0, 0, "Linear", "Hor+", 0);
+    CHECK(c.width == 2560 && c.height == 1440 && c.windowMode == kWindowWindowed && c.scaleMode == kScaleNative);
     CHECK(c.fovMode == kFovHorPlus && c.warnings == 0);
-    ParseVideoConfig(c, "2560 ; a comment", "1440", "Windowed", 0, 0, 0, 0, 0);
-    CHECK(c.width == 2560 && c.height == 1440 && c.windowMode == kWindowWindowed && c.warnings == 0);
-    // clamps and invalid values
-    ParseVideoConfig(c, "100", "99999", "Huge", "-5", "Zoom", "12,", "Wide", "x");
+    Parse(c, 0, 0, "Auto", 0, 0, 0, 0, 0, 0, 0);
+    CHECK(c.windowMode == kWindowAuto && c.width == 1920);
+    // clamps and invalid values (invalid: the GWX default stays; both set a warning bit)
+    Parse(c, "100", "99999", "Huge", "-5", "Zoom", "12,", "100,100", "cubic", "Wide", "x");
     CHECK(c.width == kMinWidth && c.height == kMaxHeight);
-    CHECK(c.windowMode == kWindowAuto && c.refreshRate == 0 && c.scaleMode == kScaleStretch);
-    CHECK(c.layoutW == 1024 && c.layoutH == 768 && c.fovMode == kFovVanilla && c.antiAliasing == 0);
-    CHECK(c.warnings == (unsigned)(kWarnWidth | kWarnHeight | kWarnWindowMode | kWarnRefresh | kWarnScaleMode |
-                                   kWarnLayout | kWarnFov | kWarnAntiAliasing));
-    ParseVideoConfig(c, "abc", "", 0, 0, 0, "100,100", 0, 0);
-    CHECK(c.width == 1024 && c.height == 768 && c.layoutW == kMinWidth && c.layoutH == kMinHeight);
-    CHECK((c.warnings & (kWarnWidth | kWarnHeight | kWarnLayout)) == (unsigned)(kWarnWidth | kWarnHeight | kWarnLayout));
+    CHECK(c.windowMode == kWindowBorderless && c.refreshRate == 0 && c.scaleMode == kScaleStretch);
+    CHECK(c.layoutW == 1920 && c.layoutH == 1080 && c.loadingW == kMinWidth && c.loadingH == kMinHeight);
+    CHECK(c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 0);
+    CHECK(c.warnings == (1u << kDisplayKeys) - 1);
+    Parse(c, "abc", "", 0, "5000", 0, 0, 0, 0, "Wide", "17");
+    CHECK(c.width == 1920 && c.height == 1080 && c.refreshRate == 1000 && c.antiAliasing == 0);
+    CHECK(c.warnings == ((1u << kKeyWidth) | (1u << kKeyHeight) | (1u << kKeyRefreshRate) | (1u << kKeyFOVMode) |
+                         (1u << kKeyAntiAliasing)));
     int w, h;
     CHECK(ParseSize("1920,1080", w, h) && w == 1920 && h == 1080);
     CHECK(ParseSize(" 1024 x 768 ", w, h) && w == 1024 && h == 768);
@@ -70,88 +100,29 @@ static void TestParse()
     CHECK(w == kMaxWidth && h == kMinHeight);
 }
 
-// ---------------------------------------------------------------- the first-run writer
-static char g_out[8192];
-
-static int Add(const char* in, int* added)
+// the shipped file: every [Display] key present, each equal to the table's GWX value, parsed = GWX
+static void TestShippedIni(const char* dist)
 {
-    return AddMissingVideoKeys(in, (int)strlen(in), g_out, sizeof(g_out) - 1, added);
-}
-
-static const char kStockCfg[] =
-    "[SETTINGS]\r\n"
-    "TextsLanguage=0\r\n"
-    "VoicesLanguage=0\r\n"
-    "\r\n"
-    "[VIDEO]\r\n"
-    "Resolution=1024 x 800\r\n"
-    "DynamicShadows=Yes\r\n"
-    "FullScreen=Yes ;a comment\r\n"
-    "Synchronized=No\r\n"
-    "ParticleDensity=100\r\n"
-    "TextureResolutionHigh=Yes\r\n"
-    "\r\n"
-    "[AUDIO]\r\n"
-    "MasterVolume=100\r\n";
-
-static const char kAllKeys[] =
-    "Width=1024\r\nHeight=768\r\nWindowMode=Auto\r\nRefreshRate=0\r\nUIScaleMode=Stretch\r\n"
-    "UILayoutSize=1024,768\r\nFOVMode=Vanilla\r\nAntiAliasing=0\r\n";
-
-static void TestDefaultKeys()
-{
-    CHECK(DefaultKeyCount() == 8);
-    int added = -1;
-    // the stock file: the keys behind TextureResolutionHigh, the blank line and [AUDIO] untouched
-    int n = Add(kStockCfg, &added);
-    CHECK(added == 8 && n > 0);
-    g_out[n > 0 ? n : 0] = 0;
-    const char* at = strstr(g_out, "TextureResolutionHigh=Yes\r\n");
-    CHECK(at != 0);
-    if (at) {
-        const char* keys = at + strlen("TextureResolutionHigh=Yes\r\n");
-        CHECK(strncmp(keys, kAllKeys, strlen(kAllKeys)) == 0);
-        CHECK(strcmp(keys + strlen(kAllKeys), "\r\n[AUDIO]\r\nMasterVolume=100\r\n") == 0);
-        CHECK(strncmp(g_out, kStockCfg, at - g_out) == 0);       // everything in front unchanged
+    if (!dist || GetFileAttributesA(dist) == INVALID_FILE_ATTRIBUTES) {
+        printf("FAIL: %s not found\n", dist ? dist : "(no path)");
+        g_failures++;
+        return;
     }
-    CHECK(n == (int)(strlen(kStockCfg) + strlen(kAllKeys)));
-    // idempotent: the second run adds nothing and copies the file
-    char once[8192];
-    strcpy(once, g_out);
-    n = Add(once, &added);
-    CHECK(added == 0 && n == (int)strlen(once) && memcmp(g_out, once, n) == 0);
-    // existing keys keep their values (case-insensitive names), only the missing ones are added
-    n = Add("[video]\nwidth = 1920\nHEIGHT=1080\nUIScaleMode=Fit\n[Other]\nWidth=5\n", &added);
-    g_out[n > 0 ? n : 0] = 0;
-    CHECK(added == 5);
-    CHECK(strcmp(g_out, "[video]\nwidth = 1920\nHEIGHT=1080\nUIScaleMode=Fit\nWindowMode=Auto\nRefreshRate=0\n"
-                        "UILayoutSize=1024,768\nFOVMode=Vanilla\nAntiAliasing=0\n[Other]\nWidth=5\n") == 0);
-    // comment lines are not keys; [VIDEO] as the last section without a final line break
-    n = Add("[A]\nx=1\n[ VIDEO ]\n;Width=0\nFullScreen=No", &added);
-    g_out[n > 0 ? n : 0] = 0;
-    CHECK(added == 8);
-    CHECK(strncmp(g_out, "[A]\nx=1\n[ VIDEO ]\n;Width=0\nFullScreen=No\nWidth=1024\nHeight=768\n", 61) == 0);
-    // no [VIDEO]: a new section at the end
-    n = Add("[SETTINGS]\nA=1", &added);
-    g_out[n > 0 ? n : 0] = 0;
-    CHECK(added == 8 && strncmp(g_out, "[SETTINGS]\nA=1\n[VIDEO]\nWidth=1024\n", 33) == 0);
-    n = Add("", &added);
-    g_out[n > 0 ? n : 0] = 0;
-    CHECK(added == 8 && strncmp(g_out, "[VIDEO]\nWidth=1024\n", 19) == 0);
-    // an empty [VIDEO] section followed by another
-    n = Add("[VIDEO]\r\n[X]\r\n", &added);
-    g_out[n > 0 ? n : 0] = 0;
-    CHECK(added == 8 && strncmp(g_out, "[VIDEO]\r\nWidth=1024\r\n", 21) == 0 && strstr(g_out, "AntiAliasing=0\r\n[X]\r\n"));
-    // too small an output buffer
-    char small[16];
-    CHECK(AddMissingVideoKeys(kStockCfg, (int)strlen(kStockCfg), small, sizeof(small), &added) == -1 && added == 0);
-    CHECK(AddMissingVideoKeys(0, 0, small, sizeof(small), &added) == -1);
-    // every key the writer adds parses to the vanilla configuration
-    VideoConfig c;
-    ParseVideoConfig(c, "1024", "768", "Auto", "0", "Stretch", "1024,768", "Vanilla", "0");
-    VideoConfig v;
-    SetVanilla(v);
-    CHECK(memcmp(&c, &v, sizeof(c)) == 0);
+    static char buf[kDisplayKeys][96];
+    const char* v[kDisplayKeys];
+    for (int k = 0; k < kDisplayKeys; k++) {
+        GetPrivateProfileStringA(kDisplaySection, DisplayKeyAt(k).key, "\x01", buf[k], sizeof(buf[k]), dist);
+        v[k] = buf[k][0] == 1 ? 0 : buf[k];
+        if (!v[k]) {
+            printf("FAIL: the shipped file lacks [Display] %s\n", DisplayKeyAt(k).key);
+            g_failures++;
+        } else
+            CHECK(strcmp(v[k], DisplayKeyAt(k).gwx) == 0);
+    }
+    DisplayConfig c, g;
+    ParseDisplayConfig(c, true, v);
+    SetGwxDefaults(g);
+    CHECK(memcmp(&c, &g, sizeof(c)) == 0);
 }
 
 // ---------------------------------------------------------------- UI transform
@@ -176,6 +147,18 @@ static void TestTransform()
     CHECK(t.tx == 4.0f / 3.0f && t.bx == 0 && t.by == 0);
     ComputeUiTransform(1920, 1080, 3840, 2160, kScaleStretch, t);
     CHECK(t.tx == 2.0f && t.ty == 2.0f);
+    // GWX: a 1920 x 1080 UI and 1024 x 768 loading screens on one 1920 x 1080 screen: the UI unscaled, the
+    // loading screens stretched (or fitted) over the whole screen
+    UiTransform ui, load;
+    ComputeUiTransform(1920, 1080, 1920, 1080, kScaleStretch, ui);
+    ComputeUiTransform(1024, 768, 1920, 1080, kScaleStretch, load);
+    CHECK(ui.identity && !load.identity && load.tx == 1.875f && load.ty == 1.40625f);
+    float lx, ly;
+    LayoutToScreen(load, 1024, 768, lx, ly);
+    CHECK(lx == 1920.0f && ly == 1080.0f);
+    ComputeUiTransform(1024, 768, 1920, 1080, kScaleFit, load);
+    LayoutToScreen(load, 0, 0, lx, ly);
+    CHECK(lx == 240.0f && ly == 0.0f);
     // the box corners and the inverse (the mouse)
     static const int screens[][2] = { {1920, 1080}, {2560, 1440}, {3840, 2160}, {1280, 1024}, {1600, 1200}, {2560, 1080} };
     static const int layouts[][2] = { {1024, 768}, {1920, 1080} };
@@ -205,18 +188,23 @@ static void TestTransform()
                     ScreenToLayout(t, (float)px, (float)py, xl, yl);
                     CHECK(Near(xl, x, 0.5f / t.tx + 1e-3f) && Near(yl, y, 0.5f / t.ty + 1e-3f));
                 }
-                // the camera fields: the engine's LineTo2D x and DrawPrimitive(screen) y formulas, with the
-                // device projection _31 = _32 = 0, put a layout point where LayoutToScreen says
+                // the camera fields: the engine's DrawBitmap formulas (x: px = 2x - 1; y: 2y + 1), with the
+                // device projection _31 = _32 = 0, put a layout point where LayoutToScreen says, with the
+                // engine's D3D9 half-pixel rule in screen pixels (-0.5 in x, +0.5 in y up); DrawPrimitive's
+                // screen path is the same form; LineTo2D (no half pixel) is off by (t - 1) / 2 pixels
                 float f100, f104, d8, dc;
                 UiCameraFields(t, f100, f104, d8, dc);
                 for (int k = 0; k <= 8; k++) {
                     float x = t.lw * k / 8, y = t.lh * k / 8;
-                    float ndcx = ((x + x) * f100 - 1.0f) - d8;                  // LineTo2D
-                    float tt = (y + 0.5f) * f104;
-                    float ndcy = ((tt + tt - 1.0f) - dc);                       // DrawPrimitive(screen)
+                    float ndcx = (x - 1.0f + x) * f100 - 1.0f - d8;             // DrawBitmap
+                    float ndcy = (y + y + 1.0f) * f104 - 1.0f - dc;
                     LayoutToScreen(t, x, y, xs, ys);
-                    CHECK(Near((ndcx + 1.0f) * 0.5f * t.sw, xs, 1e-2f));
-                    CHECK(Near((ndcy + 1.0f) * 0.5f * t.sh, ys + 0.5f * t.ty, 1e-2f));   // the engine's half pixel, scaled
+                    CHECK(Near((ndcx + 1.0f) * 0.5f * t.sw, xs - 0.5f, 1e-2f));
+                    CHECK(Near((ndcy + 1.0f) * 0.5f * t.sh, ys + 0.5f, 1e-2f));
+                    float tt = (x - 0.5f) * f100;                               // DrawPrimitive(screen)
+                    CHECK(Near(((tt + tt - 1.0f) - d8 + 1.0f) * 0.5f * t.sw, xs - 0.5f, 1e-2f));
+                    float lx2 = ((x + x) * f100 - 1.0f) - d8;                   // LineTo2D
+                    CHECK(Near((lx2 + 1.0f) * 0.5f * t.sw, xs + (t.tx - 1.0f) * 0.5f, 1e-2f));
                 }
             }
     // the identity's fields are the engine's own (1 / size, no offset)
@@ -399,10 +387,10 @@ static void TestFullScreenViews()
     CHECK(memcmp(&a, &p, sizeof(a)) == 0);
 }
 
-int main()
+int main(int argc, char** argv)
 {
     TestParse();
-    TestDefaultKeys();
+    TestShippedIni(argc > 1 ? argv[1] : 0);
     TestTransform();
     TestCalibration();
     TestFullScreenViews();

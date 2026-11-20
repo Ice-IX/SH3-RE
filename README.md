@@ -6,10 +6,11 @@ plugins so that the original toolchain rebuilds them **byte for byte**.
 ## SH3 Modernization branch: native resolution and UI scaling
 
 The branch `SH3-Modernization` adds, behind the build define `MOD_ENABLED`, a native resolution for
-`sh3.exe` (any size, borderless / exclusive / windowed, set in main.cfg `[VIDEO]`) and automatic scaling
-of the interface to it (`Stretch` or `Fit`), with the periscope, UZO and binocular reticles kept
-calibrated to the 3D picture. It replaces GWX's `d3d9.dll` wrapper. Without new keys (they are written
-on the first start with vanilla values) the game is unchanged. User guide:
+`sh3.exe` (any size, borderless / exclusive / windowed) and automatic scaling of the interface and the
+loading screens to it (`Stretch` or `Fit`, bilinear filtering), with the periscope, UZO and binocular
+reticles kept calibrated to the 3D picture. It replaces GWX's `d3d9.dll` wrapper. The settings are the
+`[Display]` section of `communitypatches.ini` (the shipped file has GWX's: 1920 x 1080, borderless);
+without that file the game is unchanged. User guide:
 [docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md); design:
 [docs/modernization/RESOLUTION_DESIGN.md](docs/modernization/RESOLUTION_DESIGN.md); build:
 [docs/BUILDING.md](docs/BUILDING.md#modernization-build-branch-sh3-modernization). Not yet tested in the

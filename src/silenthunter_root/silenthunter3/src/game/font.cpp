@@ -6,6 +6,12 @@
 #include "../Kernel/Kernel.h"
 #include "../FileManager/FileManager.h"
 #include "font.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_UI_TEXFLAGS(f)                  f
+#endif
+#line 9
 // Part of sh3.exe (game library).  Lines up to 1087 must keep their numbers (__LINE__ in LoadFont); the blank block behind GetTextWidth is that padding.
 // Apply the backtick tag at m_pos (`Tn` tab, `C0x..` colour, `C` reset); returns the tag length.
 // FUNCTION: SH3 0x0050d7e0
@@ -1026,7 +1032,7 @@ int CFontBase::GetTextWidth(char *text, float scale)
 // FUNCTION: SH3 0x0050d9e0
 bool CFontBase::LoadFont(char *name)
 {
-    sTexture *tex = LoadTgaTexture(name, 0x21, 5, 0);
+    sTexture *tex = LoadTgaTexture(name, MOD_UI_TEXFLAGS(0x21), 5, 0);   // (modernization build: bilinear when the UI is scaled)
     if (!tex)
         return false;
     m_material = new(__FILE__, __LINE__) sMaterial((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 1, tex, 0);

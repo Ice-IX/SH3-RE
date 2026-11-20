@@ -26,8 +26,8 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_FORCE(cam)
 #define MOD_UI_HEIGHT(cam, v)               v
-#define MOD_LW(v)                           v
-#define MOD_LH(v)                           v
+#define MOD_LOAD_W(v)                       v
+#define MOD_LOAD_H(v)                       v
 #endif
 #line 20
 #define LOAD_PROGRESS_MSG 0x194e
@@ -326,7 +326,7 @@ CPageLoadMenu::CPageLoadMenu(MenuItem *parent, const char *name)
     m_back = new MenuStaticBmp(this, 0, 0x80000001);
     m_back->SetBitmap(0, "data/menu/Loading/intro.tga", 0, 8, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
     m_back->m_frame = 0;
-    m_back->MoveTo(0.0f, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0.0f);   // (modernization build: the layout size)
+    m_back->MoveTo(0.0f, MOD_LOAD_H(768.0f), MOD_LOAD_W(1024.0f), MOD_LOAD_H(768.0f), 0.0f);   // (modernization build: the loading-screen layout size)
     m_barMat = new sMaterial((unsigned int)-2, 0, 0, 0, 0, 0, 0, 0);
     sprintf(path, "%s/data/cfg/progress.cfg", GetUserPath());
     m_ini = new CIniFile(path, false);
@@ -469,11 +469,11 @@ void CLoadingPage::Start(char *mission)
     if (m_map) {
         m_map->SetBitmap(0, path, 0, 8, (unsigned int)-2, 0, 0, 1.0f, 1.0f);
         m_map->m_frame = 0;
-        m_map->MoveTo(0.0f, MOD_LH(768.0f), MOD_LW(1024.0f), MOD_LH(768.0f), 0.0f);
+        m_map->MoveTo(0.0f, MOD_LOAD_H(768.0f), MOD_LOAD_W(1024.0f), MOD_LOAD_H(768.0f), 0.0f);
     }
     if (m_endX == -1.0f && m_endY == -1.0f)
         m_endZone->m_state = 0;
-    m_endZone->MoveTo(m_endX, MOD_LH(768.0f) - m_endY, 76.0f, 76.0f, 0.0f);
+    m_endZone->MoveTo(m_endX, MOD_LOAD_H(768.0f) - m_endY, 76.0f, 76.0f, 0.0f);
     ResetAlpha();
     Show(true, 0.5f, true);
     for (int i = 20; i; i--) {

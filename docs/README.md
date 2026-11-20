@@ -24,7 +24,7 @@ Not tested in the game yet.
 
 | File | Content |
 |---|---|
-| [modernization/RESOLUTION.md](modernization/RESOLUTION.md) | User guide: the main.cfg `[VIDEO]` keys, examples (stock 1080p, GWX 1080p, 1440p, 4K), removing GWX's d3d9.dll, the log, known limitations, the first-play checklist. |
+| [modernization/RESOLUTION.md](modernization/RESOLUTION.md) | User guide: the `[Display]` keys of communitypatches.ini, examples (stock 1080p, GWX 1080p, 1440p, 4K), removing GWX's d3d9.dll, the log, known limitations, the first-play checklist. |
 | [modernization/RESOLUTION_DESIGN.md](modernization/RESOLUTION_DESIGN.md) | The options, the user's choices and the implementation: keys, hooks, the UI mapping, FOV and reticle calibration (stock vs GWX camera data), the 2D drawing audit, the antialiasing deferral. |
 | [modernization/RESOLUTION_INVESTIGATION.md](modernization/RESOLUTION_INVESTIGATION.md) | How resolution, the UI layout and GWX's d3d9.dll wrapper work in the original game. |
 
