@@ -17,7 +17,7 @@
 #define CP_STARTUP(exeDir)  CP_STARTUP_IMPL(exeDir)       // WinMain: read communitypatches.ini
 #define CP_LOAD_ACT(name)   CP_LOAD_ACT_IMPL(name)        // CActLoader: honour [General] SkipActs
 #else
-#define CP_STARTUP(exeDir)  ((void)0)
+#define CP_STARTUP(exeDir)                                // (empty: not even a (void)0, which takes a $L label number)
 #define CP_LOAD_ACT(name)   LoadLibraryA(name)
 #endif
 

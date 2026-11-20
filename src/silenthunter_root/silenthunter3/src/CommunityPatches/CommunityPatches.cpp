@@ -101,7 +101,7 @@ static const OptionDesc s_options[] = {
     CP_OPT("HSie", "BatteryMinDrainW", kFloat, 1, hsie.batteryMinDrainW, "22000.0", "22000.0", 0.0f, 1000000.0f),
     CP_OPT("HSie", "PistolSwitchAllTubes", kBool, 1, hsie.pistolSwitchAllTubes, "1", "0", NR),
     CP_OPT("HSie", "VersionLabel", kString, 1, hsie.versionLabel, "", "", NR),
-    CP_OPT("HSie", "VersionLabelSuffix", kString, 1, hsie.versionLabelSuffix, " + Community Patches", "", NR),
+    CP_OPT("HSie", "VersionLabelSuffix", kString, 1, hsie.versionLabelSuffix, "+ Community Patches", "", NR),
     CP_OPT("HSie", "FixWOKmRounding", kBool, 1, hsie.fixWOKmRounding, "1", "0", NR),
     CP_OPT("HSie", "FixReloadLockoutIndex", kBool, 1, hsie.fixReloadLockoutIndex, "1", "0", NR),
     CP_OPT("HSie", "FixWolfpackDuplicateMarkers", kBool, 1, hsie.fixWolfpackDuplicateMarkers, "1", "0", NR),
@@ -363,9 +363,10 @@ int ParseList(int type, const char* s, void* out, int count)
 }
 
 // ---- applying values ----
+// clamped == NULL: no clamping (the built-in defaults, e.g. the vanilla RepairFactor 1.0 below the ini range)
 static float Clamp(float v, const OptionDesc& d, bool* clamped)
 {
-    if (d.lo <= d.hi) {
+    if (clamped && d.lo <= d.hi) {
         if (v < d.lo) { *clamped = true; return d.lo; }
         if (v > d.hi) { *clamped = true; return d.hi; }
     }
@@ -373,15 +374,16 @@ static float Clamp(float v, const OptionDesc& d, bool* clamped)
 }
 
 // Parse `text` into the option's field.  Returns false (field unchanged) on a malformed value; a value
-// outside the range is clamped (and reported through *clamped).
+// outside the range is clamped (and reported through *clamped; NULL: not clamped).
 static bool Apply(const OptionDesc& d, const char* raw, CommunityPatchOptions& o, bool* clamped)
 {
     char* field = (char*)&o + d.offset;
     char text[256];
-    *clamped = false;
+    if (clamped)
+        *clamped = false;
     if (d.type == kString) {
         Trim(raw, text, sizeof(text), false);
-        if ((int)strlen(text) >= d.size)
+        if ((int)strlen(text) >= d.size && clamped)
             *clamped = true;
         strncpy(field, text, d.size - 1);
         field[d.size - 1] = 0;
@@ -436,10 +438,8 @@ static bool Apply(const OptionDesc& d, const char* raw, CommunityPatchOptions& o
 static void SetAll(CommunityPatchOptions& o, bool gwx)
 {
     memset(&o, 0, sizeof(o));
-    for (int i = 0; i < (int)(sizeof(s_options) / sizeof(s_options[0])); i++) {
-        bool clamped;
-        Apply(s_options[i], gwx ? s_options[i].gwx : s_options[i].vanilla, o, &clamped);
-    }
+    for (int i = 0; i < (int)(sizeof(s_options) / sizeof(s_options[0])); i++)
+        Apply(s_options[i], gwx ? s_options[i].gwx : s_options[i].vanilla, o, NULL);
 }
 
 void SetVanilla(CommunityPatchOptions& o) { SetAll(o, false); }

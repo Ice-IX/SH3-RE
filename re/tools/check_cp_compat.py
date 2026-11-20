@@ -128,8 +128,14 @@ def main(argv):
               % (va, len(sites), same, gsame))
     # the return address
     fn = containing(cmap, RET_ADDR)
-    check(fn == containing(rmap, RET_ADDR) and 'Action@CGameSim' in fn[0],
-          '%#x in %s at %#x (not moved)' % (RET_ADDR, fn[0], fn[1]))
+    rfn = containing(rmap, RET_ADDR)
+    if fn[0] == rfn[0] + build_cp.FILLER_TAG or fn[0] == build_cp.KEPT_SITES[rfn[0]][0]['symbol']:
+        # CGameSim::Action changed: the filler keeps the call (build_cp.KEPT_SITES)
+        site = cmap.get(build_cp.KEPT_SITES[rfn[0]][0]['symbol'], (None,))[0]
+        check(site == RET_ADDR - 3 and cp.read(RET_ADDR, 1) == b'\xc3',
+              '%#x: %s moved; its filler keeps the call at %s, then ret' % (RET_ADDR, rfn[0], site and hex(site)))
+    else:
+        check(fn == rfn and 'Action@CGameSim' in fn[0], '%#x in %s at %#x (not moved)' % (RET_ADDR, fn[0], fn[1]))
     call = cp.read(RET_ADDR - 3, 3)
     check(call == ref.read(RET_ADDR - 3, 3) and call[0] == 0xff and (g is None or g.read(RET_ADDR - 3, 3) == call),
           '%#x: the call in front of it (%s) equals the byte-identical build%s' %

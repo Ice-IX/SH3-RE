@@ -9,6 +9,7 @@
 !/build.cmd
 !/src/
 !/re/
+!/dist/
 
 /re/*
 !/re/tools/

@@ -13,6 +13,7 @@ is installed) and builds `sh3.exe` from the source.
 | [docs/README.md](docs/README.md) | Index of all documentation. |
 | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | What is done and what is not, how a match is proven, what is out of scope. |
 | [docs/BUILDING.md](docs/BUILDING.md) | Setting up the toolchain and building `sh3.exe` from source. |
+| [docs/community-patches/PLAN.md](docs/community-patches/PLAN.md) | Branch SH3-Community-Patches: H.sie / Stiebler / Tycho / GWX patches re-implemented in the source, switchable from `communitypatches.ini` ([default file](dist/communitypatches.ini)); build with `re/tools/build_cp.py` (docs/BUILDING.md "Community-patch build"). |
 | [docs/mechanics/README.md](docs/mechanics/README.md) | How Silent Hunter III works: the game's mechanics as read from the source, with one page per subsystem. |
 | [docs/mechanics/PLAYER_GUIDE.md](docs/mechanics/PLAYER_GUIDE.md) | For players: what happens under the hood when you play (detection, torpedoes, escorts, aircraft, damage, crew, career and renown), with the real numbers and tips. |
 

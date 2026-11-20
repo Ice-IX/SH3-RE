@@ -56,7 +56,7 @@ struct CommunityPatchOptions
         bool  batteryFullDrain;     float batteryMinDrainW;
         bool  pistolSwitchAllTubes;
         char  versionLabel[64];                // replaces the main menu's version text ("" = keep it)
-        char  versionLabelSuffix[64];          // appended to the version text
+        char  versionLabelSuffix[64];          // appended to the version text after a space ("" = nothing)
         // fixes of bugs in the patch (true = fixed; false = the patch's original behaviour)
         bool  fixWOKmRounding, fixReloadLockoutIndex, fixWolfpackDuplicateMarkers, fixBdUHullMessage;
     } hsie;

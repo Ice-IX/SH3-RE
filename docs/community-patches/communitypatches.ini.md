@@ -16,11 +16,27 @@ SquareSteelBar), Tycho, and the GWX team.
 - Format: ordinary Windows ini, read with `GetPrivateProfileStringA` (KERNEL32, already imported). Not
   `CIniFile`: the options are needed before FileManager's user path exists, and `GetPrivateProfileString`
   needs no new code. One section per patch, plus `[General]`.
-- Value syntax: bool `0/1` (also `true/false`, `on/off`, `yes/no`); int decimal or `0x` hex; float with `.`;
-  colour `0xAARRGGBB` (alpha first, as a person writes a colour; the loader converts it to the
-  little-endian dword the game code uses, see "Colour convention" below); lists as comma-separated values.
-  Values outside the documented range are clamped and logged once (no message box: H.sie's loader shows a
-  modal box per bad entry, ours must not block startup).
+- Value syntax: bool `0/1` (also `true/false`, `on/off`, `yes/no`); int decimal or `0x` hex (a leading 0 is
+  decimal, not octal); float `[+-]digits[.digits][e[+-]digits]` (our own parser: locale independent, and
+  `strtod` is not among sh3.exe's imports); colour `0xRRGGBBAA` stored unchanged (see "Colour convention");
+  lists as comma-separated values with exactly the documented count; a trailing `; comment` is ignored
+  except in strings. A malformed value keeps the default, a value outside the documented range is clamped;
+  both are logged (no message box: H.sie's loader shows a modal box per bad entry, ours must not block
+  startup). The log goes to the debugger output (OutputDebugString) and, with `[General] LogFile`, to that
+  file in the game folder.
+
+### Implementation (phase A, done)
+- `src/silenthunter_root/silenthunter3/src/CommunityPatches/` (its own project, image `sh3exe_cp`, so the
+  byte-identical build and the sh3exe matching tools never see it): `CommunityPatches.h/.cpp` (the option
+  struct `g_cp`, the option table with the GWX and vanilla value of every key, the parsers, `Load`,
+  `Startup`, `IsActSkipped` / `LoadAct`), `GwxCompat.h/.cpp` (TEMPORARY: the 0x63c000 block for GWX's
+  plugins and `CP_SHARED`).
+- Hooks: `SH3/input.h` defines `CP_STARTUP` (WinMain, Main.cpp, on the `SetCurrentDirectoryA` line) and
+  `CP_LOAD_ACT` (CActLoader, input.cpp); without `CP_ENABLED` they expand to nothing / `LoadLibraryA`.
+- The default file: [dist/communitypatches.ini](../../dist/communitypatches.ini) (every key, a comment per key,
+  credits); build_cp.py copies it next to the built exe.
+- Tests: `src/tests/CommunityPatches/run_tests.py` (missing / empty / shipped / partial / malformed file,
+  Enabled=0, every switch flipped, SkipActs, the block layout and fill).
 
 ### When it is read
 - `CommunityPatches::Load()` is called in `WinMain` (SH3/Main.cpp) **right after
@@ -44,9 +60,9 @@ SquareSteelBar), Tycho, and the GWX team.
   `communitypatches.ini` (or one with only `[General]`) gives GWX behaviour, and an old ini keeps working when
   new keys are added.
 - **`[General] Enabled=0`** turns everything off without deleting the file (vanilla).
-- The repository ships the full default file (section 4) as `communitypatches.ini` beside the exe sources
-  (proposed: `src/silenthunter_root/silenthunter3/src/SH3/communitypatches.ini`, copied next to the built exe
-  by the build script). Its values are GWX's effective settings.
+- The repository ships the full default file as `dist/communitypatches.ini` (copied next to the built exe
+  by build_cp.py). Its values are GWX's effective settings (check_cp_compat.py compares them with GWX's
+  sh3.exe switch bytes and hsie.ini).
 - "GWX's effective value" means: the H.sie/Stiebler switch bytes and sliders as set in GWX's sh3.exe, the
   values of GWX's `hsie.ini` (which hsie.act wrote over the exe's `.pconst` defaults at startup; they differ
   in 11 places, see hsie.act_ini_loader in INVENTORY.md), GWX's Tycho selection and GWX's own edits. Where a
@@ -80,8 +96,14 @@ that same `0xRRGGBBAA`**, which is also how image editors show RGBA hex, so the 
 All colour values in this document are in that form.
 
 ## 2. Exe <-> plugin interface (for the DLL-side features)
-The features that live in patched `.act` plugins (INVENTORY.md "DLL-side features") need the options too.
-Proposal: sh3.exe exports one function
+**Now (temporary):** GWX's own patched plugins are used. The community-patch exe provides H.sie's block at
+0x63c000 (`GwxCompat::Fill` writes the hsie.ini values, switches, sliders and constants from the options at
+startup; with the file missing the "off" values: switches 0x00, collision factor 1.0) and keeps every exe
+address the plugins use (PLAN.md section 1, check_cp_compat.py). The exe features exchange the live state
+through `CP_SHARED` (the block's `.pdata` part).
+
+**Later (native plugins), proposal:** the features that live in `.act` plugins (INVENTORY.md "DLL-side
+features") read the options from the exe. sh3.exe exports one function
 
     extern "C" __declspec(dllexport) const CommunityPatchOptions* CP_GetOptions(unsigned* version);
     extern "C" __declspec(dllexport) CommunityPatchShared* CP_GetShared();   // live exe state the DLLs read
@@ -90,11 +112,22 @@ and a rebuilt plugin resolves them with `GetProcAddress(GetModuleHandleA(NULL), 
 initialisation (NULL = old exe = feature off). `CommunityPatchShared` replaces H.sie's fixed addresses
 (0x63e104 wind, 0x63e110/0x63e114 weather blocks, 0x63e118 fog, 0x63e138 periscope vibration, 0x63e140 /
 0x63e144 / 0x63e158 reload states, 0x63f002 / 0x63f08a speech requests, 0x63f03b asdic MinSurface, 0x63f082
-player speed-order guard). The GWX-patched DLLs themselves cannot work with our exe (they hard-code those
-addresses and SH3Sim.act writes 0x63e000 when it loads), see PLAN.md risk R1.
+player speed-order guard). An export directory would grow `.rdata` and move the original data, so the
+mechanism must be layout-neutral (PLAN.md section 1); not implemented yet.
 
-`[General] SkipActs` (StartupOnly) lists plugin file names CActLoader must not load (default `hsie.act`): our
-exe has no H.sie sections, so hsie.act's version check would fail with a message box.
+`[General] SkipActs` (StartupOnly) lists plugin file names CActLoader must not load (default `hsie.act`).
+hsie.act's only job was writing hsie.ini into H.sie's `.pconst`; our loader does that from
+communitypatches.ini. hsie.act would refuse to run anyway (our exe has 8 sections, not 7, and no "1.6B1" at
+0x63cc02), but with a message box. A skipped plugin gets a NULL handle, as a plugin that fails to load does in
+vanilla. With the file missing, SkipActs is empty and the loader is vanilla.
+
+### Supported plugin combinations
+| exe options | plugins | result |
+|---|---|---|
+| off (no file, or Enabled=0) | Steam 1.4b | vanilla 1.4b |
+| on | GWX's | GWX |
+| on | Steam 1.4b | the exe-side features only; safe (the exe needs nothing from a patched plugin) |
+| off | GWX's | not a vanilla setup: GWX's plugins have unswitched changes (Stiebler's weather and ship speed, H.sie's battery drain and random first weather period, FileManager's KC folder) |
 
 ## 3. Keys
 
@@ -168,7 +201,10 @@ they are proposed because they are cheap, and may be left out.
 | CollisionDamageFactor | float 1..16 (1 = off) | 8.0 | 1.0 | hsie.collision_damage | ini Val17 |
 | BatteryFullDrain | bool | 1 | 0 | hsie.battery_min_drain | unswitched SH3Sim change |
 | PistolSwitchAllTubes | bool | 1 | 0 | hsie.pistol_switch_all_tubes | unswitched |
-| VersionLabel | string | "v 1.6B1" | (vanilla text) | hsie.version_string | (propose a project label, Q8) |
+| VersionLabel | string | "" (= the game's text; H.sie: "v 1.6B1") | "" | hsie.version_string | coordinator decision |
+| VersionLabelSuffix | string (extra) | "+ Community Patches" (appended after a space) | "" | hsie.version_string | coordinator decision |
+| BdUHullMessageId | int 0..65535 (extra) | 4834 | 4834 | hsie.bdu_messages | the damaged-hull answer's string |
+| BatteryMinDrainW | float 0..1e6 (extra) | 22000 | 22000 | hsie.battery_min_drain | constant |
 
 The selector's "4GB patch" (LARGE_ADDRESS_AWARE) is a link flag (`/LARGEADDRESSAWARE`) of the modern build, not
 an ini key (it cannot change at runtime). GWX has it set.
@@ -200,7 +236,27 @@ an ini key (it cannot change at runtime). GWX has it set.
 | ShipSpeedWind | bool | 1 | 0 | stiebler.ship_speed_wind (SH3Sim; exe guard) | no switch (SH3Sim.act) |
 | FoggyStormsWeather | bool | 1 | 0 | stiebler.envsim_weather (EnvSim) | no switch (EnvSim.act) |
 
+| ChangePatrolGridMaxDepth / MinFuel / DenyChance | float (extra) | 10.0 / 0.5 / 0.25 | - | stiebler.change_patrol_grid | constants |
+| ChangePatrolGridReplyHours | int 0..24 (extra) | 2 | - | stiebler.change_patrol_grid | constant |
+
 Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
+
+### Fix keys (bugs in the patches: 1 = fixed, the default; 0 = the patch's original behaviour)
+| section | key | the original behaviour (INVENTORY) |
+|---|---|---|
+| HSie | FixWOKmRounding | a range reported in km is rounded with the metre steps, i.e. to 0 |
+| HSie | FixReloadLockoutIndex | the external-reload command lockout tests command slot 0 instead of the current one |
+| HSie | FixWolfpackDuplicateMarkers | marker units are registered again on every pass when the first is never reached |
+| HSie | FixBdUHullMessage | the damaged-hull answer uses string 4834, which GWX's menu file lacks (empty message) |
+| Stiebler | FixPatrolGridReplyTiming | BdU's answer comes only at the exact reply hour (lost at high TC / month change) |
+| Stiebler | FixPatrolGridOncePerPatrol | one grid request per game session, not per patrol |
+| Stiebler | FixPatrolGridDialogTitle | the denial dialogs are titled "XXXX" or the last grid |
+| Stiebler | FixMinimumTCGate | minimum-TC enforcement is gated by the Reduce-Ship-Sighted switch |
+| Stiebler | FixRadarOnTurmsPointer | the saved pointer starts as the bytes "NULL" |
+| Stiebler | FixSurrenderCrewTest | the surrender crew test reads the wrong crew field (+0x50) |
+| Stiebler | FixHotKeysInTextEntry | Shift+M / Shift+N also fire while typing text |
+| Stiebler | FixLanguageIndependentText | contacts / losses are recognised by their English message text |
+Feature packages may find more; each gets a key here (PLAN.md section 0: through the WP1 owner).
 
 ### [Tycho]  (Tycho Sh3 Patch v3; every group of his map, `@@@`-disabled groups included)
 Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword the code uses.
@@ -243,6 +299,11 @@ Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword t
 | IniNewSectionFix | bool (FileManager.dll) | 1 | 0 | gwx.filemanager_newsection_fix |
 
 ## 4. Default file (GWX settings)
+
+The shipped file is [dist/communitypatches.ini](../../dist/communitypatches.ini): every key with a comment
+(the unit test checks that it names every key and states exactly the built-in GWX defaults). The sketch
+below was the proposal; differences: the shipped file lists every key, adds the extra and Fix keys, and uses
+the version label decision above.
 
     ; communitypatches.ini - community patches built into sh3.exe
     ; H.sie V16B1 (h.sie and helpers), Stiebler 4C (Stiebler), Tycho Sh3 Patch v3 (Tycho), GWX edits (GWX team).

@@ -247,6 +247,52 @@ COMDATs as externals, plain `.rdata` as COMDATs, the pull references, the thunk 
 After a source change that renames or adds symbols, regenerate the order / pull files on the project
 machine (`re/docs/sh3exe-link.md`, recipe) and run `build_sh3exe_record.py <link folder>` again.
 
+## Community-patch build (branch SH3-Community-Patches)
+
+On the branch `SH3-Community-Patches` the community patches (H.sie V16B1, Stiebler 4C, Tycho v3 and the
+GWX team's edits, re-implemented in our source; [docs/community-patches/](community-patches/PLAN.md)) are
+built into a second exe:
+
+```
+python re\tools\build_cp.py OUT --icon sh3.ico [--jobs 2] [--no-gwx-compat] [--no-laa]
+```
+
+1. It first runs the byte-identical build above into `OUT\ref` (objects in `OUT\tus`) and checks its
+   SHA-256: without `CP_ENABLED` every community-patch change compiles away, so the branch's sources still
+   give the reference `sh3.exe`.
+2. It compiles every TU again with `CP_ENABLED` (and `CP_GWX_COMPAT`, see below) into `OUT\tus_cp`, plus
+   the community-patch sources (`src\...\CommunityPatches\`, which the byte-identical build never sees).
+3. It links `OUT\sh3.exe` with the same recipe and `/ORDER` file. A function or data unit the patches
+   change, and all new code and data, go to sections behind the original ones (`.gwx`, `.cptext`,
+   `.cprdata`, `.cpdata`); a filler of the original size (a `jmp` to the moved function) keeps everything
+   else at its original address. The script checks that every symbol of `OUT\ref\sh3.map` that was not
+   moved is at the same address and that the import table is unchanged. Its report is
+   `OUT\cp_report.json`.
+4. `python re\tools\check_cp_compat.py OUT` checks the addresses GWX's patched plugins use (below).
+
+`OUT\communitypatches.ini` is a copy of `dist\communitypatches.ini` (GWX's settings, every key with a
+comment). Copy it next to the exe. Without the file the exe is the vanilla game.
+
+Switches: `--no-laa` builds without `/LARGEADDRESSAWARE` (H.sie's "4GB patch", which GWX has; it is a PE
+header flag, so it is a build-time choice and not an ini key). `--no-gwx-compat` builds without the GWX
+compatibility block. `--reuse-cp` reuses the member objects in `OUT\tus_cp` (only when iterating on the
+link; the community-patch sources are always recompiled).
+
+**Plugins (temporary).** For now the exe expects **GWX's patched plugins** (SH3Sim.act, EnvSim.act,
+CameraBehavior.act, SH3Collisions.act, SH3Sound.act, FileManager.dll) for the features that live in them.
+They read and write sh3.exe at fixed addresses: the block 0x63c000-0x63ffff of H.sie's exe, and exe
+globals and one code address. The community-patch exe provides that block (filled from
+`communitypatches.ini` at start-up) and keeps those addresses. This compatibility layer is a temporary
+bodge: once our own rebuilt plugins implement these features with a real interface, it goes away
+(docs/community-patches/PLAN.md, "Temporary GWX-DLL compatibility and the native-DLL plan").
+
+| exe options | plugins | result |
+|---|---|---|
+| off (no `communitypatches.ini`, or `[General] Enabled=0`) | Steam 1.4b | vanilla 1.4b |
+| on | GWX's | GWX |
+| on | Steam 1.4b | the exe-side features; the plugin-side ones (night vision, weather, collision damage, battery, ship speed, asdic, reload halves, wolfpack sensor, speech, user folder) are absent. Safe: nothing in the exe needs a patched plugin. |
+| off | GWX's | not a vanilla setup: GWX's plugins contain unswitched changes of their own (Stiebler's weather and ship-speed changes, H.sie's battery drain and random first weather period, FileManager's `KC` user folder) |
+
 ## Troubleshooting
 
 * **"not found in <folder>: ..."**: a download is missing or is a different build. Compare its size and

@@ -88,7 +88,7 @@ file / function at the main hook (MATCH unless marked **DIFF**); section = where
 | hsie.pistol_switch_all_tubes | Torpedo Pistol Switch BugFix | active (no switch) | exe | SubCmd::ExecuteCmd -> CTDC::SetTorpedoFlag | H.sie A |
 | hsie.version_string | (version "v 1.6B1" in the main menu) | active | exe | SH3/Pages/PageMain.cpp CPageMain::SaveScrollOrigin | H.sie A |
 | hsie.large_address_aware | 4GB-Patch (selector) | set | build (link flag) | - | GWX / headers |
-| hsie.act_ini_loader | hsie.ini parameters | active | hsie.act | new loader (communitypatches.ini) | DLL |
+| hsie.act_ini_loader | hsie.ini parameters | active | hsie.act | new loader (communitypatches.ini): **implemented** (WP1, CommunityPatches/CommunityPatches.cpp + GwxCompat.cpp; hsie.act skipped) | DLL |
 | helpers | per_second_gate, dispatcher, weather_snapshot (CGameSim::IsInRange rewrite), state_init (LoadScene), report, day_number, random, range_round, marker_units, savegame_store, telegraph_cap, sh3sim_base | - | exe (+SH3Sim) | game/scene.cpp etc. | H.sie A, B, C, DLL |
 
 ### Stiebler 4C (sh3.exe layer 2a, plus EnvSim, SH3Sim, SH3Sound parts)

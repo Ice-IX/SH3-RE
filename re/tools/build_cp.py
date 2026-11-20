@@ -15,7 +15,10 @@ the original ones.
     OUT\tus_cp, plus the community-patch TUs (src\...\CommunityPatches\*.cpp, image "sh3exe_cp")
  3. per member: an object identical to the vanilla one is used as it is.  Otherwise (cp_object):
       * a COMDAT that is new, or whose bytes / relocations differ, moves to a community-patch section
-        (.text* -> .cptext, .rdata -> .cprdata, .data -> .cpdata, .bss -> .cpbss);
+        (.text* -> .cptext, .rdata -> .cprdata, .data / .bss -> .cpdata; all initialised-data sections,
+        .cptext executable, so that link places them behind the original ones: to_cp_section);
+      * the object keeps the vanilla object's order of undefined externals (keep_undefined_order: that
+        order is the import table's);
       * in its old place a filler COMDAT of the vanilla size and alignment keeps the layout: code = `jmp`
         to the moved function + int3 padding, data = zeros; the order file names the filler instead;
       * a new COMDAT that another vanilla object defines, or that the order file names, stays where it is
@@ -25,9 +28,10 @@ the original ones.
     The community-patch TUs' sections all get the community-patch names, except .gwx (GwxCompat.cpp).
  4. the link of build_sh3exe.py (same objects, libraries, thunks, filler, resources, /ORDER with the
     fillers) plus one library of the community-patch objects at the end, /LARGEADDRESSAWARE (H.sie's
-    "4GB patch", a PE header flag; --no-laa leaves it out) and, with the GWX compatibility block, an
-    uninitialised section .gwxpad sized so that .gwx lands at VA 0x63c000 (two link passes).  No post-link
-    steps (the timestamp and Rich block are link's).
+    "4GB patch", a PE header flag; --no-laa leaves it out) and, with the GWX compatibility block
+    (TEMPORARY, see GwxCompat.h), a first input object with zeros in .gwx$a sized so that g_gwxBlock
+    (.gwx$b) lands at VA 0x63c000 (two link passes).  No post-link steps (timestamp and Rich block are
+    link's).  Without the block (--no-gwx-compat) the GWX-patched plugins must not be used.
  5. checks: every symbol of the reference map that is not a moved function lies at the same address; the
     import table is the reference's; .gwx at 0x63c000 (GWX compatibility).  Writes OUT\sh3.exe, sh3.map,
     link.log, cp_report.json.
@@ -59,6 +63,17 @@ FILLER_TAG = '$cpfill'
 CP_NAMES = (('.text', '.cptext'), ('.rdata', '.cprdata'), ('.data', '.cpdata'), ('.bss', '.cpdata'))
 KEEP_NAMES = ('.drectve', '.gwx$b')
 GWX_SYMBOL = '?g_gwxBlock@@3UGwxBlock@@A'
+# TEMPORARY (GWX-DLL compatibility): code addresses a GWX DLL compares with return addresses on the stack
+# (INVENTORY "The exe<->DLL interface").  When the community patches change the function, its filler keeps
+# the call instruction at the address, followed by `ret`, under the symbol given; the changed function
+# makes that call through the symbol (an __asm call with the original's registers / arguments), so the
+# return address the DLL sees is unchanged.  {function COFF name: [{va, length, symbol}]}
+KEPT_SITES = {
+    '?Action@CGameSim@@UAEXM@Z': [
+        # SH3Collisions.act (H.sie collision damage) compares [esp+0x1c0] with 0x4d741f, the return address
+        # of `call [eax+0x24]` = m_818->Action(dt) (ecx = m_818, the float dt pushed)
+        {'va': '0x4d741c', 'length': 3, 'symbol': '_cp_gwx_SceneActionCall'}],
+}
 
 
 def log(msg):
@@ -200,7 +215,7 @@ def rename_section(o, sec, new):
 def to_cp_section(o, sec):
     """Move a section to its community-patch section.  link 7.10 orders the image's sections: code
     sections first, then uninitialised ones, then .rdata / .data, then the other initialised ones by first
-    appearance, .rsrc last (re/docs/community-patches-build.md).  A new code or .bss section would land in
+    appearance, .rsrc last (probed with toy objects; docs/community-patches/PLAN.md section 1).  A new code or .bss section would land in
     front of .rdata and move it, so the CP sections are all initialised data: code keeps execute
     permission (IMAGE_SCN_MEM_EXECUTE) without the CNT_CODE flag, .bss becomes zero-filled .cpdata.
     Returns False when the section has no community-patch name."""
@@ -276,7 +291,7 @@ def order_name(sym, sec, member):
     return sym.name
 
 
-def cp_object(member, a_path, b_path, objdir, ordered, base_defined):
+def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=None):
     """The linked object of a member whose CP compile differs from the vanilla one (module doc, step 3).
     Returns (path, {order name: filler name}, report dict)."""
     import coff
@@ -368,6 +383,19 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined):
             target = lead_b.get(sb[key].index)
             sec.data[0] = 0xe9                         # jmp rel32 to the moved function
             sec.relocs.append(coff.Reloc(1, target, 0x14))   # IMAGE_REL_I386_REL32
+        for site in KEPT_SITES.get(cname, ()):
+            # TEMPORARY (GWX-DLL compatibility): an instruction whose return address a GWX DLL compares
+            # stays at its address inside the filler, followed by `ret`; the moved function calls it
+            va = int(site['va'], 16)
+            fva = (ref_map or {}).get(cname, (None,))[0]
+            off = va - fva if fva is not None else -1
+            n = site['length']
+            if not 5 <= off <= old.size - n - 1 or any(off - 4 < r.offset < off + n for r in old.relocs):
+                errors.append('%s: kept site %#x does not fit the filler of %s' % (member, va, cname))
+                continue
+            sec.data[off:off + n] = old.data[off:off + n]
+            sec.data[off + n] = 0xc3
+            b.add_symbol(site['symbol'], off, sec.index, coff.SYM_CLASS_EXTERNAL, 0x20)
         fillers[oname] = forder
         includes.append(fname)
     if includes:
@@ -524,6 +552,7 @@ def main(argv):
         o = CoffObject.load(buildtus.obj_path(cpp))
         base_defined.update(s.name for s in o.symbols if s.secnum > 0 and s.sclass == coff.SYM_CLASS_EXTERNAL)
     ordered = set(x.strip() for x in open(os.path.join(DATA, 'sh3.order')) if x.strip())
+    ref_map = read_map(os.path.join(ref, 'sh3.map'))
     report = {'defines': defines, 'reference_sha256': ref_hash, 'members': {}}
     fillers = {}
     objs = {}
@@ -532,7 +561,7 @@ def main(argv):
         if coffhash(a) == coffhash(b):
             objs[m] = a
             continue
-        objs[m], fl, rep = cp_object(m, a, b, objdir, ordered, base_defined)
+        objs[m], fl, rep = cp_object(m, a, b, objdir, ordered, base_defined, ref_map)
         if rep is None:
             continue
         fillers.update(fl)
@@ -578,8 +607,7 @@ def main(argv):
             x = x.strip()
             if x:
                 f.write(fillers.get(x, x) + '\n')
-    # CP_GetStartup must be pulled: WinMain references it through the hook; the library is searched last
-    flags = list(recipe['link_flags']) + ['/ORDER:@' + order]
+    flags =list(recipe['link_flags']) + ['/ORDER:@' + order]
     if laa:
         flags.append('/LARGEADDRESSAWARE')
 
