@@ -51,6 +51,13 @@ int NeedlessElementOf(bool shown, int vanilla)
     return shown ? vanilla : 0;
 }
 
+// Tycho: upgrade-page "none" string id (UpgradeNoneStringId).  Not a patch bug: a guard against an ini value
+// the language's menu file does not have (GetString returns NULL past the file's last id).
+int StringIdOf(int id, bool exists, int vanilla)
+{
+    return exists ? id : vanilla;
+}
+
 // Tycho: Kriegsmarine grid line colours.  sh3.exe keeps them in g_MapGrid (a statically initialised
 // table, written by nothing else but CMapGrid::Draw's bitmap-export branch, which restores them); the CP
 // build writes the options into the table at each CMapGrid::Draw, which gives the same colours.

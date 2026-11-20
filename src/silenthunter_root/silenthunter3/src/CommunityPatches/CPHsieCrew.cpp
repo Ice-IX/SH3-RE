@@ -34,6 +34,8 @@ class SH3Commands                           // sh3commands/SH3Commands.h (only t
 public:
     static InOutCmd* s_pCmdList;            // 0x6307bc
 };
+class CMenuStrings { public: virtual char* GetString(int i); };   // menubase/menuruntime.h
+extern CMenuStrings g_MenuStrings;          // 0x566058 (menubase.cpp)
 class MenuCmd                               // sh3commands/InOutCmd/MenuCmd.h (only the member used here)
 {
 public:
@@ -285,10 +287,15 @@ void UTankerContinueMission()
 // ===================================================================== final page heading (WP7's text)
 // stiebler.surrender changes the final page's heading (menu string 584); the item keeps a text pointer, so
 // the text the game set (the vanilla one) is remembered and WP7's choice shown in its place.
+// (While our text is shown, the vanilla one is taken afresh as menu string 584, the item's text from
+// CreateMenuTextOrange: a pointer kept from an earlier patrol end would dangle after a language change,
+// which reloads the menu strings and remaps only the items that show one of them.)
 const char* FinalHeadingText(const char* current)
 {
     if (!s_headingVanilla || current != s_headingShown)
         s_headingVanilla = current;
+    else if (const char* fresh = g_MenuStrings.GetString(584))
+        s_headingVanilla = fresh;
     s_headingShown = SurrenderFinalText(584, s_headingVanilla);
     return s_headingShown;
 }

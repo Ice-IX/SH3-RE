@@ -92,6 +92,7 @@ static void TestPure()
     CHECK(PaperColorOf(0xff) == 0xffffffff);
     CHECK(RhombFactorOf(true) == 1.0f && RhombFactorOf(false) == 100000.0f);
     CHECK(NeedlessElementOf(true, 4) == 4 && NeedlessElementOf(false, 4) == 0);
+    CHECK(StringIdOf(4200, true, 0x1004) == 4200 && StringIdOf(65000, false, 0x1004) == 0x1004);
 
     char buf[128];
     static const int v[6] = { 59, 690, 250, 690, 550, 690 };

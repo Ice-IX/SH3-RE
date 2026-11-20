@@ -26,6 +26,8 @@ namespace tycho
     // gwx.screenshot_folder: folder + name format, '%' in the folder doubled; false (out = the format
     // alone) if the folder is empty or the result would not leave room for the formatted name
     bool ScreenshotFormatOf(const char* folder, const char* format, char* out, int size, int nameRoom);
+    // a menu string id from the ini: the id if the menu file has that string, else the vanilla id
+    int StringIdOf(int id, bool exists, int vanilla);
 
     // the g_cp forms the hosts call
     unsigned PaperColor(int view);                      // 0 = nav map, 1 = attack map
@@ -33,11 +35,15 @@ namespace tycho
     void GridLineColors(unsigned int* colors);          // CMapGrid::m_colors[0..3] from GridLineColors
     const char* LoadingPathDefault(const char* vanilla);
     const char* ScreenshotFormat(const char* vanilla);  // creates the folder (once per call; _mkdir)
+    int StringId(int id, int vanilla);                  // StringIdOf with the game's menu strings (CPTychoGame.cpp)
 }
 }
 
 // A literal of Tycho's map: the option (g_cp.tycho.<field>); `vanilla` documents the original literal.
 #define CP_TYCHO(field, vanilla)                (g_cp.tycho.field)
+// A menu string id of Tycho's patch (the upgrade page's "none" entry): the option if the language's menu file
+// has that string, else the vanilla id (an id past the file's end would give a NULL text and crash AddItem).
+#define CP_TYCHO_STRING_ID(field, vanilla)      cp::tycho::StringId(g_cp.tycho.field, vanilla)
 // Tycho: map paper opacity (AddMask's colour 0xffffff80 = push -0x80); view 0 = nav map, 1 = attack map.
 #define CP_TYCHO_PAPER(view, vanilla)           ((int)cp::tycho::PaperColor(view))
 // Tycho: ruler scale rhombs off = the step factor 1.0 of `dx / d` becomes 100000.0.
