@@ -68,7 +68,60 @@ def func_eq_entries(image):
     return {k.lower().zfill(8): v for k, v in json.load(open(path)).items() if not k.startswith('_')}
 
 
+def image_counts(image):
+    """Counts of one image's counted reports BY ADDRESS (s1a, 2026-11-21): several annotations of one
+    address (ICF folds, e.g. MessageNet's 124 annotations at 111 addresses) count once, as a MATCH if any
+    of them matches.  {'annotations', 'functions' (addresses), 'match', 'diff', 'missing', 'stub' (STUB
+    annotations), 'func_eq' (DIFF addresses recorded in data/func_eq/<image>.json), 'match_bytes'}."""
+    by_addr, sizes = {}, {}
+    ann = stub = 0
+    for p, rep in select_reports(image):
+        for f in rep['functions']:
+            ann += 1
+            if f.get('kind') == 'STUB':
+                stub += 1
+            a = (f.get('address') or '').lower().zfill(8)
+            st = f.get('status')
+            if a not in by_addr or (st == 'MATCH' and by_addr[a] != 'MATCH'):
+                by_addr[a] = st
+                sizes[a] = f.get('size') or 0
+    feq = func_eq_entries(image)
+    return {'annotations': ann, 'functions': len(by_addr),
+            'match': sum(1 for s in by_addr.values() if s == 'MATCH'),
+            'diff': sum(1 for s in by_addr.values() if s not in ('MATCH', 'MISSING')),
+            'missing': sum(1 for s in by_addr.values() if s == 'MISSING'), 'stub': stub,
+            'func_eq': sum(1 for a, s in by_addr.items() if s != 'MATCH' and a in feq),
+            'match_bytes': sum(sizes[a] for a, s in by_addr.items() if s == 'MATCH')}
+
+
+def all_images():
+    """The re/progress image directories that hold match reports."""
+    return sorted(d for d in os.listdir(PROGRESS) if os.path.isdir(os.path.join(PROGRESS, d)) and
+                  select_reports(d))
+
+
+def main_all():
+    """progress.py --all: one line per image, counted by address (image_counts)."""
+    print('%-16s %6s %6s %6s %8s %6s %7s %5s %s' % ('image', 'annot', 'addr', 'MATCH', 'FUNC-EQ', 'DIFF',
+                                                    'MISSING', 'STUB', 'MATCH+FUNC-EQ'))
+    tot = dict.fromkeys(('annotations', 'functions', 'match', 'func_eq', 'diff', 'missing', 'stub'), 0)
+    for im in all_images():
+        c = image_counts(im)
+        for k in tot:
+            tot[k] += c[k]
+        print('%-16s %6d %6d %6d %8d %6d %7d %5d %d/%d' % (
+            im, c['annotations'], c['functions'], c['match'], c['func_eq'], c['diff'] - c['func_eq'],
+            c['missing'], c['stub'], c['match'] + c['func_eq'], c['functions']))
+    print('%-16s %6d %6d %6d %8d %6d %7d %5d %d/%d' % (
+        'ALL', tot['annotations'], tot['functions'], tot['match'], tot['func_eq'], tot['diff'] - tot['func_eq'],
+        tot['missing'], tot['stub'], tot['match'] + tot['func_eq'], tot['functions']))
+    print('(DIFF = DIFF addresses not recorded FUNC-EQ; STUB = STUB annotations, counted in their status)')
+    return 0
+
+
 def main(argv):
+    if argv and argv[0] == '--all':
+        return main_all()
     image = argv[0] if argv else 'sh3exe'
     total = matched = size_ok = 0
     seen = {}
@@ -112,6 +165,11 @@ def main(argv):
     for tu, m, n, b, e in rows:
         print('%-60s %4d/%-4d matched  (%d bytes)%s' % (tu, m, n, b, ('  +%d FUNC-EQ' % e) if e else ''))
     print('TOTAL %d/%d annotated functions match, %d bytes of code verified' % (matched, total, size_ok))
+    ic = image_counts(image)
+    if ic['functions'] != total:
+        # several annotations of one address (ICF folds): counted once (s1a, 2026-11-21)
+        print('  by address: %d/%d functions match (%d annotations of %d addresses)' % (
+            ic['match'], ic['functions'], total, ic['functions']))
     if feq:
         # FUNC-EQ (2026-11-20): DIFF functions recorded as functionally equal; not MATCH
         print('FUNC-EQ %d of the %d DIFF functions (%d bytes) are recorded as functionally equal '

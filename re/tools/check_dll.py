@@ -52,6 +52,21 @@ ALLOWED_NEW_EXPORTS = {
     },
 }
 
+# Deliberate import differences, per image: 'dll!name' the original calls that our build does not import,
+# -> why that is the same behaviour.  Every other missing import that the original's code refers to fails.
+# (Phantom imports, which no code refers to, are reported and never fail: see check().)
+ALLOWED_MISSING_IMPORTS = {
+    'sh3collisions': {
+        # the original calls MSVCP71's basic_string<char>::c_str in six STL instantiations (the copy
+        # constructors of logic_error / length_error / out_of_range, vector<SZoneEffect>::_Xlen, the
+        # map<int,int> _Tree::_Insert / erase error paths), as objects that saw <string> through a
+        # precompiled header do (Utils, StateMachineCtl); our TUs compile without a PCH and inline c_str,
+        # which returns the same pointer (the string's buffer or its SSO array).  s1a, 2026-11-21.
+        'msvcp71.dll!?c_str@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEPBDXZ':
+            'c_str inlined by our compile (no PCH), the same value',
+    },
+}
+
 
 class PE:
     """Read-only view of one image: sections, exports, imports, relocations, a name table."""
@@ -90,6 +105,47 @@ class PE:
             self.names.setdefault(va, set()).add(n)
         self._sorted = None
         pe.close()
+
+    def code_data_refs(self):
+        """{va}: the vftable starts the code stores: the relocated immediates of `mov dword ptr [mem],
+        imm32` (C7 /0) instructions, which is how a constructor / destructor sets a vptr.  (Any other
+        relocated operand may point into a table: a loop's end pointer, a folded constant.)"""
+        if getattr(self, '_cdr', None) is None:
+            out = set()
+            for r in self.relocs:
+                if not self.is_code(r):
+                    continue
+                for k in (2, 3, 4, 6, 7):
+                    b = self.read(r - k, k)
+                    if not b or b[0] != 0xc7 or len(b) < 2 or (b[1] >> 3) & 7:
+                        continue
+                    mod, rm = b[1] >> 6, b[1] & 7
+                    if mod == 3:
+                        continue
+                    n = 2 + (1 if rm == 4 else 0)
+                    if mod == 1:
+                        n += 1
+                    elif mod == 2 or (mod == 0 and (rm == 5 or (rm == 4 and len(b) > 2 and b[2] & 7 == 5))):
+                        n += 4
+                    if n == k:
+                        v = self.u32(r)
+                        if v is not None and not self.is_code(v):
+                            out.add(v)
+                        break
+            self._cdr = out
+        return self._cdr
+
+    def referenced_imports(self):
+        """{'dll!name'} of the imports whose IAT slot some relocated dword of the image points to (a call
+        [slot], an import thunk's jmp [slot], a data import's load)."""
+        if getattr(self, '_refimp', None) is None:
+            out = set()
+            for r in self.relocs:
+                v = self.u32(r)
+                if v in self.iat:
+                    out.add(self.iat[v])
+            self._refimp = out
+        return self._refimp
 
     def add_name(self, va, name):
         self.names.setdefault(va, set()).add(name)
@@ -195,17 +251,71 @@ def name_original(img, image):
 
 
 def vft_slots(img, va):
-    """[slot target va] of the vftable at va: code pointers up to the next named address."""
+    """[slot target va] of the vftable at va: code pointers up to the next named address or the next
+    address code refers to (the start of the next vftable, which a constructor stores: the original names
+    only its exported vftables, so without this an unexported neighbour would count as more slots)."""
     stop = img.next_named(va)
+    refs = img.code_data_refs()
     out = []
     a = va
     while stop is None or a < stop:
+        if a != va and a in refs:
+            break
         t = img.u32(a)
         if t is None or a not in img.relocs or not img.is_code(t):
             break
         out.append(t)
         a += 4
     return out
+
+
+def same_code(A, ta, B, tb, limit=0x800):
+    """True when the function at ta (A) and at tb (B) are the same instructions: equal bytes except
+    relocated operands and rel32 call / jmp targets, which must name the same function or datum where
+    both sides have a name (else they are accepted).  The extent is ours (B's next named address).
+    Names the original's compiler-generated functions (??_E vector deleting destructors, thunks) that no
+    report binds, for the vftable comparison (s1a, 2026-11-21)."""
+    import capstone
+    nxt = B.next_named(tb)
+    n = min((nxt - tb) if nxt else limit, limit)
+    ca, cb = A.read(ta, n), B.read(tb, n)
+    if not ca or not cb:
+        return False
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    ia, ib = list(md.disasm(ca, ta)), list(md.disasm(cb, tb))
+    # trailing padding of ours is not code
+    while ib and ib[-1].mnemonic in ('int3', 'nop'):
+        ib.pop()
+    if not ib or len(ia) < len(ib):
+        return False
+    for x, y in zip(ia, ib):
+        if x.size != y.size or x.mnemonic != y.mnemonic:
+            return False
+        bx, by = bytearray(x.bytes), bytearray(y.bytes)
+        for i in range(x.size):
+            if x.address + i in A.relocs or y.address + i in B.relocs:
+                ra, rb = x.address + i in A.relocs, y.address + i in B.relocs
+                if ra != rb:
+                    return False
+                va_, vb_ = A.u32(x.address + i), B.u32(y.address + i)
+                na = {'imp:' + A.iat[va_]} if va_ in A.iat else A.identity(va_)
+                nb = {'imp:' + B.iat[vb_]} if vb_ in B.iat else B.identity(vb_)
+                if na and nb and not (set(na) & set(nb)):
+                    return False
+                bx[i:i + 4] = by[i:i + 4] = b'\0\0\0\0'
+        if (x.mnemonic == 'call' or x.mnemonic.startswith('j')) and re.fullmatch(r'0x[0-9a-f]+', x.op_str):
+            t1, t2 = int(x.op_str, 16), int(y.op_str, 16)
+            if ta <= t1 < ta + n and tb <= t2 < tb + n:
+                if t1 - ta != t2 - tb:
+                    return False
+            else:
+                na, nb = A.identity(t1), B.identity(t2)
+                if na and nb and not (na & nb):
+                    return False
+            continue
+        if bytes(bx) != bytes(by):
+            return False
+    return True
 
 
 def check(original, new, new_map=None, image=None, verbose=False):
@@ -262,17 +372,34 @@ def check(original, new, new_map=None, image=None, verbose=False):
         if A.is_code(ea[n][1]) != B.is_code(eb[n][1]):
             fails.append('export %s: code/data kind differs' % n)
 
-    # imports
+    # imports.  A phantom import (an IAT slot no relocated operand of the image refers to: the original's
+    # import of a name only discarded code referenced, e.g. a COMDAT /OPT:REF dropped) has no function:
+    # missing on our side, or extra on our side, it is reported, not failed (s1a, 2026-11-21).
     counts['imports'] = (sum(len(v) for v in A.imports.values()), sum(len(v) for v in B.imports.values()))
+    ref_a, ref_b = A.referenced_imports(), B.referenced_imports()
+    nph = [0, 0]
     for dll in sorted(set(A.imports) | set(B.imports)):
         x, y = A.imports.get(dll, set()), B.imports.get(dll, set())
         for n in sorted(x - y):
-            fails.append('import missing: %s!%s' % (dll, n))
+            why = ALLOWED_MISSING_IMPORTS.get(image or '', {}).get('%s!%s' % (dll, n))
+            if why:
+                info.append('import missing: %s!%s (allowed: %s)' % (dll, n, why))
+            elif '%s!%s' % (dll, n) in ref_a:
+                fails.append('import missing: %s!%s' % (dll, n))
+            else:
+                nph[0] += 1
+                info.append('import missing: %s!%s (a phantom import of the original: no code refers to it)' % (
+                    dll, n))
         for n in sorted(y - x):
-            fails.append('import extra: %s!%s' % (dll, n))
+            if '%s!%s' % (dll, n) in ref_b:
+                fails.append('import extra: %s!%s' % (dll, n))
+            else:
+                nph[1] += 1
+                info.append('import extra: %s!%s (a phantom import of ours: no code refers to it)' % (dll, n))
+    counts['phantom_imports'] = tuple(nph)
 
     # vftables and exported data
-    nvft = nslots = ndata = ndbytes = 0
+    nvft = nslots = ndata = ndbytes = nbycode = 0
     for n in sorted(set(ea) & set(eb)):
         va, vb = ea[n][1], eb[n][1]
         if A.is_code(va):
@@ -285,9 +412,14 @@ def check(original, new, new_map=None, image=None, verbose=False):
             for i, (ta, tb) in enumerate(zip(xa, xb)):
                 nslots += 1
                 ia, ib = A.identity(ta), B.identity(tb)
-                if not ia:
-                    fails.append('vftable %s slot %d: original target 0x%08x has no known name (new: %s)' % (
-                        n, i, ta, ', '.join(sorted(ib)) or '?'))
+                if not ia and same_code(A, ta, B, tb):
+                    # an unnamed compiler-generated function (??_E, a thunk): the same instructions
+                    nbycode += 1
+                    info.append('vftable %s slot %d: original 0x%08x unnamed, the same code as our %s' % (
+                        n, i, ta, ', '.join(sorted(ib)) or '0x%08x' % tb))
+                elif not ia:
+                    fails.append('vftable %s slot %d: original target 0x%08x has no known name and other code '
+                                 'than ours (new: %s)' % (n, i, ta, ', '.join(sorted(ib)) or '?'))
                 elif not ia & ib:
                     fails.append('vftable %s slot %d: original %s, new %s' % (
                         n, i, ', '.join(sorted(ia)), ', '.join(sorted(ib)) or '0x%08x' % tb))
@@ -333,10 +465,11 @@ def check(original, new, new_map=None, image=None, verbose=False):
                                                         ' (+%d more)' % (len(bad) - 4) if len(bad) > 4 else ''))
     counts['vftables'] = nvft
     counts['vftable_slots'] = nslots
+    counts['vftable_slots_by_code'] = nbycode
     counts['data_items'] = ndata
     counts['data_bytes'] = ndbytes
     return {'original': original, 'new': new, 'failures': fails, 'info': info if verbose else
-            [i for i in info if i.startswith(('section', 'export '))], 'counts': counts}
+            [i for i in info if i.startswith(('section', 'export ', 'import '))], 'counts': counts}
 
 
 def print_result(res, out=sys.stdout):
@@ -346,6 +479,9 @@ def print_result(res, out=sys.stdout):
               '(%d bytes); %d names for the original\n' % (
                   c['exports'][0], c['exports'][1], c['imports'][0], c['imports'][1], c['vftables'],
                   c['vftable_slots'], c['data_items'], c['data_bytes'], c['original_names']))
+    if any(c.get('phantom_imports') or ()):
+        out.write('  phantom imports (no code refers to them): %d of the original\'s missing here, %d of ours '
+                  'extra\n' % tuple(c['phantom_imports']))
     if c.get('allowed_new_exports'):
         out.write('  %d allowed new export(s) (ALLOWED_NEW_EXPORTS)\n' % c['allowed_new_exports'])
     for line in res['info']:

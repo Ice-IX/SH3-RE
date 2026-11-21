@@ -1,8 +1,16 @@
 # The other game DLLs and plugins: status for a functional from-source build
 
-State of 2026-11-20 (assessment only). Goal as for Kernel ([KERNEL_ASSESSMENT.md](KERNEL_ASSESSMENT.md)):
+State of 2026-11-20 (assessment), updated 2026-11-21 by package s1a (stage 1 phase A: the generic build,
+check and emulation tooling; sections "Functional from-source builds", "Phase B work packages" and "x86_64
+audit list" below). Goal as for Kernel ([KERNEL_ASSESSMENT.md](KERNEL_ASSESSMENT.md)):
 each image built from source alone, functionally identical (exports, behaviour, data formats, interfaces),
 not necessarily byte-identical.
+
+**Short version (2026-11-21):** `python re\tools\build_all_dlls.py OUT` builds **24 of the 27 images from
+source alone, every one links with 0 unresolved symbols and passes check_dll.py** (exports + ordinals,
+imports, exported vftables slot by slot, exported data, sections, base). Not buildable yet: Sound.act
+(third-party Vorbis / mpglib / wave-reader code, Q10 b), Multiplayer.act (ubi.com SDK, Q10 c), Intro.dll
+(not started). The work left is the review of 665 DIFF functions (FUNC-EQ) and those three images.
 
 ## How to read the table
 
@@ -68,6 +76,153 @@ not necessarily byte-identical.
 > SH3Collisions applies `CollisionDamageFactor` in ColisionableObject::HitDamage (type 3, the player's
 > ColisionableObject). This needs no stack fingerprint. It also covers what H.sie's test misses: grounding
 > (OnImpact) and the zone damage. Then the filler, KEPT_SITES' `jmp back` and CPGwxSceneAction.cpp go.
+
+(The table above is the 2026-11-20 assessment; its "pure-source link" column is the byte-level layouts'
+residue. The functional builds are in the next section. Fresh counts by address: `progress.py --all`;
+they equal the table except SH3Controllers 575 annotations at 573 addresses and sh3.exe 3,970 at 3,955.)
+
+## Functional from-source builds (s1a, 2026-11-21)
+
+### Tools
+
+* **`re/tools/build_dll.py IMAGE OUT [--jobs N] [--audit] [--no-check] [--original DLL] [--keep-objs]
+  [--implib-dir DIR] [--no-gwx-collision]`**: one generic build for every image (`--list` prints the
+  recipes). The recipes are data in **`re/tools/dll_recipes.py`**: TUs in link order, /GL TUs (Kernel,
+  SH3Sim: compiled as ltcgmatch does, linked /LTCG), precompiled headers (/Yc first, then the /Yu users),
+  per-TU defines (SimData's Placeholder.cpp three times), resource scripts (Utils.rc), libraries, extra
+  link flags, the module-name .def, the original to check against, and `missing`. They follow the
+  from-source layouts (`re/layouts/<image>_src.py`, else `<image>.py`) minus every byte-identity device
+  (Q6): no blob, no POST, no hint-patched import library, no import-order / phantom-stub / ballast object,
+  no filler, no LateLib. The FITTED `Placeholder*.cpp` TUs stay: they are source (dead code /OPT:REF drops)
+  and reproduce the original's import set. Libraries: `dll:X` = the import library of **our** build of X
+  (`--implib-dir`, else X is built first into `OUT\deps\<image>`); MSVCP71 from the committed name data
+  (`implibdata.py`, the toolkit has no msvcprt.lib); binkw32.lib from RAD's DLL's export names (third party,
+  read as data); everything else the toolkit's / SDKs' libraries as shipped. Exit 0 built + check passed,
+  1 check failed, 2 compile / link failed, **3 not buildable from source yet**: the recipe's `missing` list
+  plus the names a trial link (`/FORCE:UNRESOLVED`, deleted afterwards) leaves undefined.
+* **`build_kernel.py`** is now `build_dll.py kernel` (same command line, same library names; build.ps1,
+  test_build_kernel and the K* harnesses unchanged). Check: the Kernel build of build_dll.py and build
+  `kernel_msaa3` (old build_kernel.py, same sources): `kmsaa/fncmp.py` **672 common functions, 0 differ**;
+  check PASS, the GWX collision check PASS (filler 0xd0, sObject::Action at 0x1000e7e0).
+* **`re/tools/build_all_dlls.py OUT [--only A,B] [--jobs N]`**: every recipe in dependency order (each
+  image links the import libraries of the ones before it), check_dll on each, a table (image, built,
+  check, MATCH / FUNC-EQ / DIFF, what blocks it), `OUT\summary.json`. Not wired into build.ps1 yet (when
+  all pass and the user wants the DLLs in the public build).
+* **`check_dll.py`**, generic rules added: an unnamed slot target of the original (compiler-generated
+  `??_E` vector deleting destructors, which no report binds) is compared **by its code** (same
+  instructions; relocated operands / call targets by name where both sides have one); a vftable's slot run
+  also ends at the next address a `mov dword ptr [mem], imm32` stores (the next vftable: the original names
+  only exported ones); a **phantom import** (an IAT slot no relocated operand refers to) missing or extra is
+  reported, not failed; per-image allow-lists `ALLOWED_NEW_EXPORTS` (Kernel MSAA) and
+  `ALLOWED_MISSING_IMPORTS` (SH3Collisions: MSVCP71's `basic_string::c_str`, which the original's PCH
+  objects call in six STL error paths and our non-PCH compile inlines).
+* **`emucheck.py`** for any image (`--image`, original from the recipe, `--new` = our build); import pops
+  from our builds of the other game DLLs (`--dlls`, default build_all_dlls' OUT) and from the SDK import
+  libraries' decorated symbols; the generic harness options of K1-K4 / kmsaa folded in: `--follow SYM`,
+  `--set NAME[+OFF]=V`, `--name`, `--pair-statics`, `--mem`, `--reg`, `--ret-of`, `--code`, `--com
+  TARGET=IFACE` (fake SDK COM object, methods named `IFACE::Method` with the header's pops, e.g.
+  `--com ret:imp:d3d9.dll!Direct3DCreate9=IDirect3D9`, `--com pD3DDevice=IDirect3DDevice9`), `--deref N`.
+  The how-to for review packages is in its docstring ("How to use it for a review package"). Smoke runs:
+  BezierWP::Load and its constructor (40 / 40 equal, the constructor's 80 Kernel calls stubbed with pops
+  from our Kernel.dll), CBigFileManager::OpenBigFile (20 / 20), Kernel's k3emu evidence run 1000a320 (30 /
+  30, the k3emu source patch still applies). **First lead for phase B:** FastParticleGenerator::Update
+  (Particles 0x10003930, 30 cases `--args p,i:0:20,f:0:1`): 19 cases DIFFERENT, the original reads one byte
+  at arg0+0x4 + k*0x190 (a per-particle flag) that ours does not read.
+* **`progress.py --all`**: one line per image counted **by address** (several annotations of one address,
+  ICF folds, count once); `progress.py IMAGE` adds a "by address" line where they differ. Per-image FUNC-EQ
+  files `re/tools/data/func_eq/<image>.json` are read for every image (only kernel.json exists so far);
+  `emucheck.py --record --image X` writes X's. Stale reports: none left except the 7 plain Kernel reports of
+  /GL TUs, which progress.py already skips (they are sh3match's non-/GL view, not stale TUs; kept).
+* Test: `re/tests/test_build_dll.py` (recipes cover every project .cpp, dependency order, the DrawLib build
+  with Kernel as a built dependency + check, a swapped vftable slot fails, Sound exits 3 with its list).
+
+### Results (`build_all_dlls.py build\s1a\all`, 2026-11-21; by address)
+
+| image | built | check | functions | MATCH | FUNC-EQ | DIFF left | notes |
+|---|---|---|---|---|---|---|---|
+| Kernel.dll | yes | PASS | 574 | 503 | 71 | 0 | done (K0-K7, kfinal) |
+| DrawLib.dll | yes | PASS | 81 | 81 | 0 | 0 | done |
+| property.dll | yes | PASS | 86 | 86 | 0 | 0 | done |
+| StateMachine.dll | yes | PASS | 74 | 74 | 0 | 0 | done (one ??_E slot compared by code) |
+| MessageNet.dll | yes | PASS | 111 | 109 | 0 | 2 | 8 ??_E slots by code |
+| FileManager.dll | yes | PASS | 232 | 230 | 0 | 2 | |
+| Utils.dll | yes | PASS | 201 | 186 | 0 | 15 | `/SECTION:.rsrc,R` (the original's .rsrc is read-only) |
+| SimData.dll | yes | PASS | 747 | 727 | 0 | 20 | 1 STUB (CSimData ctor); 5 ??_E slots by code |
+| MissionEngine.dll | yes | PASS | 21 | 20 | 0 | 1 | |
+| movietex.act | yes | PASS | 31 | 30 | 0 | 1 | |
+| BezierWaypoint.act | yes | PASS | 50 | 48 | 0 | 2 | |
+| anim.act | yes | PASS | 68 | 66 | 0 | 2 | |
+| LipsSync.act | yes | PASS | 132 | 129 | 0 | 3 | |
+| EventCamera.act | yes | PASS | 88 | 84 | 0 | 4 | |
+| CameraManager.act | yes | PASS | 62 | 55 | 0 | 7 | 3 STUB |
+| CameraBehavior.act | yes | PASS | 380 | 373 | 0 | 7 | |
+| StateMachineCtl.act | yes | PASS | 159 | 151 | 0 | 8 | |
+| Particles.act | yes | PASS | 48 | 40 | 0 | 8 | emucheck lead (above) |
+| SH3Sound.act | yes | PASS | 192 | 182 | 0 | 10 | |
+| EffectManagers.act | yes | PASS | 105 | 88 | 0 | 17 | |
+| EnvSim.act | yes | PASS | 318 | 264 | 0 | 54 | |
+| SH3Collisions.act | yes | PASS | 543 | 424 | 0 | 119 | c_str allow-list entry |
+| SH3Controllers.act | yes | PASS | 573 | 533 | 0 | 40 | 1 STUB |
+| SH3Sim.act | yes | PASS | 978 | 715 | 0 | 262 | /LTCG; 1 STUB; the 1 MISSING (SimWriteInt 0x100255b0) is inlined everywhere by LTCG, nothing refers to it |
+| Sound.act | no (exit 3) | - | 229 | 188 | 0 | 41 | missing: the wave reader + mpglib, their constant pool, Ogg Vorbis / vorbisfile + EAX glue, libogg; undefined: `_ov_open_callbacks _ov_info _ov_pcm_total _ov_clear _ov_raw_seek _ov_read _WaveOpenFile _WaveStartDataRead _WaveReadFile _WaveCloseReadFile _decode_header mpstr::InitMP3 / ExitMP3 / DecodeMP3` |
+| Multiplayer.act | no (exit 3) | - | 1,134 | 1,119 | 0 | 15 | missing: the ubi.com SDK, the unwritten GameService\Source functions, 19 STUB; 39 undefined: CGSLobbyRemote (9) and CGSLobbyLan (11) members, GSConfigOpen / Close / GetInt / GetRouter, the PageMode* / CPageNetSession Update, CPageBase::GetC, 9 destructors (SPlayerId, CSessionDesc, CSession, CPageRecord, SPagePlayer, SPageSession, SGameResult), ClientPlayer::SetName, SByteFifo::GetBuffer |
+| Intro.dll | no (exit 3) | - | 0 | 0 | 0 | 0 | the whole DLL |
+| **all** | **24 / 27** | **24 PASS** | 11,172 | 10,435 | 71 | 665 | sh3.exe excluded |
+
+Every built image has the original's import set exactly (the Placeholder TUs carry the phantoms), the same
+exports with the same ordinals and the same exported vftables / data. The check is the interface; the
+behaviour of the 665 DIFF functions is the phase-B review.
+
+## Phase B work packages (review / FUNC-EQ, in parallel on disjoint sources)
+
+Each package owns its images' sources and their `func_eq/<image>.json`, works on `build_all_dlls.py` output
+of its own (private OUT, `--only` its images; dependencies are rebuilt there) and records FUNC-EQ as Kernel
+did (review verdict + emucheck with reads compared, bool coverage, KERNEL_ASSESSMENT.md sections 9.3 / 10).
+**Shared headers** (owner in brackets; a change must be code-neutral for every other image, verified by
+sh3match / ltcgmatch over all their TUs and by build_all_dlls + check): `Kernel/Kernel.h`,
+`KernelImpl*.h` [frozen: Kernel done]; `property/property.h` [P1]; `MessageNet/IMessageNet.h` [P1];
+`FileManager/*.h` [P1]; `StateMachine/*.h` [frozen]; `Utils/*.h` incl. `TRuntime.h` [P3]; `SimData/*.h`
+[P3]; `Menu/Gui/Dials.h` [sh3.exe scope, read-only for DLL packages]; `Sim/*.h` [P8].
+**Order constraints:** P3 (Utils / SimData headers) before any package that needs a header change there
+(EnvSim, SH3Sim, MissionEngine, Multiplayer use them); otherwise all packages can start at once. A package
+that changes no shared header has no order constraint.
+
+| package | images / TUs | DIFF (n / bytes) | notes |
+|---|---|---|---|
+| P1 | MissionEngine, movietex, BezierWaypoint, anim, FileManager, MessageNet, LipsSync, EventCamera | 17 / ~13 KB | the "done or nearly" group; also the FileManager native features |
+| P2 | CameraManager, CameraBehavior, StateMachineCtl, SH3Sound | 32 / ~14 KB | CameraManager's 3 STUB; SH3Sound native plan |
+| P3 | Utils, EffectManagers, SimData | 52 / ~19.6 KB | owns the Utils / SimData headers; SimData STUB (CSimData ctor); EffectManagers' unannotated 4.7 KB |
+| P4 | Particles, EnvSim | 62 / ~56 KB | Particles' FastParticleGenerator lead; EnvSim SEnvMgr.cpp 34 / 22 KB (native plan: Animate) |
+| P5 | SH3Controllers | 40 / 25 KB | 21 TUs with DIFFs, 1 STUB (Lod::BeforeRender) |
+| P6 | SH3Collisions A: ColisionableObject, DamageEffects, Explossive, ObjectRemains, RestrictMovement, SinkingEffects, StaticObject, TerrainCollider | 61 / ~26 KB | native plan: HitDamage (then the Kernel GWX filler goes) |
+| P7 | SH3Collisions B: SH3ColManager, SH3CollisionEffects, SH3ZonesCtrl, SH3ZonesProps, DamageMessages | 58 / ~29 KB | |
+| P8 | SH3Sim units: Sim, Airplane, CostalDefense, Hydro, Ship, Submarine, SimUnit, Extensible, Funnel, Sensor, SimLabel | 77 / ~35 KB | owns `Sim/*.h`; LTCG (ltcgmatch; one inline budget: KERNEL_ASSESSMENT.md 9.2) |
+| P9 | SH3Sim weapons: BoldsLauncher, Cannon, DCRack, Hedgehog, KGun, Searchlight, SubTorpedoSys, Turret, Bold, Bomb, DepthCharge, Shell, Torpedo, LuTorpedo, FaTorpedo, AcousticTorpedo | 82 / ~50 KB | native plan: Reload |
+| P10 | SH3Sim AI + net: AIAirplane, AICostalDefense, AIFight, AIHumanSub, AIShip, AIUnit, SimMessages, SimNet, SimNetEx | 103 / ~48 KB (+ the inlined MISSING) | native plan: Detect / vf41-42; SimNetEx 24 of 28 DIFF |
+| P11 | Sound: libogg / libvorbis / mpglib from their public sources (Q10 b), the EAX glue and wave reader | 41 + the libraries | the version must be identified first |
+| P12 | Multiplayer: the ubi.com online part as a graceful stub keeping LAN (Q10 c), the 39 undefined names | 15 + stub | |
+| P13 | Intro.dll from scratch | whole DLL | independent |
+
+P8-P10 share one LTCG link (SH3Sim): they edit disjoint TUs but every MATCH proof is of the whole link, so
+each package re-runs ltcgmatch over all 36 SH3Sim TUs before finishing (the inline budget can move other
+packages' functions; KERNEL_ASSESSMENT.md 9.2).
+
+## x86_64 audit list (stage 3; recorded only, nothing changed)
+
+Pointer-size assumptions noticed while writing the recipes (a first pass by grep, to be completed per
+package): **inline asm** (`__asm`) in Kernel/Math.cpp (627, 639), MessageNet/MessageNet.cpp (20, 57) and the
+FITTED SimData/Placeholder.cpp (dead code: drop); **pointers stored in int fields** in SH3Sim (AIFight.cpp
+524 / 549 `u->m_nA0 = (int)this`, AIShip.cpp 258 / 273 `m_nC = (int)this`, 17 such casts in SH3Sim) and one
+each in Kernel and StateMachineCtl; **fixed-offset views** (`FLD` / `FLDP` / `(char *)x + 0x..`) of
+engine objects: Kernel 111 sites, SH3Controllers 161, SH3Sound 123, SH3Sim 111, camera 29, EventCamera 25,
+EnvSim 21, SH3Collisions 16, Sound 14 (every offset assumes 4-byte pointers and the 32-bit layout of
+Kernel.h's classes); **raw struct / buffer I/O** (`fread` / `fwrite` / `ReadFile` / `WriteFile`):
+FileManager 17 sites, Multiplayer 11, Sound 7, Kernel 5, EnvSim 2, SH3Sound and SH3Controllers 1 each (to
+check whether pointer fields are read or written with the struct); **sizeof(pointer)** arithmetic:
+SimData 7, EnvSim 4, LipsSync 2, Particles 2, SH3Controllers 1; the save / network message streams
+(MessageNet CMsgStream, SimNetEx's Serialize helpers) write 32-bit ids, not pointers, as far as read;
+vftable layouts (`Kernel.h` and the plugin headers) and the `sRuntimeClass` tables are ABI shared with
+sh3.exe and the plugins, so all images move to x64 together.
 
 Not game code, not planned: `sh3.dll` (StarForce), `binkw32.dll` (RAD Bink), `EaxMan.dll` (Creative),
 `msvcr71.dll` / `msvcp71.dll` / `dbghelp.dll` (Microsoft), `Sh3MissionEditor.exe` (the editor), `hsie.act`

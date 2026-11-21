@@ -54,7 +54,7 @@ Environment variables used throughout:
 |---|---|
 | `sh3match.py` | **Core.** Compiles one reconstructed TU exactly as the original build did, binds the annotations to compiled functions, verifies them and writes `re/progress/<image>/<tu>.json`. |
 | `ltcgmatch.py` | **Core.** Matcher for the /GL images (Kernel.dll, SH3Sim.act): links the TUs /LTCG into a scratch DLL and verifies the generated functions. |
-| `progress.py` | **Core.** TOTAL match counts per image, matches that depend on pinned FITTED devices, FUNC-EQ functions (data/func_eq), the share of .text built from source, CONFLICT/ALIAS lines. Skips stale reports (TU gone) and plain reports of TUs with an .ltcg.json. |
+| `progress.py` | **Core.** TOTAL match counts per image, matches that depend on pinned FITTED devices, FUNC-EQ functions (data/func_eq), the share of .text built from source, CONFLICT/ALIAS lines. Skips stale reports (TU gone) and plain reports of TUs with an .ltcg.json. `--all`: one line per image counted by address (ICF-folded annotations once). |
 | `buildtus.py` | **Core.** Compiles every sh3.exe TU into `build\tus` (`BUILDTUS_OUT`) for the relink and the from-source link. |
 | `match.py` | **Core** library. Byte and relocation matcher used by sh3match (`match_object`, `show_diff`); its old stand-alone command line is obsolete. |
 | `cc.py` | **Core** helper. Toolchain include paths and a plain cl compile. |
@@ -397,9 +397,12 @@ checks and source-variant runners.
 
 | Tool | Purpose |
 |---|---|
-| `build_kernel.py` | **Core.** Functional from-source build of Kernel.dll (/GL TUs + cServer, link /LTCG with the SDK and CRT libraries, no /ORDER), then `check_dll.py` against the original; recipe-based for later /LTCG images. |
-| `check_dll.py` | **Core.** Interface check of a from-source DLL against the original: exports + ordinals, imports, exported vftables slot by slot, exported data, sections, base. Generic. |
-| `emucheck.py` | Differential emulation (unicorn) of one function: the original's (from a copy of the DLL) against ours on generated inputs; compares returns, memory writes, call traces and (since 2026-11-21) the set of memory reads (location by name / address, value). `--record` adds FUNC-EQ evidence. |
+| `build_dll.py` | **Core.** Functional from-source build of any game DLL / plugin (`build_dll.py IMAGE OUT`): compiles the recipe's TUs as sh3match / ltcgmatch do (PCH, /GL), links with real import libraries (other game DLLs' from our own builds, OUT\deps or `--implib-dir`), no blob, no POST, then `check_dll.py`; exit 3 with the list of what is missing for an image that cannot be built from source yet. |
+| `dll_recipes.py` | **Core** data. The per-image recipes of `build_dll.py` (TUs, PCH, link order, libraries, flags, original, `missing`). |
+| `build_all_dlls.py` | **Core.** Builds every image in dependency order with `build_dll.py`, runs the checks, prints the table (built, check, MATCH / FUNC-EQ / DIFF, what blocks the rest). Not in build.ps1 yet. |
+| `build_kernel.py` | **Core.** `build_dll.py kernel` under its old command line and library names (build.ps1, the Kernel tests and harnesses). |
+| `check_dll.py` | **Core.** Interface check of a from-source DLL against the original: exports + ordinals, imports, exported vftables slot by slot, exported data, sections, base. Generic: unnamed compiler-generated slot targets (??_E) compared by code, phantom imports (no code refers to them) reported not failed, per-image allow-lists `ALLOWED_NEW_EXPORTS` / `ALLOWED_MISSING_IMPORTS`. |
+| `emucheck.py` | Differential emulation (unicorn) of one function: the original's (from a copy of the DLL) against ours on generated inputs; compares returns, memory writes, call traces and (since 2026-11-21) the set of memory reads (location by name / address, value). `--record` adds FUNC-EQ evidence. Any image (`--image`, original from dll_recipes); harness options `--follow`, `--set`, `--name`, `--pair-statics`, `--mem`, `--reg`, `--ret-of`, `--code`, `--com` (fake SDK COM objects), `--deref`, `--dlls` (import pops from our builds). |
 | `kernel_audit.py` | Logic-audit fingerprints of non-matching functions. |
 | `kernel_addrmode.py` | Static check: per function, how each global data item is addressed (in place, indexed with which scale, address taken, loaded as a pointer and dereferenced), original vs ours, all 574 Kernel functions (docs/dll-rebuild/KERNEL_ASSESSMENT.md section 10). |
 | `kernel_constcheck.py` | Float/double constants of relinked functions vs original. |

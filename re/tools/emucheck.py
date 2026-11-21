@@ -50,6 +50,36 @@ aliasing between argument buffers is not generated; loops bounded by generated v
 (--max-insns, default 200000; both sides timing out counts as "timeout", not as a difference); x87 is
 QEMU softfloat (80-bit, fsin/fcos via the host), identical for both sides.
 
+Any image (s1a, 2026-11-21): --image names the re/progress image (kernel, simdata, sh3sim, ...), the
+original defaults to that image's dll_recipes.py `original` (the Steam copy), --new is our build_dll.py /
+build_all_dlls.py output (its .map next to it).  Imports of the other game DLLs (a plugin's calls into
+Kernel.dll, property.dll, ...) get their callee pops from OUR builds of those DLLs (--dlls DIR, default the
+directory above --new's: build_all_dlls.py's OUT); system imports from the decorated symbols of the SDK
+import libraries (kernel32!GetTickCount: __imp__GetTickCount@0); an import with no pop count still faults
+as "unsupported import".
+
+Harness options (folded in from the K1-K4 / kmsaa harnesses, so a review package's harness stays small):
+  --follow SYM | ORIGVA=NEWVA   execute a callee for real on both sides (each its own copy, by map name)
+  --set NAME[+OFF]=V[:SIZE]     initial value of named image data on both sides (a TU static / global)
+  --name NAME=ORIGVA,NEWVA      name an unnamed static on both sides; --pair-statics names every unnamed
+                                static the MATCH functions refer to (operands of byte-identical code)
+  --mem ADDR=HEX                fixed bytes in generated memory (hand-made objects)
+  --reg R=SPEC                  fixed input register: a number or a value class
+  --ret-of NAME=V               a stubbed callee returns V (NAME as in the call trace: symbol, imp:dll!name,
+                                indirect:0xADDR); --code NAME=HEX runs real x86 code instead of the stub
+  --com TARGET=IFACE            a fake COM object of an SDK interface (IDirect3DDevice9, IDirect3D9,
+                                IDirectSound8, ...): methods named IFACE::Method with the stdcall pops of
+                                the SDK header, in the global TARGET or returned by ret:CALLEE
+                                (`--com ret:imp:d3d9.dll!Direct3DCreate9=IDirect3D9`)
+  --deref N                     compare the first N bytes of every stack object passed to a callee
+How to use it for a review package: build the images (build_all_dlls.py OUT), then per DIFF function
+`emucheck.py FUNC --image IMG --new OUT\IMG\X.dll --cases 200`; give arguments value classes (--args) so
+counts and indices stay in range, flags / small enums both values (bools: see KERNEL_ASSESSMENT.md 9.3:
+generic inputs make every bool true), hand-made objects (--mem / --set / --com) where the function walks
+structures, and --follow for helpers that must run (an LTCG-static callee).  A run that writes nothing and
+calls nothing tested little (read the summary line).  --record adds the evidence line to
+tools/data/func_eq/<IMAGE>.json once the run passes (FUNC-EQ needs a written review verdict as well).
+
 Exit status 0 when no case differs (and at least one case returned on both sides), 1 on a difference,
 2 on a usage error.  --record (only for a DIFF function, only on exit 0) adds an emucheck evidence entry
 to tools/data/func_eq/<IMAGE>.json (FUNC-EQ status, progress.py).  Library use: run(...) -> dict.
@@ -135,6 +165,174 @@ IMPORT_POP = {'kernel32.dll!GetTickCount': 0, 'kernel32.dll!QueryPerformanceCoun
               'user32.dll!TranslateMessage': 4, 'user32.dll!DispatchMessageA': 4}
 
 
+# --------------------------------------------------------------------------- generic harness options (s1a)
+# Folded in from the K1-K4 / kmsaa harnesses (2026-11-21), so a review package's harness stays small.  All
+# empty by default (a plain run is unchanged); set by main() from the command line, or by a harness.
+OVERLAYS = {}        # --mem ADDR=HEX, --com: fixed bytes in generated memory {address: bytes}
+SETS = []            # --set NAME[+OFF]=VALUE[:SIZE]: initial image data on both sides [(name, off, value, size)]
+NAMES = []           # --name NAME=ORIGVA,NEWVA: an unnamed static named on both sides [(name, ova, nva)]
+FIXED_REGS = {}      # --reg R=SPEC: an input register's value class (or a number) {register: spec}
+RET_OF = {}          # --ret-of NAME=V, --com ret:NAME=IFACE: a callee's return value in eax {name: value}
+FOLLOW_SYMS = []     # --follow SYM (or ORIGVA=NEWVA): callees executed for real, each side its own copy
+                     # (k3emu.py has its own FOLLOW dict and patch; both work)
+FOLLOW_RANGES = {}   # set by run(): side label -> [(lo, hi)] of the followed callees
+EXTRA_IDENT = {}     # va outside the images -> name (the fake COM methods: 'IFACE::Method')
+DEREF = 0            # --deref N: compare the first N bytes of every stack object passed to a callee
+COMS = []            # --com TARGET=IFACE: fake COM objects [(target, interface)] (add_com, set up by run())
+DLL_DIRS = []        # --dlls DIR: our builds of the other game DLLs (callee pops of their imports)
+PAIR_STATICS = False  # --pair-statics: name unnamed statics on both sides from the MATCH functions' operands
+COM_BASE = 0x00800000    # --com objects: object i at COM_BASE + i * 0x20000 (vtable +0x100, methods +0x10000)
+SDK_INCLUDES = [os.path.join(toolpaths.TOOLS, 'dxsdk_2003', 'Include'), os.path.join(toolpaths.PSDK, 'Include')]
+
+
+def com_methods(iface):
+    """[(method name, stdcall pop bytes incl. this)] of a COM interface's vtable, from the SDK headers
+    (DECLARE_INTERFACE_ blocks list the IUnknown methods too, in vtable order)."""
+    for d in SDK_INCLUDES:
+        for p in sorted(glob.glob(os.path.join(d, '*.h'))):
+            try:
+                text = open(p, encoding='latin1').read()
+            except OSError:
+                continue
+            m = re.search(r'DECLARE_INTERFACE_\(\s*%s\s*,' % re.escape(iface), text)
+            if not m:
+                continue
+            body = text[m.end():]
+            body = body[:body.index('};')]
+            out = []
+            for mm in re.finditer(r'STDMETHOD_?\(([^)]*)\)\s*\((THIS_?)([^)]*)\)', body):
+                name = mm.group(1).split(',')[-1].strip()
+                args = mm.group(3).strip()
+                n = 0 if mm.group(2) == 'THIS' or not args else args.count(',') + 1
+                out.append((name, 4 * (1 + n)))
+            if out:
+                return out
+    raise SystemExit('emucheck: interface %s not found in %s' % (iface, SDK_INCLUDES))
+
+
+def add_com(target, iface, index, opts):
+    """A fake COM object of `iface` (methods named IFACE::Method, callee pops from the SDK header).
+    target: a global NAME (its dword set to the object on both sides) or ret:CALLEE (the callee returns
+    it).  Returns the object's address."""
+    obj = COM_BASE + 0x20000 * index
+    vt, meth = obj + 0x100, obj + 0x10000
+    methods = com_methods(iface)
+    OVERLAYS[obj] = struct.pack('<I', vt)
+    OVERLAYS[vt] = b''.join(struct.pack('<I', meth + 16 * i) for i in range(len(methods)))
+    for i, (name, pop) in enumerate(methods):
+        EXTRA_IDENT[meth + 16 * i] = '%s::%s' % (iface, name)
+        opts['pops'][meth + 16 * i] = pop
+    if target.startswith('ret:'):
+        RET_OF[target[4:]] = obj
+    else:
+        SETS.append((target, 0, obj, 4))
+    return obj
+
+
+_IMPORT_POP_CACHE = {}
+
+
+def import_pop(key):
+    """Callee-pop bytes of an import 'dll!name', or None: a decorated stdcall C name (_Name@N), else our
+    own build of that DLL (--dlls: DIR\\<dll> or DIR\\<image>\\<dll>, its export's first `ret n`)."""
+    if key in _IMPORT_POP_CACHE:
+        return _IMPORT_POP_CACHE[key]
+    dll, _, name = key.partition('!')
+    pop = None
+    m = re.fullmatch(r'_?[A-Za-z_]\w*@(\d+)', name)
+    sdk = sdk_import_pops()
+    if m:
+        pop = int(m.group(1))
+    elif (dll.lower(), name) in sdk:
+        pop = sdk[(dll.lower(), name)]
+    elif name_info(name)[1] == 'cdecl':
+        pop = 0
+    else:
+        for d in DLL_DIRS:
+            cands = [os.path.join(d, dll)] + glob.glob(os.path.join(d, '*', dll))
+            path = next((c for c in cands if os.path.isfile(c)), None)
+            if not path:
+                continue
+            side = _IMPORT_POP_CACHE.setdefault(('side', path.lower()), None)
+            if side is None:
+                side = _IMPORT_POP_CACHE[('side', path.lower())] = Side('dep', path)
+            exp = next((va for n, (o, va) in side.pe.exports.items() if n.lower() == name.lower()), None)
+            if exp is not None:
+                pop = side.callee_pop(exp)
+                if pop is None and side.pe.is_code(exp):
+                    pop = 0
+            break
+    _IMPORT_POP_CACHE[key] = pop
+    return pop
+
+
+_SDK_POPS = {}
+
+
+def sdk_import_pops():
+    """{(dll lower case, import name): stdcall pop bytes} from the decorated symbols (_Name@N) of the
+    Platform SDK's, the toolkit's and the DirectX SDK's import libraries (an undecorated system import such
+    as kernel32!GetTickCount gets its pop count from its import library's `__imp__GetTickCount@0`)."""
+    if _SDK_POPS:
+        return _SDK_POPS
+    from arlib import import_name, members
+    dirs = [os.path.join(toolpaths.PSDK, 'Lib'), os.path.join(toolpaths.VC71, 'lib'),
+            os.path.join(toolpaths.TOOLS, 'dxsdk_2003', 'Lib')]
+    for d in dirs:
+        for lib in sorted(glob.glob(os.path.join(d, '*.lib')) + glob.glob(os.path.join(d, '*.Lib'))):
+            try:
+                ms = members(lib)
+            except (OSError, ValueError):
+                continue
+            for mb in ms:
+                if not mb.is_short_import:
+                    continue
+                try:
+                    dllname, sym, typ, nt, _ = mb.short_import()
+                except Exception:
+                    continue
+                mm = re.fullmatch(r'_[A-Za-z_]\w*@(\d+)', sym)
+                if mm and typ == 0:
+                    _SDK_POPS.setdefault((dllname.lower(), import_name(sym, nt)), int(mm.group(1)))
+    _SDK_POPS.setdefault(('', ''), 0)      # (cached even when no library was found)
+    return _SDK_POPS
+
+
+def pair_statics(orig, new, image):
+    """Name the original's unnamed data that MATCH functions refer to by the name of ours at the same
+    operand ('st_<orig va>' on both sides when ours is unnamed too): byte-identical functions have their
+    relocated operands at the same offsets.  Returns the number of pairs."""
+    import progress
+    pairs = {}
+    for p, rep in progress.select_reports(image):
+        for f in rep['functions']:
+            if f.get('status') != 'MATCH' or not f.get('size'):
+                continue
+            ova = int(f['address'], 16)
+            nva = next((new.by_name[n] for n in [f.get('symbol')] + list(f.get('aliases') or [])
+                        if n and n in new.by_name), None)
+            if nva is None:
+                continue
+            for off in range(f['size'] - 3):
+                if ova + off in orig.pe.relocs and nva + off in new.pe.relocs:
+                    a, b = orig.pe.u32(ova + off), new.pe.u32(nva + off)
+                    if a is not None and b is not None and not orig.pe.is_code(a) and not new.pe.is_code(b):
+                        pairs.setdefault(a, b)
+    n = 0
+    for a, b in sorted(pairs.items()):
+        if a in orig.pe.names:
+            continue
+        names = new.pe.names.get(b)
+        name = sorted(names)[0] if names else 'st_%08x' % a
+        if not names:
+            new.pe.add_name(b, name)
+            new.by_name.setdefault(name, b)
+        orig.pe.add_name(a, name)
+        orig.by_name.setdefault(name, a)
+        n += 1
+    return n
+
+
 # --------------------------------------------------------------------------- decorated names
 def name_info(name):
     """(return kind, convention) from an MSVC decorated name: kind void|int|bool|short|int64|float|ptr|
@@ -216,6 +414,8 @@ class Side:
         if not ids and self.in_image(va) and self.sig_names is not None:
             ids = set(self.sig_names(self, va))
         ids = {ALIASES.get(n, n) for n in ids}
+        if not ids and va in EXTRA_IDENT:         # a fake COM method (--com)
+            ids = {EXTRA_IDENT[va]}
         if not ids:
             ids = {'%s:0x%08x' % ('code' if self.in_image(va) else 'indirect', va)}
             if not self.in_image(va):
@@ -300,6 +500,11 @@ def page_content(seed, case, page, fill):
         else:
             v = 0
         struct.pack_into('<I', out, i, v)
+    for a, b in OVERLAYS.items():          # --mem / --com: fixed bytes in generated memory
+        if a < page + PAGE and a + len(b) > page:
+            for i, byte in enumerate(b):
+                if page <= a + i < page + PAGE:
+                    out[a + i - page] = byte
     return bytes(out)
 
 
@@ -382,6 +587,9 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
                 pop, known = 0, False
             elif key in IMPORT_POP:
                 pop, known = IMPORT_POP[key], True
+            elif import_pop(key) is not None:      # decorated stdcall name / our build of the DLL (--dlls)
+                pop = import_pop(key)
+                known = pop > 0
             else:
                 state['error'] = 'unsupported import %s' % key
                 uc.emu_stop()
@@ -403,11 +611,19 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
             rec['ecx'] = uc.reg_read(R['ecx'])
         if conv == 'fastcall':
             rec['edx'] = uc.reg_read(R['edx'])
+        if DEREF:       # --deref N: the first N bytes of every stack object passed by pointer
+            rec['deref'] = {}
+            for j, v in enumerate(a):
+                if STACK_LO <= v < STACK_HI - DEREF:
+                    rec['deref'][j] = bytes(uc.mem_read(v, DEREF))
         state['calls'].append(rec)
         seq = state['seq']
         state['seq'] += 1
         rng = random.Random(seed * 31337 + case * 7 + seq)
         eax, edx = pval(rng), pval(rng)
+        scripted = next((RET_OF[n] for n in names if n in RET_OF), None)
+        if scripted is not None:        # --ret-of NAME=V / --com ret:NAME=IFACE
+            eax = scripted
         code = bytearray(b'\xb8' + struct.pack('<I', eax) + b'\xba' + struct.pack('<I', edx))
         if rkind == 'float':
             dptr = STUB_DATA + 8 * (seq % 0x8000)
@@ -423,6 +639,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
             return
         if fn_va <= addr < fn_end:
             return
+        if FOLLOW_RANGES and any(lo <= addr < hi for lo, hi in FOLLOW_RANGES.get(side.label, ())):
+            return      # --follow: a callee executed for real (each side its own copy)
         if state['seq'] > 20000:
             state['error'] = 'limit: calls'
             uc_.emu_stop()
@@ -930,6 +1148,10 @@ def compare(t, ra, rb, ret_kind, ftol):
                 if u != w:
                     diffs.append('call %d %s %s: original 0x%08x, new 0x%08x' % (
                         i, sorted(x['callee'])[0], r, x[r], y[r]))
+        for j in sorted(set(x.get('deref') or {}) | set(y.get('deref') or {})):     # --deref
+            if (x.get('deref') or {}).get(j) != (y.get('deref') or {}).get(j):
+                diffs.append('call %d %s arg %d: the stack object it points to differs' % (
+                    i, sorted(x['callee'])[0], j))
     if READS and 'reads' in ra and 'reads' in rb:
         diffs += compare_reads(t, ra, rb)
     return diffs, nclose[0]
@@ -976,6 +1198,15 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
         shutil.copyfile(orig_dll, copy)            # the original is used only through this copy
         orig = Side('original', copy, image=image)
         new = Side('new', new_dll, map_path=new_map or os.path.splitext(new_dll)[0] + '.map')
+        for name, ova_, nva_ in NAMES:                  # --name
+            for s, va_ in ((orig, ova_), (new, nva_)):
+                s.pe.add_name(va_, name)
+                s.by_name.setdefault(name, va_)
+        if PAIR_STATICS:                                 # --pair-statics
+            log('  %d unnamed statics paired by the MATCH functions\' operands' % pair_statics(orig, new, image))
+        opts = {'fill': fill, 'max_insns': max_insns, 'pops': dict(pops or {}), 'fpcw': fpcw}
+        for i, (target, iface) in enumerate(COMS):       # --com (adds SETS / RET_OF / OVERLAYS / pops)
+            log('  fake %s at 0x%08x for %s' % (iface, add_com(target, iface, i, opts), target))
         for s in (orig, new):
             buf = bytearray(s.hi - s.lo)
             hdr = s.pe.raw[:PAGE]
@@ -985,6 +1216,11 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
                 buf[va - s.lo:va - s.lo + len(data)] = data
             for slot, name in s.pe.iat.items():      # bind the IAT to the fake import targets
                 struct.pack_into('<I', buf, slot - s.lo, imp_target(name))
+            for name, off, val, size in SETS:        # --set / --com: initial values of named data
+                if name not in s.by_name:
+                    raise SystemExit('emucheck: --set %s: not known on the %s side' % (name, s.label))
+                o = s.by_name[name] + off - s.lo
+                buf[o:o + size] = (val & ((1 << (8 * size)) - 1)).to_bytes(size, 'little')
             s.image_bytes = bytes(buf)
         orig.sig_names = signature_names(new)
         ova, nva, sym, status = find_function(func, orig, new, image)
@@ -993,7 +1229,18 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
                 func, ova and hex(ova), nva and hex(nva)))
         oend, nend = orig.extent(ova), new.extent(nva)
         rkind = name_info(sym)[0] if ret == 'auto' else (None if ret == 'unknown' else ret)
-        opts = {'fill': fill, 'max_insns': max_insns, 'pops': pops or {}, 'fpcw': fpcw}
+        FOLLOW_RANGES.clear()
+        for f in FOLLOW_SYMS:                            # --follow SYM | ORIGVA=NEWVA
+            if '=' in f:
+                fo, fn = (int(x, 16) for x in f.split('='))
+            else:
+                fo, fn, _, _ = find_function(f, orig, new, image)
+                if fo is None or fn is None:
+                    raise SystemExit('emucheck: --follow %s not found (original %s, new %s)' % (
+                        f, fo and hex(fo), fn and hex(fn)))
+            FOLLOW_RANGES.setdefault(orig.label, []).append((fo, orig.extent(fo)))
+            FOLLOW_RANGES.setdefault(new.label, []).append((fn, new.extent(fn)))
+            log('  following %s: original 0x%08x, new 0x%08x' % (f, fo, fn))
         log('emucheck %s  original 0x%08x (%d bytes) / new 0x%08x (%d bytes), report status %s, return %s' % (
             sym, ova, oend - ova, nva, nend - nva, status, rkind))
         t = Translator(orig, new)
@@ -1004,6 +1251,11 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
                'examples': []}
         for case in range(cases):
             regs, args = make_inputs(seed, case, args_spec, ecx_spec)
+            if FIXED_REGS:                               # --reg R=SPEC
+                rng_ = random.Random(seed * 104729 + case)
+                for r_, spec in FIXED_REGS.items():
+                    regs[r_] = int(spec, 0) & 0xffffffff if re.fullmatch(r'0x[0-9a-fA-F]+|\d+', spec) else \
+                        gen_value(rng_, spec)
             ra = emulate(orig, ova, oend, regs, args, seed, case, opts)
             rb = emulate(new, nva, nend, regs, args, seed, case, opts)
             diffs, nclose = compare(t, ra, rb, rkind, ftol)
@@ -1052,6 +1304,44 @@ def record(image, res, note):
     return path
 
 
+def configure(a):
+    """The generic harness options of main()'s namespace into the module tables."""
+    global DEREF, PAIR_STATICS
+    DLL_DIRS[:] = list(a.dlls) or [os.path.dirname(os.path.dirname(os.path.abspath(a.new)))]
+    FOLLOW_SYMS[:] = list(a.follow)
+    for spec in a.set:
+        lhs, rhs = spec.split('=', 1)
+        off, size = 0, 4
+        if '+' in lhs:
+            lhs, o = lhs.rsplit('+', 1)
+            off = int(o, 0)
+        if ':' in rhs:
+            rhs, s = rhs.split(':')
+            size = int(s)
+        SETS.append((lhs, off, int(rhs, 0), size))
+    for spec in a.mem:
+        ad, h = spec.split('=', 1)
+        OVERLAYS[int(ad, 16) if not ad.lower().startswith('0x') else int(ad, 0)] = bytes.fromhex(h)
+    for spec in a.name:
+        n, v = spec.split('=', 1)
+        o, w = v.split(',')
+        NAMES.append((n, int(o, 16), int(w, 16)))
+    for spec in a.reg:
+        r, v = spec.split('=', 1)
+        FIXED_REGS[r.lower()] = v
+    for spec in a.ret_of:
+        n, v = spec.rsplit('=', 1)
+        RET_OF[n] = int(v, 0) & 0xffffffff
+    for spec in a.code:
+        n, h = spec.rsplit('=', 1)
+        INTRINSICS[n] = bytes.fromhex(h)
+    for spec in a.com:
+        t, i = spec.rsplit('=', 1)
+        COMS.append((t, i))
+    DEREF = a.deref
+    PAIR_STATICS = a.pair_statics
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('func')
@@ -1077,12 +1367,37 @@ def main(argv):
     ap.add_argument('--new-only-data', default='',
                     help='NAME[,NAME]: our data that has no original counterpart; zero reads of it by the new '
                          'side are not compared (see NEW_ONLY_DATA)')
+    # generic harness options (s1a, 2026-11-21; see "Harness options" in the docstring)
+    ap.add_argument('--dlls', action='append', default=[], metavar='DIR',
+                    help='our builds of the other game DLLs (DIR\\X.dll or DIR\\<image>\\X.dll): callee pops of '
+                         'their imports (default: the directory above --new\'s, as build_all_dlls.py lays out)')
+    ap.add_argument('--follow', action='append', default=[], metavar='SYM',
+                    help='a callee executed for real on both sides (symbol, or ORIGVA=NEWVA)')
+    ap.add_argument('--set', action='append', default=[], metavar='NAME[+OFF]=VALUE[:SIZE]',
+                    help='initial value of named image data on both sides')
+    ap.add_argument('--mem', action='append', default=[], metavar='ADDR=HEX', help='fixed bytes in generated memory')
+    ap.add_argument('--name', action='append', default=[], metavar='NAME=ORIGVA,NEWVA',
+                    help='name an unnamed static on both sides (reads / writes then compare by name)')
+    ap.add_argument('--pair-statics', action='store_true',
+                    help='name the unnamed statics the MATCH functions refer to, on both sides')
+    ap.add_argument('--reg', action='append', default=[], metavar='R=SPEC',
+                    help='input register: a number or a value class (p, f:LO:HI, i:LO:HI, x, z, k:V)')
+    ap.add_argument('--ret-of', action='append', default=[], metavar='NAME=VALUE',
+                    help='a stubbed callee (by name, imp:DLL!NAME or indirect:0xADDR) returns VALUE in eax')
+    ap.add_argument('--code', action='append', default=[], metavar='NAME=HEX',
+                    help='real x86 code run instead of a stub for that callee (recorded without arguments)')
+    ap.add_argument('--com', action='append', default=[], metavar='TARGET=IFACE',
+                    help='a fake COM object of an SDK interface (methods IFACE::Method with the header\'s pops) '
+                         'in the global TARGET, or returned by ret:CALLEE (e.g. ret:imp:d3d9.dll!Direct3DCreate9)')
+    ap.add_argument('--deref', type=int, default=0, metavar='N',
+                    help='compare the first N bytes of every stack object passed to a callee by pointer')
     a = ap.parse_args(argv)
     NEW_ONLY_DATA.update(n for n in a.new_only_data.split(',') if n)
+    configure(a)
     orig = a.original
     if not orig:
-        import build_kernel
-        orig = build_kernel.RECIPES[a.image]['original'] if a.image in build_kernel.RECIPES else None
+        import dll_recipes
+        orig = dll_recipes.RECIPES[a.image]['original'] if a.image in dll_recipes.RECIPES else None
     if not orig or not os.path.exists(a.new):
         ap.error('need --original and an existing --new build')
     pops = {int(k, 16): int(v, 0) for k, v in (p.split('=') for p in a.pop)}
