@@ -144,7 +144,7 @@ def tga_case(side, case):
     e = M.Emu(side)
     e.wr(M.INPUT_LO, data)
     r = e.call(side.by_name[TGA], [M.INPUT_LO])
-    return [r, e.heap(), e.trace], ('image' if r['eax'] else 'rejected')
+    return [r, e.heap(), e.trace, e.read_record()], ('image' if r['eax'] else 'rejected')
 
 
 # ---------------------------------------------------------------------- surfaces
@@ -171,7 +171,7 @@ def upload_case(side, case):
     stride = rng.choice([0, w, w, w + 3, max(w - 1, 0)])
     e.wr(M.INPUT_LO, bytes(rng.getrandbits(8) for _ in range(16 * 20 * 12)))
     r = e.call(e.g(UPLOAD), [surf, x, y, h, fmt_data, M.INPUT_LO], {'ecx': w, 'eax': stride})
-    return [r, e.trace, m.pixels(), e.heap()], 'upload/fmt%d' % fmt_data
+    return [r, e.trace, m.pixels(), e.heap(), e.read_record()], 'upload/fmt%d' % fmt_data
 
 
 def read_case(side, case, via):
@@ -201,7 +201,7 @@ def read_case(side, case, via):
         e.wr(t + 0x4c, td)
         r = e.call(e.g(GETPIX), [out, 0, rng.randint(0, 5) if cube else 0, pf if rng.random() < 0.9 else 0, dt],
                    {'ecx': t})
-    return [r, e.trace, e.rdb(out, 0x8000), e.rd(pf), e.rd(dt), m.pixels()], via
+    return [r, e.trace, e.rdb(out, 0x8000), e.rd(pf), e.rd(dt), m.pixels(), e.read_record()], via
 
 
 # ---------------------------------------------------------------------- sTexture::Load / ctor
@@ -329,7 +329,7 @@ def load_case(side, case, via_ctor=False, reach=None):
         r['eax'] &= 0xff
     names = DataNames(side)
     imgw = sorted((names.key(a), v) for a, v in e.img_writes.items())
-    return [r, e.trace, m.pixels(), e.heap(), imgw] + extra, 'df%d/t%d' % (p['df'], p['type'])
+    return [r, e.trace, m.pixels(), e.heap(), imgw] + extra + [e.read_record()], 'df%d/t%d' % (p['df'], p['type'])
 
 
 # ---------------------------------------------------------------------- driver
@@ -351,6 +351,13 @@ def compare(orig, new, kind, n, start=0, log=print, reach=None):
             b, _ = load_case(new, case, kind == 'ctor', reach)
         if a[0]['outcome'] != 'return':
             res['not returned'] += 1
+        # kread: the last element is the run's memory reads; compared by M.compare_reads (set of input reads,
+        # image data by name + offset or content), only when both sides returned
+        rda, rdb = a.pop(), b.pop()
+        if a == b and a[0]['outcome'] == 'return':
+            rdiff = M.compare_reads(orig, new, rda, rdb)
+            if rdiff:
+                a, b = a + [rdiff], b + [[]]
         if a == b:
             res['equal'] += 1
             res['classes'][cls] = res['classes'].get(cls, 0) + 1
@@ -447,12 +454,15 @@ def main(argv):
     for kind, n in (('tga', a.tga), ('upload', a.surface), ('screen', a.surface), ('getpixels', a.surface),
                     ('load', a.load), ('ctor', a.ctor)):
         reach = {}
+        for k in M.READSTATS:
+            M.READSTATS[k] = 0
         r = compare(orig, new, kind, n, reach=reach if kind in ('load', 'ctor') else None)
         bad += r['different']
-        print('%-9s %5d cases: %d equal, %d different, %d not returned; %s%s' % (
+        print('%-9s %5d cases: %d equal, %d different, %d not returned; %s%s; %s' % (
             kind, n, r['equal'], r['different'], r['not returned'],
             ' '.join('%s:%d' % kv for kv in sorted(r['classes'].items())),
-            ('; reached ' + ' '.join('%s:%d' % kv for kv in sorted(reach.items()))) if reach else ''))
+            ('; reached ' + ' '.join('%s:%d' % kv for kv in sorted(reach.items()))) if reach else '',
+            M.E.read_summary(M.READSTATS)))
         for ex in r['examples']:
             print('   case %d part %d\n     orig %s\n     new  %s' % ex)
     return 1 if bad else 0

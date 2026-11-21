@@ -112,6 +112,23 @@ class Emu:
         uc.hook_add(U.UC_HOOK_CODE, self._on_hook, None, HOOK_LO, HOOK_HI - 1)
         self.error = None
         self.img_writes = None
+        # kread: memory reads outside the stack (emucheck.py "memory reads"), compared by compare_reads
+        self.rstate = {'reads': {}, 'writes': {}}
+        if E.READS:
+            for lo, hi in ((0, STACK_LO - 1), (STACK_HI, 0xffffffff)):
+                uc.hook_add(U.UC_HOOK_MEM_WRITE, self._on_any_write, None, lo, hi)
+            E.install_read_hooks(uc, self.rstate, skip=[(RET, RET + PAGE), (HOOK_LO, HOOK_HI)])
+        self.inputs = ({}, [])
+
+    def _on_any_write(self, uc, access, addr, size, value, data):
+        w = self.rstate['writes']
+        for i in range(size):
+            w[addr + i] = 1
+
+    def read_record(self):
+        """This run's input reads (for compare_reads)."""
+        return {'reads': self.rstate['reads'], 'inputs': self.inputs,
+                'read_overflow': self.rstate.get('read_overflow', False)}
 
     # ---- memory helpers
     def rd(self, a):
@@ -215,6 +232,8 @@ class Emu:
             uc.reg_write(R[n], (regs or {}).get(n, 0x0badf00d))
         uc.reg_write(R['esp'], esp)
         uc.reg_write(X.UC_X86_REG_FPCW, 0x027f)
+        self.inputs = (dict((n, uc.reg_read(R[n])) for n in ('eax', 'ecx', 'edx', 'ebx', 'esi', 'edi', 'ebp')),
+                       list(args))
         try:
             uc.emu_start(fn_va, RET, count=max_insns)
         except U.UcError as e:
@@ -503,3 +522,19 @@ class Model:
 
     def pixels(self):
         return [(st['label'], self.e.rdb(st['addr'], st['pitch'] * st['h'])) for st in self.surfaces]
+
+
+_TRANSLATORS = {}
+READSTATS = {'located': 0, 'width': 0, 'const_soft': 0, 'overflow': 0}
+
+
+def compare_reads(orig, new, ra, rb):
+    """kread: [difference text] of two Emu.read_record()s (emucheck.compare_reads: image data by name +
+    offset or content, heap / input / fake-object / surface memory by address, which the deterministic
+    allocators make the same on both sides)."""
+    if not E.READS:
+        return []
+    key = (id(orig), id(new))
+    if key not in _TRANSLATORS:
+        _TRANSLATORS[key] = E.Translator(orig, new)
+    return E.compare_reads(_TRANSLATORS[key], ra, rb, READSTATS)

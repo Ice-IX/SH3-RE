@@ -338,7 +338,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         intr_at[name] = INTR_BASE + off
         uc.mem_write(INTR_BASE + off, code)
         off += (len(code) + 15) & ~15
-    state = {'writes': {}, 'calls': [], 'seq': 0, 'error': None}
+    state = {'writes': {}, 'calls': [], 'seq': 0, 'error': None, 'reads': {}}
 
     def on_unmapped(uc_, access, addr, size, value, data):
         for page in {addr & ~(PAGE - 1), (addr + max(size, 1) - 1) & ~(PAGE - 1)}:
@@ -435,6 +435,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     uc.hook_add(U.UC_HOOK_MEM_READ_UNMAPPED | U.UC_HOOK_MEM_WRITE_UNMAPPED | U.UC_HOOK_MEM_FETCH_UNMAPPED,
                 on_unmapped)
     uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write)
+    if READS:
+        install_read_hooks(uc, state)
     # only code outside the function is intercepted (no Python callback per instruction inside it)
     uc.hook_add(U.UC_HOOK_CODE, on_code, None, 1, fn_va - 1)
     uc.hook_add(U.UC_HOOK_CODE, on_code, None, fn_end, 0xffffffff)
@@ -455,7 +457,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
             outcome = 'timeout'
     except U.UcError as e:
         outcome = 'fault: %s' % e
-    out = {'outcome': outcome, 'writes': state['writes'], 'calls': state['calls']}
+    out = {'outcome': outcome, 'writes': state['writes'], 'calls': state['calls'], 'reads': state['reads'],
+           'read_overflow': state.get('read_overflow', False), 'fn': (fn_va, fn_end), 'inputs': (regs, args)}
     out['regs'] = {n: uc.reg_read(R[n]) for n in REGS}
     sw = uc.reg_read(X.UC_X86_REG_FPSW)
     top = (sw >> 11) & 7
@@ -477,6 +480,237 @@ def cdecl_count(uc, ret_addr):
     if b[:1] == b'\x59':
         return (2 if b[1:2] == b'\x59' else 1), True
     return 0, False
+
+
+# --------------------------------------------------------------------------- memory reads (kread, 2026-11-21)
+# A function that reads a different location, or the same data through another number of indirections
+# (an array element read through a pointer loaded from the array's first slot: the InitRenderStates crash,
+# docs/dll-rebuild/KERNEL_ASSESSMENT.md section 10), can produce the same writes and calls on generated
+# memory.  So every read outside the stack is recorded too: the first value of each (address, width) that
+# the function did not write itself before ("input reads"), from the function and everything it executes
+# (followed / inlined callees; not the stubs, the intrinsics or the stack).  Compared as a SET, not a
+# sequence: hoisted, re-loaded and reordered loads are code generation, not behaviour (the writes and the
+# call trace, compared in order, carry the order of effects).  Keys (see read_entries):
+#   image, writable section  the location by name + offset (the original's address translated to ours);
+#                            an IAT slot by its import
+#   image, read-only section the content (a constant read elsewhere is the same constant)
+#   anything else            the address itself (generated / heap / harness memory is laid out identically
+#                            for both sides, so a pointer chased from the same inputs lands on the same
+#                            address); reported as "argument / object + offset" (read_label)
+# A read on one side only fails, except a read of the same bytes at another width or split (`test byte`
+# vs `test dword`, a qword move vs two dword moves: the entry lies inside the other side's coverage or
+# contains one of its reads) and a read-only constant that carries no pointer (fld1 vs a 1.0 literal);
+# both are counted, not failed.  Values: equal per location (image pointers by name + offset, pointers to
+# a function by its identity, other code pointers as "code").  EMUCHECK_READS=0 turns the check off.
+READS = os.environ.get('EMUCHECK_READS', '1') != '0'
+MAX_READS = 1 << 17
+READ_SKIP = [(RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE), (INTR_BASE, INTR_BASE + 0x10000),
+             (IMP_BASE, IMP_BASE + IMP_SIZE)]
+READSTATS = {'located': 0, 'width': 0, 'const_soft': 0, 'overflow': 0}
+SCN_WRITE = 0x80000000
+
+
+def read_hook(state, skip=None, stack=(STACK_LO, STACK_HI)):
+    """A UC_HOOK_MEM_READ_AFTER callback recording state['reads'][(addr, size)] = first value, for
+    reads of bytes not written before by this run (state['writes'])."""
+    reads, writes = state['reads'], state['writes']
+    skip = READ_SKIP if skip is None else skip
+    slo, shi = stack
+
+    def on_read(uc_, access, addr, size, value, data):
+        if slo <= addr < shi or (addr, size) in reads:
+            return
+        for lo, hi in skip:
+            if lo <= addr < hi:
+                return
+        if all((addr + i) in writes for i in range(size)):
+            return              # the function's own store read back (its effect is compared as a write)
+        if len(reads) >= MAX_READS:
+            state['read_overflow'] = True
+            return
+        try:        # (the Python binding has no UC_HOOK_MEM_READ_AFTER: the value is read here)
+            reads[(addr, size)] = int.from_bytes(bytes(uc_.mem_read(addr, size)), 'little')
+        except Exception:
+            reads[(addr, size)] = None      # a page not mapped yet (lazily generated): value unknown
+    return on_read
+
+
+def install_read_hooks(uc, state, skip=None, stack=(STACK_LO, STACK_HI)):
+    import unicorn as U
+    state.setdefault('reads', {})
+    cb = read_hook(state, skip, stack)
+    uc.hook_add(U.UC_HOOK_MEM_READ, cb, None, 0, stack[0] - 1)
+    uc.hook_add(U.UC_HOOK_MEM_READ, cb, None, stack[1], 0xffffffff)
+
+
+def read_value_key(t, side, size, v):
+    if v is None or size != 4:
+        return v
+    if STACK_LO <= v < STACK_HI:
+        return 'stack'
+    if not side.in_image(v):
+        return v
+    if side.pe.is_code(v):
+        if side is t.orig:
+            n = t.orig_to_new(v) if v in side.pe.names else None
+            return ('code', n) if isinstance(n, int) and n in t.new.pe.names else ('code',)
+        return ('code', v) if v in side.pe.names else ('code',)
+    return ('img', t.value(side, v))
+
+
+def data_key(t, side, a):
+    """Our address of the image datum at `a` of `side` when it is credibly named on both sides: the
+    containing name exists on both sides, on the other side no other name lies between that name and
+    name + delta (the original names only exports and report bindings, so its nearest name below an
+    unnamed static can be far away), and the image's initial dword there is the same on both sides.
+    None otherwise (the read is then compared by content)."""
+    cache = t.__dict__.setdefault('_dkey', {})
+    ck = (side.label, a)
+    if ck in cache:
+        return cache[ck]
+    other = t.new if side is t.orig else t.orig
+    names, d = side.pe.containing(a)
+    key = None
+    for n in sorted(names):
+        if n in other.by_name and n in t.new.by_name:
+            oa = other.by_name[n] + d
+            onames, od = other.pe.containing(oa)
+            # and the initial bytes agree (a static laid out at another offset behind the name, e.g.
+            # sTexture::Load's TexFormatTable behind TextureStages, has other bytes there)
+            if n in onames and od == d:
+                # window: up to 12 bytes before / 16 from a, inside the name's range on both sides
+                lo = max(d - 12, 0)
+                hi = d + 16
+                for s_, base in ((side, a - d), (other, oa - d)):
+                    nx = s_.pe.next_named(base)
+                    if nx is not None:
+                        hi = min(hi, nx - base)
+                hi = max(hi, d + 1)
+                if side.pe.read(a - d + lo, hi - lo) == other.pe.read(oa - d + lo, hi - lo):
+                    key = t.new.by_name[n] + d
+                    break
+    cache[ck] = key
+    return key
+
+
+def read_entries(t, side, rec):
+    """(located {(loc, size): value key}, constants {(size, value key)}, unnamed data {(size, value key)})
+    of one side's input reads."""
+    loc, const, anon = {}, set(), set()
+    iat = side.pe.iat
+    for (a, n), v in rec.get('reads', {}).items():
+        # outside the images both sides start from the same bytes: raw values (a random dword that
+        # happens to look like an image address must not be translated)
+        vk = read_value_key(t, side, n, v) if side.in_image(a) else v
+        if side.in_image(a):
+            if a in iat:
+                loc[(('iat', iat[a]), n)] = None
+                continue
+            s = side.pe.section_of(a)
+            if s is None or not s[3] & SCN_WRITE:
+                const.add((n, vk))
+                continue
+            k = data_key(t, side, a)
+            if k is None:
+                anon.add((n, vk))
+                continue
+            a = k
+        loc[(a, n)] = vk
+    return loc, const, anon
+
+
+def read_label(t, side, rec, a, depth=0):
+    """'Sym+0x10' for image addresses, 'arg1+0x8', 'ecx+0x4', '[ecx+0x4]+0x20' ... for generated memory."""
+    if isinstance(a, tuple):
+        return 'unnamed original 0x%08x' % a[1] if a[0] == 'orig' else '%s %s' % a
+    if t.new.in_image(a):
+        names, d = t.new.pe.containing(a)
+        return '%s+0x%x' % (sorted(names)[0], d) if names else '0x%08x' % a
+    bases = rec.setdefault('_bases', None)
+    if bases is None:
+        regs, args = rec.get('inputs') or ({}, [])
+        bases = {}
+        for i, v in enumerate(args):
+            bases.setdefault(v, 'arg%d' % i)
+        if 'ecx' in regs:
+            bases.setdefault(regs['ecx'], 'ecx')
+        for (ra, n), v in sorted(rec.get('reads', {}).items(), key=lambda kv: (str(type(kv[0][0])), kv[0])):
+            if n == 4 and v is not None and not (STACK_LO <= v < STACK_HI) and not side.in_image(v):
+                bases.setdefault(v, ('read', ra))
+        for k, v in sorted(regs.items()):
+            if v >= 0x10000:
+                bases.setdefault(v, k)
+        rec['_bases'] = bases
+        rec['_bkeys'] = sorted(bases)
+    keys = rec['_bkeys']
+    i = bisect.bisect_right(keys, a) - 1
+    if i >= 0 and a - keys[i] < 0x1000 and depth < 3:
+        b = bases[keys[i]]
+        if isinstance(b, tuple):
+            ra = b[1]
+            inner = read_label(t, side, rec, t.orig_to_new(ra) if side is t.orig else ra, depth + 1)
+            b = '[%s]' % inner
+        return '%s+0x%x' % (b, a - keys[i]) if a != keys[i] else b
+    return '0x%08x' % a
+
+
+def read_summary(stats=None):
+    s = READSTATS if stats is None else stats
+    if not READS:
+        return 'reads NOT compared'
+    return 'reads compared: %d located, %d width-tolerated, %d plain constants one side only' % (
+        s['located'], s['width'], s['const_soft'])
+
+
+def compare_reads(t, ra, rb, stats=None):
+    """[difference text] of the two sides' input reads (see the section comment)."""
+    stats = READSTATS if stats is None else stats
+    la, ca, na = read_entries(t, t.orig, ra)
+    lb, cb, nb = read_entries(t, t.new, rb)
+    diffs = []
+    if ra.get('read_overflow') or rb.get('read_overflow'):
+        stats['overflow'] += 1
+        return ['reads: more than %d locations recorded (raise MAX_READS)' % MAX_READS]
+    stats['located'] += len(la)
+
+    def cover(d):
+        c = set()
+        for (a, n) in d:
+            if isinstance(a, int):
+                c.update(range(a, a + n))
+        return c
+    cva, cvb = cover(la), cover(lb)
+    bad = []
+    for mine, other, cov, who in ((la, lb, cvb, 'original'), (lb, la, cva, 'new')):
+        for (a, n), vk in sorted(mine.items(), key=lambda kv: str(kv[0])):
+            if (a, n) in other:
+                continue
+            if isinstance(a, int) and (all(x in cov for x in range(a, a + n)) or
+                                       any(isinstance(b, int) and a <= b and b + m <= a + n for b, m in other)):
+                stats['width'] += 1
+                continue
+            r = ra if who == 'original' else rb
+            bad.append('%d-byte read of %s by the %s only' % (n, read_label(t, t.orig if who == 'original'
+                                                                          else t.new, r, a), who))
+    for key in sorted(set(la) & set(lb), key=str):
+        if la[key] != lb[key] and la[key] is not None and lb[key] is not None:
+            a, n = key
+            u, w = la[key], lb[key]
+            bad.append('%d-byte read of %s: original %s, new %s' % (
+                n, read_label(t, t.new, rb, a), hex(u) if isinstance(u, int) else u,
+                hex(w) if isinstance(w, int) else w))
+    for (n, vk) in sorted(ca ^ cb, key=str):
+        if isinstance(vk, tuple) or vk == 'stack':
+            bad.append('read-only %d-byte pointer %s read by the %s only' % (n, vk, 'original' if (n, vk) in ca
+                                                                              else 'new'))
+        else:
+            stats['const_soft'] += 1
+    for (n, vk) in sorted(na ^ nb, key=str):
+        bad.append('%d-byte read of unnamed image data (value %s) by the %s only' % (
+            n, hex(vk) if isinstance(vk, int) else vk, 'original' if (n, vk) in na else 'new'))
+    if bad:
+        diffs.append('reads (%d): %s%s' % (len(bad), '; '.join(bad[:4]), ' ...' if len(bad) > 4 else ''))
+    return diffs
 
 
 # --------------------------------------------------------------------------- comparison
@@ -615,6 +849,8 @@ def compare(t, ra, rb, ret_kind, ftol):
                 if u != w:
                     diffs.append('call %d %s %s: original 0x%08x, new 0x%08x' % (
                         i, sorted(x['callee'])[0], r, x[r], y[r]))
+    if READS and 'reads' in ra and 'reads' in rb:
+        diffs += compare_reads(t, ra, rb)
     return diffs, nclose[0]
 
 
@@ -680,6 +916,8 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
         log('emucheck %s  original 0x%08x (%d bytes) / new 0x%08x (%d bytes), report status %s, return %s' % (
             sym, ova, oend - ova, nva, nend - nva, status, rkind))
         t = Translator(orig, new)
+        for k in READSTATS:
+            READSTATS[k] = 0
         res = {'function': sym, 'original': '%08x' % ova, 'new': '%08x' % nva, 'status': status,
                'cases': cases, 'seed': seed, 'equal': 0, 'close': 0, 'timeout': 0, 'fault': 0, 'different': 0,
                'examples': []}
@@ -706,10 +944,12 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
             else:
                 res['equal'] += 1
         res['ok'] = res['different'] == 0 and (res['equal'] + res['close']) > 0
+        res['reads'] = dict(READSTATS) if READS else None
         log('  %d cases: %d equal, %d equal within ftol %g, %d both timed out, %d both faulted, %d DIFFERENT'
-            ' -> %s  (original side: %d bytes written, %d calls in all cases)' % (
+            ' -> %s  (original side: %d bytes written, %d calls in all cases; %s)' % (
                 cases, res['equal'], res['close'], ftol, res['timeout'], res['fault'], res['different'],
-                'PASS' if res['ok'] else 'FAIL', res.get('bytes_written', 0), res.get('calls_seen', 0)))
+                'PASS' if res['ok'] else 'FAIL', res.get('bytes_written', 0), res.get('calls_seen', 0),
+                read_summary()))
         return res
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -721,9 +961,10 @@ def record(image, res, note):
     e = data.setdefault(res['original'], {'symbol': res['function'], 'evidence': []})
     e['evidence'] = [x for x in e.get('evidence', []) if not x.startswith('emucheck')]
     e['evidence'].append('emucheck %s: %d cases (seed %d%s), %d equal, %d within ftol, %d timeout, %d fault, '
-                         '0 different' % (datetime.date.today().isoformat(), res['cases'], res['seed'],
-                                          (', ' + note) if note else '', res['equal'], res['close'],
-                                          res['timeout'], res['fault']))
+                         '0 different%s' % (datetime.date.today().isoformat(), res['cases'], res['seed'],
+                                            (', ' + note) if note else '', res['equal'], res['close'],
+                                            res['timeout'], res['fault'],
+                                            '; memory reads compared' if res.get('reads') else ''))
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, indent=1, sort_keys=True)
         f.write('\n')

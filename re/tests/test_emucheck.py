@@ -53,6 +53,47 @@ def _original():
     return build_kernel.RECIPES['kernel']['original']
 
 
+INITRS = '?InitRenderStates@@YAX_N@Z'
+TEX = '?Tex@@3UsTextureManager@@A'
+
+
+def make_array_as_pointer_copy(dll, bad):
+    """Copy OUR build `dll` (and its map) to `bad` with the InitRenderStates crash of 2026-11-21 put back
+    (docs/dll-rebuild/KERNEL_ASSESSMENT.md section 10): the stage loop's
+        cmp [esi*4 + Tex+4], ebx ; je L ; cmp [Tex], ebx ; je L          (Tex.active[i] && Tex.enabled)
+    becomes, in the same 17 bytes,
+        mov eax, offset Tex ; mov edx, [eax+4] ; cmp [edx+esi*4], ebx ; je L ; cmp [eax], ebx ; je L
+    i.e. the array at Tex+4 read through the pointer in its first slot (FLDP(&Tex, sTexture **, 4)[i]).
+    eax / edx are dead there (the loop calls MakeActive)."""
+    import struct
+    import check_dll
+    os.makedirs(os.path.dirname(bad), exist_ok=True)
+    shutil.copyfile(dll, bad)
+    shutil.copyfile(os.path.splitext(dll)[0] + '.map', os.path.splitext(bad)[0] + '.map')
+    img = check_dll.PE(dll)
+    names = dict((n, va) for va, n in check_dll.read_map(os.path.splitext(dll)[0] + '.map'))
+    fva, tex = names[INITRS], names[TEX]
+    sec = img.section_of(fva)
+    code = img.read(fva, 0x1000)
+    pat = (b'\x39\x1c\xb5' + struct.pack('<I', tex + 4) + b'\x74', b'\x39\x1d' + struct.pack('<I', tex) + b'\x74')
+    i = code.find(pat[0])
+    if i < 0 or code[i + 9:i + 16] != pat[1]:
+        raise AssertionError('InitRenderStates stage-loop pattern not found (code changed?)')
+    j1 = i + 9 + code[i + 8]            # the je targets (rel8), both the same label
+    j2 = i + 17 + code[i + 16]
+    if j1 != j2:
+        raise AssertionError('InitRenderStates stage-loop: the two tests jump to different labels')
+    new = (b'\xb8' + struct.pack('<I', tex) + b'\x8b\x50\x04' + b'\x39\x1c\xb2' +
+           b'\x74' + bytes([j1 - (i + 13)]) + b'\x39\x18' + b'\x74' + bytes([j1 - (i + 17)]))
+    assert len(new) == 17
+    data = bytearray(open(bad, 'rb').read())
+    off = sec[4] + fva + i - sec[1]
+    data[off:off + 17] = new
+    with open(bad, 'wb') as f:
+        f.write(data)
+    return fva + i
+
+
 @unittest.skipUnless(HAVE_EMU and os.path.exists(LINK) and os.path.exists(_original()),
                      'unicorn/capstone, toolchain or original missing')
 class EmuCheck(unittest.TestCase):
@@ -116,6 +157,28 @@ class EmuCheck(unittest.TestCase):
         self.assertFalse(r['ok'])
         self.assertGreater(r['different'], 0)
         self.assertTrue(any('memory' in d for e in r['examples'] for d in e['diffs']), r['examples'])
+
+    def k4(self, dll, reads):
+        """K4's InitRenderStates run (re/experiments/k4emu/cases.sh: reset 0, NumTMU 4) -> its output."""
+        emuk4 = os.path.join(RE, 'experiments', 'k4emu', 'emuk4.py')
+        env = dict(os.environ, EMUCHECK_READS='1' if reads else '0')
+        p = subprocess.run([sys.executable, '-I', emuk4, '--new', dll, '100177f0', '--cases', '6', '--reg', 'eax=k:0',
+                            '--poke', '100686c0:100686c0=4', '--deref', '64'], capture_output=True, text=True, env=env)
+        return p.stdout + p.stderr
+
+    def test_array_read_as_pointer_differs(self):
+        """The InitRenderStates crash (KERNEL_ASSESSMENT.md section 10): Tex's stage-slot array read through
+        a pointer.  Same writes and calls on generated memory, so only the read comparison finds it."""
+        bad = os.path.join(self.out, 'bad_reads', 'Kernel.dll')
+        make_array_as_pointer_copy(self.dll, bad)
+        good = self.k4(self.dll, True)
+        self.assertIn('-> PASS', good, good[-2000:])
+        blind = self.k4(bad, False)
+        self.assertIn('-> PASS', blind, blind[-2000:])        # the gap: without reads it passes
+        out = self.k4(bad, True)
+        self.assertIn('-> FAIL', out, out[-2000:])
+        self.assertIn('reads (', out)
+        self.assertIn('by the new only', out)
 
 
 if __name__ == '__main__':
