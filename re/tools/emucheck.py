@@ -379,7 +379,8 @@ class Side:
             for va, n in check_dll.read_map(map_path):
                 self.pe.add_name(va, n)
         if image:
-            check_dll.name_original(self.pe, image)
+            if not check_dll.name_original(self.pe, image):     # a clone without re/progress
+                check_dll.original_names(self.pe, image)
             for va, n in known_symbols(image):
                 self.pe.add_name(va, n)
         self.by_name = {}

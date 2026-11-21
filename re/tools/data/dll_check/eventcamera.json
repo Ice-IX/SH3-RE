@@ -1,0 +1,218 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?rtClass@?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 65536,
+"?rtClass@?$TRuntime@VEvLaunchDepthCharge@@$0DKICPBEE@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28,
+"?rtClass@?$TRuntime@VEvLaunchPlane@@$0?HGDJOGPO@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28,
+"?rtClass@?$TRuntime@VEvLaunchShip@@$0DKPICLIB@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28,
+"?rtClass@?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28
+},
+"dll": "EventCamera.act",
+"image": "eventcamera",
+"names": {
+"10001080": [
+"?OnEvent@IEventListener@@UAE_NPAX@Z"
+],
+"10001250": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"10001270": [
+"??_GCStrProp@@UAEPAXI@Z"
+],
+"10001290": [
+"?GetClassID@EventPropsClass@@UAEIXZ"
+],
+"100012a0": [
+"?IsKindOf@EventProps@@UAE_NI@Z"
+],
+"10001330": [
+"?GetRuntimeClass@EventProps@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001700": [
+"?GetClassID@CEventCameraClass@@UAEIXZ"
+],
+"100017a0": [
+"?IsKindOf@CEventCamera@@UAE_NI@Z"
+],
+"100017d0": [
+"?GetRuntimeClass@CEventCamera@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001a50": [
+"?Clone@EventProps@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001a80": [
+"?CreateInstance@EventPropsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001ae0": [
+"??_GEventProps@@UAEPAXI@Z"
+],
+"10001b10": [
+"??_GIEventListener@@UAEPAXI@Z"
+],
+"10001b30": [
+"??_GCEventCamera@@UAEPAXI@Z"
+],
+"10001f30": [
+"??_GsAutoPointer@@UAEPAXI@Z"
+],
+"10001f50": [
+"?Message@CEventCamera@@UAEHHII@Z"
+],
+"10002420": [
+"?OnEvent@CHitListener@@UAE_NPAX@Z"
+],
+"10002a50": [
+"?Action@CEventCamera@@UAEXM@Z"
+],
+"10002be0": [
+"?CreateInstance@CEventCameraClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002c70": [
+"??_GEventPropsClass@@UAEPAXI@Z"
+],
+"10002dc0": [
+"?Action@EvLaunchTorpedo@@UAEXM@Z"
+],
+"10002f70": [
+"?Action@EvLaunchDepthCharge@@UAEXM@Z"
+],
+"10003040": [
+"?Action@EvLaunchShip@@UAEXM@Z"
+],
+"100030a0": [
+"?Action@EvLaunchPlane@@UAEXM@Z"
+],
+"100031e0": [
+"?Action@EvLaunchBomb@@UAEXM@Z"
+],
+"100033f0": [
+"?BeforeRender@EvLaunchBomb@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10003400": [
+"?IsKindOf@?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10003430": [
+"?GetRuntimeClass@?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003440": [
+"?GetClassID@?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10003450": [
+"?GetClassID@?$TRuntime@VEvLaunchDepthCharge@@$0DKICPBEE@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10003460": [
+"?IsKindOf@?$TRuntime@VEvLaunchDepthCharge@@$0DKICPBEE@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10003490": [
+"?GetRuntimeClass@?$TRuntime@VEvLaunchDepthCharge@@$0DKICPBEE@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"100034a0": [
+"?GetClassID@?$TRuntime@VEvLaunchShip@@$0DKPICLIB@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"100034b0": [
+"?IsKindOf@?$TRuntime@VEvLaunchShip@@$0DKPICLIB@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"100034e0": [
+"?GetRuntimeClass@?$TRuntime@VEvLaunchShip@@$0DKPICLIB@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"100034f0": [
+"?IsKindOf@?$TRuntime@VEvLaunchPlane@@$0?HGDJOGPO@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10003520": [
+"?GetRuntimeClass@?$TRuntime@VEvLaunchPlane@@$0?HGDJOGPO@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003530": [
+"?GetClassID@?$TRuntime@VEvLaunchPlane@@$0?HGDJOGPO@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10003540": [
+"?GetClassID@?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10003550": [
+"?IsKindOf@?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10003580": [
+"?GetRuntimeClass@?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003590": [
+"??_G?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"100035b0": [
+"??_G?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"100035d0": [
+"??_GEvLaunchTorpedo@@UAEPAXI@Z"
+],
+"10003650": [
+"?Clone@?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003680": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"100036f0": [
+"?Clone@?$TRuntime@VEvLaunchDepthCharge@@$0DKICPBEE@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003750": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VEvLaunchDepthCharge@@$0DKICPBEE@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"100037a0": [
+"?Clone@?$TRuntime@VEvLaunchShip@@$0DKPICLIB@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100037f0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VEvLaunchShip@@$0DKPICLIB@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10003840": [
+"?Clone@?$TRuntime@VEvLaunchPlane@@$0?HGDJOGPO@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100038a0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VEvLaunchPlane@@$0?HGDJOGPO@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10003900": [
+"?Clone@?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003960": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10003de0": [
+"_$E1"
+],
+"10003e00": [
+"_$E4"
+],
+"10003e40": [
+"_$E1"
+],
+"10003e80": [
+"_$E4"
+],
+"10003ec0": [
+"_$E7"
+],
+"10003f00": [
+"_$E10"
+],
+"10003f40": [
+"_$E13"
+],
+"100061bc": [
+"?rtClass@?$TRuntime@VEvLaunchTorpedo@@$0DHOAFBKH@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"100061d8": [
+"?rtClass@?$TRuntime@VEvLaunchDepthCharge@@$0DKICPBEE@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"100061f4": [
+"?rtClass@?$TRuntime@VEvLaunchShip@@$0DKPICLIB@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"10006210": [
+"?rtClass@?$TRuntime@VEvLaunchPlane@@$0?HGDJOGPO@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000622c": [
+"?rtClass@?$TRuntime@VEvLaunchBomb@@$0?GJMAHKAO@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+]
+},
+"original": {
+"sha256": "6b2e5620da7ab86d4f274cb34c44869ba85cc795157d55987ef23f5552dd46b1",
+"size": 24064,
+"timestamp": "42ae9ae7"
+},
+"vftables": {}
+}

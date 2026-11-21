@@ -1,0 +1,206 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "property.dll",
+"image": "property",
+"names": {
+"100010a0": [
+"?GetAddr@CProperty@@UAEPAXPAUsRuntimeInstance@@PAX@Z"
+],
+"100010b0": [
+"?LoadValue@CProperty@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"100010c0": [
+"?StoreValue@CProperty@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"10001160": [
+"?Find@CArrayProp@@UAEPAVCProperty@@PAUsRuntimeInstance@@PAXPADPAPAX@Z"
+],
+"100011b0": [
+"?GetAddr@CAllocListProp@@UAEPAXPAUsRuntimeInstance@@PAX@Z"
+],
+"100011c0": [
+"?GetElemAddr@CAllocListProp@@UAEPAXPAUsRuntimeInstance@@PAXH@Z",
+"?GetElemAddr@CArrayProp@@UAEPAXPAUsRuntimeInstance@@PAXH@Z"
+],
+"100011f0": [
+"?GetCountAddr@CAllocListProp@@UAEPAXPAUsRuntimeInstance@@PAX@Z"
+],
+"10001250": [
+"?LoadValue@CCopyProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"10001290": [
+"?StoreValue@CCopyProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"100013d0": [
+"?GetInfo@CRuntimeProps@@UAEPADXZ"
+],
+"10001540": [
+"?GetType@CProperty@@UAEPADXZ"
+],
+"10001650": [
+"?GetInfo@CProperty@@UAEPADXZ"
+],
+"100019c0": [
+"?Find@CProperty@@UAEPAV1@PAUsRuntimeInstance@@PAXPADPAPAX@Z"
+],
+"10001ab0": [
+"?GetType@CGroupProp@@UAEPADXZ"
+],
+"10001ba0": [
+"?LoadValue@CGroupProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"10001bf0": [
+"?StoreValue@CGroupProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"10001c40": [
+"?GetType@CArrayProp@@UAEPADXZ"
+],
+"10001db0": [
+"?LoadValue@CArrayProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"10001e30": [
+"?StoreValue@CArrayProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"10001ec0": [
+"?LoadValue@CAllocListProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"10001fd0": [
+"?StoreValue@CAllocListProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"10002030": [
+"?GetType@CCopyProp@@UAEPADXZ"
+],
+"10002080": [
+"?LoadValue@CAllocCopyProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"100020f0": [
+"?StoreValue@CAllocCopyProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"10002140": [
+"?LoadValue@CStrProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"10002190": [
+"?StoreValue@CStrProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"100021d0": [
+"?LoadValue@CAllocStrProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"10002260": [
+"?StoreValue@CAllocStrProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"100022a0": [
+"?GetType@CInstanceProp@@UAEPADXZ"
+],
+"10002370": [
+"?StoreValue@CInstanceProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"10002490": [
+"?GetType@CRuntimeProp@@UAEPADXZ"
+],
+"10002590": [
+"?LoadValue@CRuntimeProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"100026e0": [
+"?GetType@CPropertyProp@@UAEPADXZ"
+],
+"10002760": [
+"?LoadValue@CPropertyProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"10002880": [
+"?StoreValue@CPropertyProp@@UAEIPAUsRuntimeInstance@@PAXPAD@Z"
+],
+"100028f0": [
+"??_ECRuntimeProps@@UAEPAXI@Z"
+],
+"100029a0": [
+"??_ECProperty@@UAEPAXI@Z"
+],
+"10002ac0": [
+"??_ECGroupProp@@UAEPAXI@Z"
+],
+"10002c00": [
+"??_ECArrayProp@@UAEPAXI@Z"
+],
+"10002d60": [
+"??_ECAllocListProp@@UAEPAXI@Z"
+],
+"10003010": [
+"??_ECCopyProp@@UAEPAXI@Z"
+],
+"100031a0": [
+"??_ECInstanceProp@@UAEPAXI@Z"
+],
+"100033c0": [
+"?GetData@CRuntimeProps@@UAEPADPAUsRuntimeInstance@@HPAH@Z"
+],
+"10003450": [
+"?Load@CRuntimeProps@@UAEHPAUsRuntimeInstance@@PADH@Z"
+],
+"10003490": [
+"??_GsBind@@UAEPAXI@Z"
+],
+"10003510": [
+"?LoadValue@CInstanceProp@@UAEXPAUsRuntimeInstance@@PAXPADI@Z"
+],
+"100040a0": [
+"??_7CRuntimeProps@@6B@"
+],
+"100040c4": [
+"??_7CProperty@@6B@"
+],
+"10004144": [
+"??_7CGroupProp@@6B@"
+],
+"10004160": [
+"??_7CArrayProp@@6B@"
+],
+"10004180": [
+"??_7CAllocListProp@@6B@"
+],
+"100041a4": [
+"??_7CListProp@@6B@"
+],
+"100041c8": [
+"??_7CCopyProp@@6B@"
+],
+"100041e4": [
+"??_7CAllocCopyProp@@6B@"
+],
+"10004200": [
+"??_7CStrProp@@6B@"
+],
+"10004224": [
+"??_7CAllocStrProp@@6B@"
+],
+"10004240": [
+"??_7CInstanceProp@@6B@"
+],
+"1000425c": [
+"??_7CRuntimeProp@@6B@"
+],
+"10004278": [
+"??_7CPropertyProp@@6B@"
+]
+},
+"original": {
+"sha256": "d1734363d774020ea2dc0b962532c57e5e08fb38be704028a1f2e92f0a13e7ea",
+"size": 22016,
+"timestamp": "4120c3bc"
+},
+"vftables": {
+"??_7CAllocCopyProp@@6B@": 7,
+"??_7CAllocListProp@@6B@": 9,
+"??_7CAllocStrProp@@6B@": 7,
+"??_7CArrayProp@@6B@": 8,
+"??_7CCopyProp@@6B@": 7,
+"??_7CGroupProp@@6B@": 7,
+"??_7CInstanceProp@@6B@": 7,
+"??_7CListProp@@6B@": 9,
+"??_7CProperty@@6B@": 7,
+"??_7CPropertyProp@@6B@": 7,
+"??_7CRuntimeProp@@6B@": 7,
+"??_7CRuntimeProps@@6B@": 9,
+"??_7CStrProp@@6B@": 7
+}
+}

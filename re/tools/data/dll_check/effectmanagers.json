@@ -1,0 +1,258 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?rtClass@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@2VRuntimeClass@1@A": 20,
+"?rtClass@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 84,
+"?rtClass@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 65536
+},
+"dll": "EffectManagers.act",
+"image": "effectmanagers",
+"names": {
+"10001000": [
+"?IsKindOf@EffectLauncher@@UAE_NI@Z"
+],
+"10001030": [
+"?GetRuntimeClass@EffectLauncher@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001210": [
+"?GetClassID@EffectLauncher@@UAEIXZ"
+],
+"10001220": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"10001240": [
+"??_GCInstanceProp@@UAEPAXI@Z"
+],
+"10001260": [
+"??_GEffectLauncher@@UAEPAXI@Z"
+],
+"100012f0": [
+"?Action@EffectLauncher@@UAEXM@Z"
+],
+"100013f0": [
+"?Clone@EffectLauncher@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001420": [
+"?CreateInstance@EffectLauncherClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001670": [
+"?GetClassID@InteriorEffectsManagerClass@@UAEIXZ"
+],
+"10001680": [
+"?GetRuntimeClass@InteriorEffectsManager@@UAEPAUsRuntimeClass@@XZ"
+],
+"100016c0": [
+"?PlayRandom@InteriorEffectsManager@@UAEXH@Z"
+],
+"10001890": [
+"?PlayRandomEffects@InteriorEffectsManager@@UAE_NHH@Z"
+],
+"10001980": [
+"?StopEffects@InteriorEffectsManager@@UAE_NXZ"
+],
+"100019e0": [
+"??_GCGroupProp@@UAEPAXI@Z"
+],
+"10001a00": [
+"??_GCListProp@@UAEPAXI@Z"
+],
+"10001a20": [
+"??1_Node@?$_Tree_nod@V?$_Tmap_traits@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAUsObject@@U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAUsObject@@@std@@@2@$0A@@std@@@std@@QAE@XZ"
+],
+"10001a30": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"10001ab0": [
+"??_Glength_error@std@@UAEPAXI@Z"
+],
+"10001ae0": [
+"??_Gout_of_range@std@@UAEPAXI@Z"
+],
+"10001b70": [
+"?PlayEffect@InteriorEffectsManager@@UAE_NPAUsObject@@H@Z"
+],
+"100021c0": [
+"?Update@CTimers@@UAEXM@Z"
+],
+"10002210": [
+"?StartEffect@InteriorEffectsManager@@UAE_NPAD@Z"
+],
+"100022b0": [
+"?StopEffect@InteriorEffectsManager@@UAE_NPAD@Z"
+],
+"10002870": [
+"?Action@InteriorEffectsManager@@UAEXM@Z"
+],
+"10002a70": [
+"?IsKindOf@InteriorEffectsManager@@UAE_NI@Z"
+],
+"10002aa0": [
+"?IsElapsed@CTimers@@UAE_NPAD@Z"
+],
+"10002e80": [
+"?Start@CTimers@@UAEXPADM@Z"
+],
+"10003520": [
+"??_GInteriorEffectsManager@@UAEPAXI@Z"
+],
+"10003650": [
+"?Clone@InteriorEffectsManager@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003680": [
+"?CreateInstance@InteriorEffectsManagerClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100036b0": [
+"?Execute@StartEffectAction@@UAE_NPAXPAD@Z"
+],
+"100036f0": [
+"?Execute@StopEffectAction@@UAE_NPAXPAD@Z"
+],
+"10003730": [
+"?Execute@PlayRandomEffectsAction@@UAE_NPAXPAD@Z"
+],
+"100037c0": [
+"?Execute@StopEffectsAction@@UAE_NPAXPAD@Z"
+],
+"10003800": [
+"?Execute@StartTimerAction@@UAE_NPAXPAD@Z"
+],
+"100038d0": [
+"?Execute@TimerElapsedAction@@UAE_NPAXPAD@Z"
+],
+"10003a70": [
+"??_GRuntimeClass@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@UAEPAXI@Z"
+],
+"10003a90": [
+"?Action@CInteriorSMProxy@@UAEXM@Z"
+],
+"10003c00": [
+"?Execute@HitPointsLostGreaterThan@@UAE_NPAXPAD@Z"
+],
+"10003c50": [
+"?Execute@HullIntegrity@@UAE_NPAXPAD@Z"
+],
+"10003cb0": [
+"?Execute@HasFlood@@UAE_NPAXPAD@Z"
+],
+"10003cd0": [
+"?Execute@HasFloodIn@@UAE_NPAXPAD@Z"
+],
+"10003d30": [
+"?Execute@HasDamageOn@@UAE_NPAXPAD@Z"
+],
+"10003d90": [
+"?Execute@NoFlood@@UAE_NPAXPAD@Z"
+],
+"10003db0": [
+"?Execute@NoFloodIn@@UAE_NPAXPAD@Z"
+],
+"10003e20": [
+"?Execute@OnCollision@@UAE_NPAXPAD@Z"
+],
+"10003e40": [
+"?Execute@OnHitGreaterThan@@UAE_NPAXPAD@Z"
+],
+"10003e70": [
+"?Execute@PlayLightEffect@@UAE_NPAXPAD@Z"
+],
+"10003ef0": [
+"?IsKindOf@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@UAE_NI@Z"
+],
+"10003f20": [
+"?GetRuntimeClass@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003f30": [
+"?GetClassID@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@UAEIXZ"
+],
+"10003f40": [
+"?DeleteMe@CAction@SME@@UAEXXZ"
+],
+"10003f50": [
+"??_GCAction@SME@@UAEPAXI@Z"
+],
+"10003f70": [
+"?Clone@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003fc0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10004220": [
+"?Action@CLightEffect@@UAEXM@Z"
+],
+"10004320": [
+"?Play@CLightEffect@@UAE_NH@Z"
+],
+"10004360": [
+"?IsKindOf@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10004390": [
+"?GetRuntimeClass@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"100045b0": [
+"?Clone@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100045e0": [
+"??_G?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"10004850": [
+"?GetClassID@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10004860": [
+"??_GCAllocListProp@@UAEPAXI@Z"
+],
+"10004880": [
+"??_GRuntimeClass@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"100048a0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10004900": [
+"??_GCLightEffect@@UAEPAXI@Z"
+],
+"10004b60": [
+"?Action@CTextureChanger@@UAEXM@Z"
+],
+"10004bc0": [
+"?BeforeRender@CTextureChanger@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10004c30": [
+"?AfterRender@CTextureChanger@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10004c60": [
+"?IsKindOf@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10004c90": [
+"?GetRuntimeClass@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10004d90": [
+"?GetClassID@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10004da0": [
+"??_G?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"10004dc0": [
+"?Clone@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004e20": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"100060d0": [
+"__imp__strnicmp"
+],
+"100091c4": [
+"?rtClass@?$TRuntime@VCInteriorSMProxy@@$0BEKPDEJF@UsController@@UsRuntimeClass@@@@2VRuntimeClass@1@A"
+],
+"100091d8": [
+"?rtClass@?$TRuntime@VCLightEffect@@$0FKPPNOC@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000922c": [
+"?rtClass@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+]
+},
+"original": {
+"sha256": "63e2e11abf20d9cb3061088ef3f3614973eea2963dbc29a25b3d2bbbb885d394",
+"size": 45056,
+"timestamp": "42ae9a0b"
+},
+"vftables": {}
+}

@@ -1,0 +1,282 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "MessageNet.dll",
+"image": "messagenet",
+"names": {
+"10001700": [
+"?Reset@CIDManager@MsgNet@@UAEXXZ"
+],
+"10001740": [
+"?GetCrtWorld@CIDManager@MsgNet@@UAEEXZ"
+],
+"10001750": [
+"?GetLocalMachine@CIDManager@MsgNet@@UAEEXZ"
+],
+"10001760": [
+"?SetServer@CIDManager@MsgNet@@UAEX_N@Z"
+],
+"10001770": [
+"?IsServer@CIDManager@MsgNet@@UAE_NXZ"
+],
+"10001790": [
+"?SetObjectDbg@CIDManager@MsgNet@@UAE_NUSIDNet@2@PAVIBaseObject@2@PBDI@Z"
+],
+"100017d0": [
+"?RegisterObjectDbg@CIDManager@MsgNet@@UAE?AUSIDNet@2@PAVIBaseObject@2@PBDI@Z"
+],
+"100017f0": [
+"?ReleaseIDDbg@CIDManager@MsgNet@@UAEXUSIDNet@2@PBDI@Z"
+],
+"10001810": [
+"?Trace@CIDManager@MsgNet@@UAEXPBDI@Z"
+],
+"10001820": [
+"?CloseTrace@CIDManager@MsgNet@@UAEXXZ"
+],
+"100018f0": [
+"?GetNumWorlds@CIDManager@MsgNet@@UAEIXZ"
+],
+"10001910": [
+"?SetCrtWorld@CIDManager@MsgNet@@UAEEE@Z"
+],
+"10001940": [
+"?SetCrtWorldDbg@CIDManager@MsgNet@@UAEEEPBDI@Z"
+],
+"100019d0": [
+"?SetLocalMachine@CIDManager@MsgNet@@UAEEE@Z"
+],
+"10001d70": [
+"?SetObject@CIDManager@MsgNet@@UAE_NUSIDNet@2@PAVIBaseObject@2@@Z"
+],
+"10001df0": [
+"?ReleaseID@CIDManager@MsgNet@@UAEXUSIDNet@2@@Z"
+],
+"10001ea0": [
+"?FindObject@CIDManager@MsgNet@@UAEPAVIBaseObject@2@USIDNet@2@@Z"
+],
+"10001ee0": [
+"?GetMaxID@CIDManager@MsgNet@@UAEGE@Z"
+],
+"10001f10": [
+"?GetNextID@CIDManager@MsgNet@@UAEGGE@Z"
+],
+"10001f80": [
+"?GetNumIDs@CIDManager@MsgNet@@UAEIE@Z"
+],
+"10002960": [
+"?SetNumWorlds@CIDManager@MsgNet@@UAEXI@Z"
+],
+"10002a30": [
+"?ResetWorld@CIDManager@MsgNet@@UAEXE@Z"
+],
+"10002aa0": [
+"?RegisterObject@CIDManager@MsgNet@@UAE?AUSIDNet@2@PAVIBaseObject@2@@Z"
+],
+"10002d70": [
+"?GetRole@IMessage@MsgNet@@UAEGXZ"
+],
+"10002d80": [
+"?OnEnterInQueue@IMessage@MsgNet@@UAE_NPAVIMessenger@2@@Z"
+],
+"10002d90": [
+"?Get_From@IMessage@MsgNet@@UAE?AUSIDNet@2@XZ",
+"?Get_To@IMessage@MsgNet@@UAE?AUSIDNet@2@XZ"
+],
+"10002da0": [
+"?Get_ToMacID@IMessage@MsgNet@@UAEEXZ"
+],
+"10002db0": [
+"?Get_DispatchRate@IMessage@MsgNet@@UAEMXZ",
+"?Get_TimePosted@IMessage@MsgNet@@UAEMXZ",
+"?Get_TimeToDispatch@IMessage@MsgNet@@UAEMXZ"
+],
+"10002dc0": [
+"?ConfigObject@ISaveLoad@MsgNet@@UAEXI@Z",
+"?SetTraceFile@CIDManager@MsgNet@@UAEXPBD@Z",
+"?Set_DispatchRate@IMessage@MsgNet@@UAEXM@Z",
+"?Set_From@IMessage@MsgNet@@UAEXUSIDNet@2@@Z",
+"?Set_TimePosted@IMessage@MsgNet@@UAEXM@Z",
+"?Set_TimeToDispatch@IMessage@MsgNet@@UAEXM@Z",
+"?Set_To@IMessage@MsgNet@@UAEXUSIDNet@2@@Z",
+"?Set_ToMacID@IMessage@MsgNet@@UAEXE@Z"
+],
+"10002e70": [
+"?GetName@IObjectCreator@MsgNet@@UAEPBDXZ",
+"?GetPhysicalDest@IMessage@MsgNet@@UAEIXZ"
+],
+"10002ed0": [
+"?DeleteMe@CMessage@MsgNet@@UAEXXZ"
+],
+"10002ef0": [
+"?Get_To@CMessage@MsgNet@@UAE?AUSIDNet@2@XZ"
+],
+"10002f00": [
+"?Set_To@CMessage@MsgNet@@UAEXUSIDNet@2@@Z"
+],
+"10002f20": [
+"?Get_From@CMessage@MsgNet@@UAE?AUSIDNet@2@XZ"
+],
+"10002f30": [
+"?Set_From@CMessage@MsgNet@@UAEXUSIDNet@2@@Z"
+],
+"10002f50": [
+"?Get_ToMacID@CMessage@MsgNet@@UAEEXZ"
+],
+"10002f60": [
+"?Set_ToMacID@CMessage@MsgNet@@UAEXE@Z"
+],
+"10002f70": [
+"?Get_DispatchRate@CMessage@MsgNet@@UAEMXZ"
+],
+"10002f80": [
+"?Set_DispatchRate@CMessage@MsgNet@@UAEXM@Z"
+],
+"10002f90": [
+"?Get_TimePosted@CMessage@MsgNet@@UAEMXZ"
+],
+"10002fa0": [
+"?Set_TimePosted@CMessage@MsgNet@@UAEXM@Z"
+],
+"10002fb0": [
+"?Get_TimeToDispatch@CMessage@MsgNet@@UAEMXZ"
+],
+"10002fc0": [
+"?Set_TimeToDispatch@CMessage@MsgNet@@UAEXM@Z"
+],
+"10002fd0": [
+"?CheckFlags@CMessage@MsgNet@@UAEGG@Z"
+],
+"10002fe0": [
+"?SetFlags@CMessage@MsgNet@@UAEGG@Z"
+],
+"10002ff0": [
+"?GetAllFlags@CMessage@MsgNet@@UAEGXZ"
+],
+"10003000": [
+"?ResetFlags@CMessage@MsgNet@@UAEGG@Z"
+],
+"10003010": [
+"?SetOrgFlags@CMessage@MsgNet@@UAEXG@Z"
+],
+"10003020": [
+"?GetOrgFlags@CMessage@MsgNet@@UAEGXZ"
+],
+"10003050": [
+"?GetInterface@CMessage@MsgNet@@UAEPAXIG@Z"
+],
+"10003080": [
+"?GetID@CMessage@MsgNet@@UAEAAUSIDNet@2@XZ"
+],
+"10003090": [
+"?HandleMessage@CMessage@MsgNet@@UAE_NPAVIBaseObject@2@@Z",
+"?OnReceive@IMessage@MsgNet@@UAE_NPAVIMessenger@2@@Z",
+"?OnSend@IMessage@MsgNet@@UAE_NPAVIMessenger@2@@Z"
+],
+"100030a0": [
+"?GetOwner@CMessage@MsgNet@@UAEPAVIBaseObject@2@XZ"
+],
+"100030b0": [
+"?GetTime@CMessenger@MsgNet@@UAEMXZ"
+],
+"100030d0": [
+"?SetIDManager@CMessenger@MsgNet@@UAEPAVIIDManager@2@PAV32@@Z"
+],
+"100030f0": [
+"?GetIDManager@CMessenger@MsgNet@@UAEPAVIIDManager@2@XZ"
+],
+"10003100": [
+"?SetTransport@CMessenger@MsgNet@@UAEXPAVINetTransport@2@@Z"
+],
+"10003110": [
+"?GetTransport@CMessenger@MsgNet@@UAEPAVINetTransport@2@XZ"
+],
+"10003120": [
+"?SetMaxQueue@CMessenger@MsgNet@@UAEXI@Z"
+],
+"10003130": [
+"?SetEnabled@CMessenger@MsgNet@@UAEX_N@Z"
+],
+"10003140": [
+"?GetSendStats@CMessenger@MsgNet@@UAE?AUSNetStats@2@_N@Z"
+],
+"10003170": [
+"?GetRecvStats@CMessenger@MsgNet@@UAE?AUSNetStats@2@_N@Z"
+],
+"10003740": [
+"?GetStat@CMessenger@MsgNet@@UAEIH@Z"
+],
+"10003f70": [
+"?CancelMessage@CMessenger@MsgNet@@UAE_NPAVIMessage@2@@Z"
+],
+"10004380": [
+"?DispatchToHandlers@CMessenger@MsgNet@@UAEXPAVIMessage@2@@Z"
+],
+"100045a0": [
+"?Update@CMessenger@MsgNet@@UAEHXZ"
+],
+"10004a90": [
+"?Post@CMessenger@MsgNet@@UAE_NPAVIMessage@2@MI@Z"
+],
+"10005240": [
+"?RemoveHandler@CMessenger@MsgNet@@UAEXGPAVIBaseObject@2@@Z"
+],
+"10005410": [
+"?Reset@CMessenger@MsgNet@@UAEXXZ"
+],
+"10005810": [
+"?AddHandler@CMessenger@MsgNet@@UAEXGPAVIBaseObject@2@@Z"
+],
+"10005b60": [
+"?InstantSave@ISaveLoad@MsgNet@@UAEHPAVIMessenger@2@QBD1@Z"
+],
+"100070b8": [
+"??_7IIDManager@MsgNet@@6B@"
+],
+"100071f4": [
+"??_7IBaseObject@MsgNet@@6B@"
+],
+"10007208": [
+"??_7IMessage@MsgNet@@6B@"
+],
+"10007278": [
+"??_7IMessenger@MsgNet@@6B@"
+],
+"100072c0": [
+"??_7IObjectCreator@MsgNet@@6B@"
+],
+"100072d8": [
+"??_7CMessage@MsgNet@@6BIMessage@1@@"
+],
+"10007344": [
+"??_7CMessage@MsgNet@@6BIBaseObject@1@@"
+],
+"10007434": [
+"??_7ISaveLoad@MsgNet@@6B@"
+],
+"1000a0cc": [
+"?g_creators@MsgNet@@3V?$map@GPAVIObjectCreator@MsgNet@@U?$less@G@std@@V?$allocator@U?$pair@$$CBGPAVIObjectCreator@MsgNet@@@std@@@4@@std@@A"
+],
+"1000a0d8": [
+"?g_defIDManager@MsgNet@@3UCDefaultIDManager@1@A"
+],
+"1000a0dc": [
+"?g_defMessenger@MsgNet@@3UCDefaultMessenger@1@A"
+]
+},
+"original": {
+"sha256": "d9db13f70152ee016111022da79ca6d93905f72442b95de384ec4ececcc6528c",
+"size": 49152,
+"timestamp": "42ae991c"
+},
+"vftables": {
+"??_7CMessage@MsgNet@@6BIBaseObject@1@@": 5,
+"??_7CMessage@MsgNet@@6BIMessage@1@@": 27,
+"??_7IBaseObject@MsgNet@@6B@": 5,
+"??_7IIDManager@MsgNet@@6B@": 25,
+"??_7IMessage@MsgNet@@6B@": 27,
+"??_7IMessenger@MsgNet@@6B@": 18,
+"??_7IObjectCreator@MsgNet@@6B@": 5,
+"??_7ISaveLoad@MsgNet@@6B@": 3
+}
+}

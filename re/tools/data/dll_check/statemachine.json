@@ -1,0 +1,112 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "StateMachine.dll",
+"image": "statemachine",
+"names": {
+"10001000": [
+"?Release@CMemInStream@@UAEXXZ"
+],
+"10001010": [
+"?Read@CMemInStream@@UAEIPAXI@Z"
+],
+"10001060": [
+"?ReadString@CMemInStream@@UAEIPADI@Z"
+],
+"10001120": [
+"?DeleteMe@CGraphElem@SME@@UAEXXZ"
+],
+"10001250": [
+"?SetName@CGraphElem@SME@@UAEXPAD@Z"
+],
+"100012a0": [
+"?GetName@CGraphElem@SME@@UAEPADXZ"
+],
+"100012b0": [
+"?GetInitialState@CStateMachineClass@SME@@UAEHXZ"
+],
+"10001370": [
+"?GetClass@CStateMachine@SME@@UAEPAVIStateMachineClass@2@XZ"
+],
+"10001380": [
+"?Start@CStateMachine@SME@@UAEXXZ"
+],
+"10001390": [
+"?Stop@CStateMachine@SME@@UAEXXZ"
+],
+"100013a0": [
+"?Reset@CStateMachine@SME@@UAEXXZ"
+],
+"100013c0": [
+"?Update@CStateMachine@SME@@UAE_NXZ"
+],
+"100013f0": [
+"?GetStateIndex@CStateMachine@SME@@UAEHXZ"
+],
+"10001400": [
+"?GetNextStateIndex@CStateMachine@SME@@UAEHXZ"
+],
+"10001410": [
+"?GetState@CStateMachine@SME@@UAEPAXXZ"
+],
+"10001420": [
+"?GetNextState@CStateMachine@SME@@UAEPAXXZ"
+],
+"10001430": [
+"?SetUserData@CStateMachine@SME@@UAEXPAX@Z"
+],
+"10001440": [
+"?GetUserData@CStateMachine@SME@@UAEPAXXZ"
+],
+"10001890": [
+"?DetachInstances@CStateMachineClass@SME@@UAEPAVIInstanceHandle@2@XZ"
+],
+"100018f0": [
+"?AttachInstances@CStateMachineClass@SME@@UAEXPAVIInstanceHandle@2@@Z"
+],
+"10001b10": [
+"?CreateInstance@CStateMachineClass@SME@@UAEPAVIStateMachine@2@XZ"
+],
+"10001f70": [
+"?SetInitialState@CStateMachineClass@SME@@UAE_NH@Z"
+],
+"10001fb0": [
+"?SetTransitionTarget@CStateMachineClass@SME@@UAE_NHHH@Z"
+],
+"10002030": [
+"?Load@CStateMachineClass@SME@@UAE_NPAXI@Z"
+],
+"10002270": [
+"?SetStateData@CStateMachineClass@SME@@UAEXHPAX@Z"
+],
+"100022b0": [
+"?GetStateData@CStateMachineClass@SME@@UAEPAXH@Z"
+],
+"10002d40": [
+"?Process@CStateMachineClass@SME@@UAE_NPAVCStateMachine@2@@Z"
+],
+"10003ca0": [
+"?AddStates@CStateMachineClass@SME@@UAEHH@Z"
+],
+"10004050": [
+"?AddTransition@CStateMachineClass@SME@@UAEHHHPAD0HH@Z"
+],
+"10004250": [
+"?AddAction@CStateMachineClass@SME@@UAE_NHHPAD0@Z"
+],
+"1000d10c": [
+"??_7CGraphElem@SME@@6B@"
+],
+"100100f8": [
+"___security_cookie"
+]
+},
+"original": {
+"sha256": "c14366b106d3641e3104e92408a1932fb2eb8a57c5026a5d15178516b93bc655",
+"size": 77824,
+"timestamp": "40d160c4"
+},
+"vftables": {
+"??_7CGraphElem@SME@@6B@": 4
+}
+}

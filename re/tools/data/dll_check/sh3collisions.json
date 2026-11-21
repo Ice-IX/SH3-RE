@@ -1,0 +1,1103 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?rtClass@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@2VRuntimeClass@1@A": 32,
+"?rtClass@?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 444,
+"?rtClass@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 60,
+"?rtClass@?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28,
+"?rtClass@?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 65536
+},
+"dll": "SH3Collisions.act",
+"image": "sh3collisions",
+"names": {
+"10001000": [
+"?Enable@sRuntimeAmmoDamageInfo@@UAEX_N@Z"
+],
+"10001020": [
+"?IsKindOf@sAmmoDamageInfo@@UAE_NI@Z"
+],
+"10001050": [
+"?GetRuntimeClass@sAmmoDamageInfo@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001060": [
+"?Penetrates@sAmmoDamageInfo@@UAEHHPAUCHitTarget@@@Z"
+],
+"100010c0": [
+"?Load@sAmmoDamageInfo@@UAEHPADH@Z"
+],
+"10001100": [
+"?GetData@sAmmoDamageInfo@@UAEPADHPAH@Z"
+],
+"10001330": [
+"?GetClassID@sAmmoDamageInfo@@UAEIXZ"
+],
+"10001340": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"10001360": [
+"??_GsAmmoDamageInfo@@UAEPAXI@Z"
+],
+"10001390": [
+"?Randomize@sAmmoDamageInfo@@UAEXXZ"
+],
+"10001460": [
+"?GetDamage@sAmmoDamageInfo@@UAEMMMH@Z"
+],
+"100015d0": [
+"?Clone@sAmmoDamageInfo@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001600": [
+"?CreateInstance@sRuntimeAmmoDamageInfo@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001670": [
+"?Add@CObjList@@UAEXPAUsAutoList@@@Z"
+],
+"10001690": [
+"?Remove@CObjList@@UAEXPAUsAutoList@@@Z"
+],
+"10001790": [
+"?Enable@ColisionableObjectClass@@UAEX_N@Z"
+],
+"100017a0": [
+"?GetRuntimeClass@ColisionableObject@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001890": [
+"?BeforeRender@ColisionableObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100018a0": [
+"?ConfigObject@ColisionableObject@@UAEXI@Z"
+],
+"100018c0": [
+"?InstantSave@ColisionableObject@@UAEHPAVIMessenger@MsgNet@@QBD1@Z"
+],
+"10001940": [
+"?Message@CMsgSender@@UAEHHII@Z"
+],
+"10001ad0": [
+"?Message@CSinkSweep@@UAEHHII@Z"
+],
+"10001c60": [
+"??_GCMsgSender@@UAEPAXI@Z"
+],
+"100021c0": [
+"??_G?$TColMessage@$0EN@@@UAEPAXI@Z"
+],
+"10002210": [
+"??1logic_error@std@@UAE@XZ"
+],
+"10002240": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"10002280": [
+"??_Glength_error@std@@UAEPAXI@Z"
+],
+"100022b0": [
+"??0logic_error@std@@QAE@ABV01@@Z"
+],
+"100023a0": [
+"??_G?$TColMessage@$0EH@@@UAEPAXI@Z"
+],
+"100023f0": [
+"??_G?$TColMessage@$0EO@@@UAEPAXI@Z"
+],
+"10002460": [
+"??_GIHitListeners@@UAEPAXI@Z"
+],
+"10002480": [
+"??_GIObjList@@UAEPAXI@Z"
+],
+"100024a0": [
+"??_GCObjList@@UAEPAXI@Z"
+],
+"10002720": [
+"?GetClassID@ColisionableObjectClass@@UAEIXZ"
+],
+"10002a10": [
+"?GetInterface@ColisionableObject@@UAEPAXIG@Z"
+],
+"10002a60": [
+"?Message@ColisionableObject@@UAEHHII@Z"
+],
+"10003100": [
+"?Sink@ColisionableObject@@UAEXXZ"
+],
+"10003300": [
+"??_GCShipDiedMessage@@UAEPAXI@Z"
+],
+"10003320": [
+"??0length_error@std@@QAE@ABV01@@Z"
+],
+"100033c0": [
+"??_G?$TListNode@VColisionableObject@@@@UAEPAXI@Z"
+],
+"10003590": [
+"?IsKindOf@ColisionableObject@@UAE_NI@Z"
+],
+"100035c0": [
+"??_EColisionableObject@@WEA@AEPAXI@Z"
+],
+"100035d0": [
+"??_EColisionableObject@@WEI@AEPAXI@Z"
+],
+"100035e0": [
+"??_EColisionableObject@@WEM@AEPAXI@Z"
+],
+"100035f0": [
+"??_EColisionableObject@@WHA@AEPAXI@Z"
+],
+"10003a20": [
+"??_EColisionableObject@@UAEPAXI@Z",
+"??_GColisionableObject@@UAEPAXI@Z"
+],
+"10003a40": [
+"?Action@ColisionableObject@@UAEXM@Z"
+],
+"10003cd0": [
+"?Serialize@ColisionableObject@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"100041e0": [
+"?HandleMessage@ColisionableObject@@UAE_NPAVIBaseObject@MsgNet@@@Z"
+],
+"10004620": [
+"?Unregister@CHitListeners@@UAE_NPAVIExplosive@@@Z"
+],
+"100046a0": [
+"??_GCHitListeners@@UAEPAXI@Z"
+],
+"100046d0": [
+"?Register@CHitListeners@@UAE_NPAVIExplosive@@@Z"
+],
+"10005000": [
+"?Clone@ColisionableObject@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10005030": [
+"?CreateInstance@ColisionableObjectClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100050b0": [
+"?Constrain@CMoveConstraint@@UAEXAAY02M0@Z"
+],
+"100051f0": [
+"?Clear@CMoveConstraint@@UAEXPAM@Z"
+],
+"10005210": [
+"?Reset@CMoveConstraint@@UAEXXZ"
+],
+"10005290": [
+"?GetClassID@DamageEffectsClass@@UAEIXZ"
+],
+"100052a0": [
+"?GetRuntimeClass@DamageEffects@@UAEPAUsRuntimeClass@@XZ"
+],
+"100052d0": [
+"?ConfigObject@DamageEffects@@UAEXI@Z"
+],
+"100053f0": [
+"??_G?$TColMessage@$0EK@@@UAEPAXI@Z"
+],
+"10005440": [
+"??_G?$TColMessage@$0FD@@@UAEPAXI@Z"
+],
+"10005bd0": [
+"?Message@DamageEffects@@UAEHHII@Z"
+],
+"10005c70": [
+"?GetInterface@DamageEffects@@UAEPAXIG@Z"
+],
+"10005e20": [
+"??_GCDamageMessage@@UAEPAXI@Z"
+],
+"10005e40": [
+"??_GCSaveDamageMessage@@UAEPAXI@Z"
+],
+"10005e60": [
+"?OnReceive@CDamageMessage@@UAE_NPAVIMessenger@MsgNet@@@Z"
+],
+"10006110": [
+"?IsKindOf@DamageEffects@@UAE_NI@Z"
+],
+"10006140": [
+"??_EDamageEffects@@WEA@AEPAXI@Z"
+],
+"10006150": [
+"??_EDamageEffects@@WEE@AEPAXI@Z"
+],
+"10006160": [
+"??_EDamageEffects@@WHE@AEPAXI@Z"
+],
+"100063a0": [
+"?InstantSave@DamageEffects@@UAEHPAVIMessenger@MsgNet@@QBD1@Z"
+],
+"10006400": [
+"?Clone@DamageEffects@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10006430": [
+"?CreateInstance@DamageEffectsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10006460": [
+"??_EDamageEffects@@UAEPAXI@Z",
+"??_GDamageEffects@@UAEPAXI@Z"
+],
+"100066c0": [
+"?HandleMessage@DamageEffects@@UAE_NPAVIBaseObject@MsgNet@@@Z"
+],
+"10006b30": [
+"?Action@DamageEffects@@UAEXM@Z"
+],
+"10007120": [
+"?SetDamage@CZoneState@@UAEMM_NHM@Z"
+],
+"100072d0": [
+"?GetTimeToSink@CZoneState@@UAEMXZ"
+],
+"100073d0": [
+"?GetType@CZoneState@@UAEPAUCZoneTypeV@@XZ"
+],
+"100073f0": [
+"?GetFlood@CZoneState@@UAEMXZ"
+],
+"100074f0": [
+"??_GsAutoPointer@@UAEPAXI@Z"
+],
+"100079f0": [
+"?GetRuntimeClass@Debris@@UAEPAUsRuntimeClass@@XZ"
+],
+"10007aa0": [
+"?GetClassID@DebrisClass@@UAEIXZ"
+],
+"10007ab0": [
+"?IsKindOf@Debris@@UAE_NI@Z"
+],
+"10007d40": [
+"?Action@Debris@@UAEXM@Z"
+],
+"10007f30": [
+"?Clone@Debris@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10007f60": [
+"?CreateInstance@DebrisClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10007f90": [
+"??_GDebris@@UAEPAXI@Z"
+],
+"10007fd0": [
+"?OnHit@IExplosive@@UAE_NPAD@Z"
+],
+"10007fe0": [
+"?Message@CExplossive@@UAEHHII@Z"
+],
+"10008000": [
+"?IsKindOf@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@UAE_NI@Z"
+],
+"10008030": [
+"?GetRuntimeClass@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10008040": [
+"??_G?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@UAEPAXI@Z"
+],
+"10008090": [
+"??_GIExplosive@@UAEPAXI@Z"
+],
+"10008170": [
+"?GetClassID@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@UAEIXZ"
+],
+"100081d0": [
+"??_ECExplossive@@WEA@AEPAXI@Z"
+],
+"100081e0": [
+"??_GCInstanceProp@@UAEPAXI@Z"
+],
+"10008200": [
+"??_ECExplossive@@UAEPAXI@Z",
+"??_GCExplossive@@UAEPAXI@Z"
+],
+"10008540": [
+"?Clone@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10008570": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"100085a0": [
+"?OnHit@CExplossive@@UAE_NPAD@Z"
+],
+"100085d0": [
+"?OnImpact@CExplossive@@UAE_NPAD@Z"
+],
+"10008600": [
+"?Action@CObjectRemains@@UAEXM@Z"
+],
+"10008720": [
+"?GetClassID@?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10008730": [
+"?IsKindOf@?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10008760": [
+"?GetRuntimeClass@?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"100087e0": [
+"??_GCStrProp@@UAEPAXI@Z"
+],
+"10008800": [
+"??_G?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"10008880": [
+"?Message@CObjectRemains@@UAEHHII@Z"
+],
+"10008990": [
+"?Clone@?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100089c0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10008a20": [
+"?GetClassID@RestrictMovement@@UAEIXZ"
+],
+"10008a30": [
+"?IsKindOf@RestrictMovement@@UAE_NI@Z"
+],
+"10008a60": [
+"?GetRuntimeClass@RestrictMovement@@UAEPAUsRuntimeClass@@XZ"
+],
+"10008a70": [
+"?Message@RestrictMovement@@UAEHHII@Z"
+],
+"10008ba0": [
+"??_GRestrictMovement@@UAEPAXI@Z"
+],
+"10008d90": [
+"?Action@RestrictMovement@@UAEXM@Z"
+],
+"10008fa0": [
+"?Clone@RestrictMovement@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10008fd0": [
+"?CreateInstance@RestrictMovementClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100090c0": [
+"?GetClassID@ScalableParticleEffect@@UAEIXZ"
+],
+"100090d0": [
+"?IsKindOf@ScalableParticleEffect@@UAE_NI@Z"
+],
+"100091b0": [
+"?GetRuntimeClass@ScalableParticleEffect@@UAEPAUsRuntimeClass@@XZ"
+],
+"100091c0": [
+"?Bind@ScalableParticleEffect@@UAEXPAUsRefTarget@@PAMM_NM2@Z"
+],
+"10009260": [
+"?Message@ScalableParticleEffect@@UAEHHII@Z"
+],
+"100092e0": [
+"?Clone@ScalableParticleEffect@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100095e0": [
+"??_GCGroupProp@@UAEPAXI@Z"
+],
+"10009600": [
+"?CreateInstance@ScalableParticleEffectClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10009630": [
+"?Action@ScalableParticleEffect@@UAEXM@Z"
+],
+"100098a0": [
+"??_GScalableParticleEffect@@UAEPAXI@Z"
+],
+"10009a40": [
+"?GetClassID@SH3CollisionEffectsClass@@UAEIXZ"
+],
+"10009a50": [
+"?IsKindOf@SH3CollisionEffects@@UAE_NI@Z"
+],
+"10009a80": [
+"?GetRuntimeClass@SH3CollisionEffects@@UAEPAUsRuntimeClass@@XZ"
+],
+"10009a90": [
+"?OnHit@SH3CollisionEffects@@UAE_NPAD@Z"
+],
+"10009aa0": [
+"??_ESH3CollisionEffects@@WBI@AEPAXI@Z"
+],
+"10009ab0": [
+"?Clone@SH3CollisionEffects@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10009c60": [
+"?OnCollision@SH3CollisionEffects@@UAE_NPAD@Z"
+],
+"10009eb0": [
+"?OnImpact@SH3CollisionEffects@@UAE_NPAD@Z"
+],
+"1000a080": [
+"?CreateInstance@SH3CollisionEffectsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"1000a0b0": [
+"??_ESH3CollisionEffects@@UAEPAXI@Z",
+"??_GSH3CollisionEffects@@UAEPAXI@Z"
+],
+"1000a0d0": [
+"?GetRuntimeClass@SH3CollisionsCommands@@UAEPAUsRuntimeClass@@XZ"
+],
+"1000a0e0": [
+"?GetClassID@SH3CollisionsCommandsClass@@UAEIXZ"
+],
+"1000a0f0": [
+"?IsKindOf@SH3CollisionsCommands@@UAE_NI@Z"
+],
+"1000a190": [
+"?Clone@SH3CollisionsCommands@@UAEPAUsRuntimeInstance@@XZ"
+],
+"1000a1e0": [
+"?CreateInstance@SH3CollisionsCommandsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"1000a230": [
+"??_GSH3CollisionsCommands@@UAEPAXI@Z"
+],
+"1000a250": [
+"?GetClassID@SH3ColManagerClass@@UAEIXZ"
+],
+"1000a400": [
+"?IsKindOf@SH3ColManager@@UAE_NI@Z"
+],
+"1000a430": [
+"?GetRuntimeClass@SH3ColManager@@UAEPAUsRuntimeClass@@XZ"
+],
+"1000a440": [
+"?Message@SH3ColManager@@UAEHHII@Z"
+],
+"1000a4c0": [
+"?GetStaticObjects@SH3ColManager@@UAEPAUsAutoList@@XZ"
+],
+"1000a4d0": [
+"?Message@CMsgFinder@@UAEHHII@Z"
+],
+"1000a870": [
+"?Clone@SH3ColManager@@UAEPAUsRuntimeInstance@@XZ"
+],
+"1000a8b0": [
+"??_GSH3ColManagerClass@@UAEPAXI@Z"
+],
+"1000bee0": [
+"??_GSH3ColManager@@UAEPAXI@Z"
+],
+"1000bf20": [
+"?TerrainCollide@SH3ColManager@@UAEPAUSTerrainHit@@PAMMPAUsRayTracingParams@@@Z"
+],
+"1000c8b0": [
+"?RayCollide@SH3ColManager@@UAEPAUSRayHit@@PAM0MPAX@Z"
+],
+"1000d2a0": [
+"?Explode@SH3ColManager@@UAEXPAMMPAUsRuntimeInstance@@PAUSRayHit@@@Z"
+],
+"1000d5a0": [
+"?Action@SH3ColManager@@UAEXM@Z"
+],
+"1000e0a0": [
+"?CreateInstance@SH3ColManagerClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"1000e100": [
+"?SplitSphere@CZonesMesh@@UAEPAVCSphereZone@@HH@Z"
+],
+"1000e260": [
+"?Validate@CZonesMesh@@UAE_NPAUIZoneReport@@_N@Z"
+],
+"1000e400": [
+"?Message@CZonesCtrlClass@@UAEHHII@Z"
+],
+"1000e420": [
+"?Enable@CZonesCtrlClass@@UAEX_N@Z"
+],
+"1000e520": [
+"?Message@CZonesCtrl@@UAEHHII@Z"
+],
+"1000e5a0": [
+"?Enable@CZonesCtrl@@UAEX_N@Z"
+],
+"1000e5b0": [
+"?GetRuntimeClass@CZonesCtrl@@UAEPAUsRuntimeClass@@XZ"
+],
+"1000e5c0": [
+"?GetData@CZonesCtrl@@UAEPADHPAH@Z"
+],
+"1000e5e0": [
+"??_GCZone@@UAEPAXI@Z"
+],
+"1000e650": [
+"?Translate@CBoxZone@@UAEXPAM@Z"
+],
+"1000e690": [
+"?SetCenter@CBoxZone@@UAEXPAM@Z"
+],
+"1000e700": [
+"?Grow@CBoxZone@@UAEXPAM@Z"
+],
+"1000e7b0": [
+"?SetExtents@CBoxZone@@UAEXPAM@Z"
+],
+"1000e820": [
+"?SetHalfSize@CBoxZone@@UAEXMH@Z"
+],
+"1000e850": [
+"?GetCenter@CBoxZone@@UAEPAMXZ"
+],
+"1000e8b0": [
+"?GetHalfSize@CBoxZone@@UAEMH@Z"
+],
+"1000e8e0": [
+"?GetSize@CBoxZone@@UAEXPAM@Z"
+],
+"1000e910": [
+"?Distance2@CBoxZone@@UAEMPAM0@Z"
+],
+"1000ea20": [
+"?Translate@CSphereZone@@UAEXPAM@Z"
+],
+"1000ea50": [
+"?SetCenter@CSphereZone@@UAEXPAM@Z"
+],
+"1000ea70": [
+"?Grow@CSphereZone@@UAEXPAM@Z"
+],
+"1000eac0": [
+"?SetExtents@CSphereZone@@UAEXPAM@Z"
+],
+"1000eb20": [
+"?SetHalfSize@CSphereZone@@UAEXMH@Z"
+],
+"1000eb30": [
+"?GetCenter@CSphereZone@@UAEPAMXZ"
+],
+"1000eb40": [
+"?GetHalfSize@CSphereZone@@UAEMH@Z"
+],
+"1000eb50": [
+"?GetSize@CSphereZone@@UAEXPAM@Z"
+],
+"1000eb70": [
+"?Distance2@CSphereZone@@UAEMPAM0@Z"
+],
+"1000ec50": [
+"?GetZoneCount@CZonesCtrl@@UAEHXZ"
+],
+"1000ecf0": [
+"??_ECSphereZone@@UAEPAXI@Z"
+],
+"1000ed70": [
+"??_ECBoxZone@@UAEPAXI@Z"
+],
+"1000edf0": [
+"?SplitBox@CZonesMesh@@UAEPAVCBoxZone@@HH@Z"
+],
+"1000efa0": [
+"?RayIntersect@CZonesMesh@@UAEPAVCZone@@PAM0000P6A_NPAV2@@Z@Z"
+],
+"1000f6c0": [
+"??_GCAllocListProp@@UAEPAXI@Z"
+],
+"1000f6e0": [
+"?GetClassID@CZonesCtrl@@UAEIXZ"
+],
+"1000f6f0": [
+"?Report@CZoneCollector@@UAEXPAVCZone@@@Z"
+],
+"1000f840": [
+"?IsKindOf@CZonesCtrl@@UAE_NI@Z"
+],
+"1000fa30": [
+"?Load@CZonesCtrl@@UAEHPADH@Z"
+],
+"100100f0": [
+"??4CZone@@UAEAAV0@ABV0@@Z"
+],
+"10010130": [
+"?Clone@CZonesCtrl@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10010160": [
+"?CreateInstance@CZonesCtrlClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10010190": [
+"??_GCZonesMesh@@UAEPAXI@Z"
+],
+"10010210": [
+"?RemoveSphere@CZonesMesh@@UAEXH@Z"
+],
+"100102a0": [
+"?RemoveBox@CZonesMesh@@UAEXH@Z"
+],
+"10010320": [
+"?BuildCollision@CZonesMesh@@UAEXXZ"
+],
+"10010490": [
+"??_GCZonesCtrl@@UAEPAXI@Z"
+],
+"100104b0": [
+"?AddSphere@CZonesMesh@@UAEPAVCSphereZone@@PAM@Z"
+],
+"10010630": [
+"?AddBox@CZonesMesh@@UAEPAVCBoxZone@@PAM@Z"
+],
+"10010740": [
+"?FindCompartment@CZonesProps@@UAEHPAD@Z"
+],
+"10010780": [
+"?GetCompartmentName@CZonesProps@@UAEPADH@Z"
+],
+"100107a0": [
+"?GetClassID@CZonesPropsClass@@UAEIXZ"
+],
+"100107b0": [
+"?GetRuntimeClass@CZonesPropsData@@UAEPAUsRuntimeClass@@XZ"
+],
+"100107c0": [
+"?Sweep@CZonesPropsData@@UAEPAUsObject@@PAU2@P6AH0PAUCZoneState@@PAX@Z2@Z"
+],
+"10010860": [
+"??_GIZonesSweep@@UAEPAXI@Z"
+],
+"10010880": [
+"?FindCargo@CZonesProps@@UAEHPAD@Z"
+],
+"100108e0": [
+"?IsKindOf@CZonesPropsData@@UAE_NI@Z"
+],
+"10010910": [
+"??_ECZonesPropsData@@WBI@AEPAXI@Z"
+],
+"10010970": [
+"?Clone@CZonesPropsData@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100109c0": [
+"??_GCZonesProps@@UAEPAXI@Z"
+],
+"10010a20": [
+"??_ECZonesPropsData@@UAEPAXI@Z",
+"??_GCZonesPropsData@@UAEPAXI@Z"
+],
+"10010ff0": [
+"?Message@CZonesPropsData@@UAEHHII@Z"
+],
+"10011d90": [
+"?CreateInstance@CZonesPropsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10011dc0": [
+"??_ECZoneType@@UAEPAXI@Z"
+],
+"10011e90": [
+"?SetHitPoints@CShipDamageState@@UAE_NH@Z"
+],
+"10011ec0": [
+"?HasFlooding@CShipDamageState@@UAE_NXZ"
+],
+"10011f10": [
+"?HasCollision@CShipDamageState@@UAEHXZ"
+],
+"10011f30": [
+"?HitAbove@CShipDamageState@@UAEHM@Z"
+],
+"10011f50": [
+"?IsKindOf@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10011f80": [
+"?GetRuntimeClass@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10011f90": [
+"?GetClassID@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"100120e0": [
+"??_Gout_of_range@std@@UAEPAXI@Z"
+],
+"10012110": [
+"??_GRuntimeClass@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"10012130": [
+"?Action@CShipDamageState@@UAEXM@Z"
+],
+"100127f0": [
+"??0out_of_range@std@@QAE@ABV01@@Z"
+],
+"10012b20": [
+"?HasFloodIn@CShipDamageState@@UAE_NPAD@Z"
+],
+"10012be0": [
+"?HasDamageOn@CShipDamageState@@UAE_NPAD@Z"
+],
+"10012d10": [
+"?OnHit@CShipDamageState@@UAE_NPAD@Z"
+],
+"10012d40": [
+"?OnCollision@CShipDamageState@@UAE_NPAD@Z"
+],
+"10012d70": [
+"??_ECShipDamageState@@WEI@AEPAXI@Z"
+],
+"10012d80": [
+"??_ECShipDamageState@@UAEPAXI@Z",
+"??_GCShipDamageState@@UAEPAXI@Z"
+],
+"10012e40": [
+"?Clone@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10012e70": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10012ea0": [
+"?Enable@CSinkingEffectsClass@@UAEX_N@Z"
+],
+"10012eb0": [
+"?Message@CSinkingEffectsClass@@UAEHHII@Z"
+],
+"10012ed0": [
+"?GetClassID@CSinkingEffects@@UAEIXZ"
+],
+"10012ee0": [
+"?IsKindOf@CSinkingEffects@@UAE_NI@Z"
+],
+"10012f10": [
+"?GetRuntimeClass@CSinkingEffects@@UAEPAUsRuntimeClass@@XZ"
+],
+"10012f20": [
+"?Clone@CSinkingEffects@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10012f70": [
+"?CreateInstance@CSinkingEffectsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10012fc0": [
+"?Action@CSinkingEffects@@UAEXM@Z"
+],
+"100132f0": [
+"?GetClassID@?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10013300": [
+"?IsKindOf@?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10013330": [
+"?GetRuntimeClass@?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10013340": [
+"??_G?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"10013b00": [
+"?Collide@CStaticObject@@UAEPAUsObject@@PAM0@Z"
+],
+"10013cd0": [
+"?Collide2@CStaticObject@@UAEPAUsObject@@PAUsRayTracingParams@@@Z"
+],
+"10013f60": [
+"?BeforeRender@CStaticObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10014340": [
+"?Clone@?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10014370": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"100148b0": [
+"?Action@CStaticObject@@UAEXM@Z"
+],
+"100149a0": [
+"??_GCStaticGeometry@@UAEPAXI@Z"
+],
+"100149c0": [
+"??_GCStaticObject@@UAEPAXI@Z"
+],
+"10014a20": [
+"?Reset@CTerrainCollider@@UAEXXZ"
+],
+"10014a30": [
+"?IsKindOf@?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10014a60": [
+"?GetRuntimeClass@?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10014a70": [
+"?Reset@CTerrainCollider@@WEI@AEXXZ"
+],
+"10014af0": [
+"?GetClassID@?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10014b60": [
+"??0?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@QAE@AAV0@@Z"
+],
+"100153a0": [
+"?Action@CTerrainCollider@@UAEXM@Z"
+],
+"10015560": [
+"?Message@CTerrainCollider@@UAEHHII@Z"
+],
+"10015680": [
+"?Clone@?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100156b0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10015a10": [
+"?GetCreator@?$TColCreator@VCDamageMessage@@$0EK@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015a20": [
+"?GetName@?$TColCreator@VCDamageMessage@@$0EK@@@UAEPBDXZ"
+],
+"10015a30": [
+"?GetCreator@?$TColCreator@VCDamageObjMessage@@$0EL@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015a40": [
+"?GetName@?$TColCreator@VCDamageObjMessage@@$0EL@@@UAEPBDXZ"
+],
+"10015a50": [
+"?GetCreator@?$TColCreator@VCDamageObjMessage2@@$0EM@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015a60": [
+"?GetName@?$TColCreator@VCDamageObjMessage2@@$0EM@@@UAEPBDXZ"
+],
+"10015a70": [
+"?GetCreator@?$TColCreator@VCShipDiedMessage@@$0EN@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015a80": [
+"?GetName@?$TColCreator@VCShipDiedMessage@@$0EN@@@UAEPBDXZ"
+],
+"10015a90": [
+"?GetCreator@?$TColCreator@VCObjectDestroyedMessage@@$0EO@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015aa0": [
+"?GetName@?$TColCreator@VCObjectDestroyedMessage@@$0EO@@@UAEPBDXZ"
+],
+"10015ab0": [
+"?GetCreator@?$TColCreator@VCShipBrakeMessage@@$0EP@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015ac0": [
+"?GetName@?$TColCreator@VCShipBrakeMessage@@$0EP@@@UAEPBDXZ"
+],
+"10015ad0": [
+"?GetCreator@?$TColCreator@VCAmmoDamageMessage@@$0FA@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015ae0": [
+"?GetName@?$TColCreator@VCAmmoDamageMessage@@$0FA@@@UAEPBDXZ"
+],
+"10015af0": [
+"?GetCreator@?$TColCreator@VCExplosionMessage@@$0FC@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015b00": [
+"?GetName@?$TColCreator@VCExplosionMessage@@$0FC@@@UAEPBDXZ"
+],
+"10015b10": [
+"?GetCreator@?$TColCreator@VCSaveDamageMessage@@$0FD@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10015b20": [
+"?GetName@?$TColCreator@VCSaveDamageMessage@@$0FD@@@UAEPBDXZ"
+],
+"10015b30": [
+"?GetType@?$TColCreator@VCShipDiedMessage@@$0EN@@@UAEGXZ"
+],
+"10015b40": [
+"?GetType@?$TColCreator@VCObjectDestroyedMessage@@$0EO@@@UAEGXZ"
+],
+"10015b50": [
+"?GetType@?$TColCreator@VCSaveDamageMessage@@$0FD@@@UAEGXZ"
+],
+"10015b60": [
+"?vf03@?$TColCreator@VCDamageMessage@@$0EK@@@UAEXXZ"
+],
+"10015b70": [
+"??_G?$TColCreator@VCDamageMessage@@$0EK@@@UAEPAXI@Z"
+],
+"10015bb0": [
+"??_G?$TColCreator@VCDamageObjMessage@@$0EL@@@UAEPAXI@Z"
+],
+"10015bf0": [
+"??_G?$TColCreator@VCDamageObjMessage2@@$0EM@@@UAEPAXI@Z"
+],
+"10015c30": [
+"??_G?$TColCreator@VCShipDiedMessage@@$0EN@@@UAEPAXI@Z"
+],
+"10015c70": [
+"??_G?$TColCreator@VCObjectDestroyedMessage@@$0EO@@@UAEPAXI@Z"
+],
+"10015cb0": [
+"??_G?$TColCreator@VCShipBrakeMessage@@$0EP@@@UAEPAXI@Z"
+],
+"10015cf0": [
+"??_G?$TColCreator@VCAmmoDamageMessage@@$0FA@@@UAEPAXI@Z"
+],
+"10015d30": [
+"??_G?$TColCreator@VCExplosionMessage@@$0FC@@@UAEPAXI@Z"
+],
+"10015d70": [
+"??_G?$TColCreator@VCSaveDamageMessage@@$0FD@@@UAEPAXI@Z"
+],
+"10015ea0": [
+"?Serialize@CDamageMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10015f90": [
+"?Serialize@CDamageObjMessage2@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10015fa0": [
+"?Serialize@CShipDiedMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10015fe0": [
+"?Serialize@CExplosionMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"100161e0": [
+"?Serialize@CSaveDamageMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10016860": [
+"?Serialize@CDamageObjMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"100168c0": [
+"?Serialize@CObjectDestroyedMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10016900": [
+"?Serialize@CShipBrakeMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10016930": [
+"?Serialize@CAmmoDamageMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"100169a0": [
+"?CreateObject@?$TColCreator@VCDamageMessage@@$0EK@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"100169c0": [
+"?CreateObject@?$TColCreator@VCDamageObjMessage@@$0EL@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016a30": [
+"?GetRole@CDamageMessage@@UAEGXZ"
+],
+"10016a40": [
+"?GetPhysicalDest@CDamageObjMessage@@UAEIXZ"
+],
+"10016a50": [
+"?GetType@?$TColCreator@VCDamageObjMessage@@$0EL@@@UAEGXZ"
+],
+"10016a60": [
+"??_E?$TColMessage@$0EK@@@UAEPAXI@Z",
+"??_G?$TColMessage@$0EK@@@UAEPAXI@Z"
+],
+"10016ac0": [
+"??_ECDamageMessage@@W3AEPAXI@Z"
+],
+"10016ad0": [
+"??_E?$TColMessage@$0EK@@@W3AEPAXI@Z"
+],
+"10016ae0": [
+"?CreateObject@?$TColCreator@VCDamageObjMessage2@@$0EM@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016b40": [
+"?GetType@?$TColCreator@VCDamageObjMessage2@@$0EM@@@UAEGXZ"
+],
+"10016b50": [
+"??_E?$TColMessage@$0EL@@@UAEPAXI@Z",
+"??_G?$TColMessage@$0EL@@@UAEPAXI@Z"
+],
+"10016bb0": [
+"??_ECDamageObjMessage@@W3AEPAXI@Z"
+],
+"10016bc0": [
+"??_E?$TColMessage@$0EL@@@W3AEPAXI@Z"
+],
+"10016bd0": [
+"?CreateObject@?$TColCreator@VCShipDiedMessage@@$0EN@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016bf0": [
+"?CreateObject@?$TColCreator@VCObjectDestroyedMessage@@$0EO@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016c10": [
+"?CreateObject@?$TColCreator@VCShipBrakeMessage@@$0EP@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016c80": [
+"?GetInterface@CDamageMessage@@UAEPAXIG@Z"
+],
+"10016cb0": [
+"?GetType@?$TColCreator@VCShipBrakeMessage@@$0EP@@@UAEGXZ"
+],
+"10016cc0": [
+"??_ECDamageObjMessage2@@UAEPAXI@Z",
+"??_G?$TColMessage@$0EM@@@UAEPAXI@Z"
+],
+"10016d20": [
+"??_ECDamageObjMessage2@@W3AEPAXI@Z"
+],
+"10016d30": [
+"?CreateObject@?$TColCreator@VCAmmoDamageMessage@@$0FA@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016d90": [
+"?GetType@?$TColCreator@VCAmmoDamageMessage@@$0FA@@@UAEGXZ"
+],
+"10016da0": [
+"??_E?$TColMessage@$0EM@@@UAEPAXI@Z",
+"??_G?$TColMessage@$0EN@@@UAEPAXI@Z"
+],
+"10016e00": [
+"??_E?$TColMessage@$0EM@@@W3AEPAXI@Z"
+],
+"10016e10": [
+"?CreateObject@?$TColCreator@VCExplosionMessage@@$0FC@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016e70": [
+"?GetType@?$TColCreator@VCExplosionMessage@@$0FC@@@UAEGXZ"
+],
+"10016e80": [
+"??_ECShipDiedMessage@@UAEPAXI@Z",
+"??_G?$TColMessage@$0FA@@@UAEPAXI@Z"
+],
+"10016ee0": [
+"??_ECShipDiedMessage@@W3AEPAXI@Z"
+],
+"10016ef0": [
+"?CreateObject@?$TColCreator@VCSaveDamageMessage@@$0FD@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10016f10": [
+"??_ECDamageMessage@@UAEPAXI@Z",
+"??_GCDamageMessage@@UAEPAXI@Z"
+],
+"10016fa0": [
+"??_ECDamageObjMessage@@UAEPAXI@Z",
+"??_GCDamageObjMessage@@UAEPAXI@Z"
+],
+"100170a0": [
+"??_E?$TColMessage@$0EN@@@W3AEPAXI@Z"
+],
+"100170b0": [
+"??_E?$TColMessage@$0EN@@@UAEPAXI@Z",
+"??_GCDamageObjMessage2@@UAEPAXI@Z"
+],
+"10017140": [
+"??_ECObjectDestroyedMessage@@W3AEPAXI@Z"
+],
+"10017150": [
+"??_ECObjectDestroyedMessage@@UAEPAXI@Z",
+"??_GCShipDiedMessage@@UAEPAXI@Z"
+],
+"10017170": [
+"??_GCAmmoDamageMessage@@UAEPAXI@Z"
+],
+"10017200": [
+"??_E?$TColMessage@$0EO@@@W3AEPAXI@Z"
+],
+"100191dc": [
+"__imp__stricmp"
+],
+"100204a4": [
+"?rtClass@?$TRuntime@VCExplossive@@$0FKKPCBMD@VsAmmoDamageInfo@@VsRuntimeAmmoDamageInfo@@@@2VRuntimeClass@1@A"
+],
+"100204c4": [
+"?rtClass@?$TRuntime@VCObjectRemains@@$0DCAFLFFD@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"10020680": [
+"?g_pZonesProps@@3PAVCZonesProps@@A"
+],
+"100206a0": [
+"?rtClass@?$TRuntime@VCShipDamageState@@$0?GODDCJHL@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"100206dc": [
+"?g_StaticObjects@@3PAUsAutoList@@A"
+],
+"1002084c": [
+"?rtClass@?$TRuntime@VCStaticObject@@$0?FLFCJHGK@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"10020868": [
+"?rtClass@?$TRuntime@VCTerrainCollider@@$0?DFLPJEPF@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+]
+},
+"original": {
+"sha256": "e71ed2a181f44134aa4595e02c05bcf598f6176de17c9b431c6870c65e609871",
+"size": 147456,
+"timestamp": "42ae9a2a"
+},
+"vftables": {}
+}

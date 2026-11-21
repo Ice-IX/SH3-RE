@@ -1,0 +1,136 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "BezierWaypoint.act",
+"image": "bezierwaypoint",
+"names": {
+"10001000": [
+"?Init@sBezier@@UAEXAAY02M000@Z"
+],
+"10001070": [
+"?Draw@sBezier@@UAEXPAUsCamera@@I@Z"
+],
+"10001490": [
+"?GetClassID@CBezierWPProps@@UAEIXZ"
+],
+"100014a0": [
+"?GetRuntimeClass@BezierWP@@UAEPAUsRuntimeClass@@XZ"
+],
+"100014b0": [
+"?Action@BezierWP@@UAEXM@Z"
+],
+"10001680": [
+"?GetSpeed@BezierWP@@UAEMXZ"
+],
+"10001690": [
+"?SetSpeed@BezierWP@@UAEXM@Z"
+],
+"100016a0": [
+"?IsLinInterpSpeed@BezierWP@@UAEHXZ"
+],
+"100016b0": [
+"?SetLinInterpSpeed@BezierWP@@UAEX_N@Z"
+],
+"100016d0": [
+"?GetNext@BezierWP@@UAEPAUIBezierWaypoint@@XZ"
+],
+"100016f0": [
+"?GetBezier@BezierWP@@UAEPAUsBezier@@XZ"
+],
+"10001700": [
+"?GetWaitTime@BezierWP@@UAEMXZ"
+],
+"10001710": [
+"?GetLink@BezierWP@@UAEPAIXZ"
+],
+"10001730": [
+"?GetTangent@BezierWP@@UAEPAMXZ"
+],
+"10001740": [
+"?GetEventCount@BezierWP@@UAEHXZ"
+],
+"10001750": [
+"?GetEventCoef@BezierWP@@UAEMH@Z"
+],
+"10001760": [
+"?GetEventName@BezierWP@@UAEPADH@Z"
+],
+"10001770": [
+"?GetName@BezierWP@@UAEPADXZ"
+],
+"10001780": [
+"?Message@BezierWP@@UAEHHII@Z"
+],
+"100017a0": [
+"?Load@BezierWP@@UAEHPADH@Z"
+],
+"10001850": [
+"?GetData@BezierWP@@UAEPADHPAH@Z"
+],
+"10001910": [
+"??_GCGroupProp@@UAEPAXI@Z"
+],
+"10001930": [
+"??_GCListProp@@UAEPAXI@Z"
+],
+"10001950": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"10001970": [
+"??_GCAllocStrProp@@UAEPAXI@Z"
+],
+"100019d0": [
+"?GetPoint@sBezier@@UAEXAAY02MM@Z"
+],
+"10001a40": [
+"?GetTangent@sBezier@@UAEXAAY02MM@Z"
+],
+"10001a90": [
+"?GetLength@sBezier@@UAEMM@Z"
+],
+"10001bb0": [
+"??_GCBezierWPProps@@UAEPAXI@Z"
+],
+"10001c90": [
+"?IsKindOf@BezierWP@@UAE_NI@Z"
+],
+"10001cc0": [
+"?Assign@BezierWP@@UAEXPAXPA_N1@Z"
+],
+"10001d50": [
+"?Draw@BezierWP@@UAEXPAUsCamera@@@Z"
+],
+"10001d70": [
+"?SetTangent@BezierWP@@UAEXAAY02M@Z"
+],
+"10001d90": [
+"?UpdateBezier@BezierWP@@UAEPAUsBezier@@_N@Z"
+],
+"10001f70": [
+"?SetLink@BezierWP@@UAEXPAIPAU1@@Z"
+],
+"10002060": [
+"?ClearLink@BezierWP@@UAEXXZ"
+],
+"100020b0": [
+"?CreateInstance@CBezierWPProps@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100020f0": [
+"??_GBezierWP@@UAEPAXI@Z"
+],
+"100024b0": [
+"_$E2"
+],
+"1000313c": [
+"??_7sBezier@@6B@"
+]
+},
+"original": {
+"sha256": "47ae62708712bcd6e2d297a978f5019c9ae6d3cd7c90583a4776a4f11d5e32a6",
+"size": 13312,
+"timestamp": "42ae99eb"
+},
+"vftables": {
+"??_7sBezier@@6B@": 5
+}
+}

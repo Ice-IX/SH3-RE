@@ -1,0 +1,102 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "DrawLib.dll",
+"image": "drawlib",
+"names": {
+"10001020": [
+"?GetLayerType@CDrawingLayer@@UAEIXZ"
+],
+"100011c0": [
+"??_ECDrawingLayer@@UAEPAXI@Z"
+],
+"10001230": [
+"?GetObjectType@CDrawingObject@@UAEIXZ"
+],
+"100012f0": [
+"?GetObjectType@CDrawingBitmap@@UAEIXZ"
+],
+"10001420": [
+"?GetObjectType@CDrawingPrimitive@@UAEIXZ"
+],
+"100015e0": [
+"?GetObjectType@CDrawingText@@UAEIXZ"
+],
+"100016a0": [
+"?GetObjectType@CDrawingLines@@UAEIXZ"
+],
+"10001810": [
+"?Render@CDrawingLayer@@UAEXPAUsCamera@@MM@Z"
+],
+"10001870": [
+"??_ECDrawingObject@@UAEPAXI@Z"
+],
+"100018e0": [
+"??_ECDrawingBitmap@@UAEPAXI@Z"
+],
+"10001950": [
+"??_ECDrawingPrimitive@@UAEPAXI@Z"
+],
+"100019d0": [
+"??_ECDrawingText@@UAEPAXI@Z"
+],
+"10001a40": [
+"??_ECDrawingLines@@UAEPAXI@Z"
+],
+"10001bb0": [
+"?Render@CDrawingObject@@UAEXPAUsCamera@@MM@Z"
+],
+"10001c60": [
+"?SetPosition@CDrawingObject@@UAEXMMMM@Z"
+],
+"10001c80": [
+"?SetColor@CDrawingObject@@UAEXI@Z"
+],
+"10001c90": [
+"?Render@CDrawingBitmap@@UAEXPAUsCamera@@MM@Z"
+],
+"10001d70": [
+"?SetColor@CDrawingBitmap@@UAEXI@Z"
+],
+"10001e40": [
+"?Render@CDrawingText@@UAEXPAUsCamera@@MM@Z"
+],
+"10002810": [
+"?Render@CDrawingPrimitive@@UAEXPAUsCamera@@MM@Z"
+],
+"10002d80": [
+"?Render@CDrawingLines@@UAEXPAUsCamera@@MM@Z"
+],
+"10004090": [
+"??_7CDrawingLayer@@6B@"
+],
+"100040c0": [
+"??_7CDrawingObject@@6B@"
+],
+"100040f4": [
+"??_7CDrawingBitmap@@6B@"
+],
+"10004120": [
+"??_7CDrawingPrimitive@@6B@"
+],
+"10004150": [
+"??_7CDrawingText@@6B@"
+],
+"1000417c": [
+"??_7CDrawingLines@@6B@"
+]
+},
+"original": {
+"sha256": "8c2170f32139cb00c202506bcda516f30d744ab09d106ef9916441ad79c3616e",
+"size": 16896,
+"timestamp": "42ae9a03"
+},
+"vftables": {
+"??_7CDrawingBitmap@@6B@": 9,
+"??_7CDrawingLayer@@6B@": 7,
+"??_7CDrawingLines@@6B@": 9,
+"??_7CDrawingObject@@6B@": 9,
+"??_7CDrawingPrimitive@@6B@": 9,
+"??_7CDrawingText@@6B@": 9
+}
+}

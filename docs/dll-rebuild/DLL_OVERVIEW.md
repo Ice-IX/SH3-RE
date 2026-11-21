@@ -116,6 +116,16 @@ they equal the table except SH3Controllers 575 annotations at 573 addresses and 
   reported, not failed; per-image allow-lists `ALLOWED_NEW_EXPORTS` (Kernel MSAA) and
   `ALLOWED_MISSING_IMPORTS` (SH3Collisions: MSVCP71's `basic_string::c_str`, which the original's PCH
   objects call in six STL error paths and our non-PCH compile inlines).
+* **Clean-clone fix (2026-11-21).** check_dll named the original's functions from the git-ignored
+  re/progress reports, so in a clone (the user's machine) Kernel's check failed: "0 names for the
+  original", every `??_E` slot 0 "has no known name", sController / sSphericalLight slot counts wrong
+  (the slot run had no name to stop at). Now the check reads **`re/tools/data/dll_check/<image>.json`**
+  first (committed, 24 images; written by `dll_check_data.py` from the reports: the names at the
+  original's data addresses and at every code address data points to, the exported vftables' slot counts
+  and the exported data extents, plus the original's size / SHA-256; names and numbers only). The reports
+  are the fallback; with neither the check stops with a clear message. Results with the data alone are
+  identical to those with the reports (24 / 24 PASS, the same slot and byte counts). `progress.py` now
+  reads `SH3_ROOT\re\progress` (it was a fixed E:\ path), and emucheck falls back to the data too.
 * **`emucheck.py`** for any image (`--image`, original from the recipe, `--new` = our build); import pops
   from our builds of the other game DLLs (`--dlls`, default build_all_dlls' OUT) and from the SDK import
   libraries' decorated symbols; the generic harness options of K1-K4 / kmsaa folded in: `--follow SYM`,

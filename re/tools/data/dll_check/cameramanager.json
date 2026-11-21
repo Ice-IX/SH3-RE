@@ -1,0 +1,177 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?g_pCameraManager@CCameraManager@@2PAV1@A": 4,
+"?g_pDummiesList@CCameraManager@@2PAUsPtrList@@A": 220,
+"?rtClass@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@2VRuntimeClass@1@A": 65536
+},
+"dll": "CameraManager.act",
+"image": "cameramanager",
+"names": {
+"10001000": [
+"?GetClassID@CCameraManager@@UAEIXZ"
+],
+"10001010": [
+"?IsKindOf@CCameraManager@@UAE_NI@Z"
+],
+"10001150": [
+"?IsKindOf@CCameraManagerClass@@UAE_NI@Z"
+],
+"10001180": [
+"?Message@sMessageSweep@@UAEHHII@Z"
+],
+"10001230": [
+"?GetRuntimeClass@CCameraManager@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001240": [
+"?Action@CCameraManager@@UAEXM@Z"
+],
+"10001370": [
+"?Reset@CCameraManager@@UAEXXZ"
+],
+"10001390": [
+"?Render@CCameraManager@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100013a0": [
+"?MakeVirtualCamera@CCameraManager@@UAEPAUsObject@@AAU2@@Z"
+],
+"100013d0": [
+"?Initialize@CCameraManager@@UAEXPAUsObject@@@Z"
+],
+"100014f0": [
+"??_GsMaterial@@UAEPAXI@Z"
+],
+"10001510": [
+"??_GsGeometry@@UAEPAXI@Z"
+],
+"10001530": [
+"?InitCameraBehaviors@CCameraManager@@UAEXPAUsObject@@@Z"
+],
+"100019e0": [
+"?SetSettings@CCameraManager@@UAEXH@Z"
+],
+"100019f0": [
+"?ResetSettings@CCameraManager@@UAEXXZ"
+],
+"10001a00": [
+"?Message@CCameraManager@@UAEHHII@Z"
+],
+"10001c50": [
+"?DisplayCameraBehaviors@CCameraManager@@UAEXPAUsCamera@@@Z"
+],
+"10001c60": [
+"??_GCCameraManagerClass@@UAEPAXI@Z"
+],
+"10001df0": [
+"?Stop@CCameraManager@@UAEXXZ"
+],
+"10001e10": [
+"??_ECCameraManager@@UAEPAXI@Z"
+],
+"10001e90": [
+"?CreateInstance@CCameraManagerClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001f30": [
+"?GetClassID@CRuntimeCamUserData@@UAEIXZ"
+],
+"10001f40": [
+"??1?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAE@XZ"
+],
+"10001f60": [
+"?IsKindOf@CCamUserData@@UAE_NI@Z"
+],
+"10001fb0": [
+"?GetRuntimeClass@CCamUserData@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001fc0": [
+"?Action@CCamUserData@@UAEXM@Z"
+],
+"100020c0": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"100020e0": [
+"??3@YAXPAX@Z"
+],
+"10002100": [
+"?Clone@CCamUserData@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002160": [
+"?CreateInstance@CRuntimeCamUserData@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100021c0": [
+"??1RuntimeClass@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAE@XZ"
+],
+"10002200": [
+"?CreateInstance@RuntimeClass@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"100022b0": [
+"?Accept@IConfigurator@@UAE_NPAUsRuntimeInstance@@H@Z"
+],
+"100022c0": [
+"?Action@?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAEXM@Z"
+],
+"10002320": [
+"?Accept@?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAE_NPAUsRuntimeInstance@@H@Z"
+],
+"10002340": [
+"?GetSource@?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAEPAUsController@@XZ"
+],
+"10002350": [
+"?GetClassID@RuntimeClass@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEIXZ"
+],
+"10002360": [
+"?IsKindOf@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAE_NI@Z"
+],
+"10002390": [
+"?GetRuntimeClass@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"100023a0": [
+"??_E?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@WEI@AEPAXI@Z"
+],
+"100023b0": [
+"?Configure@IConfigurator@@UAE_NPAUsController@@PAUsObject@@@Z"
+],
+"10002430": [
+"?Message@CConfiguratorSweep@@UAEHHII@Z"
+],
+"10002480": [
+"?Apply@IConfigurator@@UAEXPAUsRuntimeInstance@@@Z"
+],
+"100024d0": [
+"??_GIConfigurator@@UAEPAXI@Z"
+],
+"100024f0": [
+"??_GCConfiguratorSweep@@UAEPAXI@Z"
+],
+"10002510": [
+"??_E?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAEPAXI@Z",
+"??_GCCamUserData@@UAEPAXI@Z"
+],
+"10002550": [
+"?Clone@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002610": [
+"??_G?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEPAXI@Z"
+],
+"100031a0": [
+"??_7CCameraManager@@6B@"
+],
+"10006028": [
+"?g_pCameraManager@CCameraManager@@2PAV1@A"
+],
+"1000602c": [
+"?g_pDummiesList@CCameraManager@@2PAUsPtrList@@A"
+],
+"10006108": [
+"?rtClass@?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@2VRuntimeClass@1@A"
+]
+},
+"original": {
+"sha256": "b2e5da21738521741e783bed57f2b42dcb844c01e0ba59780ee912ea922ca7ab",
+"size": 18944,
+"timestamp": "42ae995b"
+},
+"vftables": {
+"??_7CCameraManager@@6B@": 22
+}
+}

@@ -27,8 +27,12 @@ import json
 import os
 import sys
 
-PROGRESS = r'E:\SH3\re\progress'
-BUILD_RELINK = r'E:\SH3\build\relink'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import toolpaths  # noqa: E402
+
+# SH3_ROOT-relative (default E:\SH3): a clone elsewhere must not read this machine's reports (s1a)
+PROGRESS = toolpaths.PROGRESS
+BUILD_RELINK = os.path.join(toolpaths.BUILD, 'relink')
 SRC_ROOT = os.path.join(os.path.dirname(os.path.dirname(PROGRESS)), 'src', 'silenthunter_root')
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
 

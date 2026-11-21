@@ -1,0 +1,627 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "EnvSim.act",
+"image": "envsim",
+"names": {
+"100013a0": [
+"?GetClassID@CloudsClass@@UAEIXZ"
+],
+"10001500": [
+"?IsKindOf@Clouds@@UAE_NI@Z"
+],
+"10001590": [
+"?GetRuntimeClass@Clouds@@UAEPAUsRuntimeClass@@XZ"
+],
+"100015c0": [
+"?AfterRender@Clouds@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100016b0": [
+"??_GCGroupProp@@UAEPAXI@Z"
+],
+"100016d0": [
+"??_GCArrayProp@@UAEPAXI@Z"
+],
+"100016f0": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"10001710": [
+"??_GCStrProp@@UAEPAXI@Z"
+],
+"10001730": [
+"?Clone@Clouds@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001770": [
+"?CreateInstance@CloudsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100017b0": [
+"??_GClouds@@UAEPAXI@Z"
+],
+"100017d0": [
+"??_GCloudsProgram@@UAEPAXI@Z"
+],
+"100017f0": [
+"?Action@Clouds@@UAEXM@Z"
+],
+"10001cb0": [
+"?BeforeRender@Clouds@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100022d0": [
+"?GetClassID@DisableTransparentSortingClass@@UAEIXZ"
+],
+"100022e0": [
+"?IsKindOf@DisableTransparentSorting@@UAE_NI@Z"
+],
+"10002310": [
+"?GetRuntimeClass@DisableTransparentSorting@@UAEPAUsRuntimeClass@@XZ"
+],
+"10002320": [
+"?Action@DisableTransparentSorting@@UAEXM@Z"
+],
+"10002380": [
+"?BeforeRender@DisableTransparentSorting@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100023a0": [
+"?Clone@DisableTransparentSorting@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100023e0": [
+"?CreateInstance@DisableTransparentSortingClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002420": [
+"??_GDisableTransparentSorting@@UAEPAXI@Z"
+],
+"10002a00": [
+"?GetClassID@EnvColorsClass@@UAEIXZ"
+],
+"10002a10": [
+"?IsKindOf@EnvColors@@UAE_NI@Z"
+],
+"10002a40": [
+"?GetRuntimeClass@EnvColors@@UAEPAUsRuntimeClass@@XZ"
+],
+"10002a50": [
+"??_GCListProp@@UAEPAXI@Z"
+],
+"10002a70": [
+"?Clone@EnvColors@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002ac0": [
+"?CreateInstance@EnvColorsClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002f10": [
+"??_GEnvColors@@UAEPAXI@Z"
+],
+"10003350": [
+"?GetClassID@FlashClass@@UAEIXZ"
+],
+"10003360": [
+"?IsKindOf@Flash@@UAE_NI@Z"
+],
+"10003390": [
+"?GetRuntimeClass@Flash@@UAEPAUsRuntimeClass@@XZ"
+],
+"100033a0": [
+"?Action@Flash@@UAEXM@Z"
+],
+"10003580": [
+"?Clone@Flash@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100035c0": [
+"?CreateInstance@FlashClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100035f0": [
+"??_GFlash@@UAEPAXI@Z"
+],
+"100037a0": [
+"?GetClassID@FloatClass@@UAEIXZ"
+],
+"100037b0": [
+"?IsKindOf@Float@@UAE_NI@Z"
+],
+"100037e0": [
+"?GetRuntimeClass@Float@@UAEPAUsRuntimeClass@@XZ"
+],
+"100037f0": [
+"?Action@Float@@UAEXM@Z"
+],
+"10003a40": [
+"?Clone@Float@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003a90": [
+"?CreateInstance@FloatClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10003ac0": [
+"??_GFloat@@UAEPAXI@Z"
+],
+"10003d80": [
+"?GetClassID@FogDistanceClass@@UAEIXZ"
+],
+"10003d90": [
+"?IsKindOf@FogDistance@@UAE_NI@Z"
+],
+"10003dc0": [
+"?GetRuntimeClass@FogDistance@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003dd0": [
+"?Action@FogDistance@@UAEXM@Z"
+],
+"10003de0": [
+"?BeforeRender@FogDistance@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10003e30": [
+"?AfterRender@FogDistance@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10003e60": [
+"?Clone@FogDistance@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003eb0": [
+"?CreateInstance@FogDistanceClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10003f00": [
+"??_GFogDistance@@UAEPAXI@Z"
+],
+"10003fe0": [
+"?GetClassID@FastGenHeightControlClass@@UAEIXZ"
+],
+"10003ff0": [
+"?IsKindOf@FastGenHeightControl@@UAE_NI@Z"
+],
+"10004020": [
+"?GetRuntimeClass@FastGenHeightControl@@UAEPAUsRuntimeClass@@XZ"
+],
+"10004360": [
+"?GetClassID@FastGenSpeedControlClass@@UAEIXZ"
+],
+"10004370": [
+"?GetRuntimeClass@FastGenSpeedControl@@UAEPAUsRuntimeClass@@XZ"
+],
+"100043c0": [
+"?Clone@FastGenHeightControl@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004410": [
+"?CreateInstance@FastGenHeightControlClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10004460": [
+"??_GFastGenHeightControl@@UAEPAXI@Z"
+],
+"10004490": [
+"?Action@FastGenHeightControl@@UAEXM@Z"
+],
+"100045c0": [
+"?IsKindOf@FastGenSpeedControl@@UAE_NI@Z"
+],
+"10004670": [
+"?Action@FastGenSpeedControl@@UAEXM@Z"
+],
+"10004a30": [
+"?Clone@FastGenSpeedControl@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004a60": [
+"?CreateInstance@FastGenSpeedControlClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10004aa0": [
+"??_GFastGenSpeedControl@@UAEPAXI@Z"
+],
+"10004ae0": [
+"?GetClassID@GlobalWindClass@@UAEIXZ"
+],
+"10004af0": [
+"?IsKindOf@GlobalWind@@UAE_NI@Z"
+],
+"10004b20": [
+"?GetRuntimeClass@GlobalWind@@UAEPAUsRuntimeClass@@XZ"
+],
+"10004b30": [
+"?Clone@GlobalWind@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004b70": [
+"?CreateInstance@GlobalWindClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10004bb0": [
+"??_GGlobalWindClass@@UAEPAXI@Z"
+],
+"10004bd0": [
+"??_GGlobalWind@@UAEPAXI@Z"
+],
+"10004c50": [
+"?Action@GlobalWind@@UAEXM@Z"
+],
+"10004ca0": [
+"?GetClassID@MoonClass@@UAEIXZ"
+],
+"10004cb0": [
+"?IsKindOf@Moon@@UAE_NI@Z"
+],
+"10004ce0": [
+"?GetRuntimeClass@Moon@@UAEPAUsRuntimeClass@@XZ"
+],
+"10004d60": [
+"?Action@Moon@@UAEXM@Z"
+],
+"10004dd0": [
+"?BeforeRender@Moon@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10004e00": [
+"?AfterRender@Moon@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10004e10": [
+"?Clone@Moon@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004e50": [
+"?CreateInstance@MoonClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10004ea0": [
+"??_GMoon@@UAEPAXI@Z"
+],
+"10005430": [
+"?GetClassID@RainClass@@UAEIXZ"
+],
+"10005440": [
+"?IsKindOf@Rain@@UAE_NI@Z"
+],
+"10005470": [
+"?GetRuntimeClass@Rain@@UAEPAUsRuntimeClass@@XZ"
+],
+"10005510": [
+"?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10005970": [
+"?Clone@Rain@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100059b0": [
+"?CreateInstance@RainClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100059f0": [
+"??_GRain@@UAEPAXI@Z"
+],
+"10005a20": [
+"?Action@Rain@@UAEXM@Z"
+],
+"10005fd0": [
+"??_GsMaterial@@UAEPAXI@Z"
+],
+"10005ff0": [
+"??_GsGeometry@@UAEPAXI@Z"
+],
+"10006010": [
+"?GetClassID@RangeFogClass@@UAEIXZ"
+],
+"10006020": [
+"?IsKindOf@RangeFog@@UAE_NI@Z"
+],
+"10006050": [
+"?GetRuntimeClass@RangeFog@@UAEPAUsRuntimeClass@@XZ"
+],
+"10006060": [
+"?BeforeRender@RangeFog@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10006070": [
+"?AfterRender@RangeFog@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10006080": [
+"?Clone@RangeFog@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100060c0": [
+"?CreateInstance@RangeFogClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10006100": [
+"??_GRangeFog@@UAEPAXI@Z"
+],
+"10008760": [
+"?GetID@SEnvMgr@@UAEAAUSIDNet@MsgNet@@XZ"
+],
+"10008820": [
+"?SetWeather@SEnvMgr@@UAEXHHHHM@Z"
+],
+"100088c0": [
+"?GetWeather@SEnvMgr@@UAEXPAH000PAM@Z"
+],
+"10009d20": [
+"?GetInterface@SEnvMgr@@UAEPAXIG@Z"
+],
+"10009d40": [
+"?GetObjectType@SEnvMgr@@UAEGXZ"
+],
+"10009d50": [
+"?ConfigObject@SEnvMgr@@UAEXI@Z"
+],
+"10009d70": [
+"?InstantSave@SEnvMgr@@UAEHPAVIMessenger@MsgNet@@QBD1@Z"
+],
+"1000b230": [
+"?GetClassID@EnvSimClass@@UAEIXZ"
+],
+"1000b240": [
+"??_GEnvSimClass@@UAEPAXI@Z"
+],
+"1000b2b0": [
+"?IsKindOf@EnvSim@@UAE_NI@Z"
+],
+"1000b2e0": [
+"?GetRuntimeClass@EnvSim@@UAEPAUsRuntimeClass@@XZ"
+],
+"1000b2f0": [
+"?AfterRender@EnvSim@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"1000b300": [
+"?GetCreator@?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEPAVIObjectCreator@2@XZ"
+],
+"1000b310": [
+"?GetName@?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEPBDXZ"
+],
+"1000b320": [
+"?GetInterface@CNSEnvMgrMsg@@UAEPAXIG@Z"
+],
+"1000b340": [
+"?GetCreator@?$TObjectCreator@VCNSEnvMgrTimeMsg@@$0KJCP@@MsgNet@@UAEPAVIObjectCreator@2@XZ"
+],
+"1000b350": [
+"?GetName@?$TObjectCreator@VCNSEnvMgrTimeMsg@@$0KJCP@@MsgNet@@UAEPBDXZ"
+],
+"1000b360": [
+"?GetCreator@?$TObjectCreator@VCNSEnvMgrDateTimeMsg@@$0KJDA@@MsgNet@@UAEPAVIObjectCreator@2@XZ"
+],
+"1000b370": [
+"?GetName@?$TObjectCreator@VCNSEnvMgrDateTimeMsg@@$0KJDA@@MsgNet@@UAEPBDXZ"
+],
+"1000b380": [
+"?GetPhysicalDest@CNSEnvMgrMsg@@UAEIXZ"
+],
+"1000b390": [
+"?GetID@CNSEnvMgrMsg@@UAEAAUSIDNet@MsgNet@@XZ"
+],
+"1000b3a0": [
+"?GetObjectType@CNSEnvMgrDateTimeMsg@@UAEGXZ"
+],
+"1000b3b0": [
+"?GetObjectType@CNSEnvMgrMsg@@UAEGXZ"
+],
+"1000b3c0": [
+"?GetObjectType@CNSEnvMgrTimeMsg@@UAEGXZ"
+],
+"1000b3d0": [
+"?vf03@?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEXXZ"
+],
+"1000b3e0": [
+"??_G?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEPAXI@Z"
+],
+"1000b420": [
+"??_G?$TObjectCreator@VCNSEnvMgrTimeMsg@@$0KJCP@@MsgNet@@UAEPAXI@Z"
+],
+"1000b460": [
+"??_G?$TObjectCreator@VCNSEnvMgrDateTimeMsg@@$0KJDA@@MsgNet@@UAEPAXI@Z"
+],
+"1000b5b0": [
+"?CreateInstance@EnvSimClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"1000b5f0": [
+"??_GSEnvMgr@@UAEPAXI@Z"
+],
+"1000b7f0": [
+"??_GEnvSim@@UAEPAXI@Z"
+],
+"1000b820": [
+"?BeforeRender@EnvSim@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"1000bd50": [
+"??_GCNSEnvMgrMsg@@UAEPAXI@Z"
+],
+"1000bd90": [
+"?OnReceive@CNSEnvMgrMsg@@UAE_NPAVIMessenger@MsgNet@@@Z"
+],
+"1000c100": [
+"??_GCNSEnvMgrTimeMsg@@UAEPAXI@Z"
+],
+"1000c140": [
+"?OnReceive@CNSEnvMgrTimeMsg@@UAE_NPAVIMessenger@MsgNet@@@Z"
+],
+"1000c240": [
+"??_GCNSEnvMgrDateTimeMsg@@UAEPAXI@Z"
+],
+"1000c280": [
+"?OnReceive@CNSEnvMgrDateTimeMsg@@UAE_NPAVIMessenger@MsgNet@@@Z"
+],
+"1000c300": [
+"?CreateObject@?$TObjectCreator@VCNSEnvMgrMsg@@$0KJCO@@MsgNet@@UAEPAVIBaseObject@2@XZ"
+],
+"1000c330": [
+"?CreateObject@?$TObjectCreator@VCNSEnvMgrTimeMsg@@$0KJCP@@MsgNet@@UAEPAVIBaseObject@2@XZ"
+],
+"1000c360": [
+"?CreateObject@?$TObjectCreator@VCNSEnvMgrDateTimeMsg@@$0KJDA@@MsgNet@@UAEPAVIBaseObject@2@XZ"
+],
+"1000c820": [
+"?Serialize@CNSEnvMgrMsg@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"1000cd40": [
+"?Serialize@CNSEnvMgrTimeMsg@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"1000cd90": [
+"?Serialize@CNSEnvMgrDateTimeMsg@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"1000cdf0": [
+"?Init@SEnvMgr@@UAE_NPAUsObject@@HHMM@Z"
+],
+"1000e790": [
+"?Action@EnvSim@@UAEXM@Z"
+],
+"1000f4a0": [
+"?GetClassID@ShipWakeClass@@UAEIXZ"
+],
+"1000f4b0": [
+"?IsKindOf@ShipWake@@UAE_NI@Z"
+],
+"1000f850": [
+"?GetRuntimeClass@ShipWake@@UAEPAUsRuntimeClass@@XZ"
+],
+"1000f860": [
+"?Action@ShipWake@@UAEXM@Z"
+],
+"10010e90": [
+"??_GsObject@@UAEPAXI@Z"
+],
+"10010eb0": [
+"?Message@ShipWake@@UAEHHII@Z"
+],
+"10010f90": [
+"?Clone@ShipWake@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10010fc0": [
+"?CreateInstance@ShipWakeClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10011000": [
+"??_GShipWake@@UAEPAXI@Z"
+],
+"100110d0": [
+"?GetClassID@ShipWakeRenderClass@@UAEIXZ"
+],
+"100110e0": [
+"?IsKindOf@ShipWakeRender@@UAE_NI@Z"
+],
+"10011180": [
+"?GetRuntimeClass@ShipWakeRender@@UAEPAUsRuntimeClass@@XZ"
+],
+"10011190": [
+"?Action@ShipWakeRender@@UAEXM@Z"
+],
+"10011370": [
+"?BeforeRender@ShipWakeRender@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10011890": [
+"?AfterRender@ShipWakeRender@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100118f0": [
+"?Clone@ShipWakeRender@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10011930": [
+"?CreateInstance@ShipWakeRenderClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10011970": [
+"??_GShipWakeRender@@UAEPAXI@Z"
+],
+"10011a10": [
+"?GetClassID@SkyClass@@UAEIXZ"
+],
+"10011a20": [
+"?IsKindOf@Sky@@UAE_NI@Z"
+],
+"10011a50": [
+"?GetRuntimeClass@Sky@@UAEPAUsRuntimeClass@@XZ"
+],
+"10011a90": [
+"?Action@Sky@@UAEXM@Z"
+],
+"10011b50": [
+"?AfterRender@Sky@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10011c00": [
+"?Clone@Sky@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10011c40": [
+"?CreateInstance@SkyClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10011c80": [
+"??_GSky@@UAEPAXI@Z"
+],
+"10011d50": [
+"?BeforeRender@Sky@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10011f50": [
+"?GetClassID@SunClass@@UAEIXZ"
+],
+"10011f60": [
+"?IsKindOf@Sun@@UAE_NI@Z"
+],
+"10011f90": [
+"?GetRuntimeClass@Sun@@UAEPAUsRuntimeClass@@XZ"
+],
+"10011fa0": [
+"?Action@Sun@@UAEXM@Z"
+],
+"10012090": [
+"?Clone@Sun@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100120d0": [
+"?CreateInstance@SunClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10012130": [
+"??_GSun@@UAEPAXI@Z"
+],
+"10012160": [
+"?BeforeRender@Sun@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10012200": [
+"?AfterRender@Sun@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10012700": [
+"?GetClassID@VisualDamageClass@@UAEIXZ"
+],
+"10012710": [
+"?IsKindOf@VisualDamage@@UAE_NI@Z"
+],
+"100127d0": [
+"?GetRuntimeClass@VisualDamage@@UAEPAUsRuntimeClass@@XZ"
+],
+"100127e0": [
+"?BeforeRender@VisualDamage@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100127f0": [
+"?AfterRender@VisualDamage@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10012970": [
+"?Clone@VisualDamage@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100129a0": [
+"?CreateInstance@VisualDamageClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100129e0": [
+"??_GVisualDamage@@UAEPAXI@Z"
+],
+"10013820": [
+"?Action@VisualDamage@@UAEXM@Z"
+],
+"10013c10": [
+"?OnEvent@CGameEventListener@@UAE_NPAX@Z"
+],
+"10013c20": [
+"?GetClassID@VisualDamageManagerClass@@UAEIXZ"
+],
+"10013c30": [
+"?IsKindOf@VisualDamageManager@@UAE_NI@Z"
+],
+"10013c60": [
+"?GetRuntimeClass@VisualDamageManager@@UAEPAUsRuntimeClass@@XZ"
+],
+"10013c70": [
+"?OnEvent@VisualDamageManager@@UAE_NPAX@Z"
+],
+"10013d00": [
+"??_EVisualDamageManager@@WEA@AEPAXI@Z"
+],
+"10013d10": [
+"??_GCGameEventListener@@UAEPAXI@Z"
+],
+"10013d30": [
+"?Clone@VisualDamageManager@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10013e50": [
+"?CreateInstance@VisualDamageManagerClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10013e80": [
+"??_EVisualDamageManager@@UAEPAXI@Z",
+"??_GVisualDamageManager@@UAEPAXI@Z"
+],
+"10014690": [
+"_$E1"
+],
+"10014700": [
+"_$E1"
+]
+},
+"original": {
+"sha256": "c301b68db928c46511d2645c56231618142418f6fd5175dd2e55dadaa7cd3d6b",
+"size": 147456,
+"timestamp": "42ae9a52"
+},
+"vftables": {}
+}

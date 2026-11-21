@@ -1,0 +1,188 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "anim.act",
+"image": "anim",
+"names": {
+"10001000": [
+"?GetClassID@AnimationControlClass@@UAEIXZ"
+],
+"10001010": [
+"?GetRuntimeClass@AnimationObject@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001020": [
+"?GetClassID@AnimationObjectClass@@UAEIXZ"
+],
+"10001030": [
+"?IsKindOf@AnimationObject@@UAE_NI@Z"
+],
+"10001060": [
+"?GetData@AnimationObject@@UAEPADHPAH@Z"
+],
+"100010b0": [
+"?GetData@AnimationObjectClass@@UAEPADPAUsRuntimeInstance@@HPAH@Z"
+],
+"10001100": [
+"?GetRuntimeClass@AnimationControl@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001110": [
+"?IsKindOf@AnimationControl@@UAE_NI@Z"
+],
+"10001140": [
+"?FindAnim@AnimationControl@@UAEPAVAnimation@@PADPA_N@Z"
+],
+"10001180": [
+"?IsPlaying@AnimationControl@@UAE_NXZ"
+],
+"100011b0": [
+"?Seek@AnimationControl@@UAE_NPAVAnimation@@M@Z"
+],
+"10001220": [
+"?Step@AnimationControl@@UAE_NPAVAnimation@@M@Z"
+],
+"10001290": [
+"?Rewind@AnimationControl@@UAEXPAVAnimation@@@Z"
+],
+"100012d0": [
+"?GetLength@AnimationControl@@UAEMPAVAnimation@@@Z"
+],
+"10001330": [
+"?SetSpeed@AnimationControl@@UAE_NPADM@Z"
+],
+"10001410": [
+"?Message@AnimationControl@@UAEHHII@Z"
+],
+"10001590": [
+"??_GAnimationObject@@UAEPAXI@Z"
+],
+"100015d0": [
+"?CreateInstance@AnimationObjectClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001620": [
+"??_GAnimationObjectClass@@UAEPAXI@Z"
+],
+"10001640": [
+"?CreateInstance@AnimationControlClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001690": [
+"?Load@AnimationObjectClass@@UAEHPAUsRuntimeInstance@@PADH@Z"
+],
+"10001720": [
+"??_GAnimationControl@@UAEPAXI@Z"
+],
+"10001760": [
+"?Play@AnimationControl@@UAEHPADHM@Z"
+],
+"10001d70": [
+"??_GAnimNode@@UAEPAXI@Z"
+],
+"10001d90": [
+"??_GAnimation@@UAEPAXI@Z"
+],
+"10001f70": [
+"?GetClassID@ExtAnimCtlClass@@UAEIXZ"
+],
+"10001f80": [
+"?IsKindOf@ExtAnimCtl@@UAE_NI@Z"
+],
+"10001fb0": [
+"?GetName@ExtAnimCtl@@UAEPADXZ"
+],
+"10001fc0": [
+"?GetRuntimeClass@ExtAnimCtl@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001fd0": [
+"?Message@ExtAnimCtl@@UAEHHII@Z"
+],
+"10001ff0": [
+"?Action@ExtAnimCtl@@UAEXM@Z"
+],
+"10002170": [
+"?Invalidate@ExtAnimCtl@@UAEXXZ"
+],
+"10002180": [
+"?Update@ExtAnimCtl@@UAE_NM@Z"
+],
+"100021f0": [
+"?SetValue@ExtAnimCtl@@UAE_NMH@Z"
+],
+"10002240": [
+"?Play@ExtAnimCtl@@UAEHHM@Z"
+],
+"100023f0": [
+"?GetClassID@MngExtAnimClass@@UAEIXZ"
+],
+"10002450": [
+"?IsKindOf@MngExtAnim@@UAE_NI@Z"
+],
+"10002480": [
+"?GetMin@ExtAnimCtl@@UAEMXZ"
+],
+"10002490": [
+"?GetMax@ExtAnimCtl@@UAEMXZ"
+],
+"100024a0": [
+"?GetName@MngExtAnim@@UAEPADXZ"
+],
+"10002640": [
+"?GetRuntimeClass@MngExtAnim@@UAEPAUsRuntimeClass@@XZ"
+],
+"10002650": [
+"?Message@MngExtAnim@@UAEHHII@Z"
+],
+"10002740": [
+"?Action@MngExtAnim@@UAEXM@Z"
+],
+"10002780": [
+"?SetInput@ExtAnimCtl@@UAEXPAM@Z"
+],
+"10002790": [
+"?SetValue@MngExtAnim@@UAE_NMH@Z"
+],
+"10002850": [
+"?Play@MngExtAnim@@UAEHHM@Z"
+],
+"10002880": [
+"?GetValue@ExtAnimCtl@@UAEMXZ"
+],
+"10002890": [
+"?Update@MngExtAnim@@UAE_NM@Z"
+],
+"100028d0": [
+"??_GCListProp@@UAEPAXI@Z"
+],
+"100028f0": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"10002910": [
+"??_GCAllocStrProp@@UAEPAXI@Z"
+],
+"10002930": [
+"?Clone@ExtAnimCtl@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002960": [
+"?Clone@MngExtAnim@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002990": [
+"?CreateInstance@MngExtAnimClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002a30": [
+"??_GExtAnimCtlClass@@UAEPAXI@Z"
+],
+"10002a50": [
+"??_GMngExtAnim@@UAEPAXI@Z"
+],
+"10002a70": [
+"?CreateInstance@ExtAnimCtlClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002ab0": [
+"??_GExtAnimCtl@@UAEPAXI@Z"
+]
+},
+"original": {
+"sha256": "d62e16d2df555a895f169589292f5ab8297275584a53ee295bd61f9b2a74a270",
+"size": 16896,
+"timestamp": "42ae9a17"
+},
+"vftables": {}
+}

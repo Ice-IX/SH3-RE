@@ -1,0 +1,219 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?inilist@CIniFile@@1PAUsRefTarget@@A": 4,
+"?m_aArchives@CArchiveProto@@1PAUSArchive@@A": 4288,
+"?m_acAD@CCfgCrypt@@1QBEB": 256,
+"?m_acAE@CCfgCrypt@@1QBEB": 256,
+"?m_acV1@CCfgCrypt@@1QBEB": 32,
+"?m_acV2@CCfgCrypt@@1QBEB": 40,
+"?m_acV3@CCfgCrypt@@1QBEB": 48,
+"?m_acXS@CCfgCrypt@@1QBEB": 256,
+"?m_nArchives@CArchiveProto@@1HA": 65536,
+"?m_tmpBuff@CArchiveProto@@1PADA": 32000,
+"?ms_pIBFManager@CIBigFileManager@@2PAV1@A": 4116
+},
+"dll": "FileManager.dll",
+"image": "filemanager",
+"names": {
+"10001100": [
+"?what@logic_error@std@@UBEPBDXZ"
+],
+"10001110": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"10001150": [
+"??_Glength_error@std@@UAEPAXI@Z"
+],
+"10001180": [
+"??_Gout_of_range@std@@UAEPAXI@Z"
+],
+"100017d0": [
+"??_ECIBigFileManager@@UAEPAXI@Z"
+],
+"10001ca0": [
+"??0logic_error@std@@QAE@ABV01@@Z"
+],
+"10001cd0": [
+"??0length_error@std@@QAE@ABV01@@Z"
+],
+"10001fa0": [
+"??1logic_error@std@@UAE@XZ"
+],
+"10001fc0": [
+"??0out_of_range@std@@QAE@ABV01@@Z"
+],
+"100020d0": [
+"?FileExists@CBigFileManager@@UAE_NPBD@Z"
+],
+"100020f0": [
+"?GetFileSize@CBigFileManager@@UAEJPBD@Z"
+],
+"10002110": [
+"?FileRead@CBigFileManager@@UAEHPBDHHPAPAD@Z"
+],
+"10002390": [
+"?OpenBigFile@CBigFileManager@@UAEXPBD_N@Z"
+],
+"10002700": [
+"??_GCBigFileManager@@UAEPAXI@Z"
+],
+"10002960": [
+"??_ECCfgCrypt@@UAEPAXI@Z"
+],
+"10002e50": [
+"??_ECFolderManager@@UAEPAXI@Z"
+],
+"10004020": [
+"?Callback@CTextFile@@MAEXD@Z"
+],
+"10004590": [
+"?GetPrivateProfileIntA@CIniFile@@UAEHPBD0H@Z"
+],
+"100045d0": [
+"?SetPrivateProfileInt@CIniFile@@UAE_NPBD0H0@Z"
+],
+"10004610": [
+"?GetPrivateProfileFloat@CIniFile@@UAEMPBD0M@Z"
+],
+"10004650": [
+"?SetPrivateProfileFloat@CIniFile@@UAE_NPBD0M0@Z"
+],
+"100046a0": [
+"?GetPrivateProfileDouble@CIniFile@@UAENPBD0N@Z"
+],
+"100046e0": [
+"?SetPrivateProfileDouble@CIniFile@@UAE_NPBD0N0@Z"
+],
+"10004730": [
+"?GetPrivateProfileYesNo@CIniFile@@UAE_NPBD0_N@Z"
+],
+"10004780": [
+"?SetPrivateProfileYesNo@CIniFile@@UAE_NPBD0_N0@Z"
+],
+"100047b0": [
+"?GetPrivateProfileBool@CIniFile@@UAE_NPBD0_N@Z"
+],
+"10004800": [
+"?SetPrivateProfileBool@CIniFile@@UAE_NPBD0_N0@Z"
+],
+"10005730": [
+"?Empty@CIniFile@@UAEXXZ"
+],
+"100059b0": [
+"?GetPrivateProfileStringA@CIniFile@@UAE_NPBD00PADG@Z"
+],
+"10005a20": [
+"?GetPrivateProfileStringPtr@CIniFile@@UAEPADPBD0PAD@Z"
+],
+"10005a50": [
+"?GetPrivateProfileCommentPtr@CIniFile@@UAEPADPBD0PAD@Z"
+],
+"10005a80": [
+"?DeleteSection@CIniFile@@UAE_NPBD@Z"
+],
+"10005b70": [
+"?DeleteEntry@CIniFile@@UAE_NPBD0@Z"
+],
+"10005c00": [
+"?SectionExists@CIniFile@@UAE_NPBD@Z"
+],
+"10005c20": [
+"?EntryExists@CIniFile@@UAE_NPBD0@Z"
+],
+"10006090": [
+"?SetPrivateProfileString@CIniFile@@UAE_NPBD000@Z"
+],
+"10006230": [
+"?AddNewSection@CIniFile@@UAEXPBD@Z"
+],
+"100063e0": [
+"??_GCIniFileRef@@UAEPAXI@Z"
+],
+"10006480": [
+"??_ECIniFile@@UAEPAXI@Z"
+],
+"100077a0": [
+"??_ECStdFile@@UAEPAXI@Z"
+],
+"10008010": [
+"_$E1"
+],
+"10009090": [
+"__imp__getcwd"
+],
+"1000909c": [
+"__imp__strcmpi"
+],
+"10009134": [
+"__imp__chdir"
+],
+"10009138": [
+"__imp__itoa"
+],
+"10009148": [
+"??_7CIBigFileManager@@6B@"
+],
+"100091f0": [
+"?m_acV1@CCfgCrypt@@1QBEB"
+],
+"10009210": [
+"?m_acV2@CCfgCrypt@@1QBEB"
+],
+"10009238": [
+"?m_acV3@CCfgCrypt@@1QBEB"
+],
+"10009268": [
+"?m_acAE@CCfgCrypt@@1QBEB"
+],
+"10009368": [
+"?m_acAD@CCfgCrypt@@1QBEB"
+],
+"10009468": [
+"?m_acXS@CCfgCrypt@@1QBEB"
+],
+"10009568": [
+"??_7CCfgCrypt@@6B@"
+],
+"1000956c": [
+"??_7CFolderManager@@6B@"
+],
+"10009588": [
+"??_7CIniFile@@6B@"
+],
+"100095dc": [
+"??_7CTextFile@@6B@"
+],
+"10009658": [
+"??_7CStdFile@@6B@"
+],
+"1000d0c8": [
+"?ms_pIBFManager@CIBigFileManager@@2PAV1@A"
+],
+"1000e0dc": [
+"?inilist@CIniFile@@1PAUsRefTarget@@A"
+],
+"1000e0e0": [
+"?m_tmpBuff@CArchiveProto@@1PADA"
+],
+"10015de0": [
+"?m_aArchives@CArchiveProto@@1PAUSArchive@@A"
+],
+"10016ea0": [
+"?m_nArchives@CArchiveProto@@1HA"
+]
+},
+"original": {
+"sha256": "6e1c18f65ed4d12b7b5c4859a03bc4243323dcbe9fa5f47b94634f22a935b7c7",
+"size": 61440,
+"timestamp": "42ae9924"
+},
+"vftables": {
+"??_7CCfgCrypt@@6B@": 1,
+"??_7CFolderManager@@6B@": 1,
+"??_7CIBigFileManager@@6B@": 5,
+"??_7CIniFile@@6B@": 21,
+"??_7CStdFile@@6B@": 1,
+"??_7CTextFile@@6B@": 1
+}
+}

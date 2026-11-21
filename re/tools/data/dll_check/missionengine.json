@@ -1,0 +1,22 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "MissionEngine.dll",
+"image": "missionengine",
+"names": {
+"100021b0": [
+"?Evolve@CMissionEngine@@UAEXM@Z"
+],
+"10003090": [
+"??_7CMissionEngine@@6B@"
+]
+},
+"original": {
+"sha256": "91b2bec1d9f327465fcd894faf7c125851d3db6dcb633bc16acac5356b25fe8e",
+"size": 11264,
+"timestamp": "42ae9a1a"
+},
+"vftables": {
+"??_7CMissionEngine@@6B@": 1
+}
+}

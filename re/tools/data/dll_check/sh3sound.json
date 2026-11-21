@@ -1,0 +1,446 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?rtClass@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@2VRuntimeClass@1@A": 268,
+"?rtClass@?$TRuntime@VSdAmbient@@$0DAGHFOKI@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28,
+"?rtClass@?$TRuntime@VSdAmbientVol@@$0DAJKKFHH@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 60,
+"?rtClass@?$TRuntime@VSdMenu@@$0CLHMJKC@UsController@@UsRuntimeClass@@@@2VRuntimeClass@1@A": 20,
+"?rtClass@?$TRuntime@VSdMusic@@$0DJOBIPFN@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 64,
+"?rtClass@?$TRuntime@VSdShipCtl@@$0CPPDOPJI@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 32,
+"?rtClass@?$TRuntime@VSdSpeechCtl@@$0CPPFHIBG@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28,
+"?rtClass@?$TRuntime@VSdSplashWave@@$0DNJNFDHC@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28,
+"?rtClass@?$TRuntime@VSdSubCtl@@$0CPJDHCHK@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 48,
+"?rtClass@?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 65536,
+"?rtClass@?$TRuntime@VSonarTarget@@$0DIIMBLLC@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A": 28
+},
+"dll": "SH3Sound.act",
+"image": "sh3sound",
+"names": {
+"10001060": [
+"?IsKindOf@SdAirplane@@UAE_NI@Z"
+],
+"100010f0": [
+"?GetRuntimeClass@SdAirplane@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001130": [
+"?Clone@SdAirplane@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001160": [
+"?CreateInstance@AirplaneSoundClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001240": [
+"?Message@SdAirplane@@UAEHHII@Z"
+],
+"100013e0": [
+"?Action@SdAirplane@@UAEXM@Z"
+],
+"10001ac0": [
+"?IsKindOf@?$TRuntime@VSdAmbient@@$0DAGHFOKI@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10001b10": [
+"?IsKindOf@?$TRuntime@VSdAmbientVol@@$0DAJKKFHH@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10001be0": [
+"?Message@CObjectSweep@@UAEHHII@Z"
+],
+"10001cc0": [
+"?Message@CSoundFinder@@UAEHHII@Z"
+],
+"10001e70": [
+"?IsKindOf@SdAmbientVol@@UAE_NI@Z"
+],
+"100021e0": [
+"?IsKindOf@SdAmbient@@UAE_NI@Z"
+],
+"10002330": [
+"?Action@SdAmbient@@UAEXM@Z"
+],
+"100029c0": [
+"?BeforeRender@SdAmbient@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10002c20": [
+"??_GSdAmbientVol@@UAEPAXI@Z"
+],
+"10002cf0": [
+"?Clone@?$TRuntime@VSdAmbient@@$0DAGHFOKI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002d20": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdAmbient@@$0DAGHFOKI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10002d60": [
+"?Clone@?$TRuntime@VSdAmbientVol@@$0DAJKKFHH@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002d90": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdAmbientVol@@$0DAJKKFHH@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10002e40": [
+"?Action@SdAmbientVol@@UAEXM@Z"
+],
+"10002ff0": [
+"?GetClassID@SonarSoundClass@@UAEIXZ"
+],
+"10003000": [
+"?IsKindOf@SdDetect@@UAE_NI@Z"
+],
+"10003030": [
+"?GetRuntimeClass@SdDetect@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003040": [
+"?Recalc@SdDetect@@UAEXXZ"
+],
+"10003060": [
+"?BeforeRender@SdDetect@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100030f0": [
+"??_GSdDetect@@UAEPAXI@Z"
+],
+"100031c0": [
+"?Action@SdDetect@@UAEXM@Z"
+],
+"100034b0": [
+"?Ping@SdDetect@@UAEXXZ"
+],
+"100035b0": [
+"?Clone@SdDetect@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100035e0": [
+"?CreateInstance@SonarSoundClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10003610": [
+"?IsKindOf@?$TRuntime@VSdMenu@@$0CLHMJKC@UsController@@UsRuntimeClass@@@@UAE_NI@Z"
+],
+"10003640": [
+"?GetRuntimeClass@?$TRuntime@VSdMenu@@$0CLHMJKC@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003650": [
+"?GetClassID@?$TRuntime@VSdMenu@@$0CLHMJKC@UsController@@UsRuntimeClass@@@@UAEIXZ"
+],
+"10003710": [
+"?Action@SdMenu@@UAEXM@Z"
+],
+"100037a0": [
+"?Message@SdMenu@@UAEHHII@Z"
+],
+"100038b0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdMenu@@$0CLHMJKC@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10003930": [
+"??_GSdMenu@@UAEPAXI@Z"
+],
+"10003950": [
+"?Clone@?$TRuntime@VSdMenu@@$0CLHMJKC@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003aa0": [
+"?BeforeRender@SdMusic@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10003cc0": [
+"?IsKindOf@?$TRuntime@VSdMusic@@$0DJOBIPFN@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10004690": [
+"?Message@SdMusic@@UAEHHII@Z"
+],
+"100047f0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdMusic@@$0DJOBIPFN@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10004830": [
+"??_GSdMusic@@UAEPAXI@Z"
+],
+"10004850": [
+"?Action@SdMusic@@UAEXM@Z"
+],
+"10004fc0": [
+"?Clone@?$TRuntime@VSdMusic@@$0DJOBIPFN@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10005260": [
+"?GetClassID@SoundProxyStopClass@@UAEIXZ"
+],
+"10005270": [
+"?IsKindOf@SdProxyStop@@UAE_NI@Z"
+],
+"10005310": [
+"?GetRuntimeClass@SdProxyStop@@UAEPAUsRuntimeClass@@XZ"
+],
+"10005320": [
+"?Clone@SdProxyStop@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10005350": [
+"?CreateInstance@SoundProxyStopClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10005390": [
+"??_GSdProxyStop@@UAEPAXI@Z"
+],
+"100053d0": [
+"?Action@SdProxyStop@@UAEXM@Z"
+],
+"10005440": [
+"?BeforeRender@SdProxyStop@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100055f0": [
+"?GetClassID@?$TRuntime@VSdShipCtl@@$0CPPDOPJI@UsRenderController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10005600": [
+"?IsKindOf@?$TRuntime@VSdShipCtl@@$0CPPDOPJI@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10005630": [
+"?GetRuntimeClass@?$TRuntime@VSdShipCtl@@$0CPPDOPJI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10005640": [
+"?IsKindOf@SdShipCtl@@UAE_NI@Z"
+],
+"100056f0": [
+"??_GSdShipCtl@@UAEPAXI@Z"
+],
+"100057b0": [
+"?BeforeRender@SdShipCtl@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10005c20": [
+"?Clone@?$TRuntime@VSdShipCtl@@$0CPPDOPJI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10005c50": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdShipCtl@@$0CPPDOPJI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10005c90": [
+"?Action@SdShipCtl@@UAEXM@Z"
+],
+"100062d0": [
+"?Action@SdSpeechCtl@@UAEXM@Z"
+],
+"10006340": [
+"?Speak@SdSpeechCtl@@UAEXPAD@Z"
+],
+"100064e0": [
+"?IsSpeaking@SdSpeechCtl@@UAE_NXZ"
+],
+"10006500": [
+"?GetClassID@?$TRuntime@VSdSpeechCtl@@$0CPPFHIBG@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10006510": [
+"?IsKindOf@?$TRuntime@VSdSpeechCtl@@$0CPPFHIBG@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10006540": [
+"?GetRuntimeClass@?$TRuntime@VSdSpeechCtl@@$0CPPFHIBG@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"100065b0": [
+"??_GSdSpeechCtl@@UAEPAXI@Z"
+],
+"10006660": [
+"?Clone@?$TRuntime@VSdSpeechCtl@@$0CPPFHIBG@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10006690": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdSpeechCtl@@$0CPPFHIBG@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"100066d0": [
+"?IsKindOf@?$TRuntime@VSdSplashWave@@$0DNJNFDHC@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10006700": [
+"?GetRuntimeClass@?$TRuntime@VSdSplashWave@@$0DNJNFDHC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10006710": [
+"?GetClassID@?$TRuntime@VSdSplashWave@@$0DNJNFDHC@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10006720": [
+"?IsKindOf@SdSplashWave@@UAE_NI@Z"
+],
+"100067a0": [
+"?Action@SdSplashWave@@UAEXM@Z"
+],
+"10006980": [
+"?Clone@?$TRuntime@VSdSplashWave@@$0DNJNFDHC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100069b0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdSplashWave@@$0DNJNFDHC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10006a10": [
+"?BeforeRender@SdSubCtl@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10006a20": [
+"?IsKindOf@?$TRuntime@VSdSubCtl@@$0CPJDHCHK@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10006a50": [
+"?GetRuntimeClass@?$TRuntime@VSdSubCtl@@$0CPJDHCHK@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10006a60": [
+"?GetClassID@?$TRuntime@VSdSubCtl@@$0CPJDHCHK@UsRenderController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10006a70": [
+"?IsKindOf@SdSubCtl@@UAE_NI@Z"
+],
+"10006d80": [
+"?Message@SdSubCtl@@UAEHHII@Z"
+],
+"10006eb0": [
+"?Clone@?$TRuntime@VSdSubCtl@@$0CPJDHCHK@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10006ee0": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSdSubCtl@@$0CPJDHCHK@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10006fa0": [
+"??_GSdSubCtl@@UAEPAXI@Z"
+],
+"10007460": [
+"?Action@SdSubCtl@@UAEXM@Z"
+],
+"10007d40": [
+"?RenderStats@SHSound@@UAEXXZ"
+],
+"10008020": [
+"?GetClassID@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@UAEIXZ"
+],
+"10008030": [
+"?IsKindOf@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@UAE_NI@Z"
+],
+"10008060": [
+"?GetRuntimeClass@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10008070": [
+"??_GRuntimeClass@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@UAEPAXI@Z"
+],
+"10008170": [
+"?Action@SHSound@@UAEXM@Z"
+],
+"100087b0": [
+"?Message@SHSound@@UAEHHII@Z"
+],
+"10008b30": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10008b70": [
+"??_GSHSound@@UAEPAXI@Z"
+],
+"10008b90": [
+"?Clone@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10008d30": [
+"?IsActive@SonarCtl@@UAE_NXZ"
+],
+"10008d40": [
+"?Turn@SonarCtl@@UAEXM_N@Z"
+],
+"10008d90": [
+"?GetTargets@SonarCtl@@UAEPAUsAutoList@@XZ"
+],
+"10008da0": [
+"?GetClassID@?$TRuntime@VSonarTarget@@$0DIIMBLLC@UsController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10008db0": [
+"?IsKindOf@?$TRuntime@VSonarTarget@@$0DIIMBLLC@UsController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10008de0": [
+"?GetRuntimeClass@?$TRuntime@VSonarTarget@@$0DIIMBLLC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10008df0": [
+"?IsKindOf@?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@UAE_NI@Z"
+],
+"10008e20": [
+"?GetRuntimeClass@?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeClass@@XZ"
+],
+"10008e30": [
+"?GetClassID@?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@UAEIXZ"
+],
+"10008e40": [
+"??_G?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@UAEPAXI@Z"
+],
+"10008f00": [
+"?IsKindOf@SonarTarget@@UAE_NI@Z"
+],
+"10008f80": [
+"??_GSonarTarget@@UAEPAXI@Z"
+],
+"10009030": [
+"?Action@SonarTarget@@UAEXM@Z"
+],
+"10009250": [
+"?Action@SonarCtl@@UAEXM@Z"
+],
+"100095c0": [
+"?BeforeRender@SonarCtl@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100098e0": [
+"?Clone@?$TRuntime@VSonarTarget@@$0DIIMBLLC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10009910": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSonarTarget@@$0DIIMBLLC@UsController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10009950": [
+"?Clone@?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10009980": [
+"?CreateInstance@RuntimeClass@?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+],
+"10009e60": [
+"_$E1"
+],
+"10009f00": [
+"_$E1"
+],
+"10009f30": [
+"_$E1"
+],
+"10009fd0": [
+"_$E1"
+],
+"1000a050": [
+"_$E2"
+],
+"1000b144": [
+"__imp__strcmpi"
+],
+"1000f050": [
+"?g_nSoundFrame@@3HA"
+],
+"1000f054": [
+"?g_fMusicVolume@@3MA"
+],
+"1000f964": [
+"?g_nAmbientEnv@@3HA"
+],
+"1000f968": [
+"?g_nAmbientEnvOld@@3HA"
+],
+"1000f974": [
+"?g_bUseHydrophone@@3_NA"
+],
+"1000f978": [
+"?rtClass@?$TRuntime@VSdAmbient@@$0DAGHFOKI@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000f994": [
+"?rtClass@?$TRuntime@VSdAmbientVol@@$0DAJKKFHH@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000f9d0": [
+"?rtClass@?$TRuntime@VSdMenu@@$0CLHMJKC@UsController@@UsRuntimeClass@@@@2VRuntimeClass@1@A"
+],
+"1000f9e4": [
+"?rtClass@?$TRuntime@VSdMusic@@$0DJOBIPFN@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000fa24": [
+"?rtClass@?$TRuntime@VSdShipCtl@@$0CPPDOPJI@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000fa44": [
+"?rtClass@?$TRuntime@VSdSpeechCtl@@$0CPPFHIBG@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000fa60": [
+"?rtClass@?$TRuntime@VSdSplashWave@@$0DNJNFDHC@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000fa7c": [
+"?g_pSubCtl@@3PAUsController@@A"
+],
+"1000fa80": [
+"?rtClass@?$TRuntime@VSdSubCtl@@$0CPJDHCHK@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000fab0": [
+"?rtClass@?$TRuntime@VSHSound@@$0CPKJECPG@UsController@@UsRuntimeClass@@@@2VRuntimeClass@1@A"
+],
+"1000fbbc": [
+"?rtClass@?$TRuntime@VSonarTarget@@$0DIIMBLLC@UsController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+],
+"1000fbd8": [
+"?rtClass@?$TRuntime@VSonarCtl@@$0DIHPNNPI@UsRenderController@@VCRuntimeProps@@@@2VRuntimeClass@1@A"
+]
+},
+"original": {
+"sha256": "299f559eebc2df24b3ee005b7f2699614eb2a267281ddd8b486f0e8ce7178465",
+"size": 73728,
+"timestamp": "42ae9a13"
+},
+"vftables": {}
+}

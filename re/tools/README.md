@@ -398,6 +398,7 @@ checks and source-variant runners.
 | Tool | Purpose |
 |---|---|
 | `build_dll.py` | **Core.** Functional from-source build of any game DLL / plugin (`build_dll.py IMAGE OUT`): compiles the recipe's TUs as sh3match / ltcgmatch do (PCH, /GL), links with real import libraries (other game DLLs' from our own builds, OUT\deps or `--implib-dir`), no blob, no POST, then `check_dll.py`; exit 3 with the list of what is missing for an image that cannot be built from source yet. |
+| `dll_check_data.py` | **Core**, maintainer step. Writes `data/dll_check/<image>.json` from the (git-ignored) re/progress reports: the names, vftable slot counts and data extents of the original that `check_dll.py` needs, names and numbers only, so the check works in a clone; `--check` compares with the committed files. |
 | `dll_recipes.py` | **Core** data. The per-image recipes of `build_dll.py` (TUs, PCH, link order, libraries, flags, original, `missing`). |
 | `build_all_dlls.py` | **Core.** Builds every image in dependency order with `build_dll.py`, runs the checks, prints the table (built, check, MATCH / FUNC-EQ / DIFF, what blocks the rest). Not in build.ps1 yet. |
 | `build_kernel.py` | **Core.** `build_dll.py kernel` under its old command line and library names (build.ps1, the Kernel tests and harnesses). |

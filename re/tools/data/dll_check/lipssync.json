@@ -1,0 +1,209 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "LipsSync.act",
+"image": "lipssync",
+"names": {
+"10001104": [
+"?IsKindOf@EyeBall@@UAE_NI@Z"
+],
+"10001126": [
+"?GetRuntimeClass@EyeBall@@UAEPAUsRuntimeClass@@XZ"
+],
+"1000112c": [
+"?Message@EyeBall@@UAEHHII@Z"
+],
+"10001148": [
+"?SetTarget@EyeBall@@UAEXPAUsObject@@H@Z"
+],
+"100013bd": [
+"?GetClassID@EyeBall@@UAEIXZ"
+],
+"100013c3": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"100013e1": [
+"??_GEyeBall@@UAEPAXI@Z"
+],
+"100014cf": [
+"?Action@EyeBall@@UAEXM@Z"
+],
+"10001833": [
+"?Clone@EyeBall@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001893": [
+"?CreateInstance@EyeBallClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100018bf": [
+"?GetRuntimeClass@FacialExpression@@UAEPAUsRuntimeClass@@XZ"
+],
+"100018c5": [
+"?Disable@FacialExpression@@UAEXXZ"
+],
+"10001921": [
+"?ChangeSet@FacialExpression@@UAE_NPAD@Z"
+],
+"10001afd": [
+"?Message@FacialExpression@@UAEHHII@Z"
+],
+"10001b19": [
+"?SetInterpTime@FacialExpression@@UAEXM@Z"
+],
+"10001b23": [
+"?SetLowTime@FacialExpression@@UAEXM@Z"
+],
+"10001b2d": [
+"?SetHighTime@FacialExpression@@UAEXM@Z"
+],
+"10001b37": [
+"?SetSpeedDown@FacialExpression@@UAEXM@Z"
+],
+"10001b41": [
+"?SetSpeedUp@FacialExpression@@UAEXM@Z"
+],
+"10001b4b": [
+"?SetStayDown@FacialExpression@@UAEXM@Z"
+],
+"10001d48": [
+"??_GCListProp@@UAEPAXI@Z"
+],
+"10001d66": [
+"??_GCAllocStrProp@@UAEPAXI@Z"
+],
+"10001d84": [
+"??_GFacialExpressionClass@@UAEPAXI@Z"
+],
+"10001e5f": [
+"?GetClassID@FacialExpressionClass@@UAEIXZ"
+],
+"10001e65": [
+"?IsKindOf@FacialExpression@@UAE_NI@Z"
+],
+"10001f6e": [
+"?Load@FacialExpression@@UAEHPADH@Z"
+],
+"10001fbd": [
+"?Action@FacialExpression@@UAEXM@Z"
+],
+"10002170": [
+"?Clone@FacialExpression@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002240": [
+"?CreateInstance@FacialExpressionClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002269": [
+"??_GFacialExpression@@UAEPAXI@Z"
+],
+"10002286": [
+"?GetRuntimeClass@LipsSync@@UAEPAUsRuntimeClass@@XZ"
+],
+"1000228c": [
+"?IsTalking@LipsSync@@UAE_NXZ"
+],
+"100022e4": [
+"?Play@LipsSync@@UAE_NPAD@Z"
+],
+"100023e6": [
+"?ChangeSet@LipsSync@@UAE_NPAD@Z"
+],
+"10002449": [
+"?Message@LipsSync@@UAEHHII@Z"
+],
+"100024a4": [
+"?GetRuntimeClass@LipsSyncMng@@UAEPAUsRuntimeClass@@XZ"
+],
+"100024c6": [
+"?GetClassID@LipsSyncMngClass@@UAEIXZ"
+],
+"100024cc": [
+"??_GLipsSyncMngClass@@UAEPAXI@Z"
+],
+"10002566": [
+"??1_Node@?$_Tree_nod@V?$_Tmap_traits@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVCPhrase@@U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVCPhrase@@@std@@@2@$0A@@std@@@std@@QAE@XZ"
+],
+"1000256f": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"1000258c": [
+"??_Glength_error@std@@UAEPAXI@Z"
+],
+"100025af": [
+"??_Gout_of_range@std@@UAEPAXI@Z"
+],
+"1000274c": [
+"??_GCGroupProp@@UAEPAXI@Z"
+],
+"1000276a": [
+"??_GCStrProp@@UAEPAXI@Z"
+],
+"10002788": [
+"?Load@LipsSync@@UAEHPADH@Z"
+],
+"10002a3a": [
+"??0logic_error@std@@QAE@ABV01@@Z"
+],
+"10002a63": [
+"??1length_error@std@@UAE@XZ"
+],
+"10002a6e": [
+"??0length_error@std@@QAE@ABV01@@Z"
+],
+"10002faa": [
+"??1out_of_range@std@@UAE@XZ"
+],
+"10002fb5": [
+"??0out_of_range@std@@QAE@ABV01@@Z"
+],
+"1000305b": [
+"?GetPhrase@LipsSyncMng@@UAEHPADPAPAUSMouthKey@@@Z"
+],
+"10003318": [
+"?Say@LipsSync@@UAE_NPAD@Z"
+],
+"100033f2": [
+"?StopTalking@LipsSync@@UAEXXZ"
+],
+"100033fe": [
+"?Action@LipsSync@@UAEXM@Z"
+],
+"10003679": [
+"?Load@LipsSyncMng@@UAEHPADH@Z"
+],
+"1000380d": [
+"?GetClassID@LipsSyncClass@@UAEIXZ"
+],
+"10003813": [
+"?IsKindOf@LipsSync@@UAE_NI@Z"
+],
+"100039f6": [
+"?Message@LipsSyncMng@@UAEHHII@Z"
+],
+"10003a3b": [
+"?Clone@LipsSync@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003a5f": [
+"?CreateInstance@LipsSyncClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10003a88": [
+"??_GLipsSync@@UAEPAXI@Z"
+],
+"10003acb": [
+"?IsKindOf@LipsSyncMng@@UAE_NI@Z"
+],
+"10003b1c": [
+"??_GLipsSyncMng@@UAEPAXI@Z"
+],
+"10003b39": [
+"?CreateInstance@LipsSyncMngClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100050bc": [
+"__imp__itoa"
+]
+},
+"original": {
+"sha256": "b1640eced91337612c276a357f56645f49af9f0c6182f2a6acf3030ab34d3340",
+"size": 36864,
+"timestamp": "42ae9aed"
+},
+"vftables": {}
+}

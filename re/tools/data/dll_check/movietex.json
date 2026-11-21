@@ -1,0 +1,85 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "movietex.act",
+"image": "movietex",
+"names": {
+"10001000": [
+"?GetClassID@movietex@@UAEIXZ"
+],
+"10001010": [
+"?IsKindOf@movietex@@UAE_NI@Z"
+],
+"10001360": [
+"?GetRuntimeClass@movietex@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001480": [
+"?GetRuntimeClass@CAnimatedTexture@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001710": [
+"??_GCAnimatedTextureClass@@UAEPAXI@Z"
+],
+"10001790": [
+"?GetClassID@CAnimatedTextureClass@@UAEIXZ"
+],
+"100017a0": [
+"?IsKindOf@CAnimatedTexture@@UAE_NI@Z"
+],
+"100017d0": [
+"?Action@CAnimatedTexture@@UAEXM@Z"
+],
+"10001980": [
+"?BeforeRender@CAnimatedTexture@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100019c0": [
+"?AfterRender@CAnimatedTexture@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10001a00": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"10001a20": [
+"??_GCAllocStrProp@@UAEPAXI@Z"
+],
+"10001a40": [
+"?Clone@movietex@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001a70": [
+"?CreateInstance@movietexClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001ab0": [
+"?Clone@CAnimatedTexture@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001b60": [
+"??_GCAnimatedTexture@@UAEPAXI@Z"
+],
+"10001b80": [
+"?CreateInstance@CAnimatedTextureClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001c30": [
+"?Action@movietex@@UAEXM@Z"
+],
+"100028b0": [
+"??_Emovietex@@UAEPAXI@Z"
+],
+"10002d30": [
+"_$E1"
+],
+"10002d50": [
+"_$E4"
+],
+"100030fc": [
+"__imp__BinkClose@4"
+],
+"100033e8": [
+"??_7movietex@@6B@"
+]
+},
+"original": {
+"sha256": "13242c90a513383d6421badf505f0eeb1db8a0eeb0ee7caea6457fc218e89a67",
+"size": 15872,
+"timestamp": "42ae99b9"
+},
+"vftables": {
+"??_7movietex@@6B@": 14
+}
+}

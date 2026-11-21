@@ -1,0 +1,92 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "Particles.act",
+"image": "particles",
+"names": {
+"10002000": [
+"?GetClassID@FastParticleGeneratorClass@@UAEIXZ"
+],
+"10002010": [
+"?Message@FastParticleGeneratorClass@@UAEHHII@Z"
+],
+"10002030": [
+"?Load@FastParticleGenerator@@UAEHPADH@Z"
+],
+"10002060": [
+"?GetRuntimeClass@FastParticleGenerator@@UAEPAUsRuntimeClass@@XZ"
+],
+"10002120": [
+"?BeforeRender@FastParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100033d0": [
+"?Message@FastParticleGenerator@@UAEHHII@Z"
+],
+"100037a0": [
+"?IsKindOf@FastParticleGenerator@@UAE_NI@Z"
+],
+"10003eb0": [
+"?Action@FastParticleGenerator@@UAEXM@Z"
+],
+"10004630": [
+"?Clone@FastParticleGenerator@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004660": [
+"?CreateInstance@FastParticleGeneratorClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100046a0": [
+"??_GFastParticleGenerator@@UAEPAXI@Z"
+],
+"10006880": [
+"?GetClassID@ParticleGeneratorClass@@UAEIXZ"
+],
+"10006890": [
+"?IsKindOf@ParticleGenerator@@UAE_NI@Z"
+],
+"100068c0": [
+"?Load@ParticleGenerator@@UAEHPADH@Z"
+],
+"100068e0": [
+"?GetRuntimeClass@ParticleGenerator@@UAEPAUsRuntimeClass@@XZ"
+],
+"10006ac0": [
+"?Reset@ParticleGenerator@@UAEXXZ"
+],
+"10006ae0": [
+"?Message@ParticleGenerator@@UAEHHII@Z"
+],
+"10008020": [
+"?GetClassID@ParticleGeneratorBase@@UAEIXZ"
+],
+"10008030": [
+"?IsKindOf@ParticleGeneratorBase@@UAE_NI@Z"
+],
+"100081d0": [
+"??_GParticleGenerator@@UAEPAXI@Z"
+],
+"10008960": [
+"?Action@ParticleGenerator@@UAEXM@Z"
+],
+"10008f40": [
+"?BeforeRender@ParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"100099b0": [
+"?Clone@ParticleGenerator@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100099e0": [
+"?CreateInstance@ParticleGeneratorClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10009e80": [
+"_$E4"
+],
+"10009ea0": [
+"_$E1"
+]
+},
+"original": {
+"sha256": "4f5512798a221b6aeeab7c926d8e95d5adc04355dcc2175d1cb920e40c947461",
+"size": 65536,
+"timestamp": "42ae9a2f"
+},
+"vftables": {}
+}

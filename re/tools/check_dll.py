@@ -222,8 +222,43 @@ def read_map(path):
     return out
 
 
+REF_DATA = os.path.join(HERE, 'data', 'dll_check')
+
+
+def reference_data(image):
+    """The committed reference data of `image` (re/tools/data/dll_check/<image>.json, written by
+    dll_check_data.py: the reports' names the check needs, the original's vftable slot counts and data
+    extents; names and numbers only), or None."""
+    p = os.path.join(REF_DATA, (image or '') + '.json')
+    if not image or not os.path.exists(p):
+        return None
+    with open(p) as f:
+        return json.load(f)
+
+
+def original_names(img, image):
+    """Name the original for check(): from the committed reference data first (a clone has no
+    re/progress), else from the reports.  Returns (number of names, source, reference data or None).
+    Raises SystemExit with a clear message when an image is given and neither exists."""
+    ref = reference_data(image)
+    if ref:
+        n = 0
+        for va, names in ref['names'].items():
+            for name in names:
+                img.add_name(int(va, 16), name)
+                n += 1
+        return n, 'data/dll_check/%s.json' % image, ref
+    n = name_original(img, image)
+    if image and not n:
+        raise SystemExit('check_dll: no reference names for image %s: neither re/tools/data/dll_check/%s.json '
+                         '(committed; dll_check_data.py writes it) nor re/progress/%s reports exist' % (
+                             image, image, image))
+    return n, 're/progress/%s' % image if image else 'exports only', None
+
+
 def name_original(img, image):
-    """Add the names the re/progress/<image> reports give the original's addresses."""
+    """Add the names the re/progress/<image> reports give the original's addresses (all of them: the
+    emulator uses this; check() uses original_names, which prefers the committed reference data)."""
     if not image:
         return 0
     import progress
@@ -325,7 +360,13 @@ def check(original, new, new_map=None, image=None, verbose=False):
     counts = {}
     for va, name in read_map(new_map):
         B.add_name(va, name)
-    counts['original_names'] = name_original(A, image)
+    counts['original_names'], counts['original_names_from'], ref = original_names(A, image)
+    if ref:
+        import hashlib
+        h = hashlib.sha256(A.raw).hexdigest()
+        if h != ref['original']['sha256']:
+            info.append('import WARNING: %s is not the original the reference data was made from (SHA-256 %s, '
+                        'expected %s); the check may fail' % (original, h[:16], ref['original']['sha256'][:16]))
 
     # header
     ha, hb = A.pe, B.pe
@@ -407,6 +448,8 @@ def check(original, new, new_map=None, image=None, verbose=False):
         if n.startswith('??_7'):
             nvft += 1
             xa, xb = vft_slots(A, va), vft_slots(B, vb)
+            if ref and n in ref['vftables']:        # the original's slot count as measured with full names
+                xa = [A.u32(va + 4 * k) for k in range(ref['vftables'][n])]
             if len(xa) != len(xb):
                 fails.append('vftable %s: %d slots, new %d' % (n, len(xa), len(xb)))
             for i, (ta, tb) in enumerate(zip(xa, xb)):
@@ -427,6 +470,8 @@ def check(original, new, new_map=None, image=None, verbose=False):
         ndata += 1
         stops = [x for x in (A.next_named(va), ) if x] or [va + DATA_CAP]
         size_a = min(stops[0] - va, DATA_CAP)
+        if ref and n in ref['data']:                # the original's extent as measured with full names
+            size_a = ref['data'][n]
         nb = B.next_named(vb)
         size_b = min((nb - vb) if nb else DATA_CAP, DATA_CAP)
         size = min(size_a, size_b)
@@ -476,9 +521,10 @@ def print_result(res, out=sys.stdout):
     c = res['counts']
     out.write('check %s against %s\n' % (res['new'], res['original']))
     out.write('  exports %d / %d, imports %d / %d, %d exported vftables (%d slots), %d exported data items '
-              '(%d bytes); %d names for the original\n' % (
+              '(%d bytes); %d names for the original (%s)\n' % (
                   c['exports'][0], c['exports'][1], c['imports'][0], c['imports'][1], c['vftables'],
-                  c['vftable_slots'], c['data_items'], c['data_bytes'], c['original_names']))
+                  c['vftable_slots'], c['data_items'], c['data_bytes'], c['original_names'],
+                  c.get('original_names_from', '')))
     if any(c.get('phantom_imports') or ()):
         out.write('  phantom imports (no code refers to them): %d of the original\'s missing here, %d of ours '
                   'extra\n' % tuple(c['phantom_imports']))

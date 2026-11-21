@@ -1,0 +1,365 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "StateMachineCtl.act",
+"image": "statemachinectl",
+"names": {
+"10001000": [
+"?GetClassID@FakeActionCtl@@UAEIXZ"
+],
+"10001010": [
+"?IsKindOf@FakeActionCtl@@UAE_NI@Z"
+],
+"10001040": [
+"?GetRuntimeClass@FakeActionCtl@@UAEPAUsRuntimeClass@@XZ"
+],
+"100010a0": [
+"?Execute@CFakeAction@@UAE_NPAXPAD@Z"
+],
+"10001290": [
+"??1_Node@?$_Tree_nod@V?$_Tmap_traits@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVCFakeAction@@U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVCFakeAction@@@std@@@2@$0A@@std@@@std@@QAE@XZ"
+],
+"100012a0": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"100012e0": [
+"??_Glength_error@std@@UAEPAXI@Z"
+],
+"10001310": [
+"??_Gout_of_range@std@@UAEPAXI@Z"
+],
+"10001340": [
+"?Clone@FakeActionCtl@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001540": [
+"??_GCGroupProp@@UAEPAXI@Z"
+],
+"10001560": [
+"??_GCListProp@@UAEPAXI@Z"
+],
+"10001580": [
+"??_GCCopyProp@@UAEPAXI@Z"
+],
+"100015a0": [
+"??_GCStrProp@@UAEPAXI@Z"
+],
+"100015c0": [
+"?CreateInstance@FakeActionCtlClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10001610": [
+"??_GCFakeAction@@UAEPAXI@Z"
+],
+"10001700": [
+"??_GFakeActionCtl@@UAEPAXI@Z"
+],
+"10001980": [
+"??0logic_error@std@@QAE@ABV01@@Z"
+],
+"100019b0": [
+"??1logic_error@std@@UAE@XZ"
+],
+"100019d0": [
+"??0length_error@std@@QAE@ABV01@@Z"
+],
+"10001e30": [
+"??0out_of_range@std@@QAE@ABV01@@Z"
+],
+"100021a0": [
+"?Action@FakeActionCtl@@UAEXM@Z"
+],
+"10002460": [
+"?GetClassID@StateMachineCtl@@UAEIXZ"
+],
+"10002470": [
+"?IsKindOf@StateMachineCtl@@UAE_NI@Z"
+],
+"10002500": [
+"?GetRuntimeClass@StateMachineCtl@@UAEPAUsRuntimeClass@@XZ"
+],
+"10002510": [
+"?Action@StateMachineCtl@@UAEXM@Z"
+],
+"100026e0": [
+"?OnChildChanged@StateMachineCtl@@UAEXXZ"
+],
+"10002720": [
+"?Clone@StateMachineCtl@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10002840": [
+"?CreateInstance@StateMachineCtlClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100028b0": [
+"??_GStateMachineCtl@@UAEPAXI@Z"
+],
+"100028e0": [
+"?Execute@SetGlobalVar@@UAE_NPAXPAD@Z"
+],
+"10002930": [
+"?Execute@RemoveGlobalVar@@UAE_NPAXPAD@Z"
+],
+"10002950": [
+"?Execute@IsGlobalVarEqual@@UAE_NPAXPAD@Z"
+],
+"100029a0": [
+"?Execute@IsGlobalVarBetween@@UAE_NPAXPAD@Z"
+],
+"10002a00": [
+"?Execute@SetLocalVar@@UAE_NPAXPAD@Z"
+],
+"10002a60": [
+"?Execute@RemoveLocalVar@@UAE_NPAXPAD@Z"
+],
+"10002a90": [
+"?Execute@IsLocalVarEqual@@UAE_NPAXPAD@Z"
+],
+"10002af0": [
+"?Execute@IsLocalVarBetween@@UAE_NPAXPAD@Z"
+],
+"10002b60": [
+"?DeleteMe@CAction@SME@@UAEXXZ"
+],
+"10002d60": [
+"?GetClassID@SMActionInstClass@@UAEIXZ"
+],
+"10002d70": [
+"?IsKindOf@SMActionInst@@UAE_NI@Z"
+],
+"10002e30": [
+"?IsValid@SMActionInst@@UAE_NXZ"
+],
+"10002e50": [
+"?Set@SMActionInst@@UAEXPAUsObject@@PAVIStateMachine@SME@@@Z"
+],
+"10002e70": [
+"?GetRuntimeClass@SMActionInst@@UAEPAUsRuntimeClass@@XZ"
+],
+"10002e80": [
+"?IsAnimating@SMActionInst@@UAE_NXZ"
+],
+"10002ea0": [
+"?WaitForAnim@SMActionInst@@UAE_NXZ"
+],
+"10002ee0": [
+"?PlayAnim@SMActionInst@@UAE_NPADM_N@Z"
+],
+"10003020": [
+"?PlayAnimIntr@SMActionInst@@UAE_NPAD@Z"
+],
+"100030d0": [
+"?StopAnim@SMActionInst@@UAE_NH@Z"
+],
+"10003130": [
+"?ChangeAnimSpeed@SMActionInst@@UAE_NPADM@Z"
+],
+"10003180": [
+"?PlayPhrase@SMActionInst@@UAE_NPAD@Z"
+],
+"100031d0": [
+"?SayNumber@SMActionInst@@UAE_NIPAD@Z"
+],
+"10003230": [
+"?IsTalking@SMActionInst@@UAE_NXZ"
+],
+"10003250": [
+"?LipsChangeSet@SMActionInst@@UAE_NPAD@Z"
+],
+"10003270": [
+"?FacialChangeSet@SMActionInst@@UAE_NPAD@Z"
+],
+"10003290": [
+"?Reset@SMActionInst@@UAEXXZ"
+],
+"100032f0": [
+"?EyeballSetTarget@SMActionInst@@UAE_NPAD@Z"
+],
+"100033e0": [
+"?WaitUntilElapsed@SMActionInst@@UAE_NPAD@Z"
+],
+"10003470": [
+"?StopFacial@SMActionInst@@UAEXXZ"
+],
+"10003480": [
+"?StopLips@SMActionInst@@UAEXXZ"
+],
+"10003490": [
+"?GetAnimCtl@SMActionInst@@UAEPAVIAnimationControl@@XZ"
+],
+"100034c0": [
+"?Clone@SMActionInst@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100034f0": [
+"?CreateInstance@SMActionInstClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10003550": [
+"??_GSMActionInstClass@@UAEPAXI@Z"
+],
+"10003570": [
+"??_GCQueuedAnim@@UAEPAXI@Z"
+],
+"10003590": [
+"??_GSMActionInst@@UAEPAXI@Z"
+],
+"100035b0": [
+"?Init@SMActionInst@@UAE_NXZ"
+],
+"100036a0": [
+"?Message@SMActionInst@@UAEHHII@Z"
+],
+"10003700": [
+"?Execute@TrueAction@@UAE_NPAXPAD@Z"
+],
+"10003710": [
+"?Execute@FalseAction@@UAE_NPAXPAD@Z"
+],
+"10003720": [
+"?Execute@WaitForAnimAction@@UAE_NPAXPAD@Z"
+],
+"10003760": [
+"?Execute@PlayAnimAction@@UAE_NPAXPAD@Z"
+],
+"100037a0": [
+"?Execute@ChangeAnimSpeedAction@@UAE_NPAXPAD@Z"
+],
+"10003820": [
+"?Execute@PlayAnimIntrAction@@UAE_NPAXPAD@Z"
+],
+"10003860": [
+"?Execute@StopAnimAction@@UAE_NPAXPAD@Z"
+],
+"100038a0": [
+"?Execute@PlayPhraseAction@@UAE_NPAXPAD@Z"
+],
+"100038e0": [
+"?Execute@IsTalkingAction@@UAE_NPAXPAD@Z"
+],
+"10003920": [
+"?Execute@IsNotTalkingAction@@UAE_NPAXPAD@Z"
+],
+"10003960": [
+"?Execute@LipsChangeSetAction@@UAE_NPAXPAD@Z"
+],
+"100039a0": [
+"?Execute@FacialChangeSetAction@@UAE_NPAXPAD@Z"
+],
+"100039e0": [
+"?Execute@WaitUntilElapsedAction@@UAE_NPAXPAD@Z"
+],
+"10003a20": [
+"?Execute@EyeballSetTargetAction@@UAE_NPAXPAD@Z"
+],
+"10003a60": [
+"??_GCAction@SME@@UAEPAXI@Z"
+],
+"10003a80": [
+"?Execute@RandomAction@@UAE_NPAXPAD@Z"
+],
+"10003da0": [
+"?GetHelp@IConsoleCmd@@UAEPADXZ"
+],
+"10003df0": [
+"?GetHelp@CConsoleCmd@@UAEPADXZ"
+],
+"10003e70": [
+"?IsKindOf@StateMachineWrapper@@UAE_NI@Z"
+],
+"10003ea0": [
+"?SetParams@StateMachineWrapper@@UAEXPADH_N@Z"
+],
+"10003ee0": [
+"?GetRuntimeClass@StateMachineWrapper@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003f20": [
+"?BeforeRender@StateMachineWrapper@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10003f30": [
+"?Message@StateMachineWrapper@@UAEHHII@Z"
+],
+"10003f50": [
+"?Reset@StateMachineWrapper@@UAEXXZ"
+],
+"10003f80": [
+"?Restart@StateMachineWrapper@@UAE_NXZ"
+],
+"10003fb0": [
+"?Pause@StateMachineWrapper@@UAEXXZ"
+],
+"10003fc0": [
+"?GetMachine@StateMachineWrapper@@UAEPAVIStateMachine@SME@@XZ"
+],
+"10003fd0": [
+"?GetClassID@StateMachineClassClass@@UAEIXZ"
+],
+"10003fe0": [
+"?IsKindOf@StateMachineClassInst@@UAE_NI@Z"
+],
+"10004010": [
+"?GetRuntimeClass@StateMachineClassInst@@UAEPAUsRuntimeClass@@XZ"
+],
+"10004020": [
+"?Load@StateMachineClassInst@@UAEHPADH@Z"
+],
+"10004060": [
+"?vf01@IInit@@UAE_NXZ"
+],
+"10004070": [
+"?vf02@IInit@@UAEXXZ"
+],
+"10004080": [
+"?Uninit@CConsoleInit@@UAE_NH@Z"
+],
+"100040f0": [
+"??_GIConsoleCmd@@UAEPAXI@Z"
+],
+"10004110": [
+"??_GCConsoleCmd@@UAEPAXI@Z"
+],
+"10004160": [
+"?Clone@StateMachineClassInst@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100041a0": [
+"?CreateInstance@StateMachineClassClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100042d0": [
+"?GetClassID@StateMachineWrapper@@UAEIXZ"
+],
+"100042e0": [
+"?CreateInstance@StateMachineWrapperClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10004310": [
+"??_GStateMachineWrapperClass@@UAEPAXI@Z"
+],
+"10004330": [
+"??_GStateMachineWrapper@@UAEPAXI@Z"
+],
+"10004410": [
+"?Action@StateMachineWrapper@@UAEXM@Z"
+],
+"100044d0": [
+"?Load@StateMachineWrapper@@UAE_NXZ"
+],
+"10004620": [
+"??_GCDummyGeometry@@UAEPAXI@Z"
+],
+"10004640": [
+"??_GStateMachineClassInst@@UAEPAXI@Z"
+],
+"10004680": [
+"??_GCReloadCmd@@UAEPAXI@Z"
+],
+"100046a0": [
+"?Init@CConsoleInit@@UAE_NXZ"
+],
+"10004830": [
+"?Clone@StateMachineWrapper@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004d90": [
+"?Execute@CReloadCmd@@UAEHAAHPAPADPAVIConsoleOut@@@Z"
+]
+},
+"original": {
+"sha256": "5e1f2f1d89274cd16b12c7395919478b49408171b3f88830f296b49f4502f79f",
+"size": 45056,
+"timestamp": "42ae9b11"
+},
+"vftables": {}
+}

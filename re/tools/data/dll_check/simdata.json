@@ -1,0 +1,1103 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?ms_pstSimData@CSimData@@2PAV1@A": 65536
+},
+"dll": "SimData.dll",
+"image": "simdata",
+"names": {
+"10001010": [
+"?Load@CMapPos@@UAEXPAXPAD@Z"
+],
+"10001070": [
+"?Save@CMapPos@@UAEXPAXPAD@Z"
+],
+"100010d0": [
+"?Save@CMapNote@@UAEXPAXPAD@Z"
+],
+"10001120": [
+"?Save@CMapZone@@UAEXPAXPAD@Z"
+],
+"10001190": [
+"?Load@CWaypoint@@UAEXPAXPAD@Z"
+],
+"10001200": [
+"?Save@CWaypoint@@UAEXPAXPAD@Z"
+],
+"10001310": [
+"?Save@CTrigger@@UAEXPAXPAD@Z"
+],
+"10001370": [
+"?Save@CTrigReach@@UAEXPAXPAD@Z"
+],
+"100013a0": [
+"?Save@CTrigTime@@UAEXPAXPAD@Z"
+],
+"100013d0": [
+"?Save@CTrigObjective@@UAEXPAXPAD@Z"
+],
+"10001410": [
+"?Save@CTrigUnitDestroyed@@UAEXPAXPAD@Z"
+],
+"10001440": [
+"?Save@CTrigClassDestroyed@@UAEXPAXPAD@Z"
+],
+"100014a0": [
+"?Save@CTrigTonnage@@UAEXPAXPAD@Z"
+],
+"10001500": [
+"?Save@CObjective@@UAEXPAXPAD@Z"
+],
+"10001580": [
+"?Save@CObjDestroyClass@@UAEXPAXPAD@Z"
+],
+"100015e0": [
+"?Save@CObjReach@@UAEXPAXPAD@Z"
+],
+"10001610": [
+"?Save@CObjTonnage@@UAEXPAXPAD@Z"
+],
+"10001670": [
+"?Load@CMEditorParams@@UAEXPAXPAD@Z"
+],
+"100016c0": [
+"?Save@CMEditorParams@@UAEXPAXPAD@Z"
+],
+"100017a0": [
+"?GetTypeID@CTypeID@@UAEJXZ"
+],
+"100017b0": [
+"?IsType@CTypeID@@UAE_NJ@Z"
+],
+"100017d0": [
+"?Load@CTypeID@@UAEXPAXPAD@Z",
+"?Save@CTypeID@@UAEXPAXPAD@Z"
+],
+"10001870": [
+"?GetTypeID@CEarthCoords@@UAEJXZ"
+],
+"10001880": [
+"?IsType@CEarthCoords@@UAE_NJ@Z"
+],
+"10001990": [
+"??_ECEarthCoords@@UAEPAXI@Z"
+],
+"10001a90": [
+"?GetTypeID@CMapPos@@UAEJXZ"
+],
+"10001aa0": [
+"?IsType@CMapPos@@UAE_NJ@Z"
+],
+"10001b10": [
+"?GetTypeID@CTrigger@@UAEJXZ"
+],
+"10001b20": [
+"?IsType@CTrigger@@UAE_NJ@Z"
+],
+"10001b40": [
+"??_ECTrigger@@UAEPAXI@Z"
+],
+"10001c60": [
+"?GetTypeID@CTrigReach@@UAEJXZ"
+],
+"10001c70": [
+"?IsType@CTrigReach@@UAE_NJ@Z"
+],
+"10001ca0": [
+"??_ECTrigReach@@UAEPAXI@Z"
+],
+"10001d60": [
+"??_ECTrigTime@@UAEPAXI@Z"
+],
+"10001e80": [
+"?GetTypeID@CTrigObjective@@UAEJXZ"
+],
+"10001e90": [
+"?IsType@CTrigObjective@@UAE_NJ@Z"
+],
+"10001ec0": [
+"??_ECTrigObjective@@UAEPAXI@Z"
+],
+"10001fe0": [
+"?GetTypeID@CTrigUnitDestroyed@@UAEJXZ"
+],
+"10001ff0": [
+"?IsType@CTrigUnitDestroyed@@UAE_NJ@Z"
+],
+"10002020": [
+"??_ECTrigUnitDestroyed@@UAEPAXI@Z"
+],
+"10002140": [
+"?GetTypeID@CTrigClassDestroyed@@UAEJXZ"
+],
+"10002150": [
+"?IsType@CTrigClassDestroyed@@UAE_NJ@Z"
+],
+"10002180": [
+"??_ECTrigClassDestroyed@@UAEPAXI@Z"
+],
+"10002390": [
+"??_ECTrigReach@@W7AEPAXI@Z"
+],
+"100023a0": [
+"??_ECTrigObjective@@W7AEPAXI@Z"
+],
+"100023b0": [
+"??_ECTrigUnitDestroyed@@W7AEPAXI@Z"
+],
+"100023c0": [
+"??_ECTrigger@@W7AEPAXI@Z"
+],
+"100023d0": [
+"??_ECTrigClassDestroyed@@W7AEPAXI@Z"
+],
+"100024d0": [
+"?GetTypeID@CMapNote@@UAEJXZ"
+],
+"100024e0": [
+"?IsType@CMapNote@@UAE_NJ@Z"
+],
+"100025e0": [
+"?Load@CMapNote@@UAEXPAXPAD@Z"
+],
+"10002690": [
+"?GetTypeID@CMapZone@@UAEJXZ"
+],
+"100026a0": [
+"?IsType@CMapZone@@UAE_NJ@Z"
+],
+"100027a0": [
+"?Load@CMapZone@@UAEXPAXPAD@Z"
+],
+"10002860": [
+"?GetTypeID@CWaypoint@@UAEJXZ"
+],
+"10002870": [
+"?IsType@CWaypoint@@UAE_NJ@Z"
+],
+"100029e0": [
+"?Save@CWaypointList@@UAEXPAXPAD@Z"
+],
+"10002dd0": [
+"?Load@CTrigger@@UAEXPAXPAD@Z"
+],
+"10002e30": [
+"?Load@CTrigReach@@UAEXPAXPAD@Z"
+],
+"10002eb0": [
+"?Load@CTrigTime@@UAEXPAXPAD@Z"
+],
+"10002f20": [
+"?GetTypeID@CTrigTime@@UAEJXZ"
+],
+"10002f30": [
+"?IsType@CTrigTime@@UAE_NJ@Z"
+],
+"10002f60": [
+"?Load@CTrigObjective@@UAEXPAXPAD@Z"
+],
+"10002ff0": [
+"?Load@CTrigUnitDestroyed@@UAEXPAXPAD@Z"
+],
+"10003070": [
+"?Load@CTrigClassDestroyed@@UAEXPAXPAD@Z"
+],
+"10003110": [
+"?Load@CTrigTonnage@@UAEXPAXPAD@Z"
+],
+"100031a0": [
+"?GetTypeID@CTrigTonnage@@UAEJXZ"
+],
+"100031b0": [
+"?IsType@CTrigTonnage@@UAE_NJ@Z"
+],
+"100031e0": [
+"??_ECTrigTime@@W7AEPAXI@Z"
+],
+"10003290": [
+"?GetTypeID@CEvent@@UAEJXZ"
+],
+"100032a0": [
+"?IsType@CEvent@@UAE_NJ@Z"
+],
+"100033e0": [
+"?Save@CEvent@@UAEXPAXPAD@Z"
+],
+"100034e0": [
+"?Save@CEventMessage@@UAEXPAXPAD@Z"
+],
+"10003540": [
+"?Save@CEventUpdObj@@UAEXPAXPAD@Z"
+],
+"10003580": [
+"?Save@CEventUpdInst@@UAEXPAXPAD@Z"
+],
+"10003600": [
+"?GetTypeID@CObjective@@UAEJXZ"
+],
+"10003610": [
+"?IsType@CObjective@@UAE_NJ@Z"
+],
+"100036f0": [
+"?Load@CObjective@@UAEXPAXPAD@Z"
+],
+"100037c0": [
+"?GetTypeID@CObjDestroyClass@@UAEJXZ"
+],
+"100037d0": [
+"?IsType@CObjDestroyClass@@UAE_NJ@Z"
+],
+"100038f0": [
+"?Load@CObjDestroyClass@@UAEXPAXPAD@Z"
+],
+"100039a0": [
+"?GetTypeID@CObjReach@@UAEJXZ"
+],
+"100039b0": [
+"?IsType@CObjReach@@UAE_NJ@Z"
+],
+"10003ac0": [
+"?Load@CObjReach@@UAEXPAXPAD@Z"
+],
+"10003b50": [
+"?GetTypeID@CObjTonnage@@UAEJXZ"
+],
+"10003b60": [
+"?IsType@CObjTonnage@@UAE_NJ@Z"
+],
+"10003c10": [
+"?Load@CObjTonnage@@UAEXPAXPAD@Z"
+],
+"10003c60": [
+"??_ECTypeID@@UAEPAXI@Z"
+],
+"10003cc0": [
+"??_ECMapNote@@UAEPAXI@Z"
+],
+"10003d70": [
+"??_ECMapZone@@UAEPAXI@Z"
+],
+"10003e00": [
+"??_ECWaypoint@@UAEPAXI@Z"
+],
+"10003e60": [
+"??_ECWaypointList@@UAEPAXI@Z"
+],
+"10003f20": [
+"??_ECObjective@@UAEPAXI@Z"
+],
+"10003fe0": [
+"??_ECObjDestroyClass@@UAEPAXI@Z"
+],
+"100040a0": [
+"??_ECObjReach@@UAEPAXI@Z"
+],
+"100041a0": [
+"??_ECObjTonnage@@UAEPAXI@Z"
+],
+"10004320": [
+"??_ECObjDestroyClass@@W7AEPAXI@Z"
+],
+"10004330": [
+"??_ECObjReach@@W7AEPAXI@Z"
+],
+"10004340": [
+"??_ECObjTonnage@@W7AEPAXI@Z"
+],
+"10004350": [
+"??_ECObjective@@W7AEPAXI@Z"
+],
+"10004360": [
+"?Load@CWaypointList@@UAEXPAXPAD@Z"
+],
+"100048d0": [
+"?Load@CEvent@@UAEXPAXPAD@Z"
+],
+"10004a40": [
+"?Load@CEventMessage@@UAEXPAXPAD@Z"
+],
+"10004ab0": [
+"?Load@CEventUpdObj@@UAEXPAXPAD@Z"
+],
+"10004b00": [
+"?Load@CEventUpdInst@@UAEXPAXPAD@Z"
+],
+"10004b50": [
+"??_ECEvent@@UAEPAXI@Z"
+],
+"10004c30": [
+"?Save@CDefSideEntry@@UAEXPAXPAD@Z"
+],
+"10004cf0": [
+"?GetTypeID@CDefSideEntry@@UAEJXZ"
+],
+"10004d00": [
+"?IsType@CDefSideEntry@@UAE_NJ@Z"
+],
+"10004d50": [
+"?Load@CDefSideEntry@@UAEXPAXPAD@Z"
+],
+"10004f70": [
+"?Save@CDefaultSideList@@UAEXXZ"
+],
+"10005040": [
+"??_ECDefSideEntry@@UAEPAXI@Z"
+],
+"10005130": [
+"?Load@CDefaultSideList@@UAEXXZ"
+],
+"100053e0": [
+"??_ECDefaultSideList@@UAEPAXI@Z"
+],
+"100054b0": [
+"?Save@CEquipment@@UAEXPAXPAD@Z"
+],
+"10005540": [
+"?Save@CSensorCfg@@UAEXPAXPAD@Z"
+],
+"100055a0": [
+"?Save@CLoadout@@UAEXPAXPAD@Z"
+],
+"10005610": [
+"?Save@CAirGroup@@UAEXPAXPAD@Z"
+],
+"100056e0": [
+"?GetTypeID@CAirSquadron@@UAEJXZ"
+],
+"100056f0": [
+"?IsType@CAirSquadron@@UAE_NJ@Z"
+],
+"10005710": [
+"??_GCAirSquadron@@UAEPAXI@Z"
+],
+"10005780": [
+"?GetTypeID@CEquipment@@UAEJXZ"
+],
+"10005790": [
+"?IsType@CEquipment@@UAE_NJ@Z"
+],
+"100057f0": [
+"?Load@CEquipment@@UAEXPAXPAD@Z"
+],
+"100058c0": [
+"?GetTypeID@CSensorCfg@@UAEJXZ"
+],
+"100058d0": [
+"?IsType@CSensorCfg@@UAE_NJ@Z"
+],
+"10005930": [
+"?Load@CSensorCfg@@UAEXPAXPAD@Z"
+],
+"100059e0": [
+"?GetTypeID@CLoadout@@UAEJXZ"
+],
+"100059f0": [
+"?IsType@CLoadout@@UAE_NJ@Z"
+],
+"10005a40": [
+"?Load@CLoadout@@UAEXPAXPAD@Z"
+],
+"10005b20": [
+"?Save@CCargoList@@UAEXXZ"
+],
+"10005c00": [
+"?GetTypeID@CAirGroup@@UAEJXZ"
+],
+"10005c10": [
+"?IsType@CAirGroup@@UAE_NJ@Z"
+],
+"10005c60": [
+"?Load@CAirGroup@@UAEXPAXPAD@Z"
+],
+"10005e30": [
+"??_ECEquipment@@UAEPAXI@Z"
+],
+"10005f00": [
+"??_ECSensorCfg@@UAEPAXI@Z"
+],
+"10005fb0": [
+"??_ECLoadout@@UAEPAXI@Z"
+],
+"10006040": [
+"??_ECCargoList@@UAEPAXI@Z"
+],
+"100060f0": [
+"??_ECAirGroup@@UAEPAXI@Z"
+],
+"10006190": [
+"?Load@CCargoList@@UAEXXZ"
+],
+"10006660": [
+"??_ECMEditorParams@@UAEPAXI@Z"
+],
+"100068d0": [
+"?GetTypeID@CEventMessage@@UAEJXZ"
+],
+"100068e0": [
+"?IsType@CEventMessage@@UAE_NJ@Z"
+],
+"10006910": [
+"??_ECEventMessage@@UAEPAXI@Z"
+],
+"10006a60": [
+"?GetTypeID@CEventUpdObj@@UAEJXZ"
+],
+"10006a70": [
+"?IsType@CEventUpdObj@@UAE_NJ@Z"
+],
+"10006aa0": [
+"??_ECEventUpdObj@@UAEPAXI@Z"
+],
+"10006bf0": [
+"?GetTypeID@CEventUpdInst@@UAEJXZ"
+],
+"10006c00": [
+"?IsType@CEventUpdInst@@UAE_NJ@Z"
+],
+"10006c30": [
+"??_ECEventUpdInst@@UAEPAXI@Z"
+],
+"10006ce0": [
+"??_ECEventUpdObj@@W7AEPAXI@Z"
+],
+"10006cf0": [
+"??_ECEventUpdInst@@W7AEPAXI@Z"
+],
+"10006d00": [
+"??_ECEventMessage@@W7AEPAXI@Z"
+],
+"1000aa20": [
+"?Load@CMission@@UAEXPAXPAD@Z"
+],
+"1000ad90": [
+"?Save@CMission@@UAEXPAXPAD@Z"
+],
+"1000b000": [
+"?SaveLayer@CMission@@UAEXPAXPADW4EEditedLayer@@@Z"
+],
+"1000b8c0": [
+"?what@logic_error@std@@UBEPBDXZ"
+],
+"1000ba00": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"1000ba40": [
+"??_Glength_error@std@@UAEPAXI@Z"
+],
+"1000ba70": [
+"??_Gout_of_range@std@@UAEPAXI@Z"
+],
+"1000bdc0": [
+"?GetTypeID@CUnitNamesList@@UAEJXZ"
+],
+"1000bdd0": [
+"?IsType@CUnitNamesList@@UAE_NJ@Z"
+],
+"1000c380": [
+"??1logic_error@std@@UAE@XZ"
+],
+"1000ceb0": [
+"?Save@COrdnanceUnit@@UAEXPAXPAD@Z"
+],
+"1000d0b0": [
+"?GetTypeID@COrdnanceUnit@@UAEJXZ"
+],
+"1000d0c0": [
+"?IsType@COrdnanceUnit@@UAE_NJ@Z"
+],
+"1000d0f0": [
+"?Save@COrdnanceUnit@@WCA@AEXPAXPAD@Z"
+],
+"1000d250": [
+"?Load@COrdnanceUnit@@UAEXPAXPAD@Z"
+],
+"1000d3c0": [
+"??_ECOrdnanceUnit@@UAEPAXI@Z"
+],
+"1000d480": [
+"??_ECOrdnanceUnit@@WCA@AEPAXI@Z"
+],
+"1000d490": [
+"?Load@COrdnanceUnit@@WCA@AEXPAXPAD@Z"
+],
+"1000d760": [
+"?GetTypeID@CPlatform@@UAEJXZ"
+],
+"1000d770": [
+"?IsType@CPlatform@@UAE_NJ@Z"
+],
+"1000d930": [
+"?Save@CPlatform@@UAEXPAXPAD@Z"
+],
+"1000dbe0": [
+"?GetTypeID@CSea@@UAEJXZ"
+],
+"1000dbf0": [
+"?IsType@CSea@@UAE_NJ@Z"
+],
+"1000dc50": [
+"?Save@CLand@@UAEXPAXPAD@Z",
+"?Save@CSea@@UAEXPAXPAD@Z"
+],
+"1000dd40": [
+"?GetTypeID@CSubmarine@@UAEJXZ"
+],
+"1000dd50": [
+"?IsType@CSubmarine@@UAE_NJ@Z"
+],
+"1000dd80": [
+"?Save@CSubmarine@@UAEXPAXPAD@Z"
+],
+"1000e070": [
+"?GetTypeID@CAir@@UAEJXZ"
+],
+"1000e080": [
+"?IsType@CAir@@UAE_NJ@Z"
+],
+"1000e0b0": [
+"?Save@CAir@@UAEXPAXPAD@Z"
+],
+"1000e140": [
+"?GetTypeID@CLand@@UAEJXZ"
+],
+"1000e150": [
+"?IsType@CLand@@UAE_NJ@Z"
+],
+"1000eb50": [
+"??_ECPlatform@@UAEPAXI@Z"
+],
+"1000ebc0": [
+"??_ECSea@@UAEPAXI@Z"
+],
+"1000ec90": [
+"??_ECSubmarine@@UAEPAXI@Z"
+],
+"1000ed30": [
+"??_ECAir@@UAEPAXI@Z"
+],
+"1000eda0": [
+"??_ECLand@@UAEPAXI@Z"
+],
+"1000ee80": [
+"?GetTypeID@COrdnance@@UAEJXZ"
+],
+"1000ee90": [
+"?IsType@COrdnance@@UAE_NJ@Z"
+],
+"1000eed0": [
+"??_ECOrdnance@@UAEPAXI@Z"
+],
+"1000ef40": [
+"??_ECPlatformsLibrary@@UAEPAXI@Z"
+],
+"1000efb0": [
+"?Load@CPlatform@@UAEXPAXPAD@Z"
+],
+"1000f450": [
+"?Load@CSubmarine@@UAEXPAXPAD@Z"
+],
+"1000f6a0": [
+"?Load@CAir@@UAEXPAXPAD@Z"
+],
+"1000f730": [
+"?Load@CLand@@UAEXPAXPAD@Z",
+"?Load@CSea@@UAEXPAXPAD@Z"
+],
+"1000fd90": [
+"?Save@CRandomUnit@@UAEXPAXPAD@Z"
+],
+"1000fef0": [
+"?GetTypeID@CRandomUnit@@UAEJXZ"
+],
+"1000ff00": [
+"?IsType@CRandomUnit@@UAE_NJ@Z"
+],
+"100100d0": [
+"?Load@CRandomUnit@@UAEXPAXPAD@Z"
+],
+"100101e0": [
+"??_ECRandomUnit@@UAEPAXI@Z"
+],
+"10010390": [
+"??_ECMissEngineObj@@UAEPAXI@Z"
+],
+"100104b0": [
+"?GetTypeID@CRandomUnitGroup@@UAEJXZ"
+],
+"100104c0": [
+"?IsType@CRandomUnitGroup@@UAE_NJ@Z"
+],
+"10010580": [
+"?Save@CRandomUnitGroup@@UAEXPAXPAD@Z"
+],
+"100108c0": [
+"??_ECRandomUnitGroup@@UAEPAXI@Z"
+],
+"10010940": [
+"??_ECRandomUnitGroup@@WCA@AEPAXI@Z"
+],
+"10010950": [
+"?Save@CRandomUnitGroup@@WCA@AEXPAXPAD@Z"
+],
+"10010960": [
+"??_ECRandomUnitGroup@@WDI@AEPAXI@Z"
+],
+"10010970": [
+"??_ECRandomUnitGroup@@WEE@AEPAXI@Z"
+],
+"10010d40": [
+"?Load@CRandomUnitGroup@@UAEXPAXPAD@Z"
+],
+"10011170": [
+"?Load@CRandomUnitGroup@@WCA@AEXPAXPAD@Z"
+],
+"100111b0": [
+"?Load@CRandomUnitGroupInst@@UAEXPAXPAD@Z"
+],
+"10011260": [
+"?Save@CRandomUnitGroupInst@@UAEXPAXPAD@Z"
+],
+"100113b0": [
+"?GetTypeID@CRandomUnitGroupInst@@UAEJXZ"
+],
+"100113c0": [
+"?IsType@CRandomUnitGroupInst@@UAE_NJ@Z"
+],
+"100113f0": [
+"?Load@CRandomUnitGroupInst@@WCA@AEXPAXPAD@Z"
+],
+"10011400": [
+"?Save@CRandomUnitGroupInst@@WCA@AEXPAXPAD@Z"
+],
+"10011450": [
+"??_ECRandomUnitGroupInst@@UAEPAXI@Z"
+],
+"10011530": [
+"??_ECRandomUnitGroupInst@@WCA@AEPAXI@Z"
+],
+"10011540": [
+"??_ECRandomUnitGroupInst@@WDI@AEPAXI@Z"
+],
+"10011550": [
+"??_ECRandomUnitGroupInst@@WEE@AEPAXI@Z"
+],
+"10011690": [
+"?Save@CName@@UAEXPAXPAD@Z"
+],
+"10011880": [
+"??_GCIniFile@@UAEPAXI@Z"
+],
+"10011b10": [
+"?Load@CName@@UAEXPAXPAD@Z"
+],
+"10011c10": [
+"?GetTypeID@CClassRoster@@UAEJXZ"
+],
+"10011c20": [
+"?IsType@CClassRoster@@UAE_NJ@Z"
+],
+"10011cb0": [
+"?Save@CClassRoster@@UAEXPAXPAD@Z"
+],
+"10011e20": [
+"?GetTypeID@CCountry@@UAEJXZ",
+"?GetTypeID@CName@@UAEJXZ"
+],
+"10011e30": [
+"?IsType@CCountry@@UAE_NJ@Z",
+"?IsType@CName@@UAE_NJ@Z"
+],
+"100129d0": [
+"??_ECName@@UAEPAXI@Z"
+],
+"10012a60": [
+"??_ECClassRoster@@UAEPAXI@Z"
+],
+"10012b40": [
+"??_ECCountry@@UAEPAXI@Z"
+],
+"10012bb0": [
+"??_ECUnitsRoster@@UAEPAXI@Z"
+],
+"10012c60": [
+"?Load@CClassRoster@@UAEXPAXPAD@Z"
+],
+"10015600": [
+"?GetTypeID@CUnit@@UAEJXZ"
+],
+"10015610": [
+"?IsType@CUnit@@UAE_NJ@Z"
+],
+"10015640": [
+"??_ECUnit@@UAEPAXI@Z"
+],
+"100156c0": [
+"?GetTypeID@CUnitGroup@@UAEJXZ"
+],
+"100156d0": [
+"?IsType@CUnitGroup@@UAE_NJ@Z"
+],
+"100156f0": [
+"??_ECUnitGroup@@UAEPAXI@Z"
+],
+"10017030": [
+"??_ECUnit@@WCA@AEPAXI@Z"
+],
+"10017040": [
+"?Load@CUnit@@WCA@AEXPAXPAD@Z"
+],
+"10017050": [
+"?Save@CUnit@@WCA@AEXPAXPAD@Z"
+],
+"10017060": [
+"??_ECUnit@@WDI@AEPAXI@Z"
+],
+"10017070": [
+"??_ECUnit@@WEE@AEPAXI@Z"
+],
+"10017110": [
+"??_ECUnitGroup@@W7AEPAXI@Z"
+],
+"10017120": [
+"??_ECUnitGroup@@WBE@AEPAXI@Z"
+],
+"10017720": [
+"?Save@CUnit@@UAEXPAXPAD@Z"
+],
+"10017c90": [
+"?Load@CUnit@@UAEXPAXPAD@Z"
+],
+"10018390": [
+"?Save@CUnitGroup@@UAEXPAXPAD@Z"
+],
+"10018cf0": [
+"?Load@CUnitGroup@@UAEXPAXPAD@Z"
+],
+"1001a2e8": [
+"??_7CTypeID@@6B@"
+],
+"1001a2fc": [
+"??_7CEarthCoords@@6B@"
+],
+"1001a338": [
+"??_7CMapPos@@6B@"
+],
+"1001a34c": [
+"??_7CTrigger@@6BCMissObjID@@@"
+],
+"1001a350": [
+"??_7CTrigger@@6BCTypeID@@@"
+],
+"1001a364": [
+"??_7CTrigReach@@6BCMissObjID@@@"
+],
+"1001a368": [
+"??_7CTrigReach@@6BCTypeID@@@"
+],
+"1001a37c": [
+"??_7CTrigObjective@@6BCMissObjID@@@"
+],
+"1001a380": [
+"??_7CTrigObjective@@6BCTypeID@@@"
+],
+"1001a394": [
+"??_7CTrigUnitDestroyed@@6BCMissObjID@@@"
+],
+"1001a398": [
+"??_7CTrigUnitDestroyed@@6BCTypeID@@@"
+],
+"1001a3ac": [
+"??_7CTrigClassDestroyed@@6BCMissObjID@@@"
+],
+"1001a3b0": [
+"??_7CTrigClassDestroyed@@6BCTypeID@@@"
+],
+"1001a3f8": [
+"??_7CMapNote@@6B@"
+],
+"1001a40c": [
+"??_7CMapZone@@6B@"
+],
+"1001a420": [
+"??_7CWaypoint@@6B@"
+],
+"1001a434": [
+"??_7CWaypointList@@6B@"
+],
+"1001a464": [
+"??_7CTrigTime@@6BCMissObjID@@@"
+],
+"1001a468": [
+"??_7CTrigTime@@6BCTypeID@@@"
+],
+"1001a47c": [
+"??_7CTrigTonnage@@6BCMissObjID@@@"
+],
+"1001a480": [
+"??_7CTrigTonnage@@6BCTypeID@@@"
+],
+"1001a494": [
+"??_7CEvent@@6BCTypeID@@@"
+],
+"1001a4a8": [
+"??_7CEvent@@6BCMissObjID@@@"
+],
+"1001a524": [
+"??_7CObjective@@6BCTypeID@@@"
+],
+"1001a538": [
+"??_7CObjective@@6BCMissObjID@@@"
+],
+"1001a53c": [
+"??_7CObjDestroyClass@@6BCMissObjID@@@"
+],
+"1001a540": [
+"??_7CObjDestroyClass@@6BCTypeID@@@"
+],
+"1001a554": [
+"??_7CObjReach@@6BCTypeID@@@"
+],
+"1001a568": [
+"??_7CObjReach@@6BCMissObjID@@@"
+],
+"1001a56c": [
+"??_7CObjTonnage@@6BCMissObjID@@@"
+],
+"1001a570": [
+"??_7CObjTonnage@@6BCTypeID@@@"
+],
+"1001a6bc": [
+"??_7CDefSideEntry@@6B@"
+],
+"1001a6d0": [
+"??_7CDefaultSideList@@6B@"
+],
+"1001a858": [
+"??_7CEquipment@@6B@"
+],
+"1001a86c": [
+"??_7CSensorCfg@@6B@"
+],
+"1001a880": [
+"??_7CLoadout@@6B@"
+],
+"1001a894": [
+"??_7CCargoList@@6B@"
+],
+"1001a8a0": [
+"??_7CAirGroup@@6B@"
+],
+"1001a940": [
+"??_7CMEditorParams@@6B@"
+],
+"1001a94c": [
+"??_7CEventMessage@@6BCMissObjID@@@"
+],
+"1001a950": [
+"??_7CEventMessage@@6BCTypeID@@@"
+],
+"1001a964": [
+"??_7CEventUpdObj@@6BCMissObjID@@@"
+],
+"1001a968": [
+"??_7CEventUpdObj@@6BCTypeID@@@"
+],
+"1001a97c": [
+"??_7CEventUpdInst@@6BCMissObjID@@@"
+],
+"1001a980": [
+"??_7CEventUpdInst@@6BCTypeID@@@"
+],
+"1001a994": [
+"??_7CMission@@6B@"
+],
+"1001ab14": [
+"??_7CUnitNamesList@@6B@"
+],
+"1001abf8": [
+"??_7COrdnanceUnit@@6BCMapPos@@@"
+],
+"1001ac0c": [
+"??_7COrdnanceUnit@@6BCWaypointList@@@"
+],
+"1001b2e8": [
+"??_7CPlatform@@6B@"
+],
+"1001b388": [
+"??_7CSea@@6B@"
+],
+"1001b3a8": [
+"??_7CSubmarine@@6B@"
+],
+"1001b520": [
+"??_7CAir@@6B@"
+],
+"1001b54c": [
+"??_7CLand@@6B@"
+],
+"1001b560": [
+"??_7CPlatformsLibrary@@6B@"
+],
+"1001b56c": [
+"??_7COrdnance@@6B@"
+],
+"1001b5f0": [
+"??_7CRandomUnit@@6B@"
+],
+"1001b604": [
+"??_7CMissEngineObj@@6B@"
+],
+"1001b608": [
+"??_7CRandomUnitGroup@@6BCMissEngineObj@@@"
+],
+"1001b60c": [
+"??_7CRandomUnitGroup@@6BCMapPos@@@"
+],
+"1001b620": [
+"??_7CRandomUnitGroup@@6BCWaypointList@@@"
+],
+"1001b62c": [
+"??_7CRandomUnitGroup@@6BCMissObjID@@@"
+],
+"1001b728": [
+"??_7CRandomUnitGroupInst@@6BCMissObjID@@@"
+],
+"1001b72c": [
+"??_7CRandomUnitGroupInst@@6BCMissEngineObj@@@"
+],
+"1001b730": [
+"??_7CRandomUnitGroupInst@@6BCMapPos@@@"
+],
+"1001b744": [
+"??_7CRandomUnitGroupInst@@6BCWaypointList@@@"
+],
+"1001c02c": [
+"??_7CName@@6B@"
+],
+"1001c040": [
+"??_7CClassRoster@@6B@"
+],
+"1001c084": [
+"??_7CCountry@@6B@"
+],
+"1001c0ac": [
+"??_7CUnitsRoster@@6B@"
+],
+"1001c190": [
+"??_7CMissObjID@@6B@"
+],
+"1001c1a8": [
+"??_7CSimData@@6B@"
+],
+"1001c1c8": [
+"??_7CUnit@@6BCMissEngineObj@@@"
+],
+"1001c1cc": [
+"??_7CUnit@@6BCMissObjID@@@"
+],
+"1001c1d0": [
+"??_7CUnit@@6BCWaypointList@@@"
+],
+"1001c1dc": [
+"??_7CUnit@@6BCMapPos@@@"
+],
+"1001c1f0": [
+"??_7CUnitGroup@@6BCMissEngineObj@@@"
+],
+"1001c1f4": [
+"??_7CUnitGroup@@6BCMissObjID@@@"
+],
+"1001c1f8": [
+"??_7CUnitGroup@@6BCTypeID@@@"
+],
+"100262c8": [
+"?ms_pstSimData@CSimData@@2PAV1@A"
+]
+},
+"original": {
+"sha256": "e417c504fb838d5dbade6106d7e164981cb6c378e35d4575b68f149f8badd2f1",
+"size": 167936,
+"timestamp": "42ae9944"
+},
+"vftables": {
+"??_7CAir@@6B@": 5,
+"??_7CAirGroup@@6B@": 5,
+"??_7CCargoList@@6B@": 3,
+"??_7CClassRoster@@6B@": 5,
+"??_7CCountry@@6B@": 5,
+"??_7CDefSideEntry@@6B@": 5,
+"??_7CDefaultSideList@@6B@": 3,
+"??_7CEarthCoords@@6B@": 5,
+"??_7CEquipment@@6B@": 5,
+"??_7CEvent@@6BCMissObjID@@@": 1,
+"??_7CEvent@@6BCTypeID@@@": 5,
+"??_7CEventMessage@@6BCMissObjID@@@": 1,
+"??_7CEventMessage@@6BCTypeID@@@": 5,
+"??_7CEventUpdInst@@6BCMissObjID@@@": 1,
+"??_7CEventUpdInst@@6BCTypeID@@@": 5,
+"??_7CEventUpdObj@@6BCMissObjID@@@": 1,
+"??_7CEventUpdObj@@6BCTypeID@@@": 5,
+"??_7CLand@@6B@": 5,
+"??_7CLoadout@@6B@": 5,
+"??_7CMEditorParams@@6B@": 3,
+"??_7CMapNote@@6B@": 5,
+"??_7CMapPos@@6B@": 5,
+"??_7CMapZone@@6B@": 5,
+"??_7CMissEngineObj@@6B@": 1,
+"??_7CMissObjID@@6B@": 1,
+"??_7CMission@@6B@": 4,
+"??_7CName@@6B@": 5,
+"??_7CObjDestroyClass@@6BCMissObjID@@@": 1,
+"??_7CObjDestroyClass@@6BCTypeID@@@": 5,
+"??_7CObjReach@@6BCMissObjID@@@": 1,
+"??_7CObjReach@@6BCTypeID@@@": 5,
+"??_7CObjTonnage@@6BCMissObjID@@@": 1,
+"??_7CObjTonnage@@6BCTypeID@@@": 5,
+"??_7CObjective@@6BCMissObjID@@@": 1,
+"??_7CObjective@@6BCTypeID@@@": 5,
+"??_7COrdnance@@6B@": 5,
+"??_7COrdnanceUnit@@6BCMapPos@@@": 5,
+"??_7COrdnanceUnit@@6BCWaypointList@@@": 3,
+"??_7CPlatform@@6B@": 5,
+"??_7CPlatformsLibrary@@6B@": 1,
+"??_7CRandomUnit@@6B@": 5,
+"??_7CRandomUnitGroup@@6BCMapPos@@@": 5,
+"??_7CRandomUnitGroup@@6BCMissEngineObj@@@": 1,
+"??_7CRandomUnitGroup@@6BCMissObjID@@@": 1,
+"??_7CRandomUnitGroup@@6BCWaypointList@@@": 3,
+"??_7CRandomUnitGroupInst@@6BCMapPos@@@": 5,
+"??_7CRandomUnitGroupInst@@6BCMissEngineObj@@@": 1,
+"??_7CRandomUnitGroupInst@@6BCMissObjID@@@": 1,
+"??_7CRandomUnitGroupInst@@6BCWaypointList@@@": 3,
+"??_7CSea@@6B@": 5,
+"??_7CSensorCfg@@6B@": 5,
+"??_7CSimData@@6B@": 1,
+"??_7CSubmarine@@6B@": 5,
+"??_7CTrigClassDestroyed@@6BCMissObjID@@@": 1,
+"??_7CTrigClassDestroyed@@6BCTypeID@@@": 5,
+"??_7CTrigObjective@@6BCMissObjID@@@": 1,
+"??_7CTrigObjective@@6BCTypeID@@@": 5,
+"??_7CTrigReach@@6BCMissObjID@@@": 1,
+"??_7CTrigReach@@6BCTypeID@@@": 5,
+"??_7CTrigTime@@6BCMissObjID@@@": 1,
+"??_7CTrigTime@@6BCTypeID@@@": 5,
+"??_7CTrigTonnage@@6BCMissObjID@@@": 1,
+"??_7CTrigTonnage@@6BCTypeID@@@": 5,
+"??_7CTrigUnitDestroyed@@6BCMissObjID@@@": 1,
+"??_7CTrigUnitDestroyed@@6BCTypeID@@@": 5,
+"??_7CTrigger@@6BCMissObjID@@@": 1,
+"??_7CTrigger@@6BCTypeID@@@": 5,
+"??_7CTypeID@@6B@": 5,
+"??_7CUnit@@6BCMapPos@@@": 5,
+"??_7CUnit@@6BCMissEngineObj@@@": 1,
+"??_7CUnit@@6BCMissObjID@@@": 1,
+"??_7CUnit@@6BCWaypointList@@@": 3,
+"??_7CUnitGroup@@6BCMissEngineObj@@@": 1,
+"??_7CUnitGroup@@6BCMissObjID@@@": 1,
+"??_7CUnitGroup@@6BCTypeID@@@": 5,
+"??_7CUnitNamesList@@6B@": 5,
+"??_7CUnitsRoster@@6B@": 1,
+"??_7CWaypoint@@6B@": 5,
+"??_7CWaypointList@@6B@": 3
+}
+}

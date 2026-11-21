@@ -202,7 +202,13 @@ def resolve_lib(token, ctx):
         out = os.path.join(ctx['libdir'], 'binkw32.lib')
         if not os.path.exists(out):
             import mt_implib
-            mt_implib.build(out, BINK_DLL, hint_images=())
+            # RAD's DLL from the game folder (next to the original), else this machine's vanilla copy
+            cands = [os.path.join(ctx.get('original_dir') or '', 'binkw32.dll'), BINK_DLL]
+            bink = next((c for c in cands if os.path.isfile(c)), None)
+            if not bink:
+                raise RuntimeError('binkw32.lib needs RAD\'s binkw32.dll (its export names): put it next to the '
+                                   'original (--original <game folder>\\movietex.act)')
+            mt_implib.build(out, bink, hint_images=())
         return out
     base = {'vc7': toolpaths.VC7LIB, 'vc71': os.path.join(toolpaths.VC71, 'lib'), 'psdk': PSDK_LIB,
             'dx': DXSDK_LIB}.get(kind)
@@ -333,7 +339,8 @@ def gwx_layout(recipe, objs, out, objdir, scan_max=0x1000, libs=None):
 
 
 # --------------------------------------------------------------------------- build
-def build(out, recipe_name='kernel', jobs=2, reuse=False, gwx=True, implib_dirs=(), deps_root=None):
+def build(out, recipe_name='kernel', jobs=2, reuse=False, gwx=True, implib_dirs=(), deps_root=None,
+          original=None):
     """Compile and link; returns (dll path, number of unresolved symbols, link rc).  gwx: the TEMPORARY
     GWX-compatibility layout of the recipe (`gwx_collision`), else the free layout.  Raises NotBuildable
     for a recipe with `missing` (after the trial link), RuntimeError on a compile / dependency failure."""
@@ -349,7 +356,7 @@ def build(out, recipe_name='kernel', jobs=2, reuse=False, gwx=True, implib_dirs=
     os.makedirs(libdir, exist_ok=True)
     deps_root = deps_root or os.path.join(out, 'deps')
     ctx = {'implib_dirs': [os.path.abspath(d) for d in implib_dirs] + [deps_root], 'deps_root': deps_root, 'jobs': jobs,
-           'libdir': libdir}
+           'libdir': libdir, 'original_dir': os.path.dirname(os.path.abspath(original or recipe['original']))}
     libs = [resolve_lib(t, ctx) for t in recipe['libs']]
     if recipe.get('missing'):
         return _trial(recipe_name, recipe, out, objdir, jobs, reuse, libs)
@@ -440,7 +447,7 @@ def main(argv):
         with open(jpath, 'w') as f:
             json.dump(summary, f, indent=1)
     try:
-        dll, n_unres, rc = build(a.out, a.image, a.jobs, a.keep_objs, gwx, a.implib_dir)
+        dll, n_unres, rc = build(a.out, a.image, a.jobs, a.keep_objs, gwx, a.implib_dir, original=a.original)
     except NotBuildable as e:
         log('NOT BUILDABLE FROM SOURCE YET: %s (%s)' % (recipe['dll'], a.image))
         for m in e.missing:

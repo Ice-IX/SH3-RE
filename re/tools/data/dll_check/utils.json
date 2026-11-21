@@ -1,0 +1,228 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "Utils.dll",
+"image": "utils",
+"names": {
+"10001000": [
+"?Read@CDatRead@@UAEIPAXI@Z"
+],
+"10001050": [
+"?Skip@CDatRead@@UAEII@Z"
+],
+"10001090": [
+"?ReadString@CDatRead@@UAEIPADI@Z"
+],
+"10001100": [
+"?Flush@CDatWrite@@UAEXXZ"
+],
+"10001170": [
+"?Release@CDatRead@@UAEXXZ"
+],
+"10001260": [
+"?Write@CDatWrite@@UAEXPAXH@Z"
+],
+"100012a0": [
+"?Reserve@CDatWrite@@UAEXPADH@Z"
+],
+"10001380": [
+"?Release@CDatWrite@@UAEXXZ"
+],
+"10001810": [
+"??_GCIniFile@@UAEPAXI@Z"
+],
+"10001a60": [
+"?vf01@IInit@@UAE_NXZ"
+],
+"10001ac0": [
+"?what@logic_error@std@@UBEPBDXZ"
+],
+"10001ad0": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"10001b10": [
+"??_Glength_error@std@@UAEPAXI@Z"
+],
+"10001b40": [
+"??_Gout_of_range@std@@UAEPAXI@Z"
+],
+"10001fc0": [
+"??0logic_error@std@@QAE@ABV01@@Z"
+],
+"10001ff0": [
+"??1logic_error@std@@UAE@XZ"
+],
+"10002010": [
+"??0length_error@std@@QAE@ABV01@@Z"
+],
+"100023c0": [
+"?vf01@CManagerInit@@UAE_NI@Z"
+],
+"10002490": [
+"?vf02@CManagerInit@@UAE_NI@Z"
+],
+"10002500": [
+"?vf03@CManagerInit@@UAEX_N@Z"
+],
+"10002690": [
+"?Register@CManagerInit@@UAE_NPAVIInit@@IH@Z"
+],
+"100027a0": [
+"?Message@CMsgFinder@@UAEHHII@Z"
+],
+"100028b0": [
+"?Message@CFullHSweepFinder@@UAEHHII@Z"
+],
+"10002af0": [
+"??_GCMsgFinder@@UAEPAXI@Z"
+],
+"10002ed0": [
+"?GetClassID@CLocalVars@@UAEIXZ"
+],
+"10002ee0": [
+"?IsKindOf@CLocalVars@@UAE_NI@Z"
+],
+"10002f10": [
+"?Message@CLocalVars@@UAEHHII@Z"
+],
+"10002f30": [
+"??1CLocalVars@@UAE@XZ"
+],
+"10002fe0": [
+"?MiniDumpCallback@@YGHPAXQAU_MINIDUMP_CALLBACK_INPUT@@PAU_MINIDUMP_CALLBACK_OUTPUT@@@Z"
+],
+"10003900": [
+"?Size@CString@utl@@QBEHXZ"
+],
+"10003b50": [
+"??4CString@utl@@UAEAAV01@ABV01@@Z"
+],
+"10003bc0": [
+"??4CString@utl@@UAEAAV01@PBD@Z"
+],
+"10003c60": [
+"??YCString@utl@@UAEAAV01@PBD@Z"
+],
+"10003db0": [
+"??_ECString@utl@@UAEPAXI@Z"
+],
+"10003f70": [
+"?Message@CBBoxFinder@@UAEHHII@Z"
+],
+"10005340": [
+"?Message@CBSphereFinder@@UAEHHII@Z"
+],
+"10006000": [
+"?Get@CObjectLibrary@@UAEPAUsRefTarget@@I@Z"
+],
+"10006040": [
+"?Remove@CObjectLibrary@@UAE_NI@Z"
+],
+"10006160": [
+"?Add@CObjectLibrary@@UAE_NIPAUsRefTarget@@_N@Z"
+],
+"10006440": [
+"?OnReceive@CTimeComprManager@@UAE_NPAVIMessenger@MsgNet@@@Z"
+],
+"10006450": [
+"?Release@CTimeComprManager@@UAEXXZ"
+],
+"10006480": [
+"?GetComprName@CTimeComprManager@@UAEPBDH@Z"
+],
+"100064b0": [
+"?SetCompr@CTimeComprManager@@UAEXHM@Z"
+],
+"100064e0": [
+"?GetCompr@CTimeComprManager@@UAEMH@Z"
+],
+"10006500": [
+"?vf06@CTimeComprManager@@UAEXHM@Z"
+],
+"10006620": [
+"?SetTimeCompr@CTimeComprManager@@UAEXHM@Z"
+],
+"10006680": [
+"?IsLimited@CTimeComprManager@@UAEHXZ"
+],
+"100066a0": [
+"?vf09@CTimeComprManager@@UAEXH@Z"
+],
+"100066b0": [
+"?GetFrameTime@CTimeComprManager@@UAEMXZ"
+],
+"100066c0": [
+"??_GITimeComprManager@@UAEPAXI@Z"
+],
+"10006750": [
+"?Init@CTimeComprManager@@UAEXXZ"
+],
+"100067a0": [
+"?Serialize@CTimeComprManager@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10006930": [
+"?vf11@CTimeComprManager@@UAEXXZ"
+],
+"10006af0": [
+"?GetObjectType@CTimeComprManager@@UAEGXZ"
+],
+"10006b00": [
+"?GetID@CTimeComprManager@@UAEAAUSIDNet@MsgNet@@XZ"
+],
+"10006b10": [
+"?GetPhysicalDest@CTimeComprManager@@UAEIXZ"
+],
+"10006b20": [
+"??_ECTimeComprManager@@W3AEPAXI@Z"
+],
+"10006b30": [
+"??_ECTimeComprManager@@WCE@AEPAXI@Z"
+],
+"10006b40": [
+"?vf13@CTimeComprManager@@UAEXH@Z"
+],
+"10006be0": [
+"??_ECTimeComprManager@@UAEPAXI@Z",
+"??_GCTimeComprManager@@UAEPAXI@Z"
+],
+"10006c00": [
+"?vf12@CTimeComprManager@@UAEXH@Z"
+],
+"10006c40": [
+"?Trace@@YAXPBDZZ",
+"?WriteLog@@YAXPBDZZ"
+],
+"10007270": [
+"?GetFloat@CVarSet@@UAEMPBD@Z"
+],
+"100072e0": [
+"?IsEqual@CVarSet@@UAE_NPBDM@Z"
+],
+"10007350": [
+"?Test@CVarSet@@UAE_NPBDMM@Z"
+],
+"10007750": [
+"?SetFloat@CVarSet@@UAEXPBDM@Z"
+],
+"10007800": [
+"?Remove@CVarSet@@UAE_NPBD@Z"
+],
+"10007980": [
+"?Release@CVarSet@@UAEXXZ"
+],
+"10009188": [
+"__imp__chdir"
+],
+"10009840": [
+"??_7CString@utl@@6B@"
+]
+},
+"original": {
+"sha256": "a1321c6a0fa18e99eaa1afdf8c1423aacc0a23404df157486ae5c24b8a67e3b7",
+"size": 65536,
+"timestamp": "42ae9933"
+},
+"vftables": {
+"??_7CString@utl@@6B@": 4
+}
+}

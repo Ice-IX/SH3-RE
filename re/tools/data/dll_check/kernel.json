@@ -1,0 +1,1339 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?AlphaBits@sCamera@@2EA": 1,
+"?ColorBits@sCamera@@2EA": 1,
+"?ColorMask@sCamera@@2EA": 3,
+"?CrtMaxAnisotropy@sTexture@@2MA": 4,
+"?DepthBits@sCamera@@2EA": 1,
+"?FrameFaces@sCamera@@2HA": 4,
+"?FrameObjects@sCamera@@2HA": 4,
+"?FrameRenderControllers@sCamera@@2HA": 8,
+"?FrameVertices@sCamera@@2HA": 4,
+"?GlobalRepository@sAssocTable@@2U1@A": 3080,
+"?Input@sInput@@2PAU1@A": 4,
+"?MaxColor@sCamera@@2MA": 4,
+"?MaxMaxAnisotropy@sTexture@@2MA": 4,
+"?NumTMU@sTextureManager@@2HA": 24,
+"?PSMode@sMaterial@@2W4PixelShaderMode@@A": 855,
+"?PixelShadersList@sPixelShader@@2PAU1@A": 4,
+"?QuerryList@sOcclusionQuery@@2PAU1@A": 4,
+"?StencilBits@sCamera@@2EA": 2,
+"?Tex@@3UsTextureManager@@A": 65536,
+"?TexEnvCaps@sMaterial@@2EA": 4,
+"?VertexProgramsList@sVertexProgram@@2PAU1@A": 4,
+"?WriteMessage@@3P6AXPAD@ZA": 4,
+"?activeCamera@sCamera@@2PAU1@A": 4,
+"?activeprogram@sVertexProgram@@2PAU1@A": 4,
+"?allocsize@@3HA": 4,
+"?b3DTexAvailable@sTexture@@2_NA": 1,
+"?bAutoMipMap@sTexture@@2_NA": 1,
+"?bAvailable@sOcclusionQuery@@2_NA": 8,
+"?bAvailable@sPixelShader@@2_NA": 4,
+"?bAvailable@sVertexProgram@@2_NA": 4,
+"?bCubeMapAvailable@sTexture@@2_NA": 1,
+"?bForcePow2@sTexture@@2_NA": 4,
+"?bGenericCompression@sTextureManager@@2_NA": 1,
+"?bProjectedBumpEnv@sTexture@@2_NA": 13,
+"?bReflectionTexGen@sCamera@@2_NA": 1,
+"?bS3TCCompression@sTextureManager@@2_NA": 3,
+"?bSpecularEnabled@sCamera@@2_NA": 4,
+"?bVertexSizeAvailable@sPointSpriteGeometry@@2_NA": 4,
+"?bVertexWeighting@sGeometry@@2_NA": 4,
+"?bindlist@sRuntimeInstance@@2PAUsBind@@A": 4,
+"?blocks@sCamera@@2HA": 4,
+"?bp@sCamera@@2PAPAMA": 4000,
+"?camlist@sCamera@@2PAU1@A": 4,
+"?dLightState@sCamera@@2IA": 4,
+"?dwStencilMask@sCamera@@2IA": 4,
+"?fDefMinRenderDim@sGeometry@@2MA": 20,
+"?fGlobalTransparencyFactor@sCamera@@2MA": 4,
+"?fMaxLODBias@sMaterial@@2MA": 4,
+"?fMaxPointSize@sPointSpriteGeometry@@2MA": 280,
+"?fogDensity@sCamera@@2MA": 4,
+"?fogZmax@sCamera@@2MA": 4,
+"?fogZmin@sCamera@@2MA": 4,
+"?fogcolor@sCamera@@2HA": 4,
+"?fogtype@sCamera@@2HA": 4,
+"?font@sCamera@@2UsMaterial@@A": 912,
+"?globallist@sGeometry@@2PAU1@A": 4,
+"?globallist@sMaterial@@2PAU1@A": 4,
+"?globallist@sObject@@2PAU1@A": 4,
+"?globallist@sRuntimeInstance@@2PAU1@A": 4,
+"?globallist@sTexture@@2PAU1@A": 4,
+"?lParam@sLight@@2PAW4LightParam@@A": 2924,
+"?left_block@sCamera@@2HA": 4,
+"?list@sRuntimeClass@@2PAU1@A": 4,
+"?maxdimensions@sTexture@@2HA": 4,
+"?pGlobalPixelShader@sMaterial@@2PAUsPixelShader@@A": 4,
+"?pool@sCamera@@2PAMA": 40000,
+"?poolpos@sCamera@@2HA": 4,
+"?rtp@sObject@@2UsRayTracingParams@@A": 192,
+"?sFrame@sObject@@2IA": 4,
+"?sortmode@sCamera@@2_NA": 4,
+"?stdmat@cEngAnswer@@2UsMaterial@@A": 176
+},
+"dll": "Kernel.dll",
+"image": "kernel",
+"names": {
+"10001270": [
+"?GetClassID@sVirtual@@UAEIXZ"
+],
+"10001280": [
+"?IsKindOf@sVirtual@@UAE_NI@Z"
+],
+"10001290": [
+"?GetData@sRuntimeClass@@UAEPADPAUsRuntimeInstance@@HPAH@Z",
+"?Load@sRuntimeClass@@UAEHPAUsRuntimeInstance@@PADH@Z",
+"?Message@sVirtual@@UAEHHII@Z"
+],
+"100012d0": [
+"??_EsVirtual@@UAEPAXI@Z"
+],
+"10001370": [
+"?GetClassID@sAutoList@@UAEIXZ"
+],
+"10001380": [
+"?IsKindOf@sAutoList@@UAE_NI@Z"
+],
+"100013a0": [
+"?SweepSubObjects@sAutoList@@UAEPAU1@PAUsVirtual@@I@Z"
+],
+"100013f0": [
+"??_EsAutoList@@UAEPAXI@Z"
+],
+"100014a0": [
+"?GetClassID@sRuntimeClass@@UAEIXZ"
+],
+"100014b0": [
+"?IsKindOf@sRuntimeClass@@UAE_NI@Z"
+],
+"100014d0": [
+"?Clone@sRuntimeInstance@@UAEPAU1@XZ",
+"?GetInfo@sRuntimeClass@@UAEPADXZ",
+"?GetRuntimeClass@sRuntimeInstance@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001580": [
+"??_EsRuntimeClass@@UAEPAXI@Z"
+],
+"100016a0": [
+"??_EsStdIDFinder@@UAEPAXI@Z"
+],
+"10001700": [
+"?GetClassID@sRuntimeInstance@@UAEIXZ"
+],
+"10001710": [
+"?IsKindOf@sRuntimeInstance@@UAE_NI@Z"
+],
+"10001730": [
+"?Load@sRuntimeInstance@@UAEHPADH@Z"
+],
+"10001760": [
+"?GetData@sRuntimeInstance@@UAEPADHPAH@Z"
+],
+"100017e0": [
+"?GetClassID@sRefTarget@@UAEIXZ"
+],
+"100017f0": [
+"?IsKindOf@sRefTarget@@UAE_NI@Z"
+],
+"10001820": [
+"?DeleteMe@sRefTarget@@UAEXXZ"
+],
+"100018d0": [
+"?Message@sStdNameFinder@@UAEHHII@Z"
+],
+"10001970": [
+"??_EsStdNameFinder@@UAEPAXI@Z"
+],
+"10001a80": [
+"??_EsAutoPointer@@UAEPAXI@Z"
+],
+"10001b00": [
+"?GetClassID@sController@@UAEIXZ"
+],
+"10001b10": [
+"?IsKindOf@sController@@UAE_NI@Z"
+],
+"10001b40": [
+"?Reset@sController@@UAEXXZ"
+],
+"10001b50": [
+"?Stop@sController@@UAEXXZ"
+],
+"10001b60": [
+"?Assign@sController@@UAEXPAXPA_N1@Z"
+],
+"10001c70": [
+"?HashFunc@sHashTable@@UAEHI@Z"
+],
+"10001ce0": [
+"??_EsHashTable@@UAEPAXI@Z"
+],
+"10001df0": [
+"?GetClassID@sAssocTable@@UAEIXZ"
+],
+"10001e00": [
+"?IsKindOf@sAssocTable@@UAE_NI@Z"
+],
+"10001ee0": [
+"??_EsAssocTable@@UAEPAXI@Z"
+],
+"10002070": [
+"?Clone@sMaterial@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100020b0": [
+"?GetClassID@sMaterial@@UAEIXZ"
+],
+"100020c0": [
+"?IsKindOf@sMaterial@@UAE_NI@Z"
+],
+"100022a0": [
+"?GetClassID@sGeometry@@UAEIXZ"
+],
+"100022b0": [
+"?IsKindOf@sGeometry@@UAE_NI@Z"
+],
+"100022e0": [
+"?Clone@sGeometry@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100024a0": [
+"?Clone@sObject@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100024e0": [
+"?GetClassID@sObject@@UAEIXZ"
+],
+"100024f0": [
+"?IsKindOf@sObject@@UAE_NI@Z"
+],
+"10002670": [
+"?GetClassID@sSector@@UAEIXZ"
+],
+"10002680": [
+"?IsKindOf@sSector@@UAE_NI@Z"
+],
+"100026b0": [
+"?EnableMouse@sInput@@UAE_N_N@Z",
+"?InSector@sSector@@UAE_NAAY02M@Z"
+],
+"10002720": [
+"??_EsSector@@UAEPAXI@Z"
+],
+"10002790": [
+"?GetClassID@sSectorAlignedBox@@UAEIXZ"
+],
+"100027a0": [
+"?IsKindOf@sSectorAlignedBox@@UAE_NI@Z"
+],
+"100028c0": [
+"??_EsSectorAlignedBox@@UAEPAXI@Z"
+],
+"10002930": [
+"?GetClassID@sVertexProgram@@UAEIXZ"
+],
+"10002940": [
+"?IsKindOf@sVertexProgram@@UAE_NI@Z"
+],
+"100029b0": [
+"??_EsVertexProgram@@UAEPAXI@Z"
+],
+"10002ac0": [
+"?GetClassID@sPixelShader@@UAEIXZ"
+],
+"10002ad0": [
+"?IsKindOf@sPixelShader@@UAE_NI@Z"
+],
+"10002bb0": [
+"??_EsPixelShader@@UAEPAXI@Z"
+],
+"10002d20": [
+"?GetClassID@sCamera@@UAEIXZ"
+],
+"10002d30": [
+"?IsKindOf@sCamera@@UAE_NI@Z"
+],
+"10003170": [
+"??_EsCamera@@UAEPAXI@Z"
+],
+"100032a0": [
+"?GetClassID@sOcclusionQuery@@UAEIXZ"
+],
+"100032b0": [
+"?IsKindOf@sOcclusionQuery@@UAE_NI@Z"
+],
+"10003360": [
+"??_EsOcclusionQuery@@UAEPAXI@Z"
+],
+"10003400": [
+"?GetClassID@sPointSpriteGeometry@@UAEIXZ"
+],
+"10003410": [
+"?IsKindOf@sPointSpriteGeometry@@UAE_NI@Z"
+],
+"10003440": [
+"?Clone@sPointSpriteGeometry@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100035e0": [
+"?GetClassID@sRenderController@@UAEIXZ"
+],
+"100035f0": [
+"?IsKindOf@sRenderController@@UAE_NI@Z"
+],
+"10003620": [
+"?AfterRender@sRenderController@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10003650": [
+"??_EsRenderController@@UAEPAXI@Z"
+],
+"100036c0": [
+"?GetClassID@sKeyController@@UAEIXZ"
+],
+"100036d0": [
+"?IsKindOf@sKeyController@@UAE_NI@Z"
+],
+"100037d0": [
+"?GetClassID@sFloatController@@UAEIXZ"
+],
+"100037e0": [
+"?IsKindOf@sFloatController@@UAE_NI@Z"
+],
+"10003820": [
+"?Clone@sFloatController@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100038f0": [
+"?GetClassID@sByteController@@UAEIXZ"
+],
+"10003900": [
+"?IsKindOf@sByteController@@UAE_NI@Z"
+],
+"10003940": [
+"?Clone@sByteController@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003990": [
+"??_EsByteController@@UAEPAXI@Z",
+"??_EsFloatController@@UAEPAXI@Z",
+"??_EsKeyController@@UAEPAXI@Z",
+"??_EsRGBAController@@UAEPAXI@Z",
+"??_EsVectorController@@UAEPAXI@Z"
+],
+"10003b80": [
+"?GetClassID@sVectorController@@UAEIXZ"
+],
+"10003b90": [
+"?IsKindOf@sVectorController@@UAE_NI@Z"
+],
+"10003bd0": [
+"?Clone@sVectorController@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003d10": [
+"?GetClassID@sQuatController@@UAEIXZ"
+],
+"10003d20": [
+"?IsKindOf@sQuatController@@UAE_NI@Z"
+],
+"10003d60": [
+"?Clone@sQuatController@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003e00": [
+"??_EsQuatController@@UAEPAXI@Z"
+],
+"10004010": [
+"?GetClassID@sRGBAController@@UAEIXZ"
+],
+"10004020": [
+"?IsKindOf@sRGBAController@@UAE_NI@Z"
+],
+"10004060": [
+"?Clone@sRGBAController@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004140": [
+"?GetClassID@sTransform3DController@@UAEIXZ"
+],
+"10004150": [
+"?IsKindOf@sTransform3DController@@UAE_NI@Z"
+],
+"10004190": [
+"?Clone@sTransform3DController@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100041d0": [
+"?ComputeValue@sTransform3DController@@UAE_NHM@Z"
+],
+"100042b0": [
+"??_EsTransform3DController@@UAEPAXI@Z"
+],
+"10004420": [
+"?GetClassID@sFloatArrayController@@UAEIXZ"
+],
+"10004430": [
+"?IsKindOf@sFloatArrayController@@UAE_NI@Z"
+],
+"10004470": [
+"?Clone@sFloatArrayController@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10004530": [
+"??_EsFloatArrayController@@UAEPAXI@Z"
+],
+"10004670": [
+"?Reset@sKeyController@@UAEXXZ"
+],
+"10004690": [
+"?Action@sKeyController@@UAEXM@Z"
+],
+"100048e0": [
+"?Load@sFloatController@@UAEHPADH@Z"
+],
+"10004950": [
+"?ComputeValue@sFloatController@@UAE_NHM@Z"
+],
+"10004a20": [
+"?Reset@sFloatController@@UAEXXZ"
+],
+"10004a50": [
+"?Load@sByteController@@UAEHPADH@Z"
+],
+"10004ab0": [
+"?ComputeValue@sByteController@@UAE_NHM@Z"
+],
+"10004ad0": [
+"?Reset@sByteController@@UAEXXZ"
+],
+"10004b00": [
+"?Load@sVectorController@@UAEHPADH@Z"
+],
+"10004b80": [
+"?ComputeValue@sVectorController@@UAE_NHM@Z"
+],
+"10004ca0": [
+"?Reset@sVectorController@@UAEXXZ"
+],
+"10004dc0": [
+"?Load@sQuatController@@UAEHPADH@Z"
+],
+"10004ea0": [
+"?ComputeValue@sQuatController@@UAE_NHM@Z"
+],
+"10004f50": [
+"?Reset@sQuatController@@UAEXXZ"
+],
+"10004fe0": [
+"?Load@sRGBAController@@UAEHPADH@Z"
+],
+"100050d0": [
+"?ComputeValue@sRGBAController@@UAE_NHM@Z"
+],
+"10005130": [
+"?Reset@sRGBAController@@UAEXXZ"
+],
+"10005250": [
+"?Load@sTransform3DController@@UAEHPADH@Z"
+],
+"10005310": [
+"?Action@sTransform3DController@@UAEXM@Z"
+],
+"100054e0": [
+"?Reset@sTransform3DController@@UAEXXZ"
+],
+"10005710": [
+"?Load@sFloatArrayController@@UAEHPADH@Z"
+],
+"10005860": [
+"?ComputeValue@sFloatArrayController@@UAE_NHM@Z"
+],
+"10005ab0": [
+"?Reset@sFloatArrayController@@UAEXXZ"
+],
+"10005d00": [
+"?IsMouseEnabled@sInput@@UAE_NXZ"
+],
+"10005d10": [
+"?SetMouseSenzitivity@sInput@@UAEXMM@Z"
+],
+"10005e40": [
+"?GetClassID@sLight@@UAEIXZ"
+],
+"10005e50": [
+"?IsKindOf@sLight@@UAE_NI@Z"
+],
+"10005f80": [
+"?GetClassID@sAmbientLight@@UAEIXZ"
+],
+"10005f90": [
+"?IsKindOf@sAmbientLight@@UAE_NI@Z"
+],
+"10005fd0": [
+"?Clone@sAmbientLight@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100060c0": [
+"?GetClassID@sSphericalLight@@UAEIXZ"
+],
+"100060d0": [
+"?IsKindOf@sSphericalLight@@UAE_NI@Z"
+],
+"10006110": [
+"?Clone@sSphericalLight@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100061a0": [
+"??_EsSphericalLight@@UAEPAXI@Z"
+],
+"10006270": [
+"?GetClassID@sParallelLight@@UAEIXZ"
+],
+"10006280": [
+"?IsKindOf@sParallelLight@@UAE_NI@Z"
+],
+"100062c0": [
+"?Clone@sParallelLight@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10006310": [
+"??_EsAmbientLight@@UAEPAXI@Z",
+"??_EsLight@@UAEPAXI@Z",
+"??_EsParallelLight@@UAEPAXI@Z"
+],
+"10006420": [
+"?GetClassID@sConicLight@@UAEIXZ"
+],
+"10006430": [
+"?IsKindOf@sConicLight@@UAE_NI@Z"
+],
+"10006470": [
+"?Clone@sConicLight@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10006510": [
+"??_EsConicLight@@UAEPAXI@Z"
+],
+"10006730": [
+"?Affect@sSphericalLight@@UAE_NPAUsObject@@@Z"
+],
+"10006820": [
+"?Affect@sConicLight@@UAE_NPAUsObject@@@Z"
+],
+"10007090": [
+"?Affect@sAmbientLight@@UAE_NPAUsObject@@@Z",
+"?Affect@sParallelLight@@UAE_NPAUsObject@@@Z",
+"?CheckVersion@cAnswer@@UAE_NPAU_iobuf@@@Z"
+],
+"10007150": [
+"??_EcAnswer@@UAEPAXI@Z"
+],
+"100073d0": [
+"??_EcEngAnswer@@UAEPAXI@Z"
+],
+"10007440": [
+"??_EsCloneRequest@cEngAnswer@@UAEPAXI@Z",
+"??_GsCloneRequest@cEngAnswer@@UAEPAXI@Z"
+],
+"100075f0": [
+"?CheckVersion@cEngAnswer@@UAE_NPAU_iobuf@@@Z"
+],
+"100078a0": [
+"?Answer@cEngAnswer@@UAEHHHH@Z"
+],
+"10009600": [
+"?Load@sObject@@UAEHPADH@Z"
+],
+"10009d60": [
+"?Load@sGeometry@@UAEHPADH@Z"
+],
+"1000c610": [
+"??_EsMaterial@@UAEPAXI@Z"
+],
+"1000c680": [
+"??_EsGeometry@@UAEPAXI@Z"
+],
+"1000c6f0": [
+"??_EsObject@@UAEPAXI@Z"
+],
+"1000c760": [
+"??_EsPointSpriteGeometry@@UAEPAXI@Z"
+],
+"1000e7e0": [
+"?Action@sObject@@UAEXM@Z"
+],
+"1000e900": [
+"?Render@sObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"1000e950": [
+"?AfterRender@sObject@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"1000e9b0": [
+"?AddChild@sObject@@UAEXPAU1@@Z"
+],
+"1000e9e0": [
+"?RemoveChild@sObject@@UAEXPAU1@_N1@Z"
+],
+"1000ea60": [
+"?ComputeCurrentSector@sObject@@UAEXPAU1@@Z"
+],
+"1000ee70": [
+"?SweepSubObjects@sObject@@UAEPAUsAutoList@@PAUsVirtual@@I@Z"
+],
+"1000eeb0": [
+"?HierarchySweep@sObject@@UAEPAU1@PAUsVirtual@@IH@Z"
+],
+"1000f0d0": [
+"?InSector@sSectorAlignedBox@@UAE_NAAY02M@Z"
+],
+"1000fdd0": [
+"?SetWorld@sCamera@@UAEXPAUsObject@@@Z"
+],
+"1000fe00": [
+"?ComputeCurrentSector@sCamera@@UAEXPAUsObject@@@Z"
+],
+"10010560": [
+"?Message@sCamera@@UAEHHII@Z"
+],
+"100105f0": [
+"?Render@sCamera@@UAEXXZ"
+],
+"10010ae0": [
+"??_EsDrawList@@UAEPAXI@Z",
+"??_GsDrawList@@UAEPAXI@Z"
+],
+"10012300": [
+"?AcceptConnexion@cAnswer@@UAE_NXZ",
+"?SetClipPlane@sCamera@@SA_NPAN@Z"
+],
+"10014030": [
+"?SetActive@sCamera@@UAEXXZ"
+],
+"100142d0": [
+"?ClearViewport@sCamera@@UAEXHII@Z"
+],
+"10015e50": [
+"?CreateDrawList@sGeometry@@UAEX_N000@Z"
+],
+"10016970": [
+"?UpdateDrawList@sGeometry@@UAEXII_N@Z"
+],
+"10017250": [
+"?CreateDrawList@sPointSpriteGeometry@@UAEX_N000@Z"
+],
+"100174f0": [
+"?UpdateDrawList@sPointSpriteGeometry@@UAEXII_N@Z"
+],
+"10018110": [
+"??_EsRuntimeInstance@@UAEPAXI@Z"
+],
+"100181b0": [
+"??_EsRefTarget@@UAEPAXI@Z"
+],
+"10018210": [
+"??_EsController@@UAEPAXI@Z"
+],
+"100187b0": [
+"?Message@sStdIDFinder@@UAEHHII@Z"
+],
+"10018cf0": [
+"?Action@sRefTarget@@UAEXM@Z"
+],
+"10018d20": [
+"?SweepSubObjects@sRefTarget@@UAEPAUsAutoList@@PAUsVirtual@@I@Z"
+],
+"10019140": [
+"?DeleteMe@sAutoPointer@@UAEXXZ"
+],
+"10019770": [
+"??_EsTexture@@UAEPAXI@Z",
+"??_GsTexture@@UAEPAXI@Z"
+],
+"10055b34": [
+"??_7sPixelShader@@6B@"
+],
+"10055b60": [
+"??_7sCamera@@6B@"
+],
+"10055bb4": [
+"??_7sHashTable@@6B@"
+],
+"10055bbc": [
+"??_7sStdIDFinder@@6B@"
+],
+"10055bcc": [
+"??_7sRGBAController@@6B@"
+],
+"10055c08": [
+"??_7sVertexProgram@@6B@"
+],
+"10055c34": [
+"??_7sQuatController@@6B@"
+],
+"10055c70": [
+"??_7sSectorAlignedBox@@6B@"
+],
+"10055cb8": [
+"??_7sAutoPointer@@6B@"
+],
+"10055ce8": [
+"??_7sRenderController@@6B@"
+],
+"10055d28": [
+"??_7sOcclusionQuery@@6B@"
+],
+"10055d58": [
+"??_7sSector@@6B@"
+],
+"10055da0": [
+"??_7sRuntimeClass@@6B@"
+],
+"10055dc4": [
+"??_7sVectorController@@6B@"
+],
+"10055e00": [
+"??_7sKeyController@@6B@"
+],
+"10055e3c": [
+"??_7sStdNameFinder@@6B@"
+],
+"10055e4c": [
+"??_7sAutoList@@6B@"
+],
+"10055e60": [
+"??_7sByteController@@6B@"
+],
+"10055e9c": [
+"??_7sVirtual@@6B@"
+],
+"10055eac": [
+"??_7sAssocTable@@6B@"
+],
+"10055ebc": [
+"??_7sTransform3DController@@6B@"
+],
+"10055ef8": [
+"??_7sFloatController@@6B@"
+],
+"10055f34": [
+"??_7sFloatArrayController@@6B@"
+],
+"10055f7c": [
+"??_7sInput@@6B@"
+],
+"10055f88": [
+"??_7sLight@@6B@"
+],
+"10055fd0": [
+"??_7sAmbientLight@@6B@"
+],
+"10056018": [
+"??_7sConicLight@@6B@"
+],
+"10056060": [
+"??_7sParallelLight@@6B@"
+],
+"100560a8": [
+"??_7sSphericalLight@@6B@"
+],
+"100560f0": [
+"??_7sCloneRequest@cEngAnswer@@6B@"
+],
+"10056114": [
+"??_7cEngAnswer@@6B@"
+],
+"10056124": [
+"??_7cAnswer@@6B@"
+],
+"1005615c": [
+"??_C@_02JDPG@rb?$AA@"
+],
+"10056160": [
+"??_C@_04HBIJEIFJ@tex?1?$AA@"
+],
+"10056168": [
+"??_C@_0BK@ELHCDBDD@Incompatible?5input?5data?4?6?$AA@"
+],
+"10056190": [
+"??_C@_09CNIEILGN@Memory?5OK?$AA@"
+],
+"1005619c": [
+"??_7sMaterial@@6B@"
+],
+"100561c8": [
+"??_7sGeometry@@6B@"
+],
+"10056200": [
+"??_7sObject@@6B@"
+],
+"10056244": [
+"??_7sPointSpriteGeometry@@6B@"
+],
+"10056290": [
+"??_7sDrawList@@6B@"
+],
+"100562f8": [
+"??_C@_0BA@KMKEGPCJ@?4?2OTLENG_dx?4CPP?$AA@"
+],
+"10056320": [
+"??_C@_08BOHINGLJ@ps?4?$CFu?4?$CFu?$AA@"
+],
+"1005632c": [
+"??_C@_06HCIPFKGP@vs?42?4s?$AA@"
+],
+"10056334": [
+"??_C@_08GNGCKPDD@vs?4?$CFu?4?$CFu?$AA@"
+],
+"1005633d": [
+"??_C@_00CNPNBAHC@?$AA@"
+],
+"10056340": [
+"??_C@_0DH@MIDFOAKA@ERROR?3?5Not?5all?5textures?5deleted?5@"
+],
+"10056378": [
+"??_C@_0BP@HJCGMNLE@Incompatible?53D?5engine?5version?$AA@"
+],
+"10056488": [
+"?DataFormatBytes@@3QBHB"
+],
+"100564a8": [
+"?ListR5G6B5@@3QBW4_D3DFORMAT@@B"
+],
+"100564e4": [
+"?ListA4R4G4B4@@3QBW4_D3DFORMAT@@B"
+],
+"10056520": [
+"?ListA1R5G5B5@@3QBW4_D3DFORMAT@@B"
+],
+"1005655c": [
+"?ListL8@@3QBW4_D3DFORMAT@@B"
+],
+"10056598": [
+"?ListR8G8B8@@3QBW4_D3DFORMAT@@B"
+],
+"100565d4": [
+"?ListA8R8G8B8@@3QBW4_D3DFORMAT@@B"
+],
+"10056610": [
+"?ListA8L8@@3QBW4_D3DFORMAT@@B"
+],
+"1005664c": [
+"?ListA4L4@@3QBW4_D3DFORMAT@@B"
+],
+"10056688": [
+"?ListA8@@3QBW4_D3DFORMAT@@B"
+],
+"100566c4": [
+"?ListR32F@@3QBW4_D3DFORMAT@@B"
+],
+"100566e4": [
+"?ListG32R32F@@3QBW4_D3DFORMAT@@B"
+],
+"100566fc": [
+"?ListA32B32G32R32F@@3QBW4_D3DFORMAT@@B"
+],
+"10056708": [
+"?ListR16F@@3QBW4_D3DFORMAT@@B"
+],
+"10056728": [
+"?ListG16R16F@@3QBW4_D3DFORMAT@@B"
+],
+"10056740": [
+"?ListA16B16G16R16F@@3QBW4_D3DFORMAT@@B"
+],
+"1005674c": [
+"?ListV8U8@@3QBW4_D3DFORMAT@@B"
+],
+"1005675c": [
+"?ListV16U16@@3QBW4_D3DFORMAT@@B"
+],
+"1005676c": [
+"?ListQ8W8V8U8@@3QBW4_D3DFORMAT@@B"
+],
+"10056774": [
+"?ListQ16W16V16U16@@3QBW4_D3DFORMAT@@B"
+],
+"10056780": [
+"?TexFormats@@3QBW4_D3DFORMAT@@B"
+],
+"1005681c": [
+"??_7sBind@@6B@"
+],
+"10056840": [
+"??_7sRuntimeInstance@@6B@"
+],
+"10056864": [
+"??_7sRefTarget@@6B@"
+],
+"10056890": [
+"??_7sController@@6B@"
+],
+"100568c8": [
+"??_7sTexture@@6B@"
+],
+"100568f4": [
+"?FormatColorBits@@3QBEB"
+],
+"1005691c": [
+"?FormatStencilBits@@3QBEB"
+],
+"10056944": [
+"?FormatDepthBits@@3QBEB"
+],
+"1005696c": [
+"?FormatAlphaBits@@3QBEB"
+],
+"100569b0": [
+"__real@3f000000"
+],
+"100569b4": [
+"__real@3f800000"
+],
+"100569b8": [
+"__real@3b800000"
+],
+"100569bc": [
+"__real@4f800000"
+],
+"100569c0": [
+"__real@00000000"
+],
+"100569c4": [
+"__real@4b000000"
+],
+"100569c8": [
+"__real@3e800000"
+],
+"100569d0": [
+"__real@0000000000000000"
+],
+"100569d8": [
+"__real@3fc00000"
+],
+"100569dc": [
+"__real@bfc90fda"
+],
+"100569e0": [
+"__real@bf800000"
+],
+"100569e4": [
+"__real@3fc90fda"
+],
+"100569e8": [
+"__real@437f0000"
+],
+"100569ec": [
+"__real@4affffff"
+],
+"100569f0": [
+"__real@44200000"
+],
+"100569f4": [
+"__real@42a2f984"
+],
+"100569f8": [
+"__real@44000000"
+],
+"100569fc": [
+"__real@3bc90fda"
+],
+"10056a00": [
+"__real@c0000000"
+],
+"10056a04": [
+"__real@3b808081"
+],
+"10056a08": [
+"__real@02081cea"
+],
+"10056a0c": [
+"__real@7e967699"
+],
+"10056a10": [
+"__real@40490fda"
+],
+"10056a18": [
+"__real@3fefffeb074a771d"
+],
+"10056a24": [
+"__real@3f803127"
+],
+"10056a28": [
+"__real@43000000"
+],
+"10056a2c": [
+"__real@3c23d70a"
+],
+"10056a40": [
+"__real@3ee4f8b588e368f1"
+],
+"10056a50": [
+"__real@3c8efa35"
+],
+"10068138": [
+"?fDefMinRenderDim@sGeometry@@2MA"
+],
+"1006814c": [
+"?sFrame@sObject@@2IA"
+],
+"10068150": [
+"?PSMode@sMaterial@@2W4PixelShaderMode@@A"
+],
+"100684a7": [
+"?ColorBits@sCamera@@2EA"
+],
+"100684a8": [
+"?DepthBits@sCamera@@2EA"
+],
+"100684a9": [
+"?ColorMask@sCamera@@2EA"
+],
+"100684ac": [
+"?fMaxPointSize@sPointSpriteGeometry@@2MA"
+],
+"100685c4": [
+"?PresentParams@@3U_D3DPRESENT_PARAMETERS_@@A"
+],
+"10068610": [
+"?MaxColor@sCamera@@2MA"
+],
+"10068614": [
+"?nCullMode@@3HA"
+],
+"10068618": [
+"?bZWriteEnabled@@3EA"
+],
+"100686b0": [
+"?MaxMaxAnisotropy@sTexture@@2MA"
+],
+"100686b4": [
+"?CrtMaxAnisotropy@sTexture@@2MA"
+],
+"100686b8": [
+"?bForcePow2@sTexture@@2_NA"
+],
+"100686bc": [
+"?DefPixelFormat@@3W4PixelFormat@@A"
+],
+"100686c0": [
+"?NumTMU@sTextureManager@@2HA"
+],
+"100686d8": [
+"?GlobalRepository@sAssocTable@@2U1@A"
+],
+"100692e0": [
+"?TextureStages@@3PAUsTexData@@A"
+],
+"1006ba48": [
+"?lParam@sLight@@2PAW4LightParam@@A"
+],
+"1006c5b4": [
+"?fGlobalTransparencyFactor@sCamera@@2MA"
+],
+"1006c5b8": [
+"?pool@sCamera@@2PAMA"
+],
+"100761f8": [
+"?bp@sCamera@@2PAPAMA"
+],
+"10077198": [
+"?poolpos@sCamera@@2HA"
+],
+"1007719c": [
+"?blocks@sCamera@@2HA"
+],
+"100771a0": [
+"?left_block@sCamera@@2HA"
+],
+"100771a4": [
+"?FrameObjects@sCamera@@2HA"
+],
+"100771a8": [
+"?FrameVertices@sCamera@@2HA"
+],
+"100771ac": [
+"?FrameFaces@sCamera@@2HA"
+],
+"100771b0": [
+"?fogDensity@sCamera@@2MA"
+],
+"100771b4": [
+"?fogZmax@sCamera@@2MA"
+],
+"100771b8": [
+"?fogZmin@sCamera@@2MA"
+],
+"100771bc": [
+"?fogcolor@sCamera@@2HA"
+],
+"100771c0": [
+"?fogtype@sCamera@@2HA"
+],
+"100771c4": [
+"?VertexProgramsList@sVertexProgram@@2PAU1@A"
+],
+"100771c8": [
+"?FrameRenderControllers@sCamera@@2HA"
+],
+"100771d0": [
+"?rtp@sObject@@2UsRayTracingParams@@A"
+],
+"10077290": [
+"?nActiveStages@@3CA"
+],
+"10077292": [
+"?bNoFlush@@3EA"
+],
+"10077294": [
+"?TexCoordIndex@@3PAIA"
+],
+"100772b4": [
+"?TexCoordTCI@@3PAIA"
+],
+"100772cc": [
+"?PrimType@@3W4_D3DPRIMITIVETYPE@@A"
+],
+"10077310": [
+"?VertexProcessing@@3IA"
+],
+"10077334": [
+"?DesktopMode@@3U_D3DDISPLAYMODE@@A"
+],
+"10077348": [
+"?PrimCount@@3HA"
+],
+"1007734c": [
+"?PrimBase@@3HA"
+],
+"100773d8": [
+"?DeviceCaps@@3U_D3DCAPS9@@A"
+],
+"10077508": [
+"?bWorldIdentity@@3_NA"
+],
+"10077509": [
+"?bBlendFunc@@3_NA"
+],
+"1007750c": [
+"?Input@sInput@@2PAU1@A"
+],
+"10077510": [
+"?WriteMessage@@3P6AXPAD@ZA"
+],
+"10077514": [
+"?seed@@3IA"
+],
+"10077518": [
+"?allocsize@@3HA"
+],
+"1007751c": [
+"?globallist@sGeometry@@2PAU1@A"
+],
+"10077520": [
+"?bVertexWeighting@sGeometry@@2_NA"
+],
+"10077524": [
+"?globallist@sObject@@2PAU1@A"
+],
+"10077528": [
+"?globallist@sMaterial@@2PAU1@A"
+],
+"1007752c": [
+"?TexEnvCaps@sMaterial@@2EA"
+],
+"10077530": [
+"?pGlobalPixelShader@sMaterial@@2PAUsPixelShader@@A"
+],
+"10077534": [
+"?fMaxLODBias@sMaterial@@2MA"
+],
+"10077538": [
+"?bAvailable@sVertexProgram@@2_NA"
+],
+"1007753c": [
+"?activeprogram@sVertexProgram@@2PAU1@A"
+],
+"10077540": [
+"?bAvailable@sPixelShader@@2_NA"
+],
+"10077544": [
+"?PixelShadersList@sPixelShader@@2PAU1@A"
+],
+"10077548": [
+"?camlist@sCamera@@2PAU1@A"
+],
+"1007754c": [
+"?bReflectionTexGen@sCamera@@2_NA"
+],
+"1007754d": [
+"?AlphaBits@sCamera@@2EA"
+],
+"1007754e": [
+"?StencilBits@sCamera@@2EA"
+],
+"10077550": [
+"?dwStencilMask@sCamera@@2IA"
+],
+"10077554": [
+"?bSpecularEnabled@sCamera@@2_NA"
+],
+"10077558": [
+"?activeCamera@sCamera@@2PAU1@A"
+],
+"1007755c": [
+"?sortmode@sCamera@@2_NA"
+],
+"10077560": [
+"?dLightState@sCamera@@2IA"
+],
+"10077564": [
+"?bVertexSizeAvailable@sPointSpriteGeometry@@2_NA"
+],
+"10077568": [
+"?ActiveMaterial@@3PAUsMaterial@@A"
+],
+"1007756c": [
+"?bPrimPending@@3_NA"
+],
+"1007756d": [
+"?bInScene@@3_NA"
+],
+"10077580": [
+"?PrimVB@@3PAUIDirect3DVertexBuffer9@@A"
+],
+"10077584": [
+"?CurStreamSource@@3PAUIDirect3DVertexBuffer9@@A"
+],
+"10077588": [
+"?CurIndices@@3PAUIDirect3DIndexBuffer9@@A"
+],
+"1007758c": [
+"?CurFVF@@3KA"
+],
+"10077590": [
+"?CurVertexShader@@3PAUIDirect3DVertexShader9@@A"
+],
+"10077594": [
+"?CurPixelShader@@3PAUIDirect3DPixelShader9@@A"
+],
+"10077598": [
+"?VSCode@@3PAUID3DXBuffer@@A"
+],
+"1007759c": [
+"?PrimLock@@3PAMA"
+],
+"100775a0": [
+"?pD3D@@3PAUIDirect3D9@@A"
+],
+"100775a4": [
+"?pD3DDevice@@3PAUIDirect3DDevice9@@A"
+],
+"100775b4": [
+"?bColorVertex@@3EA"
+],
+"100775b5": [
+"?bLighting@@3EA"
+],
+"100775c6": [
+"?bSoftwareVP@@3EA"
+],
+"100775dd": [
+"?cPendingFlush@@3CA"
+],
+"100775f0": [
+"?pRenderTargetSurface@@3PAUIDirect3DSurface9@@A"
+],
+"100775f8": [
+"?DrawLists@@3PAUsRuntimeInstance@@A"
+],
+"100775fc": [
+"?QuerryList@sOcclusionQuery@@2PAU1@A"
+],
+"10077600": [
+"?bAvailable@sOcclusionQuery@@2_NA"
+],
+"10077608": [
+"?BumpEnv@@3PAY05MA"
+],
+"10077668": [
+"?MaxMipLevel@@3PAHA"
+],
+"10077678": [
+"?list@sRuntimeClass@@2PAU1@A"
+],
+"1007767c": [
+"?bindlist@sRuntimeInstance@@2PAUsBind@@A"
+],
+"10077680": [
+"?globallist@sRuntimeInstance@@2PAU1@A"
+],
+"10077684": [
+"?maxdimensions@sTexture@@2HA"
+],
+"10077688": [
+"?globallist@sTexture@@2PAU1@A"
+],
+"1007768c": [
+"?bCubeMapAvailable@sTexture@@2_NA"
+],
+"1007768d": [
+"?b3DTexAvailable@sTexture@@2_NA"
+],
+"1007768e": [
+"?bAutoMipMap@sTexture@@2_NA"
+],
+"1007768f": [
+"?bProjectedBumpEnv@sTexture@@2_NA"
+],
+"1007769c": [
+"?bGenericCompression@sTextureManager@@2_NA"
+],
+"1007769d": [
+"?bS3TCCompression@sTextureManager@@2_NA"
+],
+"100776a0": [
+"?LightTable@@3UsLightTable@@A"
+],
+"10077738": [
+"?stdmat@cEngAnswer@@2UsMaterial@@A"
+],
+"100777e8": [
+"?font@sCamera@@2UsMaterial@@A"
+],
+"10077b78": [
+"?Tex@@3UsTextureManager@@A"
+]
+},
+"original": {
+"sha256": "db47476c623976ba821bd0436c77c0cf7f308d819c9a653bacbb9c9c813f3242",
+"size": 458752,
+"timestamp": "420b9c98"
+},
+"vftables": {
+"??_7cAnswer@@6B@": 4,
+"??_7cEngAnswer@@6B@": 4,
+"??_7sAmbientLight@@6B@": 18,
+"??_7sAssocTable@@6B@": 4,
+"??_7sAutoList@@6B@": 5,
+"??_7sAutoPointer@@6B@": 11,
+"??_7sByteController@@6B@": 15,
+"??_7sCamera@@6B@": 21,
+"??_7sConicLight@@6B@": 18,
+"??_7sController@@6B@": 14,
+"??_7sFloatArrayController@@6B@": 15,
+"??_7sFloatController@@6B@": 15,
+"??_7sGeometry@@6B@": 13,
+"??_7sHashTable@@6B@": 2,
+"??_7sInput@@6B@": 3,
+"??_7sKeyController@@6B@": 15,
+"??_7sLight@@6B@": 18,
+"??_7sMaterial@@6B@": 11,
+"??_7sObject@@6B@": 17,
+"??_7sOcclusionQuery@@6B@": 11,
+"??_7sParallelLight@@6B@": 18,
+"??_7sPixelShader@@6B@": 11,
+"??_7sPointSpriteGeometry@@6B@": 13,
+"??_7sQuatController@@6B@": 15,
+"??_7sRGBAController@@6B@": 15,
+"??_7sRefTarget@@6B@": 11,
+"??_7sRenderController@@6B@": 16,
+"??_7sRuntimeClass@@6B@": 9,
+"??_7sRuntimeInstance@@6B@": 9,
+"??_7sSector@@6B@": 18,
+"??_7sSectorAlignedBox@@6B@": 18,
+"??_7sSphericalLight@@6B@": 18,
+"??_7sStdIDFinder@@6B@": 4,
+"??_7sStdNameFinder@@6B@": 4,
+"??_7sTransform3DController@@6B@": 15,
+"??_7sVectorController@@6B@": 15,
+"??_7sVertexProgram@@6B@": 11,
+"??_7sVirtual@@6B@": 4
+}
+}

@@ -66,6 +66,14 @@ class Recipes(unittest.TestCase):
             for d in dll_recipes.dependencies(dll_recipes.RECIPES[k]):
                 self.assertLess(order.index(d), i, '%s before its dependency %s' % (k, d))
 
+    def test_reference_data_committed(self):
+        # check_dll.py names the original from re/tools/data/dll_check/<image>.json (a clone has no
+        # re/progress): every buildable image needs one
+        import check_dll
+        for k, r in dll_recipes.RECIPES.items():
+            if not r.get('missing'):
+                self.assertIsNotNone(check_dll.reference_data(r['image']), '%s: no data/dll_check file' % k)
+
     def test_not_buildable_have_reasons(self):
         for k in ('sound', 'multiplayer', 'intro'):
             self.assertTrue(dll_recipes.RECIPES[k].get('missing'), k)
@@ -93,6 +101,27 @@ class BuildDrawLib(unittest.TestCase):
         self.assertEqual(res['failures'], [])
         self.assertEqual(res['counts']['exports'], [81, 81])
         self.assertTrue(os.path.exists(os.path.join(self.out, 'drawlib', 'deps', 'kernel', 'Kernel.lib')))
+
+    def test_check_without_reports(self):
+        # a clone: no re/progress.  The committed reference data alone must give the same result; with
+        # neither, a clear error
+        import check_dll
+        import progress
+        self.assertTrue(os.path.exists(self.dll), 'build failed')
+        empty = os.path.join(self.out, 'no_reports')
+        os.makedirs(empty, exist_ok=True)
+        saved, saved_ref = progress.PROGRESS, check_dll.REF_DATA
+        try:
+            progress.PROGRESS = empty
+            res = check_dll.check(dll_recipes.RECIPES['drawlib']['original'], self.dll, image='drawlib')
+            self.assertEqual(res['failures'], [])
+            self.assertEqual(res['counts']['original_names_from'], 'data/dll_check/drawlib.json')
+            check_dll.REF_DATA = empty
+            with self.assertRaises(SystemExit) as cm:
+                check_dll.check(dll_recipes.RECIPES['drawlib']['original'], self.dll, image='drawlib')
+            self.assertIn('no reference names', str(cm.exception))
+        finally:
+            progress.PROGRESS, check_dll.REF_DATA = saved, saved_ref
 
     def test_swapped_vftable_slot_fails(self):
         import check_dll
