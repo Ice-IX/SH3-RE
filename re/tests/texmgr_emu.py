@@ -127,7 +127,7 @@ class Emu:
 
     def read_record(self):
         """This run's input reads (for compare_reads)."""
-        return {'reads': self.rstate['reads'], 'inputs': self.inputs,
+        return {'reads': self.rstate['reads'], 'inputs': self.inputs, 'read_pcs': self.rstate.get('read_pcs'),
                 'read_overflow': self.rstate.get('read_overflow', False)}
 
     # ---- memory helpers

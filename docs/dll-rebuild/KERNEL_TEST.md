@@ -3,17 +3,23 @@
 Kernel.dll is Silent Hunter III's 3D engine core (scene graph, rendering, textures, lights, cameras, the
 key-framed animation controllers, the scene loader). The from-source build is checked against the original
 at the interface level and function by function (every function byte-identical or proven functionally equal,
-[KERNEL_ASSESSMENT.md](KERNEL_ASSESSMENT.md) section 9), but it has **not been run in the game yet**. This
-page says how to try it without risking your installation.
+[KERNEL_ASSESSMENT.md](KERNEL_ASSESSMENT.md) sections 9 and 10). This page says how to try it without
+risking your installation.
+
+**History.** The first game test (build 2, 2026-11-20) crashed at startup: `InitRenderStates` read the
+texture manager's stage slots through a pointer instead of in place (an access violation inside our
+Kernel.dll before the first frame). It is fixed, the verification tools now also compare every memory read
+(the check that would have caught it), and every function was re-verified that way (KERNEL_ASSESSMENT.md
+section 10). Use **build 3** or later.
 
 ## 1. Build it
 
 ```
-python re\tools\build_kernel.py build\kernel_build1
+python re\tools\build_kernel.py build\kernel_build3
 ```
 
 Exit 0 and `PASS: 0 failure(s)` at the end mean it linked and every interface check passed. The result is
-`build\kernel_build1\Kernel.dll` ([BUILDING.md](../BUILDING.md), "Kernel.dll from source").
+`build\kernel_build3\Kernel.dll` ([BUILDING.md](../BUILDING.md), "Kernel.dll from source").
 
 ## 2. Install it into a COPY of the game folder
 
@@ -23,7 +29,7 @@ Never replace the file in your real installation.
    careers live in `Documents\SH3`, not in the game folder; **back that folder up as well** before you save
    or load in the test copy (a crash during a save could damage a save game).
 2. In the copy, rename the original `Kernel.dll` to `Kernel.dll.orig` (keep it: that is your way back).
-3. Copy `build\kernel_build1\Kernel.dll` into the copy's game folder.
+3. Copy `build\kernel_build3\Kernel.dll` into the copy's game folder.
 4. Our Kernel.dll needs `MSVCR71.dll`, as the original does; the game ships it, nothing else is needed.
 5. Start the copy's `sh3.exe` as you normally start the game.
 
@@ -84,6 +90,6 @@ For a **crash**:
 2. A crash dump helps most: either let Windows Error Reporting keep one (registry key
    `HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps`, value `DumpType` = 2; dumps then
    appear in `%LOCALAPPDATA%\CrashDumps`), or, while the game hangs, Task Manager -> Details -> sh3.exe ->
-   "Create dump file". Send the `.dmp` file together with our `Kernel.map` from `build\kernel_build1`
+   "Create dump file". Send the `.dmp` file together with our `Kernel.map` from `build\kernel_build3`
    (the map turns the offset into a function name).
 3. Also attach the build's `check.json` and the git commit you built from.

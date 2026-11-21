@@ -33,7 +33,11 @@ Compared per case: the outcome (return / timeout / fault), the return value (--r
 decorated name; void|int|bool|short|int64|float|ptr), callee-saved registers ebx/esi/edi/ebp, the esp
 delta (callee pop), the x87 stack depth, the final contents of every byte written outside the stack
 (addresses in the images translated by name + offset, so a global at another address in our build
-compares to the same global), and the call trace in order.  --ftol REL accepts float32/64 values that
+compares to the same global), the call trace in order, and (kread, 2026-11-21) the memory READS outside
+the stack: the set of locations read before the function wrote them, with their values (image data by
+name + offset or, where the names are not credible, by content; generated memory by address), so that a
+read of another place or through another number of indirections fails even when the writes agree (see
+"memory reads" below; EMUCHECK_READS=0 turns it off).  --ftol REL accepts float32/64 values that
 differ by at most REL relative (x87 precision of spills); such cases count as "close", not "equal".
 
 Limits (see docs/dll-rebuild/KERNEL_ASSESSMENT.md "Differential emulation"): callees are stubs, so only
@@ -458,7 +462,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     except U.UcError as e:
         outcome = 'fault: %s' % e
     out = {'outcome': outcome, 'writes': state['writes'], 'calls': state['calls'], 'reads': state['reads'],
-           'read_overflow': state.get('read_overflow', False), 'fn': (fn_va, fn_end), 'inputs': (regs, args)}
+           'read_overflow': state.get('read_overflow', False), 'fn': (fn_va, fn_end), 'inputs': (regs, args),
+           'read_pcs': state.get('read_pcs')}
     out['regs'] = {n: uc.reg_read(R[n]) for n in REGS}
     sw = uc.reg_read(X.UC_X86_REG_FPSW)
     top = (sw >> 11) & 7
@@ -500,9 +505,14 @@ def cdecl_count(uc, ret_addr):
 # A read on one side only fails, except a read of the same bytes at another width or split (`test byte`
 # vs `test dword`, a qword move vs two dword moves: the entry lies inside the other side's coverage or
 # contains one of its reads) and a read-only constant that carries no pointer (fld1 vs a 1.0 literal);
-# both are counted, not failed.  Values: equal per location (image pointers by name + offset, pointers to
-# a function by its identity, other code pointers as "code").  EMUCHECK_READS=0 turns the check off.
+# both are counted, not failed.  Writable image data whose name is not credible on both sides (data_key)
+# is compared by content (a multiset of (width, value)), and such content on one side only fails.
+# Values: equal per location; in the images image pointers by name + offset, pointers to a function by its
+# identity, other code pointers as "code"; outside the images raw (both sides start from the same bytes).
+# A value unknown at hook time (the page was mapped by that very access) matches anything.
+# EMUCHECK_READS=0 turns the check off.
 READS = os.environ.get('EMUCHECK_READS', '1') != '0'
+READ_PCS = True     # the reading instruction of each recorded read (read_entries, diagnostics)
 MAX_READS = 1 << 17
 READ_SKIP = [(RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE), (INTR_BASE, INTR_BASE + 0x10000),
              (IMP_BASE, IMP_BASE + IMP_SIZE)]
@@ -532,6 +542,10 @@ def read_hook(state, skip=None, stack=(STACK_LO, STACK_HI)):
             reads[(addr, size)] = int.from_bytes(bytes(uc_.mem_read(addr, size)), 'little')
         except Exception:
             reads[(addr, size)] = None      # a page not mapped yet (lazily generated): value unknown
+        if pcs is not None:
+            from unicorn import x86_const
+            pcs[(addr, size)] = uc_.reg_read(x86_const.UC_X86_REG_EIP)
+    pcs = state.setdefault('read_pcs', {}) if READ_PCS else None
     return on_read
 
 
@@ -593,12 +607,42 @@ def data_key(t, side, a):
     return key
 
 
+def insn_disp(side, pc):
+    """The displacement of the memory operand of the instruction at pc (in the image), or None."""
+    cache = side.__dict__.setdefault('_disp', {})
+    if pc not in cache:
+        cache[pc] = None
+        if side.in_image(pc):
+            import capstone
+            md = side.__dict__.get('_md')
+            if md is None:
+                md = side._md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+                md.detail = True
+            for ins in md.disasm(side.pe.read(pc, 16) or b'', pc, 1):
+                for op in ins.operands:
+                    if op.type == capstone.x86.X86_OP_MEM and op.mem.disp:
+                        cache[pc] = op.mem.disp & 0xffffffff
+    return cache[pc]
+
+
 def read_entries(t, side, rec):
     """(located {(loc, size): value key}, constants {(size, value key)}, unnamed data {(size, value key)})
-    of one side's input reads."""
+    of one side's input reads.  A read outside the images by an instruction whose displacement is an
+    image datum G ([reg + G] with an index far out of G's range: a generated slot number into a static
+    table) is located as (G by name, offset), as the two builds place G at different addresses."""
     loc, const, anon = {}, set(), set()
     iat = side.pe.iat
+    pcs = rec.get('read_pcs') or {}
     for (a, n), v in rec.get('reads', {}).items():
+        if not side.in_image(a) and (a, n) in pcs:
+            d = insn_disp(side, pcs[(a, n)])
+            if d is not None and side.in_image(d) and not side.pe.is_code(d):
+                g = data_key(t, side, d) if side.pe.section_of(d) and side.pe.section_of(d)[3] & SCN_WRITE \
+                    else None
+                if g is not None:
+                    # (the value is not compared: the bytes there are generated per real address)
+                    loc[(('rel', g, (a - d) & 0xffffffff), n)] = None
+                    continue
         # outside the images both sides start from the same bytes: raw values (a random dword that
         # happens to look like an image address must not be translated)
         vk = read_value_key(t, side, n, v) if side.in_image(a) else v
@@ -622,6 +666,8 @@ def read_entries(t, side, rec):
 def read_label(t, side, rec, a, depth=0):
     """'Sym+0x10' for image addresses, 'arg1+0x8', 'ecx+0x4', '[ecx+0x4]+0x20' ... for generated memory."""
     if isinstance(a, tuple):
+        if a[0] == 'rel':
+            return '%s+0x%x (out of range)' % (read_label(t, side, rec, a[1], depth), a[2])
         return 'unnamed original 0x%08x' % a[1] if a[0] == 'orig' else '%s %s' % a
     if t.new.in_image(a):
         names, d = t.new.pe.containing(a)
@@ -690,8 +736,13 @@ def compare_reads(t, ra, rb, stats=None):
                 stats['width'] += 1
                 continue
             r = ra if who == 'original' else rb
-            bad.append('%d-byte read of %s by the %s only' % (n, read_label(t, t.orig if who == 'original'
-                                                                          else t.new, r, a), who))
+            pc = ''
+            if r.get('read_pcs'):           # EMUCHECK_READPC=1: the instruction (raw address of that side)
+                raw = [k_ for k_ in r['reads'] if k_[1] == n and
+                       (k_[0] == a or (who == 'original' and t.orig.in_image(k_[0]) and data_key(t, t.orig, k_[0]) == a))]
+                pc = ' (at 0x%08x)' % r['read_pcs'][raw[0]] if raw and raw[0] in r['read_pcs'] else ''
+            bad.append('%d-byte read of %s by the %s only%s' % (n, read_label(t, t.orig if who == 'original'
+                                                                            else t.new, r, a), who, pc))
     for key in sorted(set(la) & set(lb), key=str):
         if la[key] != lb[key] and la[key] is not None and lb[key] is not None:
             a, n = key

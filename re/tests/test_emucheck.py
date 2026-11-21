@@ -6,7 +6,10 @@ Builds Kernel.dll from source (build_kernel.py, private scratch directory), then
     quaternion code, a float return, an int return with a global write (Random32), a function with
     calls (EngFree -> free through the IAT) and one with CRT x87 helpers (ToRadAngles);
   * negative: in a modified copy of OUR build (never of the original) one fmul of VectorialProduct is
-    turned into fadd; emucheck must report a difference.
+    turned into fadd; emucheck must report a difference;
+  * negative (reads, 2026-11-21): a copy of OUR build with the InitRenderStates crash put back (Tex's
+    stage-slot array read through the pointer in its first slot, make_array_as_pointer_copy) passes K4's
+    harness with the read comparison off and must fail with it on (re/experiments/k4emu/emuk4.py).
 The original DLL is only read by emucheck, which copies it and emulates single functions of the copy.
 
 Takes under a minute.  Skipped when the toolchain, unicorn/capstone or the original DLL are missing.
