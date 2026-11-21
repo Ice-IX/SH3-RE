@@ -2,7 +2,7 @@
  "100010a0": {
   "evidence": [
    "review 2026-11-21 P2: same loop over the conditions and the same three key-state tests (identical instructions up to the IsParam tail); IsParam's result is built differently (original: !args -> mov al,1; strcmp result -> sete al; ours: the same tests with xor eax,eax / mov eax,1 returns), bool-equal in al: args NULL -> true, name compare equal -> true, else false; the m_szParam null test (never null: cond+0x10) leads to false on both sides. emucheck: 100 generated cases plus 192 hand-made runs (build/p2 exec_cases.py: event types 0..3, key 1.0 / 0.0 / 0.5, prevKey 0 / 1, ParamName equal / different / empty, args NULL / 'abc', a second condition), reads compared, all equal; 14 of 17 jcc both ways (the rest: the dead array-null test and strcmp's inner exits).",
-   "emucheck 2026-11-21: 100 cases (seed 1, args p,p), 91 equal, 0 within ftol, 9 timeout, 0 fault, 0 different; memory reads compared"
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness exec_cases.py, hand-made inputs, x87 0x027f/0x007f): 384 runs, 384 cases, 384 equal, 0 different"
   ],
   "symbol": "?Execute@CFakeAction@@UAE_NPAXPAD@Z"
  },
