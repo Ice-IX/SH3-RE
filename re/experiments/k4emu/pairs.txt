@@ -1,0 +1,37 @@
+# OTLENG_dx TU statics: original address, our address (build_kernel.py build of 2026-11-20), read from the
+# disassembly of the functions that use them.  Our addresses are those of the current link: re-derive
+# them after a source change that moves OTLENG_dx data (derive_pairs.py prints the votes; settle ties by
+# reading the users side by side).  kfinal 2026-11-20: the stencil pair re-derived after K4's declaration swap.
+# stencil state: SetStencilFunc stores ref at 0x1007727c and mask at 0x10077280 (InitRenderStates agrees)
+1007727c=10077274
+10077280=10077278
+10077284=1007727c
+10077288=10077280
+1007728c=10077284
+# render-target save area (SetRenderTarget / ReleaseRenderTarget): width, height, depth, target, camera, params
+10077268=10077264
+1007726c=10077260
+10077270=10077268
+10077274=1007726c
+10077264=1007725c
+10077250=10077248
+10077254=1007724c
+10077258=10077250
+1007725c=10077254
+10077260=10077258
+100775f0=100775e8
+# Tex (sTextureManager) fields read by SetRenderTarget
+10077b78=10077b68
+10077b7c=10077b6c
+# vertex-cache optimiser (OptimizeIndices / AddFace): OutBuf, OutTri, CacheVerts, FaceDone, CacheMisses, Cache, CachePos
+10077200=100771f8
+100771fc=100771f4
+10077204=100771fc
+100771f8=100771f0
+10077208=10077200
+10077210=10077208
+100775f4=100775ec
+# texgen: TexGenMask, TexGenMatrix; the Identity matrix (.rdata)
+100775d4=100775cc
+100779d0=100779c0
+10056448=10056348

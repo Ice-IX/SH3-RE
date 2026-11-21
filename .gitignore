@@ -16,6 +16,16 @@
 !/re/tests/
 !/re/layouts/
 !/re/docs/
+# the Kernel.dll FUNC-EQ evidence harnesses (docs/dll-rebuild/); the other experiments stay local
+!/re/experiments/
+/re/experiments/*
+!/re/experiments/k1emu/
+!/re/experiments/k2emu/
+!/re/experiments/k3emu/
+!/re/experiments/k4emu/
+!/re/experiments/kbool/
+!/re/experiments/kread/
+!/re/experiments/kmsaa/
 
 # build outputs and caches anywhere
 build/
