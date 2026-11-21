@@ -80,8 +80,8 @@ SdSubCtl::SdSubCtl(SdSubCtl &other) : TRuntime<SdSubCtl, 798192250, sRenderContr
 bool IsSubmerged(sObject *obj, unsigned int flags)
 {
     float m10 = obj->world.m[1][0], m11 = obj->world.m[1][1], m12 = obj->world.m[1][2], ty = obj->world.t[1];
-    char *g = (char *)obj->geometry;
-    if (obj->visible && g && FLD(int, g, 0x40)) {
+    char *g;    // read only once visible (the original tests +0xAF before it loads the geometry)
+    if (obj->visible && (g = (char *)obj->geometry) != 0 && FLD(int, g, 0x40)) {
         float *z = (float *)(g + 0x80);
         float *x = (float *)(g + 0x70);
         for (int i = 0; i < 2; i++, x += 3) {

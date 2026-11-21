@@ -1461,7 +1461,7 @@ void SEnvMgr::UpdateMoonPhase()
     unsigned int mask = 0;
     if (f > 1.0f)
         f -= 1.0f;
-    float r = f * 16.0f + 0.5f + 8388608.0f;
+    float r = f * 16.0f + 0.5f; r += 8388608.0f;   // P4 fix: two adds (cl folded 0.5f + 2^23 into 2^23, losing the rounding)
     int phase = (*(int *)&r & 0x7FFFFF) - 1;
     EnvVec2 *uv = ENV_AT(EnvVec2 *, geom, 0x60);
     float base[2];

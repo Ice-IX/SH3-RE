@@ -106,18 +106,25 @@ public:
 
 SH3ColManagerClass g_SH3ColManagerClass;
 
-// r = tr * v with SphereHit's grouping of the row sums (P7: the original's copy there groups rows x / y / z as
-// below, the header's TransformPointInline as the out-of-line TransformPoint 0x100016a0; cl sorts a `+` chain's
-// operands by temp numbers, only parentheses decide the grouping); all rows before the stores (alias-safe).
-static inline void ColXformS(float *r, float *tr, float *v)
-{
-    float x = (tr[0] * v[0] + tr[1] * v[1]) + tr[2] * v[2] + tr[9];
-    float y = (tr[5] * v[2] + tr[4] * v[1]) + tr[3] * v[0] + tr[10];
-    float z = (tr[6] * v[0] + tr[8] * v[2]) + tr[7] * v[1] + tr[11];
-    r[0] = x;
-    r[1] = y;
-    r[2] = z;
-}
+// r = tr * v with the grouping of the row sums that the original's inline copy at each site has (P7, read from the
+// original's code site by site: cl sorts a `+` chain's operands by temp numbers that depend on the context, so the
+// copies of one inline group differently; only parentheses fix the grouping).  The header's TransformPointInline
+// has the out-of-line TransformPoint's grouping (0x100016a0).  All rows before the stores (alias-safe).
+#define COL_XFORM(name, x0, x1, x2, y0, y1, y2, z0, z1, z2)                                         \
+    static inline void name(float *r, float *tr, float *v)                                       \
+    {                                                                                             \
+        float x = (tr[x0] * v[x0] + tr[x1] * v[x1]) + tr[x2] * v[x2] + tr[9];                     \
+        float y = (tr[y0] * v[y0 - 3] + tr[y1] * v[y1 - 3]) + tr[y2] * v[y2 - 3] + tr[10];        \
+        float z = (tr[z0] * v[z0 - 6] + tr[z1] * v[z1 - 6]) + tr[z2] * v[z2 - 6] + tr[11];        \
+        r[0] = x;                                                                                 \
+        r[1] = y;                                                                                 \
+        r[2] = z;                                                                                 \
+    }
+COL_XFORM(ColXformS, 0, 1, 2, 5, 4, 3, 6, 8, 7)     // SphereHit
+COL_XFORM(ColXformL, 0, 1, 2, 3, 4, 5, 6, 7, 8)     // CollidePair: p2 = tb * s2
+COL_XFORM(ColXformA, 0, 1, 2, 4, 5, 3, 7, 8, 6)     // CollidePair: p1 = ta * s1, p = ta * sa, p = tb * sb
+COL_XFORM(ColXformU, 1, 2, 0, 4, 3, 5, 7, 6, 8)     // CollidePair: hit A = oa->world * sa
+COL_XFORM(ColXformR, 2, 1, 0, 5, 4, 3, 8, 7, 6)     // CollidePair's copies of RelativeTransform (in place)
 
 // FUNCTION: SH3COLLISIONS 0x1000a260
 // The deepest penetration of a sphere into the collision spheres of a collisionable object.
@@ -286,6 +293,20 @@ void RelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3
     VectorInverseTransform(out.t, root->world, obj->world.t);
     MatrixProductWithTranspose(out.m, obj->world.m, root->world.m);
     TransformPointInline(out.t, &tr.m[0][0], out.t);       // in place: r == v (the header form is alias-safe)
+    MatrixProduct(out.m, out.m, tr.m);
+}
+
+// RelativeTransform as CollidePair has it in place (P7: the original's copies there sum the rows of the point
+// transform in the reverse order, ColXformR).
+static __forceinline void ColRelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3D &tr)
+{
+    if (obj == root) {
+        out = tr;
+        return;
+    }
+    VectorInverseTransform(out.t, root->world, obj->world.t);
+    MatrixProductWithTranspose(out.m, obj->world.m, root->world.m);
+    ColXformR(out.t, &tr.m[0][0], out.t);
     MatrixProduct(out.m, out.m, tr.m);
 }
 
@@ -612,12 +633,12 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
             for (int i = 0; i < ma->m_n18; i++) {
                 CSphereZone *s1 = &((CSphereZone *)ma->m_pAll)[i];
                 float p1[3];
-                ColXformS(p1, &ta.m[0][0], s1->m_vCenter);
+                ColXformA(p1, &ta.m[0][0], s1->m_vCenter);
                 VectorInverseTransform(p1, oa->world, p1);
                 for (int j = 0; j < mb->m_n18; j++) {
                     CSphereZone *s2 = &((CSphereZone *)mb->m_pAll)[j];
                     float p2[3];
-                    ColXformS(p2, &tb.m[0][0], s2->m_vCenter);
+                    ColXformL(p2, &tb.m[0][0], s2->m_vCenter);
                     VectorInverseTransform(p2, oa->world, p2);
                     float u = SweptSphere(s1->m_vCenter, p1, s2->m_vCenter, p2, &rel.m[0][0]);
                     if (u < t) {
@@ -630,13 +651,13 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
             if (t < 1.0f && t < best) {
                 best = t;
                 float p[3];
-                ColXformS(p, &ta.m[0][0], sa->GetCenter());
-                ColXformS(hit->m_vPointA, &oa->world.m[0][0], sa->GetCenter());
+                ColXformA(p, &ta.m[0][0], sa->GetCenter());
+                ColXformU(hit->m_vPointA, &oa->world.m[0][0], sa->GetCenter());
                 hit->m_vPointA[0] = (hit->m_vPointA[0] - p[0]) * t + p[0];
                 hit->m_vPointA[1] = (hit->m_vPointA[1] - p[1]) * t + p[1];
                 hit->m_vPointA[2] = (hit->m_vPointA[2] - p[2]) * t + p[2];
-                ColXformS(p, &tb.m[0][0], sb->GetCenter());
-                ColXformS(hit->m_vPointB, &ob->world.m[0][0], sb->GetCenter());
+                ColXformA(p, &tb.m[0][0], sb->GetCenter());
+                TransformPointInline(hit->m_vPointB, &ob->world.m[0][0], sb->GetCenter());
                 hit->m_vPointB[0] = (hit->m_vPointB[0] - p[0]) * t + p[0];
                 hit->m_vPointB[1] = (hit->m_vPointB[1] - p[1]) * t + p[1];
                 hit->m_vPointB[2] = (hit->m_vPointB[2] - p[2]) * t + p[2];

@@ -1134,9 +1134,17 @@ fix ("GetDefBezierTangents arg 2: original 0x1, new 0x2"); the unchanged build P
 (class ArgCount) cover the name parser, the deferred cleanup, p6's partial cleanup, the LTCG cap, varargs,
 the CRT prototypes and the opt-out.
 
-Two further emucheck additions, requested by package p3 the same day:
-- String literals by content (Translator.literal_to_new, EMUCHECK_LITERALS=0 turns it off).
-- The opt-in x87 value multiset (--fpx).
+Further emucheck fixes the same day, found by the review packages:
+- p4: an import's convention and return type are now taken from the decorated name after `imp:DLL!`.
+  Before, every import counted as an undecorated cdecl name. A float import's stub then left no st0, and a
+  thiscall import's `this` was never compared. Kernel imports only system DLLs (undecorated names), so the
+  Kernel evidence was not affected; plugin evidence was. The new `callee_kinds()` also gives st0 to CRT
+  `double` functions such as atof. `--ret-of` / `--code` now match the DLL part in any case.
+- p3: string literals translate by content (Translator.literal_to_new; EMUCHECK_LITERALS=0 turns it off).
+  p3 also asked for the opt-in x87 value multiset (`--fpx`); p6 refined it so compare operands are keyed
+  by value and each pair is unordered.
+- p5: code pointers read from image data, such as vftable slots, compare by target identity
+  (code_value_key).
 
 ### 14.3 Re-run of the Kernel FUNC-EQ evidence with the fixed tool
 EMUFIX_RERUN_RESULTS

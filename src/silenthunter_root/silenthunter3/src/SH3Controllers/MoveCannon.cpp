@@ -170,9 +170,9 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
         if (t > -1.5707963f) {
             if (!(t < 1.5707963f))
                 t = 1.5707963f;
-            m_f74 = t;
         } else
-            m_f74 = -1.5707963f;
+            t = -1.5707963f;
+        m_f74 = t;
         return 1;
     }
     case (int)0xCE48E004:   // the sight is reset (and run once) while this controller stops

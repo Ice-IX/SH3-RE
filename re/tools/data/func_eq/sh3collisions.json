@@ -1,0 +1,176 @@
+{
+ "100018f0": {
+  "evidence": [
+   "emucheck 2026-11-21: 64 cases (seed 1, P6 cases6.py: 4 hand-made runs x 53/24-bit), 64 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?GetArmor@CArmorInfo@@QAEMHH@Z"
+ },
+ "100019f0": {
+  "evidence": [
+   "emucheck 2026-11-21: 800 cases (seed 1, P6 cases6.py: 50 hand-made runs x 53/24-bit), 800 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?CreateDamage@ColisionableObject@@QAEXPAUsObject@@PAUCZoneState@@PAM@Z"
+ },
+ "10001ad0": {
+  "evidence": [
+   "emucheck 2026-11-21: 384 cases (seed 1, P6 cases6.py: 24 hand-made runs x 53/24-bit), 384 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Message@CSinkSweep@@UAEHHII@Z"
+ },
+ "10001c80": {
+  "evidence": [
+   "emucheck 2026-11-21: 528 cases (seed 1, P6 cases6.py: 33 hand-made runs x 53/24-bit), 528 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?CanBreak@ColisionableObject@@QAE_NPAUsRuntimeInstance@@PAMM@Z"
+ },
+ "10001da0": {
+  "evidence": [
+   "emucheck 2026-11-21: 496 cases (seed 1, P6 cases6.py: 31 hand-made runs x 53/24-bit), 496 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?FindHalves@ColisionableObject@@QAE_NXZ"
+ },
+ "10001e70": {
+  "evidence": [
+   "emucheck 2026-11-21: 1280 cases (seed 1, P6 cases6.py: 80 hand-made runs x 53/24-bit), 1280 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Break@ColisionableObject@@QAEXPAM@Z"
+ },
+ "100024f0": {
+  "evidence": [
+   "emucheck 2026-11-21: 32 cases (seed 1, P6 cases6.py: 2 hand-made runs x 53/24-bit), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?ComputeCenter@ColisionableObject@@QAEXXZ"
+ },
+ "10002a10": {
+  "evidence": [
+   "emucheck 2026-11-21: 128 cases (seed 1, P6 cases6.py: 8 hand-made runs x 53/24-bit), 128 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?GetInterface@ColisionableObject@@UAEPAXIG@Z"
+ },
+ "10002a60": {
+  "evidence": [
+   "emucheck 2026-11-21: 160 cases (seed 1, P6 cases6.py: 10 hand-made runs x 53/24-bit), 160 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Message@ColisionableObject@@UAEHHII@Z"
+ },
+ "10002bd0": {
+  "evidence": [
+   "emucheck 2026-11-21: 1936 cases (seed 1, P6 cases6.py: 121 hand-made runs x 53/24-bit), 1936 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?ZoneDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@PAUSRayHit@@PAUsObject@@H@Z"
+ },
+ "10002e70": {
+  "evidence": [
+   "emucheck 2026-11-21: 416 cases (seed 1, P6 cases6.py: 26 hand-made runs x 53/24-bit), 416 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?CrashDamage@ColisionableObject@@QAEMPAUsObject@@M@Z"
+ },
+ "10003230": {
+  "evidence": [
+   "emucheck 2026-11-21: 128 cases (seed 1, P6 cases6.py: 8 hand-made runs x 53/24-bit), 128 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?AddBreak@ColisionableObject@@QAEXPAM@Z"
+ },
+ "10005bd0": {
+  "evidence": [
+   "emucheck 2026-11-21: 144 cases (seed 1, P6 cases6.py: 9 hand-made runs x 53/24-bit), 144 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Message@DamageEffects@@UAEHHII@Z"
+ },
+ "10005c70": {
+  "evidence": [
+   "emucheck 2026-11-21: 192 cases (seed 1, P6 cases6.py: 12 hand-made runs x 53/24-bit), 192 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?GetInterface@DamageEffects@@UAEPAXIG@Z"
+ },
+ "10005e60": {
+  "evidence": [
+   "emucheck 2026-11-21: 336 cases (seed 1, P6 cases6.py: 21 hand-made runs x 53/24-bit), 336 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?OnReceive@CDamageMessage@@UAE_NPAVIMessenger@MsgNet@@@Z"
+ },
+ "10005ff0": {
+  "evidence": [
+   "emucheck 2026-11-21: 64 cases (seed 1, P6 cases6.py: 4 hand-made runs x 53/24-bit), 64 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??0DamageEffects@@QAE@PAPAUsRuntimeInstance@@IH@Z"
+ },
+ "10006170": {
+  "evidence": [
+   "emucheck 2026-11-21: 32 cases (seed 2, P6 cases6.py: 2 hand-made runs x 53/24-bit), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??0DamageEffects@@QAE@AAV0@@Z"
+ },
+ "10006480": {
+  "evidence": [
+   "emucheck 2026-11-21: 704 cases (seed 1, P6 cases6.py: 44 hand-made runs x 53/24-bit), 704 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?StartEffect@DamageEffects@@QAEXPAUCZoneState@@PAM@Z"
+ },
+ "100066c0": {
+  "evidence": [
+   "emucheck 2026-11-21: 800 cases (seed 1, P6 cases6.py: 50 hand-made runs x 53/24-bit), 800 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?HandleMessage@DamageEffects@@UAE_NPAVIBaseObject@MsgNet@@@Z"
+ },
+ "10007090": {
+  "evidence": [
+   "emucheck 2026-11-21: 16 cases (seed 1, P6 cases6.py: 1 hand-made runs x 53/24-bit), 16 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??0CZoneState@@QAE@XZ"
+ },
+ "10007120": {
+  "evidence": [
+   "emucheck 2026-11-21: 256 cases (seed 1, P6 cases6.py: 16 hand-made runs x 53/24-bit), 256 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?SetDamage@CZoneState@@UAEMM_NHM@Z"
+ },
+ "10007370": {
+  "evidence": [
+   "emucheck 2026-11-21: 48 cases (seed 3, P6 cases6.py: 3 hand-made runs x 53/24-bit), 48 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?BoxCorner@@YAXPAM00@Z"
+ },
+ "10007610": {
+  "evidence": [
+   "emucheck 2026-11-21: 1024 cases (seed 1, P6 cases6.py: 64 hand-made runs x 53/24-bit), 1024 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Update@CZoneState@@QAEXMPAM@Z"
+ },
+ "10007970": {
+  "evidence": [
+   "emucheck 2026-11-21: 320 cases (seed 1, P6 cases6.py: 20 hand-made runs x 53/24-bit), 320 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??1CZoneState@@QAE@XZ"
+ },
+ "10008880": {
+  "evidence": [
+   "emucheck 2026-11-21: 144 cases (seed 1, P6 cases6.py: 9 hand-made runs x 53/24-bit), 144 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Message@CObjectRemains@@UAEHHII@Z"
+ },
+ "10008fd0": {
+  "evidence": [
+   "emucheck 2026-11-21: 32 cases (seed 1, P6 cases6.py: 2 hand-made runs x 53/24-bit), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?CreateInstance@RestrictMovementClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+ },
+ "10013360": {
+  "evidence": [
+   "emucheck 2026-11-21: 96 cases (seed 1, P6 cases6.py: 6 hand-made runs x 53/24-bit), 96 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?RayBoxExit@@YAMPAM00M0@Z"
+ },
+ "100135c0": {
+  "evidence": [
+   "emucheck 2026-11-21: 48 cases (seed 3, P6 cases6.py: 3 hand-made runs x 53/24-bit), 48 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?GetRange@CCellGrid@@QAEXPAUsObject@@PAH111@Z"
+ },
+ "10013880": {
+  "evidence": [
+   "emucheck 2026-11-21: 272 cases (seed 1, P6 cases6.py: 17 hand-made runs x 53/24-bit), 272 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?RemoveObject@CCellGrid@@QAEXPAUsObject@@@Z"
+ }
+}

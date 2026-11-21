@@ -53,17 +53,14 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      //
     v[1] = p2[1] - p1[1];
     v[2] = p2[2] - p1[2];
     TransformPoint(c, tr, s2);
-    float ax = c[0] - s1[0];        // P7: the three differences first, then the moves (the original spills
-    float ay = c[1] - s1[1];        // the third one: float-rounded at 53-bit precision)
-    float az = c[2] - s1[2];
-    ax -= v[0];
-    ay -= v[1];
-    az -= v[2];
-    float b = ax * v[0] + ay * v[1] + az * v[2];
+    float ax = c[0] - s1[0] - v[0]; // (P7: the original spills c[2] - s1[2] to the frame before subtracting
+    float ay = c[1] - s1[1] - v[1]; // v[2]: at 53-bit precision az differs in the last bit; a documented
+    float az = c[2] - s1[2] - v[2]; // precision exception, docs/dll-rebuild/P7.md)
+    float b = (az * v[2] + ay * v[1]) + ax * v[0];     // (the original's groupings, also below)
     // P7: the NaN-aware compare forms of the original, and the radius sum as a float of its own (r)
     if (!(b >= 0.0f)) {
-        float cc = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - r * r;
-        float aa = ax * ax + ay * ay + az * az;
+        float cc = (v[2] * v[2] + v[0] * v[0]) + v[1] * v[1] - r * r;
+        float aa = (az * az + ay * ay) + ax * ax;
         if (!(aa + b <= 0.0f) || !(b + b + aa + cc >= 0.0f)) {
             float disc = b * b - aa * cc;
             if (!(disc < 0.0f))

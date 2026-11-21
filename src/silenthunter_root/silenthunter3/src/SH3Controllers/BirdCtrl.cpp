@@ -217,7 +217,7 @@ climb:
         VecCopy(v, b.dir);
         Normalize(d, h);
         VecCopy(h, d);
-        float c = v[0] * d[0] + d[1] * v[1] + v[2] * d[2];
+        float c = v[2] * d[2] + d[1] * v[1]; c = c + v[0] * d[0];    // (z + y) + x, as the original
         if (c > 0.7f) {
             c -= 0.7f;
             b.speed += c * 0.005f;

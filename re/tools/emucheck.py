@@ -1445,7 +1445,9 @@ def argc_summary(stats=None):
 # both are counted, not failed.  Writable image data whose name is not credible on both sides (data_key)
 # is compared by content (a multiset of (width, value)), and such content on one side only fails.
 # Values: equal per location; in the images image pointers by name + offset, pointers to a function by its
-# identity, other code pointers as "code"; outside the images raw (both sides start from the same bytes).
+# identity (code_value_key: an import thunk as its import, the original's function also by its signature;
+# vftable slots, p5 2026-11-21), other code pointers as "code"; outside the images raw (both sides start
+# from the same bytes).
 # A value unknown at hook time (the page was mapped by that very access) matches anything.
 # EMUCHECK_READS=0 turns the check off.
 READS = os.environ.get('EMUCHECK_READS', '1') != '0'
