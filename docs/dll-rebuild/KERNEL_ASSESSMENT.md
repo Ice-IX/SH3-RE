@@ -703,9 +703,22 @@ fixed one. **No other instance found.**
 `re/experiments/kread/reverify.sh OUT` runs every evidence run behind the 71 entries with
 `EMUCHECK_READS=1`: K1 (emucheck / k1emu, seeds 1 and 7 and 24-bit precision, 300 cases each, Action with
 its followed helper), K2 (`k2emu/cases.py all`: 431 layouts; the sLight ctor), K3 (`k3emu/evidence.py`, 34
-runs), K4 (`k4emu/cases.sh`), K5 (`test_texmgr_emu.py`, 5,500 call-tree cases, also with
+runs), K4 (`k4emu/cases.sh`), K5 (`test_texmgr_emu.py`, 6,100 call-tree cases, also with
 `TEXMGR_EMU_FLAGS=1`; the plain runs of the sTexture ctor and GetPixels) and kfinal's flag runs
-(`kbool/runs.sh`). Result on build 3: RESULT_PLACEHOLDER
+(`kbool/runs.sh`). Result on build 3 (= build 2 plus the coordinator's InitRenderStates fix), **every run
+PASS with reads compared**: K1 59 runs, K2 432, K3 34, K4 86 (cases.sh), K5 the two call-tree sweeps (2 x 6,100
+cases) and the sTexture ctor run, kfinal 59 flag runs. GetPixels' plain emucheck run (40 generated cases, a
+secondary run beside its 600 + 600 call-tree cases, which PASS with reads) takes about two hours with or
+without reads (unicorn's mem_map over thousands of lazily generated pages) and now ends with 8 cases timed
+out and 32 faulted **identically on both sides** (0 different, no case returned, so the summary says FAIL:
+it tests nothing; the same with reads off, so it is not the read check; K5 had recorded 35 equal with an
+older emucheck). GetPixels' FUNC-EQ rests on the call-tree cases and K5's reading, as before. Read-comparison
+counters: 0 width-tolerated and 0 one-sided constants in every run; the only failures seen while bringing
+the check up were the two harness artefacts above (unnamed / shifted statics, the out-of-range light slot),
+both fixed in the tool, not in the source. **No further behaviour difference was found**: the 71 entries
+stay FUNC-EQ (each got a "kread 2026-11-21" evidence line in `re/tools/data/func_eq/kernel.json`;
+InitRenderStates' line records the fix), none went back to DIFF. ltcgmatch over the ten /GL TUs (private
+report directory) after the fix: 503/574 MATCH, unchanged; MATCH + FUNC-EQ 574/574.
 
 ### 10.6 Build 3 and checks
 
