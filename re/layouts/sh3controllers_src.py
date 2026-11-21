@@ -14,8 +14,8 @@ standing for the dead callers of the 65 phantom imports of the Rich header (Impo
 65).  The real split of the phantoms over the DLLs is unsolved (tools/cb_phsearch.py); this layout
 makes the same choice as the hybrid: all 65 are MSVCP71 imports with the FITTED names of
 layouts/sh3controllers_phantoms.json.  SC_Phantoms also carries the `.reloc` ballast (FITTED, a
-dead-code relocation stand-in, not recovered): one unreferenced rdata COMDAT with RELOC_BALLAST (403
-since the rsw pass, 402 before) DIR32 relocations, standing for the relocations of the original's
+dead-code relocation stand-in, not recovered): one unreferenced rdata COMDAT with RELOC_BALLAST (382
+since the P5 review, 403 since the rsw pass, 402 before) DIR32 relocations, standing for the relocations of the original's
 discarded COMDATs; the count gives the original's .reloc VirtualSize 0x3184 and file size (without
 it .reloc is 0x2e60, one page short).  SCSRC_BALLAST overrides the count.
 Libraries in import descriptor order (layouts/sh3controllers.py LIBS).  The export directory's
@@ -61,7 +61,7 @@ LIBS = [
 PHANTOMS = json.load(open(os.path.join(HERE, 'sh3controllers_phantoms.json')))
 # .reloc reserve (FITTED): DIR32 relocations of the original's discarded COMDATs (dead code) that the
 # compiled objects do not bring themselves, tuned to the original's .reloc size (the hybrid's 757)
-RELOC_BALLAST = int(os.environ.get('SCSRC_BALLAST', '403'))   # 403 (rsw pass, 2026-11-10: one compiled relocation fewer); 402 (rb pass)
+RELOC_BALLAST = int(os.environ.get('SCSRC_BALLAST', '382'))   # 382 (P5 functional review, 2026-11-21: the fixed functions carry 21 more compiled relocations); 403 (rsw pass, 2026-11-10: one compiled relocation fewer); 402 (rb pass)
 TUS = sorted((f for f in os.listdir(SRC) if f.lower().endswith('.cpp')), key=str.lower)
 
 

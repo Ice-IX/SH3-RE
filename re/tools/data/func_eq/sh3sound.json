@@ -6,9 +6,15 @@
   ],
   "symbol": "?Init@SdAirplane@@QAEXXZ"
  },
+ "100013e0": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 240 runs, 240 cases, 240 equal, 0 different"
+  ],
+  "symbol": "?Action@SdAirplane@@UAEXM@Z"
+ },
  "10002330": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ambient.py, hand-made inputs, x87 0x027f/0x007f): 240 runs, 240 cases, 240 equal, 0 different"
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ambient.py, hand-made inputs, x87 0x027f/0x007f): 96 runs, 96 cases, 96 equal, 0 different"
   ],
   "symbol": "?Action@SdAmbient@@UAEXM@Z"
  },
@@ -41,7 +47,8 @@
  },
  "10009250": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sonar.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 120 cases, 120 equal, 0 different"
+   "review 2026-11-21 P2: the same beam set-up (cos / sin of the beam once, the bearing direction rotated by the boat's matrix and normalised), the same target walk and volume formulas (the earlier NaN logic fixes of sh3sound.md: 'vol < w', 'vol >= best', the near-volume spelling); ours keeps the direction in a register across the same-TU RotateVector, which cl knows preserves it (registers / frame slots otherwise). Evidence: snd_sonar.py, 61 hand-made worlds x 2 precisions (6 SonarTargets each at near / < 100 / < range / beyond range distances, in and out of the beam, without object / without sound; m_fCos 0 / set; m_bOn; environments 1 / 3 / 4; gain 1 / 0.5; the empty list; half of the runs with a real Normalize as code, RotateVector run for real), hand-made sound vftables (SetVolume pops 4): all equal, 18 of 18 jcc both ways.",
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sonar.py, hand-made inputs, x87 0x027f/0x007f): 122 runs, 122 cases, 122 equal, 0 different"
   ],
   "symbol": "?Action@SonarCtl@@UAEXM@Z"
  }

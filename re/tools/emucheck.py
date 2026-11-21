@@ -315,19 +315,31 @@ def sdk_import_pops():
     return _SDK_POPS
 
 
+def _extent_of(side, va):
+    """Bytes from va to the next name of `side` (at most 0x10000; 4 when it is the last)."""
+    nx = side.pe.next_named(va)
+    return min(nx - va, 0x10000) if nx is not None else 4
+
+
 def pair_statics(orig, new, image):
     """Name the original's unnamed data that MATCH functions refer to by the name of ours at the same
     operand ('st_<orig va>' on both sides when ours is unnamed too): byte-identical functions have their
     relocated operands at the same offsets.  Returns the number of pairs."""
     import progress
     pairs = {}
+    count = {}
+    for va_, ns_ in new.pe.names.items():
+        for n_ in ns_:
+            count[n_] = count.get(n_, 0) + 1
     for p, rep in progress.select_reports(image):
         for f in rep['functions']:
             if f.get('status') != 'MATCH' or not f.get('size'):
                 continue
             ova = int(f['address'], 16)
+            # (a name our map has more than once, such as the TU-local dynamic initialisers _$E2, is no
+            # binding: SH3Controllers' Caustics _$E2 was compared with AimCannon's, p5 2026-11-21)
             nva = next((new.by_name[n] for n in [f.get('symbol')] + list(f.get('aliases') or [])
-                        if n and n in new.by_name), None)
+                        if n and n in new.by_name and count.get(n, 0) == 1), None)
             if nva is None:
                 continue
             for off in range(f['size'] - 3):
@@ -335,10 +347,33 @@ def pair_statics(orig, new, image):
                     a, b = orig.pe.u32(ova + off), new.pe.u32(nva + off)
                     if a is not None and b is not None and not orig.pe.is_code(a) and not new.pe.is_code(b):
                         pairs.setdefault(a, b)
+    # p5 (2026-11-21, SH3Controllers Caustics::Action): never pair a static with an INTERIOR offset of another
+    # symbol.  The original's 0x1001f290 (g_CausticsClass+0x1c, CausticsClass::m_pData) was paired with our
+    # g_AimCannonClass, and a read of it then compared as a read of g_AimCannonClass+0.  An original address
+    # inside the extent (our symbol's size: up to our next name) of a symbol whose start is known on the
+    # original's side (an existing name of ours, or another pair to a named start of ours) is left to the
+    # name + offset translation; an address of ours claimed by several original addresses is not paired.
+    starts = {}
+    for va, ns in orig.pe.names.items():
+        for nm in ns:
+            if nm in new.by_name and not new.pe.is_code(new.by_name[nm]) and not orig.pe.is_code(va):
+                starts[va] = max(starts.get(va, 0), _extent_of(new, new.by_name[nm]))
+    for a, b in pairs.items():
+        if new.pe.names.get(b):
+            starts[a] = max(starts.get(a, 0), _extent_of(new, b))
+    sk = sorted(starts)
+    claims = {}
+    for a, b in pairs.items():
+        claims.setdefault(b, set()).add(a)
     n = 0
     for a, b in sorted(pairs.items()):
         if a in orig.pe.names:
             continue
+        i = bisect.bisect_left(sk, a) - 1
+        if i >= 0 and a < sk[i] + starts[sk[i]]:
+            continue                # interior of a known symbol: name + offset
+        if len(claims[b]) > 1:
+            continue                # ambiguous
         names = new.pe.names.get(b)
         name = sorted(names)[0] if names else 'st_%08x' % a
         if not names:
@@ -868,7 +903,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     if READS:
         install_read_hooks(uc, state)
     if FPX:             # --fpx / EMUCHECK_FPX=1: the x87 value multiset
-        install_fpx_hooks(uc, side, [(fn_va, fn_end)] + list(FOLLOW_RANGES.get(side.label, ())), state)
+        install_fpx_hooks(uc, side, [(fn_va, fn_end)] + list(FOLLOW_RANGES.get(side.label, ())), state,
+                          map_page=lambda uc_, a, n: on_unmapped(uc_, U.UC_MEM_READ_UNMAPPED, a, n, 0, None))
     # only code outside the function is intercepted (no Python callback per instruction inside it)
     uc.hook_add(U.UC_HOOK_CODE, on_code, None, 1, fn_va - 1)
     uc.hook_add(U.UC_HOOK_CODE, on_code, None, fn_end, 0xffffffff)
@@ -1268,8 +1304,10 @@ def arg_count(side, uc, callee_va, names, conv, pop, pop_known, ret_addr, opts=N
 # (fcom* / fucom* / ficom* / fcomi* / ftst: st0 and the other operand: a register's 80-bit value, a memory
 # operand's bytes, 0 for ftst; the pair unordered, as `fcom a, b` and the reversed `fcom b, a` compare the
 # same values) executed by the function under test and its --follow callees, a MULTISET per case, and
-# compare() fails on a difference ("fp multiset").  Order and frame layout do not matter; a spill on one side
-# only does (an extra stored value), which is why the check is opt-in (FPX_STATS counts the runs).
+# compare() fails on a difference ("fp multiset").  Order and frame layout do not matter; a spill or a
+# duplicate store on one side only does (an extra stored value), and so does x87 code a harness runs through
+# its own follow mechanism (k1emu --follow-new, k3emu --follow: not hooked), so the check is opt-in: measured
+# on the Kernel evidence it FAILs 7 proven-equal K1 / K3 functions that way (KERNEL_ASSESSMENT.md 14.3).
 FPX = os.environ.get('EMUCHECK_FPX', '0') == '1'
 _FPX_SITES = {}
 
@@ -1346,7 +1384,9 @@ def _fpx_order(x):
     return (0, x, '') if not isinstance(x, str) else (1, 0, x)
 
 
-def install_fpx_hooks(uc, side, ranges, state):
+def install_fpx_hooks(uc, side, ranges, state, map_page=None):
+    """map_page(uc, addr, size): maps lazily generated memory (emulate's on_unmapped), for compare operands
+    on pages not touched yet."""
     import unicorn as U
     from unicorn import x86_const as X
     vals = state.setdefault('fpx', [])
@@ -1375,10 +1415,21 @@ def install_fpx_hooks(uc, side, ranges, state):
                 ea += uc_.reg_read(getattr(X, 'UC_X86_REG_' + base.upper()))
             if index:
                 ea += scale * uc_.reg_read(getattr(X, 'UC_X86_REG_' + index.upper()))
+            ea &= 0xffffffff
             try:
-                b = fpx_value(bytes(uc_.mem_read(ea & 0xffffffff, n)), m.startswith('fi'))
+                raw = bytes(uc_.mem_read(ea, n))
             except Exception:
-                b = 'unreadable'
+                # (p6: a generated page the compare itself maps first: the hook runs before the access, so
+                # map it now with the same deterministic content as on_unmapped would; one side had it mapped
+                # by an earlier access and the other not, which gave false 'unreadable' pairs)
+                raw = None
+                if map_page is not None:
+                    try:
+                        map_page(uc_, ea, n)
+                        raw = bytes(uc_.mem_read(ea, n))
+                    except Exception:
+                        raw = None
+            b = fpx_value(raw, m.startswith('fi')) if raw is not None else 'unreadable'
         elif m == 'ftst':
             b = fpx_value(0)
         else:
@@ -1815,7 +1866,8 @@ class Translator:
         so name + offset lands elsewhere and sprintf / GetPrivateProfileString arguments failed falsely).
         The NUL-terminated printable bytes at va (2 or more) are looked up in our read-only data: the
         name + offset translation `hit` when it holds the same bytes, else the first WHOLE literal with them
-        (preceded by a NUL, else 4-aligned and preceded by a non-text byte; not the tail of a longer string).
+        (preceded by a NUL, else 4-aligned and preceded by a non-text byte, else 4-aligned at all: the tail
+        of a longer string only when nothing better exists).
         None when va is no string or ours has none."""
         cache = self.__dict__.setdefault('_lits', {})
         if va in cache:
@@ -1834,8 +1886,11 @@ class Translator:
                     while i >= 0:
                         cands.append(i)
                         i = data.find(s, i + 1)
+                    # (a literal right after binary data whose last byte is printable, e.g. SimData's
+                    # "EditorParams" after the double 100.0 (last byte '@'), p3: the 4-aligned occurrence)
                     best = [c for c in cands if c == 0 or data[c - 1] == 0] or \
-                        [c for c in cands if (sec[1] + c) % 4 == 0 and not (32 <= data[c - 1] < 127)]
+                        [c for c in cands if (sec[1] + c) % 4 == 0 and not (32 <= data[c - 1] < 127)] or \
+                        [c for c in cands if (sec[1] + c) % 4 == 0]
                     if best:
                         res = sec[1] + best[0]
                         break

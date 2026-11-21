@@ -1147,4 +1147,31 @@ Further emucheck fixes the same day, found by the review packages:
   (code_value_key).
 
 ### 14.3 Re-run of the Kernel FUNC-EQ evidence with the fixed tool
-EMUFIX_RERUN_RESULTS
+The re-run used one tool version for all runs, with every fix above. Build: a fresh `build_dll.py kernel`
+(check PASS). Memory reads were compared. Results:
+- kcompose/cases.sh: 16 / 16 PASS.
+- kmsaa/cases.sh: 35 / 35 PASS.
+- kread/reverify.sh: K1 59 / 59; K2 430 layouts, 0 failed, plus the sLight ctor run PASS; K3 evidence.py
+  34 / 34; K4 cases.sh 86 / 86; K5 both test_texmgr_emu sweeps and the sTexture ctor run equal; kbool/runs.sh
+  59 / 59. GetPixels' plain 40-case run was stopped again (section 13.5). It is reverify's only failing block.
+
+The new counting now compares about 875,000 call arguments in these runs that the old tool did not (calls
+sized by name; K1's ComputeValue -> GetDefBezierTangents among them). **No new difference was found in
+Kernel; no source change.**
+
+Calls still reported as args unknown fall into three groups:
+- indirect calls into generated memory (unmodelled vtables);
+- calls into image data reached through generated pointers (harness artefacts of the K4 layouts);
+- LTCG register-argument callees whose scan stopped early (InitRenderStates, DrawBatch,
+  SetPointSpriteStates). K4 compares their register arguments with `--callregs`.
+
+`--fpx` measured on the same evidence (EMUCHECK_FPX=1) gives no false positives in kcompose 16 / 16 or K2.
+It does give false positives in K1 (10004950, 10005310 and 10005ab0, including its kbool --zeromask runs)
+and in 4 of the 34 K3 runs (1000eba0, 1000f7d0 x2, 10010020). Every one of those differences is "fp
+multiset" only, in functions proven equal otherwise. They come from:
+- a spill or duplicate store on one side (ours stores one value with both `fst` and `fstp`);
+- x87 code run by a harness's own follow mechanism (k1emu --follow-new, k3emu --follow), which the --fpx
+  hooks do not see while the other side has the code inline.
+
+So `--fpx` stays opt-in: a package that uses it classifies its store differences. The K4 / kmsaa fork
+(emucheck_k4.py) has no --fpx.

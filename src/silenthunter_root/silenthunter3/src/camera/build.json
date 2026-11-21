@@ -10,8 +10,7 @@
   "CAMERAMANAGER_EXPORTS",
   "KERNEL_DEFER_OPERATORS",
   "KERNEL_PLAIN_SMATERIAL_CTOR",
-  "KERNEL_INLINE_AUTOPOINTER_COPY",
-  "TRUNTIME_ACCEPT_EXPR"
+  "KERNEL_INLINE_AUTOPOINTER_COPY"
  ],
  "includes": [
   "e:\\ubi_projects\\silenthunter_root\\silenthunter3\\src\\utils"

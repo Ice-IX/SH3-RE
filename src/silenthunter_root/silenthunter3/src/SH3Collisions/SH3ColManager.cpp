@@ -367,19 +367,19 @@ int RayHit(sObject *obj, unsigned int flags, CZoneState **zone, float *normal)
 {
     int res = -1;
     int res2 = -1;
-    sRayTracingParams &r = sObject::rtp;
+    // (P7: sObject::rtp named at each use, as the original reads its import slot only on the paths using it)
     if (obj->visible && (!obj->geometry || (obj->geometry->ID[0] && obj->geometry->ID[1]))) {
         float org[3], dir[3];
-        org[0] = r.org[0] - obj->world.t[0];
-        org[1] = r.org[1] - obj->world.t[1];
-        org[2] = r.org[2] - obj->world.t[2];
+        org[0] = sObject::rtp.org[0] - obj->world.t[0];
+        org[1] = sObject::rtp.org[1] - obj->world.t[1];
+        org[2] = sObject::rtp.org[2] - obj->world.t[2];
         VectorInverseRotate(org, obj->world.m, org);
-        VectorInverseRotate(dir, obj->world.m, r.dir);
+        VectorInverseRotate(dir, obj->world.m, sObject::rtp.dir);
         sGeometry *geom = obj->geometry;
         if (geom && geom->faceIndices) {
-            res = geom->RayIntersect(org, dir, r.tmin, &r.tmax, (flags & 4) != 0);
+            res = geom->RayIntersect(org, dir, sObject::rtp.tmin, &sObject::rtp.tmax, (flags & 4) != 0);
             if (res >= 0) {
-                r.hit = obj;
+                sObject::rtp.hit = obj;
                 *zone = 0;
                 float *plane = (float *)obj->geometry->faces + res * 4;
                 normal[0] = plane[0];
@@ -392,8 +392,8 @@ int RayHit(sObject *obj, unsigned int flags, CZoneState **zone, float *normal)
             CZonesCtrl *zc = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
             CZonesMesh *mesh;
             CZone *z;
-            if (zc && (mesh = zc->m_pMesh) != 0 && (z = mesh->RayIntersect(org, dir, &r.tmax, 0, normal, 0)) != 0) {
-                r.hit = obj;
+            if (zc && (mesh = zc->m_pMesh) != 0 && (z = mesh->RayIntersect(org, dir, &sObject::rtp.tmax, 0, normal, 0)) != 0) {
+                sObject::rtp.hit = obj;
                 if (z->m_nShape == 0)
                     *zone = &zc->m_pStates[(CSphereZone *)z - mesh->m_pSpheres];
                 else if (z->m_nShape == 1)
@@ -486,7 +486,8 @@ sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, flo
                 found = false;
                 for (int b = 0; b < mesh->m_nBoxes; b++) {
                     ClampToBox(lp, mesh->m_pBoxes[b].m_vMin, cp);
-                    float e = (lp[0] - cp[0]) * (lp[0] - cp[0]) + (lp[1] - cp[1]) * (lp[1] - cp[1]) + (lp[2] - cp[2]) * (lp[2] - cp[2]);
+                    float e = ((lp[2] - cp[2]) * (lp[2] - cp[2]) + (lp[1] - cp[1]) * (lp[1] - cp[1]))
+                        + (lp[0] - cp[0]) * (lp[0] - cp[0]);    // P7: the original's grouping (24-bit: 1 ulp)
                     if (e < best * best) {
                         *(unsigned int *)&best = (*(unsigned int *)&e >> 1) + 0x1FBC4B00;
                         found = true;

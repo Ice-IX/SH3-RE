@@ -254,7 +254,7 @@ void SHSound::Action(float dt)
                 s->Reset();
             }
         }
-        bool music = g_pSoundIni ? g_pSoundIni->GetPrivateProfileYesNo("SOUND", "Music", true) : true;
+        bool music = g_pSoundIni && g_pSoundIni->GetPrivateProfileYesNo("SOUND", "Music", true);   // no ini: off (original)
         sController *m = (sController *)sRuntimeClass::Create("Music", 0, (unsigned int)m_pOwner, 0);
         if (m)
             m->Reset();

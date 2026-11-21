@@ -1015,13 +1015,13 @@ void Nutation(double T, double *dpsi, double *deps)
 // FUNCTION: ENVSIM 0x100078b0
 void HorizontalCoords(double T, float lon, float lat, double ra, double dec, float *az, float *alt)
 {
+    double T2 = T * T;      // P4b: T^2 once (the original's stored temporary)
     double gmst = GreenwichSiderealTime(DeltaT(T) * 3.168808781402895e-10 + T);
-    double dpsi, deps;
-    Nutation(T, &dpsi, &deps);
-    double ce = cos(((T * T) * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - (T * T) * 1.638889e-07)
-                     + cos((125.04452f - T * 1934.1362f) * ENV_DEGD) * 0.00256) * ENV_DEGD + deps);
-    double H = (ce * dpsi + gmst + lon) - ra;
-    double cH = cos(H);
+    double dpsi, deps; Nutation(T, &dpsi, &deps);
+    double e0 = T2 * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - T2 * 1.638889e-07);     // P4b: summed first
+    double ce = cos((e0 + cos((125.04452f - T * 1934.1362f) * ENV_DEGD) * 0.00256) * ENV_DEGD + deps);
+    double lst = ce * dpsi + gmst;      // P4b: the original adds gmst before lon
+    double H = (lst + lon) - ra; double cH = cos(H);
     double cl = cos(lat);
     double sl = sin(lat);
     float a = (float)atan2(sin(H), sl * cH - tan(dec) * cl);
