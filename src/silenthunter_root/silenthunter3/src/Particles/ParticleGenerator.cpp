@@ -672,7 +672,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
         p->frameDir = d->m_Forward ? 1 : -1;
         p->frame = d->m_StartFrame - p->frameDir;
         p->frameTime = 1.0f;
-        p->spin = (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value) * 0.017453292f * g->m_SpinScale;
+        p->spin = g->m_SpinScale * (0.017453292f * (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value));   // P4: the original's product order (x87 24-bit)
         p->timer = 0;
         p->randTime = Random(d->m_RandomInterval[0], d->m_RandomInterval[1]);
         p->fall = 0;
@@ -699,25 +699,25 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
         float wc = d->m_WindCoef;
         float ic;
         if (d->m_LocalMovement) {
-            ic = d->m_InertiaCoef;
-            v[0] += wc * g->m_LocalWindTotal[0];
+            ic = d->m_InertiaCoef;   // P4: the double partial sums stay unrounded on the x87 stack, as in the original
+            double a0 = v[0] + wc * g->m_LocalWindTotal[0];
             v[1] += wc * g->m_LocalWindTotal[1];
             v[2] += wc * g->m_LocalWindTotal[2];
-            v[0] += ic * g->m_LocalVelocity[0];
-            v[1] += ic * g->m_LocalVelocity[1];
+            a0 += ic * g->m_LocalVelocity[0];
+            double b1 = v[1] + ic * g->m_LocalVelocity[1];
             v[2] += ic * g->m_LocalVelocity[2];
             float *up = ((sObject *)g->target)->world.m[1];
             ic = -fall;
-            v[0] += ic * up[0];
-            v[1] += ic * up[1];
+            v[0] = ic * up[0] + a0;
+            v[1] = ic * up[1] + b1;
             v[2] += ic * up[2];
         } else {
             ic = d->m_InertiaCoef;
-            v[0] += wc * g->m_WorldWind[0];
+            double a0 = v[0] + wc * g->m_WorldWind[0];
             v[1] += wc * g->m_WorldWind[1];
             v[2] += wc * g->m_WorldWind[2];
-            v[0] += ic * g->m_Velocity[0];
-            v[1] += ic * g->m_Velocity[1] - fall;
+            v[0] = ic * g->m_Velocity[0] + a0;
+            volatile float v1 = v[1]; v[1] = v1 + ic * g->m_Velocity[1] - fall;   // P4: (v + ic * vel) - fall with v rounded to float, the original's order
             v[2] += ic * g->m_Velocity[2];
         }
         p->xf.t[0] += v[0] * dt;
@@ -729,10 +729,10 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             float s = Random(d->m_Dispersion[0], d->m_Dispersion[1]) * g->m_VelocityScale;
             float rz = Random(-s, s);
             float ry = Random(-s, s);
-            float rx = Random(-s, s); float kick[3] = { rx, ry, rz };   // the original copies {rx, ry, rz} to a vector (rx rounded to float in it)
-            p->dir[0] += kick[0];
-            p->dir[1] += kick[1];
-            p->dir[2] += kick[2];
+            volatile float rx = Random(-s, s);   // FUNC device (P4): the original rounds rx to float in memory before the add
+            p->dir[0] += rx;
+            p->dir[1] += ry;
+            p->dir[2] += rz;
             if (d->m_Renormalize)
                 FastNormalize(p->dir, p->dir);
         }

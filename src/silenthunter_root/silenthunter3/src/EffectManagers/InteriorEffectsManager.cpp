@@ -25,7 +25,8 @@ class ISoundCtl : public sController
 public:
     char  _pad_0x40[0x202];
     bool  m_bLoop;              // +0x242
-    virtual void Enable(bool on, bool loop) = 0;    // [15]
+    virtual void Create(const char *name, bool reset) = 0;  // [14] (Sound.act SoundSourceCtl; not called here)
+    virtual void Enable(bool on, bool loop) = 0;    // [15] SoundSourceCtl::Play
 };
 
 static sObject *s_pPlaying;     // the root of the PlayEffect recursion

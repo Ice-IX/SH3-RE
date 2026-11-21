@@ -189,7 +189,7 @@ void CFreeMove::Action(float dt)
         TransformPoint(obj->local.t, &obj->local, d);
     FM_Copy(d, m_vRot);
     float r = m_fRotSpeed * 0.017453292f;
-    d[1] *= r; d[0] *= r; d[2] *= r;      // FITTED (cps): this order gives the original's x87 block (d[0] stored, d[1], d[2] kept)
+    d[0] *= r; d[1] *= r; d[2] *= r;      // d[0] with r still in st(0), d[1], d[2] with the stored r (the original's rounding)
     k = FM_MIN(FastInverse0(m_fRotInertia) * dt, 1.0f);
     FM_Lerp(m_vRotVel, d, k);
     FM_Mul(d, dt, m_vRotVel);

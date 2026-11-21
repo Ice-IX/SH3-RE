@@ -457,10 +457,10 @@ CZone *CZonesMesh::RayIntersect(float *org, float *dir, float *dist, float *poin
         float dy = c[1] - org[1];
         float dz = c[2] - org[2];
         float b = dx * dir[0] + dy * dir[1] + dz * dir[2];
-        if (b >= 0.0f) {
-            float d2 = dx * dx + dy * dy + dz * dz - b * b;
+        if (!(b < 0.0f)) {                  // (NaN-aware forms of the original: a NaN goes on)
+            float d2 = (dx * dx + dz * dz) + dy * dy - b * b;     // P7: the original's summation order
             float r2 = c[3] * c[3];
-            if (d2 <= r2) {
+            if (!(d2 > r2)) {
                 float t = b - (float)sqrt(r2 - d2);
                 if (t < *dist) {
                     *dist = t;
@@ -483,18 +483,19 @@ CZone *CZonesMesh::RayIntersect(float *org, float *dir, float *dist, float *poin
             else
                 continue;
             float t = (-(-plane) - org[k]) / dir[k];
-            if (t >= 0.0f) {
+            if (!(t < 0.0f)) {              // (a NaN t goes on, as in the original)
                 float u = t + 0.0001f;
                 float q[3];
                 q[0] = u * dir[0] + org[0];
                 q[1] = u * dir[1] + org[1];
                 q[2] = u * dir[2] + org[2];
-                if (box[0] <= q[0] && q[0] < box[3] && box[1] <= q[1] && q[1] < box[4]
-                    && box[2] <= q[2] && q[2] < box[5] && t < *dist) {
+                // P7: the faces are inclusive on both sides (q == max is inside), as in the original
+                if (q[0] >= box[0] && q[0] <= box[3] && q[1] >= box[1] && q[1] <= box[4]
+                    && q[2] >= box[2] && q[2] <= box[5] && t < *dist) {
                     *dist = t;
                     hit = &m_pBoxes[i];
                     if (normal) {
-                        normal[2] = normal[1] = normal[0] = 0;
+                        normal[0] = normal[1] = normal[2] = 0;
                         n[0] = 1.0f;
                     }
                 }

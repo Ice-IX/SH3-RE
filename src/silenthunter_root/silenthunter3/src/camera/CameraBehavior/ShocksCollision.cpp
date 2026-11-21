@@ -264,10 +264,10 @@ bool CMechShocksPendulum::OnExplosion(float *data)
             v[0] -= m_vLocal[0];
             v[1] -= m_vLocal[1];
             v[2] -= m_vLocal[2];
-            s *= FastInvSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-            v[0] *= s;
-            v[1] *= s;
-            v[2] *= s;
+            float k = s * FastInvSqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            v[0] *= k;
+            v[1] *= k;
+            v[2] *= k;
             m_vForce[0] += v[0];
             m_vForce[1] += v[1];
             m_vForce[2] += v[2];

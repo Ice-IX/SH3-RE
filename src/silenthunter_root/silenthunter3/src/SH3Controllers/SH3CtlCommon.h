@@ -47,7 +47,7 @@ struct WaveField
 class EffInstanceProp : public CInstanceProp
 {
 public:
-    EffInstanceProp(char *name, char *typeName, char *comment, void *offset, sRuntimeInstance **list,
+    __forceinline EffInstanceProp(char *name, char *typeName, char *comment, void *offset, sRuntimeInstance **list,
                     void (*resolved)(sRuntimeInstance *, sRuntimeInstance **), CRuntimeProp *child, CProperty *next)
         : CInstanceProp(name, typeName, comment, offset, list, resolved, child, next) {}
 };

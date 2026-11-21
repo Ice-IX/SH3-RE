@@ -267,6 +267,11 @@ class Side:
         return pop
 
 
+# emufix: the call-argument sizing of re/tools/emucheck.py (core.arg_count) needs these of a side
+for _m in ('site_argc', 'stack_args_read', 'exported', '_iat_pop'):
+    setattr(Side, _m, getattr(core.Side, _m))
+
+
 def known_symbols(image):
     """[(va, name)] of the build.json "known_symbols" of every project of `image`."""
     out = []
@@ -408,20 +413,27 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
                 return None
         elif side.in_image(callee_va):
             pop = side.callee_pop(callee_va)
-            known = pop is not None and pop > 0
+            known = pop is not None and (pop > 0 or conv in core._CALLEE_POP_CONV)
             pop = pop or 0
         else:
             pop = opts['pops'].get(callee_va, 0)
             known = callee_va in opts['pops']
-        if pop and known:
-            nargs, counted = pop // 4, True
-        else:
-            nargs, counted = cdecl_count(uc, ret_addr)
+        # emufix: the argument count by re/tools/emucheck.py's arg_count (callee pop, decorated name, CRT
+        # prototypes, cleanups; deferred-cleanup cdecl calls used to be recorded with no arguments)
+        nargs, counted, src = core.arg_count(side, uc, callee_va, names, conv, pop, known, ret_addr, opts)
+        if src in ('name', 'reads', 'partial') and side.label == 'original' and nargs and \
+                any(any(n.startswith(pre) for n in names) for pre, _r in ORIG_REGARG):
+            nargs -= 1          # k4 --orig-regarg: the original passes the first argument in a register
         a = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(nargs)]
-        rec = {'callee': ident, 'args': a, 'counted': counted}
+        rec = {'callee': ident, 'args': a, 'counted': counted, 'argsrc': src}
+        core.ARGSTATS[src] = core.ARGSTATS.get(src, 0) + 1
+        if not counted and core.ARGC:
+            rec['stack'] = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(NARGS)]
+            un = core.ARGSTATS.setdefault('unknown_names', {})
+            un[names[0]] = un.get(names[0], 0) + 1
         if opts.get('deref'):       # k4: the contents of stack objects passed by pointer
             rec['deref'] = {}
-            for j, v in enumerate(a):
+            for j, v in enumerate(rec.get('stack') or a):       # (emufix: args unknown: the stack window)
                 if STACK_LO <= v < STACK_HI - opts['deref']:
                     rec['deref'][j] = list(struct.unpack('<%dI' % (opts['deref'] // 4),
                                                          bytes(uc.mem_read(v, opts['deref']))))
@@ -660,22 +672,33 @@ def compare(t, ra, rb, ret_kind, ftol):
         if not x['callee'] & y['callee']:
             diffs.append('call %d: original %s, new %s' % (i, sorted(x['callee'])[0], sorted(y['callee'])[0]))
             break
-        n = len(x['args']) if x['counted'] and y['counted'] else min(len(x['args']), len(y['args']))
-        if x['counted'] and y['counted'] and len(x['args']) != len(y['args']):
-            diffs.append('call %d %s: %d vs %d arguments' % (i, sorted(x['callee'])[0], len(x['args']),
-                                                             len(y['args'])))
+        xa, ya = x['args'], y['args']
+        if x['counted'] != y['counted']:    # emufix: one side sized: the other's stack window, cut to that count
+            k = len(xa) if x['counted'] else len(ya)
+            win = (y if x['counted'] else x).get('stack')
+            if win is not None and len(win) < k:
+                diffs.append('call %d %s: %d arguments on one side, args unknown on the other' % (
+                    i, sorted(x['callee'])[0], k))
+            elif win is not None:
+                if x['counted']:
+                    ya = win[:k]
+                else:
+                    xa = win[:k]
+        n = min(len(xa), len(ya))
+        if x['counted'] and y['counted'] and len(xa) != len(ya):
+            diffs.append('call %d %s: %d vs %d arguments' % (i, sorted(x['callee'])[0], len(xa), len(ya)))
         for j in range(n):
-            u, w = t.value(t.orig, x['args'][j]), t.value(t.new, y['args'][j])
+            u, w = t.value(t.orig, xa[j]), t.value(t.new, ya[j])
             if u != w and not (isinstance(u, int) and isinstance(w, int) and eq(u, w)):
                 diffs.append('call %d %s arg %d: original 0x%08x, new 0x%08x' % (
-                    i, sorted(x['callee'])[0], j, x['args'][j], y['args'][j]))
-        for j in sorted(set(x.get('deref', {})) & set(y.get('deref', {}))):
+                    i, sorted(x['callee'])[0], j, xa[j], ya[j]))
+        for j in sorted(k_ for k_ in set(x.get('deref', {})) & set(y.get('deref', {})) if k_ < n):
             for q, (u, w) in enumerate(zip(x['deref'][j], y['deref'][j])):
                 u2, w2 = t.value(t.orig, u), t.value(t.new, w)
                 if u2 != w2 and not (isinstance(u2, int) and isinstance(w2, int) and eq(u2, w2)):
                     diffs.append('call %d %s *arg %d +%#x: original 0x%08x, new 0x%08x' % (
                         i, sorted(x['callee'])[0], j, 4 * q, u, w))
-        for j in sorted(set(x.get('deref', {})) ^ set(y.get('deref', {}))):
+        for j in sorted(k_ for k_ in set(x.get('deref', {})) ^ set(y.get('deref', {})) if k_ < n):
             diffs.append('call %d %s arg %d: a stack pointer on one side only' % (i, sorted(x['callee'])[0], j))
         for r in sorted(set(x.get('xregs', {})) & set(y.get('xregs', {}))):
             u, w = t.value(t.orig, x['xregs'][r]), t.value(t.new, y['xregs'][r])
@@ -757,6 +780,7 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
         t = Translator(orig, new)
         for k_ in core.READSTATS:       # kread
             core.READSTATS[k_] = 0
+        core.ARGSTATS.clear()           # emufix
         res = {'function': sym, 'original': '%08x' % ova, 'new': '%08x' % nva, 'status': status,
                'cases': cases, 'seed': seed, 'equal': 0, 'close': 0, 'timeout': 0, 'fault': 0, 'different': 0,
                'examples': []}
@@ -790,11 +814,13 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
                 res['equal'] += 1
         res['ok'] = res['different'] == 0 and (res['equal'] + res['close']) > 0
         res['reads'] = dict(core.READSTATS) if core.READS else None
+        res['call_args'] = dict(core.ARGSTATS, unknown_names=dict(core.ARGSTATS.get('unknown_names', {})),
+                                argc=core.ARGC)
         log('  %d cases: %d equal, %d equal within ftol %g, %d both timed out, %d both faulted, %d DIFFERENT'
-            ' -> %s  (original side: %d bytes written, %d calls in all cases; %s)' % (
+            ' -> %s  (original side: %d bytes written, %d calls in all cases; %s; %s, both sides)' % (
                 cases, res['equal'], res['close'], ftol, res['timeout'], res['fault'], res['different'],
                 'PASS' if res['ok'] else 'FAIL', res.get('bytes_written', 0), res.get('calls_seen', 0),
-                core.read_summary()))
+                core.read_summary(), core.argc_summary()))
         return res
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -809,7 +835,8 @@ def record(image, res, note):
                          '0 different%s' % (datetime.date.today().isoformat(), res['cases'], res['seed'],
                                             (', ' + note) if note else '', res['equal'], res['close'],
                                             res['timeout'], res['fault'],
-                                            '; memory reads compared' if res.get('reads') else ''))
+                                            ('; memory reads compared' if res.get('reads') else '') +
+                                            core._argc_note(res)))
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, indent=1, sort_keys=True)
         f.write('\n')

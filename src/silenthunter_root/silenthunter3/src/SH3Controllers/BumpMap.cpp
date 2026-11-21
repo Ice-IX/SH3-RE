@@ -209,7 +209,7 @@ void BumpMap::Action(float dt)
     }
     if (m_Params.m_f08 == 10.0f) {
         float a = m_Params.m_fVerAngle * 0.017453292f;
-        float cv = (float)cos(a);
+        volatile float cv = (float)cos(a);   // FITTED (function, P5): the original keeps cv as a float32 stack slot (rounded)
         m_Params.m_fVerAngle = (float)sin(a);
         float h = m_Params.m_fHrzAngle * 0.017453292f;
         m_Params.m_f08 = (float)sin(h) * cv;

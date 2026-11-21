@@ -308,10 +308,10 @@ void WatchMan::Turn(float dt)
 void WatchMan::Action(float dt)
 {
     if (!m_bActive || m_fLeft == m_fRight) {
-        if (m_fTarget <= 0.0f)
-            Turn(0.0f);
-        else
+        if (m_fTarget > 0.0f)
             Turn(dt);
+        else
+            Turn(0.0f);
         return;
     }
     sObject *o = (sObject *)target;
@@ -329,9 +329,9 @@ void WatchMan::Action(float dt)
             if (o->IsKindOf(9))
                 break;
             float x = m_Rest.t[0], y = m_Rest.t[1], z = m_Rest.t[2];
-            m_Rest.t[2] = l.m[2][1] * y + l.m[2][0] * x + l.m[2][2] * z + l.t[2];
-            m_Rest.t[0] = l.m[0][0] * x + l.m[0][2] * z + l.m[0][1] * y + l.t[0];
-            m_Rest.t[1] = l.m[1][0] * x + l.m[1][2] * z + l.m[1][1] * y + l.t[1];
+            float r0 = l.m[0][1] * y + l.m[0][2] * z, r1 = l.m[1][1] * y + l.m[1][2] * z, r2 = l.m[2][2] * z + l.m[2][0] * x;
+            r0 = r0 + l.m[0][0] * x + l.t[0]; r1 = r1 + l.m[1][0] * x + l.t[1]; r2 = r2 + l.m[2][1] * y + l.t[2];
+            m_Rest.t[2] = r2; m_Rest.t[0] = r0; m_Rest.t[1] = r1;
             MatrixProduct(m_Rest.m, m_Rest.m, l.m);
             l = o->local;
             WATCH_REF(this) = o;

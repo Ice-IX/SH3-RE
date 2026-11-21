@@ -298,12 +298,12 @@ CStaticObject::CStaticObject(CStaticObject &other) : Base(other)
     m_pGrid = 0;
 }
 
-// FUNCTION: SH3COLLISIONS 0x100143a0
 // The cell grid over the children of an object: each cell lists the children whose box covers it.
 // Grid layout: a 2D grid in the horizontal x/z plane (height is ignored) over the box of all
 // children.  Building uses a linked list per cell (SCellEntry, at most 6 entries per child); the
 // result is packed into m_pFaces as consecutive 0-terminated runs, and each cell keeps the index
 // of its run (-1 = empty cell).
+// FUNCTION: SH3COLLISIONS 0x100143a0
 CCellGrid::CCellGrid(sObject *obj, float cell)
 {
     m_fCell = cell;

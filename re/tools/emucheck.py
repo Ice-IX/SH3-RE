@@ -22,8 +22,14 @@ Inputs (the same for both sides, generated per case from --seed):
   * x87 control word 0x027f (MSVCRT's default, 53-bit precision); D3D's 24-bit mode: --fpcw 0x007f.
 Calls out of the function are not executed.  The callee is named (our map; the original's exports,
 reports, build.json known_symbols, import thunks, else by a masked 16-byte signature against our named
-functions) and recorded with its stack arguments (callee-pop count from its `ret n`, a cdecl count from
-the caller's `add esp, n` / `pop ecx` after the call), ecx for thiscall and ecx/edx for fastcall names.
+functions) and recorded with its stack arguments, ecx for thiscall and ecx/edx for fastcall names.  The
+argument count (emufix, 2026-11-21; "call argument counts" below, arg_count): the callee pop from its
+`ret n`; for a callee that pops nothing (cdecl) its decorated name, the VC7.1 CRT prototypes (memcpy ...),
+the caller's `add esp, n` / `pop ecx` after this call or after the image's other calls to it, the stack
+slots an LTCG-static callee reads; a call none of these can size is recorded as "args unknown" and named
+in the summary line ("call args sized: ... N UNKNOWN (...)"), never silently with no arguments (before,
+every cdecl call whose caller deferred the cleanup was).  EMUCHECK_ARGC=0: the old counting, for
+comparison runs.
 It returns a deterministic value (per call ordinal) in eax/edx, plus st0 when its decorated name returns
 float/double.  CRT helpers are emulated for real: __ftol2/_ftol, __chkstk/__alloca_probe,
 __security_check_cookie (no-op), floor, ceil and the _CIsqrt/_CIsin/_CIcos/_CItan/_CIatan/_CIatan2/
@@ -43,7 +49,9 @@ differ by at most REL relative (x87 precision of spills); such cases count as "c
 Limits (see docs/dll-rebuild/KERNEL_ASSESSMENT.md "Differential emulation"): callees are stubs, so only
 the function's own logic is compared (a callee inlined on one side only shows as a call-trace
 difference); D3D / COM / virtual calls are recorded traces only, their effects are not modelled; an
-indirect call's callee-pop count is unknown (0 assumed; --pop ADDR=N for a known one); LTCG custom
+indirect call's callee-pop count is unknown (0 assumed; --pop ADDR=N for a known one; its arguments are
+"args unknown" unless the caller cleans up right after it, and on one side only they are compared by the
+other side's count); LTCG custom
 register conventions of static callees are not recorded (only stack args, ecx/edx by name); stores to
 the stack are not compared (frame layout), nor are pointers into the stack (compared as "stack");
 aliasing between argument buffers is not generated; loops bounded by generated values may time out
@@ -77,7 +85,9 @@ How to use it for a review package: build the images (build_all_dlls.py OUT), th
 counts and indices stay in range, flags / small enums both values (bools: see KERNEL_ASSESSMENT.md 9.3:
 generic inputs make every bool true), hand-made objects (--mem / --set / --com) where the function walks
 structures, and --follow for helpers that must run (an LTCG-static callee).  A run that writes nothing and
-calls nothing tested little (read the summary line).  --record adds the evidence line to
+calls nothing tested little (read the summary line); calls listed as "UNKNOWN" there had their arguments
+compared at most by the other side's count: give an indirect target its pop (--pop ADDR=N, --com) or
+review those arguments side by side.  --record adds the evidence line to
 tools/data/func_eq/<IMAGE>.json once the run passes (FUNC-EQ needs a written review verdict as well).
 
 Exit status 0 when no case differs (and at least one case returned on both sides), 1 on a difference,
@@ -489,6 +499,112 @@ class Side:
         d = found[0] or found[1]
         return min(d, key=lambda n: (-d[n], n))
 
+    def stack_args_read(self, va):
+        """(dwords, complete) of the stack argument slots the image function at va reads (the highest
+        [esp + d] / [ebp + d] slot above its return address, + 1; lea of a slot counts), by a linear scan
+        that tracks the stack depth (push / pop / sub / add esp, mov ebp, esp, callee pops of direct and IAT
+        calls; forward branch targets inherit the depth at the branch).  complete is False when the scan met
+        an instruction whose effect on esp it cannot tell (an indirect call, mov esp ...): the count is then
+        only a lower bound.  An LTCG-static callee with register arguments reads no stack slot (its decorated
+        name over-counts: ComposeTransform's out-of-line copy takes eax / ecx / edx)."""
+        cache = self.__dict__.setdefault('_argreads', {})
+        if va in cache:
+            return cache[va]
+        import capstone
+        from capstone import x86 as CX
+        md = self.__dict__.get('_mdd')
+        if md is None:
+            md = self._mdd = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+            md.detail = True
+        end = min(self.extent(va), va + 0x4000)
+        code = self.pe.read(va, end - va) or b''
+        off, ebp_off = 0, None
+        targets = {}
+        top, complete = 0, True
+        for ins in md.disasm(code, va):
+            if ins.address in targets:
+                off, ebp_off = targets[ins.address]
+            elif off is None:
+                continue                        # unreachable by fall-through, no known branch here
+            m, ops = ins.mnemonic, ins.operands
+            for op in ops:
+                if op.type == CX.X86_OP_MEM and op.mem.index == 0:
+                    d = op.mem.disp
+                    slot = None
+                    if op.mem.base == CX.X86_REG_ESP:
+                        slot = d - off
+                    elif op.mem.base == CX.X86_REG_EBP and ebp_off is not None:
+                        slot = d - ebp_off
+                    if slot is not None and slot >= 4:
+                        top = max(top, (slot - 4) // 4 + 1)
+            reg0 = ops[0].reg if ops and ops[0].type == CX.X86_OP_REG else None
+            imm1 = ops[1].imm if len(ops) > 1 and ops[1].type == CX.X86_OP_IMM else None
+            if m == 'push':
+                off += 4
+            elif m == 'pop':
+                off -= 4
+                if reg0 == CX.X86_REG_EBP:
+                    ebp_off = None
+            elif reg0 == CX.X86_REG_ESP and m in ('sub', 'add') and imm1 is not None:
+                off += imm1 if m == 'sub' else -imm1
+            elif reg0 == CX.X86_REG_ESP and m == 'mov' and len(ops) > 1 and ops[1].type == CX.X86_OP_REG \
+                    and ops[1].reg == CX.X86_REG_EBP and ebp_off is not None:
+                off = ebp_off
+            elif reg0 == CX.X86_REG_ESP and m not in ('cmp', 'test'):
+                complete = False
+                break
+            elif reg0 == CX.X86_REG_EBP and m == 'mov' and len(ops) > 1 and ops[1].type == CX.X86_OP_REG \
+                    and ops[1].reg == CX.X86_REG_ESP:
+                ebp_off = off
+            elif reg0 == CX.X86_REG_EBP and m not in ('cmp', 'test', 'push'):
+                ebp_off = None
+            elif m == 'call':
+                pop = None
+                if ops and ops[0].type == CX.X86_OP_IMM:
+                    tgt = ops[0].imm & 0xffffffff
+                    pop = self.callee_pop(tgt) if self.in_image(tgt) else None
+                    if pop is not None and pop == 0 and self.pe.read(tgt, 2) == b'\xff\x25':
+                        pop = None              # an import thunk: the import's pop below
+                        tgt_slot = struct.unpack('<I', self.pe.read(tgt + 2, 4))[0]
+                        pop = self._iat_pop(tgt_slot)
+                elif ops and ops[0].type == CX.X86_OP_MEM and ops[0].mem.base == 0 and ops[0].mem.index == 0:
+                    pop = self._iat_pop(ops[0].mem.disp & 0xffffffff)
+                if pop is None:
+                    complete = False
+                    break
+                off -= pop
+            elif m in ('ret', 'jmp'):
+                if m == 'jmp' and ops and ops[0].type == CX.X86_OP_IMM:
+                    targets.setdefault(ops[0].imm & 0xffffffff, (off, ebp_off))
+                if m == 'jmp' and ops and ops[0].type == CX.X86_OP_MEM and ops[0].mem.index:
+                    continue                    # a switch: its cases follow at the same depth
+                off = None
+                continue
+            elif m.startswith('j') or m.startswith('loop'):
+                if ops and ops[0].type == CX.X86_OP_IMM:
+                    targets.setdefault(ops[0].imm & 0xffffffff, (off, ebp_off))
+            elif m == 'int3':
+                break
+        cache[va] = (top, complete)
+        return cache[va]
+
+    def exported(self, va):
+        ex = self.__dict__.get('_exported')
+        if ex is None:
+            ex = self._exported = {v for _o, v in self.pe.exports.values()}
+        return va in ex
+
+    def _iat_pop(self, slot):
+        """Callee-pop bytes of the import in IAT slot `slot` (0 for msvcr71 / cdecl), None if unknown."""
+        name = self.pe.iat.get(slot)
+        if name is None:
+            return None
+        if name.lower().startswith('msvcr'):
+            return 0
+        if name in IMPORT_POP:
+            return IMPORT_POP[name]
+        return import_pop(name)
+
 
 def known_symbols(image):
     """[(va, name)] of the build.json "known_symbols" of every project of `image`."""
@@ -662,7 +778,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
             rec['edx'] = uc.reg_read(R['edx'])
         if DEREF:       # --deref N: the first N bytes of every stack object passed by pointer
             rec['deref'] = {}
-            for j, v in enumerate(a):
+            for j, v in enumerate(rec.get('stack') or a):       # (args unknown: the stack window)
                 if STACK_LO <= v < STACK_HI - DEREF:
                     rec['deref'][j] = bytes(uc.mem_read(v, DEREF))
         state['calls'].append(rec)
@@ -1059,6 +1175,13 @@ def arg_count(side, uc, callee_va, names, conv, pop, pop_known, ret_addr, opts=N
             cands.append((cons, 'sites'))
         if cands:
             n, src = min(cands)
+            if len(cands) == 1 and src == 'name' and n and not side.exported(callee_va):
+                # no cleanup evidence: the name over-counts an LTCG callee with register arguments (only
+                # a function that is not exported can have them), so the count is capped by the stack
+                # slots the callee reads (stack_args_read)
+                rd, complete = side.stack_args_read(callee_va)
+                if rd < n:
+                    return (rd, True, 'reads') if complete else (rd, False, 'partial')
             return n, True, src
         if nm:
             return nm[0], False, 'varargs'
@@ -1534,7 +1657,7 @@ def compare(t, ra, rb, ret_kind, ftol):
                 if u != w:
                     diffs.append('call %d %s %s: original 0x%08x, new 0x%08x' % (
                         i, sorted(x['callee'])[0], r, x[r], y[r]))
-        for j in sorted(set(x.get('deref') or {}) | set(y.get('deref') or {})):     # --deref
+        for j in sorted(k_ for k_ in set(x.get('deref') or {}) | set(y.get('deref') or {}) if k_ < n):  # --deref
             if (x.get('deref') or {}).get(j) != (y.get('deref') or {}).get(j):
                 diffs.append('call %d %s arg %d: the stack object it points to differs' % (
                     i, sorted(x['callee'])[0], j))

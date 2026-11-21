@@ -1,0 +1,16 @@
+{
+ "100072b0": {
+  "evidence": [
+   "review 2026-11-21 P2: FIXED (P2): the rotation scale was written 'd[1] *= r; d[0] *= r; d[2] *= r' (a FITTED order for the x87 block); the original multiplies d[0] by r still in st(0) and d[1], d[2] by the stored float, so ours differed by 1 ulp in m_vAngles / the SetRotation arguments at 53-bit precision (14 of 60 cases). Now 'd[0] *= r; d[1] *= r; d[2] *= r' (natural order, the original's rounding; a few extra x87 moves). emucheck (reads compared, --pair-statics, import pops from our DLL builds) at 53- and 24-bit: 2 x 100 generic cases plus 5 variants x 2 precisions x 40 cases (GetTimeCompr returning its argument: the time-compression divide; Normalize returning 0; FindInterface returning 0: no height limiter; all three), all equal; 13 of 14 jcc both ways.",
+   "emucheck 2026-11-21: 100 cases (seed 1), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (144 calls args unknown: indirect:0x00000001 indirect:0x00000007 indirect:0x0000000f)"
+  ],
+  "symbol": "?Action@CFreeMove@@UAEXM@Z"
+ },
+ "1000a030": {
+  "evidence": [
+   "review 2026-11-21 P2: FIXED (P2): the original multiplies v[0] by the scale still in st(0) (fst [s]; fmul st(2)) and v[1], v[2] by the stored float; ours used the stored float for all three (a 1-ulp difference of m_vForce[0] at 53-bit precision, in 2-6 of 20 cases). Source now 'float k = s * FastInvSqrt(...); v[i] *= k' (the original's register use; only slot choices differ). emucheck at 53- and 24-bit, data[0xB] = 0, 5000, 10000, 20000, 6.5e5, 7e5 (the 7.0 clamp), 2e6, inf, NaN, -3e5, VectorInverseTransform stand-in (--code), 20 runs x 20 cases: all equal; the one one-sided jcc is the s != 0 test, dead (s >= 0.1 once data[0xB] > 10000).",
+   "emucheck 2026-11-21: 20 cases (seed 1, args k:0x20000000), 20 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?OnExplosion@CMechShocksPendulum@@UAE_NPAM@Z"
+ }
+}

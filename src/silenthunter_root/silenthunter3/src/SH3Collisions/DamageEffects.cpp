@@ -275,7 +275,7 @@ static int DamageLinked(sObject *obj, CZoneState *zone, void *ctx_)
         zone->SetDamage(1.0f, obj->world.t[0] < 0.0f, ctx->m_pZone->m_nType, 0);
         ctx->m_pCol->CreateDamage(obj, zone, 0);
     }
-    return 0;
+    return (int)zone;       // (non-zero: SweepZones goes on; as CheckZone)
 }
 
 // FUNCTION: SH3COLLISIONS 0x100052a0
@@ -504,8 +504,8 @@ void *DamageEffects::GetInterface(unsigned int iid, unsigned short role)
     if (iid == 0xDC4D7B64) {
         if (this)
             return static_cast<ISaveLoad *>(this);
-    } else if (iid == MSGNET_IMESSAGE_IID && role == 0 && this)
-        return static_cast<IMessage *>(this);
+    } else if (iid == MSGNET_IMESSAGE_IID && role == 0)
+        return static_cast<IMessage *>(static_cast<CDamageMessage *>(this));    // (null test of the message base)
     return 0;
 }
 
@@ -705,7 +705,7 @@ bool DamageEffects::HandleMessage(IBaseObject *sender)
         m_vDir[1] = *(float *)&msg->m_Pos.b;
         m_vDir[2] = *(float *)&msg->m_Pos.c;
         if (!Sink(m_vDir, m_pZones))
-            Trace(" NET: Object %s couldn't create collisionable", obj->name ? obj->name : "");
+            Trace(" NET: Object %s couldn't create collisionable", obj->name ? obj->name : "NULL");
         m_nState = 3;
         m_fFadeTime = RandomRange(20.0f, 30.0f);
         SetNetHierarchy(obj, false, m_bMaster);
@@ -722,7 +722,7 @@ bool DamageEffects::HandleMessage(IBaseObject *sender)
     case 0x52: {
         unsigned int i = ((CExplosionMessage *)sender)->m_nType;
         if ((int)i >= m_pZones->GetZoneCount()) {
-            Trace("NET: Invalid compartiment %d received by DamageEffects", i, obj->name ? obj->name : "");
+            Trace("NET: Invalid compartiment %d received by DamageEffects", i, obj->name ? obj->name : "NULL");
             return false;
         }
         CZoneState *z = &m_pZones->m_pStates[i];

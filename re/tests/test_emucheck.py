@@ -99,6 +99,44 @@ def make_array_as_pointer_copy(dll, bad):
     return fva + i
 
 
+CVFLOAT = '?ComputeValue@sFloatController@@UAE_NHM@Z'
+TANGENTS = '?GetDefBezierTangents@@YAMPAMHHH0@Z'
+
+
+def make_deferred_arg_copy(dll, bad):
+    """Copy OUR build `dll` (and its map) to `bad` with one argument of a deferred-cleanup cdecl call changed
+    (emufix, 2026-11-21): in sFloatController::ComputeValue the call
+        push 1 ; push eax ; push esi ; fstp [esp+0x28] ; call GetDefBezierTangents ; fld ... ; add esp, 0x14
+    (the stride argument 1; cl cleans the five arguments up three instructions later) gets `push 2`.
+    emucheck used to record such a call with no arguments (no `add esp` right after it).  Returns the
+    patched address."""
+    import struct
+    import check_dll
+    os.makedirs(os.path.dirname(bad), exist_ok=True)
+    shutil.copyfile(dll, bad)
+    shutil.copyfile(os.path.splitext(dll)[0] + '.map', os.path.splitext(bad)[0] + '.map')
+    img = check_dll.PE(dll)
+    names = dict((n, va) for va, n in check_dll.read_map(os.path.splitext(dll)[0] + '.map'))
+    fva, tgt = names[CVFLOAT], names[TANGENTS]
+    sec = img.section_of(fva)
+    code = img.read(fva, 0x400)
+    for i in range(len(code) - 5):
+        if code[i] == 0xe8 and fva + i + 5 + struct.unpack_from('<i', code, i + 1)[0] == tgt:
+            break
+    else:
+        raise AssertionError('ComputeValue: no call to GetDefBezierTangents (code changed?)')
+    if code[i + 5:i + 7] in (b'\x83\xc4', b'\x59\x59'):
+        raise AssertionError('ComputeValue: the call is cleaned up right after it (no longer deferred)')
+    j = code.rfind(b'\x6a\x01', max(0, i - 16), i)
+    if j < 0:
+        raise AssertionError('ComputeValue: no `push 1` (the stride) before the call')
+    data = bytearray(open(bad, 'rb').read())
+    data[sec[4] + fva + j - sec[1] + 1] = 2
+    with open(bad, 'wb') as f:
+        f.write(data)
+    return fva + j
+
+
 @unittest.skipUnless(HAVE_EMU and os.path.exists(LINK) and os.path.exists(_original()),
                      'unicorn/capstone, toolchain or original missing')
 class EmuCheck(unittest.TestCase):
@@ -185,6 +223,29 @@ class EmuCheck(unittest.TestCase):
         self.assertIn('-> FAIL', out, out[-2000:])
         self.assertIn('reads (', out)
         self.assertIn('by the new only', out)
+
+    def k1(self, dll, argc):
+        """K1's sFloatController::ComputeValue run (re/experiments/k1emu: hand-made controller and keys;
+        GetDefBezierTangents stubbed, as in the plain K1 runs) -> its output."""
+        k1emu = os.path.join(RE, 'experiments', 'k1emu', 'k1emu.py')
+        env = dict(os.environ, EMUCHECK_ARGC='1' if argc else '0')
+        p = subprocess.run([sys.executable, '-I', k1emu, '10004950', '--new', dll, '--cases', '20'],
+                           capture_output=True, text=True, env=env)
+        return p.stdout + p.stderr
+
+    def test_deferred_cleanup_args_differ(self):
+        """emufix: a cdecl call whose caller defers the stack cleanup used to be recorded with no arguments,
+        so a changed argument passed; the arguments are now sized from the callee's decorated name."""
+        bad = os.path.join(self.out, 'bad_argc', 'Kernel.dll')
+        make_deferred_arg_copy(self.dll, bad)
+        good = self.k1(self.dll, True)
+        self.assertIn('-> PASS', good, good[-2000:])
+        self.assertNotIn('UNKNOWN', good.splitlines()[-1])
+        blind = self.k1(bad, False)
+        self.assertIn('-> PASS', blind, blind[-2000:])        # the gap: the old counting passes
+        out = self.k1(bad, True)
+        self.assertIn('-> FAIL', out, out[-2000:])
+        self.assertIn(TANGENTS + ' arg 2', out)
 
 
 if __name__ == '__main__':

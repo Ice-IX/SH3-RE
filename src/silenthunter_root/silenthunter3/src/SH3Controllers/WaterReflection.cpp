@@ -135,14 +135,14 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         return true;
     sObject *obj = (sObject *)target;
     unsigned int pass = FLD(unsigned int, cam, 8);
-    float l2 = tr->t[0] * tr->t[0] + tr->t[1] * tr->t[1] + tr->t[2] * tr->t[2] + 1e-05f;
+    float l2 = tr->t[2] * tr->t[2] + tr->t[1] * tr->t[1]; l2 = l2 + tr->t[0] * tr->t[0] + 1e-05f;
     int bits = 0x5F3485BD - (*(int *)&l2 >> 1);
     float size = obj->geometry->radius * FLD(float, cam, 0xF0) * *(float *)&bits;
     if (!pass) {
-        if (!m_bVisible)
-            g_nWaterState = 0;
+        if (!m_bVisible)    // the first pass draws nothing while the object is out of sight
+            return false;
         if (size < m_fMinVisDim) {
-            g_nWaterState = 0;
+            //
             return false;
         }
     }
@@ -154,7 +154,7 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
         g_nWaterState |= 1;
     }
-    if (!(m_fClip < -20.0f) && m_fClip != -20.0f) {
+    if (m_fClip > -20.0f) {
         float planes[8];
         planes[2] = 0;
         planes[1] = 0;

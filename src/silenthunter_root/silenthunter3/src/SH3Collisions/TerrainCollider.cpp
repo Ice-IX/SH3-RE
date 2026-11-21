@@ -105,7 +105,7 @@ public:
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
     virtual void Action(float dt);
     virtual void Reset();
-
+    virtual ~CTerrainCollider() {}  // user-declared: ??_G 0x10014b60 resets both vptrs first
     bool Collide();
 };
 
