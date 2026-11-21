@@ -9,9 +9,14 @@ span several files), MSI databases are read with olefile, the setup launchers' p
                                                   CABINET resource
   msiextract.py isx EXE DEST [--only REGEX]       an InstallShield 9 web launcher (VCToolkitSetup.exe): the
                                                   files of its "InstallShield" overlay (the .msi inside)
+  msiextract.py sfxzip EXE DEST [--only REGEX]    a ZIP self-extractor (the WinZip SFX dx9asdk.exe of the
+                                                  DirectX 9.0a SDK): the ZIP archive behind its stub
   msiextract.py msi MSI DEST [--only REGEX]       an administrative image of an .msi, as `msiexec /a MSI
                                                   TARGETDIR=DEST` lays it out (source tree of the Directory
-                                                  table, long names); --only filters by the relative path
+                                                  table, long names); --only filters by the relative path.
+                                                  Files in cabinets (embedded or next to the .msi) and
+                                                  uncompressed files (an uncompressed source tree next to
+                                                  the .msi, e.g. the unpacked DirectX 9.0a SDK) both work
   msiextract.py tables MSI                        print the File / Directory / Media table sizes
 
 --only keeps the files whose path (relative to DEST, written with forward slashes) matches REGEX
@@ -280,6 +285,34 @@ def extract_isx(exe, dest, want=None):
     return out
 
 
+def extract_sfxzip(exe, dest, want=None):
+    """A ZIP self-extractor (e.g. the WinZip SFX dx9asdk.exe): the stub is a PE image, the archive follows
+    it (zipfile finds the central directory from the end and corrects the offsets).  Only stored and
+    deflated members are accepted; member names that would leave `dest` are refused."""
+    import zipfile
+    out = []
+    root = os.path.abspath(dest)
+    with zipfile.ZipFile(exe) as z:
+        for info in z.infolist():
+            nm = info.filename
+            if info.is_dir() or (want is not None and not want(nm)):
+                continue
+            if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                raise SystemExit('%s: %s: compression method %d not supported' % (exe, nm, info.compress_type))
+            path = os.path.abspath(os.path.join(root, *nm.split('/')))
+            if os.path.isabs(nm) or not path.startswith(root + os.sep):
+                raise SystemExit('%s: member name %r leaves the destination' % (exe, nm))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with z.open(info) as src, open(path, 'wb') as f:
+                while True:
+                    b = src.read(1 << 20)
+                    if not b:
+                        break
+                    f.write(b)
+            out.append((nm, path))
+    return out
+
+
 # ------------------------------------------------------------------ MSI databases
 
 def _decode_stream_name(name):
@@ -421,13 +454,38 @@ def admin_paths(msi):
 def extract_msi(path, dest, want=None):
     """The administrative image of `path` below `dest`: every file at its source-tree path (what
     `msiexec /a` writes, uncompressed), plus a copy of the .msi itself.  External cabinets are looked up
-    next to the .msi, embedded ones (#name) are read from the database's streams."""
+    next to the .msi, embedded ones (#name) are read from the database's streams.  An uncompressed file
+    (File.Attributes msidbFileAttributesNoncompressed 0x2000, or no msidbFileAttributesCompressed 0x4000
+    in a package whose summary Word Count lacks bit 1 = compressed) is copied from the same relative path
+    next to the .msi (an uncompressed source tree, long names; short-name sources are not supported)."""
     import shutil
     msi = Msi(path)
     paths, seq, media = admin_paths(msi)
     os.makedirs(dest, exist_ok=True)
     out = []
     wanted = {k for k, p in paths.items() if want is None or want(p)}
+    words = msi.ole.get_metadata().num_words or 0
+    attrs = {r['File']: r['Attributes'] or 0 for r in msi.table('File')}
+
+    def compressed(k):
+        a = attrs.get(k, 0)
+        if a & 0x2000:
+            return False
+        return bool(a & 0x4000) or bool(words & 2)
+    loose = sorted(k for k in wanted if not compressed(k))
+    if loose:
+        if words & 1:
+            raise SystemExit('%s: uncompressed short-name source trees are not supported' % path)
+        srcdir = os.path.dirname(os.path.abspath(path))
+        for k in loose:
+            src = os.path.join(srcdir, paths[k])
+            if not os.path.isfile(src):
+                raise SystemExit('%s: uncompressed file %s not found next to the .msi' % (path, paths[k]))
+            dst = os.path.join(dest, paths[k])
+            os.makedirs(os.path.dirname(dst) or '.', exist_ok=True)
+            shutil.copyfile(src, dst)
+            out.append((k, dst))
+        wanted -= set(loose)
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         for m in sorted(media, key=lambda r: r['DiskId']):
             cab = m.get('Cabinet')
@@ -466,7 +524,8 @@ def main(argv):
         return 0
     src, dest = argv[1], argv[2]
     fn = {'cab': lambda: extract_cab(src, dest, want), 'iexpress': lambda: extract_iexpress(src, dest, want),
-          'isx': lambda: extract_isx(src, dest, want), 'msi': lambda: extract_msi(src, dest, want)}[cmd]
+          'isx': lambda: extract_isx(src, dest, want), 'msi': lambda: extract_msi(src, dest, want),
+          'sfxzip': lambda: extract_sfxzip(src, dest, want)}[cmd]
     os.makedirs(dest, exist_ok=True)
     out = fn()
     print('%s: %d files -> %s' % (os.path.basename(src), len(out), dest))

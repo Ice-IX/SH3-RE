@@ -23,6 +23,14 @@ folder under their original names.
 | `PSDK-FULL.1.cab` ... `PSDK-FULL.13.cab` | Microsoft Platform SDK, February 2003, "full download" cabinet set (CoreSDK + Internet Explorer SDK) | 12 x 26,221,140 + 24,343,136 | see the table below | headers and import libraries (`common\include`, `common\Lib`), `RC.Exe` / `RcDll.Dll`, `cvtres.exe` 7.10.2240, IE SDK `Shlwapi.h` -> `psdk2003\` |
 | `setup.exe` | Microsoft .NET Framework SDK 1.1 (English, x86) | 111,366,152 | `ebcc8af65b21e7d736797a03b1fbf2fc7f929955cf57f6488c3f52e902d0f7dc` | the VC 7.1 `msvcrt.lib` and `oldnames.lib` -> `netsdk11\` |
 | Visual Studio .NET 2003 disc (mounted ISO or a copy of it) | Visual Studio .NET 2003 (VC 7.1) | - | `Vc7\atlmfc\lib\atls.lib`: `8b352ea9c19c64d158086b50041d604d8b0a20930c74feedfa5a2c831ba31bf4` | ATL 7.1: `Vc7\atlmfc\include\*` and `atls.lib` -> `vs2003\atlmfc\` |
+| `dx90asdk.exe` (only for `Kernel.dll`) | Microsoft DirectX 9.0a SDK (English; readme April 2003, its `d3dx9.lib` is the December 2002 D3DX) | 228,726,880 | `cc4a64f9b408270ddf32d990dea11a70c7cf038167da051ec14546efed056815` | the DirectX headers (`Include\`, 180 files: `d3d9.h`, `d3dx9*.h`, ...), `Lib\d3d9.lib` and `Lib\d3dx9.lib` (the static D3DX library the original `Kernel.dll` linked) -> `dxsdk_2003\` |
+
+The DirectX 9.0a SDK can also be given in two other forms, found by SHA-256 in the same way: the
+self-extractor inside the download, `dx9asdk.exe` (233,182,720 bytes, SHA-256
+`248e37cc0c25463e7ea2f85a58e72ea79a0b4dd63b3f54792e14ef20bdcd68d0`), or the SDK folder that it unpacks to,
+recognised by its `Microsoft DirectX 9.0 SDK.msi` (3,365,376 bytes, SHA-256
+`32c43dabe8f570f2226385ab429efb65f9e9a00a465a85bcc84af468a3d31d5e`; the files are read from beside it). It is
+needed only for `Kernel.dll`: without it, build with `-NoKernel` (and `-Mode vanilla` never needs it).
 
 PSDK cabinets (SHA-256):
 
@@ -53,14 +61,19 @@ Where these came from:
   ATL 7.1 headers and `atls.lib`, because `sh3.exe` links ATL's `atlbase` / `atlstr` members. The script
   copies those two items from the disc, which keeps its files uncompressed under
   `Program Files\Microsoft Visual Studio .NET 2003\Vc7\atlmfc`. Nothing on the disc is run.
-* The DirectX SDKs are **not** needed for `sh3.exe`; only the game's DLLs use them.
+* The **DirectX 9.0a SDK** (`dx90asdk.exe`) was a free download from Microsoft as well, and archived
+  copies circulate in the same way. It is needed only for `Kernel.dll`, not for `sh3.exe`. It must be
+  **9.0a**: `Kernel.dll` links its `d3dx9.lib` statically, and the 9.0 (December 2002), 9.0b (Summer 2003)
+  and later SDKs ship other D3DX code (re/docs/kernel.md, "DirectX SDK provenance"). The download is an
+  IExpress package around a WinZip self-extractor. The script reads both as data and runs neither.
 
 ### Python
 
 * **Python 3.8 or newer** for Windows (tested with 3.13), on PATH as `python`, or pass `-Python <path>`.
 * `pip install olefile pefile`. `olefile` reads the `.msi` databases during the setup and is not needed
-  with `-UseMsiexec` or `-SkipSetup`. `pefile` reads the icon out of your `sh3.exe` and is not needed
-  with `-NoIcon`.
+  with `-UseMsiexec` or `-SkipSetup`. `pefile` reads the icon out of your `sh3.exe` and the two
+  `Kernel.dll` files in the Kernel build's check. It is not needed with `-NoIcon` together with
+  `-NoKernel` (or `-Mode vanilla`).
 
 ### Game files
 
@@ -71,6 +84,11 @@ copies the icon out of the file's resources. The Steam and GWX copies give the e
 build has no icon: `.rsrc` then lacks the icon group (2,248 differing bytes plus 4 header bytes: the
 resource directory size and the `.rsrc` virtual size), and everything else is identical.
 
+The `Kernel.dll` build (all modes except `vanilla`, unless `-NoKernel`) also reads your original
+`Kernel.dll`, as data, for its interface check. By default that is the `Kernel.dll` next to `-GameExe`;
+`-KernelOriginal <file>` names another one. The Steam and GWX copies are the same file (SHA-256
+`db47476c...`); the script warns if yours differs.
+
 Everything else the link needs is committed as text under `re/tools/data/sh3exe_build/`: symbol names
 and numbers only, no game bytes. That covers the link order, the import libraries' export lists, the
 thunk list, the pull order and the alias names (see "How the build works").
@@ -79,7 +97,8 @@ thunk list, the pull order and the alias names (see "How the build works").
 
 About 0.5 GB for the downloads and 0.45 GB at the peak of the setup: the tooling folder ends at
 about 115 MB, and the unpacked PSDK / .NET SDK setup files (about 330 MB) are deleted afterwards. The
-build output takes about 30 MB.
+DirectX 9.0a SDK adds 0.23 GB of download and about 0.46 GB of staging files while it is unpacked (deleted
+afterwards); it leaves 13 MB in `dxsdk_2003\`. The build output takes about 30 MB.
 
 ### The drive letter E:
 
@@ -122,6 +141,9 @@ folder rule above is met.
   netsdk11\netfxsdk.msi
   vs2003\atlmfc\include\      ATL 7.1 / MFC 7.1 headers
   vs2003\atlmfc\lib\atls.lib
+  dxsdk_2003\Include\         DirectX 9.0a SDK headers (only for Kernel.dll)
+  dxsdk_2003\Lib\             d3d9.lib, d3dx9.lib
+  dxsdk_2003\Microsoft DirectX 9.0 SDK.msi   (only when unpacked from the SDK folder: the copy an administrative image keeps)
   t\                          cl's temporary folders during a build (removed if the script made it)
   edrive\ubi_projects         only without a drive E: (junction -> <clone>\src)
 ```
@@ -129,7 +151,11 @@ folder rule above is met.
 The folder names are the ones the build tools expect. `re/tools/toolpaths.py` reads the environment
 variables `SH3_TOOLS` (this folder), `SH3_ROOT` (the clone) and `SH3_UBI` (`E:\ubi_projects`), and the
 script sets all three. After the setup, the script checks every one of the 1,421 files the build uses
-against `re/tools/data/sh3exe_build/tools.sha256`.
+against `re/tools/data/sh3exe_build/tools.sha256`. When `Kernel.dll` is built, it also checks the 182
+DirectX SDK files against `re/tools/data/kernel_build/tools.sha256` (the Kernel build's other tools and
+libraries are in the first manifest). The whole `Include\` folder is taken, not only the headers the
+Kernel TUs include, because it comes first on the include path and so also shadows Platform SDK headers
+of the same name (`basetsd.h`, `multimon.h`).
 
 The setup lays out only these files. With `-UseMsiexec`, the three `.msi` databases are instead unpacked
 by Windows Installer as full administrative images (`msiexec /a <msi> /qb TARGETDIR=<dir>`): about
@@ -151,6 +177,30 @@ the steps below describe that build, which every other mode also runs first as i
 `-Mode vanilla` only. Once the toolchain is unpacked, later runs need only
 `build.cmd -SkipSetup -GameExe <your sh3.exe>`.
 
+| `-Mode` | builds | output folder (default) |
+|---|---|---|
+| `cp+mod` (default) | community patches + modernization `sh3.exe`, then `Kernel.dll` | `build\sh3exe_cp_mod\`: `sh3.exe`, `communitypatches.ini`, `Kernel.dll`, `Kernel.map` |
+| `cp` | community-patch `sh3.exe`, then `Kernel.dll` | `build\sh3exe_cp\`: the same files |
+| `mod` | modernization `sh3.exe`, then `Kernel.dll` | `build\sh3exe_mod\`: the same files |
+| `vanilla` | the byte-identical 1.4b `sh3.exe` only (no `Kernel.dll`) | `build\sh3exe\`: `sh3.exe`, `sh3.map` |
+
+**Kernel.dll.** In the modes `cp+mod`, `cp` and `mod`, after `sh3.exe` the script runs
+`re\tools\build_kernel.py <out>\kernel`, the functional build with multisample antialiasing and the
+TEMPORARY GWX collision layout device (see "Kernel.dll from source" below). It stops with an error if the
+build or the check against your original `Kernel.dll` fails. It then copies `Kernel.dll` and `Kernel.map`
+next to `sh3.exe` and prints the SHA-256, which differs per build because link writes the current time.
+`Kernel.map` turns a crash offset into a function name. `-NoKernel` skips this step, and then the
+DirectX SDK is not needed. `-NoGwxCollision` builds `Kernel.dll` without the collision layout
+(`--no-gwx-collision`). Our `Kernel.dll` imports `MSVCR71.dll` like the original, and the game folder ships
+that DLL, so nothing else has to be copied. **Install:** copy `sh3.exe`, `Kernel.dll` and
+`communitypatches.ini` into a **copy** of the game folder, after renaming the originals there (for example
+to `sh3.exe.orig` and `Kernel.dll.orig`): [dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md).
+
+A tooling folder unpacked before the Kernel build was added has no `dxsdk_2003\`. Then
+`build.cmd -SkipSetup -Installers <folder with dx90asdk.exe> ...` unpacks only the DirectX SDK into it.
+Without the SDK, a build that includes `Kernel.dll` stops with a message that names the download and the
+`-NoKernel` switch.
+
 The steps:
 
 1. **Setup.** The script verifies the installers by SHA-256. It then unpacks:
@@ -159,9 +209,13 @@ The steps:
    * `CoreSDK-x86.msi`, `IESDK-x86.msi` and their cabinets from the PSDK cabinet set;
    * `netfxsdk.msi` from the .NET SDK's IExpress package (its `CABINET` resource);
    * each `.msi` into its folder, as `msiexec /a` lays out an administrative image (`msiextract.py msi`:
-     cabinets are decompressed by Windows' own `cabinet.dll`).
+     cabinets are decompressed by Windows' own `cabinet.dll`);
+   * the DirectX 9.0a SDK, when `Kernel.dll` is built: `dx9asdk.exe` from the IExpress package
+     `dx90asdk.exe`, then `Include\` and `Lib\d3d9.lib` / `d3dx9.lib` from its ZIP archive
+     (`msiextract.py sfxzip`; neither program is run). From the SDK folder, the same files are copied by the
+     `.msi`'s file table (`msiextract.py msi`, which also handles such uncompressed packages).
 
-   Last, it copies ATL from the disc and checks the tooling folder against the manifest.
+   Last, it copies ATL from the disc and checks the tooling folder against the manifests.
 2. **Source path.** The script makes the junction or subst described above.
 3. **Build.** `re/tools/build_sh3exe.py <out>` compiles every TU exactly as `re/tools/sh3match.py` does,
    two at a time (`-Jobs`), and links. The build takes about 10 minutes.
@@ -180,6 +234,9 @@ Other switches:
 | `-Tools`, `-Out`, `-ClTmp` | Set the folders. |
 | `-NoIcon` | Build without the icon. |
 | `-NoRich` | Keep link's own Rich header (see "What to expect"). |
+| `-NoKernel` | `cp+mod` / `cp` / `mod`: do not build `Kernel.dll` (the DirectX SDK is then not needed). |
+| `-NoGwxCollision` | Build `Kernel.dll` without the TEMPORARY GWX collision layout device (`build_kernel.py --no-gwx-collision`). |
+| `-KernelOriginal FILE` | The original `Kernel.dll` the Kernel check compares with (default: next to `-GameExe`). |
 | `-UseMsiexec` | Unpack the `.msi` files with Windows Installer instead of the repository's reader. |
 | `-Jobs N` | Run N compiles in parallel. |
 
@@ -360,7 +417,10 @@ file the exe is the vanilla game. Not tested in the game yet.
 Kernel.dll is built from source alone and checked against your own original at the interface level
 (functionally identical, not byte-identical; [dll-rebuild/KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md)
 section 8). It needs the toolchain above plus the DirectX 9.0a SDK libraries in `dxsdk_2003\` of the
-tooling folder (`d3d9.lib`, `d3dx9.lib`, the include folder), and `pip install pefile`:
+tooling folder (`d3d9.lib`, `d3dx9.lib`, the include folder), and `pip install pefile`. `build.cmd` builds
+it after `sh3.exe` in the modes `cp+mod` / `cp` / `mod` (see "Usage": `<out>\kernel\`, with `Kernel.dll`
+and `Kernel.map` copied next to `sh3.exe`; `-NoKernel`, `-NoGwxCollision`, `-KernelOriginal`). By hand,
+with the environment set up as for `build_cp.py`:
 
 ```
 python re\tools\build_kernel.py OUT [--jobs N] [--audit]
@@ -371,13 +431,18 @@ python re\tools\emucheck.py SYMBOL --new OUT\Kernel.dll                         
 The build writes `OUT\Kernel.dll`, `Kernel.map`, `Kernel.lib` and `check.json`; exit 0 means linked with 0
 unresolved symbols and every check passed (exports and ordinals, imports, exported vftables slot by slot,
 exported data, sections, base). The original is looked for in `vanilla\steam\` (else `GWX\`) of the
-repository root, or `--original`. Functions sit at other addresses than in the original: with GWX's
-patched SH3Collisions.act the H.sie collision-damage fix then no longer applies (QUESTIONS.md Q4).
+repository root, or `--original` (`build.cmd` passes the one next to `-GameExe`, or `-KernelOriginal`).
+Functions sit at other addresses than in the original. By default a TEMPORARY layout device (an int3
+filler at the start of `.text`) puts `sObject::Action` where GWX's patched SH3Collisions.act expects it,
+so H.sie's collision-damage fix applies; `--no-gwx-collision` leaves it out and the fix then does not apply
+(QUESTIONS.md Q4, KERNEL_ASSESSMENT.md section 12).
 
-What it compiles: the ten game TUs with `/GL` exactly as `ltcgmatch.py` does, plus two plain (non-/GL)
-objects, `cServer\cServer.cpp` and `ActionOrder.cpp`, linked with `/LTCG`. The build defines
-`KERNEL_K1_ACTION_ORDER` for every TU (the recipe's `defines`): `sTransform3DController::Action` then calls
-`ActionOrder.cpp`, which keeps the original's floating-point summation order. The byte-matching tools
+What it compiles: the ten game TUs with `/GL` exactly as `ltcgmatch.py` does, plus three plain (non-/GL)
+objects, `cServer\cServer.cpp`, `ActionOrder.cpp` and `MultiSample.cpp`, linked with `/LTCG`. The build
+defines `KERNEL_K1_ACTION_ORDER` and `KERNEL_MSAA` for every TU (the recipe's `defines`):
+`sTransform3DController::Action` then calls `ActionOrder.cpp`, which keeps the original's floating-point
+summation order, and `MultiSample.cpp` adds the multisample-antialiasing hooks (two new exports,
+`SetMultiSampling` / `GetMultiSampling`). The byte-matching tools
 (`ltcgmatch.py`, the hybrid relink) compile without it. A build takes a few seconds; the TimeDateStamp
 differs per build, so the SHA-256 of `Kernel.dll` changes every time (compare with `check_dll.py`, not by
 hash). Every function is byte-identical to the original (MATCH) or recorded as functionally equal
@@ -408,6 +473,14 @@ re\tests\test_texmgr_emu.py`. How to try it in the game (on a copy of the game f
   `E:\ubi_projects\silenthunter_root` shows this clone's files.
 * **The hash differs from the reference**: this is expected after any source change. Otherwise, rerun
   with `-SkipSetup` after deleting `<out>\tus`, and compare with `build_sh3exe.py --diff`.
+* **"the DirectX 9.0a SDK is needed for Kernel.dll ..."** / **"... DirectX 9.0a SDK files missing or
+  different"**: put `dx90asdk.exe` into the `-Installers` folder (with `-SkipSetup`, pass `-Installers` as
+  well: only the SDK is then unpacked), or build without `Kernel.dll` (`-NoKernel`). A 9.0b, 9.0c or later
+  SDK does not work: the check is against the 9.0a files.
+* **"Kernel.dll's check needs your original Kernel.dll"**: `-GameExe` does not point into a game folder
+  that has `Kernel.dll`. Pass `-KernelOriginal <game folder>\Kernel.dll`.
+* **"Kernel.dll: the check against ... failed"**: `<out>\kernel\check.json` lists the failures. A
+  `Kernel.dll` other than the 1.4b one (the script warns about its hash) gives such failures.
 
 ## Tested / not tested
 
@@ -419,8 +492,14 @@ On the project machine:
   administrative images Windows Installer made of the same `.msi` files. The build from that folder
   equals the reference build.
 * The build stage, with both that tooling folder and the project's own, gave byte-identical results.
+* The DirectX 9.0a SDK step (2026-11-21), with the repository's reader, from each of its three forms
+  (`dx90asdk.exe`, `dx9asdk.exe`, the SDK folder's `.msi`) into an empty tooling folder: all 182 files
+  equal the project's own `dxsdk_2003\`. `build.cmd -SkipSetup` in the default mode then built
+  `sh3.exe`, `communitypatches.ini` and `Kernel.dll` (check PASS) into one output folder, and `-NoKernel`
+  built the exe alone.
 * Not tested:
-  * `-UseMsiexec`, because no installer may run on the project machine;
+  * `-UseMsiexec`, because no installer may run on the project machine (for the DirectX SDK it applies
+    only to the SDK-folder form);
   * the path where the script creates the `E:\ubi_projects` junction, and the `subst E:` path (that
     machine has the junction already);
   * `-AllowPathMismatch`;

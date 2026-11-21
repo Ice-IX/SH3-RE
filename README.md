@@ -46,7 +46,7 @@ The full list of what is implemented, what lives in the plugins and what is not 
 |---|---|---|
 | `main` | `build.cmd` (`re/tools/build_sh3exe.py`) | the byte-identical `sh3.exe` 1.4b (SHA-256 `9914dace...`, see [docs/BUILDING.md](docs/BUILDING.md)) |
 | `SH3-Community-Patches` | `re/tools/build_cp.py` | a community-patch `sh3.exe`: **not** byte-identical to any shipped exe |
-| `SH3-Modernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_cp.py --mode cp+mod`; `-Mode vanilla` = the byte-identical build) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)) |
+| `SH3-Modernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_cp.py --mode cp+mod`, then `re/tools/build_kernel.py`; `-Mode vanilla` = the byte-identical build) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)), and our `Kernel.dll` |
 
 All community-patch code is behind the build-time define `CP_ENABLED` (new code lives in its own folder,
 `src/silenthunter_root/silenthunter3/src/CommunityPatches/`; existing files only get hook calls). Built
@@ -65,25 +65,32 @@ Reports of what works and what does not are welcome.
 ### Quick start
 
 1. **Prerequisites:** the 2003 Microsoft toolchain, Python and your own game icon, exactly as for the
-   byte-identical build: [docs/BUILDING.md](docs/BUILDING.md). Run `build.cmd -SetupOnly ...` once to
-   unpack the toolchain (or a full `build.cmd` run), and make the icon with
-   `python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`. On `SH3-Modernization`, `build.cmd` runs the
-   community-patch + modernization build by default (`-Mode cp+mod`) and sets up its environment itself;
-   to run `build_cp.py` by hand, set up the `SH3_*` variables and the `E:\ubi_projects` path:
-   [docs/BUILDING.md, "Community-patch build"](docs/BUILDING.md#community-patch-build-branch-sh3-community-patches).
+   byte-identical build, plus the DirectX 9.0a SDK download (`dx90asdk.exe`) for our `Kernel.dll`:
+   [docs/BUILDING.md](docs/BUILDING.md). Run `build.cmd -SetupOnly ...` once to unpack the toolchain (or
+   a full `build.cmd` run). On `SH3-Modernization`, `build.cmd` runs the community-patch + modernization
+   build by default (`-Mode cp+mod`), then builds `Kernel.dll`, and sets up its environment itself.
 2. **Build:**
 
    ```
-   python re\tools\build_cp.py OUT --icon sh3.ico --jobs 2
-   python re\tools\check_cp_compat.py OUT
+   build.cmd -Installers D:\sh3-installers -VS2003 F:\ -GameExe "C:\Games\Silent Hunter III\sh3.exe"
+   build.cmd -SkipSetup -GameExe "C:\Games\Silent Hunter III\sh3.exe"        (later runs)
    ```
 
-   The result is `OUT\sh3.exe`, with `OUT\communitypatches.ini` (a copy of the shipped file) next to it.
-   It compiles every TU twice: once for the byte-identical reference build (which it checks), once with
-   the patches.
+   The result is in `build\sh3exe_cp_mod\`: `sh3.exe`, `communitypatches.ini` (a copy of the shipped
+   file), and our `Kernel.dll` with its `Kernel.map`. `Kernel.dll` is checked against the `Kernel.dll`
+   next to your `-GameExe` (or `-KernelOriginal <file>`). `-NoKernel` leaves `Kernel.dll` out, so the
+   DirectX SDK is not needed. `-NoGwxCollision` builds it without the temporary GWX collision layout.
+   The exe build compiles every TU twice: once for the byte-identical reference build (which it checks),
+   once with the patches. To run the scripts by hand (`re\tools\build_cp.py OUT --icon sh3.ico`,
+   `re\tools\check_cp_compat.py OUT`, `re\tools\build_kernel.py OUT`), set up the `SH3_*` variables and
+   the `E:\ubi_projects` path:
+   [docs/BUILDING.md, "Community-patch build"](docs/BUILDING.md#community-patch-build-branch-sh3-community-patches).
 3. **Install into a COPY of a GWX installation**, never into your only install:
    * copy the whole GWX game folder to a new folder;
-   * replace `sh3.exe` in the copy with `OUT\sh3.exe`, and put `communitypatches.ini` next to it;
+   * in the copy, rename the original `sh3.exe` and `Kernel.dll` (for example to `sh3.exe.orig` and
+     `Kernel.dll.orig`), then copy in our `sh3.exe`, `Kernel.dll` and `communitypatches.ini`. Our
+     `Kernel.dll` needs `MSVCR71.dll`, as the original does, and the game folder already has it
+     ([docs/dll-rebuild/KERNEL_TEST.md](docs/dll-rebuild/KERNEL_TEST.md));
    * keep GWX's plugins (`SH3Sim.act`, `EnvSim.act`, `CameraBehavior.act`, `SH3Collisions.act`,
      `SH3Sound.act`, `FileManager.dll`) and GWX's data files (the features' menu strings, menu items,
      sounds and units come from them);
@@ -184,7 +191,8 @@ are not in the repository (`.gitignore` is a whitelist).
 
 ### Toolchain (identified from Rich headers)
 cl 13.10.3077 + link 7.10.3077 (Visual C++ .NET 2003; the Visual C++ Toolkit 2003 1.01), PSDK Feb 2003
-headers/libs, VC7.1 `msvcrt.lib` from the .NET SDK 1.1, ATL 7.1 from Visual Studio .NET 2003. `build.cmd`
+headers/libs, VC7.1 `msvcrt.lib` from the .NET SDK 1.1, ATL 7.1 from Visual Studio .NET 2003; for
+`Kernel.dll` also the DirectX 9.0a SDK (its `d3dx9.lib` is the static D3DX the original linked). `build.cmd`
 unpacks them into one tooling folder ([docs/BUILDING.md](docs/BUILDING.md)). `sh3.dll` is StarForce's
 `protect.dll` (DRM; encrypted) and is out of scope.
 

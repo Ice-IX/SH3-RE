@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Build Silent Hunter III's sh3.exe from the reconstructed source (docs/BUILDING.md).
+  Build Silent Hunter III's sh3.exe (and, except -Mode vanilla, Kernel.dll) from the reconstructed source
+  (docs/BUILDING.md).
 
 .DESCRIPTION
   1. setup (skipped with -SkipSetup): finds the toolchain installers in -Installers by SHA-256, unpacks
@@ -15,8 +16,13 @@
      and checks the GWX-DLL compatibility (re\tools\check_cp_compat.py). It first builds the byte-identical
      sh3.exe as its reference. -Mode vanilla runs only re\tools\build_sh3exe.py: the byte-identical 1.4b
      sh3.exe, compared with the recorded reference hash.
+  4. Kernel.dll (-Mode cp+mod / cp / mod, unless -NoKernel): re\tools\build_kernel.py builds our Kernel.dll
+     (the functional build with MSAA and the TEMPORARY GWX collision layout) into <Out>\kernel, checks it
+     against your original Kernel.dll, and Kernel.dll / Kernel.map are copied next to sh3.exe. Needs the
+     DirectX 9.0a SDK (dxsdk_2003\ in the tooling folder, checked against re\tools\data\kernel_build\tools.sha256).
 
-.PARAMETER Installers   folder holding the downloads (searched recursively, matched by size and SHA-256)
+.PARAMETER Installers   folder holding the downloads (searched recursively, matched by size and SHA-256); with
+                        -SkipSetup only used to add the DirectX 9.0a SDK to a tooling folder that lacks it
 .PARAMETER VS2003       the Visual Studio .NET 2003 disc (mounted ISO / copy); only Vc7\atlmfc is used
 .PARAMETER Tools        the tooling folder (default: <repo>\tools)
 .PARAMETER Mode         what to build: cp+mod (default: community patches + modernization), cp (community
@@ -26,6 +32,11 @@
 .PARAMETER NoGwxCompat  cp / cp+mod: build without the TEMPORARY GWX-DLL compatibility layout (then GWX's
                         patched plugins must not be used; docs/community-patches/PLAN.md)
 .PARAMETER NoLaa        cp / mod / cp+mod: leave out the large-address-aware (4 GB) flag
+.PARAMETER NoKernel     cp / mod / cp+mod: do not build Kernel.dll (then the DirectX 9.0a SDK is not needed)
+.PARAMETER NoGwxCollision  Kernel.dll without the TEMPORARY GWX collision layout device (build_kernel.py
+                        --no-gwx-collision; GWX's SH3Collisions collision-damage fix then does not apply)
+.PARAMETER KernelOriginal  your original Kernel.dll, which the Kernel build's check compares with (default:
+                        Kernel.dll next to -GameExe, else <repo>\vanilla\steam\ or <repo>\GWX\)
 .PARAMETER GameExe      your own installed sh3.exe: only its icon is taken (the game's art is not in the repo)
 .PARAMETER NoIcon       build without the icon (sh3.exe then differs in .rsrc and its size fields)
 .PARAMETER SkipSetup    use an existing tooling folder as it is
@@ -47,6 +58,9 @@ param(
     [string]$Mode = 'cp+mod',
     [switch]$NoGwxCompat,
     [switch]$NoLaa,
+    [switch]$NoKernel,
+    [switch]$NoGwxCollision,
+    [string]$KernelOriginal,
     [string]$Installers,
     [string]$VS2003,
     [string]$Tools,
@@ -71,9 +85,12 @@ if (-not $Out) {
     else { $Out = Join-Path $Repo ('build\sh3exe_' + ($Mode -replace '\+', '_')) }
 }
 $Data = Join-Path $Repo 're\tools\data\sh3exe_build'
+$KData = Join-Path $Repo 're\tools\data\kernel_build'
 $MsiX = Join-Path $Repo 're\tools\msiextract.py'
 $Tools = [System.IO.Path]::GetFullPath($Tools)
 $Out = [System.IO.Path]::GetFullPath($Out)
+# Kernel.dll is built for the patched modes; -Mode vanilla stays the byte-identical sh3.exe alone
+$BuildKernel = ($Mode -ne 'vanilla') -and -not $NoKernel
 
 function Say($msg) { Write-Host "[build] $msg" }
 function Fail($msg) { Write-Host "[build] ERROR: $msg" -ForegroundColor Red; exit 1 }
@@ -106,6 +123,19 @@ for ($i = 1; $i -le 13; $i++) {
                      Size = $(if ($i -eq 13) { 24343136 } else { 26221140 }); Sha = $PsdkCabs[$i - 1] }
 }
 $AtlsSha = '8b352ea9c19c64d158086b50041d604d8b0a20930c74feedfa5a2c831ba31bf4'
+# the DirectX 9.0a SDK (Kernel.dll only): any one of these forms; the first one found is used.  The download
+# dx90asdk.exe is an IExpress package holding the WinZip self-extractor dx9asdk.exe, which holds the SDK
+# folder (an uncompressed .msi with its files beside it).  Only Include\ and Lib\d3d9.lib / d3dx9.lib are taken.
+$DxSdk = @(
+    @{ Id = 'dx90a'; Kind = 'iexpress'; Name = 'dx90asdk.exe (DirectX 9.0a SDK, the download)'; Size = 228726880;
+       Sha = 'cc4a64f9b408270ddf32d990dea11a70c7cf038167da051ec14546efed056815' },
+    @{ Id = 'dx9a'; Kind = 'sfxzip'; Name = 'dx9asdk.exe (DirectX 9.0a SDK, the self-extractor inside dx90asdk.exe)';
+       Size = 233182720; Sha = '248e37cc0c25463e7ea2f85a58e72ea79a0b4dd63b3f54792e14ef20bdcd68d0' },
+    @{ Id = 'dxmsi'; Kind = 'msi'; Name = 'Microsoft DirectX 9.0 SDK.msi (DirectX 9.0a SDK, unpacked: the SDK folder)';
+       Size = 3365376; Sha = '32c43dabe8f570f2226385ab429efb65f9e9a00a465a85bcc84af468a3d31d5e' }
+)
+$DxOnly = '^(include/|lib/d3dx?9\.lib$)'
+$DxHint = 'the DirectX 9.0a SDK is needed for Kernel.dll: put dx90asdk.exe (228,726,880 bytes, SHA-256 cc4a64f9...; or the unpacked SDK folder with "Microsoft DirectX 9.0 SDK.msi") into -Installers, or build without Kernel.dll: -NoKernel'
 
 function Find-Installers($dir) {
     if (-not $dir -or -not (Test-Path $dir)) { Fail "-Installers <folder with the downloads> is required for the setup (or use -SkipSetup)" }
@@ -126,6 +156,39 @@ function Find-Installers($dir) {
         }
     }
     return $found
+}
+
+function Find-DxSdk($dir) {
+    # the first form of the DirectX 9.0a SDK found in $dir (by size and SHA-256), or $null
+    if (-not $dir -or -not (Test-Path $dir)) { return $null }
+    $files = Get-ChildItem -LiteralPath $dir -Recurse -File
+    foreach ($d in $DxSdk) {
+        foreach ($f in ($files | Where-Object { $_.Length -eq $d.Size })) {
+            if ((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLower() -eq $d.Sha) {
+                Say "ok  $($d.Name): $($f.FullName)"
+                return @{ Kind = $d.Kind; Path = $f.FullName }
+            }
+        }
+    }
+    return $null
+}
+
+function Invoke-DxSetup($dx) {
+    # DirectX 9.0a SDK: Include\ and Lib\d3d9.lib / d3dx9.lib -> <Tools>\dxsdk_2003 (nothing is run)
+    $dest = Join-Path $Tools 'dxsdk_2003'
+    if (Test-Path $dest) { Fail "$dest exists already: remove it first, or run with -SkipSetup" }
+    Say 'DirectX 9.0a SDK: unpacking'
+    $stage = Join-Path $Tools '_dxstage'
+    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+    switch ($dx.Kind) {
+        'iexpress' {
+            Invoke-Py $MsiX iexpress $dx.Path $stage --only '^dx9asdk\.exe$'
+            Invoke-Py $MsiX sfxzip (Join-Path $stage 'dx9asdk.exe') $dest --only $DxOnly
+        }
+        'sfxzip' { Invoke-Py $MsiX sfxzip $dx.Path $dest --only $DxOnly }
+        'msi' { Expand-Msi $dx.Path $dest $DxOnly }
+    }
+    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 }
 
 function Find-Atlmfc($root) {
@@ -158,9 +221,9 @@ function Copy-Tree($from, $to) {
     Copy-Item -Path (Join-Path $from '*') -Destination $to -Recurse -Force
 }
 
-function Test-Manifest {
+function Test-Manifest($manifest = (Join-Path $Data 'tools.sha256'), $what = 'toolchain', $hint = '') {
     $bad = 0; $n = 0
-    foreach ($line in Get-Content -LiteralPath (Join-Path $Data 'tools.sha256')) {
+    foreach ($line in Get-Content -LiteralPath $manifest) {
         if (-not $line) { continue }
         $sha, $rel = $line -split ' \*', 2
         $p = Join-Path $Tools ($rel -replace '/', '\')
@@ -168,17 +231,24 @@ function Test-Manifest {
         if (-not (Test-Path -LiteralPath $p)) { Write-Host "  missing $rel"; $bad++; continue }
         if ((Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower() -ne $sha) { Write-Host "  differs $rel"; $bad++ }
     }
-    if ($bad) { Fail "$bad of $n toolchain files missing or different in $Tools" }
-    Say "toolchain: all $n files the build uses are present and identical ($Tools)"
+    if ($bad) { Fail "$bad of $n $what files missing or different in $Tools$hint" }
+    Say "${what}: all $n files the build uses are present and identical ($Tools)"
 }
 
 function Invoke-Setup {
     $found = Find-Installers $Installers
     $atl = Find-Atlmfc $VS2003
+    $dx = Find-DxSdk $Installers
+    if (-not $dx) {
+        if ($BuildKernel) { Fail $DxHint }
+        Say 'DirectX 9.0a SDK not in -Installers: not unpacked (only Kernel.dll needs it)'
+    }
     $stage = Join-Path $Tools '_stage'
     if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
     New-Item -ItemType Directory -Force $stage | Out-Null
-    foreach ($d in 'vc71', 'psdk2003', 'netsdk11', 'vs2003') {
+    $dirs = @('vc71', 'psdk2003', 'netsdk11', 'vs2003')
+    if ($dx) { $dirs += 'dxsdk_2003' }
+    foreach ($d in $dirs) {
         if (Test-Path (Join-Path $Tools $d)) { Fail "$Tools\$d exists already: remove it first, or run with -SkipSetup" }
     }
     # Visual C++ Toolkit 2003 1.01: the .msi inside the InstallShield launcher, then its program folder
@@ -206,6 +276,7 @@ function Invoke-Setup {
     New-Item -ItemType Directory -Force (Join-Path $Tools 'vs2003\atlmfc\lib') | Out-Null
     Copy-Item (Join-Path $atl 'lib\atls.lib') (Join-Path $Tools 'vs2003\atlmfc\lib\atls.lib')
     Remove-Item -Recurse -Force $stage
+    if ($dx) { Invoke-DxSetup $dx }
 }
 
 # ------------------------------------------------------------------ main
@@ -214,13 +285,50 @@ Say "repository $Repo"
 if ($LASTEXITCODE -ne 0) { Fail "Python 3.8 or newer is needed ($Python)" }
 $needMods = @()
 if (-not $SkipSetup -and -not $UseMsiexec) { $needMods += 'olefile' }
-if ($GameExe) { $needMods += 'pefile' }
-foreach ($m in $needMods) {
+if ($GameExe -or $BuildKernel) { $needMods += 'pefile' }      # the icon; Kernel.dll's check (check_dll.py)
+foreach ($m in ($needMods | Select-Object -Unique)) {
     & $Python -c "import $m"
     if ($LASTEXITCODE -ne 0) { Fail "the Python package $m is missing: $Python -m pip install $m" }
 }
+if ($Mode -eq 'vanilla' -and ($NoKernel -or $NoGwxCollision -or $KernelOriginal)) {
+    Say 'WARNING: -NoKernel / -NoGwxCollision / -KernelOriginal apply to -Mode cp+mod / cp / mod only (vanilla builds no Kernel.dll); ignored'
+}
+if ($NoKernel -and ($NoGwxCollision -or $KernelOriginal)) { Say 'WARNING: -NoKernel given: -NoGwxCollision / -KernelOriginal ignored' }
+
+# the original Kernel.dll the Kernel build's check compares with (read as data only)
+$kOrig = $null
+if ($BuildKernel) {
+    $kOrig = $KernelOriginal
+    if (-not $kOrig -and $GameExe) {
+        $c = Join-Path (Split-Path -Parent ([System.IO.Path]::GetFullPath($GameExe))) 'Kernel.dll'
+        if (Test-Path -LiteralPath $c) { $kOrig = $c }
+    }
+    if (-not $kOrig) {
+        foreach ($c in @((Join-Path $Repo 'vanilla\steam\Kernel.dll'), (Join-Path $Repo 'GWX\Kernel.dll'))) {
+            if (Test-Path -LiteralPath $c) { $kOrig = $c; break }
+        }
+    }
+    if (-not $kOrig -or -not (Test-Path -LiteralPath $kOrig)) {
+        Fail "Kernel.dll's check needs your original Kernel.dll (from the game folder): -KernelOriginal <game folder>\Kernel.dll, or -NoKernel"
+    }
+    $kOrig = [System.IO.Path]::GetFullPath($kOrig)
+    $kh = (Get-FileHash -LiteralPath $kOrig -Algorithm SHA256).Hash.ToLower()
+    if ($kh -ne 'db47476c623976ba821bd0436c77c0cf7f308d819c9a653bacbb9c9c813f3242') {
+        Say "WARNING: $kOrig is not the 1.4b Kernel.dll the project checks against (SHA-256 $kh); the check may fail"
+    }
+    Say "original Kernel.dll for the check: $kOrig"
+}
 
 if (-not $SkipSetup) { Invoke-Setup }
+elseif ($BuildKernel -and $Installers -and -not (Test-Path (Join-Path $Tools 'dxsdk_2003'))) {
+    # -SkipSetup on a tooling folder made before the Kernel build was added: unpack only the DirectX SDK
+    $dx = Find-DxSdk $Installers
+    if (-not $dx) { Fail $DxHint }
+    Invoke-DxSetup $dx
+}
+if ($BuildKernel) {
+    Test-Manifest (Join-Path $KData 'tools.sha256') 'DirectX 9.0a SDK' (": $DxHint (-SkipSetup with -Installers adds it to an existing tooling folder)")
+}
 Test-Manifest
 if ($SetupOnly) { exit 0 }
 
@@ -309,6 +417,19 @@ try {
     if ($Mode -eq 'vanilla') { Say 'building the byte-identical sh3.exe (159 translation units, then the link) ...' }
     else { Say "building sh3.exe, mode $Mode (first the byte-identical reference, then the patched build) ..." }
     Invoke-Py @bargs
+    if ($BuildKernel) {
+        # Kernel.dll: the functional build (MSAA; the TEMPORARY GWX collision layout unless -NoGwxCollision)
+        $kOut = Join-Path $Out 'kernel'
+        $env:SH3MATCH_TMP = Join-Path $kOut 'tmp'
+        $kargs = @((Join-Path $Repo 're\tools\build_kernel.py'), $kOut, '--jobs', "$Jobs", '--original', $kOrig)
+        if ($NoGwxCollision) { $kargs += '--no-gwx-collision' }
+        Say "building Kernel.dll into $kOut ..."
+        & $Python @kargs
+        $krc = $LASTEXITCODE
+        if ($krc -eq 1) { Fail "Kernel.dll: the check against $kOrig failed ($kOut\check.json)" }
+        if ($krc -ne 0) { Fail "Kernel.dll: the compile or link failed ($krc; $kOut\link.log)" }
+        foreach ($f in 'Kernel.dll', 'Kernel.map') { Copy-Item -LiteralPath (Join-Path $kOut $f) -Destination (Join-Path $Out $f) -Force }
+    }
 } finally {
     if ($madeJunction) { cmd.exe /c rmdir "$madeJunction" | Out-Null }
     if ($madeSubst) { & subst.exe E: /D | Out-Null }
@@ -326,7 +447,18 @@ if ($Mode -ne 'vanilla') {
     }
     $ini = Join-Path $Out 'communitypatches.ini'
     if (Test-Path $ini) { Say "communitypatches.ini (GWX settings): $ini - copy it next to sh3.exe (no ini = vanilla behaviour)" }
-    Say 'install: sh3.exe + communitypatches.ini into a COPY of the game folder (docs/community-patches/STATUS.md, docs/modernization/RESOLUTION.md)'
+    if ($BuildKernel) {
+        $kdll = Join-Path $Out 'Kernel.dll'
+        $kh = (Get-FileHash -LiteralPath $kdll -Algorithm SHA256).Hash.ToLower()
+        $layout = $(if ($NoGwxCollision) { 'free layout (-NoGwxCollision)' } else { 'with the TEMPORARY GWX collision layout' })
+        Say "Kernel.dll: $kdll ($layout; check PASS; Kernel.map next to it for crash analysis)"
+        Say "SHA-256: $kh (differs per build: link writes the current time; compare with re\tools\check_dll.py)"
+        Say 'Kernel.dll imports MSVCR71.dll, as the original does; the game folder ships it'
+        Say 'install: sh3.exe + Kernel.dll + communitypatches.ini into a COPY of the game folder; back up the originals there first (sh3.exe, Kernel.dll) (docs/dll-rebuild/KERNEL_TEST.md, docs/community-patches/STATUS.md, docs/modernization/RESOLUTION.md)'
+    } else {
+        if (Test-Path (Join-Path $Out 'Kernel.dll')) { Say "WARNING: $Out\Kernel.dll is left from an earlier build (-NoKernel builds none)" }
+        Say 'install: sh3.exe + communitypatches.ini into a COPY of the game folder (docs/community-patches/STATUS.md, docs/modernization/RESOLUTION.md)'
+    }
     exit 0
 }
 $exp = Get-Content -Raw (Join-Path $Data 'expected.json') | ConvertFrom-Json
