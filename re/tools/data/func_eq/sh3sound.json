@@ -18,6 +18,12 @@
   ],
   "symbol": "?Action@SdAmbient@@UAEXM@Z"
  },
+ "10003ec0": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_getstate.py, hand-made inputs, x87 0x027f/0x007f): 750 runs, 750 cases, 750 equal, 0 different"
+  ],
+  "symbol": "?GetState@SdMusic@@QAEHXZ"
+ },
  "10005c90": {
   "evidence": [
    "review 2026-11-21 P2: the same calls, arguments and stores; the original stores the env spill before the two 1.0f pitch stores (store order; sh3sound.md: every order of the six statements and a 64-step ordinal sweep tried). Evidence: snd_ship.py, 160 member / global variations x 2 precisions (init flag, sinking, depth, engine running / not, max rpm 0 / set, both SonarTargets with / without sound, CreateController returning a hand-made SonarTarget or NULL, LOD distance near / far / NaN, low detail, g_pListener NULL / set, environments 0..4, dt 0 / > 0), hand-made objects with real callee pops: all equal; 52 of 55 jcc both ways (the 3 left: repeated null tests of m_pHydro / m_pHydroProp inside blocks that already tested them).",

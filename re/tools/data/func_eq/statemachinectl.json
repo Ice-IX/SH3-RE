@@ -21,7 +21,8 @@
  },
  "100033e0": {
   "evidence": [
-   "review 2026-11-21 P2: identical instructions except one constant: the 0.0 default of the conditional (seconds NULL or empty) is loaded as a double (fld qword __real@0) in ours and as the float 0.0 (fld dword) in the original; 0.0 is exact in either width, so the value on the x87 stack is the same. Three spellings tried, none gives the float load (the conditional's type is double). Evidence: wait_cases.py, atof stand-ins (1.0, 0.0, pi), m_fWaitStart 0 / 1 / 1000 / 3.5, GetTickCount 0 / 1000 / 2000 / 4600 / 0x80000001 (the unsigned fixup), seconds NULL / '' / '1', 53- and 24-bit: 360 runs equal, 5 of 5 jcc both ways."
+   "review 2026-11-21 P2: identical instructions except one constant: the 0.0 default of the conditional (seconds NULL or empty) is loaded as a double (fld qword __real@0) in ours and as the float 0.0 (fld dword) in the original; 0.0 is exact in either width, so the value on the x87 stack is the same. Three spellings tried, none gives the float load (the conditional's type is double). Evidence: wait_cases.py, atof stand-ins (1.0, 0.0, pi), m_fWaitStart 0 / 1 / 1000 / 3.5, GetTickCount 0 / 1000 / 2000 / 4600 / 0x80000001 (the unsigned fixup), seconds NULL / '' / '1', 53- and 24-bit: 360 runs equal, 5 of 5 jcc both ways.",
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness wait_cases.py, hand-made inputs, x87 0x027f/0x007f): 360 runs, 360 cases, 360 equal, 0 different"
   ],
   "symbol": "?WaitUntilElapsed@SMActionInst@@UAE_NPAD@Z"
  },
