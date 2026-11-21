@@ -363,8 +363,11 @@ public:
     {
         sObject *obj = (sObject *)target;
         float *c = obj->geometry->center;
-        TransformPointInline(m_vCenter, &obj->world.m[0][0], c);
-        TransformPointInline(m_vLocalCenter, &m_Local.m[0][0], c);
+        float *w = &obj->world.m[0][0], *l = &m_Local.m[0][0];    // the original's grouping at this site
+        float x = (w[1] * c[1] + w[2] * c[2]) + w[0] * c[0] + w[9], y = (w[4] * c[1] + w[5] * c[2]) + w[3] * c[0] + w[10];
+        float z = (w[7] * c[1] + w[8] * c[2]) + w[6] * c[0] + w[11]; m_vCenter[0] = x; m_vCenter[1] = y; m_vCenter[2] = z;
+        x = (l[1] * c[1] + l[2] * c[2]) + l[0] * c[0] + l[9]; y = (l[4] * c[1] + l[5] * c[2]) + l[3] * c[0] + l[10];
+        z = (l[7] * c[1] + l[8] * c[2]) + l[6] * c[0] + l[11]; m_vLocalCenter[0] = x; m_vLocalCenter[1] = y; m_vLocalCenter[2] = z;
         m_bCenterValid = true;
     }
 };

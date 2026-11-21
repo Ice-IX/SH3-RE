@@ -125,6 +125,7 @@ COL_XFORM(ColXformL, 0, 1, 2, 3, 4, 5, 6, 7, 8)     // CollidePair: p2 = tb * s2
 COL_XFORM(ColXformA, 0, 1, 2, 4, 5, 3, 7, 8, 6)     // CollidePair: p1 = ta * s1, p = ta * sa, p = tb * sb
 COL_XFORM(ColXformU, 1, 2, 0, 4, 3, 5, 7, 6, 8)     // CollidePair: hit A = oa->world * sa
 COL_XFORM(ColXformR, 2, 1, 0, 5, 4, 3, 8, 7, 6)     // CollidePair's copies of RelativeTransform (in place)
+COL_XFORM(ColXformZ, 0, 2, 1, 4, 3, 5, 7, 8, 6)     // Action: the zone spheres (zo->world * s)
 
 // FUNCTION: SH3COLLISIONS 0x1000a260
 // The deepest penetration of a sphere into the collision spheres of a collisionable object.
@@ -619,13 +620,13 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
         CZonesMesh *ma = za->m_pMesh;
         sObject *oa = (sObject *)za->m_n30;
         Transform3D ta;
-        RelativeTransform(ta, oa, (sObject *)a->target, a->m_Local);
+        ColRelativeTransform(ta, oa, (sObject *)a->target, a->m_Local);
         for (sAutoList *nb = b->m_pHead; nb; nb = nb->next) {
             CZonesCtrl *zb = ((TListNode<CZonesCtrl> *)nb)->owner;
             CZonesMesh *mb = zb->m_pMesh;
             sObject *ob = (sObject *)zb->m_n30;
             Transform3D rel, tb;
-            RelativeTransform(tb, ob, (sObject *)b->target, b->m_Local);
+            ColRelativeTransform(tb, ob, (sObject *)b->target, b->m_Local);
             VectorInverseTransform(rel.t, oa->world, ob->world.t);
             MatrixProductWithTranspose(rel.m, ob->world.m, oa->world.m);
             CSphereZone *sa = 0, *sb = 0;
@@ -915,7 +916,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
                 col->m_fDist2 = lp[0] * lp[0] + lp[1] * lp[1] + lp[2] * lp[2];
                 float l;
                 if (PointInBox(g->bboxMin, lp)
-                    || (0.5f < r.tmax && (l = r.tmax, g->bboxMin[0] - l <= lp[0]) && lp[0] <= l + g->bboxMax[0]
+                    || (r.tmax > 0.5f && (l = r.tmax, g->bboxMin[0] - l <= lp[0]) && lp[0] <= l + g->bboxMax[0]
                         && g->bboxMin[1] - l <= lp[1] && lp[1] <= l + g->bboxMax[1]
                         && g->bboxMin[2] - l <= lp[2] && lp[2] <= l + g->bboxMax[2])) {
                     s_RayHit.m_pZone = 0;
@@ -953,7 +954,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
                         for (int i = 0; i < mesh->m_n18; i++) {
                             CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[i];
                             float p[3];
-                            TransformPointInline(p, &tr.m[0][0], s->m_vCenter);
+                            ColXformL(p, &tr.m[0][0], s->m_vCenter);       // (the original's grouping here)
                             float u = SweptSphere(sphere, from, s->m_vCenter, p, &zo->world.m[0][0]);
                             if (u < t) {
                                 t = u;
@@ -1070,7 +1071,7 @@ void SH3ColManager::Explode(float *p, float radius, sRuntimeInstance *ammo, SRay
         info = ammo;
     else
         goto noinfo;
-    if (info && radius < *(float *)((char *)info + 0x28))
+    if (info && *(float *)((char *)info + 0x28) > radius)
         radius = *(float *)((char *)info + 0x28);
 noinfo:
     s_RayHit.m_vFrom[0] = p[0];
@@ -1164,9 +1165,9 @@ void SH3ColManager::Action(float dt)
                     for (int i = 0; i < mesh->m_n18; i++) {
                         CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[i];
                         float p[3];
-                        TransformPointInline(p, &zo->world.m[0][0], s->m_vCenter);
+                        ColXformZ(p, &zo->world.m[0][0], s->m_vCenter);
                         STerrainHit *h = TerrainCollide(p, s->m_fRadius, 0);
-                        if (h && best.m_fDepth < h->m_fDepth)
+                        if (h && h->m_fDepth > best.m_fDepth)
                             best = *h;
                     }
                 }
@@ -1180,7 +1181,7 @@ void SH3ColManager::Action(float dt)
             CStaticCollider *so = ((TListNode<CStaticCollider> *)s)->owner;
             sphere[3] = obj->geometry->radius;
             sObject *hit;
-            if (so->Collide(sphere, p) && (hit = SphereHit(col, so, p, normal, &depth)) != 0 && best.m_fDepth < depth) {
+            if (so->Collide(sphere, p) && (hit = SphereHit(col, so, p, normal, &depth)) != 0 && depth > best.m_fDepth) {
                 best.m_fDepth = depth;
                 best.m_vPoint[0] = p[0];
                 best.m_vPoint[1] = p[1];
@@ -1274,7 +1275,7 @@ void SH3ColManager::Action(float dt)
                 pb[2] = (pair.m_vPointB[2] - c[2]) * 10.0f;
                 pair.m_fEnergyA = a->m_pBody->GetEnergy();
                 pair.m_fEnergyB = b->m_pBody->GetEnergy();
-                float rebound = b->m_fRebound <= a->m_fRebound ? b->m_fRebound : a->m_fRebound;
+                float rebound = b->m_fRebound < a->m_fRebound ? b->m_fRebound : a->m_fRebound;
                 ImpulseBetween(a->m_pBody, b->m_pBody, rebound, pa, pb, &pair);
                 float h = dt * 0.5f;
                 a->m_pBody->Action(h);

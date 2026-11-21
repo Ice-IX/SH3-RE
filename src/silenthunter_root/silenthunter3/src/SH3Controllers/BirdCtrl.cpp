@@ -172,15 +172,24 @@ void BirdCtrl::UpdateFlock(float dt)
                     float p[3];
                     VecCopy(p, u->local.t);
                     float r = FLD(float, u->geometry, 0x94);
-                    VecSub(n, b.pos, p);
-                    float dist = (float)sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+                    // FITTED (function, P5): `volatile` marks the values the original keeps as float32 stack
+                    // slots (rounded) - x, z, the distance, the scaled y / z, k for y / z and the push; y, the
+                    // scaled x and k for x stay on the x87 stack.  Without it the push differed (BirdCtrl in P5.md).
+                    volatile float nx = b.pos[0] - p[0];
+                    double ny = b.pos[1] - p[1];    // (a double slot holds the x87 value exactly at 53/24-bit)
+                    volatile float nz = b.pos[2] - p[2];
+                    double l2 = nz * nz + ny * ny; l2 = l2 + nx * nx;
+                    volatile float dist = (float)sqrt(l2);
                     float r2 = r + r;
                     if (r2 + 0.01f < dist)      // 0x3c23d70a (was misread as 0.1)
                         continue;
-                    VecScaleBy(n, 1.0f / dist);
-                    float k = (1.0f - dist / r2) * 5.0f;
-                    VecMul(d, n, k);
-                    VecAdd(v, d);
+                    double inv = 1.0f / dist;
+                    double ax = nx * inv;
+                    volatile float sy = (float)(ny * inv), sz = (float)(nz * inv);
+                    double k = (1.0f - dist / r2) * 5.0f;
+                    volatile float kf = k;
+                    volatile float dx = k * ax, dy = sy * kf, dz = sz * kf;
+                    v[0] = dx + v[0]; v[1] = dy + v[1]; v[2] = dz + v[2];
                 }
             }
         }

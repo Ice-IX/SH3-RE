@@ -62,9 +62,10 @@ public:
     __forceinline void SerializeByteInline(unsigned char *v)     // FITTED: __forceinline (CDamageMessage)
     {
         if (writing) {
+            unsigned char x = *v;           // read before the tests, as the original
             if (error) return;
             if (pos + 1 > size) { error = true; return; }
-            buffer[pos] = *v; pos++; return;
+            buffer[pos] = x; pos++; return;
         }
         if (error) return;
         if (pos + 1 > size) { error = true; return; }

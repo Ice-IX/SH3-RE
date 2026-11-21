@@ -262,7 +262,7 @@ void CZonesPropsData::SaveConfig()
                 continue;
             char key[32], value[64];
             sprintf(key, "Effect%d", n);
-            sprintf(value, "%s, %d", fx.m_pEffect->name, (int)(fx.m_fLevel * 100.0f));
+            sprintf(value, "%s, %d", fx.m_pEffect->name, (int)(fx.m_fLevel * 100.0f + 0.5f));  // P7: rounded, as the original
             ini.SetPrivateProfileString(m_pProps->m_pTypeNames[0] + name, key, value, 0);
             n++;
         }

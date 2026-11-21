@@ -71,6 +71,18 @@
   ],
   "symbol": "?AddBreak@ColisionableObject@@QAEXPAM@Z"
  },
+ "10003a40": {
+  "evidence": [
+   "emucheck 2026-11-21: 2512 cases (seed 1, P6 cases6.py: 157 hand-made runs x 53/24-bit), 2512 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Action@ColisionableObject@@UAEXM@Z"
+ },
+ "10005780": {
+  "evidence": [
+   "emucheck 2026-11-21: 1856 cases (seed 1, P6 cases6.py: 116 hand-made runs x 53/24-bit), 1856 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Sink@DamageEffects@@QAE_NPAMPAUCZonesCtrlV@@@Z"
+ },
  "10005bd0": {
   "evidence": [
    "emucheck 2026-11-21: 144 cases (seed 1, P6 cases6.py: 9 hand-made runs x 53/24-bit), 144 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"

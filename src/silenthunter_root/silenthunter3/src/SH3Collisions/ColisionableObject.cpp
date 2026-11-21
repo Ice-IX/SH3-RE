@@ -158,7 +158,7 @@ void ScaleVector(float *r, float *v, float s)       // FITTED name
 // FUNCTION: SH3COLLISIONS 0x10001730
 bool PointInBox(float *box, float *p)
 {
-    return box[0] <= p[0] && p[0] < box[3] && box[1] <= p[1] && p[1] < box[4] && box[2] <= p[2] && p[2] < box[5];
+    return p[0] >= box[0] && p[0] <= box[3] && p[1] >= box[1] && p[1] <= box[4] && p[2] >= box[2] && p[2] <= box[5];
 }
 
 // FUNCTION: SH3COLLISIONS 0x10001790
@@ -431,7 +431,7 @@ bool CSphereZone::Contains(float *p)
     float dx = p[0] - m_vCenter[0];
     float dy = p[1] - m_vCenter[1];
     float dz = p[2] - m_vCenter[2];
-    return dy * dy + dx * dx + dz * dz < m_fRadius * m_fRadius;
+    return (dx * dx + dz * dz) + dy * dy < m_fRadius * m_fRadius;
 }
 
 // FUNCTION: SH3COLLISIONS 0x100024f0
@@ -764,7 +764,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
         return 0.0f;
     if (type == 1 || type == 3) {
         hit->m_fDamage = 0;
-        if (hit->m_pHit == (sObject *)target || ammo->m_fMaxRadius <= FLT_MIN)
+        if (hit->m_pHit == (sObject *)target || !(ammo->m_fMaxRadius > FLT_MIN))     // (NaN: direct)
             hit->m_fDamage = ammo->GetDamage(0.0f, m_fArmor, 1);
         else {
             float point[3], normal[3];
@@ -772,15 +772,15 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
             if (SphereObjectHit((sObject *)target, hit->m_vFrom, ammo->m_fMaxRadius, point, normal, &depth, 0))
                 hit->m_fDamage = ammo->GetDamage(ammo->m_fMaxRadius - depth, m_fArmor, 1);
         }
-        if (hit->m_fDamage >= FLT_MIN) {
+        if (!(hit->m_fDamage < FLT_MIN)) {     // (NaN counts, as the original)
             m_nDamageType = type;
             m_fMaxHitPoints -= hit->m_fDamage;
         }
     }
-    float total = -m_fMaxHitPoints;
-    if (total < 0.0f)
-        total = 0.0f;
-    if (ammo->m_fMaxRadius <= 0.0f) {
+    float total = 0.0f > -m_fMaxHitPoints ? 0.0f : -m_fMaxHitPoints;   // (a max(0, x) macro: one store)
+    //
+    //
+    if (ammo->m_fMaxRadius > 0.0f) total += ZoneDamage(ammo, hit, hit->m_pObject, type); else {
         CZoneStateV *z = (CZoneStateV *)hit->m_pZone;
         if (z) {
             if (hit->m_fDamage < FLT_MIN)
@@ -797,8 +797,8 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
             dir[2] = s * hit->m_vDir[2];
             CreateDamage(o, (CZoneState *)z, dir);
         }
-    } else
-        total += ZoneDamage(ammo, hit, hit->m_pObject, type);
+    }
+    //
     if (CanBreak(ammo, hit->m_vLocal, total)) {
         total *= 1000.0f;
         if (m_pBody) {

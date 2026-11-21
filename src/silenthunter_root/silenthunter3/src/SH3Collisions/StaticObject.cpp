@@ -171,17 +171,17 @@ next:
 // FUNCTION: SH3COLLISIONS 0x100134c0
 void GrowBox(float *box, float *p)     // FITTED name
 {
-    if (box[0] > p[0])
+    if (p[0] < box[0])
         box[0] = p[0];
-    else if (box[3] < p[0])
+    else if (p[0] > box[3])
         box[3] = p[0];
-    if (box[1] > p[1])
+    if (p[1] < box[1])
         box[1] = p[1];
-    else if (box[4] < p[1])
+    else if (p[1] > box[4])
         box[4] = p[1];
     if (p[2] < box[2])
         box[2] = p[2];
-    else if (box[5] < p[2])
+    else if (p[2] > box[5])
         box[5] = p[2];
 }
 
