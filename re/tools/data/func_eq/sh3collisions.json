@@ -41,6 +41,12 @@
   ],
   "symbol": "?ComputeCenter@ColisionableObject@@QAEXXZ"
  },
+ "10002730": {
+  "evidence": [
+   "emucheck 2026-11-21: 1424 cases (seed 1, P6 cases6.py: 89 hand-made runs x 53/24-bit), 1424 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Start@ColisionableObject@@QAE_NXZ"
+ },
  "10002a10": {
   "evidence": [
    "emucheck 2026-11-21: 128 cases (seed 1, P6 cases6.py: 8 hand-made runs x 53/24-bit), 128 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
@@ -214,5 +220,17 @@
    "emucheck 2026-11-21: 112 cases (seed 1, P6 cases6.py: 7 hand-made runs x 53/24-bit), 112 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
   ],
   "symbol": "?Collide2@CStaticObject@@UAEPAUsObject@@PAUsRayTracingParams@@@Z"
+ },
+ "100148b0": {
+  "evidence": [
+   "emucheck 2026-11-21: 144 cases (seed 1, P6 cases6.py: 9 hand-made runs x 53/24-bit), 144 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Action@CStaticObject@@UAEXM@Z"
+ },
+ "10014b90": {
+  "evidence": [
+   "emucheck 2026-11-21: 32 cases (seed 2, P6 cases6.py: 2 hand-made runs x 53/24-bit), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??0CTerrainCollider@@QAE@AAV0@@Z"
  }
 }

@@ -26,7 +26,7 @@ void GlobalWind::SetWind(float heading, float speed)
     s_vWind[2] = (float)cos(a);
     s_vWind[0] = (float)sin(a) * speed;
     s_vWind[1] = speed * 0.0f;
-    s_vWind[2] *= speed;
+    ((volatile float *)s_vWind)[2] *= speed;   // P4: re-read from memory (the stored float), as the original
 }
 
 // FUNCTION: ENVSIM 0x10004c50

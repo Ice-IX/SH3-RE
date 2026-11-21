@@ -195,11 +195,15 @@ void BirdCtrl::UpdateFlock(float dt)
         }
         float y = b.pos[1];
         if (y <= 2.1f) {
-            VecInit(n, 0, b.pos[1], 0);
-            VecScaleBy(n, 1.0f / y);
-            float k = (1.0f - y * 0.5f) * 5.0f;
-            VecMul(d, n, k);
-            VecAdd(v, d);
+            // FITTED (function, P5): the sea push n = (0, y, 0) / y times k with the original's rounding points
+            // (1 / y and k rounded to float32 slots, k unrounded for x; double slots hold x87 values exactly)
+            volatile float inv = 1.0f / y;
+            double n0 = 0.0f * inv;
+            volatile float n1 = b.pos[1] * inv, n2 = (float)n0;
+            double k = (1.0f - y * 0.5f) * 5.0f;
+            volatile float kf = (float)k;
+            volatile float d0 = (float)(k * n0), d1 = n1 * kf, d2 = n2 * kf;
+            v[0] = d0 + v[0]; v[1] = d1 + v[1]; v[2] = d2 + v[2];
         }
         if (b.pos[1] < 0.1f) {
             b.pitch = (0.1f - b.pos[1]) * (0.8f - b.pitch) + b.pitch;

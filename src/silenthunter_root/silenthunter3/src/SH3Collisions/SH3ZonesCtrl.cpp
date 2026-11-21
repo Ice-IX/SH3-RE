@@ -323,7 +323,7 @@ float CBoxZone::Distance2(float *p, float *closest)
     d[0] = closest[0] - p[0];
     d[1] = closest[1] - p[1];
     d[2] = closest[2] - p[2];
-    return d[2] * d[2] + d[0] * d[0] + d[1] * d[1];
+    return (d[2] * d[2] + d[0] * d[0]) + d[1] * d[1];        // (P7: the original's grouping)
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000ea20

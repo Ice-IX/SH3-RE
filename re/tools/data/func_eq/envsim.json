@@ -1,0 +1,98 @@
+{
+ "10004550": {
+  "evidence": [
+   "emucheck 2026-11-21: 200 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??0FastGenSpeedControl@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z"
+ },
+ "10004c00": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?SetWind@GlobalWind@@SAXMM@Z"
+ },
+ "10006160": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?DaysInMonth@EnvDate@@QAEHXZ"
+ },
+ "10006290": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?GetTime@EnvDate@@QAEMXZ"
+ },
+ "10006340": {
+  "evidence": [
+   "emucheck 2026-11-21: 400 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=2 lo=-12 pts=-10.52/-3.8/0/-0.01/0.5), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?DeltaT@@YANN@Z"
+ },
+ "10006420": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=10 lo=-10 n=6), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?MoonLongitudeTerms@@YANNNNNNN@Z"
+ },
+ "10006890": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=10 lo=-10 n=6), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?MoonLatitudeTerms@@YANNNNNNN@Z"
+ },
+ "10007380": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py arg=zone), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?SetZone@EnvDate@@QAEXH@Z"
+ },
+ "10007440": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py arg=lon), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?MoveToLongitude@EnvDate@@QAEXM@Z"
+ },
+ "10007530": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?JulianDay@EnvDate@@QAENXZ"
+ },
+ "100078b0": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 300 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?HorizontalCoords@@YAXNMMNNPAM0@Z"
+ },
+ "10007c10": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?SunHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z"
+ },
+ "10008140": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?ReadInt@CEnvMsgStream@@QAE_NPAX@Z"
+ },
+ "10008eb0": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 284 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?UpdateMoonPhase@SEnvMgr@@QAEXXZ"
+ },
+ "1000b4a0": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?SerializeShort@CEnvMsgStream@@QAE_NPAG@Z"
+ },
+ "1000b560": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?WriteInt@CEnvMsgStream@@QAE_NI@Z"
+ }
+}

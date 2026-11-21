@@ -540,7 +540,7 @@ void ImpulseOnSurface(CRigidBody *body, float rebound, float *p, float *n)
         t[2] = ln[2] - v[2];
         float tl = Normalize(t, t);
         VectorInverseRotate(ln, body->m_Transform.m, t);
-        float ft = body->GetFactor(ln, p) * tl * 0.1f;
+        float ft = body->GetFactor(ln, p) * tl * 0.1f;     // (53-bit: see docs/dll-rebuild/P7.md, exceptions)
         float f = j * 0.4f;
         if (f > ft)
             f = ft;

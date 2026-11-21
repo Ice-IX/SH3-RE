@@ -120,8 +120,8 @@ struct SZoneStateV
 };
 struct SZonesV : public sRefTarget
 {
-    char  _pad2C[0x38 - 0x2C];
-    SZoneStateV *m_pStates;         // +0x38
+    char  _pad28[0x38 - 0x28];      // P7: sRefTarget ends at +0x28 (the CZonesCtrl's IRuntimeSwitch vptr sits
+    SZoneStateV *m_pStates;         // +0x38  there): with _pad2C this read +0x34, the wrong member (a real bug)
     virtual int GetZoneCount() = 0; // 11
 };
 struct SDamageEffectsV : public sController

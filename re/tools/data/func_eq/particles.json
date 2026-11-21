@@ -1,20 +1,58 @@
 {
  "10002120": {
   "evidence": [
-   "emucheck 2026-11-21: 300 cases (seed 1, stack objects compared: LoadVParameters arg4 704 bytes, harness experiments/p4/h_fpg_br.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+   "emucheck 2026-11-21: 60 cases (seed 1, harness experiments/p4/h_fpg_br.py), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review 2026-11-21 P4: the 44 vertex-shader constants compared at LoadVParameters (--deref-at), Transform3D::Inverse / ColorToVector as real code, every flag (Blending 0/1/2, DepthTest, LocalMovement, UseShipWakeColor, Material) both ways, constant / increasing key tables, the error-text path; 53- and 24-bit equal; ParticlesProgram named on both sides (runs.sh fpg_br*, fpg_br_err)"
   ],
   "symbol": "?BeforeRender@FastParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "100033d0": {
   "evidence": [
-   "emucheck 2026-11-21: 300 cases (seed 1, harness experiments/p4/h_fpg_msg.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+   "emucheck 2026-11-21: 300 cases (seed 1, harness experiments/p4/h_fpg_msg.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review 2026-11-21 P4: same stores / calls in the same order for every message (1000 count, 1001 stop, 0x4a342cbd shift, 0xb858fe17 ship-wake flag, other); harness h_fpg_msg.py (ring buffers both ways, null geometry, LocalMovement both); 24-bit seed 7 equal; one-sided jccs only redundant loop-entry tests (runs.sh fpg_message)"
   ],
   "symbol": "?Message@FastParticleGenerator@@UAEHHII@Z"
  },
  "10003930": {
   "evidence": [
-   "emucheck 2026-11-21: 200 cases (seed 1, args p,i:0:20,f:0:1, reads of the original's dead instruction(s) 0x10003af9 not compared), 163 equal, 0 within ftol, 37 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+   "emucheck 2026-11-21: 200 cases (seed 1, args p,i:0:20,f:0:1, reads of the original's dead instruction(s) 0x10003af9 not compared), 163 equal, 0 within ftol, 37 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review 2026-11-21 P4: read side by side; the only difference in behaviour seen by emulation (19 of 30 cases in phase A) is the original's 1-byte reads at b+4 by its dead strcmp(b->m_Name, \"btf\") (repe cmpsb at 0x10003af9 whose flags no instruction uses; the debug if-body is empty, ours drops the statement): no effect; also equal at 24-bit and seed 7; 30/31 jcc both ways (1 NaN-only); runs experiments/p4/runs.sh fpg_update (docs/dll-rebuild/P4.md)"
   ],
   "symbol": "?Update@FastParticleGenerator@@QAEXPAUFastBitmapParticle@@HM@Z"
+ },
+ "10003eb0": {
+  "evidence": [
+   "emucheck 2026-11-21: 200 cases (seed 1, callee outputs filled: ?VectorInverseRotate@@:0:3:2, harness experiments/p4/h_pg_act.py kind=fast), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (382 calls args unknown: indirect:0x00000002 indirect:0x00000003 indirect:0x00000005)",
+   "review 2026-11-21 P4: harness h_pg_act.py kind=fast (owner Message 0xc / 0xe answered separately, init / not, ship wake, sector walk, children, run modes 0..3, age near 1, MaxParticles <= 0); statics constructed / not, EngAlloc null; 53- and 24-bit equal (runs.sh fpg_act*)"
+  ],
+  "symbol": "?Action@FastParticleGenerator@@UAEXM@Z"
+ },
+ "10006cb0": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 7, callee outputs filled: ??0Transform3D:ecx:13 ?Init@Transform3D:ecx:13 ?Rotate@Transform3D:ecx:13 ?GetColumn@Transform3D:0:3:ecx ?SetRotation@Transform3D:ecx:9 ?Normalize@@:0:3:1 ?GetNormalVector@@:0:3:1 ?GetMatrix@@:0:9 ?VersorAngleToQuat@@:0:4:1 ?QuatToMatrix@@:1:9 ?MatrixProduct@@:0:9:1 ?FastNormalize@@:0:3:1 ?VectorInverseTransform@@:0:3:2 ?ColorToVector@@:1:3, harness experiments/p4/h_pg_upd.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review 2026-11-21 P4: FIXED (x87): random-kick rounding, spin product order, velocity partial sums / roundings, MOTIONALIGNED length order (P4.md fixes 1-4); after the fix 500 cases with 39/39 jcc both ways, 300 x 2 precisions equal, --fpx multisets equal up to one-sided extra stores (runs.sh pg_ubp*)"
+  ],
+  "symbol": "?UpdateBitmapParticle@@YAXPAUBitmapParticleData@@PAUBitmapParticle@@PAVParticleGenerator@@M@Z"
+ },
+ "100079a0": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 7, callee outputs filled: ??0Transform3D:ecx:13 ?Init@Transform3D:ecx:13 ?Rotate@Transform3D:ecx:13 ?GetColumn@Transform3D:0:3:ecx ?SetRotation@Transform3D:ecx:9 ?Normalize@@:0:3:1 ?GetNormalVector@@:0:3:1 ?GetMatrix@@:0:9 ?VersorAngleToQuat@@:0:4:1 ?QuatToMatrix@@:1:9 ?MatrixProduct@@:0:9:1 ?FastNormalize@@:0:3:1 ?VectorInverseTransform@@:0:3:2 ?ColorToVector@@:1:3 ?Link@sAutoList:0:1:=ecx, harness experiments/p4/h_pg_upd.py kind=object), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review 2026-11-21 P4: FIXED (x87): spin product order, velocity roundings, MOTIONALIGNED length order (P4.md fixes 2, 4, 5); 500 cases 12/13 jcc both ways (the other a re-test of a pointer just tested), 300 x 2 precisions equal, --fpx equal up to one-sided stores (runs.sh pg_uop*)"
+  ],
+  "symbol": "?UpdateObjectParticle@@YAXPAUObjectParticleData@@PAUObjectParticle@@PAVParticleGenerator@@M@Z"
+ },
+ "10008960": {
+  "evidence": [
+   "emucheck 2026-11-21: 200 cases (seed 1, callee outputs filled: ?VectorInverseRotate@@:0:3:2, harness experiments/p4/h_pg_act.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (6 calls args unknown: indirect:0x00000003 indirect:0xc0965ad4)",
+   "review 2026-11-21 P4: harness h_pg_act.py (owner Message, sector walk 0..3 parents with IsKindOf 0/1, children for NoDeleteChildren, geometry null / not, bbox flag both ways, run modes 0..3, LifeTime below 1e-5); statics constructed, EngAlloc null; atexit thunks by what they destroy; 53- and 24-bit equal (runs.sh pg_act*)"
+  ],
+  "symbol": "?Action@ParticleGenerator@@UAEXM@Z"
+ },
+ "10008f40": {
+  "evidence": [
+   "emucheck 2026-11-21: 200 cases (seed 1, callee outputs filled: ?VectorInverseTransform@@:0:3:2 ?Init@Transform3D:ecx:13 ??0Transform3D:ecx:13 ?MatrixProduct@@:0:9:1 ?MatrixProductWithTranspose@@:0:9:1, snapshots compared at each call: ?DrawPrimitive@sCamera:0:36:4, harness experiments/p4/h_pg_br.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review 2026-11-21 P4: FIXED (x87): row associations of the three inline Transform sites and the sx/sy rounding (P4.md fix 6); every quad's 4 points compared at each DrawPrimitive (--snap); exact at 24-bit on every path (300 x 2 seeds + guard run); PRECISION EXCEPTION at 53-bit for rotated LOOKATCAMERA quads only (1-2 ulp of camera-space vertices in ~1/3 of those cases, render-only; the 53-bit run excludes them); --fpx at 24-bit: different spilled partial sums, outputs bit-identical (runs.sh pg_br*)"
+  ],
+  "symbol": "?BeforeRender@ParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  }
 }

@@ -161,20 +161,20 @@ void BumpMap::Action(float dt)
             Normalize(basis.m[0], basis.m[0]);
             VectorialProduct(basis.m[1], basis.m[2], basis.m[0]);
             p0 = g->vertices[g->faceIndices[f][0]];
-            basis.t[0] = (basis.m[0][0] * p0[0] + basis.m[0][2] * p0[2] + basis.m[0][1] * p0[1]) * -1.0f;
-            basis.t[1] = (basis.m[1][0] * p0[0] + basis.m[1][1] * p0[1] + basis.m[1][2] * p0[2]) * -1.0f;
-            basis.t[2] = (basis.m[2][0] * p0[0] + basis.m[2][1] * p0[1] + basis.m[2][2] * p0[2]) * -1.0f;
-            p1 = g->vertices[g->faceIndices[f][1]];
-            float u1 = basis.m[0][1] * p1[1] + basis.m[0][0] * p1[0] + basis.m[0][2] * p1[2] + basis.t[0];
-            float v1 = basis.m[1][0] * p1[0] + basis.m[1][1] * p1[1] + basis.m[1][2] * p1[2] + basis.t[1];
+            float r0 = basis.m[0][0] * p0[0] + basis.m[0][2] * p0[2], r1 = basis.m[1][0] * p0[0] + basis.m[1][1] * p0[1], r2 = basis.m[2][0] * p0[0] + basis.m[2][1] * p0[1];   // (p5) sums in the original's order
+            r0 = r0 + basis.m[0][1] * p0[1]; r1 = r1 + basis.m[1][2] * p0[2]; r2 = r2 + basis.m[2][2] * p0[2];
+            basis.t[0] = r0 * -1.0f; basis.t[1] = r1 * -1.0f; basis.t[2] = r2 * -1.0f;
+            p1 = g->vertices[g->faceIndices[f][1]];   // FITTED (function, P5): u1/u2 stay on the x87 stack (double slots hold them exactly), v1/v2 are float32 slots
+            double u1 = basis.m[0][1] * p1[1] + basis.m[0][0] * p1[0]; u1 = u1 + basis.m[0][2] * p1[2] + basis.t[0];
+            float s1 = basis.m[1][0] * p1[0] + basis.m[1][1] * p1[1]; volatile float v1 = s1 + basis.m[1][2] * p1[2] + basis.t[1];
             float *p2 = g->vertices[g->faceIndices[f][2]];
-            float u2 = basis.m[0][1] * p2[1] + basis.m[0][0] * p2[0] + basis.m[0][2] * p2[2] + basis.t[0];
-            float v2 = basis.m[1][0] * p2[0] + basis.m[1][1] * p2[1] + basis.m[1][2] * p2[2] + basis.t[1];
+            double u2 = basis.m[0][1] * p2[1] + basis.m[0][0] * p2[0]; u2 = u2 + basis.m[0][2] * p2[2] + basis.t[0];
+            float s2 = basis.m[1][0] * p2[0] + basis.m[1][1] * p2[1]; volatile float v2 = s2 + basis.m[1][2] * p2[2] + basis.t[1];
             int k = m_Params.m_bUTangent;
             float d2 = uv2[k] - uv0[k];
             float d1 = uv1[k] - uv0[k];
             float t[3];
-            t[0] = u2 * d1 - u1 * d2;
+            t[0] = -(u1 * d2 - u2 * d1);    // (p5) negated as the original: an exact cancellation gives -0
             t[1] = v2 * d1 - v1 * d2;
             t[2] = 0;
             if (m_Params.m_bInverse) {
