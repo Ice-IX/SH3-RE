@@ -137,6 +137,12 @@
   ],
   "symbol": "?HandleMessage@DamageEffects@@UAE_NPAVIBaseObject@MsgNet@@@Z"
  },
+ "10006870": {
+  "evidence": [
+   "emucheck 2026-11-21: 2528 cases (seed 1, P6 cases6.py: 158 hand-made runs x 53/24-bit), 2528 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Flood@DamageEffects@@QAEHM@Z"
+ },
  "10007090": {
   "evidence": [
    "emucheck 2026-11-21: 16 cases (seed 1, P6 cases6.py: 1 hand-made runs x 53/24-bit), 16 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"

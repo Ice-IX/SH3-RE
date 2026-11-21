@@ -501,9 +501,10 @@ circle:
         float step = dt * b.speed;
         sObject *o = m_pBirdObj[i];
         VecInit(b.dir, o->local.m[0][2], o->local.m[1][2], o->local.m[2][2]);
-        float t[3];
-        VecMul(t, b.dir, step);
-        VecAdd(b.pos, t);
+        // FITTED (function, P5): the original keeps the x step on the x87 stack (a double slot holds it exactly)
+        // and the y / z steps as float32 slots (volatile)
+        double tx = b.dir[0] * step; volatile float ty = b.dir[1] * step, tz = b.dir[2] * step;
+        b.pos[0] = (float)(tx + b.pos[0]); b.pos[1] = ty + b.pos[1]; b.pos[2] = tz + b.pos[2];
         VecCopy(m_pBirdObj[i]->local.t, b.pos);
         float m[3][3];
         MatrixProduct(m, m_Tr.m, m_pBirdObj[i]->local.m);

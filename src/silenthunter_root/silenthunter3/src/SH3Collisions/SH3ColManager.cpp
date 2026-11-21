@@ -794,7 +794,7 @@ STerrainHit *SH3ColManager::TerrainCollide(float *p, float radius, sRayTracingPa
                 Quat plane;
                 ComputeFaceNormal(plane, s_Quad[tri[0]], s_Quad[tri[1]], s_Quad[tri[2]], true);
                 float *pl = (float *)&plane;
-                float side = pl[0] * lp[0] + pl[2] * lp[2] + pl[1] * lp[1] + pl[3];
+                float side = (pl[0] * lp[0] + pl[2] * lp[2]) + pl[1] * lp[1] + pl[3];     // (the original's grouping)
                 int sign = side == 0.0f ? 0 : (side < 0.0f ? -1 : 1);
                 float closest[3], cnormal[3];
                 float d = utl::GetDistance(s_Quad[tri[0]], s_Quad[tri[1]], s_Quad[tri[2]], lp, closest, cnormal, &plane) * sign;

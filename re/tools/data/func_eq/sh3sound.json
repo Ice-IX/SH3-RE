@@ -1,12 +1,20 @@
 {
+ "10001280": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?Init@SdAirplane@@QAEXXZ"
+ },
  "10005c90": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ship.py, hand-made inputs, x87 0x027f/0x007f): 160 runs, 160 cases, 160 equal, 0 different"
+   "review 2026-11-21 P2: the same calls, arguments and stores; the original stores the env spill before the two 1.0f pitch stores (store order; sh3sound.md: every order of the six statements and a 64-step ordinal sweep tried). Evidence: snd_ship.py, 160 member / global variations x 2 precisions (init flag, sinking, depth, engine running / not, max rpm 0 / set, both SonarTargets with / without sound, CreateController returning a hand-made SonarTarget or NULL, LOD distance near / far / NaN, low detail, g_pListener NULL / set, environments 0..4, dt 0 / > 0), hand-made objects with real callee pops: all equal; 52 of 55 jcc both ways (the 3 left: repeated null tests of m_pHydro / m_pHydroProp inside blocks that already tested them).",
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ship.py, hand-made inputs, x87 0x027f/0x007f): 320 runs, 320 cases, 320 equal, 0 different"
   ],
   "symbol": "?Action@SdShipCtl@@UAEXM@Z"
  },
  "10007460": {
   "evidence": [
+   "review 2026-11-21 P2: eax / ecx / edx rotations and one store placement (sh3sound.md); the same calls, arguments and stores. Evidence: snd_sub.py, 300 member / global variations x 2 precisions (target / init flag, depth bands, engine NULL / diesel / electric, hydro target with / without sound, the sky lookup returning a hand-made sky or NULL, raining / dry, environments 0..4, frame counter, surface and engine-change flags, the interior with creak timers / bands (a hand-made g_anSubDistances), the dive siren timer, RandomRange stubbed or returning lo / hi, dt), hand-made objects with real callee pops: all equal.",
    "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 200 runs, 200 cases, 200 equal, 0 different"
   ],
   "symbol": "?Action@SdSubCtl@@UAEXM@Z"
