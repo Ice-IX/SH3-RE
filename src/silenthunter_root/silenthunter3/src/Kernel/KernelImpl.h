@@ -86,6 +86,28 @@ inline unsigned int FastFtoi(float f)
 __declspec(noinline) void TransformPoint(Transform3D &tr, float (&v)[3], float (&out)[3]);
 
 // out = local in the frame of parent (0x10001180)
+#ifdef KERNEL_K1_ACTION_ORDER
+// The functional build (build_kernel.py; KERNEL_ASSESSMENT.md section 13): the rows as a loop.  cl 13.10
+// sorts the operands of `+` chains by temp-number keys, not by spelling; this form makes our LTCG emit the
+// original's out-of-line copy 0x10001180 instruction for instruction (each row (m[i][1]*t1 + m[i][2]*t2)
+// + m[i][0]*t0 + t[i]), where the statement form below sums rows y / z as (m[i][1]*t1 + m[i][0]*t0) +
+// m[i][2]*t2.  In that build no function inlines ComposeTransform (sTransform3DController::Action calls
+// ActionComposeOriginal), and every other function's code is unchanged (kmsaa/fncmp.py).  The byte-level
+// tools keep the statement form: its inline copies in sTransform3DController::Action are closer to the
+// original's (ltcgmatch 28 byte diffs against 36 with the loop).
+inline void ComposeTransform(Transform3D &out, Transform3D &local, Transform3D &parent)
+{
+    float t[3];
+    for (int i = 0; i < 3; i++) {
+        float *r = parent.m[i];
+        t[i] = r[0] * local.t[0] + r[1] * local.t[1] + r[2] * local.t[2] + parent.t[i];
+    }
+    out.t[2] = t[2];
+    out.t[0] = t[0];
+    out.t[1] = t[1];
+    MatrixProduct(out.m, local.m, parent.m);
+}
+#else
 inline void ComposeTransform(Transform3D &out, Transform3D &local, Transform3D &parent)
 {
     float x = parent.m[0][2] * local.t[2] + parent.m[0][1] * local.t[1] + local.t[0] * parent.m[0][0] + parent.t[0];
@@ -95,6 +117,7 @@ inline void ComposeTransform(Transform3D &out, Transform3D &local, Transform3D &
     out.t[1] = y;
     MatrixProduct(out.m, local.m, parent.m);
 }
+#endif
 
 // out = world relative to parent (0x100011f0)
 inline void RelativeTransform(Transform3D &out, Transform3D &world, Transform3D &parent)

@@ -9,7 +9,8 @@
     allow-list (check_dll.ALLOWED_NEW_EXPORTS) does not name;
   * TEMPORARY (GWX-DLL compatibility): check_gwx_collision passes on the default build (sObject::Action's
     child-loop return address ends in 0xe8a0), and fails on a copy with one push of sObject::Action's frame
-    removed and on the --no-gwx-collision (free layout) build.
+    removed and on the --no-gwx-collision (free layout) build; it also fails on a copy whose out-of-line
+    ComposeTransform has row y back in the old association (same stack shape, other x87 code).
 
 Takes a few seconds (the /GL compiles are fast; code generation runs in link).  Skipped when the toolchain, the SDK libraries or the original DLL are missing.
 Run: python -m pytest re/tests/test_build_kernel.py
@@ -139,7 +140,7 @@ class BuildKernel(unittest.TestCase):
         a = build_kernel.map_address(os.path.join(self.out, 'Kernel.map'), '?Action@sObject@@UAEXM@Z')
         self.assertEqual((a + 0xc0) & 0xffff, 0xe8a0)
 
-    def _gwx_modified(self, name, patch):
+    def _gwx_modified(self, name, patch, func='?Action@sObject@@UAEXM@Z'):
         import check_gwx_collision
         import build_kernel
         bad = os.path.join(self.out, name + '.dll')
@@ -147,7 +148,7 @@ class BuildKernel(unittest.TestCase):
         shutil.copyfile(os.path.splitext(self.dll)[0] + '.map', os.path.splitext(bad)[0] + '.map')
         data = bytearray(open(bad, 'rb').read())
         img = check_gwx_collision.Img(self.dll)
-        a = build_kernel.map_address(os.path.join(self.out, 'Kernel.map'), '?Action@sObject@@UAEXM@Z')
+        a = build_kernel.map_address(os.path.join(self.out, 'Kernel.map'), func)
         patch(data, img.pe.get_offset_from_rva(a - img.base))
         with open(bad, 'wb') as f:
             f.write(data)
@@ -161,6 +162,17 @@ class BuildKernel(unittest.TestCase):
         f = self._gwx_modified('bad_gwx', patch)
         self.assertTrue(any('differs from the original' in x for x in f), f)
         self.assertTrue(any('call depths differ' in x for x in f), f)
+
+    def test_compose_transform_old_order_fails(self):
+        # ComposeTransform's row y put back in the statement form's association, (m11*t1 + m10*t0) + m12*t2
+        # (builds before kernel_msaa3, KERNEL_ASSESSMENT.md section 13): the same stack shape, other x87 code
+        def patch(data, off):
+            y = off + 0x21     # fld [eax+0x14]; fmul [ecx+0x2c]; faddp; fld [eax+0xc]; fmul [ecx+0x24]
+            self.assertEqual(bytes(data[y:y + 16]), bytes.fromhex('d94014d8492cdec1d9400cd84924dec1'))
+            data[y:y + 16] = bytes.fromhex('d9400cd84924dec1d94014d8492cdec1')
+        f = self._gwx_modified('bad_compose', patch, '?ComposeTransform@@YAXAAUTransform3D@@00@Z')
+        self.assertTrue(any(x.startswith('?ComposeTransform') and 'differs from the original' in x for x in f), f)
+        self.assertFalse(any('stack shape' in x for x in f), f)
 
     def test_gwx_collision_free_layout_fails(self):
         # the free layout (--no-gwx-collision) puts the child-loop return elsewhere: the check must say so

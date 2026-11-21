@@ -20,8 +20,8 @@ The fix's cave (at sAmmoDamageInfo::GetDamage) scales the damage only when
      depth (the child call's at entry - 0x14): the stale slot is written exactly as in the original;
   3. the two out-of-line callees whose frames can reach the slot after the child loop, sRefTarget::DeleteMe
      (vftable slot 10, called at +0x110 with its return slot at entry - 0xc) and ComposeTransform (called
-     before the loop), equal the original's code, and DeleteMe's own return address into the slot does not
-     end in 0xe8a0.
+     before the loop; its stack shape, and its whole code with the call to MatrixProduct by name), equal the
+     original's code, and DeleteMe's own return address into the slot does not end in 0xe8a0.
 Reads both images as data (pefile + capstone); nothing is executed.  Exit 1 on a failure.
 Library use: check(original, new, map) -> {'failures': [...], 'info': [...]}.
 Pipeline role: core (TEMPORARY), called by build_kernel.py when it builds the GWX layout (the default).
@@ -35,12 +35,13 @@ import sys
 ACTION = '?Action@sObject@@UAEXM@Z'
 DELETEME = '?DeleteMe@sRefTarget@@UAEXXZ'
 COMPOSE = '?ComposeTransform@@YAXAAUTransform3D@@00@Z'
+MATRIX = '?MatrixProduct@@YAXAAY122M00@Z'     # ComposeTransform's callee (named for the code comparison)
 VFT = '??_7sObject@@6B@'
 CHILD_CALL = 0xbd          # `call dword ptr [edx+0x24]` in the children loop
 CHILD_RET_LOW16 = 0xe8a0
 CHILD_SLOT = -0x14         # its return slot, relative to sObject::Action's entry esp
-# the original's addresses (Kernel.dll 1.4, the reports): function -> (address, size up to its last ret)
-ORIGINAL = {ACTION: 0x1000e7e0, DELETEME: 0x10001820, COMPOSE: 0x10001180}
+# the original's addresses (Kernel.dll 1.4, the reports): function -> address (code up to its last ret)
+ORIGINAL = {ACTION: 0x1000e7e0, DELETEME: 0x10001820, COMPOSE: 0x10001180, MATRIX: 0x1000a930}
 
 
 class Img:
@@ -188,7 +189,7 @@ def check(original, new, new_map=None):
     names = read_map(new_map)
     n_names = {v: k for k, v in names.items()}
     o_names = {v: k for k, v in ORIGINAL.items()}
-    for k in (ACTION, DELETEME, COMPOSE):
+    for k in (ACTION, DELETEME, COMPOSE, MATRIX):
         if k not in names:
             failures.append('%s not in the map' % k)
     if failures:
@@ -201,7 +202,7 @@ def check(original, new, new_map=None):
         failures.append('sObject::Action +%#x is not call [edx+0x24]' % CHILD_CALL)
     if ret & 0xffff != CHILD_RET_LOW16:
         failures.append('child-loop return address 0x%08x does not end in %04x' % (ret, CHILD_RET_LOW16))
-    for k in (ACTION, DELETEME):
+    for k in (ACTION, DELETEME, COMPOSE):
         oi = o.function(ORIGINAL[k])
         ni = n.function(names[k])
         d = same_code(o, oi, n, ni, o_names, n_names)
@@ -209,9 +210,10 @@ def check(original, new, new_map=None):
             failures.append('%s differs from the original: %s' % (k, '; '.join(d[:4])))
         else:
             info.append('%s: %d instructions, the original\'s code' % (k, len(ni)))
-    # ComposeTransform: only its stack shape matters here (its pushes land in the slot region before the
-    # child loop overwrites it).  Its x87 code is not the original's: the y / z sums associate differently
-    # (KERNEL_ASSESSMENT.md section 12.5), which is outside this check.
+    # ComposeTransform: for the slot only its stack shape matters (its pushes land in the slot region before
+    # the child loop overwrites it); reported separately.  Its whole code is compared above as well: since
+    # 2026-11-21 (kcompose, KERNEL_ASSESSMENT.md section 13) the functional build emits the original's
+    # out-of-line copy instruction for instruction, x87 summation order included.
     so, sn = stack_shape(o.function(ORIGINAL[COMPOSE])), stack_shape(n.function(names[COMPOSE]))
     if so != sn:
         failures.append('ComposeTransform stack shape %s / original %s' % (sn, so))
