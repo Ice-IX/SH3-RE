@@ -121,7 +121,16 @@ sObject *SphereHit(ColisionableObject *col, CStaticCollider *so, float *p, float
         for (int i = 0; i < mesh->m_n18; i++) {
             CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[i];
             float sphere[4];
-            TransformPointInline(sphere, &obj->world.m[0][0], s->m_vCenter);
+            {   // P7: the original's row sums ((m12 v2 + m11 v1) + m10 v0, (m20 v0 + m22 v2) + m21 v1), all three
+                // kept on the x87 stack (the header's TransformPointInline sums rows y / z in another order)
+                float *tr = &obj->world.m[0][0], *v = s->m_vCenter;
+                float x = (tr[0] * v[0] + tr[1] * v[1]) + tr[2] * v[2] + tr[9];
+                float y = (tr[5] * v[2] + tr[4] * v[1]) + tr[3] * v[0] + tr[10];
+                float z = (tr[6] * v[0] + tr[8] * v[2]) + tr[7] * v[1] + tr[11];
+                sphere[0] = x;
+                sphere[1] = y;
+                sphere[2] = z;
+            }
             sphere[3] = s->m_fRadius;
             sObject *hit = so->Collide(sphere, p);
             if (hit) {

@@ -43,7 +43,11 @@ compares to the same global), the call trace in order, and (kread, 2026-11-21) t
 the stack: the set of locations read before the function wrote them, with their values (image data by
 name + offset or, where the names are not credible, by content; generated memory by address), so that a
 read of another place or through another number of indirections fails even when the writes agree (see
-"memory reads" below; EMUCHECK_READS=0 turns it off).  --ftol REL accepts float32/64 values that
+"memory reads" below; EMUCHECK_READS=0 turns it off).  Pointers into the original's read-only data that
+point at a string literal translate by CONTENT to our literal with the same bytes (the originals'
+literals are unnamed: Translator.literal_to_new; EMUCHECK_LITERALS=0 turns it off).  Opt-in --fpx
+(EMUCHECK_FPX=1): the x87 value multiset, every fst/fist value and fcom operand pair of the function
+(stack intermediates included), compared per case ("x87 value multiset" below).  --ftol REL accepts float32/64 values that
 differ by at most REL relative (x87 precision of spills); such cases count as "close", not "equal".
 
 Limits (see docs/dll-rebuild/KERNEL_ASSESSMENT.md "Differential emulation"): callees are stubs, so only
@@ -827,6 +831,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
     uc.hook_add(U.UC_HOOK_MEM_WRITE, on_write)
     if READS:
         install_read_hooks(uc, state)
+    if FPX:             # --fpx / EMUCHECK_FPX=1: the x87 value multiset
+        install_fpx_hooks(uc, side, [(fn_va, fn_end)] + list(FOLLOW_RANGES.get(side.label, ())), state)
     # only code outside the function is intercepted (no Python callback per instruction inside it)
     uc.hook_add(U.UC_HOOK_CODE, on_code, None, 1, fn_va - 1)
     uc.hook_add(U.UC_HOOK_CODE, on_code, None, fn_end, 0xffffffff)
@@ -849,7 +855,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         outcome = 'fault: %s' % e
     out = {'outcome': outcome, 'writes': state['writes'], 'calls': state['calls'], 'reads': state['reads'],
            'read_overflow': state.get('read_overflow', False), 'fn': (fn_va, fn_end), 'inputs': (regs, args),
-           'read_pcs': state.get('read_pcs')}
+           'read_pcs': state.get('read_pcs'), 'fpx': state.get('fpx')}
     out['regs'] = {n: uc.reg_read(R[n]) for n in REGS}
     sw = uc.reg_read(X.UC_X86_REG_FPSW)
     top = (sw >> 11) & 7
@@ -1202,6 +1208,118 @@ def arg_count(side, uc, callee_va, names, conv, pop, pop_known, ret_addr, opts=N
     return 0, False, 'unknown'
 
 
+# --------------------------------------------------------------------------- x87 value multiset (p3 / emufix)
+# Stores to the stack are not compared (frame layout), so a float intermediate computed with another
+# association / rounding is invisible when the function's result is a bool or a comparison (package p3 found
+# two such real bugs in Utils with its prototype fpx.py).  --fpx (EMUCHECK_FPX=1) records, for every x87
+# store (fst / fstp / fist / fistp / fisttp to memory: the 80-bit st0 before the store) and every compare
+# (fcom* / fucom* / ficom* / fcomi* / ftst: st0 and the other operand: a register's 80-bit value, a memory
+# operand's bytes, 0 for ftst; the pair unordered, as `fcom a, b` and the reversed `fcom b, a` compare the
+# same values) executed by the function under test and its --follow callees, a MULTISET per case, and
+# compare() fails on a difference ("fp multiset").  Order and frame layout do not matter; a spill on one side
+# only does (an extra stored value), which is why the check is opt-in (FPX_STATS counts the runs).
+FPX = os.environ.get('EMUCHECK_FPX', '0') == '1'
+_FPX_SITES = {}
+
+
+def _fpx_sites(side, lo, hi):
+    """{address: (kind, mnemonic, memory operand (base, index, scale, disp, size) | None, st(i) | None)}."""
+    key = (side.label, id(side), lo, hi)
+    if key in _FPX_SITES:
+        return _FPX_SITES[key]
+    import capstone
+    from capstone import x86 as CX
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = {}
+    for x in md.disasm(side.pe.read(lo, hi - lo) or b'', lo):
+        m = x.mnemonic
+        if m in ('fst', 'fstp', 'fist', 'fistp', 'fisttp'):
+            kind = 'store'
+        elif m.startswith(('fcom', 'fucom', 'ficom')) or m == 'ftst':
+            kind = 'cmp'
+        else:
+            continue
+        mem = sti = None
+        for op in x.operands:
+            if op.type == CX.X86_OP_MEM:
+                mem = (md.reg_name(op.mem.base) if op.mem.base else None,
+                       md.reg_name(op.mem.index) if op.mem.index else None, op.mem.scale, op.mem.disp, op.size)
+            elif op.type == CX.X86_OP_REG and md.reg_name(op.reg).startswith('st'):
+                n = md.reg_name(op.reg)
+                i = int(n[3]) if n.startswith('st(') else 0
+                if i:
+                    sti = i
+        if kind == 'store' and mem is None:
+            continue                        # fstp st(i): a register move, not a value leaving the x87
+        out[x.address] = (kind, m, mem, sti)
+    _FPX_SITES[key] = out
+    return out
+
+
+def install_fpx_hooks(uc, side, ranges, state):
+    import unicorn as U
+    from unicorn import x86_const as X
+    vals = state.setdefault('fpx', [])
+    sites = {}
+    for lo, hi in ranges:
+        sites.update(_fpx_sites(side, lo, hi))
+
+    def st(i):
+        top = (uc.reg_read(X.UC_X86_REG_FPSW) >> 11) & 7
+        v = uc.reg_read(X.UC_X86_REG_FP0 + ((top + i) & 7))
+        return tuple(v) if isinstance(v, (tuple, list)) else v
+
+    def on_code(uc_, addr, size, data):
+        s = sites.get(addr)
+        if s is None:
+            return
+        kind, m, mem, sti = s
+        a = st(0)
+        if kind == 'store':
+            vals.append(('s', a))
+            return
+        if mem is not None:
+            base, index, scale, disp, n = mem
+            ea = disp
+            if base:
+                ea += uc_.reg_read(getattr(X, 'UC_X86_REG_' + base.upper()))
+            if index:
+                ea += scale * uc_.reg_read(getattr(X, 'UC_X86_REG_' + index.upper()))
+            try:
+                b = ('m', bytes(uc_.mem_read(ea & 0xffffffff, n)))
+            except Exception:
+                b = ('m', None)
+        elif m == 'ftst':
+            b = 0
+        else:
+            b = st(sti or 1)
+        vals.append(('c',) + tuple(sorted((a, b), key=repr)))
+    for a in sites:
+        uc.hook_add(U.UC_HOOK_CODE, on_code, None, a, a)
+
+
+def compare_fpx(ra, rb, ftol):
+    """[difference text] of the two sides' x87 value multisets (--fpx)."""
+    import collections
+    xa, xb = ra.get('fpx'), rb.get('fpx')
+    if xa is None or xb is None:
+        return []
+    ca, cb = collections.Counter(map(repr, xa)), collections.Counter(map(repr, xb))
+    if ca == cb:
+        return []
+    if ftol and len(xa) == len(xb):         # --ftol: the stored values sorted, compared within ftol
+        fa = sorted(_x87_value(v[1]) for v in xa if v[0] == 's')
+        fb = sorted(_x87_value(v[1]) for v in xb if v[0] == 's')
+        ka = collections.Counter(repr(v) for v in xa if v[0] == 'c')
+        kb = collections.Counter(repr(v) for v in xb if v[0] == 'c')
+        if ka == kb and len(fa) == len(fb) and all(close(u, w, ftol) for u, w in zip(fa, fb)):
+            return []
+    only_a = list((ca - cb).elements())[:2]
+    only_b = list((cb - ca).elements())[:2]
+    return ['fp multiset: %d vs %d values; original only %s; new only %s' % (len(xa), len(xb), only_a, only_b)]
+
+
 def argc_summary(stats=None):
     s = ARGSTATS if stats is None else stats
     if not ARGC:
@@ -1540,6 +1658,24 @@ def close(a, b, ftol):
     return abs(x - y) <= ftol * max(abs(x), abs(y), 1e-30)
 
 
+# String literals by content (p3): see Translator.literal_to_new.  EMUCHECK_LITERALS=0 turns it off.
+LITERALS = os.environ.get('EMUCHECK_LITERALS', '1') != '0'
+
+
+def _readonly_data(side, va):
+    s = side.pe.section_of(va)
+    return s is not None and not s[3] & (SCN_WRITE | 0x20000000)
+
+
+def _c_string(side, va):
+    """The NUL-terminated printable string at va (with its NUL; 2+ characters), or None."""
+    b = side.pe.read(va, 1024) or b''
+    n = b.find(b'\0')
+    if n < 2 or not all(32 <= c < 127 or c in (9, 10, 13) for c in b[:n]):
+        return None
+    return b[:n + 1]
+
+
 class Translator:
     """Image addresses of the original -> our address (by name + offset); others unchanged."""
 
@@ -1550,10 +1686,49 @@ class Translator:
         if not self.orig.in_image(va):
             return va
         names, d = self.orig.pe.containing(va)
+        hit = None
         for n in sorted(names):
             if n in self.new.by_name:
-                return self.new.by_name[n] + d
-        return ('orig', va)
+                hit = self.new.by_name[n] + d
+                break
+        if LITERALS and _readonly_data(self.orig, va):
+            lit = self.literal_to_new(va, hit)
+            if lit is not None:
+                return lit
+        return hit if hit is not None else ('orig', va)
+
+    def literal_to_new(self, va, hit=None):
+        """Our address of the string literal the original's read-only pointer va points at (p3, 2026-11-21:
+        the originals' literals are unnamed, or named after an unrelated neighbour such as __imp__chdir+NNN,
+        so name + offset lands elsewhere and sprintf / GetPrivateProfileString arguments failed falsely).
+        The NUL-terminated printable bytes at va (2 or more) are looked up in our read-only data: the
+        name + offset translation `hit` when it holds the same bytes, else the first WHOLE literal with them
+        (preceded by a NUL, else 4-aligned and preceded by a non-text byte; not the tail of a longer string).
+        None when va is no string or ours has none."""
+        cache = self.__dict__.setdefault('_lits', {})
+        if va in cache:
+            return cache[va]
+        s = _c_string(self.orig, va)
+        res = None
+        if s is not None:
+            if hit is not None and _readonly_data(self.new, hit) and self.new.pe.read(hit, len(s)) == s:
+                res = hit
+            else:
+                for sec in self.new.pe.sections:
+                    if sec[3] & (SCN_WRITE | 0x20000000):
+                        continue
+                    data = self.new.pe.raw[sec[4]:sec[4] + min(sec[5], sec[2])]
+                    cands, i = [], data.find(s)
+                    while i >= 0:
+                        cands.append(i)
+                        i = data.find(s, i + 1)
+                    best = [c for c in cands if c == 0 or data[c - 1] == 0] or \
+                        [c for c in cands if (sec[1] + c) % 4 == 0 and not (32 <= data[c - 1] < 127)]
+                    if best:
+                        res = sec[1] + best[0]
+                        break
+        cache[va] = res
+        return res
 
     def value(self, side, v):
         if STACK_LO <= v < STACK_HI:
@@ -1672,6 +1847,8 @@ def compare(t, ra, rb, ret_kind, ftol):
                     i, sorted(x['callee'])[0], j))
     if READS and 'reads' in ra and 'reads' in rb:
         diffs += compare_reads(t, ra, rb)
+    if FPX:
+        diffs += compare_fpx(ra, rb, ftol)
     return diffs, nclose[0]
 
 
@@ -1799,11 +1976,12 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
         res['reads'] = dict(READSTATS) if READS else None
         res['call_args'] = dict(ARGSTATS, unknown_names=dict(ARGSTATS.get('unknown_names', {})),
                                 argc=ARGC)
+        res['fpx'] = FPX
         log('  %d cases: %d equal, %d equal within ftol %g, %d both timed out, %d both faulted, %d DIFFERENT'
             ' -> %s  (original side: %d bytes written, %d calls in all cases; %s; %s, both sides)' % (
                 cases, res['equal'], res['close'], ftol, res['timeout'], res['fault'], res['different'],
                 'PASS' if res['ok'] else 'FAIL', res.get('bytes_written', 0), res.get('calls_seen', 0),
-                read_summary(), argc_summary()))
+                read_summary(), argc_summary() + ('; x87 value multiset compared' if FPX else '')))
         return res
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -1816,7 +1994,7 @@ def _argc_note(res):
         return ''
     unk = ca.get('unknown', 0) + ca.get('varargs', 0)
     return '; call args sized' + (' (%d calls args unknown: %s)' % (unk, ' '.join(sorted(ca['unknown_names'])[:3]))
-                                  if unk else '')
+                                  if unk else '') + ('; x87 value multiset compared' if res.get('fpx') else '')
 
 
 def record(image, res, note):
@@ -1838,7 +2016,9 @@ def record(image, res, note):
 
 def configure(a):
     """The generic harness options of main()'s namespace into the module tables."""
-    global DEREF, PAIR_STATICS
+    global DEREF, PAIR_STATICS, FPX
+    if getattr(a, 'fpx', False):
+        FPX = True
     DLL_DIRS[:] = list(a.dlls) or [os.path.dirname(os.path.dirname(os.path.abspath(a.new)))]
     FOLLOW_SYMS[:] = list(a.follow)
     for spec in a.set:
@@ -1921,6 +2101,9 @@ def main(argv):
     ap.add_argument('--com', action='append', default=[], metavar='TARGET=IFACE',
                     help='a fake COM object of an SDK interface (methods IFACE::Method with the header\'s pops) '
                          'in the global TARGET, or returned by ret:CALLEE (e.g. ret:imp:d3d9.dll!Direct3DCreate9)')
+    ap.add_argument('--fpx', action='store_true',
+                    help='also compare the x87 value multiset (every fst/fist value and fcom operand pair; '
+                         'EMUCHECK_FPX=1)')
     ap.add_argument('--deref', type=int, default=0, metavar='N',
                     help='compare the first N bytes of every stack object passed to a callee by pointer')
     a = ap.parse_args(argv)

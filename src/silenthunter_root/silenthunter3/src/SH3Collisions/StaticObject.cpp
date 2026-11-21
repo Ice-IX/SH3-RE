@@ -217,28 +217,28 @@ static __forceinline void Extreme(sObject *obj, float *dir, float *p)
 // The cells an object's box covers (x0..x1, z0..z1).
 void CCellGrid::GetRange(sObject *obj, int *x0, int *x1, int *z0, int *z1)
 {
-    float d[3], p[3];
-    int dummy;
+    float d[3];             // the direction AND the extreme point (the original's: the second
+    int dummy;              // direction of each pair is the negated first POINT; original bug kept)
     d[0] = obj->local.m[0][0];
     d[1] = obj->local.m[0][1];
     d[2] = obj->local.m[0][2];
-    Extreme(obj, d, p);
-    Locate(p, x1, &dummy);
+    Extreme(obj, d, d);
+    Locate(d, x1, &dummy);
     d[0] = -d[0];
     d[1] = -d[1];
     d[2] = -d[2];
-    Extreme(obj, d, p);
-    Locate(p, x0, &dummy);
+    Extreme(obj, d, d);
+    Locate(d, x0, &dummy);
     d[0] = obj->local.m[2][0];
     d[1] = obj->local.m[2][1];
     d[2] = obj->local.m[2][2];
-    Extreme(obj, d, p);
-    Locate(p, &dummy, z1);
+    Extreme(obj, d, d);
+    Locate(d, &dummy, z1);
     d[0] = -d[0];
     d[1] = -d[1];
     d[2] = -d[2];
-    Extreme(obj, d, p);
-    Locate(p, &dummy, z0);
+    Extreme(obj, d, d);
+    Locate(d, &dummy, z0);
 }
 
 // FUNCTION: SH3COLLISIONS 0x10013880

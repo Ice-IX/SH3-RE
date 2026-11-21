@@ -175,8 +175,8 @@ bool CExplossive::Explode(sObject *obj)
             d[2] *= -1.0f;
             body->ApplyTorque(d, p, RandomRange(0.6f, 0.8f));
         }
-        mgr->Explode(obj->world.t, m_fMaxRadius, this, 0);
     }
+    mgr->Explode(obj->world.t, m_fMaxRadius, this, 0);     // (also without a ray hit, as the original)
     if (m_pExplosionEffect) {
         utl::CloneObject(m_pExplosionEffect, obj->parent, (float (*)[3])obj->local.t);
         m_pExplosionEffect = 0;

@@ -107,10 +107,10 @@ void TransformPoint(float *r, float *tr, float *v);
 void RotateVector(float *r, float *m, float *v);
 bool PointInBox(float *box, float *p);              // ColisionableObject.cpp (0x10001730)
 inline void TransformPointInline(float *r, float *tr, float *v)
-{
-    r[0] = tr[0] * v[0] + tr[1] * v[1] + tr[2] * v[2] + tr[9];
-    r[1] = tr[3] * v[0] + tr[4] * v[1] + tr[5] * v[2] + tr[10];
-    r[2] = tr[6] * v[0] + tr[7] * v[1] + tr[8] * v[2] + tr[11];
+{   // alias-safe (r may be v): the rows first, then the stores; the grouping of the out-of-line copy
+    float x = (tr[2] * v[2] + tr[1] * v[1]) + tr[0] * v[0] + tr[9], y = (tr[5] * v[2] + tr[3] * v[0]) + tr[4] * v[1] + tr[10];
+    float z = (tr[8] * v[2] + tr[6] * v[0]) + tr[7] * v[1] + tr[11];
+    r[0] = x; r[1] = y; r[2] = z;
 }
 
 // A list of linked nodes (ColisionableObject's base at +0x40; vftables 0x1001963c/0x10019648).  // FITTED names

@@ -329,8 +329,8 @@ CMissObjID::CMissObjID(CTypeID *obj)
 }
 
 // The singleton: creates the MessageNet ID manager that gives every mission object its network
-// id, with a trace file SimData_ID_<Windows user name>.trace in the current directory.
-// STUB: SIMDATA 0x10014350 -- the 0 argument of I_CreateIDManager is pushed before (ours) / after (sh3) the inlined CDisplayNames zero stores
+// id, with a trace file SimData_ID_<Windows user name>.trace in the current directory.  (DIFF, FUNC-EQ: only the 0 argument of I_CreateIDManager is pushed before the inlined CDisplayNames zero stores, the original pushes it after them; docs/dll-rebuild/P3.md)
+// FUNCTION: SIMDATA 0x10014350
 CSimData::CSimData()
 {
     ms_pstSimData = this;

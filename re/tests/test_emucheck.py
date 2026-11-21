@@ -99,6 +99,36 @@ def make_array_as_pointer_copy(dll, bad):
     return fva + i
 
 
+PIEP = '?PointInsideEqPolyhedron@@YA_NPAUQuat@@HAAY02MM@Z'
+PIEP_ARGS = 'p,i:1:4,p,f:0:0.5'
+
+
+def make_fmul_fadd_copy(dll, bad, func):
+    """Copy OUR build `dll` (and its map) to `bad` with the first fmul m32/m64 of `func` turned into fadd.
+    Returns the patched address."""
+    import capstone
+    import check_dll
+    os.makedirs(os.path.dirname(bad), exist_ok=True)
+    shutil.copyfile(dll, bad)
+    shutil.copyfile(os.path.splitext(dll)[0] + '.map', os.path.splitext(bad)[0] + '.map')
+    img = check_dll.PE(dll)
+    names = dict((n, va) for va, n in check_dll.read_map(os.path.splitext(dll)[0] + '.map'))
+    va = names[func]
+    sec = img.section_of(va)
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    data = bytearray(open(bad, 'rb').read())
+    for ins in md.disasm(img.read(va, 0x200), va):
+        b = ins.bytes
+        if ins.mnemonic == 'fmul' and b[0] in (0xd8, 0xdc) and (b[1] >> 3) & 7 == 1:
+            data[sec[4] + ins.address - sec[1] + 1] = b[1] & ~0x38       # fmul -> fadd
+            break
+    else:
+        raise AssertionError('no fmul m32/m64 in %s' % func)
+    with open(bad, 'wb') as f:
+        f.write(data)
+    return ins.address
+
+
 CVFLOAT = '?ComputeValue@sFloatController@@UAE_NHM@Z'
 TANGENTS = '?GetDefBezierTangents@@YAMPAMHHH0@Z'
 
@@ -224,6 +254,27 @@ class EmuCheck(unittest.TestCase):
         self.assertIn('reads (', out)
         self.assertIn('by the new only', out)
 
+    def test_fpx_sees_intermediates(self):
+        """--fpx (p3): PointInsideEqPolyhedron (a bool of plane distances) with one fmul turned into fadd only
+        flips the result in some cases; the x87 value multiset sees the changed distance in every case.  On
+        the unchanged build (a MATCH function) both checks pass."""
+        import emucheck
+        bad = os.path.join(self.out, 'bad_fpx', 'Kernel.dll')
+        make_fmul_fadd_copy(self.dll, bad, PIEP)
+        old = emucheck.FPX
+        try:
+            got = {}
+            for fpx in (False, True):
+                emucheck.FPX = fpx
+                good = self.run_one(PIEP, self.dll, PIEP_ARGS, cases=30)
+                self.assertTrue(good['ok'], good['examples'])
+                got[fpx] = self.run_one(PIEP, bad, PIEP_ARGS, cases=30)
+            self.assertEqual(got[True]['different'], 30, got[True]['examples'])
+            self.assertLess(got[False]['different'], 30)
+            self.assertTrue(any('fp multiset' in d for e in got[True]['examples'] for d in e['diffs']))
+        finally:
+            emucheck.FPX = old
+
     def k1(self, dll, argc):
         """K1's sFloatController::ComputeValue run (re/experiments/k1emu: hand-made controller and keys;
         GetDefBezierTangents stubbed, as in the plain K1 runs) -> its output."""
@@ -272,6 +323,66 @@ class _FakeSide:
 
     def exported(self, va):
         return self._e
+
+
+class _FakePE:
+    """One read-only data section at `va` with `data`, names {va: {name}}."""
+    def __init__(self, va, data, names):
+        self.va, self.raw, self.names = va, data, names
+        self.sections = [('.rdata', va, len(data), 0x40000040, 0, len(data))]
+
+    def section_of(self, a):
+        return self.sections[0] if self.va <= a < self.va + len(self.raw) else None
+
+    def read(self, a, n):
+        return self.raw[a - self.va:a - self.va + n] if self.section_of(a) else None
+
+    def containing(self, a):
+        below = [v for v in self.names if v <= a]
+        if not below:
+            return set(), 0
+        v = max(below)
+        return set(self.names[v]), a - v
+
+
+class _FakeImage:
+    def __init__(self, pe):
+        self.pe = pe
+        self.by_name = {n: v for v, ns in pe.names.items() for n in ns}
+
+    def in_image(self, a):
+        return self.pe.section_of(a) is not None
+
+
+class Literals(unittest.TestCase):
+    """p3 (2026-11-21): pointers to the original's unnamed string literals are translated by content."""
+
+    def test_literal_by_content(self):
+        import emucheck
+        # the original: "%s\\%s.cfg" at +0x10, named only by an unrelated neighbour at +0; ours: the same
+        # literal at +0x24 after another string, the neighbour's name at +0 (name + offset: +0x10, wrong)
+        o = _FakePE(0x10050000, b'\x01\x02\x03\x04' * 4 + b'%s\\%s.cfg\0\0\0' + b'\0' * 16,
+                    {0x10050000: {'__imp__chdir'}})
+        n = _FakePE(0x10060000, b'\x01\x02\x03\x04' * 4 + b'other text\0\0' + b'\0' * 8 + b'%s\\%s.cfg\0\0\0',
+                    {0x10060000: {'__imp__chdir'}})
+        t = emucheck.Translator(_FakeImage(o), _FakeImage(n))
+        self.assertEqual(t.orig_to_new(0x10050010), 0x10060024)
+        self.assertEqual(t.orig_to_new(0x10050004), 0x10060004)       # not a string: name + offset
+        old = emucheck.LITERALS
+        emucheck.LITERALS = False
+        try:
+            self.assertEqual(emucheck.Translator(_FakeImage(o), _FakeImage(n)).orig_to_new(0x10050010),
+                             0x10060010)
+        finally:
+            emucheck.LITERALS = old
+
+    def test_not_a_suffix(self):
+        import emucheck
+        # ours has "xcfg" (a longer literal ending in the original's "cfg") before the real "cfg"
+        o = _FakePE(0x10050000, b'\0\0\0\0cfg\0', {})
+        n = _FakePE(0x10060000, b'\0\0\0\0xcfg\0\0\0cfg\0', {})
+        t = emucheck.Translator(_FakeImage(o), _FakeImage(n))
+        self.assertEqual(t.orig_to_new(0x10050004), 0x1006000b)
 
 
 @unittest.skipUnless(HAVE_EMU, 'unicorn/capstone missing')

@@ -175,7 +175,7 @@ void BirdCtrl::UpdateFlock(float dt)
                     VecSub(n, b.pos, p);
                     float dist = (float)sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
                     float r2 = r + r;
-                    if (r2 + 0.1f < dist)
+                    if (r2 + 0.01f < dist)      // 0x3c23d70a (was misread as 0.1)
                         continue;
                     VecScaleBy(n, 1.0f / dist);
                     float k = (1.0f - dist / r2) * 5.0f;
