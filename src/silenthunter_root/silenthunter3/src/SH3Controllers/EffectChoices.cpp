@@ -63,9 +63,9 @@ void EffectChoices::Action(float dt)
                     FLD(bool, clone, 0x68) = true;
                     float *m = (float *)((char *)FLD(sObject *, obj, 0x2C) + 0x6C);
                     float *wp = (float *)((char *)clone + 0x90);
-                    float x = m[0] * lp[0] + m[1] * lp[1] + m[2] * lp[2] + m[9];
-                    float y = m[3] * lp[0] + m[4] * lp[1] + m[5] * lp[2] + m[10];
-                    float z = m[6] * lp[0] + m[7] * lp[1] + m[8] * lp[2] + m[11];
+                    float x = m[1] * lp[1] + m[2] * lp[2]; x = x + m[0] * lp[0] + m[9];
+                    float y = m[4] * lp[1] + m[3] * lp[0]; y = y + m[5] * lp[2] + m[10];
+                    float z = m[7] * lp[1] + m[6] * lp[0]; z = z + m[8] * lp[2] + m[11];
                     wp[2] = z; wp[0] = x; wp[1] = y;
                 }
             }

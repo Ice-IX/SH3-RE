@@ -335,7 +335,7 @@ void GenSpeedControl::Action(float dt)
                     return;
                 if (c->IsKindOf(0x2D4176A5) && !FLD(bool, c, 0x8D)) {
                     float *g = (float *)c;
-                    float v2 = /* FITTED second spelling: each operand is re-read (item 5) */ g[0x39] * ((float *)c)[0x39]+ g[0x38] * ((float *)c)[0x38] + g[0x37] * ((float *)c)[0x37];
+                    float v2 = /* FITTED second spelling: each operand is re-read (item 5) */ g[0x39] * ((float *)c)[0x39]+ g[0x38] * ((float *)c)[0x38]; v2 = v2 + g[0x37] * ((float *)c)[0x37];
                     int bits = (*(unsigned int *)&v2 >> 1) + 0x1FBC4B00;
                     float v = *(float *)&bits;
                     if (v <= m_fMin)

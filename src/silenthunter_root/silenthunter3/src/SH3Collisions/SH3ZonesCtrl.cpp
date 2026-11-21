@@ -77,7 +77,7 @@ CSphereZone *CZonesMesh::SplitSphere(int i, int axis)
 
 // FUNCTION: SH3COLLISIONS 0x1000e1d0
 // Resets the first coordinate out of +-1e6 to def.
-static bool InRange(float *v, float def)
+bool InRange(float *v, float def)
 {
     if (v[0] < -1000000.0 || v[0] > 1000000.0) {
         v[0] = def;

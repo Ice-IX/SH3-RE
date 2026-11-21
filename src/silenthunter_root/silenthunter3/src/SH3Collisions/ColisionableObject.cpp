@@ -757,7 +757,7 @@ bool ColisionableObject::IsKindOf(unsigned int id)
 // sinking logic).  A splash hit on the hull uses the depth of the explosion sphere in the hull
 // as distance.  A hit that breaks the keel (CanBreak) adds an upward break impulse, capped by the
 // rigid body's mass.
-float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *source, SRayHit *hit, int type)
+float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *zones, SRayHit *hit, int type)
 {
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
     if (m_bInvulnerable)
@@ -902,7 +902,6 @@ void ColisionableObject::Serialize(CMsgStream *s)
     cs->SerializeInt(*(int *)&m_fSinkTime);
 }
 
-// FUNCTION: SH3COLLISIONS 0x10003d60
 // The damage of an ammunition hit: finds the zone hit, rolls the penetration of the zone, sends the
 // hit to the other machines, then applies it (HitDamage) and tells the listeners.
 // The zone's type modifies the shot: unless the shooter is aiming at this very zone type of this
@@ -910,6 +909,7 @@ void ColisionableObject::Serialize(CMsgStream *s)
 // hit chance succeeds and the AP penetrates; then EF and the splash radii are multiplied by it.
 // The posted CAmmoDamageMessage carries the random seed, so the receiving machine replays the
 // same rolls (HandleMessage).
+// FUNCTION: SH3COLLISIONS 0x10003d60
 int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *expl_, SRayHit *hit, bool net)
 {
     if (!hit)
@@ -921,9 +921,9 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
         net = false;
     sObject *obj = (sObject *)target;
     SZonesPropsData *props = m_pZonesProps ? ZonesProps(m_pZonesProps) : 0;
+    CZonesCtrl *zones;              // also HitDamage's (unread) second argument, as in the original
     if (!hit->m_pZone) {
         hit->m_pZoneType = props ? &props->m_pTypes[props->m_nDefault] : 0;
-        CZonesCtrl *zones;
         float lp[3];
         if (!hit->m_pHit || !(zones = (CZonesCtrl *)hit->m_pHit->subObjects->FindByID(0, ZONES_CLASSID, 0))) {
             zones = (CZonesCtrl *)m_pZones;
@@ -997,7 +997,7 @@ done:
     else
         hit->m_fDamage = ammo->GetDamage(0, ((CArmorInfo *)this)->GetArmor((int)((CZoneStateV *)hit->m_pZone)->m_pZone,
             (int)hit->m_pZoneType), hit->m_pHit == (sObject *)target);
-    HitDamage(ammo, expl, hit, 1);
+    HitDamage(ammo, (sRuntimeInstance *)zones, hit, 1);
     if (expl)
         expl->OnHitTarget(hit);
     if (hit->m_pSource)

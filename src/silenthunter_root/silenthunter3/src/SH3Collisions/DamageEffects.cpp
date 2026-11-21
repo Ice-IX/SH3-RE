@@ -169,8 +169,7 @@ struct CHydroV : public sController
     virtual void ApplyImpulse(float *imp, float *p) = 0;    // 29
 };
 struct CEffectCtlV : public sController
-{
-    virtual void v14() = 0;
+{   // (Start is slot 14, the first after sController's: [edx+0x38] in the original)
     virtual sRuntimeInstance *Start(void *zones, float *level, float threshold, int, float, int) = 0;   // 14
 };
 

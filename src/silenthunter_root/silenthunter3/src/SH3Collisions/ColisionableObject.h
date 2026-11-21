@@ -356,7 +356,7 @@ public:
     float ZoneDamage(sRuntimeInstance *ammo, SRayHit *hit, sObject *obj, int type);
     float CrashDamage(sObject *obj, float dt);
     void AddBreak(float *v);
-    float HitDamage(sRuntimeInstance *ammo, sRuntimeInstance *source, SRayHit *hit, int type);  // source: not read
+    float HitDamage(sRuntimeInstance *ammo, sRuntimeInstance *zones, SRayHit *hit, int type);   // zones: not read
     void NotifyImpact(char *hit);
     void ComputeCenter();
     void UpdateCenter()

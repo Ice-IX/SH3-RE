@@ -34,6 +34,16 @@ inline float Dot(float *a, float *b)
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
+// IntersectBBwithBB's dot products with the original's x87 summation order, (a[i]b[i] + a[j]b[j]) + a[k]b[k]
+// (cl sorts the terms of one `+` chain by temp numbers, so the order is written as statements).
+inline float DotOrd(float *a, float *b, int i, int j, int k)
+{
+    float s = a[i] * b[i];
+    s += a[j] * b[j];
+    s += a[k] * b[k];
+    return s;
+}
+
 // FUNCTION: UTILS 0x10003e40
 void VectorNegate(float *out, float *v)
 {
@@ -353,12 +363,12 @@ bool IntersectBBwithBB(Transform3D &trA, float (&bbA)[2][3], Transform3D &trB, f
     // axis A0
     for (i = 0; i < 3; i++)
     {
-        aafC[0][i] = Dot(akA[0], akB[i]);
+        aafC[0][i] = DotOrd(akA[0], akB[i], i ? 2 : 0, 1, i ? 0 : 2);
         aafAbsC[0][i] = (float)fabs(aafC[0][i]);
         if (aafAbsC[0][i] > fCutoff)
             bExistsParallelPair = true;
     }
-    afAD[0] = Dot(akA[0], kD);
+    afAD[0] = DotOrd(akA[0], kD, 0, 2, 1);
     fR = (float)fabs(afAD[0]);
     fR1 = afEB[0] * aafAbsC[0][0] + afEB[1] * aafAbsC[0][1] + afEB[2] * aafAbsC[0][2];
     fR01 = afEA[0] + fR1;
@@ -368,12 +378,12 @@ bool IntersectBBwithBB(Transform3D &trA, float (&bbA)[2][3], Transform3D &trB, f
     // axis A1
     for (i = 0; i < 3; i++)
     {
-        aafC[1][i] = Dot(akA[1], akB[i]);
+        aafC[1][i] = DotOrd(akA[1], akB[i], i ? 0 : 1, 2, i ? 1 : 0);
         aafAbsC[1][i] = (float)fabs(aafC[1][i]);
         if (aafAbsC[1][i] > fCutoff)
             bExistsParallelPair = true;
     }
-    afAD[1] = Dot(akA[1], kD);
+    afAD[1] = DotOrd(akA[1], kD, 1, 2, 0);
     fR = (float)fabs(afAD[1]);
     fR1 = afEB[0] * aafAbsC[1][0] + afEB[1] * aafAbsC[1][1] + afEB[2] * aafAbsC[1][2];
     fR01 = afEA[1] + fR1;
@@ -383,12 +393,12 @@ bool IntersectBBwithBB(Transform3D &trA, float (&bbA)[2][3], Transform3D &trB, f
     // axis A2
     for (i = 0; i < 3; i++)
     {
-        aafC[2][i] = Dot(akA[2], akB[i]);
+        aafC[2][i] = DotOrd(akA[2], akB[i], i ? 0 : 1, 2, i ? 1 : 0);
         aafAbsC[2][i] = (float)fabs(aafC[2][i]);
         if (aafAbsC[2][i] > fCutoff)
             bExistsParallelPair = true;
     }
-    afAD[2] = Dot(akA[2], kD);
+    afAD[2] = DotOrd(akA[2], kD, 1, 2, 0);
     fR = (float)fabs(afAD[2]);
     fR1 = afEB[0] * aafAbsC[2][0] + afEB[1] * aafAbsC[2][1] + afEB[2] * aafAbsC[2][2];
     fR01 = afEA[2] + fR1;
@@ -396,21 +406,21 @@ bool IntersectBBwithBB(Transform3D &trA, float (&bbA)[2][3], Transform3D &trB, f
         return false;
 
     // axis B0
-    fR = (float)fabs(Dot(akB[0], kD));
+    fR = (float)fabs(DotOrd(akB[0], kD, 0, 2, 1));
     fR0 = afEA[0] * aafAbsC[0][0] + afEA[1] * aafAbsC[1][0] + afEA[2] * aafAbsC[2][0];
     fR01 = fR0 + afEB[0];
     if (fR > fR01)
         return false;
 
     // axis B1
-    fR = (float)fabs(Dot(akB[1], kD));
+    fR = (float)fabs(DotOrd(akB[1], kD, 2, 1, 0));
     fR0 = afEA[0] * aafAbsC[0][1] + afEA[1] * aafAbsC[1][1] + afEA[2] * aafAbsC[2][1];
     fR01 = fR0 + afEB[1];
     if (fR > fR01)
         return false;
 
     // axis B2
-    fR = (float)fabs(Dot(akB[2], kD));
+    fR = (float)fabs(DotOrd(akB[2], kD, 2, 1, 0));
     fR0 = afEA[0] * aafAbsC[0][2] + afEA[1] * aafAbsC[1][2] + afEA[2] * aafAbsC[2][2];
     fR01 = fR0 + afEB[2];
     if (fR > fR01)

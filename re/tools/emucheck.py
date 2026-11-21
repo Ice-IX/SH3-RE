@@ -105,6 +105,9 @@ import check_dll  # noqa: E402
 import toolpaths  # noqa: E402
 
 PAGE = 0x1000
+# EMUCHECK_NULL_FAULT=1 (P7, opt-in): accesses below 0x10000 fault instead of mapping generated memory, as
+# on Windows (the first 64 KB are never mapped), so a NULL dereference on both sides counts as a fault.
+NULL_FAULT = os.environ.get('EMUCHECK_NULL_FAULT', '0') == '1'
 STACK_LO, STACK_HI = 0x00100000, 0x00200000
 STACK_TOP = 0x001f0000
 RET_ADDR = 0x00300000
@@ -557,6 +560,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         for page in {addr & ~(PAGE - 1), (addr + max(size, 1) - 1) & ~(PAGE - 1)}:
             if any(lo <= page < hi for lo, hi in MAPPED) or side.lo <= page < side.hi:
                 continue
+            if NULL_FAULT and page < 0x10000 and access != U.UC_MEM_FETCH_UNMAPPED:
+                return False                # (a call to a small generated pointer is still stubbed)
             try:
                 uc_.mem_map(page, PAGE)
             except U.UcError:
