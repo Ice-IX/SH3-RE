@@ -4,7 +4,9 @@ section 4.2 step 4).  Functional identity at the module boundary, not byte ident
 
   header     ImageBase, Machine, the DLL flag, Subsystem; section names, order and characteristics
              (sizes are listed, not compared)
-  exports    the same names with the same ordinals, each code or data as in the original
+  exports    the same names with the same ordinals, each code or data as in the original; an export the
+             original lacks fails unless the image's allow-list (ALLOWED_NEW_EXPORTS, below) names it, and
+             an allowed one must be code with an ordinal above every original ordinal (so it moves none)
   imports    the same DLLs (case-insensitive) importing the same names / ordinals
   vftables   every exported ??_7 vftable: the same slot count, and slot by slot the same function.
              A function's identity is its name: ours from NEW's link map, the original's from its
@@ -36,6 +38,19 @@ MAPLINE = re.compile(r'^\s*([0-9a-f]{4}):([0-9a-f]{8})\s+(\S+)\s+([0-9a-f]{8})\s
                      re.I)
 SCN_EXEC = 0x20000000
 DATA_CAP = 0x10000
+
+# Deliberate interface additions of a functional build, per image (--image): export name -> why.  Every
+# other difference of the export table still fails.  The additions are extern "C" functions whose plain
+# names sort after the original's decorated ones, so link numbers them after the original's ordinals.
+ALLOWED_NEW_EXPORTS = {
+    'kernel': {
+        # Kernel/MultiSample.cpp (build_kernel.py defines KERNEL_MSAA): in-game multisample antialiasing,
+        # resolved by sh3.exe's modernization build with GetProcAddress (docs/dll-rebuild/KERNEL_ASSESSMENT.md
+        # section 11, docs/modernization/RESOLUTION_DESIGN.md "Antialiasing")
+        'SetMultiSampling': 'MSAA request (Kernel/MultiSample.cpp)',
+        'GetMultiSampling': 'MSAA state (Kernel/MultiSample.cpp)',
+    },
+}
 
 
 class PE:
@@ -226,8 +241,21 @@ def check(original, new, new_map=None, image=None, verbose=False):
     counts['exports'] = (len(ea), len(eb))
     for n in sorted(set(ea) - set(eb)):
         fails.append('export missing: %s (ordinal %d)' % (n, ea[n][0]))
+    allowed = ALLOWED_NEW_EXPORTS.get(image or '', {})
+    max_ord = max([o for o, _ in ea.values()] or [0])
+    nallowed = 0
     for n in sorted(set(eb) - set(ea)):
-        fails.append('export extra: %s (ordinal %d)' % (n, eb[n][0]))
+        if n not in allowed:
+            fails.append('export extra: %s (ordinal %d)' % (n, eb[n][0]))
+        elif not B.is_code(eb[n][1]):
+            fails.append('export %s (allowed addition): not code' % n)
+        elif eb[n][0] <= max_ord:
+            fails.append('export %s (allowed addition): ordinal %d is not above the original\'s %d' % (
+                n, eb[n][0], max_ord))
+        else:
+            nallowed += 1
+            info.append('export %s (ordinal %d): allowed addition: %s' % (n, eb[n][0], allowed[n]))
+    counts['allowed_new_exports'] = nallowed
     for n in sorted(set(ea) & set(eb)):
         if ea[n][0] != eb[n][0]:
             fails.append('export %s: ordinal %d, new %d' % (n, ea[n][0], eb[n][0]))
@@ -308,7 +336,7 @@ def check(original, new, new_map=None, image=None, verbose=False):
     counts['data_items'] = ndata
     counts['data_bytes'] = ndbytes
     return {'original': original, 'new': new, 'failures': fails, 'info': info if verbose else
-            [i for i in info if i.startswith('section')], 'counts': counts}
+            [i for i in info if i.startswith(('section', 'export '))], 'counts': counts}
 
 
 def print_result(res, out=sys.stdout):
@@ -318,6 +346,8 @@ def print_result(res, out=sys.stdout):
               '(%d bytes); %d names for the original\n' % (
                   c['exports'][0], c['exports'][1], c['imports'][0], c['imports'][1], c['vftables'],
                   c['vftable_slots'], c['data_items'], c['data_bytes'], c['original_names']))
+    if c.get('allowed_new_exports'):
+        out.write('  %d allowed new export(s) (ALLOWED_NEW_EXPORTS)\n' % c['allowed_new_exports'])
     for line in res['info']:
         out.write('  ' + line + '\n')
     for line in res['failures']:

@@ -515,7 +515,7 @@ void Close3DEngine()
         pD3DDevice->SetStreamSource(0, 0, 0, 0);
     }
     PrimVB->Release();
-    pD3DDevice->Release();
+    MS_CLOSE() pD3DDevice->Release();
     pD3DDevice = 0;
     pD3D->Release();
     pD3D = 0;
@@ -609,8 +609,8 @@ int ResetDevice()
             ((IDirect3DQuery9 *)q->query)->Release();
         q->query = 0;
     }
-    if (pD3DDevice->Reset(&PresentParams) >= 0) {
-        InitRenderStates(false);
+    MS_BEFORE_RESET() if (pD3DDevice->Reset(&PresentParams) >= 0) {
+        MS_AFTER_RESET() InitRenderStates(false);
         for (t = sTexture::globallist; t; t = (sTexture *)t->next)
             if (TEX_KIND(t) == 6 || TEX_KIND(t) == 3)
                 t->Load();
@@ -672,7 +672,7 @@ unsigned int PresentFrame()
         pD3DDevice->EndScene();
         bInScene = false;
     }
-    pD3DDevice->Present(&SwapSrcRect, &SwapDstRect, 0, 0);
+    MS_PRESENT() pD3DDevice->Present(&SwapSrcRect, &SwapDstRect, 0, 0);
     while (pD3DDevice->TestCooperativeLevel() == D3DERR_DEVICELOST) {
         MSG msg;
         if (GetMessageA(&msg, 0, 0, 0)) {
@@ -2909,14 +2909,14 @@ unsigned int sOcclusionQuery::Poll()
         r = n;
     else
         r = (hr == S_FALSE) ? 0xffffffff : 0;
-    return result = r;
+    return result = MS_QUERY_RESULT(this, r);
 }
 
 // FUNCTION: KERNEL 0x100171f0
 void sOcclusionQuery::StartCounter()
 {
     if (query)
-        OQ(this)->Issue(D3DISSUE_BEGIN);
+        { OQ(this)->Issue(D3DISSUE_BEGIN); MS_QUERY_BEGIN(this) }
 }
 
 // FUNCTION: KERNEL 0x10017200

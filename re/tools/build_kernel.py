@@ -7,8 +7,9 @@ byte of the original DLL is used; the original is read only by the check step.
 
  1. the ten game TUs are compiled exactly as ltcgmatch.py compiles them (the project's build.json `flags`
     + `ltcg_flags` = /GL, defines, the DirectX 9.0a SDK include path); cServer/cServer.cpp with its own
-    build.json as it stands (non-/GL, /Gy) and ActionOrder.cpp with Kernel/build.json's flags (non-/GL).
-    The recipe's `defines` (KERNEL_K1_ACTION_ORDER) are added to every TU: the functional build's
+    build.json as it stands (non-/GL, /Gy), ActionOrder.cpp and MultiSample.cpp with Kernel/build.json's
+    flags (non-/GL).  The recipe's `defines` (KERNEL_K1_ACTION_ORDER, KERNEL_MSAA) are added to every TU:
+    the functional build's
     switches, which the byte-level tools leave off.  --jobs N (default 2) compiles N at once.
  2. link 7.10: /DLL /LTCG /OPT:REF /OPT:ICF /BASE:0x10000000 /NODEFAULTLIB, the objects in the original's
     TU order, then the libraries the original linked: the SDK's d3d9.lib and d3dx9.lib (the original's
@@ -18,7 +19,8 @@ byte of the original DLL is used; the original is read only by the check step.
     gives the original's ordinals.  No /ORDER (free layout: user decision 2026-11-20, QUESTIONS.md Q4),
     no POST step (TimeDateStamp / Rich header as link writes them, Q6).
  3. unless --no-check: check_dll.py against the original (exports + ordinals, imports, exported vftables
-    slot by slot, exported data contents, sections, base); --audit also runs kernel_audit.py (the logic
+    slot by slot, exported data contents, sections, base; the deliberate new exports of the image's
+    allow-list, check_dll.ALLOWED_NEW_EXPORTS, are accepted); --audit also runs kernel_audit.py (the logic
     fingerprints of the DIFF functions) on the result.
 
 Writes OUT\Kernel.dll, Kernel.map, Kernel.lib (import library for the other projects), link.rsp,
@@ -63,11 +65,14 @@ RECIPES = {
         # the original's object (= link) order (re/layouts/kernel.py TUS)
         'gl_tus': ['Kernel.cpp', 'UserInput.cpp', 'Lights.cpp', 'Load.cpp', 'Math.cpp', 'Object.cpp',
                    'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp'],
-        'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp'],
+        'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp', 'MultiSample.cpp'],
         # functional-build switches, defined for every TU of this build only (ltcgmatch and the hybrid
         # relink compile without them): KERNEL_K1_ACTION_ORDER = sTransform3DController::Action calls
-        # ActionOrder.cpp (the original's summation order; Kernel.cpp, KERNEL_ASSESSMENT.md section 9)
-        'defines': ['KERNEL_K1_ACTION_ORDER'],
+        # ActionOrder.cpp (the original's summation order; Kernel.cpp, KERNEL_ASSESSMENT.md section 9);
+        # KERNEL_MSAA = the multisample-antialiasing hooks of KernelImpl_D3D.h, implemented by the plain
+        # object MultiSample.cpp, which adds the two exports SetMultiSampling / GetMultiSampling
+        # (check_dll.py ALLOWED_NEW_EXPORTS; KERNEL_ASSESSMENT.md section 11)
+        'defines': ['KERNEL_K1_ACTION_ORDER', 'KERNEL_MSAA'],
         'libs': [os.path.join(DXSDK_LIB, 'd3d9.lib'), os.path.join(DXSDK_LIB, 'd3dx9.lib'),
                  os.path.join(toolpaths.VC7LIB, 'msvcrt.lib'), os.path.join(toolpaths.VC7LIB, 'oldnames.lib'),
                  os.path.join(toolpaths.VC71, 'lib', 'kernel32.lib')] +
