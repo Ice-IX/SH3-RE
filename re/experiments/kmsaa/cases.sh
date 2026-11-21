@@ -51,8 +51,14 @@ done
 run 10010b30 --cases 60 --args i:0:20,i:0:1
 run 10010b30 --cases 60 --seed 2 --args i:0:20,i:0:1 --iret 0
 run 10010b30 --cases 20 --seed 3 --args z,i:0:1
+run 10010b30 --cases 40 --seed 4 --args i:0:20,i:0:1 --fake-d3d --ret-of d3d:=0
 run 10010c40 --cases 40 --args i:640:4000,i:480:3000,i:16:32,i:0:1,p,i:0:1,k:0x100 --iret 0
-run 10010c40 --cases 40 --seed 2 --args i:640:4000,i:480:3000,i:16:32,i:0:1,p,i:0:1,k:0x100
+# seed 2: generated HRESULTs.  --fake-d3d (msemu.py): with a generated IDirect3D9 the calls' pops were
+# unknown, the stack drifted, and case 36 ran on garbage that depends on the code addresses (KERNEL_ASSESSMENT
+# section 13: original timeout / ours fault, a harness artefact)
+run 10010c40 --cases 40 --seed 2 --args i:640:4000,i:480:3000,i:16:32,i:0:1,p,i:0:1,k:0x100 --fake-d3d
 run 10010c40 --cases 20 --seed 3 --args i:640:4000,i:480:3000,i:16:32,i:0:1,p,i:0:1,i:0:0x200
+# seed 4: every IDirect3D9 / device method succeeds (CreateDevice, InitRenderStates, Clear / Present, the query)
+run 10010c40 --cases 40 --seed 4 --args i:640:4000,i:480:3000,i:16:32,i:0:1,p,i:0:1,k:0x100 --fake-d3d --ret-of d3d:=0 --ret-of dev:=0
 echo "cases.sh: $FAILS run(s) not PASS"
 [ "$FAILS" -eq 0 ]

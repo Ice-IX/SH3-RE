@@ -9,6 +9,20 @@ K = os.path.dirname(os.path.abspath(__file__))
 NEW = os.environ.get('K3_NEW', os.path.join(K, '..', '..', '..', 'build', 'kernel', 'Kernel.dll'))
 LOGDIR = os.environ.get('K3_LOG', os.path.join(K, '..', '..', '..', 'build', 'k3emu'))
 GEO = os.path.join(K, 'geo.py')
+
+
+def map_va(sym):
+    """our address of SYM (hex string) from NEW's link map.  The out-of-line ComposeTransform has no report
+    binding, so k3emu needs ORIGVA=NEWVA; it was written as the build-3 address 0x10004400, which named another
+    function in every later layout (kcompose, KERNEL_ASSESSMENT.md section 13)."""
+    for line in open(os.path.splitext(NEW)[0] + '.map', encoding='latin1'):
+        p = line.split()
+        if len(p) >= 3 and p[1] == sym:
+            return p[2]
+    raise SystemExit('evidence.py: %s not in the map' % sym)
+
+
+CT = map_va('?ComposeTransform@@YAXAAUTransform3D@@00@Z')
 CMN = '--region 20000000:0x4000:f32:-4:4 --region 21000000:0x4000:f32:-1:1 --region 22000000:0x2000:u16:0:9 ' \
       '--args k:0x20000000,k:0x21000000,k:0x22000000,i:1:16,f:0.05:0.5 --max-insns 2000000'
 RAY = '--gen %s --ecx k:0x30000000 --region 32000000:0x1000:f32:-2:2 --region 32001000:0x1000:f32:-1:1 ' \
@@ -40,7 +54,7 @@ RUNS = [
     ('1000dac0', '--gen %s --ecx k:0x30000000 --cases 100 --follow 1000d900 --max-insns 5000000' % GEO, {}),
     ('1000dac0', '--gen %s --ecx k:0x30000000 --cases 40 --seed 2 --follow 1000d900 --max-insns 5000000' % GEO,
      {'GEO_NVMIN': '3', 'GEO_NVMAX': '5', 'GEO_NFMIN': '4', 'GEO_NFMAX': '24', 'GEO_DEG': '0'}),
-    ('1000eba0', '--gen %s --ecx k:0x37400000 --args k:0x37000000 --cases 100 --follow 1000eb20 --follow 10001180=10004400 --pop 00a000c0=12 --pop 00a000b0=4' % os.path.join(K, 'obj.py'), {'K3ZERORET': '1'}),
+    ('1000eba0', '--gen %s --ecx k:0x37400000 --args k:0x37000000 --cases 100 --follow 1000eb20 --follow 10001180=%s --pop 00a000c0=12 --pop 00a000b0=4' % (os.path.join(K, 'obj.py'), CT), {'K3ZERORET': '1'}),
     ('1000eca0', '--ecx k:0x36000000 --region 36000000:0x1000:p --args i:0:7 --cases 100', {'K3ZERORET': '0.3'}),
     ('1000eff0', '--cases 100 --seed 3', {'K3ZERORET': '0.4'}),
     ('1000f070', '--ecx k:0x33000000 --cases 60', {}),

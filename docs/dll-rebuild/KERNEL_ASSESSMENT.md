@@ -506,9 +506,13 @@ MATCH): `sTexture::SetData` 0x10001f50, `sTextureManager::SetActive` 0x10002040,
 sPointSpriteGeometry default-ctor closures 0x10002490 / 0x100034f0, `sPointSpriteGeometry::operator=`
 0x10003480. Left without an annotation, on purpose: the out-of-line ComposeTransform 0x10001180 /
 RelativeTransform 0x100011f0 and `??_I` 0x10001330 (with an annotation ltcgmatch binds them to the wrong
-copies and 48 `??_E` / ctor MATCHes lose their relocation inference; their callers bind them by inference
-and they are byte-checked that way), `??_H` 0x10006a50 (Lights; ltcgmatch finds no binding), and the six
-atexit thunks (`_$E<n>` names, not stable). All of them are emitted by the build (the exports resolve).
+copies and 48 `??_E` / ctor MATCHes lose their relocation inference; their callers bind them by inference),
+`??_H` 0x10006a50 (Lights; ltcgmatch finds no binding), and the six atexit thunks (`_$E<n>` names, not
+stable). All of them are emitted by the build (the exports resolve). *Correction (kcompose, section 13):* the
+callers' inference binds only the call targets; the bodies of these out-of-line copies were never compared.
+Side by side with the original in the functional build (`kcompose`, 2026-11-21): RelativeTransform, `??_I`,
+`??_H` and TransformPoint are the original's instructions; **ComposeTransform was not** (rows y / z
+associated differently, section 12.5). Fixed in section 13; all four x87 copies now emulate bit-identically.
 
 **Named data (K6).** `re/experiments/kbool/datacmp.py OUR\Kernel.dll` compares the 218 named data items
 known on both sides. Of the three items flagged in section 3, **`TexFormats` was a real difference**:
@@ -573,6 +577,9 @@ generated code at address 0, where emucheck does not intercept the call, and the
 * **sCamera::LoadModelViewMatrix** (K4): the texgen inverse-world translation sums in another order; at
   24-bit precision about 1 case in 6 differs by a few ulp (within 1e-5) in `_42` / `_43` of a texture
   matrix of texgen stages; nothing is read back into game state. The only one.
+* *(Found later, fixed: section 13.)* The out-of-line ComposeTransform, which no FUNC-EQ entry covered,
+  differed at 24-bit precision in about 1 case in 3 (1 ulp of a translation component) until build
+  `kernel_msaa3`.
 
 ### 9.5 Original bugs kept (QUESTIONS.md Q7), all packages
 
@@ -921,7 +928,8 @@ the slot) had children and took neither the RemoveChild path nor a DeleteMe that
   `call [edx+24h]` and its return address ends in 0xe8a0. sObject::Action and sRefTarget::DeleteMe are the
   original's code instruction by instruction (relocated fields and rel32 targets by name). sObject::Action's
   call return slots equal the original's (the stack walk above; the children call at entry-0x14).
-  ComposeTransform has the original's stack shape, DeleteMe is vftable slot 10, and DeleteMe's own return
+  ComposeTransform has the original's stack shape (since `kernel_msaa3` also its whole code, the call to
+  MatrixProduct by name: section 13), DeleteMe is vftable slot 10, and DeleteMe's own return
   address does not end in 0xe8a0. The Kernel prologues that can reach the slot through the +0x28 object
   (sTransform3DController / sKeyController / sRefTarget::Action) are the original's too (checked by hand).
 * `re/tests/test_build_kernel.py`: the check passes on the default build. It fails on a copy with
@@ -957,7 +965,8 @@ repeated on kernel_msaa2, with reads compared:
 
 * `k4emu/cases.sh`: every run PASS.
 * emucheck of sObject::Action: 200 cases, 116 equal, 54 + 30 timed out / faulted alike, 0 different.
-* `kmsaa/cases.sh`: 32 of 33 runs PASS. The exception is Init3DEngine seed 2, case 36: the original timed
+* `kmsaa/cases.sh`: 32 of 33 runs PASS (resolved in section 13: a harness artefact, fixed in msemu.py). The
+  exception is Init3DEngine seed 2, case 36: the original timed
   out, ours faulted. Both sides make the same first 12 calls with the same arguments. These are
   Direct3DCreate9, then calls through the generated IDirect3D9 vtable, the last of them to address 1.
   Then the next call target, which the function reads from generated objects, differs (0x010ddd00 /
@@ -966,7 +975,7 @@ repeated on kernel_msaa2, with reads compared:
   addresses (return addresses left on the stack) on a path that is already running on garbage. It is the
   harness artefact class of section 9.3 (generated vtables), not a behaviour difference.
 
-### 12.5 Side finding (not fixed): the out-of-line ComposeTransform
+### 12.5 Side finding: the out-of-line ComposeTransform (fixed in section 13)
 
 The out-of-line ComposeTransform that sObject::Action calls is not the original 0x10001180's x87 code, in
 every from-source build so far. The y and z translation sums associate differently: the original computes
@@ -974,3 +983,104 @@ every from-source build so far. The y and z translation sums associate different
 m[r][0]*t0) + m[r][2]*t2. It is unannotated, so ltcgmatch never byte-checked it, and no FUNC-EQ entry
 covers it. The difference is at most the last bit of a world-transform float. The stack shape is the
 original's, so the GWX slot is not affected. Reported to the coordinator; a fix touches the shared header.
+Fixed in build `kernel_msaa3` (section 13).
+
+## 13. The out-of-line header copies (kcompose, 2026-11-21)
+
+### 13.1 What was compared, and the one difference
+
+The functional build's code that no annotation covers and that something calls: the out-of-line copies of
+header inlines and compiler helpers. From the link map, every function of a game object without a report
+binding, with its rel32 call sites. Called ones: ComposeTransform (7 sites: sObject::Action, AddChild,
+ChangeParent, UpdateMatrix, sTransform3DController::Reset, cEngAnswer::CreateClones, cEngAnswer::Answer),
+RelativeTransform (4: Reset, CreateClones, ChangeParent, sCamera::LowRender), `??_I` (1), `??_H` (26), the
+EngAlloc / EngFree ICF names (annotated), ActionComposeOriginal (section 9.2) and MultiSample.cpp (section
+11). Side by side with the original (instructions, the calls by target name): RelativeTransform 0x100011f0,
+`??_I` 0x10001330, `??_H` 0x10006a50 and TransformPoint 0x10001120 (annotated, MATCH) are the original's
+instructions. **ComposeTransform 0x10001180 is not:** rows y and z sum (m[i][1]*t1 + m[i][0]*t0) + m[i][2]*t2,
+where the original sums (m[i][1]*t1 + m[i][2]*t2) + m[i][0]*t0 (row x was right). emucheck on
+`kernel_msaa2`: 300 / 300 cases equal at 53-bit precision, **96 / 300 different at 24-bit** (D3D's mode, the
+game's): 1 ulp of a translation component. Through sObject::Action -> UpdateMatrix this is every scene
+object's world translation.
+
+### 13.2 The fix: the rows as a loop (functional build only)
+
+cl 13.10 sorts the operands of a `+` chain by keys built from temp numbers, not by spelling (c2-internals.md
+"Commutative operand sort"), so reordering the terms changes nothing (measured: the same code). Measured
+forms, each a full build compared with `kmsaa/fncmp.py` against the current build:
+
+| form | ComposeTransform | other functions |
+|---|---|---|
+| terms reordered | unchanged | 0 differ |
+| `#pragma optimize("p", on)` | still rows y / z wrong, plus two float spills (`sub esp, 8`: stack shape broken) | 0 |
+| an inlined copy of TransformPoint's body | unchanged | 0 |
+| parameters in another order | unchanged (callers change) | 7 |
+| loop `t[i] = m[i][0]*t0 + m[i][1]*t1 + m[i][2]*t2 + t[i]` | rows right; row x's first product `fld [eax]; fmul [ecx+0x24]` (the original loads t0 first: the same value) | 0 |
+| **loop over `float *r = parent.m[i]`** | **the original's 37 instructions** | **0** |
+
+KernelImpl.h now has the last form under `#ifdef KERNEL_K1_ACTION_ORDER` (the functional build's define,
+build_kernel.py; ltcgmatch and the hybrid relink compile without it and see the statement form as
+before). Why it does not drift:
+
+* In the functional build no function inlines ComposeTransform: sTransform3DController::Action calls
+  ActionComposeOriginal (section 9.2) and every other caller calls the out-of-line copy. `fncmp.py
+  kernel_msaa2 kernel_msaa3`: **672 common functions, 1 differs: ComposeTransform** (37 / 37
+  instructions). So the inline budget (margin 0, section 9.2) did not flip.
+* The byte-level tools are untouched by the define. ltcgmatch over the ten /GL TUs (private report
+  directory): **503 / 574 MATCH, unchanged**, every status equal to the shared reports. (With the loop
+  unguarded, MATCH stays 503 too, but sTransform3DController::Action's two inline copies in the ltcgmatch
+  build move from 28 to 36 byte differences; so the guard stays.) The one similarity that differs from the
+  shared reports, InitRenderStates 0.814 -> 0.855, is the coordinator's fix of section 10.1 (the shared
+  report predates it); the probe build gives the same.
+* `check_gwx_collision.py` now compares ComposeTransform's **whole code** with the original's (the call to
+  MatrixProduct by name), besides its stack shape. PASS on `kernel_msaa3`; on `kernel_msaa2` it fails with
+  the row-y difference. `test_build_kernel.py::test_compose_transform_old_order_fails` puts row y's old
+  order back into a copy of the build (same stack shape) and expects that failure.
+
+### 13.3 Evidence (memory reads compared)
+
+`re/experiments/kcompose/cases.sh OUT`, on `kernel_msaa3`, every run PASS, at fpcw 0x027f and 0x007f, seeds 1
+and 7:
+
+* emucheck ComposeTransform, RelativeTransform, TransformPoint: 1,000 cases each (`--fill floats`), all
+  equal (4 x 1,000 per function). Also `--fill mixed` for ComposeTransform: 4 x 1,000 equal.
+* sObject::Action with the out-of-line ComposeTransform **and** MatrixProduct executed on both sides
+  (`k3emu --follow`; hand-made objects `kcompose/objgen.py`: a parent in 7 of 8 cases, random local / world
+  transforms and flags): 4 x 500 cases, all equal, so the whole transform chain sObject::Action ->
+  UpdateMatrix -> ComposeTransform -> MatrixProduct is bit-identical.
+* Negative: the same script on `kernel_msaa2` fails exactly the 24-bit runs (ComposeTransform 380 and 367 of
+  1,000 different; the Action chain 108 and 118 of 500), and passes the 53-bit ones.
+* Plain emucheck of sObject::Action (callees stubbed, generated memory, as section 12.4): 200 cases, 116
+  equal, 54 + 30 timed out / faulted alike, 0 different.
+
+ComposeTransform has no report binding (section 9.1: annotating it costs 48 MATCHes), so there is no FUNC-EQ
+entry; this section is its evidence line. No precision exception is left except LoadModelViewMatrix (9.4).
+
+### 13.4 Harness fixes
+
+* **kmsaa Init3DEngine seed 2, case 36 (section 12.4): a harness artefact.** The call trace showed it: with a
+  generated IDirect3D9 (Direct3DCreate9's generated return value) every method call had an unknown pop count
+  (`counted: false`, no arguments recorded), the stack drifted by the arguments of each call, and after the
+  twelfth call both sides ran on garbage that included return addresses read back as data (they differ by
+  the code placement). `msemu.py --fake-d3d`: Direct3DCreate9 returns a fake IDirect3D9 (0x860000) with the
+  17 methods named `d3d:<name>` and their stdcall pops from the SDK's d3d9.h; CreateDevice stores the fake
+  device. The seed 2 run uses it (40 / 40 equal; the calls are now GetDeviceCaps, GetAdapterDisplayMode, 8
+  CheckDeviceType, Release), and two runs are new: Init3DEngine seed 4 with every method succeeding
+  (CreateDevice, InitRenderStates, Clear / Present, CreateQuery; 40 / 40 equal) and SetAntiAliasing seed 4
+  with a successful IDirect3D9. `kmsaa/cases.sh build\kernel_msaa3`: **36 / 36 runs PASS**.
+* **K3 RecCloneSubHierarchy run** (`k3emu/evidence.py`): it followed `10001180=10004400`, build 3's address
+  of our ComposeTransform, which named another function in every later layout (the kread reverify on
+  `kernel_msaa3` showed 27 of 100 different: "call 3: original MatrixProduct, new ComposeTransform"). Our
+  address now comes from the map: 100 / 100 equal on `kernel_msaa2` and `kernel_msaa3`.
+
+### 13.5 Build and checks
+
+`python re\tools\build_kernel.py build\kernel_msaa3`: link rc 0, 0 unresolved, check PASS (637 / 639 exports,
+2 allowed additions, 93 / 93 imports, 38 vftables / 458 slots, 71 data items), gwx collision check PASS
+(sObject::Action at 0x1000e7e0, child-loop return 0x1000e8a0; ComposeTransform: 37 instructions, the
+original's code). SHA-256 `0f26e90ff36c31ca49206ea8cd24fe26e9a52a909621b5c47dabfb464a832f01`. Tests:
+src/tests/Kernel run_tests PASS, run_k1_tests 16 / 16, run_k3_tests 13 / 13, run_ms_tests 40 / 40; re/tests
+test_build_kernel (with the new negative case), test_emucheck, test_kernel_load, test_texmgr_emu,
+test_cp_gwx_sceneaction_emu: 22 passed; kmsaa/cases.sh 36 / 36; kcompose/cases.sh 16 / 16; kread
+`reverify.sh`: see the report line below. The byte-identical sh3.exe is unaffected (`build_sh3exe.py
+--no-icon`: SHA-256 302e838e..., identical to the reference; no sh3.exe TU includes KernelImpl.h).
