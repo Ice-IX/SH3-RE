@@ -328,12 +328,9 @@ bool SH3CollisionEffects::OnImpact(char *hit_)
     h.m_pColObj = col;
     h.m_pHit = h.m_pObject;
     VectorInverseTransform(*(float (*)[3])h.m_vLocal, h.m_pObject->world, *(float (*)[3])hit->m_vPoint);
-    h.m_vPoint[0] = hit->m_vPoint[0];
-    h.m_vPoint[1] = hit->m_vPoint[1];
-    h.m_vPoint[2] = hit->m_vPoint[2];
-    h.m_vFrom[0] = h.m_vPoint[0];
-    h.m_vFrom[1] = h.m_vPoint[1];
-    h.m_vFrom[2] = h.m_vPoint[2];
+    struct SVec3 { float v[3]; };   // P7: the point copied as a whole (dword moves, as the original; no x87 round trip)
+    *(SVec3 *)h.m_vPoint = *(SVec3 *)hit->m_vPoint;
+    *(SVec3 *)h.m_vFrom = *(SVec3 *)hit->m_vPoint;
     info.Randomize();
     info.m_fEF = e * COL_MASS(col);
     if (COL_BODY(col) && info.m_fEF > 0.1f) {

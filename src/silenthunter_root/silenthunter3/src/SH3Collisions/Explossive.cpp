@@ -161,10 +161,10 @@ bool CExplossive::Explode(sObject *obj)
             d[2] *= f;
             p[0] = hit->m_vLocal[0] - body->m_vCenter[0];
             p[1] = hit->m_vLocal[1] - body->m_vCenter[1];
-            p[2] = hit->m_vLocal[2] - body->m_vCenter[2];
+            float pz = hit->m_vLocal[2] - body->m_vCenter[2];     // (kept on the x87 stack)
             p[0] *= 10.0f;
             p[1] *= 10.0f;
-            p[2] *= 10.0f;
+            p[2] = pz * 10.0f;
             body->ApplyImpulse(d, p);
             d[0] *= -1.5f;
             d[1] *= -1.5f;

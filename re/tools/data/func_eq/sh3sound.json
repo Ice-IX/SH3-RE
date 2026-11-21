@@ -1,0 +1,14 @@
+{
+ "10005c90": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ship.py, hand-made inputs, x87 0x027f/0x007f): 160 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Action@SdShipCtl@@UAEXM@Z"
+ },
+ "10007460": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 200 runs, 200 cases, 200 equal, 0 different"
+  ],
+  "symbol": "?Action@SdSubCtl@@UAEXM@Z"
+ }
+}

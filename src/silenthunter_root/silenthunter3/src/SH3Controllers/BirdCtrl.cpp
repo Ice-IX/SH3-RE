@@ -181,7 +181,7 @@ void BirdCtrl::UpdateFlock(float dt)
                     double l2 = nz * nz + ny * ny; l2 = l2 + nx * nx;
                     volatile float dist = (float)sqrt(l2);
                     float r2 = r + r;
-                    if (r2 + 0.01f < dist)      // 0x3c23d70a (was misread as 0.1)
+                    if (r2 + 0.1f < dist)
                         continue;
                     double inv = 1.0f / dist;
                     double ax = nx * inv;
