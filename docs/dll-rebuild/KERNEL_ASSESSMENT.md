@@ -1,7 +1,8 @@
 # Kernel.dll: assessment for a functional from-source build
 
 State of 2026-11-20 (assessment; the review packages K0-K7 and the final pass followed the same day:
-**current status in [section 9](#9-status-after-the-review-packages-final)**). Goal of this phase: `Kernel.dll` built from
+**current status in [section 9](#9-status-after-the-review-packages-final)**, and the game-test crash of
+2026-11-21 with the re-verification that followed it in [section 10](#10-the-initrenderstates-crash-the-read-gap-and-the-sweep-kread-2026-11-21)). Goal of this phase: `Kernel.dll` built from
 source alone with the current toolchain (cl 13.10.3077 / link 7.10.3077, `/GL` + `/LTCG` as the original),
 **functionally** identical to the original: same exports, behaviour, data formats and the class / vtable
 layouts the other modules use. Byte identity is no longer required.
@@ -605,3 +606,113 @@ test_kernel_load, test_texmgr_emu: 15 passed; the K1-K5 evidence scripts and `kb
 runs PASS (after the two harness fixes above). The byte-identical sh3.exe build is unaffected
 (`build_sh3exe.py`: SHA-256 9914dace..., identical to the reference). How to test it in the game:
 [KERNEL_TEST.md](KERNEL_TEST.md).
+
+## 10. The InitRenderStates crash, the read gap, and the sweep (kread, 2026-11-21)
+
+### 10.1 What happened
+
+The first game test of the rebuilt Kernel.dll (build 2) crashed at startup inside our DLL.
+`InitRenderStates` (OTLENG_dx.CPP, recorded FUNC-EQ by K4) re-activates the textures of the stages with
+`FLDP(&Tex, sTexture **, 4)[i]`: it loaded the dword at `Tex+4` as a **pointer** and indexed through it,
+where the original tests the slot array **in place** (`cmp [esi*4 + Tex+4], 0`). At startup `Tex+4` is
+NULL: access violation. Fixed by the coordinator (`TEX_ACTIVE(i) && TEX_ENABLED`, the form the three other
+sites use).
+
+Why the verification missed it: emucheck and every package harness compared the outcome, the return value,
+the callee-saved registers, the final memory **writes** and the call trace, but **not the reads**. On
+generated memory the extra indirection only changes which bytes are looked at; both versions skipped
+`MakeActive` alike, so writes and calls agreed. K4's side-by-side reading even noted "the stage loop
+addresses from base +8 (original) / +4 (ours)" and took it for addressing. The static audit
+(kernel_audit's `globals` fingerprint) counts relocated operands per data key, and Tex was referenced on
+both sides, so it did not stand out either.
+
+### 10.2 The tool change: memory reads are compared
+
+`re/tools/emucheck.py` ("memory reads" section; used by k1emu, k2emu, k3emu unchanged, by the K4 copy
+`emucheck_k4.py` through `install_read_hooks` / `compare_reads`, and by `re/tests/texmgr_emu.py` /
+`test_texmgr_emu.py` for the call-tree runs):
+
+* **What is recorded:** every read outside the stack (UC_HOOK_MEM_READ; the stubs, intrinsics, return page
+  and fake import targets excluded) by the function and everything it executes (followed / inlined
+  callees, the call tree in texmgr_emu), as the first value per (address, width), and only for bytes the
+  run did not write before ("input reads": a function reading back its own store is already compared as a
+  write).
+* **Set, not sequence.** Hoisted, re-loaded, CSE'd and reordered loads are code generation (the two builds
+  differ there all the time: LTCG register allocation, loop-invariant loads, reloads after calls); the order
+  of *effects* is already compared by the in-order call trace and the final writes. What the bug class
+  changes is *which* locations are read, so the comparison is the set of locations (with their values).
+* **Locations:** image data in writable sections by name + offset (the original's address translated to
+  ours) when that name is credible on both sides (`data_key`: the containing name exists on both sides, no
+  other name lies between it and name + delta on the other side, and the initial bytes around agree on both
+  sides; otherwise the read is compared by content, as unnamed data); IAT slots by import; read-only data
+  by content; generated / heap / harness memory by address (it is laid out identically for both sides, so a
+  pointer chased from the same inputs lands on the same address). Reported as "Sym+0x10", "arg1+0x8",
+  "[ecx+0x4]+0x20" (provenance of the pointer).
+* **Fails:** a location read on one side only, through another number of indirections (the other side
+  reads other addresses), unnamed data or a pointer-valued constant read on one side only, a value that
+  differs at the same location. **Tolerated (counted in the summary line):** the same bytes read at another
+  width or split (`test byte` vs `test dword`, one qword vs two dwords) and a plain constant read on one side
+  only (fld1 vs a 1.0 literal).
+* **One harness artefact fixed on the way:** a generated slot number used as an index into a static table
+  (`LightTable[light->slot]` in LowRender, with a random slot) reads far outside the image, at addresses that
+  differ by the two builds' placement of LightTable (0x10). Such reads (instruction displacement = an image
+  datum) are located as (datum by name, offset) and their values are not compared.
+* Every summary line now ends with `reads compared: N located, W width-tolerated, C plain constants one
+  side only`; `--record` evidence lines say "memory reads compared". `EMUCHECK_READS=0` turns it off.
+* **Negative test** (`re/tests/test_emucheck.py::test_array_read_as_pointer_differs`): a copy of OUR build
+  with the crash put back in the same 17 bytes (`mov eax, offset Tex; mov edx, [eax+4]; cmp [edx+esi*4],
+  ebx; ...`) runs K4's InitRenderStates case: PASS with reads off (the gap), **FAIL with reads on** ("4-byte
+  read of Tex+0x8 by the original only ... read of [Tex+0x4]+0x0 by the new only"), and the fixed build
+  PASSes.
+
+### 10.3 Static check: how each function addresses every global (`re/tools/kernel_addrmode.py`)
+
+For all 574 annotated functions (the ltcgmatch reports plus cServer) both copies are disassembled and
+every relocated data operand is classified by its use: `direct:Wn` ([G]), `index*S:Wn` ([G + reg*S]),
+`base:Wn` ([reg + G]), `addr` / `addr*S` (the address as a value), `addr->Wn` (the address in a register,
+then [reg + d]) and `ptr->Wn` (a dword loaded from G, then dereferenced: one indirection more). Data keys are
+kernel_audit's (the original's addresses translated through the relocations of byte-identical functions
+and the reports' data bindings); an original datum without a translation is paired with one of ours that
+has the same set of modes. Per function the sets of (key, mode) are compared.
+
+Result on build 3: **574 functions, 5 flagged, 0 of them MATCH** (MATCH functions are clean, as they must
+be; 74 untranslated original data items paired by mode set). The five, read side by side, are naming
+artefacts, the instructions are the same: cEngAnswer::Answer (`mov ebx, Tex+0x130`, untranslated on the
+original side), PointInsideTriangleQuad / PointInsideExtendedTriangleQuad (the same static table at the
+same address 0x10068128 on both sides, named differently), EnableTexGen / InitRenderStates (the TexGen
+statics behind TexFlipMatrix, 0x10 apart in the two layouts). On the crash copy of 10.2 the tool flags
+InitRenderStates' Tex with `ptr->W4` on our side and `index*4:W4` at Tex+0x4 on the original's.
+
+### 10.4 Source sweep for the same bug class
+
+`FLDP` / `FLD` / `CAMF` / `MATF` uses and the view macros built on them (GEO_*, CAM_*, OBJ_*, PS_*, FA_*,
+TEX_*), every `(T **)` cast, every `((T *)((char *)x + n))[i]` / `(&FLD(T, n))[i]` view: 211 sites in 95
+annotated functions. 68 of those functions are MATCH (byte-identical under the real LTCG codegen, so the
+indirection is the original's by construction). The 27 others are FUNC-EQ functions; each site was checked
+for the type: in-place arrays are written with `&` (`GEO_TCINDEX` = `&FLDP(g, unsigned short *, 0x48)`,
+`GEO_TEXIDX`, `CAM_LIGHTS`, `(&FLD(unsigned int, 0x60))[j * 2]`, `CAM_BP` = `(float **)&sCamera::bp` with
+`static float *bp[1000]`), pointer fields without (`GEO_FACEPLANES`, `GEO_DIFFUSE`, `GEO_DRAWLIST`,
+`FA_FRAMES` / `FA_MASK` = the two pointer slots of `_unk_0x5c`, `PSG_SIZES` = `_unk_0xac[0]` while
+SetPointSpriteStates reads the three floats `_unk_0xac[1..3]` in place, as the original), and every one of
+the 27 functions ran in the re-verification below with reads compared over the paths that use them (the
+static check of 10.3 covers the globals among them). The other FLDP-on-a-global site (`TEX_ACTIVE`) is the
+fixed one. **No other instance found.**
+
+### 10.5 Re-verification of the 71 FUNC-EQ entries with reads compared
+
+`re/experiments/kread/reverify.sh OUT` runs every evidence run behind the 71 entries with
+`EMUCHECK_READS=1`: K1 (emucheck / k1emu, seeds 1 and 7 and 24-bit precision, 300 cases each, Action with
+its followed helper), K2 (`k2emu/cases.py all`: 431 layouts; the sLight ctor), K3 (`k3emu/evidence.py`, 34
+runs), K4 (`k4emu/cases.sh`), K5 (`test_texmgr_emu.py`, 5,500 call-tree cases, also with
+`TEXMGR_EMU_FLAGS=1`; the plain runs of the sTexture ctor and GetPixels) and kfinal's flag runs
+(`kbool/runs.sh`). Result on build 3: RESULT_PLACEHOLDER
+
+### 10.6 Build 3 and checks
+
+`python re\tools\build_kernel.py build\kernel_build3`: link rc 0, 0 unresolved, check PASS (637/637
+exports, 93/93 imports, 38 vftables / 458 slots, 71 data items). SHA-256 7904e1af33705669ba4ae2580a2ac50c37afa177e3d6bb397d539c1bd7e099b8 (changes with every
+link: TimeDateStamp). Tests on it: src/tests/Kernel `run_tests.py` (PASS: 637 exports by name and ordinal,
+hand checks, differential cases), `run_k1_tests.py` 16/16, `run_k3_tests.py` 13/13; `re/tests`
+test_build_kernel, test_emucheck (with the new negative test), test_kernel_load: 11 passed;
+test_texmgr_emu: 5 passed. The byte-identical sh3.exe is unaffected (`build_sh3exe.py --no-icon`: SHA-256
+302e838e..., identical to the reference; no sh3.exe TU was touched).

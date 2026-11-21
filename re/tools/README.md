@@ -399,8 +399,9 @@ checks and source-variant runners.
 |---|---|
 | `build_kernel.py` | **Core.** Functional from-source build of Kernel.dll (/GL TUs + cServer, link /LTCG with the SDK and CRT libraries, no /ORDER), then `check_dll.py` against the original; recipe-based for later /LTCG images. |
 | `check_dll.py` | **Core.** Interface check of a from-source DLL against the original: exports + ordinals, imports, exported vftables slot by slot, exported data, sections, base. Generic. |
-| `emucheck.py` | Differential emulation (unicorn) of one function: the original's (from a copy of the DLL) against ours on generated inputs; compares returns, memory writes, call traces. `--record` adds FUNC-EQ evidence. |
+| `emucheck.py` | Differential emulation (unicorn) of one function: the original's (from a copy of the DLL) against ours on generated inputs; compares returns, memory writes, call traces and (since 2026-11-21) the set of memory reads (location by name / address, value). `--record` adds FUNC-EQ evidence. |
 | `kernel_audit.py` | Logic-audit fingerprints of non-matching functions. |
+| `kernel_addrmode.py` | Static check: per function, how each global data item is addressed (in place, indexed with which scale, address taken, loaded as a pointer and dereferenced), original vs ours, all 574 Kernel functions (docs/dll-rebuild/KERNEL_ASSESSMENT.md section 10). |
 | `kernel_constcheck.py` | Float/double constants of relinked functions vs original. |
 | `kernel_mapcheck.py` | Relink map against the original addresses. |
 | `kernel_relocdiff.py` | Base relocations and IAT vs original. |

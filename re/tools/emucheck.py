@@ -726,13 +726,23 @@ def compare_reads(t, ra, rb, stats=None):
                 c.update(range(a, a + n))
         return c
     cva, cvb = cover(la), cover(lb)
+    starts = {}
+    for side_, d_ in (('a', la), ('b', lb)):
+        starts[side_] = sorted((b, m) for b, m in d_ if isinstance(b, int))
+
+    def contains_one(a, n, st):         # does [a, a+n) contain a whole read of the other side?
+        i = bisect.bisect_left(st, (a, 0))
+        while i < len(st) and st[i][0] < a + n:
+            if st[i][0] + st[i][1] <= a + n:
+                return True
+            i += 1
+        return False
     bad = []
-    for mine, other, cov, who in ((la, lb, cvb, 'original'), (lb, la, cva, 'new')):
+    for mine, other, cov, who, ost in ((la, lb, cvb, 'original', starts['b']), (lb, la, cva, 'new', starts['a'])):
         for (a, n), vk in sorted(mine.items(), key=lambda kv: str(kv[0])):
             if (a, n) in other:
                 continue
-            if isinstance(a, int) and (all(x in cov for x in range(a, a + n)) or
-                                       any(isinstance(b, int) and a <= b and b + m <= a + n for b, m in other)):
+            if isinstance(a, int) and (all(x in cov for x in range(a, a + n)) or contains_one(a, n, ost)):
                 stats['width'] += 1
                 continue
             r = ra if who == 'original' else rb
