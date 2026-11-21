@@ -3274,7 +3274,7 @@ void InitRenderStates(bool reset)
     pD3DDevice->SetRenderState(D3DRS_LOCALVIEWER, FALSE);
     SetViewport(0, 0);
     for (i = 0; i < sTextureManager::NumTMU; i++)
-        if (FLDP(&Tex, sTexture **, 4)[i] && FLDP(&Tex, void *, 0))
+        if (TEX_ACTIVE(i) && TEX_ENABLED)   // the stage slots are an array at +4 (was read as a pointer: crash)
             Tex.MakeActive(0, i);
     for (i = 0; i < sTextureManager::NumTMU; i++) {
         TextureStages[i].tex = 0;
