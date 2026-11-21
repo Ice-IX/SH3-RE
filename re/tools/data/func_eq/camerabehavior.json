@@ -6,11 +6,32 @@
   ],
   "symbol": "?Action@CFreeMove@@UAEXM@Z"
  },
+ "10009150": {
+  "evidence": [
+   "review 2026-11-21 P2: straight-line code (no branches): the same loads and stores; the original stores +0x94 below 'fld [+0x74]' (one store placement, scheduling). emucheck at 53- and 24-bit, 2 x 100 cases (reads compared, --pair-statics): all equal.",
+   "emucheck 2026-11-21: 100 cases (seed 1), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?Init@CRestrictedRotation@@QAEXXZ"
+ },
  "1000a030": {
   "evidence": [
    "review 2026-11-21 P2: FIXED (P2): the original multiplies v[0] by the scale still in st(0) (fst [s]; fmul st(2)) and v[1], v[2] by the stored float; ours used the stored float for all three (a 1-ulp difference of m_vForce[0] at 53-bit precision, in 2-6 of 20 cases). Source now 'float k = s * FastInvSqrt(...); v[i] *= k' (the original's register use; only slot choices differ). emucheck at 53- and 24-bit, data[0xB] = 0, 5000, 10000, 20000, 6.5e5, 7e5 (the 7.0 clamp), 2e6, inf, NaN, -3e5, VectorInverseTransform stand-in (--code), 20 runs x 20 cases: all equal; the one one-sided jcc is the s != 0 test, dead (s >= 0.1 once data[0xB] > 10000).",
    "emucheck 2026-11-21: 20 cases (seed 1, args k:0x20000000), 20 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
   ],
   "symbol": "?OnExplosion@CMechShocksPendulum@@UAE_NPAM@Z"
+ },
+ "1000aa90": {
+  "evidence": [
+   "review 2026-11-21 P2: the same dt == 0 / dt > 0.03 halving (recursion turned into a loop by cl on both sides) and the same vector integration; one fadd has its operands swapped (x + y vs y + x of the last SprAdd x term: commutative, the same rounding). emucheck at 53- and 24-bit with dt in [0, 0.05), [0.05, 2) (the halving loop), 0, negative and generic: 10 runs x 40 cases equal; the one one-sided jcc is the loop's dt*0.5 == 0 recheck (unreachable for dt > 0.03 short of underflow).",
+   "emucheck 2026-11-21: 40 cases (seed 1, args f:0.05:2), 40 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?Action@CSpring@@UAEXM@Z"
+ },
+ "1000aeb0": {
+  "evidence": [
+   "review 2026-11-21 P2: new CRotSpring(list) with the CSpring(list) part inlined: the same EngAlloc size/args, the same sController ctor call, vftable and member stores; ours places the vel zero stores before the constants (store order only). emucheck at 53- and 24-bit with EngAlloc returning memory and NULL (both arms), 4 runs x 40 cases equal.",
+   "emucheck 2026-11-21: 40 cases (seed 1), 40 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?CreateInstance@CRuntimeRotSpring@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
  }
 }

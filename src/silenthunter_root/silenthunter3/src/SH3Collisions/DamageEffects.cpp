@@ -316,12 +316,12 @@ void SZoneNet::Apply(CZoneState *z)
     z->m_fFlood = m_nFlood * 0.003921569f;
 }
 
-// FUNCTION: SH3COLLISIONS 0x100054b0
 // The explosion of a zone's cargo: damages the objects around (SH3ColManager::Explode).
 // Strength from the zone's volume: EF = 0.5 * volume * 1000 * cargo force multiplier (random
 // 60%-140% of that per hit), AP 100; full damage within the zone's smallest half size, splash up
 // to CargoExplosionRange * multiplier * sqrt(EF / 100) (approximate square root).  The cargo's
 // explosion effect is spawned on top of the zone.
+// FUNCTION: SH3COLLISIONS 0x100054b0
 void DamageEffects::Explode(CZoneShape *zone)
 {
     static sAmmoDamageInfo s_Info(0);
@@ -386,12 +386,12 @@ void DamageEffects::Explode(CZoneShape *zone)
 
 }
 
-// FUNCTION: SH3COLLISIONS 0x10005780
 // Sinks the object: frees it from its parent ship, gives it a hydro and a collision controller.
 // Used for a destroyed part with its own zones (a gun, a mast, a deck house): it is moved up to
 // the nearest ancestor of kind 9 (the sSector it is in), gets floating physics with a random mass (300-500, scaled) and
 // is thrown up by an impulse of 2500-5000 plus the hit direction (clamped to 6000), applied at a
 // point near the centre of its box so it tumbles; its visible geometric children are dropped.
+// FUNCTION: SH3COLLISIONS 0x10005780
 bool DamageEffects::Sink(float *dir, CZonesCtrlV *zones)
 {
     sObject *obj = (sObject *)target;
@@ -739,7 +739,6 @@ bool DamageEffects::HandleMessage(IBaseObject *sender)
     return false;
 }
 
-// FUNCTION: SH3COLLISIONS 0x10006870
 // Floods the zones; a zone at full damage explodes its cargo, starts its effect and floods its links.
 // Per tick and zone: CZoneState::Update (flooding against the water plane of the object), the
 // damage effect when the level changed, and for a destroyed (level 1) zone: the cargo explosion
@@ -747,6 +746,7 @@ bool DamageEffects::HandleMessage(IBaseObject *sender)
 // zones linked to it, and its "LinkTo" object moved under this object.  Returns 1 when a
 // critical zone (or one of an object with ObjectRemains) is destroyed: the object must go.
 // Every 5 s (m_fSendTimer) the zone levels are packed into this CDamageMessage.
+// FUNCTION: SH3COLLISIONS 0x10006870
 int DamageEffects::Flood(float dt)
 {
     sObject *obj = (sObject *)target;

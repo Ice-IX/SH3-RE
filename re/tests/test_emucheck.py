@@ -248,5 +248,85 @@ class EmuCheck(unittest.TestCase):
         self.assertIn(TANGENTS + ' arg 2', out)
 
 
+class _FakeUc:
+    """mem_read of a fixed byte string at every address (the bytes after a call)."""
+    def __init__(self, after):
+        self.after = after
+
+    def mem_read(self, a, n):
+        return self.after[:n].ljust(n, b'\x90')
+
+
+class _FakeSide:
+    def __init__(self, sites=None, reads=(0, True), exported=False):
+        self._s, self._r, self._e = sites, reads, exported
+
+    def in_image(self, va):
+        return True
+
+    def site_argc(self, va):
+        return self._s
+
+    def stack_args_read(self, va):
+        return self._r
+
+    def exported(self, va):
+        return self._e
+
+
+@unittest.skipUnless(HAVE_EMU, 'unicorn/capstone missing')
+class ArgCount(unittest.TestCase):
+    """emufix: the call-argument sizing (emucheck.arg_count / argdwords), no build needed."""
+
+    def count(self, side, after, names, conv='cdecl', pop=0, known=False):
+        import emucheck
+        return emucheck.arg_count(side, _FakeUc(after), 0x10001000, names, conv, pop, known, 0x10002000)
+
+    def test_decorated_names(self):
+        import emucheck
+        for name, want in [('?VectorialProduct@@YAXAAY02M00@Z', (3, True)), ('??2@YAPAXI@Z', (1, True)),
+                           ('?GetDefBezierTangents@@YAMPAMHHH0@Z', (5, True)), ('?f@@YAXNH@Z', (3, True)),
+                           ('?g@@YIXHMHH@Z', (2, True)), ('?h@@YAXPBDZZ', (1, False)), ('_GetTickCount@0', (0, True)),
+                           ('?k@@YAXP6AXH@ZH@Z', (2, True)), ('??_EsObject@@UAEPAXI@Z', (1, True)),
+                           ('?RandomRange@@YAMMM@Z', (2, True)), ('?Tex@@3UsTextureManager@@A', None)]:
+            self.assertEqual(emucheck.argdwords(name), want, name)
+
+    def test_deferred_cleanup_by_name(self):
+        r = self.count(_FakeSide(reads=(5, True)), b'\xd9\x04\x9e', ['?GetDefBezierTangents@@YAMPAMHHH0@Z'])
+        self.assertEqual(r, (5, True, 'name'))
+
+    def test_partial_cleanup_not_trusted(self):
+        """p6 (SH3Collisions DamageEffects::StartEffect): RandomRange(float, float) is cleaned up partly at
+        other sites (`call RandomRange; add esp, 4; fstp [esp]`: one slot reused for the next call), so the
+        site consensus says 1; the decorated name (2, the callee reads both slots) must win, and this call's
+        own deferred cleanup (4 instructions later) must not matter."""
+        side = _FakeSide(sites=1, reads=(2, True))
+        self.assertEqual(self.count(side, b'\x8b\x54\x24\x44', ['?RandomRange@@YAMMM@Z']), (2, True, 'name'))
+        self.assertEqual(self.count(side, b'\x83\xc4\x04', ['?RandomRange@@YAMMM@Z']), (2, True, 'name'))
+
+    def test_ltcg_register_arguments(self):
+        """An LTCG-static callee with register arguments (ComposeTransform's out-of-line copy: eax / ecx /
+        edx) reads no stack slot: the name's 3 is capped to 0; an exported one keeps its name."""
+        name = ['?ComposeTransform@@YAXAAUTransform3D@@00@Z']
+        self.assertEqual(self.count(_FakeSide(reads=(0, True)), b'\x90', name), (0, True, 'reads'))
+        self.assertEqual(self.count(_FakeSide(reads=(0, True), exported=True), b'\x90', name), (3, True, 'name'))
+        # a scan that stopped early (an indirect call): a cleanup between the reads and the name is used
+        self.assertEqual(self.count(_FakeSide(reads=(1, False)), b'\x83\xc4\x08', name), (2, True, 'cleanup'))
+        self.assertEqual(self.count(_FakeSide(reads=(1, False)), b'\x90', name), (1, False, 'partial'))
+
+    def test_unknown_and_opt_out(self):
+        import emucheck
+        self.assertEqual(self.count(_FakeSide(), b'\x90', ['code:0x10001000']), (0, False, 'unknown'))
+        self.assertEqual(self.count(_FakeSide(), b'\x90', ['imp:msvcr71.dll!memcpy']), (3, True, 'name'))
+        self.assertEqual(self.count(_FakeSide(), b'\x90', ['imp:msvcr71.dll!sprintf']), (2, False, 'varargs'))
+        old = emucheck.ARGC
+        emucheck.ARGC = False
+        try:
+            self.assertEqual(self.count(_FakeSide(reads=(5, True)), b'\x90', ['?GetDefBezierTangents@@YAMPAMHHH0@Z']),
+                             (0, False, 'unknown'))
+        finally:
+            emucheck.ARGC = old
+
+
 if __name__ == '__main__':
     unittest.main()

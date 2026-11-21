@@ -126,7 +126,6 @@ CExplossive::CExplossive(CExplossive &other) : Base(other)
     m_n34 = other.m_n34;
 }
 
-// FUNCTION: SH3COLLISIONS 0x10008290
 // Pushes the rigid body nearest to the exploding object away from it, damages the objects in the
 // radius (the collision manager's Explode), clones the explosion and water column effects and
 // removes the object.
@@ -135,6 +134,7 @@ CExplossive::CExplossive(CExplossive &other) : Base(other)
 // lever arm scaled by 10), then two torques (1.5x the impulse, reversed and forward, with random
 // strengths 0.3-0.5 and 0.6-0.8) to make the hit ship roll.  The water column is placed at the
 // object's horizontal position at sea level (y = 0).  Each effect is spawned only once.
+// FUNCTION: SH3COLLISIONS 0x10008290
 bool CExplossive::Explode(sObject *obj)
 {
     if (!m_pOwner)

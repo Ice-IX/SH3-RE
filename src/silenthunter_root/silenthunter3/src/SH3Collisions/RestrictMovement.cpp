@@ -105,11 +105,11 @@ RestrictMovement::RestrictMovement(RestrictMovement &other) : sController(other)
     m_n90 = 0; m_n8C = 0; m_n88 = 0;
 }
 
-// FUNCTION: SH3COLLISIONS 0x10008c40
 // Pushes the object out of the model's mesh (up to four steps).
 // `sphere` = {centre x, y, z, radius}; the centre is taken into the model's space, and while the
 // sphere intersects the mesh the object is moved along the contact normal by the penetration
 // depth plus 0.5% (so it ends up just outside), converted back into the parent's space.
+// FUNCTION: SH3COLLISIONS 0x10008c40
 void RestrictMovement::Push(float *sphere)
 {
     sObject *obj = (sObject *)target;
@@ -134,11 +134,11 @@ void RestrictMovement::Push(float *sphere)
     }
 }
 
-// FUNCTION: SH3COLLISIONS 0x10008d90
 // Moves the object from its last position to the new one in steps of half its radius, pushing it
 // out of the model at each step.  Stepping keeps a fast object from tunnelling through a thin
 // wall in one frame.  The sphere radius is "Radius", or the object's geometry radius when 0.  On
 // the first tick the model is looked up by name; without it the controller deletes itself.
+// FUNCTION: SH3COLLISIONS 0x10008d90
 void RestrictMovement::Action(float dt)
 {
     sObject *obj = (sObject *)target;

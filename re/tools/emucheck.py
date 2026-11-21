@@ -894,10 +894,15 @@ def cleanup_count(b):
 #   an import (no LTCG across a DLL boundary): the decorated name (argdwords), else the VC7.1 CRT headers'
 #     prototype of an undecorated C name (crt_argdwords: memcpy 3, sqrt 2 ...)            'name'
 #     else this call's cleanup 'cleanup', else the cleanup at the image's other `call [IAT]` sites 'sites'
-#   an image function: the SMALLEST of the decorated name's count, the consensus of the cleanups at the
-#     image's other `call rel32` sites to it ('sites': the most frequent `add esp` count), and this call's
-#     cleanup.  (The name over-counts a static callee whose arguments LTCG moved into registers or dropped;
-#     a cleanup over-counts when it is shared with an earlier call; neither undercounts.)
+#   an image function with a sizable name: the name ('name'); for a function that is not exported (LTCG
+#     may give it register arguments or drop unused ones) capped by the stack slots it reads
+#     (stack_args_read, 'reads'); when that scan stopped early (an indirect call), a cleanup here or at
+#     the other sites between the two counts ('cleanup' / 'sites'), else the slots read, counted False
+#     ('partial').  Cleanups are NOT trusted over the name: they over-count when shared with an earlier call
+#     and under-count when cl reuses a slot for the next call (`call RandomRange; add esp, 4; fstp [esp]`,
+#     p6's SH3Collisions DamageEffects::StartEffect, 2026-11-21: reported "2 vs 1 arguments").
+#   an image function without a sizable name: this call's cleanup, else the most frequent `add esp` count
+#     after the image's other `call rel32` sites to it ('sites')
 #   an indirect target: --pop N=0 (0 arguments) or this call's cleanup
 #   otherwise "args unknown": recorded with no arguments, counted False, and with the NARGS dwords above the
 #     return address ('stack'), and reported in the summary line ("N UNKNOWN") and res['call_args'].
@@ -1165,24 +1170,28 @@ def arg_count(side, uc, callee_va, names, conv, pop, pop_known, ret_addr, opts=N
             return cons, True, 'sites'
         return 0, False, 'unknown'
     if side.in_image(callee_va):
-        cands = []
-        if here_ok:
-            cands.append((here, 'cleanup'))
-        if nm and nm[1]:
-            cands.append((nm[0], 'name'))
         cons = side.site_argc(callee_va)
+        if nm and nm[1]:
+            n = nm[0]
+            if not n or side.exported(callee_va):
+                return n, True, 'name'
+            # a static callee: LTCG may pass arguments in registers (or drop unused ones), so the name's
+            # count is capped by the stack slots the callee reads (stack_args_read)
+            rd, complete = side.stack_args_read(callee_va)
+            if rd >= n:
+                return n, True, 'name'
+            if complete:
+                return rd, True, 'reads'
+            if (here_ok and here == n) or cons == n:
+                return n, True, 'name'          # (the scan stopped early; a cleanup confirms the name)
+            ev = [c for c in (here if here_ok else None, cons) if c is not None and rd <= c < n]
+            if ev:
+                return max(ev), True, 'cleanup' if here_ok and here == max(ev) else 'sites'
+            return rd, False, 'partial'
+        if here_ok:
+            return here, True, 'cleanup'
         if cons is not None:
-            cands.append((cons, 'sites'))
-        if cands:
-            n, src = min(cands)
-            if len(cands) == 1 and src == 'name' and n and not side.exported(callee_va):
-                # no cleanup evidence: the name over-counts an LTCG callee with register arguments (only
-                # a function that is not exported can have them), so the count is capped by the stack
-                # slots the callee reads (stack_args_read)
-                rd, complete = side.stack_args_read(callee_va)
-                if rd < n:
-                    return (rd, True, 'reads') if complete else (rd, False, 'partial')
-            return n, True, src
+            return cons, True, 'sites'
         if nm:
             return nm[0], False, 'varargs'
         return 0, False, 'unknown'

@@ -293,13 +293,13 @@ int CSinkSweep::Message(int msg, unsigned int p1, unsigned int p2)
     return 0;
 }
 
-// FUNCTION: SH3COLLISIONS 0x10001c80
 // A hit of enough damage low in the hull near the break line breaks the ship in two.
 // Conditions: the ship has two halves, the damage is at least 10, the hit is at or below the
 // ship's waterline (local y <= 0) and the ship is not deeper than -1.  The damage is normalized
 // (damage / EF * 10, scaled up as the ship loses hit points); the distance to the break line
 // along the keel must be within 10% of the ship's length (0.3 without a geometry).  The break
 // chance in percent is then (1 - 10 * relative distance) * normalized damage.
+// FUNCTION: SH3COLLISIONS 0x10001c80
 bool ColisionableObject::CanBreak(sRuntimeInstance *ammo, float *p, float damage)
 {
     if (!m_bBreakable) return false;
@@ -398,8 +398,8 @@ void ColisionableObject::Break(float *pos)
         }
     }
     off[0] = m_bBreakable; off[1] = false;
-    CMsgSender sender(MSG_COL_SETNET, (unsigned int)off, 0, false);
-    utl::FullHSweep::Sweep(obj, &sender, 0, 0x1D);
+    { CMsgSender sender(MSG_COL_SETNET, (unsigned int)off, 0, false);
+    utl::FullHSweep::Sweep(obj, &sender, 0, 0x1D); }   // (the sender dies before the node leaves the list)
     m_Node.Remove();
     for (i = 0; i < 2; i++) {
         sObject *h = m_pHalves[i];
@@ -540,7 +540,7 @@ bool ColisionableObject::Start()
 void *ColisionableObject::GetInterface(unsigned int iid, unsigned short role)
 {
     if (iid == 0x47)
-        return this;
+        return static_cast<CColObjNet *>(this);     // the net object (the original returns its own this)
     if (iid == COLNET_SAVELOAD_IID)
         return static_cast<ISaveLoad *>(this);
     if (iid == MSGNET_IMESSAGE_IID && role == 0)
@@ -611,7 +611,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
         int n = zones->GetZoneCount();
         float lp[3];
         VectorInverseTransform(lp, obj->world, hit->m_vFrom);
-        ammo->Penetrates((int)obj, (CHitTarget *)hit);
+        int pen = ammo->Penetrates((int)obj, (CHitTarget *)hit);   // GetDamage's mode (0 / 1 / 2)
         for (int i = 0; i < n; i++) {
             CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
             CZoneTypeV *t = &props->m_pTypes[z->m_pZone->m_nType];
@@ -619,9 +619,9 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
                 continue;
             float closest[3];
             float d2 = z->m_pZone->Distance2(lp, closest);
-            float dist = d2 <= FLT_MIN ? 0.0f : FastSqrt(d2);
+            float dist = d2 > FLT_MIN ? FastSqrt(d2) : 0.0f;
             float armor = ((CArmorInfo *)this)->GetArmor((int)z->m_pZone, (int)t);
-            float dmg = ammo->GetDamage(dist, armor, n);
+            float dmg = ammo->GetDamage(dist, armor, pen);
             if (dmg > 0.0f) {
                 float extra = (dist * 40.0f + 5.0f) * 0.04f;
                 if (t->m_nHitPoints && extra < t->m_fMaxDamage)
@@ -644,13 +644,13 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
     return total;
 }
 
-// FUNCTION: SH3COLLISIONS 0x10002e70
 // The damage of the zones under their crash depth and of the hull under the crash depth.
 // Depths are measured along the ship's up axis from the sea surface and shrink with the damage
 // already taken (ratio = remaining / full hit points): a damaged hull fails shallower.  Damage
 // starts at 80% (zones) or 70% (hull) of that limit and grows linearly up to CrashSpeed hit points
 // per second at the limit (damage type 4 = pressure).  Note that m_fMaxHitPoints holds the
 // *remaining* hit points (the FITTED name is misleading) and m_fHitPoints the full value.
+// FUNCTION: SH3COLLISIONS 0x10002e70
 float ColisionableObject::CrashDamage(sObject *obj, float dt)
 {
     CZonesCtrl *zones;
@@ -751,12 +751,12 @@ bool ColisionableObject::IsKindOf(unsigned int id)
     return id == COLOBJECT_CLASSID || sRenderController::IsKindOf(id);
 }
 
-// FUNCTION: SH3COLLISIONS 0x10003600
 // The damage of a hit: the hull's hit points, then the zones (direct hit or explosion radius).
 // type: 1 shell/torpedo hit, 3 collision, 4 pressure (the type is kept in m_nDamageType for the
 // sinking logic).  A splash hit on the hull uses the depth of the explosion sphere in the hull
 // as distance.  A hit that breaks the keel (CanBreak) adds an upward break impulse, capped by the
 // rigid body's mass.
+// FUNCTION: SH3COLLISIONS 0x10003600
 float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *zones, SRayHit *hit, int type)
 {
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
@@ -1257,21 +1257,21 @@ void CMoveConstraint::Constrain(float (&from)[3], float (&to)[3])
         to[2] = from[2];
         return;
     }
-    float d = m_vNormal[0] * from[0] + m_vNormal[1] * from[1] + m_vNormal[2] * from[2];
-    if (d < 0.0f) {
-        to[0] = from[0] - d * m_vNormal[0];
-        to[1] = from[1] - d * m_vNormal[1];
-        to[2] = from[2] - d * m_vNormal[2];
-    } else {
-        if (m_fDepth < d)
+    float d = m_vNormal[0] * from[0] + (m_vNormal[1] * from[1] + m_vNormal[2] * from[2]);
+    float t[3];
+    if (d >= 0.0f) {
+        if (d > m_fDepth)
             m_fDepth = d;
-        to[0] = from[0] - d * m_vNormal[0];
-        to[1] = from[1] - d * m_vNormal[1];
-        to[2] = from[2] - d * m_vNormal[2];
+        ScaleVector(t, m_vNormal, d);
+        to[0] = from[0] - t[0];
+        to[1] = from[1] - t[1];
+        to[2] = from[2] - t[2];
+    } else {
+        ScaleVector(t, m_vNormal, d);   // (the original spills t[1] too in this arm: 53-bit precision only)
+        to[0] = from[0] - t[0];
+        to[1] = from[1] - t[1]; to[2] = from[2] - t[2];
     }
-    m_vNormal[0] = m_fDepth * m_vNormal[0];
-    m_vNormal[1] = m_fDepth * m_vNormal[1];
-    m_vNormal[2] = m_fDepth * m_vNormal[2];
+    ScaleVector(m_vNormal, m_vNormal, m_fDepth);
     m_vNormal[0] += to[0];
     m_vNormal[1] += to[1];
     m_vNormal[2] += to[2];

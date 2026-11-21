@@ -56,7 +56,7 @@ class SearchLightHalo : public sRenderController
 public:
     SearchLightEffect *m_pOwner;    // +0x40
 
-    SearchLightHalo(sRuntimeInstance **list, SearchLightEffect *owner) : sRenderController(list) { m_pOwner = owner; }
+    SearchLightHalo(sRuntimeInstance **list, SearchLightEffect *owner) : sRenderController(list) { m_pOwner = owner; running = true; }
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b) { return m_pOwner->BeforeRender(cam, tr, b); }
     virtual void AfterRender(sCamera *cam, Transform3D *tr, bool b) { m_pOwner->AfterRender(cam, tr, b); }
 };

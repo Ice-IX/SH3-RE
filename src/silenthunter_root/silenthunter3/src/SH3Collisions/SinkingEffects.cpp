@@ -93,7 +93,6 @@ bool CSinkingEffects::IsKindOf(unsigned int classID) { return classID == SINKING
 // FUNCTION: SH3COLLISIONS 0x10012f10
 sRuntimeClass *CSinkingEffects::GetRuntimeClass() { return s_bEnabled ? &g_SinkingEffectsClass : 0; }
 
-// FUNCTION: SH3COLLISIONS 0x10012fc0
 // Counts the debris objects (Debris.cpp's list), then, while the object crosses the water plane,
 // throws debris around the crossing line of its bounding box (one per unit of the crossed length).
 // The deck line runs fore-aft (z) along the top of the bounding box at mid-width; ha/hb are the
@@ -102,6 +101,7 @@ sRuntimeClass *CSinkingEffects::GetRuntimeClass() { return s_bEnabled ? &g_Sinki
 // have been placed: a random point across the beam at mid-height, at the waterline position along
 // the hull, converted into the space of the nearest ancestor of kind 9 (sSector) and cloned there from a
 // random entry of the Debris library.
+// FUNCTION: SH3COLLISIONS 0x10012fc0
 void CSinkingEffects::Action(float dt)
 {
     sObject *obj = (sObject *)target;

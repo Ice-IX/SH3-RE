@@ -160,7 +160,7 @@ void SearchLightEffect::Action(float dt)
         *(Quat *)&m_Spot[3].r = *c;
         *(Quat *)&m_Spot[2].r = *c;
         *(Quat *)&m_Spot[1].r = *c;
-        if (m_pSea && FLD(char *, m_pSea, 0) + SEA_WAVES_OFFSET)
+        if (m_pSea && (char *)m_pSea + SEA_WAVES_OFFSET)   // (sic) the member's address, never null
 #line 130 // LAYOUT
             m_p16C = new(__FILE__, __LINE__) SearchLightHalo((sRuntimeInstance **)((char *)m_pSea + SEA_WAVES_OFFSET + 0xA0), this); //@L130
         m_pLight = new(__FILE__, __LINE__) sConicLight(0, 0, m_Color, 1.0f, m_fRange, m_fAngle, 0); //@L131
@@ -171,12 +171,12 @@ void SearchLightEffect::Action(float dt)
     m_bSpot = false;
     for (i = 0; i < 4; i++) {
         float *d = m_Corner[i];
-        float wz = obj->world.m[2][1] * d[1] + obj->world.m[2][2] * d[2] + obj->world.m[2][0] * d[0];
-        float wx = obj->world.m[0][1] * d[1] + d[0] * obj->world.m[0][0] + obj->world.m[0][2] * d[2];
-        float wy = obj->world.m[1][1] * d[1] + obj->world.m[1][2] * d[2] + d[0] * obj->world.m[1][0];
+        float wz = obj->world.m[2][1] * d[1] + obj->world.m[2][2] * d[2]; wz = wz + obj->world.m[2][0] * d[0];
+        float wx = obj->world.m[0][1] * d[1] + d[0] * obj->world.m[0][0]; wx = wx + obj->world.m[0][2] * d[2];
+        float wy = obj->world.m[1][1] * d[1] + obj->world.m[1][2] * d[2]; wy = wy + d[0] * obj->world.m[1][0];
         if (fabs(wy) < 1e-05f)
             wy = (float)(wy < 0.0f ? -1 : 1) * 1e-05f;
-        float t = -1.0f / wy * obj->world.t[1];
+        float t = -1.0f / wy; t = t * obj->world.t[1];
         if (t < 0.0f)
             t = m_fRange;
         else
@@ -185,7 +185,7 @@ void SearchLightEffect::Action(float dt)
         m_Spot[i].y = t * wy + obj->world.t[1];
         m_Spot[i].z = wz * t + obj->world.t[2];
         m_Spot[i].y = 0.0f;
-        m_Spot[i].u = t / m_fRange;
+        m_Spot[i].su = t / m_fRange;     // the attenuation texture's coordinate (+0x24), as the original
     }
     sObject *l = m_pLight;
     if ((l->parent != 0) != obj->visible) {

@@ -147,7 +147,6 @@ CTerrainCollider::CTerrainCollider(CTerrainCollider &other) : Base(other), CMove
     m_pReference = 0;
 }
 
-// FUNCTION: SH3COLLISIONS 0x10014bf0
 // The sphere against the static objects' cells, the terrain and the collisionable objects' box
 // ellipsoids, repeated (at most four times) while something moved it.
 // Static objects: first a ray from the last good position (m_vOffset) to the new one, so a fast
@@ -157,6 +156,7 @@ CTerrainCollider::CTerrainCollider(CTerrainCollider &other) : Base(other), CMove
 // Collisionable objects (mask bit 2): inside twice the other object's radius, the sphere is kept
 // outside an ellipsoid around that object's box (half extents * 1.2 + radius + 0.1), projected
 // onto the ellipsoid surface with the fast inverse square root (integer magic constant).
+// FUNCTION: SH3COLLISIONS 0x10014bf0
 bool CTerrainCollider::Collide()
 {
     sObject *obj = (sObject *)target;
@@ -316,11 +316,11 @@ bool CTerrainCollider::Collide()
 
 }
 
-// FUNCTION: SH3COLLISIONS 0x100153a0
 // The first frame finds the collision manager and the reference object (class 9); then the offset
 // to the reference is collided and kept.  Keeping the offset relative to the reference (the
 // nearest ancestor of kind 9, an sSector: a part of the world) means that a move of the sector
 // itself (re-centring the world) is not collided, only the object's own motion.
+// FUNCTION: SH3COLLISIONS 0x100153a0
 void CTerrainCollider::Action(float dt)
 {
     sObject *obj = (sObject *)target;

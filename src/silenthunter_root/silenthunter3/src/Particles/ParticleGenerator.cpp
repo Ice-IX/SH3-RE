@@ -885,7 +885,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         }
         p->weight = (Random(-d->m_Weight.Variation, d->m_Weight.Variation) + d->m_Weight.Value) * g->m_WeightScale;
         p->velocity = (Random(-d->m_Velocity.Variation, d->m_Velocity.Variation) + d->m_Velocity.Value) * g->m_VelocityScale;
-        p->spin = (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value) * 0.017453292f * g->m_SpinScale;
+        p->spin = g->m_SpinScale * (0.017453292f * (Random(-d->m_Spin.Variation, d->m_Spin.Variation) + d->m_Spin.Value));   // P4: the original's product order (x87 24-bit)
         p->fall = 0;
     }
     o = p->obj;
@@ -899,11 +899,11 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         float vs = OverLife(p->age, d->m_Velocity) * p->velocity;
         float wc = d->m_WindCoef;
         float ic = d->m_InertiaCoef;
-        v[0] = p->dir[0] * vs + wc * g->m_WorldWind[0];
-        v[1] = p->dir[1] * vs + wc * g->m_WorldWind[1];
-        v[2] = p->dir[2] * vs + wc * g->m_WorldWind[2];
-        v[0] += ic * g->m_Velocity[0];
-        v[1] += ic * g->m_Velocity[1];
+        double a0 = p->dir[0] * vs; volatile float v1 = p->dir[1] * vs, v2 = p->dir[2] * vs;   // P4: the
+        a0 += wc * g->m_WorldWind[0]; double b1 = wc * g->m_WorldWind[1] + v1;   // original's roundings (v1, v2
+        v[2] = wc * g->m_WorldWind[2] + v2;                                      // in memory); partial sums stay
+        v[0] = ic * g->m_Velocity[0] + a0;                                         // unrounded (x87)
+        v[1] = ic * g->m_Velocity[1] + b1;
         v[2] += ic * g->m_Velocity[2];
         v[1] -= p->fall += OverLife(p->age, d->m_Weight) * p->weight * dt;
         o->local.t[0] += v[0] * dt;
