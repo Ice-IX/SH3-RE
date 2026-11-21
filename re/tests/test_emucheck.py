@@ -385,6 +385,44 @@ class Literals(unittest.TestCase):
         self.assertEqual(t.orig_to_new(0x10050004), 0x1006000b)
 
 
+class _CodeSide:
+    """A side whose code is everything in [0x10001000, 0x10002000), with call-trace identities by address."""
+    def __init__(self, ids):
+        self.ids = ids
+        self.by_name = {n: va for va, ns in ids.items() for n in ns if not n.startswith(('~', 'imp:'))}
+
+        class _PE:
+            @staticmethod
+            def is_code(va):
+                return 0x10001000 <= va < 0x10002000
+        self.pe = _PE()
+
+    def identity(self, va):
+        return frozenset(self.ids.get(va) or ['code:0x%08x' % va])
+
+
+class CodePointers(unittest.TestCase):
+    """p5 (2026-11-21): code pointers read from read-only image data (vftable slots) compare by target."""
+
+    def test_vftable_slot_by_target(self):
+        import emucheck
+
+        class T:
+            pass
+        t = T()
+        t.orig = _CodeSide({0x10001100: ['~?CreateDrawList@LocalGeometry@@QAEXXZ'],
+                            0x10001200: ['imp:kernel.dll!?Render@sObject@@QAEXXZ'], 0x10001300: []})
+        t.new = _CodeSide({0x10001800: ['?CreateDrawList@LocalGeometry@@QAEXXZ'],
+                           0x10001900: ['imp:kernel.dll!?Render@sObject@@QAEXXZ'],
+                           0x10001a00: ['?Other@@YAXXZ']})
+        k = emucheck.code_value_key
+        self.assertEqual(k(t, t.orig, 0x10001100), k(t, t.new, 0x10001800))      # the same function
+        self.assertEqual(k(t, t.orig, 0x10001200), k(t, t.new, 0x10001900))      # the same import thunk
+        self.assertNotEqual(k(t, t.orig, 0x10001100), k(t, t.new, 0x10001a00))   # another function: FAIL
+        self.assertNotEqual(k(t, t.orig, 0x10001300), k(t, t.new, 0x10001800))   # unnamed vs a function
+        self.assertEqual(k(t, t.orig, 0x10001304), k(t, t.new, 0x10001804 + 0x200))  # mid-code (switch tables)
+
+
 @unittest.skipUnless(HAVE_EMU, 'unicorn/capstone missing')
 class ArgCount(unittest.TestCase):
     """emufix: the call-argument sizing (emucheck.arg_count / argdwords), no build needed."""
@@ -437,6 +475,21 @@ class ArgCount(unittest.TestCase):
         self.assertEqual(emucheck.callee_kinds(['imp:msvcr71.dll!atoi']), ('cdecl', None))
         self.assertEqual(emucheck.callee_kinds(['code:0x10001000', '?Normalize@@YAMAAY02M0@Z']), ('cdecl', 'float'))
         self.assertEqual(emucheck.norm_callee('imp:Kernel.dll!?fastcos@@YAMM@Z'), 'imp:kernel.dll!?fastcos@@YAMM@Z')
+
+    def test_fpx_compare_operands_by_value(self):
+        """p6 (2026-11-21): --fpx compare pairs are keyed by value, register or memory alike (1.0 in st(1)
+        vs a float32 1.0 in memory), and sorted by value (`fld 0.5; fcomp [0.1f]` vs `fld 0.1; fcomp [0.5f]`)."""
+        import struct
+        import emucheck
+        one80 = (1 << 63, 0x3fff)                       # 1.0 as an 80-bit register
+        self.assertEqual(emucheck.fpx_value(one80), emucheck.fpx_value(struct.pack('<f', 1.0)))
+        self.assertEqual(emucheck.fpx_value(one80), emucheck.fpx_value(struct.pack('<d', 1.0)))
+        self.assertEqual(emucheck.fpx_value(struct.pack('<i', 3), integer=True), emucheck.fpx_value(3))
+        a, b = emucheck.fpx_value(struct.pack('<f', 0.5)), emucheck.fpx_value(struct.pack('<f', 0.1))
+        k = emucheck._fpx_order
+        self.assertEqual(tuple(sorted((a, b), key=k)), tuple(sorted((b, a), key=k)))
+        self.assertEqual(emucheck.fpx_value((0xc000000000000000, 0x7fff)), 'nan')
+        self.assertEqual(emucheck.fpx_value((1 << 63, 0xffff)), '-inf')
 
     def test_unknown_and_opt_out(self):
         import emucheck

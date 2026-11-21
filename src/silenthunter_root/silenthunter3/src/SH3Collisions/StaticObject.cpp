@@ -205,40 +205,39 @@ void CCellGrid::Locate(float *p, int *x, int *z)
 // The extreme point of an object's box in a direction, in its parent's space.   // FITTED
 static __forceinline void Extreme(sObject *obj, float *dir, float *p)
 {
-    float c[3];
-    BoxCorner(dir, obj->geometry->bboxMin, c);
+    BoxCorner(dir, obj->geometry->bboxMin, p);      // the corner, then transformed in place
     Transform3D &m = obj->local;
-    p[0] = c[0] * m.m[0][0] + c[1] * m.m[0][2] + c[2] * m.m[0][1] + m.t[0];
-    p[1] = c[0] * m.m[1][0] + c[1] * m.m[1][2] + c[2] * m.m[1][1] + m.t[1];
-    p[2] = c[0] * m.m[2][0] + c[1] * m.m[2][2] + c[2] * m.m[2][1] + m.t[2];
+    float x = (p[1] * m.m[0][1] + p[2] * m.m[0][2]) + p[0] * m.m[0][0] + m.t[0];
+    float y = (p[1] * m.m[1][1] + p[2] * m.m[1][2]) + p[0] * m.m[1][0] + m.t[1];
+    p[2] = (p[1] * m.m[2][1] + p[2] * m.m[2][2]) + p[0] * m.m[2][0] + m.t[2]; p[0] = x; p[1] = y;
 }
 
 // FUNCTION: SH3COLLISIONS 0x100135c0
 // The cells an object's box covers (x0..x1, z0..z1).
 void CCellGrid::GetRange(sObject *obj, int *x0, int *x1, int *z0, int *z1)
 {
-    float d[3];             // the direction AND the extreme point (the original's: the second
-    int dummy;              // direction of each pair is the negated first POINT; original bug kept)
+    float d[3], p[3];
+    int dummy;
     d[0] = obj->local.m[0][0];
     d[1] = obj->local.m[0][1];
     d[2] = obj->local.m[0][2];
-    Extreme(obj, d, d);
-    Locate(d, x1, &dummy);
+    Extreme(obj, d, p);
+    Locate(p, x1, &dummy);
     d[0] = -d[0];
     d[1] = -d[1];
     d[2] = -d[2];
-    Extreme(obj, d, d);
-    Locate(d, x0, &dummy);
+    Extreme(obj, d, p);
+    Locate(p, x0, &dummy);
     d[0] = obj->local.m[2][0];
     d[1] = obj->local.m[2][1];
     d[2] = obj->local.m[2][2];
-    Extreme(obj, d, d);
-    Locate(d, &dummy, z1);
+    Extreme(obj, d, p);
+    Locate(p, &dummy, z1);
     d[0] = -d[0];
     d[1] = -d[1];
     d[2] = -d[2];
-    Extreme(obj, d, d);
-    Locate(d, &dummy, z0);
+    Extreme(obj, d, p);
+    Locate(p, &dummy, z0);
 }
 
 // FUNCTION: SH3COLLISIONS 0x10013880
@@ -327,9 +326,9 @@ CCellGrid::CCellGrid(sObject *obj, float cell)
             float y = b[(*k)[1] * 3 + 1];
             float z = b[(*k)[2] * 3 + 2];
             float p[3];
-            p[0] = z * c->local.m[0][2] + y * c->local.m[0][1] + x * c->local.m[0][0] + c->local.t[0];
-            p[1] = z * c->local.m[1][2] + y * c->local.m[1][1] + x * c->local.m[1][0] + c->local.t[1];
-            p[2] = x * c->local.m[2][0] + z * c->local.m[2][2] + y * c->local.m[2][1] + c->local.t[2];
+            p[0] = x * c->local.m[0][0] + y * c->local.m[0][1] + z * c->local.m[0][2] + c->local.t[0];
+            p[1] = x * c->local.m[1][0] + y * c->local.m[1][1] + z * c->local.m[1][2] + c->local.t[1];
+            p[2] = x * c->local.m[2][0] + y * c->local.m[2][1] + z * c->local.m[2][2] + c->local.t[2];
             GrowBox(&m_vMin.x, p);
         }
         n++;

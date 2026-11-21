@@ -1072,8 +1072,8 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             VectorInverseTransform(t.t, cam->world, t.t);
             if (t.t[2] + ((sObject *)target)->geometry->radius > cam->zNear) {
                 if (b->m_Alignement == 0) {
-                    float sx = b->m_RefPoint[0] * p->corner[0][0];
-                    float sy = b->m_RefPoint[1] * p->corner[0][1];
+                    volatile float sx = b->m_RefPoint[0] * p->corner[0][0];   // P4: the original rounds sx / sy
+                    volatile float sy = b->m_RefPoint[1] * p->corner[0][1];   // to float in memory (x87)
                     float l = -sx, top = p->corner[0][1] - sy, r = p->corner[0][0] - sx, bottom = -sy;
                     float c[4][3] = { { l, top, 0 }, { r, top, 0 }, { r, bottom, 0 }, { l, bottom, 0 } };
                     if (fabs(p->corner[0][2]) > 1e-4f) {

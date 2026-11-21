@@ -612,12 +612,12 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
             for (int i = 0; i < ma->m_n18; i++) {
                 CSphereZone *s1 = &((CSphereZone *)ma->m_pAll)[i];
                 float p1[3];
-                TransformPointInline(p1, &ta.m[0][0], s1->m_vCenter);
+                ColXformS(p1, &ta.m[0][0], s1->m_vCenter);
                 VectorInverseTransform(p1, oa->world, p1);
                 for (int j = 0; j < mb->m_n18; j++) {
                     CSphereZone *s2 = &((CSphereZone *)mb->m_pAll)[j];
                     float p2[3];
-                    TransformPointInline(p2, &tb.m[0][0], s2->m_vCenter);
+                    ColXformS(p2, &tb.m[0][0], s2->m_vCenter);
                     VectorInverseTransform(p2, oa->world, p2);
                     float u = SweptSphere(s1->m_vCenter, p1, s2->m_vCenter, p2, &rel.m[0][0]);
                     if (u < t) {
@@ -630,13 +630,13 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
             if (t < 1.0f && t < best) {
                 best = t;
                 float p[3];
-                TransformPointInline(p, &ta.m[0][0], sa->GetCenter());
-                TransformPointInline(hit->m_vPointA, &oa->world.m[0][0], sa->GetCenter());
+                ColXformS(p, &ta.m[0][0], sa->GetCenter());
+                ColXformS(hit->m_vPointA, &oa->world.m[0][0], sa->GetCenter());
                 hit->m_vPointA[0] = (hit->m_vPointA[0] - p[0]) * t + p[0];
                 hit->m_vPointA[1] = (hit->m_vPointA[1] - p[1]) * t + p[1];
                 hit->m_vPointA[2] = (hit->m_vPointA[2] - p[2]) * t + p[2];
-                TransformPointInline(p, &tb.m[0][0], sb->GetCenter());
-                TransformPointInline(hit->m_vPointB, &ob->world.m[0][0], sb->GetCenter());
+                ColXformS(p, &tb.m[0][0], sb->GetCenter());
+                ColXformS(hit->m_vPointB, &ob->world.m[0][0], sb->GetCenter());
                 hit->m_vPointB[0] = (hit->m_vPointB[0] - p[0]) * t + p[0];
                 hit->m_vPointB[1] = (hit->m_vPointB[1] - p[1]) * t + p[1];
                 hit->m_vPointB[2] = (hit->m_vPointB[2] - p[2]) * t + p[2];

@@ -1,7 +1,7 @@
 {
  "10001730": {
   "evidence": [
-   "review 2026-11-21 P2: the same switch (one jump table over 0xCE48E004..0xCE48E02B) and the same case bodies; the original's four input cases use eax / edx the other way round and the 0xCE48E00E arm's Reset is cross-jumped into 0xCE48E005's copy (block placement only). Evidence: cb_axismsg.py, every case value plus 5 values outside the cases, p1 0 / float, running 0 / 1, the tested key 0.0 / 1.0 (sInput::Input array at +0x404), 53- and 24-bit, this' vftable hand-made (real pops): 208 runs equal, 10 of 10 jcc both ways."
+   "review 2026-11-21 P2: the same switch (one jump table over 0xCE48E004..0xCE48E02B) and the same case bodies; the four input cases load sInput::Input / the key through eax / edx the other way round (register choice; ours is 4 bytes shorter at the same instructions). Evidence: cb_axismsg.py, every case value plus 5 values outside the cases, p1 0 / float, running 0 / 1, the tested key 0.0 / 1.0 (sInput::Input array at +0x404), 53- and 24-bit, this' vftable hand-made (real pops): 208 runs equal, 10 of 10 jcc both ways."
   ],
   "symbol": "?Message@CAxisRotation@@UAEHHII@Z"
  },

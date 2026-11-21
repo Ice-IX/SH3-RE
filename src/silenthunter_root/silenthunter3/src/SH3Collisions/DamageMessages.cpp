@@ -53,9 +53,12 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      //
     v[1] = p2[1] - p1[1];
     v[2] = p2[2] - p1[2];
     TransformPoint(c, tr, s2);
-    float ax = c[0] - s1[0] - v[0];
-    float ay = c[1] - s1[1] - v[1];
-    float az = c[2] - s1[2] - v[2];
+    float ax = c[0] - s1[0];        // P7: the three differences first, then the moves (the original spills
+    float ay = c[1] - s1[1];        // the third one: float-rounded at 53-bit precision)
+    float az = c[2] - s1[2];
+    ax -= v[0];
+    ay -= v[1];
+    az -= v[2];
     float b = ax * v[0] + ay * v[1] + az * v[2];
     // P7: the NaN-aware compare forms of the original, and the radius sum as a float of its own (r)
     if (!(b >= 0.0f)) {
@@ -81,7 +84,7 @@ bool IsSubmerged(sObject *obj, unsigned int flags)      // FITTED name
         for (int i = 0; i < 2; i++, x += 3) {
             float *z = &g->bboxMin[2];
             for (int j = 0; j < 2; j++, z += 3)
-                if (*z * y[2] + *x * y[0] + *top * y[1] + y[3] > 0.0f)
+                if ((*z * y[2] + *x * y[0]) + *top * y[1] + y[3] > 0.0f)     // P7: the original's grouping
                     return false;
         }
     }

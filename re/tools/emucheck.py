@@ -1309,6 +1309,43 @@ def _fpx_sites(side, lo, hi):
     return out
 
 
+def fpx_value(v, integer=False):
+    """The exact value of an x87 compare operand, whatever its source: an 80-bit register (mantissa,
+    exponent), the bytes of a memory operand (float32 / float64 / 80-bit, or an int16 / int32 of ficom), or a
+    number.  A Fraction (exact, comparable), or 'nan' / '+inf' / '-inf'."""
+    from fractions import Fraction
+    if isinstance(v, (bytes, bytearray)):
+        n = len(v)
+        if integer:
+            return Fraction(int.from_bytes(v, 'little', signed=True))
+        if n == 4:
+            f = struct.unpack('<f', v)[0]
+        elif n == 8:
+            f = struct.unpack('<d', v)[0]
+        elif n == 10:
+            return fpx_value((int.from_bytes(v[:8], 'little'), int.from_bytes(v[8:], 'little')))
+        else:
+            return 'bytes:' + v.hex()
+        if math.isnan(f):
+            return 'nan'
+        if math.isinf(f):
+            return '+inf' if f > 0 else '-inf'
+        return Fraction(f)
+    if isinstance(v, (tuple, list)):
+        mant, ex = v
+        e = ex & 0x7fff
+        neg = bool(ex & 0x8000)
+        if e == 0x7fff:
+            return 'nan' if mant & ((1 << 63) - 1) else ('-inf' if neg else '+inf')
+        x = Fraction(mant) * Fraction(2) ** (max(e, 1) - 16383 - 63)
+        return -x if neg else x
+    return Fraction(v)
+
+
+def _fpx_order(x):
+    return (0, x, '') if not isinstance(x, str) else (1, 0, x)
+
+
 def install_fpx_hooks(uc, side, ranges, state):
     import unicorn as U
     from unicorn import x86_const as X
@@ -1339,14 +1376,16 @@ def install_fpx_hooks(uc, side, ranges, state):
             if index:
                 ea += scale * uc_.reg_read(getattr(X, 'UC_X86_REG_' + index.upper()))
             try:
-                b = ('m', bytes(uc_.mem_read(ea & 0xffffffff, n)))
+                b = fpx_value(bytes(uc_.mem_read(ea & 0xffffffff, n)), m.startswith('fi'))
             except Exception:
-                b = ('m', None)
+                b = 'unreadable'
         elif m == 'ftst':
-            b = 0
+            b = fpx_value(0)
         else:
-            b = st(sti or 1)
-        vals.append(('c',) + tuple(sorted((a, b), key=repr)))
+            b = fpx_value(st(sti or 1))
+        # (p6: keyed by VALUE only, register or memory alike, and the pair sorted by value: `fld a; fcomp b`
+        # and `fld b; fcomp a`, or a constant in a register vs in memory, compare the same values)
+        vals.append(('c',) + tuple(sorted((fpx_value(a), b), key=_fpx_order)))
     for a in sites:
         uc.hook_add(U.UC_HOOK_CODE, on_code, None, a, a)
 
@@ -1471,11 +1510,30 @@ def read_value_key(t, side, size, v):
     if not side.in_image(v):
         return v
     if side.pe.is_code(v):
-        if side is t.orig:
-            n = t.orig_to_new(v) if v in side.pe.names else None
-            return ('code', n) if isinstance(n, int) and n in t.new.pe.names else ('code',)
-        return ('code', v) if v in side.pe.names else ('code',)
+        return code_value_key(t, side, v)
     return ('img', t.value(side, v))
+
+
+def code_value_key(t, side, v):
+    """The key of a code pointer read from the image (a vftable slot, a function-pointer table): by TARGET
+    identity (p5, 2026-11-21: a FITTED vftable copy read by a virtual call FAILed, its slots holding a
+    function of another address per build): an import thunk as its import, a function by our address of
+    its name (the original's function named by its reports / exports / build.json, else by its masked
+    signature against our named functions, Side.identity), ('code',) for a pointer into the middle of code
+    (switch tables) on both sides.  A function on one side only, or another function, differs."""
+    ids = {n[1:] if n.startswith('~') else n for n in side.identity(v)}
+    ids = {n for n in ids if not n.startswith(('code:', 'indirect:'))}
+    imp = sorted(n for n in ids if n.startswith('imp:'))
+    if imp:
+        return ('code', imp[0])
+    if not ids:
+        return ('code',)
+    if side is t.orig:
+        for n in sorted(ids):
+            if n in t.new.by_name and t.new.pe.is_code(t.new.by_name[n]):
+                return ('code', t.new.by_name[n])
+        return ('code', 'original only', v)
+    return ('code', v)
 
 
 def data_key(t, side, a):

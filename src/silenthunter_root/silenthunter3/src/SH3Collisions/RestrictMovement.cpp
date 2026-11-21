@@ -120,8 +120,10 @@ void RestrictMovement::Push(float *sphere)
         float p[3], n[3], d[3];
         if (!utl::IntersectSphereMesh(m_pModel->geometry, *(Quat *)sphere, p, n, depth))
             return;
+        float *m = &m_pModel->world.m[0][0];   // RotateVector(n, m, n) inlined, this site's grouping
+        float rx = (n[1] * m[1] + n[2] * m[2]) + n[0] * m[0], ry = (n[1] * m[4] + n[2] * m[5]) + n[0] * m[3];
+        n[2] = (n[1] * m[7] + n[2] * m[8]) + n[0] * m[6]; n[0] = rx; n[1] = ry;
         float k = (sphere[3] - depth) * 1.005f;
-        RotateVector(n, &m_pModel->world.m[0][0], n);
         n[0] *= k;
         n[1] *= k;
         n[2] *= k;
