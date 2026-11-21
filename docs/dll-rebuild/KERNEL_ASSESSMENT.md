@@ -14,6 +14,10 @@ layouts the other modules use. Byte identity is no longer required.
 > SH3Collisions' return-address fingerprint (0x1000e8a0, section 3) does not match: **H.sie's collision-damage
 > fix silently stops working with GWX's plugins** (no crash). This fix must be **re-verified once our own
 > SH3Collisions is native** (community-patches/PLAN.md, the native-DLL plan).
+> **Resolved 2026-11-21 by a TEMPORARY (GWX-DLL compatibility) device** ([section 12](#12-gwx-collision-damage-fix-a-temporary-layout-device-2026-11-21)):
+> a small filler puts sObject::Action at ....e7e0 again, and the community-patch exe calls the collision
+> manager at the original's stack depth. Remove both when our own SH3Collisions applies `CollisionDamageFactor`
+> in ColisionableObject::HitDamage.
 
 Build and check tools exist since package K0: [section 8](#8-how-to-build-and-check).
 
@@ -258,7 +262,9 @@ Item by item:
     with GWX's plugins that one fix would silently stop applying (no crash). The native plan moves this fix
     into our own SH3Collisions, which removes the dependence (QUESTIONS.md Q4). **Decided 2026-11-20: free
     layout (Q4 b); the GWX fix stops with the from-source Kernel and must be re-verified once our own
-    SH3Collisions is native.**
+    SH3Collisions is native.** (Updated 2026-11-21: a TEMPORARY device restores it, section 12. The
+    description above is corrected there: the e8a0 slot is a stale slot of SH3ColManager::Action, and no Kernel
+    frame lies between the two tested slots.)
 
 ## 4. Build design
 
@@ -595,7 +601,7 @@ ComputeMeshNormals, RecCloneSubHierarchy), Action (kfinal) and the TexFormats or
 
 **GWX:** with GWX's patched SH3Collisions.act, H.sie's collision-damage fix does not apply with this
 Kernel.dll (free layout, section 3 and the note at the top); re-verify it once our own SH3Collisions is
-native.
+native. (Since 2026-11-21 it applies again with build `kernel_msaa2` and the exe `cp_mod_msaa2`: section 12.)
 
 ### 9.6 Release build and checks
 
@@ -840,3 +846,131 @@ device was created in any test (project rule). It is reviewed, and the in-game c
 exports, of which 2 are allowed additions; 93 / 93 imports, 38 vftables / 458 slots, 71 data items).
 SHA-256 `5236fec78ec7bc88845307671a773229ea297e8577e14b8614ac4946cfed1efe`; this changes with every link
 (TimeDateStamp).
+
+## 12. GWX collision-damage fix: a TEMPORARY layout device (2026-11-21)
+
+**TEMPORARY (GWX-DLL compatibility)**, user-approved. Remove when our own SH3Collisions applies
+`CollisionDamageFactor` in ColisionableObject::HitDamage. Then the Kernel filler, `check_gwx_collision.py`,
+KEPT_SITES' `jmp back` and `CommunityPatches/CPGwxSceneAction.cpp` all go.
+
+### 12.1 What GWX's SH3Collisions tests (static walk, copies of the original files)
+
+H.sie's cave at sAmmoDamageInfo::GetDamage (GWX's SH3Collisions.act; it differs from the Steam file only in
+the hook 0x10001460 and the cave 0x10018050-0x1001809d) scales the damage only when
+`[esp+0x1c0] == 0x004d741f`, `[esp+0x1ac] & 0xffff == 0xe8a0` and `edi` is the player's ColisionableObject.
+The cave's esp is E-4, where E is GetDamage's entry esp. Frames, read from the original code (each
+"D" is the distance from a function's entry esp to its callee's entry esp):
+
+| function | address | D | made of | entry esp | [entry] |
+|---|---|---|---|---|---|
+| sAmmoDamageInfo::GetDamage (cave) | 0x10001460 | - | `push ecx` | E | 0x100036b6 (into HitDamage) |
+| ColisionableObject::HitDamage | 0x10003600 | 0x38 | sub 0x18, 4 pushes, 3 args (virtual call at 0x100036b3) | E+0x38 | 0x10009da9 / 0x10009e3f |
+| SH3CollisionEffects::OnCollision | 0x10009c60 | 0xc0 | sub 0x9c, 4 pushes, 4 args (both HitDamage calls) | E+0xf8 | 0x1000e013 |
+| SH3ColManager::Action | 0x1000d5a0 | 0xc4 | sub 0xac, 4 pushes, 1 arg (listener call 0x1000e010) | **E+0x1bc** | **0x4d741f** |
+
+0x38 + 0xc0 + 0xc4 = 0x1bc = 0x1c0 - 4: the first test is SH3ColManager::Action's own return slot. m_818
+is the SH3ColManager (game/scene.cpp `sRuntimeClass::Create("SH3ColManager", ...)`), and CGameSim::Action
+calls it directly at 0x4d741c. **No Kernel frame lies in this chain.** The grounding path (OnImpact:
+D 0xd0, listener call D 0xc4) gives 0x1cc. The zone damage (ZoneDamage) is deeper still. So only the
+hull damage of ship-ship collisions is ever scaled.
+
+**The second slot, E+0x1a8 = the manager's entry - 0x14, is stale.** It is an uninitialised local of
+SH3ColManager::Action (post-prologue `[esp+0xa8]`). Before the listener call it is written only through
+SphereHit's `normal` output (normal[2], static-object grounding pass). In GWX's exe the scene loop just
+before the call (`o->Action(step)` at 0x4d7406) runs at the same esp: `push ebp; call [edx+24h]` for both,
+so every Action is entered at L-8. Every Kernel scene object uses sObject::Action (all exported vftables
+checked). sObject::Action's return slots relative to its entry are: +0x12 (the +0x28 object) -0x10;
+controllers +0x2d and the +0xa0 list +0x4d -0x14 (returns ...e810 / ...e830); ComposeTransform +0x80 -0x10;
+**children +0xbd -0x14 (return 0x1000e8a0)**; the parent's RemoveChild +0xec -0x18, after `push 0` at -0x14;
+DeleteMe +0x110 -0xc (its own `push 1; call [eax]` puts 0x10001833 at -0x14). So the test passes when the
+last write to that slot was the children call: the last top-level scene object (or the last one that wrote
+the slot) had children and took neither the RemoveChild path nor a DeleteMe that freed it.
+
+### 12.2 What our builds did, and the two fixes
+
+| | GWX (1.4 exe + original Kernel) | our CP exe before + any Kernel | **cp_mod_msaa2 + kernel_msaa2** |
+|---|---|---|---|
+| loop `o->Action` entered at | L-8 | L-8 | L-8 |
+| SH3ColManager::Action entered at | L-8 | **L-0x1c** (wrapper: 2 args, ret, ebp, `done`, dt) | L-8 |
+| [entry] (cave +0x1c0) | 0x4d741f | 0x4d741f | 0x4d741f |
+| [entry-0x14] (cave +0x1ac) | child-call return of the loop's sObject::Action (0x1000e8a0) | the *grandchild* level's slot (loop entry - 0x28) | child-call return of the loop's sObject::Action, **0x1000e8a0** |
+| child-call return address | 0x1000e8a0 | 0x1000e7e0 (free layout, msaa1) | 0x1000e8a0 |
+
+1. **Kernel (`build_kernel.py`, recipe `gwx_collision`, default; `--no-gwx-collision` = off).** A COFF
+   object of int3 bytes that the build writes itself (`GwxCollisionPad.obj`, one COMDAT `_GwxCollisionPad`,
+   kept by `/INCLUDE`) is put first in .text by `/ORDER`. Link places native objects behind the LTCG code,
+   so a filler in the object list does not move anything. The build links once without the filler, then
+   with fillers of 0x10, 0x20, ... bytes and takes the smallest that lands. The filler does not shift
+   linearly: with `/ORDER` link also orders the ICF survivors and inline copies a little differently, by the
+   filler's size. The fallback is the filler plus the function itself in the order file (exact, filler
+   0xd7e0; tested). For build `kernel_msaa2` the filler is **0xd0 bytes** and sObject::Action is at
+   **0x1000e7e0**, the original's address. Every game function's code is identical to `kernel_msaa1`
+   (`kmsaa/fncmp.py`: 671 common functions, 0 differ; the only new one is the filler). All 1,197 data symbols
+   are at the same addresses. Only code addresses moved.
+2. **Exe (`CommunityPatches/CPGwxSceneAction.cpp`, `build_cp.py` KEPT_SITES).** The kept filler is now
+   `call [eax+24h]; jmp _cp_gwx_SceneActionBack`. The naked `cp::gwx::SceneActionCall` pops its return
+   address (kept in a static) and `mgr`, sets ecx = mgr and eax = its vftable, and jumps to the kept call. So
+   the manager is entered at L-8 with [L-8] = 0x4d741f and [L-4] = dt. Action's `ret 4` leaves esp = L; the
+   back thunk does `sub esp, 8` and returns through the static. Its caller removes the two argument slots.
+   ebx / esi / edi / ebp are untouched; eax / ecx / edx are clobbered (cdecl). The contract is in the file.
+
+### 12.3 Checks
+
+* `re/tools/check_gwx_collision.py` (called by build_kernel.py whenever the GWX layout is built; its
+  failures fail the build) checks four things. The child-loop call at sObject::Action+0xbd is
+  `call [edx+24h]` and its return address ends in 0xe8a0. sObject::Action and sRefTarget::DeleteMe are the
+  original's code instruction by instruction (relocated fields and rel32 targets by name). sObject::Action's
+  call return slots equal the original's (the stack walk above; the children call at entry-0x14).
+  ComposeTransform has the original's stack shape, DeleteMe is vftable slot 10, and DeleteMe's own return
+  address does not end in 0xe8a0. The Kernel prologues that can reach the slot through the +0x28 object
+  (sTransform3DController / sKeyController / sRefTarget::Action) are the original's too (checked by hand).
+* `re/tests/test_build_kernel.py`: the check passes on the default build. It fails on a copy with
+  sObject::Action's `push edi` at +0xbc made a `nop`, and on the `--no-gwx-collision` build.
+* `re/tools/check_cp_compat.py` checks four things. GWX's exe has both calls at one esp. In our
+  CGameSim::Action, nothing between the loop call and the wrapper call moves esp. The wrapper and the back
+  thunk have the exact instruction shape above. The filler's `jmp` reaches the back thunk. On
+  `cp_mod_msaa1` (the old wrapper) it fails.
+* `src/tests/CommunityPatches/test_cp_gwx_sceneaction.cpp` (native, original toolchain, run_tests.py),
+  15 checks. A hand-written caller reproduces our CGameSim::Action's sequence, and a stub reproduces the
+  filler. It checks: the manager is entered at the loop object's esp; the stale slot holds the loop
+  object's mark; the return address, dt, ecx and eax are right; esp is balanced; the callee-saved registers
+  are preserved. A C++ caller checks only the balance.
+* `re/tests/test_cp_gwx_sceneaction_emu.py` runs OUR built exe in unicorn, from the scene loop to after the
+  wrapper call, with fake objects: two scene objects, then the manager, all at one esp. It checks
+  [entry] = 0x4d741f, the last scene object's mark in [entry-0x14], esp and ebx / esi / ebp restored. It
+  fails on `cp_mod_msaa1`.
+
+### 12.4 Builds and tests
+
+`python re\tools\build_kernel.py build\kernel_msaa2`: link rc 0, 0 unresolved, check PASS (637 / 639
+exports, 2 allowed additions, 93 / 93 imports, 38 vftables / 458 slots, 71 data items), gwx collision check
+PASS. SHA-256 `3598b06201261ad3d0b75a8bc0d5cb46cfb4bef4c95d1a4f557faf32c6cdd678`.
+`python re\tools\build_cp.py build\cp_mod_msaa2 --mode cp+mod --icon sh3.ico`: reference 9914dace...
+IDENTICAL, sh3.exe SHA-256 `944c27e88d1134f1037f361713fc735574e10e9620381afbb0435e3131838978`,
+communitypatches.ini copied; check_cp_compat 0 failed. objhash over all 524 TUs without the defines: no
+sh3.exe TU differs from `build/objbase.json` (only CommunityPatches, Modernization and the Kernel TUs of the
+review packages, as before). Tests: re/tests test_build_kernel, test_emucheck, test_kernel_load,
+test_texmgr_emu, test_cp_gwx_sceneaction_emu: 21 passed; src/tests/Kernel run_tests PASS, run_k1_tests
+16/16, run_k3_tests 13/13, run_ms_tests 40/40; src/tests/CommunityPatches run_tests all passed. No function's
+code changed, so no FUNC-EQ evidence needed redoing. The layout-dependent emulation runs were still
+repeated on kernel_msaa2, with reads compared:
+
+* `k4emu/cases.sh`: every run PASS.
+* emucheck of sObject::Action: 200 cases, 116 equal, 54 + 30 timed out / faulted alike, 0 different.
+* `kmsaa/cases.sh`: 32 of 33 runs PASS. The exception is Init3DEngine seed 2, case 36: the original timed
+  out, ours faulted. Both sides make the same first 12 calls with the same arguments. These are
+  Direct3DCreate9, then calls through the generated IDirect3D9 vtable, the last of them to address 1.
+  Then the next call target, which the function reads from generated objects, differs (0x010ddd00 /
+  0x010ccd00). With `kernel_msaa1` the same case gives the same calls on both sides (both time out), and
+  Init3DEngine's code is the same in both builds (fncmp). The divergence therefore comes from the moved code
+  addresses (return addresses left on the stack) on a path that is already running on garbage. It is the
+  harness artefact class of section 9.3 (generated vtables), not a behaviour difference.
+
+### 12.5 Side finding (not fixed): the out-of-line ComposeTransform
+
+The out-of-line ComposeTransform that sObject::Action calls is not the original 0x10001180's x87 code, in
+every from-source build so far. The y and z translation sums associate differently: the original computes
+(m[r][1]*t1 + m[r][2]*t2) + m[r][0]*t0, while ours follows KernelImpl.h's source order, (m[r][1]*t1 +
+m[r][0]*t0) + m[r][2]*t2. It is unannotated, so ltcgmatch never byte-checked it, and no FUNC-EQ entry
+covers it. The difference is at most the last bit of a world-transform float. The stack shape is the
+original's, so the GWX slot is not affected. Reported to the coordinator; a fix touches the shared header.

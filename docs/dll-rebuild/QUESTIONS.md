@@ -18,6 +18,15 @@ Each question has a recommendation. Background: [KERNEL_ASSESSMENT.md](KERNEL_AS
   matches, so that GWX collision-damage fix silently stops working with GWX's plugins. **This fix must be
   re-verified once our own SH3Collisions is native** (notes in KERNEL_ASSESSMENT.md, DLL_OVERVIEW.md,
   community-patches/PLAN.md and STATUS.md).
+  **Updated 2026-11-21 (user-approved TEMPORARY fix, applied):** the layout stays free, with one TEMPORARY
+  (GWX-DLL compatibility) device: `build_kernel.py` puts a small int3 filler first in .text (`/ORDER`;
+  0xd0 bytes in build `kernel_msaa2`) so that sObject::Action sits at an address ending in 0xe7e0 and its
+  child-call return address ends in 0xe8a0, as GWX's SH3Collisions expects (`--no-gwx-collision` turns it
+  off; `check_gwx_collision.py` asserts it on every build). The exe side needed a fix too: the second tested
+  slot is a stale one, so our CP/MOD exe must enter SH3ColManager::Action at the original's stack depth
+  (`CPGwxSceneAction.cpp`, `build_cp.py` KEPT_SITES `jmp back`). With both, the two slots hold what they hold
+  in GWX (KERNEL_ASSESSMENT.md section 12). Remove both devices when our own SH3Collisions applies
+  `CollisionDamageFactor` in ColisionableObject::HitDamage.
 * **Q5: yes.** Differential emulation of single ORIGINAL functions (unicorn, from a copy of the original
   DLL; never the game or a whole binary) is allowed for equivalence tests: `re/tools/emucheck.py`.
 * **Q6: yes.** Byte-identity-only steps (POST, Rich header, phantoms, hint values, IAT order) are not used
@@ -62,6 +71,9 @@ placement that GWX fix silently stops working while GWX's plugins are in use (no
 accept it, because the native plan moves the collision-damage fix into our own SH3Collisions.
 Recommendation: (b), with (a) only if the rebuilt Kernel must be used with GWX's patched plugins before
 the native SH3Collisions exists.
+Decision (2026-11-20): (b). Updated 2026-11-21: a TEMPORARY fix is applied, which is smaller than (a): only
+the low 16 bits of sObject::Action's address are restored, with a filler, and the exe enters the
+collision manager at the original's depth (see the summary above and KERNEL_ASSESSMENT.md section 12).
 
 **Q5. May single original functions be executed in an emulator for differential tests?**
 Loading the original Kernel.dll in a test process would run an original game binary, which the project

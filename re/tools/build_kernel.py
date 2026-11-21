@@ -1,4 +1,4 @@
-r"""build_kernel.py OUT [--jobs N] [--audit] [--no-check] [--original DLL] [--keep-objs]:
+r"""build_kernel.py OUT [--jobs N] [--audit] [--no-check] [--original DLL] [--keep-objs] [--no-gwx-collision]:
 build Kernel.dll from source alone (functional build; docs/dll-rebuild/KERNEL_ASSESSMENT.md section 4.2).
 
 Inputs: the committed sources, the toolchain and the SDK libraries only (toolpaths.py: SH3_TOOLS, default
@@ -16,12 +16,18 @@ byte of the original DLL is used; the original is read only by the check step.
     static D3DX is that library), the VC7.1 msvcrt.lib / oldnames.lib (-> MSVCR71.dll, the default
     _DllMainCRTStartup) and the PSDK kernel32/user32/gdi32/advapi32/wsock32/uuid.  The exports come from
     `__declspec(dllexport)` in Kernel.h (KERNEL_EXPORTS), no .def; link numbers them in name order, which
-    gives the original's ordinals.  No /ORDER (free layout: user decision 2026-11-20, QUESTIONS.md Q4),
-    no POST step (TimeDateStamp / Rich header as link writes them, Q6).
+    gives the original's ordinals.  Free layout (user decision 2026-11-20, QUESTIONS.md Q4) except one
+    TEMPORARY (GWX-DLL compatibility) device, on by default since 2026-11-21 (Q4): an int3 filler put
+    first in .text by /ORDER, its size the smallest that puts sObject::Action at an address ending in
+    0xe7e0, so the return address GWX's patched SH3Collisions.act tests (0x....e8a0) is the original's
+    (recipe `gwx_collision`, KERNEL_ASSESSMENT.md section 12; --no-gwx-collision: without it).  Remove
+    when our own SH3Collisions applies CollisionDamageFactor in ColisionableObject::HitDamage.
+    No POST step (TimeDateStamp / Rich header as link writes them, Q6).
  3. unless --no-check: check_dll.py against the original (exports + ordinals, imports, exported vftables
     slot by slot, exported data contents, sections, base; the deliberate new exports of the image's
-    allow-list, check_dll.ALLOWED_NEW_EXPORTS, are accepted); --audit also runs kernel_audit.py (the logic
-    fingerprints of the DIFF functions) on the result.
+    allow-list, check_dll.ALLOWED_NEW_EXPORTS, are accepted); with the GWX layout also
+    check_gwx_collision.py (the return address, sObject::Action's code and call depths); --audit also runs
+    kernel_audit.py (the logic fingerprints of the DIFF functions) on the result.
 
 Writes OUT\Kernel.dll, Kernel.map, Kernel.lib (import library for the other projects), link.rsp,
 link.log, check.json; objects in OUT\obj (recreated every run; --keep-objs reuses existing ones).

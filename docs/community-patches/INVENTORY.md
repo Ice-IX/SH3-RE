@@ -3469,7 +3469,18 @@ meaning.
 
 #### hsie.collision_damage (SH3Collisions "Collision Damages Fix")
 - status: with GWX's SH3Collisions: the return address 0x4d741f is kept (WP3: CGameSim::Action calls
-  m_818->Action through `cp::gwx::SceneActionCall` and build_cp.py's KEPT_SITES; check_cp_compat.py passes)
+  m_818->Action through `cp::gwx::SceneActionCall` and build_cp.py's KEPT_SITES; check_cp_compat.py passes).
+  Since 2026-11-21 (TEMPORARY, GWX-DLL compatibility) the call also runs at the original's stack depth
+  (CPGwxSceneAction.cpp, KEPT_SITES `jmp back`), and our Kernel.dll keeps sObject::Action at ....e7e0
+  (build_kernel.py filler). Both tested slots then hold what they hold in GWX.
+  The static walk asked for below is done (docs/dll-rebuild/KERNEL_ASSESSMENT.md section 12). The path is
+  SH3ColManager::Action (frame 0xc4 at the listener call) -> SH3CollisionEffects::OnCollision (0xc0) ->
+  ColisionableObject::HitDamage (0x38) -> GetDamage, and 0xc4 + 0xc0 + 0x38 = 0x1bc = the cave's 0x1c0 - 4.
+  [esp+0x1ac] is NOT a Kernel frame. It is a stale local of SH3ColManager::Action 0x14 below its entry,
+  holding the return address that the scene loop's last sObject::Action (entered at the same esp) left
+  there when it called a child. So only ship-ship collisions (OnCollision) to the hull hit points are
+  scaled: grounding (OnImpact, frame 0xc4 -> 0x1cc) and the zone damage (ZoneDamage) are not. And only
+  when the last top-level scene object had children and did not take its RemoveChild / DeleteMe path.
 - patch / author: H.sie V16B1 (SH3Collisions.act identical to the supplement).
 - player effect: damage to the player's U-boat from a collision with a ship is multiplied by Val17 (8).
 - switch: always on (no flag check in the DLL; not one of the 22 H.sie flags). Parameter Val17 float

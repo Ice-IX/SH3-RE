@@ -86,7 +86,7 @@ plugins implement the features (WP9, PLAN.md section 3).
 
 | feature | plugin | with GWX's plugin | key |
 |---|---|---|---|
-| collision damage factor | SH3Collisions.act | factor from the block (8 in GWX), needs the kept call 0x4d741f | CollisionDamageFactor |
+| collision damage factor | SH3Collisions.act | factor from the block (8 in GWX), needs the kept call 0x4d741f at the original's stack depth, and sObject::Action at ....e7e0 (original Kernel, or ours with its TEMPORARY filler) | CollisionDamageFactor |
 | night vision (EnvSim form) | EnvSim.act | switch 20 + factor from the block (with NightVisionInExe=0) | NightVisionFix, NightVisionFactor |
 | bad weather fix | EnvSim.act | **not available** (GWX's EnvSim lacks it) | BadWeatherFix, BadWeatherMax* |
 | random first weather period | EnvSim.act | always on | RandomFirstWeatherPeriod |
@@ -256,4 +256,10 @@ Tycho / GWX
   fix (hsie.collision_damage) silently stops working with GWX's SH3Collisions**: GWX's hook also checks a
   return address inside the original Kernel's `sObject::Action` (0x1000e8a0). Use the original Kernel.dll
   while relying on that fix; it must be re-verified once our own SH3Collisions is native (PLAN.md, native-DLL
-  plan).
+  plan). **Resolved 2026-11-21 by a TEMPORARY (GWX-DLL compatibility) layout device**: our Kernel.dll
+  (build_kernel.py, default; `--no-gwx-collision` turns it off) puts sObject::Action at ....e7e0 again with a
+  small filler. The exe now enters SH3ColManager::Action at the original's stack depth
+  (CPGwxSceneAction.cpp). Before that fix, the tested slot of our CP exe was a different, stale one, even with
+  the original Kernel. Use `kernel_msaa2` with `cp_mod_msaa2` or later
+  (docs/dll-rebuild/KERNEL_ASSESSMENT.md section 12; the in-game check is in KERNEL_TEST.md section 7). Both
+  devices go when our own SH3Collisions applies `CollisionDamageFactor` in ColisionableObject::HitDamage.

@@ -8,7 +8,12 @@ the community-patch exe has there what GWX's sh3.exe has (remove together with G
     symbol at the same address as in the byte-identical build, and every absolute reference to them in the
     byte-identical .text is unchanged in the CP exe (GWX's sh3.exe is compared at the same sites);
   * the code address 0x4d741f (SH3Collisions compares a stack slot with it): the return address of
-    CGameSim::Action's call `m_818->Action(dt)`: the function is not moved and the call bytes equal GWX's;
+    CGameSim::Action's call `m_818->Action(dt)`: the function is not moved and the call bytes equal GWX's,
+    or the moved function reaches the call kept in its filler (`call [eax+24h]; jmp back`) through
+    cp::gwx::SceneActionCall at the original's stack depth: the scene loop's `push; call [reg+24h]` and the
+    wrapper call run at one esp with nothing moving esp between, the wrapper pops its return address and
+    mgr and jumps to the kept call, the back thunk restores the two argument slots (SH3Collisions also reads
+    a stale slot 0x14 below the manager's entry, which must be the loop's; KERNEL_ASSESSMENT.md section 12);
   * the block 0x63c000-0x63ffff: g_gwxBlock at 0x63c000, a writable section covering the whole block;
     the hsie.ini values GWX's hsie.act writes (GWX\hsie.ini Adr/Val) and the switch / slider bytes of GWX's
     sh3.exe equal dist\communitypatches.ini; H.sie's constants the DLLs read equal GwxCompat::Fill's

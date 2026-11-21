@@ -138,7 +138,7 @@ the call, the feature owner fills the stub. So after WP3 the other WPs run in pa
 | WP | content (features: INVENTORY ids) | existing files owned | new files | order |
 |---|---|---|---|---|
 | WP1 (done) | loader, options, GWX block, CActLoader skip, startup hook | SH3/input.h; CommunityPatches/CommunityPatches.*, GwxCompat.*, build.json; dist/; re/tools/build_cp.py, check_cp_compat.py; src/tests/CommunityPatches/run_tests.py, test_cp_loader.cpp | - | - |
-| WP3 | H.sie infrastructure: weather snapshot (IsInRange -> `CP_SHARED.windSpeed/...`), state reset in LoadScene, the per-second gate and dispatcher in CGameSim::Action (calling every dispatcher feature of WP4/5/7/8 through CPHooks.h), the minimum-TC enforcement call at the end of Action (WP7's function), periscope vibration post-effect and night-vision render fog in the scene (calls into WP5), helpers (report, day number, random, range rounding, telegraph cap, marker units), persistent state in crew record 1, `CommunityPatchState`. **CGameSim::Action must make the `m_818->Action(dt)` call through `cp_gwx_SceneActionCall`** (build_cp.py KEPT_SITES; `__asm` call with ecx = m_818, eax = its vtable, dt pushed) so SH3Collisions still sees 0x4d741f | game/scene.cpp | CPHooks.h, CommunityPatchState.h, CPHsieCore.cpp (+ the stub TUs below, created with stub bodies and then owned by their WP) | first, alone |
+| WP3 | H.sie infrastructure: weather snapshot (IsInRange -> `CP_SHARED.windSpeed/...`), state reset in LoadScene, the per-second gate and dispatcher in CGameSim::Action (calling every dispatcher feature of WP4/5/7/8 through CPHooks.h), the minimum-TC enforcement call at the end of Action (WP7's function), periscope vibration post-effect and night-vision render fog in the scene (calls into WP5), helpers (report, day number, random, range rounding, telegraph cap, marker units), persistent state in crew record 1, `CommunityPatchState`. **CGameSim::Action must make the `m_818->Action(dt)` call through `cp_gwx_SceneActionCall`** (build_cp.py KEPT_SITES; `__asm` call with ecx = m_818, eax = its vtable, dt pushed) so SH3Collisions still sees 0x4d741f (since 2026-11-21 through the naked wrapper of CPGwxSceneAction.cpp, at the original's stack depth) | game/scene.cpp | CPHooks.h, CommunityPatchState.h, CPHsieCore.cpp (+ the stub TUs below, created with stub bodies and then owned by their WP) | first, alone |
 | WP2 | Tycho constants and GWX literal edits (all `tycho.*`, gwx.screenshot_folder, gwx.loading_map_path_y, gwx.sea_foam) | Menu/NavMap.cpp, Menu/MapTools.cpp, Menu/MapGrid.cpp, Menu/PeriscopeView.cpp, Menu/PageLoading.cpp, game/SeaFoam.cpp, game/Terrain.cpp, SH3/Pages/PageNavigationMap.cpp, SH3/Pages/PageUboat.cpp, SH3/Main.cpp | CPTycho.cpp | after WP3 (parallel) |
 | WP4 | H.sie crew / career: realistic_repair, oxygen_supply (barracks part; the activity feed is a dispatcher entry), move_1wo_to_bridge (dispatcher entry), u_tanker, version_string | SH3/Pages/PageBarracks.cpp, SH3/Pages/CareerUtils.cpp (hosts WP7's null-grid hook in UpdateCareerStatus), SH3/Pages/PageFinal.cpp, SH3/Pages/PageMain.cpp | CPHsieCrew.cpp | after WP3 |
 | WP5 | H.sie sensors / weapons / dive: wo/wp_range_inaccuracy, radar_fix, hydrophone_fix, torpedo_failure, pistol_switch_all_tubes, war_news, crashdive_blues, fog_warning, periscopes, snorkelling, diesel_damage, external / internal torpedo reload (exe parts), night_vision (exe fog consumers) | Mission/MisTDC.cpp, Mission/MisUnits.cpp (hosts WP6's marker registration hook in DistanceToPlayer), Mission/CrewAI.cpp, Mission/CampaignRadioMessages.cpp, sh3commands/SH3Commands.cpp, sh3commands/InOutCmd/SubCmd.cpp (hosts WP8's ship-speed guard), sh3commands/InOutCmd/MisCmd.cpp (hosts WP7's surrender trigger and WP8's reduce_ship_sighted), Sensors/Sensors.cpp | CPHsieSensors.cpp, CPHsieReload.cpp | after WP3 |
@@ -183,7 +183,18 @@ ship-speed guard (WP8; SubCmd.cpp), Fido (WP8; gameinfo.cpp), CAM counter (WP8; 
 - `CP_SHARED` (GwxCompat.h): the live state the exe features exchange with the plugins. Its type is the fixed
   `.pdata` layout; the native interface replaces it with a plain struct the exe exports.
 - `re/tools/build_cp.py`: the `.gwx$a` pad and the two-pass link that put the block at 0x63c000, and
-  `KEPT_SITES` (the call at 0x4d741c kept in CGameSim::Action's filler).
+  `KEPT_SITES` (the call at 0x4d741c kept in CGameSim::Action's filler, followed by `jmp
+  _cp_gwx_SceneActionBack` since 2026-11-21).
+- `CommunityPatches/CPGwxSceneAction.cpp` (2026-11-21; was in CPHsieCore.cpp): `cp::gwx::SceneActionCall`
+  and `cp_gwx_SceneActionBack`, the only `__asm` of the community patches. CGameSim::Action calls the
+  wrapper (`CP_SCENE_COLMGR_ACTION`), which pops its return address and `mgr` and jumps to the kept
+  `call [eax+24h]`, so SH3ColManager::Action is entered at the same esp as the scene loop's `o->Action(step)`
+  before it, as in the original. GWX's SH3Collisions needs that: besides 0x4d741f it tests a *stale* slot
+  0x14 below the manager's entry, the return address that the loop's last sObject::Action left there (the
+  previous version entered the manager 0x14 deeper, so that slot was another one). Stack contract in the
+  file; test src/tests/CommunityPatches/test_cp_gwx_sceneaction.cpp; check_cp_compat.py checks the built
+  code. The Kernel half of the same fix is `build_kernel.py`'s `gwx_collision` filler
+  (docs/dll-rebuild/KERNEL_ASSESSMENT.md section 12).
 - `re/tools/check_cp_compat.py`: the whole script.
 - The layout constraint itself (unchanged functions and data at their sh3.exe addresses). It costs nothing
   while the byte-identical build exists, but it is what the GWX plugins need: g_sunDirection 0x541cec,
@@ -191,8 +202,9 @@ ship-speed guard (WP8; SubCmd.cpp), Fido (WP8; gameinfo.cpp), CAM counter (WP8; 
 - `[General] SkipActs=hsie.act`.
 
 **Removal**: drop `CP_GWX_COMPAT` from build_cp.py (then `.gwx`, the pad and KEPT_SITES go), delete
-GwxCompat.*, check_cp_compat.py and the KEPT_SITES call in CGameSim::Action, replace `CP_SHARED` by the native
-shared struct. The rest of the build mode (moved functions behind the original sections) can stay or give way
+GwxCompat.*, CPGwxSceneAction.cpp, check_cp_compat.py and the KEPT_SITES call in CGameSim::Action, replace
+`CP_SHARED` by the native shared struct; and build_kernel.py's `gwx_collision` filler with
+check_gwx_collision.py, once our own SH3Collisions applies the factor. The rest of the build mode (moved functions behind the original sections) can stay or give way
 to a plain link.
 
 **What the native replacement needs, per plugin** (prerequisite: that plugin's source reconstruction must
@@ -211,6 +223,13 @@ GWX's patched SH3Collisions recognises the collision call path also by a return 
 matches, so **the hsie.collision_damage fix silently stops working with GWX's plugins**. It must be
 **re-verified once our own SH3Collisions is native** (the row above; the native version does not depend on
 Kernel's addresses).
+**Resolved 2026-11-21 by a TEMPORARY (GWX-DLL compatibility) layout device:** build_kernel.py puts a small int3
+filler first in Kernel's .text (`/ORDER`, 0xd0 bytes now), so sObject::Action is at ....e7e0 and the return
+address ends in 0xe8a0 again (`--no-gwx-collision`: off). The exe also had to change (CPGwxSceneAction.cpp
+above). The tested slot turned out to be stale, and the old wrapper entered the manager 0x14 too deep. With
+`kernel_msaa2` + `cp_mod_msaa2` both slots hold what they hold in GWX (KERNEL_ASSESSMENT.md section 12).
+The clean native fix is still to do: our own SH3Collisions scaling the collision damage in
+ColisionableObject::HitDamage. Then both devices go.
 
 Interface: each rebuilt plugin finds the exe's options and shared state at its initialisation (an export of
 the exe, placed so that it does not move `.rdata`, or a pointer the exe passes through an existing plugin
@@ -242,8 +261,8 @@ call); NULL = an old exe = feature off. No fixed addresses.
 ## 5. Risks
 - **R1. GWX plugins and our exe.** Handled for now by the compatibility layer (section "Temporary GWX-DLL
   compatibility"); check_cp_compat.py proves the addresses after each build. Remaining risk: a phase-B change
-  to CGameSim::Action without the KEPT_SITES call silently disables the collision-damage factor (the
-  checker fails then); the plugins also read CGameSim fields (+0x82c game time, +0xc4 loader, +0x3d0 wind) and
+  to CGameSim::Action without the KEPT_SITES call, or one that pushes something between the scene loop and
+  the SceneActionCall call, silently disables the collision-damage factor (the checker fails then); the plugins also read CGameSim fields (+0x82c game time, +0xc4 loader, +0x3d0 wind) and
   CGuiDials +0x10, which stay as long as those classes do not change layout.
 - **R2. Features in DIFF functions:** stiebler.cam_ship (CMisUnitsConfig::UpdateAirStrikes, DIFF). On this
   branch DIFF is acceptable; the all-off check proves the non-CP build only. (The CActLoader skip list is

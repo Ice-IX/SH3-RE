@@ -48,10 +48,12 @@ first, then the two together, so a problem can be traced to one of them.
 
 ### GWX
 
-With GWX's patched plugins, **H.sie's collision-damage fix does not apply with our Kernel.dll**: the
-patched SH3Collisions.act recognises a return address inside the original Kernel's `sObject::Action`, and
-our build places functions at other addresses. Nothing crashes; collisions simply behave as in unpatched
-GWX. This is known and accepted (QUESTIONS.md Q4); the fix will move into our own SH3Collisions.act.
+With GWX's patched plugins, **H.sie's collision-damage fix did not apply with builds 1-3 and
+`kernel_msaa1`**: the patched SH3Collisions.act recognises a return address inside the original Kernel's
+`sObject::Action`, and those builds place functions at other addresses. Nothing crashes; collisions simply
+behave as in unpatched GWX. **Since 2026-11-21 (`build\kernel_msaa2`) a TEMPORARY layout device restores
+it**, together with our community-patch sh3.exe from `build\cp_mod_msaa2` or later (both are needed: see
+[section 7](#7-gwx-collision-damage-check)). The clean fix will move into our own SH3Collisions.act.
 Everything else of GWX should behave as usual.
 
 ## 3. What to try
@@ -141,3 +143,31 @@ section 7a. After each start, read `SH3Modernization.log` in the game folder. Tw
 13. **Quit** from the main menu: the game closes normally, with no error message or hang.
 
 Report a problem as in section 5, and add the `AntiAliasing` lines of the log.
+
+## 7. GWX collision-damage check
+
+With GWX, H.sie's "Collision Damages Fix" multiplies the hull damage that **your own U-boat** takes when it
+**rams or is rammed by a ship** by `CollisionDamageFactor` (8 in GWX). Grounding and the damage to single
+compartments are not scaled. It needs **both** of these, which together give it what GWX's own
+files give it (KERNEL_ASSESSMENT.md section 12):
+
+* our `Kernel.dll` from `build\kernel_msaa2` (or later, built without `--no-gwx-collision`);
+* our community-patch `sh3.exe` from `build\cp_mod_msaa2` (or later), with its `communitypatches.ini`.
+
+How to see it:
+
+1. Use a GWX test copy. Make a single mission or a quick career start with a slow merchant nearby (a
+   harbour is not suitable: grounding against piers is not scaled). Save just before contact, so you can
+   repeat the same collision.
+2. Ram the ship at a moderate speed (5 to 7 knots), head on. Afterwards read the hull integrity in the
+   damage screen.
+3. Load the save and do the same collision with (a) the original `Kernel.dll` and GWX's own `sh3.exe`, and
+   (b) our `Kernel.dll` + our `sh3.exe`. The hull damage should be about the same in (a) and (b).
+4. For comparison, (c) our sh3.exe with a Kernel built with `--no-gwx-collision`
+   (`python re\tools\build_kernel.py build\kernel_nogwx --no-gwx-collision`), or `CollisionDamageFactor=1.0`
+   in `communitypatches.ini`. Your boat should take clearly less damage, about one eighth.
+
+Collisions vary a little with the angle and the speed, so repeat each case two or three times. The fix
+does not apply in every frame (it depends on the last scene object of the frame, also in GWX itself), so a
+single collision may now and then come out unscaled in every setup. Report as in section 5. Add the hull
+values of each case and say which files were in the folder.

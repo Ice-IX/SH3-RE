@@ -62,6 +62,12 @@ not necessarily byte-identical.
 > `sObject::Action` (0x1000e8a0) and **H.sie's collision-damage fix silently stops working with GWX's
 > plugins**. It must be **re-verified once our own SH3Collisions is native** (the native plan moves the fix
 > into it; community-patches/PLAN.md).
+> **2026-11-21: restored by a TEMPORARY (GWX-DLL compatibility) device** (KERNEL_ASSESSMENT.md section 12).
+> build_kernel.py's filler puts sObject::Action at ....e7e0 again. The community-patch exe enters
+> SH3ColManager::Action at the original's stack depth. **The clean native fix is still to do:** our own
+> SH3Collisions applies `CollisionDamageFactor` in ColisionableObject::HitDamage (type 3, the player's
+> ColisionableObject). This needs no stack fingerprint. It also covers what H.sie's test misses: grounding
+> (OnImpact) and the zone damage. Then the filler, KEPT_SITES' `jmp back` and CPGwxSceneAction.cpp go.
 
 Not game code, not planned: `sh3.dll` (StarForce), `binkw32.dll` (RAD Bink), `EaxMan.dll` (Creative),
 `msvcr71.dll` / `msvcp71.dll` / `dbghelp.dll` (Microsoft), `Sh3MissionEditor.exe` (the editor), `hsie.act`

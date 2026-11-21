@@ -6,7 +6,10 @@
     slot by slot, exported data, sections, base);
   * negative checks of check_dll on modified copies of OUR build (never of the original): a swapped
     vftable slot and a changed byte of exported data must each fail, and so must a new export that the
-    allow-list (check_dll.ALLOWED_NEW_EXPORTS) does not name.
+    allow-list (check_dll.ALLOWED_NEW_EXPORTS) does not name;
+  * TEMPORARY (GWX-DLL compatibility): check_gwx_collision passes on the default build (sObject::Action's
+    child-loop return address ends in 0xe8a0), and fails on a copy with one push of sObject::Action's frame
+    removed and on the --no-gwx-collision (free layout) build.
 
 Takes a few seconds (the /GL compiles are fast; code generation runs in link).  Skipped when the toolchain, the SDK libraries or the original DLL are missing.
 Run: python -m pytest re/tests/test_build_kernel.py
