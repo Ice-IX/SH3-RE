@@ -397,7 +397,7 @@ float CSphereZone::Distance2(float *p, float *closest)
 // Halves a box along an axis and adds the other half.
 CBoxZone *CZonesMesh::SplitBox(int i, int axis)
 {
-    if (i < m_nBoxes && axis < 3) {
+    if (i < m_nBoxes && axis <= 2) {
         float b[6];
         b[0] = m_pBoxes[i].m_vMin[0];
         b[1] = m_pBoxes[i].m_vMin[1];

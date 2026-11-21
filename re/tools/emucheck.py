@@ -452,6 +452,43 @@ class Side:
         self._pop[va] = pop
         return pop
 
+    def site_argc(self, target):
+        """Argument dwords of the callee at `target` (an image address, or an import's fake target) by the
+        cleanups after the image's other calls to it (`call rel32` / `call [IAT slot]` followed by `add esp,
+        n` / `pop ecx`): the most frequent `add esp` count (ties: the smaller), else the `pop ecx` one; None
+        when no call site cleans up right after the call."""
+        sites = self.__dict__.get('_sites')
+        if sites is None:
+            sites = self._sites = {}
+            for _n, va, vsize, ch, rawp, rawn in self.pe.sections:
+                if not ch & 0x20000000:         # IMAGE_SCN_MEM_EXECUTE
+                    continue
+                code = self.pe.raw[rawp:rawp + min(vsize, rawn)]
+                for m in re.finditer(b'\xe8|\xff\x15', code):
+                    i = m.start()
+                    if code[i] == 0xe8:
+                        if i + 9 > len(code):
+                            continue
+                        tgt = (va + i + 5 + struct.unpack_from('<i', code, i + 1)[0]) & 0xffffffff
+                        end = i + 5
+                    else:
+                        if i + 10 > len(code):
+                            continue
+                        slot = struct.unpack_from('<I', code, i + 2)[0]
+                        if slot not in self.pe.iat:
+                            continue
+                        tgt = imp_target(self.pe.iat[slot])
+                        end = i + 6
+                    n, ok = cleanup_count(code[end:end + 6])
+                    if ok:
+                        d = sites.setdefault(tgt, ({}, {}))[0 if code[end] != 0x59 else 1]
+                        d[n] = d.get(n, 0) + 1
+        found = sites.get(target)
+        if not found:
+            return None
+        d = found[0] or found[1]
+        return min(d, key=lambda n: (-d[n], n))
+
 
 def known_symbols(image):
     """[(va, name)] of the build.json "known_symbols" of every project of `image`."""
@@ -595,24 +632,30 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
                 pop, known = IMPORT_POP[key], True
             elif import_pop(key) is not None:      # decorated stdcall name / our build of the DLL (--dlls)
                 pop = import_pop(key)
-                known = pop > 0
+                dll_, _, iname = key.partition('!')
+                # (a pop of 0 is a callee-pop fact only for a stdcall / thiscall name or an SDK import)
+                known = pop > 0 or name_info(iname)[1] in _CALLEE_POP_CONV or \
+                    re.fullmatch(r'_?[A-Za-z_]\w*@\d+', iname) is not None or \
+                    (dll_.lower(), iname) in sdk_import_pops()
             else:
                 state['error'] = 'unsupported import %s' % key
                 uc.emu_stop()
                 return None
         elif side.in_image(callee_va):
             pop = side.callee_pop(callee_va)
-            known = pop is not None and pop > 0
+            known = pop is not None and (pop > 0 or conv in _CALLEE_POP_CONV)
             pop = pop or 0
         else:
             pop = opts['pops'].get(callee_va, 0)
             known = callee_va in opts['pops']
-        if pop and known:
-            nargs, counted = pop // 4, True
-        else:
-            nargs, counted = cdecl_count(uc, ret_addr)
+        nargs, counted, src = arg_count(side, uc, callee_va, names, conv, pop, known, ret_addr, opts)
         a = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(nargs)]
-        rec = {'callee': ident, 'args': a, 'counted': counted}
+        rec = {'callee': ident, 'args': a, 'counted': counted, 'argsrc': src}
+        ARGSTATS[src] = ARGSTATS.get(src, 0) + 1
+        if not counted and ARGC:        # args unknown: the dwords above the return address (compare())
+            rec['stack'] = [struct.unpack('<I', uc.mem_read(esp + 4 + 4 * i, 4))[0] for i in range(NARGS)]
+            un = ARGSTATS.setdefault('unknown_names', {})
+            un[names[0]] = un.get(names[0], 0) + 1
         if conv in ('thiscall', 'fastcall'):
             rec['ecx'] = uc.reg_read(R['ecx'])
         if conv == 'fastcall':
@@ -705,13 +748,339 @@ def cdecl_count(uc, ret_addr):
         b = bytes(uc.mem_read(ret_addr, 6))
     except Exception:
         return 0, False
-    if b[:2] == b'\x83\xc4':
+    return cleanup_count(b)
+
+
+def cleanup_count(b):
+    """(argument dwords, counted?) from the bytes right after a call: `add esp, n` / `pop ecx` (x2)."""
+    if b[:2] == b'\x83\xc4' and len(b) >= 3:
         return b[2] // 4, True
-    if b[:2] == b'\x81\xc4':
+    if b[:2] == b'\x81\xc4' and len(b) >= 6:
         return struct.unpack('<I', b[2:6])[0] // 4, True
     if b[:1] == b'\x59':
         return (2 if b[1:2] == b'\x59' else 1), True
     return 0, False
+
+
+# --------------------------------------------------------------------------- call argument counts (emufix)
+# A callee's stack arguments are recorded and compared, so their NUMBER must be known.  A callee-pop count
+# (`ret n`, n > 0: stdcall / thiscall / fastcall with stack arguments; SDK import pops; --pop; --com) is the
+# count.  For a callee that pops nothing (cdecl), the caller's `add esp, n` / `pop ecx` right after the call
+# used to be the only source: cl /O2 often DEFERS that cleanup (one `add esp` for several calls, or none
+# before the epilogue), and such calls were recorded with NO arguments, so their arguments were never
+# compared (found by package p4: FastParticleGenerator::BeforeRender's SetBlendFunction, ColorToVector,
+# LoadVParameters; re/experiments/p4/p4emu.py had a local fix).  arg_count() now sizes every call, for
+# direct, import-thunk, IAT-indirect (`call [__imp_X]`) and register-indirect (`call ebp` holding a cached
+# import pointer) calls alike (the callee is identified by the address executed, so all four are the same
+# case), in this order:
+#   callee pop > 0                                   'pop'
+#   callee-pop convention (by name) that pops 0       'pop'      (no stack arguments)
+#   an import (no LTCG across a DLL boundary): the decorated name (argdwords), else the VC7.1 CRT headers'
+#     prototype of an undecorated C name (crt_argdwords: memcpy 3, sqrt 2 ...)            'name'
+#     else this call's cleanup 'cleanup', else the cleanup at the image's other `call [IAT]` sites 'sites'
+#   an image function: the SMALLEST of the decorated name's count, the consensus of the cleanups at the
+#     image's other `call rel32` sites to it ('sites': the most frequent `add esp` count), and this call's
+#     cleanup.  (The name over-counts a static callee whose arguments LTCG moved into registers or dropped;
+#     a cleanup over-counts when it is shared with an earlier call; neither undercounts.)
+#   an indirect target: --pop N=0 (0 arguments) or this call's cleanup
+#   otherwise "args unknown": recorded with no arguments, counted False, and with the NARGS dwords above the
+#     return address ('stack'), and reported in the summary line ("N UNKNOWN") and res['call_args'].
+# Varargs (a name / prototype with ...): this call's cleanup if there is one, else the fixed arguments
+# (counted False, source 'varargs', reported like unknown).
+# compare(): both sides sized -> the counts must be equal and every argument is compared; one side sized,
+# the other unknown -> the unknown side's stack window, cut to the sized side's count, is compared; both
+# unknown -> nothing (reported).  EMUCHECK_ARGC=0 restores the old counting (callee pop, else this call's
+# cleanup, else nothing) for comparison runs.
+ARGC = os.environ.get('EMUCHECK_ARGC', '1') != '0'
+ARGSTATS = {}       # per run(): {source: calls}, 'unknown_names': {callee: calls}
+_CALLEE_POP_CONV = ('stdcall', 'thiscall', 'fastcall')
+
+
+class _Unsized(Exception):
+    """A type whose stack size the decorated-name parser cannot tell (a struct by value, ...)."""
+
+
+def _mnum(s, i):
+    """An MSVC encoded number at s[i]: '0'..'9' = 1..10, else hex digits A-P ending in '@'."""
+    if s[i].isdigit():
+        return int(s[i]) + 1, i + 1
+    j = s.index('@', i)
+    v = 0
+    for ch in s[i:j]:
+        v = v * 16 + (ord(ch) - ord('A'))
+    return v, j + 1
+
+
+def _mname(s, i):
+    """Skip a qualified name (fragments, name backrefs 0-9, templates ?$NAME@ARGS@) up to its '@'."""
+    while True:
+        c = s[i]
+        if c == '@':
+            return i + 1
+        if c.isdigit():
+            i += 1
+        elif s.startswith('?$', i):
+            i = s.index('@', i + 2) + 1
+            while s[i] != '@':
+                i = _mtype(s, i, [], template=True)[1]
+            i += 1
+        elif c == '?':                      # a nested special name (?A0x... anonymous namespace, ...)
+            i = s.index('@', i + 1) + 1
+        else:
+            i = s.index('@', i) + 1
+
+
+def _mtype(s, i, refs, template=False, pointee=False):
+    """(stack dwords, next index) of the type at s[i]; raises _Unsized for what it cannot size (structs by
+    value are sized 0 only as pointees / template arguments, where the size does not matter)."""
+    c = s[i]
+    if c.isdigit() and not template:
+        return refs[int(c)], i + 1
+    if c in 'CDEFGHIJKM':
+        return 1, i + 1
+    if c in 'NO':
+        return 2, i + 1
+    if c == 'X':
+        if pointee or template:
+            return 0, i + 1
+        raise _Unsized(s[i:])
+    if c == '_':
+        d = s[i + 1]
+        if d in 'JK':
+            return 2, i + 2
+        if d in 'NWDEFGHI':
+            return 1, i + 2
+        raise _Unsized(s[i:])
+    if c in 'PQRSAB':                       # pointer / reference: (E __ptr64) cv letter, then the pointee
+        j = i + 1
+        if s[j] == 'E':
+            j += 1
+        if s[j] == '6':                     # function pointer: convention, return, arguments
+            _, j = _margs(s, j + 2, ret=True)
+            return 1, j
+        j += 1
+        if s[j] == 'Y':                     # pointer / reference to an array: Y dims n1 n2 ... type
+            n, j = _mnum(s, j + 1)
+            for _ in range(n):
+                _, j = _mnum(s, j)
+        _, j = _mtype(s, j, refs, template, pointee=True)
+        return 1, j
+    if c == 'W':                            # enum: W<size digit>NAME@@
+        return 1, _mname(s, i + 2)
+    if c in 'TUV':                          # union / struct / class
+        j = _mname(s, i + 1)
+        if pointee or template:
+            return 0, j
+        raise _Unsized(s[i:])
+    if template and c == '$':               # template value arguments ($0 number, $1 address)
+        if s[i + 1] == '0':
+            return 0, _mnum(s, i + 2)[1]
+        if s[i + 1] == '1':
+            return 0, _mname(s, i + 3) if s[i + 2] == '?' else _mname(s, i + 2)
+    raise _Unsized(s[i:])
+
+
+def _margs(s, i, ret=False):
+    """(per-argument [(dwords, register-able)] or the string 'varargs:N', next index) of the argument list at
+    s[i]; with ret, the return type before it is skipped first."""
+    refs = []
+    if ret:
+        if s[i] == '?':                     # return-type storage class (?A / ?B)
+            i += 2
+        if s[i] == 'X':
+            i += 1
+        else:
+            _, i = _mtype(s, i, refs, pointee=True)
+    if s[i] == 'X':
+        return [], i + 2 if s[i + 1:i + 2] == 'Z' else i + 1
+    out = []
+    while True:
+        c = s[i]
+        if c == '@':                        # end of the list, then the throw spec 'Z'
+            return out, i + 2
+        if c == 'Z':                        # '...'
+            return 'varargs:%d' % sum(n for n, _ in out), i + 1
+        n, j = _mtype(s, i, refs)
+        if not c.isdigit() and j - i > 1 and len(refs) < 10:
+            refs.append(n)
+        out.append((n, c not in 'MNO' and not (c == '_' and s[i + 1] in 'JK')))
+        i = j
+
+
+def argdwords(name):
+    """Stack argument dwords of a callee from its MSVC decorated name: (dwords, exact) or None.  C++ names
+    (any convention; fastcall's first two dword arguments that are not floats go in ecx / edx), _Name@N
+    (stdcall), @Name@N (C fastcall: N / 4 - 2, assuming dword arguments).  exact is False for varargs (dwords
+    is then the fixed arguments' count, a lower bound).  None for data, undecorated names, by-value structs."""
+    if not name:
+        return None
+    m = re.fullmatch(r'_[A-Za-z_]\w*@(\d+)', name)
+    if m:
+        return int(m.group(1)) // 4, True
+    m = re.fullmatch(r'@[A-Za-z_]\w*@(\d+)', name)
+    if m:
+        return max(0, int(m.group(1)) // 4 - 2), True
+    if not name.startswith('?'):
+        return None
+    # (??0 / ??1 / ??2 ..., ??_E / ??_G ..., ??__E ...: a special name code before the class name)
+    start = 5 if name.startswith('??__') else 4 if name.startswith('??_') else 3 if name.startswith('??') else 1
+    try:
+        i = _mname(name, start)
+        acc = name[i]
+        if acc in 'YZCDKLST':                # global function / static member: convention next
+            conv, i = name[i + 1], i + 2
+        elif acc in 'ABEFIJMNQRUV':          # member: (E __ptr64) this-cv, then convention
+            j = i + 1
+            if name[j] == 'E':
+                j += 1
+            conv, i = name[j + 1], j + 2
+        else:
+            return None
+        if conv not in 'AEGI':
+            return None
+        if name.startswith(('??0', '??1')) or name[i] == '@':   # ctor / dtor: no return type
+            args, _ = _margs(name, i + 1)
+        else:
+            args, _ = _margs(name, i, ret=True)
+    except (_Unsized, ValueError, IndexError, KeyError):
+        return None
+    if isinstance(args, str):
+        return int(args.split(':')[1]), False
+    if conv == 'I':                          # fastcall: the first two register-able dword arguments
+        regs = n = 0
+        for d, ok in args:
+            if ok and d == 1 and regs < 2:
+                regs += 1
+            else:
+                n += d
+        return n, True
+    return sum(d for d, _ in args), True
+
+
+_CRT_ARGS = {}
+
+
+def crt_argdwords():
+    """{C name: (dwords, exact)} of the cdecl functions the VC7.1 CRT headers declare (`... __cdecl
+    name(args);`), for undecorated msvcr71 imports and static CRT functions (exact False: varargs)."""
+    if _CRT_ARGS:
+        return _CRT_ARGS
+    inc = os.path.join(toolpaths.VC71, 'include')
+    for p in sorted(glob.glob(os.path.join(inc, '*.h'))):
+        try:
+            text = open(p, encoding='latin1').read()
+        except OSError:
+            continue
+        text = re.sub(r'/\*.*?\*/', ' ', text, flags=re.S)
+        text = re.sub(r'//[^\n]*', ' ', text)
+        for m in re.finditer(r'\b__cdecl\s+(\w+)\s*\(([^;{}()]*(?:\([^()]*\)[^;{}()]*)*)\)\s*;', text):
+            name, params = m.group(1), m.group(2).strip()
+            if name in _CRT_ARGS:
+                continue
+            if not params or params == 'void':
+                _CRT_ARGS[name] = (0, True)
+                continue
+            n, exact = 0, True
+            for prm in re.split(r',(?![^()]*\))', params):
+                prm = prm.strip()
+                if prm == '...':
+                    exact = False
+                elif '(' in prm or '*' in prm or '[' in prm:
+                    n += 1
+                elif re.search(r'\b(double|__int64)\b', prm):
+                    n += 2
+                elif re.search(r'\b(va_list|size_t|int|long|unsigned|char|short|float|wchar_t|wint_t|'
+                               r'_?[A-Za-z]*_t|bool|[A-Z_]+)\b', prm):
+                    n += 1
+                else:
+                    n = None
+                    break
+            if n is not None:
+                _CRT_ARGS[name] = (n, exact)
+    _CRT_ARGS.setdefault('', (0, True))     # (cached even when no header was found)
+    return _CRT_ARGS
+
+
+def name_argdwords(names):
+    """(dwords, exact) of the first sizable callee name of a call trace identity, or None: decorated names
+    (also behind imp:DLL! and __imp_), then undecorated C names by the CRT headers (with or without the
+    leading '_'); signature-guessed names ('~NAME') last."""
+    plain = [n for n in names if not n.startswith('~')] + [n[1:] for n in names if n.startswith('~')]
+    keys = []
+    for n in plain:
+        if n.startswith('imp:'):
+            n = n.split('!', 1)[-1]
+        if n.startswith('__imp_'):
+            n = n[6:]
+        keys.append(n)
+    for n in keys:
+        r = argdwords(n)
+        if r is not None:
+            return r
+    crt = crt_argdwords()
+    for n in keys:
+        for k in (n, n[1:] if n.startswith('_') else None):
+            if k and k in crt:
+                return crt[k]
+    return None
+
+
+def arg_count(side, uc, callee_va, names, conv, pop, pop_known, ret_addr, opts=None):
+    """(argument dwords, counted, source) of one call (see the section comment).  pop: the callee-pop bytes
+    found (0 when none); pop_known: the callee pops its own arguments and pop is that number (also when it
+    is 0: a stdcall / thiscall callee without stack arguments, an explicit --pop ADDR=0)."""
+    here, here_ok = cdecl_count(uc, ret_addr)
+    if not ARGC:        # EMUCHECK_ARGC=0: the old counting
+        if pop and pop_known:
+            return pop // 4, True, 'pop'
+        return here, here_ok, 'cleanup' if here_ok else 'unknown'
+    if pop_known:
+        return pop // 4, True, 'pop'
+    nm = name_argdwords(names)
+    if any(n.startswith('imp:') for n in names):
+        if nm and nm[1]:
+            return nm[0], True, 'name'
+        if here_ok:
+            return here, True, 'cleanup'
+        if nm:
+            return nm[0], False, 'varargs'
+        cons = side.site_argc(callee_va)
+        if cons is not None:
+            return cons, True, 'sites'
+        return 0, False, 'unknown'
+    if side.in_image(callee_va):
+        cands = []
+        if here_ok:
+            cands.append((here, 'cleanup'))
+        if nm and nm[1]:
+            cands.append((nm[0], 'name'))
+        cons = side.site_argc(callee_va)
+        if cons is not None:
+            cands.append((cons, 'sites'))
+        if cands:
+            n, src = min(cands)
+            return n, True, src
+        if nm:
+            return nm[0], False, 'varargs'
+        return 0, False, 'unknown'
+    if here_ok:
+        return here, True, 'cleanup'
+    if nm and nm[1]:
+        return nm[0], True, 'name'
+    return 0, False, 'unknown'
+
+
+def argc_summary(stats=None):
+    s = ARGSTATS if stats is None else stats
+    if not ARGC:
+        return 'call args counted the old way (EMUCHECK_ARGC=0)'
+    parts = ['%d %s' % (s.get(k, 0), k) for k in ('pop', 'name', 'cleanup', 'sites') if s.get(k)]
+    unk = s.get('unknown', 0) + s.get('varargs', 0)
+    text = 'call args sized: %s' % (', '.join(parts) or 'none')
+    if unk:
+        names = s.get('unknown_names', {})
+        text += ', %d UNKNOWN (%s%s)' % (unk, ' '.join(sorted(names)[:4]), ' ...' if len(names) > 4 else '')
+    return text
 
 
 # --------------------------------------------------------------------------- memory reads (kread, 2026-11-21)
@@ -1139,15 +1508,26 @@ def compare(t, ra, rb, ret_kind, ftol):
         if not x['callee'] & y['callee']:
             diffs.append('call %d: original %s, new %s' % (i, sorted(x['callee'])[0], sorted(y['callee'])[0]))
             break
-        n = min(len(x['args']), len(y['args']))     # a count difference is reported below (p7: was an IndexError)
-        if x['counted'] and y['counted'] and len(x['args']) != len(y['args']):
-            diffs.append('call %d %s: %d vs %d arguments' % (i, sorted(x['callee'])[0], len(x['args']),
-                                                             len(y['args'])))
+        xa, ya = x['args'], y['args']
+        if x['counted'] != y['counted']:    # one side sized: the other's stack window, cut to that count
+            k = len(xa) if x['counted'] else len(ya)
+            win = (y if x['counted'] else x).get('stack')
+            if win is not None and len(win) < k:
+                diffs.append('call %d %s: %d arguments on one side, args unknown on the other' % (
+                    i, sorted(x['callee'])[0], k))
+            elif win is not None:
+                if x['counted']:
+                    ya = win[:k]
+                else:
+                    xa = win[:k]
+        n = min(len(xa), len(ya))     # a count difference is reported below (p7: was an IndexError)
+        if x['counted'] and y['counted'] and len(xa) != len(ya):
+            diffs.append('call %d %s: %d vs %d arguments' % (i, sorted(x['callee'])[0], len(xa), len(ya)))
         for j in range(n):
-            u, w = t.value(t.orig, x['args'][j]), t.value(t.new, y['args'][j])
+            u, w = t.value(t.orig, xa[j]), t.value(t.new, ya[j])
             if u != w and not (isinstance(u, int) and isinstance(w, int) and eq(u, w)):
                 diffs.append('call %d %s arg %d: original 0x%08x, new 0x%08x' % (
-                    i, sorted(x['callee'])[0], j, x['args'][j], y['args'][j]))
+                    i, sorted(x['callee'])[0], j, xa[j], ya[j]))
         for r in ('ecx', 'edx'):
             if r in x and r in y:
                 u, w = t.value(t.orig, x[r]), t.value(t.new, y[r])
@@ -1252,6 +1632,7 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
         t = Translator(orig, new)
         for k in READSTATS:
             READSTATS[k] = 0
+        ARGSTATS.clear()
         res = {'function': sym, 'original': '%08x' % ova, 'new': '%08x' % nva, 'status': status,
                'cases': cases, 'seed': seed, 'equal': 0, 'close': 0, 'timeout': 0, 'fault': 0, 'different': 0,
                'examples': []}
@@ -1284,14 +1665,26 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
                 res['equal'] += 1
         res['ok'] = res['different'] == 0 and (res['equal'] + res['close']) > 0
         res['reads'] = dict(READSTATS) if READS else None
+        res['call_args'] = dict(ARGSTATS, unknown_names=dict(ARGSTATS.get('unknown_names', {})),
+                                argc=ARGC)
         log('  %d cases: %d equal, %d equal within ftol %g, %d both timed out, %d both faulted, %d DIFFERENT'
-            ' -> %s  (original side: %d bytes written, %d calls in all cases; %s)' % (
+            ' -> %s  (original side: %d bytes written, %d calls in all cases; %s; %s, both sides)' % (
                 cases, res['equal'], res['close'], ftol, res['timeout'], res['fault'], res['different'],
                 'PASS' if res['ok'] else 'FAIL', res.get('bytes_written', 0), res.get('calls_seen', 0),
-                read_summary()))
+                read_summary(), argc_summary()))
         return res
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _argc_note(res):
+    """The evidence line's call-argument part (emufix): '' for a run without the sizing (old harnesses)."""
+    ca = res.get('call_args')
+    if not ca or not ca.get('argc'):
+        return ''
+    unk = ca.get('unknown', 0) + ca.get('varargs', 0)
+    return '; call args sized' + (' (%d calls args unknown: %s)' % (unk, ' '.join(sorted(ca['unknown_names'])[:3]))
+                                  if unk else '')
 
 
 def record(image, res, note):
@@ -1303,7 +1696,8 @@ def record(image, res, note):
                          '0 different%s' % (datetime.date.today().isoformat(), res['cases'], res['seed'],
                                             (', ' + note) if note else '', res['equal'], res['close'],
                                             res['timeout'], res['fault'],
-                                            '; memory reads compared' if res.get('reads') else ''))
+                                            ('; memory reads compared' if res.get('reads') else '') +
+                                            _argc_note(res)))
     with open(path, 'w', newline='\n') as f:
         json.dump(data, f, indent=1, sort_keys=True)
         f.write('\n')

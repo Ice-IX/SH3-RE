@@ -194,32 +194,37 @@ sRuntimeInstance *FindExplosive(sObject *obj, int depth)
 
 // FUNCTION: SH3COLLISIONS 0x1000a550
 // Sphere-sphere overlap: the depth, the contact point and the normal (fast 1/sqrt).
+// The bit tricks work on by-value copies (the helpers' parameters), so d2 itself stays an x87 value:
+// the compare and the Newton steps use the unrounded sum, as the original does (P7: with the alias
+// taken on d2 itself the sum was rounded to float first, 1 ulp off at 53-bit precision).
+static inline float ColInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; }
+static inline float ColSqrt(float f) { *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00; return f; }
 float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, float *normal)
 {
-    float dx = c2[0] - c1[0];
-    float dy = c2[1] - c1[1];
-    float dz = c2[2] - c1[2];
-    float d2 = dx * dx + dy * dy + dz * dz;
+    float d[3];
+    d[0] = c2[0] - c1[0];
+    d[1] = c2[1] - c1[1];
+    d[2] = c2[2] - c1[2];
+    float d2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
     if (d2 < (*r1 + *r2) * (*r1 + *r2)) {
         if (normal) {
-            float y;
-            *(int *)&y = 0x5F3485BD - (*(int *)&d2 >> 1);
+            float y = ColInvSqrt(d2);
             y = (1.5f - y * y * d2 * 0.5f) * y;
-            normal[0] = dx * y;
-            normal[1] = dy * y;
-            normal[2] = dz * y;
+            normal[0] = d[0] * y;
+            normal[1] = d[1] * y;
+            normal[2] = d[2] * y;
         }
         if (point) {
-            float y;
-            *(int *)&y = 0x5F3485BD - (*(int *)&d2 >> 1);
+            float y = ColInvSqrt(d2);
             y = (1.5f - y * y * d2 * 0.5f) * *r1 * y;
-            point[0] = dx * y + c1[0];
-            point[1] = dy * y + c1[1];
-            point[2] = dz * y + c1[2];
+            d[0] *= y;                      // the scaled direction goes through d (float-rounded,
+            d[1] *= y;                      // as in the original)
+            d[2] *= y;
+            point[0] = d[0] + c1[0];
+            point[1] = d[1] + c1[1];
+            point[2] = d[2] + c1[2];
         }
-        float d;
-        *(int *)&d = (*(unsigned int *)&d2 >> 1) + 0x1FBC4B00;
-        return *r1 + *r2 - d;
+        return *r1 + *r2 - ColSqrt(d2);
     }
     return 0.0f;
 }

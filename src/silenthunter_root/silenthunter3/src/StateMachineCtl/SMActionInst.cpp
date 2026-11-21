@@ -121,7 +121,7 @@ bool SMActionInst::WaitForAnim()
 
 // Plays animation `name` on the body's AnimationControl at `speed` (1 = normal), or queues it if
 // one is playing.  The name is also shown as the wrapper's debug state text.  The first time an
-// animation is started from a state, that state of the graph gets an extra self-transition with
+// animation is started from a state, the machine's next state gets an extra self-transition with
 // the condition "WaitForAnim" (prio 1, key 10: ahead of the scripted transitions with higher keys),
 // so the machine stays in the state while the animation (and its queue) plays.
 // FUNCTION: STATEMACHINECTL 0x10002ee0
@@ -145,7 +145,7 @@ bool SMActionInst::PlayAnim(char *name, float speed, bool interruptible)
         ctl->Message(1, (unsigned int)name, (unsigned int)&args);
     }
     SME::IStateMachineClass *cls = m_pMachine->GetClass();
-    int state = m_pMachine->GetStateIndex();
+    int state = m_pMachine->GetNextStateIndex();    // slot [9] (the original's call [eax+0x24])
     if (!cls->GetStateData(state)) {
         cls->AddTransition(state, state, "WaitForAnim", 0, 1, 10);
         cls->SetStateData(state, (void *)1);

@@ -1,4 +1,10 @@
 {
+ "10002120": {
+  "evidence": [
+   "emucheck 2026-11-21: 300 cases (seed 1, stack objects compared: LoadVParameters arg4 704 bytes, harness experiments/p4/h_fpg_br.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+  ],
+  "symbol": "?BeforeRender@FastParticleGenerator@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+ },
  "100033d0": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, harness experiments/p4/h_fpg_msg.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"

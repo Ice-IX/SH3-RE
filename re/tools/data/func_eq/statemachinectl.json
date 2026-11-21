@@ -1,9 +1,23 @@
 {
+ "100010a0": {
+  "evidence": [
+   "review 2026-11-21 P2: same loop over the conditions and the same three key-state tests (identical instructions up to the IsParam tail); IsParam's result is built differently (original: !args -> mov al,1; strcmp result -> sete al; ours: the same tests with xor eax,eax / mov eax,1 returns), bool-equal in al: args NULL -> true, name compare equal -> true, else false; the m_szParam null test (never null: cond+0x10) leads to false on both sides. emucheck: 100 generated cases plus 192 hand-made runs (build/p2 exec_cases.py: event types 0..3, key 1.0 / 0.0 / 0.5, prevKey 0 / 1, ParamName equal / different / empty, args NULL / 'abc', a second condition), reads compared, all equal; 14 of 17 jcc both ways (the rest: the dead array-null test and strcmp's inner exits).",
+   "emucheck 2026-11-21: 100 cases (seed 1, args p,p), 91 equal, 0 within ftol, 9 timeout, 0 fault, 0 different; memory reads compared"
+  ],
+  "symbol": "?Execute@CFakeAction@@UAE_NPAXPAD@Z"
+ },
  "10001290": {
   "evidence": [
    "review 2026-11-21 P2: logic_error::what (slot 1 of the logic_error / length_error / out_of_range vftables 0x100062c0..0x100062d4, ICF-shared): add ecx, 0xc; jmp [c_str]. Ours (?what@logic_error@std@@UBEPBDXZ, same three vftable slots) is the same two instructions with the same import. sh3match compiles FakeActionCtl.cpp without the PCH and binds the annotation to _Tree_nod::_Node's dtor (binding artefact)."
   ],
   "symbol": "?what@logic_error@std@@UBEPBDXZ"
+ },
+ "10002360": {
+  "evidence": [
+   "review 2026-11-21 P2: register allocation only (the original shares esi between len and the digit pointer, ours uses edi for len); same buffers (name[64] at the same frame slot, digits[32]), same calls (sprintf '%u', strncpy 0x40, PlayPhrase slot 0x44 per digit, '_end' appended before the last digit). emucheck with real sprintf / strncpy stand-ins (--code) for 1-, 3-, 4- and 7-digit numbers, prefix NULL / 'Num_' / '', a hand-made SMActionInst vftable, --deref 64 (the phrase strings passed to PlayPhrase compared), at 53- and 24-bit precision: 2 x 12 runs equal; 5 of 6 jcc both ways (the one left: the empty-digit-string exit, which sprintf never produces).",
+   "emucheck 2026-11-21: 10 cases (seed 1, args p,k:0x20000200,x,k:0x20000100), 10 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+  ],
+  "symbol": "?SayNumber@@YA_NPAUsObject@@PAVSMActionInst@@IPAD@Z"
  },
  "10003ee0": {
   "evidence": [
@@ -21,7 +35,7 @@
  },
  "100050b0": {
   "evidence": [
-   "review 2026-11-21 P2: byte-identical instructions and relocations (sh3match 100%, 0/0 diffs); DIFF only because the original runs straight into the import jump thunks (no int3), sh3match's end check. emucheck with the bool both ways (recursive calls stubbed).",
+   "review 2026-11-21 P2: byte-identical instructions and relocations (sh3match 100%, 0/0 diffs); DIFF only because the original runs straight into the import jump thunks (no int3), sh3match's end check. emucheck: 200 generated cases, plus a hand-made 3-object hierarchy (child/next) with FindSubObjectByID returning 0 and the bool 0 and 1 (2 x 50 cases, recursion executed): all equal, 3 of 4 jcc both ways.",
    "emucheck 2026-11-21: 200 cases (seed 1, args p,x,i:0:1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
   ],
   "symbol": "?FindInHierarchy@@YAPAUsRuntimeInstance@@PAUsObject@@I_N@Z"

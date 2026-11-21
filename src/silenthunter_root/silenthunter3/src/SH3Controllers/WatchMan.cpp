@@ -291,9 +291,9 @@ void WatchMan::Turn(float dt)
         return;
     sObject *obj = (sObject *)target;
     if (m_fTarget > 0.0f) {
-        int s = WatchSign(m_fTarget - m_fAngle);
+        float old = m_fAngle; int s = WatchSign(m_fTarget - old);
         m_fAngle = s * m_fRotSpeed * dt * 50.0f + m_fAngle;
-        if (WatchSign(m_fTarget - m_fAngle) != WatchSign(m_fTarget - m_fAngle))
+        if (WatchSign(m_fTarget - m_fAngle) != WatchSign(m_fTarget - old))   // the target was passed
             m_fTarget = -1.0f;
     } else
         m_fAngle = m_n58 * m_fRotSpeed * dt + m_fAngle;

@@ -729,10 +729,10 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
             float s = Random(d->m_Dispersion[0], d->m_Dispersion[1]) * g->m_VelocityScale;
             float rz = Random(-s, s);
             float ry = Random(-s, s);
-            float rx = Random(-s, s);
-            p->dir[0] += rx;
-            p->dir[1] += ry;
-            p->dir[2] += rz;
+            float rx = Random(-s, s); float kick[3] = { rx, ry, rz };   // the original copies {rx, ry, rz} to a vector (rx rounded to float in it)
+            p->dir[0] += kick[0];
+            p->dir[1] += kick[1];
+            p->dir[2] += kick[2];
             if (d->m_Renormalize)
                 FastNormalize(p->dir, p->dir);
         }

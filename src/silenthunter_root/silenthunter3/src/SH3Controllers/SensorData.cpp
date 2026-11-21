@@ -33,6 +33,11 @@ inline float WrapAngle(float a, float d)     // FITTED inline (not inlined): Swe
 __forceinline CProperty *SectorGroup(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
     new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
     new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
+// the Elevation list's group carries 86-88 (p5: the original's EngAlloc lines; one helper for both gave 80-82 twice)
+#line 86
+__forceinline CProperty *SectorGroup86(char *nmin, char *cmin, char *nmax, char *cmax) { return new(__FILE__, __LINE__) CGroupProp("", "", 0,
+    new(__FILE__, __LINE__) CCopyProp(nmin, "float?=0", cmin, 0, 4,
+    new(__FILE__, __LINE__) CCopyProp(nmax, "float?=360", cmax, (void *)4, 4, 0)), 0); }
 #line 36
 // "SensorData" (render controller on a sensor object of a unit: a radar antenna, a hydrophone,
 // a lookout...): the sensor's parameters, read by the game's sensor simulation, and the sweep
@@ -84,7 +89,7 @@ template <> SensorDataBase::RuntimeClass::RuntimeClass()
 
 
         new(__FILE__, __LINE__) CListProp("Elevation", "Elevation sectors.", (void *)0xA4, (void *)0xA8, 8, //@L85
-            SectorGroup("ElevationMin", "Minimum Elevation (in degrees 0-360)", "ElevationMax", "Maximum Elevation (in degrees 0-360)"),
+            SectorGroup86("ElevationMin", "Minimum Elevation (in degrees 0-360)", "ElevationMax", "Maximum Elevation (in degrees 0-360)"),
             0)))))))))))))))));
 }
 template <> SensorDataBase::RuntimeClass SensorDataBase::rtClass;

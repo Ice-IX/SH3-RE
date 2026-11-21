@@ -2,7 +2,7 @@
 // 28-32 must stay).  The scalar deleting destructor 0x1000c090 is ICF-shared with AimCannon's.
 // Action and Message follow the original (2026-11-04); the ctors are DIFFs.
 #include "MoveCannon.h"
-
+#include <stdlib.h>     // __min / __max
 // FUNCTION: SH3CONTROLLERS 0x1000b860
 MoveCannonClass::MoveCannonClass()
 {
@@ -107,38 +107,38 @@ void MoveCannon::Action(float dt)
     }
     g->SetBearing(m_f74 + FLD(float, g, 0xE0));
     float v[3];
-    float s = fastsin(FLD(float, g, 0xE0));
+    v[0] = fastsin(FLD(float, g, 0xE0));
     v[1] = 0.0f;
-    float c = fastcos(FLD(float, g, 0xE0));
-    float *m = (float *)(FLD(char *, g, 0x84) + 0x8C);
-    float y = s * m[3];
-    v[2] = s * m[6] + v[1] * m[7] + c * m[8];
-    v[0] = s * m[0] + v[1] * m[1] + c * m[2];
-    v[1] = y + v[1] * m[4] + c * m[5];
+    v[2] = fastcos(FLD(float, g, 0xE0));
+    float *m = (float *)(FLD(char *, g, 0x84) + 0x8C);   // v = m * (sin, 0, cos), rows summed (z + y) + x
+    float r0 = v[2] * m[2] + v[1] * m[1]; r0 = r0 + v[0] * m[0];
+    float r1 = v[2] * m[5] + v[1] * m[4]; r1 = r1 + v[0] * m[3];
+    float r2 = v[2] * m[8] + v[1] * m[7]; r2 = r2 + v[0] * m[6];
+    v[2] = r2; v[0] = r0; v[1] = r1;
     float ce = fastcos(m_f78);
     v[0] = v[0] * ce;
     v[2] = ce * v[2];
     v[1] = fastsin(m_f78);
     VectorInverseRotate(v, *(float (*)[3][3])m, v);
     float e;
-    if (v[1] < 1.0f) {
-        if (v[1] >= -1.0f)
-            e = (float)asin(v[1]);
-        else
-            e = -1.5707963f;
-    } else
+    if (v[1] >= 1.0f)               // SafeAsin's clamp (MipMapBias.cpp), inline: NaN reaches asin
         e = 1.5707963f;
+    else if (v[1] <= -1.0f)
+        e = -1.5707963f;
+    else
+        e = (float)asin(v[1]);
+    //
     g->SetElevation(e);
     g->Action(dt);
     FLD(sObject *, g, 0x2C)->UpdateMatrix(1);
     int sign = -1;
-    if (m_f74 >= 0.0f)
+    if (!(m_f74 < 0.0f))
         sign = 1;
     float step = (float)(sign * 10) * dt;
-    if (fabs(step) <= fabs(m_f74))
-        step = m_f74 - step;
-    else
+    if (fabs(step) > fabs(m_f74))
         step = 0.0f;
+    else
+        step = m_f74 - step;
     m_f74 = step;
     if (m_bLookAtHorizon && (FLD(unsigned char, g, 0x130) & 1)) {
         float up[3], col[3];
@@ -167,24 +167,24 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
     case (int)0xCE48E010: {
         float t = (float)sign * m_fTravInert * v + m_f74;
         m_f74 = t;
-        if (-1.5707963f < t) {
-            if (t >= 1.5707963f)
+        if (t > -1.5707963f) {
+            if (!(t < 1.5707963f))
                 t = 1.5707963f;
             m_f74 = t;
         } else
             m_f74 = -1.5707963f;
-        break;
+        return 1;
     }
-    case (int)0xCE48E004:
+    case (int)0xCE48E004:   // the sight is reset (and run once) while this controller stops
         if (m_pSight) {
-            m_pSight->Stop();
+            m_pSight->Reset();
             m_pSight->Action(0.0f);
         }
         Stop();
         break;
-    case (int)0xCE48E005:
+    case (int)0xCE48E005:   // the sight stops while this controller runs again
         if (m_pSight)
-            m_pSight->Reset();
+            m_pSight->Stop();
         Reset();
         if (g) {
             float col[3];
@@ -198,16 +198,16 @@ int MoveCannon::Message(int msg, unsigned int a, unsigned int b)
     case (int)0xCE48E011:
         if (g && (FLD(unsigned char, g, 0x130) & 1) && !m_b7D) {
             float r = (float)sign * m_fRangeStep * v + m_fRange;
-            float t = r;
-            if (r <= m_fMinRange)
-                t = m_fMinRange;
-            if (m_fMaxRange <= t)
-                r = m_fMaxRange;
-            else if (r <= m_fMinRange)
-                r = m_fMinRange;
-            m_fRange = r;
-            m_f78 = g->ElevationFor(r, 0);
+            // clamped with the CRT macros (__max is expanded twice: r is compared again)
+            //
+            //
+            //
+            //
+            //
+            m_fRange = __min(__max(r, m_fMinRange), m_fMaxRange);
+            m_f78 = g->ElevationFor(m_fRange, 0);
             m_b7D = true;
+            return 1;
         }
         break;
     case 0x790E9087:

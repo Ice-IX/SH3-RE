@@ -589,12 +589,12 @@ int ColisionableObject::Message(int msg, unsigned int p1, unsigned int p2)
     return sRenderController::Message(msg, p1, p2);
 }
 
-// FUNCTION: SH3COLLISIONS 0x10002bd0
 // The damage of an explosion to the zones of a hierarchy (recursive over the children).
 // Every zone in splash range takes AmmoDamageInfo::GetDamage(distance, zone armor) scaled by its
 // type's damage factor (1 / HitPoints, so 1.0 = destroyed); `below` tells whether the nearest
 // point of the zone is under water (flooding).  The return value is the summed "value" of the
 // damaged zones (their weight in the ship's total damage).
+// FUNCTION: SH3COLLISIONS 0x10002bd0
 float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObject *obj, int type)
 {
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
