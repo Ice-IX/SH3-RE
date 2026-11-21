@@ -535,7 +535,11 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
     va[2] -= vb[2];
     float vn = va[0] * n[0] + va[1] * n[1] + va[2] * n[2];
     if (vn < 0.0f) {
-        float j = -((rebound + 1.0f) * a->GetPairFactor(n, pa, b, pb) * vn);
+        // P7: the impulse magnitude and the friction limit live in memory (k[0], k[1]: float-rounded at every
+        // assignment, the limit scaled in two steps), as in the original (1 ulp at 53-bit precision otherwise)
+        float k[2];
+        float &j = k[0], &tl = k[1];
+        j = -((rebound + 1.0f) * a->GetPairFactor(n, pa, b, pb) * vn);
         float imp[3], t[3];
         imp[0] = n[0] * j;
         imp[1] = n[1] * j;
@@ -546,11 +550,12 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
         t[0] = vb[0] - va[0];
         t[1] = vb[1] - va[1];
         t[2] = vb[2] - va[2];
-        float tl = Normalize(t, t);
-        float ft = a->GetPairFactor(t, pa, b, pb) * tl * 0.1f;
+        tl = Normalize(t, t);
+        tl = a->GetPairFactor(t, pa, b, pb) * tl;
         float f = j * 0.4f;
-        if (f > ft)
-            f = ft;
+        tl *= 0.1f;
+        if (f > tl)
+            f = tl;
         t[0] *= f;
         t[1] *= f;
         t[2] *= f;

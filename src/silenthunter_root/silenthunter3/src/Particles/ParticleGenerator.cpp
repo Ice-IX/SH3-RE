@@ -1015,7 +1015,7 @@ inline void Transform(float *out, Transform3D &t, float *v)
     out[0] = x;
     out[1] = y;
 }
-
+inline void TransformW(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1] + t.m[0][2] * v[2] + t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][2] * v[2]; y += t.m[1][1] * v[1]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][2] * v[2]; z += t.m[2][1] * v[1]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; }   // P4: the original's row association at the world-transform site (x87)
 // Draws the bitmap particles as quads with sCamera::DrawPrimitive (object particles are scene
 // objects and draw themselves).  The ambient term is the sum of the camera's light colours of
 // classes 0xd/0xe (white without lights), mixed by GlobalColorFactor/Scale; LOOKATCAMERA quads are
@@ -1066,7 +1066,7 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             BitmapParticleData *p = (BitmapParticleData *)((char *)b->m_pParticles + j);
             j = p->next;
             if (b->m_LocalMovement)
-                Transform(t.t, ((sObject *)target)->world, p->xf.t);
+                TransformW(t.t, ((sObject *)target)->world, p->xf.t);
             else
                 VecCopy(t.t, p->xf.t);
             VectorInverseTransform(t.t, cam->world, t.t);

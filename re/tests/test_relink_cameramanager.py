@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.join(RE, 'tools'))
 LAYOUT = os.path.join(RE, 'layouts', 'cameramanager.py')
 ORIGINAL = r'E:\SH3\vanilla\steam\CameraManager.act'
 LINK = os.path.join(os.environ.get('SH3_VC71', r'E:\tools\vc71'), 'bin', 'link.exe')
-RESIDUE_MAX = 4513                    # differing bytes (relink.py, 2026-11-04: runtime-class name at the definition; 4923 before, 6302 before the FITTED ICF node)
+RESIDUE_MAX = 4803                    # differing bytes (relink.py, 2026-11-21 P2: TConfiguratorCtl::Accept, ??_GsPtrList, ??_GCCamUserData now MATCH (TRUNTIME_ACCEPT_EXPR, implicit ~sPtrList), +290 by placement; 4513 on 2026-11-04: runtime-class name at the definition; 4923 before, 6302 before the FITTED ICF node)
 
 
 @unittest.skipUnless(os.path.exists(ORIGINAL) and os.path.exists(LINK), 'toolchain or CameraManager.act missing')

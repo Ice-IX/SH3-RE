@@ -1,4 +1,10 @@
 {
+ "10001f40": {
+  "evidence": [
+   "review 2026-11-21 P2: scalar deleting dtor of CRuntimeCamUserData (folded with RuntimeClass's, both sides). Ours stores CRuntimeCamUserData's vftable before calling ~CRuntimeProps (explicit in-class dtor); the original does not (implicit dtor). Dead store: property.dll's ~CRuntimeProps stores its own vftable first (our property build, MATCH). An implicit dtor gives the original's bytes but costs 5.7 KB of the byte-level relink residue (test_relink_cameramanager, the end-phase ??_G placement, cameramanager.md), so the explicit dtor stays. emucheck with a ~CRuntimeProps stand-in that stores a vftable (--code), flag 0..3: equal; without the stand-in it fails on the extra store (the check sees it)."
+  ],
+  "symbol": "??_GCRuntimeCamUserData@@UAEPAXI@Z"
+ },
  "10001f90": {
   "evidence": [
    "review 2026-11-21 P2: out-of-line ~CCamUserData of the original (only caller: the configurator's ??_G 0x10002510). Our build inlines this body (CCamUserData vftable store, ~sAutoList(m_Dummy), ~sController) into ??1TConfiguratorCtl; executed for real (--follow) in 0x10002510's emucheck run (100 cases equal, reads compared). Not a separate function in our image (STUB annotation kept as a FUNCTION annotation without a compiled twin; sh3match binds the 6-byte ??1CRuntimeCamUserData jmp, a binding artefact)."

@@ -56,7 +56,7 @@ class CRuntimeCamUserData : public CRuntimeProps
 {
 public:
     CRuntimeCamUserData();
-    // implicit dtor: the original's ??_G does not store CRuntimeCamUserData's vftable
+    virtual ~CRuntimeCamUserData() {}
     virtual unsigned int GetClassID() { return CAMUSERDATA_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     {

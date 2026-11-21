@@ -622,11 +622,11 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
             float dist = d2 > FLT_MIN ? FastSqrt(d2) : 0.0f;
             float armor = ((CArmorInfo *)this)->GetArmor((int)z->m_pZone, (int)t);
             float dmg = ammo->GetDamage(dist, armor, pen);
-            if (dmg > 0.0f) {
+            if (dmg > 0.0f) { float zd = dmg * t->m_fDamageFactor;
                 float extra = (dist * 40.0f + 5.0f) * 0.04f;
                 if (t->m_nHitPoints && extra < t->m_fMaxDamage)
-                    extra = t->m_fMaxDamage;
-                z->SetDamage(dmg * t->m_fDamageFactor, closest[1] + obj->world.t[1] < 0.0f, type, extra);
+                    extra = t->m_fMaxDamage;    // (the delay; the excess damage SetDamage returns is summed)
+                extra = z->SetDamage(zd, closest[1] + obj->world.t[1] < 0.0f, type, extra);
                 total = (float)z->GetType()->m_nValue * extra + total;
                 float s = ammo->m_fEF * 100.0f;
                 float dir[3];

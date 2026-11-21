@@ -504,9 +504,9 @@ void *DamageEffects::GetInterface(unsigned int iid, unsigned short role)
     if (iid == 0xDC4D7B64) {
         if (this)
             return static_cast<ISaveLoad *>(this);
-    } else if (iid == MSGNET_IMESSAGE_IID && role == 0)
-        return static_cast<IMessage *>(static_cast<CDamageMessage *>(this));    // (null test of the message base)
-    return 0;
+        return 0;
+    }
+    return CDamageMessage::GetInterface(iid, role);     // (inlined: its own null test of the message base)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10005cb0
