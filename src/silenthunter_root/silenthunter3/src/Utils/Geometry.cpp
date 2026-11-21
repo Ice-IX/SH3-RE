@@ -193,7 +193,7 @@ float GetDistance(float (&a)[3], float (&b)[3], float (&c)[3], float (&p)[3], fl
     Normalize(nac, ac);
     Normalize(nab, ab);
     Normalize(nbc, bc);
-    float dist = pl.x * p[0] + pl.y * p[1] + pl.z * p[2] + pl.w;
+    float dist = pl.x * p[0]; dist += pl.y * p[1]; dist += pl.z * p[2]; dist += pl.w;   // the original's summation order (functional build)
     int region = 0;
     float t, q[3], u[3], w[3];
 

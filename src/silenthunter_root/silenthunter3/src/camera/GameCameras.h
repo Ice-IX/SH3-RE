@@ -15,7 +15,7 @@ struct sPtrList : public sAutoList
 {
     void *m_pData;                  // +0x0C
     sPtrList() : sAutoList(0) { m_pData = 0; }
-    virtual ~sPtrList() {}
+    // implicit dtor: the original's ??_GsPtrList / ~CCamUserData do not store sPtrList's vftable
 };
 
 class CCamUserData : public sController
@@ -56,7 +56,7 @@ class CRuntimeCamUserData : public CRuntimeProps
 {
 public:
     CRuntimeCamUserData();
-    virtual ~CRuntimeCamUserData() {}
+    // implicit dtor: the original's ??_G does not store CRuntimeCamUserData's vftable
     virtual unsigned int GetClassID() { return CAMUSERDATA_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
     {

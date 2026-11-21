@@ -1,0 +1,22 @@
+{
+ "10001f90": {
+  "evidence": [
+   "review 2026-11-21 P2: out-of-line ~CCamUserData of the original (only caller: the configurator's ??_G 0x10002510). Our build inlines this body (CCamUserData vftable store, ~sAutoList(m_Dummy), ~sController) into ??1TConfiguratorCtl; executed for real (--follow) in 0x10002510's emucheck run (100 cases equal, reads compared). Not a separate function in our image (STUB annotation kept as a FUNCTION annotation without a compiled twin; sh3match binds the 6-byte ??1CRuntimeCamUserData jmp, a binding artefact)."
+  ],
+  "symbol": "??1CCamUserData@@UAE@XZ"
+ },
+ "10002510": {
+  "evidence": [
+   "review 2026-11-21 P2: the original's ??_G inlines TConfiguratorCtl's implicit dtor and calls ~CCamUserData (0x10001f90) out of line for m_Data (+0x50); ours calls an out-of-line ??1TConfiguratorCtl that inlines ~CCamUserData. Same sequence: CCamUserData vftable to +0x50, ~sAutoList(+0x94), ~sController(+0x50), IConfigurator vftable to +0x48 (null-adjusted), ~sController(this), EngFree on flag bit 0, return this. emucheck with both dtors followed (orig 0x10001f90, ours ??1TConfiguratorCtl), flag 0..3, vftables paired (--pair-statics).",
+   "emucheck 2026-11-21: 100 cases (seed 1, args i:0:3), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+  ],
+  "symbol": "??_G?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAEPAXI@Z"
+ },
+ "10002610": {
+  "evidence": [
+   "review 2026-11-21 P2: byte-identical instructions and relocations (sh3match: 100%, 0 byte / 0 reloc diffs); DIFF only because the original's function runs straight into the linker's import jump thunks (no int3 padding), which sh3match reads as 'original continues past the compiled code'. Tool artefact, same code.",
+   "emucheck 2026-11-21: 100 cases (seed 1, args i:0:3), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+  ],
+  "symbol": "??_G?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEPAXI@Z"
+ }
+}

@@ -80,7 +80,7 @@ inline void LodSetVec /* FITTED (sw2 pass): the corners are set through an inlin
     m_bInit = true;
 }
 
-// STUB: SH3CONTROLLERS 0x1000ac90
+// FUNCTION: SH3CONTROLLERS 0x1000ac90
 bool Lod::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     sObject *obj = (sObject *)target;
@@ -95,21 +95,21 @@ bool Lod::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         for (int i = 0; i < 8; i++)
         {
             float *c = m_Corners[i];
-            p[i][2] = m[6] * c[0] + m[7] * c[1] + m[8] * c[2] + m[11];
-            p[i][0] = m[0] * c[0] + m[1] * c[1] + m[2] * c[2] + m[9];
-            p[i][1] = m[3] * c[0] + m[4] * c[1] + m[5] * c[2] + m[10];
-            cam->ProjectToViewport(p[i], p[i]);
+            float z = m[7] * c[1] + m[6] * c[0]; p[i][2] = z + m[8] * c[2] + m[11];
+            float x = m[0] * c[0] + m[2] * c[2]; p[i][0] = x + m[1] * c[1] + m[9];
+            float y = m[4] * c[1] + m[5] * c[2]; p[i][1] = y + m[3] * c[0] + m[10];
+            float *v = p[i]; cam->ProjectToViewport(v, p[i]);
             if (i == 0)
             {
                 mn[0] = mx[0] = p[0][0];
                 mn[1] = mx[1] = p[0][1];
             }
             else
-            {
-                if (mn[0] > p[i][0]) mn[0] = p[i][0];
-                if (mx[0] < p[i][0]) mx[0] = p[i][0];
-                if (mn[1] > p[i][1]) mn[1] = p[i][1];
-                if (mx[1] < p[i][1]) mx[1] = p[i][1];
+            {   // (sic) the y extent is tested against the x coordinate; the extent is not used
+                if (mn[0] > *v) mn[0] = p[i][0];
+                if (mx[0] < *v) mx[0] = p[i][0];
+                if (mn[1] > *v) mn[1] = p[i][1];
+                if (mx[1] < *v) mx[1] = p[i][1];
             }
         }
         float dir[3];
@@ -119,17 +119,17 @@ bool Lod::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
         if (sqrt(dx * dx + dy * dy + dz * dz) > 0.017453292f)
         {
             m_LastDir[0] = dir[0]; m_LastDir[1] = dir[1]; m_LastDir[2] = dir[2];
-            sCamera *lc = g_LodClass.m_pCamera;
-            *(Transform3D *)((char *)lc + 0x6C) = *(Transform3D *)((char *)cam + 0x6C);
-            lc->SetWorld(FLD(sObject *, cam, 0x108));
-            lc->SetParameters(0, 0, 1.0f, 1.0f, FLD(float, cam, 0xD4), FLD(float, cam, 0xE0), FLD(float, cam, 0xE4),
-                              FLD(float, cam, 0xEC), 0, 0);
-            lc->SetRenderTarget(m_Mat.textures[0], 0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
-            lc->ClearViewport(1, 0, 0);
+            // the impostor camera is re-read from the class object for every call (as the original)
+            *(Transform3D *)((char *)g_LodClass.m_pCamera + 0x6C) = *(Transform3D *)((char *)cam + 0x6C);
+            g_LodClass.m_pCamera->SetWorld(FLD(sObject *, cam, 0x108));
+            g_LodClass.m_pCamera->SetParameters(0, 0, 1.0f, 1.0f, FLD(float, cam, 0xD4), FLD(float, cam, 0xE0),
+                                                FLD(float, cam, 0xE4), FLD(float, cam, 0xEC), 0, 0);
+            g_LodClass.m_pCamera->SetRenderTarget(m_Mat.textures[0], 0, 0, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f);
+            g_LodClass.m_pCamera->ClearViewport(1, 0, 0);
             Stop();
-            lc->LowRender(obj, 1);
+            g_LodClass.m_pCamera->LowRender(obj, 1);
             Reset();
-            lc->ReleaseRenderTarget();
+            g_LodClass.m_pCamera->ReleaseRenderTarget();
             m_Mat.Update();
         }
         cam->BeginDrawPrimitive(&m_Mat, 4, false);

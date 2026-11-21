@@ -352,11 +352,11 @@ public:
     void CreateDamage(sObject *obj, CZoneState *zone, float *dir);
     bool CanBreak(sRuntimeInstance *ammo, float *p, float damage);
     bool FindHalves();
-    void Break();
+    void Break(float *pos);         // pos: the break point (always m_vBreak), the halves' impulse point
     float ZoneDamage(sRuntimeInstance *ammo, SRayHit *hit, sObject *obj, int type);
     float CrashDamage(sObject *obj, float dt);
     void AddBreak(float *v);
-    float HitDamage(sRuntimeInstance *ammo, SRayHit *hit, int type);
+    float HitDamage(sRuntimeInstance *ammo, sRuntimeInstance *source, SRayHit *hit, int type);  // source: not read
     void NotifyImpact(char *hit);
     void ComputeCenter();
     void UpdateCenter()

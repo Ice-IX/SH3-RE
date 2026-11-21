@@ -1134,7 +1134,7 @@ def compare(t, ra, rb, ret_kind, ftol):
         if not x['callee'] & y['callee']:
             diffs.append('call %d: original %s, new %s' % (i, sorted(x['callee'])[0], sorted(y['callee'])[0]))
             break
-        n = len(x['args']) if x['counted'] and y['counted'] else min(len(x['args']), len(y['args']))
+        n = min(len(x['args']), len(y['args']))     # a count difference is reported below (p7: was an IndexError)
         if x['counted'] and y['counted'] and len(x['args']) != len(y['args']):
             diffs.append('call %d %s: %d vs %d arguments' % (i, sorted(x['callee'])[0], len(x['args']),
                                                              len(y['args'])))

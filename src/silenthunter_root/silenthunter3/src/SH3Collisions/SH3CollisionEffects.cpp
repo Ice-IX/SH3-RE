@@ -75,7 +75,7 @@ struct SRayHit
 class ColisionableObject
 {
 public:
-    float HitDamage(sRuntimeInstance *ammo, SRayHit *hit, int type);   // 0x10003600
+    float HitDamage(sRuntimeInstance *ammo, sRuntimeInstance *source, SRayHit *hit, int type);   // 0x10003600
     void NotifyImpact(char *hit);                                       // 0x10004fa0
 };
 #define COL_OBJECT(c)   (*(sObject **)((char *)(c) + 0x2C))
@@ -274,7 +274,7 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
         h.m_vFrom[0] = h.m_vPoint[0];
         h.m_vFrom[1] = h.m_vPoint[1];
         h.m_vFrom[2] = h.m_vPoint[2];
-        a->HitDamage(&info, &h, 3);
+        a->HitDamage(&info, 0, &h, 3);
     }
     if (COL_BODY(b) && (e = e * COL_MASS(b)) > 0.1f) {
         h.m_pHit = pair->m_pObjB;
@@ -288,7 +288,7 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
         h.m_vFrom[0] = h.m_vPoint[0];
         h.m_vFrom[1] = h.m_vPoint[1];
         h.m_vFrom[2] = h.m_vPoint[2];
-        b->HitDamage(&info, &h, 3);
+        b->HitDamage(&info, 0, &h, 3);
     }
     sAutoPointer *fx = COL_EFFECT(a);
     if (!fx->Get())
@@ -337,7 +337,7 @@ bool SH3CollisionEffects::OnImpact(char *hit_)
     info.Randomize();
     info.m_fEF = e * COL_MASS(col);
     if (COL_BODY(col) && info.m_fEF > 0.1f) {
-        col->HitDamage(&info, &h, 3);
+        col->HitDamage(&info, 0, &h, 3);
         col->NotifyImpact(hit_);
     }
     if (e > 100000.0) {

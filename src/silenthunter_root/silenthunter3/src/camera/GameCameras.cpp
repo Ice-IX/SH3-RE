@@ -65,8 +65,8 @@ inline void __cdecl operator delete(void *p) { EngFree(p); }
 // CRuntimeCamUserData::`scalar deleting destructor' (folded with RuntimeClass's)
 // FUNCTION: CAMERAMANAGER 0x10001f60
 // CCamUserData::IsKindOf
-// STUB: CAMERAMANAGER 0x10001f90
-// CCamUserData::~CCamUserData (the original calls it from the configurator's ??_G)
+// FUNCTION: CAMERAMANAGER 0x10001f90
+// CCamUserData::~CCamUserData (the original calls it from the configurator's ??_G; ours inlines it: FUNC-EQ)
 // FUNCTION: CAMERAMANAGER 0x100020c0
 // CCopyProp::`scalar deleting destructor' (local)
 // FUNCTION: CAMERAMANAGER 0x100020e0
@@ -85,8 +85,8 @@ inline void __cdecl operator delete(void *p) { EngFree(p); }
 // IConfigurator::Accept
 // FUNCTION: CAMERAMANAGER 0x100022c0
 // TConfiguratorCtl::Action
-// STUB: CAMERAMANAGER 0x10002320
-// TConfiguratorCtl::Accept (the original returns 0/1 in eax)
+// FUNCTION: CAMERAMANAGER 0x10002320
+// TConfiguratorCtl::Accept (0/1 in eax: TRUNTIME_ACCEPT_EXPR in build.json)
 // FUNCTION: CAMERAMANAGER 0x10002340
 // TConfiguratorCtl::GetSource
 // FUNCTION: CAMERAMANAGER 0x10002350
@@ -107,8 +107,8 @@ inline void __cdecl operator delete(void *p) { EngFree(p); }
 // IConfigurator::`scalar deleting destructor'
 // FUNCTION: CAMERAMANAGER 0x100024f0
 // CConfiguratorSweep::`scalar deleting destructor' (folded with sMessageSweep's)
-// STUB: CAMERAMANAGER 0x10002510
-// TConfiguratorCtl::`scalar deleting destructor' (the original inlines the implicit dtor)
+// FUNCTION: CAMERAMANAGER 0x10002510
+// TConfiguratorCtl::`scalar deleting destructor' (the original inlines the implicit dtor; FUNC-EQ)
 // FUNCTION: CAMERAMANAGER 0x10002550
 // TRuntime::Clone
 // FUNCTION: CAMERAMANAGER 0x10002580

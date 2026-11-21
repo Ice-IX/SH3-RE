@@ -302,13 +302,13 @@ int CSinkSweep::Message(int msg, unsigned int p1, unsigned int p2)
 // chance in percent is then (1 - 10 * relative distance) * normalized damage.
 bool ColisionableObject::CanBreak(sRuntimeInstance *ammo, float *p, float damage)
 {
-    if (!m_bBreakable)
-        return false;
-    if (damage >= 10.0f && p[1] <= 0.0f && ((sObject *)target)->local.t[1] >= -1.0f) {
+    if (!m_bBreakable) return false;
+    sObject *obj = (sObject *)target;
+    if (!(damage < 10.0f) && !(p[1] > 0.0f) && !(obj->local.t[1] < -1.0f)) {    // NaN passes (original's tests)
         damage = damage / ((sAmmoDamageInfo *)ammo)->m_fEF * 10.0f;
         if (m_fMaxHitPoints < 0.0f)
             damage = (1.0f - m_fMaxHitPoints / m_fHitPoints) * damage;
-        sGeometry *g = ((sObject *)target)->geometry;
+        sGeometry *g = obj->geometry;
         float d = (float)fabs(p[2] - m_fBreakZ);
         if (!g) {
             if (d > 0.3f)
@@ -348,7 +348,7 @@ bool ColisionableObject::FindHalves()
 
 // FUNCTION: SH3COLLISIONS 0x10001e70
 // Breaks the ship: the children go to the half they are over, the halves replace the ship.
-void ColisionableObject::Break()
+void ColisionableObject::Break(float *pos)
 {
     sObject *obj = (sObject *)target;
     sObject *parent = obj->parent;
@@ -371,9 +371,8 @@ void ColisionableObject::Break()
         }
         c = next;
     }
-    bool net[2];
-    net[0] = m_bBreakable;
-    net[1] = true;
+    bool net[2], off[2];            // off: the broken ship's own hierarchy leaves the net
+    net[0] = m_bBreakable; net[1] = true;
     unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorld(m_ID.machine);
     int i;
     for (i = 0; i < 2; i++) {
@@ -398,8 +397,9 @@ void ColisionableObject::Break()
             MsgNet::GetDefaultMessenger()->Post(static_cast<IMessage *>(msg), 0, 0);
         }
     }
-    CMsgSender sender(MSG_COL_SETNET, (unsigned int)net, 0, false);
-    utl::FullHSweep::Sweep(parent, &sender, 0, 0x1D);
+    off[0] = m_bBreakable; off[1] = false;
+    CMsgSender sender(MSG_COL_SETNET, (unsigned int)off, 0, false);
+    utl::FullHSweep::Sweep(obj, &sender, 0, 0x1D);
     m_Node.Remove();
     for (i = 0; i < 2; i++) {
         sObject *h = m_pHalves[i];
@@ -412,7 +412,7 @@ void ColisionableObject::Break()
                 imp[0] = ((CRigidBody *)body)->m_vCenter[0] * -10.0f;
                 imp[1] = ((CRigidBody *)body)->m_vCenter[1] * -10.0f;
                 imp[2] = ((CRigidBody *)body)->m_vCenter[2] * -10.0f;
-                ((CRigidBody *)body)->ApplyImpulse(m_vBreak, imp);
+                ((CRigidBody *)body)->ApplyImpulse(pos, imp);
             }
             sRuntimeInstance *col = (*(sRuntimeInstance **)&h->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0);
             if (col) {
@@ -653,8 +653,8 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
 // *remaining* hit points (the FITTED name is misleading) and m_fHitPoints the full value.
 float ColisionableObject::CrashDamage(sObject *obj, float dt)
 {
-    CZonesCtrl *zones = (CZonesCtrl *)m_pZones;
-    if (!m_bInvulnerable && zones && zones->m_pStates && m_fMaxHitPoints > 0.0f && m_fMaxHitPoints <= m_fHitPoints) {
+    CZonesCtrl *zones;
+    if (!m_bInvulnerable && (zones = (CZonesCtrl *)m_pZones) != 0 && zones->m_pStates && m_fMaxHitPoints > 0.0f && m_fMaxHitPoints <= m_fHitPoints) {
         float ratio = m_fMaxHitPoints / m_fHitPoints;
         float ux = obj->world.m[1][0];
         float uy = obj->world.m[1][1];
@@ -669,16 +669,16 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
                 float *c = z->m_pZone->GetCenter();
                 float depth = -(c[0] * ux + c[1] * uy + c[2] * uz + ty);
                 if (lim8 < depth) {
-                    z->SetDamage((depth - lim8) / (lim - lim8) * m_fCrashSpeed * dt * z->GetType()->m_fDamageFactor, true, 4, 0);
+                    float dmg = (depth - lim8) / (lim - lim8) * m_fCrashSpeed * dt; z->SetDamage(dmg * z->GetType()->m_fDamageFactor, true, 4, 0);
                     CreateDamage(obj, (CZoneState *)z, 0);
                 }
             }
         }
         float k;
-        if (m_fCrashDepth <= 1.0f)
-            k = ratio * m_fCrashDepth;
-        else
+        if (m_fCrashDepth > 1.0f)
             k = (m_fCrashDepth - 1.0f) * ratio + 1.0f;
+        else
+            k = ratio * m_fCrashDepth;
         float k7 = k * 0.7f;
         float x, yz;
         if (m_pBody) {
@@ -731,7 +731,7 @@ void ColisionableObject::AddBreak(float *v)
         m_vBreak[0] += v[0];
         m_vBreak[1] += v[1];
         m_vBreak[2] += v[2];
-        Break();
+        Break(m_vBreak);
     }
 }
 
@@ -757,7 +757,7 @@ bool ColisionableObject::IsKindOf(unsigned int id)
 // sinking logic).  A splash hit on the hull uses the depth of the explosion sphere in the hull
 // as distance.  A hit that breaks the keel (CanBreak) adds an upward break impulse, capped by the
 // rigid body's mass.
-float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, SRayHit *hit, int type)
+float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *source, SRayHit *hit, int type)
 {
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
     if (m_bInvulnerable)
@@ -997,7 +997,7 @@ done:
     else
         hit->m_fDamage = ammo->GetDamage(0, ((CArmorInfo *)this)->GetArmor((int)((CZoneStateV *)hit->m_pZone)->m_pZone,
             (int)hit->m_pZoneType), hit->m_pHit == (sObject *)target);
-    HitDamage(ammo, hit, 1);
+    HitDamage(ammo, expl, hit, 1);
     if (expl)
         expl->OnHitTarget(hit);
     if (hit->m_pSource)
@@ -1039,7 +1039,7 @@ bool ColisionableObject::HandleMessage(IBaseObject *sender)
         m_vBreak[0] = *(float *)&((CShipBrakeMessage *)sender)->m_Pos.a;
         m_vBreak[1] = *(float *)&((CShipBrakeMessage *)sender)->m_Pos.b;
         m_vBreak[2] = *(float *)&((CShipBrakeMessage *)sender)->m_Pos.c;
-        Break();
+        Break(m_vBreak);
         return true;
     case 0x50:
         break;
