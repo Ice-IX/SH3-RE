@@ -1,7 +1,8 @@
 {
  "10001f40": {
   "evidence": [
-   "review 2026-11-21 P2: scalar deleting dtor of CRuntimeCamUserData (folded with RuntimeClass's, both sides). Ours stores CRuntimeCamUserData's vftable before calling ~CRuntimeProps (explicit in-class dtor); the original does not (implicit dtor). Dead store: property.dll's ~CRuntimeProps stores its own vftable first (our property build, MATCH). An implicit dtor gives the original's bytes but costs 5.7 KB of the byte-level relink residue (test_relink_cameramanager, the end-phase ??_G placement, cameramanager.md), so the explicit dtor stays. emucheck with a ~CRuntimeProps stand-in that stores a vftable (--code), flag 0..3: equal; without the stand-in it fails on the extra store (the check sees it)."
+   "review 2026-11-21 P2: scalar deleting dtor of CRuntimeCamUserData (folded with RuntimeClass's, both sides). Ours stores CRuntimeCamUserData's vftable before calling ~CRuntimeProps (explicit in-class dtor); the original does not (implicit dtor). Dead store: property.dll's ~CRuntimeProps stores its own vftable first (our property build, MATCH). An implicit dtor gives the original's bytes but costs 5.7 KB of the byte-level relink residue (test_relink_cameramanager, the end-phase ??_G placement, cameramanager.md), so the explicit dtor stays. emucheck with a ~CRuntimeProps stand-in that stores a vftable (--code), flag 0..3: equal; without the stand-in it fails on the extra store (the check sees it).",
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different"
   ],
   "symbol": "??_GCRuntimeCamUserData@@UAEPAXI@Z"
  },
@@ -14,14 +15,14 @@
  "10002510": {
   "evidence": [
    "review 2026-11-21 P2: the original's ??_G inlines TConfiguratorCtl's implicit dtor and calls ~CCamUserData (0x10001f90) out of line for m_Data (+0x50); ours calls an out-of-line ??1TConfiguratorCtl that inlines ~CCamUserData. Same sequence: CCamUserData vftable to +0x50, ~sAutoList(+0x94), ~sController(+0x50), IConfigurator vftable to +0x48 (null-adjusted), ~sController(this), EngFree on flag bit 0, return this. emucheck with both dtors followed (orig 0x10001f90, ours ??1TConfiguratorCtl), flag 0..3, vftables paired (--pair-statics).",
-   "emucheck 2026-11-21: 100 cases (seed 1, args i:0:3), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different"
   ],
   "symbol": "??_G?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAEPAXI@Z"
  },
  "10002610": {
   "evidence": [
    "review 2026-11-21 P2: byte-identical instructions and relocations (sh3match: 100%, 0 byte / 0 reloc diffs); DIFF only because the original's function runs straight into the linker's import jump thunks (no int3 padding), which sh3match reads as 'original continues past the compiled code'. Tool artefact, same code.",
-   "emucheck 2026-11-21: 100 cases (seed 1, args i:0:3), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared"
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different"
   ],
   "symbol": "??_G?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEPAXI@Z"
  }

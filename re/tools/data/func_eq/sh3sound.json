@@ -14,7 +14,7 @@
  },
  "10002330": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ambient.py, hand-made inputs, x87 0x027f/0x007f): 96 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ambient.py, hand-made inputs, x87 0x027f/0x007f): 336 runs, 336 cases, 336 equal, 0 different"
   ],
   "symbol": "?Action@SdAmbient@@UAEXM@Z"
  },
@@ -27,7 +27,8 @@
  },
  "10006c80": {
   "evidence": [
-   "review 2026-11-21 P2: FIXED (P2), read order: our source loaded obj->geometry before testing obj->visible (a load of +0x28 the original only does once the object is visible; caught by the memory-read comparison, 160 of 480 runs). Now 'if (obj->visible && (g = geometry) != 0 && ...)'. Otherwise the same box-corner loop: z * m11 computed once and stored as a float, then per corner y*m12 + x*m10 + zm11 + ty in the original's order (slot and register choice only), the sibling (flags & 2) and child (flags & 1, then 2) recursions. Evidence: snd_issub.py, 240 hand-made object trees x 2 precisions (box corners above / below the surface, invisible, no geometry, count 0, sibling / child trees, flags 0..3): all equal; 11 of 12 jcc both ways (the one left: the geometry count test, never 0 with a geometry in the trees)."
+   "review 2026-11-21 P2: FIXED (P2), read order: our source loaded obj->geometry before testing obj->visible (a load of +0x28 the original only does once the object is visible; caught by the memory-read comparison, 160 of 480 runs). Now 'if (obj->visible && (g = geometry) != 0 && ...)'. Otherwise the same box-corner loop: z * m11 computed once and stored as a float, then per corner y*m12 + x*m10 + zm11 + ty in the original's order (slot and register choice only), the sibling (flags & 2) and child (flags & 1, then 2) recursions. Evidence: snd_issub.py, 240 hand-made object trees x 2 precisions (box corners above / below the surface, invisible, no geometry, count 0, sibling / child trees, flags 0..3): all equal; 11 of 12 jcc both ways (the one left: the geometry count test, never 0 with a geometry in the trees).",
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_issub.py, hand-made inputs, x87 0x027f/0x007f): 480 runs, 480 cases, 480 equal, 0 different"
   ],
   "symbol": "?IsSubmerged@@YA_NPAUsObject@@I@Z"
  },
@@ -44,6 +45,12 @@
    "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 400 runs, 400 cases, 400 equal, 0 different"
   ],
   "symbol": "?Action@SdSubCtl@@UAEXM@Z"
+ },
+ "10008170": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_shsound.py, hand-made inputs, x87 0x027f/0x007f): 140 runs, 140 cases, 140 equal, 0 different"
+  ],
+  "symbol": "?Action@SHSound@@UAEXM@Z"
  },
  "10009250": {
   "evidence": [
