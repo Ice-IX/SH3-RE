@@ -143,7 +143,7 @@ ID3DXBuffer            *VSCode = 0;               // 0x10077598
 float                  *PrimLock = 0;             // 0x1007759c locked vertices
 IDirect3D9            *pD3D = 0;                  // 0x100775a0
 IDirect3DDevice9      *pD3DDevice = 0;            // 0x100775a4
-static D3DMULTISAMPLE_TYPE AntiAlias = (D3DMULTISAMPLE_TYPE)0;   // 0x100775a8 (SetAntiAliasing, before Init3DEngine)
+MS_STATIC D3DMULTISAMPLE_TYPE AntiAlias = (D3DMULTISAMPLE_TYPE)0;   // 0x100775a8 (SetAntiAliasing, before Init3DEngine)
 static SwapTgt SwapTarget = (SwapTgt)0;           // 0x100775ac
 static SwapSrc SwapSource = (SwapSrc)0;           // 0x100775b0
 unsigned char bColorVertex = 0;                   // 0x100775b4
@@ -309,7 +309,7 @@ int Log2(int n)
 }
 
 // FUNCTION: KERNEL 0x10010ae0 sDrawList::`vector deleting destructor'
-
+#ifndef KERNEL_MSAA     // the functional build compiles it in MultiSample.cpp (KernelImpl_D3D.h MS_STATIC)
 // FUNCTION: KERNEL 0x10010b30
 int SetAntiAliasing(unsigned char samples, bool windowed)
 {
@@ -333,7 +333,7 @@ int SetAntiAliasing(unsigned char samples, bool windowed)
     }
     return samples;
 }
-
+#endif
 // FUNCTION: KERNEL 0x10010bc0
 D3DFORMAT FindDepthFormat(int bpp, D3DFORMAT target, bool stencil, D3DRESOURCETYPE rtype)
 {

@@ -5,7 +5,8 @@
     and check_dll passes against the original (exports + ordinals, imports, the 38 exported vftables
     slot by slot, exported data, sections, base);
   * negative checks of check_dll on modified copies of OUR build (never of the original): a swapped
-    vftable slot and a changed byte of exported data must each fail.
+    vftable slot and a changed byte of exported data must each fail, and so must a new export that the
+    allow-list (check_dll.ALLOWED_NEW_EXPORTS) does not name.
 
 Takes a few seconds (the /GL compiles are fast; code generation runs in link).  Skipped when the toolchain, the SDK libraries or the original DLL are missing.
 Run: python -m pytest re/tests/test_build_kernel.py
@@ -53,7 +54,11 @@ class BuildKernel(unittest.TestCase):
         self.assertIn('link rc 0, 0 unresolved', out)
         res = json.load(open(os.path.join(self.out, 'check.json')))
         self.assertEqual(res['failures'], [])
-        self.assertEqual(res['counts']['exports'], [637, 637])
+        # the original's 637 + the deliberate additions of check_dll.ALLOWED_NEW_EXPORTS (MSAA)
+        import check_dll
+        extra = len(check_dll.ALLOWED_NEW_EXPORTS['kernel'])
+        self.assertEqual(res['counts']['exports'], [637, 637 + extra])
+        self.assertEqual(res['counts']['allowed_new_exports'], extra)
         self.assertEqual(res['counts']['vftables'], 38)
         self.assertEqual(res['counts']['imports'], [93, 93])
 
@@ -107,6 +112,20 @@ class BuildKernel(unittest.TestCase):
             self.fail('no initialized exported data')
         res = self._modified('bad_data', patch)
         self.assertTrue(any(f.startswith('data ') for f in res['failures']), res['failures'])
+
+    def test_unlisted_new_export_fails(self):
+        # the allow-list is the only way an extra export passes: without one of its names, that export fails
+        import check_dll
+        self.assertTrue(os.path.exists(self.dll), 'build failed')
+        saved = dict(check_dll.ALLOWED_NEW_EXPORTS['kernel'])
+        try:
+            check_dll.ALLOWED_NEW_EXPORTS['kernel'].pop('GetMultiSampling')
+            res = check_dll.check(_recipe()['original'], self.dll, image='kernel')
+        finally:
+            check_dll.ALLOWED_NEW_EXPORTS['kernel'].clear()
+            check_dll.ALLOWED_NEW_EXPORTS['kernel'].update(saved)
+        self.assertEqual([f for f in res['failures'] if f.startswith('export ')],
+                         ['export extra: GetMultiSampling (ordinal 638)'], res['failures'])
 
 
 if __name__ == '__main__':

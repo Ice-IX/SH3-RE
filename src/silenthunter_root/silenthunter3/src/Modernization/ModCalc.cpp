@@ -171,7 +171,7 @@ static const DisplayKey s_keys[kDisplayKeys] = {
     MOD_KEY("LoadingLayoutSize", "1024,768", "1024,768"),
     MOD_KEY("UIFilter", "Linear", "Linear"),
     MOD_KEY("FOVMode", "Vanilla", "Vanilla"),
-    MOD_KEY("AntiAliasing", "0", "0"),
+    MOD_KEY("AntiAliasing", "4", "0"),
 };
 #undef MOD_KEY
 
@@ -239,7 +239,9 @@ static bool Apply(DisplayConfig& c, int k, const char* s, bool& clamped)
             c.fovMode = v;
         return ok;
     case kKeyAntiAliasing:
-        if (!ParseInt(s, v) || v < 0 || v > 16)
+        // MSAA samples: 0 = off, 2..16 (Kernel.dll takes the highest count <= v the GPU offers); 1 and
+        // anything else are invalid
+        if (!ParseInt(s, v) || v < 0 || v == 1 || v > kMaxAntiAliasing)
             return false;
         c.antiAliasing = v;
         return true;

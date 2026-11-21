@@ -11,7 +11,7 @@ Design of 2026-11-20 (branch SH3-Modernization). The facts it relies on, with th
    a black clear outside the viewports, and the loading-screen fix.
 2. Any resolution, with the UI and the placement of its elements scaled automatically.
 3. The settings in a file mod makers can ship: the `[Display]` section of `communitypatches.ini`.
-4. Antialiasing (deferred, see below).
+4. Antialiasing (MSAA in our Kernel.dll, see below).
 
 ## Constraints from the code
 
@@ -51,14 +51,15 @@ a reticle (below).
 **A. Antialiasing.** A1 Kernel's `SetAntiAliasing` alone does not work (Present with rectangles under
 DISCARD, the screenshot locks a non-lockable back buffer); A2 an own d3d9 proxy with a substitute MSAA
 target; A3 supersampling from sh3.exe; A4 Kernel fixes + A1; A5 driver-forced AA. The user wants real
-MSAA inside the game without a proxy: **A4, deferred** until Kernel.dll can be built (below).
+MSAA inside the game without a proxy: **A4**, done once Kernel.dll could be built from source (below; a
+multisampled main render target instead of a multisampled swap chain).
 
 ## Questions and the user's answers
 
 1 vanilla without settings; 2 new keys (no `Resolution` reuse); 3 Stretch default, Fit as an option;
 4 full-screen 3D views fill the screen in Fit; 5 the layout size declared by a key (`UILayoutSize`; GWX
 sets 1920,1080), and a separate one for the loading screens (`LoadingLayoutSize`: GWX's are still
-1024 x 768); 6 borderless when a size is set; 7 MSAA inside the game (deferred); 8 warn (log) about a
+1024 x 768); 6 borderless when a size is set; 7 MSAA inside the game (done in our Kernel.dll); 8 warn (log) about a
 d3d9.dll wrapper; 9 a define, combinable with `CP_ENABLED`; 10 soft upscaled fonts acceptable in phase 1,
 bilinear filtering of the scaled UI as an option (`UIFilter`, default Linear); 11 Hor+ as an option, never
 on reticle views. The settings live in `communitypatches.ini [Display]` (an earlier main.cfg `[VIDEO]` key
@@ -95,7 +96,7 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 | `LoadingLayoutSize` | `W,H` | 1024,768 | 1024,768 |
 | `UIFilter` | `Linear`, `Point` | Linear | Linear |
 | `FOVMode` | `Vanilla`, `HorPlus` | Vanilla | Vanilla |
-| `AntiAliasing` | 0 (reserved) | 0 | 0 |
+| `AntiAliasing` | 0 or 2..16 MSAA samples (needs our Kernel.dll) | 4 | 0 |
 
 * **Reader.** `Modernization.cpp` reads the section itself with `GetPrivateProfileStringA` from
   `communitypatches.ini` next to sh3.exe (the key table is `ModCalc.cpp`'s `MOD_KEY` lines, which the
@@ -271,21 +272,68 @@ overlay code's own projection in layout pixels lands there too. With `UILayoutSi
   slightly different point), SH3Controllers `RadarView` (to check in the game), EnvSim (clouds, sun,
   wakes) and Particles (3D pass: fine).
 
-### Antialiasing: deferred
+### Antialiasing (A4: MSAA in our Kernel.dll)
 
-Not implemented; `AntiAliasing` is reserved. The user wants real MSAA inside the game, not a proxy DLL,
-and that needs a buildable Kernel.dll: Kernel's `SetAntiAliasing` (`0x10010b30`, exported, never
-called; it must run before `Init3DEngine`; its second argument means "fullscreen") makes
-`Init3DEngine` use `SwapEffect = DISCARD` without `LOCKABLE_BACKBUFFER`, and then `PresentFrame`
-(`0x100115c0`) still passes source and destination rectangles to `Present` (invalid with DISCARD) and
-the F11 screenshot (`GetScreenPixels` `0x1001af30`) locks a back buffer that cannot be locked (Inv. 4).
-Both need Kernel fixes (option A4), which wait for the Kernel reconstruction (`PresentFrame` and
-`Init3DEngine` are not matched yet; no runnable from-source Kernel exists).
+Implemented 2026-11-21 (option A4, now that Kernel.dll builds from source). `[Display] AntiAliasing` = 0
+(off) or 2..16 samples; shipped file 4, no file 0. It needs **our** Kernel.dll
+(`re/tools/build_kernel.py`); the original has no such export and the game then runs without AA (logged).
+Verification: [KERNEL_ASSESSMENT.md section 11](../dll-rebuild/KERNEL_ASSESSMENT.md#11-multisample-antialiasing-msaa-2026-11-21).
+
+**Why not Kernel's own `SetAntiAliasing`.** It multisamples the swap chain: `Init3DEngine` then uses
+DISCARD without a lockable back buffer. That breaks three things, not two. (1) `PresentFrame` passes
+rectangles to `Present`, which DISCARD does not allow. (2) The F11 screenshot and the sequence capture
+(`GetScreenPixels`) lock the back buffer. They do it *after* `Present`: F11 is handled in the message
+pump, the capture after `Idle`. With COPY the back buffer still holds the frame just shown. With DISCARD
+its contents after `Present` are undefined, so even a resolve at that point would save garbage.
+(3) sh3.exe does not redraw every pixel each frame, for example outside the 3D viewports. COPY keeps the
+old pixels. DISCARD would show garbage there.
+
+**Design: a multisampled main render target.** The swap chain stays as `Init3DEngine` creates it: COPY,
+lockable back buffer, `Present` with its rectangles, `PresentParams` unchanged. The game renders into a
+multisampled render target of the back buffer's size and format, with a multisampled depth-stencil
+surface in the auto depth format. Before each `Present` that target is resolved into the back buffer
+(`StretchRect`, same size, `D3DTEXF_NONE`). Present, the windowed / borderless / GWX-wrapper rectangle
+cases, the screenshots and the kept pixels therefore behave exactly as without AA. Each frame costs one
+resolve, the same cost the driver pays for a multisampled swap chain. Memory: the target, its depth
+surface and the idle auto depth buffer (at 1080p 4x, about 66 MB extra).
+
+* **Selection.** The highest count `n <= AntiAliasing` for which `CheckDeviceMultiSampleType` accepts
+  both the back-buffer format and the depth-stencil format (with `PresentParams.Windowed`, as created).
+  If the surfaces cannot be created at `n`, the next lower supported count is tried; if none works, AA
+  is off. Quality level 0 (the export takes a quality; it is clamped to the levels both formats offer).
+* **When.** sh3.exe calls `SetMultiSampling(n, 0)` in `Mod_ReadVideoConfig`, before `Init3DEngine`.
+  Kernel creates the target at the end of the first frame (`PresentFrame`), after a successful `Reset`,
+  and after any frame in which that was not possible (a lost device). `SH3Modernization.log` records the
+  request and, at the first menu pass, the count that is in use.
+
+**Every path that touches the back buffer or the depth buffer:**
+
+| Path | With AA |
+|---|---|
+| `PresentFrame` 0x100115c0 | `MS_PRESENT`: resolve, then the unchanged `Present(&src, &dst)`; creates the target on the first frame |
+| `ResetDevice` 0x10011350 (lost device, `SetSwapInterval`) | `MS_BEFORE_RESET` gives the device its own back buffer and depth surface again and releases ours (Reset needs every default-pool surface released); `MS_AFTER_RESET` creates them again |
+| `Close3DEngine` | `MS_CLOSE` releases them before the device |
+| `sCamera::SetRenderTarget` / `ReleaseRenderTarget` (post effect, water reflection, interior screens, LOD and radar targets of the plugins) | unchanged: `GetRenderTarget` / `GetDepthStencilSurface` save *our* target and depth surface. The texture gets its own non-multisampled depth surface, or none, and ours are restored afterwards. A multisampled depth surface is never paired with a texture target. |
+| `GrabScreen` (DataFormat 3 screen copies: sh3.exe's `SunBackBuffer`) | `MS_GRAB_SOURCE`: without a texture target, the source is the multisampled target, not the back buffer (which holds the last frame). A same-size, unfiltered `StretchRect` from a multisampled render target into a plain render-target texture is a resolve. |
+| `GetScreenPixels` (F11, sequence capture) | unchanged: it locks the lockable back buffer, which holds the resolved frame just presented |
+| `AddTexture`'s refusal of DataFormat 3 when `PresentParams.MultiSampleType` is set | never triggers (the swap chain is not multisampled). With Kernel's own `SetAntiAliasing` it would return NULL, and sh3.exe's `CSunHalo` would crash on it. |
+| occlusion queries (`CSunHalo::Update`: 32 x 32 x 3 pixels) | some drivers count samples on a multisampled target. Kernel calibrates once per count: a 16 x 16 square drawn into the target inside a query (all states saved and restored). Queries begun on our target (`MS_QUERY_BEGIN`) are then divided back to pixels in `Poll` (`MS_QUERY_RESULT`). Without that, the sun glare would be up to n times too bright. |
+| `GetViewport`, the 2D mapping, every `PresentParams` reader | unchanged (`PresentParams` is not touched) |
+
+**With AntiAliasing = 0, or the original Kernel.dll:** nothing is called. Each hook tests `MsRequest` /
+`MsActive` first. The code of every other function in our DLL is unchanged (section 11 of the
+assessment).
+
+**Limits.** The render-to-texture passes are not antialiased: the post-effect target (water droplets,
+blur), the reflections and the interior screens. MSAA smooths polygon edges only. Alpha-tested edges
+(foliage, rigging, railings, cut-out masks) and texture detail are not smoothed. The post-effect target
+stays 1024 x 1024, so with the post effect on, the screen shows that target's resolve, which was not
+antialiased.
 
 ### What remains
 
 * In-game testing ([RESOLUTION.md](RESOLUTION.md#8-what-to-test-first-play)).
-* AA (above); bicubic / sharper text (a post-scale shader pass or a font lookup by scale); `Anchored`
+* AA: in-game test (above); bicubic / sharper text (a post-scale shader pass or a font lookup by scale); `Anchored`
   mode; a resolution list on the options page; the post-effect target sized from S.
 * The plugins' own drawing and mouse use (audit above), when those plugins are rebuilt.
 * Pick in a calibrated (partial) view uses the full-screen projection outside the bracket, as in

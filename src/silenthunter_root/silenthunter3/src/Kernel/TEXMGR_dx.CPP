@@ -1046,14 +1046,13 @@ int ScaleImage(int fmt, int w, int h, unsigned char *src, int nw, int nh, unsign
 
 // Copies the rectangle (x, y, w, h) of the render target (the back buffer when no texture is
 // the target) into dst at (dx, dy); y counts from the bottom.
-#if !defined(KERNEL_MSAA) || defined(MSX_GRAB_LTCG)     // the functional build has it in the plain object MultiSample.cpp (same source + the MSAA source)
 // FUNCTION: KERNEL 0x1001bc20
 void GrabScreen(IDirect3DSurface9 *dst, int dx, int dy, int x, int y, int w, int h)
 {
     IDirect3DSurface9 *src = 0;
     if (pRenderTargetSurface)
         src = pRenderTargetSurface;
-    else MSX_GRAB(src)
+    else MS_GRAB_SOURCE(src)    // (functional build with MSAA: the multisampled target, KernelImpl_D3D.h)
         pD3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &src);
     D3DSURFACE_DESC sd;
     src->GetDesc(&sd);
@@ -1086,7 +1085,6 @@ void GrabScreen(IDirect3DSurface9 *dst, int dx, int dy, int x, int y, int w, int
     if (!pRenderTargetSurface)
         src->Release();
 }
-#endif
 
 extern const unsigned char FormatColorBits[39] = {
     16, 16, 16, 16, 16, 24, 32, 32, 32, 8, 16, 8, 16, 8, 8, 16, 16, 16, 32, 32, 32, 32, 32, 32,

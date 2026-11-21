@@ -10,7 +10,8 @@
 // Rules this file keeps (the build mode re/tools/build_cp.py checks the first two):
 //  * only functions sh3.exe already imports (no new import-table entry): Kernel's GetViewport and the
 //    sCamera members, user32 / kernel32 calls WinMain and CWindow already make (GetPrivateProfileStringA,
-//    GetFileAttributesA, GetModuleFileNameA, ...), and msvcr71's fopen / fwrite / fclose / sprintf;
+//    GetFileAttributesA, GetModuleFileNameA, ...), and msvcr71's fopen / fwrite / fclose / sprintf; OUR
+//    Kernel.dll's antialiasing exports are resolved with GetModuleHandleA + GetProcAddress (imported already);
 //  * all state in this TU (plain data, static initialisation only);
 //  * no __asm; every pointer is checked; when the file is missing (or a transform is the identity) every
 //    hook does what sh3.exe 1.4b does.
@@ -19,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../Kernel/Kernel.h"
+#include "../Kernel/MultiSample.h"      // the MSAA exports of OUR Kernel.dll (resolved at run time)
 #include "../SH3/Window.h"
 #include "../SH3/input.h"
 #include "Modernization.h"
@@ -73,6 +75,10 @@ struct ModState
     // Mod_ViewEnterLayout: the camera and its fields before / after (as raw 32-bit words)
     void* ecam;
     int esaved[11], evirtual[11];
+    // AntiAliasing: the count Kernel.dll accepted (0 = none); its choice is logged once it is made (the
+    // multisampled target is created at the end of the first frame)
+    int aaRequested;
+    bool aaPending;
 };
 static const int kEnterOff[] = { kCamVpL, kCamVpT, kCamVpR, kCamVpB, kCamAsp, kCamInvSx, kCamInvAsp, kCamPixX,
                                  kCamPixY, kCamOx, kCamOy };
@@ -145,6 +151,64 @@ static bool ReadDisplaySection()
     return present;
 }
 
+// ---------------------------------------------------------------- antialiasing
+// [Display] AntiAliasing > 0: the request goes to Kernel.dll before Init3DEngine through its export
+// SetMultiSampling, resolved at run time (GetModuleHandleA / GetProcAddress, both already imported by
+// sh3.exe: the import table stays as it is).  Only OUR Kernel.dll (re/tools/build_kernel.py) has the
+// export; with the original (or GWX's) Kernel.dll the game runs without antialiasing.
+static HMODULE KernelModule()
+{
+    return GetModuleHandleA("Kernel.dll");
+}
+
+static void RequestAntiAliasing()
+{
+    g.aaRequested = 0;
+    g.aaPending = false;
+    if (g.cfg.antiAliasing <= 0)
+        return;
+    char msg[300];
+    HMODULE k = KernelModule();
+    KernelSetMultiSamplingFn set = k ? (KernelSetMultiSamplingFn)GetProcAddress(k, KERNEL_MS_SET_NAME) : NULL;
+    if (!set) {
+        sprintf(msg, "AntiAliasing=%d: unavailable with this Kernel.dll (it has no %s export: the original "
+                "Kernel.dll); the game runs without antialiasing", g.cfg.antiAliasing, KERNEL_MS_SET_NAME);
+        Log(msg);
+        return;
+    }
+    g.aaRequested = set(g.cfg.antiAliasing, 0);
+    g.aaPending = g.aaRequested > 0;
+    sprintf(msg, "AntiAliasing=%d: %d samples requested from Kernel.dll (the highest count the GPU offers up to "
+            "that is used)", g.cfg.antiAliasing, g.aaRequested);
+    Log(msg);
+}
+
+// once Kernel.dll has made its choice (the first frames): the count it uses
+static void ReportAntiAliasing()
+{
+    HMODULE k = KernelModule();
+    KernelGetMultiSamplingFn get = k ? (KernelGetMultiSamplingFn)GetProcAddress(k, KERNEL_MS_GET_NAME) : NULL;
+    if (!get) {
+        g.aaPending = false;
+        return;
+    }
+    int quality = 0, status = 0, scale = 1;
+    int n = get(&quality, &status, &scale);
+    if (status == KERNEL_MS_PENDING)
+        return;                         // not decided yet (asked again at the next menu pass)
+    g.aaPending = false;
+    char msg[300];
+    if (status == KERNEL_MS_ACTIVE)
+        sprintf(msg, "AntiAliasing: %d x multisampling active (requested %d, quality %d; occlusion queries counted "
+                "%s)", n, g.aaRequested, quality, scale > 1 ? "in samples, scaled back to pixels" : "in pixels");
+    else
+        sprintf(msg, "AntiAliasing: off (requested %d): %s", g.aaRequested,
+                status == KERNEL_MS_UNSUPPORTED ? "the GPU offers no multisampling for the screen and depth formats" :
+                status == KERNEL_MS_CREATE_FAILED ? "the multisampled surfaces could not be created" :
+                status == KERNEL_MS_SWAPCHAIN ? "the back buffer is multisampled already" : "not requested");
+    Log(msg);
+}
+
 void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bool record)
 {
     if (record)
@@ -158,8 +222,7 @@ void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bo
                     DisplayKeyAt(k).key);
             Log(msg);
         }
-    if (g.cfg.antiAliasing)
-        Log("AntiAliasing is reserved and not implemented yet (it waits for the Kernel.dll reconstruction)");
+    RequestAntiAliasing();
     DEVMODEA dm;
     memset(&dm, 0, sizeof(dm));
     dm.dmSize = sizeof(dm);
@@ -629,6 +692,8 @@ void Mod_MenuBegin(void* cam)
 {
     g.inMenuPass = true;
     g.suspended = false;
+    if (g.aaPending)
+        ReportAntiAliasing();
     if (!cam || !g.started || !g.menu.active)
         return;
     // the GWX wrapper's black clear: nothing stale stays outside the layout box (Fit) or the 3D viewports

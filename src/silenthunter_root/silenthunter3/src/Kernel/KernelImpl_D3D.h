@@ -133,11 +133,14 @@ extern int   MaxMipLevel[4];                        // 0x10077668 SetMaxMipMapLe
 void InitRenderStates(bool reset);                  // 0x100177f0 (LTCG: reset in al)
 
 // --- multisample antialiasing (functional build only: build_kernel.py defines KERNEL_MSAA) --------
-// The hooks of MultiSample.cpp, on existing lines of OTLENG_dx.CPP (their __LINE__ values stay).  Each
-// tests MsRequest or MsActive first, so without a SetMultiSampling request nothing is called.  Without
-// KERNEL_MSAA (ltcgmatch, the hybrid relink) every macro is the original's tokens or nothing.  (GrabScreen,
-// TEXMGR_dx.CPP, is compiled in MultiSample.cpp instead: its IL leaves the LTCG link, which keeps the
-// link's inline budget where it was; KERNEL_ASSESSMENT.md section 11.)
+// The hooks of MultiSample.cpp, on existing lines of OTLENG_dx.CPP / TEXMGR_dx.CPP (their __LINE__ values
+// stay).  Each tests MsRequest or MsActive first, so without a SetMultiSampling request nothing is called.
+// Without KERNEL_MSAA (ltcgmatch, the hybrid relink) every macro is the original's tokens or nothing.
+// The link sits on its whole-program inline budget (kernel.md "Session 2026-11-05", K1.md section 3): the
+// hooks' IL alone makes 15 functions in five TUs inline less.  So the functional build compiles
+// SetAntiAliasing (exported, called by nothing in the DLL) in the plain object MultiSample.cpp instead
+// (OTLENG_dx.CPP has it under #ifndef KERNEL_MSAA, AntiAlias is then not static): its IL leaves the link
+// and every function except the hooked ones keeps its code (KERNEL_ASSESSMENT.md section 11).
 #ifdef KERNEL_MSAA
 extern "C" int MsRequest;                           // the requested sample count (0 = off)
 extern "C" int MsActive;                            // the count of the multisampled main target (0 = none)
@@ -145,57 +148,26 @@ extern "C" void MS_Frame(void);
 extern "C" void MS_BeforeReset(void);
 extern "C" void MS_AfterReset(void);
 extern "C" void MS_Close(void);
+extern "C" IDirect3DSurface9 *MS_MainTarget(void);
 extern "C" void MS_QueryBegin(void *q);
 extern "C" unsigned int MS_QueryResult(void *q, unsigned int r);
 #define MS_PRESENT()            if (MsRequest) MS_Frame();          // PresentFrame, before Present
 #define MS_BEFORE_RESET()       if (MsActive) MS_BeforeReset();     // ResetDevice, before Reset
 #define MS_AFTER_RESET()        if (MsRequest) MS_AfterReset();     // ResetDevice, after a successful Reset
 #define MS_CLOSE()              if (MsActive) MS_Close();           // Close3DEngine, before the device's Release
+#define MS_GRAB_SOURCE(src)     if (MsActive) src = MS_MainTarget(); else   // GrabScreen without a texture target
 #define MS_QUERY_BEGIN(q)       if (MsActive) MS_QueryBegin(q);     // sOcclusionQuery::StartCounter
 #define MS_QUERY_RESULT(q, r)   (MsActive ? MS_QueryResult(q, r) : (r))   // sOcclusionQuery::Poll
+#define MS_STATIC                                                   // AntiAlias (SetAntiAliasing: MultiSample.cpp)
 #else
 #define MS_PRESENT()
 #define MS_BEFORE_RESET()
 #define MS_AFTER_RESET()
 #define MS_CLOSE()
+#define MS_GRAB_SOURCE(src)
 #define MS_QUERY_BEGIN(q)
 #define MS_QUERY_RESULT(q, r)   (r)
+#define MS_STATIC               static
 #endif
-// MSXTEMP
-#ifdef MSX_NO_PRESENT
-#undef MS_PRESENT
-#define MS_PRESENT()
-#endif
-#ifdef MSX_NO_RESET
-#undef MS_BEFORE_RESET
-#undef MS_AFTER_RESET
-#define MS_BEFORE_RESET()
-#define MS_AFTER_RESET()
-#endif
-#ifdef MSX_NO_AFTER_RESET
-#undef MS_AFTER_RESET
-#define MS_AFTER_RESET()
-#endif
-#ifdef MSX_NO_CLOSE
-#undef MS_CLOSE
-#define MS_CLOSE()
-#endif
-#ifdef MSX_NO_QUERY
-#undef MS_QUERY_BEGIN
-#undef MS_QUERY_RESULT
-#define MS_QUERY_BEGIN(q)
-#define MS_QUERY_RESULT(q, r)   (r)
-#endif
-#ifdef MSX_NO_QBEGIN
-#undef MS_QUERY_BEGIN
-#define MS_QUERY_BEGIN(q)
-#endif
-#ifdef MSX_GRAB_HOOK
-extern "C" IDirect3DSurface9 *MS_MainTarget(void);
-#define MSX_GRAB(src) if (MsActive) src = MS_MainTarget(); else
-#else
-#define MSX_GRAB(src)
-#endif
-// MSXTEMP end
 
 #endif // KERNEL_KERNELIMPL_D3D_H

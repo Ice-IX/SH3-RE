@@ -134,13 +134,19 @@ def export_table(path):
 
 
 def check_exports(orig, ours, probe_out):
-    """Failures of the export comparison and the probe's results."""
+    """Failures of the export comparison and the probe's results.  An export the original lacks is accepted
+    only when check_dll.ALLOWED_NEW_EXPORTS['kernel'] names it and its ordinal lies above the original's
+    (the deliberate additions of the functional build: KERNEL_ASSESSMENT.md section 11)."""
+    import check_dll
+    allowed = check_dll.ALLOWED_NEW_EXPORTS.get('kernel', {})
+    max_ord = max([v[0] for v in orig.values()] or [0])
     fails = []
     for n in sorted(set(orig) | set(ours)):
         if n not in ours:
             fails.append('missing export %s' % n)
         elif n not in orig:
-            fails.append('extra export %s' % n)
+            if n not in allowed or ours[n][0] <= max_ord or not ours[n][2]:
+                fails.append('extra export %s' % n)
         elif orig[n][0] != ours[n][0]:
             fails.append('ordinal of %s: original %d, ours %d' % (n, orig[n][0], ours[n][0]))
         elif orig[n][2] != ours[n][2]:

@@ -14,7 +14,7 @@ namespace mod
     enum FovMode { kFovVanilla = 0, kFovHorPlus = 1 };
     enum UiFilter { kFilterLinear = 0, kFilterPoint = 1 };
 
-    enum { kMinWidth = 640, kMinHeight = 480, kMaxWidth = 7680, kMaxHeight = 4320 };
+    enum { kMinWidth = 640, kMinHeight = 480, kMaxWidth = 7680, kMaxHeight = 4320, kMaxAntiAliasing = 16 };
 
     struct DisplayConfig
     {
@@ -26,7 +26,7 @@ namespace mod
         int loadingW, loadingH;     // LoadingLayoutSize: what the loading screens are laid out for
         int uiFilter;               // UiFilter (only when the UI is scaled)
         int fovMode;                // FovMode
-        int antiAliasing;           // reserved (not implemented: waits for the Kernel reconstruction)
+        int antiAliasing;           // MSAA samples: 0 = off, 2..16 (needs our Kernel.dll: SetMultiSampling)
         unsigned warnings;          // 1 << key index: the value was invalid (default kept) or clamped
     };
 

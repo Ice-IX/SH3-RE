@@ -1,0 +1,53 @@
+r"""Tests of the multisample antialiasing of OUR rebuilt Kernel.dll (Kernel/MultiSample.cpp,
+docs/dll-rebuild/KERNEL_ASSESSMENT.md section 11).
+
+Usage: python run_ms_tests.py [--out DIR] [--dll KERNEL_DLL]
+
+Builds Kernel.dll from source with re/tools/build_kernel.py into OUT\dll (or takes --dll, a DLL of OURS),
+copies the toolchain's msvcr71.dll next to it, compiles test_ms_select.cpp (the pure decisions of
+Kernel/MultiSampleCalc.h, and the SetMultiSampling / GetMultiSampling exports resolved with GetProcAddress
+without a device) and runs it there.  No window and no Direct3D device are created; the original DLL is not
+used.  Exit status 0 = passed.
+"""
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import run_tests  # noqa: E402  (K7's runner: compiler environment, msvcr71 location, TOOLS)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--out', default=os.path.join(HERE, 'build_ms'))
+    ap.add_argument('--dll', help='a Kernel.dll of OURS; default: build one')
+    a = ap.parse_args(argv)
+    out = os.path.abspath(a.out)
+    os.makedirs(out, exist_ok=True)
+    if a.dll:
+        dll = os.path.abspath(a.dll)
+    else:
+        bdir = os.path.join(out, 'dll')
+        env = dict(os.environ)
+        env.setdefault('SH3MATCH_TMP', os.path.join(out, 'tmp'))
+        r = subprocess.run([sys.executable, os.path.join(run_tests.TOOLS, 'build_kernel.py'), bdir, '--jobs', '2'],
+                           capture_output=True, text=True, env=env)
+        if r.returncode:
+            raise SystemExit('build_kernel.py failed (rc %d)\n%s' % (r.returncode, (r.stdout + r.stderr)[-2000:]))
+        dll = os.path.join(bdir, 'Kernel.dll')
+    ddir = os.path.dirname(dll)
+    shutil.copyfile(run_tests.MSVCR71, os.path.join(ddir, 'msvcr71.dll'))
+    objdir = os.path.join(out, 'obj')
+    os.makedirs(objdir, exist_ok=True)
+    exe = os.path.join(out, 'test_ms_select.exe')
+    run_tests.compile_exe(os.path.join(HERE, 'test_ms_select.cpp'), exe, objdir, [])
+    r = subprocess.run([exe, dll], capture_output=True, text=True, cwd=ddir)
+    print(r.stdout.strip() or r.stderr.strip())
+    return 0 if r.returncode == 0 and 'checks, 0 failed' in r.stdout else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

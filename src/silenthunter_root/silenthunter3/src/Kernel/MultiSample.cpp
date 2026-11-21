@@ -19,6 +19,9 @@
 // whole-program inline budget) and no Kernel.h (the exported classes' inline members would be emitted).
 // The /GL TUs reach it through the KERNEL_MSAA hooks of KernelImpl_D3D.h, each behind a test of MsRequest or
 // MsActive, so with no request (sh3.exe without AntiAliasing, every other client) no hook calls anything.
+// To keep the budget, the original's SetAntiAliasing is compiled here too (below), and nothing but the
+// LTCG-internal state the hooks need is referenced from here (not bInScene: a reference from a native
+// object changes LTCG's code for InitRenderStates, which stores it).
 #include <windows.h>
 #include <d3d9.h>
 #include <stdio.h>
@@ -189,7 +192,9 @@ static unsigned int CalibrationCount(int w, int h)
 // ------------------------------------------------------------------------------- the main target
 static void Log(const char *what, int n, int detail)
 {
-    char text[200];
+    // (static, not a local buffer: a /GS-protected function here would pull the CRT's security cookie in
+    // earlier and move the .data layout of the LTCG objects behind it)
+    static char text[200];
     sprintf(text, "Kernel multisampling: %s (requested %d, samples %d, quality %d, query scale %d, %d)", what,
             MsRequest, n, MsQuality, MsScale, detail);
     Message(text);
@@ -327,63 +332,50 @@ extern "C" void MS_Close(void)
     MsStatus = MsRequest ? KERNEL_MS_PENDING : KERNEL_MS_OFF;
 }
 
+// ------------------------------------------------------------------------------- SetAntiAliasing
+// OTLENG_dx.CPP's SetAntiAliasing (KERNEL 0x10010b30; exported, called by no game image), compiled here
+// in the functional build, statement for statement (OTLENG_dx.CPP has it under #ifndef KERNEL_MSAA, and its
+// AntiAlias is then not static).  Moving it out of the LTCG link takes its IL out: the link sits on its
+// whole-program inline budget, and the hooks' IL alone would make 15 functions in five TUs inline less
+// (KERNEL_ASSESSMENT.md section 11).  The swap-chain multisampling it selects is the original's
+// (Init3DEngine: DISCARD, no lockable back buffer); SetMultiSampling does not use it.
+extern D3DMULTISAMPLE_TYPE AntiAlias;   // OTLENG_dx.CPP 0x100775a8 (read by Init3DEngine)
+
+__declspec(dllexport) int SetAntiAliasing(unsigned char samples, bool windowed)
+{
+    AntiAlias = D3DMULTISAMPLE_NONE;
+    if (samples) {
+        if (samples > 16)
+            samples = 16;
+        IDirect3D9 *d3d = Direct3DCreate9(D3D_SDK_VERSION);
+        if (!d3d)
+            return 0;
+        D3DDISPLAYMODE mode;
+        d3d->GetAdapterDisplayMode(0, &mode);
+        while (samples) {
+            if (d3d->CheckDeviceMultiSampleType(0, D3DDEVTYPE_HAL, mode.Format, !windowed,
+                                                (D3DMULTISAMPLE_TYPE)samples, 0) == D3D_OK)
+                break;
+            samples--;
+        }
+        AntiAlias = (D3DMULTISAMPLE_TYPE)samples;
+        d3d->Release();
+    }
+    return samples;
+}
+
 // ------------------------------------------------------------------------------- GrabScreen
-// TEXMGR_dx.CPP's GrabScreen (KERNEL 0x1001bc20; sTexture::Load and sTexture::Update call it for the
-// DataFormat 3 screen copies, e.g. sh3.exe's "SunBackBuffer"), compiled here in the functional build
-// (TEXMGR_dx.CPP has it under #ifndef KERNEL_MSAA): the same statements, plus the source: without a
-// texture target it is the multisampled target when one is active (AddRef'ed like GetBackBuffer's surface,
-// which the end releases).  Copying a same-size rectangle out of a multisampled render target into the
-// non-multisampled texture surface is a resolve (StretchRect, D3DTEXF_NONE).
-#ifdef MSX_GRAB_LTCG
+// GrabScreen (TEXMGR_dx.CPP; sTexture::Load and sTexture::Update call it for the DataFormat 3 screen
+// copies, e.g. sh3.exe's "SunBackBuffer") without a texture target: the source is the multisampled target
+// (AddRef'ed like GetBackBuffer's surface, which GrabScreen releases).  Copying a same-size rectangle out
+// of a multisampled render target into the non-multisampled texture surface is a resolve (StretchRect,
+// D3DTEXF_NONE).
 extern "C" IDirect3DSurface9 *MS_MainTarget(void)
 {
     if (MsTarget)
         MsTarget->AddRef();
     return MsTarget;
 }
-#else
-void GrabScreen(IDirect3DSurface9 *dst, int dx, int dy, int x, int y, int w, int h)
-{
-    IDirect3DSurface9 *src = 0;
-    if (pRenderTargetSurface)
-        src = pRenderTargetSurface;
-    else if (MsActive) {
-        src = MsTarget;
-        src->AddRef();
-    } else
-        pD3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &src);
-    D3DSURFACE_DESC sd;
-    src->GetDesc(&sd);
-    if (x + w > 0 && y + h > 0 && x < (int)sd.Width && y < (int)sd.Height) {
-        if (x < 0) {
-            w = x + w;
-            x = 0;
-        }
-        if (y < 0) {
-            h = y + h;
-            y = 0;
-        }
-        if (x + w > (int)sd.Width)
-            w = sd.Width - x;
-        if (y + h > (int)sd.Height)
-            h = sd.Height - y;
-        D3DSURFACE_DESC dd;
-        dst->GetDesc(&dd);
-        RECT sr, dr;
-        sr.left = x;
-        sr.top = sd.Height - y - h;
-        sr.right = x + w;
-        sr.bottom = sd.Height - y;
-        dr.left = dx;
-        dr.top = dd.Height - dy - h;
-        dr.right = dx + w;
-        dr.bottom = dd.Height - dy;
-        pD3DDevice->StretchRect(src, &sr, dst, &dr, D3DTEXF_NONE);
-    }
-    if (!pRenderTargetSurface)
-        src->Release();
-}
-#endif
 
 // Occlusion queries: which were begun on the multisampled target
 enum { kQuerySlots = 32 };

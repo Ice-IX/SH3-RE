@@ -67,7 +67,9 @@ class KernelLoad(unittest.TestCase):
         self.assertTrue(self.res.get('ok'), self._out())
 
     def test_exports(self):
-        self.assertEqual(self.res.get('exports'), [637, 637], self._out())
+        import check_dll    # the original's 637 + the deliberate additions (ALLOWED_NEW_EXPORTS: MSAA)
+        self.assertEqual(self.res.get('exports'), [637, 637 + len(check_dll.ALLOWED_NEW_EXPORTS['kernel'])],
+                         self._out())
         self.assertEqual(self.res.get('probed'), 637, self._out())
         self.assertEqual(self.res.get('export_failures'), [], self._out())
 

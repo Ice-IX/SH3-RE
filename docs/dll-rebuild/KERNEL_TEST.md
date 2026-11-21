@@ -10,7 +10,10 @@ risking your installation.
 texture manager's stage slots through a pointer instead of in place (an access violation inside our
 Kernel.dll before the first frame). It is fixed, the verification tools now also compare every memory read
 (the check that would have caught it), and every function was re-verified that way (KERNEL_ASSESSMENT.md
-section 10). Use **build 3** or later.
+section 10). Use **build 3** or later. Build 3 was tested in the game and works. Since 2026-11-21 the
+build also offers **multisample antialiasing** for the modernization sh3.exe
+(`build\kernel_msaa1`, [section 6](#6-antialiasing-msaa-checklist)). Without a request from sh3.exe it
+behaves like build 3.
 
 ## 1. Build it
 
@@ -93,3 +96,48 @@ For a **crash**:
    "Create dump file". Send the `.dmp` file together with our `Kernel.map` from `build\kernel_build3`
    (the map turns the offset into a function name).
 3. Also attach the build's `check.json` and the git commit you built from.
+
+## 6. Antialiasing (MSAA) checklist
+
+Use a test copy with **both** of these files, plus the shipped `communitypatches.ini`
+(`AntiAliasing=4`):
+
+* our `Kernel.dll` from `build\kernel_msaa1`;
+* our modernization `sh3.exe` from `build\cp_mod_msaa1` (MOD + community patches, for GWX).
+
+How it works and where it stops working: [../modernization/RESOLUTION.md](../modernization/RESOLUTION.md)
+section 7a. After each start, read `SH3Modernization.log` in the game folder. Two lines matter:
+`AntiAliasing=4: 4 samples requested`, then, after the first menu frame,
+`AntiAliasing: N x multisampling active`.
+
+1. **Log and look.** Main menu, then a career start. The log shows the count in use. In the 3D views, the
+   edges of the ship hulls, masts and the horizon line are smooth, not stair-stepped. Compare with
+   `AntiAliasing=0`, which must look exactly like build 3 / the original Kernel.dll.
+2. **Menus and interface.** Every page, the loading screen, the navigation map, the crew pages: nothing is
+   missing, shifted, black or flickering. The interface looks as it did before.
+3. **3D views.** The bridge, the external camera, the free camera, the interior (the station screens are
+   render targets: they must still appear), the event camera window and the museum.
+4. **Periscope, UZO, binoculars, deck gun.** The picture inside the scope masks; every zoom step; the
+   reticle still matches the picture.
+5. **Water and effects.** The water surface and its reflections. Rain or spray with the water-droplet
+   post effect: that picture is not antialiased, but it must appear. The sun glare at sunrise and sunset:
+   its brightness must look as with `AntiAliasing=0`, not much brighter.
+6. **Screenshots.** F11 in a menu and in a 3D view: the `.bmp` shows the frame shown on the screen
+   (antialiased), with no black or garbled picture. Also Shift+F11, the sequence capture, for a few
+   seconds.
+7. **Alt-tab and focus.** Do it in each window mode: `WindowMode=Borderless`, `Fullscreen` (the device is
+   lost and reset there: returning to the game must show the picture again, still smooth) and `Windowed`.
+   Also minimize and restore.
+8. **Vertical sync.** With main.cfg `[VIDEO] Synchronized=Yes`, the start resets the device once. The
+   log must still say `active`.
+9. **Counts.** `AntiAliasing=2` and `8`. Also `16`: most cards do not offer 16, so the log names the
+   lower count used and the game runs. With `AntiAliasing=1` or a word, the log reports an invalid value
+   and 4 is used.
+10. **A card without the count.** On a weak or old GPU, an integrated GPU, or a remote desktop, the log
+    shows a lower count or `off (requested N)`, and the game runs without antialiasing.
+11. **The original Kernel.dll** with the same sh3.exe: the log says
+    `unavailable with this Kernel.dll` and the game runs as before.
+12. **Frame rate** at your normal resolution, with `0`, `4` and `8`.
+13. **Quit** from the main menu: the game closes normally, with no error message or hang.
+
+Report a problem as in section 5, and add the `AntiAliasing` lines of the log.

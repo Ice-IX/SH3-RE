@@ -129,7 +129,10 @@ SILENT = {'@__security_check_cookie@4', '__chkstk'}      # not recorded in the c
 # stdcall argument bytes of imports a stub may meet (other non-CRT imports: unsupported -> fault)
 IMPORT_POP = {'kernel32.dll!GetTickCount': 0, 'kernel32.dll!QueryPerformanceCounter': 4,
               'kernel32.dll!QueryPerformanceFrequency': 4, 'kernel32.dll!Sleep': 4,
-              'kernel32.dll!OutputDebugStringA': 4, 'd3d9.dll!Direct3DCreate9': 4}
+              'kernel32.dll!OutputDebugStringA': 4, 'd3d9.dll!Direct3DCreate9': 4,
+              # PresentFrame (rectangles, the device-lost message loop)
+              'user32.dll!SetRect': 20, 'user32.dll!GetClientRect': 8, 'user32.dll!GetMessageA': 16,
+              'user32.dll!TranslateMessage': 4, 'user32.dll!DispatchMessageA': 4}
 
 
 # --------------------------------------------------------------------------- decorated names
@@ -512,11 +515,17 @@ def cdecl_count(uc, ret_addr):
 # A value unknown at hook time (the page was mapped by that very access) matches anything.
 # EMUCHECK_READS=0 turns the check off.
 READS = os.environ.get('EMUCHECK_READS', '1') != '0'
+# NEW-ONLY DATA (--new-only-data / EMUCHECK_NEW_ONLY_DATA, comma-separated names of OUR map): data that
+# exists only in the new image by design (e.g. the KERNEL_MSAA switches _MsRequest / _MsActive of the
+# functional Kernel.dll, read by its hooks before they do anything).  A read of such a datum by the new side
+# is not compared when the value read is 0 (the switch is off, as in every generated case); it is counted
+# in the summary line.  Any other value, and every other read, is compared as above.
+NEW_ONLY_DATA = set(n for n in os.environ.get('EMUCHECK_NEW_ONLY_DATA', '').split(',') if n)
 READ_PCS = True     # the reading instruction of each recorded read (read_entries, diagnostics)
 MAX_READS = 1 << 17
 READ_SKIP = [(RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE), (INTR_BASE, INTR_BASE + 0x10000),
              (IMP_BASE, IMP_BASE + IMP_SIZE)]
-READSTATS = {'located': 0, 'width': 0, 'const_soft': 0, 'overflow': 0}
+READSTATS = {'located': 0, 'width': 0, 'const_soft': 0, 'overflow': 0, 'new_only': 0}
 SCN_WRITE = 0x80000000
 
 
@@ -646,6 +655,11 @@ def read_entries(t, side, rec):
         # outside the images both sides start from the same bytes: raw values (a random dword that
         # happens to look like an image address must not be translated)
         vk = read_value_key(t, side, n, v) if side.in_image(a) else v
+        if NEW_ONLY_DATA and side is t.new and side.in_image(a) and v == 0:
+            names, d = side.pe.containing(a)
+            if names & NEW_ONLY_DATA and 0 <= d and d + n <= 4:
+                READSTATS['new_only'] += 1
+                continue
         if side.in_image(a):
             if a in iat:
                 loc[(('iat', iat[a]), n)] = None
@@ -704,8 +718,12 @@ def read_summary(stats=None):
     s = READSTATS if stats is None else stats
     if not READS:
         return 'reads NOT compared'
-    return 'reads compared: %d located, %d width-tolerated, %d plain constants one side only' % (
+    text = 'reads compared: %d located, %d width-tolerated, %d plain constants one side only' % (
         s['located'], s['width'], s['const_soft'])
+    if NEW_ONLY_DATA:
+        text += ', %d zero reads of new-only data (%s) not compared' % (s.get('new_only', 0),
+                                                                         ','.join(sorted(NEW_ONLY_DATA)))
+    return text
 
 
 def compare_reads(t, ra, rb, stats=None):
@@ -1054,7 +1072,11 @@ def main(argv):
     ap.add_argument('--show', type=int, default=3)
     ap.add_argument('--record', action='store_true')
     ap.add_argument('--json')
+    ap.add_argument('--new-only-data', default='',
+                    help='NAME[,NAME]: our data that has no original counterpart; zero reads of it by the new '
+                         'side are not compared (see NEW_ONLY_DATA)')
     a = ap.parse_args(argv)
+    NEW_ONLY_DATA.update(n for n in a.new_only_data.split(',') if n)
     orig = a.original
     if not orig:
         import build_kernel

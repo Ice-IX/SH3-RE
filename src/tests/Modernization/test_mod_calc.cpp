@@ -59,7 +59,7 @@ static void TestParse()
     ParseDisplayConfig(c, true, none);
     CHECK(c.width == 1920 && c.height == 1080 && c.windowMode == kWindowBorderless && c.refreshRate == 0);
     CHECK(c.scaleMode == kScaleStretch && c.layoutW == 1920 && c.layoutH == 1080 && c.loadingW == 1024 &&
-          c.loadingH == 768 && c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 0);
+          c.loadingH == 768 && c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 4);
     CHECK(c.warnings == 0);
     DisplayConfig g;
     SetGwxDefaults(g);
@@ -79,12 +79,24 @@ static void TestParse()
     CHECK(c.width == kMinWidth && c.height == kMaxHeight);
     CHECK(c.windowMode == kWindowBorderless && c.refreshRate == 0 && c.scaleMode == kScaleStretch);
     CHECK(c.layoutW == 1920 && c.layoutH == 1080 && c.loadingW == kMinWidth && c.loadingH == kMinHeight);
-    CHECK(c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 0);
+    CHECK(c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 4);
     CHECK(c.warnings == (1u << kDisplayKeys) - 1);
     Parse(c, "abc", "", 0, "5000", 0, 0, 0, 0, "Wide", "17");
-    CHECK(c.width == 1920 && c.height == 1080 && c.refreshRate == 1000 && c.antiAliasing == 0);
+    CHECK(c.width == 1920 && c.height == 1080 && c.refreshRate == 1000 && c.antiAliasing == 4);
     CHECK(c.warnings == ((1u << kKeyWidth) | (1u << kKeyHeight) | (1u << kKeyRefreshRate) | (1u << kKeyFOVMode) |
                          (1u << kKeyAntiAliasing)));
+    // AntiAliasing: 0 (off) or 2..16 samples; 1, negative and other values keep the GWX default (4)
+    static const char* aaOk[] = { "0", "2", "4", "8", "16", "6 ; any count, Kernel takes the highest offered" };
+    static const int aaVal[] = { 0, 2, 4, 8, 16, 6 };
+    for (int i = 0; i < 6; i++) {
+        Parse(c, 0, 0, 0, 0, 0, 0, 0, 0, 0, aaOk[i]);
+        CHECK(c.antiAliasing == aaVal[i] && c.warnings == 0);
+    }
+    static const char* aaBad[] = { "1", "-2", "17", "x4", "" };
+    for (int i = 0; i < 5; i++) {
+        Parse(c, 0, 0, 0, 0, 0, 0, 0, 0, 0, aaBad[i]);
+        CHECK(c.antiAliasing == 4 && c.warnings == (1u << kKeyAntiAliasing));
+    }
     int w, h;
     CHECK(ParseSize("1920,1080", w, h) && w == 1920 && h == 1080);
     CHECK(ParseSize(" 1024 x 768 ", w, h) && w == 1024 && h == 768);

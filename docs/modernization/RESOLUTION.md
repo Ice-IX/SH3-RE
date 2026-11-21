@@ -46,7 +46,7 @@ main.cfg is not changed by this build. Its own `FullScreen` key still decides th
 | `LoadingLayoutSize` | `W,H` | `1024,768` | `1024,768` | The size the loading screens (`data\Menu\Loading` pictures, the route and end-zone points of the missions' `media.cfg`) were made for. GWX and most mods still have 1024 x 768 loading screens; a mod with full-resolution loading screens sets its own size. |
 | `UIFilter` | `Linear`, `Point` | `Linear` | `Linear` | How the scaled interface is sampled: `Linear` smooth (bilinear), `Point` sharp, blocky pixels. Only used when the interface is scaled. |
 | `FOVMode` | `Vanilla`, `HorPlus` | `Vanilla` | `Vanilla` | `HorPlus` widens the horizontal field of view of the **free, full-screen** cameras on screens wider than `UILayoutSize`, so the vertical view stays. It never changes the periscopes, UZO, binoculars or any other view with a reticle (see 6). |
-| `AntiAliasing` | `0` | `0` | `0` | Reserved. Not implemented yet (see 7). |
+| `AntiAliasing` | `0`, or `2` .. `16` | `4` | `0` | Multisample antialiasing (MSAA): smooth polygon edges. `0` = off. Otherwise this is the number of samples per pixel (2, 4 and 8 are usual). The game uses the highest count your graphics card offers up to this value. **Needs the Kernel.dll built by this project** (see 7a). With the original or GWX's Kernel.dll, the game runs without antialiasing and says so in the log. |
 
 Invalid values keep the shipped (GWX) value; out-of-range numbers are clamped; both are written into the
 log.
@@ -118,8 +118,11 @@ the scopes, 95 on the gun sight, 72 for the free cameras) are used as GWX define
   (bicubic, or fonts made for the size) yet. GWX's 1080p interface looks much better at 1440p and 4K
   than the stock one. With `Linear`, a texture that packs its pictures edge to edge (some interface
   bitmaps) can show a faint seam of the neighbouring picture at the edges; `UIFilter=Point` avoids it.
-* **Antialiasing** is not available yet. Real multisampling needs changes inside Kernel.dll (its frame
-  presentation and its screenshot read-back); it waits for the Kernel reconstruction.
+* **Antialiasing** (see 7a) does not smooth everything. It does not apply to the render-to-texture
+  pictures: the post effects (water droplets on the lens, blur), the reflections and the interior
+  screens. While the post effect is active, the 3D picture itself is drawn into such a texture. Edges
+  cut out of textures by transparency (foliage, rigging, railings, masks) stay jagged: MSAA only smooths
+  polygon edges.
 * **Plugins** that draw on the screen or read the mouse themselves are not rebuilt and still work in
   screen pixels: the menu editor (`MenuEdit`), CameraBehavior's axis display (a debug aid), the eye
   movement of the crew faces that follows the mouse (LipsSync), and possibly the radar screen of
@@ -129,6 +132,23 @@ the scopes, 95 on the gun sight, 72 for the free cameras) are used as GWX define
 * In `Fit` mode the part of a full-screen 3D view that lies in the bars has no interface over it.
 * Mods that patch `sh3.exe` by file offset do not apply to a rebuilt exe.
 * The sequence capture (`sh3.exe /800` etc.) ignores `[Display]`.
+
+## 7a. Antialiasing (MSAA)
+
+1. Build our Kernel.dll: `python re\tools\build_kernel.py build\kernel_msaa1`
+   ([../dll-rebuild/KERNEL_TEST.md](../dll-rebuild/KERNEL_TEST.md) explains the build and the installation).
+2. Copy its `Kernel.dll` (and the toolchain's `msvcr71.dll`, if the game folder lacks it) into the copy
+   of your game folder, together with the modernization `sh3.exe` and `communitypatches.ini`.
+3. Set `AntiAliasing=4` (the shipped value). Use `2` for slow cards, `8` for fast ones, `0` to turn it off.
+
+The log (`SH3Modernization.log`) shows the request and then the count in use, for example
+`AntiAliasing: 4 x multisampling active (requested 4, ...)`. If the card offers fewer samples, the next
+lower count is used. If it offers none for the screen format, the log says `off`. With the original
+Kernel.dll the log says `unavailable with this Kernel.dll`.
+
+**Cost.** MSAA costs graphics memory (at 1920 x 1080 with 4x, about 66 MB) and fill rate. At 4K, or with
+8x and more, expect a lower frame rate on older cards. It works the same in every window mode, and
+screenshots (F11) are antialiased too.
 
 ## 8. What to test (first play)
 
@@ -146,3 +166,5 @@ the scopes, 95 on the gun sight, 72 for the free cameras) are used as GWX define
 7. `Borderless` with a size other than the desktop's: the display switches to it at start; after
    alt-tab the display stays at the game's size (other windows appear at that size) and returning
    to the game shows it at once; after quitting the desktop resolution is back.
+8. Antialiasing with our Kernel.dll: the checklist in
+   [../dll-rebuild/KERNEL_TEST.md](../dll-rebuild/KERNEL_TEST.md#6-antialiasing-msaa-checklist).
