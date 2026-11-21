@@ -326,9 +326,9 @@ CCellGrid::CCellGrid(sObject *obj, float cell)
             float y = b[(*k)[1] * 3 + 1];
             float z = b[(*k)[2] * 3 + 2];
             float p[3];
-            p[0] = x * c->local.m[0][0] + y * c->local.m[0][1] + z * c->local.m[0][2] + c->local.t[0];
-            p[1] = x * c->local.m[1][0] + y * c->local.m[1][1] + z * c->local.m[1][2] + c->local.t[1];
-            p[2] = x * c->local.m[2][0] + y * c->local.m[2][1] + z * c->local.m[2][2] + c->local.t[2];
+            p[0] = ((x * c->local.m[0][0] + y * c->local.m[0][1]) + z * c->local.m[0][2]) + c->local.t[0];
+            p[1] = ((x * c->local.m[1][0] + y * c->local.m[1][1]) + z * c->local.m[1][2]) + c->local.t[1];
+            p[2] = (y * c->local.m[2][1] + z * c->local.m[2][2]) + x * c->local.m[2][0] + c->local.t[2];
             GrowBox(&m_vMin.x, p);
         }
         n++;
@@ -363,7 +363,7 @@ CCellGrid::CCellGrid(sObject *obj, float cell)
                 e[m_nFaces].m_pObj = c;
                 int i = m_nFaces++;
                 if (m_nFaces >= max) {
-                    WriteLog("Error when constructing static collisionable model for %s. Array overflow\n");
+                    WriteLog("Error when constructing static collisionable model for %s. Array overflow\n", obj->name);
                     goto done;
                 }
                 if (first)

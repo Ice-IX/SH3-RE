@@ -1,0 +1,120 @@
+{
+ "10001070": {
+  "evidence": [
+   "review 2026-11-21 P3: the same three row sums; the stores in another order, all loads before any store",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: generic mixed / floats 2 x 400; all runs 0 different"
+  ],
+  "symbol": "?TransformPoint@@YAXAAY02MAAUTransform3D@@0@Z"
+ },
+ "100012f0": {
+  "evidence": [
+   "review 2026-11-21 P3: our call to TransformPoint relies on cl knowing the callee keeps edx (same TU); with the callee run for real both sides agree",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: gen_el_action (target / object null, started 0 / 1, delay, the 0.2 rise test; Clone null) 2 x 300 + 200 with TransformPoint followed; 6/6 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?Action@EffectLauncher@@UAEXM@Z"
+ },
+ "10001420": {
+  "evidence": [
+   "review 2026-11-21 P3: the vptr / member stores in another order after the base ctor",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases + EngAlloc failing; all runs 0 different"
+  ],
+  "symbol": "?CreateInstance@EffectLauncherClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+ },
+ "10001a20": {
+  "evidence": [
+   "review 2026-11-21 P3: report misbinding (the annotation is logic_error::what): the original bytes are our what's (add ecx, 0xc; jmp [__imp_c_str]), referenced by the same three exception vftable slots"
+  ],
+  "symbol": "??1_Node@?$_Tree_nod@V?$_Tmap_traits@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAUsObject@@U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAUsObject@@@std@@@2@$0A@@std@@@std@@QAE@XZ"
+ },
+ "10001b70": {
+  "evidence": [
+   "review 2026-11-21 P3: FIXED (InteriorEffectsManager.cpp): ISoundCtl lacked the [14] Create virtual, so the sound controller's Play (slot 15, +0x3c) was called through slot 14 (+0x38, Create(name, reset)); the rest: loop alignment, a reload of this",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: gen_ctl_list (render-controller and controller chains 0..3, IsKindOf answers, parent null / set, mode 0..3, s_pPlaying 0 / set) 6 x 25 cases; all runs 0 different"
+  ],
+  "symbol": "?PlayEffect@InteriorEffectsManager@@UAE_NPAUsObject@@H@Z"
+ },
+ "100029a0": {
+  "evidence": [
+   "review 2026-11-21 P3: the original also stores the CInteriorTimers vptr before ~CTimers (dead store, ~CTimers sets its own); the map erase by name",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: gen_mgr_dtor (30 slots, 0..3 categories) 200 cases; all runs 0 different"
+  ],
+  "symbol": "??1InteriorEffectsManager@@UAE@XZ"
+ },
+ "10003410": {
+  "evidence": [
+   "review 2026-11-21 P3: the vptr store after vs before the CTimers ctor call",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+  ],
+  "symbol": "??0InteriorEffectsManager@@QAE@PAPAUsRuntimeInstance@@I@Z"
+ },
+ "10003540": {
+  "evidence": [
+   "review 2026-11-21 P3: as the constructor; the copy copies only TotalToPlay (original behaviour)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+  ],
+  "symbol": "??0InteriorEffectsManager@@QAE@AAV0@@Z"
+ },
+ "10003730": {
+  "evidence": [
+   "review 2026-11-21 P3: the owner's vptr load hoisted; same calls",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made owner / manager, FindByID found / null, owner getter null, 230 cases; 2/2 jcc; all runs 0 different"
+  ],
+  "symbol": "?Execute@PlayRandomEffectsAction@@UAE_NPAXPAD@Z"
+ },
+ "10003a90": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation, the parent walk rotated (same result: the first class-9 ancestor or the submarine)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: gen_proxy (target / owner null, done flag, submarine and parent chain, the two statics 0 / set, FindCtl / Create failing) 4 x 150 + 2 x 60 cases; all runs 0 different"
+  ],
+  "symbol": "?Action@CInteriorSMProxy@@UAEXM@Z"
+ },
+ "10003c50": {
+  "evidence": [
+   "review 2026-11-21 P3: the same compare (value >= hull ratio); null path clears al vs eax (bool)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: hand-made damage state, args null / numbers, 2 x 2 x 100 cases; all runs 0 different"
+  ],
+  "symbol": "?Execute@HullIntegrity@@UAE_NPAXPAD@Z"
+ },
+ "10003cd0": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation, label placement",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: as HullIntegrity, 4 x 100 cases; all runs 0 different"
+  ],
+  "symbol": "?Execute@HasFloodIn@@UAE_NPAXPAD@Z"
+ },
+ "10003d30": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation, label placement",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: as HullIntegrity, 4 x 100 cases; all runs 0 different"
+  ],
+  "symbol": "?Execute@HasDamageOn@@UAE_NPAXPAD@Z"
+ },
+ "10003db0": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation; calls slot +0x44 (HasDamageOn) like the original: NoFloodIn tests the damage, an original bug kept",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: as HullIntegrity, 4 x 100 cases; all runs 0 different"
+  ],
+  "symbol": "?Execute@NoFloodIn@@UAE_NPAXPAD@Z"
+ },
+ "10003e70": {
+  "evidence": [
+   "review 2026-11-21 P3: one register",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: as HullIntegrity + FindByID null, 4 x 100 + 60 cases; all runs 0 different"
+  ],
+  "symbol": "?Execute@PlayLightEffect@@UAE_NPAXPAD@Z"
+ },
+ "10004480": {
+  "evidence": [
+   "review 2026-11-21 P3: the null-sets branch laid out first; the same allocation, ??_H with the folded SLightStep / SLightSet ctor, element copies",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: gen_lecopy (0..4 sets, null) 200 + EngAlloc failing 40; all runs 0 different"
+  ],
+  "symbol": "??0CLightEffect@@QAE@AAV0@@Z"
+ },
+ "10004e20": {
+  "evidence": [
+   "review 2026-11-21 P3: the two 0.5 stores in another order, vptr store order",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases + EngAlloc failing; all runs 0 different"
+  ],
+  "symbol": "?CreateInstance@RuntimeClass@?$TRuntime@VCTextureChanger@@$0HBEMKHKB@UsRenderController@@VCRuntimeProps@@@@UAEPAUsRuntimeInstance@@PAPAU3@II@Z"
+ }
+}

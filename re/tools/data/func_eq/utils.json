@@ -1,0 +1,106 @@
+{
+ "10001090": {
+  "evidence": [
+   "review 2026-11-21 P3: register choice of the two hoisted members (m_pData / m_nSize, commutative add)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: hand-made CDatRead (data with / without NUL, cur in range, max 0..30) 400 cases + generic 200; 5/6 jcc both ways, the 6th (count above max at the end test) unreachable; all runs 0 different"
+  ],
+  "symbol": "?ReadString@CDatRead@@UAEIPADI@Z"
+ },
+ "10001990": {
+  "evidence": [
+   "review 2026-11-21 P3: a zero constant in ebx vs eax, the string push scheduled before the member stores",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: fopen succeeding / failing, 50 cases each; the jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?Init@GameplaySettings@@QAEXXZ"
+ },
+ "10001ac0": {
+  "evidence": [
+   "review 2026-11-21 P3: sh3match pairing artefact: the same instructions (add ecx, 0xc; jmp [__imp_c_str])"
+  ],
+  "symbol": "?what@logic_error@std@@UBEPBDXZ"
+ },
+ "10002d20": {
+  "evidence": [
+   "review 2026-11-21 P3: statics unnamed in the original, paired from SetLanguage's operands; same code",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: each slot set, which 0..4, 150 cases; 3/3 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?GetLanguage@@YAHH@Z"
+ },
+ "10002d50": {
+  "evidence": [
+   "review 2026-11-21 P3: the s_nLanguage1 store scheduled before FindByID's argument pushes; same calls / order",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: reload flag x engine loader x FindByID null / set, 8 x 60 cases; 9/9 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?SetLanguage@@YAXHH@Z"
+ },
+ "10002ea0": {
+  "evidence": [
+   "review 2026-11-21 P3: returns the address of s_szVoicePath (unnamed in the original, paired)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 20 cases; all runs 0 different"
+  ],
+  "symbol": "?GetVoiceShortPath@@YAPADXZ"
+ },
+ "10002f30": {
+  "evidence": [
+   "review 2026-11-21 P3: the report binds ??1 to the ??_G address; the original ??_G inlines the dtor, ours calls the out-of-line ??1; compared ??_G on both sides with our ??1 followed",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: flag 0 / 1 / random, 3 x 100 cases; all runs 0 different"
+  ],
+  "symbol": "??1CLocalVars@@UAE@XZ"
+ },
+ "10003000": {
+  "evidence": [
+   "review 2026-11-21 P3: identical instructions (only data addresses differ before linking)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: WM_INITDIALOG / WM_COMMAND (ids 1, 2, 3, 0x10001) / other, 12 x 30 cases; all runs 0 different"
+  ],
+  "symbol": "?ReportDlgProc@@YGHPAUHWND__@@IIJ@Z"
+ },
+ "100032d0": {
+  "evidence": [
+   "review 2026-11-21 P3: register rotation, literal / static names, one sprintf argument push order (same arguments)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: LoadLibrary / GetProcAddress failing or not, MessageBox / DialogBox answers, 16 x 15 cases; the MAPI mail path only partly reached (review); all runs 0 different"
+  ],
+  "symbol": "?TopLevelFilter@@YGJPAU_EXCEPTION_POINTERS@@@Z"
+ },
+ "10003830": {
+  "evidence": [
+   "review 2026-11-21 P3: identical instructions (static placement only)",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: names of 0..63 characters or null, already set or not, 2 x 100 cases; 3/3 jcc both ways. A name of 64+ characters overflows s_szAppName on both sides (original bug, kept); all runs 0 different"
+  ],
+  "symbol": "?InitMiniDumper@@YA_NPBD@Z"
+ },
+ "10004150": {
+  "evidence": [
+   "review 2026-11-21 P3: len2 (d0^2+d1^2) vs (d1^2+d0^2) and the d.p sum: commutative swaps only, the same association",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: gen_seg (a quarter degenerate segments, dir null / set) 400 + generic 4 x 300; 4/4 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?GetDistance@utl@@YAMAAY02M000PAY02M@Z"
+ },
+ "10004290": {
+  "evidence": [
+   "review 2026-11-21 P3: FIXED (Geometry.cpp): the plane distance summed ((z p2 + y p1) + x p0) + w, the original ((x p0 + y p1) + z p2) + w: 3 of 100 cases differed at 24-bit; now statement-ordered. Rest: stack slots, the |dist| copy",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: gen_tri (real triangles, plane or null, every region; Normalize / ComputeFaceNormal as code) 400 + generic 2 x 500; 9/10 jcc both ways (region > 6 impossible); all runs 0 different"
+  ],
+  "symbol": "?GetDistance@utl@@YAMAAY02M00000PAUQuat@@@Z"
+ },
+ "10004850": {
+  "evidence": [
+   "review 2026-11-21 P3: FIXED (Geometry.cpp): 15 three-term dot products associated differently (old build: --fpx FAILs ~50 % of cases at 24-bit); DotOrd(i, j, k) gives the original order of each; the 2-term cross-axis sums are exact either way",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: gen_bb (rotations, a third with a parallel axis pair, boxes around touching distance; GetColumn as code) 500 + generic 200; 19/26 jcc both ways, 7 cross-axis early exits only fall through; all runs 0 different"
+  ],
+  "symbol": "?IntersectBBwithBB@utl@@YA_NAAUTransform3D@@AAY112M01@Z"
+ },
+ "100050d0": {
+  "evidence": [
+   "review 2026-11-21 P3: the same compares and (dz^2+dy^2)+dx^2; the original reloads out[2], ours keeps the loaded float",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: gen_sph (centre below / inside / above on each axis) 400; 7/7 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?IntersectSphereWithBB@utl@@YA_NAAY02MMAAY112M0@Z"
+ },
+ "100051a0": {
+  "evidence": [
+   "review 2026-11-21 P3: register choice and the unnamed s_x / s_y / s_z statics",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: gen_mesh (small meshes, empty, > 1024 vertices) 300, FaceOutside followed, statics paired; 9/9 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?IntersectSphereMesh@utl@@YA_NPAUsGeometry@@AAUQuat@@AAY02M2AAM@Z"
+ }
+}

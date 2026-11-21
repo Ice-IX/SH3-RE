@@ -266,7 +266,7 @@ void FacialExpression::Action(float dt)
         float *times = c->m_pTimes;
         if (c->m_fTime > times[4])
             m_bBlink = true;
-        else if (m_bBlink && !(c->m_fTime < times[1])) {
+        else if (m_bBlink && c->m_fTime < times[1]) {   // back before the eyes-open key (P1: was !(<), the original's jp)
             m_bBlink = false;
             ChangeSet(0);
         }

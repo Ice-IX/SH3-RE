@@ -396,7 +396,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
 static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, ParticleGenerator *g, float dt);
 struct BBox { float min[3], max[3]; };
 inline void VecAdd(float (&o)[3], float (&a)[3], float (&b)[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }
-inline void VecBlend(float (&a)[3], float (&b)[3], float k) { a[0] += (b[0] - a[0]) * k; a[1] += (b[1] - a[1]) * k; a[2] += (b[2] - a[2]) * k; }
+inline void VecBlend(float (&a)[3], float (&b)[3], float k) { a[0] += (b[0] - a[0]) * k; a[1] += (b[1] - a[1]) * k; a[2] += (b[2] - a[2]) * k; } inline float Len2P4(float (&v)[3]) { float s = v[2] * v[2] + v[0] * v[0]; s += v[1] * v[1]; return s; }   // P4: the original's (z^2 + x^2) + y^2 in the updaters' MOTIONALIGNED test (x87)
 
 // FUNCTION: PARTICLES 0x10008960
 void ParticleGenerator::Action(float dt)
@@ -771,7 +771,7 @@ static void UpdateBitmapParticle(BitmapParticleData *p, BitmapParticle *d, Parti
                 p->corner[j][0] = x;
                 p->corner[j][1] = y;
             }
-            if (d->m_Alignement == 1 && v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 1e-5f) {
+            if (d->m_Alignement == 1 && Len2P4(v) > 1e-5f) {
                 v[0] *= -1.0f;
                 v[1] *= -1.0f;
                 v[2] *= -1.0f;
@@ -921,7 +921,7 @@ static void UpdateObjectParticle(ObjectParticleData *p, ObjectParticle *d, Parti
         p->obj->world.t[0] = p->obj->local.t[0];
         p->obj->world.t[1] = p->obj->local.t[1];
         p->obj->world.t[2] = p->obj->local.t[2];
-        if (d->m_Alignement == 1 && v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 1e-5f) {
+        if (d->m_Alignement == 1 && Len2P4(v) > 1e-5f) {
             v[0] *= -1.0f;
             v[1] *= -1.0f;
             v[2] *= -1.0f;

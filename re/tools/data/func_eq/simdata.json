@@ -1,0 +1,142 @@
+{
+ "10003770": {
+  "evidence": [
+   "review 2026-11-21 P3: store order only",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+  ],
+  "symbol": "??0CObjDestroyClass@@QAE@XZ"
+ },
+ "10003950": {
+  "evidence": [
+   "review 2026-11-21 P3: store order only",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+  ],
+  "symbol": "??0CObjReach@@QAE@XZ"
+ },
+ "10003b00": {
+  "evidence": [
+   "review 2026-11-21 P3: store order only",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+  ],
+  "symbol": "??0CObjTonnage@@QAE@XZ"
+ },
+ "10004360": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation, literal names",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: fake CIniFile, 2 x 100 cases; all runs 0 different"
+  ],
+  "symbol": "?Load@CWaypointList@@UAEXPAXPAD@Z"
+ },
+ "10004b50": {
+  "evidence": [
+   "review 2026-11-21 P3: the original's extent includes the adjustor thunk; same code",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: flags 0..3, 4 x 30 cases; all runs 0 different"
+  ],
+  "symbol": "??_ECEvent@@UAEPAXI@Z"
+ },
+ "10008280": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission with 0..4 units / groups / random groups / ordnance, commander 0..3, Delete* as code that shrink the vector, 200 cases; 14/14 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?FilterMissionByDates@CMission@@QAEXJJ@Z"
+ },
+ "100083c0": {
+  "evidence": [
+   "review 2026-11-21 P3: the 259200.0 constant loaded by name, register / slot allocation",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: small mission (inner vectors), SubstractMinutesFromDateAndTime followed, 2 x 150 cases; all runs 0 different"
+  ],
+  "symbol": "?UpdateUnitsConfiguration@CMission@@QAEXXZ"
+ },
+ "1000a1b0": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation (ebp / esi swapped), a 4-byte frame shift",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: small objects, bump-allocator EngAlloc, 100 cases (most loops time out alike); review; all runs 0 different"
+  ],
+  "symbol": "?AddUnitsToGroupFromRandomEntry@CMission@@AAEHPAVCRandomUnitGroup@@PAVCRandomUnit@@PAVCUnitGroup@@JJPAVCUnitNamesList@@3_N4@Z"
+ },
+ "1000ac90": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation, the map iterator ++ call unnamed in the original",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: a real std::map of 0..5 entries, the iterator followed, 100 cases; 2/2 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?SaveDestroyedNames@CMission@@QAEXPAVCIniFile@@@Z"
+ },
+ "1000b000": {
+  "evidence": [
+   "review 2026-11-21 P3: the switch cases laid out in another order; the same calls per layer",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission with vectors (elements with type ids / ordnance types), fake CIniFile pops, layer 0..5, 200 cases, the \"EditorParams\" literal paired by --name (it follows a double, emucheck's content translation misses it); 50/50 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?SaveLayer@CMission@@UAEXPAXPADW4EEditedLayer@@@Z"
+ },
+ "1000e350": {
+  "evidence": [
+   "review 2026-11-21 P3: the rank tables at other addresses (contents equal), IsOrdnanceType's copy unnamed in the original",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: every type category, same / other type, names; 400 cases; 17/18 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?ComparePlatforms@@YAHPBX0@Z"
+ },
+ "10010980": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation, literal names",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: small-int objects, 100 + EngAlloc failing 30; all runs 0 different"
+  ],
+  "symbol": "??0CRandomUnitGroup@@QAE@PAV0@@Z"
+ },
+ "10010d40": {
+  "evidence": [
+   "review 2026-11-21 P3: register allocation",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: fake CIniFile (counts 2, strings), bump-allocator EngAlloc, CRandomUnit / ...Inst ctors followed, 100 cases; all runs 0 different"
+  ],
+  "symbol": "?Load@CRandomUnitGroup@@UAEXPAXPAD@Z"
+ },
+ "10013610": {
+  "evidence": [
+   "review 2026-11-21 P3: as ComparePlatforms",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: as ComparePlatforms, 400 cases; all runs 0 different"
+  ],
+  "symbol": "?CompareRosters@@YAHPBX0@Z"
+ },
+ "10014350": {
+  "evidence": [
+   "review 2026-11-21 P3: was a STUB; complete source, the 0 argument of I_CreateIDManager pushed before the inlined CDisplayNames zero stores (the original after): scheduling only; annotation now FUNCTION",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: a fake ID manager, 100 cases; all runs 0 different"
+  ],
+  "symbol": "??0CSimData@@QAE@XZ"
+ },
+ "100158a0": {
+  "evidence": [
+   "review 2026-11-21 P3: report binds TVector<CEquipment *>::operator= (an ICF twin) to TVector<void *>::operator=; register allocation",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made vectors 100 cases; all runs 0 different"
+  ],
+  "symbol": "??4?$TVector@PAVCEquipment@@@@QAEAAV0@ABV0@@Z"
+ },
+ "10015bf0": {
+  "evidence": [
+   "review 2026-11-21 P3: report misbinding (??_ECMissObjID): the annotation is ??4CCountry; compared with our ??4CCountry: register allocation",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made CCountry vectors 100 cases; all runs 0 different"
+  ],
+  "symbol": "??_ECMissObjID@@UAEPAXI@Z"
+ },
+ "100162a0": {
+  "evidence": [
+   "review 2026-11-21 P3: report misbinding (??_ECUnitNamesList): the annotation is ??4CMission; compared with ours: register / store order",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission-sized objects, 11 vectors, 40 cases; all runs 0 different"
+  ],
+  "symbol": "??_ECUnitNamesList@@UAEPAXI@Z"
+ },
+ "10016b50": {
+  "evidence": [
+   "review 2026-11-21 P3: report misbinding (??_ECEvent): the annotation is ??0CCountry(const&); compared with ours",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made CCountry vectors 100 cases; all runs 0 different"
+  ],
+  "symbol": "??_ECTrigTonnage@@UAEPAXI@Z"
+ },
+ "100188e0": {
+  "evidence": [
+   "review 2026-11-21 P3: the count converted from a stack copy vs directly; same x87 sequence",
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: 0..9 units around a leader, 2 x 300 cases; 7/7 jcc both ways; all runs 0 different"
+  ],
+  "symbol": "?ComputeCenterPoint@CUnitGroup@@QAEXAAVCEarthCoords@@AAN@Z"
+ }
+}

@@ -1,9 +1,16 @@
 {
  "10001280": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "review 2026-11-21 P2: the same name records ({0, Engine}, {1, EngineDmg}, {2, Siren}), FindSound per empty slot, the Trace for a missing one except the siren, HFindByID(0x2DD99997, 3, 1) and FindSubObjectByID(0x393F8A7E, 2); the index test reads the record's int in the original (mov eax, edx; cmp eax, 2) and its low byte in ours ((char)index != 2: the same for indices 0..2); scheduling. Evidence: snd_airplane.py, 60 variations x 2 precisions with FindSound returning stubs or NULL, slots preset or empty: all equal, 4 of 4 jcc both ways.",
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
   ],
   "symbol": "?Init@SdAirplane@@QAEXXZ"
+ },
+ "10002330": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ambient.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?Action@SdAmbient@@UAEXM@Z"
  },
  "10005c90": {
   "evidence": [
@@ -12,10 +19,16 @@
   ],
   "symbol": "?Action@SdShipCtl@@UAEXM@Z"
  },
+ "10006fe0": {
+  "evidence": [
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?Init@SdSubCtl@@QAEXXZ"
+ },
  "10007460": {
   "evidence": [
    "review 2026-11-21 P2: eax / ecx / edx rotations and one store placement (sh3sound.md); the same calls, arguments and stores. Evidence: snd_sub.py, 300 member / global variations x 2 precisions (target / init flag, depth bands, engine NULL / diesel / electric, hydro target with / without sound, the sky lookup returning a hand-made sky or NULL, raining / dry, environments 0..4, frame counter, surface and engine-change flags, the interior with creak timers / bands (a hand-made g_anSubDistances), the dive siren timer, RandomRange stubbed or returning lo / hi, dt), hand-made objects with real callee pops: all equal.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 200 runs, 200 cases, 200 equal, 0 different"
+   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 400 runs, 400 cases, 400 equal, 0 different"
   ],
   "symbol": "?Action@SdSubCtl@@UAEXM@Z"
  }

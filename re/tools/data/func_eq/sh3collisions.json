@@ -202,5 +202,17 @@
    "emucheck 2026-11-21: 272 cases (seed 1, P6 cases6.py: 17 hand-made runs x 53/24-bit), 272 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
   ],
   "symbol": "?RemoveObject@CCellGrid@@QAEXPAUsObject@@@Z"
+ },
+ "10013b00": {
+  "evidence": [
+   "emucheck 2026-11-21: 112 cases (seed 1, P6 cases6.py: 7 hand-made runs x 53/24-bit), 112 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Collide@CStaticObject@@UAEPAUsObject@@PAM0@Z"
+ },
+ "10013cd0": {
+  "evidence": [
+   "emucheck 2026-11-21: 112 cases (seed 1, P6 cases6.py: 7 hand-made runs x 53/24-bit), 112 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Collide2@CStaticObject@@UAEPAUsObject@@PAUsRayTracingParams@@@Z"
  }
 }
