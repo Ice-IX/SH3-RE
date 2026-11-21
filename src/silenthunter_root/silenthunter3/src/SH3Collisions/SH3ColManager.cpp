@@ -106,6 +106,19 @@ public:
 
 SH3ColManagerClass g_SH3ColManagerClass;
 
+// r = tr * v with SphereHit's grouping of the row sums (P7: the original's copy there groups rows x / y / z as
+// below, the header's TransformPointInline as the out-of-line TransformPoint 0x100016a0; cl sorts a `+` chain's
+// operands by temp numbers, only parentheses decide the grouping); all rows before the stores (alias-safe).
+static inline void ColXformS(float *r, float *tr, float *v)
+{
+    float x = (tr[0] * v[0] + tr[1] * v[1]) + tr[2] * v[2] + tr[9];
+    float y = (tr[5] * v[2] + tr[4] * v[1]) + tr[3] * v[0] + tr[10];
+    float z = (tr[6] * v[0] + tr[8] * v[2]) + tr[7] * v[1] + tr[11];
+    r[0] = x;
+    r[1] = y;
+    r[2] = z;
+}
+
 // FUNCTION: SH3COLLISIONS 0x1000a260
 // The deepest penetration of a sphere into the collision spheres of a collisionable object.
 sObject *SphereHit(ColisionableObject *col, CStaticCollider *so, float *p, float *normal, float *depth)
@@ -121,16 +134,7 @@ sObject *SphereHit(ColisionableObject *col, CStaticCollider *so, float *p, float
         for (int i = 0; i < mesh->m_n18; i++) {
             CSphereZone *s = &((CSphereZone *)mesh->m_pAll)[i];
             float sphere[4];
-            {   // P7: the original's row sums ((m12 v2 + m11 v1) + m10 v0, (m20 v0 + m22 v2) + m21 v1), all three
-                // kept on the x87 stack (the header's TransformPointInline sums rows y / z in another order)
-                float *tr = &obj->world.m[0][0], *v = s->m_vCenter;
-                float x = (tr[0] * v[0] + tr[1] * v[1]) + tr[2] * v[2] + tr[9];
-                float y = (tr[5] * v[2] + tr[4] * v[1]) + tr[3] * v[0] + tr[10];
-                float z = (tr[6] * v[0] + tr[8] * v[2]) + tr[7] * v[1] + tr[11];
-                sphere[0] = x;
-                sphere[1] = y;
-                sphere[2] = z;
-            }
+            ColXformS(sphere, &obj->world.m[0][0], s->m_vCenter);
             sphere[3] = s->m_fRadius;
             sObject *hit = so->Collide(sphere, p);
             if (hit) {
@@ -281,7 +285,7 @@ void RelativeTransform(Transform3D &out, sObject *obj, sObject *root, Transform3
     }
     VectorInverseTransform(out.t, root->world, obj->world.t);
     MatrixProductWithTranspose(out.m, obj->world.m, root->world.m);
-    TransformPointInline(out.t, &tr.m[0][0], out.t);
+    TransformPointInline(out.t, &tr.m[0][0], out.t);       // in place: r == v (the header form is alias-safe)
     MatrixProduct(out.m, out.m, tr.m);
 }
 

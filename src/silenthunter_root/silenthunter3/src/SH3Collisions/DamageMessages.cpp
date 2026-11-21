@@ -47,8 +47,7 @@ void ReparentChildren(sObject *obj, sObject *parent)        // FITTED name
 // moved to p2 (s2 in the frame tr); 1 if they do not meet.
 float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      // FITTED name
 {
-    float r1 = s1[3];
-    float r2 = s2[3];
+    float r = s1[3] + s2[3];
     float v[3], c[3];
     v[0] = p2[0] - p1[0];
     v[1] = p2[1] - p1[1];
@@ -58,12 +57,13 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      //
     float ay = c[1] - s1[1] - v[1];
     float az = c[2] - s1[2] - v[2];
     float b = ax * v[0] + ay * v[1] + az * v[2];
-    if (b < 0.0f) {
-        float cc = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - (r1 + r2) * (r1 + r2);
+    // P7: the NaN-aware compare forms of the original, and the radius sum as a float of its own (r)
+    if (!(b >= 0.0f)) {
+        float cc = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - r * r;
         float aa = ax * ax + ay * ay + az * az;
-        if (aa + b > 0.0f || b + b + aa + cc < 0.0f) {
+        if (!(aa + b <= 0.0f) || !(b + b + aa + cc >= 0.0f)) {
             float disc = b * b - aa * cc;
-            if (disc >= 0.0f)
+            if (!(disc < 0.0f))
                 return (-b - (float)sqrt(disc)) / aa;
         }
     }

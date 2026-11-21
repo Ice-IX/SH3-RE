@@ -425,6 +425,19 @@ class ArgCount(unittest.TestCase):
         self.assertEqual(self.count(_FakeSide(reads=(1, False)), b'\x83\xc4\x08', name), (2, True, 'cleanup'))
         self.assertEqual(self.count(_FakeSide(reads=(1, False)), b'\x90', name), (1, False, 'partial'))
 
+    def test_import_kinds(self):
+        """p4 (2026-11-21): an import's convention / return type come from the decorated part after
+        'imp:DLL!' (before, every import was an undecorated cdecl name: a float-returning import's stub left
+        no st0 for the caller's fstp, a thiscall import's ecx was not recorded); undecorated CRT imports that
+        return double (atof) return st0; --ret-of / --code match the DLL part in any case."""
+        import emucheck
+        self.assertEqual(emucheck.callee_kinds(['imp:kernel.dll!?fastcos@@YAMM@Z']), ('cdecl', 'float'))
+        self.assertEqual(emucheck.callee_kinds(['imp:kernel.dll!?Load@sObject@@QAEHPADH@Z']), ('thiscall', 'int'))
+        self.assertEqual(emucheck.callee_kinds(['imp:msvcr71.dll!atof']), ('cdecl', 'float'))
+        self.assertEqual(emucheck.callee_kinds(['imp:msvcr71.dll!atoi']), ('cdecl', None))
+        self.assertEqual(emucheck.callee_kinds(['code:0x10001000', '?Normalize@@YAMAAY02M0@Z']), ('cdecl', 'float'))
+        self.assertEqual(emucheck.norm_callee('imp:Kernel.dll!?fastcos@@YAMM@Z'), 'imp:kernel.dll!?fastcos@@YAMM@Z')
+
     def test_unknown_and_opt_out(self):
         import emucheck
         self.assertEqual(self.count(_FakeSide(), b'\x90', ['code:0x10001000']), (0, False, 'unknown'))

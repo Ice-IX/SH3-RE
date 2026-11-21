@@ -144,7 +144,7 @@ void TransformPoint(float *r, float *tr, float *v)
 {   // all three rows before the stores: r may be v (SH3ColManager's RelativeTransform)
     float x = (tr[2] * v[2] + tr[1] * v[1]) + tr[0] * v[0] + tr[9], y = (tr[5] * v[2] + tr[3] * v[0]) + tr[4] * v[1] + tr[10];
     float z = (tr[8] * v[2] + tr[6] * v[0]) + tr[7] * v[1] + tr[11];
-    r[0] = x; r[1] = y; r[2] = z;
+    r[2] = z; r[0] = x; r[1] = y;
 }
 
 // FUNCTION: SH3COLLISIONS 0x10001700

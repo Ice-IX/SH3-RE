@@ -1015,7 +1015,7 @@ inline void Transform(float *out, Transform3D &t, float *v)
     out[0] = x;
     out[1] = y;
 }
-inline void TransformW(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1] + t.m[0][2] * v[2] + t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][2] * v[2]; y += t.m[1][1] * v[1]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][2] * v[2]; z += t.m[2][1] * v[1]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; }   // P4: the original's row association at the world-transform site (x87)
+inline void TransformW(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1] + t.m[0][2] * v[2] + t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][2] * v[2]; y += t.m[1][1] * v[1]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][2] * v[2]; z += t.m[2][1] * v[1]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; } inline void TransformS(float *out, Transform3D &t, float *v) { float x = t.m[0][0] * v[0] + t.m[0][1] * v[1]; x += t.m[0][2] * v[2]; x += t.t[0]; float y = t.m[1][0] * v[0] + t.m[1][1] * v[1]; y += t.t[1]; y += t.m[1][2] * v[2]; float z = t.m[2][0] * v[0] + t.m[2][1] * v[1]; z += t.m[2][2] * v[2]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; } inline void TransformC(float *out, Transform3D &t, float *v) { float x = t.m[0][2] * v[2] + t.m[0][1] * v[1]; x += t.m[0][0] * v[0]; x += t.t[0]; float y = t.m[1][2] * v[2] + t.m[1][1] * v[1]; y += t.m[1][0] * v[0]; y += t.t[1]; float z = t.m[2][0] * v[0] + t.m[2][1] * v[1]; z += t.m[2][2] * v[2]; z += t.t[2]; out[2] = z; out[0] = x; out[1] = y; }   // P4: TransformW / S / C: the original's row associations at the world, spin and corner sites (x87; split statements fix the order)
 // Draws the bitmap particles as quads with sCamera::DrawPrimitive (object particles are scene
 // objects and draw themselves).  The ambient term is the sum of the camera's light colours of
 // classes 0xd/0xe (white without lights), mixed by GlobalColorFactor/Scale; LOOKATCAMERA quads are
@@ -1082,10 +1082,10 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
                         t.m[0][1] = fastsin(p->corner[0][2]);
                         t.m[1][0] = -t.m[0][1];
                         t.m[1][1] = t.m[0][0];
-                        Transform(&Points[0].x, t, c[0]);
-                        Transform(&Points[1].x, t, c[1]);
-                        Transform(&Points[2].x, t, c[2]);
-                        Transform(&Points[3].x, t, c[3]);
+                        TransformS(&Points[0].x, t, c[0]);
+                        TransformS(&Points[1].x, t, c[1]);
+                        TransformS(&Points[2].x, t, c[2]);
+                        TransformS(&Points[3].x, t, c[3]);
                     } else {
                         Points[0].x = t.t[0] + c[0][0];
                         Points[0].y = t.t[1] + c[0][1];
@@ -1105,10 +1105,10 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
                         MatrixProduct(t.m, p->xf.m, tr->m);
                     else
                         MatrixProductWithTranspose(t.m, p->xf.m, cam->world.m);
-                    Transform(&Points[0].x, t, p->corner[0]);
-                    Transform(&Points[1].x, t, p->corner[1]);
-                    Transform(&Points[2].x, t, p->corner[2]);
-                    Transform(&Points[3].x, t, p->corner[3]);
+                    TransformC(&Points[0].x, t, p->corner[0]);
+                    TransformC(&Points[1].x, t, p->corner[1]);
+                    TransformC(&Points[2].x, t, p->corner[2]);
+                    TransformC(&Points[3].x, t, p->corner[3]);
                 }
                 for (int k = 0; k < 4; k++) {
                     Points[k].r = color[0] * p->color[0];

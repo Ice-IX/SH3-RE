@@ -1087,3 +1087,56 @@ test_cp_gwx_sceneaction_emu: 22 passed; kmsaa/cases.sh 36 / 36; kcompose/cases.s
 call-tree sweeps (2 x 6,100 cases) and the sTexture ctor run equal, kbool/runs.sh 59 / 59. GetPixels' plain
 40-case run (two hours, it tests nothing: section 10.5) was stopped. The byte-identical sh3.exe is unaffected (`build_sh3exe.py
 --no-icon`: SHA-256 302e838e..., identical to the reference; no sh3.exe TU includes KernelImpl.h).
+
+## 14. emucheck gap: arguments of deferred-cleanup cdecl calls (emufix, 2026-11-21)
+
+### 14.1 The gap
+emucheck counted a cdecl callee's stack arguments only from the caller's `add esp, n` / `pop ecx` RIGHT AFTER
+the call. cl /O2 often defers that cleanup: one `add esp` for several calls, or none until the epilogue. Such
+calls were then recorded with NO arguments, so their arguments were never compared, on either side. A call
+through a register (`call ebp` holding a cached import pointer) got the same treatment. Package p4 found it in
+Particles' FastParticleGenerator::BeforeRender: SetBlendFunction, ColorToVector and LoadVParameters were
+recorded with `args []`, and p4emu.py carried a local fix. Kernel has 644 such call sites in our build. One is
+sFloatController::ComputeValue -> GetDefBezierTangents(v, n, stride, i, in), whose five arguments are cleaned
+up three instructions after the call. K1's plain runs of that function compared none of its arguments.
+
+### 14.2 The fix (re/tools/emucheck.py `arg_count`, "call argument counts")
+Every call is sized. The callee is identified by the address executed, so direct, import-thunk, IAT-indirect
+and register-indirect calls are the same case. In this order:
+1. A callee-pop count (`ret n`, SDK import pops, --pop, --com), or a callee-pop convention by name that pops 0.
+2. For an import: the decorated name, then the VC7.1 CRT header prototypes for undecorated C names
+   (memcpy 3, sqrt 2, sprintf 2+ ...), then this call's cleanup, then the cleanup at the image's other
+   `call [IAT]` sites.
+3. For an image function with a decorated name: the name. If the function is not exported, the count is
+   capped by the stack slots it actually reads (a stack-depth scan of the callee). This is needed because
+   LTCG passes the out-of-line ComposeTransform / RelativeTransform / TransformPoint / VectorRotate copies
+   their arguments in eax / ecx / edx, and drops unused ones.
+4. Cleanups are used only where there is no name, or where that scan stopped early. They over-count when
+   one cleanup serves several calls. They also under-count: `call RandomRange; add esp, 4; fstp [esp]`
+   reuses one slot for the next call. Package p6 hit this ("2 vs 1 arguments" in SH3Collisions
+   DamageEffects::StartEffect) with the first version of the fix, which trusted the smallest count.
+
+A call none of these can size is recorded as "args unknown". It is named in the summary line ("call args
+sized: ... N UNKNOWN (...)"), in res['call_args'] and in the --record evidence line. It is no longer
+silently recorded with no arguments.
+
+Comparison rules:
+- Both sides sized: the counts must be equal (else FAIL), and every argument is compared.
+- One side sized: the other side's stack window above the return address is compared at that count.
+- Both sides unknown: nothing is compared, and the run reports it.
+
+EMUCHECK_ARGC=0 restores the old counting for comparison runs. emucheck_k4.py, the K4 / kmsaa fork, uses
+the same arg_count.
+
+Negative test (re/tests/test_emucheck.py `test_deferred_cleanup_args_differ`): a copy of our build whose
+ComputeValue pushes stride 2 instead of 1 PASSes K1's run with EMUCHECK_ARGC=0 (the gap) and FAILs with the
+fix ("GetDefBezierTangents arg 2: original 0x1, new 0x2"); the unchanged build PASSes. No-build unit tests
+(class ArgCount) cover the name parser, the deferred cleanup, p6's partial cleanup, the LTCG cap, varargs,
+the CRT prototypes and the opt-out.
+
+Two further emucheck additions, requested by package p3 the same day:
+- String literals by content (Translator.literal_to_new, EMUCHECK_LITERALS=0 turns it off).
+- The opt-in x87 value multiset (--fpx).
+
+### 14.3 Re-run of the Kernel FUNC-EQ evidence with the fixed tool
+EMUFIX_RERUN_RESULTS

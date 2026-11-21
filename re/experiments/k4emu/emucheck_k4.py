@@ -397,9 +397,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         """Address of the generated stub for one generic call; records the call."""
         esp = uc.reg_read(R['esp'])
         names = sorted(ident)
-        kinds = [name_info(n) for n in names]
-        conv = next((c for k, c in kinds if c), None)
-        rkind = next((k for k, c in kinds if k), None)
+        conv, rkind = core.callee_kinds(names)      # (p4/emufix: imports by their decorated part, CRT floats)
         imp = next((n for n in names if n.startswith('imp:')), None)
         if imp:
             key = imp[4:]

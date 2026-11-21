@@ -351,6 +351,42 @@ def pair_statics(orig, new, image):
 
 
 # --------------------------------------------------------------------------- decorated names
+def bare_name(n):
+    """The symbol of a call-trace identity: 'imp:DLL!NAME' -> NAME, '__imp_NAME' -> NAME, '~NAME' (signature
+    guess) -> NAME."""
+    if n.startswith('~'):
+        n = n[1:]
+    if n.startswith('imp:'):
+        n = n.partition('!')[2]
+    if n.startswith('__imp_'):
+        n = n[6:]
+    return n
+
+
+def norm_callee(n):
+    """A callee name as the call trace spells it: the DLL part of 'imp:DLL!NAME' in lower case (the IAT's
+    spelling), so --ret-of / --code imp:Kernel.dll!X match."""
+    if n.startswith('imp:') and '!' in n:
+        dll, _, rest = n[4:].partition('!')
+        return 'imp:%s!%s' % (dll.lower(), rest)
+    return n
+
+
+def callee_kinds(names):
+    """(convention, return kind) of a callee from its call-trace names.  Decorated names first (the part
+    after 'imp:DLL!' for an import: p4, 2026-11-21, before that every import counted as an undecorated cdecl
+    name, so a float-returning import's stub pushed no st0 and a thiscall import's ecx was not compared);
+    undecorated CRT functions returning double (atof, sqrt ...) return 'float'."""
+    dec = [bare_name(n) for n in names if bare_name(n).startswith(('?', '@')) or
+           re.fullmatch(r'_\w+@\d+', bare_name(n))]
+    kinds = [name_info(n) for n in dec] + [name_info(bare_name(n)) for n in names if bare_name(n) not in dec]
+    conv = next((c for k, c in kinds if c), None)
+    rkind = next((k for k, c in kinds if k), None)
+    if rkind is None and not dec and crt_float(names):
+        rkind = 'float'
+    return conv, rkind
+
+
 def name_info(name):
     """(return kind, convention) from an MSVC decorated name: kind void|int|bool|short|int64|float|ptr|
     struct|None, convention cdecl|stdcall|fastcall|thiscall|None."""
@@ -712,6 +748,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         uc.mem_write(INTR_BASE + off, code)
         off += (len(code) + 15) & ~15
     state = {'writes': {}, 'calls': [], 'seq': 0, 'error': None, 'reads': {}}
+    intr_norm = {norm_callee(k): k for k in INTRINSICS}       # (the DLL part of imp: names case-insensitive)
+    ret_norm = {norm_callee(k): v for k, v in RET_OF.items()}
 
     def on_unmapped(uc_, access, addr, size, value, data):
         for page in {addr & ~(PAGE - 1), (addr + max(size, 1) - 1) & ~(PAGE - 1)}:
@@ -740,9 +778,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         """Address of the generated stub for one generic call; records the call."""
         esp = uc.reg_read(R['esp'])
         names = sorted(ident)
-        kinds = [name_info(n) for n in names]
-        conv = next((c for k, c in kinds if c), None)
-        rkind = next((k for k, c in kinds if k), None)
+        conv, rkind = callee_kinds(names)
         imp = next((n for n in names if n.startswith('imp:')), None)
         if imp:
             key = imp[4:]
@@ -790,7 +826,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         state['seq'] += 1
         rng = random.Random(seed * 31337 + case * 7 + seq)
         eax, edx = pval(rng), pval(rng)
-        scripted = next((RET_OF[n] for n in names if n in RET_OF), None)
+        scripted = next((ret_norm[n] for n in names if n in ret_norm), None)
         if scripted is not None:        # --ret-of NAME=V / --com ret:NAME=IFACE
             eax = scripted
         code = bytearray(b'\xb8' + struct.pack('<I', eax) + b'\xba' + struct.pack('<I', edx))
@@ -816,7 +852,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
             return
         ident = side.identity(addr)
         ret_addr = struct.unpack('<I', uc_.mem_read(uc_.reg_read(R['esp']), 4))[0]
-        intr = next((n for n in ident if n in INTRINSICS), None)
+        intr = next((intr_norm[n] for n in ident if n in intr_norm), None)
         if intr:
             if intr not in SILENT:
                 state['calls'].append({'callee': frozenset([intr]), 'args': [], 'counted': True})
@@ -1085,6 +1121,19 @@ def argdwords(name):
 
 
 _CRT_ARGS = {}
+CRT_FLOAT = set()       # undecorated CRT functions returning double / float (crt_argdwords fills it)
+
+
+def crt_float(names):
+    """True when an undecorated callee name is a CRT function returning a floating value (st0)."""
+    crt_argdwords()
+    for n in names:
+        b = bare_name(n)
+        if b.startswith(('?', '@')) or re.search(r'@\d+$', b):
+            continue
+        if b in CRT_FLOAT or (b.startswith('_') and b[1:] in CRT_FLOAT and not n.startswith('imp:')):
+            return True
+    return False
 
 
 def crt_argdwords():
@@ -1100,6 +1149,9 @@ def crt_argdwords():
             continue
         text = re.sub(r'/\*.*?\*/', ' ', text, flags=re.S)
         text = re.sub(r'//[^\n]*', ' ', text)
+        for m in re.finditer(r'\b_CRTIMP\s+(?:double|float)\s+__cdecl\s+(\w+)\s*\(', text):
+            CRT_FLOAT.add(m.group(1))       # (exported atof, fmod, sqrt ...: the result in st0; not the
+                                            # C++ inline overloads such as double abs(double))
         for m in re.finditer(r'\b__cdecl\s+(\w+)\s*\(([^;{}()]*(?:\([^()]*\)[^;{}()]*)*)\)\s*;', text):
             name, params = m.group(1), m.group(2).strip()
             if name in _CRT_ARGS:
