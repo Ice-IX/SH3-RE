@@ -26,6 +26,7 @@
 !/re/experiments/kbool/
 !/re/experiments/kread/
 !/re/experiments/kmsaa/
+!/re/experiments/kcompose/
 
 # build outputs and caches anywhere
 build/

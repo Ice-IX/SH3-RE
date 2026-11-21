@@ -1082,5 +1082,8 @@ original's code). SHA-256 `0f26e90ff36c31ca49206ea8cd24fe26e9a52a909621b5c47dabf
 src/tests/Kernel run_tests PASS, run_k1_tests 16 / 16, run_k3_tests 13 / 13, run_ms_tests 40 / 40; re/tests
 test_build_kernel (with the new negative case), test_emucheck, test_kernel_load, test_texmgr_emu,
 test_cp_gwx_sceneaction_emu: 22 passed; kmsaa/cases.sh 36 / 36; kcompose/cases.sh 16 / 16; kread
-`reverify.sh`: see the report line below. The byte-identical sh3.exe is unaffected (`build_sh3exe.py
+`reverify.sh` (reads compared): K1 59 / 59 PASS (Action with ActionComposeOriginal followed), K2 432 / 432, K3
+33 / 34 before the evidence.py fix of 13.4 and the 34th 100 / 100 after it, K4 cases.sh 86 / 86, K5 the two
+call-tree sweeps (2 x 6,100 cases) and the sTexture ctor run equal, kbool/runs.sh 59 / 59. GetPixels' plain
+40-case run (two hours, it tests nothing: section 10.5) was stopped. The byte-identical sh3.exe is unaffected (`build_sh3exe.py
 --no-icon`: SHA-256 302e838e..., identical to the reference; no sh3.exe TU includes KernelImpl.h).
