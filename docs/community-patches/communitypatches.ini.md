@@ -331,7 +331,7 @@ own `FullScreen` key). File present: a missing key takes the GWX value. User gui
 | LoadingLayoutSize | W,H | 1024,768 | 1024,768 |
 | UIFilter | Linear, Point (only when the UI is scaled) | Linear | Linear |
 | FOVMode | Vanilla, HorPlus (never on reticle views) | Vanilla | Vanilla |
-| AntiAliasing | 0 (reserved) | 0 | 0 |
+| AntiAliasing | int MSAA samples, 0 = off, 2..16 (needs our Kernel.dll; else off, logged) | 4 | 0 |
 
 ## 4. Default file (GWX settings)
 

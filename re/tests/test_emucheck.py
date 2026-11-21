@@ -167,14 +167,9 @@ class EmuCheck(unittest.TestCase):
         """K4's InitRenderStates run (re/experiments/k4emu/cases.sh: reset 0, NumTMU 4) -> its output."""
         emuk4 = os.path.join(RE, 'experiments', 'k4emu', 'emuk4.py')
         env = dict(os.environ, EMUCHECK_READS='1' if reads else '0')
-        # sTextureManager::NumTMU: the original's 0x100686c0, ours from the map (the KERNEL_MSAA build
-        # places .data a page later than the K4 build did)
-        import check_dll
-        names = dict((n, va) for va, n in check_dll.read_map(os.path.splitext(dll)[0] + '.map'))
-        numtmu = names['?NumTMU@sTextureManager@@2HA']
+        # (the NEW address is the K4 layout's; emuk4 moves it to this build's: layout_shift)
         p = subprocess.run([sys.executable, '-I', emuk4, '--new', dll, '100177f0', '--cases', '6', '--reg', 'eax=k:0',
-                            '--poke', '100686c0:%x=4' % numtmu, '--deref', '64'], capture_output=True, text=True,
-                           env=env)
+                            '--poke', '100686c0:100686c0=4', '--deref', '64'], capture_output=True, text=True, env=env)
         return p.stdout + p.stderr
 
     def test_array_read_as_pointer_differs(self):

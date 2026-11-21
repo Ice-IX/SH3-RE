@@ -2,7 +2,9 @@
 
 State of 2026-11-20 (assessment; the review packages K0-K7 and the final pass followed the same day:
 **current status in [section 9](#9-status-after-the-review-packages-final)**, and the game-test crash of
-2026-11-21 with the re-verification that followed it in [section 10](#10-the-initrenderstates-crash-the-read-gap-and-the-sweep-kread-2026-11-21)). Goal of this phase: `Kernel.dll` built from
+2026-11-21 with the re-verification that followed it in [section 10](#10-the-initrenderstates-crash-the-read-gap-and-the-sweep-kread-2026-11-21);
+the multisample antialiasing added for the modernization build, the first deliberate interface addition, in
+[section 11](#11-multisample-antialiasing-msaa-2026-11-21)). Goal of this phase: `Kernel.dll` built from
 source alone with the current toolchain (cl 13.10.3077 / link 7.10.3077, `/GL` + `/LTCG` as the original),
 **functionally** identical to the original: same exports, behaviour, data formats and the class / vtable
 layouts the other modules use. Byte identity is no longer required.
@@ -729,3 +731,112 @@ hand checks, differential cases), `run_k1_tests.py` 16/16, `run_k3_tests.py` 13/
 test_build_kernel, test_emucheck (with the new negative test), test_kernel_load: 11 passed;
 test_texmgr_emu: 5 passed. The byte-identical sh3.exe is unaffected (`build_sh3exe.py --no-icon`: SHA-256
 302e838e..., identical to the reference; no sh3.exe TU was touched).
+
+## 11. Multisample antialiasing (MSAA, 2026-11-21)
+
+The modernization sh3.exe's `[Display] AntiAliasing` is implemented in **our** Kernel.dll. This is the
+first deliberate deviation from "functionally identical to the original": two new exports, and new
+behaviour only when a client asks for it. The design and the list of affected paths are in
+[RESOLUTION_DESIGN.md](../modernization/RESOLUTION_DESIGN.md#antialiasing-a4-msaa-in-our-kerneldll). In
+short: the game renders into a multisampled render target (plus a multisampled depth surface), which is
+resolved into the unchanged COPY back buffer before `Present`. The swap chain stays untouched; Kernel's
+own `SetAntiAliasing` multisamples the swap chain instead.
+
+### 11.1 The new exports and the build switch
+
+* `int SetMultiSampling(int samples, int quality)` and
+  `int GetMultiSampling(int *quality, int *status, int *queryScale)`: `extern "C"`, `__cdecl`
+  (`Kernel/MultiSample.h` has the typedefs, the export names and the status codes). The plain names sort
+  after all 637 decorated ones, so link numbers them **638 / 639**, and every original ordinal stays.
+  sh3.exe resolves them with `GetProcAddress`, so its import table is unchanged. With the original
+  Kernel.dll it logs that AA is unavailable and continues.
+* `build_kernel.py` defines **`KERNEL_MSAA`** (recipe `defines`) and links the new plain (non-/GL) object
+  `Kernel/MultiSample.cpp`. ltcgmatch and the hybrid relink compile without the define. There every hook
+  macro (`KernelImpl_D3D.h`) is the original's tokens or nothing, and the line numbers of OTLENG_dx.CPP
+  and TEXMGR_dx.CPP are unchanged (the hooks sit on existing lines; `#ifndef` / `#endif` replace two empty
+  lines). ltcgmatch over the ten /GL TUs afterwards (private report directory): **503 / 574 MATCH,
+  unchanged**.
+* `check_dll.py` has a per-image allow-list, `ALLOWED_NEW_EXPORTS`. An export the original lacks passes
+  only if the list names it, it is code, and its ordinal lies above every original ordinal. Any other
+  extra or missing export, any ordinal change, and any vftable or data difference still fails.
+  `test_build_kernel.py` checks that removing one name from the list makes that export fail. The K7
+  harness (`run_tests.py check_exports`) uses the same list.
+
+### 11.2 Hooks, and the inline budget
+
+The hooks are in `PresentFrame` (resolve; the target is created at the end of the first frame), in
+`ResetDevice` (release before `Reset`, create again after it), in `Close3DEngine`, in `GrabScreen` (the
+source when no texture target is set) and in `sOcclusionQuery::StartCounter` / `Poll` (queries begun on
+the target are scaled back to pixels). Each hook first tests `MsRequest` / `MsActive` (MultiSample.cpp).
+With no request, nothing is called.
+
+The link sits on its whole-program inline budget (K1.md section 3). The hooks' IL alone made the same 15
+functions inline less (the controllers' constructors, ~sFloatArrayController / `??_E`, ~sGeometry,
+CreateClones, sObject::Load, Transform3D::Rotate, SweepSubObjects). The fix: `SetAntiAliasing`, which is
+exported and called by nothing inside the DLL, is compiled in MultiSample.cpp instead, statement for
+statement. That takes its IL out of the link. Its `AntiAlias` is then not static (`MS_STATIC`). Two more
+precautions: MultiSample.cpp does not reference `bInScene`, because a reference from a native object
+changes LTCG's store order in InitRenderStates; and it does not use a /GS-protected local buffer.
+
+**Evidence, every function compared.** `re/experiments/kmsaa/fncmp.py` disassembles both builds'
+functions from the maps, with relocated operands and branch targets replaced by symbol + offset and jump
+tables as offsets. It compared the KERNEL_MSAA build against `build_base.py`'s build of the same sources
+without it. That build equals build 3: 0 of 654 game functions differ. Result: **9 functions differ, all intended.**
+
+* `PresentFrame`, `ResetDevice`, `Close3DEngine`, `GrabScreen`, `StartCounter`, `Poll` (the hooks);
+* `StopCounter` (it inlines Poll);
+* `SetAntiAliasing` (now a native compile: the same instructions, one store scheduled before the vtable
+  load);
+* `Init3DEngine` (instructions identical; it reads `AntiAlias` by name, where the static was unnamed).
+
+### 11.3 Re-verification with no request (memory reads compared)
+
+`re/experiments/kmsaa/cases.sh OUT` runs `msemu.py`, which is K4's `emuk4.py` (fake IDirect3DDevice9)
+with three additions: PresentFrame's user32 imports stubbed, `--poke-static`, and the read tolerance
+below. It covers each of the nine functions:
+
+* PresentFrame: TestCooperativeLevel S_OK / DEVICENOTRESET / generated, in scene, SwapTarget 1 and 2,
+  SwapSource set;
+* ResetDevice: Reset OK / lost / generated;
+* Close3DEngine;
+* GrabScreen: the back buffer and a texture target, clipped rectangles;
+* StartCounter, Poll and StopCounter: a fixed query object, GetData S_OK / S_FALSE / error, no query;
+* SetAntiAliasing: counts 0..20, both flags, Direct3DCreate9 failing;
+* Init3DEngine: sizes, bpp, both flags, version right and wrong.
+
+Result on `build\kernel_msaa1`: **every run PASS** (33 runs). The first StartCounter runs used a generated
+query object, and they reported DIFFERENT. The pop count of the generated vtable call was unknown, so the
+stack was left unbalanced, and the two sides returned into generated memory at different places: a
+harness artefact. They were replaced by runs with a fixed query object. The tool changes made for it:
+
+* `emucheck.py` **NEW_ONLY_DATA** (`--new-only-data`, `EMUCHECK_NEW_ONLY_DATA`; `_MsRequest` and
+  `_MsActive` by default): a read of such a datum by our side is not compared when the value read is 0,
+  and it is counted in the summary line. Any other value, and every other read, is compared as before.
+* `emucheck.py` `IMPORT_POP`: the user32 imports of PresentFrame.
+* `emuk4.py` **layout_shift**: pairs.txt and the NEW parts of cases.sh's `--poke` values are K4-layout
+  addresses. The MSAA build's .text grows past a page, so .rdata, .data and .bss start elsewhere. Each
+  block is moved by the shift of one anchor of Kernel's own data. The K4 layout itself is unchanged
+  (shift 0).
+* `test_emucheck.py`: ToRadAngles now gets a mode of 0..5. A generated mode indexed far outside the
+  `axisOrder` table, which compared equal only while the table sat at the original's address.
+
+The other checks on `build\kernel_msaa1`:
+
+* `re/tests`: test_build_kernel (with the new negative case), test_emucheck, test_kernel_load: 12 passed;
+  test_texmgr_emu: 5 passed;
+* src/tests/Kernel: `run_tests.py` PASS (637 original exports by name and ordinal, hand checks,
+  differential cases), `run_k1_tests.py` 16/16, `run_k3_tests.py` 13/13;
+* `run_ms_tests.py` (new): `test_ms_select.exe`, 40 checks. It covers the selection logic against a fake
+  device check (both formats, a count whose creation fails, the quality clamp), the calibration scale and
+  the count scaling, and the two exports resolved by name, without a device.
+
+**Not covered:** the MSAA path itself (`MsActive != 0`) needs a real device. It was not emulated, and no
+device was created in any test (project rule). It is reviewed, and the in-game checklist is in
+[KERNEL_TEST.md section 6](KERNEL_TEST.md#6-antialiasing-msaa-checklist).
+
+### 11.4 Build
+
+`python re\tools\build_kernel.py build\kernel_msaa1`: link rc 0, 0 unresolved, check PASS (637 / 639
+exports, of which 2 are allowed additions; 93 / 93 imports, 38 vftables / 458 slots, 71 data items).
+SHA-256 `5236fec78ec7bc88845307671a773229ea297e8577e14b8614ac4946cfed1efe`; this changes with every link
+(TimeDateStamp).

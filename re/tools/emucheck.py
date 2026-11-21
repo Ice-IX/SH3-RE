@@ -519,8 +519,10 @@ READS = os.environ.get('EMUCHECK_READS', '1') != '0'
 # exists only in the new image by design (e.g. the KERNEL_MSAA switches _MsRequest / _MsActive of the
 # functional Kernel.dll, read by its hooks before they do anything).  A read of such a datum by the new side
 # is not compared when the value read is 0 (the switch is off, as in every generated case); it is counted
-# in the summary line.  Any other value, and every other read, is compared as above.
-NEW_ONLY_DATA = set(n for n in os.environ.get('EMUCHECK_NEW_ONLY_DATA', '').split(',') if n)
+# in the summary line.  Any other value, and every other read, is compared as above.  The KERNEL_MSAA
+# switches are in the set by default (every harness then runs unchanged on the MSAA build).
+NEW_ONLY_DATA = set(['_MsRequest', '_MsActive'] +
+                    [n for n in os.environ.get('EMUCHECK_NEW_ONLY_DATA', '').split(',') if n])
 READ_PCS = True     # the reading instruction of each recorded read (read_entries, diagnostics)
 MAX_READS = 1 << 17
 READ_SKIP = [(RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE), (INTR_BASE, INTR_BASE + 0x10000),

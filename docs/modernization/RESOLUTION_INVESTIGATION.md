@@ -31,7 +31,9 @@ Addresses are sh3.exe (`SH3 0x...`) or Kernel.dll (`KERNEL 0x1...`) virtual addr
 * **Antialiasing exists in Kernel but is never used.** `SetAntiAliasing` (`KERNEL 0x10010b30`) is
   exported, and nothing calls it. If it were called, Kernel's Present call would break (rectangles
   with a DISCARD swap chain), and so would the screenshot read-back (a back buffer that cannot be
-  locked).
+  locked). *(2026-11-21: MSAA is now implemented in our own Kernel.dll in another way: a multisampled
+  render target resolved into the unchanged back buffer. See RESOLUTION_DESIGN.md "Antialiasing" and
+  section 4 below.)*
 
 ## 1. The GWX d3d9.dll wrapper
 
@@ -264,6 +266,14 @@ the post effect is resampled to the screen, so it loses detail above 1024 lines.
   * **Device reset:** `ResetDevice` releases and rebuilds the default-pool textures and buffers, and
     MSAA settings survive it in `PresentParams`.
   * **The GWX wrapper** forwards `CheckDeviceMultiSampleType` and never sets a multisample type.
+  * *(Found 2026-11-21, while implementing MSAA.)* The screenshot read happens **after** `Present`: F11
+    is handled in the message pump, the sequence capture after `CGame::Idle`. With DISCARD the back
+    buffer is undefined there, so a resolve at that point would not help either. sh3.exe also does not
+    redraw every pixel each frame, and DISCARD would show garbage in the parts it skips.
+    `sTextureManager::AddTexture` refuses DataFormat 3 screen copies while the swap chain is
+    multisampled. sh3.exe's `CSunHalo` ("SunBackBuffer") does not test the NULL it gets back, and would
+    crash in `Update`. Occlusion queries may count samples instead of pixels on a multisampled target
+    (CSunHalo assumes pixels).
 
 ## 5. Who owns what, and what can be built
 
