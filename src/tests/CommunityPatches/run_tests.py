@@ -27,6 +27,8 @@ TESTS = {
     'test_cp_hsie_sensors.cpp': [os.path.join(CP, 'CPHsieSensorsCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
     'test_cp_patrolgrid.cpp': [os.path.join(CP, 'CPPatrolGridCalc.cpp')],
     'test_cp_stieblercmd.cpp': [os.path.join(CP, 'CPStieblerCmdCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
+    # TEMPORARY (GWX-DLL compatibility): the stack contract of cp::gwx::SceneActionCall
+    'test_cp_gwx_sceneaction.cpp': [os.path.join(CP, 'CPGwxSceneAction.cpp')],
 }
 
 

@@ -89,8 +89,11 @@ GWX_SYMBOL = '?g_gwxBlock@@3UGwxBlock@@A'
 KEPT_SITES = {
     '?Action@CGameSim@@UAEXM@Z': [
         # SH3Collisions.act (H.sie collision damage) compares [esp+0x1c0] with 0x4d741f, the return address
-        # of `call [eax+0x24]` = m_818->Action(dt) (ecx = m_818, the float dt pushed)
-        {'va': '0x4d741c', 'length': 3, 'symbol': '_cp_gwx_SceneActionCall'}],
+        # of `call [eax+0x24]` = m_818->Action(dt) (ecx = m_818, the float dt pushed), and [esp+0x1ac] with a
+        # stale return address 0x14 below it, so the call must run at the original's stack depth: the kept
+        # call is followed by `jmp back` (not `ret`), and SceneActionCall jumps to it with only dt on the
+        # stack (CPHsieCore.cpp; KERNEL_ASSESSMENT.md section 12)
+        {'va': '0x4d741c', 'length': 3, 'symbol': '_cp_gwx_SceneActionCall', 'back': '_cp_gwx_SceneActionBack'}],
 }
 
 
@@ -489,16 +492,24 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
             sec.relocs.append(coff.Reloc(1, target, 0x14))   # IMAGE_REL_I386_REL32
         for site in KEPT_SITES.get(cname, ()):
             # TEMPORARY (GWX-DLL compatibility): an instruction whose return address a GWX DLL compares
-            # stays at its address inside the filler, followed by `ret`; the moved function calls it
+            # stays at its address inside the filler, followed by `ret`, or by `jmp <back>` (rel32 to the
+            # site's 'back' symbol) when the site has one; the moved function reaches it from its own code
             va = int(site['va'], 16)
             fva = (ref_map or {}).get(cname, (None,))[0]
             off = va - fva if fva is not None else -1
             n = site['length']
-            if not 5 <= off <= old.size - n - 1 or any(off - 4 < r.offset < off + n for r in old.relocs):
+            tail = 5 if site.get('back') else 1
+            if not 5 <= off <= old.size - n - tail or any(off - 4 < r.offset < off + n for r in old.relocs):
                 errors.append('%s: kept site %#x does not fit the filler of %s' % (member, va, cname))
                 continue
             sec.data[off:off + n] = old.data[off:off + n]
-            sec.data[off + n] = 0xc3
+            if site.get('back'):
+                sec.data[off + n] = 0xe9                     # jmp rel32 back (addend 0)
+                sec.data[off + n + 1:off + n + 5] = b'\0\0\0\0'
+                back = b.add_symbol(site['back'], 0, 0, coff.SYM_CLASS_EXTERNAL, 0x20)
+                sec.relocs.append(coff.Reloc(off + n + 1, back, 0x14))   # IMAGE_REL_I386_REL32
+            else:
+                sec.data[off + n] = 0xc3
             b.add_symbol(site['symbol'], off, sec.index, coff.SYM_CLASS_EXTERNAL, 0x20)
         fillers[oname] = forder
         includes.append(fname)

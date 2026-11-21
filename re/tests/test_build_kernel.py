@@ -127,6 +127,52 @@ class BuildKernel(unittest.TestCase):
         self.assertEqual([f for f in res['failures'] if f.startswith('export ')],
                          ['export extra: GetMultiSampling (ordinal 638)'], res['failures'])
 
+    # TEMPORARY (GWX-DLL compatibility): the layout for GWX's SH3Collisions collision-damage fix
+    # (check_gwx_collision.py; remove with build_kernel.py's `gwx_collision`)
+    def test_gwx_collision_layout(self):
+        res = json.load(open(os.path.join(self.out, 'check.json')))
+        self.assertEqual(res['gwx_collision']['failures'], [])
+        import build_kernel
+        a = build_kernel.map_address(os.path.join(self.out, 'Kernel.map'), '?Action@sObject@@UAEXM@Z')
+        self.assertEqual((a + 0xc0) & 0xffff, 0xe8a0)
+
+    def _gwx_modified(self, name, patch):
+        import check_gwx_collision
+        import build_kernel
+        bad = os.path.join(self.out, name + '.dll')
+        shutil.copyfile(self.dll, bad)
+        shutil.copyfile(os.path.splitext(self.dll)[0] + '.map', os.path.splitext(bad)[0] + '.map')
+        data = bytearray(open(bad, 'rb').read())
+        img = check_gwx_collision.Img(self.dll)
+        a = build_kernel.map_address(os.path.join(self.out, 'Kernel.map'), '?Action@sObject@@UAEXM@Z')
+        patch(data, img.pe.get_offset_from_rva(a - img.base))
+        with open(bad, 'wb') as f:
+            f.write(data)
+        return check_gwx_collision.check(_recipe()['original'], bad)['failures']
+
+    def test_gwx_collision_frame_change_fails(self):
+        # sObject::Action +0xbc `push edi` (the child call's argument) -> nop: one dword less in the frame
+        def patch(data, off):
+            self.assertEqual(data[off + 0xbc], 0x57)
+            data[off + 0xbc] = 0x90
+        f = self._gwx_modified('bad_gwx', patch)
+        self.assertTrue(any('differs from the original' in x for x in f), f)
+        self.assertTrue(any('call depths differ' in x for x in f), f)
+
+    def test_gwx_collision_free_layout_fails(self):
+        # the free layout (--no-gwx-collision) puts the child-loop return elsewhere: the check must say so
+        out = os.path.join(self.out, 'free')
+        env = dict(os.environ, SH3MATCH_TMP=os.path.join(self.out, 'tmp'))
+        p = subprocess.run([sys.executable, TOOL, out, '--jobs', '2', '--no-gwx-collision', '--no-check'],
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(p.returncode, 0, (p.stdout + p.stderr)[-3000:])
+        import check_gwx_collision
+        f = check_gwx_collision.check(_recipe()['original'], os.path.join(out, 'Kernel.dll'))['failures']
+        import build_kernel
+        a = build_kernel.map_address(os.path.join(out, 'Kernel.map'), '?Action@sObject@@UAEXM@Z')
+        if (a + 0xc0) & 0xffff != 0xe8a0:
+            self.assertTrue(any('does not end in e8a0' in x for x in f), f)
+
 
 if __name__ == '__main__':
     unittest.main()

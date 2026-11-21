@@ -97,6 +97,80 @@ def containing(symmap, va):
     return best
 
 
+ESP_REGS = ('esp', 'sp')
+SCENE_WRAPPER = '?SceneActionCall@gwx@cp@@YAXPAXM@Z'
+
+
+def _insns(img, va, n):
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    return list(md.disasm(img.read(va, n), va))
+
+
+def _moves_esp(i):
+    """the instruction changes esp (or is a call / return)"""
+    if i.mnemonic in ('push', 'pop', 'call', 'ret', 'leave', 'pushal', 'popal', 'pushfd', 'popfd', 'enter'):
+        return True
+    ops = i.op_str.split(',')
+    return bool(ops) and ops[0].strip() in ESP_REGS and i.mnemonic not in ('cmp', 'test')
+
+
+def _loop_then_call(insns, call_idx):
+    """For the call at insns[call_idx] with two pushed arguments: the index of the scene loop's
+    `push dt; call [reg+0x24]` before it, when nothing between them moves esp (else None)."""
+    first = call_idx - 2
+    if first < 1 or any(insns[x].mnemonic != 'push' for x in (first, first + 1)):
+        return None
+    for k in range(first - 1, 0, -1):
+        i = insns[k]
+        if i.mnemonic == 'call' and i.op_str.endswith('+ 0x24]') and insns[k - 1].mnemonic == 'push':
+            return k
+        if _moves_esp(i):
+            return None
+    return None
+
+
+def scene_action_depth(cp, cmap, g, ks, fname):
+    """TEMPORARY (GWX-DLL compatibility): SH3ColManager::Action must be entered at the esp at which the scene
+    loop's o->Action(step) is entered, as in GWX's exe (KERNEL_ASSESSMENT.md section 12): GWX's
+    SH3Collisions reads a stale slot 0x14 below its entry.  [(ok, message)]"""
+    out = []
+    site, back = RET_ADDR - 3, cmap.get(ks['back'], (None,))[0]
+    # the original: `push ebp; call [edx+24h]` (loop) and `push ebp; call [eax+24h]` (m_818) at one esp
+    if g is not None:
+        gi = _insns(g, 0x4d7405, site + 3 - 0x4d7405)
+        ok = (g.read(0x4d7405, 4) == b'\x55\xff\x52\x24' and g.read(site - 1, 4) == b'\x55\xff\x50\x24' and
+              not any(_moves_esp(i) for i in gi if 0x4d7409 <= i.address < site - 1))
+        out.append((ok, 'GWX\'s exe: the loop call 0x4d7406 and the m_818 call %#x both `push ebp; call` at the '
+                        'same esp L: both Actions entered at L-8' % site))
+    # ours: CGameSim::Action calls the wrapper at the loop's esp ...
+    fva = cmap.get(fname, (None,))[0]
+    wva = cmap.get(SCENE_WRAPPER, (None,))[0]
+    if fva is None or wva is None or back is None:
+        out.append((False, 'scene action depth: %s / %s / %s not in the map' % (fname, SCENE_WRAPPER, ks['back'])))
+        return out
+    insns = _insns(cp, fva, 0x1000)
+    calls = [x for x, i in enumerate(insns) if i.mnemonic == 'call' and i.op_str == hex(wva)]
+    k = _loop_then_call(insns, calls[0]) if len(calls) == 1 else None
+    out.append((k is not None, '%s at %#x: the loop call at %s (`push; call [reg+0x24]`) and `push; push; call '
+                'SceneActionCall` at %s run at the same esp L (nothing between moves esp)' %
+                (fname, fva, hex(insns[k].address) if k else None, hex(insns[calls[0]].address) if calls else None)))
+    # ... the wrapper pops its return address and mgr and jumps to the kept call; back restores the slots
+    w = _insns(cp, wva, 0x20)[:5]
+    shape = [(i.mnemonic, i.op_str) for i in w]
+    slot = w[2].op_str.split(',')[0] if len(w) > 2 else None
+    ok = (shape[:2] == [('pop', 'edx'), ('pop', 'ecx')] and shape[2][0] == 'mov' and shape[2][1].endswith(', edx')
+          and shape[3] == ('mov', 'eax, dword ptr [ecx]') and shape[4] == ('jmp', hex(site)))
+    out.append((ok, 'SceneActionCall at %#x: pop edx (return); pop ecx (mgr); mov %s, edx; mov eax, [ecx]; '
+                    'jmp %#x: the manager is entered at L-8 with [L-8] = %#x, [L-4] = dt, ecx = mgr, eax = its '
+                    'vftable' % (wva, slot, site, RET_ADDR)))
+    b = [(i.mnemonic, i.op_str) for i in _insns(cp, back, 0x10)[:2]]
+    out.append((b == [('sub', 'esp, 8'), ('jmp', slot)], '%s at %#x: sub esp, 8; jmp %s (after the thiscall '
+                                                           'ret 4: esp L -> L-8, the caller removes the two '
+                                                           'argument slots)' % (ks['back'], back, slot)))
+    return out
+
+
 def main(argv):
     if not argv or argv[0].startswith('-'):
         print(__doc__)
@@ -134,10 +208,20 @@ def main(argv):
     fn = containing(cmap, RET_ADDR)
     rfn = containing(rmap, RET_ADDR)
     if fn[0] == rfn[0] + build_cp.FILLER_TAG or fn[0] == build_cp.KEPT_SITES[rfn[0]][0]['symbol']:
-        # CGameSim::Action changed: the filler keeps the call (build_cp.KEPT_SITES)
-        site = cmap.get(build_cp.KEPT_SITES[rfn[0]][0]['symbol'], (None,))[0]
-        check(site == RET_ADDR - 3 and cp.read(RET_ADDR, 1) == b'\xc3',
-              '%#x: %s moved; its filler keeps the call at %s, then ret' % (RET_ADDR, rfn[0], site and hex(site)))
+        # CGameSim::Action changed: the filler keeps the call (build_cp.KEPT_SITES), then `jmp back`
+        ks = build_cp.KEPT_SITES[rfn[0]][0]
+        site = cmap.get(ks['symbol'], (None,))[0]
+        back = cmap.get(ks['back'], (None,))[0] if ks.get('back') else None
+        tail = cp.read(RET_ADDR, 5)
+        ok = site == RET_ADDR - 3 and (
+            tail[0] == 0xe9 and back is not None and RET_ADDR + 5 + struct.unpack('<i', tail[1:])[0] == back
+            if ks.get('back') else tail[:1] == b'\xc3')
+        check(ok, '%#x: %s moved; its filler keeps the call at %s, then %s' %
+              (RET_ADDR, rfn[0], site and hex(site), 'jmp %s (%s)' % (ks['back'], back and hex(back))
+               if ks.get('back') else 'ret'))
+        if ks.get('back'):
+            for ok, msg in scene_action_depth(cp, cmap, g, ks, rfn[0]):
+                check(ok, msg)
     else:
         check(fn == rfn and 'Action@CGameSim' in fn[0], '%#x in %s at %#x (not moved)' % (RET_ADDR, fn[0], fn[1]))
     call = cp.read(RET_ADDR - 3, 3)

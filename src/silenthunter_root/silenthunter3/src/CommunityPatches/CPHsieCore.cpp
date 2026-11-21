@@ -309,35 +309,8 @@ void MarkerUnitCandidate(int index, void* unit, double x, double z)
 
 } // namespace hooks
 
-#ifdef CP_GWX_COMPAT
-// TEMPORARY (GWX-DLL compatibility): the instruction build_cp.py keeps at 0x4d741c in CGameSim::Action's
-// filler (`call [eax+0x24]`, then `ret`).  Remove when our own SH3Collisions implements
-// hsie.collision_damage; see docs/community-patches/PLAN.md.
-extern "C" void cp_gwx_SceneActionCall();
-
-namespace gwx
-{
-// TEMPORARY (GWX-DLL compatibility): mgr->Action(dt) (virtual slot 9, thiscall) made from the kept call, so
-// that the return address SH3Collisions.act compares is 0x4d741f.  Registers as at the original site:
-// ecx = mgr, eax = its vtable, dt pushed.  Remove with KEPT_SITES; see docs/community-patches/PLAN.md.
-// The kept code is `call [eax+24h]` (Action is thiscall: the callee pops dt) followed by `ret`.  So we JUMP to
-// it with our own return address pushed BELOW dt: the callee then pops dt, and the kept `ret` returns to
-// `done`.  (Calling it instead put a second return address between dt and the callee's, so the callee
-// popped that one and the kept `ret` returned to dt's bits: a crash at address 0 on the first game frame.)
-void SceneActionCall(void* mgr, float dt)
-{
-    __asm {
-        mov ecx, mgr
-        mov eax, [ecx]
-        lea edx, done
-        push edx
-        push dt
-        jmp cp_gwx_SceneActionCall
-    done:
-    }
-}
-} // namespace gwx
-#endif
+// (TEMPORARY (GWX-DLL compatibility): cp::gwx::SceneActionCall, the call of m_818->Action through the kept
+// instruction at 0x4d741c, is in CPGwxSceneAction.cpp.)
 
 } // namespace cp
 #endif
