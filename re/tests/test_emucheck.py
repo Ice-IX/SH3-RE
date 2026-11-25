@@ -376,6 +376,35 @@ class Literals(unittest.TestCase):
         finally:
             emucheck.LITERALS = old
 
+    def test_after_printable_binary(self):
+        """p3 / p5 (2026-11-23): a literal right after binary data whose last byte is printable (SimData's
+        "EditorParams" after the double 100.0, last byte '@'; SH3Controllers' "Caustics" / "Pescarus") is
+        found at its 4-aligned occurrence."""
+        import struct
+        import emucheck
+        o = _FakePE(0x10050000, b'\0' * 8 + b'EditorParams\0\0\0\0', {0x10050000: {'__imp__chdir'}})
+        n = _FakePE(0x10060000, b'\0' * 4 + struct.pack('<d', 100.0) + b'EditorParams\0\0\0\0',
+                    {0x10060000: {'__imp__chdir'}})
+        t = emucheck.Translator(_FakeImage(o), _FakeImage(n))
+        self.assertEqual(t.orig_to_new(0x10050008), 0x1006000c)
+
+    def test_one_character_literals(self):
+        """p4b (2026-11-23, EnvSim::BeforeRender's WriteText "N" / "E" / "S" / "W"): a 1-character literal in
+        its own NUL-padded 4-aligned slot translates by content; a lone printable byte inside binary data
+        (the last byte '@' of the double 2.0, an unaligned 'N') does not."""
+        import struct
+        import emucheck
+        o = _FakePE(0x10050000, b'N\0\0\0E\0\0\0' + struct.pack('<d', 2.0) + b'\0\0\0N\0\0\0\0',
+                    {0x10050000: {'__imp__chdir'}})
+        n = _FakePE(0x10060000, b'\0\0\0\0' + struct.pack('<d', 2.0) + b'E\0\0\0N\0\0\0',
+                    {0x10060000: {'__imp__chdir'}})
+        t = emucheck.Translator(_FakeImage(o), _FakeImage(n))
+        self.assertEqual(t.orig_to_new(0x10050000), 0x10060010)          # "N"
+        self.assertEqual(t.orig_to_new(0x10050004), 0x1006000c)          # "E"
+        self.assertIsNone(emucheck._c_string(_FakeImage(o), 0x1005000f))  # the double's '@'
+        self.assertIsNone(emucheck._c_string(_FakeImage(o), 0x10050013))  # an unaligned 'N'
+        self.assertEqual(t.orig_to_new(0x1005000f), 0x1006000f)          # name + offset as before
+
     def test_not_a_suffix(self):
         import emucheck
         # ours has "xcfg" (a longer literal ending in the original's "cfg") before the real "cfg"
@@ -423,6 +452,123 @@ class CodePointers(unittest.TestCase):
         self.assertEqual(k(t, t.orig, 0x10001304), k(t, t.new, 0x10001804 + 0x200))  # mid-code (switch tables)
 
 
+class _PairPE:
+    def __init__(self, names, relocs, words, code_lo, code_hi):
+        self.names = {va: set(ns) for va, ns in names.items()}
+        self.relocs, self.words, self.code = set(relocs), words, (code_lo, code_hi)
+
+    def is_code(self, va):
+        return self.code[0] <= va < self.code[1]
+
+    def u32(self, va):
+        return self.words.get(va)
+
+    def add_name(self, va, n):
+        self.names.setdefault(va, set()).add(n)
+
+    def next_named(self, va):
+        later = [v for v in self.names if v > va]
+        return min(later) if later else None
+
+
+class _PairSide:
+    def __init__(self, pe):
+        self.pe = pe
+        self.by_name = {}
+        for va, ns in pe.names.items():
+            for n in ns:
+                self.by_name.setdefault(n, va)
+
+
+class PairStatics(unittest.TestCase):
+    """p5 (2026-11-23, SH3Controllers Caustics::Action): --pair-statics must not pair a static with an interior
+    offset of another symbol, nor bind a MATCH function by a name our map has more than once (_$E2)."""
+
+    def run_pairs(self, reports, orig, new):
+        import types
+        import emucheck
+        fake = types.ModuleType('progress')
+        fake.select_reports = lambda image: [('x', {'functions': reports})]
+        old = sys.modules.get('progress')
+        sys.modules['progress'] = fake
+        try:
+            return emucheck.pair_statics(orig, new, 'x')
+        finally:
+            if old is not None:
+                sys.modules['progress'] = old
+            else:
+                del sys.modules['progress']
+
+    def test_interior_and_duplicate_names(self):
+        # ours: two TU-local initialisers named _$E2 (Caustics' at 0x10001000, AimCannon's at 0x10001100)
+        # and the statics g_AimCannon 0x1001f158, g_Caustics 0x1001f264 (0x30 bytes); the original's
+        # g_Caustics is known (0x1001f274) and its function at 0x10002000 refers to g_Caustics+0x1c.
+        new = _PairSide(_PairPE({0x10001000: ['_$E2'], 0x10001100: ['_$E2'], 0x10001200: ['?f@@YAXXZ'],
+                                 0x1001f158: ['g_AimCannon'], 0x1001f264: ['g_Caustics'], 0x1001f294: ['g_Next']},
+                                [0x10001102, 0x10001202],
+                                {0x10001102: 0x1001f158, 0x10001202: 0x1001f158}, 0x10000000, 0x10010000))
+        orig = _PairSide(_PairPE({0x1001f274: ['g_Caustics']}, [0x10002002, 0x10003002],
+                                 {0x10002002: 0x1001f290, 0x10003002: 0x1001f290}, 0x10000000, 0x10010000))
+        reports = [{'status': 'MATCH', 'size': 8, 'address': '10002000', 'symbol': '_$E2'},
+                   {'status': 'MATCH', 'size': 8, 'address': '10003000', 'symbol': '?f@@YAXXZ'}]
+        self.run_pairs(reports, orig, new)
+        # the _$E2 binding is ignored; ?f's operand pair (orig g_Caustics+0x1c, ours g_AimCannon) lies inside
+        # the original's known g_Caustics: not paired, so name + offset translates it
+        self.assertNotIn(0x1001f290, orig.pe.names)
+
+
+@unittest.skipUnless(HAVE_EMU, 'unicorn/capstone missing')
+class FpxUnreadable(unittest.TestCase):
+    """p6 (2026-11-23): a memory fcom operand on a generated page that the compare itself touches first was
+    recorded as 'unreadable' (the hook runs before the access); it is mapped on demand now."""
+
+    def setUp(self):
+        import faulthandler     # (unicorn's handled first-chance exceptions; see EmuCheck.setUpClass)
+        self.fh = faulthandler.is_enabled()
+        faulthandler.disable()
+
+    def tearDown(self):
+        if self.fh:
+            import faulthandler
+            faulthandler.enable()
+
+    def test_operand_on_untouched_page(self):
+        import struct
+        import unicorn as U
+        from unicorn import x86_const as X
+        import emucheck
+        code = bytes.fromhex('D9E8' 'D81D' + struct.pack('<I', 0x00800000).hex() + 'F4')   # fld1; fcomp [0x800000]
+
+        class PE:
+            @staticmethod
+            def read(va, n):
+                return code[va - 0x10001000:va - 0x10001000 + n]
+
+        class Side:
+            label = 'fpxtest'
+            pe = PE()
+        for mapped in (True, False):
+            uc = U.Uc(U.UC_ARCH_X86, U.UC_MODE_32)
+            uc.mem_map(0x10001000, 0x1000)
+            uc.mem_write(0x10001000, code)
+            state = {}
+
+            def map_page(uc_, a, n):
+                uc_.mem_map(a & ~0xfff, 0x1000)
+                uc_.mem_write(a & ~0xfff, struct.pack('<f', 1.0))
+            emucheck._FPX_SITES.clear()
+            emucheck.install_fpx_hooks(uc, Side(), [(0x10001000, 0x10001000 + len(code))], state,
+                                       map_page=map_page if mapped else None)
+            uc.hook_add(U.UC_HOOK_MEM_READ_UNMAPPED, lambda *a: (map_page(a[0], a[2], a[3]), True)[1])
+            uc.reg_write(X.UC_X86_REG_FPCW, 0x027f)
+            uc.emu_start(0x10001000, 0x10001000 + len(code) - 1)
+            one = emucheck.fpx_value(struct.pack('<f', 1.0))
+            if mapped:
+                self.assertEqual(state['fpx'], [('c', one, one)])
+            else:
+                self.assertIn('unreadable', state['fpx'][0])
+
+
 @unittest.skipUnless(HAVE_EMU, 'unicorn/capstone missing')
 class ArgCount(unittest.TestCase):
     """emufix: the call-argument sizing (emucheck.arg_count / argdwords), no build needed."""
@@ -439,6 +585,17 @@ class ArgCount(unittest.TestCase):
                            ('?k@@YAXP6AXH@ZH@Z', (2, True)), ('??_EsObject@@UAEPAXI@Z', (1, True)),
                            ('?RandomRange@@YAMMM@Z', (2, True)), ('?Tex@@3UsTextureManager@@A', None)]:
             self.assertEqual(emucheck.argdwords(name), want, name)
+
+    def test_winsock_imports_are_stdcall(self):
+        """p12 (Multiplayer.act): the PSDK's WS2_32.Lib / WSOCK32.Lib have no decorated members, so the
+        undecorated socket imports were taken for cdecl (pop 0) and every call left esp low; Kernel.dll's
+        WSOCK32 imports too.  They are WSAAPI (__stdcall)."""
+        import emucheck
+        for key, want in [('WS2_32.dll!gethostname', 8), ('ws2_32.dll!recvfrom', 24), ('WSOCK32.dll!send', 16),
+                          ('WSOCK32.dll!closesocket', 4), ('WS2_32.dll!WSAGetLastError', 0),
+                          ('WS2_32.dll!__WSAFDIsSet', 8)]:
+            emucheck._IMPORT_POP_CACHE.pop(key, None)
+            self.assertEqual(emucheck.import_pop(key), want, key)
 
     def test_deferred_cleanup_by_name(self):
         r = self.count(_FakeSide(reads=(5, True)), b'\xd9\x04\x9e', ['?GetDefBezierTangents@@YAMPAMHHH0@Z'])

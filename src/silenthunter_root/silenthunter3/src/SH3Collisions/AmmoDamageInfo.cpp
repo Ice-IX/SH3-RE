@@ -159,3 +159,13 @@ sRuntimeInstance *sAmmoDamageInfo::Clone() { return new sAmmoDamageInfo(*this); 
 // ??_GAmmoDamageInfo
 // FUNCTION: SH3COLLISIONS 0x10001600
 // sRuntimeAmmoDamageInfo::CreateInstance
+
+// The runtime class answers MSG_GET_SWITCH (0x2711) with its IRuntimeSwitch, as CSinkingEffectsClass::Message
+// does (the original's vftable slot 3 is that function, ICF-folded at 0x10012eb0; callcheck 2026-11-24:
+// ours had no override and fell back to sVirtual::Message).
+int sRuntimeAmmoDamageInfo::Message(int msg, unsigned int p1, unsigned int p2)
+{
+    if (msg == 0x2711)
+        return (int)(IRuntimeSwitch *)this;
+    return 0;
+}

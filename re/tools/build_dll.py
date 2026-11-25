@@ -104,6 +104,20 @@ def compile_one(cpp, out_obj, gl, defines=(), pch=None, pch_file=None):
 def compile_all(recipe, objdir, jobs, reuse=False):
     """[object path] in link order (PCH creators compiled first, then the rest, `jobs` at a time)."""
     entries = dll_recipes.tu_entries(recipe)
+    # a build.json include `tp:<package>/<folder>` (third_party.py's derived files, e.g. Sound's LAME mpglib
+    # excerpts): the package must verify first, else a clear error instead of a missing-header compile error
+    import sh3match
+    tp_pkgs = set()
+    for e, gl in entries:
+        for inc in sh3match.find_build_json(os.path.join(recipe['project'], e['cpp']))[1].get('includes', []):
+            if inc.startswith('tp:'):
+                tp_pkgs.add(inc[3:].split('/', 1)[0])
+    if tp_pkgs:
+        import third_party
+        bad = third_party.verify(sorted(tp_pkgs))
+        if bad:
+            raise RuntimeError('third-party sources do not verify (%s): %s; run re\\tools\\third_party.py extract'
+                               % (third_party.root_dir(), '; '.join('%s: %s' % b for b in bad[:5])))
     stem = os.path.splitext(recipe['dll'])[0]
     pch_file = os.path.join(objdir, stem + '.pch')
     objs, first, rest = [], [], []
@@ -197,6 +211,13 @@ def resolve_lib(token, ctx):
             import implibdata
             spec = json.load(open(os.path.join(IMPLIB_DATA, name + '.json')))
             implibdata.make(spec, out)
+        return out
+    if kind == 'tp':
+        # a public third-party library compiled from its verified release sources (third_party.py manifest)
+        out = os.path.join(ctx['libdir'], name + '.lib')
+        if not os.path.exists(out):
+            import third_party
+            third_party.build_lib(name, os.path.join(ctx['libdir'], 'tp_' + name), out, log=log)
         return out
     if kind == 'bink':
         out = os.path.join(ctx['libdir'], 'binkw32.lib')
@@ -417,7 +438,8 @@ def main(argv):
     ap.add_argument('--audit', action='store_true', help='also run the recipe\'s logic audit on the result')
     ap.add_argument('--no-check', action='store_true', help='build only, no comparison with the original')
     ap.add_argument('--original', help='the original DLL to check against (default: the recipe\'s)')
-    ap.add_argument('--keep-objs', action='store_true', help='reuse objects already in OUT\\obj')
+    ap.add_argument('--keep-objs', action='store_true', help='keep AND REUSE the objects already in OUT\\obj (any non-empty .obj is reused; the sources are '
+                         'NOT checked, so build into a fresh OUT after a source change)')
     ap.add_argument('--implib-dir', action='append', default=[],
                     help='directory with our builds\' import libraries (DIR\\X.lib or DIR\\<image>\\X.lib)')
     ap.add_argument('--no-gwx-collision', action='store_true',

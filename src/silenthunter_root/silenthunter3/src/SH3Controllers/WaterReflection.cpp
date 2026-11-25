@@ -49,7 +49,7 @@ WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(oth
 // FUNCTION: SH3CONTROLLERS 0x100132c0
 sRuntimeClass *WaterReflection::GetRuntimeClass() { return &g_WaterReflectionClass; }
 
-extern unsigned int g_ClipPlaneTexels[3];  // ClipPlane.cpp (0x1001f14c)
+unsigned int g_WaterClipTexels[2] = { 0xFFFFFFFF, 0 };  // 0x1001f14c: its own 1x2 texels, inverted vs ClipPlane.cpp's (callcheck 2026-11-24)
 unsigned int g_nWaterState;         // 0x1001f9a0  1: transparency set, 2: texgen set (for AfterRender)
 
 // FUNCTION: SH3CONTROLLERS 0x100132d0
@@ -59,7 +59,7 @@ void WaterReflection::Action(float dt)
     if (!m_b68) {
         m_fScale = 1.0f / (m_fMaxVisDim - m_fMinVisDim);
         if (obj->geometry && obj->geometry->numFaces && m_fClipHeight > -20.0f) {
-            m_pTexture = Tex.AddTexture("ClipPlane", (char *)g_ClipPlaneTexels, (MatFlag)0x20, (TexFormat)9, 1, 2,
+            m_pTexture = Tex.AddTexture("ClipPlane", (char *)g_WaterClipTexels, (MatFlag)0x20, (TexFormat)9, 1, 2,
                                         (DataFormat)0, (TexType)0, 1, true);
             m_pTexture->refcount++;
         }

@@ -65,6 +65,12 @@ ALLOWED_MISSING_IMPORTS = {
         'msvcp71.dll!?c_str@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEPBDXZ':
             'c_str inlined by our compile (no PCH), the same value',
     },
+    'sound': {
+        # the original's libvorbis / libogg were built with VC6, whose float-to-int conversion helper is
+        # MSVCR71's _ftol; the same sources compiled with cl 13.10 call the static CRT's __ftol2 (the same
+        # truncating conversion).  P11, 2026-11-24 (docs/dll-rebuild/P11.md).
+        'msvcr71.dll!_ftol': 'VC6 conversion helper of the original libraries; cl 13.10 emits __ftol2 (same result)',
+    },
 }
 
 

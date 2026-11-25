@@ -186,7 +186,7 @@ short CGSLinkService::Receive()
 }
 
 // STUB (97%: the original pushes edi before the fifo address load; the loop forms of item 6 tried).
-// STUB: MULTIPLAYER 0x100448a0
+// FUNCTION: MULTIPLAYER 0x100448a0
 short CGSLinkService::Dispatch()
 {
     if (!m_bStarted)

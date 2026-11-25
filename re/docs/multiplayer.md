@@ -2141,3 +2141,15 @@ when the splice is right. The same mechanism is used by EnvSim and SH3Collisions
   * `.bss` 8 bytes short before the late object's `.bss` (0x1006d068 for 0x1006d070);
   * Download's post-loop `this` reference (an inline member path helper does not supply it either), Client.obj's order;
   * GameClient Send, GetLocalIp, GSLink Dispatch, ReadPlayers (as in the twenty-seventh pass).
+
+## Functional from-source build (P12, 2026-11-24)
+
+`build_dll.py multiplayer OUT` builds the image from source alone (check_dll PASS), with the ubi.com SDK replaced by
+a graceful stand-in (Q10 c) and every DIFF FUNC-EQ: docs/dll-rebuild/P12.md.  Source changes that the byte-level
+layouts see too: the views now bind to the right functions (LobbyRemote.cpp's GSConfig names, Master.cpp's page
+`Poll(int)` calls and its **swapped replay reader / writer views**, SessionInfo.cpp's CGSBitStream WriteString /
+ReadString, GameClient.cpp's CGSItemBase::SetName), the CGSLobbyRemote view moved to GameServiceSDK/GSLobbyRemote.h, and the 19 STUB
+annotations are FUNCTION annotations.  New TUs for the functional build only (not in the layouts): IcfFolds.cpp
+(the seven ICF-folded empty destructors, CPageBase::GetC, SByteFifo::GetBuffer),
+GameServiceSDK/GSLobbyStub.cpp and GameServiceSDK/Placeholder.cpp.  The view-alias device of multiplayer_src.py
+(mpsrc_alias) has fewer names to bind; the code bytes of every compiled function are unchanged.

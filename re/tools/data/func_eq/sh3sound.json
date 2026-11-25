@@ -2,66 +2,71 @@
  "10001280": {
   "evidence": [
    "review 2026-11-21 P2: the same name records ({0, Engine}, {1, EngineDmg}, {2, Siren}), FindSound per empty slot, the Trace for a missing one except the siren, HFindByID(0x2DD99997, 3, 1) and FindSubObjectByID(0x393F8A7E, 2); the index test reads the record's int in the original (mov eax, edx; cmp eax, 2) and its low byte in ours ((char)index != 2: the same for indices 0..2); scheduling. Evidence: snd_airplane.py, 60 variations x 2 precisions with FindSound returning stubs or NULL, slots preset or empty: all equal, 4 of 4 jcc both ways.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
   ],
   "symbol": "?Init@SdAirplane@@QAEXXZ"
  },
  "100013e0": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 240 runs, 240 cases, 240 equal, 0 different"
+   "review 2026-11-21 P2: the same engine / damage / siren / environment logic and calls; registers differ (ebx / ebp), and ours keeps the rpm and the doubled max in ecx / edx across the call to the same-TU Map (cl knows Map leaves them: Map and Clamp use no general registers), where the original reloads them. Evidence: snd_airplane.py action, 120 member / global variations x 2 precisions (init flag, engine NULL / running / off, max rpm 0 / set, shaft speed negative / slow / fast, damage controller running or not, every state 0..3, siren timer, depth, environments 0..4, wind 2 / 10 / 20, dt 0 / > 0), the three sounds hand-made (real pops), Map / Clamp run for real (with stubs the edx assumption made 16 of 240 runs differ: harness artefact): 240 runs equal, 33 of 33 jcc both ways.",
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_airplane.py, hand-made inputs, x87 0x027f/0x007f): 240 runs, 240 cases, 240 equal, 0 different"
   ],
   "symbol": "?Action@SdAirplane@@UAEXM@Z"
  },
  "10002330": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ambient.py, hand-made inputs, x87 0x027f/0x007f): 336 runs, 336 cases, 336 equal, 0 different"
+   "review 2026-11-21 P2: the same calls and stores; NextSoundFrame is called with ecx = this (a FITTED host class in our source, sh3sound.md), register choice elsewhere. Evidence: snd_ambient.py, 20 sets: owner game / not (IsKindOf through the hand-made vftable), camera modes 0..3 (the camera-mode object's Message), the sky lookup found / NULL, raining or not, the cross-fade counter 0..4, hydrophone flag, old / new environments 1..4, the wind below / above 5, the gust envelope (Gust::Get as code 0 / 1, Clamp run for real), the eight sounds NULL or hand-made, dt 0 / > 0, both precisions: all equal, 29 of 30 jcc both ways (the one left: the sign test of the camera height: sCamera::camlist is read from the harness' import page, so its world is the same fixed memory in every run).",
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ambient.py, hand-made inputs, x87 0x027f/0x007f): 336 runs, 336 cases, 336 equal, 0 different"
   ],
   "symbol": "?Action@SdAmbient@@UAEXM@Z"
  },
  "10003ec0": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_getstate.py, hand-made inputs, x87 0x027f/0x007f): 750 runs, 750 cases, 750 equal, 0 different"
+   "review 2026-11-21 P2: the same game-state ranges and results (1..6 -> 1, 7..21 / 27..31 -> 2, 22..26 -> 7, 57..61 -> 3 / 4 by depth, 62..66 with 62 / 64 / 66 -> 2, 77 -> 5, 78..85 -> 6, else 1; m_nNewState stored where the original stores it); the blocks are placed differently (the shared 'm_nNewState = 1; return 1' block sits at the end in the original: sh3match similarity 8% for that reason). Evidence: snd_getstate.py, a hand-made owner (IsKindOf through a hand-made vftable with its pop, answering 1 / 0), game NULL / set, player NULL / above / at / below -15 m, every game state 0..90 plus -1 and 1000, both precisions: 750 runs equal, 29 of 29 jcc both ways.",
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_getstate.py, hand-made inputs, x87 0x027f/0x007f): 750 runs, 750 cases, 750 equal, 0 different"
   ],
   "symbol": "?GetState@SdMusic@@QAEHXZ"
  },
  "10005c90": {
   "evidence": [
-   "review 2026-11-21 P2: the same calls, arguments and stores; the original stores the env spill before the two 1.0f pitch stores (store order; sh3sound.md: every order of the six statements and a 64-step ordinal sweep tried). Evidence: snd_ship.py, 160 member / global variations x 2 precisions (init flag, sinking, depth, engine running / not, max rpm 0 / set, both SonarTargets with / without sound, CreateController returning a hand-made SonarTarget or NULL, LOD distance near / far / NaN, low detail, g_pListener NULL / set, environments 0..4, dt 0 / > 0), hand-made objects with real callee pops: all equal; 52 of 55 jcc both ways (the 3 left: repeated null tests of m_pHydro / m_pHydroProp inside blocks that already tested them).",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ship.py, hand-made inputs, x87 0x027f/0x007f): 320 runs, 320 cases, 320 equal, 0 different"
+   "review 2026-11-21 P2: the same calls, arguments and stores; the original stores the env spill before the two 1.0f pitch stores (store order; sh3sound.md: every order of the six statements and a 64-step ordinal sweep tried). Evidence: snd_ship.py, 2 x 80 member / global variations x 2 precisions = 320 runs (init flag, sinking, depth, engine running / not, max rpm 0 / set, both SonarTargets with / without sound, CreateController returning a hand-made SonarTarget or NULL, LOD distance near / far / NaN, low detail, g_pListener NULL / set, environments 0..4, dt 0 / > 0), hand-made objects with real callee pops: all equal; 52 of 55 jcc both ways (the 3 left: repeated null tests of m_pHydro / m_pHydroProp inside blocks that already tested them).",
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_ship.py, hand-made inputs, x87 0x027f/0x007f): 320 runs, 320 cases, 320 equal, 0 different"
   ],
   "symbol": "?Action@SdShipCtl@@UAEXM@Z"
  },
  "10006c80": {
   "evidence": [
    "review 2026-11-21 P2: FIXED (P2), read order: our source loaded obj->geometry before testing obj->visible (a load of +0x28 the original only does once the object is visible; caught by the memory-read comparison, 160 of 480 runs). Now 'if (obj->visible && (g = geometry) != 0 && ...)'. Otherwise the same box-corner loop: z * m11 computed once and stored as a float, then per corner y*m12 + x*m10 + zm11 + ty in the original's order (slot and register choice only), the sibling (flags & 2) and child (flags & 1, then 2) recursions. Evidence: snd_issub.py, 240 hand-made object trees x 2 precisions (box corners above / below the surface, invisible, no geometry, count 0, sibling / child trees, flags 0..3): all equal; 11 of 12 jcc both ways (the one left: the geometry count test, never 0 with a geometry in the trees).",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_issub.py, hand-made inputs, x87 0x027f/0x007f): 480 runs, 480 cases, 480 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_issub.py, hand-made inputs, x87 0x027f/0x007f): 480 runs, 480 cases, 480 equal, 0 different"
   ],
   "symbol": "?IsSubmerged@@YA_NPAUsObject@@I@Z"
  },
  "10006fe0": {
   "evidence": [
    "review 2026-11-21 P2: the same name records and lookups (FindSound per empty slot of the nine exterior sounds, the 'DepthCranks' interior record, CreateSoundSource of the four interior sounds with ident '' / priority 4 / started), the owner test (IsKindOf game and player == target -> m_pInside), HFindByID of the engine, the SonarTarget on ElectricEx's target (Create, Assign, Reset); two scheduling ties (owner load vs result store, a lea before a push: sh3sound.md). Evidence: snd_sub.py init, the lookups returning hand-made objects or NULL, m_pOwner->IsKindOf 1 / 0, player / interior set or NULL, slots preset or empty, ElectricEx's target set / NULL, both precisions, hand-made objects with real callee pops: all equal.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 180 runs, 360 cases, 360 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 180 runs, 360 cases, 360 equal, 0 different"
   ],
   "symbol": "?Init@SdSubCtl@@QAEXXZ"
  },
  "10007460": {
   "evidence": [
-   "review 2026-11-21 P2: eax / ecx / edx rotations and one store placement (sh3sound.md); the same calls, arguments and stores. Evidence: snd_sub.py, 300 member / global variations x 2 precisions (target / init flag, depth bands, engine NULL / diesel / electric, hydro target with / without sound, the sky lookup returning a hand-made sky or NULL, raining / dry, environments 0..4, frame counter, surface and engine-change flags, the interior with creak timers / bands (a hand-made g_anSubDistances), the dive siren timer, RandomRange stubbed or returning lo / hi, dt), hand-made objects with real callee pops: all equal.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 400 runs, 400 cases, 400 equal, 0 different"
+   "review 2026-11-21 P2: eax / ecx / edx rotations and one store placement (sh3sound.md); the same calls, arguments and stores. Evidence: snd_sub.py, 600 runs (member / global variations x 2 precisions: target / init flag, depth bands, engine NULL / diesel / electric, hydro target with / without sound, the sky lookup returning a hand-made sky or NULL, raining / dry, environments 0..4, frame counter, surface and engine-change flags, interior with creak timers / bands (a hand-made g_anSubDistances), dive siren timer, RandomRange stubbed or as code returning lo / hi, dt) and snd_sub_creak.py, 240 runs aimed at the hull-creak block (deep boat with interior, timer expired, interior environment, RandomRange lo / hi / hi/2, band count 1 / 4); hand-made objects with real callee pops: all equal; 69 of 73 jcc both ways (left: the frame re-test after the same test, the creak timer test after its decrement, the band-0 lower limit).",
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub.py, hand-made inputs, x87 0x027f/0x007f): 600 runs, 600 cases, 600 equal, 0 different",
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sub_creak.py, hand-made inputs, x87 0x027f/0x007f): 240 runs, 240 cases, 240 equal, 0 different"
   ],
   "symbol": "?Action@SdSubCtl@@UAEXM@Z"
  },
  "10008170": {
   "evidence": [
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_shsound.py, hand-made inputs, x87 0x027f/0x007f): 140 runs, 140 cases, 140 equal, 0 different"
+   "review 2026-11-21 P2: FIXED (P2): (1) the restart path (dt == 0) switched the music on when there is no sound ini file (ours 'g_pSoundIni ? ...YesNo(...) : true'); the original's 'g_pSoundIni && ...YesNo(\"SOUND\", \"Music\", true)' leaves it off: the music controller got Message(0xB0B19459, 1) instead of 0. (2) ApplyVolumes(true) after the SoundMgr lookup is called with no manager too, as in the original (no effect: it tests m_pMgr itself; the call trace now matches). Otherwise frame slots / registers. Evidence: snd_shsound.py, 3 x 70 variations x 2 precisions: owner game / not (IsKindOf answer 1 / 0), player / interior NULL or set, init flag, dt 0 / > 0, environments 1..4, periscope / below-water camera flags, frame counter, fade-in and blur timers on every arm, sound manager / receivers / music / menu / blur NULL or hand-made, the ini object NULL or a hand-made CIniFile (its own vftable: GetPrivateProfileYesNo slot 16, pops 12, answering 1 / 0), Create / GetRuntimeClass / CreateSoundSource returning objects or NULL: 420 runs equal; 41 of 46 jcc both ways (the rest: null tests of member addresses, &m_Listener / &m_Listener2, that are never NULL, and the interior pointer inside the interior-environment block).",
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_shsound.py, hand-made inputs, x87 0x027f/0x007f): 420 runs, 420 cases, 420 equal, 0 different"
   ],
   "symbol": "?Action@SHSound@@UAEXM@Z"
  },
  "10009250": {
   "evidence": [
    "review 2026-11-21 P2: the same beam set-up (cos / sin of the beam once, the bearing direction rotated by the boat's matrix and normalised), the same target walk and volume formulas (the earlier NaN logic fixes of sh3sound.md: 'vol < w', 'vol >= best', the near-volume spelling); ours keeps the direction in a register across the same-TU RotateVector, which cl knows preserves it (registers / frame slots otherwise). Evidence: snd_sonar.py, 61 hand-made worlds x 2 precisions (6 SonarTargets each at near / < 100 / < range / beyond range distances, in and out of the beam, without object / without sound; m_fCos 0 / set; m_bOn; environments 1 / 3 / 4; gain 1 / 0.5; the empty list; half of the runs with a real Normalize as code, RotateVector run for real), hand-made sound vftables (SetVolume pops 4): all equal, 18 of 18 jcc both ways.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sonar.py, hand-made inputs, x87 0x027f/0x007f): 122 runs, 122 cases, 122 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness snd_sonar.py, hand-made inputs, x87 0x027f/0x007f): 122 runs, 122 cases, 122 equal, 0 different"
   ],
   "symbol": "?Action@SonarCtl@@UAEXM@Z"
  }

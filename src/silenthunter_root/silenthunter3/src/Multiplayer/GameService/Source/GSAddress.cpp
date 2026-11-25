@@ -151,7 +151,7 @@ unsigned int CGSAddress::Resolve(const char *host)
     return *(unsigned int *)h->h_addr_list[0];
 }
 
-// STUB: MULTIPLAYER 0x1003e920
+// FUNCTION: MULTIPLAYER 0x1003e920
 unsigned int CGSAddress::GetLocalIp()
 {
     char name[0x81];
@@ -170,7 +170,7 @@ void CGSAddress::GetLocalIpString(char *text)
         CopyName(text, "127.0.0.1", 0x10);
 }
 
-// STUB: MULTIPLAYER 0x1003ea00
+// FUNCTION: MULTIPLAYER 0x1003ea00
 bool CGSAddress::Lookup(const char *host, unsigned short port)
 {
     SGSInAddr *p = &m_Addr;

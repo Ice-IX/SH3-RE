@@ -30,6 +30,9 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10018e90
     virtual int Init();                                                    // 0x10018ea0
     virtual void Update(float dt) { cmdr_AIUnit::Update(dt); }
+    // P10: slot 32 is cmdr_AIFight's `return true` (0x10001020) in the original's table, not cmdr_AIShip's
+    // submarine-contact orders (vf32 0x1001aae0).
+    virtual bool vf32(int) { return true; }                                // 32 (0x10001020)
 };
 
 class cmdr_AIHumanSubClass : public cmdr_AIShipClass

@@ -1,4 +1,28 @@
 {
+ "10002cb0": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_colors.py fn=find), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?FindWeather@EnvColors@@QAEXMPAH0PAM@Z"
+ },
+ "10002d60": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_colors.py fn=at), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?GetFloatAt@EnvColors@@QAEMPAUEnvWeatherType@@MH@Z"
+ },
+ "10002e30": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_colors.py fn=at), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?GetColorAt@EnvColors@@QAEIPAUEnvWeatherType@@MH@Z"
+ },
+ "100037f0": {
+  "evidence": [
+   "emucheck 2026-11-23: 50 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_float.py null=1), 50 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Action@Float@@UAEXM@Z"
+ },
  "10004550": {
   "evidence": [
    "emucheck 2026-11-21: 200 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
@@ -6,12 +30,42 @@
   ],
   "symbol": "??0FastGenSpeedControl@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z"
  },
+ "10004670": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseRotate:0:3, harness experiments/p4/h_gsc.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Action@FastGenSpeedControl@@UAEXM@Z"
+ },
  "10004c00": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
    "review 2026-11-21 P4: FIXED (x87, 53-bit): the original stores cos(a) to s_vWind[2] and multiplies the stored float by the speed; ours multiplied the unrounded cos (now a re-read through a volatile view); 300 cases equal at both precisions; s_vWind named on both sides (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
   ],
   "symbol": "?SetWind@GlobalWind@@SAXMM@Z"
+ },
+ "10005310": {
+  "evidence": [
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (322 calls args unknown: indirect:0x06801010); x87 value multiset compared"
+  ],
+  "symbol": "??0Rain@@QAE@PAPAUsRuntimeInstance@@PAU1@@Z"
+ },
+ "10005510": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: GetColumn:0:3, snapshots compared at each call: MoveTo3D:0:12:0 LineTo3D:0:12:0, harness experiments/p4/h_rain.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+ },
+ "100057d0": {
+  "evidence": [
+   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py f=0x5c:0:0.02/0x60:0:0.02/0xfaa0:0:0.003/0xfaa8:-0.3:0.3), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?InitDrops@Rain@@QAEXXZ"
+ },
+ "10005a20": {
+  "evidence": [
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_rain.py init=0), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Action@Rain@@UAEXM@Z"
  },
  "10006160": {
   "evidence": [
@@ -48,6 +102,18 @@
   ],
   "symbol": "?MoonLatitudeTerms@@YANNNNNNN@Z"
  },
+ "10006de0": {
+  "evidence": [
+   "emucheck 2026-11-23: 20 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 20 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?InitStarBrightness@@YAXXZ"
+ },
+ "10006e50": {
+  "evidence": [
+   "emucheck 2026-11-23: 10 cases (seed 7, args p,f:0.5:3,k:0x3f800000, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseRotate:0:3, snapshots compared at each call: DrawPrimitive:0:44:4), 10 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?DrawStars@@YA_NPAUsCamera@@MM@Z"
+ },
  "10007380": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py arg=zone), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
@@ -69,12 +135,42 @@
   ],
   "symbol": "?JulianDay@EnvDate@@QAENXZ"
  },
+ "10007660": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?SunEquatorial@@YAXNPAN0@Z"
+ },
+ "100077c0": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 300 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Nutation@@YAXNPAN0@Z"
+ },
+ "100078b0": {
+  "evidence": [
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 200 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_horiz.py fn=horiz), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?HorizontalCoords@@YAXNMMNNPAM0@Z"
+ },
+ "10007a00": {
+  "evidence": [
+   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: Nutation:2:2 Nutation:3:2, harness experiments/p4/h_horiz.py fn=lonlat), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?StarPositions@@YAXMMPAUEnvDate@@M@Z"
+ },
  "10007c10": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
    "review 2026-11-21 P4: no branch; HorizontalCoords stubbed; equal at 53- and 24-bit (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
   ],
   "symbol": "?SunHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z"
+ },
+ "10007ce0": {
+  "evidence": [
+   "emucheck 2026-11-23: 200 cases (seed 7, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?MoonEquatorial@@YAXNPAN0@Z"
  },
  "10008140": {
   "evidence": [
@@ -83,12 +179,49 @@
   ],
   "symbol": "?ReadInt@CEnvMsgStream@@QAE_NPAX@Z"
  },
+ "100084a0": {
+  "evidence": [
+   "emucheck 2026-11-23: 100 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envctor.py), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??0SEnvMgr@@QAE@PAUsCamera@@PAUsRuntimeInstance@@@Z"
+ },
+ "10008920": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_time.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?UpdateTime@SEnvMgr@@QAE_NM@Z"
+ },
+ "10008b60": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py p=0xdc:0x100/0x380:0x40/0x39c:0x40/0x388:0x40/0x3a4:0x80/0x3a8:0x80), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?UpdateSun@SEnvMgr@@QAE_NXZ"
+ },
  "10008eb0": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 284 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
    "review 2026-11-21 P4: FIXED, a real behaviour difference: cl folded 0.5f + 8388608.0f (the phase rounding) into 8388608.0f, so the moon phase index was one lower for about half the day fractions; now two adds as in the original; 300 cases equal at 53- and 24-bit, 14/14 jcc both ways, --fpx equal up to one-sided stores (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
   ],
   "symbol": "?UpdateMoonPhase@SEnvMgr@@QAEXXZ"
+ },
+ "10009150": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_waves.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?UpdateWaves@SEnvMgr@@QAEXM@Z"
+ },
+ "100099e0": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_rw.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review P4b 2026-11-23: emucheck passes at 0x007f (the game's precision); documented 53-bit exception (P4.md): the southern-hemisphere year flip uses the original's stored float, ~9% of cases differ by 1 ulp in m_fSeason / m_f3d8 (weather hours by 1) at 53-bit only"
+  ],
+  "symbol": "?RandomWeather@SEnvMgr@@QAEXNNI@Z"
+ },
+ "10009c40": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, args f:0:40, x87 value multiset compared (--fpx), 70 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py b=0x4db/0x4da), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?SetTime@SEnvMgr@@QAEXMH@Z"
  },
  "1000b4a0": {
   "evidence": [
@@ -103,5 +236,84 @@
    "review 2026-11-21 P4: CEnvMsgStream byte-stream helpers: the same reads / writes / bounds tests; 300 cases equal (buffer-full branch of SerializeShort one-sided: generated stream sizes) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
   ],
   "symbol": "?WriteInt@CEnvMsgStream@@QAE_NI@Z"
+ },
+ "1000b610": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: FastNormalize:0:3, harness experiments/p4/h_moon.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?UpdateMoon@SEnvMgr@@QAE_NXZ"
+ },
+ "1000b820": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: GetColumn:0:3, snapshots compared at each call: DrawPrimitive:0:44:4, harness experiments/p4/h_flags.py b=0x538), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?BeforeRender@EnvSim@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+ },
+ "1000cdf0": {
+  "evidence": [
+   "review P4b 2026-11-23: written side-by-side review (docs/dll-rebuild/P4.md, P4b): same calls / arguments / order, the inline strcmp chain over the children (+0x1C name, +0xA0 / +0x24 controllers, +0x34 sibling), the ID-manager / messenger slots (0x14, 0x4C, 0x48, 0x7C); remaining differences register choice, store order and frame layout; fixed: vf18 (CIDManager::IsServer, bool) tested as al, the light-over-horizon clamp keeps a NaN"
+  ],
+  "symbol": "?Init@SEnvMgr@@UAE_NPAUsObject@@HHMM@Z"
+ },
+ "1000d8c0": {
+  "evidence": [
+   "emucheck 2026-11-23: 40 cases (seed 7, harness experiments/p4/h_animate.py), 39 equal, 0 within ftol, 0 timeout, 1 fault, 0 different; memory reads compared; call args sized"
+  ],
+  "symbol": "?Animate@SEnvMgr@@QAEXM@Z"
+ },
+ "1000f310": {
+  "evidence": [
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (322 calls args unknown: indirect:0x06801010); x87 value multiset compared"
+  ],
+  "symbol": "??0ShipWake@@QAE@PAPAUsRuntimeInstance@@PAU1@@Z"
+ },
+ "1000f860": {
+  "evidence": [
+   "emucheck 2026-11-23: 200 cases (seed 7, callee outputs filled: GetMatrix:0:9 VectorInverseRotate:0:3 VectorInverseTransform:0:3 GetColumn:0:3, harness experiments/p4/h_sw.py init=1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "review P4b 2026-11-23: the first-frame path (texture loading, wake mesh) read side by side: register choice, frame size, reloads of g->vertices / m_pKeyTextures[b] (same values), inline Stop() return; the per-frame path is the emucheck evidence"
+  ],
+  "symbol": "?Action@ShipWake@@UAEXM@Z"
+ },
+ "10010eb0": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_swmsg.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Message@ShipWake@@UAEHHII@Z"
+ },
+ "10011370": {
+  "evidence": [
+   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_swr.py), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?BeforeRender@ShipWakeRender@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+ },
+ "10012690": {
+  "evidence": [
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py arg=1 size=0x100), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "??0VisualDamage@@QAE@PAPAUsRuntimeInstance@@I@Z"
+ },
+ "100127f0": {
+  "evidence": [
+   "emucheck 2026-11-23: 40 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py i=0xa0:0:0), 40 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?AfterRender@VisualDamage@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+ },
+ "10012a20": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 145 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseTransform:0:3 VectorInverseRotate:0:3 GetMatrix:0:9, harness experiments/p4/h_vdhit.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?OnHit@VisualDamage@@QAE_NPAUSHitEvent@@M@Z"
+ },
+ "10013820": {
+  "evidence": [
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_vda.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?Action@VisualDamage@@UAEXM@Z"
+ },
+ "10013c70": {
+  "evidence": [
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_vdm.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+  ],
+  "symbol": "?OnEvent@VisualDamageManager@@UAE_NPAX@Z"
  }
 }

@@ -1,0 +1,9 @@
+{
+ "10001320": {
+  "symbol": "?GetInGameTime@CMissionEngine@@AAENJJJJNAA_N00@Z",
+  "evidence": [
+   "review 2026-11-21 P1: register permutation (startDate / time in ebp / edi swapped) and the order in which the two exact terms of the entered / left time are converted; same compares, calls, stores; all 15 jcc ran both ways on both sides (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 40 runs (x87 53-bit and 24-bit precision), 2400 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ }
+}

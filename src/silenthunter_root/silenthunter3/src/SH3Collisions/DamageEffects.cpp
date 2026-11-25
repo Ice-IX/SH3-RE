@@ -611,8 +611,8 @@ DamageEffects::~DamageEffects()
         }
     }
     m_ID.IsNil();
-    if (m_pStates)
-        EngFree(m_pStates);
+    // (the CDamageMessage base's destructor frees m_pStates, after ~ISaveLoad, as the original's;
+    //  callcheck 2026-11-24: before, only this destructor freed it and every other CDamageMessage leaked)
 }
 
 // FUNCTION: SH3COLLISIONS 0x100063a0
@@ -867,7 +867,7 @@ void DamageEffects::Action(float dt)
                     m_fSinkDepth = 0;
                 obj->world.t[1] -= d;
                 VectorInverseTransform(*(float (*)[3])obj->local.t, obj->parent->world, *(float (*)[3])obj->world.t);
-                obj->world.flag = true;
+                obj->local.flag = true;     // (the local transform changed: the original marks local)
                 return;
             }
         } else {

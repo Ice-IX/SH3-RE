@@ -183,6 +183,90 @@ Every built image has the original's import set exactly (the Placeholder TUs car
 exports with the same ordinals and the same exported vftables / data. The check is the interface; the
 behaviour of the 665 DIFF functions is the phase-B review.
 
+(Correction, 2026-11-24: the "all" row above does not add up; the column sums of that table are 7,217 functions,
+6,505 MATCH, 71 FUNC-EQ, 640 DIFF.)
+
+### Phase B wave 1 results (`build_all_dlls.py`, 2026-11-24; by address)
+
+P1-P7 are finished (package docs P1.md-P7.md, evidence in `re/experiments/p1` .. `p7col`, FUNC-EQ records in
+`re/tools/data/func_eq/<image>.json`). Every image of wave 1 is at **DIFF 0** and passes check_dll; sh3.exe is
+still byte-identical (302e838e) and Kernel.dll unchanged (fncmp 0 against the phase-A build).
+
+| image | functions | MATCH | FUNC-EQ | DIFF left | package |
+|---|---|---|---|---|---|
+| Kernel.dll | 574 | 503 | 71 | 0 | K0-K7 |
+| DrawLib, property, StateMachine | 241 | 241 | 0 | 0 | - |
+| MessageNet / FileManager / MissionEngine | 111 / 232 / 21 | 109 / 230 / 20 | 2 / 2 / 1 | 0 | P1 |
+| movietex / BezierWaypoint / anim | 31 / 50 / 68 | 30 / 48 / 66 | 1 / 2 / 2 | 0 | P1 |
+| LipsSync / EventCamera | 132 / 88 | 129 / 84 | 3 / 4 | 0 | P1 |
+| CameraManager / CameraBehavior | 62 / 380 | 58 / 373 | 4 / 7 | 0 | P2 |
+| StateMachineCtl / SH3Sound | 159 / 192 | 152 / 182 | 7 / 10 | 0 | P2 |
+| Utils / EffectManagers / SimData | 201 / 105 / 747 | 186 / 88 / 727 | 15 / 17 / 20 | 0 | P3 |
+| Particles / EnvSim | 48 / 318 | 40 / 268 | 8 / 50 | 0 | P4, P4b |
+| SH3Controllers | 573 | 536 | 37 | 0 | P5 |
+| SH3Collisions | 543 | 432 | 111 | 0 | P6, P7 |
+| SH3Sim.act | 978 | 715 | 0 | 262 | wave 2: P8-P10 |
+| Sound.act (not buildable) | 229 | 188 | 0 | 41 | wave 2: P11 |
+| Multiplayer.act (not buildable) | 1,134 | 1,119 | 0 | 15 | wave 2: P12 |
+| Intro.dll (not started) | - | - | - | - | wave 2: P13 |
+| **all** | **7,217** | **6,524** | **374** | **318** | 24 / 27 built, 24 PASS |
+
+Wave 1 found and fixed real behaviour differences in our source in every package (one or more per image;
+each package doc lists them). Examples: CSaveDamageMessage::Serialize read the zone-state pointer at the wrong
+offset (save / network data), EnvSim's sky search picked the neighbouring entry, the sun/moon update missed
+the equality case, SH3Controllers' searchlight / watchman / deck-gun message handling, SH3Sound's music-off
+on a missing ini, StateMachineCtl's wrong vftable slot, ColisionableObject's network message role and hit
+point. Original bugs are reproduced and documented (user decision). Accepted exceptions, each justified in
+its package doc and func_eq entry: 53-bit-only 1-ulp differences that are exact at the game's 24-bit
+precision (SH3Collisions Constrain, Push, CTerrainCollider::Collide, SweptSphere, ImpulseBetween,
+ImpulseOnSurface, CollidePair, RayCollide; EnvSim RandomWeather; SH3Controllers BirdCtrl::UpdateFlock),
+commuting call orders and spill-only differences. Open follow-ups for the global binding check after wave 2:
+`IMessageNet.h` declares `IIDManager::vf18()` int where it is `IsServer()` bool (only SEnvMgr::Init calls it
+through that view, worked around there); P5's 8 functions whose `--fpx` value multisets differ with all
+outputs equal.
+
+### Phase B wave 2 results: every image built from source (`build_all_dlls.py`, 2026-11-25)
+
+P8, P9 / P9b / P9c, P10 (SH3Sim), P11 (Sound), P12 (Multiplayer), P13 (Intro) and callcheck are finished
+(docs P8.md-P13.md, CALLCHECK.md; harnesses re/experiments/p8sim, p9, p10sim, p11, p12, p13, callcheck).
+**All 27 images build from source alone and pass check_dll, at DIFF 0.** sh3.exe is still byte-identical
+(302e838e); Kernel.dll is unchanged since phase A (fncmp 0, rebuilt from both commits' own sources).
+
+| image | functions | MATCH | FUNC-EQ | DIFF left | package |
+|---|---|---|---|---|---|
+| SH3Sim.act | 999 | 731 | 267 | 0 | P8 (77), P9 / P9b / P9c (83), P10 (108); SimWriteInt by review |
+| Sound.act | 264 | 214 | 50 | 0 | P11; libogg 1.0 / libvorbis 1.0 / LAME 3.96.1 excerpts at build time |
+| Multiplayer.act | 1,134 | 1,119 | 15 | 0 | P12; ubi.com SDK = graceful stub, LAN kept |
+| Intro.dll | 27 | 27 | 0 | 0 | P13 (the DirectX 9 SDK VMR9 Windowless sample, cut down) |
+| SH3Collisions.act | 543 | 433 | 110 | 0 | callcheck: ~DamageEffects now MATCH |
+| **all 27 images** | **7,300** | **6,594** | **705** | **0** | 27 / 27 built, 27 PASS (SH3Sim's 1 MISSING, SimWriteInt, counted in its 999) |
+
+**Third-party code** (user decisions, QUESTIONS Q10 and 2026-11-24): libogg 1.0 and libvorbis 1.0 (BSD) and
+seven unchanged excerpts of LAME 3.96.1's mpglib (LGPL) are NOT in the repository. re/tools/third_party.py
+verifies the downloaded archives against re/tools/data/third_party.json (archive and per-file SHA-256) and
+extracts them (docs/BUILDING.md, "Sound.act from source"). No GPL code is used.
+
+**Real behaviour differences fixed in wave 2** (each in its package doc), among them: SH3Sim's acoustic torpedo
+had no homing at all (vftable slot 29 missing); the AI escorts called the K-gun with 3 arguments where it takes
+4 (garbage throw distance and stack corruption); 8 multiplayer message Serialize bodies were unannotated
+placeholders (a different wire format); g_SimDetection's sensitivities were 0 (divide by zero); dive-bomb
+release tested the wrong distance; Sound's buffer flags, Stop / Reset and the 3D mode table; Multiplayer's
+replay reader / writer swapped (a heap overrun) and the session strings sent as raw bytes; Intro's SBCS string
+functions; callcheck's signed date division, water clip texels, ammo-info message handler and a
+CDamageMessage leak.
+
+**Lessons that changed the method** (wave2 brief, CALLCHECK.md): sh3match MATCH does not prove call or data
+targets (fixed by callcheck / targets.py: every target resolved by code / data bytes, recursively); unannotated
+placeholders are invisible to the counts (coverage passes); initialized data must be compared on its own
+(datacmp.py); a stub's inferred argument count can hide a wrong call (callargs.py); harness case caps can
+subsample silently (now reported); and a FUNC-EQ record needs its branch coverage stated.
+
+**Open for the end of stage 1** (the global check): run the callargs / datacmp / constcmp / coverage audits
+over every image (wave 1 images included); IMessageNet.h's vf18 int → bool; Intro.h's stale comment (an
+sh3.exe header: objhash); StateMachine's statically linked CRT targets per function; wire the third-party setup
+into build.ps1 and build all DLLs there; P10's records marked "partial coverage" (100 of 1,286 jccs not
+reached, reviewed by class in P10.md) and P5's `--fpx` multisets re-examined.
+
 ## Phase B work packages (review / FUNC-EQ, in parallel on disjoint sources)
 
 Each package owns its images' sources and their `func_eq/<image>.json`, works on `build_all_dlls.py` output

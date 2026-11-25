@@ -426,7 +426,7 @@ int unit_Submarine::Init()
         SUB_F(0x450 + j * 20) = 0.5f;
         SUB_F(0x44C + j * 20) = 0.5f;
         SUB_F(0x444 + j * 20) = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * f;
-        m_f17C -= SUB_F(0x444 + j * 20) * 0.5f;
+        m_f17C -= *(volatile float *)&SUB_F(0x444 + j * 20) * 0.5f;     // (P8: reloaded as a float, as the original)
     }
     e = (float *)(m_p298 + m_n29C++ * 20);
     e[3] = 1.0f;
@@ -560,7 +560,7 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
             float y1 = top + y;
             float h = (y1 < lo ? lo : (y1 > hi ? hi : y1)) - (y < lo ? lo : (y > hi ? hi : y));
             if (h > 0)
-                area = (fz * 2 + fx) * fy * ((SUB_GEO(hull->target, 0x7C) - SUB_GEO(hull->target, 0x70)) * 10.0f) * h;
+                area = (((fz * 2 + fx) * fy) * ((SUB_GEO(hull->target, 0x7C) - SUB_GEO(hull->target, 0x70)) * 10.0f)) * h;   // (P8: the original's product order)
             y = y1;
         }
     }
@@ -571,8 +571,8 @@ float unit_Submarine::GetWetArea(float *dir, float lo, float hi)
             float t = p->Top(1) + (m_Frame.t[1] - m_f180);
             float h = (t < lo ? lo : (t > hi ? hi : t)) - y;
             if (h > 0)
-                area += ((SUB_GEO(p->target, 0x84) - SUB_GEO(p->target, 0x78)) * 10.0f * fz +
-                         (SUB_GEO(p->target, 0x7C) - SUB_GEO(p->target, 0x70)) * 10.0f * fx) * fy * h;
+                area += ((((SUB_GEO(p->target, 0x84) - SUB_GEO(p->target, 0x78)) * 10.0f) * fz +
+                          ((SUB_GEO(p->target, 0x7C) - SUB_GEO(p->target, 0x70)) * 10.0f) * fx) * fy) * h;   // (P8: no factoring)
         }
     }
     return CSimUnit::GetWetArea(dir, lo, hi) + area;
@@ -1027,7 +1027,7 @@ int unit_Submarine::Message(int msg, unsigned int p1, unsigned int p2)
     switch (msg) {
     case 1:
         if (!p1 || p1 == 1)
-            m_Planes[p1].m_fAngle = SimClamp(*(float *)&p2, -0.52359879f, 0.52359879f);
+            m_Planes[p1].m_fAngle = SimClamp(*(float *)&p2, -0.52359873f, 0.52359873f);   // (P8: 0x3F060A91, the original's)
         return 1;
     case 2:
         vf43(*(float *)&p1, p2 != 0);

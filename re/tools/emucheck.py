@@ -91,7 +91,13 @@ generic inputs make every bool true), hand-made objects (--mem / --set / --com) 
 structures, and --follow for helpers that must run (an LTCG-static callee).  A run that writes nothing and
 calls nothing tested little (read the summary line); calls listed as "UNKNOWN" there had their arguments
 compared at most by the other side's count: give an indirect target its pop (--pop ADDR=N, --com) or
-review those arguments side by side.  --record adds the evidence line to
+review those arguments side by side.  In a side-by-side review (and in any disassembly helper), name the
+original's constants by their BYTES (the float / double at the address), never by a report's inferred name
+(`__real@...` bound by similarity): such a name can belong to a neighbouring constant (p5's false "0.1 vs
+0.01" BirdCtrl finding, 2026-11-23).  Known unicorn limitation: `fld m32/m64` + `fstp` of a SIGNALLING NaN
+keeps it signalling (real x87 quiets it: 0x7ff0000000000001 -> 0x7ff8000000000001), so an x87 copy and an
+integer copy of a float / double are indistinguishable for SNaN inputs; review such copies side by side
+(p10's SimSerDouble, 2026-11-24).  --record adds the evidence line to
 tools/data/func_eq/<IMAGE>.json once the run passes (FUNC-EQ needs a written review verdict as well).
 
 Exit status 0 when no case differs (and at least one case returned on both sides), 1 on a difference,
@@ -248,6 +254,19 @@ def add_com(target, iface, index, opts):
 
 _IMPORT_POP_CACHE = {}
 
+# The Winsock imports (wsock32.dll / ws2_32.dll): the Platform SDK's import libraries have no decorated
+# `_name@N` members for them (the DLLs export by ordinal), so neither the name nor sdk_import_pops() gives the
+# pop count and the undecorated name would be taken for cdecl (pop 0: every socket call left esp 4*n bytes
+# low, both sides then ran on with a shifted frame).  WSAAPI / PASCAL = __stdcall: pops from winsock2.h's /
+# winsock.h's prototypes (P12's finding, 2026-11-24; Kernel.dll's WSOCK32 imports were affected too).
+WINSOCK_POPS = {'accept': 12, 'bind': 12, 'closesocket': 4, 'connect': 12, 'gethostbyaddr': 12,
+                'gethostbyname': 4, 'gethostname': 8, 'getpeername': 12, 'getprotobyname': 4,
+                'getservbyname': 8, 'getsockname': 12, 'getsockopt': 20, 'htonl': 4, 'htons': 4,
+                'inet_addr': 4, 'inet_ntoa': 4, 'ioctlsocket': 12, 'listen': 8, 'ntohl': 4, 'ntohs': 4,
+                'recv': 16, 'recvfrom': 24, 'select': 20, 'send': 16, 'sendto': 24, 'setsockopt': 20,
+                'shutdown': 8, 'socket': 12, 'WSAStartup': 8, 'WSACleanup': 0, 'WSAGetLastError': 0,
+                'WSASetLastError': 4, 'WSAIoctl': 36, 'WSAAsyncSelect': 16, '__WSAFDIsSet': 8}
+
 
 def import_pop(key):
     """Callee-pop bytes of an import 'dll!name', or None: a decorated stdcall C name (_Name@N), else our
@@ -262,6 +281,8 @@ def import_pop(key):
         pop = int(m.group(1))
     elif (dll.lower(), name) in sdk:
         pop = sdk[(dll.lower(), name)]
+    elif dll.lower() in ('ws2_32.dll', 'wsock32.dll') and name in WINSOCK_POPS:
+        pop = WINSOCK_POPS[name]
     elif name_info(name)[1] == 'cdecl':
         pop = 0
     else:
@@ -458,6 +479,10 @@ def name_info(name):
     return None, conv
 
 
+TOOLCHAIN_LIBS = {'libcmt', 'libc', 'libcmtd', 'msvcrt', 'libcpmt', 'libcp', 'msvcprt', 'oldnames', 'uuid',
+                  'd3dx9', 'd3dx9d', 'dxguid', 'libcimt', 'libci', 'msvcirt', 'atls', 'atl', 'strmbase'}
+
+
 # --------------------------------------------------------------------------- one side (an image)
 class Side:
     def __init__(self, label, path, map_path=None, image=None, mapnames=None):
@@ -482,6 +507,16 @@ class Side:
         self._pop = {}
         self._ident = {}
         self.sig_names = None             # set by the runner for the original (signature fallback)
+        self.lib_peer = None              # (new side, its library-member names): set by the runner
+        self.lib_names = set()            # names a map attributes to a library member (LIB:obj)
+        if map_path:
+            for line in open(map_path, encoding='latin1'):
+                m = re.match(r'\s*[0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+[0-9a-f]{8}\s+(?:f\s+)?(?:i\s+)?(\S+:\S+)\s*$',
+                             line, re.I)
+                # only the toolchain's / SDKs' own libraries (identical objects in both builds), not the
+                # game's own .lib-linked code (which may differ legitimately)
+                if m and m.group(2).split(':')[0].lower() in TOOLCHAIN_LIBS:
+                    self.lib_names.add(m.group(1))
         # the IAT is not bound (no loader): every slot gets a fake target that names its import
         self.imp_at = {imp_target(n): 'imp:' + n for n in self.pe.iat.values()}
 
@@ -500,6 +535,19 @@ class Side:
             self._ident[va] = frozenset([self.imp_at[va]])
             return self._ident[va]
         ids = set(self.pe.identity(va)) if self.in_image(va) else set()
+        if ids and self.lib_peer is not None:
+            # A name the reports INFERRED for one of the original's statically linked library helpers (CRT
+            # __alldiv / __aulldiv, ...) is only taken when its code equals our library copy of that name:
+            # library code is the same object on both sides, so a byte difference means the inferred name is
+            # wrong (callcheck 2026-11-24: SimData MinutesBetweenDates called __aulldiv where the original
+            # calls __alldiv; both sides resolved to "__aulldiv" and the run passed falsely).
+            peer, lib_names = self.lib_peer
+            for n in [n for n in ids if n in lib_names]:
+                pva = peer.by_name.get(n)
+                if pva is None or self.signature(va, 32) != peer.signature(pva, 32):
+                    ids.discard(n)
+            if not ids:
+                ids = {'code:0x%08x' % va}
         if not ids and self.in_image(va) and self.sig_names is not None:
             ids = set(self.sig_names(self, va))
         ids = {ALIASES.get(n, n) for n in ids}
@@ -1831,9 +1879,15 @@ def _readonly_data(side, va):
 
 
 def _c_string(side, va):
-    """The NUL-terminated printable string at va (with its NUL; 2+ characters), or None."""
+    """The NUL-terminated printable string at va (with its NUL; 2+ characters), or None.  A 1-character
+    literal ("N", "E" ... of EnvSim::BeforeRender, p4b 2026-11-23) only in its own NUL-padded 4-aligned slot
+    (char, NUL, NUL, NUL): then the 4 bytes are returned and literal_to_new accepts 4-aligned matches only
+    (a lone printable byte inside binary data, e.g. a double's last byte, is never 4-aligned with 3 NULs
+    after it, or is the int / float constant of those same bytes)."""
     b = side.pe.read(va, 1024) or b''
     n = b.find(b'\0')
+    if n == 1 and va % 4 == 0 and b[1:4] == b'\0\0\0' and 32 < b[0] < 127:
+        return b[:4]
     if n < 2 or not all(32 <= c < 127 or c in (9, 10, 13) for c in b[:n]):
         return None
     return b[:n + 1]
@@ -1886,6 +1940,8 @@ class Translator:
                     while i >= 0:
                         cands.append(i)
                         i = data.find(s, i + 1)
+                    if len(s) == 4 and s[1:] == b'\0\0\0':      # a 1-character literal: its own slot only
+                        cands = [c for c in cands if (sec[1] + c) % 4 == 0]
                     # (a literal right after binary data whose last byte is printable, e.g. SimData's
                     # "EditorParams" after the double 100.0 (last byte '@'), p3: the 4-aligned occurrence)
                     best = [c for c in cands if c == 0 or data[c - 1] == 0] or \
@@ -2085,6 +2141,7 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
                 buf[o:o + size] = (val & ((1 << (8 * size)) - 1)).to_bytes(size, 'little')
             s.image_bytes = bytes(buf)
         orig.sig_names = signature_names(new)
+        orig.lib_peer = (new, new.lib_names)
         ova, nva, sym, status = find_function(func, orig, new, image)
         if ova is None or nva is None:
             raise SystemExit('emucheck: %s not found (original %s, new %s)' % (

@@ -165,9 +165,9 @@ int CGSLinkMsg::WriteMsg(char *buf, int size, CSimpleCrypt *crypt)
     return pos;
 }
 
-// STUB (55%: the original keeps buf in ebp, len in ebx and `this` on the stack, the index and the count in stack
-// slots; ours buf ebx, len edi, `this` ebp: item 20, not calibrated).
-// STUB: MULTIPLAYER 0x10043a00
+// (was STUB at 55%: the original keeps buf in ebp, len in ebx and `this` on the stack, the index and the count in
+// stack slots; MATCH since).
+// FUNCTION: MULTIPLAYER 0x10043a00
 int CGSLinkMsg::ReadMsg(char *buf, int size, CSimpleCrypt *crypt)
 {
     if (!buf)

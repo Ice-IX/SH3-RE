@@ -45,12 +45,12 @@ sObjPosMsg::sObjPosMsg(bool)
     m_v78[0] = m_v78[1] = m_v78[2] = 0;
 }
 
-// The stream helpers' conventions are open (see sh3sim.md); SimSerDouble (0x100254e0) is not written.
 // The body is the original's call sequence (time, z, x, y, the three vectors; checked against the
-// disassembly), but it stays a STUB: with our LTCG conventions of SimSerInt (stream ecx, value eax;
-// the original the reverse), SimWriteFloats/SimReadFloats (vector and count pushed; the original
-// passes them in ebx/eax and edi) it is 0xa5 bytes, over the original's 0x97 (test_tu_starts).
-// STUB: SH3SIM 0x10025890
+// disassembly).  With our LTCG conventions of SimSerInt (stream ecx, value eax; the original the
+// reverse), SimWriteFloats/SimReadFloats (vector and count pushed; the original passes them in ebx/eax
+// and edi) it is 0xa5 bytes, over the original's 0x97: FUNC-EQ by emulation (P10, P10.md), no longer
+// a STUB.
+// FUNCTION: SH3SIM 0x10025890
 void sObjPosMsg::Serialize(CMsgStream *s)
 {
     SimSerInt(s, &m_TimePosted);
@@ -87,10 +87,76 @@ void sHydroStatMsg::Serialize(CMsgStream *s)
     SimSerInt(s, &m_f40);
 }
 
-void sShipCmdMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); SimSerInt(s, &m_TimePosted); }   // placeholder (FITTED; not the original's body)
+// P10 (2026-11-24): the Serialize bodies that were placeholders here (sShipCmdMsg, sAirplaneCmdMsg,
+// sSubDepthMsg, sCannonFireMsg, sBombFireMsg, sTorpedoPosMsg, sTorpedoExplMsg, sContactMsg: the
+// original's IMessage slot 2 of each class, found from its creator's vftable stores, re/experiments/
+// p10sim/msgvt.py) are the original's wire format now, written from the disassembly.
+// The rudder / speed order: the time, the order, the active count (signed byte +0x44), its flag byte
+// +0x45, then that many dwords of m_Data (the dword write / read inline, as the original).
+// FUNCTION: SH3SIM 0x10025980
+void sShipCmdMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerInt(s, &m_n40);
+    SimSerByte(s, (unsigned char *)&m_b45);
+    for (int i = 0; i < *(signed char *)&m_b44; i++) {
+        if (s->writing) {
+            unsigned int x = (unsigned int)m_Data[i];
+            if (s->error)
+                continue;
+            if (s->pos + 4 > s->size) {
+                s->error = true;
+                continue;
+            }
+            unsigned char *p = s->buffer + s->pos;
+            p[0] = (unsigned char)(x >> 24);
+            p[1] = (unsigned char)(x >> 16);
+            p[2] = (unsigned char)(x >> 8);
+            p[3] = (unsigned char)x;
+            s->pos += 4;
+        } else {
+            if (s->error)
+                continue;
+            if (s->pos + 4 > s->size) {
+                s->error = true;
+                continue;
+            }
+            unsigned int x;
+            memcpy(&x, s->buffer + s->pos, 4);
+            unsigned char *p = (unsigned char *)&m_Data[i];
+            p[0] = (unsigned char)(x >> 24);
+            p[1] = (unsigned char)(x >> 16);
+            p[2] = (unsigned char)(x >> 8);
+            p[3] = (unsigned char)x;
+            s->pos += 4;
+        }
+    }
+}
 
-void sAirplaneCmdMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); SimSerInt(s, &m_TimePosted); }   // placeholder (FITTED; not the original's body)
-void sSubDepthMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); SimSerInt(s, &m_TimePosted); }   // placeholder (FITTED; not the original's body)
+// The autopilot order: the time, two dwords, the target position (z, x, y).
+// FUNCTION: SH3SIM 0x10025af0
+void sAirplaneCmdMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerInt(s, &m_n40);
+    SimSerInt(s, &m_n44);
+    SimSerDouble(s, &m_Pos.m_d10);
+    SimSerDouble(s, &m_Pos.m_d8);
+    SimSerInt(s, &m_Pos.m_n18);
+}
+
+// FUNCTION: SH3SIM 0x10025b50
+void sSubDepthMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerInt(s, &m_n40);
+    SimSerInt(s, &m_n44);
+    SimSerInt(s, &m_n48);
+    SimSerInt(s, &m_n4C);
+    SimSerInt(s, &m_n50);
+    SimSerByte(s, (unsigned char *)&m_b54);
+    SimSerByte(s, (unsigned char *)&m_b55);
+}
 
 // FUNCTION: SH3SIM 0x10025bc0
 void sTurretAnglesMsg::Serialize(CMsgStream *s)
@@ -100,7 +166,33 @@ void sTurretAnglesMsg::Serialize(CMsgStream *s)
     SimSerInt(s, &m_f44);
 }
 
-void sCannonFireMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+// The shots: the time, a flag, a dword, the bit mask of the shots (signed byte +0x41) and per set bit
+// (low first, up to 8, stopping when no bit is left) a vector of 3 floats from +0x48; the writer
+// clears the mask afterwards.
+// FUNCTION: SH3SIM 0x10025c00
+void sCannonFireMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerByte(s, (unsigned char *)&m_b40);
+    SimSerInt(s, &m_f44);
+    SimSerByte(s, (unsigned char *)&m_b41);
+    int mask = *(signed char *)&m_b41;
+    float *v = (float *)m_Data;
+    for (int k = 0; k < 8; k++) {
+        if (!mask)
+            break;
+        if (mask & 1) {
+            if (s->writing)
+                SimWriteFloats(s, v, 3);
+            else
+                SimReadFloats(s, v, 3);
+        }
+        mask >>= 1;
+        v += 3;
+    }
+    if (s->writing)
+        m_b41 = false;
+}
 
 void sSearchlightFireMsg::Serialize(CMsgStream *s)
 {
@@ -195,7 +287,23 @@ void sEndFireTubeMsg::Serialize(CMsgStream *s)
 }
 
 void sBoldFireMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
-void sBombFireMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+// FUNCTION: SH3SIM 0x10026030
+void sBombFireMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerInt(s, &m_TimePosted);
+    SimSerDouble(s, &m_Pos.m_d10);
+    SimSerDouble(s, &m_Pos.m_d8);
+    SimSerInt(s, &m_Pos.m_n18);
+    if (s->writing)
+        SimWriteFloats(s, m_v58, 3);
+    else
+        SimReadFloats(s, m_v58, 3);
+    if (s->writing)
+        SimWriteFloats(s, m_v64, 3);
+    else
+        SimReadFloats(s, m_v64, 3);
+}
 
 // FUNCTION: SH3SIM 0x10025fc0
 sBombFireMsg::sBombFireMsg(bool)
@@ -204,7 +312,24 @@ sBombFireMsg::sBombFireMsg(bool)
     m_v58[0] = m_v58[1] = m_v58[2] = 0;
     m_v64[0] = m_v64[1] = m_v64[2] = 0;
 }
-void sTorpedoPosMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+// FUNCTION: SH3SIM 0x10026160
+void sTorpedoPosMsg::Serialize(CMsgStream *s)
+{
+    SimSerInt(s, &m_TimePosted);
+    SimSerDouble(s, &m_Pos.m_d10);
+    SimSerDouble(s, &m_Pos.m_d8);
+    SimSerInt(s, &m_Pos.m_n18);
+    SimSerInt(s, &m_v60[0]);
+    SimSerInt(s, &m_v60[1]);
+    SimSerInt(s, &m_f68);
+    SimSerInt(s, &m_v6C[0]);
+    SimSerInt(s, &m_v6C[1]);
+    if (s->writing)
+        SimWriteFloats(s, m_v74, 3);
+    else
+        SimReadFloats(s, m_v74, 3);
+}
 
 // FUNCTION: SH3SIM 0x100260d0
 sTorpedoPosMsg::sTorpedoPosMsg(bool)
@@ -215,7 +340,15 @@ sTorpedoPosMsg::sTorpedoPosMsg(bool)
     m_v6C[0] = m_v6C[1] = 0;
     m_v74[0] = m_v74[1] = m_v74[2] = 0;
 }
-void sTorpedoExplMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+// FUNCTION: SH3SIM 0x100262b0
+void sTorpedoExplMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerDouble(s, &m_Pos.m_d10);
+    SimSerDouble(s, &m_Pos.m_d8);
+    SimSerInt(s, &m_Pos.m_n18);
+}
 
 // FUNCTION: SH3SIM 0x10026200
 sTorpedoExplMsg::sTorpedoExplMsg(bool)
@@ -237,7 +370,22 @@ sContactMsg::sContactMsg(bool)
     m_f44 = 0;
     memset(m_n48, 0, sizeof(m_n48));
 }
-void sContactMsg::Serialize(CMsgStream *s) { SimSerShort(s, &m_To.id); }
+
+// FUNCTION: SH3SIM 0x10026390
+void sContactMsg::Serialize(CMsgStream *s)
+{
+    SimSerShort(s, &m_To.id);
+    SimSerInt(s, &m_TimePosted);
+    SimSerShort(s, &m_Unit.id);
+    SimSerByte(s, &m_Unit.machine);
+    SimSerInt(s, &m_n3C);
+    SimSerInt(s, &m_f40);
+    SimSerInt(s, &m_f44);
+    if (s->writing)
+        SimWriteFloats(s, (float *)m_n48, 4);
+    else
+        SimReadFloats(s, (float *)m_n48, 4);
+}
 
 // FUNCTION: SH3SIM 0x100270b0
 bool SimSerShort(CMsgStream *s, unsigned short *v)
@@ -380,6 +528,16 @@ TSimCreator<sContactMsg, 0x981> sContactMsg::s_creator;
 // FUNCTION: SH3SIM 0x10027070 ??_G?$TSimCreator@VsContactMsg@@
 // FUNCTION: SH3SIM 0x10026130 ??_EsObjPosMsg@@
 //   sObjPosMsg vector deleting destructor (gap2)
+// P10: compiler-generated members of the messages that no annotation bound (re/experiments/p10sim/unbound.py):
+// FUNCTION: SH3SIM 0x10026250 ??_EsBombFireMsg@@UAEPAXI@Z
+//   the deleting destructor of sBombFireMsg / sTorpedoExplMsg (ICF; CSimNetVal at +0x38)
+// FUNCTION: SH3SIM 0x10026b50 ?CreateObject@?$TSimCreator@VsContactMsg@@
+//   two creators fold into it in the original
+// FUNCTION: SH3SIM 0x10027120 ??_EsObjPosMsg@@W3AEPAXI@Z
+// FUNCTION: SH3SIM 0x10027140 ??_EsContactMsg@@W3AEPAXI@Z
+// FUNCTION: SH3SIM 0x10027150 ??_EsExtensiblePosMsg@@W3AEPAXI@Z
+// FUNCTION: SH3SIM 0x10027160 ??_EsBombFireMsg@@W3AEPAXI@Z
+//   the IMessage adjustor thunks (sub ecx, 4; jmp ??_E); 0x10027130 (sAirplaneCmdMsg's) is emitted in Airplane.obj
 // FUNCTION: SH3SIM 0x100326c0
 //   dynamic initializer ($E14, TSimCreator registration; gap2)
 // FUNCTION: SH3SIM 0x100326f0

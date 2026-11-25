@@ -1,0 +1,196 @@
+{
+ "comment": "Public third-party sources of the functional DLL builds (re/tools/third_party.py; docs/dll-rebuild/P11.md). Packages: release archive, URL, SHA-256, the folder the archive extracts to, the SHA-256 of every .c/.h below hash_dirs. Libraries: what build_dll.py's tp:NAME token compiles (VC7.1 cl, as C) and archives.",
+ "packages": {
+  "libogg-1.0": {
+   "archive": "libogg-1.0.tar.gz",
+   "url": "https://downloads.xiph.org/releases/ogg/libogg-1.0.tar.gz",
+   "sha256": "920fa2a0924d66884825d36a2e843de069cfdf1af01945d05da25999bbd6396c",
+   "dir": "libogg-1.0",
+   "hash_dirs": [
+    "include",
+    "src"
+   ],
+   "files": {
+    "include/ogg/config_types.h": "00f2bbf34404d9509ba8a19e5cd97a4bf2f00f5e1cb46b4f42d8e74131466fae",
+    "include/ogg/ogg.h": "2737c175f8590557a5115c6cb6ebf47c351472d111dc55211a8622b6e57c15a3",
+    "include/ogg/os_types.h": "2682b83c88e4dd9ba930b2da5803a0ddbf933550c57fe8bd77021a1ed0f0c7e2",
+    "src/bitwise.c": "2f28968435dbad55c889f2514c5df456fce4f646274532aeef572e1ef734ec30",
+    "src/framing.c": "de875c3a77f940912287c8473e25e7682c5cad255fda7262fb7b1b864408a497"
+   }
+  },
+  "libvorbis-1.0": {
+   "archive": "libvorbis-1.0.tar.gz",
+   "url": "https://downloads.xiph.org/releases/vorbis/libvorbis-1.0.tar.gz",
+   "sha256": "8ef7507c22aaddb9d99a4341c5b3e720932541f4b75b08f19fce473f054c620f",
+   "dir": "libvorbis-1.0",
+   "hash_dirs": [
+    "include",
+    "lib"
+   ],
+   "files": {
+    "include/vorbis/codec.h": "2c2d63ef71f95a89cfef3efd47ec2fbc6ae05acfae98dccc87729302a7678706",
+    "include/vorbis/vorbisenc.h": "f21156118de9f351ca3bb74c0187e95ff3ef597a4b8b8998e0a32ed90ea9a277",
+    "include/vorbis/vorbisfile.h": "54386fdc4c758fb1df0cfbb611ca5053499751162d44f9916badbf7564473dd8",
+    "lib/analysis.c": "bc468459915de17f7eca22ba7018f684cd870e975483b83f74462182d40a62af",
+    "lib/backends.h": "8a978850647224b64452c9bd22ef1513468571d6f66274e7d88afec666699693",
+    "lib/barkmel.c": "e53d0e92033583a3388d724e99f3dc1d780c433ce7e96c68045166a6e7738425",
+    "lib/bitrate.c": "49760784c36a15efe4ca5f5ec126ae981e64b19cb8e3412a8e845f684a3670e4",
+    "lib/bitrate.h": "01508993cacdedf94f450cfb138cfa22302c5bf6044fc6b3d0ab3002d1b51168",
+    "lib/block.c": "5a9c04a4ab79608a44a75c6d122a5315a4d24be98cf737f0c64c1628ab95b64e",
+    "lib/books/coupled/res_books_stereo.h": "01b53dc8efaf98c11e5a2f2f999994defa716e533c37ec03b9c10c54c6520eaf",
+    "lib/books/floor/floor_books.h": "5a50b93a3c13af7435da62da9560d0c5e8f31a510d0949d6422b0ae1f5f0844e",
+    "lib/books/uncoupled/res_books_uncoupled.h": "03c3d1a795916e3c114518ff62e74d36cdf2321baa2f1717a7e23a4e228db819",
+    "lib/codebook.c": "8621955dddeab339cd59d101ba6a87160951f1af521e1426d6ef9a001defcf70",
+    "lib/codebook.h": "e4d070867ba28a9fd91868e0bb94cb0c996a060829b4ca1a78a6fd6beb29cca3",
+    "lib/codec_internal.h": "953eefc7dfc62c6b767d0f700368ec7d0e8a2a8595bfe4528ca4a1d1792efcc2",
+    "lib/envelope.c": "da3e75ef02c461a14fa9917bc178f81c48fb46f7c1616f43eac3bc854b00c5ba",
+    "lib/envelope.h": "af0c88f93ea74605abbe4862ac01307537d929fbcd24a90fb06249a91f01f730",
+    "lib/floor0.c": "bd25bf58c4c60a1f72c76a250f23ab21a0a08bf2a406b5c0608592d4983cdac4",
+    "lib/floor1.c": "1ea362a74f3a4f86daa12e89e08e091e06813439056f2841ab7c92d8fdc46f6e",
+    "lib/highlevel.h": "b33384e9fd566a5b746717a76da5d5afd4b2456f45228c163505fa7e8e74de39",
+    "lib/info.c": "57a037f01b420b90c13ae8a7db96900c88410bfe612d196e7ad1134429da0251",
+    "lib/lookup.c": "4d9cefffe0759a6fe86ccca3bf731777333525e6b24f6240ee8b97b6c7aa2301",
+    "lib/lookup.h": "eb019abae10214d1ba4852b330c270f405b14b93ebaa4c20598a0fb4f1935a4b",
+    "lib/lookup_data.h": "30ee36c91f37a194ebd3cc82a608014f66ab1504cd48685b418cc6453091dc4f",
+    "lib/lpc.c": "d06cc7f00b352e7cf2353518e1676aa4a512201cad7fa8c74436a1fdaf3b092b",
+    "lib/lpc.h": "42aa4bedcbd4db34bb9f5df89674295ec5eea70b977d7a06575e6beb948f533a",
+    "lib/lsp.c": "d4b090e5be2c75c40f18e4abf71c393aa008dc77cd61da029f7128f968f6c40d",
+    "lib/lsp.h": "2dbb7b60a61c55ff4bcb1c3acab34bf7b71a4e22119466884753b3ae0d9f6c90",
+    "lib/mapping0.c": "6b8ce9a4615cc6499780b99368228a950f8960e3879d4bc4528e285e768ccc36",
+    "lib/masking.h": "04a24519d5c1964c2bb7845ac40a8aa98959b318f5e0db582d80ec53dbee25cf",
+    "lib/mdct.c": "565d1ca62314ab35a1d99655d6f9416e45c0080f7096a9f9d7c34171bc8bc620",
+    "lib/mdct.h": "3d8b031f836d8062703d5bcaa73792c2513c1f82135e3ab7b17fc26013f61c40",
+    "lib/misc.h": "77121622500d5b55c4b148ce69ae12896811796606c264e385487cd2c74e5474",
+    "lib/modes/floor_all.h": "9448e8f1e5f3b31018de4d91853c6764c33fb039e33b5fef2443fb3f2aa6ef95",
+    "lib/modes/psych_11.h": "91d29c6e01ec7e76c10fd24fca67b760eaa2ffeb45bb23b865193c7ee5f61155",
+    "lib/modes/psych_16.h": "2233f61c33d4c12eef6885bb4125506cfce5215e2598c09a91b13075a1bbce27",
+    "lib/modes/psych_44.h": "4b99acddeec8840e40f8732ed4026382bd8d9170273c7e53161f41107a6d0627",
+    "lib/modes/psych_8.h": "4530b7240810f4fc2eb2eea4feac23f83f36eb16e93161feff152cb468640a5b",
+    "lib/modes/residue_16.h": "5cad9502f7732fa7cf5b067f5eba10065d385b4f88134844edf34d822b5674bd",
+    "lib/modes/residue_44.h": "04ac69defe5c2e7d05da9df1798fce713742990d7f66f49810ece3c3634c72b7",
+    "lib/modes/residue_44u.h": "a3e6c8e88aec1e21ccd9dcb899200f8d7513474e1432e82957bec96a51274d91",
+    "lib/modes/residue_8.h": "358a55f603f562242de54e99b2447766ca1fc0227cdce3258cf413e2ff925331",
+    "lib/modes/setup_11.h": "84dfe7034b8b0b78c1c9831c185f90ea8fe459bd25846f18446b3b73aef93927",
+    "lib/modes/setup_16.h": "19a77ed80e6337e930f8dba206767952a26dbcc46cb9b5f21b9160a7612c41ec",
+    "lib/modes/setup_22.h": "60dac10832b6e57bbb6358e34548c0eb468390ae6f9e04ade305508631608cc3",
+    "lib/modes/setup_32.h": "96c7da336e6600af45a08d13a90dbfbb53d230279975e2c5b639d9086b81e252",
+    "lib/modes/setup_44.h": "1fe060daa85aa1c4a1fce98884a45b55adf93aae3fda19d97a617c9a210d3e11",
+    "lib/modes/setup_44u.h": "c624ef23b70f3af3dc59fd1b5fd57a2dbcb8b184bff6b2d3d0bda1a62d8e634f",
+    "lib/modes/setup_8.h": "f5b78108b5c10393c5aba07e8b1b01d783c6fca0cdd8f0c8e8f9269de591ec6a",
+    "lib/modes/setup_X.h": "5042dcad2dad7b0ba03ad0fab0fd22d626fa240a43627ca2ff9e3a53c758c594",
+    "lib/os.h": "49840997b7419b6b184d8483ed99207c63e9a94033d56a9525fe4e67e8691b20",
+    "lib/psy.c": "abea29192faaf0e49a0c6444fe3917420e391ec0d69d0919eeb08614d91a0e1a",
+    "lib/psy.h": "deaae3679064e03e2308d44438c739615fe9b2581bb2a55a00f090b7494f7691",
+    "lib/psytune.c": "1520dd05b3006df3c5836f828f16aa93006760ec39b73930daac536f2e809ca4",
+    "lib/registry.c": "a8606a5f83008f0d72af19a2e43fd22df7f5c0627e5fe60d0b796a8394140ee8",
+    "lib/registry.h": "b58718daf4522f6471db7efa77bae51251b077c662537c985ccfb0a40c37fa7c",
+    "lib/res0.c": "83b98579292e2b8e83ed27603840d45b63bef68afbfb3103fe8099ce650371e7",
+    "lib/scales.h": "02d05ef1f2ecab4e2ae4424e536de0f9ba6dac10240bae653796edb1e4684a1d",
+    "lib/sharedbook.c": "af9ba9a46f37c821e2515f59c57733c4fd4abb88a92fc27787fe2977e5373c4d",
+    "lib/smallft.c": "16b2005cd3615a45d7c700e45be902b0746f4ea2b6dbea417398d32de065b0e0",
+    "lib/smallft.h": "366211c195128b19257d732a94502c58583742835b730a2d46bf84ebe77b8288",
+    "lib/synthesis.c": "f8226ebe6c5457b6540689a935160539d052434e3a3b8589e2a969a1d6196185",
+    "lib/tone.c": "7306d9d1b00a5111f2e9eb372935b8a4bfd7c3c4d59b158079f4be1ec0f701e1",
+    "lib/vorbisenc.c": "7f9bc84f4d8d1788666341d3d6a8836817e20ddcf622d3ba6afc9e6143595c9e",
+    "lib/vorbisfile.c": "d3cdfcd37a030c9228673a48ade20b4931ee3bf694e241ca67ca6bad682393e1",
+    "lib/window.c": "e4bb91b81bd37713806f274043f1ebf2b977d76b56cb92a5a1e04ecc8e7b6494",
+    "lib/window.h": "332c1b75b70ac0c9348696af74370b7fc188f4551c1f5c915c6aa1283080d07f"
+   }
+  },
+  "lame-3.96.1": {
+   "comment": "LGPL (LAME's COPYING / LICENSE). Only parts of mpglib are used: the derived files (verbatim line ranges) that Sound/mpglib's TUs include through the build.json include tp:lame-3.96.1/derived (Sound/mpglib/LICENSE-NOTES.md).",
+   "archive": "lame-3.96.1.tar.gz",
+   "url": "https://downloads.sourceforge.net/project/lame/lame/3.96.1/lame-3.96.1.tar.gz",
+   "sha256": "f4f093e371c999a2a079607b74582a8ef5c1c3c9b322e3e997a47c1ea2afe2a5",
+   "dir": "lame-3.96.1",
+   "hash_dirs": [],
+   "files": {
+    "COPYING": "d245807f90032872d1438d741ed21e2490e1175dc8aa3afa5ddb6c8e529b58e5",
+    "LICENSE": "65bf0bf783b664daf3fa3e7e58d2238f26cceb5f3d05ef2371f8391689eb2b38",
+    "mpglib/dct64_i386.c": "5eda42837e421030228a4f1d46d8a390ed41cf8c669412d2e49e25ea9f71c54f",
+    "mpglib/huffman.h": "2c8da63e7f1141760f02f837a1b784709ac181581670ac29e2d040c0807778ea",
+    "mpglib/l2tables.h": "ce63a45c53c73af22131a5ec7714e034d4fc05ea88423aafe0d5a4cfe96708ed",
+    "mpglib/layer3.c": "ce7784b9bf7fe4fd1887d7a4f3a2797064715e60d5bbd1013e7f01a02deb402e"
+   },
+   "derived": {
+    "dir": "derived",
+    "files": {
+     "lame/dct64.h": {"from": "mpglib/dct64_i386.c", "lines": [[22, 325]], "comment": "dct64_1, dct64",
+                      "sha256": "31110187c374a59e4cfd0881b1b7f66437937c58920f8254fd93c2b7fb3dcf5b"},
+     "lame/dct36_12.h": {"from": "mpglib/layer3.c", "lines": [[1230, 1482]], "comment": "dct36, dct12",
+                         "sha256": "46001c1c5c7c6899d3fa0ab49e76ebdb102b2c14c1d479d0f4084e64b47aca0e"},
+     "lame/bandinfo.h": {"from": "mpglib/layer3.c", "lines": [[48, 94]], "comment": "the bandInfo table",
+                         "sha256": "34c9d357a98f7ebe3a884e35074a1030656e03d5bcce2a98073042e8f6ac2860"},
+     "lame/l2tables.h": {"from": "mpglib/l2tables.h", "lines": [[1, 155]], "comment": "the layer 2 allocation tables",
+                         "sha256": "ce63a45c53c73af22131a5ec7714e034d4fc05ea88423aafe0d5a4cfe96708ed"},
+     "lame/huffman_tabs.h": {"from": "mpglib/huffman.h", "lines": [[15, 288]], "comment": "the huffman tables tab0..tab_c1",
+                             "sha256": "8e5864cf24ea2f95e5f24f24a6b6675c3b71f05aeb88217f48b18aebaed9b771"},
+     "lame/huffman_ht.h": {"from": "mpglib/huffman.h", "lines": [[290, 324]], "comment": "ht[]'s initialiser",
+                           "sha256": "406ca50de2e30ab23aa8c3f67d81b196e2fb5604e96078cdb16e832842e63254"},
+     "lame/huffman_htc.h": {"from": "mpglib/huffman.h", "lines": [[326, 330]], "comment": "htc[]",
+                            "sha256": "26bc5100173a4df90a6fab20c81ab8a2e5016491a07de73f99c15c4e6ad870e8"}
+    }
+   }
+  }
+ },
+ "libs": {
+  "sound_vorbis": {
+   "comment": "Sound.act: libvorbis 1.0 (win32/vorbis_static.dsp's sources) + vorbisfile, linked where the original's VC6 library was (after Ole32, before Utils)",
+   "package": "libvorbis-1.0",
+   "sources": [
+    "lib/vorbisfile.c",
+    "lib/analysis.c",
+    "lib/bitrate.c",
+    "lib/block.c",
+    "lib/codebook.c",
+    "lib/envelope.c",
+    "lib/floor0.c",
+    "lib/floor1.c",
+    "lib/info.c",
+    "lib/lpc.c",
+    "lib/lsp.c",
+    "lib/mapping0.c",
+    "lib/mdct.c",
+    "lib/psy.c",
+    "lib/registry.c",
+    "lib/res0.c",
+    "lib/sharedbook.c",
+    "lib/smallft.c",
+    "lib/synthesis.c",
+    "lib/window.c"
+   ],
+   "includes": [
+    "include",
+    "lib",
+    "@libogg-1.0/include"
+   ],
+   "flags": "/nologo /c /O2 /MD /W2",
+   "defines": [
+    "WIN32",
+    "NDEBUG",
+    "_MBCS",
+    "_LIB",
+    "_WIN32"
+   ]
+  },
+  "sound_ogg": {
+   "comment": "Sound.act: libogg 1.0 (win32/ogg_static.dsp's sources)",
+   "package": "libogg-1.0",
+   "sources": [
+    "src/framing.c",
+    "src/bitwise.c"
+   ],
+   "includes": [
+    "include"
+   ],
+   "flags": "/nologo /c /O2 /MD /W2",
+   "defines": [
+    "WIN32",
+    "NDEBUG",
+    "_MBCS",
+    "_LIB",
+    "_WIN32"
+   ]
+  }
+ }
+}

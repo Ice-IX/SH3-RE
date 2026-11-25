@@ -11,6 +11,7 @@ public:
     CGSItemBase();                              // 0x10041af0
     virtual ~CGSItemBase();                     // 0x10041b20
     virtual void Reset();                       // 0x100085e0 (empty)
+    void SetName(const char *name);             // 0x10041b60 (GSItem.cpp)
     int  m_n4;
     int  m_n8;
     char m_Name[0x10];

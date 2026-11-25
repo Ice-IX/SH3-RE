@@ -405,7 +405,7 @@ void CGameServer::DisconnectAll(int reason)
     m_nConnections = 0;
 }
 
-// STUB: MULTIPLAYER 0x1003ba80
+// FUNCTION: MULTIPLAYER 0x1003ba80
 bool CGameServer::ReadPlayers()
 {
     for (int i = 0; i < m_Players.m_nCount; i++) {

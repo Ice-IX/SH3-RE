@@ -53,7 +53,7 @@ void *CSimController::s_p45988;
 
 static float s_aWavesPrev[65 * 65];         // the sea grid's heights at the last Update   // FITTED name
 static float s_aWaves[65 * 65];             // wave heights of the 65x65 grid (Update: their vertical speeds)
-static float s_fWavesTime = 3.402823466e+38F;   // the sea's time at the last Update (FLT_MAX: none yet)
+static float s_fWavesTime;                  // the sea's time at the last Update (SetInstance: FLT_MAX, none yet; .bss in the original)
 
 // Sim.cfg settings with their built-in defaults (overwritten by SSimCfgLoader at DLL load).
 // g_fSim108 and g_fSim124 are never read from the file (meaning unknown).
@@ -64,9 +64,9 @@ SSimAIWeapon g_SimAIWeapons[2] = { { 4000.0f, 2.0f, 10.0f }, { 500.0f, 4.0f, 6.0
 float g_fSim124 = 0.0f;
 SSimDetection g_SimDetection[4] = {
     { 1.0f, 0.0f, 0.01f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
-    { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 1.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 1.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
+    { 1.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },
 };
 float g_fLostContactTime = 15.0f;
 
@@ -443,9 +443,9 @@ void _SimMan::Update(float dt)
     float *p = s_aWavesPrev;
     m_fWaves = 0;
     if (dt != 0 && s_fWavesTime == *(float *)(g + 0x3D8)) {
-        dt = 1.0f / dt;
+        *(volatile float *)&dt = 1.0f / dt;     // (P8: the original keeps 1/dt as a float in dt's slot)
         for (; p < s_aWavesPrev + 65 * 65; p++, v += 3) {
-            s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * dt;
+            s_aWaves[p - s_aWavesPrev] = (v[1] - *p) * *(volatile float *)&dt;
             *p = v[1];
             m_fWaves += fabs(*p);
         }

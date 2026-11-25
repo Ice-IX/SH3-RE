@@ -44,7 +44,6 @@ public:
 
 
 
-
         return new(__FILE__, __LINE__) SMicrophone(list, id0, id1); //@L47
     }
 };

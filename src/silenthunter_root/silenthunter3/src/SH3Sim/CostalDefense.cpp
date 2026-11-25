@@ -70,7 +70,7 @@ void SSimFound::Find(sRefTarget *obj)
 // FUNCTION: SH3SIM 0x10004550 ??0unit_CostalDefense@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 // FUNCTION: SH3SIM 0x10004600 ??_Gunit_CostalDefense@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x10004640 ??0unit_CostalDefense@@QAE@AAV0@@Z
-
+// FUNCTION: SH3SIM 0x10004410 ?vf39@CSimUnit@@UAEMXZ
 // FUNCTION: SH3SIM 0x100046c0
 sRuntimeClass *unit_CostalDefense::GetRuntimeClass()
 {

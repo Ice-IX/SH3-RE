@@ -10,7 +10,7 @@
 inline float RandomRange(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10)) + min; }
 inline float FastSqrt(float f) { *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00; return f; }
 static float RandomBetween(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }   // == Flash.cpp's RandomRange (ICF); FITTED name
-inline float FastInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; }
+inline float FastInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; } inline void RainAdd(float *a, const float *b) { a[0] += b[0]; a[1] += b[1]; a[2] += b[2]; }   // P4b: RainAdd, Action's vector adds (stored per step, as the original)
 // The rain: DropsNumber streaks (head and tail colour/alpha, random size MinSize..MaxSize) kept in
 // a cylinder around the camera; each drop falls at FallSpeed and is blown by the global wind plus
 // a random gust wind that changes every ChangeTimeMin..ChangeTimeMax seconds (RandomWind group).
@@ -214,12 +214,8 @@ void Rain::Action(float dt)
         RainDrop *drop = &m_drops[i];
         *(RainVec *)drop->vel = *(RainVec *)wind;
         drop->vel[1] -= dt * drop->speed;
-        drop->pos[0] += drop->vel[0];
-        drop->pos[1] += drop->vel[1];
-        drop->pos[2] += drop->vel[2];
-        drop->pos[0] += move[0];
-        drop->pos[1] += move[1];
-        drop->pos[2] += move[2];
+        RainAdd(drop->pos, drop->vel);      // P4b fix: pos += vel, then pos += move, each rounded to float in
+        RainAdd(drop->pos, move);           // memory (ours had fused them into (move + pos) + vel)
         drop->pos[1] -= (int)(drop->pos[1] / m_fHeight) * m_fHeight;
         if (!Wrap(drop, move)) {
             drop->size = RandomRange(m_fMinSize, m_fMaxSize);
@@ -268,7 +264,7 @@ bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
         if (!cam->ProjectToViewport(scr, p))
             continue;
         cam->MoveTo3D(w, m_dwHeadColor);
-        float k = FastInvSqrt(drop->vel[2] * drop->vel[2] + drop->vel[1] * drop->vel[1] + drop->vel[0] * drop->vel[0]) * drop->size;
+        float l2 = drop->vel[2] * drop->vel[2] + drop->vel[1] * drop->vel[1]; l2 += drop->vel[0] * drop->vel[0]; float k = FastInvSqrt(l2) * drop->size;   // P4b: the original's (z^2 + y^2) + x^2
         p[0] = k * drop->vel[0];
         p[1] = k * drop->vel[1];
         p[2] = k * drop->vel[2];

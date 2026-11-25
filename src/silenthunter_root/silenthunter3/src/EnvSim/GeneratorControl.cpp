@@ -191,8 +191,8 @@ void FastGenSpeedControl::Action(float dt)
             m_nSaved = 1;
         // save the generators' own parameters and give them MinParameters
         m_pSaved = (FastGenParams *)EngAlloc(m_nSaved * sizeof(FastGenParams), __FILE__, __LINE__);
-        int j = 0;
-        for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && j < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
+        // P4b fix: the walk stops once m_nSaved generators are saved (the index i, as the original; ours had a j never incremented)
+        for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
             if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID)) {
                 FastGenView *g = (FastGenView *)gen;
                 m_pSaved[i].velocity = g->velocity;
@@ -239,7 +239,7 @@ void FastGenSpeedControl::Action(float dt)
             done = true;
         }
         float t;
-        if (m_f84 > m_fMin) {
+        if (!(m_f84 <= m_fMin)) {      // P4b: a NaN speed takes this branch, as in the original
             t = (m_f84 - m_fMin) / (m_fMax - m_fMin);
             if (t > 1.0f)
                 t = 1.0f;
@@ -251,8 +251,8 @@ void FastGenSpeedControl::Action(float dt)
         g->velocity = (m_pSaved[i].velocity - m_Params.velocity) * t + m_Params.velocity;
         g->weight = (m_pSaved[i].weight - m_Params.weight) * t + m_Params.weight;
         g->size = (m_pSaved[i].size - m_Params.size) * t + m_Params.size;
-        if (m_f84 > m_fMin)
-            g->opacity = (m_pSaved[i].opacity - m_Params.opacity) * t + m_Params.opacity;
+        if (!(m_f84 <= m_fMin))        // P4b: (the same)
+            g->opacity =(m_pSaved[i].opacity - m_Params.opacity) * t + m_Params.opacity;
         else {
             float k = (m_f84 - 0.05f) / (m_fMin - 0.05f);
             if (k < 0)

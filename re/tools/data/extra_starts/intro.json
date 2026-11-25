@@ -1,0 +1,3 @@
+{
+ "10002499": "atls.lib's first member in Intro.dll (ATL::CAtlBaseModule code, /O1 and unpadded: `56 8b f1 8b 06`, push esi / mov esi, ecx / mov eax, [esi]). It follows PlayIntroMovie (0x100023d0, 201 bytes, the last function of Windowless.obj) with no int3 padding; Intro.dll has no Ghidra export, so without this start sh3match's end-of-function check reported PlayIntroMovie as a prefix match (DIFF with 0 byte diffs)."
+}

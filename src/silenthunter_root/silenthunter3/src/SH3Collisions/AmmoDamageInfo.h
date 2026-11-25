@@ -78,7 +78,7 @@ public:
     {
         return new sAmmoDamageInfo(list, (sObject *)id0);
     }
-    virtual void Enable(bool enable);
+    virtual void Enable(bool enable); virtual int Message(int msg, unsigned int p1, unsigned int p2);
 };
 
 #endif

@@ -162,13 +162,44 @@ public:
 //   0x50 CAmmoDamageMessage      an ammunition hit, replayed with the sender's random seed
 //   0x52 CExplosionMessage       the cargo of zone n exploded
 //   0x53 CSaveDamageMessage      the damage state written into a save game
-class CDamageMessage : public TColMessage<0x4A>
+// CDamageMessage has an abstract middle class in the original (callcheck 2026-11-24): its vftables
+// 0x1001a1bc / 0x1001a150 have Serialize pure, its destructor 0x10005d30 is the common cancel one, and
+// CDamageMessage's own destructor (in ??_G 0x10005f60 and inlined into ~DamageEffects) frees the zone
+// states first.  (Before, ours had no such destructor: every CDamageMessage but DamageEffects' leaked them.)
+class CDamageMessageBase : public TColMessage<0x4A>     // FITTED name
 {
-    COLMSG_COMMON(CDamageMessage, 0x4A, 5)
+public:
+    CDamageMessageBase(bool owned) : TColMessage<0x4A>(owned) {}
+    virtual ~CDamageMessageBase()
+    {
+        if (m_bStatic && (m_Flags & 0x84))
+            MsgNet::GetDefaultMessenger()->CancelMessage(this);
+    }
+    virtual void *GetInterface(unsigned int iid, unsigned short role)
+    {
+        if (iid == MSGNET_IMESSAGE_IID && role == 0)
+            return static_cast<IMessage *>(this);
+        return 0;
+    }
+    virtual unsigned short GetRole() { return 0; }
+    virtual unsigned int GetPhysicalDest() { return 5; }
+};
+
+class CDamageMessage : public CDamageMessageBase
+{
+public:
+    static const char *GetStaticName() { return "CDamageMessage"; }
+    static TColCreator<CDamageMessage, 0x4A> s_creator;
+    virtual ~CDamageMessage()
+    {
+        if (m_pStates)
+            EngFree(m_pStates);
+    }
+    virtual void Serialize(CMsgStream *s);
     class DamageEffects *m_pOwner;  // +0x28
     unsigned char *m_pStates;       // +0x2C  three bytes per zone
     unsigned char  m_nStates;       // +0x30
-    CDamageMessage(bool owned) : TColMessage<0x4A>(owned) { m_Flags = 0; m_pStates = 0; m_pOwner = 0; }
+    CDamageMessage(bool owned) : CDamageMessageBase(owned) { m_Flags = 0; m_pStates = 0; m_pOwner = 0; }
     virtual bool OnReceive(IMessenger *messenger);
     void SetStates(unsigned char n);
 };

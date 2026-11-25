@@ -855,7 +855,7 @@ hit:
 // objects.
 SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *source)
 {
-    sRayTracingParams &r = sObject::rtp;
+#define r (sObject::rtp)        // P7: the import named at each use (the original reads its slot per path)
     if (from) {
         float d[3];
         d[0] = to[0] - from[0];
@@ -1042,11 +1042,12 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
     s_RayHit.m_pColObj = 0;
     s_RayHit.m_n48 = 0;
     s_RayHit.m_vFrom[2] = s_RayHit.m_vPoint[2];
-    s_RayHit.m_pSource = from;
+    s_RayHit.m_pSource = source;        // P7: the source (ours had `from`, the ray's start point)
     s_RayHit.m_n4C = 0;
     s_RayHit.m_vPoint[0] = s_RayHit.m_vFrom[0];
     s_RayHit.m_vPoint[1] = s_RayHit.m_vFrom[1];
     return &s_RayHit;
+#undef r
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000d2a0
@@ -1267,13 +1268,19 @@ void SH3ColManager::Action(float dt)
             if (a->m_pBody && b->m_pBody) {
                 float pa[3], pb[3];
                 float *c = a->m_pBody->m_vCenter;
-                pa[0] = (pair.m_vPointA[0] - c[0]) * 10.0f;
-                pa[1] = (pair.m_vPointA[1] - c[1]) * 10.0f;
-                pa[2] = (pair.m_vPointA[2] - c[2]) * 10.0f;
+                pa[0] = pair.m_vPointA[0] - c[0];       // P7: the difference first, then the scale (each
+                pa[1] = pair.m_vPointA[1] - c[1];       // float-rounded, as the original; 53-bit precision)
+                pa[2] = pair.m_vPointA[2] - c[2];
+                pa[0] *= 10.0f;
+                pa[1] *= 10.0f;
+                pa[2] *= 10.0f;
                 c = b->m_pBody->m_vCenter;
-                pb[0] = (pair.m_vPointB[0] - c[0]) * 10.0f;
-                pb[1] = (pair.m_vPointB[1] - c[1]) * 10.0f;
-                pb[2] = (pair.m_vPointB[2] - c[2]) * 10.0f;
+                pb[0] = pair.m_vPointB[0] - c[0];
+                pb[1] = pair.m_vPointB[1] - c[1];
+                pb[2] = pair.m_vPointB[2] - c[2];
+                pb[0] *= 10.0f;
+                pb[1] *= 10.0f;
+                pb[2] *= 10.0f;
                 pair.m_fEnergyA = a->m_pBody->GetEnergy();
                 pair.m_fEnergyB = b->m_pBody->GetEnergy();
                 float rebound = b->m_fRebound < a->m_fRebound ? b->m_fRebound : a->m_fRebound;

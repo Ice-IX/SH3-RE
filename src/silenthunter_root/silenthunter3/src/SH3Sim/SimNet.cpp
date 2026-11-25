@@ -677,7 +677,7 @@ int CSimUnitNet::OnNetMessage(CSimMsg *msg)
     return CSimNetCtl::OnNetMessage(msg);
 }
 
-// FUNCTION: SH3SIM 0x100275d0
+// FUNCTION: SH3SIM 0x100275d0 CSimUnitNet::SerializeState
 void CSimUnitNet::SerializeState(CMsgStream *s)
 {
     CSimUnitBase *u = (CSimUnitBase *)m_pCtl;
@@ -705,7 +705,7 @@ void CSimHydroNet::Refresh()
 // FUNCTION: SH3SIM 0x10027720
 void CSimHydroNet::Action(float dt)
 {
-    CSimUnitNet::Action(dt);
+    CSimUnitNet:: Action(dt);           // (P10: the space keeps ltcgmatch from taking this call for a definition)
     obj_Hydro *h = (obj_Hydro *)m_pCtl;
     if (h->m_bMaster) {
         if (fabs(m_Hydro.m_f40 - h->m_f17C) > h->m_f17C * 0.01f)
@@ -733,7 +733,7 @@ int CSimHydroNet::OnNetMessage(CSimMsg *msg)
 // FUNCTION: SH3SIM 0x10027800
 void CSimHydroNet::SerializeState(CMsgStream *s)
 {
-    CSimUnitNet::SerializeState(s);
+    CSimUnitNet:: SerializeState(s);    // (P10: the space keeps ltcgmatch from taking this call for a definition)
     SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_f17C);
 }
 
@@ -748,7 +748,7 @@ void CSimShipNet::Refresh()
 // FUNCTION: SH3SIM 0x100278c0
 void CSimShipNet::Action(float dt)
 {
-    CSimHydroNet::Action(dt);
+    CSimHydroNet:: Action(dt);          // (P10: the space keeps ltcgmatch from taking this call for a definition)
     unit_Ship *u = (unit_Ship *)m_pCtl;
     if (u->m_bMaster && u->m_nRecs) {
         if (fabs(*(float *)&m_Cmd.m_n40 - *(float *)&u->m_2D4.m_n1C[1]) > 0.052359875f
@@ -820,10 +820,10 @@ void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
     }
 }
 
-// FUNCTION: SH3SIM 0x10027b80
+// FUNCTION: SH3SIM 0x10027b80 CSimShipNet::SerializeState
 void CSimShipNet::SerializeState(CMsgStream *s)
 {
-    CSimUnitNet::SerializeState(s);
+    CSimUnitNet:: SerializeState(s);    // (P10: the space keeps ltcgmatch from taking this call for a definition)
     SimSerInt(s, &((obj_Hydro *)m_pCtl)->m_f17C);
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_2D4.m_n1C[0]);
@@ -867,7 +867,7 @@ struct SSimAirplaneView
 // FUNCTION: SH3SIM 0x10027d30
 void CSimAirplaneNet::Action(float dt)
 {
-    CSimHydroNet::Action(dt);
+    CSimHydroNet:: Action(dt);          // (P10: the space keeps ltcgmatch from taking this call for a definition)
     SSimAirplaneView *a = (SSimAirplaneView *)m_pCtl;
     if (m_pCtl->m_bMaster) {
         if (fabs(*(float *)&m_Cmd.m_n40 - a->m_f3D8) > 2.5749967f
@@ -913,7 +913,7 @@ int CSimAirplaneNet::OnNetMessage(CSimMsg *msg)
 // FUNCTION: SH3SIM 0x10027f30
 void CSimAirplaneNet::SerializeState(CMsgStream *s)
 {
-    CSimHydroNet::SerializeState(s);
+    CSimHydroNet:: SerializeState(s);   // (P10: the space keeps ltcgmatch from taking this call for a definition)
     unit_Ship *u = (unit_Ship *)m_pCtl;
     SimSerInt(s, &u->m_2D4.m_n1C[0]);
     SimSerInt(s, &u->m_2D4.m_n1C[1]);
@@ -960,7 +960,7 @@ void CSimSubNet::Refresh()
 // FUNCTION: SH3SIM 0x100287e0
 void CSimSubNet::Action(float dt)
 {
-    CSimShipNet::Action(dt);
+    CSimShipNet:: Action(dt);           // (P10: the space keeps ltcgmatch from taking this call for a definition)
     SSimSubView *u = (SSimSubView *)m_pCtl;
     if (m_pCtl->m_bMaster) {
         if (fabs(*(float *)&m_Depth.m_n40 - u->m_f418) > 5.0f)
@@ -1006,11 +1006,11 @@ int CSimSubNet::OnNetMessage(CSimMsg *msg)
 // diveplanes, the depth records, the 0x444 pair and the flags; a stream that ends there (an older
 // sender: +0x00 holds the length) skips the later fields.   // FITTED raw offsets (unit_Submarine)
 struct CSimSubVf { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Set(int, int, int); };   // FITTED view
-// FUNCTION: SH3SIM 0x10028980
+// FUNCTION: SH3SIM 0x10028980 CSimSubNet::SerializeState
 void CSimSubNet::SerializeState(CMsgStream *s)
 {
     unsigned int end = *(unsigned int *)s + s->pos - 8;
-    CSimShipNet::SerializeState(s);
+    CSimShipNet:: SerializeState(s);    // (the space: see CSimShipNet::SerializeState)
     char *u = (char *)m_pCtl;
     SimSerInt(s, u + 0x348);
     SimSerInt(s, u + 0x34c);

@@ -72,10 +72,10 @@ static inline float VDDist2(float *a, float *b)
     float x = a[0] - b[0];
     float y = a[1] - b[1];
     float z = a[2] - b[2];
-    return y * y + z * z + x * x;
+    float s = x * x + z * z; s += y * y; return s;      // P4b: the original's (x^2 + z^2) + y^2
 }
 
-static inline float VDSqrt(float f) { float r = f; *(int *)&r = 0x5F3485BD - (*(int *)&f >> 1); return r * f; }
+static inline float VDSqrt(float f) { float t = f, r; *(int *)&r = 0x5F3485BD - (*(int *)&t >> 1); return r * f; }   // P4b: r * the UNROUNDED f (only the bit view is stored), as the original
 static inline float VDRSqrt(float f) { float r; *(int *)&r = 0x5F3485BD - (*(int *)&f >> 1); return r; }
 
 #define VD_FACEPLANES(g)    ((float (*)[4])(g)->faces)

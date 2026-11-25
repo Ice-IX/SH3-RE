@@ -1,0 +1,22 @@
+{
+ "image": "intro",
+ "comment": "Intro.dll: plays the startup movies (PlayIntro, the one export) into sh3.exe's window with DirectShow and the VMR9 in windowless mode. The original project is the DirectX 9 SDK sample VMR9\\Windowless (windowless.cpp + ..\\inc\\vmrutil.h) copied to Samples\\C++\\DirectShow\\Players\\Intro (PDB path d:\\temp\\dxsdk\\Samples\\C++\\DirectShow\\Players\\Intro\\Release\\Intro.pdb) and cut down: no menu, no dialog, no message boxes, the game's window subclassed instead of a window of its own. Static CRT (/MT: libcmt), ATL 7.1 (atlbase.h / atlconv.h: CComPtr, USES_CONVERSION; atls.lib), /GS, /EHsc (CComPtr unwinding). SBCS (no _MBCS, no UNICODE: _tcslwr = _strlwr). includes: the DirectX 9.0 SDK headers (dshow.h, vmr9.h; read-only, used in place), ATL 7.1, the IE SDK (atlbase.h needs its shlwapi.h). re/docs/intro.md.",
+ "flags": "/nologo /c /O2 /MT /W3 /GS /EHsc",
+ "defines": [
+  "WIN32",
+  "NDEBUG",
+  "_WINDOWS",
+  "_USRDLL",
+  "INTRO_EXPORTS",
+  "_MBCS",
+  "_WIN32_WINNT=0x400"
+ ],
+ "includes": [
+  "E:\\tools\\dxsdk_2003\\Include",
+  "E:/tools/vs2003/atlmfc/include",
+  "E:/tools/psdk2003/iesdk/include"
+ ],
+ "source_prefix": ".\\",
+ "pch": {"header": "Windowless_pch.h", "source": "Windowless_pch.cpp", "users": ["Intro.cpp", "Windowless.cpp"],
+         "comment": "both TUs are /Yu with the precompiled system headers (Windowless_pch.h)"}
+}

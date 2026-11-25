@@ -115,8 +115,9 @@ static CMPStream s_PingStream;
 
 // Per-frame update: answers one pending ping for this session, processes the library lobby, and in
 // state 4 sends the CreateSession request (state 5 if it was sent, 8 otherwise).
-// STUB: MULTIPLAYER 0x10006e40
-// (the original keeps the received ID in edi for the compare and the answer; this source reloads it)
+// FUNCTION: MULTIPLAYER 0x10006e40
+// (was STUB: the original keeps the received ID in edi for the compare and the answer; MATCH since the
+// twenty-first pass's inline ReadInt below)
 void CLobbyLan::Process(float dt)
 {
     if (m_nSocket != -1) {

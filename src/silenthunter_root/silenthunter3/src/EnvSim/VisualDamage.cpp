@@ -147,7 +147,7 @@ bool VisualDamage::OnHit(SHitEvent *ev, float level)
     for (i = 0; i < src->numFaces; i++) {
         faceIn[i] = 0;
         float *pl = VD_FACEPLANES(src)[i];
-        if (fabs(p[0] * pl[0] + p[1] * pl[1] + p[2] * pl[2] + pl[3]) <= range) {
+        if (!(fabs(p[0] * pl[0] + p[1] * pl[1] + p[2] * pl[2] + pl[3]) > range)) {     // P4b: a NaN distance is inside, as the original
             float e1, e2, r1, r2;
             int k;
 #define VD_F(n) src->faceIndices[i][n]

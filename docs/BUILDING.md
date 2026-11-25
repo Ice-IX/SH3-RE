@@ -453,6 +453,29 @@ hash). Every function is byte-identical to the original (MATCH) or recorded as f
 re\tests\test_texmgr_emu.py`. How to try it in the game (on a copy of the game folder):
 [dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md).
 
+## Sound.act from source (functional build)
+
+Sound.act needs the toolchain above and the DirectX SDK include folder in `dxsdk_2003\` (for `dsound.h`).
+It also needs three public source releases. They are not in the repository. Put them into
+`<third-party root>\_downloads\`; the third-party root is `SH3_THIRD_PARTY`, else `third_party\` of the
+repository root, which git ignores. build.ps1's setup is meant to download them; until it does, you provide
+them. The build reads their sources as data and never runs their scripts, makefiles or configure.
+
+| Archive | What it is | SHA-256 | Licence |
+|---|---|---|---|
+| `libogg-1.0.tar.gz` | libogg 1.0 (downloads.xiph.org) | `920fa2a0924d66884825d36a2e843de069cfdf1af01945d05da25999bbd6396c` | BSD |
+| `libvorbis-1.0.tar.gz` | libvorbis 1.0 + vorbisfile (downloads.xiph.org) | `8ef7507c22aaddb9d99a4341c5b3e720932541f4b75b08f19fce473f054c620f` | BSD |
+| `lame-3.96.1.tar.gz` | LAME 3.96.1 (sourceforge.net, project lame): only parts of its `mpglib\` are used | `f4f093e371c999a2a079607b74582a8ef5c1c3c9b322e3e997a47c1ea2afe2a5` | LGPL 2 or later |
+
+```
+python re\tools\third_party.py extract      (checks every archive, extracts it, writes LAME's mpglib excerpts)
+python re\tools\third_party.py verify       (every file the build reads, by SHA-256)
+python re\tools\build_dll.py sound OUT --jobs 2
+```
+
+What comes from where: `src\...\Sound\mpglib\LICENSE-NOTES.md` and
+[dll-rebuild/P11.md](dll-rebuild/P11.md). The manifest is `re\tools\data\third_party.json`.
+
 ## Troubleshooting
 
 * **"not found in <folder>: ..."**: a download is missing or is a different build. Compare its size and

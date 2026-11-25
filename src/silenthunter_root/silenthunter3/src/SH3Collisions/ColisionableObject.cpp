@@ -1062,7 +1062,7 @@ bool ColisionableObject::HandleMessage(IBaseObject *sender)
     s_NetHit.m_pObject = obj;
     if (!(msg->m_nFlags & 2)) {
         float dist;
-        CZonesCtrl *zones = ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vLocal, 0.0001f, &dist, &index, 1, 0);
+        CZonesCtrl *zones = ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vPoint, 0.0001f, &dist, &index, 1, 0);
         if (zones) {
             s_NetHit.m_pZone = &zones->m_pStates[index];
             s_NetHit.m_pHit = (sObject *)zones->m_n30;

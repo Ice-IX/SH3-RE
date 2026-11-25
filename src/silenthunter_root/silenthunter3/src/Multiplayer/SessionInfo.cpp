@@ -18,9 +18,9 @@ public:
     void SetWriteBuffer(char *buf, int size);               // 0x10038200
     void SetReadBuffer(char *buf, int size);                // 0x100381e0
     bool WriteByte(unsigned char v);                        // 0x100383b0
-    bool WriteBytes(void *p, int size);                     // 0x10038220
+    bool WriteString(char *s, int size);                    // 0x10038220 (P12: was WriteBytes, 0x10038270)
     bool ReadByte(unsigned char *v);                        // 0x100384a0
-    bool ReadBytes(void *p, int size);                      // 0x100382c0
+    bool ReadString(char *s, int size);                     // 0x100382c0 (P12: was ReadBytes, 0x10038310)
     char m_Data[0x10];
 };
 
@@ -235,9 +235,9 @@ void CSessionDesc::Pack()
     CGSBitStream bs;
     bs.SetWriteBuffer(m_Packed, sizeof(m_Packed));
     unsigned char n = strlen(m_Title);
-    if (bs.WriteByte(n + 1) && bs.WriteBytes(m_Title, n)) {
+    if (bs.WriteByte(n + 1) && bs.WriteString(m_Title, n)) {
         unsigned char m = strlen(m_Text);
-        if (bs.WriteByte(m + 1) && bs.WriteBytes(m_Text, m))
+        if (bs.WriteByte(m + 1) && bs.WriteString(m_Text, m))
             return;
     }
     strcpy(m_Text, "Error while packing session info!");
@@ -254,9 +254,9 @@ void CSessionDesc::Unpack()
     unsigned char n;
     if (bs.ReadByte(&n) && n) {
         n--;
-        if (bs.ReadBytes(m_Title, n) && bs.ReadByte(&n) && n) {
+        if (bs.ReadString(m_Title, n) && bs.ReadByte(&n) && n) {
             n--;
-            if (bs.ReadBytes(m_Text, n))
+            if (bs.ReadString(m_Text, n))
                 return;
         }
     }

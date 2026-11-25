@@ -409,3 +409,22 @@ Found, **not applied** (wound down before the change and its test run):
 * SetEaxProps 0x10004430: the code is identical.  The reloc error is the content check of the EAX 2.0 listener GUID
   at .rdata 0x100248a8 (`{0306A6A8-B224-11d2-99E5-0000E8D8C722}`, the same value as ours).  Ours lands in another .rdata
   section, so this is data placement in the merged pool, not code.
+
+## P11 (2026-11-24): built from source
+
+Details in [docs/dll-rebuild/P11.md](../../docs/dll-rebuild/P11.md).
+
+* **The functional build is from source alone:** `build_dll.py sound`, check_dll PASS. It is made of the game TUs, the
+  new `Wave.c` (the sample wave reader, 4/4 MATCH), the new `mpglib\` (Ubisoft's C++ mpglib port, rebuilt; LAME 3.96.1's
+  LGPL tables / DCTs are included from the third-party folder at build time, not kept in the repository:
+  `mpglib\LICENSE-NOTES.md`), and **libvorbis 1.0 + libogg 1.0** compiled from
+  the verified release archives (`re/tools/third_party.py`, `re/tools/data/third_party.json`, recipe tokens
+  `tp:sound_vorbis` / `tp:sound_ogg`). There is no EAX library: `g_pEaxManager` is never set.
+* The psw3 lead on Set3D was applied: the table is `{DS3DMODE_DISABLE, DS3DMODE_NORMAL}` in .data, and Set3D is MATCH.
+* CSSource::Stop calls SoundList::Reset (0x10006b70), not Pause. It now MATCHes for real; before, sh3match had bound
+  the wrong external.
+* The SMicrophone.h EngAlloc line is 47 again. Playlist.cpp annotates SSourceData's vector deleting destructor
+  (0x10001f50), so SSource.cpp's 0x10008e20 binds SoundSourceCtl's.
+* Annotations: 264, of which 214 MATCH; the remaining 50 are FUNC-EQ (re/tools/data/func_eq/sound.json).
+* The hybrid relink (re/layouts/sound.py) and the byte-level from-source layout (sound_src.py) are unchanged and
+  still use their blobs. Their tests pass.

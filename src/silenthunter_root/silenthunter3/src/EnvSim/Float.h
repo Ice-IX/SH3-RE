@@ -46,7 +46,7 @@ __forceinline float FloatWater::GetHeight(float x, float z)   // FITTED: __force
     float sx = 1.0f / (cellX * 3.0f);
     float sz = 1.0f / (cellZ * 3.0f);
     float u = x * sx + 0.5f;
-    u = (u - floor(u)) * 64.0f;
+    u = (*(volatile float *)&u - floor(*(volatile float *)&u)) * 64.0f;   // P4b fix: floor of the STORED u, as the original (53-bit)
     float v = z * sz + 0.5f;
     v = (v - floor(v)) * 64.0f;
     int ix = (int)u;

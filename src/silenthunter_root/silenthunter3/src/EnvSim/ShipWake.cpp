@@ -457,7 +457,7 @@ void ShipWake::Action(float dt)
         m_bInit = true;
     }
     sObject *obj = (sObject *)target;
-    if (dt <= 0)
+    if (!(dt > 0))      // P4b: a NaN dt returns too, as the original
         return;
     // the ship's velocity, smoothed
     Transform3D *world;
@@ -474,7 +474,7 @@ void ShipWake::Action(float dt)
     } else {
         world = &obj->world;
         float v[3];
-        float k = 1.0f / dt;
+        volatile float kv = 1.0f / dt; float k = kv;      // P4b fix: 1/dt rounded to float (the original multiplies by the stored k; 53-bit)
         v[0] = (obj->world.t[0] - m_vPos[0]) * k;
         v[1] = (obj->world.t[1] - m_vPos[1]) * k;
         v[2] = k * (obj->world.t[2] - m_vPos[2]);
@@ -485,7 +485,7 @@ void ShipWake::Action(float dt)
         m_vPos[1] = obj->world.t[1];
         m_vPos[2] = obj->world.t[2];
         VectorInverseRotate(v, world->m, v);
-        if (v[2] > 0 && !m_pRoot->Message(12, 0, 0)) {
+        if (!(v[2] <= 0) && !m_pRoot->Message(12, 0, 0)) {     // P4b: NaN tests as in the original (here and below)
             if (!m_bStopped)
                 m_tr = *world;
         } else {
@@ -502,11 +502,11 @@ void ShipWake::Action(float dt)
     if (lv[2] > 0)
         speed = lv[2];
     float alpha = (speed - m_fMinOpacitySpeed) / (m_fFullOpacitySpeed - m_fMinOpacitySpeed);
-    if (alpha >= 1.0f)
+    if (!(alpha < 1.0f))
         alpha = 1.0f;
-    else if (alpha <= 0)
+    else if (!(alpha > 0))     // P4b: the original's form (no NaN reaches it)
         alpha = 0;
-    if (m_bStopped || obj->world.t[1] + m_fMinHeight > 0 || obj->world.t[1] + m_fMaxHeight < 0 || speed <= m_fMinOpacitySpeed) {
+    if (m_bStopped || !(obj->world.t[1] + m_fMinHeight <= 0) || !(obj->world.t[1] + m_fMaxHeight >= 0) || !(speed > m_fMinOpacitySpeed)) {
         m_bEmitting = false;
         m_nFollow = 0;
     } else if (!m_bEmitting) {
@@ -632,13 +632,13 @@ void ShipWake::Action(float dt)
             minZ = v->z;
             maxZ = v->z;
         } else {
-            if (v->x <= minX)
+            if (!(minX < v->x))         // P4b: the original's tests (a NaN coordinate is taken)
                 minX = v->x;
-            if (maxX <= v->x)
+            if (!(maxX > v->x))
                 maxX = v->x;
-            if (v->z <= minZ)
+            if (!(minZ < v->z))
                 minZ = v->z;
-            if (maxZ <= v->z)
+            if (!(maxZ > v->z))
                 maxZ = v->z;
         }
         ((float (*)[2])g->texCoords)[i][0] = (v->u1 - v->u0) * (v->age / m_fTotalWakeTime) + v->u0;
@@ -651,22 +651,24 @@ void ShipWake::Action(float dt)
             p[1] = 0;
             p[2] = z;
             VectorInverseTransform(p, frame, p);
-            if (p[2] < m_fFollowShipDistance || speed <= 0)
+            if (!(p[2] >= m_fFollowShipDistance) || !(speed > 0))     // P4b: NaNs stop the follow, as in the original
                 m_nFollow = i;
             else {
                 ShipWakeVertexParams &sp = idx % 2 ? m_start.right : m_start.left;
                 float sx = sp.m_vStartPosition[0];
-                float sz = (m_fFollowShipDistance - sp.m_vStartPosition[1]) * (m_pVertices[idx].age / m_fTotalWakeTime / m_fFollowShipV) + sp.m_vStartPosition[1];
-                x = p[1] * frame.m[0][1] + frame.m[0][0] * sx + frame.m[0][2] * sz + frame.t[0];
-                z = frame.m[2][2] * sz + frame.m[2][0] * sx + p[1] * frame.m[2][1] + frame.t[2];
+                float ta = m_pVertices[idx].age / m_fTotalWakeTime; float sz = (m_fFollowShipDistance - sp.m_vStartPosition[1]) * (ta / m_fFollowShipV) + sp.m_vStartPosition[1];   // P4b fix: age / TotalWakeTime first, as the original
+                p[0] = sx; p[2] = sz;       // P4b fix: the original transforms the vector p = (sx, p[1], sz) in memory (sx, sz float-rounded)
+                volatile float *q = p;      // P4b: read back from memory (rounded), as the original's transform does
+                x = frame.m[0][2] * q[2] + frame.m[0][0] * q[0] + q[1] * frame.m[0][1] + frame.t[0];     // P4b fix: the original's sum orders
+                z = q[1] * frame.m[2][1] + frame.m[2][0] * q[0]; z = z + frame.m[2][2] * q[2] + frame.t[2];
                 m_pVertices[idx].x = x;
                 m_pVertices[idx].z = z;
             }
         }
         // the water height under the vertex (the root's 65x65 wave grid)
         char *root = (char *)m_pRoot;
-        float sz = 1.0f / (*(float *)(root + 0x374) * 3.0f);
-        float fx = 1.0f / (*(float *)(root + 0x36c) * 3.0f) * x + 0.5f;
+        float sx = 1.0f / (*(float *)(root + 0x36c) * 3.0f);    // P4b: sx first, then sz (the original's order)
+        float sz = 1.0f / (*(float *)(root + 0x374) * 3.0f); float fx = sx * x + 0.5f;
         fx = (fx - (float)floor(fx)) * 64.0f;
         float fz = sz * z + 0.5f;
         fz = (fz - (float)floor(fz)) * 64.0f;
@@ -695,7 +697,7 @@ void ShipWake::Action(float dt)
     float t;
     if (m_nSpeeds != 1 && m_nSpeeds - 1 > -1) {
         for (int j = 0; j < m_nSpeeds - 1; j++) {
-            if (speed <= m_pSpeeds[j].m_fShipSpeed)
+            if (!(m_pSpeeds[j].m_fShipSpeed < speed))     // P4b: the original's test (a NaN speed stops the walk)
                 break;
             lo = j;
             hi = j + 1;

@@ -1,0 +1,59 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "Intro.dll",
+"image": "intro",
+"names": {
+"100010e0": [
+"?_AtlGetThreadACPThunk@ATL@@YGIXZ"
+],
+"1000c360": [
+"_IID_IVMRFilterConfig9"
+],
+"1000c370": [
+"_IID_IVMRWindowlessControl9"
+],
+"1000c380": [
+"_IID_IFilterGraph2"
+],
+"1000c390": [
+"_IID_IGraphBuilder"
+],
+"1000c3a0": [
+"_IID_IMediaSeeking"
+],
+"1000c3b0": [
+"_IID_IBaseFilter"
+],
+"1000c3c0": [
+"_IID_IBasicAudio"
+],
+"1000c3d0": [
+"_IID_IMediaPosition"
+],
+"1000c3e0": [
+"_IID_IMediaEventEx"
+],
+"1000c3f0": [
+"_IID_IMediaControl"
+],
+"1000c400": [
+"_CLSID_VideoMixingRenderer9"
+],
+"1000c410": [
+"_CLSID_DSoundRender"
+],
+"1000c420": [
+"_CLSID_FilterGraph"
+],
+"1000f058": [
+"___security_cookie"
+]
+},
+"original": {
+"sha256": "352a5a5ff31c62e704027de29d41b8a30347b31b6c6af5c19085c48a2d4970bc",
+"size": 73728,
+"timestamp": "41f8e704"
+},
+"vftables": {}
+}

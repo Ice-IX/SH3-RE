@@ -98,7 +98,7 @@ void CRadarView::DrawScale(sCamera *cam, float x, float y, float w, float h, int
     cam->EndLines();
     if (m_pFont) {
         char text[32];
-        float t = x + 2.0f;
+        x += 2.0f;                      // (p5) the labels start 2 right of the scale (ours used x + 2 as their y)
         int align = 4;
         float fh = (float)m_pFont->GetHeight(1.0f) + 4.0f;
         if (w > 0.0f) {
@@ -108,7 +108,7 @@ void CRadarView::DrawScale(sCamera *cam, float x, float y, float w, float h, int
         bool draw = true;
         for (i = 0; i < m_nRangeSteps; i++) {
             if (draw) {
-                float ty = h * m_pSteps[i] + fh * 0.5f + t;
+                float ty = h * m_pSteps[i] + fh * 0.5f + y;
                 sprintf(text, "%d", min / 100);
                 m_pFont->Print(cam, x, ty, 64.0f, fh, text, align, color, 1.0f, 1.0f, 0, 0, 0, 0u);
                 draw = i == 0 || fh - 2.0f < (m_pSteps[i] - m_pSteps[i - 1]) * h;

@@ -653,10 +653,10 @@ static int OggSeek(void *ds, __int64 offset, int whence)
         f->pos = (int)offset;
         break;
     }
-    if (f->pos < 0)
+    int pos = f->pos, size = f->size; if (pos < 0)  // (one line: the EngAlloc __LINE__s below stay)
         f->pos = 0;
-    else if (f->pos > f->size)
-        f->pos = f->size;
+    else
+        f->pos = pos > size ? size : pos;
     return 0;
 }
 // The compressed file is held in memory: taken from the cache (taken over if the cache owns it, else copied) or read from disk; output is always 16-bit

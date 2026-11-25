@@ -243,11 +243,11 @@ void SearchLightEffect::AfterRender(sCamera *cam, Transform3D *tr, bool b)
         q.y = m.m[2][1];
         m.m[0][0] = m.m[2][0] * 0.5f + m.m[0][0] * f;
         m.m[0][1] = m.m[2][1] * 0.5f + m.m[0][1] * f;
-        m.m[0][2] = m.m[0][2] * f + m.m[2][2] * 0.5f;
+        volatile float p02 = m.m[0][2] * f; m.m[0][2] = p02 + m.m[2][2] * 0.5f;   // FITTED (function, P5): the original rounds the product (a float32 slot)
         m.t[0] = m.t[0] * f + m.t[2] * 0.5f;
         m.m[1][0] = m.m[2][0] * 0.5f + m.m[1][0] * f;
         m.m[1][1] = m.m[2][1] * 0.5f + m.m[1][1] * f;
-        m.m[1][2] = m.m[2][2] * 0.5f + m.m[1][2] * f;
+        volatile float p12 = m.m[1][2] * f; m.m[1][2] = m.m[2][2] * 0.5f + p12;
         m.t[1] = m.t[1] * f + m.t[2] * 0.5f;
         q.z = m.m[2][2];
         q.w = m.t[2];

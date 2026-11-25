@@ -181,6 +181,18 @@ inline void HydroToWorld(float *out, SSimFrame &f, float *p)
     out[1] = f.r.m[1][0] * p[0] + f.r.m[1][1] * p[1] + f.r.m[1][2] * p[2] + f.t[1];
 }
 
+// The same for vf35's points with the original's groupings there: (m20 p0 + m22 p2) + m21 p1, (m01 p1 + m00 p0)
+// + m02 p2, (m10 p0 + m12 p2) + m11 p1, each + t (P8)
+inline void HydroToWorldPt(float *out, SSimFrame &f, float *p)
+{
+    float z = (f.r.m[2][0] * p[0] + f.r.m[2][2] * p[2]) + f.r.m[2][1] * p[1];
+    float x = (f.r.m[0][1] * p[1] + f.r.m[0][0] * p[0]) + f.r.m[0][2] * p[2];
+    float y = (f.r.m[1][0] * p[0] + f.r.m[1][2] * p[2]) + f.r.m[1][1] * p[1];
+    out[2] = z + f.t[2];
+    out[0] = x + f.t[0];
+    out[1] = y + f.t[1];
+}
+
 // The floating unit's start: the game record, the gravity center and the start state from the
 // target's box, the length and beam, the surfaced and submerged displacement and draught (tons
 // into kg, a missing draught from the target's height), the box, the mass and drag, the hydro
@@ -360,7 +372,7 @@ void obj_Hydro::vf35(float dt)
     float *q = HYD_PT(0), *end = q + m_n294 * 5;
     m_fMass = 1.0f / mass;
     for (; q != end; q += 5) {
-        HydroToWorld(v, m_Frame, q + 1);
+        HydroToWorldPt(v, m_Frame, q + 1);
         float d = m_Coef[1].m_f4 * 0.5f - v[1];
         float wv = -d;
         float h = s_pSimMan->WaveHeight(v[0], v[2], &wv) + d;
@@ -394,18 +406,20 @@ void obj_Hydro::vf35(float dt)
             v[1] = wv * m_Frame.r.m[1][1] + v[1];
             v[2] = wv * m_Frame.r.m[1][2] + v[2];
             float m;
-            F[0] = -(((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * q[4] * c[0] * v[0]);
+            // (P8: the products in the original's order, LTCG reorders unparenthesised chains; F[2]'s m is a
+            // float memory variable in the original: volatile)
+            F[0] = -(((((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * q[4]) * c[0]) * v[0]);
             m = v[0] * m_f17C;
             if (fabs(m * q[4]) < fabs(F[0] * dt))
-                F[0] = -1.0f / dt * m * q[4];
-            F[1] = -(((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * c[1] * q[4] * v[1]);
+                F[0] = ((-1.0f / dt) * m) * q[4];
+            F[1] = -(((((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * c[1]) * q[4]) * v[1]);
             m = v[1] * m_f17C;
             if (fabs(m * q[4]) < fabs(F[1] * dt))
-                F[1] = -1.0f / dt * m * q[4];
-            F[2] = -(((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * c[2] * q[4] * v[2]);
-            m = v[2] * m_f17C;
-            if (fabs(m * q[4]) < fabs(dt * F[2]))
-                F[2] = -1.0f / dt * m * q[4];
+                F[1] = ((-1.0f / dt) * m) * q[4];
+            F[2] = -(((((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * c[2]) * q[4]) * v[2]);
+            volatile float m2 = v[2] * m_f17C;
+            if (fabs(m2 * q[4]) < fabs(dt * F[2]))
+                F[2] = ((-1.0f / dt) * m2) * q[4];
             float b = disp * q[4] * 9.81f;
             F[0] = b * m_Frame.r.m[1][0] + F[0];
             F[1] = b * m_Frame.r.m[1][1] + F[1];
@@ -420,9 +434,9 @@ void obj_Hydro::vf35(float dt)
             v[0] += m_v2A0.v[0];
             v[1] += m_v2A0.v[1];
             v[2] += m_v2A0.v[2];
-            F[0] = ((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * m_Coef[1].m_f8 * q[4] * v[0] * -0.00123f;
-            F[1] = ((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * m_Coef[1].m_fC * q[4] * v[1] * -0.00123f;
-            F[2] = ((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * m_Coef[1].m_f10 * q[4] * v[2] * -0.00123f;
+            F[0] = (((((v[0] < 0 ? -v[0] : v[0]) + 1.0f) * m_Coef[1].m_f8) * q[4]) * v[0]) * -0.00123f;
+            F[1] = (((((v[1] < 0 ? -v[1] : v[1]) + 1.0f) * m_Coef[1].m_fC) * q[4]) * v[1]) * -0.00123f;
+            F[2] = (((((v[2] < 0 ? -v[2] : v[2]) + 1.0f) * m_Coef[1].m_f10) * q[4]) * v[2]) * -0.00123f;
             AddForce(F, q + 1);
         }
     }

@@ -25,6 +25,7 @@ public:
     int m_n84;                              // +0x84
 
     CSimDCRackNet(CSimController *ctl) : CSimNetCtl(ctl) { m_n84 = 0; }
+    __declspec(noinline) virtual ~CSimDCRackNet() { Refresh(); }           // 0x1002a8f0 (this edi; FITTED noinline: out of line in the original)
     virtual unsigned int GetClassID();                                      // 0x10029ac0
     virtual bool IsKindOf(unsigned int id);                                 // 0x10029ad0
     virtual void Action(float dt);                                          // 0x1002aac0
@@ -344,6 +345,17 @@ struct SSimWaitMsg : public sAutoList
     int m_nC;
     SSimWaitMsg(sAutoList **l, CSimMsg *m) : sAutoList(l) { m_nC = (int)m; }
 };
+
+// The compiler-generated members (in TU 30's range in the original, emitted here in our link):
+// the ??_G calls the out-of-line dtor (this edi), which empties the wait list (Refresh's loop)
+// before the bases' dtors (p10 found the ??_G unbound; with the implicit dtor ours was the folded
+// CSimNetCtl one and leaked the waiting records, still linked in the freed object's list); the
+// three adjustor thunks of the bases at +0x40 / +0x44 / +0x7C.
+// FUNCTION: SH3SIM 0x1002a8b0 ??_GCSimDCRackNet@@UAEPAXI@Z
+// FUNCTION: SH3SIM 0x1002a8f0 ??1CSimDCRackNet@@UAE@XZ
+// FUNCTION: SH3SIM 0x1002cd60 ??_ECSimDCRackNet@@WEA@AEPAXI@Z
+// FUNCTION: SH3SIM 0x1002cd70 ??_ECSimDCRackNet@@WEE@AEPAXI@Z
+// FUNCTION: SH3SIM 0x1002cd80 ??_ECSimDCRackNet@@WHM@AEPAXI@Z
 
 // FUNCTION: SH3SIM 0x10029ac0
 unsigned int CSimDCRackNet::GetClassID()

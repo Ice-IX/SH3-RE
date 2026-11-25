@@ -55,7 +55,12 @@ public:
         m_v138[1] = other.m_v138[1];
         m_v138[2] = other.m_v138[2];
     }
-    virtual ~wpn_Searchlight() { DeleteBindings(); }
+    virtual ~wpn_Searchlight()
+    {
+        DeleteBindings();
+        if (m_pRoot == this && m_pBeam)     // (p9b: the original frees the "beam" name of the original instance)
+            EngFree(m_pBeam);
+    }
     virtual unsigned int GetClassID() { return SEARCHLIGHT_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SEARCHLIGHT_CLASSID || obj_Turret::IsKindOf(id); }
     virtual sRuntimeInstance *Clone() { return new wpn_Searchlight(*this); }

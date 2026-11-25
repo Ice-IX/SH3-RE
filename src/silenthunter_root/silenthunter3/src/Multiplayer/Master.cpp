@@ -138,22 +138,28 @@ public:
     char m_Data[0x40a4 - 4];
 };
 
-class CReplayWriter
-{
-public:
-    CReplayWriter();
-    virtual void vf00(); virtual void vf01(); virtual void vf02();
-    virtual ~CReplayWriter();                                // 3
-    virtual void Action(float dt);                           // 4
-    char m_Data[0x8050 - 4];
-};
-
+// P12 fix: Replay.cpp's reader is the 0x8050-byte class (ctor 0x1000b3d0, vftable 0x1004f870) and its
+// writer the 0x8138-byte one (ctor 0x1000bac0, vftable 0x1004f8b8, SetTime in slot 7); these views had the
+// two names the other way round, so our build constructed a writer in a 0x8050-byte block (heap overrun)
+// and readers where the original makes writers.  The master's member and slot names below are FITTED and
+// stay: "m_pWriter" (CreateWriter) holds the replay READER, "m_pReaderA/B" hold WRITERS (as the pages'
+// IMasterView slots 19 GetWriterB / SaveAs show).
 class CReplayReader
 {
 public:
     CReplayReader();
     virtual void vf00(); virtual void vf01(); virtual void vf02();
     virtual ~CReplayReader();                                // 3
+    virtual void Action(float dt);                           // 4
+    char m_Data[0x8050 - 4];
+};
+
+class CReplayWriter
+{
+public:
+    CReplayWriter();
+    virtual void vf00(); virtual void vf01(); virtual void vf02();
+    virtual ~CReplayWriter();                                // 3
     virtual void Action(float dt);                           // 4
     virtual void vf05(); virtual void vf06();
     virtual void SetTime(float t);                           // 7
@@ -178,7 +184,7 @@ class CPageNetSession : public CPageBase
 public:
     CPageNetSession();                                       // 0x1000c540
     virtual ~CPageNetSession();                              // 0x1000ece0
-    void Update(float dt);                                   // 0x1000ed30
+    virtual void Poll(int dt);                               // 0x1000ed30 (dt: the master's float, passed as its bits)
     char m_Data[0x406c - 4];
 };
 class CPageModeA : public CPageBase
@@ -186,7 +192,7 @@ class CPageModeA : public CPageBase
 public:
     CPageModeA();                                            // 0x1000ee40
     virtual ~CPageModeA();                                   // 0x1000f170
-    void Update(float dt);                                   // 0x10025290 (ICF)
+    virtual void Poll(int dt);                               // 0x10025290 (empty; ICF)
     char m_Data[0x10 - 4];
 };
 class CPageModeB : public CPageBase
@@ -194,7 +200,7 @@ class CPageModeB : public CPageBase
 public:
     CPageModeB();                                            // 0x1000f1d0
     virtual ~CPageModeB();                                   // 0x1000f9f0
-    void Update(float dt);                                   // 0x1000f1f0
+    virtual void Poll(int dt);                               // 0x1000f1f0
     char m_Data[0x14 - 4];
 };
 class CPageModeC : public CPageBase
@@ -202,7 +208,7 @@ class CPageModeC : public CPageBase
 public:
     CPageModeC();                                            // 0x1000fa60
     virtual ~CPageModeC();                                   // 0x1000fff0
-    void Update(float dt);                                   // 0x1000f1f0 (ICF)
+    virtual void Poll(int dt);                               // 0x1000f1f0 (ICF)
     char m_Data[0x10 - 4];
 };
 CPageNetSession g_PageNetSession;           // 0x1005b890 (XCU 5)
@@ -238,9 +244,9 @@ public:
     virtual void *GetCurrentPage() = 0;                      // 15
     virtual int DisconnectClient() = 0;
     virtual CReplayMux *CreateRecorder() = 0;                       // 17
-    virtual CReplayWriter *CreateWriter() = 0;
-    virtual CReplayReader *CreateReaderA() = 0;
-    virtual CReplayReader *CreateReaderB() = 0;
+    virtual CReplayReader *CreateWriter() = 0;
+    virtual CReplayWriter *CreateReaderA() = 0;
+    virtual CReplayWriter *CreateReaderB() = 0;
     virtual bool HasRecorder() = 0;                          // 21
     virtual bool HasWriter() = 0;
     virtual bool HasReaderA() = 0;
@@ -276,9 +282,9 @@ public:
     CClient       *m_pClient;               // +0x2064
     CLobbyRemote  *m_pRemote;               // +0x2068
     CReplayMux *m_pRecorder;           // +0x206C
-    CReplayWriter *m_pWriter;               // +0x2070
-    CReplayReader *m_pReaderA;              // +0x2074
-    CReplayReader *m_pReaderB;              // +0x2078
+    CReplayReader *m_pWriter;               // +0x2070
+    CReplayWriter *m_pReaderA;              // +0x2074
+    CReplayWriter *m_pReaderB;              // +0x2078
 
     Master(sRuntimeInstance **list, unsigned int);
     virtual ~Master();
@@ -306,9 +312,9 @@ public:
     virtual void*GetCurrentPage();
     virtual int DisconnectClient();
     virtual CReplayMux *CreateRecorder();
-    virtual CReplayWriter *CreateWriter();
-    virtual CReplayReader *CreateReaderA();
-    virtual CReplayReader *CreateReaderB();
+    virtual CReplayReader *CreateWriter();
+    virtual CReplayWriter *CreateReaderA();
+    virtual CReplayWriter *CreateReaderB();
     virtual bool HasRecorder();
     virtual bool HasWriter();
     virtual bool HasReaderA();
@@ -395,10 +401,10 @@ void Master::Action(float dt)
         m_pReaderB->SetTime(m_pClient->GetTimeMs() * 0.001f);
     if (m_pRemote)
         m_pRemote->Action(dt);
-    g_PageNetSession.Update(dt);
-    g_PageModeAObj.Update(dt);
-    g_PageModeCObj.Update(dt);
-    g_PageModeBMain.Update(dt);
+    g_PageNetSession.Poll(*(int *)&dt);
+    g_PageModeAObj.Poll(*(int *)&dt);
+    g_PageModeCObj.Poll(*(int *)&dt);
+    g_PageModeBMain.Poll(*(int *)&dt);
     if (m_pClient && m_pClient->m_pSession)
         g_PageNetSession.SetB((int)m_pClient->m_pSession);
     ReleaseMutex(m_hMutex);
@@ -772,27 +778,27 @@ CReplayMux *Master::CreateRecorder()
 }
 
 // FUNCTION: MULTIPLAYER 0x10008980
-CReplayWriter *Master::CreateWriter()
+CReplayReader *Master::CreateWriter()
 {
     if (m_pWriter)
         return m_pWriter;
-    return m_pWriter = new CReplayWriter;
+    return m_pWriter = new CReplayReader;
 }
 
 // FUNCTION: MULTIPLAYER 0x100089c0
-CReplayReader *Master::CreateReaderA()
+CReplayWriter *Master::CreateReaderA()
 {
     if (m_pReaderA)
         return m_pReaderA;
-    return m_pReaderA = new CReplayReader;
+    return m_pReaderA = new CReplayWriter;
 }
 
 // FUNCTION: MULTIPLAYER 0x10008a00
-CReplayReader *Master::CreateReaderB()
+CReplayWriter *Master::CreateReaderB()
 {
     if (m_pReaderB)
         return m_pReaderB;
-    return m_pReaderB = new CReplayReader;
+    return m_pReaderB = new CReplayWriter;
 }
 
 // The file-transfer manager of FileTransfer.cpp for the current client's players (released with

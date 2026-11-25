@@ -47,83 +47,15 @@ void *__stdcall GSRealloc(void *p, unsigned int size)
     return realloc(p, size);
 }
 
-// The game-service library's configuration reader (FITTED declarations, 0x100100e0-0x10010330).
-void __stdcall GSConfigOpen(char *path);                                    // 0x100100e0
-void __stdcall GSConfigGetRouter(int type, int index, char *addr, char *name);  // 0x10010130
-short __stdcall GSConfigGetInt(char *section, char *key, int def);          // 0x10010310
-void __stdcall GSConfigClose();                                             // 0x10010330
+// The game-service library's configuration reader (GameServiceSDK/GSConfig.cpp, 0x100100e0-0x10010330).
+bool __stdcall GSLoadConfig(char *file);                                    // 0x100100e0
+bool __stdcall GSGetServer(int type, int index, char *ip, unsigned short *port);  // 0x10010130
+int __stdcall GSGetConfigInt(char *section, char *key, int def);            // 0x10010310
+void __stdcall GSUnloadConfig();                                            // 0x10010330
 
-// --- the game-service library's remote lobby (FITTED view: 0x120 bytes, seven vptrs; ctor
-// 0x10012440, dtor 0x10012780; the controller overrides the callbacks of the primary vftable) ---
-class IGSRemoteCallbacks
-{
-public:
-    virtual void vf00() = 0;
-    virtual void vf01() = 0;
-    virtual void vf02() = 0;
-    virtual void vf03() = 0;
-    virtual void vf04(int a, int b) {}
-    virtual void vf05() = 0;
-    virtual void vf06() = 0;
-    virtual void vf07() = 0;
-    virtual void vf08() = 0;
-    virtual ~IGSRemoteCallbacks() {}                                        // 9
-    virtual void OnSession(int lobby, int id, short type, char *name, int e, char *host,
-                           int g, int h, char *version, char *info, void *data, unsigned int size,
-                           int maxPlayers, int c0, int players, int c4, char *addr,
-                           char *altAddr, int s) = 0;                       // 10
-    virtual void OnLogout(int err, int flag, int c) = 0;                    // 11
-    virtual void OnLogin(char code, int err, int c) = 0;                    // 12
-    virtual void OnDisconnect() = 0;                                        // 13
-    virtual void OnLobbyLost() = 0;                                         // 14
-    virtual void OnRefreshDone() = 0;                                       // 15
-    virtual void OnJoined(int lobby, int id, int c, int d, int e, int f, int g) = 0; // 16
-    virtual void vf17(int a, int b, int c, int d) = 0;
-    virtual void OnLeft(char code, int err) = 0;                            // 18
-    virtual void OnCreated(char code, int err) = 0;                         // 19
-    virtual void vf20(int a, int b, int c) = 0;
-    virtual void vf21(int a, int b, int c) = 0;
-    virtual void vf22(int a, int b, int c, int d) = 0;
-};
-
-class IGSRemoteBase1
-{
-public:
-    virtual void b1_13(int a, int b, int c, int d, int e, int f) {}
-    virtual void b1_14(int a, int b, int c, int d, int e) {}
-};
-
-class IGSRemoteBase2
-{
-public:
-    virtual void b2_12(int a0, int a1, int a2, int a3, int a4, int a5, int a6, int a7, int a8,
-                       int a9, int a10, int a11) {}
-};
-
-class IGSRemoteBase3 { public: virtual void b3_00(int a, int b) {} };
-class IGSRemoteBase4 { public: virtual void b4_00(int a, int b, int c) {} };
-class IGSRemoteBase5 { public: virtual void b5_00(int a, int b, int c) {} };
-class IGSRemoteBase6 { public: virtual void b6_00() {} };
-
-class CGSLobbyRemote : public IGSRemoteCallbacks, public IGSRemoteBase1, public IGSRemoteBase2,
-                       public IGSRemoteBase3, public IGSRemoteBase4, public IGSRemoteBase5,
-                       public IGSRemoteBase6
-{
-public:
-    CGSLobbyRemote();                                                       // 0x10012440
-    virtual ~CGSLobbyRemote();                                              // 0x10012780
-    bool Login(SRouter *routers, unsigned short port, char *user, char *password, char *version); // 0x10012560
-    void Process(int a, int b);                                             // 0x10012650
-    void Logout();                                                          // 0x100126f0
-    bool Connect(SRouter *routers, unsigned short port, char *version, char *name, char *b,
-                 char *c, char *d, char *e, char *f);                       // 0x100129d0
-    bool JoinLobby(char *b, char *c, char *d, char *e, char *f);            // 0x10012a20
-    void LeaveSession(int lobby, int id);                                   // 0x10012d00
-    bool Refresh(char *game);                                               // 0x10012f80
-    void JoinSession(int lobby, int id, char *password, char *info, char *game, char *x, int y); // 0x10013060
-
-    char m_GSData[0x120 - 0x1c];
-};
+// --- the game-service library's remote lobby: GameServiceSDK/GSLobbyRemote.h (FITTED view; the
+// functional build links the stub GameServiceSDK/GSLobbyStub.cpp, docs/dll-rebuild/P12.md) ---
+#include "GameServiceSDK/GSLobbyRemote.h"
 
 // --- the controller's interface (vftable 0x1004ed00: destructor + 18 pure slots) ---
 // What the session pages use to drive the ubi.com lobby: log in, enter the lobby, list and ping the
@@ -230,13 +162,13 @@ bool CLobbyRemote::LoadServers()
     if (m_nState != 1)
         return false;
     sprintf(path, "%s\\%s", GetDataPath(), "GSDownload.ini");
-    GSConfigOpen(path);
+    GSLoadConfig(path);
     for (int i = 0; i < 3; i++) {
-        GSConfigGetRouter(0, i, m_Routers[i].addr, m_Routers[i].addr + 0x82);
+        GSGetServer(0, i, m_Routers[i].addr, &m_Routers[i].port);
         sprintf(key, "RouterLauncherPort%d", i);
-        m_Routers[i].launcherPort = GSConfigGetInt("Servers", key, 0xa02d);
+        m_Routers[i].launcherPort = GSGetConfigInt("Servers", key, 0xa02d);
     }
-    GSConfigClose();
+    GSUnloadConfig();
     m_nState = 2;
     m_nError = LOBBY_OK;
     return true;
@@ -244,7 +176,7 @@ bool CLobbyRemote::LoadServers()
 
 // Fetches the URL over HTTP (WinINet) in 1 KB blocks into <data path>\GSDownload.ini, then loads
 // the router list from it.
-// STUB: MULTIPLAYER 0x10005460
+// FUNCTION: MULTIPLAYER 0x10005460
 // (the original keeps this in ebp and the session handle in edi; this source the reverse)
 int CLobbyRemote::Download(char *url)
 {
@@ -579,7 +511,7 @@ void CLobbyRemote::Action(float dt)
 // ctor forms, CGSConnectInfo store orders, an SRouter ctor and 63 ordinal pins change nothing)
 // Reads [Ubi.Com] from the ini (ConnectURL, GameName default "SILENTHUNTER3", Username, GamePort
 // default 18800), builds the gsconnect URL and starts the GSDownload.ini download (synchronous).
-// STUB: MULTIPLAYER 0x10006510
+// FUNCTION: MULTIPLAYER 0x10006510
 CLobbyRemote::CLobbyRemote(char *ini)
 {
     m_nState = 0;

@@ -257,7 +257,7 @@ long MinutesBetweenDates(long date1, long time1, long date2, long time2)
     SystemTimeToFileTime(&st, &ft);
     u2.LowPart = ft.dwLowDateTime;
     u2.HighPart = ft.dwHighDateTime;
-    return (long)((u2.QuadPart - u1.QuadPart) / 10000000 / 60);
+    return (long)((__int64)(u2.QuadPart - u1.QuadPart) / 10000000 / 60);   // signed (__alldiv): date2 < date1 is negative
 }
 
 // FUNCTION: SIMDATA 0x10014000

@@ -1,0 +1,39 @@
+{
+ "_doc": "callcheck.py: hand-reviewed pairs of UNANNOTATED code (or a slot target) whose bytes differ from ours but whose behaviour is the same. {image: {original va: {ours: our map symbol at the target, evidence}}}. docs/dll-rebuild/CALLCHECK.md.",
+ "camerabehavior": {
+  "100036e0": {"ours": "??0CPosEntry@@QAE@XZ",
+   "evidence": "review 2026-11-24 callcheck: CPosEntry() out-of-line (copy ctor's eh vector ctor iterator argument). Original: [0] = 0; bytes 4..9 = 1 (dword 0x01010101 + word); [0xa] = 1. Ours: [0] = 0; bytes 4..0xa = 1 one byte store each. Same bytes written, no reads, returns this in eax both."}
+ },
+ "cameramanager": {
+  "10002ab0": {"ours": "_$E2@gamecameras.obj",
+   "evidence": "review 2026-11-24 callcheck coverage: atexit destructor of CamUserDataClass (0x10006124 both sides). Original: mov ecx, g; jmp property ~CRuntimeProps. Ours: stores ??_7CRuntimeCamUserData first (explicit in-class dtor), then the same. Dead store: ~CRuntimeProps stores its own vptr first (P2's ??_GCRuntimeCamUserData record, the same pattern)."},
+  "10002ac0": {"ours": "_$E5@gamecameras.obj",
+   "evidence": "review 2026-11-24 callcheck coverage: atexit destructor of the TRuntime rtClass (0x10006108 both sides); as 0x10002ab0 (dead vftable store, then ~CRuntimeProps)."}
+ },
+ "messagenet": {
+  "10005a00": {"ours": "?Reset@?$TIDManager@VIBaseObject@MsgNet@@@MsgNet@@UAEXXZ",
+   "evidence": "review 2026-11-24 callcheck coverage (vftable 0x100073e4 slot 3, unannotated): the same calls in the same order with the same arguments (vf 0x0c world count; per world vf 0x2c(0xffff, world) then the id walk: vf 0x54(SIDNet), the object's vf 8 GetID compared word + byte, vf 0 release + the object's id set nil, vf 0x2c(SIDNet, world)), then CIDManager::Reset (original: tail jmp, ours: call + ret). Ours also calls the out-of-line SIDNet() on the temporary before overwriting both fields (dead stores); the original keeps the id in bp, ours on the stack."},
+  "10005b00": {"ours": "?IsObjectServer@IIDManager@MsgNet@@QAE_NXZ",
+   "evidence": "review 2026-11-24 callcheck: exported header inline GetLocalMachine() == GetCrtWorld() (vf 0x40, vf 0x1c). Original: sub al, bl; neg al; sbb eax, eax; inc eax (eax = 0 / 1). Ours: the same in bl, then mov al, bl (al = 0 / 1; a bool return is al). Same calls, same result."},
+  "10005b20": {"ours": "?IsWorldServer@IIDManager@MsgNet@@QAE_NE@Z",
+   "evidence": "review 2026-11-24 callcheck: exported header inline GetLocalMachine() == world (byte compare). Original: cmp dl, al; sete. Ours: sub al, [esp+4]; neg; sbb; inc. Both al = 1 iff the bytes are equal; ret 4 both."}
+ },
+ "sh3controllers": {
+  "10013e50": {"ours": "_$E4@birdctrl.obj",
+   "evidence": "review 2026-11-24 callcheck coverage: g_fBirdDist2 = Sqr(1.0f). The original's initializer stores the folded 1.0f (0x3f800000); ours calls the out-of-line Sqr(1.0f) = 1.0 * 1.0 and stores it: the same 0x3f800000."},
+  "10013e60": {"ours": "_$E6@birdctrl.obj",
+   "evidence": "review 2026-11-24 callcheck coverage: g_fBirdRepel = Inv(1.0f - BIRD_REPEL). The original stores the folded 0x40a00001; ours computes 1.0 / 0.19999999f (0x3e4ccccc) in Inv and stores it as float: 5.00000025 rounds to 0x40a00001 at 53- and at 24-bit precision (the halfway point is 5.000000238)."},
+  "10010140": {"ours": "??_E?$TRuntime@V?$TConfiguratorCtl@VCShellUserData@@$0CKKPJND@VCRuntimeShellUserData@@@@$0CKKPJND@UsController@@VCRuntimeShellUserData@@@@UAEPAXI@Z",
+   "evidence": "review 2026-11-24 callcheck: ??_GCSensorStation (vftable slot 0). Original: stores ??_7CSensorStation, calls kernel ~sController, frees on flag 1. Ours: CSensorStation's implicit dtor folds (ICF) with the TRuntime ??_G that does the same without the vftable store. Dead store: Kernel's ~sController (0x10018b50) stores its own vptr before any call. Same precedent as P2's CameraManager ??_GCRuntimeCamUserData."}
+ },
+ "sh3collisions": {
+  "10002230": {"ours": "?what@logic_error@std@@UBEPBDXZ",
+   "evidence": "review 2026-11-24 callcheck: logic_error::what = _Str.c_str(). Original: add ecx, 0xc; jmp msvcp71 basic_string::c_str. Ours: c_str inlined (_Myres at +0x24 < 16 ? &_Bx (+0x10) : _Bx._Ptr), the VC7.1 c_str body; the check_dll c_str allow-list entry."},
+  "10003370": {"ours": "?WriteInt@CColMsgStream@@QAE_NI@Z",
+   "evidence": "review 2026-11-24 callcheck: out-of-line copy of the header inline (SH3ColMessages.h). Both: error flag +0x18 set -> return 0; pos +0xc + 4 > size +8 -> set flag, return 0; else store the 4 bytes big-endian at buf +4 + pos, pos += 4, return 1, ret 4. Register choice and the early-return layout differ only."},
+  "10002340": {"ours": "?ReadInt@CColMsgStream@@QAE_NPAX@Z",
+   "evidence": "review 2026-11-24 callcheck: out-of-line copy of the header inline. Both: flag +0x18 -> 0; bounds as WriteInt; read the dword at buf + pos, write it big-endian to *v, pos += 4, return 1. The original also spills the dword to a dead stack slot."},
+  "10008800": {"ours": "??_ECObjectRemains@@UAEPAXI@Z",
+   "evidence": "review 2026-11-24 callcheck: CObjectRemains' vftable slot 0. The original's slot is the (implicit-dtor) TRuntime ??_G at 0x10008800: ~sController, free on flag 1. Ours: ??_ECObjectRemains stores ??_7CObjectRemains first (explicit dtor). Dead store: Kernel's ~sController stores its own vptr before any call."}
+ }
+}

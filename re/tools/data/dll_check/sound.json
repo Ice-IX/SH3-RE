@@ -1,0 +1,406 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {
+"?mgr@SoundMgr@@1V1@A": 2328,
+"?pData@SoundDataLib@@2PAUSSourceData@@A": 4,
+"?sndlist@SoundSourceCtl@@2PAUsHolderList@@A": 4,
+"?szFolder@SoundDataLib@@2PADA": 65536
+},
+"dll": "Sound.act",
+"image": "sound",
+"names": {
+"100012f0": [
+"?Clone@SoundSourceCtl@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10001320": [
+"?GetClassID@SoundSourceCtl@@UAEIXZ"
+],
+"10001330": [
+"?IsKindOf@SoundSourceCtl@@UAE_NI@Z"
+],
+"10001a60": [
+"?IsKindOf@CPlaylistClass@@UAE_NI@Z"
+],
+"10001ee0": [
+"??_ESoundInfoProp@@UAEPAXI@Z"
+],
+"10001f50": [
+"??_ESSourceData@@UAEPAXI@Z"
+],
+"10001fd0": [
+"?New@CPlaylistClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002130": [
+"?IsKindOf@CPlaylist@@UAE_NI@Z"
+],
+"10002160": [
+"?GetRuntimeClass@CPlaylist@@UAEPAUsRuntimeClass@@XZ"
+],
+"10002170": [
+"?Clone@CPlaylist@@UAEPAUsRuntimeInstance@@XZ"
+],
+"100023c0": [
+"??_GCPlaylist@@UAEPAXI@Z"
+],
+"10002970": [
+"?Message@CPlaylist@@UAEHHII@Z"
+],
+"10002b90": [
+"?Action@CPlaylist@@UAEXM@Z"
+],
+"10003730": [
+"?GetClassID@SdPlaylistClass@@UAEIXZ"
+],
+"10003740": [
+"?IsKindOf@SdPlaylist@@UAE_NI@Z"
+],
+"10003970": [
+"?GetRuntimeClass@SdPlaylist@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003980": [
+"?Action@SdPlaylist@@UAEXM@Z"
+],
+"10003c40": [
+"?Enable@SdPlaylist@@UAEX_N@Z"
+],
+"10003cb0": [
+"?BeforeRender@SdPlaylist@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10003cc0": [
+"?Message@SdPlaylist@@UAEHHII@Z"
+],
+"10003d40": [
+"??_GSSourceData@@UAEPAXI@Z"
+],
+"10003d60": [
+"?Clone@SdPlaylist@@UAEPAUsRuntimeInstance@@XZ"
+],
+"10003d90": [
+"?New@SdPlaylistClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10003df0": [
+"??_GSdPlaylist@@UAEPAXI@Z"
+],
+"10003e10": [
+"?Select@SdPlaylist@@UAEXH@Z"
+],
+"10003eb0": [
+"?GetClassID@ReceiverClass@@UAEIXZ"
+],
+"10003ec0": [
+"?IsKindOf@SMicrophone@@UAE_NI@Z"
+],
+"10003ef0": [
+"?GetRuntimeClass@SMicrophone@@UAEPAUsRuntimeClass@@XZ"
+],
+"10003f00": [
+"?Assign@SMicrophone@@UAEXPAXPA_N1@Z"
+],
+"10003fc0": [
+"??_GReceiverClass@@UAEPAXI@Z"
+],
+"10004090": [
+"??_GSMicrophone@@UAEPAXI@Z"
+],
+"100040e0": [
+"?Action@SMicrophone@@UAEXM@Z"
+],
+"10004270": [
+"?Message@SMicrophone@@UAEHHII@Z"
+],
+"10004310": [
+"?New@ReceiverClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10005840": [
+"?Open@CWaveFile@@UAE_NPAD@Z"
+],
+"100058d0": [
+"?Close@CWaveFile@@UAEXXZ"
+],
+"10005900": [
+"?Read@CWaveFile@@UAEHPAXI@Z"
+],
+"10005980": [
+"?OggClose@@YAHPAX@Z"
+],
+"10005990": [
+"?OggTell@@YAJPAX@Z"
+],
+"10005a00": [
+"?Decode@COggFile@@UAEXXZ"
+],
+"10005a80": [
+"?Read@COggFile@@UAEHPAXI@Z"
+],
+"10005c10": [
+"?Close@CMp3File@@UAEXXZ"
+],
+"10005c40": [
+"?SetBuffer@CMp3File@@UAEXH@Z"
+],
+"10005d00": [
+"?Decode@CMp3File@@UAEXXZ"
+],
+"10005e90": [
+"?Read@CMp3File@@UAEHPAXI@Z"
+],
+"100060d0": [
+"?Load@MemoryFileCache@@UAE_NPAD_N1@Z"
+],
+"10006240": [
+"?Add@MemoryFileCache@@UAE_NPAUMemoryFile@@@Z"
+],
+"10006290": [
+"?Get@MemoryFileCache@@UAEPAUMemoryFile@@PAD@Z"
+],
+"10006300": [
+"??_GCSoundFile@@UAEPAXI@Z"
+],
+"10006320": [
+"??1CMp3File@@UAE@XZ"
+],
+"100063a0": [
+"?OggSeek@@YAHPAX_JH@Z"
+],
+"100063f0": [
+"?Open@COggFile@@UAE_NPAD@Z"
+],
+"100066b0": [
+"?Close@COggFile@@UAEXXZ"
+],
+"10006700": [
+"?SetBuffer@COggFile@@UAEXH@Z"
+],
+"10006810": [
+"?Open@CMp3File@@UAE_NPAD@Z"
+],
+"100068e0": [
+"??_GCMp3File@@UAEPAXI@Z"
+],
+"10006920": [
+"?IsKindOf@SoundListClass@@UAE_NI@Z"
+],
+"10006950": [
+"?New@SoundListClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10006990": [
+"?GetClassID@SoundListClass@@UAEIXZ"
+],
+"100069a0": [
+"?IsKindOf@SoundList@@UAE_NI@Z"
+],
+"100069d0": [
+"?Message@SoundList@@UAEHHII@Z"
+],
+"100069e0": [
+"?GetRuntimeClass@SoundList@@UAEPAUsRuntimeClass@@XZ"
+],
+"100069f0": [
+"?Add@SoundList@@UAEPAUSoundListEntry@@PAUCSSource@@H@Z"
+],
+"10006aa0": [
+"?DisableAll@SoundList@@UAEXXZ"
+],
+"10006ad0": [
+"?EnableAll@SoundList@@UAEXXZ"
+],
+"10006b00": [
+"?Pause@SoundList@@UAEXPAUSoundListEntry@@@Z"
+],
+"10006b30": [
+"?Resume@SoundList@@UAEXPAUSoundListEntry@@@Z"
+],
+"10006b70": [
+"?Pause@SoundList@@UAEXPAUSoundListEntry@@@Z",
+"?Reset@SoundList@@UAEXPAUSoundListEntry@@@Z"
+],
+"10006c00": [
+"?Remove@SoundList@@UAEXPAUSoundListEntry@@@Z"
+],
+"10006c60": [
+"??_GSoundList@@UAEPAXI@Z"
+],
+"10006cb0": [
+"?GetClassID@SoundMgr@@UAEIXZ"
+],
+"10006cc0": [
+"?IsKindOf@SoundMgr@@UAE_NI@Z"
+],
+"10006cf0": [
+"?New@SoundMgr@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10006ef0": [
+"?Init@SoundMgr@@UAEXXZ"
+],
+"10006f00": [
+"?Clean@SoundMgr@@UAEXXZ"
+],
+"10006f20": [
+"?Action@SoundMgr@@UAEXM@Z"
+],
+"10006f90": [
+"?Message@SoundMgr@@UAEHHII@Z"
+],
+"10006fb0": [
+"?SetVolume@SoundMgr@@UAEXHH@Z"
+],
+"10006fd0": [
+"?GetVolume@SoundMgr@@UAEHH@Z"
+],
+"10006ff0": [
+"?GetCatVolume@SoundMgr@@UAEMH@Z"
+],
+"10007040": [
+"?SetFade@SoundMgr@@UAEXHM@Z"
+],
+"10007060": [
+"?LoadSoundData@SoundMgr@@UAEXPBD@Z"
+],
+"10007080": [
+"?GetStats@SoundMgr@@UAEXPAUSoundStats@@@Z"
+],
+"10007130": [
+"?GetFileCache@SoundMgr@@UAEPAVMemoryFileCache@@XZ"
+],
+"10007140": [
+"?SetMute@SoundMgr@@UAEXH_N@Z"
+],
+"10007160": [
+"?GetMute@SoundMgr@@UAE_NH@Z"
+],
+"10007190": [
+"??_ESoundMgr@@UAEPAXI@Z"
+],
+"10007210": [
+"??_GSoundMgrCtl@@UAEPAXI@Z"
+],
+"10007d50": [
+"?RemoveIt@SoundSourceCtl@@UAEXXZ"
+],
+"10007d70": [
+"?GetRuntimeClass@SoundSourceCtl@@UAEPAUsRuntimeClass@@XZ"
+],
+"10007d80": [
+"?Create@SoundSourceCtl@@UAEXPBD_N@Z"
+],
+"10007f40": [
+"?Resume@SoundSourceCtl@@UAEXXZ"
+],
+"10007fd0": [
+"?ResetBuffer@SoundSourceCtl@@UAEXXZ"
+],
+"10008010": [
+"?Enable3D@SoundSourceCtl@@UAEX_N@Z"
+],
+"10008040": [
+"?SetPitch@SoundSourceCtl@@UAEXM@Z"
+],
+"10008060": [
+"?SetRange@SoundSourceCtl@@UAEXMM@Z"
+],
+"10008130": [
+"?GetPlayPos@SoundSourceCtl@@UAEMXZ"
+],
+"10008150": [
+"?GetPlaySize@SoundSourceCtl@@UAEMXZ"
+],
+"10008170": [
+"?IsEnded@SoundSourceCtl@@UAE_NXZ"
+],
+"100081c0": [
+"?Message@SoundSourceCtl@@UAEHHII@Z"
+],
+"10008420": [
+"??_GCGroupProp@@UAEPAXI@Z"
+],
+"10008440": [
+"?New@SoundSourceClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"100084d0": [
+"?Action@SoundSourceCtl@@UAEXM@Z"
+],
+"10008b10": [
+"?Play@SoundSourceCtl@@UAEX_N0@Z"
+],
+"10008b90": [
+"?SetVolume@SoundSourceCtl@@UAEXM@Z"
+],
+"10008bb0": [
+"?SetDefVolume@SoundSourceCtl@@UAEXM@Z"
+],
+"10008bd0": [
+"?SetFadeVol@SoundSourceCtl@@UAEXM@Z"
+],
+"10008e20": [
+"??_ESoundSourceCtl@@UAEPAXI@Z"
+],
+"1000a140": [
+"?ExitMP3@mpstr@@QAEXXZ"
+],
+"1001de20": [
+"_$E3"
+],
+"1001de60": [
+"_$E3"
+],
+"1001deb0": [
+"_$E6"
+],
+"1001dec0": [
+"_$E1"
+],
+"1001e28c": [
+"??_7SoundInfoProp@@6B@"
+],
+"1001e290": [
+"??_7SSourceData@@6B@"
+],
+"1001ee60": [
+"??_7SoundMgr@@6B@"
+],
+"1001f0c0": [
+"??_7SoundSourceCtl@@6B@"
+],
+"10024a24": [
+"_GUID_NULL"
+],
+"10027058": [
+"?g_FileCache@@3VMemoryFileCache@@A"
+],
+"1002b720": [
+"?pnts@@3PAPAMA"
+],
+"100324f4": [
+"?g_pPlaylists@@3PAUsHolderList@@A"
+],
+"10032560": [
+"?g_SoundList@@3VSoundList@@A"
+],
+"100325d0": [
+"?mgr@SoundMgr@@1V1@A"
+],
+"10032ee8": [
+"?sndlist@SoundSourceCtl@@2PAUsHolderList@@A"
+],
+"10032eec": [
+"?pData@SoundDataLib@@2PAUSSourceData@@A"
+],
+"10032ef0": [
+"?szFolder@SoundDataLib@@2PADA"
+],
+"10045a28": [
+"?decwin@@3PAMA"
+]
+},
+"original": {
+"sha256": "460b1f5e09491e9cd7f95fe427ddb3b9c2085ee4eed5b73a8a189f9249319bd7",
+"size": 217088,
+"timestamp": "42ae9983"
+},
+"vftables": {
+"??_7SSourceData@@6B@": 5,
+"??_7SoundInfoProp@@6B@": 1,
+"??_7SoundMgr@@6B@": 21,
+"??_7SoundSourceCtl@@6B@": 28
+}
+}

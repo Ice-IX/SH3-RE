@@ -1,0 +1,16 @@
+{
+ "100017a0": {
+  "symbol": "?Load@BezierWP@@UAEHPADH@Z",
+  "evidence": [
+   "review 2026-11-21 P1: record pointer kept in eax vs reloaded, m_nFlags = 1 as an immediate; the strcmp loop exit at an odd length is unreachable against the constant \"BezierWP\" on both sides (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 16 runs (x87 53-bit and 24-bit precision), 220 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ },
+ "10001bd0": {
+  "symbol": "??0BezierWP@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z",
+  "evidence": [
+   "review 2026-11-21 P1: same stores and calls; vptr store / push scheduling only (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 6 runs (x87 53-bit and 24-bit precision), 140 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ }
+}

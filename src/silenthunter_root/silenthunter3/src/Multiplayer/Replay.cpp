@@ -794,7 +794,7 @@ CReplayWriter::CReplayWriter()
 // FUNCTION: MULTIPLAYER 0x1000baf0
 // ??_GCReplayWriter
 
-// STUB: MULTIPLAYER 0x1000bb20
+// FUNCTION: MULTIPLAYER 0x1000bb20
 // (block order: the original keeps the "ab" fopen argument out of line and the strcpy tail last)
 bool CReplayWriter::Open(char *name, int value, bool append)
 {
@@ -818,7 +818,7 @@ bool CReplayWriter::Open(char *name, int value, bool append)
 
 // Appends one chunk (the packet, stamped with the current time and offset and the machine; 0xff =
 // the local machine).  A write error closes the writer for good.
-// STUB: MULTIPLAYER 0x1000bc20
+// FUNCTION: MULTIPLAYER 0x1000bc20
 // (6 bytes: the fwrite arguments' scratch registers; ours eax/ecx/edx for file/pos/buffer, the original
 // edx/eax/ecx; a cast, a FILE * local, m_Buf for the buffer and a stream helper tried)
 int CReplayWriter::SendNetChunk(int data, int size, unsigned char reliable, unsigned char machine)

@@ -1,0 +1,1494 @@
+{
+"_comment": "check_dll.py reference data, written by re/tools/dll_check_data.py from the re/progress reports: names and numbers of the original image only (no code or data bytes)",
+"data": {},
+"dll": "Multiplayer.act",
+"image": "multiplayer",
+"names": {
+"10001030": [
+"?Message@CClient@@UAEHHII@Z"
+],
+"10001080": [
+"?GetRuntimeClass@CClient@@UAEPAUsRuntimeClass@@XZ"
+],
+"10001090": [
+"?GetPlayerCount@CClient@@UAEHXZ"
+],
+"100010a0": [
+"?NextPlayer@CClient@@UAEHPAPAUSPlayerId@@PAH@Z"
+],
+"100010e0": [
+"?GetMyId@CClient@@UAEHXZ"
+],
+"100010f0": [
+"?GetMySlot@CClient@@UAEHXZ"
+],
+"10001100": [
+"?GetMasterId@CClient@@UAEHXZ"
+],
+"10001120": [
+"?GetMasterSlot@CClient@@UAEHXZ"
+],
+"10001140": [
+"?IsMaster@CClient@@UAEHXZ"
+],
+"10001150": [
+"?GetMaster@CClient@@UAEPAUSPlayerId@@XZ"
+],
+"10001180": [
+"?GetMe@CClient@@UAEPAUSPlayerId@@XZ"
+],
+"10001190": [
+"?GetSession@CClient@@UAEPAVCSessionDesc@@XZ"
+],
+"100011a0": [
+"?UpdateSession@CClient@@UAEXXZ"
+],
+"100011d0": [
+"?GetIdBySlot@CClient@@UAEGE@Z"
+],
+"10001220": [
+"?GetSlotById@CClient@@UAEEG@Z"
+],
+"10001270": [
+"?KickSlot@CClient@@UAE_NE@Z"
+],
+"100012b0": [
+"?SendMessage@CClient@@UAEFEPAXHGH@Z"
+],
+"100013b0": [
+"?Send@CClient@@UAEFPAXHGH@Z"
+],
+"100013d0": [
+"?Peek@CClient@@UAEFPAPADPAFPAGH@Z"
+],
+"10001400": [
+"?GetTime@CClient@@UAEMXZ"
+],
+"10001430": [
+"?GetCallback@CClient@@UAEPAXXZ"
+],
+"10001440": [
+"?OnSend@CClient@@UAEHPAXH_NE@Z"
+],
+"10001570": [
+"?IsConnected@CClient@@UAEHXZ"
+],
+"10001590": [
+"?IsJoined@CClient@@UAEHXZ"
+],
+"100015b0": [
+"?IsChanged@CClient@@UAEHXZ"
+],
+"100015c0": [
+"?SetChanged@CClient@@UAEXH@Z"
+],
+"100015d0": [
+"?GetDisconnectReason@CClient@@UAEXPAHPAD@Z"
+],
+"10001800": [
+"?GetTimeMs@CClient@@UAEIXZ"
+],
+"10001810": [
+"?OnConnect@CClient@@UAEXGPADHH0HE@Z"
+],
+"10001890": [
+"?OnReceive_NewPlayer@CClient@@UAEXGPADH@Z"
+],
+"10001920": [
+"?OnReceive_PlayerLeft@CClient@@UAEXG@Z"
+],
+"10001a70": [
+"?OnReceive_NewMaster@CClient@@UAEXG@Z"
+],
+"10001b20": [
+"?OnDisconnect@CClient@@UAEXXZ"
+],
+"10001b40": [
+"?OnKicked@CClient@@UAEXG@Z"
+],
+"10001b60": [
+"?OnReceive_SessionInfo@CClient@@UAEXGHPAD@Z"
+],
+"10001bc0": [
+"?SetReason@CClient@@UAEXH@Z"
+],
+"10001bd0": [
+"?OnReceive_PlayerPing@CClient@@UAEXGHH@Z"
+],
+"10001c40": [
+"?OnStart@CClient@@UAEXXZ"
+],
+"10001cd0": [
+"?GetClassID@CClientClass@@UAEIXZ"
+],
+"10001ce0": [
+"?IsKindOf@CClientClass@@UAE_NI@Z"
+],
+"10001d90": [
+"?BeginPlayers@CClient@@UAEHPAPAUSPlayerId@@@Z"
+],
+"10001dd0": [
+"?EndPlayers@CClient@@UAEHH@Z"
+],
+"10001df0": [
+"?FindPlayerBySlot@CClient@@UAEPAUSPlayerId@@F@Z"
+],
+"10001e20": [
+"?FindPlayer@CClient@@UAEPAUSPlayerId@@H@Z"
+],
+"10001e70": [
+"?Kick@CClient@@UAE_NH@Z"
+],
+"10001eb0": [
+"?Receive@CClient@@UAEFPAEPAPADPAFPAGH@Z"
+],
+"10001fd0": [
+"?OnData@CClient@@UAEXPAPADPAHPAE@Z"
+],
+"10002040": [
+"?IsBarrierSet@CClient@@UAE_NH@Z"
+],
+"100020a0": [
+"?Connect@CClient@@UAEFHHHHH@Z"
+],
+"10002190": [
+"?Disconnect@CClient@@UAEFXZ"
+],
+"100024b0": [
+"??_ECClient@@WBI@AEPAXI@Z"
+],
+"100024c0": [
+"??_ECClient@@WBM@AEPAXI@Z"
+],
+"100024d0": [
+"??_ECClient@@WCA@AEPAXI@Z"
+],
+"100024e0": [
+"??_ECClient@@WCM@AEPAXI@Z"
+],
+"100024f0": [
+"?IsKindOf@CClient@@UAE_NI@Z"
+],
+"10002600": [
+"?SetBarrier@CClient@@UAEFH@Z"
+],
+"100026b0": [
+"?StartGame@CClient@@UAEXHH@Z"
+],
+"10002ce0": [
+"?CreateInstance@CClientClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10002d10": [
+"??_ECClient@@UAEPAXI@Z",
+"??_GCClient@@UAEPAXI@Z"
+],
+"10002d30": [
+"?Action@CClient@@UAEHM@Z"
+],
+"10002db0": [
+"?OnReceive_UserMessage@CClient@@UAEXGEPAXF@Z"
+],
+"10002ee0": [
+"?GetCreator@?$TMPCreator@VCFileMessage@@$0BPF@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10002ef0": [
+"?GetName@?$TMPCreator@VCFileMessage@@$0BPF@@@UAEPBDXZ"
+],
+"10002f90": [
+"?GetID@?$TMPMessage@$0BPF@@@UAEAAUSIDNet@MsgNet@@XZ"
+],
+"10002fa0": [
+"?GetObjectType@?$TMPObject@$0BPG@@@UAEGXZ"
+],
+"10002fb0": [
+"?GetID@?$TMPObject@$0BPG@@@UAEAAUSIDNet@MsgNet@@XZ"
+],
+"10002fc0": [
+"?GetObjectType@?$TMPMessage@$0BPF@@@UAEGXZ"
+],
+"10002fd0": [
+"??_E?$TMPMessage@$0BPF@@@UAEPAXI@Z",
+"??_G?$TMPMessage@$0BPF@@@UAEPAXI@Z"
+],
+"10003020": [
+"??_G?$TMPObject@$0BPG@@@UAEPAXI@Z"
+],
+"10003070": [
+"??_G?$TMPCreator@VCFileMessage@@$0BPF@@@UAEPAXI@Z"
+],
+"10003130": [
+"??_E?$TMPMessage@$0BPF@@@W3AEPAXI@Z"
+],
+"10003140": [
+"?what@logic_error@std@@UBEPBDXZ"
+],
+"10003150": [
+"??_Glogic_error@std@@UAEPAXI@Z"
+],
+"100031f0": [
+"??_GIGSDownload@@UAEPAXI@Z"
+],
+"100032c0": [
+"?GetInterface@CMPQueuedMessage@@UAEPAXIG@Z"
+],
+"100032f0": [
+"?GetPhysicalDest@CMPQueuedMessage@@UAEIXZ"
+],
+"10003300": [
+"??_ECMPQueuedMessage@@W3AEPAXI@Z"
+],
+"10003380": [
+"??_ECMPQueuedMessage@@UAEPAXI@Z",
+"??_GCMPQueuedMessage@@UAEPAXI@Z"
+],
+"100034b0": [
+"??0logic_error@std@@QAE@ABV01@@Z"
+],
+"100034e0": [
+"??1logic_error@std@@UAE@XZ"
+],
+"10003500": [
+"??0length_error@std@@QAE@ABV01@@Z"
+],
+"10003790": [
+"??_ECFileMessage@@W3AEPAXI@Z"
+],
+"100037a0": [
+"?CreateObject@?$TMPCreator@VCFileMessage@@$0BPF@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"100039b0": [
+"??_ECFileMessage@@UAEPAXI@Z",
+"??_GCFileMessage@@UAEPAXI@Z"
+],
+"10003f50": [
+"?Serialize@CFileMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"10004620": [
+"??0out_of_range@std@@QAE@ABV01@@Z"
+],
+"10004720": [
+"?OnSend@CFileMessage@@UAE_NPAVIMessenger@MsgNet@@@Z"
+],
+"10004780": [
+"?OnReceive@CFileMessage@@UAE_NPAVIMessenger@MsgNet@@@Z"
+],
+"100048c0": [
+"?Update@CGSDownload@@UAEXH@Z"
+],
+"10004950": [
+"?IsComplete@CGSDownload@@UAE_NXZ"
+],
+"10004ea0": [
+"?Send@CGSDownload@@UAEFPADP6APAD0PAUSPlayerId@@E@Z@Z"
+],
+"10004f10": [
+"?Load@CGSDownload@@UAEFPAD0@Z"
+],
+"10004f80": [
+"?AddFile@CGSDownload@@UAEFPAD@Z"
+],
+"100051b0": [
+"?HandleMessage@CGSDownload@@UAE_NPAVIBaseObject@MsgNet@@@Z"
+],
+"100051c0": [
+"??_ECGSDownload@@W3AEPAXI@Z"
+],
+"10005300": [
+"??_ECGSDownload@@UAEPAXI@Z",
+"??_GCGSDownload@@UAEPAXI@Z"
+],
+"100055d0": [
+"?Login@CLobbyRemote@@UAEXPAD0@Z"
+],
+"10005650": [
+"?Logout@CLobbyRemote@@UAEX_N@Z"
+],
+"10005680": [
+"?Connect@CLobbyRemote@@UAEXPAD@Z"
+],
+"100056f0": [
+"?JoinLobby@CLobbyRemote@@UAEXPAD@Z"
+],
+"10005750": [
+"?Join@CLobbyRemote@@UAEHPAUSRemoteSession@@PAD@Z"
+],
+"100057f0": [
+"?Leave@CLobbyRemote@@UAEHXZ"
+],
+"10005830": [
+"?FindSession@CLobbyRemote@@UAEPAUSRemoteSession@@H@Z"
+],
+"10005880": [
+"?Disconnect@CLobbyRemote@@UAEHXZ"
+],
+"100058a0": [
+"?OnLogin@CLobbyRemote@@UAEXDHH@Z"
+],
+"100058e0": [
+"?OnLogout@CLobbyRemote@@UAEXHHH@Z"
+],
+"10005930": [
+"?OnDisconnect@CLobbyRemote@@UAEXXZ"
+],
+"10005940": [
+"?OnRefreshDone@CLobbyRemote@@UAEXXZ"
+],
+"10005960": [
+"?OnJoined@CLobbyRemote@@UAEXHHHHHHH@Z"
+],
+"10005990": [
+"?OnLeft@CLobbyRemote@@UAEXDH@Z"
+],
+"100059c0": [
+"?OnCreated@CLobbyRemote@@UAEXDH@Z"
+],
+"10005aa0": [
+"??_GIRemoteLobby@@UAEPAXI@Z"
+],
+"10005ac0": [
+"?ClearError@CLobbyRemote@@UAEXXZ"
+],
+"10005ad0": [
+"?GetSessionCount@CLobbyRemote@@UAEIXZ"
+],
+"10005b00": [
+"?StartLan@CLobbyRemote@@UAEHPAUSRemoteSession@@@Z"
+],
+"10005eb0": [
+"?Action@CLobbyRemote@@UAEXM@Z"
+],
+"10006130": [
+"?GetSession@CLobbyRemote@@UAEPAUSRemoteSession@@I@Z"
+],
+"10006770": [
+"??_ECLobbyRemote@@WCGA@AEPAXI@Z"
+],
+"10006780": [
+"?b2_12@IGSRemoteBase2@@UAEXHHHHHHHHHHHH@Z"
+],
+"10006790": [
+"?b1_13@IGSRemoteBase1@@UAEXHHHHHH@Z"
+],
+"100067a0": [
+"?vf17@CLobbyRemote@@UAEXHHHH@Z"
+],
+"100067b0": [
+"?GetConnectInfo@CLobbyRemote@@UAEPAVCGSConnectInfo@@XZ"
+],
+"100067c0": [
+"?GetURL@CLobbyRemote@@UAEPBDXZ"
+],
+"100067d0": [
+"?IsInLan@CLobbyRemote@@UAE_NXZ"
+],
+"100067e0": [
+"?GetRefreshCount@CLobbyRemote@@UAEHXZ"
+],
+"100067f0": [
+"?GetState@CLobbyRemote@@UAEHXZ"
+],
+"10006800": [
+"?GetError@CLobbyRemote@@UAEHXZ"
+],
+"10006920": [
+"?Refresh@CLobbyRemote@@UAE_NXZ"
+],
+"10006a20": [
+"??_ECLobbyRemote@@UAEPAXI@Z",
+"??_GCLobbyRemote@@UAEPAXI@Z"
+],
+"10006a40": [
+"?OnSession@CLobbyRemote@@UAEXHHFPADH0HH00PAXIHHHH00H@Z"
+],
+"10006be0": [
+"?OnJoin@CLobbyLan@@UAEXDHHHHH@Z"
+],
+"10006c80": [
+"?OnCreate@CLobbyLan@@UAEXDHHH@Z"
+],
+"10006cd0": [
+"?OnLeave@CLobbyLan@@UAEXXZ"
+],
+"10006cf0": [
+"?vf08@CLobbyLan@@UAEXHHHHHHH@Z"
+],
+"10006d00": [
+"?vf14@CLobbyLan@@UAEXHHHHHHHHHHHHHHHHHHHHH@Z"
+],
+"10006d10": [
+"?vf12@CLobbyLan@@UAEXHH@Z"
+],
+"10006d20": [
+"?vf18@CLobbyLan@@UAEXHHHHH@Z"
+],
+"10007640": [
+"?OnLogin@CLobbyLan@@UAEXDHH@Z"
+],
+"10007750": [
+"??_GCLobbyLan@@UAEPAXI@Z"
+],
+"10007770": [
+"?OnSession@CLobbyLan@@UAEXDHHHPADHH@Z"
+],
+"10007850": [
+"?IsConnected@CLobby@@UAEHXZ"
+],
+"10007870": [
+"?Join@CLobby@@UAEFPAX0@Z"
+],
+"10007890": [
+"?Poll@CLobby@@UAEFM@Z"
+],
+"100078e0": [
+"?GetSessionCount@CLobby@@UAEHXZ"
+],
+"100078f0": [
+"?GetSession@CLobby@@UAEPAVCSession@@H@Z"
+],
+"10007910": [
+"?IsChanged@CLobby@@UAEHXZ"
+],
+"10007920": [
+"?SetChanged@CLobby@@UAEXH@Z"
+],
+"10007930": [
+"?OnSessionUpdate@CLobby@@UAEXPAUSSessionInfo@@@Z"
+],
+"10007990": [
+"?OnSessionPing@CLobby@@UAEXHH@Z"
+],
+"100079e0": [
+"?OnDisconnect@CLobby@@UAEXXZ"
+],
+"100079f0": [
+"??_GILobby@@UAEPAXI@Z"
+],
+"10007a60": [
+"?Init@CLobby@@UAEFPAD@Z"
+],
+"10007b80": [
+"?Refresh@CLobby@@UAEFH@Z"
+],
+"10007c00": [
+"?OnJoin@CLobby@@UAEXF_NPAD@Z"
+],
+"10007c80": [
+"?OnSessionNew@CLobby@@UAEXPAUSSessionInfo@@@Z"
+],
+"10007cf0": [
+"?OnSessionDel@CLobby@@UAEXPAUSSessionInfo@@@Z"
+],
+"10007d90": [
+"?Close@CLobby@@UAEFXZ"
+],
+"10007e60": [
+"??_GCLobby@@UAEPAXI@Z"
+],
+"10007ed0": [
+"?GetRuntimeClass@Master@@UAEPAUsRuntimeClass@@XZ"
+],
+"10007ee0": [
+"?Action@Master@@UAEXM@Z"
+],
+"10008070": [
+"?Message@Master@@UAEHHII@Z"
+],
+"100080d0": [
+"?StartThread@Master@@UAEXXZ"
+],
+"10008130": [
+"?StopThread@Master@@UAEXXZ"
+],
+"10008190": [
+"?ReleaseLobby@Master@@UAEFXZ"
+],
+"100081c0": [
+"?GetLobby@Master@@UAEPAVCLobby@@XZ"
+],
+"100081d0": [
+"?ReleaseServer@Master@@UAEFXZ"
+],
+"10008210": [
+"?GetServer@Master@@UAEPAVCGameServer@@XZ"
+],
+"10008220": [
+"?ReleaseClient@Master@@UAEFXZ"
+],
+"10008250": [
+"?GetClient@Master@@UAEPAVCClient@@XZ"
+],
+"10008260": [
+"?ReleaseRemoteLobby@Master@@UAEFXZ"
+],
+"10008290": [
+"?GetRemoteLobby@Master@@UAEPAVCLobbyRemote@@XZ"
+],
+"100082a0": [
+"?GetCurrentPage@Master@@UAEPAXXZ"
+],
+"100082b0": [
+"?DisconnectClient@Master@@UAEHXZ"
+],
+"100082d0": [
+"?HasRecorder@Master@@UAE_NXZ"
+],
+"100082e0": [
+"?HasWriter@Master@@UAE_NXZ"
+],
+"100082f0": [
+"?HasReaderA@Master@@UAE_NXZ"
+],
+"10008300": [
+"?HasReaderB@Master@@UAE_NXZ"
+],
+"10008310": [
+"?ReleaseRecorder@Master@@UAE_NXZ"
+],
+"10008340": [
+"?ReleaseWriter@Master@@UAE_NXZ"
+],
+"10008370": [
+"?ReleaseReaderA@Master@@UAE_NXZ"
+],
+"100083a0": [
+"?ReleaseReaderB@Master@@UAE_NXZ"
+],
+"100083d0": [
+"?DeleteObject@Master@@UAEXPAUsVirtual@@@Z"
+],
+"100083e0": [
+"?SetMode@Master@@UAEXH@Z"
+],
+"10008460": [
+"?NewSessionInfo@Master@@UAEPAUSServerInfo@@XZ"
+],
+"10008480": [
+"??_GIMaster@@UAEPAXI@Z"
+],
+"100084a0": [
+"?GetClassID@MasterClass@@UAEIXZ"
+],
+"100084b0": [
+"?IsKindOf@MasterClass@@UAE_NI@Z"
+],
+"100085d0": [
+"??_EMaster@@WEA@AEPAXI@Z"
+],
+"100085e0": [
+"??1CGSBitStream@@QAE@XZ",
+"??1CPageRecord@@QAE@XZ",
+"??1CSession@@QAE@XZ",
+"??1CSessionDesc@@QAE@XZ",
+"??1SGameResult@@QAE@XZ",
+"??1SPagePlayer@@QAE@XZ",
+"??1SPageSession@@QAE@XZ",
+"??1SPlayerId@@QAE@XZ",
+"?DeleteMe@Master@@UAEXXZ"
+],
+"10008710": [
+"?CreateLobby@Master@@UAEFPAX@Z"
+],
+"10008790": [
+"?CreateServer@Master@@UAEFPAUSServerInfo@@H@Z"
+],
+"10008860": [
+"?CreateClient@Master@@UAEFXZ"
+],
+"100088b0": [
+"?CreateRemoteLobby@Master@@UAEFPAX@Z"
+],
+"10008940": [
+"?CreateRecorder@Master@@UAEPAVCReplayMux@@XZ"
+],
+"10008980": [
+"?CreateWriter@Master@@UAEPAVCReplayReader@@XZ"
+],
+"100089c0": [
+"?CreateReaderA@Master@@UAEPAVCReplayWriter@@XZ"
+],
+"10008a00": [
+"?CreateReaderB@Master@@UAEPAVCReplayWriter@@XZ"
+],
+"10008a40": [
+"?NewConfig@Master@@UAEPAVCGSConfig@@XZ"
+],
+"10008ab0": [
+"??_EMaster@@UAEPAXI@Z",
+"??_GMaster@@UAEPAXI@Z"
+],
+"10008ad0": [
+"?CreateInstance@MasterClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10008b10": [
+"?GetClassID@NetworkMonitorClass@@UAEIXZ"
+],
+"10008b20": [
+"?IsKindOf@NetworkMonitorClass@@UAE_NI@Z"
+],
+"10008bb0": [
+"?BeforeRender@NetworkMonitor@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10008c90": [
+"?Action@NetworkMonitor@@UAEXM@Z"
+],
+"10008d90": [
+"?DrawGraph@NetworkMonitor@@UAEXPAUsCamera@@PAIPAMHHIPADH_N@Z"
+],
+"100090a0": [
+"?DrawBar@NetworkMonitor@@UAEXPAUsCamera@@HHIII@Z"
+],
+"10009160": [
+"?CreateInstance@NetworkMonitorClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"10009190": [
+"??_GNetworkMonitorClass@@UAEPAXI@Z"
+],
+"100091b0": [
+"??_GNetworkMonitor@@UAEPAXI@Z"
+],
+"100091e0": [
+"?GetClassID@NetworkTesterClass@@UAEIXZ"
+],
+"100091f0": [
+"?IsKindOf@NetworkTesterClass@@UAE_NI@Z"
+],
+"100092f0": [
+"?AfterRender@NetworkTester@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"10009300": [
+"?Action@NetworkTester@@UAEXM@Z"
+],
+"100097b0": [
+"?Message@NetworkTester@@UAEHHII@Z"
+],
+"100097c0": [
+"?DrawLevel@NetworkTester@@UAEXPAUsCamera@@MHI@Z"
+],
+"10009870": [
+"?WriteLine@NetworkTester@@UAEXPAUsCamera@@PADHI@Z"
+],
+"100098a0": [
+"?DrawGraph@NetworkTester@@UAEXPAUsCamera@@PAIHHIPADH@Z"
+],
+"10009a50": [
+"?DrawBar@NetworkTester@@UAEXPAUsCamera@@HHIII@Z"
+],
+"10009af0": [
+"?LerpColor@NetworkTester@@UAEIIIM@Z"
+],
+"10009b40": [
+"?GetObjectType@NetworkTester@@UAEGXZ"
+],
+"10009b50": [
+"?GetID@NetworkTester@@UAEAAUSIDNet@MsgNet@@XZ"
+],
+"10009b60": [
+"?HandleMessage@NetworkTester@@UAE_NPAVIBaseObject@MsgNet@@@Z"
+],
+"10009ca0": [
+"?GetInterface@NetworkTester@@UAEPAXIG@Z"
+],
+"10009cb0": [
+"?GetObjectType@CNTMessage@@UAEGXZ"
+],
+"10009cc0": [
+"?GetPhysicalDest@CNTMessage@@UAEIXZ"
+],
+"10009cd0": [
+"?GetCreator@?$TMPCreator@VCNTMessage@@$0BKEO@@@UAEPAVIObjectCreator@MsgNet@@XZ"
+],
+"10009ce0": [
+"?GetName@?$TMPCreator@VCNTMessage@@$0BKEO@@@UAEPBDXZ"
+],
+"10009cf0": [
+"?CreateObject@?$TMPCreator@VCNTMessage@@$0BKEO@@@UAEPAVIBaseObject@MsgNet@@XZ"
+],
+"10009d30": [
+"??_G?$TMPCreator@VCNTMessage@@$0BKEO@@@UAEPAXI@Z"
+],
+"10009d70": [
+"??_ENetworkTester@@WEA@AEPAXI@Z"
+],
+"10009d80": [
+"??_ECNTMessage@@W3AEPAXI@Z"
+],
+"10009ff0": [
+"??_ENetworkTester@@UAEPAXI@Z",
+"??_GNetworkTester@@UAEPAXI@Z"
+],
+"1000a010": [
+"?BeforeRender@NetworkTester@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
+],
+"1000a3c0": [
+"??_ECNTMessage@@UAEPAXI@Z",
+"??_GCNTMessage@@UAEPAXI@Z"
+],
+"1000a440": [
+"?CreateInstance@NetworkTesterClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
+],
+"1000a470": [
+"?Serialize@CNTMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
+],
+"1000abf0": [
+"?SetSourceA@CReplayMux@@UAEXPAVIReplaySource@@@Z"
+],
+"1000ac00": [
+"?SetSourceB@CReplayMux@@UAEXPAVIReplaySource@@@Z"
+],
+"1000ac10": [
+"?SetSourceC@CReplayMux@@UAEXPAVIReplaySource@@@Z"
+],
+"1000ac20": [
+"?GetTime@CReplayMux@@UAEMXZ"
+],
+"1000ac60": [
+"?Post@CReplayMux@@UAEHHHHH@Z"
+],
+"1000ac90": [
+"?Read@CReplayMux@@UAEXPAH0PAE@Z"
+],
+"1000ad40": [
+"?ClearSourceA@CReplayMux@@UAEXXZ"
+],
+"1000ad50": [
+"?ClearSourceB@CReplayMux@@UAEXXZ"
+],
+"1000ad60": [
+"?ClearSourceC@CReplayMux@@UAEXXZ"
+],
+"1000ad70": [
+"?SetFlag@CReplayMux@@UAEX_N@Z"
+],
+"1000ad80": [
+"?GetFlag@CReplayMux@@UAE_NXZ"
+],
+"1000ad90": [
+"??_GCReplayMux@@UAEPAXI@Z"
+],
+"1000adb0": [
+"?Write@CReplayMux@@UAEHHHHE_N00@Z"
+],
+"1000b0b0": [
+"?Advance@CReplayReader@@UAEXM@Z"
+],
+"1000b0d0": [
+"?SetTime@CReplayReader@@UAEXM@Z"
+],
+"1000b0e0": [
+"?SetOffset@CReplayReader@@UAEXM@Z"
+],
+"1000b0f0": [
+"?GetChunkTime@CReplayReader@@UAE_NPAM0@Z"
+],
+"1000b130": [
+"?IsEof@CReplayReader@@UAE_NXZ"
+],
+"1000b140": [
+"?GetTime@CReplayReader@@UAEMXZ"
+],
+"1000b160": [
+"?Fill@CReplayReader@@UAEXXZ"
+],
+"1000b1d0": [
+"?SendNetChunk@CReplayReader@@UAEHHHEE@Z"
+],
+"1000b200": [
+"?GetN804C@CReplayReader@@UAEHXZ"
+],
+"1000b230": [
+"?Close@CReplayReader@@UAE_NXZ"
+],
+"1000b2d0": [
+"?GetChunk@CReplayReader@@UAEXPAH0PAE@Z"
+],
+"1000b420": [
+"?NextFile@CReplayReader@@UAEXXZ"
+],
+"1000b510": [
+"??_GCReplayReader@@UAEPAXI@Z"
+],
+"1000b620": [
+"?Open@CReplayReader@@UAE_NPAD@Z"
+],
+"1000b740": [
+"?ReadChunk@CReplayReader@@UAE_NXZ"
+],
+"1000b840": [
+"?Advance@CReplayWriter@@UAEXM@Z"
+],
+"1000b860": [
+"?SetTime@CReplayWriter@@UAEXM@Z"
+],
+"1000b870": [
+"?IsClosed@CReplayWriter@@UAE_NXZ"
+],
+"1000b880": [
+"?SaveAs@CReplayWriter@@UAE_NPAD@Z"
+],
+"1000b8d0": [
+"?SetFile@CReplayWriter@@UAEPAU_iobuf@@PAU2@@Z"
+],
+"1000b8e0": [
+"?GetName@CReplayWriter@@UAEPADXZ"
+],
+"1000b8f0": [
+"?GetTime@CReplayWriter@@UAEMXZ"
+],
+"1000b900": [
+"?GetChunk@CReplayWriter@@UAEXPAH0PAE@Z"
+],
+"1000b920": [
+"?Close@CReplayWriter@@UAE_NXZ"
+],
+"1000b980": [
+"?Save@CReplayWriter@@UAE_NPAU_iobuf@@@Z"
+],
+"1000baf0": [
+"??_GCReplayWriter@@UAEPAXI@Z"
+],
+"1000bb20": [
+"?Open@CReplayWriter@@UAE_NPADH_N@Z"
+],
+"1000bc20": [
+"?SendNetChunk@CReplayWriter@@UAEHHHEE@Z"
+],
+"1000bd10": [
+"?ConvertFile@CReplayConverter@@UAEHPAD0@Z"
+],
+"1000bd80": [
+"?Convert@CReplayConverter@@UAEHPAU_iobuf@@0@Z"
+],
+"1000be50": [
+"??_GIReplayConverter@@UAEPAXI@Z"
+],
+"1000c070": [
+"?SetC@CPageBase@@UAEXH@Z"
+],
+"1000c080": [
+"?SetB@CPageBase@@UAEXH@Z"
+],
+"1000c090": [
+"?GetBuffer@SByteFifo@@QAEPADXZ",
+"?GetId@CPageBase@@UAEHXZ"
+],
+"1000c0b0": [
+"?GetPage@CPageBase@@UAEPAVIPage@@XZ"
+],
+"1000c0c0": [
+"?GetConverter@CPageBase@@UAEPAVCReplayConverter@@XZ"
+],
+"1000c130": [
+"??_GIPage@@UAEPAXI@Z"
+],
+"1000c180": [
+"?GetMaster@CPageBase@@UAEH_N@Z"
+],
+"1000c1f0": [
+"?NewRecord@CPageBase@@UAEPAVCPageRecord@@XZ"
+],
+"1000c210": [
+"?NewEntryA@CPageBase@@UAEPAUSPageEntry@@XZ"
+],
+"1000c230": [
+"?Reset@CPageBase@@UAEXXZ"
+],
+"1000c4f0": [
+"?DeleteRecord@CPageBase@@UAE_NPAVCPageRecord@@@Z"
+],
+"1000c5f0": [
+"?SetCallback@CPageNetSession@@UAEXPAVIPageCallback@@@Z"
+],
+"1000c600": [
+"?SetC@CPageNetSession@@UAEXH@Z"
+],
+"1000c640": [
+"?GetSessionCount@CPageNetSession@@UAEIXZ"
+],
+"1000c650": [
+"?GetSession@CPageNetSession@@UAEPAUSPageSession@@H@Z"
+],
+"1000c660": [
+"?GetX@CPageNetSession@@UAEPAUSPageSession@@XZ"
+],
+"1000c670": [
+"?FindSession@CPageNetSession@@UAEPAUSPageSession@@H@Z"
+],
+"1000c6b0": [
+"?GetPlayerCount@CPageNetSession@@UAEI_N@Z"
+],
+"1000c6d0": [
+"?GetPlayer@CPageNetSession@@UAEPAUSPagePlayer@@H_N@Z"
+],
+"1000c700": [
+"?GetY@CPageNetSession@@UAEHXZ"
+],
+"1000c710": [
+"?FindPlayer@CPageNetSession@@UAEPAUSPagePlayer@@H_N@Z"
+],
+"1000eb40": [
+"?OnMessage@CPageNetSession@@UAE_NHH@Z"
+],
+"1000ed30": [
+"?Poll@CPageNetSession@@UAEXH@Z"
+],
+"1000ee20": [
+"??_GCPageNetSession@@UAEPAXI@Z"
+],
+"1000f120": [
+"?OnMessage@CPageModeA@@UAE_NHH@Z"
+],
+"1000f1b0": [
+"??_GCPageModeA@@UAEPAXI@Z"
+],
+"1000f1f0": [
+"?Poll@CPageModeB@@UAEXH@Z",
+"?Poll@CPageModeC@@UAEXH@Z"
+],
+"1000f310": [
+"?GetPlayerCount@CPageModeB@@UAEI_N@Z"
+],
+"1000f8b0": [
+"?OnMessage@CPageModeB@@UAE_NHH@Z"
+],
+"1000fa40": [
+"??_GCPageModeB@@UAEPAXI@Z"
+],
+"1000fab0": [
+"?GetSession@CPageModeA@@UAEPAUSPageSession@@H@Z"
+],
+"1000fac0": [
+"?GetSessionCount@CPageModeA@@UAEIXZ"
+],
+"1000ff50": [
+"?OnMessage@CPageModeC@@UAE_NHH@Z"
+],
+"10010040": [
+"??_GCPageModeC@@UAEPAXI@Z"
+],
+"10025290": [
+"?Poll@CPageModeA@@UAEXH@Z"
+],
+"10035700": [
+"?SetLocalAddress@CGameClient@@UAEFPBD@Z"
+],
+"100358a0": [
+"?IsConnected@CGameClient@@UAEFXZ"
+],
+"100358c0": [
+"?IsPlayerReady@CGameClient@@UAEFG@Z"
+],
+"10035900": [
+"?SetTimeout@CGameClient@@UAEFI@Z"
+],
+"10035910": [
+"?SetCallback@CGameClient@@UAEFPAVIGSClientCallback@@@Z"
+],
+"10035920": [
+"?LockSession@CGameClient@@UAEF_N@Z"
+],
+"10035950": [
+"?SetSessionInfo@CGameClient@@UAEFPAD@Z"
+],
+"10035980": [
+"?Kick@CGameClient@@UAEFG@Z"
+],
+"100359b0": [
+"?SetPlayerData@CGameClient@@UAEFPAX0@Z"
+],
+"100359e0": [
+"?StartGame@CGameClient@@UAEFXZ"
+],
+"10035a10": [
+"?StopGame@CGameClient@@UAEFXZ"
+],
+"10035a40": [
+"?SendGameResult@CGameClient@@UAEFPAUSGameResult@@@Z"
+],
+"10035a70": [
+"?StartTime@CGameClient@@UAEFXZ"
+],
+"10035b00": [
+"?StopTime@CGameClient@@UAEFXZ"
+],
+"10035b90": [
+"?IsTimeValid@CGameClient@@UAEFXZ"
+],
+"10035bc0": [
+"?GetServerTime@CGameClient@@UAEFPAI@Z"
+],
+"10036720": [
+"??_GCGameClient@@UAEPAXI@Z"
+],
+"10036870": [
+"?Init@CGameClient@@UAEFXZ"
+],
+"100368b0": [
+"?Close@CGameClient@@UAEFXZ"
+],
+"100368f0": [
+"?Connect@CGameClient@@UAEFPADPBDG0_N0@Z"
+],
+"10036a60": [
+"?Disconnect@CGameClient@@UAEFXZ"
+],
+"10036a90": [
+"?SendToServer@CGameClient@@UAEFEPADFH@Z"
+],
+"10036af0": [
+"?SendToPlayer@CGameClient@@UAEFGEPADFH_N@Z"
+],
+"10036b90": [
+"?SendToReady@CGameClient@@UAEFEPADFH_N@Z"
+],
+"10036c50": [
+"?SendToWaiting@CGameClient@@UAEFEPADFH_N@Z"
+],
+"10036d10": [
+"?SendToNew@CGameClient@@UAEFEPADFH_N@Z"
+],
+"10036dd0": [
+"?SendToOthers@CGameClient@@UAEFEPADFH_N@Z"
+],
+"10036e90": [
+"?SendToAll@CGameClient@@UAEFEPADFH_N@Z"
+],
+"10036f50": [
+"?BeginTest@CGameClient@@UAEFGHHH@Z"
+],
+"10038140": [
+"?Process@CGameClient@@UAEFXZ"
+],
+"10038550": [
+"?GetType@CGSLobbySettings@@UAEHXZ"
+],
+"100385f0": [
+"?GetType@CGSSettings@@UAEHXZ"
+],
+"10038600": [
+"??_GCGSSettings@@UAEPAXI@Z"
+],
+"100386d0": [
+"?DoConfigure@GameLobbyLan@@UAEFPAVCGSLobbySettings@@@Z"
+],
+"100386f0": [
+"?DoOpen@GameLobbyLan@@UAEFXZ"
+],
+"10038800": [
+"?DoShutdown@GameLobbyLan@@UAEFXZ"
+],
+"10038820": [
+"?SetName@GameLobbyLan@@UAEFPADPAX@Z"
+],
+"10038850": [
+"?Configure@CGSLobby@@$4PPPPPPPM@PDI@AEFPAVCGSLobbySettings@@@Z"
+],
+"10038860": [
+"?Open@CGSLobby@@$4PPPPPPPM@PDI@AEFXZ"
+],
+"10038870": [
+"?Process@CGSLobby@@$4PPPPPPPM@PDI@AEFXZ"
+],
+"10038880": [
+"?Shutdown@CGSLobby@@$4PPPPPPPM@PDI@AEFXZ"
+],
+"10038960": [
+"??_GGameLobbyLan@@UAEPAXI@Z"
+],
+"10038980": [
+"?Refresh@GameLobbyLan@@UAEF_N@Z"
+],
+"10038eb0": [
+"?DoProcess@GameLobbyLan@@UAEFXZ"
+],
+"10038f70": [
+"?DoConfigure@GameLobbyRemote@@UAEFPAVCGSLobbySettings@@@Z"
+],
+"10039010": [
+"?DoOpen@GameLobbyRemote@@UAEFXZ"
+],
+"10039020": [
+"?Stop@GameLobbyRemote@@UAEFXZ"
+],
+"10039100": [
+"?OnDisconnect@GameLobbyRemote@@UAEXPAVCGSLinkService@@@Z"
+],
+"10039120": [
+"?Configure@CGSLobby@@$4PPPPPPPM@FCIA@AEFPAVCGSLobbySettings@@@Z"
+],
+"10039130": [
+"?Open@CGSLobby@@$4PPPPPPPM@FCIA@AEFXZ"
+],
+"10039140": [
+"?Process@CGSLobby@@$4PPPPPPPM@FCIA@AEFXZ"
+],
+"10039150": [
+"?Shutdown@CGSLobby@@$4PPPPPPPM@FCIA@AEFXZ"
+],
+"10039230": [
+"??_GGameLobbyRemote@@UAEPAXI@Z"
+],
+"10039250": [
+"?DoProcess@GameLobbyRemote@@UAEFXZ"
+],
+"10039290": [
+"?DoShutdown@GameLobbyRemote@@UAEFXZ"
+],
+"100392d0": [
+"?Start@GameLobbyRemote@@UAEFXZ"
+],
+"10039380": [
+"?SetName@GameLobbyRemote@@UAEFPADPAX@Z"
+],
+"100393e0": [
+"?Refresh@GameLobbyRemote@@UAEF_N@Z"
+],
+"10039ca0": [
+"?OnMessage@GameLobbyRemote@@UAEXPAVCGSLinkService@@PAVCGSLinkMsg@@@Z"
+],
+"10039df0": [
+"?Dispatch@CGameServer@@UAEHPAD_N@Z"
+],
+"10039e20": [
+"?Close@CGameServer@@UAE_NXZ"
+],
+"10039f10": [
+"?Accepts@CGameServer@@UAE_NPAUSGSMsgHeader@@@Z"
+],
+"10039fc0": [
+"??_GCGSItemBig@@UAEPAXI@Z"
+],
+"1003b810": [
+"?Release@?$TGSList@VCGSItemBig@@@@UAEXXZ"
+],
+"1003b820": [
+"?Release@?$TGSList@VCGSItemBase@@@@UAEXXZ"
+],
+"1003c2e0": [
+"?Init@CGameServer@@UAE_N_N0@Z"
+],
+"1003c3b0": [
+"?SetInfo@CGameServer@@UAEXPBD@Z"
+],
+"1003c970": [
+"??_G?$TGSList@VCGSItemBig@@@@UAEPAXI@Z"
+],
+"1003c990": [
+"??_G?$TGSList@VCGSItemBase@@@@UAEPAXI@Z"
+],
+"1003d1b0": [
+"?Stop@CGameServer@@UAE_NXZ"
+],
+"1003d930": [
+"??_GCGameServer@@UAEPAXI@Z"
+],
+"1003ddb0": [
+"?Process@CGameServer@@UAE_NXZ"
+],
+"1003e200": [
+"??_GCGSSocket@@UAEPAXI@Z"
+],
+"1003e630": [
+"?GetIp@CGSAddress@@QAEIXZ"
+],
+"1003eb00": [
+"?GetC@CPageBase@@UAEHXZ",
+"?GetCount@SByteFifo@@QAEHXZ"
+],
+"1003ebd0": [
+"??_GSByteFifo@@UAEPAXI@Z"
+],
+"1003ed30": [
+"??_GCStaticMessage@@UAEPAXI@Z"
+],
+"1003f150": [
+"??_GCGSPacker@@UAEPAXI@Z"
+],
+"100404a0": [
+"?Reset@CGSHiResTimer@@UAEXXZ"
+],
+"100404d0": [
+"?Elapsed@CGSHiResTimer@@UAEIXZ"
+],
+"10040530": [
+"?Delta@CGSHiResTimer@@UAEIXZ"
+],
+"10040620": [
+"??_GCGSHiResTimer@@UAEPAXI@Z"
+],
+"10040670": [
+"?Set@ClientPlayerList@@UAEPAVClientPlayer@@HPAV2@@Z"
+],
+"100406a0": [
+"?Clear@ClientPlayerList@@UAE_NH@Z"
+],
+"100406d0": [
+"?Get@ClientPlayerList@@UAEPAVClientPlayer@@H@Z"
+],
+"100406f0": [
+"?Move@ClientPlayerList@@UAEXHH@Z"
+],
+"100407b0": [
+"?Create@ClientPlayerList@@UAE_NH@Z"
+],
+"10040820": [
+"??_EClientPlayer@@UAEPAXI@Z"
+],
+"100408a0": [
+"?Destroy@ClientPlayerList@@UAE_NXZ"
+],
+"10040910": [
+"??_GClientPlayerList@@UAEPAXI@Z"
+],
+"10041150": [
+"??_GCSimpleCrypt@@UAEPAXI@Z"
+],
+"10041570": [
+"??_GSTraceLog@@UAEPAXI@Z"
+],
+"100415d0": [
+"??_GCGSPlayerList@@UAEPAXI@Z"
+],
+"10041600": [
+"?Init@CGSPlayerList@@UAE_NH@Z"
+],
+"10041630": [
+"?Shutdown@CGSPlayerList@@UAE_NXZ"
+],
+"100416e0": [
+"?Purge@CGSPlayerList@@UAEXXZ"
+],
+"10041ba0": [
+"??_GCGSItemBase@@UAEPAXI@Z"
+],
+"10041e30": [
+"?SetCallback@CGSLobby@@UAEFPAVIGSLobbyCallback@@@Z"
+],
+"10041e50": [
+"?SetName@CGSLobby@@UAEFPADPAX@Z"
+],
+"10041e70": [
+"?Refresh@CGSLobby@@UAEF_N@Z"
+],
+"10042010": [
+"?Process@CGSLobby@@$4PPPPPPPM@A@AEFXZ"
+],
+"10042020": [
+"?Shutdown@CGSLobby@@$4PPPPPPPM@A@AEFXZ"
+],
+"100420e0": [
+"??_GCGSLobby@@UAEPAXI@Z"
+],
+"10042220": [
+"?Configure@CGSLobby@@$4PPPPPPPM@A@AEFPAVCGSLobbySettings@@@Z"
+],
+"10042230": [
+"?Open@CGSLobby@@$4PPPPPPPM@A@AEFXZ"
+],
+"10042250": [
+"?GetTime@CGSTimer@@UAEIXZ"
+],
+"10042280": [
+"?Reset@CGSTimer@@UAEXXZ"
+],
+"10042290": [
+"?Elapsed@CGSTimer@@UAEIXZ"
+],
+"100422a0": [
+"?Delta@CGSTimer@@UAEIXZ"
+],
+"100422c0": [
+"?Wait@CGSTimer@@UAEXI@Z"
+],
+"100422d0": [
+"?WaitUntil@CGSTimer@@UAEXI@Z"
+],
+"10042310": [
+"??_GCGSTimer@@UAEPAXI@Z"
+],
+"100428e0": [
+"??_GCGSSession@@UAEPAXI@Z"
+],
+"10042d10": [
+"??_GCGSSessionList@@UAEPAXI@Z"
+],
+"10042db0": [
+"?DoStop@CGSConnectService@@UAEFXZ"
+],
+"10042de0": [
+"?Configure@CGSService@@$4PPPPPPPM@DAAA@AEFPAX@Z"
+],
+"10042df0": [
+"?Start@CGSService@@$4PPPPPPPM@DAAA@AEFXZ"
+],
+"10042e00": [
+"?Process@CGSService@@$4PPPPPPPM@DAAA@AEFXZ"
+],
+"10042e10": [
+"?Stop@CGSService@@$4PPPPPPPM@DAAA@AEFXZ"
+],
+"10042ea0": [
+"??_GCGSConnectService@@UAEPAXI@Z"
+],
+"10042f00": [
+"?DoConfigure@CGSConnectService@@UAEFPAX@Z"
+],
+"10042f40": [
+"?DoStart@CGSConnectService@@UAEFXZ"
+],
+"10043080": [
+"?DoProcess@CGSConnectService@@UAEFXZ"
+],
+"100433c0": [
+"??_GCGSLinkMsg@@UAEPAXI@Z"
+],
+"10043c90": [
+"??_GCGSLinkHandler@@UAEPAXI@Z"
+],
+"100443a0": [
+"?GetType@CGSLinkSettings@@UAEHXZ"
+],
+"100444e0": [
+"?DoConfigure@CGSLinkService@@UAEFPAX@Z"
+],
+"100444f0": [
+"?DoStart@CGSLinkService@@UAEFXZ"
+],
+"10044570": [
+"?Configure@CGSService@@$4PPPPPPPM@CPEI@AEFPAX@Z"
+],
+"10044580": [
+"?Start@CGSService@@$4PPPPPPPM@CPEI@AEFXZ"
+],
+"10044590": [
+"?Process@CGSService@@$4PPPPPPPM@CPEI@AEFXZ"
+],
+"100445a0": [
+"?Stop@CGSService@@$4PPPPPPPM@CPEI@AEFXZ"
+],
+"100446b0": [
+"??_GCGSLinkService@@UAEPAXI@Z"
+],
+"100446d0": [
+"?DoProcess@CGSLinkService@@UAEFXZ"
+],
+"10044820": [
+"?Receive@CGSLinkService@@UAEFXZ"
+],
+"100448a0": [
+"?Dispatch@CGSLinkService@@UAEFXZ"
+],
+"10044a00": [
+"?DoStop@CGSLinkService@@UAEFXZ"
+],
+"10044a70": [
+"?KeepAlive@CGSLinkService@@UAEFXZ"
+],
+"100450a0": [
+"??_GCGSRegistry@@UAEPAXI@Z"
+],
+"10045130": [
+"??_GCGSIdMap@@UAEPAXI@Z"
+],
+"100453d0": [
+"??_GCGSPlayerTable@@UAEPAXI@Z"
+],
+"10045a80": [
+"??_GServerPlayer@@UAEPAXI@Z"
+],
+"10045c20": [
+"??_GCGSSelect@@UAEPAXI@Z"
+],
+"10045f50": [
+"?Reset@CGSTask@@UAEXXZ"
+],
+"10045f60": [
+"??_GCGSTask@@UAEPAXI@Z"
+],
+"10046000": [
+"?Process@CGSService@@$4PPPPPPPM@A@AEFXZ"
+],
+"10046010": [
+"?Stop@CGSService@@$4PPPPPPPM@A@AEFXZ"
+],
+"10046070": [
+"??_GCGSService@@UAEPAXI@Z"
+],
+"10046130": [
+"?Reset@CGSService@@UAEXXZ"
+],
+"10046150": [
+"?Configure@CGSService@@$4PPPPPPPM@A@AEFPAX@Z"
+],
+"10046160": [
+"?Start@CGSService@@$4PPPPPPPM@A@AEFXZ"
+],
+"10046170": [
+"??_ECGSLobbyInfo@@UAEPAXI@Z"
+],
+"1004d780": [
+"_$E1"
+],
+"1004d7c0": [
+"_$E1"
+],
+"1004d800": [
+"_$E1"
+],
+"1004d820": [
+"_$E4"
+],
+"1004d840": [
+"_$E7"
+],
+"1004d860": [
+"_$E10"
+],
+"1004d880": [
+"_$E14"
+],
+"1004d8c0": [
+"_$E1"
+],
+"1004d900": [
+"_$E1"
+],
+"1004d940": [
+"_$E4"
+],
+"1004d960": [
+"_$E1"
+],
+"1004dd20": [
+"_$E1"
+],
+"1004dd40": [
+"_$E1"
+],
+"10054e00": [
+"?g_nGSSessionHead@@3HB",
+"?g_nGSSessionPlayers@@3HB"
+],
+"10054e08": [
+"?g_nGSSessionHead@@3HB",
+"?g_nGSSessionPlayers@@3HB"
+],
+"10054e0c": [
+"?g_nGSSessionTimeout@@3IB"
+],
+"10059200": [
+"___security_cookie"
+],
+"1005f984": [
+"?g_ReplayConverter@@3VCReplayConverter@@A"
+],
+"1005fad0": [
+"?g_GSRegistry@@3VCGSRegistry@@A"
+]
+},
+"original": {
+"sha256": "bba64e7abca0724e1fbcaeaab8bbcf04a332f7b6dccf1f701f0ad5a4567daf49",
+"size": 393216,
+"timestamp": "42ae99ff"
+},
+"vftables": {}
+}

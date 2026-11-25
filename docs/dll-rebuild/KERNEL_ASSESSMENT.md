@@ -1145,6 +1145,19 @@ Further emucheck fixes the same day, found by the review packages:
   by value and each pair is unordered.
 - p5: code pointers read from image data, such as vftable slots, compare by target identity
   (code_value_key).
+- 2026-11-23 follow-ups:
+  - `--fpx` maps a compare operand's untouched generated page on demand. It used to be recorded as
+    'unreadable' on one side only (p6: PointInBox / GrowBox).
+  - Literals right after binary data with a printable last byte are found at their 4-aligned occurrence
+    (p3's SimData "EditorParams"; p5's SH3Controllers "Caustics" / "Pescarus", the same cause).
+  - 1-character literals in their own NUL-padded 4-aligned slot translate too (p4b's EnvSim "N" / "E" /
+    "S" / "W"). A lone printable byte inside binary data is still not taken for a literal.
+  - `--pair-statics` no longer pairs an address inside a known symbol's extent, nor one claimed by
+    several original addresses, nor binds a MATCH function by a name our map has more than once. p5's
+    SH3Controllers 0x1001f290 (g_CausticsClass+0x1c) had been paired with g_AimCannonClass through
+    the TU-local `_$E2` initialisers.
+  - The how-to note now says reviews and disassembly helpers must name the original's constants by
+    their bytes, not by a report's inferred `__real@` name.
 
 ### 14.3 Re-run of the Kernel FUNC-EQ evidence with the fixed tool
 The re-run used one tool version for all runs, with every fix above. Build: a fresh `build_dll.py kernel`

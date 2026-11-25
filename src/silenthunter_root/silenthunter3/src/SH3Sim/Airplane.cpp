@@ -143,7 +143,7 @@ static unit_AirplaneClass s_AirplaneClass;
 // FUNCTION: SH3SIM 0x100043d0 CSimNetVal::vf2
 // FUNCTION: SH3SIM 0x100043e0 ??_GCSimNetVal@@UAEPAXI@Z
 // FUNCTION: SH3SIM 0x10004400 CSimNetVal::GetClassID
-// FUNCTION: SH3SIM 0x10004410 CSimUnit::vf39
+// CSimUnit::vf39 (0x10004410, in this object's range) is emitted in CostalDefense.obj by our link: annotated there
 
 // FUNCTION: SH3SIM 0x100035c0
 sRuntimeClass *unit_Airplane::GetRuntimeClass()
@@ -278,11 +278,11 @@ void unit_Airplane::vf35(float dt)
         d[1] = m_v3E0[1] - m_Frame.t[1];
         d[2] = m_v3E0[2] - m_Frame.t[2];
         float h2 = d[2] * d[2] + d[0] * d[0];
-        float s = SimFastSqrt(h2);
+        volatile float s = SimFastSqrt(h2);     // (P8: s and lim are float memory variables in the original)
         s = s < 1.0f ? 1.0f : (s > 3000.0f ? 3000.0f : s);
         float g = m_vV[1] < 0 ? m_vV[1] : 0;
         if (m_f3DC * 1.1f > g + g + m_Frame.t[1]) {
-            float lim = m_f3DC - m_Frame.t[1];
+            volatile float lim = m_f3DC - m_Frame.t[1];
             if (!(d[1] > lim))
                 d[1] = lim;
         }
@@ -309,9 +309,9 @@ void unit_Airplane::vf35(float dt)
         if (k != 0 && d[1] > 0)
             d[1] = (1.0f - k) * d[1];
         if (h2 != s * s) {
-            float y;
-            *(int *)&y = 0x5F3485BD - (*(int *)&h2 >> 1);
-            y = (1.5f - y * y * h2 * 0.5f) * y * s;
+            float y, h2m = h2;              // (P8: the bit trick on a stored copy; h2 stays in the x87)
+            *(int *)&y = 0x5F3485BD - (*(int *)&h2m >> 1);
+            y = ((1.5f - y * y * h2 * 0.5f) * y) * s;
             d[0] *= y;
             d[2] *= y;
         }

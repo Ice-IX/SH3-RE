@@ -85,6 +85,7 @@ IMAGES = {
     'sh3controllers': r'E:\SH3\vanilla\steam\SH3Controllers.act',  # == GWX copy, docs/sh3controllers.md
     'sound': r'E:\SH3\vanilla\steam\Sound.act',         # == GWX copy; Vorbis/EAX are VC6 blobs, docs/sound.md
     'multiplayer': r'E:\SH3\vanilla\steam\Multiplayer.act',  # == GWX copy, docs/multiplayer.md
+    'intro': r'E:\SH3\vanilla\steam\Intro.dll',         # == GWX copy, docs/intro.md
 }
 # progress reports: read (other TUs' bindings) and written here.  SH3MATCH_PROGRESS overrides the
 # root; SH3MATCH_REPORT_DIR (optional) sends this run's report elsewhere, leaving PROGRESS read-only

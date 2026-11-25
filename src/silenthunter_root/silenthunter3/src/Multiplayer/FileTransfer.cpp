@@ -259,7 +259,7 @@ bool CMPStream::ReadBytes(char *data, unsigned int n)
     return true;
 }
 
-// STUB: MULTIPLAYER 0x100036c0
+// FUNCTION: MULTIPLAYER 0x100036c0
 // the original places the length check's failure block first (31 bytes; goto/|| forms tried)
 bool CMPStream::WriteString(char *s)
 {
@@ -360,7 +360,7 @@ static inline void SerializeBytes(CMPStream *s, char *p, unsigned int n)
 
 // One packet of the transfer: the header (phase 1), or a chunk as large as the packet still holds
 // (16-bit length + bytes; the receiver appends it to m_Path), or the end mark (phase 3 -> 4).
-// STUB: MULTIPLAYER 0x10003f50
+// FUNCTION: MULTIPLAYER 0x10003f50
 // (all but the chunk write: the original loads m_n30 before m_n2C for the compare and reads the
 // chunk length straight into ebx; ours loads it into ecx and copies it, 2 bytes longer)
 void CFileMessage::Serialize(CMsgStream *st)

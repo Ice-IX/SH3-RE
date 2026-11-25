@@ -430,8 +430,8 @@ int wpn_SubTorpedoSys::Init()
     float &fore = *(float *)&m_n124[4], &aft = *(float *)&m_n124[5];   // FITTED views: the tube limits
     aft = 0;
     fore = 0;
-    STorpTube *u = m_pTubes;
-    for (int j = 0; j < m_nTubes; j++, u++) {
+    for (int j = 0; j < m_nTubes; j++) {     // (P9c: m_pTubes read only when there are tubes, as the original)
+        STorpTube *u = &m_pTubes[j];
         if (TUBE_F(u, 0x14) > fore)
             fore = TUBE_F(u, 0x14) * 10.0f;
         else if (TUBE_F(u, 0x14) < aft)
@@ -771,8 +771,10 @@ __declspec(noinline) void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, 
     *t = T;
     T += w->m_f144;
     float c = f[0] - f[2] - 3.1415925f;
-    float vx = (float)sin(c) * s * f[3];
-    float vy = (float)cos(c) * s * f[3];
+    float vx = (float)sin(c) * s;          // (the original's order (sin * s) * f[3]: at 24-bit precision
+    vx *= f[3];                            //  fsin * s rounds, so the order matters)
+    float vy = (float)cos(c) * s;
+    vy *= f[3];
     float *u = (float *)((char *)w->m_Link.m_pTarget + 0x2A0);
     float X = ((float)sin(f[0]) * f[1] - p[0]) * s + vx * T - u[0] * w->m_f144 * s;
     float Y = ((float)cos(f[0]) * f[1] - p[2]) * s + vy * T - u[2] * w->m_f144 * s - 10.0f;
@@ -1095,29 +1097,38 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
 // The torpedo room: the flags, then per tube the torpedo (type, its object's count, its aim), the
 // door, the torpedo loading next and the reload state; the two banks (stored torpedoes, the tube
 // being loaded) and the two reserves; the timers and the selection.
+// Reading a stream that runs out (an original bug, reproduced; P9c): a value whose read fails is
+// not set, and the original then uses what its variable held.  FITTED device for that: the tubes'
+// type / count / next type, the banks' and reserves' loop index and the banks' tube index are ONE
+// dword `u` in the stream argument's own slot (the original's [esp+0x3c]: at first the stream
+// pointer, then the last of them read); the banks' and reserves' types are read into the tube
+// counter `i` (its [esp+0x14]: the tube count, then the last type read); the aim vector and the
+// door state persist across the tubes (their first values are stack garbage in both builds).
 // FUNCTION: SH3SIM 0x1002bae0
-void CSimSubTorpedoNet::SerializeState(CMsgStream *s)
+void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
 {
+    CMsgStream *s = s0;
+    int &u = *(int *)&s0;                           // FITTED (above)
+    float v[3];
+    unsigned char open;
     wpn_SubTorpedoSys *w = (wpn_SubTorpedoSys *)m_pCtl;
     SimSerByte(s, (unsigned char *)&w->m_b140);
     SimSerByte(s, (unsigned char *)&w->m_b141);
     SimSerByte(s, (unsigned char *)&w->m_b142);
     SimSerInt(s, &w->m_f144);
-    for (int i = 0; i < w->m_nTubes; i++) {
+    int i;
+    for (i = 0; i < w->m_nTubes; i++) {
         STorpTube *t = &w->m_pTubes[i];
         if (!s->writing) {
-            int type;
-            SimSerIntI(s, &type);
-            w->vf34(t, type);
-            if (type >= 0) {
-                unsigned int n;
-                SimSerIntI(s, &n);
-                if (t->m_pTorpedo && n > 1) {
+            SimSerIntI(s, &u);                      // the type
+            w->vf34(t, u);
+            if (u >= 0) {
+                SimSerIntI(s, &u);                  // the object's count (signed, as the original)
+                if (t->m_pTorpedo && u > 1) {
                     sObject *o = (sObject *)t->m_pTorpedo->target;
                     o->ChangeParent((sObject *)w->target, false);
-                    o->refcount = n;
+                    o->refcount = u;
                 }
-                float v[3];
                 SimReadFloats(s, v, 3);
                 if (t->m_pTorpedo) {
                     amun_Torpedo *tp = (amun_Torpedo *)t->m_pTorpedo;
@@ -1126,7 +1137,6 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s)
                     tp->m_v114[2] = v[2];
                 }
             }
-            unsigned char open;
             SimSerByteI(s, &open);
             w->vf28(i, *(bool *)&open);
             for (int k = 0; k < 2; k++) {
@@ -1134,9 +1144,8 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s)
                 if (d)
                     d->Action(5.0f);
             }
-            int next;
-            SimSerIntI(s, &next);
-            t->m_n20[1] = (int)SimTorpedoOf(next);
+            SimSerIntI(s, &u);                      // the next type
+            t->m_n20[1] = (int)SimTorpedoOf(u);
         } else {
             int type = t->m_pTorpedo ? ((amun_Torpedo *)t->m_pTorpedo)->m_nType : -1;
             SimSerIntI(s, &type);
@@ -1157,22 +1166,21 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s)
     for (int b = 0; b < 2; b++) {
         STorpBank *k = &w->m_Banks[b];
         SimSerIntI(s, &k->m_n0);
-        for (int j = 0; j < k->m_n0; j++) {
-            int type;
+        for (u = 0; u < k->m_n0; u++) {
             if (!s->writing) {
-                SimSerIntI(s, &type);
-                ((amun_Torpedo **)k->m_p4)[j] = SimTorpedoOf(type);
+                SimSerIntI(s, &i);
+                ((amun_Torpedo **)k->m_p4)[u] = SimTorpedoOf(i);
             } else {
-                amun_Torpedo *t = ((amun_Torpedo **)k->m_p4)[j];
-                type = t ? t->m_nType : -1;
+                amun_Torpedo *t = ((amun_Torpedo **)k->m_p4)[u];
+                int type = t ? t->m_nType : -1;
                 SimSerIntI(s, &type);
             }
         }
-        int idx;
         if (!s->writing) {
-            SimSerIntI(s, &idx);
-            k->m_n18 = idx < 0 ? 0 : (int)&w->m_pTubes[idx];
+            SimSerIntI(s, &u);                      // the tube being loaded
+            k->m_n18 = u < 0 ? 0 : (int)&w->m_pTubes[u];
         } else {
+            int idx;
             for (idx = w->m_nTubes - 1; idx >= 0; idx--)
                 if (k->m_n18 == (int)&w->m_pTubes[idx])
                     break;
@@ -1183,17 +1191,16 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s)
     for (int p = 0; p < 2; p++) {
         STorpPair *r = &w->m_Pairs[p];
         SimSerIntI(s, &r->m_n0);
-        for (int j = 0; j < r->m_n0; j++) {
-            int type;
+        for (u = 0; u < r->m_n0; u++) {
             if (!s->writing) {
-                SimSerIntI(s, &type);
-                ((amun_Torpedo **)r->m_p4)[j] = SimTorpedoOf(type);
+                SimSerIntI(s, &i);
+                ((amun_Torpedo **)r->m_p4)[u] = SimTorpedoOf(i);
             } else {
-                amun_Torpedo *t = ((amun_Torpedo **)r->m_p4)[j];
-                type = t ? t->m_nType : -1;
+                amun_Torpedo *t = ((amun_Torpedo **)r->m_p4)[u];
+                int type = t ? t->m_nType : -1;
                 SimSerIntI(s, &type);
             }
-            SimSerIntI(s, &((int *)r->m_p8)[j]);
+            SimSerIntI(s, &((int *)r->m_p8)[u]);
         }
     }
     SimSerIntI(s, &w->m_n10C[0]);
@@ -1202,8 +1209,8 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s)
     SimSerIntI(s, &w->m_n10C[3]);
     SimSerIntI(s, &w->m_f11C);
     SimSerIntI(s, &w->m_f120);
-    for (int a = 0; a < 3; a++)
-        for (unsigned int q = 0; q < 2; q++)
-            SimSerIntI(s, &w->m_n124[a * 2 + q]);
+    for (int a = 0; a < 3; a++)     // (P9c: pairs of floats, as the original: written by value through
+        SimSerFloats(s, (float *)&w->m_n124[a * 2], 2);     // the FPU, a stream error ending the pair;
+                                    // SimWriteFloats / SimReadFloats, which the original inlines here)
     SimSerIntI(s, &w->m_n148);
 }

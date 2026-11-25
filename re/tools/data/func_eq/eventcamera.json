@@ -1,0 +1,30 @@
+{
+ "10001f50": {
+  "symbol": "?Message@CEventCamera@@UAEHHII@Z",
+  "evidence": [
+   "review 2026-11-21 P1: UpdateEnabled's sete register and the block order of the -97 / 1..17 tail (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 940 runs (x87 53-bit and 24-bit precision), 1880 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ },
+ "10002470": {
+  "symbol": "??0CEventCamera@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z",
+  "evidence": [
+   "review 2026-11-21 P1: eax / ecx swapped in the sCameraShake initialisation; string literals and the CHitListener vftable named on both sides (same slots) (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 18 runs (x87 53-bit and 24-bit precision), 108 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ },
+ "10002dc0": {
+  "symbol": "?Action@EvLaunchTorpedo@@UAEXM@Z",
+  "evidence": [
+   "review 2026-11-21 P1: one extra mov eax, ecx (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 38 runs (x87 53-bit and 24-bit precision), 828 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ },
+ "100031e0": {
+  "symbol": "?Action@EvLaunchBomb@@UAEXM@Z",
+  "evidence": [
+   "review 2026-11-21 P1: the original multiplies the range (a float from memory) by 1.0f, exact at any precision; cl folds it (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 46 runs (x87 53-bit and 24-bit precision), 964 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ }
+}

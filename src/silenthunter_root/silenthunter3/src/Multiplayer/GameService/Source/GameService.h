@@ -71,7 +71,7 @@ public:
     void Copy(ClientPlayer *from);                              // 0x100418f0
     void Reset();                                               // 0x10041a30
     bool Begin(int a, int b, int start, int size);              // 0x100419d0
-    void SetName(const char *name);                             // 0x10041b60 (CGSItemBase's)
+    // SetName: CGSItemBase's (0x10041b60; GameClient.cpp calls it through GSTask.h's CGSItemBase view)
     int  m_nId;                 // +0x04
     int  m_n8;                  // +0x08
     char m_Name[0x10];          // +0x0C

@@ -1,0 +1,349 @@
+{
+ "10001060": {
+  "evidence": [
+   "review 2026-11-24 P11: Mp3Stream::Fill: the same fread refill and moves; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+  ],
+  "symbol": "?Fill@Mp3Stream@@QAEHXZ"
+ },
+ "100010e0": {
+  "evidence": [
+   "review 2026-11-24 P11: Mp3Stream::Sync: the same sync scan and header test; block order.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+  ],
+  "symbol": "?Sync@Mp3Stream@@QAEHPAI@Z"
+ },
+ "10001ae0": {
+  "evidence": [
+   "review 2026-11-24 P11: CPlaylist::PrepareSound: the same creation, copies and calls; the original keeps i / data in other registers (sound.md cps pass).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?PrepareSound@CPlaylist@@QAEXHH@Z"
+ },
+ "10001cb0": {
+  "evidence": [
+   "review 2026-11-24 P11: CPlaylist::IsLoaded: the same test (93 % or 1.95 s), early returns; block order.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?IsLoaded@CPlaylist@@QAEHH@Z"
+ },
+ "10002490": {
+  "evidence": [
+   "review 2026-11-24 P11: CPlaylist::Prepare: the same per-mode preparation; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?Prepare@CPlaylist@@QAEXH@Z"
+ },
+ "10002730": {
+  "evidence": [
+   "review 2026-11-24 P11: CPlaylist::NextIndex: the same sequence / shuffle selection; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?NextIndex@CPlaylist@@QAEHXZ"
+ },
+ "10002870": {
+  "evidence": [
+   "review 2026-11-24 P11: CPlaylist::PlayNext: the same calls and delay; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?PlayNext@CPlaylist@@QAEXM@Z"
+ },
+ "10002b90": {
+  "evidence": [
+   "review 2026-11-24 P11: CPlaylist::Action: the same state machine; one register choice left (sound.md).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Action@CPlaylist@@UAEXM@Z"
+ },
+ "10002e90": {
+  "evidence": [
+   "review 2026-11-24 P11: CPlaylist::LoadDirectory: the same directory scan and list; register choice (sound.md rb pass).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 40 runs, 80 cases, 80 equal, 0 different"
+  ],
+  "symbol": "?LoadDirectory@CPlaylist@@QAEHPAD@Z"
+ },
+ "10003980": {
+  "evidence": [
+   "review 2026-11-24 P11: SdPlaylist::Action: identical but one register choice (689 / 689 bytes, sound.md).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Action@SdPlaylist@@UAEXM@Z"
+ },
+ "100040e0": {
+  "evidence": [
+   "review 2026-11-24 P11: SMicrophone::Action: the same transform / velocity; the original stores and reloads v[0] (sound.md cps pass): same values at both precisions.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Action@SMicrophone@@UAEXM@Z"
+ },
+ "10004270": {
+  "evidence": [
+   "review 2026-11-24 P11: SMicrophone::Message: the same cases; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?Message@SMicrophone@@UAEHHII@Z"
+ },
+ "10004460": {
+  "evidence": [
+   "review 2026-11-24 P11: CSListener::SetEnvironment: the same calls / traces / returns (g_pEaxManager is never written in the original: the function always returns at its first test, an original dead feature).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+  ],
+  "symbol": "?SetEnvironment@CSListener@@QAEHI@Z"
+ },
+ "10004600": {
+  "evidence": [
+   "review 2026-11-24 P11: CSSource::IsPlaying (STUB): the same test and GetStatus call; the original returns status & 1 in eax, ours the same bool.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different"
+  ],
+  "symbol": "?IsPlaying@CSSource@@QAE_NXZ"
+ },
+ "10004730": {
+  "evidence": [
+   "review 2026-11-24 P11: CSSource::Rewind: the same half-buffer refill logic, Lock / Restore / Unlock and reader calls; register allocation.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
+  ],
+  "symbol": "?Rewind@CSSource@@QAEX_NH@Z"
+ },
+ "10004bf0": {
+  "evidence": [
+   "review 2026-11-24 P11: CSSource::CreateBuffer: the same COM calls and releases; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?CreateBuffer@CSSource@@QAE_NPAU_DSBUFFERDESC@@PAUIDirectSoundBuffer@@@Z"
+ },
+ "10004d10": {
+  "evidence": [
+   "review 2026-11-24 P11: CSSource::Duplicate: the same copies and CreateBuffer; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+  ],
+  "symbol": "?Duplicate@CSSource@@QAE_NPAU1@@Z"
+ },
+ "10004e30": {
+  "evidence": [
+   "review 2026-11-24 P11: CSSource::GetPlayPos: the same conversions and calls; the original merges the returns.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?GetPlayPos@CSSource@@QAEMXZ"
+ },
+ "10004ed0": {
+  "evidence": [
+   "review 2026-11-24 P11: CSSource::Restart: the same calls (SoundList Reset then Pause, as the original); block order.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Restart@CSSource@@QAEX_N@Z"
+ },
+ "10005130": {
+  "evidence": [
+   "review 2026-11-24 P11: CSSource::CSSource: the same reader choice, sizes, buffer creation and holder list; block order and register allocation.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
+  ],
+  "symbol": "??0CSSource@@QAE@_NPAD0HHH@Z"
+ },
+ "10005510": {
+  "evidence": [
+   "review 2026-11-24 P11: CSListener::CSListener: the same QueryInterface, CSSource creation and buffer; scheduling.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different"
+  ],
+  "symbol": "??0CSListener@@QAE@XZ"
+ },
+ "100056f0": {
+  "evidence": [
+   "review 2026-11-24 P11: DestroyListener: the same delete and clear; the original tests differently.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 12 runs, 24 cases, 24 equal, 0 different"
+  ],
+  "symbol": "?DestroyListener@@YAXXZ"
+ },
+ "10005760": {
+  "evidence": [
+   "review 2026-11-24 P11: InitWaveFormat: the same fields; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different"
+  ],
+  "symbol": "?InitWaveFormat@@YAXPAUtWAVEFORMATEX@@GKG@Z"
+ },
+ "10005900": {
+  "evidence": [
+   "review 2026-11-24 P11: CWaveFile::Read: the same rewind / read / notify; block order.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+  ],
+  "symbol": "?Read@CWaveFile@@UAEHPAXI@Z"
+ },
+ "10005e90": {
+  "evidence": [
+   "review 2026-11-24 P11: CMp3File::Read: the same ring copy, decode and size estimate; register allocation.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Read@CMp3File@@UAEHPAXI@Z"
+ },
+ "100060d0": {
+  "evidence": [
+   "review 2026-11-24 P11: MemoryFileCache::Load: the same load / unload logic, CRT calls and EngAlloc; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 96 runs, 192 cases, 192 equal, 0 different"
+  ],
+  "symbol": "?Load@MemoryFileCache@@UAE_NPAD_N1@Z"
+ },
+ "10006320": {
+  "evidence": [
+   "review 2026-11-24 P11: OggRead (the report binds the annotation to ??1CMp3File by similarity; compared with our OggRead): the same bounds and copy.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?OggRead@@YAIPAXII0@Z"
+ },
+ "100063a0": {
+  "evidence": [
+   "review 2026-11-24 P11: OggSeek: the same three seek modes and clamping; the original loads size early (same reads now).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?OggSeek@@YAHPAX_JH@Z"
+ },
+ "100063f0": {
+  "evidence": [
+   "review 2026-11-24 P11: COggFile::Open: the same cache take-over (the original inlines MemoryFileCache::Get / Load), the disk read and vorbisfile calls; our Get / Load / Find are followed in the evidence runs.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Open@COggFile@@UAE_NPAD@Z"
+ },
+ "10006810": {
+  "evidence": [
+   "review 2026-11-24 P11: CMp3File::Open: the same stream open, first frame and format; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+  ],
+  "symbol": "?Open@CMp3File@@UAE_NPAD@Z"
+ },
+ "10007a50": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundSourceCtl::SoundSourceCtl: the same member initialisation and holder; scheduling of the constant loads around the vptr store (sound.md).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 12 runs, 24 cases, 24 equal, 0 different"
+  ],
+  "symbol": "??0SoundSourceCtl@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z"
+ },
+ "10007d80": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundSourceCtl::Create: the same calls; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?Create@SoundSourceCtl@@UAEXPBD_N@Z"
+ },
+ "100080d0": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundSourceCtl::ApplyVolume: the original multiplies in source order, cl canonicalises the product (sound.md): the same value at both precisions in the evidence runs.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?ApplyVolume@SoundSourceCtl@@QAEXXZ"
+ },
+ "10008170": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundSourceCtl::IsEnded: the original compares the two float results as integers (cmp / sete).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?IsEnded@SoundSourceCtl@@UAE_NXZ"
+ },
+ "100081c0": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundSourceCtl::Message: one load order in the last case.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+  ],
+  "symbol": "?Message@SoundSourceCtl@@UAEHHII@Z"
+ },
+ "100084d0": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundSourceCtl::Action: the same creation, distance cut-off, 3D position / Doppler and refill; register allocation (0 cached in esi, sound.md).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
+  ],
+  "symbol": "?Action@SoundSourceCtl@@UAEXM@Z"
+ },
+ "10008bf0": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundDataLib::Serialize: the same file I/O and property load / save; the original keeps the fopen-failure returns at the end.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+  ],
+  "symbol": "?Serialize@SoundDataLib@@SA_NPBD_N@Z"
+ },
+ "10008e20": {
+  "evidence": [
+   "review 2026-11-24 P11: SoundSourceCtl vector deleting destructor (now bound by name: Playlist.cpp annotates SSourceData's at 0x10001f50): the same element loop, holder / CSSource deletes and ~sController; register choice.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+  ],
+  "symbol": "??_ESoundSourceCtl@@UAEPAXI@Z"
+ },
+ "100091f0": {
+  "evidence": [
+   "review 2026-11-24 P11: decode_header: the same header fields, table look-ups (tabsel_123 / freqs) and frame sizes; store order and the shared epilogue differ. mpg_header.py: 122 headers (sync, version, layer, protection, bitrate 0/1/14/15, rate, padding, mode / mode_ext, flags) x 2 precisions; 7 of 9 jcc both ways, the 2 others unreachable (freqs[] is never 0; free format fails the tabsel test first).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness mpg_header.py, hand-made inputs, x87 0x027f/0x007f): 244 runs, 244 cases, 244 equal, 0 different"
+  ],
+  "symbol": "_decode_header"
+ },
+ "100093a0": {
+  "evidence": [
+   "review 2026-11-24 P11: get1bit: the same three sources (word, reservoir ring with the bsfill update, frame bytes); register / store order. mpg_header.py: word / reservoir (1..5 bytes, wrapping) / frame (0..5 bytes left) states; 7 of 9 jcc both ways (the other 2 are loop guards of n > 0).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness mpg_header.py, hand-made inputs, x87 0x027f/0x007f): 42 runs, 42 cases, 42 equal, 0 different"
+  ],
+  "symbol": "?get1bit@mpstr@@QAEIXZ"
+ },
+ "1000a040": {
+  "evidence": [
+   "review 2026-11-24 P11: synth_1to1_mono: the same call and copy; register choice. l3_layer.py: synth_1to1, dct64, dct64_1, synth_window run for real on initialised decwin, synth_bo 0/1/7/15.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_layer.py, hand-made inputs, x87 0x027f/0x007f): 8 runs, 24 cases, 24 equal, 0 different"
+  ],
+  "symbol": "?synth_1to1_mono@@YAXPAUmpstr@@PAM1PAH@Z"
+ },
+ "1000a390": {
+  "evidence": [
+   "review 2026-11-24 P11: init_layer2: the same tables; the fstp / add order of the muls loop differs. l3_layer.py: the muls / grp tables / itable it writes compared.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_layer.py, hand-made inputs, x87 0x027f/0x007f): 2 runs, 2 cases, 2 equal, 0 different"
+  ],
+  "symbol": "?init_layer2@@YAXXZ"
+ },
+ "1000acd0": {
+  "evidence": [
+   "review 2026-11-24 P11: init_layer3: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the relocation check of statics the binding names differently."
+  ],
+  "symbol": "?init_layer3@@YAXXZ"
+ },
+ "1000b6c0": {
+  "evidence": [
+   "review 2026-11-24 P11: III_get_side_info_1: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the .rdata content check of bandInfo (the TU's .rdata section holds the tables in another order; bandInfo itself is equal).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 12 runs, 36 cases, 36 equal, 0 different"
+  ],
+  "symbol": "?III_get_side_info_1@mpstr@@QAEXPAUIII_sideinfo@@HHJ@Z"
+ },
+ "1000b8c0": {
+  "evidence": [
+   "review 2026-11-24 P11: III_get_side_info_2: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the .rdata content check of bandInfo.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 12 runs, 36 cases, 36 equal, 0 different"
+  ],
+  "symbol": "?III_get_side_info_2@mpstr@@QAEXPAUIII_sideinfo@@HHJ@Z"
+ },
+ "1000ba80": {
+  "evidence": [
+   "review 2026-11-24 P11: III_get_scale_factors_1: the same bit budget checks and reads (indexed scf stores in the original, pointer increments in ours). l3_bits.py: block types / mixed / scfsi -1 / 0 / 5 / 10 / 15 / scalefac_compress / part2_3_length 0 / 30 / 4000 with the real bit reader.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 63 runs, 189 cases, 189 equal, 0 different"
+  ],
+  "symbol": "?III_get_scale_factors_1@mpstr@@QAEHPAHPAUgr_info_s@@@Z"
+ },
+ "1000bd40": {
+  "evidence": [
+   "review 2026-11-24 P11: III_get_scale_factors_2: the same slen tables, preflag, stab selection and bit budget; indexed stores. l3_bits.py: i_stereo 0/1, block types, scalefac_compress 0/100/300/511, part2_3_length.",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 72 runs, 144 cases, 144 equal, 0 different"
+  ],
+  "symbol": "?III_get_scale_factors_2@mpstr@@QAEHPAHPAUgr_info_s@@HH@Z"
+ },
+ "1000bee0": {
+  "evidence": [
+   "review 2026-11-24 P11: III_dequantize_sample: the same bounds checks, gain look-ups (pow() outside gainpow2), huffman walks and count1 handling; register allocation / block order. Original bug kept: a walk that runs out of part2_3 bits leaves a negative codeword and reads ispow[x < 0]; our layer3 .bss order and contiguity are the original's, so that read sees the same neighbouring tables. l3_deq.py: 110 configurations x 2 precisions (block types, big_values, table selects incl. linbits, count1 tables, gains, bit budgets, sfreq, preflag / scalefac_scale, subblock gains, out-of-range scf).",
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_deq.py, hand-made inputs, x87 0x027f/0x007f): 220 runs, 440 cases, 440 equal, 0 different"
+  ],
+  "symbol": "?III_dequantize_sample@mpstr@@QAEHQAY0BC@MPAHPAUgr_info_s@@HH@Z"
+ },
+ "1000cbd0": {
+  "evidence": [
+   "review 2026-11-24 P11: III_i_stereo: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the .rdata content check of bandInfo; also run for real inside do_layer3 (l3_layer.py)."
+  ],
+  "symbol": "?III_i_stereo@@YAXQAY1CA@BC@MPAHPAUgr_info_s@@HHH@Z"
+ },
+ "1000e510": {
+  "evidence": [
+   "review 2026-11-24 P11: make_decode_tables: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is sh3match's end check (the original runs into the import thunks)."
+  ],
+  "symbol": "?make_decode_tables@@YAXJ@Z"
+ }
+}

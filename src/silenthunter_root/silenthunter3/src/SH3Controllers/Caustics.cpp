@@ -143,8 +143,8 @@ void Caustics::Action(float dt)
         if (frame != g_CausticsClass.m_nFrame)
         {
             m_pTex->Update(0, 0, 0x40, 0x40, frame % 8 * 0x40, frame / 8 * 0x40, 0x200, 0, 0);
-            g_CausticsClass.m_nFrame = frame;
         }
+        g_CausticsClass.m_nFrame = frame;   // (p5) stored in both arms, as the original
         g_nCausticsFrame = sObject::sFrame;
         g_CausticsClass.m_bDirty = false;
     }

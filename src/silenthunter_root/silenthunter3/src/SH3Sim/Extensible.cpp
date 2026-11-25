@@ -410,7 +410,7 @@ void obj_Pendulum::Update(float dt)
 {
     CSimUnit *h = (CSimUnit *)m_Link.m_pTarget;
     sObject *obj = (sObject *)target;
-    if (!(dt > 0.0005f) || !(*(float *)&h->m_nF0 > 0.0005f))
+    if (dt <= 0.0005f || *(float *)&h->m_nF0 <= 0.0005f)    // (P8: the original's form; a NaN dt goes on)
         return;
     float old[3];
     old[1] = m_aB4[1];
@@ -430,10 +430,11 @@ void obj_Pendulum::Update(float dt)
     a[0] *= k;
     a[1] *= k;
     a[2] *= k;
-    float l2 = a[2] * a[2] + a[1] * a[1] + a[0] * a[0];
+    volatile float *a2 = &a[2];             // (P8: a[2] squared from memory, as the original: not the x87 copy)
+    float l2 = *a2 * *a2 + a[1] * a[1] + a[0] * a[0];
     if (l2 > 1.0f) {
-        float y;
-        *(int *)&y = 0x5F3485BD - (*(int *)&l2 >> 1);
+        float y, l2m = l2;                  // (P8: the bit trick on a stored copy, l2 itself stays in the x87)
+        *(int *)&y = 0x5F3485BD - (*(int *)&l2m >> 1);
         y = (1.5f - y * y * l2 * 0.5f) * y;
         a[0] *= y;
         a[1] *= y;

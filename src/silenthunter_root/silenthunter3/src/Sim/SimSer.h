@@ -50,13 +50,14 @@ __forceinline void SimSerIntI(CMsgStream *s, void *v)
 __forceinline void SimSerByteI(CMsgStream *s, void *v)
 {
     if (s->writing) {
+        unsigned char x = *(unsigned char *)v;      // (P10: read before the tests, as the original)
         if (s->error)
             return;
         if (s->pos + 1 > s->size) {
             s->error = true;
             return;
         }
-        s->buffer[s->pos] = *(unsigned char *)v;
+        s->buffer[s->pos] = x;
         s->pos++;
     } else {
         if (s->error)

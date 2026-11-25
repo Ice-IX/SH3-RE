@@ -177,7 +177,7 @@ IRemoteLobbyView *GetRemoteLobby(IMasterView *m)
 // (logic complete; the original inlines both master queries (GetRuntimeClass cached in edi, `this`
 // in ebx); ours calls the second QueryMaster out of line, and with QueryMaster __forceinline it
 // keeps `this` in edi and spills it; `int`/`short` result forms tried)
-// STUB: MULTIPLAYER 0x1000c900
+// FUNCTION: MULTIPLAYER 0x1000c900
 void CPageNetSession::PollJoining(int dt)
 {
     int err;
@@ -544,7 +544,7 @@ void CPageNetSession::StartRecording(int arg)
 // this version only; records of sessions still listed are kept).
 // (98%: the inline memcmp loads ecx = 9 before the two pointers; the original after.  Length forms,
 // operand order, the test form and the literal's first use tried)
-// STUB: MULTIPLAYER 0x1000d8f0
+// FUNCTION: MULTIPLAYER 0x1000d8f0
 void CPageNetSession::PollConnecting(int dt)
 {
     IMasterView *m = QueryMaster();

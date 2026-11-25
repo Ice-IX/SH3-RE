@@ -156,7 +156,7 @@ amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(l
     m_fImpulse = 2000.0f;
     m_fEC = 95.0f;
     m_fF0 = 135.0f;
-    m_f110 = 0.1627f;
+    m_f110 = 0.16263138f;                   // P9: 0x3e2688d7, the original's (0.1627f was 0x3e269ad4)
     m_v114[0] = m_v114[1] = m_v114[2] = 0;
 }
 
@@ -486,9 +486,9 @@ void amun_Torpedo::Update(float dt)
             SimApproach(&m_v114[2], m_vFC[0], 0.51499933f, dt);
             m_vFC[2] += dt * m_v114[2];
         }
-        float a[3];
-        SimScale(a, m_v114, dt);
-        SimXform(obj->local.t, *T, a);
+        volatile float a[3];    // (volatile: the original stores the step as floats before SimXform)
+        SimScale((float *)a, m_v114, dt);
+        SimXform(obj->local.t, *T, (float *)a);
         if (a[1] != 0 && old.t[1] >= 0 && obj->local.t[1] <= 0 && m_pSplash) {
             float at[3] = { obj->local.t[0], 0, obj->local.t[2] };
             m_pSplash = SimSpawn(m_pSplash, obj->parent, at);
@@ -534,9 +534,9 @@ void amun_Torpedo::Update(float dt)
                 hit = mgr->Trace(from, to, 0, this);
                 if (hit && (hit->m_pUnit != (CSimController *)m_Link.m_pTarget || m_vFC[2] > 1.0f)) {
                     CSimUnitBase *u = (CSimUnitBase *)hit->m_pUnit;
-                    float uv[3];
+                    volatile float uv[3];   // (volatile: stored as floats in the original)
                     if (u)
-                        SimScale(uv, u->m_vV, 0.1f);
+                        SimScale((float *)uv, u->m_vV, 0.1f);
                     else
                         uv[0] = uv[1] = uv[2] = 0;
                     float *n = (float *)((char *)hit + 0x18);
@@ -552,7 +552,7 @@ void amun_Torpedo::Update(float dt)
                     if (s) {
                         float z[3] = { obj->local.m[0][2], obj->local.m[1][2], obj->local.m[2][2] };
                         float c = -SimDot(z, n);
-                        if (c >= 1.0f)
+                        if (!(c < 1.0f))    // (the original's NaN form: a NaN cosine becomes 1)
                             c = 1.0f;
                         float *tab = &s->m_f4;
                         for (unsigned int i = 0; i < 4; i++) {
@@ -573,15 +573,15 @@ void amun_Torpedo::Update(float dt)
                     }
                     float *h = (float *)((char *)hit + 0x24);
                     m_fF4 = m_f108 - (h[2] * n[0] - h[0] * n[2]);
-                    float e[3];
+                    volatile float e[3];    // (volatile: the original keeps the overshoot in memory, rounded)
                     e[0] = to[0] - hit->m_vAt[0];
                     e[1] = to[1] - hit->m_vAt[1];
                     e[2] = to[2] - hit->m_vAt[2];
-                    float *pos = obj->local.t;
+                    volatile float *pos = obj->local.t;     // (and the position: re-read after each step)
                     pos[0] -= e[0];
                     pos[1] -= e[1];
                     pos[2] -= e[2];
-                    float p = SimDot(e, n);
+                    float p = SimDot((float *)e, n);
                     to[0] = p * n[0];
                     to[1] = p * n[1];
                     to[2] = p * n[2];

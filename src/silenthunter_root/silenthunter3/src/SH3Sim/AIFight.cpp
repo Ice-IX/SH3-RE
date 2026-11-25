@@ -371,8 +371,8 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
             float k = (SimClamp(y, s->m_fMinHeight, s->m_fMaxHeight) - lim) * det->fHeightFactor;
             pr = (1.0f - 1.0f / (k * k + 1.0f)) * pr;
         }
-        if (det->fFogFactor != 0 && s_pSimMan->m_fDB4 < s->m_fMaxRange) {
-            float q = s_pSimMan->m_fDB4 / s->m_fMaxRange;
+        if (det->fFogFactor != 0 && (*(_SimMan * volatile *)&s_pSimMan)->m_fDB4 < s->m_fMaxRange) {   // P10: read after the
+            float q = (*(_SimMan * volatile *)&s_pSimMan)->m_fDB4 / s->m_fMaxRange;                   // factor test, as the original
             pr = SimMax(1.0f - (1.0f - sens) * (dist / s_pSimMan->m_fDB4) * (1.0f - q * q), 0.0f) * pr;
         }
         if (det->fLightFactor != 0)
@@ -765,9 +765,9 @@ void cmdr_AIFight::vf33()
         if (kind == 2 && sub) {
             float e = (1.0f - m_fSkill) * 0.3f;
             float k = best->m_fDist * best->m_fSpeed * 0.0018181818f;
-            SimMad3(v, &best->m_f8C, k, &best->m_f74);
-            SimSub3(v, v, me->m_Frame.t);
-            float r = SimFastSqrt(v[2] * v[2] + v[0] * v[0] + v[1] * v[1]);
+            { volatile float *vv = v; const float *a = &best->m_f8C, *b = &best->m_f74; vv[0] = a[0] * k + b[0]; vv[1] = a[1] * k + b[1]; vv[2] = a[2] * k + b[2];
+              vv[0] = vv[0] - me->m_Frame.t[0]; vv[1] = vv[1] - me->m_Frame.t[1]; vv[2] = vv[2] - me->m_Frame.t[2]; }   // P10: each step stored, as the original
+            float r = SimFastSqrt(v[1] * v[1] + v[0] * v[0] + v[2] * v[2]);   // P10: written so, compiled as the original's (v2 v2 + v0 v0) + v1 v1
             float depth = r > 200.0f ? r : 200.0f;
             g->SetRange(SimRandom(1.0f - e, 1.0f + e) * depth);
         } else
@@ -782,9 +782,9 @@ void cmdr_AIFight::vf33()
         v[0] *= r;
         v[1] *= r;
         v[2] *= r;
-        float lo = -tu->m_Frame.t[1];
-        if (!(lo > tu->m_v10C[1]))
-            lo = tu->m_v10C[1];
+        float nl = -tu->m_Frame.t[1];       // P10: chosen in the register, as the original
+        float lo = !(nl > tu->m_v10C[1]) ? tu->m_v10C[1] : nl;
+
         v[1] = SimRandom(lo, tu->m_v118[1]);
         g->Offset(v);
         g->m_Yaw.m_f8 = (1.0f - m_fSkill) * SimRandom(-w->fMaxErrorAngle, w->fMaxErrorAngle);
@@ -899,7 +899,7 @@ void cmdr_AIFight::vf34(float dt)
 {
     if (m_fF4 != 0.0f) {
         m_fF4 -= dt;
-        if (m_fF4 <= 0.0f)
+        if (!(m_fF4 > 0.0f))        // P10: NaN too, as the original
             m_fF4 = 0;
     }
 }

@@ -983,9 +983,10 @@ static void SunEquatorial(double T, double *ra, double *sinDec)
     double T2 = T * T;
     double M = ((T * 35999.05029 + 357.52911) - T2 * 0.0001537) * ENV_DEGD;
     double om = (125.04452f - T * 1934.1362f) * ENV_DEGD;
-    double L = ((T2 * 0.0003032 + T * 36000.76983 + 280.46646 + ((1.914602 - T * 0.004817) - T2 * 1.4e-05) * sin(M)
-                 + sin(M * 3.0) * 0.000289 + (0.019993 - T * 0.000101) * sin(M + M)) - 0.00569 - sin(om) * 0.00478) * ENV_DEGD;
-    double eps = (T2 * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - T2 * 1.638889e-07) + cos(om) * 0.00256) * ENV_DEGD;
+    double C = (0.019993 - T * 0.000101) * sin(M + M) + sin(M * 3.0) * 0.000289 + ((1.914602 - T * 0.004817) - T2 * 1.4e-05) * sin(M);    // P4b: the original's sum tree
+    double L = ((((T * 36000.76983 + T2 * 0.0003032) + 280.46646) + C) - 0.00569 - sin(om) * 0.00478) * ENV_DEGD;
+    double e0 = T2 * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - T2 * 1.638889e-07);     // P4b: summed first
+    double eps = (e0 + cos(om) * 0.00256) * ENV_DEGD;
     *ra = atan2(cos(eps) * sin(L), cos(L));
     *sinDec = sin(eps) * sin(L);
 }
@@ -1008,7 +1009,8 @@ void Nutation(double T, double *dpsi, double *deps)
     double Lp = (481267.8813 * t + 218.3165) * ENV_DEGD;
     Lp += Lp;
     *dpsi = sin(om + om) * 1.0180505037572648e-06 + ((sin(om) * 0.00477778 + sin(L) * 0.00036667) - sin(Lp) * 6.389e-05) * ENV_DEGD;
-    *deps = ((cos(L) * 0.00015833 + cos(Lp) * 2.778e-05 + cos(om) * 0.00255556) - cos(om + om) * 2.5e-05) * ENV_DEGD;
+    double y = cos(om) * 0.00255556 + cos(Lp) * 2.778e-05;     // P4b: the original's sum tree
+    *deps = ((y + cos(L) * 0.00015833) - cos(om + om) * 2.5e-05) * ENV_DEGD;
 }
 
 // Equatorial to horizontal coordinates for a place (longitude, latitude in radians)
@@ -1041,18 +1043,19 @@ void StarPositions(float lon, float lat, EnvDate *date, float radius)
     double gmst = GreenwichSiderealTime(DeltaT(T) * 3.168808781402895e-10 + T);
     double dpsi, deps;
     Nutation(T, &dpsi, &deps);
-    double ce = cos((T2 * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - T2 * 1.638889e-07)
-                     + cos((125.04452f - T * 1934.1362f) * ENV_DEGD) * 0.00256) * ENV_DEGD + deps);
+    double e0 = T2 * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - T2 * 1.638889e-07);     // P4b: summed first
+    double ce = cos((e0 + cos((125.04452f - T * 1934.1362f) * ENV_DEGD) * 0.00256) * ENV_DEGD + deps);
     float cl = (float)cos(lat);
     float sl = (float)sin(lat);
-    float lst = (float)(ce * dpsi + gmst + lon);
+    double lst0 = ce * dpsi + gmst; float lst = (float)(lst0 + lon);      // P4b: gmst before lon, as the original
     for (EnvStar *s = g_Stars; s < g_Stars + 500; s++) {
         float dec = s->m_fDec * ENV_DEG;
         double H = lst - s->m_fRA * ENV_DEG;
-        float az = 4.712389f - (float)atan2(sin(H), (double)((float)cos(H) * sl) - tan(dec) * cl);
+        float cH = (float)cos(H);       // P4b: cos(H) rounded to float, both uses (the original's stored value)
+        float az = 4.712389f - (float)atan2(sin(H), (double)(cH * sl) - tan(dec) * cl);
         az -= (float)floor(az * 0.15915495f) * 6.283185f;
-        float alt = (float)asin(sl * sin(dec) + cl * cos(dec) * cos(H));
-        if (alt >= -0.31415924f) {
+        float alt = (float)asin(cos(dec) * cH * cl + sl * sin(dec));     // P4b: the original's product order
+        if (!(alt < -0.31415924f)) {    // P4b: a NaN altitude takes this branch, as the original
             float ca = (float)cos(alt);
             s->m_vPos[0] = (float)(cos(az) * ca * radius);
             s->m_vPos[1] = (float)(sin(alt) * radius);
@@ -1102,10 +1105,11 @@ void MoonEquatorial(double T, double *ra, double *dec)
                     + ((sin(A1 + F) + sin(A1 - F)) * 0.000175 - sin(Lp) * 0.002235)) - sin(Mp + Lp) * 0.000115 + b) * ENV_DEGD;
     double dpsi, deps;
     Nutation(T, &dpsi, &deps);
-    double eps = (T2 * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - T2 * 1.638889e-07)
-                  + cos((125.04452f - T * 1934.1362f) * ENV_DEGD) * 0.00256) * ENV_DEGD + deps;
+    double e0 = T2 * T * 5.036111e-07 + ((23.4392911 - T * 0.01300417) - T2 * 1.638889e-07);     // P4b: summed first
+    double eps = (e0 + cos((125.04452f - T * 1934.1362f) * ENV_DEGD) * 0.00256) * ENV_DEGD + deps;
     double l = MoonLongitudeTerms(D, M, Mp, F, E, E * E);
-    double lambda = (sin(A1) * 0.003958 + sin(Lp - F) * 0.001962 + sin((T * 479264.29 + 53.09) * ENV_DEGD) * 0.000318 + l) * ENV_DEGD + Lp + dpsi;
+    double l3 = sin((T * 479264.29 + 53.09) * ENV_DEGD) * 0.000318 + sin(Lp - F) * 0.001962 + sin(A1) * 0.003958;   // P4b: the original's sum tree
+    double lambda = (l3 + l) * ENV_DEGD + Lp; lambda += dpsi;
     double se = sin(eps);
     double ce = cos(eps);
     *ra = atan2(sin(lambda) * ce - tan(beta) * se, cos(lambda));
@@ -1114,7 +1118,7 @@ void MoonEquatorial(double T, double *ra, double *dec)
 
 // The moon's horizontal position for a place and date
 // FUNCTION: ENVSIM 0x10008050
-bool MoonHorizontal(float lon, float lat, EnvDate *date, float *alt, float *az)
+bool MoonHorizontal(float lon, float lat, EnvDate *date, float *alt, float *az, float *unused)   // P4b: the callers pass _unk_0xb4 (as SunHorizontal's)
 {
     EnvDate d = *date;
     d.SetZone(0);
@@ -1155,7 +1159,7 @@ void FindSkyTextures(int *lo, int *hi, float *t, EnvSkyParams *sky, float alt)
 {
     int i;
     for (i = 0; i < 12; i++)
-        if (sky[i].m_fSunAltitudeAngle * ENV_DEG < alt)
+        if (sky[i + 1].m_fSunAltitudeAngle * ENV_DEG < alt)    // P4b fix: the entry BELOW i (the original tests sky[i + 1])
             break;
     *lo = i;
     while (*lo > 0 && sky[*lo].m_nSkyTextureIndex < 0)
@@ -1173,12 +1177,12 @@ void FindSkyEntries(int *lo, int *hi, float *t, EnvSkyParams *sky, float alt)
 {
     int i;
     for (i = 0; i < 12; i++)
-        if (sky[i].m_fSunAltitudeAngle * ENV_DEG < alt)
+        if (sky[i + 1].m_fSunAltitudeAngle * ENV_DEG < alt)    // P4b fix: the entry BELOW i (the original tests sky[i + 1])
             break;
     *lo = i;
     *hi = i + 1;
     float a = sky[*lo].m_fSunAltitudeAngle * ENV_DEG;
-    *t = (a - alt) / (a - sky[i + 1].m_fSunAltitudeAngle * ENV_DEG);
+    *t = (a - alt) / (a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG);      // P4b: re-read through hi, as the original
 }
 
 // FUNCTION: ENVSIM 0x100084a0
@@ -1364,7 +1368,7 @@ bool SEnvMgr::UpdateTime(float dt)
         if (fabs(lon - m_fLongitude) > 0.0001745329f || fabs(lat - m_fLatitude) > 0.0001745329f)
             update = true;
     }
-    if (m_fLastUpdate + m_fUpdateTime < m_fTime || update) {
+    if (m_fLastUpdate + m_fUpdateTime <= m_fTime || update) {      // P4b fix: <= (the original updates on equality too)
         update = true;
         while (m_fLastUpdate <= m_fTime)
             m_fLastUpdate += m_fUpdateTime;
@@ -1372,10 +1376,10 @@ bool SEnvMgr::UpdateTime(float dt)
         if (m_fSunAltitude > 0.0f)
             m_fSunAltitude = m_fSunAltitudeAngleScale * m_fSunAltitude;
         float alt = -(m_fMaxUnderwaterSunLightAngle * 0.017453292f);
-        if (alt <= m_fSunAltitude)
+        if (!(alt > m_fSunAltitude))    // P4b: a NaN takes the sun altitude, as the original
             alt = m_fSunAltitude;
         SphericalToCartesian(m_fSunAzimuth, alt, m_fSunRadius, m_vSunPos);
-        MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth);
+        MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, _unk_0xb4);
         SphericalToCartesian(m_fMoonAzimuth, m_fMoonAltitude, m_fMoonRadius, m_vMoonPos);
         m_fDayFraction = (float)DayFraction(&m_date);
     }
@@ -1533,20 +1537,21 @@ void SEnvMgr::UpdateWaves(float dt)
     ENV_AT(float, m_pRoot, 0x370) = WaveLerp(m_waves[lo].m_vScale[1], m_waves[hi].m_vScale[1], t);
     ENV_AT(float, m_pRoot, 0x374) = WaveLerp(m_waves[lo].m_vScale[2], m_waves[hi].m_vScale[2], t);
     ENV_AT(float, m_pRoot, 0x388) = WaveLerp(m_waves[lo].m_vScale[3], m_waves[hi].m_vScale[3], t);
-    float bu = (float)floor(WaveLerp(m_waves[lo].m_vBumpScale[0], m_waves[hi].m_vBumpScale[0], t) + 0.5f);
-    float bv = (float)floor(WaveLerp(m_waves[lo].m_vBumpScale[1], m_waves[hi].m_vBumpScale[1], t) + 0.5f);
+    float lu = WaveLerp(m_waves[lo].m_vBumpScale[0], m_waves[hi].m_vBumpScale[0], t);
+    float lv = WaveLerp(m_waves[lo].m_vBumpScale[1], m_waves[hi].m_vBumpScale[1], t);     // P4b: both before the floors (lv is kept as a float across the call, as the original)
+    float bu = (float)floor(lu + 0.5f); float bv = (float)floor(lv + 0.5f);
     sRuntimeInstance *root = m_pRoot;
     float d = bu - ENV_AT(float, root, 0x37C);
-    if (fabs(d) >= dt * 0.1f) {
+    if (!(fabs(d) < dt * 0.1f)) {       // P4b: NaN tests as the original
         int s = -1;
-        if (d >= 0.0f)
+        if (!(d < 0.0f))
             s = 1;
         bu = (float)s * dt * 0.1f + ENV_AT(float, root, 0x37C);
     }
     d = bv - ENV_AT(float, root, 0x380);
-    if (fabs(d) >= dt * 0.1f) {
+    if (!(fabs(d) < dt * 0.1f)) {
         int s = -1;
-        if (d >= 0.0f)
+        if (!(d < 0.0f))
             s = 1;
         bv = (float)s * dt * 0.1f + ENV_AT(float, root, 0x380);
     }
@@ -1558,7 +1563,7 @@ void SEnvMgr::UpdateWaves(float dt)
     ENV_AT(float, m_pRoot, 0x3DC) = WaveLerp(m_waves[lo].m_fLargeWavesCoef, m_waves[hi].m_fLargeWavesCoef, t);
     if (fabs(harm - ENV_AT(float, m_pRoot, 0x3D8)) > 0.1f) {
         ENV_AT(float, m_pRoot, 0x3D8) = harm;
-        ENV_AT(IEnvWaveSurface *, m_pRoot, 0x35C)->Rebuild();
+        ENV_AT(IEnvWaveSurface, m_pRoot, 0x35C).Rebuild();     // P4b fix: the wave surface is EMBEDDED at +0x35C (the original passes &root[0x35C]), not a pointer
     }
     ENV_AT(float, m_pRoot, 0x3F4) = WaveLerp(m_waves[lo].m_fSeaSpeed, m_waves[hi].m_fSeaSpeed, t);
     ENV_AT(float, m_pRoot, 0x3BC) = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t);
@@ -1632,7 +1637,7 @@ void SEnvMgr::FillWeatherMsg(double x, double z, unsigned int seed)
 // `year` is the position in the year from the game date (0 = 1 January, 1 = about 2 July, mirrored
 // after it, flipped in the southern hemisphere: 0 = midwinter, 1 = midsummer).  m_fSeason is 0
 // at the solstices and 1 at the equinoxes; its level (0..2) and the half of the year pick the cloud
-// type, the level is the precipitation; weather periods last max(0.1, 1 - year) * 96 hours (96 in
+// type, the level is the precipitation; weather periods last max(0.1, 1 - w) * 96 hours (w = year weighted by latitude, below; 96 in
 // midwinter, 9.6 in midsummer), and the minimum wind is 0.45 m/s (7.5 m/s beyond 60 degrees latitude), the maximum
 // 15 m/s.  Within 20 degrees of the equator the season matters less.  z is in scene units (10 m:
 // z * 8.3333e-5 = degrees).
@@ -1646,17 +1651,16 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     float year = (float)fabs((float)(ENV_AT(unsigned short, root, 0x82E) - 1) * 30.5f + ENV_AT(unsigned short, root, 0x832) - 1.0f) * 0.0054644807f;
     if (year > 1.0f)
         year = 2.0f - year;
-    if (z < 0.0)
-        year = 1.0f - year;
-    float d = (float)fabs(year - 0.5f);
+    float yr = z < 0.0 ? 1.0f - year : year;     // P4b: the flipped year (53-bit exception: the original flips the stored float, P4.md)
+    float d = (float)fabs(yr - 0.5f);
     float s = 1.0f - (d + d);
     m_fSeason = s;
     double lat = z * 8.3333e-05;
-    double w = year;
-    if (fabs(lat) < 20.0) {
-        double k = fabs(lat) * 0.05;
-        w = year * k + (1.0 - k);
-    }
+    double w = yr;
+    double alat = fabs(lat);
+    if (alat < 20.0) {
+        double k = alat * 0.05;
+        w = w * k + (1.0 - k); }
     int level;
     if (s < 0.33f)
         level = 0;
@@ -1664,7 +1668,7 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
         level = 1;
     else
         level = 2;
-    int half = year < 0.5f ? 1 : 2;
+    int half = yr < 0.5f ? 1 : 2;
     int clouds;
     if (level == 0)
         clouds = half != 1;
@@ -1678,8 +1682,8 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     ENV_MISSION(m_nFogVar) = 2;
     ENV_MISSION(m_nClouds) = clouds;
     ENV_MISSION(m_nPrecipitation) = level;
-    double h = 1.0f - year;
-    if (h <= 0.1)
+    double h = 1.0f - w;        // P4b fix: the latitude-weighted w (was year), as the original
+    if (!(h > 0.1))             // P4b: a NaN clamps too (the original's test)
         h = 0.1;
     h *= 96.0;
     if (h < 5.0)
@@ -2095,9 +2099,9 @@ void SEnvMgr::Update()
     }
     Flash *flash = m_pFlash;
     if (flash && !flash->m_bDebug) {
-        if (m_f3d8 > 0.5 && w >= 2.0f)
-            flash->m_bActive = true;
-        else if (flash->m_bActive)
+        if (m_f3d8 > 0.5) {         // P4b: a rainy weather below 2 clears the flag without testing it, as the original
+            if (w >= 2.0f) flash->m_bActive = true; else flash->m_bActive = false;
+        } else if (flash->m_bActive)
             flash->m_bActive = false;
     }
     if (m_pAmbientLight && m_pColors) {
@@ -2267,7 +2271,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_fSunHaloReflectionStartFade *= 0.017453292f;
     m_fSunHaloReflectionFade *= 0.017453292f;
     float l = m_fLightOverHorizon * 0.01f;
-    if (!(1.0f < l) && !(0.0f <= l))
+    if (!(1.0f < l) && 0.0f > l)        // P4b: a NaN is kept, as the original
         l = 0.0f;
     else if (1.0f < l)
         l = 1.0f;
@@ -2304,7 +2308,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     if (alt < min)
         alt = min;
     SphericalToCartesian(m_fSunAzimuth, alt, m_fSunRadius, m_vSunPos);
-    MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth);
+    MoonHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fMoonAltitude, &m_fMoonAzimuth, _unk_0xb4);
     SphericalToCartesian(m_fMoonAzimuth, m_fMoonAltitude, m_fMoonRadius, m_vMoonPos);
     m_fDayFraction = (float)DayFraction(&m_date);
     for (sObject *c = obj->child; c; c = c->sibling) {
@@ -2429,7 +2433,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_bNetWeather = false;
     m_bNetTime = false;
     m_bNetDateTime = false;
-    m_bMaster = MsgNet::GetDefaultIDManager()->vf18() || !GetMultiplayerMaster()->GetMode();
+    m_bMaster = (unsigned char)MsgNet::GetDefaultIDManager()->vf18() || !GetMultiplayerMaster()->GetMode();     // P4b fix: vf18 is CIDManager::IsServer (bool): only al is defined (IMessageNet.h declares int)
     m_dShipsX = 1e+38;
     m_dShipsZ = 1e+38;
     m_bMPMode3 = false;
@@ -2591,9 +2595,8 @@ void SEnvMgr::Animate(float dt)
                     m_fog.m_nTarget = 2;
                 int fmin, fmax;
                 GetFogRange(m_nCloudsType, &fmin, &fmax);
-                if (m_fog.m_nTarget < fmin)
-                    m_fog.m_nTarget = fmin;
-                if (m_fog.m_nTarget > fmax)
+                m_fog.m_nTarget = m_fog.m_nTarget > fmin ? m_fog.m_nTarget : fmin;     // P4b: stored unconditionally, as the original
+                if (m_fog.m_nTarget >= fmax)
                     m_fog.m_nTarget = fmax;
                 if (m_nPrecipitation)
                     m_fog.m_nTarget = 3;
@@ -2677,10 +2680,10 @@ void SEnvMgr::Animate(float dt)
         m_fEndWindSpeed = m_fEndWindSpeed < 6.0f ? m_fEndWindSpeed : 6.0f;
     if (fabs(m_fEndWindHeading - m_fStartWindHeading) > dt * m_fWindHeadingChangeSpeed || changed) {
         float s = m_fEndWindHeading > m_fStartWindHeading ? 1.0f : -1.0f;
-        float d = m_fEndWindHeading - m_fStartWindHeading;
+        float d = -(m_fStartWindHeading - m_fEndWindHeading);     // P4b: computed afresh, unrounded (== end - start exactly), as the original
         if (d > 180.0f || d < -180.0f)
             s *= -1.0f;
-        float h = s * m_fWindHeadingChangeSpeed * dt + m_fStartWindHeading;
+        float h = s * m_fWindHeadingChangeSpeed; h = h * dt + m_fStartWindHeading;      // P4b: (s * speed) * dt, the original's order
         h -= (float)(int)(h * 0.0027777778f) * 360.0f;
         m_fStartWindHeading = h;
         if (h < 0.0f)
@@ -2725,7 +2728,7 @@ void EnvSim::Action(float dt)
         if (!obj)
             return;
         if (!obj->geometry)
-            obj->geometry = new sGeometry(0);
+            ((sObject *)target)->geometry = new sGeometry(0);     // P4b: target re-read after the allocation, as the original
         m_mgr.Init((sObject *)target, 0x4B0, 0x128A4AA, 0, 0);
         m_mgr.m_pOwner = this;
         m_mgr.Update();

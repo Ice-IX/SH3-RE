@@ -141,6 +141,7 @@ public:
     int m_n84;                              // +0x84
 
     CSimAIShipNet(CSimController *ctl) : CSimAIFightNet(ctl) { m_n84 = 0; }
+    virtual void Refresh() { m_n84 = 0; }                                  // 16 (0x1002d580; P10: the original's override)
     virtual unsigned int GetClassID() { return SIMAISHIPNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMAISHIPNET_CLASSID || CSimAIFightNet::IsKindOf(id); }
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10025400

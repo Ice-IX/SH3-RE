@@ -596,3 +596,12 @@ end-based record pointer `s = (float *)m_Saved + 6`; `LodSetVec`.
 Next levers: the memcpy count-copy register (eax vs edx; SensorData copy ctor block 2, RadarView copy ctor, the Particles copy ctors) is the
 same open case in three places, worth one focused study; BumpMap list ctor (the `true` constant materialised early in cl); EnvData list
 ctor (the early zero register); GenSpeedControl's term order (look for what orders the three re-read products: CSE numbering?).
+
+## Phase B P5 (2026-11-21): functional review
+
+All 40 DIFF functions and the STUB `Lod::BeforeRender` reviewed for behaviour: 3 more MATCH (GenSpeedControl::Action:
+the term order above is a two-term temporary; Focusable3DObjClass ctor; the CSensorData runtime-class ctor), the 37 others
+FUNC-EQ (`tools/data/func_eq/sh3controllers.json`), Lod::BeforeRender reconstructed. Ten functions behaved differently
+and were fixed (MeshAnimation's controller list, MoveCannon's message handling, WatchMan's target release, WaterReflection's
+first pass, SearchLightEffect's spot coordinate, ...). Details, the evidence runs (`experiments/p5/cases.sh`) and the
+x87 devices: [docs/dll-rebuild/P5.md](../../docs/dll-rebuild/P5.md).

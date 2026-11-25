@@ -212,7 +212,7 @@ bool wpn_Hedgehog::vf26()
         o[1] = SimHedgeClone((sObject *)m_nAC, (sObject *)target);
         float zoff = ((i >> 1) - 2.5f) * 0.03f;
         float xoff = ((i & 1) + 0.5f) * 0.03f;
-        float elev = 0.78539819f;
+        float elev = 0.785398126f;          // P9: 0x3f490fda, the original's 45 deg (0.78539819f gave 0x3f490fdb)
         float az = (i + 0.5f) * 0.26179937f;
         float y = (float)sin(az) * m_fBC * 0.5f;
         float x = ((float)cos(az) - 1.0f) * m_fBC * 0.5f + m_fB8;

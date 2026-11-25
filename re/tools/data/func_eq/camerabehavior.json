@@ -2,49 +2,49 @@
  "10001730": {
   "evidence": [
    "review 2026-11-21 P2: the same switch (one jump table over 0xCE48E004..0xCE48E02B) and the same case bodies; the four input cases load sInput::Input / the key through eax / edx the other way round (register choice; ours is 4 bytes shorter at the same instructions). Evidence: cb_axismsg.py, every case value plus 5 values outside the cases, p1 0 / float, running 0 / 1, the tested key 0.0 / 1.0 (sInput::Input array at +0x404), 53- and 24-bit, this' vftable hand-made (real pops): 208 runs equal, 10 of 10 jcc both ways.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_axismsg.py, hand-made inputs, x87 0x027f/0x007f): 208 runs, 416 cases, 416 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_axismsg.py, hand-made inputs, x87 0x027f/0x007f): 208 runs, 416 cases, 416 equal, 0 different"
   ],
   "symbol": "?Message@CAxisRotation@@UAEHHII@Z"
  },
  "10005880": {
   "evidence": [
    "review 2026-11-21 P2: same calls in the same order with the same arguments (IsKindOf(9) walk up the parents, new CCameraTarget(p) + EngAlloc(14) 'CameraTarget#' name, visible = false, refcount++, MoveToLastChild (noinline), FindSubObjectByID, new CFollowPath + Assign, the m_szStart strcpy, Reset, m_bInit = false, Action(0), UpdateMatrix(1), new CFollowPathMsgMonitor + Assign, GetFirstBezierWP / GetWaitTime); only the strcpy destination arithmetic (lea edx,[edi+0x44]; sub vs mov/sub/add 0x44) and register choice differ. The CCameraTarget vftable (orig 0x1000da48, ours 0x1000da30) compared slot by slot: ??_G (MATCH) + 16 identical Kernel imports. Generic emucheck runs showed two harness artefacts: the unnamed vftable stored (fixed with --name) and a NULL generated vftable whose call lands in generated code at address 0 (registers differ there). Evidence: build/p2 cb_followpath.py, hand-made CFollowPath / target / found FollowPath objects (m_pTarget set / NULL, m_szTarget empty / 'WP1', found / not found, EngAlloc NULL, GetFirstBezierWP NULL, target NULL, a 2-object parent chain with IsKindOf false, m_pRoot set / NULL), 36 variants x 2 precisions x 3 cases, reads compared: all equal, 13 of 13 jcc both ways.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_followpath.py, hand-made inputs, x87 0x027f/0x007f): 72 runs, 216 cases, 216 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_followpath.py, hand-made inputs, x87 0x027f/0x007f): 72 runs, 216 cases, 216 equal, 0 different"
   ],
   "symbol": "?Initialize@CFollowPath@@QAEXXZ"
  },
  "100072b0": {
   "evidence": [
    "review 2026-11-21 P2: FIXED (P2): the rotation scale was written 'd[1] *= r; d[0] *= r; d[2] *= r' (a FITTED order for the x87 block); the original multiplies d[0] by r still in st(0) and d[1], d[2] by the stored float, so ours differed by 1 ulp in m_vAngles / the SetRotation arguments at 53-bit precision (14 of 60 cases). Now 'd[0] *= r; d[1] *= r; d[2] *= r' (natural order, the original's rounding; a few extra x87 moves). emucheck (reads compared, --pair-statics, import pops from our DLL builds) at 53- and 24-bit: 2 x 100 generic cases plus 5 variants x 2 precisions x 40 cases (GetTimeCompr returning its argument: the time-compression divide; Normalize returning 0; FindInterface returning 0: no height limiter; all three), all equal; 13 of 14 jcc both ways.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_freemove.py, hand-made inputs, x87 0x027f/0x007f): 10 runs, 400 cases, 400 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_freemove.py, hand-made inputs, x87 0x027f/0x007f): 10 runs, 400 cases, 400 equal, 0 different"
   ],
   "symbol": "?Action@CFreeMove@@UAEXM@Z"
  },
  "10009150": {
   "evidence": [
    "review 2026-11-21 P2: straight-line code (no branches): the same loads and stores; the original stores +0x94 below 'fld [+0x74]' (one store placement, scheduling). emucheck at 53- and 24-bit, 2 x 100 cases (reads compared, --pair-statics): all equal.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_small.py, hand-made inputs, x87 0x027f/0x007f): 2 runs, 200 cases, 200 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_small.py, hand-made inputs, x87 0x027f/0x007f): 2 runs, 200 cases, 200 equal, 0 different"
   ],
   "symbol": "?Init@CRestrictedRotation@@QAEXXZ"
  },
  "1000a030": {
   "evidence": [
    "review 2026-11-21 P2: FIXED (P2): the original multiplies v[0] by the scale still in st(0) (fst [s]; fmul st(2)) and v[1], v[2] by the stored float; ours used the stored float for all three (a 1-ulp difference of m_vForce[0] at 53-bit precision, in 2-6 of 20 cases). Source now 'float k = s * FastInvSqrt(...); v[i] *= k' (the original's register use; only slot choices differ). emucheck at 53- and 24-bit, data[0xB] = 0, 5000, 10000, 20000, 6.5e5, 7e5 (the 7.0 clamp), 2e6, inf, NaN, -3e5, VectorInverseTransform stand-in (--code), 20 runs x 20 cases: all equal; the one one-sided jcc is the s != 0 test, dead (s >= 0.1 once data[0xB] > 10000).",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_onexpl.py, hand-made inputs, x87 0x027f/0x007f): 20 runs, 400 cases, 400 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_onexpl.py, hand-made inputs, x87 0x027f/0x007f): 20 runs, 400 cases, 400 equal, 0 different"
   ],
   "symbol": "?OnExplosion@CMechShocksPendulum@@UAE_NPAM@Z"
  },
  "1000aa90": {
   "evidence": [
    "review 2026-11-21 P2: the same dt == 0 / dt > 0.03 halving (recursion turned into a loop by cl on both sides) and the same vector integration; one fadd has its operands swapped (x + y vs y + x of the last SprAdd x term: commutative, the same rounding). emucheck at 53- and 24-bit with dt in [0, 0.05), [0.05, 2) (the halving loop), 0, negative and generic: 10 runs x 40 cases equal; the one one-sided jcc is the loop's dt*0.5 == 0 recheck (unreachable for dt > 0.03 short of underflow).",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_small.py, hand-made inputs, x87 0x027f/0x007f): 10 runs, 400 cases, 400 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_small.py, hand-made inputs, x87 0x027f/0x007f): 10 runs, 400 cases, 400 equal, 0 different"
   ],
   "symbol": "?Action@CSpring@@UAEXM@Z"
  },
  "1000aeb0": {
   "evidence": [
    "review 2026-11-21 P2: new CRotSpring(list) with the CSpring(list) part inlined: the same EngAlloc size/args, the same sController ctor call, vftable and member stores; ours places the vel zero stores before the constants (store order only). emucheck at 53- and 24-bit with EngAlloc returning memory and NULL (both arms), 4 runs x 40 cases equal.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_small.py, hand-made inputs, x87 0x027f/0x007f): 4 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cb_small.py, hand-made inputs, x87 0x027f/0x007f): 4 runs, 160 cases, 160 equal, 0 different"
   ],
   "symbol": "?CreateInstance@CRuntimeRotSpring@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
  }

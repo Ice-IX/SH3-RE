@@ -1,0 +1,22 @@
+{
+ "10001fbd": {
+  "symbol": "?Action@FacialExpression@@UAEXM@Z",
+  "evidence": [
+   "review 2026-11-21 P1: fixed 2026-11-21 (P1): the blink restart tested !(time < times[1]) where the original restarts when time < times[1] (jp vs jnp after fcomp; found by emulation); after the fix only the zero register (edi vs ebp) and loop-index scaling differ; same calls and stores (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 62 runs (x87 53-bit and 24-bit precision), 124 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ },
+ "10002566": {
+  "symbol": "??1_Node@?$_Tree_nod@V?$_Tmap_traits@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVCPhrase@@U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVCPhrase@@@std@@@2@$0A@@std@@@std@@QAE@XZ",
+  "evidence": [
+   "review 2026-11-21 P1: report mis-binding. The annotation at 0x10002566 is logic_error::what (source comment); sh3match bound it to _Tree_nod::_Node::~_Node, whose add ecx, 0xc; jmp [__imp_~basic_string] has the same shape (reloc_errors: ~basic_string vs c_str). Our ?what@logic_error@std@@UBEPBDXZ (0x10002541 in build p1) is add ecx, 0xc; jmp [__imp_basic_string::c_str], the original instructions at 0x10002566 (docs/dll-rebuild/P1.md)"
+  ]
+ },
+ "100033fe": {
+  "symbol": "?Action@LipsSync@@UAEXM@Z",
+  "evidence": [
+   "review 2026-11-21 P1: frame and i in a register vs its stack home; same calls and stores (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
+   "emucheck 2026-11-21..23 P1: 158 runs (x87 53-bit and 24-bit precision), 316 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+  ]
+ }
+}

@@ -57,8 +57,8 @@ short CGameClient::OpenSockets()
     return 0;
 }
 
-// STUB (99%: the original compares `cmp eax, edi` (the sent count first) in the sete/dec tail; `n != Send()` gives the tail with the operands swapped, `Send() != n` the sbb form).
-// STUB: MULTIPLAYER 0x10035780
+// FUNC-EQ, P12 (99%: the original compares `cmp eax, edi` (the sent count first) in the sete/dec tail; `n != Send()` gives the tail with the operands swapped, `Send() != n` the sbb form).
+// FUNCTION: MULTIPLAYER 0x10035780
 short CGameClient::Send(CStaticMessage *msg)
 {
     int n;
@@ -611,8 +611,8 @@ short CGameClient::Close()
     return 0;
 }
 
-// STUB (57%: the address local's destructor calls and the shared failure tails).
-// STUB: MULTIPLAYER 0x100368f0
+// (was STUB at 57%: the address local's destructor calls and the shared failure tails; MATCH since)
+// FUNCTION: MULTIPLAYER 0x100368f0
 short CGameClient::Connect(char *name, const char *addr, unsigned short port, char *key, bool flag, char *game)
 {
     Reset();
@@ -953,7 +953,7 @@ short CGameClient::OnRegister(CStaticMessage *msg)
     if (p) {
         p->Reset();
         p->m_nId = m_nId;
-        p->SetName(name);
+        ((CGSItemBase *)p)->SetName(name);   // the item base's (ClientPlayer : CGSItemBase, GSItem.h)
         p->m_bReady = m_bInternal;
     }
     if (m_pCallback)
@@ -973,7 +973,7 @@ short CGameClient::OnNewPlayer(CStaticMessage *msg)
     if (p) {
         p->Reset();
         p->m_nId = id;
-        p->SetName(name);
+        ((CGSItemBase *)p)->SetName(name);
         p->m_bReady = flag;
     }
     if (m_pCallback)

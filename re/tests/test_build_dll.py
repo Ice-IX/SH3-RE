@@ -6,8 +6,8 @@ check_dll.py's generic rules (docs/dll-rebuild/DLL_OVERVIEW.md "Build tooling"):
   * build_dll.py drawlib into a private scratch directory (Kernel.dll is built first as its dependency,
     OUT\\deps\\kernel): exit 0, 0 unresolved, check_dll PASS;
   * negative check on a modified copy of OUR DrawLib.dll: a swapped vftable slot fails;
-  * build_dll.py sound exits 3 and prints the recipe's missing list and the trial link's undefined names
-    (no blob is linked; no image is left behind).
+  * build_dll.py sound (P11) builds from the game TUs, the mpglib / wave reader sources and the verified
+    public libvorbis / libogg sources and passes check_dll (without the third-party sources: a clear error).
 
 Run: python -m pytest re/tests/test_build_dll.py
 Environment: RELINK_TMP / RELINK_KEEP (scratch directories, relinktmp.py); SH3_TOOLS etc. via toolpaths.py.
@@ -55,8 +55,6 @@ class Recipes(unittest.TestCase):
                     if not f.lower().endswith('.cpp') or f in LEFT_OUT.get(k, ()):
                         continue
                     p = os.path.normcase(os.path.normpath(os.path.join(root, f)))
-                    if k == 'multiplayer' and 'gameservicesdk' in p:
-                        continue    # the SDK's own two TUs: part of the missing SDK (recipe `missing`)
                     self.assertIn(p, listed, '%s: %s is not in the recipe' % (k, p))
 
     def test_dependency_order(self):
@@ -75,8 +73,50 @@ class Recipes(unittest.TestCase):
                 self.assertIsNotNone(check_dll.reference_data(r['image']), '%s: no data/dll_check file' % k)
 
     def test_not_buildable_have_reasons(self):
-        for k in ('sound', 'multiplayer', 'intro'):
-            self.assertTrue(dll_recipes.RECIPES[k].get('missing'), k)
+        # Intro.dll builds from source since P13, Multiplayer.act (graceful ubi.com stub, Q10 c) since P12,
+        # Sound.act (public libvorbis / libogg sources, Q10 b) since P11: a recipe still marked `missing`
+        # must say why
+        for k, r in dll_recipes.RECIPES.items():
+            if 'missing' in r:
+                self.assertTrue(r['missing'], k)
+        self.assertFalse(dll_recipes.RECIPES['sound'].get('missing'))
+
+    def test_sound_third_party_manifest(self):
+        # Sound.act's tp: libraries name packages of the manifest, and the manifest's sources exist there
+        import third_party
+        m = third_party.manifest()
+        for tok in dll_recipes.RECIPES['sound']['libs']:
+            if tok.startswith('tp:'):
+                lib = m['libs'][tok[3:]]
+                self.assertIn(lib['package'], m['packages'])
+                for src in lib['sources']:
+                    self.assertIn(src, m['packages'][lib['package']]['files'])
+        # Sound's build.json includes LAME's mpglib excerpts (tp:lame-3.96.1/derived): each derived file is a
+        # line range of a hashed file of its package; extracted, every one has its SHA-256
+        import sh3match
+        cfg = sh3match.find_build_json(os.path.join(dll_recipes.RECIPES['sound']['project'], 'Sound.cpp'))[1]
+        self.assertIn('tp:lame-3.96.1/derived', cfg['includes'])
+        der = m['packages']['lame-3.96.1']['derived']
+        self.assertEqual(der['dir'], 'derived')
+        for rel, spec in der['files'].items():
+            self.assertIn(spec['from'], m['packages']['lame-3.96.1']['files'])
+            self.assertTrue(all(1 <= a <= b for a, b in spec['lines']), rel)
+
+    def test_third_party_derive(self):
+        # derive() writes the line ranges unchanged; verify() then accepts them (needs the LAME archive's
+        # extracted tree, skipped without it)
+        import third_party
+        if not os.path.isdir(third_party.package_dir('lame-3.96.1')):
+            self.skipTest('LAME 3.96.1 not extracted')
+        tmp = relinktmp.mkdtemp('tp_derive_')
+        try:
+            src = third_party.package_dir('lame-3.96.1')
+            dst = os.path.join(tmp, 'lame-3.96.1', 'lame-3.96.1')
+            shutil.copytree(src, dst)
+            third_party.derive('lame-3.96.1', tmp)
+            self.assertEqual(third_party.verify(['lame-3.96.1'], tmp), [])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 @unittest.skipUnless(os.path.exists(LINK) and os.path.exists(dll_recipes.RECIPES['drawlib']['original']),
@@ -146,13 +186,20 @@ class BuildDrawLib(unittest.TestCase):
         res = check_dll.check(dll_recipes.RECIPES['drawlib']['original'], bad, image='drawlib')
         self.assertTrue(any(f.startswith('vftable ') for f in res['failures']), res['failures'])
 
-    def test_not_buildable_lists_what_is_missing(self):
+    def test_sound_builds_with_third_party(self):
+        # Sound.act from source (P11): the game TUs, Wave.c, mpglib and the verified public libvorbis /
+        # libogg release sources and LAME 3.96.1's mpglib excerpts (third_party.py); without those sources the
+        # build stops with a clear error
+        import third_party
         out = self.sound.stdout + self.sound.stderr
-        self.assertEqual(self.sound.returncode, 3, out[-3000:])
-        self.assertIn('NOT BUILDABLE FROM SOURCE YET', out)
-        self.assertIn('ov_open_callbacks', out)       # a vorbisfile entry point SoundFile.cpp calls
-        self.assertFalse(os.path.exists(os.path.join(self.out, 'sound', 'Sound.act')))
-        self.assertFalse(os.path.exists(os.path.join(self.out, 'sound', 'trial', 'Sound.act')))
+        if third_party.verify(['libogg-1.0', 'libvorbis-1.0', 'lame-3.96.1']):
+            self.assertNotEqual(self.sound.returncode, 0, out[-3000:])
+            self.assertIn('third_party.py extract', out)
+            return
+        self.assertEqual(self.sound.returncode, 0, out[-3000:])
+        self.assertIn('link rc 0, 0 unresolved', out)
+        res = json.load(open(os.path.join(self.out, 'sound', 'check.json')))
+        self.assertEqual(res['failures'], [])
 
 
 if __name__ == '__main__':

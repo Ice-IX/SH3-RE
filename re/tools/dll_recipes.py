@@ -32,6 +32,9 @@ Keys:
                            Lib or the DirectX 9.0a SDK's Lib directory
                bink        binkw32.lib from RAD's binkw32.dll export names (third-party DLL read as data,
                            mt_implib.py without hint patching)
+               tp:NAME     a static library compiled from public third-party release sources, verified by
+                           SHA-256 against re/tools/data/third_party.json (third_party.py; Sound.act's
+                           libvorbis / libogg, Q10 b)
                an absolute path
   flags      extra link flags (after /DLL /LTCG? /OPT:REF /BASE)
   def_name   link a .def that only names the module (LIBRARY "<dll>"), as the layouts do for the .act
@@ -273,29 +276,33 @@ RECIPES = {
                           'SimNetEx', 'SimMessages', 'SimNet', 'SimLabel', 'Extensible', 'Funnel', 'Sensor',
                           'SimUnit')]),
 
-    # ------------------------------------------------------------------ not buildable from source yet
+    # ------------------------------------------------------------------ Sound.act (P11, Q10 b)
+    # The game TUs, then the wave reader (Wave.c) and the mpglib port (mpglib\, both game-compiled code in
+    # the original: 0x10008ef0-0x1000e804), then libvorbis 1.0 + vorbisfile (tp:sound_vorbis, where the
+    # original's VC6 library sat) and libogg 1.0 (tp:sound_ogg), compiled from the verified public release
+    # sources (third_party.py; docs/dll-rebuild/P11.md).  mpglib's dct64.cpp / layer2.cpp / layer3.cpp include
+    # LAME 3.96.1's tables and DCTs (LGPL) from the third-party folder (Sound\build.json's tp: include).
+    # There is no EAX library: the EAX property sets are Sound.cpp's.
     'sound': _recipe('sound', 'Sound.act', 'Sound',
                      ['Mp3Stream.cpp', 'Playlist.cpp', 'SdPlaylist.cpp', 'SMicrophone.cpp', 'Sound.cpp',
                       'SoundFile.cpp', 'SoundList.cpp', 'SoundMgr.cpp', 'SSource.cpp', 'SysMain.cpp',
-                      'Placeholder.cpp'],
+                      'Wave.c'] +
+                     [os.path.join('mpglib', t) for t in ('common.cpp', 'dct64.cpp',
+                                                          'decode.cpp', 'interface.cpp',
+                                                          'layer2.cpp', 'layer3.cpp', 'tabinit.cpp')] +
+                     ['Placeholder.cpp'],
                      ['dll:Kernel.dll', 'dx:dsound.lib', 'psdk:WinMM.Lib', 'dll:property.dll', 'vc71:kernel32.lib',
-                      'psdk:User32.Lib', 'psdk:Ole32.Lib', 'dll:Utils.dll'] + CRT + ['psdk:Uuid.Lib'],
-                     'sound_src', def_name=True,
-                     missing=[
-                         'third-party library code linked after the game TUs (sound_src.py SND_TAIL, '
-                         '0x10008ef0-0x1000e804 + data): the DirectX SDK sample wave reader (WaveOpenFile, mmio) '
-                         'and mpglib (decode_header, InitMP3, ExitMP3, the layer-3 decoder)',
-                         'its merged floating-point constant pool (SND_POOL, 0x100248f8-0x10024a38)',
-                         'the VC6-built Ogg Vorbis / vorbisfile code with the EAX glue (SND_VORBIS: ov_open_callbacks, '
-                         'ov_info, ov_pcm_total, ov_clear, ov_raw_seek, ov_read, ...)',
-                         'libogg (SND_OGG: bitwise.c)',
-                         'decision Q10 (b): build the matching public libogg / libvorbis release and mpglib from '
-                         'source with this toolchain; rewrite the EAX glue / wave reader if only glue',
-                     ]),
+                      'psdk:User32.Lib', 'psdk:Ole32.Lib', 'tp:sound_vorbis', 'dll:Utils.dll'] + CRT +
+                     ['tp:sound_ogg', 'psdk:Uuid.Lib'],
+                     'sound_src', def_name=True),
     'multiplayer': _recipe('multiplayer', 'Multiplayer.act', 'Multiplayer',
                            ['Client.cpp', 'FileTransfer.cpp', 'LobbyRemote.cpp', 'LobbyLan.cpp', 'Lobby.cpp',
                             'Master.cpp', 'NetworkMonitor.cpp', 'NetworkTester.cpp', 'SessionInfo.cpp', 'Replay.cpp',
-                            'Pages.cpp', 'PageNetSession.cpp', 'PageModes.cpp', 'StdAfx.cpp'] +
+                            'Pages.cpp', 'PageNetSession.cpp', 'PageModes.cpp', 'IcfFolds.cpp', 'StdAfx.cpp'] +
+                           # the ubi.com SDK (Q10 c, P12): its written configuration objects and the graceful
+                           # stand-in of the three SDK classes the game calls (docs/dll-rebuild/P12.md)
+                           [os.path.join('GameServiceSDK', t) for t in (
+                               'GSConfig.cpp', 'GSIniFile.cpp', 'GSLobbyStub.cpp', 'Placeholder.cpp')] +
                            [os.path.join('GameService', 'Source', t) for t in (
                                'GameClient.cpp', 'GSBitStream.cpp', 'GSLobbySettings.cpp', 'GameLobbyLan.cpp',
                                'GameLobbyRemote.cpp', 'GameServer.cpp', 'GSSocket.cpp', 'GSAddress.cpp',
@@ -307,19 +314,16 @@ RECIPES = {
                                'GSResult.cpp', 'ServerPlayer.cpp', 'GSSelect.cpp', 'GSNames.cpp', 'GSService.cpp')],
                            ['dll:Kernel.dll', 'psdk:WS2_32.Lib', 'dll:property.dll', 'psdk:WinInet.Lib',
                             'vc71:kernel32.lib', 'dll:MessageNet.dll', 'dll:FileManager.dll', 'dll:Utils.dll',
-                            'implib:msvcprt'] + CRT, 'multiplayer_src',
-                           missing=[
-                               'the ubi.com game-service SDK (multiplayer_src.py es_sdk: 0x100100e0-0x100355b8 with '
-                               'its .rdata/.data/.bss and the .CRT$XCU initializer; es_late 0x10046884-0x1004d6e0): '
-                               'third-party code without source (only GameServiceSDK/GSConfig.cpp, GSIniFile.cpp '
-                               'are written)',
-                               'the unwritten functions of the GameService\\Source library (multiplayer_src.py '
-                               'mpsrc_fill `ret` placeholders) and the 19 STUB annotations',
-                               'decision Q10 (c): the ubi.com online part becomes a graceful stub that keeps LAN play',
-                           ]),
-    'intro': _recipe('intro', 'Intro.dll', 'Intro', [], [], None,
-                     missing=['the whole DLL (~42 KB .text, one export PlayIntro, static CRT, ole32 video '
-                              'playback): not started, only Intro/Intro.h exists']),
+                            'implib:msvcprt'] + CRT, 'multiplayer_src'),
+    # static CRT (/MT: libcmt) and static ATL 7.1 (atls.lib: CAtlBaseModule, its initializer); the DirectShow
+    # GUIDs from the DirectX SDK's strmiids.lib (re/docs/intro.md, re/layouts/intro.py)
+    'intro': _recipe('intro', 'Intro.dll', 'Intro',
+                     [_pch('Intro.cpp', 'use', header='Windowless_pch.h'),
+                      _pch('Windowless_pch.cpp', 'create', header='Windowless_pch.h'),
+                      _pch('Windowless.cpp', 'use', header='Windowless_pch.h')],
+                     [os.path.join(DXSDK_LIB, 'strmiids.lib'), toolpaths.ATLS_LIB, 'vc7:libcmt.lib',
+                      'vc7:kernel32.lib', 'psdk:User32.Lib', 'psdk:Gdi32.Lib', 'psdk:Ole32.Lib',
+                      'vc7:oldnames.lib'], 'intro'),
 }
 
 

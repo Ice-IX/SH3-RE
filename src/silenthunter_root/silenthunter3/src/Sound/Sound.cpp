@@ -45,7 +45,7 @@ CSListener *g_pListener = 0;            // 0x10032550
 IEaxManager *g_pEaxManager = 0;         // 0x10032554
 static HWND s_hFound = 0;               // 0x10032558
 SoundList g_SoundList;                  // 0x10032560
-static const DWORD s_3DModes[2] = { DS3DMODE_NORMAL, DS3DMODE_HEADRELATIVE };   // 0x10027040
+static DWORD s_3DModes[2] = { DS3DMODE_DISABLE, DS3DMODE_NORMAL };   // 0x10027040 (.data {2, 0}; P11 fix)
 void InitWaveFormat(WAVEFORMATEX *wf, unsigned short channels, unsigned long rate, unsigned short bits);
 // EnumThreadWindows callback: takes the first window of the calling thread (the cooperative-level window)
 // FUNCTION: SOUND 0x10004340
@@ -163,7 +163,7 @@ void CSSource::Stop()
     if (b)
         b->Stop();
     if (g_SoundList.m_bDisabled)
-        g_SoundList.Pause(m_pEntry);
+        g_SoundList.Reset(m_pEntry);    // P11 fix: the original calls 0x10006b70 (Reset: not playing), not Pause
 }
 
 // FUNCTION: SOUND 0x10004670
@@ -570,12 +570,12 @@ CSSource::CSSource(bool b3D, char *file, bool bList, int fx, int eq, int prefill
         s->SetBuffer(m_nHalf);
     }
     m_pEntry = g_SoundList.Add(this, bList);
-    DWORD flags = fx ? DSBCAPS_CTRLFX | DSBCAPS_CTRLVOLUME | DSBCAPS_GLOBALFOCUS | DSBCAPS_GETCURRENTPOSITION2
-                     : DSBCAPS_CTRLVOLUME | DSBCAPS_GLOBALFOCUS | DSBCAPS_GETCURRENTPOSITION2;
+    DWORD flags = fx ? DSBCAPS_CTRLFX | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLFREQUENCY | DSBCAPS_GETCURRENTPOSITION2 // P11: the original's (0x100A0 / 0x102A0, | 0x60010 or 0x48)
+                     : DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLFREQUENCY | DSBCAPS_GETCURRENTPOSITION2;
     if (m_b3D)
         flags |= DSBCAPS_CTRL3D | DSBCAPS_MUTE3DATMAXDISTANCE | DSBCAPS_LOCDEFER;
     else
-        flags |= DSBCAPS_CTRLPAN | DSBCAPS_CTRLFREQUENCY;
+        flags |= DSBCAPS_LOCSOFTWARE | DSBCAPS_CTRLPAN;
     DSBUFFERDESC d;
     InitBufferDesc(&d, m_nSize, flags, (WAVEFORMATEX *)&m_pStream->m_wFormatTag, b3D ? DS3DALG_DEFAULT : GUID_NULL);
     if (!CreateBuffer(&d, 0)) {
@@ -636,7 +636,7 @@ CSListener::CSListener()
     m_pProps = 0;
     g_pPrimary->QueryInterface(IID_IDirectSound3DListener, (void **)&m_pListener);
 #line 159 // LAYOUT (snd3_pad)
-    m_pSource = new(__FILE__, __LINE__) CSSource(false, 0, false, 0, 0, 1); //@L159
+    m_pSource = new(__FILE__, __LINE__) CSSource(false, 0, true, 0, 0, 1); //@L159
     if (m_pSource) {
         WAVEFORMATEX wf;
         InitWaveFormat(&wf, 1, 22050, 16);

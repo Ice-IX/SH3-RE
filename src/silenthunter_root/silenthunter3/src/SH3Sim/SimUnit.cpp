@@ -147,8 +147,8 @@ __declspec(noinline) void CSimUnitBase::SetState(float *pos, SSimMat3 &rot, bool
 // FUNCTION: SH3SIM 0x100305b0
 float CSimUnitBase::GetEnergy()
 {
-    return 0.5f * (m_vW[0] * m_vL[0] + m_vV[0] * m_vP[0] + m_vV[1] * m_vP[1] + m_vV[2] * m_vP[2]
-                 + m_vW[1] * m_vL[1] + m_vW[2] * m_vL[2]);
+    return 0.5f * (((((m_vW[2] * m_vL[2] + m_vW[1] * m_vL[1]) + m_vV[2] * m_vP[2]) + m_vV[1] * m_vP[1])
+                 + m_vV[0] * m_vP[0]) + m_vW[0] * m_vL[0]);       // (P8: the original's summation order)
 }
 
 // Velocity of the body point at arm r (body frame): v + w x (R r).
@@ -216,9 +216,9 @@ void CSimUnitBase::ApplyImpulse(float *j, float *r)
     float t[3];
     float (&m)[3][3] = m_Frame.r.m;
     SimAdd(m_vP, j);
-    t[2] = m[2][2] * r[2] + m[2][0] * r[0] + m[2][1] * r[1];
-    t[0] = m[0][2] * r[2] + m[0][1] * r[1] + r[0] * m[0][0];
-    t[1] = m[1][2] * r[2] + m[1][0] * r[0] + m[1][1] * r[1];
+    t[2] = (m[2][2] * r[2] + m[2][0] * r[0]) + m[2][1] * r[1];     // (P8: the original's groupings)
+    t[0] = (m[0][2] * r[2] + m[0][1] * r[1]) + r[0] * m[0][0];
+    t[1] = (m[1][2] * r[2] + m[1][0] * r[0]) + m[1][1] * r[1];
     VectorialProduct(t, t, *(float (*)[3])j);
     SimAdd(m_vL, t);
 }
@@ -283,8 +283,13 @@ void CSimUnitBase::Update(float dt)
         SimAdd(m_vL, w);
         VectorInverseRotate(w, m, m_vL);
         float u[3];
-        SimScale(u, w, m_fMass);
-        SimMul(u, m_I, u);
+        {   // u = I^-1 (w m^-1), rows summed (z + y) + x as in the original (P8; SimMul's form sums differently here)
+            float u0 = w[0] * m_fMass, u1 = w[1] * m_fMass, u2 = w[2] * m_fMass;
+            float (&I)[3][3] = m_I.m;
+            u[0] = (u2 * I[0][2] + u1 * I[0][1]) + u0 * I[0][0];
+            u[1] = (u2 * I[1][2] + u1 * I[1][1]) + u0 * I[1][0];
+            u[2] = (u2 * I[2][2] + u1 * I[2][1]) + u0 * I[2][0];
+        }
         SimMul(m_vW, m_Frame.r, u);
         float r[3], c[3];
         r[0] = dt * m_vV[0];
@@ -322,9 +327,9 @@ void CSimUnitBase::ToTarget(bool refresh)
     obj->local.t[0] = m_Frame.t[0] * 0.1f;
     obj->local.t[1] = m_Frame.t[1] * 0.1f;
     obj->local.t[2] = m_Frame.t[2] * 0.1f;
-    float c = m[2][2] * m_vCenter[2] + m[2][0] * m_vCenter[0] + m[2][1] * m_vCenter[1];
-    float a = m[0][2] * m_vCenter[2] + m[0][1] * m_vCenter[1] + m_vCenter[0] * m[0][0];
-    float b = m[1][2] * m_vCenter[2] + m[1][0] * m_vCenter[0] + m[1][1] * m_vCenter[1];
+    float c = (m[2][2] * m_vCenter[2] + m[2][0] * m_vCenter[0]) + m[2][1] * m_vCenter[1];   // (P8: groupings)
+    float a = (m[0][2] * m_vCenter[2] + m[0][1] * m_vCenter[1]) + m_vCenter[0] * m[0][0];
+    float b = (m[1][2] * m_vCenter[2] + m[1][0] * m_vCenter[0]) + m[1][1] * m_vCenter[1];
     obj->local.t[0] -= a;
     obj->local.t[1] -= b;
     obj->local.t[2] -= c;
@@ -344,9 +349,9 @@ void CSimUnitBase::MoveTo(float *pos, int)
     obj->local.flag = true;
     SimRefresh(obj);
     float (&m)[3][3] = obj->local.m;
-    m_Frame.t[0] = m[0][2] * m_vCenter[2] + m[0][1] * m_vCenter[1] + m_vCenter[0] * m[0][0] + obj->local.t[0];
-    m_Frame.t[1] = m[1][0] * m_vCenter[0] + m[1][2] * m_vCenter[2] + m[1][1] * m_vCenter[1] + obj->local.t[1];
-    m_Frame.t[2] = m[2][0] * m_vCenter[0] + m[2][2] * m_vCenter[2] + m[2][1] * m_vCenter[1] + obj->local.t[2];
+    m_Frame.t[0] = ((m[0][2] * m_vCenter[2] + m[0][1] * m_vCenter[1]) + m_vCenter[0] * m[0][0]) + obj->local.t[0];
+    m_Frame.t[1] = ((m[1][0] * m_vCenter[0] + m[1][2] * m_vCenter[2]) + m[1][1] * m_vCenter[1]) + obj->local.t[1];
+    m_Frame.t[2] = ((m[2][0] * m_vCenter[0] + m[2][2] * m_vCenter[2]) + m[2][1] * m_vCenter[1]) + obj->local.t[2];
     m_Frame.t[0] *= 10.0f;
     m_Frame.t[1] *= 10.0f;
     m_Frame.t[2] *= 10.0f;

@@ -84,7 +84,7 @@ struct COggFile : public CSoundFile
     int   m_nBufSize;               // +0x2FC  requested size + 4 KB
     int   m_nBufUsed;               // +0x300  bytes in m_pBuf
     MemoryData m_mem;               // +0x304  the compressed file in memory
-    bool  m_bEnd;                   // +0x310  decoder reached the end
+    bool  m_bEnd; int m_n314;       // +0x310  decoder reached the end; +0x314 unused (FITTED: the original's object is 0x318 bytes)
 
     COggFile();
     virtual bool Open(char *file);

@@ -6,6 +6,7 @@ Environment variables (each optional; the defaults are this project's own machin
   SH3_ROOT    the repository root (src\, re\, build\)                       default E:\SH3
   SH3_UBI     the path the original build compiled from, the source tree's alias: __FILE__ strings of
               headers found next to their includer are absolute and start with it   default E:\ubi_projects
+  SH3_THIRD_PARTY      the extracted third-party sources (re/tools/third_party.py)   default <SH3_ROOT>\third_party
   SH3_VC71, SH3_PSDK   older single-tool overrides, still honoured (cc.py, relink.py, mkimplib.py)
 """
 import os
@@ -32,10 +33,18 @@ GWX = os.path.join(ROOT, 'GWX')
 _DEFAULT_TOOLS = r'E:\tools'
 
 
+def third_party_root():
+    """The extracted third-party packages (third_party.py): SH3_THIRD_PARTY, else <SH3_ROOT>\\third_party."""
+    return os.path.abspath(os.environ.get('SH3_THIRD_PARTY') or os.path.join(ROOT, 'third_party'))
+
+
 def tool_path(p):
     """A path a build.json names below the default tooling folder (E:/tools/...), moved below SH3_TOOLS.
     Unchanged when SH3_TOOLS is the default or the path lies elsewhere (so the command line, and with it
-    every object, stays what it was on the project machine)."""
+    every object, stays what it was on the project machine).  `tp:<package>/<folder>` is a folder below
+    the third-party root (third_party.py's derived files)."""
+    if p.startswith('tp:'):
+        return os.path.join(third_party_root(), p[3:].replace('/', os.sep))
     norm = p.replace('/', '\\')
     if TOOLS.rstrip('\\/').lower() == _DEFAULT_TOOLS.lower():
         return p

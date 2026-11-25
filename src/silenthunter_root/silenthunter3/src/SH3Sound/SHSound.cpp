@@ -227,10 +227,10 @@ void SHSound::Action(float dt)
     }
     if (!m_bFlag) {
         m_pMgr = (ISoundMgr *)sRuntimeClass::GetRuntimeClass("SoundMgr");
-        if (m_pMgr) {
+        if (m_pMgr)
             m_pMgr->Load("Data/Sound/SH3.sdl");
-            ApplyVolumes(true);
-        }
+        ApplyVolumes(true);     // called with no manager too, as in the original (it tests m_pMgr
+                                // itself: no effect then)
         sController *r = (sController *)sRuntimeClass::Create("Receiver", (sRuntimeInstance **)&m_Listener.controllers, 0, 0);
         if (r && &m_Listener)
             r->Assign(&m_Listener, 0, 0);

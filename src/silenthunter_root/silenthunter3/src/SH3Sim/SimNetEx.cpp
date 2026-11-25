@@ -283,7 +283,7 @@ __forceinline void SimSerPosD(CMsgStream *s, CSimController *ctl, float *v)
 // FUNCTION: SH3SIM 0x10024760
 void CSimAIFightNet::SerializeState(CMsgStream *s)
 {
-    CSimAIUnitNet::SerializeState(s);
+    CSimAIUnitNet:: SerializeState(s);  // (P10: the space keeps ltcgmatch from taking this call for a definition)
     cmdr_AIFight *f = (cmdr_AIFight *)m_pCtl;
     SimSerByte(s, (unsigned char *)&f->m_bDC);
     SimSerByte(s, (unsigned char *)&f->m_bDD);
@@ -329,14 +329,15 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
             SimPutInt(s, p->m_nA0);
             SimPutInt(s, p->m_nA4);
         }
-        unsigned int len = s->pos - start;
-        if (!s->error && start + 4 <= s->size) {
-            unsigned char *b = s->buffer + start;
-            b[0] = (unsigned char)(len >> 24);
-            b[1] = (unsigned char)(len >> 16);
-            b[2] = (unsigned char)(len >> 8);
-            b[3] = (unsigned char)len;
-        }
+        // P10: the length patched in as the original: the position set back to the block's start, a put
+        // (which sets the error flag when there is no room), the position restored
+        unsigned int end = s->pos;
+        unsigned int len = end - start;
+        s->pos = start;
+        SimPutInt(s, len);
+        s->pos = end;
+
+
     } else {
         unsigned int end;
         SimReadInt(s, &end);
@@ -465,7 +466,7 @@ bool SimWriteInt(CMsgStream *s, unsigned int x)
 // ---------------------------------------------------------------- the double helpers (FITTED names)
 // The big-endian store of a double (high dword first; destination eax, value on the stack).
 // FUNCTION: SH3SIM 0x10025560
-void SimPutDouble(unsigned char *p, double d)
+void SimPutDouble(unsigned char *p, unsigned __int64 d)        // P10: the bits (the original pushes dwords)
 {
     p[0] = (unsigned char)(((unsigned int *)&d)[1] >> 24);
     p[1] = (unsigned char)(((unsigned int *)&d)[1] >> 16);
@@ -485,11 +486,11 @@ bool SimSerDouble(CMsgStream *s, double *v)
         double d = *v;
         if (s->error) return false;
         if (s->pos + 8 > s->size) { s->error = true; return false; }
-        SimPutDouble(s->buffer + s->pos, d);
+        SimPutDouble(s->buffer + s->pos, *(unsigned __int64 *)&d);
     } else {
         if (s->error) return false;
         if (s->pos + 8 > s->size) { s->error = true; return false; }
-        SimPutDouble((unsigned char *)v, *(double *)(s->buffer + s->pos));
+        SimPutDouble((unsigned char *)v, *(unsigned __int64 *)(s->buffer + s->pos));     // P10: no x87 copy
     }
     s->pos += 8;
     return true;

@@ -391,8 +391,8 @@ int wpn_Cannon::Init()
         float u = range / ((float)cos(a) * v);
         float lo = 0;
         float vs = (float)sin(a) * v;
-        float hi = 1.0f / u;
-        hi = hi < 1.0f ? hi : 1.0f;
+        float hi, h = 1.0f / u;     // (P9c: stored only when below 1, as the original)
+        if (h < 1.0f) hi = h; else hi = 1.0f;
         while (hi - lo > 0.0001f) {
             float k = (hi + lo) * 0.5f;
             m_f1C0 = k;
@@ -689,7 +689,7 @@ void wpn_Cannon::Update(float dt)
         return;
     CSimCannonUnit *u = (CSimCannonUnit *)m_Link.m_pTarget;
     sObject *uo = (sObject *)u->target;
-    if (m_n130 == 1 && *m_pA8 != 0 && *m_pA4 < 0.6f && (m_v1CC[0] != 0 || m_v1CC[1] != 0 || m_v1CC[2] != 0)) {
+    if (m_n130 == 1 && *m_pA8 != 0 && !(*m_pA4 >= 0.6f) && (m_v1CC[0] != 0 || m_v1CC[1] != 0 || m_v1CC[2] != 0)) {
         float d[3];
         d[0] = m_v1CC[0] + m_v1E4[0];
         d[1] = m_v1CC[1] + m_v1E4[1];
@@ -698,7 +698,9 @@ void wpn_Cannon::Update(float dt)
         d[0] -= base[0] * 10.0f;
         d[1] -= base[1] * 10.0f;
         d[2] -= base[2] * 10.0f;
-        float t = SimFastSqrt(d[0] * d[0] + d[2] * d[2] + d[1] * d[1]) / (m_f1BC * 10.0f);
+        // (the original sums (x^2 + z^2) + y^2; written as below, ours does too: the commutative last
+        // addition keeps cl from evaluating y^2 + z^2 first)
+        float t = SimFastSqrt(d[1] * d[1] + (d[0] * d[0] + d[2] * d[2])) / (m_f1BC * 10.0f);
         d[0] += t * m_v1D8[0];
         d[1] += t * m_v1D8[1];
         d[2] += t * m_v1D8[2];
@@ -750,7 +752,7 @@ void wpn_Cannon::Update(float dt)
     if (m_f184 != 0) {
         if (m_n19C && (m_n130 & 2))
             m_n19C = 0;
-        if (!(*m_pA4 < 0.6f))
+        if (*m_pA4 >= 0.6f)     // (NaN damage carries on, as the original's `test ah, 1`)
             return;
         m_f184 -= dt * *m_pA8;
         if (!(m_f184 <= 0))

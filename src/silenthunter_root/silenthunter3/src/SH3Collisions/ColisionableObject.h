@@ -268,9 +268,11 @@ public:
             return static_cast<IMessage *>(this);
         return 0;
     }
+    virtual unsigned short GetRole() { return 0; }
+    virtual unsigned int GetPhysicalDest() { return 2; }   // (0x10005da0, ICF-folded)
 };
 
-#define MSG_COL_SETNET      0xF2127783      // FITTED names
+#define MSG_COL_SETNET     0xF2127783      // FITTED names
 #define MSG_COL_GETFX       0x49D021E3
 #define MSG_COL_GETLIST     0x506DC2C6
 #define MSG_COL_LISTENERS   0x095BC8D4
@@ -336,7 +338,7 @@ public:
     // CColObjNet
     virtual void *GetInterface(unsigned int iid, unsigned short role);
     virtual bool HandleMessage(IBaseObject *sender);
-    virtual unsigned int GetPhysicalDest() { return 5; }
+    // (GetPhysicalDest: CColObjNet's, 2)
     virtual void Serialize(CMsgStream *s);
     // ISaveLoad
     virtual void ConfigObject(unsigned int cfg) { m_bBreakable = !(cfg & 1); }

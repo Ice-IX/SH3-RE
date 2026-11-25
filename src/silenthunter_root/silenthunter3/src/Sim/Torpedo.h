@@ -230,6 +230,7 @@ public:
     virtual sRuntimeInstance *Clone() { return new amun_AcousticTorpedo(*this); }
     virtual sRuntimeClass *GetRuntimeClass();                              // 0x10023620
     virtual int Init();                                                    // 0x10023630
+    virtual void vf29(float dt);                                           // 29 0x100236b0  the acoustic homing (AcousticTorpedo.cpp)
 };
 
 class amun_AcousticTorpedoClass : public amun_TorpedoClass

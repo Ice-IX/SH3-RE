@@ -530,7 +530,7 @@ void CPlaylist::Update(float dt)
 void CPlaylist::Prepare(int i)
 {
     if (m_nPreloadMode == 0) {
-        PrepareSound(i, 0);
+        PrepareSound(i, 1);             // P11: the original passes 1 here and 0 below (PrepareSound does not read it)
         return;
     }
     if (m_nPreloadMode == 1) {
@@ -561,7 +561,7 @@ void CPlaylist::Prepare(int i)
                 m_nStatus &= ~0x80;
         }
     } else if (m_nPreloadMode == 2) {
-        PrepareSound(i, 1);
+        PrepareSound(i, 0);
         if (i == m_nCurrent) {
             if (m_nWaitMode)
                 m_nStatus |= 0x80;
@@ -896,6 +896,9 @@ int CPlaylist::LoadDirectory(char *dir)
 //   PlaylistFile scalar deleting destructor
 // FUNCTION: SOUND 0x10001ee0
 //   SoundInfoProp vector deleting destructor
+// FUNCTION: SOUND 0x10001f50
+//   SSourceData vector deleting destructor (P11: annotated so that SSource.cpp's 0x10008e20 binds
+//   SoundSourceCtl's, its real owner)
 // FUNCTION: SOUND 0x10001fd0
 //   CPlaylistClass::New
 // FUNCTION: SOUND 0x10002130

@@ -62,6 +62,7 @@ public:
         if (m_ID.id != 0xFFFF && m_ID.machine != 0xFF)
             GetDefaultIDManager()->ReleaseID(*(SIDNet *)&m_ID);
     }
+    virtual unsigned short GetObjectType() { return 0; }   // P10: the original's slot 1 (0x10001010), not pure
     virtual SIDNet &GetID() { return *(SIDNet *)&m_ID; }
     virtual bool OnReceive(IMessenger *messenger) { return true; }
 };
@@ -276,7 +277,7 @@ class sBoldFireMsg : public CSimMsg
 
 class sBombFireMsg : public CSimMsg
 {
-    SIMMSG_COMMON(sBombFireMsg, 0x97C, 5)
+    SIMMSG_COMMON(sBombFireMsg, 0x97C, 7)   // P10: GetPhysicalDest 7 (the original's slot: 0x10026430, `mov eax, 7`)
     CSimNetPos m_Pos;               // +0x38  (an SSimPos: the release position)
     float m_v58[3];                 // +0x58  the angles
     float m_v64[3];                 // +0x64  the velocity

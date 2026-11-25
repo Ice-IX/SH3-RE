@@ -2,7 +2,7 @@
  "100010a0": {
   "evidence": [
    "review 2026-11-21 P2: same loop over the conditions and the same three key-state tests (identical instructions up to the IsParam tail); IsParam's result is built differently (original: !args -> mov al,1; strcmp result -> sete al; ours: the same tests with xor eax,eax / mov eax,1 returns), bool-equal in al: args NULL -> true, name compare equal -> true, else false; the m_szParam null test (never null: cond+0x10) leads to false on both sides. emucheck: 100 generated cases plus 192 hand-made runs (build/p2 exec_cases.py: event types 0..3, key 1.0 / 0.0 / 0.5, prevKey 0 / 1, ParamName equal / different / empty, args NULL / 'abc', a second condition), reads compared, all equal; 14 of 17 jcc both ways (the rest: the dead array-null test and strcmp's inner exits).",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness exec_cases.py, hand-made inputs, x87 0x027f/0x007f): 384 runs, 384 cases, 384 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness exec_cases.py, hand-made inputs, x87 0x027f/0x007f): 384 runs, 384 cases, 384 equal, 0 different"
   ],
   "symbol": "?Execute@CFakeAction@@UAE_NPAXPAD@Z"
  },
@@ -15,35 +15,35 @@
  "10002360": {
   "evidence": [
    "review 2026-11-21 P2: register allocation only (the original shares esi between len and the digit pointer, ours uses edi for len); same buffers (name[64] at the same frame slot, digits[32]), same calls (sprintf '%u', strncpy 0x40, PlayPhrase slot 0x44 per digit, '_end' appended before the last digit). emucheck with real sprintf / strncpy stand-ins (--code) for 1-, 3-, 4- and 7-digit numbers, prefix NULL / 'Num_' / '', a hand-made SMActionInst vftable, --deref 64 (the phrase strings passed to PlayPhrase compared), at 53- and 24-bit precision: 2 x 12 runs equal; 5 of 6 jcc both ways (the one left: the empty-digit-string exit, which sprintf never produces).",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness say_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 240 cases, 240 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness say_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 240 cases, 240 equal, 0 different"
   ],
   "symbol": "?SayNumber@@YA_NPAUsObject@@PAVSMActionInst@@IPAD@Z"
  },
  "100033e0": {
   "evidence": [
    "review 2026-11-21 P2: identical instructions except one constant: the 0.0 default of the conditional (seconds NULL or empty) is loaded as a double (fld qword __real@0) in ours and as the float 0.0 (fld dword) in the original; 0.0 is exact in either width, so the value on the x87 stack is the same. Three spellings tried, none gives the float load (the conditional's type is double). Evidence: wait_cases.py, atof stand-ins (1.0, 0.0, pi), m_fWaitStart 0 / 1 / 1000 / 3.5, GetTickCount 0 / 1000 / 2000 / 4600 / 0x80000001 (the unsigned fixup), seconds NULL / '' / '1', 53- and 24-bit: 360 runs equal, 5 of 5 jcc both ways.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness wait_cases.py, hand-made inputs, x87 0x027f/0x007f): 360 runs, 360 cases, 360 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness wait_cases.py, hand-made inputs, x87 0x027f/0x007f): 360 runs, 360 cases, 360 equal, 0 different"
   ],
   "symbol": "?WaitUntilElapsed@SMActionInst@@UAE_NPAD@Z"
  },
  "10003ee0": {
   "evidence": [
    "review 2026-11-21 P2: same instructions (mov eax, offset; ret); the .bss order of the two runtime-class objects is swapped (ours g_StateMachineClassClass first). The original's 0x100091e4 is the object its initializer 0x10005800 constructs with ??0StateMachineWrapperClass (0x100041e0), i.e. g_StateMachineWrapperClass, which ours returns. emucheck with both objects named on both sides (--name 100091e4/100091f8, 10009200/100091e4): equal; with the names swapped: FAIL (the check discriminates).",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness smc_small.py, hand-made inputs, x87 0x027f): 1 runs, 5 cases, 5 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness smc_small.py, hand-made inputs, x87 0x027f): 1 runs, 5 cases, 5 equal, 0 different"
   ],
   "symbol": "?GetRuntimeClass@StateMachineWrapper@@UAEPAUsRuntimeClass@@XZ"
  },
  "10004010": {
   "evidence": [
    "review 2026-11-21 P2: same instructions; returns the runtime class built by the original's initializer 0x10005820 (sRuntimeClass('StateMachineClass') at 0x10009200 + vftable 0x10006a98) = our g_StateMachineClassClass (only the .bss order differs). emucheck with both objects named: equal.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness smc_small.py, hand-made inputs, x87 0x027f): 1 runs, 5 cases, 5 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness smc_small.py, hand-made inputs, x87 0x027f): 1 runs, 5 cases, 5 equal, 0 different"
   ],
   "symbol": "?GetRuntimeClass@StateMachineClassInst@@UAEPAUsRuntimeClass@@XZ"
  },
  "100050b0": {
   "evidence": [
    "review 2026-11-21 P2: byte-identical instructions and relocations (sh3match 100%, 0/0 diffs); DIFF only because the original runs straight into the import jump thunks (no int3), sh3match's end check. emucheck: 200 generated cases, plus a hand-made 3-object hierarchy (child/next) with FindSubObjectByID returning 0 and the bool 0 and 1 (2 x 50 cases, recursion executed): all equal, 3 of 4 jcc both ways.",
-   "emucheck 2026-11-21 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness smc_small.py, hand-made inputs, x87 0x027f): 3 runs, 150 cases, 150 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness smc_small.py, hand-made inputs, x87 0x027f): 3 runs, 150 cases, 150 equal, 0 different"
   ],
   "symbol": "?FindInHierarchy@@YAPAUsRuntimeInstance@@PAUsObject@@I_N@Z"
  }
