@@ -479,6 +479,17 @@ From the community-patch work [E] (INVENTORY.md, WP docs; GWX/H.sie/Stiebler cod
 | H.sie crew/boat tables | out-of-bounds table reads for a boat class outside 0..3 (WP4, CPHsieCrewCalc.cpp:59) and past AimGun's tube count (CPHsieSensors.cpp:56) | guarded in our code |
 | GWX FileManager `NewSection` | (a fix, see above) | rebuildable from source |
 
+From the DLL rebuild and the in-game tests of our builds [E] (original behaviour, reproduced on purpose; each
+needs a switchable fix in stage 2):
+
+| Location | Bug | Effect | Found |
+|---|---|---|---|
+| EnvSim `VisualDamageManager` copy constructor (`Clone` 0x10013d30) | sets only the two vftable pointers; `m_pOwner` (+0x44) stays uninitialised heap memory | the destructor (0x10013df0) dereferences `m_pOwner` (`FindByID` on its sub-objects) when a cloned manager is destroyed: a CTD or a wild read, depending on what the heap block held before (in 1.4b probably zero by chance; different heap layouts expose it). Fix idea: copy the owner and register the clone as a listener, or zero it so the destructor skips the removal | in-game crash analysis 2026-11-26 (docs/dll-rebuild/CRASH_2026-11-26.md, "Second crash": that crash itself was OUR vftable bug, fixed; this one was found reading the same code) |
+
+More original bugs that the stage-1 packages kept on purpose (gameplay as well as crash relevance) are listed
+in each package doc under "Original bugs found" / "Original bugs (kept)" (docs/dll-rebuild/P1.md-P13.md,
+EOS1_*.md, KERNEL_ASSESSMENT.md). Review them for crash relevance when stage 2 starts.
+
 ---
 
 ## 5. Plan for stage 2
