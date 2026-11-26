@@ -10,6 +10,14 @@
   "10002ac0": {"ours": "_$E5@gamecameras.obj",
    "evidence": "review 2026-11-24 callcheck coverage: atexit destructor of the TRuntime rtClass (0x10006108 both sides); as 0x10002ab0 (dead vftable store, then ~CRuntimeProps)."}
  },
+ "multiplayer": {
+  "1000c130": {"ours": "??_ECPageBase@@UAEPAXI@Z",
+   "evidence": "review 2026-11-25 mpcheck (EOS1_eosA.md appendix): CPageBase vftable slot 0. The original's slot is ??_GIPage (ICF: ??_GCPageBase with ~CPageBase inlined; vptr = ??_7IPage, EngFree if bit 0, return this). Ours calls ~CPageBase out of line (the same single vptr store), then the same. emucheck 60/60 equal at 0x027f and 0x007f (--follow 1000c170=1000c0f0)."},
+  "1003e8c0": {"ours": "??_ECGSAddress@@UAEPAXI@Z",
+   "evidence": "review 2026-11-25 mpcheck: CGSAddress vftable slot 0. The original inlines operator delete (call [EngFree]); ours calls ??3@YAXPAX@Z (Client.obj inline COMDAT: jmp [EngFree]). The same vptr store, callee, argument and cleanup; emucheck 60/60 equal with EMUCHECK_READS=0 (the only other difference is the thunk's IAT read)."},
+  "1004de70": {"ours": "_$E2@replay.obj",
+   "evidence": "review 2026-11-25 mpcheck: atexit destructor of g_ReplayConverter (0x1005f984 / ours 0x100318c4). The original jumps to ~CReplayConverter 0x1000be80 (vptr = ??_7IReplayConverter); ours inlines the same store. emucheck 20/20 equal at 0x027f and 0x007f."}
+ },
  "messagenet": {
   "10005a00": {"ours": "?Reset@?$TIDManager@VIBaseObject@MsgNet@@@MsgNet@@UAEXXZ",
    "evidence": "review 2026-11-24 callcheck coverage (vftable 0x100073e4 slot 3, unannotated): the same calls in the same order with the same arguments (vf 0x0c world count; per world vf 0x2c(0xffff, world) then the id walk: vf 0x54(SIDNet), the object's vf 8 GetID compared word + byte, vf 0 release + the object's id set nil, vf 0x2c(SIDNet, world)), then CIDManager::Reset (original: tail jmp, ours: call + ret). Ours also calls the out-of-line SIDNet() on the temporary before overwriting both fields (dead stores); the original keeps the id in bp, ours on the stack."},

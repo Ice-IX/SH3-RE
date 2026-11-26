@@ -394,7 +394,7 @@ public:
     virtual int  vf15(int a) = 0;                           // ret 4
     virtual unsigned int GetLocalMachine() = 0;             // ret 0; used by SetCrtWorldAsLocalMachine
     virtual int  vf17(int a) = 0;                           // ret 4
-    virtual int  vf18() = 0;                                // ret 0
+    virtual bool vf18() = 0;                                // ret 0; CIDManager::IsServer (bool: only al defined)
     virtual SIDNet RegisterObject(IBaseObject *obj) = 0;    // ret 8 (hidden SIDNet return + obj); sh3.exe 0x4b2f1e
     virtual int  vf20(int a, int b, int c, int d) = 0;      // ret 16
     virtual IBaseObject *FindObject(SIDNet id) = 0;         // ret 4; sh3.exe MisNet OnSend/OnReceive

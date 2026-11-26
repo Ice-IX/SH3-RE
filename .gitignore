@@ -43,6 +43,10 @@
 !/re/experiments/p12/
 !/re/experiments/p13/
 !/re/experiments/callcheck/
+# end-of-stage-1 audit tools (docs/dll-rebuild/EOS1_*.md)
+!/re/experiments/eosA/
+!/re/experiments/eosB/
+!/re/experiments/mpcheck/
 
 # build outputs and caches anywhere
 build/

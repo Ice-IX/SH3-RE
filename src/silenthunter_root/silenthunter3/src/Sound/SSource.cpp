@@ -227,7 +227,7 @@ void SoundSourceCtl::Create(const char *file, bool reset)
         strcpy(path, SoundDataLib::szFolder);
     strcat(path, file);
     m_fCatVolume = SoundMgr::Instance()->GetCatVolume(category);
-    m_fFinalVolume = m_fVolume * volume * m_fCatVolume * m_fFadeVol * 0.01f;
+    { double v = (double)m_fVolume * volume; v = v * m_fCatVolume; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f); }   // FITTED (eosB): the original's product order (cl re-associated the one-line chain); the double slots hold the x87 value exactly only at 24- or 53-bit precision (the game's and the CRT's)
 // Final volume (percent) = controller volume (percent) * the "Volume" property (percent) *
 // category level (0..1) * fade factor / 100.  "reset" is passed as the 3D flag of the CSSource.
 // (comment-only padding: the EngAlloc below keeps its original line number)
@@ -469,7 +469,7 @@ void SoundSourceCtl::ApplyVolume()
     if (m_pSound) {
         float cat = SoundMgr::Instance()->GetCatVolume(category);
         m_fCatVolume = cat;
-        m_fFinalVolume = m_fVolume * volume * cat * m_fFadeVol * 0.01f;
+        double v = (double)m_fVolume * volume; v = v * cat; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f);   // FITTED (eosB): as Create (the original's product order; double slots exact only at 24- / 53-bit x87 precision)
         m_pSound->SetVolume(m_fFinalVolume);
     }
 }
@@ -716,8 +716,8 @@ void SoundSourceCtl::Action(float dt)
     if (!m_b2EC) {
         if (m_n2A4 < 0 && target) {
             int n = 0;
-            for (sController *c = ((sObject *)target)->controllers; c; c = (sController *)c->next)
-                if (c != this && c->IsKindOf(SOUNDSOURCE_CLASSID))
+            for (sController *c = ((sObject *)target)->controllers; c && c != this; c = (sController *)c->next)
+                if (c->IsKindOf(SOUNDSOURCE_CLASSID))   // eosB: the controllers BEFORE this one (the original stops at this)
                     n++;
             m_n2A4 = n;
         }

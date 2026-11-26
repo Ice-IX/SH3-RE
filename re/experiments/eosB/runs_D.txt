@@ -1,0 +1,14 @@
+# eosB fork D: coverage runs added to Kernel's evidence (EOS1_eosB.md, audit 4).  Format: extra.py's docstring.
+# ---- SetTriangle 0x1000bd60: the normals' y exactly 1.0f (the original tests its bits against 0x3f800000 and skips
+# the divide); vectors at 0x31000000.. (x, y, z) = (0.5, 1.0, 0.25) / (-0.75, 1.0, 2.0) / (3.0, 1.0, -1.5), this at 0x30000000
+kernel 1000bd60 --cases 20 --ecx k:0x30000000 --args k:0x31000000,k:0x31000010,k:0x31000020,k:0x31000030,k:0x31000040,k:0x31000050 --mem 31000000=0000003f0000803f0000803e --mem 31000010=000040bf0000803f00000040 --mem 31000020=000040400000803f0000c0bf --mem 31000030=0000003f0000803f0000803e --mem 31000040=000040bf0000803f00000040 --mem 31000050=000040400000803f0000c0bf
+# mixed: only some y = 1.0
+kernel 1000bd60 --cases 20 --ecx k:0x30000000 --args k:0x31000000,k:0x31000010,k:0x31000020,k:0x31000030,k:0x31000040,k:0x31000050 --mem 31000000=0000003f0000803f0000803e --mem 31000010=000040bf0000003f00000040 --mem 31000020=000040400000803f0000c0bf --mem 31000030=0000003f000040400000803e --mem 31000040=000040bf0000803f00000040 --mem 31000050=0000404000000040c0bf0000
+# ---- sLight ctor 0x10006590: sCamera::MaxColor other than its initial 1.0 (fucompp ... jp: the ColorToVector
+# clamp flag); 2.0 as an HDR setting would give
+kernel 10006590 --cases 60 --set ?MaxColor@sCamera@@2MA=0x40000000:4
+# ---- sTextureManager ctor 0x10001f70: the first malloc failing (the NULL test before the sTexture init)
+kernel 10001f70 --cases 10 --ret-of imp:msvcr71.dll!malloc=0
+# ---- FirstSupported 0x1001afc0: count 0 (the empty list returns 0); count 2 with a format list (edi = list)
+kernel 1001afc0 --cases 10 --args k:0,i:0:3,i:0:3 --reg edi=0x31000000 --mem 31000000=1500000016000000
+kernel 1001afc0 --cases 20 --args k:2,i:0:3,i:0:3 --reg edi=0x31000000 --mem 31000000=1500000016000000

@@ -1,318 +1,368 @@
 {
  "10002cb0": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_colors.py fn=find), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_colors.py fn=find), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "eosB coverage 2026-11-25: 7 of the original's 8 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 7/8"
   ],
   "symbol": "?FindWeather@EnvColors@@QAEXMPAH0PAM@Z"
  },
  "10002d60": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_colors.py fn=at), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_colors.py fn=at), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 7/9; one-way: the clamp `i - 1 > count - 1` (provably dead: i <= count - 1 by the loop bound) and the t > 1 band; the same tests on both sides"
   ],
   "symbol": "?GetFloatAt@EnvColors@@QAEMPAUEnvWeatherType@@MH@Z"
  },
  "10002e30": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_colors.py fn=at), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_colors.py fn=at), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 7/9; one-way: the clamp `i - 1 > count - 1` (provably dead: i <= count - 1 by the loop bound) and the t > 1 band; the same tests on both sides"
   ],
   "symbol": "?GetColorAt@EnvColors@@QAEIPAUEnvWeatherType@@MH@Z"
  },
  "100037f0": {
   "evidence": [
-   "emucheck 2026-11-23: 50 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_float.py null=1), 50 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 50 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_float.py null=1), 50 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?Action@Float@@UAEXM@Z"
  },
  "10004550": {
   "evidence": [
    "emucheck 2026-11-21: 200 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: constructor, the same stores (vftable / class statics paired by --pair-statics), 200 cases equal (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: constructor, the same stores (vftable / class statics paired by --pair-statics), 200 cases equal (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "??0FastGenSpeedControl@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z"
  },
  "10004670": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseRotate:0:3, harness experiments/p4/h_gsc.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseRotate:0:3, harness experiments/p4/h_gsc.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 25 of the original's 26 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 25/26"
   ],
   "symbol": "?Action@FastGenSpeedControl@@UAEXM@Z"
  },
  "10004c00": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: FIXED (x87, 53-bit): the original stores cos(a) to s_vWind[2] and multiplies the stored float by the speed; ours multiplied the unrounded cos (now a re-read through a volatile view); 300 cases equal at both precisions; s_vWind named on both sides (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: FIXED (x87, 53-bit): the original stores cos(a) to s_vWind[2] and multiplies the stored float by the speed; ours multiplied the unrounded cos (now a re-read through a volatile view); 300 cases equal at both precisions; s_vWind named on both sides (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?SetWind@GlobalWind@@SAXMM@Z"
  },
  "10005310": {
   "evidence": [
-   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (322 calls args unknown: indirect:0x06801010); x87 value multiset compared"
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (322 calls args unknown: indirect:0x06801010); x87 value multiset compared",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "??0Rain@@QAE@PAPAUsRuntimeInstance@@PAU1@@Z"
  },
  "10005510": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: GetColumn:0:3, snapshots compared at each call: MoveTo3D:0:12:0 LineTo3D:0:12:0, harness experiments/p4/h_rain.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: GetColumn:0:3, snapshots compared at each call: MoveTo3D:0:12:0 LineTo3D:0:12:0, harness experiments/p4/h_rain.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 7 of the original's 8 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 7/8"
   ],
   "symbol": "?BeforeRender@Rain@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "100057d0": {
   "evidence": [
-   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py f=0x5c:0:0.02/0x60:0:0.02/0xfaa0:0:0.003/0xfaa8:-0.3:0.3), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py f=0x5c:0:0.02/0x60:0:0.02/0xfaa0:0:0.003/0xfaa8:-0.3:0.3), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 8 of the original's 8 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?InitDrops@Rain@@QAEXXZ"
  },
  "10005a20": {
   "evidence": [
-   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_rain.py init=0), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_rain.py init=0), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 20 of the original's 22 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 20/22"
   ],
   "symbol": "?Action@Rain@@UAEXM@Z"
  },
  "10006160": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 4 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 3/4; one-way: the sign test of the year in the leap-year modulo (`and 0x80000003; jns`): negative years never occur (P4.md)"
   ],
   "symbol": "?DaysInMonth@EnvDate@@QAEHXZ"
  },
  "10006290": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?GetTime@EnvDate@@QAEMXZ"
  },
  "10006340": {
   "evidence": [
    "emucheck 2026-11-21: 400 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=2 lo=-12 pts=-10.52/-3.8/0/-0.01/0.5), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: T in [-12, 2] centuries with the table edges (harness h_double.py); all three formulas and the table (incl. its upper clamp) reached; equal at 53- and 24-bit; one-sided: the second y < 948 test (always false there) and i < 0 (unreachable) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: T in [-12, 2] centuries with the table edges (harness h_double.py); all three formulas and the table (incl. its upper clamp) reached; equal at 53- and 24-bit; one-sided: the second y < 948 test (always false there) and i < 0 (unreachable) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 6 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 4/6; one-way: the original's always-false second `y < 948` test (original bug, P4.md) and the table index sign (non-negative for every T in range)"
   ],
   "symbol": "?DeltaT@@YANN@Z"
  },
  "10006420": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=10 lo=-10 n=6), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: straight-line x87 sums (no branch), 6 double arguments in [-10, 10] (harness h_double.py); bit-equal at 53- and 24-bit, --fpx equal up to one-sided stores (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: straight-line x87 sums (no branch), 6 double arguments in [-10, 10] (harness h_double.py); bit-equal at 53- and 24-bit, --fpx equal up to one-sided stores (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?MoonLongitudeTerms@@YANNNNNNN@Z"
  },
  "10006890": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=10 lo=-10 n=6), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: straight-line x87 sums (no branch), 6 double arguments in [-10, 10] (harness h_double.py); bit-equal at 53- and 24-bit, --fpx equal up to one-sided stores (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: straight-line x87 sums (no branch), 6 double arguments in [-10, 10] (harness h_double.py); bit-equal at 53- and 24-bit, --fpx equal up to one-sided stores (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?MoonLatitudeTerms@@YANNNNNNN@Z"
  },
  "10006de0": {
   "evidence": [
-   "emucheck 2026-11-23: 20 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 20 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 20 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 20 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?InitStarBrightness@@YAXXZ"
  },
  "10006e50": {
   "evidence": [
-   "emucheck 2026-11-23: 10 cases (seed 7, args p,f:0.5:3,k:0x3f800000, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseRotate:0:3, snapshots compared at each call: DrawPrimitive:0:44:4), 10 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 10 cases (seed 7, args p,f:0.5:3,k:0x3f800000, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseRotate:0:3, snapshots compared at each call: DrawPrimitive:0:44:4), 10 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 5 of the original's 7 conditional jumps taken both ways, 1 one way only, 1 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 5/7; one-way / never: the star-texture creation result (non-NULL in every run) and the following result sign test; the same tests on both sides (jccsbs)"
   ],
   "symbol": "?DrawStars@@YA_NPAUsCamera@@MM@Z"
  },
  "10007380": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py arg=zone), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?SetZone@EnvDate@@QAEXH@Z"
  },
  "10007440": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py arg=lon), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?MoveToLongitude@EnvDate@@QAEXM@Z"
  },
  "10007530": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envdate.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: EnvDate with real dates (years incl. 1000 / 1500 / 1582 Oct / century and leap years, valid times, zones -12..12; harness h_envdate.py); equal at 53- and 24-bit, --fpx equal up to one-sided stores; one-sided jccs: sign tests of non-negative years / month > 10 of 1582 (rare) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 6 of the original's 7 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 6/7"
   ],
   "symbol": "?JulianDay@EnvDate@@QAENXZ"
  },
  "10007660": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?SunEquatorial@@YAXNPAN0@Z"
  },
  "100077c0": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 300 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 300 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?Nutation@@YAXNPAN0@Z"
  },
  "100078b0": {
   "evidence": [
-   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 200 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_horiz.py fn=horiz), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 200 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_horiz.py fn=horiz), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?HorizontalCoords@@YAXNMMNNPAM0@Z"
  },
  "10007a00": {
   "evidence": [
-   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: Nutation:2:2 Nutation:3:2, harness experiments/p4/h_horiz.py fn=lonlat), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: Nutation:2:2 Nutation:3:2, harness experiments/p4/h_horiz.py fn=lonlat), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?StarPositions@@YAXMMPAUEnvDate@@M@Z"
  },
  "10007c10": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: no branch; HorizontalCoords stubbed; equal at 53- and 24-bit (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: no branch; HorizontalCoords stubbed; equal at 53- and 24-bit (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?SunHorizontal@@YA_NMMPAUEnvDate@@PAM11@Z"
  },
  "10007ce0": {
   "evidence": [
-   "emucheck 2026-11-23: 200 cases (seed 7, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+   "emucheck 2026-11-23: 200 cases (seed 7, harness experiments/p4/h_double.py hi=1.5 lo=-1.5 n=1 pts=0/-0.6/0.43/1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "?MoonEquatorial@@YAXNPAN0@Z"
  },
  "10008140": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: CEnvMsgStream byte-stream helpers: the same reads / writes / bounds tests; 300 cases equal (buffer-full branch of SerializeShort one-sided: generated stream sizes) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: CEnvMsgStream byte-stream helpers: the same reads / writes / bounds tests; 300 cases equal (buffer-full branch of SerializeShort one-sided: generated stream sizes) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?ReadInt@CEnvMsgStream@@QAE_NPAX@Z"
  },
  "100084a0": {
   "evidence": [
-   "emucheck 2026-11-23: 100 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envctor.py), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 100 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_envctor.py), 100 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "??0SEnvMgr@@QAE@PAUsCamera@@PAUsRuntimeInstance@@@Z"
  },
  "10008920": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_time.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_time.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "eosB coverage 2026-11-25: 10 of the original's 11 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 10/11"
   ],
   "symbol": "?UpdateTime@SEnvMgr@@QAE_NM@Z"
  },
  "10008b60": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py p=0xdc:0x100/0x380:0x40/0x39c:0x40/0x388:0x40/0x3a4:0x80/0x3a8:0x80), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py p=0xdc:0x100/0x380:0x40/0x39c:0x40/0x388:0x40/0x3a4:0x80/0x3a8:0x80), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 14 of the original's 14 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?UpdateSun@SEnvMgr@@QAE_NXZ"
  },
  "10008eb0": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 284 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: FIXED, a real behaviour difference: cl folded 0.5f + 8388608.0f (the phase rounding) into 8388608.0f, so the moon phase index was one lower for about half the day fractions; now two adds as in the original; 300 cases equal at 53- and 24-bit, 14/14 jcc both ways, --fpx equal up to one-sided stores (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: FIXED, a real behaviour difference: cl folded 0.5f + 8388608.0f (the phase rounding) into 8388608.0f, so the moon phase index was one lower for about half the day fractions; now two adds as in the original; 300 cases equal at 53- and 24-bit, 14/14 jcc both ways, --fpx equal up to one-sided stores (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 14 of the original's 14 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?UpdateMoonPhase@SEnvMgr@@QAEXXZ"
  },
  "10009150": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_waves.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized"
+   "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_waves.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
+   "eosB coverage 2026-11-25: 11 of the original's 13 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 11/13"
   ],
   "symbol": "?UpdateWaves@SEnvMgr@@QAEXM@Z"
  },
  "100099e0": {
   "evidence": [
    "emucheck 2026-11-23: 400 cases (seed 7, harness experiments/p4/h_rw.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
-   "review P4b 2026-11-23: emucheck passes at 0x007f (the game's precision); documented 53-bit exception (P4.md): the southern-hemisphere year flip uses the original's stored float, ~9% of cases differ by 1 ulp in m_fSeason / m_f3d8 (weather hours by 1) at 53-bit only"
+   "review P4b 2026-11-23: emucheck passes at 0x007f (the game's precision); documented 53-bit exception (P4.md): the southern-hemisphere year flip uses the original's stored float, ~9% of cases differ by 1 ulp in m_fSeason / m_f3d8 (weather hours by 1) at 53-bit only",
+   "eosB coverage 2026-11-25: 11 of the original's 12 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 11/12"
   ],
   "symbol": "?RandomWeather@SEnvMgr@@QAEXNNI@Z"
  },
  "10009c40": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, args f:0:40, x87 value multiset compared (--fpx), 70 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py b=0x4db/0x4da), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, args f:0:40, x87 value multiset compared (--fpx), 70 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py b=0x4db/0x4da), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?SetTime@SEnvMgr@@QAEXMH@Z"
  },
  "1000b4a0": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: CEnvMsgStream byte-stream helpers: the same reads / writes / bounds tests; 300 cases equal (buffer-full branch of SerializeShort one-sided: generated stream sizes) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: CEnvMsgStream byte-stream helpers: the same reads / writes / bounds tests; 300 cases equal (buffer-full branch of SerializeShort one-sided: generated stream sizes) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 5 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 4/5"
   ],
   "symbol": "?SerializeShort@CEnvMsgStream@@QAE_NPAG@Z"
  },
  "1000b560": {
   "evidence": [
    "emucheck 2026-11-21: 300 cases (seed 1, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
-   "review 2026-11-21 P4: CEnvMsgStream byte-stream helpers: the same reads / writes / bounds tests; 300 cases equal (buffer-full branch of SerializeShort one-sided: generated stream sizes) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)"
+   "review 2026-11-21 P4: CEnvMsgStream byte-stream helpers: the same reads / writes / bounds tests; 300 cases equal (buffer-full branch of SerializeShort one-sided: generated stream sizes) (experiments/p4/runs_env.sh; docs/dll-rebuild/P4.md)",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?WriteInt@CEnvMsgStream@@QAE_NI@Z"
  },
  "1000b610": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: FastNormalize:0:3, harness experiments/p4/h_moon.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: FastNormalize:0:3, harness experiments/p4/h_moon.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 8 of the original's 8 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?UpdateMoon@SEnvMgr@@QAE_NXZ"
  },
  "1000b820": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: GetColumn:0:3, snapshots compared at each call: DrawPrimitive:0:44:4, harness experiments/p4/h_flags.py b=0x538), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, callee outputs filled: GetColumn:0:3, snapshots compared at each call: DrawPrimitive:0:44:4, harness experiments/p4/h_flags.py b=0x538), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 2 of the original's 4 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 2/4; one-way: the fucompp equality test of the camera parameter (never exactly equal) and one flag the harness keeps set; the same tests on both sides (jccsbs)"
   ],
   "symbol": "?BeforeRender@EnvSim@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "1000cdf0": {
   "evidence": [
-   "review P4b 2026-11-23: written side-by-side review (docs/dll-rebuild/P4.md, P4b): same calls / arguments / order, the inline strcmp chain over the children (+0x1C name, +0xA0 / +0x24 controllers, +0x34 sibling), the ID-manager / messenger slots (0x14, 0x4C, 0x48, 0x7C); remaining differences register choice, store order and frame layout; fixed: vf18 (CIDManager::IsServer, bool) tested as al, the light-over-horizon clamp keeps a NaN"
+   "review P4b 2026-11-23: written side-by-side review (docs/dll-rebuild/P4.md, P4b): same calls / arguments / order, the inline strcmp chain over the children (+0x1C name, +0xA0 / +0x24 controllers, +0x34 sibling), the ID-manager / messenger slots (0x14, 0x4C, 0x48, 0x7C); remaining differences register choice, store order and frame layout; fixed: vf18 (CIDManager::IsServer, bool) tested as al, the light-over-horizon clamp keeps a NaN",
+   "eosB coverage 2026-11-25: 0 of the original's 49 conditional jumps taken both ways, 0 one way only, 49 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 0/49; review-only record (no emulation; P4b's written side-by-side review); eosB jccsbs: 48 of 49 jccs the same test on the same field in the same order on both sides (the 49th a branch-layout inversion of the same test); paths: the inline strcmp chain over the children's names, the ID-manager / messenger NULL tests (EOS1_eosB.md)"
   ],
   "symbol": "?Init@SEnvMgr@@UAE_NPAUsObject@@HHMM@Z"
  },
  "1000d8c0": {
   "evidence": [
-   "emucheck 2026-11-23: 40 cases (seed 7, harness experiments/p4/h_animate.py), 39 equal, 0 within ftol, 0 timeout, 1 fault, 0 different; memory reads compared; call args sized"
+   "emucheck 2026-11-23: 40 cases (seed 7, harness experiments/p4/h_animate.py), 39 equal, 0 within ftol, 0 timeout, 1 fault, 0 different; memory reads compared; call args sized",
+   "eosB coverage 2026-11-25: 55 of the original's 77 conditional jumps taken both ways, 21 one way only, 1 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 55/77; eosB runs_A: a real ship list and std::multimap at m_pRoot+0x79C (h_animate_map.py, find@EnvShipMap followed), 80 cases x 2 precisions equal: never-reached 14 -> 1; remaining: the tree iterator's left-descent steps (the harness's right-leaning chain), the always-present clouds / rain / messenger pointers and the 1-in-12 NULL root that faults alike"
   ],
   "symbol": "?Animate@SEnvMgr@@QAEXM@Z"
  },
  "1000f310": {
   "evidence": [
-   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (322 calls args unknown: indirect:0x06801010); x87 value multiset compared"
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized (322 calls args unknown: indirect:0x06801010); x87 value multiset compared",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "??0ShipWake@@QAE@PAPAUsRuntimeInstance@@PAU1@@Z"
  },
  "1000f860": {
   "evidence": [
    "emucheck 2026-11-23: 200 cases (seed 7, callee outputs filled: GetMatrix:0:9 VectorInverseRotate:0:3 VectorInverseTransform:0:3 GetColumn:0:3, harness experiments/p4/h_sw.py init=1), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized",
-   "review P4b 2026-11-23: the first-frame path (texture loading, wake mesh) read side by side: register choice, frame size, reloads of g->vertices / m_pKeyTextures[b] (same values), inline Stop() return; the per-frame path is the emucheck evidence"
+   "review P4b 2026-11-23: the first-frame path (texture loading, wake mesh) read side by side: register choice, frame size, reloads of g->vertices / m_pKeyTextures[b] (same values), inline Stop() return; the per-frame path is the emucheck evidence",
+   "eosB coverage 2026-11-25: 46 of the original's 84 conditional jumps taken both ways, 10 one way only, 28 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 46/84; the 28 never-reached jccs are the first-frame path (m_bInit = 0: texture loading, wake-mesh creation), reviewed side by side in P4.md P4b; an eosB emulation of that path (h_sw.py init=0) differed only through the harness (generated stub returns for the allocations / texture loaders, the local sMaterial vftable unnamed): not usable as evidence; eosB jccsbs: every one of those jccs the same test on the same member on both sides (the m_pRoot test a branch-layout inversion)"
   ],
   "symbol": "?Action@ShipWake@@UAEXM@Z"
  },
  "10010eb0": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_swmsg.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_swmsg.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?Message@ShipWake@@UAEHHII@Z"
  },
  "10011370": {
   "evidence": [
-   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_swr.py), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 60 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_swr.py), 60 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 12 of the original's 14 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 12/14"
   ],
   "symbol": "?BeforeRender@ShipWakeRender@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "10012690": {
   "evidence": [
-   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py arg=1 size=0x100), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 200 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_ctor.py arg=1 size=0x100), 200 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P4 runs*.sh)"
   ],
   "symbol": "??0VisualDamage@@QAE@PAPAUsRuntimeInstance@@I@Z"
  },
  "100127f0": {
   "evidence": [
-   "emucheck 2026-11-23: 40 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py i=0xa0:0:0), 40 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 40 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_flags.py i=0xa0:0:0), 40 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?AfterRender@VisualDamage@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "10012a20": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 145 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseTransform:0:3 VectorInverseRotate:0:3 GetMatrix:0:9, harness experiments/p4/h_vdhit.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 145 case(s) differing only by extra stores on one side tolerated, callee outputs filled: VectorInverseTransform:0:3 VectorInverseRotate:0:3 GetMatrix:0:9, harness experiments/p4/h_vdhit.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 31 of the original's 37 conditional jumps taken both ways, 6 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh); partial coverage: 31/37"
   ],
   "symbol": "?OnHit@VisualDamage@@QAE_NPAUSHitEvent@@M@Z"
  },
  "10013820": {
   "evidence": [
-   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_vda.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 300 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_vda.py), 300 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 11 of the original's 17 conditional jumps taken both ways, 6 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh + eosB added runs); partial coverage: 11/17; one-way: NULL tests of objects / allocation results the harness always provides (6 sites, the same tests on both sides by eosB jccsbs; two are register-vs-memory forms of the same call-result test)"
   ],
   "symbol": "?Action@VisualDamage@@UAEXM@Z"
  },
  "10013c70": {
   "evidence": [
-   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_vdm.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared"
+   "emucheck 2026-11-23: 400 cases (seed 7, x87 value multiset compared (--fpx), 0 case(s) differing only by extra stores on one side tolerated, harness experiments/p4/h_vdm.py), 400 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; call args sized; x87 value multiset compared",
+   "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P4 runs*.sh)"
   ],
   "symbol": "?OnEvent@VisualDamageManager@@UAE_NPAX@Z"
  }

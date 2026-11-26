@@ -1,9 +1,11 @@
 # Documentation index
 
 This repository is a source reconstruction of Silent Hunter III 1.4b: `sh3.exe` and the game's DLLs
-and `.act` plugins, rebuilt byte for byte with the original Visual C++ .NET 2003 toolchain
-(cl 13.10.3077 / link 7.10.3077). No game files are included. The branch `SH3-Community-Patches` adds
-the community patches, re-implemented in the source ([below](#docscommunity-patches-branch-sh3-community-patches)).
+and `.act` plugins, rebuilt with the original Visual C++ .NET 2003 toolchain (cl 13.10.3077 / link
+7.10.3077): `sh3.exe` byte for byte, and (stage 1, done) all 27 DLLs and plugins from source alone,
+functionally identical to the originals ([below](#docsdll-rebuild-branch-sh3-modernization-stage-1)). No game
+files are included. The branch `SH3-Community-Patches` adds the community patches, re-implemented in the
+source ([below](#docscommunity-patches-branch-sh3-community-patches)).
 
 ## docs/ (public documentation)
 
@@ -11,10 +13,29 @@ the community patches, re-implemented in the source ([below](#docscommunity-patc
 |---|---|
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | What the project is, what is done and what is not: function counts per image, how a match is proven, the state of the from-source `sh3.exe`, what is out of scope, and the repository layout. |
 | [FITTED_AND_UNMATCHED.md](FITTED_AND_UNMATCHED.md) | The functions that match only through FITTED (code-neutral steering) devices; the 25 `sh3.exe` functions that are equal-length but not byte-identical, with their functionality checks; the link-level FITTED devices of the from-source build; and the unmatched functions of the other images. |
-| [BUILDING.md](BUILDING.md) | How to set up the 2003 toolchain from the original installers and build `sh3.exe` from source with `build.cmd`; what to expect, how the build works, troubleshooting; the community-patch build (`build_cp.py`). |
+| [BUILDING.md](BUILDING.md) | How to set up the 2003 toolchain from the original installers (and the third-party source archives) and build `sh3.exe` and the 27 DLLs / plugins from source with `build.cmd`; where the files go; what to expect, how the build works, troubleshooting; the community-patch build (`build_cp.py`). |
 | [README.md](README.md) | This index. |
 | [mechanics/README.md](mechanics/README.md) | **How Silent Hunter III works**: an overview of the game's mechanics and how they connect, with the conventions (units, unit types, realism switches, game modes) and links to every page below. |
 | [mechanics/PLAYER_GUIDE.md](mechanics/PLAYER_GUIDE.md) | **Silent Hunter III mechanics for players**: what happens under the hood when you play (detection, sensors, torpedoes, TDC, guns, escorts, aircraft, diving, damage, crew, time compression, career and renown, quick missions, multiplayer), in player terms with the real numbers and tips. |
+
+## docs/dll-rebuild/ (branch SH3-Modernization, stage 1)
+
+Every game DLL and `.act` plugin built from source alone, functionally identical to the original (not
+byte-identical): **stage 1 is done.** All 27 images build and pass their interface check (`check_dll.py`);
+of their 7,300 functions 6,594 are byte-identical and 705 proven functionally equal (FUNC-EQ), none open.
+`build.cmd` builds them all after `sh3.exe` ([BUILDING.md](BUILDING.md#the-other-dlls-and-plugins)). To test:
+copy the output into a copy of the game folder and play ([../README.md](../README.md#stage-1-done-every-game-dll-and-plugin-from-source),
+[dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md)). Only `Kernel.dll` has been tried in the game so far.
+
+| File | Content |
+|---|---|
+| [dll-rebuild/DLL_OVERVIEW.md](dll-rebuild/DLL_OVERVIEW.md) | Status per image, the build / check / emulation tools (`build_dll.py`, `build_all_dlls.py`, `check_dll.py`, `emucheck.py`), the review packages and their results, the x86_64 audit list. |
+| [dll-rebuild/KERNEL_ASSESSMENT.md](dll-rebuild/KERNEL_ASSESSMENT.md) | Kernel.dll: the method (functional identity, emulation checks), the fixes, the multisample antialiasing, the TEMPORARY GWX collision layout. |
+| [dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md) | How to try the rebuilt DLLs in the game on a copy of the game folder, and what to report. |
+| [dll-rebuild/QUESTIONS.md](dll-rebuild/QUESTIONS.md) | The user's decisions for the DLL work (free layout, original bugs kept, third-party code, the ubi.com stub). |
+| [dll-rebuild/CALLCHECK.md](dll-rebuild/CALLCHECK.md) | The call- and data-target check over every image. |
+| `dll-rebuild/K1.md`-`K7.md`, `P1.md`-`P13.md` | The review packages: per function the verdict, the evidence and the real differences found and fixed (P11: Sound.act and its third-party sources, P12: Multiplayer.act's ubi.com stub, P13: Intro.dll). |
+| `dll-rebuild/EOS1_*.md` | The end-of-stage-1 checks over every image. |
 
 ## docs/modernization/ (branch SH3-Modernization)
 

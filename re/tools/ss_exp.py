@@ -21,7 +21,7 @@ def compile_obj(cpp, extra=()):
     proj, cfg = sh3match.find_build_json(os.path.join(PROJECT, 'SdAlgo.cpp'))
     flags = cfg['flags'].split() + ['/D' + d for d in cfg.get('defines', [])]
     for inc in cfg.get('includes', []):
-        flags += ['/I', inc]
+        flags += ['/I', sh3match.toolpaths.tool_path(inc)]     # tp: / SH3_TOOLS, as sh3match compiles
     flags += ['/I', PROJECT] + list(extra)
     out = os.path.splitext(os.path.abspath(cpp))[0] + '.obj'
     env = dict(os.environ, INCLUDE=os.pathsep.join(sh3match.SYSTEM_INCLUDES),

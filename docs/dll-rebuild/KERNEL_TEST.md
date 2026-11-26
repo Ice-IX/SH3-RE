@@ -25,7 +25,9 @@ build.cmd -SkipSetup -GameExe "C:\Games\Silent Hunter III\sh3.exe"
 ```
 
 The output folder (`build\sh3exe_cp_mod\` by default) then holds `sh3.exe`, `communitypatches.ini`,
-`Kernel.dll` and `Kernel.map`. The build itself runs in its `kernel\` subfolder, which also has
+`Kernel.dll` and `Kernel.map` (since the end of stage 1 also the other 26 DLLs / plugins, unless `-NoDlls`:
+[BUILDING.md](../BUILDING.md#the-other-dlls-and-plugins); to try only `Kernel.dll`, copy just that one).
+The build itself runs in its `kernel\` subfolder, which also has
 `check.json`. The script stops with an error if the Kernel check against the `Kernel.dll` next to
 `-GameExe` (or `-KernelOriginal <file>`) fails. `-NoGwxCollision` builds it without the GWX collision
 layout ([section 7](#7-gwx-collision-damage-check)), and `-NoKernel` leaves it out. The DirectX 9.0a SDK

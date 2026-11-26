@@ -208,6 +208,31 @@ no MATCH drift (and ~DamageEffects went from FUNC-EQ to MATCH), check_dll PASS, 
   s_pDamageState, StateMachineCtl's two runtime classes, Utils / SH3Sound statics, Intro's CRT data). All
   references pair consistently, so these are layout differences only.
 
+### Multiplayer.act (first run, EOS1 2026-11-25; details: EOS1_eosA.md, appendix "Multiplayer callcheck triage")
+
+First run: 1125 functions checked, 41 FAIL in 23 functions, 14 DATA CONFLICT. After the triage: **38 FAIL in
+20 functions, 0 CONFLICT, no real bug.**
+* The FAILs left are intended or known:
+  * the calls into the P12 SDK stand-ins (CGSLobbyRemote / CGSLobbyLan / CGSIniFile);
+  * `??1CLobbyRemote`'s vftables of the SDK bases (P12's FITTED view: `_purecall` / reduced slots that only
+    the stubbed SDK would call);
+  * CGSRegistry::Receive (swapped inferred names; the values 0xe1 / 0x108 are right).
+* Equivalent and recorded in reviewed.json (emucheck at 0x027f and 0x007f):
+  * ??_ECPageBase vs the original's ??_GIPage (ICF with ~CPageBase inlined; ours calls the same one-store dtor);
+  * ??_ECGSAddress (operator delete through Client.obj's `jmp [EngFree]` thunk instead of inline);
+  * the g_ReplayConverter atexit thunk (destructor inlined).
+* The 14 DATA CONFLICTs were a **checker artefact**: the twin pass runs after a failed MATCH (here
+  `_$E1@replay.obj`) and compares Master / GSRegistry / GSTimer's byte-identical `_$E1` initializers. Those
+  trials fail, but they leak their WPAIRs into the global writable-data pairing. (Not fixed in the checker:
+  a failed twin trial should not record pairs.)
+* Hidden behind the CPageBase slot 0 FAIL (the vftable walk stops at the first failing slot): DeleteEntryA / B
+  called DeleteRecord virtually, while the original binds it statically. The behaviour was the same, because no
+  class overrides DeleteRecord. Pages.h was changed to `CPageBase::DeleteRecord(r)`. Checks after the change:
+  * now one ICF function, as in the original;
+  * sh3match 1,119 MATCH before and after;
+  * fncmp: only DeleteEntryA differs;
+  * check_dll PASS.
+
 ### emucheck (frozen; reported to the coordinator)
 
 emucheck names the original's unnamed addresses with the reports' `inferred` names, as check_dll's

@@ -106,8 +106,8 @@ they equal the table except SH3Controllers 575 annotations at 573 addresses and 
   check PASS, the GWX collision check PASS (filler 0xd0, sObject::Action at 0x1000e7e0).
 * **`re/tools/build_all_dlls.py OUT [--only A,B] [--jobs N]`**: every recipe in dependency order (each
   image links the import libraries of the ones before it), check_dll on each, a table (image, built,
-  check, MATCH / FUNC-EQ / DIFF, what blocks it), `OUT\summary.json`. Not wired into build.ps1 yet (when
-  all pass and the user wants the DLLs in the public build).
+  check, MATCH / FUNC-EQ / DIFF, what blocks it), `OUT\summary.json`. Wired into build.ps1 since 2026-11-25
+  (its DLL stage; `-NoDlls` skips it; EOS1_eosC.md).
 * **`check_dll.py`**, generic rules added: an unnamed slot target of the original (compiler-generated
   `??_E` vector deleting destructors, which no report binds) is compared **by its code** (same
   instructions; relocated operands / call targets by name where both sides have one); a vftable's slot run
@@ -219,7 +219,8 @@ on a missing ini, StateMachineCtl's wrong vftable slot, ColisionableObject's net
 point. Original bugs are reproduced and documented (user decision). Accepted exceptions, each justified in
 its package doc and func_eq entry: 53-bit-only 1-ulp differences that are exact at the game's 24-bit
 precision (SH3Collisions Constrain, Push, CTerrainCollider::Collide, SweptSphere, ImpulseBetween,
-ImpulseOnSurface, CollidePair, RayCollide; EnvSim RandomWeather; SH3Controllers BirdCtrl::UpdateFlock),
+ImpulseOnSurface, CollidePair, RayCollide; EnvSim RandomWeather; BirdCtrl::UpdateFlock was one until the
+end-of-stage-1 coverage round found and fixed its cause, EOS1_eosB.md),
 commuting call orders and spill-only differences. Open follow-ups for the global binding check after wave 2:
 `IMessageNet.h` declares `IIDManager::vf18()` int where it is `IsServer()` bool (only SEnvMgr::Init calls it
 through that view, worked around there); P5's 8 functions whose `--fpx` value multisets differ with all
@@ -261,11 +262,23 @@ placeholders are invisible to the counts (coverage passes); initialized data mus
 (datacmp.py); a stub's inferred argument count can hide a wrong call (callargs.py); harness case caps can
 subsample silently (now reported); and a FUNC-EQ record needs its branch coverage stated.
 
-**Open for the end of stage 1** (the global check): run the callargs / datacmp / constcmp / coverage audits
-over every image (wave 1 images included); IMessageNet.h's vf18 int → bool; Intro.h's stale comment (an
-sh3.exe header: objhash); StateMachine's statically linked CRT targets per function; wire the third-party setup
-into build.ps1 and build all DLLs there; P10's records marked "partial coverage" (100 of 1,286 jccs not
-reached, reviewed by class in P10.md) and P5's `--fpx` multisets re-examined.
+**End of stage 1** (the global check, 2026-11-25). Done: IMessageNet.h's vf18 is `bool` now (EnvSim
+unchanged by fncmp, sh3.exe identical); Intro.h's comment; StateMachine's statically linked CRT targets
+(callcheck: 648 targets resolved by full walk, 0 FAIL); build.ps1 builds all 27 images with the
+third-party setup (EOS1_eosC.md); the call-argument and data audits over every image (EOS1_eosA.md: one
+fix, EnvSim DisableTransparentSorting AfterRender); the float-constant audit over all 27 images (7,299
+functions, 6,874 constants by bytes: 0 MATCH function flagged, every VALUE / COUNT flag benign) and the
+branch-coverage audit of all 705 FUNC-EQ records (original's 8,749 jccs: 6,509 both ways, 1,693 one way,
+547 never; every record carries its coverage line and reason), incl. P10's partial-coverage records and P5's
+`--fpx` multisets (EOS1_eosB.md). The coverage audit found 4 more real differences, fixed and re-proved:
+BirdCtrl::UpdateFlock's z squaring (P5's "53-bit exception" withdrawn), SoundSourceCtl::Action's first-frame
+source index, SoundSourceCtl::ApplyVolume / ::Create's volume product order (1 ulp at 24-bit), and
+CStaticObject::Collide2's cell walk, which now keeps the original's bug of walking only the first x column
+(EOS1_eosB_sh3collisions.md). Documented
+SNaN-only difference: SimSpawn (Sim/Amun.h) copies positions with integer moves where the original uses the
+x87 (a stage 3 candidate). Final check (2026-11-25): build_all_dlls 27/27 built and PASS, 6,594 MATCH +
+705 FUNC-EQ, DIFF 0; re/tests pass (the byte-layout relink bounds of EnvSim, Multiplayer, SH3Sim and Utils
+rebaselined for the stage 1 fixes); sh3.exe byte-identical (302e838e).
 
 ## Phase B work packages (review / FUNC-EQ, in parallel on disjoint sources)
 

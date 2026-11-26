@@ -2,140 +2,163 @@
  "10003770": {
   "evidence": [
    "review 2026-11-21 P3: store order only",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P3 ev_sd*.sh)"
   ],
   "symbol": "??0CObjDestroyClass@@QAE@XZ"
  },
  "10003950": {
   "evidence": [
    "review 2026-11-21 P3: store order only",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P3 ev_sd*.sh)"
   ],
   "symbol": "??0CObjReach@@QAE@XZ"
  },
  "10003b00": {
   "evidence": [
    "review 2026-11-21 P3: store order only",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: 100 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P3 ev_sd*.sh)"
   ],
   "symbol": "??0CObjTonnage@@QAE@XZ"
  },
  "10004360": {
   "evidence": [
    "review 2026-11-21 P3: register allocation, literal names",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: fake CIniFile, 2 x 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: fake CIniFile, 2 x 100 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: 3 of the original's 4 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); partial coverage: 3/4; one-way: an EngAlloc result never NULL (both builds dereference it); the same test on both sides"
   ],
   "symbol": "?Load@CWaypointList@@UAEXPAXPAD@Z"
  },
  "10004b50": {
   "evidence": [
    "review 2026-11-21 P3: the original's extent includes the adjustor thunk; same code",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: flags 0..3, 4 x 30 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: flags 0..3, 4 x 30 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: 8 of the original's 8 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh)"
   ],
   "symbol": "??_ECEvent@@UAEPAXI@Z"
  },
  "10008280": {
   "evidence": [
    "review 2026-11-21 P3: register allocation",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission with 0..4 units / groups / random groups / ordnance, commander 0..3, Delete* as code that shrink the vector, 200 cases; 14/14 jcc both ways; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission with 0..4 units / groups / random groups / ordnance, commander 0..3, Delete* as code that shrink the vector, 200 cases; 14/14 jcc both ways; all runs 0 different",
+   "eosB coverage 2026-11-25: 14 of the original's 14 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh)"
   ],
   "symbol": "?FilterMissionByDates@CMission@@QAEXJJ@Z"
  },
  "100083c0": {
   "evidence": [
    "review 2026-11-21 P3: the 259200.0 constant loaded by name, register / slot allocation",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: small mission (inner vectors), SubstractMinutesFromDateAndTime followed, 2 x 150 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: small mission (inner vectors), SubstractMinutesFromDateAndTime followed, 2 x 150 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: 16 of the original's 20 conditional jumps taken both ways, 4 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh); partial coverage: 16/20"
   ],
   "symbol": "?UpdateUnitsConfiguration@CMission@@QAEXXZ"
  },
  "1000a1b0": {
   "evidence": [
    "review 2026-11-21 P3: register allocation (ebp / esi swapped), a 4-byte frame shift",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: small objects, bump-allocator EngAlloc, 100 cases (most loops time out alike); review; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: small objects, bump-allocator EngAlloc, 100 cases (most loops time out alike); review; all runs 0 different",
+   "eosB coverage 2026-11-25: 14 of the original's 39 conditional jumps taken both ways, 19 one way only, 6 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); partial coverage: 14/39; partial: P3's generic small-int objects (no model of the roster / country / names lists); eosB jccsbs: 38 of 39 jccs the same test in the same order on both sides; the untaken paths (type range 300..306 / escort / first-unit choices, country / roster / name NULL returns) compared by reading (EOS1_eosB.md)"
   ],
   "symbol": "?AddUnitsToGroupFromRandomEntry@CMission@@AAEHPAVCRandomUnitGroup@@PAVCRandomUnit@@PAVCUnitGroup@@JJPAVCUnitNamesList@@3_N4@Z"
  },
  "1000ac90": {
   "evidence": [
    "review 2026-11-21 P3: register allocation, the map iterator ++ call unnamed in the original",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: a real std::map of 0..5 entries, the iterator followed, 100 cases; 2/2 jcc both ways; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: a real std::map of 0..5 entries, the iterator followed, 100 cases; 2/2 jcc both ways; all runs 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh)"
   ],
   "symbol": "?SaveDestroyedNames@CMission@@QAEXPAVCIniFile@@@Z"
  },
  "1000b000": {
   "evidence": [
    "review 2026-11-21 P3: the switch cases laid out in another order; the same calls per layer",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission with vectors (elements with type ids / ordnance types), fake CIniFile pops, layer 0..5, 200 cases, the \"EditorParams\" literal paired by --name (it follows a double, emucheck's content translation misses it); 50/50 jcc both ways; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission with vectors (elements with type ids / ordnance types), fake CIniFile pops, layer 0..5, 200 cases, the \"EditorParams\" literal paired by --name (it follows a double, emucheck's content translation misses it); 50/50 jcc both ways; all runs 0 different",
+   "eosB coverage 2026-11-25: 50 of the original's 50 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh)"
   ],
   "symbol": "?SaveLayer@CMission@@UAEXPAXPADW4EEditedLayer@@@Z"
  },
  "1000e350": {
   "evidence": [
    "review 2026-11-21 P3: the rank tables at other addresses (contents equal), IsOrdnanceType's copy unnamed in the original",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: every type category, same / other type, names; 400 cases; 17/18 jcc both ways; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: every type category, same / other type, names; 400 cases; 17/18 jcc both ways; all runs 0 different",
+   "eosB coverage 2026-11-25: 17 of the original's 18 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh); partial coverage: 17/18"
   ],
   "symbol": "?ComparePlatforms@@YAHPBX0@Z"
  },
  "10010980": {
   "evidence": [
    "review 2026-11-21 P3: register allocation, literal names",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: small-int objects, 100 + EngAlloc failing 30; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: small-int objects, 100 + EngAlloc failing 30; all runs 0 different",
+   "eosB coverage 2026-11-25: 12 of the original's 16 conditional jumps taken both ways, 2 one way only, 2 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); partial coverage: 12/16; eosB runs_A: empty (NULL data) vectors added, 60 cases x 2 precisions equal; remaining: the destination vector growth tests (capacity >= size) of the inlined push_back, the same tests on both sides"
   ],
   "symbol": "??0CRandomUnitGroup@@QAE@PAV0@@Z"
  },
  "10010d40": {
   "evidence": [
    "review 2026-11-21 P3: register allocation",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: fake CIniFile (counts 2, strings), bump-allocator EngAlloc, CRandomUnit / ...Inst ctors followed, 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: fake CIniFile (counts 2, strings), bump-allocator EngAlloc, CRandomUnit / ...Inst ctors followed, 100 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 10 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); partial coverage: 7/10; one-way: EngAlloc / new results never NULL (the bump allocator; both builds dereference the result); the same tests on both sides"
   ],
   "symbol": "?Load@CRandomUnitGroup@@UAEXPAXPAD@Z"
  },
  "10013610": {
   "evidence": [
    "review 2026-11-21 P3: as ComparePlatforms",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: as ComparePlatforms, 400 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: as ComparePlatforms, 400 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: 17 of the original's 18 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh); partial coverage: 17/18"
   ],
   "symbol": "?CompareRosters@@YAHPBX0@Z"
  },
  "10014350": {
   "evidence": [
    "review 2026-11-21 P3: was a STUB; complete source, the 0 argument of I_CreateIDManager pushed before the inlined CDisplayNames zero stores (the original after): scheduling only; annotation now FUNCTION",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: a fake ID manager, 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: a fake ID manager, 100 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 3 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); partial coverage: 2/3; one-way: the inline strcmp's equal-prefix continuation (the same compiler idiom on both sides)"
   ],
   "symbol": "??0CSimData@@QAE@XZ"
  },
  "100158a0": {
   "evidence": [
    "review 2026-11-21 P3: report binds TVector<CEquipment *>::operator= (an ICF twin) to TVector<void *>::operator=; register allocation",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made vectors 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made vectors 100 cases; all runs 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); eosB runs_A: an empty source vector added, 60 cases x 2 precisions equal: every jcc both ways"
   ],
   "symbol": "??4?$TVector@PAVCEquipment@@@@QAEAAV0@ABV0@@Z"
  },
  "10015bf0": {
   "evidence": [
    "review 2026-11-21 P3: report misbinding (??_ECMissObjID): the annotation is ??4CCountry; compared with our ??4CCountry: register allocation",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made CCountry vectors 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made CCountry vectors 100 cases; all runs 0 different",
+   "eosB emucheck 2026-11-25 (re/experiments/eosB/runs_A.txt through extra.py, the pair ??4CCountry, ours 0x10015a30): empty (NULL data) TVectors, 60 cases at x87 0x027f and 0x007f each, --fpx, memory reads compared: all equal (P3's evidence was 0x027f only); eosB 2026-11-25: symbol corrected from the report's misbound ??_ECMissObjID@@UAEPAXI@Z (coordinator-agreed)",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); eosB runs_A: empty TVectors added, 60 cases x 2 precisions equal: every jcc both ways; the record's symbol is a report misbinding (the pair is ??4CCountry, ours 0x10015a30)"
   ],
-  "symbol": "??_ECMissObjID@@UAEPAXI@Z"
+  "symbol": "??4CCountry@@QAEAAV0@ABV0@@Z"
  },
  "100162a0": {
   "evidence": [
    "review 2026-11-21 P3: report misbinding (??_ECUnitNamesList): the annotation is ??4CMission; compared with ours: register / store order",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission-sized objects, 11 vectors, 40 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: mission-sized objects, 11 vectors, 40 cases; all runs 0 different",
+   "eosB emucheck 2026-11-25 (re/experiments/eosB/runs_A.txt through extra.py, the pair ??4CMission, ours 0x10015b80 by --name as P3's ev_sd.sh): empty (NULL data) TVectors in source and destination, 40 cases at x87 0x027f and 0x007f each, --fpx, memory reads compared: all equal (P3's evidence was 0x027f only); eosB 2026-11-25: symbol corrected from the report's misbound ??_ECUnitNamesList@@UAEPAXI@Z (coordinator-agreed)",
+   "eosB coverage 2026-11-25: 11 of the original's 11 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); eosB runs_A: empty (NULL data) TVectors added (gen_vecobj_null), 40 cases x 2 precisions equal: every jcc both ways; the record's symbol is a report misbinding (the pair is ??4CMission, ours 0x10015b80)"
   ],
-  "symbol": "??_ECUnitNamesList@@UAEPAXI@Z"
+  "symbol": "??4CMission@@QAEAAV0@ABV0@@Z"
  },
  "10016b50": {
   "evidence": [
    "review 2026-11-21 P3: report misbinding (??_ECEvent): the annotation is ??0CCountry(const&); compared with ours",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made CCountry vectors 100 cases; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f: hand-made CCountry vectors 100 cases; all runs 0 different",
+   "eosB emucheck 2026-11-25 (re/experiments/eosB/runs_A.txt through extra.py, the pair ??0CCountry(const &), ours 0x100169a0): empty (NULL data) TVectors, 60 cases at x87 0x027f and 0x007f each, --fpx, memory reads compared: all equal (P3's evidence was 0x027f only); eosB 2026-11-25: symbol corrected from the report's misbound ??_ECTrigTonnage@@UAEPAXI@Z (coordinator-agreed)",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh + eosB added runs); eosB runs_A: empty TVectors added, 60 cases x 2 precisions equal; the record's symbol is a report misbinding (the pair is ??0CCountry(const &), ours 0x100169a0)"
   ],
-  "symbol": "??_ECTrigTonnage@@UAEPAXI@Z"
+  "symbol": "??0CCountry@@QAE@ABV0@@Z"
  },
  "100188e0": {
   "evidence": [
    "review 2026-11-21 P3: the count converted from a stack copy vs directly; same x87 sequence",
-   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: 0..9 units around a leader, 2 x 300 cases; 7/7 jcc both ways; all runs 0 different"
+   "p3 2026-11-21: re/tools/emucheck.py (frozen version of 2026-11-21: memory reads, call arguments, string literals by content, --fpx x87 value multiset) through the P3 harness (hand-made inputs, branch coverage), fpcw 0x027f and 0x007f: 0..9 units around a leader, 2 x 300 cases; 7/7 jcc both ways; all runs 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 7 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P3 ev_sd*.sh)"
   ],
   "symbol": "?ComputeCenterPoint@CUnitGroup@@QAEXAAVCEarthCoords@@AAN@Z"
  }

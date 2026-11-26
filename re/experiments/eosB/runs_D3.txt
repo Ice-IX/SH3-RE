@@ -1,0 +1,37 @@
+# eosB fork D: cEngAnswer::Answer 0x100078a0, second part (runs_D2.txt's messages 0..5 ran; message 6 with a generated
+# this timed out in GlobalFind's walk of the generated global list, so messages 6 / 7 get GlobalFind's result instead).
+# Format: extra.py's docstring.  Answer(msg, sub, data); this generated.
+kernel 100078a0 --cases 8 --args k:6,i:0:12,p --max-insns 100000 --ret-of ?GlobalFind@@YAPAUsRuntimeInstance@@PAI@Z=0
+kernel 100078a0 --cases 8 --args k:6,i:0:12,p --max-insns 100000 --ret-of ?GlobalFind@@YAPAUsRuntimeInstance@@PAI@Z=0x32100000
+kernel 100078a0 --cases 8 --args k:7,i:0:12,p --max-insns 100000 --ret-of ?GlobalFind@@YAPAUsRuntimeInstance@@PAI@Z=0
+kernel 100078a0 --cases 8 --args k:7,i:0:12,p --max-insns 100000 --ret-of ?GlobalFind@@YAPAUsRuntimeInstance@@PAI@Z=0x32100000
+kernel 100078a0 --cases 16 --args k:8,i:0:12,p --max-insns 100000
+kernel 100078a0 --cases 16 --args k:9,i:0:12,p --max-insns 100000
+kernel 100078a0 --cases 16 --args k:10,i:0:12,p --max-insns 100000
+kernel 100078a0 --cases 16 --args k:11,i:0:12,p --max-insns 100000
+kernel 100078a0 --cases 16 --args k:12,i:0:12,p --max-insns 100000
+kernel 100078a0 --cases 16 --args k:13,i:0:12,p --max-insns 100000
+# msg 10 (class-id switch): GetRuntimeClass returns a hand-made class whose id (+0x12) is each case of the two jump
+# tables; sub > 7
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000000
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000100
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000200
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000300
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000400
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000500
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000600
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=00000700
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000e803
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000e903
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000ea03
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000eb03
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000ec03
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000ed03
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000ee03
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000f303
+kernel 100078a0 --cases 8 --args k:10,i:8:20,p --max-insns 100000 --ret-of ?GetRuntimeClass@sRuntimeClass@@SAPAU1@PAD@Z=0x32000000 --mem 32000010=0000f403
+# msg 10 / 11 with sub 0..7 and FindBypID found / not found
+kernel 100078a0 --cases 16 --args k:10,i:0:7,p --max-insns 100000 --ret-of ?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z=0
+kernel 100078a0 --cases 16 --args k:10,i:0:7,p --max-insns 100000 --ret-of ?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z=0x32100000
+kernel 100078a0 --cases 16 --args k:11,i:0:7,p --max-insns 100000 --ret-of ?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z=0
+kernel 100078a0 --cases 16 --args k:11,i:0:7,p --max-insns 100000 --ret-of ?FindBypID@sRuntimeInstance@@QAEPAU1@PAIE@Z=0x32100000

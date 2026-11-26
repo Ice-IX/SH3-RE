@@ -803,7 +803,7 @@ def compile_copy(cpp, text, workdir, listing=True):
     flags, pch = sh3match.tu_flags(cfg, rel)
     inc = ['/I', os.path.dirname(sh3match.to_build_path(cpp))]
     for i in cfg.get('includes', []):
-        inc += ['/I', i]
+        inc += ['/I', sh3match.toolpaths.tool_path(i)]     # tp: / SH3_TOOLS, as sh3match compiles
     flags = flags + inc
     src_name = cfg.get('source_prefix', '.\\') + rel
     nl = '\r\n' if '\r\n' in text else '\n'

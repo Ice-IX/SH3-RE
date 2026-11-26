@@ -3,245 +3,288 @@
   "evidence": [
    "review 2026-11-23 P5: BirdCtrl::UpdateFlock: same loops, neighbour weights, repulsion / alignment / goal / unit / sea terms, pitch / speed / turn rules, wraps and calls; the unit and sea pushes carry the original's float32 / x87 rounding points (FITTED volatile / double slots), the bearing dot product its association (docs/dll-rebuild/P5.md)",
    "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: flock, flock-3units; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 194 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
-   "precision exception (P5.md): at 53-bit x87 precision 6 cases of the runs above differ by 1-2 ulp in a bird's roll / turn with several nearby units; every case equal at the game's 24-bit precision"
+   "eosB fix 2026-11-25 (BirdCtrl.cpp, coordinator-granted): the unit push's squared distance as the original's z_x87 * z_float32 (fst; fmul) instead of float * float, the cause of P5's 53-bit precision exception (found with eosB/fptrace.py); fncmp: only UpdateFlock of 707 functions changed; sh3match BirdCtrl.cpp: the same 20 / 23 MATCH; P5's runs (flock 60, flock-3units 40 cases) at 0x027f and 0x007f with --fpx off: every case equal (before: 6 differed at 53-bit). The precision exception is withdrawn. --fpx: the one one-sided entry left is our FITTED double slot `fstp qword [esp+0x8c]` (a stack temporary the original keeps in st(0), exact at 24- / 53-bit) (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 28 of the original's 33 conditional jumps taken both ways, 5 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh); partial coverage: 28/33"
   ],
   "symbol": "?UpdateFlock@BirdCtrl@@QAEXM@Z"
  },
  "10002020": {
   "evidence": [
    "review 2026-11-23 P5: BirdCtrl::FindBirdGroup: same grid walk (|dx| < 2 written as <= 1), sums, scale 1/9 and Normalize call (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: group; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: group; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?FindBirdGroup@BirdCtrl@@QAEXPA_NPAM@Z"
  },
  "10002960": {
   "evidence": [
    "review 2026-11-23 P5: BirdCtrl::Action: same init (geometry, material, clones, sound), group / scatter / mode switch, flock update and per-bird transform; the step keeps x on the x87 stack and rounds y / z as the original (FITTED) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action-bird, action-nobird; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 160 cases, 150 equal, 4 timeout, 6 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action-bird, action-nobird; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 160 cases, 150 equal, 4 timeout, 6 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB fpx 2026-11-25 (eosB/fptrace.py, stores compared at their store width): the one-sided entries are ours: x87 copies of the bird direction from the matrix column SetRotation just wrote (every element an fstp of sin / cos products, never an SNaN) where the original copies with mov, and the position sum's stores; with --fpx off every case equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 24 of the original's 29 conditional jumps taken both ways, 4 one way only, 1 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 24/29; eosB runs_B: EngAlloc failing and a player beyond 100 m of every bird (h_birdctrl_far.py pfar=1000: the hide-birds loop and the far-target arm), 12 cases x 2 variants x 2 precisions, equal with --fpx off; the --fpx-only entries are ours' x87 copies of SetRotation's matrix column and of the summed position (values produced by x87 arithmetic, never SNaN) and the FITTED double slot of UpdateFlock (followed); remaining one-way: the [+0x584] / mode-timer / FindBirdUnit-false arms, the same tests on the same members on both sides (eosB jccsbs)"
   ],
   "symbol": "?Action@BirdCtrl@@UAEXM@Z"
  },
  "10003810": {
   "evidence": [
    "review 2026-11-23 P5: BumpMap ctor: same stores (store order only) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: ctor; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: ctor; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P5 cases.sh)"
   ],
   "symbol": "??0BumpMap@@QAE@PAPAUsRuntimeInstance@@I@Z"
  },
  "10003930": {
   "evidence": [
    "review 2026-11-23 P5: BumpMap::Action: same face search, tangent basis, projection, tangent sign and colour bytes, draw list and tex-env calls; light direction conversion with the cosine as a float32 slot (FITTED volatile); basis sums and u/v rounding points as the original, t0 negated (-0 on cancellation) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: action; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 400 cases, 400 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: action; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 400 cases, 400 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB fpx 2026-11-25 (eosB/fptrace.py, stores compared at their store width): ours stores a subset of the original's values; the original's extra entries are stack temporaries (the dead t2 store overwritten by -t2, the projected coordinates written to t[] before being zeroed / overwritten); --fpx off: equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 16 of the original's 17 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh); partial coverage: 16/17"
   ],
   "symbol": "?Action@BumpMap@@UAEXM@Z"
  },
  "10003e00": {
   "evidence": [
    "review 2026-11-23 P5: BumpMap::BeforeRender: same light selection (first class 0xE, last 0xD), colour products, pixel / vertex constants (compared by --deref-at), shader calls; register / store order only (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 400 cases, 400 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 400 cases, 400 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB fpx 2026-11-25 (eosB/fptrace.py, stores compared at their store width): the one-sided entries are the original's stack temporaries ([esp+0xb4] / [esp+0xb8]); --fpx off: equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 9 of the original's 9 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?BeforeRender@BumpMap@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "100045c0": {
   "evidence": [
    "review 2026-11-23 P5: Caustics::Action: same texture creation, frame advance (wrap at 32), Update rectangle, owner motion and texgen offset; the original re-reads target after GetColumn (same value); the frame number is stored in both arms as the original (P5) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 6 runs: action, action-clean, action-noframes; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 6 runs: action, action-clean, action-noframes; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 7 of the original's 8 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh); partial coverage: 7/8"
   ],
   "symbol": "?Action@Caustics@@UAEXM@Z"
  },
  "10005090": {
   "evidence": [
    "review 2026-11-23 P5: ClipPlane::BeforeRender: same plane and texgen calls; one product commuted (x*y vs y*x) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P5 cases.sh)"
   ],
   "symbol": "?BeforeRender@ClipPlane@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "10005ba0": {
   "evidence": [
    "review 2026-11-23 P5: CDial::SetAngle: same flags tests, wrap, clamp, DialExp call and outputs; ours keeps a flag in a register DialExp (same TU) does not touch (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: setangle; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: setangle; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 14 of the original's 14 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?SetAngle@CDial@@QAEMPAMPAH_N@Z"
  },
  "10006360": {
   "evidence": [
    "review 2026-11-23 P5: EffectChoices::Action: same warning, Choose, stops, re-parenting, clone and its world position (rows summed in the original's order since P5) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 8 runs: action-choice, action-noclone, action-null, action-self; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 340 cases, 340 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 8 runs: action-choice, action-noclone, action-null, action-self; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 340 cases, 340 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 8 of the original's 8 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?Action@EffectChoices@@UAEXM@Z"
  },
  "10006ee0": {
   "evidence": [
    "review 2026-11-23 P5: EnvData ctor: same member stores (store order only) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: ctor; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: ctor; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P5 cases.sh)"
   ],
   "symbol": "??0EnvData@@QAE@PAPAUsRuntimeInstance@@I@Z"
  },
  "10007160": {
   "evidence": [
    "review 2026-11-23 P5: Environment::BeforeRender: same scale test and 12 products; register choice only (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 1 of the original's 2 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 1/2; remaining one-way: `camera == sCamera::camlist` (a Kernel data import, zero in the emulator) whose taken arm is `return true` with nothing done, the same test and arm on both sides (eosB jccsbs / dis2)"
   ],
   "symbol": "?BeforeRender@Environment@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "10007a60": {
   "evidence": [
    "review 2026-11-23 P5: Flag::Action: same list test, private geometry, draw list, shared animation step, apparent wind (fast reciprocal, VecLerp, VecMulAdd) and orientation; the error arm (WriteMessage through the data import) compared by reading: the same pointer call with the same string (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action, action-geom; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 320 cases, 260 equal, 30 timeout, 30 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action, action-geom; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 320 cases, 260 equal, 30 timeout, 30 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 13 of the original's 16 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 13/16; eosB runs_B: g_nFlagFrame equal to sObject::sFrame (the once-per-frame skip) and EngAlloc failing, PASS at both precisions; remaining one-way: the broken-link error arm (calls the WriteMessage data-import function pointer: not emulable, the run times out on both sides; read side by side in P5.md) and the wind-speed compare, same tests on both sides"
   ],
   "symbol": "?Action@Flag@@UAEXM@Z"
  },
  "10008290": {
   "evidence": [
    "review 2026-11-23 P5: Focusable3DObj copy ctor: same copies, camera list allocation and memcpy; register choice (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: copy; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: copy; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); eosB runs_B: EngAlloc failing (the copied geometry's allocation NULL test), PASS at both precisions; every jcc both ways"
   ],
   "symbol": "??0Focusable3DObj@@QAE@AAV0@@Z"
  },
  "1000a470": {
   "evidence": [
    "review 2026-11-23 P5: Label::FindLabel: same cache lookup, entry creation, the two key families and item creation; scheduling only (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 10 runs: find-hit, find-miss, find-new, find-noclass, find-nomem; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 10 runs: find-hit, find-miss, find-new, find-noclass, find-nomem; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 11 of the original's 11 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); eosB runs_B: label count 0 (GetPrivateProfileInt), empty label text (GetPrivateProfileString) and EngAlloc failing at its 2nd call only (the LabelItem allocation inside the loop), each over all five P5 variants, PASS at both precisions; every jcc both ways"
   ],
   "symbol": "?FindLabel@Label@@QAEPAULabelEntry@@PAD@Z"
  },
  "1000ab80": {
   "evidence": [
    "review 2026-11-23 P5: Lod::Action: same corner copies (store order of x vs y/z), texture creation and refcount (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: action; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: action; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?Action@Lod@@UAEXM@Z"
  },
  "1000ac90": {
   "evidence": [
    "review 2026-11-23 P5: Lod::BeforeRender (reconstructed in P5, was a STUB): same visibility test, corner projection (rows in the original's order), the unused 2D extent (y tested against x, sic), view direction test, re-render with the impostor camera re-read for every call, quad drawing; stack frame layout differs (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: br, br-same; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 600 cases, 600 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: br, br-same; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 600 cases, 600 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB coverage 2026-11-25: 9 of the original's 9 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?BeforeRender@Lod@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "1000b2e0": {
   "evidence": [
    "review 2026-11-23 P5: MeshAnimation::ComputeNormals: same plane and normal sums; the face table is re-read per face as the original (P5) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: normals; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: normals; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?ComputeNormals@MeshAnimation@@QAEXPAUsGeometry@@@Z"
  },
  "1000b480": {
   "evidence": [
    "review 2026-11-23 P5: MeshAnimation::Action: private arrays, draw list, BumpMap search in the render controller list (+0xa0) and re-link there (fixed in P5: ours used +0x24), normals refresh (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action-bump, action-nobump; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 320 cases, 304 equal, 16 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action-bump, action-nobump; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 320 cases, 304 equal, 16 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 11 of the original's 12 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh); partial coverage: 11/12"
   ],
   "symbol": "?Action@MeshAnimation@@UAEXM@Z"
  },
  "1000bb20": {
   "evidence": [
    "review 2026-11-23 P5: MoveCannon::Action: same gun search, bearing, elevation (SafeAsin clamp inline: fixed in P5 for -1 and NaN), traverse step (NaN arms fixed), look-at-horizon (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action-gun, action-nogun; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 280 cases, 280 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action-gun, action-nogun; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 280 cases, 280 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 10 of the original's 12 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 10/12; eosB runs_B: FindSubObjectByID returning NULL (the parent walk), PASS at both precisions; remaining one-way: the object / parent-chain NULL tests the harness always provides, same tests on both sides"
   ],
   "symbol": "?Action@MoveCannon@@UAEXM@Z"
  },
  "1000be10": {
   "evidence": [
    "review 2026-11-23 P5: MoveCannon::Message: same messages; fixed in P5: sight Reset/Stop order, return 1 of the traverse and range messages, the __min/__max range clamp (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: msg-gun, msg-nogun; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 600 cases, 600 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: msg-gun, msg-nogun; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 600 cases, 600 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB fpx 2026-11-25 (eosB/fptrace.py): with stores compared at their store width the x87 value multisets are equal (the earlier difference was only in register bits below the stored float); --fpx off: equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 19 of the original's 19 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?Message@MoveCannon@@UAEHHII@Z"
  },
  "1000c320": {
   "evidence": [
    "review 2026-11-23 P5: CRadarView::DrawBackground: same calls and arguments; scheduling only (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: drawbg; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: drawbg; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?DrawBackground@CRadarView@@QAEXPAUsCamera@@@Z"
  },
  "1000c590": {
   "evidence": [
    "review 2026-11-23 P5: CRadarView::DrawScale: same scale loop and spacing test (operands swapped, same outcome incl. NaN); fixed in P5: the label position (x + 2, and y instead of the shifted x) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: drawscale, drawscale-nofont; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 260 cases, 260 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: drawscale, drawscale-nofont; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 260 cases, 260 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 8 of the original's 9 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh); partial coverage: 8/9"
   ],
   "symbol": "?DrawScale@CRadarView@@UAEXPAUsCamera@@MMMMHHI@Z"
  },
  "1000cc40": {
   "evidence": [
    "review 2026-11-23 P5: CRadarView copy ctor: same copies and allocation; register choice (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: copy; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: copy; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "??0CRadarView@@QAE@AAV0@@Z"
  },
  "1000cd70": {
   "evidence": [
    "review 2026-11-23 P5: CRadarView::Update: same contact / profile loop; the range factor as float(int) vs fimul (exact: the int is below 2^24); NaN arms give NaN on both sides (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: update; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: update; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); eosB runs_B: a negative sample count and a non-positive span (dt), equal with --fpx off at both precisions (the --fpx-only entries are P5's known class: the original stores float(int) temporaries to the stack, exact below 2^24); every jcc both ways"
   ],
   "symbol": "?Update@CRadarView@@QAEXMM@Z"
  },
  "1000d010": {
   "evidence": [
    "review 2026-11-23 P5: CRadarView::Init: same textures, materials, allocations and log scale; `n > 0` vs `n >= 1` (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: init; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: init; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 17 of the original's 19 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 17/19; eosB runs_B: EngAlloc failing at the 1st and at the 2nd call, ring count 0, PASS at both precisions; remaining one-way: the two `count <= 0` loop guards reached only with the ring table present (the same tests on both sides; ours inverts one guard's layout: cmp 1 / jge)"
   ],
   "symbol": "?Init@CRadarView@@QAE_NXZ"
  },
  "1000d4e0": {
   "evidence": [
    "review 2026-11-23 P5: RayTracedHalo::BeforeRender: same facing, ray trace setup and halo drawing; one store scheduled after a push (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 5 of the original's 7 conditional jumps taken both ways, 1 one way only, 1 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 5/7; remaining: the ray-hit arm `rtp.hit == target` (sObject::rtp is a Kernel data import; the stubbed RayIntersect never writes it): both sides set rtp.hit = 0 before RayIntersect and then call the halo's vf 0x2C with the visible flag 1 (hit) or vf 0x30 with 0, the same instructions on both sides (eosB dis2 side by side)"
   ],
   "symbol": "?BeforeRender@RayTracedHalo@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "1000dd40": {
   "evidence": [
    "review 2026-11-23 P5: SearchLightEffect::Action: same textures, cone corners, spot quad and light; fixed in P5: su instead of u, the halo test without the extra read, halo running = true, ray sums in the original's order (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 6 runs: action, action-notex, action-tex; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 440 cases, 434 equal, 4 timeout, 2 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 6 runs: action, action-notex, action-tex; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 440 cases, 434 equal, 4 timeout, 2 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB fpx 2026-11-25 (eosB/fptrace.py): the one-sided entries are the original's x87 copies (fld / fstp) of the ray table +0x50..+0x70 from v = +0x44..+0x4c, which ours copies with mov; v is Kernel Normalize(v, v)'s output, every component an fmul / fstp result (never an SNaN), so the bits are the same; and a 1.0 the original stores with x87 where ours does not count it; memory writes compared equal; --fpx off: equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 25 of the original's 27 conditional jumps taken both ways, 1 one way only, 1 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 25/27; eosB runs_B: EngAlloc failing at its 1st..4th call (the halo / sConicLight / ray allocations), equal with --fpx off at both precisions (the --fpx-only entries are the original's x87 copies of the Normalize'd ray components, ours integer moves: values produced by x87 arithmetic, never SNaN); remaining: `lea ebx, [eax + 0x2a8]; test ebx` (an address never NULL, dead on both sides); cov.py's 27th jcc is the scalar deleting destructor that follows Action (1000e4f0), not Action's"
   ],
   "symbol": "?Action@SearchLightEffect@@UAEXM@Z"
  },
  "1000e510": {
   "evidence": [
    "review 2026-11-23 P5: SearchLightEffect::AfterRender: same halo test / drawing, texgen matrix (compared by --deref-at), fog save / restore (fogtype 0 in the runs; the non-zero arm read side by side: same SetFog calls); m02 / m12 products rounded as the original (P5) (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: after, after-noproj; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 460 cases, 460 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: after, after-noproj; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 460 cases, 460 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB fpx 2026-11-25 (eosB/fptrace.py): the one-sided entries are stack temporaries of either side: the 0.5-scaled halves of m[2][*] (x * 0.5 of a float is exact in float) and the sums before their stores, kept in st(i) by one side and spilled by the other; the texgen matrix passed to EnableTexGen / LoadModelViewMatrix compared equal (--deref-at); --fpx off: equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 6 of the original's 8 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 6/8; remaining one-way: the fog save / restore arm (sCamera::fogtype is a Kernel data import, 0 in the emulator): SetFog(0, fogcolor, fogZmin, fogZmax, fogDensity) before and SetFog(type, ...) after, the same import loads and pushes on both sides (P5.md, eosB dis2)"
   ],
   "symbol": "?AfterRender@SearchLightEffect@@UAEXPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "1000ecc0": {
   "evidence": [
    "review 2026-11-23 P5: SelfColor::Action: same early-outs, packed colours, material clone, variable pointer; register choice (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action, action-novars; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 260 cases, 260 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 4 runs: action, action-novars; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 260 cases, 260 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 8 of the original's 9 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh); partial coverage: 8/9"
   ],
   "symbol": "?Action@SelfColor@@UAEXM@Z"
  },
  "1000eec0": {
   "evidence": [
    "review 2026-11-23 P5: SelfColor scalar deleting dtor: same stores and frees; vptr store scheduled earlier (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: sdel; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: sdel; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "??_GSelfColor@@UAEPAXI@Z"
  },
  "1000f660": {
   "evidence": [
    "review 2026-11-23 P5: CSensorData::Rotate: same skip-sweep / wrap arms; the shared tail of the two WrapAngle calls is merged differently (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: rotate; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: rotate; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?Rotate@CSensorData@@UAEXHM@Z"
  },
  "1000ff50": {
   "evidence": [
    "review 2026-11-23 P5: CSensorData copy ctor: same copies, sector arrays and sensor count; register choice (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: copy; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: copy; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 120 cases, 120 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "??0CSensorData@@QAE@AAV0@@Z"
  },
  "10012880": {
   "evidence": [
    "review 2026-11-23 P5: WatchMan::Turn: fixed in P5 (target passed: compare with the angle before the step); same rest rotation and transforms (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: turn; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: turn; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB fpx 2026-11-25 (eosB/fptrace.py): the one-sided entry is the original's x87 copy fld [esi+0x5c]; fst [esi+0xa0] where ours copies with mov; m_fAngle is assigned by x87 arithmetic on every path just before (never an SNaN), so the integer copy writes the same bits; memory writes compared equal; --fpx off: equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?Turn@WatchMan@@QAEXM@Z"
  },
  "10012a20": {
   "evidence": [
    "review 2026-11-23 P5: WatchMan::Action: same first-time setup (radians, parent walk, rest offset rows in the original's order), clamps and turns; NaN target arm fixed in P5 (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: action; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: action; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 300 equal, 0 timeout, 0 fault, 0 different; with --fpx the x87 value multiset differs (temporaries / store kinds, judged in P5.md \"What --fpx shows\"), --fpx off: 0 different",
+   "eosB fpx 2026-11-25: as Turn (followed): the original's x87 copy of the just-computed angle to +0xa0, ours mov (never an SNaN); --fpx off: equal at both precisions on build b2 (EOS1_eosB.md 5b)",
+   "eosB coverage 2026-11-25: 10 of the original's 10 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?Action@WatchMan@@UAEXM@Z"
  },
@@ -249,14 +292,16 @@
   "evidence": [
    "review 2026-11-23 P5: WaterReflection::Action: same scale, clip texture and frustum walk; register choice (docs/dll-rebuild/P5.md)",
    "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: action; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 200 cases, 200 equal, 0 timeout, 0 fault, 0 different; --fpx (x87 value multiset) equal",
-   "callcheck 2026-11-24 (re/experiments/callcheck, docs/dll-rebuild/CALLCHECK.md): the P5 run named the original's 0x1001f14c as g_ClipPlaneTexels (--name), hiding a wrong data address: the original passes its OWN 1x2 texels {0xFFFFFFFF, 0} at 0x1001f14c, ours passed ClipPlane.cpp's {0, 0xFFFFFFFF}. Fixed (WaterReflection.cpp g_WaterClipTexels). Re-run of the P5 case (h_waterrefl.py, 100 cases) with the true pairing: before 94 equal / 6 DIFFERENT (AddTexture arg 1), after 100 / 100 equal at fpcw 0x027f and 0x007f; callcheck: the operand resolves by data bytes."
+   "callcheck 2026-11-24 (re/experiments/callcheck, docs/dll-rebuild/CALLCHECK.md): the P5 run named the original's 0x1001f14c as g_ClipPlaneTexels (--name), hiding a wrong data address: the original passes its OWN 1x2 texels {0xFFFFFFFF, 0} at 0x1001f14c, ours passed ClipPlane.cpp's {0, 0xFFFFFFFF}. Fixed (WaterReflection.cpp g_WaterClipTexels). Re-run of the P5 case (h_waterrefl.py, 100 cases) with the true pairing: before 94 equal / 6 DIFFERENT (AddTexture arg 1), after 100 / 100 equal at fpcw 0x027f and 0x007f; callcheck: the operand resolves by data bytes.",
+   "eosB coverage 2026-11-25: 7 of the original's 7 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P5 cases.sh)"
   ],
   "symbol": "?Action@WaterReflection@@UAEXM@Z"
  },
  "10013540": {
   "evidence": [
    "review 2026-11-23 P5: WaterReflection::BeforeRender: fixed in P5 (invisible first pass returns false, clip test, size rounded before its tests, distance sum order); same blending and texgen (docs/dll-rebuild/P5.md)",
-   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 276 equal, 8 timeout, 16 fault, 0 different; --fpx (x87 value multiset) equal"
+   "emucheck 2026-11-23 P5 (re/experiments/p5/cases.sh, 2 runs: br; fpcw 0x27f and 0x7f each; memory reads compared; argument counts by decorated names): 300 cases, 276 equal, 8 timeout, 16 fault, 0 different; --fpx (x87 value multiset) equal",
+   "eosB coverage 2026-11-25: 3 of the original's 11 conditional jumps taken both ways, 5 one way only, 3 not reached in the evidence runs re-run with branch logging (P5 cases.sh + eosB added runs); partial coverage: 3/11; eosB: the first emulation evidence that reaches this function's jccs (P5's run was not recorded by kbool's recorder, the first bytes being equal on both sides): 20 + 40 cases x 2 precisions with the generic recorder, PASS; remaining: the camera-reflection NULL test, the geometry loop over [geometry+0x34] (count 0 in the harness's generated geometry), the reflected-object test (+0x60 NULL in P5's harness), the >1 clamp; the same tests on the same fields on both sides (eosB jccsbs)"
   ],
   "symbol": "?BeforeRender@WaterReflection@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  }

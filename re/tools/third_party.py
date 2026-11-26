@@ -21,7 +21,11 @@ folder (toolpaths.tool_path).
   extract   for a fresh clone (build.ps1's setup): each archive from --downloads (default <root>\_downloads)
             is checked against its SHA-256 and extracted into <root>\<package> (tar members with absolute
             paths or `..` are refused; nothing in the archive is run); the derived files are written; then
-            `verify`
+            `verify`.  An archive missing there is first looked for below each --search DIR (recursive,
+            by size and SHA-256, any file name) and copied into --downloads; with --download, one still
+            missing is fetched from the manifest's URL (checked by SHA-256 before it is used).  If an
+            archive cannot be had, the error names its URL, size and SHA-256 and where to put it (the
+            manual fallback).  A package whose tree already verifies is left alone.
   hashes    print the manifest's `files` maps recomputed from the extracted trees (maintenance only)
 
 Library use: build_lib(name, objdir, out_lib) compiles one manifest library (after verifying its
@@ -126,21 +130,107 @@ def _safe_members(tf, dest):
         yield mem
 
 
-def extract(root=None, downloads=None):
+def find_archive(m, search):
+    """A file below one of the `search` folders with the archive's size and SHA-256 (any name), or None."""
+    for top in search or ():
+        if not os.path.isdir(top):
+            continue
+        for dp, dn, fn in os.walk(top):
+            for f in sorted(fn, key=lambda n: n != m['archive']):      # the archive's own name first
+                p = os.path.join(dp, f)
+                try:
+                    if os.path.getsize(p) != m.get('size', -1):
+                        continue
+                except OSError:
+                    continue
+                if sha256(p) == m['sha256']:
+                    return p
+    return None
+
+
+def download(m, dest, timeout=120):
+    """Fetch the archive from the manifest's URL into dest (via dest.part, checked by SHA-256 first).
+    Raises RuntimeError with the reason."""
+    import urllib.request
+    part = dest + '.part'
+    try:
+        req = urllib.request.Request(m['url'], headers={'User-Agent': 'sh3-build'})
+        with urllib.request.urlopen(req, timeout=timeout) as r, open(part, 'wb') as f:
+            for blk in iter(lambda: r.read(1 << 16), b''):
+                f.write(blk)
+    except Exception as e:      # URLError, HTTPError, socket timeout, OSError
+        if os.path.exists(part):
+            os.remove(part)
+        raise RuntimeError('download failed: %s' % e)
+    h = sha256(part)
+    if h != m['sha256']:
+        os.remove(part)
+        raise RuntimeError('the downloaded file has SHA-256 %s, not the manifest\'s' % h)
+    os.replace(part, dest)
+
+
+def manual_hint(pkg, m, downloads, search):
+    where = ' or '.join(['a folder below ' + s for s in search or ()] + [downloads])
+    return ('%s: get %s yourself from %s (%s bytes, SHA-256 %s; licence: %s) and put it into %s, then run '
+            'again' % (pkg, m['archive'], m['url'], '{:,}'.format(m['size']) if 'size' in m else '?',
+                       m['sha256'], m.get('licence', 'see the archive'), where))
+
+
+def fetch(root=None, downloads=None, search=(), allow_download=False, log=print):
+    """Make sure <downloads> holds every package's archive whose tree does not verify yet: already there,
+    copied from below a `search` folder, or (allow_download) downloaded.  Raises RuntimeError listing every
+    archive that could not be had, each with the manual fallback."""
+    import shutil
     root = root_dir(root)
     downloads = downloads or os.path.join(root, '_downloads')
+    problems = []
     for pkg, m in manifest()['packages'].items():
+        if os.path.isdir(package_dir(pkg, root)) and not verify([pkg], root):
+            continue
+        arc = os.path.join(downloads, m['archive'])
+        if os.path.isfile(arc) and sha256(arc) == m['sha256']:
+            continue
+        found = find_archive(m, search)
+        if found:
+            os.makedirs(downloads, exist_ok=True)
+            if os.path.abspath(found) != os.path.abspath(arc):
+                shutil.copyfile(found, arc)
+            log('  ok  %s: %s' % (m['archive'], found))
+            continue
+        why = 'not found' + (' below ' + ', '.join(search) if search else '')
+        if allow_download:
+            os.makedirs(downloads, exist_ok=True)
+            log('  downloading %s from %s ...' % (m['archive'], m['url']))
+            try:
+                download(m, arc)
+                log('  ok  %s: downloaded, SHA-256 verified' % m['archive'])
+                continue
+            except RuntimeError as e:
+                why += '; ' + str(e)
+        else:
+            why += '; download not allowed'
+        problems.append('%s (%s)\n    %s' % (m['archive'], why, manual_hint(pkg, m, downloads, search)))
+    if problems:
+        raise RuntimeError('third-party archive(s) missing:\n  ' + '\n  '.join(problems))
+
+
+def extract(root=None, downloads=None, search=(), allow_download=False, log=print):
+    root = root_dir(root)
+    downloads = downloads or os.path.join(root, '_downloads')
+    fetch(root, downloads, search, allow_download, log)
+    for pkg, m in manifest()['packages'].items():
+        dest = os.path.join(root, pkg)
+        if os.path.isdir(os.path.join(dest, m['dir'])) and not verify([pkg], root):
+            continue
         arc = os.path.join(downloads, m['archive'])
         if not os.path.isfile(arc):
             raise RuntimeError('%s: archive missing: %s (from %s)' % (pkg, arc, m['url']))
         if sha256(arc) != m['sha256']:
             raise RuntimeError('%s: archive SHA-256 differs: %s' % (pkg, arc))
-        dest = os.path.join(root, pkg)
-        if os.path.isdir(os.path.join(dest, m['dir'])) and not verify([pkg], root):
-            continue
         os.makedirs(dest, exist_ok=True)
         with tarfile.open(arc, 'r:*') as tf:
-            tf.extractall(dest, members=list(_safe_members(tf, dest)))
+            kw = {'filter': 'data'} if hasattr(tarfile, 'data_filter') else {}     # Python 3.12+: also refuse odd modes
+            tf.extractall(dest, members=list(_safe_members(tf, dest)), **kw)
         derive(pkg, root)
     return verify(root=root)
 
@@ -206,12 +296,23 @@ def main(argv):
     ap.add_argument('cmd', choices=['verify', 'extract', 'hashes'])
     ap.add_argument('--root')
     ap.add_argument('--downloads')
+    ap.add_argument('--search', action='append', default=[],
+                    help='extract: look for missing archives below this folder (by size and SHA-256)')
+    ap.add_argument('--download', action='store_true',
+                    help='extract: fetch archives still missing from the manifest\'s URLs')
     a = ap.parse_args(argv)
     if a.cmd == 'hashes':
         json.dump(hashes(a.root), sys.stdout, indent=1)
         print()
         return 0
-    bad = extract(a.root, a.downloads) if a.cmd == 'extract' else verify(root=a.root)
+    if a.cmd == 'extract':
+        try:
+            bad = extract(a.root, a.downloads, [os.path.abspath(s) for s in a.search], a.download)
+        except RuntimeError as e:
+            print('ERROR: %s' % e)
+            return 1
+    else:
+        bad = verify(root=a.root)
     for pkg, why in bad:
         print('%s: %s' % (pkg, why))
     print('third-party sources: %s' % ('OK' if not bad else '%d problem(s)' % len(bad)))

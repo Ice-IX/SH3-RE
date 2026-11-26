@@ -5,6 +5,8 @@
    "archive": "libogg-1.0.tar.gz",
    "url": "https://downloads.xiph.org/releases/ogg/libogg-1.0.tar.gz",
    "sha256": "920fa2a0924d66884825d36a2e843de069cfdf1af01945d05da25999bbd6396c",
+   "size": 222625,
+   "licence": "BSD (libogg's COPYING)",
    "dir": "libogg-1.0",
    "hash_dirs": [
     "include",
@@ -22,6 +24,8 @@
    "archive": "libvorbis-1.0.tar.gz",
    "url": "https://downloads.xiph.org/releases/vorbis/libvorbis-1.0.tar.gz",
    "sha256": "8ef7507c22aaddb9d99a4341c5b3e720932541f4b75b08f19fce473f054c620f",
+   "size": 749064,
+   "licence": "BSD (libvorbis's COPYING)",
    "dir": "libvorbis-1.0",
    "hash_dirs": [
     "include",
@@ -102,6 +106,8 @@
    "archive": "lame-3.96.1.tar.gz",
    "url": "https://downloads.sourceforge.net/project/lame/lame/3.96.1/lame-3.96.1.tar.gz",
    "sha256": "f4f093e371c999a2a079607b74582a8ef5c1c3c9b322e3e997a47c1ea2afe2a5",
+   "size": 1255629,
+   "licence": "LGPL 2 or later (LAME's COPYING / LICENSE); only mpglib excerpts are used",
    "dir": "lame-3.96.1",
    "hash_dirs": [],
    "files": {

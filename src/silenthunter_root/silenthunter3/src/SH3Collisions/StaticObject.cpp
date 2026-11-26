@@ -494,7 +494,7 @@ sObject *CStaticObject::Collide2(sRayTracingParams *ray)
         z1 = i;
     }
     for (int x = x0; x <= x1; x++)
-        for (int z = z0; z <= z1; z++) {
+        for (int &z = z0; z <= z1; z++) {   // original bug (kept): z0 is never reset, so only x0's column is walked
             CCellGrid *grid = m_pGrid;
             if (x < 0 || z < 0 || x >= grid->m_nWidth || z >= grid->m_nHeight)
                 continue;

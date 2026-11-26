@@ -2,98 +2,115 @@
  "100018f0": {
   "evidence": [
    "emucheck 2026-11-24: 64 cases (4 hand-made runs x 53/24-bit, P6 cases6.py), 64 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?GetArmor@CArmorInfo@@QAEMHH@Z"
  },
  "100019f0": {
   "evidence": [
    "emucheck 2026-11-24: 800 cases (50 hand-made runs x 53/24-bit, P6 cases6.py), 800 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 10 of the original's 11 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 10/11"
   ],
   "symbol": "?CreateDamage@ColisionableObject@@QAEXPAUsObject@@PAUCZoneState@@PAM@Z"
  },
  "10001ad0": {
   "evidence": [
    "emucheck 2026-11-24: 384 cases (24 hand-made runs x 53/24-bit, P6 cases6.py), 384 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 8 of the original's 8 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Message@CSinkSweep@@UAEHHII@Z"
  },
  "10001c80": {
   "evidence": [
    "emucheck 2026-11-24: 528 cases (33 hand-made runs x 53/24-bit, P6 cases6.py), 528 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 7/9",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?CanBreak@ColisionableObject@@QAE_NPAUsRuntimeInstance@@PAMM@Z"
  },
  "10001da0": {
   "evidence": [
    "emucheck 2026-11-24: 496 cases (31 hand-made runs x 53/24-bit, P6 cases6.py), 496 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 10 of the original's 11 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 10/11"
   ],
   "symbol": "?FindHalves@ColisionableObject@@QAE_NXZ"
  },
  "10001e70": {
   "evidence": [
    "emucheck 2026-11-24: 1280 cases (80 hand-made runs x 53/24-bit, P6 cases6.py), 1280 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 18 of the original's 21 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 18/21"
   ],
   "symbol": "?Break@ColisionableObject@@QAEXPAM@Z"
  },
  "100024f0": {
   "evidence": [
    "emucheck 2026-11-24: 32 cases (2 hand-made runs x 53/24-bit, P6 cases6.py), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?ComputeCenter@ColisionableObject@@QAEXXZ"
  },
  "10002730": {
   "evidence": [
    "emucheck 2026-11-24: 1424 cases (89 hand-made runs x 53/24-bit, P6 cases6.py), 1424 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 12 of the original's 16 conditional jumps taken both ways, 4 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 12/16",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 3 identical normalised code on both sides, 1 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Start@ColisionableObject@@QAE_NXZ"
  },
  "10002a10": {
   "evidence": [
    "emucheck 2026-11-24: 128 cases (8 hand-made runs x 53/24-bit, P6 cases6.py), 128 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 6 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 4/6",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 1 identical normalised code on both sides, 0 differ, 1 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?GetInterface@ColisionableObject@@UAEPAXIG@Z"
  },
  "10002a60": {
   "evidence": [
    "emucheck 2026-11-24: 160 cases (10 hand-made runs x 53/24-bit, P6 cases6.py), 160 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 8 of the original's 10 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 8/10"
   ],
   "symbol": "?Message@ColisionableObject@@UAEHHII@Z"
  },
  "10002bd0": {
   "evidence": [
    "emucheck 2026-11-24: 1936 cases (121 hand-made runs x 53/24-bit, P6 cases6.py), 1936 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 14 of the original's 15 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 14/15"
   ],
   "symbol": "?ZoneDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@PAUSRayHit@@PAUsObject@@H@Z"
  },
  "10002e70": {
   "evidence": [
    "emucheck 2026-11-24: 416 cases (26 hand-made runs x 53/24-bit, P6 cases6.py), 416 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 13 of the original's 13 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?CrashDamage@ColisionableObject@@QAEMPAUsObject@@M@Z"
  },
  "10003230": {
   "evidence": [
    "emucheck 2026-11-24: 128 cases (8 hand-made runs x 53/24-bit, P6 cases6.py), 128 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?AddBreak@ColisionableObject@@QAEXPAM@Z"
  },
  "10003600": {
   "evidence": [
    "emucheck 2026-11-24: 1760 cases (110 hand-made runs x 53/24-bit, P6 cases6.py), 1760 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 15 of the original's 15 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?HitDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@0PAUSRayHit@@H@Z"
  },
@@ -101,104 +118,123 @@
   "evidence": [
    "emucheck 2026-11-24: 2512 cases (157 hand-made runs x 53/24-bit, P6 cases6.py), 2512 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
    "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
-   "coordinator 2026-11-25: uncapped re-run (cases6.py --max-runs 100000 --cases 2, EMUCHECK_FPX=1, fpcw 0x027f and 0x007f, fresh build of the current tree): all 1096 combos, 4384 cases, 3936 equal, 448 both faulted alike, 0 DIFFERENT. P6's earlier evidence had run a 1-in-7 stride sample (cap 160)."
+   "coordinator 2026-11-25: uncapped re-run (cases6.py --max-runs 100000 --cases 2, EMUCHECK_FPX=1, fpcw 0x027f and 0x007f, fresh build of the current tree): all 1096 combos, 4384 cases, 3936 equal, 448 both faulted alike, 0 DIFFERENT. P6's earlier evidence had run a 1-in-7 stride sample (cap 160).",
+   "eosB coverage 2026-11-25: 15 of the original's 20 conditional jumps taken both ways, 3 one way only, 2 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 15/20",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 0 differ, 5 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Action@ColisionableObject@@UAEXM@Z"
  },
  "10003d60": {
   "evidence": [
    "emucheck 2026-11-24: 1008 cases (63 hand-made runs x 53/24-bit, P6 cases6.py), 1008 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 32 of the original's 41 conditional jumps taken both ways, 9 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 32/41",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 4 identical normalised code on both sides, 4 differ, 1 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?ApplyDamage@ColisionableObject@@QAEHPAUsRuntimeInstance@@0PAUSRayHit@@_N@Z"
  },
  "100041e0": {
   "evidence": [
    "emucheck 2026-11-24: 656 cases (41 hand-made runs x 53/24-bit, P6 cases6.py), 656 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 5 of the original's 7 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 5/7",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 1 identical normalised code on both sides, 0 differ, 1 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?HandleMessage@ColisionableObject@@UAE_NPAVIBaseObject@MsgNet@@@Z"
  },
  "10004ac0": {
   "evidence": [
    "emucheck 2026-11-24: 320 cases (20 hand-made runs x 53/24-bit, P6 cases6.py), 320 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 7 of the original's 8 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 7/8"
   ],
   "symbol": "??0ColisionableObject@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z"
  },
  "10004d60": {
   "evidence": [
    "emucheck 2026-11-24: 32 cases (2 hand-made runs x 53/24-bit, P6 cases6.py), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 0 of the original's 1 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 0/1",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 0 identical normalised code on both sides, 1 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "??0ColisionableObject@@QAE@AAV0@@Z"
  },
  "100050b0": {
   "evidence": [
-   "review 2026-11-24 P6: FUNC-EQ with a documented precision exception: at 24-bit (fpcw 0x007f, the game's D3D mode) 600/600 cases bit-exact (cases6.py constrain, --cases 200). At 53-bit 36/600 differ by 1 ulp in m_vNormal / to: in the d < 0 arm the original spills t[1] = d * n[1] to a float (a register-allocation difference of the arm; the d >= 0 arm and the dot-product association are the original's) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: FUNC-EQ with a documented precision exception: at 24-bit (fpcw 0x007f, the game's D3D mode) 600/600 cases bit-exact (cases6.py constrain, --cases 200). At 53-bit 36/600 differ by 1 ulp in m_vNormal / to: in the d < 0 arm the original spills t[1] = d * n[1] to a float (a register-allocation difference of the arm; the d >= 0 arm and the dot-product association are the original's) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Constrain@CMoveConstraint@@UAEXAAY02M0@Z"
  },
  "100054b0": {
   "evidence": [
    "emucheck 2026-11-24: 608 cases (38 hand-made runs x 53/24-bit, P6 cases6.py), 608 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 9 of the original's 9 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Explode@DamageEffects@@QAEXPAUCZoneShape@@@Z"
  },
  "10005780": {
   "evidence": [
    "emucheck 2026-11-24: 1856 cases (116 hand-made runs x 53/24-bit, P6 cases6.py), 1856 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 22 of the original's 25 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 22/25"
   ],
   "symbol": "?Sink@DamageEffects@@QAE_NPAMPAUCZonesCtrlV@@@Z"
  },
  "10005bd0": {
   "evidence": [
    "emucheck 2026-11-24: 144 cases (9 hand-made runs x 53/24-bit, P6 cases6.py), 144 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Message@DamageEffects@@UAEHHII@Z"
  },
  "10005c70": {
   "evidence": [
    "emucheck 2026-11-24: 192 cases (12 hand-made runs x 53/24-bit, P6 cases6.py), 192 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 5 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 4/5"
   ],
   "symbol": "?GetInterface@DamageEffects@@UAEPAXIG@Z"
  },
  "10005e60": {
   "evidence": [
    "emucheck 2026-11-24: 336 cases (21 hand-made runs x 53/24-bit, P6 cases6.py), 336 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?OnReceive@CDamageMessage@@UAE_NPAVIMessenger@MsgNet@@@Z"
  },
  "10005ff0": {
   "evidence": [
    "emucheck 2026-11-24: 64 cases (4 hand-made runs x 53/24-bit, P6 cases6.py), 64 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0DamageEffects@@QAE@PAPAUsRuntimeInstance@@IH@Z"
  },
  "10006170": {
   "evidence": [
    "emucheck 2026-11-24: 32 cases (2 hand-made runs x 53/24-bit, P6 cases6.py), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0DamageEffects@@QAE@AAV0@@Z"
  },
  "10006480": {
   "evidence": [
    "emucheck 2026-11-24: 704 cases (44 hand-made runs x 53/24-bit, P6 cases6.py), 704 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 11 of the original's 13 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 11/13"
   ],
   "symbol": "?StartEffect@DamageEffects@@QAEXPAUCZoneState@@PAM@Z"
  },
  "100066c0": {
   "evidence": [
    "emucheck 2026-11-24: 800 cases (50 hand-made runs x 53/24-bit, P6 cases6.py), 800 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 8 of the original's 9 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 8/9"
   ],
   "symbol": "?HandleMessage@DamageEffects@@UAE_NPAVIBaseObject@MsgNet@@@Z"
  },
@@ -206,7 +242,8 @@
   "evidence": [
    "emucheck 2026-11-24: 2528 cases (158 hand-made runs x 53/24-bit, P6 cases6.py), 2528 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
    "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
-   "coordinator 2026-11-25: uncapped re-run (cases6.py --max-runs 100000 --cases 2, EMUCHECK_FPX=1, fpcw 0x027f and 0x007f, fresh build of the current tree): all 473 combos, 1892 cases, 1124 equal, 768 both faulted alike, 0 DIFFERENT. P6's earlier evidence had run a 1-in-3 stride sample (cap 160)."
+   "coordinator 2026-11-25: uncapped re-run (cases6.py --max-runs 100000 --cases 2, EMUCHECK_FPX=1, fpcw 0x027f and 0x007f, fresh build of the current tree): all 473 combos, 1892 cases, 1124 equal, 768 both faulted alike, 0 DIFFERENT. P6's earlier evidence had run a 1-in-3 stride sample (cap 160).",
+   "eosB coverage 2026-11-25: 16 of the original's 19 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 16/19"
   ],
   "symbol": "?Flood@DamageEffects@@QAEHM@Z"
  },
@@ -214,500 +251,615 @@
   "evidence": [
    "emucheck 2026-11-24: 1408 cases (88 hand-made runs x 53/24-bit, P6 cases6.py), 1358 equal, 0 within ftol, 14 timeout, 36 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
    "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
-   "coordinator 2026-11-25: uncapped re-run (cases6.py --max-runs 100000 --cases 2, EMUCHECK_FPX=1, fpcw 0x027f and 0x007f, fresh build of the current tree): all 616 combos, 2464 cases, 2240 equal, 160 both faulted alike, 64 both timed out, 0 DIFFERENT. P6's earlier evidence had run 88 of the 616 combos (stride sample, cap 160)."
+   "coordinator 2026-11-25: uncapped re-run (cases6.py --max-runs 100000 --cases 2, EMUCHECK_FPX=1, fpcw 0x027f and 0x007f, fresh build of the current tree): all 616 combos, 2464 cases, 2240 equal, 160 both faulted alike, 64 both timed out, 0 DIFFERENT. P6's earlier evidence had run 88 of the 616 combos (stride sample, cap 160).",
+   "eosB coverage 2026-11-25: 0 of the original's 38 conditional jumps taken both ways, 0 one way only, 38 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 0/38",
+   "eosB fork F 2026-11-25: eosB: P6's runs re-run with the generic recorder (eosB/site, flushing every 500 starts; the kbool log of the full sample was lost to the run timeout), --max-runs 44 of the 616 combos x 2 precisions, 88 runs / 1408 cases: 1406 equal, 2 timed out alike: 0/0/38 -> 19/9/10 (P6 states every jcc reached over its full sample); untaken.py: the blocks of the untaken directions 20 identical normalised code on both sides, 3 differ, 6 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Action@DamageEffects@@UAEXM@Z"
  },
  "10007090": {
   "evidence": [
    "emucheck 2026-11-24: 16 cases (1 hand-made runs x 53/24-bit, P6 cases6.py), 16 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0CZoneState@@QAE@XZ"
  },
  "10007120": {
   "evidence": [
    "emucheck 2026-11-24: 256 cases (16 hand-made runs x 53/24-bit, P6 cases6.py), 256 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 14 of the original's 14 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?SetDamage@CZoneState@@UAEMM_NHM@Z"
  },
  "10007370": {
   "evidence": [
    "emucheck 2026-11-24: 48 cases (3 hand-made runs x 53/24-bit, P6 cases6.py), 48 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?BoxCorner@@YAXPAM00@Z"
  },
  "10007610": {
   "evidence": [
    "emucheck 2026-11-24: 1024 cases (64 hand-made runs x 53/24-bit, P6 cases6.py), 1024 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 11 of the original's 15 conditional jumps taken both ways, 4 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 11/15",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 3 identical normalised code on both sides, 0 differ, 1 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Update@CZoneState@@QAEXMPAM@Z"
  },
  "10007970": {
   "evidence": [
    "emucheck 2026-11-24: 320 cases (20 hand-made runs x 53/24-bit, P6 cases6.py), 320 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 6 of the original's 7 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 6/7"
   ],
   "symbol": "??1CZoneState@@QAE@XZ"
  },
  "10008290": {
   "evidence": [
-   "review 2026-11-24 P6: FUNC-EQ: cases6.py explexplode 352/352 equal at 53- and 24-bit (writes, calls, reads); with EMUCHECK_FPX only the multiset of spilled intermediates differs (the original stores the two lever-arm differences p[0], p[1] before the x10, ours p[2]); the stored results are equal (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: FUNC-EQ: cases6.py explexplode 352/352 equal at 53- and 24-bit (writes, calls, reads); with EMUCHECK_FPX only the multiset of spilled intermediates differs (the original stores the two lever-arm differences p[0], p[1] before the x10, ours p[2]); the stored results are equal (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 0 of the original's 9 conditional jumps taken both ways, 0 one way only, 9 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 0/9",
+   "eosB fork F 2026-11-25: eosB: P6's runs with the generic recorder (kbool's missed the function: equal first bytes): every jcc both ways; the run FAILs only by the --fpx spill set (P6: spill set only)"
   ],
   "symbol": "?Explode@CExplossive@@QAE_NPAUsObject@@@Z"
  },
  "10008880": {
   "evidence": [
    "emucheck 2026-11-24: 144 cases (9 hand-made runs x 53/24-bit, P6 cases6.py), 144 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Message@CObjectRemains@@UAEHHII@Z"
  },
  "10008c40": {
   "evidence": [
-   "review 2026-11-24 P6: FUNC-EQ with a documented precision exception: at 24-bit (the game's mode) every run equal including the x87 value multiset (EMUCHECK_FPX); at 53-bit the push vector differs by 1 ulp in some cases: the original rounds k = (r - depth) * 1.005 to a float and reloads it for all three products, ours keeps the unrounded k for n[0] (register allocation). The inlined rotation has this site's grouping (fixed) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: FUNC-EQ with a documented precision exception: at 24-bit (the game's mode) every run equal including the x87 value multiset (EMUCHECK_FPX); at 53-bit the push vector differs by 1 ulp in some cases: the original rounds k = (r - depth) * 1.005 to a float and reloads it for all three products, ours keeps the unrounded k for n[0] (register allocation). The inlined rotation has this site's grouping (fixed) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Push@RestrictMovement@@QAEXPAM@Z"
  },
  "10008fd0": {
   "evidence": [
    "emucheck 2026-11-24: 32 cases (2 hand-made runs x 53/24-bit, P6 cases6.py), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?CreateInstance@RestrictMovementClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z"
  },
  "10009c60": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 14 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 2 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 14 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 2 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 5 of the original's 7 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 5/7",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?OnCollision@SH3CollisionEffects@@UAE_NPAD@Z"
  },
  "10009eb0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 1 of the original's 6 conditional jumps taken both ways, 3 one way only, 2 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 1/6",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 7 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?OnImpact@SH3CollisionEffects@@UAE_NPAD@Z"
  },
  "1000a260": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 12 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 12 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 6 of the original's 7 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 6/7"
   ],
   "symbol": "?SphereHit@@YAPAUsObject@@PAVColisionableObject@@PAUCStaticCollider@@PAM22@Z"
  },
  "1000a460": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 3 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 3 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?GetTerrainQuad@@YAXPAUCTerrain@@HHPAY02M@Z"
  },
  "1000a550": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 4 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 4 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 4 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 4 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?SphereOverlap@@YAMPAM00000@Z"
  },
  "1000a6b0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 3 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 3 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?LinePlane@@YAMPAM000@Z"
  },
  "1000a800": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 7 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 7 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 7 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 7 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?RelativeTransform@@YAXAAUTransform3D@@PAUsObject@@10@Z"
  },
  "1000a8d0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 18 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 18 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 18 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 18 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?TerrainCell@@YAXNNPAH0PAI1PAM2@Z"
  },
  "1000ab20": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 14 of the original's 22 conditional jumps taken both ways, 7 one way only, 1 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 14/22",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 9 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?RayHit@@YAHPAUsObject@@IPAPAUCZoneState@@PAM@Z"
  },
  "1000ad80": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 20 pass, 4 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 20 pass, 4 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 26 of the original's 33 conditional jumps taken both ways, 7 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 26/33",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 3 identical normalised code on both sides, 4 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?SphereObjectHit@@YAPAUsObject@@PAU1@PAMM111I@Z"
  },
  "1000b250": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 6 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 3 fail (precision exception at 53-bit (the friction limit's register / memory choice, 1 ulp in one run); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 6 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 3 fail (precision exception at 53-bit (the friction limit's register / memory choice, 1 ulp in one run); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?ImpulseOnSurface@@YAXPAUCRigidBody@@MPAM1@Z"
  },
  "1000b400": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 9 fail (precision exception at 53-bit (1 ulp of the impulse in some cases); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 9 fail (precision exception at 53-bit (1 ulp of the impulse in some cases); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?ImpulseBetween@@YAXPAUCRigidBody@@0MPAM1PAUSColPair@@@Z"
  },
  "1000b630": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 10 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 6 fail (precision exception at 53-bit (the contact normal from the x87 copy of hit->m_vPointB); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 10 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 6 fail (precision exception at 53-bit (the contact normal from the x87 copy of hit->m_vPointB); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 12 of the original's 18 conditional jumps taken both ways, 6 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 12/18",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 4 identical normalised code on both sides, 2 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?CollidePair@@YA_NPAVColisionableObject@@0PAUSColPair@@@Z"
  },
  "1000bf20": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 28 of the original's 50 conditional jumps taken both ways, 19 one way only, 3 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 28/50",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 25 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?TerrainCollide@SH3ColManager@@UAEPAUSTerrainHit@@PAMMPAUsRayTracingParams@@@Z"
  },
  "1000c8b0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 6 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 2 fail (precision exception at 53-bit (two runs of the swept-sphere hit path); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 6 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 2 fail (precision exception at 53-bit (two runs of the swept-sphere hit path); every 24-bit run equal); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 20 of the original's 33 conditional jumps taken both ways, 13 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 20/33",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 5 identical normalised code on both sides, 8 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?RayCollide@SH3ColManager@@UAEPAUSRayHit@@PAM0MPAX@Z"
  },
  "1000d2a0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 20 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 18 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 2 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 20 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 18 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 2 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 18 of the original's 22 conditional jumps taken both ways, 4 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 18/22"
   ],
   "symbol": "?Explode@SH3ColManager@@UAEXPAMMPAUsRuntimeInstance@@PAUSRayHit@@@Z"
  },
  "1000d5a0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 30 of the original's 47 conditional jumps taken both ways, 17 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 30/47",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 8 identical normalised code on both sides, 6 differ, 3 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Action@SH3ColManager@@UAEXM@Z"
  },
  "1000e1d0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 19 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 19 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 19 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 19 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?InRange@@YA_NPAMM@Z"
  },
  "1000e420": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Enable@CZonesCtrlClass@@UAEX_N@Z"
  },
  "1000e520": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 48 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 48 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 48 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 48 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Message@CZonesCtrl@@UAEHHII@Z"
  },
  "1000e5b0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?GetRuntimeClass@CZonesCtrl@@UAEPAUsRuntimeClass@@XZ"
  },
  "1000e650": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Translate@CBoxZone@@UAEXPAM@Z"
  },
  "1000e850": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?GetCenter@CBoxZone@@UAEPAMXZ"
  },
  "1000e910": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 6 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 0 pass, 6 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 6 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 0 pass, 6 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 7 of the original's 7 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Distance2@CBoxZone@@UAEMPAM0@Z"
  },
  "1000ea20": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Translate@CSphereZone@@UAEXPAM@Z"
  },
  "1000eb70": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 6 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 3 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 6 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 3 pass, 3 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?Distance2@CSphereZone@@UAEMPAM0@Z"
  },
  "1000ec50": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?GetZoneCount@CZonesCtrl@@UAEHXZ"
  },
  "1000efa0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 56 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 56 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 56 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 56 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 25 of the original's 25 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?RayIntersect@CZonesMesh@@UAEPAVCZone@@PAM0000P6A_NPAV2@@Z@Z"
  },
  "1000f2a0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 5 of the original's 15 conditional jumps taken both ways, 10 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 5/15",
+   "eosB fork F 2026-11-25: eosB runs_F.txt (@p7ec): EngAlloc failing at its 1st..5th call and always: 12 runs equal at both precisions, but the NULL arms were not reached in the emulation (the harness's allocation stub wins); the 10 one-way jccs are `new` NULL tests (EngAlloc result) whose untaken arms are identical normalised code on both sides (untaken.py); untaken.py: the blocks of the untaken directions 10 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "??0CZonesCtrlClass@@QAE@XZ"
  },
  "1000f770": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 40 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 40 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 40 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 40 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 6 of the original's 7 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 6/7"
   ],
   "symbol": "??0CZonesCtrl@@QAE@PAPAUsRuntimeInstance@@I_N@Z"
  },
  "1000f870": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 32 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 32 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 32 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 32 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 8 of the original's 9 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 8/9"
   ],
   "symbol": "??0CZonesCtrl@@QAE@AAV0@@Z"
  },
  "1000fa30": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 20 of the original's 32 conditional jumps taken both ways, 12 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 20/32",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 11 identical normalised code on both sides, 1 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Load@CZonesCtrl@@UAEHPADH@Z"
  },
  "1000fda0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 24 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 24 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 12 of the original's 13 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 12/13"
   ],
   "symbol": "?UpdateZones@@YAXPAUsObject@@@Z"
  },
  "1000ff30": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 32 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 32 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 32 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 32 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 13 of the original's 14 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 13/14"
   ],
   "symbol": "?FindNearest@CZonesCtrl@@QAEPAV1@PAMM0PAHIPAUsObject@@@Z"
  },
  "10010210": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 18 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 18 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 18 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 18 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 3 of the original's 4 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 3/4",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 1 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?RemoveSphere@CZonesMesh@@UAEXH@Z"
  },
  "100102a0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 15 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 15 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 15 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 15 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 3 of the original's 4 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 3/4",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 1 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?RemoveBox@CZonesMesh@@UAEXH@Z"
  },
  "10010320": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 20 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 14 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 6 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 20 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 14 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 6 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 9 of the original's 13 conditional jumps taken both ways, 4 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 9/13",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 4 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?BuildCollision@CZonesMesh@@UAEXXZ"
  },
  "100104b0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 4 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 4 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 4 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 4 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 4 of the original's 10 conditional jumps taken both ways, 6 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 4/10",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 5 identical normalised code on both sides, 1 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?AddSphere@CZonesMesh@@UAEPAVCSphereZone@@PAM@Z"
  },
  "10010630": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 8 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 8 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 8 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 8 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 4 of the original's 8 conditional jumps taken both ways, 4 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 4/8",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 3 identical normalised code on both sides, 1 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?AddBox@CZonesMesh@@UAEPAVCBoxZone@@PAM@Z"
  },
  "10010b80": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 12 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 12 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 12 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 10 of the original's 13 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 10/13",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 3 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?SaveConfig@CZonesPropsData@@QAEXXZ"
  },
  "100114f0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 3 of the original's 4 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 3/4",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 1 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "??0CZonesProps@@QAE@HH@Z"
  },
  "100115c0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 6 pass, 10 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 6 pass, 10 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 14 of the original's 31 conditional jumps taken both ways, 8 one way only, 9 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 14/31",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 17 identical normalised code on both sides, 7 differ, 2 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "??0CZonesPropsData@@QAE@PAPAUsRuntimeInstance@@I@Z"
  },
  "10012fc0": {
   "evidence": [
-   "review 2026-11-24 P6: FUNC-EQ: cases6.py sinkaction 640/640 equal at 53- and 24-bit including a box whose mid-x is not a float; with EMUCHECK_FPX only the spill set differs (ours stores the two equal mid-x values (max + min) * 0.5, the original computes them twice on the x87 stack) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: FUNC-EQ: cases6.py sinkaction 640/640 equal at 53- and 24-bit including a box whose mid-x is not a float; with EMUCHECK_FPX only the spill set differs (ours stores the two equal mid-x values (max + min) * 0.5, the original computes them twice on the x87 stack) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 21 of the original's 22 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 21/22"
   ],
   "symbol": "?Action@CSinkingEffects@@UAEXM@Z"
  },
  "10013360": {
   "evidence": [
    "emucheck 2026-11-24: 96 cases (6 hand-made runs x 53/24-bit, P6 cases6.py), 96 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 9 of the original's 12 conditional jumps taken both ways, 2 one way only, 1 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 9/12",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 1 identical normalised code on both sides, 2 differ, 1 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?RayBoxExit@@YAMPAM00M0@Z"
  },
  "100135c0": {
   "evidence": [
    "emucheck 2026-11-24: 48 cases (3 hand-made runs x 53/24-bit, P6 cases6.py), 48 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?GetRange@CCellGrid@@QAEXPAUsObject@@PAH111@Z"
  },
  "10013880": {
   "evidence": [
    "emucheck 2026-11-24: 272 cases (17 hand-made runs x 53/24-bit, P6 cases6.py), 272 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 11 of the original's 20 conditional jumps taken both ways, 9 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 11/20",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 5 identical normalised code on both sides, 2 differ, 2 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?RemoveObject@CCellGrid@@QAEXPAUsObject@@@Z"
  },
  "10013b00": {
   "evidence": [
    "emucheck 2026-11-24: 112 cases (7 hand-made runs x 53/24-bit, P6 cases6.py), 112 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 12 conditional jumps taken both ways, 2 one way only, 7 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 3/12",
+   "eosB fork F 2026-11-25: eosB f_cases6.py (scollide_in): the sphere inside the grid with VectorInverseTransform as copying code and IntersectSphereWithBB returning points in populated / empty cells (P6's stubs left the local point undefined, the cell always empty), 80 runs x 2 precisions equal: 3/2/7 -> 8/4/0; remaining: the 0x30 candidate cap and the run walk's NULL entry, the same tests on both sides; untaken.py: the blocks of the untaken directions 0 identical normalised code on both sides, 2 differ, 2 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Collide@CStaticObject@@UAEPAUsObject@@PAM0@Z"
  },
  "10013cd0": {
   "evidence": [
    "emucheck 2026-11-24: 112 cases (7 hand-made runs x 53/24-bit, P6 cases6.py), 112 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 20 conditional jumps taken both ways, 16 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 4/20",
+   "eosB fork F 2026-11-25: eosB f_cases6.py (scollide2_in): the ray in grid space (VectorInverseTransform / -Rotate as copying code) across several cells: 4/16/0 -> 12/8/0, and A REAL DIFFERENCE: the original does not reset the z index of its cell loop for the next x column (only the first column is walked; an original bug); ours walked every column: FIXED 2026-11-26, see the next lines (EOS1_eosB.md, fork F); untaken.py: the blocks of the untaken directions 0 identical normalised code on both sides, 7 differ, 1 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)",
+   "fix 2026-11-26 (coordinator): StaticObject.cpp Collide2 inner loop `for (int &z = z0; ...)`, the original's bug kept (z0 never reset, only x0's column walked); fncmp vs the end-of-stage-1 build: only Collide2 of 706 common functions differs; check_dll PASS, 433 MATCH / 110 FUNC-EQ / 0 DIFF",
+   "emucheck 2026-11-26: eosB f_cases6.py 10013cd0 128 runs x 53/24-bit, 5120 cases, 5120 equal, 0 DIFFERENT (the pre-fix build: 2368 DIFFERENT, the multi-column rays); P6 cases6.py 14 runs, 560 cases, 560 equal"
   ],
   "symbol": "?Collide2@CStaticObject@@UAEPAUsObject@@PAUsRayTracingParams@@@Z"
  },
  "10013f60": {
   "evidence": [
    "emucheck 2026-11-24: 144 cases (9 hand-made runs x 53/24-bit, P6 cases6.py), 80 equal, 0 within ftol, 8 timeout, 56 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 0 of the original's 24 conditional jumps taken both ways, 0 one way only, 24 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 0/24",
+   "eosB fork F 2026-11-25: eosB: the debug draw; P6's runs re-run with the generic recorder timed out (5400 s; the guard=0 runs return on neither side) and left no edges; P6's 9 runs / 144 cases evidence and its side-by-side review stand (no coverage figure from this audit); untaken.py: the blocks of the untaken directions 26 identical normalised code on both sides, 14 differ, 8 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?BeforeRender@CStaticObject@@UAE_NPAUsCamera@@PAUTransform3D@@_N@Z"
  },
  "100143a0": {
   "evidence": [
-   "review 2026-11-24 P6: FUNC-EQ: cases6.py cellgridctor (EngAlloc / new[] as a bump allocator, GetRange / Locate / BoxCorner / GrowBox executed) 78/78 equal at 53- and 24-bit without the x87 multiset; with EMUCHECK_FPX the original only adds the copies of the corner's y and z bbox floats to stack slots (plain float copies, no rounding); every computed value is equal. Fixed on the way: the corner transform's association (row 2 groups y, z first) and the overflow WriteLog's object-name argument (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: FUNC-EQ: cases6.py cellgridctor (EngAlloc / new[] as a bump allocator, GetRange / Locate / BoxCorner / GrowBox executed) 78/78 equal at 53- and 24-bit without the x87 multiset; with EMUCHECK_FPX the original only adds the copies of the corner's y and z bbox floats to stack slots (plain float copies, no rounding); every computed value is equal. Fixed on the way: the corner transform's association (row 2 groups y, z first) and the overflow WriteLog's object-name argument (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 26 of the original's 46 conditional jumps taken both ways, 20 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 26/46",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 5 identical normalised code on both sides, 8 differ, 7 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "??0CCellGrid@@QAE@PAUsObject@@M@Z"
  },
  "100148b0": {
   "evidence": [
    "emucheck 2026-11-24: 144 cases (9 hand-made runs x 53/24-bit, P6 cases6.py), 144 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 4 of the original's 7 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 4/7",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 3 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Action@CStaticObject@@UAEXM@Z"
  },
  "10014b00": {
   "evidence": [
    "emucheck 2026-11-24: 32 cases (2 hand-made runs x 53/24-bit, P6 cases6.py), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0CTerrainCollider@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z"
  },
  "10014b90": {
   "evidence": [
    "emucheck 2026-11-24: 32 cases (2 hand-made runs x 53/24-bit, P6 cases6.py), 32 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0CTerrainCollider@@QAE@AAV0@@Z"
  },
  "10014bf0": {
   "evidence": [
-   "review 2026-11-24 P6: FUNC-EQ with a documented precision exception: at 24-bit (the game's mode) cases6.py tccollide 99 runs / 792 cases equal including the x87 value multiset (EMUCHECK_FPX); at 53-bit 12 of 400 cases differ by 1 ulp in the position pushed out of a collisionable object's ellipsoid (the original rounds the ellipsoid factor ez and intermediate products to floats at other points: register allocation of the 0x5F3485BD inverse-square-root block); the static, terrain and ray paths are equal at both precisions (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: FUNC-EQ with a documented precision exception: at 24-bit (the game's mode) cases6.py tccollide 99 runs / 792 cases equal including the x87 value multiset (EMUCHECK_FPX); at 53-bit 12 of 400 cases differ by 1 ulp in the position pushed out of a collisionable object's ellipsoid (the original rounds the ellipsoid factor ez and intermediate products to floats at other points: register allocation of the 0x5F3485BD inverse-square-root block); the static, terrain and ray paths are equal at both precisions (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 16 of the original's 30 conditional jumps taken both ways, 8 one way only, 6 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 16/30",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 8 identical normalised code on both sides, 8 differ, 4 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Collide@CTerrainCollider@@QAE_NXZ"
  },
  "100153a0": {
   "evidence": [
    "emucheck 2026-11-24: 784 cases (49 hand-made runs x 53/24-bit, P6 cases6.py), 784 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 12 of the original's 14 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 12/14"
   ],
   "symbol": "?Action@CTerrainCollider@@UAEXM@Z"
  },
  "10015560": {
   "evidence": [
    "emucheck 2026-11-24: 112 cases (7 hand-made runs x 53/24-bit, P6 cases6.py), 112 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
-   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)"
+   "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
+   "eosB coverage 2026-11-25: 6 of the original's 8 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 6/8",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Message@CTerrainCollider@@UAEHHII@Z"
  },
  "100157b0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 11 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 0 pass, 2 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 9 fail (precision exception at 53-bit (the original spills c[2] - s1[2]); every 24-bit run equal except the original's extra spill store (fpx count only)); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 11 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 0 pass, 2 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 9 fail (precision exception at 53-bit (the original spills c[2] - s1[2]); every 24-bit run equal except the original's extra spill store (fpx count only)); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?SweptSphere@@YAMPAM0000@Z"
  },
  "10015910": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 13 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 13 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 13 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 13 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 12 of the original's 12 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?IsSubmerged@@YA_NPAUsObject@@I@Z"
  },
  "10015e20": {
   "evidence": [
    "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
-   "P7 binding: the reports bind GetID<0x4A> to 0x10015e20 (an sh3match misbind of the annotation list); 0x10015e20 is CColMsgStream::SerializeShort, compared with ours (emucheck name p7_SerializeShort)"
+   "P7 binding: the reports bind GetID<0x4A> to 0x10015e20 (an sh3match misbind of the annotation list); 0x10015e20 is CColMsgStream::SerializeShort, compared with ours (emucheck name p7_SerializeShort)",
+   "eosB 2026-11-25: symbol corrected (coordinator-agreed): 0x10015e20 is CColMsgStream::SerializeShort (ours ?SerializeShort@CColMsgStream@@QAE_NPAG@Z), the pair P7's runs compared (p7_SerializeShort, --followmap 10015e20=?SerializeShort@CColMsgStream@@QAE_NPAG@Z); the reports bind GetID<0x4A> there by an annotation-list misbind",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
-  "symbol": "?GetID@?$TColMessage@$0EK@@@UAEAAUSIDNet@MsgNet@@XZ"
+  "symbol": "?SerializeShort@CColMsgStream@@QAE_NPAG@Z"
  },
  "10015ea0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 11 of the original's 13 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 11/13"
   ],
   "symbol": "?Serialize@CDamageMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
  },
  "10016010": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 16 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 10 of the original's 15 conditional jumps taken both ways, 4 one way only, 1 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 10/15",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 3 differ, 1 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?SerializeDamagePos@@YAXPAVCColMsgStream@@PAUSDamagePos@@@Z"
  },
  "100161e0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 20 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 17 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 3 fail (P7 fix (SZonesV view offset: m_pStates is +0x38, ours read +0x34); the failing runs fault / time out alike on both sides (continuation indices beyond the generated zone arrays: they test nothing)); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 20 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 17 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 3 fail (P7 fix (SZonesV view offset: m_pStates is +0x38, ours read +0x34); the failing runs fault / time out alike on both sides (continuation indices beyond the generated zone arrays: they test nothing)); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 42 of the original's 60 conditional jumps taken both ways, 18 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 42/60",
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 16 identical normalised code on both sides, 2 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
   ],
   "symbol": "?Serialize@CSaveDamageMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
  },
  "100169e0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0CDamageObjMessage@@QAE@_N@Z"
  },
  "10016b00": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0CDamageObjMessage2@@QAE@_N@Z"
  },
  "10016bf0": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 2 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?CreateObject@?$TColCreator@VCObjectDestroyedMessage@@$0EO@@@UAEPAVIBaseObject@MsgNet@@XZ"
  },
  "10016c30": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??0CShipBrakeMessage@@QAE@_N@Z"
  },
  "10016d30": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 1 fail (review: the call-trace difference is a naming artefact; the original calls 0x10016d50, which the reports name CObjectDestroyedMessage's ctor, but its vftable has GetType<0x50> (the ammo message): the same 0x44-byte allocation and constructor); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 2 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 1 fail (review: the call-trace difference is a naming artefact; the original calls 0x10016d50, which the reports name CObjectDestroyedMessage's ctor, but its vftable has GetType<0x50> (the ammo message): the same 0x44-byte allocation and constructor); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "?CreateObject@?$TColCreator@VCAmmoDamageMessage@@$0FA@@@UAEPAVIBaseObject@MsgNet@@XZ"
  },
  "10017030": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??1CDamageObjMessage2@@UAE@XZ"
  },
  "10017190": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 1 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??1CAmmoDamageMessage@@UAE@XZ"
  },
  "10017200": {
   "evidence": [
-   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 0 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 1 fail (review: the adjustor thunk (sub ecx, 4; jmp) jumps to an ICF-folded deleting destructor in both images (the original's fold is named ??_GCAmmoDamageMessage, ours ??_E TColMessage<0x4E>); the folded bodies are the same code (dtor, `flags & 1`, EngFree), their dtors differ only in the vftable values stored into the object being freed); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md"
+   "P7 emucheck 2026-11-23: 1 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 0 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 0 fault alike as expected (original bugs), 1 fail (review: the adjustor thunk (sub ecx, 4; jmp) jumps to an ICF-folded deleting destructor in both images (the original's fold is named ??_GCAmmoDamageMessage, ours ??_E TColMessage<0x4E>); the folded bodies are the same code (dtor, `flags & 1`, EngFree), their dtors differ only in the vftable values stored into the object being freed); build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P6 cases6.py + P7 runcases.py)"
   ],
   "symbol": "??_E?$TColMessage@$0EO@@@W3AEPAXI@Z"
  }

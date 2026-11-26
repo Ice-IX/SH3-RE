@@ -3,14 +3,16 @@
   "symbol": "?BeginBuffers@CMessenger@MsgNet@@IAEXXZ",
   "evidence": [
    "review 2026-11-21 P1: register allocation of the machine computation; same stream stores and overflow test (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
-   "emucheck 2026-11-21..23 P1: 24 runs (x87 53-bit and 24-bit precision), 96 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+   "emucheck 2026-11-21..23 P1: 24 runs (x87 53-bit and 24-bit precision), 96 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
+   "eosB coverage 2026-11-25: 3 of the original's 7 conditional jumps taken both ways, 2 one way only, 2 not reached in the evidence runs re-run with branch logging (P1 runs.sh); partial coverage: 3/7; the never / one-way jccs are provably dead: the function sets m_writing = true / m_error = false itself just before the inlined Serialize (P1.md 2.2); the same tests on both sides"
   ]
  },
  "100045a0": {
   "symbol": "?Update@CMessenger@MsgNet@@UAEHXZ",
   "evidence": [
    "review 2026-11-21 P1: it / dest register vs spill in the dispatch loop; the out-of-line Serialize<uchar/ushort>, map::find, list::_Buynode, list::_Incsize it calls are the original instructions (side by side) (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
-   "emucheck 2026-11-21..23 P1: 66 runs (x87 53-bit and 24-bit precision), 66 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+   "emucheck 2026-11-21..23 P1: 66 runs (x87 53-bit and 24-bit precision), 66 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
+   "eosB coverage 2026-11-25: 35 of the original's 39 conditional jumps taken both ways, 2 one way only, 2 not reached in the evidence runs re-run with branch logging (P1 runs.sh); partial coverage: 35/39; the inlined 16-bit Serialize's write branch (the input stream always reads) and its error flag, reached only after a failed read (P1.md 2.2); the same tests on both sides"
   ]
  }
 }

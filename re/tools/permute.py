@@ -141,7 +141,7 @@ class Compiler:
         self.flags, self.pch = sh3match.tu_flags(self.cfg, rel)
         self.flags = list(self.flags)
         for inc in self.cfg.get('includes', []):
-            self.flags += ['/I', inc]
+            self.flags += ['/I', sh3match.toolpaths.tool_path(inc)]     # tp: / SH3_TOOLS, as sh3match compiles
         self.flags += ['/I', os.path.dirname(target.cpp)]
         self.cwd = sh3match.to_build_path(self.proj)
         self.env = dict(os.environ, INCLUDE=os.pathsep.join(sh3match.SYSTEM_INCLUDES),

@@ -3,14 +3,16 @@
   "symbol": "?Overlaps@AnimationControl@@QAE_NPAUsKeyController@@0@Z",
   "evidence": [
    "review 2026-11-21 P1: one independent mov eax, esi scheduled after a byte store (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
-   "emucheck 2026-11-21..23 P1: 76 runs (x87 53-bit and 24-bit precision), 508 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+   "emucheck 2026-11-21..23 P1: 76 runs (x87 53-bit and 24-bit precision), 508 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
+   "eosB coverage 2026-11-25: 15 of the original's 16 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P1 runs.sh); partial coverage: 15/16; the one-way / unreached jccs reviewed in P1.md 2.2 (the same figures)"
   ]
  },
  "10001760": {
   "symbol": "?Play@AnimationControl@@UAEHPADHM@Z",
   "evidence": [
    "review 2026-11-21 P1: register allocation in the record and start loops; same calls with the same arguments, same stores (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
-   "emucheck 2026-11-21..23 P1: 264 runs (x87 53-bit and 24-bit precision), 1886 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+   "emucheck 2026-11-21..23 P1: 264 runs (x87 53-bit and 24-bit precision), 1886 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
+   "eosB coverage 2026-11-25: 62 of the original's 68 conditional jumps taken both ways, 6 one way only, 0 not reached in the evidence runs re-run with branch logging (P1 runs.sh); partial coverage: 62/68; the one-way / unreached jccs reviewed in P1.md 2.2 (the same figures)"
   ]
  }
 }

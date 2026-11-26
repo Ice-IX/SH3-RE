@@ -1168,7 +1168,8 @@ def _project_flags(source):
     proj, cfg = sh3match.find_build_json(source)
     cfg = dict(cfg, flags=cfg.get('flags', FLAGS))
     flags = ' '.join(sh3match.tu_flags(cfg, os.path.relpath(os.path.abspath(source), proj))[0])   # + "tu_options"
-    return flags, cfg.get('includes', []), sh3match.to_build_path(proj), \
+    incs = [sh3match.toolpaths.tool_path(i) for i in cfg.get('includes', [])]     # tp: / SH3_TOOLS, as sh3match
+    return flags, incs, sh3match.to_build_path(proj), \
         cfg.get('source_prefix', '.\\') + os.path.relpath(os.path.abspath(source), proj)
 
 

@@ -20,7 +20,7 @@ public:
     virtual bool IsKindOf(unsigned int classID);
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
+    virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render); virtual void AfterRender(sCamera *cam, Transform3D *tr, bool render);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) DisableTransparentSorting(*this); }
 };
 

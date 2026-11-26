@@ -3,14 +3,16 @@
   "symbol": "?OpenBigFile@CBigFileManager@@UAEXPBD_N@Z",
   "evidence": [
    "review 2026-11-21 P1: index / size in esi / edi swapped, buf / p stack slots swapped; every callee argument logged and compared (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
-   "emucheck 2026-11-21..23 P1: 68 runs (x87 53-bit and 24-bit precision), 204 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+   "emucheck 2026-11-21..23 P1: 68 runs (x87 53-bit and 24-bit precision), 204 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
+   "eosB coverage 2026-11-25: 20 of the original's 20 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P1 runs.sh)"
   ]
  },
  "10005dc0": {
   "symbol": "?CreateIniData@CIniFile@@QAE_NPBD@Z",
   "evidence": [
    "review 2026-11-21 P1: zero constant in ebx vs edi, the = store from al vs an immediate, the -1 constant CSE; the line buffers passed to NewSection / AddEntry compared (--deref 64) (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
-   "emucheck 2026-11-21..23 P1: 90 runs (x87 53-bit and 24-bit precision), 180 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+   "emucheck 2026-11-21..23 P1: 90 runs (x87 53-bit and 24-bit precision), 180 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
+   "eosB coverage 2026-11-25: 31 of the original's 31 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P1 runs.sh)"
   ]
  }
 }

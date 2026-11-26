@@ -17,7 +17,7 @@
 
 // Plays the startup movies into the game window before the 3D engine starts.  sh3.exe (Main.cpp)
 // passes the logo movie and the intro movie (.wmv files under data\Movies\Intro); the return
-// value is not used there.  Only this declaration exists: Intro.dll itself is not reconstructed.
+// value is not used there.  Intro.dll's source is Intro.cpp / Windowless.cpp (re/docs/intro.md).
 INTRO_API long PlayIntro(char *movie, char *, HINSTANCE hInstance, HWND hWnd);
 
 #endif // INTRO_INTRO_H

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Build Silent Hunter III's sh3.exe (and, except -Mode vanilla, Kernel.dll) from the reconstructed source
-  (docs/BUILDING.md).
+  Build Silent Hunter III's sh3.exe, Kernel.dll and the other 26 game DLLs / plugins from the reconstructed
+  source (docs/BUILDING.md).
 
 .DESCRIPTION
   1. setup (skipped with -SkipSetup): finds the toolchain installers in -Installers by SHA-256, unpacks
@@ -16,10 +16,18 @@
      and checks the GWX-DLL compatibility (re\tools\check_cp_compat.py). It first builds the byte-identical
      sh3.exe as its reference. -Mode vanilla runs only re\tools\build_sh3exe.py: the byte-identical 1.4b
      sh3.exe, compared with the recorded reference hash.
-  4. Kernel.dll (-Mode cp+mod / cp / mod, unless -NoKernel): re\tools\build_kernel.py builds our Kernel.dll
+  4. Kernel.dll (every mode, unless -NoKernel): re\tools\build_kernel.py builds our Kernel.dll
      (the functional build with MSAA and the TEMPORARY GWX collision layout) into <Out>\kernel, checks it
      against your original Kernel.dll, and Kernel.dll / Kernel.map are copied next to sh3.exe. Needs the
      DirectX 9.0a SDK (dxsdk_2003\ in the tooling folder, checked against re\tools\data\kernel_build\tools.sha256).
+  5. the other 26 DLLs / plugins (unless -NoDlls or -NoKernel): re\tools\build_all_dlls.py builds them into
+     <Out>\dlls\<image>, each checked against the original in your game folder (-GameDir), and copies them
+     next to sh3.exe (the game folder keeps every DLL and .act in its root).  With the GWX-compatible exe
+     (-Mode cp / cp+mod without -NoGwxCompat) the six plugins GWX ships patched go to <Out>\steam_plugins
+     instead, so GWX's own copies stay in use (-NativeGwxPlugins: next to sh3.exe too).  Sound.act needs the
+     third-party sources (libogg 1.0, libvorbis 1.0, LAME 3.96.1): the setup finds their archives in
+     -Installers by SHA-256, else downloads them from re\tools\data\third_party.json's URLs (not with
+     -NoDownload), verifies and extracts them into -ThirdParty (re\tools\third_party.py).
 
 .PARAMETER Installers   folder holding the downloads (searched recursively, matched by size and SHA-256); with
                         -SkipSetup only used to add the DirectX 9.0a SDK to a tooling folder that lacks it
@@ -32,11 +40,29 @@
 .PARAMETER NoGwxCompat  cp / cp+mod: build without the TEMPORARY GWX-DLL compatibility layout (then GWX's
                         patched plugins must not be used; docs/community-patches/PLAN.md)
 .PARAMETER NoLaa        cp / mod / cp+mod: leave out the large-address-aware (4 GB) flag
-.PARAMETER NoKernel     cp / mod / cp+mod: do not build Kernel.dll (then the DirectX 9.0a SDK is not needed)
+.PARAMETER NoKernel     do not build Kernel.dll, nor the other DLLs, which link it (sh3.exe only: then neither
+                        the DirectX 9.0a SDK nor the third-party archives are needed)
+.PARAMETER NoDlls       build sh3.exe and Kernel.dll only, not the other 26 DLLs / plugins (then the
+                        third-party archives are not needed)
+.PARAMETER NativeGwxPlugins  cp / cp+mod with the GWX compatibility: put our builds of the six plugins GWX
+                        ships patched (CameraBehavior, EnvSim, SH3Collisions, SH3Sim, SH3Sound, FileManager)
+                        next to sh3.exe as well, instead of into <Out>\steam_plugins (then GWX's H.sie /
+                        Stiebler plugin-side features are absent: our plugins are the 1.4b ones)
 .PARAMETER NoGwxCollision  Kernel.dll without the TEMPORARY GWX collision layout device (build_kernel.py
                         --no-gwx-collision; GWX's SH3Collisions collision-damage fix then does not apply)
 .PARAMETER KernelOriginal  your original Kernel.dll, which the Kernel build's check compares with (default:
-                        Kernel.dll next to -GameExe, else <repo>\vanilla\steam\ or <repo>\GWX\)
+                        Kernel.dll in -GameDir)
+.PARAMETER GameDir      your installed game folder (Silent Hunter III 1.4b), read as data only: the original
+                        DLLs the checks compare with, RAD's binkw32.dll (movietex.act's import names)
+                        (default: the folder of -GameExe; with neither, and no -VanillaDir:
+                        <repo>\vanilla\steam\ and <repo>\GWX\ where they exist)
+.PARAMETER VanillaDir   a second folder with 1.4b originals (a Steam / retail 1.4b install or a backup of
+                        its DLLs): per image the checks use the copy that is the 1.4b original; an image
+                        whose only copy is another one (GWX's six patched plugins) is built, its check
+                        skipped with a warning
+.PARAMETER ThirdParty   the extracted third-party sources for Sound.act (default: <Tools>\third_party)
+.PARAMETER NoDownload   never download the third-party archives: they must be in -Installers (or already
+                        in <ThirdParty>\_downloads)
 .PARAMETER GameExe      your own installed sh3.exe: only its icon is taken (the game's art is not in the repo)
 .PARAMETER NoIcon       build without the icon (sh3.exe then differs in .rsrc and its size fields)
 .PARAMETER SkipSetup    use an existing tooling folder as it is
@@ -44,7 +70,7 @@
                         repository's reader (re\tools\msiextract.py); still no installation
 .PARAMETER Jobs         parallel compiles (default 2)
 .PARAMETER Python       the Python 3 interpreter (default: python)
-.PARAMETER ClTmp        root of cl's private TMP folders (at most 20 characters; default <Tools>\t, else
+.PARAMETER ClTmp        root of cl's private TMP folders (at most 18 characters; default <Tools>\t, else
                         E:\t on the subst drive, else E:\sh3_cltmp)
 .PARAMETER SetupOnly    stop after the setup and the toolchain check
 .PARAMETER NoRich       vanilla only: keep the Rich header link writes (default: the FITTED post-link step
@@ -59,8 +85,14 @@ param(
     [switch]$NoGwxCompat,
     [switch]$NoLaa,
     [switch]$NoKernel,
+    [switch]$NoDlls,
+    [switch]$NativeGwxPlugins,
     [switch]$NoGwxCollision,
     [string]$KernelOriginal,
+    [string]$GameDir,
+    [string]$VanillaDir,
+    [string]$ThirdParty,
+    [switch]$NoDownload,
     [string]$Installers,
     [string]$VS2003,
     [string]$Tools,
@@ -86,11 +118,22 @@ if (-not $Out) {
 }
 $Data = Join-Path $Repo 're\tools\data\sh3exe_build'
 $KData = Join-Path $Repo 're\tools\data\kernel_build'
+$DData = Join-Path $Repo 're\tools\data\dll_build'
 $MsiX = Join-Path $Repo 're\tools\msiextract.py'
+$TpPy = Join-Path $Repo 're\tools\third_party.py'
 $Tools = [System.IO.Path]::GetFullPath($Tools)
 $Out = [System.IO.Path]::GetFullPath($Out)
-# Kernel.dll is built for the patched modes; -Mode vanilla stays the byte-identical sh3.exe alone
-$BuildKernel = ($Mode -ne 'vanilla') -and -not $NoKernel
+if (-not $ThirdParty) { $ThirdParty = Join-Path $Tools 'third_party' }
+$ThirdParty = [System.IO.Path]::GetFullPath($ThirdParty)
+# every mode builds Kernel.dll and the other DLLs (the functional from-source builds) unless switched off;
+# the other DLLs link our Kernel.dll's import library, so -NoKernel leaves them out too
+$BuildKernel = -not $NoKernel
+$BuildDlls = $BuildKernel -and -not $NoDlls
+# the six images GWX ships patched (H.sie / Stiebler; docs/community-patches/PLAN.md): with the GWX-compatible
+# exe they stay GWX's, so ours go to <Out>\steam_plugins unless -NativeGwxPlugins
+$GwxPatched = @('CameraBehavior.act', 'EnvSim.act', 'SH3Collisions.act', 'SH3Sim.act', 'SH3Sound.act', 'FileManager.dll')
+$GwxExe = ($Mode -eq 'cp' -or $Mode -eq 'cp+mod') -and -not $NoGwxCompat
+$HoldBack = $BuildDlls -and $GwxExe -and -not $NativeGwxPlugins
 
 function Say($msg) { Write-Host "[build] $msg" }
 function Fail($msg) { Write-Host "[build] ERROR: $msg" -ForegroundColor Red; exit 1 }
@@ -123,9 +166,10 @@ for ($i = 1; $i -le 13; $i++) {
                      Size = $(if ($i -eq 13) { 24343136 } else { 26221140 }); Sha = $PsdkCabs[$i - 1] }
 }
 $AtlsSha = '8b352ea9c19c64d158086b50041d604d8b0a20930c74feedfa5a2c831ba31bf4'
-# the DirectX 9.0a SDK (Kernel.dll only): any one of these forms; the first one found is used.  The download
+# the DirectX 9.0a SDK (the DLLs only, not sh3.exe): any one of these forms; the first one found is used.  The download
 # dx90asdk.exe is an IExpress package holding the WinZip self-extractor dx9asdk.exe, which holds the SDK
-# folder (an uncompressed .msi with its files beside it).  Only Include\ and Lib\d3d9.lib / d3dx9.lib are taken.
+# folder (an uncompressed .msi with its files beside it).  Only Include\ and Lib\d3d9.lib / d3dx9.lib (Kernel),
+# dsound.lib (Sound.act) and strmiids.lib (Intro.dll) are taken.
 $DxSdk = @(
     @{ Id = 'dx90a'; Kind = 'iexpress'; Name = 'dx90asdk.exe (DirectX 9.0a SDK, the download)'; Size = 228726880;
        Sha = 'cc4a64f9b408270ddf32d990dea11a70c7cf038167da051ec14546efed056815' },
@@ -134,8 +178,11 @@ $DxSdk = @(
     @{ Id = 'dxmsi'; Kind = 'msi'; Name = 'Microsoft DirectX 9.0 SDK.msi (DirectX 9.0a SDK, unpacked: the SDK folder)';
        Size = 3365376; Sha = '32c43dabe8f570f2226385ab429efb65f9e9a00a465a85bcc84af468a3d31d5e' }
 )
-$DxOnly = '^(include/|lib/d3dx?9\.lib$)'
-$DxHint = 'the DirectX 9.0a SDK is needed for Kernel.dll: put dx90asdk.exe (228,726,880 bytes, SHA-256 cc4a64f9...; or the unpacked SDK folder with "Microsoft DirectX 9.0 SDK.msi") into -Installers, or build without Kernel.dll: -NoKernel'
+$DxOnly = '^(include/|lib/(d3dx?9|dsound|strmiids)\.lib$)'
+$DxHint = 'the DirectX 9.0a SDK is needed for Kernel.dll and the other DLLs: put dx90asdk.exe (228,726,880 bytes, SHA-256 cc4a64f9...; or the unpacked SDK folder with "Microsoft DirectX 9.0 SDK.msi") into -Installers, or build sh3.exe alone: -NoKernel'
+# the .NET Framework SDK 1.1's VC 7.1 libraries: msvcrt / oldnames (sh3.exe, Kernel), libcmt / kernel32 (the
+# static-CRT images StateMachine.dll and Intro.dll)
+$NetOnly = '^program files/microsoft visual studio \.net 2003/vc7/lib/(msvcrt|oldnames|libcmt|kernel32)\.lib$'
 
 function Find-Installers($dir) {
     if (-not $dir -or -not (Test-Path $dir)) { Fail "-Installers <folder with the downloads> is required for the setup (or use -SkipSetup)" }
@@ -173,9 +220,8 @@ function Find-DxSdk($dir) {
     return $null
 }
 
-function Invoke-DxSetup($dx) {
-    # DirectX 9.0a SDK: Include\ and Lib\d3d9.lib / d3dx9.lib -> <Tools>\dxsdk_2003 (nothing is run)
-    $dest = Join-Path $Tools 'dxsdk_2003'
+function Invoke-DxSetup($dx, $dest = (Join-Path $Tools 'dxsdk_2003'), $only = $DxOnly) {
+    # DirectX 9.0a SDK: Include\ and the libraries above -> <Tools>\dxsdk_2003 (nothing is run)
     if (Test-Path $dest) { Fail "$dest exists already: remove it first, or run with -SkipSetup" }
     Say 'DirectX 9.0a SDK: unpacking'
     $stage = Join-Path $Tools '_dxstage'
@@ -183,12 +229,83 @@ function Invoke-DxSetup($dx) {
     switch ($dx.Kind) {
         'iexpress' {
             Invoke-Py $MsiX iexpress $dx.Path $stage --only '^dx9asdk\.exe$'
-            Invoke-Py $MsiX sfxzip (Join-Path $stage 'dx9asdk.exe') $dest --only $DxOnly
+            Invoke-Py $MsiX sfxzip (Join-Path $stage 'dx9asdk.exe') $dest --only $only
         }
-        'sfxzip' { Invoke-Py $MsiX sfxzip $dx.Path $dest --only $DxOnly }
-        'msi' { Expand-Msi $dx.Path $dest $DxOnly }
+        'sfxzip' { Invoke-Py $MsiX sfxzip $dx.Path $dest --only $only }
+        'msi' { Expand-Msi $dx.Path $dest $only }
     }
     if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+}
+
+function Get-Missing($manifest) {
+    # the manifest's relative paths that are missing in the tooling folder
+    $miss = @()
+    foreach ($line in Get-Content -LiteralPath $manifest) {
+        if (-not $line) { continue }
+        $rel = ($line -split ' \*', 2)[1]
+        if (-not (Test-Path -LiteralPath (Join-Path $Tools ($rel -replace '/', '\')))) { $miss += $rel }
+    }
+    return $miss
+}
+
+function Find-Download($dir, $id) {
+    # one entry of $Downloads in $dir (by size and SHA-256), or $null
+    $d = $Downloads | Where-Object { $_.Id -eq $id }
+    foreach ($f in (Get-ChildItem -LiteralPath $dir -Recurse -File | Where-Object { $_.Length -eq $d.Size })) {
+        if ((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLower() -eq $d.Sha) {
+            Say "ok  $($d.Name): $($f.FullName)"
+            return $f.FullName
+        }
+    }
+    return $null
+}
+
+function Complete-DllTools {
+    # -SkipSetup on a tooling folder made before the other DLLs were added: unpack only the four libraries
+    # they need beyond sh3.exe's and Kernel's (re\tools\data\dll_build\tools.sha256) from -Installers
+    $miss = Get-Missing (Join-Path $DData 'tools.sha256')
+    if (-not $miss -or -not $Installers -or -not (Test-Path $Installers)) { return }
+    $stage = Join-Path $Tools '_dllstage'
+    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+    $net = @($miss | Where-Object { $_ -like 'netsdk11/*' })
+    if ($net) {
+        $f = Find-Download $Installers 'netsdk'
+        if ($f) {
+            Say '.NET Framework SDK 1.1: adding libcmt.lib / kernel32.lib'
+            Invoke-Py $MsiX iexpress $f (Join-Path $stage 'netsdk')
+            Expand-Msi (Join-Path $stage 'netsdk\netfxsdk.msi') (Join-Path $stage 'net') $NetOnly
+            foreach ($rel in $net) {
+                Copy-Item -LiteralPath (Join-Path $stage ('net\' + ($rel.Substring(9) -replace '/', '\'))) -Destination (Join-Path $Tools ($rel -replace '/', '\'))
+            }
+        }
+    }
+    $dxm = @($miss | Where-Object { $_ -like 'dxsdk_2003/*' })
+    if ($dxm -and (Test-Path (Join-Path $Tools 'dxsdk_2003'))) {
+        $dx = Find-DxSdk $Installers
+        if ($dx) {
+            Say 'DirectX 9.0a SDK: adding dsound.lib / strmiids.lib'
+            Invoke-DxSetup $dx (Join-Path $stage 'dx') '^lib/(dsound|strmiids)\.lib$'
+            foreach ($rel in $dxm) {
+                Copy-Item -LiteralPath (Join-Path $stage ('dx\' + ($rel.Substring(11) -replace '/', '\'))) -Destination (Join-Path $Tools ($rel -replace '/', '\'))
+            }
+        }
+    }
+    if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+}
+
+function Invoke-ThirdPartySetup {
+    # Sound.act's third-party sources: verified in place, else the archives from -Installers (by size and
+    # SHA-256) or downloaded from the manifest's URLs, checked, extracted into $ThirdParty (nothing is run)
+    & $Python $TpPy verify --root $ThirdParty | Out-Null
+    if ($LASTEXITCODE -eq 0) { Say "third-party sources: verified ($ThirdParty)"; return }
+    Say "third-party sources (libogg 1.0, libvorbis 1.0, LAME 3.96.1) -> $ThirdParty"
+    $targs = @($TpPy, 'extract', '--root', $ThirdParty, '--downloads', (Join-Path $ThirdParty '_downloads'))
+    if ($Installers -and (Test-Path $Installers)) { $targs += @('--search', $Installers) }
+    if (-not $NoDownload) { $targs += '--download' }
+    & $Python @targs
+    if ($LASTEXITCODE -ne 0) {
+        Fail 'the third-party sources Sound.act needs are missing (above: each archive, its URL and SHA-256, and where to put it); or build without the other DLLs: -NoDlls'
+    }
 }
 
 function Find-Atlmfc($root) {
@@ -268,8 +385,7 @@ function Invoke-Setup {
     # .NET Framework SDK 1.1: the VC 7.1 msvcrt.lib / oldnames.lib
     Say '.NET Framework SDK 1.1: unpacking'
     Invoke-Py $MsiX iexpress $found['netsdk'] (Join-Path $stage 'netsdk')
-    Expand-Msi (Join-Path $stage 'netsdk\netfxsdk.msi') (Join-Path $Tools 'netsdk11') `
-        '^program files/microsoft visual studio \.net 2003/vc7/lib/(msvcrt|oldnames)\.lib$'
+    Expand-Msi (Join-Path $stage 'netsdk\netfxsdk.msi') (Join-Path $Tools 'netsdk11') $NetOnly
     # Visual Studio .NET 2003: ATL 7.1 headers and atls.lib (copied from the disc)
     Say 'Visual Studio .NET 2003: copying ATL 7.1'
     Copy-Tree (Join-Path $atl 'include') (Join-Path $Tools 'vs2003\atlmfc\include')
@@ -284,32 +400,51 @@ Say "repository $Repo"
 & $Python -c "import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)"
 if ($LASTEXITCODE -ne 0) { Fail "Python 3.8 or newer is needed ($Python)" }
 $needMods = @()
-if (-not $SkipSetup -and -not $UseMsiexec) { $needMods += 'olefile' }
+if ((-not $SkipSetup -or $Installers) -and -not $UseMsiexec) { $needMods += 'olefile' }   # .msi reading (also -SkipSetup's additions)
 if ($GameExe -or $BuildKernel) { $needMods += 'pefile' }      # the icon; Kernel.dll's check (check_dll.py)
 foreach ($m in ($needMods | Select-Object -Unique)) {
     & $Python -c "import $m"
     if ($LASTEXITCODE -ne 0) { Fail "the Python package $m is missing: $Python -m pip install $m" }
 }
-if ($Mode -eq 'vanilla' -and ($NoKernel -or $NoGwxCollision -or $KernelOriginal)) {
-    Say 'WARNING: -NoKernel / -NoGwxCollision / -KernelOriginal apply to -Mode cp+mod / cp / mod only (vanilla builds no Kernel.dll); ignored'
+if ($NoKernel -and ($NoGwxCollision -or $KernelOriginal -or $NoDlls -or $NativeGwxPlugins)) {
+    Say 'WARNING: -NoKernel given: -NoGwxCollision / -KernelOriginal / -NoDlls / -NativeGwxPlugins ignored'
 }
-if ($NoKernel -and ($NoGwxCollision -or $KernelOriginal)) { Say 'WARNING: -NoKernel given: -NoGwxCollision / -KernelOriginal ignored' }
+if ($NoKernel) { Say 'note: -NoKernel builds sh3.exe alone (the other DLLs link our Kernel.dll, so they are left out too)' }
+if ($NativeGwxPlugins -and -not $GwxExe) {
+    Say 'note: -NativeGwxPlugins only matters with the GWX-compatible exe (-Mode cp / cp+mod without -NoGwxCompat); every DLL goes next to sh3.exe anyway'
+}
+
+# the game folders the DLL checks read their originals from (as data only): -GameDir, else the folder of
+# -GameExe, and -VanillaDir; with none of them, on the project machine, the repository's vanilla\steam\ and GWX\
+$gameDirs = @()
+if ($GameDir) {
+    if (-not (Test-Path -LiteralPath $GameDir)) { Fail "-GameDir $GameDir does not exist" }
+    $gameDirs += [System.IO.Path]::GetFullPath($GameDir)
+} elseif ($GameExe) {
+    $gameDirs += Split-Path -Parent ([System.IO.Path]::GetFullPath($GameExe))
+}
+if ($VanillaDir) {
+    if (-not (Test-Path -LiteralPath $VanillaDir)) { Fail "-VanillaDir $VanillaDir does not exist" }
+    $gameDirs += [System.IO.Path]::GetFullPath($VanillaDir)
+}
+if (-not $gameDirs) {
+    foreach ($c in @((Join-Path $Repo 'vanilla\steam'), (Join-Path $Repo 'GWX'))) {
+        if (Test-Path -LiteralPath (Join-Path $c 'Kernel.dll')) { $gameDirs += $c }
+    }
+}
 
 # the original Kernel.dll the Kernel build's check compares with (read as data only)
 $kOrig = $null
 if ($BuildKernel) {
     $kOrig = $KernelOriginal
-    if (-not $kOrig -and $GameExe) {
-        $c = Join-Path (Split-Path -Parent ([System.IO.Path]::GetFullPath($GameExe))) 'Kernel.dll'
-        if (Test-Path -LiteralPath $c) { $kOrig = $c }
-    }
     if (-not $kOrig) {
-        foreach ($c in @((Join-Path $Repo 'vanilla\steam\Kernel.dll'), (Join-Path $Repo 'GWX\Kernel.dll'))) {
+        foreach ($d in $gameDirs) {
+            $c = Join-Path $d 'Kernel.dll'
             if (Test-Path -LiteralPath $c) { $kOrig = $c; break }
         }
     }
     if (-not $kOrig -or -not (Test-Path -LiteralPath $kOrig)) {
-        Fail "Kernel.dll's check needs your original Kernel.dll (from the game folder): -KernelOriginal <game folder>\Kernel.dll, or -NoKernel"
+        Fail "Kernel.dll's check needs your original Kernel.dll: -GameDir <your game folder> (or -KernelOriginal <file>), or build sh3.exe alone: -NoKernel"
     }
     $kOrig = [System.IO.Path]::GetFullPath($kOrig)
     $kh = (Get-FileHash -LiteralPath $kOrig -Algorithm SHA256).Hash.ToLower()
@@ -317,6 +452,12 @@ if ($BuildKernel) {
         Say "WARNING: $kOrig is not the 1.4b Kernel.dll the project checks against (SHA-256 $kh); the check may fail"
     }
     Say "original Kernel.dll for the check: $kOrig"
+}
+if ($BuildDlls) {
+    if (-not $gameDirs) {
+        Fail 'the DLL checks need the original DLLs of your game folder: -GameDir <your Silent Hunter III folder>, or build sh3.exe and Kernel.dll only: -NoDlls'
+    }
+    Say "original DLLs for the checks: $($gameDirs -join ', ')"
 }
 
 if (-not $SkipSetup) { Invoke-Setup }
@@ -326,8 +467,13 @@ elseif ($BuildKernel -and $Installers -and -not (Test-Path (Join-Path $Tools 'dx
     if (-not $dx) { Fail $DxHint }
     Invoke-DxSetup $dx
 }
+if ($SkipSetup -and $BuildDlls) { Complete-DllTools }
 if ($BuildKernel) {
     Test-Manifest (Join-Path $KData 'tools.sha256') 'DirectX 9.0a SDK' (": $DxHint (-SkipSetup with -Installers adds it to an existing tooling folder)")
+}
+if ($BuildDlls) {
+    Test-Manifest (Join-Path $DData 'tools.sha256') 'DLL build libraries' (': dsound.lib / strmiids.lib (DirectX 9.0a SDK) and libcmt.lib / kernel32.lib (.NET Framework SDK 1.1); -SkipSetup with -Installers (the .NET SDK setup.exe and the DirectX SDK) adds them to an existing tooling folder, or -NoDlls')
+    Invoke-ThirdPartySetup
 }
 Test-Manifest
 if ($SetupOnly) { exit 0 }
@@ -374,16 +520,17 @@ try {
         Say 'WARNING: building from the clone path itself: __FILE__ strings differ, the image is not byte-identical'
         $env:SH3_UBI = $src
     }
-    # cl's TMP must be exactly 34 characters long (re\tools\cltmp.py): its root at most 20
+    # cl's TMP must be exactly 34 characters long (re\tools\cltmp.py): its root at most 20 for cl's
+    # folders (cl.<pid>.<filler>) and 18 for the /LTCG links' (link.<pid>.<filler>: Kernel.dll, SH3Sim.act)
     if (-not $ClTmp) {
         $ClTmp = Join-Path $Tools 't'
-        if ($ClTmp.Length -gt 20) {
+        if ($ClTmp.Length -gt 18) {
             if ($madeSubst) { $ClTmp = 'E:\t' }
             elseif ($eDrive) { $ClTmp = 'E:\sh3_cltmp' }
-            else { Fail "the tooling folder path is too long for cl's TMP: use a shorter -Tools (at most 18 characters) or -ClTmp" }
+            else { Fail "the tooling folder path is too long for cl's TMP: use a shorter -Tools (at most 16 characters) or -ClTmp" }
         }
     }
-    if ($ClTmp.Length -gt 20) { Fail "-ClTmp must be at most 20 characters long" }
+    if ($ClTmp.Length -gt 18) { Fail "-ClTmp must be at most 18 characters long (cl's and link's TMP folders below it are exactly 34)" }
     if (-not (Test-Path $ClTmp)) { New-Item -ItemType Directory -Force $ClTmp | Out-Null; $madeClTmp = $ClTmp }
     $clTmp = $ClTmp
 
@@ -426,9 +573,51 @@ try {
         Say "building Kernel.dll into $kOut ..."
         & $Python @kargs
         $krc = $LASTEXITCODE
-        if ($krc -eq 1) { Fail "Kernel.dll: the check against $kOrig failed ($kOut\check.json)" }
+        # exit 1 = a check failed (check.json written after this build's link); a Python error also exits 1
+        $kck = Join-Path $kOut 'check.json'
+        $kdllNew = Join-Path $kOut 'Kernel.dll'
+        if ($krc -eq 1 -and (Test-Path -LiteralPath $kck) -and (Test-Path -LiteralPath $kdllNew) -and
+            ((Get-Item -LiteralPath $kck).LastWriteTime -ge (Get-Item -LiteralPath $kdllNew).LastWriteTime)) {
+            Fail "Kernel.dll: the check against $kOrig failed ($kck)"
+        }
         if ($krc -ne 0) { Fail "Kernel.dll: the compile or link failed ($krc; $kOut\link.log)" }
         foreach ($f in 'Kernel.dll', 'Kernel.map') { Copy-Item -LiteralPath (Join-Path $kOut $f) -Destination (Join-Path $Out $f) -Force }
+    }
+    if ($BuildDlls) {
+        # the other 26 images (build_all_dlls.py, dependency order, each linking our import libraries; Kernel's
+        # from <Out>\kernel), each checked against the original in the game folder(s)
+        $dOut = Join-Path $Out 'dlls'
+        $env:SH3MATCH_TMP = Join-Path $dOut 'tmp'
+        $env:SH3_THIRD_PARTY = $ThirdParty
+        $dargs = @((Join-Path $Repo 're\tools\build_all_dlls.py'), $dOut, '--jobs', "$Jobs", '--exclude', 'kernel',
+                   '--implib-dir', $kOut)
+        foreach ($d in $gameDirs) { $dargs += @('--original-dir', $d) }
+        Say "building the other 26 DLLs / plugins into $dOut (a few minutes) ..."
+        & $Python @dargs
+        $drc = $LASTEXITCODE
+        $sumFile = Join-Path $dOut 'summary.json'
+        if (-not (Test-Path -LiteralPath $sumFile)) { Fail "the DLL build stopped ($drc) before writing $sumFile" }
+        # (Windows PowerShell 5.1 passes a JSON array down the pipeline as ONE object: unwrap it in a variable)
+        $rows = Get-Content -Raw -LiteralPath $sumFile | ConvertFrom-Json
+        $rows = @($rows)
+        $bad = @($rows | Where-Object { -not $_.built -or ($_.check -ne 'PASS' -and $_.check -ne 'SKIPPED') })
+        if ($bad -or $drc -ne 0 -or $rows.Count -ne 26) {
+            foreach ($r in $bad) {
+                $why = $(if (-not $r.built) { "not built: $($r.error)" } else { "check $($r.check): $(@($r.failures) -join '; ')" })
+                Write-Host "  $($r.dll): $why"
+            }
+            Fail "the DLL build failed for $($bad.Count) image(s) (exit $drc; $($rows.Count) of 26 images in the summary): see above and $dOut\<image>\build.log / check.json"
+        }
+        $held = Join-Path $Out 'steam_plugins'
+        if ($HoldBack) { New-Item -ItemType Directory -Force $held | Out-Null }
+        foreach ($r in $rows) {
+            $from = Join-Path (Join-Path $dOut $r.image) $r.dll
+            $dest = $(if ($HoldBack -and ($GwxPatched -contains $r.dll)) { $held } else { $Out })
+            Copy-Item -LiteralPath $from -Destination (Join-Path $dest $r.dll) -Force
+            if ($HoldBack -and ($GwxPatched -contains $r.dll) -and (Test-Path -LiteralPath (Join-Path $Out $r.dll))) {
+                Say "WARNING: $Out\$($r.dll) is left from an earlier build; this build keeps it in steam_plugins\ (GWX's patched copy stays in use)"
+            }
+        }
     }
 } finally {
     if ($madeJunction) { cmd.exe /c rmdir "$madeJunction" | Out-Null }
@@ -447,22 +636,40 @@ if ($Mode -ne 'vanilla') {
     }
     $ini = Join-Path $Out 'communitypatches.ini'
     if (Test-Path $ini) { Say "communitypatches.ini (GWX settings): $ini - copy it next to sh3.exe (no ini = vanilla behaviour)" }
-    if ($BuildKernel) {
-        $kdll = Join-Path $Out 'Kernel.dll'
-        $kh = (Get-FileHash -LiteralPath $kdll -Algorithm SHA256).Hash.ToLower()
-        $layout = $(if ($NoGwxCollision) { 'free layout (-NoGwxCollision)' } else { 'with the TEMPORARY GWX collision layout' })
-        Say "Kernel.dll: $kdll ($layout; check PASS; Kernel.map next to it for crash analysis)"
-        Say "SHA-256: $kh (differs per build: link writes the current time; compare with re\tools\check_dll.py)"
-        Say 'Kernel.dll imports MSVCR71.dll, as the original does; the game folder ships it'
-        Say 'install: sh3.exe + Kernel.dll + communitypatches.ini into a COPY of the game folder; back up the originals there first (sh3.exe, Kernel.dll) (docs/dll-rebuild/KERNEL_TEST.md, docs/community-patches/STATUS.md, docs/modernization/RESOLUTION.md)'
-    } else {
-        if (Test-Path (Join-Path $Out 'Kernel.dll')) { Say "WARNING: $Out\Kernel.dll is left from an earlier build (-NoKernel builds none)" }
-        Say 'install: sh3.exe + communitypatches.ini into a COPY of the game folder (docs/community-patches/STATUS.md, docs/modernization/RESOLUTION.md)'
-    }
-    exit 0
+} else {
+    $exp = Get-Content -Raw (Join-Path $Data 'expected.json') | ConvertFrom-Json
+    $want = $(if ($NoIcon) { $exp.sha256_no_icon } else { $exp.sha256 })
+    if ($NoRich) { Say 'built with -NoRich: link''s own Rich header (not comparable with the reference hash)' }
+    elseif ($h -eq $want) { Say "identical to the reference build of this source tree ($($exp.note))" }
+    else { Say "differs from the reference build ($want); expected if the sources changed since re\tools\data\sh3exe_build was recorded, or with another icon" }
 }
-$exp = Get-Content -Raw (Join-Path $Data 'expected.json') | ConvertFrom-Json
-$want = $(if ($NoIcon) { $exp.sha256_no_icon } else { $exp.sha256 })
-if ($NoRich) { Say 'built with -NoRich: link''s own Rich header (not comparable with the reference hash)' }
-elseif ($h -eq $want) { Say "identical to the reference build of this source tree ($($exp.note))" }
-else { Say "differs from the reference build ($want); expected if the sources changed since re\tools\data\sh3exe_build was recorded, or with another icon" }
+$copy = @('sh3.exe')
+if ($Mode -ne 'vanilla') { $copy += 'communitypatches.ini' }
+if ($BuildKernel) {
+    $kdll = Join-Path $Out 'Kernel.dll'
+    $kh = (Get-FileHash -LiteralPath $kdll -Algorithm SHA256).Hash.ToLower()
+    $layout = $(if ($NoGwxCollision) { 'free layout (-NoGwxCollision)' } else { 'with the TEMPORARY GWX collision layout' })
+    Say "Kernel.dll: $kdll ($layout; check PASS; Kernel.map next to it for crash analysis)"
+    Say "SHA-256: $kh (differs per build: link writes the current time; compare with re\tools\check_dll.py)"
+    Say 'Kernel.dll and the other DLLs import MSVCR71.dll / MSVCP71.dll, as the originals do; the game folder ships them'
+    $copy += 'Kernel.dll'
+} elseif (Test-Path (Join-Path $Out 'Kernel.dll')) {
+    Say "WARNING: $Out\Kernel.dll is left from an earlier build (-NoKernel builds none)"
+}
+if ($BuildDlls) {
+    $inRoot = @($rows | Where-Object { -not ($HoldBack -and ($GwxPatched -contains $_.dll)) })
+    $skipped = @($rows | Where-Object { $_.check -eq 'SKIPPED' })
+    Say "the other DLLs / plugins: $($inRoot.Count) next to sh3.exe in $Out (check PASS$(if ($skipped) { ", $($skipped.Count) check(s) skipped" })); per-image builds, maps and checks in $Out\dlls\<image>\"
+    foreach ($r in $skipped) { Say "WARNING: $($r.dll): check skipped: $($r.check_skipped)" }
+    if ($HoldBack) {
+        Say "kept apart in $Out\steam_plugins\: our (1.4b) $($GwxPatched -join ', ') - with GWX keep GWX's patched copies (they carry H.sie / Stiebler features the GWX-compatible exe uses); for a Steam / retail 1.4b install use these (or build with -NativeGwxPlugins)"
+    } elseif ($GwxExe) {
+        Say "-NativeGwxPlugins: our 1.4b $($GwxPatched -join ', ') are next to sh3.exe too; with GWX their H.sie / Stiebler plugin-side features are then absent"
+    }
+    $copy += '<the DLLs / .act files next to sh3.exe>'
+} elseif ($BuildKernel) {
+    $old = @($GwxPatched + @('DrawLib.dll', 'Sound.act', 'Multiplayer.act', 'Intro.dll') | Where-Object { Test-Path (Join-Path $Out $_) })
+    if ($old) { Say "WARNING: $Out holds DLLs left from an earlier build ($($old -join ', ')...; -NoDlls builds none)" }
+}
+Say "install: $($copy -join ' + ') into a COPY of the game folder (every DLL and .act goes into the game folder's root, next to sh3.exe); back up the originals there first (docs/BUILDING.md, docs/dll-rebuild/KERNEL_TEST.md, docs/community-patches/STATUS.md, docs/modernization/RESOLUTION.md)"
+exit 0

@@ -177,8 +177,8 @@ void BirdCtrl::UpdateFlock(float dt)
                     // scaled x and k for x stay on the x87 stack.  Without it the push differed (BirdCtrl in P5.md).
                     volatile float nx = b.pos[0] - p[0];
                     double ny = b.pos[1] - p[1];    // (a double slot holds the x87 value exactly at 53/24-bit)
-                    volatile float nz = b.pos[2] - p[2];
-                    double l2 = nz * nz + ny * ny; l2 = l2 + nx * nx;
+                    double nzx = b.pos[2] - p[2]; volatile float nz = (float)nzx;   // eosB: z squared as z_x87 * z_float32 (fst; fmul)
+                    double l2 = nzx * nz + ny * ny; l2 = l2 + nx * nx;
                     volatile float dist = (float)sqrt(l2);
                     float r2 = r + r;
                     if (r2 + 0.1f < dist)

@@ -489,9 +489,9 @@ public:
         return true;
     }
     virtual SPageEntry *NewEntryA() { return new SPageEntry; }
-    virtual bool DeleteEntryA(CPageRecord *r) { return DeleteRecord(r); }
+    virtual bool DeleteEntryA(CPageRecord *r) { return CPageBase::DeleteRecord(r); }  // static: ICF with DeleteRecord (0x1000c4f0)
     virtual SPageEntry *NewEntryB() { return new SPageEntry; }
-    virtual bool DeleteEntryB(CPageRecord *r) { return DeleteRecord(r); }
+    virtual bool DeleteEntryB(CPageRecord *r) { return CPageBase::DeleteRecord(r); }  // static: ICF with DeleteRecord (0x1000c4f0)
     virtual IPage *GetPage() { return this; }
     virtual CReplayConverter *GetConverter() { return &g_ReplayConverter; }
     virtual void SetC(int c);                               // 24

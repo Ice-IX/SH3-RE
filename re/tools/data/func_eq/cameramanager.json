@@ -2,27 +2,31 @@
  "10001f40": {
   "evidence": [
    "review 2026-11-21 P2: scalar deleting dtor of CRuntimeCamUserData (folded with RuntimeClass's, both sides). Ours stores CRuntimeCamUserData's vftable before calling ~CRuntimeProps (explicit in-class dtor); the original does not (implicit dtor). Dead store: property.dll's ~CRuntimeProps stores its own vftable first (our property build, MATCH). An implicit dtor gives the original's bytes but costs 5.7 KB of the byte-level relink residue (test_relink_cameramanager, the end-phase ??_G placement, cameramanager.md), so the explicit dtor stays. emucheck with a ~CRuntimeProps stand-in that stores a vftable (--code), flag 0..3: equal; without the stand-in it fails on the extra store (the check sees it).",
-   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P2 runall.sh)"
   ],
   "symbol": "??_GCRuntimeCamUserData@@UAEPAXI@Z"
  },
  "10001f90": {
   "evidence": [
-   "review 2026-11-21 P2: out-of-line ~CCamUserData of the original (only caller: the configurator's ??_G 0x10002510). Our build inlines this body (CCamUserData vftable store, ~sAutoList(m_Dummy), ~sController) into ??1TConfiguratorCtl; executed for real (--follow) in 0x10002510's emucheck run (100 cases equal, reads compared). Not a separate function in our image (STUB annotation kept as a FUNCTION annotation without a compiled twin; sh3match binds the 6-byte ??1CRuntimeCamUserData jmp, a binding artefact)."
+   "review 2026-11-21 P2: out-of-line ~CCamUserData of the original (only caller: the configurator's ??_G 0x10002510). Our build inlines this body (CCamUserData vftable store, ~sAutoList(m_Dummy), ~sController) into ??1TConfiguratorCtl; executed for real (--follow) in 0x10002510's emucheck run (100 cases equal, reads compared). Not a separate function in our image (STUB annotation kept as a FUNCTION annotation without a compiled twin; sh3match binds the 6-byte ??1CRuntimeCamUserData jmp, a binding artefact).",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P2 runall.sh)"
   ],
   "symbol": "??1CCamUserData@@UAE@XZ"
  },
  "10002510": {
   "evidence": [
    "review 2026-11-21 P2: the original's ??_G inlines TConfiguratorCtl's implicit dtor and calls ~CCamUserData (0x10001f90) out of line for m_Data (+0x50); ours calls an out-of-line ??1TConfiguratorCtl that inlines ~CCamUserData. Same sequence: CCamUserData vftable to +0x50, ~sAutoList(+0x94), ~sController(+0x50), IConfigurator vftable to +0x48 (null-adjusted), ~sController(this), EngFree on flag bit 0, return this. emucheck with both dtors followed (orig 0x10001f90, ours ??1TConfiguratorCtl), flag 0..3, vftables paired (--pair-statics).",
-   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 2 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P2 runall.sh); partial coverage: 1/2; one-way: the `this != NULL` test of the scalar deleting destructor after the member destructor (never NULL for a live object); ours folds it"
   ],
   "symbol": "??_G?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@UAEPAXI@Z"
  },
  "10002610": {
   "evidence": [
    "review 2026-11-21 P2: byte-identical instructions and relocations (sh3match: 100%, 0 byte / 0 reloc diffs); DIFF only because the original's function runs straight into the linker's import jump thunks (no int3 padding), which sh3match reads as 'original continues past the compiled code'. Tool artefact, same code.",
-   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different"
+   "emucheck 2026-11-23 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p2 harness cm_cases.py, hand-made inputs, x87 0x027f): 1 runs, 50 cases, 50 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P2 runall.sh)"
   ],
   "symbol": "??_G?$TRuntime@V?$TConfiguratorCtl@VCCamUserData@@$0CMJPJND@VCRuntimeCamUserData@@@@$0CMJPJND@UsController@@VCRuntimeCamUserData@@@@UAEPAXI@Z"
  }

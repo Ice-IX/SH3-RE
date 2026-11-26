@@ -1,7 +1,38 @@
 # Silent Hunter III - source reconstruction
 
 Reconstructing the C++ source of SH3 1.4b's `sh3.exe` and its game-specific DLLs/`.act`
-plugins so that the original toolchain rebuilds them **byte for byte**.
+plugins with the original toolchain: `sh3.exe` rebuilds **byte for byte**, and all 27 DLLs and plugins
+build **from source alone**, functionally identical to the originals (stage 1, below).
+
+## Stage 1 done: every game DLL and plugin from source
+
+On the branch `SH3-Modernization`, `build.cmd` builds `sh3.exe` **and all 27 game images** from the
+reconstructed source: `Kernel.dll`, the engine DLLs (`DrawLib`, `property`, `StateMachine`, `MessageNet`,
+`FileManager`, `Utils`, `SimData`, `MissionEngine`, `Intro`), and the `.act` plugins (`SH3Sim`,
+`SH3Collisions`, `SH3Controllers`, `EnvSim`, the cameras, `Sound`, `SH3Sound`, `Multiplayer`, ...). No byte
+of an original image is linked. Each image is checked against your own original (exports and ordinals,
+imports, interfaces slot by slot, exported data, sections), and every function in it is either byte-identical
+to the original (6,594) or proven functionally equal by emulation or review (705); none is left open
+([docs/dll-rebuild/DLL_OVERVIEW.md](docs/dll-rebuild/DLL_OVERVIEW.md)). Real behaviour differences found on
+the way were fixed in the source; bugs of the original game are kept (and documented). Two parts are
+substitutes by design: `Sound.act`'s Ogg Vorbis and MP3 decoders are compiled from the public libogg 1.0 /
+libvorbis 1.0 / LAME 3.96.1 releases, which the setup downloads (they are not in this repository), and
+`Multiplayer.act`'s ubi.com online lobby is a graceful stub (LAN play kept).
+
+**How to test** (apart from `Kernel.dll`, the rebuilt DLLs have not been tried in the game yet; use a copy
+of your game folder):
+
+1. Build: `build.cmd -SkipSetup -GameExe "<your game folder>\sh3.exe"` after a first full setup
+   ([docs/BUILDING.md](docs/BUILDING.md); the DLL part: ["The other DLLs and plugins"](docs/BUILDING.md#the-other-dlls-and-plugins)).
+   `-Mode vanilla` gives the byte-identical 1.4b `sh3.exe` with our 27 DLLs, the plainest test.
+2. Copy the game folder to a new folder, back up its originals, and copy the files of the output folder
+   (`sh3.exe`, `communitypatches.ini` if present, every `.dll` / `.act`) into the copy. With GWX and the
+   default mode, our builds of the six plugins GWX ships patched are kept apart in `steam_plugins\`, so GWX's
+   stay in use; for a Steam / retail install copy those six too.
+3. Play: career start, a patrol with combat (torpedoes, guns, depth charges, damage), the cameras and
+   periscopes, weather, sound and speech, the museum, a save and load, the intro movie, a LAN session. Each
+   DLL has its `.map` in `<out>\dlls\<image>\` for turning a crash address into a function name
+   ([docs/dll-rebuild/KERNEL_TEST.md](docs/dll-rebuild/KERNEL_TEST.md) says what to report).
 
 ## SH3 Modernization branch: native resolution and UI scaling
 
@@ -46,7 +77,7 @@ The full list of what is implemented, what lives in the plugins and what is not 
 |---|---|---|
 | `main` | `build.cmd` (`re/tools/build_sh3exe.py`) | the byte-identical `sh3.exe` 1.4b (SHA-256 `9914dace...`, see [docs/BUILDING.md](docs/BUILDING.md)) |
 | `SH3-Community-Patches` | `re/tools/build_cp.py` | a community-patch `sh3.exe`: **not** byte-identical to any shipped exe |
-| `SH3-Modernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_cp.py --mode cp+mod`, then `re/tools/build_kernel.py`; `-Mode vanilla` = the byte-identical build) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)), and our `Kernel.dll` |
+| `SH3-Modernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_cp.py --mode cp+mod`, then `re/tools/build_kernel.py` and `re/tools/build_all_dlls.py`; `-Mode vanilla` = the byte-identical exe) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)), and all 27 DLLs / plugins from source |
 
 All community-patch code is behind the build-time define `CP_ENABLED` (new code lives in its own folder,
 `src/silenthunter_root/silenthunter3/src/CommunityPatches/`; existing files only get hook calls). Built
@@ -64,11 +95,15 @@ Reports of what works and what does not are welcome.
 
 ### Quick start
 
-1. **Prerequisites:** the 2003 Microsoft toolchain, Python and your own game icon, exactly as for the
-   byte-identical build, plus the DirectX 9.0a SDK download (`dx90asdk.exe`) for our `Kernel.dll`:
-   [docs/BUILDING.md](docs/BUILDING.md). Run `build.cmd -SetupOnly ...` once to unpack the toolchain (or
-   a full `build.cmd` run). On `SH3-Modernization`, `build.cmd` runs the community-patch + modernization
-   build by default (`-Mode cp+mod`), then builds `Kernel.dll`, and sets up its environment itself.
+1. **Prerequisites:** the 2003 Microsoft toolchain, Python and your own game folder (the icon, and the
+   originals the DLL checks compare with), as for the byte-identical build, plus the DirectX 9.0a SDK
+   download (`dx90asdk.exe`) for the DLLs and the three third-party source archives for `Sound.act`
+   (downloaded by the setup, or provided by you; SHA-256s and licences in
+   [docs/BUILDING.md](docs/BUILDING.md#third-party-source-archives-for-soundact)). Run
+   `build.cmd -SetupOnly ...` once to unpack the toolchain (or a full `build.cmd` run). On
+   `SH3-Modernization`, `build.cmd` runs the community-patch + modernization build by default
+   (`-Mode cp+mod`), then builds `Kernel.dll` and the other 26 DLLs / plugins, and sets up its environment
+   itself.
 2. **Build:**
 
    ```
@@ -77,9 +112,11 @@ Reports of what works and what does not are welcome.
    ```
 
    The result is in `build\sh3exe_cp_mod\`: `sh3.exe`, `communitypatches.ini` (a copy of the shipped
-   file), and our `Kernel.dll` with its `Kernel.map`. `Kernel.dll` is checked against the `Kernel.dll`
-   next to your `-GameExe` (or `-KernelOriginal <file>`). `-NoKernel` leaves `Kernel.dll` out, so the
-   DirectX SDK is not needed. `-NoGwxCollision` builds it without the temporary GWX collision layout.
+   file), our `Kernel.dll` with its `Kernel.map`, and the other DLLs / plugins (the six GWX ships patched
+   in `steam_plugins\`, see step 3). Each is checked against the original in your game folder (`-GameDir`,
+   default the folder of `-GameExe`). `-NoDlls` builds `sh3.exe` and `Kernel.dll` only, `-NoKernel`
+   `sh3.exe` alone (then the DirectX SDK is not needed). `-NoGwxCollision` builds `Kernel.dll` without the
+   temporary GWX collision layout.
    The exe build compiles every TU twice: once for the byte-identical reference build (which it checks),
    once with the patches. To run the scripts by hand (`re\tools\build_cp.py OUT --icon sh3.ico`,
    `re\tools\check_cp_compat.py OUT`, `re\tools\build_kernel.py OUT`), set up the `SH3_*` variables and
@@ -87,13 +124,13 @@ Reports of what works and what does not are welcome.
    [docs/BUILDING.md, "Community-patch build"](docs/BUILDING.md#community-patch-build-branch-sh3-community-patches).
 3. **Install into a COPY of a GWX installation**, never into your only install:
    * copy the whole GWX game folder to a new folder;
-   * in the copy, rename the original `sh3.exe` and `Kernel.dll` (for example to `sh3.exe.orig` and
-     `Kernel.dll.orig`), then copy in our `sh3.exe`, `Kernel.dll` and `communitypatches.ini`. Our
-     `Kernel.dll` needs `MSVCR71.dll`, as the original does, and the game folder already has it
+   * in the copy, back up the originals (for example into a subfolder `orig\`), then copy in our `sh3.exe`,
+     `communitypatches.ini` and the DLLs / `.act` files next to them (not `steam_plugins\`). Our DLLs need
+     `MSVCR71.dll` / `MSVCP71.dll`, as the originals do, and the game folder already has them
      ([docs/dll-rebuild/KERNEL_TEST.md](docs/dll-rebuild/KERNEL_TEST.md));
-   * keep GWX's plugins (`SH3Sim.act`, `EnvSim.act`, `CameraBehavior.act`, `SH3Collisions.act`,
-     `SH3Sound.act`, `FileManager.dll`) and GWX's data files (the features' menu strings, menu items,
-     sounds and units come from them);
+   * keep GWX's patched plugins (`SH3Sim.act`, `EnvSim.act`, `CameraBehavior.act`, `SH3Collisions.act`,
+     `SH3Sound.act`, `FileManager.dll`; the build keeps ours of them in `steam_plugins\`) and GWX's data
+     files (the features' menu strings, menu items, sounds and units come from them);
    * `hsie.act` may stay in the folder: H.sie's loader plugin is not needed any more (the exe reads
      `communitypatches.ini` itself), so the shipped ini skips it (`[General] SkipActs=hsie.act`).
 
@@ -123,8 +160,8 @@ This is a deliberate, temporary bodge. All of it is marked `TEMPORARY (GWX-DLL c
 it can be left out with `build_cp.py --no-gwx-compat`, and `check_cp_compat.py` verifies it after each
 build. **The plan** is to move these features into our own plugins rebuilt from source, which read the
 options from the exe through a proper interface instead of fixed addresses; then the compatibility layer
-goes away. SH3Sound.act and FileManager.dll already link from source; SH3Sim, EnvSim and SH3Collisions do
-not yet. See [docs/community-patches/PLAN.md](docs/community-patches/PLAN.md#temporary-gwx-dll-compatibility-and-the-native-dll-plan).
+goes away. Since the end of stage 1 all six of these plugins build from source (as the 1.4b plugins); the
+features still have to be moved into them. See [docs/community-patches/PLAN.md](docs/community-patches/PLAN.md#temporary-gwx-dll-compatibility-and-the-native-dll-plan).
 
 ### Credits
 
@@ -150,16 +187,17 @@ Stiebler, Tycho or the GWX team. Bugs in it are ours, not theirs.
 
 ## The reconstruction project
 
-**Building sh3.exe yourself:** see [docs/BUILDING.md](docs/BUILDING.md) - the 2003 Microsoft
-installers it needs (with SHA-256), and `build.cmd`, which unpacks them into one tooling folder (nothing
-is installed) and builds `sh3.exe` from the source.
+**Building sh3.exe and the DLLs yourself:** see [docs/BUILDING.md](docs/BUILDING.md) - the 2003 Microsoft
+installers and the third-party source archives it needs (with SHA-256), and `build.cmd`, which unpacks them
+into one tooling folder (nothing is installed) and builds `sh3.exe` and the 27 DLLs / plugins from the source.
 
 ### Documentation
 | Page | What |
 |---|---|
 | [docs/README.md](docs/README.md) | Index of all documentation. |
 | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | What is done and what is not, how a match is proven, what is out of scope. |
-| [docs/BUILDING.md](docs/BUILDING.md) | Setting up the toolchain and building `sh3.exe` from source; the community-patch build. |
+| [docs/BUILDING.md](docs/BUILDING.md) | Setting up the toolchain and building `sh3.exe` and the 27 DLLs / plugins from source; the community-patch build. |
+| [docs/dll-rebuild/DLL_OVERVIEW.md](docs/dll-rebuild/DLL_OVERVIEW.md) | The DLLs and plugins from source (stage 1): status per image, the build and check tools, the review packages and what they found. |
 | [docs/community-patches/STATUS.md](docs/community-patches/STATUS.md) | This branch: what is implemented, installation, supported combinations, the in-game test checklist. |
 | [docs/community-patches/PLAN.md](docs/community-patches/PLAN.md) | This branch: the plan, the build mode, the work packages, the temporary GWX-plugin compatibility and the native-plugin plan. |
 | [docs/community-patches/communitypatches.ini.md](docs/community-patches/communitypatches.ini.md) | This branch: the ini schema and how the options are loaded; the shipped file is [dist/communitypatches.ini](dist/communitypatches.ini). |
@@ -191,9 +229,10 @@ are not in the repository (`.gitignore` is a whitelist).
 
 ### Toolchain (identified from Rich headers)
 cl 13.10.3077 + link 7.10.3077 (Visual C++ .NET 2003; the Visual C++ Toolkit 2003 1.01), PSDK Feb 2003
-headers/libs, VC7.1 `msvcrt.lib` from the .NET SDK 1.1, ATL 7.1 from Visual Studio .NET 2003; for
-`Kernel.dll` also the DirectX 9.0a SDK (its `d3dx9.lib` is the static D3DX the original linked). `build.cmd`
-unpacks them into one tooling folder ([docs/BUILDING.md](docs/BUILDING.md)). `sh3.dll` is StarForce's
+headers/libs, VC7.1 `msvcrt.lib` from the .NET SDK 1.1, ATL 7.1 from Visual Studio .NET 2003; for the
+DLLs also the DirectX 9.0a SDK (its `d3dx9.lib` is the static D3DX the original `Kernel.dll` linked) and,
+for `Sound.act`, the public libogg 1.0 / libvorbis 1.0 / LAME 3.96.1 sources. `build.cmd` unpacks them into
+one tooling folder ([docs/BUILDING.md](docs/BUILDING.md)). `sh3.dll` is StarForce's
 `protect.dll` (DRM; encrypted) and is out of scope.
 
 ### How the byte-identical build works

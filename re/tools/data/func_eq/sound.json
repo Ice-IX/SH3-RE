@@ -2,347 +2,400 @@
  "10001060": {
   "evidence": [
    "review 2026-11-24 P11: Mp3Stream::Fill: the same fread refill and moves; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); eosB c_sound.py: fread 0 / a count: 0/1/0 -> 1/0/0"
   ],
   "symbol": "?Fill@Mp3Stream@@QAEHXZ"
  },
  "100010e0": {
   "evidence": [
    "review 2026-11-24 P11: Mp3Stream::Sync: the same sync scan and header test; block order.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 4 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 2/4; reviewed side by side: the frame-sync search's 'no sync' and Fill-failure exits on the 24 runs' sync-only data"
   ],
   "symbol": "?Sync@Mp3Stream@@QAEHPAI@Z"
  },
  "10001ae0": {
   "evidence": [
    "review 2026-11-24 P11: CPlaylist::PrepareSound: the same creation, copies and calls; the original keeps i / data in other registers (sound.md cps pass).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 9 of the original's 10 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 9/10"
   ],
   "symbol": "?PrepareSound@CPlaylist@@QAEXHH@Z"
  },
  "10001cb0": {
   "evidence": [
    "review 2026-11-24 P11: CPlaylist::IsLoaded: the same test (93 % or 1.95 s), early returns; block order.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 7/9; eosB c_sound.py: a real track table {SND, NULL, -1, SND} with a CSSource and a stream reader (GetDecoded / GetPlayed followed): 1/4/4 -> 7/2/0. Left one way: `streamed` set together with m_n178 = 0 and the 1.95 s test after a ratio below 0.93, reviewed side by side (same compares, same constants)"
   ],
   "symbol": "?IsLoaded@CPlaylist@@QAEHH@Z"
  },
  "10002490": {
   "evidence": [
    "review 2026-11-24 P11: CPlaylist::Prepare: the same per-mode preparation; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB coverage 2026-11-25: 6 of the original's 9 conditional jumps taken both ways, 2 one way only, 1 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 6/9; eosB c_sound.py (track table, preload modes): 4/4/1 -> 6/2/1. Left: the preload thread's CreateThread failing and a NULL table slot after it, reviewed side by side (the same import call and tests)"
   ],
   "symbol": "?Prepare@CPlaylist@@QAEXH@Z"
  },
  "10002730": {
   "evidence": [
    "review 2026-11-24 P11: CPlaylist::NextIndex: the same sequence / shuffle selection; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?NextIndex@CPlaylist@@QAEHXZ"
  },
  "10002870": {
   "evidence": [
    "review 2026-11-24 P11: CPlaylist::PlayNext: the same calls and delay; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB coverage 2026-11-25: 6 of the original's 7 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 6/7; eosB c_sound.py (track table): 5/2/0 -> 6/1/0"
   ],
   "symbol": "?PlayNext@CPlaylist@@QAEXM@Z"
  },
  "10002b90": {
   "evidence": [
    "review 2026-11-24 P11: CPlaylist::Action: the same state machine; one register choice left (sound.md).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 8 of the original's 15 conditional jumps taken both ways, 5 one way only, 2 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 8/15; eosB c_sound.py (the track table, every status 0/1/2/4/0x81/0x82/0x84/7): 6/5/4 -> 8/5/2. Left: IsLoaded's second / third result in the same frame and a NaN dt, reviewed side by side (jccsbs: the same tests on the same members)"
   ],
   "symbol": "?Action@CPlaylist@@UAEXM@Z"
  },
  "10002e90": {
   "evidence": [
    "review 2026-11-24 P11: CPlaylist::LoadDirectory: the same directory scan and list; register choice (sound.md rb pass).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 40 runs, 80 cases, 80 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 40 runs, 80 cases, 80 equal, 0 different",
+   "eosB coverage 2026-11-25: 18 of the original's 21 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 18/21; eosB c_sound.py: _findfirst / _findnext as code over a name table, strrchr / _stricmp real code, EngAlloc a bump allocator (48 runs, equal): 4/8/9 -> 18/3/0. Left one way: the three EngAlloc-NULL tests (an allocation failure that both sides then dereference)"
   ],
   "symbol": "?LoadDirectory@CPlaylist@@QAEHPAD@Z"
  },
  "10003980": {
   "evidence": [
    "review 2026-11-24 P11: SdPlaylist::Action: identical but one register choice (689 / 689 bytes, sound.md).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 11 of the original's 25 conditional jumps taken both ways, 13 one way only, 1 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 11/25; reviewed side by side: maskeq: 199 / 199 instructions, 2 differ (register choice for a vptr load); the 13 one-way / 1 unreached jccs are the playlist-build / NULL-entry / flag tests of the same instruction stream"
   ],
   "symbol": "?Action@SdPlaylist@@UAEXM@Z"
  },
  "100040e0": {
   "evidence": [
    "review 2026-11-24 P11: SMicrophone::Action: the same transform / velocity; the original stores and reloads v[0] (sound.md cps pass): same values at both precisions.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 6 of the original's 10 conditional jumps taken both ways, 3 one way only, 1 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 6/10; reviewed side by side: jccsbs: 10 / 10 jccs with the same tests; maskeq: x87 register order only (fxch placement); the one-way / unreached jccs are NULL target / primary-microphone tests"
   ],
   "symbol": "?Action@SMicrophone@@UAEXM@Z"
  },
  "10004270": {
   "evidence": [
    "review 2026-11-24 P11: SMicrophone::Message: the same cases; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB coverage 2026-11-25: 4 of the original's 7 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 4/7; reviewed side by side: maskeq: 47 / 47 instructions, one argument load moved; the one-way jccs are the message ids' NULL-reader tests"
   ],
   "symbol": "?Message@SMicrophone@@UAEHHII@Z"
  },
  "10004460": {
   "evidence": [
    "review 2026-11-24 P11: CSListener::SetEnvironment: the same calls / traces / returns (g_pEaxManager is never written in the original: the function always returns at its first test, an original dead feature).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?SetEnvironment@CSListener@@QAEHI@Z"
  },
  "10004600": {
   "evidence": [
    "review 2026-11-24 P11: CSSource::IsPlaying (STUB): the same test and GetStatus call; the original returns status & 1 in eax, ours the same bool.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?IsPlaying@CSSource@@QAE_NXZ"
  },
  "10004730": {
   "evidence": [
    "review 2026-11-24 P11: CSSource::Rewind: the same half-buffer refill logic, Lock / Restore / Unlock and reader calls; register allocation.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different",
+   "eosB coverage 2026-11-25: 16 of the original's 22 conditional jumps taken both ways, 4 one way only, 2 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 16/22; reviewed side by side: jccsbs: 22 / 22 jccs with the same tests; left: the short-read tail (fewer bytes decoded than the buffer half: a looping re-read when +0x28 is set, else a silence fill of 0x80 / 0 by the sample width), the same compares on the same members"
   ],
   "symbol": "?Rewind@CSSource@@QAEX_NH@Z"
  },
  "10004bf0": {
   "evidence": [
    "review 2026-11-24 P11: CSSource::CreateBuffer: the same COM calls and releases; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 11 conditional jumps taken both ways, 5 one way only, 1 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 5/11; reviewed side by side: the QueryInterface / KS property-set HRESULT failure paths after a successful CreateSoundBuffer (COM error returns), the same calls and tests (jccsbs 9 of 11 aligned, the rest a branch-layout inversion)"
   ],
   "symbol": "?CreateBuffer@CSSource@@QAE_NPAU_DSBUFFERDESC@@PAUIDirectSoundBuffer@@@Z"
  },
  "10004d10": {
   "evidence": [
    "review 2026-11-24 P11: CSSource::Duplicate: the same copies and CreateBuffer; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?Duplicate@CSSource@@QAE_NPAU1@@Z"
  },
  "10004e30": {
   "evidence": [
    "review 2026-11-24 P11: CSSource::GetPlayPos: the same conversions and calls; the original merges the returns.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 8 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 7/8"
   ],
   "symbol": "?GetPlayPos@CSSource@@QAEMXZ"
  },
  "10004ed0": {
   "evidence": [
    "review 2026-11-24 P11: CSSource::Restart: the same calls (SoundList Reset then Pause, as the original); block order.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 7 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?Restart@CSSource@@QAEX_N@Z"
  },
  "10005130": {
   "evidence": [
    "review 2026-11-24 P11: CSSource::CSSource: the same reader choice, sizes, buffer creation and holder list; block order and register allocation.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different",
+   "eosB coverage 2026-11-25: 20 of the original's 27 conditional jumps taken both ways, 7 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 20/27; eosB c_ss.py: strrchr / _stricmp real code, file names .ogg / .mp3 / .wav / none / .OGG / .txt (320 cases, equal): 15/10/2 -> 20/7/0. Left one way: reader allocation (EngAlloc) failing per type and the buffer-size clamp, reviewed side by side"
   ],
   "symbol": "??0CSSource@@QAE@_NPAD0HHH@Z"
  },
  "10005510": {
   "evidence": [
    "review 2026-11-24 P11: CSListener::CSListener: the same QueryInterface, CSSource creation and buffer; scheduling.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "??0CSListener@@QAE@XZ"
  },
  "100056f0": {
   "evidence": [
    "review 2026-11-24 P11: DestroyListener: the same delete and clear; the original tests differently.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 12 runs, 24 cases, 24 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness sound_cases.py, hand-made inputs, x87 0x027f/0x007f): 12 runs, 24 cases, 24 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?DestroyListener@@YAXXZ"
  },
  "10005760": {
   "evidence": [
    "review 2026-11-24 P11: InitWaveFormat: the same fields; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 24 runs, 48 cases, 48 equal, 0 different",
+   "eosB coverage 2026-11-25: no conditional jumps in the original (straight-line code) (P11 runall.sh)"
   ],
   "symbol": "?InitWaveFormat@@YAXPAUtWAVEFORMATEX@@GKG@Z"
  },
  "10005900": {
   "evidence": [
    "review 2026-11-24 P11: CWaveFile::Read: the same rewind / read / notify; block order.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different",
+   "eosB coverage 2026-11-25: 3 of the original's 4 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 3/4; reviewed side by side: the one-way jcc is the size clamp against the remaining data; maskeq: a branch-layout inversion of the same test"
   ],
   "symbol": "?Read@CWaveFile@@UAEHPAXI@Z"
  },
  "10005e90": {
   "evidence": [
    "review 2026-11-24 P11: CMp3File::Read: the same ring copy, decode and size estimate; register allocation.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 16 conditional jumps taken both ways, 9 one way only, 2 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 5/16; reviewed side by side: the ring-buffer refill loop's end / wrap tests with 1..4 buffers (jccsbs 15 / 16 aligned); the unreached are the second refill iteration and the overflow clamp"
   ],
   "symbol": "?Read@CMp3File@@UAEHPAXI@Z"
  },
  "100060d0": {
   "evidence": [
    "review 2026-11-24 P11: MemoryFileCache::Load: the same load / unload logic, CRT calls and EngAlloc; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 96 runs, 192 cases, 192 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 96 runs, 192 cases, 192 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 7/9; reviewed side by side: the EngAlloc / short-read failure tests of a cache load"
   ],
   "symbol": "?Load@MemoryFileCache@@UAE_NPAD_N1@Z"
  },
  "10006320": {
   "evidence": [
    "review 2026-11-24 P11: OggRead (the report binds the annotation to ??1CMp3File by similarity; compared with our OggRead): the same bounds and copy.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 6 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 5/6"
   ],
   "symbol": "?OggRead@@YAIPAXII0@Z"
  },
  "100063a0": {
   "evidence": [
    "review 2026-11-24 P11: OggSeek: the same three seek modes and clamping; the original loads size early (same reads now).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?OggSeek@@YAHPAX_JH@Z"
  },
  "100063f0": {
   "evidence": [
    "review 2026-11-24 P11: COggFile::Open: the same cache take-over (the original inlines MemoryFileCache::Get / Load), the disk read and vorbisfile calls; our Get / Load / Find are followed in the evidence runs.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 8 of the original's 14 conditional jumps taken both ways, 5 one way only, 1 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 8/14; eosB c_file.py: _strcmpi real code so MemoryFileCache::Find matches (cached / own / shared entries), ov_info / fread / EngAlloc both ways (240 cases, equal): 1/6/7 -> 8/5/1. Left: ov_open_callbacks failing after a cache hit, the EngAlloc / fread failure tails, reviewed side by side (same tests, same callees)"
   ],
   "symbol": "?Open@COggFile@@UAE_NPAD@Z"
  },
  "10006810": {
   "evidence": [
    "review 2026-11-24 P11: CMp3File::Open: the same stream open, first frame and format; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness file_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 2 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?Open@CMp3File@@UAE_NPAD@Z"
  },
  "10007a50": {
   "evidence": [
    "review 2026-11-24 P11: SoundSourceCtl::SoundSourceCtl: the same member initialisation and holder; scheduling of the constant loads around the vptr store (sound.md).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 12 runs, 24 cases, 24 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 12 runs, 24 cases, 24 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); eosB c_sound.py: EngAlloc failing / succeeding: 0/1/0 -> 1/0/0"
   ],
   "symbol": "??0SoundSourceCtl@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z"
  },
  "10007d80": {
   "evidence": [
    "review 2026-11-24 P11: SoundSourceCtl::Create: the same calls; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB fix 2026-11-25 (SSource.cpp, coordinator-granted): the final-volume product in the original's order, as ApplyVolume (double temporaries, exact at 24- / 53-bit; the EngAlloc line number kept); re-proof on build build/eosB/snd1 with P11 game_cases and eosB c_sound.py Create sets at both precisions: all equal (EOS1_eosB.md)",
+   "eosB coverage 2026-11-25: 2 of the original's 7 conditional jumps taken both ways, 5 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 2/7; the same volume-product association difference as ApplyVolume (m_fFinalVolume; EOS1_eosB.md fork C). Coverage 2/5/0 unchanged: the inlined strcpy / strcat scans of the folder / name strings (one way: non-empty folder) and the EngAlloc / g_bSoundOK failure tests, reviewed side by side (maskeq: 3 differing instructions, all in the volume product)"
   ],
   "symbol": "?Create@SoundSourceCtl@@UAEXPBD_N@Z"
  },
  "100080d0": {
   "evidence": [
    "review 2026-11-24 P11: SoundSourceCtl::ApplyVolume: the original multiplies in source order, cl canonicalises the product (sound.md): the same value at both precisions in the evidence runs.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB fix 2026-11-25 (SSource.cpp, coordinator-granted): the final volume as the original's ((m_fVolume * volume) * cat) * fade * 0.01 (ours had compiled to ((fade * m_fVolume) * volume) * cat: cl re-associated the one-line chain; 1 ulp at the game's 24-bit precision, repro eosB/c_vol.sh 0x3ab00c26 vs 0x3ab00c27); pinned with double temporaries (exact at 24- / 53-bit x87 precision; no extra float rounding in the listing). Re-proof on build build/eosB/snd1: fncmp only Action / ApplyVolume / Create changed; c_vol.sh equal at 0x027f and 0x007f; P11 game_cases / eosB c_sound.py ApplyVolume sets all equal (EOS1_eosB.md)",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); eosB c_sound.py: m_pSound NULL / set: 0/1/0 -> 1/0/0. FOUND A REAL DIFFERENCE: the volume product is associated in another order (((v2dc*v248)*cat)*v2e4 in the original, ((v2e4*v2dc)*v248)*cat in ours); 1 ulp at the game's 24-bit precision (c_vol.sh). P11's inputs were exact (100 / 1 / 0.5) and GetCatVolume left no x87 result"
   ],
   "symbol": "?ApplyVolume@SoundSourceCtl@@QAEXXZ"
  },
  "10008170": {
   "evidence": [
    "review 2026-11-24 P11: SoundSourceCtl::IsEnded: the original compares the two float results as integers (cmp / sete).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); eosB c_sound.py: m_pSound NULL / set: 0/1/0 -> 1/0/0"
   ],
   "symbol": "?IsEnded@SoundSourceCtl@@UAE_NXZ"
  },
  "100081c0": {
   "evidence": [
    "review 2026-11-24 P11: SoundSourceCtl::Message: one load order in the last case.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 80 runs, 160 cases, 160 equal, 0 different",
+   "eosB coverage 2026-11-25: 2 of the original's 6 conditional jumps taken both ways, 4 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 2/6; coverage 2/4/0 (of 6 real jccs: cov.py's earlier count of 8 included two jump-table bytes decoded as jccs). Left one way: the message ids below / between the cases the runs sent, reviewed side by side (jccsbs: the same compares and the same table)"
   ],
   "symbol": "?Message@SoundSourceCtl@@UAEHHII@Z"
  },
  "100084d0": {
   "evidence": [
    "review 2026-11-24 P11: SoundSourceCtl::Action: the same creation, distance cut-off, 3D position / Doppler and refill; register allocation (0 cached in esi, sound.md).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 120 runs, 240 cases, 240 equal, 0 different",
+   "eosB fix 2026-11-25 (SSource.cpp, coordinator-granted): the first-frame source index m_n2A4 counts the target's SoundSource controllers BEFORE this one and stops at this (`cmp esi, ebp; je` to the store), as the original; ours had skipped this and counted the whole list (found by eosB fork C's coverage runs with this in the list). Re-proof on build build/eosB/snd1: fncmp only Action / ApplyVolume / Create of 515 functions changed; check_dll PASS; sh3match SSource.cpp the same 28 / 36 MATCH; P11 game_cases and eosB c_sound.py (SoundSourceCtl sets, and EOSC_SELF=1: this in the list, 240 runs x 2 cases) at 0x027f and 0x007f: all equal (EOS1_eosB.md)",
+   "eosB coverage 2026-11-25: 54 of the original's 68 conditional jumps taken both ways, 13 one way only, 1 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 54/68; eosB c_sound.py added a CSSource, g_bSoundOK, a controller list, microphones, pData / FindData and Create as code (480 + 480 cases, all equal): 6/7/55 -> 52/15/1. FOUND A REAL DIFFERENCE: the source-counting loop stops at `this` in the original and skips it in ours (EOS1_eosB.md fork C). The rest: the counting loop's `this` exit (only after the fix), priority mask / doppler / stream-skip combinations and the microphone choice, reviewed side by side (jccsbs: the same tests)"
   ],
   "symbol": "?Action@SoundSourceCtl@@UAEXM@Z"
  },
  "10008bf0": {
   "evidence": [
    "review 2026-11-24 P11: SoundDataLib::Serialize: the same file I/O and property load / save; the original keeps the fopen-failure returns at the end.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 60 runs, 120 cases, 120 equal, 0 different",
+   "eosB coverage 2026-11-25: 15 of the original's 22 conditional jumps taken both ways, 5 one way only, 2 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 15/22; eosB c_sound.py: SoundDataLib::pData a two-node list (hand-made SSourceData vftable) or NULL, '\\\\' / '/' paths, fopen / counted fread / EngAlloc both ways (160 cases, equal): 12/6/4 -> 15/5/2. Left: the save-mode walk of a list whose CProperty::Store fails, and the free walk of a list ending early, reviewed side by side"
   ],
   "symbol": "?Serialize@SoundDataLib@@SA_NPBD_N@Z"
  },
  "10008e20": {
   "evidence": [
    "review 2026-11-24 P11: SoundSourceCtl vector deleting destructor (now bound by name: Playlist.cpp annotates SSourceData's at 0x10001f50): the same element loop, holder / CSSource deletes and ~sController; register choice.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness game_cases.py, hand-made inputs, x87 0x027f/0x007f): 48 runs, 96 cases, 96 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 7 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "??_ESoundSourceCtl@@UAEPAXI@Z"
  },
  "100091f0": {
   "evidence": [
    "review 2026-11-24 P11: decode_header: the same header fields, table look-ups (tabsel_123 / freqs) and frame sizes; store order and the shared epilogue differ. mpg_header.py: 122 headers (sync, version, layer, protection, bitrate 0/1/14/15, rate, padding, mode / mode_ext, flags) x 2 precisions; 7 of 9 jcc both ways, the 2 others unreachable (freqs[] is never 0; free format fails the tabsel test first).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness mpg_header.py, hand-made inputs, x87 0x027f/0x007f): 244 runs, 244 cases, 244 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness mpg_header.py, hand-made inputs, x87 0x027f/0x007f): 244 runs, 244 cases, 244 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 7/9; LAME mpglib (public source): the two one-way jccs are the free-format / invalid bitrate-index returns, unreachable for the valid headers of the runs; reviewed side by side"
   ],
   "symbol": "_decode_header"
  },
  "100093a0": {
   "evidence": [
    "review 2026-11-24 P11: get1bit: the same three sources (word, reservoir ring with the bsfill update, frame bytes); register / store order. mpg_header.py: word / reservoir (1..5 bytes, wrapping) / frame (0..5 bytes left) states; 7 of 9 jcc both ways (the other 2 are loop guards of n > 0).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness mpg_header.py, hand-made inputs, x87 0x027f/0x007f): 42 runs, 42 cases, 42 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness mpg_header.py, hand-made inputs, x87 0x027f/0x007f): 42 runs, 42 cases, 42 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 7/9; LAME mpglib: the bit reader's 'no bits left' tests (empty reservoir), reviewed side by side (maskeq: 3 differing instructions, store order)"
   ],
   "symbol": "?get1bit@mpstr@@QAEIXZ"
  },
  "1000a040": {
   "evidence": [
    "review 2026-11-24 P11: synth_1to1_mono: the same call and copy; register choice. l3_layer.py: synth_1to1, dct64, dct64_1, synth_window run for real on initialised decwin, synth_bo 0/1/7/15.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_layer.py, hand-made inputs, x87 0x027f/0x007f): 8 runs, 24 cases, 24 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_layer.py, hand-made inputs, x87 0x027f/0x007f): 8 runs, 24 cases, 24 equal, 0 different",
+   "eosB coverage 2026-11-25: 1 of the original's 1 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh)"
   ],
   "symbol": "?synth_1to1_mono@@YAXPAUmpstr@@PAM1PAH@Z"
  },
  "1000a390": {
   "evidence": [
    "review 2026-11-24 P11: init_layer2: the same tables; the fstp / add order of the muls loop differs. l3_layer.py: the muls / grp tables / itable it writes compared.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_layer.py, hand-made inputs, x87 0x027f/0x007f): 2 runs, 2 cases, 2 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_layer.py, hand-made inputs, x87 0x027f/0x007f): 2 runs, 2 cases, 2 equal, 0 different",
+   "eosB coverage 2026-11-25: 6 of the original's 7 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 6/7"
   ],
   "symbol": "?init_layer2@@YAXXZ"
  },
  "1000acd0": {
   "evidence": [
-   "review 2026-11-24 P11: init_layer3: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the relocation check of statics the binding names differently."
+   "review 2026-11-24 P11: init_layer3: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the relocation check of statics the binding names differently.",
+   "eosB coverage 2026-11-25: 35 of the original's 38 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 35/38"
   ],
   "symbol": "?init_layer3@@YAXXZ"
  },
  "1000b6c0": {
   "evidence": [
    "review 2026-11-24 P11: III_get_side_info_1: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the .rdata content check of bandInfo (the TU's .rdata section holds the tables in another order; bandInfo itself is equal).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 12 runs, 36 cases, 36 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 12 runs, 36 cases, 36 equal, 0 different",
+   "eosB coverage 2026-11-25: 8 of the original's 10 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 8/10"
   ],
   "symbol": "?III_get_side_info_1@mpstr@@QAEXPAUIII_sideinfo@@HHJ@Z"
  },
  "1000b8c0": {
   "evidence": [
    "review 2026-11-24 P11: III_get_side_info_2: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the .rdata content check of bandInfo.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 12 runs, 36 cases, 36 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 12 runs, 36 cases, 36 equal, 0 different",
+   "eosB coverage 2026-11-25: 7 of the original's 9 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 7/9; LAME mpglib: instruction-identical on both sides once addresses are masked (maskeq: 142 / 142), so every path behaves alike; one-way: mono streams and a block_type 2 with window switching off"
   ],
   "symbol": "?III_get_side_info_2@mpstr@@QAEXPAUIII_sideinfo@@HHJ@Z"
  },
  "1000ba80": {
   "evidence": [
    "review 2026-11-24 P11: III_get_scale_factors_1: the same bit budget checks and reads (indexed scf stores in the original, pointer increments in ours). l3_bits.py: block types / mixed / scfsi -1 / 0 / 5 / 10 / 15 / scalefac_compress / part2_3_length 0 / 30 / 4000 with the real bit reader.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 63 runs, 189 cases, 189 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 63 runs, 189 cases, 189 equal, 0 different",
+   "eosB coverage 2026-11-25: 23 of the original's 24 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 23/24"
   ],
   "symbol": "?III_get_scale_factors_1@mpstr@@QAEHPAHPAUgr_info_s@@@Z"
  },
  "1000bd40": {
   "evidence": [
    "review 2026-11-24 P11: III_get_scale_factors_2: the same slen tables, preflag, stab selection and bit budget; indexed stores. l3_bits.py: i_stereo 0/1, block types, scalefac_compress 0/100/300/511, part2_3_length.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 72 runs, 144 cases, 144 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_bits.py, hand-made inputs, x87 0x027f): 72 runs, 144 cases, 144 equal, 0 different",
+   "eosB coverage 2026-11-25: 10 of the original's 13 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 10/13; LAME mpglib: the scalefactor-bit loops' empty-range tests, reviewed side by side"
   ],
   "symbol": "?III_get_scale_factors_2@mpstr@@QAEHPAHPAUgr_info_s@@HH@Z"
  },
  "1000bee0": {
   "evidence": [
    "review 2026-11-24 P11: III_dequantize_sample: the same bounds checks, gain look-ups (pow() outside gainpow2), huffman walks and count1 handling; register allocation / block order. Original bug kept: a walk that runs out of part2_3 bits leaves a negative codeword and reads ispow[x < 0]; our layer3 .bss order and contiguity are the original's, so that read sees the same neighbouring tables. l3_deq.py: 110 configurations x 2 precisions (block types, big_values, table selects incl. linbits, count1 tables, gains, bit budgets, sfreq, preflag / scalefac_scale, subblock gains, out-of-range scf).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_deq.py, hand-made inputs, x87 0x027f/0x007f): 220 runs, 440 cases, 440 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p11 harness l3_deq.py, hand-made inputs, x87 0x027f/0x007f): 220 runs, 440 cases, 440 equal, 0 different",
+   "eosB coverage 2026-11-25: 76 of the original's 109 conditional jumps taken both ways, 33 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 76/109; LAME mpglib: the 33 one-way jccs are the bounds checks' error returns (jae to the error exit) and the pow() table range fallback, which valid granules cannot reach (P11.md); maskeq: the remaining differences are register choice and the +-1.0 sign factor loaded as a double in the original / a float in ours (exact)"
   ],
   "symbol": "?III_dequantize_sample@mpstr@@QAEHQAY0BC@MPAHPAUgr_info_s@@HH@Z"
  },
  "1000cbd0": {
   "evidence": [
-   "review 2026-11-24 P11: III_i_stereo: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the .rdata content check of bandInfo; also run for real inside do_layer3 (l3_layer.py)."
+   "review 2026-11-24 P11: III_i_stereo: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is the .rdata content check of bandInfo; also run for real inside do_layer3 (l3_layer.py).",
+   "eosB coverage 2026-11-25: 16 of the original's 58 conditional jumps taken both ways, 34 one way only, 8 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 16/58; LAME mpglib: instruction-identical on both sides once addresses are masked (maskeq: 330 / 330 instructions), so every path, reached or not (the MPEG-2 do_l mixed-block path, the 576 bounds checks), behaves alike given the same tables"
   ],
   "symbol": "?III_i_stereo@@YAXQAY1CA@BC@MPAHPAUgr_info_s@@HHH@Z"
  },
  "1000e510": {
   "evidence": [
-   "review 2026-11-24 P11: make_decode_tables: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is sh3match's end check (the original runs into the import thunks)."
+   "review 2026-11-24 P11: make_decode_tables: byte-identical to the original (sh3match: 0 byte diffs; the relocation targets map one symbol to one original object, relocmap2.py; the referenced tables are equal, datacmp.py); the report's DIFF is sh3match's end check (the original runs into the import thunks).",
+   "eosB coverage 2026-11-25: 17 of the original's 35 conditional jumps taken both ways, 18 one way only, 0 not reached in the evidence runs re-run with branch logging (P11 runall.sh); partial coverage: 17/35; LAME mpglib: make_decode_tables(scaleval) has no data-dependent branches but the sign of scaleval: the one-way jccs are loop-position tests that take the same direction for every input (jccsbs 35 / 35 aligned)"
   ],
   "symbol": "?make_decode_tables@@YAXJ@Z"
  }

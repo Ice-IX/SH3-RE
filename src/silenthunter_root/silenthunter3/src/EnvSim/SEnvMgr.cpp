@@ -2433,7 +2433,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_bNetWeather = false;
     m_bNetTime = false;
     m_bNetDateTime = false;
-    m_bMaster = (unsigned char)MsgNet::GetDefaultIDManager()->vf18() || !GetMultiplayerMaster()->GetMode();     // P4b fix: vf18 is CIDManager::IsServer (bool): only al is defined (IMessageNet.h declares int)
+    m_bMaster = MsgNet::GetDefaultIDManager()->vf18() || !GetMultiplayerMaster()->GetMode();     // vf18 is CIDManager::IsServer (bool: only al is defined; P4b found the old int view tested eax)
     m_dShipsX = 1e+38;
     m_dShipsZ = 1e+38;
     m_bMPMode3 = false;

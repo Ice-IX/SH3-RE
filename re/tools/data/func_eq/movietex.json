@@ -3,7 +3,8 @@
   "symbol": "?Action@movietex@@UAEXM@Z",
   "evidence": [
    "review 2026-11-21 P1: aligned listing: only stack-slot offsets of the scalar locals and two commutative integer imul operand orders differ (aligned instruction listings of both images; docs/dll-rebuild/P1.md)",
-   "emucheck 2026-11-21..23 P1: 436 runs (x87 53-bit and 24-bit precision), 1936 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)"
+   "emucheck 2026-11-21..23 P1: 436 runs (x87 53-bit and 24-bit precision), 1936 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
+   "eosB coverage 2026-11-25: 93 of the original's 105 conditional jumps taken both ways, 11 one way only, 1 not reached in the evidence runs re-run with branch logging (P1 runs.sh); partial coverage: 93/105; the one-way / unreached jccs reviewed in P1.md 2.2 (empty-buffer strcat scan, the inlined strcmp ends against the constant file name, Bink branches of the AVI-only preload loop, m_pGetFrame NULL after an earlier return, the 1 << n size tests); eosB jccsbs: all 105 the same test on both sides"
   ]
  }
 }

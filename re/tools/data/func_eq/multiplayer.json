@@ -2,105 +2,120 @@
  "100036c0": {
   "evidence": [
    "review 2026-11-24 P12: CMPStream::WriteString. Same tests in the same order (error flag, strlen > 0xff, room for the length byte), same stores (error = 1 on either failure, the length byte, pos + 1) and the same WriteBytes call; the original shares one failure tail for the length and the room check and places it first, ours places the room check's failure block first (block order) and keeps pos in esi instead of edx.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 28 runs, 84 cases, 84 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 28 runs, 84 cases, 84 equal, 0 different",
+   "eosB coverage 2026-11-25: 4 of the original's 4 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?WriteString@CMPStream@@QAE_NPAD@Z"
  },
  "10003f50": {
   "evidence": [
    "review 2026-11-24 P12: CFileMessage::Serialize. Same calls in the same order with the same arguments and the same stores. Differences: the operands of the m_n30 < m_n2C compare loaded into swapped registers (same test), the chunk length copied through ecx, and ours omits the reload of ecx = stream before SerializeShort because cl knows the same-TU SerializeByte keeps ecx (verified by running both SerializeByte and SerializeShort for real in the emucheck runs).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12b.py, hand-made inputs, x87 0x007f/0x027f): 42 runs, 84 cases, 84 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12b.py, hand-made inputs, x87 0x007f/0x027f): 42 runs, 84 cases, 84 equal, 0 different",
+   "eosB coverage 2026-11-25: 11 of the original's 13 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh); partial coverage: 11/13; reviewed side by side: the stream's writing flag in the chunk copy (the runs read only); WriteBytes / ReadBytes by name on both sides"
   ],
   "symbol": "?Serialize@CFileMessage@@UAEXPAUCMsgStream@MsgNet@@@Z"
  },
  "10005460": {
   "evidence": [
    "review 2026-11-24 P12: CLobbyRemote::Download. Same calls, stores and error codes (5000 / 5001 / 5002, state 1 before the URL test); `this` in ebp and the session handle in edi in the original, the reverse in ours (and the spill slots swapped). Original behaviour kept: fopen's result is not tested (a failed fopen passes NULL to fwrite / fclose).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12d.py, hand-made inputs, x87 0x007f/0x027f): 10 runs, 20 cases, 20 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12d.py, hand-made inputs, x87 0x007f/0x027f): 10 runs, 20 cases, 20 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 6 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh); partial coverage: 5/6; reviewed side by side: the InternetReadFile loop's failure exit (an API error), the same test"
   ],
   "symbol": "?Download@CLobbyRemote@@QAEHPAD@Z"
  },
  "10006510": {
   "evidence": [
    "review 2026-11-24 P12: CLobbyRemote::CLobbyRemote. Same calls, stores and values; the vptr stores of IRemoteLobby and CGSConnectInfo come before / after the CGSLobbyRemote base constructor call in a different order (both are overwritten by CLobbyRemote's own vftables before any virtual call). The base constructor is our SDK stand-in (GameServiceSDK/GSLobbyStub.cpp).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12d.py, hand-made inputs, x87 0x007f/0x027f): 12 runs, 24 cases, 24 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12d.py, hand-made inputs, x87 0x007f/0x027f): 12 runs, 24 cases, 24 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "??0CLobbyRemote@@QAE@PAD@Z"
  },
  "10007a60": {
   "evidence": [
    "review 2026-11-24 P12: CLobby::Init. Byte-identical except eax / edx swapped for the SetCallback argument and the vftable load (scratch registers); the destructor callee is CGSLobbySettings' (our map names its ICF twin ~CGSLinkSettings).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 28 runs, 56 cases, 56 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 28 runs, 56 cases, 56 equal, 0 different",
+   "eosB coverage 2026-11-25: 8 of the original's 8 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?Init@CLobby@@UAEFPAD@Z"
  },
  "1000bb20": {
   "evidence": [
    "review 2026-11-24 P12: CReplayWriter::Open. Same calls and stores. The original branches on `append` once (the \"ab\" push out of line, skipping Serialize and the stream-error test, which Init has just cleared); ours tests the cleared error flag on the append path too (always false) and selects \"ab\" / \"wb\" with a cmov-like pair of moves. Same fopen mode, same fwrite only when not appending, same strcpy and Close calls.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12b.py, hand-made inputs, x87 0x007f/0x027f): 14 runs, 28 cases, 28 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12b.py, hand-made inputs, x87 0x007f/0x027f): 14 runs, 28 cases, 28 equal, 0 different",
+   "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?Open@CReplayWriter@@UAE_NPADH_N@Z"
  },
  "1000bc20": {
   "evidence": [
    "review 2026-11-24 P12: CReplayWriter::SendNetChunk. Byte-identical except the scratch registers of the fwrite arguments (file / size / buffer in eax / ecx / edx against edx / eax / ecx) and their push order.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12b.py, hand-made inputs, x87 0x007f/0x027f): 12 runs, 24 cases, 24 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12b.py, hand-made inputs, x87 0x007f/0x027f): 12 runs, 24 cases, 24 equal, 0 different",
+   "eosB coverage 2026-11-25: 5 of the original's 5 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?SendNetChunk@CReplayWriter@@UAEHHHEE@Z"
  },
  "1000c2a0": {
   "evidence": [
    "review 2026-11-24 P12: CPageBase::StartGame. Same calls (QueryMaster, GetMode / GetReaderB / GetWriterB, SaveAs, the converter, fopen / fwrite / fclose, the per-player loop with the .p0%d / .p%d names), the same tests and result; the original saves ebp / esi after the early failure exit and keeps `this` in ebx, ours saves all four registers up front and spills `this`.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12c.py, hand-made inputs, x87 0x007f/0x027f): 30 runs, 60 cases, 60 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12c.py, hand-made inputs, x87 0x007f/0x027f): 30 runs, 60 cases, 60 equal, 0 different",
+   "eosB coverage 2026-11-25: 15 of the original's 15 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?StartGame@CPageBase@@QAE_NH@Z"
  },
  "1000c900": {
   "evidence": [
    "review 2026-11-24 P12: CPageNetSession::PollJoining. Same virtual calls (slots and arguments), the same result tests and error codes; `this` and the GetRuntimeClass import pointer in ebx / edi swapped and one more spill in ours. Original behaviour kept: the second QueryMaster's result is used without a null test.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12c.py, hand-made inputs, x87 0x007f/0x027f): 30 runs, 60 cases, 60 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12c.py, hand-made inputs, x87 0x007f/0x027f): 30 runs, 60 cases, 60 equal, 0 different",
+   "eosB coverage 2026-11-25: 11 of the original's 13 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh); partial coverage: 11/13; reviewed side by side: the session object / connection interface NULL tests (FindByName / GetInterface results the runs always provide)"
   ],
   "symbol": "?PollJoining@CPageNetSession@@QAEXH@Z"
  },
  "1000d8f0": {
   "evidence": [
    "review 2026-11-24 P12: CPageNetSession::PollConnecting. Byte-identical except the place of `mov edi, \"SH3PC1.4\"` / `lea esi, [ebp+0x136]` relative to `mov ecx, 9` before the inline memcmp (repe cmpsb).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12c.py, hand-made inputs, x87 0x007f/0x027f): 28 runs, 56 cases, 56 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12c.py, hand-made inputs, x87 0x007f/0x027f): 28 runs, 56 cases, 56 equal, 0 different",
+   "eosB coverage 2026-11-25: 17 of the original's 19 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh); partial coverage: 17/19; reviewed side by side: an occupied record slot and the CPageRecord allocation failing"
   ],
   "symbol": "?PollConnecting@CPageNetSession@@QAEXH@Z"
  },
  "100103b0": {
   "evidence": [
    "review 2026-11-24 P12: GSParseSection (game-service SDK source, GSIniFile.cpp; kept in the functional build by GameServiceSDK/Placeholder.cpp). Same scan (tabs / blanks, \"[\", copy up to \"]\", name[0] = 0 when the line ends first) with the same results; register allocation only (line / index / count in esi / eax / edx against edx / ecx / edi; ours computes dst - src once).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 22 runs, 44 cases, 44 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 22 runs, 44 cases, 44 equal, 0 different",
+   "eosB coverage 2026-11-25: 6 of the original's 6 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?GSParseSection@@YG_NPBDPAD@Z"
  },
  "10035780": {
   "evidence": [
    "review 2026-11-24 P12: CGameClient::Send. Byte-identical except the operand order of the final equality compare (`cmp eax, edi` / `cmp edi, eax` before sete): commutative.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 16 runs, 32 cases, 32 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 16 runs, 32 cases, 32 equal, 0 different",
+   "eosB coverage 2026-11-25: 3 of the original's 3 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?Send@CGameClient@@QAEFPAVCStaticMessage@@@Z"
  },
  "1003ba80": {
   "evidence": [
    "review 2026-11-24 P12: CGameServer::ReadPlayers. Byte-identical except the scratch register of the three log arguments (eax / ecx / edx rotated between the switch arms).",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 18 runs, 36 cases, 36 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 18 runs, 36 cases, 36 equal, 0 different",
+   "eosB coverage 2026-11-25: 9 of the original's 9 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?ReadPlayers@CGameServer@@QAE_NXZ"
  },
  "1003e920": {
   "evidence": [
    "review 2026-11-24 P12: CGSAddress::GetLocalIp. Same calls (gethostname 0x81, inet_addr, gethostbyname, the \"Cannot resolve hostname\" log) and returns; the original keeps a dead `lea ecx, [esp]; test ecx, ecx` null test of the stack buffer (Resolve inlined with its pointer check), which is always true.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 10 runs, 20 cases, 20 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 10 runs, 20 cases, 20 equal, 0 different",
+   "eosB coverage 2026-11-25: 4 of the original's 5 conditional jumps taken both ways, 1 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh); partial coverage: 4/5; the one-way jcc tests the address of a local buffer (never NULL); ours drops the dead test (4 jccs)"
   ],
   "symbol": "?GetLocalIp@CGSAddress@@SAIXZ"
  },
  "100448a0": {
   "evidence": [
    "review 2026-11-24 P12: CGSLinkService::Dispatch. Byte-identical except the order of `push edi` and `lea ebx, [esi+0x1028]` in the prologue (independent instructions). The callees GetCount / GetBuffer carry other names in our map because our link folds them with identical bodies (/OPT:REF implies ICF), as the original did.",
-   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 22 runs, 44 cases, 44 equal, 0 different"
+   "emucheck 2026-11-24 (re/tools/emucheck.py as of that date: memory reads and call arguments compared; package p12 harness p12a.py, hand-made inputs, x87 0x007f/0x027f): 22 runs, 44 cases, 44 equal, 0 different",
+   "eosB coverage 2026-11-25: 10 of the original's 10 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P12 runall.sh)"
   ],
   "symbol": "?Dispatch@CGSLinkService@@UAEFXZ"
  }

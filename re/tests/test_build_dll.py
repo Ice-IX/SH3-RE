@@ -118,6 +118,79 @@ class Recipes(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_third_party_fetch(self):
+        # build.ps1's setup (third_party.py extract --search DIR --download): an archive below a search folder
+        # is found by size and SHA-256 under any name, one still missing is downloaded (here from a file://
+        # URL: no network) and checked; a failed download names the URL, size, SHA-256 and where to put it
+        import pathlib
+        import third_party
+        have = os.path.join(toolpaths.ROOT, 'third_party', '_downloads')
+        real = third_party.manifest()
+        if not all(os.path.isfile(os.path.join(have, p['archive'])) for p in real['packages'].values()):
+            self.skipTest('the third-party archives are not in <root>\\third_party\\_downloads')
+        tmp = relinktmp.mkdtemp('tp_fetch_')
+        saved = third_party.manifest
+        try:
+            m = json.loads(json.dumps(real))
+            search = os.path.join(tmp, 'installers', 'sub')
+            os.makedirs(search)
+            pk = m['packages']
+            shutil.copyfile(os.path.join(have, pk['libogg-1.0']['archive']), os.path.join(search, 'renamed.tgz'))
+            with open(os.path.join(search, 'decoy.tar.gz'), 'wb') as f:       # right size, wrong bytes
+                f.write(b'\0' * pk['libvorbis-1.0']['size'])
+            for name in ('libvorbis-1.0', 'lame-3.96.1'):
+                pk[name]['url'] = pathlib.Path(os.path.join(have, pk[name]['archive'])).as_uri()
+            third_party.manifest = lambda: m
+            root = os.path.join(tmp, 'tp')
+            with self.assertRaises(RuntimeError) as cm:          # no download allowed: the manual fallback
+                third_party.extract(root, search=[os.path.join(tmp, 'installers')], log=lambda s: None)
+            msg = str(cm.exception)
+            self.assertIn(pk['lame-3.96.1']['sha256'], msg)
+            self.assertIn('1,255,629 bytes', msg)
+            self.assertNotIn('libogg-1.0.tar.gz (', msg)        # found below the search folder
+            bad = third_party.extract(root, search=[os.path.join(tmp, 'installers')], allow_download=True,
+                                      log=lambda s: None)
+            self.assertEqual(bad, [])
+            for p in pk.values():
+                self.assertEqual(third_party.sha256(os.path.join(root, '_downloads', p['archive'])), p['sha256'])
+            # a download that fails or delivers other bytes is refused, with the fallback text
+            shutil.rmtree(os.path.join(root, 'libogg-1.0'))
+            os.remove(os.path.join(root, '_downloads', pk['libogg-1.0']['archive']))
+            pk['libogg-1.0']['url'] = pathlib.Path(os.path.join(search, 'decoy.tar.gz')).as_uri()
+            with self.assertRaises(RuntimeError) as cm:
+                third_party.extract(root, allow_download=True, log=lambda s: None)
+            self.assertIn('not the manifest', str(cm.exception))
+            self.assertIn('get libogg-1.0.tar.gz yourself', str(cm.exception))
+            self.assertFalse(os.path.exists(os.path.join(root, '_downloads', pk['libogg-1.0']['archive'] + '.part')))
+        finally:
+            third_party.manifest = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_pick_original(self):
+        # build_all_dlls.py --original-dir: the 1.4b original of the committed check data is preferred in any
+        # folder order; only a patched copy (GWX's) -> built, check skipped with the reason; none -> None
+        import build_all_dlls
+        r = dll_recipes.RECIPES['filemanager']
+        if not os.path.isfile(r['original']):
+            self.skipTest('original FileManager.dll missing')
+        tmp = relinktmp.mkdtemp('pick_orig_')
+        try:
+            van, pat, empty = (os.path.join(tmp, d) for d in ('van', 'pat', 'empty'))
+            for d in (van, pat, empty):
+                os.makedirs(d)
+            shutil.copyfile(r['original'], os.path.join(van, r['dll']))
+            data = bytearray(open(r['original'], 'rb').read())
+            data[-1] ^= 0xff
+            with open(os.path.join(pat, r['dll']), 'wb') as f:
+                f.write(data)
+            self.assertEqual(build_all_dlls.pick_original(r, [pat, van]), (os.path.join(van, r['dll']), None))
+            p, why = build_all_dlls.pick_original(r, [empty, pat])
+            self.assertEqual(p, os.path.join(pat, r['dll']))
+            self.assertIn('not the 1.4b original', why)
+            self.assertEqual(build_all_dlls.pick_original(r, [empty]), (None, None))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
 
 @unittest.skipUnless(os.path.exists(LINK) and os.path.exists(dll_recipes.RECIPES['drawlib']['original']),
                      'toolchain or original missing')

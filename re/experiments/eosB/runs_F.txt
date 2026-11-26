@@ -1,0 +1,6 @@
+@p7ec sh3collisions 1000f2a0 --cases 10 --mem 07f00000=00000000 --code imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z=ff050000f007a10000f00783f8017409c1e0100500000007c331c0c3
+@p7ec sh3collisions 1000f2a0 --cases 10 --mem 07f00000=00000000 --code imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z=ff050000f007a10000f00783f8027409c1e0100500000007c331c0c3
+@p7ec sh3collisions 1000f2a0 --cases 10 --mem 07f00000=00000000 --code imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z=ff050000f007a10000f00783f8037409c1e0100500000007c331c0c3
+@p7ec sh3collisions 1000f2a0 --cases 10 --mem 07f00000=00000000 --code imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z=ff050000f007a10000f00783f8047409c1e0100500000007c331c0c3
+@p7ec sh3collisions 1000f2a0 --cases 10 --mem 07f00000=00000000 --code imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z=ff050000f007a10000f00783f8057409c1e0100500000007c331c0c3
+@p7ec sh3collisions 1000f2a0 --cases 10 --ret-of imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z=0
