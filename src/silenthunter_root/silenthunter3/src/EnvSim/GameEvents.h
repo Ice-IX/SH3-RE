@@ -10,7 +10,7 @@ class CGameEventListener
 public:
     virtual ~CGameEventListener() {}
     virtual bool OnEvent(void *) { return false; }
-    virtual bool OnEvent2(void *) { return false; }
+    virtual bool OnEvent2(void *) { return false; } virtual bool OnEvent3(void *) { return false; }   // 4 slots, as the original's vftable (0x100199f8: dtor, OnEvent, OnEvent2, OnEvent3); without OnEvent3 a slot-3 dispatch ran the next vftable's deleting destructor (in-game crash 2026-11-26)
 };
 // What the controller of class 0x36261551 answers to message 0x95BC8D4.
 struct IGameEventSource
