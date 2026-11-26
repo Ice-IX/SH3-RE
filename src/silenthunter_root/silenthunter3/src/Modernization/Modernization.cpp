@@ -57,6 +57,7 @@ struct ModState
     bool legacyWrapper;     // a d3d9.dll resized a vanilla-size request: behave as sh3.exe 1.4b does
     bool viewActive;        // the 3D view remap does something (UI transform or Hor+)
     bool inMenuPass;
+    unsigned menuIniW, menuIniH;    // the size the loaded menu_<W>_<H>.ini is named for (0: none recorded)
     bool suspended;         // Mod_UiSuspend .. Mod_UiResume (a render target or screen-pixel drawing)
     bool logOpen;
     bool bdMode;            // Borderless with a display-mode change to the configured size
@@ -526,8 +527,26 @@ int Mod_MenuIniFallback(char* path, unsigned width, unsigned height, int length)
         sprintf(msg, "%.200s not found: the stock menu file is used (its layout size is UILayoutSize)", path);
         Log(msg);
         length = sprintf(path, "%s", "data/menu/menu_1024_768.ini");
+        width = 1024;
+        height = 768;
     }
+    g.menuIniW = width;
+    g.menuIniH = height;
     return length;
+}
+
+// The event camera window's divisor (CPageEventCamera::SaveScrollOrigin): sh3.exe divides the view item's
+// position by CGame's size, which in 1.4b is the resolution the menu file is named for.  Mods made with a
+// resizing wrapper (GWX: menu_1024_768.ini laid out for 1920 x 1080 while the game ran at 1024 x 768) author
+// the event view's rectangle for that divisor, so it stays the menu file's nominal size, not the layout size.
+float Mod_MenuIniW(float vanilla)
+{
+    return Layout() && g.menuIniW ? (float)g.menuIniW : vanilla;
+}
+
+float Mod_MenuIniH(float vanilla)
+{
+    return Layout() && g.menuIniH ? (float)g.menuIniH : vanilla;
 }
 
 unsigned Mod_UiTexFlags(unsigned flags)
@@ -622,13 +641,34 @@ void Mod_UiForce(void* cam)
 {
     if (!cam || !Layout() || !g.started)
         return;
-    if (!IsLoadCam(cam))
-        for (int i = 0; i < kMaxLoadCams; i++)
-            if (!g.loadCams[i]) {
-                g.loadCams[i] = cam;
-                break;
-            }
+    if (!IsLoadCam(cam)) {
+        // a loading page is created for every mission load (CPageGame::LoadGame) and its destructor releases
+        // its slot (Mod_UiRelease); should a slot still be taken by a page that is gone, the oldest entry
+        // makes room, so the newest loading camera always gets the loading mapping
+        int i = 0;
+        while (i < kMaxLoadCams && g.loadCams[i])
+            i++;
+        if (i == kMaxLoadCams) {
+            for (i = 1; i < kMaxLoadCams; i++)
+                g.loadCams[i - 1] = g.loadCams[i];
+            i = kMaxLoadCams - 1;
+        }
+        g.loadCams[i] = cam;
+    }
     ApplyUi(cam, MapOf(cam));
+}
+
+void Mod_UiRelease(void* cam)
+{
+    // a loading page's destructor: its camera stops being a loading camera (the heap block, and with it the
+    // address, is reused by later objects)
+    for (int i = 0; i < kMaxLoadCams; i++)
+        if (g.loadCams[i] == cam) {
+            for (int j = i + 1; j < kMaxLoadCams; j++)
+                g.loadCams[j - 1] = g.loadCams[j];
+            g.loadCams[kMaxLoadCams - 1] = 0;
+            return;
+        }
 }
 
 void Mod_UiNative(void* cam)

@@ -31,10 +31,13 @@ void Mod_SetCursorLayout(int x, int y);                             // MenuItem:
 // ---- menus (SH3/Game.cpp, menubase, Pages, game/font.cpp)
 // menu_<W>_<H>.ini (sprintf'ed by the host, which keeps its own format string), else menu_1024_768.ini
 int Mod_MenuIniFallback(char* path, unsigned width, unsigned height, int length);
+float Mod_MenuIniW(float vanilla);      // the loaded menu file's nominal size (the event camera's divisor)
+float Mod_MenuIniH(float vanilla);
 void Mod_MenuBegin(void* cam);
 void Mod_MenuEnd(void* cam);
 void Mod_UiApply(void* cam);            // the UI mapping on the menu camera (inside the menu pass)
 void Mod_UiForce(void* cam);            // the loading-screen mapping on a loading page's own 2D camera
+void Mod_UiRelease(void* cam);          // a loading page's destructor: its camera is no loading camera any more
 void Mod_UiNative(void* cam);           // back to the engine's own pixel mapping
 void Mod_UiSuspend(void* cam);          // the engine's mapping until Mod_UiResume (render targets, screen-
 void Mod_UiResume(void* cam);           //   pixel drawing), then the UI mapping again
@@ -74,12 +77,15 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
 #define MOD_UI_APPLY(cam)                       Mod_UiApply(cam),
 #define MOD_UI_REAPPLY(cam)                     Mod_UiResume(cam);
 #define MOD_UI_FORCE(cam)                       Mod_UiForce(cam);
+#define MOD_UI_RELEASE(cam)                     Mod_UiRelease(cam);
 #define MOD_UI_NATIVE(cam)                      Mod_UiSuspend(cam);
 #define MOD_LOAD_PATH_H(cam, v)                 Mod_LoadingPathHeight(cam, v)
 #define MOD_UI_SPAN_X(cam, v)                   Mod_UiSpanX(cam, v)
 #define MOD_UI_SPAN_Y(cam, v)                   Mod_UiSpanY(cam, v)
 #define MOD_UI_VIEWPORT(w, h)                   Mod_LayoutViewport(w, h)
 #define MOD_UI_TEXFLAGS(f)                      Mod_UiTexFlags(f)
+#define MOD_MENUINI_W(v)                        Mod_MenuIniW(v)
+#define MOD_MENUINI_H(v)                        Mod_MenuIniH(v)
 #define MOD_LW(v)                               Mod_LayoutW(v)
 #define MOD_LH(v)                               Mod_LayoutH(v)
 #define MOD_LOAD_W(v)                           Mod_LoadingW(v)

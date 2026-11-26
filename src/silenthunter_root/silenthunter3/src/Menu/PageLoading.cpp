@@ -25,6 +25,7 @@
 #include "../Modernization/Modernization.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_FORCE(cam)
+#define MOD_UI_RELEASE(cam)
 #define MOD_LOAD_PATH_H(cam, v)             v
 #define MOD_LOAD_W(v)                       v
 #define MOD_LOAD_H(v)                       v
@@ -69,7 +70,7 @@ public:
     CLoadingPage(CGame *parent, const char *name);      // 0x493160
     virtual __forceinline ~CLoadingPage()
     {
-        if (m_ini)
+        MOD_UI_RELEASE(&m_camera) if (m_ini)   // (modernization build: the camera's loading-mapping slot is freed)
             delete m_ini;
         if (m_point)
             delete m_point;
@@ -357,7 +358,7 @@ CPageLoadMenu::CPageLoadMenu(MenuItem *parent, const char *name)
 // FUNCTION: SH3 0x004938e0
 CPageLoadMenu::~CPageLoadMenu()
 {
-    g_loadProgress = 0;
+    MOD_UI_RELEASE(&m_camera) g_loadProgress = 0;   // (modernization build: the camera's loading-mapping slot is freed)
     SetFileCallback(0, 0);
     sRuntimeClass *snd = GetSoundMgrClass();
     if (snd)

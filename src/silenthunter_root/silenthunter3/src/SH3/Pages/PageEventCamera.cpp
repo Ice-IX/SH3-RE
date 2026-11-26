@@ -2,6 +2,13 @@
 // TU name reconstructed; code 0x44d560-0x44dc4f, .rdata 0x5213d0-0x52149f.
 #define PAGEEVENTCAMERA_OPDEL static void operator delete(void* p);
 #include "PageEventCamera.h"
+#ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
+#include "../../Modernization/Modernization.h"
+#else                                       // the byte-identical build: the vanilla tokens (no include)
+#define MOD_MENUINI_W(v)                    v
+#define MOD_MENUINI_H(v)                    v
+#endif
+#line 5
 inline void CPageEventCamera::operator delete(void* p) { ::operator delete(p); }   // FITTED (emission order, cl-emission-order.md "??_G and late callees"): defined after the class, so ??_G waits and heads the end phase behind Message, as sh3.exe 0x44dc10; no code
 
 // FUNCTION: SH3 0x0044d560
@@ -30,10 +37,10 @@ void CPageEventCamera::SaveScrollOrigin()
     MenuItem* view = FindByID(0x23010001, 0, 0);
     if (view) {
         view->GetAbsPos(&m_view[0], &m_view[1]);
-        m_view[0] = m_view[0] / (int)g_pGame->m_width;
-        m_view[1] = (m_view[1] - view->m_h) / (int)g_pGame->m_height;
-        m_view[2] = view->m_w / (int)g_pGame->m_width + m_view[0];
-        m_view[3] = view->m_h / (int)g_pGame->m_height + m_view[1];
+        m_view[0] = m_view[0] / MOD_MENUINI_W((int)g_pGame->m_width);
+        m_view[1] = (m_view[1] - view->m_h) / MOD_MENUINI_H((int)g_pGame->m_height);
+        m_view[2] = view->m_w / MOD_MENUINI_W((int)g_pGame->m_width) + m_view[0];
+        m_view[3] = view->m_h / MOD_MENUINI_H((int)g_pGame->m_height) + m_view[1];
     }
 }
 
