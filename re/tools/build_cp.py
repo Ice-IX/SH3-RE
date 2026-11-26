@@ -793,9 +793,19 @@ def main(argv):
         moved.update((oname, '_' + oname))
         if '$s_' in oname:
             moved.add(oname.split('$s_')[0])
+    # an identical-code fold (/OPT:ICF) of a moved function moves with it: in the reference build both names
+    # share one address (e.g. ??_E / ??_G of a class), but only the name the object file defines is in `moved`.
+    # Such a name is accepted when it is still folded with the moved copy (same new address); anything else
+    # at a changed address still fails.
+    moved_new = {}                                     # reference address -> new addresses of moved names
+    for n in moved:
+        if n in ref_map and n in cp_map:
+            moved_new.setdefault(ref_map[n][0], set()).add(cp_map[n][0])
     moved_off, missing = [], []
     for name, (va, obj) in ref_map.items():
         if name in moved:
+            continue
+        if va in moved_new and cp_map.get(name, (None,))[0] in moved_new[va]:
             continue
         got = cp_map.get(name)
         if got is None:
