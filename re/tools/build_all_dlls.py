@@ -23,6 +23,8 @@ listed).  build.ps1 runs it after sh3.exe and Kernel.dll (docs/BUILDING.md).
                      reason (check column SKIPPED; not a failure).  Default: each recipe's `original`
                      (this machine's vanilla\steam\ copy).  A missing original fails that image.
   --no-gwx-collision Kernel.dll without the TEMPORARY GWX collision layout (build_dll.py)
+  --no-check         build only: no image is compared with an original (no game folder needed; every check
+                     SKIPPED; movietex.act's binkw32.lib then comes from data/binkw32_exports.json)
 Environment: SH3MATCH_TMP (default OUT\tmp); the toolchain through toolpaths.py.
 """
 import argparse
@@ -110,6 +112,7 @@ def main(argv):
     ap.add_argument('--original-dir', action='append', default=[],
                     help='game folder with the originals the checks compare with (repeatable)')
     ap.add_argument('--no-gwx-collision', action='store_true')
+    ap.add_argument('--no-check', action='store_true', help='build only, no comparison with the originals')
     ap.add_argument('--keep-objs', action='store_true')
     ap.add_argument('--json')
     a = ap.parse_args(argv)
@@ -126,7 +129,9 @@ def main(argv):
         r = dll_recipes.RECIPES[k]
         print('== %s (%s)' % (k, r['dll']), flush=True)
         orig, skip_why = None, None
-        if a.original_dir:
+        if a.no_check:
+            skip_why = 'no original given (--no-check: build only)'
+        elif a.original_dir:
             orig, skip_why = pick_original(r, a.original_dir)
             if not orig:
                 s = {'image': k, 'dll': r['dll'], 'built': False, 'rc': 2, 'seconds': 0,
@@ -158,7 +163,7 @@ def main(argv):
             if chk == 'FAIL':
                 chk = 'FAIL %d' % len(s.get('failures') or [])
                 bad += 1
-            note = 'check skipped: not the 1.4b original' if s.get('check_skipped') else ''
+            note = ('check skipped: ' + ('build only' if s['check_skipped'].startswith('no original given') else 'not the 1.4b original')) if s.get('check_skipped') else ''
         elif s['rc'] == 3:
             chk = '-'
             note = 'not buildable: ' + '; '.join(m.split(' (')[0].split(':')[0] for m in s.get('missing') or [])[:90]

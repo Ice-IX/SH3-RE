@@ -63,7 +63,10 @@
 .PARAMETER GameDir      your installed game folder (Silent Hunter III 1.4b), read as data only: the original
                         DLLs the checks compare with, RAD's binkw32.dll (movietex.act's import names)
                         (default: the folder of -GameExe; with neither, and no -VanillaDir:
-                        <repo>\vanilla\steam\ and <repo>\GWX\ where they exist)
+                        <repo>\vanilla\steam\ and <repo>\GWX\ where they exist).  No game folder at all (e.g. a
+                        -NoIcon build without -GameExe): Kernel.dll and the other DLLs are built without
+                        their checks against the originals (a warning; binkw32's export names then come
+                        from re\tools\data\binkw32_exports.json)
 .PARAMETER VanillaDir   a second folder with 1.4b originals (a Steam / retail 1.4b install or a backup of
                         its DLLs): per image the checks use the copy that is the 1.4b original; an image
                         whose only copy is another one (GWX's six patched plugins) is built, its check
@@ -461,21 +464,27 @@ if ($BuildKernel) {
             if (Test-Path -LiteralPath $c) { $kOrig = $c; break }
         }
     }
-    if (-not $kOrig -or -not (Test-Path -LiteralPath $kOrig)) {
-        Fail "Kernel.dll's check needs your original Kernel.dll: -GameDir <your game folder> (or -KernelOriginal <file>), or build sh3.exe alone: -NoKernel"
+    if ($KernelOriginal -and -not (Test-Path -LiteralPath $KernelOriginal)) { Fail "-KernelOriginal $KernelOriginal does not exist" }
+    if (-not $kOrig) {
+        # no game folder given (e.g. a -NoIcon build without -GameExe): build only, the check is skipped
+        $SkipKernelCheck = $true
+        Say "WARNING: no original Kernel.dll (no -GameExe / -GameDir / -KernelOriginal): Kernel.dll is built without its check against the original"
+    } else {
+        $kOrig = [System.IO.Path]::GetFullPath($kOrig)
+        $kh = (Get-FileHash -LiteralPath $kOrig -Algorithm SHA256).Hash.ToLower()
+        if ($kh -ne 'db47476c623976ba821bd0436c77c0cf7f308d819c9a653bacbb9c9c813f3242') {
+            Say "WARNING: $kOrig is not the 1.4b Kernel.dll the project checks against (SHA-256 $kh); the check may fail"
+        }
+        Say "original Kernel.dll for the check: $kOrig"
     }
-    $kOrig = [System.IO.Path]::GetFullPath($kOrig)
-    $kh = (Get-FileHash -LiteralPath $kOrig -Algorithm SHA256).Hash.ToLower()
-    if ($kh -ne 'db47476c623976ba821bd0436c77c0cf7f308d819c9a653bacbb9c9c813f3242') {
-        Say "WARNING: $kOrig is not the 1.4b Kernel.dll the project checks against (SHA-256 $kh); the check may fail"
-    }
-    Say "original Kernel.dll for the check: $kOrig"
 }
 if ($BuildDlls) {
     if (-not $gameDirs) {
-        Fail 'the DLL checks need the original DLLs of your game folder: -GameDir <your Silent Hunter III folder>, or build sh3.exe and Kernel.dll only: -NoDlls'
+        $SkipDllChecks = $true
+        Say "WARNING: no game folder (no -GameExe / -GameDir / -VanillaDir): the other DLLs are built without their checks against the originals"
+    } else {
+        Say "original DLLs for the checks: $($gameDirs -join ', ')"
     }
-    Say "original DLLs for the checks: $($gameDirs -join ', ')"
 }
 
 if (-not $SkipSetup) { Invoke-Setup }
@@ -586,7 +595,8 @@ try {
         # Kernel.dll: the functional build (MSAA; the TEMPORARY GWX collision layout unless -NoGwxCollision)
         $kOut = Join-Path $Out 'kernel'
         $env:SH3MATCH_TMP = Join-Path $kOut 'tmp'
-        $kargs = @((Join-Path $Repo 're\tools\build_kernel.py'), $kOut, '--jobs', "$Jobs", '--original', $kOrig)
+        $kargs = @((Join-Path $Repo 're\tools\build_kernel.py'), $kOut, '--jobs', "$Jobs")
+        if ($SkipKernelCheck) { $kargs += '--no-check' } else { $kargs += @('--original', $kOrig) }
         if ($NoGwxCollision) { $kargs += '--no-gwx-collision' }
         Say "building Kernel.dll into $kOut ..."
         & $Python @kargs
@@ -609,6 +619,7 @@ try {
         $env:SH3_THIRD_PARTY = $ThirdParty
         $dargs = @((Join-Path $Repo 're\tools\build_all_dlls.py'), $dOut, '--jobs', "$Jobs", '--exclude', 'kernel',
                    '--implib-dir', $kOut)
+        if ($SkipDllChecks) { $dargs += '--no-check' }
         foreach ($d in $gameDirs) { $dargs += @('--original-dir', $d) }
         Say "building the other 26 DLLs / plugins into $dOut (a few minutes) ..."
         & $Python @dargs
@@ -667,7 +678,7 @@ if ($BuildKernel) {
     $kdll = Join-Path $Out 'Kernel.dll'
     $kh = (Get-FileHash -LiteralPath $kdll -Algorithm SHA256).Hash.ToLower()
     $layout = $(if ($NoGwxCollision) { 'free layout (-NoGwxCollision)' } else { 'with the TEMPORARY GWX collision layout' })
-    Say "Kernel.dll: $kdll ($layout; check PASS; Kernel.map next to it for crash analysis)"
+    Say "Kernel.dll: $kdll ($layout; $(if ($SkipKernelCheck) { 'check SKIPPED: no original given' } else { 'check PASS' }); Kernel.map next to it for crash analysis)"
     Say "SHA-256: $kh (differs per build: link writes the current time; compare with re\tools\check_dll.py)"
     Say 'Kernel.dll and the other DLLs import MSVCR71.dll / MSVCP71.dll, as the originals do; the game folder ships them'
     $copy += 'Kernel.dll'
@@ -677,8 +688,8 @@ if ($BuildKernel) {
 if ($BuildDlls) {
     $inRoot = @($rows | Where-Object { -not ($HoldBack -and ($GwxPatched -contains $_.dll)) })
     $skipped = @($rows | Where-Object { $_.check -eq 'SKIPPED' })
-    Say "the other DLLs / plugins: $($inRoot.Count) next to sh3.exe in $Out (check PASS$(if ($skipped) { ", $($skipped.Count) check(s) skipped" })); per-image builds, maps and checks in $Out\dlls\<image>\"
-    foreach ($r in $skipped) { Say "WARNING: $($r.dll): check skipped: $($r.check_skipped)" }
+    Say "the other DLLs / plugins: $($inRoot.Count) next to sh3.exe in $Out ($(if ($SkipDllChecks) { 'checks SKIPPED: no game folder given' } else { "check PASS$(if ($skipped) { ', ' + $skipped.Count + ' check(s) skipped' })" })); per-image builds, maps and checks in $Out\dlls\<image>\"
+    if (-not $SkipDllChecks) { foreach ($r in $skipped) { Say "WARNING: $($r.dll): check skipped: $($r.check_skipped)" } }
     if ($HoldBack) {
         Say "GWX-compatible mode: kept apart in $Out\steam_plugins\: our $($GwxPatched -join ', ') - with GWX keep GWX's patched copies; for a Steam / retail 1.4b install use these (they carry the plugin-side features too, through sh3.exe's interface). All ours next to sh3.exe: build with -Native"
     } elseif ($GwxExe) {

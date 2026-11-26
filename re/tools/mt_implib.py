@@ -28,15 +28,16 @@ MOVIETEX = r'E:\SH3\vanilla\steam\movietex.act'
 COMP_ID = (25 << 16) | 9466
 
 
-def build(out_lib, dll=BINK_DLL, hint_images=(MOVIETEX,), comp_id=COMP_ID):
+def build(out_lib, dll=BINK_DLL, hint_images=(MOVIETEX,), comp_id=COMP_ID, exports=None):
     """Write out_lib: link /lib /def over the DLL's exports, then the short-import hints taken
-    from hint_images and the @comp.id comp_id patched in."""
+    from hint_images and the @comp.id comp_id patched in.  exports: [(name, ordinal, is_data)] instead of
+    reading `dll` (then `dll` only names the library, e.g. 'binkw32.dll'; data/binkw32_exports.json)."""
     dll_name = os.path.basename(dll)
     with tempfile.TemporaryDirectory() as tmp:
         deff = os.path.join(tmp, 'x.def')
         with open(deff, 'w', encoding='latin1') as f:
             f.write('LIBRARY "%s"\nEXPORTS\n' % dll_name)
-            for name, ordinal, is_data in dll_exports(dll):
+            for name, ordinal, is_data in (exports if exports is not None else dll_exports(dll)):
                 # `_Name@N` -> `Name@N`: link adds the leading underscore back to the symbol
                 f.write('    %s%s\n' % (name[1:] if name.startswith('_') else name, ' DATA' if is_data else ''))
         cmd = [os.path.join(VC, 'bin', 'link.exe'), '/lib', '/nologo', '/machine:ix86', '/def:' + deff,

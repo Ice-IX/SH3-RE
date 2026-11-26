@@ -346,7 +346,7 @@ Other switches:
 | `-Native` | `cp` / `cp+mod`: the native mode: every image ours, the six plugins GWX ships patched included (they carry the plugin-side features); same as `-NoGwxCompat -NoGwxCollision`. |
 | `-NativeGwxPlugins` | `cp` / `cp+mod` with the GWX compatibility: our builds of the six plugins GWX ships patched go next to `sh3.exe` too, not into `steam_plugins\` (they work with this exe too). |
 | `-NoGwxCollision` | Build `Kernel.dll` without the TEMPORARY GWX collision layout device (`build_kernel.py --no-gwx-collision`). |
-| `-GameDir DIR` | Your game folder: the originals the DLL checks compare with, `binkw32.dll` (default: the folder of `-GameExe`). |
+| `-GameDir DIR` | Your game folder: the originals the DLL checks compare with, `binkw32.dll` (default: the folder of `-GameExe`). With no game folder at all (a `-NoIcon` build without `-GameExe`), `Kernel.dll` and the other DLLs are built without their checks, with a warning. |
 | `-VanillaDir DIR` | A second folder with 1.4b originals, for the images your game folder has only in a patched form (GWX's six). |
 | `-KernelOriginal FILE` | The original `Kernel.dll` the Kernel check compares with (default: in `-GameDir`). |
 | `-ThirdParty DIR` | Where the third-party sources are extracted (default `<tools>\third_party`). |

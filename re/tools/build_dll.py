@@ -226,6 +226,11 @@ def resolve_lib(token, ctx):
             # RAD's DLL from the game folder (next to the original), else this machine's vanilla copy
             cands = [os.path.join(ctx.get('original_dir') or '', 'binkw32.dll'), BINK_DLL]
             bink = next((c for c in cands if os.path.isfile(c)), None)
+            if not bink and os.path.isfile(os.path.join(HERE, 'data', 'binkw32_exports.json')):
+                # no binkw32.dll at hand (a build without the game folder): its export names, committed as data
+                names = json.load(open(os.path.join(HERE, 'data', 'binkw32_exports.json')))['exports']
+                mt_implib.build(out, 'binkw32.dll', hint_images=(), exports=[tuple(x) for x in names])
+                return out
             if not bink:
                 raise RuntimeError('binkw32.lib needs RAD\'s binkw32.dll (its export names): put it next to the '
                                    'original (--original <game folder>\\movietex.act)')
