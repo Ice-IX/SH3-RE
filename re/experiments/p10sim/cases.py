@@ -858,6 +858,18 @@ for nr in (0.0, 0.25):
                 w.set(ids['me'], 0xf0, 0)
                 ai_run('10019740', w, ids, ex, nan=nr, more=INIT_MORE)
             ai_run('1001a220', w, ids, ex, nan=nr)
+# 2026-11-26 (an in-game crash on entering the world): vf38 with a probe manager at game+0x818 (slot 17 takes
+# NO argument and returns the probe list, empty here; the worlds above have none) and the unit under way
+# (|+0x2a8| > 0.515), the block that pushed an extra argument there and unbalanced the stack
+for nr in (0.0, 0.25):
+    for m in (0, 1):
+        from mk import code_write
+        w, ids, ex = ship_world(master=m, npts=1, fc=True)
+        pvt, pbase = w.vtable(18, pops={17: 0})
+        w.set(ids['game'], 0x818, w.heap.obj(0x10, {0: pvt}))
+        w.set(ids['unit'], 0x2a8, 1.0)
+        ex = list(ex) + ['--code', 'indirect:0x%08x=%s' % (pbase + 0x44, code_write(None, [], this=True, ret_eax=0))]
+        ai_run('1001d110', w, ids, ex, nan=nr)
 # vf39 (the damage state): damage and flooding weight each below / above the 0.8 limit (the original tests
 # the flooding weight), in a formation (left on the first damage) or not
 for nr in (0.0, 0.25):

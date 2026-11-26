@@ -262,6 +262,10 @@ placeholders are invisible to the counts (coverage passes); initialized data mus
 (datacmp.py); a stub's inferred argument count can hide a wrong call (callargs.py); harness case caps can
 subsample silently (now reported); and a FUNC-EQ record needs its branch coverage stated.
 
+**First in-game test (2026-11-26):** a crash on entering the world. cmdr_AIShip::vf38 pushed an argument the
+original does not push at a vtable call (the hit manager's slot 17); fixed. A new call-argument audit over
+every FUNC-EQ function of every image found no other case (CRASH_2026-11-26.md).
+
 **End of stage 1** (the global check, 2026-11-25). Done: IMessageNet.h's vf18 is `bool` now (EnvSim
 unchanged by fncmp, sh3.exe identical); Intro.h's comment; StateMachine's statically linked CRT targets
 (callcheck: 648 targets resolved by full walk, 0 FAIL); build.ps1 builds all 27 images with the

@@ -1604,7 +1604,7 @@ public:
     virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
     virtual void v15(); virtual void v16();
     virtual SSimAutoList *Probe(SSimProbe *p);                              // 17
-};
+}; class CSimProbeMgr { public: virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual SSimAutoList *Probes(); };  // m_pGame+0x818: slot 17 takes NO argument (the original pushes none; passing one unbalanced vf38's stack: crash 2026-11-26)
 class CSimHeight
 {
 public:
@@ -1706,7 +1706,7 @@ void cmdr_AIShip::vf38()
     }
     CSimUnit *s = (CSimUnit *)m_nF8;
     if (**(float **)((char *)s + 0x320) != 0 || fabs(SHIP_F(s, 0x2A8)) > 0.51499933f) {
-        CSimProbeCtl *hm = *(CSimProbeCtl **)((char *)m_pGame + 0x818);
+        CSimProbeMgr *hm = *(CSimProbeMgr **)((char *)m_pGame + 0x818);
         if (hm) {
             SSimProbe p;
             p.m_vD[0] = s->m_Frame.r.m[0][2];
@@ -1725,7 +1725,7 @@ void cmdr_AIShip::vf38()
             p.m_n0 = 0;
             p.m_vP[1] = (*(float *)((char *)obj->geometry + 0x74) + obj->world.t[1]) - 0.1f;
             p.m_n24 = 0;
-            for (SSimAutoList *e = hm->Probe(0); e; e = (SSimAutoList *)e->next) {
+            for (SSimAutoList *e = hm->Probes(); e; e = (SSimAutoList *)e->next) {
                 if (((CSimProbeCtl *)e->m_nC)->Probe(&p))
                     speed = SimAIShipThrottle((CSimUnit *)m_nF8, -0.5f);
             }
