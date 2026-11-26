@@ -1,6 +1,6 @@
 # Resolution, antialiasing and UI scaling: design and implementation
 
-Design of 2026-11-20 (branch SH3-Modernization). The facts it relies on, with their evidence, are in
+Design of 2026-11-20 (branch SH3-Premodernization). The facts it relies on, with their evidence, are in
 [RESOLUTION_INVESTIGATION.md](RESOLUTION_INVESTIGATION.md) (cited as "Inv. section n"). The user chose
 **R1 + U1** (Stretch default, Fit as an option); they are implemented (section
 [Implementation](#implementation-r1--u1)). User guide: [RESOLUTION.md](RESOLUTION.md).

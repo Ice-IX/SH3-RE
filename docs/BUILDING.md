@@ -489,7 +489,7 @@ copy of the game folder):
 | on | Steam 1.4b | the exe-side features; the plugin-side ones (night vision unless `NightVisionInExe=1`, weather, collision damage, battery, ship speed, asdic, reload halves, wolfpack sensor, speech, user folder) are absent. Safe: nothing in the exe needs a patched plugin. |
 | off | GWX's | not a vanilla setup: GWX's plugins contain unswitched changes of their own (Stiebler's weather and ship-speed changes, H.sie's battery drain and random first weather period, FileManager's `KC` user folder) |
 
-## Modernization build (branch SH3-Modernization)
+## Modernization build (branch SH3-Premodernization)
 
 Native resolution and automatic UI scaling ([modernization/RESOLUTION_DESIGN.md](modernization/RESOLUTION_DESIGN.md);
 user guide [modernization/RESOLUTION.md](modernization/RESOLUTION.md)). The code is behind the define

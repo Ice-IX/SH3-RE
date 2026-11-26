@@ -1,6 +1,6 @@
 # Native resolution and UI scaling: user guide
 
-This is for the **modernization build** of `sh3.exe` (branch `SH3-Modernization`). That build can run
+This is for the **modernization build** of `sh3.exe` (branch `SH3-Premodernization`). That build can run
 Silent Hunter III at any resolution and scale the whole interface to it. It needs no `d3d9.dll`
 wrapper. How it works and why: [RESOLUTION_DESIGN.md](RESOLUTION_DESIGN.md). How to build it:
 [../BUILDING.md](../BUILDING.md#modernization-build-branch-sh3-modernization).

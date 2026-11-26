@@ -1,7 +1,7 @@
 r"""build_cp.py OUT [--icon ICO | --no-icon] [--mode cp|mod|cp+mod] [--jobs N] [--no-gwx-compat] [--no-laa]:
 the community-patch build of sh3.exe (branch SH3-Community-Patches; docs/community-patches/PLAN.md section 1,
 docs/BUILDING.md "Community-patch build"), the modernization build (native resolution and UI scaling,
-branch SH3-Modernization; docs/modernization/RESOLUTION_DESIGN.md) or both.
+branch SH3-Premodernization; docs/modernization/RESOLUTION_DESIGN.md) or both.
 
 --mode cp (default): CP_ENABLED (+ CP_GWX_COMPAT) and the CommunityPatches TUs, as before.
 --mode mod: MOD_ENABLED and the Modernization TUs only (no community patches, no GWX block at 0x63c000:

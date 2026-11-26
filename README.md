@@ -6,7 +6,7 @@ build **from source alone**, functionally identical to the originals (stage 1, b
 
 ## Stage 1 done: every game DLL and plugin from source
 
-On the branch `SH3-Modernization`, `build.cmd` builds `sh3.exe` **and all 27 game images** from the
+On the branch `SH3-Premodernization`, `build.cmd` builds `sh3.exe` **and all 27 game images** from the
 reconstructed source: `Kernel.dll`, the engine DLLs (`DrawLib`, `property`, `StateMachine`, `MessageNet`,
 `FileManager`, `Utils`, `SimData`, `MissionEngine`, `Intro`), and the `.act` plugins (`SH3Sim`,
 `SH3Collisions`, `SH3Controllers`, `EnvSim`, the cameras, `Sound`, `SH3Sound`, `Multiplayer`, ...). No byte
@@ -36,7 +36,7 @@ of your game folder):
 
 ## SH3 Modernization branch: native resolution and UI scaling
 
-The branch `SH3-Modernization` adds, behind the build define `MOD_ENABLED`, a native resolution for
+The branch `SH3-Premodernization` adds, behind the build define `MOD_ENABLED`, a native resolution for
 `sh3.exe` (any size, borderless / exclusive / windowed) and automatic scaling of the interface and the
 loading screens to it (`Stretch` or `Fit`, bilinear filtering), with the periscope, UZO and binocular
 reticles kept calibrated to the 3D picture. It replaces GWX's `d3d9.dll` wrapper. The settings are the
@@ -77,7 +77,7 @@ The full list of what is implemented, what lives in the plugins and what is not 
 |---|---|---|
 | `main` | `build.cmd` (`re/tools/build_sh3exe.py`) | the byte-identical `sh3.exe` 1.4b (SHA-256 `9914dace...`, see [docs/BUILDING.md](docs/BUILDING.md)) |
 | `SH3-Community-Patches` | `re/tools/build_cp.py` | a community-patch `sh3.exe`: **not** byte-identical to any shipped exe |
-| `SH3-Modernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_cp.py --mode cp+mod`, then `re/tools/build_kernel.py` and `re/tools/build_all_dlls.py`; `-Mode vanilla` = the byte-identical exe) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)), and all 27 DLLs / plugins from source |
+| `SH3-Premodernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_cp.py --mode cp+mod`, then `re/tools/build_kernel.py` and `re/tools/build_all_dlls.py`; `-Mode vanilla` = the byte-identical exe) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)), and all 27 DLLs / plugins from source |
 
 All community-patch code is behind the build-time define `CP_ENABLED` (new code lives in its own folder,
 `src/silenthunter_root/silenthunter3/src/CommunityPatches/`; existing files only get hook calls). Built
@@ -101,7 +101,7 @@ Reports of what works and what does not are welcome.
    (downloaded by the setup, or provided by you; SHA-256s and licences in
    [docs/BUILDING.md](docs/BUILDING.md#third-party-source-archives-for-soundact)). Run
    `build.cmd -SetupOnly ...` once to unpack the toolchain (or a full `build.cmd` run). On
-   `SH3-Modernization`, `build.cmd` runs the community-patch + modernization build by default
+   `SH3-Premodernization`, `build.cmd` runs the community-patch + modernization build by default
    (`-Mode cp+mod`), then builds `Kernel.dll` and the other 26 DLLs / plugins, and sets up its environment
    itself.
 2. **Build:**

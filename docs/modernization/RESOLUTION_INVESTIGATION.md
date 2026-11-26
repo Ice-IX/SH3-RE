@@ -1,6 +1,6 @@
 # Resolution, antialiasing and UI scaling: how it works today
 
-Investigation of 2026-11-20 (branch SH3-Modernization; analysis only, no source changed). It records
+Investigation of 2026-11-20 (branch SH3-Premodernization; analysis only, no source changed). It records
 how Silent Hunter III 1.4b chooses its screen resolution, how the UI is laid out, what the community
 d3d9.dll wrapper shipped with GWX does, and which binary owns each piece. The design options are in
 [RESOLUTION_DESIGN.md](RESOLUTION_DESIGN.md).

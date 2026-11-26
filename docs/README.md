@@ -18,7 +18,7 @@ source ([below](#docscommunity-patches-branch-sh3-community-patches)).
 | [mechanics/README.md](mechanics/README.md) | **How Silent Hunter III works**: an overview of the game's mechanics and how they connect, with the conventions (units, unit types, realism switches, game modes) and links to every page below. |
 | [mechanics/PLAYER_GUIDE.md](mechanics/PLAYER_GUIDE.md) | **Silent Hunter III mechanics for players**: what happens under the hood when you play (detection, sensors, torpedoes, TDC, guns, escorts, aircraft, diving, damage, crew, time compression, career and renown, quick missions, multiplayer), in player terms with the real numbers and tips. |
 
-## docs/dll-rebuild/ (branch SH3-Modernization, stage 1)
+## docs/dll-rebuild/ (branch SH3-Premodernization, stage 1)
 
 Every game DLL and `.act` plugin built from source alone, functionally identical to the original (not
 byte-identical): **stage 1 is done.** All 27 images build and pass their interface check (`check_dll.py`);
@@ -37,7 +37,7 @@ copy the output into a copy of the game folder and play ([../README.md](../READM
 | `dll-rebuild/K1.md`-`K7.md`, `P1.md`-`P13.md` | The review packages: per function the verdict, the evidence and the real differences found and fixed (P11: Sound.act and its third-party sources, P12: Multiplayer.act's ubi.com stub, P13: Intro.dll). |
 | `dll-rebuild/EOS1_*.md` | The end-of-stage-1 checks over every image. |
 
-## docs/modernization/ (branch SH3-Modernization)
+## docs/modernization/ (branch SH3-Premodernization)
 
 Native resolution and automatic UI scaling in `sh3.exe` (build define `MOD_ENABLED`, built with
 `re/tools/build_cp.py --mode mod` or `--mode cp+mod`, [BUILDING.md](BUILDING.md#modernization-build-branch-sh3-modernization)).

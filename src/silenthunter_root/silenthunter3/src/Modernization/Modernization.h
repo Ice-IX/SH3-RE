@@ -1,4 +1,4 @@
-// Modernization.h -- native resolution and automatic UI scaling in sh3.exe (branch SH3-Modernization;
+// Modernization.h -- native resolution and automatic UI scaling in sh3.exe (branch SH3-Premodernization;
 // docs/modernization/RESOLUTION_DESIGN.md, user guide docs/modernization/RESOLUTION.md).
 //
 // Only the modernization build (re/tools/build_cp.py --mode mod / cp+mod) defines MOD_ENABLED.  A host TU

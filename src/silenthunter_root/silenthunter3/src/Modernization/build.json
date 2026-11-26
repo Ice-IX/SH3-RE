@@ -1,6 +1,6 @@
 {
  "image": "sh3exe_mod",
- "comment": "Modernization sources (branch SH3-Modernization, docs/modernization/RESOLUTION_DESIGN.md: native resolution and UI scaling). Not part of the byte-identical sh3.exe: image 'sh3exe_mod' keeps them out of buildtus.all_tus() and every sh3exe matching tool; re/tools/build_cp.py --mode mod / cp+mod compiles them with MOD_ENABLED into the modernization build. Flags = the SH3 project's, so the code is compiled like the exe's own.",
+ "comment": "Modernization sources (branch SH3-Premodernization, docs/modernization/RESOLUTION_DESIGN.md: native resolution and UI scaling). Not part of the byte-identical sh3.exe: image 'sh3exe_mod' keeps them out of buildtus.all_tus() and every sh3exe matching tool; re/tools/build_cp.py --mode mod / cp+mod compiles them with MOD_ENABLED into the modernization build. Flags = the SH3 project's, so the code is compiled like the exe's own.",
  "flags": "/nologo /c /O2 /Ob1 /MD /W3",
  "defines": [
   "WIN32",
