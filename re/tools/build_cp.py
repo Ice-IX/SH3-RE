@@ -48,7 +48,9 @@ the original ones.
     (.gwx$b) lands at VA 0x63c000 (two link passes).  No post-link steps (timestamp and Rich block are
     link's).  Without the block (--no-gwx-compat) the GWX-patched plugins must not be used.
  5. checks: every symbol of the reference map that is not a moved function lies at the same address; the
-    import table is the reference's; .gwx at 0x63c000 (GWX compatibility).  Writes OUT\sh3.exe, sh3.map,
+    import table is the reference's; .gwx at 0x63c000 (GWX compatibility); with the community patches the
+    one export CP_GetInterface (our plugins' interface, CPInterface.h), its export directory at the end of
+    .rdata inside the reference slack (link's sh3.exp / sh3.lib are deleted).  Writes OUT\sh3.exe, sh3.map,
     link.log, cp_report.json.
 
 Pipeline role: the branch's build of the community-patch exe.  Environment as build_sh3exe.py (BUILDTUS_OUT
@@ -95,6 +97,11 @@ KEPT_SITES = {
         # stack (CPHsieCore.cpp; KERNEL_ASSESSMENT.md section 12)
         {'va': '0x4d741c', 'length': 3, 'symbol': '_cp_gwx_SceneActionCall', 'back': '_cp_gwx_SceneActionBack'}],
 }
+
+# the kept sites of this build: KEPT_SITES with the GWX compatibility, none with --no-gwx-compat (the
+# changed function then calls m_818->Action itself, CP_SCENE_COLMGR_ACTION, and nothing defines the sites'
+# 'back' symbols); set by main
+active_kept_sites = KEPT_SITES
 
 
 def log(msg):
@@ -358,7 +365,7 @@ def in_place_filler(b, sec, old, cname, errors, member, ref_map):
     fname = cname + FILLER_TAG
     fsym = coff.Symbol(fname, 0, sec.index, 0x20 if is_code else 0, coff.SYM_CLASS_EXTERNAL)
     b.symbols.insert(b.symbols.index(secsym) + 1, fsym)
-    if KEPT_SITES.get(cname):
+    if active_kept_sites.get(cname):
         errors.append('%s: kept site in the unordered COMDAT %s: not supported' % (member, cname))
     return fname
 
@@ -490,7 +497,7 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
             sec.data[0] = 0xe9                         # jmp rel32 to the moved function
             sec.data[1:5] = b'\0\0\0\0'                # REL32 addend 0 (the int3 fill would add 0xcccccccc)
             sec.relocs.append(coff.Reloc(1, target, 0x14))   # IMAGE_REL_I386_REL32
-        for site in KEPT_SITES.get(cname, ()):
+        for site in active_kept_sites.get(cname, ()):
             # TEMPORARY (GWX-DLL compatibility): an instruction whose return address a GWX DLL compares
             # stays at its address inside the filler, followed by `ret`, or by `jmp <back>` (rel32 to the
             # site's 'back' symbol) when the site has one; the moved function reaches it from its own code
@@ -604,6 +611,32 @@ def pe_sections(exe):
     return out
 
 
+def pe_exports(exe):
+    """(export directory VA, size, {name: VA}) of an image; (None, 0, {}) without one."""
+    d = open(exe, 'rb').read()
+    lfanew = struct.unpack_from('<I', d, 0x3c)[0]
+    nsec, opt = struct.unpack_from('<H12xH', d, lfanew + 6)
+    base = struct.unpack_from('<I', d, lfanew + 24 + 28)[0]
+    rva, size = struct.unpack_from('<II', d, lfanew + 24 + 96)
+    if not rva:
+        return None, 0, {}
+    secs = [struct.unpack_from('<8sIIII', d, lfanew + 24 + opt + 40 * i) for i in range(nsec)]
+
+    def off(r):
+        for name, vs, va, rs, raw in secs:
+            if va <= r < va + max(vs, rs):
+                return raw + r - va
+        raise SystemExit('export RVA %#x outside the sections' % r)
+    nfun, nnames, afun, anames, aords = struct.unpack_from('<IIIII', d, off(rva) + 20)
+    out = {}
+    for i in range(nnames):
+        p = off(struct.unpack_from('<I', d, off(anames) + 4 * i)[0])
+        name = d[p:d.index(b'\0', p)].decode('latin1')
+        o = struct.unpack_from('<H', d, off(aords) + 2 * i)[0]
+        out[name] = base + struct.unpack_from('<I', d, off(afun) + 4 * o)[0]
+    return base + rva, size, out
+
+
 def has_laa(exe):
     """IMAGE_FILE_LARGE_ADDRESS_AWARE in the file header's characteristics."""
     d = open(exe, 'rb').read()
@@ -626,6 +659,8 @@ def main(argv):
     with_cp = 'cp' in mode.split('+')
     with_mod = 'mod' in mode.split('+')
     compat = with_cp and '--no-gwx-compat' not in argv
+    global active_kept_sites
+    active_kept_sites = KEPT_SITES if compat else {}
     laa = '--no-laa' not in argv
     icon_args = []
     if '--icon' in argv:
@@ -814,7 +849,32 @@ def main(argv):
             moved_off.append((name, va, got[0]))
     imp_ref = sorted((n, v[0]) for n, v in ref_map.items() if n.startswith('__imp_'))
     imp_cp = sorted((n, v[0]) for n, v in cp_map.items() if n.startswith('__imp_'))
+    # the plugin interface (CPInterface.h, CPInterface.cpp; docs/community-patches/NATIVE_DLLS.md): with the
+    # community patches the image exports exactly CP_GetInterface; link writes the export directory at the end
+    # of .rdata, which must stay inside the section's reference slack (the next section does not move: also
+    # covered by the symbol check) and behind every byte the reference .rdata holds
+    exp_va, exp_size, exports = pe_exports(exe)
+    exp_errors = []
+    if with_cp:
+        rsec = {n: (va, vs) for n, va, vs, rs, ch in pe_sections(os.path.join(ref, 'sh3.exe'))}
+        csec = {n: (va, vs) for n, va, vs, rs, ch in pe_sections(exe)}
+        want_va = cp_map.get('_CP_GetInterface', (None,))[0]
+        if set(exports) != {'CP_GetInterface'} or exports.get('CP_GetInterface') != want_va:
+            exp_errors.append('exports %s, want CP_GetInterface at %s' %
+                              ({k: hex(v) for k, v in exports.items()}, want_va and hex(want_va)))
+        r_va, r_vs = rsec['.rdata']
+        after = min(va for va, vs in csec.values() if va > r_va)
+        if exp_va is None or not (r_va + r_vs <= exp_va and exp_va + exp_size <= r_va + csec['.rdata'][1] <= after):
+            exp_errors.append('export directory %s+%#x not between the reference .rdata end %#x and the next '
+                              'section %#x' % (exp_va and hex(exp_va), exp_size, r_va + r_vs, after))
+        for x in ('sh3.exp', 'sh3.lib'):              # link's by-products of the export (no one links against sh3.exe)
+            if os.path.exists(os.path.join(out, x)):
+                os.remove(os.path.join(out, x))
+    elif exports:
+        exp_errors.append('exports %s without the community patches' % sorted(exports))
     report.update(sections=[(n, '%#x' % va, '%#x' % vs) for n, va, vs, rs, ch in pe_sections(exe)],
+                  exports={k: '%#x' % v for k, v in exports.items()},
+                  export_directory=exp_va and ('%#x' % exp_va, '%#x' % exp_size), export_errors=exp_errors,
                   fillers=fillers, shifted=[(n, '%#x' % a, '%#x' % b) for n, a, b in moved_off[:200]],
                   shifted_count=len(moved_off), missing=sorted(missing)[:200], missing_count=len(missing),
                   imports_identical=imp_ref == imp_cp, gwx_compat=compat, laa=laa, gwxpad=pad)
@@ -828,7 +888,11 @@ def main(argv):
         (len(moved_off), len(missing), 'identical' if imp_ref == imp_cp else 'DIFFERENT'))
     for n, a, b in moved_off[:10]:
         log('  shifted %s %#x -> %#x' % (n, a, b))
-    ok = not moved_off and imp_ref == imp_cp and ref_hash == want
+    if exports or exp_errors:
+        log('exports: %s, export directory %s+%#x%s' % (', '.join('%s %#x' % kv for kv in sorted(exports.items())),
+                                                        exp_va and hex(exp_va), exp_size,
+                                                        ''.join('\n  ERROR ' + e for e in exp_errors)))
+    ok = not moved_off and imp_ref == imp_cp and ref_hash == want and not exp_errors
     return 0 if ok else 2
 
 

@@ -199,7 +199,7 @@ listed; keys marked (extra) expose a constant the patch hard-codes (not an optio
 | NightVisionFix | bool | 0 | 0 | hsie.night_vision | switch 20 |
 | NightVisionFactor | float 0.2..1.0 | 0.5 | - | hsie.night_vision | ini Val2 |
 | NightVisionInExe | bool | 0 | 0 | hsie.night_vision | new: 1 = exe applies the factor (Steam EnvSim); switch 20 = NightVisionFix && !NightVisionInExe |
-| BadWeatherFix | bool | 0 (GWX switch is on but has no effect in GWX) | 0 | hsie.bad_weather | switch 21 |
+| BadWeatherFix | bool | 0 (GWX switch is on but has no effect in GWX) | 0 | hsie.bad_weather | switch 21; ignored while FoggyStormsWeather is on (user decision 2026-11-26: Stiebler's weather wins, as in GWX) |
 | BadWeatherMaxFogPeriods | float 1..10 | 3.0 | - | hsie.bad_weather | ini Val22 |
 | BadWeatherMaxStormPeriods | float 1..15 | 5.0 | - | hsie.bad_weather | ini Val23 |
 | RandomFirstWeatherPeriod | bool | 1 | 0 | hsie.weather_timer_random | unswitched EnvSim change |
@@ -239,7 +239,7 @@ an ini key (it cannot change at runtime). GWX has it set.
 | AirTorpedoFido | bool | 0 | 0 | stiebler.air_torpedo_fido (+ SH3Sound speech) | switch 11 |
 | RadarOnTurms | bool | 0 | 0 | stiebler.radar_on_turms | switch 12 |
 | ShipSpeedWind | bool | 1 | 0 | stiebler.ship_speed_wind (SH3Sim; exe guard) | no switch (SH3Sim.act) |
-| FoggyStormsWeather | bool | 1 | 0 | stiebler.envsim_weather (EnvSim) | no switch (EnvSim.act) |
+| FoggyStormsWeather | bool | 1 | 0 | stiebler.envsim_weather (EnvSim) | no switch (EnvSim.act); while on, BadWeatherFix is ignored (Stiebler's weather wins, as in GWX) |
 | ChangePatrolGridMaxDepth | float 0..50 m (extra) | 10.0 | - | stiebler.change_patrol_grid | constant (deepest depth for a request) |
 | ChangePatrolGridMinFuel | float 0..1 (extra) | 0.5 | - | stiebler.change_patrol_grid | constant (fuel at or below: refused) |
 | ChangePatrolGridDenyChance | float 0..1 (extra) | 0.25 | - | stiebler.change_patrol_grid | constant (random denial) |
@@ -264,11 +264,13 @@ Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
 | Stiebler | FixLanguageIndependentText | contacts / losses are recognised by their English message text |
 | HSie | FixWolfpackForcedLaunch | the "launch the pack after 50 homing reports" test reads a register that is always 0, so it never fires |
 | HSie | FixWolfpackFirstReportAbort | (default 1: H.sie's V16B1 readme penalises only irregular reports while shadowing and calls 1942 availability "very high") the gap since the previous contact report adds abort chance on the first report of a new episode, so ~82% abort at once |
+| HSie | FixReloadDepthOwnBoat | (plugin: SH3Sim.act, ours only; CPPluginOptions::fixReloadDepthOwnBoat) the internal reload's minimum depth (InternalReloadMinDepth) is compared with the player's depth gauge for every boat, AI submarines included. Fixed: each boat's own depth |
 | HSie | FixUTankerDockText | a U-tanker dock is recognised only by the English/German final-page text "Dock at: U-" / "Anlegen in: U-" |
 | Stiebler | FixPatrolGridTableTypo | area 11 of the Change-Patrol-Grid table is "Cf98", which a case-sensitive compare never completes |
 | Stiebler | FixNullGridPatrolData | the null grid's year class / flotilla are zeroed before use, so the Med / 12th flotilla / 1942 / 1945 tables are never used |
 | Stiebler | FixSurrenderTimer | the scuttle countdown compares minute-of-day, so started after 23:49 it never fires |
 | Stiebler | FixFidoMidnightWindow | the Fido torpedo's 10-minute window test wraps at midnight, so a torpedo dropped 23:51-00:09 expires at once |
+| Stiebler | FixSpeechRepeat | (plugin: SH3Sound.act, ours only; CPPluginOptions::fixSpeechRepeat) the crew's line after a smoke-on-horizon / incoming-torpedo report is replaced by "WaO_K_Repeat", a file GWX does not ship, so it is silent. Fixed: the line plays normally |
 Feature packages may find more; each gets a key here (PLAN.md section 0: through the WP1 owner).
 
 ### [Tycho]  (Tycho Sh3 Patch v3; every group of his map, `@@@`-disabled groups included)
@@ -308,7 +310,7 @@ Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword t
 | ScreenshotFolder | string | Screenshots\ | (empty = game folder) | gwx.screenshot_folder |
 | LoadingPathDefault | string | 59,999, 250,999, 550,999 | 59,690, 250,690, 550,690 | gwx.loading_map_path_y |
 | StopwatchActivationId | int (hex), 0 = off | 0x3F310005 | 0 | gwx.stopwatch_activation |
-| UserFolderName | string, StartupOnly (FileManager.dll) | KC | SH3 | gwx.filemanager_userfolder |
+| UserFolderName | string, StartupOnly (FileManager.dll); one folder inside My Documents: after trimming 1..15 characters, none of `\ / : * ? " < > \|` or a control character, not `.` / `..`, no `..` in it; otherwise a warning and the vanilla SH3 (our FileManager gets "" = SH3) | KC | SH3 | gwx.filemanager_userfolder |
 | IniNewSectionFix | bool (FileManager.dll) | 1 | 0 | gwx.filemanager_newsection_fix |
 
 ### [Display]  (modernization build: native resolution and UI scaling)

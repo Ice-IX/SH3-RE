@@ -268,18 +268,26 @@ DLLs of the game folder are not the game's code and are not built: `binkw32.dll`
 `sh3.dll` (StarForce, out of scope); the game folder's own copies stay in use.
 
 **GWX.** GWX ships six of these images patched (H.sie V16B1 / Stiebler 4C): `CameraBehavior.act`,
-`EnvSim.act`, `SH3Collisions.act`, `SH3Sim.act`, `SH3Sound.act` and `FileManager.dll`. Ours are the 1.4b
-plugins, without those patches. The GWX-compatible exe (`-Mode cp` / `cp+mod` without `-NoGwxCompat`) relies
-on GWX's patched copies for the plugin-side features ("Plugins (temporary)" below), so in those modes the
-script puts our six into **`<out>\steam_plugins\`** instead of next to `sh3.exe`: copying `<out>` into a GWX
-installation keeps GWX's patched plugins, and the other 21 are ours. For a Steam or retail 1.4b installation,
-add the six from `steam_plugins\` as well. `-NativeGwxPlugins` puts them next to `sh3.exe` directly; with GWX,
-their plugin-side features (night vision and weather, reload halves, battery, ship speed, asdic, wolfpack
-sensor, collision damage, speech, the user folder) are then absent until our plugins implement them natively
-([community-patches/PLAN.md](community-patches/PLAN.md#temporary-gwx-dll-compatibility-and-the-native-dll-plan)).
-`-Mode mod`, `-Mode vanilla` and `-NoGwxCompat` are meant for the Steam plugins and put all 27 next to
-`sh3.exe`. The TEMPORARY Kernel collision layout (`-NoGwxCollision` above) is needed only by GWX's patched
-`SH3Collisions.act`; with our own it does nothing and does no harm.
+`EnvSim.act`, `SH3Collisions.act`, `SH3Sim.act`, `SH3Sound.act` and `FileManager.dll`. Ours carry those
+patches' plugin-side features themselves (night vision and weather, the reload halves, battery, ship speed,
+asdic, wolfpack sensor, collision damage, speech, the user folder name, the ini parser fix), each controlled by
+its `communitypatches.ini` key and active only with our community-patch `sh3.exe` (it hands them the settings
+through an exported interface; with the Steam exe, or no ini, our plugins are the 1.4b ones):
+[community-patches/NATIVE_DLLS.md](community-patches/NATIVE_DLLS.md). Two modes:
+
+* **GWX-compatible** (`-Mode cp` / `cp+mod`, the default): our `sh3.exe` and `Kernel.dll` keep GWX's patched
+  plugins working (the fixed GWX block in the exe, the TEMPORARY Kernel collision layout). The script puts our
+  six into **`<out>\steam_plugins\`** instead of next to `sh3.exe`: copying `<out>` into a GWX installation keeps
+  GWX's patched plugins, and the other 21 are ours. For a Steam or retail 1.4b installation, add the six from
+  `steam_plugins\` as well. `-NativeGwxPlugins` puts them next to `sh3.exe` directly (they work with this exe
+  too).
+* **Native** (`-Native`, same as `-NoGwxCompat -NoGwxCollision`): all 27 images are ours and go next to
+  `sh3.exe`, for Steam and GWX installations alike. GWX's own patched plugins must not be used with this
+  `sh3.exe` (it has no fixed GWX block).
+
+`-Mode mod` and `-Mode vanilla` put all 27 next to `sh3.exe`; their `sh3.exe` has no interface, so our six are
+the 1.4b plugins there. The TEMPORARY Kernel collision layout (`-NoGwxCollision` above) is needed only by GWX's
+patched `SH3Collisions.act`; ours applies the collision factor without it.
 
 **Install** into a **copy** of the game folder: copy the files of `<out>` that the game uses (`sh3.exe`,
 `communitypatches.ini` except with `-Mode vanilla`, and every `.dll` / `.act`) over the copy's files, after
@@ -335,7 +343,8 @@ Other switches:
 | `-NoRich` | Keep link's own Rich header (see "What to expect"). |
 | `-NoKernel` | Build `sh3.exe` alone: neither `Kernel.dll` nor the other DLLs (the DirectX SDK and the third-party archives are then not needed). |
 | `-NoDlls` | Build `sh3.exe` and `Kernel.dll`, not the other 26 DLLs (the third-party archives are then not needed). |
-| `-NativeGwxPlugins` | `cp` / `cp+mod` with the GWX compatibility: our builds of the six plugins GWX ships patched go next to `sh3.exe` too, not into `steam_plugins\`. |
+| `-Native` | `cp` / `cp+mod`: the native mode: every image ours, the six plugins GWX ships patched included (they carry the plugin-side features); same as `-NoGwxCompat -NoGwxCollision`. |
+| `-NativeGwxPlugins` | `cp` / `cp+mod` with the GWX compatibility: our builds of the six plugins GWX ships patched go next to `sh3.exe` too, not into `steam_plugins\` (they work with this exe too). |
 | `-NoGwxCollision` | Build `Kernel.dll` without the TEMPORARY GWX collision layout device (`build_kernel.py --no-gwx-collision`). |
 | `-GameDir DIR` | Your game folder: the originals the DLL checks compare with, `binkw32.dll` (default: the folder of `-GameExe`). |
 | `-VanillaDir DIR` | A second folder with 1.4b originals, for the images your game folder has only in a patched form (GWX's six). |

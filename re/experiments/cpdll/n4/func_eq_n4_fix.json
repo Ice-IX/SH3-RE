@@ -1,0 +1,5 @@
+{
+ "sh3sound": {
+  "10006340": {"evidence_append": ["N4 FixSpeechRepeat round 2026-11-26 (rebuilt against CPInterface.h with fixSpeechRepeat, options 0x40 bytes; cases.py sh3sound.speak.*, 20 cases per run, 0x027f and 0x007f): off0 76 runs / 1520 cases, off1 76 / 1520 equal to Steam; on (fix 0) 552 / 11040 and onfix (fix 1, every substitution) 456 / 9120 equal to GWX's patched function; fixr (fix 1, R set) 456 / 9120 equal to the Steam original (the line plays as requested); negative controls: on vs Steam 180/276, onfix vs Steam 132/228, fixr with the fix off 132/228 runs fail; docs/community-patches/N4.md"]}
+ }
+}

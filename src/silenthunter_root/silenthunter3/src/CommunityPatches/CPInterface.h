@@ -1,0 +1,141 @@
+// CPInterface.h -- the interface between sh3.exe (community-patch builds) and our own plugins
+// (CameraBehavior.act, EnvSim.act, SH3Collisions.act, SH3Sim.act, SH3Sound.act, FileManager.dll), which carry
+// the plugin-side halves of H.sie's, Stiebler's and GWX's changes.  Spec: docs/community-patches/NATIVE_DLLS.md.
+//
+// sh3.exe (build_cp.py, every mode with CP_ENABLED) exports CP_GetInterface.  A plugin finds it with
+//     GetProcAddress(GetModuleHandle(NULL), CP_INTERFACE_EXPORT)
+// (GetModuleHandle(NULL) is the exe).  No export (the Steam / vanilla / byte-identical exe), a NULL result, a
+// version the plugin does not know or a smaller size: every community-patch feature of the plugin stays off
+// and the plugin is the original.  The exe reads communitypatches.ini once, at the start of WinMain, before it
+// calls SetUserPath (FileManager) and before the .act plugins load; the plugins never read the ini themselves.
+//
+// The header is plain C / C++ (no exe or engine types) so that every plugin TU can include it.
+#ifndef CPINTERFACE_H
+#define CPINTERFACE_H
+
+#define CP_INTERFACE_EXPORT  "CP_GetInterface"
+#define CP_INTERFACE_VERSION 1
+
+#pragma pack(push, 4)
+// The plugin-side options: the communitypatches.ini keys marked "(plugin)", as the exe parsed them (ini
+// missing: all off, as vanilla).  Read-only for the plugins; valid for the whole run.  A switch is 0 or 1.
+// New fields are added at the end only (the plugin checks `size`).
+struct CPPluginOptions {
+    unsigned size;                          // sizeof(CPPluginOptions) of the exe
+    // ---- CameraBehavior.act: periscope vibration has no option of its own; the exe sets
+    //      CPLiveState::periscopeVibration only when [HSie] PeriscopesFix is on
+    // ---- EnvSim.act
+    unsigned char nightVisionFix;           // [HSie] NightVisionFix && !NightVisionInExe
+    unsigned char badWeatherFix;            // [HSie] BadWeatherFix
+    unsigned char randomFirstWeatherPeriod; // [HSie] RandomFirstWeatherPeriod
+    unsigned char foggyStormsWeather;       // [Stiebler] FoggyStormsWeather
+    float nightVisionFactor;                // [HSie] NightVisionFactor
+    float badWeatherMaxFogPeriods;          // [HSie] BadWeatherMaxFogPeriods
+    float badWeatherMaxStormPeriods;        // [HSie] BadWeatherMaxStormPeriods
+    // ---- SH3Collisions.act
+    float collisionDamageFactor;            // [HSie] CollisionDamageFactor (1.0 = vanilla)
+    // ---- SH3Sim.act
+    unsigned char externalTorpedoReload;    // [HSie] ExternalTorpedoReload
+    unsigned char internalTorpedoReload;    // [HSie] InternalTorpedoReload
+    unsigned char wolfpackSensor;           // [HSie] WolfpackMod (the AI sensor part)
+    unsigned char batteryFullDrain;         // [HSie] BatteryFullDrain
+    unsigned char shipSpeedWind;            // [Stiebler] ShipSpeedWind
+    unsigned char shallowWaterAsdic;        // [Stiebler] ShallowWaterAsdic (the exe also writes
+                                            //   CPLiveState::asdicMinSurface only when it is on)
+    unsigned char _padSim[2];
+    float internalReloadMinDepth;           // [HSie] InternalReloadMinDepth (m)
+    float batteryMinDrainW;                 // [HSie] BatteryMinDrainW (W)
+    // ---- SH3Sound.act: the speech requests are live flags the exe sets only when the feature is on
+    unsigned char smokeOnHorizonSpeech;     // [Stiebler] SmokeOnHorizon
+    unsigned char fidoSpeech;               // [Stiebler] AirTorpedoFido
+    // ---- FileManager.dll
+    unsigned char iniNewSectionFix;         // [GWX] IniNewSectionFix
+    unsigned char _padFm;
+    char userFolderName[16];                // [GWX] UserFolderName ("" = the original "SH3"; the exe rejects
+                                            //   names that would leave My Documents: then "")
+    // ---- added 2026-11-26 (user decisions)
+    unsigned char fixSpeechRepeat;          // [Stiebler] FixSpeechRepeat (SH3Sound: the line after a smoke / Fido
+                                            //   substitution plays normally instead of the missing "WaO_K_Repeat")
+    unsigned char fixReloadDepthOwnBoat;    // [HSie] FixReloadDepthOwnBoat (SH3Sim internal reload: 1 = each boat's
+                                            //   own depth; 0 = H.sie / GWX: every boat uses the player's depth gauge,
+                                            //   CPLiveState::guiDials)
+    unsigned char _padFix[2];
+};
+#pragma pack(pop)
+
+// The live state the exe and the plugins exchange.  Its layout is that of H.sie's .pdata block (0x63e000 in
+// GWX's sh3.exe), so that the community-patch exe's feature code and GWX's own patched plugins (the
+// GWX-compatible build, where this block sits at 0x63e000) keep using it unchanged; offsets in the comments.
+// Fields marked NEW are ours (zero in H.sie's layout; GWX's plugins never touch them).
+#pragma pack(push, 1)
+struct CPLiveState {
+    unsigned sh3simBase;            // 0x000 GWX's SH3Sim.act writes its image base (compat build only)
+    void**   sh3simTorpedoes;       // 0x004 NEW: our SH3Sim.act writes &g_apSimTorpedoes[0] (replaces
+                                    //   sh3simBase + 0x45998 for the exe's U-tanker check)
+    void* const* guiDials;          // 0x008 NEW: the exe writes &g_pGuiDials (0x5543dc in 1.4b) at start-up;
+                                    //   *guiDials + 0x10 = the player's depth gauge (m), what GWX's SH3Sim reads
+    char  _pad00c[0x104 - 0x00c];
+    int   windSpeed;                // 0x104 exe: sea wind m/s, rounded (SH3Sim ship speed)
+    char  _pad108[0x110 - 0x108];
+    int   extReloadWeatherBlocked;  // 0x110 exe: weather blocks the external reload (SH3Sim)
+    int   intReloadWeatherBlocked;  // 0x114 exe: wind blocks the internal reload (SH3Sim)
+    int   missionFog;               // 0x118 exe: mission fog 0..3 (SH3Sim wolfpack sensor)
+    char  _pad11c[0x138 - 0x11c];
+    int   periscopeVibration;       // 0x138 exe: 1 = vibration on (CameraBehavior)
+    char  _pad13c[0x140 - 0x13c];
+    int   extReloadAbort;           // 0x140 exe: 2 = abort the current transfer (SH3Sim)
+    int   extTransferState;         // 0x144 SH3Sim: 1 in progress, 3 held; exe clears it
+    char  _pad148[0x158 - 0x148];
+    int   intReloadState;           // 0x158 SH3Sim: 1 running, 2 paused
+    char  _pad15c[0x174 - 0x15c];
+    void* wolfpackTargets[2];       // 0x174 SH3Sim only (exe clears them at LoadScene)
+    char  _pad17c[0x1002 - 0x17c];
+    unsigned char smokeSpeechPending;   // 0x1002 exe sets, SH3Sound reads / clears
+    char  _pad1003[0x103b - 0x1003];
+    float asdicMinSurface;          // 0x103b (unaligned) exe: MinSurface for the sea depth, 0 = off (SH3Sim)
+    char  _pad103f[0x1082 - 0x103f];
+    unsigned char playerSpeedOrder; // 0x1082 exe: 1 = engine order from the player (SH3Sim)
+    char  _pad1083[0x108a - 0x1083];
+    unsigned char fidoSpeechPending;    // 0x108a exe sets, SH3Sound reads / clears
+    char  _pad108b[0x2000 - 0x108b];
+};
+#pragma pack(pop)
+typedef char CPLiveStateSize[sizeof(CPLiveState) == 0x2000 ? 1 : -1];
+
+struct CPInterface {
+    unsigned version;                       // CP_INTERFACE_VERSION
+    unsigned size;                          // sizeof(CPInterface) of the exe
+    const CPPluginOptions* options;         // never NULL
+    CPLiveState* live;                      // never NULL; zeroed at start-up, fields cleared at LoadScene
+};
+
+typedef const CPInterface* (__cdecl* CPGetInterfaceFn)(void);
+
+#ifdef __cplusplus
+// For the plugins: the exe's interface, or NULL.  An exe without the export (Steam / vanilla) is remembered
+// after the first call.  An exe with the export returns NULL until its start-up has read the ini
+// (FileManager.dll is loaded before that: a static import of the exe), so a NULL from the export is asked again
+// on the next call; a valid interface is kept (the exe never unloads).
+#include <windows.h>
+inline const CPInterface* CPFindInterface()
+{
+    static const CPInterface* s_cp = 0;
+    static CPGetInterfaceFn s_fn = 0;
+    static bool s_looked = false;
+    if (s_cp)
+        return s_cp;
+    if (!s_looked) {
+        s_looked = true;
+        s_fn = (CPGetInterfaceFn)GetProcAddress(GetModuleHandleA(NULL), CP_INTERFACE_EXPORT);
+    }
+    if (!s_fn)
+        return 0;
+    const CPInterface* cp = s_fn();
+    if (cp && cp->version == CP_INTERFACE_VERSION && cp->size >= sizeof(CPInterface) && cp->options &&
+        cp->live && cp->options->size >= sizeof(CPPluginOptions))
+        s_cp = cp;
+    return s_cp;
+}
+#endif
+
+#endif  // CPINTERFACE_H

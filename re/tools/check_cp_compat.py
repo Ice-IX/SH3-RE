@@ -18,7 +18,10 @@ the community-patch exe has there what GWX's sh3.exe has (remove together with G
     the hsie.ini values GWX's hsie.act writes (GWX\hsie.ini Adr/Val) and the switch / slider bytes of GWX's
     sh3.exe equal dist\communitypatches.ini; H.sie's constants the DLLs read equal GwxCompat::Fill's
     (the field offsets themselves are compile-time / unit-test checks, src\tests\CommunityPatches);
-  * hsie.act: 0x63cc02 holds no "1.6B1", so a stray hsie.act refuses to patch (and SkipActs skips it).
+  * hsie.act: 0x63cc02 holds no "1.6B1", so a stray hsie.act refuses to patch (and SkipActs skips it);
+  * our plugins' interface: the exe exports CP_GetInterface (CPInterface.h; its live state is the block's
+    .pdata half at 0x63e000, so our plugins work with this exe too), and InterfaceStartup stores
+    &g_pGuiDials (0x5543dc) into its guiDials field (0x63e008).
 Also lists the bytes of the original sections that differ from the byte-identical build, by function
 (fillers of moved functions and the rel32 calls to them).  Reads GWX's files (default SH3_ROOT\GWX)
 read-only; copies nothing.  Exit 0 = compatible.
@@ -239,6 +242,19 @@ def main(argv):
     s = cp.section_at(BLOCK[0])
     check(s is not None and s[1] <= BLOCK[0] and s[1] + s[2] >= BLOCK[1] and s[5] & 0x80000000 and s[5] & 0x40000000,
           'section %s covers %#x-%#x, readable and writable' % (s[0] if s else None, BLOCK[0], BLOCK[1]))
+    # our plugins' interface (CPInterface.h): the one export CP_GetInterface, whose live state is this block's
+    # .pdata half (CPInterface.cpp: live = &CP_SHARED = &g_gwxBlock.d; unit test test_cp_interface), so GWX's
+    # patched plugins and ours exchange the same state
+    _, _, exports = build_cp.pe_exports(os.path.join(cpdir, 'sh3.exe'))
+    fva = cmap.get('_CP_GetInterface', (None,))[0]
+    check(set(exports) == {'CP_GetInterface'} and exports['CP_GetInterface'] == fva,
+          'export CP_GetInterface at %s (%s)' % (fva and hex(fva), {k: hex(v) for k, v in exports.items()}))
+    # ... and InterfaceStartup writes &g_pGuiDials (0x5543dc) into CPLiveState::guiDials (block + 0x2008)
+    isva = cmap.get('?InterfaceStartup@CommunityPatches@@YAXXZ', (None,))[0]
+    stores = [i for i in (_insns(cp, isva, 0x80) if isva else [])
+              if i.mnemonic == 'mov' and i.op_str == 'dword ptr [%#x], %#x' % (BLOCK[0] + 0x2008, 0x5543dc)]
+    check(len(stores) == 1, 'InterfaceStartup at %s: live->guiDials (%#x) = &g_pGuiDials (%#x)'
+          % (isva and hex(isva), BLOCK[0] + 0x2008, 0x5543dc))
     vs = cp.read(0x63cc02, 6)
     check(vs != b'1.6B1\0', '0x63cc02 is not "1.6B1": a stray hsie.act refuses to run')
     if g is None:

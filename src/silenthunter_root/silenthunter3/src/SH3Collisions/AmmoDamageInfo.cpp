@@ -111,6 +111,10 @@ void sAmmoDamageInfo::Randomize()
 float sAmmoDamageInfo::GetDamage(float distance, float armor, int mode)
 {
     float ef = m_fEF;
+#ifdef SH3COLLISIONS_CP
+    if (this == g_cpColScaled)          // community patch: collision damage factor (CPCollisions.cpp)
+        ef *= *g_cpColFactor;
+#endif
     if (distance > 0.0f) {
         if (distance > m_fMaxRadius)
             return 0.0f;

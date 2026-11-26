@@ -13,6 +13,13 @@
 #define EVENTSOURCE_CLASSID         0x36261551
 #define MSG_GET_EVENTSOURCE         0x095BC8D4
 #define EFFECTCTL_CLASSID           0xB056FA34      // the effect controller of an effect object
+// HitDamage's second argument from OnCollision (HitDamage never reads it): the original passes 0; with the
+// community-patch collision damage factor on, this SH3CollisionEffects (CPCollisions.cpp).
+#ifdef SH3COLLISIONS_CP
+#define CPCOL_SOURCE (g_cpColFactor ? (sRuntimeInstance *)this : 0)
+#else
+#define CPCOL_SOURCE 0
+#endif
 
 // The hit notifications of an object (as in Explossive.cpp).
 class IExplosive
@@ -274,7 +281,7 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
         h.m_vFrom[0] = h.m_vPoint[0];
         h.m_vFrom[1] = h.m_vPoint[1];
         h.m_vFrom[2] = h.m_vPoint[2];
-        a->HitDamage(&info, 0, &h, 3);
+        a->HitDamage(&info, CPCOL_SOURCE, &h, 3);
     }
     if (COL_BODY(b) && (e = e * COL_MASS(b)) > 0.1f) {
         h.m_pHit = pair->m_pObjB;
@@ -288,7 +295,7 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
         h.m_vFrom[0] = h.m_vPoint[0];
         h.m_vFrom[1] = h.m_vPoint[1];
         h.m_vFrom[2] = h.m_vPoint[2];
-        b->HitDamage(&info, 0, &h, 3);
+        b->HitDamage(&info, CPCOL_SOURCE, &h, 3);
     }
     sAutoPointer *fx = COL_EFFECT(a);
     if (!fx->Get())

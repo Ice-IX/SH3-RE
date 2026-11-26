@@ -9,6 +9,9 @@
 #include <float.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef ENVSIM_CP
+#include "CPEnvSim.h"
+#endif
 
 extern unsigned int g_dwShipWakeColor;      // ShipWakeRender.cpp: the fast particle colours
 extern unsigned int g_dwShipWakeColor2;
@@ -2506,6 +2509,10 @@ void SEnvMgr::Animate(float dt)
             RandomWeather(x, z, seed);
         }
     }
+#ifdef ENVSIM_CP
+    if (g_cpEnvSim.foggyStorms)     // community patch stiebler.envsim_weather (GWX: cave at +0x356): every frame
+        m_fMinWindSpeed = 3.0f;
+#endif
     bool changed = false;
     bool net = false;
     if (!m_bUseControllersWeatherData && m_pRoot) {
@@ -2517,12 +2524,21 @@ void SEnvMgr::Animate(float dt)
                 m_pTimeMsg->m_nTime = scale;
                 MsgNet::GetDefaultMessenger()->Post(m_pTimeMsg, 0, 0);
             }
+#ifdef ENVSIM_CP
+            if (g_cpEnvSim.randomFirstPeriod) {     // community patch hsie.weather_timer_random (GWX: +0x3de)
+                if (CPEnvSim_WeatherTimer(this, dt, period))
+                    net = true;
+            } else {
+#endif
             float t = dt + m_fWeatherTimer;
             m_fWeatherTimer = t;
             if (t > period) {
                 m_fWeatherTimer = t - period;
                 net = true;
             }
+#ifdef ENVSIM_CP
+            }
+#endif
         } else {
             if (m_bNetWeather) {
                 net = true;
@@ -2538,7 +2554,14 @@ void SEnvMgr::Animate(float dt)
         if (net) {
             if (m_bMaster) {
                 float var = (float)ENV_MISSION(m_nWindVar) * 0.5f;
+#ifdef ENVSIM_CP
+                float hi = 1.0f;
+                if (g_cpEnvSim.badWeather)          // community patch hsie.bad_weather (H.sie: +0x48d)
+                    hi = CPEnvSim_BadWeatherWindHigh(this);
+                float d = RandomRange(-1.0f, hi) * m_fMaxWindSpeed * var;
+#else
                 float d = RandomRange(-1.0f, 1.0f) * m_fMaxWindSpeed * var;
+#endif
                 if (d > 0.0f) {
                     if (s_nGusts > 1) {
                         d *= -1.0f;
@@ -2550,9 +2573,14 @@ void SEnvMgr::Animate(float dt)
                 m_fEndWindSpeed += d;
                 if (m_fEndWindSpeed < m_fMinWindSpeed)
                     m_fEndWindSpeed = m_fMinWindSpeed;
+#ifdef ENVSIM_CP
+                if (g_cpEnvSim.foggyStorms)         // community patch stiebler.envsim_weather (GWX: +0x4fe)
+                    CPEnvSim_StieblerWind(this);
+                else
+#endif
                 if (m_fEndWindSpeed > m_fMaxWindSpeed)
                     m_fEndWindSpeed = m_fMaxWindSpeed;
-                m_fEndWindHeading += RandomRange(-1.0f, 1.0f) * var * 180.0f;
+                m_fEndWindHeading +=RandomRange(-1.0f, 1.0f) * var * 180.0f;
                 if (m_fEndWindHeading < 0.0f)
                     m_fEndWindHeading += 360.0f;
                 if (m_fEndWindHeading > 360.0f)
@@ -2566,6 +2594,10 @@ void SEnvMgr::Animate(float dt)
                     if (m_pClouds->m_nChangeToWeather > 2)
                         m_pClouds->m_nChangeToWeather = 2;
                     clouds = m_pClouds;
+#ifdef ENVSIM_CP
+                    if (g_cpEnvSim.badWeather)      // community patch hsie.bad_weather (H.sie: +0x605)
+                        CPEnvSim_BadWeatherClouds(clouds);
+#endif
                     m_nCloudsType = clouds->m_nChangeToWeather;
                 }
                 if (m_pRain) {

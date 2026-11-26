@@ -1,0 +1,188 @@
+// CPEnvSim.cpp - EnvSim.act's community-patch features (not part of the original EnvSim.act; spec:
+// docs/community-patches/NATIVE_DLLS.md, behaviour and evidence: docs/community-patches/N3.md).  Each helper
+// reproduces one cave of GWX's / H.sie's patched EnvSim.act (INVENTORY.md "DLL" section 2), patch bugs
+// included; the hooked functions (FogTable::GetRange, SEnvMgr::Animate) call them only when the gate byte of
+// the feature is set.  The gate is filled once, at DLL load, from the exe's CPInterface: our community-patch
+// exe sets a switch only when its communitypatches.ini key is on; the Steam exe has no interface (all off).
+//
+// GWX's caves read fixed sh3.exe addresses; here the engine's own values:
+//   * the sun height (exe g_sunDirection[1], 0x541cf0, CTerrain::Update's copy of column 1 of the "SunLight"
+//     light's world matrix): SEnvMgr::m_pSunLight->world.m[1][1], the same light and column (EnvSim itself
+//     reads that column for the clouds, SEnvMgr::UpdateColors); it can differ from the exe's copy by at most
+//     the frame in which Terrain copies it.  No light: 1.0 (g_sunDirection's initial {0, 1, 0}).
+//   * the game time (exe g_pSim 0x554a88, +0x82c SYSTEMTIME): SEnvMgr::m_pRoot +0x82c, m_pRoot being the
+//     game root CGameSim (class GAMEROOT_CLASSID), the object g_pSim points to.
+//   * the 0x63c000 constants (1.9, the sun band 0.0 / -0.2588): literals; Val2 / Val22 / Val23: the options.
+#include "SEnvMgr.h"
+#include "CPEnvSim.h"
+#include "../CommunityPatches/CPInterface.h"
+#include <stddef.h>
+
+CPEnvSimGate g_cpEnvSim;            // zero until CPEnvSimInit (.bss): the original EnvSim
+
+// H.sie's bad-weather state (GWX/H.sie: EnvSim .patch 0x10024fa0, the same layout and initial values):
+// process lifetime, not saved, not reset per mission
+struct CPBadWeatherState
+{
+    int fogCount;                   // +0x0 weather periods the fog has lasted (-1 .. )
+    int fogMax;                     // +0x4 random 1..Val22
+    int stormCount;                 // +0x8 weather periods the storm has lasted
+    int stormMax;                   // +0xC random 1..Val23 (no lower clamp, as H.sie)
+};
+CPBadWeatherState g_cpBadWeather = { 0, 1, 0, 2 };
+
+// Stiebler's weather state (GWX: EnvSim .text 0x10014c00, the same layout and initial values)
+struct CPStieblerState
+{
+    int count;                      // +0x00 storm wraps in a row (tested as a byte)
+    int unused04;                   // +0x04 2, never referenced (as in GWX's file)
+    int now;                        // +0x08 game hour stamp of the last wrap test
+    int rainStart;                  // +0x0C stamp of the last rain-fog start (0x99999999: none)
+    unsigned char prevFog;          // +0x10 the fog target of the previous period (byte)
+};
+CPStieblerState g_cpStiebler = { 0, 2, 0, 0, 0 };
+
+typedef char CPEnvSimFogOffset[offsetof(SEnvMgr, m_fog) == 0x2B8 ? 1 : -1];
+
+// == SEnvMgr.cpp's / Flash.cpp's RandomRange (EnvSim 0x10003290, the function GWX's caves call)
+static float RandomRange(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }
+
+// fistp: round to nearest (the current x87 rounding mode), as the caves; the value as it left the x87
+// stack (a double holds it exactly at both precisions)
+static int RoundNearest(double v)
+{
+    int r;
+    __asm fld qword ptr v
+    __asm fistp dword ptr r
+    return r;
+}
+
+static int CPEnvSimInit()
+{
+    const CPInterface *cp = CPFindInterface();
+    if (cp) {
+        const CPPluginOptions *o = cp->options;
+        g_cpEnvSim.options = o;
+        g_cpEnvSim.nightVision = o->nightVisionFix;
+        // user decision 2026-11-26: Stiebler's weather wins, as in GWX's EnvSim (which removed H.sie's hooks):
+        // with FoggyStormsWeather on, BadWeatherFix is ignored (N3.md "Bad weather and Stiebler's weather")
+        g_cpEnvSim.badWeather = o->badWeatherFix && !o->foggyStormsWeather;
+        g_cpEnvSim.randomFirstPeriod = o->randomFirstWeatherPeriod;
+        g_cpEnvSim.foggyStorms = o->foggyStormsWeather;
+    }
+    return 0;
+}
+static int s_cpEnvSimInit = CPEnvSimInit();
+
+// the sun band of the night factor (GWX: 0x63c0ec / 0x63c0f0).  Data, not literals: with constants cl
+// turns the division by (hi - lo) into a multiplication by its reciprocal, which rounds differently
+float g_cpEnvSimSunHigh = 0.0f;
+float g_cpEnvSimSunLow = -0.2588f;
+
+// H.sie V16B1 night vision (cave 0x10024152 / 0x1002416d): far * NightFactor(sun height), V = Val2,
+// linear from 1 at the horizon (0.0) to V at 15 degrees below (-0.2588), every step on the x87 stack
+float CPEnvSim_NightFar(FogTable *fog, double farValue)
+{
+    SEnvMgr *mgr = (SEnvMgr *)((char *)fog - offsetof(SEnvMgr, m_fog));     // GetRange's only caller: m_fog
+    sObject *light = mgr->m_pSunLight;
+    float y = light ? light->world.m[1][1] : 1.0f;
+    float v = g_cpEnvSim.options->nightVisionFactor;
+    float hi = g_cpEnvSimSunHigh;
+    float lo = g_cpEnvSimSunLow;
+    if (!(hi >= y))                 // the sun above the horizon (and a NaN: `jb`)
+        return (float)(farValue * 1.0f);
+    if (lo > y)                     // more than 15 degrees below
+        return (float)(farValue * v);
+    return (float)(farValue * ((y - hi) * (1.0f - v) / (hi - lo) + 1.0f));
+}
+
+// H.sie V16B1 (kept by GWX), cave 0x1002401d: a weather timer of exactly +0.0 (bit test: a new mission or a
+// loaded save) starts at a random 0..95 % of the period instead of 0
+bool CPEnvSim_WeatherTimer(SEnvMgr *mgr, float dt, int period)
+{
+    double t;
+    if (*(int *)&mgr->m_fWeatherTimer == 0)
+        t = RandomRange(0.0f, 0.95f) * period;
+    else
+        t = dt + mgr->m_fWeatherTimer;
+    mgr->m_fWeatherTimer = (float)t;
+    if (t > period) {
+        mgr->m_fWeatherTimer = (float)(t - period);
+        return true;
+    }
+    return false;
+}
+
+// H.sie V16B1 bad weather fix, cave 0x1002405a (before the wind change of a weather period, master only)
+float CPEnvSim_BadWeatherWindHigh(SEnvMgr *mgr)
+{
+    CPBadWeatherState &d = g_cpBadWeather;
+    const CPPluginOptions *o = g_cpEnvSim.options;
+    if (mgr->m_fog.m_nTarget < 3) {         // no rain fog: a new fog length
+        d.fogCount = -1;
+        d.fogMax = RoundNearest(RandomRange(0.0f, o->badWeatherMaxFogPeriods));
+        if (d.fogMax < 1)
+            d.fogMax = 1;
+    }
+    d.fogCount++;
+    if (!(mgr->m_fEndWindSpeed > 14.5f)) {  // no storm: a new storm length
+        d.stormCount = -1;
+        d.stormMax = RoundNearest(RandomRange(1.0f, o->badWeatherMaxStormPeriods));
+    }
+    d.stormCount++;
+    return d.stormCount >= d.stormMax ? -0.3f : 1.0f;   // a long storm: the wind can only drop
+}
+
+// H.sie V16B1 bad weather fix, cave 0x10024108 (at `m_nCloudsType = m_pClouds->m_nChangeToWeather`): after
+// fogMax periods of fog, rain clouds (2) are re-rolled to round(RandomRange(0, 1.9)) = 0, 1 or 2
+void CPEnvSim_BadWeatherClouds(Clouds *clouds)
+{
+    CPBadWeatherState &d = g_cpBadWeather;
+    if ((unsigned)d.fogCount >= (unsigned)d.fogMax && (unsigned)clouds->m_nChangeToWeather >= 2)
+        clouds->m_nChangeToWeather = RoundNearest(RandomRange(0.0f, 1.9f));
+}
+
+// The cave's game hour stamp (0x10014ada), with its 8- and 16-bit arithmetic: (year - 1938) and the month
+// as bytes in the high word, day * 24 + hour (16 bits) in the low word
+static int GameHourStamp(SEnvMgr *mgr)
+{
+    const unsigned short *st = (const unsigned short *)((char *)mgr->m_pRoot + 0x82C);   // SYSTEMTIME
+    unsigned high = (unsigned)(unsigned char)(st[0] - 1938) << 24 | (unsigned)(unsigned char)st[1] << 16;
+    unsigned low = (unsigned short)((unsigned char)st[3] * 24 + st[4]);
+    return (int)(high + low);
+}
+
+// Stiebler 4C weather, cave 0x10014a1b (each weather period, master, after the minimum wind clamp; the
+// original maximum clamp is replaced): a wind target above the maximum resets to 3 m/s (and ends a rain fog)
+// unless rain fog began within the last 72 game hours, then it wraps to the excess, at most twice in a row
+void CPEnvSim_StieblerWind(SEnvMgr *mgr)
+{
+    CPStieblerState &d = g_cpStiebler;
+    unsigned char &fog = *(unsigned char *)&mgr->m_fog.m_nTarget;     // byte accesses, as the cave
+    double v;
+    if ((unsigned char)d.count >= 2)
+        goto reset;
+    if (!(mgr->m_fEndWindSpeed > mgr->m_fMaxWindSpeed))
+        goto tail;
+    d.now = GameHourStamp(mgr);
+    if ((int)((unsigned)d.now - 72u) > d.rainStart)
+        goto reset;
+    d.count++;
+    v = mgr->m_fEndWindSpeed - mgr->m_fMaxWindSpeed;
+    goto store;
+reset:
+    d.count = 0;
+    v = 3.0f;
+    if (fog == 3) {
+        fog = 1;
+        d.rainStart = (int)0x99999999;
+    }
+store:
+    mgr->m_fEndWindSpeed = (float)v;
+    if (v < mgr->m_fMinWindSpeed)
+        mgr->m_fEndWindSpeed = mgr->m_fMinWindSpeed;
+tail:
+    if (fog == 3 && d.prevFog != 3)
+        d.rainStart = d.now;
+    d.prevFog = fog;
+}

@@ -645,6 +645,9 @@ CIniFile::strEntry *CIniFile::FindEntry(char const *section, char const *key)
 
 // Creates a section from a parsed "[name] ;comment" line (`start`/`end` = indices of '['
 // and ']', end -1 for a comment-only section) and makes it the current section.
+#ifdef FILEMANAGER_CP
+int CPFm_NewSectionFix();           // CPFileManager.cpp
+#endif
 // FUNCTION: FILEMANAGER 0x10005c50
 void CIniFile::NewSection(char *line, int start, int end, int commentPos)
 {
@@ -653,6 +656,10 @@ void CIniFile::NewSection(char *line, int start, int end, int commentPos)
     s->next = 0;
     s->name = 0;
     s->comment = 0;
+#ifdef FILEMANAGER_CP
+    if (CPFm_NewSectionFix())       // gwx.filemanager_newsection_fix (CPFileManager.cpp)
+        s->hash = 0;
+#endif
     if (end != -1) {
         char *name = new char[end - start];
         int len = end - start - 1;

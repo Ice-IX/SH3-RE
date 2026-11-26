@@ -7,6 +7,7 @@
 #include "Hydro.h"
 #include "SimMath.h"
 #include "SimParts.h"
+#include "CPSim.h"
 
 static unit_ShipClass s_ShipClass;
 
@@ -522,7 +523,11 @@ int unit_Ship::vf41(float order, int prop)
         float o = order < -1.0f ? -1.0f : (order > 1.0f ? 1.0f : order);
         *(float *)&rec->m_n0 = o;
         SShip300 *e = rec->m_pOwner;
+#ifdef SH3SIM_CP     // stiebler.ship_speed_wind: slower in strong wind (CPSim.cpp)
+        float v = g_cpSim ? (float)CPSimShipSpeed(o * e->m_f18) : o * e->m_f18;
+#else
         float v = o * e->m_f18;
+#endif
         float sg = v < 0 ? -1.0f : (v > 0 ? 1.0f : 0.0f);
         float a = v < 0 ? -v : v;
         *(float *)&rec->m_n8 = (float)pow((a + 1.0f) / e->m_f10 * *(float *)&e->m_n1C * v * v, 1.0f / 3) * e->m_f14 * sg;

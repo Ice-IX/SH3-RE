@@ -1,0 +1,36 @@
+// CPEnvSim.h - EnvSim.act's community-patch features (docs/community-patches/N3.md, NATIVE_DLLS.md): H.sie's
+// night vision (FogTable::GetRange), random first weather period and bad weather fix, and Stiebler's weather
+// (SEnvMgr::Animate).  Not part of the original EnvSim.act: the code is in CPEnvSim.cpp; the hooked functions
+// test one gate byte and call the helper only when it is set.  The gate is filled once at DLL load from the
+// exe's CPInterface (CPFindInterface, CPInterface.h); no interface = every byte 0 = the original EnvSim.
+// Kept free of <windows.h> (CPInterface.h): Fog.cpp and SEnvMgr.cpp include only this header.
+#ifndef ENVSIM_CPENVSIM_H
+#define ENVSIM_CPENVSIM_H
+
+struct CPPluginOptions;
+class FogTable;
+class SEnvMgr;
+class Clouds;
+
+struct CPEnvSimGate
+{
+    unsigned char nightVision;          // +0 CPPluginOptions::nightVisionFix
+    unsigned char badWeather;           // +1 CPPluginOptions::badWeatherFix
+    unsigned char randomFirstPeriod;    // +2 CPPluginOptions::randomFirstWeatherPeriod
+    unsigned char foggyStorms;          // +3 CPPluginOptions::foggyStormsWeather
+    const CPPluginOptions *options;     // +4 the exe's options (NULL: no interface, all gates 0)
+};
+extern CPEnvSimGate g_cpEnvSim;
+
+// hsie.night_vision: the fog far value times the night factor of the sun height (GetRange's *b)
+float CPEnvSim_NightFar(FogTable *fog, double farValue);
+// hsie.weather_timer_random: the master's weather timer step; true = a weather change is due
+bool CPEnvSim_WeatherTimer(SEnvMgr *mgr, float dt, int period);
+// hsie.bad_weather: the upper bound of the wind change's RandomRange(-1, hi) (1.0 or -0.3)
+float CPEnvSim_BadWeatherWindHigh(SEnvMgr *mgr);
+// hsie.bad_weather: a long fog forces the new cloud type down (before m_nCloudsType is set)
+void CPEnvSim_BadWeatherClouds(Clouds *clouds);
+// stiebler.envsim_weather: the wind target after the minimum clamp (replaces the maximum clamp)
+void CPEnvSim_StieblerWind(SEnvMgr *mgr);
+
+#endif

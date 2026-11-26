@@ -763,7 +763,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
     if (m_bInvulnerable)
         return 0.0f;
     if (type == 1 || type == 3) {
-        hit->m_fDamage = 0;
+        hit->m_fDamage = 0; CPCOL_HULL_BEGIN(zones, type, ammo)    // (community patch: AmmoDamageInfo.h)
         if (hit->m_pHit == (sObject *)target || !(ammo->m_fMaxRadius > FLT_MIN))     // (NaN: direct)
             hit->m_fDamage = ammo->GetDamage(0.0f, m_fArmor, 1);
         else {
@@ -771,7 +771,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
             float depth = 0.0f;
             if (SphereObjectHit((sObject *)target, hit->m_vFrom, ammo->m_fMaxRadius, point, normal, &depth, 0))
                 hit->m_fDamage = ammo->GetDamage(ammo->m_fMaxRadius - depth, m_fArmor, 1);
-        }
+        } CPCOL_HULL_END(zones, type)
         if (!(hit->m_fDamage < FLT_MIN)) {     // (NaN counts, as the original)
             m_nDamageType = type;
             m_fMaxHitPoints -= hit->m_fDamage;

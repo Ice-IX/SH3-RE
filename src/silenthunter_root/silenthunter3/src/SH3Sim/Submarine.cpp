@@ -8,6 +8,7 @@
 #include "Hydro.h"
 #include "SimMath.h"
 #include "SimParts.h"
+#include "CPSim.h"
 
 #define SUBMARINE_CLASSID       0x2E7A6593
 
@@ -751,7 +752,14 @@ void unit_Submarine::vf42(float dt)
                         f = chg;
                     SUB_F(0x368) += f;
                 } else
+#ifdef SH3SIM_CP     // hsie.battery_min_drain: the smallest drain of the electric motors (CPSim.cpp)
+                if (g_cpSim)
+                    SUB_F(0x3A8) = (float)CPSimBattery(SUB_F(0x3A8) + (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg);
+                else
                     SUB_F(0x3A8) += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
+#else
+                    SUB_F(0x3A8) += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
+#endif
             }
             REC_F(r, 0x0C) += (order - REC_F(r, 0x0C)) * dt;
         }

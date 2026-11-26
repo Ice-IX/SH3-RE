@@ -319,6 +319,14 @@
   ],
   "symbol": "?Act@SAirWing@@QAEXPAVunit_Ship@@MM@Z"
  },
+ "10007c10": {
+  "evidence": [
+   "ltcgmatch MATCH without SH3SIM_CP; with it (stiebler.ship_speed_wind hook, docs/community-patches/N2.md) the functional build differs",
+   "N2 OFF 2026-11-26: re/experiments/cpdll/n2 n2on.py vs the Steam original, interface absent 76 runs (38 x 53-bit/24-bit), 1216 cases equal, x87 multiset compared; interface present (every switch off) 76 runs, 1216 cases equal (64 PASS-SPILL: the helper's double argument)",
+   "N2 ON 2026-11-26: against GWX's patched SH3Sim (ship-speed cave), n2on.py: 110 runs, 1760 cases equal (NaN speed included); GWX cave 5 of 5 jcc both ways, our helper 6 of 6; negative controls 4 of 4 runs FAIL"
+  ],
+  "symbol": "?vf41@unit_Ship@@UAEHMH@Z"
+ },
  "10007d80": {
   "evidence": [
    "P8 review 2026-11-25: propellers in every state (engine on / off, damage, declutched, the sea test)",
@@ -395,7 +403,9 @@
   "evidence": [
    "P8 review 2026-11-25: propellers in every state (battery / diesel, charging)",
    "P8 emucheck 2026-11-25: 32 runs (16 at fpcw 0x027f, 16 at 0x007f), 96 cases, all equal (8 PASS-SPILL reviewed); memory reads, call arguments and the x87 value multiset compared; harness re/experiments/p8sim/cases.py (hand-made objects, real vftable pops, LTCG callee chains followed)",
-   "eosB coverage 2026-11-25: 21 of the original's 47 conditional jumps taken both ways, 18 one way only, 8 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 21/47; remaining one-way / unreached, eosB untaken.py: 29 of 34 untaken blocks the same normalised code on both sides, 4 differing and 1 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes"
+   "eosB coverage 2026-11-25: 21 of the original's 47 conditional jumps taken both ways, 18 one way only, 8 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 21/47; remaining one-way / unreached, eosB untaken.py: 29 of 34 untaken blocks the same normalised code on both sides, 4 differing and 1 unpaired (read by class on a sample (class-level review): register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P8.md review classes",
+   "N2 OFF 2026-11-26 (build with SH3SIM_CP): p8sim runcases.py, interface absent 32 runs PASS (8 PASS-SPILL, as P8), interface present (every switch off) 32 runs PASS (22 PASS-SPILL: the helper's double argument)",
+   "N2 ON 2026-11-26: against GWX's patched SH3Sim (hsie.battery_min_drain cave), n2sub.py (p8sim propeller worlds, engine power 1e3 / 1e5 / 1e7): 192 runs, all PASS; GWX cave 1 of 1 jcc both ways, our helper 3 of 3; negative controls 112 of 384 runs FAIL (780 cases: the worlds whose drain reaches 1 W)"
   ],
   "symbol": "?vf42@unit_Submarine@@UAEXM@Z"
  },
@@ -475,7 +485,8 @@
   "evidence": [
    "P9 emucheck 2026-11-24: 1376 cases (43 hand-made runs x 53-bit/24-bit, re/experiments/p9 cases9.py), 1376 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; branch coverage checked (p10sim/cov.py)",
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
-   "eosB coverage 2026-11-25: 31 of the original's 31 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
+   "eosB coverage 2026-11-25: 31 of the original's 31 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)",
+   "N2 2026-11-26: the SH3SIM_CP link gives this function other stack slots (ebx / ebp spills permuted); P9 cases9.py re-run on that build: 86 runs, 1376 cases, all equal, x87 multiset compared"
   ],
   "symbol": "??0wpn_CannonClass@@QAE@XZ"
  },
@@ -596,7 +607,8 @@
   "evidence": [
    "P9 emucheck 2026-11-24: 1376 cases (43 hand-made runs x 53-bit/24-bit, re/experiments/p9 cases9.py), 1376 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; branch coverage checked (p10sim/cov.py)",
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
-   "eosB coverage 2026-11-25: 9 of the original's 9 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
+   "eosB coverage 2026-11-25: 9 of the original's 9 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)",
+   "N2 2026-11-26: the SH3SIM_CP link gives this function other stack slots (ebx / ebp spills permuted); P9 cases9.py re-run on that build: 86 runs, 1376 cases, all equal, x87 multiset compared"
   ],
   "symbol": "??0wpn_KGunClass@@QAE@XZ"
  },
@@ -636,7 +648,8 @@
   "evidence": [
    "P9 emucheck 2026-11-24: 1376 cases (43 hand-made runs x 53-bit/24-bit, re/experiments/p9 cases9.py), 1376 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; branch coverage checked (p10sim/cov.py)",
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
-   "eosB coverage 2026-11-25: 26 of the original's 26 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
+   "eosB coverage 2026-11-25: 26 of the original's 26 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)",
+   "N2 2026-11-26: the SH3SIM_CP link gives this function other stack slots (ebx / ebp spills permuted); P9 cases9.py re-run on that build: 86 runs, 1376 cases, all equal, x87 multiset compared"
   ],
   "symbol": "??0wpn_SubTorpedoSysClass@@QAE@XZ"
  },
@@ -684,7 +697,10 @@
   "evidence": [
    "P9 emucheck 2026-11-24: 2272 cases (71 hand-made runs x 53-bit/24-bit, re/experiments/p9 cases9.py), 2272 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; branch coverage checked (p10sim/cov.py)",
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
-   "eosB coverage 2026-11-25: 38 of the original's 41 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 38/41"
+   "eosB coverage 2026-11-25: 38 of the original's 41 conditional jumps taken both ways, 3 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 38/41",
+   "N2 OFF 2026-11-26 (build with SH3SIM_CP, docs/community-patches/N2.md): p9 cases9.py, interface absent: 142 runs (71 x 53-bit/24-bit), 2272 cases, 2272 equal, x87 multiset compared; interface present, every switch off: 2272 cases equal without the multiset (with it 128 runs PASS-SPILL only: the helpers' double argument); re/experiments/cpdll/n2 n2on.py absent / present 8+8 runs, 256 cases equal (8 PASS-SPILL)",
+   "N2 ON 2026-11-26: against GWX's patched SH3Sim (hsie.internal_reload / external_reload caves), every switch on, n2on.py: 182 runs, 2912 cases, all equal (x87 multiset not compared); GWX caves 12 of 12 jcc both ways, our helpers 15 of 15; negative controls (our switch off, interface absent on ours) 6 of 6 runs FAIL",
+   "N2 2026-11-26 (FixReloadDepthOwnBoat, CPLiveState::guiDials; final build): OFF unchanged (p9 absent 2272 cases equal with the x87 multiset, present 2272 equal without it; n2on 8+8 runs); ON vs GWX's SH3Sim, n2on.py: 516 runs, 8256 cases equal: fix 1 (own keel depth, gauge = own) 182 runs, fix 0 (GWX's gauge through live->guiDials) 334 runs incl. AI-boat worlds whose gauge differs from the boat's own depth and our guiDials 0 / *guiDials 0 (own depth); GWX caves 12/12, our helpers 18/18 jcc both ways; negative controls 14 of 14 runs FAIL (incl. fix 1 and no-gauge with a differing gauge)"
   ],
   "symbol": "?Reload@wpn_SubTorpedoSys@@QAEXM@Z"
  },
@@ -790,7 +806,9 @@
   "evidence": [
    "P10 emucheck 2026-11-25 (build s30; s30 and s31, the fresh build of the final tree, have the same code by fncmp): 86 runs (53-bit 0x027f and 24-bit 0x007f precision unless the function has no x87 code), 976 cases, every run equal; memory reads compared, x87 values compared (EMUCHECK_FPX), NaN-filled memory in the NaN runs (re/experiments/p10sim/cases.py, runcases.py) (P10)",
    "P10 coverage 2026-11-25: 48 of the original's 73 conditional jumps taken both ways in these runs, 23 one way only, 2 not reached (partial coverage: the rest by the side-by-side review classes of P10.md \"Branch coverage\")",
-   "eosB coverage 2026-11-25: 48 of the original's 73 conditional jumps taken both ways, 23 one way only, 2 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 48/73; remaining one-way / unreached, eosB untaken.py: 23 of 27 untaken blocks the same normalised code on both sides, 4 differing and 0 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes"
+   "eosB coverage 2026-11-25: 48 of the original's 73 conditional jumps taken both ways, 23 one way only, 2 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); partial coverage: 48/73; remaining one-way / unreached, eosB untaken.py: 23 of 27 untaken blocks the same normalised code on both sides, 4 differing and 0 unpaired (the never-reached sites read by hand, the one-way ones by class: register / zero-register / stack-slot / scheduling / branch-layout differences, the same tests, stores and calls; EOS1_eosB.md fork E); P10.md \"Branch coverage\" review classes",
+   "N2 OFF 2026-11-26 (build with SH3SIM_CP): p10sim runcases.py, interface absent 86 runs PASS, interface present (every switch off) 86 runs PASS (36 PASS-SPILL: the helper's float argument)",
+   "N2 ON 2026-11-26: against GWX's patched SH3Sim (hsie.wolfpack_sensor cave), n2sub.py (p10sim detect_world with the wolfpack inputs, NaN distance included): 128 runs, all PASS; GWX cave 12 of 12 jcc both ways, our helper 14 of 14; negative controls 16 of 16 runs FAIL"
   ],
   "symbol": "?Detect@cmdr_AIFight@@QAEXPAVCAIPoint@@PAVcmdr_AIUnit@@M@Z"
  },
@@ -1098,7 +1116,8 @@
   "evidence": [
    "P9 emucheck 2026-11-24: 1376 cases (43 hand-made runs x 53-bit/24-bit, re/experiments/p9 cases9.py), 1376 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; branch coverage checked (p10sim/cov.py)",
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
-   "eosB coverage 2026-11-25: 10 of the original's 10 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
+   "eosB coverage 2026-11-25: 10 of the original's 10 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)",
+   "N2 2026-11-26: the SH3SIM_CP link gives this function other stack slots (ebx / ebp spills permuted); P9 cases9.py re-run on that build: 86 runs, 1376 cases, all equal, x87 multiset compared"
   ],
   "symbol": "??0amun_DepthChargeClass@@QAE@XZ"
  },
@@ -1171,7 +1190,8 @@
   "evidence": [
    "P9 emucheck 2026-11-24: 1376 cases (43 hand-made runs x 53-bit/24-bit, re/experiments/p9 cases9.py), 1376 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared; branch coverage checked (p10sim/cov.py)",
    "P9 review 2026-11-24: side by side with the original (re/experiments/p9/sbs9.py) (docs/dll-rebuild/P9.md)",
-   "eosB coverage 2026-11-25: 15 of the original's 15 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)"
+   "eosB coverage 2026-11-25: 15 of the original's 15 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py)",
+   "N2 2026-11-26: the SH3SIM_CP link gives this function other stack slots (ebx / ebp spills permuted); P9 cases9.py re-run on that build: 86 runs, 1376 cases, all equal, x87 multiset compared"
   ],
   "symbol": "??0amun_TorpedoClass@@QAE@XZ"
  },
@@ -2050,6 +2070,14 @@
    "eosB coverage 2026-11-25: 11 of the original's 11 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P8 / P10 runcases.py + P9 cases9.py); eosB e8cases: EngAlloc failing at its n-th call (each `new` NULL test the other way), the base-class chain followed: 0/11/0 -> 11/0/0"
   ],
   "symbol": "??0obj_SensorClass@@QAE@XZ"
+ },
+ "1002fe80": {
+  "evidence": [
+   "ltcgmatch MATCH without SH3SIM_CP; with it (stiebler.shallow_water_asdic hook, docs/community-patches/N2.md) the functional build differs",
+   "N2 OFF 2026-11-26: n2on.py vs the Steam original (this esi, other edi), interface absent 8 runs, interface present 8 runs, 256 cases equal, x87 multiset compared",
+   "N2 ON 2026-11-26: against GWX's patched SH3Sim (asdic cave), n2on.py: 32 runs, 512 cases equal; GWX cave 2 of 2 jcc both ways, our helper 2 of 2; negative controls 2 of 2 runs FAIL"
+  ],
+  "symbol": "??0obj_Sensor@@QAE@AAV0@@Z"
  },
  "100305b0": {
   "evidence": [

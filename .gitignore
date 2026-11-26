@@ -47,6 +47,8 @@
 !/re/experiments/eosA/
 !/re/experiments/eosB/
 !/re/experiments/mpcheck/
+# native community-patch plugins: the GWX byte audit and the packages' harnesses (docs/community-patches/NATIVE_DLLS.md)
+!/re/experiments/cpdll/
 
 # build outputs and caches anywhere
 build/

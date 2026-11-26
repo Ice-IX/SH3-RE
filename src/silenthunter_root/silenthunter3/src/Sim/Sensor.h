@@ -3,6 +3,7 @@
 #ifndef SIM_SENSOR_H
 #define SIM_SENSOR_H
 #include "SimAttached.h"
+#include "../SH3Sim/CPSim.h"
 
 #define SENSOR_CLASSID          0x1BCC4223
 
@@ -43,6 +44,10 @@ public:
         m_fMinSurface = other.m_fMinSurface;
         m_fSensitivity = other.m_fSensitivity;
         m_bD8 = other.m_bD8;
+#ifdef SH3SIM_CP     // stiebler.shallow_water_asdic: MinSurface for the sea depth (CPSim.cpp)
+        if (g_cpSim)
+            CPSimAsdic(&m_fMinSurface, &other.m_fMinSurface);
+#endif
     }
     virtual unsigned int GetClassID() { return SENSOR_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SENSOR_CLASSID || CSimAttached::IsKindOf(id); }

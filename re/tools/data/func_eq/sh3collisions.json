@@ -1,4 +1,11 @@
 {
+ "10001460": {
+  "evidence": [
+   "N4 emucheck 2026-11-26 (SH3COLLISIONS_CP build; cases.py sh3collisions.getdamage.*): off0 12 runs / 480 cases, off1 24 / 960 equal to Steam, both precisions; on: 96 runs / 3840 cases equal to GWX's patched function (cave 0x10018050 followed; each of its three tests failing alone), negative control fails 11/48; docs/community-patches/N4.md",
+   "N4 2026-11-26: the byte-level build stays MATCH (the hook is under the functional-build define; without it every object of the image is identical: re/experiments/cpdll/n4/objcmp.py, 69 TUs)"
+  ],
+  "symbol": "?GetDamage@sAmmoDamageInfo@@UAEMMMH@Z"
+ },
  "100018f0": {
   "evidence": [
    "emucheck 2026-11-24: 64 cases (4 hand-made runs x 53/24-bit, P6 cases6.py), 64 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
@@ -110,7 +117,8 @@
   "evidence": [
    "emucheck 2026-11-24: 1760 cases (110 hand-made runs x 53/24-bit, P6 cases6.py), 1760 equal, 0 within ftol, 0 timeout, 0 fault, 0 different; memory reads compared, x87 values compared (EMUCHECK_FPX) (P6)",
    "review 2026-11-24 P6: side by side with the original (re/experiments/p6col/static.py: calls in order, virtual slots, constants and strings by value, data by name; control flow and NaN compare forms checked) (docs/dll-rebuild/P6.md)",
-   "eosB coverage 2026-11-25: 15 of the original's 15 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)"
+   "eosB coverage 2026-11-25: 15 of the original's 15 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py)",
+   "N4 2026-11-26 (SH3COLLISIONS_CP build): P6 cases6.py re-run 220 runs / 8800 cases equal (EMUCHECK_NEW_ONLY_DATA=?g_cpColFactor@@3PBMB,?g_cpColScaled@@3PAXA); cases.py sh3collisions.hitdamage.off1 96 runs / 3840 equal to Steam; hitdamage.on 160 runs / 6400 equal to GWX (each side's own GetDamage through a dispatcher, GWX's cave and CPCol_HullBegin followed), negative control fails 64/80; docs/community-patches/N4.md"
   ],
   "symbol": "?HitDamage@ColisionableObject@@QAEMPAUsRuntimeInstance@@0PAUSRayHit@@H@Z"
  },
@@ -333,7 +341,8 @@
   "evidence": [
    "P7 emucheck 2026-11-23: 16 runs of re/experiments/p7col/cases.py (hand-made objects / generated inputs, reads compared, call args sized, x87 value multiset (fpx), NULL page faulting; 0 at 24-bit precision 0x007f besides 0x027f), 14 pass, 0 pass after an fpx-only extra-store difference (PASS-SPILL, reviewed), 2 fault alike as expected (original bugs), 0 fail; build build_dll.py sh3collisions; docs/dll-rebuild/P7.md",
    "eosB coverage 2026-11-25: 5 of the original's 7 conditional jumps taken both ways, 2 one way only, 0 not reached in the evidence runs re-run with branch logging (P6 cases6.py + P7 runcases.py); partial coverage: 5/7",
-   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)"
+   "eosB fork F 2026-11-25: untaken.py: the blocks of the untaken directions 2 identical normalised code on both sides, 0 differ, 0 unpaired (the differing / unpaired ones read side by side on a sample: register and stack-slot choice, store order, epilogues, the aligner pairing neighbouring sites; class level for the rest, EOS1_eosB.md fork F)",
+   "N4 2026-11-26 (SH3COLLISIONS_CP build): P7 runcases.py OnCollision re-run 32 runs pass; cases.py sh3collisions.oncollision.off1 16 runs / 640 equal to Steam; oncollision.on 16 runs / 640 equal to GWX with HitDamage's unread second argument masked only when it is this-0x18 (ours) / 0 (GWX); docs/community-patches/N4.md"
   ],
   "symbol": "?OnCollision@SH3CollisionEffects@@UAE_NPAD@Z"
  },

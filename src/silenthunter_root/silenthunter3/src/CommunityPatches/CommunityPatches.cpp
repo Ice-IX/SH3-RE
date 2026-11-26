@@ -112,6 +112,7 @@ static const OptionDesc s_options[] = {
     // H.sie's V16B1 readme ties the report-gap penalty to shadowing (regular hourly reports) and calls wolfpack
     // availability "very high" in 1942: the penalty on an episode's first report contradicts it, so it is fixed
     CP_OPT("HSie", "FixWolfpackFirstReportAbort", kBool, 1, hsie.fixWolfpackFirstReportAbort, "1", "0", NR),
+    CP_OPT("HSie", "FixReloadDepthOwnBoat", kBool, 1, hsie.fixReloadDepthOwnBoat, "1", "0", NR),
 
     CP_OPT("Stiebler", "CAMShip", kBool, 1, stiebler.camShip, "1", "0", NR),
     CP_OPT("Stiebler", "CAMShipFreeStrikes", kInt, 1, stiebler.camShipFreeStrikes, "5", "5", 0.0f, 20.0f),
@@ -152,6 +153,7 @@ static const OptionDesc s_options[] = {
     CP_OPT("Stiebler", "FixNullGridPatrolData", kBool, 1, stiebler.fixNullGridPatrolData, "1", "0", NR),
     CP_OPT("Stiebler", "FixSurrenderTimer", kBool, 1, stiebler.fixSurrenderTimer, "1", "0", NR),
     CP_OPT("Stiebler", "FixFidoMidnightWindow", kBool, 1, stiebler.fixFidoMidnightWindow, "1", "0", NR),
+    CP_OPT("Stiebler", "FixSpeechRepeat", kBool, 1, stiebler.fixSpeechRepeat, "1", "0", NR),
 
     CP_OPT("Tycho", "MapBorderColor", kColor, 1, tycho.mapBorderColor, "0x222222f0", "0x222222f0", NR),
     CP_OPT("Tycho", "MapScaleLineColors", kColors, 4, tycho.mapScaleLineColors,
@@ -470,6 +472,12 @@ int Load(const char* iniPath, CommunityPatchOptions& o)
         GetPrivateProfileStringA(d.section, d.key, kMissing, buf, sizeof(buf), iniPath);
         if (strcmp(buf, kMissing) == 0)
             continue;                       // key missing: GWX default stays
+        if (d.offset == offsetof(CommunityPatchOptions, gwx.userFolderName) && !ValidUserFolderName(buf)) {
+            // a name that is no single folder inside My Documents (or does not fit): the vanilla folder
+            Warn(d.section, d.key, "invalid folder name, SH3 used", buf);
+            strcpy(o.gwx.userFolderName, "SH3");
+            continue;
+        }
         bool clamped;
         if (!Apply(d, buf, o, &clamped))
             Warn(d.section, d.key, "malformed value, default kept", buf);
@@ -509,6 +517,23 @@ bool IsActSkipped(const char* fileName)
         s = e + 1;
     }
     return false;
+}
+
+bool ValidUserFolderName(const char* raw)
+{
+    char name[256];
+    Trim(raw, name, sizeof(name), false);       // as Apply trims a string value
+    int n = (int)strlen(name);
+    if (n == 0 || n >= (int)sizeof(((CommunityPatchOptions*)0)->gwx.userFolderName))
+        return false;                           // empty, or longer than the field holds (15 + 0)
+    for (int i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)name[i];
+        if (c < 0x20 || c == 0x7f || strchr("\\/:*?\"<>|", c))
+            return false;                       // a path separator, a drive, a wildcard, a control character
+    }
+    if (strcmp(name, ".") == 0 || strstr(name, ".."))
+        return false;                           // ".", "..", or anything with ".." in it
+    return true;
 }
 
 void* LoadAct(const char* fileName)
@@ -558,7 +583,8 @@ void Startup(const char* exeDir)
     sprintf(path, "%scommunitypatches.ini", dir);  // dir <= MAX_PATH + 1 characters
     int result = Load(path, g_cp);
     WriteLog(dir, result);
-    GwxCompat::Fill(g_cp);      // TEMPORARY (GWX-DLL compatibility) block, see GwxCompat.h
+    GwxCompat::Fill(g_cp);      // TEMPORARY (GWX-DLL compatibility) block, see GwxCompat.h; clears the live state
+    InterfaceStartup();         // our plugins' options and the exported interface (CPInterface.cpp)
 }
 
 }   // namespace CommunityPatches

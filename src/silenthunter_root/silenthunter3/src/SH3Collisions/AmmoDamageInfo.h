@@ -81,4 +81,21 @@ public:
     virtual void Enable(bool enable); virtual int Message(int msg, unsigned int p1, unsigned int p2);
 };
 
+#ifdef SH3COLLISIONS_CP
+// hsie.collision_damage (CPCollisions.cpp, docs/community-patches/N4.md): the factor (0 = off), the ammo whose
+// GetDamage scales (HitDamage's hull call on the player's boat), and the arming helper.
+extern const float *g_cpColFactor;
+extern void *g_cpColScaled;
+void CPCol_HullBegin(void *source, void *col, void *ammo);
+// ColisionableObject::HitDamage's hull block: only OnCollision passes `zones` with type 3, and only with the
+// factor on (CPCOL_SOURCE in SH3CollisionEffects.cpp)
+#define CPCOL_HULL_BEGIN(zones, type, ammo) \
+    if ((zones) && (type) == 3 && g_cpColFactor) CPCol_HullBegin((zones), this, (ammo));
+#define CPCOL_HULL_END(zones, type) \
+    if ((zones) && (type) == 3 && g_cpColFactor) g_cpColScaled = 0;
+#else
+#define CPCOL_HULL_BEGIN(zones, type, ammo)
+#define CPCOL_HULL_END(zones, type)
+#endif
+
 #endif

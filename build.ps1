@@ -44,12 +44,20 @@
                         the DirectX 9.0a SDK nor the third-party archives are needed)
 .PARAMETER NoDlls       build sh3.exe and Kernel.dll only, not the other 26 DLLs / plugins (then the
                         third-party archives are not needed)
+.PARAMETER Native       cp / cp+mod: the native mode (docs/community-patches/NATIVE_DLLS.md): every image is
+                        ours, the six plugins GWX ships patched included, which carry the H.sie / Stiebler /
+                        GWX plugin-side features through sh3.exe's interface (each controlled by its
+                        communitypatches.ini key; no ini = vanilla).  Same as -NoGwxCompat -NoGwxCollision.
+                        For Steam / retail 1.4b installs and GWX installs alike; GWX's own patched plugins
+                        must then not be used.  Without -Native: the GWX-compatible mode (our sh3.exe and
+                        Kernel.dll with GWX's patched plugins)
 .PARAMETER NativeGwxPlugins  cp / cp+mod with the GWX compatibility: put our builds of the six plugins GWX
                         ships patched (CameraBehavior, EnvSim, SH3Collisions, SH3Sim, SH3Sound, FileManager)
-                        next to sh3.exe as well, instead of into <Out>\steam_plugins (then GWX's H.sie /
-                        Stiebler plugin-side features are absent: our plugins are the 1.4b ones)
+                        next to sh3.exe as well, instead of into <Out>\steam_plugins (our plugins work with
+                        this exe too: they take the plugin-side features over through its interface)
 .PARAMETER NoGwxCollision  Kernel.dll without the TEMPORARY GWX collision layout device (build_kernel.py
-                        --no-gwx-collision; GWX's SH3Collisions collision-damage fix then does not apply)
+                        --no-gwx-collision; GWX's SH3Collisions collision-damage fix then does not apply, ours
+                        does: it needs no layout device)
 .PARAMETER KernelOriginal  your original Kernel.dll, which the Kernel build's check compares with (default:
                         Kernel.dll in -GameDir)
 .PARAMETER GameDir      your installed game folder (Silent Hunter III 1.4b), read as data only: the original
@@ -83,6 +91,7 @@ param(
     [ValidateSet('cp+mod', 'cp', 'mod', 'vanilla')]
     [string]$Mode = 'cp+mod',
     [switch]$NoGwxCompat,
+    [switch]$Native,
     [switch]$NoLaa,
     [switch]$NoKernel,
     [switch]$NoDlls,
@@ -132,6 +141,12 @@ $BuildDlls = $BuildKernel -and -not $NoDlls
 # the six images GWX ships patched (H.sie / Stiebler; docs/community-patches/PLAN.md): with the GWX-compatible
 # exe they stay GWX's, so ours go to <Out>\steam_plugins unless -NativeGwxPlugins
 $GwxPatched = @('CameraBehavior.act', 'EnvSim.act', 'SH3Collisions.act', 'SH3Sim.act', 'SH3Sound.act', 'FileManager.dll')
+# -Native: our six plugins carry the plugin-side features (NATIVE_DLLS.md); the exe without the fixed GWX block,
+# Kernel without the GWX collision layout device
+if ($Native) {
+    $NoGwxCompat = [switch]$true
+    $NoGwxCollision = [switch]$true
+}
 $GwxExe = ($Mode -eq 'cp' -or $Mode -eq 'cp+mod') -and -not $NoGwxCompat
 $HoldBack = $BuildDlls -and $GwxExe -and -not $NativeGwxPlugins
 
@@ -410,6 +425,9 @@ if ($NoKernel -and ($NoGwxCollision -or $KernelOriginal -or $NoDlls -or $NativeG
     Say 'WARNING: -NoKernel given: -NoGwxCollision / -KernelOriginal / -NoDlls / -NativeGwxPlugins ignored'
 }
 if ($NoKernel) { Say 'note: -NoKernel builds sh3.exe alone (the other DLLs link our Kernel.dll, so they are left out too)' }
+if ($Native -and $Mode -ne 'cp' -and $Mode -ne 'cp+mod') {
+    Say "note: -Native only matters with -Mode cp / cp+mod (the community patches); with -Mode $Mode every DLL goes next to sh3.exe anyway and the plugins' features stay off (no interface in this sh3.exe)"
+}
 if ($NativeGwxPlugins -and -not $GwxExe) {
     Say 'note: -NativeGwxPlugins only matters with the GWX-compatible exe (-Mode cp / cp+mod without -NoGwxCompat); every DLL goes next to sh3.exe anyway'
 }
@@ -662,9 +680,11 @@ if ($BuildDlls) {
     Say "the other DLLs / plugins: $($inRoot.Count) next to sh3.exe in $Out (check PASS$(if ($skipped) { ", $($skipped.Count) check(s) skipped" })); per-image builds, maps and checks in $Out\dlls\<image>\"
     foreach ($r in $skipped) { Say "WARNING: $($r.dll): check skipped: $($r.check_skipped)" }
     if ($HoldBack) {
-        Say "kept apart in $Out\steam_plugins\: our (1.4b) $($GwxPatched -join ', ') - with GWX keep GWX's patched copies (they carry H.sie / Stiebler features the GWX-compatible exe uses); for a Steam / retail 1.4b install use these (or build with -NativeGwxPlugins)"
+        Say "GWX-compatible mode: kept apart in $Out\steam_plugins\: our $($GwxPatched -join ', ') - with GWX keep GWX's patched copies; for a Steam / retail 1.4b install use these (they carry the plugin-side features too, through sh3.exe's interface). All ours next to sh3.exe: build with -Native"
     } elseif ($GwxExe) {
-        Say "-NativeGwxPlugins: our 1.4b $($GwxPatched -join ', ') are next to sh3.exe too; with GWX their H.sie / Stiebler plugin-side features are then absent"
+        Say "-NativeGwxPlugins: our $($GwxPatched -join ', ') are next to sh3.exe too and carry the plugin-side features through sh3.exe's interface"
+    } elseif ($Native) {
+        Say "native mode: every image is ours; the six plugins GWX ships patched ($($GwxPatched -join ', ')) carry the H.sie / Stiebler / GWX plugin-side features (communitypatches.ini; no ini = vanilla). Do not use GWX's patched plugins with this sh3.exe"
     }
     $copy += '<the DLLs / .act files next to sh3.exe>'
 } elseif ($BuildKernel) {

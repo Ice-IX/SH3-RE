@@ -1,0 +1,17 @@
+{
+ "camerabehavior": {
+  "100025f0": {"symbol": "?Action@CCameraEffects@@UAEXM@Z", "evidence": ["N4 emucheck 2026-11-26 (CAMERABEHAVIOR_CP build; re/experiments/cpdll/n4/cases.py camerabehavior.action.*): off0 (no interface) 154 runs / 6160 cases and off1 (interface, vibration flag 0) 154 runs / 6160 cases equal to the Steam original, at 0x027f and 0x007f; reads compared; on: 442 runs / 17680 cases equal to GWX's patched function (cave 0x1000bfd0 followed, live block at 0x63e000); negative control (on vs Steam) fails 48/221 runs; docs/community-patches/N4.md"]}
+ },
+ "sh3collisions": {
+  "10001460": {"symbol": "?GetDamage@sAmmoDamageInfo@@UAEMMMH@Z", "evidence": ["N4 emucheck 2026-11-26 (SH3COLLISIONS_CP build; cases.py sh3collisions.getdamage.*): off0 12 runs / 480 cases, off1 24 / 960 equal to Steam, both precisions; on: 96 runs / 3840 cases equal to GWX's patched function (cave 0x10018050 followed; each of its three tests failing alone), negative control fails 11/48; docs/community-patches/N4.md"]},
+  "10003600": {"evidence_append": ["N4 2026-11-26 (SH3COLLISIONS_CP build): P6 cases6.py re-run 220 runs / 8800 cases equal (EMUCHECK_NEW_ONLY_DATA=?g_cpColFactor@@3PBMB,?g_cpColScaled@@3PAXA); cases.py sh3collisions.hitdamage.off1 96 runs / 3840 equal to Steam; hitdamage.on 160 runs / 6400 equal to GWX (each side's own GetDamage through a dispatcher, GWX's cave and CPCol_HullBegin followed), negative control fails 64/80; docs/community-patches/N4.md"]},
+  "10009c60": {"evidence_append": ["N4 2026-11-26 (SH3COLLISIONS_CP build): P7 runcases.py OnCollision re-run 32 runs pass; cases.py sh3collisions.oncollision.off1 16 runs / 640 equal to Steam; oncollision.on 16 runs / 640 equal to GWX with HitDamage's unread second argument masked only when it is this-0x18 (ours) / 0 (GWX); docs/community-patches/N4.md"]}
+ },
+ "sh3sound": {
+  "10006340": {"symbol": "?Speak@SdSpeechCtl@@UAEXPAD@Z", "evidence": ["N4 emucheck 2026-11-26 (SH3SOUND_CP build; cases.py sh3sound.speak.*): off0 76 runs / 1520 cases, off1 76 / 1520 equal to Steam, both precisions; on: 552 runs / 11040 cases equal to GWX's patched function (cave 0x1000a1fb-0x1000a2a4 followed, R named 0x1000a322), negative control fails 180/276; docs/community-patches/N4.md"]}
+ },
+ "filemanager": {
+  "10007950": {"symbol": "?SetUserPath@@YAHXZ", "evidence": ["N4 emucheck 2026-11-26 (FILEMANAGER_CP build; cases.py filemanager.setuserpath.*): off0 / off1 4 runs / 80 cases each equal to Steam; on 4 runs / 80 equal to GWX (wsprintf's name masked only when GWX's bytes are \"KC\" and our buffer holds exactly \"KC\"), negative control fails 2/2; docs/community-patches/N4.md"]},
+  "10005c50": {"symbol": "?NewSection@CIniFile@@IAEXPADHHH@Z", "evidence": ["N4 emucheck 2026-11-26 (FILEMANAGER_CP build; cases.py filemanager.newsection.*): off0 / off1 32 runs / 640 cases each equal to Steam; on 32 runs / 640 equal to GWX, negative control fails 8/16; docs/community-patches/N4.md"]}
+ }
+}

@@ -27,8 +27,10 @@ of your game folder):
    `-Mode vanilla` gives the byte-identical 1.4b `sh3.exe` with our 27 DLLs, the plainest test.
 2. Copy the game folder to a new folder, back up its originals, and copy the files of the output folder
    (`sh3.exe`, `communitypatches.ini` if present, every `.dll` / `.act`) into the copy. With GWX and the
-   default mode, our builds of the six plugins GWX ships patched are kept apart in `steam_plugins\`, so GWX's
-   stay in use; for a Steam / retail install copy those six too.
+   default (GWX-compatible) mode, our builds of the six plugins GWX ships patched are kept apart in
+   `steam_plugins\`, so GWX's stay in use; for a Steam / retail install copy those six too. With `-Native`
+   all 27 are ours and go next to `sh3.exe`; our six then carry the H.sie / Stiebler / GWX plugin-side
+   features themselves ([docs/community-patches/NATIVE_DLLS.md](docs/community-patches/NATIVE_DLLS.md)).
 3. Play: career start, a patrol with combat (torpedoes, guns, depth charges, damage), the cameras and
    periscopes, weather, sound and speech, the museum, a save and load, the intro movie, a LAN session. Each
    DLL has its `.map` in `<out>\dlls\<image>\` for turning a crash address into a function name
@@ -116,7 +118,9 @@ Reports of what works and what does not are welcome.
    in `steam_plugins\`, see step 3). Each is checked against the original in your game folder (`-GameDir`,
    default the folder of `-GameExe`). `-NoDlls` builds `sh3.exe` and `Kernel.dll` only, `-NoKernel`
    `sh3.exe` alone (then the DirectX SDK is not needed). `-NoGwxCollision` builds `Kernel.dll` without the
-   temporary GWX collision layout.
+   temporary GWX collision layout. `-Native` builds the native mode: every image ours, the six plugins GWX
+   ships patched included (they take the plugin-side features over), next to `sh3.exe`; GWX's own patched
+   plugins must then not be used.
    The exe build compiles every TU twice: once for the byte-identical reference build (which it checks),
    once with the patches. To run the scripts by hand (`re\tools\build_cp.py OUT --icon sh3.ico`,
    `re\tools\check_cp_compat.py OUT`, `re\tools\build_kernel.py OUT`), set up the `SH3_*` variables and
@@ -128,9 +132,10 @@ Reports of what works and what does not are welcome.
      `communitypatches.ini` and the DLLs / `.act` files next to them (not `steam_plugins\`). Our DLLs need
      `MSVCR71.dll` / `MSVCP71.dll`, as the originals do, and the game folder already has them
      ([docs/dll-rebuild/KERNEL_TEST.md](docs/dll-rebuild/KERNEL_TEST.md));
-   * keep GWX's patched plugins (`SH3Sim.act`, `EnvSim.act`, `CameraBehavior.act`, `SH3Collisions.act`,
-     `SH3Sound.act`, `FileManager.dll`; the build keeps ours of them in `steam_plugins\`) and GWX's data
-     files (the features' menu strings, menu items, sounds and units come from them);
+   * GWX-compatible mode (default): keep GWX's patched plugins (`SH3Sim.act`, `EnvSim.act`,
+     `CameraBehavior.act`, `SH3Collisions.act`, `SH3Sound.act`, `FileManager.dll`; the build keeps ours of them
+     in `steam_plugins\`). Native mode (`-Native`): copy ours over them too. Either way keep GWX's data files
+     (the features' menu strings, menu items, sounds and units come from them);
    * `hsie.act` may stay in the folder: H.sie's loader plugin is not needed any more (the exe reads
      `communitypatches.ini` itself), so the shipped ini skips it (`[General] SkipActs=hsie.act`).
 
@@ -139,13 +144,19 @@ Supported combinations:
 | `communitypatches.ini` | plugins | result |
 |---|---|---|
 | missing, or `Enabled=0` | Steam 1.4b | vanilla 1.4b |
-| present (the shipped GWX values) | GWX's | GWX, with the patch bugs fixed |
+| present (the shipped GWX values) | GWX's (GWX-compatible build) | GWX, with the patch bugs fixed |
+| present (the shipped GWX values) | ours (any CP build) | GWX, with the patch bugs fixed, every plugin-side feature switchable too |
+| missing, or `Enabled=0` | ours | vanilla 1.4b (our plugins are the 1.4b ones without the settings) |
 | present | Steam 1.4b | the exe-side features only; the plugin-side ones are absent. Safe: nothing in the exe needs a patched plugin |
 | missing | GWX's | not a vanilla setup: GWX's plugins keep their own unswitched changes |
 
 GWX careers and saves stay compatible: H.sie's saved state is kept where his patch kept it.
 
 ### TEMPORARY: compatibility with GWX's patched plugins
+
+(The native mode, `build.cmd -Native`, needs none of this: our own six plugins carry these features through
+an exported interface of `sh3.exe`: [docs/community-patches/NATIVE_DLLS.md](docs/community-patches/NATIVE_DLLS.md).
+The compatibility below stays the default until the native mode has passed the in-game tests.)
 
 Some of the patches' features are not in `sh3.exe` but in GWX's patched `.act` plugins and
 `FileManager.dll` (night vision and weather in EnvSim, the reload halves, battery drain, ship speed and

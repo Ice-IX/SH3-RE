@@ -18,6 +18,14 @@ static char szUserDirBuff[0x400];           // 0x100182a8
 
 typedef HRESULT (WINAPI *PFNSHGETFOLDERPATHA)(HWND, int, HANDLE, DWORD, LPSTR);
 
+// gwx.filemanager_userfolder (CPFileManager.cpp): the user folder's name
+#ifdef FILEMANAGER_CP
+const char *CPFm_UserFolder();
+#define CPFM_USERFOLDER CPFm_UserFolder()
+#else
+#define CPFM_USERFOLDER "SH3"
+#endif
+
 // FUNCTION: FILEMANAGER 0x10007940
 char *GetUserPath()
 {
@@ -40,7 +48,7 @@ int SetUserPath()
     }
     if (path[strlen(path) - 1] == '\\')
         path[strlen(path) - 1] = 0;
-    wsprintf(szUserDirBuff, "%s\\%s", path, "SH3");
+    wsprintf(szUserDirBuff, "%s\\%s", path, CPFM_USERFOLDER);
     _mkdir(szUserDirBuff);
     sprintf(path, "%s\\data", szUserDirBuff);
     _mkdir(path);

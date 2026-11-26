@@ -15,7 +15,7 @@
 #ifndef COMMUNITYPATCHES_H
 #define COMMUNITYPATCHES_H
 
-#define CP_OPTIONS_VERSION 1        // bumped whenever CommunityPatchOptions changes layout
+#define CP_OPTIONS_VERSION 3      // bumped whenever CommunityPatchOptions changes layout
 
 struct CommunityPatchOptions
 {
@@ -62,6 +62,7 @@ struct CommunityPatchOptions
         bool  fixWOKmRounding, fixReloadLockoutIndex, fixWolfpackDuplicateMarkers, fixBdUHullMessage;
         bool  fixUTankerDockText;
         bool  fixWolfpackForcedLaunch, fixWolfpackFirstReportAbort;
+        bool  fixReloadDepthOwnBoat;    // SH3Sim.act only (CPPluginOptions::fixReloadDepthOwnBoat)
     } hsie;
 
     struct Stiebler {               // [Stiebler] Stiebler 4C
@@ -84,6 +85,7 @@ struct CommunityPatchOptions
         bool  fixPatrolGridReplyTiming, fixPatrolGridOncePerPatrol, fixPatrolGridDialogTitle, fixMinimumTCGate,
               fixRadarOnTurmsPointer, fixSurrenderCrewTest, fixHotKeysInTextEntry, fixLanguageIndependentText;
         bool  fixPatrolGridTableTypo, fixNullGridPatrolData, fixSurrenderTimer, fixFidoMidnightWindow;
+        bool  fixSpeechRepeat;      // SH3Sound.act only (CPPluginOptions::fixSpeechRepeat)
     } stiebler;
 
     struct Tycho {                  // [Tycho] Tycho Sh3 Patch v3 (colours are 0xRRGGBBAA, stored unchanged)
@@ -115,6 +117,8 @@ struct CommunityPatchOptions
 
 extern CommunityPatchOptions g_cp;
 
+struct CPPluginOptions;             // CPInterface.h
+
 namespace CommunityPatches
 {
     enum LoadResult { kFileMissing = 0, kDisabled = 1, kLoaded = 2 };
@@ -134,6 +138,10 @@ namespace CommunityPatches
     int  Load(const char* iniPath, CommunityPatchOptions& o);   // LoadResult; never fails, never blocks
     void Startup(const char* exeDir);               // WinMain: g_cp from <exeDir>communitypatches.ini
     bool IsActSkipped(const char* fileName);        // [General] SkipActs (case-insensitive)
+    // [GWX] UserFolderName: a name FileManager may use as one folder inside My Documents (after trimming:
+    // 1..15 characters, none of \ / : * ? " < > | or a control character, not "." / "..", no ".."); Load
+    // replaces a rejected value by the vanilla "SH3" (with a warning)
+    bool ValidUserFolderName(const char* raw);
     void* LoadAct(const char* fileName);            // CActLoader: LoadLibraryA unless skipped (NULL then)
 
     // Value parsers (pure; true = the whole text is a valid value).  Leading / trailing blanks and a
@@ -146,6 +154,12 @@ namespace CommunityPatches
 
     int  WarningCount();                            // malformed / clamped values seen by the last Load
     const char* Warning(int i);
+
+    // The plugin interface (CPInterface.h, CPInterface.cpp): the options our plugins see, from the parsed
+    // options (pure; not enabled = every switch off, CollisionDamageFactor 1.0), and Startup's step that
+    // fills them from g_cp and makes the exported CP_GetInterface return the interface.
+    void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p);
+    void InterfaceStartup();
 }
 
 // The CActLoader / WinMain hooks (SH3/input.h maps CP_STARTUP / CP_LOAD_ACT to these).

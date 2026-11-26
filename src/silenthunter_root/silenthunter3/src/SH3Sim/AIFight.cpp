@@ -28,6 +28,7 @@
 #include "Turret.h"
 #include "Sensor.h"
 #include <math.h>
+#include "CPSim.h"
 
 class wpn_Searchlight;
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed);   // 0x10011160 (Searchlight.cpp)
@@ -364,6 +365,10 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
         float sens = s->m_fSensitivity != 0 ? s->m_fSensitivity : det->fSensitivity;
         float f = (dist - s->m_fMinRange) / (s->m_fMaxRange - s->m_fMinRange);
         float pr = 1.0f / ((1.0f / sens - 1.0f) * f * f + 1.0f);
+#ifdef SH3SIM_CP     // hsie.wolfpack_sensor: the WP_Visual sensor's fixed rule (CPSim.cpp)
+        if (g_cpSim)
+            pr = CPSimWolfpack(pr, &s->m_fMaxRange, o, dist, this);
+#endif
         if (det->fHeightFactor != 0) {
             int up = !(s->m_fMinHeight < 0) && s->m_fMaxHeight >= 0;
             float y = o->m_v10C[up * 3 + 1] + o->m_Frame.t[1];

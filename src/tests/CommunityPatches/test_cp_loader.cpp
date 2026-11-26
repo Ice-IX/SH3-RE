@@ -71,7 +71,7 @@ static void TestTable()
 {
     int n;
     const OptionDesc* d = Options(&n);
-    CHECK(n == 144);                // every key of communitypatches.ini.md plus the fix keys
+    CHECK(n == 146);              // every key of communitypatches.ini.md plus the fix keys
     for (int i = 0; i < n; i++) {
         CHECK(d[i].offset + d[i].size <= sizeof(CommunityPatchOptions));
         for (int j = 0; j < i; j++)
@@ -209,8 +209,8 @@ static void TestBadValues()
     CHECK(o.tycho.equatorColor == 0xbf1c1cffu);
     CHECK(o.tycho.mapRenderLimit == 2048);
     CHECK(o.tycho.toolDecimals[4] == 3);
-    CHECK(strlen(o.gwx.userFolderName) == sizeof(o.gwx.userFolderName) - 1);
-    CHECK(WarningCount() == 11);        // 5 malformed, 6 clamped
+    CHECK(strcmp(o.gwx.userFolderName, "SH3") == 0);   // too long for the field: rejected, the vanilla folder
+    CHECK(WarningCount() == 11);        // 5 malformed, 5 clamped, 1 invalid folder name
     for (int i = 0; i < WarningCount(); i++)
         CHECK(strstr(Warning(i), "communitypatches.ini [") == Warning(i));
 }
@@ -302,6 +302,38 @@ static void TestGwxBlock()
     CHECK(g_gwxBlock.d.asdicMinSurface == 0.0f && g_gwxBlock.d.periscopeVibration == 0);
 }
 
+// [GWX] UserFolderName: one folder inside My Documents, else the vanilla "SH3" with a warning.
+static void TestUserFolderName()
+{
+    static const char* const kOk[] = { "KC", "SH3", "  GWX3  ", "a", "ABCDEFGHIJKLMNO", "My Saves", "x.y",
+                                       ".hidden", "name.", "\xdcmlaut", "semi;colon", "a b-c_d (2)" };
+    static const char* const kBad[] = { "", "   ", "ABCDEFGHIJKLMNOP", "a\\b", "a/b", "C:", "c:x", "a*", "a?",
+                                        "\"q\"x", "a<b", "a>b", "a|b", ".", "..", "..x", "x..", "a..b", "a\tb",
+                                        "a\x01" "b", "a\x1f", "a\x7f", "..\\..\\Windows", "\\\\server\\share" };
+    for (int i = 0; i < (int)(sizeof(kOk) / sizeof(kOk[0])); i++)
+        if (!ValidUserFolderName(kOk[i])) {
+            printf("FAIL: UserFolderName \"%s\" rejected\n", kOk[i]);
+            g_failures++;
+        }
+    for (int k = 0; k < (int)(sizeof(kBad) / sizeof(kBad[0])); k++)
+        if (ValidUserFolderName(kBad[k])) {
+            printf("FAIL: UserFolderName \"%s\" accepted\n", kBad[k]);
+            g_failures++;
+        }
+    // through Load: accepted names are stored trimmed, rejected ones give "SH3" and one warning
+    CommunityPatchOptions o;
+    CHECK(Load(TempIni("cp_uf_ok.ini", "[GWX]\nUserFolderName=  GWX3  \n"), o) == kLoaded);
+    CHECK(strcmp(o.gwx.userFolderName, "GWX3") == 0 && WarningCount() == 0);
+    static const char* const kBadIni[] = { "[GWX]\nUserFolderName=\n", "[GWX]\nUserFolderName=..\\..\\x\n",
+                                           "[GWX]\nUserFolderName=C:\\Games\n", "[GWX]\nUserFolderName=a/b\n",
+                                           "[GWX]\nUserFolderName=.\n", "[GWX]\nUserFolderName=ABCDEFGHIJKLMNOP\n" };
+    for (int j = 0; j < (int)(sizeof(kBadIni) / sizeof(kBadIni[0])); j++) {
+        CHECK(Load(TempIni("cp_uf_bad.ini", kBadIni[j]), o) == kLoaded);
+        CHECK(strcmp(o.gwx.userFolderName, "SH3") == 0 && WarningCount() == 1);
+        CHECK(strstr(Warning(0), "UserFolderName: invalid folder name, SH3 used") != 0);
+    }
+}
+
 int main(int argc, char** argv)
 {
     GetModuleFileNameA(NULL, g_dir, sizeof(g_dir));
@@ -317,6 +349,7 @@ int main(int argc, char** argv)
     TestBadValues();
     TestDisabled();
     TestAllSwitchesFlipped();
+    TestUserFolderName();
     TestGwxBlock();
     if (g_failures)
         printf("%d failure(s)\n", g_failures);

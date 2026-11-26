@@ -27,6 +27,7 @@
 #include "Torpedo.h"
 #include "SimSer.h"
 #include <math.h>
+#include "CPSim.h"
 
 #define SUBTORPEDOSYS_CLASSID   0x372026E5
 
@@ -836,8 +837,14 @@ void wpn_SubTorpedoSys::Reload(float dt)
             if (k == 0)
                 continue;
             float lt = BANK_F(&m_Banks[side], 0x08);
+#ifdef SH3SIM_CP     // hsie.internal_reload: a paused reload does not store the new value (CPSim.cpp)
+            if (g_cpSim ? CPSimIntReloadStep(&TUBE_F(t, 0x28), k * (lt > 0.0001 ? dt / lt : TUBE_F(t, 0x28)),
+                                             this) :
+                (TUBE_F(t, 0x28) -= k * (lt > 0.0001 ? dt / lt : TUBE_F(t, 0x28))) <= 0) {
+#else
             TUBE_F(t, 0x28) -= k * (lt > 0.0001 ? dt / lt : TUBE_F(t, 0x28));
             if (TUBE_F(t, 0x28) <= 0) {
+#endif
                 TUBE_F(t, 0x28) = 0;
                 if (!TUBE_B(t, 0x2C))
                     SimTubeStore(t, m_Banks[side].m_n0, (int *)m_Banks[side].m_p4);
@@ -846,6 +853,10 @@ void wpn_SubTorpedoSys::Reload(float dt)
         } else {
             int best = -1;
             for (int j = 0; j < m_Pairs[side].m_n0; j++) {
+#ifdef SH3SIM_CP     // hsie.external_reload: the held marker, the transfer state (CPSim.cpp)
+                if (g_cpSim)
+                    CPSimExtReloadSlot(&((float *)m_Pairs[side].m_p8)[j]);
+#endif
                 if (((float *)m_Pairs[side].m_p8)[j] != 0 && (best < 0 || ((float *)m_Pairs[side].m_p8)[j] < ((float *)m_Pairs[side].m_p8)[best]))
                     best = j;
             }
@@ -859,8 +870,13 @@ void wpn_SubTorpedoSys::Reload(float dt)
                 continue;
             float *f = &((float *)m_Pairs[side].m_p8)[best];
             float lt = BANK_F(&m_Banks[side], 0x0C);
+#ifdef SH3SIM_CP     // hsie.external_reload: the exe's abort, the weather hold (CPSim.cpp)
+            if (g_cpSim ? CPSimExtReloadStep(f, k * (lt > 0.0001 ? dt / lt : *f)) :
+                (*f -= k * (lt > 0.0001 ? dt / lt : *f)) <= 0) {
+#else
             *f -= k * (lt > 0.0001 ? dt / lt : *f);
             if (*f <= 0) {
+#endif
                 *f = 0;
                 int n = m_Banks[side].m_n0; int *a = (int *)m_Banks[side].m_p4;
                 for (int j = 0; j < n; j++)

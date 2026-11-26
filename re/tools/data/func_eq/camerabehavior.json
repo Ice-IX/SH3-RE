@@ -7,6 +7,13 @@
   ],
   "symbol": "?Message@CAxisRotation@@UAEHHII@Z"
  },
+ "100025f0": {
+  "evidence": [
+   "N4 emucheck 2026-11-26 (CAMERABEHAVIOR_CP build; re/experiments/cpdll/n4/cases.py camerabehavior.action.*): off0 (no interface) 154 runs / 6160 cases and off1 (interface, vibration flag 0) 154 runs / 6160 cases equal to the Steam original, at 0x027f and 0x007f; reads compared; on: 442 runs / 17680 cases equal to GWX's patched function (cave 0x1000bfd0 followed, live block at 0x63e000); negative control (on vs Steam) fails 48/221 runs; docs/community-patches/N4.md",
+   "N4 2026-11-26: the byte-level build stays MATCH (the hook is under the functional-build define; without it every object of the image is identical: re/experiments/cpdll/n4/objcmp.py, 69 TUs)"
+  ],
+  "symbol": "?Action@CCameraEffects@@UAEXM@Z"
+ },
  "10005880": {
   "evidence": [
    "review 2026-11-21 P2: same calls in the same order with the same arguments (IsKindOf(9) walk up the parents, new CCameraTarget(p) + EngAlloc(14) 'CameraTarget#' name, visible = false, refcount++, MoveToLastChild (noinline), FindSubObjectByID, new CFollowPath + Assign, the m_szStart strcpy, Reset, m_bInit = false, Action(0), UpdateMatrix(1), new CFollowPathMsgMonitor + Assign, GetFirstBezierWP / GetWaitTime); only the strcpy destination arithmetic (lea edx,[edi+0x44]; sub vs mov/sub/add 0x44) and register choice differ. The CCameraTarget vftable (orig 0x1000da48, ours 0x1000da30) compared slot by slot: ??_G (MATCH) + 16 identical Kernel imports. Generic emucheck runs showed two harness artefacts: the unnamed vftable stored (fixed with --name) and a NULL generated vftable whose call lands in generated code at address 0 (registers differ there). Evidence: build/p2 cb_followpath.py, hand-made CFollowPath / target / found FollowPath objects (m_pTarget set / NULL, m_szTarget empty / 'WP1', found / not found, EngAlloc NULL, GetFirstBezierWP NULL, target NULL, a 2-object parent chain with IsKindOf false, m_pRoot set / NULL), 36 variants x 2 precisions x 3 cases, reads compared: all equal, 13 of 13 jcc both ways.",

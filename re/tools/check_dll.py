@@ -52,6 +52,15 @@ ALLOWED_NEW_EXPORTS = {
     },
 }
 
+# Deliberate import additions, per image: 'dll!name' (dll case-insensitive) -> why.  Every other extra import
+# that our code refers to still fails.
+_CP_LOOKUP = 'CPInterface.h CPFindInterface: the community-patch interface lookup ' \
+             '(docs/community-patches/NATIVE_DLLS.md)'
+ALLOWED_NEW_IMPORTS = {
+    img: {'kernel32.dll!GetModuleHandleA': _CP_LOOKUP, 'kernel32.dll!GetProcAddress': _CP_LOOKUP}
+    for img in ('camerabehavior', 'envsim', 'sh3collisions', 'sh3sim', 'sh3sound', 'filemanager')
+}
+
 # Deliberate import differences, per image: 'dll!name' the original calls that our build does not import,
 # -> why that is the same behaviour.  Every other missing import that the original's code refers to fails.
 # (Phantom imports, which no code refers to, are reported and never fail: see check().)
@@ -438,7 +447,10 @@ def check(original, new, new_map=None, image=None, verbose=False):
                 info.append('import missing: %s!%s (a phantom import of the original: no code refers to it)' % (
                     dll, n))
         for n in sorted(y - x):
-            if '%s!%s' % (dll, n) in ref_b:
+            why = ALLOWED_NEW_IMPORTS.get(image or '', {}).get('%s!%s' % (dll.lower(), n))
+            if why:
+                info.append('import extra: %s!%s (allowed: %s)' % (dll, n, why))
+            elif '%s!%s' % (dll, n) in ref_b:
                 fails.append('import extra: %s!%s' % (dll, n))
             else:
                 nph[1] += 1

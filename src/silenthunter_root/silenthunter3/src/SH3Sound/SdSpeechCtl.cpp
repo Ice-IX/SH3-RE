@@ -38,6 +38,14 @@ void SdSpeechCtl::Action(float dt)
     }
 }
 
+// Stiebler's smoke-on-horizon / Fido speech (CPSound.cpp): the file name Speak plays instead of `file`.
+#ifdef SH3SOUND_CP
+extern void *g_cpSndLive;
+char *CPSnd_SpeechName(char *file);
+#define CPSND_NAME(file) (g_cpSndLive ? CPSnd_SpeechName(file) : (file))
+#else
+#define CPSND_NAME(file) (file)
+#endif
 // Plays <BaseFolder><file>.ogg on the next of two alternating sources (so a new line may start
 // while the previous one ends): library sound "Speech.Voice" (its volume and min/max radius:
 // mask 0x320), category 3 (SPEECH), positioned at the target only in the interior environment
@@ -55,7 +63,7 @@ void SdSpeechCtl::Speak(char *file)
         FLD(bool, *v, 0x241) = target && underwater ? 1 : 0;
         char path[0x200];
         strcpy(path, m_szBaseFolder);
-        strcat(strcat(path, file), ".ogg")[0xFF] = 0;   // the second strcat writes to the first one's result
+        strcat(strcat(path, CPSND_NAME(file)), ".ogg")[0xFF] = 0;   // the second strcat writes to the first one's result
 
         strcpy((char *)*v + 0x140, path);
         strcpy((*v)->m_szName, "Speech.Voice");

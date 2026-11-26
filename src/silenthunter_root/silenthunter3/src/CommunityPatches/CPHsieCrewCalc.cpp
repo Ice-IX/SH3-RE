@@ -170,6 +170,13 @@ int UTankerLoadOf(void** slots, void* torp, int n)
     return added;
 }
 
+void** UTankerTorpedoesOf(void** sh3simTorpedoes, unsigned sh3simBase)
+{
+    if (sh3simTorpedoes)
+        return sh3simTorpedoes;
+    return sh3simBase ? (void**)(sh3simBase + 0x45998) : 0;     // GWX's SH3Sim: its .bss slot RVA 0x45998
+}
+
 bool UTankerDockTextOf(const char* text)
 {
     return text && (!memcmp(text, "Dock at: U-", 11) || !memcmp(text, "Anlegen in: U-", 14));

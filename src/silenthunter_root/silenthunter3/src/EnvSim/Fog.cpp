@@ -1,6 +1,9 @@
 // Fog.cpp - EnvSim.act, 0x10003af0-0x10003cca: a 4-entry weather parameter table and its
 // interpolators (called by SEnvMgr).  FITTED: file, class and member names (see Fog.h).
 #include "Fog.h"
+#ifdef ENVSIM_CP
+#include "CPEnvSim.h"
+#endif
 
 static inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
 
@@ -53,6 +56,12 @@ void FogTable::Update(float dt)
 void FogTable::GetRange(float *a, float *b)
 {
     *a = Lerp(m_params[m_nCurrent].m_fNear, m_params[m_nTarget].m_fNear, m_fBlend) * m_fScale;
+#ifdef ENVSIM_CP
+    if (g_cpEnvSim.nightVision) {   // community patch hsie.night_vision (CPEnvSim.cpp; GWX: cave at +0x46)
+        *b = CPEnvSim_NightFar(this, Lerp(m_params[m_nCurrent].m_fFar, m_params[m_nTarget].m_fFar, m_fBlend) * m_fScale);
+        return;
+    }
+#endif
     *b = Lerp(m_params[m_nCurrent].m_fFar, m_params[m_nTarget].m_fFar, m_fBlend) * m_fScale;
 }
 

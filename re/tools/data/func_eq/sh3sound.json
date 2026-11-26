@@ -39,6 +39,14 @@
   ],
   "symbol": "?Action@SdShipCtl@@UAEXM@Z"
  },
+ "10006340": {
+  "evidence": [
+   "N4 emucheck 2026-11-26 (SH3SOUND_CP build; cases.py sh3sound.speak.*): off0 76 runs / 1520 cases, off1 76 / 1520 equal to Steam, both precisions; on: 552 runs / 11040 cases equal to GWX's patched function (cave 0x1000a1fb-0x1000a2a4 followed, R named 0x1000a322), negative control fails 180/276; docs/community-patches/N4.md",
+   "N4 2026-11-26: the byte-level build stays MATCH (the hook is under the functional-build define; without it every object of the image is identical: re/experiments/cpdll/n4/objcmp.py, 69 TUs)",
+   "N4 FixSpeechRepeat round 2026-11-26 (rebuilt against CPInterface.h with fixSpeechRepeat, options 0x40 bytes; cases.py sh3sound.speak.*, 20 cases per run, 0x027f and 0x007f): off0 76 runs / 1520 cases, off1 76 / 1520 equal to Steam; on (fix 0) 552 / 11040 and onfix (fix 1, every substitution) 456 / 9120 equal to GWX's patched function; fixr (fix 1, R set) 456 / 9120 equal to the Steam original (the line plays as requested); negative controls: on vs Steam 180/276, onfix vs Steam 132/228, fixr with the fix off 132/228 runs fail; docs/community-patches/N4.md"
+  ],
+  "symbol": "?Speak@SdSpeechCtl@@UAEXPAD@Z"
+ },
  "10006c80": {
   "evidence": [
    "review 2026-11-21 P2: FIXED (P2), read order: our source loaded obj->geometry before testing obj->visible (a load of +0x28 the original only does once the object is visible; caught by the memory-read comparison, 160 of 480 runs). Now 'if (obj->visible && (g = geometry) != 0 && ...)'. Otherwise the same box-corner loop: z * m11 computed once and stored as a float, then per corner y*m12 + x*m10 + zm11 + ty in the original's order (slot and register choice only), the sibling (flags & 2) and child (flags & 1, then 2) recursions. Evidence: snd_issub.py, 240 hand-made object trees x 2 precisions (box corners above / below the surface, invisible, no geometry, count 0, sibling / child trees, flags 0..3): all equal; 11 of 12 jcc both ways (the one left: the geometry count test, never 0 with a geometry in the trees).",

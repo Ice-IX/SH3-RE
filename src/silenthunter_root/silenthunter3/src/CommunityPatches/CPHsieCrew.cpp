@@ -268,11 +268,12 @@ void UTankerContinueMission()
             void* w = g_pSubWeapon ? At<void*>(g_pSubWeapon, 0) : 0;
             w = w ? At<void*>(w, 0x2c) : 0;
             void** slots = w ? At<void**>(w, 0xb8) : 0;
-            // TEMPORARY (GWX-DLL compatibility): the torpedo object comes from GWX's SH3Sim (its base, written
-            // into CP_SHARED by its entry hook, + 0x45998); 0 with other plugins = no torpedoes.  Remove when
-            // our own SH3Sim gives the exe a torpedo accessor; see docs/community-patches/PLAN.md
-            if (CP_SHARED.sh3simBase) {
-                void* torp = *(void**)(CP_SHARED.sh3simBase + 0x45998);
+            // The torpedo object is SH3Sim's g_apSimTorpedoes[0]: our SH3Sim publishes its address in
+            // CP_SHARED.sh3simTorpedoes; TEMPORARY (GWX-DLL compatibility): GWX's SH3Sim writes its base into
+            // CP_SHARED.sh3simBase instead (+ 0x45998).  Neither (the Steam SH3Sim) = no torpedoes.
+            void** torps = crew::UTankerTorpedoesOf(CP_SHARED.sh3simTorpedoes, CP_SHARED.sh3simBase);
+            if (torps) {
+                void* torp = *torps;
                 int n = g_cp.hsie.uTankerMaxTorpedoes > 0 ? (int)core::Random(g_cp.hsie.uTankerMaxTorpedoes) + 1 : 0;
                 if (slots && torp)
                     added = crew::UTankerLoadOf(slots, torp, n);

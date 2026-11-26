@@ -23,6 +23,9 @@ template <> CameraEffectsBase::RuntimeClass CameraEffectsBase::rtClass;
 template <> inline CameraGlareBase::RuntimeClass::RuntimeClass()
     { ExportClass("CCameraGlareEffect", "Set the glare effect on the camera", (RuntimeCategory)1000, 0); }
 template <> CameraGlareBase::RuntimeClass CameraGlareBase::rtClass;
+#ifdef CAMERABEHAVIOR_CP
+extern const int *g_cpCamVibration;     // CPCamera.cpp: &live->periscopeVibration, or 0 without the interface
+#endif
 
 // FUNCTION: CAMERABEHAVIOR 0x100025f0
 void CCameraEffects::Action(float dt)
@@ -43,8 +46,15 @@ void CCameraEffects::Action(float dt)
         return;
     }
     float d = obj->world.t[1] - CamSea(cam)->GetHeight(obj->world.t[0], obj->world.t[2]);
+#ifdef CAMERABEHAVIOR_CP
+    // hsie.periscope_vibration (CPCamera.cpp): with the exe's vibration flag the two "crossed the surface"
+    // tests see a previous height of -1 (H.sie's cave 0x1000bfd0); the radius tests read the real one
+    float prev = g_cpCamVibration && *g_cpCamVibration == 1 ? -1.0f : m_fDepth;
+#else
+#define prev m_fDepth
+#endif
     if (d > 0.0f) {
-        if (m_fDepth < 0.0f) {
+        if (prev < 0.0f) {
             m_fTime = m_fDropsDuration;
             m_nEffect = 1;
         } else if (m_fDepth < m_fRadius) {
@@ -55,7 +65,7 @@ void CCameraEffects::Action(float dt)
             m_fTime = t;
         }
     } else {
-        if (m_fDepth > 0.0f) {
+        if (prev > 0.0f) {
             m_fTime = m_fBlurDuration;
             m_nEffect = 2;
         } else if (m_fDepth > -m_fRadius) {
@@ -82,6 +92,9 @@ void CCameraEffects::Action(float dt)
         default: FLD(float, cam, 0x904) = 0; }
     }
 }
+#ifndef CAMERABEHAVIOR_CP
+#undef prev
+#endif
 
 // FUNCTION: CAMERABEHAVIOR 0x10002790
 int CCameraEffects::Message(int msg, unsigned int p1, unsigned int p2)

@@ -147,7 +147,8 @@ RECIPES = {
     'filemanager': _recipe('filemanager', 'FileManager.dll', 'FileManager',
                            ['Placeholder.cpp', 'BigFile.cpp', 'CfgCrypt.cpp', 'FileManager.cpp', 'fmutil.cpp',
                             'FolderManager.cpp', 'IniFile.cpp', 'Archive.cpp', 'LocalProto.cpp', 'StdFile.cpp',
-                            'UserPath.cpp'],
+                            'UserPath.cpp',
+                       'CPFileManager.cpp'],
                            ['dll:Kernel.dll', 'vc71:kernel32.lib', 'psdk:User32.Lib', 'implib:msvcprt'] + CRT,
                            'filemanager'),
     'utils': _recipe('utils', 'Utils.dll', 'Utils',
@@ -203,7 +204,8 @@ RECIPES = {
                                'FollowPath.cpp', 'FollowPathMonitor.cpp', 'FollowPathMsgMonitor.cpp', 'FreeMove.cpp',
                                'HideObj.cpp', 'Optical.cpp', 'ReportCamera.cpp', 'RestrictedRotation.cpp',
                                'ShocksCollision.cpp', 'Spherical.cpp', 'Springs.cpp', 'SubFolow.cpp',
-                               'Placeholder1.cpp', 'Placeholder2.cpp'],
+                               'Placeholder1.cpp', 'Placeholder2.cpp',
+                       'CPCamera.cpp'],
                               ['dll:StateMachine.dll', 'dll:Kernel.dll', 'vc71:kernel32.lib', 'dll:property.dll',
                                'dll:CameraManager.act', 'dll:Utils.dll'] + CRT, 'camerabehavior_src', def_name=True),
     'statemachinectl': _recipe('statemachinectl', 'StateMachineCtl.act', 'StateMachineCtl',
@@ -219,7 +221,8 @@ RECIPES = {
     'sh3sound': _recipe('sh3sound', 'SH3Sound.act', 'SH3Sound',
                         ['SdAirplane.cpp', 'SdAlgo.cpp', 'SdAmbient.cpp', 'SdDetect.cpp', 'SdMenu.cpp', 'SdMusic.cpp',
                          'SdProxyStop.cpp', 'SdShipCtl.cpp', 'SdSpeechCtl.cpp', 'SdSplashWave.cpp', 'SdSubCtl.cpp',
-                         'SHSound.cpp', 'SonarCtl.cpp', 'Placeholder.cpp'],
+                         'SHSound.cpp', 'SonarCtl.cpp', 'Placeholder.cpp',
+                       'CPSound.cpp'],
                         ['dll:Kernel.dll', 'dll:property.dll', 'vc71:kernel32.lib', 'dll:FileManager.dll',
                          'dll:Utils.dll'] + CRT, 'sh3sound'),
     'effectmanagers': _recipe('effectmanagers', 'EffectManagers.act', 'EffectManagers',
@@ -234,17 +237,22 @@ RECIPES = {
                        'Fog.cpp', 'FogDistance.cpp', 'GeneratorControl.cpp', 'GlobalWind.cpp', 'Moon.cpp', 'Rain.cpp',
                        'RangeFog.cpp', 'SEnvMgr.cpp', 'ShipWake.cpp', 'ShipWakeRender.cpp', 'Sky.cpp', 'Sun.cpp',
                        'VisualDamage.cpp', 'VisualDamageManager.cpp',
-                       'Placeholder1.cpp', 'Placeholder2.cpp', 'Placeholder3.cpp', 'Placeholder4.cpp'],
+                       'Placeholder1.cpp', 'Placeholder2.cpp', 'Placeholder3.cpp', 'Placeholder4.cpp',
+                       'CPEnvSim.cpp'],     # community-patch features (docs/community-patches/NATIVE_DLLS.md)
                       ['dll:Kernel.dll', 'dll:property.dll', 'dll:MessageNet.dll', 'dll:SimData.dll',
                        'dll:FileManager.dll', 'dll:Utils.dll', 'vc7:msvcrt.lib', 'vc71:kernel32.lib',
-                       'vc7:oldnames.lib'], 'envsim_src'),
+                       'vc7:oldnames.lib'], 'envsim_src',
+                      # ENVSIM_CP: the community-patch hooks (Fog.cpp, SEnvMgr.cpp), functional build only: without it the
+                      # TUs compile as the byte-level tools (sh3match, the hybrid relink) expect
+                      defines=['ENVSIM_CP']),
     'sh3collisions': _recipe('sh3collisions', 'SH3Collisions.act', 'SH3Collisions',
                              ['AmmoDamageInfo.cpp', 'ColisionableObject.cpp', 'DamageEffects.cpp', 'Debris.cpp',
                               'Explossive.cpp', 'ObjectRemains.cpp', 'RestrictMovement.cpp',
                               'ScalableParticleEffect.cpp', 'SH3CollisionEffects.cpp', 'SH3CollisionsCommands.cpp',
                               'SH3ColManager.cpp', 'SH3ZonesCtrl.cpp', 'SH3ZonesProps.cpp', 'ShipDamageState.cpp',
                               'SinkingEffects.cpp', 'StaticObject.cpp', 'TerrainCollider.cpp', 'DamageMessages.cpp',
-                              'Placeholder1.cpp', 'Placeholder2.cpp', 'Placeholder3.cpp', 'Placeholder4.cpp'],
+                              'Placeholder1.cpp', 'Placeholder2.cpp', 'Placeholder3.cpp', 'Placeholder4.cpp',
+                       'CPCollisions.cpp'],
                              ['dll:Kernel.dll', 'dll:property.dll', 'vc71:kernel32.lib', 'dll:MessageNet.dll',
                               'dll:FileManager.dll', 'dll:Utils.dll', 'implib:msvcprt'] + CRT, 'sh3collisions_src',
                              def_name=True),
@@ -264,7 +272,8 @@ RECIPES = {
                                'vc7:oldnames.lib'], 'sh3controllers_src', flags=['/OPT:ICF'], def_name=True),
     # /LTCG (38 of 41 objects /GL in the original; sh3sim_src.py compiles the 36 written TUs; the FITTED
     # caller stand-in SimRefs.cpp is not linked)
-    'sh3sim': _recipe('sh3sim', 'SH3Sim.act', 'SH3Sim', [],
+    'sh3sim': _recipe('sh3sim', 'SH3Sim.act', 'SH3Sim',
+                      ['CPSim.cpp'],        # community-patch features, not /GL (docs/community-patches/NATIVE_DLLS.md)
                       ['dll:Kernel.dll', 'dll:property.dll', 'dll:DrawLib.dll', 'dll:MessageNet.dll',
                        'dll:SimData.dll', 'dll:FileManager.dll', 'dll:Utils.dll', 'vc7:msvcrt.lib',
                        'vc71:kernel32.lib', 'vc7:oldnames.lib'], 'sh3sim_src',
@@ -274,7 +283,10 @@ RECIPES = {
                           'AIAirplane', 'AICostalDefense', 'AIFight', 'AIHumanSub', 'AIShip', 'AIUnit', 'Bold',
                           'Bomb', 'DepthCharge', 'Shell', 'Torpedo', 'LuTorpedo', 'FaTorpedo', 'AcousticTorpedo',
                           'SimNetEx', 'SimMessages', 'SimNet', 'SimLabel', 'Extensible', 'Funnel', 'Sensor',
-                          'SimUnit')]),
+                          'SimUnit')],
+                      # SH3SIM_CP: the community-patch hooks (Reload, Detect, vf41, vf42, the obj_Sensor copy ctor), functional
+                      # build only: without it the TUs compile as the byte-level tools expect
+                      defines=['SH3SIM_CP']),
 
     # ------------------------------------------------------------------ Sound.act (P11, Q10 b)
     # The game TUs, then the wave reader (Wave.c) and the mpglib port (mpglib\, both game-compiled code in
@@ -325,6 +337,12 @@ RECIPES = {
                       'vc7:kernel32.lib', 'psdk:User32.Lib', 'psdk:Gdi32.Lib', 'psdk:Ole32.Lib',
                       'vc7:oldnames.lib'], 'intro'),
 }
+
+# The community-patch hooks of the small four plugins (docs/community-patches/NATIVE_DLLS.md, N4), functional build
+# only: without the define the existing TUs compile as the byte-level tools expect.
+for _k, _d in (('camerabehavior', 'CAMERABEHAVIOR_CP'), ('sh3collisions', 'SH3COLLISIONS_CP'),
+               ('sh3sound', 'SH3SOUND_CP'), ('filemanager', 'FILEMANAGER_CP')):
+    RECIPES[_k]['defines'] = list(RECIPES[_k].get('defines') or []) + [_d]
 
 
 def by_dll(name):

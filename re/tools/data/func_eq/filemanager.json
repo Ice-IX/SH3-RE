@@ -7,6 +7,13 @@
    "eosB coverage 2026-11-25: 20 of the original's 20 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P1 runs.sh)"
   ]
  },
+ "10005c50": {
+  "evidence": [
+   "N4 emucheck 2026-11-26 (FILEMANAGER_CP build; cases.py filemanager.newsection.*): off0 / off1 32 runs / 640 cases each equal to Steam; on 32 runs / 640 equal to GWX, negative control fails 8/16; docs/community-patches/N4.md",
+   "N4 2026-11-26: the byte-level build stays MATCH (the hook is under the functional-build define; without it every object of the image is identical: re/experiments/cpdll/n4/objcmp.py, 69 TUs)"
+  ],
+  "symbol": "?NewSection@CIniFile@@IAEXPADHHH@Z"
+ },
  "10005dc0": {
   "symbol": "?CreateIniData@CIniFile@@QAE_NPBD@Z",
   "evidence": [
@@ -14,5 +21,12 @@
    "emucheck 2026-11-21..23 P1: 90 runs (x87 53-bit and 24-bit precision), 180 cases, all PASS with memory reads, call arguments (import conventions from the decorated names) and the x87 value multiset (EMUCHECK_FPX=1) compared (re/tools/emucheck.py as of the tool freeze, through re/experiments/p1/p1ec.py; hand-made inputs from re/experiments/p1/runs.sh, every flag / bool input both ways, branchcov.py coverage in P1.md)",
    "eosB coverage 2026-11-25: 31 of the original's 31 conditional jumps taken both ways, 0 one way only, 0 not reached in the evidence runs re-run with branch logging (P1 runs.sh)"
   ]
+ },
+ "10007950": {
+  "evidence": [
+   "N4 emucheck 2026-11-26 (FILEMANAGER_CP build; cases.py filemanager.setuserpath.*): off0 / off1 4 runs / 80 cases each equal to Steam; on 4 runs / 80 equal to GWX (wsprintf's name masked only when GWX's bytes are \"KC\" and our buffer holds exactly \"KC\"), negative control fails 2/2; docs/community-patches/N4.md",
+   "N4 2026-11-26: the byte-level build stays MATCH (the hook is under the functional-build define; without it every object of the image is identical: re/experiments/cpdll/n4/objcmp.py, 69 TUs)"
+  ],
+  "symbol": "?SetUserPath@@YAHXZ"
  }
 }

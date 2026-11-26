@@ -14,6 +14,7 @@
 #define GWXCOMPAT_H
 
 #include "CommunityPatches.h"
+#include "CPInterface.h"
 
 #pragma pack(push, 1)
 // .pconst (0x63c000): H.sie's constants, the hsie.ini values (hsie.act used to write them), the option
@@ -63,44 +64,17 @@ struct GwxPconst {
     char  _pad1f0d[0x2000 - 0x1f0d];
 };
 
-// .pdata (0x63e000): live state exchanged between the exe and the patched DLLs.  Feature code reaches it
-// through CP_SHARED (below), so the address dependency stays in this file.
-struct GwxPdata {
-    unsigned sh3simBase;            // 0x63e000 written by SH3Sim.act's entry hook
-    char  _pad004[0x104 - 0x004];
-    int   windSpeed;                // 0x63e104 exe: sea wind m/s, rounded (SH3Sim ship speed)
-    char  _pad108[0x110 - 0x108];
-    int   extReloadWeatherBlocked;  // 0x63e110 exe: weather blocks the external reload (SH3Sim)
-    int   intReloadWeatherBlocked;  // 0x63e114 exe: wind blocks the internal reload (SH3Sim)
-    int   missionFog;               // 0x63e118 exe: mission fog 0..3 (SH3Sim wolfpack sensor)
-    char  _pad11c[0x138 - 0x11c];
-    int   periscopeVibration;       // 0x63e138 exe: 1 = vibration on (CameraBehavior)
-    char  _pad13c[0x140 - 0x13c];
-    int   extReloadAbort;           // 0x63e140 exe: 2 = abort the current transfer (SH3Sim)
-    int   extTransferState;         // 0x63e144 SH3Sim: 1 in progress, 3 held; exe clears it
-    char  _pad148[0x158 - 0x148];
-    int   intReloadState;           // 0x63e158 SH3Sim: 1 running, 2 paused
-    char  _pad15c[0x174 - 0x15c];
-    void* wolfpackTargets[2];       // 0x63e174 SH3Sim only (exe clears them at LoadScene)
-    char  _pad17c[0x1002 - 0x17c];
-    unsigned char smokeSpeechPending;   // 0x63f002 exe sets, SH3Sound reads / clears
-    char  _pad1003[0x103b - 0x1003];
-    float asdicMinSurface;          // 0x63f03b (unaligned) exe: MinSurface for the sea depth, 0 = off (SH3Sim)
-    char  _pad103f[0x1082 - 0x103f];
-    unsigned char playerSpeedOrder; // 0x63f082 exe: 1 = engine order from the player (SH3Sim)
-    char  _pad1083[0x108a - 0x1083];
-    unsigned char fidoSpeechPending;    // 0x63f08a exe sets, SH3Sound reads / clears
-    char  _pad108b[0x2000 - 0x108b];
-};
-
+// .pdata (0x63e000): the live state exchanged between the exe and the plugins is CPLiveState
+// (CPInterface.h), which keeps the layout of H.sie's .pdata block (offsets there; + 0x63e000 = the address in
+// GWX's sh3.exe).  Our plugins reach it through the exported interface (CP_GetInterface, CPInterface.cpp),
+// GWX's patched plugins at the fixed address; the exe's feature code through CP_SHARED (below).
 struct GwxBlock {
-    GwxPconst c;                    // 0x63c000
-    GwxPdata  d;                    // 0x63e000
+    GwxPconst   c;                  // 0x63c000
+    CPLiveState d;                  // 0x63e000
 };
 #pragma pack(pop)
 
 typedef char GwxPconstSize[sizeof(GwxPconst) == 0x2000 ? 1 : -1];
-typedef char GwxPdataSize[sizeof(GwxPdata) == 0x2000 ? 1 : -1];
 
 #define GWX_BLOCK_VA 0x63c000u      // checked by build_cp.py against the map
 
@@ -110,6 +84,7 @@ namespace GwxCompat
 }
 
 extern GwxBlock g_gwxBlock;
-#define CP_SHARED (g_gwxBlock.d)    // TEMPORARY (GWX-DLL compatibility): live exe<->DLL state
+#define CP_SHARED (g_gwxBlock.d)    // the live exe<->plugin state (CPLiveState, CPInterface.h); an ordinary
+                                    // data object without CP_GWX_COMPAT, at 0x63e000 with it
 
 #endif

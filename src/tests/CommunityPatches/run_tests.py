@@ -17,13 +17,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CP = r'E:\SH3\src\silenthunter_root\silenthunter3\src\CommunityPatches'
 DIST_INI = r'E:\SH3\dist\communitypatches.ini'
 TESTS = {
-    'test_cp_loader.cpp': [os.path.join(CP, 'CommunityPatches.cpp'), os.path.join(CP, 'GwxCompat.cpp')],
+    'test_cp_loader.cpp': [os.path.join(CP, 'CommunityPatches.cpp'), os.path.join(CP, 'GwxCompat.cpp'),
+                           os.path.join(CP, 'CPInterface.cpp')],
+    # the plugin interface (CP_GetInterface, the plugin options): docs/community-patches/N1.md
+    'test_cp_interface.cpp': [os.path.join(CP, n) for n in ('CPInterface.cpp', 'CommunityPatches.cpp', 'GwxCompat.cpp')],
     'test_cp_core.cpp': [os.path.join(CP, 'CPHsieCoreCalc.cpp')],
     'test_cp_radio.cpp': [os.path.join(CP, 'CPHsieRadioCalc.cpp'), os.path.join(CP, 'CPWolfpackCalc.cpp')],
     'test_cp_crew.cpp': [os.path.join(CP, 'CPHsieCrewCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
-    'test_cp_stiebler_sim.cpp': [os.path.join(CP, n) for n in ('CPStieblerSimCalc.cpp', 'CPHsieCoreCalc.cpp', 'CommunityPatches.cpp', 'GwxCompat.cpp')],
+    'test_cp_stiebler_sim.cpp': [os.path.join(CP, n) for n in ('CPStieblerSimCalc.cpp', 'CPHsieCoreCalc.cpp', 'CommunityPatches.cpp', 'GwxCompat.cpp', 'CPInterface.cpp')],
     'test_cp_tycho.cpp': [os.path.join(CP, 'CPTycho.cpp'), os.path.join(CP, 'CommunityPatches.cpp'),
-                          os.path.join(CP, 'GwxCompat.cpp')],
+                          os.path.join(CP, 'GwxCompat.cpp'), os.path.join(CP, 'CPInterface.cpp')],
     'test_cp_hsie_sensors.cpp': [os.path.join(CP, 'CPHsieSensorsCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
     'test_cp_patrolgrid.cpp': [os.path.join(CP, 'CPPatrolGridCalc.cpp')],
     'test_cp_stieblercmd.cpp': [os.path.join(CP, 'CPStieblerCmdCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
@@ -43,6 +46,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     failed = 0
     for test, srcs in TESTS.items():
+        if os.path.join(CP, 'CPInterface.cpp') in srcs:    # it takes the address of an exe global
+            srcs = srcs + [os.path.join(HERE, 'stub_exe_globals.cpp')]
         exe = os.path.join(out, os.path.splitext(test)[0] + '.exe')
         cmd = [os.path.join(VC, 'bin', 'cl.exe')] + flags + ['/Fo' + out + '\\', '/Fe' + exe,
                                                              os.path.join(HERE, test)] + srcs + ['kernel32.lib']

@@ -1,0 +1,123 @@
+# Native community-patch plugins (replacing the GWX-DLL compatibility)
+
+Status: design, 2026-11-26 (branch SH3-Premodernization). Interface header:
+`src/silenthunter_root/silenthunter3/src/CommunityPatches/CPInterface.h`.
+
+## Goal
+
+Today the plugin-side halves of H.sie's, Stiebler's and GWX's changes come from GWX's patched plugins
+(CameraBehavior.act, EnvSim.act, SH3Collisions.act, SH3Sim.act, SH3Sound.act, FileManager.dll). They talk to
+sh3.exe through fixed exe addresses (the 0x63c000 block, `g_pSim`, a return address). Our community-patch exe
+imitates that block: the TEMPORARY GWX-DLL compatibility (PLAN.md).
+
+All 27 game images now build from source (docs/dll-rebuild/). Our own six plugins take these features over
+through a real interface, so that:
+
+* **a vanilla Steam install** can use our plugins: with the Steam exe, or with our exe and no
+  communitypatches.ini, they behave exactly like the originals;
+* **a GWX install** can use our plugins: with our exe and GWX's communitypatches.ini, every feature behaves as
+  in GWX, controlled by its ini key.
+
+The GWX-DLL compatibility stays as a build option: our sh3.exe and Kernel.dll with GWX's own patched plugins
+(a fresh GWX 2.5 install needs only those two files).
+
+## Build modes (build.ps1)
+
+| mode | sh3.exe | Kernel.dll | the six plugins | for |
+|---|---|---|---|---|
+| **GWX-compat** (default until native passes the in-game tests) | `build_cp.py` with `CP_GWX_COMPAT` (the block at 0x63c000) | with the GWX collision layout device | GWX's own (ours go to `<Out>\steam_plugins` for Steam installs) | a GWX 2.5 install, two files replaced |
+| **native** | `build_cp.py --no-gwx-compat` | `--no-gwx-collision` | ours, next to sh3.exe | Steam or GWX installs, all 27 images ours |
+
+Both exe builds export `CP_GetInterface`, so our plugins also work with the GWX-compat exe. GWX's plugins work
+only with the GWX-compat exe (they need the fixed block).
+
+## Gating rules (user decisions 2026-11-26)
+
+1. A plugin feature is active only when **our exe provides the interface** (`CPFindInterface()` != NULL) **and
+   its ini switch is on** (`options->...`), or for the live-flag features (periscope vibration, speech
+   requests, asdic MinSurface) when the exe sets the flag, which it does only with the switch on.
+2. The plugins never read communitypatches.ini. The exe parses it once, at the start of WinMain, before
+   `SetUserPath` and before the .act plugins load; no ini means everything off.
+3. **Switch off = the original.** Off, a hooked function takes the path that is already proven FUNC-EQ to the
+   original. The feature code lives in noinline helpers in separate TUs, so the original path stays as it is
+   and the LTCG inline budget changes as little as possible (SH3Sim, Kernel: KERNEL_ASSESSMENT.md 9.2).
+4. **Switch on = GWX's plugin.** On, the hooked function behaves as GWX's patched function, including the
+   documented patch bugs. Corrections are separate `Fix...` switches, as in the exe.
+
+## The interface (CPInterface.h, version 1)
+
+* `CP_GetInterface()` (an exe export; the export table lands at the end of `.rdata`, inside its slack: tested,
+  no symbol moves, check_cp_compat passes) returns `{version, size, options, live}`.
+* `options` (`CPPluginOptions`): the ini keys marked "(plugin)" in dist/communitypatches.ini, read-only.
+  Fields are only ever added at the end; a plugin requires `size >= sizeof(CPPluginOptions)` it was built with.
+* `live` (`CPLiveState`): the state the two sides exchange. It keeps the layout of H.sie's .pdata block, so the
+  exe's feature code (`CP_SHARED`) is unchanged and in the GWX-compat build the same block is GWX's 0x63e000.
+  One new field: `sh3simTorpedoes`, which our SH3Sim fills with `&g_apSimTorpedoes[0]`. The exe's U-tanker
+  check uses it, falling back to GWX's `sh3simBase + 0x45998` with GWX's SH3Sim.
+* `CPFindInterface()` (inline in the header) looks the export up once per plugin and validates the version
+  and sizes.
+
+## The features (scope = the byte audit, INVENTORY.md "Coverage": every changed byte of GWX's six plugins)
+
+`re/experiments/cpdll/gwxdiff.py` diffs GWX's six plugins against the Steam originals. Its 27 ranges are
+exactly INVENTORY.md's DLL coverage table, with no unattributed bytes. The behaviour of each feature is in
+INVENTORY.md "DLL" section 2 (per feature: the hook, the cave, the constants, the fixed addresses).
+
+| plugin | feature (INVENTORY id) | GWX hook (original function) | switch / live fields |
+|---|---|---|---|
+| CameraBehavior | hsie.periscope_vibration | `CCameraEffects::Action` +0x93 | `live->periscopeVibration` |
+| EnvSim | hsie.night_vision | `FogTable::GetRange` +0x46 | `nightVisionFix`, `nightVisionFactor`; reads the sun height (exe `g_sunDirection[1]`: use the engine's own value) |
+| EnvSim | hsie.weather_timer_random | `SEnvMgr::Animate` +0x3de | `randomFirstWeatherPeriod` |
+| EnvSim | hsie.bad_weather (unreachable in GWX: Stiebler's EnvSim removed its hooks) | `SEnvMgr::Animate` (H.sie's version) | `badWeatherFix`, `badWeatherMax*Periods`; ignored while `foggyStormsWeather` is on (user decision 2026-11-26: Stiebler's weather wins, as in GWX, whose EnvSim replaced H.sie's) |
+| EnvSim | stiebler.envsim_weather | `SEnvMgr::Animate` +0x356, +0x4fe | `foggyStormsWeather` |
+| SH3Collisions | hsie.collision_damage | `sAmmoDamageInfo::GetDamage` (GWX identifies the collision path by a return address in Kernel / sh3.exe) | `collisionDamageFactor` (on when != 1.0); native: applied on the collision path itself (no return-address test), so the native Kernel needs no layout device. It scales every ship-ship hull hit on the player's boat; GWX's second stack test (a stale slot) is not reproduced: **accepted, user decision 2026-11-26** (N4.md) |
+| SH3Sim | hsie.helper.sh3sim_base | the entry hook | replaced by `live->sh3simTorpedoes` |
+| SH3Sim | hsie.internal_reload | `wpn_SubTorpedoSys::Reload` +0x188 | `internalTorpedoReload`, `internalReloadMinDepth`; `live->intReloadWeatherBlocked`, `intReloadState`; the depth: `fixReloadDepthOwnBoat` 1 = each boat's own depth, 0 = GWX (every boat uses the player's gauge, `*live->guiDials + 0x10`) (user decision 2026-11-26) |
+| SH3Sim | hsie.external_reload | `Reload` +0x212, +0x2ad | `externalTorpedoReload`; `live->extReloadWeatherBlocked`, `extReloadAbort`, `extTransferState` |
+| SH3Sim | hsie.wolfpack_sensor | `cmdr_AIFight::Detect` +0x2d2 | `wolfpackSensor`; `live->missionFog`, `wolfpackTargets` |
+| SH3Sim | hsie.battery_min_drain | `unit_Submarine::vf42` +0x5e8 | `batteryFullDrain`, `batteryMinDrainW` |
+| SH3Sim | stiebler.ship_speed_wind | `unit_Ship::vf41` +0xc2 | `shipSpeedWind`; `live->windSpeed`, `playerSpeedOrder` |
+| SH3Sim | stiebler.shallow_water_asdic | `obj_Sensor` copy ctor +0x9f | `live->asdicMinSurface` (0 = off) |
+| SH3Sound | stiebler smoke-on-horizon / Fido speech | `SdSpeechCtl::Speak` +0x9a | `live->smokeSpeechPending`, `fidoSpeechPending` (`smokeOnHorizonSpeech`, `fidoSpeech` for the gate); `fixSpeechRepeat` ([Stiebler] FixSpeechRepeat: the line after a substitution plays as requested instead of the silent "WaO_K_Repeat") |
+| FileManager | gwx.filemanager_userfolder | `SetUserPath` ("SH3" -> "KC") | `userFolderName` ("" = "SH3") |
+| FileManager | gwx.filemanager_newsection_fix | `CIniFile::NewSection` +0x22 | `iniNewSectionFix` |
+
+GWX's caves read sh3.exe globals at fixed addresses (`g_pSim` 0x554a88 for the game time, `g_pGuiDials`,
+`g_sunDirection`). The native features get these values from the plugin's own engine objects (Kernel exports,
+the unit, the sim) where an equivalent exists. A value only the exe has goes into `CPLiveState` as a new field
+(appended at the end of the used area, bumping nothing: unused bytes of the block are zero). Each such field is
+listed here when it is added.
+
+## Changes outside the plugins
+
+* **sh3.exe (both CP builds):** the `CP_GetInterface` export and the `CPPluginOptions` filled from
+  `CommunityPatchOptions` at `CP_STARTUP`; `CPLiveState` replaces `GwxPdata` (same layout; `CP_SHARED` is
+  `g_gwxBlock.d` as before, an ordinary data object in the native build). The U-tanker check prefers
+  `live->sh3simTorpedoes`. The GWX-compat build keeps filling the 0x63c000 constants for GWX's plugins
+  (`GwxCompat::Fill`); the native build leaves out that block's fixed placement (`--no-gwx-compat`, as now).
+* **Kernel.dll:** none in its sources. The native mode builds it with `--no-gwx-collision` (no layout device);
+  the collision factor moves into our SH3Collisions.
+
+## Verification
+
+Per plugin, on a fresh build:
+
+* **Off (no interface, and interface with every switch off):** the hooked functions emulate equal to the
+  ORIGINAL (the existing func_eq evidence re-run, EMUCHECK at both precisions), fncmp shows only the hooked
+  functions changed, check_dll PASS, the call-argument audit (`re/experiments/eosA/argaudit.py`) clean.
+* **On:** the hooked functions emulate equal to **GWX's patched function** (emucheck with GWX's DLL as the
+  "original", the exe-side fixed addresses mapped to the harness's stand-ins for `live`/`options`), with the
+  feature's own test worlds covering the cave's branches.
+* sh3.exe: the byte-identical build unchanged (302e838e); every CP mode exits 0; check_cp_compat passes.
+* In game (the user): vanilla Steam + our full set without an ini (vanilla); GWX native; GWX compat.
+
+## Work packages
+
+1. **N1 exe + interface:** the export, `CPPluginOptions` filling, `CPLiveState` in GwxCompat.h, the U-tanker
+   fallback, build_cp / check_cp_compat updates, unit test of the options mapping.
+2. **N2 SH3Sim:** reload (internal, external), wolfpack sensor, battery, ship speed, asdic, `sh3simTorpedoes`.
+3. **N3 EnvSim:** night vision, the weather timer, bad weather, Stiebler's weather.
+4. **N4 the small four:** CameraBehavior, SH3Collisions (+ the native Kernel build without the layout
+   device), SH3Sound, FileManager.
+5. **N5 build.ps1 modes, BUILDING.md, the shipped ini's comments** ("(plugin)" now means: GWX's plugin in
+   GWX-compat mode, ours in native mode).
