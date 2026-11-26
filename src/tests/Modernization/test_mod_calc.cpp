@@ -32,7 +32,7 @@ static void Parse(DisplayConfig& c, const char* w, const char* h, const char* mo
                   const char* scale, const char* ui, const char* load, const char* filter, const char* fov,
                   const char* aa)
 {
-    const char* v[kDisplayKeys] = { w, h, mode, rr, scale, ui, load, filter, fov, aa };
+    const char* v[kDisplayKeys] = { w, h, mode, rr, scale, ui, load, 0, filter, fov, aa };
     ParseDisplayConfig(c, true, v);
 }
 
@@ -41,7 +41,7 @@ static void TestParse()
 {
     CHECK(strcmp(kDisplaySection, "Display") == 0);
     static const char* names[kDisplayKeys] = { "Width", "Height", "WindowMode", "RefreshRate", "UIScaleMode",
-        "UILayoutSize", "LoadingLayoutSize", "UIFilter", "FOVMode", "AntiAliasing" };
+        "UILayoutSize", "LoadingLayoutSize", "EventCameraLayoutSize", "UIFilter", "FOVMode", "AntiAliasing" };
     for (int k = 0; k < kDisplayKeys; k++)
         CHECK(strcmp(DisplayKeyAt(k).key, names[k]) == 0);
     DisplayConfig c;
@@ -61,9 +61,28 @@ static void TestParse()
     CHECK(c.scaleMode == kScaleStretch && c.layoutW == 1920 && c.layoutH == 1080 && c.loadingW == 1024 &&
           c.loadingH == 768 && c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 4);
     CHECK(c.warnings == 0);
+    CHECK(c.eventW == 1024 && c.eventH == 768);     // EventCameraLayoutSize: GWX's wrapper-era 1024 x 768
     DisplayConfig g;
     SetGwxDefaults(g);
     CHECK(memcmp(&c, &g, sizeof(c)) == 0);
+    {
+        // EventCameraLayoutSize: Auto (the menu file's size, 0), a size, clamps, invalid (the GWX default stays)
+        const char* ev[kDisplayKeys] = { 0 };
+        ev[kKeyEventCameraLayoutSize] = " auto ; menu file";
+        ParseDisplayConfig(c, true, ev);
+        CHECK(c.eventW == 0 && c.eventH == 0 && c.warnings == 0);
+        ev[kKeyEventCameraLayoutSize] = "1920 x 1080";
+        ParseDisplayConfig(c, true, ev);
+        CHECK(c.eventW == 1920 && c.eventH == 1080 && c.warnings == 0);
+        ev[kKeyEventCameraLayoutSize] = "100,99999";
+        ParseDisplayConfig(c, true, ev);
+        CHECK(c.eventW == kMinWidth && c.eventH == kMaxHeight && c.warnings == 1u << kKeyEventCameraLayoutSize);
+        ev[kKeyEventCameraLayoutSize] = "big";
+        ParseDisplayConfig(c, true, ev);
+        CHECK(c.eventW == 1024 && c.eventH == 768 && c.warnings == 1u << kKeyEventCameraLayoutSize);
+        ParseDisplayConfig(c, false, 0);                // no file: Auto
+        CHECK(c.eventW == 0 && c.eventH == 0);
+    }
     // values
     Parse(c, "0", " 0 ", "fullscreen", "144", "FIT", "1024 x 768", "1920x1080", "point", "HorPlus", "0");
     CHECK(c.width == 0 && c.height == 0 && c.windowMode == kWindowFullscreen && c.refreshRate == 144);
@@ -80,7 +99,7 @@ static void TestParse()
     CHECK(c.windowMode == kWindowBorderless && c.refreshRate == 0 && c.scaleMode == kScaleStretch);
     CHECK(c.layoutW == 1920 && c.layoutH == 1080 && c.loadingW == kMinWidth && c.loadingH == kMinHeight);
     CHECK(c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 4);
-    CHECK(c.warnings == (1u << kDisplayKeys) - 1);
+    CHECK(c.warnings == (((1u << kDisplayKeys) - 1) & ~(1u << kKeyEventCameraLayoutSize)));   // (Parse leaves it unset; tested below)
     Parse(c, "abc", "", 0, "5000", 0, 0, 0, 0, "Wide", "17");
     CHECK(c.width == 1920 && c.height == 1080 && c.refreshRate == 1000 && c.antiAliasing == 4);
     CHECK(c.warnings == ((1u << kKeyWidth) | (1u << kKeyHeight) | (1u << kKeyRefreshRate) | (1u << kKeyFOVMode) |

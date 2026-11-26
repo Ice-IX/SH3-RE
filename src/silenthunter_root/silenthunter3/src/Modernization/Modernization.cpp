@@ -304,6 +304,11 @@ void Mod_ReadVideoConfig(unsigned& width, unsigned& height, bool& fullscreen, bo
             g.cfg.uiFilter == kFilterPoint ? "Point" : "Linear", g.cfg.fovMode == kFovHorPlus ? "HorPlus" : "Vanilla",
             g.desktopW, g.desktopH);
     Log(msg);
+    if (g.cfg.eventW)
+        sprintf(msg, "event camera window laid out for %d x %d (EventCameraLayoutSize)", g.cfg.eventW, g.cfg.eventH);
+    else
+        sprintf(msg, "event camera window laid out for the menu file's size (EventCameraLayoutSize=Auto)");
+    Log(msg);
 }
 
 // the Borderless display mode: switched once before the window exists and kept while the game runs (also
@@ -536,17 +541,26 @@ int Mod_MenuIniFallback(char* path, unsigned width, unsigned height, int length)
 }
 
 // The event camera window's divisor (CPageEventCamera::SaveScrollOrigin): sh3.exe divides the view item's
-// position by CGame's size, which in 1.4b is the resolution the menu file is named for.  Mods made with a
-// resizing wrapper (GWX: menu_1024_768.ini laid out for 1920 x 1080 while the game ran at 1024 x 768) author
-// the event view's rectangle for that divisor, so it stays the menu file's nominal size, not the layout size.
+// position by CGame's size, which in 1.4b is the game's resolution.  Mods made with a resizing wrapper (GWX:
+// menu_1024_768.ini laid out for 1920 x 1080 while the game ran at 1024 x 768) author the event view's
+// rectangle for that divisor.  [Display] EventCameraLayoutSize names it; Auto: the size the loaded menu file
+// is named for (the requested menu_<W>_<H>.ini, or 1024 x 768 when the stock file is used).
 float Mod_MenuIniW(float vanilla)
 {
-    return Layout() && g.menuIniW ? (float)g.menuIniW : vanilla;
+    if (!Layout())
+        return vanilla;
+    if (g.cfg.eventW)
+        return (float)g.cfg.eventW;
+    return g.menuIniW ? (float)g.menuIniW : vanilla;
 }
 
 float Mod_MenuIniH(float vanilla)
 {
-    return Layout() && g.menuIniH ? (float)g.menuIniH : vanilla;
+    if (!Layout())
+        return vanilla;
+    if (g.cfg.eventH)
+        return (float)g.cfg.eventH;
+    return g.menuIniH ? (float)g.menuIniH : vanilla;
 }
 
 unsigned Mod_UiTexFlags(unsigned flags)

@@ -169,6 +169,7 @@ static const DisplayKey s_keys[kDisplayKeys] = {
     MOD_KEY("UIScaleMode", "Stretch", "Stretch"),
     MOD_KEY("UILayoutSize", "1920,1080", "1024,768"),
     MOD_KEY("LoadingLayoutSize", "1024,768", "1024,768"),
+    MOD_KEY("EventCameraLayoutSize", "1024,768", "Auto"),
     MOD_KEY("UIFilter", "Linear", "Linear"),
     MOD_KEY("FOVMode", "Vanilla", "Vanilla"),
     MOD_KEY("AntiAliasing", "4", "0"),
@@ -228,6 +229,20 @@ static bool Apply(DisplayConfig& c, int k, const char* s, bool& clamped)
         }
         return true;
     }
+    case kKeyEventCameraLayoutSize:
+        // the size the event camera window's rectangle is authored for (sh3.exe divides the view item's
+        // position by it); Auto: the size the loaded menu file is named for (1.4b: CGame's resolution)
+        if (s && WordIs(s, "Auto")) {
+            c.eventW = 0;
+            c.eventH = 0;
+            return true;
+        }
+        if (!ParseSize(s, w, h))
+            return false;
+        c.eventW = ClampInt(w, kMinWidth, kMaxWidth);
+        c.eventH = ClampInt(h, kMinHeight, kMaxHeight);
+        clamped = c.eventW != w || c.eventH != h;
+        return true;
     case kKeyUIFilter:
         v = ParseUiFilter(s, ok);
         if (ok)

@@ -94,6 +94,7 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 | `UIScaleMode` | `Stretch`, `Fit`, `Native` | Stretch | Stretch |
 | `UILayoutSize` | `W,H` | 1920,1080 | 1024,768 |
 | `LoadingLayoutSize` | `W,H` | 1024,768 | 1024,768 |
+| `EventCameraLayoutSize` | `W,H` / `Auto` | 1024,768 | Auto |
 | `UIFilter` | `Linear`, `Point` | Linear | Linear |
 | `FOVMode` | `Vanilla`, `HorPlus` | Vanilla | Vanilla |
 | `AntiAliasing` | 0 or 2..16 MSAA samples (needs our Kernel.dll) | 4 | 0 |
@@ -136,7 +137,7 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 | `menucontrols.cpp` (4 sites), `game/font.cpp` `CFontBase::LoadFont` | `MOD_UI_TEXFLAGS` | bilinear filtering of the scaled UI (below) |
 | `UnitPicker.cpp` (2) | `MOD_CAM_PICK` | `sCamera::Pick` gets screen pixels (L -> S), with the engine's own mapping and (Hor+) the rendered projection |
 | `Menu/PageLoading.cpp` | `MOD_UI_FORCE`, `MOD_UI_RELEASE`, `MOD_LOAD_W/H`, `MOD_LOAD_PATH_H` | the loading pages' own cameras in the **loading-screen mapping** (`LoadingLayoutSize`, same scale mode); the full-screen pictures and the end-zone flip at the loading layout size; the route flipped with the UI layout height (below) (replaces the wrapper's loading-screen projection hack); a loading page is created for every mission load, so its destructor frees its camera's loading-mapping slot (`MOD_UI_RELEASE`; before 2026-11-26 the four slots filled up and later loading screens got the menu mapping) |
-| `SH3/Pages/PageEventCamera.cpp` | `MOD_MENUINI_W/H` | the event camera window's rectangle is divided by the loaded menu file's nominal size (`menu_1024_768.ini`: 1024 x 768), as in 1.4b where CGame's size was that resolution; GWX authored its event view for that divisor under its wrapper (with the layout size as divisor the 3D view filled only the lower-left part of GWX's frame, 2026-11-26) |
+| `SH3/Pages/PageEventCamera.cpp` | `MOD_MENUINI_W/H` | the event camera window's rectangle is divided by `EventCameraLayoutSize` (`Auto`: the loaded menu file's nominal size, `menu_1024_768.ini`: 1024 x 768), as in 1.4b where CGame's size was that resolution; GWX authored its event view for that divisor under its wrapper (with the layout size as divisor the 3D view filled only the lower-left part of GWX's frame, 2026-11-26) |
 | page literals | `MOD_LW/LH` | PageBackground (mask), PageCareer, PageCareerMain (backgrounds), PageBarracks (two rectangles), PageNavigationMap (the strip), the title of PageFore, PageMain, PageSelMission, PageSetPlayerName, PageSettings, PageSettingsMenu, PageCareerNew and `SHOW_GAME_TITLE` (PageVideosettings): 1024 / 768 -> Lw / Lh |
 | `PageDeckgun.cpp` | `MOD_UI_SPAN_X/Y` | the centre cross and range scale from L |
 | `PageGuiEventCamera.cpp`, `PageLayout.cpp` (pause shade), `PageInterior.cpp` (2 render targets) | `MOD_UI_NATIVE` / `MOD_UI_REAPPLY` | drawn with the engine's own mapping (the letterbox of the real screen, the full-screen shade, the 1024 x 1024 station screens), then the UI mapping again |

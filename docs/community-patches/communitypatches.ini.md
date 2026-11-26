@@ -329,6 +329,7 @@ own `FullScreen` key). File present: a missing key takes the GWX value. User gui
 | UIScaleMode | Stretch, Fit, Native | Stretch | Stretch |
 | UILayoutSize | W,H | 1920,1080 | 1024,768 |
 | LoadingLayoutSize | W,H | 1024,768 | 1024,768 |
+| EventCameraLayoutSize | W,H or Auto | 1024,768 | Auto |
 | UIFilter | Linear, Point (only when the UI is scaled) | Linear | Linear |
 | FOVMode | Vanilla, HorPlus (never on reticle views) | Vanilla | Vanilla |
 | AntiAliasing | int MSAA samples, 0 = off, 2..16 (needs our Kernel.dll; else off, logged) | 4 | 0 |

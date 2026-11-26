@@ -24,6 +24,8 @@ namespace mod
         int scaleMode;              // ScaleMode
         int layoutW, layoutH;       // UILayoutSize: what the menu ini is laid out for
         int loadingW, loadingH;     // LoadingLayoutSize: what the loading screens are laid out for
+        int eventW, eventH;         // EventCameraLayoutSize: the event camera window's divisor (0 = Auto: the
+                                    //   size the loaded menu_<W>_<H>.ini is named for)
         int uiFilter;               // UiFilter (only when the UI is scaled)
         int fovMode;                // FovMode
         int antiAliasing;           // MSAA samples: 0 = off, 2..16 (needs our Kernel.dll: SetMultiSampling)
@@ -35,7 +37,7 @@ namespace mod
     // read by the shipped-ini check script.
     struct DisplayKey { const char* key; const char* gwx; const char* vanilla; };
     enum { kKeyWidth, kKeyHeight, kKeyWindowMode, kKeyRefreshRate, kKeyUIScaleMode, kKeyUILayoutSize,
-           kKeyLoadingLayoutSize, kKeyUIFilter, kKeyFOVMode, kKeyAntiAliasing, kDisplayKeys };
+           kKeyLoadingLayoutSize, kKeyEventCameraLayoutSize, kKeyUIFilter, kKeyFOVMode, kKeyAntiAliasing, kDisplayKeys };
     const DisplayKey& DisplayKeyAt(int i);
     extern const char kDisplaySection[];    // "Display"
 
