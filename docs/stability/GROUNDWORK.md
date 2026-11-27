@@ -400,6 +400,10 @@ Stage-2 recommendation: keep reading record 1 for compatibility, but write our o
 dedicated section (e.g. `[COMMUNITY_PATCHES]` in the crew file) and add a check that warns when record 1 has a
 name or a compartment while H.sie state is non-zero.
 
+**Planned (user decision, 2026-11-26), after the stage-2 bug fixes:** a new opt-in communitypatches.ini option
+that saves H.sie's and Stiebler's persistent data to its own separate area instead of crew record 1, if the user
+wishes. The default stays the record-1 layout (GWX compatibility). See BUG_AUDIT.md, "Community-patch related".
+
 ---
 
 ## 3. Known crash and corruption reports

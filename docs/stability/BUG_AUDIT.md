@@ -65,6 +65,8 @@ Bugs in the H.sie / Stiebler patch code we reproduce, or original bugs whose dam
 | [KRN-61](#krn-61) | [Stiebler] | wrong behaviour | Smoke/Fido speech substitution assumes a one-digit voice prefix |
 | [KRN-62](#krn-62) | [HSie] / [Stiebler] | corruption (read) / wrong behaviour | fixed-length compares on strings that may be shorter |
 
+**Planned after the stage-2 bug fixes (user decision, 2026-11-26):** a new opt-in option that stores H.sie's and Stiebler's persistent career state in its own separate area instead of crew record 1 (GROUNDWORK.md 2.5). Off by default, so careers stay compatible with GWX's own exe; on, it removes the whole record-1 class of hazards (SH3A-24 and the record movers in GROUNDWORK 2.5). The record-1 fixes above are still needed for the default layout.
+
 Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather overwrite, original; Stiebler's FoggyStormsWeather and H.sie's BadWeatherFix / RandomFirstWeatherPeriod were tuned on top of it), [SH3A-12](#sh3a-12) (bad qualification values; H.sie record-1 data is one possible source). Already handled in our patch code: GROUNDWORK.md section 4, community-patch table.
 
 ## Category A: fixes without gameplay effect
