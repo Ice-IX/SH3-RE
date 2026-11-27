@@ -144,7 +144,7 @@ listed; keys marked (extra) expose a constant the patch hard-codes (not an optio
 | key | type | GWX | vanilla | notes |
 |---|---|---|---|---|
 | Enabled | bool | 1 | 0 | master switch |
-| SkipActs | list | hsie.act | (empty) | StartupOnly; plugin names CActLoader skips |
+| SkipActs | list | hsie.act | (empty) | StartupOnly; plugin names CActLoader skips. Never Multiplayer.act: the game needs it (single-player saves and loads too) and crashes at mission start without it (BUG_AUDIT SH3A-15, left unfixed: only reachable this way) |
 | ReloadOnMissionLoad | bool | 0 | 0 | re-read the gameplay sections at each LoadScene (Q3) |
 | LogFile | string | (empty) | (empty) | optional log of parse errors / clamps |
 

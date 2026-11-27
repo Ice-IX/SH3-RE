@@ -896,6 +896,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Game.cpp:1385-1392, `CGame::Action` (SH3 0x004040f0); also Pages/NetSettings.cpp:89/95 (`CNetListener` ctor/dtor 0x409970 / 0x4099e0), :270-271 (`StartNetGame` 0x40a480)
 - Origin: original
 - Category: A
+- Decision (user, 2026-11-27): left as is. Only reachable by listing Multiplayer.act in [General] SkipActs (or deleting the file); communitypatches.ini warns against it.
 - Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-15)
 - Kind: crash
 - Confidence: E
