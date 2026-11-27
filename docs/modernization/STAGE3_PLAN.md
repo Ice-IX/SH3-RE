@@ -1,0 +1,93 @@
+# Stage 3 plan: the VS2022 toolchain, x86 then x86_64
+
+Written 2026-11-27, before any stage-3 work. Nothing here is started; it records what was agreed so that
+stage 3 begins from a plan rather than from memory.
+
+## The roadmap this belongs to
+
+1. All DLLs and plugins from source (done: tag `v1.3`, branch `SH3-Premodernization-Precrashfix`).
+2. Stability: the original game's crashes, hangs, corruption and leaks, and the switchable gameplay fixes
+   (branch `SH3-Premodernization`, docs/stability/).
+3. **The toolchain moves to Visual Studio 2022**: first a pure x86 port with unchanged behaviour, then
+   x86_64 builds alongside x86 (this document).
+4. A new renderer (DX11 first, possibly Vulkan later) on the modern toolchain.
+
+## Decisions
+
+- **Branch off, not a rebuild from scratch.** `SH3-Modernization` is created from the tip of
+  `SH3-Premodernization` when stage 2 is finished. The reconstructed sources, their `// FUNCTION:` addresses,
+  the BUG_AUDIT ids and the history are what stage-3 debugging relies on ("this differs from the original at
+  0x...."); a clean branch would cut those links and re-copy the same files.
+- **The end of stage 2 is tagged** (proposed `v2.0`) and `SH3-Premodernization` stays as the behaviour reference
+  that stage 3 is compared against.
+- **"Clean" means a cleanup pass on the new branch** (3b below), in its own commits, separate from the port and
+  from any behaviour change.
+- **x64 saves must stay loadable by x86 builds, and x86 saves by x64 builds** (user decision 2026-11-27). The
+  save files of every build, x86 or x64, have the same bytes. Consequences in 3c.
+
+## 3a: x86 on VS2022, behaviour identical to v2.0
+
+- New project/build files for VS2022 (v143 toolset), x86 only; the VC7.1 build of `SH3-Premodernization` stays
+  untouched.
+- `/arch:IA32` (x87 floating point, as VC7.1): keeps the simulation's floating-point results, which multiplayer
+  and the save replay depend on (a load replays the message log; the simulation must come out the same).
+- Keep D3D9, keep the inline `__asm` (x86 VS2022 still accepts it).
+- **All 27 modules and sh3.exe switch runtime together**: MSVCR71/MSVCP71 to the current CRT/STL. The plugins
+  pass STL objects and `new`/`delete` across module boundaries, so old and new modules cannot be mixed. All 27
+  are ours, so this is one switch, not a compatibility problem.
+- Expect and fix: code VC7.1 accepted that VS2022 rejects (two-phase name lookup, `for`-scope, implicit `int`,
+  string-literal constness, `throw()` specs, STL extensions, `<iostream.h>`-era headers); warnings at /W3.
+- **Proof of equal behaviour**: the native test suites; save/load comparisons (the same save loaded in v2.0 and
+  in the 3a build gives the same state after N seconds); deterministic replay of recorded sessions (`.rep`)
+  compared message by message; the communitypatches.ini options and the `[Stability]` switches unchanged.
+
+## 3b: cleanup
+
+Remove what exists only to make VC7.1 reproduce the original bytes. None of it has a purpose under VS2022:
+
+- emission-order devices: the `FITTED` spellings that exist for code placement, the `PV_Late()` /
+  `RM_Late2()`-style empty inlines, the naked `FittedIcfNode` nop functions, the PCH-placement arrangements of
+  the StdAfx files (docs/FITTED_AND_UNMATCHED.md lists them);
+- linker devices: `/FORCE:MULTIPLE` for CrewAI's inline copies, the alias fillers, the recipe import libraries;
+- tools of the byte-identical line: `build_cp.py`, `build_sh3exe.py`, `stabcc.py`, the relink tests, the
+  match/layout tooling of `re/` (moved to an archive folder rather than deleted: the reconstruction can be
+  repeated from `v1.3`).
+
+Each kind of removal is its own commit; the 3a comparisons are rerun after the cleanup.
+
+## 3c: x86_64
+
+- **Inline asm** has no x64 form: the x87 rounding helpers (`fld`/`fistp`), the naked functions and the
+  community-patch caves get C++ or intrinsic versions with the same rounding (round-to-nearest-even of
+  `fistp`, not C's truncation).
+- **Floating point**: x64 uses SSE2. Results can differ from x87 in the last bits. Accepted for x64, but:
+  multiplayer and replays between an x86 and an x64 build may then diverge; whether x86 builds also move to
+  SSE2 (one float model for both) is to be decided when 3c starts.
+- **Saves stay identical between x86 and x64** (the decision above):
+  - every struct that is written to or read from a save, a career file or a data file gets explicit fixed-size
+    fields (`int32_t`, `uint32_t`, no `long`, `size_t`, `bool` or enum of unspecified size, no pointers) and an
+    explicit packing, with a size/offset assertion per field that both builds check;
+  - pointer fields of serialised structs (where a struct with a pointer member is written whole, the pointer's
+    32 bits end up in the file today) are written as 32-bit ids or offsets, never as the pointer;
+  - the message stream (MessageNet: the `.sav` / `.isf` / `.rep` content is the serialised messages) writes
+    each field with an explicit width; any message that serialises a raw struct is converted the same way;
+  - H.sie's crew-record-1 layout and the other community-patch save data keep their byte layout;
+  - a test loads the same save set in the x86 and the x64 build and compares the loaded state, and a save made
+    by each build is loaded by the other.
+  The places found during stages 1 and 2 are listed in the stage-2 docs (fixed-offset views, raw struct I/O in
+  saves and data files, pointer fields in serialised structs, inline asm, the 32-bit D3DX9 static library);
+  stage 3c starts with an audit that completes that list.
+- **Interfaces between modules**: `CPLiveState` and `CPPluginOptions` (CommunityPatches/CPInterface.h, fixed
+  offsets), the `ENG_ASSERT_SIZE` layouts, the exe exports. They hold pointers, so their layout differs per
+  architecture by necessity. That is allowed because no x86 module ever talks to an x64 one, but each is
+  asserted per architecture.
+- **Third-party code**: the D3DX9 static library (an x64 D3DX9 exists; check behaviour), the Sound.act
+  third-party archives, the ubi.com GameService networking. Each needs a 64-bit replacement or rebuild;
+  checked first, before the port work, so a missing one is known early.
+- x86 builds continue to be built and tested alongside x64 from 3c on.
+
+## Not in stage 3
+
+- The new renderer (stage 4). Stage 3 keeps D3D9 for both architectures.
+- New features. Stage-3 changes are toolchain, cleanup and portability only; behaviour changes go through
+  the stage-2 rules (a switch, documented) on whichever branch is current.
