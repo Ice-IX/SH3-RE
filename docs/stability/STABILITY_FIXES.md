@@ -16,6 +16,7 @@ This is the work plan for the fixes. Entries are grouped by the class of their c
 | 2026-11-27 | Parallel round: seven module agents (P1-P7) and a cross-module pass (PX) applied the rest of the fixable list; per-entry status in [FIX_STATUS.md](FIX_STATUS.md) (405 fixed, some partly; 29 not fixed with reasons; 2 moved to B). Integration found and fixed three exe-link effects in build_cp.py (an ICF fold keeping an unordered copy; a function-local static renamed by the added blocks; associative data) and two rules (no new import references from an exe TU: Stability.cpp StabFileSize / StabFileExists; no large static data in a DLL); stabcc.py checks per TU | vanilla sh3.exe byte-identical; -Native: no reference symbol moved, import table identical, Kernel + 26 DLLs check PASS; native tests pass |
 | 2026-11-27 | Native only, relaxed rules ([WRITING_FIXES.md](WRITING_FIXES.md)); save-compatibility review ([SAVE_COMPAT_REVIEW.md](SAVE_COMPAT_REVIEW.md)) and its fixes (H.sie record 1 kept, long paths, MP-04 order); phantom saves (StabCleanSaveLeftovers); round 2 (R1-R4) fixed 23 of the 29 entries the first round left, the rest below | sh3.exe links (5 new imports, listed), Kernel + 26 DLLs check PASS; re/tests and every native suite pass; not yet run in the game |
 | 2026-11-27 | Category B round (B1-B6): 97 [Stability] switches and 2 [Stiebler] options, the user's defaults ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md)); SIM-15 and MIS-70 not applied; the category A parts of SH3A-47, SIM-207, MIS-63, COL-96, K-Controllers and GD-20 fixed without a switch | sh3.exe links (exports + SH3_StabilitySwitch), Kernel + 26 DLLs check PASS; re/tests and the native suites pass (game/gameinfo and game/Sea fail to link since v1.0); not yet run in the game |
+| 2026-11-27 | UI-12 round 3: the remaining 66 sprintf sites that take a localised menu string as the format (SH3/Pages, mostly PageBarracks and PageUboat) checked with the new StabFmtCut (sh3commands/StabFmt.h: plain text for a NULL or mismatched format, a cut instead of an overflow); the RadioReports 0x103b conversion corrected (a %s grid name) | the kinds of every literal-id site checked against the stock en/de/fr strings (all accepted, so stock output is unchanged); sh3commands native tests (StabFmtCut cases) pass; sh3.exe links |
 
 
 ## Not applied after both rounds (2026-11-27)
@@ -32,9 +33,12 @@ MP-20 and MP-13 are implemented since, each behind its own switch, default off (
 | [COL-95](#col-95) | all searchlights light the water with the first one's falloff | visible with GWX: moved to category B ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-95)) | cosmetic |
 | [GC-14](#gc-14) | ShipWakeRender render state after a failed vertex program | not a bug: both paths behave the same, as in the original | none |
 
-Also not done: the console page's leaked GameConsole instance (SH3A-37 c, the plugin is not in the tree),
-the remaining ~150 sprintf sites that take a localised format outside the UI-12 entry (sh3commands/StabFmt.h covers
-them). Done (2026-11-27): the GWX-compatibility leftovers in CommunityPatches (GwxCompat::Fill and the 0x63c000
+Unreachable: the console page's leaked GameConsole instance (SH3A-37 c): no shipped module provides the
+"GameConsole" runtime class (sh3.exe and StateMachineCtl.act only create it; a developer plugin never released), so
+the console page returns without opening.
+
+Done (2026-11-27): the sprintf sites that take a localised format outside the UI-12 entry (UI-12 round 3: 66 sites,
+see FIX_STATUS.md), and the GWX-compatibility leftovers in CommunityPatches (GwxCompat::Fill and the 0x63c000
 block, the `sh3simBase + 0x45998` fallback, CPGwxSceneAction.cpp, Kernel's collision layout device) are removed;
 the live state is `CPLiveState` / `CP_SHARED` (CPShared.h); the compat code is on tag v1.3. Per-entry status:
 [FIX_STATUS.md](FIX_STATUS.md).

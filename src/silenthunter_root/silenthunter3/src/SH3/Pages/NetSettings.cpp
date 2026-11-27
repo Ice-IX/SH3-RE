@@ -13,6 +13,7 @@
 #include "NetSettings.h"
 #include "NetSettings_ext.h"
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // FITTED: a non-static inline (a `static inline` leaves an 11-byte local COMDAT in the object span).
 inline CNetSettings& NetCfg()
 {
@@ -20,6 +21,7 @@ inline CNetSettings& NetCfg()
 }
 
 static char s_text[128];        // 0x547000  GetNetErrorText's buffer for the formatted messages
+static char s_textFix[0x400];   // UI-12: the fixed path's buffer (the German 0xcba is 151 characters before the name)
 
 // CNetText::Serialize 0x4093c0 and CNetSettings::Serialize 0x409590 are in-class virtuals
 // (NetSettings.h): Game.cpp emits their vftables, so Game.obj emits them with their CNetStream
@@ -188,6 +190,7 @@ char* GetNetErrorText(int code)
         case 10: id = 0xc12; break;
         case 11: {
             char* fmt = g_MenuStrings.GetString(0xc04);
+            STAB_RETV(true, StabFmtCut(s_textFix, sizeof(s_textFix), fmt, "sd", StabSLen(NetCfg().m_lanName), NetCfg().m_lanName, 3))   // UI-12
             sprintf(s_text, fmt, NetCfg().m_lanName, 3);
             return s_text;
         }
@@ -231,6 +234,10 @@ char* GetNetErrorText(int code)
         case 512: id = 0xcc6; break;
         case 5003: id = 0xccc; break;
         case 5002:
+            if (StabOn()) {   // UI-12
+                char* n_ = GetNetGame(NULL) ? GetNetGame(NULL)->GetLocalPlayer()->GetName() : (char*)"";
+                return StabFmtCut(s_textFix, sizeof(s_textFix), g_MenuStrings.GetString(0xcba), "s", StabSLen(n_), n_);
+            }
             sprintf(s_text, g_MenuStrings.GetString(0xcba),
                     GetNetGame(NULL) ? GetNetGame(NULL)->GetLocalPlayer()->GetName() : "");
             return s_text;
@@ -241,6 +248,7 @@ char* GetNetErrorText(int code)
         case 5006: id = 0xccf; break;
         case 5007: id = 0xcd0; break;
         case 5008:
+            STAB_RETV(true, StabFmtCut(s_textFix, sizeof(s_textFix), g_MenuStrings.GetString(0xc06), "d", 0, 8))   // UI-12
             sprintf(s_text, g_MenuStrings.GetString(0xc06), 8);
             return s_text;
         case 5009: id = 0xc05; break;

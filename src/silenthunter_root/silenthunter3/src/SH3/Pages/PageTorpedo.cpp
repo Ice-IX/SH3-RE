@@ -15,6 +15,7 @@
 #include "PageTorpedo_ext.h"
 #include <stdio.h>
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 STAB_SWITCH(AftReloadDragSlot, 1)       // GA-03
 STAB_SWITCH(DamagedRoomTubeIcons, 1)    // GA-04
 STAB_SWITCH(ExtraReservesCaption, 1)    // SH3B-37
@@ -872,7 +873,7 @@ void CPageTorpedo::FormatReloadTime(float t, float scale, int type, int slot)
     }
     char buf[256];
     char* fmt = g_MenuStrings.GetString(0x94);
-    sprintf(buf, fmt, g_MenuStrings.GetString(type + 0x27c));
+    STAB_DO(char* s_ = g_MenuStrings.GetString(type + 0x27c); StabFmtCut(buf, sizeof(buf), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(buf, fmt, g_MenuStrings.GetString(type + 0x27c)))   // UI-12
     STAB_DO(char t[0x200]; sprintf(t, "%s %s", g_MenuStrings.GetString(0x224), buf); StabCopy(m_370[slot], t, sizeof(m_370[0]))) STAB_ORIG(sprintf(m_370[slot], "%s %s", g_MenuStrings.GetString(0x224), buf))   // GA-05: the "no crew" text cut to its 50-byte row
 }
 
@@ -884,7 +885,7 @@ void CPageTorpedo::SetSlotText(MenuStatBmpArray* item, int slot, int textId, int
                                bool hasTorp, CTorpSlotInfo* info)
 {
     char buf[256];
-    sprintf(buf, g_MenuStrings.GetString(textId), m_370[slot]);
+    STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(textId), "s", StabSLen(m_370[slot]), m_370[slot])) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(textId), m_370[slot]))   // UI-12
     STAB_DO(StabCopy(m_370[slot], buf, sizeof(m_370[0]))) STAB_ORIG(strcpy(m_370[slot], buf))   // GA-05
     if (item->m_barFill == 0.0f)
         strcpy(m_370[slot], g_MenuStrings.GetString(9));

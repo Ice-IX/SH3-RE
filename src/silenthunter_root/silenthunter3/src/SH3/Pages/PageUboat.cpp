@@ -21,6 +21,7 @@
 #define CP_TYCHO_STRING_ID(field, vanilla)  vanilla
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 STAB_SWITCH(TowerListHighlight, 1)      // SH3B-27
 STAB_SWITCH(TowerDefaultGuns, 1)        // SH3B-28
 STAB_SWITCH(FlakPairRenownCheck, 1)     // SH3B-29
@@ -1198,7 +1199,7 @@ void CPageUboat::ShowEquipInfo(int group, int i)
         m_c04->m_state = 1;
         m_a78->m_state = 1;
         char* fmt = g_MenuStrings.GetString(0x777);
-        sprintf(m_aac, fmt, GIU()->m_special[i].m_renown[group]);
+        STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_special[i].m_renown[group])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_special[i].m_renown[group]))   // UI-12
         m_a78->SetText(m_aac);
         return;
     }
@@ -1225,7 +1226,7 @@ void CPageUboat::ShowTorpedo(int type)
     m_c04->m_state = 1;
     m_c04->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    sprintf(m_aac, fmt, UCareer()->m_torpInfo[type].m_0);
+    STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)UCareer()->m_torpInfo[type].m_0)) STAB_ORIG(sprintf(m_aac, fmt, UCareer()->m_torpInfo[type].m_0))   // UI-12
     m_a78->SetText(m_aac);
     m_a78->m_state = 1;
 }
@@ -1549,7 +1550,7 @@ void CPageUboat::SetCampaign(int campaign, int version)
     m_c04->SetText(g_MenuStrings.GetString(i + 0x352));
     m_c04->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    STAB_DO(if (i < 12) sprintf(m_aac, fmt, g_subAmmoCfg[i].m_renown[StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, StabClamp(g_subAmmoCfg[i].m_nbYears, 1, 10) - 1)]); else m_aac[0] = 0) STAB_ORIG(sprintf(m_aac, fmt, g_subAmmoCfg[i].m_renown[g_startYear - g_subAmmoCfg[i].m_year[0]]))   // SH3B-26
+    STAB_DO(if (i < 12) StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)g_subAmmoCfg[i].m_renown[StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, StabClamp(g_subAmmoCfg[i].m_nbYears, 1, 10) - 1)]); else m_aac[0] = 0) STAB_ORIG(sprintf(m_aac, fmt, g_subAmmoCfg[i].m_renown[g_startYear - g_subAmmoCfg[i].m_year[0]]))   // SH3B-26, UI-12
     m_a78->SetText(m_aac);
 }
 
@@ -1591,7 +1592,7 @@ void CPageUboat::ShowBoatType(int campaign, int version, int type)
     m_c04->SetText(g_MenuStrings.GetString(type + 0x361));
     m_c04->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    sprintf(m_aac, fmt, UCareer()->m_boatDefs[type].m_cost);
+    STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)UCareer()->m_boatDefs[type].m_cost)) STAB_ORIG(sprintf(m_aac, fmt, UCareer()->m_boatDefs[type].m_cost))   // UI-12
     m_a78->SetText(m_aac);
 }
 
@@ -1646,7 +1647,7 @@ void CPageUboat::ShowEquipCfg(int campaign, int g, int k)
         else {
             m_c04->SetText(g_MenuStrings.GetString(cur + 0x12c));
             char* fmt = g_MenuStrings.GetString(0x777);
-            sprintf(m_aac, fmt, GIU()->m_equipCfg[g].m_renown[GIU()->m_upgrades[g] - GIU()->m_equipCfg[g].m_nameIdx[0]]);
+            STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_equipCfg[g].m_renown[GIU()->m_upgrades[g] - GIU()->m_equipCfg[g].m_nameIdx[0]])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_equipCfg[g].m_renown[GIU()->m_upgrades[g] - GIU()->m_equipCfg[g].m_nameIdx[0]]))   // UI-12
             m_a78->SetText(m_aac);
             m_a78->m_state = 1;
         }
@@ -1778,7 +1779,7 @@ void CPageUboat::ShowGun(int type)
     m_c04->SetText(g_MenuStrings.GetString(type + 0x370));
     m_c04->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    sprintf(m_aac, fmt, UCareer()->m_gunInfo[type].m_0);
+    STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)UCareer()->m_gunInfo[type].m_0)) STAB_ORIG(sprintf(m_aac, fmt, UCareer()->m_gunInfo[type].m_0))   // UI-12
     m_a78->SetText(m_aac);
 }
 
@@ -2134,7 +2135,7 @@ void CPageUboat::ResetAlpha()
     LoadEquipCfg();
     char* s = g_MenuStrings.GetString(0x77f);
     char* fmt = g_MenuStrings.GetString(0x50);
-    sprintf(m_9fc, fmt, (char*)UCareer() + 0x236341, s, (char*)UCareer() + 0x23632e);
+    STAB_DO(char* a_ = (char*)UCareer() + 0x236341; char* c_ = (char*)UCareer() + 0x23632e; StabFmtCut(m_9fc, sizeof(m_9fc), fmt, "sss", StabSLen(a_, s, c_), a_, s, c_)) STAB_ORIG(sprintf(m_9fc, fmt, (char*)UCareer() + 0x236341, s, (char*)UCareer() + 0x23632e))   // UI-12
     m_list2->m_158 = true;
     m_list->m_158 = true;
     (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
@@ -2160,7 +2161,7 @@ void CPageUboat::Action(float dt)
                 s0f, g_MenuStrings.GetString(flot));
         char* s = g_MenuStrings.GetString(0x77f);
         char* fmt = g_MenuStrings.GetString(0x50);
-        sprintf(m_9fc, fmt, (char*)UCareer() + 0x236341, s, (char*)UCareer() + 0x23632e);
+        STAB_DO(char* a_ = (char*)UCareer() + 0x236341; char* c_ = (char*)UCareer() + 0x23632e; StabFmtCut(m_9fc, sizeof(m_9fc), fmt, "sss", StabSLen(a_, s, c_), a_, s, c_)) STAB_ORIG(sprintf(m_9fc, fmt, (char*)UCareer() + 0x236341, s, (char*)UCareer() + 0x23632e))   // UI-12
         int m = g_startMonth + 0x2b2;
         char* month = g_MenuStrings.GetString(m);
         sprintf(m_c1c, "%s %d, %d", month, g_startDay, g_startYear);
@@ -2819,7 +2820,7 @@ inline void CPageUboat::ShowCampaign(int campaign, int version)
     m_c04->SetText(g_MenuStrings.GetString(n + 0x352));
     m_c04->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    sprintf(m_aac, fmt, g_subAmmoCfg[n].m_renown[g_startYear - g_subAmmoCfg[n].m_year[0]]);
+    STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)g_subAmmoCfg[n].m_renown[g_startYear - g_subAmmoCfg[n].m_year[0]])) STAB_ORIG(sprintf(m_aac, fmt, g_subAmmoCfg[n].m_renown[g_startYear - g_subAmmoCfg[n].m_year[0]]))   // UI-12
     m_a78->SetText(m_aac);
 }
 
@@ -3402,7 +3403,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                         if (e) {
                             m_c04->SetText(MenuString(e->m_type + 300));
                             char* fmt = g_MenuStrings.GetString(0x777);
-                            sprintf(m_aac, fmt, GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_renown[e->m_type - GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_nameIdx[0]]);
+                            STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_renown[e->m_type - GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_nameIdx[0]])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_renown[e->m_type - GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_nameIdx[0]]))   // UI-12
                             m_a78->SetText(m_aac);
                             m_a78->m_state = 1;
                         }

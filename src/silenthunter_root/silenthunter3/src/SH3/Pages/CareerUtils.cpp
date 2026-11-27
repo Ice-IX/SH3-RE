@@ -22,6 +22,7 @@
 #define CP_CAREER_NULL_GRID(baseName)
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #line 18
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew data are one object, g_CrewData (../GameShared.h)
@@ -1064,6 +1065,15 @@ void UpdateCareerStatus()
             heading = *(float*)&GIC()->m_careers[career][cur].m_180;
         int loc = GIC()->m_patrols[career][cur].m_endLocation;
         char* fmt = g_MenuStrings.GetString(0x2e);
+        if (StabOn()) {   // UI-12: a checked format, cut to m_desc[0x200]
+            char* boat_ = g_BoatNames[g_CampaignMode][g_subVersion] + 6;
+            char* loc_ = g_MenuStrings.GetString(loc);
+            unsigned int sl_ = StabSLen(boat_, pos, GIC()->m_baseName, port);
+            if (StabSLen(loc_) > sl_)
+                sl_ = StabSLen(loc_);
+            StabFmtCut(GIC()->m_patrols[career][cur].m_desc, sizeof(GIC()->m_patrols[career][cur].m_desc), fmt, "ssfsss", sl_,
+                       boat_, pos, (double)heading, GIC()->m_baseName, port, loc_);
+        } else
         sprintf(GIC()->m_patrols[career][cur].m_desc, fmt, g_BoatNames[g_CampaignMode][g_subVersion] + 6, pos,
                 (double)heading, GIC()->m_baseName, port, g_MenuStrings.GetString(loc));
     }
@@ -1280,7 +1290,7 @@ void UpdateCareerDate()
                     GIC()->m_flotSel = i;
                     flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
                     char* fmt = g_MenuStrings.GetString(0x39);
-                    sprintf(msg, fmt, g_MenuStrings.GetString(flot + 0x386));
+                    STAB_DO(char* s_ = g_MenuStrings.GetString(flot + 0x386); StabFmtCut(msg, sizeof(msg), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(msg, fmt, g_MenuStrings.GetString(flot + 0x386)))   // UI-12
                     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                         g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
                                                           msg, 0, NULL, NULL);
@@ -1299,7 +1309,7 @@ void UpdateCareerDate()
             GIC()->m_1d9e48 != GIC()->m_flotillas[flot].m_base[i] - 750) {
             int base = GIC()->m_flotillas[flot].m_base[i];
             char* fmt = g_MenuStrings.GetString(0x2d);
-            sprintf(text, fmt, g_MenuStrings.GetString(base));
+            STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                 g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
                                                   text, 0, NULL, NULL);
@@ -1326,7 +1336,7 @@ void UpdateFlotillaBase()
             char text[100];
             int base = GIC()->m_flotillas[flot].m_base[i];
             char* fmt = g_MenuStrings.GetString(0x2d);
-            sprintf(text, fmt, g_MenuStrings.GetString(base));
+            STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                 g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
                                                   text, 0, NULL, NULL);
@@ -1353,7 +1363,7 @@ void UpdateFlotillaBase(int career, int patrol)
             char text[100];
             int base = GIC()->m_flotillas[flot].m_base[i];
             char* fmt = g_MenuStrings.GetString(0x2d);
-            sprintf(text, fmt, g_MenuStrings.GetString(base));
+            STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
                 g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
                                                   text, 0, NULL, NULL);

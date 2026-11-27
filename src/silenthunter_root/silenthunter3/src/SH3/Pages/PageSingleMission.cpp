@@ -13,6 +13,7 @@
 #include "CareerUtils.h"
 #include "../../SimData/SimData.h"
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #line 16
 extern char g_LastMission[];            // 0x5fce08  path of the last mission file
 extern int g_startYear, g_gameMode;     // 0x5f5fb4, 0x5fd914 (PagesE_ext.h has no declaration)
@@ -230,7 +231,7 @@ void CPageSingleMission::ResetAlpha()
     m_folders->m_state = 1;
     m_units->m_state = 1;
     char* fmt = g_MenuStrings.GetString(0x7b1);
-    sprintf(m_realismText, fmt, GetGameplaySettings()->GetCurrentRealismPercentage());
+    STAB_DO(StabFmtCut(m_realismText, sizeof(m_realismText), fmt, "d", 0, GetGameplaySettings()->GetCurrentRealismPercentage())) STAB_ORIG(sprintf(m_realismText, fmt, GetGameplaySettings()->GetCurrentRealismPercentage()))   // UI-12
     (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;
     m_desc[0] = 0;
     s_bFirst = false;

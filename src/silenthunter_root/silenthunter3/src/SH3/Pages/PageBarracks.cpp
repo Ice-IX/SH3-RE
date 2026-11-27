@@ -39,6 +39,7 @@ bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x54
 #define MOD_LH(v)                           v
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 26: no line moves)
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // Category B switches of this page (docs/stability/GAMEPLAY_FIXES.md)
 STAB_SWITCH(FixPromotionMarks, 1)            // SH3A-25
 STAB_SWITCH(FixDamageControlCasualties, 0)   // SH3A-39
@@ -3177,7 +3178,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
                     && cat == 3 && PB_AT(bool, 0x370b)) {
                     PB_AT(bool, 0x370b) = false;
                     char* fmt = MenuStr(0x2cc);
-                    sprintf(m_35dc, fmt, MenuStr(0x27f));
+                    STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(0x27f)), MenuStr(0x27f))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(0x27f)))   // UI-12
                     CareerB()->PostLogMessage(m_35dc, 0, (CGameSimView*)g_pGame->m_sim, 1, false, 0);
                 }
                 if (CareerUnitB()
@@ -3185,7 +3186,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
                     && cat == 4 && PB_AT(bool, 0x370a)) {
                     PB_AT(bool, 0x370a) = false;
                     char* fmt = MenuStr(0x2cc);
-                    sprintf(m_35dc, fmt, MenuStr(0x280));
+                    STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(0x280)), MenuStr(0x280))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(0x280)))   // UI-12
                     CareerB()->PostLogMessage(m_35dc, 0, (CGameSimView*)g_pGame->m_sim, 0, false, 0);
                 }
             }
@@ -6051,11 +6052,11 @@ void CPageBarracks::ShowPromotionText(int k)
             if (k < n) {
                 char* name = MenuStr(k + 0xf5);
                 char* fmt = MenuStr(0x23);
-                sprintf(m_2c44, fmt, name, MenuStr(k + 0xb4));
+                STAB_DO(StabFmtCut(m_2c44, sizeof(m_2c44), fmt, "ss", StabSLen(name, MenuStr(k + 0xb4)), name, MenuStr(k + 0xb4))) STAB_ORIG(sprintf(m_2c44, fmt, name, MenuStr(k + 0xb4)))   // UI-12
             } else {
                 char* name = MenuStr(k + 0xf5);
                 char* fmt = MenuStr(0x23);
-                sprintf(m_2c44, fmt, name, MenuStr(k + 0xb4));
+                STAB_DO(StabFmtCut(m_2c44, sizeof(m_2c44), fmt, "ss", StabSLen(name, MenuStr(k + 0xb4)), name, MenuStr(k + 0xb4))) STAB_ORIG(sprintf(m_2c44, fmt, name, MenuStr(k + 0xb4)))   // UI-12
             }
             m_2c38->MoveTo(290.0f, 316.0f, 390.0f, 167.0f, 0.0f);
             m_2c38->m_firstLine = 0;
@@ -6360,7 +6361,7 @@ void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
             long date, time;
             GetDateTimeFromSystemTime(SimTime(), &date, &time);
             char* fmt = MenuStr(0x2c3);
-            sprintf(m_35dc, fmt, MenuStr(cat + 0x27c)); long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map)
+            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(cat + 0x27c)), MenuStr(cat + 0x27c))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(cat + 0x27c))) long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
             if (CareerInfo()->IsCrewSlotFilled(0))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, 0, d, t, 0));
         }
@@ -6443,7 +6444,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
                     id = 0x1c5;
                 else if (g_CampaignMode == 3 && item == 0x14)
                     id = 0x1d2;
-                sprintf(m_35dc, MenuStr(text), MenuStr(id));
+                STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), MenuStr(text), "s", StabSLen(MenuStr(id)), MenuStr(id))) STAB_ORIG(sprintf(m_35dc, MenuStr(text), MenuStr(id)))   // UI-12
                 if (slot != -1 && CareerInfo()->IsCrewSlotFilled(slot))
                     PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, slot, date, time, 0));
             }
@@ -6465,7 +6466,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
             int slot, text;
             GetItemLogInfo(k, &slot, &text); int id = g_566960[k] + 0x1c3;
             char* fmt = MenuStr(text);
-            sprintf(m_35dc, fmt, MenuStr(id)); int s = slot; long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map)
+            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(id)), MenuStr(id))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(id))) int s = slot; long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
             if (s != -1 && CareerInfo()->IsCrewSlotFilled(s))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, s, d, t, 0));
         }
@@ -6517,7 +6518,7 @@ void CPageBarracks::UpdateItem(CBarracksItem* item, int k, int cat, int* count, 
         float* v = item->m_a4;
         if (*v < 0.99f && !m_3244[idx]) {
             char* fmt = MenuStr(0x279);
-            sprintf(m_35dc, fmt, MenuStr(idx + 0x1c3));
+            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(idx + 0x1c3)), MenuStr(idx + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(idx + 0x1c3)))   // UI-12
             if (CareerInfo()->IsCrewSlotFilled(2))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, 2, date, time, 0));
             m_3244[idx] = true;
@@ -6525,7 +6526,7 @@ void CPageBarracks::UpdateItem(CBarracksItem* item, int k, int cat, int* count, 
         }
         if (*v >= 0.99f && !m_3270[idx]) {
             char* fmt = MenuStr(0x27a);
-            sprintf(m_35dc, fmt, MenuStr(idx + 0x1c3));
+            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(idx + 0x1c3)), MenuStr(idx + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(idx + 0x1c3)))   // UI-12
             if (CareerInfo()->IsCrewSlotFilled(2))
                 PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, 2, date, time, 0));
             m_3270[idx] = true;
@@ -8128,7 +8129,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         if (k <= 3) {
                             if (k >= 1 && g_Crew[idx].list[k + 3] != k - 1) {
                                 char* fmt = MenuStr(0x6e5);
-                                sprintf(text, fmt, MenuStr(k + 0x149));
+                                STAB_DO(StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(MenuStr(k + 0x149)), MenuStr(k + 0x149))) STAB_ORIG(sprintf(text, fmt, MenuStr(k + 0x149)))   // UI-12
                                 PlaceQualSlot(k);
                                 g_pExitPrompt_r3->ShowOK(0, text);
                                 break;
@@ -8277,7 +8278,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                                     UpdateSkill(m_133c, idx - 13);
                                 } else {
                                     char* fmt = MenuStr(0x6e8);
-                                    sprintf(text, fmt, MenuStr(0xdc));
+                                    STAB_DO(StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(MenuStr(0xdc)), MenuStr(0xdc))) STAB_ORIG(sprintf(text, fmt, MenuStr(0xdc)))   // UI-12
                                     PlaceCourse();
                                     g_pExitPrompt_r3->ShowOK(0, text);
                                 }
@@ -8310,7 +8311,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                                     } else {
                                         PlaceCourse();
                                         char* fmt = MenuStr(0x6e8);
-                                        sprintf(text, fmt, MenuStr(0xdd));
+                                        STAB_DO(StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(MenuStr(0xdd)), MenuStr(0xdd))) STAB_ORIG(sprintf(text, fmt, MenuStr(0xdd)))   // UI-12
                                         g_pExitPrompt_r3->ShowOK(0, text);
                                     }
                                 } else {
@@ -8340,7 +8341,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         } else {
                             PlaceCourse();
                             char* fmt = MenuStr(0x6e7);
-                            sprintf(text, fmt, (double)g_56f2f8[r->grade + 1]);
+                            STAB_DO(StabFmtCut(text, sizeof(text), fmt, "f", 0, (double)g_56f2f8[r->grade + 1])) STAB_ORIG(sprintf(text, fmt, (double)g_56f2f8[r->grade + 1]))   // UI-12
                             g_pExitPrompt_r3->ShowOK(0, text);
                         }
                     } else {
@@ -9313,7 +9314,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     if (m_38[k] == 0.0f && n == m_32d8[k][15])
                         SetTitle(k);
                     else
-                        sprintf(m_2850, GetMenuString(k + 0xf5));
+                        STAB_DO(StabFmtCut(m_2850, sizeof(m_2850), GetMenuString(k + 0xf5), "", 0)) STAB_ORIG(sprintf(m_2850, GetMenuString(k + 0xf5)))   // UI-12
                     ClearHighlights();
                     CareerB()->m_1da447[k] = false;
                     ResetGauges(k, m_2760);
@@ -9905,8 +9906,8 @@ extern float g_officerTrainTime[];          // 0x54708c  officer training accumu
 extern float g_skillTrainTime[];            // 0x5470b8  skill training accumulators (.bss, used only here)
 extern int g_subVersion;                    // 0x5f6040
 // (CGameInfo::GetValue1feaa0 0x4e1a00 / QueueMessage 0x4ef9e0: ../GameShared.h.)
-__forceinline void BkZoneMsg(bool* f, char* buf, int str, int msg, long date, long time) { if (!*f) { sprintf(buf, MenuStr(str)); *f = true; if (CareerInfo()->IsCrewSlotFilled(0)) { PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, 0, date, time, 0)); CareerB()->QueueMessage(0, msg, date, time); } } }
-__forceinline void BkFmt(char* buf, int fmt, int str) { char* f = MenuStr(fmt); sprintf(buf, f, MenuStr(str)); }
+__forceinline void BkZoneMsg(bool* f, char* buf, int str, int msg, long date, long time) { if (!*f) { STAB_DO(StabFmtCut(buf, 256, MenuStr(str), "", 0)) STAB_ORIG(sprintf(buf, MenuStr(str))) *f = true; if (CareerInfo()->IsCrewSlotFilled(0)) { PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, 0, date, time, 0)); CareerB()->QueueMessage(0, msg, date, time); } } }   // UI-12
+__forceinline void BkFmt(char* buf, int fmt, int str) { char* f = MenuStr(fmt); STAB_DO(StabFmtCut(buf, 256, f, "s", StabSLen(MenuStr(str)), MenuStr(str))) STAB_ORIG(sprintf(buf, f, MenuStr(str))) }   // UI-12
 __forceinline void BkLog(char* buf, int slot, long date, long time) { if (slot != -1 && g_pGame->m_sim->m_career->IsCrewSlotFilled(slot)) PatrolLog()->AddEntry((CLogEntry*)new CLogText(buf, 0, slot, date, time, 0)); }
 // FITTED (TU map, twelfth pass): the three helpers above are UpdateCrew's log entries; by-value date/time/slot/str give the original's copies and the damage text index read before GetString(fmt)
 
@@ -10078,20 +10079,20 @@ void CPageBarracks::UpdateCrew(float dt)
                     if (c->m_damage < 0.99f && !m_3244[k]) {
                         if (g_CampaignMode == 3 && k == 0x12) {
                             char* fmt = MenuStr(0x279);
-                            sprintf(m_35dc, fmt, MenuStr(0x1c5));
+                            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(0x1c5)), MenuStr(0x1c5))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(0x1c5)))   // UI-12
                         } else if (g_CampaignMode == 3 && k == 0x14) {
                             char* fmt = MenuStr(0x279);
-                            sprintf(m_35dc, fmt, MenuStr(0x1d2));
+                            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(0x1d2)), MenuStr(0x1d2))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(0x1d2)))   // UI-12
                         } else {
                             char* fmt = MenuStr(0x279);
-                            sprintf(m_35dc, fmt, MenuStr(k + 0x1c3));
+                            STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(k + 0x1c3)), MenuStr(k + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(k + 0x1c3)))   // UI-12
                         }
                         BkLog(m_35dc, slot, date, time);
 
                         m_3244[k] = true;
                     } else if (c->m_damage >= 0.99f && !m_3270[k]) {
                         char* fmt = MenuStr(0x27a);
-                        sprintf(m_35dc, fmt, MenuStr(k + 0x1c3));
+                        STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(k + 0x1c3)), MenuStr(k + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(k + 0x1c3)))   // UI-12
                         BkLog(m_35dc, slot, date, time);
 
                         m_3270[k] = true;
@@ -10135,7 +10136,7 @@ void CPageBarracks::UpdateCrew(float dt)
                         PB_AT(MenuItem*, 0x2c30)->m_state = 1;
                         PB_AT(MenuItem*, 0x2884)->m_state = 1;
                     }
-                    sprintf(m_2850, MenuStr(g_566898[type] + 0xf5));
+                    STAB_DO(StabFmtCut(m_2850, sizeof(m_2850), MenuStr(g_566898[type] + 0xf5), "", 0)) STAB_ORIG(sprintf(m_2850, MenuStr(g_566898[type] + 0xf5)))   // UI-12
                 }
             } else {
                 PB_AT(MenuItem*, 0x2c30)->m_state = 0;
@@ -10293,7 +10294,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
             }
             if (g_pGame->m_sim->m_career->m_1fea60 >= 1.0f) {
                 g_pGame->m_sim->m_career->m_1fea60 = 1.0f;
-                sprintf(m_35dc, MenuStr(0x79e));
+                STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), MenuStr(0x79e), "", 0)) STAB_ORIG(sprintf(m_35dc, MenuStr(0x79e)))   // UI-12
                 long date, time;
                 GetDateTimeFromSystemTime(SimTime(), &date, &time);
                 long t = time;
@@ -10882,6 +10883,10 @@ void CPageBarracks::ResetAlpha()
     ResetCrewView(0);
     char* cls = MenuStr(0x77f);
     char* fmt = MenuStr(0x50);
+    if (StabOn())   // UI-12: m_b00[0xc8]
+        StabFmtCut(m_b00, sizeof(m_b00), fmt, "sss", StabSLen(g_pGame->m_sim->m_career->m_subName, cls, g_pGame->m_sim->m_career->m_subClassName + 6),
+                   g_pGame->m_sim->m_career->m_subName, cls, g_pGame->m_sim->m_career->m_subClassName + 6);
+    else
     sprintf((char*)this + 0xb00, fmt, g_pGame->m_sim->m_career->m_subName, cls,
             g_pGame->m_sim->m_career->m_subClassName + 6);
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
@@ -10934,7 +10939,7 @@ void CPageBarracks::ResetAlpha()
     SetCampaignMode(g_CampaignMode);
     BuildCrewPage();
     fmt = MenuStr(0x56);
-    sprintf((char*)this + 0x314, fmt, g_5f5fac);
+    STAB_DO(StabFmtCut(m_314, sizeof(m_314), fmt, "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf((char*)this + 0x314, fmt, g_5f5fac))   // UI-12
     if (g_pGame->m_sim->m_career->m_1fea64) {
         m_5ec[3]->m_state = 0;
         m_5ec[5]->m_state = 0;
@@ -11249,7 +11254,7 @@ void CPageBarracks::Action(float dt)
                     g_5fd860[i] = 1.0f;
                     if (!m_3270[i]) {
                         char* fmt = MenuStr(0x27a);
-                        sprintf(m_35dc, fmt, MenuStr(i + 0x1c3)); long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map)
+                        STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(i + 0x1c3)), MenuStr(i + 0x1c3))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(i + 0x1c3))) long t = time; long d = date;  // FITTED: date/time copied before the log entry (TU map); UI-12
                         if (CareerInfo()->IsCrewSlotFilled(0))
                             PatrolLog()->AddEntry((CLogEntry*)new CLogText(m_35dc, 0, 0, d, t, 0));
                         m_3270[i] = true;
@@ -11479,14 +11484,14 @@ void CPageBarracks::Action(float dt)
         PB_BAR(2)->r = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 1.0f : 0.30588236451148987f;
         PB_BAR(2)->g = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.6901960968971252f;
         PB_BAR(2)->b = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.45098039507865906f;
-        sprintf((char*)this + 0x314, MenuStr(0x56), g_5f5fac);
+        STAB_DO(StabFmtCut(m_314, sizeof(m_314), MenuStr(0x56), "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf((char*)this + 0x314, MenuStr(0x56), g_5f5fac))   // UI-12
     }
     if (m_state != 1)
         return;
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         char buf[20];                                   // 20: the original frame (counts[] at +0x8c)
         sprintf(buf, "%d %%", (int)(g_lastHull / CareerB()->m_hull * 100.0f));
-        sprintf((char*)this + 0x2790, MenuStr(0x24d), buf);
+        STAB_DO(StabFmtCut(m_2790, sizeof(m_2790), MenuStr(0x24d), "s", StabSLen(buf), buf)) STAB_ORIG(sprintf((char*)this + 0x2790, MenuStr(0x24d), buf))   // UI-12
         bool sort = CareerB()->m_1da484 && m_1404[0]->m_state == 1;
         if (sort != s_547088)
             SetSortMode(sort);

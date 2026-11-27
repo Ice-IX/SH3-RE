@@ -26,6 +26,7 @@ static float g_layoutZoom[5] = { 1000.0f, 30.0f, 15.0f, 5.0f, 3.0f };   // 0x53c
 static float g_layoutZoomTimer = -1.0f;                     // 0x53cbf4
 static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash fade time
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #line 28
 // The gui dials (Menu library; m_values[0] +0x10, [1], [5] +0x24, [8] +0x30, [9] are read).
 #include "../../Menu/Gui/GuiDials.h"
@@ -952,7 +953,7 @@ void CPageLayout::UpdateClock(bool force)
         FormatDate(t->wDay, t->wMonth, t->wYear, m_5cc);
         int len = strlen(m_5cc);
         char* fmt = g_MenuStrings.GetString(0xa8f);
-        sprintf(m_5cc + len, fmt, hour, t->wMinute);
+        STAB_DO(StabFmtCut(m_5cc + len, len < (int)sizeof(m_5cc) ? sizeof(m_5cc) - len : 0, fmt, "dd", 0, hour, (int)t->wMinute)) STAB_ORIG(sprintf(m_5cc + len, fmt, hour, t->wMinute))   // UI-12: the clock after the date, cut to m_5cc[0x80]
     }
 }
 

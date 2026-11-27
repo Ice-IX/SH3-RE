@@ -7,6 +7,7 @@
 #include "PagesK_ext.h"
 #include "PageCampaign.h"
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // The career object, read through the game every time
 #define CAREER ((CCareer*)g_pGame->m_sim->m_career)
 #include "../../Utils/GameplaySettings.h"
@@ -271,7 +272,7 @@ void CPageCampaign::ResetAlpha()
     (*(MenuItem**)((char*)FindGameObjectL(0x62000000) + 0x108))->m_state = 0;
     m_backHighlight->m_state = 0;
     char* fmt = g_MenuStrings.GetString(0x7b1);
-    sprintf(m_realismText, fmt, GetGameplaySettings()->GetCurrentRealismPercentage());
+    STAB_DO(StabFmtCut(m_realismText, sizeof(m_realismText), fmt, "d", 0, GetGameplaySettings()->GetCurrentRealismPercentage())) STAB_ORIG(sprintf(m_realismText, fmt, GetGameplaySettings()->GetCurrentRealismPercentage()))   // UI-12
     char* month = g_MenuStrings.GetString(g_startMonth + 0x2b2);
     sprintf(m_dateText, "%s %d, %d", month, g_startDay, g_startYear);
     MenuPage::ResetAlpha();

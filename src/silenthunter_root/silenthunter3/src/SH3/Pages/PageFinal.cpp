@@ -33,6 +33,7 @@
 #define CP_FINAL_CREW_D(d)                  d
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 15: no line moves)
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #line 15
 
 // The objectives of the running mission (CGameSim+0x7e4; layout from sh3.exe).
@@ -370,13 +371,22 @@ void CPageFinal::FormatStats(char* buf, CGameSim* sim, bool sunk, char* out)
 {
     char* fmt;
     if (sunk) {
-        sprintf(buf, g_MenuStrings.GetString(0x246)); CP_FINAL_CREW_BEGIN(MissionStateF(sim)->m_78, MissionStateF(sim)->m_7c, MissionStateF(sim)->m_80)
+        // UI-12: buf is m_text[i] (0x2000 bytes), out m_4124 (0x200), the one caller's buffers (ResetAlpha)
+        STAB_DO(StabFmtCut(buf, 0x2000, g_MenuStrings.GetString(0x246), "", 0)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x246))) CP_FINAL_CREW_BEGIN(MissionStateF(sim)->m_78, MissionStateF(sim)->m_7c, MissionStateF(sim)->m_80)
         fmt = g_MenuStrings.GetString(0x201);
+        if (StabOn())   // UI-12
+            StabFmtCut(out, 0x200, fmt, "dddddd", 0, MissionStateF(sim)->m_6c, MissionStateF(sim)->m_70, MissionStateF(sim)->m_74,
+                       CP_FINAL_CREW_H(MissionStateF(sim)->m_78), CP_FINAL_CREW_W(MissionStateF(sim)->m_7c), CP_FINAL_CREW_D(MissionStateF(sim)->m_80));
+        else
         sprintf(out, fmt, MissionStateF(sim)->m_6c, MissionStateF(sim)->m_70, MissionStateF(sim)->m_74,
                 CP_FINAL_CREW_H(MissionStateF(sim)->m_78), CP_FINAL_CREW_W(MissionStateF(sim)->m_7c), CP_FINAL_CREW_D(MissionStateF(sim)->m_80));
         return;
     }
     fmt = g_MenuStrings.GetString(0x247);
+    if (StabOn())   // UI-12
+        StabFmtCut(buf, 0x2000, fmt, "dddddd", 0, MissionStateF(sim)->m_2804, MissionStateF(sim)->m_2808, MissionStateF(sim)->m_2800,
+                   MissionStateF(sim)->m_2810, MissionStateF(sim)->m_2814, MissionStateF(sim)->m_280c);
+    else
     sprintf(buf, fmt, MissionStateF(sim)->m_2804, MissionStateF(sim)->m_2808, MissionStateF(sim)->m_2800,
             MissionStateF(sim)->m_2810, MissionStateF(sim)->m_2814, MissionStateF(sim)->m_280c);
 }
@@ -485,7 +495,7 @@ void CPageFinal::ResetAlpha()
             CBaseUnitD* base = FindNearbyBase(s->m_88, sim->m_7e4, s->m_14, s->m_18, 25000.0f);
             if (base) {
                 char* fmt = g_MenuStrings.GetString(0x97);
-                sprintf(m_44cc, fmt, base->m_name); CP_FINAL_DOCK_FOUND(base->m_name)
+                STAB_DO(StabFmtCut(m_44cc, sizeof(m_44cc), fmt, "s", StabSLen(base->m_name), base->m_name)) STAB_ORIG(sprintf(m_44cc, fmt, base->m_name)) CP_FINAL_DOCK_FOUND(base->m_name)   // UI-12
                 g_pGame->m_sim->m_career->m_1da35c = true;
             } else {
                 if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100)

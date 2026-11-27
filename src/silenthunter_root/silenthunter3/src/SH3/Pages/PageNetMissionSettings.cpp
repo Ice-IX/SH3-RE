@@ -6,6 +6,8 @@
 #include "ListBinder.h"
 #include "PageStatus.h"
 #include "PageNetMissionSettings.h"
+#include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 
 typedef char size_check_CPageNetMissionSettings[sizeof(CPageNetMissionSettings) == 0x1c8 ? 1 : -1];
 
@@ -129,6 +131,16 @@ void CPageNetMissionSettings::FormatBriefing(CMissionGenerator* gen, char* out)
     int imo = s_months[gen->m_nMonth - 1];
     char* month = MenuStr(imo);
     char* fmt = MenuStr(0xc01);
+    if (StabOn()) {   // UI-12: out is the one caller's briefing[0x2000] (OnFrame)
+        char* oo_ = MenuStr(onOff);
+        unsigned int sl_ = StabSLen(month, tod, sea, weather), s2_ = StabSLen(type, escort, traffic, s24);
+        if (s2_ > sl_)
+            sl_ = s2_;
+        if (StabSLen(oo_) > sl_)
+            sl_ = StabSLen(oo_);
+        StabFmtCut(out, 0x2000, fmt, "dsssssssss", sl_, (int)gen->m_nYear, month, tod, sea, weather, type, escort, traffic, s24, oo_);
+        return;
+    }
     sprintf(out, fmt, gen->m_nYear, month, tod, sea, weather, type, escort, traffic, s24,
             MenuStr(onOff));
 }

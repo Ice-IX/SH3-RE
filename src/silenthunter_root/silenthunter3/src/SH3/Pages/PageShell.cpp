@@ -13,6 +13,7 @@
 #include "../Game.h"
 #include "PageTorpedo_ext.h"
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // The value (+0x40) of the first controller of class 0x7aa4bbee in a model tree, -1 if none.
 struct CShellController : public sRefTarget {
     char _pad_28[0x40 - 0x28];
@@ -650,13 +651,13 @@ void CPageShell::ShowInfo(MenuStatBmpArray* item, int type, bool stock, int a4, 
     m_11c->MoveTo(x - 2.0f, y + 2.0f, item->m_w + 4.0f, item->m_h + 4.0f, 0);
     if (!stock) {
         char* fmt = g_MenuStrings.GetString(a5 + 0x29b);
-        sprintf(m_434, fmt, g_MenuStrings.GetString(a4 + 0x29f), a6);
+        STAB_DO(char* s_ = g_MenuStrings.GetString(a4 + 0x29f); StabFmtCut(m_434, sizeof(m_434), fmt, "sd", StabSLen(s_), s_, a6)) STAB_ORIG(sprintf(m_434, fmt, g_MenuStrings.GetString(a4 + 0x29f), a6))   // UI-12
     } else {
         int idx = g_pGame->m_sim->m_career->m_boatType == 8 && type < 3 ? type + 3 : type;
         int id = m_288[idx].m_type + 0x4b0;
         char* name = g_MenuStrings.GetString(type + 0x2a3);
         char* fmt = g_MenuStrings.GetString(0x2a7);
-        sprintf(m_434, fmt, name, g_MenuStrings.GetString(id), " ", " ", " ");
+        STAB_DO(char* s_ = g_MenuStrings.GetString(id); StabFmtCut(m_434, sizeof(m_434), fmt, "sssss", StabSLen(name, s_), name, s_, " ", " ", " ")) STAB_ORIG(sprintf(m_434, fmt, name, g_MenuStrings.GetString(id), " ", " ", " "))   // UI-12
     }
     m_110->m_state = 1;
     m_114->m_state = 1;

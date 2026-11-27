@@ -13,10 +13,11 @@
 #ifndef STABFMT_H
 #define STABFMT_H
 
-static bool StabFmtOk(const char *f, const char *kinds, unsigned int size, unsigned int slen)
+// StabFmtNeed: the longest output the call can produce, with its terminator (0: not safe at any size)
+static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int slen)
 {
     if (!f)
-        return false;
+        return 0;
     char slots[16];                 // the argument slots: 'i' an int, 'F' + 'f' a double, 'S' a string
     unsigned int ns = 0, cur = 0, total = 0;
     for (; *kinds && ns < 14; kinds++) {
@@ -41,21 +42,21 @@ static bool StabFmtOk(const char *f, const char *kinds, unsigned int size, unsig
         unsigned int width = 0, prec = 0;
         bool hasPrec = false;
         if (*f == '*')
-            return false;
+            return 0;
         while (*f >= '0' && *f <= '9') {
             width = width * 10 + (*f++ - '0');
             if (width > 1000)
-                return false;
+                return 0;
         }
         if (*f == '.') {
             f++;
             hasPrec = true;
             if (*f == '*')
-                return false;
+                return 0;
             while (*f >= '0' && *f <= '9') {
                 prec = prec * 10 + (*f++ - '0');
                 if (prec > 1000)
-                    return false;
+                    return 0;
             }
         }
         bool wide = false;
@@ -65,7 +66,7 @@ static bool StabFmtOk(const char *f, const char *kinds, unsigned int size, unsig
             f++;
             wide = true;
         } else if (*f == 'L' || *f == 'I')
-            return false;           // (a long double / __int64 takes other slots)
+            return 0;           // (a long double / __int64 takes other slots)
         char c = *f;
         if (!c)
             break;
@@ -84,25 +85,31 @@ static bool StabFmtOk(const char *f, const char *kinds, unsigned int size, unsig
             break;
         case 'f': case 'e': case 'E': case 'g': case 'G':
             if (cur >= ns || slots[cur] != 'F')
-                return false;
+                return 0;
             n = (c == 'f' ? 13 : 20) + (hasPrec ? prec : 6);
             cur += 2;
             break;
         case 's':
             if (wide || cur >= ns || slots[cur] != 'S')
-                return false;
+                return 0;
             n = hasPrec && prec < slen ? prec : slen;
             cur++;
             break;
         case 'n': case 'p': case 'S': case 'C': case 'Z':
-            return false;
+            return 0;
         default:                    // not a conversion: printed as it is, no argument taken
             total += width > 1 ? width : 1;
             continue;
         }
         total += width > n ? width : n;
     }
-    return total + 1 <= size;
+    return total + 1;
+}
+
+static bool StabFmtOk(const char *f, const char *kinds, unsigned int size, unsigned int slen)
+{
+    unsigned int n = StabFmtNeed(f, kinds, slen);
+    return n && n <= size;
 }
 
 // the fallback: the format's own text (or "" for NULL), cut to the buffer
@@ -132,6 +139,40 @@ static char *StabFmt(char *d, unsigned int size, const char *f, const char *kind
         va_end(ap);
     } else
         StabFmtPlain(d, f, size);
+    return d;
+}
+
+// UI-12 (round 3): StabFmtCut(d, size, f, kinds, slen, args...) is StabFmt with a cut instead of the plain text
+// when only the size is short: a format the arguments fit is printed (into a heap buffer of the longest possible
+// output when d[size] may be too small) and cut to d[size].  So the output is the original's whenever the
+// original did not overflow (the bound is a worst case: %d counts 12 characters, every %s the longest string),
+// a cut otherwise; a NULL format or a mismatched specifier gives the plain text.  A double need not be of int
+// range here: each 'f' argument adds the 310 digits a %f of DBL_MAX can print to the bound.
+static char *StabFmtCut(char *d, unsigned int size, const char *f, const char *kinds, unsigned int slen, ...)
+{
+    if (!size)
+        return d;
+    unsigned int n = StabFmtNeed(f, kinds, slen);
+    if (n)
+        for (const char *k = kinds; *k; k++)
+            if (*k == 'f')
+                n += 310;
+    va_list ap;
+    va_start(ap, slen);
+    if (!n)
+        StabFmtPlain(d, f, size);
+    else if (n <= size)
+        vsprintf(d, f, ap);
+    else {
+        char *t = new char[n];
+        vsprintf(t, f, ap);
+        unsigned int i = 0;
+        for (; i + 1 < size && t[i]; i++)
+            d[i] = t[i];
+        d[i] = 0;
+        delete[] t;
+    }
+    va_end(ap);
     return d;
 }
 

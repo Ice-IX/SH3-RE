@@ -98,6 +98,11 @@ static void TestStabFmt()
     memset(lng, 'x', 79);
     lng[79] = 0;
     CHECK(!strcmp(StabFmt(b, sizeof(b), "<%s>", "s", StabSLen(lng), lng), "<%s>"));   // would not fit
+    CHECK(!strcmp(StabFmtCut(b, 8, "<%s>", "s", StabSLen(lng), lng), "<xxxxxx"));    // round 3: cut, not plain
+    CHECK(!strcmp(StabFmtCut(b, 8, "%d", "d", 0, 42), "42"));                     // fits although 12 + 1 > 8
+    CHECK(!strcmp(StabFmtCut(b, sizeof(b), "%s at %d", "dd", 0, 1, 2), "%s at %d"));   // mismatch: plain
+    CHECK(!strcmp(StabFmtCut(b, sizeof(b), 0, "", 0), ""));                        // NULL format
+    CHECK(StabFmtNeed("%d", "d", 0) == 13 && StabFmtNeed("%s", "d", 0) == 0);
     CHECK(StabSLen("ab", 0, "abcd") == 6 && StabSLen("abcdefgh") == 8);
     char t[8] = "abc";
     StabCat(t, sizeof(t), "\n", "defghij");

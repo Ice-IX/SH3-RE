@@ -23,6 +23,7 @@ public:
     float m_time;               // +0x128  display time
 };
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 MsgNet::TObjectCreator<CPNSTextMessage, 0x1a45> CPNSTextMessage::s_creator;   // 0x53cc58
 
 // Page closing: leaves the "Edit" command context if the input line was open and unregisters
@@ -324,7 +325,7 @@ void CPageNetSync::Action(float dt)
         CNetPlayerInfo* p = state->GetPlayer(i, 1);
         if (STAB_SEL(p && p->m_joined && !p->m_announced, p->m_joined && !p->m_announced)) {   // SH3B-45
             p->m_announced = true;
-            sprintf(buf, g_MenuStrings.GetString(0xbcc), p);
+            STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(0xbcc), "s", StabSLen(p->m_name), p->m_name)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0xbcc), p))   // UI-12 (p: its m_name at +0)
             AddLine(buf, 20.0f);
             STAB_DO(if ((unsigned int)p->m_unit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_7ec)->m_units[p->m_unit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (m_1b8[32])
             if (unit && unit->m_bc) {

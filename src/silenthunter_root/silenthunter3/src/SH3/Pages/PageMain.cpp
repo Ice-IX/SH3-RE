@@ -16,6 +16,7 @@
 #endif
 #line 7
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // FUNCTION: SH3 0x0044b1b0
 CPageMain::CPageMain(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x63000000)
@@ -112,7 +113,7 @@ void CPageMain::SaveScrollOrigin()
         VS_FIXEDFILEINFO fi;
         if (GetExeVersion(&fi)) {
             char* format = g_MenuStrings.GetString(0xd5);
-            sprintf(m_version, format, HIWORD(fi.dwFileVersionMS), LOWORD(fi.dwFileVersionMS)); CP_MAIN_VERSION(m_version)
+            STAB_DO(StabFmtCut(m_version, sizeof(m_version), format, "dd", 0, (int)HIWORD(fi.dwFileVersionMS), (int)LOWORD(fi.dwFileVersionMS))) STAB_ORIG(sprintf(m_version, format, HIWORD(fi.dwFileVersionMS), LOWORD(fi.dwFileVersionMS))) CP_MAIN_VERSION(m_version)   // UI-12
         }
         version->SetText(m_version);
     }

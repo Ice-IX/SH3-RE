@@ -7,6 +7,7 @@
 #include "PagePatrolHist.h"
 extern int g_startYear, g_startMonth, g_startDay;   // PagesD_ext.h (0x5f5fb4..0x5f5fbc)
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // FUNCTION: SH3 0x00462340
 CPagePatrolHist::CPagePatrolHist(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x08000000)
@@ -258,7 +259,7 @@ void CPagePatrolHist::FillPatrolList()
     int career = g_pGame->m_sim->m_career->GetCurrentCareer();
     for (int i = 0; i < g_pGame->m_sim->m_career->m_curPatrol; i++) {
         char* fmt = MenuStr(0x5f);
-        STAB_DO(char t[0x400]; sprintf(t, fmt ? fmt : "%d", g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1); StabCopy(buf, t, sizeof(buf))) STAB_ORIG(sprintf(buf, fmt, g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1))   // SH3B-12: the localised label cut to buf[28]
+        STAB_DO(StabFmtCut(buf, sizeof(buf), fmt ? fmt : "%d", "d", 0, g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1))   // UI-12: a checked format STAB_ORIG(sprintf(buf, fmt, g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1))   // SH3B-12: the localised label cut to buf[28]
         m_patrols->AddItem(buf);
     }
     if (g_pGame->m_sim->m_career->m_curPatrol)

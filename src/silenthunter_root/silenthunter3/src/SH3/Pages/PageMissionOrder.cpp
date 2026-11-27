@@ -4,6 +4,8 @@
 // This TU keeps the ICF-folded `if (m_state == 1) MenuPage::Action(dt)` (0x476980) shared
 // by the binocular, mission order and 37mm pages (and worker D's PageFore/background).
 #include "PagesF_ext.h"
+#include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 
 unsigned int g_ObjectiveColors[3] = { 0x3d2a9cff, 0x207220ff, 0xb72222ff }; int g_LineHeight = 5;   // .data 0x53cbd0 (per state), 0x53cbdc
 inline void MO_Late();   // FITTED emission-order device (codegen-recipes item 103): an empty inline defined at the end of the TU; its callers wait for its IL, so they follow ??_G as in sh3.exe
@@ -191,7 +193,7 @@ int CPageMissionOrder::DrawOrders(int line, void* cam)
         0xff, 1.0f, 1.0f, 0, &n1, 0, 0);
     line += n1;
     s = MenuStr(0x1074);
-    sprintf(text, s, MissionMO()->m_64);
+    STAB_DO(char* g_ = (char*)MissionMO()->m_64; StabFmtCut(text, sizeof(text), s, "s", StabSLen(g_), g_)) STAB_ORIG(sprintf(text, s, MissionMO()->m_64))   // UI-12 (m_64 is the grid's name, MisEvTrigObj.h m_pszGrid: the stock 0x1074 takes it with %s)
     int done = MissionMO()->m_31 != 0;
     FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
         y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
@@ -204,7 +206,7 @@ int CPageMissionOrder::DrawOrders(int line, void* cam)
         g_ObjectiveColors[done], 1.0f, 1.0f, 0, &n2, 0, 0);
     line += n2 > n1 ? n2 : n1;
     s = MenuStr(0x1075);
-    sprintf(text, s, MissionMO()->m_64, 24);
+    STAB_DO(char* g_ = (char*)MissionMO()->m_64; StabFmtCut(text, sizeof(text), s, "sd", StabSLen(g_), g_, 24)) STAB_ORIG(sprintf(text, s, MissionMO()->m_64, 24))   // UI-12
     done = MissionMO()->m_32 != 0;
     FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
         y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),

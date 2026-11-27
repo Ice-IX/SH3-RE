@@ -13,6 +13,8 @@
 #include <shellapi.h>
 #include "MenuMovie.h"
 #include "CareerUtils.h"
+#include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 
 struct CLogMessage; void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* list, char* buffer);  // 0x4498c0 (MenuMovie.cpp)
 
@@ -317,7 +319,7 @@ void CPageAcademy::ResetAlpha()
     else
         grade = g_pGame->m_sim->m_career->GetExamGrade(g_pGame->m_sim->m_career->m_academyCourse);
     char* fmt = g_MenuStrings.GetString(0x591);
-    sprintf(m_titleText, fmt, g_MenuStrings.GetString(grade + 0x582));
+    STAB_DO(char* s_ = g_MenuStrings.GetString(grade + 0x582); StabFmtCut(m_titleText, sizeof(m_titleText), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(m_titleText, fmt, g_MenuStrings.GetString(grade + 0x582)))   // UI-12
     m_114 = g_examPassed[g_pGame->m_sim->m_career->m_academyCourse];
     char names[5][50] = {"Navigation", "Naval Artillery", "Flak Artillery", "Torpedoes", "Convoy Attack"};
     char key[20];
