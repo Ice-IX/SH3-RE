@@ -1,11 +1,18 @@
 # Silent Hunter III - source reconstruction
 
-Reconstructing the C++ source of SH3 1.4b's `sh3.exe` and its game-specific DLLs/`.act`
-plugins with the original toolchain: `sh3.exe` rebuilt **byte for byte** (up to tag `v1.3`), and all 27
-DLLs and plugins build **from source alone**, functionally identical to the originals (stage 1, below).
-Since 2026-11-27 this branch builds only the functional images, with the community patches and the
-stage-2 fixes; the byte-identical build and the GWX-compatible mode are on tag `v1.3` and the branch
-`SH3-Premodernization-Precrashfix`.
+Reconstructing the C++ source of SH3 1.4b's `sh3.exe` and its game-specific DLLs/`.act` plugins with the original
+toolchain (Visual C++ .NET 2003): `sh3.exe` rebuilt **byte for byte** (up to tag `v1.3`), and all 27 DLLs and plugins
+built **from source alone**, functionally identical to the originals.
+
+## The branches
+
+| branch | what it is for |
+|---|---|
+| **`SH3-Premodernization`** (this branch) | **Fixing the game's existing bugs and crashes, and adding MSAA**, still with the original 2003 toolchain. Stage 2 fixes the crash, hang, corruption and leak bugs of the original game ([docs/stability/STABILITY_FIXES.md](docs/stability/STABILITY_FIXES.md)) and the bugs a player can notice, each with its own switch ([docs/stability/GAMEPLAY_FIXES.md](docs/stability/GAMEPLAY_FIXES.md)); antialiasing (MSAA) comes from our own `Kernel.dll`. It also carries the community patches and the native resolution / UI scaling (below). Every image is built from source; the builds are functional, not byte-identical. |
+| `SH3-Modernization` (planned) | **Modernizing the toolchain to Visual Studio 2022**: the same sources, built with a current compiler instead of VC++ .NET 2003. It starts from `SH3-Premodernization` once the fixes there are done. |
+| `SH3-Premodernization-Precrashfix` (from tag `v1.3`) | The reconstruction as it was before any stage-2 fix: the byte-identical `sh3.exe` and the GWX-compatible build. Work that must still match the original bytes goes here. |
+| `SH3-Community-Patches` | The community patches (H.sie, Stiebler, Tycho, GWX) re-implemented on the reconstructed `sh3.exe` (section below). |
+| `main` | The byte-identical `sh3.exe` 1.4b reconstruction. |
 
 ## Stage 1 done: every game DLL and plugin from source
 
@@ -40,12 +47,14 @@ of your game folder):
    DLL has its `.map` in `<out>\dlls\<image>\` for turning a crash address into a function name
    ([docs/dll-rebuild/KERNEL_TEST.md](docs/dll-rebuild/KERNEL_TEST.md) says what to report).
 
-## SH3 Modernization branch: native resolution and UI scaling
+## Display: native resolution, UI scaling and MSAA (this branch)
 
-The branch `SH3-Premodernization` adds, behind the build define `MOD_ENABLED`, a native resolution for
+This branch adds, behind the build define `MOD_ENABLED`, a native resolution for
 `sh3.exe` (any size, borderless / exclusive / windowed) and automatic scaling of the interface and the
 loading screens to it (`Stretch` or `Fit`, bilinear filtering), with the periscope, UZO and binocular
-reticles kept calibrated to the 3D picture. It replaces GWX's `d3d9.dll` wrapper. The settings are the
+reticles kept calibrated to the 3D picture. It replaces GWX's `d3d9.dll` wrapper. Multisample antialiasing (MSAA,
+`[Display] AntiAliasing`) is done in our own `Kernel.dll`, so it needs this project's Kernel.dll
+([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md#7a-antialiasing-msaa)). The settings are the
 `[Display]` section of `communitypatches.ini` (the shipped file has GWX's: 1920 x 1080, borderless);
 without that file the game is unchanged. User guide:
 [docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md); design:
@@ -89,6 +98,7 @@ The full list of what is implemented, what lives in the plugins and what is not 
 | `SH3-Community-Patches` | `re/tools/build_cp.py` | a community-patch `sh3.exe`: **not** byte-identical to any shipped exe |
 | `SH3-Premodernization` | `build.cmd` (default `-Mode cp+mod`: `re/tools/build_exe.py --mode cp+mod`, then `re/tools/build_kernel.py` and `re/tools/build_all_dlls.py`) | community patches + native resolution / UI scaling ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)) + the stage-2 fixes, and all 27 DLLs / plugins from source; **not** byte-identical, no fixed layout |
 | `SH3-Premodernization-Precrashfix` (from tag `v1.3`) | as `SH3-Premodernization` at `v1.3` (`-Mode vanilla` = the byte-identical exe, the GWX-compatible mode) | the reconstruction line that keeps matching the original bytes |
+| `SH3-Modernization` (planned) | Visual Studio 2022 | the same sources with the modern toolchain |
 
 All community-patch code is behind the build-time define `CP_ENABLED` (new code lives in its own folder,
 `src/silenthunter_root/silenthunter3/src/CommunityPatches/`; existing files only get hook calls). On
