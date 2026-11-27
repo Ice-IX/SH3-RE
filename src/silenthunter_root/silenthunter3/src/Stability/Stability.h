@@ -79,7 +79,7 @@ static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy
 #define STAB_RETV(cond, v)
 #define STAB_DO(stmt)
 #define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
+#define STAB_SEL(fixed, orig)   (orig)      /* parenthesised as the enabled form: STAB_SEL(...)->m (audit3 A3-COL-10) */
 #endif
 
 // Category B (docs/stability/GAMEPLAY_FIXES.md): a fix a player can notice has its own switch,
