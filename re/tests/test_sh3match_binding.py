@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'tools'))
 
 import sh3match  # noqa: E402
 
-SDAMBIENT = r'E:\SH3\src\silenthunter_root\silenthunter3\src\SH3Sound\SdAmbient.cpp'
+SDAMBIENT = os.path.join(sh3match.SRC_ROOT, 'silenthunter_root', 'silenthunter3', 'src', 'SH3Sound', 'SdAmbient.cpp')
 HAVE_REAL = (os.path.exists(SDAMBIENT) and os.path.exists(sh3match.IMAGES['sh3sound'])
              and os.path.exists(os.path.join(sh3match.VC, 'bin', 'cl.exe')))
 

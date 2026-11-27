@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'tools'))
 
 import sh3match  # noqa: E402
 
-LOCATIONS = r'E:\SH3\src\silenthunter_root\silenthunter3\src\game\Locations.cpp'
+LOCATIONS = os.path.join(sh3match.SRC_ROOT, 'silenthunter_root', 'silenthunter3', 'src', 'game', 'Locations.cpp')
 LOCATIONS_TU = r'silenthunter3\src\game\Locations.cpp'
 NETLOBBY_TU = r'silenthunter3\src\SH3\Pages\PageNetLobby.cpp'
 HAVE_REAL = (os.path.exists(LOCATIONS) and os.path.exists(sh3match.IMAGES['sh3exe'])
@@ -230,7 +230,7 @@ class TieBreakForeignTwin(unittest.TestCase):
         self.assertEqual(b[0x1040], '?Save@COrdnanceUnit@@WCA@AEXPAXPAD@Z')
 
 
-SIMDATA = r'E:\SH3\src\silenthunter_root\silenthunter3\src\SimData'
+SIMDATA = os.path.join(sh3match.SRC_ROOT, 'silenthunter_root', 'silenthunter3', 'src', 'SimData')
 HAVE_SIMDATA = (os.path.exists(os.path.join(SIMDATA, 'RandomUnits.cpp')) and os.path.exists(sh3match.IMAGES['simdata'])
                 and os.path.exists(os.path.join(sh3match.VC, 'bin', 'cl.exe')))
 

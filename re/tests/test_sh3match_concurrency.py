@@ -32,11 +32,12 @@ sys.path.insert(0, TOOLS)
 
 import sh3match  # noqa: E402
 
-SRC = r'E:\SH3\src\silenthunter_root\silenthunter3\src'
+# the checkout sh3match itself works on (SH3_ROOT, default E:\SH3): a source of another checkout would be refused
+SRC = os.path.join(sh3match.SRC_ROOT, 'silenthunter_root', 'silenthunter3', 'src')
 TUS = [os.path.join(SRC, 'game', 'TerUtils.cpp'), os.path.join(SRC, 'sh3commands', 'InOutCmd', 'MenuCmd.cpp')]
 HAVE_REAL = (all(os.path.exists(p) for p in TUS) and os.path.exists(sh3match.IMAGES['sh3exe'])
              and os.path.exists(os.path.join(sh3match.VC, 'bin', 'cl.exe')))
-SCRATCH_ROOT = r'E:\SH3\build\tmp'
+SCRATCH_ROOT = os.path.join(os.path.dirname(sh3match.SRC_ROOT), 'build', 'tmp')
 LINE = re.compile(r'^(MATCH|DIFF) ')
 TOTAL = re.compile(r': (\d+)/(\d+) annotated functions match')
 

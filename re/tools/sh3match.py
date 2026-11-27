@@ -766,7 +766,16 @@ def main(argv):
     proj_dir, cfg = find_build_json(a.cpp)
     image_key = cfg.get('image', 'sh3exe')
     img = Image(IMAGES[image_key])
-    tu = os.path.relpath(os.path.abspath(a.cpp), os.path.join(SRC_ROOT, 'silenthunter_root'))
+    base = os.path.join(SRC_ROOT, 'silenthunter_root')
+    try:
+        tu = os.path.relpath(os.path.abspath(a.cpp), base)
+    except ValueError:          # another drive
+        tu = os.path.abspath(a.cpp)
+    # the report goes to <report tree>\<image>\<tu dir>: a source outside the tree (another checkout, a copy)
+    # would give a '..' path that leaves the report tree and lands next to someone's sources
+    if os.path.isabs(tu) or tu == os.pardir or tu.startswith(os.pardir + os.sep):
+        raise SystemExit('sh3match: %s is not below %s; set SH3_ROOT to the checkout it belongs to'
+                         % (os.path.abspath(a.cpp), base))
     out_dir = os.path.join(REPORT_DIR or PROGRESS, image_key, os.path.dirname(tu))
     os.makedirs(out_dir, exist_ok=True)
     # per-process scratch directory (object, cl's TMP): several processes may run at once,
