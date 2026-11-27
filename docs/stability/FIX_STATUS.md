@@ -2,7 +2,7 @@
 
 One row per entry of [STABILITY_FIXES.md](STABILITY_FIXES.md) (and the GW-* save bugs of GROUNDWORK.md section 4) that the fix rounds touched. "fixed" may be partial: the note says which part. Source: the round reports of 2026-11-27 (seven module agents P1-P7 and the cross-module pass PX; round 2 after the rules were relaxed: R1-R4) plus the lead's own batches and decisions. Every fix is gated by `[Stability] Enabled` and compiled only into non-vanilla builds.
 
-moved to category B: 3, open (other folder): 1, needs evidence (diagnostic where noted): 3, fixed: 428, not a bug: 1, needs a save-format change: 1, not fixed: 1
+moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, kept as is: 1, not a bug: 1, needs a save-format change: 1, not fixed: 1
 
 | ID | Status | By | Note |
 |---|---|---|---|
@@ -145,7 +145,7 @@ moved to category B: 3, open (other folder): 1, needs evidence (diagnostic where
 | GE-21 | fixed | P5 | Kernel/OTLENG_dx.CPP:2499,2583 OptimizeIndices skipped for a batch of more than 65535 triangles |
 | GE-22 | fixed | P5 | Kernel/OTLENG_dx.CPP:739 stage argument source codes > 4 map to D3DTA_CURRENT (ArgModifier index left: not checked) |
 | GE-24 | fixed | PX | SH3Controllers/Caustics.cpp:47 the COL-74 guard (img NULL / type / size already tested) also rejects img->pixels == NULL (frees the file buffer and the image; no caustics as before) |
-| GE-25 | moved to category B | P5 | Kernel/tga.cpp:211 the 1555 alpha bit: gliReadTGA is NOT only Caustics' reader: TEXMGR_dx.CPP:179 (sTexture::Load DataFormat 2, format 0) uses its 32-bit output with alpha for 16-bit TGA textures, so taking bit 15 would  |
+| GE-25 | kept as is | lead | kept as is: the fix would make most 16-bit TGA textures transparent (sTexture::Load also reads them through gliReadTGA); GAMEPLAY_FIXES.md |
 | GE-27 | fixed | P5 | Kernel/Math.cpp:316 COLORBYTE: NaN -> 0 |
 | GE-28 | fixed | P5 | Kernel/Math.cpp:592 (MatrixToQuat sqrt argument >= 0), :428 (PointProjectionOnLine returns 0 for a == b). NOT done: FastNormalize's else branch (writing a default would replace the "previous direction" callers get today; |
 | K-ComputeNormals | fixed | P5 | Kernel/Object.cpp:176,185 the vertex-normal sum and normalise passes need `normals` |
@@ -170,7 +170,7 @@ moved to category B: 3, open (other folder): 1, needs evidence (diagnostic where
 | KRN-21 | fixed | PX | FileManager/IniFile.cpp:624 FindSection successor shortcut: STAB_SEL(s->name && !strcmp(...), !strcmp(...)) (guard only; the DeleteSection unlink not done) |
 | KRN-22 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
 | KRN-23 | fixed | P5 | FileManager/BigFile.cpp:221 FindFile also compares the entry's normalised name (a colliding name is "not found" instead of another file; the map type is unchanged: no declaration changes) |
-| KRN-30 | open (other folder) | P2 | Utils/VarSet.cpp CVarSet::Test: `lo <= it->second && it->second <= hi` behind a default-off [Stability] FixStateMachineVarBetween switch; it is a behaviour change for mods (B-type), not an always-on A fix. Not in my fold |
+| KRN-30 | moved to category B | lead | category B with a default-off switch (FixStateMachineVarBetween): no stock effect, mods may rely on the old meaning; GAMEPLAY_FIXES.md |
 | KRN-32 | fixed | P5 | Utils/CString.cpp:81 CString(NULL) gives "" (operator=(const char *) already tests NULL; operator=(CString) copies m_nSize bytes, safe) |
 | KRN-40 | fixed | P5 | Sound/Sound.cpp:583 m_pEntry = 0 after the failure-path Remove (no second Remove / double free in ~CSSource); Duplicate / CreateBuffer(0, src) paths checked: no entry added before their failure returns |
 | KRN-41 | fixed | P5 | Sound/Playlist.cpp:537 CPL_THREAD (PreloadMode 1) prepares synchronously as CPL_IMMEDIATELY (the entry's "simplest overall fix"; stock never uses mode 1) |

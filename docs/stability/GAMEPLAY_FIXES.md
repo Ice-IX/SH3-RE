@@ -7,10 +7,10 @@ This is the basis for the user documentation of the `communitypatches.ini` switc
 | Result | Count |
 |---|---|
 | Visible bug, fix with a switch (confirmed, milder, worse, or unsettled) | 89 |
-| Kept as is (not a bug, or probably intended) | 10 |
-| Not visible to players: moved to category A (fixed without a switch) | 41 |
-| **Total reviewed** | **140** |
-| Added later: moved from A by the cause review, plus KRN-70 (alt-tab quit) | 9 |
+| Kept as is (not a bug, or probably intended) | 11 |
+| Not visible to players: moved to category A (fixed without a switch) | 37 |
+| **Total reviewed** (with the 3 moved back to B, counted below) | **140** |
+| Added later: moved from A by the cause review, plus KRN-70 (alt-tab quit); COL-95, COL-86 and KRN-30 moved back by the fix rounds | 12 |
 
 SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this review as probably intended.
 
@@ -107,6 +107,18 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [GE-16](#ge-16) | Degenerate collision faces can let the interior camera pass through walls | unsettled | `[Stability] FixDegenerateCollisionFaces` | 1 |
 | [GE-17](#ge-17) | Museum / object-view orbit camera may centre on the wrong point | milder than the entry | `[Stability] FixOrbitCameraCentre` | 1 |
 | [GE-18](#ge-18) | Collision box ignores the rotation of rotated sub-parts | milder than the entry | `[Stability] FixCollisionBoxRotation` | 1 |
+| [KRN-70](#krn-70) | Alt-tab back into full screen quits the game | confirmed | `[Stability] FixAltTabQuit` | 0 |
+| [COL-75](#col-75) | Second flag model frozen (shared flag geometry) | confirmed (rare) | to decide | ? |
+| [COL-77](#col-77) | Water splash clones / early self-deletion with Depth set | confirmed | to decide | ? |
+| [COL-78](#col-78) | Water reflection loses clipping with ClipPlane | confirmed | to decide | ? |
+| [COL-96](#col-96) | ExtAnim name handling and links | confirmed | to decide | ? |
+| [SIM-207](#sim-207) | Message list nodes leak and survive a reload | should be B | to decide | ? |
+| [SH3A-31](#sh3a-31) | Media keys land in the mouse-look slots | should be B | to decide | ? |
+| [SH3A-47](#sh3a-47) | Barracks pool list views run past their arrays | should be B | to decide | ? |
+| [K-Controllers](#k-controllers) | Animation controllers: missing interpolation cases, NaN | should be B | to decide | ? |
+| [COL-95](#col-95) | All searchlights light the water with the first one's falloff | confirmed (GWX) | `[Stability] FixSearchlightFalloff` | 0 |
+| [COL-86](#col-86) | Lookouts ignore a contact exactly dead ahead | confirmed | `[Stability] FixLookoutDeadAhead` | 0 |
+| [KRN-30](#krn-30) | State-machine "is variable between" test | confirmed (mods only) | `[Stability] FixStateMachineVarBetween` | 0 |
 
 ## Careers, crew and the barracks
 
@@ -1188,6 +1200,36 @@ The category A cause review ([STABILITY_FIXES.md](STABILITY_FIXES.md)) found tha
 - **Developer notes:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, stored as a short. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h.
 - **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
 
+<a id="col-95"></a>
+### COL-95: All searchlights light the water with the first searchlight's falloff
+
+- **Verdict:** confirmed; visible with GWX (moved back to category B by the fix round, 2026-11-27)
+- **Where it shows:** GWX (and other mods) whose searchlights have different settings: Search_Lights2.dat, Search_Lights.dat, NSHs.dat, ALAS_USNKShip.dat use Range 100 to 500, A 4 or 5, B 1 or 1.2 (e.g. 200/5/1, 280/5/1, 200/4/1.2, 500/4/1.2). Stock 1.4b uses 200/5/1 for every searchlight, so nothing changes there.
+- **Today (bugged):** the lit patch a searchlight draws on the water fades with distance by a curve baked into one shared texture, built by whichever searchlight initialises first, from its own settings. Every other searchlight reads that curve over its own range. Example: if a 200 m light (A 5, B 1) came first, a 500 m light (A 4, B 1.2) shows about 0.20 instead of 0.063 at 50 m and 0.048 instead of 0.013 at 250 m: its far patch is about three times too bright; the other way round the 200 m lights are about three times too dim. Which light comes first depends on spawn order, so the look can change from mission to mission. Only the water patch is affected; each light's cone lighting of ships and objects uses its own settings.
+- **With the fix:** every searchlight's water patch follows its own Range / A / B (one curve per set of settings), as the mod's data specifies; GWX searchlights would look different from what GWX players are used to.
+- **Suggested switch:** `[Stability] FixSearchlightFalloff`, default 0 (a visual change for GWX; no effect in stock).
+- **Developer notes:** SH3Controllers/SearchLightEffect.cpp:112-129: the "LightAtenuation" ramp, v(i) = 1 / (1 + i * (B * Range / A) / 128), is created once into the shared g_pSpotTexture material; `m_Spot[i].su = t / m_fRange` (:188) reads it per light. Fix: one ramp texture per distinct B * Range / A (named after it), or the attenuation through the texture coordinate.
+
+<a id="col-86"></a>
+### COL-86: Lookouts ignore a contact exactly dead ahead
+
+- **Verdict:** confirmed; the fix changes stock behaviour (moved back to category B by the fix round, 2026-11-27)
+- **Where it shows:** a contact at a bearing of exactly 0 is very rare, but the fix's test also catches a lookout returning to a rest heading of exactly 0 (straight ahead), which is common.
+- **Today (bugged):** a target bearing of 0 is treated as "no target". When a lookout whose rest heading is straight ahead is told to return to rest, his target becomes 0, so he keeps sweeping his sector and stays "watching".
+- **With the fix (as proposed):** he would turn to 0 and end his watch (no longer counted as watching), a visible change in every stock boat.
+- **Suggested switch:** `[Stability] FixLookoutDeadAhead`, default 0; a correct fix needs a separate "no target" marker instead of testing the bearing (then only the true dead-ahead contact changes).
+- **Developer notes:** SH3Controllers/WatchMan.cpp:293/311 (`m_fTarget > 0.0f`); RotateToRest sets m_fTarget = m_fRest, and m_fRest is exactly 0 for an unrotated chain (ToRadAngles). Round 1 report P7.
+
+<a id="krn-30"></a>
+### KRN-30: State-machine "is variable between" test only fires at or above the upper bound
+
+- **Verdict:** confirmed; no effect in stock data, a behaviour change for mods (category B)
+- **Where it shows:** only mods whose crew/animation state machines use IsGlobalVarBetween or IsLocalVarBetween. Vanilla data uses none of the variable actions (they appear only in StateMachineCtl.act itself). GWX data not checked.
+- **Today (bugged):** a condition "variable between A and B" is true only when the value is at or above the larger of A and B, so branches meant for the range run at the wrong time or never.
+- **With the fix:** the test means what its name says (A <= value <= B).
+- **Suggested switch:** `[Stability] FixStateMachineVarBetween`, default 0 (no vanilla effect, and mods may rely on the old meaning).
+- **Developer notes:** Utils/VarSet.cpp:53-60 `lo <= v && v >= hi` (the source comment already says so); callers StateMachineCtl/VarActions.cpp:52 and :95.
+
 ## Kept as is: not a bug, or probably intended
 
 These stay unchanged. They are listed so that the documentation can answer "is this a bug?".
@@ -1291,6 +1333,15 @@ These stay unchanged. They are listed so that the documentation can answer "is t
 - **With the fix:** adding a name to the lookup table does nothing with stock data: no submarine model has a rain sound source (stock U-boat sounds are DiveIn, ToSurface, WaveLap, SplashWave, DieselEx, DieselUw, ElectricEx, Propeller, Shipwake, TorpDoor1/2). It would need a new sound in the boat models.
 - **Suggested switch:** none (a feature for a later sound mod, not a fix).
 - **Developer notes:** SdSubCtl.cpp:150-163 (no index 9), 247-256 (slot 9 switched with the Sky rain flag). Checked the strings of data/Submarine/NSS_Uboat7b/*.dsd and the sound library (Sh3.sdl: only Ambient.Rain, Ambient.RainLocal).
+
+<a id="ge-25"></a>
+### GE-25: 16-bit TGA textures lose their transparency
+
+- **Verdict:** kept as is: the "fix" would break textures (fix round, 2026-11-27)
+- **Where it shows:** the TGA reader ignores the 1555 alpha bit of 16-bit TGA images.
+- **Today:** 16-bit TGA textures loaded through this reader are opaque.
+- **Why kept:** the reader is not only Caustics' (the review's assumption): sTexture::Load (Kernel/TEXMGR_dx.CPP:179, DataFormat 2, format 0) uses its 32-bit output with alpha for 16-bit TGA textures. Taking bit 15 as alpha would make every 16-bit TGA texture whose attribute bit is 0 fully transparent, which is most of them.
+- **Developer notes:** Kernel/tga.cpp:207-212. Round 1 report P5.
 
 ## Not visible to players (moved to category A)
 
@@ -1516,16 +1567,6 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Suggested switch:** none (category A)
 - **Developer notes:** Anim.cpp:283-302 tests `name` (the controller's own) instead of animName. Searched Data\Library for ChangeAnimSpeed / AnimSpeed: no hits. Registered in StateMachineCtl/AnimActions.cpp:212.
 
-<a id="col-86"></a>
-### COL-86: Lookouts ignore a contact exactly dead ahead
-
-- **Verdict:** not player-visible (should be category A)
-- **Where it shows:** practically nowhere.
-- **Today (bugged):** a contact bearing of exactly 0 (or below) is treated as "no target". The bearing the game hands over is 0 to 360 degrees and is a measured value, so exactly 0.0 essentially never happens. The missing wrap-around (350 to 10 degrees the long way) does not matter either, because each lookout only turns to contacts inside his own 90-degree sector.
-- **With the fix:** no visible change.
-- **Suggested switch:** none (category A)
-- **Developer notes:** WatchMan.cpp:293/311 (`m_fTarget > 0.0f`). ContactBearing is set by FindContactInSector (Mission/SM_Mission.cpp:89/110) from BearingTo = AddAngles(..., -heading) (Menu/RadioReports.cpp:227), normalised 0..360.
-
 <a id="col-87"></a>
 ### COL-87: Slow particle speed control copies and parameter binding
 
@@ -1575,16 +1616,6 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **With the fix:** no visible change.
 - **Suggested switch:** none (category A)
 - **Developer notes:** BezierWaypoint.cpp:145-178 confirmed; the only references to SetLink/ClearLink are the interface declarations (BezierWaypoint.h, camera/CameraBehavior/FollowPath.h).
-
-<a id="col-95"></a>
-### COL-95: All searchlights use the first searchlight's light falloff
-
-- **Verdict:** not player-visible (should be category A)
-- **Where it shows:** nowhere with vanilla data: every stock searchlight (Search_Lights.dat, LCD_SearchLight.dat) has the same settings (Range 200, A 5, B 1).
-- **Today (bugged):** with identical settings the shared falloff is the right one for all. Only mods with different searchlight ranges or falloffs would see the first one's falloff on all.
-- **With the fix:** no visible change in vanilla.
-- **Suggested switch:** none (category A)
-- **Developer notes:** SearchLightEffect.cpp:112-129 (the "LightAtenuation" ramp is built once from the first instance's A and B * Range).
 
 <a id="gc-05"></a>
 ### GC-05: Spray parameters shift to the wrong generator when one has stopped
@@ -1646,16 +1677,6 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Suggested switch:** none. Fix it in code (store the "begun on the multisampled target" flag per query object or use a larger table).
 - **Developer notes:** Kernel/MultiSample.cpp 381-411, hooks KernelImpl_D3D.h:159-160. grep for sOcclusionQuery over E:\SH3\src: only SunHalo.cpp:14 creates one (Kernel.cpp has the class). GWX's binary DLLs were not checked, but stock EnvSim etc. do not create queries.
 
-<a id="krn-30"></a>
-### KRN-30: State-machine "is variable between" test only fires at or above the upper bound
-
-- **Verdict:** not player-visible (should be category A) for vanilla: no stock state machine uses these actions
-- **Where it shows:** only mods whose crew/animation state machines use IsGlobalVarBetween or IsLocalVarBetween. Vanilla data uses none of the variable actions at all (SetGlobalVar, IsGlobalVarEqual, ... appear only in StateMachineCtl.act itself). GWX data not available here.
-- **Today (bugged):** in vanilla, nothing. In a mod, a condition "variable between A and B" is true only when the value is at or above the larger of A and B, so branches meant for the range run at the wrong time or never.
-- **With the fix:** the test means what its name says (A <= value <= B).
-- **Suggested switch:** [Stability] FixStateMachineVarBetween=0 (off by default: no vanilla effect, and mods may rely on the old meaning)
-- **Developer notes:** Utils/VarSet.cpp:53-60 `lo <= v && v >= hi` (the source comment already says so); only callers StateMachineCtl/VarActions.cpp:52 and :95. Checked with grep -a over the whole Steam install (data and plugins): "VarBetween", "IsGlobalVarEqual", "SetGlobalVar", "IsLocalVarEqual", "SetLocalVar" occur only in StateMachineCtl.act. The state machines are embedded in .dat files (e.g. data/Library/CH.dat), which do contain other action names.
-
 <a id="krn-65"></a>
 ### KRN-65: Widescreen view fix remembers only one camera (our code)
 
@@ -1695,14 +1716,4 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **With the fix:** no change.
 - **Suggested switch:** none (moving the countdown out of the block is harmless and can be done as a code clean-up).
 - **Developer notes:** SdAirplane.cpp:90 looks up id 0x393F8A7E = AIAIRPLANE_CLASSID (SH3Sim/AIAirplane.cpp:24), the AI controller whose m_p340 sends 0x177C9549 (AIAirplane.cpp:164, 179). If it sends the message, it exists, so m_pDamage is found (depth 2 on the same object). "Siren" occurs only in data/Air/ADB_JU87Stuka. A mod would need a siren sound plus a plane without AI to hit it.
-
-<a id="ge-25"></a>
-### GE-25: 16-bit TGA textures lose their transparency
-
-- **Verdict:** not player-visible (should be category A)
-- **Where it shows:** nowhere. This TGA reader is used only for data/misc/caustics.tga (the underwater light pattern), which is an 8-bit greyscale image. Normal textures, including the 47 stock 16-bit TGAs (helmets, markings, flags), are loaded by the regular texture loader and keep their transparency.
-- **Today (bugged):** nothing visible.
-- **With the fix:** nothing visible; a 16-bit caustics image would keep its alpha, but the caustics code copies one byte per pixel anyway, so it would still not work as a 16-bit image.
-- **Suggested switch:** none (fix in code).
-- **Developer notes:** Kernel/tga.cpp:207-212 confirmed. The only caller of gliReadTGA is SH3Controllers/Caustics.cpp:47 (copies width*height bytes). data/Misc/caustics.tga: type 3, 8 bpp, 512x256. A scan of stock data found TGA types (2,32), (2,24), (10,32), (2,16) x47, (3,8) x1, (1,8).
 

@@ -50,6 +50,25 @@ lost", not a changed outcome.
   leave the lobby repeatedly, a long lobby wait
 - [ ] long sessions: several patrols in one run without restarting the game (leaks); note sh3.exe's memory in
   Task Manager late in the session
+- [ ] after long sessions with several in-mission saves, look for `MPStability.log` in the game's user folder
+  (Documents\SH3, GWX: Documents\KC): lines starting `MP-20` (a message too big to be saved) or `MP-13` mean real
+  save data is affected; send the file
+
+### Round 2 (fixes that needed new code)
+
+- [ ] crew order prompt: open it on a contact and leave it open until the contact expires, then answer (GA-09:
+  no crash, no order sent)
+- [ ] in port with a full crew after a patrol: the barracks opens and nobody is lost; a man who did not fit is now
+  in another compartment (SH3A-50); report if the damage-control panel misbehaves
+- [ ] a message box during another prompt (e.g. a Stiebler option that shows a box while a question is open):
+  both appear and both can be answered (SH3B-41)
+- [ ] U-boat page: switch between the equipment and the coating tabs several times; lists stay as in the
+  original (SH3B-35)
+- [ ] multiplayer host start with a mission that fails to load on one side: the error shows once and the room
+  can be left (GB-07); join a stale LAN entry: the freeze is at most ~12 s (MP-206); a load where one machine
+  stalls: the session ends after 2 minutes (start) or 15 minutes (load) instead of hanging (MP-106)
+- [ ] cameras: torpedo and event cameras at mission exit / reload while torpedoes run (UI-38, GD-24, GD-09);
+  ships with searchlights, flags and wakes cloned in big convoys (GC-12, COL-87, COL-88)
 
 ## 4. After a category B fix lands
 

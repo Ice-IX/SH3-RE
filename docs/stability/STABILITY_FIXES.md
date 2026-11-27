@@ -14,6 +14,25 @@ This is the work plan for the fixes. Entries are grouped by the class of their c
 | 2026-11-27 | The master switch ([Stability] Enabled, Stability/Stability.h: STAB_RET / STAB_RETV / STAB_DO / STAB_SEL on existing lines; exe export SH3_StabilityEnabled; build_cp.py every mode, build_dll.py --stability except -Mode vanilla). First fixes: UI-01 (chat hang), UI-03 (camera tag stack write, CameraManager.act) | vanilla sh3.exe byte-identical with the fixes in the source; -Native build: exe exports, CameraManager imports the lookup, Kernel + 26 DLLs check PASS |
 | 2026-11-27 | Saves and files: MP-03 / MP-04 / MP-05 (in-mission save set written to .tmp, replaced only when complete; save.tmp reopened after a failure); the GROUNDWORK section 4 save bugs (ids GW-<function>): GW-SaveFileAs (CIniFile writes a temporary, MoveFileExA replace), GW-DeleteFiles (exact <name>.* / crew_config_<name>.* match, cwd restored), GW-GetSavedFilesPerPatrol (100 saves, only names that fit), GW-SaveCareerGame (101st save refused), GW-LoadCrewFile (also LoadCrewConfig), GW-CMsgList::Load, GW-NewSection, GW-CreateIniData (long lines cut, not the file; path bounds), GW-SetPrivateProfileString; KRN-22, MIS-24, MP-108, MP-114, GA-13, SH3A-30, KRN-04 | each batch: vanilla sh3.exe byte-identical and its DLLs; -Native Kernel + 26 DLLs check PASS; native tests (Stability file helpers 30 checks; FileManager --stability incl. test_fm_inifile_stab) |
 | 2026-11-27 | Parallel round: seven module agents (P1-P7) and a cross-module pass (PX) applied the rest of the fixable list; per-entry status in [FIX_STATUS.md](FIX_STATUS.md) (405 fixed, some partly; 29 not fixed with reasons; 2 moved to B). Integration found and fixed three exe-link effects in build_cp.py (an ICF fold keeping an unordered copy; a function-local static renamed by the added blocks; associative data) and two rules (no new import references from an exe TU: Stability.cpp StabFileSize / StabFileExists; no large static data in a DLL); stabcc.py checks per TU | vanilla sh3.exe byte-identical; -Native: no reference symbol moved, import table identical, Kernel + 26 DLLs check PASS; native tests pass |
+| 2026-11-27 | Native only, relaxed rules ([WRITING_FIXES.md](WRITING_FIXES.md)); save-compatibility review ([SAVE_COMPAT_REVIEW.md](SAVE_COMPAT_REVIEW.md)) and its fixes (H.sie record 1 kept, long paths, MP-04 order); phantom saves (StabCleanSaveLeftovers); round 2 (R1-R4) fixed 23 of the 29 entries the first round left, the rest below | sh3.exe links (5 new imports, listed), Kernel + 26 DLLs check PASS; re/tests and every native suite pass; not yet run in the game |
+
+
+## Not applied after both rounds (2026-11-27)
+
+| ID | What | Why not applied | Severity |
+|---|---|---|---|
+| [MP-20](#mp-20) | MessageNet silently drops a message bigger than its ~1 KB send stream; an object whose save state is that large reloads without it | the remedy (splitting large messages) changes what a save contains (save-format question); the known large message types already split themselves | unknown, possibly moderate: the drops are now counted and logged (`MP-20` lines in MPStability.log) |
+| [MP-13](#mp-13) | messages sent while a save is written go to its `.isf` instead of the running log | rerouting changes what a save contains (save-format question) | low: the clock does not move during a save and everything due is sent just before it; only an undelayed message posted by a handler during the save's own sends could land there, and none is known; a diagnostic logs it (`MP-13`) |
+| [MIS-68](#mis-68) | contacts keep raw unit pointers; a unit deleted without notifying the contact manager would crash a save or the periscope view | needs a unit-deletion hook across SimData.dll and sh3.exe | low as far as known: no unhooked deletion path is known |
+| [MP-118](#mp-118) | received multiplayer messages queue without a limit while the messenger does not pump | a cap would drop real game messages | low (multiplayer only); the queue length is logged as it grows |
+| [GB-11](#gb-11) | the session page leaks one MessageNet id per visit | the leaked ids are used on the wire (messages are addressed by them); releasing them breaks delivery, also with unpatched peers | very low (a few bytes per visit) |
+| [COL-95](#col-95) | all searchlights light the water with the first one's falloff | visible with GWX: moved to category B ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-95)) | cosmetic |
+| [GC-14](#gc-14) | ShipWakeRender render state after a failed vertex program | not a bug: both paths behave the same, as in the original | none |
+
+Also not done: the console page's leaked GameConsole instance (SH3A-37 c, the plugin is not in the tree),
+the remaining ~150 sprintf sites that take a localised format outside the UI-12 entry (sh3commands/StabFmt.h covers
+them), and the GWX-compatibility leftovers in CommunityPatches (GwxCompat::Fill, the `sh3simBase + 0x45998`
+fallback; inactive in the native build). Per-entry status: [FIX_STATUS.md](FIX_STATUS.md).
 
 ## Counts
 
