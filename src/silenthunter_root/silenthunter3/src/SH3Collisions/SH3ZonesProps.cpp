@@ -188,14 +188,18 @@ int CZoneType::GetCargo(int custom)
     return cargo;
 }
 
-// A2-SIM-01: the zone type that stands for a zone of type -1 (no type: the CZone constructor's default,
-// let through by UpdateZones' check). v1.3 indexed m_pTypes[-1], i.e. read the heap in front of the type
-// array (array cookie, block header, the allocation before it). With [Stability] Enabled the users take
-// this default-constructed record instead (Zones.cfg's defaults: armour -1, flotability 0, no effects).
-// Used through STAB_ZONETYPE (ColisionableObject.cpp, DamageEffects.cpp).
+// A2-SIM-01: the zone type that stands for a zone of type -1 ("no type"). v1.3 indexed m_pTypes[-1], the
+// 0x44 bytes in front of the array: new CZoneType[n] stores n there, so the last field, m_fDamageFactor, reads
+// n as a float (about 1e-43: a hit adds no zone damage); the other fields are the heap block header and the
+// allocation before it. In the game such zones never get here from data: CZonesCtrl::Load's Validate(&rep, true)
+// removes every type -1 sphere / box (after BuildCollision, so they still collide); ~16700 stock / GWX zones are
+// such collision-only zones. Only a zone kept by MSG_ZONES_SETMODE (editor) reaches these sites. The record
+// reproduces the original's effect without the heap read: damage factor 0, flotability 0, not critical or
+// destructible, cargo 0, no effects (the constructor's empty list). Used through STAB_ZONETYPE.
 void *StabNoZoneType()
 {
     static CZoneType s_none;    // A2-SIM-01
+    s_none.m_fDamageFactor = 0.0f;  // (the constructor's 0.01 would make an untyped zone take damage)
     return &s_none;
 }
 

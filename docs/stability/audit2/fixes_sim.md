@@ -80,3 +80,7 @@ The resulting values are the same as before.
 ## Not mine / no change
 
 A2-SIM-04 (not a bug) and A2-SIM-07 (documented, no change) were left as they are.
+
+## Follow-up (2026-11-27, reviewing session)
+
+A2-SIM-01 part 2 was first held back (the constructor defaults gave untyped zones a damage factor of 0.01), then redone after tracing the 11 sites: StabNoZoneType sets m_fDamageFactor = 0, and CZonesCtrl::Load removes type -1 zones from loaded data anyway (README.md, "Zone type -1").

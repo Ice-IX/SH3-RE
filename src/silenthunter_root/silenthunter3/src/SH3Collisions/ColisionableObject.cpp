@@ -61,10 +61,10 @@ struct SZonesPropsData
 // A2-SIM-01: a zone type by index; with the fixes on, a type < 0 (-1: no type) gives SH3ZonesProps.cpp's
 // default record instead of &types[-1] (a read of the heap in front of the array).
 void *StabNoZoneType();             // SH3ZonesProps.cpp
-// A2-SIM-01 part 2 held back (2026-11-27): type -1 is the normal "no type" of ~16700 stock / GWX zones, not a rare
-// data error, so a substitute type here would change damage / flotation / effects of untyped zones wherever these
-// sites are reached; until that is examined, the original index (StabNoZoneType stays for that work)
-#define STAB_ZONETYPE(types, type) (&(types)[type])
+// A2-SIM-01: a zone type by index; with the fixes on, type -1 (no type) gives the neutral record of
+// SH3ZonesProps.cpp StabNoZoneType (damage factor 0: the original's effect) instead of reading the heap in front of
+// the array. Loaded data never gets here with type -1 (CZonesCtrl::Load removes those zones); see StabNoZoneType.
+#define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
 
 // The damage state of a zone (DamageEffects.cpp's CZoneState).   // FITTED view
 struct CZoneStateV
