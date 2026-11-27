@@ -28,9 +28,9 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SH3A-22](#sh3a-22) | New career starts on a different date, renown or boat than the selected starting entry | confirmed | `[Stability] FixCareerStartEntry` | 1 |
 | [SH3A-25](#sh3a-25) | Seamen and petty officers rarely show the "can be promoted" mark | milder than the entry | `[Stability] FixPromotionMarks` | 1 |
 | [SH3A-33](#sh3a-33) | Menu mods: a progress bar in a page file ignores its "Dir" setting | confirmed | `[Stability] FixMenuBarDir` | 1 |
-| [SH3A-34](#sh3a-34) | Late-war refit refused by the calendar still counts its days and can skip the port stay | confirmed | `[Stability] FixRefusedPortDays` | 1 |
+| [SH3A-34](#sh3a-34) | Late-war refit refused by the calendar still counts its days and can skip the port stay | confirmed | `[Stability] FixRefusedPortDays` | 0 |
 | [SH3A-35](#sh3a-35) | Docking at another base of your own flotilla counts as a foreign port | unsettled | `[Stability] FixFlotillaBaseDocking` | 0 |
-| [SH3A-39](#sh3a-39) | The first two damage control men cannot be hurt in their compartment | confirmed | `[Stability] FixDamageControlCasualties` | 1 |
+| [SH3A-39](#sh3a-39) | The first two damage control men cannot be hurt in their compartment | confirmed | `[Stability] FixDamageControlCasualties` | 0 |
 | [SH3A-41](#sh3a-41) | First watch-plan button: some swaps refused or allowed at random, hurt men put on flak guns that are not fitted | confirmed | `[Stability] FixWatchPlanFlakCheck` | 1 |
 | [SH3A-42](#sh3a-42) | Automatic crew moves skip some aft slots and do not enforce "no wounded in damage control" | confirmed | `[Stability] FixSwapCrewCategory` | 1 |
 | [SH3A-43](#sh3a-43) | Dismissing a crewman can make him vanish and put a stale entry at the top of the recruit list | confirmed | `[Stability] FixDismissToPool` | 1 |
@@ -38,7 +38,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SH3A-48](#sh3a-48) | Barracks display glitches (portraits, course marks, equipment pictures, missing message) | confirmed | `[Stability] FixBarracksDisplay` | 1 |
 | [SH3A-52](#sh3a-52) | At high time compression, moving wounded men to the bunks depends on random data | confirmed | `[Stability] FixWoundedToBunks` | 1 |
 | [SH3A-53](#sh3a-53) | Dragging an officer checks the wrong compartment for "compartment destroyed" | confirmed | `[Stability] FixOfficerDropCompartment` | 1 |
-| [SH3A-54](#sh3a-54) | Medal hit-point bonuses do nothing | confirmed | `[Stability] FixMedalHitPoints` | 0 |
+| [SH3A-54](#sh3a-54) | Medal hit-point bonuses do nothing | confirmed | `[Stability] FixMedalHitPoints` | 1 |
 | [SH3A-55](#sh3a-55) | Hiring crew is free once renown is zero or negative | confirmed | `[Stability] FixFreeHiring` | 1 |
 | [SH3A-56](#sh3a-56) | A petty officer promoted to officer keeps his old station tag | milder than the entry | `[Stability] FixPromotedOfficerPost` | 1 |
 | [SH3A-57](#sh3a-57) | Men stay highlighted for a medal they already hold | confirmed | `[Stability] FixMedalHighlight` | 1 |
@@ -64,13 +64,13 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SIM-14](#sim-14) | Icebergs (single-point floating objects) bob unrealistically | milder than the entry | `[Stability] FixSinglePointBuoyancy` | 1 |
 | [SIM-15](#sim-15) | Searchlights/flares: light strength vs distance looks odd (spot cone is fine) | milder than the entry | `[Stability] FixLightFalloff` | 0 |
 | [SIM-101](#sim-101) | Multiplayer: other players see the shells of multi-barrel guns fly the wrong way | confirmed | `[Stability] FixNetMultiBarrelShots` | 1 |
-| [SIM-112](#sim-112) | Magnetic torpedoes trigger depending on their compass course | confirmed | `[Stability] FixMagneticPistolAxis` | 0 |
+| [SIM-112](#sim-112) | Magnetic torpedoes trigger depending on their compass course | confirmed | `[Stability] FixMagneticPistolAxis` | 1 |
 | [SIM-113](#sim-113) | A dud torpedo scraping along a hull spawns its dud effect over and over | milder than the entry | `[Stability] FixDudEffectRepeat` | 1 |
 | [SIM-208](#sim-208) | Saving drops or duplicates crew reports that were waiting to be spoken | milder than the entry | `[Stability] FixSavedCrewReports` | 1 |
 | [SIM-209](#sim-209) | Submerged near enemies, the boat's "situation" goes to "hunter" without the intended damage condition | unsettled | `[Stability] FixDangerStateTest` | 0 |
 | [SIM-221](#sim-221) | Long one-line texts vanish or are cut; very narrow text boxes misbehave | confirmed | `[Stability] FixLongOneLineText` | 1 |
 | [SIM-226](#sim-226) | Navigation map zoom picks the wrong map if the zoom levels are listed in ascending order | confirmed | `[Stability] FixMapZoomSort` | 1 |
-| [MIS-17](#mis-17) | Multiplayer generated missions never use the scripted campaign groups | confirmed | `[Stability] FixMpGeneratorScriptedLayer` | 0 |
+| [MIS-17](#mis-17) | Multiplayer generated missions never use the scripted campaign groups | confirmed | `[Stability] FixMpGeneratorScriptedLayer` | 1 |
 | [MIS-18](#mis-18) | Mission time triggers that fall on the next day fire at once | confirmed | `[Stability] FixMissionTimeTrigger` | 1 |
 | [MIS-21](#mis-21) | The last campaign radio message can appear twice (German version) | milder than the entry | `[Stability] FixRadioFileLastLine` | 1 |
 | [MIS-28](#mis-28) | Campaign traffic: the unit after a removed one skips a move (and at patrol start may sit at its route start) | confirmed | `[Stability] FixTrafficSkipAfterRemoval` | 1 |
@@ -78,7 +78,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [MIS-38](#mis-38) | Multiplayer generated missions: an escort class entering or leaving service on the mission date is not used | confirmed | `[Stability] FixMpGeneratorServiceDates` | 1 |
 | [MIS-61](#mis-61) | Gun crews on "fire at will" (and the sonar man on "follow nearest") pick friendly and neutral targets | confirmed | `[Stability] FixGunCrewFriendlyTargets` | 1 |
 | [MIS-62](#mis-62) | Space-key gun targeting sends aircraft to the deck gun, never to the flak | confirmed | `[Stability] FixGunLockKeepsType` | 1 |
-| [MIS-63](#mis-63) | External camera "next/previous unit" also stops on units you only know from radio reports | confirmed | `[Stability] FixCameraCycleSensorOnly` | 1 |
+| [MIS-63](#mis-63) | External camera "next/previous unit" also stops on units you only know from radio reports | confirmed | `[Stability] FixCameraCycleSensorOnly` | 0 |
 | [MIS-70](#mis-70) | Contact ages after loading a save | unsettled | `[Stability] FixContactAgesOnLoad` | 1 |
 | [MIS-72](#mis-72) | TDC gyro reading can show garbage while an empty or reloading tube is selected | confirmed | `[Stability] FixTdcEmptyTubeSpeed` | 1 |
 | [MIS-73](#mis-73) | The "shallow water ahead" time-compression stop looks in the wrong place on many courses | confirmed | `[Stability] FixShallowWaterLookAhead` | 1 |
@@ -89,11 +89,11 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [COL-60](#col-60) | The "is this sensor fitted" counts used for the radio room equipment drift | unsettled | `[Stability] FixSensorStationCount` | 1 |
 | [COL-83](#col-83) | A crew member can freeze if one of his animations has no parts | milder than the entry | `[Stability] FixAnimationEndDetection` | 1 |
 | [COL-85](#col-85) | Conning tower lookouts can sweep extremely slowly | unsettled | `[Stability] FixLookoutSweepSpeed` | 1 |
-| [COL-89](#col-89) | The underwater position marker of your submarine floats in the air | confirmed | `[Stability] FixSubMarkerHeight` | 1 |
+| [COL-89](#col-89) | The underwater position marker of your submarine floats in the air | confirmed | `[Stability] FixSubMarkerHeight` | 0 |
 | [COL-91](#col-91) | Interior texture changes of damage effects can stick | unsettled | `[Stability] FixInteriorTextureEffects` | 0 |
 | [COL-93](#col-93) | Interior indicator lamps after an interior part is rebuilt | milder than the entry | `[Stability] FixIndicatorLamps` | 1 |
 | [GC-02](#gc-02) | Smoke and fire never drift with the wind | confirmed | `[Stability] FixGlobalWindOnEffects` | 1 |
-| [GC-04](#gc-04) | Bow spray and wake reach full strength well below the intended speed | confirmed | `[Stability] FixSpraySpeedRamp` | 0 |
+| [GC-04](#gc-04) | Bow spray and wake reach full strength well below the intended speed | confirmed | `[Stability] FixSpraySpeedRamp` | 1 |
 | [GC-06](#gc-06) | The sun is slightly too low in summer and too high in winter | confirmed | `[Stability] FixSunDeclination` | 1 |
 | [MP-25](#mp-25) | Sensor formula divisions can become infinite (detection on/off by accident) | milder than the entry | `[Stability] FixSensorDivisions` | 1 |
 | [MP-26](#mp-26) | Sensor arcs that cross north (0/360) never match | milder than the entry | `[Stability] FixSensorArcWrap` | 1 |
@@ -104,7 +104,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [GD-20](#gd-20) | Wrong or garbage grid-square numbers at the eastern edges of the naval grid | confirmed | `[Stability] FixGridSquareNumbers` | 1 |
 | [GE-07](#ge-07) | A sinking ship's propeller keeps sounding on the hydrophone | confirmed | `[Stability] FixSinkingShipHydrophone` | 1 |
 | [GE-08](#ge-08) | An escort's sonar pings can go unheard because of escorts that stopped tracking you | confirmed | `[Stability] FixSonarPingRanking` | 1 |
-| [GE-16](#ge-16) | Degenerate collision faces can let the interior camera pass through walls | unsettled | `[Stability] FixDegenerateCollisionFaces` | 1 |
+| [GE-16](#ge-16) | Degenerate collision faces can let the interior camera pass through walls | unsettled | `[Stability] FixDegenerateCollisionFaces` | 0 |
 | [GE-17](#ge-17) | Museum / object-view orbit camera may centre on the wrong point | milder than the entry | `[Stability] FixOrbitCameraCentre` | 1 |
 | [GE-18](#ge-18) | Collision box ignores the rotation of rotated sub-parts | milder than the entry | `[Stability] FixCollisionBoxRotation` | 1 |
 | [KRN-70](#krn-70) | Alt-tab back into full screen quits the game | confirmed | `[Stability] FixAltTabQuit` | 0 |
@@ -116,9 +116,9 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SH3A-31](#sh3a-31) | Media keys land in the mouse-look slots | should be B | to decide | ? |
 | [SH3A-47](#sh3a-47) | Barracks pool list views run past their arrays | should be B | to decide | ? |
 | [K-Controllers](#k-controllers) | Animation controllers: missing interpolation cases, NaN | should be B | to decide | ? |
-| [COL-95](#col-95) | All searchlights light the water with the first one's falloff | confirmed (GWX) | `[Stability] FixSearchlightFalloff` | 0 |
-| [COL-86](#col-86) | Lookouts ignore a contact exactly dead ahead | confirmed | `[Stability] FixLookoutDeadAhead` | 0 |
-| [KRN-30](#krn-30) | State-machine "is variable between" test | confirmed (mods only) | `[Stability] FixStateMachineVarBetween` | 0 |
+| [COL-95](#col-95) | All searchlights light the water with the first one's falloff | confirmed (GWX) | `[Stability] FixSearchlightFalloff` | 1 |
+| [COL-86](#col-86) | Lookouts ignore a contact exactly dead ahead | confirmed | `[Stability] FixLookoutDeadAhead` | 1 |
+| [KRN-30](#krn-30) | State-machine "is variable between" test | confirmed (mods only) | `[Stability] FixStateMachineVarBetween` | 1 |
 
 ## Careers, crew and the barracks
 
