@@ -15,7 +15,7 @@
 #include "../Utils/Utils.h"                 // GetTimeComprManager
 #include "../Menu/Gui/GuiDials.h"
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
+#include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 
@@ -186,12 +186,11 @@ namespace hooks
 
 // H.sie V16B1: hsie.helper.state_init (CGameSim::LoadScene cave 0x633f91, GWX/Stiebler 4C form): every
 // per-scene state is zeroed when a 3D scene is loaded; Stiebler's persistent words (0x63ff00..) and the
-// SH3Sim base (0x63e000..0x63e0ff) are kept.
+// start-up part of the live state (offsets 0x000..0x0ff: CPLiveState::sh3simTorpedoes, guiDials) are kept.
 void SceneLoad()
 {
-    // TEMPORARY (GWX-DLL compatibility): the live state shared with GWX's plugins (CP_SHARED) is part of the
-    // zeroed range 0x63e100-0x63feff; remove when our own DLLs implement the DLL-side features; see
-    // docs/community-patches/PLAN.md
+    // the live state shared with our plugins (CP_SHARED, CPShared.h) is part of the zeroed range
+    // (its offsets 0x100-0x1eff)
     core::ResetSceneState(&g_cps, &CP_SHARED);
     CrewOnSceneLoad();
     SensorsOnSceneLoad();
@@ -262,16 +261,15 @@ bool SceneIsInRange(const void* obj, bool career, float range, float rain, float
     bool r = core::InRangeOf(career, range, rain, seaWind, o[0xb0 / 4], o[0xb4 / 4], fog, &s);
     if (s.weather)
     {
-        // TEMPORARY (GWX-DLL compatibility): the wind (int) and fog go through CP_SHARED because GWX's SH3Sim
-        // reads them; remove when our own SH3Sim implements its features; see docs/community-patches/PLAN.md
+        // the wind (int) and fog go through CP_SHARED because our SH3Sim reads them (ship speed, wolfpack
+        // sensor)
         CP_SHARED.missionFog = s.fog;
         CP_SHARED.windSpeed = s.windInt;
         g_cps.hsie.precipitation = s.rain;
         g_cps.hsie.precipitationX2 = s.rainX2;
         g_cps.hsie.windSpeed = s.wind;
     }
-    // TEMPORARY (GWX-DLL compatibility): GWX's SH3Sim reads the two flags (reload blocked by the weather);
-    // remove when our own SH3Sim implements the reload halves; see docs/community-patches/PLAN.md
+    // our SH3Sim reads the two flags (reload blocked by the weather)
     CP_SHARED.extReloadWeatherBlocked = s.badWeather;
     CP_SHARED.intReloadWeatherBlocked = s.badWeatherWind;
     return r;
@@ -308,9 +306,6 @@ void MarkerUnitCandidate(int index, void* unit, double x, double z)
 }
 
 } // namespace hooks
-
-// (TEMPORARY (GWX-DLL compatibility): cp::gwx::SceneActionCall, the call of m_818->Action through the kept
-// instruction at 0x4d741c, is in CPGwxSceneAction.cpp.)
 
 } // namespace cp
 #endif

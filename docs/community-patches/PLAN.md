@@ -56,9 +56,10 @@ the implementation followed and are kept as a record.
   * new string literals, constants and functions are fine (they are COMDATs and move to the CP sections);
   * no new imports (build_cp.py checks that the import table is the reference's): use only Windows / CRT
     functions sh3.exe already imports;
-  * live state exchanged with the GWX plugins goes through `CP_SHARED` (GwxCompat.h), never a literal address;
-  * a function that a GWX plugin identifies by a return address must keep the call at that address
-    (build_cp.py `KEPT_SITES`: CGameSim::Action's `m_818->Action(dt)`, see WP3).
+  * live state exchanged with the plugins goes through `CP_SHARED` (CPShared.h; GwxCompat.h up to v1.3),
+    never a literal address;
+  * (up to v1.3) a function that a GWX plugin identifies by a return address must keep the call at that
+    address (build_cp.py `KEPT_SITES`: CGameSim::Action's `m_818->Action(dt)`, see WP3; removed 2026-11-27).
 - Exe features must work without the GWX plugins: a value a plugin would write into `CP_SHARED` is 0 with
   the Steam plugins, and the feature must treat 0 as "no information" (e.g. no reload message), never crash.
 - One feature (or one helper) per commit-sized change; update INVENTORY.md's "status" as you go.
@@ -175,6 +176,18 @@ ship-speed guard (WP8; SubCmd.cpp), Fido (WP8; gameinfo.cpp), CAM counter (WP8; 
 | hsie.u_tanker torpedo part | exe reads SH3Sim's g_apSimTorpedoes via the DLL base + 0x45998 | `CP_SHARED.sh3simBase` (written by GWX's SH3Sim); 0 with the Steam SH3Sim: feature part off | a proper accessor (SH3Sim export or the sim message interface) |
 
 ## Temporary GWX-DLL compatibility and the native-DLL plan
+> **Removed on SH3-Premodernization (2026-11-27).** Since the branch builds only the native configuration,
+> everything listed under "What is temporary" below is gone from the code: GwxCompat.h/.cpp (the 0x63c000
+> block, `GwxCompat::Fill`, the `.gwx` section), CPGwxSceneAction.cpp and `CP_SCENE_COLMGR_ACTION` (CGameSim::Action
+> calls `m_818->Action(step)` itself), the `sh3simBase + 0x45998` U-tanker fallback, build_cp.py's compat mode
+> (`CP_GWX_COMPAT`, `--no-gwx-compat`, the pad, `KEPT_SITES`), check_cp_compat.py, and Kernel's
+> `gwx_collision` layout device with check_gwx_collision.py (our SH3Collisions applies the factor;
+> `--no-gwx-collision` is still accepted and does nothing). What stays is the live state: `CPLiveState`
+> (CPInterface.h, H.sie's `.pdata` offsets kept, the unused dword 0x000 now `_reserved000`), defined in
+> CPInterface.cpp as `g_cpLive`, used by the exe as `CP_SHARED` (CPShared.h) and by our plugins through
+> `CP_GetInterface()`. `[General] SkipActs=hsie.act` stays (hsie.act must still never run). The GWX-compatible
+> build is on tag v1.3 / branch SH3-Premodernization-Precrashfix. The text below is the plan as it stood.
+
 **What is temporary** (all marked `TEMPORARY (GWX-DLL compatibility)` in the code; built only with
 `CP_GWX_COMPAT`, i.e. without `build_cp.py --no-gwx-compat`):
 - `CommunityPatches/GwxCompat.h/.cpp`: the block 0x63c000-0x63ffff with H.sie's layout (`.pconst` constants,

@@ -88,7 +88,7 @@ file / function at the main hook (MATCH unless marked **DIFF**); section = where
 | hsie.pistol_switch_all_tubes | Torpedo Pistol Switch BugFix | active (no switch) | exe | SubCmd::ExecuteCmd -> CTDC::SetTorpedoFlag: **implemented** (WP5, CPHsieSensorsCalc.cpp; WP5.md) | H.sie A |
 | hsie.version_string | (version "v 1.6B1" in the main menu) | active | exe | SH3/Pages/PageMain.cpp CPageMain::SaveScrollOrigin: **implemented** (WP4, CPHsieCrew.cpp; WP4.md) | H.sie A |
 | hsie.large_address_aware | 4GB-Patch (selector) | set | build (link flag) | - | GWX / headers |
-| hsie.act_ini_loader | hsie.ini parameters | active | hsie.act | new loader (communitypatches.ini): **implemented** (WP1, CommunityPatches/CommunityPatches.cpp + GwxCompat.cpp; hsie.act skipped) | DLL |
+| hsie.act_ini_loader | hsie.ini parameters | active | hsie.act | new loader (communitypatches.ini): **implemented** (WP1, CommunityPatches/CommunityPatches.cpp + CPInterface.cpp; hsie.act skipped) | DLL |
 | helpers | per_second_gate, dispatcher, weather_snapshot (CGameSim::IsInRange rewrite), state_init (LoadScene), report, day_number, random, range_round, marker_units, savegame_store, telegraph_cap, sh3sim_base | - | exe (+SH3Sim) | game/scene.cpp etc.: **implemented** (WP3, CommunityPatches/CPHsieCore.cpp + CPHsieCoreCalc.cpp, state CommunityPatchState.h, hooks CPHooks.h; sh3sim_base is GWX's SH3Sim -> CP_SHARED.sh3simBase); docs/community-patches/WP3.md | H.sie A, B, C, DLL |
 
 ### Stiebler 4C (sh3.exe layer 2a, plus EnvSim, SH3Sim, SH3Sound parts)
@@ -3293,6 +3293,16 @@ entry hook writes 0x63e000), CameraBehavior on the first CameraEffects frame, En
 update. So the GWX DLLs can only be used with an exe that provides this memory. Implementers have two
 options: our exe maps a compatible block at 0x63c000-0x63ffff, or we use our rebuilt DLLs.
 
+> **Status (2026-11-27):** on SH3-Premodernization only the second option is left. The GWX-compatible build
+> (GwxCompat.h/.cpp placing this block at 0x63c000, the kept call site 0x4d741c, check_cp_compat.py, Kernel's
+> collision layout device) was removed from the code; it is on tag v1.3 / branch
+> SH3-Premodernization-Precrashfix. What remains is the `.pdata` half as our own interface: `CPLiveState`
+> (CPInterface.h, the same offsets as the 0x63e000 rows below, at no fixed address), which the exe uses as
+> `CP_SHARED` (CPShared.h) and our plugins reach through `CP_GetInterface()`; the `.pconst` constants and
+> switches became `CPPluginOptions` and literals in our plugins. The dword at 0x000 (SH3Sim's base) is unused
+> now: our SH3Sim publishes `CPLiveState::sh3simTorpedoes` instead of the `+ 0x45998` arithmetic below. The
+> table documents the patches' interface as found.
+
 | sh3.exe VA | type | written by | read by (DLL) | meaning |
 |---|---|---|---|---|
 | 0x40003c, 0x400000+e_lfanew+6 | dword, word | - | hsie.act | PE header: NumberOfSections must be 7 |
@@ -3336,8 +3346,8 @@ meaning.
 
 #### hsie.act_ini_loader
 - status: **implemented** (WP1): replaced by our loader (CommunityPatches.cpp reads communitypatches.ini;
-  `GwxCompat::Fill` writes the hsie.ini values into the 0x63c000 block, TEMPORARY GWX-DLL compatibility);
-  hsie.act itself is skipped (`[General] SkipActs`)
+  our plugins get the values through `CPPluginOptions`; up to v1.3 `GwxCompat::Fill` also wrote them into
+  the 0x63c000 block for GWX's plugins, removed 2026-11-27); hsie.act itself is skipped (`[General] SkipActs`)
 - patch / author: H.sie V16B1, `hsie.act` (MinGW gcc 4.4.1 TDM SJLJ, built 2012-02-12, image base
   0x6c700000, export `DllMain@12`, internal name hsie_act.dll, version string "1.6B1" in .data).
 - player effect: the values in GWX\hsie.ini, not the defaults compiled into .pconst, become the effective

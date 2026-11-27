@@ -3,16 +3,15 @@
 // hsie.internal_torpedo_reload (messages) and hsie.external_torpedo_reload (state machine).  The command
 // lockout is CPHsieSensors.cpp's DiveCommandBlocked; the pure parts are in CPHsieSensorsCalc.cpp.
 //
-// The SH3Sim halves (pausing / holding the reload) are DLL code: with GWX's SH3Sim they report through
-// CP_SHARED (TEMPORARY, GWX-DLL compatibility); with the Steam SH3Sim the events stay 0 and these
-// features show nothing.
+// The SH3Sim halves (pausing / holding the reload) are DLL code: our SH3Sim reports through CP_SHARED
+// (CPShared.h); with the Steam SH3Sim the events stay 0 and these features show nothing.
 //
 // Credit: H.sie (V16B1 hardcode fixes).  Re-implemented from the documented logic (docs/community-patches/
 // INVENTORY.md "H.sie C" and DLL "hsie.internal_reload" / "hsie.external_reload"); no patch code is copied.
 #ifdef CP_ENABLED
 #include "../Kernel/Kernel.h"               // Random32
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
+#include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieSensors.h"
@@ -36,9 +35,7 @@ void HsieInternalReloadMessages()
     if (!g_cp.hsie.internalTorpedoReload)
         return;
     CommunityPatchState::Hsie& s = g_cps.hsie;
-    // TEMPORARY (GWX-DLL compatibility): GWX's SH3Sim reports the reload step in CP_SHARED.intReloadState
-    // (0x63e158); remove when our own SH3Sim implements the internal reload half; see
-    // docs/community-patches/PLAN.md
+    // our SH3Sim reports the reload step in CP_SHARED.intReloadState (H.sie: 0x63e158)
     s.intReloadNow = CP_SHARED.intReloadState;
     CP_SHARED.intReloadState = 0;
     int msg = hsie::InternalReloadMessageOf(s.intReloadNow, s.intReloadPrev);
@@ -53,9 +50,8 @@ void HsieExternalReload()
     if (!g_cp.hsie.externalTorpedoReload)
         return;
     CommunityPatchState::Hsie& s = g_cps.hsie;
-    // TEMPORARY (GWX-DLL compatibility): the state (0x63e140) and SH3Sim's event (0x63e144) are in CP_SHARED
-    // because GWX's SH3Sim reads / writes them; remove when our own SH3Sim implements the external reload
-    // half; see docs/community-patches/PLAN.md
+    // the state (H.sie: 0x63e140) and SH3Sim's event (0x63e144) are in CP_SHARED because our SH3Sim reads /
+    // writes them
     hsie::ExtReloadOut o = hsie::ExtReloadStepOf(&CP_SHARED.extReloadAbort, CP_SHARED.extTransferState,
                                                  &s.extDiveRequest, &s.extDiveWait, core::TimeCompr()->prevCompr,
                                                  Random32Value);

@@ -232,7 +232,7 @@ are not in the repository (`.gitignore` is a whitelist).
 | `src\silenthunter_root\silenthunter3\src\CommunityPatches\` | This branch: the community-patch code (options loader, features, the interface our plugins read). Only the community-patch build compiles it. |
 | `src\tests\` | Behaviour tests of reconstructed code; `src\tests\CommunityPatches\run_tests.py` runs this branch's unit tests. |
 | `dist\communitypatches.ini` | This branch: the shipped options file (GWX's settings, every key commented). |
-| `re\tools\` | Pipeline: COFF/PE tooling, function matcher, delinker, relinker, import-lib generator, the build scripts (`build_exe.py` for this branch's `sh3.exe`, `build_kernel.py`, `build_all_dlls.py`; `build_sh3exe.py`, `build_cp.py` and `check_cp_compat.py` are kept for the `v1.3` line and not used by this branch's build). |
+| `re\tools\` | Pipeline: COFF/PE tooling, function matcher, delinker, relinker, import-lib generator, the build scripts (`build_exe.py` for this branch's `sh3.exe`, `build_kernel.py`, `build_all_dlls.py`; `build_sh3exe.py` and `build_cp.py` are kept for the `v1.3` line and not used by this branch's build, except `build_cp.compile_cp`; `check_cp_compat.py` went with the GWX-compatible build). |
 | `re\layouts\` | Relink layouts (how each image is linked, recovered from the binary). |
 | `re\docs\` | `decomp-guide.md` (how to reconstruct/match code), link/toolchain notes, the project log `STATUS.md`. |
 | `re\tests\` | Tooling tests: `python -m unittest discover -s re/tests`. |

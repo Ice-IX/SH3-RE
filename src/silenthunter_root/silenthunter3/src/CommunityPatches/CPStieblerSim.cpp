@@ -14,7 +14,7 @@
 #include "../Kernel/Kernel.h"               // Random32
 #include "../Utils/Utils.h"                 // GetTimeCompr
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
+#include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPStieblerSim.h"
@@ -129,7 +129,7 @@ void StieblerSimSceneFrame(float)
 {
 }
 
-// After SceneLoad zeroed g_cps.stiebler / CP_SHARED (GWX's LoadScene loop): the radar pointer's image value
+// After SceneLoad zeroed g_cps.stiebler / CP_SHARED (GWX's LoadScene loop in H.sie's exe): the radar pointer's image value
 // is gone from now on (WP3.md "Reset semantics").
 void StieblerSimOnSceneLoad()
 {
@@ -142,8 +142,7 @@ void StieblerSimOnEnterGame()
 {
     if (g_cp.stiebler.smokeOnHorizon) {
         g_cps.stiebler.smokeLastKey = 0;
-        // TEMPORARY (GWX-DLL compatibility): the smoke speech request is read by GWX's SH3Sound.act; remove
-        // when our own SH3Sound implements stiebler.smoke_on_horizon_speech; see docs/community-patches/PLAN.md
+        // the smoke speech request is read by our SH3Sound.act
         CP_SHARED.smokeSpeechPending = 0;
     }
     if (g_cp.stiebler.camShip) {
@@ -167,13 +166,12 @@ int ReduceShipSightedMode(int category)
 
 // ------------------------------------------------------------------ Stiebler 4C: stiebler.ship_speed guard
 // SubCmd::ExecuteCmd CMD_Set_speed / CMD_Set_throttle (cave 0x639150): set around the player's own engine
-// order, so that GWX's SH3Sim does not reduce it for the wind.
+// order, so that our SH3Sim does not reduce it for the wind.
 void PlayerSpeedOrder(bool active)
 {
     if (!g_cp.general.enabled)
         return;
-    // TEMPORARY (GWX-DLL compatibility): the guard byte 0x63f082 is read by GWX's SH3Sim.act; remove when our
-    // own SH3Sim implements stiebler.ship_speed_wind; see docs/community-patches/PLAN.md
+    // the guard byte (Stiebler: 0x63f082) is read by our SH3Sim.act (stiebler.ship_speed_wind)
     CP_SHARED.playerSpeedOrder = active ? 1 : 0;
 }
 
@@ -200,9 +198,7 @@ const char* SmokeOnHorizonFormat(const char* fmt, int stringId)
                                    g_cp.stiebler.smokeOnHorizonIntervalHours))
         return fmt;
     g_cps.stiebler.smokeLastKey = 0;
-    // ScanConvoy (0x638201).  TEMPORARY (GWX-DLL compatibility): the result byte 0x63f002 is also GWX's
-    // SH3Sound.act speech request; remove when our own SH3Sound implements stiebler.smoke_on_horizon_speech;
-    // see docs/community-patches/PLAN.md
+    // ScanConvoy (0x638201).  The result byte (Stiebler: 0x63f002) is also our SH3Sound.act's speech request.
     CP_SHARED.smokeSpeechPending = 0;
     g_cps.stiebler.smokeScanCount = 0xffff;
     int ownSide = g_pOwnContact ? Own()->m_side : 0;
@@ -240,9 +236,7 @@ const char* FidoHullReportText(const char* text)
                                           Sim()->m_time.wMonth))
         return text;
     g_cps.stiebler.fidoActive = 1;
-    // TEMPORARY (GWX-DLL compatibility): GWX's SH3Sound.act reads and clears the speech request 0x63f08a;
-    // remove when our own SH3Sound implements stiebler.fido_incoming_torpedo_speech; see
-    // docs/community-patches/PLAN.md
+    // our SH3Sound.act reads and clears the speech request (Stiebler: 0x63f08a)
     CP_SHARED.fidoSpeechPending = 1;
     core::TimeCompr()->compr = 1.0f;
     g_cps.stiebler.fidoStartMinute = (unsigned short)core::MinuteOfDay();
@@ -260,7 +254,7 @@ void FidoAfterContactsInRange()
     if (stiebler::FidoExpiredOf(core::MinuteOfDay(), g_cps.stiebler.fidoStartMinute,
                                 g_cp.stiebler.fixFidoMidnightWindow)) {
         g_cps.stiebler.fidoActive = 0;
-        CP_SHARED.fidoSpeechPending = 0;        // TEMPORARY (GWX-DLL compatibility), see above
+        CP_SHARED.fidoSpeechPending = 0;
         g_cps.stiebler.fidoStartMinute = 0;
         return;
     }
@@ -268,7 +262,7 @@ void FidoAfterContactsInRange()
     if (Random32() & 0x3f)
         return;
     g_cps.stiebler.fidoActive = 0;
-    CP_SHARED.fidoSpeechPending = 0;            // TEMPORARY (GWX-DLL compatibility), see above
+    CP_SHARED.fidoSpeechPending = 0;
     g_cps.stiebler.fidoStartMinute = 0;
     Random32();
     unsigned r = Random32() & 0xf;
@@ -346,8 +340,7 @@ float WeatherMeterZoom(float zoom)
 {
     if (!g_cp.stiebler.weatherMeter)
         return zoom;
-    // TEMPORARY (GWX-DLL compatibility): the fog and wind copies are in CP_SHARED because GWX's SH3Sim reads
-    // them; remove when our own SH3Sim implements its features; see docs/community-patches/PLAN.md
+    // the fog and wind copies are in CP_SHARED (our SH3Sim reads them)
     return stiebler::WeatherMeterZoomOf(core::Depth(), CP_SHARED.missionFog, CP_SHARED.windSpeed);
 }
 
@@ -361,8 +354,7 @@ void AsdicHeightSample(float h)
     g_cps.stiebler.asdicLastHeight = h;
     float ms = stiebler::AsdicMinSurfaceOf(h, g_cp.stiebler.asdicDepthBands, g_cp.stiebler.asdicMinSurface, &band);
     g_cps.stiebler.asdicBand = (unsigned char)band;
-    // TEMPORARY (GWX-DLL compatibility): GWX's SH3Sim.act copies 0x63f03b into new escorts' asdic; remove when
-    // our own SH3Sim implements stiebler.shallow_water_asdic; see docs/community-patches/PLAN.md
+    // our SH3Sim.act copies it into new escorts' asdic (stiebler.shallow_water_asdic; Stiebler: 0x63f03b)
     CP_SHARED.asdicMinSurface = ms;
 }
 

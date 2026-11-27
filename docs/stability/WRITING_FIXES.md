@@ -14,8 +14,10 @@ load GWX's 32-bit patched plugins). Dropping them now lets a fix add members, de
   original bytes belongs there; its byte-level tests (`re/tests/test_relink_*.py`) are skipped on this branch
   (`re/tests/conftest.py`; `SH3_REFERENCE_TESTS=1` forces them).
 * **sh3.exe** is built by `re/tools/build_exe.py`: every TU compiled with the build's defines, then one plain
-  link (no `/ORDER` layout, no fillers). `build_cp.py`, `build_sh3exe.py`, `check_cp_compat.py` and `stabcc.py`
-  are kept for the v1.3 line and are not part of this branch's build.
+  link (no `/ORDER` layout, no fillers). `build_cp.py` (its GWX-compatible mode removed),
+  `build_sh3exe.py` and `stabcc.py` are kept for the v1.3 line and are not part of this branch's build
+  (`build_exe.py` uses only `build_cp.compile_cp`); `check_cp_compat.py` and `check_gwx_collision.py` were
+  removed with the GWX-compatibility code on 2026-11-27 (on tag v1.3).
 * **Every image is ours** (the former `-Native`): our six plugins replace GWX's patched copies and carry their
   features through sh3.exe's interface. GWX's patched plugins must not be used with these builds.
 * **Kernel.dll** always uses the free layout (no GWX collision layout device).

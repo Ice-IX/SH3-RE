@@ -152,7 +152,10 @@ This builds `sh3.exe` (`re\tools\build_exe.py`, default `-Mode cp+mod`, with the
 `Kernel.dll` and the other 26 DLLs / plugins into `build\sh3exe_cp_mod\`, with a copy of the shipped
 `communitypatches.ini`. `-NoLaa` builds without the large-address-aware flag. (Up to tag `v1.3` the exe was
 built by `build_cp.py` after a byte-identical reference, kept GWX's addresses by default and was checked by
-`check_cp_compat.py`; dropped on 2026-11-27.)
+`check_cp_compat.py`; dropped on 2026-11-27. The GWX-compatibility code itself, GwxCompat.h/.cpp with
+`GwxCompat::Fill`, CPGwxSceneAction.cpp, the `sh3simBase + 0x45998` fallback, check_cp_compat.py and Kernel's
+collision layout device, was removed from this branch the same day; the live state our plugins share with
+the exe is `CPLiveState` / `CP_SHARED` (CPShared.h). All of it is still on tag v1.3.)
 
 Install, **into a copy** of a GWX installation (never into your only install; keep GWX's own files):
 1. Copy the whole GWX game folder to a new folder, and back up the originals there.
@@ -265,5 +268,7 @@ Tycho / GWX
   the original Kernel. Use `kernel_msaa2` with `cp_mod_msaa2` or later
   (docs/dll-rebuild/KERNEL_ASSESSMENT.md section 12; the in-game check is in KERNEL_TEST.md section 7). Both
   devices go when our own SH3Collisions applies `CollisionDamageFactor` in ColisionableObject::HitDamage.
+  **Gone on this branch since 2026-11-27**: our SH3Collisions.act applies the factor (CPCollisions.cpp), so
+  both devices were removed (Kernel's filler, CPGwxSceneAction.cpp; on tag v1.3).
   **Since 2026-11-27 this branch needs neither**: our SH3Collisions applies the factor on the collision path
   itself, and Kernel.dll always uses the free layout (the layout device and the compat mode are on tag `v1.3`).

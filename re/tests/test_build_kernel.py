@@ -6,11 +6,9 @@
     slot by slot, exported data, sections, base);
   * negative checks of check_dll on modified copies of OUR build (never of the original): a swapped
     vftable slot and a changed byte of exported data must each fail, and so must a new export that the
-    allow-list (check_dll.ALLOWED_NEW_EXPORTS) does not name;
-  * TEMPORARY (GWX-DLL compatibility): check_gwx_collision passes on the default build (sObject::Action's
-    child-loop return address ends in 0xe8a0), and fails on a copy with one push of sObject::Action's frame
-    removed and on the --no-gwx-collision (free layout) build; it also fails on a copy whose out-of-line
-    ComposeTransform has row y back in the old association (same stack shape, other x87 code).
+    allow-list (check_dll.ALLOWED_NEW_EXPORTS) does not name.
+(The GWX collision layout checks, check_gwx_collision.py, went with the GWX-compatible build on 2026-11-27;
+they are on tag v1.3.)
 
 Takes a few seconds (the /GL compiles are fast; code generation runs in link).  Skipped when the toolchain, the SDK libraries or the original DLL are missing.
 Run: python -m pytest re/tests/test_build_kernel.py
@@ -48,7 +46,7 @@ class BuildKernel(unittest.TestCase):
     def setUpClass(cls):
         cls.out = relinktmp.mkdtemp('build_kernel_')
         env = dict(os.environ, SH3MATCH_TMP=os.path.join(cls.out, 'tmp'))
-        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--jobs', '2', '--gwx-collision'], capture_output=True,
+        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--jobs', '2'], capture_output=True,
                                   text=True, env=env)
         cls.dll = os.path.join(cls.out, 'Kernel.dll')
 
@@ -131,63 +129,6 @@ class BuildKernel(unittest.TestCase):
             check_dll.ALLOWED_NEW_EXPORTS['kernel'].update(saved)
         self.assertEqual([f for f in res['failures'] if f.startswith('export ')],
                          ['export extra: GetMultiSampling (ordinal 638)'], res['failures'])
-
-    # TEMPORARY (GWX-DLL compatibility): the layout for GWX's SH3Collisions collision-damage fix
-    # (check_gwx_collision.py; remove with build_kernel.py's `gwx_collision`)
-    def test_gwx_collision_layout(self):
-        res = json.load(open(os.path.join(self.out, 'check.json')))
-        self.assertEqual(res['gwx_collision']['failures'], [])
-        import build_kernel
-        a = build_kernel.map_address(os.path.join(self.out, 'Kernel.map'), '?Action@sObject@@UAEXM@Z')
-        self.assertEqual((a + 0xc0) & 0xffff, 0xe8a0)
-
-    def _gwx_modified(self, name, patch, func='?Action@sObject@@UAEXM@Z'):
-        import check_gwx_collision
-        import build_kernel
-        bad = os.path.join(self.out, name + '.dll')
-        shutil.copyfile(self.dll, bad)
-        shutil.copyfile(os.path.splitext(self.dll)[0] + '.map', os.path.splitext(bad)[0] + '.map')
-        data = bytearray(open(bad, 'rb').read())
-        img = check_gwx_collision.Img(self.dll)
-        a = build_kernel.map_address(os.path.join(self.out, 'Kernel.map'), func)
-        patch(data, img.pe.get_offset_from_rva(a - img.base))
-        with open(bad, 'wb') as f:
-            f.write(data)
-        return check_gwx_collision.check(_recipe()['original'], bad)['failures']
-
-    def test_gwx_collision_frame_change_fails(self):
-        # sObject::Action +0xbc `push edi` (the child call's argument) -> nop: one dword less in the frame
-        def patch(data, off):
-            self.assertEqual(data[off + 0xbc], 0x57)
-            data[off + 0xbc] = 0x90
-        f = self._gwx_modified('bad_gwx', patch)
-        self.assertTrue(any('differs from the original' in x for x in f), f)
-        self.assertTrue(any('call depths differ' in x for x in f), f)
-
-    def test_compose_transform_old_order_fails(self):
-        # ComposeTransform's row y put back in the statement form's association, (m11*t1 + m10*t0) + m12*t2
-        # (builds before kernel_msaa3, KERNEL_ASSESSMENT.md section 13): the same stack shape, other x87 code
-        def patch(data, off):
-            y = off + 0x21     # fld [eax+0x14]; fmul [ecx+0x2c]; faddp; fld [eax+0xc]; fmul [ecx+0x24]
-            self.assertEqual(bytes(data[y:y + 16]), bytes.fromhex('d94014d8492cdec1d9400cd84924dec1'))
-            data[y:y + 16] = bytes.fromhex('d9400cd84924dec1d94014d8492cdec1')
-        f = self._gwx_modified('bad_compose', patch, '?ComposeTransform@@YAXAAUTransform3D@@00@Z')
-        self.assertTrue(any(x.startswith('?ComposeTransform') and 'differs from the original' in x for x in f), f)
-        self.assertFalse(any('stack shape' in x for x in f), f)
-
-    def test_gwx_collision_free_layout_fails(self):
-        # the free layout (--no-gwx-collision) puts the child-loop return elsewhere: the check must say so
-        out = os.path.join(self.out, 'free')
-        env = dict(os.environ, SH3MATCH_TMP=os.path.join(self.out, 'tmp'))
-        p = subprocess.run([sys.executable, TOOL, out, '--jobs', '2', '--no-gwx-collision', '--no-check'],
-                           capture_output=True, text=True, env=env)
-        self.assertEqual(p.returncode, 0, (p.stdout + p.stderr)[-3000:])
-        import check_gwx_collision
-        f = check_gwx_collision.check(_recipe()['original'], os.path.join(out, 'Kernel.dll'))['failures']
-        import build_kernel
-        a = build_kernel.map_address(os.path.join(out, 'Kernel.map'), '?Action@sObject@@UAEXM@Z')
-        if (a + 0xc0) & 0xffff != 0xe8a0:
-            self.assertTrue(any('does not end in e8a0' in x for x in f), f)
 
 
 if __name__ == '__main__':

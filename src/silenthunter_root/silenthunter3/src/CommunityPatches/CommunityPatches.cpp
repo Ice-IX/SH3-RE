@@ -15,7 +15,6 @@
 #include <string.h>
 #include <stddef.h>
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
 
 // All data and code of this TU go to the community-patch sections (build_cp.py renames them), so nothing
 // here moves sh3.exe's original .text / .rdata / .data.  No dynamic initializers (they would add
@@ -585,8 +584,8 @@ void Startup(const char* exeDir)
     sprintf(path, "%scommunitypatches.ini", dir);  // dir <= MAX_PATH + 1 characters
     int result = Load(path, g_cp);
     WriteLog(dir, result);
-    GwxCompat::Fill(g_cp);      // TEMPORARY (GWX-DLL compatibility) block, see GwxCompat.h; clears the live state
-    InterfaceStartup();         // our plugins' options and the exported interface (CPInterface.cpp)
+    InterfaceStartup();         // our plugins' options, the cleared live state and the exported interface
+                                // (CPInterface.cpp)
 }
 
 }   // namespace CommunityPatches

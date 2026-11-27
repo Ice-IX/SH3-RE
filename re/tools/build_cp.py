@@ -1,25 +1,25 @@
-r"""build_cp.py OUT [--icon ICO | --no-icon] [--mode cp|mod|cp+mod] [--jobs N] [--no-gwx-compat] [--no-laa]:
-the community-patch build of sh3.exe (branch SH3-Community-Patches; docs/community-patches/PLAN.md section 1,
-docs/BUILDING.md "Community-patch build"), the modernization build (native resolution and UI scaling,
-branch SH3-Premodernization; docs/modernization/RESOLUTION_DESIGN.md) or both.
+r"""build_cp.py OUT [--icon ICO | --no-icon] [--mode cp|mod|cp+mod] [--jobs N] [--no-laa]:
+the v1.3 line's layout-keeping build of sh3.exe (community patches, modernization or both).  On branch
+SH3-Premodernization the exe is built by build_exe.py (a plain link, no fixed layout), which uses only this
+file's compile_cp; the layout-keeping link below needs the byte-identical reference build and is kept for
+reference.  The GWX-compatible mode (CP_GWX_COMPAT: the 0x63c000 block for GWX's binary-patched plugins at
+a fixed address, the kept call site 0x4d741c, check_cp_compat.py) was removed on 2026-11-27; it is on tag
+v1.3 / branch SH3-Premodernization-Precrashfix.
 
---mode cp (default): CP_ENABLED (+ CP_GWX_COMPAT) and the CommunityPatches TUs, as before.
---mode mod: MOD_ENABLED and the Modernization TUs only (no community patches, no GWX block at 0x63c000:
-    use it with the Steam / stock plugins; GWX's patched plugins need the CP layout).
---mode cp+mod: both sets of defines and TUs, with the GWX block (check_cp_compat.py applies).
+--mode cp (default): CP_ENABLED and the CommunityPatches TUs.
+--mode mod: MOD_ENABLED and the Modernization TUs only.
+--mode cp+mod: both sets of defines and TUs.
 Every mode keeps the layout below and the reference import table.  In the text below "CP" stands for the
 changed build in any mode.
 
 The exe keeps sh3.exe's layout: every function and data unit that the patches do not change stays at the
-address the byte-identical build (build_sh3exe.py) gives it, so the fixed addresses the GWX-patched plugins
-use stay valid (g_pSim 0x554a88, g_sunDirection 0x541cec, g_pGuiDials 0x5543dc, the return address 0x4d741f,
-...; check_cp_compat.py verifies them).  Changed and new code and data go to sections of their own behind
-the original ones.
+address the byte-identical build (build_sh3exe.py) gives it.  Changed and new code and data go to sections
+of their own behind the original ones.
 
  1. the byte-identical build (build_sh3exe.py into OUT\ref; objects OUT\tus): its sh3.exe must have the
     reference SHA-256 (proves the branch's sources without CP_ENABLED are the vanilla build); its map is the
     layout reference
- 2. every member TU compiled again with CP_ENABLED (and CP_GWX_COMPAT unless --no-gwx-compat) into
+ 2. every member TU compiled again with CP_ENABLED into
     OUT\tus_cp, plus the community-patch TUs (src\...\CommunityPatches\*.cpp, image "sh3exe_cp")
  3. per member: an object identical to the vanilla one is used as it is.  Otherwise (cp_object):
       * a COMDAT that is new, or whose bytes / relocations differ, moves to a community-patch section
@@ -37,18 +37,16 @@ the original ones.
         (the vanilla copy wins: the member libraries come first);
       * plain (non-COMDAT) sections must keep their size: new globals in an existing TU would move the
         original .data / .bss (put them into a community-patch TU instead); anything else is an error.
-    The community-patch TUs' sections all get the community-patch names, except .gwx (GwxCompat.cpp) and
+    The community-patch TUs' sections all get the community-patch names, except
     COMDATs that a linked member object still defines or that the order file still places at their
     vanilla address (their copy there wins); a shared constant whose every member user changed therefore
     moves to the CP section with the new TU's copy instead of being placed by object order.
  4. the link of build_sh3exe.py (same objects, libraries, thunks, filler, resources, /ORDER with the
     fillers) plus one library of the community-patch objects at the end, /LARGEADDRESSAWARE (H.sie's
-    "4GB patch", a PE header flag; --no-laa leaves it out) and, with the GWX compatibility block
-    (TEMPORARY, see GwxCompat.h), a first input object with zeros in .gwx$a sized so that g_gwxBlock
-    (.gwx$b) lands at VA 0x63c000 (two link passes).  No post-link steps (timestamp and Rich block are
-    link's).  Without the block (--no-gwx-compat) the GWX-patched plugins must not be used.
+    "4GB patch", a PE header flag; --no-laa leaves it out).  No post-link steps (timestamp and Rich block
+    are link's).
  5. checks: every symbol of the reference map that is not a moved function lies at the same address; the
-    import table is the reference's; .gwx at 0x63c000 (GWX compatibility); the exports (with the
+    import table is the reference's; the exports (with the
     community patches CP_GetInterface, our plugins' interface, CPInterface.h; in every mode SH3_StabilityEnabled,
     the stage-2 master switch, Stability/Stability.cpp), the export directory at the end of
     .rdata inside the reference slack (link's sh3.exp / sh3.lib are deleted).  Writes OUT\sh3.exe, sh3.map,
@@ -78,35 +76,11 @@ MOD_DIR = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src
 STAB_DIR = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'Stability')
 MODES = ('cp', 'mod', 'cp+mod')
 DIST_INI = os.path.join(toolpaths.ROOT, 'dist', 'communitypatches.ini')
-GWX_BLOCK_VA = 0x63c000
-GWX_BLOCK_SIZE = 0x4000
 IMAGE_BASE = 0x400000
 FILLER_TAG = '$cpfill'
 
 CP_NAMES = (('.text', '.cptext'), ('.rdata', '.cprdata'), ('.data', '.cpdata'), ('.bss', '.cpdata'))
-KEEP_NAMES = ('.drectve', '.gwx$b')
-GWX_SYMBOL = '?g_gwxBlock@@3UGwxBlock@@A'
-# TEMPORARY (GWX-DLL compatibility): code addresses a GWX DLL compares with return addresses on the stack
-# (INVENTORY "The exe<->DLL interface").  When the community patches change the function, its filler keeps
-# the call instruction at the address, followed by `ret`, under the symbol given; the changed function
-# makes that call through the symbol (an __asm call with the original's registers / arguments), so the
-# return address the DLL sees is unchanged.  {function COFF name: [{va, length, symbol}]}
-KEPT_SITES = {
-    '?Action@CGameSim@@UAEXM@Z': [
-        # SH3Collisions.act (H.sie collision damage) compares [esp+0x1c0] with 0x4d741f, the return address
-        # of `call [eax+0x24]` = m_818->Action(dt) (ecx = m_818, the float dt pushed), and [esp+0x1ac] with a
-        # stale return address 0x14 below it, so the call must run at the original's stack depth: the kept
-        # call is followed by `jmp back` (not `ret`), and SceneActionCall jumps to it with only dt on the
-        # stack (CPHsieCore.cpp; KERNEL_ASSESSMENT.md section 12)
-        {'va': '0x4d741c', 'length': 3, 'symbol': '_cp_gwx_SceneActionCall', 'back': '_cp_gwx_SceneActionBack'}],
-}
-
-# the kept sites of this build: KEPT_SITES with the GWX compatibility, none with --no-gwx-compat (the
-# changed function then calls m_818->Action itself, CP_SCENE_COLMGR_ACTION, and nothing defines the sites'
-# 'back' symbols); set by main
-active_kept_sites = KEPT_SITES
-
-
+KEEP_NAMES = ('.drectve',)
 def log(msg):
     print(msg, flush=True)
 
@@ -404,8 +378,6 @@ def in_place_filler(b, sec, old, cname, errors, member, ref_map):
     fname = cname + FILLER_TAG
     fsym = coff.Symbol(fname, 0, sec.index, 0x20 if is_code else 0, coff.SYM_CLASS_EXTERNAL)
     b.symbols.insert(b.symbols.index(secsym) + 1, fsym)
-    if active_kept_sites.get(cname):
-        errors.append('%s: kept site in the unordered COMDAT %s: not supported' % (member, cname))
     return fname
 
 
@@ -542,27 +514,6 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
             sec.data[0] = 0xe9                         # jmp rel32 to the moved function
             sec.data[1:5] = b'\0\0\0\0'                # REL32 addend 0 (the int3 fill would add 0xcccccccc)
             sec.relocs.append(coff.Reloc(1, target, 0x14))   # IMAGE_REL_I386_REL32
-        for site in active_kept_sites.get(cname, ()):
-            # TEMPORARY (GWX-DLL compatibility): an instruction whose return address a GWX DLL compares
-            # stays at its address inside the filler, followed by `ret`, or by `jmp <back>` (rel32 to the
-            # site's 'back' symbol) when the site has one; the moved function reaches it from its own code
-            va = int(site['va'], 16)
-            fva = (ref_map or {}).get(cname, (None,))[0]
-            off = va - fva if fva is not None else -1
-            n = site['length']
-            tail = 5 if site.get('back') else 1
-            if not 5 <= off <= old.size - n - tail or any(off - 4 < r.offset < off + n for r in old.relocs):
-                errors.append('%s: kept site %#x does not fit the filler of %s' % (member, va, cname))
-                continue
-            sec.data[off:off + n] = old.data[off:off + n]
-            if site.get('back'):
-                sec.data[off + n] = 0xe9                     # jmp rel32 back (addend 0)
-                sec.data[off + n + 1:off + n + 5] = b'\0\0\0\0'
-                back = b.add_symbol(site['back'], 0, 0, coff.SYM_CLASS_EXTERNAL, 0x20)
-                sec.relocs.append(coff.Reloc(off + n + 1, back, 0x14))   # IMAGE_REL_I386_REL32
-            else:
-                sec.data[off + n] = 0xc3
-            b.add_symbol(site['symbol'], off, sec.index, coff.SYM_CLASS_EXTERNAL, 0x20)
         fillers[oname] = forder
         includes.append(fname)
     if includes:
@@ -581,7 +532,7 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
 
 
 def cp_new_object(name, path, objdir, base_defined):
-    """A community-patch TU: every section to the CP sections (except .drectve, .gwx), except COMDATs a
+    """A community-patch TU: every section to the CP sections (except .drectve), except COMDATs a
     vanilla object defines (its copy wins: the CP library is searched last)."""
     import coff
     from coff import CoffObject
@@ -611,21 +562,6 @@ def cp_new_object(name, path, objdir, base_defined):
     dst = os.path.join(objdir, name + '.cpnew.obj')
     o.save(dst)
     return dst
-
-
-def write_pad(path, size):
-    """The first input of the link: `size` zero bytes in section .gwx$a.  It makes .gwx the first
-    non-standard data section of the image (link orders those by first appearance) and, sorted in front
-    of GwxCompat.cpp's .gwx$b, moves g_gwxBlock to 0x63c000.  No external symbol, no reference: the
-    symbol search (import order) is unchanged."""
-    import coff
-    o = coff.CoffObject()
-    sec = o.add_section(coff.Section('.gwx$a', coff.SCN_CNT_INITIALIZED_DATA | coff.SCN_MEM_READ |
-                                     coff.SCN_MEM_WRITE | coff.align_flag(4), bytes(size)))
-    o.add_section_symbol(sec)
-    o.add_symbol('@feat.00', 1, -1, coff.SYM_CLASS_STATIC)
-    o.save(path)
-    return path
 
 
 # ---------------------------------------------------------------- maps and images
@@ -703,9 +639,6 @@ def main(argv):
         raise SystemExit('--mode must be one of %s' % ', '.join(MODES))
     with_cp = 'cp' in mode.split('+')
     with_mod = 'mod' in mode.split('+')
-    compat = with_cp and '--no-gwx-compat' not in argv
-    global active_kept_sites
-    active_kept_sites = KEPT_SITES if compat else {}
     laa = '--no-laa' not in argv
     icon_args = []
     if '--icon' in argv:
@@ -735,7 +668,7 @@ def main(argv):
     # 2. the CP compile
     recipe = json.load(open(os.path.join(DATA, 'recipe.json')))
     pull = json.load(open(os.path.join(DATA, 'pull_refs.json')))
-    defines = (['CP_ENABLED'] + (['CP_GWX_COMPAT'] if compat else []) if with_cp else []) + \
+    defines = (['CP_ENABLED'] if with_cp else []) + \
         (['MOD_ENABLED'] if with_mod else []) + ['STAB_ENABLED', 'STAB_EXE']
     members = {m['member']: os.path.join(buildtus.SRC, *m['cpp'].split('/')) for m in recipe['members']}
     cp_tus = sorted(os.path.join(CP_DIR, f) for f in os.listdir(CP_DIR) if f.endswith('.cpp')) if with_cp else []
@@ -836,48 +769,31 @@ def main(argv):
     if laa:
         flags.append('/LARGEADDRESSAWARE')
 
-    # 4. link (twice with the GWX block: the second pass sizes the pad)
+    # 4. link
     exe = os.path.join(out, 'sh3.exe')
-    pad = 0
-    pad = 4
-    for npass in (1, 2, 3):
-        link_inputs = list(inputs)
-        if compat:
-            link_inputs.insert(0, write_pad(os.path.join(objdir, '_gwxpad.obj'), pad))
-        log('== link pass %d: %d inputs%s' % (npass, len(link_inputs), ', pad %#x' % pad if compat else ''))
-        for refold in range(6):
-            rc, text = relink.run_link(link_inputs, exe, flags, out)
-            with open(os.path.join(out, 'link.log'), 'w', encoding='latin1', errors='replace') as f:
-                f.write(text)
-            errors = [x for x in text.splitlines() if ' error ' in x or 'fatal' in x]
-            if rc or errors:
-                for x in errors[:20]:
-                    print(x)
-                raise SystemExit('link failed (rc %s), see %s' % (rc, os.path.join(out, 'link.log')))
-            # an identical-code fold (/OPT:ICF) can keep a copy the order file does not name (a COMDAT that only a
-            # changed function references now, e.g. an inline helper a grown function no longer inlines): it is
-            # then placed behind the ordered code and the reference name it replaced moves.  Name the selected
-            # copy right in front of the reference name it replaced, and link again.
-            ins = icf_order_inserts(text, order_lines)
-            if not ins:
-                break
-            for sel, rep in ins:
-                order_lines.insert(order_lines.index(rep), sel)
-            write_order()
-            log('  ICF: %d folded cop%s placed at the reference name: %s' % (
-                len(ins), 'y' if len(ins) == 1 else 'ies', ', '.join('%s (for %s)' % x for x in ins[:4])))
-        if not compat:
+    link_inputs = list(inputs)
+    log('== link: %d inputs' % len(link_inputs))
+    for refold in range(6):
+        rc, text = relink.run_link(link_inputs, exe, flags, out)
+        with open(os.path.join(out, 'link.log'), 'w', encoding='latin1', errors='replace') as f:
+            f.write(text)
+        errors = [x for x in text.splitlines() if ' error ' in x or 'fatal' in x]
+        if rc or errors:
+            for x in errors[:20]:
+                print(x)
+            raise SystemExit('link failed (rc %s), see %s' % (rc, os.path.join(out, 'link.log')))
+        # an identical-code fold (/OPT:ICF) can keep a copy the order file does not name (a COMDAT that only a
+        # changed function references now, e.g. an inline helper a grown function no longer inlines): it is
+        # then placed behind the ordered code and the reference name it replaced moves.  Name the selected
+        # copy right in front of the reference name it replaced, and link again.
+        ins = icf_order_inserts(text, order_lines)
+        if not ins:
             break
-        gva = read_map(os.path.join(out, 'sh3.map')).get(GWX_SYMBOL, (None,))[0]
-        if gva is None:
-            raise SystemExit('%s not in the map' % GWX_SYMBOL)
-        if gva == GWX_BLOCK_VA:
-            break
-        pad += GWX_BLOCK_VA - gva
-        if pad < 0:
-            raise SystemExit('g_gwxBlock would be at %#x, behind %#x: the sections in front grew' % (gva, GWX_BLOCK_VA))
-    else:
-        raise SystemExit('g_gwxBlock not at %#x after 3 passes' % GWX_BLOCK_VA)
+        for sel, rep in ins:
+            order_lines.insert(order_lines.index(rep), sel)
+        write_order()
+        log('  ICF: %d folded cop%s placed at the reference name: %s' % (
+            len(ins), 'y' if len(ins) == 1 else 'ies', ', '.join('%s (for %s)' % x for x in ins[:4])))
 
     # 5. checks
     ref_map = read_map(os.path.join(ref, 'sh3.map'))
@@ -938,7 +854,7 @@ def main(argv):
                   export_directory=exp_va and ('%#x' % exp_va, '%#x' % exp_size), export_errors=exp_errors,
                   fillers=fillers, shifted=[(n, '%#x' % a, '%#x' % b) for n, a, b in moved_off[:200]],
                   shifted_count=len(moved_off), missing=sorted(missing)[:200], missing_count=len(missing),
-                  imports_identical=imp_ref == imp_cp, gwx_compat=compat, laa=laa, gwxpad=pad)
+                  imports_identical=imp_ref == imp_cp, laa=laa)
     json.dump(report, open(os.path.join(out, 'cp_report.json'), 'w'), indent=1)
     if os.path.exists(DIST_INI):                       # the patches' options and / or [Display] (modernization)
         shutil.copyfile(DIST_INI, os.path.join(out, 'communitypatches.ini'))

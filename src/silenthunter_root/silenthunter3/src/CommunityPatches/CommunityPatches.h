@@ -10,7 +10,7 @@
 //  * read options only through g_cp (filled once by CommunityPatches::Startup in WinMain, before the .act
 //    plugins load); with communitypatches.ini missing or [General] Enabled=0 every switch is false and every
 //    constant has its vanilla 1.4b value, so `if (g_cp.hsie.realisticRepair)` is the whole test;
-//  * live state the patched DLLs exchange with the exe goes through CP_SHARED (GwxCompat.h), never through
+//  * live state our plugins exchange with the exe goes through CP_SHARED (CPShared.h), never through
 //    literal addresses.
 #ifndef COMMUNITYPATCHES_H
 #define COMMUNITYPATCHES_H
@@ -50,7 +50,7 @@ struct CommunityPatchOptions
         bool  dudShowMessage;
         bool  dieselDamageFix;      float dieselPdso, dieselPThreshold, dieselFactor[3], dieselExponent[3];
         bool  nightVisionFix;       float nightVisionFactor;
-        bool  nightVisionInExe;     // 1 = the exe applies the night factor (Steam EnvSim); 0 = GWX's EnvSim does
+        bool  nightVisionInExe;     // 1 = the exe applies the night factor (Steam EnvSim); 0 = our EnvSim does
         bool  badWeatherFix;        float badWeatherMaxFogPeriods, badWeatherMaxStormPeriods;
         bool  randomFirstWeatherPeriod;
         float collisionDamageFactor;           // 1.0 = vanilla

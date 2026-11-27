@@ -856,6 +856,11 @@ SHA-256 `5236fec78ec7bc88845307671a773229ea297e8577e14b8614ac4946cfed1efe`; this
 
 ## 12. GWX collision-damage fix: a TEMPORARY layout device (2026-11-21)
 
+> **Removed on SH3-Premodernization (2026-11-27)** with the GWX-compatible build: the recipe's `gwx_collision`,
+> build_dll.py's filler (`gwx_layout`, `write_pad_obj`), `check_gwx_collision.py` and its tests in
+> test_build_kernel.py, and the exe side (CPGwxSceneAction.cpp). Our own SH3Collisions.act applies
+> `CollisionDamageFactor`. `--no-gwx-collision` is still accepted and does nothing. Everything below is on tag v1.3.
+
 **TEMPORARY (GWX-DLL compatibility)**, user-approved. Remove when our own SH3Collisions applies
 `CollisionDamageFactor` in ColisionableObject::HitDamage. Then the Kernel filler, `check_gwx_collision.py`,
 KEPT_SITES' `jmp back` and `CommunityPatches/CPGwxSceneAction.cpp` all go.

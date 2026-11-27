@@ -10,7 +10,7 @@
 #include <string.h>
 #include "../Utils/Utils.h"                 // GetTimeComprManager (via cp::core::TimeCompr)
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
+#include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieCrew.h"
@@ -243,9 +243,7 @@ void UTankerContinueMission()
 {
     if (g_cps.hsie.uTankerDockLatch == 1 && g_cp.hsie.uTankerResupply) {
         HsieSaved* saved = core::Saved();
-        // TEMPORARY (GWX-DLL compatibility): the fog and the rounded wind are the values the weather snapshot
-        // writes into CP_SHARED for GWX's SH3Sim; remove when our own SH3Sim implements its features; see
-        // docs/community-patches/PLAN.md
+        // the fog and the rounded wind are the values the weather snapshot writes into CP_SHARED
         int refusal = crew::UTankerRefusalOf(g_CampaignMode, core::DayNumber(), saved->uTankerLastDockDay,
                                              g_cp.hsie.uTankerMinDays, CP_SHARED.missionFog, CP_SHARED.windSpeed);
         void* sub = core::PlayerSub();
@@ -269,9 +267,8 @@ void UTankerContinueMission()
             w = w ? At<void*>(w, 0x2c) : 0;
             void** slots = w ? At<void**>(w, 0xb8) : 0;
             // The torpedo object is SH3Sim's g_apSimTorpedoes[0]: our SH3Sim publishes its address in
-            // CP_SHARED.sh3simTorpedoes; TEMPORARY (GWX-DLL compatibility): GWX's SH3Sim writes its base into
-            // CP_SHARED.sh3simBase instead (+ 0x45998).  Neither (the Steam SH3Sim) = no torpedoes.
-            void** torps = crew::UTankerTorpedoesOf(CP_SHARED.sh3simTorpedoes, CP_SHARED.sh3simBase);
+            // CP_SHARED.sh3simTorpedoes.  None (the Steam SH3Sim) = no torpedoes.
+            void** torps = crew::UTankerTorpedoesOf(CP_SHARED.sh3simTorpedoes);
             if (torps) {
                 void* torp = *torps;
                 int n = g_cp.hsie.uTankerMaxTorpedoes > 0 ? (int)core::Random(g_cp.hsie.uTankerMaxTorpedoes) + 1 : 0;

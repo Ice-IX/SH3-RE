@@ -28,15 +28,6 @@
     cp::hooks::SceneIsInRange(obj, career, range, rain, seaWind)
 #define CP_SCENE_NIGHT_FOG(fogEnd, above)       (fogEnd * cp::hooks::SceneNightFogFactor(above))
 #define CP_SCENE_POST_EFFECT(effect, strength, underwater) cp::hooks::ScenePostEffect(effect, strength, underwater);
-#ifdef CP_GWX_COMPAT
-// TEMPORARY (GWX-DLL compatibility): SH3Collisions.act recognises the collision path by the return address
-// 0x4d741f of CGameSim::Action's `m_818->Action(dt)`; the call goes through the instruction build_cp.py
-// keeps at 0x4d741c (KEPT_SITES).  Remove when our own SH3Collisions implements hsie.collision_damage; see
-// docs/community-patches/PLAN.md.
-#define CP_SCENE_COLMGR_ACTION(mgr, dt)         cp::gwx::SceneActionCall(mgr, dt)
-#else
-#define CP_SCENE_COLMGR_ACTION(mgr, dt)         mgr->Action(dt)
-#endif
 
 namespace cp
 {
@@ -123,14 +114,6 @@ const char* FidoHullReportText(const char* text);  // CheckHullReports, after te
 void  FidoDamageReportKind(int kind);       // UpdateMonitoring, before CheckDamageReports(kind, ...)
 void  FidoAfterContactsInRange();           // UpdateMonitoring, after CheckContactsInRange
 } // namespace hooks
-
-namespace gwx
-{
-// TEMPORARY (GWX-DLL compatibility): m_818->Action(dt) through the call kept at 0x4d741c (build_cp.py
-// KEPT_SITES), so that SH3Collisions.act sees the return address 0x4d741f.  Remove when our own
-// SH3Collisions implements hsie.collision_damage; see docs/community-patches/PLAN.md.
-void  SceneActionCall(void* mgr, float dt);
-} // namespace gwx
 } // namespace cp
 #endif
 

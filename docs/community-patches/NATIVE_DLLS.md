@@ -24,7 +24,7 @@ Since 2026-11-27 there is one build, the former `-Native` (`-Native` is still ac
 
 | sh3.exe | Kernel.dll | the six plugins | for |
 |---|---|---|---|
-| `build_exe.py` (no `CP_GWX_COMPAT`, no fixed layout) | `build_kernel.py --no-gwx-collision --stability` (free layout) | ours, next to sh3.exe | Steam, retail or GWX installs, all 27 images ours |
+| `build_exe.py` (no fixed layout) | `build_kernel.py --stability` (free layout) | ours, next to sh3.exe | Steam, retail or GWX installs, all 27 images ours |
 
 GWX's own patched plugins must not be used with this build: they need the fixed block and addresses, which it
 does not keep. GWX's data files stay. The GWX-compatible mode (our sh3.exe and Kernel.dll with GWX's patched
@@ -53,7 +53,8 @@ SH3-Premodernization-Precrashfix still build it.
 * `live` (`CPLiveState`): the state the two sides exchange. It keeps the layout of H.sie's .pdata block, so the
   exe's feature code (`CP_SHARED`) is unchanged (in the v1.3 GWX-compat build the same block was GWX's
   0x63e000). One new field: `sh3simTorpedoes`, which our SH3Sim fills with `&g_apSimTorpedoes[0]`. The exe's
-  U-tanker check uses it (its fallback to GWX's `sh3simBase + 0x45998` is a v1.3 leftover in the source).
+  U-tanker check uses it (its fallback to GWX's `sh3simBase + 0x45998` was a v1.3 leftover, removed 2026-11-27; the dword at
+  0x000 is `_reserved000` now).
 * `CPFindInterface()` (inline in the header) looks the export up once per plugin and validates the version
   and sizes.
 
@@ -94,7 +95,7 @@ listed here when it is added.
   `CommunityPatchOptions` at `CP_STARTUP`; `CPLiveState` replaces `GwxPdata` (same layout; `CP_SHARED` is
   `g_gwxBlock.d` as before, an ordinary data object without a fixed placement). The U-tanker check prefers
   `live->sh3simTorpedoes`. (The v1.3 GWX-compat build also placed the block at 0x63c000 for GWX's plugins.)
-* **Kernel.dll:** none in its sources. It is built with `--no-gwx-collision` (no layout device); the collision
+* **Kernel.dll:** none in its sources. It is built in the free layout (no layout device; removed 2026-11-27); the collision
   factor moved into our SH3Collisions.
 
 ## Verification

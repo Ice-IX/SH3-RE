@@ -113,12 +113,10 @@ static void TestUTanker()
     void* s2[4] = {0, 0, 0, 0};
     CHECK(UTankerLoadOf(s2, &t, 1) == 1 && s2[0] == &t && !s2[1]);
     CHECK(UTankerLoadOf(s2, &t, 0) == 0);
-    // where the torpedo object is: our SH3Sim's address first, GWX's base + 0x45998, none
+    // where the torpedo object is: our SH3Sim's address, else none
     void* torps[1] = {&t};
-    CHECK(UTankerTorpedoesOf(torps, 0) == torps);
-    CHECK(UTankerTorpedoesOf(torps, 0x02180000u) == torps);
-    CHECK(UTankerTorpedoesOf(0, 0x02180000u) == (void**)0x021c5998u);
-    CHECK(UTankerTorpedoesOf(0, 0) == 0);
+    CHECK(UTankerTorpedoesOf(torps) == torps);
+    CHECK(UTankerTorpedoesOf(0) == 0);
     CHECK(UTankerDockTextOf("Dock at: U-459"));
     CHECK(UTankerDockTextOf("Anlegen in: U-462"));
     CHECK(!UTankerDockTextOf("Dock at: Kiel"));

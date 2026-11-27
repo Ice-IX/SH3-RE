@@ -22,7 +22,7 @@ listed).  build.ps1 runs it after sh3.exe and Kernel.dll (docs/BUILDING.md).
                      SH3Sim / SH3Sound / FileManager) the image is built, its check is SKIPPED with the
                      reason (check column SKIPPED; not a failure).  Default: each recipe's `original`
                      (this machine's vanilla\steam\ copy).  A missing original fails that image.
-  --no-gwx-collision Kernel.dll without the TEMPORARY GWX collision layout (build_dll.py)
+  --no-gwx-collision accepted and ignored (Kernel's GWX collision layout device was removed on 2026-11-27)
   --no-check         build only: no image is compared with an original (no game folder needed; every check
                      SKIPPED; movietex.act's binkw32.lib then comes from data/binkw32_exports.json)
 Environment: SH3MATCH_TMP (default OUT\tmp); the toolchain through toolpaths.py.
@@ -72,8 +72,7 @@ def pick_original(recipe, dirs):
                       % (found[0], file_sha256(found[0])[:12], want[:12], recipe['dll']))
 
 
-def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_gwx_collision=False, no_check=False,
-            stability=False):
+def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_check=False, stability=False):
     d = os.path.join(out, key)
     os.makedirs(d, exist_ok=True)
     cmd = [sys.executable, os.path.join(HERE, 'build_dll.py'), key, d, '--jobs', str(jobs), '--implib-dir', out]
@@ -83,8 +82,6 @@ def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_gwx_collisio
         cmd += ['--original', original]     # also where build_dll finds RAD's binkw32.dll (movietex)
     if no_check:
         cmd.append('--no-check')
-    if not no_gwx_collision:
-        cmd.append('--gwx-collision')
     if not stability:
         cmd.append('--no-stability')
     if keep:
@@ -114,17 +111,15 @@ def main(argv):
     ap.add_argument('--implib-dir', action='append', default=[])
     ap.add_argument('--original-dir', action='append', default=[],
                     help='game folder with the originals the checks compare with (repeatable)')
-    ap.add_argument('--no-gwx-collision', action='store_true')
+    ap.add_argument('--no-gwx-collision', action='store_true', help='accepted and ignored (removed 2026-11-27)')
     ap.add_argument('--no-check', action='store_true', help='build only, no comparison with the originals')
     ap.add_argument('--stability', action='store_true', help='stage 2: the category A fixes (build_dll.py)')
     ap.add_argument('--keep-objs', action='store_true')
     ap.add_argument('--json')
-    # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the free layout and the stage-2 fixes are
-    # the defaults; --gwx-collision / --no-stability give the v1.3 behaviour
-    ap.add_argument('--gwx-collision', action='store_true', help='v1.3: the TEMPORARY GWX collision layout')
+    # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the stage-2 fixes are the default;
+    # --no-stability gives the v1.3 behaviour
     ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
     a = ap.parse_args(argv)
-    a.no_gwx_collision = not a.gwx_collision
     a.stability = not a.no_stability
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
@@ -153,8 +148,7 @@ def main(argv):
                 continue
             if skip_why:
                 print('   check skipped: ' + skip_why, flush=True)
-        s = run_one(k, out, a.jobs, a.keep_objs, implib_dirs, orig, a.no_gwx_collision, bool(skip_why),
-                    a.stability)
+        s = run_one(k, out, a.jobs, a.keep_objs, implib_dirs, orig, bool(skip_why), a.stability)
         if skip_why and s.get('built'):
             s['check'], s['check_skipped'] = 'SKIPPED', skip_why
         s['counts_reports'] = progress.image_counts(r['image'])

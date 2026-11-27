@@ -2,7 +2,7 @@
 // (CameraBehavior.act, EnvSim.act, SH3Collisions.act, SH3Sim.act, SH3Sound.act, FileManager.dll), which carry
 // the plugin-side halves of H.sie's, Stiebler's and GWX's changes.  Spec: docs/community-patches/NATIVE_DLLS.md.
 //
-// sh3.exe (build_cp.py, every mode with CP_ENABLED) exports CP_GetInterface.  A plugin finds it with
+// sh3.exe (build_exe.py, every mode with CP_ENABLED) exports CP_GetInterface.  A plugin finds it with
 //     GetProcAddress(GetModuleHandle(NULL), CP_INTERFACE_EXPORT)
 // (GetModuleHandle(NULL) is the exe).  No export (the Steam / vanilla / byte-identical exe), a NULL result, a
 // version the plugin does not know or a smaller size: every community-patch feature of the plugin stays off
@@ -68,17 +68,18 @@ struct CPPluginOptions {
 };
 #pragma pack(pop)
 
-// The live state the exe and the plugins exchange.  Its layout is that of H.sie's .pdata block (0x63e000 in
-// GWX's sh3.exe), so that the community-patch exe's feature code and GWX's own patched plugins (the
-// GWX-compatible build, where this block sits at 0x63e000) keep using it unchanged; offsets in the comments.
-// Fields marked NEW are ours (zero in H.sie's layout; GWX's plugins never touch them).
+// The live state the exe and the plugins exchange (the exe reaches it as CP_SHARED, CPShared.h).  Its
+// layout is that of H.sie's .pdata block (0x63e000 in GWX's sh3.exe; + the offset in the comments = H.sie's
+// address).  The layout is kept although nothing reads the fixed addresses any more (the GWX-compatible
+// build, which placed the block there for GWX's patched plugins, was dropped on 2026-11-27 and is on tag
+// v1.3): our plugins and the exe agree on these offsets.  Fields marked NEW are ours.
 #pragma pack(push, 1)
 struct CPLiveState {
-    unsigned sh3simBase;            // 0x000 GWX's SH3Sim.act writes its image base (compat build only)
-    void**   sh3simTorpedoes;       // 0x004 NEW: our SH3Sim.act writes &g_apSimTorpedoes[0] (replaces
-                                    //   sh3simBase + 0x45998 for the exe's U-tanker check)
+    unsigned _reserved000;          // 0x000 unused (GWX's SH3Sim.act wrote its image base here; v1.3 only)
+    void**   sh3simTorpedoes;       // 0x004 NEW: our SH3Sim.act writes &g_apSimTorpedoes[0] (the exe's
+                                    //   U-tanker check)
     void* const* guiDials;          // 0x008 NEW: the exe writes &g_pGuiDials (0x5543dc in 1.4b) at start-up;
-                                    //   *guiDials + 0x10 = the player's depth gauge (m), what GWX's SH3Sim reads
+                                    //   *guiDials + 0x10 = the player's depth gauge (m), what H.sie's SH3Sim read
     char  _pad00c[0x104 - 0x00c];
     int   windSpeed;                // 0x104 exe: sea wind m/s, rounded (SH3Sim ship speed)
     char  _pad108[0x110 - 0x108];

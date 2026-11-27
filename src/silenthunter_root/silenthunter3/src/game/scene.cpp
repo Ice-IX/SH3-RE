@@ -624,7 +624,6 @@ void CSiblingSwitch::Action(float dt)
 #define CP_SCENE_ISINRANGE(vanilla, obj, career, range, rain, seaWind) vanilla
 #define CP_SCENE_NIGHT_FOG(fogEnd, above)       fogEnd
 #define CP_SCENE_POST_EFFECT(effect, strength, underwater)
-#define CP_SCENE_COLMGR_ACTION(mgr, dt)         mgr->Action(dt)
 #endif
 #line 609
 
@@ -1425,7 +1424,7 @@ void CGameSim::Action(float dt)
             o->Action(step);
         }
         if (m_818)
-            CP_SCENE_COLMGR_ACTION(m_818, step);
+            m_818->Action(step);
         m_units->UpdateLogic(step);
         m_gameInfo->CheckDepthReports((CGameSimView *)this, step);
         GetTimeComprManager()->vf11();

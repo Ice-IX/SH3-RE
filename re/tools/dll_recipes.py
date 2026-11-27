@@ -45,7 +45,7 @@ Keys:
              tries the link (/FORCE:UNRESOLVED into a scratch file), prints this list and the link's
              unresolved names and exits 3.  No blob is ever linked.
   layout     the re/layouts module the recipe follows (documentation, tests)
-  gwx_collision / audit   Kernel only (build_dll.py docstring)
+  audit      Kernel only (build_dll.py docstring)
 """
 import os
 import sys
@@ -116,15 +116,6 @@ RECIPES = {
         'flags': ['/OPT:ICF'],
         'original': _original(os.path.join(STEAM, 'Kernel.dll'), os.path.join(toolpaths.GWX, 'Kernel.dll')),
         'audit': os.path.join(HERE, 'kernel_audit.py'),
-        # TEMPORARY (GWX-DLL compatibility): remove when our own SH3Collisions applies CollisionDamageFactor
-        # in ColisionableObject::HitDamage.  GWX's SH3Collisions.act (H.sie "Collision Damages Fix") scales
-        # collision damage only when a stack slot holds a return address ending in 0xe8a0: the one
-        # sObject::Action (MATCH) leaves when it calls a child (+0xc0 into the function; original 0x1000e8a0).
-        # A filler object of int3 bytes linked before Object.obj moves the function to an address ending in
-        # 0xe7e0 (mod 0x10000); its size is measured from a first link.  --no-gwx-collision: no filler (free
-        # layout).  Checked by check_gwx_collision.py (KERNEL_ASSESSMENT.md section 12).
-        'gwx_collision': {'symbol': '?Action@sObject@@UAEXM@Z', 'low16': 0xe7e0,
-                          'pad': 'GwxCollisionPad.obj'},
     },
 
     # ------------------------------------------------------------------ engine DLLs

@@ -1,13 +1,14 @@
-// Unit tests for CommunityPatches/CommunityPatches.cpp (the communitypatches.ini loader) and the
-// GWX-compatibility block fill (GwxCompat.cpp), built with the original toolchain and CP_ENABLED.
+// Unit tests for CommunityPatches/CommunityPatches.cpp (the communitypatches.ini loader), built with the
+// original toolchain and CP_ENABLED.
 // Cases: parsers, missing file, the shipped default file, an empty file, a partial file, malformed and
-// out-of-range values, Enabled=0, every switch flipped, the SkipActs list, the 0x63c000 block layout.
+// out-of-range values, Enabled=0, every switch flipped, the SkipActs list, the user folder name, the live
+// state cleared by Startup.
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>
 #include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CommunityPatches.h"
-#include "../../silenthunter_root/silenthunter3/src/CommunityPatches/GwxCompat.h"
+#include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPShared.h"
 
 using namespace CommunityPatches;
 
@@ -258,48 +259,22 @@ static void TestAllSwitchesFlipped()
     CHECK(WarningCount() == 0);
 }
 
-static void TestGwxBlock()
+// The live state (CP_SHARED) after Startup: zero except the dials pointer the exe sets (GwxCompat::Fill used
+// to clear it; InterfaceStartup does now).  Its layout is test_cp_interface's TestLayout.
+static void TestLiveStateCleared()
 {
-    CHECK(sizeof(GwxBlock) == 0x4000);
-    CHECK(offsetof(GwxBlock, c.collisionDamageFactor) == 0x0c4);
-    CHECK(offsetof(GwxBlock, c.nightVisionFactor) == 0x0e8);
-    CHECK(offsetof(GwxBlock, c.sunLow) == 0x0f0);
-    CHECK(offsetof(GwxBlock, c.minusOne) == 0x400);
-    CHECK(offsetof(GwxBlock, c.heldMarker) == 0x424);
-    CHECK(offsetof(GwxBlock, c.wolfpackCertain) == 0x460);
-    CHECK(offsetof(GwxBlock, c.hsieSwitch) == 0xf00);
-    CHECK(offsetof(GwxBlock, c.minimumTCValue) == 0x1ef8);
-    CHECK(offsetof(GwxBlock, c.stieblerSwitch) == 0x1f00);
-    CHECK(offsetof(GwxBlock, d.sh3simBase) == 0x2000);
-    CHECK(offsetof(GwxBlock, d.windSpeed) == 0x2104);
-    CHECK(offsetof(GwxBlock, d.missionFog) == 0x2118);
-    CHECK(offsetof(GwxBlock, d.periscopeVibration) == 0x2138);
-    CHECK(offsetof(GwxBlock, d.extTransferState) == 0x2144);
-    CHECK(offsetof(GwxBlock, d.intReloadState) == 0x2158);
-    CHECK(offsetof(GwxBlock, d.wolfpackTargets) == 0x2174);
-    CHECK(offsetof(GwxBlock, d.smokeSpeechPending) == 0x3002);
-    CHECK(offsetof(GwxBlock, d.asdicMinSurface) == 0x303b);
-    CHECK(offsetof(GwxBlock, d.playerSpeedOrder) == 0x3082);
-    CHECK(offsetof(GwxBlock, d.fidoSpeechPending) == 0x308a);
-    CommunityPatchOptions o;
-    SetGwxDefaults(o);
-    GwxCompat::Fill(o);
-    const GwxPconst& c = g_gwxBlock.c;
-    CHECK(c.repairFactor == 60.0f && c.internalReloadMinDepth == 16.0f && c.collisionDamageFactor == 8.0f);
-    CHECK(c.cloudRollMax == 1.9f && c.heldMarker == 0x3f800001u && c.wolfpackFar == 6000.0f);
-    CHECK(c.hsieSwitch[0] == 0xFF && c.hsieSwitch[3] == 0x00 && c.hsieSwitch[8] == 0xFF && c.hsieSwitch[9] == 0xFF);
-    CHECK(c.hsieSwitch[20] == 0x00 && c.hsieSwitch[21] == 0x00);
-    CHECK(c.stieblerSwitch[0] == 0xFF && c.stieblerSwitch[4] == 0x00 && c.stieblerSwitch[11] == 0x00);
-    CHECK(c.minimumTCValue == 128.0f);
-    CHECK(((const char*)&g_gwxBlock)[0xc02] == 0);  // no H.sie version text: hsie.act refuses to run
-    SetVanilla(o);
-    GwxCompat::Fill(o);
-    CHECK(c.collisionDamageFactor == 1.0f);
-    for (int i = 0; i < 22; i++)
-        CHECK(c.hsieSwitch[i] == 0);
-    for (int j = 0; j < 13; j++)
-        CHECK(c.stieblerSwitch[j] == 0);
-    CHECK(g_gwxBlock.d.asdicMinSurface == 0.0f && g_gwxBlock.d.periscopeVibration == 0);
+    memset(&CP_SHARED, 0x5a, sizeof(CP_SHARED));
+    char dir[MAX_PATH + 32];
+    sprintf(dir, "%s..\\no_such_dir\\", g_dir);
+    Startup(dir);
+    const unsigned char* p = (const unsigned char*)&CP_SHARED;
+    for (unsigned i = 0; i < sizeof(CP_SHARED); i++)
+        if ((i < 8 || i >= 12) && p[i]) {
+            printf("FAIL: live state byte %#x not zero after Startup\n", i);
+            g_failures++;
+            break;
+        }
+    CHECK(CP_SHARED.asdicMinSurface == 0.0f && CP_SHARED.periscopeVibration == 0);
 }
 
 // [GWX] UserFolderName: one folder inside My Documents, else the vanilla "SH3" with a warning.
@@ -350,7 +325,7 @@ int main(int argc, char** argv)
     TestDisabled();
     TestAllSwitchesFlipped();
     TestUserFolderName();
-    TestGwxBlock();
+    TestLiveStateCleared();
     if (g_failures)
         printf("%d failure(s)\n", g_failures);
     else

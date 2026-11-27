@@ -68,7 +68,8 @@
 .PARAMETER ClTmp        root of cl's private TMP folders (at most 18 characters; default <Tools>\t, else
                         E:\t on the subst drive, else E:\sh3_cltmp)
 .PARAMETER SetupOnly    stop after the setup and the toolchain check
-.PARAMETER AllowPathMismatch  build even when E:\ubi_projects cannot be made (other __FILE__ strings:
+.PARAMETER AllowPathMismatch  build even when E:\ubi_projects cannot be made, or exists and leads to another
+                        clone (a second worktree: built from its own src folder; other __FILE__ strings
                         compiled into the image differ from the original's)
 #>
 [CmdletBinding()]
@@ -472,6 +473,7 @@ if ($SetupOnly) { exit 0 }
 $src = Join-Path $Repo 'src'
 $madeSubst = $false
 $madeJunction = $null
+$ubiElsewhere = $false
 $ubi = 'E:\ubi_projects'
 $madeClTmp = $null
 try {
@@ -482,9 +484,14 @@ try {
             $target = $item.Target
             if ($target -is [array]) { $target = $target[0] }
             if (-not $target -or ([System.IO.Path]::GetFullPath($target).TrimEnd('\') -ne $src.TrimEnd('\'))) {
-                Fail "$ubi exists and does not lead to $src (it must be a junction to this clone's src folder; remove or repoint it)"
+                if (-not $AllowPathMismatch) {
+                    Fail "$ubi exists and does not lead to $src (it must be a junction to this clone's src folder; remove or repoint it, or use -AllowPathMismatch)"
+                }
+                $ubiElsewhere = $true      # e.g. a second clone or a worktree: the junction is left alone
+                Say "source path: $ubi leads to another folder; -AllowPathMismatch: building from $src itself"
+            } else {
+                Say "source path: $ubi -> $src (existing junction)"
             }
-            Say "source path: $ubi -> $src (existing junction)"
         } else {
             New-Item -ItemType Junction -Path $ubi -Target $src | Out-Null
             $madeJunction = $ubi
@@ -504,7 +511,7 @@ try {
             Say "source path: subst E: -> $edir (E:\ubi_projects -> $src; removed again at the end)"
         }
     }
-    if ($madeSubst -or $eDrive) {
+    if (($madeSubst -or $eDrive) -and -not $ubiElsewhere) {
         $env:SH3_UBI = $ubi
     } else {
         Say 'WARNING: building from the clone path itself: __FILE__ strings differ from the original''s (harmless)'
@@ -552,7 +559,7 @@ try {
         $env:SH3MATCH_TMP = Join-Path $kOut 'tmp'
         $kargs = @((Join-Path $Repo 're\tools\build_kernel.py'), $kOut, '--jobs', "$Jobs")
         if ($SkipKernelCheck) { $kargs += '--no-check' } else { $kargs += @('--original', $kOrig) }
-        $kargs += @('--no-gwx-collision', '--stability')   # free layout; stage 2: the fixes ([Stability] Enabled)
+        $kargs += @('--stability')   # stage 2: the fixes ([Stability] Enabled); the free layout is the only one
         Say "building Kernel.dll into $kOut ..."
         & $Python @kargs
         $krc = $LASTEXITCODE

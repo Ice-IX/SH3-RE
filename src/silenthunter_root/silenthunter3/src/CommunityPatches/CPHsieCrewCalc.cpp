@@ -170,11 +170,9 @@ int UTankerLoadOf(void** slots, void* torp, int n)
     return added;
 }
 
-void** UTankerTorpedoesOf(void** sh3simTorpedoes, unsigned sh3simBase)
+void** UTankerTorpedoesOf(void** sh3simTorpedoes)
 {
-    if (sh3simTorpedoes)
-        return sh3simTorpedoes;
-    return sh3simBase ? (void**)(sh3simBase + 0x45998) : 0;     // GWX's SH3Sim: its .bss slot RVA 0x45998
+    return sh3simTorpedoes;
 }
 
 // The prefix test stops at text's terminator (KRN-62: memcmp may read all n bytes of a shorter text).

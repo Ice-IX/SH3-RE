@@ -1,7 +1,7 @@
 // Unit tests for CommunityPatches/CPInterface.cpp (package N1, docs/community-patches/N1.md): the plugin options
 // (CPPluginOptions) mapped from the parsed communitypatches.ini, the exported CP_GetInterface and the live
-// state's layout (CPLiveState = H.sie's .pdata block = GwxBlock::d).  Built with the original toolchain and
-// CP_ENABLED + CP_GWX_COMPAT; this test exe exports CP_GetInterface itself, so CPFindInterface (the plugins'
+// state's layout (CPLiveState = H.sie's .pdata block).  Built with the original toolchain and
+// CP_ENABLED; this test exe exports CP_GetInterface itself, so CPFindInterface (the plugins'
 // lookup, CPInterface.h) is tested against it as a plugin inside sh3.exe would find it.
 // Cases: ini missing, Enabled=0, the shipped default file, every (plugin) switch flipped one at a time
 // (exactly its field changes), every (plugin) number set to its own value, NightVisionInExe, the user folder
@@ -11,7 +11,7 @@
 #include <string.h>
 #include <stddef.h>
 #include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CommunityPatches.h"
-#include "../../silenthunter_root/silenthunter3/src/CommunityPatches/GwxCompat.h"
+#include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPShared.h"
 #include "../../silenthunter_root/silenthunter3/src/CommunityPatches/CPInterface.h"
 
 using namespace CommunityPatches;
@@ -288,12 +288,12 @@ static void TestInterface()
         return;
     CHECK(cp->version == CP_INTERFACE_VERSION && cp->size == sizeof(CPInterface));
     CHECK(cp->options && cp->options->size == sizeof(CPPluginOptions));
-    CHECK(cp->live == &g_gwxBlock.d && cp->live == &CP_SHARED);
+    CHECK(cp->live == &g_cpLive && cp->live == &CP_SHARED);
     CheckAllOff(*cp->options);
     // the exe's dials pointer (stand-in g_pGuiDials, stub_exe_globals.cpp): its address, so the plugin sees
     // the current value; at 0x008 of the block
     CHECK(cp->live->guiDials == (void* const*)&g_pGuiDials);
-    CHECK(*(void**)((char*)&g_gwxBlock + 0x2008) == (void*)&g_pGuiDials);
+    CHECK(*(void**)((char*)&g_cpLive + 0x008) == (void*)&g_pGuiDials);
     g_pGuiDials = (CGuiDials*)0x5678;
     CHECK(*cp->live->guiDials == (void*)0x5678);
     g_pGuiDials = 0;
@@ -321,14 +321,14 @@ static void TestInterface()
     CP_SHARED.windSpeed = 17;
     CHECK(cp->live->windSpeed == 17);
     cp->live->sh3simTorpedoes = (void**)0x1234;
-    CHECK(*(unsigned*)((char*)&g_gwxBlock + 0x2004) == 0x1234);
+    CHECK(*(unsigned*)((char*)&g_cpLive + 0x004) == 0x1234);
     memset(&CP_SHARED, 0, sizeof(CP_SHARED));
 }
 
 static void TestLayout()
 {
-    CHECK(sizeof(CPLiveState) == 0x2000 && offsetof(GwxBlock, d) == 0x2000 && sizeof(GwxBlock) == 0x4000);
-    CHECK(offsetof(CPLiveState, sh3simBase) == 0x000 && offsetof(CPLiveState, sh3simTorpedoes) == 0x004);
+    CHECK(sizeof(CPLiveState) == 0x2000);
+    CHECK(offsetof(CPLiveState, _reserved000) == 0x000 && offsetof(CPLiveState, sh3simTorpedoes) == 0x004);
     CHECK(offsetof(CPLiveState, windSpeed) == 0x104 && offsetof(CPLiveState, extReloadWeatherBlocked) == 0x110);
     CHECK(offsetof(CPLiveState, intReloadWeatherBlocked) == 0x114 && offsetof(CPLiveState, missionFog) == 0x118);
     CHECK(offsetof(CPLiveState, periscopeVibration) == 0x138 && offsetof(CPLiveState, extReloadAbort) == 0x140);

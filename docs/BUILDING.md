@@ -238,7 +238,7 @@ still accepted and does nothing.
 | `mod` | modernization `sh3.exe`, then the DLLs | `build\sh3exe_mod\`: the same files; this `sh3.exe` has no community-patch interface, so our six plugins GWX ships patched behave as the 1.4b ones |
 
 **Kernel.dll.** In every mode, after `sh3.exe` the script runs
-`re\tools\build_kernel.py <out>\kernel --no-gwx-collision --stability`, the functional build with multisample
+`re\tools\build_kernel.py <out>\kernel --stability`, the functional build with multisample
 antialiasing, the free layout and the stage-2 fixes (see "Kernel.dll from source" below). It stops with an error if the
 build or the check against your original `Kernel.dll` fails. It then copies `Kernel.dll` and `Kernel.map`
 next to `sh3.exe` and prints the SHA-256, which differs per build because link writes the current time.
@@ -299,7 +299,7 @@ By hand, with the environment set up as in "Running the scripts by hand" and `SH
 
 ```
 python re\tools\build_all_dlls.py OUT --stability [--jobs N] [--only A,B] [--exclude kernel --implib-dir KERNEL_OUT]
-                                  [--original-dir <game folder> ...] [--no-gwx-collision]
+                                  [--original-dir <game folder> ...]
 python re\tools\build_dll.py IMAGE OUT [--original <game folder>\<dll>]        (one image; --list names them)
 ```
 
@@ -367,13 +367,14 @@ than 18 characters. Then:
 
 ```
 python re\tools\build_exe.py OUT (--icon sh3.ico | --no-icon) [--mode cp|mod|cp+mod] [--jobs N] [--no-laa] [--reuse]
-python re\tools\build_kernel.py OUT --no-gwx-collision --stability [--jobs N] [--original <game folder>\Kernel.dll]
+python re\tools\build_kernel.py OUT --stability [--jobs N] [--original <game folder>\Kernel.dll]
 ```
 
 `build_exe.py`'s `--mode` defaults to `cp+mod`. Make the icon with
 `python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`. Copy `dist\communitypatches.ini` next to `OUT\sh3.exe`
-(`build.cmd` does). `build_kernel.py` without `--no-gwx-collision --stability` builds the v1.3 line's
-`Kernel.dll` (the TEMPORARY GWX collision layout device, no stage-2 fixes), which this branch does not use.
+(`build.cmd` does). The stage-2 fixes are the default (`--no-stability` leaves them out);
+`--no-gwx-collision` is still accepted and does nothing (the v1.3 line's GWX collision layout device was
+removed on 2026-11-27).
 
 ## The byte-identical build (the v1.3 line)
 
@@ -467,6 +468,9 @@ python re\tools\build_cp.py OUT (--icon sh3.ico | --no-icon) [--jobs N] [--no-gw
 python re\tools\check_cp_compat.py OUT [--gwx <GWX game folder>]
 ```
 
+(On SH3-Premodernization the GWX-compatible parts below, `CP_GWX_COMPAT`, `--no-gwx-compat`, the `.gwx`
+block and `check_cp_compat.py`, were removed on 2026-11-27; use tag `v1.3` for them.)
+
 **Environment.** `build.cmd` runs this build by default (`-Mode cp+mod`, or `-Mode cp` / `-Mode mod`; see
 "Usage") and sets the environment up itself. To run `build_cp.py` by hand, set it up as for
 `build_sh3exe.py` without the script: the tooling folder unpacked by `build.cmd -SetupOnly`; the variables
@@ -495,7 +499,7 @@ required; make the icon with `python re\tools\sh3_icon.py <your sh3.exe> sh3.ico
    `<clone>\GWX`); without them the GWX comparisons are skipped. Exit 0 = compatible.
 
 The unit tests of the community-patch code run with `python src\tests\CommunityPatches\run_tests.py` (with
-the original toolchain; the script currently expects the clone at `E:\SH3`).
+the original toolchain; paths relative to the clone the script is in).
 
 `OUT\communitypatches.ini` is a copy of `dist\communitypatches.ini` (GWX's settings, every key with a
 comment). Copy it next to the exe, in the game folder. Without the file the exe is the vanilla game.
@@ -563,7 +567,7 @@ and `Kernel.map` copied next to `sh3.exe`; `-NoKernel`, `-KernelOriginal`). By h
 up as in "Running the scripts by hand":
 
 ```
-python re\tools\build_kernel.py OUT --no-gwx-collision --stability [--jobs N] [--audit]
+python re\tools\build_kernel.py OUT --stability [--jobs N] [--audit]
 python re\tools\check_dll.py ORIGINAL\Kernel.dll OUT\Kernel.dll --image kernel      (also run by the build)
 python re\tools\emucheck.py SYMBOL --new OUT\Kernel.dll                             (pip install unicorn capstone)
 ```
@@ -572,12 +576,12 @@ The build writes `OUT\Kernel.dll`, `Kernel.map`, `Kernel.lib` and `check.json`; 
 unresolved symbols and every check passed (exports and ordinals, imports, exported vftables slot by slot,
 exported data, sections, base). The original is looked for in `vanilla\steam\` (else `GWX\`) of the
 repository root, or `--original` (`build.cmd` passes the one next to `-GameExe`, or `-KernelOriginal`).
-Functions sit at other addresses than in the original. This branch always uses the free layout
-(`--no-gwx-collision`, which `build.cmd` passes; our `SH3Collisions.act` applies the collision factor
-without a fixed address) and the stage-2 fixes (`--stability`). Without `--no-gwx-collision`,
-`build_kernel.py` still adds the v1.3 line's TEMPORARY layout device (an int3 filler at the start of
-`.text` that puts `sObject::Action` where GWX's patched SH3Collisions.act expects it; QUESTIONS.md Q4,
-KERNEL_ASSESSMENT.md section 12), which only GWX's patched plugin needs and this branch does not use.
+Functions sit at other addresses than in the original. This branch always uses the free layout (our
+`SH3Collisions.act` applies the collision factor without a fixed address) and the stage-2 fixes
+(`--stability`). The v1.3 line's TEMPORARY layout device (an int3 filler at the start of `.text` that put
+`sObject::Action` where GWX's patched SH3Collisions.act expects it; QUESTIONS.md Q4, KERNEL_ASSESSMENT.md
+section 12) and its check `check_gwx_collision.py` were removed on 2026-11-27; `--no-gwx-collision` is still
+accepted and does nothing.
 
 What it compiles: the ten game TUs with `/GL` exactly as `ltcgmatch.py` does, plus three plain (non-/GL)
 objects, `cServer\cServer.cpp`, `ActionOrder.cpp` and `MultiSample.cpp`, linked with `/LTCG`. The build

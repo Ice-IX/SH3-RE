@@ -4,20 +4,20 @@
 //
 // The export is the only change outside the community-patch sections: link writes the export directory at
 // the end of .rdata, inside the section's slack (build_cp.py checks that no reference symbol moves and that the
-// export resolves to CP_GetInterface).  The live state is CP_SHARED (GwxCompat.h): in the GWX-compatible build
-// the block GWX's patched plugins use at 0x63e000, so both kinds of plugin see the same state.
+// export resolves to CP_GetInterface).  The live state is CP_SHARED (CPShared.h), defined here.
 #ifdef CP_ENABLED
 #include <string.h>
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
+#include "CPShared.h"
 #include "CPInterface.h"
 
 // sh3.exe's player dials (Menu/Gui/GuiDials.h; 0x5543dc in 1.4b): only its address is used here
 struct CGuiDials;
 extern CGuiDials* g_pGuiDials;
 
-// No dynamic initializers (CommunityPatches.cpp): both are zero until InterfaceStartup runs, and
+// No dynamic initializers (CommunityPatches.cpp): all three are zero until InterfaceStartup runs, and
 // CP_GetInterface returns NULL until then.
+CPLiveState g_cpLive;
 static CPPluginOptions s_pluginOptions;
 static CPInterface s_interface;
 
@@ -35,7 +35,7 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
         return;                             // no communitypatches.ini or [General] Enabled=0: every feature off
     const CommunityPatchOptions::Hsie& h = o.hsie;
     const CommunityPatchOptions::Stiebler& s = o.stiebler;
-    // EnvSim.act: the night factor only when the exe does not apply it itself (GwxCompat::Fill's selector 20)
+    // EnvSim.act: the night factor only when the exe does not apply it itself ([HSie] NightVisionInExe=0)
     p->nightVisionFix = Flag(h.nightVisionFix && !h.nightVisionInExe);
     p->badWeatherFix = Flag(h.badWeatherFix);
     p->randomFirstWeatherPeriod = Flag(h.randomFirstWeatherPeriod);
@@ -77,12 +77,12 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
 void InterfaceStartup()
 {
     PluginOptionsOf(g_cp, &s_pluginOptions);
+    memset(&CP_SHARED, 0, sizeof(CP_SHARED));   // no transfer, no request, asdic MinSurface 0 = off
     s_interface.size = sizeof(s_interface);
     s_interface.options = &s_pluginOptions;
     s_interface.live = &CP_SHARED;
-    // the exe's own globals a plugin needs (live bytes 0x000-0x0ff: never cleared after start-up; Fill has
-    // just zeroed the block): the player's dials, whose +0x10 is the depth gauge GWX's SH3Sim reads at
-    // 0x5543dc
+    // the exe's own globals a plugin needs (live bytes 0x000-0x0ff: never cleared after start-up): the
+    // player's dials, whose +0x10 is the depth gauge our SH3Sim reads (H.sie's SH3Sim: at 0x5543dc)
     CP_SHARED.guiDials = (void* const*)&g_pGuiDials;
     s_interface.version = CP_INTERFACE_VERSION;
 }

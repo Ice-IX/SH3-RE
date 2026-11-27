@@ -34,8 +34,10 @@ MP-20 and MP-13 are implemented since, each behind its own switch, default off (
 
 Also not done: the console page's leaked GameConsole instance (SH3A-37 c, the plugin is not in the tree),
 the remaining ~150 sprintf sites that take a localised format outside the UI-12 entry (sh3commands/StabFmt.h covers
-them), and the GWX-compatibility leftovers in CommunityPatches (GwxCompat::Fill, the `sh3simBase + 0x45998`
-fallback; inactive in the native build). Per-entry status: [FIX_STATUS.md](FIX_STATUS.md).
+them). Done (2026-11-27): the GWX-compatibility leftovers in CommunityPatches (GwxCompat::Fill and the 0x63c000
+block, the `sh3simBase + 0x45998` fallback, CPGwxSceneAction.cpp, Kernel's collision layout device) are removed;
+the live state is `CPLiveState` / `CP_SHARED` (CPShared.h); the compat code is on tag v1.3. Per-entry status:
+[FIX_STATUS.md](FIX_STATUS.md).
 
 ## Counts
 

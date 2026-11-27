@@ -21,12 +21,12 @@ linked; the original is read (as data) only by the check step.
  3. link 7.10: /DLL /OPT:REF /BASE:0x10000000 /NODEFAULTLIB (+ /LTCG for an image with /GL TUs, + the
     recipe's flags), the objects in the recipe's (= the layout's) order.  Exports come from
     __declspec(dllexport); link numbers them in name order, which gives the original's ordinals.  Free
-    layout, no POST step (TimeDateStamp / Rich header as link writes them, QUESTIONS.md Q6).  Kernel only:
-    the TEMPORARY (GWX-DLL compatibility) layout device `gwx_collision` (an int3 filler first in .text so
-    sObject::Action ends in 0xe7e0, KERNEL_ASSESSMENT.md section 12; --no-gwx-collision: without it).
+    layout, no POST step (TimeDateStamp / Rich header as link writes them, QUESTIONS.md Q6).  (Kernel's
+    TEMPORARY GWX-collision layout device, KERNEL_ASSESSMENT.md section 12, was removed on 2026-11-27 with
+    the GWX-compatible build; it is on tag v1.3.  --no-gwx-collision is still accepted and does nothing.)
  4. unless --no-check: check_dll.py against the recipe's original (exports + ordinals, imports, exported
     vftables slot by slot, exported data, sections, base; allow-lists check_dll.ALLOWED_NEW_EXPORTS);
-    Kernel's GWX layout also check_gwx_collision.py; --audit runs the recipe's audit tool (Kernel:
+    --audit runs the recipe's audit tool (Kernel:
     kernel_audit.py) on the result.
 
 An image the recipe marks `missing` (Sound.act's third-party libraries, Multiplayer.act's ubi.com SDK,
@@ -39,7 +39,7 @@ check.json (+ build.json: the result summary); objects in OUT\obj (recreated eve
 reuses them).  Exit status: 0 = built, 0 unresolved, every check passed; 1 = a check failed; 2 = compile /
 link failed; 3 = not buildable from source yet (recipe `missing`).
 
-Library use: build(out, image, jobs, reuse, gwx, implib_dirs) -> (dll path, unresolved count, link rc);
+Library use: build(out, image, jobs, reuse, implib_dirs) -> (dll path, unresolved count, link rc);
 check_built(image, dll, original) -> check_dll result.  build_kernel.py is this tool for IMAGE kernel.
 Pipeline role: core, the functional from-source builds of the game DLLs (build_all_dlls.py runs every one).
 Environment: SH3MATCH_TMP (default OUT\tmp) is set if unset; SH3_TOOLS / SH3_VC71 / SH3_UBI / SH3_ROOT via
@@ -50,7 +50,6 @@ import json
 import os
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import time
@@ -199,7 +198,7 @@ def resolve_lib(token, ctx):
         key = dll_recipes.by_dll(name)
         dep_out = os.path.join(ctx['deps_root'], key)
         log('  dependency %s: building our %s into %s' % (key, name, dep_out))
-        dll, n_unres, rc = build(dep_out, key, ctx['jobs'], gwx=False, implib_dirs=ctx['implib_dirs'],
+        dll, n_unres, rc = build(dep_out, key, ctx['jobs'], implib_dirs=ctx['implib_dirs'],
                                  deps_root=ctx['deps_root'])
         lib = os.path.splitext(dll)[0] + '.lib'
         if rc or n_unres or not os.path.exists(lib):
@@ -287,27 +286,6 @@ def unresolved_names(text):
     return out
 
 
-PAD_SYMBOL = '_GwxCollisionPad'
-
-
-def write_pad_obj(path, size):
-    """TEMPORARY (GWX-DLL compatibility): a COFF object with one COMDAT .text section of `size` int3 bytes
-    (16-byte aligned) defining the code symbol PAD_SYMBOL, which nothing calls.  The link keeps it with
-    /INCLUDE and puts it at the start of .text with /ORDER (link places native code after the LTCG code
-    otherwise), so every function behind it moves by `size`.  Written by the build, not compiled."""
-    raw = b'\xcc' * size
-    name = PAD_SYMBOL.encode() + b'\0'
-    sym_off = 20 + 40 + size
-    hdr = struct.pack('<HHIIIHH', 0x14c, 1, 0, sym_off, 3, 0, 0)
-    # CODE | LNK_COMDAT | ALIGN_16BYTES | EXECUTE | READ
-    sec = struct.pack('<8sIIIIIIHHI', b'.text', 0, 0, size, 60, 0, 0, 0, 0, 0x60501020)
-    sym = struct.pack('<8sIhHBB', b'.text', 0, 1, 0, 3, 1)
-    aux = struct.pack('<IHHIHB3s', size, 0, 0, 0, 0, 1, b'')          # selection 1 = NODUPLICATES
-    ext = struct.pack('<IIIhHBB', 0, 4, 0, 1, 0x20, 2, 0)              # name at string offset 4, EXTERNAL
-    with open(path, 'wb') as f:
-        f.write(hdr + sec + raw + sym + aux + ext + struct.pack('<I', 4 + len(name)) + name)
-
-
 def map_address(map_path, symbol):
     """The Rva+Base of a public symbol in a link map, or None."""
     with open(map_path, encoding='latin1') as f:
@@ -318,58 +296,11 @@ def map_address(map_path, symbol):
     return None
 
 
-def gwx_layout(recipe, objs, out, objdir, scan_max=0x1000, libs=None):
-    """TEMPORARY (GWX-DLL compatibility): place the recipe's `gwx_collision` function at an address whose
-    low 16 bits are `low16`.  Tries, in order: the free layout; the filler (an int3 COMDAT put first in
-    .text by /ORDER) of 0x10, 0x20, ... scan_max bytes, the smallest that lands; else the filler and the
-    function itself both by /ORDER (the function then sits at .text + filler: exact, but a filler of up
-    to 64 KB).  The filler's effect is not a plain shift: with /ORDER link also orders the other COMDATs
-    (ICF survivors, inline copies) somewhat differently, by the filler's size; the code of every function
-    is unchanged (KERNEL_ASSESSMENT.md section 12.3).  Deterministic for given inputs.
-    Returns (rc, link text, dll, filler size, layout name)."""
-    g = recipe['gwx_collision']
-    pad_obj = os.path.join(objdir, g['pad'])
-    order = os.path.join(out, 'gwx_order.txt')
-
-    def attempt(pad, with_fn=False):
-        if not pad:
-            rc, text, dll = link(recipe, objs, out, libs=libs)
-        else:
-            write_pad_obj(pad_obj, pad)
-            with open(order, 'w') as f:
-                f.write(PAD_SYMBOL[1:] + '\n')       # /ORDER names take the C name (link adds the '_')
-                if with_fn:
-                    f.write(g['symbol'] + '\n')
-            rc, text, dll = link(recipe, [pad_obj] + objs, out, ['/INCLUDE:' + PAD_SYMBOL, '/ORDER:@' + order],
-                                 libs=libs)
-        addr = map_address(os.path.splitext(dll)[0] + '.map', g['symbol']) if not rc else None
-        if not rc and addr is None:
-            raise RuntimeError('gwx layout: %s not in the map' % g['symbol'])
-        return rc, text, dll, addr
-
-    rc, text, dll, addr = attempt(0)
-    if rc or addr & 0xffff == g['low16']:
-        return rc, text, dll, 0, 'free'
-    log('  gwx layout: %s at 0x%08x in the free layout; scanning fillers' % (g['symbol'], addr))
-    for pad in range(0x10, scan_max + 1, 0x10):
-        rc, text, dll, addr = attempt(pad)
-        if rc or addr & 0xffff == g['low16']:
-            return rc, text, dll, pad, 'filler'
-    text_start = recipe['base'] + 0x1000
-    pad = (g['low16'] - text_start) & 0xffff
-    log('  gwx layout: no filler up to %#x lands; ordering the function behind a %#x filler' % (scan_max, pad))
-    rc, text, dll, addr = attempt(pad, True)
-    if rc or addr & 0xffff == g['low16']:
-        return rc, text, dll, pad, 'filler+order'
-    raise RuntimeError('gwx layout: %s at 0x%08x, not at 0x....%04x' % (g['symbol'], addr, g['low16']))
-
-
 # --------------------------------------------------------------------------- build
-def build(out, recipe_name='kernel', jobs=2, reuse=False, gwx=True, implib_dirs=(), deps_root=None,
-          original=None):
-    """Compile and link; returns (dll path, number of unresolved symbols, link rc).  gwx: the TEMPORARY
-    GWX-compatibility layout of the recipe (`gwx_collision`), else the free layout.  Raises NotBuildable
-    for a recipe with `missing` (after the trial link), RuntimeError on a compile / dependency failure."""
+def build(out, recipe_name='kernel', jobs=2, reuse=False, implib_dirs=(), deps_root=None, original=None):
+    """Compile and link (the free layout); returns (dll path, number of unresolved symbols, link rc).
+    Raises NotBuildable for a recipe with `missing` (after the trial link), RuntimeError on a compile /
+    dependency failure."""
     recipe = RECIPES[recipe_name]
     out = os.path.abspath(out)
     os.makedirs(out, exist_ok=True)
@@ -388,13 +319,7 @@ def build(out, recipe_name='kernel', jobs=2, reuse=False, gwx=True, implib_dirs=
         return _trial(recipe_name, recipe, out, objdir, jobs, reuse, libs)
     objs = compile_all(recipe, objdir, max(1, jobs), reuse)
     log('link: %d objects + %d libraries' % (len(objs), len(libs)))
-    if gwx and recipe.get('gwx_collision'):
-        rc, text, dll, pad, how = gwx_layout(recipe, objs, out, objdir, libs=libs)
-        log('  gwx layout (%s): filler %#x bytes at the start of .text, %s at 0x%08x'
-            % (how, pad, recipe['gwx_collision']['symbol'],
-               map_address(os.path.splitext(dll)[0] + '.map', recipe['gwx_collision']['symbol']) or 0))
-    else:
-        rc, text, dll = link(recipe, objs, out, libs=libs)
+    rc, text, dll = link(recipe, objs, out, libs=libs)
     unres = [ln for ln in text.splitlines() if UNRESOLVED.search(ln)]
     for ln in unres[:20]:
         log('  ' + ln.strip())
@@ -426,7 +351,7 @@ def _trial(name, recipe, out, objdir, jobs, reuse, libs):
 
 
 def check_built(image, dll, original=None):
-    """check_dll.py of our build against the recipe's original (+ Kernel's GWX layout check)."""
+    """check_dll.py of our build against the recipe's original."""
     import check_dll
     recipe = RECIPES[image]
     orig = original or recipe['original']
@@ -448,18 +373,16 @@ def main(argv):
     ap.add_argument('--implib-dir', action='append', default=[],
                     help='directory with our builds\' import libraries (DIR\\X.lib or DIR\\<image>\\X.lib)')
     ap.add_argument('--no-gwx-collision', action='store_true',
-                    help='TEMPORARY (GWX-DLL compatibility) switch: no layout filler for GWX\'s SH3Collisions '
-                         'collision-damage fix (free layout; the fix then does not apply)')
+                    help='accepted and ignored (the free layout is the only one since 2026-11-27; the GWX '
+                         'collision layout device is on tag v1.3)')
     ap.add_argument('--stability', action='store_true',
                     help='stage 2: compile with STAB_ENABLED (the category A fixes of Stability/Stability.h, '
                          'switched by communitypatches.ini [Stability] Enabled); without it the original code')
     ap.add_argument('--json', help='write the build + check summary here (default OUT\\build.json)')
-    # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the free layout and the stage-2 fixes are
-    # the defaults; --gwx-collision / --no-stability give the v1.3 behaviour
-    ap.add_argument('--gwx-collision', action='store_true', help='v1.3: the TEMPORARY GWX collision layout')
+    # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the stage-2 fixes are the default;
+    # --no-stability gives the v1.3 behaviour
     ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
     a = ap.parse_args(argv)
-    a.no_gwx_collision = not a.gwx_collision
     a.stability = not a.no_stability
     if a.list:
         for k in RECIPES:
@@ -478,7 +401,6 @@ def main(argv):
         for k in list(RECIPES):
             RECIPES[k] = dict(RECIPES[k], defines=list(RECIPES[k].get('defines') or []) + ['STAB_ENABLED'])
     recipe = RECIPES[a.image]
-    gwx = bool(recipe.get('gwx_collision')) and not a.no_gwx_collision
     summary = {'image': a.image, 'dll': recipe['dll'], 'built': False, 'check': None, 'missing': None,
                'stability': bool(a.stability)}
     out = os.path.abspath(a.out)
@@ -489,7 +411,7 @@ def main(argv):
         with open(jpath, 'w') as f:
             json.dump(summary, f, indent=1)
     try:
-        dll, n_unres, rc = build(a.out, a.image, a.jobs, a.keep_objs, gwx, a.implib_dir, original=a.original)
+        dll, n_unres, rc = build(a.out, a.image, a.jobs, a.keep_objs, a.implib_dir, original=a.original)
     except NotBuildable as e:
         log('NOT BUILDABLE FROM SOURCE YET: %s (%s)' % (recipe['dll'], a.image))
         for m in e.missing:
@@ -520,13 +442,6 @@ def main(argv):
         orig = a.original or recipe['original']
         res = check_built(a.image, dll, orig)
         check_dll.print_result(res)
-        if gwx:
-            # TEMPORARY (GWX-DLL compatibility): the return address and frames GWX's SH3Collisions relies on
-            import check_gwx_collision
-            g = check_gwx_collision.check(orig, dll, os.path.splitext(dll)[0] + '.map')
-            check_gwx_collision.print_result(g)
-            res['gwx_collision'] = g
-            res['failures'] = list(res['failures']) + ['gwx_collision: ' + x for x in g['failures']]
         with open(os.path.join(os.path.dirname(dll), 'check.json'), 'w') as f:
             json.dump(res, f, indent=1)
         summary['check'] = 'PASS' if not res['failures'] else 'FAIL'

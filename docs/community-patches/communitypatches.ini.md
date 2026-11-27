@@ -31,8 +31,9 @@ SquareSteelBar), Tycho, and the GWX team.
 - `src/silenthunter_root/silenthunter3/src/CommunityPatches/` (its own project, image `sh3exe_cp`, so the
   byte-identical build of the v1.3 line and the sh3exe matching tools never see it): `CommunityPatches.h/.cpp` (the option
   struct `g_cp`, the option table with the GWX and vanilla value of every key, the parsers, `Load`,
-  `Startup`, `IsActSkipped` / `LoadAct`), `GwxCompat.h/.cpp` (`CP_SHARED`, the live state; the
-  fixed 0x63c000 placement for GWX's plugins was the TEMPORARY GWX-compatible mode, dropped on 2026-11-27).
+  `Startup`, `IsActSkipped` / `LoadAct`), `CPShared.h` (`CP_SHARED`, the live state, defined in
+  CPInterface.cpp; up to v1.3 it was the `.pdata` half of `GwxCompat.h/.cpp`'s 0x63c000 block for GWX's
+  plugins, the TEMPORARY GWX-compatible mode, removed on 2026-11-27).
   `CPInterface.h/.cpp`: the `CP_GetInterface` export our plugins read (section 2).
 - Hooks: `SH3/input.h` defines `CP_STARTUP` (WinMain, Main.cpp, on the `SetCurrentDirectoryA` line) and
   `CP_LOAD_ACT` (CActLoader, input.cpp); without `CP_ENABLED` they expand to nothing / `LoadLibraryA`.
@@ -113,7 +114,8 @@ no interface (another exe) = feature off. Design and the per-feature list:
 community-patch exe provided H.sie's block at 0x63c000 (`GwxCompat::Fill` wrote the hsie.ini values,
 switches, sliders and constants from the options at startup; with the file missing the "off" values: switches
 0x00, collision factor 1.0) and kept every exe address the plugins use (PLAN.md section 1,
-check_cp_compat.py).
+check_cp_compat.py). That code was removed from SH3-Premodernization on 2026-11-27; the keys kept their
+meaning (each one now reaches our plugins through `CPPluginOptions` or is read by the exe itself).
 
 **The first proposal (superseded by CP_GetInterface above):** the features that live in `.act` plugins (INVENTORY.md "DLL-side
 features") read the options from the exe. sh3.exe exports one function
@@ -215,7 +217,7 @@ listed; keys marked (extra) expose a constant the patch hard-codes (not an optio
 | DieselExponent0 / 1 / 2 | float | 200.0 / 20.0 / 10.0 | - | " | ini Val14-16 |
 | NightVisionFix | bool | 0 | 0 | hsie.night_vision | switch 20 |
 | NightVisionFactor | float 0.2..1.0 | 0.5 | - | hsie.night_vision | ini Val2 |
-| NightVisionInExe | bool | 0 | 0 | hsie.night_vision | new: 1 = exe applies the factor (Steam EnvSim); switch 20 = NightVisionFix && !NightVisionInExe |
+| NightVisionInExe | bool | 0 | 0 | hsie.night_vision | new: 1 = exe applies the factor (Steam EnvSim); 0 = our EnvSim does (`CPPluginOptions::nightVisionFix` = NightVisionFix && !NightVisionInExe; v1.3: H.sie's switch 20 for GWX's EnvSim) |
 | BadWeatherFix | bool | 0 (GWX switch is on but has no effect in GWX) | 0 | hsie.bad_weather | switch 21; ignored while FoggyStormsWeather is on (user decision 2026-11-26: Stiebler's weather wins, as in GWX) |
 | BadWeatherMaxFogPeriods | float 1..10 | 3.0 | - | hsie.bad_weather | ini Val22 |
 | BadWeatherMaxStormPeriods | float 1..15 | 5.0 | - | hsie.bad_weather | ini Val23 |

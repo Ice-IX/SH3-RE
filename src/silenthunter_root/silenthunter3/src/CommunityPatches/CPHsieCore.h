@@ -58,7 +58,8 @@ struct WeatherSnapshot {
 bool     InRangeOf(bool career, float range, float rain, float seaWind, float limWind, float limRain, int fog,
                    WeatherSnapshot* s);
 // hsie.helper.state_init: zero the per-scene state (g_cps.hsie, g_cps.stiebler) and the shared .pdata
-// range 0x63e100-0x63feff (pdata = the 0x2000-byte block at 0x63e000, i.e. &CP_SHARED).
+// range 0x63e100-0x63feff (H.sie's addresses; pdata = the 0x2000-byte live state, &CP_SHARED: its offsets
+// 0x100-0x1eff).
 void     ResetSceneState(CommunityPatchState* s, void* pdata);
 
 // ------------------------------------------------------------------ game accessors (CPHsieCore.cpp)

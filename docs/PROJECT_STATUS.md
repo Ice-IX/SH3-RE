@@ -223,7 +223,7 @@ fixed by default through `Fix...` keys). The numbers above are unchanged by it: 
 | exe-side features | **implemented**: every exe-side feature of H.sie V16B1, Stiebler 4C, Tycho v3 and GWX's exe edits; H.sie's ini loader plugin `hsie.act` replaced by the exe's own loader; the large-address-aware flag as a build switch |
 | DLL-side features (13) | **temporary**: they work through GWX's own patched plugins (SH3Sim, EnvSim, SH3Collisions, SH3Sound, FileManager), for which the exe keeps the original layout and provides H.sie's data block at 0x63c000; absent with the Steam plugins. Native versions in our rebuilt plugins are planned (WP9) |
 | not done | Stiebler's two commands as command-list entries (the hot keys and GWX's buttons work); `[General] ReloadOnMissionLoad` (options are read at start-up); the native DLL-side forms |
-| checks | unit tests of the computations, `build_cp.py`'s layout / import checks, `check_cp_compat.py`, code review against the patches |
+| checks | unit tests of the computations, `build_cp.py`'s layout / import checks, `check_cp_compat.py` (both v1.3; the GWX-compatibility code was removed from SH3-Premodernization on 2026-11-27), code review against the patches |
 | in-game test | **not done yet** (checklist in STATUS.md section 8) |
 
 ## Repository layout

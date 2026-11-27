@@ -78,8 +78,8 @@ float  UTankerStoreOf(float cur, float max, unsigned rnd16);    // + (rnd16 + 5)
 // Puts torp into the first empty slots of slots[0..3], at most n; returns the number put.
 int    UTankerLoadOf(void** slots, void* torp, int n);
 // Where SH3Sim's g_apSimTorpedoes[0] is: the address our SH3Sim publishes (CPLiveState::sh3simTorpedoes),
-// else GWX's SH3Sim base + 0x45998 (TEMPORARY, GWX-DLL compatibility), else 0 (the Steam SH3Sim).
-void** UTankerTorpedoesOf(void** sh3simTorpedoes, unsigned sh3simBase);
+// else 0 (the Steam SH3Sim).
+void** UTankerTorpedoesOf(void** sh3simTorpedoes);
 // H.sie's detection on the final page's dock text (English / German), and the language-independent one
 // on the base name (FixUTankerDockText).
 bool   UTankerDockTextOf(const char* text);

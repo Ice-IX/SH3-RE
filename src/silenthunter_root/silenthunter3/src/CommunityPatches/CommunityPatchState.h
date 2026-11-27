@@ -5,8 +5,8 @@
 // CGameSim::LoadScene; Stiebler 4C kept his at 0x63f000-0x63f0ff (zeroed by the same loop in GWX, whose
 // LoadScene cave clears 0x63e100-0x63feff) and a few persistent words at 0x63ff00.  This header gives that
 // state names (INVENTORY.md: hsie.helper.state_init and the feature entries; the address of every field is
-// in its comment).  The fields that GWX's patched plugins read or write are NOT here: they live in
-// CP_SHARED (GwxCompat.h) at their fixed addresses; the comments below say where.
+// in its comment).  The fields that our plugins read or write are NOT here: they live in CP_SHARED
+// (CPShared.h, CPLiveState); the comments below say where (H.sie's / Stiebler's addresses).
 //
 // Ownership: WP3 owns this header.  Feature packages use the fields of their features; state that a
 // package needs beyond these fields goes into the package's own TU (POD, static initialisation only) and

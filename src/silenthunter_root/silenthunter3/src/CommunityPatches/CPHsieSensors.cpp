@@ -12,7 +12,7 @@
 #include <string.h>
 #include "../Menu/Gui/GuiDials.h"
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
+#include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieSensors.h"
@@ -146,8 +146,7 @@ void HsieFogWarning()
 {
     if (!g_cp.hsie.fogWarning)
         return;
-    // TEMPORARY (GWX-DLL compatibility): the mission fog is CP_SHARED.missionFog because GWX's SH3Sim reads it;
-    // remove when our own SH3Sim implements the wolfpack sensor; see docs/community-patches/PLAN.md
+    // the mission fog is CP_SHARED.missionFog because our SH3Sim reads it too (wolfpack sensor)
     int fog = CP_SHARED.missionFog;
     int msg = hsie::FogWarningOf(fog, g_cps.hsie.fogPrev, core::Depth(), core::BoatClass());
     if (msg) {
@@ -169,9 +168,7 @@ void HsiePeriscopes()
     bool vibration, lower;
     hsie::PeriscopesOf(core::Depth(), core::BoatClass(), OwnSpeedKnots(), o.periscopeBlurKnots, o.periscopeLowerKnots,
                        &vibration, &lower);
-    // TEMPORARY (GWX-DLL compatibility): the vibration flag is CP_SHARED.periscopeVibration (0x63e138) because
-    // GWX's CameraBehavior reads it; remove when our own CameraBehavior / the exe form alone is used; see
-    // docs/community-patches/PLAN.md
+    // the vibration flag is CP_SHARED.periscopeVibration (H.sie: 0x63e138) because our CameraBehavior reads it
     CP_SHARED.periscopeVibration = vibration ? 1 : 0;
     if (!lower)
         return;
@@ -199,8 +196,8 @@ void HsieSnorkelling()
 // ============================================================ scene hooks (CPHooks.h)
 
 // H.sie V16B1: hsie.night_vision (EnvSim FogTable::GetRange cave in the patch): the factor of the fog far
-// value by the sun's height.  With NightVisionInExe=0 GWX's EnvSim applies it (GwxCompat::Fill sets its
-// switch), so the exe must not apply it a second time.
+// value by the sun's height.  With NightVisionInExe=0 our EnvSim applies it (CPPluginOptions::nightVisionFix),
+// so the exe must not apply it a second time.
 float NightFogFactor()
 {
     const CommunityPatchOptions::Hsie& o = g_cp.hsie;
@@ -210,13 +207,11 @@ float NightFogFactor()
 }
 
 // H.sie V16B1: hsie.periscope_vibration, exe form of the CameraBehavior part (the drops effect while the flag
-// is set; WP3's ScenePostEffect draws it above the water).  With GWX's CameraBehavior loaded the DLL shows
-// it as well (the same effect).
+// is set; WP3's ScenePostEffect draws it above the water).  Our CameraBehavior shows it as well (the same
+// effect).
 bool PeriscopeVibrationActive()
 {
-    // TEMPORARY (GWX-DLL compatibility): the flag lives in CP_SHARED (0x63e138) because GWX's CameraBehavior
-    // reads it; remove when the flag moves to g_cps (our own CameraBehavior needs nothing); see
-    // docs/community-patches/PLAN.md
+    // the flag lives in CP_SHARED because our CameraBehavior reads it
     return g_cp.hsie.periscopesFix && CP_SHARED.periscopeVibration == 1;
 }
 
@@ -301,8 +296,7 @@ bool DiveCommandBlocked(const int* cmds, int i)
         return false;
     int c = cmds[g_cp.hsie.fixReloadLockoutIndex ? i : 0];
     bool report;
-    // TEMPORARY (GWX-DLL compatibility): the reload state is CP_SHARED.extReloadAbort because GWX's SH3Sim reads
-    // it; remove when our own SH3Sim implements the reload halves; see docs/community-patches/PLAN.md
+    // the reload state is CP_SHARED.extReloadAbort because our SH3Sim reads it
     bool blocked = hsie::DiveLockoutOf(CP_SHARED.extReloadAbort, c, &g_cps.hsie.extDiveRequest, &report);
     if (report)
         core::Report(2, 4823, hsie::DiveWaitMinutesOf(g_cps.hsie.extDiveWait));   // we must wait %2.0f minutes

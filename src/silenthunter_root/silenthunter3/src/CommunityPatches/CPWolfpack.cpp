@@ -6,13 +6,13 @@
 //
 // Credits: H.sie (V16B1 "Wolfpack Mod" and "Wolfpk less contact reports"; the wolfpack idea credited to
 // LGN1).  Re-implemented from the documented logic (docs/community-patches/INVENTORY.md "H.sie B"); no
-// patch code is copied.  The SH3Sim half (hsie.wolfpack_sensor) is in GWX's SH3Sim.act (PLAN.md section 3).
+// patch code is copied.  The SH3Sim half (hsie.wolfpack_sensor) is in our SH3Sim.act (SH3Sim/CPSim.cpp).
 #ifdef CP_ENABLED
 #include <windows.h>
 #include "../Kernel/Kernel.h"               // Random32
 #include "../Menu/Gui/GuiDials.h"
 #include "CommunityPatches.h"
-#include "GwxCompat.h"
+#include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
@@ -141,9 +141,7 @@ void WolfpackStep(void* sim)
     in.maxConvoySpeed = kMaxConvoySpeed;
     in.day = core::DayNumber();
     in.gap = g_cps.hsie.wolfpackReportGap;
-    // TEMPORARY (GWX-DLL compatibility): the wind and fog are read from CP_SHARED, where WP3's weather snapshot
-    // keeps them for GWX's SH3Sim; remove when our own SH3Sim implements hsie.wolfpack_sensor; see
-    // docs/community-patches/PLAN.md
+    // the wind and fog are read from CP_SHARED, where WP3's weather snapshot keeps them (for our SH3Sim too)
     in.wind = CP_SHARED.windSpeed;
     in.fog = CP_SHARED.missionFog;
     in.sunUp = IsPeriscopeRaised() != 0;

@@ -2,36 +2,34 @@
 
 Usage: python run_tests.py
 test_cp_loader.cpp is compiled with the CommunityPatches project's flags (build.json) plus CP_ENABLED and
-CP_GWX_COMPAT and linked with CommunityPatches.cpp and GwxCompat.cpp, then run against the shipped
-dist/communitypatches.ini.
+linked with CommunityPatches.cpp and CPInterface.cpp, then run against the shipped
+dist/communitypatches.ini.  Paths are relative to this checkout (the repository root is three levels up).
 """
 import json
 import os
 import subprocess
 import sys
 
-sys.path.insert(0, r'E:\SH3\re\tools')
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+sys.path.insert(0, os.path.join(ROOT, 're', 'tools'))
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-CP = r'E:\SH3\src\silenthunter_root\silenthunter3\src\CommunityPatches'
-DIST_INI = r'E:\SH3\dist\communitypatches.ini'
+CP = os.path.join(ROOT, 'src', 'silenthunter_root', 'silenthunter3', 'src', 'CommunityPatches')
+DIST_INI = os.path.join(ROOT, 'dist', 'communitypatches.ini')
 TESTS = {
-    'test_cp_loader.cpp': [os.path.join(CP, 'CommunityPatches.cpp'), os.path.join(CP, 'GwxCompat.cpp'),
-                           os.path.join(CP, 'CPInterface.cpp')],
+    'test_cp_loader.cpp': [os.path.join(CP, 'CommunityPatches.cpp'), os.path.join(CP, 'CPInterface.cpp')],
     # the plugin interface (CP_GetInterface, the plugin options): docs/community-patches/N1.md
-    'test_cp_interface.cpp': [os.path.join(CP, n) for n in ('CPInterface.cpp', 'CommunityPatches.cpp', 'GwxCompat.cpp')],
+    'test_cp_interface.cpp': [os.path.join(CP, n) for n in ('CPInterface.cpp', 'CommunityPatches.cpp')],
     'test_cp_core.cpp': [os.path.join(CP, 'CPHsieCoreCalc.cpp')],
     'test_cp_radio.cpp': [os.path.join(CP, 'CPHsieRadioCalc.cpp'), os.path.join(CP, 'CPWolfpackCalc.cpp')],
     'test_cp_crew.cpp': [os.path.join(CP, 'CPHsieCrewCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
-    'test_cp_stiebler_sim.cpp': [os.path.join(CP, n) for n in ('CPStieblerSimCalc.cpp', 'CPHsieCoreCalc.cpp', 'CommunityPatches.cpp', 'GwxCompat.cpp', 'CPInterface.cpp')],
+    'test_cp_stiebler_sim.cpp': [os.path.join(CP, n) for n in ('CPStieblerSimCalc.cpp', 'CPHsieCoreCalc.cpp', 'CommunityPatches.cpp', 'CPInterface.cpp')],
     'test_cp_tycho.cpp': [os.path.join(CP, 'CPTycho.cpp'), os.path.join(CP, 'CommunityPatches.cpp'),
-                          os.path.join(CP, 'GwxCompat.cpp'), os.path.join(CP, 'CPInterface.cpp')],
+                          os.path.join(CP, 'CPInterface.cpp')],
     'test_cp_hsie_sensors.cpp': [os.path.join(CP, 'CPHsieSensorsCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
     'test_cp_patrolgrid.cpp': [os.path.join(CP, 'CPPatrolGridCalc.cpp')],
     'test_cp_stieblercmd.cpp': [os.path.join(CP, 'CPStieblerCmdCalc.cpp'), os.path.join(CP, 'CPHsieCoreCalc.cpp')],
-    # TEMPORARY (GWX-DLL compatibility): the stack contract of cp::gwx::SceneActionCall
-    'test_cp_gwx_sceneaction.cpp': [os.path.join(CP, 'CPGwxSceneAction.cpp')],
 }
 
 
@@ -39,7 +37,7 @@ def main():
     cfg = json.load(open(os.path.join(CP, 'build.json')))
     # /MT: the VC Toolkit 2003 ships no msvcrt.lib (the tested code does not depend on it)
     flags = cfg['flags'].replace('/c', '').replace('/MD', '/MT').split() + \
-        ['/D' + d for d in cfg.get('defines', []) + ['CP_ENABLED', 'CP_GWX_COMPAT']]
+        ['/D' + d for d in cfg.get('defines', []) + ['CP_ENABLED']]
     env = dict(os.environ, INCLUDE=os.pathsep.join(SYSTEM_INCLUDES), LIB=os.pathsep.join(SYSTEM_LIBS),
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     out = os.path.join(HERE, 'build')

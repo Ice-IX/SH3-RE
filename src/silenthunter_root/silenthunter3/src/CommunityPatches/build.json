@@ -1,6 +1,6 @@
 {
  "image": "sh3exe_cp",
- "comment": "Community-patch sources (branch SH3-Community-Patches, docs/community-patches/PLAN.md). Not part of the byte-identical sh3.exe: image 'sh3exe_cp' keeps them out of buildtus.all_tus() and every sh3exe matching tool; re/tools/build_cp.py compiles them with CP_ENABLED (+ CP_GWX_COMPAT) into the community-patch build. Flags = the SH3 project's, so the code is compiled like the exe's own.",
+ "comment": "Community-patch sources (branch SH3-Community-Patches, docs/community-patches/PLAN.md). Not part of the byte-identical sh3.exe: image 'sh3exe_cp' keeps them out of buildtus.all_tus() and every sh3exe matching tool; re/tools/build_exe.py compiles them with CP_ENABLED into the community-patch build. Flags = the SH3 project's, so the code is compiled like the exe's own.",
  "flags": "/nologo /c /O2 /Ob1 /MD /W3",
  "defines": [
   "WIN32",
