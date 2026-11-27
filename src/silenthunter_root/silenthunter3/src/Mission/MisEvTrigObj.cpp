@@ -87,7 +87,7 @@ void CMisUnitsConfig::CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* e
         trig->m_bTriggered = true;
 }
 
-STAB_SWITCH(FixMissionTimeTrigger, 1)
+STAB_SWITCH(FixMissionTimeTrigger, 0)
 // FUNCTION: SH3 0x004b5a30
 void CMisUnitsConfig::CheckTimeTrigger(CTimeTrigger* trig)
 { MT_L3();

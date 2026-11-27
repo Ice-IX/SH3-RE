@@ -11,7 +11,7 @@ static const double kMaxTravelTime = 1814400.0;   // 21 days; a named constant: 
 // MIS-28 (B, FixTrafficSkipAfterRemoval): an evolve step that removed the list's current entry (the unit, group
 // or instance itself: DeleteUnit / DeleteGroup / DeleteRandomGroup / DeleteRandomInst erase it at i) has moved
 // the next entry to i; step back so the loop does not skip it.  Each call removes at most that one entry.
-STAB_SWITCH(FixTrafficSkipAfterRemoval, 1)
+STAB_SWITCH(FixTrafficSkipAfterRemoval, 0)
 #define MIS28_STEP_BACK(vec, before, i) \
     do { if (STAB_FIX(FixTrafficSkipAfterRemoval) && (vec).size() < (before)) (i)--; } while (0)
 

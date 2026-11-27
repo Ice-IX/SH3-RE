@@ -78,10 +78,10 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SIM-221](#sim-221) | Long one-line texts vanish or are cut; very narrow text boxes misbehave | confirmed | `[Stability] FixLongOneLineText` | 1 |
 | [SIM-226](#sim-226) | Navigation map zoom picks the wrong map if the zoom levels are listed in ascending order | confirmed | `[Stability] FixMapZoomSort` | 1 |
 | [MIS-17](#mis-17) | Multiplayer generated missions never use the scripted campaign groups | confirmed | `[Stability] FixMpGeneratorScriptedLayer` | 1 |
-| [MIS-18](#mis-18) | Mission time triggers that fall on the next day fire at once | confirmed | `[Stability] FixMissionTimeTrigger` | 1 |
+| [MIS-18](#mis-18) | Mission time triggers that fall on the next day fire at once | confirmed | `[Stability] FixMissionTimeTrigger` | 0 |
 | [MIS-21](#mis-21) | The last campaign radio message can appear twice (German version) | milder than the entry | `[Stability] FixRadioFileLastLine` | 1 |
-| [MIS-28](#mis-28) | Campaign traffic: the unit after a removed one skips a move (and at patrol start may sit at its route start) | confirmed | `[Stability] FixTrafficSkipAfterRemoval` | 1 |
-| [MIS-31](#mis-31) | Queued campaign radio messages come out one logic step apart | confirmed | `[Stability] FixRadioQueueSkip` | 1 |
+| [MIS-28](#mis-28) | Campaign traffic: the unit after a removed one skips a move (and at patrol start may sit at its route start) | confirmed | `[Stability] FixTrafficSkipAfterRemoval` | 0 |
+| [MIS-31](#mis-31) | Queued campaign radio messages come out one logic step apart | confirmed | `[Stability] FixRadioQueueSkip` | 0 |
 | [MIS-38](#mis-38) | Multiplayer generated missions: an escort class entering or leaving service on the mission date is not used | confirmed | `[Stability] FixMpGeneratorServiceDates` | 1 |
 | [MIS-61](#mis-61) | Gun crews on "fire at will" (and the sonar man on "follow nearest") pick friendly and neutral targets | confirmed | `[Stability] FixGunCrewFriendlyTargets` | 1 |
 | [MIS-62](#mis-62) | Space-key gun targeting sends aircraft to the deck gun, never to the flak | confirmed | `[Stability] FixGunLockKeepsType` | 1 |
@@ -1804,3 +1804,8 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Suggested switch:** none (moving the countdown out of the block is harmless and can be done as a code clean-up).
 - **Developer notes:** SdAirplane.cpp:90 looks up id 0x393F8A7E = AIAIRPLANE_CLASSID (SH3Sim/AIAirplane.cpp:24), the AI controller whose m_p340 sends 0x177C9549 (AIAirplane.cpp:164, 179). If it sends the message, it exists, so m_pDamage is found (depth 2 on the same object). "Siren" occurs only in data/Air/ADB_JU87Stuka. A mod would need a siren sound plus a plane without AI to hit it.
 
+
+
+## Default changes after the second audit (2026-11-27)
+
+MIS-18 (`FixMissionTimeTrigger`), MIS-28 (`FixTrafficSkipAfterRemoval`) and MIS-31 (`FixRadioQueueSkip`) default to 0 (the user). They change the mission logic, which every machine runs in lockstep from the server's 0x6f tick and which an in-mission load replays from the log (docs/stability/audit2/verification.md, A2-EXE-03): a save made by another build or with another value replays differently, and multiplayer players with different values diverge. Their entries' "no save impact" was wrong for MIS-18 and MIS-28.
