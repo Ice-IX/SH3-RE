@@ -147,6 +147,25 @@ def main(argv):
             for e in pe.DIRECTORY_ENTRY_IMPORT for i in e.imports}
     pe.close()
     log('exports: %s; %d imports from %d DLLs' % (', '.join(exports), len(imps), len(dlls)))
+    # the buffers SSE code accesses with movaps (game/SeaFFT.cpp) must be 16-aligned: a free link places them
+    # anywhere their declaration allows (a crash in mission load, 2026-11-27, when g_seaHeight_a7 sat at ...8)
+    with open(os.path.join(out, 'sh3.map'), encoding='latin1', errors='replace') as f:
+        mapped = {}
+        for x in f:
+            p = x.split()
+            if len(p) >= 3 and ':' in p[0] and len(p[2]) == 8:
+                try:
+                    mapped.setdefault(p[1], int(p[2], 16))
+                except ValueError:      # a section line (".text$yc ...")
+                    pass
+    for name in ('g_seaDisp', 'g_seaSlope_b2', 'g_seaHeight_a7', 'g_seaTmp0_g7', 'g_seaTmp1_m2', 'g_seaTwiddle_p0',
+                 'g_sseSign', 'g_sseLast'):
+        hits = [(s, a) for s, a in mapped.items() if s.startswith('?%s@@' % name)]
+        if not hits:
+            bad.append('sh3.map has no %s (the movaps alignment check)' % name)
+        for s, a in hits:
+            if a % 16:
+                bad.append('%s at %#x is not 16-aligned (SeaFFT.cpp uses movaps on it)' % (name, a))
     ref = {tuple(x) for x in json.load(open(os.path.join(DATA, 'imports.json')))['imports']}
     new = sorted(imps - ref)
     if new:

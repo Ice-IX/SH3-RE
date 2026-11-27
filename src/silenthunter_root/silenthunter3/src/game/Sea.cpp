@@ -35,10 +35,13 @@ inline unsigned char FtoB(float f)
 }
 
 // Wave tables (.bss 0x5ff180-0x62fc93).
+// The three tables SeaFFT2D_SSE / SeaFFTInv_SSE transform use movaps (SeaFFT.cpp), which faults on an address that is
+// not 16-aligned: in the original they are 16-aligned only by their place in the image; a freely linked build must
+// ask for it (the stage-2 builds crashed in mission load once a layout change put g_seaHeight_a7 at ...8).
 float g_seaOmega[SEA_N][SEA_N];                     // 0x5ff180 dispersion w(k)
-SeaComplex g_seaDisp[SEA_N][SEA_N];                 // 0x603180 horizontal displacement (x + iz)
-SeaComplex g_seaSlope_b2[SEA_N][SEA_N];                // 0x60b180 slope (x + iz)
-SeaComplex g_seaHeight_a7[SEA_N][SEA_N];               // 0x613180 height (two-dimensional: sh3.exe forms (row * 64 + col) << 3)
+__declspec(align(16)) SeaComplex g_seaDisp[SEA_N][SEA_N];                 // 0x603180 horizontal displacement (x + iz)
+__declspec(align(16)) SeaComplex g_seaSlope_b2[SEA_N][SEA_N];                // 0x60b180 slope (x + iz)
+__declspec(align(16)) SeaComplex g_seaHeight_a7[SEA_N][SEA_N];               // 0x613180 height (two-dimensional: sh3.exe forms (row * 64 + col) << 3)
 SeaComplex g_seaH0_k6[SEA_N + 1][SEA_N + 1];           // 0x61b180 initial spectrum
 float g_seaK_j4[SEA_N][SEA_N][2];                      // 0x623588 scaled wave vectors
 // (fableS7 / fableL7: this object ends with the wave tables.  The foam table 0x62b588 is SeaFoam.cpp's,
