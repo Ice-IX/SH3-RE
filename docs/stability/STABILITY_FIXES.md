@@ -5371,6 +5371,18 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit test of CVarSet::Test(name, 1, 3) with v = 2 (original false, fixed true) and v = 5 (original true, fixed false); behaviour with the switch at 0 identical to the original (emucheck on 0x10007350).
 - **Notes:** strictly this is not a stability fix (no crash/UB); it belongs in A only because vanilla shows no difference. For modded data it is a B-type change, hence the default-off switch. Keep it out of the "always on" fix batch.
 
+## Found or moved to category B during this review
+
+These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-70), section
+"Moved to category B by the cause review", and not fixed as part of the category A work:
+
+* **KRN-70 (new):** a successful graphics device reset (alt-tab back into full screen) makes sh3.exe quit.
+  WinMain quits when `CGame::Idle()` returns 2, and 2 is `ResetDevice`'s success value. Found while reviewing
+  [KRN-01](#krn-01); the KRN-01 fix (checking the vertex buffer creation and locks after a reset) is a
+  prerequisite for fixing KRN-70.
+* **Moved from A:** SIM-207, SH3A-31, SH3A-47 and K-Controllers (whole entries), and the gameplay parts of
+  COL-75, COL-77, COL-78 and COL-96 (their category A parts stay in this document).
+
 ## Not fixed: not a bug, unreachable, or moved to category B
 
 <a id="col-24"></a>
