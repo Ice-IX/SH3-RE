@@ -62,6 +62,7 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
     p->fixSpeechVoicePrefix = Flag(s.fixSpeechVoicePrefix);     // KRN-61
     // EnvSim.act (COL-29)
     p->fixFoggyStormsMonthWrap = Flag(s.fixFoggyStormsMonthWrap);
+    p->fixFoggyStormsRainTime = Flag(s.fixFoggyStormsRainTime);     // COL-29 part 2
     // FileManager.dll: "" = the original "SH3", also for a name Load rejected (it holds "SH3" then) and,
     // defensively, for any value that is no valid single folder name
     p->iniNewSectionFix = Flag(o.gwx.iniNewSectionFix);

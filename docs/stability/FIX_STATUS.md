@@ -313,7 +313,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 433, 
 | SH3A-30 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
 | SH3A-32 | fixed | PX | SH3/Game.cpp:689 SendGameMessage: `int r; STAB_DO(r = 0)` |
 | SH3A-36 | fixed | P2 | game/gameinfo.cpp:3934-3935 NbFlotilla (both copies) clamped to 8, the career page's 8 button sets (the 10-entry data tables are then safe too) |
-| SH3A-37 | fixed | R3 | (c, part) SH3/Pages/PageConsole.cpp new member m_stabPushed: Refresh pops the command context only when ResetAlpha entered "Console" (only this page enters it); a second Refresh (Action's Refresh when the final page open |
+| SH3A-37 | fixed | R3 | (c, part) SH3/Pages/PageConsole.cpp new member m_stabPushed: Refresh pops the command context only when ResetAlpha entered "Console" (only this page enters it); a second Refresh (Action's Refresh when the final page open The leaked GameConsole instance (c, first part) is unreachable: no shipped module provides the "GameConsole" runtime class (sh3.exe and StateMachineCtl.act only create it; checked 2026-11-27 against the Steam install), so ResetAlpha returns before anything is created. |
 | SH3A-38 | fixed | P1 | PageBarracks.cpp:5487,5496,5501,5503,5510,5512 RecoverCrew keeps at most 25 entries in list[25] (the 26th+ overwrote the return address) |
 | SH3A-40 | fixed | P1 | PageBarracks.cpp:5520 a ticked member leaves the list once m_a0 < 0 (was <= -1: fractional values looped forever; identical for integer hit points) |
 | SH3A-45 | fixed | P1 | PageBarracks.cpp:4328 m_2624 = 0 in the constructor (the mission-start reset left out: it changes the loaded-save morale, as the doc says) |

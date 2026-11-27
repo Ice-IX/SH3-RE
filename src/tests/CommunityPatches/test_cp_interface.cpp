@@ -58,6 +58,7 @@ static const Map kSwitches[] = {
     { "Stiebler", "FixSpeechRepeat", PO(fixSpeechRepeat) },
     { "Stiebler", "FixSpeechVoicePrefix", PO(fixSpeechVoicePrefix) },
     { "Stiebler", "FixFoggyStormsMonthWrap", PO(fixFoggyStormsMonthWrap) },   // COL-29
+    { "Stiebler", "FixFoggyStormsRainTime", PO(fixFoggyStormsRainTime) },     // COL-29 part 2
     { "HSie", "FixReloadDepthOwnBoat", PO(fixReloadDepthOwnBoat) },
 };
 static const Map kNumbers[] = {
@@ -136,6 +137,7 @@ static void TestShipped(const char* dist)
     for (unsigned i = PO(userFolderName) + 2; i < PO(fixSpeechRepeat); i++)
         CHECK(((unsigned char*)&p)[i] == 0);                    // the name's terminator and zero fill
     CHECK(p.fixSpeechRepeat == 1 && p.fixReloadDepthOwnBoat == 1 && p.fixSpeechVoicePrefix == 1 && p.fixFoggyStormsMonthWrap == 1);
+    CHECK(p.fixFoggyStormsRainTime == 0 && p._padEnd[0] == 0 && p._padEnd[1] == 0 && p._padEnd[2] == 0);   // COL-29 part 2: off as shipped
     CHECK(p._padSim[0] == 0 && p._padSim[1] == 0 && p._padFm == 0);
 }
 
@@ -344,7 +346,7 @@ static void TestLayout()
     CHECK(offsetof(CPPluginOptions, fixSpeechRepeat) == 0x3c && offsetof(CPPluginOptions, fixReloadDepthOwnBoat) == 0x3d);
     CHECK(offsetof(CPPluginOptions, fixSpeechVoicePrefix) == 0x3e && offsetof(CPPluginOptions, fixFoggyStormsMonthWrap) == 0x3f);
     CHECK(offsetof(CPLiveState, guiDials) == 0x008);
-    CHECK(sizeof(CPPluginOptions) == 0x40 && sizeof(CPInterface) == 16);
+    CHECK(sizeof(CPPluginOptions) == 0x44 && sizeof(CPInterface) == 16);
 }
 
 int main(int argc, char** argv)

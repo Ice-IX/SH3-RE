@@ -65,6 +65,10 @@ struct CPPluginOptions {
     unsigned char fixFoggyStormsMonthWrap;  // [Stiebler] FixFoggyStormsMonthWrap (COL-29, EnvSim: Stiebler's 72-hour
                                             //   rain-fog window in real game hours; added 2026-11-27 in the last pad
                                             //   byte, so the size stays 0x40)
+    // ---- added 2026-11-27 (the block grows to 0x44: an older exe's 0x40 block has no such field, off)
+    unsigned char fixFoggyStormsRainTime;   // [Stiebler] FixFoggyStormsRainTime (COL-29 second part, EnvSim: the
+                                            //   rain-fog start is stamped with the current game time)
+    unsigned char _padEnd[3];
 };
 #pragma pack(pop)
 

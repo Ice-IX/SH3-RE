@@ -92,7 +92,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [COL-13](#col-13) | Crew and interior never react to collisions or groundings | confirmed | `[Stability] FixCollisionCrewReaction` | 0 |
 | [COL-14](#col-14) | The "any compartment flooding" interior effect never starts | confirmed | `[Stability] FixAnyCompartmentFlooding` | 1 |
 | [COL-23](#col-23) | Deck parts may vanish when a ship breaks in two (suspicious) | unsettled | `[Stability] FixZoneLinkRelink` | 0 |
-| [COL-29](#col-29) | Stiebler foggy storms: the 72-hour rain-fog window is measured wrongly | worse than the entry | `[Stiebler] FixFoggyStormsMonthWrap` | 1 |
+| [COL-29](#col-29) | Stiebler foggy storms: the 72-hour rain-fog window is measured wrongly | worse than the entry | `[Stiebler] FixFoggyStormsMonthWrap` 1, `[Stiebler] FixFoggyStormsRainTime` 0 | 1 / 0 |
 | [COL-60](#col-60) | The "is this sensor fitted" counts used for the radio room equipment drift | unsettled | `[Stability] FixSensorStationCount` | 1 |
 | [COL-83](#col-83) | A crew member can freeze if one of his animations has no parts | milder than the entry | `[Stability] FixAnimationEndDetection` | 1 |
 | [COL-85](#col-85) | Conning tower lookouts can sweep extremely slowly | unsettled | `[Stability] FixLookoutSweepSpeed` | 1 |
@@ -173,7 +173,7 @@ Where the implementation differs from the entry:
 - **GD-13:** the crew-hover glitch on a station switch is not fixed (needs UnitPicker / CameraManager work).
 - **COL-13:** also reacts to groundings of the own boat, with a 3 s cooldown and an energy threshold (the dust
   threshold, untested).
-- **COL-29:** only the month-wrap part; the separate rain-fog start time is not done.
+- **COL-29:** the month-wrap part, and (2026-11-27) the rain-fog start time as its own option `[Stiebler] FixFoggyStormsRainTime`, default 0 (the user).
 - **COL-86:** a separate "target set" marker: only a true dead-ahead contact changes.
 - **COL-95:** one spot material and ramp texture per distinct B x Range / A, reference-counted.
 - **SIM-08:** the waiting ship's 600 is a station range of about 600 m, not 600 s.
@@ -937,7 +937,7 @@ of a session should use the same values (the ini says so).
 - **Today (bugged):** the rule is "a storm may keep blowing (wrap) instead of dropping to 3 m/s if rain fog began within the last 72 game hours". Two things are wrong. First, as the entry says, the time stamp packs the month into high bits, so a rain fog that began late in a month always counts as old during the first three days of the next month, and the storm drops instead of continuing. Second (not in the entry), the "rain fog began" time is not the current time: the stamp is only refreshed when the wind goes over its maximum, so the rain-fog start is recorded with the time of the last earlier over-maximum check, which can be hours or days old. The 72-hour window is therefore often already used up, and storms in fog drop to 3 m/s (and clear the fog) more often than the rule intends.
 - **With the fix:** comparing real game hours removes the month-edge failures (a few days a month). Recording the real current time for the rain-fog start would make storm continuations in fog noticeably more frequent.
 - **Side effects / risks:** both parts change GWX parity. The month fix alone is a small, rare change. The time-stamp fix changes how often long foggy storms happen (balance: visibility, air cover, wave heights), so it should be a separate key, default off. State is process-wide and not saved, so no save impact either way.
-- **Suggested switch:** [Stiebler] FixFoggyStormsMonthWrap=1 (and, separately, [Stiebler] FixFoggyStormsRainTime=0)
+- **Switch:** [Stiebler] FixFoggyStormsMonthWrap=1 and, separately (2026-11-27), [Stiebler] FixFoggyStormsRainTime=0: the rain-fog start stamped with the current game time (CPEnvSim.cpp, the tail of CPEnvSim_StieblerWind)
 - **Developer notes:** CPEnvSim.cpp:147-188. d.now is assigned only at :167 (inside the over-maximum branch); the tail :185-186 stores `rainStart = d.now`. Initial state {0,2,0,0,0}: the first test after process start always resets. 0x99999999 (no rain) is a negative int, so `now - 72 > rainStart` is true and resets. Year packing ((year - 1938) << 24) wraps the same way at New Year. Also note the fog value seen by this cave is the previous period's target (the fog for this period is rolled later in Animate). The m_pRoot + 0x82C read is not tested for a CGameSim (also in the entry).
 
 <a id="col-60"></a>

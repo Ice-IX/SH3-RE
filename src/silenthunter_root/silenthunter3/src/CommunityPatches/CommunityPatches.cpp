@@ -155,6 +155,7 @@ static const OptionDesc s_options[] = {
     CP_OPT("Stiebler", "FixSpeechRepeat", kBool, 1, stiebler.fixSpeechRepeat, "1", "0", NR),
     CP_OPT("Stiebler", "FixSpeechVoicePrefix", kBool, 1, stiebler.fixSpeechVoicePrefix, "1", "0", NR),   // KRN-61
     CP_OPT("Stiebler", "FixFoggyStormsMonthWrap", kBool, 1, stiebler.fixFoggyStormsMonthWrap, "1", "0", NR),   // COL-29
+    CP_OPT("Stiebler", "FixFoggyStormsRainTime", kBool, 1, stiebler.fixFoggyStormsRainTime, "0", "0", NR),   // COL-29 part 2 (default off: changes how often foggy storms last)
 
     CP_OPT("Tycho", "MapBorderColor", kColor, 1, tycho.mapBorderColor, "0x222222f0", "0x222222f0", NR),
     CP_OPT("Tycho", "MapScaleLineColors", kColors, 4, tycho.mapScaleLineColors,

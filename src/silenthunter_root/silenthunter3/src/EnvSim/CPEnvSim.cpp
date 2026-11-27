@@ -75,6 +75,9 @@ static int CPEnvSimInit()
         // (like the [Stability] category B switches, also off with [Stability] Enabled=0)
         g_cpEnvSim.foggyStormsMonthWrap = StabOn() && o->size > offsetof(CPPluginOptions, fixFoggyStormsMonthWrap)
                                           && o->fixFoggyStormsMonthWrap;
+        // COL-29 part 2 ([Stiebler] FixFoggyStormsRainTime, default 0): a field of the 0x44 block (2026-11-27)
+        g_cpEnvSim.foggyStormsRainTime = StabOn() && o->size > offsetof(CPPluginOptions, fixFoggyStormsRainTime)
+                                         && o->fixFoggyStormsRainTime;
     }
     return 0;
 }
@@ -205,7 +208,11 @@ store:
     if (v < mgr->m_fMinWindSpeed)
         mgr->m_fEndWindSpeed = mgr->m_fMinWindSpeed;
 tail:
-    if (fog == 3 && d.prevFog != 3)
-        d.rainStart = d.now;
+    if (fog == 3 && d.prevFog != 3)     // rain fog begins
+        // COL-29 part 2: Stiebler's code stamps it with d.now, the time of the last over-maximum check (hours or
+        // days old, or 0 after the start), so the 72-hour window is often used up already; the fix uses the
+        // current game time (in the same stamp form as the test above)
+        d.rainStart = g_cpEnvSim.foggyStormsRainTime
+                      ? (g_cpEnvSim.foggyStormsMonthWrap ? GameHourCount(mgr) : GameHourStamp(mgr)) : d.now;
     d.prevFog = fog;
 }
