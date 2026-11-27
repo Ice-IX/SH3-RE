@@ -70,6 +70,8 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 
 ## Category A: fixes without gameplay effect
 
+The cause, trigger, fix and test of every entry are in [STABILITY_FIXES.md](STABILITY_FIXES.md), grouped by cause class: 440 are fixed, 48 are not (not a bug, unreachable, or moved to B). Each entry carries a "Cause review" line.
+
 ### A: crash (252)
 
 | ID | Kind | Conf | Area | Title |
@@ -587,6 +589,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
+| [KRN-70](#krn-70) | wrong | E | KRN | A successful device reset makes sh3.exe quit (alt-tab in full screen) |
 | [SH3A-11](#sh3a-11) | wrong | E | SH3A | Career menu calendar animation never reaches 29 February |
 | [SH3A-21](#sh3a-21) | wrong | E | SH3A | R01 radar name read without the "found" test that H01 has |
 | [SH3A-22](#sh3a-22) | wrong | E | SH3A | Start-of-career date, renown and boat taken from the wrong starting-date entry |
@@ -711,6 +714,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/MenuMovie.cpp:589-608, `CountLogPages` (SH3 0x00449850); same loop in Pages/MenuMovie.cpp:484-503, `CMenuTextImg::CountPages` (SH3 0x004496a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-01)
 - Kind: hang
 - Confidence: E (loop), H (how often a message is that long)
 - What: `while (msg) { ... if (msg->m_lines + used < lines) { used += ...; msg = msg->m_next; } else { used = 0; (*pages)++; } }`. When a single message has `m_lines >= lines` (lines = `GetLinesFit(item->m_h)`), the else branch runs with `used == 0` forever without advancing `msg`: `*pages` counts up endlessly, the frame never returns. `m_lines` comes from `CFontBase::ComputeLines` (game/font.cpp:200), which does not cap at the box height. Also: an invalid message followed by NULL makes the next line read `msg->m_lines` through NULL (CTD); two invalid messages in a row are not skipped.
@@ -723,6 +727,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/CampaignUtils.cpp:575-576 and :589-590, `SetCampaignDate` (SH3 0x00445b60)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-02)
 - Kind: corruption (memory)
 - Confidence: E (code), H (data: needs a boat / mod layout without that station)
 - What: after the tested `FindCrewSlotForQual(&comp, &slot, 4)` / `(.., 6)` branch, a second lookup is used unchecked: `FindCrewSlotForQual(&comp, &slot, 0x2b); GIC()->m_compCrew[comp][slot] = upg[2] < 0 ? upg[2] : 0x2b;` (same for qual 3). Not found gives comp = slot = -1, i.e. a store 16 ints before `m_compCrew` (CCareer +0x1da088).
@@ -735,6 +740,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Game.cpp:2226-2231, `CNetText::Serialize` (SH3 0x004093c0); buffer Pages/NetSettings.h:36
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-03)
 - Kind: corruption (memory)
 - Confidence: E
 - What: `if (s->writing) s->WriteInt(n); else s->ReadInt(&len); return s->SerializeBytes(m_text, len);` - `len` is taken from the peer's packet and not compared with `sizeof(m_text)` (1000); the read side also never forces a terminator.
@@ -747,6 +753,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/NetSettings.cpp:118-130, `CNetSettings::FillSession` (SH3 0x00409ab0); layout Pages/NetSettings.h:91-103
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-04)
 - Kind: corruption (memory)
 - Confidence: E (code), H (path lengths)
 - What: `strcpy(desc->m_133, g_LastMission)` copies a 1024-byte path (game/gameinfo.cpp:6101) into a 0x40 field; `strcpy(desc->m_122, m_25)` copies a 0x13 field into 0x11. The overflow of m_133 runs over m_173 (rewritten next), m_184, m_maxPlayers, m_seed (rewritten after) but also `m_194` / `m_198` (session type, realism preset), which were stored BEFORE the strcpy, and past the 0x1a0-byte struct, which belongs to Multiplayer.act's state object.
@@ -759,6 +766,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageFinal.cpp:369-391, `CPageFinal::FillResults` (SH3 0x00455df0); buffers Pages/PageFinal.h:30 `m_results[2][0xc8]`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-05)
 - Kind: corruption (memory)
 - Confidence: E (code), H (needs about 4-5 objectives per box)
 - What: `sprintf(m_results[0] + strlen(m_results[0]), "%s -> %s\n", o->m_name, MenuStr(o->m_result + 0x243))` for every objective; names come from the mission file. 0xc8 bytes hold about four lines. Box 0 overflows into box 1, box 1 into `m_timeStopFrames` and the button text `m_44cc`, then past the page object (heap).
@@ -771,6 +779,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageFinal.cpp:425-433 and :452-455, `CPageFinal::ResetAlpha` (SH3 0x00455f60)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-06)
 - Kind: crash
 - Confidence: H
 - What: `int id = titles[st - 0x4e]` with `st = m_1fea58`. In single missions / academy the only test is `st == 0x4d`; any other value below 0x4e or above 0x55 reads outside the 8-entry stack array and passes the garbage as a string id to `GetString`.
@@ -783,6 +792,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageCareerHist.cpp:137-142, `CPageCareerHist::FillText` (SH3 0x00463c00); same code Pages/PagePatrolHist.cpp:164-168 (outside this range)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-07)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: `sprintf(name, "%s", strrchr(CH_GIC->m_e0[0], '/') + 1); name[strlen(name) - 4] = 0;` - strrchr NULL gives the pointer 1 (access violation); a result shorter than 4 characters writes before `name` on the stack.
@@ -847,6 +857,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/CareerUtils.cpp:347-361, `InitQualificationFlags` (SH3 0x0043ebb0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-12)
 - Kind: corruption (save/data/memory)
 - Confidence: E (code), H (data)
 - What: `g_crew[i].m_da[g_crew[i].list[j]] = false;` and `crew[j].m_da[crew[j].list[0]] = false;` - `list[]` is `m_qual[]` ("Qualification%d", game/gameinfo.cpp:957), read unbounded; m_da is the 9-entry m_qualFlag at +0xda. Any value outside 0..8 clears a byte elsewhere in this or another crew record (negative values reach the medals, large ones the next records).
@@ -859,6 +870,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Game.cpp:1001-1014, `CGame::SetupSlot` (SH3 0x00403580)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-13)
 - Kind: crash / wrong behaviour
 - Confidence: E (code), H (data)
 - What: `int modes[9][2] = {...}; int a = modes[mode][0];` with `mode = g_crew[..].grade` ("Grad", unbounded), and `int map[9]; ctl->DrawRank(map[part], arg)` with `part = list[4 + j]` ("MedalsInx%d", only -1 is skipped). Out-of-range values read beyond the stack arrays; huge values fault.
@@ -871,6 +883,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Game.cpp:838-842, `CGame::AttachToSlots` (SH3 0x00403020); Game.cpp:949-958, `CGame::AttachModel` (SH3 0x00403490); Game.cpp:2052-2080, `CGame::AttachSlotModel` (SH3 0x00406530); Game.cpp:981-982, `CGame::SetupSlot` (SH3 0x00403580)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-14)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: AttachToSlots: `if (!obj) WriteMessage("NO OBJECT!!!\n");` and then `strncmp(obj->name, ...)` anyway. AttachModel: `dummy = slots[index].object->HierarchySweep(...)` is used as `dummy->AddChild(copy)` without a test (a figure model without `<DMY_Binocular01/02>`). AttachSlotModel: the `CreateFigure` result is used at once (`slots[index].object->local.Init`). SetupSlot(active): `slots[index].dummy.Get()->subObjects` without a test.
@@ -883,6 +896,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Game.cpp:1385-1392, `CGame::Action` (SH3 0x004040f0); also Pages/NetSettings.cpp:89/95 (`CNetListener` ctor/dtor 0x409970 / 0x4099e0), :270-271 (`StartNetGame` 0x40a480)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-15)
 - Kind: crash
 - Confidence: E
 - What: `if (GetMultiplayerMaster()->GetMode() == 1 && GetMultiplayerState()->GetStatus() == 9)` - both results may be NULL (MPMaster.h:66 "NULL in single player"; GetMultiplayerState returns NULL without a state); every other user in Game.cpp tests the session first (StopTime, ReturnToGame).
@@ -895,6 +909,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Main.cpp:113-115, `MainWndProc` (SH3 0x00401830)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-16)
 - Kind: crash
 - Confidence: H
 - What: `case WM_CLOSE: if (g_pGame->CanClose()) {...}` - no NULL test, while WM_ACTIVATEAPP in the same function tests g_pGame. Messages are dispatched by the first `DoFrame()` (Main.cpp:275) before `new CGame` (line 276). The intro's window procedure swallows WM_CLOSE (Intro/Windowless.cpp:497), but Alt+F4 pressed during `Init3DEngine` / after the intro is queued and is turned into WM_CLOSE by DefWindowProc (line 123) in that first DoFrame. After a successful close `g_Window` is deleted but not cleared.
@@ -907,6 +922,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/MenuMovie.cpp:303-306 (ctor, SH3 0x00449fe0), :322-325 (copy ctor, SH3 0x0044a1a0), :336-337 (`SetText`, SH3 0x0044a270)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-17)
 - Kind: corruption (memory)
 - Confidence: E (code), H (text lengths)
 - What: `m_charText = new char[0x19]; strcpy(m_charText, text);` - callers pass localized menu strings (PageBarracks.cpp:4517/4521/4679/4684 `MenuStr(0x249)`, `MenuStr(0x24a)`); a translation of 25+ characters overflows the heap block. With `text == NULL` m_charText is never set (the destructor deletes it, Draw measures it). The copy constructor (CloneItem) does not copy `m_border` (drawn with garbage) and leaves m_charText unset when the source has none.
@@ -919,6 +935,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageCaptainLog.cpp:117-119, `CPageCaptainLog::ResetAlpha` (SH3 0x00475ff0); Pages/PageFinal.cpp:242-244, `CPageFinal::Message` (SH3 0x00455480)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-18)
 - Kind: crash / corruption (memory)
 - Confidence: E (code), H (path length)
 - What: `char path[0x100]; sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, n);` - every other career path in these files uses 0x400 buffers. User path (up to 0xff) + 19 + player name (up to 0x30) + 12 can exceed 256.
@@ -983,6 +1000,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/CareerUtils.cpp:1368-1403, `StartNewPatrol` (SH3 0x004434a0); Pages/CareerUtils.cpp:1085-1167, `SaveCareer` (SH3 0x004416c0); sizes from game/gameinfo.cpp:438-451
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-23)
 - Kind: corruption (memory) / crash
 - Confidence: E (code), H (data)
 - What: `m_nPatrols` comes from Patrols.cfg [INIT] Size and `m_nCareerSlots` from Careers.cfg [INIT] Size (75 when a file is missing; 0 when the file exists but the key is gone). StartNewPatrol grows both tables when `m_curPatrol >= m_nPatrols` and copies `m_nPatrols * sizeof(SCareer)` from career buffers that hold only `m_nCareerSlots` records; all career-record writes (`RECS`, `m_careers[career][patrol]`) are bounded only by m_nPatrols. With Size=0 every `m_patrols[c][patrol]` access is past a zero-length allocation. EngAlloc results are not tested; at 75 slots the growth needs ~575 MB at peak (111 x (75+100) x 0x73a8 bytes) in a non-LAA process.
@@ -1022,6 +1040,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageCredits.cpp:84-112, `CPageCredits::LoadCredits` (SH3 0x004725d0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-26)
 - Kind: crash
 - Confidence: E (code), H (language values)
 - What: `char name[MAX_PATH]; switch (GetLanguage(0)) { case 0/1/2: strcpy(name, ...); }` and then `sprintf(path, "%s.crd", name)` - for any other language index `name` is stack garbage (no terminator guaranteed: `path[MAX_PATH]` overflow). Also `crypt.DecodeVector(data + 2, file.GetSize() - 2)` uses the file size although only 0x7d00 bytes were read into `data`.
@@ -1034,6 +1053,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageAttackMap.cpp:190-200, `CPageAttackMap::UpdateTubeNames` (SH3 0x00474550); array Pages/PageAttackMap.cpp:27
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-27)
 - Kind: corruption (memory)
 - Confidence: E (code), H (needs a boat with more than 6 tubes)
 - What: `char m_tubeNames[6][0x40]; for (i = 0; i < tdc->GetTubeCount(); i++) sprintf(m_tubeNames[i], ...)` - every frame while the attack map is open.
@@ -1046,6 +1066,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageAwards.cpp:89-97, `CPageAwards::ShowAwards` (SH3 0x00464a60)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-28)
 - Kind: corruption (memory) / crash
 - Confidence: E (code), H (data)
 - What: `if (g_PlayerMedals[k] != -1) { if (>= 6) m_medals[5]...->m_current = v - 6; else m_medals[v - 1]->m_state = 1; }` - 0 or another negative value indexes before the array (m_date, then other members, then the object header); a large value sets `m_current` far beyond the bitmap array. `g_PlayerMedals` starts as all zeros (game/gameinfo.cpp:6089).
@@ -1058,6 +1079,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageComMain.cpp:176-187, `DecodeField` (SH3 0x004884a0); `CPageComMain::LoadSave` (called from SaveScrollOrigin at menu load)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-29)
 - Kind: corruption (memory)
 - Confidence: E (code), H (needs a damaged 0x23-byte user.dat)
 - What: `strcpy(out, in + 1)` from a 0x11 / 0x12-byte record copied out of the file into `m_acc.m_name[0x10]` / `m_password[0x11]`; nothing ensures a zero inside the record, so the copy runs on through the stack copies and past the account fields.
@@ -1070,6 +1092,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Main.cpp:85-101, `SaveScreenshot` (SH3 0x004016f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-30)
 - Kind: wrong behaviour (corrupt output file)
 - Confidence: E
 - What: `fwrite(data, width, height * 3, f)` writes tightly packed 24-bit rows; BMP requires each row padded to a multiple of 4 bytes. `bfSize` is also 2 bytes too large (noted in code). fwrite/fclose results are unchecked.
@@ -1082,6 +1105,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Main.cpp:117-119 (`SetKey(wParam, 1.0f)`, `MainWndProc` SH3 0x00401830); input.cpp:213-214 (`CGameInput::Update` SH3 0x004013d0)
 - Origin: original
 - Category: A
+- Cause review: should be b; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-31)
 - Kind: wrong behaviour
 - Confidence: H
 - What: keys[0xb0] / keys[0xb1] are the synthetic mouse-look deltas, but they are also VK_MEDIA_NEXT_TRACK / VK_MEDIA_PREV_TRACK; WM_KEYDOWN of those keys stores 1.0 there. While the mouse is not captured nothing resets them until the key-up.
@@ -1094,6 +1118,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Game.cpp:687-696, `SendGameMessage` (SH3 0x00402b50); user sh3commands/InOutCmd/MisCmd.cpp:105-108
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-32)
 - Kind: wrong behaviour
 - Confidence: E (code), H (page 0x3f000000 normally exists)
 - What: `int r; if (obj) r = obj->Message(...); if (result) *result = r;`
@@ -1145,6 +1170,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageCareerMain.cpp:100-169 / :224-268 (`HideDuplicateFlotillas` 0x44ee70, `PlaceFlotilla` 0x44f060, `UpdateFlotillas` 0x44f700: `m_268/m_288/m_248/m_2b0[id - 0x386]`, 8 entries); Pages/CareerUtils.cpp:1184-1195 (`UpdateCareerAfterDays` 0x442760: `m_flotList[n]` up to m_nFlotillas, array of 10); count from Flotilla.cfg NbFlotilla unbounded (game/gameinfo.cpp:3933)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-36)
 - Kind: corruption (memory)
 - Confidence: E (code), H (needs a mod with 9+ flotillas; GWX has 8)
 - What: the career-start page indexes its 8-entry control arrays with the flotilla index (0..NbFlotilla-1); m_flotList has 10 entries, the flotilla table 10.
@@ -1157,6 +1183,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/MenuUtils.cpp:594-597 (`DrawValue` 0x448830, `char buf[32]` with `"%.*f%s"`), :612-621 (`DrawClock` 0x448900, strcpy of string 0x7fe into 32 bytes); Pages/PageConsole.cpp:66-99 (`ResetAlpha` 0x478dd0 creates a new "GameConsole" instance on every opening, `Refresh` 0x478ed0 pops a command context even when the page did not open)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-37)
 - Kind: corruption (memory) / leak
 - Confidence: H
 - What: a huge finite value or a long translated string overflows the 32-byte stack buffers; the console leaks one runtime object per opening and can pop another page's context.
@@ -1169,6 +1196,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageBarracks.cpp:5481-5512, `CPageBarracks::RecoverCrew` (SH3 0x00427bc0)
 - Origin: original (frame checked: list at esp+0x18, list[25] is the return address)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-38)
 - Kind: crash
 - Confidence: E (overflow path), H (frequency)
 - What: `int list[25]` collects the category's crew with m_a0 >= 0 (up to 16), the officer post, the damage-control records `0x6d .. 0x6d + limit[11]` when `g_541c6c == cat`, and post 11: Type VII/IX quarters (cat 6) 16+1+8+1 = 26 entries, Type XXI (cat 6/7) 28. list[25] gets record index 11, so `ret 8` jumps to 0xb; list[26..27] overwrite the arguments.
@@ -1195,6 +1223,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageBarracks.cpp:5516-5542, `CPageBarracks::RecoverCrew` (SH3 0x00427bc0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-40)
 - Kind: hang
 - Confidence: H (stock Basic.cfg Hp values are whole numbers)
 - What: members with m_a0 in (-1, 0) stay in list[] (only m_a0 <= -1 removes them) but are skipped by the `m_a0 >= 0` test, so n is not decremented: `while (count <= n)` / `while (n > 0)` spin.
@@ -1259,6 +1288,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageBarracks.cpp:4351 (ctor, SH3 0x0041fee0, clears only m_2620), ~9597/9615 (mission resets); used in Train line 1590 and Action line 11141
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-45)
 - Kind: wrong behaviour (uninitialised member)
 - Confidence: H
 - What: `(c - m_2624) * g_56f2d4[grade]` uses heap garbage on the first morale tick; neither field is serialised.
@@ -1271,6 +1301,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageBarracks.cpp: ClampFatigue 1562, Train 1585-1597, ShowWatchCrew 1698, CrewSkill 2871, ShowQualPage 2647, ShowCrewDetails 3225/3234/3269, ResetCrewStats 2446; LoadOfficerFaces 420-422 (SH3 0x00413710)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-46)
 - Kind: crash (invalid read)
 - Confidence: H (edited / damaged crew file)
 - What: grade indexes the 9/10-entry g_CrewData float tables and MenuStr(grade + 0xa0); officer m_34 ("Index") indexes g_OfficerFaces[52][256] for all 13 posts without an id test. (Same class as SH3A-13 in Game.cpp.)
@@ -1283,6 +1314,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Pages/PageBarracks.cpp: UpdateSlider 1193-1207 (SH3 0x00417210), PoolPageDown 1297 (SH3 0x00417a30), PoolPageUp 5270-5277 (SH3 0x00426e20), ShowPoolRange 3360 (SH3 0x0041d4a0), ReturnOfficer 5161
 - Origin: original
 - Category: A
+- Cause review: should be b; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-47)
 - Kind: corruption (UI controls)
 - Confidence: H
 - What: `m_614[m_1330[0] + k]` (k up to 11, 20 in PoolPageUp) passes index 31 into m_694[] once the officer list exceeds about 20 (12 for PoolPageUp); `e[m_1330[list] + b + k]` (line 1207) reaches index 129 for list B (past pool 1).
@@ -1309,6 +1341,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:7270-7277, `CPageBarracks::DistributeRecruits` (SH3 0x0042e4b0); Pages/PageBarracks.cpp:5575-5591, `MoveToCategory` (SH3 0x00428140)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-49)
 - Kind: crash / corruption
 - Confidence: H (needs every earlier category full; vanilla quotas exceed the crew maximum, so modded limits)
 - What: `cats[11] = {6,7,5,3,0|8,1,2,-1|9,10,11,-1}` is tried with `t < 11`, so `cats[10] = -1` is always tried last (on boat classes 0 and 3 `cats[7] = -1` too). MoveToCategory(-1) reads `g_CrewRanges[-1]` (= g_CrewRanges2[11]) and `g_CrewLimits[mode*12-1]`, copies the man there and sets `id = -1` (he vanishes), writes `m_30[-1]`, and dereferences `m_1300[-1]` (the float `m_12e4[6]` taken as a pointer).
@@ -1321,6 +1354,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:9543-9552, `CPageBarracks::ResetCrewState` (SH3 0x00435300); Pages/PageBarracks.cpp:10406-10407, `SetCampaignMode` port branch (STUB, SH3 0x004378a0); leftovers from `PlaceSpecialists` 6042-6043 (SH3 0x00429490)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-50)
 - Kind: corruption (crew loss)
 - Confidence: E (code), H (needs categories 6, 7, 5, 3, 4 all full)
 - What: ResetCrewState moves records 111..120 into 6/7/5/3/4 and then sets `crew[i].id = -1` unconditionally, so a man whose move failed is deleted (only message 0x196). 111..120 is also not the DC range 107..118 (SH3A-39). In port, SetCampaignMode clears every record left in the DC range. The class counters are not lowered until the next recount.
@@ -1333,6 +1367,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:6537-6556, `CPageBarracks::FillSecondOfficer` (SH3 0x0042aea0); the refusal in `AssignOfficer` 5633 (SH3 0x00428370)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-51)
 - Kind: corruption (crew data)
 - Confidence: E (path), H (frequency)
 - What: the first loop calls `AssignOfficer(2, slots[i], true)` for the first empty post and `break`s even when AssignOfficer silently refused (`m_38[MapRankIndex(b)] >= 0.99`); the second loop then runs `AssignOfficer(slots[j], 2, true)`, i.e. `crew[2] = crew[a]` while post 2 still holds the hurt officer. Also line 6551 recomputes `m_30[slots[i]] = GetSkill(slots[i], ...)` with a post index as category (should go through MapRankIndex / UpdateRankSkill); the category actually changed is not recomputed.
@@ -1423,6 +1458,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:9850-9860 (`UpdateCrew` 0x00435b30: `g_566898[type]` read before the `type < 200` guard; for type >= 200 `g_566960[type-200]` (values up to 43) indexes m_2714[19], m_2760[11], m_74[], g_officerTrainTime[11], career 0x1da43c + cat); 10564-10567 (`RefreshPage` 0x00438c10: m_35d8 = 12 when no g_subAmmoCfg entry matches, read at 7380 `ShowCategoryInfo` 0x0042e800, same class as SH3A-20); 9540 / 9587-9591 (`ResetCrewState`: `bool touched[11]` written at index 11 for posts 11/12 and records 107..118; category 11 never refreshed)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-58)
 - Kind: crash / corruption
 - Confidence: H (zone types >= 200, mod boats), E for touched[11] (one byte, probably frame padding)
 - Fix idea: skip zones with type >= 200 first; clamp the ammo index; `bool touched[12]`.
@@ -1446,6 +1482,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:9777-9784 (`UpdateCrew`: cached FindSubObjectByID(0, 0x2e7a6593) -> m_damage), 10464-10465 (`RefreshPage`: HFindByID +0x130 -> +0x5c), 10683 (`ResetAlpha` 0x00439860: FindGameObjectB(0x62000000) +0x108), 6444 (`UpdateCompartment`: `g_pSubWeapon->GetSelectionA()`, while UpdateWatch 10096 tests g_pSubWeapon); every FindByID of SaveScrollOrigin 0x43c010 (menu mods)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-60)
 - Kind: crash
 - Confidence: H
 - Fix idea: NULL tests with an early return.
@@ -1456,6 +1493,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3/CrewData.h `f_5fd860[16]` (indexed up to 43: PageBarracks.cpp 9888, 6353, loops `< 44` at 10850 / 11060); Pages/PageBarracks.h:312 `m_694[32]` (SaveScrollOrigin 11457 writes [35]); Pages/PageBarracks.h:436 `m_2760[11]` (index 11 = m_278c, used 10500-10502, 10634, 9984); SH3/GameShared.h:410 `m_1da452[17]` (Action 11043 clears `i < 44`)
 - Origin: ours (reconstruction)
 - Category: A
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-61)
 - Kind: corruption (latent)
 - Confidence: E
 - What: the accesses land in the following pads / members at the original offsets, so the matched build is correct, but a rebuild with other layouts, bounds checking or a new compiler (VS2022, x64) would corrupt neighbours.
@@ -1469,6 +1507,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageSaveInGame.cpp:50-78 (line 71), `CPageSaveInGame::ScanDir` (SH3 0x46f320), called from `FillList` 0x46f4c0 (line 100).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-01)
 - Kind: crash / memory corruption
 - Confidence: E
 - What: `strcpy(m_names[n], base); ... n++` runs for every `*.sav` (or replay) file in the folder, with no test against `m_names[50][0x100]` (PageSaveInGame.h). `m_names` is the last member (+0xa38) and `sizeof == 0x3c38` ends exactly at `m_names[50]`. The 51st file is therefore copied into the next heap block.
@@ -1481,6 +1520,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageReplay.cpp:103-112 `CPageReplay::LoadList` (0x470cb0), and 157-164 / 166-168 `CPageReplay::Message` (0x470e10).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-02)
 - Kind: corruption (data loss)
 - Confidence: E
 - What: delete calls `DeleteSaveFiles(e->m_dir, e->m_name); LoadList();`. LoadList clears only the list box (`m_listBox->Clear()`). `ScanDir` then appends new `CReplayEntry`s to `m_entries`, which is never cleared, so the list box and `m_entries` no longer correspond. `m_entries.Get(sel)` keeps returning the old entries: the deleted one at the old index, and for every later row the entry one row above.
@@ -1506,6 +1546,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageReplay.cpp:174-195, `CPageReplay::Message` (0x470e10).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-04)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `mp->SetHost(2)` comes first. A failing `date.Load`, `w->Write` or `Command(0x65)` then just `break`s, and the host stays 2.
@@ -1518,6 +1559,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageLoadCareer.cpp:283-297 and 358-373, `CPageLoadCareer::FillList` (SH3 0x4693e0, STUB: structure matched, logic audited). Header PageLoadCareer.h: `m_saveLines[100][50][0x100]`.
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-05)
 - Kind: memory corruption / wrong display
 - Confidence: E (code), H (effect)
 - What: `for (j < m_patrols[career][i].m_nSaves) sprintf(m_saveLines[i][j], ...)`. `m_nSaves` can be up to 100 (and more, see the known `GetSavedFilesPerPatrol` bug), but the inner dimension is 50.
@@ -1530,6 +1572,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: CareerUtils.cpp:1058-1071 `GetFileWriteTime` (0x4415e0). Callers: PageLoadCareer.cpp:287-296 / 362-372 (FillList 0x4693e0), 487-507 (Message 0x46a400, delete) and 669-688 (load).
 - Origin: original
 - Category: A
+- Cause review: confirmed for the delete path; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-06)
 - Kind: corruption (save loss) / memory
 - Confidence: H
 - What: when `GetFileTime` fails (the handle is INVALID_HANDLE_VALUE because `<save>.sav` is missing), the function returns false without writing `out`, `*date` or `*time`, and no caller checks the result.
@@ -1557,6 +1600,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageLoadCareer.cpp:647-665, `CPageLoadCareer::Message` (0x46a400, STUB, logic audited).
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-08)
 - Kind: corruption (state) / wrong behaviour
 - Confidence: E
 - What: `LoadCareer(e->m_patrol, e->m_10); InitBoat(); LoadCrewFile(0, sav); g_gameMode = 7; mp->SetHost(3); if (!Command(0xc9)) { ShowLoadError(); break; }`. On failure the career is left switched to that patrol, the crew is replaced by the save's crew, the mode is 7 and the host is 3. The player then starts the patrol from the menu with mixed state.
@@ -1569,6 +1613,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageLoadCareer.cpp:552-556 and 611, `CPageLoadCareer::Message` (0x46a400).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-09)
 - Kind: corruption (stale saves)
 - Confidence: H
 - What: the "roll back to completed patrol" arm deletes `for (i = e->m_patrol + 1; i < m_curPatrol - 1; i++) DeleteFiles(<player>\<i>, 0)`, so it skips folders `m_curPatrol - 1` and `m_curPatrol`. The type-1/3 arm (line 479) uses `i < m_curPatrol`. No DeletePatrolFolders call follows here (the load path does call it).
@@ -1594,6 +1639,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PagePatrolHist.cpp:164-169, `CPagePatrolHist::ShowPatrol` (0x462500).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-11)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: `sprintf(name, "%s", strrchr(PH_REC(index).m_e0[0], '/') + 1); name[strlen(name) - 4] = 0;`. With no '/' in the string, strrchr returns NULL and the code reads address 1. With a name shorter than 4 characters it writes before `name`.
@@ -1606,6 +1652,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PagePatrolHist.cpp:257-262, `CPagePatrolHist::FillPatrolList` (0x463760).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-12)
 - Kind: memory corruption
 - Confidence: H
 - What: `char buf[28]; sprintf(buf, MenuStr(0x5f), number + 1);`. A translated "Patrol %d" longer than about 22 characters overflows the stack buffer.
@@ -1618,6 +1665,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboatAces.cpp:342-344 and 360, `CPageUboatAces::FillList` (0x465130).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-13)
 - Kind: memory corruption
 - Confidence: H
 - What: the player is stored in slot `m_nAces`: `strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName)`. The tables are `[40]` (`m_name[40][0x100]`, `m_count[40]`). With exactly `Nb=40` (no overflow in LoadAces) the name lands on `m_count[0..]`, and the next FillList reads `m_year[0][huge]`, an out-of-bounds read. Stock/GWX have Nb=32. LoadAces itself (game/gameinfo.cpp:875) has no bound either; that function belongs to the gameinfo module.
@@ -1630,6 +1678,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageSetPlayerName.cpp:70-105, `CPageSetPlayerName::ListCareers` (0x4527f0), and lines 196, 202, 216, 220 (`Message` 0x452a20).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-14)
 - Kind: crash / memory corruption
 - Confidence: E (code), H (data)
 - What: every subfolder of `<user>\data\Cfg\Careers` is `strcpy`'d into `m_names[n++]` (`char m_names[100][0x32]`), with no bound on n and with names up to 259 characters. Selecting a row then does `strcpy(m_oldName /*0x34*/, item)` and `strcpy(g_PlayerName /*0x31, 0x5f5f60*/, ...)`.
@@ -1642,6 +1691,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageSetPlayerName.cpp:72-101, `CPageSetPlayerName::ListCareers` (0x4527f0).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-15)
 - Kind: memory corruption / wrong behaviour
 - Confidence: E
 - What: `char cwd[0x100]; getcwd(cwd, 0x104)` can overrun by 4 bytes with a deep game path. The `h == -1` early return skips `chdir(cwd)`, leaving the process in the Careers folder, so later relative `data\...` paths fail. (The return is nearly unreachable because "*" always matches ".".)
@@ -1654,6 +1704,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageMuseum.cpp:622-633, `CPageMuseum::Message` (0x4683c0), then `FillYears` 0x468060 (line 530) and `ShowUnit` 0x467b40 (line 430).
 - Origin: original
 - Category: B (the classes shown change)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-16)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-16)
 - Kind: crash / wrong behaviour
 - Confidence: H
@@ -1667,6 +1718,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageMuseum.cpp:433-464, `CPageMuseum::ShowUnit` (0x467b40).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-17)
 - Kind: crash
 - Confidence: H
 - What: `plat = FindPlatform(unit->m_name, type)` is used as `plat->m_eType` with no NULL test. `sea`/`air` stay NULL when the museum mission has no template unit of that kind, and `new CUnit(NULL)` copies from NULL.
@@ -1679,6 +1731,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageMuseum.cpp:170-182 `LoadSides` (0x467480), with ResetAlpha 0x4680f0 and Refresh 0x467150.
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-18)
 - Kind: leak
 - Confidence: E
 - What: each ResetAlpha calls LoadSides, which `EngAlloc`s `m_sides` again. Refresh only resets `m_nSides`. The table is freed only in the destructor.
@@ -1691,6 +1744,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageMuseum.cpp:152-153, `CPageMuseum::GetCategory` (0x467380).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-19)
 - Kind: memory corruption
 - Confidence: H
 - What: `char name[20]; strcpy(name, ListItem(m_categories, sel));` where the items are menu strings 0x59b..0x59e.
@@ -1703,6 +1757,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTransfer.cpp:118-129 and 136-141, `CPageTransfer::FillFlotillas` (0x466080).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-20)
 - Kind: crash
 - Confidence: H (data)
 - What: `m_ids[n] = ...` for every flotilla active at the date, and `for (j = n; j < m_nFlotillas; j++) m_ids[j] = -1;`. Both index `int m_ids[8]` (+0x108) by the total flotilla count. Index 8 and up overwrite `m_icons[]` (+0x128), and `m_icons[i]->m_current = ...` then dereferences 0xffffffff.
@@ -1715,6 +1770,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTransfer.cpp:130-133, `CPageTransfer::FillFlotillas` (0x466080). The same pattern is in PageTorpedo.cpp:484-486/498-501/... `CPageTorpedo::InitRoom` (0x40c4b0): "No CSubTorpedoCtrl*" or a torpedo type >= 11 gives a MessageBox and `exit(0)`.
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-21)
 - Kind: crash (silent exit to desktop)
 - Confidence: E (code), H (trigger)
 - What: `if (m_ids[m_flotSel] == -1) { m_flotSel = 0; if (m_ids[0] == -1) exit(0); }`. This happens when no flotilla's date range contains career date + 28 days (0x9d80 min). InitRoom shows a MessageBox (likely invisible behind a full-screen device) and exits on a bad torpedo configuration.
@@ -1727,6 +1783,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTransfer.cpp:236-252 (0xaaaa0005) and 201-226 (0xaaaa0004), `CPageTransfer::Message` (0x4664f0, STUB, logic audited).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-22)
 - Kind: crash / corruption
 - Confidence: H
 - What: unchecking the selected box sets `m_sel = -1`. `m_transfer->m_focusable = 1` is still set whenever `i != m_flotSel`. Pressing Transfer, if `CanTransfer()` passes (rank 13, or the 0x14f medal, or the transfer rules), runs `m_flotSel = m_sel (-1); ... f = m_ids[-1] - 0x386; m_flotillas[f]...`. That reads the field before `m_ids` and indexes the flotilla table with garbage, and stores the -1 selection into the career (saved).
@@ -1739,6 +1796,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTransfer.cpp:219-220, `CPageTransfer::Message` (0x4664f0). The comment there states sh3.exe does the same.
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-23)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-23)
 - Kind: wrong behaviour
 - Confidence: E (code), H (whether it is later overwritten)
@@ -1765,6 +1823,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:669-670 and 693-694, `CPageUboat::ResetCrewSlots` (0x4587a0).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-25)
 - Kind: memory corruption
 - Confidence: E (code), H (data)
 - What: after a checked `FindCrewValue(4)` (or `6`), the second lookup `FindCrewValue(&a, &b, 0x2b)` (or `3`) is used without the -1 test: `GIU()->m_compCrew[a][b] = ...`. When the boat's compartment table lacks station 0x2b (or 3), this writes `m_compCrew[-1][-1]`, 64 bytes before the table (a career field).
@@ -1777,6 +1836,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:522-531 `FindRoomCfg` (0x458280), used unchecked at lines 544, 574, 619, 648, 2019. The 12-entry loops at 1523-1530 (`SetCampaign` 0x45b780), 2369-2373 (`SetupBoat` 0x45e6a0), 2550-2554 (`SelectBoat` 0x45f760) and 2598-2723 (`SwitchCampaign` 0x45f880) use `i == 12`. Also PageShell.cpp:191-194 (`OnOpen` 0x411030, loop to 11).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-26)
 - Kind: memory corruption (out-of-bounds read/write source)
 - Confidence: H
 - What: no caller tests for "not found". The indexes into `m_guns[year - m_year[0]]`, `m_upgrades[...]` and `m_renown[...]` are also unbounded when the career year is outside the boat's NbYears.
@@ -1841,6 +1901,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:1426-1484, `CPageUboat::LoadTorpedo` (0x45b2c0).
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-31)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-31)
 - Kind: memory (out-of-bounds read) / wrong behaviour
 - Confidence: H
@@ -1880,6 +1941,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:1131-1155, `CPageUboat::ScanEmblems` (0x45a320).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-34)
 - Kind: crash / memory corruption
 - Confidence: H
 - What:
@@ -1895,6 +1957,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.h:232-235; used by FillEquipLists 0x45d0a0 (`g < 8`), FillEquipGroup 0x45df60, UpdateEquipButton 0x4598b0 and LoadState 0x457610.
 - Origin: original (layout kept on purpose)
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-35)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-35)
 - Kind: wrong behaviour
 - Confidence: H
@@ -1908,6 +1971,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTorpedo.cpp:496-506, `CPageTorpedo::InitRoom` (0x40c4b0).
 - Origin: original
 - Category: B (the stored loadout changes)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-36)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-36)
 - Kind: corruption (career data)
 - Confidence: E
@@ -1934,6 +1998,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageShell.cpp:610-613, `CPageShell::Action` (0x4119a0, STUB, 15 bytes register difference); values set in `OnOpen` 0x411030 (line 202-208) from `g_maxAmmoPerSlot` (game/gameinfo.cpp:6047).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-38)
 - Kind: crash (integer divide by zero)
 - Confidence: H (data)
 - What: `int n = m_300[i].m_count[j] / m_300[i].m_max; int rem = ... % m_300[i].m_max;` runs for all 11 gun ids every frame.
@@ -1946,6 +2011,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageShell.cpp:505-551 and 592-593, `CPageShell::Action` (0x4119a0); header PageShell.h:60 `CShellStock m_288[4]`.
 - Origin: original
 - Category: A
+- Cause review: confirmed, but partly ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-39)
 - Kind: memory corruption (within the object) / uninitialised read
 - Confidence: E
 - What:
@@ -1961,6 +2027,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageMessage.cpp:129-141, `CPageMessage::Action` (0x43d7c0); `DoFrame` Main.cpp:149-157.
 - Origin: original
 - Category: A
+- Cause review: not a bug; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-40)
 - Kind: hang
 - Confidence: E
 - What: the modal loop calls `DoFrame()` and ignores its result. DoFrame returns false when it removes WM_QUIT from the queue. The loop goes on until a button or Escape is pressed, and the main loop never sees WM_QUIT. `RequestQuit` only sets flags.
@@ -1973,6 +2040,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageMessage.cpp:43-94 `CPageMessage::Run` (0x43d460) and 123-143 `Action` (0x43d7c0).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-41)
 - Kind: hang
 - Confidence: H
 - What: a second Run while the loop is running (from code reached through DoFrame) replaces `m_result`/texts, returns at once because `m_running` is set, and its `Refresh` sets `m_state = 0`. The outer loop keeps running with the box hidden: `Message` returns at once when `!m_state`, so no button can end it, and only Escape does.
@@ -1985,6 +2053,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageGame.cpp:562-569, `CPageGame::ResetAlpha` (0x44ce80).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-42)
 - Kind: hang
 - Confidence: E (code), H (trigger)
 - What: `barrier->Enter(1); while ((barrier = GetBarrier()) != NULL && barrier->Wait(1)) mp->Action(0);` has no timeout and no message pump (DoFrame is not called).
@@ -1997,6 +2066,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageGame.cpp:151, `CPageGame::Refresh` (0x44c1e0); m_108 is set in ResetAlpha line 576 (`m_panel ? Query(...) : 0`).
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-43)
 - Kind: crash
 - Confidence: H
 - What: `((MenuCmd*)m_108)->ClosePage()` reads `this->m_page` (sh3commands MenuCmd.cpp:41), which faults when m_108 is 0.
@@ -2009,6 +2079,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageNetSync.cpp:303-313, `CPageNetSync::Action` (0x485ec0); lines come from `HandleMessage` 0x486270 (line 391, `AddLine(buf, msg->m_time)`).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-44)
 - Kind: crash / memory corruption (remote)
 - Confidence: H
 - What: all lines are `strcat`'d into `m_text = new char[0x10000]` without a bound. The display time comes from the network (`m_time`). 0 means "forever", and NaN never reaches `<= 0`, so such lines never expire.
@@ -2021,6 +2092,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageNetSync.cpp:382-385 `HandleMessage` (0x486270), and 322-330 `Action` (0x485ec0).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-45)
 - Kind: crash
 - Confidence: H
 - What: `players = GetNetPlayers(); players->GetPlayer(...)` has no NULL test (GetNetPlayers returns 0 without a local object). `((CSyncMission*)m_7ec)->m_units[p->m_unit]` takes an unbounded index from the session data.
@@ -2033,6 +2105,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageNetSession.cpp:560-565 `CPageNetSession::HandleMessage` (0x4830a0), and 699-702 `Message` (0x483910).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-46)
 - Kind: crash / memory corruption
 - Confidence: H
 - What: `src = FindPlayer(msg->m_value, 0); strcpy(dst->m_10, src->m_10)` has no test of `src`. Line 701 runs `strcpy(GetLocalPlayer()->m_10 /*0x10*/, list text)` on the boat-class list text.
@@ -2045,6 +2118,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageLayout.cpp:496-530, `CPageLayout::UpdateCrewBar` (0x47bb50).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-47)
 - Kind: memory corruption / crash
 - Confidence: H
 - What: the budget `left` does not count the `": "` and `" `T68`"` strcats, which run even after the budget is used up. `strlen(g_MenuStrings.GetString(id + 0x816))` is NULL for an order id past the string table (GetString returns 0 out of range, menumanagers.cpp:656).
@@ -2057,6 +2131,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageInterior.cpp:115-120, `CPageInterior::SetupScreen` (0x4747a0).
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-48)
 - Kind: crash
 - Confidence: E (pattern), H (trigger)
 - What: `finder = sRuntimeClass::Create("Focusable3DObj", ...); strcpy((char*)finder + 0x44, SH3Commands::GetCommandName(...)); ... if (finder) delete finder;` uses the pointer before testing it, and GetCommandName may return NULL for an unknown command.
@@ -2069,6 +2144,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageLoadInMission.cpp:112-133, `CPageLoadInMission::ScanSaves` (0x4714d0).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-49)
 - Kind: memory corruption / wrong behaviour
 - Confidence: E (code), H (trigger)
 - What: `strstr(fd.name, ".sav")` also matches "x.save", "a.sav.bak" and "b.sav2". Then `name[strlen(name) - 4] = 0` cuts the wrong four characters, and loading or deleting that entry acts on a wrong base name (with DeleteFiles' substring match, other saves too). `strcpy(name /*0x100*/, fd.name /*up to 259*/)` overflows the stack for long names. CPageReplay::ScanDir (PageReplay.cpp:86-94) and CReplayEntry (line 52, `m_name[0x100]` from a MAX_PATH name) have the same long-name copy.
@@ -2081,6 +2157,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageSingleMission.cpp:146-148 `LoadMission` (0x4547f0), and 213-215 `Message` (0x454900).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-50)
 - Kind: crash
 - Confidence: H
 - What: `e = m_unitList.Get(m_units->m_sel); GetYearPeriod(e->m_year, e->m_cfg)` runs with no NULL test. Get returns NULL for an empty list (a mission without a selectable player unit) or for `sel = -1`.
@@ -2106,6 +2183,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageNavalAcademy.cpp:101 (`FillCourseNames` 0x466f00), PageTransfer.cpp:139/144/150/208/231/244/248 (FillFlotillas 0x466080, Message 0x4664f0), PageLayout.cpp:514 (UpdateCrewBar 0x47bb50), PageMain.cpp:258 (`ResetAlpha` 0x44bdc0).
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3b-52)
 - Kind: crash
 - Confidence: H
 - What: `CMenuStrings::GetString` returns 0 for an id out of range (menumanagers.cpp:656), and these sites `strcpy`/`strlen` the result. `sprintf("%s", NULL)` elsewhere prints "(null)", so only these sites crash.
@@ -2121,6 +2199,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Sim.cpp:476, _SimMan::Message (SH3SIM 0x10001db0); m_aLights declared Sim/Sim.h:224
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-01)
 - Kind: corruption (memory) / crash
 - Confidence: E (missing bound); H (how many lights a real scene has)
 - What: every light that is not the ambient (0xD) or "SunLight" goes to `m_aLights[m_nLights++].Set(light)`. Nothing tests m_nLights < 50. Update (0x10001a10) resets it to 2 and re-sweeps the world whenever sCamera::dLightState changes.
@@ -2133,6 +2212,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Sim.cpp:374-383, _SimMan::WaveHeight (SH3SIM 0x100018c0)
 - Origin: original (MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-02)
 - Kind: crash
 - Confidence: E (the index arithmetic); H (a NaN position reaching it)
 - What: `i = (*(int*)&fz & 0x7fffff) * 65 + (*(int*)&fx & 0x7fffff)` with fx = (x - round(x) + 0.5) * 64 + 2^23. For a finite x the index is 0..4224. For a NaN or inf x/z (or a zero sea period at +0x36C/+0x374), the masked mantissa is up to 0x7fffff, so `i` can be ~5.4e8 and the vertex read `[i*3+1]` (and `s_aWaves[i]`) faults.
@@ -2145,6 +2225,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Airplane.cpp:328, unit_Airplane::vf35 (SH3SIM 0x10003990)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-03)
 - Kind: crash (via SIM-02) / wrong behaviour
 - Confidence: E (division); H (an airplane at exactly zero forward speed with the autopilot on)
 - What: `roll = m_v2A0.v[0] / m_v2A0.v[2] * 10 - ...`. With the body velocity zero (an aircraft placed with speed 0 in the mission record, so m_vP stays 0 in obj_Hydro::Init, or one at rest on the water) this is 0/0 = NaN. The `<` / `>` clamps let NaN through, so `Message(1, 0/1, NaN)` sets the wing angles to NaN. SAirWing::Act then propagates NaN into the forces, the momentum and the position.
@@ -2157,6 +2238,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Sim/AICmdr.h:223 cmdr_AIUnit::Leader (SH3SIM 0x1001e360); callers SH3Sim/AIShip.cpp:1119 cmdr_AIShip::vf35 (0x1001a2b0), AIShip.cpp:839-840 cmdr_AIShip::vf32 (0x1001aae0), AIShip.cpp:1481/1491 cmdr_AIShip::vf37 (0x1001cab0) -> SimAIShipKeep (0x1001c6b0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-04)
 - Kind: crash
 - Confidence: E (path in code); H (a formation leader record whose m_pCmdr is 0 while members still run)
 - What: Leader() returns `f->m_pLeader->m_pCmdr` when the formation has another leader. That pointer is set to 0 by ~cmdr_AIUnit (AIUnit.cpp:61) and by Leave (AIUnit.cpp:181). It also stays 0 when the leader unit's commander failed Init (cmdr_AIFight::Init returns 1 without an armament interface). vf35 then calls `((cmdr_AIFight *)Leader())->vf32(p)`. vf32 tests `f->m_pLeader->m_pCmdr != this` (true for 0) and calls `Leader()->vf32`. vf37 takes `l = m_pCmdr` (0 != this) into SimAIShipKeep, which reads `lead->m_nF8`. Each one dereferences NULL. vf31 and cmdr_AIUnit::Update do test for 0.
@@ -2169,6 +2251,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/AIShip.cpp:618-625, cmdr_AIShip::LeaveFormation (SH3SIM 0x10019df0); consumers SimAIShipAttack AIShip.cpp:1396-1408 (0x1001bfa0) and SimAIShipFollow AIShip.cpp:1279 (0x1001c930)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-05)
 - Kind: crash
 - Confidence: H
 - What: the leaving leader's whole order list (m_p14C) is appended to `best`, the new leader (a free member of kind != 2). Orders 3 (attack run, CAIShipTurn) and 6 (follow) assume that the ship is a member of a hunt group: SimAIShipAttack reads `((CAIShipGroup *)me->m_p164)->m_Link` without a test in both of its branches, and SimAIShipFollow reads `m_p164->m_Link.m_pTarget` first. vf32 gives the leader order 3 itself when the leader is kind 2 and not yet in a group: the candidate loop runs over all formation groups, the leader's own included. `best` (kind != 2) normally has m_p164 = 0.
@@ -2225,6 +2308,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Extensible.cpp:184 obj_Extensible::Init (SH3SIM 0x1002e960), :265 obj_Snorkel::Init (0x1002ecd0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-09)
 - Kind: corruption (memory)
 - Confidence: E (code); H (data with a bad type)
 - What: `m_ppSelf = sub + 0x4A0 + m_nType * 4; *m_ppSelf = this;`. m_nType is the "type" property (enum of 6) read from the .sim file and never checked. unit_Submarine has exactly 6 slots (+0x4A0..+0x4B7); type 6 writes over m_f4B8 (the noise), 7 over m_b4BC, and higher values or negatives go past the 0x4C0-byte object. The part's destructor later zeroes the same wrong address (CSimAttached::~CSimAttached).
@@ -2237,6 +2321,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Sensor.cpp:82-84, obj_Sensor::Init (SH3SIM 0x1002ff40)
 - Origin: original (MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-10)
 - Kind: corruption (memory)
 - Confidence: E (code); H (data)
 - What: `a->m_apSensors[m_nType] = this` with m_nType straight from the "Type" property (enum of 4). On a ship the four slots are SShipBase2::m_2C4 (+0x2C4..+0x2D3). Type 4 overwrites m_2D4.m_pNames[0], which after Init is the rudder part pointer. It is used each sub-step by SAirWing::Act (`*m_pObjects[0]->m_pA4`), and the root's destructor EngFrees it. Detect also indexes g_SimDetection[s->m_nType] and m_afRate[s->m_nType] (AIFight.cpp:349, 364) with the same value.
@@ -2249,6 +2334,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Submarine.cpp:605 unit_Submarine::SetEngines (SH3SIM 0x10009d70), :847-848 unit_Submarine::Vent (0x1000a830); also vf35 :943/:949 and vf40 dereference m_pRecs without a count test
 - Origin: original (MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-11)
 - Kind: corruption (memory) / crash
 - Confidence: E (code); H (a 1-screw or 0-screw submarine in data)
 - What: `m_pRecs[1].m_n0 = m_pRecs[0].m_n0;` with m_pRecs an EngAlloc of m_nRecs * 0x20 bytes. Vent reads `m_pRecs[1].m_pOwner` / `.m_n8`. vf35 reads `m_pRecs->m_pOwner` every step (NULL with no propellers).
@@ -2261,6 +2347,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Funnel.cpp:165-173, obj_Funnel::Init (SH3SIM 0x1002f980)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-12)
 - Kind: crash
 - Confidence: E (code); H (a ship with a funnel and no propellers)
 - What: `n = m_nRecs - 1; if (i < 0) i = 0; else if (i > n) i = n;` gives i = -1 for m_nRecs = 0. SShip300::m_p8 (ship +0x308) is allocated only when m_nRecs != 0, so the emitter value pointer handed to the smoke controller (slot 14 Attach) is `0 + i*4`, NULL or -4. The smoke controller reads it every frame.
@@ -2273,6 +2360,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Ship.cpp:112 unit_Ship::unit_Ship(unit_Ship&) (SH3SIM 0x10006d00), Submarine.cpp:181-189 (0x10008f80); owner ~SShip300 Sim/Hydro.h:109, ~unit_Submarine Submarine.cpp:215
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-13)
 - Kind: corruption (double free)
 - Confidence: H (needs a clone of a unit after its Init)
 - What: `m_300(other.m_300)` and `m_370 = other.m_370` copy SShip300 / SSub370 by value, including the owned m_p8 / m_pC arrays (EngAlloc in SShip300::Init). ~SShip300 and ~unit_Submarine EngFree them, so both copies free the same blocks. obj_Hydro's copy also keeps m_p298 entries that point into the source object (the submarine's tank levels at +0x424/+0x438/+0x44C, the source's value records).
@@ -2311,6 +2399,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/AIFight.cpp:617-635, cmdr_AIFight::vf31 (SH3SIM 0x10017e80)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-16)
 - Kind: crash
 - Confidence: H
 - What: `o` is tested with IsKindOf(AIFIGHT_CLASSID), but its leader `ol = o->Leader()` is cast to cmdr_AIFight and its m_pE8 (+0xE8), NewPoint (slot 28) and vf32 (slot 32) are used. A plain cmdr_AIUnit (exported class, 0xd8 bytes, 28 slots) has neither. The same unchecked cast is in vf35 / vf32 (`(cmdr_AIFight *)Leader()`).
@@ -2323,6 +2412,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/AIUnit.cpp:122, cmdr_AIUnit::Init (SH3SIM 0x1001e040)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-17)
 - Kind: corruption (list)
 - Confidence: H
 - What: `m_List.Link(&s_p45988)` every Init. Only Leave removes it. A second Init of the same commander while it is listed (the code path through `if (!unit)` skips the group lookup when m_Link is already set, so a re-Init is anticipated) would link the node twice and corrupt the commander list that every AI scan walks.
@@ -2359,6 +2449,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/SubTorpedoSys.cpp:710-713, wpn_SubTorpedoSys::vf32 (SH3SIM 0x10012e10)
 - Origin: original (MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-102)
 - Kind: crash
 - Confidence: E (path); H (data: depends on a boat whose tube lacks "ext_door")
 - What: `if (snd && (at = (char *)((sController *)t->m_p1C)->target) != 0)`: m_p1C is the "ext_door" controller, which Init sets to 0 when the tube has no external door (the property says "if any"); it is read without a null test whenever the boat has the sound object at +0x344.
@@ -2371,6 +2462,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/SubTorpedoSys.cpp:495-518, wpn_SubTorpedoSys::vf27 (SH3SIM 0x10012770)
 - Origin: original (MATCH)
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-103)
 - Kind: crash / corruption (memory)
 - Confidence: E (code); H (whether sh3.exe ever passes these values)
 - What: `if (side > 2) return 11;` lets side == 2 index m_Pairs[2], which is the TDC input m_n10C (bearing/range/course float bits used as count and pointers). `else if (k <= n)` lets k == n write `f[n] = 0` one past the transfer-timer array, and with an empty reserve (m_n0 == 0, m_p8 == 0: boats without external torpedo storage) `k = 0` reads/writes through a null pointer. vf26 next to it tests `k < p->m_n0` correctly.
@@ -2383,6 +2475,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/SimNetEx.cpp:341-388, CSimAIFightNet::SerializeState (SH3SIM 0x10024760)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-104)
 - Kind: hang / leak
 - Confidence: E (code); H (needs a truncated or inconsistent state block)
 - What: `SimReadInt(s, &end); end = end - 4 + s->pos; while (s->pos < end) { CAIPoint *p = f->NewPoint(); ...reads... }`. Every helper does nothing once `s->error` is set, so `s->pos` stops moving; if `end` (from the stream, or uninitialised when the first read already failed) lies beyond the data actually present, the loop spins forever and allocates a new CAIPoint per turn (NewPoint takes m_pEC or `new`), then relinks it into m_pE8.
@@ -2395,6 +2488,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/SimNet.cpp:478-577, CSimManNet::SerializeState (SH3SIM 0x1002d5e0); Sim/Sim.h:174 Get44988
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-105)
 - Kind: hang / crash
 - Confidence: E (code); H (bad data)
 - What: per block `SimGetIntI(s, &size); ... pos += size; s->pos = pos; } while (pos < len);` - a size of 0 (or the uninitialised `size` local when the read fails on the first block, or the stale value when the stream is in error) never advances `pos` -> infinite loop. `slot` from the stream goes straight into `s_ap44988[slot]` (1024 entries, no test) and the result's vftable is called (`a->GetClassID()`). The spawned copy's controller (`SimFindCtl(o, SHELL/DEPTHCHARGE_CLASSID)`) is used unchecked.
@@ -2407,6 +2501,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/SubTorpedoSys.cpp:1182-1221 CSimSubTorpedoNet::SerializeState (SH3SIM 0x1002bae0); 1069-1111 OnNetMessage (0x1002b8f0)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-106)
 - Kind: corruption (memory) / crash
 - Confidence: E (code); H (needs a save/state from a boat with different storage, or bad data)
 - What: (a) `SimSerIntI(s, &k->m_n0); for (u = 0; u < k->m_n0; u++) ((amun_Torpedo **)k->m_p4)[u] = ...` - the bank's and the reserve's place counts are overwritten from the stream and then written into the existing m_p4 / m_p8 blocks without reallocating: a larger count overflows the heap block. (b) `k->m_n18 = u < 0 ? 0 : (int)&w->m_pTubes[u]` with u unbounded: Reload later writes through it. (c) OnNetMessage indexes `m_pTubes[(signed char)m_b38]` without a bound; for 0x979 `vf34` may leave no torpedo (type >= 11 or no prototype g_apSimTorpedoes[type]) and `tp->m_vFC[0] = ...` then writes through null.
@@ -2419,6 +2514,7 @@ Notes (checked, no bug):
 - Where: Cannon.cpp:996-1024 CSimCannonNet::SerializeState (0x10029fe0) + Update/Shoot (m_n1A0, m_n1A4), Cannon.cpp:968-970 OnNetMessage (type byte, barrel i up to 7 vs m_nAmmo); Cannon.cpp:933-934 SendNetMessage (`1 << m_n1A4` into a byte, `m_Data + m_n1A4*12` with m_Data 8 slots); KGun.cpp:343 CSimKGunNet::OnNetMessage (0x1002ae40) `m_pRecs[(signed char)m_b38]`; KGun.cpp:403 / DCRack.cpp:434 SerializeState (m_fE0 record index); SimNet.cpp:745/762 CSimShipNet::Refresh/Action (m_nRecs dwords into sShipCmdMsg::m_Data[8], 8 bits in m_b45)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-107)
 - Kind: corruption (memory) / crash
 - Confidence: E (code); H (bad data, or data with > 8 muzzles / propeller records)
 - What: the receiving side uses the ammo type (`m_n138[type*2]`, read and `m_n138[type*2+1]--` written), the barrel (`m_pAmmo[barrel]`), the record (`m_pRecs[rec]`) exactly as received. On the sending side a gun with more than 8 "Muzzles" writes past sCannonFireMsg::m_Data (0x60 bytes, the message ends at 0xA8) and a ship with more than 8 records writes past sShipCmdMsg::m_Data[8].
@@ -2431,6 +2527,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/SimNetEx.cpp:100-122, CSimBombNet::SerializeState (SH3SIM 0x10023bc0); Bomb.cpp:312-318 amun_Bomb::Release (0x1001f1e0)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-108)
 - Kind: corruption (game state)
 - Confidence: E
 - What: `if (b->running) { if (b->m_fDelay >= 0) { b->Release(b->m_fDelay); return; } ...` runs in both directions. On the writing (master) side the bomb has already been released, so Release does `m_List.Remove()` (no-op) and `((SSimBombBay *)m_Link.m_pTarget)->m_nBombs--` a second time.
@@ -2443,6 +2540,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Bomb.cpp:324-337 amun_Bomb::Update (SH3SIM 0x1001f210), Bomb.cpp:317 Release, SimNetEx.cpp:66 CSimBombNet::OnNetMessage (0x10023aa0)
 - Origin: original (MATCH / FUNC-EQ)
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-109)
 - Kind: crash
 - Confidence: H
 - What: `CSimUnitBase *plane = (CSimUnitBase *)m_Link.m_pTarget; ...ChangeParent(((sObject *)plane->target)->parent, true)`. CSimLink::DeleteMe (Sim.cpp:525) sets m_pTarget = 0 when the carrier's controller dies. Bombs released with a delay stay under the airplane for up to several seconds (AIAirplane.cpp:213-219: a stick accumulates delays of >= 0.25 s each).
@@ -2455,6 +2553,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Bold.cpp:42-52 CSimAmmo::CSimAmmo (SH3SIM 0x1001e760); Sim/Amun.h:106-112 ~CSimAmmo; SimNet.cpp:443/493 GetSlot / Get44988
 - Origin: original (MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-110)
 - Kind: corruption (memory)
 - Confidence: E (code); H (needs > 1024 live ammunition prototypes)
 - What: the ctor leaves `m_nSlot == 1024` when all 1024 slots are taken; the dtor then does `s_ap44988[1024] = 0` (one past the end; by the naming the next .bss global at 0x10045988 is s_p45988, the list of all AI commanders), and CSimManNet writes GetSlot() = 1024 into the save, which a load resolves with `Get44988(1024)` and treats as a CSimAmmo.
@@ -2467,6 +2566,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Torpedo.cpp:383-404, amun_Torpedo::Init (SH3SIM 0x10021d80)
 - Origin: original (MATCH)
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-111)
 - Kind: corruption (wrong values from out-of-bounds read)
 - Confidence: E (code); H (needs an out-of-range speed selection from sh3.exe or the save)
 - What: `m_nC8 = m_nC8 < 0 ? 0 : (m_nC8 > m_nSpeeds ? m_nSpeeds : m_nC8);` then `m_pSpeeds[m_nC8]` (speed, range) and `m_pSteer->m_f2C *= speed / range`. Index m_nSpeeds is one past the EngAlloc'd "Speeds" block.
@@ -2505,6 +2605,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Cannon.cpp:384-407 wpn_Cannon::Init (SH3SIM 0x1000d100); Cannon.cpp:536-561 vf34 (0x1000d9b0)
 - Origin: original (MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-114)
 - Kind: wrong behaviour / hang (data)
 - Confidence: E (code); H (data outside stock values)
 - What: `a = m_f1C0 * 0.017453292f; a = a < 0 ? 0 : (a > 85.0f ? 85.0f : a);` clamps radians against 85 (meant 85 deg), so "Range/angle" >= 90 deg passes: cos(a) ~ 0, `u = range / (cos(a)*v)` huge, `hi - lo <= 0.0001` skips the bisection and m_f1C0 keeps the ANGLE (1.57) as the drag coefficient. vf34's `while (!(fabs(f) < 5.0f))` has no iteration limit: with a NaN f (shell_speed 0 with a Range group: hi = 0, ih = inf, t*ih = NaN) it never ends.
@@ -2517,6 +2618,7 @@ Notes (checked, no bug):
 - Where: Cannon.cpp:895-907 wpn_Cannon::Shoot (0x1000dd10) `sh = SimFindCtl(o, SHELL)` then writes; DCRack.cpp:307-322 Update (0x1000f1d0) and KGun.cpp:266-288 Update (0x10010a60), KGun.cpp:373-385 CSimKGunNet::OnNetMessage `dc` unchecked; Torpedo.cpp:526 Update and SubTorpedoSys.cpp:533 LoadTube (0x10012830) `obj->geometry + 0x94/+0x84`; KGun.cpp:179 Init `o->geometry + 0xA8`; Hedgehog.cpp:157/205 Init/vf26 `m_nAC->geometry`; SubTorpedoSys.cpp:924 Launch `o->geometry + 0x78`; DCRack.cpp:196-221 Init `KT[KN - 2]` with KN < 2
 - Origin: original (MATCH / FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-115)
 - Kind: crash
 - Confidence: E (code); H (data: stock data presumably always has them)
 - What: the "shell"/"type"/"bomb" prototypes are only typed in the property ("object->amun_Shell"); the copy's controller is not tested. Models whose geometry sits on a child node (SimRadius in Amun.h handles that case for depth charges, these sites do not), and animation tracks with a single key, are read through null / at index -1.
@@ -2529,6 +2631,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/AIFight.cpp:276-277 cmdr_AIFight::Init (`w->m_pA8 = &m_fSkill`), never restored by ReleaseUnits (AIFight.cpp:642) or ~cmdr_AIFight (AIFight.cpp:156); read by Cannon.cpp:420/757, KGun.cpp:233, Hedgehog.cpp:275 every frame
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-116)
 - Kind: crash / wrong behaviour (use after free read)
 - Confidence: H
 - What: CSimAttached::m_pA8 (default &g_fSim108) is redirected to a member of the commander; when the commander is deleted while the unit and its weapons live on, the weapons read freed memory as their crew factor (reload speed, "no crew" test).
@@ -2541,6 +2644,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Hedgehog.cpp:311-345, wpn_Hedgehog::Update (SH3SIM 0x1000fe20); bits cleared one by one in CSimHedgehogNet::SerializeState Hedgehog.cpp:432-442 (0x1002b5e0)
 - Origin: original (MATCH / FUNC-EQ)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-117)
 - Kind: crash
 - Confidence: H
 - What: `if (!slot[0]) continue;` then both `*q` (slot[0], slot[1]) are dereferenced (`c->target`). The state reader removes charges per bit, and vf26 stores SimFindCtlHere results that are null when the bomb object has no amun_DepthCharge controller.
@@ -2553,6 +2657,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Searchlight.cpp:145-152 SimLightSweep (0x10011160) and 169-203 Update (0x10011280); set from AIFight.cpp:854 (`&best->m_f74`)
 - Origin: original
 - Category: B
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-118)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-118)
 - Kind: wrong behaviour
 - Confidence: H
@@ -2566,6 +2671,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:2601-2620 CGameInfo::ReInitCareerFile (SH3 0x4f02c0); gameinfo.cpp:2656-2675 ReInitPatrolsFile (0x4f05c0); gameinfo.cpp:3612-3626 / 3793-3821 CGameInfo::Init (0x4f0c60); gameinfo.cpp:5611-5614 DeleteCurrentCareer (0x4efe80)
 - Origin: original (0x4f05c0 checked: m_nPatrols at +0x1d9b04 is only read, and `add eax,0x19` feeds the allocation and the Size key)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-201)
 - Kind: crash / corruption (memory)
 - Confidence: E (code path); H (how often it is triggered)
 - What: When m_curPatrol >= size, all 111 arrays are reallocated with size+25 records, and `[INIT] Size = size+25` is written to the file. The in-memory size is not changed, though. The career branch then resets records `j = m_nPatrols .. m_nPatrols+25` in arrays of `m_nCareerSlots+25` records (`for (int j = m_nPatrols; ...) ResetCareerRecord(i, j)`, marked "(sic: m_nPatrols)" in Init). DeleteCurrentCareer also loops `j < m_nPatrols` over m_careers.
@@ -2578,6 +2684,7 @@ Notes (checked, no bug):
 - Where: Terrain.cpp:88-99 LoadSceneFile (SH3 0x5081b0); Terrain.cpp:347-357 CForest::CForest (0x508d90); caller Terrain.cpp:632-634 CTerrainSector::PlaceLocations (0x509a00)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-202)
 - Kind: crash
 - Confidence: E
 - What: `obj = 0; ... if (child != last) obj = child; obj->parent->RemoveChild(obj, ...)` runs with obj == 0 whenever the .dat/.dsd pair produced no object. PlaceLocations' `if (!o) continue;` shows the intended contract, but it can never be reached. `memcpy(strrchr(file, '.'), ".dsd", 4)` also has no NUL check.
@@ -2590,6 +2697,7 @@ Notes (checked, no bug):
 - Where: TerUtils.cpp:734-765 CTerrainTiles::GetHeight / GetCorners / GetSample (SH3 0x507f70 / 0x5080b0 / 0x508170); TerrainMaps.cpp:143-155 CTerrainMap::ReadData (0x506330)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-203)
 - Kind: crash
 - Confidence: E (path); H (data)
 - What: GetTile returns 0 when LoadTile fails (missing or corrupt RS.RL / MK.RL2, wrong unpacked size, out of memory) and only logs it. The callers then read `tile->m_data[...]`. GetHeight has no range check on x/z: AddForestObjects / PlaceLocations add model offsets to the sector origin, and a sector next to the date line can ask for lon 180 (an "E180" tile). IsFlat checks the range, GetHeight does not.
@@ -2602,6 +2710,7 @@ Notes (checked, no bug):
 - Where: TerUtils.cpp:14-62 RleDecode8 / RleDecode16 (SH3 0x506cf0 / 0x506da0); caller LoadTile TerUtils.cpp:594/651 (0x507ac0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-204)
 - Kind: corruption (heap) / crash
 - Confidence: E (code); H (data)
 - What: The decoders write any amount into the fixed TILE_HEIGHT_SIZE / TILE_MASK_SIZE buffer. LoadTile compares the size only after decoding. `n = -n` for n == -128 (char) / -32768 (short) stays negative, so `memcpy(dst, src, n)` gets a length of about 4 GB. The source is read past `len` too.
@@ -2614,6 +2723,7 @@ Notes (checked, no bug):
 - Where: Terrain.cpp:880-882 CTerrainSector::Build (SH3 0x50a6c0); Env.cpp:155-172 CTerrainTypes::Find (0x50b240)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-205)
 - Kind: crash
 - Confidence: E (path); H (data)
 - What: Find returns 0 when no TerrainTypeDef has the sector's type with a matching date and none has DefaultTerrType. `def->m_forest` is then a null dereference, and later m_forest->... in AddForestObjects / UpdateNormals.
@@ -2626,6 +2736,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:2687-2756 CGameInfo::LoadCareerList (SH3 0x4f0920); gameinfo.cpp:138-152 CountCareerFiles (0x4db680)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-206)
 - Kind: corruption (stack) / crash / hang
 - Confidence: E
 - What: `last` starts at -1 and is incremented only for folders that contain a Careers_0.cfg. Then `strcpy(names[last], fd.name)` runs for every folder, so a first folder without Careers_0.cfg writes 50 bytes before the stack array, and every such folder overwrites the previous name. The array is `char names[100][50]`, but the cleanup only starts above 110 careers. The cleanup deletes folders without "Careers.cfg" (a different test from the counting one) and then calls LoadCareerList again: when nothing is deleted, the recursion never ends. FindCareerSlot / NewCareerSlot index m_careers[i] (111 entries) by g_nbCareer.
@@ -2638,6 +2749,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:2154-2157 CMsgList::Insert (SH3 0x4e45e0); RemoveAll 2229 (0x4dba00); ~CMsgList 239
 - Origin: original (the source comment says sh3.exe does the same)
 - Category: A
+- Cause review: should be b; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-207)
 - Kind: leak / wrong behaviour
 - Confidence: E
 - What: `if (++m_count > 20) { RemoveAt(m_count - 1); m_count--; }`, and RemoveAt already decrements. Each overflow leaves one more node in the list than m_count, so the list keeps growing by about one node per two overflows. RemoveAll and the destructor delete only m_count nodes, so after ResetMessages (load) m_head still holds the old nodes. Insert's same-id check then finds those stale nodes and only re-dates them, so freshly loaded or queued messages with that id are dropped. GetActive never shows nodes past m_count.
@@ -2676,6 +2788,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp CGameInfo::Init (SH3 0x4f0c60): Flotilla.cfg 3938-4019, basic.cfg 4055-4060, 4144, 4163-4177, 4201-4231, 4306, 4341-4400, 4434-4497; LoadAces 875 (0x4e0510); LoadMessageTemplates 300-333 (0x4dbd70) and QueueMessage 5504 (0x4ef9e0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-210)
 - Kind: corruption (memory)
 - Confidence: E (code); H (depends on the mod data)
 - What: Each of these counts indexes a fixed table without a bound check:
@@ -2693,6 +2806,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:5813-5852 CGameInfo::Serialize (SH3 0x4fb440)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-211)
 - Kind: corruption (save/memory)
 - Confidence: E (path); H (needs a damaged or foreign save for the first part)
 - What: On read, m_tubeCounts[0..6] come from the stream and the loops then write m_foreTube[10], m_aftTubes[2] and the other tube lists with no bound. g_CampaignMode is read from the same stream and used immediately as the m_comps[4] index. The compartment loop runs `for (j = m_count; j < 15; j++) m_compCrew[i][j] = -1;`, and m_count is -1 for compartments that basic.cfg does not define (Init sets -1). That stores -1 into m_compCrew[i][-1], which is m_compCrew[i-1][14], or for i = 0 the last 4 bytes of m_e0[1].
@@ -2705,6 +2819,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:2126-2135 CGameInfo::~CGameInfo (SH3 0x4e4460); constructor 479-484 (0x4fdda0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-212)
 - Kind: crash (possible) / UB
 - Confidence: H
 - What: `delete m_patrols[i]` / `delete m_careers[i]` free memory allocated with `new SPatrol[n]`. The types are POD and use the engine allocator, so this is benign in practice. The constructor's `src->AddListener(this)` has no matching removal. The event source is a controller in CGameSim's sub-objects, and CGameSim deletes m_gameInfo before its sObject base destroys them.
@@ -2717,6 +2832,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:1592-1631 CGameInfo::UpdateRenownInPatrol (SH3 0x4e25f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-213)
 - Kind: corruption (memory/career data)
 - Confidence: E (code); H (trigger)
 - What: `m_sunkShips[n]` (100 entries) is filled with no bound. `strcpy(m_name[0x1e], u->m_name)` / `strcpy(m_class[0x1e], u->m_class)` copy names of any length. `m_sideRenown[u->m_side]` (3 entries) is indexed unchecked. The list is walked `m_sunkCount` times with no test for a null `u->next`.
@@ -2729,6 +2845,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:2967-3011 CGameInfo::ReadPatrolsFile (SH3 0x4e7090); Init 3870-3910; SavePatrolsSection 614-649 (0x4dbfa0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-214)
 - Kind: corruption (memory)
 - Confidence: E (code); H (trigger)
 - What: The warship class counts m_088[i] are set by UpdateRenownInPatrol from the real kills, and SavePatrolsSection writes `WarShipsSide%d_%d` for j < count. On reading, these keys fill m_0c0[14][20] / m_classNameWarShips[14][20][30] with no bound. The same holds for the merchant [4][20] and aircraft [7][20] lists, and for ShipsSunkNb against m_sunkShips[100].
@@ -2741,6 +2858,7 @@ Notes (checked, no bug):
 - Where: scene.cpp:459-467 AddLoadError (SH3 0x4d6a30); ReportLoadErrors 472-482 (0x4d6aa0); LoadScene 767-775 (0x4d7fe0); data at scene.cpp:284-289
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-215)
 - Kind: corruption / crash
 - Confidence: E (code); H (trigger)
 - What: `strcat(g_szLoadErrors, g_szLoading)` runs once per distinct failing file name, with no length check. Behind the 0x400 bytes lie g_bNoLighting, g_bHideParticles and `g_loadProgress`, a pointer that CSceneLoader::Answer calls (`g_loadProgress->Message(...)`) for every chunk. The list is cleared only by ReportLoadErrors, which returns early when WriteMessage is null, so the list also grows across loads. `g_szLoadErrors[strlen(...) - 1] = '.'` writes index -1 when g_bLoadErrors is set but the list is empty.
@@ -2753,6 +2871,7 @@ Notes (checked, no bug):
 - Where: scene.cpp:1671-1687 CSceneLoader::Answer case 4 (SH3 0x4da190); case 2 1722-1725
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-216)
 - Kind: crash
 - Confidence: H
 - What: `if (!obj || !memcmp(obj->ID, id, 8)) { if (g_bObjectUnlit && obj->geometry) ...; if (!g_bObjectFlag2 && obj->geometry ...` dereferences obj when the base loader created no object. The conflict log `((sRefTarget *)obj->FindBypID(id, 0))->name` (and the material version `(*materialList)->FindBypID(id, 0))->name`) dereferences the lookup result even when nothing has that ID.
@@ -2765,6 +2884,7 @@ Notes (checked, no bug):
 - Where: scene.cpp:399-453 CGameSim::CreateFigure (SH3 0x4d7ce0); ConfigureMan.cpp:19-35 CCrewFigure::SetLight (0x5003a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-217)
 - Kind: crash
 - Confidence: E (path); H (data)
 - What: These are all used without a check:
@@ -2783,6 +2903,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:1813-2011 FindHeadModels / FindHeadFiles / CollectTgaFiles / ScanHeadFolder / LoadCrewHeads (SH3 0x4e3460 / 0x4e3640 / 0x4e3760 / 0x4e3860 / 0x4e3a30)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-218)
 - Kind: corruption (memory) / leak
 - Confidence: E (code); H (trigger)
 - What: These have no bounds:
@@ -2801,6 +2922,7 @@ Notes (checked, no bug):
 - Where: GameInfoSensor.cpp:58-64 CGameInfoTorpedo copy constructor (SH3 0x500cb0, used by Clone 0x501140); destructor 213-227 (0x5012a0); Init 41-55 (0x500c40)
 - Origin: original (unclear whether the in-game torpedoes are clones)
 - Category: B (crew torpedo reports)
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-219)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-219)
 - Kind: wrong behaviour
 - Confidence: H
@@ -2814,6 +2936,7 @@ Notes (checked, no bug):
 - Where: ConfigureMan.cpp:44-50 and 74-80 CCrewFigure::DrawRank (SH3 0x5004d0); ConfigureMan.cpp:111 InitRanks (0x500a50)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-220)
 - Kind: wrong behaviour / crash
 - Confidence: H
 - What: `if (rank == -1) return;` leaves after `cam.SetRenderTarget(m_rankTex, ...)` without `cam.ReleaseRenderTarget()`. `if (tex->width != 256 || tex->height != 128 && WriteMessage)` calls WriteMessage even when it is null, whenever the width is wrong. `u[rot % 4]` with a negative Rot from Ranks.ini reads before the array.
@@ -2839,6 +2962,7 @@ Notes (checked, no bug):
 - Where: WaterObject.cpp:459-467 / 517-576 CWaterObject::ComputeHorizon (SH3 0x502930); WaterObject.h:63-64
 - Origin: original (more likely with our Modernization FOV changes)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-222)
 - Kind: corruption / crash
 - Confidence: H
 - What: CLIP_EDGE does `m_horizon[m_horizonCount++]` up to twice per triangle for 5x5 quads x 2 triangles (up to 100 points). Only points off to the side or below the screen are dropped again. Entry 32 is m_horizonCount itself, followed by m_updateBump and then the next CGameSim member. After the first overflow the count holds float bits (~10^9), so the next store and RenderHorizon's loop run far outside the object.
@@ -2851,6 +2975,7 @@ Notes (checked, no bug):
 - Where: scene.cpp:957-963 / 1060-1064 CGameSim::DrawMuseum (SH3 0x4d90f0); SetupSky 1294-1371 (0x4d6dd0); SunHalo.cpp:111-115 CSunHalo::Update (0x503ce0), 69-77 Render (0x503940)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-223)
 - Kind: crash / UB
 - Confidence: H
 - What: These are used without checks:
@@ -2868,6 +2993,7 @@ Notes (checked, no bug):
 - Where: Env.cpp:115-123 CTerrainTypes::GetType (SH3 0x50b020); Env.cpp:214-220 constructor (0x50b2b0); TerUtils.cpp:206-225 LoadFilePart (0x506e40)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-224)
 - Kind: crash (out-of-bounds read)
 - Confidence: H
 - What: `m_map[col - row * w]` is used with no range check. m_map is whatever TerrainTypes.raw holds, and its size is never compared with TypeImageDimX * TypeImageDimY from Terrain.cfg. LoadFilePart does not check the result of fopen (fseek/fread on NULL) when GetFileSize succeeded.
@@ -2880,6 +3006,7 @@ Notes (checked, no bug):
 - Where: Terrain.cpp:678-681 CTerrainSector::PlaceMines (SH3 0x509db0); Terrain.cpp:712-715 PlaceNets (0x509fc0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-225)
 - Kind: crash
 - Confidence: H
 - What: `m_libObjects->FindByName("Dummy")->Clone()` / `FindByName("AntiSubNetDummy")->Clone()` are called with no check. "NavalMine" / "Col_AntiSubNet" are passed on unchecked to Place (proto->Clone()). PlaceMines/PlaceNets run for every sector built, even one with no mines.
@@ -2905,6 +3032,7 @@ Notes (checked, no bug):
 - Where: Terrain.cpp:416-438 CTerrain::PurgeForests (SH3 0x5090d0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-227)
 - Kind: leak (mild)
 - Confidence: E
 - What: After `m_forests.erase(i)` the loop's `i++` steps over the next element, which therefore escapes the hourly purge.
@@ -2917,6 +3045,7 @@ Notes (checked, no bug):
 - Where: scene.cpp:1420-1425 CGameSim::Action (SH3 0x4d7190)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-228)
 - Kind: crash (use-after-free)
 - Confidence: H (not traced into the unit code)
 - What: `for (o = m_814->sibling; o; o = next) { next = o->sibling; o->Action(step); }`. If an object's Action removes or deletes its own next sibling, `next` is dangling. m_814 is also 0 between the start of a scene load (Answer type 0 / sub 0) and LoadScene's `new CSiblingSwitch`.
@@ -2931,6 +3060,7 @@ Notes (checked, no bug):
 - Where: MissionEngine/MissionEngine.cpp:439, CMissionEngine::EvolveRandomGroup (MISSIONENGINE 0x10001a90, idiv at 0x10001b49)
 - Origin: original (verified in the GWX MissionEngine.dll: `idiv dword ptr [esi+0x7c]`, no test)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-01)
 - Kind: crash
 - Confidence: E (code path); the trigger is a data value
 - What: `long last = minutes / group->m_nSpawnInterval;` m_nSpawnInterval is `DelayMinInterv` from the mission file (RandomUnits.cpp:351, no clamp). DoInitialEvolve (MissionEngine.cpp:527) turns 0 into 1 only for groups that are already inside their entry/exit window at mission start.
@@ -2943,6 +3073,7 @@ Notes (checked, no bug):
 - Where: SimData/Units.cpp:676/687/710, CUnitGroup::ArrangeGroupUnits(CUnitNamesList&, CUnitNamesList&, int, int) (SIMDATA 0x10018ed0, idiv at 0x10018f50/0x10018fb0/0x1001907b); caller SimData/Mission.cpp:1129 CMission::CreateRndGroupInst (SIMDATA 0x1000a610); also Units.cpp:809 AutoArrangeGroupUnits (SIMDATA 0x100193a0)
 - Origin: original (unguarded `idiv` verified in the GWX SimData.dll)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-02)
 - Kind: crash
 - Confidence: E (code path); H for how often stock/mod data reaches it
 - What: column groups use `i % cols`; convoys compute `rows = convoy.size() / cols` and then `col = i / rows` for every non-leader convoy ship. CreateRndGroupInst passes `rg->m_nColumns` raw (only the 2-argument overload clamps cols >= 1). rows is 0 whenever the convoy list has fewer ships than columns.
@@ -2955,6 +3086,7 @@ Notes (checked, no bug):
 - Where: SimData/Mission.cpp:1110 CMission::CreateRndGroupInst (SIMDATA 0x1000a610); Mission/MissionGenerator.cpp:868 CMissionGenerator::PickTargetGroup (SH3 0x4bdc30); Mission/CampaignRadioMessages.cpp:537 CMisUnitsConfig::ReportRandomGroup (SH3 0x4c9280)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-03)
 - Kind: crash
 - Confidence: E
 - What: `rg->m_units[rg->m_nCommandEntry]` / `group->m_ppDefs[group->m_nLeaderDef]`; m_nCommandEntry comes from `CommandEntry` (RandomUnits.cpp:348, default 0) and is never compared with the number of [RndGroup n.RndUnit m] sections. TVector::operator[] is unchecked.
@@ -2967,6 +3099,7 @@ Notes (checked, no bug):
 - Where: SimData/Equipment.cpp:310, CAirGroup::Load (SIMDATA 0x10005c60)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-04)
 - Kind: crash
 - Confidence: E
 - What: the squadron loop reports a missing class (`WriteMessage("The air entry of class %s not found...")`) and keeps the squadron with `m_pPlatform == 0`, then `m_fMaxRadius = __max(m_fMaxRadius, m_squadrons[i]->m_pPlatform->m_fMaxRadius)` dereferences it.
@@ -2979,6 +3112,7 @@ Notes (checked, no bug):
 - Where: Mission/MisUnitsConfig.cpp:246-285, CMisUnitsConfig::RegisterUsedNames (SH3 0x4b95f0); Mission/MisUnitsConfig.cpp:615, RegisterNationNames (SH3 0x4b9970)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-05)
 - Kind: crash
 - Confidence: E
 - What: `plat = FindPlatform(unit); g_pSim->LoadUnit(unit->m_pszClass, plat->m_pszTexture, ...)` with no null test (units, group members, RndUnits with a Class); `country = FindCountryByName(def->m_pszCountry); country->FindClassRosterByType(...)` unchecked; and for every roster class `cls->m_pNames` is CClassRoster+0x1c = m_pPlatform (SRosterClass/SNameEntry views), which LinkClassesToPlatforms leaves 0 when the class has no platform (it only prints a message).
@@ -2991,6 +3125,7 @@ Notes (checked, no bug):
 - Where: SimData/Platforms.cpp:692 CPlatform::Load (SIMDATA 0x1000efb0) `HashName(m_szClassName)`; Platforms.cpp:791 CAir::Load (0x1000f6a0) `*s->m_szNodeName`, `*(long*)s->m_szLinkName`; Platforms.cpp:102/122 CPlatform::GetEquipment/GetSensor (0x1000d830/0x1000d8d0) `strncmp(e->m_szNodeName, ...)`; Sides.cpp:91 GetCountryDefSide (0x10004eb0) `HashCountryName(country)`; UnitsRoster.cpp:285/368 FindClassRosterByName/FindCountryByName (0x10011eb0/0x10012420) `HashName(name)`; UnitNames.cpp:85 sNameInfo ctor (0x1000baa0) `m_nClassHash = m_szName ? HashName(cls) : 0` (tests the wrong pointer)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-06)
 - Kind: crash
 - Confidence: E
 - What: every Load stores `StrDup(GetPrivateProfileStringPtr(sec, key, 0))`, i.e. 0 for a missing key, and these functions hash/compare/dereference the result without a test. GetCountryDefSide is called for RndUnits with `unit->m_szOrigin` (no default) from CMission::UpdateSides every in-game day.
@@ -3003,6 +3138,7 @@ Notes (checked, no bug):
 - Where: SimData/Mission.cpp:518-540 FIND_BY_NAME (FindTriggerByName 0x10007b80, FindObjectiveByName 0x10007c10, FindMapZoneByName 0x100079d0, FindEventByName 0x10007ca0 ...), Mission.cpp:469 FindGroupByName (0x100077e0); SimData/Units.cpp:448 CUnitGroup::UpdateUnitsReferences (0x100185d0) `strcmp(u->m_pszName, m_pszLeaderName)`; Mission/MisEvTrigObj.cpp:74/85/342 CheckNameTrigger/CheckGroupTrigger/UpdateNamedObjective (SH3 0x4b5580/0x4b55e0/0x4b5900)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-07)
 - Kind: crash
 - Confidence: E
 - What: the lookups test the searched name but compare it with `vec[i]->m_szName`, which is 0 for an object loaded without TrigName/ObjName/EventName/Name/GroupName; UpdateUnitsReferences compares with a missing CommandUnitName (0); the kill handlers `strcmp(ev->m_pszGroup, (char*)trig->m_nArg)` with a Trigger/Objective that has no ClassName/UnitName.
@@ -3015,6 +3151,7 @@ Notes (checked, no bug):
 - Where: SimData/SimData.cpp:92 FilterByDate (SIMDATA 0x10013a20, via CMission::FilterMissionByDates 0x10008280, called by gameinfo.cpp:2036/2047 and MissionGenerator.cpp:275); MissionEngine/MissionEngine.cpp:502-504 DoInitialEvolve (MISSIONENGINE 0x10001db0); Mission/MissionGenerator.cpp:805/827 PickTargetGroup (SH3 0x4bdc30); SimData/Units.cpp:387 CUnitGroup::Save (0x10018390); SimData/Mission.cpp:1332 SaveLayer case 4 (0x1000b000); Mission/MisNet.cpp:862/864 CMisUnitsConfig::InstantSave (SH3 0x4c78e0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-08)
 - Kind: crash
 - Confidence: E for the code; H for the run-time source
 - What: m_pLeader is 0 when CommandUnitName matches none of the group's units (UpdateUnitsReferences), and at run time after CMisUnitsConfig::RemoveUnitFromGroup (MisUnits.cpp:328, SH3 0x4ba340) removes the leader from a non-empty group (it also frees m_pszLeaderName through the m_pWaypoints alias). Only SpawnUnits/UpdateUnits/ReleaseDistantUnits/ReportContacts/UpdateAirStrikes test for it. No code in sh3.exe elects a new leader except the virtual SetGroupLeader (slot 9), whose callers (if any) are outside sh3.exe.
@@ -3027,6 +3164,7 @@ Notes (checked, no bug):
 - Where: SimData/Mission.cpp:1226 CMission::SaveDestroyedNames (SIMDATA 0x1000ac90) `info->m_pRoster->m_pCountry->m_szName`; filled by Mission.cpp:100 LoadDestroyedNames (0x100064c0) and Mission/MisUnits.cpp:558 CMisUnitsConfig::RegisterKill (SH3 0x4baf60); also SimData/UnitNames.cpp:305 FillFromMissionWithOrdnance (0x1000ccf0) `roster->m_szClassName`
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-09)
 - Kind: crash
 - Confidence: E (code); H for reachability of the save path (CMission::Save is reached through Serialize/SerializeLayer; no sh3.exe caller of CMission::Save was found, so in the game it matters for the mission editor and any tool/plugin that serialises the mission)
 - What: `FindUnitRoster(country, cls)` may return 0 (class/country not in the roster, e.g. a sunk unit whose class a mod removed, or a unit type that has no roster entry); AddUnit stores the 0 and the save path dereferences it.
@@ -3039,6 +3177,7 @@ Notes (checked, no bug):
 - Where: Mission/MisEvTrigObj.cpp:169-171, CMisUnitsConfig::DoUnitEntryEvent (SH3 0x4b5bb0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-10)
 - Kind: crash | hang
 - Confidence: H (which of the two happens depends on what the object destruction does synchronously)
 - What: `while (group->m_units.m_size) mgr->m_pRemover->RemoveUnit(group->m_units.m_data[0]);` calls vtable slot 11 = CMisUnitsConfig::ResetUnitObject (MisUnits.cpp:370), which does not remove the unit from the group. The loop only ends if destroying the 3D object synchronously runs ~CUnitInstance -> OnUnitRemoved -> RemoveUnitFromGroup; the last such call DeleteGroup()s the group, and the loop condition then reads the freed group. If a member has no 3D object (m_pObject == 0, e.g. its model failed to load) or the destruction is deferred, nothing changes and the loop never ends. The persistence test uses only the leader's m_bPersistent.
@@ -3051,6 +3190,7 @@ Notes (checked, no bug):
 - Where: MissionEngine/MissionEngine.cpp:211-295 EvolveUnit (MISSIONENGINE 0x10001460) and :303-346 EvolveRandomGroupInstance (0x10001810)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-11)
 - Kind: hang
 - Confidence: E (code); trigger is data
 - What: `while (dt > 0.0 && speed != 0.0f)`: reaching a waypoint subtracts `time = dist / speed`; with dist == 0 the time is 0, dt is unchanged and the next waypoint is `m_nJumpTo` (Loop, LoopProbability). A waypoint with `Loop=<its own index>` (or a Loop cycle whose waypoints are all at the same point) and a non-zero Speed therefore spins forever. A negative Speed has the same effect (time < 0 makes dt grow) on a looping route.
@@ -3063,6 +3203,7 @@ Notes (checked, no bug):
 - Where: SimData/MissionObjects.cpp:1346 CWaypointList::Load (SIMDATA 0x10004360); used at MissionEngine/MissionEngine.cpp:213/225 and :305/312; Mission/MissionGenerator.cpp:852/885 (SH3 0x4bdc30)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-12)
 - Kind: crash
 - Confidence: E
 - What: `m_nCurWaypoint = GetPrivateProfileInt(sec, "NextWP", 0)` without a bound; the engine only tests `m_nCurWaypoint >= size`, so a negative value reads `m_waypoints[-1]`. (Values >= size are handled: the unit sails on its heading.)
@@ -3075,6 +3216,7 @@ Notes (checked, no bug):
 - Where: Mission/MisUnitsConfig.cpp:144-148, CMisUnitsConfig::GetUnitTexture (SH3 0x4b9260; signed `cmp edi,[eax+0x38]; jge` at 0x4b95c7 verified)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-13)
 - Kind: crash | wrong behaviour
 - Confidence: H (needs a merchant model with a `cfg#K...` node and CargoExt < 0, which is the default of CUnit/CRandomUnit)
 - What: `int flotilla = unit->m_n64; if (flotilla < sd->m_nFlotillas) { f = sd->m_ppFlotillas[flotilla]; ... f->m_nIndex ... f->m_pszTexture }`. The view names are misleading: m_n64 is CargoExt and the list is CSimData::m_cargo (CEquipment entries of Data\Sea\CargoDef.cfg). Only the upper bound is tested; CargoExt defaults to -1 (Units.cpp:24, RandomUnits.cpp:22).
@@ -3087,6 +3229,7 @@ Notes (checked, no bug):
 - Where: Mission/MisUnitsDestroyed.cpp:14/62, CDestroyedUnits::Add (SH3 0x4c8200 / 0x4c83b0) `m_nTonnage[category]`, `m_nUnits[category]` with category = unit->m_nSide (MisUnits.cpp:572/578); Mission/MisFight.cpp (UpdateAirStrikes, SH3 0x4bf4d0) `nearestSub[u->m_nSide]`, `sideCount[u->m_nSide]`, `sideShare[base->m_nSide]`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-14)
 - Kind: corruption (memory)
 - Confidence: E (code); H (needs a Side value other than 0/1/2 in mission/DefSide data)
 - What: Side is read from mission files (`Side=`) and Data\Roster\DefSide.cfg without a range check; CDestroyedUnits is 0x20 bytes with m_nUnits[3] last, so side 3 increments the next object's vftable pointer (m_destroyed is followed by m_playerDestroyed[0] in CMisUnitsConfig); the air-strike arrays are on the stack.
@@ -3099,6 +3242,7 @@ Notes (checked, no bug):
 - Where: Mission/MisFight.cpp (UpdateAirStrikes, SH3 0x4bf4d0) `((CLand*)plat)->GetAirGroup(...)`; MisFight.cpp CreateAirStrike (SH3 0x4bee70); Mission/MissionGenerator.cpp:814-817 PickTargetGroup (SH3 0x4bdc30)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-15)
 - Kind: crash
 - Confidence: E
 - What: `CPlatform* plat = FindPlatform(base);` is used without a test (GetAirGroup reads plat->m_airGroups).
@@ -3111,6 +3255,7 @@ Notes (checked, no bug):
 - Where: Mission/MissionGenerator.cpp:541-543/550 AddPlayerSubs (SH3 0x4bd4c0); :430-431/451-452 AddEscorts (SH3 0x4bcd60); :184-190 IsDefAvailable (SH3 0x4bc730)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-16)
 - Kind: crash
 - Confidence: E
 - What: `roster = FindUnitRoster(m_szCountry, m_szSubClass); ... roster->m_pCountry->m_szName` (AddPlayerSubs); `GetNextAvailableName(FindUnitRoster(unit), date)` dereferences a null roster (AddEscorts, UsedNames.cpp:257); IsDefAvailable dereferences `FindUnitRoster(...)` and `FindCountryByName(...)` results.
@@ -3149,6 +3294,7 @@ Notes (checked, no bug):
 - Where: SimData/MissionObjects.cpp:229-230, CObjTonnage::Save (SIMDATA 0x10001610) (the "(sic)" comment is ours); also CTrigTonnage copy ctor MissionObjects.cpp:972 (0x10003160)
 - Origin: original
 - Category: B
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-19)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-19)
 - Kind: corruption (data) | wrong behaviour
 - Confidence: E for the code; H for the effect in game (no sh3.exe caller of CMission::Save/Serialize other than the quick-mission generator was found; the generator writes fresh objectives, where m_nCurTonnage is 0 and nothing is written)
@@ -3162,6 +3308,7 @@ Notes (checked, no bug):
 - Where: Mission/MisEvTrigObj.cpp:259-265, CMisUnitsConfig::UpdateEventTriggers (SH3 0x4b5f50); SimData/MissionObjects.cpp:1436-1441 CEvent::Load (SIMDATA 0x100048d0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-20)
 - Kind: leak
 - Confidence: E
 - What: the names are re-resolved whenever `m_triggerNames.size != m_triggers.size`, appending every found trigger again; with one misspelled/missing name the sizes never match, so each 91 s step pushes all found triggers once more (and runs FindTriggerByName over the whole list). TriggersNo is unbounded; missing Trigger<n> keys push null names. (Also: an event whose only trigger name is wrong fires as soon as its other triggers are set, and one with no resolvable trigger fires at once.)
@@ -3187,6 +3334,7 @@ Notes (checked, no bug):
 - Where: Mission/MisUnits.cpp:128-129, CMisUnitsConfig::Reset (SH3 0x4b9a70); also called by ~CMisUnitsConfig (MisUnits.cpp:479)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-22)
 - Kind: corruption (memory) / crash
 - Confidence: H (needs two Resets without an Init in between)
 - What: `if (m_pRadio) delete m_pRadio;` with no `m_pRadio = 0`. Init (MisUnits.cpp:536) replaces it, but if a mission load stops between Reset and Init (game/scene.cpp:664-679, or a future early return) the destructor's Reset deletes it again; ApplyLogicUpdate would use the dangling pointer.
@@ -3199,6 +3347,7 @@ Notes (checked, no bug):
 - Where: Mission/MissionGenerator.cpp:754-755, CMissionGenerator::Generate (SH3 0x4be820)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-23)
 - Kind: leak
 - Confidence: E
 - What: `if (!target) { m_nMissionType = savedType; return false; }` returns without deleting `mission` (three campaign layers: thousands of units, groups, waypoints) or `engine`. Every CUnit/CUnitGroup/CTrigger/... registered an ID with SimData's ID manager (CMissObjID ctor, SimData.cpp:322; the manager is created with 0x8000 IDs, SimData.cpp:337) which is released only by ~CMissObjID.
@@ -3211,6 +3360,7 @@ Notes (checked, no bug):
 - Where: SimData/Platforms.cpp:839-904 CPlatformsLibrary::LoadPlatforms (SIMDATA 0x1000f830); SimData/UnitsRoster.cpp:612-636 CCountry::LoadRoster (0x10012ef0)
 - Origin: original (the comment at Platforms.cpp:828 notes it)
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-24)
 - Kind: crash | leak
 - Confidence: E
 - What: LoadPlatforms: `if (h == -1) _findclose(h);` then falls into the do/while with `fd` uninitialised (attrib/name are stack garbage, then strcat into 256-byte buffers) and `_findnext(-1)`. Both functions never `_findclose(h)` on the normal path.
@@ -3223,6 +3373,7 @@ Notes (checked, no bug):
 - Where: SimData/UnitsRoster.cpp:606-624 LoadRoster and :642-661 CCountry::Load (256-byte `strcpy/strcat` of the country folder and file names); SimData/Platforms.cpp:833-851 LoadPlatforms (256: dir + name + "\\" + name + ".cfg"), Platforms.cpp:717/734 (256: m_szFile + ".eqp/.sns"); Mission/PlatformsInfo.cpp:13-14 SPlatformInfo ctor (SH3 0x4b5200, 256: `%s_shp.tga`); SimData/UnitNames.cpp:244 GetUnitAvailableName (static 512: DisplayName + "#n")
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-25)
 - Kind: crash (stack/static overflow)
 - Confidence: H (needs folder names of ~115+ characters or a DisplayName of ~500+ characters)
 - What: strcpy/strcat/sprintf without length checks on names that come from the file system or roster cfg values (a cfg line may be up to 0x2b0a characters).
@@ -3235,6 +3386,7 @@ Notes (checked, no bug):
 - Where: Mission/MisNet.cpp:522 CUnitsReportTimeISMsg::OnReceive (SH3 0x4c5ae0), :540 CEventsStateISMsg::OnReceive (0x4c5b50), :549 C3DUnitsDataMsg::OnReceive (0x4c5b80), :445/487 CMissLogicSaveMsg::OnReceive/OnSend (0x4c57e0/0x4c5970); :962 HandleMessage case 0x74 (0x4c7530)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-26)
 - Kind: crash
 - Confidence: H (depends on whether an instant-save stream can reference an object that no longer exists / was not recreated)
 - What: `FindSimObject(id)` / `FindObject(id)` results are used without the null test the other HandleMessage cases have. Case 0x74 (detach from group) passes `unit->m_pGroup` without testing it; RemoveUnitFromGroup then dereferences the null group (`group->m_pLeader`).
@@ -3247,6 +3399,7 @@ Notes (checked, no bug):
 - Where: Mission/UnitUtils.cpp:358, ShowGameMessage (SH3 0x4b8490)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-27)
 - Kind: crash
 - Confidence: E (code); trigger is localisation data
 - What: `sprintf(text, GetMenuString(id));` the string from the menu text file is the format; a '%' in a translation (e.g. "100%") reads non-existent arguments; there is no length bound for the 512-byte buffer. GetMessageBox() (s_pSH3Commands may be 0) is dereferenced unchecked.
@@ -3272,6 +3425,7 @@ Notes (checked, no bug):
 - Where: SimData/SimData.cpp:229-278 AddMinutesToDateAndTime / MinutesBetweenDates / SubstractMinutesFromDateAndTime (SIMDATA 0x10013d80/0x10013e90/0x10014000); MissionEngine/MissionEngine.cpp:126 AdvanceTime (0x10001240)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-29)
 - Kind: wrong behaviour (garbage values)
 - Confidence: E (code); trigger is data
 - What: SystemTimeToFileTime's result is not tested; for an invalid SYSTEMTIME (month 0/13, day 0/32, year < 1601, e.g. `Month=0` or `GameEntryDate=0` in a mission) it fails and leaves `ft` uninitialised, and the stack garbage is turned back into a date.
@@ -3284,6 +3438,7 @@ Notes (checked, no bug):
 - Where: SimData/UnitNames.cpp:211-221 CUnitNamesMap::RemoveUnit (SIMDATA 0x1000c7d0), :201-208 IsUnitInList (0x1000c780)
 - Origin: original
 - Category: B
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-30)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-30)
 - Kind: wrong behaviour
 - Confidence: E
@@ -3310,6 +3465,7 @@ Notes (checked, no bug):
 - Where: Mission/MisFight.cpp (UpdateAirStrikes, SH3 0x4bf4d0) `(&g_AirStrike.m_fPoorAirbase)[base->m_nCrewRating]`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-32)
 - Kind: wrong behaviour (out-of-bounds read)
 - Confidence: E (code); trigger is data
 - What: the 5 modifiers Poor..Elite are indexed by CrewRating from the mission file (no clamp; Units.cpp:206).
@@ -3322,6 +3478,7 @@ Notes (checked, no bug):
 - Where: Mission/MisFight.cpp (CreateAirStrike, SH3 0x4bee70) `offX = offX / dist * 41000.0`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-33)
 - Kind: wrong behaviour (NaN)
 - Confidence: H (needs an enemy base exactly at the target position, or a client receiving equal from/to)
 - What: no test for dist == 0.
@@ -3334,6 +3491,7 @@ Notes (checked, no bug):
 - Where: Mission/SM_Mission.cpp:62-64, FindContactInSector (SH3 0x4c9c60) called by the state-machine action "IsContactTarget" (0x4c9e90)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-34)
 - Kind: crash
 - Confidence: H (needs an AI script running IsContactTarget while g_pOwnContact is 0)
 - What: `int enemy = own->m_side == 1 ? ...` with `own = g_pOwnContact` before `if (!g_pContactsMgr) return false;`; nothing tests own.
@@ -3346,6 +3504,7 @@ Notes (checked, no bug):
 - Where: Mission/Logging.cpp:90 CLogbook::Load (SH3 0x4b7a80), :128 CLogbook::Save (0x4b7ca0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-35)
 - Kind: hang (apparent)
 - Confidence: H
 - What: `MessageBox(0, "Don't know how to load this log entry!!", ...)` once per bad entry, from the full-screen D3D game.
@@ -3358,6 +3517,7 @@ Notes (checked, no bug):
 - Where: SimData/Sides.cpp:166-172, CDefaultSideList::Load (SIMDATA 0x10005130)
 - Origin: original (the "(sic)" comment is ours)
 - Category: A (no effect today)
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-36)
 - Kind: wrong behaviour (latent)
 - Confidence: E
 - What: the second block tests the start date but pushes `e->m_nEndDate`. SideChangedDate is consulted only by UpdateSides(date, false); all callers (MissionEngine.cpp:562/577) pass force = true, so it has no effect in 1.4b.
@@ -3370,6 +3530,7 @@ Notes (checked, no bug):
 - Where: SimData/Mission.cpp:732 CMission::CMission(CMission*) (SIMDATA 0x10008730); MissionObjects.cpp:1398-1410 CEvent::CEvent(CEvent*) (0x100046a0); MissionObjects.cpp:920 CTrigObjective(CTrigObjective*) (0x10002fb0); Platforms.cpp:206-215 CSea::Save / CLand::Save (0x1000dc50); MissionObjects.cpp:763-781 CWaypointList::DeleteWaypoint (0x10002ab0), :1361 AddWaypoint (0x10004490)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-37)
 - Kind: corruption (memory) | leak | wrong behaviour
 - Confidence: E (code); reachability: exported for the mission editor, no sh3.exe caller found
 - What: the CMission copy constructor does not call Clear(): m_n08 (MissionDataType) stays uninitialised and m_editorParams is not copied; an objective/trigger/event of an unlisted type id pushes a null pointer. CEvent's copy writes `m_triggers[j] = ...` into the empty vector without push_back (overflows the 64-slot buffer for > 64, size stays 0). CTrigObjective's copy drops m_nObjState (uninitialised). CSea/CLand::Save loop over m_loadouts.size() but index m_airGroups (out of bounds when there are more loadouts than air groups). DeleteWaypoint erases without deleting the CWaypoint (leak) and leaves m_nCurWaypoint possibly past the end; AddWaypoint does not reject a negative index (insert(-1) memmoves before the buffer).
@@ -3395,6 +3556,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:724-731, SME::CStateMachineClass::Load (STATEMACHINE 0x10002030)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-39)
 - Kind: crash
 - Confidence: E
 - What: `s->Read(&n, 4); s->ReadString(name, 260); m_states[n]->SetName(name);` has no check on `n`.
@@ -3413,6 +3575,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:1040-1057, SME::CStateMachineClass::AddAction (STATEMACHINE 0x10004250); also SetTransitionTarget :667 (0x10001fb0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-40)
 - Kind: crash / corruption (memory)
 - Confidence: E
 - What: `if (state >= (int)m_states.size()) return false;` has no `state < 0` test, and
@@ -3432,6 +3595,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:67-94, CMemInStream::ReadString (STATEMACHINE 0x10001060); callers in Load :708-745 (`char name[260], args[260]` on the stack)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-41)
 - Kind: corruption (memory: stack) / crash
 - Confidence: E
 - What: the loop is `for (n = 0; n <= max; n++) dst[n] = *m_pCur...`, so a string of 261 or more
@@ -3453,6 +3617,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:538-575, SME::CArgsParser::Assign (STATEMACHINE 0x10001450)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-42)
 - Kind: crash / corruption (memory)
 - Confidence: E
 - What: (a) `m_apParams[m_nParams++] = p;` has no `m_nParams < 40` test. The 41st word is written
@@ -3474,6 +3639,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/StateMachineWrapper.cpp:369-375, CReloadCmd::Execute (STATEMACHINECTL 0x10004d90)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-43)
 - Kind: crash (use after free)
 - Confidence: E
 - What: `name = found->m_pClass->GetName()` points into the class's heap name (CGraphElem::m_pName).
@@ -3495,6 +3661,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/SMActionInst.cpp:144, SMActionInst::PlayAnim (STATEMACHINECTL 0x10002ee0); SMActionInst.cpp:39, CQueuedAnim::CQueuedAnim (0x10002cf0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-44)
 - Kind: corruption (memory) / crash
 - Confidence: E (path); H (needs a name of 64 or more characters in a graph)
 - What: `strcpy(wrapper->m_szState, name);`. `name` is the PlayAnim/PlayAnimIntr argument string taken
@@ -3516,6 +3683,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/FakeActionCtl.cpp:164-179, FakeActionCtl::Action (STATEMACHINECTL 0x100021a0); SME::CAction::RegisterAction StateMachine.cpp:278-281 (0x10004680) deletes the refused action
 - Origin: original (noted only in the source comment at FakeActionCtl.cpp:153-156, not in any doc)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-45)
 - Kind: corruption (memory: write to freed heap)
 - Confidence: E (path); H (reach: depends on data using FakeActionCtl)
 - What: `action = new CFakeAction; actions[name] = action; ok = RegisterAction(name, action, 0);`.
@@ -3535,6 +3703,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:858-878, SME::CStateMachineClass::Process (STATEMACHINE 0x10002d40); reached via SMActionInst::WaitForAnim -> PlayAnim -> AddTransition, SMActionInst.cpp:114 and :147-151 (0x10002ea0 / 0x10002ee0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-46)
 - Kind: crash (use after free) / wrong behaviour
 - Confidence: H
 - What: Process loops `for (it = state->m_transitions.begin(); ...)`, sets `m_pNext` and calls the
@@ -3558,6 +3727,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:820-826, SME::CStateMachineClass::~CStateMachineClass (STATEMACHINE 0x10002520); used by CStateMachine::Update :491-496 (0x100013c0), GetClass :462 (0x10001370)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-47)
 - Kind: crash (use after free)
 - Confidence: H
 - What: CreateInstance hands every instance `m_ppHandle` (one `new CStateMachineClass*` cell). The class
@@ -3578,6 +3748,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/StateMachineCtl.cpp:96-106, StateMachineCtl::Action (STATEMACHINECTL 0x10002510); StateMachineWrapper.cpp:250-264 / 287-306 (0x10004410 / 0x100044d0)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-48)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-48)
 - Kind: wrong behaviour
 - Confidence: E (code path); H (whether graphs are ever loaded after the characters)
@@ -3599,6 +3770,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/StateMachineCtl.cpp:49-68, ::SayNumber (STATEMACHINECTL 0x10002360); reached from SMActionInst::SayNumber (slot 18, 0x100031d0), called by sh3.exe Menu/SoundSM.cpp:300 (PlayNumber, prefix = the graph's 2nd argument)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-49)
 - Kind: corruption (memory: stack)
 - Confidence: E (path); H (needs a prefix of 59 or more characters)
 - What: `strncpy(name, prefix, 0x40); len = strlen(name);`. A prefix of 64 or more characters leaves
@@ -3615,6 +3787,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/FakeActionCtl.cpp:31-35, CFakeCond::IsActive (inlined in CFakeAction::Execute, STATEMACHINECTL 0x100010a0); StateMachineWrapper.cpp:268, StateMachineWrapper::Action (0x10004410)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-50)
 - Kind: crash
 - Confidence: H
 - What: `sInput::Input->keys[m_nKey]` / `prevKeys[m_nKey]` (float[256] each, Kernel.h:1941-1942) are
@@ -3631,6 +3804,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:968-981, SME::CStateMachineClass::AddStates (STATEMACHINE 0x10003ca0); from Load TAG_STATES :732-737
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-51)
 - Kind: crash
 - Confidence: E (path); H (needs a bad file)
 - What: `m_states.reserve(m_states.size() + count); for (...) new CState;` with `count` taken from the
@@ -3647,6 +3821,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/SMActionInst.cpp:173-178, SMActionInst::PlayAnimIntr (STATEMACHINECTL 0x10003020)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-52)
 - Kind: crash (use after free) / leak
 - Confidence: H (latent: no current caller creates a non-interruptible entry)
 - What: `while (m_pQueue) { if (head->m_bInterruptible) delete m_pQueue; else m_pQueue = m_pQueue->next; }`.
@@ -3668,6 +3843,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/AnimActions.cpp:211 (registration, 0x10003b00); SMActionInst.cpp:312-323, SMActionInst::WaitUntilElapsed (0x100033e0)
 - Origin: original
 - Category: B
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-53)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-53)
 - Kind: wrong behaviour
 - Confidence: E
@@ -3688,6 +3864,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:592-595, SME::CArgsParser::IsString (STATEMACHINE 0x10001520)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-54)
 - Kind: crash
 - Confidence: E (code); H (no caller found in the reconstructed sources: latent export)
 - What: `return s ? !strcmp(GetStringParam(index), s) : false;`. GetStringParam returns NULL for an
@@ -3701,6 +3878,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:629-644, SME::CActionRegister::~CActionRegister (STATEMACHINE 0x10001f00); RegisterAction :277-282 (0x10004680)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-55)
 - Kind: wrong behaviour
 - Confidence: H (needs a plugin to be unloaded and reloaded in one process)
 - What: the scope destructor deletes its actions and sets the vector entries to NULL, but unlike
@@ -3720,6 +3898,7 @@ Notes (checked, no bug):
 - Where: StateMachine/StateMachine.cpp:617-626, SME::CActionsCleanup::~CActionsCleanup (STATEMACHINE 0x10001eb0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-56)
 - Kind: crash (at exit)
 - Confidence: H
 - What: every entry that is still registered is deleted through its vtable. Actions registered with
@@ -3737,6 +3916,7 @@ Notes (checked, no bug):
 - Where: MisContacts.cpp:390-395, CContactsManager::UpdateContact (SH3 0x4b3710)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-57)
 - Kind: crash
 - Confidence: H (the code path is E; it depends on a leaderless group existing when its first member is detected)
 - What: for a unit in a group (`m_kind == CONTACT_SENSOR`, really "unit has m_pGroup") without a group contact,
@@ -3758,6 +3938,7 @@ Notes (checked, no bug):
   Selection_OnContactRemoved (0x4b8650), which is in neither slice
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-58)
 - Kind: crash / corruption (use after free)
 - Confidence: H (the path is E; occurrence depends on timing)
 - What: `g_pHighlighted` is a raw `sUnitContact*`. It is set by FindContactInView (called only while the periscope
@@ -3784,6 +3965,7 @@ Notes (checked, no bug):
   515-539 Action; consumer sh3commands/InOutCmd/MisCmd.cpp:99-111 CheckClosestContacts (0x5139f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-59)
 - Kind: crash (use after free)
 - Confidence: H
 - What: UpdateClosest stores raw contact pointers in `m_pClosest[cls]`, and only ClearClosest (called after a
@@ -3803,6 +3985,7 @@ Notes (checked, no bug):
   `SSubControls::m_nSpeedCmd`); also read by Menu/RadioReports.cpp:633 FormatContactReport (0x491d00)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-60)
 - Kind: crash (use after free)
 - Confidence: H (config dependent)
 - What: Execute stores a contact in the slot and then calls `FindContact(t->m_pUnit)` through it every frame.
@@ -3877,6 +4060,7 @@ Notes (checked, no bug):
 - Where: MisTargeting.cpp:440-443 CSubTargeting::Init (0x4b4200) and 850-855 CSubTargeting::Update (0x4b4fc0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-64)
 - Kind: crash
 - Confidence: H
 - What: `SContactHolder* oh = obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0); if (!oh->m_pTarget) ...`, and
@@ -3895,6 +4079,7 @@ Notes (checked, no bug):
   4490 SelectAttackTarget (`g_pSubWeapon->m_pTDC`, `->m_pCtl`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-65)
 - Kind: crash
 - Confidence: H
 - What: Init returns before `new CTDC` / `new CMisSelection` / `new CGunTargeting` if the scene has no 0x2e7a6593
@@ -3912,6 +4097,7 @@ Notes (checked, no bug):
   (0x4c2a30), 1704 SelectTargetInSights (0x4c2ab0), SelectAttackTarget (0x4c4490, end of the file)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-66)
 - Kind: crash
 - Confidence: E (the code) / H (that `SH3Commands::s_pSH3Commands` can be null at that point)
 - What: `SGameView* v = SH3Commands::s_pSH3Commands ? ...->m_pView : 0; if (unit->m_2c == v->m_pPlayer)`.
@@ -3927,6 +4113,7 @@ Notes (checked, no bug):
   MisContacts.cpp:753 UpdateClosest (0x4b2f80)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-67)
 - Kind: crash
 - Confidence: H
 - What: the own contact is created only in CSubTargeting::Update → UpdatePlayerContact. PageGame.cpp:271-275 runs
@@ -3947,6 +4134,7 @@ Notes (checked, no bug):
   m_pObject`, `obj->m_pGeom`), CrewAI.cpp:997 TrackTargets
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-68)
 - Kind: crash (dangling pointer, also on save)
 - Confidence: H (it depends on the deletion paths in MisUnits.cpp / MisNet.cpp / MisEvTrigObj.cpp, the other slice)
 - What: `m_pUnit` (a CUnit, CUnitGroup or CRandomUnitGroupInst) and `m_pSubObj` (a controller inside the unit's
@@ -3968,6 +4156,7 @@ Notes (checked, no bug):
 - Where: MisContacts.cpp:948-954 sUnitContact::Serialize (0x4b3c10), NetStream.h:185-194 ReadStr
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-69)
 - Kind: crash / corruption (load of a damaged save or a broken network stream)
 - Confidence: H
 - What: `char name[256]; ar->ReadStr(name); m_pInfo = name[0] ? Find(name) : 0;`. ReadStr returns false without
@@ -4002,6 +4191,7 @@ Notes (checked, no bug):
 - Where: MisContacts.cpp:632-643 CContactsManager::HandleMessage (0x4b2be0), 616-629 InstantSave (0x4b2b50)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-71)
 - Kind: leak / wrong behaviour
 - Confidence: H (unclear whether InstantSave also serves multiplayer joins)
 - What: `if (c->m_bLocal) { g_pOwnContact = c; return true; }`. An existing own contact (created by an
@@ -4054,6 +4244,7 @@ Notes (checked, no bug):
   MisContacts.cpp:255-271 and 319-321, 375-382 (comments, `visual`); docs/mechanics/contacts-targeting.md:36-40
 - Origin: ours (reconstruction)
 - Category: A
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-74)
 - Kind: wrong behaviour (documentation and names only)
 - Confidence: E
 - What:
@@ -4097,6 +4288,7 @@ Notes (checked, no bug):
   593-599 SelectSalvo (0x4b7380)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-76)
 - Kind: crash / wrong behaviour
 - Confidence: H (needs a salvo mask with no bit inside the boat's tube count)
 - What: SetTubeMask can clear every bit below `m_nTubes` (a salvo mask from SetTubeData whose bits are all at or
@@ -4116,6 +4308,7 @@ Notes (checked, no bug):
   NaN → the attack is allowed; `m_pCompartments[i].m_pNode` and `m_ppFlooding[i]` unchecked)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mis-77)
 - Kind: crash
 - Confidence: H
 - What/trigger: each needs a player boat whose 3D/sim tree lacks an expected node (bad mod data), and each gives a
@@ -4131,6 +4324,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Replay.cpp:970-996, CPageRecord::Parse (MULTIPLAYER 0x1000bf70). Caller: Multiplayer/PageNetSession.cpp:578-587, CPageNetSession::PollConnecting (0x1000d8f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-01)
 - Kind: corruption (memory)
 - Confidence: E
 - What: `strcpy(m_sz173 /*char[0x10]*/, p); strcpy(m_sz133 /*char[0x40]*/, q);`. p and q are the `$...$` fields of m_szDesc (0x80 bytes). m_szDesc comes from every LAN host's session description (`strcpy(r->m_szDesc, ls->m_szDesc)`). A 0x70-character host field runs past the end of the 0x1a8-byte heap record. The `buf[0x400]` copy itself is safe.
@@ -4143,6 +4337,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageNetSession.cpp:559-580, CPageNetSession::PollConnecting (0x1000d8f0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-02)
 - Kind: corruption (memory)
 - Confidence: E for the code, H for the trigger
 - What: `strcpy(r->m_szName /*0x21*/, ls->m_szName /*0x31*/)` overwrites the first 0x10 bytes of the m_szDesc that was just copied, and Parse then works on the broken string. Separately, `CPageRecord *list[0x1000]` on the stack is filled with `n = l->GetSessionCount()` entries without a bound, and the m_Sessions[0x1000] member later gets the same count.
@@ -4155,6 +4350,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Replay.cpp:756-762, CReplayWriter::Save (0x1000b980); 698-708 SaveAs (0x1000b880). Caller: Multiplayer/PageModes.cpp:492-531, CPageModeC::Load (0x1000fc40) = the in-mission save (Command 0x12f, SH3/Pages/PageSaveInGame.cpp:324/366)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-03)
 - Kind: corruption (save)
 - Confidence: E (the path; it needs an earlier failure that closed writer C, see MP-05)
 - What: SaveAs does `fopen(name, "wb")` (which truncates the target), then `Save(f)`: `if (!m_pFile) return true;`. Once writer C is closed (Open failed, or the "ab" reopen failed), every in-mission save does the following:
@@ -4170,6 +4366,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Replay.cpp:698-708 SaveAs (0x1000b880), 866-881 CReplayConverter::ConvertFile (0x1000bd10); Multiplayer/PageModes.cpp:492-520 CPageModeC::Load (0x1000fc40); Multiplayer/Pages.cpp:139-170 CPageBase::StartGame (0x1000c2a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-04)
 - Kind: corruption (save)
 - Confidence: E
 - What:
@@ -4185,6 +4382,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageModes.cpp:504-523 CPageModeC::Load (0x1000fc40); 426-460 CPageModeC::Save (0x1000fad0); Multiplayer/Replay.cpp:799-817 CReplayWriter::Open (0x1000bb20)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-05)
 - Kind: corruption (save)
 - Confidence: E
 - What:
@@ -4201,6 +4399,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageModes.cpp:336-384, CPageModeB::Run (0x1000f610). Caller: SH3/Pages/PageGame.cpp:572-574 (`session->GetState()->Command(0xcb, 0)`, result ignored)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-06)
 - Kind: wrong behaviour / corruption (game state)
 - Confidence: E for the path, H for how often
 - What: three early exits return false while master mode 3 and page B state 2 are still set (SetMode(0) comes later, or is never reached):
@@ -4221,6 +4420,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageModes.cpp:449-452 CPageModeC::Save (0x1000fad0), 370-375 CPageModeB::Run (0x1000f610); Multiplayer/PageNetSession.cpp:531-538 StartRecording (0x1000d810); Multiplayer/Replay.cpp:270-283 CReplayMux::Write (0x1000adb0)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-07)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-07)
 - Kind: wrong behaviour
 - Confidence: E
@@ -4239,6 +4439,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Pages.h:527-537, CPageModeA::Abort (inline in OnMessage 0x1000f120 and in ~CPageModeA 0x1000f170). Compare CPageModeB::Abort / CPageModeC::Abort (Pages.h:553-593), which call Reset()
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-08)
 - Kind: leak / wrong behaviour
 - Confidence: E for the code, H for the effect
 - What: in state 1, Abort only does `SetC(0)`. The messenger keeps CReplayMux as its transport, with the reader (open on `<name>.rep`) as source A. The reader, the recorder and the file handle stay alive until the next game mode replaces them.
@@ -4251,6 +4452,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Replay.cpp:241-276, CReplayMux::Write (0x1000adb0). Callers: CReplayMux::Read (0x1000ac90, every incoming chunk, also from the save reader) and Post (0x1000ac60)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-09)
 - Kind: hang / corruption (memory)
 - Confidence: E
 - What:
@@ -4265,6 +4467,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageModes.cpp:250-272 CPageModeB::Sync (0x1000f230); Multiplayer/Replay.cpp:517-542 CReplayReader::GetChunk (0x1000b2d0), 399-409 GetChunkTime (0x1000b0f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-10)
 - Kind: hang
 - Confidence: E
 - What: Sync loops `while (r->GetChunkTime(&a, &b))` and sets the reader's offset to `a` (the chunk's time). It relies on the messenger's Update consuming that chunk through GetChunk's test `m_fStart <= m_fOffset`. With a NaN time stamp the test is false, the chunk is never consumed, and GetChunkTime keeps returning true.
@@ -4277,6 +4480,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Replay.cpp:399-409, CReplayReader::GetChunkTime (0x1000b0f0)
 - Origin: original
 - Category: A
+- Cause review: not a bug; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-11)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `*a = m_fStart; *b = m_fStart;`. The second output is very likely meant to be m_fEnd (the recorded time). Sync uses `b` for SetTime. In mode 0/3 the time and the offset of the single-player writers are always equal (both advance by dt and are set together), so nothing changes today. With MP recordings (Master::Action sets the writers' time to the session clock) they differ.
@@ -4289,6 +4493,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageModes.cpp:174-196, CPageModeA::Load (0x1000ee60)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-12)
 - Kind: corruption (memory)
 - Confidence: H (depends on how the caller uses SLoadInfo::m_nPlayers)
 - What: `n` comes straight from the file (in addition to the KNOWN unchecked fopen). A negative n skips the loop and is stored as `info->m_nPlayers = n`. A large n copies `.p%d` files until one is missing. The caller (SH3/Pages/PageReplay.cpp) gets a count that is outside 1..8.
@@ -4301,6 +4506,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageModes.cpp:503-523, CPageModeC::Load (0x1000fc40)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-13)
 - Kind: corruption (save)
 - Confidence: H
 - What: after writer C has been switched to `<name>.isf`, the loop calls `msg->vf05()` (CMessenger::Update) once per world. Update sends every due message, not only the InstantSave messages: repeating 0x400 messages, sim traffic, and messages delivered by handlers that post more. Those chunks are written into the `.isf`. They never reach save.tmp, so the log that later saves copy to `.sav` has a hole at every save point.
@@ -4313,6 +4519,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Master.cpp:447-457 StopThread (0x10008130), 424-432 ThreadProc (0x10008090), 688-704 ~Master (0x100085f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-14)
 - Kind: crash
 - Confidence: H
 - What:
@@ -4329,6 +4536,7 @@ Notes (checked, no bug):
 - Where: MessageNet/IDManager.cpp, CIDManager::FindObject (MESSAGENET 0x10001ea0); also GetNumIDs (0x10001f80) and GetMaxID (0x10001ee0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-15)
 - Kind: crash
 - Confidence: E
 - What: `if (id.IsNil()) return 0; return (*m_tables[id.machine])[id.id].obj;`. There is no `machine < m_tables.size()` and no `id < table size` check (GetNextID has both). CMessenger::Update calls it with ids read from packets: addressing kind 4/8/0xC, `in.Serialize(id.id)`, world byte. The pages' and plugins' FindObject calls pass stored ids. GetNumIDs and GetMaxID with world 0xFF use m_crtWorld, which is 0xFF before SetCrtWorld or after an invalid one, so they read `m_worlds[255]` / `m_tables[255]`.
@@ -4341,6 +4549,7 @@ Notes (checked, no bug):
 - Where: MessageNet/IDManager.cpp, CIDManager::ReleaseID (0x10001df0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-16)
 - Kind: corruption (memory / object table)
 - Confidence: H (occurrence depends on callers releasing twice or keeping stale ids)
 - What: only nil and an "empty world" are tested. A second release of the same id appends the slot to the free list again, which makes a cycle, and `count--` underflows. A stale id from before a ResetWorld, released after new objects registered (empty == false again), frees a slot that now belongs to another object. RegisterObject then gives one id to two objects, and messages addressed to one are delivered to the other.
@@ -4353,6 +4562,7 @@ Notes (checked, no bug):
 - Where: MessageNet/Message.cpp:507-518, CMessenger::Send (0x10003770)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-17)
 - Kind: crash
 - Confidence: H
 - What: `known` (`Get_ToMacID() < m_numMachines`) is only tested for the broadcast class 3. For classes 0 and 1, `dest = msg->Get_To().machine` is used as given unless it is 0xFF: `m_streams[dest + (!reliable ? m_numMachines : 0)]`. A machine number >= 8 (the game makes 8 worlds, game/scene.cpp:94) indexes past the 16-entry array.
@@ -4365,6 +4575,7 @@ Notes (checked, no bug):
 - Where: MessageNet/Message.cpp:711-773, CMessenger::Update (0x100045a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-18)
 - Kind: corruption (save / network state)
 - Confidence: H
 - What: `if (m_queue.size() < m_maxQueue) { parse } ... Receive(next)`: when the queue is full, the packet is consumed and dropped without any trace. During a load, every dropped chunk is a lost part of the `.sav`/`.isf` log.
@@ -4377,6 +4588,7 @@ Notes (checked, no bug):
 - Where: MessageNet/Message.cpp:833, CMessenger::Post (0x10004a90); 776-811, Update (0x100045a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-19)
 - Kind: crash
 - Confidence: H
 - What: `if (m_queue.size() >= m_maxQueue && (unsigned)Update() >= m_maxQueue) return false;`. A handler that runs from Deliver inside Update and posts a message while the queue is full starts a nested Update. The nested call:
@@ -4393,6 +4605,7 @@ Notes (checked, no bug):
 - Where: MessageNet/Message.cpp:519-563, CMessenger::Send (0x10003770)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-20)
 - Kind: corruption (save / network state)
 - Confidence: H
 - What: on the second pass (`first == false`), a serialisation error rolls back and returns without sending, logging or setting a flag. The message is lost. The continuation flag 0x800 (used by CSimManNet and the damage messages to split their state) is the only way to send more than 0x3FE bytes. Any other ISaveLoad message that grows past that is simply missing from the `.isf`.
@@ -4405,6 +4618,7 @@ Notes (checked, no bug):
 - Where: MessageNet/MessageNetImpl.h:30-34 (~CDefaultMessenger), Message.cpp:876-904 (CMessenger::Reset / ~CMessenger 0x100057a0)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-21)
 - Kind: crash
 - Confidence: H
 - What: MessageNet.dll is detached after the .act plugins and SimData that it outlives. Its static destructor deletes the messenger, whose Reset calls `msg->ResetFlags()` / `msg->DeleteMe()` for every queued message. These are virtual calls into message classes of sh3.exe and the plugins. Their destructors call IIDManager::ReleaseID, Kernel EngFree, and so on, and their statics have already been destroyed. The ID manager (destroyed after the messenger) is still alive, but the plugins' own globals are not. This is a concrete candidate for GROUNDWORK.md 3's "CTD on exit: MessageNet/ID manager teardown" [F].
@@ -4417,6 +4631,7 @@ Notes (checked, no bug):
 - Where: MessageNet/IMessageNet.h:66-70 (client inline body `id == 0xFFFF && machine == 0xFF`) vs IDManager.cpp, SIDNet::IsNil (0x100017b0, `id == 0xFFFF || machine == 0xFF`)
 - Origin: ours (reconstruction)
 - Category: A
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-22)
 - Kind: crash (latent)
 - Confidence: H
 - What: the header's `__declspec(noinline)` in-class bodies exist only to shape the call sites. Today they are calls through `__imp_` (the DLL, OR semantics), so nothing is wrong. Any build that compiles the body instead (a static or non-dllimport build, the planned VS2022 or x86_64 port, a TU with MESSAGENET_EXPORTS confusion) gets AND semantics. Then `{k, 0xFF}` is no longer nil, and FindObject indexes `m_tables[255]` (MP-15).
@@ -4429,6 +4644,7 @@ Notes (checked, no bug):
 - Where: Sensors/Sensors.cpp:809-821, CSensorsCtl::UpdateSensors (SH3 0x00519730); compare UpdateOmniscient 0x00519820 (line 837, `if (!u || ...)`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-23)
 - Kind: crash
 - Confidence: E for the code, H for the trigger
 - What: `CUnit* u = h->m_pUnit; if (u == m_pUnit) continue; if (u->m_eType == 105 ...)`. There is no `!u` test, and `h->m_pObjData` (Detect's `obj`) is not tested either. The sibling function does test for null, which suggests that unit entries without a CUnit exist.
@@ -4441,6 +4657,7 @@ Notes (checked, no bug):
 - Where: Sensors/Sensors.cpp:881-910 Action (0x00519a10); 350-382 UpdateSensorStates (0x005181f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-24)
 - Kind: crash
 - Confidence: H (needs a unit hierarchy the stock data does not produce)
 - What:
@@ -4488,6 +4705,7 @@ Notes (checked, no bug):
 - Where: Sensors/Sensors.cpp:485-496 and 794-799, CSensorsCtl::Detect (0x00518700); compare UpdateOmniscient (0x00519820, `u->m_fSpeed`) and Mission/CampaignRadioMessages.cpp:500/522
 - Origin: original
 - Category: B
+- Cause review: not a bug; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-27)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-27)
 - Kind: wrong behaviour
 - Confidence: H
@@ -4501,6 +4719,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageNetSession.cpp:226-228 PollLobby (0x1000cad0: `if (!cn || ...) cn->GetDisconnectReason(...)`); 784 Leave case 7 (`l->Refresh(1)`), 817 Leave case 9 (`GetLobby(m)->Refresh(1)`) (0x1000df40); 845 Request5 (`r->GetState()` with r possibly 0, 0x1000e4b0); 931-932 Request6 (`pl->GetDesc()`, 0x1000e860); Pages.h:476-482 CPageBase::GetMaster (QueryPlayers() unchecked)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-28)
 - Kind: crash
 - Confidence: E for the code, H for reachability (normally the client and lobby exist in these states)
 - What: each path dereferences a pointer whose null value the same function (or the neighbouring states) test elsewhere. PollLobby's failure branch is entered precisely when `cn` may be null.
@@ -4513,6 +4732,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:759-760, CClient::OnReceive_PlayerLeft (MULTIPLAYER 0x10001920). Caller: GameService/Source/GameClient.cpp:398-406, CGameClient::OnPlayerLeft (0x10036280)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-101)
 - Kind: crash
 - Confidence: E (path), H (frequency)
 - What: `if (m_Players[i].m_bMaster) Disconnect();` runs ReleaseGameClient(m_pClient) while the call is still inside CGameClient::OnPlayerLeft. That function then does `m_Players.RemoveById(id)` on the freed object, and Process() keeps reading TCP messages through `this`.
@@ -4525,6 +4745,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:1105-1112 SStartInfo::Serialize (0x10002350); 1212-1238 CClient::OnStartGame (0x10002840)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-102)
 - Kind: crash / corruption (memory)
 - Confidence: E
 - What: `for (i = 0; i < m_nPlayers; i++) m_Players[i].Serialize(s);`. m_nPlayers is 16 bits from the 0x65 message, and m_Players[8] is a stack local; only `size > 0x400` is checked, which allows about 30 entries. OnStartGame then copies into the client's m_Players[8]. If the local id is not in the list, k reaches n, so n == 8 writes m_Players[8] (over m_nPlayers).
@@ -4537,6 +4758,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/FileTransfer.cpp:299-309, CMPStream::ReadString (0x10003960); reached from SessionInfo.cpp:66-74 SPlayerId::Serialize (0x1000a7b0) through OnStartGame
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-103)
 - Kind: crash / corruption (memory)
 - Confidence: E
 - What: `len = buffer[pos]` (0..255), then `ReadBytes(s, len); s[len] = 0;`. There is no size parameter, and SPlayerId::m_Name is char[0x11]. This is the same defect as the KNOWN sh3.exe NetStream.h ReadString, but a separate function in Multiplayer.act.
@@ -4549,6 +4771,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:1288-1299, CClient::OnDeleteBarrier (0x10002bd0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-104)
 - Kind: corruption (memory)
 - Confidence: E
 - What: on the read-failure path, the code runs `Trace(...); m_Barriers[id].Clear();` before the `id >= CLIENT_BARRIERS` test. `id` is uninitialised (first read failed) or any 32-bit peer value (second read failed).
@@ -4561,6 +4784,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:825-832, CClient::OnReceive_PlayerPing (0x10001bd0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-105)
 - Kind: corruption (memory)
 - Confidence: E
 - What: `if (i < 0) Trace(...); m_Players[i].m_nPing = ping;` has no return. Index -1 lands on CClient+0xC0 = m_Barriers[2].m_Sources[7].
@@ -4573,6 +4797,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:988-1001 IsBarrierSet (0x10002040), 1161-1172 SetBarrier (0x10002600), 1244-1259 OnTimeout (0x100029b0), 1262-1285 OnSetBarrier (0x10002ab0). Caller: SH3/Pages/PageGame.cpp:563-566 (`while (barrier->Wait(1)) mp->Action(0);`)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-106)
 - Kind: hang
 - Confidence: H
 - What:
@@ -4589,6 +4814,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:1076-1093 AddMessage (0x10002250), 927-968 Receive (0x10001eb0), 971-983 OnData (0x10001fd0), 597-603 OnSend (0x10001440), 1321-1336 Action (0x10002d30); Master.cpp ThreadProc/Action
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-107)
 - Kind: crash / corruption (memory)
 - Confidence: H
 - What: during MP loading (StartThread/StopThread around LoadGame, PageGame.cpp:526-561), the worker thread runs Process() under the mutex. Meanwhile the game thread uses the same client through the messenger without the mutex: Update reads via OnData, Flush writes via OnSend. The page calls are unlocked too. Neither the singly linked queue nor the library is locked.
@@ -4601,6 +4827,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/FileTransfer.cpp:469-492 CFileMessage::OnReceive (0x10004780); 366-412 Serialize (0x10003f50)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-108)
 - Kind: corruption (data)
 - Confidence: E
 - What: `sprintf(m_Path, "%s/%s", GetUserPath(), m_Name)` (or BuildPath), then RemoveFile(m_Path) and WriteBinaryFile(m_Path, ..., true). m_Name comes from the network, and `..\` and absolute names are not rejected.
@@ -4613,6 +4840,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/FileTransfer.cpp:59-82, BuildPath (0x10002e20)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-109)
 - Kind: crash
 - Confidence: E
 - What: `while (name[len] != '.') len--;` has no lower bound. For a name without a dot, len wraps around, the scan reads backwards through memory, and `strncpy` into s_Path[0x500] copies a huge length. The NULL return is not tested (`strcpy(m_Path, BuildPath(...))`).
@@ -4625,6 +4853,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/FileTransfer.cpp:397-404, CFileMessage::Serialize (receive branch)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-110)
 - Kind: corruption (data) / crash
 - Confidence: E (garbage write), H (overflow)
 - What: `SerializeBytes(s, buf, len); WriteBinaryFile(m_Path, buf, len, true);`. The read result is ignored. len is 16 bits from the peer, and buf is 0x400 bytes, limited only by the packet size.
@@ -4637,6 +4866,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/FileTransfer.cpp:426-450 CGSDownload::OnFile (0x10004190), 415-421 SetStatus (0x10004100)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-111)
 - Kind: corruption (memory)
 - Confidence: E (code), H (trigger)
 - What: `(*e)[msg->m_ID.machine]` and `SetStatus(m_Name, m_From.machine, ...)` are not checked against e->size(). An out-of-range world gives a nil id with machine 0xFF, so `(*e)[255]`.
@@ -4649,6 +4879,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/FileTransfer.cpp:453-464 OnSend (0x10004720), 469-492 OnReceive (0x10004780), 544-556 SendFile (0x10004b90), 630-640 ~CGSDownload (0x100050a0)
 - Origin: unclear (the SendFile part may be ours; check against 0x10004b90)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-112)
 - Kind: crash / corruption (memory)
 - Confidence: H
 - What:
@@ -4664,6 +4895,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/LobbyLan.cpp:185-197 CLobbyLan::CLobbyLan (0x10007430), 218-223 ~CLobbyLan (0x100075b0), 121-125 Process (0x10006e40)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-113)
 - Kind: corruption (handle)
 - Confidence: E (code), H (effect)
 - What: the 5004 and 5005 early returns happen before `m_nSocket = socket(...)`. Process then calls recvfrom on the stale value, and the destructor runs `closesocket(m_nSocket)` on heap garbage.
@@ -4676,6 +4908,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/LobbyRemote.cpp:515-551 CLobbyRemote::CLobbyRemote (0x10006510), 181-211 Download (0x10005460), 561-574 ~CLobbyRemote (0x10006810)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-114)
 - Kind: crash / hang / leak
 - Confidence: E
 - What:
@@ -4692,6 +4925,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/LobbyRemote.cpp:367-376, CLobbyRemote::StartLan (0x10005b00)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-115)
 - Kind: leak
 - Confidence: E (code), H (trigger)
 - What: `m_pLan = new CLobbyLan(...)` does not check for an existing helper. The old one (its login, and its UDP socket on game port - 3) leaks, and the new bind fails.
@@ -4704,6 +4938,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:1275-1283, CClient::OnSetBarrier (0x10002ab0)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-116)
 - Kind: corruption (memory)
 - Confidence: H
 - What: `m_Sources[m_nSources++] = from;` after only a duplicate test. Ids are not checked against the player list.
@@ -4716,6 +4951,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:718-728 OnConnect (0x10001810), 731-743 OnReceive_NewPlayer (0x10001890), 807-815 OnReceive_SessionInfo (0x10001b60); LobbyRemote.cpp:593-623 OnSession (0x10006a40), 218-219 Login
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-117)
 - Kind: corruption (memory)
 - Confidence: H (depends on the lengths GSPacker unpacks; the GameService review found its unpacking bounded per field, but the field sizes differ)
 - What: strcpy into m_Name[0x11], m_Session.m_Name[0x21] and m_Packed[0x80], and in OnSession into rs.m_szName/m_szHost (0x24), m_szVersion (0x21) and m_szInfo (0x23). Login does `strncpy(m_szUser, user, 0x10)` with no terminator.
@@ -4728,6 +4964,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:1076-1093, CClient::AddMessage (0x10002250)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-118)
 - Kind: leak
 - Confidence: H
 - What: each user message is copied to the heap and queued. The queue is drained only by OnData, which runs only when the messenger's transport reads the client. There is no cap.
@@ -4740,6 +4977,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GameServer.cpp:226-236 CGameServer::Log (0x10039ea0); GSTrace.cpp:85-91 STraceLog::Error (0x10041510)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-201)
 - Kind: crash
 - Confidence: E (path), H (whether the game's text fields accept '%')
 - What: Log does `vsprintf(buf, fmt, args)`, then `m_Trace.Error(buf)`. Error does `vsprintf(m_Buf, fmt)` with no arguments, then GSLog(m_Buf) formats it again. A '%' in a session name, description or player name is therefore read as a format directive. Error runs even when tracing is off.
@@ -4752,6 +4990,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GSRegistry.cpp:300-310 CGSPlayerTable::Add (0x100451a0); GameServer.cpp:49 TGSList<T>::Get (inline)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-202)
 - Kind: corruption (memory)
 - Confidence: E (defect), H (reachability)
 - What: `if (m_nCount > 8) return 0;` then `m_Players[m_nCount]`. At count 8 this writes m_Players[8], which is CGameServer+0x187C (the lock flags). Get tests `i <= m_nCount`.
@@ -4764,6 +5003,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GameClient.cpp:1199-1238 Poll_ReadTCPMessages (0x10037ef0); GSMessage.cpp:142 CStaticMessage::ReadMsg (0x1003ed50); GameClient.cpp:1290 Process (0x10038140)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-203)
 - Kind: hang
 - Confidence: H
 - What: ReadMsg's "wait for more data" test (`len > size`) runs before its `len > 0x1000` sanity check. With a length word above about 10000, the FIFO fills and every frame returns GSERR_NOMEM. Process then returns early: no UDP, no pings, no PollTimeout.
@@ -4776,6 +5016,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GSSession.cpp:111-122 CGSSession::Pack (read); GameLobbyLan.cpp:178 OnSession
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-204)
 - Kind: wrong behaviour (possible out-of-bounds use further on)
 - Confidence: H
 - What: `int n = m_nCountA + m_nCountB; if (n > 8) return -3;` adds network uint32 values. For example A=5 and B=0xFFFFFFFF passes.
@@ -4788,6 +5029,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GameLobbyLan.cpp:192-201, GameLobbyLan::OnSession
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-205)
 - Kind: leak / wrong behaviour
 - Confidence: H
 - What: NotifyNew runs before list->Add, which fails at 64 sessions. The session gets a new id on every seek reply.
@@ -4800,6 +5042,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GameClient.cpp:616-640 CGameClient::Connect (0x100368f0); GSAddress.cpp Resolve
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-206)
 - Kind: hang (temporary)
 - Confidence: H
 - What: the socket is blocking during `connect()` and is set non-blocking only afterwards. gethostbyname may also block.
@@ -4812,6 +5055,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GSSocket.cpp:241-245, CGSSocket::Open (0x1003e230)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-207)
 - Kind: corruption (handle)
 - Confidence: H (latent)
 - What: `closesocket(s)` leaves `m_hSocket == s`. A later Close could close a reused handle number. Today's callers are gated on m_bOpen.
@@ -4824,6 +5068,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GSLink.cpp, CGSLinkService::KeepAlive / Send
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-208)
 - Kind: wrong behaviour
 - Confidence: H (unreachable with the SDK stub)
 - What: when Send fails it already calls OnDisconnect and Disconnect, and KeepAlive calls OnDisconnect again. WSAEWOULDBLOCK and partial sends are treated as a broken link.
@@ -4838,6 +5083,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/ColisionableObject.cpp:1065-1083, ColisionableObject::HandleMessage (SH3COLLISIONS 0x100041e0), into ApplyDamage (0x10003d60) line 919
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-01)
 - Kind: crash
 - Confidence: E (the path), H (how often the shooter is missing)
 - What: for message 0x50, `s_NetHit.m_pSource = m_pBody->FindShooter(...)`; if the result is 0, `m_pAmmo = 0`, and the same happens when the shooter's object has no AmmoDamageInfo sub-object. ApplyDamage is then called with ammo == 0 and runs `ammo->Randomize()` first, writing through NULL. Also `m_pBody->FindShooter` has no test of m_pBody ("no hydro controller" is only logged in Start), and `((CZonesCtrl *)m_pZones)->FindNearest(...)` (line 1065) runs with m_pZones == 0 for a ship without SH3ZonesCtrl (FindNearest then reads this->m_n30), or with m_n30 still 0.
@@ -4850,6 +5096,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ColManager.cpp:1067-1083 and 1113, SH3ColManager::Explode (SH3COLLISIONS 0x1000d2a0); ColisionableObject.cpp:919 and 976-986, ApplyDamage (0x10003d60)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-02)
 - Kind: crash
 - Confidence: H
 - What: `info` stays 0 in three cases: the ammo is a sim projectile (class 0x3689B344; the local name EXPLOSSIVE_CLASSID and its comment "Explossive.cpp" are wrong, Sim/Amun.h calls this class SIMAMMO_CLASSID) whose object has no AmmoDamageInfo; the ammo is of neither class (`goto noinfo`); or the AmmoDamageInfo lookup fails. Both `target->ApplyDamage(info, ...)` and the area loop then call `ammo->Randomize()` on NULL. Separately, when `ammo` is a plain AmmoDamageInfo (expl == 0) with m_n34 != 1, `net` stays true and ApplyDamage dereferences `expl->m_pCrew` and `expl->GetNetID()`.
@@ -4862,6 +5109,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/Explossive.cpp:192-197, CExplossive::Explode (SH3COLLISIONS 0x10008290); called from OnHit/OnImpact (0x100085a0/0x100085d0), which come from SH3ColManager::Explode (SH3ColManager.cpp:1121) and SH3ColManager::Action (line 1218)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-03)
 - Kind: crash
 - Confidence: H
 - What: `obj->parent->RemoveChild(obj, false, true)` removes and deletes the hit object now. Every other in-game removal in this module uses the deferred form (`RemoveChild(obj, true, true)`: DamageEffects, ColisionableObject, Debris). The call usually comes from a projectile's Action, and that runs inside the parent's child loop of sObject::Action (Kernel/Object.cpp:629-632), which keeps `next = o->sibling`. If the exploding object is that saved sibling, the loop then calls Action on freed memory. The deleted object also takes its CExplossive (the `this` of the running Explode) with it. Explode is also recursive through mgr->Explode, so one explosive's blast can delete several objects inside the same traversal.
@@ -4874,6 +5122,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/DamageMessages.cpp:202-239, CSaveDamageMessage::Serialize (SH3COLLISIONS 0x100161e0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-04)
 - Kind: corruption (save/memory)
 - Confidence: E (the code), H (how often the trigger happens)
 - What: in read mode, `*cur` (the start zone) and then `count` are read from the stream, which replaces the locally computed `GetZoneCount() - *cur`. The loop then writes 9 ints per zone into `de->m_pZones->m_pStates[*cur]` for `i < count`, with no bound against the object's real zone count and no test of a negative start.
@@ -4886,6 +5135,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/DamageEffects.cpp:846 (Action 0x10006b30: `SetStates((unsigned char)n)`), 788-791 (Flood 0x10006870), 775 (`msg->m_nType = (unsigned char)i`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-05)
 - Kind: corruption (memory)
 - Confidence: E (the code), H (whether any model has 256 or more zones)
 - What: m_pStates gets `(n & 0xFF) * 3` bytes. Flood writes `m_pStates[(i & 0xFF) * 3]` whenever `(unsigned char)i <= 0x7F`, so for n = 256..383 the buffer is 0..381 bytes and the writes reach byte 383: a heap overflow (n = 256 allocates 0 bytes). The cargo-explosion message also sends `(unsigned char)i`, so on the other machines the wrong zone explodes when i > 255.
@@ -4898,6 +5148,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/DamageMessages.cpp:139-153, CDamageMessage::Serialize (SH3COLLISIONS 0x10015ea0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-06)
 - Kind: corruption (memory)
 - Confidence: H
 - What: `SerializeByte(&m_nStates)` takes the sender's count, but the buffer is only (re)allocated when m_pStates is null. If the receiving object is the DamageEffects' own CDamageMessage base (its m_pStates was allocated in Action for the local count), a larger remote count writes past the buffer. I could not confirm from MessageNet whether incoming 0x4A messages land in the registered object or in a creator-made copy. OnReceive's `i < m_nStates` bound protects only the zones.
@@ -4910,6 +5161,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/DamageEffects.cpp:828-832 (Action 0x10006b30: `sAutoList::Remove(); sRefTarget::DeleteMe(); return;`); callers HandleMessage 0x100066c0 (lines 695-698 and then 724: `m_pZones->GetZoneCount()`), CDamageMessage::OnReceive 0x10005e60 (lines 529-533), and DamageMessages.cpp:197-207 CSaveDamageMessage::Serialize (`de->Action(0)`, then `de->m_pZones`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-07)
 - Kind: crash
 - Confidence: H
 - What: on its first tick, Action deletes the controller when the object has no SH3ZonesCtrl, or when g_pZonesProps is null (Zones.cfg missing or empty). The network and save paths call Action(0) to start the controller and then read members of the freed object. CSaveDamageMessage::Serialize does test `m_bStarted` afterwards, but it reads that flag from the freed block.
@@ -4922,6 +5174,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/DamageEffects.cpp:763, 1034, 1057, 1067, 1128, 1177, 1212 (Flood, GetTimeToSink, GetType, GetFlood, LinkTo, Update, LinkZones 0x100077f0); ColisionableObject.cpp:185-189 (CheckZone 0x100017b0), 617 (ZoneDamage 0x10002bd0), 951/954 (ApplyDamage); SH3ZonesCtrl.cpp:701-709 (UpdateZones 0x1000fda0); SH3CollisionEffects.cpp:257 (OnCollision 0x10009c60: `*(float *)((char *)g_pZonesProps + 0x44)`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-08)
 - Kind: crash
 - Confidence: E (the paths), H (the data)
 - What: (a) `ZPROPS->m_pTypes[zone->m_nType]` is indexed directly everywhere. The only range check is UpdateZones' `max <= type` (line 702): negative types other than -1 pass it, and type -1 zones are removed only while CZonesCtrlClass is switched off. The check also runs only when g_pZonesProps exists, and only per zone inside the loop, after LinkZones (line 708) has already compared and indexed the types of the other zones (z->LinkTo -> m_pTypes[z type], DamageEffects.cpp:1128). (b) When Data\Zones.cfg is missing or its [Zones List] is empty, CZonesPropsData returns without creating g_pZonesProps (SH3ZonesProps.cpp:377). Then UpdateZones -> LinkZones dereferences ZPROPS (null) at load, OnCollision reads null+0x44 at the first ship collision, and CheckZone reads props->m_pTypes through a null m_pProps.
@@ -4934,6 +5187,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ZonesCtrl.h:120-128 (CZoneCollector: m_nBoxIdx[64], m_nSphereIdx[64]); SH3ZonesCtrl.cpp:539-548 (Report 0x1000f6f0), 638-654 (CZonesCtrl::Load 0x1000fa30)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-09)
 - Kind: crash (stack corruption)
 - Confidence: E
 - What: Report stores one index per bad zone with no bound (64 each). Load then builds the log line with `sprintf(text, "On object %s were removed", name)` and one `"%d, "` per zone into `char text[256]` with strcat/sprintf, again unbounded. With more than about 35 removed zones, or a long object name, it overflows the stack buffer. With more than 64 of either kind, the collector itself (a stack local) overflows.
@@ -4946,6 +5200,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ZonesCtrl.cpp:141-145, CZonesMesh::Validate (SH3COLLISIONS 0x1000e260) -> CZoneCollector::Report (0x1000f6f0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-10)
 - Kind: crash
 - Confidence: E
 - What: a box with out-of-range coordinates is reported as `&m_pSpheres[i]` (i = the box index). Report then reads `zone->m_nShape` from that address and computes an index from it. When the model has fewer spheres than i (often none: m_pSpheres == NULL), this reads past the sphere array or at NULL + i*0x2C + 4.
@@ -4958,6 +5213,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ZonesProps.cpp:402 (`1.0f / FloodingTime`), 406-408 (`1.0f / hp`), 447-451 (Father), CZonesPropsData ctor (SH3COLLISIONS 0x100115c0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-11)
 - Kind: wrong behaviour (NaN propagation)
 - Confidence: E
 - What: HitPoints = 0 gives m_fDamageFactor = inf, and every hit then gives `damage * inf` (NaN for 0 damage), so m_fLevel becomes NaN and stays NaN (every comparison fails). DamageEffects::Flood then restarts the effect every tick (`m_pLevels[i] != NaN`), and the replicated byte is (int)NaN. FloodingTime = 0 gives an infinite flood rate. Father is only bounded above (values < -1 pass).
@@ -4970,6 +5226,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/ShipDamageState.cpp:184-188 (CShipDamageState::Action, SH3COLLISIONS 0x10012130); no destructor removes it
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-12)
 - Kind: crash (dangling listener)
 - Confidence: H
 - What: `mgr->Register(this)` puts the controller's IExplosive into the ColisionableObject's CHitListeners. No destructor calls Unregister. A copy (the copy ctor clears m_bFlag through Base) registers again. If the controller is deleted while the ColisionableObject lives on, the next hit calls OnHit through a freed vtable (ColisionableObject.cpp:1004, CHitListeners::OnHit).
@@ -5008,6 +5265,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/ShipDamageState.cpp:219-262 (HasFloodIn 0x10012b20, HasDamageOn 0x10012be0) with FindCompartment (0x10012a00)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-15)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-15)
 - Kind: wrong behaviour
 - Confidence: E
@@ -5021,6 +5279,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/ColisionableObject.cpp:819-823 (SH3COLLISIONS 0x100039f0); called from ApplyDamage (line 1004) and SH3ColManager::Explode (SH3ColManager.cpp:1119)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-16)
 - Kind: crash (latent)
 - Confidence: H
 - What: the OnImpact/OnCollision sites copy the list first (ColisionableObject.cpp:1216, SH3ColManager.cpp:1219/1294), but OnHit walks `m_List` directly. A listener that registers (push_back can reallocate) or unregisters (erase) during its OnHit invalidates the iterator, so the loop skips a listener or runs past end().
@@ -5033,6 +5292,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ColManager.cpp:1151-1225 and 1226-1298, SH3ColManager::Action (SH3COLLISIONS 0x1000d5a0); ColisionableObject.cpp:403 (Break 0x10001e70: `m_Node.Remove()`)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-17)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-17)
 - Kind: wrong behaviour
 - Confidence: E
@@ -5046,6 +5306,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/StaticObject.cpp:340-371, CCellGrid::CCellGrid (SH3COLLISIONS 0x100143a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-18)
 - Kind: corruption (memory)
 - Confidence: E
 - What: `e = new SCellEntry[max]` with max = 6 * children. The overflow test `m_nFaces >= max` comes after `m_nFaces++`, but a first entry of a cell then sets `m_nFaces = i + 2`. So m_nFaces can be max at the test and still pass, and the next iteration writes `e[m_nFaces]` (= e[max]) and `e[s].m_nNext = max`, one entry past the array. Cell indices are also shorts, so more than 32767 entries would wrap.
@@ -5058,6 +5319,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/Explossive.cpp:193-195 (SH3COLLISIONS 0x10008290) -> StaticObject.cpp:245 (CCellGrid::RemoveObject 0x10013880)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-19)
 - Kind: crash
 - Confidence: H
 - What: `(*(CCellGrid **)((char *)so + 0x4C))->RemoveObject(obj)` with so = the first StaticObject controller up the hierarchy. m_pGrid is 0 until that controller's first Action (BuildGrid), and also when it is not under the game root (then it deletes itself). RemoveObject reads this->m_nWidth etc. through NULL.
@@ -5070,6 +5332,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/RestrictMovement.cpp, RestrictMovement::Action (the stepping loop `do { ... s += step; } while (s < len)`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-20)
 - Kind: hang
 - Confidence: E (the loop), H (the data)
 - What: `sphere[3] = m_fRadius == 0 ? obj->geometry->radius : m_fRadius; step = sphere[3] * 0.5f`. With Radius 0 and a geometry radius of 0, or a negative Radius, step <= 0 and the loop never ends once the object has moved. With Radius 0 and no geometry it dereferences null. Push also uses m_pModel->geometry unchecked, and m_pModel is a raw pointer kept across frames.
@@ -5082,6 +5345,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SinkingEffects.cpp, CSinkingEffects::Action (the `k` walk and `((TListNodeV *)d)->owner`)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-21)
 - Kind: crash
 - Confidence: H
 - What: m_nDebris is counted once at the first tick. Later the code picks `k < m_nDebris` and walks g_DebrisList k steps with `&& d`. If the list has shrunk (a Debris template deleted after the count), d ends as NULL and `d->owner->target` is dereferenced.
@@ -5094,6 +5358,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ColManager.cpp:879-910 and 1007-1049, SH3ColManager::RayCollide (SH3COLLISIONS 0x1000c8b0)
 - Origin: original
 - Category: A
+- Cause review: confirmed, with a real caller; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-22)
 - Kind: crash (use-after-free)
 - Confidence: E (stale), H (a caller using it)
 - What: in the sphere form (from == 0), s_RayHit.m_pHit is written only for an object within its bounding radius. With no near ship, and the terrain path taken, the returned static record keeps m_pHit from an older query. The terrain path never clears it, and the tail clears m_pZone/m_pObject/m_pBody but not m_pHit. That object may have been deleted since.
@@ -5119,6 +5384,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ZonesCtrl.cpp:553-577 (SH3COLLISIONS 0x1000f770)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-24)
 - Kind: crash
 - Confidence: H
 - What: m_pMesh is set only when `list` is non-null, or when !flag. CreateInstance(0, id0, id1 != 0) leaves it as heap garbage, and GetZoneCount/Message/Load then dereference it. I found no in-module caller with list == 0 (Debris passes a list), so this may only be reachable from the editor or other DLLs.
@@ -5130,6 +5396,7 @@ Notes (checked, no bug):
 - Where: EnvSim/VisualDamage.cpp:186 (`sGeometry *dst = m_pDecal->geometry`), VisualDamage::OnHit (ENVSIM 0x10012a20); m_pDecal is created only in Action (0x10013820) on the first frame
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-25)
 - Kind: crash
 - Confidence: H
 - What: VisualDamageManager::OnEvent calls OnHit for any hit on a ship with a VisualDamage controller. m_pDecal is 0 until the controller's first Action. The function also assumes src->normals, faceIndices and the face planes exist (line 373).
@@ -5142,6 +5409,7 @@ Notes (checked, no bug):
 - Where: EnvSim/VisualDamage.cpp:186-410, VisualDamage::OnHit (ENVSIM 0x10012a20)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-26)
 - Kind: leak / corruption (render data)
 - Confidence: E (the code), H (the number of hits needed)
 - What: every hit appends a new material (a Clone) and copies all vertex/normal/texcoord/face arrays into bigger ones. Nothing is ever removed. The face flags store the material index as a byte (`memset(flags + f0, mat, nf)`), which wraps after 255 hits, so later decals use another hit's material and alpha. The face texcoord indices are shorts (`(short)v0 + (short)src->numTexCoords`), which wrap at 32767 decal vertices and give negative indices into the texcoord array.
@@ -5154,6 +5422,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:2638-2690 (the client branch of SEnvMgr::Animate's weather update), 1998-2050 (CNSEnvMgrMsg::OnReceive 0x1000bd90); used by Clouds.cpp:311, 362, 400, 406 (`m_pTextures[m_nCurrentWeather]`, `m_scene[m_nToWeather]`, 3 entries) and the fog table indices
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-27)
 - Kind: crash
 - Confidence: E (no checks), H (a bad packet)
 - What: m_nCloudsCurrent / m_nCloudsFrom / m_nCloudsTo / m_nCloudsChange and m_nFogCurrent / m_nFogTarget come straight from the network (ints) and index 3-entry arrays. The client branch also writes `m_pRain->...` and `m_pClouds->...` without the `if (m_pRain)` test the master branch has.
@@ -5166,6 +5435,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.h:46-53 (GetMultiplayerMaster), SEnvMgr.cpp:2048, 2064, 2081 (the three OnReceive), SEnvMgr.h:58 (ENVMGR_MSG: m_pMgr "set by the sender")
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-28)
 - Kind: crash / leak
 - Confidence: H
 - What: every OnReceive calls `GetMultiplayerMaster()->GetMode()`. GetMultiplayerMaster returns 0 when the "Multiplayer.Master" class is missing, or when CreateInstance or the message returns 0. It also calls `cls->CreateInstance(0, 0, 0)` each time and never deletes the instance (a leak per weather/time message unless that CreateInstance returns a singleton). The constructors do not set m_pMgr. Only the three messages SEnvMgr creates (lines 2431-2435) get it, so an instance made by the TObjectCreator for an incoming packet would dereference garbage in OnReceive.
@@ -5191,6 +5461,7 @@ Notes (checked, no bug):
 - Where: EnvSim/Rain.h:9 and 58 (`RainDrop m_drops[RAIN_MAXDROPS]`, 2000), Rain.h:47 (m_nDrops = "DropsNumber", int property at +0x58); Rain.cpp:213 (Rain::Action: `for (unsigned short i = 0; i < m_nDrops; i++)`) and 233 (Rain::BeforeRender ENVSIM 0x10005510: `count = min(m_nDrops, m_nDrops * intensity)`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-30)
 - Kind: corruption (memory) / hang
 - Confidence: E
 - What: InitDrops fills exactly 2000 drops, but Action updates m_nDrops drops and BeforeRender draws up to m_nDrops. Nothing clamps the property, so DropsNumber > 2000 reads and writes past m_drops (0x20 bytes each), past the end of the Rain controller, into the heap. Because the loop counter is an unsigned short, DropsNumber > 65535 never ends the loop (a hang as soon as it rains). Also, m_fHeight = 0 (HalfHeight 0) divides by zero in `pos[1] / m_fHeight`.
@@ -5203,6 +5474,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/BirdCtrl.cpp:479-493, BirdCtrl::Action, case 2 (SH3CONTROLLERS 0x10002960)
 - Origin: original (Action is FUNC-EQ, P5)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-50)
 - Kind: crash
 - Confidence: E
 - What: `u = m_pUnit = m_Target.Get(); if (u) {... lost = dist > 160;} if (m_fModeTime > 150 || lost) {...} else VecCopy(m_Goal, u->local.t);` - when the sAutoPointer has been cleared (the unit died), `lost` stays false and the else branch reads `u->local.t` with u == NULL.
@@ -5215,6 +5487,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/BirdCtrl.cpp:65-80, BirdCtrl::Message (0x100013a0, MATCH); m_pBirdObj set at :386-395 (Action) only
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-51)
 - Kind: crash
 - Confidence: E (deref) / H (how often the message reaches it)
 - What: `MSG_ORIGIN_SHIFT` (0x4A342CBD) does `m_pBirdObj[i]->local.t[...] -= d[...]` for i = 0..9. Action sets all ten to 0 when the "Pescarus" template is not found (:385-387), and the constructor (:340) never initialises the array, so before the first Action it is heap garbage.
@@ -5227,6 +5500,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/BirdCtrl.cpp:358-366, BirdCtrl::BirdCtrl(BirdCtrl &) (0x10002760, MATCH)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-52)
 - Kind: crash
 - Confidence: E (code) / H (whether an initialised BirdCtrl is ever cloned)
 - What: copies running, m_b598, m_fTime, m_bInit, m_bActive only; m_pBirdObj[], m_pSound, m_nMode, m_fModeTime, m_fGroupTime, m_bGroup, m_pUnit, m_Tr (constructed `m_Tr(false)`, no SetRotation) stay uninitialised. A clone of an initialised controller skips the init block (m_bInit true) and then tests `if (!m_pBirdObj[0])` on garbage.
@@ -5239,6 +5513,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/BirdCtrl.cpp:167-168 UpdateFlock (0x10001680), :292-293 FindBirdUnit (0x10002110), :270-282 FindBirdGroup, and BIRD_PLAYER() uses in Action
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-53)
 - Kind: crash
 - Confidence: H
 - What: `BIRD_PLAYER()->controllers->FindBypID(pid, 3)` and then `((BirdUnitList *)l)->First()` - a NULL player (root +0x7F8) or a missing 0x2DD7AA04 controller is a NULL virtual call. FindBirdGroup also reads `g_pBirdRoot+0x79C` unchecked.
@@ -5251,6 +5526,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:194-207, AnimationControl::FindAnim (ANIM 0x10001140); caller anim/ExtAnim.cpp:95, ExtAnimCtl::Action (0x10001ff0)
 - Origin: original (the comment at Anim.cpp:192 notes the order)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-54)
 - Kind: crash
 - Confidence: E
 - What: `Animation *a = m_pAnims->FindByName(animName); if (playing) *playing = a->m_pNodes != NULL;` before `if (a && ...)`. ExtAnimCtl::Action calls `Play(m_pszAnimName, 2, 1)`, which returns 0 without building anything when no AnimationObject has that name (Anim.cpp:76), then `FindAnim(m_pszAnimName, &playing)` with a non-NULL `playing`: NULL deref. The `if (!m_pAnim) Stop();` fallback right after is unreachable for that case.
@@ -5263,6 +5539,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:120-134, AnimationControl::Play (0x10001760)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-55)
 - Kind: crash
 - Confidence: E (path) / H (data)
 - What: for a record of type 5/6 (vertex / texture-coordinate animation) on a sub-object without geometry, `case 5: if (o->geometry) {clone...} break;` leaves `c` = the TEMPLATE controller and falls through to the node creation: `dst = o->geometry` (NULL), `c->Link(&dst->controllers)` writes through NULL+offset; the template itself would also be unlinked from the AnimationObject.
@@ -5275,6 +5552,7 @@ Notes (checked, no bug):
 - Where: EffectManagers/InteriorEffectsManager.cpp:144-151, :185-192, PlayEffect (EFFECTMANAGERS 0x10001b70)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-56)
 - Kind: crash / wrong behaviour
 - Confidence: E (code) / H (trigger)
 - What: `if (!s_pPlaying && !(s_pPlaying = obj)->parent) { Trace(...); return false; }` - s_pPlaying is assigned and never cleared on this return. Every later PlayEffect call then runs as a "child level" call: it also recurses into the effect's siblings (`s_pPlaying != obj && obj->sibling`), never resets s_pPlaying, and reads `s_pPlaying->parent` (:189) of an object that may have been deleted since.
@@ -5287,6 +5565,7 @@ Notes (checked, no bug):
 - Where: EffectManagers/InteriorEffectsManager.cpp:68-100, PlayRandom (0x100016c0)
 - Origin: original (the comment at :64-66 notes the clamp target)
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-57)
 - Kind: corruption (heap/stack)
 - Confidence: E (code) / H (data)
 - What: (1) `if (left > 30) m_pCategories[i].m_nToPlay = 30;` with i == m_nCategories writes one element past the category array (or to NULL+8 when there are no categories) and does not limit `left`; (2) the loop `for (j = 0; j < left; j++) p = &idx[RandomInt(30 - j)]` then takes negative/garbage indices into the 30-entry stack array and writes `*p`; (3) `idx[j] = j` for j < m_nObjects overflows idx[30] when a category lists more than 30 objects.
@@ -5299,6 +5578,7 @@ Notes (checked, no bug):
 - Where: EffectManagers/InteriorEffectsManager.cpp:104-125 (0x10001890); action InteriorActions.cpp PlayRandomEffectsAction (0x10003730)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-58)
 - Kind: crash / corruption
 - Confidence: H
 - What: only `category > m_nCategories` is rejected: category <= 0 (a missing script argument parses as 0) reads `m_pCategories[-1]`; `cat.m_pObjects[i]->refcount` dereferences unresolved (NULL) CInstanceProp references; `idx[n++]` overflows for > 30 objects.
@@ -5311,6 +5591,7 @@ Notes (checked, no bug):
 - Where: Particles/FastParticleGenerator.cpp:501-506 (pool size), :540-543 and :563-591 (ring), FastParticleGenerator::Update (PARTICLES 0x10003930)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-59)
 - Kind: corruption (heap)
 - Confidence: E (code) / H (data)
 - What: the geometry reserves `m = MaxParticles > 0 ? MaxParticles : 1` vertices, but the ring wraps with `first = b->m_MaxParticles - 1` / `last = b->m_MaxParticles - 1`: with MaxParticles 0 that is -1, so `geo->vertices[m_nBase - 1]`, the colour array and both texcoord sets are written one element before this description's slot (before the whole array for the first description). Negative values go further.
@@ -5336,6 +5617,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/SensorData.cpp:412 `CSensorStation(CSensorStation &other) : SensorStationBase(other) {}` (Clone 0x100101e0, MATCH); used at :467
 - Origin: original (Clone is MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-61)
 - Kind: crash / wrong behaviour
 - Confidence: E (code) / H (heap contents)
 - What: m_nSensorType of a clone is uninitialised heap memory; Action then reads `g_nSensors[m_nSensorType]`.
@@ -5348,6 +5630,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/SensorData.cpp:238 (Rotate, 0x1000f660), :328 (RotateToTarget, 0x1000f9f0), :286-312 (Sweep, 0x1000f760); WrapAngle :19-27
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-62)
 - Kind: hang
 - Confidence: E (code) / H (data)
 - What: `step = m_fTotalArc / m_fSweepPeriod * dt`; SweepPeriod defaults to 0 (constructor) and is not validated, so step = +inf with any bearing sector. Sweep's `while (step > 0) { ... step -= d; ... }` never ends (inf - d = inf). WrapAngle's `while (r > 360) r -= 360` also never ends for |r| above ~2^32.
@@ -5360,6 +5643,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/RadarView.cpp:180-201, CRadarView::CRadarView(CRadarView &) (0x1000cc40, FUNC-EQ); ~CRadarView :204-215; Init :262-299
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-63)
 - Kind: crash / corruption
 - Confidence: E (code) / H (trigger)
 - What: m_nRangeSteps, m_nProfile and m_pProfile are not set. Init allocates m_pSteps from the garbage m_nRangeSteps (`EngAlloc(m_nRangeSteps * 4)`, then writes that many floats) and replaces m_pProfile only if it runs; if Init never succeeds (no geometry/material: `return false` at :266-268) the destructor does `EngFree(m_pProfile)` on garbage.
@@ -5372,6 +5656,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/RadarView.cpp:217-236 Update (0x1000cd70), :298 (Init calls Update), :293-297; NextRange / InRange RadarView.h:58-79
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-64)
 - Kind: crash
 - Confidence: E (code) / H (data)
 - What: Init always ends with `Update(1, 5)`, which reads `m_pRanges[m_nRange].Step` - NULL when the "Ranges" list is empty - and writes `m_pProfile[0]` even when m_nProfile < 1 left m_pProfile NULL (Border >= Tex_dim / 2). NextRange(false) with 0 ranges sets m_nRange = -1 and InRange reads m_pRanges[-1].
@@ -5384,6 +5669,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/RadarView.cpp:140-156, AddContact (0x1000c9c0, MATCH); readers :145 and Update :224-226
 - Origin: original
 - Category: B (the radar A-scope shows different echoes once fixed)
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-65)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-65)
 - Kind: corruption (out-of-bounds read) / wrong behaviour
 - Confidence: E
@@ -5397,6 +5683,7 @@ Notes (checked, no bug):
 - Where: Particles/ParticleGenerator.cpp:501-504, ~ParticleGenerator (PARTICLES 0x10006680)
 - Origin: original (noted in the comment at :484-486; not in P4's list)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-66)
 - Kind: crash (out-of-bounds read)
 - Confidence: E (code) / H (data: needs Report set)
 - What: in the object-particle loop, `sprintf(report, ..., m_pBitmapParticles[i].m_Name, m_pBitmapParticles[i].m_nMaxUsed)` indexes the bitmap array with the object index: past its end (or a zero-length block) when there are more object than bitmap descriptions; m_Name (16 bytes, not guaranteed terminated) goes to %s; `report[256]` also takes the object name unbounded.
@@ -5409,6 +5696,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:320-335 Message case 3 (0x10001410); Animation::~Animation Anim.cpp:375 (`while (m_pNodes) delete m_pNodes;` deletes the AnimNode only)
 - Origin: original
 - Category: B (later Play would no longer double the controllers)
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-67)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-67)
 - Kind: leak / wrong behaviour / dangling pointer
 - Confidence: H
@@ -5422,6 +5710,7 @@ Notes (checked, no bug):
 - Where: Particles/ParticleGenerator.cpp:408 (m_pOwner->Message) and :480 (`obj->parent->RemoveChild`), ParticleGenerator::Action (0x10008960); FastParticleGenerator.cpp:622, :864 and :733, Action (0x10003eb0) / BeforeRender (0x10002120)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-68)
 - Kind: crash
 - Confidence: H
 - What: m_pOwner is CreateInstance's id0 and is called unconditionally every frame; at end of life `obj->parent->RemoveChild(obj, true, true)` has no parent test (the NoDeleteChildren loop can also pass a NULL parent to ChangeParent).
@@ -5434,6 +5723,7 @@ Notes (checked, no bug):
 - Where: Particles/ParticleGenerator.cpp:310-324, ParticleGenerator::CreateParticles (0x10008380)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-69)
 - Kind: corruption (heap)
 - Confidence: H
 - What: `count = FtoB(x + 5)` where x = Life * Rate * scales * max(OverLife): FtoB is only valid for 0 <= v < 2^23; a negative product (negative Life/Rate/Scale in data) gives 0 or a garbage count, then `*(int *)(pool + (i - 1) * size) = -1` with i == 0 writes before the allocation; a huge x wraps.
@@ -5446,6 +5736,7 @@ Notes (checked, no bug):
 - Where: property/property.cpp:153-168 CProperty::Load (PROPERTY 0x10001840); :296-327 CAllocListProp::LoadValue (0x10001ec0); :263-273 CArrayProp::LoadValue (0x10001db0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-70)
 - Kind: hang / corruption
 - Confidence: E (code) / H (data: only damaged/hand-made files)
 - What: CProperty::Load tests `n + 4 > size` in 32-bit: n = 0xFFFFFFFC wraps to 0, passes, and `size -= 0; data += 0` loops forever. CAllocListProp counts records with `for (...; p < end; m_nCount++) p += *(unsigned *)p + 4;` - the same value never advances (infinite loop) and others overshoot `end`; the element block is `m_nElemSize * m_nCount` (overflow). CArrayProp passes `*(unsigned *)p` as the element size without testing it against the bytes left.
@@ -5458,6 +5749,7 @@ Notes (checked, no bug):
 - Where: property/property.cpp:384-392, CStrProp::LoadValue (0x10002140); reached from CProperty::Load :161 (`l < n ? n - l : 0`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-71)
 - Kind: crash
 - Confidence: E (code) / H (data)
 - What: `n = min(m_nSize, size); l = n - 1; memcpy(dst, data, l); dst[l] = 0;` - a record holding only the name (value size 0) gives l = 0xFFFFFFFF.
@@ -5470,6 +5762,7 @@ Notes (checked, no bug):
 - Where: property/property.cpp:647-669 CPropertyProp::LoadValue (0x10002760); :473-503 CInstanceProp::LoadValue (0x10003510)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-72)
 - Kind: corruption (read) / leak
 - Confidence: H
 - What: `strlen(name)` / `strcpy(*addr, name)` on `ref->cur + 4` with only `ref->size > 4` checked: an unterminated name reads past the copied block. A bind whose target never appears keeps its EngAlloc'd sInstRef and data copy for ever (freed only in SolvedReference).
@@ -5482,6 +5775,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/MeshAnimation.cpp:59-63, Action (0x1000b480); ComputeNormals :10-40 (0x1000b2e0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-73)
 - Kind: crash
 - Confidence: E (code) / H (data)
 - What: `memcpy(..., g->source->faces, ...)` etc. when `!(g->sharedFlags & 1)` - g->source is NULL for a geometry that is not a clone; `g->source->normals` NULL makes the memcpy and ComputeNormals' memset fault (as Kernel K3).
@@ -5494,6 +5788,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/Caustics.cpp:38-52, CausticsClass::CausticsClass (0x100047e0); texture update in Caustics::Action (`m_pTex->Update(..., frame % 8 * 0x40, frame / 8 * 0x40, 0x200, ...)`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-74)
 - Kind: crash
 - Confidence: E (code) / H (data)
 - What: ftell/fread unchecked; `gliReadTGA(m_pData)` result used without a NULL test (`FLD(int, img, 4) * FLD(int, img, 0)`); the animation then reads 64x64 tiles at offsets up to (448, 192) with a 512-byte pitch from m_pData whatever the image size was.
@@ -5506,6 +5801,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/Flag.cpp:92 (`g_pFlagGeom->Action(dt)`), Flag::Action (0x10007a60)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-75)
 - Kind: crash / wrong behaviour
 - Confidence: H
 - What: g_pFlagGeom is only set inside `if (!g->_unk_0xa0)` (the first flag whose geometry has no draw list); if the first Flag to run finds a draw list already built (or after the root geometry was freed, which unlinks and NULLs the head), the unconditional `g_pFlagGeom->Action(dt)` is a NULL call. There is also only one shared root: a second flag model (different root geometry) is never animated. Flag's private geometry is created without `refcount++` (SynchroMesh at :153 does increment).
@@ -5518,6 +5814,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/FadeObject.cpp:41-48, FadeObject::Action (0x10007470, MATCH); caller Kernel Object.cpp:621-640 (sObject::Action)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-76)
 - Kind: crash (use after free)
 - Confidence: H (depends on DeleteMe freeing at refcount 1)
 - What: FadeObject is a render controller (category 1001), so its Action runs from obj's own RCL loop. With a parent it uses the deferred `RemoveChild(obj, true, true)`; without one it calls `obj->DeleteMe()` directly, freeing obj and its controllers while sObject::Action still holds `n` (the next RCL controller) and goes on with `UpdateMatrix`, the children loop and the flag tests on the freed object.
@@ -5530,6 +5827,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/WaterInteraction.cpp:33-66, WaterInteraction::Action (0x10012ef0)
 - Origin: original (the Depth note is in the source comment; not in P5's list)
 - Category: A for the NULL tests, B for the Depth fix
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-77)
 - Kind: crash / wrong behaviour
 - Confidence: E (code) / H (occurrence)
 - What: (1) `obj->parent->world` (:41-43) and `obj->parent->RemoveChild` (:63) without a parent test; (2) with WorldLink, `while (p->parent && !p->parent->IsKindOf(9)) p = p->parent; o->ChangeParent(p->parent, false); ... o->parent->world` - with no kind-9 ancestor p->parent is NULL, the clone is left parentless and `o->parent->world` is a NULL deref (:57-59); the Clone() result is not tested; (3) y = world height - Depth on the recompute path but the plain world height otherwise, so `y * m_fLastY < 0` can flip between frames without a real crossing: repeated splash objects (CreateObject) and early DeleteMe.
@@ -5542,6 +5840,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/WaterReflection.cpp:69-70 Action (0x100132d0); :80-89 AfterRender (0x10013380)
 - Origin: original
 - Category: A (walk), B (texture)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-78)
 - Kind: crash / wrong behaviour
 - Confidence: E (code) / H (data)
 - What: `for (p = &obj->parent; !(*p)->IsKindOf(9); p = &obj->parent) obj = *p;` dereferences NULL when no ancestor is of kind 9. AfterRender sets `textures[2] = 0` (and _unk_0xa7 = 0) on every material of the object after a reflection pass, which also removes a stage-2 texture another controller installed permanently (ClipPlane puts its clip texture there once, ClipPlane.cpp:30-38).
@@ -5553,6 +5852,7 @@ Notes (checked, no bug):
 
 - Where (all original, H): EffectChoices.cpp:50 (`obj+0x2C` parent, 0x10006360); AimCannon.cpp:41-57 (`obj->parent`, barrel controller +0x84, 0x100010f0); MoveCannon.cpp Action (`obj->parent` at the LookAtHorizon branch; m_pSight is a raw FindCtl pointer kept across frames); GenControl.cpp GenHeightControl::Action (`obj->parent->parent->world`, 0x100094b0); FollowParent.cpp Action (`obj->parent` after init, 0x10009100); CityLights.cpp (`m_pOwner+0x30` parent, 0x10004b60; and `255 / (Night - Day)` with equal values gives inf/NaN alpha); InteriorLight.cpp Action (`m_pEnv`, env+0x80C sun); VisibleUnderWater.cpp and Caustics.cpp (`m_pOwner->Message(10)`); WatchMan.cpp:327-330 (init walk `o = o->parent; if (o->IsKindOf(9))` with no NULL test); ClipPlane.cpp:28 (`obj->geometry`); InteriorSMProxy.cpp:117 (`m_pHull`, `/ m_fMax`), :220 (`*args` without the NULL test the other actions have).
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-79)
 - Kind: crash
 - Confidence: H
 - What: CreateInstance id0 (owner/sea/environment), object parents and helper results are used as non-NULL.
@@ -5565,6 +5865,7 @@ Notes (checked, no bug):
 - Where: EffectManagers/InteriorSMProxy.cpp:86-94 CompName (inlined in HasFloodIn 0x10003cd0, HasDamageOn 0x10003d30, NoFloodIn 0x10003db0, NoDamageOn)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-80)
 - Kind: corruption (static data)
 - Confidence: E (code) / H (data)
 - What: `strcpy(s_szComp, args)` into `char s_szComp[0x40]`.
@@ -5577,6 +5878,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/Label.cpp:74-106 FindLabel (0x1000a470); LabelEntry Label.h:50-53
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-81)
 - Kind: leak
 - Confidence: E
 - What: FindLabel looks the cache up with `g_pLabels->FindByName(name)`, but the LabelEntry it creates never gets a name, so every Label's first Action builds a new entry (plus a LabelItem per Add/Check key) and re-reads the section from Label.cfg; the entries are freed only when the last Label instance dies.
@@ -5589,6 +5891,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/Focusable3DObj.cpp:75-90, CmdMatch (0x10008340, MATCH); used by Message MSG_FIND_COMMAND (0x100083d0)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-82)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-82)
 - Kind: wrong behaviour
 - Confidence: E
@@ -5615,6 +5918,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:283-303, SetSpeed (0x10001330)
 - Origin: original (noted in the source comment)
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-84)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-84)
 - Kind: wrong behaviour / crash
 - Confidence: E (code) / H (whether controllers have names)
@@ -5641,6 +5945,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/WatchMan.cpp:293 and :311 (`if (m_fTarget > 0.0f)`), Turn (0x10012880) / Action
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-86)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-86)
 - Kind: wrong behaviour
 - Confidence: H (depends on the range of "ContactBearing")
@@ -5654,6 +5959,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/GenControl.cpp:283-360 GenSpeedControl::Action (0x10009c00); copy ctor GenControl.h:59
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-87)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-87)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (occurrence)
@@ -5667,6 +5973,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/FollowParent.cpp:37-42 copy ctor (0x10008fe0, MATCH) with :60-64 (`m_fDefault[i] *= 0.017453292f` in Action 0x10009100); UnitMark.cpp:88-98 copy ctor (0x10011a00, MATCH) with :64-66 (`m_fDepth *= 0.1f; m_fXDim *= 0.05f; m_fYDim *= 0.05f`); Particles/ParticleGenerator.cpp:242 copy ctor (0x100081f0) with :338-340 (InitialRot degrees replaced by its matrix)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-88)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-88)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (only clones of already-running instances; units are normally cloned from templates that never ran)
@@ -5693,6 +6000,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/FadeObject.cpp:35-48 Action (0x10007470) and :55-68 BeforeRender (0x100074f0), MATCH
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-90)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-90)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (data)
@@ -5719,6 +6027,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/ShellCounter.cpp:21-27 (~ShellCounter, inlined in 0x10010540) and :42-71 Action (0x10010320)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-92)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-92)
 - Kind: corruption (statistics) / wrong behaviour
 - Confidence: E (path) / H (which shells take it)
@@ -5745,6 +6054,7 @@ Notes (checked, no bug):
 - Where: BezierWaypoint/BezierWaypoint.cpp:145-178, SetLink (BEZIERWAYPOINT 0x10001f70) / ClearLink (0x10002060); m_pNext resolved once in UpdateBezier :98-108 (0x10001d90)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-94)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-94)
 - Kind: wrong behaviour / dangling pointer
 - Confidence: E (code) / H (who calls them: editor/camera-path code)
@@ -5758,6 +6068,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/SearchLightEffect.cpp Action (texture "LightAtenuation" built once from m_fA, m_fB, m_fRange)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-95)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-95)
 - Kind: wrong behaviour
 - Confidence: E
@@ -5771,6 +6082,7 @@ Notes (checked, no bug):
 - Where: anim/ExtAnim.cpp:313 (MngExtAnim::Message EXTANIM_SWEEP, 0x10002650), :171-180 copy ctor (0x100024b0), :238-255 SetValue (0x10002790), ExtAnimLink (ExtAnim.h)
 - Origin: original
 - Category: A (NULL tests) / B (zero range)
+- Cause review: confirmed for the null tests and the dangling links; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-96)
 - Kind: crash / wrong behaviour
 - Confidence: H
 - What: `strcmp(m_ppNames[i], ctl->m_pszAnimName)` with an ExtAnimCtl that has no AnimName (CAllocStrProp leaves NULL for an empty value) or an empty AnimList entry; the copy constructor's `strlen(s)` on a NULL entry; SetValue divides by `m_fMax - m_fMin` without ExtAnimCtl's "empty range" fix (NaN to every linked controller); ExtAnimLink holds raw ExtAnimCtl pointers (a deleted ExtAnimCtl is used by SetValue).
@@ -5783,6 +6095,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:25-35 Load (0x10001690); Play's record loop :79-82
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-97)
 - Kind: corruption (read)
 - Confidence: H
 - What: `strlen(m_pData + 4)` with size < 5 or no terminator; Play walks `p += len + 9` with `strlen(p + 8)` and no end test inside a record.
@@ -5795,6 +6108,7 @@ Notes (checked, no bug):
 - Where: Particles/FastParticleGenerator.cpp:852 (`float c[44][4]`), BeforeRender (0x10002120); shader reads `c[a0.x + 21]`, `c[a0.x + 27].y`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-98)
 - Kind: wrong behaviour (undefined values)
 - Confidence: H
 - What: c[25], c[31] (and other unused rows) are never written but uploaded (LoadVParameters 0..43); the colour/size interpolation reads `c[a0+21]` and `c[a0+27].y` with a weight of 0 when the age is past the last key, and 0 * NaN/inf from stack garbage is NaN on the GPU.
@@ -5807,6 +6121,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/Dial.cpp Setup (`g_pDialValues + m_nType`), CDial::GetValue / SetAngle (divisions by `m_valMax - m_valMin`, `m_max - m_min`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-99)
 - Kind: corruption (read) / NaN
 - Confidence: H
 - What: Type is not bounded against the game's value table; equal display or real ranges give NaN needle angles / values.
@@ -5819,6 +6134,7 @@ Notes (checked, no bug):
 - Where: BezierWaypoint/BezierWaypoint.cpp:112-113 (Normalize of the offset to a coincident next waypoint), :126/:132 (`obj->parent->world`), :291-306 Load (24 bytes read and `strcmp(data + 8, ...)` with no size test), :276-278 GetEventCoef/GetEventName (no index check)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-100)
 - Kind: crash / NaN
 - Confidence: H
 - What: as listed.
@@ -5833,6 +6149,7 @@ Notes (checked, no bug):
 - Where: Menu/ListModelCtl.cpp:96-117, CNetChat::Action (SH3 0x004af420)
 - Origin: original (the source comment says "the too-long arm has none [n = prev], as in sh3.exe")
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-01)
 - Kind: hang (use-after-free)
 - Confidence: E
 - What: the loop walks the lines from newest to oldest. When `strlen(n->m_text)+len+1 >= 0x10000` it calls `RemoveLine(n->m_id)` but does not advance `n`. The next pass reads `n->m_prev` and `n->m_text` from the freed node. If the freed memory still holds the old bytes, the total is again >= 64 KB, and `RemoveLine` now finds no line with that id and returns false. The loop never ends.
@@ -5845,6 +6162,7 @@ Notes (checked, no bug):
 - Where: movietex/movietex.cpp:225 and 269 (setup), 332-336 (per frame), movietex::Action (MOVIETEX 0x10001c30)
 - Origin: original (FUNC-EQ, P1)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-02)
 - Kind: crash
 - Confidence: E (path), H (data: whether a shipped or modded .dat uses .bik with PlayMode 0/1)
 - What: the preload block runs only `if (PlayMode != NO_PRELOAD_* && !bBink)`. For Bink in PRELOAD_PLAY_LOOP/REVERSE the else arm runs, `delete[] m_pBuffer; m_pBuffer = NULL`, and `m_pFrames` is never allocated. `m_hBink` stays open, so every later `Action(dt)` reaches the "preloaded: expand" branch: `src = m_pFrames + ...` (NULL) and `*dst = ...` with `dst = m_pBuffer` (NULL).
@@ -5857,6 +6175,7 @@ Notes (checked, no bug):
 - Where: camera/GameCameras.cpp:37-45, CCamUserData::Action (CAMERAMANAGER 0x10001fc0)
 - Origin: original (MATCH)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-03)
 - Kind: corruption (stack)
 - Confidence: E (mechanism), H (whether the stray write hits a live frame)
 - What: `sPtrList *p = g_pDummiesList; while (...) p = p->next; m_Dummy.Link((sAutoList **)&p);`. `sAutoList::Link` (Kernel/Runtime.cpp:32) stores `pprev = list`, which here is the address of the local `p`. `g_pDummiesList` itself is never written, so it stays NULL and the list is dead. `~sAutoList` calls `Remove()`, which does `*pprev = next`, a 4-byte write of 0 to the old stack address of `p`.
@@ -5869,6 +6188,7 @@ Notes (checked, no bug):
 - Where: sh3commands/InOutCmd/KeyCmd.cpp:52-82, KeyCmd::LoadConfig (SH3 0x00516210)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-04)
 - Kind: corruption (heap)
 - Confidence: E
 - What: `if (m_nbKeys + 1 == maxKeys) return;` stands before the inner loop of up to 10 `KeyN` entries, and that loop does `m_keys[m_nbKeys++] = ...` with no test. A command whose keys cross the limit writes past `new KeyCommand[maxKeys]`. After that the `==` test never matches again, so every later key also goes out of bounds. If `MaxKeyCommandsNb` is missing (0), the very first key overflows a 0-element array.
@@ -5881,6 +6201,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:2814-2842, MenuListBox::InsertItem (SH3 0x004d2620)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-05)
 - Kind: corruption (heap)
 - Confidence: E
 - What: the guard is `m_numItems < m_maxItems`, but the loop starts at `i = m_numItems + 1` and writes `m_items[m_numItems+1]`. With `m_numItems == m_maxItems-1` that is `m_items[m_maxItems]`, one past the EngAlloc'd array. For type 1 it calls `strncpy(m_items[m_maxItems], ...)` through a garbage pointer. Also, `pos >= m_numItems` returns silently, so you cannot insert into an empty list or at the end, and a negative `pos` is not rejected.
@@ -5893,6 +6214,7 @@ Notes (checked, no bug):
 - Where: menubase/menumanagers.cpp:73-112 (CMenuInput::LoadCursors, SH3 0x004caa00), 290-301 (DrawCursor, SH3 0x004ca1f0), 118 (Update, SH3 0x004cac30)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-06)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: `SetCursor(0)` sets m_curCursor only if `m_cursor[0]` was created. Without Mouse.cfg (or without a valid "Cursor 1"), m_curCursor stays -1, and `DrawCursor` reads `m_cursor[-1]` (the bits of `m_repeat[255]`, 0x3e800000) as a material, then reads `+0x50` from it. If `<Name>.tga` is missing, `LoadTgaTexture` returns NULL and `DrawCursor` reads `tex+0x28`. Separately, `sprintf(msg[64], "Cursor %s (in mouse.cfg file) has no correspondant in code!", cfgName)` overflows for an unknown name longer than 9 characters, and `sprintf(file[256], ..., cfgName)` has no bound. With m_curCursor at -1, Update also reparses Mouse.cfg every frame.
@@ -5905,6 +6227,7 @@ Notes (checked, no bug):
 - Where: menubase/menubase.cpp:29-44 (Ease, SH3 0x004cc270), called from MenuItem::Action:505-517 (SH3 0x004cc640)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-07)
 - Kind: wrong behaviour (out-of-bounds read)
 - Confidence: E (index arithmetic), H (visible effect)
 - What: `Action` does `m_moveT -= dt*m_moveSpeed` and then calls `Ease(m_moveT)` without clamping. For t < about -0.2, `r = t*4 + 0.499 + 8388608` falls below 2^23, so the low mantissa byte is about 0xF8-0xFF and `k` is 247..254. `GetDefBezierTangents` and `GetBezierCoefs` then read `g_MenuEaseKeys[k], [k+1]` (5-entry table) from unrelated .data.
@@ -5917,6 +6240,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:2344-2368 (SH3 0x004d1600, 0x004d1640, 0x004d1690, 0x004d16e0), buffer from the ctor at 2307 (SH3 0x004d5780) and 2325
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-08)
 - Kind: corruption (heap)
 - Confidence: E (when the source is longer than m_maxLen - 1)
 - What: `strncpy(m_text, text, m_maxLen)` into a buffer of `m_maxLen+1` bytes, of which only `[0]` was zeroed (EngAlloc). A source of m_maxLen characters or more leaves `m_text[m_maxLen]` as uninitialised heap. Draw, Action and the pages then `strlen` past the end. The Delete and Backspace loops (`for (i=m_cursor; i<=strlen(m_text); i++) m_text[i-1]=m_text[i]`) then shift bytes beyond the buffer. Pages copy `m_text` out with strcpy (for example PageCareerMain.cpp:415 `strcpy(m_title, m_nameEdit->m_text)`).
@@ -5929,6 +6253,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageCaptainLog.cpp:82-83 (page init, SH3 0x00475ea0; outside my modules, reported because it breaks the edit box), with MenuEditBox::Action insert at menubase/menucontrols.cpp:2528-2536 (SH3 0x004d1c80)
 - Origin: original (bytes checked: 0x475f7e `mov [eax+0x108], 0x3f6`)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-09)
 - Kind: corruption (heap)
 - Confidence: E (code), H (data)
 - What: the edit box buffer is `TextMaxLen+1` bytes (Game.cpp:1829 SetMaxLength from the menu ini; default 0x20). The page then writes `m_edit->m_maxLen = 0x3f6` directly, without reallocating. Typing is limited only by `strlen < m_maxLen-1`.
@@ -5941,6 +6266,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:507-545 (DrawScrambledText, SH3 0x004ce060), called from MenuHorizListBox::Draw:3644 (SH3 0x004d3eb0); items filled by MenuListBox::AddItem/SetItem/InsertItem type 1 (2768, 2794, 2829; SH3 0x004d2400/0x004d2500/0x004d2620); CreateMenuListBox gives itemLen 0x40 (Menu/MenuCtlFactory.cpp:359)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-10)
 - Kind: corruption (stack and heap)
 - Confidence: E (code), H (whether a page sets the scramble state m_128 on a list with long entries)
 - What: `unsigned char buf[52]` is filled for `strlen(text)` characters plus a terminator. Type-1 items are `strncpy(item, text, m_itemLen)`, which is unterminated for texts of itemLen characters or more, so `strlen` can run past 64.
@@ -5953,6 +6279,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:2851-2868 (RemoveItem, SH3 0x004d2790), 2888-2913 (Grow, SH3 0x004d2900), 2784-2806 (AddItem, SH3 0x004d2500)
 - Origin: original
 - Category: B (lists with 0-1 slots would then show items they drop today)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-11)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-11)
 - Kind: leak, wrong behaviour
 - Confidence: E
@@ -5966,6 +6293,7 @@ Notes (checked, no bug):
 - Where: sh3commands/InOutCmd/SubCmd.cpp:337, 361, 369, 377 (ShowMessage* SH3 0x005110c0, 0x005111a0, 0x00511270, 0x00511310); InOutCmd/AI_SM_Actions.cpp:170 (OrdersQueue::Report 0x00516b20); InOutCmd/MisCmd.cpp ReportContact/AnnounceWeather/CheckSpeed (`strcpy(buf, GetString(msgNone))` too); Menu/RadioReports.cpp OnMissionStart, ShowRadioMessage (508: `sprintf(msg, SIMSTR(0x1060), ...)`), AddContact (`sprintf(buf, SIMSTR(0x331))` with no arguments), PlayCrewSound
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-12)
 - Kind: crash
 - Confidence: H (depends on the string table)
 - What: `sprintf(text[512], g_MenuStrings.GetString(id), value)`. GetString returns NULL for an id >= MaxStrings, and the CRT then faults on a NULL format. A `%s` in a translated or modded string where the code passes an int dereferences the int. Format strings with `%s` arguments taken from other entries (ShowMessageText, ReportContact, OnMissionStart's mission name, ShowRadioMessage's `strlen(text)+0x400` buffer) can exceed the fixed buffers.
@@ -5978,6 +6306,7 @@ Notes (checked, no bug):
 - Where: menubase/menubase.cpp:796-803 (MenuItem::~MenuItem, SH3 0x004ccc80; clears only g_MenuFocus_p3); users: CMenuInput::AcceptsInput/IsMouseOverActive (menumanagers.cpp:323-346, m_modal->m_children), UpdateMenuTooltip (menucontrols.cpp:3363-3373, SH3 0x004d6220: `g_MenuTipControl_z5->m_label.left->SetText("")`)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-13)
 - Kind: crash (use-after-free)
 - Confidence: H (needs a control deleted while it is modal, hovered or the tooltip owner)
 - What: `g_MenuInput.m_modal`/`m_prevModal` (set by edit boxes, buttons, sliders and bitmap arrays while pressed or edited), `g_MenuHover_m5` and `g_MenuTipControl_z5` are never cleared when their item dies. (MenuLabel's constructor zeroes g_MenuTipControl_z5, which hides the problem whenever a new control is built.)
@@ -5990,6 +6319,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:3377, UpdateMenuTooltip (SH3 0x004d6220)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-14)
 - Kind: crash
 - Confidence: H
 - What: `if (focus && focus->m_label.left && *focus->m_label.text)`. The label text is 0 by default (MenuLabel ctor) and becomes 0 again when `SetLabelString(bad id)` gets NULL from GetString.
@@ -6002,6 +6332,7 @@ Notes (checked, no bug):
 - Where: Menu/Gui/Dials.cpp:24-91, CDial::Load (SH3 0x004a1790)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-15)
 - Kind: wrong behaviour, corruption (stack)
 - Confidence: E (code), H (data)
 - What: `unsigned int dial, crt, nw;` and `float dialMin, dialMax, realMin, realMax;` are written only by `sscanf`. A missing or non-"0x" Dial/CrtVal/NewVal/DialVal/RealVal key leaves stack garbage, which in practice is the previous dial's values in the same frame slot. The dial then binds another dial's needle (FindByID on garbage, with a "Menu ID not found" box when it fails) or scales with garbage, producing NaN needles. The SndList parser copies names into `char snd[128]` with `snd[k++]` and no bound.
@@ -6014,6 +6345,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:2226-2230, MenuSlider::Action (SH3 0x004d10f0)
 - Origin: original (copy-paste)
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-16)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-16)
 - Kind: wrong behaviour
 - Confidence: E
@@ -6040,6 +6372,7 @@ Notes (checked, no bug):
 - Where: Menu/ListModelCtl.cpp:64, CListModelCtl::Action (SH3 0x004af2f0)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-18)
 - Kind: crash
 - Confidence: E (logic), H (whether a NULL model or target occurs; the constructor accepts model == 0)
 - What: when only one of the two is NULL, the code goes on and calls `m_model->GetVersion()` or `list->Clear()` through it. In type-0 mode the list also keeps pointers to the model's row texts across frames; only the visible rows are refreshed.
@@ -6052,6 +6385,7 @@ Notes (checked, no bug):
 - Where: camera/CameraManager.cpp:179-187 (InitCameraBehaviors, CAMERAMANAGER 0x10001530), 311 (Message 0xCE48E008), 331 (0xCE48E004: `for (i = m_nCameras; ...)`), Message at CAMERAMANAGER 0x10001a00
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-19)
 - Kind: corruption (heap), out-of-bounds read
 - Confidence: E
 - What: `if (data && data->m_nCamera > -1) m_pCameras[data->m_nCamera].m_pBehavior = ...`. There is no `< MAX_CAMERAS (28)` test, so a CamUserData "Camera" value of 28 or more writes past `new sCameraEntry[28]`. Message 0xCE48E008 uses `p1 > m_nCameras`, which returns entry 28 (one past the end). The re-activate loop of 0xCE48E004 starts at `i = m_nCameras` and reads entry 28.
@@ -6064,6 +6398,7 @@ Notes (checked, no bug):
 - Where: Menu/NavMap.cpp:2491-2516 (CreateMapViews, SH3 0x004a8e40), 2317-2321 (DestroyMapViews), 2271 (CMapView ctor, SH3 0x004a81b0), 1482-1513 (LoadConfig)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-20)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: `g_mapViews = new CMapView*[n]` is not zeroed, and the switch stores only for MapID 0x23/0x25. DestroyMapViews (`if (g_mapViews[i]) delete g_mapViews[i]`), GetMapView and BroadcastMenuCommand then use garbage pointers. The ctor's `m_zooms = EngAlloc(4)` is never written, so a Map section without ZoomLevels divides every coordinate by a garbage int (or 0).
@@ -6076,6 +6411,7 @@ Notes (checked, no bug):
 - Where: Menu/MapTools.cpp:1145 (CMapRuler::Draw, SH3 0x004ab710), 1211 (CMapRange::Draw, SH3 0x004abb80); points loaded by CMapTool::Load:339-347 (SH3 0x004aa540)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-21)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: `for (p = m_points; p; p = p->next->next) { q = p->next; ... q->m_obj ... }` assumes points come in pairs. `PointsNb` from `<save>.map` is not checked to be even.
@@ -6088,6 +6424,7 @@ Notes (checked, no bug):
 - Where: Menu/MapTools.cpp:684-690 (CMapWaypoint::Load, SH3 0x004aab00), 1467-1489 (CopyToUnit, SH3 0x004ac8a0), 1571-1589 (Attach), ctor at 1630 (Attach on construction)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-22)
 - Kind: corruption (double free)
 - Confidence: H (depends on whether OnReceive(Load) can run after the tool's first Attach; I could not settle the order between the save messages and CreateMapViews)
 - What: Load calls `CMapTool::Load`, which appends through GetTail and does not clear existing points, then `delete m_points` (head only), then sets m_45. If the tool had already done ReadUnit (points sharing `unit->m_waypoints` objects), the next Attach calls CopyToUnit, which runs `delete unit->m_waypoints[i]` and then, for every point including those old shared ones, `new CWaypoint(p->m_obj->...)` (a read of freed memory) followed by `delete p->m_obj` (a double free). The course also comes out doubled.
@@ -6100,6 +6437,7 @@ Notes (checked, no bug):
 - Where: Menu/MapTools.cpp:1410-1417, CMapLabelPoint ctor (SH3 0x004ac6d0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-23)
 - Kind: corruption (heap)
 - Confidence: H (translation length)
 - What: `sprintf(m_label, GetString(0x8ce), ++g_mapToolCount)` with a 20-byte label. Loaded labels are bounded (strncpy 0x14), new ones are not. A translation longer than about 15 characters plus digits overflows the point object.
@@ -6112,6 +6450,7 @@ Notes (checked, no bug):
 - Where: Menu/MapGrid.cpp:1776-1795 (GetName, SH3 0x0049f980) -> 1194-1210 (AppendSub_49ca80, STUB SH3 0x0049ca80; the original's unrolled code uses the same index)
 - Origin: original
 - Category: B (the grid name shown changes)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-24)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-24)
 - Kind: wrong behaviour (out-of-bounds read)
 - Confidence: E
@@ -6125,6 +6464,7 @@ Notes (checked, no bug):
 - Where: sh3commands/InOutCmd/SubCmd.cpp:759-787 (NextGunCamera, SH3 0x00512470), ctor 271-279 (SH3 0x00510e90)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-25)
 - Kind: hang
 - Confidence: H
 - What: `do { if (FindTubeSystem(...gun)) break; gun = next(gun) in 9,10,11 } while (gun != m_gunCamera);` ends only when it finds a gun or returns to m_gunCamera. A value outside {-1,7,9,10,11} combined with a boat that has none of guns 9-11 spins forever. The constructor leaves m_gunCamera uninitialised (only Reset and ReleaseSelection set it to -1).
@@ -6137,6 +6477,7 @@ Notes (checked, no bug):
 - Where: SubCmd::Reset:311-314 (SH3 0x00510fd0, `mp->GetMode()` with mp NULL when "Multiplayer.Master" is missing); SubCmd::ExecuteCmd:1195-1205 (radar toggles dereference `g_pSubWeapon->m_stations`, which the neighbouring cases NULL-test); CameraCmd::Update (`m_camera->Message`, which Execute NULL-tests; SH3 0x00514de0); SoundCmd UpdateHydrophoneSound (`m_listener` from FindSubObjectByID) and IsStationActive (`g_pSubWeapon->GetSelectionB()`); MenuCmd HandleCommand Final_page (`m_interface->IsActive()`, SH3 0x0050fef0); OrdersQueue::Execute (`gi->m_msgBox` with gi possibly NULL)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-26)
 - Kind: crash
 - Confidence: H (in vanilla these objects exist; the asymmetric NULL tests show the authors thought some could be missing)
 - What: see Where.
@@ -6149,6 +6490,7 @@ Notes (checked, no bug):
 - Where: Menu/SoundSM.cpp:142-176 (SetSoundVariant, SH3 0x00494300), 179-200 (PlayExtMsg, SH3 0x004945c0), PlayMsg, 279-299 (CPlayNumberAction::Execute, SH3 0x00494970)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-27)
 - Kind: crash, corruption (.bss)
 - Confidence: E (code), H (data: AI graphs and Message_XX.cfg)
 - What: the speech controller from `unit->subObjects->FindByID(0, 0x375d0e3e, 0)` is used without a NULL test (`ctl->Play`, `->PlayNumber`). `GetStringParam(1/2)` can be NULL and goes straight into `strcpy(s_name, name)`. `s_name[strlen(name) - 2] = 'K'` writes before the static buffer for names shorter than 2 characters. PlayExtMsg indexes `rec->m_ogg[i][rec->m_val[i]]` (7x7 table) with the run-time value `m_val[i]`, checked against neither `m_param[i]` nor 7.
@@ -6175,6 +6517,7 @@ Notes (checked, no bug):
 - Origin: original (worse with the community-patch option CP_RADIO_FRESH -> WolfpackKeepAllContacts)
 - Patch block: [HSie] related: the overflow becomes reachable with WolfpackKeepAllContacts; the bound itself is a plain stability fix (no switch needed)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-29)
 - Kind: corruption (stack)
 - Confidence: H
 - What: `for (each fresh enemy warship) { sprintf(line, fmt, speed, course); strcat(text, "\n"); strcat(text, line); }`. Vanilla limits the list to contacts seen in the last 5 minutes. The CP option keeps every contact, so a large escort list can exceed 8 KB.
@@ -6187,6 +6530,7 @@ Notes (checked, no bug):
 - Where: Menu/SaveMsgs.cpp:353-356 (CSaveAIOfficersSettingsMsg(bool) ctor, SH3 0x00495ad0), 342-345 (CSaveDifficultySettingsMsg), Serialize 440-471 (SH3 0x00495db0/0x00495e70), OnReceive 218-258 (SH3 0x00495440/0x004954a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-30)
 - Kind: corruption (save data)
 - Confidence: H (stream truncation or a save from another build)
 - What: the receive path builds the message with the bool constructor, which leaves m_28..m_40, m_6c..m_74 and m_switch[17] uninitialised. The stream helpers stop on an overrun and leave the rest untouched. OnReceive then copies heap garbage into the AI officer orders, the radar and hydrophone modes, and all 17 realism switches.
@@ -6199,6 +6543,7 @@ Notes (checked, no bug):
 - Where: menubase/menubase.cpp:54-66, MenuMaterials::MenuMaterials(const&) (SH3 0x004cafb0)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-31)
 - Kind: crash, corruption
 - Confidence: E (code), H (reachability: needs a clone of an item with a sparse bitmap list)
 - What: `m_mats = new MenuMaterial*[n]` is not zeroed. `if (src.m_mats[i]) m_mats[i] = new sMaterial(...); if (m_mats[i]) m_mats[i]->refcount++;` runs `refcount++` on heap garbage for each NULL source slot, and later Draw and ReleaseMat use it. Sparse slots exist: SetBitmap grows with zeros, and ReleaseMat zeroes freed slots.
@@ -6211,6 +6556,7 @@ Notes (checked, no bug):
 - Where: menubase/menubase.cpp:467-489, MenuItem::HitTest (SH3 0x004cb8f0)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-32)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-32)
 - Kind: wrong behaviour, crash
 - Confidence: E
@@ -6224,6 +6570,7 @@ Notes (checked, no bug):
 - Where: Menu/PeriscopeView.cpp:1009-1023 (CPeriscopeKeys::Draw, SH3 0x004b2340: m_bar is tested in the `if` and then dereferenced unconditionally), 306-325 (OnOpen, SH3 0x004b0630: `group->m_children` of FindByID(id+0x110000)), CanRaise/CanZoomOut (`m_6c`, `m_70`), Refresh/OnClose/ResetAlpha/Action (`m_recog`, `m_1f4`, `m_compass`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-33)
 - Kind: crash
 - Confidence: H (vanilla menus have these items)
 - What: see Where.
@@ -6249,6 +6596,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:1047-1074 (MenuPage::Open SH3 0x004ceb80, MenuPage::Back SH3 0x004cebe0: `->m_delay` on the FindByID result), 607-633 (MenuControl::Navigate, SH3 0x004ce380)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-35)
 - Kind: crash, hang
 - Confidence: H
 - What: a previous-page id that no longer exists dereferences NULL. Navigate follows nav ids while the targets are disabled (`m_state != 1`), and stops only on a NULL target, the focus itself, or an enabled one. A cycle of disabled controls that does not include the focus loops forever.
@@ -6261,6 +6609,7 @@ Notes (checked, no bug):
 - Where: Menu/TerrainPal.cpp:42 (ctor SH3 0x004afde0), 75-86 (Update, SH3 0x004aff00)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-36)
 - Kind: crash
 - Confidence: H
 - What: `m_palette = LoadFilePart(...)` is never NULL-tested, and its size is not checked against 768 bytes before `m_palette[sample * 3]`. If the texture is not created, the `new char[w*h*4]` passed to AddTexture leaks.
@@ -6273,6 +6622,7 @@ Notes (checked, no bug):
 - Where: movietex/movietex.cpp, movietex::Action (MOVIETEX 0x10001c30): share loop 143-156, 159 `strcat(name[256], m_pszFileName)`, 168/187 `pStream` (never AVIStreamRelease'd), 222-223 `AVIStreamGetFrame` result used unchecked
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-37)
 - Kind: crash, leak
 - Confidence: E (leak), H (crashes, data)
 - What: the share loop calls `m->controllers->FindByID(...)` on materials with no controllers, then `strcmp(other->m_pszFileName, m_pszFileName)`, where the other controller may have no file name (it only logs and returns). The PAVISTREAM opened by AVIStreamOpenFromFile is never released, so one AVI stream and file handle leaks per movietex instance per load. A NULL frame from AVIStreamGetFrame (decode error) is dereferenced. Suspicious, not settled: the controller adds a reference to the texture it creates (`refcount++`) that its destructor never drops, while the destructor frees m_pBuffer (the PRELOAD modes' texture pixels). This could keep a texture with freed pixels in `Tex`, and the next load's `if (Tex.GetTexture(name)) return;` would then skip the movie.
@@ -6285,6 +6635,7 @@ Notes (checked, no bug):
 - Where: EventCamera/EventCamera.cpp:268-272 (~CEventCamera, EVENTCAMERA 0x10001710: `delete m_pListener` with no unregister; registration at 294-300 via the game's 0x095BC8D4 registry), EventCamera/EvLaunch.cpp:143-157 (~EvLaunchTorpedo, EVENTCAMERA 0x10002c90, sends a message through the cached `m_pEventCamera`), and the cached `m_pEventCamera`/`m_pTorpedo` of the other detectors
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-38)
 - Kind: crash (use-after-free)
 - Confidence: H (depends on unload order)
 - What: the game keeps the CHitListener pointer after the event camera deletes it. The detectors hold raw CEventCamera pointers, and ~EvLaunchTorpedo calls `m_pEventCamera->Message(6..9)` from its destructor during teardown. If the event camera is freed first, these are calls through freed memory.
@@ -6310,6 +6661,7 @@ Notes (checked, no bug):
 - Where: Intro/Windowless.cpp HandleGraphEvent (INTRO 0x10001cc0; only EC_COMPLETE calls CloseClip), PlayMovieInWindow loop (INTRO 0x10002040), PlayIntroMovie (INTRO 0x100023d0; the VerifyVMR9 failure path returns without CoUninitialize)
 - Origin: original (the DirectX SDK sample cut down)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-40)
 - Kind: hang (until a key or click), leak
 - Confidence: H
 - What: EC_ERRORABORT and EC_USERABORT (codec failure, device loss) stop the graph, but `g_bPlaying` stays TRUE. The loop sleeps and pumps messages forever, and only ESC, Space or a click on the game window ends it.
@@ -6322,6 +6674,7 @@ Notes (checked, no bug):
 - Where: Menu/GunSight.cpp:91-108, CGunSight::Select (SH3 0x004aee10); Init 69-80 (FindByID results unchecked)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-41)
 - Kind: crash (out-of-bounds read)
 - Confidence: H
 - What: `int cur = gun->m_curAmmo; if (m_items[cur]) ...` with m_items[4] (m_count 4), while the gun has `m_ammo[7]`. A gun whose current ammo index is 4 or more reads past the array.
@@ -6334,6 +6687,7 @@ Notes (checked, no bug):
 - Where: Menu/NavMap.cpp:1935, 1953, 2465 (`g_mapIcons[GetUnitCategory(type)][c->m_nSizeClass]`; DrawContacts SH3 0x004a6c20 and DrawUnits); m_nSizeClass is -1 from sUnitContact::Init (Mission/MisContacts.cpp:453) and read raw from the save (MisContacts.cpp:943)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-42)
 - Kind: crash (out-of-bounds read)
 - Confidence: H
 - What: g_mapIcons[5][4]. A size class of -1 reads the previous row's last entry, or for category 0 memory before the array, as an sMaterial*. DrawSymbol then dereferences `mat->textures[0]`. A size class of 4 or more from a damaged save reads past the array.
@@ -6346,6 +6700,7 @@ Notes (checked, no bug):
 - Where: Menu/NavMap.cpp:2330-2361, LoadMapMaterials (SH3 0x004a8400)
 - Origin: original
 - Category: A
+- Cause review: confirmed for the overflow; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-43)
 - Kind: corruption (stack), wrong behaviour
 - Confidence: H
 - What: `sscanf(str, "0x%x,0x%x,%s", &w, &h, tga)` has no width. In the MatSymb loop, w, h and tga are not reset, so a missing key reuses the previous icon.
@@ -6358,6 +6713,7 @@ Notes (checked, no bug):
 - Where: Menu/PageLoading.cpp:395 onward, CLoadingPage::Start (SH3 0x00493ce0): `strcpy(path, g_LastMission)` (g_LastMission holds up to 0x400 bytes), `strncpy(m_text, ...m_desc, 10000)` into m_text[10000]
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-44)
 - Kind: corruption (stack)
 - Confidence: H (needs user or save paths longer than 511 characters, or a patrol description of 10000 characters or more)
 - What: see Where.
@@ -6370,6 +6726,7 @@ Notes (checked, no bug):
 - Where: sh3commands/InOutCmd/AI_SM_Actions.cpp:175-184, OrdersQueue::Execute (SH3 0x00516be0)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-45)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-45)
 - Kind: wrong behaviour
 - Confidence: H (which crew-flagged commands carry p2/p3 in practice)
@@ -6383,6 +6740,7 @@ Notes (checked, no bug):
 - Where: sh3commands/SH3Commands.cpp:205-226 (SH3Commands::GetCommandID, SH3 0x0050f1c0: copies into buf[128] until a non-alphanumeric character), 35-46 (GetCrewGroup, SH3 0x0050ed50: `strcpy(buf[128], name)`), called with cfg values (Commands_<lang>.cfg Name/GoBack, Dials.cfg Cmd, Patterns.cfg Command, menu cfg) and state-machine action arguments (OrdersQueue::PeekOrder)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-46)
 - Kind: corruption (stack)
 - Confidence: H (data)
 - What: see Where.
@@ -6408,6 +6766,7 @@ Notes (checked, no bug):
 - Where: menubase/menumanagers.cpp:625-653 (CMenuStrings::Load, SH3 0x004ca680), menubase.cpp:246-254 (MenuText::RemapText) and menucontrols.cpp RemapText overrides
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ui-48)
 - Kind: wrong behaviour
 - Confidence: H (only on a run-time language change; any code that keeps a GetString pointer outside a MenuText dangles)
 - What: `m_ini.Destroy()` frees all the old strings before RemapTexts compares the item pointers against `m_old[]`. Items whose texts were copied, or that keep GetString pointers in their own members (pages, list box type-0 entries outside the table, crew message caches), are not remapped and point into freed memory. The string count is fixed by the first file, so a second language with more entries is cut and one with fewer is padded with "".
@@ -6423,6 +6782,7 @@ Notes (checked, no bug):
 - Where: Kernel/OTLENG_dx.CPP:580-632, ResetDevice (KERNEL 0x10011350); PresentFrame 0x100115c0 (line 684); SetSwapInterval 0x10011520
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-01)
 - Kind: crash
 - Confidence: E (path); H (how often Reset fails)
 - What: before `Reset`, the function runs `PrimVB->Release(); PrimVB = 0;` and `dl->vb->Release()` for every remap draw list, without setting `dl->vb = 0`. Only the success branch recreates them; the code that recreates PrimVB is in InitRenderStates. When `Reset` fails, the function returns 0 with PrimVB NULL and dangling dl->vb pointers.
@@ -6438,6 +6798,7 @@ Notes (checked, no bug):
 - Where: Kernel/Load.cpp:317-323, cEngAnswer::Answer case 3 (KERNEL 0x100078a0)
 - Origin: original (FUNC-EQ)
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-02)
 - Kind: crash
 - Confidence: E
 - What: the code is `*pendingTex = NewTexture(...); if (!pendingTex) break; (*pendingTex)->refcount++;`. NewTexture returns 0 when the device cannot take the compressed format (TexFormat 12, KernelImpl_Load.h:31). The test checks the slot pointer, which is never 0 here, so the next line dereferences NULL.
@@ -6450,6 +6811,7 @@ Notes (checked, no bug):
 - Where: Kernel/Object.cpp:72-74, sGeometry::sGeometry(sGeometry &) (KERNEL 0x1000c9b0). Confirmed in the vanilla Kernel.dll: `shl eax,3` for the allocation at 0x1000cbde, `lea ecx,[eax+eax*2]; shl ecx,2` for the memcpy at 0x1000cc0b.
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-03)
 - Kind: corruption (memory)
 - Confidence: E
 - What: when a controller animates the source's texture coordinates (`sharedFlags & 2`), the code runs `texCoords = new char[numTexCoords * 8]; memcpy(texCoords, o.texCoords, numTexCoords * 12);`. sGeometry::Load also allocates 8 bytes per coordinate. The copy writes numTexCoords*4 bytes past the new block and reads the same amount past the source block.
@@ -6462,6 +6824,7 @@ Notes (checked, no bug):
 - Where: Kernel/Load.cpp:74-100, cEngAnswer::CreateTexture (KERNEL 0x10007690); Load.cpp:298-317 (Answer case 3); sTexture ctor TEXMGR_dx.CPP:48
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-04)
 - Kind: crash / corruption
 - Confidence: E (fopen, strcat); H (dangling pixels)
 - What: there are four defects:
@@ -6478,6 +6841,7 @@ Notes (checked, no bug):
 - Where: Kernel/Load.cpp:186-197 (materials, Answer case 4), 207-210 (visible sectors), 645-654 (sObject::Load vertex colours, KERNEL 0x10009600), 703-785 (sGeometry::Load, KERNEL 0x10009d60)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-05)
 - Kind: crash / corruption
 - Confidence: E (code); H (needs damaged or modded data)
 - What: none of these counts is checked against `size`:
@@ -6494,6 +6858,7 @@ Notes (checked, no bug):
 - Where: Kernel/Load.cpp:534-545, cEngAnswer::Answer (KERNEL 0x100078a0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-06)
 - Kind: crash
 - Confidence: H
 - What: the code runs `c = sRuntimeClass::Create(data + 0x11, list, ...); memcpy(c->ID, data, 8);` with no `if (!c)`. The 1001 and "any" cases do have the test. The class was found (n > 7 needs GetRuntimeClass), but a plugin's CreateInstance can return 0.
@@ -6506,6 +6871,7 @@ Notes (checked, no bug):
 - Where: Kernel/TEXMGR_dx.CPP:150-170 and 300-307, sTexture::Load (KERNEL 0x10019910); OTLENG_dx.CPP:2591-2613 (sGeometry::CreateDrawList 0x10015e50), 620-623 (ResetDevice), 2988-2994 (sPointSpriteGeometry::CreateDrawList 0x10017250)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-07)
 - Kind: crash
 - Confidence: E (path); H (needs VRAM exhaustion or a refused size or format)
 - What: `CreateTexture`/`CreateCubeTexture` into `d->tex` are followed by `GetSurfaceLevel(0,&s)` on the result and `s->GetDesc` with `s` uninitialised. `CreateVertexBuffer`/`CreateIndexBuffer` are followed by `->Lock`. No HRESULT or NULL is tested anywhere.
@@ -6518,6 +6884,7 @@ Notes (checked, no bug):
 - Where: Kernel/Kernel.cpp:294-306, sKeyController::Action (KERNEL 0x10004690)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-08)
 - Kind: crash / hang / wrong behaviour
 - Confidence: H
 - What: the search is `for(;;){ if (k < last && keyTimes[k] <= dt) {...} else k--; }`. When the clamped time is below `keyTimes[0]` (a track whose first key is not at t=0), `k` goes negative and the loop reads `keyTimes[-1]`, `keyTimes[-2]` and so on. It stops only when garbage satisfies the test, and the garbage `k` then indexes keyValues. A NaN `time` never satisfies a compare, so the loop walks memory until it faults. Two consecutive keys with equal times give `(dt - t_k) / 0` = inf or NaN, written to the animated target.
@@ -6530,6 +6897,7 @@ Notes (checked, no bug):
 - Where: Kernel/Kernel.cpp:508-525 (sQuatController::Load 0x10004dc0), 528-546 (ComputeValue 0x10004ea0), 549-564 (Reset 0x10004f50); Object.cpp:16-20 (EngAlloc 0x1000c5b0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-09)
 - Kind: crash / corruption
 - Confidence: H (data dependent)
 - What: Load allocates `cache = new float[(keyCount - 1) * 4]`:
@@ -6546,6 +6914,7 @@ Notes (checked, no bug):
 - Where: Kernel/Object.cpp:16-21, EngAlloc (KERNEL 0x1000c5b0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-10)
 - Kind: crash
 - Confidence: H (what `_msize(NULL)` does in msvcr71)
 - What: the code is `if (size) allocsize += _msize(p = malloc(size));`. When malloc fails, `_msize(NULL)` is called (HeapSize on NULL), so every caller's `if (!p)` test is dead and out of memory faults inside the allocator. Size 0 returns NULL, which callers such as KRN-09 dereference.
@@ -6558,6 +6927,7 @@ Notes (checked, no bug):
 - Where: Kernel/Math.cpp:818-910 (KERNEL 0x1000c050)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-11)
 - Kind: hang
 - Confidence: H
 - What: the relaxation loop is `do { ... } while (maxd > tol2);` with no maximum count. Degenerate faces (`inv = -1/0`) give NaN, which ends the loop, but an oscillating, non-converging mesh never ends.
@@ -6570,6 +6940,7 @@ Notes (checked, no bug):
 - Where: Kernel/Load.cpp:663-694 (sObject::Load 0x10009600); used by Utils/Geometry.cpp:526-547 IntersectSphereMesh (UTILS 0x100051a0) and FaceOutside (0x10003ee0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-12)
 - Kind: crash
 - Confidence: H (needs a collision query on such a geometry)
 - What: for `(flags & 3) == 3` the vertices, faces and faceIndices are freed and `numVertices = 0`, but `numFaces` is not reset. IntersectSphereMesh then loops `numFaces` and dereferences `geom->faceIndices[i]`, which is NULL. sGeometry::RayIntersect tests `faceIndices`; IntersectSphereMesh does not.
@@ -6582,6 +6953,7 @@ Notes (checked, no bug):
 - Where: Kernel/MultiSample.cpp:381-411, MS_QueryBegin / MS_QueryResult
 - Origin: ours (modernization)
 - Category: B (visual: sun glare and occlusion-driven effects)
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-13)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-13)
 - Kind: wrong behaviour
 - Confidence: H
@@ -6595,6 +6967,7 @@ Notes (checked, no bug):
 - Where: Kernel/cServer/cServer.cpp:1257-1287 range, cAnswer::Load (KERNEL 0x10047270); source lines 213-234
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-14)
 - Kind: wrong behaviour / corruption
 - Confidence: H
 - What: when `header[2] == 0`, `data` keeps the previous chunk's buffer while dataSize is 0. Answer cases that ignore `size` (4, 2, 13, 8, 10) parse the stale bytes as a new chunk.
@@ -6607,6 +6980,7 @@ Notes (checked, no bug):
 - Where: FileManager/IniFile.cpp:629-636, CIniFile::FindSection (FILEMANAGER 0x10005760)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-20)
 - Kind: corruption (save/config data)
 - Confidence: E (code); H (collisions in real files)
 - What: the code runs `it = SECTION_MAP->find(h); ... s = it->second; if (s->name && !strcmp(...)) m_pLastSection = s; return s;`. It returns `s` even when the names differ, and never walks the multimap's other entries with the same hash. The hash is `h*33+c` (IniFileData.h), which collides easily: 'A' and 'b' differ by 33, so "x1b" and "x2A" collide, and crypted files hash scrambled bytes.
@@ -6619,6 +6993,7 @@ Notes (checked, no bug):
 - Where: FileManager/IniFile.cpp:531-564 (DeleteSection 0x10005a80), 622-627 (FindSection 0x10005760); caller SH3/Pages/CampaignUtils.cpp:354 LoadPlayerSubmarine (delete and re-create "PLAYER_SUBMARINE")
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-21)
 - Kind: crash / leak
 - Confidence: E (path); H (order of lookups)
 - What: DeleteSection frees `name` and the entries but keeps the node, with its old `hash`, in `m_pSections`. FindSection's second fast path is `s = m_pLastSection->next; if (s && s->hash == h && !strcmp(s->name, buf))`. It has no `s->name` test, unlike the first fast path.
@@ -6634,6 +7009,7 @@ Notes (checked, no bug):
 - Where: FileManager/IniFile.cpp:715-737, CIniFile::CreateIniData (FILEMANAGER 0x10005dc0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-22)
 - Kind: corruption (config/save) / leak
 - Confidence: E
 - What: `m_szFileName` is set and the file opened. Then a CIniFile created as crypted refuses a plain file (`return false`), or a crypted file of 1 byte returns false, both without `fclose(fp)`. The object stays empty but named after the file.
@@ -6646,6 +7022,7 @@ Notes (checked, no bug):
 - Where: FileManager/BigFile.cpp:171-224, CBigFileManager::FindFile (FILEMANAGER 0x10001ff0), OpenBigFile 0x10002390
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-23)
 - Kind: wrong behaviour / corruption (data read)
 - Confidence: H (needs big files in use and a colliding pair)
 - What: `std::map<hash, entry>` with no name compare (the same h*33+c hash as KRN-20). FindFile returns the entry for any name with the same hash. FileExists is true for files that are not archived, and FileRead returns another file's bytes. The first archive that loaded a hash wins over the others.
@@ -6658,6 +7035,7 @@ Notes (checked, no bug):
 - Where: Utils/VarSet.cpp:53-60, CVarSet::Test (UTILS 0x10007350); used by StateMachineCtl/VarActions.cpp:52, 95 (IsGlobalVarBetween / IsLocalVarBetween)
 - Origin: original (the source comment notes it; it is not in the bug lists)
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-30)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A) for vanilla: no stock state machine uses these a); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-30)
 - Kind: wrong behaviour
 - Confidence: E
@@ -6671,6 +7049,7 @@ Notes (checked, no bug):
 - Where: Utils/DatStream.cpp ReadString (UTILS 0x10001090)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-31)
 - Kind: corruption (memory)
 - Confidence: E (no caller found in this tree; the export is public)
 - What: when `m_pCur == m_pData + m_nSize` on entry (i == 0), the loop breaks and runs `dst[i - 1] = 0`, which writes one byte before the caller's buffer.
@@ -6683,6 +7062,7 @@ Notes (checked, no bug):
 - Where: Utils/CString.cpp CString::CString(char const *) (UTILS 0x10003ab0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-32)
 - Kind: crash
 - Confidence: E (code); H (callers passing NULL)
 - What: `m_nSize = s ? strlen(s)+1 : 1;` allocates for NULL but then copies `s` with `strcpy(m_pBuf, s)`.
@@ -6694,6 +7074,7 @@ Notes (checked, no bug):
 - Where: Utils/ObjectLibrary.cpp Remove (UTILS 0x10006040)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-33)
 - Kind: crash (use-after-free)
 - Confidence: E (code); no caller found in sh3.exe, CameraBehavior or gameinfo (they only Get/Add)
 - What: refcounted sRefTargets are deleted regardless of their refcount. Holders such as CReportCamera::m_pFlags (camera/CameraBehavior/ReportCamera.cpp:75-86) keep raw pointers to them.
@@ -6705,6 +7086,7 @@ Notes (checked, no bug):
 - Where: Utils/TimeCompr.cpp vf11 (UTILS 0x10006930), SetCompr (0x100064b0) / GetCompr
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-34)
 - Kind: crash / corruption
 - Confidence: H
 - What: vf11 calls `OnTimeStop`/`OnTimeResume` while iterating `m_listeners`. A listener that unregisters itself (vf13 → list::remove) invalidates the iterator. SetCompr/GetCompr test only `index < 15`, so a negative index writes before m_aCompr.
@@ -6716,6 +7098,7 @@ Notes (checked, no bug):
 - Where: Sound/Sound.cpp:580-588, CSSource::CSSource (SOUND 0x10005130, FUNC-EQ); Sound.cpp:391-393 ~CSSource (0x10004d80); SoundList::Remove (Sound/SoundList.cpp)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-40)
 - Kind: corruption (memory) → crash
 - Confidence: E
 - What: the failure path calls `g_SoundList.Remove(m_pEntry)` (which deletes the entry) and returns with `m_pEntry` still set. `~CSSource` runs `g_SoundList.Remove(m_pEntry)` before its `!m_bValid` return. That second Remove reads `prev`/`next` from freed memory, rewrites the list head or tail, and deletes the entry a second time.
@@ -6728,6 +7111,7 @@ Notes (checked, no bug):
 - Where: Sound/Playlist.cpp:252-269 ~CPlaylist (SOUND 0x100023e0), 155-161 PrepareThread (0x10001e50), 542-556 Prepare (0x10002490)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-41)
 - Kind: corruption (memory) → crash
 - Confidence: E (path); H (playlists using PreloadMode CPL_THREAD)
 - What: the thread is created at BELOW_NORMAL priority and is not joined. Until it runs, `m_ppSounds[i]` is still 0, not the -1 marker. The destructor:
@@ -6744,6 +7128,7 @@ Notes (checked, no bug):
 - Where: Sound/Playlist.cpp:700 (Message case 5, 0x10002970), 753-760 (Action case 4 → Update after a failed Play, 0x10002b90 / 0x100032c0), 784-792 (Action's 0x80 branch `s->m_pSound->m_bStreamed`), 106-110 and 135-137 (IsLoaded 0x10001cb0 / WaitLoaded 0x10001d60: `snd->m_n178` with `m_pSound` NULL)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-42)
 - Kind: crash
 - Confidence: E (code); H (the playlist configurations that reach it)
 - What: Update tests `s->m_pSound &&`, but IsLoaded, WaitLoaded and the Action 0x80 branch dereference `m_pSound` without a test, and `m_pSound` is NULL when a track file cannot be opened. `snd[m_nCurrent]->IsEnded()` in case 5 runs while the current slot can still be 0: Prepare on a worker thread sets nothing until the thread runs. Shuffle mode can draw the same track again; without preload, Switch then deletes it and prepares it again. Status 4 calls `Update(dt)` even when `Play` failed (slot 0).
@@ -6756,6 +7141,7 @@ Notes (checked, no bug):
 - Where: Sound/Playlist.cpp:54-92 PrepareSound (SOUND 0x10001ae0) on PrepareThread; Sound/Sound.cpp CSSource ctor (g_SoundList.Add, the sHolderList link into g_pSourceList, FindLoaded), SoundFile.cpp g_FileCache
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-43)
 - Kind: corruption (memory) / crash
 - Confidence: H
 - What: g_SoundList, g_pSourceList and the MemoryFileCache are linked lists and arrays with no locking. The worker thread appends to them (and reads them in FindLoaded) while the main thread plays, stops, removes or iterates them (SoundList::DisableAll/EnableAll, ~CSSource).
@@ -6768,6 +7154,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdMusic.cpp:282-293 ~SdMusic (SH3SOUND 0x10003e30); Load 0x100039d0 / MusicLoadThread 0x10004530
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-44)
 - Kind: corruption (memory)
 - Confidence: E (path); H (a load longer than 3 s)
 - What: `for (n < 200 && !m_bLoaded) Sleep(15);` then the object is freed. A loader thread still reading a large WAV track later writes `m_Load.m_nSize`, `m_pData`, `m_bLoaded` and `m_bOwned` into the freed object, and its buffer leaks.
@@ -6780,6 +7167,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdMusic.cpp:489-503 StartLoad (SH3SOUND 0x10004540), 362 Switch (0x10004160), 182-188 / 296-323 Action / GetState
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-45)
 - Kind: crash
 - Confidence: E
 - What: StartLoad uses `m_pStates[m_nState].m_nTracks` and `.m_pTracks[m_nTrack]`, and Switch does the same in its strcmp. There are three unguarded cases:
@@ -6795,6 +7183,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdMusic.cpp:505-507 StartLoad (0x10004540), 474-476 Load (0x100039d0), 383-386 Switch (0x10004160)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-46)
 - Kind: hang / wrong behaviour
 - Confidence: E (CreateThread unchecked); H (the race)
 - What: if CreateThread fails, `m_bLoaded` stays false and the next StartLoad/Switch spins `while (!m_bLoaded) Sleep(15);` forever. Load sets `m_bLoaded = true` before `m_bOwned = true`, with no barrier between the two stores. The main thread can see loaded but not owned, return from Switch after it already deleted the current track (m_bNewTrack path), and leave m_pTrack NULL. The end-of-track test needs m_pTrack, so the music stops until a state change.
@@ -6806,6 +7195,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdSpeechCtl.cpp:25 (SH3SOUND 0x100062d0); Utils/Language.cpp s_szVoicePath[0x104]
 - Origin: original
 - Category: A
+- Cause review: not a bug; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-47)
 - Kind: corruption (memory)
 - Confidence: H (needs a 256-259 character [Speech] path in Localization.cfg)
 - What: `strcpy(m_szBaseFolder /*0x100*/, GetVoiceShortPath() /*up to 0x103 chars*/)`.
@@ -6817,6 +7207,7 @@ Notes (checked, no bug):
 - Where: LipsSync/LipsSync.cpp:236-256 Action (LIPSSYNC 0x100033fe), 54 Play (0x100022e4)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-50)
 - Kind: crash
 - Confidence: E (path); H (data: a head whose "SpeechNormal" morph has < 2 targets)
 - What: for i == 0 the code sets `m_pCurrent = c` and then `if (m_nNeutral < 2 ...) { m->Release(); delete m; m_ppMorphs[i] = 0; }`. m_pCurrent stays set, so the init succeeds. The next queued phrase calls `Play`, which runs `m_ppMorphs[0]->Resize(n)` on NULL.
@@ -6829,6 +7220,7 @@ Notes (checked, no bug):
 - Where: DrawLib/DrawingObjects.cpp:25-28, ~CDrawingObject (DRAWLIB 0x100026b0)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-55)
 - Kind: leak
 - Confidence: E
 - What: only `m_pName` is freed. Child objects added with AddChild stay allocated, while the layer destructor deletes only its top-level list.
@@ -6842,6 +7234,7 @@ Notes (checked, no bug):
 - Origin: community patch (H.sie V16B1 logic reproduced)
 - Patch block: [HSie]: a new Fix key (e.g. FixWolfpackStaleUnits), default 1 = check the unit is still alive before PlaceOne; 0 = H.sie's behaviour
 - Category: A
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-60)
 - Kind: corruption (memory)
 - Confidence: H (needs a parked pack unit to be deleted during the scene)
 - What: up to 12 `CUnit*` are collected in the first unit pass after LoadScene and used many hours of game time later. PlaceOne reads and writes `u->m_dX`/`m_dZ`. A unit that the campaign layer removed in between (destroyed, expired or recycled) leaves a dangling pointer. The X/Z test is done on freed memory, and a write follows when the bytes happen to match.
@@ -6867,6 +7260,7 @@ Notes (checked, no bug):
 - Origin: ours
 - Patch block: [HSie] / [Stiebler]: our own over-reads (UTankerDockText, patrol grid, RadarOnTurms); fix in code, no switch (no behaviour change)
 - Category: A
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-62)
 - Kind: corruption (read) / wrong behaviour
 - Confidence: H
 - What: these read past the terminator of a short button text, order string or equipment name, usually only by a few bytes into the same heap block.
@@ -6878,6 +7272,7 @@ Notes (checked, no bug):
 - Where: Modernization/Modernization.cpp:781-815, Mod_SceneSetParameters (`g.vcam`, `g.vlog`, `g.vapp`)
 - Origin: ours
 - Category: B
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-65)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): only one camera ever goes through the hook); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-65)
 - Kind: wrong behaviour
 - Confidence: H (unsettled: depends on whether two cameras alternate through the hook with values read back from the camera)
@@ -6890,11 +7285,25 @@ Notes (checked, no bug):
 - Where: Modernization/Modernization.cpp:829-877, Mod_ViewEnterLayout / LeaveLayout
 - Origin: ours
 - Category: B
+- Cause review: ours; see [STABILITY_FIXES.md](STABILITY_FIXES.md#krn-66)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): every bracket in the game is matched and none i); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-66)
 - Kind: wrong behaviour
 - Confidence: H (unsettled: needs a bracket without Mod_UiResume, or two in a row)
 - What: a second ViewEnterLayout before LeaveLayout saves the already-virtual fields into `esaved`. The later restore then writes the layout-pixel view back, and the camera keeps layout-pixel viewport fields: markers and reticles are offset until the next SetParameters. A resume for a different camera leaves `g.ecam` set.
 - Fix idea: ignore an Enter while `g.ecam` is set, or keep a small per-camera stack.
+
+<a id="krn-70"></a>
+#### KRN-70: A successful device reset makes sh3.exe quit (alt-tab in full screen)
+
+- Where: SH3/Main.cpp WinMain loop (`g_pGame->Idle() == 2` -> RequestQuit); SH3/Game.cpp CGame::Idle (SH3 0x004092c0); Kernel OTLENG_dx.CPP BufferSwap tail / ResetDevice (returns 2 on success)
+- Origin: original
+- Category: B
+- Kind: wrong behaviour (quit to desktop)
+- Confidence: E
+- What: BufferSwap returns ResetDevice()'s result when the device needs a reset; ResetDevice returns 2 after a successful Reset; WinMain quits on 2.
+- Trigger/effect: alt-tab out of full screen and back (any device loss): the game ends without saving as soon as the device is restored.
+- Fix idea: continue on 2; quit (with a message) only on a failed reset. Switchable, default off until tested (GAMEPLAY_FIXES.md).
+- Behaviour review: visible, gets a switch (found in the cause review, 2026-11-27); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-70)
 
 ### gap pass: sh3.exe partly read pages (GA)
 
@@ -6960,6 +7369,7 @@ Notes (checked, no bug):
 - Where: PageTorpedo.cpp:859-871 `FormatReloadTime` (SH3 0x0040d9e0), 877-892 `SetSlotText` (0x40daf0), 924 `UpdateGroupSlot` case 0 (inline in Action 0x40de40); buffer PageTorpedo.h:170 `char m_370[16][0x32]` followed by `_pad_690` and m_6f4 (drag flag), m_6f8, m_6fc, m_700, m_704, m_708, m_70c, m_pos1
 - Origin: original (the reconstructed view m_370[16] is 2 rows short of the 18 rows the original uses, but the pad covers them, so this part is only naming)
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-05)
 - Kind: corruption (memory)
 - Confidence: E (code), H (trigger)
 - What: (1) when the compartment factor `m_30[type]` is 0, FormatReloadTime writes `"%s %s"` of string 0x224 and the formatted 0x94 text into a 0x32-byte row. In English that is "N/A. Not enough crew in Bow Torpedo compartment; efficiency" (about 58 bytes), and in French about 90. SetSlotText then `sprintf`s "Loading in %s" (0x1b/0x1c/0x1a) around it into buf[256] and `strcpy`s the result back into the same 50-byte row (about 70 / 110 bytes). (2) Rack rows are `idx + 8`. With fore external containers 7-8 (the page has 8 fore rack controls; stock tables stop at 6), rows 18 and 19 start at +0x6f4 and +0x726, that is on the drag state and m_pos1.
@@ -6972,6 +7382,7 @@ Notes (checked, no bug):
 - Where: PageTorpedo.cpp:958-985, `CPageTorpedo::Action` (SH3 0x0040de40)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-06)
 - Kind: crash
 - Confidence: H
 - What: in game modes 4-7 `m_848 = FindSubObjectByID(0, 0x372026e5, 0)` on the player's unit, then `m_848->m_groups[i]` and `m_848->m_tubes` every frame without a test. InitRoom (:483-487) at least shows "No CSubTorpedoCtrl*" and exits; Action has no test at all. The single-player path relies on InitRoom having set it.
@@ -6984,6 +7395,7 @@ Notes (checked, no bug):
 - Where: PageTorpedo.cpp:1800-1814, `CTorpedoNet::Serialize` (SH3 0x00410110); users: HitSlot/HomeHit* loops (`m_d0`, `m_d4`, `m_e0`, `m_e4`, `m_dc`), Action :1002-1007 (`m_c4[1]`, `m_e0`), drop handler `m_2f4[m_d0 - 1]` (:602), InitRoom (`m_28[...] >= 11` -> MessageBox + exit(0))
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-07)
 - Kind: corruption (memory) / crash
 - Confidence: H (I did not settle when a read into this object happens: InstantSave posts it with flags 0x104, presumably the multiplayer save/load path)
 - What: in read mode all 39 slot types and the eight counts are taken from the stream as they are. The counts later bound loops over the fixed arrays m_2c4[12] / m_2f4[23] / m_350[4] / m_pos*[] and index m_28. A type >= 11 ends the game with "Wrong torpedo configuration" at the next InitRoom.
@@ -6996,6 +7408,7 @@ Notes (checked, no bug):
 - Where: PageRecognitionManual.cpp:477-488, `LastUnit` mode 0 (SH3 0x0047a2e0); reached from `PrevUnit` (0x47a560, :580-589) via Message 0x25040003 (:768-781) or StepClass(3)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-08)
 - Kind: crash
 - Confidence: E (path), H (needs such a side)
 - What: `for (i = 0; i < n; i++) if (type outside 0..13) break; *desc = side->m_lists[0].m_items[i - 1]->m_desc;`. If entry 0 is not a warship, i is 0 and the code dereferences `m_items[-1]`, the word in front of the heap array. FirstUnit(0) returns -1 for such a side, so `m_118` is -1. PrevUnit(-1) then goes to LastUnit.
@@ -7008,6 +7421,7 @@ Notes (checked, no bug):
 - Where: PageLayout.cpp:1198 (`m_5c8 = (int)unit`, OpenCrewMenu 0x47db50), 899-913 `CloseCrewMenu` (0x47d020: `*(int*)(m_5c8 + 0xfc)`), 284 `OnCrewEvent` (`SendCommand(0x20111, m_5c8)` -> SubCmd::ManGun -> TargetWithDeckGun/TargetWithAAGun)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-09)
 - Kind: crash (use after free)
 - Confidence: H (I could not confirm whether game time runs while the "ModalMsg" prompt is shown; the prompt does not stop time itself)
 - What: the unit passed with 0xaaaa1003/0x200 is an `sUnitContact*` from the contacts manager (MisCmd::CheckClosestContacts). Nothing clears m_5c8 when that contact is deleted (Selection_OnContactRemoved does not know about it). When the player answers, CloseCrewMenu reads the type at +0xfc, and answer 2 posts the pointer to ManGun, which makes it the deck/flak gun target.
@@ -7020,6 +7434,7 @@ Notes (checked, no bug):
 - Where: PageNetSync.cpp:29-46, `CPageNetSync::Refresh` (SH3 0x00485420); MessageNet/IDManager.cpp:183-198 `CIDManager::ReleaseID`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-10)
 - Kind: corruption (network object table)
 - Confidence: H (needs Refresh twice without ResetAlpha in between)
 - What: `if (!m_id.IsNil()) { ... mgr->ReleaseID(m_id); ... }` and m_id keeps its value. ReleaseID appends the slot to the world's free list without checking whether it is already free, and decrements the count. The torpedo page's counterpart (`CTorpedoNet::Unregister`) calls SetNil.
@@ -7032,6 +7447,7 @@ Notes (checked, no bug):
 - Where: PageNetSync.cpp:225-243, `IsOutOfRangeA` (SH3 0x00485c40) / `IsOutOfRangeB` (0x00485cb0); callers Message 0x485df0 (sending) and HandleMessage 0x486270 (every received line)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-11)
 - Kind: crash
 - Confidence: H
 - What: `(*g_pOwnContact->m_114)->m_80` / `->_f[0x1c]` are read whenever the boat's 0x2e7a6593 controller exists. Other code tests g_pOwnContact (PageLayout UpdateClock :938).
@@ -7044,6 +7460,7 @@ Notes (checked, no bug):
 - Where: Pages/PageNetGameSettings.cpp:71-72, `UpdateMission` (SH3 0x00487560); 123 and 134 in `Message` (0x487680: path[1024], `strncpy(m_net.m_45, GetSelText(), 0x104)` into m_45[0x104]); list items: Menubase/menucontrols.cpp:2794 (type-1 items are `strncpy(item, text, m_itemLen = 64)`, see UI-10); m_dir from data/cfg/Localization.cfg [MultiMissions] (ResetAlpha :154, up to 0x103 chars)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-12)
 - Kind: corruption (stack) / crash
 - Confidence: E (code), H (trigger)
 - What: `sprintf(path, "%s%s/%s.mis", m_dir, sel, sel)` with `char path[MAX_PATH]`. m_dir can be 259 characters, and the mission list (0x58000007, AllocationType=1, AllocationParameter=64 in menu_1024_768.ini) stores folder names in 64-byte items without a terminator for names of 64+ characters, so `sel` then runs on into the next heap block. The m_45 copy is unterminated for names of 0x104+ characters (and m_45 is then sent with SerializeString).
@@ -7056,6 +7473,7 @@ Notes (checked, no bug):
 - Where: Pages/PageNetGameSettings.cpp:116-136, `CPageNetGameSettings::Message` 0x58000003 (SH3 0x00487680)
 - Origin: original
 - Category: A (the write check); the 0-player clamp would be B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-13)
 - Kind: wrong behaviour / corruption (stale file)
 - Confidence: E (code), H (effect)
 - What: `WriteBinaryFile(mapPath, data, size, false)` is not tested, and `StartNetGame()` runs anyway, so the clients get the previous themap.map. When `m_humanPlayers` (GetNumberOfHumanPlayers of the .mis) is 0 and the player accepts, `itoa(0, m_maxPlayers, 10)` gives a session with maximum 0 players (NetSettings.h says "1..8").
@@ -7068,6 +7486,7 @@ Notes (checked, no bug):
 - Where: Pages/MenuUtils.cpp:640-646, `GetCompassName` (SH3 0x00448a50); callers Menu/NavMap.cpp:1425 (contact label, `c->m_heading`), Menu/RadioReports.cpp:823 (contact report)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-14)
 - Kind: hang
 - Confidence: H (needs a non-finite or absurd heading estimate)
 - What: `while (heading < 0) heading += 360.0f;`. For -inf, or for a value below about -2^32 where adding 360 no longer changes the float, the loop never ends. NaN does not loop.
@@ -7090,6 +7509,7 @@ Notes (checked, no bug):
   - PageRecognitionManual.cpp:747-749 `Message` 0x47aa80 (m_140)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-15)
 - Kind: crash
 - Confidence: E (code), H (needs a menu ini without the item; stock files have them)
 - What: FindByID returns NULL for an ID missing from data/menu/menu_*.ini, and these sites use the result directly.
@@ -7102,6 +7522,7 @@ Notes (checked, no bug):
 - Where: PageTorpedo.cpp:1769-1786 `CPageTorpedo::Refresh` (SH3 0x00410000) with the drop handler :1201-1206
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-16)
 - Kind: wrong behaviour
 - Confidence: E
 - What: Refresh ends a drag with `Message(0xaaaa001d, 0, 0)`, but the drop handler returns before clearing m_6f4 when g_MenuFocus_p3 is not a stat bitmap array. Refresh then sets m_6f8 = m_6fc = -1 and leaves m_6f4 true.
@@ -7114,6 +7535,7 @@ Notes (checked, no bug):
 - Where: PageInterior.cpp:103 `ReleaseScreen` (inline, SH3 0x00474760), 109-114 `SetupScreen` 0x4747a0, 167-180 Message 0xaaaa1005, 319-327 `Refresh` 0x474f60 (does not release); Menu/NavMap.cpp:2316-2324 `DestroyMapViews` (called from PageGame.cpp:166/409)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ga-17)
 - Kind: crash (use after free)
 - Confidence: H
 - What: Message 0xaaaa1005 (station commands 0x0f/0x28/0x29) sets m_screen to a CMapView, and only another station change, a unit pick or the next ResetAlpha releases it. Refresh/OnClose keep it. DestroyMapViews deletes the views at mission end. In the next mission, ResetAlpha's first SetupScreen with a NULL view or library (SetupScreen :111-114), or a SetupScreen that does not find the screen object (:119-120, returns before replacing m_screen) followed by one, calls `m_screen->Release()` (virtual slot 6) on the deleted view.
@@ -7128,6 +7550,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:660-668, CGameSettingsMessage::Serialize (SH3 0x004836d0); NetStream.h:93-107 ReadString; record NetSettings.h:156-172 (CNetPlayerInfo, = Multiplayer/Pages.h SPagePlayer, 0x34 bytes on the heap of Multiplayer.act)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-01)
 - Kind: corruption (memory)
 - Confidence: E (code), H (trigger)
 - What: type 2 messages do `p = FindPlayer(m_value, 0); st->SerializeString(p->m_10); SerializeByte(&p->m_side); SerializeByte(&p->m_ready)`. On read, ReadString takes a length byte (0..255) from the packet and writes len+1 bytes into `m_10[0x10]`; it overruns m_side/m_ready/m_joined/m_ping/m_id/m_nOwner and runs past the 0x34-byte SPagePlayer into the next heap block. The id m_value also comes from the packet, so any peer can overwrite any player's record.
@@ -7140,6 +7563,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetLobby.cpp:302-314, CNetLobbyModel::FormatRow (SH3 0x00482220); data source Multiplayer/Replay.cpp:970-996 CPageRecord::Parse (`sscanf("%u%d%d")` -> m_n194 / m_n198), Multiplayer/PageNetSession.cpp:587 (PollConnecting)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-02)
 - Kind: crash
 - Confidence: E (code), H (trigger)
 - What: `s_198Str[s->m_198]` (4 entries) and `s_gameTypeStr[s->m_gameType]` (2 entries) are indexed with any int parsed from the host's session description string; nothing bounds them. The id read from far outside .rdata is then passed to GetString. A host-side cause exists: SH3A-04's strcpy of g_LastMission over CNetSessionDesc::m_194/m_198 puts path bytes into exactly these two ints, and Format sends them as `%d`.
@@ -7152,6 +7576,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:497 CPageNetSession::StartGame (SH3 0x00482b10) -> Utils/GameplaySettings.cpp:94-97 LoadDefaultSettings (`LoadSettings(s_szDifficulty[which], ...)`); PageNetSession.cpp:411-415 UpdateInfo (SH3 0x004827c0: `s_acStr[net->m_40[0]]` with a signed char, `s_a4Str[(uchar)m_40[1]]`, `s_yesNoStr[(uchar)m_40[4]]`); 878 CNetSessionModel::FormatRow (SH3 0x004850d0: `s_sideStr[p->m_side]`, signed char, 3 entries); 496 SetCrewConfig(m_side + 1)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-03)
 - Kind: crash / wrong behaviour
 - Confidence: E (code), H (trigger)
 - What: on a client, CNetSettings::m_40[0..4] are filled by CNetSettings::Serialize (Game.cpp:2232-2240) from the host's type 0 message, and CNetPlayerInfo::m_side by type 2 messages (GB-01), all without range checks. StartGame passes m_40[0] straight to LoadDefaultSettings, which reads a `char*` from s_szDifficulty[which]: an index >= 4 (or negative) gives a wild section-name pointer. UpdateInfo/FormatRow read string ids outside their tables (wrong or "(null)" text; with a signed index up to 512 bytes before the table).
@@ -7164,6 +7589,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:822, 831, 835-836, CPageNetSession::Action (SH3 0x00483cf0); also 527-531 SendSettings (SH3 0x00482f10), 496 StartGame
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-04)
 - Kind: crash
 - Confidence: E (code), H (trigger)
 - What: line 804 tests `me = GetLocalPlayer(); if (me && ...)`, but lines 822, 831 and 835 dereference `NetStateS()->GetLocalPlayer()` directly, every frame. GetLocalPlayer is INetState slot 14 = Multiplayer CPageNetSession::GetY (Multiplayer/Pages.h:448), i.e. m_nY, which ClearPlayers sets to 0 (Multiplayer/PageNetSession.cpp:492) and PollGame sets again only if the own id is in the new list (633-637). SendSettings(2) (called from 837) has the same unchecked use.
@@ -7176,6 +7602,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetResults.cpp:153-157 CNetResultsModel::FormatRow (SH3 0x0048d980), 117-137 Compare (SH3 0x0048d760); also PageNetClassament.cpp:127-129 CNetClassModel::FormatRow (SH3 0x0048f2b0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-05)
 - Kind: crash
 - Confidence: H
 - What: `state->FindPlayer(e->m_player, 1)->m_name` / `->m_10`. Results' Fill (0x48e3b0) takes the rows from the mission state's active player slots (`m_slots[i].m_active`), not from the session's roster, so a row can name a player id that FindPlayer(.., 1) (the started-game roster, Multiplayer/PageNetSession.cpp:112-125) does not know. Compare cols 0/1 also deref pa/pb unchecked (the classament's Compare tests them). CListModelCtl::Action (Menu/ListModelCtl.cpp:58-80) calls GetRowText -> FormatRow for the visible rows every frame. The classament only lists players FindPlayer found at Fill time, so it is exposed only if the roster changes while it is shown.
@@ -7188,6 +7615,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetClassament.cpp:215-223 ResetAlpha (SH3 0x0048ff30) with Fill 0x48fbb0; PageNetResults.cpp:248-256 ResetAlpha (SH3 0x0048e720) with Fill 0x48e3b0; ListModel.h:105-118 Sort
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-06)
 - Kind: corruption (memory) / crash
 - Confidence: H
 - What: the models' rows hold `&m_entries[i]` (GetItem). ResetAlpha runs `Fill()` (m_entries.clear() + push_back, which reallocates once the count exceeds the old capacity) and then `Sort(col)` on the OLD m_rows, which still point into the old buffer; Rebuild only happens later in CListModelCtl::Action. Sort does work only when the sort column differs from the last one (the player clicked another header on an earlier visit). Results' Compare then reads `a->m_unit->m_name` through a pointer taken from freed memory.
@@ -7200,6 +7628,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:839-847 CPageNetSession::Action (SH3 0x00483cf0), 484-507 StartGame (SH3 0x00482b10)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-07)
 - Kind: hang (repeated modal error) / wrong behaviour
 - Confidence: H
 - What: Action calls StartGame whenever `info->m_starting` is set, and first closes any running message box (`m_done = true`). On `!Command(6, mission)` StartGame shows an error box and returns without clearing anything (m_open, m_netID stay). Nothing in this page resets m_starting, so (unless the session status leaves 5 on its own) the next frame closes the box, redoes SetCampaignDate, SetCrewConfig (reloads crew_config_*.cfg), LoadDefaultSettings and sync Start, and shows the box again.
@@ -7212,6 +7641,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:489-498, CPageNetSession::StartGame (SH3 0x00482b10)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-08)
 - Kind: crash
 - Confidence: E (code), H (trigger)
 - What: `e = m_lines.Get(sel); g_CampaignMode = g_subAmmoCfg[e->m_campaign].m_type;` - Get (line 478) returns NULL for an empty list or sel >= count. `GetLocalPlayer()->m_side` and `((INetSyncS*)GetLocalObject(0xab0440ba))->Start()` are not tested either. g_CampaignMode outside 0..3 then leaves `path` uninitialised in CGameInfo::SetCrewConfig (game/gameinfo.cpp:4526-4535).
@@ -7224,6 +7654,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetLobby.cpp:196-214, CPageNetLobby::Action (SH3 0x00481550)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-09)
 - Kind: crash
 - Confidence: E (code), H (trigger)
 - What: `if (!state) Open(m_escPage, 0); switch (state->GetStatus())` - there is no return after Open, so a NULL state is dereferenced.
@@ -7236,6 +7667,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNavigationMap.cpp:58-63 ResetAlpha (SH3 0x00473890), 128-170 Message (SH3 0x00473aa0), 243-248 Action (SH3 0x00473ec0); GetMapView Menu/NavMap.cpp:731-744. Same pattern (not in this assignment, read for comparison): PageAttackMap.cpp:51-61, 140-161, 186, 211-216.
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-10)
 - Kind: crash
 - Confidence: E (code), H (trigger)
 - What: GetMapView returns 0 when no map view with that id exists, but ResetAlpha calls `m_map->Reset()` / `m_map->Show()`, the zoom keys and tool buttons call `m_map->...`, and Action calls `m_map->ResetView/Track/Action` unchecked, while Draw and Refresh do test `if (m_map)`.
@@ -7248,6 +7680,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:618-625 ResetAlpha (SH3 0x004832d0), 505 StartGame (`m_netID.SetNil()`), 428-449 Refresh; MessageNet/IDManager.cpp:286-310 RegisterObject
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-11)
 - Kind: leak / wrong behaviour
 - Confidence: H
 - What: each ResetAlpha does `m_netID = idm->RegisterObject(this)` (a new slot every time), overwriting the previous id without ReleaseID. Refresh does not release it; StartGame drops it with SetNil. The slots keep pointing at the page, so CGameSettingsMessages addressed to old ids are still delivered to HandleMessage while the page is closed.
@@ -7273,6 +7706,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetMain.cpp:106-112 Message (SH3 0x004809e0), 154-177 Action (SH3 0x00480c00), 206-217 Refresh (SH3 0x00480e80)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-13)
 - Kind: leak / wrong behaviour
 - Confidence: H
 - What: the Ubi.com button sets `m_shutdown = false` before connecting. When Connect returns < 0 (not -1101), only an error is shown; when the status is not 2, Shutdown is called but m_shutdown stays false. Backing out to the main menu then skips Shutdown and keeps s_listener (the net event listener) registered until the multiplayer menu is entered again. The -1101 retry path opens the Ubi.com page on `Connect >= 0` without the status-2 test of the first try.
@@ -7285,6 +7719,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetFinal.cpp:89 vs 98 ResetAlpha (SH3 0x00486620); PageNetMain.cpp:188-192 ResetAlpha (SH3 0x00480da0: `if (master) {...} master->SetHost(1)`), 209 Refresh; PageNetSession.cpp:595-598 ResetAlpha (`if (inst) inst = ...CreateInstance(); inst->Update(0)`), 765 Action, 430-431 Refresh (state); PageNetLobby.cpp:247-248 (join: SetHost without the test the create button makes); PageIngameOptions.cpp:82 ResetAlpha (SH3 0x004731e0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-14)
 - Kind: crash
 - Confidence: E (code), H (trigger: needs Multiplayer.act absent or its class not registered)
 - What: GetMultiplayerMaster (MPMaster.h:37-43) and NetStateS return NULL without the Multiplayer.Master class; these sites call through the result unchecked, several right next to a test of the same pointer.
@@ -7297,6 +7732,7 @@ Notes (checked, no bug):
 - Where: PageSettingsMenu.cpp:22-31 SaveScrollOrigin (SH3 0x00451cd0), 42-56 Message (0x451da0, also `FindGameObjectC(0x6d000000)` / `GetGameObject(0x1d000000)` cast and written unchecked), 79-90 ResetAlpha (0x451f90); PageSettings.cpp:47-67 SaveScrollOrigin (0x453420), 74-76 Refresh (0x453560); PageNetSessionSettings.cpp:77 and 105 SaveScrollOrigin (0x487020: the same ids are NULL-tested in between); PageNetLogin.cpp:44-46 SaveScrollOrigin (0x4869d0); PageNetFinal.cpp:101/103 ResetAlpha; PageNetSession.cpp:892 SaveScrollOrigin (0x485160), 606-610 ResetAlpha, 769-829 Action (m_114, m_118, m_120, m_12c, m_128, m_chatList, m_ready), 691-694 Message (chat edit box); PageNetClassament.cpp:188-200, PageNetResults.cpp:215-233, PageNetLobby.cpp:240/273-279, PageNetSession.cpp:717 (m_model NULL when the list box is missing; ResetAlpha tests m_model, Message does not); PageNetLobby.cpp:187-189 Refresh (login page); PageIngameOptions.cpp:63-64, 83-91; PageRadioMessages.cpp:175-183 Action (m_weatherButton / m_forecastButton / m_list1 / m_list2 dereferenced, then tested at 186-206), 141-147 Message (m_backHighlight)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-15)
 - Kind: crash
 - Confidence: E (code), H (trigger)
 - What: FindByID results are used without a NULL test, often in the same function that tests them elsewhere. Same class as UI-35 (which covers MenuPage::Open/Back only).
@@ -7309,6 +7745,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:816-818 Action and 717-722 Message (kick); PageNetLobby.cpp:240-260 Message (join); ListModel.h:98-103 GetSelectedItem; records freed in Multiplayer/PageNetSession.cpp:628 PollGame -> ClearPlayers (479-490) and 589 PollConnecting -> ClearSessions
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-16)
 - Kind: corruption (read of freed memory)
 - Confidence: H
 - What: the models' rows hold the raw SPagePlayer / session-record pointers. Action calls the master's Update (765), which may rebuild the lists and delete the records of players/sessions that went away, and then reads `m_model->GetSelectedItem()->m_id` (816) before the bound list box's Rebuild (next frame's CListModelCtl::Action). A button press in that window does the same for Kick(p->m_id) / the join request (s->m_inProgress, m_locked, m_id, m_password).
@@ -7321,6 +7758,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageUZO.cpp:43-44 ResetAlpha (SH3 0x004755f0), 62 Action (SH3 0x00475700)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-17)
 - Kind: crash
 - Confidence: H
 - What: `sel = g_pSubWeapon->GetSelectionB(); m_wetness = (float*)(sel->GetData() + 0xdac)` is stored once on open and read every frame; g_pSubWeapon is not tested. If the selected object is destroyed or reselected while the UZO view is open, Action reads freed memory.
@@ -7333,6 +7771,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageHelp.cpp:178-209 LoadHelp / RemapText (SH3 0x00473700 / 0x00473830), 67-75 ShowSection (0x4733e0); MenuText::SetText stores the pointer (Menubase/menubase.cpp:215-219)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-18)
 - Kind: corruption (dangling pointer) / crash
 - Confidence: H
 - What: ShowSection gives the text item `m_sections[i]` by pointer. RemapText (text language change, CMenuStrings::RemapTexts over the whole menu tree) runs LoadHelp, which EngFree's every section and reads new ones, but does not call ShowSection: the item keeps the freed pointer until the next ResetAlpha. When `DATA/Menu/<lang>_help.txt` is missing the first LoadHelp returns with all sections NULL (a later reload keeps the old ones) and ShowSection passes NULL to SetText.
@@ -7373,6 +7812,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/RayTracedHalo.cpp:27-35 (ctor 0x1000d310), :39-50 Action (0x1000d3b0), :130-137 BeforeRender (0x1000d4e0); RayTracedHalo.h:24 (copy ctor)
 - Origin: original (binary: the ctor stores +0x44, +0x45, +0x48, +0x4c, +0x54, never +0x40)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-03)
 - Kind: crash / corruption (memory)
 - Confidence: H
 - What: m_pLight is set only in the first Action, and only when m_bHalo. BeforeRender tests `if (m_pLight)`, then does `FLD(bool, m_pLight, 0x3C) = ...` and calls `m_pLight->Reset()/Stop()`. EngAlloc is plain malloc (Kernel/Object.cpp:16), so the field holds old heap data. Any render before the first Action uses it, for example an object added to an already-visited parent during the Action pass: sObject::AddChild prepends, and Render and Action test the same `running` flag. The copy constructor (Clone) also leaves m_pLight, m_n48, m_b4C, m_n50 and m_pSea unset; m_bInit = false covers m_pLight only after an Action.
@@ -7398,6 +7838,7 @@ Notes (checked, no bug):
 - Where: EnvSim/GeneratorControl.cpp:229-269, FastGenSpeedControl::Action (ENVSIM 0x10004670)
 - Origin: original
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-05)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-05)
 - Kind: wrong behaviour
 - Confidence: E (code), H (objects with mixed stopped/running generators)
@@ -7424,6 +7865,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:1564 and 1572 (`m_pClouds->GetFresnel()`, `GetReflectionIntensity()`), UpdateWaves (ENVSIM 0x10009150), called by Init :2406 and Animate :2737; UpdateSun :1403 (`sun->geometry` +0x80, 0x10008b60); UpdateMoonPhase :1467-1489 (4 UV pairs at geometry +0x60, 0x10008eb0); Init :2243-2244 (`globallist->FindByName("Sun"/"Moon")`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-07)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: every other user tests m_pClouds, but UpdateWaves does not, and Init calls it unconditionally. m_pSunObj/m_pMoonObj are the first objects named "Sun"/"Moon" in the GLOBAL object list (not the environment's children). Their geometry is used without a test, and the moon mesh is assumed to have at least 4 texture coordinates.
@@ -7436,6 +7878,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:1374-1377, SEnvMgr::UpdateTime (ENVSIM 0x10008920): `while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime;`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-08)
 - Kind: hang
 - Confidence: E (code), H (data)
 - What: m_fUpdateTime is the "UpdateTime" property (+0xB8, unbounded). If it is <= 0 the loop never ends. If it is below half a float ulp of m_fTime (about 0.004 s after 18:12, when m_fTime > 65536 s), `m_fLastUpdate += m_fUpdateTime` does not change the value, which also loops forever.
@@ -7448,6 +7891,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:1161-1189 (ENVSIM 0x10008280 / 0x100083b0); users UpdateSky :1503-1504 into Sky::SetBlend (Sky.cpp:81-86, 0x10011be0: `m_aTiles[tile1]`), UpdateSun :1432-1434 (`m_sky[hi].m_fSunRelativeSize`), EnvSim::BeforeRender :1984
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-09)
 - Kind: corruption (read)
 - Confidence: E (code), H (data)
 - What: when no entry 1..12 has an angle below the sun altitude (the loop ends with i = 12), `*hi = i + 1 = 13`. That reads m_sky[13] (the next SEnvMgr member) and Sky::m_aTiles[13] (m_pTexture, a pointer used as a tile index). Equal adjacent SunAltitudeAngle values also divide by zero (t = NaN).
@@ -7460,6 +7904,7 @@ Notes (checked, no bug):
 - Where: EnvSim/Sky.cpp:120-124 and 136-137, Sky::BeforeRender (ENVSIM 0x10011d50): `int perRow = tex->width / 128; ... m_nTile0 % perRow`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-10)
 - Kind: crash
 - Confidence: E (code), H (data)
 - What: perRow is 0 for a width below 128, and the `%` and `/` raise an integer divide exception. Reflection cameras use texture 1 of the sky material (m_pReflTexture), with the same tile layout. If the sky material has no second texture, `tex->width` dereferences NULL.
@@ -7472,6 +7917,7 @@ Notes (checked, no bug):
 - Where: EnvSim/EnvColors.cpp:167-189 GetFloat / GetColor (ENVSIM 0x10002f30 / 0x10002fc0): `if (!m_pWeatherTypes->count)`; GetColorAt / GetFloatAt :118-164 with `type->count == 0`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-11)
 - Kind: crash
 - Confidence: H
 - What: the test reads m_pWeatherTypes even when m_nWeatherTypes is 0 (m_pWeatherTypes = 0), and it only checks the first type. For a later weather type with an empty Colors list, ClampIndex(-1, -1) returns 0 and `sets[0]` is read from a NULL list. A Clone of EnvColors also starts with m_pWeatherTypes = 0 (EnvColors.h:27).
@@ -7484,6 +7930,7 @@ Notes (checked, no bug):
 - Where: EnvSim/Clouds.h:30 (Clone 0x10001730), Rain.h:25 (0x10005970), Sky.h:22 (0x10011c00), Sun.h:22 (0x10012090), Moon.h:19 (0x10004e10), Flash.h:27 (0x10003580), ShipWakeRender.h:16 (0x100118f0), DisableTransparentSorting.h:17 (0x100023a0), RangeFog.h:14
 - Origin: original (each original Clone is `EngAlloc; base copy ctor; set vftable; ret`)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-12)
 - Kind: crash / corruption (memory)
 - Confidence: E (code), H (whether these objects are ever cloned)
 - What: the same pattern as the known VisualDamageManager clone bug. Sky's and Clouds' destructors DeleteMe garbage texture pointers. Flash's destructor EngFrees a garbage m_pEffectNames. ShipWakeRender's destructor DeleteMes garbage m_pTexture[]. Rain runs a garbage m_nDrops loop over m_drops[2000]. Sun, Moon and DisableTransparentSorting skip their material set-up when the garbage m_bInit/m_bDone is non-zero.
@@ -7496,6 +7943,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/ShiftTexture.h:21-22 (inlined into Clone 0x10010e50); used ShiftTexture.cpp:53 and :65
 - Origin: original (also noted in ShiftTexture.cpp:17)
 - Category: B
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-13)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-13)
 - Kind: wrong behaviour
 - Confidence: E
@@ -7509,6 +7957,7 @@ Notes (checked, no bug):
 - Where: EnvSim/ShipWakeRender.cpp:137 and 168-175, BeforeRender (ENVSIM 0x10011370); AfterRender :252-257 (0x10011890)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-14)
 - Kind: wrong behaviour (render state)
 - Confidence: E (code), H (needs a failed shader)
 - What: BeforeRender sets m_bSkip = true, then SetBlendFunction(7, 8), SetAlphaFunc(6), EnableDepthTest(false) and Enable(). If `g_ShipWakeProgram.errorText` is set, it returns false. sObject::Render still counts the controller, so AfterRender runs, sees m_bSkip, clears it and returns without restoring anything.
@@ -7521,6 +7970,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:976-978, EnvDate::JulianDay (ENVSIM 0x10007530): `_clearfp(); _controlfp(0, 0x300); _controlfp(0, 0x30000);`
 - Origin: original
 - Category: B
+- Cause review: not a bug; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gc-15)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-15)
 - Kind: wrong behaviour (global side effect)
 - Confidence: H
@@ -7536,6 +7986,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/FollowPath.cpp:119-123 and 133-144, CFollowPath::Initialize (CAMERABEHAVIOR 0x10005880); :46 ~CFollowPath (0x10005490); Kernel/Object.cpp:670-677 sObject::AddChild; Kernel.h:462 sRefTarget::DeleteMe
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-01)
 - Kind: leak
 - Confidence: E (refcount arithmetic); H for the size of the effect
 - What: `m_pTarget = new CCameraTarget(p)` goes through `sObject(parent)` -> `p->AddChild(this)`, which does `refcount++` (1). Initialize then does `m_pTarget->refcount++` (2). The destructor only calls `m_pTarget->DeleteMe()` (`if (--refcount <= 0) delete this`), so the refcount drops to 1 and the object stays linked under its parent (the nearest IsKindOf(9) ancestor or m_pRoot), together with the FollowPath created on its render-controller list (line 133) and the CFollowPathMsgMonitor on its controller list (line 143). The orphaned FollowPath keeps running every frame (sObject::Action runs OBJ_RCL), and the monitor keeps relaying the orphan's waypoint events to the camera object's controllers.
@@ -7548,6 +7999,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/FollowPath.cpp:126-145, CFollowPath::Initialize (0x10005880); :77-82 Stop (0x100055e0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-02)
 - Kind: leak / wrong behaviour (duplicated messages)
 - Confidence: E (code); H (how often Stop + restart happens)
 - What: Stop() clears m_bInit, so the next Action calls Initialize again. With m_pTarget already there, the target's FollowPath is found and reused, but `new CFollowPathMsgMonitor(&m_pTarget->controllers, ...)` (line 143) runs unconditionally, so every restart adds one more monitor and every target-path event is relayed once per monitor.
@@ -7560,6 +8012,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/FollowPath.cpp:205-213, CFollowPath::Action (0x10005ed0)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-03)
 - Kind: crash
 - Confidence: E (code); H (a FollowPath without target is not seen in stock data)
 - What: `sObject *obj = target; if (!m_bInit) { Initialize(); if (!obj->geometry) obj->geometry = new AxisRenderGeom; ... } if (!obj || !m_nWPClassID) return;`. The `!obj` test comes after `obj->geometry`.
@@ -7572,6 +8025,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/FollowPath.cpp:180-199, CFollowPath::ActionMove (0x10005be0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-04)
 - Kind: wrong behaviour (NaN camera), possible crash downstream
 - Confidence: E (code); H (needs a Bezier with a zero tangent, i.e. coincident control points or zero waypoint tangents)
 - What: `step = v / FP_Length(tan) * 0.1f` with no zero test (line 183 and 194). Length 0 gives step = +inf, m_fT = inf; in the loop `dt = m_fT / step` = inf/inf = NaN (or finite/inf = 0, then `m_fT = inf * 0` = NaN), `m_fT = step * dt` = NaN. The loop then ends (NaN >= 1 is false), GetPoint(NaN) gives a NaN position, and because m_fT stays NaN every later frame does too. Before that, the loop's CheckForEvents(from, 1.0f) fires the rest of the segment's events at once. (I checked: the NaN ends the loop, so this does not hang even on a circular waypoint chain.)
@@ -7584,6 +8038,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/ReportCamera.h:35 (copy ctor), 36-40 (destructor), 43-44 Clone (CAMERABEHAVIOR 0x10008a30, MATCH, so the original's body is this empty one)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-05)
 - Kind: crash / corruption (heap)
 - Confidence: E (code); H (whether a ReportCamera is ever cloned)
 - What: `CReportCamera(CReportCamera &other) : sRenderController(other) {}`. m_pMat, m_szEscapeEvent, m_pFlags, m_bStarted, m_bDraw, m_fEscapeTime and the rest are heap garbage. The destructor does `delete m_pMat; if (m_szEscapeEvent) EngFree(m_szEscapeEvent);`; Render uses m_pMat; Message strcmp's m_szEscapeEvent. Same pattern as the VisualDamageManager clone bug.
@@ -7596,6 +8051,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/ReportCamera.cpp:93-102, CReportCamera::Message (0x10008830)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-06)
 - Kind: crash
 - Confidence: E (code); H (data: depends on an intro/report camera without EscapeEventName whose path has events)
 - What: `if (!strcmp(m_szEscapeEvent, (char *)p1)) StartEscape();` p1 is tested, m_szEscapeEvent (a CAllocStrProp, 0 by default, ctor line 71) is not.
@@ -7608,6 +8064,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/FollowPathMonitor.cpp:96-105 Message (0x100063e0) stores `m_pFP = (IFollowPath *)p2`; :20-38 CFPMFreezeAction/CFPMGoNowAction::Execute (0x10006230, 0x10006280) call `m_pMon->m_pFP->Freeze/GoNow`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-07)
 - Kind: crash (use after free)
 - Confidence: H
 - What: the sender of the last event is remembered without a reference. Events from the target path arrive through CFollowPathMsgMonitor with p2 = the target FollowPath's interface. When the FollowPath (or its CameraTarget#) is deleted (EventCamera deletes its FollowPath at the end of each event, GD-01) the pointer dangles, and a state-machine script calling the FreezeFuncName/GoNowFuncName action afterwards calls through it.
@@ -7633,6 +8090,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/ShocksCollision.cpp:287-294 ~CMechShocksPendulum (0x1000a220), 303-308 registration in Action; :54-62 ~CShocksCollision (0x10009a50), 119-134 Message (0x10009c60, `CollisionMgr(m_pMgr)` on a kept pointer); ElasticPendulum.h:80 m_pMech
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-09)
 - Kind: crash (use after free / dangling listener)
 - Confidence: H
 - What: the pendulum registers itself (ICollisionListener) with the hit-listener registry of the player's boat (found through `m_pOwner+0x7F8`). The destructor unregisters only if `m_pOwner->+0x7F8` is still non-NULL and `m_pMech->target` is set, and it dereferences m_pMech, a raw pointer to a controller on the boat. If the camera's owner has already dropped the boat (0x7F8 NULL) the registry keeps a pointer to the destroyed pendulum (CHitListeners::OnHit then calls a freed object); if the boat's controller is gone first, the destructor reads freed memory. ShocksCollision's Message E004/E005 call through its kept m_pMgr in the same way.
@@ -7645,6 +8103,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/Spherical.cpp:84, CSphericalMove::Action (0x1000a6a0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-10)
 - Kind: crash
 - Confidence: E (code); H (the camera objects normally have a parent)
 - What: `if (!obj || (!obj->parent && obj->parent->geometry)) return;` The second term reads `obj->parent->geometry` exactly when obj->parent is NULL. The intended test was probably `!obj->parent || !obj->parent->geometry`. Init (line 45) handles a parentless object; Action crashes on it.
@@ -7657,6 +8116,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/AxisRotation.cpp:188 (`if (m_nAxe > 3) m_nAxe = 0;`), 211, 216, 242 (`a[m_nAxe] = m_fAngle;`), 279; CAxisRotation::Action (0x10001c00), Reset (0x10002050)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-11)
 - Kind: corruption (stack)
 - Confidence: H (the property is an enum X/Y/Z; 3 or more only from bad data or a configurator)
 - What: valid values are 0..2. With 3, `v[3]`/`m_vInput[3]` are read past their arrays and `a[3] = m_fAngle` writes past the local `float a[3]` in Action. Reset uses m_nAxe before Action has clamped it at all (any value).
@@ -7695,6 +8155,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/Optical.cpp:162-164 Message (0x100081f0), 96-104 SetZoom (0x10007f50)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-14)
 - Kind: wrong behaviour (inf field of view, zero near plane)
 - Confidence: H (depends on the sender's value)
 - What: E020/E021 clamp to [MinZoom, MaxZoom]; E01F stores `m_fZoom = p1` as is. SetZoom then uses `m_fFov / zoom` and `zoom * m_fNear * 0.5f`: zoom 0 gives fov = inf and near = 0, a negative zoom a mirrored projection. SetZoom also does not check m_bActive, so zoom messages forwarded to an inactive Optical (CommandForward) apply its stale saved fov to whatever camera is active.
@@ -7707,6 +8168,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/CommandForward.cpp:66-78, CCommandForward::Message (0x10004130)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-15)
 - Kind: crash (stack overflow)
 - Confidence: H (data: needs a ToCamera chain that loops)
 - What: every message is swept again over the ToCamera camera's behaviour hierarchy. If that hierarchy contains a CommandForward pointing back (or ToCamera is its own camera type), the message bounces between them until the stack overflows. There is no re-entrancy guard.
@@ -7719,6 +8181,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/FreeMove.cpp:100-108 CFreeMove::Initialize (0x10006e70), 140-142 Message 0xCE48E007 (0x10006fe0)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-16)
 - Kind: crash
 - Confidence: H (the sender of 0xCE48E007 to the free camera was not traced)
 - What: `m_vPos[1] = max(1, FLD(float, m_pRef->geometry, 0x80) + ...)`: no test of m_pRef->geometry (an object without geometry crashes). m_pRef is kept raw; a later 0xCE48E005 with p1 != 0 runs Initialize again on it, after the object (e.g. a sunk ship) may have been deleted.
@@ -7731,6 +8194,7 @@ Notes (checked, no bug):
 - Where: Menu/NavMap.cpp:1035-1085 CMapView::DrawGrid (SH3 0x004a4620), loops at 1044/1060; 1283-1292 GetRange (0x4a4ee0); 1482-1511 LoadConfig (0x004a5560): `if (atof(p) == 0.0) break; ... m_zooms[i] = atol(p);`
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-17)
 - Kind: hang
 - Confidence: E (code); H (needs such a Maps.cfg)
 - What: LoadConfig accepts a ZoomLevels entry whose atof is not 0 but stores atol of it, so "0.5" becomes zoom 0. GetRange = `m_zooms[m_zoom] * m_width` is then 0 (also with PixPerUnit 0), CNavMapView::Draw calls DrawGrid(range 0) for zoom <= 4, and `while (x < m_mapRight) { ...; x += range; }` never advances: the game hangs. The same zero divides in DrawShape (`2.0f / m_zooms[m_zoom]`), DrawRuler and DrawSensorArcs.
@@ -7743,6 +8207,7 @@ Notes (checked, no bug):
 - Where: Menu/NavMap.cpp:2014-2017, 2066-2081 (and the reads at 2151, 2182), CAttackMapView::DrawAttackView (SH3 0x004a7190, STUB); Mission/MisTDC.cpp:42-49 CountSelected, 553-574 SetTubeMask
 - Origin: original (the STUB keeps the original's frame layout)
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-18)
 - Kind: corruption (stack)
 - Confidence: E (code); H (stock boats have at most 6 tubes)
 - What: `n = tdc->CountSelected()` counts every selected tube below m_nTubes; in salvo mode with n > 1 the loop `for (i = 0; i < n; i++) pts[i] = ...` has room for 6. A salvo mask (SetTubeMask from m_nTubeData) can select more than 6 tubes on a boat that has them.
@@ -7755,6 +8220,7 @@ Notes (checked, no bug):
 - Where: Menu/NavMap.cpp:947 DrawSymbol (`g_pMapBackground[5]->textures[0]`, SH3 0x004a3eb0), 992 DrawMarker (`[6]`, 0x004a4360), 1011 DrawScale (`[3]`, 0x004a4480), 1667 DrawRuler (`[3]`, 0x004a5f20), 1658 AddMask (`mat->textures[0]->width`, 0x004a5e60); LoadMapMaterial 1568 (creates the material even when LoadTgaTexture fails)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-19)
 - Kind: crash
 - Confidence: H (needs a missing or bad map material)
 - What: LoadMapMaterials leaves g_pMapBackground[i] NULL for a missing key, and LoadMapMaterial wraps a failed TGA load in a material with textures[0] = NULL. These draw functions read `mat->textures[0]->width/height` directly. (DrawSymbol and DrawShape test their own `mat`, but not the selection sprite [5].) Related to UI-43 (the same loader's sscanf).
@@ -7784,6 +8250,7 @@ Notes (checked, no bug):
 - Where: movietex/movietex.cpp:199 (Bink buffer W*H*4), 210-219 (texture m_nWidth x texHeight: width rounded down, height doubled when not a power of two), 284-297 (`(*m_ppTexture)->SetData((char *)m_pBinkBuffer, 0)`), and the AVI branch `SetData(AVIStreamGetFrame(...) + 1)`; Kernel.h:784 SetData only stores the pointer; movietex::Action (MOVIETEX 0x10001c30)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-21)
 - Kind: crash (heap over-read) / wrong behaviour (skewed image)
 - Confidence: H (how the renderer uploads `pixels` was not traced; the sizes are shown in the code)
 - What: in the NO_PRELOAD modes the texture is created as m_nWidth x texHeight (for a 512x300 movie: 512x512), but its pixel pointer is set to a frame buffer of W x H (512x300). An upload of the full texture reads 512*212*4 bytes past the Bink buffer. With a width that is not a power of two (640 -> 512) the rows are also read with the wrong pitch. Not settled either: BinkCopyToBuffer gets a negative pitch with the buffer's start address; whether this Bink version expects the last row's address with a negative pitch (as it does for bottom-up DIBs) was not checked. The reader at :234 assumes the image ends up bottom-up inside the buffer.
@@ -7796,6 +8263,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GSLobbyMsgs.cpp:55-58 GetSessionNew (MULTIPLAYER 0x10043cb0: `GetText(0, name, 0x21); info->SetName(name)` -> CGSItemBase::m_Name[0x10], GSItem.cpp:30-33); GameLobbyRemote.cpp:177 OnSessionNew (0x10039440) copies that name; 219-227, 241-244, 264-267, 284-287, 305-308, 327-330 (OnSessionRemoved/PlayerNew/PlayerRemoved/MasterChanged/SessionLocked/SessionInfo) Find by the 32-character name
 - Origin: original
 - Category: B
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-22)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): unreachable); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gd-22)
 - Kind: wrong behaviour
 - Confidence: E (code); not reachable in practice (ubi.com only; our GameServiceSDK stub)
@@ -7809,6 +8277,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GameLobbyRemote.cpp:424-429, GameLobbyRemote::OnMessage (0x10039ca0)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-23)
 - Kind: crash (use after close)
 - Confidence: H; not reachable in practice (ubi.com only)
 - What: on a message error the callback calls `OnDisconnect(&m_Link); m_Link.Disconnect(); m_Link.Stop();`. OnMessage is called from m_Link's Process loop, which continues with its socket and buffers after the callback returns.
@@ -7821,6 +8290,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/Springs.cpp:150-175, CRotSpring::Action / Message (CAMERABEHAVIOR 0x1000ac90 / 0x1000ad70)
 - Origin: original
 - Category: A
+- Cause review: unsettled; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-24)
 - Kind: crash
 - Confidence: H
 - What: message 0xCE48E007 stores `m_pTarget = (sObject *)p1` with no reference count or deletion notice; every Action then reads `m_pTarget->world`.
@@ -7833,6 +8303,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/Springs.cpp:157-162, CRotSpring::Action (CAMERABEHAVIOR 0x1000ac90)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-25)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `Normalize(m_vTarget, target - camera)` with no length test; a zero difference gives NaN, which the spring integrates into m_vOut and `asin`/`atan2` turn into a NaN rotation.
@@ -7847,6 +8318,7 @@ Notes (checked, no bug):
 - Where: Kernel/OTLENG_dx.CPP:1357-1360, sCamera::LowRender (KERNEL 0x10012c90); Kernel.h:1177-1178 (`lights[20]` at +0x10C, `nLights` at +0x15C right after it)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-01)
 - Kind: crash / corruption (memory)
 - Confidence: E (path); H (needs more than 20 lights on one stack)
 - What: `if ((obj->_unk_0xae & 1) && obj->IsKindOf(0xb)) { lights[nLights] = (sLight *)obj; nLights++; }` has no limit. sCamera::Message(1000) (Object.cpp:1341) caps the global lights at 20, so LowRender can start with the array full. A light with flag 0xae&2 is not popped after its own subtree: it stays on the stack for all following siblings (popped only at `!--RenderDepth || (flags & 2)`). So the stack is: global lights + local lights on the path + every flag-2 light earlier in the same sibling chain.
@@ -7859,6 +8331,7 @@ Notes (checked, no bug):
 - Where: Sound/SSource.cpp:781-782, SoundSourceCtl::Action (SOUND 0x100084d0); Sound/SMicrophone.cpp:251-256 ~SMicrophone (0x10004090), 195-202 ctor (0x10003fe0)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-02)
 - Kind: crash
 - Confidence: E (path); H (the order of microphone deletion in practice)
 - What: `if (best && best->m_bSecondary && best->target && SMicrophone::primary->target)` has no test of `primary`. When the primary microphone is destroyed, `~SMicrophone` sets `primary = 0`, but the other microphones keep `m_bSecondary = true` (none is promoted). SMicrophone::Action does test `primary &&` (line 294); SoundSourceCtl::Action does not.
@@ -7871,6 +8344,7 @@ Notes (checked, no bug):
 - Where: Sound/SdPlaylist.cpp:187-196 SdPlaylist::Enable (SOUND 0x10003c40), 216-237 Select (0x10003e10), 127-184 Action (0x10003980); caller SH3Sound/SdSubCtl.cpp:310-344 SdSubCtl::Action (SH3SOUND 0x10007460, `in->vf16(0)` / `vf17(i)`)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-03)
 - Kind: crash
 - Confidence: E (path); H (data / update order)
 - What: `if (!play && m_ppSounds[m_nCurrent])` reads through `m_ppSounds`, which is NULL until the first Action has built it. It stays NULL for good when the playlist has no files (`m_nFiles == 0`: Action sets `m_bInit` and returns) or when "SoundSource" is not registered. Message(2) tests `m_ppSounds`; Enable does not. SdSubCtl calls `m_pInterior->vf16(0)` (Enable(false)) on the interior "DepthCranks" playlist at every environment change while not in the interior. Separately, Select(-2) gives `m_nNext = (0 - 1) % n = -1` (the source comment notes it), and the next Action then reads `m_ppSounds[-1]` (no caller found in sh3.exe/SH3Sound, so this part is latent).
@@ -7883,6 +8357,7 @@ Notes (checked, no bug):
 - Where: Sound/SSource.cpp:622 and 643-652, SoundDataLib::Serialize (SOUND 0x10008bf0, DIFF by block layout); loaded from Data/Sound/SH3.sdl (SH3Sound/SHSound.cpp:231)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-04)
 - Kind: crash / corruption (memory)
 - Confidence: E (path); H (needs a damaged or hand-edited .sdl)
 - What: `n = len[1]*256 + len[0]` (0..65535), then `fread(buf, n, 1, f)` into `char buf[16000]` with no check. The save branch has the same buffer (`len = Save(&d->info, buf)` writes the record before its size is known to fit), but only an editor uses it. A second Load also appends to `pData` without freeing the old list (FindData then finds the newest record first).
@@ -7895,6 +8370,7 @@ Notes (checked, no bug):
 - Where: Sound/SSource.cpp:225-228 SoundSourceCtl::Create (SOUND 0x10007d80): `char path[256]; strcpy(path, szFolder); strcat(path, file);`; 632 Serialize `strcpy(szFolder, file)` into `szFolder[0x100]`; Sound.cpp:521 CSSource ctor `strcpy(m_szFile, file)` (m_szFile[0x104])
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-05)
 - Kind: corruption (memory)
 - Confidence: H
 - What: the library folder plus a WaveName of up to 0xFF characters (from the library record or the "File" property) can exceed 255 bytes. The folder copy is not bounded either. The game's own paths are short, so only long mod paths reach it.
@@ -7907,6 +8383,7 @@ Notes (checked, no bug):
 - Where: Sound/SSource.cpp:724-738 SoundSourceCtl::Action (SOUND 0x100084d0) and 397-402 Create (0x10007d80); Sound/Sound.cpp:301-324 SoundSystemInit, 507 (CSSource ctor calls it)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-06)
 - Kind: wrong behaviour (performance) / leak (log)
 - Confidence: E (path)
 - What: when `g_bSoundOK` is false, Create deletes the new CSSource and leaves `m_pSound = 0`. Action then logs "SND: ERROR: [...] sound not created" and returns without setting `m_b2EC`, so the next frame does it again. Each try constructs a CSSource, and that runs SoundSystemInit: `CoInitialize(0)` plus `DirectSoundCreate8`, and on a SetCooperativeLevel failure also a create/release of the device. This happens per sound controller, per frame.
@@ -7945,6 +8422,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdAirplane.cpp:64-72 Message 0x177C9549 (SH3SOUND 0x10001240), 124-151 Action (0x100013e0)
 - Origin: original
 - Category: B
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-09)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): the case cannot occur); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-09)
 - Kind: wrong behaviour
 - Confidence: E (path); H (whether such airplanes get the message)
@@ -7971,6 +8449,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdMenu.cpp:66-75, SdMenu::Action (SH3SOUND 0x10003710)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-11)
 - Kind: crash
 - Confidence: H (needs "SoundSource" missing, i.e. Sound.act not loaded, or an allocation failure)
 - What: `s = CreateSoundSource(...); if (i == 0) { FLD(bool, s, 0x29A) = false; ... } s->Action(-1.0f);` has no NULL test. CreateSoundSource returns 0 when the runtime class is missing.
@@ -7983,6 +8462,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdAirplane.cpp:52-60 Map (SH3SOUND 0x100011c0); callers SdShipCtl.cpp:200-207 (0x10005c90), SdAirplane.cpp:113-120 (0x100013e0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-12)
 - Kind: wrong behaviour (NaN)
 - Confidence: H (data: a propulsion object with +0x314 == 0)
 - What: `m_fMaxRpm = max_speed * StdByMaxRpm * 9.55`. If that is 0, it stays 0 (it is recomputed every frame), and `Map(..., 0, m_fMaxRpm, 2*m_fMaxRpm, rpm)` evaluates `(x - 0) / (0 - 0)`: NaN at rpm 0, inf otherwise. Clamp does not catch NaN (both comparisons are false), so pitch and volume become NaN and go to DirectSound (SetFrequency / SetVolume from NaN).
@@ -7995,6 +8475,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdAmbient.cpp:267 SdAmbient::Action (SH3SOUND 0x10002330) -> InRainArea (0x10001e20) `area->geometry`
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-13)
 - Kind: crash
 - Confidence: H (needs rain, camera above water, and no player unit at +0x7F8)
 - What: `InRainArea(sCamera::camlist->world.t, FLD(sObject *, owner, 0x7F8))`. InRainArea reads `area->geometry` first. SHSound tests the same field for NULL before using it (SHSound.cpp:205, 248).
@@ -8007,6 +8488,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SHSound.cpp:245-268 SHSound::Action (SH3SOUND 0x10008170: SonarCtl on the player, `m_pMusic`, `m_pBlur` overwritten); SH3Sound/SdAmbient.cpp:208-216 SdAmbient::Action (0x10002330: 7 ambient loops created again on `dt == 0`)
 - Origin: original
 - Category: A
+- Cause review: not a bug; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-14)
 - Kind: leak / wrong behaviour (doubled loops)
 - Confidence: H (unsettled: depends on whether dt == 0 reaches a live instance more than once per scene; Game.cpp:486 frees music and blur through Message(1) at scene end)
 - What: on `dt == 0` both create new controllers and overwrite the pointers. SdAmbient's old loops stay in the target's controller list and keep playing at their last volume. Another SonarCtl is added to the player's boat each time.
@@ -8019,6 +8501,7 @@ Notes (checked, no bug):
 - Where: Sound/Mp3Stream.cpp:362-382 Mp3Stream::NextFrame (SOUND 0x100011d0), 324-338 Sync (0x100010e0), 311-321 Fill (0x10001060)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-15)
 - Kind: crash
 - Confidence: H (needs sync-looking stale bytes at the end of the buffer)
 - What: after a failed `decode_header`, NextFrame does `m_nPos++; goto next;` straight into Sync. Sync reads 4 bytes at m_nPos and returns at once when they look like a sync word, without checking `m_nPos + 4 <= m_nLen`. Near the end of the valid data these bytes are stale. A few consecutive sync-like but invalid stale words push `m_nPos` above `m_nLen`. Fill then runs `memmove(m_buf, m_buf + m_nPos, m_nLen - m_nPos)` with an unsigned underflow, which gives an access violation.
@@ -8070,6 +8553,7 @@ Notes (checked, no bug):
 - Where: Utils/Geometry.cpp:346-355, utl::IntersectBBwithBB (UTILS 0x10004850)
 - Origin: original
 - Category: A (no caller in any reconstructed module)
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-19)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `kD = trB(centreB_local) - centreB_local`, where the separating-axis test needs `centreB_world - centreA_world`. `trA.t` and bbA's centre are never used.
@@ -8082,6 +8566,7 @@ Notes (checked, no bug):
 - Where: Kernel/OTLENG_dx.CPP:2761-2763 sVertexProgram::Load (KERNEL 0x10016c60), 2856-2858 sPixelShader::Load (0x10016fd0)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-20)
 - Kind: crash
 - Confidence: H (D3DX leaves `errors` NULL for D3DERR_INVALIDCALL / E_OUTOFMEMORY, e.g. empty or NULL code)
 - What: on failure, `strlen((char *)errors->GetBufferPointer())` is called with `errors` possibly NULL.
@@ -8094,6 +8579,7 @@ Notes (checked, no bug):
 - Where: Kernel/OTLENG_dx.CPP:2343-2348 (sCacheVertex::face[16] unsigned short), 2392-2430 OptimizeIndices (KERNEL 0x10015ac0), 2359-2388 AddFace (0x100159a0)
 - Origin: original
 - Category: A
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-21)
 - Kind: wrong behaviour (rendering)
 - Confidence: H (needs more than 65535 faces in one optimised index list)
 - What: `face[...] = i / 3` is truncated to 16 bits, and AddFace has no FaceDone test. A list of more than 65535 triangles makes the cache walk emit wrong (duplicate) faces and drop others: `remaining` reaches 0 early.
@@ -8106,6 +8592,7 @@ Notes (checked, no bug):
 - Where: Kernel/OTLENG_dx.CPP:737-739, SetStageState (KERNEL 0x10011710); ArgSource at line 273
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-22)
 - Kind: wrong behaviour
 - Confidence: H (needs a material file whose stage combiner uses source codes > 4)
 - What: `ArgModifier[...] | ArgSource[v & 0xf]` indexes a 5-entry table with a 4-bit field from the material's stage word (+0x60). Out-of-range codes read the following .data (sCamera::MaxColor, nCullMode, ...) as D3DTA_ values.
@@ -8118,6 +8605,7 @@ Notes (checked, no bug):
 - Where: Kernel/OTLENG_dx.CPP:1055, sCamera::SetColorMask (KERNEL 0x10012270)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-23)
 - Kind: wrong behaviour
 - Confidence: E (harmless with the masks the game uses: 0, 1, 0xF in Sun.cpp, SunHalo.cpp, WaterObject.cpp)
 - What: `if (mask & 3) d3d |= 8;` should be `mask & 1`. A mask with blue but not alpha also writes alpha.
@@ -8130,6 +8618,7 @@ Notes (checked, no bug):
 - Where: Kernel/tga.cpp:176 and 154, gliReadTGA (KERNEL 0x1001bf50)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-24)
 - Kind: corruption (memory) / crash
 - Confidence: H (damaged or huge TGA headers)
 - What: `new unsigned char[outbytes * height * width]` is computed in int: 4 * 65535 * 65535 wraps, so a small block is allocated and the row loop writes `height` rows of `width` pixels past it. Neither the pixel block nor the colour map is tested. EngAlloc(0) returns NULL, so a 0-width or 0-height image returns `pixels = NULL`. K5 lists the missing checks on the source data and RLE runs; this is the output side.
@@ -8142,6 +8631,7 @@ Notes (checked, no bug):
 - Where: Kernel/tga.cpp:207-212, gliReadTGA (KERNEL 0x1001bf50)
 - Origin: original
 - Category: B (visual)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-25)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-25)
 - Kind: wrong behaviour
 - Confidence: E
@@ -8155,6 +8645,7 @@ Notes (checked, no bug):
 - Where: DrawLib/DrawingBase.cpp:6-9, CDrawing::CDrawing (DRAWLIB 0x100010a0); used by Render(sCamera *) (0x10001180)
 - Origin: original
 - Category: A
+- Cause review: unreachable; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-26)
 - Kind: wrong behaviour
 - Confidence: E (latent: the only user, Menu/NavMap.cpp, renders layers directly with offset 0 and never calls Render(cam) or SetOffset)
 - What: only `m_pLayers` is set. `m_fOffsetX/Y` are heap garbage until SetOffset.
@@ -8167,6 +8658,7 @@ Notes (checked, no bug):
 - Where: Kernel/Math.cpp:316-322, QuatToColor (KERNEL 0x1000aea0)
 - Origin: original
 - Category: A
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-27)
 - Kind: wrong behaviour
 - Confidence: E (the arithmetic); H (how often NaN colours reach it, e.g. the 0/0 transparency of BUG_AUDIT line ~5476)
 - What: both clamps are false for NaN, so `FastFtoi(NaN * 255)` = 0x80000000 is shifted in. For alpha (shift 0) that sets bit 31 = the top bit of red, so a NaN alpha also corrupts red.
@@ -8179,6 +8671,7 @@ Notes (checked, no bug):
 - Where: Kernel/Math.cpp:592 MatrixToQuat (KERNEL 0x1000b990); 256-265 FastNormalize (0x1000acc0); 417-430 PointProjectionOnLine (0x1000b450)
 - Origin: original
 - Category: A
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#ge-28)
 - Kind: wrong behaviour (NaN / stale values)
 - Confidence: H
 - What: MatrixToQuat takes `sqrt(m[i][i] - m[j][j] - m[k][k] + 1)` with no clamp; a scaled or slightly non-orthonormal matrix with trace <= 0 can make it negative, which gives NaN. FastNormalize leaves `r` unwritten when `|v|^2 <= 1e-37` (callers with r != v: SEnvMgr.cpp:1865, Sky.cpp:97, Sun.cpp:102 then use stale or uninitialised data), and it has no Newton step (about 3.4 % error by design). PointProjectionOnLine divides by `|b - a|^2` without a test (no caller found outside Kernel). Normalize, ToRadAngles, QuatToVersorAngle and the acos/asin uses are guarded (SafeAcos/SafeAsin, zero-length tests), and sintab lookups are masked (no out-of-range index for any input).

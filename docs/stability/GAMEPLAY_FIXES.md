@@ -10,6 +10,7 @@ This is the basis for the user documentation of the `communitypatches.ini` switc
 | Kept as is (not a bug, or probably intended) | 10 |
 | Not visible to players: moved to category A (fixed without a switch) | 41 |
 | **Total reviewed** | **140** |
+| Added later: moved from A by the cause review, plus KRN-70 (alt-tab quit) | 9 |
 
 SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this review as probably intended.
 
@@ -1095,6 +1096,97 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 - **Side effects / risks:** the camera may be kept a little further from some ships. No gameplay effect.
 - **Suggested switch:** [Stability] FixCollisionBoxRotation=1
 - **Developer notes:** Geometry.cpp:100-114 confirmed (two corners only; for 90-degree multiples the two opposite corners still bound the box). m_vBox (ColisionableObject.cpp:845) is read only by SH3Collisions/TerrainCollider.cpp:272-276 (the mask-4 ellipsoid push against colisionable objects), and TerrainCollider occurs only in Cameras.dat.
+
+## Moved to category B by the cause review
+
+The category A cause review ([STABILITY_FIXES.md](STABILITY_FIXES.md)) found that these fixes (or part of them) change what a player sees, so they need a switch like the entries above. Their texts are the cause review's, not yet rewritten for players; the switch names and defaults are still to be decided. KRN-70 is new (found during the cause review).
+
+<a id="krn-70"></a>
+### KRN-70: A successful graphics device reset (alt-tab back into full screen) quits the game
+
+- **Verdict:** confirmed in the source (new entry, 2026-11-27)
+- **Where it shows:** full-screen play, vanilla and GWX: alt-tab out and back in, or anything else that loses the Direct3D device (screen saver, display change, UAC prompt). Probably the long-known "alt-tab quits SH3".
+- **Today (bugged):** when the device is lost, the frame loop waits; once Windows gives the device back, Kernel resets it and, on success, returns 2. sh3.exe treats 2 from the frame as "quit" and ends the game normally (no crash, no save). If the reset fails, the game keeps running on a broken device instead.
+- **With the fix:** a successful reset carries on with the game; only a failed reset would end it (ideally with a message).
+- **Side effects / risks:** whether every D3DPOOL_DEFAULT resource is recreated correctly after a reset has never been exercised (the game always quit). KRN-01 lists the known gaps (unchecked vertex buffer creation and locks). Needs in-game testing on several drivers; GWX's d3d9 proxy may behave differently.
+- **Suggested switch:** `[Stability] FixAltTabQuit=0` until tested (then 1).
+- **Developer notes:** SH3/Main.cpp WinMain: `if (!g_pGame->TakeRestartRequest() && g_pGame->Idle() == 2) RequestQuit();`. CGame::Idle (0x4092c0) returns BufferSwap(); BufferSwap's tail returns ResetDevice() when TestCooperativeLevel is D3DERR_DEVICENOTRESET; ResetDevice (Kernel OTLENG_dx.CPP) returns 2 on a successful Reset and 0 on failure. The intent may have been "quit when the reset fails" with the codes swapped, or a deliberate "alt-tab is not supported" exit. Related: KRN-01, the GetMessage loop that swallows WM_QUIT while the device is lost (GROUNDWORK section 3).
+
+<a id="col-75"></a>
+### COL-75: Flag uses the shared flag geometry without a NULL test
+
+- **Verdict:** confirmed (rare) for the NULL part; the "second flag model frozen" part should be B
+- **Where it shows:** flags after the root flag geometry was freed while other flags with built draw lists survive, or the first flag to run already having a draw list (shared models), e.g. around mission unload/reload order changes. Not observed in stock play.
+- **Today (bugged):** NULL-deref CTD; second flag model frozen (visible, original behaviour). - Fix (A part): `if (g_pFlagGeom && g_nFlagFrame != sObject::sFrame)`, and re-register the root when g_pFlagGeom is NULL (move the `if (!g_pFlagGeom)` root registration out of the draw-list block). Animating more than one flag model is a visible change and belongs to a B entry.
+- **Developer notes:** Flag::Action (SH3Controllers/Flag.cpp:20-97) sets g_pFlagGeom only inside `if (!g->_unk_0xa0)` (the first flag whose geometry has no draw list) by linking the root geometry into the `g_pFlagGeom` list head (`root->Link((sAutoList **)&g_pFlagGeom)`), then calls `g_pFlagGeom->Action(dt)` unconditionally. When that root geometry is freed its sAutoList unlink sets the head to its next (NULL), and a flag whose geometry already has a draw list (created by an earlier flag over the same source) never re-enters the block: NULL virtual call. Only one root is ever stored, so flags over a second, different root geometry are never animated.
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="col-77"></a>
+### COL-77: WaterInteraction: NULL parent paths and an inconsistent crossing height
+
+- **Verdict:** confirmed (the NULL part is latent); the Depth part should be B (as the entry says)
+- **Where it shows:** NULL part: shells, depth charges or debris with WaterInteraction outside a sector hierarchy or detached from their parent; in stock play these objects live under sectors, so not observed. Depth part: an object with Depth != 0 that alternates between moved and unmoved frames.
+- **Today (bugged):** NULL-deref CTD (latent); spurious splash clones and early self-deletion (visible, B). - Fix (A part): return when obj->parent is NULL; when no sector ancestor exists use the object's own parent for the clone (or skip the clone); skip when Clone() returns NULL. The Depth consistency fix goes to a B entry with a switch.
+- **Developer notes:** WaterInteraction::Action (SH3Controllers/WaterInteraction.cpp:33-66): `obj->parent->world.flag` / `obj->parent->world.m` (:41-43) and `obj->parent->RemoveChild` (:63) have no parent test; with WorldLink, `while (m_bWorldLink && p->parent && !p->parent->IsKindOf(9)) p = p->parent; o->ChangeParent(p->parent, false);` leaves the clone parentless when no ancestor is a sector, and `VectorInverseTransform(o->local.t, o->parent->world, ...)` dereferences NULL; the Clone() result `o` is not tested. Separately, y is `world height - m_fDepth` on the recompute path but the plain world height on the other path, so `y * m_fLastY < 0` can flip without a real crossing when Depth != 0.
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="col-78"></a>
+### COL-78: WaterReflection frustum walk and stage-2 texture reset
+
+- **Verdict:** confirmed (latent) for the walk; the texture part should be B (as the entry says)
+- **Where it shows:** walk: a reflected object (FrustumTest set) outside a sector hierarchy; stock reflected objects are under sectors. Texture: an object with both ClipPlane and WaterReflection (visible effect, B).
+- **Today (bugged):** NULL-deref CTD (latent); lost clipping (visible). - Fix (A part): stop the walk at NULL (`while (*p && !(*p)->IsKindOf(9))`) and treat "no sector" as visible. The texture restore is B.
+- **Developer notes:** WaterReflection::Action (SH3Controllers/WaterReflection.cpp:68-70): `for (sObject **p = &obj->parent; !(*p)->IsKindOf(9); p = &obj->parent) obj = *p;` dereferences NULL when no ancestor is of kind 9. AfterRender (:80-89) clears `textures[2]` and `_unk_0xa7` on every material of the object after a reflection pass, also removing a stage-2 texture another controller installed (ClipPlane).
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="col-96"></a>
+### COL-96: ExtAnim name handling and links
+
+- **Verdict:** confirmed for the NULL tests and the dangling links; the zero-range part should be B
+- **Where it shows:** incomplete MngExtAnim/ExtAnimCtl data (mods); MinValue == MaxValue on a MngExtAnim; deletion of a part carrying an ExtAnimCtl while its MngExtAnim lives (a destroyed gun part removed as debris while the mount survives: plausible with the stock Damage_* gun libraries, not verified).
+- **Today (bugged):** NULL-deref CTD at the first sweep or when cloning; frozen/NaN instrument or gun animation for an empty range; use-after-free (CTD) for a deleted linked controller. - Fix (A part): test both names in the sweep and the copy constructor (copy NULL as NULL); hold the linked controllers through sAutoPointers (or have ~ExtAnimCtl unregister) and skip dead links in SetValue. The empty-range default changes what the player sees for such data and belongs in B.
+- **Developer notes:** MngExtAnim::Message EXTANIM_SWEEP (anim/ExtAnim.cpp:313) does `strcmp(m_ppNames[i], ctl->m_pszAnimName)` with either pointer possibly NULL (CAllocStrProp leaves NULL for an empty value); the copy constructor (:171-189) does `strlen(other.m_ppNames[i])` on a NULL entry; MngExtAnim::SetValue (:340-356) divides by `m_fMax - m_fMin` with no empty-range default (ExtAnimCtl has `if (m_fMin == m_fMax) m_fMax = m_fMin + 10.0f;`), giving NaN for every linked controller (ExtAnimCtl::SetValue's clamps do not catch NaN); ExtAnimLink (ExtAnim.h:81-85) holds raw ExtAnimCtl pointers, so a deleted ExtAnimCtl is still called by SetValue.
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="sim-207"></a>
+### SIM-207: CMsgList::Insert decrements m_count twice: message nodes leak and survive a reload
+
+- **Verdict:** should be B
+- **Where it shows:** stock: any message category that ever holds more than 20 queued messages; then later messages whose id matches a hidden node are swallowed for the rest of the session, and after a load (ResetMessages -> RemoveAll) the hidden nodes survive.
+- **Today (bugged):** small leak (one CMsgRecord per two overflows) and crew/radio messages that silently stop appearing.
+- **With the fix:** drop the extra `m_count--` and let RemoveAll/~CMsgList free nodes until m_head is 0. This makes swallowed messages appear again, which players notice, so it needs the category-B treatment (switch). The leak-only part (free all nodes in ~CMsgList at teardown) is pure A.
+- **Developer notes:** `if (++m_count > 20) { RemoveAt(m_count - 1); m_count--; }` (game/gameinfo.cpp:2153-2156) while RemoveAt already decrements: after the first overflow the list holds one node more than m_count, and the gap grows by one per two further overflows. RemoveAll (`for (i = m_count - 1; i >= 0; i--) RemoveAt(i)`, :2229) and ~CMsgList free only m_count nodes. The hidden tail nodes are never shown or timed out (GetActive stops at m_count), but Insert's same-id scan walks them and merges a new message with a hidden node (`delete rec; return;`).
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="sh3a-31"></a>
+### SH3A-31: Media keys 0xB0 / 0xB1 land in the mouse-look slots of keys[]
+
+- **Verdict:** should be B
+- **Where it shows:** pressing Next Track / Previous Track on a keyboard with media keys while the mouse is not captured. The reader is now established: stock Commands_en.cfg binds 0xb0 to To_right / To_right_fast / To_right_slow (Cmd83-85) and Strafe_right (Cmd98-99), and 0xb1 to To_down (Cmd89-91) and Strafe_down (Cmd102-103), contexts 1,2,3,5,6,9 (camera / periscope / binoculars / free camera).
+- **Today (bugged):** while the media key is held the view (camera, periscope, UZO, binoculars) turns right or down as if the mouse moved; it stops on key-up. With the mouse captured the slot is overwritten each frame, so nothing happens. No crash.
+- **With the fix:** in MainWndProc ignore WM_KEYDOWN/WM_KEYUP for VK_MEDIA_NEXT_TRACK / VK_MEDIA_PREV_TRACK (they cannot be real game keys because the slots are synthetic). This removes a player-visible (if unintended) input effect, so it belongs to category B with a switch or at least a behaviour note.
+- **Developer notes:** `MainWndProc` (0x00401830) stores every WM_KEYDOWN/WM_SYSKEYDOWN as `g_GameInput.SetKey(wParam, 1.0f)`. `keys[0xb0]` / `keys[0xb1]` are the synthetic mouse-look deltas written by `CGameInput::Update` (input.cpp:213-214) only while the mouse is captured, but 0xB0 / 0xB1 are also VK_MEDIA_NEXT_TRACK / VK_MEDIA_PREV_TRACK, which Windows delivers as WM_KEYDOWN before generating WM_APPCOMMAND.
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="sh3a-47"></a>
+### SH3A-47: Barracks pool list views index m_614[32] and the pool arrays past their ends
+
+- **Verdict:** should be B (UI only, and it shows in normal play)
+- **Where it shows:** more than ~23 officer candidates in the pool and scrolling down/up (officers returned to the pool, long careers). Normal play, uncommon.
+- **Today (bugged):** grade badges / progress bars of the pool list are hidden, shown or moved wrongly; wrong grade frame for list B from stale records. No memory corruption (the aliased slots hold valid pointers), no crash.
+- **With the fix:** bound the loops by `min(n - m_1330[0], 32 - m_1330[0])` and the pool reads by the list size. Because the glitch is visible today, the fix changes what the player sees (correct list), so it belongs with the UI fixes of category B (SH3A-48).
+- **Developer notes:** `m_614[32]` (+0x614) is followed by `m_694[32]` (+0x694). `PoolPageUp` (0x00426e20) and the others index `m_614[m_1330[0] + i]` with i up to 20 (PoolPageUp's 12..20 loop), so with a scroll origin above 11 the indices 32..40 address `m_694[0..8]` (valid MenuStatBmpArray pointers) and change their state / frame / position. `UpdateSlider` (0x00417210) reads `g_CrewPools[sel].e[m_1330[list] + b + k]` with b = 32 / 62, past pool list A/B, into the next pool's records (read only).
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="k-controllers"></a>
+### K-Controllers: missing interpolation cases, NaN from equal values, wrong sub-controller, `y + w`
+
+- **Verdict:** should be B (no crash; the NaN case is harmless in effect)
+- **Where it shows:** (1) tracks exported with step/mode-3 interpolation; (2) a float-array animation (vertex/UV) whose selected values are all equal in the reset frame; (3) Transform3D controllers with two sub-controllers; (4) SetSwapTarget/SetSwapSource with a source/target type that uses the rect (no caller in our sources; SH3Collisions imports both, Placeholder1.cpp, no call seen).
+- **Today (bugged):** (1) the animated value stays at its previous value (a step track that does not step); (2) none: with scale 0 the decoded value is `mid + short * 0 = mid` whatever the short is (the x87 store of NaN gives 0x8000), so the result is correct; (3) the looping/end behaviour of the wrong sub-controller (visible animation difference, not a crash); (4) a wrong present rectangle (visible).
+- **With the fix:** (2) guard `hi == lo` (store 0, inv 0) for tidiness, no visible change. (1), (3), (4) change visible animation/presentation for data that uses them: put them behind a [Stability]/[Display] switch default off, or leave them, after checking whether stock data uses step/mode-3 tracks and two-sub Transform3D controllers.
+- **Developer notes:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, stored as a short. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h.
+- **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
 
 ## Kept as is: not a bug, or probably intended
 

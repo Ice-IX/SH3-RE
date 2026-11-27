@@ -444,7 +444,7 @@ From the Kernel review (docs/dll-rebuild KERNEL_ASSESSMENT.md 9.5, K1-K7) [E]:
 | `WriteSurface` / `UploadSurface` | DataFormat 7 uses uninitialised colours | undefined texture content | K5 |
 | `sHashTable::Clean` (key mode 0) | stores through the entry's ID[1] (0) | CTD when a mode-0 table with entries is cleaned/destroyed (game uses mode 3) | K7 |
 | `sHashTable::Find` (modes 0-2) | `FindByID` on a null bucket head | works only because Sweep tests `this` | K7 |
-| `copyoverlap` | forward `rep movsb` | overlapping copy repeats the pattern | K7 |
+| `copyoverlap` | forward `rep movsb` | overlapping copy repeats the pattern. **Not a bug** (cause review 2026-11-27): sObject::Load relies on the forward-repeat fill; a memmove would break it | K7 |
 | `sFloatController/sVectorController::ComputeValue`, `sFloatArrayController::Reset`, `sTransform3DController::Action`, `SetSwapTarget/Source` | missing interpolation cases, NaN from equal values, wrong sub-controller, `y + w` | wrong values, NaN propagation | K1, K4 |
 | `InitRenderStates` (OUR bug, fixed) | null `Tex+4` read at start-up | the first game test crashed; fixed, then FUNC-EQ | KERNEL_TEST / section 10 |
 
@@ -496,7 +496,8 @@ EOS1_*.md, KERNEL_ASSESSMENT.md). Review them for crash relevance when stage 2 s
 
 **The full read-only audit of 2026-11-26 is [BUG_AUDIT.md](BUG_AUDIT.md)**: 577 findings over every module (two passes),
 sorted into fixes without gameplay effect (A) and fixes with gameplay effect (B). What each B bug does today and what
-its fix changes (for the user documentation): [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md).
+its fix changes (for the user documentation): [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md). The cause, trigger, fix and test
+of every category A bug (the work plan): [STABILITY_FIXES.md](STABILITY_FIXES.md).
 
 ---
 
