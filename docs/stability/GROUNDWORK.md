@@ -490,6 +490,9 @@ More original bugs that the stage-1 packages kept on purpose (gameplay as well a
 in each package doc under "Original bugs found" / "Original bugs (kept)" (docs/dll-rebuild/P1.md-P13.md,
 EOS1_*.md, KERNEL_ASSESSMENT.md). Review them for crash relevance when stage 2 starts.
 
+**The full read-only audit of 2026-11-26 is [BUG_AUDIT.md](BUG_AUDIT.md)**: 474 findings over every module,
+sorted into fixes without gameplay effect (A) and fixes with gameplay effect (B).
+
 ---
 
 ## 5. Plan for stage 2
