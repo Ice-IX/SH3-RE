@@ -6,7 +6,7 @@ Status: read-only audit, 2026-11-26. No source was changed. This is the list sta
 
 * Eight parallel read-only reviews covered every module under `src/silenthunter_root/silenthunter3/src/` (about 290,000 lines). Each finding was traced in the code to a caller or data source. "Coverage gaps" at the end lists what was only skimmed.
 * Almost all functions are byte-identical or FUNC-EQ to the original, so almost every finding is an **original game bug**, kept on purpose so far. Findings in our own code (CommunityPatches, Modernization, reconstruction views) are marked and listed separately in "Our own code".
-* Several reviewers checked key claims against the original binaries with read-only disassembly (noted in the entries). In the merge, the following were re-read in the source and confirmed: UI-01, MIS-61, SH3B-36, SIM-201, KRN-30.
+* Several reviewers checked key claims against the original binaries with read-only disassembly (noted in the entries). In the merge, the following were re-read in the source and confirmed: UI-01, MIS-61, SH3B-36, SIM-201, KRN-30. SH3B-36 and SIM-06 were re-traced further at the user's question and their effect descriptions corrected (both milder than first written).
 * Confidence: **E** = the faulty path is shown in the code; **H** = plausible, depends on data or state not confirmed. Many E entries still need unusual data (mods, damaged files) or a rare state to trigger.
 
 Categories (the user's split for planning the fixes):
@@ -462,7 +462,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [SH3A-24](#sh3a-24) | corruption | E | SH3A | ArrangeCrewForSide swaps empty officer records with record 10 (moves H.sie record-1 state) |
 | [SH3A-43](#sh3a-43) | corruption | E | SH3A | MoveToCareer mishandles "append at end" (pos = -1): the dismissed man lands in the wrong pool slot |
 | [SH3A-44](#sh3a-44) | corruption | E | SH3A | ReturnOfficer empties the officer post before the "pool full" check |
-| [SH3B-36](#sh3b-36) | corruption | E | SH3B | InitRoom stores the fore extra reserve torpedoes at the wrong index (corrupts the aft arrays, record left stale) |
+| [SH3B-36](#sh3b-36) | corruption | E | SH3B | InitRoom stores the fore extra reserve torpedoes at the wrong index (harmless with stock tables; corrupts the flotilla index with some mod tables) |
 | [SIM-208](#sim-208) | corruption | E | SIM | CMsgList::Save writes the first pending message for every index |
 | [SIM-221](#sim-221) | corruption | E | SIM | One-line text is limited to 127 characters (char length), and the line table can overflow |
 | [MIS-19](#mis-19) | corruption | E | MIS | Tonnage objective saves its target as the current tonnage |
@@ -507,7 +507,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [SH3B-30](#sh3b-30) | wrong | E | SH3B | Emblem is changed before the renown test: a refused purchase still gives the emblem |
 | [SH3B-33](#sh3b-33) | wrong | E | SH3B | Boat-class info box decodes VIIC/41 and VIIC/42 from the wrong characters |
 | [SH3B-37](#sh3b-37) | wrong | E | SH3B | Torpedo room hides slot frame m_228[0] instead of showing the fore extra-reserve group |
-| [SIM-06](#sim-06) | wrong | E | SIM | cmdr_AIShip::vf39 abandons the ship when 80% of the compartment WEIGHT has any water (not 80% damage/flooding) |
+| [SIM-06](#sim-06) | wrong | E | SIM | cmdr_AIShip::vf39 gives up the ship when wet zones total 80% Flotability, however little water each holds |
 | [SIM-07](#sim-07) | wrong | E | SIM | cmdr_AIFight::Engage tests the flare distance with the x coordinate twice |
 | [SIM-08](#sim-08) | wrong | E | SIM | cmdr_AIShip::vf32 role 2 ("hunt with a waiting leader") can never be chosen |
 | [SIM-14](#sim-14) | wrong | E | SIM | obj_Hydro with one hydro point has no "point height" (q[0] = 0): buoyancy jumps from surfaced to submerged |
@@ -1736,7 +1736,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Fix idea: in our builds, give m_bac 8 entries (this changes the object layout; check users first).
 
 <a id="sh3b-36"></a>
-#### SH3B-36: InitRoom stores the fore extra reserve torpedoes at the wrong index (corrupts the aft arrays, record left stale)
+#### SH3B-36: InitRoom stores the fore extra reserve torpedoes at the wrong index (harmless with stock tables; corrupts the flotilla index with some mod tables)
 
 - Where: PageTorpedo.cpp:496-506, `CPageTorpedo::InitRoom` (0x40c4b0).
 - Origin: original
@@ -1744,7 +1744,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Kind: corruption (career data)
 - Confidence: E
 - What: for `i` from ForeResIntern to ForeResIntern+ForeResExtra-1 the code writes `m_foreResExtra[i] = m_28[12 + i]`. `UpdateRoom` 0x40ac20 (line 261) does it right: `m_foreResExtra[i - m_foreResIntern]`. With GWX type VII/IX (ForeResIntern=4, Extra=2) this writes `m_foreResExtra[4..5]`, i.e. `m_aftResExtern[0..1]` (+0x1d9e2c) (and `m_aftResIntern` for Intern=2), while `m_foreResExtra[0..1]` keep old values. With ForeResIntern >= 8 and Extra > 0 (mods) it reaches `m_flotSel` (+0x1d9e3c) and `m_1d9e40`.
-- Trigger/effect: every patrol start (LoadGame, via GetObj40000000_40c4b0). The career's record of the extra reserve (saved by CareerUtils.cpp:271/1158) is stale, and the aft external reserve values are overwritten when the boat has fewer aft external slots than are written. With large mod values the flotilla selection is corrupted.
+- Trigger/effect: every patrol start (LoadGame, via GetObj40000000_40c4b0) in a VII or IX (stock Basic.cfg: ForeResIntern=4, ForeResExtra=2). **Re-checked in the merge (2026-11-26): no visible effect with the stock tables.** The two stray writes land in `m_aftResExtern[0..1]`, and InitRoom's own aft-external loop, which runs right after, rewrites slot 0 (VII: 1 slot) or slots 0-1 (IX: 2 slots); slot 1 of a VII is never read. `m_foreResExtra[0..1]` (the career's record of the two extra fore reserves, copied into the patrol record by CareerUtils.cpp:271/1158) is not refreshed at patrol start, but `UpdateRoom` writes it correctly whenever the loadout is changed on the torpedo page, and otherwise it still holds the value loaded from the career, which is what the page started from. The real hazard is mod tables with ForeResIntern >= 8 and ForeResExtra > 0 (none in the stock tables; type XXI is 17 + 0): the writes then reach `m_flotillaIdx` (+0x1d9e3c) and +0x1d9e40, i.e. the career's flotilla changes. Category stays B only because the stored record would change; with stock data the fix is gameplay-neutral.
 - Fix idea: subtract `m_foreResIntern`, as UpdateRoom does.
 
 <a id="sh3b-37"></a>
@@ -2006,7 +2006,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Fix idea: transfer only orders 1, 2, 4, 5 (or none), or skip 3/6 in vf37 when m_p164 is 0.
 
 <a id="sim-06"></a>
-#### SIM-06: cmdr_AIShip::vf39 abandons the ship when 80% of the compartment WEIGHT has any water (not 80% damage/flooding)
+#### SIM-06: cmdr_AIShip::vf39 gives up the ship when wet zones total 80% Flotability, however little water each holds
 
 - Where: SH3Sim/AIShip.cpp:1786-1808, cmdr_AIShip::vf39 (SH3SIM 0x1001da20)
 - Origin: original (P10: "the flooding weight, as the original (not d)")
@@ -2014,7 +2014,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Kind: wrong behaviour
 - Confidence: E (code); H (that it is unintended)
 - What: `w` sums the share `c+0xC` of every compartment whose flood level is non-zero, regardless of the level. Then `*dmg += w` (the weight is added to the damage, not the flooding) and `if (w >= 0.8f || capsized) Leave(0)`. m_n190 (the weighted flooding) is computed and not used in the test.
-- Trigger/effect: an AI ship whose compartments, totalling 80% of the weight, hold even a trace of water is given up by its commander. It stops (Stop(0)), its guns are released, it no longer evades, zigzags or hunts, although it is far from sinking. In the other direction, one fully flooded compartment of a large ship never triggers it. The damage value (+0x18C, used for "first damage leaves the formation" and the group rules) is inflated by the weights.
+- Trigger/effect: **re-checked in the merge (2026-11-26).** The share is not a compartment count: it is the zone type's `Flotability` from data/Zones.cfg x 0.01 (obj_Hydro init, Hydro.cpp:275-303), one entry per damage zone of the ship with a non-zero Flotability (stock values e.g. Keel 50, EngineRoom 25, cargo holds 20, FloodF/FloodB 40, upper flotation 3.5-10). The test fires when the zones that hold any water at all add up to 0.8: in practice a torpedo hit that breaches the keel plus the engine room or a hold. Then `Leave(0)`: the ship stops dead, drops its orders and followers, and its commander stops fighting it, even though the zones may hold only a little water and the ship could stay afloat for a long time. This is very likely the familiar "a torpedoed ship stops dead and waits to sink" behaviour, so players see it as normal; a fix would make damaged ships keep steaming, evading and firing much longer (a large gameplay change). In the other direction, a large ship whose wet zones stay under 0.8 never gives up. The damage value (+0x18C, used for "first damage leaves the formation" and the group rules) is inflated by the shares. Whether the designers meant the share test is unknown (H).
 - Fix idea: test the weighted flood level (`*flood >= 0.8f`, or flood / total weight), and add `*flood` instead of `w` to the damage (switchable).
 
 <a id="sim-07"></a>
