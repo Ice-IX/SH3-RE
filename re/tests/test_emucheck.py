@@ -1,7 +1,7 @@
 """Differential emulation harness re/tools/emucheck.py (docs/dll-rebuild/KERNEL_ASSESSMENT.md
 "Differential emulation").
 
-Builds Kernel.dll from source (build_kernel.py, private scratch directory), then:
+Builds Kernel.dll from source (build_kernel.py --no-stability: the original code paths, private scratch directory), then:
   * sanity: MATCH functions (identical code) must compare equal in every case: pure vector / matrix /
     quaternion code, a float return, an int return with a global write (Random32), a function with
     calls (EngFree -> free through the IAT) and one with CRT x87 helpers (ToRadAngles);
@@ -179,7 +179,7 @@ class EmuCheck(unittest.TestCase):
         faulthandler.disable()
         cls.out = relinktmp.mkdtemp('emucheck_')
         env = dict(os.environ, SH3MATCH_TMP=os.path.join(cls.out, 'tmp'))
-        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--no-check'], capture_output=True, text=True,
+        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--no-check', '--no-stability'], capture_output=True, text=True,
                                   env=env)
         cls.dll = os.path.join(cls.out, 'Kernel.dll')
 

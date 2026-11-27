@@ -64,7 +64,8 @@ class BuildKernel(unittest.TestCase):
         self.assertEqual(res['counts']['exports'], [637, 637 + extra])
         self.assertEqual(res['counts']['allowed_new_exports'], extra)
         self.assertEqual(res['counts']['vftables'], 38)
-        self.assertEqual(res['counts']['imports'], [93, 93])
+        # plus the deliberate new imports of check_dll.ALLOWED_NEW_IMPORTS (KRN-70's device reset retry)
+        self.assertEqual(res['counts']['imports'], [93, 93 + len(check_dll.ALLOWED_NEW_IMPORTS.get('kernel', {}))])
 
     def _modified(self, name, patch):
         import check_dll

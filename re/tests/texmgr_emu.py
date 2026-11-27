@@ -34,6 +34,7 @@ PAGE = 0x1000
 STACK_LO, STACK_HI, STACK_TOP = 0x00100000, 0x00200000, 0x001f0000
 RET = 0x00300000
 HOOK_LO, HOOK_HI = 0x00600000, 0x00800000      # import targets and COM method addresses
+HOOK_COM = 0x00700000                           # COM method addresses start here (imports below)
 FAKE_LO, FAKE_HI = 0x00800000, 0x00900000      # fake COM objects / vtables
 HEAP_LO, HEAP_HI = 0x02000000, 0x06000000
 INPUT_LO, INPUT_HI = 0x07000000, 0x07400000
@@ -72,7 +73,10 @@ def load_side(label, dll, mutate=None):
         struct.pack_into('<I', buf, slot - s.lo, nxt)
         s.emu_imports[nxt] = name
         nxt += 16
-    s.emu_hook_next = nxt
+    # COM method hooks from a fixed base, so their addresses (read from the fake vtables and compared) do not move
+    # with the number of imports (a fix that adds an import must not count as a difference)
+    assert nxt <= HOOK_COM
+    s.emu_hook_next = HOOK_COM
     for sym, off, b in mutate or ():
         va = s.by_name[sym] + off
         buf[va - s.lo:va - s.lo + len(b)] = b

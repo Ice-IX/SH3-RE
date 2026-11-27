@@ -112,6 +112,7 @@ static int StabSwitchRead(const char *name, int def)
 #else
 static inline int StabSwitchRead(const char *, int) { return 0; }
 #endif
+#ifdef STAB_ENABLED
 #define STAB_SWITCH(Name, def) \
     static int StabSw_##Name() \
     { \
@@ -121,6 +122,11 @@ static inline int StabSwitchRead(const char *, int) { return 0; }
         return s_v; \
     }
 #define STAB_FIX(Name)              (StabSw_##Name() != 0)
+#else
+// compiled without the fixes: a constant 0, so the fixed paths drop out and the original code remains
+#define STAB_SWITCH(Name, def)      static inline int StabSw_##Name() { return 0; }
+#define STAB_FIX(Name)              (false && StabSw_##Name())
+#endif
 #define STAB_FIX_SEL(Name, f, o)    (STAB_FIX(Name) ? (f) : (o))
 
 #endif  // STABILITY_H
