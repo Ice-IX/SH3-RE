@@ -940,7 +940,7 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         g_crew[i].m_index = g_crewIni_a.GetPrivateProfileInt(sec, "Index", 0);
         g_crew[i].id = g_crewIni_a.GetPrivateProfileInt(sec, "NrComp", -1);
         g_crew[i].m_type = g_crewIni_a.GetPrivateProfileInt(sec, "Type", 0);
-        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13: Grad indexes the 9-entry g_CrewData tables
+        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(if (i != 1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13: Grad indexes the 9-entry g_CrewData tables; record 1 keeps its value as in the original (H.sie stores the BdU tonnage there, GROUNDWORK.md 2.5; SAVE_COMPAT_REVIEW.md)
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;

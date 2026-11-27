@@ -89,12 +89,14 @@ bool CIniFile::SaveFileAs(char const *file)
     char name[0x100];
     char key[0x100];
     char comment[0x200];
-    char path[0x100];
+    char path[0x100 + 8];            // (+8: the .tmp suffix of GW-SaveFileAs)
     char line[INI_LINE_SIZE];
     char value[0x2800];
     if (!file || !*file)
         return false;
-    STAB_RETV(strlen(file) + 5 > sizeof(path), false) strcpy(path, file); STAB_DO(strcat(path, ".tmp"))     // GW-SaveFileAs: write a temporary
+    STAB_RETV(strlen(file) >= 0x100, false)     // a longer name overflowed the original's path[0x100]
+    bool viaTmp = StabOn() && strlen(file) + 5 <= 260;     // GW-SaveFileAs: write a temporary when its name fits MAX_PATH
+    strcpy(path, file); if (viaTmp) strcat(path, ".tmp");
     FILE *f = fopen(path, m_bCrypted ? "wb" : "wt");
     if (!f)
         return false;
@@ -162,7 +164,7 @@ bool CIniFile::SaveFileAs(char const *file)
             }
         }
     }
-    STAB_RETV(1, StabCloseAndReplace(f, path, file) != 0) fclose(f);     // GW-SaveFileAs: the old file stays unless all went well
+    if (viaTmp) return StabCloseAndReplace(f, path, file) != 0; fclose(f);     // GW-SaveFileAs: the old file stays unless all went well
     return true;
 }
 

@@ -477,6 +477,9 @@ bool CPageModeC::Load(int arg)
     char name[0x800];
     char cur[0x400]; STAB_DO(cur[0] = 0)
     char dst[0x800];
+    // MP-04: write the set as .tmp files and commit it at the end, but only when the longest temporary name
+    // (<dir>/<file>.psc.tmp) stays under MAX_PATH (260); otherwise write in place as the original does
+    bool tmpSet = StabOn() && strlen(p->m_pPath) + strlen(p->m_pFile) + 10 < 260;
     m = (IMasterRunView *)QueryMaster();
     if (!m || m->GetMode() != 0)
         goto fail;
@@ -489,19 +492,19 @@ bool CPageModeC::Load(int arg)
         goto fail;
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
-    sprintf(name, STAB_SEL("%s/%s.sav.tmp", "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04
+    sprintf(name, (tmpSet ? "%s/%s.sav.tmp" : "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04
     if (!w->SaveAs(name))
         goto fail;
     wb = m->GetWriterB();
-    sprintf(name, STAB_SEL("%s/%s.rsf.tmp", "%s/%s.rsf"), p->m_pPath, p->m_pFile);     // MP-04
+    sprintf(name, (tmpSet ? "%s/%s.rsf.tmp" : "%s/%s.rsf"), p->m_pPath, p->m_pFile);     // MP-04
     if (!wb->SaveAs(name))
         goto fail;
     sprintf(name, "%s/PlayerSettings.cfg", GetDataPath());
-    sprintf(dst, STAB_SEL("%s/%s.psc.tmp", "%s/%s.psc"), p->m_pPath, p->m_pFile);      // MP-04
+    sprintf(dst, (tmpSet ? "%s/%s.psc.tmp" : "%s/%s.psc"), p->m_pPath, p->m_pFile);      // MP-04
     if (((IConverterView *)GetConverter())->ConvertFile(name, dst))
         goto fail;
     msg->vf05();
-    sprintf(name, STAB_SEL("%s/%s.isf.tmp", "%s/%s.isf"), p->m_pPath, p->m_pFile);     // MP-04
+    sprintf(name, (tmpSet ? "%s/%s.isf.tmp" : "%s/%s.isf"), p->m_pPath, p->m_pFile);     // MP-04
     strcpy(cur, w->GetName());
     t = w->GetTime();
     if (!w->Open(name, 0, false))
@@ -518,11 +521,13 @@ bool CPageModeC::Load(int arg)
         }
         msg->vf05();
     }
-    ok = STAB_SEL((StabCommitSaveSet(p->m_pPath, p->m_pFile) != 0) & w->Open(cur, 0, true), w->Open(cur, 0, true));   // MP-04: the complete set replaces the old one
+    ok = w->Open(cur, 0, true);         // closes the .isf(.tmp) writer and reopens the running log
+    if (tmpSet && !StabCommitSaveSet(p->m_pPath, p->m_pFile))   // MP-04: then the complete set replaces the old one
+        ok = false;
     w->SetOffset(t);
     w->SetTime(t);
     goto out;
-fail: STAB_DO(StabDiscardSaveSet(p->m_pPath, p->m_pFile); if (cur[0]) { w->Open(cur, 0, true); w->SetOffset(t); w->SetTime(t); })   // MP-04 / MP-05
+fail: if (tmpSet) StabDiscardSaveSet(p->m_pPath, p->m_pFile); STAB_DO(if (cur[0]) { w->Open(cur, 0, true); w->SetOffset(t); w->SetTime(t); })   // MP-04 / MP-05
     ok = false;
 out:
     SetSaveLoadPath("");
