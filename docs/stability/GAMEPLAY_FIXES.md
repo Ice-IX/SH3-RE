@@ -126,6 +126,8 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [COL-95](#col-95) | All searchlights light the water with the first one's falloff | confirmed (GWX) | `[Stability] FixSearchlightFalloff` | 1 |
 | [COL-86](#col-86) | Lookouts ignore a contact exactly dead ahead | confirmed | `[Stability] FixLookoutDeadAhead` | 1 |
 | [KRN-30](#krn-30) | State-machine "is variable between" test | confirmed (mods only) | `[Stability] FixStateMachineVarBetween` | 1 |
+| [MP-20](#mp-20) | A message bigger than the 1 KB send stream is dropped (its object reloads without its state) | confirmed; changes saves | `[Stability] FixLargeMessages` | 0 |
+| [MP-13](#mp-13) | Messages sent while a save is written go to its `.isf` instead of the running log | milder than the entry; changes saves | `[Stability] FixSaveWindowMessages` | 0 |
 
 
 ## Implementation notes (2026-11-27)
@@ -1261,6 +1263,28 @@ The category A cause review ([STABILITY_FIXES.md](STABILITY_FIXES.md)) found tha
 - **With the fix:** (2) guard `hi == lo` (store 0, inv 0) for tidiness, no visible change. (1), (3), (4) change visible animation/presentation for data that uses them: put them behind a [Stability]/[Display] switch default off, or leave them, after checking whether stock data uses step/mode-3 tracks and two-sub Transform3D controllers.
 - **Developer notes:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, stored as a short. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h.
 - **Suggested switch:** to decide (the category A part of the fix ships without a switch, see STABILITY_FIXES.md)
+
+<a id="mp-20"></a>
+### MP-20: A message bigger than the 1 KB send stream is silently dropped
+
+- **Verdict:** confirmed (category A in STABILITY_FIXES.md; listed here because its fix changes saves and has its own switch, 2026-11-27)
+- **Where it shows:** in-mission saves (single player and multiplayer) and multiplayer sessions: an object whose message (an InstantSave state with long lists, or a network update) is larger than about 1 KB. The known large message types split themselves; which others can get that large is not known.
+- **Today:** the message is dropped without a word; the object's state is missing from the save and it reloads without it. MPStability.log reports each drop (`MP-20` lines).
+- **With the fix:** such a message (up to 0xE00 = 3584 bytes) is sent as a packet of its own with an extended length: the wire header's 10-bit length field holds 0x3FF, a value the original format never uses, and a 16-bit length follows. Bigger ones are still dropped and reported.
+- **Side effects / risks:** **save compatibility**: a save that contains such a message cannot be read by the original game, by GWX's exe, or by this build with `Enabled=0` (they take 0x3FF as the length and lose the rest of that packet). This build reads it with the switch off as long as `Enabled=1`. Multiplayer: every player must use the same value (an original peer misreads the packet).
+- **Switch:** `[Stability] FixLargeMessages`, default 0 (the user, 2026-11-27).
+- **Developer notes:** MessageNet/Message.cpp StabSendLarge (called from CMessenger::Send's second-pass failure), the reader in CMessenger::Update; Multiplayer/Replay.cpp CReplayMux::Write (the mux splits packets by message, so it reads the escape too). Limit 0xE00: the mux copies a packet into 0x1000-byte streams and a network packet is at most 0x1000 bytes.
+
+<a id="mp-13"></a>
+### MP-13: Messages dispatched during the save window go into the `.isf` and are missing from save.tmp
+
+- **Verdict:** milder than the entry (category A in STABILITY_FIXES.md; listed here because its fix changes what a save contains, 2026-11-27)
+- **Where it shows:** in-mission saves. While CPageModeC::Load writes the save, the save writer points at the save's `.isf`; MessageNet's Update calls then send every message, not only the InstantSave ones.
+- **Today:** a message a handler posts in reaction to a message delivered during the save, and (multiplayer) a network packet received then, are recorded in this save's `.isf` instead of the running log, so a later save lacks them (state drift after save, play, save, load). None is known to occur; MPStability.log reports it (`MP-13` lines).
+- **With the fix:** while the save is written, MessageNet holds back remote messages posted from inside Update and does not read the network; when the save is done they are queued and go to the running log with the next Update, at the same game time (the clock does not move during a save).
+- **Side effects / risks:** **save compatibility**: the save format is unchanged, but messages end up in other files of the save set than the original game puts them; not tested with the original game, so treat such saves as not save-compatible until tested. Local follow-up messages are delivered one Update later (same game time).
+- **Switch:** `[Stability] FixSaveWindowMessages`, default 0 (the user, 2026-11-27).
+- **Developer notes:** MessageNet/Message.cpp (GetStat 0x1301 / 0x1300 open and close the window; Post holds, Update skips Receive, CancelMessage and Reset know the held list); Multiplayer/PageModes.cpp CPageModeC::Load opens it after switching the writer to the `.isf` and closes it after the InstantSave loop. An original MessageNet answers 0 to both GetStat values (no effect).
 
 <a id="col-95"></a>
 ### COL-95: All searchlights light the water with the first searchlight's falloff

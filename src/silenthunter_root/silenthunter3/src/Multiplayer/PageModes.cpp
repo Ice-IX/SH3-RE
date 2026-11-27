@@ -511,6 +511,10 @@ bool CPageModeC::Load(int arg)
         goto fail;
     w->SetOffset(t);
     w->SetTime(t);
+    // MP-13 ([Stability] FixSaveWindowMessages): MessageNet holds back what is not the save's own traffic until
+    // the window closes below (GetStat 0x1301 / 0x1300; 0 = the switch is off or an original MessageNet)
+    if (StabOn())
+        ((IMessengerStats *)msg)->vf14(0x1301);
     MsgNet::SIDNet id;
     for (id.machine = 0; id.machine < idm->GetNumWorlds(); id.machine++) {
         // MP-13 (a diagnostic): the messages this world's InstantSaves post (queue growth) and the ones the
@@ -533,6 +537,7 @@ bool CPageModeC::Load(int arg)
                           (int)id.machine, sent, posted);
         }
     }
+    STAB_DO(((IMessengerStats *)msg)->vf14(0x1300))   // MP-13: close the window; the held messages go to the running log next
     STAB_DO(StabMpPoll())               // MP-20: messages dropped since the last check (this save's included)
     ok = w->Open(cur, 0, true);         // closes the .isf(.tmp) writer and reopens the running log
     if (tmpSet && !StabCommitSaveSet(p->m_pPath, p->m_pFile))   // MP-04: then the complete set replaces the old one

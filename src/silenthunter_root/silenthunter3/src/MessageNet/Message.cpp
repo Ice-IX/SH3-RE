@@ -8,6 +8,9 @@
 #include "StdAfx.h"
 #include "../Stability/Stability.h"
 #include "MessageNetImpl.h"
+// Both change what a save contains (dist/communitypatches.ini says so at their keys); default off.
+STAB_SWITCH(FixLargeMessages, 0)        // MP-20: a message bigger than a send stream goes out with an extended length
+STAB_SWITCH(FixSaveWindowMessages, 0)   // MP-13: during an in-mission save only the save's own messages go to the .isf
 namespace MsgNet {
 
 // FUNCTION: MESSAGENET 0x10002cc0
@@ -479,6 +482,65 @@ void CMessenger::BeginBuffers()
 // the stream ran out).  Read through GetStat 3..5; Multiplayer.act logs them (MPStability.log).
 static unsigned int s_stabDropped, s_stabDropType, s_stabDropSize;
 
+// MP-20 (FixLargeMessages): the wire header keeps a message's length in 10 bits and a send stream holds at most
+// 0x3FE bytes of messages, so the length field 0x3FF never occurs in the original format.  It is used as an
+// escape: header (length field 0x3FF, destination and addressing bits as usual), then a 16-bit length of the
+// whole message (header words included), then the message as usual.  Such a message is sent as a packet of its
+// own, at most kStabLargeMax bytes (the replay mux copies a packet into 0x1000-byte streams; a network packet is
+// at most 0x1000 bytes with its own header).  The readers (Update below, Multiplayer's CReplayMux::Write)
+// understand the escape whenever [Stability] Enabled=1; an original MessageNet or Multiplayer does not: a save
+// or a session that contains such a message cannot be read by them.
+static const unsigned int kStabLargeMax = 0xE00;
+static bool StabSendLarge(INetTransport *tr, IMessage *msg, IBaseObject *owner, unsigned short kind,
+                          unsigned char dest, bool reliable, SNetStats &stats)
+{
+    static unsigned char s_buf[kStabLargeMax];
+    CNetStream s;
+    s.Init(s_buf, sizeof s_buf, true);
+    s.Serialize(dest);
+    s.Begin();
+    unsigned int start = s.m_pos;
+    unsigned short header = 0, ext = 0;
+    s.Serialize(header);
+    s.Serialize(ext);
+    if (kind == 0) {
+        unsigned short type = owner->GetObjectType();
+        s.Serialize(type);
+    } else {
+        SIDNet id = owner->GetID();
+        s.Serialize(id.id);
+        if (kind == 0xC)
+            s.Serialize(id.machine);
+    }
+    msg->Serialize((CMsgStream *)&s);
+    unsigned int end = s.m_pos;
+    bool ok = !s.m_error;
+    s.End();
+    if (!ok)
+        return false;
+    header = (unsigned short)(((msg->GetPhysicalDest() | (kind << 2)) << 10) | 0x3FF);
+    ext = (unsigned short)(end - start);
+    s.m_pos = start;
+    s.Serialize(header);
+    s.Serialize(ext);
+    s.m_pos = end;
+    tr->Send(s_buf, end, reliable, 0xFF);
+    stats.count++;
+    stats.bytes += end - start;
+    return true;
+}
+
+// MP-13 (FixSaveWindowMessages): CPageModeC::Load (Multiplayer.act) switches the save writer to the save's .isf,
+// lets every object post its InstantSave messages and sends them with Update.  Anything else sent in that window
+// would land in the .isf instead of the running log.  While the window is open (GetStat 0x1301 opens it,
+// 0x1300 closes it; an original MessageNet answers 0 to both): a remote message posted from inside Update (a
+// handler's reaction to a delivered message) is held back and queued when the window closes, and the network is
+// not read (incoming packets would be logged to the .isf too); both then go to the running log with the next
+// Update, at the same game time (the clock does not move during a save).
+static CMessenger *s_stabWindow;
+static CMessageQueue s_stabHeld;
+static inline bool StabInSaveWindow(CMessenger *m) { return s_stabWindow == m; }
+
 // Queue statistics for the game's network monitor: 0 = messages queued now, 1/2 = queue length
 // before/after the last Update's dispatch pass (3..5: the MP-20 counters, with the fixes on).
 // FUNCTION: MESSAGENET 0x10003740
@@ -500,6 +562,20 @@ unsigned int CMessenger::GetStat(int which)
             return s_stabDropType;
         case 5:
             return s_stabDropSize;
+        case 0x1301:    // MP-13: open the save window (1: done; 0: switch off, the original behaviour)
+            if (!STAB_FIX(FixSaveWindowMessages))
+                return 0;
+            s_stabWindow = this;
+            return 1;
+        case 0x1300:    // MP-13: close it; the held messages join the queue in posting order (returns their number)
+            if (s_stabWindow != this)
+                return 0;
+            s_stabWindow = 0;
+            {
+                unsigned int n = s_stabHeld.size();
+                m_queue.splice(m_queue.end(), s_stabHeld);
+                return n;
+            }
         }
     }
     return 0;
@@ -553,6 +629,10 @@ void CMessenger::Send(IMessage *msg)
             s->End();
             if (first)
                 goto flush;
+            if (STAB_FIX(FixLargeMessages) && StabSendLarge(m_transport, msg, owner, kind, dest, reliable, m_sendStats)) {
+                msg->ResetFlags(0xF7FF);    // MP-20: sent as a packet of its own (with 0x800 the original would loop once more)
+                return;
+            }
             STAB_DO(s_stabDropped++; s_stabDropType = kind == 0 ? owner->GetObjectType() : owner->GetID().id; s_stabDropSize = end - start)    // MP-20: count the silent drop
         } else {
             header = (unsigned short)(((msg->GetPhysicalDest() | (kind << 2)) << 10) | (end - start));
@@ -648,6 +728,14 @@ bool CMessenger::CancelMessage(IMessage *msg)
             Dequeue(it);
             return true;
         }
+    if (StabInSaveWindow(this))     // MP-13: a message held back during the save window
+        for (CMessageQueue::iterator it = s_stabHeld.begin(); it != s_stabHeld.end(); ++it)
+            if (msg == *it) {
+                s_stabHeld.erase(it);
+                msg->ResetFlags(0xFF7F);
+                msg->DeleteMe();
+                return true;
+            }
     return false;
 }
 
@@ -723,7 +811,8 @@ int CMessenger::Update()
     unsigned int size = 0;
     CNetStream in;
     bool reliable;
-    m_transport->Receive(&buf, &size, &reliable);
+    if (!StabInSaveWindow(this))    // MP-13: no network reads during the save window (they would be logged to the .isf)
+        m_transport->Receive(&buf, &size, &reliable);
     while (buf && size > 0) {
         if (STAB_SEL(true, m_queue.size() < m_maxQueue)) {    // MP-18: a received packet is always parsed (the limit stays on Post); not receiving would stall the load fast-forward (Sync) instead
             SIDNet id(0xFFFF, 0xFF);
@@ -737,6 +826,11 @@ int CMessenger::Update()
                 in.Serialize(header);
                 unsigned short kind = (unsigned short)((header >> 12) & 0xC);
                 header &= 0x3FF;
+                if (header == 0x3FF && StabOn()) {  // MP-20: the extended length (never a 10-bit length: see StabSendLarge)
+                    in.Serialize(header);
+                    if (in.m_error || header < 4)   // a damaged packet: drop its rest
+                        break;
+                }
                 id.id = 0xFFFF;
                 IMessage *msg = 0;
                 if (kind == 0) {
@@ -861,7 +955,11 @@ bool CMessenger::Post(IMessage *msg, float delay, unsigned int reserved)
         wait = delay;
     msg->Set_TimeToDispatch(wait + now);
     msg->SetFlags(0x80);
-    m_queue.push_back(msg);
+    unsigned short dest = msg->CheckFlags(3);
+    if (StabInSaveWindow(this) && (*(unsigned char *)&m_enabled & 0x80) && dest != 2)
+        s_stabHeld.push_back(msg);      // MP-13: posted by a handler inside the save's Update; queued after the save
+    else
+        m_queue.push_back(msg);
     return true;
 }
 
@@ -897,6 +995,14 @@ void CMessenger::Reset()
         msg->DeleteMe();
     }
     m_queue.clear();
+    if (StabInSaveWindow(this)) {   // MP-13: a window left open (a failed save): its held messages go too
+        for (CMessageQueue::iterator it = s_stabHeld.begin(); it != s_stabHeld.end(); ++it) {
+            (*it)->ResetFlags(0xFF7F);
+            (*it)->DeleteMe();
+        }
+        s_stabHeld.clear();
+        s_stabWindow = 0;
+    }
     m_handlers.clear();
     FreeBuffers();
     if (m_idManager) {

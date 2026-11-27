@@ -87,3 +87,7 @@ settle from the code:
 - [ ] the eight switches of the former `?` entries (GAMEPLAY_FIXES.md, Implementation notes; on by default):
   a look at each situation, and with the switch off
 - [ ] multiplayer: MIS-18, MIS-28 and GC-06 are computed by every player: try a session with the same settings
+- [ ] MP-20 (`FixLargeMessages`) and MP-13 (`FixSaveWindowMessages`), both off by default, both change saves:
+  on a COPY of a career, switch them on, make several in-mission saves (also at high time compression, near a
+  convoy) and load each; with FixLargeMessages also check whether MPStability.log had `MP-20` lines before
+  (only then is there anything to fix); and try loading one such save in the original game to see what breaks

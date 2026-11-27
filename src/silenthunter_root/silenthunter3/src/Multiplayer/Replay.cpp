@@ -261,7 +261,10 @@ int CReplayMux::Write(int data, int size, int a, unsigned char machine, bool b, 
                 sd->pos += 2;
             }
         }
-        unsigned short len = w & 0x3ff; STAB_DO(if (sd->error || len < 2 || len > (unsigned int)size - i) break)    // MP-09: a failed read, a zero length or a message past the chunk ends the walk
+        unsigned short len = w & 0x3ff;
+        if (len == 0x3ff && StabOn())   // MP-20: MessageNet's extended length (FixLargeMessages): the next big-endian word
+            len = i + 4 <= (unsigned int)size ? (unsigned short)((((unsigned char *)data)[i + 2] << 8) | ((unsigned char *)data)[i + 3]) : 0;
+        STAB_DO(if (sd->error || len < 2 || len > (unsigned int)size - i) break)    // MP-09: a failed read, a zero length or a message past the chunk ends the walk
         unsigned short dest = MsgNet::GetMessageDest(w);
         bool toB = (dest & 4) == 4;
         bool toC = (dest & 2) == 2;

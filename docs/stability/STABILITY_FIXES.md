@@ -20,10 +20,12 @@ This is the work plan for the fixes. Entries are grouped by the class of their c
 
 ## Not applied after both rounds (2026-11-27)
 
+MP-20 and MP-13 are implemented since, each behind its own switch, default off (they change saves).
+
 | ID | What | Why not applied | Severity |
 |---|---|---|---|
-| [MP-20](#mp-20) | MessageNet silently drops a message bigger than its ~1 KB send stream; an object whose save state is that large reloads without it | the remedy (splitting large messages) changes what a save contains (save-format question); the known large message types already split themselves | unknown, possibly moderate: the drops are now counted and logged (`MP-20` lines in MPStability.log) |
-| [MP-13](#mp-13) | messages sent while a save is written go to its `.isf` instead of the running log | rerouting changes what a save contains (save-format question) | low: the clock does not move during a save and everything due is sent just before it; only an undelayed message posted by a handler during the save's own sends could land there, and none is known; a diagnostic logs it (`MP-13`) |
+| [MP-20](#mp-20) | MessageNet silently drops a message bigger than its ~1 KB send stream; an object whose save state is that large reloads without it | implemented 2026-11-27 behind `[Stability] FixLargeMessages`, default 0: a save that holds such a message cannot be read by the original game ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-20)) | unknown, possibly moderate: the drops are counted and logged (`MP-20` lines in MPStability.log) |
+| [MP-13](#mp-13) | messages sent while a save is written go to its `.isf` instead of the running log | implemented 2026-11-27 behind `[Stability] FixSaveWindowMessages`, default 0: it changes what a save contains ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-13)) | low: a diagnostic logs it (`MP-13`) |
 | [MIS-68](#mis-68) | contacts keep raw unit pointers; a unit deleted without notifying the contact manager would crash a save or the periscope view | needs a unit-deletion hook across SimData.dll and sh3.exe | low as far as known: no unhooked deletion path is known |
 | [MP-118](#mp-118) | received multiplayer messages queue without a limit while the messenger does not pump | a cap would drop real game messages | low (multiplayer only); the queue length is logged as it grows |
 | [GB-11](#gb-11) | the session page leaks one MessageNet id per visit | the leaked ids are used on the wire (messages are addressed by them); releasing them breaks delivery, also with unpatched peers | very low (a few bytes per visit) |

@@ -13,7 +13,8 @@ sys.path.insert(0, r'E:\SH3\re\tools')
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TESTS = ['test_stab_file.cpp', 'test_stab_switch.cpp', 'test_stab_switch_off.cpp']
+TESTS = ['test_stab_file.cpp', 'test_stab_switch.cpp', 'test_stab_switch_off.cpp',
+         'test_msgnet_save.cpp', 'test_msgnet_save_off.cpp']   # the last two: MP-20 / MP-13 in MessageNet
 
 
 def main():
