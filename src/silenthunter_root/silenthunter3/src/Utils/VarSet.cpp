@@ -4,6 +4,9 @@
 #include <map>
 #include <string>
 #include "UtilsInterfaces.h"
+#include "../Stability/Stability.h"
+
+STAB_SWITCH(FixStateMachineVarBetween, 1)
 
 class CVarSet : public IVariables
 {
@@ -56,6 +59,10 @@ bool CVarSet::Test(char const *name, float lo, float hi)
     if (!name)
         return false;
     Map::iterator it = m_map.find(name);
+    // KRN-30 (B, FixStateMachineVarBetween): lo <= v <= hi, as the actions' name (IsGlobalVarBetween /
+    // IsLocalVarBetween) says; the original tests v >= hi.
+    if (STAB_FIX(FixStateMachineVarBetween))
+        return it != m_map.end() && lo <= it->second && it->second <= hi;
     return it != m_map.end() && lo <= it->second && it->second >= hi;
 }
 

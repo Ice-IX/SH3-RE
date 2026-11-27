@@ -298,6 +298,7 @@ bool PatrolsFileExists()
 // that change a crew class, the boat's limits allow it: seaman -> petty officer (grade 2 -> 3)
 // needs room under NrMaxPO and enough seamen left over NrMinSeamen (slots 30..32 never qualify);
 // petty officer -> officer (grade 5 -> 6) the same with NrMinOff / NrMaxOff.  Grade 8 is the top.
+STAB_SWITCH(FixPromotionMarks, 1)   // SH3A-25 (B1)
 // FUNCTION: SH3 0x0043ea60 (the reloads of g_CrewRanges[k].last / mode / counters: the flag store through `crew' and g_CrewData; the per-arm experience tests: the merged `jmp' tail)
 int MarkPromotions()
 {
@@ -318,15 +319,21 @@ int MarkPromotions()
             if (g < 2) {
                 if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
             } else if (g == 2) {
+                // SH3A-25 (B, FixPromotionMarks): the minimum test was inverted (a seaman qualified only
+                // when the boat had at most NrMinSeamen + 1 seamen); fixed: enough seamen left over the minimum
                 if (j == 30 || j == 31 || j == 32 ||
                     g_nPettyOfficers + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxPO ||
-                    g_nSeamen - 1 > g_submarineCfg[g_CampaignMode].m_nrMinSeamen)
+                    (STAB_FIX(FixPromotionMarks) ? g_nSeamen - 1 < g_submarineCfg[g_CampaignMode].m_nrMinSeamen
+                                                 : g_nSeamen - 1 > g_submarineCfg[g_CampaignMode].m_nrMinSeamen))
                     continue;
                 if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
             } else if (g < 5) {
                 if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
             } else if (g == 5) {
-                if (g_nPettyOfficers - 1 > g_submarineCfg[g_CampaignMode].m_nrMinOff ||
+                // SH3A-25 (B, FixPromotionMarks): petty officers were compared with NrMinOff, inverted;
+                // fixed: enough petty officers left over NrMinPO
+                if ((STAB_FIX(FixPromotionMarks) ? g_nPettyOfficers - 1 < g_submarineCfg[g_CampaignMode].m_nrMinPO
+                                                 : g_nPettyOfficers - 1 > g_submarineCfg[g_CampaignMode].m_nrMinOff) ||
                     g_nOfficers + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxOff)
                     continue;
                 if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
@@ -375,6 +382,8 @@ bool InitQualificationFlags()
 // losses, and one transfer entry per distinct flotilla served in (first date and patrol count).
 // Then the current renown, experience, campaign, boat, guns, upgrades and tube loadout are
 // copied in, medals are awarded (CCareer::PlayerAwardMedals) and the career file is written.
+STAB_SWITCH(FixCareerFlotillaList, 1)   // SH3A-09
+STAB_SWITCH(FixDepartureBaseLookup, 1)  // SH3A-19
 // FUNCTION: SH3 0x0043eca0
 void ReloadCareerState()
 {
@@ -457,10 +466,13 @@ void ReloadCareerState()
         RECS.m_1bc += PATS(i).m_5f00[2];
         RECS.m_1c0 += PATS(i).m_5f00[3];
         int j;
-        for (j = 0; j < i; j++)
+        // SH3A-09 (B, FixCareerFlotillaList): scan the n entries found so far, not i entries (from the
+        // 15th patrol on j ran past m_transfers[10] into m_164, the last patrol's flotilla).
+        int jEnd = STAB_FIX_SEL(FixCareerFlotillaList, n, i);
+        for (j = 0; j < jEnd; j++)
             if (RECS.m_transfers[j].m_flotilla == PATS(i).m_flotilla)
                 break;
-        if (j == i) {
+        if (j == jEnd) {
             RECS.m_transfers[n].m_flotilla = PATS(i).m_flotilla;
             n++;
         }
@@ -989,7 +1001,10 @@ void UpdateCareerRank()
     for (b = 0; b < 10; b++)
         if (GIC()->m_flotillas[flot].m_bases[b] == GIC()->m_1d9e48 + 750)
             break;
-    if (GIC()->m_base != -1) {
+    // SH3A-19 (B, FixDepartureBaseLookup): the home base is not in the flotilla's base list (b == 10 read
+    // m_bases[10]): keep the stored departure point and write it back, as with no base.
+    bool noBaseEntry = GIC()->m_base != -1 && b == 10 && STAB_FIX(FixDepartureBaseLookup);
+    if (GIC()->m_base != -1 && !noBaseEntry) {
         CMission mission;
         mission.Deserialize("data/Campaigns/Campaign/Campaign_LND.mis");
         int id = GIC()->m_flotillas[flot].m_bases[b]; CUnitPosZ* unit = (CUnitPosZ*)mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
@@ -1003,6 +1018,8 @@ void UpdateCareerRank()
         GIC()->m_departurePointLat = GIC()->m_flotillas[flot].m_departurePointLat[b];
         *(float*)&GIC()->m_1d9e60 = GIC()->m_flotillas[flot].m_heading[b];
     } else {
+        if (noBaseEntry)
+            GIC()->m_base = GIC()->m_1d9e48;    // SH3A-19: as the base branch does
         g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
         g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
         g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);

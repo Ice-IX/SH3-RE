@@ -59,7 +59,10 @@ struct CPPluginOptions {
     unsigned char fixReloadDepthOwnBoat;    // [HSie] FixReloadDepthOwnBoat (SH3Sim internal reload: 1 = each boat's
                                             //   own depth; 0 = H.sie / GWX: every boat uses the player's depth gauge,
                                             //   CPLiveState::guiDials)
-    unsigned char _padFix[2];
+    unsigned char fixSpeechVoicePrefix;     // [Stiebler] FixSpeechVoicePrefix (KRN-61, SH3Sound: the smoke / Fido
+                                            //   substitution also for voice folders 10..100; added 2026-11-27 in
+                                            //   the first pad byte, so the size stays 0x40)
+    unsigned char _padFix[1];
 };
 #pragma pack(pop)
 

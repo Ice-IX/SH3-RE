@@ -4,6 +4,9 @@
 // (2026-11-04).
 #include "WatchMan.h"
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixLookoutDeadAhead, 1)
+STAB_SWITCH(FixLookoutSweepSpeed, 1)
 // FUNCTION: SH3CONTROLLERS 0x10012180
 WatchManClass::WatchManClass()
 {
@@ -46,6 +49,10 @@ WatchMan::WatchMan(WatchMan &other) : sController(other)
     m_fTarget = other.m_fTarget;
     m_fRest = other.m_fRest;
     m_Rest.Init(true, true);
+    m_bTargetSet = other.m_bTargetSet;
+    // COL-85: a clone of a lookout that has run carries radians in every field (the clone's first Action
+    // converts them again in the original)
+    m_nRadMask = other.m_nA8 ? 7 : other.m_nRadMask;
 }
 
 // FUNCTION: SH3CONTROLLERS 0x100123f0
@@ -64,15 +71,19 @@ void WatchMan::SetSector(float from, float to)
         to = 360.0f;
     m_fLeft = from * 0.017453292f;
     m_fRight = to * 0.017453292f;
+    m_nRadMask |= 2;        // COL-85
 }
 
 // FUNCTION: SH3CONTROLLERS 0x100124a0
 void WatchMan::StartRotate(float speed, bool b)
 {
     m_fTarget = -1.0f;
+    m_bTargetSet = false;   // COL-86
     m_bActive = true;
-    if (!(speed < 0.0f) && speed > 0.0f)
+    if (!(speed < 0.0f) && speed > 0.0f) {
         m_fRotSpeed = speed * 0.017453292f;
+        m_nRadMask |= 1;    // COL-85
+    }
 }
 
 #include "../Utils/UtilsInterfaces.h"
@@ -84,6 +95,8 @@ void WatchMan::RotateToTarget()
         float b = v->GetFloat("ContactBearing");
         m_bActive = false;
         m_fTarget = b * 0.017453292f;
+        // COL-86: a real bearing, also exactly 0 (dead ahead); a missing variable (reads 0) is no target, as before
+        m_bTargetSet = b != 0.0f || v->IsEqual("ContactBearing", 0.0f);
     }
 }
 #line 68 // LAYOUT
@@ -277,6 +290,16 @@ WatchMan::WatchMan(sRuntimeInstance **list, unsigned int id) : sController(list)
 {
     m_nA8 = 0;
     m_Rest.Init(true, true);
+    m_bTargetSet = false;
+    m_nRadMask = 0;
+}
+
+// COL-86 (B, FixLookoutDeadAhead): a target bearing is pending.  The original tests m_fTarget > 0, so a contact
+// exactly dead ahead (bearing 0) counts as "no target": the lookout keeps sweeping and stays "watching".  The fix
+// adds a marker set by RotateToTarget; a rest heading of 0 (RotateToRest) keeps the original bearing test.
+static inline bool WatchHasTarget(WatchMan *w)
+{
+    return w->m_fTarget > 0.0f || (w->m_bTargetSet && STAB_FIX(FixLookoutDeadAhead));
 }
 
 // the sign of x (-1, 1)
@@ -290,11 +313,13 @@ void WatchMan::Turn(float dt)
     if (!WATCH_REF(this))
         return;
     sObject *obj = (sObject *)target;
-    if (m_fTarget > 0.0f) {
+    if (WatchHasTarget(this)) {     // COL-86 (FixLookoutDeadAhead); originally m_fTarget > 0.0f
         float old = m_fAngle; int s = WatchSign(m_fTarget - old);
         m_fAngle = s * m_fRotSpeed * dt * 50.0f + m_fAngle;
-        if (WatchSign(m_fTarget - m_fAngle) != WatchSign(m_fTarget - old))   // the target was passed
+        if (WatchSign(m_fTarget - m_fAngle) != WatchSign(m_fTarget - old)) {   // the target was passed
             m_fTarget = -1.0f;
+            m_bTargetSet = false;
+        }
     } else
         m_fAngle = m_n58 * m_fRotSpeed * dt + m_fAngle;
     WATCH_ANGLES(this)[1] = m_fAngle;
@@ -308,7 +333,7 @@ void WatchMan::Turn(float dt)
 void WatchMan::Action(float dt)
 {
     if (!m_bActive || m_fLeft == m_fRight) {
-        if (m_fTarget > 0.0f)
+        if (WatchHasTarget(this))   // COL-86 (FixLookoutDeadAhead); originally m_fTarget > 0.0f
             Turn(dt);
         else
             Turn(0.0f);
@@ -316,11 +341,19 @@ void WatchMan::Action(float dt)
     }
     sObject *o = (sObject *)target;
     if (!WATCH_REF(this)) {
-        m_fRotSpeed *= 0.017453292f;
+        // COL-85 (B, FixLookoutSweepSpeed): convert from degrees only what SetSector / StartRotate (which store
+        // radians) or a running source of a clone has not set yet; the original converts all four again.
+        unsigned char rad = STAB_FIX(FixLookoutSweepSpeed) ? m_nRadMask : 0;
+        if (!(rad & 1))
+            m_fRotSpeed *= 0.017453292f;
         WATCH_REF(this) = o;
-        m_fLeft *= 0.017453292f;
-        m_fRight *= 0.017453292f;
-        m_fIniAngle *= 0.017453292f;
+        if (!(rad & 2)) {
+            m_fLeft *= 0.017453292f;
+            m_fRight *= 0.017453292f;
+        }
+        if (!(rad & 4))
+            m_fIniAngle *= 0.017453292f;
+        m_nRadMask = 7;
         o->UpdateMatrix(2);
         FLD(unsigned char, o, 0xB1) |= 4;
         Transform3D l = o->local;

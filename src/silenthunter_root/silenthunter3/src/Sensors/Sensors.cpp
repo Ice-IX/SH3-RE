@@ -22,6 +22,8 @@ struct SGameTime;
 struct CContactsManager;
 struct sUnitContact;
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixSensorDivisions, 1)     // MP-25
+STAB_SWITCH(FixSensorArcWrap, 1)       // MP-26 (agent B3)
 extern CGameSim* g_pSim;                                         // 0x554a88
 extern struct _SYSTEMTIME g_StartDate;                                // 0x554a8c
 extern CContactsManager* g_pContactsMgr;                            // 0x5546a0
@@ -562,7 +564,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             continue;
         SAngleRange* rAspect = s->m_pAspectArcs;
         do {
-            if (IsAngleOutside(aspect, rAspect->m_fFrom, rAspect->m_fTo))
+            if (STAB_FIX(FixSensorArcWrap) ? IsAngleBetween(aspect, rAspect->m_fFrom, rAspect->m_fTo)   // MP-26
+                                           : IsAngleOutside(aspect, rAspect->m_fFrom, rAspect->m_fTo))
                 goto aspectOk;
             k++;
             rAspect++;
@@ -575,7 +578,10 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             continue;
         SAngleRange* rBearing = s->m_pBearingArcs;
         do {
-            if (IsAngleOutside(bearing, rBearing->m_fFrom, rBearing->m_fTo))
+            // MP-26 (B, FixSensorArcWrap): an arc written from > to (e.g. 340..20) is read round the dial, as the
+            // sweep arc test above does; for from <= to IsAngleBetween is the same test (end points included)
+            if (STAB_FIX(FixSensorArcWrap) ? IsAngleBetween(bearing, rBearing->m_fFrom, rBearing->m_fTo)
+                                           : IsAngleOutside(bearing, rBearing->m_fFrom, rBearing->m_fTo))
                 goto bearingOk;
             k++;
             rBearing++;
@@ -630,7 +636,13 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         // aspect (visible area vs. a range-dependent need), own speed, enemy speed, noise, sensor
         // height (antenna/periscope height vs. waves) and the crew efficiency.
         if (prm->m_fFogFactor != 0.0f && dist > g_fSensorLight) {
-            prob *= 1.0f - (dist - g_fSensorLight) * prm->m_fFogFactor / (g_fSensorMoon - g_fSensorLight);
+            // MP-25 (B, FixSensorDivisions): with the full-fog distance at or below the clear distance (H.sie's
+            // night vision with a factor below about 0.25) the original's term divides by zero or turns upside
+            // down (the farther, the easier to see); the fix makes the clear distance a hard edge, the limit of
+            // the formula as the two distances meet.
+            if (STAB_FIX(FixSensorDivisions) && !(g_fSensorMoon > g_fSensorLight))
+                continue;
+            prob *= 1.0f -(dist - g_fSensorLight) * prm->m_fFogFactor / (g_fSensorMoon - g_fSensorLight);
             if (prob <= 0.0f)
                 continue;
         }
@@ -653,7 +665,9 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
                 continue;
         }
         if (prm->m_fAspect != 0.0f && RealisticSensors()) {
-            float area = w * top * 0.5f;
+            // MP-25 (B, FixSensorDivisions): a zero width (a hull box of width 0) divides by zero below; the fix
+            // clamps it to 1 mm, which keeps the result (a very thin target stays unseen) without the infinity.
+            float area = (STAB_FIX(FixSensorDivisions) && !(w > 0.001f) ? 0.001f : w) * top * 0.5f;
             float d = dist / s->m_fMaxRange;
             float need = d * s->m_fAspectFactor * d;
             if (area < need) {

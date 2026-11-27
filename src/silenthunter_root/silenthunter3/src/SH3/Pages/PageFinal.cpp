@@ -87,7 +87,13 @@ void ReloadCareerState();                                                       
 void UpdateCareerRank();                                                             // 0x440f10
 void StartNewPatrol();                                                              // 0x4434a0
 void SaveCareer();                                                                   // 0x4416c0
-#define WAR_OVER() (g_startYear > 1945 || (g_startYear == 1945 && g_startMonth >= 5 && g_startDay >= 8))
+STAB_SWITCH(FixLateWarQuit, 1)          // SH3A-10
+STAB_SWITCH(FixFlotillaBaseDocking, 0)  // SH3A-35
+// SH3A-10 (B, FixLateWarQuit): a real date comparison (from 8 May 1945 on); the original tests month and
+// day separately, so 1-7 June/July 1945 were not "war over".
+#define WAR_OVER() (STAB_FIX(FixLateWarQuit) \
+    ? (g_startYear * 10000 + g_startMonth * 100 + g_startDay >= 19450508) \
+    : (g_startYear > 1945 || (g_startYear == 1945 && g_startMonth >= 5 && g_startDay >= 8)))
 
 
 
@@ -259,6 +265,17 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                     bool found = false;
                     for (int i = 0; i < 10; i++) {
                         int id = g_pGame->m_sim->m_career->m_1d9e48 + 0x2ee;
+                        // SH3A-35 (B, FixFlotillaBaseDocking): any base of the flotilla's list counts as
+                        // home (the original compared the current home base ten times; i was unused)
+                        if (STAB_FIX(FixFlotillaBaseDocking)) {
+                            CCareer* fc = g_pGame->m_sim->m_career;
+                            int fl = fc->m_flotList[fc->m_flotSel] - 0x386;
+                            if (i < fc->m_flotillas[fl].m_nPeriods && fc->m_flotillas[fl].m_bases[i] > 0
+                                && !strcmpi(base->m_name, g_MenuStrings.GetString(fc->m_flotillas[fl].m_bases[i]))) {
+                                found = true;
+                                break;
+                            }
+                        }
                         if (!strcmpi(base->m_name, g_MenuStrings.GetString(id))) {
                             found = true;
                             break;

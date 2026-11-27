@@ -8,6 +8,12 @@
 #include "../Stability/Stability.h"
 HANDLE g_hModule;
 static const double kMaxTravelTime = 1814400.0;   // 21 days; a named constant: it is in .rdata ahead of the vftable
+// MIS-28 (B, FixTrafficSkipAfterRemoval): an evolve step that removed the list's current entry (the unit, group
+// or instance itself: DeleteUnit / DeleteGroup / DeleteRandomGroup / DeleteRandomInst erase it at i) has moved
+// the next entry to i; step back so the loop does not skip it.  Each call removes at most that one entry.
+STAB_SWITCH(FixTrafficSkipAfterRemoval, 1)
+#define MIS28_STEP_BACK(vec, before, i) \
+    do { if (STAB_FIX(FixTrafficSkipAfterRemoval) && (vec).size() < (before)) (i)--; } while (0)
 
 // FUNCTION: MISSIONENGINE 0x10001000
 BOOL APIENTRY DllMain(HANDLE hModule, DWORD reason, LPVOID reserved)
@@ -419,8 +425,11 @@ void CMissionEngine::EvolveRandomGroup(CRandomUnitGroup *group, double dt)
 {
     if (!group->m_bSpawned)
         return;
-    for (int i = 0; i < group->m_instances.size(); i++)
+    for (int i = 0; i < group->m_instances.size(); i++) {
+        long before = group->m_instances.size();
         EvolveRandomGroupInstance(group->m_instances[i], group, dt);
+        MIS28_STEP_BACK(group->m_instances, before, i);   // MIS-28
+    }
     if (group->m_nExitDate < m_nDate || (group->m_nExitDate == m_nDate && group->m_nExitTime < m_nTime))
     {
         if (group->m_instances.size() == 0)
@@ -472,12 +481,22 @@ void CMissionEngine::EvolveRandomGroup(CRandomUnitGroup *group, double dt)
 void CMissionEngine::EvolveObjects(double dt)
 {
     int i;
-    for (i = 0; i < m_pMission->m_units.size(); i++)
+    long before;   // MIS-28: the list sizes before each step
+    for (i = 0; i < m_pMission->m_units.size(); i++) {
+        before = m_pMission->m_units.size();
         EvolveUnit(m_pMission->m_units[i], dt);
-    for (i = 0; i < m_pMission->m_groups.size(); i++)
+        MIS28_STEP_BACK(m_pMission->m_units, before, i);
+    }
+    for (i = 0; i < m_pMission->m_groups.size(); i++) {
+        before = m_pMission->m_groups.size();
         EvolveGroup(m_pMission->m_groups[i], dt);
-    for (i = 0; i < m_pMission->m_randomGroups.size(); i++)
+        MIS28_STEP_BACK(m_pMission->m_groups, before, i);
+    }
+    for (i = 0; i < m_pMission->m_randomGroups.size(); i++) {
+        before = m_pMission->m_randomGroups.size();
         EvolveRandomGroup(m_pMission->m_randomGroups[i], dt);
+        MIS28_STEP_BACK(m_pMission->m_randomGroups, before, i);
+    }
 }
 
 // At mission start: randomises the start positions and waypoints, then fast-forwards every unit
@@ -493,8 +512,11 @@ void CMissionEngine::DoInitialEvolve()
         CUnit *unit = m_pMission->m_units[i];
         unit->UpdateRandomWaypoints();
         unit->RandomizeWithDistance(unit->m_fRandomRadius);
-        if (unit->m_bb4 && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))
+        if (unit->m_bb4 && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime)) {
+            long before = m_pMission->m_units.size();
             EvolveUnit(unit, MinutesBetweenDates(unit->m_nEntryDate, unit->m_nEntryTime, m_nDate, m_nTime) * 60);
+            MIS28_STEP_BACK(m_pMission->m_units, before, i);   // MIS-28: removed at its last waypoint
+        }
     }
     for (i = 0; i < m_pMission->m_groups.size(); i++)
     {
@@ -505,7 +527,9 @@ void CMissionEngine::DoInitialEvolve()
         if (unit->m_bb4 && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))
         {
             long minutes = MinutesBetweenDates(unit->m_nEntryDate, unit->m_nEntryTime, m_nDate, m_nTime);
+            long before = m_pMission->m_groups.size();
             EvolveGroup(group, minutes * 60);
+            MIS28_STEP_BACK(m_pMission->m_groups, before, i);   // MIS-28
         }
     }
     for (i = 0; i < m_pMission->m_randomGroups.size(); i++)

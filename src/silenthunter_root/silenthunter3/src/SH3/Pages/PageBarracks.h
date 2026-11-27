@@ -128,7 +128,7 @@ public:
     void ClearSelection(int sel, int value);                        // 0x419130
     int FindFreeSlot(int cat);                                      // 0x419320
     int FindBusy(int cat);                                          // 0x4193d0
-    void SwapCrew(int a, int b, int id);                            // 0x419420
+    bool SwapCrew(int a, int b, int id);                            // 0x419420 (SH3A-42: returns whether it swapped)
     void Rebalance(int* cats, int* counts, int* targets);           // 0x4194d0
     void RemoveOfficer(int i);                                      // 0x419610
     void DismissOfficer(int i);                                     // 0x419650

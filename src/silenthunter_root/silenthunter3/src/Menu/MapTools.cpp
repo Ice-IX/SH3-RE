@@ -32,6 +32,7 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #endif
 #include "../Stability/Stability.h"
 #include "../sh3commands/StabFmt.h"
+STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
 #line 34
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
@@ -163,9 +164,13 @@ void CSubTypeList::Fill(CSubTypeListCtl* list, CMission* mission)
     for (int j = 0; j < 11; j++) {
         int n = 1946 - g_subAmmoCfg[types[j]].m_year[0];
         // (the year is g_subAmmoCfg[types[j]].m_year[0] at each use below; keeps the line numbering)
+        size_t baseLen = strlen(names[j]);   // UI-39: the type name's own length
         for (int k = 0; k < n; k++) {
             sprintf(names[j] + strlen(names[j]), " (%d)", g_subAmmoCfg[types[j]].m_year[0] + k);
             list->AddString(names[j]);
+            if (STAB_FIX(MissionBoatPreselect))   // UI-39 (B, MissionBoatPreselect): cut back to the type name (the
+                names[j][baseLen] = 0;            // fixed 4 / 7 left a space after IIA, IID, IXB, IXC, XXI and IXC/40)
+            else
             if (j == 4 || j == 5 || j == 8)
                 names[j][7] = 0;
             else
@@ -176,7 +181,11 @@ void CSubTypeList::Fill(CSubTypeListCtl* list, CMission* mission)
             m_count++;
             char cls[20];
             sprintf(cls, "SSType%s", names[j]);
-            if (unit && !strncmp(unit->m_pszClass, cls, strlen(unit->m_pszClass)) && k == year - g_subAmmoCfg[types[j]].m_year[0])
+            // UI-39 (B, MissionBoatPreselect): the whole class name must match ("SSTypeVIIC" is a prefix of
+            // "SSTypeVIIC/41" and "SSTypeVIIC/42", and the last match won)
+            bool match = unit && (STAB_FIX(MissionBoatPreselect) ? unit->m_pszClass && !_stricmp(unit->m_pszClass, cls)
+                                                                 : !strncmp(unit->m_pszClass, cls, strlen(unit->m_pszClass)));
+            if (match && k == year - g_subAmmoCfg[types[j]].m_year[0])
                 list->SetSelection(index);
             index++;
         }

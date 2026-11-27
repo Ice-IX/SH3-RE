@@ -47,6 +47,19 @@ void operator delete[](void *p)
 #include <string.h>
 #include <math.h>
 #include "KernelImpl.h"          // VectorCopy, ComposeTransform, RelativeTransform (header inlines)
+STAB_SWITCH(FixKernelControllers, 0)    // K-Controllers (1): step-interpolated float/vector tracks
+// K-Controllers (2), a category A part (StabOn): sFloatArrayController::Reset's 1 / scale for a flat frame
+// (scale 0, or a denormal one: inv +inf) gave (v - mid) * inf = NaN, converted to short (undefined; x87 0x8000).
+// The decoded value is mid + short * scale = mid either way, so inv 0 (all shorts 0) changes nothing visible.
+static inline float FaInvScale(float scale)
+{
+    if (!StabOn())
+        return 1.0f / scale;            // the original (+inf for a flat frame)
+    if (!(scale > 0.0f))
+        return 0.0f;
+    float inv = 1.0f / scale;
+    return inv < 3.0e38f ? inv : 0.0f;
+}
 
 // FUNCTION: KERNEL 0x10001120
 // out = tr applied to the point v; an ordinary function of the first object.  LTCG gives it
@@ -370,6 +383,10 @@ bool sFloatController::ComputeValue(int key, float t)
     case 0:
         *(float *)target = (v[key + 1] - v[key]) * t + v[key];
         break;
+    case 1:     // K-Controllers (1) (B, FixKernelControllers): step: hold the key's value (the next one at its time)
+        if (STAB_FIX(FixKernelControllers))
+            *(float *)target = t >= 1.0f ? v[key + 1] : v[key];
+        break;
     }
     return true;
 }
@@ -463,6 +480,15 @@ bool sVectorController::ComputeValue(int key, float t)
         d[2] = (p[5] - p[2]) * t + p[2];
         break;
     }
+    case 1:     // K-Controllers (1) (B, FixKernelControllers): step: hold the key's value (the next one at its time)
+        if (STAB_FIX(FixKernelControllers)) {
+            float *d = (float *)target;
+            float *p = v + (t >= 1.0f ? key + 1 : key) * 3;
+            d[0] = p[0];
+            d[1] = p[1];
+            d[2] = p[2];
+        }
+        break;
     }
     return true;
 }
@@ -869,7 +895,7 @@ void sFloatArrayController::Reset()
             ((float *)frame)[-2] = (hi - lo) * (1.0f / 65534.0f);
             mid = (hi + lo) * 0.5f;
             ((float *)frame)[-1] = mid;
-            inv = 1.0f / ((float *)frame)[-2];
+            inv = FaInvScale(((float *)frame)[-2]);     // K-Controllers (2, A): no NaN for a flat frame
             n = 0;
             for (int i = 0; n < FA_WIDTH; i++) {
                 float *p = (float *)target + i * 8;
@@ -887,7 +913,7 @@ void sFloatArrayController::Reset()
             ((float *)frame)[-2] = (hi - lo) * (1.0f / 65534.0f);
             mid = (hi + lo) * 0.5f;
             ((float *)frame)[-1] = mid;
-            inv = 1.0f / ((float *)frame)[-2];
+            inv = FaInvScale(((float *)frame)[-2]);     // K-Controllers (2, A): no NaN for a flat frame
             for (n = 0; n < FA_WIDTH; n++)
                 frame[n] = (short)((((float *)target)[n] - mid) * inv);
         }

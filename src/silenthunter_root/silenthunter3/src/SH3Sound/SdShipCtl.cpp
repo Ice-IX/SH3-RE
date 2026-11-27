@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include "SdShipCtl.h"
 #include "../Utils/Utils.h"
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixSinkingShipHydrophone, 1)
 
 extern char *g_pListener;           // SHSound.cpp
 int g_nShipCount;
@@ -168,6 +170,8 @@ void SdShipCtl::Action(float dt)
         if (m_pHydro) {
             sVirtual *h = FLD(sVirtual *, m_pHydro, 0x88);
             if (h) {
+                if (STAB_FIX(FixSinkingShipHydrophone))
+                    h->Message(1, 0, 0);    // GE-07 (B, FixSinkingShipHydrophone): stop the loop before deleting it
                 delete h;
                 FLD(sVirtual *, m_pHydro, 0x88) = 0;
             }
@@ -178,8 +182,15 @@ void SdShipCtl::Action(float dt)
                 strcpy((char *)m_pHydro + 0x48, "Sink_hyd");
         }
         if (m_pHydroProp) {
-            if (FLD(sVirtual *, m_pHydro, 0x88)) {
+            // GE-07 (B, FixSinkingShipHydrophone): the original tests the sound of the SonarTarget just created
+            // for "Sink_hyd" (0 until its first Action), so the "hyd_propeller" sound is never deleted and, if it
+            // was playing, loops on at its last volume until the wreck is removed.  The fix tests the propeller
+            // target's own sound and stops it before deleting it.
+            if (STAB_FIX(FixSinkingShipHydrophone) ? FLD(sVirtual *, m_pHydroProp, 0x88) != 0
+                                                   : FLD(sVirtual *, m_pHydro, 0x88) != 0) {
                 sVirtual *h = FLD(sVirtual *, m_pHydroProp, 0x88);
+                if (h && STAB_FIX(FixSinkingShipHydrophone))
+                    h->Message(1, 0, 0);
                 if (h)
                     delete h;
                 FLD(sVirtual *, m_pHydroProp, 0x88) = 0;

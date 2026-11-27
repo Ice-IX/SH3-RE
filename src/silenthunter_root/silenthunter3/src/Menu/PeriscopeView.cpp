@@ -28,6 +28,7 @@
 #define MOD_UI_REAPPLY(cam)
 #endif
 #include "../Stability/Stability.h"
+STAB_SWITCH(PeriscopeNameLength, 1)   // UI-34
 #line 20
 // Mission (MisEvTrigObj.h): the torpedo data computer (this TU's view; PagesF_ext.h has a
 // smaller one, so this TU does not include it).
@@ -602,6 +603,9 @@ void CPeriscopeView::UpdateDisplay(float dt, bool active)
             name = GetDisplayName(u->m_name, u->m_type);
         } else
             name = GetClassCatName((*CONTACT_CLASS(c, 0x114))->m_type);
+        if (STAB_FIX(PeriscopeNameLength))   // UI-34 (B, PeriscopeNameLength): cut at 31 characters, no spill into m_texts[1..]
+            sprintf(m_texts[0], "%.*s", (int)sizeof(m_texts[0]) - 1, name ? name : "");
+        else
         sprintf(m_texts[0], "%s", name);
     } else {
         if (g_bRealismRecognition)

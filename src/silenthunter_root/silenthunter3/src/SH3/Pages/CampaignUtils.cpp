@@ -346,6 +346,9 @@ extern CIniFile g_MainCfg;                      // Main.cpp, 0x544698
 // and the special equipment keys SNK / SNK_MASK, H01 / H02, N01, R01, C01, BLD, ALB, TAR, each
 // written only when the boat has the crew station for it (FindCrewSlotForQual) and the upgrade is
 // fitted; "NULL" otherwise.  In career modes the patrol area and the departure point are written too.
+STAB_SWITCH(FixDepartureBaseLookup, 1)  // SH3A-19
+STAB_SWITCH(FixMissingAmmoTable, 1)     // SH3A-20
+STAB_SWITCH(FixRadarModelLookup, 1)     // SH3A-21
 // FUNCTION: SH3 0x00444e80
 void LoadPlayerSubmarine(bool a)
 {
@@ -395,7 +398,9 @@ void LoadPlayerSubmarine(bool a)
             for (idx = 0; idx < 12; idx++)
                 if (g_subAmmoCfg[idx].m_type == mode && g_subAmmoCfg[idx].m_version == ver)
                     break;
-            g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "SNK_MASK", g_subAmmoCfg[idx].m_snkMask, NULL);
+            // SH3A-20 (B, FixMissingAmmoTable): no [SUBMARINE_AMMO] entry for the boat (idx 12): no SNK_MASK
+            if (idx < 12 || !STAB_FIX(FixMissingAmmoTable))
+                g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "SNK_MASK", g_subAmmoCfg[idx].m_snkMask, NULL);
         }
     }
     FindCrewSlotForQual(&comp, &slot, 4);
@@ -431,8 +436,11 @@ void LoadPlayerSubmarine(bool a)
         for (i = 0; i < 2; i++)
             if (GIC()->m_equipCfg[4].m_sub[GIC()->m_upgrades[4] - 0x4fb][i] == g_CampaignMode)
                 break;
-        g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "R01",
-                                                 GIC()->m_equipCfg[4].m_name[GIC()->m_upgrades[4] - 0x4fb][i], NULL);
+        // SH3A-21 (B, FixRadarModelLookup): the radar's entry does not list the boat type (i == 2): no
+        // model, as for the hydrophone (the original wrote the entry's third name)
+        if (i != 2 || !STAB_FIX(FixRadarModelLookup))
+            g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "R01",
+                                                     GIC()->m_equipCfg[4].m_name[GIC()->m_upgrades[4] - 0x4fb][i], NULL);
     }
     FindCrewSlotForQual(&comp, &slot, 0x28);
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "C01", "NULL", NULL);
@@ -460,6 +468,16 @@ void LoadPlayerSubmarine(bool a)
             for (b = 0; b < GIC()->m_flotillas[flot].m_nPeriods; b++)
                 if (GIC()->m_1d9e48 == GIC()->m_flotillas[flot].m_bases[b] - 750)
                     break;
+            // SH3A-19 (B, FixDepartureBaseLookup): the home base is not in the flotilla's base list
+            // (b == m_nPeriods, an unset slot): keep the stored departure point and write it back.
+            if (b == GIC()->m_flotillas[flot].m_nPeriods && STAB_FIX(FixDepartureBaseLookup)) {
+                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
+                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
+                g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+                g_playerSubIni_7.SaveFile(false);
+                g_MainCfg.SaveFile(false);
+                return;
+            }
             GIC()->m_1d9e50 = GIC()->m_flotillas[flot].m_departurePointLong[b];
             GIC()->m_departurePointLat = GIC()->m_flotillas[flot].m_departurePointLat[b];
             *(float*)&GIC()->m_1d9e60 = GIC()->m_flotillas[flot].m_heading[b];
@@ -484,6 +502,7 @@ void LoadPlayerSubmarine(bool a)
 // Spends `days' more days in port: adds them to g_daysAtBase and to the career date and time.
 // A date past 9 May 1945 (19450509, the end of the war) is refused with a message.  The flotilla
 // list is then rebuilt for the new date.
+STAB_SWITCH(FixRefusedPortDays, 0)      // SH3A-34
 // FUNCTION: SH3 0x00445a60
 void AdvanceCareerDays(int days)
 {
@@ -493,6 +512,10 @@ void AdvanceCareerDays(int days)
                             days * 1440, &date, &time);
     if (date > 19450509) {
         g_pMessageBox->ShowOK(NULL, g_MenuStrings.GetString(0x79d));
+        // SH3A-34 (B, FixRefusedPortDays): refused days are not counted as spent in port (the original kept
+        // them in g_daysAtBase, which could cancel the mandatory port stay)
+        if (STAB_FIX(FixRefusedPortDays))
+            g_daysAtBase -= days;
         return;
     }
     g_startYear = date / 10000;
@@ -545,14 +568,31 @@ void SetCampaignDate(int a)
         for (s = 0; s < GIC()->m_comps[g_CampaignMode][c].m_count; s++)
             GIC()->m_compCrew[c][s] = GIC()->m_comps[g_CampaignMode][GIC()->m_comps[g_CampaignMode][c].m_type].m_slots[s];
     }
-    int yi = year - g_subAmmoCfg[idx].m_year[0];
+    // SH3A-20 (B, FixMissingAmmoTable): no [SUBMARINE_AMMO] entry for the boat (idx 12) or no row for the
+    // year: keep the previous engine, hull, special equipment, tower and mounts (their crew stations are
+    // set again as usual) instead of reading past the tables.
+    bool noRow = STAB_FIX(FixMissingAmmoTable)
+              && (idx >= 12 || year - g_subAmmoCfg[idx].m_year[0] < 0
+                  || year - g_subAmmoCfg[idx].m_year[0] >= StabClamp(g_subAmmoCfg[idx].m_nbYears, 1, 10));
+    int keepUpg[10];
+    int keepGuns[7];
+    if (noRow) {
+        keepUpg[0] = GIC()->m_engineLevel;
+        keepUpg[1] = GIC()->m_hullLevel;
+        for (int u = 2; u < 10; u++)
+            keepUpg[u] = u < 8 ? GIC()->m_upgrades[u] : -100;
+        keepGuns[0] = GIC()->m_boatType;
+        for (int g = 1; g < 7; g++)
+            keepGuns[g] = GIC()->m_equip[g];
+    }
+    int yi = noRow ? 0 : year - g_subAmmoCfg[idx].m_year[0];
     if (g_gameMode == 1 || g_gameMode == 7) {
         int flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
         int fy = year - GIC()->m_flotillas[flot].m_startYear;
         int r = (int)(5.0 * (Random32() * 2.3283064365386963e-10));
         strcpy(GIC()->m_baseName, GIC()->m_flotillas[flot].m_names[fy][g_startMonth][g_CampaignMode][r]);
     }
-#define upg (g_subAmmoCfg[idx].m_upgrades[yi])   // index form at every use (see above)
+#define upg (noRow ? keepUpg : g_subAmmoCfg[idx].m_upgrades[yi])   // index form at every use (see above); SH3A-20
     if (upg[0] >= 0)
         GIC()->m_engineLevel = upg[0];
     else
@@ -593,9 +633,9 @@ void SetCampaignDate(int a)
     SETUPGZ(0x28, 5, upg[5])
     SETUPGZ(0x2a, 6, upg[6])
     SETUPGZ(0x19, 7, upg[7])
-    GIC()->m_boatType = g_subAmmoCfg[idx].m_guns[yi][0];
+    GIC()->m_boatType = noRow ? keepGuns[0] : g_subAmmoCfg[idx].m_guns[yi][0];   // SH3A-20
     for (int k = 1; k < 7; k++) {
-        GIC()->m_equip[k] = g_subAmmoCfg[idx].m_guns[yi][k];
+        GIC()->m_equip[k] = noRow ? keepGuns[k] : g_subAmmoCfg[idx].m_guns[yi][k];
         CheckEquipmentCrewSlot(k);
     }
     LoadPlayerSubmarine((bool&)a);   // the original pushes the whole dword (a is probably a bool too)

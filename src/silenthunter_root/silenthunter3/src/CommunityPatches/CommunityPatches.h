@@ -86,6 +86,7 @@ struct CommunityPatchOptions
               fixRadarOnTurmsPointer, fixSurrenderCrewTest, fixHotKeysInTextEntry, fixLanguageIndependentText;
         bool  fixPatrolGridTableTypo, fixNullGridPatrolData, fixSurrenderTimer, fixFidoMidnightWindow;
         bool  fixSpeechRepeat;      // SH3Sound.act only (CPPluginOptions::fixSpeechRepeat)
+        bool  fixSpeechVoicePrefix; // SH3Sound.act only (CPPluginOptions::fixSpeechVoicePrefix, KRN-61)
     } stiebler;
 
     struct Tycho {                  // [Tycho] Tycho Sh3 Patch v3 (colours are 0xRRGGBBAA, stored unchanged)

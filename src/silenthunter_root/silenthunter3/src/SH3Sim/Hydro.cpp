@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <math.h>
 #include "Hydro.h"
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixSinglePointBuoyancy, 1)
 
 #define SIMMSG_IID_TARGET       0x4B911073      // SIMMSG_QUERYKIND: the SSimFound interface
 
@@ -255,6 +257,11 @@ int obj_Hydro::Init()
     if (m_b190)
         m_Frame.t[1] = m_f180 - m_Coef[0].m_f4;
     if (m_n294 == 1) {
+        // SIM-14 (B, FixSinglePointBuoyancy): the original leaves the point's submerged draught q[0] at 0 (the
+        // memset), so vf35 jumps from the surfaced to the full submerged buoyancy; the fix sets it as the
+        // n > 1 branch does, so buoyancy and drag blend between the two draughts.
+        if (STAB_FIX(FixSinglePointBuoyancy))
+            HYD_PT(0)[0] = m_Coef[1].m_f4;
         HYD_PT(0)[1] = 0;
         HYD_PT(0)[3] = 0;
         HYD_PT(0)[2] = m_Coef[1].m_f4 * 0.5f - m_f180;

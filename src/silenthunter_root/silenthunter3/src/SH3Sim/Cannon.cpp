@@ -234,6 +234,7 @@ wpn_CannonClass::wpn_CannonClass()
                     new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", 0, 12,0),0),0))))),0)))))))))));
 }
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
+STAB_SWITCH(FixNetMultiBarrelShots, 1)
 // FUNCTION: SH3SIM 0x1000ce40
 wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
 {
@@ -967,6 +968,12 @@ int CSimCannonNet::OnNetMessage(CSimMsg *msg)
         float *d = (float *)m_Fire.m_Data;
         for (int i = 0; i < 8 && m_Fire.m_b41; i++) {
             if (*(char *)&m_Fire.m_b41 & 1) {
+                // SIM-101 (B, FixNetMultiBarrelShots): the sender and sCannonFireMsg::Serialize keep barrel i's
+                // direction at m_Data + i * 12 (sparse); the original walks d densely (+3 per set bit), so every
+                // barrel after the first takes another slot.  The fix reads barrel i's own slot.  The wire format
+                // is unchanged (a fixed receiver reads an unfixed sender and the other way round).
+                if (STAB_FIX(FixNetMultiBarrelShots))
+                    d = (float *)m_Fire.m_Data + i * 3;
                 CSimAmmo *s = c->Shoot(i, *(signed char *)&m_Fire.m_b40, d, m_Fire.m_f44, first);
                 d += 3;
                 if (s && age > 0.0005f)

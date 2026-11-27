@@ -33,7 +33,7 @@ public:
     virtual void StartRotate(float speed, bool b);
     virtual void StopRotate() { m_bActive = false; }
     virtual void RotateToTarget();
-    virtual void RotateToRest() { m_bActive = false; m_fTarget = m_fRest; }
+    virtual void RotateToRest() { m_bActive = false; m_fTarget = m_fRest; m_bTargetSet = false; }   // COL-86: the rest keeps the bearing test
     virtual bool IsAtMargin() { return m_fAngle > m_fRight || m_fAngle < m_fLeft; }
     virtual bool IsWatchActive() { return m_bActive || m_fTarget != -1.0f; }
 
@@ -48,6 +48,9 @@ public:
     Transform3D m_Rest;             // +0x68
     char  _pad9c[0xC];              // +0x9C
     int   m_nA8;                    // +0xA8
+    // stage-2 members (not in the original layout)
+    bool  m_bTargetSet;             // COL-86 (FixLookoutDeadAhead): RotateToTarget set m_fTarget (also a bearing of 0)
+    unsigned char m_nRadMask;       // COL-85 (FixLookoutSweepSpeed): already in radians: 1 RotSpeed, 2 Left/Right, 4 IniAngle
 };
 
 class WatchManClass : public CRuntimeProps

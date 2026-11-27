@@ -2,6 +2,8 @@
 #include "Flag.h"
 // (LocalGeometry: SH3CtlCommon.h)
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixAllFlagModels, 0)
 FlagClass g_FlagClass;
 SynchroMeshClass g_SynchroMeshClass;
 
@@ -86,7 +88,35 @@ void Flag::Action(float dt)
                 root->Remove();
                 root->Link((sAutoList **)&g_pFlagGeom);
             }
-        } STAB_DO(if (!g_pFlagGeom) { sGeometry *root = g; while (root->source) root = root->source; root->Remove(); root->Link((sAutoList **)&g_pFlagGeom); })   // COL-75: the root registered also when this flag already has a draw list (or the old root was freed)
+        }
+        if (STAB_FIX(FixAllFlagModels)) {
+            // COL-75 (B, FixAllFlagModels): every flag's own root geometry is registered in the g_pFlagGeom list
+            // (an sAutoList chain; a freed root unlinks itself), and every registered root is stepped once per
+            // frame.  The original keeps only the first root, so flags over a second, different flag model never
+            // move (and a freed first root left a NULL head: the category A part below).
+            sGeometry *root = g;
+            while (root->source)
+                root = root->source;
+            sAutoList *p = (sAutoList *)g_pFlagGeom;
+            while (p && p != (sAutoList *)root)
+                p = p->next;
+            if (!p) {
+                root->Remove();
+                root->Link((sAutoList **)&g_pFlagGeom);
+            }
+            if (g_nFlagFrame != sObject::sFrame) {
+                g_nFlagFrame = sObject::sFrame;
+                for (sGeometry *r = g_pFlagGeom; r; r = (sGeometry *)r->next) {
+                    r->Action(dt);
+                    if (r->_unk_0xa4) {
+                        r->ComputeNormals(false, true, true);
+                        r->UpdateDrawList(0, 0xFFFFFFFF, true);
+                        r->_unk_0xa4 = 0;
+                    }
+                }
+            }
+        } else {
+        STAB_DO(if (!g_pFlagGeom) { sGeometry *root = g; while (root->source) root = root->source; root->Remove(); root->Link((sAutoList **)&g_pFlagGeom); })   // COL-75: the root registered also when this flag already has a draw list (or the old root was freed)
         if (STAB_SEL(g_pFlagGeom && g_nFlagFrame != sObject::sFrame, g_nFlagFrame != sObject::sFrame)) {   // COL-75
             g_nFlagFrame = sObject::sFrame;
             g_pFlagGeom->Action(dt);
@@ -96,6 +126,7 @@ void Flag::Action(float dt)
                 g_pFlagGeom->_unk_0xa4 = 0;
             }
         }
+        }   // COL-75 (FixAllFlagModels off)
         if (m_pSea && dt != 0.0f) {
             float *vp = FLD(sObject *, FLD(char *, m_pSea, 0xC4), 0x2240)->world.t;
             float d[3];

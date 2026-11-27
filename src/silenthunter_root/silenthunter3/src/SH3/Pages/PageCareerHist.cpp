@@ -69,7 +69,9 @@ extern int g_startYear, g_startMonth, g_startDay;   // 0x5f5fb4.. (gameinfo)
 #define CH_LINE "`T30`%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
 // The sunk-ship counts are read from m_careers[last][i] (i: the flotilla loop's final index), as in
 // sh3.exe; the rest of the text uses the career's last record m_careers[career][last].
-#define CH_SHIPS (CH_GIC->m_careers[last][i])
+// SH3A-08 (B, FixCareerSummaryShips): the counts of the career's last record m_careers[career][last].
+STAB_SWITCH(FixCareerSummaryShips, 1)
+#define CH_SHIPS (STAB_FIX(FixCareerSummaryShips) ? CH_GIC->m_careers[career][last] : CH_GIC->m_careers[last][i])
 
 // Builds the text of the career: player, status, dates, flotillas, boat and the sunk ships.
 // The data is the career record of the last patrol (ReloadCareerState's running totals).  Two

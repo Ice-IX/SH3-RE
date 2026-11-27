@@ -2,6 +2,7 @@
 __declspec(dllimport) inline void* __cdecl operator new(unsigned int size, char const* file, int line); inline void PCM_Late();   // FITTED (emission order): the placement new used by header inlines before EngOperators.h; PCM_Late is an empty inline defined on the last line (ResetAlpha, Refresh and Action follow ??_G in the end phase)
 #include "PageCareerMenu.h"
 #include "PageMessage.h"
+#include "../../Stability/Stability.h"
 #include "../../Kernel/EngOperators.h"
 // Image: sh3.exe.  The career hub shown in port between patrols: a calendar (day, month, year,
 // weekday) that counts up to the career date after time passed in port, the captain's summary
@@ -201,6 +202,7 @@ void CPageCareerMenu::Refresh()
 // The calendar animation: while CCareer::m_1d9cf7 is set, the shown date advances one day every
 // 0.1 s (no leap years in the month table) until it reaches the career date; otherwise it shows
 // the career date directly.  Weekday names are menu strings 0x578 + day of week, months 0x2b2 + m.
+STAB_SWITCH(FixCalendarLeapDay, 1)      // SH3A-11
 // FUNCTION: SH3 0x00451a00
 void CPageCareerMenu::Action(float dt)
 { PCM_Late();   // FITTED: emission order (no code)
@@ -222,6 +224,10 @@ void CPageCareerMenu::Action(float dt)
         return;
     m_timer = 0;
     int days[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    // SH3A-11 (B, FixCalendarLeapDay): February has 29 days in a leap year (the animation never reached
+    // 29 February and cycled 1-28 February forever)
+    if (STAB_FIX(FixCalendarLeapDay) && m_year % 4 == 0 && (m_year % 100 != 0 || m_year % 400 == 0))
+        days[1] = 29;
     if (m_day != g_startDay || m_month < g_startMonth || m_month != g_startMonth || m_year != g_startYear) {   // FITTED: the month is compared twice (sh3.exe keeps g_startMonth in edx: a two-use web; c2 folds `jl L; jne L` to `jne L`)
         if (m_day < days[m_month - 1])
             m_day++;

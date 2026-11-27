@@ -4,6 +4,8 @@
 #include <stdlib.h>
 #include "../Stability/Stability.h"
 
+STAB_SWITCH(FixSubMarkerHeight, 0)
+
 // FUNCTION: SH3CONTROLLERS 0x100116b0
 template <> UnitMarkBase::RuntimeClass::RuntimeClass()
 {
@@ -74,6 +76,11 @@ void CUnitMark::Action(float dt)
         m_pOwner = m_pOwner && m_pOwner->IsKindOf(SEA_CLASSID) ? m_pOwner : 0;
         m_bFlag = true;
     }
+    // COL-89 (B, FixSubMarkerHeight): the stored height is a slowly decaying maximum (0.05 units = 0.5 m per
+    // second), so the mark follows the sea of the last few seconds; the original keeps the highest crest of the
+    // mission.  BeforeRender still takes the larger of it and the current height.
+    if (STAB_FIX(FixSubMarkerHeight) && dt > 0.0f)
+        m_fWaterY -= 0.05f * dt;
     sInput *in = sInput::Input;
     if (FLD(float, in, 0x5BC) > FLD(float, in, 0x1BC) &&FLD(float, in, 0x448) != 0.0f && m_pOwner
         && FLD(void *, m_pOwner, 0x7F8) == target)

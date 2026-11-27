@@ -30,6 +30,7 @@
 #include <math.h>
 #include "CPSim.h"
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixStarShellFlareCheck, 0)
 class wpn_Searchlight;
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed);   // 0x10011160 (Searchlight.cpp)
 
@@ -873,7 +874,10 @@ bool cmdr_AIFight::Engage(float *pos, float delay, float range)
     for (int i = 0; i < s_pSimMan->m_nLights; i++) {
         sRefTarget *t = s_pSimMan->m_aLights[i].m_pTarget;
         if (t && t->GetClassID() == 0xF) {
-            float x = l[0] - *(float *)((char *)t + 0x98);
+            // SIM-07 (B, FixStarShellFlareCheck): the original subtracts the light's world z (+0x98) from the aim
+            // point's x as well; the fix uses its world x (sObject::world.t[0], +0x90), so the 100-unit radius
+            // (about 1 km) around a burning flare really holds back the next star shell.
+            float x = l[0] - *(float *)((char *)t + STAB_FIX_SEL(FixStarShellFlareCheck, 0x90, 0x98));
             float z = l[2] - *(float *)((char *)t + 0x98);
             if (x * x + z * z < 10000.0f)
                 return false;

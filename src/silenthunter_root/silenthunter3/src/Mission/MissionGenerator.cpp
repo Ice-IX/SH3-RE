@@ -7,6 +7,8 @@ static const char s_aszCampaignLayers[3][256] = {
     "/Campaign_LND.mis",
     "/Campaign_SRC.mis",
 };
+STAB_SWITCH(FixMpGeneratorScriptedLayer, 1)
+STAB_SWITCH(FixMpGeneratorServiceDates, 1)
 // the inline this TU saw (MapTools.cpp's 0x4ab1e0 body, called out of line): c2 knows it keeps `this' local (IsNearShallows' c)
 inline void CEarthCoords::NormalizeCoords() { if (m_dX > 21600000.0) m_dX -= 43200000.0; if (m_dX < -21600000.0) m_dX += 43200000.0; if (m_dZ > 10800000.0) m_dZ -= 21600000.0; if (m_dZ < -10800000.0) m_dZ += 21600000.0; }
 
@@ -177,6 +179,12 @@ bool CMissionGenerator::IsDefAvailable(SRndGroupDef* def, long year)
             continue;
         if (u->m_pszClass) {
             SRosterEntry* r = (SRosterEntry*)CSimData::ms_pstSimData->m_roster.FindUnitRoster(u->m_pszCountry, u->m_pszClass);
+            // MIS-38 (B, FixMpGeneratorServiceDates): a class entering or leaving service on the mission date
+            // counts as available, as in the type-only branch below (<= / >=)
+            if (STAB_FIX(FixMpGeneratorServiceDates)) {
+                if (r && r->m_nFrom <= year && r->m_nTo >= year)
+                    return true;
+            } else
             if (STAB_SEL(r && r->m_nFrom < year && r->m_nTo > year, r->m_nFrom < year && r->m_nTo > year))   // MIS-16: unknown class: not available
                 return true;
         } else {
@@ -688,6 +696,10 @@ bool CMissionGenerator::Generate(const char* file)
     for (int i = 0; i < 3; i++) {
         char path[512];
         sprintf(path, "%s%s", s_szCampaignDir, s_aszCampaignLayers[i]);
+        // MIS-17 (B, FixMpGeneratorScriptedLayer): the scripted layer is Campaign_SCR.mis (the table's
+        // "Campaign_SRC.mis" does not exist), as gameinfo.cpp loads it for careers
+        if (i == 2 && STAB_FIX(FixMpGeneratorScriptedLayer))
+            sprintf(path, "%s%s", s_szCampaignDir, "/Campaign_SCR.mis");
         mission->Deserialize(path);
     }
     mission->m_n08 = 0;

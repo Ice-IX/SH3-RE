@@ -367,6 +367,7 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
     }
 }
 
+STAB_SWITCH(CareerReplayPlayback, 0)    // SH3B-03
 // FUNCTION: SH3 0x00470310 (the replay arm of case 3 leaves the switch with its own `break`: sh3.exe keeps that copy of the m_12c tail)
 int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -426,7 +427,9 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
                         date.m_day = CareerK()->m_patrols[career][cur].m_day;
                         date.m_hour = CareerK()->m_patrols[career][cur].m_hour;
                         date.m_minute = CareerK()->m_patrols[career][cur].m_minute;
-                        sprintf(buf, "%s/%s.dte", m_saveDir, m_name);
+                        // SH3B-03 (B, CareerReplayPlayback): the start-date file next to the replay (<data>/Replays),
+                        // where the Replays page looks; the original wrote it into the patrol's save folder
+                        sprintf(buf, "%s/%s.dte", STAB_FIX(CareerReplayPlayback) ? m_replayDir : m_saveDir, m_name);
                         date.Save(buf);
                         ShowDeleteResult(SaveReplay(false));
                         m_12c->m_state = 0;

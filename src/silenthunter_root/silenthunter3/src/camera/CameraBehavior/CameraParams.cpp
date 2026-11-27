@@ -4,6 +4,8 @@
 #include <math.h>
 #include "e:\ubi_projects\silenthunter_root\silenthunter3\src\utils\TRuntime.H"
 #include "CameraParams.h"
+#include "../../Stability/Stability.h"
+STAB_SWITCH(ClampCameraZoom, 1)         // GD-13
 
 // FUNCTION: CAMERABEHAVIOR 0x100032c0
 template <>
@@ -129,8 +131,24 @@ void CCameraParams::Action(float dt)
         }
     }
     sCamera *cam = sCamera::camlist;
+    float fov = cam->_unk_0xe4 + step;
+    if (STAB_FIX(ClampCameraZoom)) {
+        // GD-13 (B, ClampCameraZoom): keep tan(fov / 2) in 0.05..3 (about 5.7 to 143 degrees) so that unpaired
+        // zoom steps cannot drive the view angle to 0 or below.  Only in the step's direction: a camera whose data
+        // already lies outside the range is not snapped to it.
+        float cur = cam->_unk_0xe4;
+        if (step < 0.0f) {
+            float lo = cur < 0.05f ? cur : 0.05f;
+            if (fov < lo)
+                fov = lo;
+        } else {
+            float hi = cur > 3.0f ? cur : 3.0f;
+            if (fov > hi)
+                fov = hi;
+        }
+    }
     cam->SetParameters(CAMF(cam, 0xB4), CAMF(cam, 0xB8), CAMF(cam, 0xBC), CAMF(cam, 0xC0),
-                       cam->zFar, cam->zNear, cam->_unk_0xe4 + step, 1.0f, 0, 0);
+                       cam->zFar, cam->zNear, fov, 1.0f, 0, 0);
 }
 
 // 0xCE48E005 / 0xCE48E004: camera activated / deactivated (apply / restore the projection);

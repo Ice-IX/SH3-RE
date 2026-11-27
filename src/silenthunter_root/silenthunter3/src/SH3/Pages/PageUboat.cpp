@@ -21,6 +21,12 @@
 #define CP_TYCHO_STRING_ID(field, vanilla)  vanilla
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
+STAB_SWITCH(TowerListHighlight, 1)      // SH3B-27
+STAB_SWITCH(TowerDefaultGuns, 1)        // SH3B-28
+STAB_SWITCH(FlakPairRenownCheck, 1)     // SH3B-29
+STAB_SWITCH(EmblemRenownCheck, 1)       // SH3B-30
+STAB_SWITCH(SnorkelRefitTime, 1)        // SH3B-32
+STAB_SWITCH(BoatInfoVariant, 1)         // SH3B-33
 #line 18
 // ---- the career fields used here (view of CCareer, GameShared.h; owner gameinfo.cpp)
 struct CUboatBoatDef {                      // 0xdc bytes
@@ -569,6 +575,11 @@ void CPageUboat::FillTypeList()
                         if (GIU()->m_boatType == UCareer()->m_boatDefs[i].m_type)
                             m_list->SetSelection(n);
                     } else if (GIU()->m_curPatrol != 0) {
+                        if (GIU()->m_boatType == UCareer()->m_boatDefs[i].m_type)
+                            m_list->SetSelection(n);
+                    } else if (STAB_FIX(TowerListHighlight)) {
+                        // SH3B-27 (B, TowerListHighlight): highlight the fitted tower (m_boatType, set to the year's
+                        // default by SetCampaignDate); the original looked up each tower's own introduction year
                         if (GIU()->m_boatType == UCareer()->m_boatDefs[i].m_type)
                             m_list->SetSelection(n);
                     } else {
@@ -2025,8 +2036,11 @@ void CPageUboat::ResetGuns()
             UpdateGun(i);
         }
     } else {
+        // SH3B-28 (B, TowerDefaultGuns): the gun list of the fitted tower (m_boatDefs[m_boatType], as BuyBoat);
+        // the original indexed the tower table with the g_subAmmoCfg entry number
+        int def = STAB_FIX_SEL(TowerDefaultGuns, (unsigned int)GIU()->m_boatType < 13 ? GIU()->m_boatType : cfg, cfg);
         for (i = 1; i < 7; i++) {
-            GIU()->m_equip[i] = UCareer()->m_boatDefs[cfg].m_guns[i - 1];
+            GIU()->m_equip[i] = UCareer()->m_boatDefs[def].m_guns[i - 1];
             UpdateGun(i);
         }
     }
@@ -2373,14 +2387,16 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
             break;
     }
     STAB_RET(rc == 12) int y = STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, StabClamp(g_subAmmoCfg[rc].m_nbYears, 1, 10) - 1), g_startYear - g_subAmmoCfg[rc].m_year[0]);   // SH3B-26
+    // SH3B-28 (B, TowerDefaultGuns): the mounts of the fitted tower (m_boatDefs[m_boatType]), not of entry rc
+    int defT = STAB_FIX_SEL(TowerDefaultGuns, (unsigned int)GIU()->m_boatType < 13 ? GIU()->m_boatType : rc, rc);
     if (!keep) {
         for (i = 1; i < 7; i++) {
             if (GIU()->m_boatType != g_subAmmoCfg[rc].m_guns[y][0] && GIU()->m_curPatrol == 0) {
-                if (UCareer()->m_boatDefs[rc].m_guns[i - 1] >= 0) {
+                if (UCareer()->m_boatDefs[defT].m_guns[i - 1] >= 0) {
                     m_slots[i]->m_state = 1;
                     m_slots[i]->m_current = 0;
                     m_slots[i]->m_focusable = 1;
-                } else if (UCareer()->m_boatDefs[rc].m_guns[i - 1] == -1) {
+                } else if (UCareer()->m_boatDefs[defT].m_guns[i - 1] == -1) {
                     m_slots[i]->m_state = 1;
                     m_slots[i]->m_current = 3;
                 } else

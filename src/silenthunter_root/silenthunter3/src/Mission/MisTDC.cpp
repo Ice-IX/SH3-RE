@@ -9,6 +9,7 @@
 static const float s_fTdcUnset = -1e10f; extern const float g_tdc529e8c = 500.0f; extern const float g_tdc529e90 = 3.0f; extern const float g_tdc529e94 = 30.0f; extern const float g_tdc529e98 = -1000.0f; static const float s_fWideGyroMargin = 10.0f; extern const float g_tdc529ea0 = 300.0f; extern const float g_tdc529ea4 = 1000.0f; extern const float g_tdc529ea8 = -15.0f; extern const float g_tdc529eac = 15.0f; extern const float g_tdc529eb0 = 45.0f; extern const float g_tdc529eb4 = 100.0f;   // the object's plain .rdata 0x529e88-0x529eb8 in definition order (fableL7).  s_fTdcUnset 0x529e88 is read by SetObsBearing and IsInFiringEnvelope (five sites), s_fWideGyroMargin 0x529e9c by IsInFiringEnvelope; no code reads the other ten: FITTED (names and `extern` unknown: named constants whose uses fold; a static one that nothing reads is not emitted)
 inline void MT_L1(); inline void MT_L2(); inline void MT_L3(); inline void MT_L4(); inline void MT_L5(); inline void MT_L6(); inline void MT_L7();   // FITTED (emission order, pb25): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixTdcEmptyTubeSpeed, 1)   // MIS-72
 // FUNCTION: SH3 0x004b6050
 sRuntimeInstance* FindTubeSystem(sRuntimeInstance* obj)
 { MT_L4();
@@ -543,8 +544,10 @@ bool CTDC::SelectTube(int tube, bool exclusive)
     int t = GetNextTube(-1);
     CTorpedo* torp = GetTorpedo(t);
     m_fFireAngle = (t == -1 || m_pTubes->m_pTubes[t].m_fAngle >= 0.0f) ? m_fGyro : m_fGyro2;
-    m_fTorpSpeed = torp ? torp->m_fSpeed : 0.0f;
-    m_fTorpRunSpeed = torp ? torp->m_pSpeeds[torp->m_nSpeedSetting * 2] : 0.0f;
+    // MIS-72 (B, FixTdcEmptyTubeSpeed): an empty / reloading tube keeps UpdateTorpedoSpeed's defaults (3 / 30)
+    // instead of 0, which made the next solution divide by zero (SH3Sim SimTdcSolve: 10 / speed) and store a NaN gyro
+    m_fTorpSpeed = torp ? torp->m_fSpeed : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 3.0f, 0.0f);
+    m_fTorpRunSpeed = torp ? torp->m_pSpeeds[torp->m_nSpeedSetting * 2] : STAB_FIX_SEL(FixTdcEmptyTubeSpeed, 30.0f, 0.0f);
     STAB_RETV(t == -1, false) return m_pTubes->m_pTubes[t].m_pTorpedo && m_pTubes->m_pTubes[t].m_fReload == 0.0f && m_pTubes->m_pTubes[t].m_fFlooding == 0.0f;   // MIS-76: no selected tube inside the count
 }
 

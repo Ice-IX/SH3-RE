@@ -1,6 +1,8 @@
 // SdDetect.cpp - "SonarSound": the active sonar ping heard from the ships that ping the player
 // (SH3Sound.act, __FILE__ .\SdDetect.cpp; EngAlloc lines 20, 47 and 63 must stay).
 #include "SdDetect.h"
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixSonarPingRanking, 1)
 
 sAutoList *g_pDetectList;           // every SdDetect (to let only one pinging ship be heard)
 
@@ -105,6 +107,13 @@ void SdDetect::Action(float dt)
         }
     }
     if (dt != 0.0f) {
+        // GE-08 (B, FixSonarPingRanking): the original resets m_nCount only while the sonar is the platform's
+        // current sensor, and the ranking below counts every other entry with its last values, also escorts
+        // that stopped tracking the player long ago; two of them can push the current pinger out (m_nCount > 1).
+        // The fix marks an entry as not tracking (-1) unless it reaches the ranking this frame, and ranks only
+        // entries that are tracking (an entry later in the list has its value from the last frame).
+        if (STAB_FIX(FixSonarPingRanking))
+            m_nCount = -1;
         sObject *p = m_pPlatform;
         if (FLD(int, p, 0xFC)) {
             if (m_pSonar == (FLD(char *, p, 0xD8) ? FLD(sRuntimeInstance *, FLD(char *, p, 0xD8), 0x18) : 0)) {
@@ -121,7 +130,8 @@ void SdDetect::Action(float dt)
                             m_nCount = 0;
                             for (sAutoList *l = g_pDetectList; l; l = l->next) {
                                 SdDetect *o = (SdDetect *)((CListLink *)l)->m_pOwner;
-                                if (o != this && (!m_bActive || o->m_bActive)
+                                if (o != this && (!STAB_FIX(FixSonarPingRanking) || (o->m_bInit && o->m_nCount >= 0))
+                                    && (!m_bActive || o->m_bActive)
                                     && (m_bActive != o->m_bActive
                                         || ((!(m_fSpeed > 0.0f) || !(o->m_fSpeed <= 0.0f))
                                             && ((!(m_fSpeed > 0.0f) && !(o->m_fSpeed <= 0.0f)) || !(m_fDist < o->m_fDist)))))

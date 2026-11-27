@@ -7,6 +7,10 @@
 #include "UtilsMisc.h"
 #include "utlObject.h"
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixDegenerateCollisionFaces, 0)
+STAB_SWITCH(FixOrbitCameraCentre, 1)
+STAB_SWITCH(FixCollisionBoxRotation, 1)
 // Transform3D::GetColumn is a header inline of Kernel.dll (0x100010d0) that cl declines to
 // inline here: the original calls [__imp_] at both sites of IntersectBBwithBB and does not cache
 // the import (codegen-recipes.md item 1).  Kernel.h's client view declares it out of line.
@@ -102,6 +106,23 @@ int CBBoxFinder::Message(int msg, unsigned int p1, unsigned int p2)
     sObject *obj = (sObject *)p1;
     if (obj && obj->geometry && obj->visible && obj->geometry->numFaces)
     {
+        // GE-18 (B, FixCollisionBoxRotation): all eight corners of the sub-object's box; the original transforms
+        // only the min and max corners, which bound the box only for rotations by multiples of 90 degrees.
+        if (STAB_FIX(FixCollisionBoxRotation))
+        {
+            float (*gb)[3] = (float (*)[3])obj->geometry->bboxMin;     // bboxMin, bboxMax (adjacent)
+            for (int k = 0; k < 8; k++)
+            {
+                float v[3], corner[3];
+                corner[0] = gb[k & 1][0];
+                corner[1] = gb[(k >> 1) & 1][1];
+                corner[2] = gb[(k >> 2) & 1][2];
+                TransformPoint(v, &obj->world, corner);
+                VectorInverseTransform(v, m_pRoot->world, v);
+                GrowBox(m_bb, v);
+            }
+            return 0;
+        }
         for (int i = 0; i < 2; i++)
         {
             float v[3];
@@ -544,6 +565,20 @@ bool IntersectSphereMesh(sGeometry *geom, Quat &s, float (&pt)[3], float (&n)[3]
             continue;
         float p[3], nn[3];
         int *f = geom->faceIndices[i];
+        // GE-16 (B, FixDegenerateCollisionFaces): a zero-area face (or one with a zero plane) has no direction:
+        // GetDistance would report it as the closest hit with a zero normal, and the push-back would do nothing.
+        if (STAB_FIX(FixDegenerateCollisionFaces))
+        {
+            Quat &pl = ((Quat *)geom->faces)[i];
+            float *va = geom->vertices[f[0]], *vb = geom->vertices[f[1]], *vc = geom->vertices[f[2]];
+            float e1[3] = { vb[0] - va[0], vb[1] - va[1], vb[2] - va[2] };
+            float e2[3] = { vc[0] - va[0], vc[1] - va[1], vc[2] - va[2] };
+            float cx = e1[1] * e2[2] - e1[2] * e2[1];
+            float cy = e1[2] * e2[0] - e1[0] * e2[2];
+            float cz = e1[0] * e2[1] - e1[1] * e2[0];
+            if (pl.x * pl.x + pl.y * pl.y + pl.z * pl.z < 1e-12f || cx * cx + cy * cy + cz * cz < 1e-20f)
+                continue;
+        }
         float d = GetDistance(geom->vertices[f[0]], geom->vertices[f[1]], geom->vertices[f[2]],
                               (float (&)[3])s, p, nn, &((Quat *)geom->faces)[i]);
         if (!(d >= dist))
@@ -602,6 +637,16 @@ int CBSphereFinder::Message(int msg, unsigned int p1, unsigned int p2)
         return 0;
     if (d + m_r < sph[3])
     {
+        // GE-17 (B, FixOrbitCameraCentre): the new sphere in the root's space (its transformed centre); the
+        // original copies the geometry's sphere as stored, in the sub-object's own frame.
+        if (STAB_FIX(FixOrbitCameraCentre))
+        {
+            c[0] += v[0];
+            c[1] += v[1];
+            c[2] += v[2];
+            m_r = sph[3];
+            return 0;
+        }
         memcpy(c, sph, 16);
         return 0;
     }

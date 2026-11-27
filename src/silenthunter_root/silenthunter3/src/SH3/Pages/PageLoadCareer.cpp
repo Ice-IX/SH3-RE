@@ -423,6 +423,7 @@ struct SLoadSaveArgs {
 // that patrol are deleted.  A completed patrol returns to port at that patrol (the career history
 // page for a finished career, type 6 refused with a message).
 // STUB: SH3 0x0046a400 (Message: load / delete patrols and saves; logic audited: the delete-patrol test is `m_sel >= 1` (cmp 1 / jl), fixed; the two RemoveItem copies of the delete loop are reproduced (Remove in both arms); left: register allocation and frame slots; the career read written out (not CareerI()): exact 823 -> 830)
+STAB_SWITCH(DeleteWarningText, 1)       // SH3B-10
 int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
 {
     char ini[0x400];
@@ -456,7 +457,10 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                 int career = g_pGame->m_sim->m_career->GetCurrentCareer();
                 MenuListBox* list = m_list;
                 CCareerEntry* e = (CCareerEntry*)m_entries.Get(list->m_sel);
-                if (e->m_patrol < list->m_numItems - 1) {
+                // SH3B-10 (B, DeleteWarningText): the strong warning only when there is a line after the selected
+                // one (the delete removes every later line); the original compared the patrol number with the
+                // line count, so it was shown for almost every line
+                if (STAB_FIX_SEL(DeleteWarningText, list->m_sel < list->m_numItems - 1, e->m_patrol < list->m_numItems - 1)) {
                     if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x6f2), 1) == 1)
                         return MenuGroup::Message(0xaaaa0004, id, p);
                 } else {

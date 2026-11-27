@@ -1712,6 +1712,18 @@ bool CanDeckGunsAim(SContactView* c, CGunCrewTask* t)
     }
     return false;
 }
+// MIS-61 (B, FixGunCrewFriendlyTargets): "fire at will" picks only contacts of the side the crew fights
+// (m_n124 = the opposite side of the own boat; neutrals, side 0, and friends are left alone), as every
+// other target choice here does (SelectInSights).  Only the two gun crews: the sonar orders stay as they are.
+STAB_SWITCH(FixGunCrewFriendlyTargets, 1)
+static bool IsCrewEnemy(sUnitContact* c, CGunCrewTask* t)
+{
+    return ((SSightContact*)c)->m_side == t->m_pOwner->m_n124;
+}
+static bool CanDeckGunsAimEnemy(sUnitContact* c, void* t)
+{
+    return IsCrewEnemy(c, (CGunCrewTask*)t) && CanDeckGunsAim((SContactView*)c, (CGunCrewTask*)t);
+}
 
 // Unit object of a contact's tracked unit (sUnitContact::m_pUnit -> +04 -> +f8), for the
 // gun crews' sAutoPointer.
@@ -1779,7 +1791,8 @@ void CGunCrewTask::DeckGunAim()
     m_target2.Assign(0, 0, 0, 0);
     float range = CCrewAIConfig::ms_cannonSelectionRange < 8000.0f ? CCrewAIConfig::ms_cannonSelectionRange : 8000.0f;
     m_n08 = (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_n124, 1, range, this, IsSeaUnitClass,
-                                               (bool (*)(sUnitContact*, void*))CanDeckGunsAim);
+                                               STAB_FIX(FixGunCrewFriendlyTargets) ? CanDeckGunsAimEnemy   // MIS-61
+                                               : (bool (*)(sUnitContact*, void*))CanDeckGunsAim);
     if (m_n08) {
         Selection_Set((sUnitContact*)m_n08, 3, 1);
         c = (SGunContact*)m_n08;
@@ -1823,6 +1836,15 @@ bool IsAircraftApproaching(SContactPos* c, CGunCrewTask* t)
         }
     }
     return false;
+}
+// MIS-61 (B, FixGunCrewFriendlyTargets): the AA crew's accept tests with the side test in front
+static bool CanAAGunsAimEnemy(sUnitContact* c, void* t)
+{
+    return IsCrewEnemy(c, (CGunCrewTask*)t) && CanAAGunsAim((SContactView*)c, (CGunCrewTask*)t);
+}
+static bool IsAircraftApproachingEnemy(sUnitContact* c, void* t)
+{
+    return IsCrewEnemy(c, (CGunCrewTask*)t) && IsAircraftApproaching((SContactPos*)c, (CGunCrewTask*)t);
 }
 
 // FUNCTION: SH3 0x004c32d0
@@ -1878,7 +1900,8 @@ void CGunCrewTask::AAGunAim()
     m_f48 = 0;
     m_f44 = 0;
     float range = CCrewAIConfig::ms_aaGunsSelectionRange < 8000.0f ? CCrewAIConfig::ms_aaGunsSelectionRange : 8000.0f;
-#define AA_FIND(filter, accept)     (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_n124, 1, range, this, filter,                                        (bool (*)(sUnitContact*, void*))accept)
+#define AA_FIND(filter, accept)     (int)g_pContactsMgr->FindNearestEx(&m_pOwner->m_pos, m_pOwner->m_n124, 1, range, this, filter, \
+                                        STAB_FIX(FixGunCrewFriendlyTargets) ? accept##Enemy : (bool (*)(sUnitContact*, void*))accept)   // MIS-61
     if (m_aa.m_n0c == 2) {
         if (!m_aa.m_n10)
             m_n0c = AA_FIND(IsLandType, IsAircraftApproaching);

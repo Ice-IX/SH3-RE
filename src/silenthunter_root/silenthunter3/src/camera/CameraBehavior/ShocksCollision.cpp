@@ -4,6 +4,7 @@
 #include "ShocksCollision.h"
 #include "../../Utils/utlObject.h"
 #include "../../Stability/Stability.h"
+STAB_SWITCH(FixInteriorSwayInit, 0)     // GD-08
 
 // The collision manager's interface (the answer to Message(COLLISIONMGR_INTERFACE)); FITTED. 
 struct ICollisionMgr
@@ -206,6 +207,7 @@ CMechShocksPendulum::CMechShocksPendulum(sRuntimeInstance **list, sObject *owner
     float *v = m_vLocal;
     v[0] = v[1] = v[2] = 0;
     m_pReg = 0;     // GD-09
+    m_bConvPending = false;     // GD-08
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10009860
@@ -214,6 +216,7 @@ CMechShocksPendulum::CMechShocksPendulum(CMechShocksPendulum &other) : CMechPend
     m_fCoef = other.m_fCoef;
     m_vLocal[0] = m_vLocal[1] = m_vLocal[2] = 0;
     m_pReg = 0;     // GD-09 (the copy has registered nowhere)
+    m_bConvPending = false;     // GD-08
 }
 
 // The collision events (OnCollision/OnExplosion) come from the boat's collision manager, a
@@ -337,8 +340,21 @@ CMechShocksPendulum::~CMechShocksPendulum()
 // FUNCTION: CAMERABEHAVIOR 0x1000a280
 void CMechShocksPendulum::Action(float dt)
 {
+    if (m_bConvPending && m_bInit && m_pMech && STAB_FIX(FixInteriorSwayInit)) {
+        // GD-08 (B, FixInteriorSwayInit): the first Init found the mechanical controller not started and returned
+        // before CElasticPendulum::Init's unit conversion (spring * 9.81, damping, MaxAngle in radians), and the
+        // block below set m_bInit anyway: retry the Init each frame until the controller runs (it returns early
+        // again while it does not; m_bInit tells whether it got through).  Only while m_pMech lives (m_MechRef).
+        m_bInit = false;
+        CMechPendulum::Init();
+        if (m_bInit)
+            m_bConvPending = false;
+        else
+            m_bInit = true;
+    }
     if (!m_bInit) {
         CMechPendulum::Init();
+        m_bConvPending = !m_bInit;      // GD-08: m_bInit still false = the conversion was skipped
         if (!m_pOwner->IsKindOf(GAMECAMERA_CLASSID))
             return;
         m_pMech = utl::FindCtl(FLD(sObject *, m_pOwner, 0x7F8), MECHCONTROLLER_CLASSID, false);

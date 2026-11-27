@@ -4,6 +4,9 @@
 #include "MisContacts.h"
 #include "PlatformsInfo.h"
 #include <float.h>
+STAB_SWITCH(FixCameraCycleSensorOnly, 0)    // MIS-63
+STAB_SWITCH(FixGunLockKeepsType, 1)         // MIS-62
+STAB_SWITCH(FixShallowWaterLookAhead, 1)    // MIS-73
 
 struct SGameTime {
     char _a[0x20];
@@ -458,13 +461,21 @@ void* CContactsManager::CycleTarget(void* current, bool backwards)
             }
         }
         // (no `dir` local: the direction is written in the call, cl hoists it after `xor edi,edi`)
+        // MIS-63 (B, FixCameraCycleSensorOnly): the original's `m_flags | 0xf' is always true; the fix visits only
+        // contacts the boat's own sensors report now (flags 0xf), and stays on `current' if none qualifies
+        bool fix = STAB_FIX(FixCameraCycleSensorOnly), found = false;
         for (int i = 0; i < 100; i++) {
             c = GetContact(backwards ? 2 : 3, c);
             if (c && !c->m_bRemoved && c->m_pSubObj && (c->m_kind == CONTACT_SENSOR || c->m_kind == CONTACT_REPORTED)
-                && (c->m_flags | 0xf))
+                && (fix ? (c->m_flags & 0xf) != 0 : (c->m_flags | 0xf) != 0)) {
+                found = true;
                 break;
+            }
         }
+        if (fix && !found)
+            return current;
     }
+    STAB_RETV(!c, 0)   // MIS-63 (category A part): no current object and no own-boat contact: the original reads through 0
     if (c->m_pSubObj && c->m_pSubObj->m_pTarget)
         return c->m_pSubObj->m_pTarget->m_pObject;
     return 0;
@@ -674,9 +685,18 @@ bool CSubTargeting::IsAreaVisible(sUnitContact* c, float range)
     float pitch = c->m_samples[0].m_dir[2];
     float floor = c->m_samples[0].m_pos.m_fY - 5.0f;
     float angle = (pitch > 0.0f ? 1.0f : -1.0f) * c->m_samples[0].m_fSpeed * 0.017453292f;
+    float limit = (float)fabs(pitch) * range + 200.0f;
+    if (STAB_FIX(FixShallowWaterLookAhead)) {
+        // MIS-73 (B, FixShallowWaterLookAhead): m_dir is the world velocity (m/s) and the speed slot holds the
+        // heading (degrees).  The original took the north component as "pitch": it looked ahead only by the
+        // northward speed and mirrored the course on southerly headings.  Look along the heading, as far as
+        // the horizontal speed reaches in `range' seconds (+ 200 m).
+        float vx = c->m_samples[0].m_dir[0], vz = c->m_samples[0].m_dir[2];
+        angle = c->m_samples[0].m_fSpeed * 0.017453292f;
+        limit = (float)sqrt(vx * vx + vz * vz) * range + 200.0f;
+    }
     float s = fastsin(angle);
     float co = fastcos(angle);
-    float limit = (float)fabs(pitch) * range + 200.0f;
     for (float step = 0.0f; step <= limit; step += 200.0f) {
         double x = step * s + c->m_samples[0].m_pos.m_dX;
         double z = step * co + c->m_samples[0].m_pos.m_dZ;
@@ -791,8 +811,13 @@ CUnit* CSubTargeting::PickContact(SCamera* cam, bool track, bool normalize)
     if (picked && track && picked->m_eType != 0x69 && picked->m_eType != 0xcb && picked->m_eType != 0x132 &&
         picked->m_eType != 0x198) {
         unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);
+        // MIS-62 (B, FixGunLockKeepsType): flag 1 counts as identified, so the original's type -1 / side -1
+        // wiped the contact's type and side (an aircraft then went to the deck gun).  Report the unit's type
+        // and side as the visual sensor does (Sensors.cpp: target->m_eType, target->m_nSide, flag 1).
         g_pHighlighted = g_pContactsMgr->UpdateContact((SContactUnit*)picked, now, picked, motion->m_dir,
-                                                       picked->m_fHeading, picked->m_fSpeed, 1, -1, -1, 1);
+                                                       picked->m_fHeading, picked->m_fSpeed, 1,
+                                                       STAB_FIX_SEL(FixGunLockKeepsType, (int)picked->m_eType, -1),
+                                                       STAB_FIX_SEL(FixGunLockKeepsType, (int)picked->m_nSide, -1), 1);
     }
     return picked;
 }

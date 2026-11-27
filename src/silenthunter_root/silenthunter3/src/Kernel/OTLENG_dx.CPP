@@ -15,6 +15,8 @@
 #include <string.h>
 #include <windows.h>
 #include "KernelImpl_D3D.h"
+STAB_SWITCH(FixAltTabQuit, 0)           // KRN-70
+STAB_SWITCH(FixKernelControllers, 0)    // K-Controllers (4): SetSwapTarget / SetSwapSource rectangle height
 
 // sTexture fields Kernel.h leaves anonymous (TEXMGR_dx.CPP owns the class)
 #define TEX_KIND(t)     (*(int *)((char *)(t) + 0x40))    // 3, 6: device render targets
@@ -643,14 +645,76 @@ void SetSwapInterval(int n)
 void SetSwapTarget(SwapTgt tgt, int x, int y, int w, int h)
 {
     SwapTarget = tgt;
-    SetRect(&SwapDstRect, x, y, w + x, y + w);
+    SetRect(&SwapDstRect, x, y, w + x, y + STAB_FIX_SEL(FixKernelControllers, h, w));     // K-Controllers (4) (B, FixKernelControllers): the bottom is y + h
 }
 
 // FUNCTION: KERNEL 0x10011590
 void SetSwapSource(SwapSrc src, int x, int y, int w, int h)
 {
     SwapSource = src;
-    SetRect(&SwapSrcRect, x, y, w + x, y + w);
+    SetRect(&SwapSrcRect, x, y, w + x, y + STAB_FIX_SEL(FixKernelControllers, h, w));     // K-Controllers (4) (B, FixKernelControllers): the bottom is y + h
+}
+
+// KRN-70 (B, FixAltTabQuit): the end of PresentFrame with the fix.  The original waits while the device is lost,
+// then returns ResetDevice()'s result: 2 after a SUCCESSFUL reset, which sh3.exe (WinMain, the loading pages)
+// takes as "quit", so alt-tab back into full screen ended the game; a failed reset returned 0 and the game ran
+// on with a broken device, retrying once per frame.  Here:
+//   * device lost: wait as the original (one message at a time); a WM_QUIT that arrives meanwhile is put back
+//     and the frame ends normally (1), so the main loop sees it (the original swallowed it and waited on);
+//   * device ready to be reset: reset it; success carries on (1).  A failed reset is retried every 100 ms with
+//     the messages pumped (the device may be lost again in between: then wait again, which restarts the count);
+//   * when the resets keep failing for 10 s, or the device reports another error (driver internal error), the
+//     device cannot be recovered: 2, and sh3.exe ends the game normally (WinMain then says why, Main.cpp).
+// So 2 means "the device is gone" with the fix, and never follows a successful reset.
+static const DWORD RECOVER_GIVE_UP_MS = 10000;
+static unsigned int RecoverDevice()
+{
+    bool failing = false;
+    DWORD failStart = 0;
+    for (;;) {
+        if (!pD3DDevice)            // a message handled below closed the engine (Close3DEngine)
+            return 1;
+        HRESULT hr = pD3DDevice->TestCooperativeLevel();
+        if (hr == D3D_OK)
+            return 1;
+        MSG msg;
+        if (hr == D3DERR_DEVICELOST) {
+            failing = false;
+            if (GetMessageA(&msg, 0, 0, 0)) {
+                TranslateMessage(&msg);
+                DispatchMessageA(&msg);
+            } else {
+                PostQuitMessage((int)msg.wParam);
+                return 1;
+            }
+            continue;
+        }
+        if (hr != D3DERR_DEVICENOTRESET) {
+            if (WriteMessage)
+                WriteMessage("KRN-70: the Direct3D device reports an error after it was lost; ending the game");
+            return 2;
+        }
+        if (ResetDevice() == 2)
+            return 1;
+        DWORD now = GetTickCount();
+        if (!failing) {
+            failing = true;
+            failStart = now;
+        } else if (now - failStart >= RECOVER_GIVE_UP_MS) {
+            if (WriteMessage)
+                WriteMessage("KRN-70: the Direct3D device could not be reset; ending the game");
+            return 2;
+        }
+        while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) {
+                PostQuitMessage((int)msg.wParam);
+                return 1;
+            }
+            TranslateMessage(&msg);
+            DispatchMessageA(&msg);
+        }
+        Sleep(100);
+    }
 }
 
 // Ends the frame: presents it and counts the next one (BufferSwap's tail).
@@ -673,6 +737,8 @@ unsigned int PresentFrame()
         bInScene = false;
     }
     MS_PRESENT() pD3DDevice->Present(&SwapSrcRect, &SwapDstRect, 0, 0);
+    if (STAB_FIX(FixAltTabQuit))
+        return RecoverDevice();     // KRN-70
     while (pD3DDevice->TestCooperativeLevel() == D3DERR_DEVICELOST) {
         MSG msg;
         if (GetMessageA(&msg, 0, 0, 0)) {

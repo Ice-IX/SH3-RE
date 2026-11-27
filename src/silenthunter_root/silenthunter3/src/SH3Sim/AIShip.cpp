@@ -29,7 +29,8 @@
 #include "SimMath.h"
 #include <math.h>
 #include "../Stability/Stability.h"
-extern float g_fSimNullRef;                // 0x10045990 (Torpedo.cpp)
+STAB_SWITCH(FixAswWaitAndListen, 0)
+extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
 
 // unit_Ship's engine record (+0x320): +0x04 the owner (+0x18 its maximum speed).   // FITTED view
 struct SShipRecView { int m_n0; char *m_pOwner; };
@@ -962,7 +963,10 @@ found:
                 }
                 for (sAutoList *e = list; e; e = e->next)
                     ;
-                w[k] = 0;
+                // SIM-08 (B, FixAswWaitAndListen): the original zeroes the weight it has just set, so the
+                // "one ship holds station, the others run in" group (kind 2) is never chosen; the fix keeps it.
+                if (!STAB_FIX(FixAswWaitAndListen))
+                    w[k] = 0;
             }
             break;
         case 2:

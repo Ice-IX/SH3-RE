@@ -138,6 +138,8 @@ amun_TorpedoClass::amun_TorpedoClass()
                 (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
 }
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
+STAB_SWITCH(FixMagneticPistolAxis, 1)
+STAB_SWITCH(FixDudEffectRepeat, 1)
 // FUNCTION: SH3SIM 0x100215c0 ??0amun_Torpedo@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(list, owner)
 {
@@ -565,8 +567,14 @@ void amun_Torpedo::Update(float dt)
                     }
                     if (!hit->m_pUnit)
                         goto die;
-                    if (m_pDud)
+                    if (m_pDud) {
                         SimSpawn(m_pDud, obj->parent, hit->m_vAt);
+                        // SIM-113 (B, FixDudEffectRepeat): the original keeps m_pDud, so every 0.05 s sub-step that
+                        // touches the hull spawns the effect again; the fix spawns it once, as the splash and the
+                        // explosion effects (cleared after use).
+                        if (STAB_FIX(FixDudEffectRepeat))
+                            m_pDud = 0;
+                    }
                     if (k > 0.051499937f) {
                         Dud();
                         s = 0;
@@ -603,7 +611,10 @@ void amun_Torpedo::Update(float dt)
                             d[1] = hit->m_vAt[1] - pos[1];
                             d[2] = hit->m_vAt[2] - pos[2];
                             FastNormalize(d, d);
-                            float c = (float)fabs(d[2]);
+                            // SIM-112 (B, FixMagneticPistolAxis): the original takes the north-south component
+                            // (world z) of the direction to the hull, so the signal depends on the torpedo's course;
+                            // the fix takes the vertical one (world y, the scene is y-up): the hull overhead.
+                            float c = (float)fabs(d[STAB_FIX_SEL(FixMagneticPistolAxis, 1, 2)]);
                             chance = c > 0.7f ? c : 0;
                         }
                     }

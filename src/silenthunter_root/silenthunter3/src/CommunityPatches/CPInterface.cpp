@@ -59,6 +59,7 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
     p->smokeOnHorizonSpeech = Flag(s.smokeOnHorizon);
     p->fidoSpeech = Flag(s.airTorpedoFido);
     p->fixSpeechRepeat = Flag(s.fixSpeechRepeat);
+    p->fixSpeechVoicePrefix = Flag(s.fixSpeechVoicePrefix);     // KRN-61
     // FileManager.dll: "" = the original "SH3", also for a name Load rejected (it holds "SH3" then) and,
     // defensively, for any value that is no valid single folder name
     p->iniNewSectionFix = Flag(o.gwx.iniNewSectionFix);

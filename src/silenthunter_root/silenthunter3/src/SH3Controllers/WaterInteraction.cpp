@@ -3,6 +3,8 @@
 // Not yet reconstructed (STUB): Action.
 #include "WaterInteraction.h"
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixWaterCrossingDepth, 0)
 // FUNCTION: SH3CONTROLLERS 0x10012c60
 WaterInteractionClass::WaterInteractionClass()
 {
@@ -43,7 +45,10 @@ void WaterInteraction::Action(float dt)
         y = obj->local.t[2] * m[2] + obj->local.t[1] * m[1] + obj->local.t[0] * m[0] + obj->parent->world.t[1] - m_fDepth;
     }
     else
-        y = obj->world.t[1];
+        // COL-77 (B, FixWaterCrossingDepth): Depth on this path too; the original uses the plain world height
+        // here, so with Depth != 0 an object alternating between moved and unmoved frames sees false crossings
+        // (spurious clones, an early DeleteMe)
+        y = STAB_FIX_SEL(FixWaterCrossingDepth, obj->world.t[1] - m_fDepth, obj->world.t[1]);
     if (y * m_fLastY < 0.0f) {
         if (m_bStopAllParticles)
             for (sRuntimeInstance *c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)

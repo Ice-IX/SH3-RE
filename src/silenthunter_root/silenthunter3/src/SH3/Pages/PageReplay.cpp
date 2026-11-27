@@ -147,6 +147,7 @@ struct SLoadArgsR {
 // game mode 5; one of <data>/Replays (type 0) first has its <name>.msf written out as
 // <data>/mission.mis (the start date is then read from that mission) and runs as game mode 4.
 // Then the game page is opened.
+STAB_SWITCH(CareerReplayPlayback, 0)    // SH3B-03
 // FUNCTION: SH3 0x00470e10
 int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -177,7 +178,19 @@ int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
                 mp->SetHost(2);
                 INetState* st = mp->GetState();
                 char path[0x800];
-                if (e->m_type == 1) {
+                // SH3B-03 (B, CareerReplayPlayback): a replay of <data>/Replays without <name>.msf but with a
+                // <name>.dte next to it was saved during a career (PageSaveInGame): play it as a career replay
+                // (type 1: the start date from the .dte, game mode 5).
+                int type = e->m_type;
+                if (type == 0 && STAB_FIX(CareerReplayPlayback)) {
+                    sprintf(path, "%s/%s.msf", args.dir, args.name);
+                    if (!StabFileExists(path)) {
+                        sprintf(path, "%s/%s.dte", args.dir, args.name);
+                        if (StabFileExists(path))
+                            type = 1;
+                    }
+                }
+                if (type == 1) {
                     SSaveDate date;
                     sprintf(path, "%s/%s.dte", args.dir, args.name);
                     if (!date.Load(path)) {
@@ -204,7 +217,7 @@ int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
                     mp->SetHost(stabHost);
                     g_gameMode = stabGameMode;
                 } else if (StabOn() || st->Command(0x65, &args)) {
-                    if (e->m_type != 1) {
+                    if (type != 1) {   // SH3B-03: type (e->m_type unless a career replay)
                         CMission mission;
                         mission.Deserialize(g_LastMission);
                         g_startYear = mission.m_nStartYear;

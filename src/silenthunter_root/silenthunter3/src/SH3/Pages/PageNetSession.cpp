@@ -397,6 +397,7 @@ void CPageNetSession::RemapText(char** from)
 
 // The session settings text (0x52000004): mission (the file name, or the generated-mission type),
 // realism preset, option m_40[1], option m_40[4] and the briefing, values highlighted in orange.
+STAB_SWITCH(FixNetMissionLine, 1)       // GB-12
 // FUNCTION: SH3 0x004827c0 (int locals for the string ids: codegen-recipes item 21)
 void CPageNetSession::UpdateInfo(bool reset)
 { NS_L1();  // FITTED (emission order; no code)
@@ -404,7 +405,12 @@ void CPageNetSession::UpdateInfo(bool reset)
         m_info[0] = 0;
     CNetSettings* net = &g_pGame->m_net;
     char* lan;
-    if (!net->m_3c)
+    // GB-12 (B, FixNetMissionLine): m_3c (session type) is set only on the host's settings page and is not
+    // sent; use the mission file name that is sent (m_45), and "Generated" (string 3062) when it is empty
+    // (the generated path clears it).  Same text on host and clients; nothing on the wire changes.
+    if (STAB_FIX(FixNetMissionLine))
+        lan = net->m_45[0] ? net->m_45 : g_MenuStrings.GetString(s_gameTypeStr[1]);
+    else if (!net->m_3c)
         lan = net->m_45;
     else
         { int t = s_gameTypeStr[net->m_3c]; lan = g_MenuStrings.GetString(t); }

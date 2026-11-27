@@ -14,6 +14,8 @@ class CSensorStation;
 typedef TRuntime<CSensorData, (int)0xDF28478D, sRenderController, CRuntimeProps> SensorDataBase;
 typedef TRuntime<CSensorStation, (int)0xC64AA617, sController, CRuntimeProps> SensorStationBase;
 
+STAB_SWITCH(FixSensorStationCount, 1)
+
 int g_nSensors[6];                  // 0x1001f670  sensors per type (indexed by the type mask, sic)
 
 // FUNCTION: SH3CONTROLLERS 0x1000ef00
@@ -137,6 +139,7 @@ public:
     SensorSector *m_pElevation;     // +0xA4  "Elevation"
     int   m_nElevation;             // +0xA8
     float m_fTarget;                // +0xAC
+    int   m_nCounted;               // COL-60 (stage 2): the g_nSensors index this instance counted, -1: none
 
     CSensorData(sRuntimeInstance **list, sObject *owner) : SensorDataBase(list, owner), m_nSensorType(1), m_b4C(true),
         m_fPreciseRange(0), m_fMaxRange(0), m_fMinHeight(0), m_fMaxHeight(0), m_fMinSensorHeight(0),
@@ -148,6 +151,7 @@ public:
         m_nBearing = 0;
         m_pBearing = 0;
         m_nElevation = 0; m_pElevation = 0;
+        m_nCounted = -1;    // COL-60: the templates are not counted
     }
     CSensorData(CSensorData &o) : SensorDataBase(o)
     {
@@ -187,6 +191,24 @@ public:
             m_pElevation = (SensorSector *)EngAlloc(o.m_nElevation * sizeof(SensorSector), __FILE__, __LINE__); //@L169
             memcpy(m_pElevation, o.m_pElevation, o.m_nElevation * sizeof(SensorSector));
         }
+        m_nCounted = -1;
+        if (STAB_FIX(FixSensorStationCount)) {
+            // COL-60 (B, FixSensorStationCount): count the raw type (the index SensorStation tests) and let the
+            // destructor take back exactly what was counted here.  The original counts the copied value (a mask
+            // when the source has run) and the destructor decrements the index whose bit equals the value, so
+            // destroyed templates (never counted) and never-run clones take from the wrong type.
+            int raw = o.m_nSensorType;
+            if (o.m_bFlag) {                    // the source has run: its type is the mask 1 << raw
+                int i = 0;
+                while (i < 6 && o.m_nSensorType != 1 << i)
+                    i++;
+                raw = i;
+            }
+            if (raw >= 0 && raw < 6) {
+                g_nSensors[raw]++;
+                m_nCounted = raw;
+            }
+        } else
         g_nSensors[m_nSensorType]++;
     }
     virtual ~CSensorData()
@@ -195,6 +217,11 @@ public:
             EngFree(m_pBearing);
         if (m_nElevation)
             EngFree(m_pElevation);
+        if (STAB_FIX(FixSensorStationCount)) {     // COL-60
+            if (m_nCounted >= 0)
+                g_nSensors[m_nCounted]--;
+            return;
+        }
         for (int i = 0; i < 6; i++)
             if (m_nSensorType == 1 << i) {
                 g_nSensors[i]--;

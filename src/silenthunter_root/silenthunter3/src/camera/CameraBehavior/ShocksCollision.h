@@ -92,6 +92,7 @@ public:
     void         *m_pReg;           // the ICollisionMgr registered with (0: not tracked)
     sAutoPointer  m_RegRef;         // the registry's owner (Get() == 0 once it is deleted)
     sAutoPointer  m_MechRef;        // m_pMech; its deletion sends MECHSHOCKS_MECH_GONE to this
+    bool          m_bConvPending;   // GD-08: the first Init skipped CElasticPendulum::Init (controller not started)
 };
 
 class CRuntimeMechShocksPendulum : public CRuntimeMechPendulum

@@ -157,6 +157,7 @@ void CPageCampaign::NewPatrol()
 // page opens.  Edit (test path): opens Patrols.cfg in Notepad, waits, re-reads it and rebuilds
 // the career from the edited patrol (date, renown, rank, crew, equipment), then the same for
 // Careers.cfg.
+STAB_SWITCH(FixLateWarQuit, 1)          // SH3A-10
 // FUNCTION: SH3 0x0046cd10
 int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -239,7 +240,10 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
         }
         case 0x18000002:
             LoadPlayerSubmarine(true);
-            if (g_startYear <= 1945 && (g_startYear != 1945 || g_startMonth < 5 || g_startDay < 8)) {
+            // SH3A-10 (B, FixLateWarQuit): a real date comparison (before 8 May 1945); the per-field test let
+            // e.g. 3 July 1945 through, and the flotilla search then quit the game (exit(0))
+            if (STAB_FIX_SEL(FixLateWarQuit, g_startYear * 10000 + g_startMonth * 100 + g_startDay < 19450508,
+                             g_startYear <= 1945 && (g_startYear != 1945 || g_startMonth < 5 || g_startDay < 8))) {
                 PrepareCareerStart();
                 ((CPageBarracks*)GetGameObject(0x67000000))->ResetCrewState();
                 if (CheckCareerStart()) {

@@ -1552,6 +1552,7 @@ void LoadMenuKeySettings(CIniFile* ini);       // 0x446480 (menu utilities TU)
 // Page and group IDs come from the registered page classes (CMenuRuntimeClass::Find); a page
 // ID nobody registered becomes a plain MenuPage with a "not implemented" warning.
 // STUB: SH3 0x004047b0  (code shape and frame layout match; the global register assignment differs: the original keeps this in ebx and &m_menuIni in edi across the group loop, cl 13.10 gives this edi and rematerializes &m_menuIni; one progress-bar colour store is also scheduled later)
+STAB_SWITCH(FixMenuBarDir, 1)           // SH3A-33
 bool CGame::LoadMenus()
 {
     char path[256];
@@ -1762,7 +1763,9 @@ bool CGame::LoadMenus()
                         bar->m_rgb1[1] = q.y;
                         bar->m_rgb1[2] = q.z;
                         bar->m_horizontal = ini->GetPrivateProfileBool(section, "Horizontal", false);
-                        bar->m_dir = m_menuIni.GetPrivateProfileBool(section, "Dir", false);
+                        // SH3A-33 (B, FixMenuBarDir): Dir from the bar's own file, like every other key (the original
+                        // read the main menu ini, so a page file's Dir=true was ignored)
+                        bar->m_dir = (STAB_FIX(FixMenuBarDir) ? ini : &m_menuIni)->GetPrivateProfileBool(section, "Dir", false);
                         ini->GetPrivateProfileString(section, "CharText", "", bar->m_charText, 0x19);
                     }
                     if (item->IsKindOf(0x413)) {

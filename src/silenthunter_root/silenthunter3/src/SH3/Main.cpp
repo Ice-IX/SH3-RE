@@ -28,6 +28,8 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #define MOD_LAYOUT_H(h)                     h
 #endif
 #include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
+STAB_SWITCH(FixAltTabQuit, 0)           // KRN-70
+static bool s_bDeviceGone = false;      // KRN-70: the game was ended because the device could not be reset
 #line 16
 #ifndef WM_MOUSEWHEEL
 #define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
@@ -276,8 +278,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         if (DoFrame()) {
             new (__FILE__, __LINE__) CGame(MOD_LAYOUT_W(width), MOD_LAYOUT_H(height), g_Window->m_hWnd);    // sets g_pGame (modernization build: the layout size)
             while (DoFrame()) {
-                if (!g_pGame->TakeRestartRequest() && g_pGame->Idle() == 2)
+                // KRN-70 (B, FixAltTabQuit): Idle()'s 2 meant "the device reset succeeded" (alt-tab back into full
+                // screen quit the game).  With the fix Kernel carries on after a successful reset and returns 2 only
+                // when the device cannot be recovered (PresentFrame, RecoverDevice): end normally and say why.
+                if (!g_pGame->TakeRestartRequest() && g_pGame->Idle() == 2) {
+                    if (STAB_FIX(FixAltTabQuit))
+                        s_bDeviceGone = true;
                     RequestQuit();
+                }
                 // Shift+F11 toggles the sequence capture
                 sInput* input = sInput::Input;
                 if (input->keys[VK_SHIFT] != 0.0f && input->keys[VK_F11] > input->prevKeys[VK_F11]) {
@@ -306,6 +314,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         GetMultiplayerMaster()->Shutdown();
     WSACleanup();
     SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, screenSaver, NULL, 0);
+    if (s_bDeviceGone)      // KRN-70: after the window and the device are gone, so that the box is visible
+        MessageBoxA(NULL, "The graphics device was lost and could not be restored, so the game was ended.\n"
+                    "Progress since the last save is lost.", "Silent Hunter III", MB_OK | MB_ICONEXCLAMATION);
     delete actLoader;
     if (mutex)
         CloseHandle(mutex);

@@ -87,6 +87,7 @@ void CMisUnitsConfig::CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* e
         trig->m_bTriggered = true;
 }
 
+STAB_SWITCH(FixMissionTimeTrigger, 1)
 // FUNCTION: SH3 0x004b5a30
 void CMisUnitsConfig::CheckTimeTrigger(CTimeTrigger* trig)
 { MT_L3();
@@ -103,6 +104,12 @@ void CMisUnitsConfig::CheckTimeTrigger(CTimeTrigger* trig)
         trig->m_nDate = (st.wYear * 100 + st.wMonth) * 100 + st.wDay;
         trig->m_nTime = st.wHour * 100 + st.wMinute;
     }
+    // MIS-18 (B, FixMissionTimeTrigger): fire once the current date is past the trigger's date (the original
+    // compares the other way round, so a next-day trigger fired at once and one missed at midnight never)
+    if (STAB_FIX(FixMissionTimeTrigger)) {
+        if (date > trig->m_nDate || trig->m_nDate == date && time >= trig->m_nTime)
+            trig->m_bTriggered = true;
+    } else
     if (trig->m_nDate > date || trig->m_nDate == date && time >= trig->m_nTime)
         trig->m_bTriggered = true;
 }

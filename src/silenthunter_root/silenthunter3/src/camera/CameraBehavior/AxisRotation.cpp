@@ -16,6 +16,7 @@ AxisRotationCfg::Base::RuntimeClass::RuntimeClass()
 }
 template <> AxisRotationCfg::Base::RuntimeClass AxisRotationCfg::Base::rtClass;   // AxisRotation turns its object about one local axis ("Axe") at up to RotationSpeed deg/s, optionally on a circle of "Radius" around the start point and between Min/Max degrees.
 #include "../../Stability/Stability.h"
+STAB_SWITCH(FixAxisRotationReset, 1)    // GD-12
 // FUNCTION: CAMERABEHAVIOR 0x100014d0
 CRuntimeAxisRotation::CRuntimeAxisRotation()
 {
@@ -273,7 +274,10 @@ void CAxisRotation::Reset()
         float v[3];
         obj->local.ToRadAngles(v, (AxisMode)3);
         m_fAngle = v[STAB_SEL(m_nAxe > 2 ? 0 : m_nAxe, m_nAxe)];     // GD-11: Reset runs before Action clamps Axe
-        if (m_fRadius != 0.0f) {
+        // GD-12 (B, FixAxisRotationReset): before the first Action m_Tr is still the identity and m_fRadius in
+        // 0.1 m: the orbit placement would put the object about Radius * 10 m from its parent's origin, and the
+        // first Action would then take that place as the pivot.  Skip it until Action has initialised the orbit.
+        if (m_fRadius != 0.0f && (m_bInit || !STAB_FIX(FixAxisRotationReset))) {
             obj->local.GetColumn(v, 2);
             v[1] = 0;
             FastNormalize(v, v);

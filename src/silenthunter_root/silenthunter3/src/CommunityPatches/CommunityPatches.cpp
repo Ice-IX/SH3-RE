@@ -154,6 +154,7 @@ static const OptionDesc s_options[] = {
     CP_OPT("Stiebler", "FixSurrenderTimer", kBool, 1, stiebler.fixSurrenderTimer, "1", "0", NR),
     CP_OPT("Stiebler", "FixFidoMidnightWindow", kBool, 1, stiebler.fixFidoMidnightWindow, "1", "0", NR),
     CP_OPT("Stiebler", "FixSpeechRepeat", kBool, 1, stiebler.fixSpeechRepeat, "1", "0", NR),
+    CP_OPT("Stiebler", "FixSpeechVoicePrefix", kBool, 1, stiebler.fixSpeechVoicePrefix, "1", "0", NR),   // KRN-61
 
     CP_OPT("Tycho", "MapBorderColor", kColor, 1, tycho.mapBorderColor, "0x222222f0", "0x222222f0", NR),
     CP_OPT("Tycho", "MapScaleLineColors", kColors, 4, tycho.mapScaleLineColors,

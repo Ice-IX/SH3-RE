@@ -8,6 +8,7 @@
 // ORDINAL PIN (not original source; decomp-guide.md "Ordinal pins"; emits nothing): Message 0x44fe50's tie depends only on the ordinals of g_MenuStrings (menubase.h) and its 2 literals, so they are declared/pinned here, before all headers; header edits cannot move it. Typedef count window (2026-11-04): 59..42 mod 64; 18 = middle. TU_MAP_43d800-453000.md.
 typedef int CmOrdPin0,CmOrdPin1,CmOrdPin2,CmOrdPin3,CmOrdPin4,CmOrdPin5,CmOrdPin6,CmOrdPin7,CmOrdPin8,CmOrdPin9,CmOrdPin10,CmOrdPin11,CmOrdPin12,CmOrdPin13,CmOrdPin14,CmOrdPin15,CmOrdPin16,CmOrdPin17; class CMenuStrings; extern CMenuStrings g_MenuStrings; inline void CmLiteralPin(const char** p) { p[0] = "CareerMain"; p[1] = "%s: %s"; }
 #include "PageCareerMain.h"
+#include "../../Stability/Stability.h"
 #ifdef MOD_ENABLED                          // native resolution / UI scaling (docs/modernization/RESOLUTION_DESIGN.md)
 #include "../../Modernization/Modernization.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include)
@@ -318,6 +319,7 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 // starting renown (PlayerStartRenown of the year) plus the academy bonus; then opens "Page career
 // menu".  Selection changes re-filter the flotillas and the base; the name edit box sets the
 // player name (and the current player folder).
+STAB_SWITCH(FixCareerStartEntry, 1)     // SH3A-22
 // FUNCTION: SH3 0x0044fe50
 int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -334,6 +336,16 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
             g_startYear = g_pGame->m_sim->m_career->m_yearIdx + 1939;
             g_startDay = 1;
             int y = g_startYear - g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_startYear;
+            // SH3A-22 (B, FixCareerStartEntry): the starting entry whose year is the chosen one (the one the menu
+            // offered, as UpdateBase finds it), not "year - first starting year" (wrong when the dates skip a year)
+            if (STAB_FIX(FixCareerStartEntry)) {
+                SFlotilla& sf = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386];
+                for (int d = 0; d < sf.m_nbStartingDate && d < 10; d++)
+                    if (sf.m_date[d] == g_startYear) {
+                        y = d;
+                        break;
+                    }
+            }
             g_startMonth = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_month[y];
             g_startYear = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_date[y];
             g_pGame->m_sim->m_career->m_base = 0;

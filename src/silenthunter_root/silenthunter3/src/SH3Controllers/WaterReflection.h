@@ -23,10 +23,15 @@ public:
     bool  m_bRefraction;            // +0x6A  "Refraction"
     bool  m_bFrustumTest;           // +0x6B  "FrustumTest"
     bool  m_bVisible;               // +0x6C  the unit under the frustum test is visible
+    // COL-78 (FixReflectionClipRestore; stage-2 members): the stage-2 texture and flag of each material before
+    // BeforeRender put the water clip texture there, restored by AfterRender
+    struct SavedStage { sTexture *tex; bool a7; };
+    SavedStage *m_pSaved;
+    int   m_nSaved;
 
     WaterReflection(sRuntimeInstance **list, unsigned int id);
     WaterReflection(WaterReflection &other);
-    __forceinline virtual ~WaterReflection() { if (m_pTexture) m_pTexture->DeleteMe(); }   // FITTED __forceinline
+    __forceinline virtual ~WaterReflection() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pSaved) EngFree(m_pSaved); }   // FITTED __forceinline
     virtual unsigned int GetClassID() { return WATERREFLECTION_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == WATERREFLECTION_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
