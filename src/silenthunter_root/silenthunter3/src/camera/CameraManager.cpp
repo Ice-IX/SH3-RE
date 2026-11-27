@@ -2,11 +2,7 @@ unsigned int IcfFitCameraManager() { return 0x10001000; }  // FITTED: dead ICF n
 #include "CameraManager.h"
 #include "GameCameras.h"
 #include "../Utils/Utils.h"
-#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build any #include shifts this TU's codegen)
 #include "../Stability/Stability.h"
-#else
-#define STAB_SEL(fixed, orig) orig
-#endif
 void __cdecl operator delete[](void *p);   /* defined at the end of the file */   struct sMessageSweep : public sVirtual {   // Sends a message to the objects of a hierarchy (utl::FullHSweep::Sweep); bAnswer: stop at the first answer.
     int m_nMsg; unsigned int m_p1, m_p2; bool m_bAnswer;
     sMessageSweep(int msg, unsigned int p1, unsigned int p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }

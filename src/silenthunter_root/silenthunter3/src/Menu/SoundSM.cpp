@@ -13,15 +13,7 @@
 #include "../StateMachine/StateMachine.h"
 #include "MenuStub.h"
 inline void SS_Late2();     // FITTED (emission order), defined on the last line; see operator delete
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 17
 // The speech controller of a unit (sub-object 0x375d0e3e).
 class ISpeechCtl {

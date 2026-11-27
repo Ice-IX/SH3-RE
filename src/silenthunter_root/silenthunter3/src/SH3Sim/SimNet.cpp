@@ -438,6 +438,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                 switch (c->GetClassID()) {
                 case SHELL_CLASSID: {
                     CSimShellView *a = (CSimShellView *)c;
+                    STAB_DO(if ((unsigned int)a->GetSlot() >= SIMAMMO_SLOTS) continue)   // SIM-110: a round of a prototype without a slot (table full): no block (a reader would resolve slot 1024 past the table)
                     b = SimBlockBegin(s);
                     SimWriteInt(s, SHELL_CLASSID);
                     SimWriteInt(s, a->GetSlot());
@@ -451,6 +452,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                 }
                 case DEPTHCHARGE_CLASSID: {
                     amun_DepthCharge *a = (amun_DepthCharge *)c;
+                    STAB_DO(if ((unsigned int)a->GetSlot() >= SIMAMMO_SLOTS) continue)   // SIM-110: a round of a prototype without a slot (table full): no block (a reader would resolve slot 1024 past the table)
                     b = SimBlockBegin(s);
                     SimWriteInt(s, DEPTHCHARGE_CLASSID);
                     SimWriteInt(s, a->GetSlot());

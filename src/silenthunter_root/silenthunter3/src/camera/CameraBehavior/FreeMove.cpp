@@ -3,11 +3,7 @@
 #include <math.h>
 #include "FreeMove.h"
 #include "../../Utils/utlObject.h"
-#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build any #include shifts this TU's codegen)
 #include "../../Stability/Stability.h"
-#else
-#define STAB_SEL(fixed, orig) orig
-#endif
 #define FM_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define FM_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define FM_CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))

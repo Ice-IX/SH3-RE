@@ -635,6 +635,21 @@ bool CContactsManager::HandleMessage(MsgNet::IBaseObject* from)
         return false;
     sUnitContact* c = (sUnitContact*)from->GetInterface(sUnitContact::OBJECT_TYPE, 0);
     if (c->m_bLocal) {
+        // MIS-71: an own contact that already exists (only when a stream reaches a manager that has run
+        // UpdatePlayerContact) leaked; it is freed, after the pointers to it are dropped as on expiry.  No own contact
+        // yet (a normal save load): unchanged.
+        if (StabOn() && g_pOwnContact && g_pOwnContact != c) {
+            sUnitContact* old = g_pOwnContact;
+            if (g_pHighlighted == old)
+                g_pHighlighted = 0;
+            if (g_pSelectedContact == old)
+                g_pSelectedContact = 0;
+            Selection_OnContactRemoved(old);
+            for (int k = 0; k < 5; k++)
+                if (m_pClosest[k] == old)
+                    m_pClosest[k] = 0;
+            delete old;   // unlinks it from &g_pOwnContact
+        }
         g_pOwnContact = c;
         return true;
     }
@@ -680,8 +695,10 @@ sUnitContact::sUnitContact(bool remote)
 // sUnitContact `vector deleting destructor' adjustor (IMessage, this-0x10)
 
 // FUNCTION: SH3 0x004b2e00
+sUnitContact* g_stabCrewPromptContact;   // GA-09: the contact the layout's crew order prompt is open for (SH3/Pages/PageLayout.cpp); cleared here when it is freed
 sUnitContact::~sUnitContact()
 { MC_L1();
+    STAB_DO(if (g_stabCrewPromptContact == this) g_stabCrewPromptContact = 0)   // GA-09
 }
 
 // FUNCTION: SH3 0x004b2e40

@@ -18,6 +18,29 @@ Sky::Sky(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderController(l
     m_pOwner = owner;
 }
 
+// GC-12: a copy.  The material is shared with the original (sGeometry's copy shares its materials) and the
+// original's first Action took the atlas out of it, so a copy of an initialised Sky shares the original's
+// textures (one more reference each, released by its destructor) and keeps m_bInit.
+Sky::Sky(Sky &o) : sRenderController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    m_fAlpha = o.m_fAlpha;
+    m_pOwner = o.m_pOwner;
+    m_bInit = o.m_bInit;
+    m_fBlend = o.m_fBlend;
+    m_nTile0 = o.m_nTile0;
+    m_nTile1 = o.m_nTile1;
+    for (int i = 0; i < SKY_TILES; i++)
+        m_aTiles[i] = o.m_aTiles[i];
+    m_pTexture = o.m_bInit ? o.m_pTexture : 0;
+    m_pReflTexture = o.m_bInit ? o.m_pReflTexture : 0;
+    if (m_pTexture)
+        m_pTexture->refcount++;
+    if (m_pReflTexture)
+        m_pReflTexture->refcount++;
+}
+
 SkyClass g_SkyClass;
 
 // FUNCTION: ENVSIM 0x10011a10

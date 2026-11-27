@@ -10,15 +10,7 @@
 #include "../Kernel/Kernel.h"
 #include "IMessageNet.h"      // ../MessageNet/ via /I
 #include "../Utils/GameplaySettings.h"
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 14
 using namespace MsgNet;
 

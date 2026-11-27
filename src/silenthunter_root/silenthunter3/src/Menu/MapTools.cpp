@@ -30,16 +30,8 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #define CP_TYCHO_RHOMB(step)                step
 #define CP_TYCHO_MARK_SIZE(w, h)
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
 #include "../sh3commands/StabFmt.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 34
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 

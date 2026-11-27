@@ -1,10 +1,9 @@
 // StabFile.h -- stage-2 file helpers for the category A fixes (Stability.h): replacing a file only once its new
-// content is complete.  STAB_ENABLED builds only (empty otherwise).  CRT (fopen family, rename, remove,
+// content is complete.  In every compile (the callers gate them with StabOn()).  CRT (fopen family, rename, remove,
 // sprintf) and, for StabCloseAndReplace, kernel32 MoveFileExA / DeleteFileA.
 #ifndef STABFILE_H
 #define STABFILE_H
 #include "Stability.h"
-#ifdef STAB_ENABLED
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -43,6 +42,54 @@ static int StabCloseAndReplace(FILE *f, const char *tmp, const char *final)
         return 1;
     DeleteFileA(tmp);
     return 0;
+}
+
+// The leftovers of an interrupted save in the CURRENT folder (a save folder: a career patrol folder or
+// SingleMissions; never data\cfg, whose save.tmp / replay.tmp are the game's own working files).  Only names
+// "<x>.<ext>.tmp" / "<x>.<ext>.bak" with a save extension are touched:
+//   <x>.<ext>.bak  without <x>.<ext>: StabReplaceFile was cut between its two renames -> put the old file back;
+//                  with <x>.<ext>: the replace finished -> remove the .bak;
+//   <x>.<ext>.tmp  an unfinished or uncommitted temporary (the old file, if any, is still in place) -> remove.
+// Called before the save list of the folder is read, so no leftover is shown as a save.
+static int StabIsSaveExt(const char *ext)
+{
+    const char *const kExts[] = { "sav", "isf", "psc", "rsf", "cfg", "map", "hlm", "nav", "wea", "rad", "son",
+                                  "wat", "dte", "msf", "nop" };
+    for (int i = 0; i < (int)(sizeof(kExts) / sizeof(kExts[0])); i++)
+        if (!_stricmp(ext, kExts[i]))
+            return 1;
+    return 0;
+}
+
+static void StabCleanSaveLeftovers()
+{
+    WIN32_FIND_DATAA fd;
+    for (int pass = 0; pass < 2; pass++) {          // the .bak files first (they may restore a final file)
+        const char *suffix = pass == 0 ? ".bak" : ".tmp";
+        char pattern[8];
+        sprintf(pattern, "*%s", suffix);
+        HANDLE h = FindFirstFileA(pattern, &fd);
+        if (h == INVALID_HANDLE_VALUE)
+            continue;
+        do {
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                continue;
+            char final[MAX_PATH];
+            size_t n = strlen(fd.cFileName);
+            if (n <= 4 || n - 4 >= sizeof(final))
+                continue;
+            memcpy(final, fd.cFileName, n - 4);
+            final[n - 4] = 0;                       // <x>.<ext>
+            const char *dot = strrchr(final, '.');
+            if (!dot || dot == final || !StabIsSaveExt(dot + 1))
+                continue;
+            if (pass == 0 && GetFileAttributesA(final) == INVALID_FILE_ATTRIBUTES)
+                MoveFileExA(fd.cFileName, final, 0);
+            else
+                DeleteFileA(fd.cFileName);
+        } while (FindNextFileA(h, &fd));
+        FindClose(h);
+    }
 }
 
 // SH3A-30: a 24-bit BMP row is padded to a multiple of 4 bytes
@@ -91,5 +138,4 @@ static void StabDiscardSaveSet(const char *dir, const char *name)
         remove(tmp);
     }
 }
-#endif
 #endif  // STABFILE_H

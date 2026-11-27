@@ -2,6 +2,7 @@
 // TU name reconstructed; code 0x43d330-0x43dea4, .rdata 0x520644-0x5207cb.
 #include "PagesC_ext.h"
 #include "PageMessage.h"
+#include "../../Stability/Stability.h"
 
 // FUNCTION: SH3 0x0043d330
 void CPageMessage::SaveScrollOrigin()
@@ -32,6 +33,7 @@ void CPageMessage::SaveScrollOrigin()
     Show(false, 0, true);
     m_12c = 0;
     m_escape = false;
+    m_stabLabels = 0;   // SH3B-41
     m_defaultFocus = 7;
     MenuGroup::SaveScrollOrigin();
 }
@@ -42,6 +44,43 @@ void CPageMessage::SaveScrollOrigin()
 // FUNCTION: SH3 0x0043d460
 void CPageMessage::Run(int numButtons, char* title, char* text, int* result, char** labels)
 {
+    // SH3B-41: a box asked for while this one runs (code reached through the modal loop's DoFrame) replaced the
+    // outer box, whose loop then ended at once with its default answer and no question seen.  Now the nested box
+    // runs on its own, then the outer box is shown again (texts, buttons, focus, modal state) and its loop goes on.
+    // No nesting: unchanged.
+    if (StabOn() && m_running && m_stabLabels) {
+        char* oTitle = m_title->m_text;
+        char* oText = m_text->m_text;
+        int oNum = m_numButtons;
+        int* oResult = m_result;
+        char** oLabels = m_stabLabels;
+        MenuItem* oPrevFocus = m_prevFocus;
+        MenuItem* oPrevModal = g_MenuInput.m_prevModal;
+        m_running = false;                      // (the original Run clears it too: the nested loop runs)
+        Run(numButtons, title, text, result, labels);
+        Layout(oNum, oTitle, oText, oLabels);
+        m_result = oResult;
+        ResetAlpha();                           // shown, m_done false, focus on *m_result, modal again
+        m_prevFocus = oPrevFocus;
+        g_MenuInput.m_prevModal = oPrevModal;   // what the outer Refresh restores
+        m_running = true;                       // the outer Action loop is still on the stack
+        return;
+    }
+    Layout(numButtons, title, text, labels);
+    m_result = result;
+    m_running = false;
+    ResetAlpha();
+    bool cursor = g_MenuInput.IsSystemCursorVisible();
+    g_MenuInput.ShowSystemCursor(false);
+    Action(g_Timer.GetSeconds(0));
+    g_MenuInput.ShowSystemCursor(cursor);
+    Refresh();
+}
+
+// The texts and the 1..4 buttons of the box (Run's first part).
+void CPageMessage::Layout(int numButtons, char* title, char* text, char** labels)
+{
+    m_stabLabels = labels;   // SH3B-41
     m_title->m_text = title;
     m_text->m_text = text;
     m_numButtons = numButtons;
@@ -83,14 +122,6 @@ void CPageMessage::Run(int numButtons, char* title, char* text, int* result, cha
         m_buttons[3]->m_state = 1;
         break;
     }
-    m_result = result;
-    m_running = false;
-    ResetAlpha();
-    bool cursor = g_MenuInput.IsSystemCursorVisible();
-    g_MenuInput.ShowSystemCursor(false);
-    Action(g_Timer.GetSeconds(0));
-    g_MenuInput.ShowSystemCursor(cursor);
-    Refresh();
 }
 
 // FUNCTION: SH3 0x0043d720
@@ -199,6 +230,7 @@ CPageMessage::CPageMessage(MenuItem* parent, const char* name)
     m_defaultFocus = 7;
     m_12c = 0;
     m_escape = false;
+    m_stabLabels = 0;   // SH3B-41
 }
 
 // Scalar deleting destructor (the destructor is MenuGroup's empty inline one):

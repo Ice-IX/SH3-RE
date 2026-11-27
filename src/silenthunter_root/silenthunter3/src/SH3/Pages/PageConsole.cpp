@@ -3,6 +3,7 @@
 // TU name reconstructed; code 0x478d20-0x4793b0, .rdata 0x5249f0-0x524aab.
 // Back is the ICF-folded copy at 0x477500 (PageRadioMessages.cpp).
 #include "PagesF_ext.h"
+#include "../../Stability/Stability.h"
 
 // The "GameConsole" runtime object (Message(0x3918b496) gives this interface).
 struct IConsoleBuffer {
@@ -37,6 +38,7 @@ public:
     int m_scroll;                   // +0x110  lines scrolled back
     IGameConsole* m_console;        // +0x114
     bool m_systemCursor;            // +0x118
+    bool m_stabPushed;              // +0x119  SH3A-37 (c), not in sh3.exe: ResetAlpha entered "Console" and Refresh has not popped it
 };
 
 // FUNCTION: SH3 0x00478d20
@@ -46,6 +48,7 @@ CPageConsole::CPageConsole(MenuItem* parent, const char* name)
     m_console = 0;
     m_scroll = 0;
     m_systemCursor = false;
+    m_stabPushed = false;   // SH3A-37 (c)
 }
 
 // FUNCTION: SH3 0x00478d70
@@ -79,8 +82,10 @@ void CPageConsole::ResetAlpha()
     m_edit->m_editing = true;
     m_systemCursor = g_MenuInput.IsSystemCursorVisible();
     g_MenuInput.ShowMenuCursor(0);
-    if (!SH3Commands::IsContextActive("Console"))
+    if (!SH3Commands::IsContextActive("Console")) {
         EnterContext("Console");
+        m_stabPushed = true;   // SH3A-37 (c)
+    }
     if (*(int*)((char*)g_pGame->m_sim->m_7e4 + 4) != 1)    // objectives mode
         StopTime(true, false);
 }
@@ -88,7 +93,12 @@ void CPageConsole::ResetAlpha()
 // FUNCTION: SH3 0x00478ed0
 void CPageConsole::Refresh()
 {
-    SH3Commands::PopContext();
+    // SH3A-37 (c): the pop only when ResetAlpha pushed "Console" (a second Refresh, e.g. Action's when the final page
+    // opens and then the page's own close, or a Refresh without a successful ResetAlpha, popped another page's
+    // command context).  One open / one close: unchanged.
+    if (!StabOn() || m_stabPushed)
+        SH3Commands::PopContext();
+    m_stabPushed = false;
     StopTime(false, false);
     MenuPage::Refresh();
     Show(false, 0.1f, true);

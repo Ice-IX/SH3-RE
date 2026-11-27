@@ -271,15 +271,8 @@ bool IsSternAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, floa
 #define CP_RADIO_SURRENDER_LINE(line)
 #define CP_RADIO_SMOKE_FMT(fmt, id)         fmt
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
+#include "../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 #line 255
 // FUNCTION: SH3 0x00490b10
 void GetPatrolPortName(CGameSim* sim, char* out)
@@ -311,16 +304,31 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
             GetPatrolPortName(sim, port);
             int flot = sim->m_career->m_flotList[sim->m_career->m_flotSel];
             char* fmt = g_MenuStrings.GetString(0x1036);
+            if (StabOn()) {   // UI-12: a checked format (mods' / translations' specifiers, NULL, the 0x1000 bound)
+                char* name_ = MSTATE(sim)->m_mission->m_name;
+                char* flot_ = g_MenuStrings.GetString(flot);
+                StabFmt(text, sizeof(text), fmt, "dssss", StabSLen(name_, flot_, when, port), sim->m_career->m_curPatrol + 1,
+                        name_, flot_, when, port);
+            } else
             sprintf(text, fmt, sim->m_career->m_curPatrol + 1, MSTATE(sim)->m_mission->m_name,
                     g_MenuStrings.GetString(flot), when, port);
             if (MSTATE(sim)->m_64) {
                 fmt = g_MenuStrings.GetString(0x103b);
+                if (StabOn()) {   // UI-12
+                    StabFmt(line, sizeof(line), fmt, "d", 0, MSTATE(sim)->m_64);
+                    StabCat(text, sizeof(text), "", line);
+                } else {
                 sprintf(line, fmt, MSTATE(sim)->m_64);
                 strcat(text, line);
+                }
             }
         } else {
             char* fmt = g_MenuStrings.GetString(0x1037);
             SMissionV* m = MSTATE(sim)->m_mission;
+            if (StabOn()) {   // UI-12
+                char* pos_ = FormatPosition(m->m_x, m->m_z, true);
+                StabFmt(text, sizeof(text), fmt, "sss", StabSLen(m->m_name, when, pos_), m->m_name, when, pos_);
+            } else
             sprintf(text, fmt, MSTATE(sim)->m_mission->m_name, when, FormatPosition(m->m_x, m->m_z, true));
         }
         MSTATE(sim)->m_logA.AddEntry((CLogEntry*)new CLogText(text, 0, 0, date, time, 0));
@@ -364,7 +372,7 @@ void CRadioReports::OnPatrolEnd(CGameSim* sim)
             ships++;
     }
     int tons = ms->m_2800 + ms->m_2804 + ms->m_2808;
-    sprintf(text, g_MenuStrings.GetString(0x1040), crew, ships, land, tons);
+    STAB_DO(StabFmt(text, sizeof(text), g_MenuStrings.GetString(0x1040), "sddd", StabSLen(crew), crew, ships, land, tons)) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(0x1040), crew, ships, land, tons))   // UI-12
     MSTATE(sim)->m_logA.AddEntry((CLogEntry*)new CLogText(text, 0, 0, date, time, 0));
 }
 
@@ -401,6 +409,10 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
     strcpy(text, FormatDateTimeDDMMYY(date, time));
     char* fmt = g_MenuStrings.GetString(0x104b);
     SMissionV* m = MSTATE(sim)->m_mission;
+    if (StabOn()) {   // UI-12 (cut to 0x200 like the lines below)
+        char* pos_ = FormatPosition(m->m_x, m->m_z, true);
+        StabFmt(line, 0x200, fmt, "ss", StabSLen(m->m_name, pos_), m->m_name, pos_);
+    } else
     sprintf(line, fmt, MSTATE(sim)->m_mission->m_name, FormatPosition(m->m_x, m->m_z, true));
     strcat(text, "\n");
     strcat(text, line);
@@ -417,7 +429,7 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
     for (int k = 0; k < w->m_nSlots; k++)
         if (w->m_slots[k].m_torpedo)
             torpedoes++;
-    sprintf(line, g_MenuStrings.GetString(0x104c), torpedoes);
+    STAB_DO(StabFmt(line, 0x200, g_MenuStrings.GetString(0x104c), "d", 0, torpedoes)) STAB_ORIG(sprintf(line, g_MenuStrings.GetString(0x104c), torpedoes))   // UI-12 (each line cut to 0x200: text[0x1000] holds the seven)
     CP_RADIO_SURRENDER_LINE(line) strcat(text, "\n");
     strcat(text, line);
     int subs = 0;
@@ -435,23 +447,23 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
         }
     }
     if (subs) {
-        sprintf(line, g_MenuStrings.GetString(0x104d), subs);
+        STAB_DO(StabFmt(line, 0x200, g_MenuStrings.GetString(0x104d), "d", 0, subs)) STAB_ORIG(sprintf(line, g_MenuStrings.GetString(0x104d), subs))   // UI-12 (each line cut to 0x200: text[0x1000] holds the seven)
         strcat(text, "\n");
         strcat(text, line);
     }
     if (others) {
-        sprintf(line, g_MenuStrings.GetString(0x104e), others);
+        STAB_DO(StabFmt(line, 0x200, g_MenuStrings.GetString(0x104e), "d", 0, others)) STAB_ORIG(sprintf(line, g_MenuStrings.GetString(0x104e), others))   // UI-12 (each line cut to 0x200: text[0x1000] holds the seven)
         strcat(text, "\n");
         strcat(text, line);
     }
     if (warships) {
-        sprintf(line, g_MenuStrings.GetString(0x104f), warships);
+        STAB_DO(StabFmt(line, 0x200, g_MenuStrings.GetString(0x104f), "d", 0, warships)) STAB_ORIG(sprintf(line, g_MenuStrings.GetString(0x104f), warships))   // UI-12 (each line cut to 0x200: text[0x1000] holds the seven)
         strcat(text, "\n");
         strcat(text, line);
     }
     int tonnage = MSTATE(sim)->m_2808 + MSTATE(sim)->m_2804 + MSTATE(sim)->m_2800;
     if (tonnage) {
-        sprintf(line, g_MenuStrings.GetString(0x1050), tonnage);
+        STAB_DO(StabFmt(line, 0x200, g_MenuStrings.GetString(0x1050), "d", 0, tonnage)) STAB_ORIG(sprintf(line, g_MenuStrings.GetString(0x1050), tonnage))   // UI-12 (each line cut to 0x200: text[0x1000] holds the seven)
         strcat(text, "\n");
         strcat(text, line);
     }
@@ -478,9 +490,19 @@ void CRadioReports::OnUnitKilled(CGameSim* sim, CMission* mission, CDestroyedUni
     int type = unit->m_nType;
     if (type >= 300 && type <= 306) {
         char* fmt = g_MenuStrings.GetString(0x1055);
+        if (StabOn()) {   // UI-12
+            char* pos_ = FormatPosition(pos.m_dX, pos.m_dZ, true);
+            char* name_ = GetDisplayName(unit->m_pszClass, (EUnitType)unit->m_nType);
+            StabFmt(text, sizeof(text), fmt, "ss", StabSLen(pos_, name_), pos_, name_);
+        } else
         sprintf(text, fmt, FormatPosition(pos.m_dX, pos.m_dZ, true), GetDisplayName(unit->m_pszClass, (EUnitType)unit->m_nType));
     } else if (IsSeaUnitClass(type)) {
         char* fmt = g_MenuStrings.GetString(0x1054);
+        if (StabOn()) {   // UI-12
+            char* pos_ = FormatPosition(pos.m_dX, pos.m_dZ, true);
+            char* name_ = GetDisplayName(unit->m_pszClass, (EUnitType)unit->m_nType);
+            StabFmt(text, sizeof(text), fmt, "ssd", StabSLen(pos_, name_), pos_, name_, unit->m_nTonnage);
+        } else
         sprintf(text, fmt, FormatPosition(pos.m_dX, pos.m_dZ, true), GetDisplayName(unit->m_pszClass, (EUnitType)unit->m_nType),
                 unit->m_nTonnage);
     } else
@@ -513,13 +535,20 @@ void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* tex
         sprintf(header, "%s %s", FormatTime(time), g_MenuStrings.GetString(0x105e));
         if (!title)
             title = *(char**)(*(char**)((char*)sim->m_7ec + 0x88) + 0x58);
+        if (StabOn()) {   // UI-12: a checked format; the buffer holds three of the longest argument (the check's bound)
+            char* from_ = from ? from : SIMSTR(0x1061);
+            unsigned int sl_ = StabSLen(from_, title, text), n_ = 3 * sl_ + 0x400;
+            delete[] msg;
+            msg = new char[n_];
+            StabFmt(msg, n_, SIMSTR(0x1060), "sss", sl_, from_, title, text);
+        } else
         if (!from)
             sprintf(msg, SIMSTR(0x1060), SIMSTR(0x1061), title, text);
         else
             sprintf(msg, SIMSTR(0x1060), from, title, text);
         CLogText* entry = new CLogText(msg, header, 3, date, time, 0);
         logbook->AddEntry((CLogEntry*)entry);
-        sprintf(log, g_MenuStrings.GetString(0x105f));
+        STAB_DO(StabFmt(log, sizeof(log), g_MenuStrings.GetString(0x105f), "", 0)) STAB_ORIG(sprintf(log, g_MenuStrings.GetString(0x105f)))   // UI-12
         sim->m_career->PostLogMessage(log, 3, (CGameSimView*)sim, 1, false, 0);
         if (sound)
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, ((unsigned*)entry)[5], 0);
@@ -612,7 +641,7 @@ void CRadioReports::Report()
                 id = sea + 0x100e;
                 char* sSea = g_MenuStrings.GetString(id);
                 char* fmt = g_MenuStrings.GetString(0x1020);
-                sprintf(buf, fmt, sSea, sClouds, sWind, (int)temp, dir);
+                STAB_DO(StabFmt(buf, sizeof(buf), fmt, "sssdd", StabSLen(sSea, sClouds, sWind), sSea, sClouds, sWind, (int)temp, dir)) STAB_ORIG(sprintf(buf, fmt, sSea, sClouds, sWind, (int)temp, dir))   // UI-12
                 sim->m_career->PostLogMessage(buf, 1, (CGameSimView*)sim, -1, false, 0);
             }
         }
@@ -681,7 +710,7 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
     char* sSpeed = g_MenuStrings.GetString(speedId);
     char* sType = g_MenuStrings.GetString(typeId);
     char* sAspect = g_MenuStrings.GetString(aspectId);
-    sprintf(out, fmt, sType, (double)s_lastBearing, sSpeed, sAspect);
+    STAB_DO(StabFmt(out, 0x200, fmt, "sfss", StabSLen(sType, sSpeed, sAspect), sType, (double)s_lastBearing, sSpeed, sAspect)) STAB_ORIG(sprintf(out, fmt, sType, (double)s_lastBearing, sSpeed, sAspect))   // UI-12: out is PlayCrewSound's buf[0x200] (the only caller)
     return out;
 }
 
@@ -737,24 +766,24 @@ void CRadioReports::AddContact(sUnitContact* c)
         int cls = c->m_class;
         v[0] = -1; v[1] = -1; v[2] = -1; v[3] = -1; v[4] = -1; v[5] = -1; v[6] = -1;
         if (IsWarshipOrSubClass(cls)) {
-            sprintf(buf, CP_RADIO_SMOKE_FMT(SIMSTR(0x32a), 0x32a), bearing, SIMSTR(range));
+            STAB_DO(StabFmt(buf, sizeof(buf), CP_RADIO_SMOKE_FMT(SIMSTR(0x32a), 0x32a), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, CP_RADIO_SMOKE_FMT(SIMSTR(0x32a), 0x32a), bearing, SIMSTR(range)))   // UI-12
             v[0] = 1;
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
             sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, 0, true, v);
         } else if (IsLandRR(cls)) {
-            sprintf(buf, SIMSTR(0x32b), bearing, SIMSTR(range));
+            STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32b), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32b), bearing, SIMSTR(range)))   // UI-12
             v[0] = 0;
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
             sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, 0, true, v);
         } else if (IsMerchantClass(cls)) {
-            sprintf(buf, SIMSTR(0x32c), bearing, SIMSTR(range));
+            STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32c), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32c), bearing, SIMSTR(range)))   // UI-12
             sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, -1, false, 0);
         } else if (IsOrdnanceRR(cls)) {
-            sprintf(buf, SIMSTR(0x32d), bearing, SIMSTR(range));
+            STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32d), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32d), bearing, SIMSTR(range)))   // UI-12
             sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, -1, false, 0);
         }
         return;
@@ -765,14 +794,14 @@ void CRadioReports::AddContact(sUnitContact* c)
         int cls = c->m_class;
         v[0] = -1; v[1] = -1; v[2] = -1; v[3] = -1; v[4] = -1; v[5] = -1; v[6] = -1;
         if (IsWarshipOrSubClass(cls)) {            // the same report for both kinds, written per arm like the visual
-            sprintf(buf, SIMSTR(0x32e), bearing, SIMSTR(range));   // contact above (c2 merges the arms after colouring;
+            STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32e), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32e), bearing, SIMSTR(range)))   // UI-12; contact above (c2 merges the arms after colouring;
             v[0] = 0;                              // the second copy's uses of `range' put it ahead of `pos')
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
             sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, 0, true, v);
         } else if (IsLandRR(cls)) {
-            sprintf(buf, SIMSTR(0x32e), bearing, SIMSTR(range));
+            STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32e), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32e), bearing, SIMSTR(range)))   // UI-12
             v[0] = 0;
             v[1] = 0;
             v[2] = bearing;
@@ -784,7 +813,7 @@ void CRadioReports::AddContact(sUnitContact* c)
     if ((c->m_flags & 0x10) && !(c->m_104 & 0x10)) {
         if (c->m_11c == 0 || c->m_11c == 3)
             return;
-        sprintf(buf, SIMSTR(0x331));
+        STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x331), "", 0)) STAB_ORIG(sprintf(buf, SIMSTR(0x331)))   // UI-12
         sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
         return;
     }
@@ -806,6 +835,13 @@ void CRadioReports::AddContact(sUnitContact* c)
             aspect = 1;
         else if (IsSternAspect(pos, &c->m_heading, op, 120.0f))
             aspect = 2;
+        if (StabOn()) {   // UI-12
+            char* t_ = SIMSTR(type + 0x334);
+            char* s_ = SIMSTR(speed + 0x1090);
+            char* a_ = SIMSTR(aspect + 0x348);
+            char* r_ = SIMSTR(range);
+            StabFmt(buf, sizeof(buf), SIMSTR(0x32f), "sssds", StabSLen(t_, s_, a_, r_), t_, s_, a_, bearing, r_);
+        } else
         sprintf(buf, SIMSTR(0x32f), SIMSTR(type + 0x334), SIMSTR(speed + 0x1090), SIMSTR(aspect + 0x348),
                 bearing, SIMSTR(range));
         v[0] = 0;
@@ -856,15 +892,15 @@ void CRadioReports::AddContact(sUnitContact* c)
             }
         }
         char* where = FormatPosition(((CEarthCoords*)((char*)c + 0x38))->m_dX, ((CEarthCoords*)((char*)c + 0x38))->m_dZ, true);   // through c, not pos (sh3.exe 0x492681: [edi+0x48])
-        sprintf(buf, SIMSTR(0x330), side, kind, where, course, knots);
+        STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x330), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, SIMSTR(0x330), side, kind, where, course, knots))   // UI-12
         sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
-        sprintf(buf, SIMSTR(0x1063), side, kind, where, course, knots);
+        STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x1063), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, SIMSTR(0x1063), side, kind, where, course, knots))   // UI-12
 
         char header[0x100];
         char text[0x1000];
         GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
         sprintf(header, "%s %s", FormatTime(time), SIMSTR(0x1062));
-        sprintf(text, SIMSTR(0x1060), SIMSTR(0x1061), MSTATE(sim)->m_mission->m_name, buf);
+        STAB_DO(StabFmt(text, sizeof(text), SIMSTR(0x1060), "sss", StabSLen(SIMSTR(0x1061), MSTATE(sim)->m_mission->m_name, buf), SIMSTR(0x1061), MSTATE(sim)->m_mission->m_name, buf)) STAB_ORIG(sprintf(text, SIMSTR(0x1060), SIMSTR(0x1061), MSTATE(sim)->m_mission->m_name, buf))   // UI-12
         MSTATE(sim)->m_logRadio.AddEntry((CLogEntry*)new CLogText(text, header, 3, date, time, 0));
     }
 }
@@ -949,15 +985,20 @@ void CRadioReports::SendContactReport(CGameSim* sim)
     strcpy(text, FormatDateTimeDDMMYY(date, time));
     char* fmt = g_MenuStrings.GetString(0x1069);
     SMissionV* m = ((SMissionStateV*)sim->m_7ec)->m_mission;
+    if (StabOn()) {   // UI-12
+        char* pos_ = FormatPosition(m->m_x, m->m_z, true);
+        StabFmt(line, sizeof(line), fmt, "ss", StabSLen(m->m_name, pos_), m->m_name, pos_);
+    } else
     sprintf(line, fmt, ((SMissionStateV*)sim->m_7ec)->m_mission->m_name, FormatPosition(m->m_x, m->m_z, true));
     strcat(text, "\n");
     strcat(text, line);
     for (int i = 0; i < contacts.size(); i++) {
         sUnitContact* c = contacts[i];
         if (c->m_class >= 0 && c->m_class <= 13)
-            { fmt = g_MenuStrings.GetString(0x106b); sprintf(line, fmt, (int)c->m_speed, (int)c->m_heading); }
+            { fmt = g_MenuStrings.GetString(0x106b); STAB_DO(StabFmt(line, sizeof(line), fmt, "dd", 0, (int)c->m_speed, (int)c->m_heading)) STAB_ORIG(sprintf(line, fmt, (int)c->m_speed, (int)c->m_heading)) }   // UI-12
         else
-            { fmt = g_MenuStrings.GetString(0x106a); sprintf(line, fmt, CP_RADIO_CONVOY_SPEED((int)c->m_speed), CP_RADIO_CONVOY_COURSE((int)c->m_heading)); }
+            { fmt = g_MenuStrings.GetString(0x106a); STAB_DO(StabFmt(line, sizeof(line), fmt, "dd", 0, CP_RADIO_CONVOY_SPEED((int)c->m_speed), CP_RADIO_CONVOY_COURSE((int)c->m_heading))) STAB_ORIG(sprintf(line, fmt, CP_RADIO_CONVOY_SPEED((int)c->m_speed), CP_RADIO_CONVOY_COURSE((int)c->m_heading))) }   // UI-12
+
         STAB_DO(if (strlen(text) + strlen(line) + 2 > sizeof(text)) break) strcat(text, "\n");   // UI-29: text[0x2000]; the report keeps the lines that fit
         strcat(text, line);
     }

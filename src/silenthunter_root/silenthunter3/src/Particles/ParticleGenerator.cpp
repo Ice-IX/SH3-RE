@@ -230,6 +230,7 @@ ParticleGenerator::ParticleGenerator(sRuntimeInstance **list, sObject *owner) : 
     for (int i = 2; i >= 0; i--) m_WorldWind[i] = 0; // FITTED loop form (codegen-recipes item 40): places the vptr store after m_pOwner
     for (int j = 2; j >= 0; j--) m_Velocity[j] = 0;
     m_bHidden = false;
+    m_bStabRotBitmap = m_bStabRotObject = false;   // COL-88
 }
 
 // FUNCTION: PARTICLES 0x100081f0
@@ -248,6 +249,8 @@ ParticleGenerator::ParticleGenerator(ParticleGenerator &other) : ParticleGenerat
     for (i = 0; i < m_nObjectParticles; i++)
         m_pObjectParticles[i].m_pParticles = NULL;
     m_bInit = false;
+    m_bStabRotBitmap = other.m_bStabRotBitmap;     // COL-88: the copied descriptions keep their converted matrix
+    m_bStabRotObject = other.m_bStabRotObject;
     m_Velocity[0] = other.m_Velocity[0];
     m_Velocity[1] = other.m_Velocity[1];
     m_Velocity[2] = other.m_Velocity[2];
@@ -298,6 +301,7 @@ inline float Random(float a, float b);
 void ParticleGenerator::CreateParticles(ParticleDesc *descs, int n, float dt, ParticleUpdate update, int size, int descSize)
 {
     int k;
+    bool rotDone = size == sizeof(BitmapParticleData) ? m_bStabRotBitmap : m_bStabRotObject;   // COL-88: on entry
     for (k = 0; k < n; k++) {
         ParticleDesc *d = (ParticleDesc *)((char *)descs + k * descSize);
         float rate;
@@ -335,9 +339,14 @@ void ParticleGenerator::CreateParticles(ParticleDesc *descs, int n, float dt, Pa
                     b->m_YTiles = 1;
                 b->m_TileSize[0] = 1.0f / b->m_XTiles; b->m_TileSize[1] = 1.0f / b->m_YTiles;
             }
-            Normalize(d->m_SpinAxis, d->m_SpinAxis); d->m_bRotate = Dot(d->m_InitialRot[0], d->m_InitialRot[0]) > 3.0f; Transform3D t;
-            t.SetRotation(d->m_InitialRot[0][0] * 0.017453292f, d->m_InitialRot[0][1] * 0.017453292f, d->m_InitialRot[0][2] * 0.017453292f, (AxisMode)0);
-            memcpy(d->m_InitialRot, t.m, sizeof(t.m)); d->m_nMaxUsed = 0; d->m_nParticles = 0;
+            Normalize(d->m_SpinAxis, d->m_SpinAxis);
+            if (!(StabOn() && rotDone)) {     // COL-88: a clone's descriptions hold the matrix already (m_bRotate copied with them)
+                d->m_bRotate = Dot(d->m_InitialRot[0], d->m_InitialRot[0]) > 3.0f; Transform3D t;
+                t.SetRotation(d->m_InitialRot[0][0] * 0.017453292f, d->m_InitialRot[0][1] * 0.017453292f, d->m_InitialRot[0][2] * 0.017453292f, (AxisMode)0);
+                memcpy(d->m_InitialRot, t.m, sizeof(t.m));
+                (size == sizeof(BitmapParticleData) ? m_bStabRotBitmap : m_bStabRotObject) = true;
+            }
+            d->m_nMaxUsed = 0; d->m_nParticles = 0;
         }
         if (!m_bStopped && !m_bHidden)
             rate = OverLife(m_fAge, d->m_Creation) * m_DensityScale * d->m_Creation.Value;

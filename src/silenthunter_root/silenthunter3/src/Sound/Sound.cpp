@@ -1,9 +1,5 @@
 // Sound.cpp - the DirectSound layer of Sound.act (__FILE__ .\Sound.cpp; EngAlloc lines 185 and those of CSSource must stay: the //@L markers, re/tools/snd3_pad.py): the device (DirectSound8, primary buffer), the listener (CSListener) and the low-level sound CSSource ("CSSource" in its messages), with the EAX property sets.  The file readers it uses are SoundFile.cpp's. Names other than CSSource are not attested (FITTED).  Many members are STUBs: their bodies follow the original's control flow only roughly (re/docs/sound.md, "Fourth pass").
-#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build an #include shifts the codegen)
 #include "../Stability/Stability.h"
-#else
-#define STAB_DO(stmt)
-#endif
 #include <windows.h>
 #include <mmsystem.h>
 #include <initguid.h>

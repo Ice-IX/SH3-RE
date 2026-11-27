@@ -1,11 +1,5 @@
 // CrewAI.cpp -- the player sub's weapon stations (CWeaponStations) and the crew AI: crew tasks, gun crews, attack / alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b, .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name FITTED (no __FILE__ string). Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4. The start of this object inside 0x4c0090-0x4c125f is not fixed by data: CWeaponStations and the angle helpers (0x4c03f0-0x4c125f, no own .rdata) are kept here by caller grouping (the crew tasks call AngleDifference / MaxOf); FITTED.  The declarations below are MisFight.cpp's (shared).
-#ifdef STAB_ENABLED                     // stage-2 fixes (Stability.h); the reference build defines the macros itself: an include takes a $L number
 #include "../Stability/Stability.h"
-#else
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 
 
 

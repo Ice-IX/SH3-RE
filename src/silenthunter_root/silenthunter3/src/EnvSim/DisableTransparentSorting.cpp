@@ -3,8 +3,17 @@
 // 0x10014450, atexit 0x100147d0); its ??_G is folded (ICF) with another TU's at 0x10004bb0 and
 // its GetClassID with DisableTransparentSorting::GetClassID.
 #include "DisableTransparentSorting.h"
+#include "../Stability/Stability.h"
 
 DisableTransparentSortingClass g_DisableTransparentSortingClass;
+
+// GC-12: the first Action patches the (shared) materials again, as for a new instance.
+DisableTransparentSorting::DisableTransparentSorting(DisableTransparentSorting &o) : sRenderController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    m_bDone = false;
+}
 
 // FUNCTION: ENVSIM 0x100022d0
 unsigned int DisableTransparentSorting::GetClassID() { return DISABLETRANSPARENTSORTING_CLASSID; }

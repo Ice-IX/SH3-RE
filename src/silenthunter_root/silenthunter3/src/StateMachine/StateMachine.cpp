@@ -23,6 +23,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "../Stability/Stability.h"
+#include <windows.h>    // MIS-56: DllMain (Stability.h includes it only with STAB_ENABLED)
 // In-memory input stream used to load state machine classes (vtable 0x1000d100).
 // Read copies at most the bytes left; ReadString reads a NUL-terminated string of at most
 // `max` characters and returns the number of bytes consumed (including the NUL).
@@ -613,9 +614,23 @@ void UpdateInfoFlags()
     s_dwInfoFlags &= ~1;
 }
 
+} // namespace SME
+// MIS-56: the DLL had no DllMain of its own (the CRT's default stub).  The CRT calls this one on
+// DLL_PROCESS_DETACH before it runs the static destructors (s_cleanup), so the flag is set in time.
+// lpReserved != NULL: process exit (ExitProcess), as opposed to a FreeLibrary.
+static bool s_bProcessExit;
+extern "C" BOOL WINAPI DllMain(HINSTANCE hModule, DWORD reason, LPVOID reserved)
+{
+    if (reason == DLL_PROCESS_DETACH && reserved)
+        s_bProcessExit = true;
+    return TRUE;
+}
+namespace SME {
+
 // FUNCTION: STATEMACHINE 0x10001eb0
 CActionsCleanup::~CActionsCleanup()
 {
+    STAB_RET(s_bProcessExit)     // MIS-56: at process exit the actions still registered belong to plugins detached before this DLL (RegisterManual actions of leaked controllers: their DeleteMe may use the plugin's torn-down statics); the process frees the memory anyway
     ActionList::iterator it;
     for (it = s_condActions_0.begin(); it != s_condActions_0.end(); ++it)
         if (it->first)

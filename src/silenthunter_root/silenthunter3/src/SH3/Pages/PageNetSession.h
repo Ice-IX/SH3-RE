@@ -81,4 +81,5 @@ public:
     char m_info[0x800];         // +0x340  session settings text (0x52000004)
     bool m_open;                // +0xb40  the page is in the room (cleared when the game starts)
     char m_gameType;            // +0xb41  (despite the name) the local player's side, 0..2
+    bool m_startFailed;         // +0xb42  stage 2 (GB-07): StartGame failed for the current start; not retried
 };

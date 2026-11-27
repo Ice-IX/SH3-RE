@@ -27,13 +27,19 @@ public:
     virtual bool Unregister(IExplosive *l) = 0;
 };
 
+// COL-12: the registries that are alive (ColisionableObject.cpp), so that a listener can unregister in its
+// destructor only from a registry that still exists.  Tracked only with the fixes on.
+void ColTrackHitListeners(void *reg, bool alive);
+bool ColHitListenersAlive(void *reg);
+
 // vftable 0x10019ee4
 class CHitListeners : public IHitListeners
 {
 public:
     std::vector<IExplosive *> m_List;   // +0x04
 
-    CHitListeners() { m_List.reserve(10); }
+    CHitListeners() { m_List.reserve(10); ColTrackHitListeners(this, true); }    // COL-12
+    virtual ~CHitListeners() { ColTrackHitListeners(this, false); }               // COL-12
     // In-class virtuals (Unregister 0x10004620, Register 0x100046d0): their IL comes with the vftable,
     // after the TU's template instances, and the vector members they first use (erase, push_back,
     // insert, _Insert_n) are compiled after them, inlined from IL as in the original.

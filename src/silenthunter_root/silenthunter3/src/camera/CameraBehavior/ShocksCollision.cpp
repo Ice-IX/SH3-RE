@@ -3,6 +3,7 @@
 #include <float.h>
 #include "ShocksCollision.h"
 #include "../../Utils/utlObject.h"
+#include "../../Stability/Stability.h"
 
 // The collision manager's interface (the answer to Message(COLLISIONMGR_INTERFACE)); FITTED. 
 struct ICollisionMgr
@@ -53,6 +54,14 @@ CShocksCollision::CShocksCollision(sRuntimeInstance **list, sObject *owner) : CE
 // FUNCTION: CAMERABEHAVIOR 0x10009a50
 CShocksCollision::~CShocksCollision()
 {
+    if (StabOn()) {     // GD-09: unregister from the manager registered with, only while it lives (no re-find through m_pOwner)
+        if (m_pMgr && m_MgrRef.Get()) {
+            ICollisionMgr *mgr = CollisionMgr(m_pMgr);
+            if (mgr)
+                mgr->Unregister(this);
+        }
+        return;
+    }
     m_pMgr = m_pOwner ? m_pOwner->subObjects->FindByID(0, COLLISIONMGR_CLASSID, 0) : 0;
     if (m_pMgr) {
         ICollisionMgr *mgr = CollisionMgr(m_pMgr);
@@ -81,9 +90,11 @@ void CShocksCollision::Action(float dt)
         m_pMgr = m_pOwner->subObjects->FindByID(0, COLLISIONMGR_CLASSID, 0);
         if (m_pMgr) {
             ICollisionMgr *mgr = CollisionMgr(m_pMgr);
-            if (mgr)
+            if (mgr) {
                 mgr->Register(this);
-            else
+                if (StabOn() && m_pMgr->IsKindOf(5))     // GD-09: follow the manager's lifetime (sRefTarget: a controller)
+                    m_MgrRef.Assign((sRefTarget *)m_pMgr, 0, 0, 0);
+            } else
                 m_pMgr = 0;
         }
         sController *mech = FindController(MECHCONTROLLER_CLASSID, obj, false);
@@ -121,12 +132,12 @@ int CShocksCollision::Message(int msg, unsigned int, unsigned int)
     switch (msg) {
     case 0xCE48E005:
         Reset();
-        if (m_pMgr)
+        if (m_pMgr && STAB_SEL(m_MgrRef.Get() != 0, true))     // GD-09: not through a deleted manager
             CollisionMgr(m_pMgr)->Register(this);
         break;
     case 0xCE48E004:
         Stop();
-        if (m_pMgr)
+        if (m_pMgr && STAB_SEL(m_MgrRef.Get() != 0, true))     // GD-09: not through a deleted manager
             CollisionMgr(m_pMgr)->Unregister(this);
         break;
     }
@@ -194,6 +205,7 @@ CMechShocksPendulum::CMechShocksPendulum(sRuntimeInstance **list, sObject *owner
     m_fCoef = 0.5f;
     float *v = m_vLocal;
     v[0] = v[1] = v[2] = 0;
+    m_pReg = 0;     // GD-09
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10009860
@@ -201,6 +213,7 @@ CMechShocksPendulum::CMechShocksPendulum(CMechShocksPendulum &other) : CMechPend
 {
     m_fCoef = other.m_fCoef;
     m_vLocal[0] = m_vLocal[1] = m_vLocal[2] = 0;
+    m_pReg = 0;     // GD-09 (the copy has registered nowhere)
 }
 
 // The collision events (OnCollision/OnExplosion) come from the boat's collision manager, a
@@ -283,9 +296,37 @@ sRuntimeInstance *FindCollisionMgr(sObject *obj, int depth)
     return utl::FullHSweep::Sweep(obj, &f, 0, depth);
 }
 
+// GD-09 (new): FindCollisionMgr that also returns the instance that answered (the registry's owner).
+struct sFindInterfaceOwner : public sVirtual
+{
+    unsigned int      m_nID;
+    sRuntimeInstance *m_pFound;
+    sFindInterfaceOwner(unsigned int id) { m_nID = id; m_pFound = 0; }
+    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    {
+        int r = p1 ? ((sVirtual *)p1)->Message(m_nID, 0, 0) : 0;
+        if (r)
+            m_pFound = (sRuntimeInstance *)p1;
+        return r;
+    }
+};
+static ICollisionMgr *FindCollisionMgrOwner(sObject *obj, int depth, sRuntimeInstance **owner)
+{
+    sFindInterfaceOwner f(COLLISIONMGR_INTERFACE);
+    ICollisionMgr *mgr = (ICollisionMgr *)utl::FullHSweep::Sweep(obj, &f, 0, depth);
+    *owner = mgr ? f.m_pFound : 0;
+    return mgr;
+}
+
 // FUNCTION: CAMERABEHAVIOR 0x1000a220
 CMechShocksPendulum::~CMechShocksPendulum()
 {
+    if (StabOn() && m_pReg) {   // GD-09: registered through the tracked path: unregister from that registry while its owner lives
+        if (m_RegRef.Get())
+            ((ICollisionMgr *)m_pReg)->Unregister(this);
+        return;
+    }
+    // (with the fixes on, m_pMech here is 0 once the mechanical controller is gone: m_MechRef, GD-09)
     if (m_pMech && m_pOwner && FLD(sObject *, m_pOwner, 0x7F8) && m_pMech->target) {
         ICollisionMgr *mgr = (ICollisionMgr *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
         if (mgr)
@@ -302,7 +343,17 @@ void CMechShocksPendulum::Action(float dt)
             return;
         m_pMech = utl::FindCtl(FLD(sObject *, m_pOwner, 0x7F8), MECHCONTROLLER_CLASSID, false);
         if (m_pMech) {
-            ICollisionMgr *mgr = (ICollisionMgr *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
+            ICollisionMgr *mgr;
+            if (StabOn()) {     // GD-09: follow the mechanical controller and the registry's owner
+                m_MechRef.Assign(m_pMech, 0, this, MECHSHOCKS_MECH_GONE);
+                sRuntimeInstance *owner;
+                mgr = FindCollisionMgrOwner((sObject *)m_pMech->target, 0x19, &owner);
+                if (mgr && owner && owner->IsKindOf(5)) {
+                    m_RegRef.Assign((sRefTarget *)owner, 0, 0, 0);
+                    m_pReg = mgr;
+                }
+            } else
+                mgr = (ICollisionMgr *)FindCollisionMgr((sObject *)m_pMech->target, 0x19);
             if (mgr)
                 mgr->Register(this);
         }

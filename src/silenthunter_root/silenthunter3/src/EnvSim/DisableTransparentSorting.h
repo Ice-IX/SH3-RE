@@ -14,7 +14,9 @@ public:
     bool m_bDone;                   // +0x40  the materials were patched (first Action)
 
     DisableTransparentSorting(sRuntimeInstance **list) : sRenderController(list) { m_bDone = false; }
-    DisableTransparentSorting(DisableTransparentSorting &other) : sRenderController(other) {}
+    // GC-12: the copy constructor is out of line (DisableTransparentSorting.cpp): with the fixes on it copies the properties and
+    // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
+    DisableTransparentSorting(DisableTransparentSorting &other);
     virtual ~DisableTransparentSorting() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);

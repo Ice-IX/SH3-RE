@@ -7,11 +7,7 @@
 #define OP_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define OP_F(p) (*(float *)&(p))
 #define CAMF(cam, ofs) FLD(float, cam, ofs)
-#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build any #include shifts this TU's codegen)
 #include "../../Stability/Stability.h"
-#else
-#define STAB_SEL(fixed, orig) orig
-#endif
 // Optical: the zoom of an optical camera (periscope, binoculars, UZO...).  While its camera is active the scene camera's field of view is the saved one divided by the zoom factor, and its
 // near clip distance is zoom * near / 2 (so that the magnified view does not clip close to the lens); deactivation restores the saved values.  Zoom is limited to [MinZoom, MaxZoom]; the
 // optional "ZoomLevels" list gives fixed steps (the first level is used at start).  The camera manager reads the current zoom factor with 0xCE48E01E every frame and stores it

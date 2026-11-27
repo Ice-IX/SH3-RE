@@ -20,11 +20,7 @@ public:
     }
     SdPlaylistClass();
 };
-#ifdef STAB_ENABLED     // (before the #line below: these lines do not move a __LINE__; the include only in the fixed build, in the reference build an #include shifts the codegen)
 #include "../Stability/Stability.h"
-#else
-#define STAB_SEL(fixed, orig)   orig
-#endif
 // FUNCTION: SOUND 0x100033d0
 SdPlaylistClass::SdPlaylistClass()
 {

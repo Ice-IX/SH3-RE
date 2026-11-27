@@ -308,7 +308,7 @@ void CPageUboat::LoadState()
         m_678[i].Clear();
         m_be4[i].Clear();
     }
-    for (i = 0; i < 7; i++)
+    for (i = 0; i < 8; i++)   // SH3B-35: m_bac[7] is its own list now (sh3.exe cleared it as m_be4[0] above)
         m_bac[i].Clear();
     for (i = 0; i < 7; i++) {
         if (m_slots[i]->m_current != 3)
@@ -1936,6 +1936,7 @@ void CPageUboat::FillEquipLists()
     added[6] = false;
     added[7] = false;
     for (int g = 0; g < 8; g++) {
+        STAB_DO(if (g == 7) break)   // SH3B-35: m_equipCfg has 7 [EQUIP%d] groups; the g = 7 pass read past the table (the snorkel line comes from group 0's 0x4ee item)
         for (int j = 0; j < GIU()->m_equipCfg[g].m_nb; j++) {
             if ((GIU()->m_equipCfg[g].m_year[j] * 100 + GIU()->m_equipCfg[g].m_month[j]) * 100 + 1 <= date) {
                 for (int k = 0; k < GIU()->m_equipCfg[g].m_nbSub[j]; k++) {

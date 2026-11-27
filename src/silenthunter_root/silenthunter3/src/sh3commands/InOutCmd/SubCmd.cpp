@@ -144,16 +144,8 @@ void SubCmd::Stop()
 #define CP_SUBCMD_SET_PISTOL(tdc, v)            tdc->SetTorpedoFlag(v)
 #define CP_SUBCMD_SPEED_ORDER(call)             call
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../../Stability/Stability.h"
 #include "../StabFmt.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 141
 // FUNCTION: SH3 0x00510a90
 int SubCmd::AimGun(Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget)

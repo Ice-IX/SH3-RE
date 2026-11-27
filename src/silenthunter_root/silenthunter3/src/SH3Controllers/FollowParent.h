@@ -18,6 +18,7 @@ public:
     int   m_nRotMask;               // +0x94  axes not following the parent's rotation
     int   m_nTransMask;             // +0x98  axes not following the parent's translation
     bool  m_bInit;                  // +0x9C
+    float m_fRad[3];                // COL-88: Default's rotation in radians (the original converts m_fDefault[3..5] in place)
 
     FollowParent(sRuntimeInstance **list, sObject *obj);
     FollowParent(FollowParent &other);

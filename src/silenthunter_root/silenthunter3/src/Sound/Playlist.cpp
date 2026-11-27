@@ -40,12 +40,7 @@ CPlaylistClass::CPlaylistClass(const char *)
         new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0))))))))))))); //@L40
 }
 CPlaylistClass g_PlaylistClass("Playlist");
-#ifdef STAB_ENABLED     // (lines 43-47 come before the #line 133 below and move no __LINE__; the include only in the fixed build, in the reference build an #include shifts the codegen)
 #include "../Stability/Stability.h"
-#else
-#define STAB_RETV(cond, v)
-#define STAB_SEL(fixed, orig)   orig
-#endif
 // A random value in [lo, hi)
 // FUNCTION: SOUND 0x10001a90
 float RandRange(float lo, float hi)

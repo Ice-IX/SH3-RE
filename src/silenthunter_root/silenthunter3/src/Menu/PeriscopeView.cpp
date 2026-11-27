@@ -27,15 +27,7 @@
 #define MOD_VIEW_ENTER_LAYOUT(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 20
 // Mission (MisEvTrigObj.h): the torpedo data computer (this TU's view; PagesF_ext.h has a
 // smaller one, so this TU does not include it).

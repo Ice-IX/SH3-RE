@@ -33,4 +33,8 @@ public:
     bool m_escape;              // +0x124  Escape is down
     MenuItem* m_prevFocus;      // +0x128
     int m_12c;                  // +0x12c
+    // SH3B-41 (not in sh3.exe): the labels of the box being shown, to show it again after a nested box
+    char** m_stabLabels;        // +0x130
+private:
+    void Layout(int numButtons, char* title, char* text, char** labels);   // Run's first part (SH3B-41)
 };

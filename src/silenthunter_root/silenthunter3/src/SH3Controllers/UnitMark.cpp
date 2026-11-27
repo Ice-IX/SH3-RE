@@ -2,6 +2,7 @@
 // must stay).  CUnitMark's runtime class is the exported TRuntime<CUnitMark, ...>::rtClass.
 #include "UnitMark.h"
 #include <stdlib.h>
+#include "../Stability/Stability.h"
 
 // FUNCTION: SH3CONTROLLERS 0x100116b0
 template <> UnitMarkBase::RuntimeClass::RuntimeClass()
@@ -61,9 +62,15 @@ void CUnitMark::Action(float dt)
     if (!m_bFlag) {
         sTexture *t = LoadTgaTexture(m_TgaFile, 0x28, 9, 0);
         m_pMaterial = t ? new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, t, 0) : 0; //@L63
+        if (StabOn()) {     // COL-88: convert into m_f*W, the properties stay as loaded
+            m_fDepthW = m_fDepth * 0.1f;
+            m_fXDimW = m_fXDim * 0.05f;
+            m_fYDimW = m_fYDim * 0.05f;
+        } else {
         m_fDepth *= 0.1f;
         m_fXDim *= 0.05f;
         m_fYDim *= 0.05f;
+        }
         m_pOwner = m_pOwner && m_pOwner->IsKindOf(SEA_CLASSID) ? m_pOwner : 0;
         m_bFlag = true;
     }
@@ -83,6 +90,7 @@ CUnitMark::CUnitMark(sRuntimeInstance **list, sObject *owner) : UnitMarkBase(lis
     m_fDepth = 0;
     m_pMaterial = 0;
     m_b160 = true;
+    m_fDepthW = m_fXDimW = m_fYDimW = 0;    // COL-88
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10011a00
@@ -95,6 +103,7 @@ CUnitMark::CUnitMark(CUnitMark &other) : UnitMarkBase(other)
     m_fWaterY = other.m_fWaterY;
     m_b160 = other.m_b160;
     m_pMaterial = 0;
+    m_fDepthW = m_fXDimW = m_fYDimW = 0;    // COL-88: converted again by the clone's first Action
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10011a90
@@ -103,6 +112,8 @@ bool CUnitMark::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
     sObject *obj;
     if (!m_b160 || !m_pMaterial || !(obj = (sObject *)target) || !m_pOwner)
         return true;
+    const float depth = STAB_SEL(m_fDepthW, m_fDepth), xdim = STAB_SEL(m_fXDimW, m_fXDim),
+                ydim = STAB_SEL(m_fYDimW, m_fYDim);     // COL-88
     float h = __max(m_fWaterY, ((WaveField *)((char *)m_pOwner + SEA_WAVES_OFFSET))->GetHeight(obj->world.t[0], obj->world.t[2]));
     m_fWaterY = h;
     float dx = obj->world.t[0] - cam->world.t[0];
@@ -112,11 +123,11 @@ bool CUnitMark::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
     float dist;
     *(unsigned int *)&dist = (*(unsigned int *)&d2 >> 1) + 0x1FBC4B00;
     float top = ((sObject *)target)->geometry->bboxMin[1] + obj->world.t[1];
-    if (m_fDepth + 0.1f < top)
+    if (depth + 0.1f < top)
         return true;
     if (!(dist > 1.5f))
         return true;
-    float a = top > m_fDepth ? 1.0f - (top - m_fDepth) * 10.0f : 1.0f;
+    float a = top > depth ? 1.0f - (top - depth) * 10.0f : 1.0f;
     a *= h + 0.1f > cam->world.t[1] ? 0.0f : h + 0.2f > cam->world.t[1] ? (cam->world.t[1] - h) * 5.0f : 1.0f;
     if (a < 0.01f)
         return true;
@@ -125,16 +136,16 @@ bool CUnitMark::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
     float y = m_fWaterY - obj->world.t[1];
     sPoint *list[4];
     sPoint p[4];
-    p[0].x = -m_fXDim; p[0].y = y; p[0].z = m_fYDim;
+    p[0].x = -xdim; p[0].y = y; p[0].z = ydim;
     p[0].r = 1.0f; p[0].g = 1.0f; p[0].b = 1.0f; p[0].a = a;
     p[0].u = 0; p[0].v = 0; memset(&p[0].su, 0, 24);
-    p[1].x = -m_fXDim; p[1].y = y; p[1].z = -m_fYDim;
+    p[1].x = -xdim; p[1].y = y; p[1].z = -ydim;
     p[1].r = 1.0f; p[1].g = 1.0f; p[1].b = 1.0f; p[1].a = a;
     p[1].u = 0; p[1].v = 1.0f; memset(&p[1].su, 0, 24);
-    p[2].x = m_fXDim; p[2].y = y; p[2].z = -m_fYDim;
+    p[2].x = xdim; p[2].y = y; p[2].z = -ydim;
     p[2].r = 1.0f; p[2].g = 1.0f; p[2].b = 1.0f; p[2].a = a;
     p[2].u = 1.0f; p[2].v = 1.0f; memset(&p[2].su, 0, 24);
-    p[3].x = m_fXDim; p[3].y = y; p[3].z = m_fYDim;
+    p[3].x = xdim; p[3].y = y; p[3].z = ydim;
     p[3].r = 1.0f; p[3].g = 1.0f; p[3].b = 1.0f; p[3].a = a;
     p[3].u = 1.0f; p[3].v = 0; memset(&p[3].su, 0, 24);
     list[0] = &p[0]; list[1] = &p[1]; list[2] = &p[2]; list[3] = &p[3];

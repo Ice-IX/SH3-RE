@@ -19,7 +19,9 @@ public:
     float        m_fReflection;     // +0x54  0..1 (SEnvMgr: the halo reflection fade)
 
     __forceinline Sun(sRuntimeInstance **list) : sRenderController(list) { m_dwColor = 0xFFFFFFFF; m_dwHaloColor = 0xFFFFFFFF; m_bInit = false; m_f48 = 1.0f; m_pHalo = 0; m_fReflection = 0; }   // FITTED: __forceinline
-    Sun(Sun &other) : sRenderController(other) {}
+    // GC-12: the copy constructor is out of line (Sun.cpp): with the fixes on it copies the properties and
+    // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
+    Sun(Sun &other);
     //
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Sun(*this); }
     virtual ~Sun() {}

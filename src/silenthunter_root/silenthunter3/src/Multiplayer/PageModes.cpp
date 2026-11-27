@@ -513,14 +513,27 @@ bool CPageModeC::Load(int arg)
     w->SetTime(t);
     MsgNet::SIDNet id;
     for (id.machine = 0; id.machine < idm->GetNumWorlds(); id.machine++) {
+        // MP-13 (a diagnostic): the messages this world's InstantSaves post (queue growth) and the ones the
+        // Update below writes to the .isf; more written than posted = other traffic in the .isf (missing from save.tmp)
+        IMessengerStats *ms = (IMessengerStats *)msg;
+        unsigned int q0 = StabOn() ? (unsigned int)ms->vf14(0) : 0;
         for (id.id = idm->GetNextID(0xffff, id.machine); !id.IsNil(); id.id = idm->GetNextID(id.id, id.machine)) {
             MsgNet::IBaseObject *o = idm->FindObject(id);
             MsgNet::ISaveLoad *sl;
             if (o && (sl = (MsgNet::ISaveLoad *)o->GetInterface(0xdc4d7b64, 0)) != 0)
                 sl->InstantSave(msg, p->m_pPath, p->m_pFile);
         }
+        unsigned int q1 = StabOn() ? (unsigned int)ms->vf14(0) : 0;
+        unsigned int s0 = StabOn() ? ms->GetSendStats(true).count : 0;
         msg->vf05();
+        if (StabOn()) {
+            unsigned int posted = q1 > q0 ? q1 - q0 : 0, sent = ms->GetSendStats(true).count - s0;
+            if (sent > posted)
+                StabMpLog("MP-13: save, world %d: %u messages written to the .isf, %u posted by InstantSave",
+                          (int)id.machine, sent, posted);
+        }
     }
+    STAB_DO(StabMpPoll())               // MP-20: messages dropped since the last check (this save's included)
     ok = w->Open(cur, 0, true);         // closes the .isf(.tmp) writer and reopens the running log
     if (tmpSet && !StabCommitSaveSet(p->m_pPath, p->m_pFile))   // MP-04: then the complete set replaces the old one
         ok = false;

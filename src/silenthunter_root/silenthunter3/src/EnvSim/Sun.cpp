@@ -4,8 +4,23 @@
 // AfterRender's static flare material (0x10020368, guard 0x10020410, atexit 0x10014980) makes
 // cl emit the render functions after the in-class members.
 #include "Sun.h"
+#include "../Stability/Stability.h"
 
 SunClass g_SunClass;
+
+// GC-12: a copy of the colours and the reflection fade; the first Action sets up the (shared) materials again
+// and finds the copy's own halo child, as for a new instance.
+Sun::Sun(Sun &o) : sRenderController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    m_dwColor = o.m_dwColor;
+    m_dwHaloColor = o.m_dwHaloColor;
+    m_f48 = o.m_f48;
+    m_bInit = false;
+    m_pHalo = 0;
+    m_fReflection = o.m_fReflection;
+}
 
 // FUNCTION: ENVSIM 0x10011f50
 unsigned int Sun::GetClassID() { return SUN_CLASSID; }

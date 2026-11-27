@@ -133,16 +133,5 @@ inline void RelativeTransform(Transform3D &out, Transform3D &world, Transform3D 
 }
 
 
-// Stage-2 fixes (Stability/Stability.h): included only in the fixed build.  Even an empty #include changes the
-// LTCG (/GL) intermediate code of the TU, which the byte-level relink is sensitive to (test_relink_kernel symdiff);
-// the reference build gets the no-op macros here instead.
-#ifdef STAB_ENABLED
-#include "../Stability/Stability.h"
-#elif !defined(STAB_RET)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
+#include "../Stability/Stability.h"     // the stage-2 fixes
 #endif // KERNEL_KERNELIMPL_H

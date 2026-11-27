@@ -622,7 +622,7 @@ short CGameClient::Connect(char *name, const char *addr, unsigned short port, ch
     CGSAddress a;
     if (!a.Lookup(addr, port))
         return GSERR_ADDRESS;
-    if (!m_Tcp.Connect(&a))
+    if (!STAB_SEL(m_Tcp.ConnectTimed(&a, 12), m_Tcp.Connect(&a)))    // MP-206: the join waits at most 12 s for an unreachable host (21 s: the system timeout)
         return GSERR_CONNECT;
     if (!m_Tcp.SetOption(1, 0))
         return GSERR_SOCKET;

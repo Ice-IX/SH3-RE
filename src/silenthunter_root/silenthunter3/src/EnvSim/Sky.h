@@ -19,7 +19,9 @@ class Sky : public sRenderController
 public:
     Sky(sRuntimeInstance **list, sRuntimeInstance *owner);
     //
-    Sky(Sky &other) : sRenderController(other) {}
+    // GC-12: the copy constructor is out of line (Sky.cpp): with the fixes on it copies the properties and
+    // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
+    Sky(Sky &other);
     virtual __forceinline ~Sky() { if (m_pTexture) m_pTexture->DeleteMe(); if (m_pReflTexture) m_pReflTexture->DeleteMe(); }   // FITTED: __forceinline
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Sky(*this); }
     virtual unsigned int GetClassID();

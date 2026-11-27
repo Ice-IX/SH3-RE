@@ -9546,8 +9546,15 @@ void CPageBarracks::ResetCrewState()
             for (t = 0; t < 5; t++) {
                 if (MoveToCategory(cats[t], i, false))
                     break;
-                if (t == 4)
+                if (t == 4) {
+                    // SH3A-50: before the man is deleted, the posts RebalanceAll also sends men to (1, 2, 8 on boats that
+                    // show it, 0); the message and the deletion only when none has room.  Everyone placed: unchanged.
+                    if (StabOn() && (MoveToCategory(1, i, false) || MoveToCategory(2, i, false)
+                                     || (g_CampaignMode != 0 && g_CampaignMode != 3 && MoveToCategory(8, i, false))
+                                     || MoveToCategory(0, i, false)))
+                        break;
                     g_pExitPrompt_r3->ShowOK(0, MenuStr(0x196));
+                }
             }
             crew[i].id = -1;
         }
@@ -10404,8 +10411,15 @@ void CPageBarracks::SetCampaignMode(int mode)
         }
         return;
     }
-    for (i = PB_AT(int, 0x2100); i < g_CrewQuota[mode].cat[11].count + PB_AT(int, 0x2100); i++)
+    for (i = PB_AT(int, 0x2100); i < g_CrewQuota[mode].cat[11].count + PB_AT(int, 0x2100); i++) {
+        // SH3A-50: a damage control man PlaceSpecialists could not place (quarters 6 / 7, category 1, posts 0 / 3 / 4 / 5
+        // full) was deleted here; first the posts it does not try (2, and 8 on boats that show it, RebalanceAll's
+        // order).  Empty records (everyone placed): unchanged.
+        if (StabOn() && crew[i + 13].id != -1 && crew[i + 13].kind != 2)   // (not the lost)
+            if (!MoveToOfficer(2, i + 13) && (g_CampaignMode == 0 || g_CampaignMode == 3 || !MoveToOfficer(8, i + 13)))
+                WriteMessage("SH3A-50: no room for a damage control man in port; he is removed as before\n");
         crew[i + 13].id = -1;
+    }
     m_20ac[11]->m_state = 0;
     m_2628[11]->m_state = 0;
     m_1300[11]->m_state = 0;

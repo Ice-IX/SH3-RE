@@ -1,10 +1,6 @@
 // SdMenu.cpp - "MenuSound": the interface sounds (menu music, clicks, periscope, TDC) of SH3Sound.act (file name not attested: no __FILE__ of its own; between SdDetect.obj and SdMusic.obj by the code, .data and .bss order).  The game plays them with Message(1000, index, play), finds an index by name with Message(0xB24B5D19, name) and mutes the music with Message(0xF2024D29, on).
 #include "SdCommon.h"
-#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build an #include shifts the codegen)
 #include "../Stability/Stability.h"
-#else
-#define STAB_DO(stmt)
-#endif
 // The sound identifiers by index (the index is what the game passes; "" = unused slot)
 char g_aszMenuSounds[35][64] = {
     "Menu.Music.Track1", "", "Menu.Click", "Menu.Periscope.RotClickUp", "Menu.Periscope.RotClickDn",

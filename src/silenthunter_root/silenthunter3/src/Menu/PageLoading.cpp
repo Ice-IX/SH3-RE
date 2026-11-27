@@ -30,15 +30,7 @@
 #define MOD_LOAD_W(v)                       v
 #define MOD_LOAD_H(v)                       v
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 20
 #define LOAD_PROGRESS_MSG 0x194e
 static const float s_barColor[4] = { 187.0f / 255.0f, 27.0f / 255.0f, 57.0f / 255.0f, 1.0f };   // rdataA: the object's plain .rdata 0x526510 (nothing reads it: UpdateBar's three uses fold to immediates, the alpha is m_alpha)

@@ -9,15 +9,7 @@
 #define MOD_RT_ASPECT(a)                    a
 #define MOD_SCENE_END(cam)
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (docs/stability/STABILITY_FIXES.md)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)                     stmt;
-#define STAB_SEL(fixed, orig)               orig
-#endif
 #line 5
 static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass the pointer stores; zero-initialised: behind g_ctlType 0x5661b0, the object's only uninitialised global, and in front of the block at the end of the file)
 // (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer now, as g_triangleObject and g_bObjectFlag2: static as before (Answer's h[8] load for `|= 8' passes its store, 0x4da5be; fableS4), and at its address: behind DrawMuseum's statics, not in front of g_ctlType; fableL4, Answer's code unchanged)

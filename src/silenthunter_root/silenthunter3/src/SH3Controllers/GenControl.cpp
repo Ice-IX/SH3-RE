@@ -289,6 +289,57 @@ void GenSpeedControl::Action(float dt)
     sRuntimeInstance *c;
     unsigned int i;
     float *s;
+    if (StabOn()) {     // COL-87: the same steps, Max untouched and the records bound by generator
+        if (!m_bInit) {
+            if (!m_bRangeSet) {
+                m_fRange = m_fMax;
+                m_bRangeSet = true;
+            }
+            float range = m_fRange - m_fMin;    // reduced again while range <= 0, as the original's m_fMax
+            m_fRange = range;
+            if (range <= 0.0f)
+                return;
+            i = 0;
+            for (c = (sRuntimeInstance *)obj->_unk_0xa0; c && i < 6; c = (sRuntimeInstance *)c->next, i++) {
+                m_pSavedGen[i] = 0;
+                if (c->IsKindOf(0x2D4176A5)) {
+                    float *g = (float *)c;
+                    s = (float *)m_Saved + 7 * i;
+                    s[0] = g[0x13]; s[1] = g[0x14]; s[2] = g[0x15]; s[3] = g[0x17];
+                    s[4] = g[0x19]; s[5] = g[0x1A]; s[6] = g[0x1B];
+                    g[0x13] = 0; g[0x14] = 0; g[0x15] = 0; g[0x17] = 0; g[0x1B] = 0; g[0x1A] = 0; g[0x19] = 0;
+                    m_pSavedGen[i] = c;
+                }
+            }
+            m_bInit = true;
+        } else if (dt != 0.0f) {
+            for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next) {
+                if (!c->IsKindOf(0x2D4176A5) || FLD(bool, c, 0x8D))
+                    continue;
+                for (i = 0; i < 6 && m_pSavedGen[i] != c; i++)
+                    ;
+                if (i == 6)
+                    continue;   // not one of the generators taken at the start (the original: whatever sat there)
+                float *g = (float *)c;
+                s = (float *)m_Saved + 7 * i;
+                float v2 = g[0x39] * g[0x39] + g[0x38] * g[0x38]; v2 = v2 + g[0x37] * g[0x37];
+                int bits = (*(unsigned int *)&v2 >> 1) + 0x1FBC4B00;
+                float v = *(float *)&bits;
+                if (v <= m_fMin)
+                    v = 0.0f;
+                else
+                    v -= m_fMin;
+                if (v >= m_fRange)
+                    v = 1.0f;
+                else {
+                    v /= m_fRange;
+                    v = (2.0f - v) * v; }
+                g[0x13] = v * s[0]; g[0x14] = v * s[1]; g[0x15] = v * s[2]; g[0x17] = v * s[3];
+                g[0x19] = v * s[4]; g[0x1A] = v * s[5]; g[0x1B] = v * s[6];
+            }
+        }
+        return;
+    }
     if (!m_bInit) {
         float range = m_fMax - m_fMin;
         m_fMax = range;

@@ -263,6 +263,49 @@ bool CGSSocket::Connect(CGSAddress *to)
     return true;
 }
 
+// MP-206 (stage 2): Connect for a freshly opened, blocking TCP socket, with the wait bounded: a plain
+// connect() to a host that drops the SYNs blocks the game thread for the system's connect timeout
+// (about 21 s on Windows: SYNs at 0, 3 and 9 s).  Here the connect runs non-blocking and select() waits
+// at most `seconds` for it; the socket is blocking again afterwards, as Connect leaves it.  A connect
+// that succeeds (any answer within the limit) or is refused gives the same result as Connect.
+bool CGSSocket::ConnectTimed(CGSAddress *to, int seconds)
+{
+    if (m_nType != GSSOCK_TCP || m_hSocket == INVALID_SOCKET)
+        return Connect(to);
+    u_long nb = 1;
+    if (ioctlsocket(m_hSocket, FIONBIO, &nb) == SOCKET_ERROR)
+        return Connect(to);
+    m_Addr.Copy(to);
+    if (m_bConnected)
+        GSLog("Socket already connected, you should disconnect first\n");
+    bool ok = connect(m_hSocket, (sockaddr *)&m_Addr.m_Addr, sizeof(sockaddr_in)) == 0;
+    if (!ok && WSAGetLastError() == WSAEWOULDBLOCK) {
+        fd_set w, e;
+        FD_ZERO(&w);
+        FD_ZERO(&e);
+        FD_SET(m_hSocket, &w);
+        FD_SET(m_hSocket, &e);
+        timeval tv;
+        tv.tv_sec = seconds;
+        tv.tv_usec = 0;
+        if (select(0, 0, &w, &e, &tv) > 0 && FD_ISSET(m_hSocket, &w)) {
+            int err = -1;
+            int len = sizeof(err);
+            ok = getsockopt(m_hSocket, SOL_SOCKET, SO_ERROR, (char *)&err, &len) == 0 && err == 0;
+        }
+    }
+    nb = 0;
+    if (ioctlsocket(m_hSocket, FIONBIO, &nb) == SOCKET_ERROR)
+        ok = false;
+    if (!ok) {
+        GSLog("Cannot establish connection(connect).\n");
+        m_bConnected = false;
+        return false;
+    }
+    m_bConnected = true;
+    return true;
+}
+
 // FUNCTION: MULTIPLAYER 0x1003e470
 // (a single `return n;`: cl duplicates the return block, hence the original's `mov eax, edi` on the invalid-socket exit)
 int CGSSocket::Send(char *data, int size)

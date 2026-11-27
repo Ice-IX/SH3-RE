@@ -1,11 +1,5 @@
 // MisTargeting.cpp -- the player's targeting helper (CSubTargeting, g_pSubWeapon) and its picking geometry (PointInBox, RayBoxDistance), the CContactsManager lookups it uses (GetContact, CycleTarget). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4b3f80-0x4b51ff, rdata 0x529e40-0x529e47, .bss 0x5546c4-0x5546cb.  Name FITTED (no __FILE__ string).  Split from MisContacts.cpp (pb26): sh3.exe has a second plain-.rdata item inside MisContacts' range (-1000.0f at 0x529e40, unreferenced; cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs, and MisContacts' own one is 0x529c78) after MisContacts' last COMDATs (its __FILE__ 0x529e24, 100000.0 0x529e38), followed by FLT_MAX 0x529e44, read only by RayBoxDistance. The declarations below are MisContacts.cpp's (shared); MisContacts' globals are extern here.
-#ifdef STAB_ENABLED                     // stage-2 fixes (Stability.h); the reference build defines the macros itself: an include takes a $L number
 #include "../Stability/Stability.h"
-#else
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #define MSGNET_CREATOR_GETCREATOR_FIRST  // inherited from MisContacts.cpp (no creator in this TU; no code effect)
 #include "MisContacts.h"
 #include "PlatformsInfo.h"

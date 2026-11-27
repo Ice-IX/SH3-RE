@@ -6,6 +6,7 @@
 // non-COMDAT ones gets zero-filled slots from cl).
 #include <math.h>
 #include "EventCamera.h"
+#include "../Stability/Stability.h"
 void Sub3(float *out, float *a, float *b);
 
 // FUNCTION: EVENTCAMERA 0x10002c20
@@ -47,6 +48,7 @@ class EvLaunchTorpedo : public TRuntime<EvLaunchTorpedo, 937447847, sController,
 {
 public:
     CEventCamera *m_pEventCamera;   // +0x48
+    sAutoPointer  m_CamRef;         // UI-38 (new, fixes on only): the event camera's lifetime (m_pEventCamera is refreshed from it before use)
     int           m_nUnused;        // +0x4C
     sAutoPointer  m_Target;         // +0x50
     float         m_fCruiseTime;    // +0x7C
@@ -63,6 +65,7 @@ class EvLaunchDepthCharge : public TRuntime<EvLaunchDepthCharge, 981659972, sCon
 {
 public:
     CEventCamera *m_pEventCamera;   // +0x48
+    sAutoPointer  m_CamRef;         // UI-38 (new, fixes on only): the event camera's lifetime (m_pEventCamera is refreshed from it before use)
     sController  *m_pCharge;        // +0x4C
     int           m_bSent;          // +0x50
     EvLaunchDepthCharge(sRuntimeInstance **list, sObject *owner) : TRuntime<EvLaunchDepthCharge, 981659972, sController, CRuntimeProps>(list, owner)
@@ -76,6 +79,7 @@ class EvLaunchShip : public TRuntime<EvLaunchShip, 989342593, sController, CRunt
 {
 public:
     CEventCamera *m_pEventCamera;   // +0x48
+    sAutoPointer  m_CamRef;         // UI-38 (new, fixes on only): the event camera's lifetime (m_pEventCamera is refreshed from it before use)
     EvLaunchShip(sRuntimeInstance **list, sObject *owner) : TRuntime<EvLaunchShip, 989342593, sController, CRuntimeProps>(list, owner)
         { m_pEventCamera = 0; }
     EvLaunchShip(EvLaunchShip &other) : TRuntime<EvLaunchShip, 989342593, sController, CRuntimeProps>(other)
@@ -87,6 +91,7 @@ class EvLaunchPlane : public TRuntime<EvLaunchPlane, -1983506174, sController, C
 {
 public:
     CEventCamera *m_pEventCamera;   // +0x48
+    sAutoPointer  m_CamRef;         // UI-38 (new, fixes on only): the event camera's lifetime (m_pEventCamera is refreshed from it before use)
     sController  *m_pTorpedo;       // +0x4C
     int           m_nState;         // +0x50
     float         m_fTimer;         // +0x54
@@ -101,6 +106,7 @@ class EvLaunchBomb : public TRuntime<EvLaunchBomb, -1774221838, sRenderControlle
 {
 public:
     CEventCamera *m_pEventCamera;   // +0x48
+    sAutoPointer  m_CamRef;         // UI-38 (new, fixes on only): the event camera's lifetime (m_pEventCamera is refreshed from it before use)
     sObject      *m_pWeapons;       // +0x4C
     sObject      *m_pBomb;          // +0x50
     int           m_bSent;          // +0x54
@@ -143,6 +149,7 @@ template <> TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps
 EvLaunchTorpedo::~EvLaunchTorpedo()
 {
     sRefTarget *t;
+    STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: no impact message to a deleted event camera at teardown
     if (target && m_pEventCamera && (t = m_Target.Get()) != 0) {
         float *p = ((sObject *)target)->world.t;
         float dx = p[0] - ((sObject *)t)->world.t[0];
@@ -165,6 +172,7 @@ void EvLaunchTorpedo::Action(float dt)
     sObject *obj = (sObject *)target;
     if (!m_bFlag) {
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
+        STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
         if (m_pEventCamera) {
             sObject *s = (sObject *)obj->FindSubObjectByID(0, 0x2F39AE75, 0);
             int *id;
@@ -176,6 +184,7 @@ void EvLaunchTorpedo::Action(float dt)
         }
         m_bFlag = true;
     }
+    STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     if (!m_pEventCamera)
         return;
     m_pEventCamera->Message(-93, (unsigned int)target, 0);
@@ -206,9 +215,11 @@ void EvLaunchDepthCharge::Action(float dt)
     sRuntimeInstance *obj = (sRuntimeInstance *)target;
     if (!m_bFlag) {
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
+        STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
         m_pCharge = (sController *)obj->FindSubObjectByID(0, 0x30022BA9, 0);
         m_bFlag = true;
     }
+    STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     if (m_pEventCamera && m_pCharge && !m_bSent) {
         float *c = ((sObject *)m_pCharge->target)->world.t;
         float dx = c[0] - player->world.t[0];
@@ -228,8 +239,10 @@ void EvLaunchShip::Action(float dt)
         return;
     if (!m_bFlag) {
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
+        STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
         m_bFlag = true;
     }
+    STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     sObject *obj = (sObject *)target;
     if (obj->world.t[1] < -0.7f) {
         if (m_pEventCamera)
@@ -246,10 +259,12 @@ void EvLaunchPlane::Action(float dt)
         return;
     if (!m_bFlag) {
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
+        STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
         m_pTorpedo = (sController *)obj->FindSubObjectByID(0, 0x393F8A7E, 2);
         m_bFlag = true;
         return;
     }
+    STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     if (m_fTimer == 0.0f && obj->world.t[1] <= 0.0f)
         m_fTimer = 4.0f;
     if (m_fTimer > 0.0f && (m_fTimer -= dt) < 0.0f && m_pEventCamera && m_pEventCamera->m_nEvent == 14 &&
@@ -282,11 +297,13 @@ void EvLaunchBomb::Action(float dt)
     static float cosMax = (float)cos(0.2617993652820587);
     if (!m_bFlag) {
         m_pEventCamera = (CEventCamera *)m_pOwner->subObjects->FindByID(0, EVENTCAMERA_CLASSID, 0);
+        STAB_DO(if (m_pEventCamera) m_CamRef.Assign(m_pEventCamera, 0, 0, 0))     // UI-38: follow the event camera's lifetime
         m_pBomb = (sObject *)obj->FindSubObjectByID(0, 0x4DCAB593, 2);
         m_pWeapons = (sObject *)obj->FindSubObjectByID(0, 0x393E3683, 2);
         m_bFlag = true;
         return;
     }
+    STAB_DO(m_pEventCamera = (CEventCamera *)m_CamRef.Get())     // UI-38: 0 once the event camera is deleted
     if (!m_pEventCamera || m_bSent || !m_pBomb)
         return;
     int a = *(int *)((char *)m_pBomb + 0xFC);

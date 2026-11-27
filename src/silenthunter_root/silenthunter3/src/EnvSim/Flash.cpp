@@ -1,6 +1,8 @@
 // Flash.cpp - the lightning action controller (EnvSim.act, __FILE__ .\Flash.cpp,
 // 0x10003040-0x10003629).  EngAlloc lines 29-37 are attested: keep them in place.
 #include "Flash.h"
+#include <string.h>
+#include "../Stability/Stability.h"
 #include <math.h>
 #include "../Utils/Utils.h"
 
@@ -61,6 +63,32 @@ Flash::Flash(sRuntimeInstance **list, sObject *owner) : sController(list)
     m_bActive = false;
     m_fMinTime = 2.0f;
     m_fMaxTime = 5.0f;
+    m_fTimer = 0;
+}
+
+// GC-12: a copy of the properties with its own EffectNames list (the destructor EngFrees it); not active,
+// timer 0, as a new instance.
+Flash::Flash(Flash &o) : sController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    m_pRoot = o.m_pRoot;
+    m_pEffectNames = 0;
+    m_nEffectNames = 0;
+    if (o.m_pEffectNames && o.m_nEffectNames > 0) {
+        m_pEffectNames = (FlashEffectName *)EngAlloc(o.m_nEffectNames * sizeof(FlashEffectName), __FILE__, __LINE__);
+        if (m_pEffectNames) {
+            memcpy(m_pEffectNames, o.m_pEffectNames, o.m_nEffectNames * sizeof(FlashEffectName));
+            m_nEffectNames = o.m_nEffectNames;
+        }
+    }
+    m_fHeight = o.m_fHeight;
+    m_fMinDistance = o.m_fMinDistance;
+    m_fMaxDistance = o.m_fMaxDistance;
+    m_fMinTime = o.m_fMinTime;
+    m_fMaxTime = o.m_fMaxTime;
+    m_bDebug = o.m_bDebug;
+    m_bActive = false;
     m_fTimer = 0;
 }
 

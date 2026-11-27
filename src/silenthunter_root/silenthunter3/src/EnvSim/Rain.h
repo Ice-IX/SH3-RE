@@ -22,7 +22,9 @@ class Rain : public sRenderController
 {
 public:
     Rain(sRuntimeInstance **list, sRuntimeInstance *root);
-    Rain(Rain &other) : sRenderController(other) {}
+    // GC-12: the copy constructor is out of line (Rain.cpp): with the fixes on it copies the properties and
+    // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
+    Rain(Rain &other);
     virtual ~Rain() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);

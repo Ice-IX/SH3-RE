@@ -59,9 +59,12 @@ void FollowParent::Action(float dt)
             float *t = m_Default.t;     // FITTED (keeps the load/store order)
             for (i = 0; i < 3; i++)
                 t[i] = m_fDefault[i];
+            // COL-88: with the fixes on the radians go to m_fRad and the Default property keeps its degrees, so
+            // a clone of a running FollowParent (its copy constructor clears m_bInit) converts them only once
+            float *rad = STAB_SEL(m_fRad, m_fDefault + 3);
             for (i = 3; i < 6; i++)
-                m_fDefault[i] *= 0.017453292f;
-            m_Default.SetRotation(m_fDefault[3], m_fDefault[4], m_fDefault[5], (AxisMode)0);
+                rad[i - 3] = m_fDefault[i] * 0.017453292f;
+            m_Default.SetRotation(rad[0], rad[1], rad[2], (AxisMode)0);
             m_bInit = true;
             m_nTransMask = (m_bTranslation[0] & 1) | (m_bTranslation[1] & 1) << 1 | (m_bTranslation[2] & 1) << 2;
             m_nRotMask = (m_bRotation[0] & 1) | (m_bRotation[1] & 1) << 1 | (m_bRotation[2] & 1) << 2;
@@ -92,9 +95,10 @@ void FollowParent::Action(float dt)
                     return;
                 }
                 obj->parent->world.ToRadAngles(v, s_Modes[mask]);
-                rz = (m_nRotMask & 4) ? v[2] : m_fDefault[5];
-                ry = (m_nRotMask & 2) ? v[1] : m_fDefault[4];
-                rx = (m_nRotMask & 1) ? v[0] : m_fDefault[3];
+                float *rad = STAB_SEL(m_fRad, m_fDefault + 3);     // COL-88
+                rz = (m_nRotMask & 4) ? v[2] : rad[2];
+                ry = (m_nRotMask & 2) ? v[1] : rad[1];
+                rx = (m_nRotMask & 1) ? v[0] : rad[0];
                 obj->world.SetRotation(rx, ry, rz, s_Modes[m_nRotMask]);
                 MatrixProduct(obj->world.m, obj->local.m, obj->world.m);
             }

@@ -117,4 +117,46 @@ static char *StabFmtPlain(char *d, const char *f, unsigned int size)
     return d;
 }
 
+// UI-12 (round 2): the check and the call in one.  StabFmt(d, size, f, kinds, slen, args...) is sprintf(d, f,
+// args...) when StabFmtOk(f, kinds, size, slen), else StabFmtPlain(d, f, size).  The arguments must be exactly
+// the kinds named, in order ('d' int, 'f' double, 's' char*); slen bounds every string argument (StabSLen).
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+static char *StabFmt(char *d, unsigned int size, const char *f, const char *kinds, unsigned int slen, ...)
+{
+    if (StabFmtOk(f, kinds, size, slen)) {
+        va_list ap;
+        va_start(ap, slen);
+        vsprintf(d, f, ap);
+        va_end(ap);
+    } else
+        StabFmtPlain(d, f, size);
+    return d;
+}
+
+// the longest of up to four string arguments (NULL prints as "(null)")
+static unsigned int StabSLen(const char *a, const char *b = 0, const char *c = 0, const char *e = 0)
+{
+    const char *s[4] = { a, b, c, e };
+    unsigned int m = 0;
+    for (int i = 0; i < 4; i++) {
+        unsigned int n = s[i] ? (unsigned int)strlen(s[i]) : 6;
+        if (n > m)
+            m = n;
+    }
+    return m;
+}
+
+// strcat(t, sep); strcat(t, line) cut so that t[size] does not overflow (sep: "" or "\n")
+static void StabCat(char *t, unsigned int size, const char *sep, const char *line)
+{
+    unsigned int n = (unsigned int)strlen(t);
+    const char *parts[2] = { sep, line };
+    for (int k = 0; k < 2; k++)
+        for (const char *p = parts[k]; *p && n + 1 < size; p++)
+            t[n++] = *p;
+    t[n] = 0;
+}
+
 #endif  // STABFMT_H

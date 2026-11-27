@@ -15,11 +15,7 @@
 // The class definitions emit SFindItem/SGetFileInfo/SFileBlock::operator= (0x10001000/20/40), IsPathSep/RoundPow2Up (0x10001060/80) and CIBigFileManager's dtor/ctor/copy ctor (0x100010a0/b0/c0); then come the engine operators (COMDATs first emitted here: new 0x100010d0, delete 0x100010f0).
 #include "../Kernel/EngOperators.h"
 #include <map>
-#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build an #include shifts the codegen)
 #include "../Stability/Stability.h"
-#else
-#define STAB_DO(stmt)
-#endif
 // Size in bytes of a plain disk file (0 if it does not exist); no folder mapping.
 // FUNCTION: FILEMANAGER 0x100011b0
 long GetFileSize(char *file)

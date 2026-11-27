@@ -45,15 +45,8 @@ inline double ContactDistance(const sContactPos &a, const sContactPos &b);
 #define CP_MISCMD_SURRENDER_ARM()
 #define CP_MISCMD_TC_MODE(category)             1
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
+#include "../StabFmt.h"   // UI-12: the localised formats below are checked
 #line 42
 // FUNCTION: SH3 0x005139e0
 void MisCmd::Reset()
@@ -149,13 +142,17 @@ void MisCmd::ReportContact(sUnitContact *c, int category, int msg, int msgNone, 
             char *speedName = g_MenuStrings.GetString(speedMsg);
             char *typeName = g_MenuStrings.GetString(typeMsg);
             char *fmt = g_MenuStrings.GetString(msg);
+            if (StabOn()) {   // UI-12
+                char *range_ = g_MenuStrings.GetString(rangeMsg);
+                StabFmt(buf, sizeof(buf), fmt, "sssfs", StabSLen(typeName, speedName, aspect, range_), typeName, speedName, aspect, (double)bearing, range_);
+            } else
             sprintf(buf, fmt, typeName, speedName, aspect, bearing, g_MenuStrings.GetString(rangeMsg));
         } else {
             float hundreds = (int)(dist * 0.01f);
-            sprintf(buf, g_MenuStrings.GetString(msg), bearing, CP_MISCMD_REPORT_RANGE(inKm ? hundreds * 0.1f : hundreds * 100.0f, hundreds, inKm));
+            STAB_DO(StabFmt(buf, sizeof(buf), g_MenuStrings.GetString(msg), "ff", 0, (double)bearing, (double)CP_MISCMD_REPORT_RANGE(inKm ? hundreds * 0.1f : hundreds * 100.0f, hundreds, inKm))) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(msg), bearing, CP_MISCMD_REPORT_RANGE(inKm ? hundreds * 0.1f : hundreds * 100.0f, hundreds, inKm)))   // UI-12
         }
     } else {
-        strcpy(buf, g_MenuStrings.GetString(msgNone));
+        STAB_DO(StabFmtPlain(buf, g_MenuStrings.GetString(msgNone), sizeof(buf))) STAB_ORIG(strcpy(buf, g_MenuStrings.GetString(msgNone)))   // UI-12: NULL / longer than buf[512]
     }
     CGameInterface *gi = g_pGame->m_interface;
     gi->m_msgBox->PostLogMessage(buf, category, (CGameSimView *)gi, -1, false, 0);
@@ -206,7 +203,7 @@ void MisCmd::AnnounceWeather(int index, float value, int msgDown, int msgFirst, 
         if (m_weather[index] > levels[i] && value <= levels[i]) {
             char buf[512] = "";
             char *fmt = g_MenuStrings.GetString(i == 0 ? msgFirst : msgDown);
-            sprintf(buf, fmt, (int)(levels[i] * 100.0f));
+            STAB_DO(StabFmt(buf, sizeof(buf), fmt, "d", 0, (int)(levels[i] * 100.0f))) STAB_ORIG(sprintf(buf, fmt, (int)(levels[i] * 100.0f)))   // UI-12
             CmdInterface()->m_msgBox->PostLogMessage(buf, 0, (CGameSimView *)CmdInterface(), -1, false, 0);
             break;
         }
@@ -221,7 +218,7 @@ void MisCmd::AnnounceWeather(int index, float value, int msgDown, int msgFirst, 
             if (m_weather[index] < levels[i] - 0.01f && value >= levels[i] - 0.01f) {
                 char buf[512] = "";
                 char *fmt = g_MenuStrings.GetString(msgRise);
-                sprintf(buf, fmt, (int)(levels[i] * 100.0f));
+                STAB_DO(StabFmt(buf, sizeof(buf), fmt, "d", 0, (int)(levels[i] * 100.0f))) STAB_ORIG(sprintf(buf, fmt, (int)(levels[i] * 100.0f)))   // UI-12
                 CmdInterface()->m_msgBox->PostLogMessage(buf, 0, (CGameSimView *)CmdInterface(), -1, false, 0);
                 m_weather[index] = value;
                 return;
@@ -251,7 +248,8 @@ void MisCmd::CheckSpeed()   // one `m_lastSpeed = speed` behind the inner if/els
                 for (int i = last; i <= last; i++) {
                     char buf[512] = "";
                     float knots = i * 10.0f;
-                    sprintf(buf, g_MenuStrings.GetString(0x405), knots);
+                    STAB_DO(StabFmt(buf, sizeof(buf), g_MenuStrings.GetString(0x405), "f", 0, (double)knots)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0x405), knots))   // UI-12
+
                     sMessageData data;
                     data.type = -1;
                     data.value = (int)knots;

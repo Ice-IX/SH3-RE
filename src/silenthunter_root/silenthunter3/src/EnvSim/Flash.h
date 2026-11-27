@@ -24,7 +24,9 @@ public:
     bool             m_bDebug;          // +0x60  "Debug" (true)
     bool             m_bActive;         // +0x61  set by the debug key
     float            m_fTimer;          // +0x64
-    Flash(Flash &other) : sController(other) {}
+    // GC-12: the copy constructor is out of line (Flash.cpp): with the fixes on it copies the properties and
+    // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
+    Flash(Flash &other);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) Flash(*this); }
 
     Flash(sRuntimeInstance **list, sObject *owner);

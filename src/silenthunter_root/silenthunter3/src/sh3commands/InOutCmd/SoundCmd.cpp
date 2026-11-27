@@ -3,15 +3,7 @@
 #include "StdAfx.h"   // FITTED: /Yu (build.json "pch"): the inline fabs gets its IL at the TU end, so ExecuteCmd, Stop and Execute are end-phase functions as in sh3.exe
 #define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as KeyCmd.cpp / CameraCmd.cpp: SoundCmdClass takes its name from g_SoundCmdClass; fableL7.  Was `#include <math.h>`, which the precompiled header already holds)
 #include "SoundCmd.h"
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 7
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_SoundCmdLink;

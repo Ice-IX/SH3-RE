@@ -79,8 +79,10 @@ struct sDrawList : public sRefTarget
     unsigned int numVertices;      // +0x38
     int         *remap;            // +0x3C  dynamic buffers: face * 4 + corner of each vertex
     unsigned int usage;            // +0x40  D3DUSAGE_* of the buffers
+    bool         rebased;          // K-CreateDrawList16: indices relative to each batch's startVertex (more
+                                   //   than 65536 vertices; DrawBatch passes startVertex as BaseVertexIndex)
 
-    sDrawList(sRuntimeInstance **list) : sRefTarget(list) { vb = 0; ib = 0; remap = 0; }
+    sDrawList(sRuntimeInstance **list) : sRefTarget(list) { vb = 0; ib = 0; remap = 0; rebased = false; }
     virtual ~sDrawList()
     {
         if (vb) vb->Release();
@@ -170,16 +172,5 @@ extern "C" unsigned int MS_QueryResult(void *q, unsigned int r);
 #define MS_STATIC               static
 #endif
 
-// Stage-2 fixes (Stability/Stability.h): included only in the fixed build.  Even an empty #include shifts the
-// compiler's local label numbers, which the LTCG layout of the byte-level relink is sensitive to
-// (test_relink_kernel symdiff); the reference build gets the no-op macros here instead.
-#ifdef STAB_ENABLED
-#include "../Stability/Stability.h"
-#elif !defined(STAB_RET)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
+#include "../Stability/Stability.h"     // the stage-2 fixes
 #endif // KERNEL_KERNELIMPL_D3D_H

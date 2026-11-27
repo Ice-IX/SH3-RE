@@ -2,15 +2,7 @@
 // the current date and the transfer to one of them.  TU and class names reconstructed.
 #include "PagesI_ext.h"
 #include "PageTransfer.h"
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../../Stability/Stability.h"
-#else                                       // the reference build: the original tokens (no include: it renumbers cl's local labels)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 6
 // FUNCTION: SH3 0x00465b30
 CPageTransfer::CPageTransfer(MenuItem* parent, const char* name)

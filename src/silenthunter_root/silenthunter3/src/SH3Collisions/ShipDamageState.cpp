@@ -26,13 +26,16 @@ public:
     virtual bool OnImpact(char *hit) { return false; }
 };
 
-// The registry of the hit listeners (SH3ColManager.cpp).   // FITTED names
+// The registry of the hit listeners (ColisionableObject.h; vftable 0x10019ee4: [0] the deleting destructor,
+// [1] Register 0x100046d0, [2] Unregister 0x10004620).   // FITTED names
 class IHitListeners
 {
 public:
-    virtual void Unregister(IExplosive *l) = 0;
-    virtual void Register(IExplosive *l) = 0;
+    virtual ~IHitListeners() {}
+    virtual bool Register(IExplosive *l) = 0;
+    virtual bool Unregister(IExplosive *l) = 0;
 };
+bool ColHitListenersAlive(void *reg);           // COL-12 (ColisionableObject.cpp)
 
 // The ColisionableObject controller (ColisionableObject.cpp), as far as it is used here.  // FITTED names
 struct CColObjectView : public sController
@@ -105,9 +108,11 @@ public:
     float           m_fCollision;   // +0x58  strongest collision of the current frame
     float           m_fHit;         // +0x5C  strongest hit level of the current frame
     ZoneMap         m_Zones;        // +0x60  compartment -> zone index (cache, -1: compartment has no zone)
+    IHitListeners  *m_pRegistry;    // COL-12: where Action registered this (0: not registered)
 
     CShipDamageState(sRuntimeInstance **list, sObject *owner);
     CShipDamageState(CShipDamageState &other);
+    virtual ~CShipDamageState();    // COL-12
     // The virtual queries below are the interface the interior state machine (crew/compartment
     // animations and sounds) uses: "did we just collide", "was the last hit stronger than x",
     // "is compartment <name> flooding / damaged".
@@ -183,8 +188,10 @@ void CShipDamageState::Action(float dt)
                 Trace("ERROR: No zones information on %s. The damage state won't work!", obj->name);
             if (m_pColObject) {
                 IHitListeners *mgr = (IHitListeners *)m_pColObject->Message(MSG_GET_COLMGR, 0, 0);
-                if (mgr)
+                if (mgr) {
                     mgr->Register(this);
+                    m_pRegistry = mgr;      // COL-12
+                }
             }
         }
         m_bFlag = true;
@@ -265,6 +272,17 @@ bool CShipDamageState::HasDamageOn(char *compartment)
 CShipDamageState::CShipDamageState(sRuntimeInstance **list, sObject *owner) : Base(list, owner)
 {
     m_pColObject = 0; m_pZones = 0; m_fCollision = 0; m_fHit = 0; m_nHitPoints = -1;
+    m_pRegistry = 0;    // COL-12
+}
+
+// COL-12: the original has no destructor, so a ShipDamageState deleted while its ColisionableObject lives on
+// stays in the hit listeners and the next hit calls OnHit through freed memory.  Unregister when the registry
+// still exists (ColHitListenersAlive: in the normal unload the ColisionableObject, with its registry, is gone
+// first, and nothing is done).
+CShipDamageState::~CShipDamageState()
+{
+    if (StabOn() && m_pRegistry && ColHitListenersAlive(m_pRegistry))
+        m_pRegistry->Unregister(this);
 }
 
 // FUNCTION: SH3COLLISIONS 0x10012d10
@@ -286,6 +304,7 @@ bool CShipDamageState::OnCollision(char *hit)
 CShipDamageState::CShipDamageState(CShipDamageState &other) : Base(other)
 {
     m_pColObject = 0; m_pZones = 0; m_fCollision = 0; m_fHit = 0; m_nHitPoints = -1;
+    m_pRegistry = 0;    // COL-12: the clone registers with its own object in its first Action
 }
 
 template <>

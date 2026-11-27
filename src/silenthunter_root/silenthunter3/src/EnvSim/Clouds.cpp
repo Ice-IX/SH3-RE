@@ -2,6 +2,7 @@
 // property tree) and 137 (the vertex program) are attested: keep them in place.  The runtime class
 // is a CRuntimeProps (.bss 0x10020078, dynamic initializer 0x10014430, atexit 0x100147c0).
 #include "Clouds.h"
+#include "../Stability/Stability.h"
 #include <math.h>
 #include <string.h>
 
@@ -139,6 +140,41 @@ Clouds::Clouds(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderContro
         m_pProgram->refcount++;
     m_p168 = 0;
     m_pOwner = owner;
+}
+
+// GC-12: a copy of the properties and of the weather/wind state; the textures, the WaterReflection link and
+// the "rendered" flag start as in a new instance (the first Action loads the textures again), with an own
+// vertex program as the normal constructor makes.
+Clouds::Clouds(Clouds &o) : sRenderController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    int i;
+    m_dwColor40 = o.m_dwColor40; m_dwColor44 = o.m_dwColor44;
+    for (i = 0; i < 3; i++)
+        m_vDir48[i] = o.m_vDir48[i];
+    m_n54 = o.m_n54;
+    m_vWindDir[0] = o.m_vWindDir[0]; m_vWindDir[1] = o.m_vWindDir[1];
+    m_f60 = o.m_f60; m_fWindHeading = o.m_fWindHeading; m_nChangeToWeather = o.m_nChangeToWeather;
+    m_fTilingFactor = o.m_fTilingFactor; m_f70 = o.m_f70; m_f74 = o.m_f74; m_f78 = o.m_f78; m_f7c = o.m_f7c;
+    m_nCurrentWeather = o.m_nCurrentWeather;
+    memcpy(m_szTransitionTexture, o.m_szTransitionTexture, sizeof(m_szTransitionTexture));
+    memcpy(m_szTextures, o.m_szTextures, sizeof(m_szTextures));
+    m_fSunLightScale = o.m_fSunLightScale;
+    m_pOwner = o.m_pOwner;
+    for (i = 0; i < 3; i++) {
+        m_scene[i] = o.m_scene[i];
+        m_pTextures[i] = 0;
+    }
+    m_bRendered = false;
+    m_pTransitionTexture = 0;
+    m_fScrollU = o.m_fScrollU; m_fScrollV = o.m_fScrollV; m_f150 = o.m_f150;
+    m_bChanging = o.m_bChanging; m_nFromWeather = o.m_nFromWeather; m_nToWeather = o.m_nToWeather;
+    m_fTransition = o.m_fTransition; m_fWindAngle = o.m_fWindAngle;
+    m_p168 = 0;
+    m_pProgram = new(__FILE__, __LINE__) CloudsProgram("CloudsProgram", (unsigned char *)g_szCloudsProgram, strlen(g_szCloudsProgram), false);
+    if (m_pProgram)
+        m_pProgram->refcount++;
 }
 
 // FUNCTION: ENVSIM 0x10001500

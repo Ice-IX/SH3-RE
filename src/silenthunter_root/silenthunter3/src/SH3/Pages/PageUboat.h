@@ -229,10 +229,11 @@ public:
     MenuItem* m_aa4;                        // +0xaa4  0x07000041
     MenuItem* m_aa8;                        // +0xaa8  0x07000042
     char m_aac[0x100];                      // +0xaac  text of m_a78
-    // m_bac: equipment offered per equipment group.  The code indexes it 0..7, so m_bac[7]
-    // is the same memory as m_be4[0]; the offsets are sh3.exe's, the layout is kept.
-    TNodeList<CUboatEquip> m_bac[7];        // +0xbac
-    TNodeList<CUboatEquip> m_be4[3];        // +0xbe4  tab 5: two coating groups, [2] emblems
+    // m_bac: equipment offered per equipment group.  The code indexes it 0..7; sh3.exe declared
+    // 7 entries, so its m_bac[7] was the same memory as m_be4[0].  SH3B-35: 8 entries, every later
+    // member moves by 8 bytes (offsets below are sh3.exe's; add 8 from m_be4 on).
+    TNodeList<CUboatEquip> m_bac[8];        // +0xbac
+    TNodeList<CUboatEquip> m_be4[3];        // +0xbe4 (sh3.exe)  tab 5: two coating groups, [2] emblems
     MenuItem* m_bfc;                        // +0xbfc  0x0700001f
     MenuControl* m_c00;                     // +0xc00  0x0700001e the gun picture
     MenuScrollText* m_c04;                  // +0xc04  0x07000021 the gun text
@@ -242,4 +243,4 @@ public:
     MenuItem* m_c18;                        // +0xc18  0x07000025
     char m_c1c[0x34];                       // +0xc1c  its text
 };
-typedef char CPageUboat_size_check[sizeof(CPageUboat) == 0xc50 ? 1 : -1];
+typedef char CPageUboat_size_check[sizeof(CPageUboat) == 0xc50 + 8 ? 1 : -1];   // sh3.exe 0xc50, + m_bac[7] (SH3B-35)

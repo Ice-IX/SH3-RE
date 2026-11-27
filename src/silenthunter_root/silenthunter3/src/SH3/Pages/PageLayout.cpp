@@ -20,19 +20,12 @@ extern float g_gaugeRecord[12];                             // 0x5fd830 (game/ga
 char* FormatTime(long time);                                // SimData.dll (through its thunk)
 __declspec(noinline) inline int GetUnitCategory(int type);
 extern int g_gameMode;                                      // 0x5fd914
+extern struct sUnitContact* g_stabCrewPromptContact;        // GA-09 (Mission/MisContacts.cpp): the prompt's contact, 0 once ~sUnitContact ran
 // (0x5fd854 = g_gaugeRecord[9], 0x5fd858 = g_gaugeRecord[10])
 static float g_layoutZoom[5] = { 1000.0f, 30.0f, 15.0f, 5.0f, 3.0f };   // 0x53cbe0
 static float g_layoutZoomTimer = -1.0f;                     // 0x53cbf4
 static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash fade time
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../../Stability/Stability.h"
-#else                                       // the reference build: the original tokens (no include: it renumbers cl's local labels)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 28
 // The gui dials (Menu library; m_values[0] +0x10, [1], [5] +0x24, [8] +0x30, [9] are read).
 #include "../../Menu/Gui/GuiDials.h"
@@ -909,6 +902,8 @@ void CPageLayout::CloseCrewMenu(int cmd)
 { PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
     if (SH3Commands::IsContextActive("ModalMsg"))
         SH3Commands::PopContext();
+    STAB_DO(if (m_5c8 && (sUnitContact*)m_5c8 != g_stabCrewPromptContact) m_5c8 = 0)   // GA-09: the contact was freed while the prompt was open: no category read, no gun target
+    STAB_DO(g_stabCrewPromptContact = 0)   // GA-09
     if (m_5c8) {
         int cat = GetUnitCategory(*(int*)(m_5c8 + 0xfc));
         MenuItem* always = FindByID(0x3f340005, m_5bc, true);
@@ -1205,6 +1200,7 @@ bool CPageLayout::OpenCrewMenu(SLayoutUnit* unit)
             if (!SH3Commands::IsContextActive("ModalMsg"))
                 EnterContext("ModalMsg");
             m_5c8 = (int)unit;
+            STAB_DO(g_stabCrewPromptContact = (sUnitContact*)unit)   // GA-09: watched by ~sUnitContact
             m_5bc->ResetAlpha();
             m_5c0->SetTextID(m_5c4 + cat);
             g_MenuInput.ShowSystemCursor(false);

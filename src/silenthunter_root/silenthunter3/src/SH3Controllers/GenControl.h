@@ -75,20 +75,20 @@ public:
     float m_fMax;                   // +0x48  "Max"
     char  m_Saved[0xA8];            // +0x4C  the generators' original parameters
 
-    GenSpeedControl(sRuntimeInstance **list) : sController(list) { m_fMin = 0; m_fMax = 0.5f; m_bInit = false; }
-    GenSpeedControl(GenSpeedControl &other) : sController(other) { m_fMin = other.m_fMin; m_fMax = other.m_fMax; m_bInit = false; }
+    GenSpeedControl(sRuntimeInstance **list) : sController(list) { m_fMin = 0; m_fMax = 0.5f; m_bInit = false; ResetStab(); }
+    GenSpeedControl(GenSpeedControl &other) : sController(other) { m_fMin = other.m_fMin; m_fMax = other.m_fMax; m_bInit = false; ResetStab(); }
     virtual ~GenSpeedControl() {}
     virtual unsigned int GetClassID() { return GENSPEED_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == GENSPEED_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-//
-//
-//
-//
-//
-//
-//
+    // COL-87: with the fixes on, Max keeps its property value (so a clone copies the unconverted Max) and the
+    // range goes to m_fRange; the saved parameters are bound to the generator they were taken from
+    // (m_pSavedGen[k] for record k) instead of the list position.
+    bool  m_bRangeSet;              // m_fRange holds the (repeatedly reduced, as the original's m_fMax) range
+    float m_fRange;
+    sRuntimeInstance *m_pSavedGen[6];
+    void ResetStab() { m_bRangeSet = false; m_fRange = 0; for (int k = 0; k < 6; k++) m_pSavedGen[k] = 0; }
 //
 //
 //

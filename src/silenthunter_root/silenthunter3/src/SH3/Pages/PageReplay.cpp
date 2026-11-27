@@ -171,14 +171,19 @@ int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
                 args.dir = e->m_dir;
                 args.name = e->m_name;
                 args.state = (char*)g_pGame->m_sim->m_7ec + 0x2c18;
+                // SH3B-04: a failed Play left the master in replay host mode 2 and g_gameMode at 4 / 5; the previous
+                // values are put back on the three failure paths.  A Play that starts: unchanged.
+                int stabHost = StabOn() ? mp->GetMode() : 0, stabGameMode = g_gameMode;
                 mp->SetHost(2);
                 INetState* st = mp->GetState();
                 char path[0x800];
                 if (e->m_type == 1) {
                     SSaveDate date;
                     sprintf(path, "%s/%s.dte", args.dir, args.name);
-                    if (!date.Load(path))
+                    if (!date.Load(path)) {
+                        STAB_DO(mp->SetHost(stabHost))   // SH3B-04
                         break;
+                    }
                     g_startYear = date.m_year;
                     g_startMonth = date.m_month;
                     g_startDay = date.m_day;
@@ -189,11 +194,16 @@ int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
                     sprintf(path, "%s/%s.msf", args.dir, args.name);
                     IMissionWriter* w = st->GetWriter();
                     sprintf(g_LastMission, "%s/mission.mis", GetDataPath());
-                    if (w->Write(path, g_LastMission))
+                    if (w->Write(path, g_LastMission)) {
+                        STAB_DO(mp->SetHost(stabHost))   // SH3B-04
                         break;
+                    }
                     g_gameMode = 4;
                 }
-                if (st->Command(0x65, &args)) {
+                if (StabOn() && !st->Command(0x65, &args)) {   // SH3B-04: the load command failed
+                    mp->SetHost(stabHost);
+                    g_gameMode = stabGameMode;
+                } else if (StabOn() || st->Command(0x65, &args)) {
                     if (e->m_type != 1) {
                         CMission mission;
                         mission.Deserialize(g_LastMission);

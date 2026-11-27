@@ -1,11 +1,6 @@
 // MissionGenerator.cpp -- builds a random single mission (quick mission / "Random" campaign mission): loads the Campaign_*.mis layers, filters them by date, picks the player's submarine, a target group, escorts and air cover, and writes the result with CMission::Serialize.  Line numbers matter: EngAlloc calls embed __LINE__ (22, 429, 450, 550, 692, 744).
 #include "MissionGenerator.h"
-#ifdef STAB_ENABLED                     // stage-2 fixes (Stability.h); the reference build defines the macros itself: an include takes a $L number
 #include "../Stability/Stability.h"
-#else
-#define STAB_DO(stmt)
-#define STAB_SEL(fixed, orig)   orig
-#endif
 extern const float g_mg52a340 = -1000.0f; extern const float g_mg52a344 = 0.0f; static const char s_szCampaignDir[] = "Data/Campaigns/Campaign";   // g_mg52a340 / g_mg52a344: FITTED (fableL8): sh3.exe has -1000.0f and a zero dword at 0x52a340 in front of the directory name 0x52a348, which no code reads.  Read as this object's plain .rdata they are two named constants of a shared header whose uses fold (-1000.0f is MisContacts.h's kContactUnknown in four other Mission objects); the other reading is the last literal of MisUnits.obj and the padding of this object's 8-aligned plain section, i.e. the directory name and the layer table as one object.  Names unknown.
 static const char s_aszCampaignLayers[3][256] = {
     "/Campaign_RND.mis",

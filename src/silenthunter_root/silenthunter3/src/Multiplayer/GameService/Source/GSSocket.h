@@ -73,6 +73,7 @@ public:
     bool GetLocal(CGSAddress *addr);
     bool Open(int type, CGSAddress *bind, bool retry);
     bool Connect(CGSAddress *to);
+    bool ConnectTimed(CGSAddress *to, int seconds);         // stage 2 (MP-206), GSSocket.cpp
     int Send(char *data, int size);
     int SendTo(char *data, int size, CGSAddress *to);
 };

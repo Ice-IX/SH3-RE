@@ -17,6 +17,7 @@
 #include "ColisionableObject.h"
 #include "SH3ZonesCtrl.h"
 #include "../Stability/Stability.h"
+#include <set>      // COL-12
 #define DAMAGEEFFECTS_CLASSID   0x3697E86F      // DamageEffects.cpp
 #define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp
 #define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
@@ -1084,6 +1085,31 @@ found: STAB_RETV(!m_pBody, true)   // COL-01: no hydro controller: FindShooter o
     m_nAttacker = msg->m_nAttacker;
     RandomSeed(seed);
     return true;
+}
+
+// COL-12: the live CHitListeners (ColisionableObject's and SH3ColManager's).  A ShipDamageState that dies
+// before its ColisionableObject unregisters itself; one that dies after it (the normal unload: ~sObject frees
+// the RCL first) finds its registry gone here and leaves it alone.  A registry allocated later at the same
+// address is harmless: Unregister of a listener it does not hold does nothing.
+// Objects are created and deleted on the main thread only (no loader threads in the game), so no lock.
+static std::set<void *> *s_pHitListeners;
+
+void ColTrackHitListeners(void *reg, bool alive)
+{
+    if (!StabOn())
+        return;
+    if (alive) {
+        if (!s_pHitListeners)
+            s_pHitListeners = new std::set<void *>;
+        s_pHitListeners->insert(reg);
+    } else if (s_pHitListeners) {
+        s_pHitListeners->erase(reg);
+    }
+}
+
+bool ColHitListenersAlive(void *reg)
+{
+    return reg && s_pHitListeners && s_pHitListeners->find(reg) != s_pHitListeners->end();
 }
 
 // Register/Unregister are in-class virtuals (ColisionableObject.h): their IL comes with the vftable,

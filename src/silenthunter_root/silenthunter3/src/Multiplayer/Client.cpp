@@ -290,6 +290,8 @@ public:
     int         m_bChanged;     // +0x398 "state changed" flag for the pages
     int         m_nReason;      // +0x39C disconnect reason (666 = none; see GetDisconnectReason)
     bool        m_bOwnMessenger;    // +0x3A0
+    // stage 2 (MP-106): GetTickCount when this machine reached each barrier (0: not waiting)
+    unsigned int m_nStabWaitStart[CLIENT_BARRIERS];
 
     CClient();
     virtual ~CClient();
@@ -307,6 +309,8 @@ public:
     void OnSetBarrier(unsigned short from, unsigned char type, void *data, short size);
     void OnDeleteBarrier(unsigned short from, unsigned char type, void *data, short size);
     void OnTimeout();
+    bool StabBarrierExpired(int id);                        // MP-106 (stage 2)
+    void StabBarrierDone(int id);
     int FindIndex(unsigned short id)
     {
         for (int i = 0; i < m_nPlayers; i++)
@@ -396,6 +400,40 @@ public:
 };
 
 CClientClass g_ClientClass;     // 0x10059210 (dynamic initializer 0x1004d780)
+
+// --- stage 2 (windows.h comes with Stability.h) ---
+
+// MP-107: during the MP load the master's worker thread runs Master::Action (library Process ->
+// callbacks -> AddMessage, barrier sends) under the master's mutex, while the game thread may use
+// the same client as MessageNet's transport (OnData / Receive / OnSend) without it.  The entry points
+// that touch the message queue or the library take the mutex (Win32 mutexes are recursive for their
+// owner, so the worker's own calls from inside Action pass).  No worker: no mutex, nothing changes.
+class CStabClientLock
+{
+public:
+    CStabClientLock() : m_h(0)
+    {
+        if (!StabOn())
+            return;
+        m_h = StabMasterMutex();
+        if (m_h) {
+            DWORD r = WaitForSingleObject((HANDLE)m_h, INFINITE);
+            if (r != WAIT_OBJECT_0 && r != WAIT_ABANDONED)      // not owned (a closed handle): no lock
+                m_h = 0;
+        }
+    }
+    ~CStabClientLock() { if (m_h) ReleaseMutex((HANDLE)m_h); }
+private:
+    void *m_h;
+};
+
+// MP-106 / SH3B-42: how long a barrier may hold this machine before the client gives up the way a
+// lost connection does (OnDisconnect: Action then disconnects, reason 5).  Barrier 0 is the start
+// handshake (every machine sets it right after the 0x65 start message; seconds), barrier 1 the end of
+// the load (the slowest machine's loading time).  Waits longer than STAB_BARRIER_LOG are logged.
+#define STAB_BARRIER0_LIMIT     120000u
+#define STAB_BARRIER_LIMIT      900000u
+#define STAB_BARRIER_LOG        30000u
 
 // The functions are defined in address order (twenty-first pass): the original emits every
 // CClient member at its place in the file, so none of them is an in-class body but GetClassID,
@@ -541,6 +579,7 @@ bool CClient::KickSlot(unsigned char slot)
 // FUNCTION: MULTIPLAYER 0x100012b0
 short CClient::SendMessage(unsigned char type, void *data, int size, unsigned short to, int flags)
 {
+    CStabClientLock lock;   // MP-107: the library send, from the game thread while the worker runs
     if (!m_pClient)
         return MPERR_FAILED;
     int reliable = (flags & 0x20) == 0x20;
@@ -926,6 +965,7 @@ bool CClient::Kick(int id)
 // FUNCTION: MULTIPLAYER 0x10001eb0
 short CClient::Receive(unsigned char *type, char **data, short *size, unsigned short *from, int flags)
 {
+    CStabClientLock lock;   // MP-107: the queue, from the game thread (MessageNet transport) while the worker runs
     SClientMsg *prev = 0;
     SClientMsg *m = m_pHead;
     while (m) {
@@ -970,6 +1010,7 @@ found:
 // FUNCTION: MULTIPLAYER 0x10001fd0
 void CClient::OnData(char **data, int *size, unsigned char *slot)
 {
+    CStabClientLock lock;   // MP-107 (the queue and the player list)
     if (m_pBuffer) {
         delete m_pBuffer;
         m_pBuffer = 0;
@@ -990,6 +1031,7 @@ bool CClient::IsBarrierSet(int id)
     if (id < 0 || id >= CLIENT_BARRIERS || !m_bConnected)
         return false;
     SBarrier *b = &m_Barriers[id];
+    STAB_RETV(StabBarrierExpired(id), false)    // MP-106 / SH3B-42: a wait past the limit ends as a lost connection
     if (b->m_bSet)
         return true;
     if (b->m_bTimed) {
@@ -997,7 +1039,41 @@ bool CClient::IsBarrierSet(int id)
             return true;
         b->Clear();
     }
+    STAB_DO(StabBarrierDone(id))    // MP-106: log a long wait
     return false;
+}
+
+// MP-106 / SH3B-42: the barrier has held this machine longer than its limit (a peer that stays
+// connected but never reaches it, a host that never hears its own 0x66, a session clock that never
+// passes the release time): the client then behaves as when the library reports a lost connection
+// (OnDisconnect), so the next Action disconnects with reason 5 and every wait loop ends, as in the
+// original when the host drops during the load.  The peers lose this player the usual way.
+bool CClient::StabBarrierExpired(int id)
+{
+    unsigned int start = m_nStabWaitStart[id];
+    if (!start || (!m_Barriers[id].m_bSet && !m_Barriers[id].m_bTimed))
+        return false;
+    unsigned int waited = GetTickCount() - start;
+    if (waited <= (id == 0 ? STAB_BARRIER0_LIMIT : STAB_BARRIER_LIMIT))
+        return false;
+    StabMpLog("MP-106: barrier %d still set after %u ms (set %d, held %d, sources %d of %d players, clock %u, release %u): leaving the session",
+              id, waited, (int)m_Barriers[id].m_bSet, (int)m_Barriers[id].m_bTimed, m_Barriers[id].m_nSources, m_nPlayers,
+              GetTimeMs(), m_Barriers[id].m_nTime);
+    m_nStabWaitStart[id] = 0;
+    m_bConnected = false;
+    m_bChanged = 1;
+    return true;
+}
+
+void CClient::StabBarrierDone(int id)
+{
+    unsigned int start = m_nStabWaitStart[id];
+    if (!start)
+        return;
+    m_nStabWaitStart[id] = 0;
+    unsigned int waited = GetTickCount() - start;
+    if (waited > STAB_BARRIER_LOG)
+        StabMpLog("MP-106: barrier %d released after %u ms", id, waited);
 }
 
 // Creates the library client and connects it to a game server, announcing the game version
@@ -1068,13 +1144,14 @@ short CClient::Disconnect()
     m_nTime = 0;
     m_bChanged = 1;
     for (int i = 0; i < CLIENT_BARRIERS; i++)
-        m_Barriers[i].Clear();
+        { m_Barriers[i].Clear(); m_nStabWaitStart[i] = 0; }    // (MP-106: no wait in progress)
     return 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x10002250
 void CClient::AddMessage(unsigned short from, unsigned char type, void *data, short size)
 {
+    CStabClientLock lock;   // MP-107
     if (!m_pTail) {
         m_pHead = new SClientMsg;
         m_pTail = m_pHead;
@@ -1090,6 +1167,9 @@ void CClient::AddMessage(unsigned short from, unsigned char type, void *data, sh
         memcpy(m_pTail->m_pData, data, size);
     }
     m_nMsgs++;
+    // MP-118: nothing caps the queue (a cap would drop game messages that are consumed after the load);
+    // log its growth at 4096, 8192, 16384, ... queued messages
+    STAB_DO(if (m_nMsgs >= 4096 && (m_nMsgs & (m_nMsgs - 1)) == 0) StabMpLog("MP-118: %d received game messages queued (the messenger does not read the client)", m_nMsgs))
 }
 
 // FUNCTION: MULTIPLAYER 0x10002320
@@ -1168,6 +1248,7 @@ short CClient::SetBarrier(int id)
     int v = id;
     bs.SerializeInt(&v);
     m_Barriers[id].m_bSet = true;
+    STAB_DO(m_nStabWaitStart[id] = GetTickCount() | 1)    // MP-106: the wait starts (0 = none)
     return SendMessage(0x66, buf, bs.m_nSize, 0, 0x30);
 }
 

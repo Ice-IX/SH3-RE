@@ -10,8 +10,10 @@
 #ifndef SIM_AMUN_H
 #define SIM_AMUN_H
 #include "Sim.h"
+#include "../Stability/Stability.h"     // SIM-110 (~CSimAmmo)
 
-#define SIMAMMO_CLASSID         0x3689B344
+#define SIMAMMO_SLOTS           1024        // CSimController::s_ap44988; m_nSlot == SIMAMMO_SLOTS: no slot (table full)
+#define SIMAMMO_CLASSID        0x3689B344
 #define SIMAMMONET_CLASSID      0x5032F983
 #define DEPTHCHARGE_CLASSID     0x30022BA9
 #define SIMBOMBNET_CLASSID      0x2DD7CC01
@@ -105,7 +107,7 @@ public:
     CSimAmmo(CSimAmmo &other);                                             // 0x1001e830 (this ecx, other eax)
     virtual ~CSimAmmo()
     {
-        if (m_pRoot == this)
+        if (m_pRoot == this && STAB_SEL(m_nSlot < SIMAMMO_SLOTS, true))     // SIM-110: a root created with the table full has no slot (m_nSlot == 1024): s_ap44988[1024] is past the table
             s_ap44988[m_nSlot] = 0;
         if (m_pA0)
             EngFree(m_pA0);

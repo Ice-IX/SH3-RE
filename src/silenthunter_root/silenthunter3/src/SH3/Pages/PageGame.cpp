@@ -7,6 +7,7 @@
 // Pending: 0x44c860, 0x44ca50, dtor body 0x44cc20,
 // 0x44ccc0, ResetAlpha 0x44ce80, Draw 0x44d470 and the IGamePause-like slots 32..35.
 #include "PageGame.h"
+#include "../../Stability/Stability.h"
 
 // FUNCTION: SH3 0x0044bf30
 inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
@@ -564,8 +565,14 @@ void CPageGame::ResetAlpha()
         IBarrierG* barrier = GetBarrier();
         if (barrier) {
             barrier->Enter(1);
-            while ((barrier = GetBarrier()) != NULL && barrier->Wait(1))
+            // SH3B-42 / MP-106: the wait for the other players' loads.  Its limit is the client's (Multiplayer
+            // Client.cpp IsBarrierSet: past it the client leaves as on a lost connection, and Wait turns false);
+            // here the loop also looks at the window's message queue (PM_NOREMOVE: nothing is taken or
+            // dispatched), so that Windows does not mark the game "not responding" while it waits.
+            while ((barrier = GetBarrier()) != NULL && barrier->Wait(1)) {
                 ((sRefTarget*)mp)->Action(0);
+                STAB_DO(MSG m; PeekMessageA(&m, NULL, 0, 0, PM_NOREMOVE))
+            }
         }
     } else
         IDManager()->Trace(">>>>> After Barrier 1", 0xff);

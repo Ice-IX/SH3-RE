@@ -15,11 +15,7 @@ AxisRotationCfg::Base::RuntimeClass::RuntimeClass()
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
 template <> AxisRotationCfg::Base::RuntimeClass AxisRotationCfg::Base::rtClass;   // AxisRotation turns its object about one local axis ("Axe") at up to RotationSpeed deg/s, optionally on a circle of "Radius" around the start point and between Min/Max degrees.
-#ifdef STAB_ENABLED     // (lines 18-22: padding for the EngAlloc lines 26-33; the include only in the fixed build, it shifts the ctor's codegen)
 #include "../../Stability/Stability.h"
-#else
-#define STAB_SEL(fixed, orig) orig
-#endif
 // FUNCTION: CAMERABEHAVIOR 0x100014d0
 CRuntimeAxisRotation::CRuntimeAxisRotation()
 {

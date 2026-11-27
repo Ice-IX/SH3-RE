@@ -16,7 +16,9 @@ public:
     unsigned int m_dwColor;         // +0x44  0xFFFFFFaa (SetSunAltitude)
 
     Moon(sRuntimeInstance **list) : sRenderController(list) { m_bInit = false; m_dwColor = 0xFFFFFFFF; }
-    Moon(Moon &other) : sRenderController(other) {}
+    // GC-12: the copy constructor is out of line (Moon.cpp): with the fixes on it copies the properties and
+    // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
+    Moon(Moon &other);
     virtual ~Moon() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);

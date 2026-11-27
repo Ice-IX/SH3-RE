@@ -5,6 +5,7 @@
 #include "EventCamera.h"
 #include "../FileManager/FileManager.h"
 #include "../Utils/Utils.h"
+#include "../Stability/Stability.h"
 // Definition order and the late inlines (Detach, OnHit, UpdateEnabled, ~EventProps) fix cl's emission order: re/docs/eventcamera.md.
 char s_szEventEnum[] = "enum {NONE = 0, TORPLAUNCH_LFT = 2, TORPLAUNCH_RGT, TORPEDOCRUISE, TORPEDOTARGET, TORPEDOIMPACT_FL, TORPEDOIMPACT_FR, TORPEDOIMPACT_BL, TORPEDOIMPACT_BR, DEPTHCHARGE, SHIPSINK, PLANETORPFIRE, PLANESINK, PLANEEXPLOSION, END_UNDERWATER, END_SURFACE, DEPTHCHARGES_LAUNCH}";
 
@@ -28,6 +29,9 @@ class IEventListener { public: virtual ~IEventListener() {}
     virtual bool OnEvent(void *e) { return false; } virtual bool OnEvent2(void *e) { return false; } virtual bool OnEvent3(void *e) { return false; } };
 class CHitListener : public IEventListener { public: CEventCamera *m_pOwner;
     CHitListener(CEventCamera *owner); virtual bool OnEvent(void *e); };
+// UI-38: the registry's own view of the answer to 0x095BC8D4 (SH3Collisions' IHitListeners: slot 1 Register, 2 Unregister;
+// the original calls slot 1 through IEventListener::OnEvent)
+struct IHitRegistry { virtual void v0() = 0; virtual bool Register(void *l) = 0; virtual bool Unregister(void *l) = 0; };
 static inline float Random01() { return (float)(Random32() * (1.0 / 4294967296.0)); }
 static inline float RandomRange(float lo, float hi)
 {
@@ -188,6 +192,7 @@ CEventCamera::CEventCamera(sRuntimeInstance **list, sObject *root)
     : sController(list), m_Camera(0, 0, 0), m_Target(0, 0, 0)
 {
     m_pRoot = root; m_pWaypoints = 0;
+    m_pReg = 0;     // UI-38
     memset(m_pEventWaypoint, 0, sizeof(m_pEventWaypoint));   // no event waypoints yet
 
     m_pTargetStart = 0;
@@ -269,7 +274,10 @@ CEventCamera::~CEventCamera()
 {
     if (m_pCameraStart) m_pCameraStart->DeleteMe(); if (m_pTargetStart) m_pTargetStart->DeleteMe();
     if (m_pRoot && m_Camera.parent == m_pRoot) m_pRoot->RemoveChild(&m_Camera, false, false);
-    if (m_pCameraObj) delete m_pCameraObj; if (m_pTargetObj) delete m_pTargetObj; if (m_pListener) delete m_pListener;
+    if (m_pCameraObj) delete m_pCameraObj; if (m_pTargetObj) delete m_pTargetObj;
+    if (StabOn() && m_pListener && m_pReg && m_RegRef.Get())    // UI-38: the registry kept m_pListener after its delete (a later hit called the freed listener)
+        ((IHitRegistry *)m_pReg)->Unregister(m_pListener);
+    if (m_pListener) delete m_pListener;
 }
 // FUNCTION: EVENTCAMERA 0x100017a0
 bool CEventCamera::IsKindOf(unsigned int classID) { return classID == EVENTCAMERA_CLASSID || sController::IsKindOf(classID); }
@@ -332,6 +340,10 @@ void CEventCamera::Action(float dt)
                 IEventListener *reg = (IEventListener *)game->Message(0x095BC8D4, 0, 0);
                 if (reg)
                     reg->OnEvent(m_pListener);
+                if (reg && StabOn() && game->IsKindOf(5)) {     // UI-38: remember the registry and follow its owner's lifetime
+                    m_pReg = reg;
+                    m_RegRef.Assign((sRefTarget *)game, 0, 0, 0);
+                }
             }
         }
         m_bInitialized = true;

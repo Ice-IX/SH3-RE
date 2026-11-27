@@ -4,6 +4,7 @@
 // tested at 0x1002032c) and the runtime class (0x10020334, initializer 0x100146d0, atexit 0x10014950;
 // its ??_G is folded with GlobalWind's).
 #include "ShipWakeRender.h"
+#include "../Stability/Stability.h"
 #include <string.h>
 #include <math.h>
 
@@ -41,6 +42,24 @@ ShipWakeRender::ShipWakeRender(sRuntimeInstance **list, sRuntimeInstance *root) 
         m_vOffset[i][0] = m_vOffset[i][1] = 0;
         m_pTexture[i] = 0;
     }
+    m_bSkip = false;
+}
+
+// GC-12: a copy of the layers (scale, speed, offset) sharing the original's current layer textures (one more
+// reference each: ShipWake replaces them with DeleteMe, the destructor DeleteMes them).
+ShipWakeRender::ShipWakeRender(ShipWakeRender &o) : sRenderController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    for (int i = 0; i < 4; i++) {
+        m_fScale[i] = o.m_fScale[i];
+        m_vSpeed[i][0] = o.m_vSpeed[i][0]; m_vSpeed[i][1] = o.m_vSpeed[i][1];
+        m_vOffset[i][0] = o.m_vOffset[i][0]; m_vOffset[i][1] = o.m_vOffset[i][1];
+        m_pTexture[i] = o.m_pTexture[i];
+        if (m_pTexture[i])
+            m_pTexture[i]->refcount++;
+    }
+    m_pRoot = o.m_pRoot;
     m_bSkip = false;
 }
 

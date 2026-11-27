@@ -174,6 +174,10 @@ public:
     float           m_Pos[3];           // +0x100 interpolated position of a particle created this frame
     bool            m_bInit;            // +0x10C pools and geometry set up (first Action done)
     bool            m_bHidden;          // +0x10D the owner answered Message 0xc: no emission
+    // COL-88 (stage 2): the bitmap / object descriptions' InitialRot already holds its matrix (a clone copies the
+    // converted descriptions, and must not convert them again)
+    bool            m_bStabRotBitmap;
+    bool            m_bStabRotObject;
 
     ParticleGenerator(sRuntimeInstance **list, sObject *owner);
     ParticleGenerator(ParticleGenerator &other);

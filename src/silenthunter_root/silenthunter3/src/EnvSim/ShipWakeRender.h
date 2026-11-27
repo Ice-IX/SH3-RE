@@ -13,7 +13,9 @@ class ShipWakeRender : public sRenderController
 {
 public:
     ShipWakeRender(sRuntimeInstance **list, sRuntimeInstance *root);
-    ShipWakeRender(ShipWakeRender &other) : sRenderController(other) {}
+    // GC-12: the copy constructor is out of line (ShipWakeRender.cpp): with the fixes on it copies the properties and
+    // resets the runtime members; the original copies nothing (every member of a Clone was heap garbage)
+    ShipWakeRender(ShipWakeRender &other);
     virtual ~ShipWakeRender();
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);

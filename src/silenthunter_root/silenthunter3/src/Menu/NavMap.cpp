@@ -24,15 +24,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
 #endif
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 17
 // DrawLib's drawable objects as sh3.exe sees them (DrawLib/DrawingObjects.h is the DLL's view).
 // The constructors have in-class noinline bodies (as sMaterial in Kernel.h): cl calls the

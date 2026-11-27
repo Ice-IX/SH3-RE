@@ -474,8 +474,13 @@ void CMessenger::BeginBuffers()
     }
 }
 
+// MP-20 (stage 2, a diagnostic): messages Send dropped because they did not fit even an empty stream,
+// the last one's object type (or id, for an addressed message) and how far it got (bytes written when
+// the stream ran out).  Read through GetStat 3..5; Multiplayer.act logs them (MPStability.log).
+static unsigned int s_stabDropped, s_stabDropType, s_stabDropSize;
+
 // Queue statistics for the game's network monitor: 0 = messages queued now, 1/2 = queue length
-// before/after the last Update's dispatch pass.
+// before/after the last Update's dispatch pass (3..5: the MP-20 counters, with the fixes on).
 // FUNCTION: MESSAGENET 0x10003740
 unsigned int CMessenger::GetStat(int which)
 {
@@ -486,6 +491,16 @@ unsigned int CMessenger::GetStat(int which)
         return m_queuedBefore;
     case 2:
         return m_queuedAfter;
+    }
+    if (StabOn()) {     // MP-20 (stage 2): the oversized-message counters of Send (s_stabDrop*, below); an original
+        switch (which) {    // MessageNet answers 0 here, as it does for any other value
+        case 3:
+            return s_stabDropped;
+        case 4:
+            return s_stabDropType;
+        case 5:
+            return s_stabDropSize;
+        }
     }
     return 0;
 }
@@ -538,6 +553,7 @@ void CMessenger::Send(IMessage *msg)
             s->End();
             if (first)
                 goto flush;
+            STAB_DO(s_stabDropped++; s_stabDropType = kind == 0 ? owner->GetObjectType() : owner->GetID().id; s_stabDropSize = end - start)    // MP-20: count the silent drop
         } else {
             header = (unsigned short)(((msg->GetPhysicalDest() | (kind << 2)) << 10) | (end - start));
             s->m_pos = start;

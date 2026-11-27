@@ -8,6 +8,7 @@
 #define MECHSHOCKSPENDULUM_CLASSID 0x723C16D7
 #define COLLISIONMGR_CLASSID       0x36261551  // the collision manager
 #define COLLISIONMGR_INTERFACE     0x095BC8D4  // Message ID answered with the manager's interface
+#define MECHSHOCKS_MECH_GONE       0x5AB1D009  // GD-09 (new, private): CMechShocksPendulum::m_MechRef's deletion notice
 struct ICollisionListener                      // vftable 0x1000e968; 0x10009700 is every default slot
 {
     virtual ~ICollisionListener() {}
@@ -34,6 +35,7 @@ public:
     void             *m_pMechTarget; // +0x80  the target of the mechanical controller
     sController      *m_pShocks;    // +0x84  controller 0x3657B05F of the object
     sRuntimeInstance *m_pMgr;       // +0x88  the collision manager (class 0x36261551)
+    sAutoPointer      m_MgrRef;     // GD-09 (new): follows m_pMgr's lifetime (Get() == 0 once it is deleted)
 };
 
 class CRuntimeShocksCollision : public CRuntimeElasticPendulum
@@ -60,7 +62,14 @@ public:
     virtual ~CMechShocksPendulum();
     virtual unsigned int GetClassID() { return MECHSHOCKSPENDULUM_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == MECHSHOCKSPENDULUM_CLASSID || CMechPendulum::IsKindOf(id); }
-    virtual int Message(int msg, unsigned int p1, unsigned int p2) { return sController::Message(msg, p1, p2); }
+    virtual int Message(int msg, unsigned int p1, unsigned int p2)
+    {
+        if (msg == MECHSHOCKS_MECH_GONE) {      // GD-09: m_MechRef's notice: the mechanical controller is being deleted
+            m_pMech = 0;
+            return 0;
+        }
+        return sController::Message(msg, p1, p2);
+    }
     // "MechShocksPendulum": the interior camera's pendulum.  On top of CMechPendulum's sway
     // with the boat's motion, collisions (impulse, at most 7) and explosions (strength / 1e5
     // for strengths above 10000, at most 7) reported by the boat's collision manager push it
@@ -76,6 +85,13 @@ public:
 
     float m_fCoef;                  // +0x8C  "Coef" (0.5)
     float m_vLocal[3];              // +0x90  the object's position in its interior's frame
+    // GD-09 (new members, fixes on only): the registry the pendulum registered with and the controller that
+    // owns it (the registry lives exactly as long as that controller), and a link that clears m_pMech when
+    // the mechanical controller is deleted.  The destructor unregisters from the saved registry while its
+    // owner lives, instead of re-finding it through m_pOwner+0x7F8 and m_pMech.
+    void         *m_pReg;           // the ICollisionMgr registered with (0: not tracked)
+    sAutoPointer  m_RegRef;         // the registry's owner (Get() == 0 once it is deleted)
+    sAutoPointer  m_MechRef;        // m_pMech; its deletion sends MECHSHOCKS_MECH_GONE to this
 };
 
 class CRuntimeMechShocksPendulum : public CRuntimeMechPendulum

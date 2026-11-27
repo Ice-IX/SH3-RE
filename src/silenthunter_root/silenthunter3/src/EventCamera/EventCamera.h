@@ -156,6 +156,11 @@ public:
     float         m_fBlurIntensityCfg;      // +0x490
     float         m_fBlurDuration;          // +0x494
     IEventListener *m_pListener;            // +0x498
+    // UI-38 (new members, fixes on only): the hit-listener registry m_pListener was registered with, and a
+    // link to the instance that answered it (the game's collision manager at m_pRoot+0x818; the registry
+    // lives exactly as long as it), so that ~CEventCamera can unregister while it still exists.
+    void         *m_pReg;                   // 0: not registered through the tracked path
+    sAutoPointer  m_RegRef;                 // Get() == 0 once the registry's owner is deleted
 
     CEventCamera(sRuntimeInstance **list, sObject *root);
     virtual ~CEventCamera();
@@ -171,7 +176,7 @@ public:
     sRefTarget *GetTarget();
     void UpdateEnabled();
 };
-ENG_ASSERT_SIZE(CEventCamera, 0x49C);
+ENG_ASSERT_SIZE(CEventCamera, 0x49C + 4 + sizeof(sAutoPointer));   // UI-38: m_pReg, m_RegRef appended
 
 // The runtime class "EventCamera".
 class CEventCameraClass : public CRuntimeProps

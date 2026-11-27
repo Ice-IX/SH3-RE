@@ -4,15 +4,7 @@
 #include <stdio.h>
 #include "../SH3/Game.h"
 #include "../SH3/Pages/GunSight.h"
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 8
 // ---- other TUs
 extern bool g_b5449a8_y9;                       // 0x5449a8 (Game.cpp)

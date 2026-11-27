@@ -83,6 +83,32 @@ Rain::Rain(sRuntimeInstance **list, sRuntimeInstance *root) : sRenderController(
     m_n80 = 1;
 }
 
+// GC-12: a copy of the properties and of the wind / intensity state; the drops are made again by the first
+// Action (m_bInit false), as for a new instance.
+Rain::Rain(Rain &o) : sRenderController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    int i;
+    m_fChangeTimeMin = o.m_fChangeTimeMin; m_fChangeTimeMax = o.m_fChangeTimeMax;
+    m_fRandomWindSpeedMax = o.m_fRandomWindSpeedMax; m_fWindSpeedVariation = o.m_fWindSpeedVariation;
+    m_fWindHeadingVariation = o.m_fWindHeadingVariation; m_fFallSpeed = o.m_fFallSpeed; m_nDrops = o.m_nDrops;
+    m_fMinSize = o.m_fMinSize; m_fMaxSize = o.m_fMaxSize; m_dwTailColor = o.m_dwTailColor;
+    m_dwHeadColor = o.m_dwHeadColor; m_fTailAlpha = o.m_fTailAlpha; m_fHeadAlpha = o.m_fHeadAlpha;
+    m_fIntensity = o.m_fIntensity; m_fTargetIntensity = o.m_fTargetIntensity;
+    m_fIntensityChangeSpeed = o.m_fIntensityChangeSpeed; m_n80 = o.m_n80;
+    for (i = 0; i < 3; i++) {
+        m_vWind[i] = o.m_vWind[i];
+        m_vCamPos[i] = o.m_vCamPos[i];
+    }
+    m_ffa9c = o.m_ffa9c; m_fRadius = o.m_fRadius; m_fRadius2 = o.m_fRadius2;
+    m_fHalfHeight = o.m_fHalfHeight; m_fHeight = o.m_fHeight;
+    m_bInit = false;
+    m_fWindSpeed = o.m_fWindSpeed; m_fWindSpeedTarget = o.m_fWindSpeedTarget; m_fWindHeading = o.m_fWindHeading;
+    m_fWindHeadingTarget = o.m_fWindHeadingTarget; m_fWindTimer = o.m_fWindTimer;
+    m_pRoot = o.m_pRoot;
+}
+
 // FUNCTION: ENVSIM 0x10005430
 unsigned int Rain::GetClassID() { return RAIN_CLASSID; }
 

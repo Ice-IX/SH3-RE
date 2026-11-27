@@ -12,6 +12,7 @@
 #include "../../FileManager/FileManager.h"
 #include "../MPMaster.h"
 #include "../../Stability/Stability.h"
+#include "../../Stability/StabFile.h"   // StabCleanSaveLeftovers
 extern char g_LastMission[];                // 0x5fce08  path of the last mission file
 extern int g_gameMode;                      // 0x5fd914
 #include "PageMessage.h"
@@ -113,6 +114,7 @@ void CPageLoadInMission::ScanSaves(const char* dir)
 {
     _finddata_t fd;
     char name[0x100];
+    STAB_DO(StabCleanSaveLeftovers())     // the leftovers of an interrupted save are not listed as saves (StabFile.h)
     long h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);

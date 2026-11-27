@@ -6,15 +6,7 @@
 // ends the movie, and the movie's end (EC_COMPLETE) closes it.  The sample's code, comments and
 // names are kept where Intro.dll has them (re/docs/intro.md lists what was removed).
 #include "Windowless_pch.h"         // dshow.h, stdio.h, tchar.h, atlbase.h, d3d9.h, vmr9.h (/Yu)
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 10
 #include "windowless.h"
 #include "vmrutil.h"

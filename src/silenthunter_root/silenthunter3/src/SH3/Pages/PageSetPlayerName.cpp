@@ -70,7 +70,7 @@ void CPageSetPlayerName::SaveScrollOrigin()
 // FUNCTION: SH3 0x004527f0
 int CPageSetPlayerName::ListCareers()
 {
-    char cwd[0x100];            // 256 bytes, filled by getcwd(cwd, 0x104) (original; the frame is 0x624)
+    char cwd[0x104];            // SH3B-15: MAX_PATH, the size getcwd is told (the original declared 0x100: a 256..259 character cwd ran 4 bytes past it; its frame was 0x624)
     char path[0x400];
     _finddata_t fd;
     int n = 0;
@@ -88,6 +88,7 @@ int CPageSetPlayerName::ListCareers()
     long h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
+        STAB_DO(if (!failed) chdir(cwd))   // SH3B-15: the cwd is restored on this exit too
         return 0;
     }
     do {

@@ -58,4 +58,19 @@ public:
     virtual bool IsServer() = 0;                            // 18
 };
 
+// --- stage 2 (docs/stability/STABILITY_FIXES.md), Master.cpp ---
+// A diagnostic line, appended to <user path>/MPStability.log with the fixes on (nothing with
+// [Stability] Enabled=0); at most 200 lines per run.  Only abnormal cases write (MP-13, MP-20, MP-106,
+// MP-118), so a normal session leaves no file.  Imports the plugin already has (fopen, fprintf, vsprintf).
+void StabMpLog(const char *fmt, ...);
+// MP-107: the master's worker-thread mutex (0 while no worker runs).
+void *StabMasterMutex();
+// MP-20 / MP-118: checks the counters once per master Action and logs what grew (under the mutex).
+void StabMpPoll();
+// MessageNet GetStat values added in stage 2 (MP-20; an unpatched MessageNet answers 0):
+// 3 messages dropped because they did not fit an empty stream, 4 the last one's object type, 5 its size.
+#define STAB_MSGSTAT_DROPPED      3
+#define STAB_MSGSTAT_DROPTYPE     4
+#define STAB_MSGSTAT_DROPSIZE     5
+
 #endif

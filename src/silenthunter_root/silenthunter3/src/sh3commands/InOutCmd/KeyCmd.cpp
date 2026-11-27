@@ -4,15 +4,7 @@
 inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new[](unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new(unsigned int size, char const *file, int line) { KC_Late(); return EngAlloc(size, file, line); } inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void __cdecl operator delete(void *p) { EngFree(p); } inline void __cdecl operator delete[](void *p) { EngFree(p); }  // FITTED (EngOperators.h's bodies; the scalar placement new calls KC_Late)
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_KeyCmdLink;
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 8
 // FUNCTION: SH3 0x0051bca0  dynamic initializer
 // FUNCTION: SH3 0x0051cf40  atexit destructor

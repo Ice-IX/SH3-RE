@@ -370,6 +370,7 @@ CPageNetSession::CPageNetSession(MenuItem* parent, const char* name)
     m_chat = 0;
     m_chatList = 0;
     m_gameType = 0;
+    m_startFailed = false;      // GB-07
     m_defaultFocus = 0x52000007;
     m_escPage = 0x51000000;
     m_closeOnFadeOut = true;
@@ -488,7 +489,7 @@ void CPageNetSession::StartGame()
     int sel;
     if (m_chatList->m_state != 1 || (sel = m_chatList->m_sel) == -1)
         sel = 0;
-    CMissionEntry* e = m_lines.Get(sel); STAB_DO(if (!e || (unsigned int)e->m_campaign >= 12 || !NetStateS()->GetLocalPlayer() || !GetLocalObject(0xab0440ba)) { g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), g_MenuStrings.GetString(0xcb7)); return; })   // GB-08: no boat entry / local player / sync object
+    CMissionEntry* e = m_lines.Get(sel); STAB_DO(if (!e || (unsigned int)e->m_campaign >= 12 || !NetStateS()->GetLocalPlayer() || !GetLocalObject(0xab0440ba)) { g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), g_MenuStrings.GetString(0xcb7)); m_startFailed = true; return; })   // GB-08: no boat entry / local player / sync object (GB-07: once)
     g_CampaignMode = g_subAmmoCfg[e->m_campaign].m_type;
     g_subVersion = g_subAmmoCfg[e->m_campaign].m_version;
     g_startYear = e->m_date;
@@ -500,6 +501,7 @@ void CPageNetSession::StartGame()
     if (!NetStateS()->Command(6, mission)) {
         char* title = g_MenuStrings.GetString(0xbc2);
         g_pExitPrompt_r3->ShowOK(title, g_MenuStrings.GetString(0xcb7));
+        STAB_DO(m_startFailed = NetStateS()->GetStatus() == 5)   // GB-07: Action does not run a start that failed in the room state (5) again; a refusal in another state (Request6 wants 5) is retried as before
         return;
     }
     m_netID.SetNil();
@@ -630,6 +632,7 @@ void CPageNetSession::ResetAlpha()
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         Message(0xaaaa000e, 0x52000005, 0);
         m_open = true;
+        m_startFailed = false;  // GB-07: a new visit of the room
         return;
     }
     Open(m_escPage, 0);
@@ -838,11 +841,16 @@ void CPageNetSession::Action(float dt)
     }
     CNetGameInfoS* info = game->GetInfo();
     if (info) {
-        if (info->m_starting) {
+        // GB-07: the client keeps m_starting (its session state, Multiplayer Client.cpp OnStartGame) set
+        // until the host stops the game or the session ends, so a failed StartGame ran again every frame
+        // (the error box closed and reopened each frame, the session's start request repeated); with the
+        // fixes it runs once per start, the error box stays, and the room can be left as usual.
+        if (info->m_starting && STAB_SEL(!m_startFailed, true)) {
             if (g_pExitPrompt_r3 && g_pExitPrompt_r3->m_running)
                 g_pExitPrompt_r3->m_done = true;
             StartGame();
         }
+        STAB_DO(if (!info->m_starting) m_startFailed = false)   // GB-07: the next start is tried again
         sync->Stop(0);
     }
 }

@@ -2,8 +2,18 @@
 // The runtime class is a plain sRuntimeClass (dynamic initializer 0x10014570, atexit
 // 0x10014850); its GetClassID and ??_G are folded (ICF) with Moon::GetClassID and GlobalWind's.
 #include "Moon.h"
+#include "../Stability/Stability.h"
 
 MoonClass g_MoonClass;
+
+// GC-12: a copy of the colour; the first Action sets up the (shared) material again, as for a new instance.
+Moon::Moon(Moon &o) : sRenderController(o)
+{
+    if (!StabOn())
+        return;     // the original: nothing copied
+    m_bInit = false;
+    m_dwColor = o.m_dwColor;
+}
 
 // FUNCTION: ENVSIM 0x10004ca0
 unsigned int Moon::GetClassID() { return MOON_CLASSID; }

@@ -792,6 +792,9 @@ void DrawBatch(sDrawBatch *b)
     }
     if (b->dl->ib) {
         if (b->primCount) {
+            if (b->dl->rebased)     // K-CreateDrawList16: batch-relative indices
+                pD3DDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, b->startVertex, 0, b->numVertices, b->startIndex, b->primCount);
+            else
             pD3DDevice->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, b->startVertex, b->numVertices, b->startIndex, b->primCount);
             sCamera::FrameFaces += b->primCount;
             sCamera::FrameVertices += (unsigned int)(b->primCount * b->numVertices) / (unsigned int)b->totalPrims;
@@ -2452,8 +2455,26 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
             prev = faceFlags[i];
             n++;
         }
-    sDrawListHeader *hdr = (sDrawListHeader *)new(__FILE__, __LINE__) char[n * 5 + 1];
+    // K-CreateDrawList16: with the fixes on, a geometry of more than 65536 (de-duplicated) vertices no longer
+    // wraps its 16-bit indices.  The indices are collected as ints; a batch is split (same material) before it
+    // could hold more than 65536 vertices; at the end, if all vertices fit 16 bits the indices are written as
+    // before (absolute), otherwise relative to each batch's startVertex and DrawBatch passes that as the
+    // BaseVertexIndex.  The dedupe table holds ints with the original's quirk at index 0xffff (that vertex is
+    // not shared, the table's empty marker), and OptimizeIndices runs on each batch after the loop instead of at
+    // the next batch (it reads only its own batch), so a geometry that fits 16 bits gets the same draw list.
+    const bool stab = StabOn() != 0;
+    int nEntries = stab ? n + numFaces * 3 / 65533 + 1 : n;
+    sDrawListHeader *hdr = (sDrawListHeader *)new(__FILE__, __LINE__) char[nEntries * 5 + 1];
     hdr->count = 0;
+    int *idx32 = 0;
+    int (*hash32)[8] = 0;
+    sDrawBatch **blist = 0;
+    int nb = 0;
+    if (stab) {
+        idx32 = new(__FILE__, __LINE__) int[numFaces * 3];
+        hash32 = (int (*)[8])new(__FILE__, __LINE__) int[0x400 * 8];
+        blist = new(__FILE__, __LINE__) sDrawBatch *[nEntries];
+    }
     sDrawList *dl = new(__FILE__, __LINE__) sDrawList(&DrawLists);
     dl->stride = 12;
     dl->fvf = D3DFVF_XYZ;
@@ -2493,10 +2514,12 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
     int mat = -1;
     sDrawBatch *batch;
     for (i = 0; i < numFaces; i++) {
-        if (mat != faceFlags[i]) {
+        // K-CreateDrawList16: a face adds at most 3 vertices; split before a batch passes 65536
+        bool split = stab && mat == faceFlags[i] && nv - batch->startVertex > 0x10000 - 3 && nb < nEntries;
+        if (mat != faceFlags[i] || split) {
             if (nv) {
                 batch->numVertices = nv - batch->startVertex;
-                if (STAB_SEL(optimize && (i * 3 - batch->startIndex) / 3 <= 65535, optimize))     // GE-21: face numbers are 16-bit in OptimizeIndices
+                if (!stab && optimize)     // (with the fixes on: after the loop, GE-21 there)
                     OptimizeIndices(nv - batch->startVertex, indices + batch->startIndex,
                                     i * 3 - batch->startIndex, batch->startVertex);
             }
@@ -2512,6 +2535,10 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
             hdr->e[hdr->count].material = (unsigned char)mat;
             hdr->e[hdr->count].batch = b;
             hdr->count++;
+            if (stab) {
+                blist[nb++] = b;
+                memset(hash32, 0xff, 0x400 * 8 * sizeof(int));
+            } else
             memset(hashTab, 0xff, sizeof(hashTab));
             batch = b;
             memset(hashCount, 0, sizeof(hashCount));
@@ -2558,6 +2585,15 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
                 h += vtx[j];
             h &= 0x3ff;
             for (int e = 0; e < 8; e++) {
+                if (stab) {
+                    if (hash32[h][e] == -1)
+                        break;
+                    if (!memcmp(vtx, vbuf + hash32[h][e] * dl->stride, dl->stride)) {
+                        idx = hash32[h][e];
+                        break;
+                    }
+                    continue;
+                }
                 if (hashTab[h][e] == 0xffff)
                     break;
                 if (!memcmp(vtx, vbuf + hashTab[h][e] * dl->stride, dl->stride)) {
@@ -2565,14 +2601,20 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
                     break;
                 }
             }
+            if (stab)
+                idx32[i * 3 + k] = idx;
+            else
             indices[i * 3 + k] = (unsigned short)idx;
             if (idx == nv) {
                 memcpy(vbuf + nv * dl->stride, vtx, dl->stride);
                 nv++;
-                if (nv == 0xffff && WriteMessage)
+                if (!stab && nv == 0xffff && WriteMessage)
                     WriteMessage("Fatal Error: Geometry too big.");
                 unsigned char slot = hashCount[h];
                 hashCount[h] = (slot + 1) & 7;
+                if (stab)
+                    hash32[h][slot] = idx == 0xffff ? -1 : idx;     // the original's 0xffff entry reads as empty
+                else
                 hashTab[h][slot] = (unsigned short)idx;
                 if (dynamic)
                     used[i * 3 + k] = true;
@@ -2580,9 +2622,26 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
         }
     }
     batch->numVertices = nv - batch->startVertex;
-    if (STAB_SEL(optimize && (i * 3 - batch->startIndex) / 3 <= 65535, optimize))     // GE-21
+    if (!stab && optimize)
         OptimizeIndices(nv - batch->startVertex, indices + batch->startIndex,
                         i * 3 - batch->startIndex, batch->startVertex);
+    if (stab) {     // K-CreateDrawList16: the 16-bit indices, absolute or batch-relative; OptimizeIndices (GE-21)
+        dl->rebased = nv > 0x10000;
+        for (int bi = 0; bi < nb; bi++) {
+            sDrawBatch *bt = blist[bi];
+            int first = bt->startIndex, end = bi + 1 < nb ? blist[bi + 1]->startIndex : numFaces * 3;
+            int base = dl->rebased ? bt->startVertex : 0;
+            for (int j = first; j < end; j++)
+                indices[j] = (unsigned short)(idx32[j] - base);
+            if (optimize && (end - first) / 3 <= 65535)     // GE-21: face numbers are 16-bit in OptimizeIndices
+                OptimizeIndices(bt->numVertices, indices + first, end - first, dl->rebased ? 0 : bt->startVertex);
+        }
+        if (dl->rebased && WriteMessage)
+            WriteMessage("Geometry above 65536 vertices: drawn with per-batch base vertices.");
+        delete[] blist;
+        delete[] (int *)hash32;
+        delete[] idx32;
+    }
 
     dl->usage = (VertexProcessing == D3DCREATE_MIXED_VERTEXPROCESSING && (_unk_0xa5 & 0x10))
                 ? D3DUSAGE_SOFTWAREPROCESSING : 0;

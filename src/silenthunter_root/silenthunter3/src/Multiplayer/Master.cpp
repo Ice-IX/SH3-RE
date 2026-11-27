@@ -20,6 +20,8 @@
 #include "../property/property.h"
 #include "MultiplayerShared.h"
 #include "../Stability/Stability.h"
+#include <stdarg.h>
+#include "../FileManager/FileManager.h"     // stage 2: GetUserPath (StabMpLog)
 using namespace MsgNet;
 
 #define MASTER_CLASSID  0xAB0110BA
@@ -371,6 +373,55 @@ sRuntimeInstance *GetMasterInstance()
     return MasterInstance();
 }
 
+// --- stage 2 helpers (MultiplayerShared.h) ---
+static Master *s_pStabMaster;       // MP-107: the master object while it exists (set by its constructor)
+extern "C" long __cdecl _InterlockedIncrement(long volatile *p);
+#pragma intrinsic(_InterlockedIncrement)
+
+void StabMpLog(const char *fmt, ...)
+{
+    static long s_nLines;
+    if (!StabOn() || _InterlockedIncrement(&s_nLines) > 200)
+        return;
+    char text[0x200];
+    char name[0x400];
+    va_list ap;
+    va_start(ap, fmt);
+    vsprintf(text, fmt, ap);        // callers pass short formats with numbers only
+    va_end(ap);
+    const char *dir = GetUserPath();
+    if (!dir || strlen(dir) > sizeof(name) - 20)
+        return;
+    sprintf(name, "%s\\MPStability.log", dir);
+    FILE *f = fopen(name, "a");
+    if (!f)
+        return;
+    fprintf(f, "%lu %s\n", GetTickCount(), text);
+    fclose(f);
+}
+
+void *StabMasterMutex()
+{
+    return s_pStabMaster ? s_pStabMaster->m_hMutex : 0;
+}
+
+// MP-20: MessageNet counts the messages it had to drop because they did not fit an empty stream
+// (GetStat 3..5, see MultiplayerShared.h); each new drop is logged once.
+void StabMpPoll()
+{
+    static unsigned int s_nDropped;
+    IMessengerStats *ms = (IMessengerStats *)MsgNet::GetDefaultMessenger();
+    if (!ms)
+        return;
+    unsigned int n = (unsigned int)ms->vf14(STAB_MSGSTAT_DROPPED);
+    if (n == s_nDropped)
+        return;
+    if (n > s_nDropped)
+        StabMpLog("MP-20: MessageNet dropped %u message(s) bigger than a send stream (total %u; last: object type 0x%04x, %u bytes)",
+                  n - s_nDropped, n, (unsigned int)ms->vf14(STAB_MSGSTAT_DROPTYPE), (unsigned int)ms->vf14(STAB_MSGSTAT_DROPSIZE));
+    s_nDropped = n;
+}
+
 // FUNCTION: MULTIPLAYER 0x10007ed0
 sRuntimeClass *Master::GetRuntimeClass()
 {
@@ -407,6 +458,7 @@ void Master::Action(float dt)
     g_PageModeBMain.Poll(*(int *)&dt);
     if (m_pClient && m_pClient->m_pSession)
         g_PageNetSession.SetB((int)m_pClient->m_pSession);
+    STAB_DO(if (m_pClient) StabMpPoll())    // MP-20: log the messages MessageNet had to drop (a session: the messenger exists)
     ReleaseMutex(m_hMutex);
 }
 
@@ -682,12 +734,14 @@ Master::Master(sRuntimeInstance **list, unsigned int) : sController(list)
     m_hThread = 0;
     m_hMutex = 0;
     GSStartup();
+    s_pStabMaster = this;    // MP-107 (StabMasterMutex)
 }
 
 // FUNCTION: MULTIPLAYER 0x100085f0
 Master::~Master()
 {
     StopThread();
+    s_pStabMaster = 0;       // MP-107 (the worker has stopped)
     if (m_pClient)
         m_pClient->m_bActive = false;
     ReleaseClient();

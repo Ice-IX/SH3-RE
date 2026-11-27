@@ -4,12 +4,7 @@
 #include "SdCommon.h"
 #include "../FileManager/FileManager.h"
 #include "../Utils/Utils.h"
-#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build an #include shifts the codegen)
 #include "../Stability/Stability.h"
-#else
-#define STAB_DO(stmt)
-#define STAB_SEL(fixed, orig)   orig
-#endif
 // One music state of music.cfg
 struct MusicState
 {

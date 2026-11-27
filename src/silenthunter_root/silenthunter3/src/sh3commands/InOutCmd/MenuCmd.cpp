@@ -2,15 +2,7 @@
 // drives the event camera and forwards camera movement commands to the page.
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "MenuCmd.h"
-#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
 #include "../../Stability/Stability.h"
-#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
-#define STAB_RET(cond)
-#define STAB_RETV(cond, v)
-#define STAB_DO(stmt)
-#define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   orig
-#endif
 #line 6
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_MenuCmdLink;

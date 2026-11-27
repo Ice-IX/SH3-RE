@@ -3,7 +3,7 @@
 // written at the end of the TU; SoundDataLib::Serialize (0x10008bf0) is a DIFF (block layout).  re/docs/sound.md.
 #include "SoundMgr.h"
 #include "SSource.h"
-// (the statics below share one line, apparently to keep the pinned EngAlloc line numbers)
+#include "../Stability/Stability.h"     // (replaces a comment line: the statics below share one line to keep the EngAlloc line numbers)
 extern bool g_bSoundOK;             /* Sound.cpp (0x10032544, name not attested) */ sHolderList *SoundSourceCtl::sndlist = 0; SSourceData *SoundDataLib::pData = 0; char SoundDataLib::szFolder[0x100] = { 0 };   // 0x10032ee8.. (definition order: explicit zero initialisers)
 
 // FUNCTION: SOUND 0x10007230
@@ -225,7 +225,7 @@ void SoundSourceCtl::Create(const char *file, bool reset)
     char path[256] = "";
     if (m_nFlags & 0x40000000)
         strcpy(path, SoundDataLib::szFolder);
-    strcat(path, file);
+    if (StabOn()) { unsigned int n = strlen(path); StabCopy(path + n, file ? file : "", sizeof(path) - n); } else strcat(path, file);   // GE-05: folder + a 245+ character WaveName overran path (cut: the cut name fails to open like a missing file); the folder copy is bounded by szFolder[0x100]
     m_fCatVolume = SoundMgr::Instance()->GetCatVolume(category);
     { double v = (double)m_fVolume * volume; v = v * m_fCatVolume; v = v * m_fFadeVol; m_fFinalVolume = (float)(v * 0.01f); }   // FITTED (eosB): the original's product order (cl re-associated the one-line chain); the double slots hold the x87 value exactly only at 24- or 53-bit precision (the game's and the CRT's)
 // Final volume (percent) = controller volume (percent) * the "Volume" property (percent) *
@@ -608,12 +608,8 @@ void SoundSourceCtl::SetFadeVol(float v)
     m_fFadeVol = v;
     ApplyVolume();
 }
-#ifdef STAB_ENABLED     // (padding lines: the include only in the fixed build; in the reference build an #include shifts this TU's codegen)
 #include "../Stability/Stability.h"
 #undef far      // (windows.h's "far" would break the local in Action)
-#else
-#define STAB_SEL(fixed, orig) orig
-#endif
 // Loads (load true) or saves the sound library: a binary file of records, each a 16-bit little-endian length followed by a SoundInfoProp record.  The folder of the file becomes szFolder, the base of the wave names of flagged controllers.  file 0: frees the library.
 // FUNCTION: SOUND 0x10008bf0
 bool SoundDataLib::Serialize(const char *file, bool load)

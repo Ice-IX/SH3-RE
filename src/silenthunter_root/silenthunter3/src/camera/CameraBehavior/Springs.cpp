@@ -151,6 +151,7 @@ void CRotSpring::Action(float dt)
 {
     if (dt == 0 || !m_pTarget)
         return;
+    STAB_RET(!m_TargetRef.Get())     // GD-24: the target object was deleted while locked (no 0 was sent first): keep the last view, no read of the freed object
     sObject *obj = (sObject *)target;
     obj->world.GetColumn(m_vPos, 2);
     TransformPoint(m_vTarget, &m_pTarget->world, m_vPoint);
@@ -168,6 +169,7 @@ int CRotSpring::Message(int msg, unsigned int p1, unsigned int p2)
 {
     if (msg == 0xCE48E007) {
         m_pTarget = (sObject *)p1;
+        STAB_DO(m_TargetRef.Assign(m_pTarget, 0, 0, 0))     // GD-24: follow the target's lifetime (0: unlinks)
         float *v = m_vVel;
         v[0] = v[1] = v[2] = 0;
         SendToHierarchy(FindNamedRoot((sObject *)target, "_Dummy_Cam_"), 0xCE48E00E, m_pTarget == 0, 0);
