@@ -39,12 +39,13 @@ now `<file>.tmp` replaced by MoveFileExA (StabFile.h:37-46).
   when the longest temporary name fits MAX_PATH, else writes in place as the original did.
 * **The MP-04 call order fixed:** the writer is reopened first, then the set is committed, as separate statements
   (PageModes.cpp:524-526), no longer through an unsequenced `&`.
-* **Open for the user's decision** (behaviour changes on saves, not format changes): MP-06 (a save set without `.isf`
+* **Kept (user decision, 2026-11-27)** (behaviour changes on saves, not format changes): MP-06 (a save set without `.isf`
   is refused instead of loading a broken mission), MP-07 (a set without `.rsf` now loads), SIM-206 (a stray career
   folder no longer replaces a real career's name), MP-18 (unsure: load chunks no longer dropped at 10000 queued
   messages). See the rows below.
-* Still to do: the leftover `.tmp` / `.bak` files after a crash mid-save should be cleaned up (or skipped by the save
-  scans) on the next start.
+* **The leftovers of an interrupted save fixed:** StabCleanSaveLeftovers (Stability/StabFile.h) runs before a save
+  folder is listed (GetSavedFilesPerPatrol, ScanSaves): a `.bak` without its file is put back, other `.bak` / `.tmp`
+  files with a save extension are removed; the crew-file list requires the `.cfg` ending.
 
 ## Rows that are not "no format change" / "changes only a faulting case"
 
