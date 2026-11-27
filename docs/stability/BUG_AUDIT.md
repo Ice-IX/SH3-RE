@@ -4,7 +4,7 @@ Status: read-only audit, 2026-11-26. No source was changed. This is the list sta
 
 ## How this was made
 
-* Eight parallel read-only reviews covered every module under `src/silenthunter_root/silenthunter3/src/` (about 290,000 lines). Each finding was traced in the code to a caller or data source. "Coverage gaps" at the end lists what was only skimmed.
+* Eight parallel read-only reviews covered every module under `src/silenthunter_root/silenthunter3/src/` (about 290,000 lines). Each finding was traced in the code to a caller or data source. "Coverage gaps" at the end lists what was only skimmed. A second pass (IDs GA, GB, GC, GD, GE) then read every skimmed or grep-only file line by line; its additions to earlier entries are in "Addenda". After that pass every file is read in full.
 * Almost all functions are byte-identical or FUNC-EQ to the original, so almost every finding is an **original game bug**, kept on purpose so far. Findings in our own code (CommunityPatches, Modernization, reconstruction views) are marked and listed separately in "Our own code".
 * Several reviewers checked key claims against the original binaries with read-only disassembly (noted in the entries). In the merge, the following were re-read in the source and confirmed: UI-01, MIS-61, SH3B-36, SIM-201, KRN-30. SH3B-36 and SIM-06 were re-traced further at the user's question and their effect descriptions corrected (both milder than first written).
 * Confidence: **E** = the faulty path is shown in the code; **H** = plausible, depends on data or state not confirmed. Many E entries still need unusual data (mods, damaged files) or a rare state to trigger.
@@ -28,7 +28,12 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | SH3Collisions / EnvSim / controllers | COL | 58 | 23 | 41 | 4 | 15 | 2 | 19 |
 | Menu / camera / commands / movies | UI | 38 | 10 | 19 | 3 | 17 | 1 | 8 |
 | Kernel / FileManager / Utils / sound / our patches | KRN | 33 | 5 | 20 | 2 | 10 | 1 | 5 |
-| **total** | | **358** | **116** (115 after SIM-06 was withdrawn) | 211 | 25 | 115 | 15 | 108 |
+| gap pass: sh3.exe partly read pages | GA | 13 | 4 | 8 | 1 | 4 | 0 | 4 |
+| gap pass: sh3.exe grep-only pages | GB | 17 | 1 | 12 | 1 | 2 | 2 | 1 |
+| gap pass: EnvSim / controller headers / particles | GC | 8 | 7 | 5 | 1 | 1 | 0 | 8 |
+| gap pass: camera behaviours / map drawing / GameService | GD | 20 | 5 | 13 | 1 | 2 | 2 | 7 |
+| gap pass: Kernel render states / math / sound | GE | 20 | 8 | 10 | 0 | 1 | 2 | 15 |
+| **total** | | **436** | **141**  (140 after SIM-06 was withdrawn) | 259 | 29 | 125 | 21 | 143 |
 
 Kinds are counted by the first kind an entry names; entries are ordered by kind, then confidence, then ID.
 
@@ -49,7 +54,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 
 ## Category A: fixes without gameplay effect
 
-### A: crash (205)
+### A: crash (252)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -162,6 +167,29 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [KRN-42](#krn-42) | crash | E | KRN | CPlaylist calls through track slots that can be 0, -1, or without a loaded sound |
 | [KRN-45](#krn-45) | crash | E | KRN | SdMusic indexes music states and tracks without bounds or NULL tests |
 | [KRN-50](#krn-50) | crash | E | KRN | LipsSync drops morph set 0 when it has fewer than 2 neutral targets but keeps m_pCurrent; Play then dereferences NULL |
+| [GA-08](#ga-08) | crash | E | GA | Recognition manual: "previous class" on a side whose first list entry is not a warship reads m_items[-1] |
+| [GA-12](#ga-12) | crash | E | GA | Net game settings: mission path built in path[MAX_PATH] from a 259-character folder setting and two list items that may be unterminated |
+| [GA-15](#ga-15) | crash | E | GA | Menu items found by ID dereferenced without a test where sibling code tests them (crash on a modded menu ini) |
+| [GB-02](#gb-02) | crash | E | GB | LAN lobby: realism preset and session type from the remote host's description index 4- and 2-entry tables |
+| [GB-03](#gb-03) | crash | E | GB | Clients load the realism preset with the host's byte unchecked (s_szDifficulty[m_40[0]]); other settings bytes index short tables |
+| [GB-04](#gb-04) | crash | E | GB | Session room Action uses GetLocalPlayer() without the NULL test it makes three lines earlier |
+| [GB-08](#gb-08) | crash | E | GB | StartGame uses the boat-list entry and the local player unchecked |
+| [GB-09](#gb-09) | crash | E | GB | LAN lobby Action dereferences the session state right after finding it NULL |
+| [GB-10](#gb-10) | crash | E | GB | Navigation map page uses GetMapView(0x23) without a NULL test (attack map: same with 0x25) |
+| [GB-14](#gb-14) | crash | E | GB | Multiplayer master tested after (or never before) its use |
+| [GB-15](#gb-15) | crash | E | GB | Unchecked control lookups and list models in the pages of this pass (menu-ini mods) |
+| [GC-07](#gc-07) | crash | E | GC | UpdateWaves calls m_pClouds unchecked; the sun and moon objects found by name are used without tests |
+| [GC-10](#gc-10) | crash | E | GC | Sky::BeforeRender divides by zero for a sky texture narrower than 128 pixels, and needs both textures |
+| [GC-12](#gc-12) | crash | E | GC | The EnvSim controllers' Clone copies nothing: every member is heap garbage |
+| [GD-03](#gd-03) | crash | E | GD | CFollowPath::Action dereferences its target before the NULL test |
+| [GD-04](#gd-04) | crash | E | GD | FollowPath: a zero tangent makes the curve parameter infinite/NaN and the camera position NaN for good |
+| [GD-05](#gd-05) | crash | E | GD | CReportCamera copy constructor leaves every member uninitialised; the destructor deletes m_pMat and frees m_szEscapeEvent |
+| [GD-06](#gd-06) | crash | E | GD | CReportCamera::Message strcmp's a NULL EscapeEventName on any follow-path event |
+| [GD-10](#gd-10) | crash | E | GD | SphericalMove::Action's guard dereferences a NULL parent |
+| [GE-01](#ge-01) | crash | E | GE | LowRender pushes local lights into sCamera::lights[20] without a bound |
+| [GE-02](#ge-02) | crash | E | GE | a 3D sound dereferences SMicrophone::primary when only secondary microphones are left |
+| [GE-03](#ge-03) | crash | E | GE | SdPlaylist::Enable / Select index m_ppSounds without testing it (reached every frame from SdSubCtl) |
+| [GE-04](#ge-04) | crash | E | GE | the sound library reader copies a 16-bit record length into a 16000-byte stack buffer |
 | [SH3A-06](#sh3a-06) | crash | H | SH3A | PageFinal::ResetAlpha indexes titles[8] with any end state |
 | [SH3A-16](#sh3a-16) | crash | H | SH3A | WM_CLOSE before CGame exists dereferences g_pGame (NULL) |
 | [SH3A-46](#sh3a-46) | crash | H | SH3A | Crew-file Grad and officer Index used unchecked as table indices in the barracks |
@@ -258,8 +286,32 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [KRN-12](#krn-12) | crash | H | KRN | geometry stripped to its draw list keeps numFaces with faceIndices/faces = NULL |
 | [KRN-34](#krn-34) | crash | H | KRN | TimeCompr: listeners notified while iterating the std::list; negative SetCompr index |
 | [KRN-43](#krn-43) | crash | H | KRN | playlist preload thread creates sounds while the main thread uses the same unsynchronised lists |
+| [GA-06](#ga-06) | crash | H | GA | Torpedo page Action derefs the torpedo room found in network games without a NULL test |
+| [GA-07](#ga-07) | crash | H | GA | Torpedo page network/save form: counts and slot types read from the stream are used unchecked as loop bounds and indices |
+| [GA-09](#ga-09) | crash | H | GA | Crew order prompt keeps the raw contact pointer while it is open; closing it reads and posts the pointer |
+| [GA-11](#ga-11) | crash | H | GA | Chat range tests dereference g_pOwnContact without a NULL test |
+| [GA-17](#ga-17) | crash | H | GA | Interior page keeps its map-view pointer after the page closes; a later ReleaseScreen can call into a deleted view |
+| [GB-05](#gb-05) | crash | H | GB | Net results page: FindPlayer result used unchecked in FormatRow (every frame) and Compare |
+| [GB-06](#gb-06) | crash | H | GB | Classament/results pages sort row pointers into the vector Fill has just cleared and refilled |
+| [GB-17](#gb-17) | crash | H | GB | UZO page keeps a raw pointer into the selected UZO object's data; g_pSubWeapon used unchecked |
+| [GB-18](#gb-18) | crash | H | GB | Help text item keeps a pointer to a section freed by a language reload; NULL sections when the help file is missing |
+| [GC-03](#gc-03) | crash | H | GC | RayTracedHalo::m_pLight is uninitialised until the first Action; BeforeRender writes through it |
+| [GC-11](#gc-11) | crash | H | GC | EnvColors lookups dereference an empty weather list |
+| [GD-07](#gd-07) | crash | H | GD | CFollowPathMonitor keeps a raw IFollowPath pointer; Freeze/GoNow may call a deleted FollowPath |
+| [GD-09](#gd-09) | crash | H | GD | MechShocksPendulum / ShocksCollision keep raw pointers to the boat's mechanics and collision manager; the unregister can be skipped |
+| [GD-15](#gd-15) | crash | H | GD | CommandForward can recurse without end when a forwarding chain loops |
+| [GD-16](#gd-16) | crash | H | GD | FreeMove: jump-to-object reads the reference object's geometry unchecked and keeps it as a raw pointer |
+| [GD-19](#gd-19) | crash | H | GD | Map materials are used without NULL tests (missing Maps.cfg entries or unloadable TGAs crash the map) |
+| [GD-21](#gd-21) | crash | H | GD | movietex NO_PRELOAD modes give the texture the raw decoded frame buffer, which can be smaller than the texture (over-read) and has a different row pitch |
+| [GD-23](#gd-23) | crash | H | GD | GameLobbyRemote::OnMessage stops the link from inside the link's own message callback |
+| [GD-24](#gd-24) | crash | H | GD | RotSpring keeps a raw pointer to its target object across frames |
+| [GE-11](#ge-11) | crash | H | GE | MenuSound dereferences a failed CreateSoundSource |
+| [GE-13](#ge-13) | crash | H | GE | SdAmbient's local rain test uses the player unit without a NULL test |
+| [GE-15](#ge-15) | crash | H | GE | the MP3 frame reader can move its read position past the valid data (memmove underflow) |
+| [GE-20](#ge-20) | crash | H | GE | vertex/pixel shader Load dereferences the error buffer that D3DXAssembleShader may not create |
+| [GE-24](#ge-24) | crash | H | GE | gliReadTGA: integer overflow of the pixel allocation, unchecked allocations, NULL pixels for empty images |
 
-### A: hang (23)
+### A: hang (27)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -277,6 +329,8 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [COL-70](#col-70) | hang | E | COL | property.dll record parsing trusts the record sizes (hang and overflow) |
 | [UI-01](#ui-01) | hang | E | UI | CNetChat::Action hangs (or reads freed memory) once the chat text reaches 64 KB |
 | [KRN-46](#krn-46) | hang | E | KRN | SdMusic: an unchecked CreateThread means an endless wait; "loaded" is published before "owned" |
+| [GC-08](#gc-08) | hang | E | GC | UpdateTime hangs when UpdateTime is 0, negative or too small for the time of day |
+| [GD-17](#gd-17) | hang | E | GD | NavMap: a zoom level below 1 (or PixPerUnit 0) makes the fine grid loop forever |
 | [SH3A-40](#sh3a-40) | hang | H | SH3A | RecoverCrew can loop forever with fractional hit points |
 | [SH3B-41](#sh3b-41) | hang | H | SH3B | A nested message box makes the outer one invisible but still modal (hang until Escape) |
 | [MIS-35](#mis-35) | hang | H | MIS | Log book load/save show a modal MessageBox per unknown entry |
@@ -286,8 +340,10 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [UI-25](#ui-25) | hang | H | UI | SubCmd::NextGunCamera can loop forever; m_gunCamera is not set by the constructor |
 | [UI-40](#ui-40) | hang | H | UI | Intro movie: a graph error or abort never ends the playback loop; COM is not uninitialised on the no-VMR9 path |
 | [KRN-11](#krn-11) | hang | H | KRN | sBiCubicEvaluator::ComputeMeshNormals iterates without an iteration cap |
+| [GA-14](#ga-14) | hang | H | GA | GetCompassName can loop forever on a huge negative or -infinite heading |
+| [GB-07](#gb-07) | hang | H | GB | Host start: StartGame is re-run every frame while the game info says "starting" and Command(6) fails |
 
-### A: corruption (100)
+### A: corruption (109)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -356,6 +412,11 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [KRN-22](#krn-22) | corruption | E | KRN | CreateIniData returns early without fclose, and leaves an empty file object that SaveFile writes back |
 | [KRN-31](#krn-31) | corruption | E | KRN | CDatRead::ReadString writes dst[-1] at the end of the stream |
 | [KRN-44](#krn-44) | corruption | E | KRN | SdMusic destructor waits at most 3 s for the loader thread, then frees what the thread writes |
+| [GA-05](#ga-05) | corruption | E | GA | Torpedo slot texts: 50-byte rows overflowed by the "no crew" reload text and by fore-rack rows 18/19 |
+| [GA-13](#ga-13) | corruption | E | GA | Net game settings OK: themap.map write result ignored; a mission with 0 human slots sets the session maximum to "0" |
+| [GB-01](#gb-01) | corruption | E | GB | Session room: a peer's boat name is read into the 16-byte player record with ReadString (up to 255 bytes) |
+| [GC-09](#gc-09) | corruption | E | GC | FindSkyTextures / FindSkyEntries can return hi = 13 (one past the 13-entry Sky table) |
+| [GD-18](#gd-18) | corruption | E | GD | DrawAttackView writes the spread fan into `float pts[6][3]` for every selected tube, without a bound |
 | [SH3A-37](#sh3a-37) | corruption | H | SH3A | Captain's-log edit text and small text buffers (minor) |
 | [SH3A-47](#sh3a-47) | corruption | H | SH3A | Barracks pool list views index m_614[32] and the pool arrays past their ends |
 | [SH3B-06](#sh3b-06) | corruption | H | SH3B | A missing .sav file gives uninitialised dates: garbage list text and random deletion of saves |
@@ -391,8 +452,12 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [KRN-47](#krn-47) | corruption | H | KRN | SdSpeechCtl copies the 0x104-byte voice path into a 0x100 field |
 | [KRN-60](#krn-60) | corruption | H | KRN | wolfpack marker list keeps raw CUnit pointers for the whole scene; PlaceOne writes through them |
 | [KRN-62](#krn-62) | corruption | H | KRN | fixed-length compares on strings that may be shorter |
+| [GA-10](#ga-10) | corruption | H | GA | Net sync page releases its MessageNet ID on every Refresh without marking it nil (double release corrupts the ID free list) |
+| [GB-16](#gb-16) | corruption | H | GB | Session room and LAN lobby read player/session records the master has just freed |
+| [GD-11](#gd-11) | corruption | H | GD | AxisRotation: "Axe" is clamped with `> 3`, so Axe = 3 indexes past the 3-float arrays (one of them a stack write) |
+| [GE-05](#ge-05) | corruption | H | GE | unbounded path copies for sound files |
 
-### A: leak (12)
+### A: leak (18)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -405,11 +470,17 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [MP-115](#mp-115) | leak | E | MP | StartLan overwrites m_pLan without releasing the previous helper lobby |
 | [COL-81](#col-81) | leak | E | COL | Label never finds its cached entry (leak and repeated ini parsing) |
 | [KRN-55](#krn-55) | leak | E | KRN | CDrawingObject destructor does not free its children |
+| [GD-01](#gd-01) | leak | E | GD | FollowPath's target object "CameraTarget#" is never deleted: a hidden object, its FollowPath and its message monitor leak for every event-camera event |
+| [GD-02](#gd-02) | leak | E | GD | FollowPath re-initialisation adds another CFollowPathMsgMonitor each time |
+| [GE-06](#ge-06) | leak | E | GE | with no usable sound device every SoundSource retries DirectSound creation every frame |
 | [MIS-71](#mis-71) | leak | H | MIS | HandleMessage replaces g_pOwnContact without deleting the old one; any received "local" contact becomes the own boat |
 | [MP-118](#mp-118) | leak | H | MP | Received 0x64 messages pile up without limit while the messenger does not pump the client |
 | [MP-205](#mp-205) | leak | H | MP | When the LAN list is full, a 65th session is re-announced every second |
+| [GB-11](#gb-11) | leak | H | GB | Session page registers itself as a MessageNet object on every open and never releases the id |
+| [GB-13](#gb-13) | leak | H | GB | Multiplayer main page: a failed Ubi.com connect leaves m_shutdown false (session and listener kept after Back) |
+| [GE-14](#ge-14) | leak | H | GE | scene-start (dt == 0) re-creation does not free the previous controllers (unsettled) |
 
-### A: wrong (18)
+### A: wrong (30)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -422,6 +493,12 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [MP-11](#mp-11) | wrong | E | MP | CReplayReader::GetChunkTime returns the offset for both outputs (no effect today) |
 | [COL-11](#col-11) | wrong | E | COL | Bad Zones.cfg values produce inf/NaN damage and accept invalid fathers |
 | [UI-07](#ui-07) | wrong | E | UI | Ease() indexes g_MenuEaseKeys far out of bounds after a long frame |
+| [GA-16](#ga-16) | wrong | E | GA | Torpedo page: closing it during a drag can leave the drag flag set |
+| [GC-14](#gc-14) | wrong | E | GC | ShipWakeRender leaves depth test, blend and alpha state changed when its vertex program failed |
+| [GE-19](#ge-19) | wrong | E | GE | utl::IntersectBBwithBB uses B's local centre in place of A's world centre (latent) |
+| [GE-23](#ge-23) | wrong | E | GE | SetColorMask enables alpha writes for mask bit 2 (blue) |
+| [GE-26](#ge-26) | wrong | E | GE | CDrawing's constructor leaves the render offset uninitialised (latent) |
+| [GE-27](#ge-27) | wrong | E | GE | QuatToColor turns NaN components into a set top bit of the packed colour |
 | [SH3A-31](#sh3a-31) | wrong | H | SH3A | Media keys 0xB0 / 0xB1 land in the mouse-look slots of keys[] |
 | [SH3A-45](#sh3a-45) | wrong | H | SH3A | m_2624 (torpedo hits at the last morale update) never initialised or reset |
 | [SH3B-04](#sh3b-04) | wrong | H | SH3B | Replay Play switches the multiplayer master to replay mode before steps that can fail |
@@ -431,10 +508,16 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [MP-208](#mp-208) | wrong | H | MP | The link service reports a disconnect twice and treats a full send buffer as a disconnect (ubi.com path) |
 | [COL-98](#col-98) | wrong | H | COL | FastParticleGenerator vertex-program constants partly uninitialised |
 | [UI-48](#ui-48) | wrong | H | UI | CMenuStrings language reload compares old text pointers into a freed ini |
+| [GD-14](#gd-14) | wrong | H | GD | Optical: message 0xCE48E01F sets the zoom unclamped; a zero zoom divides the field of view by 0 |
+| [GD-25](#gd-25) | wrong | H | GD | RotSpring normalises a zero vector when the target point is at the camera position |
+| [GE-12](#ge-12) | wrong | H | GE | Map() divides by zero when an engine reports a zero maximum speed |
+| [GE-21](#ge-21) | wrong | H | GE | OptimizeIndices records face numbers as 16-bit values |
+| [GE-22](#ge-22) | wrong | H | GE | SetStageState reads past ArgSource[5] for argument codes 5..15 |
+| [GE-28](#ge-28) | wrong | H | GE | numeric edges of the Math helpers (NaN or untouched outputs) |
 
 ## Category B: fixes with gameplay effect
 
-### B: crash (6)
+### B: crash (7)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -443,6 +526,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [COL-14](#col-14) | crash | E | COL | CShipDamageState::HasFlooding has an inverted null test |
 | [COL-84](#col-84) | crash | E | COL | AnimationControl::SetSpeed tests the controller's own name |
 | [UI-32](#ui-32) | crash | E | UI | MenuItem::HitTest uses the focused item's position, not its own |
+| [GE-07](#ge-07) | crash | E | GE | a sinking ship's hydrophone clean-up tests the wrong SonarTarget (orphaned propeller loop) and frees a sound others may still hold |
 | [SH3B-16](#sh3b-16) | crash | H | SH3B | Museum: changing the side keeps category 0 without matching it to the list; sides without warships/merchants index an empty list |
 
 ### B: hang (2)
@@ -452,7 +536,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [SH3A-54](#sh3a-54) | hang | E | SH3A | Medal hit-point bonus wiped by the quarters clamp; recovery needs exact float equality |
 | [MIS-21](#mis-21) | hang | E | MIS | Radio message file: last line read twice; endless loop on a read error |
 
-### B: corruption (15)
+### B: corruption (16)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -471,6 +555,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [COL-92](#col-92) | corruption | E | COL | ShellCounter decrements a counter it did not increment |
 | [UI-34](#ui-34) | corruption | E | UI | Periscope target name sprintf'd into a 32-byte text slot |
 | [UI-47](#ui-47) | corruption | E | UI | Gui dials: tube loops not bounded to the six tube slots; the wire-guided test always uses tube -1 |
+| [GA-02](#ga-02) | corruption | E | GA | Torpedo room in port: several drag/drop swaps write to the wrong m_28 entry, so the patrol starts with a different loadout than the one shown |
 
 ### B: leak (3)
 
@@ -480,7 +565,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [UI-11](#ui-11) | leak | E | UI | MenuListBox: RemoveItem leaks type-2 strings; Grow(0) leaks and lists of 0-1 slots never grow; AddItem(NULL) crashes |
 | [COL-67](#col-67) | leak | H | COL | AnimationControl Message 3 frees animations but leaves their cloned controllers linked |
 
-### B: wrong (90)
+### B: wrong (113)
 
 | ID | Kind | Conf | Area | Title |
 |---|---|---|---|---|
@@ -546,6 +631,23 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [UI-24](#ui-24) | wrong | E | UI | CMapGrid::GetName reads g_gridBandsA[-3..-1] for bands 72-74 west of 0 |
 | [UI-39](#ui-39) | wrong | E | UI | Multiplayer boat list: prefix match picks VIIC/41, VIIC/42 or IXC/40 for a VIIC or IXC boat; 3-letter types get double spaces |
 | [KRN-30](#krn-30) | wrong | E | KRN | CVarSet::Test checks `v >= hi` instead of `v <= hi` (state-machine "...VarBetween" actions) |
+| [GA-01](#ga-01) | wrong | E | GA | "Always" answer to the crew's engage prompt never engages (the command gets a NULL contact) |
+| [GA-03](#ga-03) | wrong | E | GA | At sea, dragging an aft reserve torpedo into an empty aft tube loads the reserve slot numbered like the tube, not the one dragged |
+| [GA-04](#ga-04) | wrong | E | GA | Torpedo room: the "placeholder frames" loops use m_c4[1] as a bound and offset, which is right only for Type XXI |
+| [GC-01](#gc-01) | wrong | E | GC | Single player: RandomWeather runs every frame and overwrites the mission's weather variation and interval |
+| [GC-02](#gc-02) | wrong | E | GC | GlobalWind never reaches a particle generator (GetClassID compared with the base-class ID) |
+| [GC-04](#gc-04) | wrong | E | GC | FastGenSpeedControl subtracts Min twice from Max (spray/foam reaches full strength too early, or never) |
+| [GC-05](#gc-05) | wrong | E | GC | FastGenSpeedControl pairs saved parameters with the wrong generator when one is stopped |
+| [GC-06](#gc-06) | wrong | E | GC | The sun's declination is used as its sine (sun up to 0.65 degrees off) |
+| [GC-13](#gc-13) | wrong | E | GC | ShiftTexture's copy constructor resets TexUnit to 0 |
+| [GD-08](#gd-08) | wrong | E | GD | CMechShocksPendulum skips the pendulum's unit conversion when the mechanical controller is inactive at the first frame |
+| [GD-20](#gd-20) | wrong | E | GD | MapGrid AppendSub_* table lookups run past their tables in several areas: wrong grid-square numbers, buf[5] at risk |
+| [GD-22](#gd-22) | wrong | E | GD | ubi.com lobby: session names are cut to 15 characters on arrival but looked up with the full name |
+| [GE-09](#ge-09) | wrong | E | GE | an airplane's siren never stops when the airplane has no damage controller |
+| [GE-10](#ge-10) | wrong | E | GE | the submarine's rain-on-deck sound is never looked up (dead feature) |
+| [GE-17](#ge-17) | wrong | E | GE | ComputeBoundingSphere copies a sub-object's sphere in the sub-object's own frame |
+| [GE-18](#ge-18) | wrong | E | GE | ComputeBoundingBox grows the box by only two transformed corners per sub-object |
+| [GE-25](#ge-25) | wrong | E | GE | 16-bit TGAs lose their 1-bit alpha |
 | [SH3A-35](#sh3a-35) | wrong | H | SH3A | Docking check compares the same base name ten times |
 | [SH3A-57](#sh3a-57) | wrong | H | SH3A | Medal award clears the wrong eligibility flag |
 | [SH3B-03](#sh3b-03) | wrong | H | SH3B | Replays saved during a career cannot be played back normally (.dte and .msf in the wrong place) |
@@ -574,6 +676,12 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [KRN-61](#krn-61) | wrong | H | KRN | Smoke/Fido speech substitution assumes a one-digit voice prefix |
 | [KRN-65](#krn-65) | wrong | H | KRN | Mod_SceneSetParameters remembers only one camera (possible compounding remap) |
 | [KRN-66](#krn-66) | wrong | H | KRN | Mod_ViewEnterLayout overwrites its single saved state on nested or unmatched brackets |
+| [GB-12](#gb-12) | wrong | H | GB | Clients show the session's mission line from their own session type, which is not transmitted |
+| [GC-15](#gc-15) | wrong | H | GC | EnvDate::JulianDay changes the FPU control word on every call (suspicious, not settled) |
+| [GD-12](#gd-12) | wrong | H | GD | AxisRotation::Reset before the first Action moves a Radius camera to the parent's origin |
+| [GD-13](#gd-13) | wrong | H | GD | CameraParams zoom steps have no lower bound: the field of view can reach 0 or go negative |
+| [GE-08](#ge-08) | wrong | H | GE | active-sonar ping ranking uses stale state of escorts that no longer track the player |
+| [GE-16](#ge-16) | wrong | H | GE | degenerate (zero-area) faces are "hit" at distance 0 with a zero normal in sphere/mesh tests |
 
 ## Entries
 
@@ -6649,6 +6757,1270 @@ Notes (checked, no bug):
 - What: a second ViewEnterLayout before LeaveLayout saves the already-virtual fields into `esaved`. The later restore then writes the layout-pixel view back, and the camera keeps layout-pixel viewport fields: markers and reticles are offset until the next SetParameters. A resume for a different camera leaves `g.ecam` set.
 - Fix idea: ignore an Enter while `g.ecam` is set, or keep a small per-camera stack.
 
+### gap pass: sh3.exe partly read pages (GA)
+
+<a id="ga-01"></a>
+#### GA-01: "Always" answer to the crew's engage prompt never engages (the command gets a NULL contact)
+
+- Where: PageLayout.cpp:1192-1194 and 1198, `CPageLayout::OpenCrewMenu` (SH3 0x0047db50); PageLayout.cpp:279-289 `OnCrewEvent` (SH3 0x0047b410); receiver sh3commands/InOutCmd/SubCmd.cpp:1175-1176 / 208-211 `SubCmd::ManGun`
+- Origin: original (checked in sh3.exe: `call 0x47b410` at 0x47dc65 comes before the `mov [esi+0x5c8], ebx` store at 0x47dc97; OnCrewEvent pushes `[ecx+0x5c8]` at 0x47b432)
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E
+- What: when an "always" answer is stored for the unit category, OpenCrewMenu calls `OnCrewEvent(m_nAutoTargeting[cat])` and returns before `m_5c8 = (int)unit`. Answer 2 is `SendCommand(0x20111, m_5c8, 0, 0)` (CMD_WA_Engage_target), and m_5c8 is 0 at that point: CloseCrewMenu sets it to 0 and the constructor clears it. `ManGun(NULL)` returns at once.
+- Trigger/effect: the player answers "engage" with "always" ticked on the new-contact prompt (MisCmd::CheckClosestContacts -> 0xaaaa1003/0x200). After that, every later contact of that category is answered automatically, but the deck or flak gun is never manned or aimed. Answer 3 (0x200a6, no unit argument) works. The manual answer works, because CloseCrewMenu runs while m_5c8 still holds the unit.
+- Fix idea: pass `unit` to the auto order, for example by setting `m_5c8 = (int)unit` before `OnCrewEvent` and clearing it after.
+
+<a id="ga-02"></a>
+#### GA-02: Torpedo room in port: several drag/drop swaps write to the wrong m_28 entry, so the patrol starts with a different loadout than the one shown
+
+- Where: PageTorpedo.cpp, `CPageTorpedo::Message` drop case 0xaaaa001d (SH3 0x0040e610, STUB): lines 1250-1258, 1278-1286, 1310-1318, 1324-1332, 1338-1346, 1497-1504, 1595-1602, 1686-1693. Consumer: `InitRoom` 0x40c4b0 (PageTorpedo.cpp:496-566) copies m_28 into the room and the career.
+- Origin: original. The TU map (TU_MAP_409430-41fe00.md:86-90, 283-290) lists these as "kept original slips" checked against sh3.exe. The function is still STUB (92%), so confirm each line against 0x40e610 before fixing.
+- Category: B
+- Kind: corruption (career loadout) / wrong behaviour
+- Confidence: E (code); how often it is seen depends on which slot pairs the player swaps
+- What: m_28 holds the loadout: [0..3] aft external, [4..11] fore external, [12..28] fore room, [29..34] fore tubes, [35..38] aft (UpdateRoom comment, :143-144). The listed branches swap the two frames correctly on screen, but they record the result in the wrong entries:
+  - rack index k (0..3) is recorded as `m_28[k + 12]` instead of `m_28[k]` (1317, 1331, 1346);
+  - fore rack target `m_2c4[h + 4]` is recorded as `m_28[h + 12]` instead of `m_28[h + 4]` (1258, 1332, 1504, 1602, 1693);
+  - aft rack target `m_2c4[h]` is recorded as `m_28[h + 12]` instead of `m_28[h]` (1286, 1318).
+  Some of the hit tests also use ranges for a different array: `HomeHitTubeAft(x, y, 0x11, m_e4 + 0x11)` reads m_2c4[17..22] and m_pos1[21..26], which are really m_2f4[5..10] and m_pos2. These are read-only and stay inside the object, because the three pointer arrays and the position arrays are contiguous.
+- Trigger/effect: example, line 1338. The player drags the aft external container (k = 0) onto fore-room slot h. The screen shows the swap. m_28[12+h] gets the container's type (correct), but m_28[12] (fore-room slot 0) gets slot h's old type and m_28[0] (the container) is not updated. UpdateRoom returns early while the boat and year are unchanged (:160-170), so InitRoom at patrol start loads this m_28. At sea the external container and fore slot 0 hold other torpedo types than the player arranged. A G7a may turn into a G7e or the reverse, and one torpedo is duplicated while another is lost. No crash: the values stay 0..10.
+- Fix idea: record each side of the swap in the index range of the array it belongs to (k / h for m_2c4[0..3], h+4 for m_2c4[h+4], h+12 for m_2f4, h+35 for m_350). Also correct the hit-test ranges.
+
+<a id="ga-03"></a>
+#### GA-03: At sea, dragging an aft reserve torpedo into an empty aft tube loads the reserve slot numbered like the tube, not the one dragged
+
+- Where: PageTorpedo.cpp:1562-1566, `CPageTorpedo::Message` drop case 2, `!m_700` branch (SH3 0x0040e610)
+- Origin: original (checked in sh3.exe 0x40eb38-0x40eb9c: `HitReserveAt(x, y, 0, [esi+0x1dc] = m_d4)`, then `push ebx (h); push m_e4 + h; call [eax+0x78]`)
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E
+- What: `h = HitReserveAt(x, y, 0, m_d4)` finds the empty aft tube under the cursor, then `m_848->LoadTube(m_e4 + h, h)`. LoadTube's second argument is the storage slot (SubTorpedoSys.cpp:603-626 vf30: `a[k]` of the side's bank). The dragged reserve is `m_6f8 - 2` (m_350[2..3] = aft room, the room's group 1 slots 0..1, see Action :974). The tube search is also bounded by the aft reserve count m_d4 instead of the aft tube count m_e0.
+- Trigger/effect: Type IX (2 aft tubes, 2 aft reserves). Dragging reserve 2 onto tube 1 loads reserve 2 (correct by coincidence). Dragging reserve 2 onto tube 0 loads reserve 1. If reserve 1 is empty, vf30 returns 8 and nothing happens. When the two aft reserves are different types, the wrong torpedo goes into the tube. Type VII (1 + 1) is always right. With mod tables where AftResIntern != AftTubes, some tubes cannot be reached, or `LoadTube` gets a tube index past the aft tubes (vf30 rejects it).
+- Fix idea: `HitReserveAt(x, y, 0, m_e0)` and `LoadTube(m_e4 + h, m_6f8 - 2)`.
+
+<a id="ga-04"></a>
+#### GA-04: Torpedo room: the "placeholder frames" loops use m_c4[1] as a bound and offset, which is right only for Type XXI
+
+- Where: PageTorpedo.cpp:1001-1008, `CPageTorpedo::Action` (SH3 0x0040de40)
+- Origin: original (sh3.exe 0x40e2ce/0x40e2d4: `mov eax,[esi+0x1d0]` (m_c4[1]), `mov ecx,0x11`)
+- Category: B (UI)
+- Kind: wrong behaviour
+- Confidence: E
+- What: `for (i = 0x11; i < m_c4[1]; i++) m_2f4[i]->m_current = ...` is meant for the fore tubes m_2f4[17..17+m_e4). But m_c4[1] = ForeResIntern + ForeResExtra + ForeTubes, which is 10 for a VII/IX (stock Basic.cfg) and 23 only for Type XXI (17+0+6). So the loop does not run on any boat except the XXI. The aft loop reads `m_28[m_c4[1] + i + 12]` for aft tube i, which is m_28[35 + i] only when m_c4[1] = 23. On other boats it takes the type from a fore-room slot.
+- Trigger/effect: while the room's m_50 is set and the group's m_14 value is above 0.6 (meaning not settled; possibly damage or the "unknown type" display), fore-tube pictures are not switched to the placeholder on VII/IX/II, and the aft tubes show placeholder 11 or 12 chosen from the wrong slot's type. Display only.
+- Fix idea: loop `i = 0x11 .. 0x11 + m_e4` with m_28[12 + i], and use m_28[35 + i] for the aft tubes.
+
+<a id="ga-05"></a>
+#### GA-05: Torpedo slot texts: 50-byte rows overflowed by the "no crew" reload text and by fore-rack rows 18/19
+
+- Where: PageTorpedo.cpp:859-871 `FormatReloadTime` (SH3 0x0040d9e0), 877-892 `SetSlotText` (0x40daf0), 924 `UpdateGroupSlot` case 0 (inline in Action 0x40de40); buffer PageTorpedo.h:170 `char m_370[16][0x32]` followed by `_pad_690` and m_6f4 (drag flag), m_6f8, m_6fc, m_700, m_704, m_708, m_70c, m_pos1
+- Origin: original (the reconstructed view m_370[16] is 2 rows short of the 18 rows the original uses, but the pad covers them, so this part is only naming)
+- Category: A
+- Kind: corruption (memory)
+- Confidence: E (code), H (trigger)
+- What: (1) when the compartment factor `m_30[type]` is 0, FormatReloadTime writes `"%s %s"` of string 0x224 and the formatted 0x94 text into a 0x32-byte row. In English that is "N/A. Not enough crew in Bow Torpedo compartment; efficiency" (about 58 bytes), and in French about 90. SetSlotText then `sprintf`s "Loading in %s" (0x1b/0x1c/0x1a) around it into buf[256] and `strcpy`s the result back into the same 50-byte row (about 70 / 110 bytes). (2) Rack rows are `idx + 8`. With fore external containers 7-8 (the page has 8 fore rack controls; stock tables stop at 6), rows 18 and 19 start at +0x6f4 and +0x726, that is on the drag state and m_pos1.
+- Trigger/effect: a container transfer or tube reload is running while that torpedo compartment has no crew (factor 0). The page then rewrites the overlong text every frame. On boats with 6 fore external containers (GWX IX types), row 17 overflows into m_6f4..m_70c (drag flag set, m_6f8/m_6fc/m_704/m_708 become text bytes). Dragging is then blocked until a drop, and the French text reaches m_pos1, so containers are returned to garbage positions. Rows 0-16 overflow only into the neighbouring row's text.
+- Fix idea: `_snprintf` into the row with `sizeof row - 1`, and size the text table for 20 rows (or bound ForeResExtern).
+
+<a id="ga-06"></a>
+#### GA-06: Torpedo page Action derefs the torpedo room found in network games without a NULL test
+
+- Where: PageTorpedo.cpp:958-985, `CPageTorpedo::Action` (SH3 0x0040de40)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H
+- What: in game modes 4-7 `m_848 = FindSubObjectByID(0, 0x372026e5, 0)` on the player's unit, then `m_848->m_groups[i]` and `m_848->m_tubes` every frame without a test. InitRoom (:483-487) at least shows "No CSubTorpedoCtrl*" and exits; Action has no test at all. The single-player path relies on InitRoom having set it.
+- Trigger/effect: a network game where the player's unit has no torpedo system yet (unit not built or being replaced when the page is open) crashes when the torpedo page is shown.
+- Fix idea: return from the in-game block while `m_848` is NULL.
+
+<a id="ga-07"></a>
+#### GA-07: Torpedo page network/save form: counts and slot types read from the stream are used unchecked as loop bounds and indices
+
+- Where: PageTorpedo.cpp:1800-1814, `CTorpedoNet::Serialize` (SH3 0x00410110); users: HitSlot/HomeHit* loops (`m_d0`, `m_d4`, `m_e0`, `m_e4`, `m_dc`), Action :1002-1007 (`m_c4[1]`, `m_e0`), drop handler `m_2f4[m_d0 - 1]` (:602), InitRoom (`m_28[...] >= 11` -> MessageBox + exit(0))
+- Origin: original
+- Category: A
+- Kind: corruption (memory) / crash
+- Confidence: H (I did not settle when a read into this object happens: InstantSave posts it with flags 0x104, presumably the multiplayer save/load path)
+- What: in read mode all 39 slot types and the eight counts are taken from the stream as they are. The counts later bound loops over the fixed arrays m_2c4[12] / m_2f4[23] / m_350[4] / m_pos*[] and index m_28. A type >= 11 ends the game with "Wrong torpedo configuration" at the next InitRoom.
+- Trigger/effect: a damaged or foreign save or network message carrying large counts gives out-of-bounds reads and writes of MenuItem pointers, and so a CTD. A bad type gives a silent exit(0).
+- Fix idea: after reading, clamp the counts to the array sizes (or recompute them from g_subAmmoCfg) and replace types outside 0..10 by 13.
+
+<a id="ga-08"></a>
+#### GA-08: Recognition manual: "previous class" on a side whose first list entry is not a warship reads m_items[-1]
+
+- Where: PageRecognitionManual.cpp:477-488, `LastUnit` mode 0 (SH3 0x0047a2e0); reached from `PrevUnit` (0x47a560, :580-589) via Message 0x25040003 (:768-781) or StepClass(3)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (path), H (needs such a side)
+- What: `for (i = 0; i < n; i++) if (type outside 0..13) break; *desc = side->m_lists[0].m_items[i - 1]->m_desc;`. If entry 0 is not a warship, i is 0 and the code dereferences `m_items[-1]`, the word in front of the heap array. FirstUnit(0) returns -1 for such a side, so `m_118` is -1. PrevUnit(-1) then goes to LastUnit.
+- Trigger/effect: open the manual on a nation whose first list-0 unit is a merchant or another non-warship type (data or mod dependent), then press "previous class". The result is a read through a garbage pointer, then a CTD or a garbage class shown.
+- Fix idea: `if (i == 0) return -1;` before using `i - 1`.
+
+<a id="ga-09"></a>
+#### GA-09: Crew order prompt keeps the raw contact pointer while it is open; closing it reads and posts the pointer
+
+- Where: PageLayout.cpp:1198 (`m_5c8 = (int)unit`, OpenCrewMenu 0x47db50), 899-913 `CloseCrewMenu` (0x47d020: `*(int*)(m_5c8 + 0xfc)`), 284 `OnCrewEvent` (`SendCommand(0x20111, m_5c8)` -> SubCmd::ManGun -> TargetWithDeckGun/TargetWithAAGun)
+- Origin: original
+- Category: A
+- Kind: crash (use after free)
+- Confidence: H (I could not confirm whether game time runs while the "ModalMsg" prompt is shown; the prompt does not stop time itself)
+- What: the unit passed with 0xaaaa1003/0x200 is an `sUnitContact*` from the contacts manager (MisCmd::CheckClosestContacts). Nothing clears m_5c8 when that contact is deleted (Selection_OnContactRemoved does not know about it). When the player answers, CloseCrewMenu reads the type at +0xfc, and answer 2 posts the pointer to ManGun, which makes it the deck/flak gun target.
+- Trigger/effect: the prompt stays open while the contact expires (contacts are deleted after their lifetime, see MIS-59). Answering "engage" then sets a freed contact as gun target (CTD in the gun crew code, or wild aiming). The category read is garbage but stays in 0..4 (GetUnitCategory).
+- Fix idea: keep a contact handle (or test the pointer against the manager's list) before using it, or close the prompt from the contact-removal hook.
+
+<a id="ga-10"></a>
+#### GA-10: Net sync page releases its MessageNet ID on every Refresh without marking it nil (double release corrupts the ID free list)
+
+- Where: PageNetSync.cpp:29-46, `CPageNetSync::Refresh` (SH3 0x00485420); MessageNet/IDManager.cpp:183-198 `CIDManager::ReleaseID`
+- Origin: original
+- Category: A
+- Kind: corruption (network object table)
+- Confidence: H (needs Refresh twice without ResetAlpha in between)
+- What: `if (!m_id.IsNil()) { ... mgr->ReleaseID(m_id); ... }` and m_id keeps its value. ReleaseID appends the slot to the world's free list without checking whether it is already free, and decrements the count. The torpedo page's counterpart (`CTorpedoNet::Unregister`) calls SetNil.
+- Trigger/effect: a second close of the chat page (for example a page reset at session end after it was already closed) appends the same ID again. That makes a cycle in the free list (`next` of the tail points back into the list) and lowers the count. Later RegisterObject calls can hand the same ID to two objects, so chat or unit messages go to the wrong object, or are lost when one of them releases it.
+- Fix idea: `m_id.SetNil()` after ReleaseID.
+
+<a id="ga-11"></a>
+#### GA-11: Chat range tests dereference g_pOwnContact without a NULL test
+
+- Where: PageNetSync.cpp:225-243, `IsOutOfRangeA` (SH3 0x00485c40) / `IsOutOfRangeB` (0x00485cb0); callers Message 0x485df0 (sending) and HandleMessage 0x486270 (every received line)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H
+- What: `(*g_pOwnContact->m_114)->m_80` / `->_f[0x1c]` are read whenever the boat's 0x2e7a6593 controller exists. Other code tests g_pOwnContact (PageLayout UpdateClock :938).
+- Trigger/effect: a chat line sent or received in a multiplayer game while the own contact is not (or no longer) there, for example right after the start or while the own unit is replaced, with the range option off (`m_40[1] == 0`). The result is a CTD of the receiving client.
+- Fix idea: return "out of range" (or "in range") when g_pOwnContact or its m_114 is NULL.
+
+<a id="ga-12"></a>
+#### GA-12: Net game settings: mission path built in path[MAX_PATH] from a 259-character folder setting and two list items that may be unterminated
+
+- Where: Pages/PageNetGameSettings.cpp:71-72, `UpdateMission` (SH3 0x00487560); 123 and 134 in `Message` (0x487680: path[1024], `strncpy(m_net.m_45, GetSelText(), 0x104)` into m_45[0x104]); list items: Menubase/menucontrols.cpp:2794 (type-1 items are `strncpy(item, text, m_itemLen = 64)`, see UI-10); m_dir from data/cfg/Localization.cfg [MultiMissions] (ResetAlpha :154, up to 0x103 chars)
+- Origin: original
+- Category: A
+- Kind: corruption (stack) / crash
+- Confidence: E (code), H (trigger)
+- What: `sprintf(path, "%s%s/%s.mis", m_dir, sel, sel)` with `char path[MAX_PATH]`. m_dir can be 259 characters, and the mission list (0x58000007, AllocationType=1, AllocationParameter=64 in menu_1024_768.ini) stores folder names in 64-byte items without a terminator for names of 64+ characters, so `sel` then runs on into the next heap block. The m_45 copy is unterminated for names of 0x104+ characters (and m_45 is then sent with SerializeString).
+- Trigger/effect: a multiplayer mission folder with a name of more than about 115 characters, a 64+ character name (the item is unterminated), or a long absolute MultiMissions path in Localization.cfg. Opening "game settings" or selecting the mission overruns the 260-byte stack buffer. There is no /GS, so the result is a CTD or a corrupted return address.
+- Fix idea: `_snprintf(path, sizeof path - 1, ...)` plus a terminator, terminate type-1 list items (UI-10), and terminate m_45.
+
+<a id="ga-13"></a>
+#### GA-13: Net game settings OK: themap.map write result ignored; a mission with 0 human slots sets the session maximum to "0"
+
+- Where: Pages/PageNetGameSettings.cpp:116-136, `CPageNetGameSettings::Message` 0x58000003 (SH3 0x00487680)
+- Origin: original
+- Category: A (the write check); the 0-player clamp would be B
+- Kind: wrong behaviour / corruption (stale file)
+- Confidence: E (code), H (effect)
+- What: `WriteBinaryFile(mapPath, data, size, false)` is not tested, and `StartNetGame()` runs anyway, so the clients get the previous themap.map. When `m_humanPlayers` (GetNumberOfHumanPlayers of the .mis) is 0 and the player accepts, `itoa(0, m_maxPlayers, 10)` gives a session with maximum 0 players (NetSettings.h says "1..8").
+- Trigger/effect: a read-only or full data folder: the host plays the selected mission while clients load the old map file, which looks like a desync. A broken mission file without human slots: the session cannot be joined.
+- Fix idea: test the write and show the 0xc14 message on failure; clamp the maximum to at least 1.
+
+<a id="ga-14"></a>
+#### GA-14: GetCompassName can loop forever on a huge negative or -infinite heading
+
+- Where: Pages/MenuUtils.cpp:640-646, `GetCompassName` (SH3 0x00448a50); callers Menu/NavMap.cpp:1425 (contact label, `c->m_heading`), Menu/RadioReports.cpp:823 (contact report)
+- Origin: original
+- Category: A
+- Kind: hang
+- Confidence: H (needs a non-finite or absurd heading estimate)
+- What: `while (heading < 0) heading += 360.0f;`. For -inf, or for a value below about -2^32 where adding 360 no longer changes the float, the loop never ends. NaN does not loop.
+- Trigger/effect: a contact whose estimated heading became -inf (for example a division by zero upstream) freezes the game when its map label or contact report is formatted.
+- Fix idea: `heading = fmodf(heading, 360.0f); if (heading < 0) heading += 360.0f;` with a finite test first.
+
+<a id="ga-15"></a>
+#### GA-15: Menu items found by ID dereferenced without a test where sibling code tests them (crash on a modded menu ini)
+
+- Where (all original, all called when the page opens or every frame):
+  - PageBinocular.cpp:63-64 `ResetAlpha` 0x475920 (`m_dial`, `m_cross`; Draw tests m_cross, DrawDial tests the item)
+  - PageEventCamera.cpp:97 `Action` 0x44d700 (`m_108->m_state`, item 0x23010000)
+  - GroupComStatus.cpp:76 `Action` 0x48d3e0 (`m_spinner + 0x128`; ResetAlpha tests it)
+  - PageTorpedo.cpp:795-810 `ResetAlpha` 0x40d610 and 825-831 `OnOpen` 0x40d7d0 (m_8c0, m_1f8, m_200, m_36c, m_8f4[0..6]; OnOpen tests m_8d0[])
+  - PageLayout.cpp:843 `Update47ce20` 0x47ce20 (`m_598[0]->m_parent`; the rest of the function tests m_598[i])
+  - PageTDC.cpp:234-240 `UpdateMode` 0x480140 (m_lock, m_lockLight[0..2], m_modeItem[]; UpdateTubes tests its items)
+  - PageInterior.cpp:315 `ResetAlpha` 0x474e70 (`m_gunGroup->Refresh()`; UpdateGunInfo tests m_gunGroup)
+  - PageNetSync.cpp:113-114 `SaveScrollOrigin` 0x485860 and 52-61 `DrawLines` 0x4854b0 (m_view)
+  - PageNetGameSettings.cpp:48-49 `SaveScrollOrigin` 0x487490 (`FindByID(0x58000006/4)->SetText`)
+  - PageRecognitionManual.cpp:747-749 `Message` 0x47aa80 (m_140)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (needs a menu ini without the item; stock files have them)
+- What: FindByID returns NULL for an ID missing from data/menu/menu_*.ini, and these sites use the result directly.
+- Trigger/effect: a UI mod that drops or renumbers one of these items crashes on opening the page (or every frame for Action/Update).
+- Fix idea: the same NULL tests the sibling code already has.
+
+<a id="ga-16"></a>
+#### GA-16: Torpedo page: closing it during a drag can leave the drag flag set
+
+- Where: PageTorpedo.cpp:1769-1786 `CPageTorpedo::Refresh` (SH3 0x00410000) with the drop handler :1201-1206
+- Origin: original
+- Category: A
+- Kind: wrong behaviour
+- Confidence: E
+- What: Refresh ends a drag with `Message(0xaaaa001d, 0, 0)`, but the drop handler returns before clearing m_6f4 when g_MenuFocus_p3 is not a stat bitmap array. Refresh then sets m_6f8 = m_6fc = -1 and leaves m_6f4 true.
+- Trigger/effect: the page is closed by a key while the dragged item is not under the focus. On the next opening no drag can start (0xaaaa001e breaks on m_6f4) until one drop has run. That first drop runs with m_6fc = -1, and in port calls `ShowInfo(m_258[-1], m_2f4[-1], ...)`, which are m_228[11] / m_2c4[11] (valid pointers, wrong info box).
+- Fix idea: clear m_6f4 (and return the dragged control home) in Refresh directly.
+
+<a id="ga-17"></a>
+#### GA-17: Interior page keeps its map-view pointer after the page closes; a later ReleaseScreen can call into a deleted view
+
+- Where: PageInterior.cpp:103 `ReleaseScreen` (inline, SH3 0x00474760), 109-114 `SetupScreen` 0x4747a0, 167-180 Message 0xaaaa1005, 319-327 `Refresh` 0x474f60 (does not release); Menu/NavMap.cpp:2316-2324 `DestroyMapViews` (called from PageGame.cpp:166/409)
+- Origin: original
+- Category: A
+- Kind: crash (use after free)
+- Confidence: H
+- What: Message 0xaaaa1005 (station commands 0x0f/0x28/0x29) sets m_screen to a CMapView, and only another station change, a unit pick or the next ResetAlpha releases it. Refresh/OnClose keep it. DestroyMapViews deletes the views at mission end. In the next mission, ResetAlpha's first SetupScreen with a NULL view or library (SetupScreen :111-114), or a SetupScreen that does not find the screen object (:119-120, returns before replacing m_screen) followed by one, calls `m_screen->Release()` (virtual slot 6) on the deleted view.
+- Trigger/effect: end a mission in the conning tower / navigator / weapons officer interior view, then load a mission where one of the two interior libraries (sim m_7fc, +0x804) is missing or lacks the screen object. The first opening of an interior view gives a CTD.
+- Fix idea: call ReleaseScreen (or just zero m_screen/m_screenTex/m_screenObj without Release) in Refresh/OnClose.
+
+### gap pass: sh3.exe grep-only pages (GB)
+
+<a id="gb-01"></a>
+#### GB-01: Session room: a peer's boat name is read into the 16-byte player record with ReadString (up to 255 bytes)
+
+- Where: SH3/Pages/PageNetSession.cpp:660-668, CGameSettingsMessage::Serialize (SH3 0x004836d0); NetStream.h:93-107 ReadString; record NetSettings.h:156-172 (CNetPlayerInfo, = Multiplayer/Pages.h SPagePlayer, 0x34 bytes on the heap of Multiplayer.act)
+- Origin: original
+- Category: A
+- Kind: corruption (memory)
+- Confidence: E (code), H (trigger)
+- What: type 2 messages do `p = FindPlayer(m_value, 0); st->SerializeString(p->m_10); SerializeByte(&p->m_side); SerializeByte(&p->m_ready)`. On read, ReadString takes a length byte (0..255) from the packet and writes len+1 bytes into `m_10[0x10]`; it overruns m_side/m_ready/m_joined/m_ping/m_id/m_nOwner and runs past the 0x34-byte SPagePlayer into the next heap block. The id m_value also comes from the packet, so any peer can overwrite any player's record.
+- Trigger/effect: a peer whose boat-class name is 16 characters or longer (a modded boat class: this is SH3B-46's sender-side strcpy, whose long string is then sent) or a damaged/hostile packet. Every receiver corrupts its player list (wrong id/side/ready; heap corruption, CTD later, often in Multiplayer.act).
+- Fix idea: read the string into a local buffer and copy it bounded (15 chars + NUL); ignore type 2 for an id that is not the sender's.
+
+<a id="gb-02"></a>
+#### GB-02: LAN lobby: realism preset and session type from the remote host's description index 4- and 2-entry tables
+
+- Where: SH3/Pages/PageNetLobby.cpp:302-314, CNetLobbyModel::FormatRow (SH3 0x00482220); data source Multiplayer/Replay.cpp:970-996 CPageRecord::Parse (`sscanf("%u%d%d")` -> m_n194 / m_n198), Multiplayer/PageNetSession.cpp:587 (PollConnecting)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (trigger)
+- What: `s_198Str[s->m_198]` (4 entries) and `s_gameTypeStr[s->m_gameType]` (2 entries) are indexed with any int parsed from the host's session description string; nothing bounds them. The id read from far outside .rdata is then passed to GetString. A host-side cause exists: SH3A-04's strcpy of g_LastMission over CNetSessionDesc::m_194/m_198 puts path bytes into exactly these two ints, and Format sends them as `%d`.
+- Trigger/effect: browsing the LAN lobby (the list is formatted every frame) while a host with a long last-mission path (SH3A-04), another build, or a damaged/hostile description is announced: a read at a wild address, CTD of every client looking at the list. Small out-of-range values only give "(null)" or a wrong string.
+- Fix idea: clamp both indices (0..3, 0..1) or mark the session as "info error" when Parse yields out-of-range values. Fix SH3A-04 on the host.
+
+<a id="gb-03"></a>
+#### GB-03: Clients load the realism preset with the host's byte unchecked (s_szDifficulty[m_40[0]]); other settings bytes index short tables
+
+- Where: SH3/Pages/PageNetSession.cpp:497 CPageNetSession::StartGame (SH3 0x00482b10) -> Utils/GameplaySettings.cpp:94-97 LoadDefaultSettings (`LoadSettings(s_szDifficulty[which], ...)`); PageNetSession.cpp:411-415 UpdateInfo (SH3 0x004827c0: `s_acStr[net->m_40[0]]` with a signed char, `s_a4Str[(uchar)m_40[1]]`, `s_yesNoStr[(uchar)m_40[4]]`); 878 CNetSessionModel::FormatRow (SH3 0x004850d0: `s_sideStr[p->m_side]`, signed char, 3 entries); 496 SetCrewConfig(m_side + 1)
+- Origin: original
+- Category: A
+- Kind: crash / wrong behaviour
+- Confidence: E (code), H (trigger)
+- What: on a client, CNetSettings::m_40[0..4] are filled by CNetSettings::Serialize (Game.cpp:2232-2240) from the host's type 0 message, and CNetPlayerInfo::m_side by type 2 messages (GB-01), all without range checks. StartGame passes m_40[0] straight to LoadDefaultSettings, which reads a `char*` from s_szDifficulty[which]: an index >= 4 (or negative) gives a wild section-name pointer. UpdateInfo/FormatRow read string ids outside their tables (wrong or "(null)" text; with a signed index up to 512 bytes before the table).
+- Trigger/effect: a non-standard or damaged host message: CTD of the clients when the game starts; wrong settings/side text in the room before that. Stock hosts send 0..3 / 0..1 (set through CListBinder).
+- Fix idea: clamp the five option bytes and m_side after reading them (in Serialize).
+
+<a id="gb-04"></a>
+#### GB-04: Session room Action uses GetLocalPlayer() without the NULL test it makes three lines earlier
+
+- Where: SH3/Pages/PageNetSession.cpp:822, 831, 835-836, CPageNetSession::Action (SH3 0x00483cf0); also 527-531 SendSettings (SH3 0x00482f10), 496 StartGame
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (trigger)
+- What: line 804 tests `me = GetLocalPlayer(); if (me && ...)`, but lines 822, 831 and 835 dereference `NetStateS()->GetLocalPlayer()` directly, every frame. GetLocalPlayer is INetState slot 14 = Multiplayer CPageNetSession::GetY (Multiplayer/Pages.h:448), i.e. m_nY, which ClearPlayers sets to 0 (Multiplayer/PageNetSession.cpp:492) and PollGame sets again only if the own id is in the new list (633-637). SendSettings(2) (called from 837) has the same unchecked use.
+- Trigger/effect: a frame in which the session's player list does not (yet / any more) contain the local id: e.g. the update after being kicked or after the host left (Action does not return after `Open(m_escPage)` in the default status case, it goes on to these lines), or a join whose first player list lacks the own entry. CTD in the session room.
+- Fix idea: fetch the local player once at the top of Action and return if it is NULL; same in SendSettings and StartGame.
+
+<a id="gb-05"></a>
+#### GB-05: Net results page: FindPlayer result used unchecked in FormatRow (every frame) and Compare
+
+- Where: SH3/Pages/PageNetResults.cpp:153-157 CNetResultsModel::FormatRow (SH3 0x0048d980), 117-137 Compare (SH3 0x0048d760); also PageNetClassament.cpp:127-129 CNetClassModel::FormatRow (SH3 0x0048f2b0)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H
+- What: `state->FindPlayer(e->m_player, 1)->m_name` / `->m_10`. Results' Fill (0x48e3b0) takes the rows from the mission state's active player slots (`m_slots[i].m_active`), not from the session's roster, so a row can name a player id that FindPlayer(.., 1) (the started-game roster, Multiplayer/PageNetSession.cpp:112-125) does not know. Compare cols 0/1 also deref pa/pb unchecked (the classament's Compare tests them). CListModelCtl::Action (Menu/ListModelCtl.cpp:58-80) calls GetRowText -> FormatRow for the visible rows every frame. The classament only lists players FindPlayer found at Fill time, so it is exposed only if the roster changes while it is shown.
+- Trigger/effect: the results page after a game whose mission-state slots and roster ids differ (a loaded multiplayer save, a roster rebuilt by a new CopyPlayers while the page is reachable): CTD as soon as the row is drawn.
+- Fix idea: test the FindPlayer result and print a placeholder name.
+
+<a id="gb-06"></a>
+#### GB-06: Classament/results pages sort row pointers into the vector Fill has just cleared and refilled
+
+- Where: SH3/Pages/PageNetClassament.cpp:215-223 ResetAlpha (SH3 0x0048ff30) with Fill 0x48fbb0; PageNetResults.cpp:248-256 ResetAlpha (SH3 0x0048e720) with Fill 0x48e3b0; ListModel.h:105-118 Sort
+- Origin: original
+- Category: A
+- Kind: corruption (memory) / crash
+- Confidence: H
+- What: the models' rows hold `&m_entries[i]` (GetItem). ResetAlpha runs `Fill()` (m_entries.clear() + push_back, which reallocates once the count exceeds the old capacity) and then `Sort(col)` on the OLD m_rows, which still point into the old buffer; Rebuild only happens later in CListModelCtl::Action. Sort does work only when the sort column differs from the last one (the player clicked another header on an earlier visit). Results' Compare then reads `a->m_unit->m_name` through a pointer taken from freed memory.
+- Trigger/effect: open results, sort by another column, leave, and open it again after more units were sunk (other players still playing after the local mission end, NetFinal -> classament/results): reads of freed heap; usually harmless garbage order, a CTD if the freed block was reused.
+- Fix idea: call Rebuild (or clear m_rows) inside Fill before sorting.
+
+<a id="gb-07"></a>
+#### GB-07: Host start: StartGame is re-run every frame while the game info says "starting" and Command(6) fails
+
+- Where: SH3/Pages/PageNetSession.cpp:839-847 CPageNetSession::Action (SH3 0x00483cf0), 484-507 StartGame (SH3 0x00482b10)
+- Origin: original
+- Category: A
+- Kind: hang (repeated modal error) / wrong behaviour
+- Confidence: H
+- What: Action calls StartGame whenever `info->m_starting` is set, and first closes any running message box (`m_done = true`). On `!Command(6, mission)` StartGame shows an error box and returns without clearing anything (m_open, m_netID stay). Nothing in this page resets m_starting, so (unless the session status leaves 5 on its own) the next frame closes the box, redoes SetCampaignDate, SetCrewConfig (reloads crew_config_*.cfg), LoadDefaultSettings and sync Start, and shows the box again.
+- Trigger/effect: a failing mission load at start (missing/corrupt mission file on one machine): flickering error box, the room cannot be left normally. Not confirmed whether Multiplayer.act clears m_starting or changes the status after a failed Command(6).
+- Fix idea: remember the failure (m_open = false or a flag) and leave the session after the first failed start.
+
+<a id="gb-08"></a>
+#### GB-08: StartGame uses the boat-list entry and the local player unchecked
+
+- Where: SH3/Pages/PageNetSession.cpp:489-498, CPageNetSession::StartGame (SH3 0x00482b10)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (trigger)
+- What: `e = m_lines.Get(sel); g_CampaignMode = g_subAmmoCfg[e->m_campaign].m_type;` - Get (line 478) returns NULL for an empty list or sel >= count. `GetLocalPlayer()->m_side` and `((INetSyncS*)GetLocalObject(0xab0440ba))->Start()` are not tested either. g_CampaignMode outside 0..3 then leaves `path` uninitialised in CGameInfo::SetCrewConfig (game/gameinfo.cpp:4526-4535).
+- Trigger/effect: a boat list without entries (CSubTypeList::Fill finds no playable boat in the data, mods) when the game starts: CTD on the starting machine.
+- Fix idea: test e and the two objects; refuse to start with an error.
+
+<a id="gb-09"></a>
+#### GB-09: LAN lobby Action dereferences the session state right after finding it NULL
+
+- Where: SH3/Pages/PageNetLobby.cpp:196-214, CPageNetLobby::Action (SH3 0x00481550)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (trigger)
+- What: `if (!state) Open(m_escPage, 0); switch (state->GetStatus())` - there is no return after Open, so a NULL state is dereferenced.
+- Trigger/effect: the LAN lobby shown while the multiplayer master has no state object (Multiplayer.act missing / failed to create its page): CTD instead of going back.
+- Fix idea: `return` after Open.
+
+<a id="gb-10"></a>
+#### GB-10: Navigation map page uses GetMapView(0x23) without a NULL test (attack map: same with 0x25)
+
+- Where: SH3/Pages/PageNavigationMap.cpp:58-63 ResetAlpha (SH3 0x00473890), 128-170 Message (SH3 0x00473aa0), 243-248 Action (SH3 0x00473ec0); GetMapView Menu/NavMap.cpp:731-744. Same pattern (not in this assignment, read for comparison): PageAttackMap.cpp:51-61, 140-161, 186, 211-216.
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (trigger)
+- What: GetMapView returns 0 when no map view with that id exists, but ResetAlpha calls `m_map->Reset()` / `m_map->Show()`, the zoom keys and tool buttons call `m_map->...`, and Action calls `m_map->ResetView/Track/Action` unchecked, while Draw and Refresh do test `if (m_map)`.
+- Trigger/effect: a Maps.cfg (mods) without the navigation-map view id (see UI-20 for unknown MapIDs leaving no view): CTD when the player opens the navigation map (F5).
+- Fix idea: test m_map in ResetAlpha and return early from Message/Action when it is NULL.
+
+<a id="gb-11"></a>
+#### GB-11: Session page registers itself as a MessageNet object on every open and never releases the id
+
+- Where: SH3/Pages/PageNetSession.cpp:618-625 ResetAlpha (SH3 0x004832d0), 505 StartGame (`m_netID.SetNil()`), 428-449 Refresh; MessageNet/IDManager.cpp:286-310 RegisterObject
+- Origin: original
+- Category: A
+- Kind: leak / wrong behaviour
+- Confidence: H
+- What: each ResetAlpha does `m_netID = idm->RegisterObject(this)` (a new slot every time), overwriting the previous id without ReleaseID. Refresh does not release it; StartGame drops it with SetNil. The slots keep pointing at the page, so CGameSettingsMessages addressed to old ids are still delivered to HandleMessage while the page is closed.
+- Trigger/effect: one leaked world-0 id per visit of the session room (long multiplayer evenings); stale deliveries to a closed page (HandleMessage case 1 then posts replies from a closed room). No crash shown.
+- Fix idea: ReleaseID(m_netID) in Refresh and before SetNil / re-registering.
+
+<a id="gb-12"></a>
+#### GB-12: Clients show the session's mission line from their own session type, which is not transmitted
+
+- Where: SH3/Pages/PageNetSession.cpp:404-409, CPageNetSession::UpdateInfo (SH3 0x004827c0); SH3/Game.cpp:2232-2240 CNetSettings::Serialize
+- Origin: original
+- Category: B (display only, but players see the change)
+- Kind: wrong behaviour
+- Confidence: H
+- What: `lan = net->m_3c ? GetString(s_gameTypeStr[net->m_3c]) : net->m_45`. Serialize sends m_40[0..4] and m_45 but not m_3c, so on a client m_3c is whatever that client last chose as a host in this run (0 by default). A client therefore shows the (empty, the mission page clears m_45) file name for a host's generated mission, or "generated mission" for a host's list mission if it hosted a generated one before.
+- Trigger/effect: the "Mission:" line of the session settings text is wrong/empty on clients.
+- Fix idea: send m_3c in the settings message, or derive the line from m_45 being empty.
+
+<a id="gb-13"></a>
+#### GB-13: Multiplayer main page: a failed Ubi.com connect leaves m_shutdown false (session and listener kept after Back)
+
+- Where: SH3/Pages/PageNetMain.cpp:106-112 Message (SH3 0x004809e0), 154-177 Action (SH3 0x00480c00), 206-217 Refresh (SH3 0x00480e80)
+- Origin: original
+- Category: A
+- Kind: leak / wrong behaviour
+- Confidence: H
+- What: the Ubi.com button sets `m_shutdown = false` before connecting. When Connect returns < 0 (not -1101), only an error is shown; when the status is not 2, Shutdown is called but m_shutdown stays false. Backing out to the main menu then skips Shutdown and keeps s_listener (the net event listener) registered until the multiplayer menu is entered again. The -1101 retry path opens the Ubi.com page on `Connect >= 0` without the status-2 test of the first try.
+- Trigger/effect: after a failed Ubi.com login (the service is gone today, so every attempt fails), the multiplayer session object stays half-initialised while the player is in single-player menus/careers.
+- Fix idea: set m_shutdown back to true on every failure path; test the status after the retry too.
+
+<a id="gb-14"></a>
+#### GB-14: Multiplayer master tested after (or never before) its use
+
+- Where: SH3/Pages/PageNetFinal.cpp:89 vs 98 ResetAlpha (SH3 0x00486620); PageNetMain.cpp:188-192 ResetAlpha (SH3 0x00480da0: `if (master) {...} master->SetHost(1)`), 209 Refresh; PageNetSession.cpp:595-598 ResetAlpha (`if (inst) inst = ...CreateInstance(); inst->Update(0)`), 765 Action, 430-431 Refresh (state); PageNetLobby.cpp:247-248 (join: SetHost without the test the create button makes); PageIngameOptions.cpp:82 ResetAlpha (SH3 0x004731e0)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (trigger: needs Multiplayer.act absent or its class not registered)
+- What: GetMultiplayerMaster (MPMaster.h:37-43) and NetStateS return NULL without the Multiplayer.Master class; these sites call through the result unchecked, several right next to a test of the same pointer.
+- Trigger/effect: a missing or failed-to-load Multiplayer.act (stripped installs, our DLL rebuild in progress): CTD when the in-game options or any net page opens.
+- Fix idea: return early on NULL.
+
+<a id="gb-15"></a>
+#### GB-15: Unchecked control lookups and list models in the pages of this pass (menu-ini mods)
+
+- Where: PageSettingsMenu.cpp:22-31 SaveScrollOrigin (SH3 0x00451cd0), 42-56 Message (0x451da0, also `FindGameObjectC(0x6d000000)` / `GetGameObject(0x1d000000)` cast and written unchecked), 79-90 ResetAlpha (0x451f90); PageSettings.cpp:47-67 SaveScrollOrigin (0x453420), 74-76 Refresh (0x453560); PageNetSessionSettings.cpp:77 and 105 SaveScrollOrigin (0x487020: the same ids are NULL-tested in between); PageNetLogin.cpp:44-46 SaveScrollOrigin (0x4869d0); PageNetFinal.cpp:101/103 ResetAlpha; PageNetSession.cpp:892 SaveScrollOrigin (0x485160), 606-610 ResetAlpha, 769-829 Action (m_114, m_118, m_120, m_12c, m_128, m_chatList, m_ready), 691-694 Message (chat edit box); PageNetClassament.cpp:188-200, PageNetResults.cpp:215-233, PageNetLobby.cpp:240/273-279, PageNetSession.cpp:717 (m_model NULL when the list box is missing; ResetAlpha tests m_model, Message does not); PageNetLobby.cpp:187-189 Refresh (login page); PageIngameOptions.cpp:63-64, 83-91; PageRadioMessages.cpp:175-183 Action (m_weatherButton / m_forecastButton / m_list1 / m_list2 dereferenced, then tested at 186-206), 141-147 Message (m_backHighlight)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (trigger)
+- What: FindByID results are used without a NULL test, often in the same function that tests them elsewhere. Same class as UI-35 (which covers MenuPage::Open/Back only).
+- Trigger/effect: a menu ini (mods, other languages' layouts) that lacks one of these control ids: CTD when the page loads or opens.
+- Fix idea: test each pointer, or check at SaveScrollOrigin and disable the page.
+
+<a id="gb-16"></a>
+#### GB-16: Session room and LAN lobby read player/session records the master has just freed
+
+- Where: SH3/Pages/PageNetSession.cpp:816-818 Action and 717-722 Message (kick); PageNetLobby.cpp:240-260 Message (join); ListModel.h:98-103 GetSelectedItem; records freed in Multiplayer/PageNetSession.cpp:628 PollGame -> ClearPlayers (479-490) and 589 PollConnecting -> ClearSessions
+- Origin: original
+- Category: A
+- Kind: corruption (read of freed memory)
+- Confidence: H
+- What: the models' rows hold the raw SPagePlayer / session-record pointers. Action calls the master's Update (765), which may rebuild the lists and delete the records of players/sessions that went away, and then reads `m_model->GetSelectedItem()->m_id` (816) before the bound list box's Rebuild (next frame's CListModelCtl::Action). A button press in that window does the same for Kick(p->m_id) / the join request (s->m_inProgress, m_locked, m_id, m_password).
+- Trigger/effect: the selected player leaves (or a LAN session disappears) in the same frame: wrong kick-button state, Kick or join with a garbage id; a CTD only if the freed block was reused and holds a bad value.
+- Fix idea: look the selection up by key (GetKey/FindPlayer) instead of keeping the pointer, or rebuild the model before use.
+
+<a id="gb-17"></a>
+#### GB-17: UZO page keeps a raw pointer into the selected UZO object's data; g_pSubWeapon used unchecked
+
+- Where: SH3/Pages/PageUZO.cpp:43-44 ResetAlpha (SH3 0x004755f0), 62 Action (SH3 0x00475700)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H
+- What: `sel = g_pSubWeapon->GetSelectionB(); m_wetness = (float*)(sel->GetData() + 0xdac)` is stored once on open and read every frame; g_pSubWeapon is not tested. If the selected object is destroyed or reselected while the UZO view is open, Action reads freed memory.
+- Trigger/effect: the boat (or its UZO station object) being removed while the UZO view is up, e.g. at the end of a mission/sinking without leaving the view first. Not confirmed that the object can go away before the page closes.
+- Fix idea: re-read the selection each frame and test both pointers.
+
+<a id="gb-18"></a>
+#### GB-18: Help text item keeps a pointer to a section freed by a language reload; NULL sections when the help file is missing
+
+- Where: SH3/Pages/PageHelp.cpp:178-209 LoadHelp / RemapText (SH3 0x00473700 / 0x00473830), 67-75 ShowSection (0x4733e0); MenuText::SetText stores the pointer (Menubase/menubase.cpp:215-219)
+- Origin: original
+- Category: A
+- Kind: corruption (dangling pointer) / crash
+- Confidence: H
+- What: ShowSection gives the text item `m_sections[i]` by pointer. RemapText (text language change, CMenuStrings::RemapTexts over the whole menu tree) runs LoadHelp, which EngFree's every section and reads new ones, but does not call ShowSection: the item keeps the freed pointer until the next ResetAlpha. When `DATA/Menu/<lang>_help.txt` is missing the first LoadHelp returns with all sections NULL (a later reload keeps the old ones) and ShowSection passes NULL to SetText.
+- Trigger/effect: in stock play the language can only be changed in the main-menu settings, and ResetAlpha refreshes the pointer at the next game start, so it is latent; a language reload while the help page is open would draw freed memory. A missing help file for the chosen text language shows an empty help (and a message box at every reload).
+- Fix idea: call ShowSection for the current section at the end of LoadHelp.
+
+### gap pass: EnvSim / controller headers / particles (GC)
+
+<a id="gc-01"></a>
+#### GC-01: Single player: RandomWeather runs every frame and overwrites the mission's weather variation and interval
+
+- Where: EnvSim/SEnvMgr.cpp:2479-2511, SEnvMgr::Animate (ENVSIM 0x1000d8c0); RandomWeather :1648-1700 (0x100099e0); m_bMaster :2439 (Init 0x1000cdf0)
+- Origin: original (checked in the binary: 0x1000d91e-0x1000d990 stores 1e38 into +0x4e0/+0x4e8, then computes the distance against the same 1e38 constant)
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E (code path), H (whether the seasonal SP weather was meant)
+- What: `m_bMaster = IsServer() || !GetMultiplayerMaster()->GetMode()`. GetMode() is 0 outside a multiplayer game (SH3/MPMaster.h:32, "1 while a multiplayer game runs"), so m_bMaster is true in single player. The master block sets `m_dShipsX = m_dShipsZ = 1e+38` and only then computes `dist = sqrt((x - m_dShipsX)^2 + ...)`, so `dist > 1000` is always true (n ships also forces dist = 1001). The "only when the ships moved 10 km" test never holds: RandomWeather runs every frame. Each call writes `ENV_MISSION(m_nWindVar/m_nCloudsVar/m_nPrecipitationVar/m_nFogVar) = 2`, the season-based m_nClouds, m_nPrecipitation and m_nWeatherHours (5..96 h), m_fMinWindSpeed (0.45 / 7.5), m_fMaxWindSpeed (15) and m_f3d8 (the storm factor that enables lightning). (RandomSeed(Random32()) right before it is a no-op: Kernel's Random32 returns the new seed.)
+- Trigger/effect: every single-player mission and campaign patrol with UseCotrollersWeatherData = false. The mission file's *Rand values (0..2) and WeatherRndInterval are ignored: the weather always varies at full strength, on a seasonal period. A single mission designed with fixed weather (Rand 0) still changes its weather. docs/mechanics/envsim.md says this is multiplayer-only; that is wrong. Fixing the distance test alone changes little (the first call already overwrites the mission values).
+- Fix idea: decide on intent first. If the mission values should count, call RandomWeather only when `GetMode() == 1` (multiplayer master). Separately, keep m_dShipsX/Z from the previous call (do not reset them before the distance test).
+
+<a id="gc-02"></a>
+#### GC-02: GlobalWind never reaches a particle generator (GetClassID compared with the base-class ID)
+
+- Where: EnvSim/GlobalWind.cpp:39-49, GlobalWind::Action (ENVSIM 0x10004c50); GlobalWind.h:9 (WINDRECEIVER_CLASSID 0xB056FA34)
+- Origin: original (binary: `call [edx+4]; cmp eax, 0xb056fa34`)
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E (code), H (no other path sets the generators' GlobalWind)
+- What: `if (ctl->GetClassID() == WINDRECEIVER_CLASSID)`. 0xB056FA34 is ParticleGeneratorBase's ID. The concrete controllers return their own IDs: FastParticleGenerator 0x39EEEBA5 and ParticleGenerator 0x2D4176A5 (Particles.act vftables 0x1000b990 and 0x1000c390 point at GetClassID 0x10002000 / 0x10006880). Other modules test this ID with IsKindOf (SH3Sim/Shell.cpp:162, DepthCharge.cpp:186, SH3Collisions/DamageMessages.cpp:27).
+- Trigger/effect: a GlobalWind controller on an effect object never copies SEnvMgr's wind into the generators' m_GlobalWind (+0x70). Smoke and spray do not drift with the environment wind. They only use their authored LocalWind/GlobalWind.
+- Fix idea: `ctl->IsKindOf(0xB056FA34)`. This changes the look of every wind-driven effect (B).
+
+<a id="gc-03"></a>
+#### GC-03: RayTracedHalo::m_pLight is uninitialised until the first Action; BeforeRender writes through it
+
+- Where: SH3Controllers/RayTracedHalo.cpp:27-35 (ctor 0x1000d310), :39-50 Action (0x1000d3b0), :130-137 BeforeRender (0x1000d4e0); RayTracedHalo.h:24 (copy ctor)
+- Origin: original (binary: the ctor stores +0x44, +0x45, +0x48, +0x4c, +0x54, never +0x40)
+- Category: A
+- Kind: crash / corruption (memory)
+- Confidence: H
+- What: m_pLight is set only in the first Action, and only when m_bHalo. BeforeRender tests `if (m_pLight)`, then does `FLD(bool, m_pLight, 0x3C) = ...` and calls `m_pLight->Reset()/Stop()`. EngAlloc is plain malloc (Kernel/Object.cpp:16), so the field holds old heap data. Any render before the first Action uses it, for example an object added to an already-visited parent during the Action pass: sObject::AddChild prepends, and Render and Action test the same `running` flag. The copy constructor (Clone) also leaves m_pLight, m_n48, m_b4C, m_n50 and m_pSea unset; m_bInit = false covers m_pLight only after an Action.
+- Trigger/effect: a ship or harbour object with navigation-light halos that is spawned mid-frame and is in view. The halo test hits the halo, and the write and virtual call through a stale pointer give heap corruption or a CTD.
+- Fix idea: `m_pLight = 0` in both constructors (and m_n48/m_b4C/m_n50/m_pSea in the copy).
+
+<a id="gc-04"></a>
+#### GC-04: FastGenSpeedControl subtracts Min twice from Max (spray/foam reaches full strength too early, or never)
+
+- Where: EnvSim/GeneratorControl.cpp:183-185 (Init: `m_fMax -= m_fMin`) and :243 (`t = (m_f84 - m_fMin) / (m_fMax - m_fMin)`), FastGenSpeedControl::Action (ENVSIM 0x10004670); copy ctor :160-173 (0x100045f0)
+- Origin: original (binary 0x10004695 `fld [esi+48]; fsub [esi+44]; fst [esi+48]`, then 0x100048b5-0x100048c1 `(f84 - [44]) / ([48] - [44])`)
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E (code), H (how many ship .dat files use Min > 0)
+- What: after Init, m_fMax holds Max - Min, and the interpolation divides by (Max - Min) - Min = Max - 2*Min. With Min > 0, t reaches 1 at speed Max - Min instead of Max. With Max < 2*Min the denominator is negative, t is clamped to 0, and the generators stay at MinParameters at every speed. Init returns without setting m_bInit while `m_fMax <= 0`, so for Max <= Min the subtraction repeats every frame (m_fMax drifts to -inf; the control never starts). The copy constructor copies the already-reduced m_fMax, so a clone of a running control subtracts Min once more.
+- Trigger/effect: bow-wave/wake spray and smoke driven by a FastGenSpeedControl with Min > 0. The effect grows with speed at the wrong rate or not at all (visual).
+- Fix idea: keep Max unchanged and divide by (Max - Min), or store the range separately and use `t = (v - Min) / range`.
+
+<a id="gc-05"></a>
+#### GC-05: FastGenSpeedControl pairs saved parameters with the wrong generator when one is stopped
+
+- Where: EnvSim/GeneratorControl.cpp:229-269, FastGenSpeedControl::Action (ENVSIM 0x10004670)
+- Origin: original
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E (code), H (objects with mixed stopped/running generators)
+- What: m_pSaved[i] was filled counting every FastParticleGenerator of the object (:195-222). The per-frame loop does `continue` for a stopped generator without `i++`, so each following generator gets the previous one's saved velocity/size/life/density/wind. The "second generator" LocalWind2 hack (`i != 1`) moves with it.
+- Trigger/effect: an object whose generators are not all stopped or all running, e.g. a RUN_STOP generator that has finished next to looping ones. The remaining effects get another effect's sizes, life and wind (visual).
+- Fix idea: count i for every FastParticleGenerator (stopped or not) and skip only the update.
+
+<a id="gc-06"></a>
+#### GC-06: The sun's declination is used as its sine (sun up to 0.65 degrees off)
+
+- Where: EnvSim/SEnvMgr.cpp:984-995 SunEquatorial (ENVSIM 0x10007660, `*sinDec = sin(eps) * sin(L)`), :1077-1090 SunHorizontal (0x10007c10) passes it as `dec` to HorizontalCoords :1021-1036 (0x100078b0: tan(dec), sin(dec), cos(dec))
+- Origin: original
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E
+- What: SunEquatorial returns sin(delta) (Meeus 25.7) but nothing applies asin before HorizontalCoords. The error is delta - sin(delta): 0 at the equinoxes, 0.0113 rad (0.65 degrees) at the solstices, always towards the equator.
+- Trigger/effect: the sun is up to 0.65 degrees too low in summer and too high in winter. Sunrise and sunset move by a few minutes at U-boat latitudes (shorter summer days, longer winter days), so the light level and visibility at dawn and dusk shift slightly.
+- Fix idea: `HorizontalCoords(..., ra, asin(sinDec), ...)` (or return the declination itself).
+
+<a id="gc-07"></a>
+#### GC-07: UpdateWaves calls m_pClouds unchecked; the sun and moon objects found by name are used without tests
+
+- Where: EnvSim/SEnvMgr.cpp:1564 and 1572 (`m_pClouds->GetFresnel()`, `GetReflectionIntensity()`), UpdateWaves (ENVSIM 0x10009150), called by Init :2406 and Animate :2737; UpdateSun :1403 (`sun->geometry` +0x80, 0x10008b60); UpdateMoonPhase :1467-1489 (4 UV pairs at geometry +0x60, 0x10008eb0); Init :2243-2244 (`globallist->FindByName("Sun"/"Moon")`)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (data)
+- What: every other user tests m_pClouds, but UpdateWaves does not, and Init calls it unconditionally. m_pSunObj/m_pMoonObj are the first objects named "Sun"/"Moon" in the GLOBAL object list (not the environment's children). Their geometry is used without a test, and the moon mesh is assumed to have at least 4 texture coordinates.
+- Trigger/effect: an environment/sky mod (or a damaged scene) without a "Clouds" child carrying the Clouds controller: CTD at the first EnvSim Action. Any other object named "Sun" without geometry loaded first, or a moon mesh with fewer than 4 UVs: CTD or out-of-bounds writes every sky update.
+- Fix idea: `float f = m_pClouds ? m_pClouds->GetFresnel() : 1.0f` (same for the reflection), test geometry and numTexCoords >= 4, and look the sun and moon up among `obj`'s children.
+
+<a id="gc-08"></a>
+#### GC-08: UpdateTime hangs when UpdateTime is 0, negative or too small for the time of day
+
+- Where: EnvSim/SEnvMgr.cpp:1374-1377, SEnvMgr::UpdateTime (ENVSIM 0x10008920): `while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime;`
+- Origin: original
+- Category: A
+- Kind: hang
+- Confidence: E (code), H (data)
+- What: m_fUpdateTime is the "UpdateTime" property (+0xB8, unbounded). If it is <= 0 the loop never ends. If it is below half a float ulp of m_fTime (about 0.004 s after 18:12, when m_fTime > 65536 s), `m_fLastUpdate += m_fUpdateTime` does not change the value, which also loops forever.
+- Trigger/effect: an environment mod setting UpdateTime to 0 ("update every frame"): the game freezes at the first sky update (mission load).
+- Fix idea: clamp m_fUpdateTime to >= 1 s at Init, or set `m_fLastUpdate = m_fTime + m_fUpdateTime` instead of looping.
+
+<a id="gc-09"></a>
+#### GC-09: FindSkyTextures / FindSkyEntries can return hi = 13 (one past the 13-entry Sky table)
+
+- Where: EnvSim/SEnvMgr.cpp:1161-1189 (ENVSIM 0x10008280 / 0x100083b0); users UpdateSky :1503-1504 into Sky::SetBlend (Sky.cpp:81-86, 0x10011be0: `m_aTiles[tile1]`), UpdateSun :1432-1434 (`m_sky[hi].m_fSunRelativeSize`), EnvSim::BeforeRender :1984
+- Origin: original
+- Category: A
+- Kind: corruption (read)
+- Confidence: E (code), H (data)
+- What: when no entry 1..12 has an angle below the sun altitude (the loop ends with i = 12), `*hi = i + 1 = 13`. That reads m_sky[13] (the next SEnvMgr member) and Sky::m_aTiles[13] (m_pTexture, a pointer used as a tile index). Equal adjacent SunAltitudeAngle values also divide by zero (t = NaN).
+- Trigger/effect: a Sky table mod whose last entry is not at -90 degrees (or with duplicate angles), at night. A garbage sky tile offset (sky drawn from a random part of the atlas) and a garbage sun size. No crash expected (the reads stay inside the objects).
+- Fix idea: clamp hi to 12 (and lo <= hi), and guard the zero denominator.
+
+<a id="gc-10"></a>
+#### GC-10: Sky::BeforeRender divides by zero for a sky texture narrower than 128 pixels, and needs both textures
+
+- Where: EnvSim/Sky.cpp:120-124 and 136-137, Sky::BeforeRender (ENVSIM 0x10011d50): `int perRow = tex->width / 128; ... m_nTile0 % perRow`
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code), H (data)
+- What: perRow is 0 for a width below 128, and the `%` and `/` raise an integer divide exception. Reflection cameras use texture 1 of the sky material (m_pReflTexture), with the same tile layout. If the sky material has no second texture, `tex->width` dereferences NULL.
+- Trigger/effect: a sky mod with a small reflection atlas, or a sky mesh with one texture: CTD at the first reflection render (and on the main camera with a small main atlas).
+- Fix idea: return false when tex is NULL or tex->width < 128.
+
+<a id="gc-11"></a>
+#### GC-11: EnvColors lookups dereference an empty weather list
+
+- Where: EnvSim/EnvColors.cpp:167-189 GetFloat / GetColor (ENVSIM 0x10002f30 / 0x10002fc0): `if (!m_pWeatherTypes->count)`; GetColorAt / GetFloatAt :118-164 with `type->count == 0`
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H
+- What: the test reads m_pWeatherTypes even when m_nWeatherTypes is 0 (m_pWeatherTypes = 0), and it only checks the first type. For a later weather type with an empty Colors list, ClampIndex(-1, -1) returns 0 and `sets[0]` is read from a NULL list. A Clone of EnvColors also starts with m_pWeatherTypes = 0 (EnvColors.h:27).
+- Trigger/effect: an EnvColors user data with no WeatherTypes, or one type without Colors (a broken or partial environment mod): CTD on the first sun update.
+- Fix idea: test `m_nWeatherTypes > 0` and each type's count.
+
+<a id="gc-12"></a>
+#### GC-12: The EnvSim controllers' Clone copies nothing: every member is heap garbage
+
+- Where: EnvSim/Clouds.h:30 (Clone 0x10001730), Rain.h:25 (0x10005970), Sky.h:22 (0x10011c00), Sun.h:22 (0x10012090), Moon.h:19 (0x10004e10), Flash.h:27 (0x10003580), ShipWakeRender.h:16 (0x100118f0), DisableTransparentSorting.h:17 (0x100023a0), RangeFog.h:14
+- Origin: original (each original Clone is `EngAlloc; base copy ctor; set vftable; ret`)
+- Category: A
+- Kind: crash / corruption (memory)
+- Confidence: E (code), H (whether these objects are ever cloned)
+- What: the same pattern as the known VisualDamageManager clone bug. Sky's and Clouds' destructors DeleteMe garbage texture pointers. Flash's destructor EngFrees a garbage m_pEffectNames. ShipWakeRender's destructor DeleteMes garbage m_pTexture[]. Rain runs a garbage m_nDrops loop over m_drops[2000]. Sun, Moon and DisableTransparentSorting skip their material set-up when the garbage m_bInit/m_bDone is non-zero.
+- Trigger/effect: only when an object carrying one of them is cloned (an sCloneRequest record, the loader's `proto->Clone()`, utl::CloneObject, sObject's copy constructor via the RCL). The environment controllers are probably singletons in stock data; a mod that clones a sky/rain/wake object gets a CTD at its destruction.
+- Fix idea: copy the properties and zero the runtime fields (pointers, m_bInit) in each copy constructor.
+
+<a id="gc-13"></a>
+#### GC-13: ShiftTexture's copy constructor resets TexUnit to 0
+
+- Where: SH3Controllers/ShiftTexture.h:21-22 (inlined into Clone 0x10010e50); used ShiftTexture.cpp:53 and :65
+- Origin: original (also noted in ShiftTexture.cpp:17)
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E
+- What: the copy copies USpeed/VSpeed/m_f4C and zeroes the offsets, but sets `m_nTexUnit = 0` instead of copying it.
+- Trigger/effect: a cloned object (effects cloned by EffectLauncher / WaterInteraction / EffectChoices / Flash, units cloned from templates) whose ShiftTexture scrolls stage 1 or 2 scrolls stage 0 instead: the base texture slides and the intended layer stands still (visual).
+- Fix idea: `m_nTexUnit = other.m_nTexUnit`.
+
+<a id="gc-14"></a>
+#### GC-14: ShipWakeRender leaves depth test, blend and alpha state changed when its vertex program failed
+
+- Where: EnvSim/ShipWakeRender.cpp:137 and 168-175, BeforeRender (ENVSIM 0x10011370); AfterRender :252-257 (0x10011890)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour (render state)
+- Confidence: E (code), H (needs a failed shader)
+- What: BeforeRender sets m_bSkip = true, then SetBlendFunction(7, 8), SetAlphaFunc(6), EnableDepthTest(false) and Enable(). If `g_ShipWakeProgram.errorText` is set, it returns false. sObject::Render still counts the controller, so AfterRender runs, sees m_bSkip, clears it and returns without restoring anything.
+- Trigger/effect: on hardware or drivers where the vs.1.1 program does not compile, every visible wake disables the depth test for the rest of the frame (objects drawn through each other). The error text is also printed every frame.
+- Fix idea: restore the states (or set them only after the errorText test) before returning false.
+
+<a id="gc-15"></a>
+#### GC-15: EnvDate::JulianDay changes the FPU control word on every call (suspicious, not settled)
+
+- Where: EnvSim/SEnvMgr.cpp:976-978, EnvDate::JulianDay (ENVSIM 0x10007530): `_clearfp(); _controlfp(0, 0x300); _controlfp(0, 0x30000);`
+- Origin: original
+- Category: B
+- Kind: wrong behaviour (global side effect)
+- Confidence: H
+- What: this sets round-to-nearest and 64-bit x87 precision for the calling (main) thread. Direct3D normally runs the game at 24-bit precision (no FPU_PRESERVE). After the first sun/moon update, all x87 float code in every DLL runs at 64-bit precision until D3D resets the control word. P4's harnesses test "24-bit and 53-bit" cases, which suggests the game really runs in both modes.
+- Trigger/effect: results that depend on precision (rounding tricks, accumulated sums, multiplayer determinism between machines that update the sky at different moments) can differ during a session. I found no crash from it.
+- Fix idea: save the control word and restore it before returning (it changes numerics, hence B; decide together with the precision policy of the rebuild).
+
+### gap pass: camera behaviours / map drawing / GameService (GD)
+
+<a id="gd-01"></a>
+#### GD-01: FollowPath's target object "CameraTarget#" is never deleted: a hidden object, its FollowPath and its message monitor leak for every event-camera event
+
+- Where: camera/CameraBehavior/FollowPath.cpp:119-123 and 133-144, CFollowPath::Initialize (CAMERABEHAVIOR 0x10005880); :46 ~CFollowPath (0x10005490); Kernel/Object.cpp:670-677 sObject::AddChild; Kernel.h:462 sRefTarget::DeleteMe
+- Origin: original
+- Category: A
+- Kind: leak
+- Confidence: E (refcount arithmetic); H for the size of the effect
+- What: `m_pTarget = new CCameraTarget(p)` goes through `sObject(parent)` -> `p->AddChild(this)`, which does `refcount++` (1). Initialize then does `m_pTarget->refcount++` (2). The destructor only calls `m_pTarget->DeleteMe()` (`if (--refcount <= 0) delete this`), so the refcount drops to 1 and the object stays linked under its parent (the nearest IsKindOf(9) ancestor or m_pRoot), together with the FollowPath created on its render-controller list (line 133) and the CFollowPathMsgMonitor on its controller list (line 143). The orphaned FollowPath keeps running every frame (sObject::Action runs OBJ_RCL), and the monitor keeps relaying the orphan's waypoint events to the camera object's controllers.
+- Trigger/effect: EventCamera.cpp:411-418 creates a new FollowPath with a Target_waypoint for every event (torpedo launch, impact, ship sinking, depth charge...) and deletes it at the end of the event (EventCamera.cpp:356-358). Each event therefore leaves one CameraTarget# object plus two controllers in the scene until the mission ends (the scene teardown then frees them). Memory and per-frame work grow over a long patrol with the event camera on; no visible effect otherwise.
+- Fix idea: drop the extra `refcount++` (or call `m_pTarget->parent->RemoveChild(m_pTarget, false, true)` in the destructor); delete the monitor with the target.
+
+<a id="gd-02"></a>
+#### GD-02: FollowPath re-initialisation adds another CFollowPathMsgMonitor each time
+
+- Where: camera/CameraBehavior/FollowPath.cpp:126-145, CFollowPath::Initialize (0x10005880); :77-82 Stop (0x100055e0)
+- Origin: original
+- Category: A
+- Kind: leak / wrong behaviour (duplicated messages)
+- Confidence: E (code); H (how often Stop + restart happens)
+- What: Stop() clears m_bInit, so the next Action calls Initialize again. With m_pTarget already there, the target's FollowPath is found and reused, but `new CFollowPathMsgMonitor(&m_pTarget->controllers, ...)` (line 143) runs unconditionally, so every restart adds one more monitor and every target-path event is relayed once per monitor.
+- Trigger/effect: a FollowPath that is stopped and restarted (ReportCamera::Action and StartEscape call Stop; CommandForward's Scroll Lock stops and resets the controllers after it; EventCamera message -91). Small leak, duplicated FOLLOWPATH_EVENT messages (a FollowPathMonitor just stores the same event again).
+- Fix idea: create the monitor only when the target FollowPath is created (inside `if (!fp)`).
+
+<a id="gd-03"></a>
+#### GD-03: CFollowPath::Action dereferences its target before the NULL test
+
+- Where: camera/CameraBehavior/FollowPath.cpp:205-213, CFollowPath::Action (0x10005ed0)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code); H (a FollowPath without target is not seen in stock data)
+- What: `sObject *obj = target; if (!m_bInit) { Initialize(); if (!obj->geometry) obj->geometry = new AxisRenderGeom; ... } if (!obj || !m_nWPClassID) return;`. The `!obj` test comes after `obj->geometry`.
+- Trigger/effect: a FollowPath created and run before Assign (EventCamera assigns before Action; data-created ones are assigned by the loader). CTD.
+- Fix idea: move the `!obj` test to the top.
+
+<a id="gd-04"></a>
+#### GD-04: FollowPath: a zero tangent makes the curve parameter infinite/NaN and the camera position NaN for good
+
+- Where: camera/CameraBehavior/FollowPath.cpp:180-199, CFollowPath::ActionMove (0x10005be0)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour (NaN camera), possible crash downstream
+- Confidence: E (code); H (needs a Bezier with a zero tangent, i.e. coincident control points or zero waypoint tangents)
+- What: `step = v / FP_Length(tan) * 0.1f` with no zero test (line 183 and 194). Length 0 gives step = +inf, m_fT = inf; in the loop `dt = m_fT / step` = inf/inf = NaN (or finite/inf = 0, then `m_fT = inf * 0` = NaN), `m_fT = step * dt` = NaN. The loop then ends (NaN >= 1 is false), GetPoint(NaN) gives a NaN position, and because m_fT stays NaN every later frame does too. Before that, the loop's CheckForEvents(from, 1.0f) fires the rest of the segment's events at once. (I checked: the NaN ends the loop, so this does not hang even on a circular waypoint chain.)
+- Trigger/effect: a cut-scene/event camera path whose waypoints coincide or have zero tangents. The camera (and its CameraTarget#) is at NaN: black or garbage view until the path is restarted; NaN camera positions may reach the sound listener and the culling code.
+- Fix idea: if the tangent length is below a small epsilon, use the chord length to the next waypoint (or skip the segment); reject NaN m_fT.
+
+<a id="gd-05"></a>
+#### GD-05: CReportCamera copy constructor leaves every member uninitialised; the destructor deletes m_pMat and frees m_szEscapeEvent
+
+- Where: camera/CameraBehavior/ReportCamera.h:35 (copy ctor), 36-40 (destructor), 43-44 Clone (CAMERABEHAVIOR 0x10008a30, MATCH, so the original's body is this empty one)
+- Origin: original
+- Category: A
+- Kind: crash / corruption (heap)
+- Confidence: E (code); H (whether a ReportCamera is ever cloned)
+- What: `CReportCamera(CReportCamera &other) : sRenderController(other) {}`. m_pMat, m_szEscapeEvent, m_pFlags, m_bStarted, m_bDraw, m_fEscapeTime and the rest are heap garbage. The destructor does `delete m_pMat; if (m_szEscapeEvent) EngFree(m_szEscapeEvent);`; Render uses m_pMat; Message strcmp's m_szEscapeEvent. Same pattern as the VisualDamageManager clone bug.
+- Trigger/effect: cloning an object hierarchy that carries a ReportCamera (sObject copy constructor -> controller Clone). Deleting the clone frees garbage pointers: heap corruption / CTD.
+- Fix idea: copy the properties (EscapeKey, times, a strdup of EscapeEventName), create a new material, zero the state, re-fetch m_pFlags.
+
+<a id="gd-06"></a>
+#### GD-06: CReportCamera::Message strcmp's a NULL EscapeEventName on any follow-path event
+
+- Where: camera/CameraBehavior/ReportCamera.cpp:93-102, CReportCamera::Message (0x10008830)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code); H (data: depends on an intro/report camera without EscapeEventName whose path has events)
+- What: `if (!strcmp(m_szEscapeEvent, (char *)p1)) StartEscape();` p1 is tested, m_szEscapeEvent (a CAllocStrProp, 0 by default, ctor line 71) is not.
+- Trigger/effect: a ReportCamera whose EscapeEventName is empty in the data, on an object whose FollowPath fires a waypoint event (FOLLOWPATH_EVENT reaches all controllers of the object). CTD in strcmp.
+- Fix idea: `if (m_szEscapeEvent && !strcmp(...))`.
+
+<a id="gd-07"></a>
+#### GD-07: CFollowPathMonitor keeps a raw IFollowPath pointer; Freeze/GoNow may call a deleted FollowPath
+
+- Where: camera/CameraBehavior/FollowPathMonitor.cpp:96-105 Message (0x100063e0) stores `m_pFP = (IFollowPath *)p2`; :20-38 CFPMFreezeAction/CFPMGoNowAction::Execute (0x10006230, 0x10006280) call `m_pMon->m_pFP->Freeze/GoNow`
+- Origin: original
+- Category: A
+- Kind: crash (use after free)
+- Confidence: H
+- What: the sender of the last event is remembered without a reference. Events from the target path arrive through CFollowPathMsgMonitor with p2 = the target FollowPath's interface. When the FollowPath (or its CameraTarget#) is deleted (EventCamera deletes its FollowPath at the end of each event, GD-01) the pointer dangles, and a state-machine script calling the FreezeFuncName/GoNowFuncName action afterwards calls through it.
+- Trigger/effect: a scripted camera (state machine using the monitor's actions) that freezes/releases a path after the path was replaced. CTD or a call into a freed vftable.
+- Fix idea: hold the sender through an sAutoPointer on its controller, or clear m_pFP when the FollowPath is destroyed.
+
+<a id="gd-08"></a>
+#### GD-08: CMechShocksPendulum skips the pendulum's unit conversion when the mechanical controller is inactive at the first frame
+
+- Where: camera/CameraBehavior/ShocksCollision.cpp:297-326, CMechShocksPendulum::Action (0x1000a280); camera/CameraBehavior/ElasticPendulum.cpp:203-211, CMechPendulum::Init (0x10004fe0); :77-85 CElasticPendulum::Init (0x10004a60)
+- Origin: original
+- Category: B (the fix changes how the interior camera sways in that case)
+- Kind: wrong behaviour
+- Confidence: E (code path); H (whether the mech controller's m_bActive is false on the first frame)
+- What: CMechPendulum::Init returns early when the mechanical controller is found but `!m_bActive` (line 204), before it calls CElasticPendulum::Init (which sets m_bInit and converts Dumper -> 2*sqrt(k)*Dumper, Elasticity *= 9.81, MaxAngle deg -> rad). CMechShocksPendulum::Action does not look at that: it goes on, sets `m_bInit = true` itself (line 325), and CMechPendulum::Action / CElasticPendulum::Action then never call Init. The pendulum runs with the raw property values (defaults: k 10 instead of 98.1, damping 0.8 instead of about 5.06, a 180-"radian" limit, i.e. no limit), and m_vPos was never set (first-frame kick, clamped to length 1). Plain CMechPendulum is not affected (CElasticPendulum::Action calls the base Init).
+- Trigger/effect: interior camera (MechShocksPendulum) whose boat mechanics are not active when the camera's controllers first run. The camera sways under-damped and without an angle limit for the whole mission.
+- Fix idea: in CMechShocksPendulum::Action return while CMechPendulum::Init has not set m_bInit, or call CElasticPendulum::Init when m_bInit is set there.
+
+<a id="gd-09"></a>
+#### GD-09: MechShocksPendulum / ShocksCollision keep raw pointers to the boat's mechanics and collision manager; the unregister can be skipped
+
+- Where: camera/CameraBehavior/ShocksCollision.cpp:287-294 ~CMechShocksPendulum (0x1000a220), 303-308 registration in Action; :54-62 ~CShocksCollision (0x10009a50), 119-134 Message (0x10009c60, `CollisionMgr(m_pMgr)` on a kept pointer); ElasticPendulum.h:80 m_pMech
+- Origin: original
+- Category: A
+- Kind: crash (use after free / dangling listener)
+- Confidence: H
+- What: the pendulum registers itself (ICollisionListener) with the hit-listener registry of the player's boat (found through `m_pOwner+0x7F8`). The destructor unregisters only if `m_pOwner->+0x7F8` is still non-NULL and `m_pMech->target` is set, and it dereferences m_pMech, a raw pointer to a controller on the boat. If the camera's owner has already dropped the boat (0x7F8 NULL) the registry keeps a pointer to the destroyed pendulum (CHitListeners::OnHit then calls a freed object); if the boat's controller is gone first, the destructor reads freed memory. ShocksCollision's Message E004/E005 call through its kept m_pMgr in the same way.
+- Trigger/effect: teardown orders where the camera hierarchy and the player's boat are destroyed or detached separately (mission end, player boat replaced). CTD on the next hit/collision or at teardown.
+- Fix idea: keep the registry/mech through sAutoPointers; unregister from the registry pointer saved at registration, not one re-found through the owner.
+
+<a id="gd-10"></a>
+#### GD-10: SphericalMove::Action's guard dereferences a NULL parent
+
+- Where: camera/CameraBehavior/Spherical.cpp:84, CSphericalMove::Action (0x1000a6a0)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (code); H (the camera objects normally have a parent)
+- What: `if (!obj || (!obj->parent && obj->parent->geometry)) return;` The second term reads `obj->parent->geometry` exactly when obj->parent is NULL. The intended test was probably `!obj->parent || !obj->parent->geometry`. Init (line 45) handles a parentless object; Action crashes on it.
+- Trigger/effect: a SphericalMove on an object without a parent. CTD.
+- Fix idea: `if (!obj || !obj->parent) return;`.
+
+<a id="gd-11"></a>
+#### GD-11: AxisRotation: "Axe" is clamped with `> 3`, so Axe = 3 indexes past the 3-float arrays (one of them a stack write)
+
+- Where: camera/CameraBehavior/AxisRotation.cpp:188 (`if (m_nAxe > 3) m_nAxe = 0;`), 211, 216, 242 (`a[m_nAxe] = m_fAngle;`), 279; CAxisRotation::Action (0x10001c00), Reset (0x10002050)
+- Origin: original
+- Category: A
+- Kind: corruption (stack)
+- Confidence: H (the property is an enum X/Y/Z; 3 or more only from bad data or a configurator)
+- What: valid values are 0..2. With 3, `v[3]`/`m_vInput[3]` are read past their arrays and `a[3] = m_fAngle` writes past the local `float a[3]` in Action. Reset uses m_nAxe before Action has clamped it at all (any value).
+- Trigger/effect: a modded camera file with Axe 3 or more. Stack corruption in Action, a wrong angle in Reset.
+- Fix idea: `if (m_nAxe > 2) m_nAxe = 0;`, and clamp in Reset too.
+
+<a id="gd-12"></a>
+#### GD-12: AxisRotation::Reset before the first Action moves a Radius camera to the parent's origin
+
+- Where: camera/CameraBehavior/AxisRotation.cpp:272-290, CAxisRotation::Reset (0x10002050); camera/CameraManager.cpp:244-256 (ActivateCamera sends 0xCE48E005 -> Reset)
+- Origin: original
+- Category: B (the camera's start position changes)
+- Kind: wrong behaviour
+- Confidence: H (needs Reset to arrive while m_bInit is false; whether the controller is running at the ActivateCamera Action(0) is not settled)
+- What: with Radius != 0, Reset sets `obj->local.t = -Radius*fwd + m_Tr.t`. Before the first Action m_Tr is the identity (constructor) and m_fRadius is still in editor units (x10). The object is moved near its parent's origin by 10x the radius; the first Action then saves that wrong position as m_Tr and offsets it again.
+- Trigger/effect: an AxisRotation camera with a Radius activated before its controller has had an Action. The camera orbits the wrong point.
+- Fix idea: in Reset, do nothing to the position while `!m_bInit`.
+
+<a id="gd-13"></a>
+#### GD-13: CameraParams zoom steps have no lower bound: the field of view can reach 0 or go negative
+
+- Where: camera/CameraBehavior/CameraParams.cpp:111-134 CCameraParams::Action (0x10003050), 159-164 Message 0xCE48E023/24 (0x10003130)
+- Origin: original
+- Category: B (a clamp changes how far the zoom goes)
+- Kind: wrong behaviour (degenerate projection)
+- Confidence: H (who sends E023/E024 to a CameraParams camera was not traced; UnitPicker uses the same IDs as game queries)
+- What: each step adds +-0.15 to the pending zoom, applied to the camera's tan(fov/2) (`cam->_unk_0xe4 + step`) with no clamp. From the default 39 deg (tan 0.354), three zoom-in steps give a negative value; on the way, 0 gives a zero-width projection (division by zero in the projection matrix). Zooming out has no upper limit either.
+- Trigger/effect: repeated zoom-in on a camera that uses CameraParams for zoom. Mirrored or degenerate view.
+- Fix idea: clamp the resulting tan(fov/2) to e.g. [0.05, 3].
+
+<a id="gd-14"></a>
+#### GD-14: Optical: message 0xCE48E01F sets the zoom unclamped; a zero zoom divides the field of view by 0
+
+- Where: camera/CameraBehavior/Optical.cpp:162-164 Message (0x100081f0), 96-104 SetZoom (0x10007f50)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour (inf field of view, zero near plane)
+- Confidence: H (depends on the sender's value)
+- What: E020/E021 clamp to [MinZoom, MaxZoom]; E01F stores `m_fZoom = p1` as is. SetZoom then uses `m_fFov / zoom` and `zoom * m_fNear * 0.5f`: zoom 0 gives fov = inf and near = 0, a negative zoom a mirrored projection. SetZoom also does not check m_bActive, so zoom messages forwarded to an inactive Optical (CommandForward) apply its stale saved fov to whatever camera is active.
+- Trigger/effect: a set-zoom message with 0 or a negative value (scripts/mods). Broken projection until the next zoom change.
+- Fix idea: clamp in E01F as in E020; ignore SetZoom while !m_bActive.
+
+<a id="gd-15"></a>
+#### GD-15: CommandForward can recurse without end when a forwarding chain loops
+
+- Where: camera/CameraBehavior/CommandForward.cpp:66-78, CCommandForward::Message (0x10004130)
+- Origin: original
+- Category: A
+- Kind: crash (stack overflow)
+- Confidence: H (data: needs a ToCamera chain that loops)
+- What: every message is swept again over the ToCamera camera's behaviour hierarchy. If that hierarchy contains a CommandForward pointing back (or ToCamera is its own camera type), the message bounces between them until the stack overflows. There is no re-entrancy guard.
+- Trigger/effect: a camera mod with two cameras forwarding to each other. CTD on the first camera command.
+- Fix idea: a static depth/re-entrancy flag in Message.
+
+<a id="gd-16"></a>
+#### GD-16: FreeMove: jump-to-object reads the reference object's geometry unchecked and keeps it as a raw pointer
+
+- Where: camera/CameraBehavior/FreeMove.cpp:100-108 CFreeMove::Initialize (0x10006e70), 140-142 Message 0xCE48E007 (0x10006fe0)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H (the sender of 0xCE48E007 to the free camera was not traced)
+- What: `m_vPos[1] = max(1, FLD(float, m_pRef->geometry, 0x80) + ...)`: no test of m_pRef->geometry (an object without geometry crashes). m_pRef is kept raw; a later 0xCE48E005 with p1 != 0 runs Initialize again on it, after the object (e.g. a sunk ship) may have been deleted.
+- Trigger/effect: free camera sent to an object without geometry, or re-activated with "start from scratch" after its reference object was removed. CTD.
+- Fix idea: test geometry; hold m_pRef in an sAutoPointer.
+
+<a id="gd-17"></a>
+#### GD-17: NavMap: a zoom level below 1 (or PixPerUnit 0) makes the fine grid loop forever
+
+- Where: Menu/NavMap.cpp:1035-1085 CMapView::DrawGrid (SH3 0x004a4620), loops at 1044/1060; 1283-1292 GetRange (0x4a4ee0); 1482-1511 LoadConfig (0x004a5560): `if (atof(p) == 0.0) break; ... m_zooms[i] = atol(p);`
+- Origin: original
+- Category: A
+- Kind: hang
+- Confidence: E (code); H (needs such a Maps.cfg)
+- What: LoadConfig accepts a ZoomLevels entry whose atof is not 0 but stores atol of it, so "0.5" becomes zoom 0. GetRange = `m_zooms[m_zoom] * m_width` is then 0 (also with PixPerUnit 0), CNavMapView::Draw calls DrawGrid(range 0) for zoom <= 4, and `while (x < m_mapRight) { ...; x += range; }` never advances: the game hangs. The same zero divides in DrawShape (`2.0f / m_zooms[m_zoom]`), DrawRuler and DrawSensorArcs.
+- Trigger/effect: a modded data/Cfg/Maps.cfg with a fractional zoom level (or the uninitialised m_zooms of UI-20). Freeze on opening the navigation map at that zoom.
+- Fix idea: reject zoom levels < 1 in LoadConfig; in DrawGrid return when range < 1.
+
+<a id="gd-18"></a>
+#### GD-18: DrawAttackView writes the spread fan into `float pts[6][3]` for every selected tube, without a bound
+
+- Where: Menu/NavMap.cpp:2014-2017, 2066-2081 (and the reads at 2151, 2182), CAttackMapView::DrawAttackView (SH3 0x004a7190, STUB); Mission/MisTDC.cpp:42-49 CountSelected, 553-574 SetTubeMask
+- Origin: original (the STUB keeps the original's frame layout)
+- Category: A
+- Kind: corruption (stack)
+- Confidence: E (code); H (stock boats have at most 6 tubes)
+- What: `n = tdc->CountSelected()` counts every selected tube below m_nTubes; in salvo mode with n > 1 the loop `for (i = 0; i < n; i++) pts[i] = ...` has room for 6. A salvo mask (SetTubeMask from m_nTubeData) can select more than 6 tubes on a boat that has them.
+- Trigger/effect: a modded boat with 7 or more tubes, salvo of 7+ tubes, attack map open. Stack overwrite in DrawAttackView: CTD or corruption of the caller's frame.
+- Fix idea: `n = min(n, 6)` for the fan (or size pts from m_nTubes).
+
+<a id="gd-19"></a>
+#### GD-19: Map materials are used without NULL tests (missing Maps.cfg entries or unloadable TGAs crash the map)
+
+- Where: Menu/NavMap.cpp:947 DrawSymbol (`g_pMapBackground[5]->textures[0]`, SH3 0x004a3eb0), 992 DrawMarker (`[6]`, 0x004a4360), 1011 DrawScale (`[3]`, 0x004a4480), 1667 DrawRuler (`[3]`, 0x004a5f20), 1658 AddMask (`mat->textures[0]->width`, 0x004a5e60); LoadMapMaterial 1568 (creates the material even when LoadTgaTexture fails)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H (needs a missing or bad map material)
+- What: LoadMapMaterials leaves g_pMapBackground[i] NULL for a missing key, and LoadMapMaterial wraps a failed TGA load in a material with textures[0] = NULL. These draw functions read `mat->textures[0]->width/height` directly. (DrawSymbol and DrawShape test their own `mat`, but not the selection sprite [5].) Related to UI-43 (the same loader's sscanf).
+- Trigger/effect: a modded Maps.cfg missing Mat3/Mat5/Mat6, or a TGA that fails to load. CTD when the map is drawn.
+- Fix idea: test the material and texture in each function (skip the element), or substitute a 1x1 texture at load time.
+
+<a id="gd-20"></a>
+#### GD-20: MapGrid AppendSub_* table lookups run past their tables in several areas: wrong grid-square numbers, buf[5] at risk
+
+- Where: Menu/MapGrid.cpp:343-770, the AppendSub_* bodies (SH3 0x004979d0-0x0049af50) called from AppendSub_49ca80 (0x0049ca80) / AppendSub_49cd30 (0x0049cd30); index `-(int)(y / -step)` = (int)(d / step), d = band top - y
+- Origin: original
+- Category: B (correct numbers would change what the map shows for those strips)
+- Kind: wrong behaviour; out-of-bounds read (stack/.rdata)
+- Confidence: E (computed from the band tables and table sizes with a script over the source); H for what the over-read returns
+- What: the tables carry their own count in element 0 ("first entry = count"), but the code never checks it. For each band row I compared the largest reachable index with the table size. Single-index overruns on thin edge strips (0.05-0.4 units) are common, e.g. AD (0x4979d0) for lon in (24.2, 24.25], (37.2, 37.3]; CJ (0x49aa00) tA..tJ for (-17.5, -17.3]. The wide ones:
+  - BH (AppendSub_499640, rows n=93..101): index up to 15 against tables of 4-11 entries for lon in (-30, -23] (about 7 units wide),
+  - AO (AppendSub_498c10, n=102..104): tB/tC/tD (7 entries) up to 13 for lon in (-30, -21.5]; n=105..107: g_sub3/4/5 index 11 for (-30, -27.5] (reads the next global table, so it shows a plausible but wrong number),
+  - BG (AppendSub_499280) and CH/CJ (0x49a4b0/0x49aa00) strips of 0.1-0.4 units.
+  The overrun reads neighbouring locals or frame data. If the value read is 0 or positive it is printed with `_itoa` into the local buffer. Three functions (0x499280, 0x49a4b0, 0x49aa00) use `char buf[5]`: a value of 10000 or more (e.g. a saved return address) would write past it. Which slot lies next to each table was not checked against the binary.
+- Trigger/effect: the grid-square name (map cursor readout / labels) shows a wrong or garbage number in those areas. A buffer overflow is possible but not shown.
+- Fix idea: clamp the index to `table[0] - 1` (the stored count) and append nothing past it; give buf 12 bytes.
+
+<a id="gd-21"></a>
+#### GD-21: movietex NO_PRELOAD modes give the texture the raw decoded frame buffer, which can be smaller than the texture (over-read) and has a different row pitch
+
+- Where: movietex/movietex.cpp:199 (Bink buffer W*H*4), 210-219 (texture m_nWidth x texHeight: width rounded down, height doubled when not a power of two), 284-297 (`(*m_ppTexture)->SetData((char *)m_pBinkBuffer, 0)`), and the AVI branch `SetData(AVIStreamGetFrame(...) + 1)`; Kernel.h:784 SetData only stores the pointer; movietex::Action (MOVIETEX 0x10001c30)
+- Origin: original
+- Category: A
+- Kind: crash (heap over-read) / wrong behaviour (skewed image)
+- Confidence: H (how the renderer uploads `pixels` was not traced; the sizes are shown in the code)
+- What: in the NO_PRELOAD modes the texture is created as m_nWidth x texHeight (for a 512x300 movie: 512x512), but its pixel pointer is set to a frame buffer of W x H (512x300). An upload of the full texture reads 512*212*4 bytes past the Bink buffer. With a width that is not a power of two (640 -> 512) the rows are also read with the wrong pitch. Not settled either: BinkCopyToBuffer gets a negative pitch with the buffer's start address; whether this Bink version expects the last row's address with a negative pitch (as it does for bottom-up DIBs) was not checked. The reader at :234 assumes the image ends up bottom-up inside the buffer.
+- Trigger/effect: a .bik/.avi movietex material in NO_PRELOAD_LOOP/SEQUENTIAL mode with a height that is not a power of two. Garbage rows or a CTD on upload.
+- Fix idea: decode into m_pBuffer (texture-sized) with the texture pitch, as the PRELOAD path does.
+
+<a id="gd-22"></a>
+#### GD-22: ubi.com lobby: session names are cut to 15 characters on arrival but looked up with the full name
+
+- Where: Multiplayer/GameService/Source/GSLobbyMsgs.cpp:55-58 GetSessionNew (MULTIPLAYER 0x10043cb0: `GetText(0, name, 0x21); info->SetName(name)` -> CGSItemBase::m_Name[0x10], GSItem.cpp:30-33); GameLobbyRemote.cpp:177 OnSessionNew (0x10039440) copies that name; 219-227, 241-244, 264-267, 284-287, 305-308, 327-330 (OnSessionRemoved/PlayerNew/PlayerRemoved/MasterChanged/SessionLocked/SessionInfo) Find by the 32-character name
+- Origin: original
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E (code); not reachable in practice (ubi.com only; our GameServiceSDK stub)
+- What: a session name of 16 to 32 characters is stored truncated (CopyName with 0x10). Every later message about that session carries the full name, so `m_List.Find(name, peer)` never matches. Such sessions are refreshed by a repeated LOBBYSESSIONNEW (that lookup uses the truncated name), but they are never removed, and player, master, lock and info updates are never applied to them.
+- Trigger/effect: remote (ubi.com) lobby only. Stale sessions in the list.
+- Fix idea: keep the session name in a 0x21 buffer (m_Info.m_Name is CGSItemBase's 16 bytes; use a separate field).
+
+<a id="gd-23"></a>
+#### GD-23: GameLobbyRemote::OnMessage stops the link from inside the link's own message callback
+
+- Where: Multiplayer/GameService/Source/GameLobbyRemote.cpp:424-429, GameLobbyRemote::OnMessage (0x10039ca0)
+- Origin: original
+- Category: A
+- Kind: crash (use after close)
+- Confidence: H; not reachable in practice (ubi.com only)
+- What: on a message error the callback calls `OnDisconnect(&m_Link); m_Link.Disconnect(); m_Link.Stop();`. OnMessage is called from m_Link's Process loop, which continues with its socket and buffers after the callback returns.
+- Trigger/effect: a malformed lobby message from the ubi.com lobby server. Possible CTD in the link loop.
+- Fix idea: set a flag and disconnect after Process returns.
+
+<a id="gd-24"></a>
+#### GD-24: RotSpring keeps a raw pointer to its target object across frames
+
+- Where: camera/CameraBehavior/Springs.cpp:150-175, CRotSpring::Action / Message (CAMERABEHAVIOR 0x1000ac90 / 0x1000ad70)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H
+- What: message 0xCE48E007 stores `m_pTarget = (sObject *)p1` with no reference count or deletion notice; every Action then reads `m_pTarget->world`.
+- Trigger/effect: a camera locked on a target object (the sender is the camera code that targets a unit) whose object is deleted before the camera is retargeted or cleared, e.g. a ship removed while viewed: Action reads freed memory (wild view or CTD). Whether every sender clears the target before the object dies was not established.
+- Fix idea: hold the target through a counted link or an ID and drop it when it is gone.
+
+<a id="gd-25"></a>
+#### GD-25: RotSpring normalises a zero vector when the target point is at the camera position
+
+- Where: camera/CameraBehavior/Springs.cpp:157-162, CRotSpring::Action (CAMERABEHAVIOR 0x1000ac90)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour
+- Confidence: H
+- What: `Normalize(m_vTarget, target - camera)` with no length test; a zero difference gives NaN, which the spring integrates into m_vOut and `asin`/`atan2` turn into a NaN rotation.
+- Trigger/effect: a Target_point that coincides with the camera's position: the view becomes NaN (black or garbage) for the rest of the lock.
+- Fix idea: skip the step when the length is below a small epsilon.
+
+### gap pass: Kernel render states / math / sound (GE)
+
+<a id="ge-01"></a>
+#### GE-01: LowRender pushes local lights into sCamera::lights[20] without a bound
+
+- Where: Kernel/OTLENG_dx.CPP:1357-1360, sCamera::LowRender (KERNEL 0x10012c90); Kernel.h:1177-1178 (`lights[20]` at +0x10C, `nLights` at +0x15C right after it)
+- Origin: original
+- Category: A
+- Kind: crash / corruption (memory)
+- Confidence: E (path); H (needs more than 20 lights on one stack)
+- What: `if ((obj->_unk_0xae & 1) && obj->IsKindOf(0xb)) { lights[nLights] = (sLight *)obj; nLights++; }` has no limit. sCamera::Message(1000) (Object.cpp:1341) caps the global lights at 20, so LowRender can start with the array full. A light with flag 0xae&2 is not popped after its own subtree: it stays on the stack for all following siblings (popped only at `!--RenderDepth || (flags & 2)`). So the stack is: global lights + local lights on the path + every flag-2 light earlier in the same sibling chain.
+- Trigger/effect: entry 20 overwrites `nLights` itself with a pointer. The next `lights[nLights]` store and the pop loops (`LIGHT_OFF(lights[nLights])`) then index far out of bounds, which gives a CTD or corrupts the heap. This needs a scene with many local lights in one sibling chain (harbour or city lights, flares, searchlights, modded light-heavy models).
+- Fix idea: `if (nLights < 20)` before the push (and skip the matching pop), or make the array larger.
+
+<a id="ge-02"></a>
+#### GE-02: a 3D sound dereferences SMicrophone::primary when only secondary microphones are left
+
+- Where: Sound/SSource.cpp:781-782, SoundSourceCtl::Action (SOUND 0x100084d0); Sound/SMicrophone.cpp:251-256 ~SMicrophone (0x10004090), 195-202 ctor (0x10003fe0)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (path); H (the order of microphone deletion in practice)
+- What: `if (best && best->m_bSecondary && best->target && SMicrophone::primary->target)` has no test of `primary`. When the primary microphone is destroyed, `~SMicrophone` sets `primary = 0`, but the other microphones keep `m_bSecondary = true` (none is promoted). SMicrophone::Action does test `primary &&` (line 294); SoundSourceCtl::Action does not.
+- Trigger/effect: SHSound's camera receiver (the first one) is deleted while the interior receiver or another secondary one is still alive and enabled, and that secondary is the nearest microphone to a playing 3D sound. This gives a NULL read and a CTD, for example during scene teardown or with a camera mod that creates and removes receivers. 3D sounds also have no listener at all in that state.
+- Fix idea: test `SMicrophone::primary` there, and promote the next microphone to primary (CreateListener) when the primary dies.
+
+<a id="ge-03"></a>
+#### GE-03: SdPlaylist::Enable / Select index m_ppSounds without testing it (reached every frame from SdSubCtl)
+
+- Where: Sound/SdPlaylist.cpp:187-196 SdPlaylist::Enable (SOUND 0x10003c40), 216-237 Select (0x10003e10), 127-184 Action (0x10003980); caller SH3Sound/SdSubCtl.cpp:310-344 SdSubCtl::Action (SH3SOUND 0x10007460, `in->vf16(0)` / `vf17(i)`)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: E (path); H (data / update order)
+- What: `if (!play && m_ppSounds[m_nCurrent])` reads through `m_ppSounds`, which is NULL until the first Action has built it. It stays NULL for good when the playlist has no files (`m_nFiles == 0`: Action sets `m_bInit` and returns) or when "SoundSource" is not registered. Message(2) tests `m_ppSounds`; Enable does not. SdSubCtl calls `m_pInterior->vf16(0)` (Enable(false)) on the interior "DepthCranks" playlist at every environment change while not in the interior. Separately, Select(-2) gives `m_nNext = (0 - 1) % n = -1` (the source comment notes it), and the next Action then reads `m_ppSounds[-1]` (no caller found in sh3.exe/SH3Sound, so this part is latent).
+- Trigger/effect: an interior model whose "DepthCranks" playlist has an empty Sounds list (mods), or a SdSubCtl update before the playlist's first Action, gives a CTD on the first camera environment change.
+- Fix idea: `if (!play && m_ppSounds && m_ppSounds[m_nCurrent])`; wrap Select(-2) with `(m_nNext - 1 + n) % n`.
+
+<a id="ge-04"></a>
+#### GE-04: the sound library reader copies a 16-bit record length into a 16000-byte stack buffer
+
+- Where: Sound/SSource.cpp:622 and 643-652, SoundDataLib::Serialize (SOUND 0x10008bf0, DIFF by block layout); loaded from Data/Sound/SH3.sdl (SH3Sound/SHSound.cpp:231)
+- Origin: original
+- Category: A
+- Kind: crash / corruption (memory)
+- Confidence: E (path); H (needs a damaged or hand-edited .sdl)
+- What: `n = len[1]*256 + len[0]` (0..65535), then `fread(buf, n, 1, f)` into `char buf[16000]` with no check. The save branch has the same buffer (`len = Save(&d->info, buf)` writes the record before its size is known to fit), but only an editor uses it. A second Load also appends to `pData` without freeing the old list (FindData then finds the newest record first).
+- Trigger/effect: an SH3.sdl record longer than 16000 bytes (a broken mod tool or a truncated or corrupted file) overwrites the stack at startup, before the menu appears, which gives a CTD.
+- Fix idea: reject `n > sizeof(buf)` (or skip that many bytes); free pData before a reload.
+
+<a id="ge-05"></a>
+#### GE-05: unbounded path copies for sound files
+
+- Where: Sound/SSource.cpp:225-228 SoundSourceCtl::Create (SOUND 0x10007d80): `char path[256]; strcpy(path, szFolder); strcat(path, file);`; 632 Serialize `strcpy(szFolder, file)` into `szFolder[0x100]`; Sound.cpp:521 CSSource ctor `strcpy(m_szFile, file)` (m_szFile[0x104])
+- Origin: original
+- Category: A
+- Kind: corruption (memory)
+- Confidence: H
+- What: the library folder plus a WaveName of up to 0xFF characters (from the library record or the "File" property) can exceed 255 bytes. The folder copy is not bounded either. The game's own paths are short, so only long mod paths reach it.
+- Trigger/effect: a stack overflow in Create (a CTD when the sound is created).
+- Fix idea: use `_snprintf` with sizeof(path) and terminate it; check the length in Serialize.
+
+<a id="ge-06"></a>
+#### GE-06: with no usable sound device every SoundSource retries DirectSound creation every frame
+
+- Where: Sound/SSource.cpp:724-738 SoundSourceCtl::Action (SOUND 0x100084d0) and 397-402 Create (0x10007d80); Sound/Sound.cpp:301-324 SoundSystemInit, 507 (CSSource ctor calls it)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour (performance) / leak (log)
+- Confidence: E (path)
+- What: when `g_bSoundOK` is false, Create deletes the new CSSource and leaves `m_pSound = 0`. Action then logs "SND: ERROR: [...] sound not created" and returns without setting `m_b2EC`, so the next frame does it again. Each try constructs a CSSource, and that runs SoundSystemInit: `CoInitialize(0)` plus `DirectSoundCreate8`, and on a SetCooperativeLevel failure also a create/release of the device. This happens per sound controller, per frame.
+- Trigger/effect: a PC whose audio device is missing, disabled or exclusively held has heavy frame stutter in 3D scenes (hundreds of sound controllers) and a log that grows quickly.
+- Fix idea: remember a failed creation (for example set `m_b2EC` or a "failed" flag) and retry only on SoundMgr's refresh; in SoundSystemInit, do not retry after a failure.
+
+<a id="ge-07"></a>
+#### GE-07: a sinking ship's hydrophone clean-up tests the wrong SonarTarget (orphaned propeller loop) and frees a sound others may still hold
+
+- Where: SH3Sound/SdShipCtl.cpp:168-190, SdShipCtl::Action (SH3SOUND 0x10005c90); SonarCtl.cpp:142 and 204 (m_pBest), SonarTarget m_pSound (SonarCtl.h:16); SdAmbient.cpp:380-382 (SdAmbientVol m_ppSources)
+- Origin: original
+- Category: B (what the player hears on the hydrophone)
+- Kind: wrong behaviour / crash (use after free, H)
+- Confidence: E (wrong test); H (the dangling holders)
+- What: `if (m_pHydroProp) { if (FLD(sVirtual *, m_pHydro, 0x88)) { ... delete m_pHydroProp's sound } delete m_pHydroProp; }` tests `m_pHydro`, which was just replaced by a fresh "Sink_hyd" SonarTarget whose sound pointer (+0x88) is still 0. So the "hyd_propeller" SoundSource is never deleted while its SonarTarget is. If it was being heard (a looping sound started by SonarTarget::Action), nothing stops it again. If the new SonarTarget could not be created, the test reads NULL+0x88, which is a crash. The block also `delete`s the old "hyd" SoundSource. Any other raw holder of that sound (an AmbientVolume entry listing "hyd", which keeps it in m_ppSources and sends Message(2) to it on every environment change), and SonarCtl::m_pBest (the deleted SonarTarget, kept until SonarCtl's next Action), then dangle.
+- Trigger/effect: the player listens on the hydrophone to a ship that sinks. The ship's propeller loop keeps playing at its last volume until the wreck object is deleted. An AmbientVolume that lists "hyd" turns into a use after free at the next environment change.
+- Fix idea: test `FLD(sVirtual *, m_pHydroProp, 0x88)`. Stop the sounds (Message(1,0,0)) before deleting them, or keep them and only stop them.
+
+<a id="ge-08"></a>
+#### GE-08: active-sonar ping ranking uses stale state of escorts that no longer track the player
+
+- Where: SH3Sound/SdDetect.cpp:107-148, SdDetect::Action (SH3SOUND 0x100031c0)
+- Origin: original
+- Category: B (the audible "pinged" warning)
+- Kind: wrong behaviour
+- Confidence: H (the meaning of target +0x70 / flag 8 is not established)
+- What: when a ship stops tracking the player, only `m_fTimer = 1000` (and `m_nCount = -1` while its sonar is still the current sensor) is reset. `m_bActive`, `m_fSpeed` and `m_fDist` keep their last values. The ranking loop over `g_pDetectList` counts every other SdDetect by those fields and never checks that the other one is tracking now (for example `o->m_nCount >= 0` or `o->m_fTimer <= 100`). A current pinger is played only with `m_nCount <= 1`.
+- Trigger/effect: in a convoy battle where two or more escorts pinged earlier from closer, a different escort that now pings the player can be ranked behind those stale entries and its pings are not heard. The player loses the cue that he is being pinged.
+- Fix idea: clear `m_bActive` / `m_fSpeed` (or set a "tracking" flag) when tracking stops, and count only tracking controllers.
+
+<a id="ge-09"></a>
+#### GE-09: an airplane's siren never stops when the airplane has no damage controller
+
+- Where: SH3Sound/SdAirplane.cpp:64-72 Message 0x177C9549 (SH3SOUND 0x10001240), 124-151 Action (0x100013e0)
+- Origin: original
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E (path); H (whether such airplanes get the message)
+- What: the message starts the siren as a loop (`Message(1, 1, 1)`) for "10 seconds", but the countdown and the stop are inside `if (m_pDamage && m_nState < 3)`. Without a damage sub-object (id 0x393F8A7E) the siren loops for the life of the airplane.
+- Trigger/effect: an endless dive siren on aircraft models without the damage controller (stock or modded).
+- Fix idea: move the siren countdown out of the m_pDamage block.
+
+<a id="ge-10"></a>
+#### GE-10: the submarine's rain-on-deck sound is never looked up (dead feature)
+
+- Where: SH3Sound/SdSubCtl.cpp:150-163, SdSubCtl::Init (SH3SOUND 0x10006fe0); used at 247-256 (Action 0x10007460)
+- Origin: original (Init is FUNC-EQ)
+- Category: B
+- Kind: wrong behaviour
+- Confidence: E
+- What: Action switches `m_pSound[9]` (rain) on while raining above water, but the name table of Init has only indices 0-8, and nothing else writes slot 9. The pointer is always NULL.
+- Trigger/effect: no rain sound on the player's deck (Ambient.RainLocal of SdAmbient still plays).
+- Fix idea: add `{ 9, "<rain identifier>" }` to the table if the boat models carry such a sound (check the .sim files for the identifier first).
+
+<a id="ge-11"></a>
+#### GE-11: MenuSound dereferences a failed CreateSoundSource
+
+- Where: SH3Sound/SdMenu.cpp:66-75, SdMenu::Action (SH3SOUND 0x10003710)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H (needs "SoundSource" missing, i.e. Sound.act not loaded, or an allocation failure)
+- What: `s = CreateSoundSource(...); if (i == 0) { FLD(bool, s, 0x29A) = false; ... } s->Action(-1.0f);` has no NULL test. CreateSoundSource returns 0 when the runtime class is missing.
+- Trigger/effect: a CTD at the first menu if Sound.act failed to load (instead of a silent game).
+- Fix idea: `if (!s) continue;`.
+
+<a id="ge-12"></a>
+#### GE-12: Map() divides by zero when an engine reports a zero maximum speed
+
+- Where: SH3Sound/SdAirplane.cpp:52-60 Map (SH3SOUND 0x100011c0); callers SdShipCtl.cpp:200-207 (0x10005c90), SdAirplane.cpp:113-120 (0x100013e0)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour (NaN)
+- Confidence: H (data: a propulsion object with +0x314 == 0)
+- What: `m_fMaxRpm = max_speed * StdByMaxRpm * 9.55`. If that is 0, it stays 0 (it is recomputed every frame), and `Map(..., 0, m_fMaxRpm, 2*m_fMaxRpm, rpm)` evaluates `(x - 0) / (0 - 0)`: NaN at rpm 0, inf otherwise. Clamp does not catch NaN (both comparisons are false), so pitch and volume become NaN and go to DirectSound (SetFrequency / SetVolume from NaN).
+- Trigger/effect: silent or wildly pitched engine sounds of a unit with a broken or zero engine entry (mods).
+- Fix idea: return y1 when `x1 == x0` or `x2 == x1`; make Clamp NaN-safe.
+
+<a id="ge-13"></a>
+#### GE-13: SdAmbient's local rain test uses the player unit without a NULL test
+
+- Where: SH3Sound/SdAmbient.cpp:267 SdAmbient::Action (SH3SOUND 0x10002330) -> InRainArea (0x10001e20) `area->geometry`
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H (needs rain, camera above water, and no player unit at +0x7F8)
+- What: `InRainArea(sCamera::camlist->world.t, FLD(sObject *, owner, 0x7F8))`. InRainArea reads `area->geometry` first. SHSound tests the same field for NULL before using it (SHSound.cpp:205, 248).
+- Trigger/effect: a CTD in a raining scene without a player boat object (scene start or teardown, or special missions).
+- Fix idea: test the pointer before the call.
+
+<a id="ge-14"></a>
+#### GE-14: scene-start (dt == 0) re-creation does not free the previous controllers (unsettled)
+
+- Where: SH3Sound/SHSound.cpp:245-268 SHSound::Action (SH3SOUND 0x10008170: SonarCtl on the player, `m_pMusic`, `m_pBlur` overwritten); SH3Sound/SdAmbient.cpp:208-216 SdAmbient::Action (0x10002330: 7 ambient loops created again on `dt == 0`)
+- Origin: original
+- Category: A
+- Kind: leak / wrong behaviour (doubled loops)
+- Confidence: H (unsettled: depends on whether dt == 0 reaches a live instance more than once per scene; Game.cpp:486 frees music and blur through Message(1) at scene end)
+- What: on `dt == 0` both create new controllers and overwrite the pointers. SdAmbient's old loops stay in the target's controller list and keep playing at their last volume. Another SonarCtl is added to the player's boat each time.
+- Trigger/effect: if the engine delivers dt == 0 to the same scene twice (a pause or load path), the ambient sounds are doubled and the memory grows.
+- Fix idea: delete or reuse the existing controllers before creating new ones (keep the m_Snd pointers and only Reset them).
+
+<a id="ge-15"></a>
+#### GE-15: the MP3 frame reader can move its read position past the valid data (memmove underflow)
+
+- Where: Sound/Mp3Stream.cpp:362-382 Mp3Stream::NextFrame (SOUND 0x100011d0), 324-338 Sync (0x100010e0), 311-321 Fill (0x10001060)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H (needs sync-looking stale bytes at the end of the buffer)
+- What: after a failed `decode_header`, NextFrame does `m_nPos++; goto next;` straight into Sync. Sync reads 4 bytes at m_nPos and returns at once when they look like a sync word, without checking `m_nPos + 4 <= m_nLen`. Near the end of the valid data these bytes are stale. A few consecutive sync-like but invalid stale words push `m_nPos` above `m_nLen`. Fill then runs `memmove(m_buf, m_buf + m_nPos, m_nLen - m_nPos)` with an unsigned underflow, which gives an access violation.
+- Trigger/effect: a CTD while streaming a damaged or oddly padded MP3 (0xFF padding at the end).
+- Fix idea: in Sync, check `m_nPos + 4 > m_nLen` before the first read (Fill or return 1), and in Fill clamp when `m_nPos > m_nLen`.
+
+<a id="ge-16"></a>
+#### GE-16: degenerate (zero-area) faces are "hit" at distance 0 with a zero normal in sphere/mesh tests
+
+- Where: Utils/Geometry.cpp:185-318 utl::GetDistance (triangle) (UTILS 0x10004290), 526-562 utl::IntersectSphereMesh (0x100051a0); used by SH3Collisions/RestrictMovement.cpp:121 RestrictMovement::Push (SH3COLLISIONS 0x10008c40)
+- Origin: original
+- Category: B
+- Kind: wrong behaviour
+- Confidence: H (needs zero-area triangles in the restriction mesh, which are common in game meshes)
+- What: a collinear or zero-area face has the plane (0,0,0,0) (ComputeFaceNormal normalises a zero cross product to 0). Its region tests give region 0, so the function returns `|dist| = 0`, `out = p` and `n = (0,0,0)`. IntersectSphereMesh keeps the smallest distance, so such a face beats every real penetrating face once the sphere overlaps its bounding box (FaceOutside). Push then moves the object by `n * k = 0` four times.
+- Trigger/effect: the restricted object (the interior camera in RestrictMovement) passes through walls near a degenerate face. (Region 7 also returns 0 without setting out/n, but it cannot occur for a real triangle.)
+- Fix idea: skip faces whose plane normal is zero (or whose area is below an epsilon) in IntersectSphereMesh.
+
+<a id="ge-17"></a>
+#### GE-17: ComputeBoundingSphere copies a sub-object's sphere in the sub-object's own frame
+
+- Where: Utils/Geometry.cpp:586-613, CBSphereFinder::Message (UTILS 0x10005340); utl::ComputeBoundingSphere (0x10005460); caller camera/CameraBehavior/Spherical.cpp:52
+- Origin: original
+- Category: B (camera)
+- Kind: wrong behaviour
+- Confidence: E
+- What: when the new sphere contains the running one (`d + m_r < sph[3]`), `memcpy(c, sph, 16)` stores the geometry's centre as given in its own object's space, not `v` (already transformed into the root's space). The root itself is unaffected; a child with an offset or rotation is not. Unit roots without geometry are common, which makes the first child the usual case: there m_r = 0, so the copy happens as soon as the child's sphere contains the root origin.
+- Trigger/effect: the spherical (orbit) camera centres on a wrong point (offset by the child's local transform) for objects whose first or biggest geometry is a child node.
+- Fix idea: copy the root-space centre (the transformed point before `-= c`) and the radius.
+
+<a id="ge-18"></a>
+#### GE-18: ComputeBoundingBox grows the box by only two transformed corners per sub-object
+
+- Where: Utils/Geometry.cpp:100-114, CBBoxFinder::Message (UTILS 0x10003f70); caller SH3Collisions/ColisionableObject.cpp:845
+- Origin: original
+- Category: B (collision box)
+- Kind: wrong behaviour
+- Confidence: E (the code); H (how many sub-objects are rotated)
+- What: only `bboxMin` and `bboxMax` are transformed into the root's space. For a sub-object rotated by an angle that is not a multiple of 90 degrees, those two points do not bound the rotated box.
+- Trigger/effect: a collision box (m_vBox) smaller than the visible geometry for rotated parts, so collisions are missed at the corners.
+- Fix idea: transform all 8 corners.
+
+<a id="ge-19"></a>
+#### GE-19: utl::IntersectBBwithBB uses B's local centre in place of A's world centre (latent)
+
+- Where: Utils/Geometry.cpp:346-355, utl::IntersectBBwithBB (UTILS 0x10004850)
+- Origin: original
+- Category: A (no caller in any reconstructed module)
+- Kind: wrong behaviour
+- Confidence: E
+- What: `kD = trB(centreB_local) - centreB_local`, where the separating-axis test needs `centreB_world - centreA_world`. `trA.t` and bbA's centre are never used.
+- Trigger/effect: none today (no caller found in sh3.exe or the plugins). A future user would get wrong box/box results.
+- Fix idea: if it is ever used, compute `cA = trA(centre of bbA)` and `kD = cB - cA`.
+
+<a id="ge-20"></a>
+#### GE-20: vertex/pixel shader Load dereferences the error buffer that D3DXAssembleShader may not create
+
+- Where: Kernel/OTLENG_dx.CPP:2761-2763 sVertexProgram::Load (KERNEL 0x10016c60), 2856-2858 sPixelShader::Load (0x10016fd0)
+- Origin: original
+- Category: A
+- Kind: crash
+- Confidence: H (D3DX leaves `errors` NULL for D3DERR_INVALIDCALL / E_OUTOFMEMORY, e.g. empty or NULL code)
+- What: on failure, `strlen((char *)errors->GetBufferPointer())` is called with `errors` possibly NULL.
+- Trigger/effect: a CTD on a shader whose code failed to load (a missing or empty shader file in a mod) instead of the fixed-function fallback.
+- Fix idea: `if (errors)` around the copy; otherwise store a fixed message.
+
+<a id="ge-21"></a>
+#### GE-21: OptimizeIndices records face numbers as 16-bit values
+
+- Where: Kernel/OTLENG_dx.CPP:2343-2348 (sCacheVertex::face[16] unsigned short), 2392-2430 OptimizeIndices (KERNEL 0x10015ac0), 2359-2388 AddFace (0x100159a0)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour (rendering)
+- Confidence: H (needs more than 65535 faces in one optimised index list)
+- What: `face[...] = i / 3` is truncated to 16 bits, and AddFace has no FaceDone test. A list of more than 65535 triangles makes the cache walk emit wrong (duplicate) faces and drop others: `remaining` reaches 0 early.
+- Trigger/effect: holes or duplicated triangles in very large optimised meshes (high-poly mods).
+- Fix idea: use `unsigned int` face ids, or skip the optimisation above 65535 faces; test FaceDone in AddFace.
+
+<a id="ge-22"></a>
+#### GE-22: SetStageState reads past ArgSource[5] for argument codes 5..15
+
+- Where: Kernel/OTLENG_dx.CPP:737-739, SetStageState (KERNEL 0x10011710); ArgSource at line 273
+- Origin: original
+- Category: A
+- Kind: wrong behaviour
+- Confidence: H (needs a material file whose stage combiner uses source codes > 4)
+- What: `ArgModifier[...] | ArgSource[v & 0xf]` indexes a 5-entry table with a 4-bit field from the material's stage word (+0x60). Out-of-range codes read the following .data (sCamera::MaxColor, nCullMode, ...) as D3DTA_ values.
+- Trigger/effect: undefined texture-stage arguments (wrong colours) for such materials. No crash.
+- Fix idea: clamp the code to 0..4 (or map unknown codes to D3DTA_CURRENT).
+
+<a id="ge-23"></a>
+#### GE-23: SetColorMask enables alpha writes for mask bit 2 (blue)
+
+- Where: Kernel/OTLENG_dx.CPP:1055, sCamera::SetColorMask (KERNEL 0x10012270)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour
+- Confidence: E (harmless with the masks the game uses: 0, 1, 0xF in Sun.cpp, SunHalo.cpp, WaterObject.cpp)
+- What: `if (mask & 3) d3d |= 8;` should be `mask & 1`. A mask with blue but not alpha also writes alpha.
+- Trigger/effect: none in the stock game; it matters only for a new caller.
+- Fix idea: `mask & 1`.
+
+<a id="ge-24"></a>
+#### GE-24: gliReadTGA: integer overflow of the pixel allocation, unchecked allocations, NULL pixels for empty images
+
+- Where: Kernel/tga.cpp:176 and 154, gliReadTGA (KERNEL 0x1001bf50)
+- Origin: original
+- Category: A
+- Kind: corruption (memory) / crash
+- Confidence: H (damaged or huge TGA headers)
+- What: `new unsigned char[outbytes * height * width]` is computed in int: 4 * 65535 * 65535 wraps, so a small block is allocated and the row loop writes `height` rows of `width` pixels past it. Neither the pixel block nor the colour map is tested. EngAlloc(0) returns NULL, so a 0-width or 0-height image returns `pixels = NULL`. K5 lists the missing checks on the source data and RLE runs; this is the output side.
+- Trigger/effect: heap corruption or a CTD on a damaged TGA in a mod. A legitimate but large TGA can fail its allocation, which is a CTD.
+- Fix idea: reject width/height of 0 or above the device's max texture size before the allocation, compute the size in 64 bits, test the results.
+
+<a id="ge-25"></a>
+#### GE-25: 16-bit TGAs lose their 1-bit alpha
+
+- Where: Kernel/tga.cpp:207-212, gliReadTGA (KERNEL 0x1001bf50)
+- Origin: original
+- Category: B (visual)
+- Kind: wrong behaviour
+- Confidence: E
+- What: the 1555 expansion writes `0xff000000 + ...` and ignores bit 15, so every pixel is opaque.
+- Trigger/effect: cut-out (masked) 16-bit TGA textures show their transparent parts (relevant for mods that ship 16-bit TGAs).
+- Fix idea: `(v & 0x8000) ? 0xff000000 : 0`.
+
+<a id="ge-26"></a>
+#### GE-26: CDrawing's constructor leaves the render offset uninitialised (latent)
+
+- Where: DrawLib/DrawingBase.cpp:6-9, CDrawing::CDrawing (DRAWLIB 0x100010a0); used by Render(sCamera *) (0x10001180)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour
+- Confidence: E (latent: the only user, Menu/NavMap.cpp, renders layers directly with offset 0 and never calls Render(cam) or SetOffset)
+- What: only `m_pLayers` is set. `m_fOffsetX/Y` are heap garbage until SetOffset.
+- Trigger/effect: none today.
+- Fix idea: initialise both to 0.
+
+<a id="ge-27"></a>
+#### GE-27: QuatToColor turns NaN components into a set top bit of the packed colour
+
+- Where: Kernel/Math.cpp:316-322, QuatToColor (KERNEL 0x1000aea0)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour
+- Confidence: E (the arithmetic); H (how often NaN colours reach it, e.g. the 0/0 transparency of BUG_AUDIT line ~5476)
+- What: both clamps are false for NaN, so `FastFtoi(NaN * 255)` = 0x80000000 is shifted in. For alpha (shift 0) that sets bit 31 = the top bit of red, so a NaN alpha also corrupts red.
+- Trigger/effect: wrong colours (red tint) on top of the transparency glitch when a NaN colour or alpha is drawn.
+- Fix idea: treat `!(x >= 0)` as 0 in COLORBYTE.
+
+<a id="ge-28"></a>
+#### GE-28: numeric edges of the Math helpers (NaN or untouched outputs)
+
+- Where: Kernel/Math.cpp:592 MatrixToQuat (KERNEL 0x1000b990); 256-265 FastNormalize (0x1000acc0); 417-430 PointProjectionOnLine (0x1000b450)
+- Origin: original
+- Category: A
+- Kind: wrong behaviour (NaN / stale values)
+- Confidence: H
+- What: MatrixToQuat takes `sqrt(m[i][i] - m[j][j] - m[k][k] + 1)` with no clamp; a scaled or slightly non-orthonormal matrix with trace <= 0 can make it negative, which gives NaN. FastNormalize leaves `r` unwritten when `|v|^2 <= 1e-37` (callers with r != v: SEnvMgr.cpp:1865, Sky.cpp:97, Sun.cpp:102 then use stale or uninitialised data), and it has no Newton step (about 3.4 % error by design). PointProjectionOnLine divides by `|b - a|^2` without a test (no caller found outside Kernel). Normalize, ToRadAngles, QuatToVersorAngle and the acos/asin uses are guarded (SafeAcos/SafeAsin, zero-length tests), and sintab lookups are masked (no out-of-range index for any input).
+- Trigger/effect: rare NaN rotations from data with scaled matrices; stale sun/moon/sky direction for a zero vector.
+- Fix idea: clamp the sqrt argument at 0; set r = 0 (or a default axis) in FastNormalize's else branch.
+
 ## Already documented elsewhere (re-listed by the reviews)
 
 - KNOWN: `CNetStream::ReadString` / `ReadStr` write up to 256 bytes into an unsized buffer (Pages/NetStream.h:93, :185) - GROUNDWORK 4 / 2.4 item 4.
@@ -6713,6 +8085,32 @@ Notes (checked, no bug):
 - KNOWN: Sound `WaveReadFile` error code, mpglib `ispow[negative]`, MPEG-2 M/S gain. See P11.md.
 - KNOWN: LipsSync `FacialExpression::Action` dereferences target without a test. AnimationControl/LipsSync new-then-deref. See P1.md.
 - KNOWN: GWX `NewSection` fix, H.sie crew-record-1 store, Stiebler null-grid hazards, H.sie table indexes. See GROUNDWORK.md section 4 (community-patch table).
+- KNOWN: Menu/MapGrid.cpp GetName -> AppendSub_49ca80 reads g_gridBandsA[-3..-1] - BUG_AUDIT UI-24
+- KNOWN: Menu/NavMap.cpp LoadConfig: m_zooms uninitialised without ZoomLevels, unknown MapID - BUG_AUDIT UI-20 (GD-17 below adds a new way to get a zero zoom)
+- KNOWN: Menu/NavMap.cpp g_mapIcons[..][m_nSizeClass] with size class -1 - BUG_AUDIT UI-42
+- KNOWN: camera/CameraBehavior/ReportCamera.cpp m_pFlags raw pointer to a library object deleted regardless of refcount - BUG_AUDIT (entry at line ~6457)
+- KNOWN: camera/CameraManager.cpp 0xCE48E008 off-by-one camera index - BUG_AUDIT UI-19 (CommandForward::Action calls it with ToCamera)
+- KNOWN: gliReadTGA rejects 15-bit TGAs; colour map with first index > 0 misplaced; no source/RLE bounds checks - K5.md section 4 items 1-2.
+- KNOWN: SetSwapTarget / SetSwapSource `y + w` (OTLENG_dx.CPP:646, 653) - KERNEL_ASSESSMENT.md 9.5 / GROUNDWORK.md section 4.
+- KNOWN: sBiCubicEvaluator::ComputeMeshNormals without an iteration cap - KRN-11.
+- KNOWN: IntersectSphereMesh with a draw-list-only geometry (faceIndices NULL) - KRN-12.
+- KNOWN: sController-level `DeleteList(&c->controllers)` with c == 0 in KGun - P9.md (KGun.cpp beyond line 59, not re-read).
+
+## Addenda to earlier entries (from the coverage-gap pass)
+
+- ADDENDUM SH3A-03: the host side can produce an overlong CNetText too. `CPageNetGameSettings::UpdateMission` (PageNetGameSettings.cpp:75, 0x487560) does `strncpy(g_pGame->m_net.m_text.m_text, briefing, 999)` without a terminator, and the CNetText constructor clears only m_text[0]. With a briefing of 999+ characters, `strlen(m_text)` in CNetText::Serialize runs into m_3f0 and beyond, so the host sends n >= 1001, which is what SH3A-03's receiver overflows on. Fix together: `m_text[999] = 0`.
+- ADDENDUM MIS-59: CPageLayout keeps the posted contact as m_5c8 for as long as the prompt is open (GA-09), a second holder of the same raw pointer. When OpenCrewMenu returns false (prompt or modal already up, PageLayout.cpp:1175-1176), `sent` is 0 and the closest slot stays set, which is the path MIS-59 describes.
+- ADDENDUM SH3B-31 / SH3B-36: the in-port drag/drop bookkeeping errors (GA-02) are a third source of a wrong patrol-start loadout next to InitRoom's index slip, and GA-02's writes reach InitRoom unchanged because UpdateRoom does not rebuild m_28 for the same boat and year.
+- ADDENDUM SH3A-03: the received briefing is also appended with `sprintf` into `CPageNetSession::m_info[0x800]` (PageNetSession.cpp:410-421, UpdateInfo 0x4827c0, together with m_45 up to 0x103 chars and localized labels). The normal maximum fits, but an unterminated `m_text` (the SH3A-03 read path) overruns m_info into the heap after the page. On the host, PageNetMissionSettings::Action (0x487f60, line 217 of the .cpp) copies the briefing with `strncpy(m_text, briefing, 999)`, which does not terminate a 999+ character briefing (m_text[999] keeps its old value).
+- ADDENDUM SH3A-04: the host's m_194/m_198 that the m_133 strcpy overwrites are sent to every LAN client in the description (`"%u %d %d $...$"`, Multiplayer CPageRecord::Format) and become the unbounded table indices of GB-02 (CTD of the clients browsing the LAN lobby).
+- ADDENDUM SH3B-46: the 16+ character boat name of line 701 is also sent to every peer (CGameSettingsMessage type 2), where ReadString writes up to 255 bytes into the same 16-byte field: GB-01. Line 699/701 also use `GetLocalPlayer()` unchecked (GB-04).
+- ADDENDUM SH3B-51: CPageRadioMessages::Action (0x477a70, lines 181-184) compares `Log()->m_nCount` (all entries) with `m_numItems` (only the IsValid entries FillList added). If any entry fails IsValid, the counts never match and FillList walks the whole log every frame (no growth, only per-frame work). This supports reading SH3B-51 as "IsValid can be false" being the only case where the mismatch matters.
+- ADDENDUM COL-28: `Multiplayer.Master`'s CreateInstance returns a function-local static singleton (Multiplayer/Master.cpp:348-352), so GetMultiplayerMaster() does not leak an instance per call. The unchecked `GetMultiplayerMaster()->GetMode()` also sits in SEnvMgr::Init (SEnvMgr.cpp:2439, 0x1000cdf0), so without Multiplayer.act (or its class) the game crashes at the first EnvSim Action in single player too.
+- ADDENDUM COL-27: more unchecked environment pointers on the same paths. (1) The client time-scale branch, Animate SEnvMgr.cpp:2548-2550 (`m_pClouds->m_n54`, `m_pRain->m_n80`). (2) FillWeatherMsg :1608-1628 (0x100095a0) dereferences m_pRain and m_pClouds unconditionally, on every master weather change and in InstantSave :1737 (0x10009d70). (3) The master branch :2603-2604 tests m_pRain but then reads `clouds->m_nChangeToWeather` with `clouds == 0` when m_pClouds is missing. (4) The received date: SetTime :1716-1721 (0x10009c40) splits m_nNetDate with SplitDate and never checks the month, so EnvDate::DaysInMonth reads `g_nDaysInMonth[month - 1]` out of bounds for a month outside 1..12 (a garbage day count; NextDay/PrevDay then keep the bad date).
+- ADDENDUM UI-20: besides the missing ZoomLevels key, LoadConfig stores `atol` of an entry it accepted with `atof != 0`, so a fractional level ("0.5") becomes a 0 zoom: a hang in DrawGrid and divisions by zero (GD-17).
+- ADDENDUM UI-24: the AppendSub_* bodies behind the same dispatchers also read past their tables in several areas (GD-20).
+- ADDENDUM KRN-01: InitRenderStates (OTLENG_dx.CPP:3292-3294, KERNEL 0x100177f0) does not check `CreateVertexBuffer`'s result either, so PrimVB can be NULL after a successful Reset when D3DPOOL_DEFAULT memory runs out. Every Lock result is unchecked: BeginPrimitives (line 815/817, 0x10011b30) leaves `PrimLock` at 0 (FlushPrimitives cleared it), and the batcher then writes vertices to NULL + offset. UpdateDrawList (line 2655, 0x10016970) writes through an uninitialised `p` after a failed Lock. Add these to the KRN-01 fix: no rendering while the VB is NULL or a Lock failed.
+- ADDENDUM KRN-40 (context only): the CSSource failure path matters more because of GE-06. Without a sound device a CSSource is created and destroyed per sound per frame, so any destructor defect on that path runs thousands of times.
 
 ## Coverage gaps and reviewer notes
 
@@ -6993,5 +8391,122 @@ Every file of the assignment was read, the small ones whole and the large ones f
 - Modernization: all 4 files read in full.
 
 Not covered in depth: the numeric parts of Math.cpp and Utils/Geometry.cpp, OTLENG_dx.CPP's render-state and material setup code (about 1500 lines, skimmed), Kernel tga.cpp beyond K5, and the SH3Sound files listed as grepped only.
+
+
+### gap pass: sh3.exe partly read pages
+
+**Coverage**
+
+- Page20mmGun.cpp: read in full (with Menu/GunSight.cpp Select/Init/Draw for the trace). No finding.
+- Page37mmGun.cpp: read in full. No finding.
+- PageAttackPeriscope.cpp: read in full (constructor only; behaviour is in Menu/PeriscopePage.cpp, not in scope).
+- PageBinocular.cpp: read in full (GA-15; g_pHighlighted is already covered by the existing g_pHighlighted entry).
+- PageExterior.cpp: read in full. No finding beyond pattern notes.
+- PageEffects.cpp (+ PageEffects.h inline StartFade/dtor): read in full. No finding (scene.cpp resets m_900 each frame, so the post effect does not stick).
+- PageEventCamera.cpp (+ .h): read in full, all functions, with EventCamera/EventCamera.cpp Message for the -0x5e/-0x5f/-0x62 contracts (GA-15).
+- GroupComStatus.cpp (+ .h): read in full (GA-15). Ask() returns 0 for yes (PageMessage.h:19), so the cancel logic is right.
+- PageComMain.cpp ATL template part (lines 1-175, 405-449): read; the CAtlArray specializations were compared with E:\tools\vs2003\atlmfc\include\atlcoll.h (identical bodies); the rest is ATL 7.1 library code listed by address only. No finding.
+- MenuUtils.cpp drawing helpers (DrawLine .. DrawArrow, CThickLine, DrawDial, DrawRotatedSprite, DrawLabel/DrawValue/DrawClock, GetCompassName, FormatPosition, FormatDate/DateTime) and MenuUtils.h: read in full (GA-14; DrawValue/DrawClock buffers are SH3A-37). The loop steps of DrawCircle/DrawArc are constants at every caller, so there is no zero-step hang.
+- PageTorpedo.cpp lines 600-1814: read in full (GA-02 .. GA-07, GA-15, GA-16). PageTorpedo.h read in full (inline CTorpStream / CTorpedoNet bodies: bounded stream helpers, no finding).
+- PageLayout.cpp lines 540-1367: read in full, including Message 0x47dd10, OpenCrewMenu, CloseCrewMenu, OnLayoutButton/OPEN_BUTTON_MENU, UpdateClock, the Update47* functions (GA-01, GA-09, GA-15). The m_118..m_140 [8] buffers hold "%d" of a value below 2^23, or clock hours/minutes, so they fit.
+- PageTDC.cpp: all functions except UpdateTubes, LoadSalvos, ResetAlpha read in full (constructor, SaveScrollOrigin, Refresh, Draw, OnTubeButton, OnOpen, UpdateMode, OnTubeCheck, Action, Message) (GA-15; the constructor's m_salvo[8][0] write lands in the class padding, as the header notes).
+- PageInterior.cpp: all functions except SetupScreen and UpdateGunInfo read in full (GA-15, GA-17). SetupScreen was read only for the GA-17 trace.
+- PageRecognitionManual.cpp lines 440-826: read in full (LastUnit, NextUnit, PrevUnit, dtor, Draw, StepClass, ShowContact, Message) (GA-08, GA-15).
+- PageNetSync.cpp: Refresh, DrawLines, Draw, Clear, constructor/destructor, SaveScrollOrigin, ResetAlpha, AddText, IsOutOfRangeA/B, Message, CPNSTextMessage::Serialize, the inline stream helpers read in full (GA-10, GA-11, GA-15). PageNetSync_ext.h read in full (views only).
+- PageNetGameSettings.cpp: read in full, all functions (GA-12, GA-13, GA-15, ADDENDUM SH3A-03).
+- PagesF_ext.h, PagesI_ext.h, PagesL_ext.h: inline bodies read (CameraManager, GunTargeting, CareerI/CareerFiles, SimI, FindGameObjectI/L, ListItem, CListBoxH::ItemAt/SelText, ReadMissionDate). ListItem/ItemAt do not bound the index, but every caller passes m_sel, which Clear/SetSelection keep in range. No finding.
+- Not covered: nothing in the assignment was left out. Outside it, I read only what the traces needed (GunSight.cpp, SubTorpedoSys.cpp vf26/vf30/vf31, IDManager.cpp ReleaseID, MenuListBox Clear/AddItem/Grow, NavMap Create/DestroyMapViews, SubCmd::ManGun) and did not audit it.
+
+
+### gap pass: sh3.exe grep-only pages
+
+**Coverage-gap pass GB: sh3.exe pages (navigation map, UZO, settings, GUI pages, network pages, help, radio)**
+
+All paths relative to `E:\SH3\src\silenthunter_root\silenthunter3\src\`. All findings are in byte-identical / FUNC-EQ
+code, so "original" unless stated. Checked against BUG_AUDIT.md (no duplicate of an existing entry; extensions are in
+the Addenda section).
+
+**Coverage**
+
+All files under SH3/Pages/ unless noted. Every function body was read line by line; the STL / template instances
+listed only as `// FUNCTION:` comments (std::vector, std::sort, TListModel members) have no source in these files and
+were read in their template (ListModel.h, read in full).
+
+- PageNavigationMap.cpp: read in full.
+- PageUZO.cpp: read in full.
+- PageSettingsMenu.cpp (+ PageSettingsMenu.h): read in full.
+- PageGuiEventCamera.cpp: read in full (no finding: the letterbox math is safe).
+- PageGuiReplay.cpp: read in full (no finding).
+- PageNetClassament.cpp/.h: read in full.
+- PageNetFinal.cpp/.h: read in full.
+- PageNetLobby.cpp/.h: read in full.
+- PageNetLogin.cpp/.h: read in full (no own finding besides GB-15).
+- PageNetMain.cpp/.h: read in full.
+- PageNetMissionSettings.cpp/.h: read in full (only the SH3A-03 addendum; the date clamp, list binders on long fields and the 1-based/0-based conversions are consistent).
+- PageNetResults.cpp/.h: read in full.
+- PageNetSessionSettings.cpp/.h: read in full (no own finding besides GB-15; the max-players value is re-checked in StartNetGame).
+- PageNetSession.cpp (+ PageNetSession.h): everything except HandleMessage 0x4830a0 (read only for context); Message 0x483910 read in full.
+- PageNetSession_pch.cpp (+ PageNetSession_pch.h), PageNetSync_pch.cpp, PageShell_pch.cpp, PageTDC_pch.cpp, PageTransfer_pch.cpp, PageFore_pch.cpp: read in full; they hold only includes and FITTED emission-order macros, no code and no finding.
+- PageHelp.cpp: read in full (ReadSection's buffer bounds and the tab expansion are correct).
+- PageRadioMessages.cpp: lines 130-230 (Message from the FOCUS case, ResetAlpha, Action, Draw, Log) read in full; the earlier part was re-read for context.
+- PageSettings.cpp: constructor, SaveScrollOrigin, Refresh read in full (Message/Action/ResetAlpha were covered before; read for context only).
+- PageIngameOptions.cpp: constructor, SaveScrollOrigin, Action, Refresh read in full; Message/ResetAlpha read for context only (their unchecked uses are listed in GB-14/GB-15 for completeness).
+
+Supporting code read to trace findings (not part of the assignment): ListModel.h, Menu/ListModelCtl.cpp (CListModelCtl::Action), NetSettings.h, NetStream.h (ReadString/WriteString), PagesH_ext.h, PagesM_ext.h, Game.cpp CNetSettings::Serialize, Multiplayer/PageNetSession.cpp (FindPlayer, ClearPlayers, CopyPlayers, PollConnecting, PollGame, Request2), Multiplayer/Replay.cpp (CPageRecord Format/Parse), Multiplayer/Pages.h (IPage slots, SPagePlayer, CPageRecord), Menu/NavMap.cpp GetMapView, Utils/GameplaySettings.cpp LoadDefaultSettings, MessageNet/IDManager.cpp RegisterObject, Menubase MenuText::SetText / RemapText / MenuEditBox.
+
+
+### gap pass: EnvSim / controller headers / particles
+
+**Coverage-gap pass GC: EnvSim (rest), SH3Controllers headers, Particles property trees**
+
+Source root: E:\SH3\src\silenthunter_root\silenthunter3\src\. Original-binary checks were done read-only with
+capstone on E:\SH3\vanilla\steam\*.act (a script in the scratchpad that only reads the files).
+
+**Coverage**
+
+EnvSim:
+- SEnvMgr.cpp: read in full except the excluded 1990-2260 and 2590-2720. That covers the date helpers, DeltaT, the moon series (checked as expressions, not term by term against Meeus), InitStarBrightness, DrawStars, zones, JulianDay, Sun/MoonEquatorial, Nutation, HorizontalCoords, StarPositions, Sun/MoonHorizontal, SplitDate, ColorToRGB, FindSky*, the SEnvMgr ctor/dtor, GetFogRange, Set/GetWeather, UpdateTime, UpdateSun, UpdateMoonPhase, UpdateSky, UpdateWaves, FillWeatherMsg, RandomWeather, SetTime, ConfigObject, InstantSave, the EnvSimClass property tree, EnvSim ctor/IsKindOf, UpdateMoon, EnvSim::BeforeRender, Init (2260-2446 plus its first lines), RandomRange, Animate 2467-2590 and 2720-2750, EnvSim::Action, and the binding list. I also read 2594-2715 for context only (the addendum above).
+- Clouds.cpp/.h, Rain.cpp/.h, ShipWake.cpp/.h (all functions, including Action after the first frame and Message), GeneratorControl.cpp/.h, ShipWakeRender.cpp/.h, EnvColors.cpp/.h, Flash.cpp/.h, Float.cpp/.h, Sky.cpp/.h, Sun.cpp/.h, Moon.cpp/.h, Fog.cpp/.h, FogDistance.cpp/.h, GlobalWind.cpp/.h, DisableTransparentSorting.cpp/.h, Placeholder1.cpp, Placeholder2.cpp (FITTED phantoms, unreferenced, nothing to report): read in full.
+- Small headers: EnvSim.h, SEnvMgrNet.h, SEnvMgr.h read in full; RangeFog.h read for its copy constructor only.
+- Notes without an entry: ShipWake's m_bRemove path (ShipWake.cpp:596-597, it deletes its own object from inside Action) is dead because nothing sets m_bRemove. The wave-grid index in Float::GetHeight / ShipWake can reach 64 only for |u| < 3e-8 (negligible). Clouds' transition speed scales with the wind speed by design.
+
+SH3Controllers headers: AimCannon.h, BumpMap.h, CityLights.h, ClipPlane.h, ConfigureBumpMap.h, Dial.h, EffectChoices.h, EnvData.h, EnvMap.h, Environment.h, FadeObject.h, Focusable3DObj.h, MeshAnimation.h, MipMapBias.h, MoveCannon.h, RayTracedHalo.h, SearchLightEffect.h, ShellCounter.h, ShiftTexture.h, SpecularMask.h, UnderWaterObj.h, VisibleUnderWater.h, WaterInteraction.h, WaterReflection.h: all read in full (inline constructors, copy constructors, destructors, Message/Choose bodies, layouts). New findings GC-03 and GC-13. The others were covered by existing COL entries (EffectChoices/WaterInteraction raw object pointers: COL entry at line 5453; ShellCounter; Dial COL-99) or are clean. RayTracedHalo.cpp was read to settle GC-03; CityLights.cpp and Dial.cpp were grepped to settle the m_fScale and g_pDialValues paths (no finding).
+
+Particles: Placeholder.cpp is an empty TU (comment only). The property-tree constructors (ParticleGeneratorClass, ParticleGenerator.cpp:71-219; FastParticleGeneratorClass, FastParticleGenerator.cpp:333-409) were read line by line. Every offset and size was checked against ParticleGenerator.h / FastParticleGenerator.h (OverLife 6 x 8 / 5 x 8, Color 6 x 8 / 5 x 12, the 12- and 8-byte structs, Name 16 bytes, all inside their structs): no mismatch. The only issue is the unterminated 16-byte Name, already in COL entry at line 5184. Both constructors are MATCH in P4, so a reconstruction error is ruled out.
+
+
+### gap pass: camera behaviours / map drawing / GameService
+
+**Coverage**
+
+- Springs.cpp/.h read in full in the merge (GD-24, GD-25); Placeholder1/2.cpp are dead-caller placeholders (no logic).
+
+
+camera/CameraBehavior (read in full, every function):
+- AxisRotation.cpp/.h, AxisRender.cpp/.h, CameraEffects.cpp/.h, CameraParams.cpp/.h, CameraPositioner.cpp/.h, CommandForward.cpp/.h, EditObjPos.cpp/.h, ElasticPendulum.cpp/.h, FreeMove.cpp/.h, ReportCamera.cpp/.h, RestrictedRotation.cpp/.h, SubFolow.cpp/.h, CPCamera.cpp, FollowPathMsgMonitor.cpp/.h, CBCommon.h.
+- HideObj.cpp/.h, FollowPath.cpp/.h, FollowPathMonitor.cpp/.h, Optical.cpp/.h, Spherical.cpp/.h, ShocksCollision.cpp/.h: read in full, not only init/registration.
+- Not in my assignment and not read: Springs.cpp/.h, Placeholder1/2.cpp.
+
+Menu:
+- MapGrid.cpp: every AppendSub_* body, DrawPart_*, DrawSubGrid, DrawRow*, DrawLabels_*, DrawSquareLabels and GetName read. The table bounds were checked by a read-only script over the band and sub tables (scratchpad audit\gd_grid.py). Draw/DrawGrid/DrawNames were already covered by the first pass.
+- NavMap.cpp: the drawing math read in full: Track, Zoom*, MapToScreen/ScreenToMap, Action, DrawSymbol, DrawVector, DrawMarker, DrawScale, DrawGrid, DrawTorpedoes, CAttackMapView::Action/Recenter/Project/DrawAttackView/Draw, CNavMapView::Action/OnCommand/GetRange/Draw/DrawUnits, DrawCoarseGrid, GetSensor, GetContactLabels, SetCursor, AddBitmap, AddMask, DrawRuler, DrawShape, DrawTerrain, DrawSensorArcs, CreateMapViews. Not re-read: UpdateLayers and Center (first pass).
+- movietex/bink.h: read in full. I also read the movietex.cpp Bink paths that use it (GD-21).
+
+Multiplayer/GameService/Source (read in full): GSNames.cpp, GameLobbyRemote.cpp/.h, GSService.cpp/.h, GSLobbyInfo.cpp/.h, GSLobbySettings.cpp, GSTimer.cpp, GSTask.h, GSLobby.h, GameLobbyLan.h, GameService.h, GSItem.h, GSLobbyMsgs.cpp. Also GSConnect.cpp's Poll, for the remote lobby's connect loop.
+- Which of these the LAN game reaches: the LAN path (Multiplayer/Lobby.cpp CLobby::Init without an address) uses GameLobbyLan on CGSLobby (GSLobby.h), CGSLobbySettings (type 1), and CGSHiResTimer (GSTimer.cpp; also in GameClient/GameServer). The LAN server's logs use GSNames.cpp. GameLobbyRemote.cpp, GSLobbyMsgs.cpp, GSLobbyInfo.cpp, CGSService (GSService.cpp, base of CGSLinkService/CGSConnectService) and GSTask.h are reached only through the ubi.com lobby (CLobby::Init with an address), which cannot connect with our GameServiceSDK stub. GD-22 and GD-23 are therefore not reachable today.
+
+
+### gap pass: Kernel render states / math / sound
+
+**Coverage**
+
+- Kernel/OTLENG_dx.CPP: read in full except the functions assigned as already read (Init3DEngine 376-487, Close3DEngine, ResetDevice 580-631, PresentFrame 658-688, sCamera::SetRenderTarget (re-read only to check ReleaseRenderTarget), sGeometry::CreateDrawList 2433-2620, occlusion queries 2891-2939, point-sprite draw lists 2941-3062). Read: globals and tables (1-375), GetEngineCaps, SetViewport, GetViewport, SetSwapInterval/Target/Source, SetStageState, DrawBatch, Begin/FlushPrimitives, ActivateMaterial, every sCamera render-state setter, SetPointSpriteStates, EnableTexGen, LoadModelViewMatrix, LowRender, DrawFace, RenderStripList, SetActive, SetZRange, ClearViewport x2, ProjectToViewport, SetFog, EnableRangeFog, EnableSpecular, BeginDB, Begin/EndDrawPrimitive, the depth/blend/stencil/alpha/fill setters, SetLineStyle, SetDepthBufferBias, DrawBitmap, DrawPrimitive, Begin/EndLines, MoveTo/LineTo 2D/3D, ReleaseRenderTarget, AddFace, OptimizeIndices, DeleteDrawList, UpdateDrawList, SetDrawListRange, sVertexProgram (Load/Unload/Enable/Disable/LoadVParameters), sPixelShader (Load/Unload/LoadVParameters), sMaterial::SetBumpEnvParams/SetMaxMipMapLevel/MapTexCoord, InitRenderStates.
+- Kernel/Math.cpp: read in full except ComputeMeshNormals and EngFree (assigned as read).
+- Kernel/tga.cpp: read in full (std_read, rle_read, gliReadTGA).
+- Utils/Geometry.cpp: read in full.
+- DrawLib/DrawingBase.cpp and DrawingLayer.cpp: read in full (with DrawingBase.h; the start of DrawingObjects.cpp for ~CDrawingLayer).
+- Sound/SSource.cpp, SoundMgr.cpp, SMicrophone.cpp, SdPlaylist.cpp, Mp3Stream.cpp: read in full. Sound.cpp was consulted only for CSSource's ctor and SoundSystemInit.
+- SH3Sound/SHSound.cpp, SdAmbient.cpp, SonarCtl.cpp (+ .h), SdSubCtl.cpp, SdShipCtl.cpp (+ .h), SdDetect.cpp (+ .h), SdAirplane.cpp (+ .h), SdMenu.cpp, SdProxyStop.cpp (+ .h), SdSplashWave.cpp, SdAlgo.cpp, SdCommon.h: read in full.
+- SH3Sim/KGun.cpp lines 1-59: read. Nothing beyond SimDupBlock's unchecked EngAlloc (OOM only, not listed as a finding). The FITTED view types m_fDC/m_fE0 (float, used as int) and m_nE8 (int, holds a float) have the right sizes, so no layout defect.
 
 
