@@ -3,7 +3,7 @@
 #include <string.h>
 #include "ExtAnim.h"
 
-STAB_SWITCH(FixExtAnimEmptyRange, 0)
+STAB_SWITCH(FixExtAnimEmptyRange, 1)
 #include "../Utils/Utils.h"
 inline void __cdecl operator delete(void *p);
 inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }

@@ -17,7 +17,7 @@ different default, the table wins. Notes from the implementation are in
 | Kept as is (not a bug, or probably intended) | 11 |
 | Not visible to players: moved to category A (fixed without a switch) | 37 |
 | **Total reviewed** (with the 3 moved back to B, counted below) | **140** |
-| Added later: moved from A by the cause review, plus KRN-70 (alt-tab quit); COL-95, COL-86 and KRN-30 moved back by the fix rounds | 12 |
+| Added later: moved from A by the cause review, plus KRN-70 (device reset); COL-95, COL-86 and KRN-30 moved back by the fix rounds | 12 |
 
 SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this review as probably intended.
 
@@ -114,15 +114,15 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [GE-16](#ge-16) | Degenerate collision faces can let the interior camera pass through walls | unsettled | `[Stability] FixDegenerateCollisionFaces` | 0 |
 | [GE-17](#ge-17) | Museum / object-view orbit camera may centre on the wrong point | milder than the entry | `[Stability] FixOrbitCameraCentre` | 1 |
 | [GE-18](#ge-18) | Collision box ignores the rotation of rotated sub-parts | milder than the entry | `[Stability] FixCollisionBoxRotation` | 1 |
-| [KRN-70](#krn-70) | Alt-tab back into full screen quits the game | confirmed | `[Stability] FixAltTabQuit` | 0 |
-| [COL-75](#col-75) | Second flag model frozen (shared flag geometry) | confirmed (rare) | `[Stability] FixAllFlagModels` | 0 |
-| [COL-77](#col-77) | Water splash clones / early self-deletion with Depth set | confirmed | `[Stability] FixWaterCrossingDepth` | 0 |
-| [COL-78](#col-78) | Water reflection loses clipping with ClipPlane | confirmed | `[Stability] FixReflectionClipRestore` | 0 |
-| [COL-96](#col-96) | ExtAnim name handling and links | confirmed | `[Stability] FixExtAnimEmptyRange` | 0 |
-| [SIM-207](#sim-207) | Message list nodes leak and survive a reload | should be B | `[Stability] FixMessageQueueOverflow` | 0 |
-| [SH3A-31](#sh3a-31) | Media keys land in the mouse-look slots | should be B | `[Stability] FixMediaKeyMouseLook` | 0 |
-| [SH3A-47](#sh3a-47) | Barracks pool list views run past their arrays | should be B | `[Stability] FixPoolListBounds` | 0 |
-| [K-Controllers](#k-controllers) | Animation controllers: missing interpolation cases, NaN | should be B | `[Stability] FixKernelControllers` | 0 |
+| [KRN-70](#krn-70) | A graphics device reset that fails (alt-tab, screen saver) is not retried | corrected (the entry's premise was wrong) | `[Stability] FixDeviceResetRetry` | 0 |
+| [COL-75](#col-75) | Second flag model frozen (shared flag geometry) | confirmed (rare) | `[Stability] FixAllFlagModels` | 1 |
+| [COL-77](#col-77) | Water splash clones / early self-deletion with Depth set | confirmed | `[Stability] FixWaterCrossingDepth` | 1 |
+| [COL-78](#col-78) | Water reflection loses clipping with ClipPlane | confirmed | `[Stability] FixReflectionClipRestore` | 1 |
+| [COL-96](#col-96) | ExtAnim name handling and links | confirmed | `[Stability] FixExtAnimEmptyRange` | 1 |
+| [SIM-207](#sim-207) | Message list nodes leak and survive a reload | should be B | `[Stability] FixMessageQueueOverflow` | 1 |
+| [SH3A-31](#sh3a-31) | Media keys land in the mouse-look slots | should be B | `[Stability] FixMediaKeyMouseLook` | 1 |
+| [SH3A-47](#sh3a-47) | Barracks pool list views run past their arrays | should be B | `[Stability] FixPoolListBounds` | 1 |
+| [K-Controllers](#k-controllers) | Animation controllers: missing interpolation cases, NaN | should be B | `[Stability] FixKernelControllers` | 1 |
 | [COL-95](#col-95) | All searchlights light the water with the first one's falloff | confirmed (GWX) | `[Stability] FixSearchlightFalloff` | 1 |
 | [COL-86](#col-86) | Lookouts ignore a contact exactly dead ahead | confirmed | `[Stability] FixLookoutDeadAhead` | 1 |
 | [KRN-30](#krn-30) | State-machine "is variable between" test | confirmed (mods only) | `[Stability] FixStateMachineVarBetween` | 1 |
@@ -134,7 +134,7 @@ Not applied: **SIM-15** (the intended light falloff is undefined; no switch) and
 reproduced; a save-compatible rebase from the own-boat contact's sample time is possible but its load order was not
 checked). Their rows above say "not applied".
 
-**New switches for the entries marked `?`** (default 0 in code and ini until decided; the agents' recommendation):
+**New switches for the entries marked `?`** (the user set all eight to 1, 2026-11-27; the agents' reasons):
 
 | ID | Switch | Recommended | Why |
 |---|---|---|---|
@@ -156,7 +156,8 @@ Where the implementation differs from the entry:
 - **KRN-70:** the entry's premise is wrong. `RequestQuit` (SH3/Game.cpp:650) does not quit: it forces one scene
   refresh after a successful device reset (terrain draw lists, interior screens). The switch does what the entry
   wanted instead: a failed reset is retried every 100 ms (the game waits); after 10 s of failures or any other device
-  error the game closes normally with a message box. A better name would be FixDeviceResetRetry (user decision).
+  error the game closes normally with a message box. Renamed FixDeviceResetRetry (was FixAltTabQuit; user,
+  2026-11-27); the entry below is rewritten.
 - **SH3A-10:** a career already past the war's end gets the "The war ended!" box. A mod whose flotilla periods end
   before May 1945 can still reach the original silent exit.
 - **SH3A-20:** with no ammo table the current equipment values are kept (on a new career: what is in memory).
@@ -1175,15 +1176,15 @@ of a session should use the same values (the ini says so).
 The category A cause review ([STABILITY_FIXES.md](STABILITY_FIXES.md)) found that these fixes (or part of them) change what a player sees, so they need a switch like the entries above. Their texts are the cause review's, not yet rewritten for players; the switch names and defaults are still to be decided. KRN-70 is new (found during the cause review).
 
 <a id="krn-70"></a>
-### KRN-70: A successful graphics device reset (alt-tab back into full screen) quits the game
+### KRN-70: A graphics device reset that fails (alt-tab, screen saver) is not retried
 
-- **Verdict:** confirmed in the source (new entry, 2026-11-27)
-- **Where it shows:** full-screen play, vanilla and GWX: alt-tab out and back in, or anything else that loses the Direct3D device (screen saver, display change, UAC prompt). Probably the long-known "alt-tab quits SH3".
-- **Today (bugged):** when the device is lost, the frame loop waits; once Windows gives the device back, Kernel resets it and, on success, returns 2. sh3.exe treats 2 from the frame as "quit" and ends the game normally (no crash, no save). If the reset fails, the game keeps running on a broken device instead.
-- **With the fix:** a successful reset carries on with the game; only a failed reset would end it (ideally with a message).
-- **Side effects / risks:** whether every D3DPOOL_DEFAULT resource is recreated correctly after a reset has never been exercised (the game always quit). KRN-01 lists the known gaps (unchecked vertex buffer creation and locks). Needs in-game testing on several drivers; GWX's d3d9 proxy may behave differently.
-- **Suggested switch:** `[Stability] FixAltTabQuit=0` until tested (then 1).
-- **Developer notes:** SH3/Main.cpp WinMain: `if (!g_pGame->TakeRestartRequest() && g_pGame->Idle() == 2) RequestQuit();`. CGame::Idle (0x4092c0) returns BufferSwap(); BufferSwap's tail returns ResetDevice() when TestCooperativeLevel is D3DERR_DEVICENOTRESET; ResetDevice (Kernel OTLENG_dx.CPP) returns 2 on a successful Reset and 0 on failure. The intent may have been "quit when the reset fails" with the codes swapped, or a deliberate "alt-tab is not supported" exit. Related: KRN-01, the GetMessage loop that swallows WM_QUIT while the device is lost (GROUNDWORK section 3).
+- **Verdict:** corrected 2026-11-27 by the category B round: the first version of this entry ("a successful reset quits the game") was wrong
+- **Where it shows:** full-screen play, vanilla and GWX: alt-tab out and back in, or anything else that loses the Direct3D device (screen saver, display change, UAC prompt).
+- **Today:** when the device is lost, the frame loop waits; once Windows gives the device back, Kernel resets it. A successful reset returns 2, and sh3.exe's `RequestQuit` then refreshes the scene once (it does **not** quit: it sets the scene-dirty and "quit game" flags, which force one scene update, `SetupAllSlots`, the terrain draw lists and `PageInterior::SetupScreens(true)`; the flag is cleared every frame). A **failed** reset is not retried: the game runs on with a device it cannot draw with.
+- **With the fix:** a failed reset is retried every 100 ms with the messages pumped (the game waits). If the device is lost again meanwhile it waits again, and the 10 s count restarts. After 10 s of failed resets, or any other device error, the game gives up and closes normally (WM_CLOSE) with a message box. Also: a WM_QUIT taken during the lost-device wait is put back instead of swallowed, and a handled message that closed the engine no longer leads to a call through a NULL device.
+- **Side effects / risks:** whether every D3DPOOL_DEFAULT resource is recreated correctly after a reset is unknown on some drivers (KRN-01 lists the known gaps). Needs in-game testing on several drivers; GWX's d3d9 proxy may behave differently.
+- **Switch:** `[Stability] FixDeviceResetRetry`, default 0 until tested.
+- **Developer notes:** Kernel/OTLENG_dx.CPP RecoverDevice (called from PresentFrame; returns 3 once it gives up, which an original exe ignores), SH3/Main.cpp WinMain (3 -> WM_CLOSE, then the message box once the window is gone). New Kernel imports Sleep, PeekMessageA, PostQuitMessage (allowed in re/tools/check_dll.py). Related: KRN-01, the GetMessage loop that swallows WM_QUIT while the device is lost (GROUNDWORK section 3).
 
 <a id="col-75"></a>
 ### COL-75: Flag uses the shared flag geometry without a NULL test

@@ -54,7 +54,7 @@ STAB_SWITCH(FixFreeHiring, 1)                // SH3A-55
 STAB_SWITCH(FixPromotedOfficerPost, 1)       // SH3A-56
 STAB_SWITCH(FixMedalHighlight, 1)            // SH3A-57
 STAB_SWITCH(FixDuplicateItemRepair, 1)       // SH3A-59
-STAB_SWITCH(FixPoolListBounds, 0)            // SH3A-47 (new, '?' entry)
+STAB_SWITCH(FixPoolListBounds, 1)            // SH3A-47 (new, '?' entry)
 #line 26
 // Members of the not yet laid out parts of the page (offset access, same code as a member).
 #define PB_AT(T, off) (*(T*)((char*)this + (off)))

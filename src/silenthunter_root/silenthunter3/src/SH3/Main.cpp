@@ -28,7 +28,7 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #define MOD_LAYOUT_H(h)                     h
 #endif
 #include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
-STAB_SWITCH(FixAltTabQuit, 0)           // KRN-70
+STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 static bool s_bDeviceGone = false;      // KRN-70: the game was closed because the device could not be restored
 #line 16
 #ifndef WM_MOUSEWHEEL
@@ -279,14 +279,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             new (__FILE__, __LINE__) CGame(MOD_LAYOUT_W(width), MOD_LAYOUT_H(height), g_Window->m_hWnd);    // sets g_pGame (modernization build: the layout size)
             while (DoFrame()) {
                 // (Idle()'s 2 = the device was reset: "RequestQuit" only sets the refresh flags, it does not quit.)
-                // KRN-70 (B, FixAltTabQuit): 3 = Kernel gave up on a lost device that cannot be reset any more
+                // KRN-70 (B, FixDeviceResetRetry): 3 = Kernel gave up on a lost device that cannot be reset any more
                 // (OTLENG_dx.CPP RecoverDevice): close the game the normal way (WM_CLOSE) and say why afterwards.
                 // The original never gets 3 (a failed reset returned 0 and the game ran on without a picture).
                 if (!g_pGame->TakeRestartRequest()) {
                     int r = g_pGame->Idle();
                     if (r == 2)
                         RequestQuit();
-                    else if (r == 3 && STAB_FIX(FixAltTabQuit) && g_Window) {
+                    else if (r == 3 && STAB_FIX(FixDeviceResetRetry) && g_Window) {
                         s_bDeviceGone = true;
                         PostMessageA(g_Window->m_hWnd, WM_CLOSE, 0, 0);
                     }

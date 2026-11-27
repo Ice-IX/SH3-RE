@@ -27,7 +27,7 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #include "../Stability/StabFile.h"         // StabCleanSaveLeftovers
 STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208 (agent B3)
 STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209 (agent B3)
-STAB_SWITCH(FixMessageQueueOverflow, 0)    // SIM-207 (agent B3; new switch, default to decide)
+STAB_SWITCH(FixMessageQueueOverflow, 1)    // SIM-207 (new switch; default 1, user 2026-11-27)
 #line 18
 extern const float g_gi52dea4 = -1000.0f;   // FITTED (fableL19): the object's plain .rdata is one -1000.0f at 0x52dea4 that no code reads, in front of CMsgRecord's vftable 0x52dea8 (as ContactSettings.obj's 0x52a758 and four more objects': MisContacts.h's kContactUnknown, a named header constant whose uses fold); external linkage keeps it emitted
 // sh3.exe globals of other TUs used below

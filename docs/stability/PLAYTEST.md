@@ -43,8 +43,8 @@ lost", not a changed outcome.
 - [ ] many in-mission saves in one patrol (more than 100); delete a save from the list next to a similarly
   named one (`at1` next to `Sat1`)
 - [ ] a captain's-log entry with `[x]` and other brackets; a long career folder name (40+ characters)
-- [ ] Alt-Tab out of full screen and back, several times; quit while minimised (KRN-70 is a category B
-  item, still the original behaviour)
+- [ ] Alt-Tab out of full screen and back, several times; quit while minimised (KRN-70, FixDeviceResetRetry, is off by
+  default: the original behaviour)
 - [ ] a long Documents path; a crew mod with an empty head folder; a localisation mod with fewer menu strings
 - [ ] multiplayer (if you can): host and join on a LAN, a session where one side has a missing mission file,
   leave the lobby repeatedly, a long lobby wait
@@ -81,9 +81,9 @@ settle from the code:
   the same target both trigger under the keel, not on one course only
 - [ ] COL-13 (`FixCollisionCrewReaction`, on): a normal ramming and a grounding make the crew stumble; resting on
   the sea bed does not repeat it every few seconds
-- [ ] KRN-70 (`FixAltTabQuit`, off by default; try it on): Alt-Tab out of full screen and back; while the window
-  is away the game waits, and comes back; with several drivers if you can
+- [ ] KRN-70 (`FixDeviceResetRetry`, off by default; try it on): Alt-Tab out of full screen and back; while
+  the window is away the game waits, and comes back; with several drivers if you can
 - [ ] GC-06 (`FixSunDeclination`, on): sunrise / sunset times in June and December look right for the latitude
-- [ ] the eight new switches with default 0 (GAMEPLAY_FIXES.md, Implementation notes): before choosing their
-  defaults, a look at each with the switch on
+- [ ] the eight switches of the former `?` entries (GAMEPLAY_FIXES.md, Implementation notes; on by default):
+  a look at each situation, and with the switch off
 - [ ] multiplayer: MIS-18, MIS-28 and GC-06 are computed by every player: try a session with the same settings

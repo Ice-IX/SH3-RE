@@ -3,7 +3,7 @@
 // (LocalGeometry: SH3CtlCommon.h)
 #include "../Stability/Stability.h"
 
-STAB_SWITCH(FixAllFlagModels, 0)
+STAB_SWITCH(FixAllFlagModels, 1)
 FlagClass g_FlagClass;
 SynchroMeshClass g_SynchroMeshClass;
 

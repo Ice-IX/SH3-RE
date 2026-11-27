@@ -4,7 +4,7 @@
 #include "WaterInteraction.h"
 #include "../Stability/Stability.h"
 
-STAB_SWITCH(FixWaterCrossingDepth, 0)
+STAB_SWITCH(FixWaterCrossingDepth, 1)
 // FUNCTION: SH3CONTROLLERS 0x10012c60
 WaterInteractionClass::WaterInteractionClass()
 {

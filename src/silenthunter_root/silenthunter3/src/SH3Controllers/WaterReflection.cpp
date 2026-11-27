@@ -3,7 +3,7 @@
 #include "../Stability/Stability.h"   // Every function follows the original (2026-11-04); the ctors, Action and the render functions are DIFFs.
 #include "WaterReflection.h"
 
-STAB_SWITCH(FixReflectionClipRestore, 0)
+STAB_SWITCH(FixReflectionClipRestore, 1)
 
 // FUNCTION: SH3CONTROLLERS 0x10013040
 WaterReflectionClass::WaterReflectionClass()

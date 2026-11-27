@@ -15,8 +15,8 @@
 #include <string.h>
 #include <windows.h>
 #include "KernelImpl_D3D.h"
-STAB_SWITCH(FixAltTabQuit, 0)           // KRN-70
-STAB_SWITCH(FixKernelControllers, 0)    // K-Controllers (4): SetSwapTarget / SetSwapSource rectangle height
+STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
+STAB_SWITCH(FixKernelControllers, 1)    // K-Controllers (4): SetSwapTarget / SetSwapSource rectangle height
 
 // sTexture fields Kernel.h leaves anonymous (TEXMGR_dx.CPP owns the class)
 #define TEX_KIND(t)     (*(int *)((char *)(t) + 0x40))    // 3, 6: device render targets
@@ -655,7 +655,7 @@ void SetSwapSource(SwapSrc src, int x, int y, int w, int h)
     SetRect(&SwapSrcRect, x, y, w + x, y + STAB_FIX_SEL(FixKernelControllers, h, w));     // K-Controllers (4) (B, FixKernelControllers): the bottom is y + h
 }
 
-// KRN-70 (B, FixAltTabQuit): the end of PresentFrame with the fix.  The original waits while the device is lost
+// KRN-70 (B, FixDeviceResetRetry): the end of PresentFrame with the fix.  The original waits while the device is lost
 // (GetMessage, one message at a time), then returns ResetDevice()'s result once: 2 after a successful reset, 0
 // after a failed one.  2 is not a quit: sh3.exe's "RequestQuit" (SH3/Game.cpp 0x402a60) only sets g_bSceneDirty
 // and g_bQuitGame, i.e. one forced scene update, SetupAllSlots and the interior screens set up again
@@ -744,7 +744,7 @@ unsigned int PresentFrame()
         bInScene = false;
     }
     MS_PRESENT() pD3DDevice->Present(&SwapSrcRect, &SwapDstRect, 0, 0);
-    if (STAB_FIX(FixAltTabQuit))
+    if (STAB_FIX(FixDeviceResetRetry))
         return RecoverDevice();     // KRN-70
     while (pD3DDevice->TestCooperativeLevel() == D3DERR_DEVICELOST) {
         MSG msg;

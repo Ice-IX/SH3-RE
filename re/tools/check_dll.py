@@ -69,7 +69,7 @@ ALLOWED_NEW_IMPORTS = {
 }
 # stage 2 (STABILITY_FIXES UI-37): movietex releases the AVI stream it opened (the original leaked it)
 ALLOWED_NEW_IMPORTS['movietex'] = {'avifil32.dll!AVIStreamRelease': 'UI-37: the AVI stream is released (stage 2)'}
-# stage 2 (GAMEPLAY_FIXES KRN-70, FixAltTabQuit): Kernel's PresentFrame retries a failed device reset with the
+# stage 2 (GAMEPLAY_FIXES KRN-70, FixDeviceResetRetry): Kernel's PresentFrame retries a failed device reset with the
 # messages pumped, and puts back a WM_QUIT that arrives while the device is lost (OTLENG_dx.CPP RecoverDevice)
 ALLOWED_NEW_IMPORTS.setdefault('kernel', {}).update({
     'kernel32.dll!Sleep': 'KRN-70: the pause between device reset attempts',
