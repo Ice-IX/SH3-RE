@@ -17,7 +17,7 @@
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 STAB_SWITCH(AftReloadDragSlot, 1)       // GA-03
-STAB_SWITCH(DamagedRoomTubeIcons, 1)    // GA-04
+STAB_SWITCH(DamagedRoomTubeIcons, 0)    // GA-04 (default 0 since the second audit, A2-B-04)
 STAB_SWITCH(ExtraReservesCaption, 1)    // SH3B-37
 STAB_SWITCH(PortTorpedoSwapRecord, 1)   // GA-02
 // FUNCTION: SH3 0x0040a640 CTorpedoNet::GetObjectType

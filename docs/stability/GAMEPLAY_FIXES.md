@@ -63,7 +63,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [GA-01](#ga-01) | "Engage" with "Set as default action" never engages | confirmed | `[Stability] AutoEngageDefault` | 1 |
 | [GA-02](#ga-02) | Port torpedo loadout: some drag-and-drop swaps start the patrol with different torpedoes than shown | worse than the entry | `[Stability] PortTorpedoSwapRecord` | 1 |
 | [GA-03](#ga-03) | At sea, dragging an aft reserve into a Type IX aft tube can load the other reserve | confirmed | `[Stability] AftReloadDragSlot` | 1 |
-| [GA-04](#ga-04) | Damaged torpedo room: tube pictures not switched on VII/IX | confirmed | `[Stability] DamagedRoomTubeIcons` | 1 |
+| [GA-04](#ga-04) | Damaged torpedo room: tube pictures not switched on VII/IX | confirmed | `[Stability] DamagedRoomTubeIcons` | 0 |
 | [UI-34](#ui-34) | Long ship names garbled on the periscope | confirmed | `[Stability] PeriscopeNameLength` | 1 |
 | [UI-39](#ui-39) | Single-mission boat list preselects the wrong VIIC/IXC variant; double spaces in boat names | worse than the entry | `[Stability] MissionBoatPreselect` | 1 |
 | [SIM-07](#sim-07) | Escorts ignore an already burning star shell when deciding to fire another | confirmed | `[Stability] FixStarShellFlareCheck` | 0 |
@@ -614,8 +614,8 @@ of a session should use the same values (the ini says so).
 - **Where it shows:** torpedo page at sea, when a torpedo room is more than 60% damaged; Type VII and IX; vanilla and GWX; rare.
 - **Today (bugged):** on VII and IX the fore tube pictures are not changed to the "damaged" placeholder at all. The aft tube pictures switch to a placeholder whose variant is chosen from an unused fore-room slot instead of the tube's own torpedo. It works only on the Type XXI.
 - **With the fix:** fore and aft tubes show the placeholder chosen from their own torpedo, on every boat.
-- **Side effects / risks:** display only.
-- **Suggested switch:** [Stability] DamagedRoomTubeIcons=1
+- **Side effects / risks:** not display only (second audit, A2-B-04): the page uses the icon frame as the tube state (13 = empty), so while the fore room is more than 60% damaged an empty fore tube of a VII / IX shows the placeholder, a reserve cannot be dragged into it and its icon can be dragged out (an unload of an empty tube). The original behaves like that for the aft tubes and the XXI. Open question: display only (keep frame 13 for empty tubes) or the reload block on every boat.
+- **Switch:** [Stability] DamagedRoomTubeIcons, default 0 (the user, 2026-11-27, until that is decided)
 - **Developer notes:** checked sh3.exe 0x40e2ac-0x40e348: the fore loop is ecx = 0x11 .. [esi+0x1d0] (m_c4[1] = ForeResIntern + Extra + ForeTubes = 10 on VII/IX, 23 on XXI); the aft loop reads [esi + (m_c4[1] + i)*4 + 0x160] = m_28[m_c4[1] + i + 12]. Condition: the room's +0x50 flag and *m_groups[n].m_14 > 0.6; m_14 is the bank's "room damage" pointer (SubTorpedoSys.cpp:270-276).
 
 <a id="ui-34"></a>
