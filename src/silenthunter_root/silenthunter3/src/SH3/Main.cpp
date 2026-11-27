@@ -29,7 +29,7 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #endif
 #include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
 STAB_SWITCH(FixAltTabQuit, 0)           // KRN-70
-static bool s_bDeviceGone = false;      // KRN-70: the game was ended because the device could not be reset
+static bool s_bDeviceGone = false;      // KRN-70: the game was closed because the device could not be restored
 #line 16
 #ifndef WM_MOUSEWHEEL
 #define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
@@ -278,13 +278,18 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         if (DoFrame()) {
             new (__FILE__, __LINE__) CGame(MOD_LAYOUT_W(width), MOD_LAYOUT_H(height), g_Window->m_hWnd);    // sets g_pGame (modernization build: the layout size)
             while (DoFrame()) {
-                // KRN-70 (B, FixAltTabQuit): Idle()'s 2 meant "the device reset succeeded" (alt-tab back into full
-                // screen quit the game).  With the fix Kernel carries on after a successful reset and returns 2 only
-                // when the device cannot be recovered (PresentFrame, RecoverDevice): end normally and say why.
-                if (!g_pGame->TakeRestartRequest() && g_pGame->Idle() == 2) {
-                    if (STAB_FIX(FixAltTabQuit))
+                // (Idle()'s 2 = the device was reset: "RequestQuit" only sets the refresh flags, it does not quit.)
+                // KRN-70 (B, FixAltTabQuit): 3 = Kernel gave up on a lost device that cannot be reset any more
+                // (OTLENG_dx.CPP RecoverDevice): close the game the normal way (WM_CLOSE) and say why afterwards.
+                // The original never gets 3 (a failed reset returned 0 and the game ran on without a picture).
+                if (!g_pGame->TakeRestartRequest()) {
+                    int r = g_pGame->Idle();
+                    if (r == 2)
+                        RequestQuit();
+                    else if (r == 3 && STAB_FIX(FixAltTabQuit) && g_Window) {
                         s_bDeviceGone = true;
-                    RequestQuit();
+                        PostMessageA(g_Window->m_hWnd, WM_CLOSE, 0, 0);
+                    }
                 }
                 // Shift+F11 toggles the sequence capture
                 sInput* input = sInput::Input;
@@ -315,7 +320,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     WSACleanup();
     SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, screenSaver, NULL, 0);
     if (s_bDeviceGone)      // KRN-70: after the window and the device are gone, so that the box is visible
-        MessageBoxA(NULL, "The graphics device was lost and could not be restored, so the game was ended.\n"
+        MessageBoxA(NULL, "The graphics device was lost and could not be restored, so the game was closed.\n"
                     "Progress since the last save is lost.", "Silent Hunter III", MB_OK | MB_ICONEXCLAMATION);
     delete actLoader;
     if (mutex)

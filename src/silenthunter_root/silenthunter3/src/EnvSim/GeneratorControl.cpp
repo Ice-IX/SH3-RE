@@ -2,6 +2,8 @@
 // .\GeneratorControl.cpp, 0x10003f30-0x10004ad8).  EngAlloc lines 28-29, 100-110 and 193 are attested: keep them in place.
 #include "../Stability/Stability.h"
 #include "GeneratorControl.h"
+
+STAB_SWITCH(FixSpraySpeedRamp, 1)
 // Two controllers for the fast particle generators (spray, smoke, wake foam) on the same object:
 //   FastGenHeightControl stops the generators while the object's height is outside [Min, Max]
 //     (e.g. bow spray only near the water line);
@@ -240,7 +242,10 @@ void FastGenSpeedControl::Action(float dt)
         }
         float t;
         if (!(m_f84 <= m_fMin)) {      // P4b: a NaN speed takes this branch, as in the original
-            t = (m_f84 - m_fMin) / (m_fMax - m_fMin);
+            // GC-04 (B, FixSpraySpeedRamp): m_fMax already holds Max - Min (the init above), so the ramp is
+            // (speed - Min) / m_fMax, full at the authored Max; the original subtracts Min a second time (full
+            // at Max - Min, ramp width Max - 2 Min)
+            t = (m_f84 - m_fMin) / STAB_FIX_SEL(FixSpraySpeedRamp, m_fMax, m_fMax - m_fMin);
             if (t > 1.0f)
                 t = 1.0f;
             else if (t < 0)

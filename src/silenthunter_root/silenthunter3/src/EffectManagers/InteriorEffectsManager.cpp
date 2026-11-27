@@ -8,6 +8,8 @@
 #include "EffectManagers.h"
 #include "../Kernel/EngOperators.h"
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixInteriorTextureEffects, 0)
 // The effect controllers PlayEffect drives (other plugins; names reconstructed).
 #define PARTICLES_CLASSID   0xB056FA34
 #define SOUNDCTL_CLASSID    0xAB65A3D0
@@ -170,7 +172,14 @@ bool InteriorEffectsManager::PlayEffect(sObject *obj, int mode)
     for (sController *c = obj->controllers; c; c = (sController *)c->next) {
         if (c->IsKindOf(SOUNDCTL_CLASSID))
             ((ISoundCtl *)c)->Enable(mode == 0, ((ISoundCtl *)c)->m_bLoop);
-        if (c->IsKindOf(0x17) || (changer = c->IsKindOf(TEXTURECHANGER_CLASSID))) {
+        bool hit = c->IsKindOf(0x17);
+        if (!hit) {
+            // COL-91: the original assigns `changer` here, so every later non-0x17 controller resets it
+            bool isChanger = c->IsKindOf(TEXTURECHANGER_CLASSID);
+            changer = STAB_FIX(FixInteriorTextureEffects) ? changer || isChanger : isChanger;
+            hit = isChanger;
+        }
+        if (hit) {
             switch (mode) {
             case 0:
                 c->Reset();
@@ -182,6 +191,18 @@ bool InteriorEffectsManager::PlayEffect(sObject *obj, int mode)
             }
         }
     }
+    // COL-91 (B, FixInteriorTextureEffects): a texture changer moves itself to the render controller list (+0xA0)
+    // on its first frame, where the loop above never finds it again, so after that it is never switched on or
+    // off with its effect (the changed texture sticks).  Found there too; `changer` stays set once one is found.
+    if (STAB_FIX(FixInteriorTextureEffects))
+        for (sController *c = (sController *)obj->_unk_0xa0; c; c = (sController *)c->next)
+            if (c->IsKindOf(TEXTURECHANGER_CLASSID)) {
+                changer = true;
+                if (mode == 0)
+                    c->Reset();
+                else if (mode == 1 || mode == 2)
+                    c->Stop();
+            }
     if (s_pPlaying != obj && obj->sibling)
         PlayEffect(obj->sibling, mode);
     if (obj->child)

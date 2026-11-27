@@ -56,6 +56,8 @@ static const Map kSwitches[] = {
     { "Stiebler", "AirTorpedoFido", PO(fidoSpeech) },
     { "GWX", "IniNewSectionFix", PO(iniNewSectionFix) },
     { "Stiebler", "FixSpeechRepeat", PO(fixSpeechRepeat) },
+    { "Stiebler", "FixSpeechVoicePrefix", PO(fixSpeechVoicePrefix) },
+    { "Stiebler", "FixFoggyStormsMonthWrap", PO(fixFoggyStormsMonthWrap) },   // COL-29
     { "HSie", "FixReloadDepthOwnBoat", PO(fixReloadDepthOwnBoat) },
 };
 static const Map kNumbers[] = {
@@ -133,7 +135,7 @@ static void TestShipped(const char* dist)
     CHECK(strcmp(p.userFolderName, "KC") == 0);
     for (unsigned i = PO(userFolderName) + 2; i < PO(fixSpeechRepeat); i++)
         CHECK(((unsigned char*)&p)[i] == 0);                    // the name's terminator and zero fill
-    CHECK(p.fixSpeechRepeat == 1 && p.fixReloadDepthOwnBoat == 1 && IsZeroFrom(p, PO(_padFix)));
+    CHECK(p.fixSpeechRepeat == 1 && p.fixReloadDepthOwnBoat == 1 && p.fixSpeechVoicePrefix == 1 && p.fixFoggyStormsMonthWrap == 1);
     CHECK(p._padSim[0] == 0 && p._padSim[1] == 0 && p._padFm == 0);
 }
 
@@ -340,7 +342,7 @@ static void TestLayout()
     CHECK(offsetof(CPPluginOptions, internalReloadMinDepth) == 0x20 && offsetof(CPPluginOptions, batteryMinDrainW) == 0x24);
     CHECK(offsetof(CPPluginOptions, smokeOnHorizonSpeech) == 0x28 && offsetof(CPPluginOptions, userFolderName) == 0x2c);
     CHECK(offsetof(CPPluginOptions, fixSpeechRepeat) == 0x3c && offsetof(CPPluginOptions, fixReloadDepthOwnBoat) == 0x3d);
-    CHECK(offsetof(CPPluginOptions, _padFix) == 0x3e);
+    CHECK(offsetof(CPPluginOptions, fixSpeechVoicePrefix) == 0x3e && offsetof(CPPluginOptions, fixFoggyStormsMonthWrap) == 0x3f);
     CHECK(offsetof(CPLiveState, guiDials) == 0x008);
     CHECK(sizeof(CPPluginOptions) == 0x40 && sizeof(CPInterface) == 16);
 }

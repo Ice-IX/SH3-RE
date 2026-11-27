@@ -15,6 +15,8 @@
 #else                                       // the byte-identical build: nothing (no include)
 #define MOD_MOUSE_TO_LAYOUT(x, y)
 #endif
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixMediaKeyMouseLook, 0)    // SH3A-31
 #line 7
 static const char* g_ActDirs[2] = { "", "../" };   // .act plugins are looked for in the game directory, then its parent
 static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss.  The 8 bytes 0x543b08 in front of it are not a variable (fableL17; `double g_LoadTime` stood here): link starts a section group at the strictest alignment of its contributions, .data ends at 0x543b04 and SeaFFT.obj's .bss is 16-aligned (its movaps buffers), so the group starts at 0x543b10
@@ -160,6 +162,11 @@ bool CGameInput::EnableMouse(bool capture)
 // FUNCTION: SH3 0x004013b0
 void CGameInput::SetKey(int key, float value)
 {
+    // SH3A-31 (B, FixMediaKeyMouseLook): 0xb0 / 0xb1 are the synthetic mouse-look slots (Update), but also
+    // VK_MEDIA_NEXT_TRACK / VK_MEDIA_PREV_TRACK, which Windows sends as WM_KEYDOWN / WM_KEYUP (MainWndProc is
+    // the only caller): a media key turned the view right / down.  Ignored.
+    if (STAB_FIX(FixMediaKeyMouseLook) && (key == 0xb0 || key == 0xb1))
+        return;
     keys[key] = value;
 }
 

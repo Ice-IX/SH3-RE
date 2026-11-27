@@ -1166,6 +1166,7 @@ struct SLayoutUnit {
 // (category 4 never, category 3 / others gated by the career's flags and g_gaugeRecord[10] /
 // [9] below 0.99).  The answer chosen with "always" checked is stored per category in the
 // gameplay settings (m_nAutoTargeting) and given automatically from then on.
+STAB_SWITCH(AutoEngageDefault, 1)       // GA-01
 // FUNCTION: SH3 0x0047db50 (an IsAbove test per arm, cross-jumped by cl; the explicit return after the menu setup lets cl push edi after the early returns)
 bool CPageLayout::OpenCrewMenu(SLayoutUnit* unit)
 { PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
@@ -1194,7 +1195,16 @@ bool CPageLayout::OpenCrewMenu(SLayoutUnit* unit)
             }
 
             if (GetGameplaySettings()->m_nAutoTargeting[cat]) {
-                OnCrewEvent(GetGameplaySettings()->m_nAutoTargeting[cat]);
+                // GA-01 (B, AutoEngageDefault): the default order is given for this contact, as when it is chosen
+                // by hand (OnCrewEvent(2) sends the engage order with m_5c8 as the target; the original called it
+                // with m_5c8 == 0, so the gun crew was never ordered)
+                if (STAB_FIX(AutoEngageDefault)) {
+                    int prev = m_5c8;
+                    m_5c8 = (int)unit;
+                    OnCrewEvent(GetGameplaySettings()->m_nAutoTargeting[cat]);
+                    m_5c8 = prev;
+                } else
+                    OnCrewEvent(GetGameplaySettings()->m_nAutoTargeting[cat]);
                 return true;
             }
             if (!SH3Commands::IsContextActive("ModalMsg"))

@@ -46,8 +46,10 @@ __declspec(noinline) char *CPSnd_SpeechName(char *file)
     CPLiveState *live = (CPLiveState *)g_cpSndLive;
     const char *role = file + 2;            // the original: "<digit>\" in front of the role
     if (g_cpSndFixVoice && StabOn()) {
-        const char *bs = strchr(file, '\\');
-        if (bs)
+        const char *bs = file;              // the first backslash (a loop: strchr is not among the plugin's imports)
+        while (*bs && *bs != '\\')
+            bs++;
+        if (*bs)
             role = bs + 1;
     }
     if (StabOn() && strlen(file) < (size_t)(role - file) + 6)

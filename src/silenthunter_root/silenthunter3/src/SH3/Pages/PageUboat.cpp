@@ -1337,7 +1337,11 @@ void CPageUboat::InstallGun()
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x6f4));
             return;
         }
-        if (g_PlayerRenown < UCareer()->m_gunInfo[e->m_type].m_0) {
+        if (g_PlayerRenown < UCareer()->m_gunInfo[e->m_type].m_0
+            // SH3B-29 (B, FlakPairRenownCheck): a gun for slot 2 also goes on slot 3 and is paid twice (below):
+            // refuse unless the player can pay for both
+            || (STAB_FIX(FlakPairRenownCheck) && slot == 2 && GIU()->m_equip[3] >= -1
+                && g_PlayerRenown < UCareer()->m_gunInfo[e->m_type].m_0 + UCareer()->m_gunInfo[e->m_type].m_0)) {
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x30));
             return;
         }
@@ -1388,6 +1392,12 @@ void CPageUboat::InstallEquip()
     if (g_pExitPrompt_r3->Ask(NULL, g_MenuStrings.GetString(100), 1) == 1)
         return;
     if (g == 2) {
+        // SH3B-30 (B, EmblemRenownCheck): the renown test before the emblem is set (the original set and
+        // showed the new emblem, then refused the purchase, so the emblem was free)
+        if (STAB_FIX(EmblemRenownCheck) && g_PlayerRenown < UCareer()->m_emblemCost) {
+            g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x30));
+            return;
+        }
         if (e->m_type == m_be4[2].m_count - 1)
             sprintf(GIU()->m_e0[0], "data/emblems/subemblems/flotillas/%s.tga", e->m_name);
         else
@@ -2263,6 +2273,17 @@ void CPageUboat::BuyEquip()
     if (g_pExitPrompt_r3->Ask(NULL, g_MenuStrings.GetString(100), 1) == 1)
         return;
     CUboatEquip* e = g == 7 ? m_bac[0].Get(2) : m_bac[g].GetAt(sel);
+    // SH3B-32 (B, SnorkelRefitTime): the snorkel item of group 0 found by its name (string 0x4ee, as the group-0
+    // branch below identifies it); the "third item" guess stays the fallback
+    if (g == 7 && STAB_FIX(SnorkelRefitTime)) {
+        for (int k = 0; k < m_bac[0].m_count; k++) {
+            CUboatEquip* s = m_bac[0].Get(k);
+            if (s && strcmp(s->m_name, g_MenuStrings.GetString(0x4ee)) == 0) {
+                e = s;
+                break;
+            }
+        }
+    }
     if (g == 7) {
         if (!e)
             e = m_bac[0].Get(1);
@@ -2298,7 +2319,9 @@ void CPageUboat::BuyEquip()
         FillEquipGroup(g);
     }
     g_PlayerRenown -= GIU()->m_equipCfg[g == 7 ? 0 : g].m_renown[e->m_type - GIU()->m_equipCfg[g == 7 ? 0 : g].m_nameIdx[0]];
-    AdvanceCareerDays(GIU()->m_equipCfg[g].m_daysSpent);
+    // SH3B-32 (B, SnorkelRefitTime): the snorkel (group 7) takes the refit time of group 0, where its item lives
+    // (m_equipCfg has 7 groups: [7] read past the table)
+    AdvanceCareerDays(GIU()->m_equipCfg[g == 7 && STAB_FIX(SnorkelRefitTime) ? 0 : g].m_daysSpent);
     GIU()->m_1d9cf7 = true;
     m_c0c = false;
 }
@@ -3183,9 +3206,13 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                 if (strstr(m_list->GetItem(p), "VII")) {
                     if (m_list->GetItem(p)[3] == 'B')
                         m_63c = 0;
-                    else if (*(int*)m_list->GetItem(p) == '14/C')
+                    // SH3B-33 (B, BoatInfoVariant): "C/41" / "C/42" at +3 of "VIIC/4x", as SwitchCampaign compares
+                    // (the original compared the first four characters, "VIIC", so it showed the VIIC's data)
+                    else if (STAB_FIX(BoatInfoVariant) ? strncmp(m_list->GetItem(p) + 3, "C/41", 4) == 0
+                                                       : *(int*)m_list->GetItem(p) == '14/C')
                         m_63c = 2;
-                    else if (*(int*)m_list->GetItem(p) == '24/C')
+                    else if (STAB_FIX(BoatInfoVariant) ? strncmp(m_list->GetItem(p) + 3, "C/42", 4) == 0
+                                                       : *(int*)m_list->GetItem(p) == '24/C')
                         m_63c = 3;
                     else
                         m_63c = 1;

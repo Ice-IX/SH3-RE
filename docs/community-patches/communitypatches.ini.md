@@ -162,6 +162,7 @@ listed; keys marked (extra) expose a constant the patch hard-codes (not an optio
 | key | type | GWX | vanilla | notes |
 |---|---|---|---|---|
 | Enabled | bool | 1 | 1 | one switch for every crash / hang / corruption fix in sh3.exe and our DLLs; independent of [General] Enabled; on without the file too (only an explicit `0` turns them off). Read by Stability/Stability.cpp (not by the community-patch loader); the DLLs ask the exe's `SH3_StabilityEnabled` export. In every build of this branch (the v1.3 line's `-Mode vanilla` build had no fixes) |
+| Fix... (97 keys) | bool | default | default | the category B fixes (bugs a player can notice), one switch each; they need Enabled=1 as well. Names, defaults and what each changes: the summary table of [docs/stability/GAMEPLAY_FIXES.md](../stability/GAMEPLAY_FIXES.md). Read by Stability/Stability.cpp (STAB_SWITCH); the DLLs ask the exe's `SH3_StabilitySwitch` export. A missing key takes the default; re/tests/test_stab_switches.py keeps code, this file and the list in step |
 
 ### [HSie]  (H.sie V16B1; 22 switches of his options selector, the 2 oxygen sliders, the 24 hsie.ini values)
 | key | type, range | GWX | vanilla | feature id | patch source |
@@ -286,6 +287,8 @@ Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
 | Stiebler | FixSurrenderTimer | the scuttle countdown compares minute-of-day, so started after 23:49 it never fires |
 | Stiebler | FixFidoMidnightWindow | the Fido torpedo's 10-minute window test wraps at midnight, so a torpedo dropped 23:51-00:09 expires at once |
 | Stiebler | FixSpeechRepeat | (plugin: SH3Sound.act, ours only; CPPluginOptions::fixSpeechRepeat) the crew's line after a smoke-on-horizon / incoming-torpedo report is replaced by "WaO_K_Repeat", a file GWX does not ship, so it is silent. Fixed: the line plays normally |
+| Stiebler | FixSpeechVoicePrefix | (plugin: SH3Sound.act, ours only; CPPluginOptions::fixSpeechVoicePrefix; BUG_AUDIT KRN-61) the smoke / torpedo speech replacement looks for the role and phrase at a fixed offset, so crew voice folders 10 and above never match. Fixed: found after the first backslash |
+| Stiebler | FixFoggyStormsMonthWrap | (plugin: EnvSim.act, ours only; CPPluginOptions::fixFoggyStormsMonthWrap; BUG_AUDIT COL-29) the 72-hour rain-fog window of the foggy-storms weather is measured with the day of the month, so it breaks across a month or year end. Fixed: measured across the end |
 Feature packages may find more; each gets a key here (PLAN.md section 0: through the WP1 owner).
 
 ### [Tycho]  (Tycho Sh3 Patch v3; every group of his map, `@@@`-disabled groups included)

@@ -6,6 +6,13 @@
 sRefTarget *g_pSpotTexture;     // 0x1001f62c (shared, refcounted)
 sRefTarget *g_pHaloTexture;     // 0x1001f630
 
+#include <stdio.h>
+#include "../Stability/Stability.h"
+
+STAB_SWITCH(FixSearchlightFalloff, 1)
+
+static void ReleaseSpotMaterial(sRefTarget *mat);     // COL-95 (below)
+
 // FUNCTION: SH3CONTROLLERS 0x1000d810
 SearchLightEffectClass::SearchLightEffectClass()
 {
@@ -46,6 +53,7 @@ SearchLightEffect::SearchLightEffect(sRuntimeInstance **list, unsigned int id) :
     m_fA = 5.0f;
     m_fB = 1.0f;
     m_fHaloSize = 0.2f;
+    m_pSpotMat = 0;     // COL-95
 }
 
 // FUNCTION: SH3CONTROLLERS 0x1000db30
@@ -61,6 +69,7 @@ SearchLightEffect::SearchLightEffect(SearchLightEffect &other) : sRenderControll
     m_fA = other.m_fA;
     m_fB = other.m_fB;
     m_fHaloSize = other.m_fHaloSize;
+    m_pSpotMat = 0;     // COL-95: the clone acquires its own in its first Action
 }
 
 // FUNCTION: SH3CONTROLLERS 0x1000dbb0
@@ -76,6 +85,7 @@ SearchLightEffect::~SearchLightEffect()
             g_pHaloTexture = 0;
         }
     }
+    ReleaseSpotMaterial(m_pSpotMat);    // COL-95
     if (m_p16C)
         delete m_p16C;
     if (m_pLight && m_pLight->parent)
@@ -100,6 +110,72 @@ void SearchLightEffect::Assign(void *t, bool *p34, bool *p38)
 
 #include <math.h>
 #include "../FileManager/FileManager.h"
+
+// COL-95 (B, FixSearchlightFalloff): the water spot's falloff is baked into the 128-texel "LightAtenuation" ramp of
+// the shared spot material, built once from the settings of whichever searchlight initialises first; every other
+// light reads that curve over its own range.  The ramp depends only on K = B x Range / A (v(i) = 1 / (1 + i K / 128)),
+// so with the fix every distinct K gets its own spot material and ramp ("LightAtenuation" + K), refcounted per
+// light like g_pSpotTexture.  More distinct settings than the table holds fall back to the shared material.
+struct SpotMaterialSlot
+{
+    float key;                  // B x Range / A
+    sRefTarget *mat;            // 0: free
+};
+static SpotMaterialSlot s_SpotMats[16];
+
+static float SpotKey(float a, float b, float range) { return b * range / a; }
+
+static sRefTarget *AcquireSpotMaterial(float a, float b, float range)
+{
+    float key = SpotKey(a, b, range);
+    int i, freeSlot = -1;
+    for (i = 0; i < 16; i++) {
+        if (s_SpotMats[i].mat && s_SpotMats[i].key == key) {
+            s_SpotMats[i].mat->refcount++;
+            return s_SpotMats[i].mat;
+        }
+        if (!s_SpotMats[i].mat && freeSlot < 0)
+            freeSlot = i;
+    }
+    if (freeSlot < 0)
+        return 0;
+    char name[48];
+    sprintf(name, "LightAtenuation%.6g", key);
+    sMaterial *m = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFF, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/LightSpot.tga", 0x28, 7, 0), 0);
+    m->textures[1] = Tex.GetTexture(name);
+    if (!m->textures[1]) {
+        unsigned char texels[128];
+        float k = b * range;
+        for (i = 0; i < 128; i++) {     // the original's ramp, with this light's A, B and Range
+            float v = a / (i * k * 0.0078125f + a);
+            if (1.0f < v)
+                v = 1.0f;
+            v = v * 255.0f + 8388608.0f;
+            texels[i] = *(unsigned char *)&v;
+        }
+        m->textures[1] = Tex.AddTexture(name, (char *)texels, (MatFlag)0x28, (TexFormat)7, 0x80, 1, (DataFormat)1,
+                                        (TexType)0, 1, true);
+    }
+    if (m->textures[1])
+        m->textures[1]->refcount++;
+    m->SetTexEnvFunction(1, (RGBAFunc)0, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)2, (RGBAOp)2, (RGBAOp)0,
+        (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
+    m->refcount++;
+    s_SpotMats[freeSlot].key = key;
+    s_SpotMats[freeSlot].mat = m;
+    return m;
+}
+
+static void ReleaseSpotMaterial(sRefTarget *mat)
+{
+    if (!mat || --mat->refcount != 0)
+        return;
+    for (int i = 0; i < 16; i++)
+        if (s_SpotMats[i].mat == mat)
+            s_SpotMats[i].mat = 0;
+    mat->DeleteMe();
+}
+
 // FUNCTION: SH3CONTROLLERS 0x1000dd40
 void SearchLightEffect::Action(float dt)
 {
@@ -132,6 +208,8 @@ void SearchLightEffect::Action(float dt)
                 (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0, (RGBAScale)0);
         }
         g_pSpotTexture->refcount++;
+        if (STAB_FIX(FixSearchlightFalloff))    // COL-95: this light's own falloff (m_fA > 0 from here on)
+            m_pSpotMat = AcquireSpotMaterial(m_fA, m_fB, m_fRange);
         if (!g_pHaloTexture)
 #line 117 // LAYOUT
             g_pHaloTexture = new(__FILE__, __LINE__) LocalMaterial(0xFFFFFFFE, 0, 0.0f, 0.0f, 0.0f, 0, LoadTgaTexture("data/misc/lighthalo.tga", 0x28, 10, 0), 0); //@L117
@@ -259,7 +337,7 @@ void SearchLightEffect::AfterRender(sCamera *cam, Transform3D *tr, bool b)
         sCamera::LoadModelViewMatrix(&m);
         sCamera::SetBlendFunction((BlendFunc)2, (BlendFunc)2);
         sCamera::EnableDepthTest(false);
-        cam->BeginDrawPrimitive((sMaterial *)g_pSpotTexture, 4, false);
+        cam->BeginDrawPrimitive((sMaterial *)(m_pSpotMat ? m_pSpotMat : g_pSpotTexture), 4, false);   // COL-95
         cam->DrawPrimitive(pts, false);
         cam->EndDrawPrimitive();
         sCamera::EnableDepthTest(true);

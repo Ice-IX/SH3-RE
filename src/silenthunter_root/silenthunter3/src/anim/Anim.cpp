@@ -10,6 +10,8 @@ static void AddBits(unsigned char &n, int j) { for (; j; j >>= 1) n += j & 1; } 
 #define Prio(c) ((char *)&((sKeyController *)(c))->_unk_0x59)
 // The constructors and destructors are out of line: with /Ob2 they are still inlined into CreateInstance / the deleting destructors, and they place the vftables (re/docs/anim.md).
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixAnimationEndDetection, 1)
 // FUNCTION: ANIM 0x10001010
 sRuntimeClass *AnimationObject::GetRuntimeClass() { return &g_AnimationObjectFactory; }
 AnimationObject::AnimationObject(sRuntimeInstance **list) : sRefTarget(list) { m_pData = NULL; m_nSize = 0; }
@@ -209,8 +211,12 @@ Animation *AnimationControl::FindAnim(char *animName, bool *playing)
 bool AnimationControl::IsPlaying()
 {
     Animation *a;
+    // COL-83 (B, FixAnimationEndDetection): an animation without parts (a "!name!" parameter animation, or one
+    // whose tracks match no part of the model) is not playing; the original counts it as playing for ever, so
+    // the character's queued animations never start and "wait for the animation end" states never leave
+    const bool skipEmpty = STAB_FIX(FixAnimationEndDetection);
     for (a = m_pAnims; a; a = (Animation *)a->next)
-        if (!a->m_pNodes || a->m_pNodes->m_pCtl->running)
+        if (a->m_pNodes ? a->m_pNodes->m_pCtl->running : !skipEmpty)
             break;
     return a ? true : false;
 }

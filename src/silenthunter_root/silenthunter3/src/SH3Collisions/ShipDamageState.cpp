@@ -10,11 +10,15 @@
 #include "../Utils/Utils.h"
 #include <map>
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixAnyCompartmentFlooding, 1)
+STAB_SWITCH(FixCollisionCrewReaction, 0)
 #define SHIPDAMAGESTATE_CLASSID 0x91CCD685
 #define COLOBJECT_CLASSID       0x3420F55B      // the "ColisionableObject" controller
 #define ZONESCTRL_ID            0x1D477B17      // the SH3ZonesCtrl user data
 #define MSG_GET_COLMGR          0x095BC8D4      // returns the hit listener registry   // FITTED name
 #define GAMEROOT_CLASSID        0x775ABC28
+#define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp (COL-13)
 
 // The hit notifications of an explosive object (Explossive.cpp).
 class IExplosive
@@ -109,6 +113,8 @@ public:
     float           m_fHit;         // +0x5C  strongest hit level of the current frame
     ZoneMap         m_Zones;        // +0x60  compartment -> zone index (cache, -1: compartment has no zone)
     IHitListeners  *m_pRegistry;    // COL-12: where Action registered this (0: not registered)
+    IHitListeners  *m_pMgrRegistry; // COL-13 (FixCollisionCrewReaction): SH3ColManager's listeners (ship pairs)
+    float           m_fCollCool;    // COL-13: seconds until the next collision may be reported
 
     CShipDamageState(sRuntimeInstance **list, sObject *owner);
     CShipDamageState(CShipDamageState &other);
@@ -126,6 +132,8 @@ public:
 
     virtual bool OnHit(char *hit);
     virtual bool OnCollision(char *hit);
+    virtual bool OnImpact(char *hit);   // COL-13 (stage 2): the original has no override (IExplosive's: false)
+    void ReportCollision(float energy); // COL-13
 
     ZoneMap::iterator FindCompartment(int compartment);
 };
@@ -147,8 +155,19 @@ bool CShipDamageState::SetHitPoints(int hp)
 // FUNCTION: SH3COLLISIONS 0x10011ec0
 bool CShipDamageState::HasFlooding()
 {
+    // COL-14 (B, FixAnyCompartmentFlooding): the null test the right way round; the original returns false
+    // whenever there are zones (and dereferences null without them)
+    if (STAB_FIX(FixAnyCompartmentFlooding)) {
+        if (!m_pZones || !m_pZones->m_pZones)
+            return false;
+        for (int i = 0; i < m_pZones->GetZoneCount(); i++)
+            if (m_pZones->m_pZones[i].m_fFlooding > 0.0f)
+                return true;
+        return false;
+    }
     if (m_pZones)
         return false;
+    STAB_RETV(true, false)  // COL-14 (A part): no zones, the loop would dereference null
     for (int i = 0; i < m_pZones->GetZoneCount(); i++)
         if (m_pZones->m_pZones[i].m_fFlooding > 0.0f)
             return true;
@@ -193,9 +212,25 @@ void CShipDamageState::Action(float dt)
                     m_pRegistry = mgr;      // COL-12
                 }
             }
+            // COL-13 (B, FixCollisionCrewReaction): also listen to the scene's SH3ColManager, the only sender of
+            // the ship-against-ship OnCollision (the ColisionableObject's own list gets OnHit and, for groundings,
+            // OnImpact).  The original never joins it, so the interior's "on collision" reactions never fire.
+            if (STAB_FIX(FixCollisionCrewReaction) && m_pColObject) {
+                sObject *root = obj;
+                while (root->parent)
+                    root = root->parent;
+                sRuntimeInstance *cm = root->subObjects ? root->subObjects->FindByID(0, COLMANAGER_CLASSID, 0) : 0;
+                IHitListeners *reg = cm ? (IHitListeners *)cm->Message(MSG_GET_COLMGR, 0, 0) : 0;
+                if (reg && reg != m_pRegistry) {
+                    reg->Register(this);
+                    m_pMgrRegistry = reg;
+                }
+            }
         }
         m_bFlag = true;
     }
+    if (m_fCollCool > 0.0f)     // COL-13
+        m_fCollCool -= dt;
     m_fHit = 0;
     m_fCollision = 0;
 }
@@ -273,6 +308,7 @@ CShipDamageState::CShipDamageState(sRuntimeInstance **list, sObject *owner) : Ba
 {
     m_pColObject = 0; m_pZones = 0; m_fCollision = 0; m_fHit = 0; m_nHitPoints = -1;
     m_pRegistry = 0;    // COL-12
+    m_pMgrRegistry = 0; m_fCollCool = 0;    // COL-13
 }
 
 // COL-12: the original has no destructor, so a ShipDamageState deleted while its ColisionableObject lives on
@@ -283,6 +319,8 @@ CShipDamageState::~CShipDamageState()
 {
     if (StabOn() && m_pRegistry && ColHitListenersAlive(m_pRegistry))
         m_pRegistry->Unregister(this);
+    if (m_pMgrRegistry && ColHitListenersAlive(m_pMgrRegistry))     // COL-13 (registered only with the fixes on)
+        m_pMgrRegistry->Unregister(this);
 }
 
 // FUNCTION: SH3COLLISIONS 0x10012d10
@@ -295,9 +333,41 @@ bool CShipDamageState::OnHit(char *hit)
 // FUNCTION: SH3COLLISIONS 0x10012d40
 bool CShipDamageState::OnCollision(char *hit)
 {
+    if (STAB_FIX(FixCollisionCrewReaction)) {
+        // COL-13: SH3ColManager reports every ship pair of the scene (SColPair: A +0x00, B +0x04, the energies
+        // lost at +0x40 / +0x44): only the pairs with our own boat count
+        void *a = *(void **)hit, *b = *(void **)(hit + 4);
+        if (m_pColObject && (a == (void *)m_pColObject || b == (void *)m_pColObject))
+            ReportCollision(((sHitInfo *)hit)->m_fExtra + ((sHitInfo *)hit)->m_fDamage);
+        return false;
+    }
     float v = ((sHitInfo *)hit)->m_fExtra + ((sHitInfo *)hit)->m_fDamage;
     m_fCollision = !(v < m_fCollision) ? v : m_fCollision;
     return false;
+}
+
+// COL-13 (B, FixCollisionCrewReaction): a grounding (or a static object) of our own boat.  The STerrainHit of
+// SH3ColManager (energy lost at +0x2C, the ColisionableObject at +0x34) arrives twice: from the manager's list
+// (every ship) and from our ColisionableObject's NotifyImpact (only damaging impacts); both are filtered.
+bool CShipDamageState::OnImpact(char *hit)
+{
+    if (!STAB_FIX(FixCollisionCrewReaction))
+        return false;
+    if (m_pColObject && *(void **)(hit + 0x34) == (void *)m_pColObject)
+        ReportCollision(*(float *)(hit + 0x2C));
+    return false;
+}
+
+// COL-13: the energy filter of the fixed reactions.  The original's "any contact energy this frame" would
+// restart the crew's stumble animation every frame while the boat scrapes along a hull or rests on the sea
+// bed, so a contact counts only above the energy at which SH3CollisionEffects raises its dust effect
+// (10 x energy > 1e5), and at most once every 3 seconds.
+void CShipDamageState::ReportCollision(float energy)
+{
+    if (!(energy * 10.0f > 100000.0f) || m_fCollCool > 0.0f)
+        return;
+    m_fCollision = energy > m_fCollision ? energy : m_fCollision;
+    m_fCollCool = 3.0f;
 }
 
 // FUNCTION: SH3COLLISIONS 0x10012dc0
@@ -305,6 +375,7 @@ CShipDamageState::CShipDamageState(CShipDamageState &other) : Base(other)
 {
     m_pColObject = 0; m_pZones = 0; m_fCollision = 0; m_fHit = 0; m_nHitPoints = -1;
     m_pRegistry = 0;    // COL-12: the clone registers with its own object in its first Action
+    m_pMgrRegistry = 0; m_fCollCool = 0;    // COL-13
 }
 
 template <>

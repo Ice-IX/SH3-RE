@@ -11,6 +11,24 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_TEXFLAGS(f)                  f
 #endif
+#include "../Stability/Stability.h"
+// SIM-221 (B, FixLongOneLineText): CTextCursor::GetLength returns char, so a one-line label of 128-255 visible
+// characters got a negative last index (not drawn) and longer ones length mod 256; the fix counts in an int.
+// The wrap loop also stops one line earlier (the closing entry stays inside m_lineEnds) and, in a box narrower
+// than one glyph, puts the glyph on the empty line instead of breaking in front of it again and again.
+STAB_SWITCH(FixLongOneLineText, 1)
+static int VisibleLength(const char *s)   // CTextCursor::GetLength's count, as an int
+{
+    int n = 0;
+    bool tag = false;
+    for (const char *p = s; *p; p++) {
+        if (*p == '`')
+            tag = !tag;
+        if (!tag)
+            n++;
+    }
+    return n;
+}
 #line 9
 // Part of sh3.exe (game library).  Lines up to 1087 must keep their numbers (__LINE__ in LoadFont); the blank block behind GetTextWidth is that padding.
 // Apply the backtick tag at m_pos (`Tn` tab, `C0x..` colour, `C` reset); returns the tag length.
@@ -208,22 +226,23 @@ int CFontBase::ComputeLines(float x, float y, float w, float h, char *text, unsi
     if (flags & FONT_ONELINE) {
         int &n = m_lineCount;
         n = 1;
-        m_lineEnds[0] = c.GetLength() - 1;
+        m_lineEnds[0] = STAB_FIX(FixLongOneLineText) ? VisibleLength(text) - 1 : c.GetLength() - 1;   // SIM-221
         return m_lineCount;
     }
+    bool fixLines = STAB_FIX(FixLongOneLineText);   // SIM-221
     float cx = x;
     char prev = 0;
     char ch;
     while ((ch = c.Cur()) != 0) {
         int idx = (unsigned char)ch - 0x20;
-        if (m_lineCount > FONT_MAX_LINES - 1)
+        if (m_lineCount > FONT_MAX_LINES - (fixLines ? 2 : 1))   // SIM-221: room for the closing entry below
             break;
         if (idx >= 0 && idx <= 0xe0) {
             if (m_glyphs[idx]) {
                 float gw = m_glyphs[idx]->m_w * sx;
                 float right = x + w;
                 if (gw + cx > right && !(flags & FONT_WORDWRAP)) {
-                    if (flags & FONT_NOCLIP) {
+                    if ((flags & FONT_NOCLIP) || (fixLines && cx == x)) {   // SIM-221: a glyph wider than the box stays on its empty line
                         cx += m_spacing + gw;
                     } else {
                         m_lineEnds[m_lineCount] = c.m_count - 1;

@@ -19,6 +19,7 @@ struct CPEnvSimGate
     unsigned char randomFirstPeriod;    // +2 CPPluginOptions::randomFirstWeatherPeriod
     unsigned char foggyStorms;          // +3 CPPluginOptions::foggyStormsWeather
     const CPPluginOptions *options;     // +4 the exe's options (NULL: no interface, all gates 0)
+    unsigned char foggyStormsMonthWrap; // +8 CPPluginOptions::fixFoggyStormsMonthWrap (COL-29; stage 2)
 };
 extern CPEnvSimGate g_cpEnvSim;
 

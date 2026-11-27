@@ -13,6 +13,8 @@
 #include "CPEnvSim.h"
 #endif
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixSunDeclination, 1)
 extern unsigned int g_dwShipWakeColor;      // ShipWakeRender.cpp: the fast particle colours
 extern unsigned int g_dwShipWakeColor2;
 
@@ -1081,6 +1083,10 @@ bool SunHorizontal(float lon, float lat, EnvDate *date, float *alt, float *az, f
     double T = (d.JulianDay() - 2451545.0) * 2.7378507871321012e-05;
     double ra, dec;
     SunEquatorial(T, &ra, &dec);
+    // GC-06 (B, FixSunDeclination): SunEquatorial gives sin(declination); HorizontalCoords wants the angle.  The
+    // original passes the sine (up to 0.65 degrees towards the equator at the solstices).
+    if (STAB_FIX(FixSunDeclination))
+        dec = asin(dec);
     float a, h;
     HorizontalCoords(T, lon, lat, ra, dec, &a, &h);
     a = 1.5707963f - a;

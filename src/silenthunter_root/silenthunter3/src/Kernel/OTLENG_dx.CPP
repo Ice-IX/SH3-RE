@@ -655,24 +655,31 @@ void SetSwapSource(SwapSrc src, int x, int y, int w, int h)
     SetRect(&SwapSrcRect, x, y, w + x, y + STAB_FIX_SEL(FixKernelControllers, h, w));     // K-Controllers (4) (B, FixKernelControllers): the bottom is y + h
 }
 
-// KRN-70 (B, FixAltTabQuit): the end of PresentFrame with the fix.  The original waits while the device is lost,
-// then returns ResetDevice()'s result: 2 after a SUCCESSFUL reset, which sh3.exe (WinMain, the loading pages)
-// takes as "quit", so alt-tab back into full screen ended the game; a failed reset returned 0 and the game ran
-// on with a broken device, retrying once per frame.  Here:
-//   * device lost: wait as the original (one message at a time); a WM_QUIT that arrives meanwhile is put back
-//     and the frame ends normally (1), so the main loop sees it (the original swallowed it and waited on);
-//   * device ready to be reset: reset it; success carries on (1).  A failed reset is retried every 100 ms with
-//     the messages pumped (the device may be lost again in between: then wait again, which restarts the count);
-//   * when the resets keep failing for 10 s, or the device reports another error (driver internal error), the
-//     device cannot be recovered: 2, and sh3.exe ends the game normally (WinMain then says why, Main.cpp).
-// So 2 means "the device is gone" with the fix, and never follows a successful reset.
+// KRN-70 (B, FixAltTabQuit): the end of PresentFrame with the fix.  The original waits while the device is lost
+// (GetMessage, one message at a time), then returns ResetDevice()'s result once: 2 after a successful reset, 0
+// after a failed one.  2 is not a quit: sh3.exe's "RequestQuit" (SH3/Game.cpp 0x402a60) only sets g_bSceneDirty
+// and g_bQuitGame, i.e. one forced scene update, SetupAllSlots and the interior screens set up again
+// (PageInterior), the refresh after a reset.  A failed reset (0) let the game run on with a broken device,
+// retrying once per frame, with the simulation going on unseen.  Here:
+//   * device lost: wait as the original; a WM_QUIT that arrives meanwhile is put back and the frame ends (1), so
+//     the main loop sees it (the original swallowed it and went on waiting);
+//   * device ready to be reset: reset it; success returns 2 as the original (the refresh).  A failed reset is
+//     retried every 100 ms with the messages pumped (the game waits as while lost); when the device is lost
+//     again in between it waits again, which restarts the count;
+//   * resets failing for 10 s, or another error than lost / not reset (D3DERR_DRIVERINTERNALERROR: the device
+//     must be created anew): the device cannot be recovered.  From then on PresentFrame returns 3 at once (no
+//     more waiting); sh3.exe's WinMain closes the game normally on 3 and says why (Main.cpp).  An original
+//     sh3.exe ignores 3 (it tests for 2), as it ignored 0.
 static const DWORD RECOVER_GIVE_UP_MS = 10000;
+static bool s_bDeviceGone = false;      // KRN-70: given up on the device
 static unsigned int RecoverDevice()
 {
+    if (s_bDeviceGone)
+        return 3;
     bool failing = false;
     DWORD failStart = 0;
     for (;;) {
-        if (!pD3DDevice)            // a message handled below closed the engine (Close3DEngine)
+        if (!pD3DDevice)            // a message handled below closed the engine (WM_CLOSE: Close3DEngine)
             return 1;
         HRESULT hr = pD3DDevice->TestCooperativeLevel();
         if (hr == D3D_OK)
@@ -689,21 +696,21 @@ static unsigned int RecoverDevice()
             }
             continue;
         }
+        if (hr == D3DERR_DEVICENOTRESET) {
+            if (ResetDevice() == 2)
+                return 2;
+            DWORD now = GetTickCount();
+            if (!failing) {
+                failing = true;
+                failStart = now;
+            } else if (now - failStart >= RECOVER_GIVE_UP_MS)
+                hr = E_FAIL;
+        }
         if (hr != D3DERR_DEVICENOTRESET) {
             if (WriteMessage)
-                WriteMessage("KRN-70: the Direct3D device reports an error after it was lost; ending the game");
-            return 2;
-        }
-        if (ResetDevice() == 2)
-            return 1;
-        DWORD now = GetTickCount();
-        if (!failing) {
-            failing = true;
-            failStart = now;
-        } else if (now - failStart >= RECOVER_GIVE_UP_MS) {
-            if (WriteMessage)
-                WriteMessage("KRN-70: the Direct3D device could not be reset; ending the game");
-            return 2;
+                WriteMessage("KRN-70: the Direct3D device could not be restored; the game is closed");
+            s_bDeviceGone = true;
+            return 3;
         }
         while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE)) {
             if (msg.message == WM_QUIT) {

@@ -5,6 +5,7 @@
 #define ANIM_EXTANIM_H
 #include "anim.h"
 #include "../property/property.h"
+#include "../Stability/Stability.h"     // StabOn (ExtAnimLink::Ctl)
 #define EXTANIMCTL_CLASSID  0xef37efe4
 #define MNGEXTANIM_CLASSID  0xa42d1514
 #define EXTANIM_INTERFACE   0x8edf18b4      // Message(EXTANIM_INTERFACE) -> IExtAnim *
@@ -81,7 +82,10 @@ public:
 struct ExtAnimLink : public sAutoList               // MngExtAnim's list of controllers
 {
     ExtAnimCtl *m_pCtl;             // +0x0C
-    ExtAnimLink(sAutoList **list, ExtAnimCtl *ctl) : sAutoList(list) { m_pCtl = ctl; }
+    sAutoPointer m_Ref;             // COL-96 (stage 2, A part): cleared when the linked controller is deleted
+    ExtAnimLink(sAutoList **list, ExtAnimCtl *ctl) : sAutoList(list) { m_pCtl = ctl; m_Ref.Assign(ctl, NULL, NULL, 0); }
+    // the linked controller is alive (with the fixes off: always, as the original, which keeps a raw pointer)
+    ExtAnimCtl *Ctl() { return StabOn() && !m_Ref.Get() ? NULL : m_pCtl; }
 };
 
 

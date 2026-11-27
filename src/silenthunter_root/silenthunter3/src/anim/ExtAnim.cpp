@@ -2,6 +2,8 @@
 #include "../Stability/Stability.h"
 #include <string.h>
 #include "ExtAnim.h"
+
+STAB_SWITCH(FixExtAnimEmptyRange, 0)
 #include "../Utils/Utils.h"
 inline void __cdecl operator delete(void *p);
 inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
@@ -325,6 +327,10 @@ void MngExtAnim::Action(float dt)
     if (!m_bInit) {
         utl::FullHSweep::Sweep((sObject *)target, this, EXTANIM_SWEEP, 9);
         m_bInit = true;
+        // COL-96 (B, FixExtAnimEmptyRange): an empty MinValue..MaxValue range gets the default width 10, as
+        // ExtAnimCtl does; the original divides by zero in SetValue (NaN for every linked controller)
+        if (STAB_FIX(FixExtAnimEmptyRange) && m_fMin == m_fMax)
+            m_fMax = m_fMin + 10.0f;
     }
     if (m_pInput)
         SetValue(*m_pInput, -1);
@@ -346,6 +352,8 @@ bool MngExtAnim::SetValue(float value, int index)
         value = m_fMin;
     int i = 0;
     for (ExtAnimLink *l = m_pLinks; l; l = (ExtAnimLink *)l->next, i++) {
+        if (!l->Ctl())      // COL-96 (A part): the linked ExtAnimCtl was deleted
+            continue;
         float min = l->m_pCtl->GetMin();
         float max = l->m_pCtl->GetMax();
         min = (value - m_fMin) * (max - min) / (m_fMax - m_fMin) + min;
@@ -360,7 +368,8 @@ int MngExtAnim::Play(int flags, float speed)
 {
     int r = 0;
     for (ExtAnimLink *l = m_pLinks; l; l = (ExtAnimLink *)l->next)
-        r = l->m_pCtl->Play(flags, speed);
+        if (l->Ctl())       // COL-96 (A part): the linked ExtAnimCtl was deleted
+            r = l->m_pCtl->Play(flags, speed);
     return r;
 }
 // FUNCTION: ANIM 0x10002880
@@ -372,7 +381,8 @@ float MngExtAnim::GetValue()
 bool MngExtAnim::Update(float t)
 {
     for (ExtAnimLink *l = m_pLinks; l; l = (ExtAnimLink *)l->next)
-        l->m_pCtl->Update(t);
+        if (l->Ctl())       // COL-96 (A part): the linked ExtAnimCtl was deleted
+            l->m_pCtl->Update(t);
     return m_pLinks ? true : false;
 }
 

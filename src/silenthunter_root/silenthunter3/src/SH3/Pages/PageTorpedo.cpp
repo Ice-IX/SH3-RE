@@ -15,6 +15,10 @@
 #include "PageTorpedo_ext.h"
 #include <stdio.h>
 #include "../../Stability/Stability.h"
+STAB_SWITCH(AftReloadDragSlot, 1)       // GA-03
+STAB_SWITCH(DamagedRoomTubeIcons, 1)    // GA-04
+STAB_SWITCH(ExtraReservesCaption, 1)    // SH3B-37
+STAB_SWITCH(PortTorpedoSwapRecord, 1)   // GA-02
 // FUNCTION: SH3 0x0040a640 CTorpedoNet::GetObjectType
 // FUNCTION: SH3 0x0040a650 CTorpedoNet::GetID
 // FUNCTION: SH3 0x0040a660 CTorpedoNet::InstantSave
@@ -207,6 +211,8 @@ void CPageTorpedo::UpdateRoom()
         m_210[4]->m_state = 1;
     if (g_subAmmoCfg[m_8c4].m_foreResExtra == 0)
         m_210[5]->m_state = 0;
+    else if (STAB_FIX(ExtraReservesCaption))
+        m_210[5]->m_state = 1;      // SH3B-37 (B, ExtraReservesCaption): show the "extra reserves" caption again
     else
         m_210[6]->m_state = 0;      // sic: the original writes m_228[0]
     int y = g_subAmmoCfg[m_8c4].m_year[k] - g_subAmmoCfg[m_8c4].m_year[0];
@@ -999,12 +1005,17 @@ void CPageTorpedo::Action(float dt)
                         m_2c4[i]->m_current = (m_28[i] >= 3) + 11;
             }
             if (m_848->m_50 && *m_848->m_groups[0].m_14 > 0.6f) {
-                for (i = 0x11; i < m_c4[1]; i++)
+                // GA-04 (B, DamagedRoomTubeIcons): the original bounds the fore tubes (m_2f4[0x11..]) by m_c4[1]
+                // (fore room + fore tubes: 10 on VII/IX, so the loop never runs; 23 = 0x11 + 6 only on the XXI);
+                // the fix runs over the boat's fore tubes.
+                for (i = 0x11; i < STAB_FIX_SEL(DamagedRoomTubeIcons, 0x11 + m_e4, m_c4[1]); i++)
                     m_2f4[i]->m_current = (m_28[i + 12] >= 3) + 11;
             }
             if (m_848->m_50 && *m_848->m_groups[1].m_14 > 0.6f) {
+                // GA-04 (B, DamagedRoomTubeIcons): aft tube i's torpedo is m_28[35 + i] (UpdateRoom); the original
+                // reads m_28[m_c4[1] + i + 12], which is that only on the XXI (m_c4[1] = 23, no aft tubes).
                 for (i = 0; i < m_e0; i++)
-                    m_350[i]->m_current = (m_28[m_c4[1] + i + 12] >= 3) + 11;
+                    m_350[i]->m_current = (m_28[STAB_FIX_SEL(DamagedRoomTubeIcons, 35, m_c4[1] + 12) + i] >= 3) + 11;
             }
             if (m_204->m_state == 1 && m_704 != -1) {
                 switch (m_708) { case 0:   // sh3.exe 0x40e3a2: `sub edx,ebx(0) / je / dec / je / dec / jne` is a switch on m_708
@@ -1071,6 +1082,11 @@ void CPageTorpedo::ShowInfo(MenuItem* item, MenuStatBmpArray* bmp, int type)
         ((CPageUboat*)m_1fc)->ShowTorpedo(type);
 }
 
+// GA-02 (B, PortTorpedoSwapRecord): in port a swap is recorded in m_28 at the index of the control it was
+// made on: m_2c4[x] (aft / fore external containers) is m_28[x], m_2f4[x] m_28[x + 12], m_350[x] m_28[x + 35].
+// The original stored some container swaps at m_28[x + 12] (a fore-room slot), so the patrol started with
+// another loadout than shown (docs/stability/GAMEPLAY_FIXES.md GA-02).
+#define GA02_IDX(fixed, orig) (STAB_FIX(PortTorpedoSwapRecord) ? (fixed) : (orig))
 // Drag and drop of the torpedoes.  The controls: m_2c4[0..3] the aft rack, m_2c4[4..11] the
 // fore rack (external containers, ids 0x40030011..), m_2f4[0..16] the stored torpedoes and
 // [17..22] the fore tubes (0x40040031..), m_350[0..1] the aft tubes and [2..3] the aft room's
@@ -1255,7 +1271,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                             m_2c4[h + 4]->m_current = m_2c4[k]->m_current;
                             m_2c4[k]->m_current = t;
                             m_28[k] = m_2c4[k]->m_current;
-                            m_28[h + 12] = m_2c4[h + 4]->m_current;
+                            m_28[GA02_IDX(h + 4, h + 12)] = m_2c4[h + 4]->m_current;   // GA-02
                         } else {
                             ReturnTube();
                             break;
@@ -1283,7 +1299,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                             m_2c4[h]->m_current = m_2c4[k]->m_current;
                             m_2c4[k]->m_current = t;
                             m_28[k] = m_2c4[k]->m_current;
-                            m_28[h + 12] = m_2c4[h]->m_current;
+                            m_28[GA02_IDX(h, h + 12)] = m_2c4[h]->m_current;   // GA-02
                         } else {
                             ReturnTube();
                             break;
@@ -1314,8 +1330,8 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                         t = m_2c4[h]->m_current;
                         m_2c4[h]->m_current = m_2c4[k]->m_current;
                         m_2c4[k]->m_current = t;
-                        m_28[k + 12] = m_2c4[k]->m_current;
-                        m_28[h + 12] = m_2c4[h]->m_current;
+                        m_28[GA02_IDX(k, k + 12)] = m_2c4[k]->m_current;   // GA-02
+                        m_28[GA02_IDX(h, h + 12)] = m_2c4[h]->m_current;   // GA-02
                     } else {
                         ReturnTube();
                         break;
@@ -1328,8 +1344,8 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                         t = m_2c4[h + 4]->m_current;
                         m_2c4[h + 4]->m_current = m_2c4[k]->m_current;
                         m_2c4[k]->m_current = t;
-                        m_28[k + 12] = m_2c4[k]->m_current;
-                        m_28[h + 12] = m_2c4[h + 4]->m_current;
+                        m_28[GA02_IDX(k, k + 12)] = m_2c4[k]->m_current;   // GA-02
+                        m_28[GA02_IDX(h + 4, h + 12)] = m_2c4[h + 4]->m_current;   // GA-02
                     } else {
                         ReturnTube();
                         break;
@@ -1343,7 +1359,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                         m_2f4[h]->m_current = m_2c4[k]->m_current;
                         m_2c4[k]->m_current = t;
                         m_28[h + 12] = m_2f4[h]->m_current;
-                        m_28[k + 12] = m_2c4[k]->m_current;
+                        m_28[GA02_IDX(k, k + 12)] = m_2c4[k]->m_current;   // GA-02
                     } else {
                         ReturnTube();
                         break;
@@ -1501,7 +1517,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                             t = m_2c4[h + 4]->m_current;
                             m_2c4[h + 4]->m_current = m_2f4[k]->m_current;
                             m_2f4[k]->m_current = t;
-                            m_28[h + 12] = m_2c4[h + 4]->m_current;
+                            m_28[GA02_IDX(h + 4, h + 12)] = m_2c4[h + 4]->m_current;   // GA-02
                             m_28[k + 12] = m_2f4[k]->m_current;
                         } else {
                             ReturnSlot();
@@ -1560,10 +1576,13 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
         case 2:
             // an aft tube (m_700) or an aft reserve torpedo
             if (!m_700) {
-                h = HitReserveAt(x, y, 0, m_d4);
+                // GA-03 (B, AftReloadDragSlot): the original loads the aft bank slot numbered like the target tube
+                // (h) and bounds the tube hit test by the aft room's size (m_d4); the fix loads the dragged reserve
+                // (m_350[2..3] = aft bank slots 0..1, as UpdateGroupSlot shows them) and tests the aft tubes (m_e0).
+                h = HitReserveAt(x, y, 0, STAB_FIX_SEL(AftReloadDragSlot, m_e0, m_d4));
                 if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
                     if (h != -1 && m_350[h]->m_current == 13)
-                        m_848->LoadTube(m_e4 + h, h);
+                        m_848->LoadTube(m_e4 + h, STAB_FIX_SEL(AftReloadDragSlot, m_6f8 - 2, h));
                 } else if (((h = HomeHitReserve(x, y, 0, m_e0)) != -1 ? h : (h = HomeHitReserve(x, y, 2, m_e0 + 2))) != -1) {
                     k = a - 0x40050011;
                     if (k >= 2 && k < 4) {
@@ -1599,7 +1618,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                             t = m_2c4[h + 4]->m_current;
                             m_2c4[h + 4]->m_current = m_350[k]->m_current;
                             m_350[k]->m_current = t;
-                            m_28[h + 12] = m_2c4[h + 4]->m_current;
+                            m_28[GA02_IDX(h + 4, h + 12)] = m_2c4[h + 4]->m_current;   // GA-02
                             m_28[k + 35] = m_350[k]->m_current;
                         } else {
                             ReturnReserve();
@@ -1690,7 +1709,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
                             t = m_2c4[h + 4]->m_current;
                             m_2c4[h + 4]->m_current = m_350[k]->m_current;
                             m_350[k]->m_current = t;
-                            m_28[h + 12] = m_2c4[h + 4]->m_current;
+                            m_28[GA02_IDX(h + 4, h + 12)] = m_2c4[h + 4]->m_current;   // GA-02
                             m_28[k + 35] = m_350[k]->m_current;
                         } else {
                             ReturnReserve();

@@ -337,13 +337,30 @@ void CMapGrid::AppendSubSquare(int square, double y)
         strcat(m_name, _itoa(v, buf, 10));
 }
 
+// GD-20 (B, FixGridSquareNumbers): the AppendSub_* tables are indexed by the distance into the square without a
+// bound; at the edges of some irregular squares (and the long eastern strips) the index runs past the table and
+// the original reads a neighbour's number or garbage.  With the fix an index outside the table takes its nearest
+// (first / last) valid number.  The bound is the table's real number of entries: the local tables' first word is
+// not a reliable count (t0 of 0x498ff0 says 9 for 8 entries), the g_sub* globals hold 9, the g_t5288* / g_t528910
+// tables 6 (their 10th / 7th word is the next table's first word).  Switch off: the original read.
+STAB_SWITCH(FixGridSquareNumbers, 1)
+static int GridSubPick(const int* vals, int n, int i)
+{
+    if (STAB_FIX(FixGridSquareNumbers))
+        i = i < 0 ? 0 : i >= n ? n - 1 : i;
+    return vals[i];
+}
+#define GD20_L(t, i) GridSubPick((t) + 1, (int)(sizeof(t) / sizeof((t)[0])) - 1, (i))   // local table, word 0 skipped
+#define GD20_G(g, i) GridSubPick((g), 9, (i))                                           // g_sub0..8
+#define GD20_T(g, i) GridSubPick((g), 6, (i))                                           // g_t5288a0..g_t528910
+
 // The AppendSub_* functions below are the special cases of AppendSubSquare for irregular squares:
 // each maps a position to a sub-square number through its own small tables (first entry = count).
 // FUNCTION: SH3 0x004979d0
 //   (the tables lie in the frame in name order, so the names follow their addresses)
 void CMapGrid::AppendSub_4979d0(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int t0[5] = { 5, 0x5f, 0x60, 0x61, 0x62 };
     int t1[5] = { 5, 0x5b, 0x5c, 0x5d, 0x5e };
     int t3[10] = { 9, 0x43, 0x44, 0x45, 0x4d, 0x4e, 0x4f, 0x57, 0x58, 0x59 };
@@ -355,15 +372,15 @@ void CMapGrid::AppendSub_4979d0(int square, double y)
     int t2[7] = { 6, 0x11, 0x12, 0x13, 0x1b, 0x1c, 0x1d };
     int v = 0;
     switch (square) {
-    case 0x3f: v = (t0 + 1)[-(int)(y / -1.8f)]; break;
-    case 0x40: v = (t1 + 1)[-(int)(y / -1.8f)]; break;
-    case 0x41: v = (t3 + 1)[-(int)(y / -2.25f)]; break;
-    case 0x42: v = (t6 + 1)[-(int)(y / -2.25f)]; break;
-    case 0x43: v = (t4 + 1)[-(int)(y / -2.25f)]; break;
-    case 0x44: v = (t5 + 1)[-(int)(y / -2.25f)]; break;
-    case 0x45: v = (t7 + 1)[-(int)(y / -2.25f)]; break;
-    case 0x46: v = (t8 + 1)[-(int)(y / -2.25f)]; break;
-    case 0x47: v = (t2 + 1)[-(int)(y / -2.25f)]; break;
+    case 0x3f: v = GD20_L(t0, -(int)(y / -1.8f)); break;
+    case 0x40: v = GD20_L(t1, -(int)(y / -1.8f)); break;
+    case 0x41: v = GD20_L(t3, -(int)(y / -2.25f)); break;
+    case 0x42: v = GD20_L(t6, -(int)(y / -2.25f)); break;
+    case 0x43: v = GD20_L(t4, -(int)(y / -2.25f)); break;
+    case 0x44: v = GD20_L(t5, -(int)(y / -2.25f)); break;
+    case 0x45: v = GD20_L(t7, -(int)(y / -2.25f)); break;
+    case 0x46: v = GD20_L(t8, -(int)(y / -2.25f)); break;
+    case 0x47: v = GD20_L(t2, -(int)(y / -2.25f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -372,16 +389,16 @@ void CMapGrid::AppendSub_4979d0(int square, double y)
 // FUNCTION: SH3 0x00497e60
 void CMapGrid::AppendSub_497e60(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     switch (square) {
-    case 0x41: v = g_sub0[-(int)(y / -2.25f)]; break;
-    case 0x42: v = g_sub1[-(int)(y / -2.25f)]; break;
-    case 0x43: v = g_sub2[-(int)(y / -2.25f)]; break;
-    case 0x44: v = g_sub3[-(int)(y / -2.25f)]; break;
-    case 0x45: v = g_sub4[-(int)(y / -2.25f)]; break;
-    case 0x46: v = g_sub5[-(int)(y / -2.25f)]; break;
-    case 0x47: v = g_sub6[-(int)(y / -2.25f)]; break;
+    case 0x41: v = GD20_G(g_sub0, -(int)(y / -2.25f)); break;
+    case 0x42: v = GD20_G(g_sub1, -(int)(y / -2.25f)); break;
+    case 0x43: v = GD20_G(g_sub2, -(int)(y / -2.25f)); break;
+    case 0x44: v = GD20_G(g_sub3, -(int)(y / -2.25f)); break;
+    case 0x45: v = GD20_G(g_sub4, -(int)(y / -2.25f)); break;
+    case 0x46: v = GD20_G(g_sub5, -(int)(y / -2.25f)); break;
+    case 0x47: v = GD20_G(g_sub6, -(int)(y / -2.25f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -390,18 +407,18 @@ void CMapGrid::AppendSub_497e60(int square, double y)
 // FUNCTION: SH3 0x00497fa0
 void CMapGrid::AppendSub_497fa0(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     switch (square) {
-    case 0x36: v = g_sub0[-(int)(y / -1.5f)]; break;
-    case 0x37: v = g_sub1[-(int)(y / -1.5f)]; break;
-    case 0x38: v = g_sub2[-(int)(y / -1.5f)]; break;
-    case 0x39: v = g_sub3[-(int)(y / -1.5f)]; break;
-    case 0x3a: v = g_sub4[-(int)(y / -1.5f)]; break;
-    case 0x3b: v = g_sub5[-(int)(y / -1.5f)]; break;
-    case 0x3c: v = g_sub6[-(int)(y / -1.8f)]; break;
-    case 0x3d: v = g_sub7[-(int)(y / -1.8f)]; break;
-    case 0x3e: v = g_sub8[-(int)(y / -1.8f)]; break;
+    case 0x36: v = GD20_G(g_sub0, -(int)(y / -1.5f)); break;
+    case 0x37: v = GD20_G(g_sub1, -(int)(y / -1.5f)); break;
+    case 0x38: v = GD20_G(g_sub2, -(int)(y / -1.5f)); break;
+    case 0x39: v = GD20_G(g_sub3, -(int)(y / -1.5f)); break;
+    case 0x3a: v = GD20_G(g_sub4, -(int)(y / -1.5f)); break;
+    case 0x3b: v = GD20_G(g_sub5, -(int)(y / -1.5f)); break;
+    case 0x3c: v = GD20_G(g_sub6, -(int)(y / -1.8f)); break;
+    case 0x3d: v = GD20_G(g_sub7, -(int)(y / -1.8f)); break;
+    case 0x3e: v = GD20_G(g_sub8, -(int)(y / -1.8f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -410,20 +427,20 @@ void CMapGrid::AppendSub_497fa0(int square, double y)
 // FUNCTION: SH3 0x00498120
 void CMapGrid::AppendSub_498120(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     switch (square) {
-    case 0x36: v = g_sub0[-(int)(y / -1.5f)]; break;
-    case 0x37: v = g_sub1[-(int)(y / -1.5f)]; break;
-    case 0x38: v = g_sub2[-(int)(y / -1.5f)]; break;
-    case 0x39: v = g_sub3[-(int)(y / -1.5f)]; break;
-    case 0x3a: v = g_sub4[-(int)(y / -1.5f)]; break;
-    case 0x3b: v = g_sub5[-(int)(y / -1.5f)]; break;
-    case 0x3c: v = g_t528910[-(int)(y / -1.8f)]; break;
-    case 0x3d: v = g_t5288f4[-(int)(y / -1.8f)]; break;
-    case 0x3e: v = g_t5288d8[-(int)(y / -1.8f)]; break;
-    case 0x3f: v = g_t5288bc[-(int)(y / -1.8f)]; break;
-    case 0x40: v = g_t5288a0[-(int)(y / -1.8f)]; break;
+    case 0x36: v = GD20_G(g_sub0, -(int)(y / -1.5f)); break;
+    case 0x37: v = GD20_G(g_sub1, -(int)(y / -1.5f)); break;
+    case 0x38: v = GD20_G(g_sub2, -(int)(y / -1.5f)); break;
+    case 0x39: v = GD20_G(g_sub3, -(int)(y / -1.5f)); break;
+    case 0x3a: v = GD20_G(g_sub4, -(int)(y / -1.5f)); break;
+    case 0x3b: v = GD20_G(g_sub5, -(int)(y / -1.5f)); break;
+    case 0x3c: v = GD20_T(g_t528910, -(int)(y / -1.8f)); break;
+    case 0x3d: v = GD20_T(g_t5288f4, -(int)(y / -1.8f)); break;
+    case 0x3e: v = GD20_T(g_t5288d8, -(int)(y / -1.8f)); break;
+    case 0x3f: v = GD20_T(g_t5288bc, -(int)(y / -1.8f)); break;
+    case 0x40: v = GD20_T(g_t5288a0, -(int)(y / -1.8f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -432,7 +449,7 @@ void CMapGrid::AppendSub_498120(int square, double y)
 // FUNCTION: SH3 0x004982e0
 void CMapGrid::AppendSub_4982e0(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     int tC[8] = { 7, 0x29, 0x2a, 0x33, 0x34, 0x3d, 0x3e, 0x3f };
     int tF[8] = { 7, 0x2c, 0x2d, 0x36, 0x37, 0x40, 0x41, 0x42 };
@@ -441,17 +458,17 @@ void CMapGrid::AppendSub_4982e0(int square, double y)
     int tE[8] = { 7, 0x4a, 0x4b, 0x54, 0x55, 0x5e, 0x5f, 0x60 };
     int tB[8] = { 7, 0x4d, 0x4e, 0x57, 0x58, 0x61, 0x62, 0x63 };
     switch (square) {
-    case 0x36: v = (tB + 1)[-(int)(y / -1.5f)]; break;
-    case 0x37: v = (tE + 1)[-(int)(y / -1.5f)]; break;
-    case 0x38: v = (tA + 1)[-(int)(y / -1.5f)]; break;
-    case 0x39: v = (tD + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3a: v = (tF + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3b: v = (tC + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3c: v = g_t528910[-(int)(y / -1.8f)]; break;
-    case 0x3d: v = g_t5288f4[-(int)(y / -1.8f)]; break;
-    case 0x3e: v = g_t5288d8[-(int)(y / -1.8f)]; break;
-    case 0x3f: v = g_t5288bc[-(int)(y / -1.8f)]; break;
-    case 0x40: v = g_t5288a0[-(int)(y / -1.8f)]; break;
+    case 0x36: v = GD20_L(tB, -(int)(y / -1.5f)); break;
+    case 0x37: v = GD20_L(tE, -(int)(y / -1.5f)); break;
+    case 0x38: v = GD20_L(tA, -(int)(y / -1.5f)); break;
+    case 0x39: v = GD20_L(tD, -(int)(y / -1.5f)); break;
+    case 0x3a: v = GD20_L(tF, -(int)(y / -1.5f)); break;
+    case 0x3b: v = GD20_L(tC, -(int)(y / -1.5f)); break;
+    case 0x3c: v = GD20_T(g_t528910, -(int)(y / -1.8f)); break;
+    case 0x3d: v = GD20_T(g_t5288f4, -(int)(y / -1.8f)); break;
+    case 0x3e: v = GD20_T(g_t5288d8, -(int)(y / -1.8f)); break;
+    case 0x3f: v = GD20_T(g_t5288bc, -(int)(y / -1.8f)); break;
+    case 0x40: v = GD20_T(g_t5288a0, -(int)(y / -1.8f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -460,7 +477,7 @@ void CMapGrid::AppendSub_4982e0(int square, double y)
 // FUNCTION: SH3 0x00498670
 void CMapGrid::AppendSub_498670(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     int tB[8] = { 0x7, 0xb, 0xc, 0x15, 0x16, 0x17, 0x18, 0x19 };
     int tC[8] = { 0x7, 0xd, 0xe, 0x1a, 0x1b, 0x1c, 0x1d, 0x2 };
@@ -474,17 +491,17 @@ void CMapGrid::AppendSub_498670(int square, double y)
     int tH[9] = { 0x8, 0x4a, 0x4b, 0x4c, 0x54, 0x55, 0x56, 0x63, 0x9 };
     int tA[7] = { 0x6, 0x4d, 0x4e, 0x4f, 0x57, 0x58, 0x59 };
     switch (square) {
-    case 0x36: v = (tA + 1)[-(int)(y / -1.5f)]; break;
-    case 0x37: v = (tH + 1)[-(int)(y / -1.5f)]; break;
-    case 0x38: v = (tD + 1)[-(int)(y / -1.5f)]; break;
-    case 0x39: v = (tG + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3a: v = (tE + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3b: v = (tK + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3c: v = (tF + 1)[-(int)(y / -1.8f)]; break;
-    case 0x3d: v = (tJ + 1)[-(int)(y / -1.8f)]; break;
-    case 0x3e: v = (tI + 1)[-(int)(y / -1.8f)]; break;
-    case 0x3f: v = (tC + 1)[-(int)(y / -1.8f)]; break;
-    case 0x40: v = (tB + 1)[-(int)(y / -1.8f)]; break;
+    case 0x36: v = GD20_L(tA, -(int)(y / -1.5f)); break;
+    case 0x37: v = GD20_L(tH, -(int)(y / -1.5f)); break;
+    case 0x38: v = GD20_L(tD, -(int)(y / -1.5f)); break;
+    case 0x39: v = GD20_L(tG, -(int)(y / -1.5f)); break;
+    case 0x3a: v = GD20_L(tE, -(int)(y / -1.5f)); break;
+    case 0x3b: v = GD20_L(tK, -(int)(y / -1.5f)); break;
+    case 0x3c: v = GD20_L(tF, -(int)(y / -1.8f)); break;
+    case 0x3d: v = GD20_L(tJ, -(int)(y / -1.8f)); break;
+    case 0x3e: v = GD20_L(tI, -(int)(y / -1.8f)); break;
+    case 0x3f: v = GD20_L(tC, -(int)(y / -1.8f)); break;
+    case 0x40: v = GD20_L(tB, -(int)(y / -1.8f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -493,7 +510,7 @@ void CMapGrid::AppendSub_498670(int square, double y)
 // FUNCTION: SH3 0x00498c10
 void CMapGrid::AppendSub_498c10(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     int tF[14] = { 0xd, 0xb, 0xc, 0xd, 0xe, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1f, 0x20, 0x21, 0x22 };
     int tE[14] = { 0xd, 0xf, 0x10, 0x11, 0x12, 0x1a, 0x1b, 0x1c, 0x1d, 0x2, 0x23, 0x24, 0x25, 0x26 };
@@ -502,15 +519,15 @@ void CMapGrid::AppendSub_498c10(int square, double y)
     int tD[9] = { 0x8, 0x4d, 0x4e, 0x4f, 0x55, 0x56, 0x61, 0x62, 0x63 };
     int tA[6] = { 0x5, 0x7, 0x57, 0x58, 0x59, 0x8 };
     switch (square) {
-    case 0x38: v = (tA + 1)[-(int)(y / -1.5f)]; break;
-    case 0x39: v = (tD + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3a: v = (tB + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3b: v = (tC + 1)[-(int)(y / -1.5f)]; break;
-    case 0x3c: v = g_sub3[-(int)(y / -1.8f)]; break;
-    case 0x3d: v = g_sub4[-(int)(y / -1.8f)]; break;
-    case 0x3e: v = g_sub5[-(int)(y / -1.8f)]; break;
-    case 0x3f: v = (tE + 1)[-(int)(y / -1.8f)]; break;
-    case 0x40: v = (tF + 1)[-(int)(y / -1.8f)]; break;
+    case 0x38: v = GD20_L(tA, -(int)(y / -1.5f)); break;
+    case 0x39: v = GD20_L(tD, -(int)(y / -1.5f)); break;
+    case 0x3a: v = GD20_L(tB, -(int)(y / -1.5f)); break;
+    case 0x3b: v = GD20_L(tC, -(int)(y / -1.5f)); break;
+    case 0x3c: v = GD20_G(g_sub3, -(int)(y / -1.8f)); break;
+    case 0x3d: v = GD20_G(g_sub4, -(int)(y / -1.8f)); break;
+    case 0x3e: v = GD20_G(g_sub5, -(int)(y / -1.8f)); break;
+    case 0x3f: v = GD20_L(tE, -(int)(y / -1.8f)); break;
+    case 0x40: v = GD20_L(tF, -(int)(y / -1.8f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -520,21 +537,21 @@ void CMapGrid::AppendSub_498c10(int square, double y)
 //   (was 96%: declaring `v` before the tables makes cl copy `this` first and load 9 into ecx)
 void CMapGrid::AppendSub_498ff0(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     int t2[11] = { 0x9, 0xb, 0xc, 0xd, 0x15, 0x16, 0x17, 0x1f, 0x20, 0x21, 0x22 };
     int t1[10] = { 0x9, 0xe, 0xf, 0x10, 0x18, 0x19, 0x1a, 0x23, 0x24, 0x25 };
     int t0[9] = { 0x9, 0x11, 0x12, 0x13, 0x1b, 0x1c, 0x1d, 0x26, 0x27 };
     switch (square) {
-    case 0x2d: v = g_sub0[-(int)(y / -1.2f)]; break;
-    case 0x2e: v = g_sub1[-(int)(y / -1.2f)]; break;
-    case 0x2f: v = g_sub2[-(int)(y / -1.2f)]; break;
-    case 0x30: v = g_sub3[-(int)(y / -1.5f)]; break;
-    case 0x31: v = g_sub4[-(int)(y / -1.5f)]; break;
-    case 0x32: v = g_sub5[-(int)(y / -1.5f)]; break;
-    case 0x33: v = (t0 + 1)[-(int)(y / -1.5f)]; break;
-    case 0x34: v = (t1 + 1)[-(int)(y / -1.5f)]; break;
-    case 0x35: v = (t2 + 1)[-(int)(y / -1.5f)]; break;
+    case 0x2d: v = GD20_G(g_sub0, -(int)(y / -1.2f)); break;
+    case 0x2e: v = GD20_G(g_sub1, -(int)(y / -1.2f)); break;
+    case 0x2f: v = GD20_G(g_sub2, -(int)(y / -1.2f)); break;
+    case 0x30: v = GD20_G(g_sub3, -(int)(y / -1.5f)); break;
+    case 0x31: v = GD20_G(g_sub4, -(int)(y / -1.5f)); break;
+    case 0x32: v = GD20_G(g_sub5, -(int)(y / -1.5f)); break;
+    case 0x33: v = GD20_L(t0, -(int)(y / -1.5f)); break;
+    case 0x34: v = GD20_L(t1, -(int)(y / -1.5f)); break;
+    case 0x35: v = GD20_L(t2, -(int)(y / -1.5f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -543,7 +560,7 @@ void CMapGrid::AppendSub_498ff0(int square, double y)
 // FUNCTION: SH3 0x00499280 (worker BN: `char buf[5]': cl packs an 8-byte buf into a dead table's slot, not a 5-byte one)
 void CMapGrid::AppendSub_499280(int square, double y)
 {
-    char buf[5];
+    char buf[16];   // GD-20: room for any int (was 5)
     int tA[3] = { 0x2, 0xb, 0xc };
     int tB[4] = { 0x3, 0xd, 0xe, 0xf };
     int tD[5] = { 0x4, 0x10, 0x11, 0x12, 0x13 };
@@ -555,15 +572,15 @@ void CMapGrid::AppendSub_499280(int square, double y)
     int tC[4] = { 0x3, 0x39, 0x3a, 0x3b };
     int v = 0;
     switch (square) {
-    case 0x2d: v = (tC + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2e: v = (tF + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2f: v = (tI + 1)[-(int)(y / -1.2f)]; break;
-    case 0x30: v = (tG + 1)[-(int)(y / -1.5f)]; break;
-    case 0x31: v = (tH + 1)[-(int)(y / -1.5f)]; break;
-    case 0x32: v = (tE + 1)[-(int)(y / -1.5f)]; break;
-    case 0x33: v = (tD + 1)[-(int)(y / -1.5f)]; break;
-    case 0x34: v = (tB + 1)[-(int)(y / -1.5f)]; break;
-    case 0x35: v = (tA + 1)[-(int)(y / -1.5f)]; break;
+    case 0x2d: v = GD20_L(tC, -(int)(y / -1.2f)); break;
+    case 0x2e: v = GD20_L(tF, -(int)(y / -1.2f)); break;
+    case 0x2f: v = GD20_L(tI, -(int)(y / -1.2f)); break;
+    case 0x30: v = GD20_L(tG, -(int)(y / -1.5f)); break;
+    case 0x31: v = GD20_L(tH, -(int)(y / -1.5f)); break;
+    case 0x32: v = GD20_L(tE, -(int)(y / -1.5f)); break;
+    case 0x33: v = GD20_L(tD, -(int)(y / -1.5f)); break;
+    case 0x34: v = GD20_L(tB, -(int)(y / -1.5f)); break;
+    case 0x35: v = GD20_L(tA, -(int)(y / -1.5f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -572,7 +589,7 @@ void CMapGrid::AppendSub_499280(int square, double y)
 // FUNCTION: SH3 0x00499640
 void CMapGrid::AppendSub_499640(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     int tA[5] = { 0x4, 0x2, 0x1f, 0x20, 0x21 };
     int tD[10] = { 0x9, 0xb, 0xc, 0xd, 0x15, 0x16, 0x17, 0x22, 0x23, 0x24 };
@@ -584,15 +601,15 @@ void CMapGrid::AppendSub_499640(int square, double y)
     int tB[9] = { 0x8, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x5e, 0x5f, 0x60 };
     int tC[9] = { 0x8, 0x4c, 0x4d, 0x4e, 0x4f, 0x7, 0x61, 0x62, 0x63 };
     switch (square) {
-    case 0x30: v = (tC + 1)[-(int)(y / -1.5f)]; break;
-    case 0x31: v = (tB + 1)[-(int)(y / -1.5f)]; break;
-    case 0x32: v = (tG + 1)[-(int)(y / -1.5f)]; break;
-    case 0x33: v = (tE + 1)[-(int)(y / -1.5f)]; break;
-    case 0x34: v = (tF + 1)[-(int)(y / -1.5f)]; break;
-    case 0x35: v = (tH + 1)[-(int)(y / -1.5f)]; break;
-    case 0x36: v = (tI + 1)[-(int)(y / -1.5f)]; break;
-    case 0x37: v = (tD + 1)[-(int)(y / -1.5f)]; break;
-    case 0x38: v = (tA + 1)[-(int)(y / -1.5f)]; break;
+    case 0x30: v = GD20_L(tC, -(int)(y / -1.5f)); break;
+    case 0x31: v = GD20_L(tB, -(int)(y / -1.5f)); break;
+    case 0x32: v = GD20_L(tG, -(int)(y / -1.5f)); break;
+    case 0x33: v = GD20_L(tE, -(int)(y / -1.5f)); break;
+    case 0x34: v = GD20_L(tF, -(int)(y / -1.5f)); break;
+    case 0x35: v = GD20_L(tH, -(int)(y / -1.5f)); break;
+    case 0x36: v = GD20_L(tI, -(int)(y / -1.5f)); break;
+    case 0x37: v = GD20_L(tD, -(int)(y / -1.5f)); break;
+    case 0x38: v = GD20_L(tA, -(int)(y / -1.5f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -601,7 +618,7 @@ void CMapGrid::AppendSub_499640(int square, double y)
 // FUNCTION: SH3 0x00499b80
 void CMapGrid::AppendSub_499b80(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     int tI[9] = { 0x9, 0xc, 0xd, 0x15, 0x16, 0x17, 0x1f, 0x20, 0x21 };
     int tH[9] = { 0x9, 0xf, 0x10, 0x18, 0x19, 0x1a, 0x22, 0x23, 0x24 };
@@ -613,15 +630,15 @@ void CMapGrid::AppendSub_499b80(int square, double y)
     int tG[9] = { 0x9, 0x4b, 0x4c, 0x54, 0x55, 0x56, 0x5e, 0x5f, 0x60 };
     int tC[9] = { 0x9, 0x4e, 0x4f, 0x57, 0x58, 0x59, 0x61, 0x62, 0x63 };
     switch (square) {
-    case 0x24: v = (tC + 1)[-(int)(y / -1.2f)]; break;
-    case 0x25: v = (tG + 1)[-(int)(y / -1.2f)]; break;
-    case 0x26: v = (tE + 1)[-(int)(y / -1.2f)]; break;
-    case 0x27: v = (tA + 1)[-(int)(y / -1.2f)]; break;
-    case 0x28: v = (tB + 1)[-(int)(y / -1.2f)]; break;
-    case 0x29: v = (tD + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2a: v = (tF + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2b: v = (tH + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2c: v = (tI + 1)[-(int)(y / -1.2f)]; break;
+    case 0x24: v = GD20_L(tC, -(int)(y / -1.2f)); break;
+    case 0x25: v = GD20_L(tG, -(int)(y / -1.2f)); break;
+    case 0x26: v = GD20_L(tE, -(int)(y / -1.2f)); break;
+    case 0x27: v = GD20_L(tA, -(int)(y / -1.2f)); break;
+    case 0x28: v = GD20_L(tB, -(int)(y / -1.2f)); break;
+    case 0x29: v = GD20_L(tD, -(int)(y / -1.2f)); break;
+    case 0x2a: v = GD20_L(tF, -(int)(y / -1.2f)); break;
+    case 0x2b: v = GD20_L(tH, -(int)(y / -1.2f)); break;
+    case 0x2c: v = GD20_L(tI, -(int)(y / -1.2f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -630,18 +647,18 @@ void CMapGrid::AppendSub_499b80(int square, double y)
 // FUNCTION: SH3 0x0049a030
 void CMapGrid::AppendSub_49a030(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     switch (square) {
-    case 0x24: v = g_sub0[-(int)(y / -1.2f)]; break;
-    case 0x25: v = g_sub1[-(int)(y / -1.2f)]; break;
-    case 0x26: v = g_sub2[-(int)(y / -1.2f)]; break;
-    case 0x27: v = g_sub3[-(int)(y / -1.2f)]; break;
-    case 0x28: v = g_sub4[-(int)(y / -1.2f)]; break;
-    case 0x29: v = g_sub5[-(int)(y / -1.2f)]; break;
-    case 0x2a: v = g_sub6[-(int)(y / -1.2f)]; break;
-    case 0x2b: v = g_sub7[-(int)(y / -1.2f)]; break;
-    case 0x2c: v = g_sub8[-(int)(y / -1.2f)]; break;
+    case 0x24: v = GD20_G(g_sub0, -(int)(y / -1.2f)); break;
+    case 0x25: v = GD20_G(g_sub1, -(int)(y / -1.2f)); break;
+    case 0x26: v = GD20_G(g_sub2, -(int)(y / -1.2f)); break;
+    case 0x27: v = GD20_G(g_sub3, -(int)(y / -1.2f)); break;
+    case 0x28: v = GD20_G(g_sub4, -(int)(y / -1.2f)); break;
+    case 0x29: v = GD20_G(g_sub5, -(int)(y / -1.2f)); break;
+    case 0x2a: v = GD20_G(g_sub6, -(int)(y / -1.2f)); break;
+    case 0x2b: v = GD20_G(g_sub7, -(int)(y / -1.2f)); break;
+    case 0x2c: v = GD20_G(g_sub8, -(int)(y / -1.2f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -650,18 +667,18 @@ void CMapGrid::AppendSub_49a030(int square, double y)
 // FUNCTION: SH3 0x0049a1b0
 void CMapGrid::AppendSub_49a1b0(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     switch (square) {
-    case 0x27: v = g_sub0[-(int)(y / -1.2f)]; break;
-    case 0x28: v = g_sub1[-(int)(y / -1.2f)]; break;
-    case 0x29: v = g_sub2[-(int)(y / -1.2f)]; break;
-    case 0x2a: v = g_sub3[-(int)(y / -1.2f)]; break;
-    case 0x2b: v = g_sub4[-(int)(y / -1.2f)]; break;
-    case 0x2c: v = g_sub5[-(int)(y / -1.2f)]; break;
-    case 0x2d: v = g_sub6[-(int)(y / -1.2f)]; break;
-    case 0x2e: v = g_sub7[-(int)(y / -1.2f)]; break;
-    case 0x2f: v = g_sub8[-(int)(y / -1.2f)]; break;
+    case 0x27: v = GD20_G(g_sub0, -(int)(y / -1.2f)); break;
+    case 0x28: v = GD20_G(g_sub1, -(int)(y / -1.2f)); break;
+    case 0x29: v = GD20_G(g_sub2, -(int)(y / -1.2f)); break;
+    case 0x2a: v = GD20_G(g_sub3, -(int)(y / -1.2f)); break;
+    case 0x2b: v = GD20_G(g_sub4, -(int)(y / -1.2f)); break;
+    case 0x2c: v = GD20_G(g_sub5, -(int)(y / -1.2f)); break;
+    case 0x2d: v = GD20_G(g_sub6, -(int)(y / -1.2f)); break;
+    case 0x2e: v = GD20_G(g_sub7, -(int)(y / -1.2f)); break;
+    case 0x2f: v = GD20_G(g_sub8, -(int)(y / -1.2f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -670,18 +687,18 @@ void CMapGrid::AppendSub_49a1b0(int square, double y)
 // FUNCTION: SH3 0x0049a330
 void CMapGrid::AppendSub_49a330(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int v = 0;
     switch (square) {
-    case 0x1e: v = g_sub0[-(int)(y / -1.2f)]; break;
-    case 0x1f: v = g_sub1[-(int)(y / -1.2f)]; break;
-    case 0x20: v = g_sub2[-(int)(y / -1.2f)]; break;
-    case 0x21: v = g_sub3[-(int)(y / -1.2f)]; break;
-    case 0x22: v = g_sub4[-(int)(y / -1.2f)]; break;
-    case 0x23: v = g_sub5[-(int)(y / -1.2f)]; break;
-    case 0x24: v = g_sub6[-(int)(y / -1.2f)]; break;
-    case 0x25: v = g_sub7[-(int)(y / -1.2f)]; break;
-    case 0x26: v = g_sub8[-(int)(y / -1.2f)]; break;
+    case 0x1e: v = GD20_G(g_sub0, -(int)(y / -1.2f)); break;
+    case 0x1f: v = GD20_G(g_sub1, -(int)(y / -1.2f)); break;
+    case 0x20: v = GD20_G(g_sub2, -(int)(y / -1.2f)); break;
+    case 0x21: v = GD20_G(g_sub3, -(int)(y / -1.2f)); break;
+    case 0x22: v = GD20_G(g_sub4, -(int)(y / -1.2f)); break;
+    case 0x23: v = GD20_G(g_sub5, -(int)(y / -1.2f)); break;
+    case 0x24: v = GD20_G(g_sub6, -(int)(y / -1.2f)); break;
+    case 0x25: v = GD20_G(g_sub7, -(int)(y / -1.2f)); break;
+    case 0x26: v = GD20_G(g_sub8, -(int)(y / -1.2f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -690,7 +707,7 @@ void CMapGrid::AppendSub_49a330(int square, double y)
 // FUNCTION: SH3 0x0049a4b0 (worker BN: `char buf[5]', see 0x499280)
 void CMapGrid::AppendSub_49a4b0(int square, double y)
 {
-    char buf[5];
+    char buf[16];   // GD-20: room for any int (was 5)
     int v = 0;
     int tA[4] = { 0x3, 0x1f, 0x20, 0x21 };
     int tJ[10] = { 0x9, 0xb, 0xc, 0xd, 0x15, 0x16, 0x17, 0x22, 0x23, 0x24 };
@@ -703,16 +720,16 @@ void CMapGrid::AppendSub_49a4b0(int square, double y)
     int tH[10] = { 0x9, 0x4a, 0x4b, 0x4c, 0x54, 0x55, 0x56, 0x61, 0x62, 0x63 };
     int tB[7] = { 0x6, 0x4d, 0x4e, 0x4f, 0x57, 0x58, 0x59 };
     switch (square) {
-    case 0x24: v = (tB + 1)[-(int)(y / -1.2f)]; break;
-    case 0x25: v = (tH + 1)[-(int)(y / -1.2f)]; break;
-    case 0x26: v = (tF + 1)[-(int)(y / -1.2f)]; break;
-    case 0x27: v = (tC + 1)[-(int)(y / -1.2f)]; break;
-    case 0x28: v = (tD + 1)[-(int)(y / -1.2f)]; break;
-    case 0x29: v = (tE + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2a: v = (tG + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2b: v = (tI + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2c: v = (tJ + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2d: v = (tA + 1)[-(int)(y / -1.2f)]; break;
+    case 0x24: v = GD20_L(tB, -(int)(y / -1.2f)); break;
+    case 0x25: v = GD20_L(tH, -(int)(y / -1.2f)); break;
+    case 0x26: v = GD20_L(tF, -(int)(y / -1.2f)); break;
+    case 0x27: v = GD20_L(tC, -(int)(y / -1.2f)); break;
+    case 0x28: v = GD20_L(tD, -(int)(y / -1.2f)); break;
+    case 0x29: v = GD20_L(tE, -(int)(y / -1.2f)); break;
+    case 0x2a: v = GD20_L(tG, -(int)(y / -1.2f)); break;
+    case 0x2b: v = GD20_L(tI, -(int)(y / -1.2f)); break;
+    case 0x2c: v = GD20_L(tJ, -(int)(y / -1.2f)); break;
+    case 0x2d: v = GD20_L(tA, -(int)(y / -1.2f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -721,7 +738,7 @@ void CMapGrid::AppendSub_49a4b0(int square, double y)
 // FUNCTION: SH3 0x0049aa00 (worker BN: `char buf[5]', see 0x499280)
 void CMapGrid::AppendSub_49aa00(int square, double y)
 {
-    char buf[5];
+    char buf[16];   // GD-20: room for any int (was 5)
     int v = 0;
     int tB[7] = { 0x6, 0x15, 0x16, 0x17, 0x1f, 0x20, 0x21 };
     int tJ[10] = { 0x9, 0xb, 0xc, 0xd, 0x18, 0x19, 0x1a, 0x22, 0x23, 0x24 };
@@ -734,16 +751,16 @@ void CMapGrid::AppendSub_49aa00(int square, double y)
     int tH[10] = { 0x9, 0x4a, 0x4b, 0x4c, 0x57, 0x58, 0x59, 0x61, 0x62, 0x63 };
     int tA[4] = { 0x3, 0x4d, 0x4e, 0x4f };
     switch (square) {
-    case 0x26: v = (tA + 1)[-(int)(y / -1.2f)]; break;
-    case 0x27: v = (tH + 1)[-(int)(y / -1.2f)]; break;
-    case 0x28: v = (tF + 1)[-(int)(y / -1.2f)]; break;
-    case 0x29: v = (tC + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2a: v = (tD + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2b: v = (tE + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2c: v = (tG + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2d: v = (tI + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2e: v = (tJ + 1)[-(int)(y / -1.2f)]; break;
-    case 0x2f: v = (tB + 1)[-(int)(y / -1.2f)]; break;
+    case 0x26: v = GD20_L(tA, -(int)(y / -1.2f)); break;
+    case 0x27: v = GD20_L(tH, -(int)(y / -1.2f)); break;
+    case 0x28: v = GD20_L(tF, -(int)(y / -1.2f)); break;
+    case 0x29: v = GD20_L(tC, -(int)(y / -1.2f)); break;
+    case 0x2a: v = GD20_L(tD, -(int)(y / -1.2f)); break;
+    case 0x2b: v = GD20_L(tE, -(int)(y / -1.2f)); break;
+    case 0x2c: v = GD20_L(tG, -(int)(y / -1.2f)); break;
+    case 0x2d: v = GD20_L(tI, -(int)(y / -1.2f)); break;
+    case 0x2e: v = GD20_L(tJ, -(int)(y / -1.2f)); break;
+    case 0x2f: v = GD20_L(tB, -(int)(y / -1.2f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));
@@ -752,19 +769,19 @@ void CMapGrid::AppendSub_49aa00(int square, double y)
 // FUNCTION: SH3 0x0049af50
 void CMapGrid::AppendSub_49af50(int square, double y)
 {
-    char buf[8];
+    char buf[16];   // GD-20: room for any int (was 8)
     int t[7] = { 6, 0x15, 0x16, 0x17, 0x1f, 0x20, 0x21 };
     int v = 0;
     switch (square) {
-    case 0x1e: v = g_sub0[-(int)(y / -1.2f)]; break;
-    case 0x1f: v = g_sub1[-(int)(y / -1.2f)]; break;
-    case 0x20: v = g_sub2[-(int)(y / -1.2f)]; break;
-    case 0x21: v = g_sub3[-(int)(y / -1.2f)]; break;
-    case 0x22: v = g_sub4[-(int)(y / -1.2f)]; break;
-    case 0x23: v = g_sub5[-(int)(y / -1.2f)]; break;
-    case 0x24: v = g_sub6[-(int)(y / -1.2f)]; break;
-    case 0x25: v = g_sub7[-(int)(y / -1.2f)]; break;
-    case 0x26: v = (t + 1)[-(int)(y / -1.2f)]; break;
+    case 0x1e: v = GD20_G(g_sub0, -(int)(y / -1.2f)); break;
+    case 0x1f: v = GD20_G(g_sub1, -(int)(y / -1.2f)); break;
+    case 0x20: v = GD20_G(g_sub2, -(int)(y / -1.2f)); break;
+    case 0x21: v = GD20_G(g_sub3, -(int)(y / -1.2f)); break;
+    case 0x22: v = GD20_G(g_sub4, -(int)(y / -1.2f)); break;
+    case 0x23: v = GD20_G(g_sub5, -(int)(y / -1.2f)); break;
+    case 0x24: v = GD20_G(g_sub6, -(int)(y / -1.2f)); break;
+    case 0x25: v = GD20_G(g_sub7, -(int)(y / -1.2f)); break;
+    case 0x26: v = GD20_L(t, -(int)(y / -1.2f)); break;
     }
     if (v >= 0)
         strcat(m_name, _itoa(v, buf, 10));

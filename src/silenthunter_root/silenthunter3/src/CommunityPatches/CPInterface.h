@@ -62,7 +62,9 @@ struct CPPluginOptions {
     unsigned char fixSpeechVoicePrefix;     // [Stiebler] FixSpeechVoicePrefix (KRN-61, SH3Sound: the smoke / Fido
                                             //   substitution also for voice folders 10..100; added 2026-11-27 in
                                             //   the first pad byte, so the size stays 0x40)
-    unsigned char _padFix[1];
+    unsigned char fixFoggyStormsMonthWrap;  // [Stiebler] FixFoggyStormsMonthWrap (COL-29, EnvSim: Stiebler's 72-hour
+                                            //   rain-fog window in real game hours; added 2026-11-27 in the last pad
+                                            //   byte, so the size stays 0x40)
 };
 #pragma pack(pop)
 

@@ -25,6 +25,9 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #endif
 #include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #include "../Stability/StabFile.h"         // StabCleanSaveLeftovers
+STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208 (agent B3)
+STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209 (agent B3)
+STAB_SWITCH(FixMessageQueueOverflow, 0)    // SIM-207 (agent B3; new switch, default to decide)
 #line 18
 extern const float g_gi52dea4 = -1000.0f;   // FITTED (fableL19): the object's plain .rdata is one -1000.0f at 0x52dea4 that no code reads, in front of CMsgRecord's vftable 0x52dea8 (as ContactSettings.obj's 0x52a758 and four more objects': MisContacts.h's kContactUnknown, a named header constant whose uses fold); external linkage keeps it emitted
 // sh3.exe globals of other TUs used below
@@ -241,6 +244,7 @@ void CMsgList::RemoveAll()
 inline CMsgList::~CMsgList()
 {
     RemoveAll();
+    STAB_DO(while (m_head) delete m_head)   // SIM-207 (category A part): the nodes Insert's double decrement hid from m_count (~sAutoList unlinks)
 }
 
 // Message idx of the list, or 0; drops it when it has timed out.
@@ -271,11 +275,22 @@ void CMsgList::Save(const char *file, int cat)
     bool any = false;
     char sec[28];
     char key[28];
+    // SIM-208 (B, FixSavedCrewReports): the original asks for message 0 in every pass (the first report is written
+    // once per queued report and the others are lost) and numbers the sections by the pass (a timed-out head
+    // leaves Msg0 out, and Load stops at the first gap).  The fix walks the list, steps on only past a kept
+    // message (GetActive drops a timed-out one at idx and the next moves up) and numbers the sections 0, 1, 2...
+    // The file's form is unchanged.
+    bool fix = STAB_FIX(FixSavedCrewReports);
+    int out = 0;
     for (int i = 0; i < g_pGame->m_sim->m_pGameInfo->m_msgLists[cat].m_count; i++) {
-        CMsgRecord *rec = g_pGame->m_sim->m_pGameInfo->m_msgLists[cat].GetActive(g_pGame->m_sim, 0);
+        CMsgList &list = g_pGame->m_sim->m_pGameInfo->m_msgLists[cat];
+        int before = list.m_count;
+        CMsgRecord *rec = list.GetActive(g_pGame->m_sim, fix ? i : 0);
+        if (fix && !rec && list.m_count < before)
+            i--;   // dropped: the next message is at i now
         if (rec) {
             any = true;
-            sprintf(sec, "Msg%d", i);
+            sprintf(sec, "Msg%d", fix ? out++ : i);
             ini.SetPrivateProfileInt(sec, "MsgId", rec->m_id, 0);
             ini.SetPrivateProfileFloat(sec, "Priority", rec->m_priority, 0);
             ini.SetPrivateProfileFloat(sec, "Timeout", rec->m_timeout, 0);
@@ -1390,7 +1405,9 @@ bool CGameInfo::CheckShipsInRange(CGameSimView *sim, int flood, int *compartment
                     *type = 1;
                 if (c->m_type >= 300 && c->m_type <= 306)
                     *type = 2;
-                if (!flood && ((dmgA && (c->m_flags & 1)) || (dmgB && dist < 1000.0f)))
+                // SIM-209 (B, FixDangerStateTest): test the damage sums, not the (always set) pointers
+                if (STAB_FIX(FixDangerStateTest) ? !flood && ((*dmgA && (c->m_flags & 1)) || (*dmgB && dist < 1000.0f))
+                                                 : !flood && ((dmgA && (c->m_flags & 1)) || (dmgB && dist < 1000.0f)))
                     return true;
                 if (compartments[1] + compartments[0] && dist < 4500.0f)
                     return true;
@@ -1421,13 +1438,14 @@ bool CGameInfo::CheckContactDistance(CGameSimView *sim, int flood, int *compartm
 {
     SSourceTarget *target;
     if (g_pSourceContact && g_pSourceContact->m_view && (target = g_pSourceContact->m_view->m_target) != 0) {
-        if (!compartments[0] && !compartments[1] && !dmgA && dmgB)
+        bool fix = STAB_FIX(FixDangerStateTest);   // SIM-209 (B, FixDangerStateTest): the values, not the pointers
+        if (!compartments[0] && !compartments[1] && (fix ? !*dmgA && *dmgB : !dmgA && dmgB))
             return false;
         float dist = FastDistance(sim->m_pPlayer->m_pos, target->m_obj->world.t) * 10.0f;
         if (!flood) {
-            if (dmgA)
+            if (fix ? *dmgA != 0 : dmgA != 0)
                 return true;
-            if (dmgB && dist < 1000.0f)
+            if ((fix ? *dmgB != 0 : dmgB != 0) && dist < 1000.0f)
                 return true;
         }
         if (compartments[1] + compartments[0] && dist < 4500.0f)
@@ -2155,6 +2173,10 @@ void CMsgList::Insert(CMsgRecord *rec, long date, long time)
     rec->Link(pp);
     if (++m_count > 20) {
         RemoveAt(m_count - 1);
+        // SIM-207 (B, FixMessageQueueOverflow): RemoveAt already counted the removal; the original's second
+        // decrement leaves a node past m_count that is never shown or timed out, but swallows later messages of
+        // the same id (the scan above walks it) and survives RemoveAll.  The fix keeps m_count = the node count.
+        if (!STAB_FIX(FixMessageQueueOverflow))
         m_count--;   // (RemoveAt already counted the removal: the count drops by two, as in sh3.exe)
     }
 }

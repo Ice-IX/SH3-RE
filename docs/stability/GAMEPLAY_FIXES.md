@@ -1,8 +1,15 @@
 # Gameplay-changing fixes: what each bug does today and what its fix changes
 
-Status: review of 2026-11-26, read-only (no source changed). Source of the list: the category B entries of [BUG_AUDIT.md](BUG_AUDIT.md) (bugs whose fix a player could notice). Every entry was re-checked in the source and, where it decides the outcome, against the stock Steam 1.4b data. No GWX data was available, so GWX statements are inferred from the code. Nothing was tested in game; entries marked "unsettled" need an in-game check.
+Status: review of 2026-11-26 (read-only); implemented 2026-11-27 (see below). Source of the list: the category B entries of [BUG_AUDIT.md](BUG_AUDIT.md) (bugs whose fix a player could notice). Every entry was re-checked in the source and, where it decides the outcome, against the stock Steam 1.4b data. No GWX data was available, so GWX statements are inferred from the code. Nothing was tested in game; entries marked "unsettled" need an in-game check.
 
 This is the basis for the user documentation of the `communitypatches.ini` switches. Switch names and defaults are suggestions: default 1 where the fix is uncontroversial, default 0 where it changes balance or long-accepted behaviour, or the intent is unclear.
+
+**Implemented 2026-11-27** (category B round, agents B1-B6): every switch of the summary table is in the code
+(`STAB_SWITCH(Name, default)`, Stability/Stability.h) and in `dist/communitypatches.ini`. The **Default column is the
+user's decision** and is what the code and the ini use; where an entry's own "Suggested switch" line gives a
+different default, the table wins. Notes from the implementation are in
+[Implementation notes](#implementation-notes-2026-11-27) below. Nothing was tested in the game yet
+([PLAYTEST.md](PLAYTEST.md) section 4).
 
 | Result | Count |
 |---|---|
@@ -62,7 +69,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SIM-07](#sim-07) | Escorts ignore an already burning star shell when deciding to fire another | confirmed | `[Stability] FixStarShellFlareCheck` | 0 |
 | [SIM-08](#sim-08) | The ASW "one escort waits and listens while the others attack" tactic never happens | confirmed | `[Stability] FixAswWaitAndListen` | 0 |
 | [SIM-14](#sim-14) | Icebergs (single-point floating objects) bob unrealistically | milder than the entry | `[Stability] FixSinglePointBuoyancy` | 1 |
-| [SIM-15](#sim-15) | Searchlights/flares: light strength vs distance looks odd (spot cone is fine) | milder than the entry | `[Stability] FixLightFalloff` | 0 |
+| [SIM-15](#sim-15) | Searchlights/flares: light strength vs distance looks odd (spot cone is fine) | milder than the entry | not applied: intended falloff undefined | - |
 | [SIM-101](#sim-101) | Multiplayer: other players see the shells of multi-barrel guns fly the wrong way | confirmed | `[Stability] FixNetMultiBarrelShots` | 1 |
 | [SIM-112](#sim-112) | Magnetic torpedoes trigger depending on their compass course | confirmed | `[Stability] FixMagneticPistolAxis` | 1 |
 | [SIM-113](#sim-113) | A dud torpedo scraping along a hull spawns its dud effect over and over | milder than the entry | `[Stability] FixDudEffectRepeat` | 1 |
@@ -79,7 +86,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [MIS-61](#mis-61) | Gun crews on "fire at will" (and the sonar man on "follow nearest") pick friendly and neutral targets | confirmed | `[Stability] FixGunCrewFriendlyTargets` | 1 |
 | [MIS-62](#mis-62) | Space-key gun targeting sends aircraft to the deck gun, never to the flak | confirmed | `[Stability] FixGunLockKeepsType` | 1 |
 | [MIS-63](#mis-63) | External camera "next/previous unit" also stops on units you only know from radio reports | confirmed | `[Stability] FixCameraCycleSensorOnly` | 0 |
-| [MIS-70](#mis-70) | Contact ages after loading a save | unsettled | `[Stability] FixContactAgesOnLoad` | 1 |
+| [MIS-70](#mis-70) | Contact ages after loading a save | unsettled | not applied: needs an in-game repro | - |
 | [MIS-72](#mis-72) | TDC gyro reading can show garbage while an empty or reloading tube is selected | confirmed | `[Stability] FixTdcEmptyTubeSpeed` | 1 |
 | [MIS-73](#mis-73) | The "shallow water ahead" time-compression stop looks in the wrong place on many courses | confirmed | `[Stability] FixShallowWaterLookAhead` | 1 |
 | [COL-13](#col-13) | Crew and interior never react to collisions or groundings | confirmed | `[Stability] FixCollisionCrewReaction` | 0 |
@@ -108,17 +115,71 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [GE-17](#ge-17) | Museum / object-view orbit camera may centre on the wrong point | milder than the entry | `[Stability] FixOrbitCameraCentre` | 1 |
 | [GE-18](#ge-18) | Collision box ignores the rotation of rotated sub-parts | milder than the entry | `[Stability] FixCollisionBoxRotation` | 1 |
 | [KRN-70](#krn-70) | Alt-tab back into full screen quits the game | confirmed | `[Stability] FixAltTabQuit` | 0 |
-| [COL-75](#col-75) | Second flag model frozen (shared flag geometry) | confirmed (rare) | to decide | ? |
-| [COL-77](#col-77) | Water splash clones / early self-deletion with Depth set | confirmed | to decide | ? |
-| [COL-78](#col-78) | Water reflection loses clipping with ClipPlane | confirmed | to decide | ? |
-| [COL-96](#col-96) | ExtAnim name handling and links | confirmed | to decide | ? |
-| [SIM-207](#sim-207) | Message list nodes leak and survive a reload | should be B | to decide | ? |
-| [SH3A-31](#sh3a-31) | Media keys land in the mouse-look slots | should be B | to decide | ? |
-| [SH3A-47](#sh3a-47) | Barracks pool list views run past their arrays | should be B | to decide | ? |
-| [K-Controllers](#k-controllers) | Animation controllers: missing interpolation cases, NaN | should be B | to decide | ? |
+| [COL-75](#col-75) | Second flag model frozen (shared flag geometry) | confirmed (rare) | `[Stability] FixAllFlagModels` | 0 |
+| [COL-77](#col-77) | Water splash clones / early self-deletion with Depth set | confirmed | `[Stability] FixWaterCrossingDepth` | 0 |
+| [COL-78](#col-78) | Water reflection loses clipping with ClipPlane | confirmed | `[Stability] FixReflectionClipRestore` | 0 |
+| [COL-96](#col-96) | ExtAnim name handling and links | confirmed | `[Stability] FixExtAnimEmptyRange` | 0 |
+| [SIM-207](#sim-207) | Message list nodes leak and survive a reload | should be B | `[Stability] FixMessageQueueOverflow` | 0 |
+| [SH3A-31](#sh3a-31) | Media keys land in the mouse-look slots | should be B | `[Stability] FixMediaKeyMouseLook` | 0 |
+| [SH3A-47](#sh3a-47) | Barracks pool list views run past their arrays | should be B | `[Stability] FixPoolListBounds` | 0 |
+| [K-Controllers](#k-controllers) | Animation controllers: missing interpolation cases, NaN | should be B | `[Stability] FixKernelControllers` | 0 |
 | [COL-95](#col-95) | All searchlights light the water with the first one's falloff | confirmed (GWX) | `[Stability] FixSearchlightFalloff` | 1 |
 | [COL-86](#col-86) | Lookouts ignore a contact exactly dead ahead | confirmed | `[Stability] FixLookoutDeadAhead` | 1 |
 | [KRN-30](#krn-30) | State-machine "is variable between" test | confirmed (mods only) | `[Stability] FixStateMachineVarBetween` | 1 |
+
+
+## Implementation notes (2026-11-27)
+
+Not applied: **SIM-15** (the intended light falloff is undefined; no switch) and **MIS-70** (the case is not
+reproduced; a save-compatible rebase from the own-boat contact's sample time is possible but its load order was not
+checked). Their rows above say "not applied".
+
+**New switches for the entries marked `?`** (default 0 in code and ini until decided; the agents' recommendation):
+
+| ID | Switch | Recommended | Why |
+|---|---|---|---|
+| SH3A-31 | FixMediaKeyMouseLook | 1 | the 0xB0/0xB1 slots are synthetic mouse-look deltas, no real key binding is lost |
+| SH3A-47 | FixPoolListBounds | 1 | display only: grade badges no longer moved or hidden when scrolling a long officer pool |
+| SIM-207 | FixMessageQueueOverflow | 1 | restores intended behaviour: messages no longer swallowed after the queue overflowed |
+| COL-75 | FixAllFlagModels | 1 | only animates flags that are frozen today, by the same mechanism as the first model |
+| COL-77 | FixWaterCrossingDepth | 1 | only matters with Depth != 0: no false splashes, no early self-deletion |
+| COL-78 | FixReflectionClipRestore | 1 | restores the ClipPlane clipping such objects are meant to have |
+| COL-96 | FixExtAnimEmptyRange | 1 | today the result is NaN; matches ExtAnimCtl's own rule (mods only) |
+| K-Controllers | FixKernelControllers | 1 | step-keyed tracks step (none in stock 1.4b) and the swap rectangle height; part 3 not done |
+
+Category A parts fixed without a switch (under `Enabled`): SH3A-47 (pool record reads past the pool), SIM-207
+(~CMsgList frees its nodes), MIS-63 (NULL contact), COL-96 (dead ExtAnimLink controllers), K-Controllers (NaN to
+short), GD-20 (text buffers); see [FIX_STATUS.md](FIX_STATUS.md).
+
+Where the implementation differs from the entry:
+
+- **KRN-70:** the entry's premise is wrong. `RequestQuit` (SH3/Game.cpp:650) does not quit: it forces one scene
+  refresh after a successful device reset (terrain draw lists, interior screens). The switch does what the entry
+  wanted instead: a failed reset is retried every 100 ms (the game waits); after 10 s of failures or any other device
+  error the game closes normally with a message box. A better name would be FixDeviceResetRetry (user decision).
+- **SH3A-10:** a career already past the war's end gets the "The war ended!" box. A mod whose flotilla periods end
+  before May 1945 can still reach the original silent exit.
+- **SH3A-20:** with no ammo table the current equipment values are kept (on a new career: what is in memory).
+- **SH3A-48:** officer portraits use frame = face, as the pool candidates do (no 84-frame redesign).
+- **SH3A-54:** the medal bonus is recomputed from the medals held (nothing new saved); a wounded man is fit at `>=`
+  his full value.
+- **SH3B-03:** the replay's `.dte` is written next to it in the Replays folder (a new file, no format change).
+- **SH3B-32:** the snorkel item is also found by its name (string 0x4ee); the "third item" guess is the fallback.
+- **GA-02:** a read past m_2c4[12] in the HomeHitTubeAft(0x11, ...) call is left (category A material, open).
+- **GB-12:** a host with no mission picked yet also shows "Generated".
+- **GD-13:** the crew-hover glitch on a station switch is not fixed (needs UnitPicker / CameraManager work).
+- **COL-13:** also reacts to groundings of the own boat, with a 3 s cooldown and an energy threshold (the dust
+  threshold, untested).
+- **COL-29:** only the month-wrap part; the separate rain-fog start time is not done.
+- **COL-86:** a separate "target set" marker: only a true dead-ahead contact changes.
+- **COL-95:** one spot material and ramp texture per distinct B x Range / A, reference-counted.
+- **SIM-08:** the waiting ship's 600 is a station range of about 600 m, not 600 s.
+- **MIS-31:** the suspected use-after-free does not exist (`TVector::erase` frees nothing).
+- **MP-26:** also applied to the aspect (elevation) arcs.
+
+Multiplayer: nothing new goes over the wire. MIS-17 / MIS-38 run on the host only (the clients get the map). The
+AI, torpedo and dud fixes run on the unit's owner. Peers compute **MIS-18, MIS-28 and GC-06** themselves: all players
+of a session should use the same values (the ini says so).
 
 ## Careers, crew and the barracks
 

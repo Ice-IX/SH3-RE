@@ -1,8 +1,8 @@
 # Stage 2 fix status (category A)
 
-One row per entry of [STABILITY_FIXES.md](STABILITY_FIXES.md) (and the GW-* save bugs of GROUNDWORK.md section 4) that the fix rounds touched. "fixed" may be partial: the note says which part. Source: the round reports of 2026-11-27 (seven module agents P1-P7 and the cross-module pass PX; round 2 after the rules were relaxed: R1-R4) plus the lead's own batches and decisions. Every fix is gated by `[Stability] Enabled` and compiled only into non-vanilla builds.
+One row per entry of [STABILITY_FIXES.md](STABILITY_FIXES.md) (and the GW-* save bugs of GROUNDWORK.md section 4) that the fix rounds touched. "fixed" may be partial: the note says which part. Source: the round reports of 2026-11-27 (seven module agents P1-P7 and the cross-module pass PX; round 2 after the rules were relaxed: R1-R4) plus the lead's own batches and decisions. Every fix is gated by `[Stability] Enabled`. The category B round (agents B1-B6, the same day) fixed the category A parts of some category B entries without a switch: rows marked "(A part)"; the B fixes themselves are in GAMEPLAY_FIXES.md.
 
-moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, kept as is: 1, not a bug: 1, needs a save-format change: 1, not fixed: 1
+moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 433, kept as is: 1, not a bug: 1, needs a save-format change: 1, not fixed: 1
 
 | ID | Status | By | Note |
 |---|---|---|---|
@@ -69,7 +69,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, 
 | COL-92 | fixed | P7 | SH3Controllers/ShellCounter.cpp:57 a shell that did not increment the counter clears m_nUnitId (an existing member read only by the destructor's decrement test), so it is not decremented; no new member |
 | COL-94 | fixed | P7 | BezierWaypoint/BezierWaypoint.cpp:147,177 SetLink/ClearLink clear m_pNext and m_bComputed (the next UpdateBezier resolves the new link). The sAutoPointer option is not done (member change) |
 | COL-95 | moved to category B | R1 | GWX's searchlights use many different parameter sets (Search_Lights2.dat / Search_Lights.dat / NSHs.dat / ALAS_USNKShip.dat: Range 100..500, A 4 or 5, B 1 or 1.2; e.g. 200/5/1, 280/5/1, 200/4/1.2, 500/4/1.2), so one ramp |
-| COL-96 | fixed | P7 | (A part, NULL tests) anim/ExtAnim.cpp:268,313 copy ctor copies a NULL AnimList entry as NULL; the sweep skips NULL names. Not done: the dangling ExtAnimLink pointers (needs sAutoPointer members or an unregistering ~ExtAn |
+| COL-96 | fixed | P7, B5 | (A part) anim/ExtAnim.cpp:268,313 NULL AnimList entries / names (P7); the ExtAnimLink links now hold an sAutoPointer to their controller and skip dead ones (B5). The empty-range part is category B (FixExtAnimEmptyRange) |
 | COL-97 | fixed | P7 | anim/Anim.cpp:33,83 Load: a block < 5 bytes or without a terminated name gets an empty name (inline scan, no memchr import); Play's record walk ends at a record whose name runs past the block |
 | COL-98 | fixed | P7 | Particles/FastParticleGenerator.cpp:852 c[44][4] zeroed before it is filled |
 | COL-99 | fixed | P7 | SH3Controllers/Dial.cpp:55,112,132 Setup returns false (dial inactive) for a Type outside 0..63 (the table is CGuiDials::m_values[64], Menu/Gui/GuiDials.h:15); GetValue/SetAngle use t = 0 (the minimum) for an empty range |
@@ -129,6 +129,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, 
 | GD-17 | fixed | P6 | Menu/NavMap.cpp:1046 DrawGrid returns for range < 1 (or NaN); :1488 PixPerUnit <= 0 -> 1; :1513 a zoom level whose atol is < 1 -> 1 (instead of skipping the entry: keeps the level count / InitialZoom indexes) |
 | GD-18 | fixed | P6 | Menu/NavMap.cpp:2023 n clamped to 6 once, before the fan and the later reads |
 | GD-19 | fixed | P6 | Menu/NavMap.cpp:955 (DrawSymbol: no highlight without material 5), :1001 (DrawMarker), :1020 (DrawScale), :1662 (AddMask), :1676 (DrawRuler): material and texture tested, the element skipped |
+| GD-20 | fixed | B3 | (A part) Menu/MapGrid.cpp: the grid-number text buffers of every AppendSub_* are 16 bytes (were 5 or 8; unconditional); the table reads are clamped under the category B switch FixGridSquareNumbers |
 | GD-21 | fixed | P6 | (partial) movietex/movietex.cpp:208 the Bink frame buffer is allocated W*H*8 (the texture is at most W x 2H), so the full-texture upload no longer reads past it. NOT done: the row-pitch mismatch (skewed rows, no fault) a |
 | GD-24 | fixed | R2 | camera/CameraBehavior/Springs.cpp:150,174 / Springs.h:46: CRotSpring has a new sAutoPointer m_TargetRef. It is assigned with every 0xCE48E007, and an Assign of 0 unlinks it. RestrictedRotation's m_Target uses the same pa |
 | GD-25 | fixed | P5 | camera/CameraBehavior/Springs.cpp:158 RotSpring skips the frame when the target direction is zero/NaN (no NaN into the spring) |
@@ -149,6 +150,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, 
 | GE-27 | fixed | P5 | Kernel/Math.cpp:316 COLORBYTE: NaN -> 0 |
 | GE-28 | fixed | P5 | Kernel/Math.cpp:592 (MatrixToQuat sqrt argument >= 0), :428 (PointProjectionOnLine returns 0 for a == b). NOT done: FastNormalize's else branch (writing a default would replace the "previous direction" callers get today; |
 | K-ComputeNormals | fixed | P5 | Kernel/Object.cpp:176,185 the vertex-normal sum and normalise passes need `normals` |
+| K-Controllers | fixed | B6 | (A part) Kernel/Kernel.cpp:50 FaInvScale: no NaN-to-short conversion (undefined behaviour), nothing visible changes; parts 1 and 4 are category B (FixKernelControllers), part 3 (two-sub-controller Transform3D path) not done |
 | K-SetRenderTarget | fixed | P5 | Kernel/OTLENG_dx.CPP:2290,2295 return for t / t->data NULL; the kind-6 branch needs d->tex |
 | K-TMAP | fixed | P5 | Kernel/Load.cpp:763,765 set index k >= 0 && k < 4 (else skipped as today); a set past the chunk ends the extra blocks |
 | K-gliReadTGA | fixed | P5 | Kernel/TEXMGR_dx.CPP:211 palette index clamped to cmapEntries - 1. PARTIAL: the header / RLE bounds against the buffer size need gliReadTGA(char *) to take a size (declaration change in Kernel.h / tga.h, not allowed); ov |
@@ -230,6 +232,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, 
 | MIS-58 | fixed | P2 | Mission/MisContacts.cpp:532 Action: g_pHighlighted cleared when its contact is deleted (done at the delete in Action, not in Selection_OnContactRemoved: MisSelection.cpp is a TU with $L labels, see note; ForgetUnit/Remov |
 | MIS-59 | fixed | P2 | Mission/MisContacts.cpp:534 Action: m_pClosest[0..4] entries equal to the expiring contact cleared before delete |
 | MIS-60 | fixed | P2 | Mission/MisContacts.cpp:534 Action: the sonar-tracking slot (g_pSubWeapon->m_pGuns +0x1c) cleared when it is the expiring contact |
+| MIS-63 | fixed | B3 | (A part) Mission/MisTargeting.cpp:478 CycleTarget: STAB_RETV(!c, 0) for a NULL contact in the camera cycle (no own contact, or 100 NULL GetContact results); the rest is category B (FixCameraCycleSensorOnly) |
 | MIS-64 | fixed | P2 | Mission/MisTargeting.cpp:441,852 CSubTargeting::Init/Update: a unit object without sub-object list or selection holder is skipped |
 | MIS-65 | fixed | P2 | Mission/CrewAI.cpp:143,2301,2440 (crew users) CSpeedTask::OnMessage/Execute and SelectAttackTarget test g_pSubWeapon->m_pCtl (gun helper) / m_pTDC |
 | MIS-66 | fixed | P2 | Mission/CrewAI.cpp:1302,1313,1703,2440 SelectNearestEnemy / SelectNearestEnemyForGuns / SelectTargetInSights / SelectAttackTarget return when the game view is 0 |
@@ -315,6 +318,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, 
 | SH3A-40 | fixed | P1 | PageBarracks.cpp:5520 a ticked member leaves the list once m_a0 < 0 (was <= -1: fractional values looped forever; identical for integer hit points) |
 | SH3A-45 | fixed | P1 | PageBarracks.cpp:4328 m_2624 = 0 in the constructor (the mission-start reset left out: it changes the loaded-save morale, as the doc says) |
 | SH3A-46 | fixed | PX | game/gameinfo.cpp:943,4710 Grad clamped to 0..8 at both crew loads (LoadCrewFile, LoadCrewConfig); also covers SH3A-13's grade -- not done: (Index part) every g_OfficerFaces[] use already clamps the index locally (PageBarracks.cpp 397/417/422/5130/5192/9687); a load-time clamp adds nothing |
+| SH3A-47 | fixed | B1 | (A part) SH3/Pages/PageBarracks.cpp: the hidden rows of pool list B no longer read pool records past e[120] (into pool 1 or past g_CrewPools); the visible part is category B (FixPoolListBounds) |
 | SH3A-49 | fixed | P1 | PageBarracks.cpp:5573,7276 MoveToCategory(-1) returns false; DistributeRecruits skips the -1 entries of cats[] |
 | SH3A-50 | fixed | R3 | SH3/Pages/PageBarracks.cpp:9548 (ResetCrewState) + :10414 (SetCampaignMode port branch) before a man is deleted the posts the original never tries get a chance (ResetCrewState: 1, 2, 8 on boats that show it, 0 after 6/7/ |
 | SH3A-51 | fixed | P1 | PageBarracks.cpp:6547 FillSecondOfficer's second loop runs only when post 2 was emptied by the first move (GetSkill(slots[i]) part left: B) |
@@ -387,6 +391,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 428, 
 | SIM-204 | fixed | P2 | game/TerUtils.cpp:20,43-44 RleDecode8/16 return -1 (LoadTile's error path) for a run past the source or the tile size (126*126 / 601*601) and for the -128 / -32768 count |
 | SIM-205 | fixed | P2 | game/Env.cpp:171 Find falls back to the first type when neither the type nor the default type exists (remaining: a Terrain.cfg with no TerrainTypeDef at all still faults, since every sector needs a forest record) |
 | SIM-206 | fixed | P2 | game/gameinfo.cpp:2695 getcwd bounded to cwd[256]; :2706/2708 LoadCareerList stores a name only for a counted folder (one per folder), at most 100 names of < 50 characters; g_nbCareer <= 100, so the >110 cleanup and its  |
+| SIM-207 | fixed | B3 | (A part) game/gameinfo.cpp ~CMsgList frees the leftover message nodes; RemoveAll (on reload) left as is, freeing there would make swallowed messages reappear; the overflow is category B (FixMessageQueueOverflow) |
 | SIM-210 | fixed | P2 | game/gameinfo.cpp:323 MsgOgg count <= 7; :880,884 aces <= 40 / values <= 100; :3934-3935 NbFlotilla clamped 0..8 (see SH3A-36); :3948,3952 NbDate/NbBases 0..10; :3981 a starting year outside 1939..1948 is skipped; :3986  |
 | SIM-211 | fixed | P2 | game/gameinfo.cpp:5814 g_CampaignMode from the stream outside 0..3 -> 0; :5822 the -1 fill starts at max(m_count, 0); :5841-5853 extra tube values are consumed into the last slot; :5854 the seven counts are clamped to th |
 | SIM-212 | fixed | P2 | game/gameinfo.cpp:2132,2134 ~CGameInfo frees the new[] tables with delete[] (the RemoveListener part not done: ~CGameSim has already DeleteMe'd the loader's objects when it deletes m_gameInfo, so finding the event source |

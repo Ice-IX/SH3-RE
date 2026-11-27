@@ -22,6 +22,8 @@ public:
     sObject *m_pLight;              // +0x180
     bool  m_bInit;                  // +0x184
     bool  m_bSpot;                  // +0x185  the spot quad is valid
+    sRefTarget *m_pSpotMat;         // COL-95 (FixSearchlightFalloff; stage 2): the spot material of this light's
+                                    //   own falloff (shared by the lights with the same B x Range / A), or 0
 
     SearchLightEffect(sRuntimeInstance **list, unsigned int id);
     SearchLightEffect(SearchLightEffect &other);

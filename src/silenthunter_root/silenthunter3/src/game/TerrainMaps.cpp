@@ -11,6 +11,7 @@
 #include "TerrainMaps.h"
 #include "TerUtils.h"
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixMapZoomSort, 1)   // SIM-226
 // 0x62fc94 (not static: sh3.exe reloads it after the byte stores of ReadData's column loop)
 CTerrainTiles *s_pTiles; int g_tm62fc98[8] = {0};   // FITTED (data layout, fableL17): 32 bytes of .bss at 0x62fc98-0x62fcb8 that no code of sh3.exe references, between s_pTiles and TerUtils' GetTileName buffer 0x62fcb8; name and type unknown
 
@@ -260,7 +261,9 @@ bool CTerrainMaps::LoadConfig(char *cfg)
             if (m_zoomsNo < TM_MAX_ZOOMS)
             {
                 int j;
-                for (j = m_zoomsNo - 1; j > 0; j--)
+                // SIM-226 (B, FixMapZoomSort): the insertion also compares with (and moves) the first level, so the
+                // list is sorted largest first whatever order TerMaps.cfg lists them in
+                for (j = m_zoomsNo - 1; j > (STAB_FIX(FixMapZoomSort) ? -1 : 0); j--)
                 {
                     if (level < m_zooms[j].m_level)
                         break;

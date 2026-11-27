@@ -13,6 +13,8 @@
 #include "SH3ColMessages.h"
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
+
+STAB_SWITCH(FixZoneLinkRelink, 0)
 #define DAMAGEEFFECTS_CLASSID   0x3697E86F
 #define COLOBJECT_CLASSID       0x3420F55B
 #define ZONES_CLASSID           0x1D477B17
@@ -1075,6 +1077,18 @@ void CZoneState::FindLinkObject(sObject *obj)
 {
     if (!m_pZone || !m_pZone->m_pLinkTo)
         return;
+    if (m_pLinkObj && STAB_FIX(FixZoneLinkRelink)) {
+        // COL-23 (B, FixZoneLinkRelink): a second set-up of the zones (the ship's halves set their zones up
+        // again when the ship breaks) looks the linked part up again under the new root and keeps the old link
+        // when it is not found there; the original deletes the linked part (gun, mast) instead
+        sObject *o = utl::FindSubObjectByInstance(obj, m_pZone->m_pLinkTo->ID[0]);
+        if (o && o != (sObject *)m_pLinkObj->Get()) {
+            delete m_pLinkObj;
+            m_pLinkObj = new sAutoPointer;
+            m_pLinkObj->Assign(o, 0, 0, 0);
+        }
+        return;
+    }
     if (m_pLinkObj) {
         if (m_pLinkObj->Get())
             ((sObject *)m_pLinkObj->Get())->parent->RemoveChild((sObject *)m_pLinkObj->Get(), true, true);

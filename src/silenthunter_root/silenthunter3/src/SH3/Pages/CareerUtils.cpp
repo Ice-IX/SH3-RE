@@ -298,7 +298,7 @@ bool PatrolsFileExists()
 // that change a crew class, the boat's limits allow it: seaman -> petty officer (grade 2 -> 3)
 // needs room under NrMaxPO and enough seamen left over NrMinSeamen (slots 30..32 never qualify);
 // petty officer -> officer (grade 5 -> 6) the same with NrMinOff / NrMaxOff.  Grade 8 is the top.
-STAB_SWITCH(FixPromotionMarks, 1)   // SH3A-25 (B1)
+STAB_SWITCH(FixPromotionMarks, 1)   // SH3A-25 (the same switch in PageBarracks.cpp ShowQualPage)
 // FUNCTION: SH3 0x0043ea60 (the reloads of g_CrewRanges[k].last / mode / counters: the flag store through `crew' and g_CrewData; the per-arm experience tests: the merged `jmp' tail)
 int MarkPromotions()
 {

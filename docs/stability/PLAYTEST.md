@@ -72,5 +72,18 @@ lost", not a changed outcome.
 
 ## 4. After a category B fix lands
 
-Each B fix has its own default-off switch (GAMEPLAY_FIXES.md): try the situation with the switch off (must
-be today's behaviour) and on (the documented fixed behaviour).
+Each B fix has its own switch in `[Stability]` (GAMEPLAY_FIXES.md; the defaults are in its summary table):
+try the situation with the switch off (must be today's behaviour) and on (the documented fixed behaviour).
+First, with the shipped defaults, the smoke test of section 1 again. Then the ones the implementation could not
+settle from the code:
+
+- [ ] SIM-112 (`FixMagneticPistolAxis`, on): magnetic torpedoes fired on northerly and on easterly courses under
+  the same target both trigger under the keel, not on one course only
+- [ ] COL-13 (`FixCollisionCrewReaction`, on): a normal ramming and a grounding make the crew stumble; resting on
+  the sea bed does not repeat it every few seconds
+- [ ] KRN-70 (`FixAltTabQuit`, off by default; try it on): Alt-Tab out of full screen and back; while the window
+  is away the game waits, and comes back; with several drivers if you can
+- [ ] GC-06 (`FixSunDeclination`, on): sunrise / sunset times in June and December look right for the latitude
+- [ ] the eight new switches with default 0 (GAMEPLAY_FIXES.md, Implementation notes): before choosing their
+  defaults, a look at each with the switch on
+- [ ] multiplayer: MIS-18, MIS-28 and GC-06 are computed by every player: try a session with the same settings

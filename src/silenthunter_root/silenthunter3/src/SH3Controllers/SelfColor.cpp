@@ -1,8 +1,20 @@
 // SelfColor.cpp - "SelfColor" (SH3Controllers.act, __FILE__ .\SelfColor.cpp; EngAlloc lines 26-33
 // and 62 must stay).
 #include "SelfColor.h"
+#include "../Stability/Stability.h"
 
 int *SelfColor::s_pVariables;
+int SelfColor::s_nLive;
+// COL-93 (B, FixIndicatorLamps): the original clears the shared table whenever any lamp is destroyed, so a lamp
+// created afterwards (an interior part rebuilt during a mission) never binds.  The fix clears it only when the
+// last lamp goes (the end of the mission's interior, as before), and BeforeRender clamps the value to the list.
+STAB_SWITCH(FixIndicatorLamps, 1)
+void SelfColor::ReleaseVariables()
+{
+    s_nLive--;
+    if (!STAB_FIX(FixIndicatorLamps) || s_nLive <= 0)
+        s_pVariables = 0;
+}
 
 // FUNCTION: SH3CONTROLLERS 0x1000e9a0
 SelfColorClass::SelfColorClass()
@@ -39,7 +51,10 @@ sRuntimeClass *SelfColor::GetRuntimeClass() { return &g_SelfColorClass; }
 bool SelfColor::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     if (b && m_bInit && m_pVariable && m_nColors) { sMaterial *mat = ((sObject *)target)->geometry->materials[0];
-        FLD(unsigned int, mat, 0x40) = m_pColors[*m_pVariable].packed; FLD(float, mat, 0x4C) = m_pColors[*m_pVariable].strength; }
+        int v = *m_pVariable;
+        if (STAB_FIX(FixIndicatorLamps))   // COL-93: a value without a colour entry takes the nearest entry
+            v = v < 0 ? 0 : v >= m_nColors ? m_nColors - 1 : v;
+        FLD(unsigned int, mat, 0x40) = m_pColors[v].packed; FLD(float, mat, 0x4C) = m_pColors[v].strength; }
     return true;
 }
 // FUNCTION: SH3CONTROLLERS 0x1000ecc0
@@ -55,7 +70,7 @@ void SelfColor::Action(float dt)
 // FUNCTION: SH3CONTROLLERS 0x1000edf0
 SelfColor::SelfColor(SelfColor &other) : sRenderController(other)
 {
-    m_bInit = false; m_pVariable = 0; m_nVariable = other.m_nVariable; m_nColors = other.m_nColors;
+    m_bInit = false; m_pVariable = 0; m_nVariable = other.m_nVariable; m_nColors = other.m_nColors; s_nLive++;   // COL-93
     if (!m_nColors)
         m_pColors = 0;
     else {

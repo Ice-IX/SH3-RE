@@ -3,6 +3,9 @@
 // 0x10014840); its GetClassID is folded (ICF) with GlobalWind::GetClassID.
 #include "GlobalWind.h"
 #include <math.h>
+#include "../Stability/Stability.h"
+
+STAB_SWITCH(FixGlobalWindOnEffects, 1)
 
 float GlobalWind::s_vWind[3];
 GlobalWindClass g_GlobalWindClass;
@@ -35,7 +38,10 @@ void GlobalWind::Action(float dt)
 {
     for (sRuntimeInstance *ctl = (sRuntimeInstance *)((sObject *)target)->_unk_0xa0; ctl;
          ctl = (sRuntimeInstance *)ctl->next) {
-        if (ctl->GetClassID() == WINDRECEIVER_CLASSID) {
+        // GC-02 (B, FixGlobalWindOnEffects): every controller of the wind receiver class family (the particle
+        // generators 0x2D4176A5 / 0x39EEEBA5 derive from it, m_GlobalWind at +0x70); the original compares the
+        // exact class id with the base class's, which no generator has, so smoke and fire never get the wind
+        if (STAB_FIX_SEL(FixGlobalWindOnEffects, ctl->IsKindOf(WINDRECEIVER_CLASSID), ctl->GetClassID() == WINDRECEIVER_CLASSID)) {
             ((float *)ctl)[0x70 / 4] = s_vWind[0];
             ((float *)ctl)[0x74 / 4] = s_vWind[1];
             ((float *)ctl)[0x78 / 4] = s_vWind[2];

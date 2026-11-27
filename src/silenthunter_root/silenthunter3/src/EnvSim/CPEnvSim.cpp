@@ -17,6 +17,7 @@
 #include "CPEnvSim.h"
 #include "../CommunityPatches/CPInterface.h"
 #include <stddef.h>
+#include "../Stability/Stability.h"
 
 CPEnvSimGate g_cpEnvSim;            // zero until CPEnvSimInit (.bss): the original EnvSim
 
@@ -69,6 +70,11 @@ static int CPEnvSimInit()
         g_cpEnvSim.badWeather = o->badWeatherFix && !o->foggyStormsWeather;
         g_cpEnvSim.randomFirstPeriod = o->randomFirstWeatherPeriod;
         g_cpEnvSim.foggyStorms = o->foggyStormsWeather;
+        // COL-29 (B, [Stiebler] FixFoggyStormsMonthWrap): a field added to CPPluginOptions; an older exe's
+        // smaller options block has no such field (off)
+        // (like the [Stability] category B switches, also off with [Stability] Enabled=0)
+        g_cpEnvSim.foggyStormsMonthWrap = StabOn() && o->size > offsetof(CPPluginOptions, fixFoggyStormsMonthWrap)
+                                          && o->fixFoggyStormsMonthWrap;
     }
     return 0;
 }
@@ -152,6 +158,23 @@ static int GameHourStamp(SEnvMgr *mgr)
     return (int)(high + low);
 }
 
+// COL-29 (B, [Stiebler] FixFoggyStormsMonthWrap): the stamp as real game hours (days since 1 March of year 0
+// times 24 plus the hour), so "72 hours ago" also works across a month or year end.  Stiebler's packed stamp
+// puts the year and month in the high bits: a rain fog that began late in a month always counts as old during
+// the first days of the next one.  (Both the test and the stored rain-fog start use the same stamp.)
+static int GameHourCount(SEnvMgr *mgr)
+{
+    const unsigned short *st = (const unsigned short *)((char *)mgr->m_pRoot + 0x82C);   // SYSTEMTIME
+    int y = st[0], m = st[1], d = st[3];
+    if (m < 1 || m > 12)
+        m = 1;
+    if (m <= 2)
+        y--;
+    int mp = m > 2 ? m - 3 : m + 9;                     // March = 0
+    int days = y * 365 + y / 4 - y / 100 + y / 400 + (153 * mp + 2) / 5 + d - 1;
+    return days * 24 + st[4];
+}
+
 // Stiebler 4C weather, cave 0x10014a1b (each weather period, master, after the minimum wind clamp; the
 // original maximum clamp is replaced): a wind target above the maximum resets to 3 m/s (and ends a rain fog)
 // unless rain fog began within the last 72 game hours, then it wraps to the excess, at most twice in a row
@@ -164,7 +187,7 @@ void CPEnvSim_StieblerWind(SEnvMgr *mgr)
         goto reset;
     if (!(mgr->m_fEndWindSpeed > mgr->m_fMaxWindSpeed))
         goto tail;
-    d.now = GameHourStamp(mgr);
+    d.now = g_cpEnvSim.foggyStormsMonthWrap ? GameHourCount(mgr) : GameHourStamp(mgr);   // COL-29
     if ((int)((unsigned)d.now - 72u) > d.rainStart)
         goto reset;
     d.count++;

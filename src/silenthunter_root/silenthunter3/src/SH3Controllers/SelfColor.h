@@ -17,13 +17,13 @@ public:
     int  *m_pVariable;              // +0x48  &s_pVariables[m_nVariable]
     int   m_nColors;                // +0x4C  "ColorsList" count
     SelfColorEntry *m_pColors;      // +0x50  "ColorsList"
-    static int *s_pVariables;       // the game's light variables (SetVariables)
+    static int *s_pVariables;       static int s_nLive;   // the game's light variables (SetVariables); COL-93: live instances
 
     SelfColor(sRuntimeInstance **list) : sRenderController(list)
-    { m_bInit = false; m_nVariable = 0; m_pVariable = 0; m_nColors = 0; m_pColors = 0; }
+    { m_bInit = false; m_nVariable = 0; m_pVariable = 0; m_nColors = 0; m_pColors = 0; s_nLive++; }
     SelfColor(SelfColor &other);
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) SelfColor(*this); }
-    virtual ~SelfColor() { void *p = m_pColors; s_pVariables = 0; EngFree(p); }
+    virtual ~SelfColor() { void *p = m_pColors; ReleaseVariables(); EngFree(p); }   static void ReleaseVariables();   // COL-93 (SelfColor.cpp)
     virtual unsigned int GetClassID() { return SELFCOLOR_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SELFCOLOR_CLASSID || sRenderController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
