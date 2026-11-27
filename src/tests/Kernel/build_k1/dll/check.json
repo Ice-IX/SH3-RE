@@ -1,0 +1,35 @@
+{
+ "original": "E:\\SH3\\vanilla\\steam\\Kernel.dll",
+ "new": "E:\\SH3\\src\\tests\\Kernel\\build_k1\\dll\\Kernel.dll",
+ "failures": [],
+ "info": [
+  "section .text    original 0x047000 bytes, new 0x04b000",
+  "section .rdata   original 0x017000 bytes, new 0x017000",
+  "section .data    original 0x018cbc bytes, new 0x018e14",
+  "section .reloc   original 0x006000 bytes, new 0x007000",
+  "export GetMultiSampling (ordinal 638): allowed addition: MSAA state (Kernel/MultiSample.cpp)",
+  "export SetMultiSampling (ordinal 639): allowed addition: MSAA request (Kernel/MultiSample.cpp)"
+ ],
+ "counts": {
+  "original_names": 416,
+  "original_names_from": "data/dll_check/kernel.json",
+  "exports": [
+   637,
+   639
+  ],
+  "allowed_new_exports": 2,
+  "imports": [
+   93,
+   93
+  ],
+  "phantom_imports": [
+   0,
+   0
+  ],
+  "vftables": 38,
+  "vftable_slots": 458,
+  "vftable_slots_by_code": 0,
+  "data_items": 71,
+  "data_bytes": 51157
+ }
+}

@@ -84,8 +84,29 @@ static void TestCrewHelpers()
     CHECK(GetCrewGroup("Nobody") == -1);
 }
 
+// UI-12 (StabFmt.h): the checked format call, the string bound and the cut append.
+#include "StabFmt.h"
+static void TestStabFmt()
+{
+    char b[64];
+    CHECK(!strcmp(StabFmt(b, sizeof(b), "%d knots", "d", 0, 12), "12 knots"));
+    CHECK(!strcmp(StabFmt(b, sizeof(b), "%s at %d", "sd", StabSLen("Type VII"), "Type VII", 270), "Type VII at 270"));
+    CHECK(!strcmp(StabFmt(b, sizeof(b), "%.1f km", "f", 0, 2.5), "2.5 km"));
+    CHECK(!strcmp(StabFmt(b, sizeof(b), "%s %d", "d", 0, 5), "%s %d"));          // %s given an int: the plain text
+    CHECK(!strcmp(StabFmt(b, sizeof(b), 0, "d", 0, 5), ""));                      // NULL format
+    char lng[80];
+    memset(lng, 'x', 79);
+    lng[79] = 0;
+    CHECK(!strcmp(StabFmt(b, sizeof(b), "<%s>", "s", StabSLen(lng), lng), "<%s>"));   // would not fit
+    CHECK(StabSLen("ab", 0, "abcd") == 6 && StabSLen("abcdefgh") == 8);
+    char t[8] = "abc";
+    StabCat(t, sizeof(t), "\n", "defghij");
+    CHECK(!strcmp(t, "abc\ndef"));                                                // cut to t[8]
+}
+
 int main()
 {
+    TestStabFmt();
     TestIdMacros();
     TestNextCommandName();
     TestCommandNames();

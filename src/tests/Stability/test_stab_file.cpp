@@ -1,6 +1,7 @@
 // test_stab_file.cpp -- native tests of Stability/StabFile.h (the stage-2 file helpers): a file is replaced only
 // when its new content is complete; a failed write leaves the old file as it was.  Built by run_tests.py with
 // STAB_ENABLED, run in a scratch folder.
+#include <direct.h>
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -101,12 +102,39 @@ static void TestSaveSet()
     }
 }
 
+static void TestCleanLeftovers()
+{
+    // an interrupted commit: x.sav moved to x.sav.bak, the new x.sav.tmp not yet in place
+    _mkdir("left");
+    _chdir("left");
+    Write("x.sav.bak", "old");
+    Write("x.sav.tmp", "half");
+    // a finished replace whose .bak removal was cut off
+    Write("y.isf", "new");
+    Write("y.isf.bak", "old");
+    // an uncommitted ini temporary next to its file, and one without
+    Write("crew_config_y.cfg", "cur");
+    Write("crew_config_y.cfg.tmp", "half");
+    Write("crew_config_z.cfg.tmp", "half");
+    // not a save leftover: no save extension (the game's own working files look like this)
+    Write("save.tmp", "keep");
+    Write("notes.txt.bak", "keep");
+    StabCleanSaveLeftovers();
+    CHECK(Is("x.sav", "old") && !Exists("x.sav.bak") && !Exists("x.sav.tmp"));
+    CHECK(Is("y.isf", "new") && !Exists("y.isf.bak"));
+    CHECK(Is("crew_config_y.cfg", "cur") && !Exists("crew_config_y.cfg.tmp"));
+    CHECK(!Exists("crew_config_z.cfg.tmp") && !Exists("crew_config_z.cfg"));
+    CHECK(Is("save.tmp", "keep") && Is("notes.txt.bak", "keep"));
+    _chdir("..");
+}
+
 int main()
 {
     CHECK(StabOn() == 1);
     TestCloseAndReplace();
     TestReplaceFile();
     TestSaveSet();
+    TestCleanLeftovers();
     printf("test_stab_file: %d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

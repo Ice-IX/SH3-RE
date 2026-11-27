@@ -1,0 +1,33 @@
+{
+ "image": "kernel",
+ "dll": "Kernel.dll",
+ "built": true,
+ "check": "PASS",
+ "missing": null,
+ "stability": true,
+ "link_rc": 0,
+ "unresolved": 0,
+ "failures": [],
+ "counts": {
+  "original_names": 416,
+  "original_names_from": "data/dll_check/kernel.json",
+  "exports": [
+   637,
+   639
+  ],
+  "allowed_new_exports": 2,
+  "imports": [
+   93,
+   93
+  ],
+  "phantom_imports": [
+   0,
+   0
+  ],
+  "vftables": 38,
+  "vftable_slots": 458,
+  "vftable_slots_by_code": 0,
+  "data_items": 71,
+  "data_bytes": 51157
+ }
+}

@@ -1,4 +1,4 @@
-"""re/tests: the byte-level relink tests (test_relink_*.py) compile the game sources and compare the result
+"""re/tests: the byte-level relink tests (test_relink_*.py, test_icf_want_from_image.py) compile the game sources and compare the result
 with the original binaries.  Since stage 2 drops the byte-identical builds (2026-11-27,
 docs/stability/WRITING_FIXES.md), the sources on SH3-Premodernization change on purpose, so those tests run
 only where the sources are still the reconstruction's: tag v1.3 and the branch
@@ -8,7 +8,8 @@ import os
 
 import pytest
 
-REFERENCE_PREFIX = 'test_relink_'
+# the tests that relink the byte-level layouts and compare with the original images
+REFERENCE_PREFIX = ('test_relink_', 'test_icf_want_from_image')
 
 
 def pytest_collection_modifyitems(config, items):

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../silenthunter_root/silenthunter3/src/menubase/menuruntime.h"
+#include "../../silenthunter_root/silenthunter3/src/game/font.h"     // CFont (CMenuFontList::Add)
 
 // ---- Kernel: memory, messages
 int g_StubAllocs;
@@ -90,6 +91,17 @@ char const* const GetLanguageStr(int) { return "English"; }
 
 // ---- sh3.exe functions outside the menu library
 int g_StubFonts;
+// CMenuFontList::Add constructs the game's CFont (game/font.h; font.cpp in sh3.exe): a loaded stub font,
+// counted like the MenuFont stand-ins below (the test checks that the list deletes every font it made)
+CFontBase::~CFontBase() {}
+int CFontBase::Render(sCamera*, float, float, float, float, char*, unsigned int, unsigned int, float, float, bool,
+                      int*, int*, int) { return 0; }
+void CFontBase::DrawString(sCamera*, float, float, char*, unsigned int, float, float, bool) {}
+int CFontBase::GetLineHeight(float) { return 0; }
+bool CFontBase::IsLoaded() { return m_loaded; }
+CFont::CFont(char*) { g_StubFonts++; m_loaded = true; }
+CFont::~CFont() { g_StubFonts--; }
+void CFont::Reload(char*) {}
 MenuFont::MenuFont(char*) { g_StubFonts++; }
 MenuFont::~MenuFont() { g_StubFonts--; }
 bool MenuFont::Load() { return true; }

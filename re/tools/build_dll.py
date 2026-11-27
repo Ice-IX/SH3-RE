@@ -473,8 +473,10 @@ def main(argv):
     if a.image not in RECIPES:
         ap.error('unknown image %s (one of %s)' % (a.image, ', '.join(sorted(RECIPES))))
     if a.stability:
-        RECIPES[a.image] = dict(RECIPES[a.image], defines=list(RECIPES[a.image].get('defines') or []) +
-                                ['STAB_ENABLED'])
+        # every recipe, not only the image: a dependency built here (its import library) compiles the same
+        # sources, which may call StabOn() directly since the rules were relaxed (2026-11-27)
+        for k in list(RECIPES):
+            RECIPES[k] = dict(RECIPES[k], defines=list(RECIPES[k].get('defines') or []) + ['STAB_ENABLED'])
     recipe = RECIPES[a.image]
     gwx = bool(recipe.get('gwx_collision')) and not a.no_gwx_collision
     summary = {'image': a.image, 'dll': recipe['dll'], 'built': False, 'check': None, 'missing': None,

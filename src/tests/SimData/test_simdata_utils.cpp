@@ -52,9 +52,10 @@ int test_simdata_utils()
     SubstractMinutesFromDateAndTime(19400101, 100, 90, &d, &t);
     if (d != 19391231 || t != 2330) fails++;
     if (MinutesBetweenDates(19390901, 0, 19390902, 30) != 24 * 60 + 30) fails++;
-    // Reversed order: SimData.dll 0x10013e90 divides the FILETIME difference unsigned (__aulldiv, MATCH), so
-    // the result is (2^64 - 1470 min) / 10^7 / 60 truncated to long, not -1470.
-    if (MinutesBetweenDates(19390902, 30, 19390901, 0) != 679800914L) fails++;
+    // Reversed order: SimData.dll 0x10013e90 divides the FILETIME difference signed (its helper 0x100195d0 is
+    // the CRT's __alldiv: it tests and negates the operands' signs), so the result is -1470.  (This test once
+    // expected the unsigned result of an earlier reconstruction; the original's code settles it.)
+    if (MinutesBetweenDates(19390902, 30, 19390901, 0) != -(24L * 60 + 30)) fails++;
     MinutesFromStartToSystemTime(&st, 19440228, 2300, 120);   // leap year
     if (st.wYear != 1944 || st.wMonth != 2 || st.wDay != 29 || st.wHour != 1 || st.wMinute != 0 ||
         st.wSecond != 0)

@@ -1,0 +1,35 @@
+/nologo
+/DLL
+/MACHINE:X86
+/INCREMENTAL:NO
+/NODEFAULTLIB
+/LTCG
+/OPT:REF
+/BASE:0x10000000
+/IMPLIB:E:\SH3\src\tests\Kernel\build_k1\dll\Kernel.lib
+/OPT:ICF
+/OUT:E:\SH3\src\tests\Kernel\build_k1\dll\Kernel.dll
+/MAP:E:\SH3\src\tests\Kernel\build_k1\dll\Kernel.map
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\Kernel.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\UserInput.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\Lights.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\Load.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\Math.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\Object.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\OTLENG_dx.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\Runtime.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\TEXMGR_dx.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\tga.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\cServer.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\ActionOrder.obj
+E:\SH3\src\tests\Kernel\build_k1\dll\obj\MultiSample.obj
+E:\tools\dxsdk_2003\Lib\d3d9.lib
+E:\tools\dxsdk_2003\Lib\d3dx9.lib
+"E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib\msvcrt.lib"
+"E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib\oldnames.lib"
+E:\tools\vc71\lib\kernel32.lib
+E:\tools\psdk2003\common\Lib\User32.Lib
+E:\tools\psdk2003\common\Lib\Gdi32.Lib
+E:\tools\psdk2003\common\Lib\AdvAPI32.Lib
+E:\tools\psdk2003\common\Lib\WSock32.Lib
+E:\tools\psdk2003\common\Lib\Uuid.Lib
