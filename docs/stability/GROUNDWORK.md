@@ -580,6 +580,25 @@ of every category A bug (the work plan): [STABILITY_FIXES.md](STABILITY_FIXES.md
 5. Replay determinism investigation with the divergence probe (items 8-10), then the contact vptr issue.
 6. Device-lost / exit hangs (Kernel), memory headroom measurements.
 
+### 5.3a After the fixes: load performance (user decision, 2026-11-27)
+
+Once all the BUG_AUDIT fixes are implemented, the next goal is to shorten SH3's notoriously long load times.
+Hypotheses, none measured yet (measure first: a per-phase / per-file timing log in our builds, like the
+save/load journal):
+
+1. Text parsing: FileManager's `CTextFile::NewLine` (0x10004b10) reads every character with `fgetc` (a locked
+   CRT call) and calls `ftell` per line; stock data has ~11 MB of .cfg/.mis/.upc text, the campaign layers
+   alone 9 MB (Campaign_RND.mis 6 MB), parsed at every patrol start, then hashed into CIniFile's lists.
+2. In-mission save loads replay the whole recorded message log from the mission start (2.1), and the log
+   keeps growing across save/load cycles: late-patrol loads should be much slower than early ones.
+3. Mission start creates every active campaign unit of the date, not only those near the player, with their
+   ship classes (stock: ~600 MB of .dat/.sim/.zon, ~300 MB of textures).
+4. Smaller: 1 KB `fread` copies, CPU TGA decoding, EngAlloc's per-allocation bookkeeping, single-threaded
+   loading.
+
+Constraint: any change must keep the loaded state identical (the in-mission save format and its replay
+determinism depend on it), and stay switchable like the other fixes.
+
 ### 5.4 What to ask the user to collect while playing
 
 * Enable WER LocalDumps now (works with every exe, no install): `DumpType=2`, `DumpCount=20`; after any
