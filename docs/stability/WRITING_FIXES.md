@@ -1,73 +1,82 @@
 # Writing a stage-2 fix
 
-How a fix is put into the reconstructed sources without changing the byte-identical reference build. Each rule
-below has broken a build at least once. The per-entry work list is [STABILITY_FIXES.md](STABILITY_FIXES.md), the
-status of every entry [FIX_STATUS.md](FIX_STATUS.md).
+How a fix goes into the sources. The per-entry work list is [STABILITY_FIXES.md](STABILITY_FIXES.md) (category A)
+and [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md) (category B); the status of every entry is in [FIX_STATUS.md](FIX_STATUS.md).
 
-## The mechanism
+## Since 2026-11-27: functional builds only
 
-`src/silenthunter_root/silenthunter3/src/Stability/Stability.h`. Every fix is gated by the master switch
-(`communitypatches.ini [Stability] Enabled`, default 1) and compiled only into the changed builds (`STAB_ENABLED`,
-plus `STAB_EXE` for sh3.exe TUs; set by build_cp.py and `--stability` of build_dll.py / build_kernel.py). Without
-`STAB_ENABLED` the macros expand to the original tokens:
+The byte-identical vanilla build and the GWX-compatible mode are dropped on this branch (user decision,
+2026-11-27). Both would end in stage 3 anyway (VS2022 cannot reproduce VC7.1's bytes, and the x64 build cannot
+load GWX's 32-bit patched plugins). Dropping them now lets a fix add members, declarations, lines and new code.
 
-| Macro | Fixed build | Reference build |
+* **The last state that builds both** is tag **v1.3** (the reconstruction before any stage-2 change). The
+  branch SH3-Premodernization-Precrashfix continues from there. Reconstruction work that must still match the
+  original bytes belongs there; its byte-level tests (`re/tests/test_relink_*.py`) are skipped on this branch
+  (`re/tests/conftest.py`; `SH3_REFERENCE_TESTS=1` forces them).
+* **sh3.exe** is built by `re/tools/build_exe.py`: every TU compiled with the build's defines, then one plain
+  link (no `/ORDER` layout, no fillers). `build_cp.py`, `build_sh3exe.py`, `check_cp_compat.py` and `stabcc.py`
+  are kept for the v1.3 line and are not part of this branch's build.
+* **Every image is ours** (the former `-Native`): our six plugins replace GWX's patched copies and carry their
+  features through sh3.exe's interface. GWX's patched plugins must not be used with these builds.
+* **Kernel.dll** always uses the free layout (no GWX collision layout device).
+
+## The switch stays
+
+Every fix is still gated by the master switch, `communitypatches.ini [Stability] Enabled` (default 1), so that
+`Enabled=0` runs the original code path. Use the macros of
+`src/silenthunter_root/silenthunter3/src/Stability/Stability.h` or a plain `if (StabOn())`:
+
+| Macro | Fixes on | Fixes off |
 |---|---|---|
-| `STAB_RET(cond)` | `return;` when the fixes are on and `cond` holds | nothing |
+| `STAB_RET(cond)` | `return;` when `cond` holds | nothing |
 | `STAB_RETV(cond, v)` | `return v;` likewise | nothing |
-| `STAB_DO(stmt)` | `stmt` when the fixes are on | nothing |
-| `STAB_ORIG(stmt)` | the original statement, only with the fixes off | `stmt;` |
-| `STAB_SEL(fixed, orig)` | `fixed` or `orig` by the switch | `orig` (the bare original tokens) |
+| `STAB_DO(stmt)` | `stmt` | nothing |
+| `STAB_ORIG(stmt)` | nothing | `stmt;` (the original statement) |
+| `STAB_SEL(fixed, orig)` | `fixed` | `orig` |
 
-Helpers (fixed build only): `StabClamp`, `StabWrap`, `StabCopy`, `StabUnsafeRelPath`, `StabIEq`; in sh3.exe also
-`StabFileSize` and `StabFileExists` (Stability.cpp, see rule 5). `Stability/StabFile.h`: write-then-replace
-file helpers (`StabReplaceFile`, `StabCloseAndReplace`, the save-set commit) and the BMP row writer.
-The DLLs ask sh3.exe for the switch (`SH3_StabilityEnabled` export); a vanilla exe has no such export, so the
-fixes are off there.
+`STAB_ENABLED` is defined in every build now, so the `#ifdef STAB_ENABLED` blocks and the no-op fallback macros
+in the older fixes are dead weight; they may be removed when a file is touched anyway. Category B fixes get
+their own default-off switch on top (GAMEPLAY_FIXES.md).
 
-## Rules
+`Enabled=0` gives the original *code*, not the original *memory layout*: an original out-of-bounds read
+(an audit entry like GD-20, MIS-32) reads whatever the new layout puts next to the array. Within one source
+file the data keeps its order (a check of the first functional link: all 372 neighbouring globals of one object
+kept their distance); across files it does not (118 boundaries moved). No exe code is known to read across a
+file boundary.
 
-1. **No line added or removed** in an existing source file: many TUs pass `__LINE__` to the allocator. Put a fix
-   on the line it belongs to; lines before a `#line` directive do not count.
-2. **The include.** Replace a blank line near the top with `#include "../Stability/Stability.h"`, or put it
-   before a `#line`. Even then the include shifts the compiler's `$L`/`$T` label numbers, which is harmless for
-   a plain object (stabcc accepts it) but **not for an LTCG (/GL) object**: Kernel.dll's game TUs are /GL and
-   the byte-level relink (`re/tests/test_relink_kernel.py`) sees the changed intermediate code. Kernel TUs
-   therefore get Stability.h through `KernelImpl.h`, `KernelImpl_D3D.h` or `tga.h`, whose closing block includes
-   it only under `STAB_ENABLED` and otherwise defines the no-op macros.
-3. **No change to the original code's declarations**: no new members, no unions, no changed types, no new
-   inline functions in headers, no reordering. A shared or precompiled header that gains IL (a union, an inline
-   function) changes vanilla bytes through the PCH even where nothing uses it.
-4. **No new static data in an sh3.exe TU** (its `.data`/`.bss`/`.rdata` must keep its size; function-local
-   statics too). **No large static data in a DLL** either: the DLL checks compare the data sections, and a
-   3.9 MB scratch table failed Kernel's; allocate it (`malloc` on first use) instead.
-5. **No new import reference from an sh3.exe TU.** link meets the imports in object order, so a TU that calls
-   an API it did not call before reorders sh3.exe's import table. Call it through Stability.cpp (linked last),
-   as `StabFileSize` / `StabFileExists` do. A DLL may gain an import only if `re/tools/check_dll.py`
-   (`STAB_NEW_IMPORTS`) allows it.
-6. **Prefer the code already there.** An extra inline helper or a second call to a function the TU already has
-   can make the linker's identical-COMDAT folding (ICF) keep a different copy of a folded function, which
-   moves reference symbols. build_cp.py handles the fold placement (`icf_order_inserts`) and keeps
-   function-local statics and associative data in place, but a fix that just uses the existing function
-   (`GetGameObject` instead of a new `FindGameObjectC`) avoids the question.
-7. **Macro gotchas.** `if (c) stmt; STAB_DO(...)` puts the macro outside the `if`: write
-   `if (c) { stmt; STAB_DO(...) }`. `break`/`continue`/`return` inside `STAB_DO` act on the enclosing loop or
-   function. Commas inside a `STAB_*` argument must sit inside parentheses. `STAB_SEL`'s two branches must have
-   the same type, and `orig` must be the exact original expression.
-8. **No undefined behaviour to save a member**: a fix that needs state the original object does not have waits
-   for the VS2022 port (stage 3), where declarations may change (SIM-110 was reverted for this).
-9. **Category A only**: the original behaviour stays in every case that does not fault. A fix that changes what
-   a player sees in normal play is category B and gets its own default-off switch (GAMEPLAY_FIXES.md).
+## What is allowed now
+
+* New lines, includes, declarations, inline functions, headers (the `__LINE__` and PCH constraints are gone).
+* **New members** and changed class layouts, as long as every module that uses the class is rebuilt (they all
+  are: every image is ours). A layout change of a class that a DLL exports (a vftable, exported data) fails
+  `re/tools/check_dll.py`; make that change deliberately and add it to the check's allow-list with the reason.
+* New globals and static data, in any TU (keep large tables on the heap: a DLL's data sections are still
+  compared by the check).
+* New imports, in the exe and in the DLLs (the DLL check's `STAB_NEW_IMPORTS` list still names a DLL's new
+  imports; `build_exe.py` lists the exe's).
+* Restructuring a function (a state machine, a queue, a non-blocking connect) when the fix needs it.
+
+## What stays forbidden
+
+1. **No change to a save file's format.** A fix must not change what is written to or read from `.sav`,
+   `.isf`, `.psc`, `.rsf`, `.tsr`, the career's `.cfg` / crew files, `save.tmp`, the replay files or H.sie's
+   crew-record-1 data, nor make an old save load differently. If a fix needs a format change, **do not apply
+   it: report it** (FIX_STATUS "needs a save-format change", with what would change). Whether such fixes get
+   an option that keeps or breaks save compatibility is decided later (user, 2026-11-27).
+2. **No change to the data files the game reads** (`.dat`, `.sim`, `.zon`, `.cfg`, `.mis`, `.upc`, ...): mods'
+   files must load as before.
+3. **No change to a DLL's exported interface** without the check's allow-list (rule above): mods and tools
+   call the exports by name.
+4. **Category A keeps the original behaviour** in every case that does not fault; a fix that changes what a
+   player sees in normal play is category B.
+5. **No undefined behaviour** to save effort (pointer arithmetic into a neighbouring field, aliasing tricks):
+   stage 3 compiles the same sources with VS2022 and for x64.
 
 ## Checks
 
-* Per TU, before and after the edit: `python re\tools\stabcc.py --baseline FILE.cpp`, then
-  `python re\tools\stabcc.py FILE.cpp`: the reference compile must be IDENTICAL (or identical except label
-  numbers), the `STAB_ENABLED` compile must build, and an sh3.exe TU must not gain an `__imp_` reference.
-  For a Kernel TU also run it with `STABCC_FLAGS=/GL` (the LTCG intermediate code; it must be IDENTICAL; from
-  Git Bash set `MSYS2_ENV_CONV_EXCL=STABCC_FLAGS` so the flag is not turned into a path).
-* `git diff --numstat`: equal added and removed counts per edited file.
-* The full builds: `-Mode vanilla` (sh3.exe SHA-256 9914dace...), the default (GWX-compatible) and `-Native`
-  (no reference symbol moved, import table identical, Kernel + DLL checks PASS); all with `-Tools E:\tools`.
-* `python -m pytest re/tests -q -p no:cacheprovider` (the byte-level relinks: Kernel, SimData, ...) and the
-  native tests under `src/tests` (FileManager also with `--stability`; `src/tests/Stability`).
+* The build: `build.cmd -Tools E:\tools ...` (sh3.exe, Kernel.dll and the other 26 images; the DLL checks
+  against the originals must PASS, `build_exe.py` must report the two exports and the same imported DLLs).
+* `python -m pytest re/tests -q -p no:cacheprovider` (the tooling and data tests; the relink tests are skipped).
+* The native tests under `src/tests` (FileManager also with `--stability`; `src/tests/Stability`).
+* A save written by the fixed build loads in the original 1.4b and the other way round, for every save kind a
+  fix touches (part of the playtest list, [PLAYTEST.md](PLAYTEST.md)).

@@ -1,0 +1,57 @@
+# Stage 2 playtest list
+
+What to try in the game with the stage-2 builds, because nothing here can be run by the tools: the builds are
+compiled and checked against the original DLLs' interfaces, but the game itself is only ever started by you.
+Since 2026-11-27 the builds are functional only (WRITING_FIXES.md): sh3.exe is linked freely and every image
+is ours, so this list replaces the byte-identity proof as the safety net.
+
+Before anything: **back up `Documents\SH3` (GWX: `Documents\KC`) and the game folder**, and install the build
+into a COPY of the game folder (docs/BUILDING.md). Enable WER LocalDumps (GROUNDWORK.md 5.4) so a crash leaves a
+dump; with each report say which build (commit), Steam or GWX, the mod list, `[Stability] Enabled`, and what
+happened just before.
+
+## 1. Smoke test (every new build)
+
+Per install (a plain Steam / retail 1.4b, and GWX 2.5 with our six plugins in place of GWX's):
+
+- [ ] the game starts, the main menu shows, the options pages open and save
+- [ ] a single mission loads; surface, dive, periscope, map, torpedo and deck-gun views; time compression
+- [ ] a career starts, the barracks and the boat upgrade pages open, a patrol starts from port
+- [ ] save in mission, quit to the menu, load that save; exit the game normally
+- [ ] the same with `[Stability] Enabled=0` (the original code paths): any difference from `Enabled=1` in
+  normal play is a bug of ours (category A fixes must not show)
+
+## 2. Save compatibility (both directions)
+
+The rule is that no fix changes a save file's format (WRITING_FIXES.md); this checks it. Use copies of a real
+career; per row, save with A, load with B. "original" = the unmodified 1.4b game (GWX: GWX's own exe and
+plugins).
+
+| Save with | Load with | Check |
+|---|---|---|
+| original | ours | an old career and an old in-mission save load; crew, renown, patrol log, boat, H.sie's data (GWX) as before |
+| ours | original | the career and an in-mission save made with our build load in the original game |
+| ours | ours | in-mission save at high time compression, with a torpedo running, submerged near a convoy; load each |
+
+- [ ] note anything that differs: missing contacts after load, changed crew, log entries, failed loads
+
+## 3. The fixed situations (crash and corruption triggers)
+
+From STABILITY_FIXES.md; each used to crash, hang or damage data in the original. A pass is "no crash, nothing
+lost", not a changed outcome.
+
+- [ ] many in-mission saves in one patrol (more than 100); delete a save from the list next to a similarly
+  named one (`at1` next to `Sat1`)
+- [ ] a captain's-log entry with `[x]` and other brackets; a long career folder name (40+ characters)
+- [ ] Alt-Tab out of full screen and back, several times; quit while minimised (KRN-70 is a category B
+  item, still the original behaviour)
+- [ ] a long Documents path; a crew mod with an empty head folder; a localisation mod with fewer menu strings
+- [ ] multiplayer (if you can): host and join on a LAN, a session where one side has a missing mission file,
+  leave the lobby repeatedly, a long lobby wait
+- [ ] long sessions: several patrols in one run without restarting the game (leaks); note sh3.exe's memory in
+  Task Manager late in the session
+
+## 4. After a category B fix lands
+
+Each B fix has its own default-off switch (GAMEPLAY_FIXES.md): try the situation with the switch off (must
+be today's behaviour) and on (the documented fixed behaviour).

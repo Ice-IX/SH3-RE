@@ -11,20 +11,20 @@
   2. source path: the original build compiled from e:\ubi_projects\silenthunter_root (some headers'
      __FILE__ strings spell it out), so E:\ubi_projects must lead to this clone's src\ folder: a
      junction on an existing E: drive, or a temporary `subst E:` of a folder inside -Tools.
-  3. build (-Mode, default cp+mod on this branch): re\tools\build_cp.py builds the community patches and
-     the modernization (resolution / UI scaling) into sh3.exe in -Out, with communitypatches.ini next to it,
-     and checks the GWX-DLL compatibility (re\tools\check_cp_compat.py). It first builds the byte-identical
-     sh3.exe as its reference. -Mode vanilla runs only re\tools\build_sh3exe.py: the byte-identical 1.4b
-     sh3.exe, compared with the recorded reference hash.
-  4. Kernel.dll (every mode, unless -NoKernel): re\tools\build_kernel.py builds our Kernel.dll
-     (the functional build with MSAA and the TEMPORARY GWX collision layout) into <Out>\kernel, checks it
+  3. build (-Mode, default cp+mod): re\tools\build_exe.py compiles sh3.exe from source with the community
+     patches, the modernization (resolution / UI scaling) and the stage-2 fixes, and links it (the
+     functional build: no fixed layout), with communitypatches.ini next to it.  Every image is ours (the
+     native mode, docs/community-patches/NATIVE_DLLS.md): the byte-identical vanilla build and the
+     GWX-compatible mode were dropped in stage 2 (2026-11-27; tag v1.3 is the last commit that builds them,
+     branch SH3-Premodernization-Precrashfix carries them on), so GWX's own patched plugins must not be used
+     with this build: ours carry their features (communitypatches.ini).
+  4. Kernel.dll (unless -NoKernel): re\tools\build_kernel.py builds our Kernel.dll
+     (the functional build with MSAA, free layout) into <Out>\kernel, checks it
      against your original Kernel.dll, and Kernel.dll / Kernel.map are copied next to sh3.exe. Needs the
      DirectX 9.0a SDK (dxsdk_2003\ in the tooling folder, checked against re\tools\data\kernel_build\tools.sha256).
   5. the other 26 DLLs / plugins (unless -NoDlls or -NoKernel): re\tools\build_all_dlls.py builds them into
      <Out>\dlls\<image>, each checked against the original in your game folder (-GameDir), and copies them
-     next to sh3.exe (the game folder keeps every DLL and .act in its root).  With the GWX-compatible exe
-     (-Mode cp / cp+mod without -NoGwxCompat) the six plugins GWX ships patched go to <Out>\steam_plugins
-     instead, so GWX's own copies stay in use (-NativeGwxPlugins: next to sh3.exe too).  Sound.act needs the
+     next to sh3.exe (the game folder keeps every DLL and .act in its root).  Sound.act needs the
      third-party sources (libogg 1.0, libvorbis 1.0, LAME 3.96.1): the setup finds their archives in
      -Installers by SHA-256, else downloads them from re\tools\data\third_party.json's URLs (not with
      -NoDownload), verifies and extracts them into -ThirdParty (re\tools\third_party.py).
@@ -34,30 +34,14 @@
 .PARAMETER VS2003       the Visual Studio .NET 2003 disc (mounted ISO / copy); only Vc7\atlmfc is used
 .PARAMETER Tools        the tooling folder (default: <repo>\tools)
 .PARAMETER Mode         what to build: cp+mod (default: community patches + modernization), cp (community
-                        patches only), mod (modernization only), vanilla (the byte-identical 1.4b sh3.exe)
-.PARAMETER Out          the output folder (default: <repo>\build\sh3exe for vanilla, <repo>\build\sh3exe_<mode>
-                        otherwise, e.g. build\sh3exe_cp_mod)
-.PARAMETER NoGwxCompat  cp / cp+mod: build without the TEMPORARY GWX-DLL compatibility layout (then GWX's
-                        patched plugins must not be used; docs/community-patches/PLAN.md)
-.PARAMETER NoLaa        cp / mod / cp+mod: leave out the large-address-aware (4 GB) flag
+                        patches only), mod (modernization only); the stage-2 fixes are in every mode
+.PARAMETER Out          the output folder (default: <repo>\build\sh3exe_<mode>, e.g. build\sh3exe_cp_mod)
+.PARAMETER NoLaa        leave out the large-address-aware (4 GB) flag
 .PARAMETER NoKernel     do not build Kernel.dll, nor the other DLLs, which link it (sh3.exe only: then neither
                         the DirectX 9.0a SDK nor the third-party archives are needed)
 .PARAMETER NoDlls       build sh3.exe and Kernel.dll only, not the other 26 DLLs / plugins (then the
                         third-party archives are not needed)
-.PARAMETER Native       cp / cp+mod: the native mode (docs/community-patches/NATIVE_DLLS.md): every image is
-                        ours, the six plugins GWX ships patched included, which carry the H.sie / Stiebler /
-                        GWX plugin-side features through sh3.exe's interface (each controlled by its
-                        communitypatches.ini key; no ini = vanilla).  Same as -NoGwxCompat -NoGwxCollision.
-                        For Steam / retail 1.4b installs and GWX installs alike; GWX's own patched plugins
-                        must then not be used.  Without -Native: the GWX-compatible mode (our sh3.exe and
-                        Kernel.dll with GWX's patched plugins)
-.PARAMETER NativeGwxPlugins  cp / cp+mod with the GWX compatibility: put our builds of the six plugins GWX
-                        ships patched (CameraBehavior, EnvSim, SH3Collisions, SH3Sim, SH3Sound, FileManager)
-                        next to sh3.exe as well, instead of into <Out>\steam_plugins (our plugins work with
-                        this exe too: they take the plugin-side features over through its interface)
-.PARAMETER NoGwxCollision  Kernel.dll without the TEMPORARY GWX collision layout device (build_kernel.py
-                        --no-gwx-collision; GWX's SH3Collisions collision-damage fix then does not apply, ours
-                        does: it needs no layout device)
+.PARAMETER Native       accepted for older command lines; every build is the native one now
 .PARAMETER KernelOriginal  your original Kernel.dll, which the Kernel build's check compares with (default:
                         Kernel.dll in -GameDir)
 .PARAMETER GameDir      your installed game folder (Silent Hunter III 1.4b), read as data only: the original
@@ -84,22 +68,17 @@
 .PARAMETER ClTmp        root of cl's private TMP folders (at most 18 characters; default <Tools>\t, else
                         E:\t on the subst drive, else E:\sh3_cltmp)
 .PARAMETER SetupOnly    stop after the setup and the toolchain check
-.PARAMETER NoRich       vanilla only: keep the Rich header link writes (default: the FITTED post-link step
-                        writes the recovered entries of the original link; docs/BUILDING.md)
 .PARAMETER AllowPathMismatch  build even when E:\ubi_projects cannot be made (other __FILE__ strings:
                         the image is not byte-identical)
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('cp+mod', 'cp', 'mod', 'vanilla')]
+    [ValidateSet('cp+mod', 'cp', 'mod')]
     [string]$Mode = 'cp+mod',
-    [switch]$NoGwxCompat,
     [switch]$Native,
     [switch]$NoLaa,
     [switch]$NoKernel,
     [switch]$NoDlls,
-    [switch]$NativeGwxPlugins,
-    [switch]$NoGwxCollision,
     [string]$KernelOriginal,
     [string]$GameDir,
     [string]$VanillaDir,
@@ -117,17 +96,13 @@ param(
     [string]$Python = 'python',
     [string]$ClTmp,
     [switch]$SetupOnly,
-    [switch]$NoRich,
     [switch]$AllowPathMismatch
 )
 
 $ErrorActionPreference = 'Stop'
 $Repo = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Tools) { $Tools = Join-Path $Repo 'tools' }
-if (-not $Out) {
-    if ($Mode -eq 'vanilla') { $Out = Join-Path $Repo 'build\sh3exe' }
-    else { $Out = Join-Path $Repo ('build\sh3exe_' + ($Mode -replace '\+', '_')) }
-}
+if (-not $Out) { $Out = Join-Path $Repo ('build\sh3exe_' + ($Mode -replace '\+', '_')) }
 $Data = Join-Path $Repo 're\tools\data\sh3exe_build'
 $KData = Join-Path $Repo 're\tools\data\kernel_build'
 $DData = Join-Path $Repo 're\tools\data\dll_build'
@@ -141,17 +116,9 @@ $ThirdParty = [System.IO.Path]::GetFullPath($ThirdParty)
 # the other DLLs link our Kernel.dll's import library, so -NoKernel leaves them out too
 $BuildKernel = -not $NoKernel
 $BuildDlls = $BuildKernel -and -not $NoDlls
-# the six images GWX ships patched (H.sie / Stiebler; docs/community-patches/PLAN.md): with the GWX-compatible
-# exe they stay GWX's, so ours go to <Out>\steam_plugins unless -NativeGwxPlugins
+# the six images GWX ships patched (H.sie / Stiebler; docs/community-patches/PLAN.md): ours replace them and
+# carry their features through sh3.exe's interface (NATIVE_DLLS.md)
 $GwxPatched = @('CameraBehavior.act', 'EnvSim.act', 'SH3Collisions.act', 'SH3Sim.act', 'SH3Sound.act', 'FileManager.dll')
-# -Native: our six plugins carry the plugin-side features (NATIVE_DLLS.md); the exe without the fixed GWX block,
-# Kernel without the GWX collision layout device
-if ($Native) {
-    $NoGwxCompat = [switch]$true
-    $NoGwxCollision = [switch]$true
-}
-$GwxExe = ($Mode -eq 'cp' -or $Mode -eq 'cp+mod') -and -not $NoGwxCompat
-$HoldBack = $BuildDlls -and $GwxExe -and -not $NativeGwxPlugins
 
 function Say($msg) { Write-Host "[build] $msg" }
 function Fail($msg) { Write-Host "[build] ERROR: $msg" -ForegroundColor Red; exit 1 }
@@ -424,16 +391,12 @@ foreach ($m in ($needMods | Select-Object -Unique)) {
     & $Python -c "import $m"
     if ($LASTEXITCODE -ne 0) { Fail "the Python package $m is missing: $Python -m pip install $m" }
 }
-if ($NoKernel -and ($NoGwxCollision -or $KernelOriginal -or $NoDlls -or $NativeGwxPlugins)) {
-    Say 'WARNING: -NoKernel given: -NoGwxCollision / -KernelOriginal / -NoDlls / -NativeGwxPlugins ignored'
+if ($NoKernel -and ($KernelOriginal -or $NoDlls)) {
+    Say 'WARNING: -NoKernel given: -KernelOriginal / -NoDlls ignored'
 }
 if ($NoKernel) { Say 'note: -NoKernel builds sh3.exe alone (the other DLLs link our Kernel.dll, so they are left out too)' }
-if ($Native -and $Mode -ne 'cp' -and $Mode -ne 'cp+mod') {
-    Say "note: -Native only matters with -Mode cp / cp+mod (the community patches); with -Mode $Mode every DLL goes next to sh3.exe anyway and the plugins' features stay off (no interface in this sh3.exe)"
-}
-if ($NativeGwxPlugins -and -not $GwxExe) {
-    Say 'note: -NativeGwxPlugins only matters with the GWX-compatible exe (-Mode cp / cp+mod without -NoGwxCompat); every DLL goes next to sh3.exe anyway'
-}
+if ($Native) { Say 'note: -Native is the only build now (the switch is accepted and does nothing)' }
+if ($Mode -eq 'mod') { Say "note: -Mode mod has no community patches: the plugins' H.sie / Stiebler / GWX features stay off (no interface in this sh3.exe)" }
 
 # the game folders the DLL checks read their originals from (as data only): -GameDir, else the folder of
 # -GameExe, and -VanillaDir; with none of them, on the project machine, the repository's vanilla\steam\ and GWX\
@@ -567,15 +530,8 @@ try {
     $env:BUILDTUS_OUT = Join-Path $Out 'tus'
     $env:SH3MATCH_TMP = Join-Path $Out 'tmp'
     New-Item -ItemType Directory -Force $Out | Out-Null
-    if ($Mode -eq 'vanilla') {
-        $bargs = @((Join-Path $Repo 're\tools\build_sh3exe.py'), $Out, '--jobs', "$Jobs")
-        if ($NoRich) { $bargs += '--no-rich' }
-    } else {
-        $bargs = @((Join-Path $Repo 're\tools\build_cp.py'), $Out, '--jobs', "$Jobs", '--mode', $Mode)
-        if ($NoGwxCompat) { $bargs += '--no-gwx-compat' }
-        if ($NoLaa) { $bargs += '--no-laa' }
-        if ($NoRich) { Say 'WARNING: -NoRich only applies to -Mode vanilla; ignored' }
-    }
+    $bargs = @((Join-Path $Repo 're\tools\build_exe.py'), $Out, '--jobs', "$Jobs", '--mode', $Mode)
+    if ($NoLaa) { $bargs += '--no-laa' }
     if ($NoIcon) {
         $bargs += '--no-icon'
     } else {
@@ -588,17 +544,15 @@ try {
         }
         $bargs += @('--icon', $ico)
     }
-    if ($Mode -eq 'vanilla') { Say 'building the byte-identical sh3.exe (159 translation units, then the link) ...' }
-    else { Say "building sh3.exe, mode $Mode (first the byte-identical reference, then the patched build) ..." }
+    Say "building sh3.exe, mode $Mode (the TUs, then the link) ..."
     Invoke-Py @bargs
     if ($BuildKernel) {
-        # Kernel.dll: the functional build (MSAA; the TEMPORARY GWX collision layout unless -NoGwxCollision)
+        # Kernel.dll: the functional build (MSAA, free layout, the stage-2 fixes)
         $kOut = Join-Path $Out 'kernel'
         $env:SH3MATCH_TMP = Join-Path $kOut 'tmp'
         $kargs = @((Join-Path $Repo 're\tools\build_kernel.py'), $kOut, '--jobs', "$Jobs")
         if ($SkipKernelCheck) { $kargs += '--no-check' } else { $kargs += @('--original', $kOrig) }
-        if ($NoGwxCollision) { $kargs += '--no-gwx-collision' }
-        if ($Mode -ne 'vanilla') { $kargs += '--stability' }   # stage 2: the category A fixes ([Stability] Enabled)
+        $kargs += @('--no-gwx-collision', '--stability')   # free layout; stage 2: the fixes ([Stability] Enabled)
         Say "building Kernel.dll into $kOut ..."
         & $Python @kargs
         $krc = $LASTEXITCODE
@@ -621,7 +575,7 @@ try {
         $dargs = @((Join-Path $Repo 're\tools\build_all_dlls.py'), $dOut, '--jobs', "$Jobs", '--exclude', 'kernel',
                    '--implib-dir', $kOut)
         if ($SkipDllChecks) { $dargs += '--no-check' }
-        if ($Mode -ne 'vanilla') { $dargs += '--stability' }   # stage 2: the category A fixes ([Stability] Enabled)
+        $dargs += '--stability'   # stage 2: the fixes ([Stability] Enabled)
         foreach ($d in $gameDirs) { $dargs += @('--original-dir', $d) }
         Say "building the other 26 DLLs / plugins into $dOut (a few minutes) ..."
         & $Python @dargs
@@ -639,15 +593,8 @@ try {
             }
             Fail "the DLL build failed for $($bad.Count) image(s) (exit $drc; $($rows.Count) of 26 images in the summary): see above and $dOut\<image>\build.log / check.json"
         }
-        $held = Join-Path $Out 'steam_plugins'
-        if ($HoldBack) { New-Item -ItemType Directory -Force $held | Out-Null }
         foreach ($r in $rows) {
-            $from = Join-Path (Join-Path $dOut $r.image) $r.dll
-            $dest = $(if ($HoldBack -and ($GwxPatched -contains $r.dll)) { $held } else { $Out })
-            Copy-Item -LiteralPath $from -Destination (Join-Path $dest $r.dll) -Force
-            if ($HoldBack -and ($GwxPatched -contains $r.dll) -and (Test-Path -LiteralPath (Join-Path $Out $r.dll))) {
-                Say "WARNING: $Out\$($r.dll) is left from an earlier build; this build keeps it in steam_plugins\ (GWX's patched copy stays in use)"
-            }
+            Copy-Item -LiteralPath (Join-Path (Join-Path $dOut $r.image) $r.dll) -Destination (Join-Path $Out $r.dll) -Force
         }
     }
 } finally {
@@ -659,28 +606,13 @@ $exe = Join-Path $Out 'sh3.exe'
 $h = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLower()
 Say "sh3.exe: $exe"
 Say "SHA-256: $h"
-if ($Mode -ne 'vanilla') {
-    if ($Mode -ne 'mod' -and -not $NoGwxCompat) {
-        $env:SH3_TOOLS = $Tools
-        $env:SH3_ROOT = $Repo
-        Invoke-Py (Join-Path $Repo 're\tools\check_cp_compat.py') $Out
-    }
-    $ini = Join-Path $Out 'communitypatches.ini'
-    if (Test-Path $ini) { Say "communitypatches.ini (GWX settings): $ini - copy it next to sh3.exe (no ini = vanilla behaviour)" }
-} else {
-    $exp = Get-Content -Raw (Join-Path $Data 'expected.json') | ConvertFrom-Json
-    $want = $(if ($NoIcon) { $exp.sha256_no_icon } else { $exp.sha256 })
-    if ($NoRich) { Say 'built with -NoRich: link''s own Rich header (not comparable with the reference hash)' }
-    elseif ($h -eq $want) { Say "identical to the reference build of this source tree ($($exp.note))" }
-    else { Say "differs from the reference build ($want); expected if the sources changed since re\tools\data\sh3exe_build was recorded, or with another icon" }
-}
-$copy = @('sh3.exe')
-if ($Mode -ne 'vanilla') { $copy += 'communitypatches.ini' }
+$ini = Join-Path $Out 'communitypatches.ini'
+if (Test-Path $ini) { Say "communitypatches.ini: $ini - copy it next to sh3.exe (the options; [Stability] Enabled=0 turns the stage-2 fixes off)" }
+$copy = @('sh3.exe', 'communitypatches.ini')
 if ($BuildKernel) {
     $kdll = Join-Path $Out 'Kernel.dll'
     $kh = (Get-FileHash -LiteralPath $kdll -Algorithm SHA256).Hash.ToLower()
-    $layout = $(if ($NoGwxCollision) { 'free layout (-NoGwxCollision)' } else { 'with the TEMPORARY GWX collision layout' })
-    Say "Kernel.dll: $kdll ($layout; $(if ($SkipKernelCheck) { 'check SKIPPED: no original given' } else { 'check PASS' }); Kernel.map next to it for crash analysis)"
+    Say "Kernel.dll: $kdll (free layout; $(if ($SkipKernelCheck) { 'check SKIPPED: no original given' } else { 'check PASS' }); Kernel.map next to it for crash analysis)"
     Say "SHA-256: $kh (differs per build: link writes the current time; compare with re\tools\check_dll.py)"
     Say 'Kernel.dll and the other DLLs import MSVCR71.dll / MSVCP71.dll, as the originals do; the game folder ships them'
     $copy += 'Kernel.dll'
@@ -688,17 +620,11 @@ if ($BuildKernel) {
     Say "WARNING: $Out\Kernel.dll is left from an earlier build (-NoKernel builds none)"
 }
 if ($BuildDlls) {
-    $inRoot = @($rows | Where-Object { -not ($HoldBack -and ($GwxPatched -contains $_.dll)) })
+    $inRoot = @($rows)
     $skipped = @($rows | Where-Object { $_.check -eq 'SKIPPED' })
     Say "the other DLLs / plugins: $($inRoot.Count) next to sh3.exe in $Out ($(if ($SkipDllChecks) { 'checks SKIPPED: no game folder given' } else { "check PASS$(if ($skipped) { ', ' + $skipped.Count + ' check(s) skipped' })" })); per-image builds, maps and checks in $Out\dlls\<image>\"
     if (-not $SkipDllChecks) { foreach ($r in $skipped) { Say "WARNING: $($r.dll): check skipped: $($r.check_skipped)" } }
-    if ($HoldBack) {
-        Say "GWX-compatible mode: kept apart in $Out\steam_plugins\: our $($GwxPatched -join ', ') - with GWX keep GWX's patched copies; for a Steam / retail 1.4b install use these (they carry the plugin-side features too, through sh3.exe's interface). All ours next to sh3.exe: build with -Native"
-    } elseif ($GwxExe) {
-        Say "-NativeGwxPlugins: our $($GwxPatched -join ', ') are next to sh3.exe too and carry the plugin-side features through sh3.exe's interface"
-    } elseif ($Native) {
-        Say "native mode: every image is ours; the six plugins GWX ships patched ($($GwxPatched -join ', ')) carry the H.sie / Stiebler / GWX plugin-side features (communitypatches.ini; no ini = vanilla). Do not use GWX's patched plugins with this sh3.exe"
-    }
+    Say "every image is ours; the six plugins GWX ships patched ($($GwxPatched -join ', ')) carry the H.sie / Stiebler / GWX plugin-side features (communitypatches.ini). Do not use GWX's patched plugins with this sh3.exe"
     $copy += '<the DLLs / .act files next to sh3.exe>'
 } elseif ($BuildKernel) {
     $old = @($GwxPatched + @('DrawLib.dll', 'Sound.act', 'Multiplayer.act', 'Intro.dll') | Where-Object { Test-Path (Join-Path $Out $_) })
