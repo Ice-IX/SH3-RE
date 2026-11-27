@@ -65,7 +65,10 @@ struct CPPluginOptions {
     unsigned char fixFoggyStormsMonthWrap;  // [Stiebler] FixFoggyStormsMonthWrap (COL-29, EnvSim: Stiebler's 72-hour
                                             //   rain-fog window in real game hours; added 2026-11-27 in the last pad
                                             //   byte, so the size stays 0x40)
-    // ---- added 2026-11-27 (the block grows to 0x44: an older exe's 0x40 block has no such field, off)
+    // ---- added 2026-11-27 (the block grows to 0x44).  A2-CPK-14: CPFindInterface (below) refuses an options block
+    // smaller than this struct, so with an older exe (its 0x40 block) a plugin built from this header finds no
+    // interface at all and turns every community-patch feature off, not only this field.  (Every image of this
+    // branch is built together, so both sides always agree.)
     unsigned char fixFoggyStormsRainTime;   // [Stiebler] FixFoggyStormsRainTime (COL-29 second part, EnvSim: the
                                             //   rain-fog start is stamped with the current game time)
     unsigned char _padEnd[3];
@@ -125,7 +128,9 @@ typedef const CPInterface* (__cdecl* CPGetInterfaceFn)(void);
 // For the plugins: the exe's interface, or NULL.  An exe without the export (Steam / vanilla) is remembered
 // after the first call.  An exe with the export returns NULL until its start-up has read the ini
 // (FileManager.dll is loaded before that: a static import of the exe), so a NULL from the export is asked again
-// on the next call; a valid interface is kept (the exe never unloads).
+// on the next call; a valid interface is kept (the exe never unloads).  An options block smaller than this
+// header's CPPluginOptions (an older exe) is refused as a whole (A2-CPK-14): per-field size tests on the result
+// cannot fail.
 #include <windows.h>
 inline const CPInterface* CPFindInterface()
 {

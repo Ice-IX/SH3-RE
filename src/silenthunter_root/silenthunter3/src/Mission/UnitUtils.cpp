@@ -351,11 +351,25 @@ SMessageBox* GetGameMessageBox()
     return GetMessageBox();
 }
 
+// A2-EXE-08: the menu string copied as text, as sprintf would print a string without conversions: a NULL string
+// (an id past the table) gives "", and "%%" gives "%"; cut to d[n]
+static void StabCopyMsgText(char *d, const char *s, unsigned int n)
+{
+    unsigned int i = 0;
+    if (s)
+        for (; i + 1 < n && *s; i++) {
+            if (s[0] == '%' && s[1] == '%')
+                s++;
+            d[i] = *s++;
+        }
+    d[i] = 0;
+}
+
 // FUNCTION: SH3 0x004b8490
 void ShowGameMessage(int kind, int id, int arg)
 {
     char text[512];
-    STAB_RET(!GetMessageBox()) STAB_DO(StabCopy(text, GetMenuString(id), sizeof text)) STAB_ORIG(sprintf(text, GetMenuString(id)))   // MIS-27: the menu string is text, not a format; no message box: nothing to show
+    STAB_RET(!GetMessageBox()) STAB_DO(StabCopyMsgText(text, GetMenuString(id), sizeof text)) STAB_ORIG(sprintf(text, GetMenuString(id)))   // MIS-27: the menu string is text, not a format; no message box: nothing to show; A2-EXE-08: NULL-safe, "%%" printed as "%" as before
     GetMessageBox()->m_pDisplay->PostLogMessage(text, kind, (CGameSimView*)GetMessageBox(), arg, false, 0);
 }
 

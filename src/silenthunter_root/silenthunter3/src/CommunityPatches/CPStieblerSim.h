@@ -80,7 +80,9 @@ int   LayoutMarkOf(float zoom, const float* limits);
 
 // stiebler.radar_on_turms (Type VII / IX): node "R?1?T..." hides its radar (unless its name has '2' at
 // [4]) and remembers it; node "R?2?T..." shows the remembered one.  *saved = the remembered pointer.
-const char* RadarTurmsOf(const char* key, const char* r, int boatClass, const char** saved);
+// bounded (A2-CPK-09: KRN-62 behind [Stability] Enabled): key / r are not read past their terminator; false = the
+// v1.3 test (key[4] / r[4] whatever the length)
+const char* RadarTurmsOf(const char* key, const char* r, int boatClass, const char** saved, bool bounded = true);
 
 // stiebler.silent_running: one step of the ordered depth below 100 m in silent running at contact speed
 // `speed`; saved = the crept depth of the last step, tc = the time compression in effect.

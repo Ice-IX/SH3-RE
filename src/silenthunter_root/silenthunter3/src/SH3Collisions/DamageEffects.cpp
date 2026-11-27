@@ -62,6 +62,11 @@ struct SZonesPropsV
 };
 #define ZPROPS ((SZonesPropsV *)g_pZonesProps)
 
+// A2-SIM-01: a zone type by index; with the fixes on, a type < 0 (-1: no type, the CZone default) gives
+// SH3ZonesProps.cpp's default record instead of &m_pTypes[-1] (a read of the heap in front of the array).
+void *StabNoZoneType();             // SH3ZonesProps.cpp
+#define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
+
 struct CZoneShape                   // SH3ZonesCtrl.h's CZone
 {
     virtual ~CZoneShape() = 0;
@@ -334,7 +339,7 @@ void DamageEffects::Explode(CZoneShape *zone)
     CColMgrV *mgr = *(CColMgrV **)((char *)m_pRoot + 0x818);    // the collision manager the explosion goes to
     if (!mgr)
         return;
-    SCargoV *cargo = &ZPROPS->m_pCargo[((CZoneType *)&ZPROPS->m_pTypes[zone->m_nType])->GetCargo(m_pZones->m_nCargo)];
+    SCargoV *cargo = &ZPROPS->m_pCargo[((CZoneType *)STAB_ZONETYPE(ZPROPS->m_pTypes, zone->m_nType))->GetCargo(m_pZones->m_nCargo)];   // A2-SIM-01: type -1
     float size[3];
     zone->GetSize(size);
     s_Info.m_n34 = 1;
@@ -762,7 +767,7 @@ int DamageEffects::Flood(float dt)
             plane[1] = -obj->world.m[1][1];
             plane[2] = -obj->world.m[1][2];
             plane[3] = -obj->world.t[1];
-            CZoneTypeV *t = &ZPROPS->m_pTypes[z->m_pZone->m_nType];
+            CZoneTypeV *t = STAB_ZONETYPE(ZPROPS->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
             z->Update(dt, plane);
             if (m_pLevels[i] != z->m_fLevel) {
                 if (z->m_fLevel < 1.0f || ((CZoneType *)t)->GetCargo(m_pZones->m_nCargo) < 1)
@@ -1033,7 +1038,7 @@ float CZoneState::SetDamage(float damage, bool below, int type, float delay)
 // FUNCTION: SH3COLLISIONS 0x100072d0
 float CZoneState::GetTimeToSink()
 {
-    CZoneTypeV *t = &ZPROPS->m_pTypes[m_pZone->m_nType];
+    CZoneTypeV *t = STAB_ZONETYPE(ZPROPS->m_pTypes, m_pZone->m_nType);   // A2-SIM-01: type -1
     float f = GetFlood();
     if (t->m_fFlotation > 0.0f && f > 0.0f && t->m_fFloodRate > 0.0f) {
         float fl = m_fFlood < 1.0f ? m_fFlood : 1.0f;
@@ -1056,7 +1061,7 @@ void BoxCorner(float *dir, float *box, float *out)
 CZoneTypeV *CZoneState::GetType()
 {
     if (g_pZonesProps)
-        return &ZPROPS->m_pTypes[m_pZone->m_nType];
+        return STAB_ZONETYPE(ZPROPS->m_pTypes, m_pZone->m_nType);   // A2-SIM-01: type -1
     return 0;
 }
 
@@ -1066,7 +1071,7 @@ float CZoneState::GetFlood()
 {
     if (m_fLevel == 1.0f)
         return 1.0f;
-    if (m_fWater < ZPROPS->m_pTypes[m_pZone->m_nType].m_fWaterLimit)
+    if (m_fWater < STAB_ZONETYPE(ZPROPS->m_pTypes, m_pZone->m_nType)->m_fWaterLimit)   // A2-SIM-01: type -1
         return 0.0f;
     return m_fWater;
 }
@@ -1188,7 +1193,7 @@ void CZoneState::Update(float dt, float *plane)
     if (m_fLevel >= 1.0f)
         m_fWater = 1.0f;
     CZoneShape *zone = m_pZone;
-    CZoneTypeV *t = &ZPROPS->m_pTypes[zone->m_nType];
+    CZoneTypeV *t = STAB_ZONETYPE(ZPROPS->m_pTypes, zone->m_nType);   // A2-SIM-01: type -1
     if (t->m_fFlotation > 0.0f && t->m_fWaterLimit <= m_fWater) {
         float p[3];
         if (zone->m_nShape == 1)

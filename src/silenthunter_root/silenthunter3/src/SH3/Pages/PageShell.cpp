@@ -511,42 +511,42 @@ void CPageShell::Action(float dt)
                 m_288[0].m_type = id;
                 for (j = 0; j < 4; j++) {     // a loop (unrolled by cl): the indexed store makes cl reload m_type
                     m_288[0].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if (m_288[0].m_type >= 0) m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
+                    STAB_DO(if ((unsigned)m_288[0].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 1:
                 m_288[1].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[1].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if (m_288[1].m_type >= 0) m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
+                    STAB_DO(if ((unsigned)m_288[1].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 2:
                 m_288[2].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[2].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if (m_288[2].m_type >= 0) m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
+                    STAB_DO(if ((unsigned)m_288[2].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 3:
                 m_288[3].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[3].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if (m_288[3].m_type >= 0) m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
+                    STAB_DO(if ((unsigned)m_288[3].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 4:
                 m_288[4].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[4].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if (m_288[4].m_type >= 0) m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
+                    STAB_DO(if ((unsigned)m_288[4].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             case 5:
                 m_288[5].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[5].m_count[j] = gun->m_ammo[j].m_n;
-                    STAB_DO(if (m_288[5].m_type >= 0) m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
+                    STAB_DO(if ((unsigned)m_288[5].m_type < sizeof(m_300) / sizeof(m_300[0])) m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]; A2-EXE-13: and a mod id >= 11 past m_300[11]
                 }
                 break;
             }

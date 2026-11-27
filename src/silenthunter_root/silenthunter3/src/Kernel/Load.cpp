@@ -732,7 +732,10 @@ int sGeometry::Load(char *data, int size)
         first[(unsigned char)data[i] + 1]++;
     for (i = 2; i < nmat; i++)
         first[i] += first[i - 1];
-    if ((numTexCoords = *(int *)(data + numFaces * 13)) != 0)
+    numTexCoords = *(int *)(data + numFaces * 13);
+    bool stabBadTc = false;
+    STAB_DO(if (numTexCoords < 0 || numTexCoords > (size - (int)(data + numFaces * 13 + 4 - p)) / 8) { numTexCoords = 0; stabBadTc = true; })     // A2-CPK-04: a texture-coordinate count larger than the chunk: none, and no TMAP / NORM blocks (they would index the missing coordinates)
+    if (numTexCoords != 0)
         GEO_TEXIDX(this, 0) = (unsigned short (*)[3])new(__FILE__, __LINE__) char[numFaces * 6];
     for (i = 0; i < numFaces; i++, data += 13) {
         unsigned short *s = (unsigned short *)data;
@@ -755,7 +758,9 @@ int sGeometry::Load(char *data, int size)
     GEO_FLAGS(this) >>= 1;
     n = data - p;
     while (n != size) {
+        STAB_DO(if (stabBadTc || size - n < 4) break)     // A2-CPK-04: no block tag past the chunk
         if (*(int *)data == 'PAMT') {                      // "TMAP"
+            STAB_DO(if (size - n < 5) break)     // A2-CPK-04: the set count past the chunk
             int sets = data[4];
             n += 5;
             data += 5;

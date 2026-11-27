@@ -15,6 +15,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPStieblerCmd.h"
+#include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 namespace
 {
@@ -102,7 +103,7 @@ void RequestNewGrid()
     }
     if (id == 2923) {
         const char* cur = u->m_pszGrid;
-        const char* g = stiebler::PickGridOf(cur, Random32(), g_cp.stiebler.fixPatrolGridTableTypo);
+        const char* g = stiebler::PickGridOf(cur, Random32(), g_cp.stiebler.fixPatrolGridTableTypo, StabOn() != 0);     // A2-CPK-09
         memcpy(g_cps.stiebler.gridName, g, 4);
         g_cps.stiebler.gridName[4] = 0;
         // the patch writes the 4 characters over the order string in place; an order shorter than 4

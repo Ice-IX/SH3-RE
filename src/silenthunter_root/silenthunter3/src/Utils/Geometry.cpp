@@ -110,7 +110,7 @@ int CBBoxFinder::Message(int msg, unsigned int p1, unsigned int p2)
         // only the min and max corners, which bound the box only for rotations by multiples of 90 degrees.
         if (STAB_FIX(FixCollisionBoxRotation))
         {
-            float (*gb)[3] = (float (*)[3])obj->geometry->bboxMin;     // bboxMin, bboxMax (adjacent)
+            const float *gb[2] = { obj->geometry->bboxMin, obj->geometry->bboxMax };     // A2-CPK-12: no walk from bboxMin into bboxMax
             for (int k = 0; k < 8; k++)
             {
                 float v[3], corner[3];

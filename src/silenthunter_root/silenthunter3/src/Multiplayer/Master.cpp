@@ -21,6 +21,7 @@
 #include "MultiplayerShared.h"
 #include "../Stability/Stability.h"
 #include <stdarg.h>
+#include <stdlib.h>          // malloc / free (A2-MP-10)
 #include "../FileManager/FileManager.h"     // stage 2: GetUserPath (StabMpLog)
 using namespace MsgNet;
 
@@ -287,6 +288,10 @@ public:
     CReplayReader *m_pWriter;               // +0x2070
     CReplayWriter *m_pReaderA;              // +0x2074
     CReplayWriter *m_pReaderB;              // +0x2078
+    // stage 2 (A2-MP-10): the worker generation.  StopThread raises it; a worker runs while the value it was
+    // started with is current, so a worker a timed-out StopThread left ends by itself and a new one can start.
+    volatile long  m_nStabGen;
+    HANDLE         m_hStabOld;              // that left worker (closed once it has ended)
 
     Master(sRuntimeInstance **list, unsigned int);
     virtual ~Master();
@@ -339,6 +344,7 @@ public:
     }
 
     static DWORD WINAPI ThreadProc(void *param);
+    static DWORD WINAPI StabThreadProc(void *param);    // A2-MP-10
 };
 
 class MasterClass : public CRuntimeProps
@@ -483,10 +489,47 @@ DWORD WINAPI Master::ThreadProc(void *param)
     return 0;
 }
 
+// A2-MP-10: the worker with the fixes on: param is a malloc'ed {master, generation}; it runs while its
+// generation is current (StopThread raises it), so it never outlives its StartThread / StopThread pair.
+struct SStabWorker { Master *m; long gen; };
+DWORD WINAPI Master::StabThreadProc(void *param)
+{
+    SStabWorker w = *(SStabWorker *)param;
+    free(param);
+    while (!w.m->m_nStop && w.gen == w.m->m_nStabGen) {
+        Sleep(150);
+        if (w.gen != w.m->m_nStabGen)
+            break;
+        w.m->Action(0);
+    }
+    return 0;
+}
+
 // FUNCTION: MULTIPLAYER 0x100080d0
 void Master::StartThread()
 {
-    STAB_DO(if (m_hThread && WaitForSingleObject(m_hThread, 0) == WAIT_OBJECT_0) { CloseHandle(m_hThread); CloseHandle(m_hMutex); m_hThread = 0; m_hMutex = 0; }) if (!m_hThread) {    // MP-14: the worker a timed-out StopThread left has ended now
+    if (StabOn()) {         // MP-14 / A2-MP-10: one worker of the current generation, also while a left one ends
+        if (m_hStabOld && WaitForSingleObject(m_hStabOld, 0) == WAIT_OBJECT_0) {
+            CloseHandle(m_hStabOld);
+            m_hStabOld = 0;
+        }
+        if (m_hThread)
+            return;
+        SStabWorker *p = (SStabWorker *)malloc(sizeof(SStabWorker));
+        if (!p)
+            return;
+        p->m = this;
+        p->gen = m_nStabGen;
+        m_nStop = 0;
+        m_hThread = CreateThread(0, 0, StabThreadProc, p, 0, &m_ThreadId);
+        if (!m_hThread)
+            free(p);
+        else if (!m_hMutex)     // a left worker still uses the mutex it locks in Action: keep that one
+            m_hMutex = CreateMutexA(0, 0, 0);
+        Sleep(0);
+        return;
+    }
+    if (!m_hThread) {
         m_nStop = 0;
         m_hThread = CreateThread(0, 0, ThreadProc, this, 0, &m_ThreadId);
         if (m_hThread)
@@ -500,7 +543,28 @@ void Master::StopThread()
 {
     if (m_hThread) {
         m_nStop++;
-        STAB_ORIG(WaitForSingleObject(m_hThread, 2000)) STAB_RET(WaitForSingleObject(m_hThread, 2000) == WAIT_TIMEOUT)    // MP-14: a worker still in Action keeps its thread and mutex handles (it ends at its next m_nStop test; no second worker)
+        if (StabOn()) {     // MP-14 / A2-MP-10
+            m_nStabGen++;   // the worker ends at its next test, whatever StartThread does to m_nStop meanwhile
+            if (WaitForSingleObject(m_hThread, 2000) == WAIT_TIMEOUT) {
+                // still in Action: it keeps the mutex (left open); StartThread may start the next worker at once
+                if (m_hStabOld)
+                    CloseHandle(m_hStabOld);    // (an older one: only its handle goes; it ends by itself)
+                m_hStabOld = m_hThread;
+                m_hThread = 0;
+                return;
+            }
+            CloseHandle(m_hThread);
+            m_hThread = 0;
+            if (!m_hStabOld || WaitForSingleObject(m_hStabOld, 0) == WAIT_OBJECT_0) {
+                if (m_hStabOld)
+                    CloseHandle(m_hStabOld);
+                m_hStabOld = 0;
+                CloseHandle(m_hMutex);
+                m_hMutex = 0;
+            }
+            return;
+        }
+        WaitForSingleObject(m_hThread, 2000);
         CloseHandle(m_hThread);
         CloseHandle(m_hMutex);
         m_hThread = 0;
@@ -733,6 +797,8 @@ Master::Master(sRuntimeInstance **list, unsigned int) : sController(list)
     m_ThreadId = 0;
     m_hThread = 0;
     m_hMutex = 0;
+    m_nStabGen = 0;          // A2-MP-10
+    m_hStabOld = 0;
     GSStartup();
     s_pStabMaster = this;    // MP-107 (StabMasterMutex)
 }

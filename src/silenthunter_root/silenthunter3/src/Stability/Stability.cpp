@@ -47,7 +47,7 @@ static int ReadSwitch(const char *key, int def)
 extern "C" int __cdecl StabOn(void)
 {
     if (s_stabOn < 0)
-        s_stabOn = ReadSwitch("Enabled", 1);    // only an explicit 0 turns the fixes off
+        s_stabOn = ReadSwitch("Enabled", 1);    // 0 / off / false / no turn the fixes off (A2-CPK-13)
     return s_stabOn;
 }
 

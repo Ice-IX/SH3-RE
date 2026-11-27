@@ -41,7 +41,9 @@ enum {
 static const char kLogName[] = "SH3Modernization.log";
 static const char kIniName[] = "communitypatches.ini";
 enum { kMaxLoadCams = 4, kTexLinear = 8 };      // MatFlag 8: the texture's min / mag filter is linear
-enum { kMaxViewCams = 4 };                      // cameras remembered by Mod_SceneSetParameters / Mod_ViewEnterLayout
+// cameras remembered by Mod_SceneSetParameters / Mod_ViewEnterLayout (A2-CPK-15: 16, was 4; a camera evicted from
+// the view table while still in use would have its read-back values remapped again, the KRN-65 case)
+enum { kMaxViewCams = 16 };
 
 // one layout -> screen mapping (the menus, the loading screens)
 struct UiMap
@@ -72,10 +74,11 @@ struct ModState
     void* loadCams[kMaxLoadCams];   // the loading pages' own cameras (Mod_UiForce)
     // the last view Mod_SceneSetParameters applied, per camera (keeps the remap from compounding frame by
     // frame; KRN-65: one remembered camera let a second camera's read-back values be remapped again)
-    struct ViewEntry { void* cam; View log, app; };
+    struct ViewEntry { void* cam; View log, app; unsigned used; };   // used: g.vclock at its last use
     ViewEntry vent[kMaxViewCams];
     int vlast;              // the entry applied last (Mod_RenderTargetAspect); -1: none
-    int vnext;              // the entry a new camera takes when all are used
+    unsigned vclock;        // A2-CPK-15: a new camera takes the least recently used entry when all are used (no
+                            //   hook tells this file that a camera is deleted, so entries are never cleared)
     // Mod_ViewEnterLayout: per camera, its fields before / after (as raw 32-bit words) (KRN-66: one bracket
     // state let a nested or second Enter overwrite the saved fields)
     struct LayoutEntry { void* cam; int saved[11], virt[11]; };
@@ -829,11 +832,14 @@ void Mod_SceneSetParameters(sCamera* cam, float l, float t, float r, float b, fl
     } else {
         e = FindView(0);
         if (!e) {
-            e = &g.vent[g.vnext];
-            g.vnext = (g.vnext + 1) % kMaxViewCams;
+            e = &g.vent[0];
+            for (int i = 1; i < kMaxViewCams; i++)     // A2-CPK-15: the least recently used, not round-robin
+                if (g.vclock - g.vent[i].used > g.vclock - e->used)     // (the oldest stamp; wrap-safe)
+                    e = &g.vent[i];
         }
         e->cam = cam;
     }
+    e->used = ++g.vclock;
     View out;
     Compute(in, out);
     e->log = in;

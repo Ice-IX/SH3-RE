@@ -92,12 +92,24 @@ static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy
 //   STAB_FIX_SEL(Name, f, o)    f when STAB_FIX(Name), o otherwise
 //
 // The value is read once per file and switch (the first use) and then cached.
-// an ini value as a switch: missing or empty = def; "0" = off; any other value = on
+// an ini value as a switch: missing or empty = def; off = "0" alone or followed by a blank or an inline comment
+// ("0 ; off": GetPrivateProfileString keeps the comment), or "off" / "false" / "no" (any case); any other value
+// = on ("00" stays on).  A2-CPK-13
 static inline int StabSwitchValue(const char *v, int def)
 {
     if (!v || !v[0])
         return def != 0;
-    return !(v[0] == '0' && v[1] == 0);
+    if (v[0] == '0' && (v[1] == 0 || v[1] == ' ' || v[1] == '\t' || v[1] == ';'))
+        return 0;
+    char w[8];
+    unsigned int i = 0;
+    for (; i + 1 < sizeof(w) && v[i] && v[i] != ' ' && v[i] != '\t' && v[i] != ';'; i++)
+        w[i] = v[i];
+    w[i] = 0;
+    if (v[i] == 0 || v[i] == ' ' || v[i] == '\t' || v[i] == ';')    // the whole first word fit
+        if (StabIEq(w, "off") || StabIEq(w, "false") || StabIEq(w, "no"))
+            return 0;
+    return 1;
 }
 #if defined(STAB_ENABLED) && defined(STAB_EXE)
 extern "C" int __cdecl StabSwitchRead(const char *name, int def);   // Stability.cpp

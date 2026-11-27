@@ -1132,6 +1132,17 @@ SH3ColManager::SH3ColManager(sRuntimeInstance **list, sObject *owner) : sControl
     m_pOwner = owner;
 }
 
+// A2-SIM-02: the step of COL-17's loops (fixes on). The saved successor covers "the current ship broke"; when
+// instead the saved successor itself was unlinked (a listener broke it: Break -> m_Node.Remove() clears its
+// next and pprev) and the current ship is still linked, the successor is taken from the current node again
+// (Remove relinked it), so the pass goes on with the ship after the broken one, as v1.3 did.
+static inline sAutoList *StabColStep(sAutoList *n, sAutoList *saved)
+{
+    if (saved && !saved->pprev && n->pprev)
+        return n->next;
+    return saved;
+}
+
 // FUNCTION: SH3COLLISIONS 0x1000d5a0
 // The collision pass: every object against the terrain and the static objects, then every pair.
 // 1. Grounding: for each moving ship whose bounding sphere touches the terrain, its collision
@@ -1148,7 +1159,7 @@ void SH3ColManager::Action(float dt)
     if (dt == 0.0f && m_pOwner && SCENE_COMMANDS(m_pOwner))
         sRuntimeClass::Create(g_szSH3CollisionsCommands, &SCENE_COMMANDS(m_pOwner)->subObjects, (unsigned int)m_pOwner, 0);
     sAutoList *n; sAutoList *stabNext; sAutoList *stabNextM;   // COL-17: the saved next nodes (used by the fixes only)
-    for (n = g_ColisionableObjects; n; n = STAB_SEL(stabNext, n->next)) { STAB_DO(stabNext = n->next)   // COL-17: a ship broken by a listener (Break unlinks its node) does not end the pass
+    for (n = g_ColisionableObjects; n; n = STAB_SEL(StabColStep(n, stabNext), n->next)) { STAB_DO(stabNext = n->next)   // COL-17, A2-SIM-02 (StabColStep: the saved next ship broken by a listener): a ship broken by a listener (Break unlinks its node) does not end the pass
         ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *obj = (sObject *)col->target;
         if (!col->m_bCenterValid)
@@ -1223,7 +1234,7 @@ void SH3ColManager::Action(float dt)
                 col->UpdateCenter();
         }
     }
-    for (n = g_ColisionableObjects; n; n = STAB_SEL(stabNext, n->next)) { STAB_DO(stabNext = n->next)   // COL-17
+    for (n = g_ColisionableObjects; n; n = STAB_SEL(StabColStep(n, stabNext), n->next)) { STAB_DO(stabNext = n->next)   // COL-17, A2-SIM-02
         ColisionableObject *a = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *oa = (sObject *)a->target;
         if (!a->m_pZones)

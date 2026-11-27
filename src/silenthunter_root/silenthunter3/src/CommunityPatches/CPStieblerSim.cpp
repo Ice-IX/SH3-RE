@@ -18,6 +18,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPStieblerSim.h"
+#include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 // ---- game objects read here (views at the offsets the game's own headers give; see CPHsieCore.cpp) ----
 class CGameSim;
@@ -326,7 +327,7 @@ char* RadarOnTurms(const char* key, char* r)
     if (!g_cp.stiebler.fixRadarOnTurmsPointer && s_radarSavedIsImage && !saved)
         saved = "NULL";
     const char* before = saved;
-    const char* out = stiebler::RadarTurmsOf(key, r, core::BoatClass(), &saved);
+    const char* out = stiebler::RadarTurmsOf(key, r, core::BoatClass(), &saved, StabOn() != 0);     // A2-CPK-09: KRN-62 behind the switch
     if (saved != before)
         s_radarSavedIsImage = false;            // a node-1 store or a node-2 read replaced the image value
     g_cps.stiebler.radarTurmsSaved = s_radarSavedIsImage ? 0 : saved;   // (the image value stays implicit)

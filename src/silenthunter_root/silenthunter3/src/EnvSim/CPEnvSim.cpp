@@ -70,14 +70,15 @@ static int CPEnvSimInit()
         g_cpEnvSim.badWeather = o->badWeatherFix && !o->foggyStormsWeather;
         g_cpEnvSim.randomFirstPeriod = o->randomFirstWeatherPeriod;
         g_cpEnvSim.foggyStorms = o->foggyStormsWeather;
-        // COL-29 (B, [Stiebler] FixFoggyStormsMonthWrap): a field added to CPPluginOptions; an older exe's
-        // smaller options block has no such field (off)
-        // (like the [Stability] category B switches, also off with [Stability] Enabled=0)
-        g_cpEnvSim.foggyStormsMonthWrap = StabOn() && o->size > offsetof(CPPluginOptions, fixFoggyStormsMonthWrap)
-                                          && o->fixFoggyStormsMonthWrap;
+        // COL-29 (B, [Stiebler] FixFoggyStormsMonthWrap): a field added to CPPluginOptions
+        // (like the [Stability] category B switches, also off with [Stability] Enabled=0).
+        // A2-SIM-05: no per-field size test: CPFindInterface (CPInterface.h) keeps the interface only when
+        // o->size >= sizeof(CPPluginOptions), so every field is present; an exe with a smaller options block
+        // (the first released 0x40 size) gets no interface at all and every community-patch feature stays off.
+        // (The former `o->size > offsetof(...)` tests were always true here.)
+        g_cpEnvSim.foggyStormsMonthWrap = StabOn() && o->fixFoggyStormsMonthWrap;
         // COL-29 part 2 ([Stiebler] FixFoggyStormsRainTime, default 0): a field of the 0x44 block (2026-11-27)
-        g_cpEnvSim.foggyStormsRainTime = StabOn() && o->size > offsetof(CPPluginOptions, fixFoggyStormsRainTime)
-                                         && o->fixFoggyStormsRainTime;
+        g_cpEnvSim.foggyStormsRainTime = StabOn() && o->fixFoggyStormsRainTime;
     }
     return 0;
 }

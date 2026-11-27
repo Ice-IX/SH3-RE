@@ -14,6 +14,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieCrew.h"
+#include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 // ---- game objects read here (declared as in the game's own headers; members through views at the
 // offsets those headers give, since game/scene.h and the page headers are not used in this project)
@@ -233,7 +234,7 @@ void UTankerDockCheck(const char* dockText)
         return;
     bool dock = g_cp.hsie.fixUTankerDockText
         ? base && dockText && strstr(dockText, base) && crew::UTankerBaseNameOf(base)
-        : crew::UTankerDockTextOf(dockText);
+        : crew::UTankerDockTextOf(dockText, StabOn() != 0);     // A2-CPK-09: KRN-62 behind the switch
     if (dock)
         g_cps.hsie.uTankerDockLatch = 1;
 }

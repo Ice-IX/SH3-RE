@@ -7,6 +7,7 @@
 #include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
 #include "PageCareerHist.h"
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/StabFmt.h"   // A2-B-01: the summary text bounded (StabFmtCut, StabCat)
 
 // FUNCTION: SH3 0x00463970
 CPageCareerHist::CPageCareerHist(MenuItem* parent, const char* name)
@@ -72,6 +73,9 @@ extern int g_startYear, g_startMonth, g_startDay;   // 0x5f5fb4.. (gameinfo)
 // SH3A-08 (B, FixCareerSummaryShips): the counts of the career's last record m_careers[career][last].
 STAB_SWITCH(FixCareerSummaryShips, 1)
 #define CH_SHIPS (STAB_FIX(FixCareerSummaryShips) ? CH_GIC->m_careers[career][last] : CH_GIC->m_careers[last][i])
+// A2-B-01: SH3A-08 shows every class a long career sank; with the fixes on each line is appended cut to
+// ships[0x400] (the same text whenever it fits); off: the original sprintf at dst
+#define CH_SHIP(dst, id, n) { STAB_DO(char chLine[0x400]; StabFmtCut(chLine, sizeof chLine, CH_LINE, "sd", StabSLen(MenuStr(id)), MenuStr(id), n); StabCat(ships, sizeof ships, "", chLine)) STAB_ORIG(sprintf(dst, CH_LINE, MenuStr(id), n)) }
 
 // Builds the text of the career: player, status, dates, flotillas, boat and the sunk ships.
 // The data is the career record of the last patrol (ReloadCareerState's running totals).  Two
@@ -99,7 +103,8 @@ void CPageCareerHist::FillText()
             s = MenuStr(CH_GIC->m_flotillas[CH_GIC->m_flotList[CH_GIC->m_flotSel] - 902].m_id);
         else
             s = MenuStr(CH_GIC->m_careers[career][last].m_transfers[i].m_flotilla);
-        sprintf(flot + strlen(flot), "`T160``C0xDC6E00FF`%s\n`C0x00000000`", s);
+        STAB_DO(char chLine[0x200]; StabFmtCut(chLine, sizeof chLine, "`T160``C0xDC6E00FF`%s\n`C0x00000000`", "s", StabSLen(s), s); StabCat(flot, sizeof flot, "", chLine))   // A2-B-01: cut to flot[0x200]
+        STAB_ORIG(sprintf(flot + strlen(flot), "`T160``C0xDC6E00FF`%s\n`C0x00000000`", s))
     }
     status[0] = 0;
     if (CH_GIC->m_careers[career][last].m_5c8 == true) {
@@ -109,33 +114,33 @@ void CPageCareerHist::FillText()
     }
     ships[0] = 0;
     if (CH_SHIPS.m_battleShipSunk)
-        sprintf(ships, CH_LINE, MenuStr(0x64d), CH_SHIPS.m_battleShipSunk);
+        CH_SHIP(ships, 0x64d, CH_SHIPS.m_battleShipSunk)   // A2-B-01
     if (CH_SHIPS.m_battleCruiserSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x64e), CH_SHIPS.m_battleCruiserSunk);
+        CH_SHIP(ships + strlen(ships), 0x64e, CH_SHIPS.m_battleCruiserSunk)
     if (CH_SHIPS.m_aircraftCarrierSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x64f), CH_SHIPS.m_aircraftCarrierSunk);
+        CH_SHIP(ships + strlen(ships), 0x64f, CH_SHIPS.m_aircraftCarrierSunk)
     if (CH_SHIPS.m_escortCarrierSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x650), CH_SHIPS.m_escortCarrierSunk);
+        CH_SHIP(ships + strlen(ships), 0x650, CH_SHIPS.m_escortCarrierSunk)
     if (CH_SHIPS.m_heavyCruiserSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x651), CH_SHIPS.m_heavyCruiserSunk);
+        CH_SHIP(ships + strlen(ships), 0x651, CH_SHIPS.m_heavyCruiserSunk)
     if (CH_SHIPS.m_lightCruiserSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x652), CH_SHIPS.m_lightCruiserSunk);
+        CH_SHIP(ships + strlen(ships), 0x652, CH_SHIPS.m_lightCruiserSunk)
     if (CH_SHIPS.m_auxiliaryCruiserSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x653), CH_SHIPS.m_auxiliaryCruiserSunk);
+        CH_SHIP(ships + strlen(ships), 0x653, CH_SHIPS.m_auxiliaryCruiserSunk)
     if (CH_SHIPS.m_destroyerSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x654), CH_SHIPS.m_destroyerSunk);
+        CH_SHIP(ships + strlen(ships), 0x654, CH_SHIPS.m_destroyerSunk)
     if (CH_SHIPS.m_destroyerEscortSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x655), CH_SHIPS.m_destroyerEscortSunk);
+        CH_SHIP(ships + strlen(ships), 0x655, CH_SHIPS.m_destroyerEscortSunk)
     if (CH_SHIPS.m_frigateSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x656), CH_SHIPS.m_frigateSunk);
+        CH_SHIP(ships + strlen(ships), 0x656, CH_SHIPS.m_frigateSunk)
     if (CH_SHIPS.m_mineLayingShipSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x657), CH_SHIPS.m_mineLayingShipSunk);
+        CH_SHIP(ships + strlen(ships), 0x657, CH_SHIPS.m_mineLayingShipSunk)
     if (CH_SHIPS.m_mineSweeperSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x658), CH_SHIPS.m_mineSweeperSunk);
+        CH_SHIP(ships + strlen(ships), 0x658, CH_SHIPS.m_mineSweeperSunk)
     if (CH_SHIPS.m_corvetteSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x659), CH_SHIPS.m_corvetteSunk);
+        CH_SHIP(ships + strlen(ships), 0x659, CH_SHIPS.m_corvetteSunk)
     if (CH_SHIPS.m_patrolCraftSunk)
-        sprintf(ships + strlen(ships), CH_LINE, MenuStr(0x65a), CH_SHIPS.m_patrolCraftSunk);
+        CH_SHIP(ships + strlen(ships), 0x65a, CH_SHIPS.m_patrolCraftSunk)
     if (!strcmpi(CH_GIC->m_e0[0], "NULL")) {
         sprintf(name, "%s", MenuStr(0xc92));
     } else {
@@ -143,35 +148,55 @@ void CPageCareerHist::FillText()
         STAB_DO(if (strlen(name) >= 4) name[strlen(name) - 4] = 0) STAB_ORIG(name[strlen(name) - 4] = 0)   // SH3A-07: a name shorter than 4 characters
     }
     
-    sprintf(m_textBuf,
-            "%s`T160``C0xDC6E00FF`%s %s\n`C0x00000000``C0xDC6E00FF`%s\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%.02f\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%d/%d/%d\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%d/%d/%d\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
-            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`"
-            "%s",
-            MenuStr(0x662), CH_GIC->m_careers[career][last].m_name, MenuStr(CH_GIC->m_careers[career][last].m_rank + 0xa0), status,
-            MenuStr(0x663), CH_GIC->m_careers[career][last].m_renown,
-            MenuStr(0x664), CH_GIC->m_careers[career][last].m_004,
-            MenuStr(0x665), CH_GIC->m_careers[career][last].m_14c[0], CH_GIC->m_careers[career][last].m_14c[1], CH_GIC->m_careers[career][last].m_14c[2],
-            MenuStr(0x666), CH_GIC->m_careers[career][last].m_14c[3], CH_GIC->m_careers[career][last].m_14c[4], CH_GIC->m_careers[career][last].m_14c[5],
-            MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_164),
-            MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_168),
-            MenuStr(0x669), g_BoatNames[CH_GIC->m_careers[career][last].m_1c4][CH_GIC->m_careers[career][last].m_1c8] + 6,
-            MenuStr(0x66a), name,
-            MenuStr(0x66b), CH_GIC->m_careers[career][last].m_1b8,
-            MenuStr(0x66c), CH_GIC->m_careers[career][last].m_1bc,
-            MenuStr(0x66d), CH_GIC->m_careers[career][last].m_1c0,
-            MenuStr(0x66e), flot,
-            ships);
+#define CH_FMT \
+            "%s`T160``C0xDC6E00FF`%s %s\n`C0x00000000``C0xDC6E00FF`%s\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%.02f\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%d/%d/%d\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%d/%d/%d\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`" \
+            "%s`T160``C0xDC6E00FF`%s\n`C0x00000000`" \
+            "%s"
+#define CH_ARGS \
+            MenuStr(0x662), CH_GIC->m_careers[career][last].m_name, MenuStr(CH_GIC->m_careers[career][last].m_rank + 0xa0), status, \
+            MenuStr(0x663), CH_GIC->m_careers[career][last].m_renown, \
+            MenuStr(0x664), CH_GIC->m_careers[career][last].m_004, \
+            MenuStr(0x665), CH_GIC->m_careers[career][last].m_14c[0], CH_GIC->m_careers[career][last].m_14c[1], CH_GIC->m_careers[career][last].m_14c[2], \
+            MenuStr(0x666), CH_GIC->m_careers[career][last].m_14c[3], CH_GIC->m_careers[career][last].m_14c[4], CH_GIC->m_careers[career][last].m_14c[5], \
+            MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_164), \
+            MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_168), \
+            MenuStr(0x669), g_BoatNames[CH_GIC->m_careers[career][last].m_1c4][CH_GIC->m_careers[career][last].m_1c8] + 6, \
+            MenuStr(0x66a), name, \
+            MenuStr(0x66b), CH_GIC->m_careers[career][last].m_1b8, \
+            MenuStr(0x66c), CH_GIC->m_careers[career][last].m_1bc, \
+            MenuStr(0x66d), CH_GIC->m_careers[career][last].m_1c0, \
+            MenuStr(0x66e), flot, \
+            ships
+    // A2-B-01: the whole text cut to m_textBuf[0x400] (the fields behind it are control pointers); the same
+    // text whenever it fits.  slen: the longest of the string arguments
+    if (StabOn()) {
+        const char* chStr[] = { MenuStr(0x662), CH_GIC->m_careers[career][last].m_name, MenuStr(CH_GIC->m_careers[career][last].m_rank + 0xa0), status,
+                                MenuStr(0x663), MenuStr(0x664), MenuStr(0x665), MenuStr(0x666), MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_164),
+                                MenuStr(0x668), MenuStr(CH_GIC->m_careers[career][last].m_168), MenuStr(0x669),
+                                g_BoatNames[CH_GIC->m_careers[career][last].m_1c4][CH_GIC->m_careers[career][last].m_1c8] + 6,
+                                MenuStr(0x66a), name, MenuStr(0x66b), MenuStr(0x66c), MenuStr(0x66d), MenuStr(0x66e), flot, ships };
+        unsigned int chSlen = 0;
+        for (int k = 0; k < (int)(sizeof chStr / sizeof chStr[0]); k++) {
+            unsigned int len = StabSLen(chStr[k]);
+            if (len > chSlen)
+                chSlen = len;
+        }
+        StabFmtCut(m_textBuf, sizeof m_textBuf, CH_FMT, "sssssfsdsdddsdddsssssssssdsdsdsss", chSlen, CH_ARGS);
+    } else
+        sprintf(m_textBuf, CH_FMT, CH_ARGS);
+#undef CH_FMT
+#undef CH_ARGS
 }
 #undef CH_GIC
 #undef CH_LINE

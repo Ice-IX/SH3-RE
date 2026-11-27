@@ -82,6 +82,8 @@ public:
     virtual bool SaveAs(char *name);                        // 11
     virtual void s12();
     virtual char *GetName();                                // 13
+    virtual int StabState();                                // 14 (stage 2, A2-MP-02: 0 intact, 1 no file, 2 data lost)
+    virtual void StabCapture(int op);                       // 15 (stage 2, A2-MP-04: 1 start, 3 stop, 2 write the copy, 0 drop it)
 };
 
 // Replay.cpp's recorder (CReplayMux) with pointer sources (FITTED view).
@@ -445,7 +447,7 @@ bool CPageModeC::Save(int arg)
     m->GetWriterB()->Open(name, seed, false);
     sprintf(name, "%s/save.tmp", GetDataPath());
     IReplayWriterRunView *w = m->GetWriterC();
-    w->Open(name, seed, false);
+    bool stabOpened = w->Open(name, seed, false);  // A2-MP-07: the result is returned (the original dropped it)
     IRecorderRunView *rec = m->CreateRecorder();
     rec->SetSourceA(0);
     rec->SetSourceB(0);
@@ -456,7 +458,7 @@ bool CPageModeC::Save(int arg)
     ((IIDManagerNet *)idm)->SetServer(true);
     RandomSeed(seed);
     SetC(1);
-    return true;
+    return STAB_SEL(stabOpened, true);   // A2-MP-07: false when save.tmp could not be opened (the mission still starts; every save then refuses, A2-MP-02)
 }
 
 // Saves the running game: the save and replay files (.sav, .rsf), the player settings (.psc) and the
@@ -477,36 +479,45 @@ bool CPageModeC::Load(int arg)
     char name[0x800];
     char cur[0x400]; STAB_DO(cur[0] = 0)
     char dst[0x800];
-    // MP-04: write the set as .tmp files and commit it at the end, but only when the longest temporary name
-    // (<dir>/<file>.psc.tmp) stays under MAX_PATH (260); otherwise write in place as the original does
-    bool tmpSet = StabOn() && strlen(p->m_pPath) + strlen(p->m_pFile) + 10 < 260;
+    bool stabRetry = false;     // A2-MP-07: the running log was intact when this save began (a reopen may follow a failure)
+    bool stabIsfOk = true;      // A2-MP-02: every chunk of the .isf and its flush succeeded
+    bool stabHeld = false;      // A2-MP-04: MP-13 held messages, sent into the .isf and captured for save.tmp
+    // MP-04: write the set as temporaries and commit it at the end, but only when the longest temporary name
+    // (<dir>/<file>.psc.sh3tmp, A2-EXE-06) stays under MAX_PATH (260); otherwise write in place as the original does
+    bool tmpSet = StabOn() && strlen(p->m_pPath) + strlen(p->m_pFile) + 5 + STAB_SUFFIX_LEN < 260;
     m = (IMasterRunView *)QueryMaster();
     if (!m || m->GetMode() != 0)
         goto fail;
     w = m->GetWriterC();
     if (!w)
         goto fail;
+    // A2-MP-02: refuse while the running log has stopped (IsClosed) or lost data (a failed write or flush): its copy
+    // would be a save with a hole.  A2-MP-07: from here a failure that leaves the writer without its file reopens it.
+    STAB_DO(if (w->IsClosed() || w->StabState() != 0) goto fail; strcpy(cur, w->GetName()); t = w->GetTime(); stabRetry = true)
     idm = (IIDManagerWalk *)MsgNet::GetDefaultIDManager();
     msg = MsgNet::GetDefaultMessenger();
     if (!idm || !msg)
         goto fail;
+    if (tmpSet)
+        StabDiscardSaveSet(p->m_pPath, p->m_pFile);   // A2-MP-01: an earlier interrupted commit of this name is finished first
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
-    sprintf(name, (tmpSet ? "%s/%s.sav.tmp" : "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04
+    sprintf(name, (tmpSet ? "%s/%s.sav" STAB_TMP_SUFFIX : "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04
     if (!w->SaveAs(name))
         goto fail;
     wb = m->GetWriterB();
-    sprintf(name, (tmpSet ? "%s/%s.rsf.tmp" : "%s/%s.rsf"), p->m_pPath, p->m_pFile);     // MP-04
-    if (!wb->SaveAs(name))
+    sprintf(name, (tmpSet ? "%s/%s.rsf" STAB_TMP_SUFFIX : "%s/%s.rsf"), p->m_pPath, p->m_pFile);     // MP-04
+    if (!wb->SaveAs(name) && STAB_SEL(wb->StabState() != 1, true))   // A2-MP-06: writer B without a file writes the empty .rsf as the original (nothing reads it)
         goto fail;
     sprintf(name, "%s/PlayerSettings.cfg", GetDataPath());
-    sprintf(dst, (tmpSet ? "%s/%s.psc.tmp" : "%s/%s.psc"), p->m_pPath, p->m_pFile);      // MP-04
+    sprintf(dst, (tmpSet ? "%s/%s.psc" STAB_TMP_SUFFIX : "%s/%s.psc"), p->m_pPath, p->m_pFile);      // MP-04
     if (((IConverterView *)GetConverter())->ConvertFile(name, dst))
         goto fail;
     msg->vf05();
-    sprintf(name, (tmpSet ? "%s/%s.isf.tmp" : "%s/%s.isf"), p->m_pPath, p->m_pFile);     // MP-04
+    sprintf(name, (tmpSet ? "%s/%s.isf" STAB_TMP_SUFFIX : "%s/%s.isf"), p->m_pPath, p->m_pFile);     // MP-04
     strcpy(cur, w->GetName());
     t = w->GetTime();
+    STAB_DO(if (w->StabState() != 0) goto fail)    // A2-MP-02: what the Update above wrote to the running log must be complete too
     if (!w->Open(name, 0, false))
         goto fail;
     w->SetOffset(t);
@@ -528,24 +539,35 @@ bool CPageModeC::Load(int arg)
                 sl->InstantSave(msg, p->m_pPath, p->m_pFile);
         }
         unsigned int q1 = StabOn() ? (unsigned int)ms->vf14(0) : 0;
-        unsigned int s0 = StabOn() ? ms->GetSendStats(true).count : 0;
+        // A2-MP-09: messages, not send passes (a message that splits itself with flag 0x800 is one message);
+        // GetStat STAB_MSGSTAT_SENTMSGS, 0 from an original MessageNet (then the line never fires)
+        unsigned int s0 = StabOn() ? (unsigned int)ms->vf14(STAB_MSGSTAT_SENTMSGS) : 0;
         msg->vf05();
         if (StabOn()) {
-            unsigned int posted = q1 > q0 ? q1 - q0 : 0, sent = ms->GetSendStats(true).count - s0;
+            unsigned int posted = q1 > q0 ? q1 - q0 : 0, sent = (unsigned int)ms->vf14(STAB_MSGSTAT_SENTMSGS) - s0;
             if (sent > posted)
                 StabMpLog("MP-13: save, world %d: %u messages written to the .isf, %u posted by InstantSave",
                           (int)id.machine, sent, posted);
         }
     }
-    STAB_DO(((IMessengerStats *)msg)->vf14(0x1300))   // MP-13: close the window; the held messages go to the running log next
+    // MP-13: close the window; the held messages join the queue (the number is returned).  A2-MP-04: the original
+    // wrote such a follow-up into this save's .isf, so one more Update sends it there now, and the writer keeps a copy
+    // of those chunks for save.tmp (below), where every later save finds it.  Without held messages nothing changes.
+    STAB_DO(stabHeld = ((IMessengerStats *)msg)->vf14(0x1300) != 0)
+    STAB_DO(if (stabHeld) { w->StabCapture(1); msg->vf05(); w->StabCapture(3); })
     STAB_DO(StabMpPoll())               // MP-20: messages dropped since the last check (this save's included)
+    STAB_DO(stabIsfOk = w->StabState() == 0)   // A2-MP-02: every chunk of the .isf was written and flushed
     ok = w->Open(cur, 0, true);         // closes the .isf(.tmp) writer and reopens the running log
-    if (tmpSet && !StabCommitSaveSet(p->m_pPath, p->m_pFile))   // MP-04: then the complete set replaces the old one
+    STAB_DO(if (!stabIsfOk) { ok = false; if (tmpSet) StabDiscardSaveSet(p->m_pPath, p->m_pFile); })   // A2-MP-02: a broken .isf is not committed
+    if (tmpSet && STAB_SEL(stabIsfOk, true) && !StabCommitSaveSet(p->m_pPath, p->m_pFile)) {   // MP-04: then the complete set replaces the old one
         ok = false;
+        StabDiscardSaveSet(p->m_pPath, p->m_pFile);   // A2-MP-01: the old set is in place again; its temporaries go
+    }
     w->SetOffset(t);
     w->SetTime(t);
+    STAB_DO(if (stabHeld) w->StabCapture(2))   // A2-MP-04: the held messages' chunks into the running log as well
     goto out;
-fail: if (tmpSet) StabDiscardSaveSet(p->m_pPath, p->m_pFile); STAB_DO(if (cur[0]) { w->Open(cur, 0, true); w->SetOffset(t); w->SetTime(t); })   // MP-04 / MP-05
+fail: if (tmpSet) StabDiscardSaveSet(p->m_pPath, p->m_pFile); STAB_DO(if (stabRetry) { w->StabCapture(0); if (w->StabState() == 1) { w->Open(cur, 0, true); w->SetOffset(t); w->SetTime(t); } })   // MP-04 / MP-05 / A2-MP-07
     ok = false;
 out:
     SetSaveLoadPath("");

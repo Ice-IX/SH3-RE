@@ -72,5 +72,7 @@ void StabMpPoll();
 #define STAB_MSGSTAT_DROPPED      3
 #define STAB_MSGSTAT_DROPTYPE     4
 #define STAB_MSGSTAT_DROPSIZE     5
+// A2-MP-09: 6 messages Send wrote (once per message, whatever the number of send passes; the MP-13 diagnostic).
+#define STAB_MSGSTAT_SENTMSGS     6
 
 #endif

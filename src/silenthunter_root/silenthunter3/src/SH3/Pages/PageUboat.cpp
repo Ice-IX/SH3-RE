@@ -2279,7 +2279,7 @@ void CPageUboat::BuyEquip()
     if (g == 7 && STAB_FIX(SnorkelRefitTime)) {
         for (int k = 0; k < m_bac[0].m_count; k++) {
             CUboatEquip* s = m_bac[0].Get(k);
-            if (s && strcmp(s->m_name, g_MenuStrings.GetString(0x4ee)) == 0) {
+            if (s && g_MenuStrings.GetString(0x4ee) && strcmp(s->m_name, g_MenuStrings.GetString(0x4ee)) == 0) {   // A2-B-06: no compare with a missing string
                 e = s;
                 break;
             }
@@ -2820,7 +2820,7 @@ inline void CPageUboat::ShowCampaign(int campaign, int version)
     m_c04->SetText(g_MenuStrings.GetString(n + 0x352));
     m_c04->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)g_subAmmoCfg[n].m_renown[g_startYear - g_subAmmoCfg[n].m_year[0]])) STAB_ORIG(sprintf(m_aac, fmt, g_subAmmoCfg[n].m_renown[g_startYear - g_subAmmoCfg[n].m_year[0]]))   // UI-12
+    STAB_DO(if (n < 12) StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)g_subAmmoCfg[n].m_renown[StabClamp(g_startYear - g_subAmmoCfg[n].m_year[0], 0, StabClamp(g_subAmmoCfg[n].m_nbYears, 1, 10) - 1)]); else m_aac[0] = 0) STAB_ORIG(sprintf(m_aac, fmt, g_subAmmoCfg[n].m_renown[g_startYear - g_subAmmoCfg[n].m_year[0]]))   // UI-12; A2-EXE-14: SetCampaign's SH3B-26 guard (no row: no price; the year clamped to the row)
     m_a78->SetText(m_aac);
 }
 

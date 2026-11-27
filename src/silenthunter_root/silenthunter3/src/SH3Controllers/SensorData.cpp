@@ -208,7 +208,7 @@ public:
                 g_nSensors[raw]++;
                 m_nCounted = raw;
             }
-        } else
+        } else if (!StabOn() || (unsigned)m_nSensorType < 6)   // A2-SIM-06 (A, under Enabled): a copy of a run sensor carries the mask (8 / 16 / 32 for types 3..5): no write past the 6 counters; in-bounds values count as the original
         g_nSensors[m_nSensorType]++;
     }
     virtual ~CSensorData()

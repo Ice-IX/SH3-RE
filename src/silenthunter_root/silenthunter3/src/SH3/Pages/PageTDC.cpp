@@ -214,6 +214,7 @@ void CPageTDC::OnOpen()
 // FUNCTION: SH3 0x00480140
 void CPageTDC::UpdateMode(float dt)
 {
+    STAB_RET(!g_pSubWeapon || !g_pSubWeapon->m_pTDC)   // GA-15; A2-EXE-15: before the first dereference (was below the speed light block)
     if ((m_auto == 1) != g_pSubWeapon->m_pTDC->IsManualSpeed()) {
         m_auto = 1 - m_auto;
         MenuStatBmpArray* light = (MenuStatBmpArray*)FindByID(0x3b170009, this, true);
@@ -231,7 +232,7 @@ void CPageTDC::UpdateMode(float dt)
             }
         }
     }
-    STAB_RET(!g_pSubWeapon || !g_pSubWeapon->m_pTDC) STAB_DO(if (m_lock) m_lock->m_checked = g_pSubWeapon->m_pTDC->IsLocked()) STAB_ORIG(m_lock->m_checked = g_pSubWeapon->m_pTDC->IsLocked())   // GA-15
+    STAB_DO(if (m_lock) m_lock->m_checked = g_pSubWeapon->m_pTDC->IsLocked()) STAB_ORIG(m_lock->m_checked = g_pSubWeapon->m_pTDC->IsLocked())   // GA-15
     int unlocked = !g_pSubWeapon->m_pTDC->IsLocked();
     STAB_DO(if (m_lockLight[0]) m_lockLight[0]->m_current = unlocked) STAB_ORIG(m_lockLight[0]->m_current = unlocked)   // GA-15
     STAB_DO(if (m_lockLight[1]) m_lockLight[1]->m_current = unlocked) STAB_ORIG(m_lockLight[1]->m_current = unlocked)

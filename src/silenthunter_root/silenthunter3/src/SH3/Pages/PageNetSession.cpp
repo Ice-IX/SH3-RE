@@ -622,7 +622,7 @@ void CPageNetSession::ResetAlpha()
             m_chat->Attach(edit, 0, 0);
         }
         UpdateInfo(true);
-        ((CSubTypeList*)&m_lines)->Fill((CSubTypeListCtl*)m_chatList, 0);
+        STAB_DO(if (m_chatList) ((CSubTypeList*)&m_lines)->Fill((CSubTypeListCtl*)m_chatList, 0)) STAB_ORIG(((CSubTypeList*)&m_lines)->Fill((CSubTypeListCtl*)m_chatList, 0))   // GB-15 / A2-EXE-17: Fill clears the list first
         MsgNet::IIDManager* idm = MsgNet::GetDefaultIDManager();
         unsigned char world = idm->SetCrtWorld(0);
         if (m_chat)
@@ -736,6 +736,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
                 return 0;
             if (!game->IsServer())
                 break;
+            STAB_DO(if (!state || !state->GetLocalPlayer() || !GetLocalObject(0xab0440ba)) return 0)   // GB-04 / A2-EXE-17: no net state, local player or sync object: no start
             for (int i = 0; i < state->GetPlayerCount(0); i++) {
                 CNetPlayerInfo* p = state->GetPlayer(i, 0);
                 if (p && p->m_id != state->GetLocalPlayer()->m_id && !p->m_ready) {
@@ -745,7 +746,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
             }
             m_open = false;
             ((INetSyncS*)GetLocalObject(0xab0440ba))->Begin(1, Random32());
-            ((MenuControl*)m_118)->m_focusable = 0;
+            STAB_DO(if (m_118) ((MenuControl*)m_118)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_118)->m_focusable = 0)   // GB-15 / A2-EXE-17
             break;
         }
         break;

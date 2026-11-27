@@ -599,6 +599,7 @@ int ResetDevice()
                 d->depthTex->Release();
             d->tex = 0;
             d->depthTex = 0;
+            STAB_DO(d->depthSurf = 0)     // A2-CPK-01: not released again by the next reset after a failed one
             t->renderTarget = false;
         }
     sDrawList *dl;
@@ -887,7 +888,11 @@ void BeginPrimitives(D3DPRIMITIVETYPE type)
         pD3DDevice->BeginScene();
         bInScene = true;
     }
-    STAB_DO(if (!PrimVB) { static float *s_PrimScratch = 0; if (!s_PrimScratch) s_PrimScratch = (float *)malloc(0x4000 * 15 * sizeof(float)); PrimLock = s_PrimScratch; PrimType = type; PrimCount = 0; return; }) if (!PrimBase)     // KRN-01: no dynamic vertex buffer (failed reset): the vertices go to a scratch block, nothing is drawn
+    // A2-CPK-16: the scratch block is taken on the first batch, while memory is plentiful, not when a reset has
+    // just failed (the vertex writers have no NULL path; a malloc that fails here is retried on the next batch)
+    static float *s_PrimScratch = 0;
+    STAB_DO(if (!s_PrimScratch) s_PrimScratch = (float *)malloc(0x4000 * 15 * sizeof(float)))
+    STAB_DO(if (!PrimVB) { PrimLock = s_PrimScratch; PrimType = type; PrimCount = 0; return; }) if (!PrimBase)     // KRN-01: no dynamic vertex buffer (failed reset): the vertices go to a scratch block, nothing is drawn
         PrimVB->Lock(0, 0, (void **)&PrimLock, D3DLOCK_DISCARD);
     else
         PrimVB->Lock(PrimBase * 0x3c, (0x4000 - PrimBase) * 0x3c, (void **)&PrimLock, D3DLOCK_NOOVERWRITE);
@@ -3140,8 +3145,10 @@ void sPointSpriteGeometry::UpdateDrawList(unsigned int first, unsigned int count
         return;
     sDrawBatch *b = GEO_DRAWLIST(this)->e[0].batch;
     unsigned char *p;
-    STAB_RET(!b->dl->vb) b->dl->vb->Lock(b->dl->stride * first, b->dl->stride * count, (void **)&p,     // KRN-07: no vertex buffer
-                    b->dl->remap ? (discard ? D3DLOCK_DISCARD : D3DLOCK_NOOVERWRITE) : 0);
+    STAB_RET(!b->dl->vb) STAB_DO(if (b->dl->vb->Lock(b->dl->stride * first, b->dl->stride * count, (void **)&p,     // KRN-07: no vertex buffer
+                    b->dl->remap ? (discard ? D3DLOCK_DISCARD : D3DLOCK_NOOVERWRITE) : 0) < 0) return)     // A2-CPK-16: the Lock failed, p is not set
+    STAB_ORIG(b->dl->vb->Lock(b->dl->stride * first, b->dl->stride * count, (void **)&p,
+                    b->dl->remap ? (discard ? D3DLOCK_DISCARD : D3DLOCK_NOOVERWRITE) : 0))
     unsigned int end = first + count;
     if (end > (unsigned int)numVertices)
         end = numVertices;

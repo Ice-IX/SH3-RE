@@ -323,9 +323,11 @@ void ParticleGenerator::CreateParticles(ParticleDesc *descs, int n, float dt, Pa
                 count = d->m_MaxParticles;
             d->m_pParticles = EngAlloc(count * size, __FILE__, __LINE__); STAB_DO(if (!d->m_pParticles) { m_bStopped = true; count = 1; d->m_pParticles = EngAlloc(size, __FILE__, __LINE__); })   // COL-69: a failed pool: one element, generator stopped
             d->m_nFree = 0; d->m_nFirst = -1;
+            STAB_DO(if (!d->m_pParticles) { d->m_nFree = -1; count = 0; })     // A2-CPK-16: the one-element fallback failed too: no pool, no free element
             for (i = 0; i < count; i++)
                 *(int *)((char *)d->m_pParticles + i * size) = (i + 1) * size;
-            *(int *)((char *)d->m_pParticles + (i - 1) * size) = -1;
+            if (STAB_SEL(count > 0, true))     // A2-CPK-16
+                *(int *)((char *)d->m_pParticles + (i - 1) * size) = -1;
             if (d->m_Creation.Variation > 1.0f)
                 d->m_Creation.Variation = 1.0f;
             else if (d->m_Creation.Variation < 0)

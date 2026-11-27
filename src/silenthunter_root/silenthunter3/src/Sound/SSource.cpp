@@ -709,6 +709,7 @@ void SoundSourceCtl::Action(float dt)
 {
     if (dt == 0.0f)
         return;
+    STAB_DO(if (m_b2EC && !m_pSound && g_bSoundOK) m_b2EC = false)     // A2-CPK-05: GE-06 marked it created without a device; the device has appeared since (SoundSystemInit retries): one more Create
     if (!m_b2EC) {
         if (m_n2A4 < 0 && target) {
             int n = 0;

@@ -5633,10 +5633,12 @@ void CPageBarracks::RecoverCrew(float n, int cat)
     if (count == 0)
         return;
     while (count <= n) {
+        bool stabTicked = false;    // A2-EXE-11
         for (i = 0; i < count; i++) {
             if (g_Crew[list[i]].m_a0 >= 0.0f) {
+                stabTicked = true;
                 TickRecovery(list[i]);
-                if (STAB_SEL(g_Crew[list[i]].m_a0 < 0.0f, g_Crew[list[i]].m_a0 <= -1.0f)) {   // SH3A-40: a member left in (-1, 0) (fractional hit points) was never ticked again: endless loop (the same for integer values)
+                if (g_Crew[list[i]].m_a0 <= -1.0f) {   // A2-EXE-11: the original test (SH3A-40 now ends the loops below instead)
                     count--;
                     for (int j = i; j < count; j++)
                         list[j] = list[j + 1];
@@ -5646,10 +5648,18 @@ void CPageBarracks::RecoverCrew(float n, int cat)
         }
         if (count == 0)
             return;
+        STAB_RET(!stabTicked)   // SH3A-40 / A2-EXE-11: every member left is in (-1, 0) (fractional hit points): the original looped forever; a pass that ticks someone runs as the original
     }
     while (n > 0.0f) {
         if (count == 0)
             return;
+        if (StabOn()) {         // SH3A-40 / A2-EXE-11: no member left with m_a0 >= 0: the original drew forever; otherwise the same draws
+            int q = 0;
+            while (q < count && g_Crew[list[q]].m_a0 < 0.0f)
+                q++;
+            if (q == count)
+                return;
+        }
         int k = (int)(count * (Random32() * 2.3283064365386963e-10));
         if (g_Crew[list[k]].m_a0 >= 0.0f) {
             TickRecovery(list[k]);
@@ -6840,7 +6850,7 @@ void CPageBarracks::HireFromPoolAsk(int idx, bool officer)
         ShowPoolPage(idx);
         return;
     }
-    if ((g_5f5fac > 0.0f || STAB_FIX(FixFreeHiring)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[idx].m_3c) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted)
+    if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[idx].m_3c > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[idx].m_3c) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
         ShowPoolPage(idx);
         return;
@@ -6911,7 +6921,7 @@ void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6a));
         return;
     }
-    if ((g_5f5fac > 0.0f || STAB_FIX(FixFreeHiring)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[32 + m_1330[1] + m_748].m_3c && high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted)
+    if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[32 + m_1330[1] + m_748].m_3c > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[32 + m_1330[1] + m_748].m_3c && high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
         ShowPoolEntry(idx, high);
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
         return;
@@ -6921,7 +6931,7 @@ void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x6c));
         return;
     }
-    if ((g_5f5fac > 0.0f || STAB_FIX(FixFreeHiring)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[62 + m_1330[2] + m_74c].m_3c && !high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted)
+    if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[62 + m_1330[2] + m_74c].m_3c > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[62 + m_1330[2] + m_74c].m_3c && !high) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
         ShowPoolEntry(idx, false);
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
         return;
@@ -8516,7 +8526,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 m_74c = -1;
                 goto dropRestore;
             }
-            if ((g_5f5fac > 0.0f || STAB_FIX(FixFreeHiring)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[m_1330[2] + k + 0x3e].m_3c) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted)
+            if ((g_5f5fac > 0.0f || (STAB_FIX(FixFreeHiring) && g_CrewPools[g_CrewPoolSel].e[m_1330[2] + k + 0x3e].m_3c > 0.0f)) && g_5f5fac < g_CrewPools[g_CrewPoolSel].e[m_1330[2] + k + 0x3e].m_3c) {   // SH3A-55 (B, FixFreeHiring): the renown test also when renown is 0 or below (hiring was free; the cost was still deducted); A2-B-02: a recruit that costs nothing stays free
                 ShowPoolEntry(k, false);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x69));
                 m_74c = -1;

@@ -1021,9 +1021,11 @@ void UpdateCareerRank()
     } else {
         if (noBaseEntry)
             GIC()->m_base = GIC()->m_1d9e48;    // SH3A-19: as the base branch does
-        g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
-        g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
-        g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+        if (!noBaseEntry || GIC()->m_1d9e50 != 0.0 || GIC()->m_departurePointLat != 0.0) {   // A2-B-03: a point never set (0 / 0) is not written; the file keeps its last one, as the original's failed lookup left it
+            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
+            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
+            g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+        }
     }
     g_playerSubIni_7.SaveFile(false);
 }

@@ -292,11 +292,12 @@ int BezierWP::Load(char *data, int size)
 {
     if (!data)
         return 0;
-    STAB_RETV(size < 24, 0) char *p = data + 8;   // COL-100: a block shorter than the old 24-byte record (the name test and the record read past it)
+    STAB_RETV(size < 17, 0) char *p = data + 8;   // COL-100 / A2-CPK-06: too short for the name test (8 + "BezierWP\0")
     if (!strcmp(p, BezierWPName)) {
         GetRuntimeClass()->Load(this, data, size);
         return 1;
     }
+    STAB_RETV(size < 24, 0)     // COL-100 / A2-CPK-06: the 24-byte limit only for the old fixed record (the record read past the block)
     m_Link[0] = ((unsigned int *)data)[0];
     m_Link[1] = ((unsigned int *)data)[1];
     *(sVec3 *)m_Tangent = *(sVec3 *)p;

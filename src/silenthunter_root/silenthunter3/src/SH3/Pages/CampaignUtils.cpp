@@ -471,9 +471,13 @@ void LoadPlayerSubmarine(bool a)
             // SH3A-19 (B, FixDepartureBaseLookup): the home base is not in the flotilla's base list
             // (b == m_nPeriods, an unset slot): keep the stored departure point and write it back.
             if (b == GIC()->m_flotillas[flot].m_nPeriods && STAB_FIX(FixDepartureBaseLookup)) {
-                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
-                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
-                g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+                // A2-B-03: only a point that was ever set (a new career has 0 / 0): else the file keeps its
+                // last departure point, as the original's failed unit lookup left it
+                if (GIC()->m_1d9e50 != 0.0 || GIC()->m_departurePointLat != 0.0) {
+                    g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
+                    g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
+                    g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+                }
                 g_playerSubIni_7.SaveFile(false);
                 g_MainCfg.SaveFile(false);
                 return;

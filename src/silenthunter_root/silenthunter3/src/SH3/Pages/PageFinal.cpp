@@ -272,6 +272,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                             CCareer* fc = g_pGame->m_sim->m_career;
                             int fl = fc->m_flotList[fc->m_flotSel] - 0x386;
                             if (i < fc->m_flotillas[fl].m_nPeriods && fc->m_flotillas[fl].m_bases[i] > 0
+                                && g_MenuStrings.GetString(fc->m_flotillas[fl].m_bases[i])   // A2-B-06: a base id without a menu string is no match
                                 && !strcmpi(base->m_name, g_MenuStrings.GetString(fc->m_flotillas[fl].m_bases[i]))) {
                                 found = true;
                                 break;
@@ -401,12 +402,12 @@ void CPageFinal::FillResults()
         m_results[k][0] = 0;
     for (int i = 0; i < Objectives()->m_count; i++) {
         CObjectiveD* o = Objectives()->m_items[i];
-        if (STAB_SEL(o->m_state == 0 && m_results[0] + strlen(m_results[0]) + strlen(o->m_name) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 0)) {   // SH3A-05: a line that would pass the end of the page object is dropped (in-object spills as before)
+        if (STAB_SEL(o->m_state == 0 && m_results[0] + strlen(m_results[0]) + (o->m_name ? strlen(o->m_name) : 6) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 0)) {   // SH3A-05: a line that would pass the end of the page object is dropped (in-object spills as before); A2-EXE-04: a NULL name counts as "(null)", as sprintf prints it
             sprintf(m_results[0] + strlen(m_results[0]), "%s -> %s\n", o->m_name,
                     MenuStr(o->m_result + 0x243));
             m_resultText[0]->SetText(m_results[0]);
         }
-        if (STAB_SEL(o->m_state == 1 && m_results[1] + strlen(m_results[1]) + strlen(o->m_name) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 1)) {   // SH3A-05
+        if (STAB_SEL(o->m_state == 1 && m_results[1] + strlen(m_results[1]) + (o->m_name ? strlen(o->m_name) : 6) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 1)) {   // SH3A-05; A2-EXE-04: a NULL name counts as "(null)", as sprintf prints it
             sprintf(m_results[1] + strlen(m_results[1]), "%s -> %s\n", o->m_name,
                     MenuStr(o->m_result + 0x243));
             m_resultText[1]->SetText(m_results[1]);

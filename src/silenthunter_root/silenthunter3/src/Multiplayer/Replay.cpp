@@ -16,6 +16,7 @@
 // The reader buffers up to 32 KB of chunks ahead and hands a chunk out once the play offset has
 // reached its time stamp.  The "converter" is a plain file copy used for the save/load files.
 #include <stdio.h>
+#include <stdlib.h>         // realloc / free (A2-MP-04)
 #include <string.h>
 #include "../Kernel/Kernel.h"
 #include "MultiplayerShared.h"
@@ -262,8 +263,11 @@ int CReplayMux::Write(int data, int size, int a, unsigned char machine, bool b, 
             }
         }
         unsigned short len = w & 0x3ff;
-        if (len == 0x3ff && StabOn())   // MP-20: MessageNet's extended length (FixLargeMessages): the next big-endian word
+        if (len == 0x3ff && StabOn()) { // MP-20: MessageNet's extended length (FixLargeMessages): the next big-endian word
             len = i + 4 <= (unsigned int)size ? (unsigned short)((((unsigned char *)data)[i + 2] << 8) | ((unsigned char *)data)[i + 3]) : 0;
+            if (len < 4)                // A2-MP-14: as MessageNet's Update, an escape shorter than its two words ends the walk
+                len = 0;
+        }
         STAB_DO(if (sd->error || len < 2 || len > (unsigned int)size - i) break)    // MP-09: a failed read, a zero length or a message past the chunk ends the walk
         unsigned short dest = MsgNet::GetMessageDest(w);
         bool toB = (dest & 4) == 4;
@@ -659,6 +663,8 @@ public:
     char  m_Name[0x100];        // +0x8010
     SReplayStream m_Stream;     // +0x8110
     bool  m_bClosed;            // +0x8134
+    bool  m_bStabLost;          // +0x8135 (stage 2, A2-MP-02: a chunk was dropped or a write / flush failed since
+                                //  Open; in the padding: Master.cpp allocates the original's 0x8138 bytes)
 
     CReplayWriter();
 
@@ -676,7 +682,85 @@ public:
     virtual bool SaveAs(char *name);                        // 11
     virtual FILE *SetFile(FILE *f);                         // 12
     virtual char *GetName();                                // 13
+    // stage 2 (new slots; PageModes.cpp's IReplayWriterRunView):
+    virtual int StabState();                                // 14 A2-MP-02
+    virtual void StabCapture(int op);                       // 15 A2-MP-04
 };
+typedef char StabReplayWriterFits[sizeof(CReplayWriter) <= 0x8138 ? 1 : -1];   // Master.cpp's view allocates 0x8138 bytes
+
+// A2-MP-02: the state of the file written so far: 0 = open and complete (every chunk written, the buffer flushed
+// without error), 1 = no file and nothing lost, 2 = data lost (a dropped chunk, a write, flush or close error).
+// A failed flush marks the writer as lost until its next Open.
+int CReplayWriter::StabState()
+{
+    if (m_bStabLost)
+        return 2;
+    if (!m_pFile)
+        return 1;
+    if (ferror(m_pFile) || fflush(m_pFile) != 0) {
+        m_bStabLost = true;
+        return 2;
+    }
+    return 0;
+}
+
+// A2-MP-04: a copy of the chunks one writer writes while capturing (CPageModeC::Load: the MP-13 held messages,
+// sent into the .isf, are written to save.tmp too).  One save at a time, on the game thread: file statics, so the
+// writer's size stays the original's.  Records: machine byte, 16-bit size, the data.
+static CReplayWriter *s_stabCapWriter;     // the writer that copies (0: none)
+static char *s_stabCap;
+static unsigned int s_stabCapLen, s_stabCapMax;
+static bool s_stabCapFailed;               // the copy is incomplete (no memory): nothing is written from it
+static void StabCapAdd(const void *data, unsigned int size, unsigned char machine)
+{
+    if (s_stabCapFailed || size > 0xFFFF)
+        return;
+    if (s_stabCapLen + 3 + size > s_stabCapMax) {
+        unsigned int n = (s_stabCapLen + 3 + size) * 2 + 0x1000;
+        char *b = (char *)realloc(s_stabCap, n);
+        if (!b) {
+            s_stabCapFailed = true;
+            return;
+        }
+        s_stabCap = b;
+        s_stabCapMax = n;
+    }
+    char *q = s_stabCap + s_stabCapLen;
+    q[0] = (char)machine;
+    q[1] = (char)(size & 0xFF);
+    q[2] = (char)(size >> 8);
+    memmove(q + 3, data, size);     // (memmove: imported already)
+    s_stabCapLen += 3 + size;
+}
+
+// op 1: start copying this writer's chunks; 3: stop (keep the copy); 2: write the copy to the current file (each
+// chunk stamped with the current time, as SendNetChunk stamps any) and drop it; 0: drop it.
+void CReplayWriter::StabCapture(int op)
+{
+    if (op == 1) {
+        s_stabCapWriter = this;
+        s_stabCapLen = 0;
+        s_stabCapFailed = false;
+        return;
+    }
+    if (s_stabCapWriter == this)
+        s_stabCapWriter = 0;
+    if (op == 3)
+        return;
+    if (op == 2) {
+        if (s_stabCapFailed)
+            m_bStabLost = true;     // a held message is missing from the running log
+        for (unsigned int i = 0; !s_stabCapFailed && i + 3 <= s_stabCapLen; ) {
+            unsigned int size = (unsigned char)s_stabCap[i + 1] | ((unsigned char)s_stabCap[i + 2] << 8);
+            SendNetChunk((int)(s_stabCap + i + 3), size, 0, (unsigned char)s_stabCap[i]);
+            i += 3 + size;
+        }
+    }
+    free(s_stabCap);
+    s_stabCap = 0;
+    s_stabCapLen = s_stabCapMax = 0;
+    s_stabCapFailed = false;
+}
 
 // FUNCTION: MULTIPLAYER 0x1000b840
 void CReplayWriter::Advance(float dt)
@@ -763,7 +847,12 @@ bool CReplayWriter::Save(FILE *f)
         return false;
     if (!m_pFile)
         return STAB_SEL(false, true);       // MP-03: nothing to copy is a failure (SaveAs has truncated the target)
-    fclose(m_pFile);
+    if (StabOn()) {                         // A2-MP-02: a tail that did not reach the file is a hole in the log
+        bool bad = ferror(m_pFile) != 0;
+        if (fclose(m_pFile) != 0 || bad)
+            m_bStabLost = true;
+    } else
+        fclose(m_pFile);
     m_pFile = 0;
     FILE *in = fopen(m_Name, "rb");
     if (in) {
@@ -783,6 +872,7 @@ done:
     }
     if (m_Name[0] && !m_pFile)
         m_pFile = fopen(m_Name, "ab");
+    STAB_DO(if (m_bStabLost) ok = false)    // A2-MP-02: (the copy lacks what the log lost)
     return m_pFile ? ok : false;
 }
 
@@ -792,6 +882,7 @@ CReplayWriter::CReplayWriter()
     m_pFile = 0;
     m_Name[0] = 0;
     m_bClosed = true;
+    m_bStabLost = false;    // A2-MP-02
 }
 
 // FUNCTION: MULTIPLAYER 0x1000baf0
@@ -803,6 +894,7 @@ bool CReplayWriter::Open(char *name, int value, bool append)
 {
     Close();
     m_bClosed = false;
+    m_bStabLost = false;    // A2-MP-02: a new file (or the running log reopened after its state was checked)
     SReplayFileHead head;
     head.m_nValue = value;
     m_Stream.Init(m_Buf, 0x8000, true);
@@ -839,9 +931,12 @@ int CReplayWriter::SendNetChunk(int data, int size, unsigned char reliable, unsi
         m_Stream.Init(m_Buf, 0x8000, true);
         c.Serialize((CMPStream *)&m_Stream);
         ok = !m_Stream.error && fwrite(m_Stream.buffer, m_Stream.pos, 1, m_pFile);
+        if (ok && s_stabCapWriter == this)
+            StabCapAdd((void *)data, (unsigned int)size, machine);  // A2-MP-04 (only between StabCapture 1 and 3)
     }
     if (!ok) {
         m_bClosed = true;
+        STAB_DO(m_bStabLost = true)     // A2-MP-02: a chunk of this file is missing
         return 0;
     }
     return 1;

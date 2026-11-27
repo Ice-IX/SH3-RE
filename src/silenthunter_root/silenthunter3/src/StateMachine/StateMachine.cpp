@@ -80,7 +80,7 @@ unsigned int CMemInStream::ReadString(char *dst, unsigned int max)
     unsigned int r;
     if (n > max || m_pCur == m_pBase + m_nSize)
     {
-        STAB_SEL(dst[n], dst[n - 1]) = 0;   // MIS-41: terminator inside dst, no dst[-1], last character kept
+        STAB_SEL(dst[n ? n - 1 : 0], dst[n - 1]) = 0;   // MIS-41: terminator inside dst, no dst[-1]; A2-CPK-10: the last character is cut as in the original
         r = n;
     }
     else if (*m_pCur)
@@ -873,6 +873,7 @@ bool CStateMachineClass::Process(CStateMachine *sm)
     for (std::vector<CTransition *>::iterator it = state->m_transitions.begin();
          it != state->m_transitions.end(); ++it)
     {
+        CTransition *stabTr = *it;     // MIS-46 / A2-CPK-12: the transition itself, taken before the condition runs (no member-offset arithmetic)
         SActionCall *cond = &(*it)->m_cond;
         CAction *a = cond->m_nAction >= 0 ? s_condActions_0[cond->m_nAction].first : FindAction(cond, 0);
         if (!a && cond->m_nAction >= 0)
@@ -880,7 +881,7 @@ bool CStateMachineClass::Process(CStateMachine *sm)
         sm->m_pNext = (*it)->m_pTarget;
         if (a && a->Execute(sm, cond->m_pArgs))
         {
-            std::vector<SActionCall *> &acts = STAB_SEL(((CTransition *)((char *)cond - (int)&((CTransition *)0)->m_cond))->m_actions, (*it)->m_actions);   // MIS-46: the condition may have moved the vector under it
+            std::vector<SActionCall *> &acts = STAB_SEL(stabTr->m_actions, (*it)->m_actions);   // MIS-46: the condition may have moved the vector under it
             for (std::vector<SActionCall *>::iterator ai = acts.begin(); ai != acts.end(); ++ai)
             {
                 SActionCall *c = *ai;

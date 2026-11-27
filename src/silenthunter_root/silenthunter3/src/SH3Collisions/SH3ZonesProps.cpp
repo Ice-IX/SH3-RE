@@ -188,6 +188,17 @@ int CZoneType::GetCargo(int custom)
     return cargo;
 }
 
+// A2-SIM-01: the zone type that stands for a zone of type -1 (no type: the CZone constructor's default,
+// let through by UpdateZones' check). v1.3 indexed m_pTypes[-1], i.e. read the heap in front of the type
+// array (array cookie, block header, the allocation before it). With [Stability] Enabled the users take
+// this default-constructed record instead (Zones.cfg's defaults: armour -1, flotability 0, no effects).
+// Used through STAB_ZONETYPE (ColisionableObject.cpp, DamageEffects.cpp).
+void *StabNoZoneType()
+{
+    static CZoneType s_none;    // A2-SIM-01
+    return &s_none;
+}
+
 // FUNCTION: SH3COLLISIONS 0x10010740
 int CZonesProps::FindCompartment(char *name)
 {

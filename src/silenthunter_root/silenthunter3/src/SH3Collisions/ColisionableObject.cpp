@@ -58,6 +58,11 @@ struct SZonesPropsData
     unsigned short m_nDefault;      // +0x34
 };
 
+// A2-SIM-01: a zone type by index; with the fixes on, a type < 0 (-1: no type) gives SH3ZonesProps.cpp's
+// default record instead of &types[-1] (a read of the heap in front of the array).
+void *StabNoZoneType();             // SH3ZonesProps.cpp
+#define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
+
 // The damage state of a zone (DamageEffects.cpp's CZoneState).   // FITTED view
 struct CZoneStateV
 {
@@ -184,10 +189,10 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
     SZonesPropsData *props = ZonesProps(col->m_pZonesProps);
     if (obj == self) {
         int type = zone->m_pZone->m_nType;
-        if (props->m_pTypes[type].m_bCritical && zone->m_fLevel < 1.0f)
+        if (STAB_ZONETYPE(props->m_pTypes, type)->m_bCritical && zone->m_fLevel < 1.0f)   // A2-SIM-01: type -1
             WriteLog("The Ship %s has a zone of type %s which destroys the ship. This might cause application to crash!\n",
                 self->name ? self->name : "NO NAME", props->m_szNames[type]);
-    } else if (props->m_pTypes[zone->m_pZone->m_nType].m_fFlotation > 0.0f) {
+    } else if (STAB_ZONETYPE(props->m_pTypes, zone->m_pZone->m_nType)->m_fFlotation > 0.0f) {   // A2-SIM-01: type -1
         if (!(*(sRuntimeInstance **)&obj->_unk_0xa0)->FindByID(0, COLOBJECT_CLASSID, 0))
             WriteLog("The object %s on ship %s has a zone which affect flotability. This might be useles!\n",
                 obj->name ? obj->name : "NO NAME", self->name ? self->name : "NO NAME");
@@ -615,7 +620,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
         int pen = ammo->Penetrates((int)obj, (CHitTarget *)hit);   // GetDamage's mode (0 / 1 / 2)
         for (int i = 0; i < n; i++) {
             CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
-            CZoneTypeV *t = &props->m_pTypes[z->m_pZone->m_nType];
+            CZoneTypeV *t = STAB_ZONETYPE(props->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
             if (!t)
                 continue;
             float closest[3];
@@ -949,11 +954,12 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
                 }
             }
             if (hit->m_pZone)
-                hit->m_pZoneType = props ? &props->m_pTypes[((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType] : 0;
+                hit->m_pZoneType = props ? STAB_ZONETYPE(props->m_pTypes, ((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType) : 0;   // A2-SIM-01: type -1
         }
     } else
-        hit->m_pZoneType = props ? &props->m_pTypes[((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType] : 0;
+        hit->m_pZoneType = props ? STAB_ZONETYPE(props->m_pTypes, ((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType) : 0;   // A2-SIM-01: type -1
 nozone:
+    STAB_DO(if (!props) hit->m_pZone = 0)   // A2-SIM-01: without zone properties (m_pZoneType 0) the hit counts as zoneless: GetArmor and HitDamage read the zone type
     {
     sAmmoDamageInfo local(*ammo);
     CZoneStateV *zone = (CZoneStateV *)hit->m_pZone;

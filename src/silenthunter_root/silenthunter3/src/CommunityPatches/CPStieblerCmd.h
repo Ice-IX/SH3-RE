@@ -85,7 +85,9 @@ int   GridAreaOf(char a, char b);
 // The four grids of an area (4 chars each, no NUL); fixTypo: "CF98" instead of "Cf98" in area 11.
 const char* GridAreaTableOf(int area, bool fixTypo);
 // The new grid: entry (rnd & 3) of the area's table, the next one (wrapping) while it equals `current`.
-const char* PickGridOf(const char* current, unsigned rnd, bool fixTypo);
+// bounded (A2-CPK-09: KRN-62 behind [Stability] Enabled): the compare stops at current's terminator; false = the
+// v1.3 memcmp of 4 bytes
+const char* PickGridOf(const char* current, unsigned rnd, bool fixTypo, bool bounded = true);
 // The request's outcome (menu string id): 2921 already used, 2920 not done, 2924 fuel, 2922 denied, 2923 granted.
 int   GridRequestOf(bool used, bool done, double fuel, double capacity, float minFuel, bool denied);
 // The denial roll: chance 0, 0.25, 0.5, 0.75, 1 use (rnd & 3) < 4 * chance as the patch (Random32() & 3) < 1;

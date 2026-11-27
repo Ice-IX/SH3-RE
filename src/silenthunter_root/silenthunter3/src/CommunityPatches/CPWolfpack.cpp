@@ -16,6 +16,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
+#include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 class CGameSim;
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
@@ -69,7 +70,7 @@ int PlaceOne(float bearing, CpUnitPosView* player)
     if (g_cps.hsie.markerPhase < 2 || g_cps.hsie.markerCount <= 0)
         return 0;
     CpUnitPosView* u = (CpUnitPosView*)g_cps.hsie.markers[g_cps.hsie.markerCount - 1];
-    if (!u || !IsMissionUnit(u) || u->m_dX != kParkX || u->m_dZ != kParkZ)
+    if (!u || (StabOn() && !IsMissionUnit(u)) || u->m_dX != kParkX || u->m_dZ != kParkZ)     // KRN-60; A2-CPK-09: behind the switch
         return 0;
     cp::wolfpack::PlaceOneOf(bearing, kPackDistance, player->m_dX, player->m_dZ, &u->m_dX, &u->m_dZ);
     --g_cps.hsie.markerCount;

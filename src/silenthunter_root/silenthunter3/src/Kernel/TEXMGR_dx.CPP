@@ -84,6 +84,7 @@ void sTexture::Release()
             d->depthTex->Release();
         d->tex = 0;
         d->depthTex = 0;
+        STAB_DO(d->depthSurf = 0)     // A2-CPK-01: no stale surface for a later Release / ResetDevice
     }
     renderTarget = false;
 }
@@ -107,6 +108,17 @@ void UploadMipChain(sTexture *t, int face, int bytes, int fmt, int skip, unsigne
         w = w == 1 ? 1 : w >> 1;
         h = h == 1 ? 1 : h >> 1;
     }
+}
+// A2-CPK-02 (fixes on): a creation that failed in sTexture::Load leaves no render target behind, so Update calls
+// Load again instead of GetSurfaceLevel on NULL, and a texture or depth buffer that was created is released (the
+// next Load would overwrite the pointers).
+static void StabLoadFailed(sTexture *t)
+{
+    sTexData *d = (sTexData *)t->data;
+    if (d->tex) { d->tex->Release(); d->tex = 0; }
+    if (d->depthSurf) { d->depthSurf->Release(); d->depthSurf = 0; }
+    if (d->depthTex) { d->depthTex->Release(); d->depthTex = 0; }
+    t->renderTarget = false;
 }
 // FUNCTION: KERNEL 0x10019910 (creates the device texture; DataFormat 2: TGA image, 3: screen copy, 6: render target)
 bool sTexture::Load()
@@ -165,7 +177,7 @@ bool sTexture::Load()
                 pD3DDevice->CreateDepthStencilSurface(width, height, z, D3DMULTISAMPLE_NONE, 0, TRUE, &d->depthSurf, 0);
         }
         D3DSURFACE_DESC desc;
-        STAB_DO(if (!s) { dataSize = 0; goto done; }) s->GetDesc(&desc);     // KRN-07: CreateTexture failed (VRAM, format): no texture, Load returns false
+        STAB_DO(if (!s) { StabLoadFailed(this); dataSize = 0; goto done; }) s->GetDesc(&desc);     // KRN-07: CreateTexture failed (VRAM, format): no texture, Load returns false; A2-CPK-02: not a render target
         dataSize = depth * BitsPerPixel(desc.Format) * desc.Height * desc.Width >> 3;
         s->Release();
         if (flags & 4) dataSize = dataSize * 4 / 3;
@@ -306,7 +318,7 @@ bool sTexture::Load()
             STAB_DO(if (d->tex) ((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s)) STAB_ORIG(((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s))     // KRN-07
         }
         D3DSURFACE_DESC desc;
-        STAB_DO(if (!s) { if ((void *)buf != pixels) EngFree(buf); dataSize = 0; goto done; }) s->GetDesc(&desc);     // KRN-07: CreateTexture failed (VRAM, format): no texture, Load returns false
+        STAB_DO(if (!s) { if ((void *)buf != pixels) EngFree(buf); StabLoadFailed(this); dataSize = 0; goto done; }) s->GetDesc(&desc);     // KRN-07: CreateTexture failed (VRAM, format): no texture, Load returns false; A2-CPK-02: not a render target
         dataSize = depth * BitsPerPixel(desc.Format) * desc.Height * desc.Width >> 3;
         s->Release();
         int mip = flags & 4;
@@ -367,6 +379,7 @@ done:
     else
         d->minFilter = filter;
     d->autoMip = (flags & 0x104) != 0;
+    STAB_DO(if (!d->tex) d->autoMip = false)     // A2-CPK-02: no GenerateMipSubLevels on a texture that was not created
     return dataSize != 0;
 }
 
@@ -378,6 +391,7 @@ void sTexture::Update(int x, int y, int w, int h, int sx, int sy, int stride, in
         return;
     }
     IDirect3DSurface9 *s = 0;
+    STAB_RET(!((sTexData *)data)->tex)     // A2-CPK-02: the creation failed
     if (dataFormat == 0 || dataFormat == 1 || dataFormat == 3 || dataFormat == 4 || dataFormat == 5) {
         if (type == 2)
             ((IDirect3DCubeTexture9 *)((sTexData *)data)->tex)->GetCubeMapSurface((D3DCUBEMAP_FACES)face, level, &s);
@@ -397,6 +411,7 @@ void sTexture::Update(int x, int y, int w, int h, int sx, int sy, int stride, in
 void sTexture::UpdateMipMap()
 {
     sTexData *d = (sTexData *)data;
+    STAB_RET(!d || !d->tex)     // A2-CPK-02: the creation failed
     if (d->autoMip)
         d->tex->GenerateMipSubLevels();
 }

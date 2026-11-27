@@ -83,7 +83,7 @@ struct ExtAnimLink : public sAutoList               // MngExtAnim's list of cont
 {
     ExtAnimCtl *m_pCtl;             // +0x0C
     sAutoPointer m_Ref;             // COL-96 (stage 2, A part): cleared when the linked controller is deleted
-    ExtAnimLink(sAutoList **list, ExtAnimCtl *ctl) : sAutoList(list) { m_pCtl = ctl; m_Ref.Assign(ctl, NULL, NULL, 0); }
+    ExtAnimLink(sAutoList **list, ExtAnimCtl *ctl) : sAutoList(list) { m_pCtl = ctl; if (StabOn()) m_Ref.Assign(ctl, NULL, NULL, 0); }     // A2-CPK-08: no link into the controller with the fixes off (v1.3)
     // the linked controller is alive (with the fixes off: always, as the original, which keeps a raw pointer)
     ExtAnimCtl *Ctl() { return StabOn() && !m_Ref.Get() ? NULL : m_pCtl; }
 };

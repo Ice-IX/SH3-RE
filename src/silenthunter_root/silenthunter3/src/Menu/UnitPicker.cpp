@@ -332,7 +332,8 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
         u = 0;
     // GD-13: a camera switched away from resets its zoom (CameraParams, 0xce48e004), so once the active camera
     // object (0xce48e009) differs from the one that got the zoom-in, no zoom-out is pending any more
-    void* camNow = STAB_FIX(FixCrewHoverZoom) ? (void*)(*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e009, 0, 0) : 0;
+    // A2-EXE-19: the camera is queried only while a zoom-out is pending, or below just before a zoom-in
+    void* camNow = STAB_FIX(FixCrewHoverZoom) && s_stabZoomCam ? (void*)(*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e009, 0, 0) : 0;
     if (s_stabZoomCam && camNow != s_stabZoomCam)
         s_stabZoomCam = 0;
     if (u != m_4) {
@@ -342,6 +343,8 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
             if (!STAB_FIX(FixCrewHoverZoom))
                 (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(is ? 0xce48e023 : 0xce48e024, 0, 0);
             else if (is) {
+                if (!camNow)    // A2-EXE-19
+                    camNow = (void*)(*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e009, 0, 0);
                 (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e023, 0, 0);
                 s_stabZoomCam = camNow;
             } else if (s_stabZoomCam) {     // GD-13: only to the camera that got the zoom-in

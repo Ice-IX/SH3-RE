@@ -184,8 +184,10 @@ static bool HasPrefix(const char* text, const char* prefix)
     return true;
 }
 
-bool UTankerDockTextOf(const char* text)
+bool UTankerDockTextOf(const char* text, bool bounded)
 {
+    if (!bounded)       // A2-CPK-09: the v1.3 test with the fixes off
+        return text && (!memcmp(text, "Dock at: U-", 11) || !memcmp(text, "Anlegen in: U-", 14));
     return text && (HasPrefix(text, "Dock at: U-") || HasPrefix(text, "Anlegen in: U-"));
 }
 

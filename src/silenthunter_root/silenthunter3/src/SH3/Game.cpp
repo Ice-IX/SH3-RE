@@ -2230,7 +2230,7 @@ inline bool CNetText::Serialize(CNetStream* s)
 {
     unsigned int n = strlen(m_text) + 1, len = n;      // FITTED: the value written is a copy, so len lives only in its slot
     if (s->writing) s->WriteInt(n); else s->ReadInt(&len);
-    STAB_DO(if (!s->writing) { if (len > sizeof(m_text)) len = sizeof(m_text); bool ok = s->SerializeBytes(m_text, len); if (len < sizeof(m_text)) m_text[len] = 0; m_text[sizeof(m_text) - 1] = 0; return ok; }) return s->SerializeBytes(m_text, len);   // SH3A-03: the peer's length bounded by m_text[1000], the text terminated
+    STAB_DO(if (!s->writing) { unsigned int full = len; if (len > sizeof(m_text)) len = sizeof(m_text); bool ok = s->SerializeBytes(m_text, len); if (ok && full > len) { if (full - len > s->size - s->pos) { s->error = true; ok = false; } else s->pos += full - len; } if (len < sizeof(m_text)) m_text[len] = 0; m_text[sizeof(m_text) - 1] = 0; return ok; }) return s->SerializeBytes(m_text, len);   // SH3A-03: the peer's length bounded by m_text[1000], the text terminated; A2-EXE-20: the rest of an over-long text skipped (or the error the full read would set)
 }
 inline bool CNetSettings::Serialize(CNetStream* s)
 {

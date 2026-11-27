@@ -41,7 +41,8 @@ int RleDecode16(char *dst, char *src, int len)
     char *start = dst;
     while (len > 0)
     {
-        short n = *(short *)src; STAB_RETV(len < 2, -1)   // SIM-204: a cut count
+        STAB_RETV(len < 2, -1)   // SIM-204: a cut count (A2-EXE-18: tested before the count is read)
+        short n = *(short *)src;
         len -= 2; STAB_RETV(n == -32768 || (n > 0 ? len < 1 : -n > len) || dst - start + (n > 0 ? n : -n) > 601 * 601, -1)   // SIM-204: a run past the source or the 601x601 mask, or the -32768 count: an error size
         src += 2;
         if (n > 0)

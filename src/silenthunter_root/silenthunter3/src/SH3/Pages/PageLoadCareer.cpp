@@ -672,7 +672,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                                 LC_SAVE(career, e->m_14));
                         HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                                FILE_ATTRIBUTE_NORMAL, NULL);
-                        GetFileWriteTime(h, date, &date1, &time1);
+                        STAB_DO(if (!GetFileWriteTime(h, date, &date1, &time1)) { date1 = 0x7fffffff; time1 = 0x7fffffff; }) STAB_ORIG(GetFileWriteTime(h, date, &date1, &time1))   // A2-EXE-16: as the delete arm: an unreadable date of the selected save makes no other save newer (SH3B-06 zeroes it)
                         CloseHandle(h);
                         for (int j = 0; j < g_pGame->m_sim->m_career->m_patrols[career][e->m_patrol].m_nSaves; j++) {
                             SPatrol* pp = CareerI()->m_patrols[career]; if (strcmp(pp[e->m_patrol].m_saves[e->m_14], pp[e->m_patrol].m_saves[j]) != 0) {   // FITTED: size: the m_patrols[career] row read once for the compare (sh3.exe keeps it in a register)

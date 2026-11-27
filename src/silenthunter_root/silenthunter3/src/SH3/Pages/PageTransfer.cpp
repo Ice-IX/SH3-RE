@@ -106,6 +106,8 @@ bool CPageTransfer::CanTransfer()
 // FUNCTION: SH3 0x00466080 (`end' before the test and the fill counter j, UpdateCareerAfterDays' forms; the name cleared in both arms of the second loop: the hoisted store was the fact behind "the cached zero" of the earlier records)
 void CPageTransfer::FillFlotillas()
 {
+    int stabSel = CareerI()->m_flotSel;   // A2-EXE-07: the career's current flotilla, as UpdateCareerAfterDays takes it (m_ids[] is stale before the loop)
+    int stabCur = CareerI()->m_flotList[(unsigned)stabSel < 10 ? stabSel : 0];
     for (int k = 0; k < 8; k++) {
         m_ids[k] = CareerI()->m_flotList[k];
         int n = 0;
@@ -131,7 +133,7 @@ void CPageTransfer::FillFlotillas()
         if (m_ids[CareerI()->m_flotSel] == -1) {
             CareerI()->m_flotSel = 0;
             if (m_ids[CareerI()->m_flotSel] == -1)
-                { STAB_DO(m_ids[0] = cur) STAB_ORIG(exit(0)) }   // SH3B-21: no flotilla active at the date: keep the current one instead of quitting
+                { STAB_DO(m_ids[0] = stabCur) STAB_ORIG(exit(0)) }   // SH3B-21: no flotilla active at the date: keep the current one instead of quitting (A2-EXE-07: m_flotList[m_flotSel], not the stale m_ids[] value)
         }
     }
     for (int i = 0; i < 8; i++) {

@@ -276,9 +276,14 @@ SdMusic::SdMusic(sRuntimeInstance **list, sObject *owner) : TRuntime<SdMusic, 97
 // FUNCTION: SH3SOUND 0x10003e30
 SdMusic::~SdMusic()
 {
-    for (int n = 0; STAB_SEL(n < 2000, n < 200) && !m_bLoaded; n++)     // KRN-44: wait for the loader thread (it writes into this object): 30 s instead of 3
+    // KRN-44 / A2-CPK-07: with the fixes on, wait until the loader thread is done, without a cut-off: the object is
+    // freed after this destructor whatever it does, and the loader's last access to it is the m_bLoaded store
+    // (KRN-46: nothing after it with the fixes on).  The load is one bounded file read; StartLoad and Switch wait
+    // the same way.  (Waiting on m_bLoaded rather than the thread handle: no new import, and no wait for the
+    // thread's own exit.)
+    for (int n = 0; STAB_SEL(true, n < 200) && !m_bLoaded; n++)     // the original: at most 3 s
         Sleep(15);
-    STAB_DO(if (!m_bLoaded) return) for (int i = 0; i < m_nStates; i++) {     // KRN-44: a loader still running after 30 s: leak the buffers rather than free them under it (no hang at exit)
+    for (int i = 0; i < m_nStates; i++) {
         MusicState *st = &m_pStates[i];
         EngFree(st->m_pTracks);
     }

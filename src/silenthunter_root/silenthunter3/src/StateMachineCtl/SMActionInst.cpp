@@ -145,6 +145,7 @@ bool SMActionInst::PlayAnim(char *name, float speed, bool interruptible)
         ctl->Message(1, (unsigned int)name, (unsigned int)&args);
     }
     SME::IStateMachineClass *cls = m_pMachine->GetClass();
+    STAB_RETV(!cls, true)     // A2-CPK-03: the class is gone (MIS-47 nulls the cell); the animation is started, no WaitForAnim transition
     int state = m_pMachine->GetNextStateIndex();    // slot [9] (the original's call [eax+0x24])
     if (!cls->GetStateData(state)) {
         cls->AddTransition(state, state, "WaitForAnim", 0, 1, 10);

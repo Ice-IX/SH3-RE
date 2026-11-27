@@ -18,9 +18,9 @@ static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int s
 {
     if (!f)
         return 0;
-    char slots[16];                 // the argument slots: 'i' an int, 'F' + 'f' a double, 'S' a string
+    char slots[64];                 // the argument slots: 'i' an int, 'F' + 'f' a double, 'S' a string (A2-B-01: 64, the career summary passes 33 arguments)
     unsigned int ns = 0, cur = 0, total = 0;
-    for (; *kinds && ns < 14; kinds++) {
+    for (; *kinds && ns < 62; kinds++) {
         if (*kinds == 'f') {
             slots[ns++] = 'F';
             slots[ns++] = 'f';
@@ -60,13 +60,20 @@ static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int s
             }
         }
         bool wide = false;
-        if (*f == 'h')
-            f++;
-        else if (*f == 'l') {
-            f++;
-            wide = true;
-        } else if (*f == 'L' || *f == 'I')
-            return 0;           // (a long double / __int64 takes other slots)
+        // A2-EXE-12: the VC7.1 CRT's size prefixes are h, l, L, N, F, w (output.c CH_SIZE), and they may repeat
+        // (%lld, %hhs: the state stays ST_SIZE); h, N, F change nothing for these conversions, l and w make
+        // %s / %c wide, L / I take other slots
+        for (;;) {
+            if (*f == 'h' || *f == 'N' || *f == 'F')
+                f++;
+            else if (*f == 'l' || *f == 'w') {
+                f++;
+                wide = true;
+            } else if (*f == 'L' || *f == 'I')
+                return 0;           // (a long double / __int64 takes other slots)
+            else
+                break;
+        }
         char c = *f;
         if (!c)
             break;
@@ -164,13 +171,15 @@ static char *StabFmtCut(char *d, unsigned int size, const char *f, const char *k
     else if (n <= size)
         vsprintf(d, f, ap);
     else {
-        char *t = new char[n];
+        char stack[512];            // A2-EXE-09: no heap allocation when the bound fits (a per-frame call in port)
+        char *t = n <= sizeof stack ? stack : new char[n];
         vsprintf(t, f, ap);
         unsigned int i = 0;
         for (; i + 1 < size && t[i]; i++)
             d[i] = t[i];
         d[i] = 0;
-        delete[] t;
+        if (t != stack)
+            delete[] t;
     }
     va_end(ap);
     return d;

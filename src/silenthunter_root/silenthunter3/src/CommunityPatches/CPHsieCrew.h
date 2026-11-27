@@ -82,7 +82,9 @@ int    UTankerLoadOf(void** slots, void* torp, int n);
 void** UTankerTorpedoesOf(void** sh3simTorpedoes);
 // H.sie's detection on the final page's dock text (English / German), and the language-independent one
 // on the base name (FixUTankerDockText).
-bool   UTankerDockTextOf(const char* text);
+// bounded (A2-CPK-09: KRN-62 behind [Stability] Enabled): the prefix test stops at text's terminator; false = the
+// v1.3 memcmp
+bool   UTankerDockTextOf(const char* text, bool bounded = true);
 bool   UTankerBaseNameOf(const char* name);
 
 // hsie.version_string: label replaces buf (when not empty), then " " + suffix is appended (when not

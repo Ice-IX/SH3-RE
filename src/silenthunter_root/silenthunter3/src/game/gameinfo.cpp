@@ -4675,8 +4675,13 @@ void CGameInfo::GetSavedFilesPerPatrol(int patrol)
     }
     do { STAB_DO(if (n >= 100) break)    // GW-GetSavedFilesPerPatrol: m_saves holds 100
         if (!(fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0 && strstr(fd.name, ".cfg")) {
-            STAB_DO(if (strstr(fd.name, "crew_config_") != fd.name || strlen(fd.name) >= 12 + 4 + 0x20 || _stricmp(fd.name + strlen(fd.name) - 4, ".cfg")) continue) strcpy(m_patrols[career][patrol].m_saves[n], fd.name);   // GW-GetSavedFilesPerPatrol: only crew_config_<name>.cfg whose name fits the 32-byte slot
-            strcpy(name, m_patrols[career][patrol].m_saves[n] + 12);
+            STAB_DO(if (strstr(fd.name, "crew_config_") != fd.name || strlen(fd.name) >= 12 + 4 + 0x20 || _stricmp(fd.name + strlen(fd.name) - 4, ".cfg")) continue)   // GW-GetSavedFilesPerPatrol: only crew_config_<name>.cfg whose name fits the 32-byte slot
+            if (StabOn())           // A2-EXE-05: the name is cut out of fd.name, not via the slot (the whole file name overflowed m_saves[99])
+                StabCopy(name, fd.name + 12, sizeof name);
+            else {
+                strcpy(m_patrols[career][patrol].m_saves[n], fd.name);
+                strcpy(name, m_patrols[career][patrol].m_saves[n] + 12);
+            }
             name[strlen(name) - 4] = 0;
             strcpy(m_patrols[career][patrol].m_saves[n++], name);
         }
@@ -4731,7 +4736,7 @@ void CGameInfo::LoadCrewConfig()
         g_crew[i].m_index = g_crewIni_a.GetPrivateProfileInt(sec, "Index", 0);
         g_crew[i].id = g_crewIni_a.GetPrivateProfileInt(sec, "NrComp", -1);
         g_crew[i].m_type = g_crewIni_a.GetPrivateProfileInt(sec, "Type", 0);
-        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13
+        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(if (i != 1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13; A2-EXE-02: record 1 keeps its value, as in LoadCrewFile (H.sie stores the BdU tonnage there; this runs on every barracks close with the career crew file loaded)
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
