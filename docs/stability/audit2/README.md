@@ -69,3 +69,11 @@ build replays differently; peers with other values diverge), and A2-SIM-07's swi
 players, not diverging shared state, and no save effect. The "FixSunDeclination ... replay differently" in the
 table above is wrong. Docs to correct: SAVE_COMPAT_REVIEW.md (LoadCrewConfig does read the career file),
 GAMEPLAY_FIXES.md ("no save impact" for MIS-28 and MIS-18).
+
+## Fix round (2026-11-27)
+
+Fixed in 40c2b6a and the commits after it (per finding: [fixes_sh3exe.md](fixes_sh3exe.md), [fixes_saves_mp.md](fixes_saves_mp.md), [fixes_sim.md](fixes_sim.md), [fixes_cp_kernel.md](fixes_cp_kernel.md)). Decisions: MIS-18/28/31 and GA-04 default 0; A2-B-07 kept; A2-B-03's remainder accepted; A2-CPK-07 got WaitForSingleObject (allowed); A2-MP-05 left unsettled.
+
+### Zone type -1 (A2-SIM-01 part 2, held back)
+
+~16700 of the stock / GWX zones have Type = -1 ("no type"; 465 .zon files scanned). The original indexes `m_pTypes[-1]`: `new CZoneType[n]` stores n in the 4 bytes before the array, so the type's last field, m_fDamageFactor (+0x40), reads n as a float (a denormal, about 1e-43): a hit on an untyped zone adds no zone damage, deterministically. The other fields come from the heap header and the previous allocation (arbitrary); the ones read once a zone's level changes are unreached because the level stays ~0. Not yet traced: the flotation test ColisionableObject.cpp:195. Plan: (1) trace each of the 11 STAB_ZONETYPE sites (field read, reachable for a type -1 zone); (2) a fixed "untyped zone" type that reproduces the original: damage factor 0, no flotation, not critical, no cargo, no effects (category A, under Enabled, unless (1) finds a visible difference). The first version of the fix used the constructor defaults (damage factor 0.01), which would have made every untyped zone take damage; it is disabled (the macro is the original index).

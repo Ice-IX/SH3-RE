@@ -178,7 +178,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 433, 
 | KRN-41 | fixed | P5 | Sound/Playlist.cpp:537 CPL_THREAD (PreloadMode 1) prepares synchronously as CPL_IMMEDIATELY (the entry's "simplest overall fix"; stock never uses mode 1) |
 | KRN-42 | fixed | P5 | Sound/Playlist.cpp:112,115,141,143,705,792,808 IsLoaded/WaitLoaded return 1 for a NULL m_pSound / m_pStream; message 5 skips slot 0/-1; the Action 0x80 branch and Decode need m_pSound and m_pStream. Include block (6 line |
 | KRN-43 | fixed | P5 | Sound/Playlist.cpp:537 same change (no preload thread, so no unsynchronised list access) |
-| KRN-44 | fixed | P5 | SH3Sound/SdMusic.cpp:284 ~SdMusic waits until the loader thread is done (no 3 s cut-off); with KRN-46 the thread's last write is m_bLoaded |
+| KRN-44 | fixed | P5 | SH3Sound/SdMusic.cpp:284 ~SdMusic waits until the loader thread is done (no 3 s cut-off); with KRN-46 the thread's last write is m_bLoaded Second audit (A2-CPK-07): the wait has no cut-off and also ends when the loader thread has ended (its handle, kernel32 WaitForSingleObject allowed for SH3Sound); the code is at SdMusic.cpp ~279-292. |
 | KRN-45 | fixed | P5 | SH3Sound/SdMusic.cpp:362,495 StartLoad returns (nothing owned) for no / out-of-range / empty state; Switch's same-track strcmp only with valid state/track indices (it then takes the normal load path) |
 | KRN-46 | fixed | P5 | SH3Sound/SdMusic.cpp:474-475,506 Load stores m_bOwned before m_bLoaded; a failed CreateThread sets m_bLoaded (no endless spin). (No Interlocked: m_bLoaded is a bool member; plain stores, x86 order.) |
 | KRN-50 | fixed | P5 | LipsSync/LipsSync.cpp:56 Play with set 0 dropped: speaks the phrase without the lips instead of NULL->Resize (ChangeSet already tests m_ppMorphs[0]) |
@@ -246,20 +246,20 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 433, 
 | MP-01 | fixed | P4 | Multiplayer/Replay.cpp:990 CPageRecord::Parse returns false (session marked bad) when a $-field is longer than m_sz173[0x10] / m_sz133[0x40] |
 | MP-02 | fixed | P4 | (hardening only; verdict "most likely not a bug") Multiplayer/PageNetSession.cpp:580 bounded copy of the session name into r->m_szName[0x21]; the session-count bound is not needed (CLobby caps the list at 64) |
 | MP-03 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
-| MP-04 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
+| MP-04 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) Second audit (A2-MP-01/02/08, A2-EXE-06): the temporaries are <file>.sh3tmp / .sh3bak (only those are cleaned), the four-file commit is all-or-nothing with rollback and crash recovery (StabRecoverSaveSet), a read-only or locked old file refuses the save, and a short .isf / a broken running log is not committed. |
 | MP-05 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
 | MP-06 | fixed | PX | (Start part) Multiplayer/PageModes.cpp:291 CPageModeB::Start: refuses the load (return false, as for a missing .sav) when <path>/<file>.isf cannot be fopen'ed; fopen/fclose already imported |
 | MP-07 | fixed | P4 | Multiplayer/PageModes.cpp:299 CPageModeB::Start: only a copy error (2) of the .rsf fails the load; a missing .rsf (ConvertFile 1) no longer does (replay.tmp is never read; writer B reopens it with "ab"). Not player-visib |
 | MP-09 | fixed | P4 | Multiplayer/Replay.cpp:264 CReplayMux::Write's walk stops on a failed length read, a length < 2 or a message running past the chunk |
 | MP-10 | fixed | P4 | Multiplayer/PageModes.cpp:253 Sync stops its fast-forward when the head chunk's time is NaN (bit test, no _finite import); +inf behaves as before. No "no progress" test (the reader gives no chunk identity; with the MP-18 |
-| MP-13 | fixed (switch, default 0) | 2026-11-27 | [Stability] FixSaveWindowMessages (changes what a save contains): MessageNet/Message.cpp holds remote messages posted inside Update and skips network reads while the save window is open (GetStat 0x1301 / 0x1300), Multiplayer/PageModes.cpp CPageModeC::Load opens and closes it; GAMEPLAY_FIXES.md#mp-13 |
+| MP-13 | fixed (switch, default 0) | 2026-11-27 | [Stability] FixSaveWindowMessages (changes what a save contains): MessageNet/Message.cpp holds remote messages posted inside Update and skips network reads while the save window is open (GetStat 0x1301 / 0x1300), Multiplayer/PageModes.cpp CPageModeC::Load opens and closes it; GAMEPLAY_FIXES.md#mp-13 Second audit (A2-MP-04): held messages are written into this save's .isf as well as the running log. |
 | MP-14 | fixed | P4 | (partly) Multiplayer/Master.cpp:451,437 StopThread still waits 2 s (no INFINITE: page Poll callbacks run under the master mutex, so an unbounded wait could turn a slow worker into a deadlock), but on WAIT_TIMEOUT it now  |
 | MP-15 | fixed | P4 | MessageNet/IDManager.cpp:205,213,237 FindObject returns 0 for a world/id outside the tables; GetMaxID 0xFFFF, GetNumIDs 0 for an invalid world |
 | MP-16 | fixed | P4 | MessageNet/IDManager.cpp:188 ReleaseID ignores an out-of-range world/id and a slot not in use (next != 0xFFFE): no double release, no free-list cut, no count underflow |
 | MP-17 | fixed | P4 | MessageNet/Message.cpp:517 Send drops a message whose destination machine has no stream (dest >= m_numMachines) |
 | MP-18 | fixed | P4 | MessageNet/Message.cpp:712 a received packet is always parsed, also when the queue holds m_maxQueue messages (the limit still applies to Post). Deviation from the plan: NOT receiving while full (the plan) would make CPag |
 | MP-19 | fixed | P4 | MessageNet/Message.cpp:704,813 Update re-entry guard: a nested Update (Post on a full queue from a handler) returns the queue size without doing anything, so Post fails as when Update cannot drain. No new member: the gua |
-| MP-20 | fixed (switch, default 0) | 2026-11-27 | [Stability] FixLargeMessages (saves with such a message are not readable by the original game): MessageNet/Message.cpp StabSendLarge (extended length, length field 0x3FF + 16-bit length, own packet, up to 0xE00 bytes), readers in CMessenger::Update and Multiplayer/Replay.cpp CReplayMux::Write; the drop counter stays; GAMEPLAY_FIXES.md#mp-20 |
+| MP-20 | fixed (switch, default 0) | 2026-11-27 | [Stability] FixLargeMessages (saves with such a message are not readable by the original game): MessageNet/Message.cpp StabSendLarge (extended length, length field 0x3FF + 16-bit length, own packet, up to 0xE00 bytes), readers in CMessenger::Update and Multiplayer/Replay.cpp CReplayMux::Write; the drop counter stays; GAMEPLAY_FIXES.md#mp-20 Second audit (A2-MP-03): an extended-length message always goes on the reliable stream (GameService's UDP path holds 0x400 bytes). |
 | MP-21 | fixed | P4 | MessageNet/MessageNetImpl.h:23 ~CDefaultMessenger leaves the default messenger to the process exit (STAB_ORIG(delete m_p)); it only runs at MessageNet's DLL detach, after the plugins/sh3.exe statics are gone. All three T -- not done: (alternative only, not required) sh3.exe WinMain: GetDefaultMessen |
 | MP-22 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
 | MP-23 | fixed | P3 | Sensors/Sensors.cpp:811 UpdateSensors skips holders with no CUnit or no object data |
@@ -449,3 +449,8 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 433, 
 | UI-45 | fixed | P6 | sh3commands/InOutCmd/AI_SM_Actions.cpp:192 the re-post keeps p2/p3 |
 | UI-46 | fixed | P6 | sh3commands/SH3Commands.cpp:38 GetCrewGroup bounded copy (StabCopy); :213 GetCommandID stops at 127 chars; :217 isalnum/isspace get unsigned char |
 | UI-48 | fixed | P6 | menubase/menumanagers.cpp:630 on a reload the old section list is detached before Destroy (kept alive, a bounded leak of one text file per language change) so RemapTexts and every unremapped holder keep valid strings. No |
+
+
+## Second audit (2026-11-27)
+
+The stage-2 diff was audited again (docs/stability/audit2/README.md); the confirmed findings are fixed in commit 40c2b6a and later, per finding in docs/stability/audit2/fixes_*.md. Open: A2-SIM-01 part 2 (zone type -1, see the audit README), A2-MP-05 (needs a multiplayer run), A2-B-04 (GA-04 off), A2-B-03 in part (a stale departure point of an earlier career, mods only: accepted).

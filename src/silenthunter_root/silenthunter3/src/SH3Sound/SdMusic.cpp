@@ -273,6 +273,10 @@ SdMusic::SdMusic(sRuntimeInstance **list, sObject *owner) : TRuntime<SdMusic, 97
     m_bLoaded = true; m_pMgr = 0; _unk1bc = false; m_bGramophoneNext = false; m_nFrame = 0;
 }
 
+// A2-CPK-07: the handle of the last loader thread started, and its SdMusic (one music object loads at a time)
+static HANDLE s_stabLoadThread;
+static SdMusic *s_stabLoadOwner;
+
 // FUNCTION: SH3SOUND 0x10003e30
 SdMusic::~SdMusic()
 {
@@ -281,8 +285,15 @@ SdMusic::~SdMusic()
     // (KRN-46: nothing after it with the fixes on).  The load is one bounded file read; StartLoad and Switch wait
     // the same way.  (Waiting on m_bLoaded rather than the thread handle: no new import, and no wait for the
     // thread's own exit.)
-    for (int n = 0; STAB_SEL(true, n < 200) && !m_bLoaded; n++)     // the original: at most 3 s
+    for (int n = 0; STAB_SEL(true, n < 200) && !m_bLoaded; n++) {   // the original: at most 3 s
+        // A2-CPK-07: also stop once the loader thread has ended without setting m_bLoaded (at process exit Windows
+        // terminates it before the DLLs' destructors run; a terminated thread's handle is signalled).  Polled with
+        // m_bLoaded, not waited on alone: a thread still running needs the loader lock to exit (no deadlock here)
+        if (StabOn() && s_stabLoadOwner == this && s_stabLoadThread && WaitForSingleObject(s_stabLoadThread, 0) == WAIT_OBJECT_0)
+            break;
         Sleep(15);
+    }
+    STAB_DO(if (s_stabLoadOwner == this) { if (s_stabLoadThread) CloseHandle(s_stabLoadThread); s_stabLoadThread = 0; s_stabLoadOwner = 0; })   // A2-CPK-07
     for (int i = 0; i < m_nStates; i++) {
         MusicState *st = &m_pStates[i];
         EngFree(st->m_pTracks);
@@ -504,7 +515,13 @@ void SdMusic::StartLoad()
     DWORD id = 0;
     HANDLE h = CreateThread(0, 0, MusicLoadThread, this, 0, &id);
     STAB_DO(if (!h) m_bLoaded = true) SetThreadPriority(h, THREAD_PRIORITY_HIGHEST);     // KRN-46: no thread, nobody would set m_bLoaded (endless wait)
-    CloseHandle(h);
+    if (StabOn() && h) {    // A2-CPK-07: keep the loader's handle for the destructor (the previous one, if any, is closed)
+        if (s_stabLoadThread)
+            CloseHandle(s_stabLoadThread);
+        s_stabLoadThread = h;
+        s_stabLoadOwner = this;
+    } else
+        CloseHandle(h);
 }
 
 // FUNCTION: SH3SOUND 0x10004690

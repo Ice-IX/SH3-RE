@@ -103,6 +103,15 @@ static void TestStabFmt()
     CHECK(!strcmp(StabFmtCut(b, sizeof(b), "%s at %d", "dd", 0, 1, 2), "%s at %d"));   // mismatch: plain
     CHECK(!strcmp(StabFmtCut(b, sizeof(b), 0, "", 0), ""));                        // NULL format
     CHECK(StabFmtNeed("%d", "d", 0) == 13 && StabFmtNeed("%s", "d", 0) == 0);
+    // audit2 A2-EXE-12: the VC7.1 size prefixes (N, w, F, l, h, I64) and repeated prefixes
+    CHECK(StabFmtNeed("%Ns", "d", 0) == 0);          // a %Ns still takes a string: refused for an int
+    CHECK(StabFmtNeed("%ws", "s", 5) == 0);          // a wide string: refused
+    CHECK(StabFmtNeed("%hhd", "d", 0) != 0);         // a repeated prefix is still an int conversion
+    {   // more than the old 16 argument slots (the career summary passes 33)
+        char big[64];
+        CHECK(!strcmp(StabFmtCut(big, sizeof(big), "%d%d%d%d%d%d%d%d%d%d%d%d%d%d%d%d%d%d", "dddddddddddddddddd", 0,
+                                 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8), "123456789012345678"));
+    }
     CHECK(StabSLen("ab", 0, "abcd") == 6 && StabSLen("abcdefgh") == 8);
     char t[8] = "abc";
     StabCat(t, sizeof(t), "\n", "defghij");

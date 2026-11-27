@@ -1809,3 +1809,13 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 ## Default changes after the second audit (2026-11-27)
 
 MIS-18 (`FixMissionTimeTrigger`), MIS-28 (`FixTrafficSkipAfterRemoval`) and MIS-31 (`FixRadioQueueSkip`) default to 0 (the user). They change the mission logic, which every machine runs in lockstep from the server's 0x6f tick and which an in-mission load replays from the log (docs/stability/audit2/verification.md, A2-EXE-03): a save made by another build or with another value replays differently, and multiplayer players with different values diverge. Their entries' "no save impact" was wrong for MIS-18 and MIS-28.
+
+## After the second audit's fix round (2026-11-27)
+
+- MP-20 (`FixLargeMessages`): an extended-length message always goes on the reliable stream (A2-MP-03).
+- MP-13 (`FixSaveWindowMessages`): held messages go into this save's .isf and into the running log (A2-MP-04).
+- SH3A-08 (`FixCareerSummaryShips`): the career summary text is cut to its buffer (A2-B-01: the real counts overflowed it); output unchanged when it fits.
+- SH3A-55 (`FixFreeHiring`): a recruit is refused only when it costs more than 0 and the renown is below the cost (A2-B-02).
+- SH3A-20 (`FixMissingAmmoTable`): kept as it is (the user): without a table row the previous boat's tower, guns and equipment stay, also on a boat change, in a single mission, at a multiplayer start and before the boat's Year0 (A2-B-07).
+- SH3A-19 (`FixDepartureBaseLookup`): a departure point never set (0/0) is not written; a stale point of an earlier career still can be (mods only; accepted, A2-B-03).
+- A `[Stability]` switch is off for `0`, `0 ; comment`, `off`, `false`, `no` (A2-CPK-13).

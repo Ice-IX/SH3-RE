@@ -132,7 +132,7 @@ These change which files get written, kept or listed, not how a file is read.
 
 | ID | Files | Verdict | Evidence |
 |---|---|---|---|
-| SH3A-46 / SH3A-13 | game/gameinfo.cpp:943 (LoadCrewFile), :4710 (LoadCrewConfig, templates) | changes save compatibility | Grad clamped to 0..8 for record 1 too, where H.sie stores bduLastTonnage (see above). |
+| SH3A-46 / SH3A-13 | game/gameinfo.cpp:943 (LoadCrewFile), :4710 (LoadCrewConfig: also the career file, at every barracks close) | changes save compatibility | Grad clamped to 0..8 for record 1 too, where H.sie stores bduLastTonnage (see above). |
 | MP-06 | Multiplayer/PageModes.cpp:291 | changes save compatibility | A set without `.isf` is refused; the original loaded it into a broken mode-3 mission without crashing. |
 | MP-07 | Multiplayer/PageModes.cpp:299 | changes save compatibility | A set without `.rsf` now loads; the original refused it (ConvertFile 1 now ignored, 2 still fails). |
 | SIM-206 | game/gameinfo.cpp:2695-2708 | changes save compatibility | A stray career folder no longer overwrites the previous career's name, so that career's tables are read. |
@@ -206,3 +206,12 @@ Modernization.cpp 1); multiplayer session protocol (Client.cpp 5, FileTransfer.c
 reader, Game.cpp CNetText/CNetSettings 2, PageNetSession.cpp CGameSettingsMessage 1, PageNetGameSettings.cpp map transfer 1,
 Cannon.cpp SendNetMessage 1, Replay.cpp CPageRecord::Parse MP-01); and screenshots (SH3/Main.cpp 3, SH3A-30: BMP rows are now
 padded to 4 bytes and bfSize is correct, a changed but valid BMP for widths where `width * 3` is not a multiple of 4).
+
+
+## Corrections after the second audit (2026-11-27)
+
+- `LoadCrewConfig` does not read only templates: at a barracks close in a career it reads the career's crew file, so its Grad clamp hit record 1 (H.sie's bduLastTonnage). Fixed (A2-EXE-02): record 1 is skipped there too, as in LoadCrewFile.
+- MIS-18, MIS-28 and MIS-31 change the mission logic a load replays (audit2/verification.md, A2-EXE-03): saves of another build or value replay differently. They default to 0 now (the user).
+- A2-EXE-10 (SH3B-23): the career file's departure values can differ between a transfer and the next patrol start; they are recomputed at patrol start. No format change.
+- The in-mission save set's temporaries are named `.sh3tmp` / `.sh3bak` (A2-EXE-06); the final files are unchanged.
+- MP-16 (A2-MP-05): ignoring a double ReleaseID can give later objects other ids than the original; whether a replayed mission ever does a double release is unsettled (needs a multiplayer / long-session count).

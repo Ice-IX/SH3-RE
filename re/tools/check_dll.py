@@ -68,6 +68,9 @@ ALLOWED_NEW_IMPORTS = {
     for img in ('camerabehavior', 'envsim', 'sh3collisions', 'sh3sim', 'sh3sound', 'filemanager')
 }
 # stage 2 (STABILITY_FIXES UI-37): movietex releases the AVI stream it opened (the original leaked it)
+# stage 2 (audit2 A2-CPK-07): SdMusic's destructor stops waiting once the music loader thread has ended (at process exit
+# it is terminated without setting its done flag); polled, never waited on alone (the user allowed it 2026-11-27)
+ALLOWED_NEW_IMPORTS['sh3sound']['kernel32.dll!WaitForSingleObject'] = 'A2-CPK-07: the music loader thread has ended (stage 2)'
 ALLOWED_NEW_IMPORTS['movietex'] = {'avifil32.dll!AVIStreamRelease': 'UI-37: the AVI stream is released (stage 2)'}
 # stage 2 (GAMEPLAY_FIXES KRN-70, FixDeviceResetRetry): Kernel's PresentFrame retries a failed device reset with the
 # messages pumped, and puts back a WM_QUIT that arrives while the device is lost (OTLENG_dx.CPP RecoverDevice)

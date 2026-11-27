@@ -82,3 +82,12 @@ file boundary.
 * The native tests under `src/tests` (FileManager also with `--stability`; `src/tests/Stability`).
 * A save written by the fixed build loads in the original 1.4b and the other way round, for every save kind a
   fix touches (part of the playtest list, [PLAYTEST.md](PLAYTEST.md)).
+
+
+## Lessons of the second audit (2026-11-27)
+
+- The CommunityPatches fixes are gated by `[Stability] Enabled` too (A2-CPK-09); a fix in a `*Calc.cpp` function takes a `bool bounded` parameter so the unit tests, which build without STAB_ENABLED, still test the fixed path.
+- Never put the `STAB_ORIG(...)` of a one-line fix after a `//` comment on the same line (A2-EXE-01): it is then part of the comment and Enabled=0 runs nothing.
+- A fix that makes a value correct can make an old, unbounded output path overflow (A2-B-01: the real ship counts made the career summary longer than its buffer): check where the newly correct value is printed.
+- Data that looks invalid may be normal: zone type -1 is the "no type" of ~16700 stock / GWX zones (A2-SIM-01 part 2). Check the stock and GWX data before replacing a read of "impossible" values.
+- Buffers that SSE code reads with movaps must be declared `__declspec(align(16))`; the free link gives no alignment by position (the mission-load crash of 2026-11-27; build_exe.py checks the SeaFFT buffers).
