@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <io.h>
 #include <fcntl.h>
-
+#include "../Stability/StabFile.h"
 // The class definitions emit CIniFile's copy ctor/op= (0x10003ed0/0x10003f80), CTextFile's
 // inline members (0x10004020-0x10004130) and CTextFile's copy ctor/op= (0x10004170/0x100041e0);
 // IniFileData.h's IniHash is 0x10004260.
@@ -94,7 +94,7 @@ bool CIniFile::SaveFileAs(char const *file)
     char value[0x2800];
     if (!file || !*file)
         return false;
-    strcpy(path, file);
+    STAB_RETV(strlen(file) + 5 > sizeof(path), false) strcpy(path, file); STAB_DO(strcat(path, ".tmp"))     // GW-SaveFileAs: write a temporary
     FILE *f = fopen(path, m_bCrypted ? "wb" : "wt");
     if (!f)
         return false;
@@ -162,7 +162,7 @@ bool CIniFile::SaveFileAs(char const *file)
             }
         }
     }
-    fclose(f);
+    STAB_RETV(1, StabCloseAndReplace(f, path, file) != 0) fclose(f);     // GW-SaveFileAs: the old file stays unless all went well
     return true;
 }
 
@@ -175,7 +175,7 @@ bool CIniFile::SaveFile(bool force)
     bool ok = true;
     if (force || m_bModified)
         ok = SaveFileAs(m_szFileName);
-    m_bModified = false;
+    m_bModified = STAB_SEL(m_bModified && !ok, false);     // GW-SaveFileAs: still modified when the save failed
     return ok;
 }
 

@@ -59,7 +59,10 @@ _CP_LOOKUP = 'CPInterface.h CPFindInterface: the community-patch interface looku
 # stage 2 (docs/stability/STABILITY_FIXES.md): a DLL built with --stability that uses a STAB_ macro asks sh3.exe for
 # the master switch (Stability/Stability.h StabOn); allowed in every image
 _STAB_LOOKUP = 'Stability.h StabOn: the [Stability] Enabled lookup of the stage-2 fixes (built with --stability)'
-STAB_NEW_IMPORTS = {'kernel32.dll!GetModuleHandleA': _STAB_LOOKUP, 'kernel32.dll!GetProcAddress': _STAB_LOOKUP}
+STAB_NEW_IMPORTS = {'kernel32.dll!GetModuleHandleA': _STAB_LOOKUP, 'kernel32.dll!GetProcAddress': _STAB_LOOKUP,
+                    # Stability/StabFile.h StabCloseAndReplace: a file is replaced only once its new content is
+                    # complete (CIniFile::SaveFileAs, GROUNDWORK.md section 4)
+                    'kernel32.dll!MoveFileExA': 'StabFile.h StabCloseAndReplace: the atomic replace of a saved file'}
 ALLOWED_NEW_IMPORTS = {
     img: {'kernel32.dll!GetModuleHandleA': _CP_LOOKUP, 'kernel32.dll!GetProcAddress': _CP_LOOKUP}
     for img in ('camerabehavior', 'envsim', 'sh3collisions', 'sh3sim', 'sh3sound', 'filemanager')
