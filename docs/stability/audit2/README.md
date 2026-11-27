@@ -9,6 +9,8 @@ findings, with file:line, trigger and the "checked, no issue" lists, are in:
 | [sim.md](sim.md) | SH3Sim, SH3Controllers, SH3Collisions, EnvSim, SimData, Sim, Sensors | 7 |
 | [multiplayer_saves.md](multiplayer_saves.md) | Multiplayer (+ GameService), MessageNet, FileManager, the save path | 14 |
 | [cp_kernel_rest.md](cp_kernel_rest.md) | CommunityPatches, Stability, Kernel, camera, sound, StateMachine(Ctl), the small plugins | 18 |
+| [b_fixes.md](b_fixes.md) | the 46 category B fixes the four reports did not name (one row per fix) | 7 |
+| [verification.md](verification.md) | an independent re-read of every finding not verified below | 52 items |
 
 "Verified" below = re-read in the code by the reviewing session after the audit; the others are as the auditors
 reported them (some of sh3exe.md's came from delegated readers and are marked so there). Nothing is fixed yet.
@@ -51,3 +53,19 @@ CPFindInterface rejects any options block smaller than the current one; the CPIn
 compatibility with an older exe (all modules ship together, so no effect).
 
 No finding of today's alignment class beyond the fixed SeaFFT tables; the GwxCompat removal was found clean.
+
+## Status after the verification (2026-11-27)
+
+[verification.md](verification.md) re-read the 50 unverified findings, A2-EXE-02's call path and the cross-report
+claim: 44 confirmed, 5 confirmed with a different severity or cause (A2-MP-08 worse; A2-EXE-03, A2-SIM-07,
+A2-CPK-06, A2-EXE-20 narrower), 2 not a bug (A2-SIM-04, A2-CPK-11), 1 unsettled (A2-MP-05: needs a runtime count of
+double ReleaseID calls). The B-fix audit's A2-B-01 (career summary overflow) and A2-B-02 (zero-cost recruits refused
+with negative renown) were re-read and confirmed.
+
+Determinism (verification.md): mission logic runs in lockstep from the server's 0x6f tick, which is in the save
+log and re-run at a load; frame-time code (SH3Sim, sensors, EnvSim sun, CrewAI, targeting) is computed by one
+machine and restored from the .isf. So A2-EXE-03 holds for MIS-28, MIS-18 and MIS-31 only (a save from another
+build replays differently; peers with other values diverge), and A2-SIM-07's switches give an asymmetry between
+players, not diverging shared state, and no save effect. The "FixSunDeclination ... replay differently" in the
+table above is wrong. Docs to correct: SAVE_COMPAT_REVIEW.md (LoadCrewConfig does read the career file),
+GAMEPLAY_FIXES.md ("no save impact" for MIS-28 and MIS-18).
