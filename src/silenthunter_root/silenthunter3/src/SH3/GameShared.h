@@ -407,7 +407,7 @@ public:
     int m_onBoard[44];                                              // +0x1da38c  i if crew record i is assigned to a compartment (-1: not on board)
     char _pad_1da43c[0x1da447 - 0x1da43c];
     bool m_1da447[11];                                              // +0x1da447
-    bool m_1da452[0x1da463 - 0x1da452];                             // +0x1da452  (indexed by barracks item)
+    bool m_1da452[0x1da463 - 0x1da452];                             // +0x1da452  (indexed by barracks item; SH3A-61: indices up to 43 reach m_1da463, alias them in the port)
     bool m_1da463[0x1da47e - 0x1da463];                             // +0x1da463  (indexed by category * 3 + item)
     bool m_1da47e;                                                  // +0x1da47e
     char _pad_1da47f[2];
@@ -421,8 +421,8 @@ public:
     float m_openComp;                                               // +0x1fe9d0  [DAMAGE] OpenComp
     float m_partiallyOpenComp;                                      // +0x1fe9d4  PartiallyOpenComp
     float m_enclosedComp;                                           // +0x1fe9d8  EnclosedComp
-    int m_flotList[8];                                              // +0x1fe9dc
-    char _pad_1fe9fc[0x1fea58 - 0x1fe9fc];
+    int m_flotList[10];                                             // +0x1fe9dc  (10, as gameinfo.h: SH3A-61)
+    char _pad_1fea04[0x1fea58 - 0x1fea04];
     int m_1fea58;                                                   // +0x1fea58  menu to return to / patrol state
     bool m_1fea5c;                                                  // +0x1fea5c
     char _pad_1fea5d[0x1fea60 - 0x1fea5d];

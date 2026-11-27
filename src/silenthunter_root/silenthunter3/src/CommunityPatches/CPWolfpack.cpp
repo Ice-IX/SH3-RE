@@ -17,6 +17,8 @@
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
 
+class CGameSim;
+extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
 int IsPeriscopeRaised();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): the sun object's height >= 0
 
 namespace
@@ -26,6 +28,27 @@ struct CpUnitPosView { char _pad[8]; double m_dX; double m_dZ; };
 // CGameSim (game/scene.h) +0x7ec CMisUnitsConfig, whose +0x88 is m_pPlayerUnit (Mission/MisUnitsConfig.h).
 struct CpUnitsView { char _pad[0x88]; CpUnitPosView* m_pPlayerUnit; };
 struct CpWolfSimView { char _pad[0x7ec]; CpUnitsView* m_units; };
+
+// CGameSim +0x7e4 CMission, whose +0x27ac is TVector<CUnit*> m_units (SimData/SimData.h; TVector: m_grow, m_data,
+// m_size, m_capacity).
+struct CpUnitListView { long m_grow; void** m_data; long m_size; long m_capacity; };
+struct CpMissionUnitsView { char _pad[0x27ac]; CpUnitListView m_units; };
+struct CpMissionSimView { char _pad[0x7e4]; CpMissionUnitsView* m_mission; };
+
+// KRN-60: a marker is a raw CUnit* kept from the first unit pass of the scene; the unit may have been removed
+// from the mission since.  Only a unit still in the mission's unit list is moved (always the case in H.sie's
+// design, so the outcome is unchanged; H.sie wrote through the stale pointer).
+bool IsMissionUnit(void* u)
+{
+    CpMissionSimView* sim = (CpMissionSimView*)g_pSim;
+    if (!u || !sim || !sim->m_mission)
+        return false;
+    CpUnitListView* l = &sim->m_mission->m_units;
+    for (long i = 0; i < l->m_size; i++)
+        if (l->m_data[i] == u)
+            return true;
+    return false;
+}
 
 const double kParkX = -10000000.0;          // the pack units' parking position (Campaign_SCR.mis Wolf1..12)
 const double kParkZ = 7000000.0;
@@ -46,7 +69,7 @@ int PlaceOne(float bearing, CpUnitPosView* player)
     if (g_cps.hsie.markerPhase < 2 || g_cps.hsie.markerCount <= 0)
         return 0;
     CpUnitPosView* u = (CpUnitPosView*)g_cps.hsie.markers[g_cps.hsie.markerCount - 1];
-    if (!u || u->m_dX != kParkX || u->m_dZ != kParkZ)
+    if (!u || !IsMissionUnit(u) || u->m_dX != kParkX || u->m_dZ != kParkZ)
         return 0;
     cp::wolfpack::PlaceOneOf(bearing, kPackDistance, player->m_dX, player->m_dZ, &u->m_dX, &u->m_dZ);
     --g_cps.hsie.markerCount;

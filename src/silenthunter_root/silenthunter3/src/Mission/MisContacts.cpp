@@ -316,7 +316,7 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
         return 0;
     if (!c->m_pSubObj && unit && unit->GetClassID() == 0x20001000 && unit->m_pNode)
         c->m_pSubObj = (SContactHolder*)unit->m_pNode->m_pNode2->m_pRoot->FindByID(0xa667529f, 0x7c5c6cff, 0);
-    unsigned int visual = flags & 0x40;
+    unsigned int visual = flags & 0x40;     // (misnamed, MIS-74: 0x40 is the radio-message flag)
     if (visual && (c->m_flags & 0xf) && time - c->m_samples[0].m_time < 90)
         return 0;
     if ((flags & 0x3c) && !(flags & 0xffffffc3)) {

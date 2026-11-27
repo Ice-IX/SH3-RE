@@ -19,7 +19,7 @@ code; *(uncertain)* marks inferences.
 Every report goes through `CContactsManager::UpdateContact(unit, time, position, heading vector,
 speed, range, sensor flags, type, side, group size)` and creates or refreshes an `sUnitContact` in
 the global list; the own boat is a separate contact refreshed every frame. A contact keeps its last
-three samples (time in seconds since the mission start, position, heading vector, speed and range;
+three samples (time in seconds since the mission start, position, heading vector, heading and speed (the source names these two fields speed and range: MIS-74);
 -1000 means "not measured") and the sensor flags of the last two reports.
 
 Sensor flags, with the letters of the game's own table: 0x01 V, 0x02 R, 0x04 S, 0x08 H, 0x10 W,
@@ -36,8 +36,9 @@ warning, radio direction finding. 0x40 is the radio message report *(by its use 
 * Type and side are only taken from V or M reports; otherwise the contact gets the generic type
   0 (warship) for warships and submarines (types 0-13 and 200-203) or 100 (merchant) for the
   rest.
-* Kind: own boat, sensor contact (the reported object has a reporting unit), reported contact,
-  friendly. Only sensor and reported contacts are targets.
+* Kind (what the reported object is): 0 a group, 1 a unit in a group, 2 a loose unit, 3 a report of a
+  random group. Only kinds 1 and 2 (single units) are targets. (The source names these values
+  CONTACT_OWN / SENSOR / REPORTED / FRIENDLY, which is misleading: BUG_AUDIT MIS-74.)
 * A new visual contact within 100 km of the own boat drops time compression; a new sensor or
   reported contact does too (separate events for types 300-306).
 * Group size class (single/small/medium/large) from Contacts.cfg's minimum sizes; range and speed

@@ -41,6 +41,7 @@ enum {
 static const char kLogName[] = "SH3Modernization.log";
 static const char kIniName[] = "communitypatches.ini";
 enum { kMaxLoadCams = 4, kTexLinear = 8 };      // MatFlag 8: the texture's min / mag filter is linear
+enum { kMaxViewCams = 4 };                      // cameras remembered by Mod_SceneSetParameters / Mod_ViewEnterLayout
 
 // one layout -> screen mapping (the menus, the loading screens)
 struct UiMap
@@ -69,13 +70,17 @@ struct ModState
     int sw, sh;             // the real back-buffer size
     UiMap menu, load;       // UILayoutSize, LoadingLayoutSize
     void* loadCams[kMaxLoadCams];   // the loading pages' own cameras (Mod_UiForce)
-    // the last view Mod_SceneSetParameters applied (keeps the remap from compounding frame by frame)
-    void* vcam;
-    bool vvalid;
-    View vlog, vapp;
-    // Mod_ViewEnterLayout: the camera and its fields before / after (as raw 32-bit words)
-    void* ecam;
-    int esaved[11], evirtual[11];
+    // the last view Mod_SceneSetParameters applied, per camera (keeps the remap from compounding frame by
+    // frame; KRN-65: one remembered camera let a second camera's read-back values be remapped again)
+    struct ViewEntry { void* cam; View log, app; };
+    ViewEntry vent[kMaxViewCams];
+    int vlast;              // the entry applied last (Mod_RenderTargetAspect); -1: none
+    int vnext;              // the entry a new camera takes when all are used
+    // Mod_ViewEnterLayout: per camera, its fields before / after (as raw 32-bit words) (KRN-66: one bracket
+    // state let a nested or second Enter overwrite the saved fields)
+    struct LayoutEntry { void* cam; int saved[11], virt[11]; };
+    LayoutEntry lent[kMaxViewCams];
+    int lnext;
     // AntiAliasing: the count Kernel.dll accepted (0 = none); its choice is logged once it is made (the
     // multisampled target is created at the end of the first frame)
     int aaRequested;
@@ -85,6 +90,22 @@ static const int kEnterOff[] = { kCamVpL, kCamVpT, kCamVpR, kCamVpB, kCamAsp, kC
                                  kCamPixY, kCamOx, kCamOy };
 enum { kEnterFields = sizeof(kEnterOff) / sizeof(kEnterOff[0]) };
 static ModState g;
+
+static ModState::ViewEntry* FindView(void* cam)
+{
+    for (int i = 0; i < kMaxViewCams; i++)
+        if (g.vent[i].cam == cam)
+            return &g.vent[i];
+    return 0;
+}
+
+static ModState::LayoutEntry* FindLayout(void* cam)
+{
+    for (int i = 0; i < kMaxViewCams; i++)
+        if (g.lent[i].cam == cam)
+            return &g.lent[i];
+    return 0;
+}
 
 // ---------------------------------------------------------------- log
 static void Log(const char* text)
@@ -794,42 +815,59 @@ void Mod_SceneSetParameters(sCamera* cam, float l, float t, float r, float b, fl
     in.b = b;
     in.sx = sx;
     in.sy = sy;
-    if (g.vvalid && g.vcam == cam) {
+    ModState::ViewEntry* e = FindView(cam);
+    if (e) {
         // the camera still holds what this function applied last time: start from the logical view again
-        if (l == g.vapp.l && t == g.vapp.t && r == g.vapp.r && b == g.vapp.b) {
-            in.l = g.vlog.l;
-            in.t = g.vlog.t;
-            in.r = g.vlog.r;
-            in.b = g.vlog.b;
+        if (l == e->app.l && t == e->app.t && r == e->app.r && b == e->app.b) {
+            in.l = e->log.l;
+            in.t = e->log.t;
+            in.r = e->log.r;
+            in.b = e->log.b;
         }
-        if (sx == g.vapp.sx)
-            in.sx = g.vlog.sx;
+        if (sx == e->app.sx)
+            in.sx = e->log.sx;
+    } else {
+        e = FindView(0);
+        if (!e) {
+            e = &g.vent[g.vnext];
+            g.vnext = (g.vnext + 1) % kMaxViewCams;
+        }
+        e->cam = cam;
     }
     View out;
     Compute(in, out);
-    g.vcam = cam;
-    g.vlog = in;
-    g.vapp = out;
-    g.vvalid = true;
+    e->log = in;
+    e->app = out;
+    g.vlast = (int)(e - g.vent);
     cam->SetParameters(out.l, out.t, out.r, out.b, zFar, zNear, out.sx, out.sy, ox, oy);
 }
 
 float Mod_RenderTargetAspect()
 {
-    return g.viewActive && g.vvalid && g.vlog.sy != 0.0f ? g.vapp.sy / g.vlog.sy : 1.0f;
+    const ModState::ViewEntry* e = g.vlast >= 0 ? &g.vent[g.vlast] : 0;
+    return g.viewActive && e && e->cam && e->log.sy != 0.0f ? e->app.sy / e->log.sy : 1.0f;
 }
 
 void Mod_SceneEnd(sCamera* cam)
 {
     // the horizontal scale is the plugins' (zoom, CameraParams restore): give them the logical one back
-    if (cam && g.viewActive && g.vvalid && g.vcam == cam && MODCAM(cam, kCamSx) == g.vapp.sx)
-        MODCAM(cam, kCamSx) = g.vlog.sx;
+    ModState::ViewEntry* e = cam && g.viewActive ? FindView(cam) : 0;
+    if (e && MODCAM(cam, kCamSx) == e->app.sx)
+        MODCAM(cam, kCamSx) = e->log.sx;
 }
 
 void Mod_ViewEnterLayout(void* cam)
 {
     if (!cam || !g.viewActive)
         return;
+    ModState::LayoutEntry* le = FindLayout(cam);
+    if (le) {
+        int i;
+        for (i = 0; i < kEnterFields && MODCAMI(cam, kEnterOff[i]) == le->virt[i]; i++)
+            ;
+        if (i == kEnterFields)
+            return;             // a nested Enter: the camera is still in layout pixels, keep the saved view
+    }
     View in, out;
     ReadView(cam, in);
     Compute(in, out);
@@ -843,9 +881,15 @@ void Mod_ViewEnterLayout(void* cam)
         return;
     // kept so that Mod_UiResume can undo it if the camera plugin does not restore the camera (the query
     // unanswered: no CameraParams on the active camera)
-    g.ecam = cam;
+    if (!le)
+        le = FindLayout(0);
+    if (!le) {
+        le = &g.lent[g.lnext];
+        g.lnext = (g.lnext + 1) % kMaxViewCams;
+    }
+    le->cam = cam;
     for (int i = 0; i < kEnterFields; i++)
-        g.esaved[i] = MODCAMI(cam, kEnterOff[i]);
+        le->saved[i] = MODCAMI(cam, kEnterOff[i]);
     // what the reticle / marker code reads (ProjectToViewport, ViewportTo3D, the viewport rectangle): the
     // view the scene renders, expressed in layout pixels
     MODCAMI(cam, kCamVpL) = vl;
@@ -860,20 +904,21 @@ void Mod_ViewEnterLayout(void* cam)
     MODCAM(cam, kCamOx) = 0.0f;
     MODCAM(cam, kCamOy) = 0.0f;
     for (int i = 0; i < kEnterFields; i++)
-        g.evirtual[i] = MODCAMI(cam, kEnterOff[i]);
+        le->virt[i] = MODCAMI(cam, kEnterOff[i]);
 }
 
 // after the bracket's restore query: if the camera still holds the layout-pixel view, put it back
 static void LeaveLayout(void* cam)
 {
-    if (!g.ecam || g.ecam != cam)
+    ModState::LayoutEntry* le = cam ? FindLayout(cam) : 0;
+    if (!le)
         return;
-    g.ecam = NULL;
+    le->cam = NULL;
     for (int i = 0; i < kEnterFields; i++)
-        if (MODCAMI(cam, kEnterOff[i]) != g.evirtual[i])
+        if (MODCAMI(cam, kEnterOff[i]) != le->virt[i])
             return;                                     // restored by the plugin
     for (int i = 0; i < kEnterFields; i++)
-        MODCAMI(cam, kEnterOff[i]) = g.esaved[i];
+        MODCAMI(cam, kEnterOff[i]) = le->saved[i];
 }
 
 sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObject*))

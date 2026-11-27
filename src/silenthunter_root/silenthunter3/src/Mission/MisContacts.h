@@ -40,13 +40,13 @@ struct SContactUnit {
     char _b[0x2c - 0x0e];
     int m_nCount;                   // +2c units in the reported group
     char _c[0x34 - 0x30];
-    SContactUnitData* m_pData;      // +34
+    SContactUnitData* m_pData;      // +34 (on a group: CUnitGroup::m_pLeader, MIS-74)
     char _d[0x3c - 0x38];
     unsigned short m_wNetID;        // +3c net id of a unit
     char _e[0x54 - 0x3e];
     char* m_pszClass;               // +54
     char _f[0x74 - 0x58];
-    SContactUnit* m_pReporter;      // +74 unit whose sensors made the report (0 = own)
+    SContactUnit* m_pReporter;      // +74 (misnamed, MIS-74: CUnit::m_pGroup, the unit's group; 0 = none)
 };
 
 // Controller of a 3d object linking it to its selection target (MisSelection's SelTarget).
@@ -66,8 +66,8 @@ struct ContactSample {
     unsigned long m_time;           // +04 mission time of the report, seconds
     CEarthCoords m_pos;             // +08
     float m_dir[3];                 // +28 heading vector
-    float m_fSpeed;                 // +34 -1000 = unknown
-    float m_fRange;                 // +38 -1000 = unknown
+    float m_fSpeed;                 // +34 (misnamed, MIS-74: the HEADING) -1000 = unknown
+    float m_fRange;                 // +38 (misnamed, MIS-74: the SPEED) -1000 = unknown
 
     void GetRenderPos(float* out);
 
@@ -87,11 +87,11 @@ struct ContactSample {
 // Where a contact came from (UpdateContact): the reported object's class 0x20001102 gives
 // FRIENDLY, 0x20001001 OWN; otherwise SENSOR when the object has a reporting unit, else REPORTED.
 // Only SENSOR and REPORTED contacts are candidates for targeting (FindNearest).
-enum EContactKind {
-    CONTACT_OWN = 0,        // the unit itself / local
-    CONTACT_SENSOR = 1,
-    CONTACT_REPORTED = 2,
-    CONTACT_FRIENDLY = 3,
+enum EContactKind {         // (misnamed, MIS-74: what the values really mean is in the comments)
+    CONTACT_OWN = 0,        // a group (its members are kind 1)
+    CONTACT_SENSOR = 1,     // a unit in a group
+    CONTACT_REPORTED = 2,   // a loose unit (not in a group)
+    CONTACT_FRIENDLY = 3,   // a report of a random group
 };
 
 // Network object type 0xc317 ("sUnitContact").

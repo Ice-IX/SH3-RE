@@ -68,8 +68,8 @@ struct MSGNET_API SIDNet
 #else
     bool operator==(SIDNet const &other) const;
 #endif
-#ifndef MESSAGENET_EXPORTS  // IsNil/SetNil: never register-cached in sh3.exe either (scan_impsym.py: IsNil cached in 0 of 52 calling functions, SetNil 0 of 9) => in-class noinline bodies (codegen-recipes item 1).
-    __declspec(noinline) bool IsNil() { return id == 0xFFFF && machine == 0xFF; } __declspec(noinline) void SetNil() { id = 0xFFFF; machine = 0xFF; }
+#ifndef MESSAGENET_EXPORTS  // (IsNil: the DLL body's test, ||: MP-22, the header once had && and no build compiled it) IsNil/SetNil: never register-cached in sh3.exe either (scan_impsym.py: IsNil cached in 0 of 52 calling functions, SetNil 0 of 9) => in-class noinline bodies (codegen-recipes item 1).
+    __declspec(noinline) bool IsNil() { return id == 0xFFFF || machine == 0xFF; } __declspec(noinline) void SetNil() { id = 0xFFFF; machine = 0xFF; }
 #else
     bool IsNil(); void SetNil();
 #endif

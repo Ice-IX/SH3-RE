@@ -61,14 +61,24 @@ const char* GridAreaTableOf(int area, bool fixTypo)
     return s_gridAreas[area];
 }
 
+// The 4 characters of a table entry against an order string that may be shorter.
+static bool SameGrid(const char* entry, const char* order)
+{
+    for (int i = 0; i < 4; i++)
+        if (entry[i] != order[i] || !order[i])
+            return false;
+    return true;
+}
+
 const char* PickGridOf(const char* current, unsigned rnd, bool fixTypo)
 {
     char a = current ? current[0] : 0;
     char b = a ? current[1] : 0;
     const char* t = GridAreaTableOf(GridAreaOf(a, b), fixTypo);
     int k = rnd & 3;
-    // the four entries of an area differ, so at most one equals the current order
-    for (int n = 0; n < 4 && current && memcmp(t + 4 * k, current, 4) == 0; n++)
+    // the four entries of an area differ, so at most one equals the current order (the compare stops at
+    // current's terminator: KRN-62, memcmp may read all 4 bytes of a shorter order)
+    for (int n = 0; n < 4 && current && SameGrid(t + 4 * k, current); n++)
         k = (k + 1) & 3;
     return t + 4 * k;
 }

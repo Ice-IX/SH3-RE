@@ -75,3 +75,4 @@ __pycache__/
 
 # agents' scratch copies inside the source tree (buildtus/recheck skip _ directories)
 /src/**/_*/
+src/tests/Kernel/build_ms/

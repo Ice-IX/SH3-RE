@@ -110,10 +110,12 @@ int LayoutMarkOf(float zoom, const float* limits)
 // Stiebler 4C: stiebler.radar_on_turms (cave 0x639400)
 const char* RadarTurmsOf(const char* key, const char* r, int boatClass, const char** saved)
 {
-    if (!key || key[0] != 'R' || key[4] != 'T' || boatClass == 0 || boatClass == 3)
+    // (KRN-62: key[4] / r[4] are read only when the string reaches them; a shorter one cannot match)
+    if (!key || key[0] != 'R' || !key[1] || !key[2] || !key[3] || key[4] != 'T' || boatClass == 0 ||
+        boatClass == 3)
         return r;
     if (key[2] == '1') {
-        if (r && r[4] != '2') {
+        if (r && (!r[0] || !r[1] || !r[2] || !r[3] || r[4] != '2')) {
             *saved = r;                             // hide it on node 1, remember it
             r = 0;
         }

@@ -25,6 +25,8 @@
 #include <windows.h>
 #include <d3d9.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "MultiSample.h"
 #include "MultiSampleCalc.h"
 
@@ -377,16 +379,18 @@ extern "C" IDirect3DSurface9 *MS_MainTarget(void)
     return MsTarget;
 }
 
-// Occlusion queries: which were begun on the multisampled target
-enum { kQuerySlots = 32 };
-static void *QueryKey[kQuerySlots];
-static bool QueryOnTarget[kQuerySlots];
-static int QueryNext = 0;
+// Occlusion queries: which were begun on the multisampled target.  The table is keyed by the query object and
+// grows when a new object is seen (KRN-13: it was 32 slots overwritten round-robin, so with more than 32 live
+// queries an evicted one returned its count unscaled).  A destroyed query's slot stays; a new object at the same
+// address reuses it, and Begin always rewrites the flag.  The game creates one query per SunHalo.
+struct MsQuerySlot { void *key; bool onTarget; };
+static MsQuerySlot *QuerySlots = 0;
+static int QueryCount = 0, QueryCapacity = 0;
 
 static int QuerySlot(void *q)
 {
-    for (int i = 0; i < kQuerySlots; i++)
-        if (QueryKey[i] == q)
+    for (int i = 0; i < QueryCount; i++)
+        if (QuerySlots[i].key == q)
             return i;
     return -1;
 }
@@ -395,17 +399,28 @@ extern "C" void MS_QueryBegin(void *q)
 {
     int i = QuerySlot(q);
     if (i < 0) {
-        i = QueryNext;
-        QueryNext = (QueryNext + 1) % kQuerySlots;
-        QueryKey[i] = q;
+        if (QueryCount == QueryCapacity) {
+            int cap = QueryCapacity ? QueryCapacity * 2 : 32;
+            MsQuerySlot *p = (MsQuerySlot *)malloc(cap * sizeof(MsQuerySlot));   // (Kernel imports malloc and
+            if (!p)                                                             // free, not realloc)
+                return;                 // out of memory: the query's count is returned unscaled
+            if (QuerySlots) {
+                memcpy(p, QuerySlots, QueryCount * sizeof(MsQuerySlot));
+                free(QuerySlots);
+            }
+            QuerySlots = p;
+            QueryCapacity = cap;
+        }
+        i = QueryCount++;
+        QuerySlots[i].key = q;
     }
-    QueryOnTarget[i] = pRenderTargetSurface == 0;
+    QuerySlots[i].onTarget = pRenderTargetSurface == 0;
 }
 
 extern "C" unsigned int MS_QueryResult(void *q, unsigned int r)
 {
     int i = QuerySlot(q);
-    if (i < 0 || !QueryOnTarget[i])
+    if (i < 0 || !QuerySlots[i].onTarget)
         return r;
     return ms::ScaleCount(r, MsScale);
 }

@@ -69,8 +69,8 @@ struct CCrewData {
     char _pad_8f2d0[4];
     CCrewRange limits[48];  // 0x5fd6b4
     char _pad_8f1f8[0x2c];
-    float f_5fd860[16];  // 0x5fd860  per special item (g_566960)
-    char _pad_8f180[0x78];
+    float f_5fd860[44];  // 0x5fd860  per crew record (indexed up to 43: PageBarracks; SH3A-61, was [16])
+    char _pad_8f180[0x8];
     int poolSel;  // 0x5fd918  which of the two recruit pools is in use
 };
 extern CCrewData g_CrewData;    // 0x56e720

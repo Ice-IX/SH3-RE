@@ -309,8 +309,7 @@ public:
     MenuItem* m_5e0[3];                         // +0x5e0
     MenuItem* m_5ec[10];                        // +0x5ec
     MenuStatBmpArray* m_614[32];                // +0x614
-    MenuStatBmpArray* m_694[32];                // +0x694
-    char _pad_714[0x10];
+    MenuStatBmpArray* m_694[36];                // +0x694  (SaveScrollOrigin writes [24 + i], i < 12: SH3A-61)
     MenuItem* m_724[3];                         // +0x724
     MenuSlider* m_730;                          // +0x730  pool list slider (m_734 / m_738: its arrows)
     MenuSlider* m_734;                          // +0x734
@@ -433,7 +432,7 @@ public:
     MenuStatBmpArray* m_2660;                   // +0x2660  damage type
     MenuItem* m_2664[44];                       // +0x2664
     MenuStatBmpArray* m_2714[19];               // +0x2714
-    MenuStatBmpArray* m_2760[11];               // +0x2760
+    MenuStatBmpArray* m_2760[11];               // +0x2760  (SH3A-61: the loops reach [11] = m_278c; alias them in the port)
     MenuItem* m_278c;                           // +0x278c
     char m_2790[100];                           // +0x2790  text of m_278c
     MenuStatBmpArray* m_27f4;                   // +0x27f4

@@ -177,9 +177,18 @@ void** UTankerTorpedoesOf(void** sh3simTorpedoes, unsigned sh3simBase)
     return sh3simBase ? (void**)(sh3simBase + 0x45998) : 0;     // GWX's SH3Sim: its .bss slot RVA 0x45998
 }
 
+// The prefix test stops at text's terminator (KRN-62: memcmp may read all n bytes of a shorter text).
+static bool HasPrefix(const char* text, const char* prefix)
+{
+    while (*prefix)
+        if (*text++ != *prefix++)
+            return false;
+    return true;
+}
+
 bool UTankerDockTextOf(const char* text)
 {
-    return text && (!memcmp(text, "Dock at: U-", 11) || !memcmp(text, "Anlegen in: U-", 14));
+    return text && (HasPrefix(text, "Dock at: U-") || HasPrefix(text, "Anlegen in: U-"));
 }
 
 bool UTankerBaseNameOf(const char* name)

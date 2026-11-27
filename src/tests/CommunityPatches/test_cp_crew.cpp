@@ -123,6 +123,8 @@ static void TestUTanker()
     CHECK(UTankerDockTextOf("Anlegen in: U-462"));
     CHECK(!UTankerDockTextOf("Dock at: Kiel"));
     CHECK(!UTankerDockTextOf("Accoster: U-459"));
+    CHECK(!UTankerDockTextOf("") && !UTankerDockTextOf("Dock") && !UTankerDockTextOf("Anlegen in: U"));   // KRN-62
+    CHECK(UTankerDockTextOf("Dock at: U-"));
     CHECK(UTankerBaseNameOf("U-459") && !UTankerBaseNameOf("Kiel") && !UTankerBaseNameOf(0));
 }
 

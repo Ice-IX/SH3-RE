@@ -53,6 +53,8 @@ static void TestPick()
     CHECK(Is(PickGridOf("CF98", 1, true), "CG79"));     // area 6, its entry 1 is the current grid
     CHECK(Is(PickGridOf("GR82", 0, true), "GR89"));
     CHECK(Is(PickGridOf(0, 1, true), "BE45"));          // no order: area 0
+    CHECK(Is(PickGridOf("BE3", 2, true), "BE34"));      // KRN-62: a shorter order never equals an entry
+    CHECK(Is(PickGridOf("BE", 2, true), "BE34"));
     for (unsigned r = 0; r < 64; r++)
         CHECK(!Is(PickGridOf("CN26", r, true), "CN26"));
 }

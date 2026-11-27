@@ -112,6 +112,13 @@ static void TestRadarTurms()
     CHECK(RadarTurmsOf("RA1_T", radar, 3, &saved) == radar);                // Type XXI
     CHECK(RadarTurmsOf("RA1_X", radar, 2, &saved) == radar);                // not a turm key
     CHECK(RadarTurmsOf("HA1_T", radar, 2, &saved) == radar);
+    // KRN-62: keys and radar names shorter than 5 characters are not read past their end
+    CHECK(RadarTurmsOf("R", radar, 1, &saved) == radar && saved == 0);
+    CHECK(RadarTurmsOf("RA1", radar, 1, &saved) == radar && saved == 0);
+    CHECK(RadarTurmsOf("RA1_", radar, 1, &saved) == radar && saved == 0);
+    char shortName[] = "Fu";
+    CHECK(RadarTurmsOf("RA1_T", shortName, 1, &saved) == 0 && saved == shortName);   // short: no '2' at [4]
+    saved = 0;
 }
 
 // a float result rounded to float (the x87 may return it in extended precision; the game stores it)
