@@ -2,7 +2,7 @@
 //
 // CMessenger queues posted messages (m_queue), dispatches them when they are due, and sends
 // network messages through a transport: one write stream per machine and reliability class
-// (2 * machines), each with a 0x3FF-byte buffer.  Size 0x50 (CreateMessenger).
+// (2 * machines), each with a 0x3FF-byte buffer.  Size 0x50 (CreateMessenger); 0x54 with stage 2's m_bStabInUpdate.
 //
 // In game terms: every simulation event of sh3.exe and the plugins (orders, damage, contact
 // reports, multiplayer state) is a CMessage-derived object that is Post()ed to the messenger and
@@ -146,6 +146,7 @@ protected:
     unsigned int     m_queuedAfter;     // +0x3C
     SNetStats        m_sendStats;       // +0x40
     SNetStats        m_recvStats;       // +0x48
+    bool             m_bStabInUpdate;   // +0x50 (stage 2, MP-19 / A2-MP-11: inside Update; was bit 7 of m_enabled)
 };
 
 } // namespace MsgNet

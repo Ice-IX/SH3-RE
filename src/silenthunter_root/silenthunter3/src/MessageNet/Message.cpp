@@ -481,15 +481,21 @@ void CMessenger::BeginBuffers()
 // the last one's object type (or id, for an addressed message) and how far it got (bytes written when
 // the stream ran out).  Read through GetStat 3..5; Multiplayer.act logs them (MPStability.log).
 static unsigned int s_stabDropped, s_stabDropType, s_stabDropSize;
+// A2-MP-09: messages Send wrote, once per message (m_sendStats counts send passes: a message with flag 0x800 makes
+// two); GetStat 6, for Multiplayer's MP-13 diagnostic.
+static unsigned int s_stabSentMsgs;
 
 // MP-20 (FixLargeMessages): the wire header keeps a message's length in 10 bits and a send stream holds at most
 // 0x3FE bytes of messages, so the length field 0x3FF never occurs in the original format.  It is used as an
 // escape: header (length field 0x3FF, destination and addressing bits as usual), then a 16-bit length of the
 // whole message (header words included), then the message as usual.  Such a message is sent as a packet of its
 // own, at most kStabLargeMax bytes (the replay mux copies a packet into 0x1000-byte streams; a network packet is
-// at most 0x1000 bytes with its own header).  The readers (Update below, Multiplayer's CReplayMux::Write)
-// understand the escape whenever [Stability] Enabled=1; an original MessageNet or Multiplayer does not: a save
-// or a session that contains such a message cannot be read by them.
+// at most 0x1000 bytes with its own header), and always on the reliable stream (A2-MP-03): GameService carries an
+// unreliable packet as a UDP datagram through the server, whose receive buffer is 0x400 bytes (GameServer.cpp,
+// RecvFrom(m_UdpBuf, 0x400)), so an unreliable large message (always above 0x3FF bytes) never arrived.  Only the
+// network delivery changes: the save log (the replay mux) does not record the reliable bit.  The readers (Update
+// below, Multiplayer's CReplayMux::Write) understand the escape whenever [Stability] Enabled=1; an original
+// MessageNet or Multiplayer does not: a save or a session that contains such a message cannot be read by them.
 static const unsigned int kStabLargeMax = 0xE00;
 static bool StabSendLarge(INetTransport *tr, IMessage *msg, IBaseObject *owner, unsigned short kind,
                           unsigned char dest, bool reliable, SNetStats &stats)
@@ -524,7 +530,8 @@ static bool StabSendLarge(INetTransport *tr, IMessage *msg, IBaseObject *owner, 
     s.Serialize(header);
     s.Serialize(ext);
     s.m_pos = end;
-    tr->Send(s_buf, end, reliable, 0xFF);
+    tr->Send(s_buf, end, true, 0xFF);   // A2-MP-03: reliable whatever the message's flag 0x100 (see above)
+    (void)reliable;
     stats.count++;
     stats.bytes += end - start;
     return true;
@@ -562,6 +569,8 @@ unsigned int CMessenger::GetStat(int which)
             return s_stabDropType;
         case 5:
             return s_stabDropSize;
+        case 6:
+            return s_stabSentMsgs;      // A2-MP-09
         case 0x1301:    // MP-13: open the save window (1: done; 0: switch off, the original behaviour)
             if (!STAB_FIX(FixSaveWindowMessages))
                 return 0;
@@ -607,6 +616,7 @@ void CMessenger::Send(IMessage *msg)
     }
     STAB_RET(dest >= m_numMachines) bool reliable = msg->CheckFlags(0x100) != 0;     // MP-17: no stream for that machine, drop the message
     CNetStream *s = m_streams[dest + (!reliable ? m_numMachines : 0)];
+    bool stabCounted = false;       // A2-MP-09: this message is in s_stabSentMsgs
     for (bool first = true; ; first = false) {
         bool sent = false;
         s->Begin();
@@ -631,6 +641,8 @@ void CMessenger::Send(IMessage *msg)
                 goto flush;
             if (STAB_FIX(FixLargeMessages) && StabSendLarge(m_transport, msg, owner, kind, dest, reliable, m_sendStats)) {
                 msg->ResetFlags(0xF7FF);    // MP-20: sent as a packet of its own (with 0x800 the original would loop once more)
+                if (!stabCounted)
+                    s_stabSentMsgs++;       // A2-MP-09
                 return;
             }
             STAB_DO(s_stabDropped++; s_stabDropType = kind == 0 ? owner->GetObjectType() : owner->GetID().id; s_stabDropSize = end - start)    // MP-20: count the silent drop
@@ -645,6 +657,10 @@ void CMessenger::Send(IMessage *msg)
         if (sent) {
             m_sendStats.count++;
             m_sendStats.bytes += end - start;
+            if (!stabCounted) {     // A2-MP-09
+                stabCounted = true;
+                s_stabSentMsgs++;
+            }
         }
         if (!msg->CheckFlags(0x800))
             return;
@@ -805,7 +821,7 @@ int CMessenger::Update()
 {
     if (!m_transport || !m_idManager)
         return -1;
-    STAB_RETV((*(unsigned char *)&m_enabled & 0x80) != 0, (int)m_queue.size()) STAB_DO(*(unsigned char *)&m_enabled |= 0x80) m_idManager->GetCrtWorld();    // MP-19: no nested Update (bit 7 of the unread m_enabled = inside Update)
+    STAB_RETV(m_bStabInUpdate, (int)m_queue.size()) STAB_DO(m_bStabInUpdate = true) m_idManager->GetCrtWorld();    // MP-19: no nested Update (A2-MP-11: a member of its own, no longer bit 7 of m_enabled)
     float now = m_transport->GetTime();
     void *buf = 0;
     unsigned int size = 0;
@@ -828,7 +844,7 @@ int CMessenger::Update()
                 header &= 0x3FF;
                 if (header == 0x3FF && StabOn()) {  // MP-20: the extended length (never a 10-bit length: see StabSendLarge)
                     in.Serialize(header);
-                    if (in.m_error || header < 4)   // a damaged packet: drop its rest
+                    if (in.m_error || header < 4 || header > size - start)   // a damaged packet: drop its rest (A2-MP-14: also a length past the packet, as the replay mux)
                         break;
                 }
                 id.id = 0xFFFF;
@@ -920,7 +936,7 @@ int CMessenger::Update()
         it = Dequeue(it);
     }
     m_queuedAfter = m_queue.size();
-    Flush(); STAB_DO(*(unsigned char *)&m_enabled &= 0x7F)    // MP-19
+    Flush(); STAB_DO(m_bStabInUpdate = false)    // MP-19 / A2-MP-11
     return m_queuedAfter;
 }
 
@@ -955,8 +971,7 @@ bool CMessenger::Post(IMessage *msg, float delay, unsigned int reserved)
         wait = delay;
     msg->Set_TimeToDispatch(wait + now);
     msg->SetFlags(0x80);
-    unsigned short dest = msg->CheckFlags(3);
-    if (StabInSaveWindow(this) && (*(unsigned char *)&m_enabled & 0x80) && dest != 2)
+    if (StabInSaveWindow(this) && m_bStabInUpdate && msg->CheckFlags(3) != 2)   // A2-MP-13: CheckFlags only inside the window
         s_stabHeld.push_back(msg);      // MP-13: posted by a handler inside the save's Update; queued after the save
     else
         m_queue.push_back(msg);
@@ -1047,6 +1062,7 @@ CMessenger::CMessenger()
     m_recvStats.bytes = 0;
     m_maxQueue = 10000;
     m_enabled = true;
+    m_bStabInUpdate = false;    // A2-MP-11
 }
 
 // FUNCTION: MESSAGENET 0x100058f0

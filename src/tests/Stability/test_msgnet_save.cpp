@@ -211,8 +211,39 @@ int main()
         g_received = 0;
         m->Update();
         CHECK(g_received == 0);
+        // A2-MP-14: an escape whose length runs past the packet ends it too (as the replay mux)
+        Packet r;
+        r.reliable = true;
+        unsigned char longer[] = {0, 0x03, 0xFF, 0x01, 0x00, 0x07, 0x77, 0x00, 0x00};
+        r.b.assign(longer, longer + sizeof longer);
+        tr.inbox.push_back(r);
+        g_received = 0;
+        m->Update();
+        CHECK(g_received == 0);
     }
     tr.sent.clear();
+
+    // A2-MP-03: an unreliable large message also travels on the reliable stream (GameService's UDP path holds 0x400)
+    if (kSwitches) {
+        m->Post(Make(2000, 0), 0.0f, 0);
+        m->Update();
+        bool found = false;
+        for (size_t i = 0; i < tr.sent.size(); i++)
+            if (tr.sent[i].b.size() == 1 + 2008 && (Word(tr.sent[i].b, 1) & 0x3FF) == 0x3FF && tr.sent[i].reliable)
+                found = true;
+        CHECK(found);
+        tr.sent.clear();
+    }
+
+    // A2-MP-09: GetStat 6 counts messages, not send passes (flag 0x800 makes a second pass)
+    {
+        unsigned int passes = m->GetSendStats(true).count, msgs = m->GetStat(6);
+        m->Post(Make(10, 0x100 | 0x800), 0.0f, 0);
+        m->Update();
+        CHECK(m->GetSendStats(true).count - passes == 2);
+        CHECK(m->GetStat(6) - msgs == 1);
+        tr.sent.clear();
+    }
 
     // 5. MP-13: the save window
     CHECK(m->GetStat(0x1301) == (unsigned int)kSwitches);

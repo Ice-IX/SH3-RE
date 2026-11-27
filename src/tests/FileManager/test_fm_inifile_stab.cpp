@@ -73,7 +73,7 @@ int test_fm_inifile_stab()
         CIniFile s("stab_save.ini", false);
         s.SetPrivateProfileInt("A", "k", 2, 0);
         if (!s.SaveFile(false)) FAIL();
-        if (Exists("stab_save.ini.tmp")) FAIL();
+        if (Exists("stab_save.ini.tmp") || Exists("stab_save.ini.sh3tmp")) FAIL();   // A2-EXE-06: the temporary is <file>.sh3tmp now
         CIniFile r("stab_save.ini", false);
         if (r.GetPrivateProfileInt("A", "k", -1) != 2) FAIL();
         remove("stab_save.ini");

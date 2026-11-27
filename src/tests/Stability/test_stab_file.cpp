@@ -39,92 +39,148 @@ static void TestCloseAndReplace()
 {
     Write("career.cfg", "old");
     // a complete write replaces the file
-    FILE *f = fopen("career.cfg.tmp", "wb");
+    FILE *f = fopen("career.cfg" STAB_TMP_SUFFIX, "wb");
     fputs("new", f);
-    CHECK(StabCloseAndReplace(f, "career.cfg.tmp", "career.cfg") == 1);
+    CHECK(StabCloseAndReplace(f, "career.cfg" STAB_TMP_SUFFIX, "career.cfg") == 1);
     CHECK(Is("career.cfg", "new"));
-    CHECK(!Exists("career.cfg.tmp"));
-    // a write error (the stream's error flag) keeps the old file and removes the temporary
-    f = fopen("career.cfg.tmp", "wb");
+    CHECK(!Exists("career.cfg" STAB_TMP_SUFFIX));
+    // a write error (the stream's error flag, read with ferror: A2-MP-12) keeps the old file and removes the temporary
+    f = fopen("career.cfg" STAB_TMP_SUFFIX, "wb");
     fputs("broken", f);
     f->_flag |= _IOERR;
-    CHECK(StabCloseAndReplace(f, "career.cfg.tmp", "career.cfg") == 0);
+    CHECK(StabCloseAndReplace(f, "career.cfg" STAB_TMP_SUFFIX, "career.cfg") == 0);
     CHECK(Is("career.cfg", "new"));
-    CHECK(!Exists("career.cfg.tmp"));
+    CHECK(!Exists("career.cfg" STAB_TMP_SUFFIX));
     // a new file (no old one) is created
     DeleteFileA("fresh.cfg");
-    f = fopen("fresh.cfg.tmp", "wb");
+    f = fopen("fresh.cfg" STAB_TMP_SUFFIX, "wb");
     fputs("x", f);
-    CHECK(StabCloseAndReplace(f, "fresh.cfg.tmp", "fresh.cfg") == 1);
+    CHECK(StabCloseAndReplace(f, "fresh.cfg" STAB_TMP_SUFFIX, "fresh.cfg") == 1);
     CHECK(Is("fresh.cfg", "x"));
 }
 
 static void TestReplaceFile()
 {
     Write("a.sav", "old");
-    Write("a.sav.tmp", "new");
-    CHECK(StabReplaceFile("a.sav.tmp", "a.sav") == 1);
-    CHECK(Is("a.sav", "new") && !Exists("a.sav.tmp") && !Exists("a.sav.bak"));
-    // no temporary: the old file stays (restored from the .bak)
-    CHECK(StabReplaceFile("a.sav.tmp", "a.sav") == 0);
-    CHECK(Is("a.sav", "new") && !Exists("a.sav.bak"));
+    Write("a.sav" STAB_TMP_SUFFIX, "new");
+    CHECK(StabReplaceFile("a.sav" STAB_TMP_SUFFIX, "a.sav") == 1);
+    CHECK(Is("a.sav", "new") && !Exists("a.sav" STAB_TMP_SUFFIX) && !Exists("a.sav" STAB_BAK_SUFFIX));
+    // no temporary: the old file stays (restored from the .sh3bak)
+    CHECK(StabReplaceFile("a.sav" STAB_TMP_SUFFIX, "a.sav") == 0);
+    CHECK(Is("a.sav", "new") && !Exists("a.sav" STAB_BAK_SUFFIX));
+    // A2-MP-08: a read-only file is not replaced (the original's fopen "wb" refused it) and no .sh3bak is left
+    Write("a.sav" STAB_TMP_SUFFIX, "newer");
+    SetFileAttributesA("a.sav", FILE_ATTRIBUTE_READONLY);
+    CHECK(StabReplaceFile("a.sav" STAB_TMP_SUFFIX, "a.sav") == 0);
+    CHECK(Is("a.sav", "new") && !Exists("a.sav" STAB_BAK_SUFFIX));
+    SetFileAttributesA("a.sav", FILE_ATTRIBUTE_NORMAL);
+    DeleteFileA("a.sav" STAB_TMP_SUFFIX);
+}
+
+static const char *const kExt[4] = { "rsf", "psc", "isf", "sav" };
+static void WriteSet(const char *dir, const char *name, const char *suffix, const char *text)
+{
+    char n[128];
+    for (int i = 0; i < 4; i++) {
+        sprintf(n, "%s/%s.%s%s", dir, name, kExt[i], suffix);
+        Write(n, text);
+    }
+}
+// every file of the set has the text (text 0: none of them exists)
+static bool SetIs(const char *dir, const char *name, const char *suffix, const char *text)
+{
+    char n[128];
+    for (int i = 0; i < 4; i++) {
+        sprintf(n, "%s/%s.%s%s", dir, name, kExt[i], suffix);
+        if (!Is(n, text))
+            return false;
+    }
+    return true;
 }
 
 static void TestSaveSet()
 {
-    static const char *ext[4] = { "rsf", "psc", "isf", "sav" };
-    char n[64];
     CreateDirectoryA("saves", 0);
-    for (int i = 0; i < 4; i++) {
-        sprintf(n, "saves/s1.%s", ext[i]);
-        Write(n, "old");
-        sprintf(n, "saves/s1.%s.tmp", ext[i]);
-        Write(n, "new");
-    }
+    WriteSet("saves", "s1", "", "old");
+    WriteSet("saves", "s1", STAB_TMP_SUFFIX, "new");
     CHECK(StabCommitSaveSet("saves", "s1") == 1);
-    for (int i = 0; i < 4; i++) {
-        sprintf(n, "saves/s1.%s", ext[i]);
-        CHECK(Is(n, "new"));
-        sprintf(n, "saves/s1.%s.tmp", ext[i]);
-        CHECK(!Exists(n));
-    }
+    CHECK(SetIs("saves", "s1", "", "new") && SetIs("saves", "s1", STAB_TMP_SUFFIX, 0)
+          && SetIs("saves", "s1", STAB_BAK_SUFFIX, 0));
     // a failed save: the temporaries go, the set stays
-    for (int i = 0; i < 4; i++) {
-        sprintf(n, "saves/s1.%s.tmp", ext[i]);
-        Write(n, "half");
-    }
+    WriteSet("saves", "s1", STAB_TMP_SUFFIX, "half");
     StabDiscardSaveSet("saves", "s1");
-    for (int i = 0; i < 4; i++) {
-        sprintf(n, "saves/s1.%s", ext[i]);
-        CHECK(Is(n, "new"));
-        sprintf(n, "saves/s1.%s.tmp", ext[i]);
-        CHECK(!Exists(n));
-    }
+    CHECK(SetIs("saves", "s1", "", "new") && SetIs("saves", "s1", STAB_TMP_SUFFIX, 0));
+
+    // A2-MP-01: a temporary missing: nothing is touched
+    WriteSet("saves", "s1", STAB_TMP_SUFFIX, "newer");
+    DeleteFileA("saves/s1.isf" STAB_TMP_SUFFIX);
+    CHECK(StabCommitSaveSet("saves", "s1") == 0);
+    CHECK(SetIs("saves", "s1", "", "new") && SetIs("saves", "s1", STAB_BAK_SUFFIX, 0));
+    StabDiscardSaveSet("saves", "s1");
+
+    // A2-MP-08: a read-only .isf: refused before anything is touched
+    WriteSet("saves", "s1", STAB_TMP_SUFFIX, "newer");
+    SetFileAttributesA("saves/s1.isf", FILE_ATTRIBUTE_READONLY);
+    CHECK(StabCommitSaveSet("saves", "s1") == 0);
+    CHECK(SetIs("saves", "s1", "", "new") && SetIs("saves", "s1", STAB_BAK_SUFFIX, 0));
+    SetFileAttributesA("saves/s1.isf", FILE_ATTRIBUTE_NORMAL);
+    StabDiscardSaveSet("saves", "s1");
+
+    // A2-MP-01: the last old file (.sav) cannot be moved (another process holds it without delete sharing): the
+    // three already moved come back, the temporaries stay for StabDiscardSaveSet
+    WriteSet("saves", "s1", STAB_TMP_SUFFIX, "newer");
+    HANDLE h = CreateFileA("saves/s1.sav", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
+    CHECK(h != INVALID_HANDLE_VALUE);
+    CHECK(StabCommitSaveSet("saves", "s1") == 0);
+    CloseHandle(h);
+    CHECK(SetIs("saves", "s1", "", "new") && SetIs("saves", "s1", STAB_BAK_SUFFIX, 0)
+          && SetIs("saves", "s1", STAB_TMP_SUFFIX, "newer"));
+    StabDiscardSaveSet("saves", "s1");
+    CHECK(SetIs("saves", "s1", STAB_TMP_SUFFIX, 0));
+
+    // a new name (no old set) is committed as well
+    WriteSet("saves", "s9", STAB_TMP_SUFFIX, "first");
+    CHECK(StabCommitSaveSet("saves", "s9") == 1);
+    CHECK(SetIs("saves", "s9", "", "first") && SetIs("saves", "s9", STAB_TMP_SUFFIX, 0));
 }
 
 static void TestCleanLeftovers()
 {
-    // an interrupted commit: x.sav moved to x.sav.bak, the new x.sav.tmp not yet in place
     _mkdir("left");
     _chdir("left");
-    Write("x.sav.bak", "old");
-    Write("x.sav.tmp", "half");
-    // a finished replace whose .bak removal was cut off
-    Write("y.isf", "new");
-    Write("y.isf.bak", "old");
-    // an uncommitted ini temporary next to its file, and one without
+    // A2-MP-01: a commit cut in step 2 (all old files aside, .rsf and .psc already in): everything goes back
+    Write("x.rsf" STAB_BAK_SUFFIX, "old"); Write("x.psc" STAB_BAK_SUFFIX, "old");
+    Write("x.isf" STAB_BAK_SUFFIX, "old"); Write("x.sav" STAB_BAK_SUFFIX, "old");
+    Write("x.rsf", "new"); Write("x.psc", "new");
+    Write("x.isf" STAB_TMP_SUFFIX, "new"); Write("x.sav" STAB_TMP_SUFFIX, "new");
+    // a commit cut in step 3 (every new file in, two .sh3bak left): the new set stays
+    Write("y.rsf", "new"); Write("y.psc", "new"); Write("y.isf", "new"); Write("y.sav", "new");
+    Write("y.isf" STAB_BAK_SUFFIX, "old"); Write("y.sav" STAB_BAK_SUFFIX, "old");
+    // a commit cut in step 1 (.rsf aside, the rest untouched)
+    Write("w.rsf" STAB_BAK_SUFFIX, "old"); Write("w.psc", "old"); Write("w.isf", "old"); Write("w.sav", "old");
+    Write("w.rsf" STAB_TMP_SUFFIX, "new"); Write("w.psc" STAB_TMP_SUFFIX, "new");
+    Write("w.isf" STAB_TMP_SUFFIX, "new"); Write("w.sav" STAB_TMP_SUFFIX, "new");
+    // an uncommitted save (temporaries only)
+    Write("v.sav", "cur"); Write("v.sav" STAB_TMP_SUFFIX, "half");
+    // an unfinished ini temporary next to its file, and one without
     Write("crew_config_y.cfg", "cur");
-    Write("crew_config_y.cfg.tmp", "half");
-    Write("crew_config_z.cfg.tmp", "half");
-    // not a save leftover: no save extension (the game's own working files look like this)
+    Write("crew_config_y.cfg" STAB_TMP_SUFFIX, "half");
+    Write("crew_config_z.cfg" STAB_TMP_SUFFIX, "half");
+    // A2-EXE-06: not ours: a player's backups and the game's own working files stay as they are
     Write("save.tmp", "keep");
     Write("notes.txt.bak", "keep");
+    Write("MySave.sav.bak", "keep");
+    Write("z.sav.tmp", "keep");
+    Write("crew_config_q.cfg.tmp", "keep");
     StabCleanSaveLeftovers();
-    CHECK(Is("x.sav", "old") && !Exists("x.sav.bak") && !Exists("x.sav.tmp"));
-    CHECK(Is("y.isf", "new") && !Exists("y.isf.bak"));
-    CHECK(Is("crew_config_y.cfg", "cur") && !Exists("crew_config_y.cfg.tmp"));
-    CHECK(!Exists("crew_config_z.cfg.tmp") && !Exists("crew_config_z.cfg"));
-    CHECK(Is("save.tmp", "keep") && Is("notes.txt.bak", "keep"));
+    CHECK(SetIs(".", "x", "", "old") && SetIs(".", "x", STAB_BAK_SUFFIX, 0) && SetIs(".", "x", STAB_TMP_SUFFIX, 0));
+    CHECK(SetIs(".", "y", "", "new") && SetIs(".", "y", STAB_BAK_SUFFIX, 0));
+    CHECK(SetIs(".", "w", "", "old") && SetIs(".", "w", STAB_BAK_SUFFIX, 0) && SetIs(".", "w", STAB_TMP_SUFFIX, 0));
+    CHECK(Is("v.sav", "cur") && !Exists("v.sav" STAB_TMP_SUFFIX));
+    CHECK(Is("crew_config_y.cfg", "cur") && !Exists("crew_config_y.cfg" STAB_TMP_SUFFIX));
+    CHECK(!Exists("crew_config_z.cfg" STAB_TMP_SUFFIX) && !Exists("crew_config_z.cfg"));
+    CHECK(Is("save.tmp", "keep") && Is("notes.txt.bak", "keep") && Is("MySave.sav.bak", "keep"));
+    CHECK(Is("z.sav.tmp", "keep") && Is("crew_config_q.cfg.tmp", "keep") && !Exists("MySave.sav") && !Exists("z.sav"));
     _chdir("..");
 }
 

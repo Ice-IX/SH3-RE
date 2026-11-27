@@ -78,7 +78,8 @@ public:
     virtual void s06();
     virtual void SetTime(float t);                          // 7
     virtual void SetOffset(float t);                        // 8
-    virtual void s09(); virtual void s10();
+    virtual bool IsClosed();                                // 9 (A2-MP-02: its first caller)
+    virtual void s10();
     virtual bool SaveAs(char *name);                        // 11
     virtual void s12();
     virtual char *GetName();                                // 13
