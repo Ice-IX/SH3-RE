@@ -12,6 +12,10 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_CAM_PICK(cam, x, y, f)          cam->Pick(x, y, 0, 0, 0, f)
 #endif
+#include "../Stability/Stability.h"
+// GD-13 (category B, [Stability] FixCrewHoverZoom): the hover zoom-out goes to the camera that got the zoom-in
+STAB_SWITCH(FixCrewHoverZoom, 1)
+static void* s_stabZoomCam;     // the camera object that got the hover's zoom-in step (0: none pending)
 #line 10
 
 class SH3Commands {
@@ -326,11 +330,25 @@ CViewUnit* CUnitPicker::Pick(sCamera* cam, int x, int y, bool flag)
     CViewUnit* u = (CViewUnit*)FindOrderCtl((char*)o, CREW_ORDER_CTL, &owner);
     if (u == m_4)
         u = 0;
+    // GD-13: a camera switched away from resets its zoom (CameraParams, 0xce48e004), so once the active camera
+    // object (0xce48e009) differs from the one that got the zoom-in, no zoom-out is pending any more
+    void* camNow = STAB_FIX(FixCrewHoverZoom) ? (void*)(*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e009, 0, 0) : 0;
+    if (s_stabZoomCam && camNow != s_stabZoomCam)
+        s_stabZoomCam = 0;
     if (u != m_4) {
         bool was = m_4 && m_4->m_68;
         bool is = u && u->m_68 && IsSelectable(u);
-        if (was != is)
-            (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(is ? 0xce48e023 : 0xce48e024, 0, 0);
+        if (was != is) {
+            if (!STAB_FIX(FixCrewHoverZoom))
+                (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(is ? 0xce48e023 : 0xce48e024, 0, 0);
+            else if (is) {
+                (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e023, 0, 0);
+                s_stabZoomCam = camNow;
+            } else if (s_stabZoomCam) {     // GD-13: only to the camera that got the zoom-in
+                (*(IGameQuery**)((char*)g_pGame + 0xe4))->Query(0xce48e024, 0, 0);
+                s_stabZoomCam = 0;
+            }
+        }
         m_4 = is ? u : 0;
     } else
         u = 0;

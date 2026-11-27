@@ -108,6 +108,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [GD-08](#gd-08) | Interior camera sway may run with unconverted settings | unsettled | `[Stability] FixInteriorSwayInit` | 0 |
 | [GD-12](#gd-12) | Orbiting station camera may start around the wrong point | unsettled | `[Stability] FixAxisRotationReset` | 1 |
 | [GD-13](#gd-13) | Camera zoom steps are not limited (field of view could reach zero) | milder than the entry: in the shipped ga | `[Stability] ClampCameraZoom` | 1 |
+| [GD-13](#gd-13) | Crew hover zoom: switching stations while a crew member is highlighted leaves the new station one zoom step wider | confirmed (the station-switch part) | `[Stability] FixCrewHoverZoom` | 1 |
 | [GD-20](#gd-20) | Wrong or garbage grid-square numbers at the eastern edges of the naval grid | confirmed | `[Stability] FixGridSquareNumbers` | 1 |
 | [GE-07](#ge-07) | A sinking ship's propeller keeps sounding on the hydrophone | confirmed | `[Stability] FixSinkingShipHydrophone` | 1 |
 | [GE-08](#ge-08) | An escort's sonar pings can go unheard because of escorts that stopped tracking you | confirmed | `[Stability] FixSonarPingRanking` | 1 |
@@ -170,7 +171,7 @@ Where the implementation differs from the entry:
 - **SH3B-32:** the snorkel item is also found by its name (string 0x4ee); the "third item" guess is the fallback.
 - **GA-02:** a read past m_2c4[12] in the HomeHitTubeAft(0x11, ...) call is left (category A material, open).
 - **GB-12:** a host with no mission picked yet also shows "Generated".
-- **GD-13:** the crew-hover glitch on a station switch is not fixed (needs UnitPicker / CameraManager work).
+- **GD-13:** the crew-hover glitch on a station switch: fixed 2026-11-27 behind `[Stability] FixCrewHoverZoom`, default 1 (the user).
 - **COL-13:** also reacts to groundings of the own boat, with a 3 s cooldown and an energy threshold (the dust
   threshold, untested).
 - **COL-29:** the month-wrap part, and (2026-11-27) the rain-fog start time as its own option `[Stiebler] FixFoggyStormsRainTime`, default 0 (the user).
@@ -1104,7 +1105,7 @@ of a session should use the same values (the ini says so).
 - **Today (bugged):** the hover steps alternate (in, out, in, out), so the zoom never builds up and cannot reach 0 or go negative. There is one small real glitch: if you switch stations while a crew member is highlighted, the "widen" step lands on the new station's camera, which then stays one step wider than normal (about 39 to 53 degrees with the stock 39 degree view) until that camera is switched to again.
 - **With the fix:** the proposed clamp (tan(fov/2) in 0.05..3) never engages in the stock game, so nothing changes. The station-switch glitch is not fixed by the clamp. That would need the pending step dropped or the picker's hover state reset when the camera changes.
 - **Side effects / risks:** none for the clamp.
-- **Suggested switch:** [Stability] ClampCameraZoom=1 (no visible effect in stock). If the hover glitch is fixed, use a separate key, e.g. [Stability] FixCrewHoverZoom=1.
+- **Switch:** [Stability] ClampCameraZoom=1 (no visible effect in stock), and for the hover glitch (2026-11-27, the user: default 1) [Stability] FixCrewHoverZoom=1: Menu/UnitPicker.cpp CUnitPicker::Pick remembers the camera object (camera manager query 0xce48e009) that got the zoom-in step and sends the zoom-out only while that camera is still the active one (a camera switched away from has reset its zoom itself). Off: the original behaviour.
 - **Developer notes:** CameraParams.cpp:159-164 (E023 +0.15, E024 -0.15), Action 111-134 (m_fZoom > 0 narrows). The only sender is Menu/UnitPicker.cpp:333 through CGame+0xe4 (m_cameraManager), whose default case broadcasts to the active camera (CameraManager.cpp:357-363); `was != is` makes them alternate. Keyboard zoom: sh3commands CameraCmd.cpp uses 0xce48e020/21/22 (Optical). Activation (E005) and deactivation (E004) set m_fZoom = 0 and restore the saved FOV.
 
 <a id="gd-20"></a>
