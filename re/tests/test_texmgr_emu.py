@@ -384,7 +384,7 @@ class TexmgrEmu(unittest.TestCase):
         faulthandler.disable()           # unicorn's internal first-chance exceptions (harmless noise)
         cls.out = relinktmp.mkdtemp('texmgr_emu_')
         env = dict(os.environ, SH3MATCH_TMP=os.path.join(cls.out, 'tmp'))
-        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--no-check'], capture_output=True, text=True,
+        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--no-check', '--no-stability'], capture_output=True, text=True,
                                   env=env)
         cls.dll = os.path.join(cls.out, 'Kernel.dll')
         if os.path.exists(cls.dll):

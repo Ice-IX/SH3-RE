@@ -48,7 +48,7 @@ def main(argv):
     a.stability = not a.no_stability
     args = [a.recipe, a.out, '--jobs', str(a.jobs)]
     for flag, on in (('--audit', a.audit), ('--no-check', a.no_check), ('--keep-objs', a.keep_objs),
-                     ('--no-gwx-collision', a.no_gwx_collision), ('--stability', a.stability)):
+                     ('--gwx-collision', a.gwx_collision), ('--no-stability', a.no_stability)):
         if on:
             args.append(flag)
     if a.original:

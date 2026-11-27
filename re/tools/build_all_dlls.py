@@ -83,10 +83,10 @@ def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_gwx_collisio
         cmd += ['--original', original]     # also where build_dll finds RAD's binkw32.dll (movietex)
     if no_check:
         cmd.append('--no-check')
-    if no_gwx_collision:
-        cmd.append('--no-gwx-collision')
-    if stability:
-        cmd.append('--stability')
+    if not no_gwx_collision:
+        cmd.append('--gwx-collision')
+    if not stability:
+        cmd.append('--no-stability')
     if keep:
         cmd.append('--keep-objs')
     t0 = time.time()

@@ -48,7 +48,7 @@ class BuildKernel(unittest.TestCase):
     def setUpClass(cls):
         cls.out = relinktmp.mkdtemp('build_kernel_')
         env = dict(os.environ, SH3MATCH_TMP=os.path.join(cls.out, 'tmp'))
-        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--jobs', '2'], capture_output=True,
+        cls.proc = subprocess.run([sys.executable, TOOL, cls.out, '--jobs', '2', '--gwx-collision'], capture_output=True,
                                   text=True, env=env)
         cls.dll = os.path.join(cls.out, 'Kernel.dll')
 
