@@ -495,7 +495,8 @@ in each package doc under "Original bugs found" / "Original bugs (kept)" (docs/d
 EOS1_*.md, KERNEL_ASSESSMENT.md). Review them for crash relevance when stage 2 starts.
 
 **The full read-only audit of 2026-11-26 is [BUG_AUDIT.md](BUG_AUDIT.md)**: 577 findings over every module (two passes),
-sorted into fixes without gameplay effect (A) and fixes with gameplay effect (B).
+sorted into fixes without gameplay effect (A) and fixes with gameplay effect (B). What each B bug does today and what
+its fix changes (for the user documentation): [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md).
 
 ---
 

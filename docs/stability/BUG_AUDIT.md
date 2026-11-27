@@ -59,15 +59,14 @@ Bugs in the H.sie / Stiebler patch code we reproduce, or original bugs whose dam
 | ID | Block | Kind | Title |
 |---|---|---|---|
 | [KRN-60](#krn-60) | [HSie] | corruption (memory) | wolfpack marker list keeps raw CUnit pointers for the whole scene; PlaceOne writes through them |
-| [SH3A-24](#sh3a-24) | [HSie] | corruption (save data) | ArrangeCrewForSide swaps empty officer records with record 10 (moves H.sie record-1 state) |
 | [UI-29](#ui-29) | [HSie] related | corruption (stack) | SendContactReport appends one line per contact into text[0x2000] without a bound |
 | [COL-29](#col-29) | [Stiebler] | wrong behaviour | Stiebler weather: the 72-hour rain-fog window is wrong across a month boundary |
 | [KRN-61](#krn-61) | [Stiebler] | wrong behaviour | Smoke/Fido speech substitution assumes a one-digit voice prefix |
 | [KRN-62](#krn-62) | [HSie] / [Stiebler] | corruption (read) / wrong behaviour | fixed-length compares on strings that may be shorter |
 
-**Planned after the stage-2 bug fixes (user decision, 2026-11-26):** a new opt-in option that stores H.sie's and Stiebler's persistent career state in its own separate area instead of crew record 1 (GROUNDWORK.md 2.5). Off by default, so careers stay compatible with GWX's own exe; on, it removes the whole record-1 class of hazards (SH3A-24 and the record movers in GROUNDWORK 2.5). The record-1 fixes above are still needed for the default layout.
+**Planned after the stage-2 bug fixes (user decision, 2026-11-26):** a new opt-in option that stores H.sie's and Stiebler's persistent career state in its own separate area instead of crew record 1 (GROUNDWORK.md 2.5). Off by default, so careers stay compatible with GWX's own exe; on, it removes the whole record-1 class of hazards (the record movers in GROUNDWORK 2.5). The record-1 fixes above are still needed for the default layout.
 
-Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather overwrite, original; Stiebler's FoggyStormsWeather and H.sie's BadWeatherFix / RandomFirstWeatherPeriod were tuned on top of it), [SH3A-12](#sh3a-12) (bad qualification values; H.sie record-1 data is one possible source). Already handled in our patch code: GROUNDWORK.md section 4, community-patch table.
+Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather overwrite, original, kept as probably intended: the stock career missions rely on it; Stiebler's FoggyStormsWeather and H.sie's BadWeatherFix / RandomFirstWeatherPeriod were tuned on top of it), [SH3A-12](#sh3a-12) (bad qualification values; H.sie record-1 data is one possible source). Already handled in our patch code: GROUNDWORK.md section 4, community-patch table.
 
 ## Category A: fixes without gameplay effect
 
@@ -534,6 +533,8 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 
 ## Category B: fixes with gameplay effect
 
+The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md): 89 stay visible fixes with a switch, 10 are kept as is (not a bug / probably intended), 41 are not player-visible and are fixed as category A. Each entry carries a "Behaviour review" line.
+
 ### B: crash (7)
 
 | ID | Kind | Conf | Area | Title |
@@ -794,6 +795,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageCareerHist.cpp:72 (`CH_SHIPS = m_careers[last][i]`), :92-101 (`flot[0x200]`), `CPageCareerHist::FillText` (SH3 0x00463c00)
 - Origin: original (the index swap is noted in the code as a kept quirk, but not in a bug list)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-08)
 - Kind: wrong behaviour (+ corruption for the buffer)
 - Confidence: E
 - What: the per-class sunk counts read `m_careers[last][i]` (career = patrol number, patrol = flotilla loop counter) instead of `m_careers[career][last]`; with 111 or more patrols `m_careers[last]` is outside the 111-pointer array. Each flotilla line is ~33 characters of tags plus the name, so 10 transfer entries (or more, SH3A-09) pass 0x200 bytes of `flot`.
@@ -806,6 +808,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/CareerUtils.cpp:458-466, `ReloadCareerState` (SH3 0x0043eca0)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-09)
 - Kind: wrong behaviour / corruption (memory)
 - Confidence: E
 - What: the "already listed?" scan is `for (j = 0; j < i; j++) if (RECS.m_transfers[j].m_flotilla == PATS(i).m_flotilla) break;` - bounded by the patrol index i instead of the transfer count n (and the array size 10). For i > 10 it compares against the following SCareer fields; `m_transfers[13].m_flotilla` is exactly `m_164` (CrtFlotilla), which the same loop set to the last patrol's flotilla just before (line 431). The add `RECS.m_transfers[n] = ...; n++` has no bound either.
@@ -818,6 +821,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/CareerUtils.cpp:1196-1200, `UpdateCareerAfterDays` (SH3 0x00442760); Pages/CareerUtils.cpp:1254-1260, `UpdateCareerDate` (STUB, SH3 0x00442a80); reached from CampaignUtils.cpp:503 `AdvanceCareerDays`, PageCampaign.cpp:246 (start patrol), PageCampaign.cpp:215
 - Origin: original (UpdateCareerDate is STUB, logic believed equal)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-10)
 - Kind: crash (exit to desktop)
 - Confidence: E (code), H (data)
 - What: `if (GIC()->m_flotList[GIC()->m_flotSel] == -1) { ...; if (... == -1) exit(0); }` and `MessageBoxA(NULL, "No more flotillas available", ...); exit(0);`. The career date can leave every flotilla's period: the start-patrol war-end test in PageCampaign.cpp:242 is per field (`g_startMonth < 5 || g_startDay < 8` lets e.g. 3 June 1945 pass), long port stays move the date, and mods change the periods. Inconsistency: UpdateCareerAfterDays uses `date < end`, UpdateCareerDate `date <= end`, and the latter only looks at flotillas with `m_nbDate > 0`, so it can leave `m_flotSel = -1` (then `m_flotList[-1]` is read by later code).
@@ -830,6 +834,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageCareerMenu.cpp:224-236, `CPageCareerMenu::Action` (SH3 0x00451a00)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-11)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the shown date steps through `int days[12] = { 31, 28, ... }` (no leap years) until it equals the career date. A career date of 29 Feb (1940, 1944) is never reached: in the right month the day runs 1..28 and wraps to 1 forever. A shown date later than the career date (year compare `m_year != g_startYear`, then `m_year++`) also never converges.
@@ -926,6 +931,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/CareerUtils.cpp:986-1003, `UpdateCareerRank` (SH3 0x00440f10); Pages/CampaignUtils.cpp:457-465, `LoadPlayerSubmarine` (SH3 0x00444e80)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-19)
 - Kind: wrong behaviour / corruption (save data)
 - Confidence: E (code), H (reachability)
 - What: `for (b = 0; b < 10; b++) if (m_bases[b] == m_1d9e48 + 750) break;` then `m_departurePointLong[b]`, `m_departurePointLat[b]`, `m_heading[b]` and `m_bases[b]` are used even when nothing matched (b == 10, which reads Lat[0] as Long, the heading floats as a double, `m_nbUboats` as heading). LoadPlayerSubmarine has the same search bounded by `m_nPeriods`. The garbage goes into CCareer and from there into the career records (SaveCareer `RECS.m_170..m_180`) and the player submarine file.
@@ -938,6 +944,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/CampaignUtils.cpp:538-548, :555-598, `SetCampaignDate` (SH3 0x00445b60); Pages/CampaignUtils.cpp:395-398, `LoadPlayerSubmarine` (SH3 0x00444e80)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-20)
 - Kind: wrong behaviour / crash
 - Confidence: E (code), H (data)
 - What: `for (idx = 0; idx < 12; idx++) if (type/version match) break;` and then `g_subAmmoCfg[idx]` with idx == 12 (one past the 12-entry array, GameShared.h:633); `yi = year - g_subAmmoCfg[idx].m_year[0]` indexes `m_upgrades[yi]` / `m_guns[yi]` ([10] rows) without a range test.
@@ -950,6 +957,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/CampaignUtils.cpp:429-436, `LoadPlayerSubmarine` (SH3 0x00444e80)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-21)
 - Kind: wrong behaviour
 - Confidence: E (code), H (effect)
 - What: `for (i = 0; i < 2; i++) if (m_equipCfg[4].m_sub[..][i] == g_CampaignMode) break; SetPrivateProfileString(..."R01", m_equipCfg[4].m_name[..][i], ...)` - when the radar is not configured for this boat type, i == 2 and the third name of the row is written (H01/H02 above test `i != 3` / `i != 2`).
@@ -962,6 +970,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageCareerMain.cpp:336-359, `CPageCareerMain::Message` "Start" (SH3 0x0044fe50); Pages/PageCareerMain.cpp:85-93, `UpdateSubType` (SH3 0x0044ed30)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-22)
 - Kind: wrong behaviour
 - Confidence: E (code), H (data: vanilla/GWX starting dates are consecutive years)
 - What: `y = g_startYear - m_startYear; g_startMonth = m_month[y]; g_startYear = m_date[y]; g_PlayerRenown = m_playerStartRenown[y]` indexes the starting-date table by year offset, while UpdateBase / UpdateFlotillas search the matching entry d. UpdateSubType falls off its search (`i == m_nbDate`) and then reads `m_subs[m_nbDate]`.
@@ -985,8 +994,9 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 
 - Where: Pages/CampaignUtils.cpp:228-237, `ArrangeCrewForSide` (SH3 0x004448b0)
 - Origin: original (hazard for the GWX/H.sie layout)
-- Patch block: [HSie]: a new Fix key (e.g. FixRecord1Swap), default 1 = keep crew record 1 (H.sie's state) out of ArrangeCrewForSide's swap; an original exe bug that only does harm with H.sie's record-1 store
+- Patch block: none. Withdrawn by the behaviour review: record 1 is never swapped (post 1 has no officer quota on any boat), so H.sie's state is safe; no FixRecord1Swap key
 - Category: B
+- Behaviour review: kept as is (not a bug); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-24)
 - Kind: corruption (save data)
 - Confidence: E (code), H (whether H.sie's record 1 has id -1 there)
 - What: for boat types 0 and 3, `for (i = 0; i < 12; i++) if (g_crew[i].id == -1 && QUOTAZ(s12, r, 0)) { swap(g_crew[i], g_crew[10]); }` - every empty officer record (record 1 included) is swapped with record 10, in sequence.
@@ -999,6 +1009,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/CareerUtils.cpp:319-331, `MarkPromotions` (SH3 0x0043ea60)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-25)
 - Kind: wrong behaviour
 - Confidence: E (code), H (intended rule)
 - What: seaman -> petty officer is skipped when `g_nSeamen - 1 > m_nrMinSeamen` (i.e. when enough seamen remain); petty officer -> officer is skipped when `g_nPettyOfficers - 1 > m_nrMinOff` (petty officers compared with the officers' minimum, and again inverted). The function comment and docs/mechanics/career-campaign.md:179 describe "the limits must allow the change".
@@ -1095,6 +1106,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Game.cpp:1765, `CGame::LoadMenus` (STUB, SH3 0x004047b0); also :1616-1619 / :1697-1700 (`pos[4]` used when "Pos" is missing)
 - Origin: unclear (the function is STUB; its note says the code shape matches, so probably original)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-33)
 - Kind: wrong behaviour
 - Confidence: E
 - What: every other key of the item uses `ini` (the page's own File=... ini when the page has one), but `bar->m_dir = m_menuIni.GetPrivateProfileBool(section, "Dir", false)`. `pos[4]` is uninitialised when the Pos key is missing or short.
@@ -1107,6 +1119,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/CampaignUtils.cpp:488-497, `AdvanceCareerDays` (SH3 0x00445a60)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-34)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `g_daysAtBase += days;` happens before the "past 9 May 1945" refusal returns, so the refused days still count as spent in port.
@@ -1119,6 +1132,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageFinal.cpp:257-279, `CPageFinal::Message` (SH3 0x00455480)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (unsettled); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-35)
 - Kind: wrong behaviour
 - Confidence: H (intent)
 - What: `for (int i = 0; i < 10; i++) { int id = m_1d9e48 + 0x2ee; if (!strcmpi(base->m_name, GetString(id))) {...} }` - `i` is unused; the comment (and the loop) suggest the flotilla's ten bases (`m_bases[i]`) were meant.
@@ -1167,6 +1181,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageBarracks.cpp:5505-5510, `CPageBarracks::RecoverCrew` (SH3 0x00427bc0)
 - Origin: original (`mov ecx, 0x6d` at 0x427de3)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-39)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `i = 0x6d; last = g_CrewLimits[mode*12+11].first + i;` while the DC range is g_CrewRanges[11] = 107 .. 107+limit (UpdateCrewRanges, line 2631).
@@ -1192,6 +1207,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageBarracks.cpp:5856-5857, `CPageBarracks::BalanceTake` (SH3 0x00428eb0); `GetSpecialType` line 1811 (SH3 0x00418e30)
 - Origin: original (0x42903f `cmp [k*4 + cats], 0xa`)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-41)
 - Kind: wrong behaviour (+ out-of-bounds read)
 - Confidence: E
 - What: `(cats[k] != 10 || !m_1da481[GetSpecialType(j - g_CrewRanges[10].first)])`. With the watch-plan button (line 8960: cats[3] = 10) every source seaman j gives GetSpecialType(47..62), which reads `t[6]` far out of bounds on the caller's stack and indexes career m_1da481[] with it; a real flak source with cats[k] != 10 skips the mount check.
@@ -1204,6 +1220,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageBarracks.cpp:1942, `CPageBarracks::SwapCrew` (SH3 0x00419420); `GetCategoryUsed` line 1351 (SH3 0x00417f60)
 - Origin: original (0x41943d pushes the raw b)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-42)
 - Kind: wrong behaviour (uninitialised read)
 - Confidence: E
 - What: `GetCategoryUsed(b, &cnt, &cat)` looks at record b+13. For b 94..105 it reports cat 11, so a hurt man is silently not swapped there (BalanceTake still sets `done` / `*changed`); for b >= 106 it returns -1 without setting `cat`, and the test reads an uninitialised local. Real DC slots are never protected.
@@ -1216,6 +1233,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageBarracks.cpp:5047-5076, `CPageBarracks::MoveToCareer` (STUB, logic checked against 0x42609f..0x426101, SH3 0x00426010); `FindCareerCrew` line 271 (SH3 0x00412e60)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-43)
 - Kind: corruption (recruit pool data)
 - Confidence: E (path), H (frequency)
 - What: with pos = -1, `for (i = n-1; i > pos; i--) e[32+i] = e[31+i];` also copies e[31] into e[32] and `e[32+pos] = r[13]` stores the man in e[31] (seaman branch: e[61] / e[62], the 30th petty officer of list A).
@@ -1228,6 +1246,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageBarracks.cpp:5103-5116, `CPageBarracks::ReturnOfficer` (SH3 0x00426300)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-44)
 - Kind: corruption (crew data)
 - Confidence: E (path), H (needs 32 officer candidates)
 - What: `g_Crew[m_133c].id = -1; m_1d38[..]->m_state = 1;` runs before `if (++m_134c > 32) { ShowOK; m_134c--; return; }`.
@@ -1276,6 +1295,7 @@ Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather o
 - Where: Pages/PageBarracks.cpp: portrait control m_1160 frames 417/422/4650/5130/5192 (pool frame = face, officer frame = face+32, 77 frames for faces up to 51); `ShowCourseIcons` 2570-2574 (SH3 0x0041b260, frame set from the last qualification only); `BuildQualPage` 758/902 (STUB, SH3 0x00414450: `m_state = 1` outside the NameIdx match, confirmed at 0x414f9c) and 767-775 (`m_guns[4 + extra++]` reads m_guns[6]/[7] of a [6] array); `FillOfficer` 5710 (SH3 0x00428710: `if (cat < 2 && cat > 4)` never true)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-48)
 - Kind: wrong behaviour (UI)
 - Confidence: E (code), H (portrait frames need faces >= 32)
 - What / Trigger/effect: wrong or blank officer portraits; officers who have a course shown as lacking it; damage view shows RWR / hydrophone / sonar / radar / decoy pictures on boats without them; a wrong gun picture when M01, A01, A02 are all -100; no "post taken" message.
@@ -1325,6 +1345,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:10140-10145, `CPageBarracks::UpdateWatch` (SH3 0x00436f40); used by `RebalanceRecovering` 7149-7152 (SH3 0x0042dd50) via MoveCrew 1848
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-52)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `int counts[12];` is never filled (every other caller runs the CountUsed loop); MoveCrew tests `counts[cat] < g_CrewLimits[...]` on stack garbage. No overrun (MoveCrew uses FindEmpty2).
@@ -1337,6 +1358,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:8239-8255, `CPageBarracks::Message` officer drop (SH3 0x0042f3e0)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-53)
 - Kind: wrong behaviour (+ small out-of-bounds read)
 - Confidence: E
 - What: `dst = HitOfficer(true)` is a post 0..12; the code tests `m_38[dst] >= 0.99f || m_38[mk] >= 0.99f && g_Crew[GetOfficerSlot(dst)].id != -1` (AssignOfficer uses `m_38[MapRankIndex(dst)]` and `g_Crew[dst]`). `m_38[12]` reads `m_68[0]`.
@@ -1349,6 +1371,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:7999 / 8026 (`Message` 0x0042f3e0, `m_a0 += HpStep1stClass / HpStep`); 6816 / 6825 / 6833-6843 (`TickCategory` 0x0042cdc0); 9574 (`ResetCrewState` 0x00435300)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-54)
 - Kind: wrong behaviour (hang-like for wounded crew with modded data)
 - Confidence: E (clamp), H (equality, data-dependent)
 - What: TickCategory clamps fit men in quarters 6/7 back to `g_56f244[grade]` every watch tick, and ResetCrewState sets m_a0 to it whenever the page opens in port, so the medal bonus is lost. A wounded man becomes fit only when `m_a0 == g_56f244[grade]` after +1 steps.
@@ -1361,6 +1384,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:6687 (`HireFromPoolAsk` 0x0042c770), 6758 / 6768 (`HireCrewAsk` 0x0042c960), 8349 (seaman drop in `Message` 0x0042f3e0); cost deducted at 5414 (`HireFromPool` 0x00427860)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-55)
 - Kind: wrong behaviour (exploit)
 - Confidence: E
 - What: every check is `g_5f5fac > 0.0f && g_5f5fac < cost`, while HireFromPool always subtracts the cost.
@@ -1373,6 +1397,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:8092-8101, promotion drop in `Message` (SH3 0x0042f3e0)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-56)
 - Kind: wrong behaviour
 - Confidence: E (code), H (effect)
 - What: `*d = *r; r->id = -1;` without `d->id = MapRankIndex(s)` (HireOfficer, AssignOfficer, PlaceSpecialists all set it); the vacated category's skill is not recomputed, m_308 not set.
@@ -1385,6 +1410,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:8002-8007, medal drop in `Message` (SH3 0x0042f3e0)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-57)
 - Kind: wrong behaviour (UI)
 - Confidence: H (meaning of `quals[]` inferred from PB_HIGHLIGHT 7522: medal k -> quals[k < 4 ? k : k + 2])
 - What: for k < 3 the code sets `quals[k+1]` but never clears `quals[k]`; for k == 3 it clears `quals[5]` instead of `quals[3]`; the `k >= 4` arm inside `k <= 3` is dead.
@@ -1407,6 +1433,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: Pages/PageBarracks.cpp:9878-9888, `UpdateCrew` (SH3 0x00435b30) -> `TrainItem` 6309-6317 (SH3 0x0042a130)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-59)
 - Kind: wrong behaviour (minor)
 - Confidence: E
 - What: the second unit of item 2 / 0xf is remapped to 0x12 / 0x14 but `TryTrainItem(&c->m_damage, c->m_type->m_id, ...)` gets the original id, so `g_5fd860[g_566960[id]]` and the "repaired" log entry refer to the first unit.
@@ -1466,6 +1493,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageSaveInGame.cpp:421-431 (`CPageSaveInGame::Message` 0x470310, `m_934 == 3` career arm), with `SaveReplay` 0x46fed0, and PageReplay.cpp:107-109 / 177-195 (`LoadList` 0x470cb0, `Message` 0x470e10).
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-03)
 - Kind: wrong behaviour
 - Confidence: H
 - What: in a career the replay goes through `SaveReplay(false)`: command 0x130 writes `<name>.rep` into `m_replayDir = <data>/Replays`, and no `.msf` is written. The start date is written as `sprintf(buf, "%s/%s.dte", m_saveDir, ...)`, i.e. into the patrol save folder, not beside the .rep. The replay page lists data/Replays entries as type 0, and type 0 needs `<name>.msf`. Type 1 (.dte) is only looked up in `GetPlayerPath()` and in subfolders whose name matches `*.rep`, so a patrol folder `<player>\<n>` is never scanned.
@@ -1516,6 +1544,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageLoadCareer.cpp:319-328, `CPageLoadCareer::FillList` (0x4693e0).
 - Origin: original
 - Category: B
+- Behaviour review: kept as is (not a bug); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-07)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `m_list->SetSelection(m_curPatrol - 1); sel = m_list->m_sel; ... g_PlayerMedals[m] = m_careers[career][sel].m_medals[m];`. List rows include in-progress lines and save lines, so row `sel` is not patrol `sel`. The selection handler (line 441-446) does it right through `e->m_patrol`.
@@ -1552,6 +1581,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageLoadCareer.cpp:459, `CPageLoadCareer::Message` (0x46a400).
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-10)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `if (e->m_patrol < list->m_numItems - 1)` picks between "delete this and all later" (0x6f2) and the plain delete prompt (0x7a7). It compares a patrol number with a list-row count, so the wrong warning is shown when saves are listed.
@@ -1624,6 +1654,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageMuseum.cpp:622-633, `CPageMuseum::Message` (0x4683c0), then `FillYears` 0x468060 (line 530) and `ShowUnit` 0x467b40 (line 430).
 - Origin: original
 - Category: B (the classes shown change)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-16)
 - Kind: crash / wrong behaviour
 - Confidence: H
 - What: on a side change the code sets `m_category = 0; m_unit = 0`, refills the category list (whose first item may be aircraft or ground units), and never calls `GetCategory`. If the side has no units in `m_lists[0]`, `FillClasses` adds nothing, and `FillYears`/`ShowUnit` read `m_lists[0].m_items[0]` (NULL or garbage), giving a CTD. If it has some, the class list shows list 0 while the category list highlights another category.
@@ -1708,6 +1739,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTransfer.cpp:219-220, `CPageTransfer::Message` (0x4664f0). The comment there states sh3.exe does the same.
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-23)
 - Kind: wrong behaviour
 - Confidence: E (code), H (whether it is later overwritten)
 - What: `for (k < 2) CareerI()->m_1d9e50 = m_flotillas[f].m_departurePoint[j][k];` writes both values to `m_departurePointLong` (+0x1d9e50); `m_departurePointLat` (+0x1d9e58) is never set. The source index `(j*10 + k)` also reads longitudes of bases j*10 and j*10+1, not the long/lat pair of base j (`CampaignUtils.cpp:463-464` and `CareerUtils.cpp:1001-1002` read `m_departurePointLong[b]` / `m_departurePointLat[b]`).
@@ -1720,6 +1752,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTransfer.cpp:70-72, `CPageTransfer::CanTransfer` (0x465da0).
 - Origin: original
 - Category: B
+- Behaviour review: kept as is (not a bug); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-24)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `for (m = 0; m < 9; m++) if (g_PlayerMedals[m] == 0x14f) return true;`. `g_PlayerMedals` has 10 entries (CareerUtils.cpp `[10]`, PageLoadCareer `m < 10`). A Knight's Cross stored in slot 9 does not unlock free transfers. Whether slot 9 can hold 0x14f was not settled.
@@ -1756,6 +1789,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:574, `CPageUboat::FillTypeList` (0x458370).
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-27)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `g_subAmmoCfg[cfg].m_guns[m_boatDefs[i].m_year - 1939][0]`. Everywhere else the row is `year - g_subAmmoCfg[cfg].m_year[0]` (UpdateBoatType line 544, ResetGuns 2019). For boats whose table starts after 1939 (IXD2, XXI, VIIC/41 ...) the wrong row is read, possibly past NbYears.
@@ -1768,6 +1802,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:2026-2029 `CPageUboat::ResetGuns` (0x45d7c0), and 2376-2385 `CPageUboat::SetupBoat` (0x45e6a0).
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-28)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `GIU()->m_equip[i] = UCareer()->m_boatDefs[cfg].m_guns[i - 1]`, where `cfg` is the g_subAmmoCfg index (0..11). BuyBoat (line 2524) indexes the same table by tower type (`m_boatDefs[GIU()->m_boatType]`).
@@ -1780,6 +1815,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:1328-1343, `CPageUboat::InstallGun` (0x45ac10).
 - Origin: original (noted in the source comment, not in the bug lists)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-29)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `if (g_PlayerRenown < cost) refuse; ... g_PlayerRenown -= cost; if (slot == 2 && m_equip[3] >= -1) { m_equip[3] = type; g_PlayerRenown -= cost; }`. The second charge is not checked against the remaining renown.
@@ -1792,6 +1828,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:1378-1388, `CPageUboat::InstallEquip` (0x45afb0).
 - Origin: original (the comment says "the emblem shown changes"; in fact the career's emblem field changes)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-30)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `sprintf(GIU()->m_e0[0], "data/emblems/subemblems/...%s.tga", ...)` and ShowEmblem run before `if (g_PlayerRenown < m_emblemCost) return;`. `m_e0[0]` is the career's emblem and is saved. The sprintf also takes a file name of up to 255 characters plus a 40-character prefix into `m_e0[0]` (size not checked here).
@@ -1804,6 +1841,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:1426-1484, `CPageUboat::LoadTorpedo` (0x45b2c0).
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-31)
 - Kind: memory (out-of-bounds read) / wrong behaviour
 - Confidence: H
 - What: `old` is the slot's bitmap frame. An empty slot is frame 13 (PageTorpedo.cpp:630/702/726 `m_current == 13`). With no stock line of type 13, the code runs `sprintf(m_itemLines[13], ..., MenuString(m_torpInfo[13].m_type + 0x3d4))` and `new CUboatItem(m_torpInfo[13].m_type, 1)`. `m_torpInfo` has 10 entries, so +0x1feb3c + 13*0x18 reads the boat definitions.
@@ -1816,6 +1854,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:2249-2255 and 2284-2285, `CPageUboat::BuyEquip` (0x45e380).
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-32)
 - Kind: wrong behaviour
 - Confidence: H
 - What: for g == 7, `e = m_bac[0].Get(2)` (else 1, else 0), not the item named 0x4ee. The price comes from `m_equipCfg[0]`, but the time from `m_equipCfg[g].m_daysSpent` with g = 7.
@@ -1828,6 +1867,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.cpp:3165-3174, `CPageUboat::Message` 0xaaaa000e tab 0 (0x4602e0).
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-33)
 - Kind: wrong behaviour (display)
 - Confidence: E
 - What: `*(int*)m_list->GetItem(p) == '14/C'` compares the first 4 characters ("VIIC") instead of `GetItem(p) + 3`, as SwitchCampaign does (line 2592/2594). The /41 and /42 lines are therefore always shown as VIIC (version 1).
@@ -1855,6 +1895,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageUboat.h:232-235; used by FillEquipLists 0x45d0a0 (`g < 8`), FillEquipGroup 0x45df60, UpdateEquipButton 0x4598b0 and LoadState 0x457610.
 - Origin: original (layout kept on purpose)
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-35)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `TNodeList m_bac[7]` is indexed 0..7. Group 7's candidates go into `m_be4[0]` (the first hull-coating list), and the snorkel button's visibility depends on the coating list's count and the reverse.
@@ -1867,6 +1908,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTorpedo.cpp:496-506, `CPageTorpedo::InitRoom` (0x40c4b0).
 - Origin: original
 - Category: B (the stored loadout changes)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-36)
 - Kind: corruption (career data)
 - Confidence: E
 - What: for `i` from ForeResIntern to ForeResIntern+ForeResExtra-1 the code writes `m_foreResExtra[i] = m_28[12 + i]`. `UpdateRoom` 0x40ac20 (line 261) does it right: `m_foreResExtra[i - m_foreResIntern]`. With GWX type VII/IX (ForeResIntern=4, Extra=2) this writes `m_foreResExtra[4..5]`, i.e. `m_aftResExtern[0..1]` (+0x1d9e2c) (and `m_aftResIntern` for Intern=2), while `m_foreResExtra[0..1]` keep old values. With ForeResIntern >= 8 and Extra > 0 (mods) it reaches `m_flotSel` (+0x1d9e3c) and `m_1d9e40`.
@@ -1879,6 +1921,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageTorpedo.cpp:207-210, `CPageTorpedo::UpdateRoom` (0x40ac20). The source has the comment "sic: the original writes m_228[0]".
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-37)
 - Kind: wrong behaviour (UI)
 - Confidence: E
 - What: `if (foreResExtra == 0) m_210[5]->m_state = 0; else m_210[6]->m_state = 0;`. `m_210` has 6 entries, so `[6]` is `m_228[0]`, the first external reserve slot frame. The extra group is never switched back on.
@@ -2050,6 +2093,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: PageRadioMessages.cpp:91-112, `CPageRadioMessages::FillList` (0x477610) and `ShowMessage` (0x477660).
 - Origin: original
 - Category: B
+- Behaviour review: kept as is (not a bug); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-51)
 - Kind: wrong behaviour
 - Confidence: H
 - What: FillList adds only entries with `IsValid(0)` (vtable slot 2, which is IsKindOf in sVirtual-derived classes). ShowMessage takes `log->GetEntry(index)` (Mission/Logging.cpp:152), which counts every entry. If any entry fails the test, every later row shows the message after it (or nothing). FillList also only appends (`n >= m_numItems`) and never refreshes changed titles. It was not settled whether IsValid(0) can be false.
@@ -2155,6 +2199,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/AIFight.cpp:876-877, cmdr_AIFight::Engage (SH3SIM 0x10018af0)
 - Origin: original (checked in the original binary: both operands are `fsub dword ptr [esi+0x98]` at 0x10018b6d/0x10018b77)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (radius corrected: about 1 km, not 100 m)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-07)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `x = l[0] - t[+0x98]; z = l[2] - t[+0x98];`. The light's x position is subtracted from the wanted z too (+0xA0 is the likely z).
@@ -2167,6 +2212,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/AIShip.cpp:951-966, cmdr_AIShip::vf32 (SH3SIM 0x1001aae0)
 - Origin: original (FUNC-EQ, 184 emucheck runs)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-08)
 - Kind: wrong behaviour
 - Confidence: E
 - What: case 1 (k = 2) sets `w[k] = 1`, fills roles[k], runs an empty `for (e = list; e; e = e->next) ;` and then sets `w[k] = 0`. The choice loop skips w == 0, so groups of type 2 (the CAIShipWait + turn-away orders of vf32 case 2, the vf36 case 2 rule) never form. The empty loop looks like a dropped count.
@@ -2239,6 +2285,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/Hydro.cpp:257-261 obj_Hydro::Init (SH3SIM 0x100051e0), used at :391 obj_Hydro::vf35 (0x10005b00)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-14)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the n > 1 branch sets `q[0] = m_Coef[1].m_f4` for every point. The n == 1 branch (obj_Hydro's default, m_n294 = 1) sets q[1..4] only, so q[0] stays 0 (memset). In vf35 the blend `h < q[0]` is never taken: past the surfaced draught the point uses the full submerged displacement and drag at once.
@@ -2251,6 +2298,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/SimUnit.cpp:474-485, CSimUnit::GetLight (SH3SIM 0x100314c0)
 - Origin: original (FUNC-EQ)
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-15)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `inv` = 1/distance (scene units); `v = in / (inv + inv + 1)` = in * d / (d + 2), so a unit gets MORE light from a point/spot light the farther away it is, up to the range (+0xE4), where it drops to 0. For a spot (0x10), `if (dot(dir_to_unit, light's y axis) > cos(cone)) v = 0`: inside the cone gives no light, outside gives light. That holds unless the engine's spot axis is -y. I could not confirm the sLight axis convention.
@@ -2298,6 +2346,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Cannon.cpp:959-980, CSimCannonNet::OnNetMessage (SH3SIM 0x10029f00); writer Cannon.cpp:926-946 SendNetMessage (0x10029e40); wire SimMessages.cpp:173-195 sCannonFireMsg::Serialize (0x10025c00)
 - Origin: original (both sides FUNC-EQ)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-101)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the master stores the shot's direction at `m_Data + m_n1A4*12` (sparse, by barrel) and posts one message per shell (single-bit mask, cleared by Serialize). Serialize keeps the sparse layout (`v += 3` for every bit). The receiver walks `d` densely: `d = m_Data; ... if (bit) { Shoot(i, ..., d, ...); d += 3; }`, so for barrel i > 0 it uses slot 0, which holds whatever the last bit-0 message left (or zeros: the ctor memsets m_Data).
@@ -2430,6 +2479,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Torpedo.cpp:597-608, amun_Torpedo::Update (SH3SIM 0x10021fc0)
 - Origin: original (MATCH)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (code level); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-112)
 - Kind: wrong behaviour
 - Confidence: H (suspicious, not settled)
 - What: `d = hit->m_vAt - pos; FastNormalize(d, d); float c = fabs(d[2]); chance = c > 0.7f ? c : 0;`. The scene is y-up (y > 0 above the sea, Torpedo.cpp:471, Amun.h header), the torpedo is parented to the world, and SH3ColManager::RayCollide (from == 0) returns m_vPoint in world coordinates (SH3ColManager.cpp:893). So the signal is the hull's north/south direction from the torpedo, not "hull overhead" as a magnetic (under-keel) pistol would need (d[1]).
@@ -2442,6 +2492,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Torpedo.cpp:568-569, amun_Torpedo::Update (SH3SIM 0x10021fc0)
 - Origin: original (MATCH)
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-113)
 - Kind: leak (effect objects) / wrong behaviour
 - Confidence: E (code); H (effect objects' own lifetime)
 - What: `if (m_pDud) SimSpawn(m_pDud, obj->parent, hit->m_vAt);` - unlike every other effect of the round (splash, explosions, all set to 0 after one use, header line 290) m_pDud is never cleared, and an unarmed or soft-impact torpedo stays in contact for several 0.05 s sub-steps while it is deflected along the hull.
@@ -2502,6 +2553,7 @@ Notes (checked, no bug):
 - Where: SH3Sim/Searchlight.cpp:145-152 SimLightSweep (0x10011160) and 169-203 Update (0x10011280); set from AIFight.cpp:854 (`&best->m_f74`)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-118)
 - Kind: wrong behaviour
 - Confidence: H
 - What: m_n134 keeps `&CAIPoint::m_f74` across frames. A lost contact's point is moved to the free list m_pEC (AIFight.cpp:540-547) and reused by NewPoint for the next detection candidate; until the next sweep update the light tracks whatever that recycled point holds. (ClearPoints, which frees points, is always followed by ReleaseUnits, which clears the pointer, so no freed-memory read was found.)
@@ -2598,6 +2650,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:265-297 CMsgList::Save (SH3 0x4dbae0), called by CGameInfo::InstantSave 0x4db7f0
 - Origin: original (the source comment says so)
 - Category: B (the restored crew messages change)
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-208)
 - Kind: corruption (save data) / wrong behaviour
 - Confidence: E
 - What: `rec = ...GetActive(sim, 0)` is called inside `for (i < m_count)`, so every [Msg%d] section is a copy of message 0. When message 0 has timed out, GetActive deletes it, returns 0 and leaves a gap. CMsgList::Load stops at the first missing MsgId.
@@ -2610,6 +2663,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:1380/1391 CGameInfo::CheckShipsInRange (SH3 0x4e1f00); gameinfo.cpp:1422/1426/1428 CheckContactDistance (0x4e2070); caller UpdateMonitoring 5052-5056 (0x4fa5c0)
 - Origin: original (0x4e2070 checked: `test edi,edi` / `test ebx,ebx` on the argument pointers)
 - Category: B (crew report and alarm behaviour changes)
+- Behaviour review: visible, gets a switch (unsettled (the entry's description of the effect is wrong); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-209)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `(dmgA && (c->m_flags & 1)) || (dmgB && dist < 1000)`, `if (dmgA) return true`, and `!dmgA && dmgB` are written with int*, and the pointers are always non-null. The early-out in CheckShipsInRange is `!*dmgA && *dmgB`, which looks inverted.
@@ -2747,6 +2801,7 @@ Notes (checked, no bug):
 - Where: GameInfoSensor.cpp:58-64 CGameInfoTorpedo copy constructor (SH3 0x500cb0, used by Clone 0x501140); destructor 213-227 (0x5012a0); Init 41-55 (0x500c40)
 - Origin: original (unclear whether the in-game torpedoes are clones)
 - Category: B (crew torpedo reports)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-219)
 - Kind: wrong behaviour
 - Confidence: H
 - What: Init (the list and network constructors) does `m_1fea68++`, `m_1fea6c++`. The copy constructor copies m_counted and does neither. The destructor always does `m_1fea68--`, and `m_1fea6c--` when m_counted is set.
@@ -2771,6 +2826,7 @@ Notes (checked, no bug):
 - Where: font.cpp:55-66 CTextCursor::GetLength (SH3 0x50d960), used in font.cpp:211 CFontBase::ComputeLines (0x50e280); font.cpp:219 / 262 (m_lineEnds[FONT_MAX_LINES], font.h:114)
 - Origin: original
 - Category: B (visible text changes)
+- Behaviour review: visible, gets a switch (confirmed (mods/translations only)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-221)
 - Kind: wrong behaviour / corruption
 - Confidence: E
 - What: GetLength returns `char`, so for FONT_ONELINE `m_lineEnds[0] = GetLength() - 1` is wrong for any text with more than 127 visible characters: 128..255 give a negative end (nothing is drawn), and longer texts are drawn up to length mod 256. In ComputeLines the loop breaks only at m_lineCount == 0x400 and then writes `m_lineEnds[m_lineCount]`, i.e. into m_lineCount itself. A box narrower than one glyph puts one character per line, so a text of more than 1024 characters reaches this.
@@ -2836,6 +2892,7 @@ Notes (checked, no bug):
 - Where: TerrainMaps.cpp:260-273 CTerrainMaps::LoadConfig (SH3 0x5068c0); FindZoom TerrainMaps.h:93-100
 - Origin: original
 - Category: B (map zoom behaviour)
+- Behaviour review: visible, gets a switch (confirmed (mods only); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-226)
 - Kind: wrong behaviour
 - Confidence: E
 - What: The insertion loop `for (j = m_zoomsNo - 1; j > 0; j--)` never compares with m_zooms[0]. A second level larger than the first is stored behind it, so the array is not in descending order, which FindZoom assumes.
@@ -3066,6 +3123,7 @@ Notes (checked, no bug):
 - Where: Mission/MissionGenerator.cpp:13, s_aszCampaignLayers (used by CMissionGenerator::Generate, SH3 0x4be820)
 - Origin: original (sh3.exe.vanilla contains the literal "Campaign_SRC"; the file and the career loader, gameinfo.cpp:2030/2042, use "Campaign_SCR.mis")
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (multiplayer only)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-17)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `"/Campaign_SRC.mis"`; CIniFile of a missing file is just empty, so nothing is reported.
@@ -3078,6 +3136,7 @@ Notes (checked, no bug):
 - Where: Mission/MisEvTrigObj.cpp:105, CMisUnitsConfig::CheckTimeTrigger (SH3 0x4b5a30; `cmp eax,edi; jg` at 0x4b5acf verified)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (vanilla missions unaffected)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-18)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `if (trig->m_nDate > date || trig->m_nDate == date && time >= trig->m_nTime) trig->m_bTriggered = true;` the date test is inverted (should be `date > trig->m_nDate`).
@@ -3090,6 +3149,7 @@ Notes (checked, no bug):
 - Where: SimData/MissionObjects.cpp:229-230, CObjTonnage::Save (SIMDATA 0x10001610) (the "(sic)" comment is ours); also CTrigTonnage copy ctor MissionObjects.cpp:972 (0x10003160)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-19)
 - Kind: corruption (data) | wrong behaviour
 - Confidence: E for the code; H for the effect in game (no sh3.exe caller of CMission::Save/Serialize other than the quick-mission generator was found; the generator writes fresh objectives, where m_nCurTonnage is 0 and nothing is written)
 - What: `if (m_nCurTonnage) SetPrivateProfileInt(sec, "CurrentTonnage", m_nTonnage, 0);` writes the required tonnage instead of the progress; the trigger copy constructor sets `m_nCurTonnage = o->m_nTonnage` likewise.
@@ -3114,6 +3174,7 @@ Notes (checked, no bug):
 - Where: Mission/CampaignRadioMessages.cpp:229-230, CRadioMessageList::Load (SH3 0x4c8940)
 - Origin: original
 - Category: B (the duplicate is visible)
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-21)
 - Kind: wrong behaviour | hang
 - Confidence: E (duplicate); H (hang needs a read error)
 - What: `while (!(fp->_flag & _IOEOF)) { fgets(g_szRadioLine, 0xffff, fp); ...` the fgets return value is ignored: after the last line (with a trailing newline) the next fgets fails, sets EOF and leaves the previous line in the buffer, which is parsed and inserted again. A read error sets _IOERR, not _IOEOF, so the loop never ends.
@@ -3198,6 +3259,7 @@ Notes (checked, no bug):
 - Where: MissionEngine/MissionEngine.cpp:475-480 EvolveObjects (MISSIONENGINE 0x10001cf0), :422-423 EvolveRandomGroup instance loop (0x10001a90), :491-531 DoInitialEvolve (0x10001db0)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-28)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `for (i = 0; i < size; i++) EvolveUnit(m_units[i], dt);` EvolveUnit/EvolveGroup/EvolveRandomGroup(Instance) may DeleteUnit/DeleteGroup/DeleteRandomGroup/DeleteRandomInst the current element (exit date, last waypoint), which erases it from the vector; `i++` then skips the element that moved into slot i.
@@ -3222,6 +3284,7 @@ Notes (checked, no bug):
 - Where: SimData/UnitNames.cpp:211-221 CUnitNamesMap::RemoveUnit (SIMDATA 0x1000c7d0), :201-208 IsUnitInList (0x1000c780)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-30)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `m_pMap->find(HashName(name))` takes the first entry with that 33-multiplier hash and deletes it without comparing the string (the list version RemoveUnit does compare). Duplicate names ("NULL", identical names from two layers) and hash collisions remove the wrong entry.
@@ -3234,6 +3297,7 @@ Notes (checked, no bug):
 - Where: Mission/CampaignRadioMessages.cpp:420-441, CRadioMessageList::Update (SH3 0x4c8e10)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (very minor)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-31)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `m_played.erase(i)` inside `for (i = 0; i < m_played.m_size; i++)` without `i--`.
@@ -3318,6 +3382,7 @@ Notes (checked, no bug):
 - Where: Mission/MissionGenerator.cpp:185, CMissionGenerator::IsDefAvailable (SH3 0x4bc730)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (multiplayer only, edge case)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-38)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `if (r->m_nFrom < year && r->m_nTo > year)` for RndUnits with a Class, `<=`/`>=` for type-only RndUnits (the parameter named `year` is the yyyymmdd date).
@@ -3513,6 +3578,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/StateMachineCtl.cpp:96-106, StateMachineCtl::Action (STATEMACHINECTL 0x10002510); StateMachineWrapper.cpp:250-264 / 287-306 (0x10004410 / 0x100044d0)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-48)
 - Kind: wrong behaviour
 - Confidence: E (code path); H (whether graphs are ever loaded after the characters)
 - What: on its first frame StateMachineCtl calls `m_pWrapper->Load()` and then
@@ -3602,6 +3668,7 @@ Notes (checked, no bug):
 - Where: StateMachineCtl/AnimActions.cpp:211 (registration, 0x10003b00); SMActionInst.cpp:312-323, SMActionInst::WaitUntilElapsed (0x100033e0)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-53)
 - Kind: wrong behaviour
 - Confidence: E
 - What: it is registered with EActionType 1 (an execution action), so its true/false result is ignored
@@ -3755,6 +3822,7 @@ Notes (checked, no bug):
   DeckGunAim (0x4c2fb0), 1887-1913 AAGunAim (0x4c32d0), 2304 CSpeedTask::Execute
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (deck gun and flak: as the entry says); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-61)
 - Kind: wrong behaviour
 - Confidence: E
 - What: every caller passes the enemy side (`m_pOwner->m_n124`), but the function never reads it (as the
@@ -3774,6 +3842,7 @@ Notes (checked, no bug):
   UpdateContact MisContacts.cpp:348-352
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-62)
 - Kind: wrong behaviour
 - Confidence: E (the code); H (how long the -1 lasts depends on the next sensor report)
 - What: `UpdateContact(picked, ..., flags 1, type -1, side -1, 1)`. Flag 0x01 counts as "identified"
@@ -3791,6 +3860,7 @@ Notes (checked, no bug):
 - Where: MisTargeting.cpp:467-472 CContactsManager::CycleTarget (0x4b4430)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (minor)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-63)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the intent is clearly `& 0xf` (contacts from V/R/S/H sensors), but `|` makes the test a no-op. The loop
@@ -3914,6 +3984,7 @@ Notes (checked, no bug):
   MisTargeting.cpp:557, 870; CrewAI.cpp:1710, 1754, 1806, 1844, 2158, 2319 (all `now - m_time` unsigned)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (unsettled (probably not a bug in the normal case)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-70)
 - Kind: wrong behaviour
 - Confidence: H (could not settle)
 - What: sample times are seconds since `g_StartDate`, which is rebuilt from the mission file's start date at every
@@ -3947,6 +4018,7 @@ Notes (checked, no bug):
   UpdateTorpedoSpeed (0x4b6b90, defaults 3 / 30)
 - Origin: original
 - Category: B (TDC display)
+- Behaviour review: visible, gets a switch (confirmed (cosmetic)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-72)
 - Kind: wrong behaviour (possible NaN)
 - Confidence: H (the solver is CTubeSystem::Solve in SH3Sim, not read)
 - What: `m_fTorpRunSpeed = torp ? torp->m_pSpeeds[...] : 0.0f;`. The next Solve passes `0 * 0.515` as the
@@ -3963,6 +4035,7 @@ Notes (checked, no bug):
 - Where: MisTargeting.cpp:678-705 CSubTargeting::IsAreaVisible (0x4b49e0), called from Update:866 for the own boat
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed (settled: the check uses the world velocity, so the worse reading applies)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-73)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `angle = (dir[2] > 0 ? 1 : -1) * heading` (the sample's "m_fSpeed" slot is the heading, see MIS-74), and
@@ -4006,6 +4079,7 @@ Notes (checked, no bug):
   RandomizeAimError (0x4c1d60, AA)
 - Origin: unclear
 - Category: B
+- Behaviour review: kept as is (not a bug (our field names were swapped); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mis-75)
 - Kind: wrong behaviour
 - Confidence: H (could not settle)
 - What: `m_fb0 = settings+0x9c` (named m_fGunAccuracy) and `m_fb4 = settings+0x98` (named m_fAAAccuracy). The deck
@@ -4147,6 +4221,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/PageModes.cpp:449-452 CPageModeC::Save (0x1000fad0), 370-375 CPageModeB::Run (0x1000f610); Multiplayer/PageNetSession.cpp:531-538 StartRecording (0x1000d810); Multiplayer/Replay.cpp:270-283 CReplayMux::Write (0x1000adb0)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-07)
 - Kind: wrong behaviour
 - Confidence: E
 - What:
@@ -4380,6 +4455,7 @@ Notes (checked, no bug):
 - Where: Sensors/Sensors.cpp:459 (Normalize of dir), 607-609, 632-634, 655-661, CSensorsCtl::Detect (0x00518700)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry (the degenerate cases are not reached with stock data)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-25)
 - Kind: wrong behaviour
 - Confidence: H (data and weather dependent)
 - What:
@@ -4396,6 +4472,7 @@ Notes (checked, no bug):
 - Where: Sensors/Sensors.cpp:556-584, CSensorsCtl::Detect (0x00518700); Menu/RadioReports.cpp:45-49 IsAngleOutside (0x00490860) = `a >= from && a <= to`
 - Origin: original (code); the doc docs/mechanics/sensors.md:109-110 is ours
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry (stock data never uses wrapping arcs, so no effect today)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-26)
 - Kind: wrong behaviour
 - Confidence: E for the code, H for the effect (depends on the .sim arc data)
 - What:
@@ -4411,6 +4488,7 @@ Notes (checked, no bug):
 - Where: Sensors/Sensors.cpp:485-496 and 794-799, CSensorsCtl::Detect (0x00518700); compare UpdateOmniscient (0x00519820, `u->m_fSpeed`) and Mission/CampaignRadioMessages.cpp:500/522
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-27)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `speed` is only filled for `targetSub` (class 0x2dd99997). Ships and aircraft are reported with 0 in the 6th UpdateContact argument (stored as `m_samples[0].m_fRange` by MisContacts.cpp:342; the field names there look swapped). The other report paths pass the unit's real speed. Unrelated, but found next to it: CampaignRadioMessages.cpp:542 passes `(m_fSpeed, m_fHeading)` where lines 500 and 522 of the same file pass `(m_fHeading, m_fSpeed)` (Mission module, outside this assignment).
@@ -4904,6 +4982,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/ShipDamageState.cpp:278-283 (OnCollision 0x10012d40) and 184-188; ColisionableObject.cpp:1004 / 1213-1219 (the object's listeners get only OnHit and OnImpact)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-13)
 - Kind: wrong behaviour
 - Confidence: H
 - What: the controller registers only with the ColisionableObject's own listener list. That list is only ever called with OnHit (ApplyDamage) and OnImpact (NotifyImpact), never OnCollision. Ship-ship OnCollision goes to SH3ColManager's list, which this controller does not join. So m_fCollision stays 0, and HasCollision (0x10011f10, used by the interior state machine through InteriorSMProxy) never reports a collision.
@@ -4916,6 +4995,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/ShipDamageState.cpp:143-151 (SH3COLLISIONS 0x10011ec0)
 - Origin: original (the source comment says so)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-14)
 - Kind: wrong behaviour / crash
 - Confidence: E
 - What: `if (m_pZones) return false;` then the loop dereferences m_pZones. With zones it always answers false. Without zones (the "No zones information" case) it calls GetZoneCount through NULL.
@@ -4928,6 +5008,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/ShipDamageState.cpp:219-262 (HasFloodIn 0x10012b20, HasDamageOn 0x10012be0) with FindCompartment (0x10012a00)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-15)
 - Kind: wrong behaviour
 - Confidence: E
 - What: GetCompartment returns -1 for a name it does not know. FindCompartment(-1) then collects every zone whose m_nCategory is -1 (all uncategorised zones), so the "Invalid compartiment name" trace never fires, and the answer reflects unrelated zones.
@@ -4952,6 +5033,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ColManager.cpp:1151-1225 and 1226-1298, SH3ColManager::Action (SH3COLLISIONS 0x1000d5a0); ColisionableObject.cpp:403 (Break 0x10001e70: `m_Node.Remove()`)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-17)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the loops advance with `n = n->next` after the listener calls. When a listener's damage breaks the ship (OnImpact/OnCollision -> HitDamage -> CanBreak -> Break), its node is removed, and sAutoList::Remove sets next = 0 (Kernel/Runtime.cpp:54). The outer loop then stops, and the remaining ships get no grounding or collision test that frame. Explode's loop saves next first and is not affected.
@@ -5024,6 +5106,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/DamageEffects.cpp:1074-1090, CZoneState::FindLinkObject (SH3COLLISIONS 0x10007430), called per zone by UpdateZones (SH3ZonesCtrl.cpp:706)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (unsettled); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-23)
 - Kind: wrong behaviour
 - Confidence: H (unsettled)
 - What: if m_pLinkObj is already set, FindLinkObject deletes the linked object (`parent->RemoveChild(obj, true, true)`) and clears the pointer, instead of finding it again. UpdateZones is called from ColisionableObject::Start and Debris::Start. A second Start of the same zones (Reset after Break: ColisionableObject.cpp:419-420; a debris piece made from a part with zones) would remove the linked part (gun, mast) from the scene.
@@ -5093,8 +5176,9 @@ Notes (checked, no bug):
 
 - Where: EnvSim/CPEnvSim.cpp, GameHourStamp and CPEnvSim_StieblerWind (`(int)((unsigned)d.now - 72u) > d.rainStart`)
 - Origin: community patch (reproduces GWX's cave)
-- Patch block: [Stiebler]: a new Fix key (e.g. FixFoggyStormsMonthWrap), default 1 = compare real game hours; 0 = GWX parity
+- Patch block: [Stiebler]: a new Fix key (e.g. FixFoggyStormsMonthWrap), default 1 = compare real game hours; 0 = GWX parity. The behaviour review found a second defect: the rain-fog start time is only refreshed when the wind exceeds its maximum, so the window is measured from an older event; separate key FixFoggyStormsRainTime, default 0 (it changes how long foggy storms last)
 - Category: B
+- Behaviour review: visible, gets a switch (worse than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-29)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the stamp packs the year and month into the high bytes and day * 24 + hour into the low 16 bits, so "now - 72" is wrong when the month changes. Rain fog that began late in the previous month counts as more than 72 h old on the 1st..3rd of the next month (the high bytes differ by 1 << 16). The storm-wrap rule then resets instead of wrapping. It also reads m_pRoot + 0x82C without testing that m_pRoot is the CGameSim.
@@ -5239,6 +5323,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/SensorData.cpp:190 (copy ctor `g_nSensors[m_nSensorType]++`, 0x1000ff50), :196-201 (~CSensorData, 0x100100d0), :218-222 (Action turns the type into `1 << type`), :467 (CSensorStation::Action)
 - Origin: original (the comment at :407-409 notes the index mismatch)
 - Category: B (a correct count changes which sensor station models are removed)
+- Behaviour review: visible, gets a switch (unsettled); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-60)
 - Kind: corruption (global data) / wrong behaviour
 - Confidence: E
 - What: the copy constructor increments `g_nSensors[m_nSensorType]` with whatever m_nSensorType holds: the raw enum (0..5) for a not-yet-run source, the bit mask (up to 32) for a source that already ran Action, which writes past `int g_nSensors[6]` into the next .data globals. The destructor decrements `g_nSensors[i]` where `m_nSensorType == 1 << i`: for an instance that never ran Action (templates) a raw type 1/2/4 decrements counters 0/1/2 that it never incremented; raw 0/3/5 never decrement. g_nSensors is never reset.
@@ -5299,6 +5384,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/RadarView.cpp:140-156, AddContact (0x1000c9c0, MATCH); readers :145 and Update :224-226
 - Origin: original
 - Category: B (the radar A-scope shows different echoes once fixed)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-65)
 - Kind: corruption (out-of-bounds read) / wrong behaviour
 - Confidence: E
 - What: with 10 contacts stored, a nearer one shifts the array (dropping the last), is stored, and `m_nContacts++` makes it 11; the next call starts at `m_Contacts[m_nContacts - 1]` beyond the 10-entry array, and Update walks `m_Contacts[k]` for k < m_nContacts. The count only resets in Update, which runs only while time runs.
@@ -5323,6 +5409,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:320-335 Message case 3 (0x10001410); Animation::~Animation Anim.cpp:375 (`while (m_pNodes) delete m_pNodes;` deletes the AnimNode only)
 - Origin: original
 - Category: B (later Play would no longer double the controllers)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-67)
 - Kind: leak / wrong behaviour / dangling pointer
 - Confidence: H
 - What: the controllers Play cloned onto the sub-objects and geometries (Anim.cpp:105-134) are not deleted or unlinked when the Animation is deleted; the next Play builds and links a second set, so the old clones keep animating the same channels. ExtAnimCtl keeps `m_pAnim` (ExtAnim.cpp:95) and steps it later (Update :119): after Message 3 that Animation is freed.
@@ -5502,6 +5589,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/Focusable3DObj.cpp:75-90, CmdMatch (0x10008340, MATCH); used by Message MSG_FIND_COMMAND (0x100083d0)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-82)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `if (tolower(*a) != tolower(*b)) { sa = sep(*a); sb = sep(*b); if (sa != sb) return false; }` - two different letters (both non-separators) do not return false, so any two names of the same length with blanks/underscores at the same places "match".
@@ -5514,6 +5602,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:208-217 IsPlaying (0x10001180); "!name!" sub-animations created at :85-104 get m_pMain but no nodes
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-83)
 - Kind: wrong behaviour (stall)
 - Confidence: E (code) / H (data)
 - What: the loop breaks (returns true) on `!a->m_pNodes || ...`. Every "!name!" parameter animation (its nodes go to the parent animation, :101) and every clip whose records matched no sub-object is an Animation with no nodes, so once one exists IsPlaying() is true for ever.
@@ -5526,6 +5615,7 @@ Notes (checked, no bug):
 - Where: anim/Anim.cpp:283-303, SetSpeed (0x10001330)
 - Origin: original (noted in the source comment)
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-84)
 - Kind: wrong behaviour / crash
 - Confidence: E (code) / H (whether controllers have names)
 - What: `if (!name)` (this controller's name) instead of `!animName`: an unnamed AnimationControl applies SetSpeed("x") to every running animation; a named one calls `FindByName(NULL)`, whose finder does `strcmp(entry->name, NULL)` (Kernel.h:1845) - a CTD as soon as an Animation has a name.
@@ -5538,6 +5628,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/WatchMan.cpp:63-76 SetSector/StartRotate (0x100123f0/0x10012400), :310-350 Action init block (0x10012a20), copy ctor :35-49 (0x10012310)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (unsettled); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-85)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (script order)
 - What: the init block (`if (!WATCH_REF)`, only reached while active with a non-empty sector) multiplies RotSpeed, Left/Right and IniAngle by 0.01745. SetSector and StartRotate store values already in radians, so calling them before that first active Action (e.g. a watch script that does SetSector + StartRotate on a watchman whose "Active" is false) converts them twice: sector ~1/57 wide, sweep ~57x slower. The copy constructor copies converted values and resets WATCH_REF (m_nA8 = 0), so a clone of a running watchman converts again.
@@ -5550,6 +5641,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/WatchMan.cpp:293 and :311 (`if (m_fTarget > 0.0f)`), Turn (0x10012880) / Action
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-86)
 - Kind: wrong behaviour
 - Confidence: H (depends on the range of "ContactBearing")
 - What: -1 is the "no target" sentinel but the test is `> 0`, so RotateToTarget with a bearing of 0 (dead ahead) or a negative bearing is treated as no target; m_fTarget then stays at that value and IsWatchActive() (`m_fTarget != -1`) stays true. The turn also never wraps (350 -> 10 goes the long way).
@@ -5562,6 +5654,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/GenControl.cpp:283-360 GenSpeedControl::Action (0x10009c00); copy ctor GenControl.h:59
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-87)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (occurrence)
 - What: the first Action replaces Max by Max - Min; the copy constructor copies that already-converted Max with m_bInit = false, so a clone of a running controller subtracts Min again. The seven saved parameters are indexed by the controller's POSITION in the render-controller list (`i++; s += 7` for every controller, first six only), and controllers that move themselves to the head of that list later (TextureChanger, MeshAnimation) shift the positions, so the saved values are written back to the wrong generators.
@@ -5574,6 +5667,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/FollowParent.cpp:37-42 copy ctor (0x10008fe0, MATCH) with :60-64 (`m_fDefault[i] *= 0.017453292f` in Action 0x10009100); UnitMark.cpp:88-98 copy ctor (0x10011a00, MATCH) with :64-66 (`m_fDepth *= 0.1f; m_fXDim *= 0.05f; m_fYDim *= 0.05f`); Particles/ParticleGenerator.cpp:242 copy ctor (0x100081f0) with :338-340 (InitialRot degrees replaced by its matrix)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-88)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (only clones of already-running instances; units are normally cloned from templates that never ran)
 - What: the first Action converts a property in place and the copy constructor copies the converted value while resetting the "initialised" flag, so the clone converts again: FollowParent's default rotation is multiplied by 0.01745 twice (no default rotation), UnitMark's depth / size shrink by 10x / 20x, ParticleGenerator treats the rotation matrix's first row as degrees (InitialRot lost, m_bRotate false).
@@ -5586,6 +5680,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/UnitMark.cpp:106-107, CUnitMark::BeforeRender (0x10011a90, MATCH)
 - Origin: original (documented as "highest sea height seen")
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-89)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `h = __max(m_fWaterY, waves->GetHeight(x, z)); m_fWaterY = h;` - the mark sits at the highest crest ever seen under the unit, also after the sea calms or the unit moves on.
@@ -5598,6 +5693,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/FadeObject.cpp:35-48 Action (0x10007470) and :55-68 BeforeRender (0x100074f0), MATCH
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-90)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (data)
 - What: with Time <= 0 the fade never ends (`m_fLeft > 0` and `m_fLeft < 0` are both false at 0) and BeforeRender sets the transparency factor to 0/0 = NaN every frame; the object is never deleted. BeforeRender clears bit 0 of +0xB1, renders, then sets it unconditionally (`|= 1`), so when the controller removes itself (DeleteMe = false) the object keeps bit 0 set whatever it was before - and that bit makes the camera skip the object's children (OTLENG_dx.CPP:1485).
@@ -5610,6 +5706,7 @@ Notes (checked, no bug):
 - Where: EffectManagers/InteriorEffectsManager.cpp:169-190, PlayEffect (0x10001b70); TextureChanger.cpp CTextureChanger::Action (0x10004b60)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (unsettled); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-91)
 - Kind: wrong behaviour
 - Confidence: E (code) / H (data)
 - What: `if (c->IsKindOf(0x17) || (changer = c->IsKindOf(TEXTURECHANGER)))` reassigns `changer` for every non-0x17 controller, so a texture changer followed by, e.g., a sound controller leaves changer false. In addition CTextureChanger moves itself to the render-controller list on its first Action, and PlayEffect only scans `obj->controllers` for it: after one frame it is never found, never reset/stopped and the reparent never happens.
@@ -5622,6 +5719,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/ShellCounter.cpp:21-27 (~ShellCounter, inlined in 0x10010540) and :42-71 Action (0x10010320)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-92)
 - Kind: corruption (statistics) / wrong behaviour
 - Confidence: E (path) / H (which shells take it)
 - What: m_nUnitId is stored for every shell (:51) before the class test; the counter at stats+0x1FEA7C is incremented only for class 0x2F9CF7DC launchers (:52-55), but the destructor decrements it for every shell whose unit is the player. A player shell from another launcher class (and the path where `gun` is not found, which keeps m_pUnit set) drives the counter below its true value / negative.
@@ -5634,6 +5732,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/SelfColor.h:26 (~SelfColor `s_pVariables = 0`), SelfColor.cpp:35-36 BeforeRender, :46 Action
 - Origin: original
 - Category: B (lamps would keep updating), A for the bound
+- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-93)
 - Kind: wrong behaviour / out-of-bounds read
 - Confidence: E (code) / H (when SetVariables is called)
 - What: destroying any SelfColor sets the shared s_pVariables to NULL, so SelfColors initialised afterwards stay unbound until the game calls SetVariables again; `m_pColors[*m_pVariable]` and `s_pVariables[m_nVariable]` have no range check (noted in the source).
@@ -5646,6 +5745,7 @@ Notes (checked, no bug):
 - Where: BezierWaypoint/BezierWaypoint.cpp:145-178, SetLink (BEZIERWAYPOINT 0x10001f70) / ClearLink (0x10002060); m_pNext resolved once in UpdateBezier :98-108 (0x10001d90)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-94)
 - Kind: wrong behaviour / dangling pointer
 - Confidence: E (code) / H (who calls them: editor/camera-path code)
 - What: neither function resets m_pNext, and UpdateBezier only resolves the link `if (!m_pNext)`: after ClearLink the curve and GetNext() still go to the old waypoint; after SetLink to another waypoint they keep the first one. m_pNext is a raw pointer kept for the controller's life: a deleted next waypoint is used again (UAF).
@@ -5658,6 +5758,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/SearchLightEffect.cpp Action (texture "LightAtenuation" built once from m_fA, m_fB, m_fRange)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-95)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the shared spot material and its "LightAtenuation" texture are created by the first instance from ITS A/B/Range; later searchlights with other values reuse that ramp (Tex.GetTexture finds it) while their su coordinate uses their own range.
@@ -5852,6 +5953,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:2851-2868 (RemoveItem, SH3 0x004d2790), 2888-2913 (Grow, SH3 0x004d2900), 2784-2806 (AddItem, SH3 0x004d2500)
 - Origin: original
 - Category: B (lists with 0-1 slots would then show items they drop today)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-11)
 - Kind: leak, wrong behaviour
 - Confidence: E
 - What: RemoveItem shifts the pointers without `EngFree(m_items[idx])` for type 2. `Grow(m_maxItems/2)` is 0 for maxItems <= 1. Grow then allocates, sees `n <= 0`, returns, and leaks the block, and AddItem returns -1 with the item silently dropped. `AddItem(GetString(badId))` passes NULL to strlen/strncpy (type 1/2).
@@ -5912,6 +6014,7 @@ Notes (checked, no bug):
 - Where: menubase/menucontrols.cpp:2226-2230, MenuSlider::Action (SH3 0x004d10f0)
 - Origin: original (copy-paste)
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-16)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `if (m_pressed[VK_DOWN]) { ... g_MenuInput.ClearPressed(VK_UP); ...}`. VK_DOWN stays pressed, and MenuControl::Action (called at the end) navigates to `m_nav[1]`.
@@ -5924,6 +6027,7 @@ Notes (checked, no bug):
 - Where: Menu/PeriscopeView.cpp:834-836, CPeriscopeView::CanZoomOut (SH3 0x004b1970)
 - Origin: original
 - Category: B
+- Behaviour review: kept as is (not a bug); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-17)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `b = (bearing_now - m_84) * deg2rad; if (b > 3.1415925f) b -= 2pi;` has no `if (b < -pi) b += 2pi`. A bearing that passes 360 -> 0 during the stopwatch run (for example from 355 to 3) gives b of about -352 degrees, and the triangle `e = r*sin(c)/sin(c-b)` then produces a wrong target speed.
@@ -6008,6 +6112,7 @@ Notes (checked, no bug):
 - Where: Menu/MapGrid.cpp:1776-1795 (GetName, SH3 0x0049f980) -> 1194-1210 (AppendSub_49ca80, STUB SH3 0x0049ca80; the original's unrolled code uses the same index)
 - Origin: original
 - Category: B (the grid name shown changes)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-24)
 - Kind: wrong behaviour (out-of-bounds read)
 - Confidence: E
 - What: for `n` in 72..74 that fails the AppendSubSquare tests (`n < 81 && lon > 0` is false for lon <= 0), the code calls AppendSub_49ca80(n), which indexes `g_gridBandsA[square - 0x4b]` with square - 75 in -3..-1. The table has 24 rows starting at index 0, so the read lands in the preceding .rdata, and its contents are treated as band tops and ids.
@@ -6056,6 +6161,7 @@ Notes (checked, no bug):
 - Where: Menu/RadioReports.cpp:276-287, GetPatrolPortName (SH3 0x00490b10)
 - Origin: original
 - Category: B
+- Behaviour review: kept as is (not a bug); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-28)
 - Kind: wrong behaviour (out-of-bounds read)
 - Confidence: H (m_curPatrol is 0-based (shown +1), so patrol 0 gives index -1; the m_base == -1 state not confirmed)
 - What: the first arm uses `[patrol - 1]`, the second arm `[patrol]`, for the same patrol. On the first patrol the first arm reads the previous record and copies its port name with strcpy into a 0x200 stack buffer.
@@ -6105,6 +6211,7 @@ Notes (checked, no bug):
 - Where: menubase/menubase.cpp:467-489, MenuItem::HitTest (SH3 0x004cb8f0)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-32)
 - Kind: wrong behaviour, crash
 - Confidence: E
 - What: `g_MenuFocus_p3->GetAbsPos(&px, &py)` combined with `this`'s m_w and m_h. With no focus it is a NULL dereference. For callers that hit-test an item other than the focus, the result is wrong: SH3/Pages/PageAudioSettings.cpp:153 tests the volume knobs. Dials and the periscope page only call it on the focused item, where it works.
@@ -6129,6 +6236,7 @@ Notes (checked, no bug):
 - Where: Menu/PeriscopeView.cpp:600, CPeriscopeView::UpdateDisplay (SH3 0x004b1000): `sprintf(m_texts[0], "%s", name)`, m_texts[7][0x20]
 - Origin: original
 - Category: B (the displayed name changes)
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-34)
 - Kind: corruption (in-object), wrong behaviour
 - Confidence: E (for names of 32 characters or more)
 - What: a long display name runs into m_texts[1..]. Those slots are rewritten later in the same call, so the name shows as its first 32 characters followed by the range text. Names over 224 characters overflow into m_digits, m_1c4 and the item pointers.
@@ -6189,6 +6297,7 @@ Notes (checked, no bug):
 - Where: Menu/MapTools.cpp:142-182, CSubTypeList::Fill (SH3 0x004a9d50)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (worse than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-39)
 - Kind: wrong behaviour
 - Confidence: E (strings), H (exact unit class names)
 - What: `strncmp(unit->m_pszClass, "SSType<name>", strlen(unit->m_pszClass))` compares only as many characters as the unit's class name has, so "SSTypeVIIC" also matches "SSTypeVIIC/41" and "/42", and the last match wins. The name is cut with `names[j][4] = 0` after the first year, which leaves "IIA " (with a trailing space) for the 3-letter types, so later entries read "IIA  (1940)".
@@ -6261,6 +6370,7 @@ Notes (checked, no bug):
 - Where: sh3commands/InOutCmd/AI_SM_Actions.cpp:175-184, OrdersQueue::Execute (SH3 0x00516be0)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-45)
 - Kind: wrong behaviour
 - Confidence: H (which crew-flagged commands carry p2/p3 in practice)
 - What: `if (!IsCrewOrderAccepted(cmd, member)) { SH3Commands::PostCommand(cmd, p1, 0, 0); return; }`. Orders that use p2 (for example Set_depth's emergency flag) or p3 lose them on this path.
@@ -6285,6 +6395,7 @@ Notes (checked, no bug):
 - Where: Menu/Gui/Dials.cpp:311 onward, CGuiDials::Action (SH3 0x004a1c40): `m_values[48 + i]` and `DIALS_EXTRA[i]` for `i < GetTubeCount()`; `int sel = -1; ... if (sel != -1 && IsTubeSelected(i)) sel = i;` (never true) then `IsWireGuided(sel)`
 - Origin: original (the source comment already says the sel test never fires)
 - Category: B (the wire-guided lamp would start to work)
+- Behaviour review: kept as is (not a bug); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ui-47)
 - Kind: wrong behaviour, corruption (in-object for more than 6 tubes)
 - Confidence: E
 - What: boats with more than 6 tubes overwrite m_values[54..] and m_extra[6..] (most of which are rewritten afterwards); more than 12 tubes write past m_extra. The extra slot 6 (wire-guided tube with automatic speed) always tests tube -1.
@@ -6471,6 +6582,7 @@ Notes (checked, no bug):
 - Where: Kernel/MultiSample.cpp:381-411, MS_QueryBegin / MS_QueryResult
 - Origin: ours (modernization)
 - Category: B (visual: sun glare and occlusion-driven effects)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-13)
 - Kind: wrong behaviour
 - Confidence: H
 - What: queries are keyed by object address in 32 slots that are reused in turn. With more than 32 live sOcclusionQuery objects, a query's slot is overwritten. Its result then comes back unscaled (counted in samples) or keeps a stale "on target" flag. A deleted query's address reused by a new query keeps the old flag until its next Begin. That is harmless only because Begin rewrites the flag.
@@ -6546,6 +6658,7 @@ Notes (checked, no bug):
 - Where: Utils/VarSet.cpp:53-60, CVarSet::Test (UTILS 0x10007350); used by StateMachineCtl/VarActions.cpp:52, 95 (IsGlobalVarBetween / IsLocalVarBetween)
 - Origin: original (the source comment notes it; it is not in the bug lists)
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A) for vanilla: no stock state machine uses these a); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-30)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the test is `lo <= v && v >= hi`. A "between lo and hi" condition is true only when `v >= max(lo, hi)`.
@@ -6741,6 +6854,7 @@ Notes (checked, no bug):
 - Origin: ours / community patch (GWX cave semantics)
 - Patch block: [Stiebler]: a new Fix key (e.g. FixSpeechVoicePrefix), default 1 = match the phrase after the voice folder; 0 = the cave's one-digit test. The past-the-end read is fixed in both settings
 - Category: B
+- Behaviour review: visible, gets a switch (milder than the entry (stock voices are 1 to 9, where it works)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-61)
 - Kind: wrong behaviour
 - Confidence: H
 - What: the code tests `file[2] == 'W'` and `strcmp(file + 8, ...)` on names like "4\WaO_K_Ship_spotted". With voice variant 10-100 (LipsSync allows up to 100) the prefix is longer, so the substitution never fires. `file + 8` also reads past the end of short names such as "4\Wx".
@@ -6764,6 +6878,7 @@ Notes (checked, no bug):
 - Where: Modernization/Modernization.cpp:781-815, Mod_SceneSetParameters (`g.vcam`, `g.vlog`, `g.vapp`)
 - Origin: ours
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): only one camera ever goes through the hook); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-65)
 - Kind: wrong behaviour
 - Confidence: H (unsettled: depends on whether two cameras alternate through the hook with values read back from the camera)
 - What: the "start again from the logical view" undo works only when the same camera is passed again. When two cameras alternate (scene camera plus a periscope or TAI view) and a caller passes values read back from a camera, the second camera's values are remapped again every frame (Hor+ and Fit): the FOV or viewport drifts. Mod_SceneEnd also restores `sx` only for `g.vcam`.
@@ -6775,6 +6890,7 @@ Notes (checked, no bug):
 - Where: Modernization/Modernization.cpp:829-877, Mod_ViewEnterLayout / LeaveLayout
 - Origin: ours
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): every bracket in the game is matched and none i); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-66)
 - Kind: wrong behaviour
 - Confidence: H (unsettled: needs a bracket without Mod_UiResume, or two in a row)
 - What: a second ViewEnterLayout before LeaveLayout saves the already-virtual fields into `esaved`. The later restore then writes the layout-pixel view back, and the camera keeps layout-pixel viewport fields: markers and reticles are offset until the next SetParameters. A resume for a different camera leaves `g.ecam` set.
@@ -6788,6 +6904,7 @@ Notes (checked, no bug):
 - Where: PageLayout.cpp:1192-1194 and 1198, `CPageLayout::OpenCrewMenu` (SH3 0x0047db50); PageLayout.cpp:279-289 `OnCrewEvent` (SH3 0x0047b410); receiver sh3commands/InOutCmd/SubCmd.cpp:1175-1176 / 208-211 `SubCmd::ManGun`
 - Origin: original (checked in sh3.exe: `call 0x47b410` at 0x47dc65 comes before the `mov [esi+0x5c8], ebx` store at 0x47dc97; OnCrewEvent pushes `[ecx+0x5c8]` at 0x47b432)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ga-01)
 - Kind: wrong behaviour
 - Confidence: E
 - What: when an "always" answer is stored for the unit category, OpenCrewMenu calls `OnCrewEvent(m_nAutoTargeting[cat])` and returns before `m_5c8 = (int)unit`. Answer 2 is `SendCommand(0x20111, m_5c8, 0, 0)` (CMD_WA_Engage_target), and m_5c8 is 0 at that point: CloseCrewMenu sets it to 0 and the constructor clears it. `ManGun(NULL)` returns at once.
@@ -6800,6 +6917,7 @@ Notes (checked, no bug):
 - Where: PageTorpedo.cpp, `CPageTorpedo::Message` drop case 0xaaaa001d (SH3 0x0040e610, STUB): lines 1250-1258, 1278-1286, 1310-1318, 1324-1332, 1338-1346, 1497-1504, 1595-1602, 1686-1693. Consumer: `InitRoom` 0x40c4b0 (PageTorpedo.cpp:496-566) copies m_28 into the room and the career.
 - Origin: original. The TU map (TU_MAP_409430-41fe00.md:86-90, 283-290) lists these as "kept original slips" checked against sh3.exe. The function is still STUB (92%), so confirm each line against 0x40e610 before fixing.
 - Category: B
+- Behaviour review: visible, gets a switch (worse than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ga-02)
 - Kind: corruption (career loadout) / wrong behaviour
 - Confidence: E (code); how often it is seen depends on which slot pairs the player swaps
 - What: m_28 holds the loadout: [0..3] aft external, [4..11] fore external, [12..28] fore room, [29..34] fore tubes, [35..38] aft (UpdateRoom comment, :143-144). The listed branches swap the two frames correctly on screen, but they record the result in the wrong entries:
@@ -6816,6 +6934,7 @@ Notes (checked, no bug):
 - Where: PageTorpedo.cpp:1562-1566, `CPageTorpedo::Message` drop case 2, `!m_700` branch (SH3 0x0040e610)
 - Origin: original (checked in sh3.exe 0x40eb38-0x40eb9c: `HitReserveAt(x, y, 0, [esi+0x1dc] = m_d4)`, then `push ebx (h); push m_e4 + h; call [eax+0x78]`)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ga-03)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `h = HitReserveAt(x, y, 0, m_d4)` finds the empty aft tube under the cursor, then `m_848->LoadTube(m_e4 + h, h)`. LoadTube's second argument is the storage slot (SubTorpedoSys.cpp:603-626 vf30: `a[k]` of the side's bank). The dragged reserve is `m_6f8 - 2` (m_350[2..3] = aft room, the room's group 1 slots 0..1, see Action :974). The tube search is also bounded by the aft reserve count m_d4 instead of the aft tube count m_e0.
@@ -6828,6 +6947,7 @@ Notes (checked, no bug):
 - Where: PageTorpedo.cpp:1001-1008, `CPageTorpedo::Action` (SH3 0x0040de40)
 - Origin: original (sh3.exe 0x40e2ce/0x40e2d4: `mov eax,[esi+0x1d0]` (m_c4[1]), `mov ecx,0x11`)
 - Category: B (UI)
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ga-04)
 - Kind: wrong behaviour
 - Confidence: E
 - What: `for (i = 0x11; i < m_c4[1]; i++) m_2f4[i]->m_current = ...` is meant for the fore tubes m_2f4[17..17+m_e4). But m_c4[1] = ForeResIntern + ForeResExtra + ForeTubes, which is 10 for a VII/IX (stock Basic.cfg) and 23 only for Type XXI (17+0+6). So the loop does not run on any boat except the XXI. The aft loop reads `m_28[m_c4[1] + i + 12]` for aft tube i, which is m_28[35 + i] only when m_c4[1] = 23. On other boats it takes the type from a fore-room slot.
@@ -7140,6 +7260,7 @@ Notes (checked, no bug):
 - Where: SH3/Pages/PageNetSession.cpp:404-409, CPageNetSession::UpdateInfo (SH3 0x004827c0); SH3/Game.cpp:2232-2240 CNetSettings::Serialize
 - Origin: original
 - Category: B (display only, but players see the change)
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gb-12)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `lan = net->m_3c ? GetString(s_gameTypeStr[net->m_3c]) : net->m_45`. Serialize sends m_40[0..4] and m_45 but not m_3c, so on a client m_3c is whatever that client last chose as a host in this run (0 by default). A client therefore shows the (empty, the mission page clears m_45) file name for a host's generated mission, or "generated mission" for a host's list mission if it hosted a generated one before.
@@ -7226,6 +7347,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:2479-2511, SEnvMgr::Animate (ENVSIM 0x1000d8c0); RandomWeather :1648-1700 (0x100099e0); m_bMaster :2439 (Init 0x1000cdf0)
 - Origin: original (checked in the binary: 0x1000d91e-0x1000d990 stores 1e38 into +0x4e0/+0x4e8, then computes the distance against the same 1e38 constant)
 - Category: B
+- Behaviour review: kept as is (probably intended (probably intended)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-01)
 - Kind: wrong behaviour
 - Confidence: E (code path), H (whether the seasonal SP weather was meant)
 - What: `m_bMaster = IsServer() || !GetMultiplayerMaster()->GetMode()`. GetMode() is 0 outside a multiplayer game (SH3/MPMaster.h:32, "1 while a multiplayer game runs"), so m_bMaster is true in single player. The master block sets `m_dShipsX = m_dShipsZ = 1e+38` and only then computes `dist = sqrt((x - m_dShipsX)^2 + ...)`, so `dist > 1000` is always true (n ships also forces dist = 1001). The "only when the ships moved 10 km" test never holds: RandomWeather runs every frame. Each call writes `ENV_MISSION(m_nWindVar/m_nCloudsVar/m_nPrecipitationVar/m_nFogVar) = 2`, the season-based m_nClouds, m_nPrecipitation and m_nWeatherHours (5..96 h), m_fMinWindSpeed (0.45 / 7.5), m_fMaxWindSpeed (15) and m_f3d8 (the storm factor that enables lightning). (RandomSeed(Random32()) right before it is a no-op: Kernel's Random32 returns the new seed.)
@@ -7238,6 +7360,7 @@ Notes (checked, no bug):
 - Where: EnvSim/GlobalWind.cpp:39-49, GlobalWind::Action (ENVSIM 0x10004c50); GlobalWind.h:9 (WINDRECEIVER_CLASSID 0xB056FA34)
 - Origin: original (binary: `call [edx+4]; cmp eax, 0xb056fa34`)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-02)
 - Kind: wrong behaviour
 - Confidence: E (code), H (no other path sets the generators' GlobalWind)
 - What: `if (ctl->GetClassID() == WINDRECEIVER_CLASSID)`. 0xB056FA34 is ParticleGeneratorBase's ID. The concrete controllers return their own IDs: FastParticleGenerator 0x39EEEBA5 and ParticleGenerator 0x2D4176A5 (Particles.act vftables 0x1000b990 and 0x1000c390 point at GetClassID 0x10002000 / 0x10006880). Other modules test this ID with IsKindOf (SH3Sim/Shell.cpp:162, DepthCharge.cpp:186, SH3Collisions/DamageMessages.cpp:27).
@@ -7262,6 +7385,7 @@ Notes (checked, no bug):
 - Where: EnvSim/GeneratorControl.cpp:183-185 (Init: `m_fMax -= m_fMin`) and :243 (`t = (m_f84 - m_fMin) / (m_fMax - m_fMin)`), FastGenSpeedControl::Action (ENVSIM 0x10004670); copy ctor :160-173 (0x100045f0)
 - Origin: original (binary 0x10004695 `fld [esi+48]; fsub [esi+44]; fst [esi+48]`, then 0x100048b5-0x100048c1 `(f84 - [44]) / ([48] - [44])`)
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-04)
 - Kind: wrong behaviour
 - Confidence: E (code), H (how many ship .dat files use Min > 0)
 - What: after Init, m_fMax holds Max - Min, and the interpolation divides by (Max - Min) - Min = Max - 2*Min. With Min > 0, t reaches 1 at speed Max - Min instead of Max. With Max < 2*Min the denominator is negative, t is clamped to 0, and the generators stay at MinParameters at every speed. Init returns without setting m_bInit while `m_fMax <= 0`, so for Max <= Min the subtraction repeats every frame (m_fMax drifts to -inf; the control never starts). The copy constructor copies the already-reduced m_fMax, so a clone of a running control subtracts Min once more.
@@ -7274,6 +7398,7 @@ Notes (checked, no bug):
 - Where: EnvSim/GeneratorControl.cpp:229-269, FastGenSpeedControl::Action (ENVSIM 0x10004670)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-05)
 - Kind: wrong behaviour
 - Confidence: E (code), H (objects with mixed stopped/running generators)
 - What: m_pSaved[i] was filled counting every FastParticleGenerator of the object (:195-222). The per-frame loop does `continue` for a stopped generator without `i++`, so each following generator gets the previous one's saved velocity/size/life/density/wind. The "second generator" LocalWind2 hack (`i != 1`) moves with it.
@@ -7286,6 +7411,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:984-995 SunEquatorial (ENVSIM 0x10007660, `*sinDec = sin(eps) * sin(L)`), :1077-1090 SunHorizontal (0x10007c10) passes it as `dec` to HorizontalCoords :1021-1036 (0x100078b0: tan(dec), sin(dec), cos(dec))
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-06)
 - Kind: wrong behaviour
 - Confidence: E
 - What: SunEquatorial returns sin(delta) (Meeus 25.7) but nothing applies asin before HorizontalCoords. The error is delta - sin(delta): 0 at the equinoxes, 0.0113 rad (0.65 degrees) at the solstices, always towards the equator.
@@ -7370,6 +7496,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/ShiftTexture.h:21-22 (inlined into Clone 0x10010e50); used ShiftTexture.cpp:53 and :65
 - Origin: original (also noted in ShiftTexture.cpp:17)
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-13)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the copy copies USpeed/VSpeed/m_f4C and zeroes the offsets, but sets `m_nTexUnit = 0` instead of copying it.
@@ -7394,6 +7521,7 @@ Notes (checked, no bug):
 - Where: EnvSim/SEnvMgr.cpp:976-978, EnvDate::JulianDay (ENVSIM 0x10007530): `_clearfp(); _controlfp(0, 0x300); _controlfp(0, 0x30000);`
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gc-15)
 - Kind: wrong behaviour (global side effect)
 - Confidence: H
 - What: this sets round-to-nearest and 64-bit x87 precision for the calling (main) thread. Direct3D normally runs the game at 24-bit precision (no FPU_PRESERVE). After the first sun/moon update, all x87 float code in every DLL runs at 64-bit precision until D3D resets the control word. P4's harnesses test "24-bit and 53-bit" cases, which suggests the game really runs in both modes.
@@ -7492,6 +7620,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/ShocksCollision.cpp:297-326, CMechShocksPendulum::Action (0x1000a280); camera/CameraBehavior/ElasticPendulum.cpp:203-211, CMechPendulum::Init (0x10004fe0); :77-85 CElasticPendulum::Init (0x10004a60)
 - Origin: original
 - Category: B (the fix changes how the interior camera sways in that case)
+- Behaviour review: visible, gets a switch (unsettled (the code path is confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gd-08)
 - Kind: wrong behaviour
 - Confidence: E (code path); H (whether the mech controller's m_bActive is false on the first frame)
 - What: CMechPendulum::Init returns early when the mechanical controller is found but `!m_bActive` (line 204), before it calls CElasticPendulum::Init (which sets m_bInit and converts Dumper -> 2*sqrt(k)*Dumper, Elasticity *= 9.81, MaxAngle deg -> rad). CMechShocksPendulum::Action does not look at that: it goes on, sets `m_bInit = true` itself (line 325), and CMechPendulum::Action / CElasticPendulum::Action then never call Init. The pendulum runs with the raw property values (defaults: k 10 instead of 98.1, damping 0.8 instead of about 5.06, a 180-"radian" limit, i.e. no limit), and m_vPos was never set (first-frame kick, clamped to length 1). Plain CMechPendulum is not affected (CElasticPendulum::Action calls the base Init).
@@ -7540,6 +7669,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/AxisRotation.cpp:272-290, CAxisRotation::Reset (0x10002050); camera/CameraManager.cpp:244-256 (ActivateCamera sends 0xCE48E005 -> Reset)
 - Origin: original
 - Category: B (the camera's start position changes)
+- Behaviour review: visible, gets a switch (unsettled); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gd-12)
 - Kind: wrong behaviour
 - Confidence: H (needs Reset to arrive while m_bInit is false; whether the controller is running at the ActivateCamera Action(0) is not settled)
 - What: with Radius != 0, Reset sets `obj->local.t = -Radius*fwd + m_Tr.t`. Before the first Action m_Tr is the identity (constructor) and m_fRadius is still in editor units (x10). The object is moved near its parent's origin by 10x the radius; the first Action then saves that wrong position as m_Tr and offsets it again.
@@ -7552,6 +7682,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/CameraParams.cpp:111-134 CCameraParams::Action (0x10003050), 159-164 Message 0xCE48E023/24 (0x10003130)
 - Origin: original
 - Category: B (a clamp changes how far the zoom goes)
+- Behaviour review: visible, gets a switch (milder than the entry: in the shipped game the steps always come in pairs, so the field of); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gd-13)
 - Kind: wrong behaviour (degenerate projection)
 - Confidence: H (who sends E023/E024 to a CameraParams camera was not traced; UnitPicker uses the same IDs as game queries)
 - What: each step adds +-0.15 to the pending zoom, applied to the camera's tan(fov/2) (`cam->_unk_0xe4 + step`) with no clamp. From the default 39 deg (tan 0.354), three zoom-in steps give a negative value; on the way, 0 gives a zero-width projection (division by zero in the projection matrix). Zooming out has no upper limit either.
@@ -7636,6 +7767,7 @@ Notes (checked, no bug):
 - Where: Menu/MapGrid.cpp:343-770, the AppendSub_* bodies (SH3 0x004979d0-0x0049af50) called from AppendSub_49ca80 (0x0049ca80) / AppendSub_49cd30 (0x0049cd30); index `-(int)(y / -step)` = (int)(d / step), d = band top - y
 - Origin: original
 - Category: B (correct numbers would change what the map shows for those strips)
+- Behaviour review: visible, gets a switch (confirmed (effect milder: the long strips lie mostly over land)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gd-20)
 - Kind: wrong behaviour; out-of-bounds read (stack/.rdata)
 - Confidence: E (computed from the band tables and table sizes with a script over the source); H for what the over-read returns
 - What: the tables carry their own count in element 0 ("first entry = count"), but the code never checks it. For each band row I compared the largest reachable index with the table size. Single-index overruns on thin edge strips (0.05-0.4 units) are common, e.g. AD (0x4979d0) for lon in (24.2, 24.25], (37.2, 37.3]; CJ (0x49aa00) tA..tJ for (-17.5, -17.3]. The wide ones:
@@ -7664,6 +7796,7 @@ Notes (checked, no bug):
 - Where: Multiplayer/GameService/Source/GSLobbyMsgs.cpp:55-58 GetSessionNew (MULTIPLAYER 0x10043cb0: `GetText(0, name, 0x21); info->SetName(name)` -> CGSItemBase::m_Name[0x10], GSItem.cpp:30-33); GameLobbyRemote.cpp:177 OnSessionNew (0x10039440) copies that name; 219-227, 241-244, 264-267, 284-287, 305-308, 327-330 (OnSessionRemoved/PlayerNew/PlayerRemoved/MasterChanged/SessionLocked/SessionInfo) Find by the 32-character name
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): unreachable); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gd-22)
 - Kind: wrong behaviour
 - Confidence: E (code); not reachable in practice (ubi.com only; our GameServiceSDK stub)
 - What: a session name of 16 to 32 characters is stored truncated (CopyName with 0x10). Every later message about that session carries the full name, so `m_List.Find(name, peer)` never matches. Such sessions are refreshed by a repeated LOBBYSESSIONNEW (that lookup uses the truncated name), but they are never removed, and player, master, lock and info updates are never applied to them.
@@ -7786,6 +7919,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdShipCtl.cpp:168-190, SdShipCtl::Action (SH3SOUND 0x10005c90); SonarCtl.cpp:142 and 204 (m_pBest), SonarTarget m_pSound (SonarCtl.h:16); SdAmbient.cpp:380-382 (SdAmbientVol m_ppSources)
 - Origin: original
 - Category: B (what the player hears on the hydrophone)
+- Behaviour review: visible, gets a switch (confirmed (the crash/use-after-free part is not reachable with stock data)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-07)
 - Kind: wrong behaviour / crash (use after free, H)
 - Confidence: E (wrong test); H (the dangling holders)
 - What: `if (m_pHydroProp) { if (FLD(sVirtual *, m_pHydro, 0x88)) { ... delete m_pHydroProp's sound } delete m_pHydroProp; }` tests `m_pHydro`, which was just replaced by a fresh "Sink_hyd" SonarTarget whose sound pointer (+0x88) is still 0. So the "hyd_propeller" SoundSource is never deleted while its SonarTarget is. If it was being heard (a looping sound started by SonarTarget::Action), nothing stops it again. If the new SonarTarget could not be created, the test reads NULL+0x88, which is a crash. The block also `delete`s the old "hyd" SoundSource. Any other raw holder of that sound (an AmbientVolume entry listing "hyd", which keeps it in m_ppSources and sends Message(2) to it on every environment change), and SonarCtl::m_pBest (the deleted SonarTarget, kept until SonarCtl's next Action), then dangle.
@@ -7798,6 +7932,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdDetect.cpp:107-148, SdDetect::Action (SH3SOUND 0x100031c0)
 - Origin: original
 - Category: B (the audible "pinged" warning)
+- Behaviour review: visible, gets a switch (confirmed (H: the meaning of two of the ranked values is not fully established)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-08)
 - Kind: wrong behaviour
 - Confidence: H (the meaning of target +0x70 / flag 8 is not established)
 - What: when a ship stops tracking the player, only `m_fTimer = 1000` (and `m_nCount = -1` while its sonar is still the current sensor) is reset. `m_bActive`, `m_fSpeed` and `m_fDist` keep their last values. The ranking loop over `g_pDetectList` counts every other SdDetect by those fields and never checks that the other one is tracking now (for example `o->m_nCount >= 0` or `o->m_fTimer <= 100`). A current pinger is played only with `m_nCount <= 1`.
@@ -7810,6 +7945,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdAirplane.cpp:64-72 Message 0x177C9549 (SH3SOUND 0x10001240), 124-151 Action (0x100013e0)
 - Origin: original
 - Category: B
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A): the case cannot occur); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-09)
 - Kind: wrong behaviour
 - Confidence: E (path); H (whether such airplanes get the message)
 - What: the message starts the siren as a loop (`Message(1, 1, 1)`) for "10 seconds", but the countdown and the stop are inside `if (m_pDamage && m_nState < 3)`. Without a damage sub-object (id 0x393F8A7E) the siren loops for the life of the airplane.
@@ -7822,6 +7958,7 @@ Notes (checked, no bug):
 - Where: SH3Sound/SdSubCtl.cpp:150-163, SdSubCtl::Init (SH3SOUND 0x10006fe0); used at 247-256 (Action 0x10007460)
 - Origin: original (Init is FUNC-EQ)
 - Category: B
+- Behaviour review: kept as is (not a bug (unfinished feature with no data behind it)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-10)
 - Kind: wrong behaviour
 - Confidence: E
 - What: Action switches `m_pSound[9]` (rain) on while raining above water, but the name table of Init has only indices 0-8, and nothing else writes slot 9. The pointer is always NULL.
@@ -7894,6 +8031,7 @@ Notes (checked, no bug):
 - Where: Utils/Geometry.cpp:185-318 utl::GetDistance (triangle) (UTILS 0x10004290), 526-562 utl::IntersectSphereMesh (0x100051a0); used by SH3Collisions/RestrictMovement.cpp:121 RestrictMovement::Push (SH3COLLISIONS 0x10008c40)
 - Origin: original
 - Category: B
+- Behaviour review: visible, gets a switch (unsettled (code confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-16)
 - Kind: wrong behaviour
 - Confidence: H (needs zero-area triangles in the restriction mesh, which are common in game meshes)
 - What: a collinear or zero-area face has the plane (0,0,0,0) (ComputeFaceNormal normalises a zero cross product to 0). Its region tests give region 0, so the function returns `|dist| = 0`, `out = p` and `n = (0,0,0)`. IntersectSphereMesh keeps the smallest distance, so such a face beats every real penetrating face once the sphere overlaps its bounding box (FaceOutside). Push then moves the object by `n * k = 0` four times.
@@ -7906,6 +8044,7 @@ Notes (checked, no bug):
 - Where: Utils/Geometry.cpp:586-613, CBSphereFinder::Message (UTILS 0x10005340); utl::ComputeBoundingSphere (0x10005460); caller camera/CameraBehavior/Spherical.cpp:52
 - Origin: original
 - Category: B (camera)
+- Behaviour review: visible, gets a switch (milder than the entry (only the museum and object-view cameras use it, and their target al); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-17)
 - Kind: wrong behaviour
 - Confidence: E
 - What: when the new sphere contains the running one (`d + m_r < sph[3]`), `memcpy(c, sph, 16)` stores the geometry's centre as given in its own object's space, not `v` (already transformed into the root's space). The root itself is unaffected; a child with an offset or rotation is not. Unit roots without geometry are common, which makes the first child the usual case: there m_r = 0, so the copy happens as soon as the child's sphere contains the root origin.
@@ -7918,6 +8057,7 @@ Notes (checked, no bug):
 - Where: Utils/Geometry.cpp:100-114, CBBoxFinder::Message (UTILS 0x10003f70); caller SH3Collisions/ColisionableObject.cpp:845
 - Origin: original
 - Category: B (collision box)
+- Behaviour review: visible, gets a switch (milder than the entry (the box is used only to keep the free camera out of ships)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-18)
 - Kind: wrong behaviour
 - Confidence: E (the code); H (how many sub-objects are rotated)
 - What: only `bboxMin` and `bboxMax` are transformed into the root's space. For a sub-object rotated by an angle that is not a multiple of 90 degrees, those two points do not bound the rotated box.
@@ -8002,6 +8142,7 @@ Notes (checked, no bug):
 - Where: Kernel/tga.cpp:207-212, gliReadTGA (KERNEL 0x1001bf50)
 - Origin: original
 - Category: B (visual)
+- Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-25)
 - Kind: wrong behaviour
 - Confidence: E
 - What: the 1555 expansion writes `0xff000000 + ...` and ignores bit 15, so every pixel is opaque.

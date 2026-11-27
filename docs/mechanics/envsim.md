@@ -93,8 +93,11 @@ are:
   * the cloud type changes by random(-4..4) x var, within 0..2;
   * under rain clouds the rain level changes the same way and the wind target rises by 7.5 m/s;
   * the fog changes the same way, within the limits above.
-* **Random weather.** In multiplayer the master generates a seasonal weather from the date and the
-  ships' mean position (`RandomWeather`):
+* **Random weather.** The master (in single player always this machine; in multiplayer the host)
+  generates a seasonal weather from the date and the ships' mean position (`RandomWeather`). In
+  practice it runs every frame and replaces the mission's variation values, period, base clouds and
+  base precipitation (the "moved 10 km" test always passes; BUG_AUDIT GC-01, probably intended: the
+  stock career missions set every variation to 0 and rely on this for changing weather):
   * the season value is 0 at the solstices and 1 at the equinoxes;
   * the weather period is about 96 h in midwinter and 9.6 h in midsummer;
   * the minimum wind is 0.45 m/s, or 7.5 m/s beyond 60 degrees latitude; the maximum is 15 m/s;
