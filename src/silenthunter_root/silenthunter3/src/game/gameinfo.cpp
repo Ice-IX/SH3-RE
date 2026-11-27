@@ -23,6 +23,7 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #define CP_FIDO_KIND(kind)
 #define CP_FIDO_AFTER_CONTACTS()
 #endif
+#include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #line 18
 extern const float g_gi52dea4 = -1000.0f;   // FITTED (fableL19): the object's plain .rdata is one -1000.0f at 0x52dea4 that no code reads, in front of CMsgRecord's vftable 0x52dea8 (as ContactSettings.obj's 0x52a758 and four more objects': MisContacts.h's kContactUnknown, a named header constant whose uses fold); external linkage keeps it emitted
 // sh3.exe globals of other TUs used below
@@ -1470,7 +1471,7 @@ void CGameInfo::DeleteFiles(const char *dir, const char *name)
         return;
     long h = _findfirst("*", &fd);
     if (h == -1) {
-        _findclose(h);
+        _findclose(h); STAB_DO(chdir(cwd))     // GW-DeleteFiles: back to the old folder
         return;
     }
     do {
@@ -1479,7 +1480,7 @@ void CGameInfo::DeleteFiles(const char *dir, const char *name)
                 remove(fd.name);
             else {
                 sprintf(buf, "%s.", name);
-                if (strstr(fd.name, buf))
+                if (STAB_SEL(strstr(fd.name, buf) == fd.name || (strstr(fd.name, "crew_config_") == fd.name && strstr(fd.name + 12, buf) == fd.name + 12), strstr(fd.name, buf) != 0))   // GW-DeleteFiles: only "<name>.*" and "crew_config_<name>.*"
                     remove(fd.name);
             }
         }
@@ -4645,12 +4646,12 @@ void CGameInfo::GetSavedFilesPerPatrol(int patrol)
     }
     long h = _findfirst("*", &fd);
     if (h == -1) {
-        _findclose(h);
+        _findclose(h); STAB_DO(chdir(cwd); m_patrols[career][patrol].m_nEvents = 0)     // GW-GetSavedFilesPerPatrol: cwd back, no stale count
         return;
     }
-    do {
+    do { STAB_DO(if (n >= 100) break)    // GW-GetSavedFilesPerPatrol: m_saves holds 100
         if (!(fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0 && strstr(fd.name, ".cfg")) {
-            strcpy(m_patrols[career][patrol].m_saves[n], fd.name);
+            STAB_DO(if (strstr(fd.name, "crew_config_") != fd.name || strlen(fd.name) >= 12 + 4 + 0x20) continue) strcpy(m_patrols[career][patrol].m_saves[n], fd.name);   // GW-GetSavedFilesPerPatrol: only crew_config_<name>.cfg whose name fits the 32-byte slot
             strcpy(name, m_patrols[career][patrol].m_saves[n] + 12);
             name[strlen(name) - 4] = 0;
             strcpy(m_patrols[career][patrol].m_saves[n++], name);

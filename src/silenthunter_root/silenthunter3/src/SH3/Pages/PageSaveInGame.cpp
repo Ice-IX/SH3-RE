@@ -1,6 +1,6 @@
 #include "StdAfx.h"  // PageSaveInGame.cpp -- the "Page SaveInGame" menu page (0x46f190-0x4708bf): saving the
-// running game under a name (save directory of the career or SingleMissions, Replays).
-// TU and class names reconstructed.
+// running game under a name (save directory of the career or SingleMissions, Replays).  TU and class names reconstructed.
+#include "../../Stability/Stability.h"
 #include "PagesK_ext.h"
 #include "PageSaveInGame.h"
 #include "CareerUtils.h"
@@ -351,7 +351,7 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
             break;
         }
     }
-    CareerK()->SaveCrewFile(0, crew);
+    STAB_DO(if (i == m_list->m_numItems && i >= 100) { g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xbcf)); return; }) CareerK()->SaveCrewFile(0, crew);   // GW-SaveCareerGame: a patrol holds 100 saves (m_saves)
     if (i == m_list->m_numItems) {
         m_list->AddItem(m_name);
         strcpy(CareerK()->m_patrols[career][cur].m_saves[i], m_name);
