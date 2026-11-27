@@ -4,7 +4,7 @@
 // data/cfg/Localization.cfg [MultiMissions] <language number>.
 #include "PagesL_ext.h"
 #include "PageNetGameSettings.h"
-
+#include "../../Stability/Stability.h"
 typedef char size_check_CPageNetGameSettings[sizeof(CPageNetGameSettings) == 0x2a24 ? 1 : -1];
 
 // Fills the list with the subfolder names of m_dir (one per mission).
@@ -118,7 +118,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
                 sprintf(text, fmt, m_humanPlayers);
                 if (g_pExitPrompt_r3->Ask("", text, 0) == 1)
                     return 0;
-                itoa(m_humanPlayers, g_pGame->m_net.m_maxPlayers, 10);   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
+                itoa(STAB_SEL(m_humanPlayers > 0 ? m_humanPlayers : 1, m_humanPlayers), g_pGame->m_net.m_maxPlayers, 10);   // GA-13: not a 0-player session   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
             }
             sprintf(path, "%s%s/%s.mis", m_dir, ((CListBoxH*)m_list)->SelText(), ((CListBoxH*)m_list)->SelText());
             size = 0;
@@ -129,7 +129,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
                 break;
             }
             sprintf(mapPath, "%s/%s", GetDataPath(), "themap.map");
-            WriteBinaryFile(mapPath, data, size, false);
+            STAB_DO(if (!WriteBinaryFile(mapPath, data, size, false)) { EngFree(data); sprintf(text, g_MenuStrings.GetString(0xc14), mapPath); g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), text); break; }) STAB_ORIG(WriteBinaryFile(mapPath, data, size, false))   // GA-13: no game start without the map file
             EngFree(data);
             strncpy(g_pGame->m_net.m_45, ((CListBoxH*)m_list)->GetSelText(), 0x104);
             if (StartNetGame())

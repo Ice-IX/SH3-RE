@@ -75,7 +75,7 @@ sTexture *cEngAnswer::CreateTexture(char *name, unsigned int time, unsigned int 
 {
     char *p;
     strcpy(path, "tex/");
-    strcat(path, name);
+    STAB_RETV(strlen(name) + 5 > sizeof(path), 0) strcat(path, name);     // KRN-04: path[0x200]
     for (p = strchr(path, ' '); p; p = strchr(path, ' '))
         *p = '!';
     sTexture *t = Tex.GetTexture(path);
@@ -84,7 +84,7 @@ sTexture *cEngAnswer::CreateTexture(char *name, unsigned int time, unsigned int 
         if (!_stat(path, &st)) {
             int size;
             char *buf;
-            FILE *f = fopen(path, "rb");
+            FILE *f = fopen(path, "rb"); STAB_RETV(!f, 0)     // KRN-04: stat succeeded, the open did not (a locked file)
             fseek(f, 0, SEEK_END);
             size = ftell(f);
             buf = new(__FILE__, __LINE__) char[size];
@@ -302,7 +302,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
                     WriteMessage("File write error\n");
                     return 0;
                 }
-            }
+            } STAB_RETV(!f, 0)     // KRN-04: no fwrite to NULL without a WriteMessage callback
             fwrite(data, 1, dataSize, f);
             fclose(f);
             struct _stat st;

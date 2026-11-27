@@ -5,7 +5,7 @@
 #include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 #include <io.h>
-
+#include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // Sort order inside each kind (same tables as Platforms.cpp), indexed by EUnitType - first type.
@@ -633,7 +633,7 @@ void CCountry::LoadRoster(char *dir, TVector<void *> *list)
                 list->push_back((void *&)r);
             }
         }
-    } while (_findnext(h, &fd) == 0);
+    } while (_findnext(h, &fd) == 0); STAB_DO(_findclose(h))     // MIS-24: the find handle
 }
 
 // FUNCTION: SIMDATA 0x10013160

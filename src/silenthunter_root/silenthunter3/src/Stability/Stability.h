@@ -13,6 +13,7 @@
 //   STAB_RET(cond)            return;   when the fixes are on and cond holds (void functions)
 //   STAB_RETV(cond, v)        return v; likewise
 //   STAB_DO(stmt)             stmt runs only with the fixes on (stmt: no top-level comma)
+//   STAB_ORIG(stmt)           stmt runs only with the fixes off (the original statement, replaced by a STAB_DO)
 //   STAB_SEL(fixed, orig)     an expression: fixed with the fixes on, orig otherwise (and in the
 //                             reference build, where it is just (orig))
 //
@@ -42,6 +43,16 @@ static int StabOn(void)
 // value helpers for the fixed expressions
 static inline int StabClamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 static inline int StabWrap(int v, int n) { return n > 0 ? (v % n + n) % n : 0; }   // v into 0..n-1; 0 if n <= 0
+// a peer- or data-supplied relative file name that could leave its folder (absolute, a drive, "..")
+static inline bool StabUnsafeRelPath(const char *n)
+{
+    if (!n || !n[0] || n[0] == '/' || n[0] == '\\')
+        return true;
+    for (const char *p = n; *p; p++)
+        if (*p == ':' || (p[0] == '.' && p[1] == '.'))
+            return true;
+    return false;
+}
 static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy cut to n - 1 characters
 {
     unsigned int i = 0;
@@ -53,11 +64,13 @@ static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy
 #define STAB_RET(cond)          if (StabOn() && (cond)) return;
 #define STAB_RETV(cond, v)      if (StabOn() && (cond)) return v;
 #define STAB_DO(stmt)           if (StabOn()) { stmt; }
+#define STAB_ORIG(stmt)         if (!StabOn()) { stmt; }
 #define STAB_SEL(fixed, orig)   (StabOn() ? (fixed) : (orig))
 #else
 #define STAB_RET(cond)
 #define STAB_RETV(cond, v)
 #define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
 #define STAB_SEL(fixed, orig)   (orig)
 #endif
 

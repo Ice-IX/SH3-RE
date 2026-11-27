@@ -45,13 +45,27 @@ static int StabCloseAndReplace(FILE *f, const char *tmp, const char *final)
     return 0;
 }
 
+// SH3A-30: a 24-bit BMP row is padded to a multiple of 4 bytes
+static inline int StabBmpStride(int width) { return (width * 3 + 3) & ~3; }
+static void StabWriteBmpRows(FILE *f, const void *data, int width, int height)
+{
+    char pad[4] = { 0, 0, 0, 0 };     // (a local: no static data in the caller's object)
+    const char *row = (const char *)data;
+    int n = width * 3, extra = StabBmpStride(width) - n;
+    for (int y = 0; y < height; y++, row += n) {
+        fwrite(row, 1, n, f);
+        if (extra)
+            fwrite(pad, 1, extra, f);
+    }
+}
+
 // The in-mission save set of Multiplayer.act's CPageModeC::Load (MP-03 / MP-04 / MP-05): the four files are
 // written as <dir>/<name>.<ext>.tmp and replace the old set only when all four are complete, the big .sav
 // (the whole message log) last.  1 when every file was replaced.
-static const char *const kStabSaveExts[4] = { "rsf", "psc", "isf", "sav" };
 
 static int StabCommitSaveSet(const char *dir, const char *name)
 {
+    const char *const kStabSaveExts[4] = { "rsf", "psc", "isf", "sav" };   // (locals: no data in an unused TU)
     char tmp[0x800], fin[0x800];
     int ok = 1;
     for (int i = 0; i < 4; i++) {
@@ -68,6 +82,7 @@ static int StabCommitSaveSet(const char *dir, const char *name)
 // A failed save: the temporaries are removed, the old set stays as it was.
 static void StabDiscardSaveSet(const char *dir, const char *name)
 {
+    const char *const kStabSaveExts[4] = { "rsf", "psc", "isf", "sav" };
     char tmp[0x800];
     for (int i = 0; i < 4; i++) {
         if (strlen(dir) + strlen(name) + 16 > sizeof(tmp))

@@ -74,4 +74,5 @@ struct sTri16
 // sMaterial: the colour of the chunk before the alpha was forced (+0x40)
 #define MAT_SRCCOLOR(m)     (*(unsigned int *)((char *)(m) + 0x40))
 
+#include "../Stability/Stability.h"   // stage-2 fixes of Load.cpp (here: Load.cpp has no free line and passes __LINE__)
 #endif // KERNEL_KERNELIMPL_LOAD_H

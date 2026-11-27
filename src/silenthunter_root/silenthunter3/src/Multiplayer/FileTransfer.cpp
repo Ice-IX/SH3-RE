@@ -24,7 +24,7 @@
 #include "../FileManager/FileManager.h"
 #include "MultiplayerShared.h"
 #include "MPStream.h"
-
+#include "../Stability/Stability.h"
 // --- views of the client TU (FITTED: names; slot order of the client's player interface) ---
 struct SPlayerId;
 
@@ -471,7 +471,7 @@ bool CFileMessage::OnReceive(IMessenger *messenger)
     SIDNet owner = m_Owner;
     IBaseObject *o = GetDefaultIDManager()->FindObject(owner);
     CGSDownload *d = o ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0;
-    if (m_ID.IsNil()) {
+    STAB_RETV(StabUnsafeRelPath(m_Name), true) if (m_ID.IsNil()) {     // MP-108: a peer's file name stays inside the user folder
         m_bStatic = true;
         unsigned char old = GetDefaultIDManager()->SetCrtWorld(m_From.machine);
         SIDNet id = GetDefaultIDManager()->RegisterObject(this);

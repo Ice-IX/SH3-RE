@@ -6,7 +6,7 @@
 #include "SimExternalData.h"
 #include <io.h>
 #include <ctype.h>
-
+#include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // Sort order inside each platform kind, indexed by EUnitType - first type of the kind.
@@ -838,7 +838,7 @@ void CPlatformsLibrary::LoadPlatforms(char *dir, TVector<void *> *, int kind)
     _finddata_t fd;
     long h = _findfirst(mask, &fd);
     if (h == -1)
-        _findclose(h);
+        { _findclose(h); STAB_DO(return) }      // MIS-24: no pass over the uninitialised fd
     do
     {
         if ((fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, ".."))
@@ -901,7 +901,7 @@ void CPlatformsLibrary::LoadPlatforms(char *dir, TVector<void *> *, int kind)
                 }
             }
         }
-    } while (_findnext(h, &fd) == 0);
+    } while (_findnext(h, &fd) == 0); STAB_DO(_findclose(h))     // MIS-24: the find handle
 }
 
 // Air first: ship and land classes look up their aircraft (air groups) when they load.

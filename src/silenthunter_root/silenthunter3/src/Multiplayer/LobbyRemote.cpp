@@ -27,7 +27,7 @@
 #include "MultiplayerShared.h"
 #include "MPStream.h"
 #include "Lobbies.h"
-
+#include "../Stability/Stability.h"
 // Memory callbacks of the game-service library.
 // FUNCTION: MULTIPLAYER 0x10005350
 void *__stdcall GSAlloc(unsigned int size)
@@ -201,11 +201,11 @@ int CLobbyRemote::Download(char *url)
     }
     n = 0;
     sprintf(path, "%s\\%s", GetDataPath(), "GSDownload.ini");
-    FILE *f = fopen(path, "w");
+    FILE *f = fopen(path, "w"); STAB_DO(if (!f) { InternetCloseHandle(file); InternetCloseHandle(net); return 0; })   // MP-114
     while (InternetReadFile(file, buf, 0x400, &n) && n)
         fwrite(buf, 1, n, f);
     fclose(f);
-    InternetCloseHandle(net);
+    STAB_DO(InternetCloseHandle(file)) InternetCloseHandle(net);    // MP-114: the URL handle too
     LoadServers();
     return 0;
 }
@@ -517,7 +517,7 @@ CLobbyRemote::CLobbyRemote(char *ini)
     m_nState = 0;
     m_nError = LOBBY_OK;
     m_nRefreshCount = 0;
-    m_pLan = 0;
+    m_pLan = 0; STAB_DO(m_nSocket = -1)      // MP-114: the early returns below leave it to the destructor
     if (!ini)
         return;
     CIniFile file(ini, false);

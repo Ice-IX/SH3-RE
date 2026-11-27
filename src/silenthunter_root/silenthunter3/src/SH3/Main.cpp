@@ -27,6 +27,7 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #define MOD_LAYOUT_W(w)                     w
 #define MOD_LAYOUT_H(h)                     h
 #endif
+#include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
 #line 16
 #ifndef WM_MOUSEWHEEL
 #define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
@@ -83,7 +84,7 @@ void SaveScreenshot(const char* fileName)
     info.biClrUsed = 0;
     info.biClrImportant = 0;
     int pixels = width * height; void* data = EngAlloc(pixels * 4, __FILE__, __LINE__);
-    PixelFormat format = PixelFormat_RGB;
+    STAB_RET(!data) PixelFormat format = PixelFormat_RGB;     // SH3A-30
     DataType type = DataType_UnsignedByte;
     GetScreenPixels(0, 0, width, height, data, &format, &type);
     if (format == PixelFormat_RGB) {
@@ -92,12 +93,12 @@ void SaveScreenshot(const char* fileName)
         if (f) {
             BITMAPFILEHEADER header;
             header.bfType = 'MB';
-            header.bfSize = pixels * 3 + 56;    // (sic: 2 more than the two headers)
+            header.bfSize = STAB_SEL(54 + StabBmpStride(width) * height, pixels * 3 + 56);    // (sic: 2 more than the two headers; SH3A-30)
             header.bfReserved1 = 0; header.bfReserved2 = 0;
             header.bfOffBits = sizeof(BITMAPFILEHEADER) + sizeof(BITMAPINFOHEADER);
             fwrite(&header, 1, sizeof(header), f);
             fwrite(&info, 1, sizeof(info), f);
-            fwrite(data, width, height * 3, f);
+            STAB_DO(StabWriteBmpRows(f, data, width, height)) STAB_ORIG(fwrite(data, width, height * 3, f))   // SH3A-30: padded rows
             fclose(f);
         }
     }
