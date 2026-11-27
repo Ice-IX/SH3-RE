@@ -3,7 +3,7 @@
 // communitypatches.ini [Stability] Enabled (default 1; 0 = the original code paths, for comparisons).
 //
 // Only our changed builds define STAB_ENABLED: re/tools/build_cp.py for sh3.exe in every mode (cp, mod,
-// cp+mod), re/tools/build_all_dlls.py --stability for the DLLs (build.ps1 passes it except with -Mode
+// cp+mod), re/tools/build_dll.py --stability for Kernel and the DLLs (build.ps1 passes it except with -Mode
 // vanilla).  Without it every macro below expands to the original code, so the byte-identical sh3.exe, the
 // byte-level relink layouts and the vanilla-mode DLLs are unchanged.
 //
@@ -21,9 +21,24 @@
 #define STABILITY_H
 
 #ifdef STAB_ENABLED
-// 1 when the fixes apply.  sh3.exe: Stability.cpp reads the ini once.  A DLL: StabilityClient.cpp asks the
-// exe's SH3_StabilityEnabled export once (1 when the exe has none, e.g. an original exe).
+// 1 when the fixes apply.  sh3.exe (build_cp.py also defines STAB_EXE): Stability.cpp reads the ini once.  A DLL:
+// the exe's SH3_StabilityEnabled export, asked once per translation unit (1 when the exe has none, e.g. an
+// original sh3.exe); only a DLL that uses a STAB_ macro imports GetModuleHandleA / GetProcAddress for it.
+#ifdef STAB_EXE
 extern "C" int __cdecl StabOn(void);
+#else
+#include <windows.h>
+static int StabOn(void)
+{
+    static int s_stabOn = -1;
+    if (s_stabOn < 0) {
+        typedef int (__cdecl *StabFn)(void);
+        StabFn fn = (StabFn)GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilityEnabled");
+        s_stabOn = fn ? fn() != 0 : 1;
+    }
+    return s_stabOn;
+}
+#endif
 #define STAB_RET(cond)          if (StabOn() && (cond)) return;
 #define STAB_RETV(cond, v)      if (StabOn() && (cond)) return v;
 #define STAB_DO(stmt)           if (StabOn()) { stmt; }

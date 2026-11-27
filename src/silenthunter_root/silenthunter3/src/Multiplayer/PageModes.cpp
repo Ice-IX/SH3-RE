@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include "Pages.h"
 #include "../FileManager/FileManager.h"
-
+#include "../Stability/StabFile.h"
 // Load's argument (FITTED): StartGame's save directory and file name plus the record that takes the
 // player count.
 struct SLoadInfo
@@ -475,7 +475,7 @@ bool CPageModeC::Load(int arg)
     MsgNet::IMessenger *msg;
     float t;
     char name[0x800];
-    char cur[0x400];
+    char cur[0x400]; STAB_DO(cur[0] = 0)
     char dst[0x800];
     m = (IMasterRunView *)QueryMaster();
     if (!m || m->GetMode() != 0)
@@ -489,19 +489,19 @@ bool CPageModeC::Load(int arg)
         goto fail;
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
-    sprintf(name, "%s/%s.sav", p->m_pPath, p->m_pFile);
+    sprintf(name, STAB_SEL("%s/%s.sav.tmp", "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04
     if (!w->SaveAs(name))
         goto fail;
     wb = m->GetWriterB();
-    sprintf(name, "%s/%s.rsf", p->m_pPath, p->m_pFile);
+    sprintf(name, STAB_SEL("%s/%s.rsf.tmp", "%s/%s.rsf"), p->m_pPath, p->m_pFile);     // MP-04
     if (!wb->SaveAs(name))
         goto fail;
     sprintf(name, "%s/PlayerSettings.cfg", GetDataPath());
-    sprintf(dst, "%s/%s.psc", p->m_pPath, p->m_pFile);
+    sprintf(dst, STAB_SEL("%s/%s.psc.tmp", "%s/%s.psc"), p->m_pPath, p->m_pFile);      // MP-04
     if (((IConverterView *)GetConverter())->ConvertFile(name, dst))
         goto fail;
     msg->vf05();
-    sprintf(name, "%s/%s.isf", p->m_pPath, p->m_pFile);
+    sprintf(name, STAB_SEL("%s/%s.isf.tmp", "%s/%s.isf"), p->m_pPath, p->m_pFile);     // MP-04
     strcpy(cur, w->GetName());
     t = w->GetTime();
     if (!w->Open(name, 0, false))
@@ -518,11 +518,11 @@ bool CPageModeC::Load(int arg)
         }
         msg->vf05();
     }
-    ok = w->Open(cur, 0, true);
+    ok = STAB_SEL((StabCommitSaveSet(p->m_pPath, p->m_pFile) != 0) & w->Open(cur, 0, true), w->Open(cur, 0, true));   // MP-04: the complete set replaces the old one
     w->SetOffset(t);
     w->SetTime(t);
     goto out;
-fail:
+fail: STAB_DO(StabDiscardSaveSet(p->m_pPath, p->m_pFile); if (cur[0]) { w->Open(cur, 0, true); w->SetOffset(t); w->SetTime(t); })   // MP-04 / MP-05
     ok = false;
 out:
     SetSaveLoadPath("");

@@ -1,11 +1,11 @@
 // Stability.cpp -- the sh3.exe side of Stability.h (STAB_ENABLED builds only: re/tools/build_cp.py links it
 // in every mode).  The master switch communitypatches.ini [Stability] Enabled (default 1), read on the first
 // StabOn() call from the ini next to sh3.exe; the DLLs read the same value through the SH3_StabilityEnabled
-// export (StabilityClient.cpp), so the whole game uses one setting.
+// export (Stability.h), so the whole game uses one setting.
 //
 // No new import: GetModuleFileNameA, GetPrivateProfileStringA and sprintf are already sh3.exe's (WinMain,
 // CWindow, the CRT), as for the modernization's [Display] reader.
-#ifdef STAB_ENABLED
+#if defined(STAB_ENABLED) && defined(STAB_EXE)
 #include <windows.h>
 #include <stdio.h>
 #include "Stability.h"
@@ -37,7 +37,7 @@ extern "C" int __cdecl StabOn(void)
     return s_stabOn;
 }
 
-// For the DLLs (Stability/StabilityClient.cpp).
+// For the DLLs (Stability.h, the non-STAB_EXE StabOn).
 extern "C" __declspec(dllexport) int __cdecl SH3_StabilityEnabled(void)
 {
     return StabOn();

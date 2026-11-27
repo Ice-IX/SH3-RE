@@ -1,7 +1,7 @@
 // ListModelCtl.cpp -- sh3.exe 0x4af200-0x4afdcf (TU boundaries: Menu/TU_MAP.md).
 // CListModelCtl (list box bound to a model) and the multiplayer chat controller CNetChat.
 #include "menucontrols.h"           // ../Menubase/ via /I
-
+#include "../Stability/Stability.h"
 #include "ListModelCtl.h"
 #include "../SH3/Pages/NetSettings.h"
 #include "../SH3/Pages/PageNetSync.h"
@@ -100,7 +100,7 @@ void CNetChat::Action(float dt)
         CNetTextLine* prev = n->m_prev;
         int total = strlen(n->m_text) + len + 1;
         if (total >= 0x10000)
-            RemoveLine(n->m_id);
+            { RemoveLine(n->m_id); STAB_DO(n = prev) }     // UI-01: n is freed; the original loops on it
         else if (n->m_time != 0) {
             n->m_time -= dt;
             if (n->m_time <= 0)

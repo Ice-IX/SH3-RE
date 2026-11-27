@@ -72,7 +72,8 @@ def pick_original(recipe, dirs):
                       % (found[0], file_sha256(found[0])[:12], want[:12], recipe['dll']))
 
 
-def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_gwx_collision=False, no_check=False):
+def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_gwx_collision=False, no_check=False,
+            stability=False):
     d = os.path.join(out, key)
     os.makedirs(d, exist_ok=True)
     cmd = [sys.executable, os.path.join(HERE, 'build_dll.py'), key, d, '--jobs', str(jobs), '--implib-dir', out]
@@ -84,6 +85,8 @@ def run_one(key, out, jobs, keep, implib_dirs=(), original=None, no_gwx_collisio
         cmd.append('--no-check')
     if no_gwx_collision:
         cmd.append('--no-gwx-collision')
+    if stability:
+        cmd.append('--stability')
     if keep:
         cmd.append('--keep-objs')
     t0 = time.time()
@@ -113,6 +116,7 @@ def main(argv):
                     help='game folder with the originals the checks compare with (repeatable)')
     ap.add_argument('--no-gwx-collision', action='store_true')
     ap.add_argument('--no-check', action='store_true', help='build only, no comparison with the originals')
+    ap.add_argument('--stability', action='store_true', help='stage 2: the category A fixes (build_dll.py)')
     ap.add_argument('--keep-objs', action='store_true')
     ap.add_argument('--json')
     a = ap.parse_args(argv)
@@ -143,7 +147,8 @@ def main(argv):
                 continue
             if skip_why:
                 print('   check skipped: ' + skip_why, flush=True)
-        s = run_one(k, out, a.jobs, a.keep_objs, implib_dirs, orig, a.no_gwx_collision, bool(skip_why))
+        s = run_one(k, out, a.jobs, a.keep_objs, implib_dirs, orig, a.no_gwx_collision, bool(skip_why),
+                    a.stability)
         if skip_why and s.get('built'):
             s['check'], s['check_skipped'] = 'SKIPPED', skip_why
         s['counts_reports'] = progress.image_counts(r['image'])

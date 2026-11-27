@@ -5,7 +5,7 @@
 void __cdecl operator delete(void *p);   // defined at the end (operator new: CameraManager.h)
 //
 //
-
+#include "../Stability/Stability.h"
 CRuntimeCamUserData CamUserDataClass;
 
 // (The comment lines around here are line-number padding for the EngAlloc calls on lines 25
@@ -40,7 +40,7 @@ void CCamUserData::Action(float dt)
     while (p && m_nCamera >= ((CCamUserData *)p->m_pData)->m_nCamera)
         p = (sPtrList *)p->next;
     m_Dummy.m_pData = this;
-    m_Dummy.Link((sAutoList **)&p);
+    m_Dummy.Link(STAB_SEL((sAutoList **)0, (sAutoList **)&p));   // UI-03: no link into the local p
     Stop();
 }
 // FUNCTION: CAMERAMANAGER 0x10002010

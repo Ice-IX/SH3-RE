@@ -598,6 +598,7 @@ try {
         $kargs = @((Join-Path $Repo 're\tools\build_kernel.py'), $kOut, '--jobs', "$Jobs")
         if ($SkipKernelCheck) { $kargs += '--no-check' } else { $kargs += @('--original', $kOrig) }
         if ($NoGwxCollision) { $kargs += '--no-gwx-collision' }
+        if ($Mode -ne 'vanilla') { $kargs += '--stability' }   # stage 2: the category A fixes ([Stability] Enabled)
         Say "building Kernel.dll into $kOut ..."
         & $Python @kargs
         $krc = $LASTEXITCODE
@@ -620,6 +621,7 @@ try {
         $dargs = @((Join-Path $Repo 're\tools\build_all_dlls.py'), $dOut, '--jobs', "$Jobs", '--exclude', 'kernel',
                    '--implib-dir', $kOut)
         if ($SkipDllChecks) { $dargs += '--no-check' }
+        if ($Mode -ne 'vanilla') { $dargs += '--stability' }   # stage 2: the category A fixes ([Stability] Enabled)
         foreach ($d in $gameDirs) { $dargs += @('--original-dir', $d) }
         Say "building the other 26 DLLs / plugins into $dOut (a few minutes) ..."
         & $Python @dargs

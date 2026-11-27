@@ -56,6 +56,10 @@ ALLOWED_NEW_EXPORTS = {
 # that our code refers to still fails.
 _CP_LOOKUP = 'CPInterface.h CPFindInterface: the community-patch interface lookup ' \
              '(docs/community-patches/NATIVE_DLLS.md)'
+# stage 2 (docs/stability/STABILITY_FIXES.md): a DLL built with --stability that uses a STAB_ macro asks sh3.exe for
+# the master switch (Stability/Stability.h StabOn); allowed in every image
+_STAB_LOOKUP = 'Stability.h StabOn: the [Stability] Enabled lookup of the stage-2 fixes (built with --stability)'
+STAB_NEW_IMPORTS = {'kernel32.dll!GetModuleHandleA': _STAB_LOOKUP, 'kernel32.dll!GetProcAddress': _STAB_LOOKUP}
 ALLOWED_NEW_IMPORTS = {
     img: {'kernel32.dll!GetModuleHandleA': _CP_LOOKUP, 'kernel32.dll!GetProcAddress': _CP_LOOKUP}
     for img in ('camerabehavior', 'envsim', 'sh3collisions', 'sh3sim', 'sh3sound', 'filemanager')
@@ -447,7 +451,8 @@ def check(original, new, new_map=None, image=None, verbose=False):
                 info.append('import missing: %s!%s (a phantom import of the original: no code refers to it)' % (
                     dll, n))
         for n in sorted(y - x):
-            why = ALLOWED_NEW_IMPORTS.get(image or '', {}).get('%s!%s' % (dll.lower(), n))
+            key = '%s!%s' % (dll.lower(), n)
+            why = ALLOWED_NEW_IMPORTS.get(image or '', {}).get(key) or STAB_NEW_IMPORTS.get(key)
             if why:
                 info.append('import extra: %s!%s (allowed: %s)' % (dll, n, why))
             elif '%s!%s' % (dll, n) in ref_b:

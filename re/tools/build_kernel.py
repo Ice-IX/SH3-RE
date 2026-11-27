@@ -38,10 +38,11 @@ def main(argv):
     ap.add_argument('--no-gwx-collision', action='store_true',
                     help='TEMPORARY (GWX-DLL compatibility) switch: no layout filler for GWX\'s SH3Collisions '
                          'collision-damage fix (free layout; the fix then does not apply)')
+    ap.add_argument('--stability', action='store_true', help='stage 2: the category A fixes (build_dll.py)')
     a = ap.parse_args(argv)
     args = [a.recipe, a.out, '--jobs', str(a.jobs)]
     for flag, on in (('--audit', a.audit), ('--no-check', a.no_check), ('--keep-objs', a.keep_objs),
-                     ('--no-gwx-collision', a.no_gwx_collision)):
+                     ('--no-gwx-collision', a.no_gwx_collision), ('--stability', a.stability)):
         if on:
             args.append(flag)
     if a.original:

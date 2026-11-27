@@ -450,6 +450,9 @@ def main(argv):
     ap.add_argument('--no-gwx-collision', action='store_true',
                     help='TEMPORARY (GWX-DLL compatibility) switch: no layout filler for GWX\'s SH3Collisions '
                          'collision-damage fix (free layout; the fix then does not apply)')
+    ap.add_argument('--stability', action='store_true',
+                    help='stage 2: compile with STAB_ENABLED (the category A fixes of Stability/Stability.h, '
+                         'switched by communitypatches.ini [Stability] Enabled); without it the original code')
     ap.add_argument('--json', help='write the build + check summary here (default OUT\\build.json)')
     a = ap.parse_args(argv)
     if a.list:
@@ -463,9 +466,13 @@ def main(argv):
         ap.error('IMAGE and OUT are required')
     if a.image not in RECIPES:
         ap.error('unknown image %s (one of %s)' % (a.image, ', '.join(sorted(RECIPES))))
+    if a.stability:
+        RECIPES[a.image] = dict(RECIPES[a.image], defines=list(RECIPES[a.image].get('defines') or []) +
+                                ['STAB_ENABLED'])
     recipe = RECIPES[a.image]
     gwx = bool(recipe.get('gwx_collision')) and not a.no_gwx_collision
-    summary = {'image': a.image, 'dll': recipe['dll'], 'built': False, 'check': None, 'missing': None}
+    summary = {'image': a.image, 'dll': recipe['dll'], 'built': False, 'check': None, 'missing': None,
+               'stability': bool(a.stability)}
     out = os.path.abspath(a.out)
     jpath = a.json or os.path.join(out, 'build.json')
 

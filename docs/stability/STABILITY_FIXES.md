@@ -9,6 +9,7 @@ This is the work plan for the fixes. Entries are grouped by the class of their c
 | Date | Done | Verification |
 |---|---|---|
 | 2026-11-27 | Our own code: KRN-13 (MSAA query table grows), KRN-60 (wolfpack markers checked against the mission's unit list), KRN-62 (bounded string compares), KRN-65 / KRN-66 (per-camera view and layout state), MP-22 (header IsNil = the DLL's), MIS-74 (misleading names corrected in comments and docs: a rename would touch 126 uses), SH3A-61 (view arrays sized to their use; the two aliased cases m_2760/m_278c and m_1da452/m_1da463 are noted for the port: unions in the PCH headers change the vanilla exe's bytes) | -Mode vanilla sh3.exe byte-identical (9914dace...); -Native cp+mod build, Kernel and 26 DLLs check PASS; native tests (CommunityPatches incl. new short-string cases, Modernization, Kernel MSAA) pass |
+| 2026-11-27 | The master switch ([Stability] Enabled, Stability/Stability.h: STAB_RET / STAB_RETV / STAB_DO / STAB_SEL on existing lines; exe export SH3_StabilityEnabled; build_cp.py every mode, build_dll.py --stability except -Mode vanilla). First fixes: UI-01 (chat hang), UI-03 (camera tag stack write, CameraManager.act) | vanilla sh3.exe byte-identical with the fixes in the source; -Native build: exe exports, CameraManager imports the lookup, Kernel + 26 DLLs check PASS |
 
 ## Counts
 

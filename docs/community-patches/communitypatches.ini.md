@@ -148,6 +148,11 @@ listed; keys marked (extra) expose a constant the patch hard-codes (not an optio
 | ReloadOnMissionLoad | bool | 0 | 0 | re-read the gameplay sections at each LoadScene (Q3) |
 | LogFile | string | (empty) | (empty) | optional log of parse errors / clamps |
 
+### [Stability]  (stage 2: the category A fixes, docs/stability/STABILITY_FIXES.md)
+| key | type | GWX | vanilla | notes |
+|---|---|---|---|---|
+| Enabled | bool | 1 | 1 | one switch for every crash / hang / corruption fix in sh3.exe and our DLLs; independent of [General] Enabled; on without the file too (only an explicit `0` turns them off). Read by Stability/Stability.cpp (not by the community-patch loader); the DLLs ask the exe's `SH3_StabilityEnabled` export. `-Mode vanilla` builds contain no fixes at all |
+
 ### [HSie]  (H.sie V16B1; 22 switches of his options selector, the 2 oxygen sliders, the 24 hsie.ini values)
 | key | type, range | GWX | vanilla | feature id | patch source |
 |---|---|---|---|---|---|

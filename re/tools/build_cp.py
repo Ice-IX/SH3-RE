@@ -48,8 +48,9 @@ the original ones.
     (.gwx$b) lands at VA 0x63c000 (two link passes).  No post-link steps (timestamp and Rich block are
     link's).  Without the block (--no-gwx-compat) the GWX-patched plugins must not be used.
  5. checks: every symbol of the reference map that is not a moved function lies at the same address; the
-    import table is the reference's; .gwx at 0x63c000 (GWX compatibility); with the community patches the
-    one export CP_GetInterface (our plugins' interface, CPInterface.h), its export directory at the end of
+    import table is the reference's; .gwx at 0x63c000 (GWX compatibility); the exports (with the
+    community patches CP_GetInterface, our plugins' interface, CPInterface.h; in every mode SH3_StabilityEnabled,
+    the stage-2 master switch, Stability/Stability.cpp), the export directory at the end of
     .rdata inside the reference slack (link's sh3.exp / sh3.lib are deleted).  Writes OUT\sh3.exe, sh3.map,
     link.log, cp_report.json.
 
@@ -73,6 +74,8 @@ import toolpaths  # noqa: E402
 DATA = os.path.join(HERE, 'data', 'sh3exe_build')
 CP_DIR = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'CommunityPatches')
 MOD_DIR = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'Modernization')
+# stage 2: the master switch of the category A fixes (Stability/Stability.h), in every mode
+STAB_DIR = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'Stability')
 MODES = ('cp', 'mod', 'cp+mod')
 DIST_INI = os.path.join(toolpaths.ROOT, 'dist', 'communitypatches.ini')
 GWX_BLOCK_VA = 0x63c000
@@ -691,13 +694,14 @@ def main(argv):
     recipe = json.load(open(os.path.join(DATA, 'recipe.json')))
     pull = json.load(open(os.path.join(DATA, 'pull_refs.json')))
     defines = (['CP_ENABLED'] + (['CP_GWX_COMPAT'] if compat else []) if with_cp else []) + \
-        (['MOD_ENABLED'] if with_mod else [])
+        (['MOD_ENABLED'] if with_mod else []) + ['STAB_ENABLED', 'STAB_EXE']
     members = {m['member']: os.path.join(buildtus.SRC, *m['cpp'].split('/')) for m in recipe['members']}
     cp_tus = sorted(os.path.join(CP_DIR, f) for f in os.listdir(CP_DIR) if f.endswith('.cpp')) if with_cp else []
     mod_tus = sorted(os.path.join(MOD_DIR, f) for f in os.listdir(MOD_DIR) if f.endswith('.cpp')) if with_mod else []
     log('== step 2: %s compile (%s): %d members + %d community-patch + %d modernization TUs'
         % (mode, ' '.join(defines), len(members), len(cp_tus), len(mod_tus)))
-    cp_tus = cp_tus + mod_tus
+    stab_tus = sorted(os.path.join(STAB_DIR, f) for f in os.listdir(STAB_DIR) if f.endswith('.cpp'))
+    cp_tus = cp_tus + mod_tus + stab_tus
     reuse = set(members.values()) if '--reuse-cp' in argv else ()
     cp_objs = compile_cp(list(members.values()) + cp_tus, os.path.join(out, 'tus_cp'), defines, jobs, reuse)
 
@@ -849,19 +853,21 @@ def main(argv):
             moved_off.append((name, va, got[0]))
     imp_ref = sorted((n, v[0]) for n, v in ref_map.items() if n.startswith('__imp_'))
     imp_cp = sorted((n, v[0]) for n, v in cp_map.items() if n.startswith('__imp_'))
-    # the plugin interface (CPInterface.h, CPInterface.cpp; docs/community-patches/NATIVE_DLLS.md): with the
-    # community patches the image exports exactly CP_GetInterface; link writes the export directory at the end
-    # of .rdata, which must stay inside the section's reference slack (the next section does not move: also
-    # covered by the symbol check) and behind every byte the reference .rdata holds
+    # the exports: with the community patches CP_GetInterface (our plugins' interface, CPInterface.h,
+    # CPInterface.cpp; docs/community-patches/NATIVE_DLLS.md), in every mode SH3_StabilityEnabled (the stage-2
+    # master switch for our DLLs, Stability/Stability.cpp), each at its map address and nothing else.  link writes
+    # the export directory at the end of .rdata, which must stay inside the section's reference slack (the next
+    # section does not move: also covered by the symbol check) and behind every byte the reference .rdata holds
     exp_va, exp_size, exports = pe_exports(exe)
     exp_errors = []
-    if with_cp:
+    want_exp = (['CP_GetInterface'] if with_cp else []) + ['SH3_StabilityEnabled']
+    want_va = {n: cp_map.get('_' + n, (None,))[0] for n in want_exp}
+    if set(exports) != set(want_exp) or any(exports.get(n) != want_va[n] for n in want_exp):
+        exp_errors.append('exports %s, want %s' % ({k: hex(v) for k, v in exports.items()},
+                                                   {k: v and hex(v) for k, v in want_va.items()}))
+    if exports:
         rsec = {n: (va, vs) for n, va, vs, rs, ch in pe_sections(os.path.join(ref, 'sh3.exe'))}
         csec = {n: (va, vs) for n, va, vs, rs, ch in pe_sections(exe)}
-        want_va = cp_map.get('_CP_GetInterface', (None,))[0]
-        if set(exports) != {'CP_GetInterface'} or exports.get('CP_GetInterface') != want_va:
-            exp_errors.append('exports %s, want CP_GetInterface at %s' %
-                              ({k: hex(v) for k, v in exports.items()}, want_va and hex(want_va)))
         r_va, r_vs = rsec['.rdata']
         after = min(va for va, vs in csec.values() if va > r_va)
         if exp_va is None or not (r_va + r_vs <= exp_va and exp_va + exp_size <= r_va + csec['.rdata'][1] <= after):
@@ -870,8 +876,6 @@ def main(argv):
         for x in ('sh3.exp', 'sh3.lib'):              # link's by-products of the export (no one links against sh3.exe)
             if os.path.exists(os.path.join(out, x)):
                 os.remove(os.path.join(out, x))
-    elif exports:
-        exp_errors.append('exports %s without the community patches' % sorted(exports))
     report.update(sections=[(n, '%#x' % va, '%#x' % vs) for n, va, vs, rs, ch in pe_sections(exe)],
                   exports={k: '%#x' % v for k, v in exports.items()},
                   export_directory=exp_va and ('%#x' % exp_va, '%#x' % exp_size), export_errors=exp_errors,

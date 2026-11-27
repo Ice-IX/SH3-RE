@@ -242,12 +242,12 @@ def main(argv):
     s = cp.section_at(BLOCK[0])
     check(s is not None and s[1] <= BLOCK[0] and s[1] + s[2] >= BLOCK[1] and s[5] & 0x80000000 and s[5] & 0x40000000,
           'section %s covers %#x-%#x, readable and writable' % (s[0] if s else None, BLOCK[0], BLOCK[1]))
-    # our plugins' interface (CPInterface.h): the one export CP_GetInterface, whose live state is this block's
+    # our plugins' interface (CPInterface.h): the export CP_GetInterface (next to the stage-2 SH3_StabilityEnabled), whose live state is this block's
     # .pdata half (CPInterface.cpp: live = &CP_SHARED = &g_gwxBlock.d; unit test test_cp_interface), so GWX's
     # patched plugins and ours exchange the same state
     _, _, exports = build_cp.pe_exports(os.path.join(cpdir, 'sh3.exe'))
     fva = cmap.get('_CP_GetInterface', (None,))[0]
-    check(set(exports) == {'CP_GetInterface'} and exports['CP_GetInterface'] == fva,
+    check(set(exports) == {'CP_GetInterface', 'SH3_StabilityEnabled'} and exports['CP_GetInterface'] == fva,
           'export CP_GetInterface at %s (%s)' % (fva and hex(fva), {k: hex(v) for k, v in exports.items()}))
     # ... and InterfaceStartup writes &g_pGuiDials (0x5543dc) into CPLiveState::guiDials (block + 0x2008)
     isva = cmap.get('?InterfaceStartup@CommunityPatches@@YAXXZ', (None,))[0]

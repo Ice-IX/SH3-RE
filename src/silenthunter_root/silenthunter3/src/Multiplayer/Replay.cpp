@@ -21,7 +21,7 @@
 #include "MultiplayerShared.h"
 #include "MPStream.h"
 #include "Pages.h"
-
+#include "../Stability/Stability.h"
 // --- views (FITTED: names) ---
 
 // A source of replay chunks (the reader or the writer below, through the mux).
@@ -703,7 +703,7 @@ bool CReplayWriter::SaveAs(char *name)
     if (!f)
         return false;
     bool ok = Save(f);
-    fclose(f);
+    STAB_SEL(ok = fclose(f) == 0 && ok, fclose(f));    // MP-04: fclose writes the buffered tail
     return ok;
 }
 
@@ -759,7 +759,7 @@ bool CReplayWriter::Save(FILE *f)
     if (!f)
         return false;
     if (!m_pFile)
-        return true;
+        return STAB_SEL(false, true);       // MP-03: nothing to copy is a failure (SaveAs has truncated the target)
     fclose(m_pFile);
     m_pFile = 0;
     FILE *in = fopen(m_Name, "rb");
@@ -873,7 +873,7 @@ int CReplayConverter::ConvertFile(char *src, char *dst)
         else {
             int r = Convert(in, out);
             fclose(in);
-            fclose(out);
+            STAB_SEL(r = fclose(out) ? 1 : r, fclose(out));     // MP-04: fclose writes the buffered tail
             return r;
         }
     }

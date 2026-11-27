@@ -217,6 +217,9 @@ with `communitypatches.ini` next to `sh3.exe`, followed by the GWX-DLL compatibi
 modes: `-Mode cp` (community patches only), `-Mode mod` (modernization only) and `-Mode vanilla`
 (`re\tools\build_sh3exe.py`: the byte-identical 1.4b `sh3.exe`, compared with the recorded reference hash;
 the steps below describe that build, which every other mode also runs first as its reference).
+Every mode except `-Mode vanilla` also compiles the stage-2 crash and corruption fixes into `sh3.exe`,
+`Kernel.dll` and the other DLLs (`STAB_ENABLED`, `--stability`; one switch, `communitypatches.ini`
+`[Stability] Enabled`, see docs/stability/STABILITY_FIXES.md); `-Mode vanilla` stays the reference, DLLs included.
 `-NoGwxCompat` and `-NoLaa` pass `--no-gwx-compat` / `--no-laa` to `build_cp.py`; `-NoRich` applies to
 `-Mode vanilla` only. Every mode then builds `Kernel.dll` and the other 26 DLLs / plugins (below; `-NoKernel`:
 `sh3.exe` alone, `-NoDlls`: `sh3.exe` and `Kernel.dll`). Once the toolchain is unpacked, later runs need only
