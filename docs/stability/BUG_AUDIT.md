@@ -52,6 +52,21 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [KRN-65](#krn-65) | wrong | H | KRN | Mod_SceneSetParameters remembers only one camera (possible compounding remap) |
 | [KRN-66](#krn-66) | wrong | H | KRN | Mod_ViewEnterLayout overwrites its single saved state on nested or unmatched brackets |
 
+## Community-patch related (go into the [HSie] / [Stiebler] Fix blocks)
+
+Bugs in the H.sie / Stiebler patch code we reproduce, or original bugs whose damage depends on a patch. Patch bugs follow the ini rule: a `Fix...` key, default 1 (fixed), 0 restores the patch's behaviour. Each entry has a "Patch block" line.
+
+| ID | Block | Kind | Title |
+|---|---|---|---|
+| [KRN-60](#krn-60) | [HSie] | corruption (memory) | wolfpack marker list keeps raw CUnit pointers for the whole scene; PlaceOne writes through them |
+| [SH3A-24](#sh3a-24) | [HSie] | corruption (save data) | ArrangeCrewForSide swaps empty officer records with record 10 (moves H.sie record-1 state) |
+| [UI-29](#ui-29) | [HSie] related | corruption (stack) | SendContactReport appends one line per contact into text[0x2000] without a bound |
+| [COL-29](#col-29) | [Stiebler] | wrong behaviour | Stiebler weather: the 72-hour rain-fog window is wrong across a month boundary |
+| [KRN-61](#krn-61) | [Stiebler] | wrong behaviour | Smoke/Fido speech substitution assumes a one-digit voice prefix |
+| [KRN-62](#krn-62) | [HSie] / [Stiebler] | corruption (read) / wrong behaviour | fixed-length compares on strings that may be shorter |
+
+Interacts but stays outside the blocks: [GC-01](#gc-01) (single-player weather overwrite, original; Stiebler's FoggyStormsWeather and H.sie's BadWeatherFix / RandomFirstWeatherPeriod were tuned on top of it), [SH3A-12](#sh3a-12) (bad qualification values; H.sie record-1 data is one possible source). Already handled in our patch code: GROUNDWORK.md section 4, community-patch table.
+
 ## Category A: fixes without gameplay effect
 
 ### A: crash (252)
@@ -968,6 +983,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 
 - Where: Pages/CampaignUtils.cpp:228-237, `ArrangeCrewForSide` (SH3 0x004448b0)
 - Origin: original (hazard for the GWX/H.sie layout)
+- Patch block: [HSie]: a new Fix key (e.g. FixRecord1Swap), default 1 = keep crew record 1 (H.sie's state) out of ArrangeCrewForSide's swap; an original exe bug that only does harm with H.sie's record-1 store
 - Category: B
 - Kind: corruption (save data)
 - Confidence: E (code), H (whether H.sie's record 1 has id -1 there)
@@ -5075,6 +5091,7 @@ Notes (checked, no bug):
 
 - Where: EnvSim/CPEnvSim.cpp, GameHourStamp and CPEnvSim_StieblerWind (`(int)((unsigned)d.now - 72u) > d.rainStart`)
 - Origin: community patch (reproduces GWX's cave)
+- Patch block: [Stiebler]: a new Fix key (e.g. FixFoggyStormsMonthWrap), default 1 = compare real game hours; 0 = GWX parity
 - Category: B
 - Kind: wrong behaviour
 - Confidence: E
@@ -6048,6 +6065,7 @@ Notes (checked, no bug):
 
 - Where: Menu/RadioReports.cpp:913-962, CRadioReports::SendContactReport (SH3 0x00492a30)
 - Origin: original (worse with the community-patch option CP_RADIO_FRESH -> WolfpackKeepAllContacts)
+- Patch block: [HSie] related: the overflow becomes reachable with WolfpackKeepAllContacts; the bound itself is a plain stability fix (no switch needed)
 - Category: A
 - Kind: corruption (stack)
 - Confidence: H
@@ -6707,6 +6725,7 @@ Notes (checked, no bug):
 
 - Where: CommunityPatches/CPWolfpack.cpp:44-54 PlaceOne, CPHsieCoreCalc.cpp:94-116 MarkerStep, g_cps.hsie.markers
 - Origin: community patch (H.sie V16B1 logic reproduced)
+- Patch block: [HSie]: a new Fix key (e.g. FixWolfpackStaleUnits), default 1 = check the unit is still alive before PlaceOne; 0 = H.sie's behaviour
 - Category: A
 - Kind: corruption (memory)
 - Confidence: H (needs a parked pack unit to be deleted during the scene)
@@ -6718,6 +6737,7 @@ Notes (checked, no bug):
 
 - Where: SH3Sound/CPSound.cpp:37-58, CPSnd_SpeechName
 - Origin: ours / community patch (GWX cave semantics)
+- Patch block: [Stiebler]: a new Fix key (e.g. FixSpeechVoicePrefix), default 1 = match the phrase after the voice folder; 0 = the cave's one-digit test. The past-the-end read is fixed in both settings
 - Category: B
 - Kind: wrong behaviour
 - Confidence: H
@@ -6729,6 +6749,7 @@ Notes (checked, no bug):
 
 - Where: CommunityPatches/CPHsieCrewCalc.cpp:180-183 UTankerDockTextOf (memcmp 11/14 bytes); CPPatrolGridCalc.cpp:71 PickGridOf (memcmp of `current`, 4 bytes); CPStieblerSimCalc.cpp:113-116 RadarTurmsOf (`key[4]`, `r[4]`)
 - Origin: ours
+- Patch block: [HSie] / [Stiebler]: our own over-reads (UTankerDockText, patrol grid, RadarOnTurms); fix in code, no switch (no behaviour change)
 - Category: A
 - Kind: corruption (read) / wrong behaviour
 - Confidence: H
