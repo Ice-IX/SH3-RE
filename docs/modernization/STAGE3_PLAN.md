@@ -28,7 +28,11 @@ stage 3 begins from a plan rather than from memory.
 ## 3a: x86 on VS2022, behaviour identical to v2.0
 
 - New project/build files for VS2022 (v143 toolset), x86 only; the VC7.1 build of `SH3-Premodernization` stays
-  untouched.
+  untouched. VS2022 is the target because it is what the user has installed (decided 2026-11-27); a later move to
+  VS2026 is a toolset update within the same MSVC line and runtime (vcruntime140), not a port.
+- Pin the exact compiler version (MSVC toolset 14.3x.yyyyy) in the build files and check it at build time: code
+  generation, and floating-point results in particular, can change between compiler updates, and stage 3
+  compares behaviour against v2.0, so every machine that builds must use the same compiler.
 - `/arch:IA32` (x87 floating point, as VC7.1): keeps the simulation's floating-point results, which multiplayer
   and the save replay depend on (a load replays the message log; the simulation must come out the same).
 - Keep D3D9, keep the inline `__asm` (x86 VS2022 still accepts it).
