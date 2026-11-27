@@ -2,7 +2,7 @@
 
 One row per entry of [STABILITY_FIXES.md](STABILITY_FIXES.md) (and the GW-* save bugs of GROUNDWORK.md section 4) that the fix rounds touched. "fixed" may be partial: the note says which part. Source: the round reports of 2026-11-27 (seven module agents P1-P7 and the cross-module pass PX) plus the lead's own batches and decisions. Every fix is gated by `[Stability] Enabled` and compiled only into non-vanilla builds.
 
-moved to category B: 2, open (other folder): 1, fixed: 398, not fixed: 36
+moved to category B: 2, open (other folder): 1, fixed: 405, not fixed: 29
 
 | ID | Status | By | Note |
 |---|---|---|---|
@@ -195,12 +195,12 @@ moved to category B: 2, open (other folder): 1, fixed: 398, not fixed: 36
 | MIS-09 | fixed | P2 | Mission.cpp:1226 SaveDestroyedNames writes Country only with roster+country; UnitNames.cpp:304 FillFromMissionWithOrdnance skips an unknown ordnance class |
 | MIS-10 | fixed | P2 | Mission/MisEvTrigObj.cpp:170 DoUnitEntryEvent: persistent group removal calls RemoveUnit once per copied unit, then DeleteGroup if the group still exists with units (no endless loop, no read of the freed group) |
 | MIS-11 | fixed | P2 | MissionEngine/MissionEngine.cpp:211,248,303,328 EvolveUnit / EvolveRandomGroupInstance stop after 2*n+2 zero/negative-time legs in one call (legs with time > 0 are not counted, so real routes are bit-identical). NOTE for |
-| MIS-12 | not fixed | P2 | (MissionEngine part) nothing needed in the engine: the load-time clamp in SimData CWaypointList::Load (SimData fork) covers MissionEngine.cpp:213/305 |
+| MIS-12 | fixed | P2 | MissionObjects.cpp:1346 CWaypointList::Load: NextWP < 0 -> 0 -- not done: (MissionEngine part) nothing needed in the engine: the load-time clamp in SimData CWaypointList::Load (SimData fork) covers MissionEngine.cpp:213/305 |
 | MIS-13 | fixed | P2 | Mission/MisUnitsConfig.cpp:145 GetUnitTexture: negative CargoExt treated as out of range (return 0) |
 | MIS-14 | fixed | P2 | Mission/MisUnitsDestroyed.cpp:14,62 both CDestroyedUnits::Add: category outside 0..2 is listed but not tallied; Mission/MisFight.cpp:114,131 UpdateAirStrikes: units with a side outside 0..2 are left out of bases/targets/ |
 | MIS-15 | fixed | P2 | Mission/MissionGenerator.cpp:815 (PickTargetGroup part) an air base without platform gets a 0 zone (IsInsideZone already skips 0) |
 | MIS-16 | fixed | P2 | (SimData part) UnitNames.cpp:257 GetNextAvailableName returns 0 for a null roster (covers AddEscorts' unchecked FindUnitRoster); Mission.cpp:1117-1118 CreateRndGroupInst: leader class without roster keeps the leader's ow |
-| MIS-20 | not fixed | P2 | (SimData part) the optional TriggersNo cap in CEvent::Load is not applied: a large TriggersNo does not fault (long loop / allocation only) and a cap would change behaviour above it. The actual fix (clear m_triggers befor |
+| MIS-20 | fixed | P2 | Mission/MisEvTrigObj.cpp:260 UpdateEventTriggers: m_triggers emptied before re-resolving (no growth per logic step) -- not done: (SimData part) the optional TriggersNo cap in CEvent::Load is not applied: a large TriggersNo does not fault (long loop / allocation only) and a cap would change behaviour |
 | MIS-23 | fixed | P2 | Mission/MissionGenerator.cpp:755 Generate failure path frees engine and mission as the success path does |
 | MIS-24 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
 | MIS-25 | fixed | P2 | (SimData part) Platforms.cpp:844 LoadPlatforms skips a folder whose path/file would not fit 256 (this also bounds CPlatform::Load's .eqp/.sns names and the _T%02d.tga name, all built from that path); UnitsRoster.cpp:608  |
@@ -257,7 +257,7 @@ moved to category B: 2, open (other folder): 1, fixed: 398, not fixed: 36
 | MP-18 | fixed | P4 | MessageNet/Message.cpp:712 a received packet is always parsed, also when the queue holds m_maxQueue messages (the limit still applies to Post). Deviation from the plan: NOT receiving while full (the plan) would make CPag |
 | MP-19 | fixed | P4 | MessageNet/Message.cpp:704,813 Update re-entry guard: a nested Update (Post on a full queue from a handler) returns the queue size without doing anything, so Post fails as when Update cannot drain. No new member: the gua |
 | MP-20 | not fixed | P4 | the fix is a Trace (diagnostic only) plus an audit of message sizes; MessageNet's Trace is compiled out of the release DLL and dropping/splitting is not a stability change. Nothing to apply as category A |
-| MP-21 | fixed | P4 | MessageNet/MessageNetImpl.h:23 ~CDefaultMessenger leaves the default messenger to the process exit (STAB_ORIG(delete m_p)); it only runs at MessageNet's DLL detach, after the plugins/sh3.exe statics are gone. All three T |
+| MP-21 | fixed | P4 | MessageNet/MessageNetImpl.h:23 ~CDefaultMessenger leaves the default messenger to the process exit (STAB_ORIG(delete m_p)); it only runs at MessageNet's DLL detach, after the plugins/sh3.exe statics are gone. All three T -- not done: (alternative only, not required) sh3.exe WinMain: GetDefaultMessen |
 | MP-22 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
 | MP-23 | fixed | P3 | Sensors/Sensors.cpp:811 UpdateSensors skips holders with no CUnit or no object data |
 | MP-24 | fixed | P3 | Sensors/Sensors.cpp:886 Action stays uninitialised while m_pSub or m_pRootUnit is null; :364 no crew data: no efficiency update (switch on -1) |
@@ -296,9 +296,9 @@ moved to category B: 2, open (other folder): 1, fixed: 398, not fixed: 36
 | SH3A-06 | fixed | P1 | PageFinal.cpp:430,454 end state outside 0x4e..0x55 shows title 0x239 instead of reading past titles[8] |
 | SH3A-07 | fixed | P1 | PageCareerHist.cpp:140-141 (and PagePatrolHist.cpp:167-168) emblem name: after the last '/' or '\' (whole value without either), extension cut only when 4+ characters |
 | SH3A-12 | fixed | P1 | CareerUtils.cpp:351,362 InitQualificationFlags clears m_da[q] only for q in 0..8 |
-| SH3A-13 | not fixed | PX | SetupSlot already fixed (SH3/Game.cpp:1001 mode clamp, :1009 part guard) |
+| SH3A-13 | fixed | P1 | Game.cpp:1001,1009 SetupSlot: grade outside 0..8 -> 0; badge index outside 0..8 skipped -- not done: SetupSlot already fixed (SH3/Game.cpp:1001 mode clamp, :1009 part guard) |
 | SH3A-14 | fixed | PX | SH3/Game.cpp:2078 AttachSlotModel: STAB_RET(!slots[index].object) before ->local.Init (slot left empty; DeleteAllSlotObjects tests object) |
-| SH3A-15 | fixed | P1 | Game.cpp:1385,1391 CGame::Action tests GetMultiplayerMaster() (only these two sites; the other 30 unguarded uses remain) |
+| SH3A-15 | fixed | P1 | Game.cpp:1385,1391 CGame::Action tests GetMultiplayerMaster() (only these two sites; the other 30 unguarded uses remain) -- not done: CommunityPatches (CP_LOAD_ACT / [General] SkipActs): refuse to skip Multiplayer.act (the doc's cheapest full fix; without the act 32 sites dereference GetMultiplayerM |
 | SH3A-16 | fixed | P1 | Main.cpp:115 WM_CLOSE with g_pGame NULL posts WM_QUIT (no call through NULL); g_Window = NULL after its delete (stabcc IDENTICAL, numstat 1/1) |
 | SH3A-17 | fixed | P1 | MenuMovie.cpp:303,304,322,323,336 CMenuProgressBar: caption buffer max(0x19, strlen + 1); NULL text -> "" (no uninitialised pointer); copy ctor copies m_border |
 | SH3A-18 | fixed | P1 | PageCaptainLog.cpp:118-120, PageFinal.cpp:243-245 Log_%d.cfg path built in a 0x400 local (STAB_ORIG spans the original two-line sprintf) |
@@ -310,11 +310,11 @@ moved to category B: 2, open (other folder): 1, fixed: 398, not fixed: 36
 | SH3A-30 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
 | SH3A-32 | fixed | PX | SH3/Game.cpp:689 SendGameMessage: `int r; STAB_DO(r = 0)` |
 | SH3A-36 | fixed | P2 | game/gameinfo.cpp:3934-3935 NbFlotilla (both copies) clamped to 8, the career page's 8 button sets (the 10-entry data tables are then safe too) |
-| SH3A-37 | not fixed | P1 | (c, PageConsole leak / extra PopContext) the fix needs new members (the created instance, whether ResetAlpha pushed the context): rule 3 |
+| SH3A-37 | fixed | P1 | (a, b) MenuUtils.cpp:597,624 DrawValue formats in a local and cuts to buf[32]; DrawClock copies string 0x7fe bounded (NULL -> "") -- not done: (c, PageConsole leak / extra PopContext) the fix needs new members (the created instance, whether ResetAlpha pushed the context): rule 3 |
 | SH3A-38 | fixed | P1 | PageBarracks.cpp:5487,5496,5501,5503,5510,5512 RecoverCrew keeps at most 25 entries in list[25] (the 26th+ overwrote the return address) |
 | SH3A-40 | fixed | P1 | PageBarracks.cpp:5520 a ticked member leaves the list once m_a0 < 0 (was <= -1: fractional values looped forever; identical for integer hit points) |
 | SH3A-45 | fixed | P1 | PageBarracks.cpp:4328 m_2624 = 0 in the constructor (the mission-start reset left out: it changes the loaded-save morale, as the doc says) |
-| SH3A-46 | not fixed | PX | (Index part) every g_OfficerFaces[] use already clamps the index locally (PageBarracks.cpp 397/417/422/5130/5192/9687); a load-time clamp adds nothing |
+| SH3A-46 | fixed | PX | game/gameinfo.cpp:943,4710 Grad clamped to 0..8 at both crew loads (LoadCrewFile, LoadCrewConfig); also covers SH3A-13's grade -- not done: (Index part) every g_OfficerFaces[] use already clamps the index locally (PageBarracks.cpp 397/417/422/5130/5192/9687); a load-time clamp adds nothing |
 | SH3A-49 | fixed | P1 | PageBarracks.cpp:5573,7276 MoveToCategory(-1) returns false; DistributeRecruits skips the -1 entries of cats[] |
 | SH3A-50 | not fixed | P1 | the fix (keep the man in his DC record / move him to the pool) needs the port barracks view to tolerate occupied DC records, which is not established (doc); the ResetCrewState part is unreachable with stock crew sizes |
 | SH3A-51 | fixed | P1 | PageBarracks.cpp:6547 FillSecondOfficer's second loop runs only when post 2 was emptied by the first move (GetSkill(slots[i]) part left: B) |
@@ -330,7 +330,7 @@ moved to category B: 2, open (other folder): 1, fixed: 398, not fixed: 36
 | SH3B-09 | fixed | P1 | PageLoadCareer.cpp:553 deleting a completed patrol also empties the folders m_curPatrol - 1 and m_curPatrol |
 | SH3B-11 | fixed | P1 | PagePatrolHist.cpp:167-168 the same fix in ShowPatrol |
 | SH3B-12 | fixed | P1 | PagePatrolHist.cpp:261 patrol label formatted in a 0x400 local (NULL format -> "%d") and cut to buf[28] |
-| SH3B-13 | not fixed | PX | LoadAces already clamps Nb to 40 and NbVal to 100 (SIM-210) and PageUboatAces.cpp:114/137/153 keep the player row out of the 40-slot table; clamping Nb to 39 would only drop a mod's 40th ace |
+| SH3B-13 | fixed | P1 | (page part) PageUboatAces.cpp:114,137,153 the ace loop bounded by the 40-entry tables; with Nb = 40 the player's name is shown from g_PlayerName instead of written into m_name[40] (= m_count[0..]) -- not done: game/gameinfo.cpp CGameInfo::LoadAces (875): clamp Nb (m_nAces) to 39 and each NbVal to 10 |
 | SH3B-14 | fixed | P1 | PageSetPlayerName.cpp:95 (96 after the include line) ListCareers stops at 100 names and skips folder names of 0x31+ characters (they cannot be career names; every game-made name is listed as before) |
 | SH3B-15 | not fixed | P1 | needs cwd[MAX_PATH] (a declaration change: the 0x624 frame must match) or a restructured chdir; only a 256-258 character install path; the h == -1 path is unreachable (doc) |
 | SH3B-16 | fixed | P1 | PageMuseum.cpp:429,530 ShowUnit / FillYears return when the selected list has no item at m_unit (no NULL m_items[0]); the m_category = GetCategory() resync is not applied (m_sel after the refill is not settled; with stoc |
@@ -413,7 +413,7 @@ moved to category B: 2, open (other folder): 1, fixed: 398, not fixed: 36
 | UI-09 | fixed | P1 | PageCaptainLog.cpp:83 m_edit->SetMaxLength(0x3f6) instead of the raw m_maxLen store (no-op with the stock ini) |
 | UI-10 | fixed | P6 | menubase/menucontrols.cpp:532,2777,2803,2834,2839,2869 (a) DrawScrambledText copy cut to 51 chars; (b) every type-1 strncpy (SetItem/AddItem/InsertItem shift+insert/RemoveItem shift) terminated at m_itemLen-1 |
 | UI-11 | fixed | P6 | menubase/menucontrols.cpp:2770,2795,2825 (NULL text -> "" for types 1/2), :2864 (RemoveItem EngFrees the removed type-2 copy), :2900 (Grow returns before EngAlloc when n <= 0) |
-| UI-12 | not fixed | P6 | (RadioReports.cpp / MisCmd.cpp sites) not converted; StabFmt.h is ready for them (see the UI-12 line above) |
+| UI-12 | fixed | P6 | (partial) sh3commands/InOutCmd/SubCmd.cpp:357,381,389,397 ShowMessage/ShowMessageText/ShowMessage2f/ShowMessageValue and AI_SM_Actions.cpp:180 OrdersQueue::Report: sprintf only when StabFmtOk, else the plain text. NOT do -- not done: (RadioReports.cpp / MisCmd.cpp sites) not converted; StabFmt.h is  |
 | UI-13 | fixed | P6 | menubase/menubase.cpp:803 ~MenuItem also clears g_MenuHover_m5, g_MenuTipControl_z5 (== this), modal (RestoreModal) / prevModal |
 | UI-14 | fixed | P6 | menubase/menucontrols.cpp:3386 UpdateMenuTooltip tests label.text for NULL |
 | UI-15 | fixed | P6 | Menu/Gui/Dials.cpp:56,71 dialMin/realMin = 0, dialMax/realMax = 1, dial/crt/nw = 0 before the sscanf; :100 the SndList name copy stops at 127 characters (the rest of the name is skipped) |
