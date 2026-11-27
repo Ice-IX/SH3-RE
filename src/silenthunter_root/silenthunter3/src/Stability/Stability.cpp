@@ -11,30 +11,50 @@
 #include "Stability.h"
 
 static int s_stabOn = -1;           // -1 until read
+static char s_iniPath[MAX_PATH + 32];
+static int s_iniPathState = -1;     // -1 not yet, 0 no path (the defaults apply), 1 s_iniPath set
 
-static int ReadStabilitySwitch()
+static const char *IniPath()
 {
-    char path[MAX_PATH + 32];
-    DWORD n = GetModuleFileNameA(NULL, path, MAX_PATH);
-    if (!n || n >= MAX_PATH)
-        return 1;
-    path[n] = 0;
-    int dir = 0;
-    for (int i = 0; path[i]; i++)
-        if (path[i] == '\\' || path[i] == '/')
-            dir = i + 1;
-    sprintf(path + dir, "%s", "communitypatches.ini");
+    if (s_iniPathState < 0) {
+        s_iniPathState = 0;
+        DWORD n = GetModuleFileNameA(NULL, s_iniPath, MAX_PATH);
+        if (n && n < MAX_PATH) {
+            s_iniPath[n] = 0;
+            int dir = 0;
+            for (int i = 0; s_iniPath[i]; i++)
+                if (s_iniPath[i] == '\\' || s_iniPath[i] == '/')
+                    dir = i + 1;
+            sprintf(s_iniPath + dir, "%s", "communitypatches.ini");
+            s_iniPathState = 1;
+        }
+    }
+    return s_iniPathState > 0 ? s_iniPath : 0;
+}
+
+// [Stability] key as 1/0 (Stability.h StabSwitchValue)
+static int ReadSwitch(const char *key, int def)
+{
+    const char *path = IniPath();
+    if (!path)
+        return def != 0;
     char buf[16];
     buf[0] = 0;
-    GetPrivateProfileStringA("Stability", "Enabled", "1", buf, sizeof(buf), path);
-    return !(buf[0] == '0' && buf[1] == 0);     // only an explicit 0 turns the fixes off
+    GetPrivateProfileStringA("Stability", key, "", buf, sizeof(buf), path);
+    return StabSwitchValue(buf, def);
 }
 
 extern "C" int __cdecl StabOn(void)
 {
     if (s_stabOn < 0)
-        s_stabOn = ReadStabilitySwitch();
+        s_stabOn = ReadSwitch("Enabled", 1);    // only an explicit 0 turns the fixes off
     return s_stabOn;
+}
+
+// A category B switch (Stability.h STAB_SWITCH); the callers cache the value.
+extern "C" int __cdecl StabSwitchRead(const char *name, int def)
+{
+    return name && name[0] ? ReadSwitch(name, def) : def != 0;
 }
 
 // The file helpers of Stability.h (STAB_EXE): imports used here are met after every original object's.
@@ -57,5 +77,11 @@ extern "C" int __cdecl StabFileExists(const char *name)
 extern "C" __declspec(dllexport) int __cdecl SH3_StabilityEnabled(void)
 {
     return StabOn();
+}
+
+// For the DLLs' category B switches (Stability.h); the DLL applies Enabled itself.
+extern "C" __declspec(dllexport) int __cdecl SH3_StabilitySwitch(const char *name, int def)
+{
+    return StabSwitchRead(name, def);
 }
 #endif

@@ -15,8 +15,8 @@ continues on SH3-Premodernization-Precrashfix).
  3. link 7.10: /OPT:REF /OPT:ICF /LARGEADDRESSAWARE (H.sie's "4GB patch"; --no-laa leaves it out),
     /FORCE:MULTIPLE (CrewAI.cpp's inline copies of four RadioReports / MisTDC / CareerUtils helpers, the
     same bodies; as the original link) and /SECTION:.rsrc,R
- 4. checks: the exports are CP_GetInterface (with the community patches) and SH3_StabilityEnabled; the
-    imported DLLs are the original's; imports the original lacks are listed (allowed, not an error)
+ 4. checks: the exports are CP_GetInterface (with the community patches), SH3_StabilityEnabled and
+    SH3_StabilitySwitch; the imported DLLs are the original's; imports the original lacks are listed (allowed, not an error)
 Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and a copy of dist\communitypatches.ini.  Environment: as build_sh3exe.py (SH3_TOOLS, SH3_UBI);
 BUILDTUS_OUT is set to OUT\tus, SH3MATCH_TMP to OUT\tmp.  --reuse keeps existing objects (link iteration).
 """
@@ -137,7 +137,7 @@ def main(argv):
     bad = []
     exports = sorted(e.name.decode() for e in getattr(pe, 'DIRECTORY_ENTRY_EXPORT', None).symbols) \
         if hasattr(pe, 'DIRECTORY_ENTRY_EXPORT') else []
-    want = sorted((['CP_GetInterface'] if 'cp' in mode.split('+') else []) + ['SH3_StabilityEnabled'])
+    want = sorted((['CP_GetInterface'] if 'cp' in mode.split('+') else []) + ['SH3_StabilityEnabled', 'SH3_StabilitySwitch'])
     if exports != want:
         bad.append('exports %s, expected %s' % (exports, want))
     dlls = {e.dll.decode().lower() for e in pe.DIRECTORY_ENTRY_IMPORT}

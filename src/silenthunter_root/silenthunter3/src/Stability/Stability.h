@@ -82,4 +82,45 @@ static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy
 #define STAB_SEL(fixed, orig)   orig
 #endif
 
+// Category B (docs/stability/GAMEPLAY_FIXES.md): a fix a player can notice has its own switch,
+// communitypatches.ini [Stability] <Name>=1/0, on top of Enabled (Enabled=0 turns every B fix off as well).
+//
+//   STAB_SWITCH(Name, def)      once per file that uses the switch, at file scope: def is the default when the
+//                               ini has no such key (the Default column of GAMEPLAY_FIXES.md; re/tests/
+//                               test_stab_switches.py checks code, ini and list agree)
+//   STAB_FIX(Name)              an expression: 1 when Enabled=1 and the switch is on
+//   STAB_FIX_SEL(Name, f, o)    f when STAB_FIX(Name), o otherwise
+//
+// The value is read once per file and switch (the first use) and then cached.
+// an ini value as a switch: missing or empty = def; "0" = off; any other value = on
+static inline int StabSwitchValue(const char *v, int def)
+{
+    if (!v || !v[0])
+        return def != 0;
+    return !(v[0] == '0' && v[1] == 0);
+}
+#if defined(STAB_ENABLED) && defined(STAB_EXE)
+extern "C" int __cdecl StabSwitchRead(const char *name, int def);   // Stability.cpp
+#elif defined(STAB_ENABLED)
+// A DLL: the exe's SH3_StabilitySwitch export; without it (an original sh3.exe) the default.
+static int StabSwitchRead(const char *name, int def)
+{
+    typedef int (__cdecl *SwFn)(const char *, int);
+    SwFn fn = (SwFn)GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilitySwitch");
+    return fn ? fn(name, def) != 0 : def != 0;
+}
+#else
+static inline int StabSwitchRead(const char *, int) { return 0; }
+#endif
+#define STAB_SWITCH(Name, def) \
+    static int StabSw_##Name() \
+    { \
+        static int s_v = -1; \
+        if (s_v < 0) \
+            s_v = StabOn() && StabSwitchRead(#Name, def); \
+        return s_v; \
+    }
+#define STAB_FIX(Name)              (StabSw_##Name() != 0)
+#define STAB_FIX_SEL(Name, f, o)    (STAB_FIX(Name) ? (f) : (o))
+
 #endif  // STABILITY_H
