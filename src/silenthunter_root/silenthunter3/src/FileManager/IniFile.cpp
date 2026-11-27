@@ -107,14 +107,14 @@ bool CIniFile::SaveFileAs(char const *file)
     }
     for (strSection *s = m_pSections; s; s = s->next) {
         if (s->name) {
-            strcpy(name, s->name);
+            STAB_SEL(StabCopy(name, s->name, sizeof(name)), strcpy(name, s->name));   // GW-SaveFileAs: stack buffers
             if (m_bCrypted)
                 m_Crypt.DecodeString(name);
             sprintf(line, "\n[%s]", name);
             WriteStringToFile(line, f);
         }
         if (s->comment) {
-            strcpy(comment, s->comment);
+            STAB_SEL(StabCopy(comment, s->comment, sizeof(comment)), strcpy(comment, s->comment));   // GW-SaveFileAs: stack buffers
             if (m_bCrypted)
                 m_Crypt.DecodeString(comment);
             sprintf(line, ";%s\n", comment);
@@ -125,10 +125,10 @@ bool CIniFile::SaveFileAs(char const *file)
         }
         for (strEntry *e = s->entries; e; e = e->next) {
             if (e->key) {
-                strcpy(key, e->key);
+                STAB_SEL(StabCopy(key, e->key, sizeof(key)), strcpy(key, e->key));   // GW-SaveFileAs: stack buffers
                 if (m_bCrypted)
                     m_Crypt.DecodeString(key);
-                strcpy(value, e->value);
+                STAB_SEL(StabCopy(value, e->value, sizeof(value)), strcpy(value, e->value));   // GW-SaveFileAs: stack buffers
                 if (m_bCrypted)
                     m_Crypt.DecodeString(value);
                 sprintf(line, "%s=%s", key, value);
@@ -145,7 +145,7 @@ bool CIniFile::SaveFileAs(char const *file)
                 fwrite(line, 1, n, f);
             }
             if (e->comment) {
-                strcpy(comment, e->comment);
+                STAB_SEL(StabCopy(comment, e->comment, sizeof(comment)), strcpy(comment, e->comment));   // GW-SaveFileAs: stack buffers
                 if (m_bCrypted)
                     m_Crypt.DecodeString(comment);
                 sprintf(line, ";%s\n", comment);
@@ -655,7 +655,7 @@ void CIniFile::NewSection(char *line, int start, int end, int commentPos)
     s->entries = 0;
     s->next = 0;
     s->name = 0;
-    s->comment = 0;
+    s->comment = 0; STAB_DO(s->hash = 0)      // GW-NewSection: a comment-only section has no name to hash
 #ifdef FILEMANAGER_CP
     if (CPFm_NewSectionFix())       // gwx.filemanager_newsection_fix (CPFileManager.cpp)
         s->hash = 0;
@@ -712,7 +712,7 @@ bool CIniFile::CreateIniData(char const *file)
     m_szFileName[0] = 0;
     if (!file || !*file)
         return false;
-    strcpy(m_szFileName, file);
+    STAB_RETV(strlen(file) >= sizeof(path) || strlen(file) >= sizeof(m_szFileName), false) strcpy(m_szFileName, file);     // GW-CreateIniData: path buffers
     strcpy(path, file);
     FILE *fp = fopen(path, "rb");
     if (!fp)
@@ -731,10 +731,10 @@ bool CIniFile::CreateIniData(char const *file)
         m_bCrypted = true;
     if (m_bCrypted) {
         if (!crypted)
-            return false;
+            { STAB_DO(fclose(fp); m_szFileName[0] = 0) return false; }    // KRN-22
         ch = fgetc(fp);
         if (ch == -1)
-            return false;
+            { STAB_DO(fclose(fp); m_szFileName[0] = 0) return false; }    // KRN-22
         m_Crypt.ResetData();
         m_Crypt.m_cLast = (char)ch;
     }
@@ -743,7 +743,7 @@ bool CIniFile::CreateIniData(char const *file)
     // `goto next` (label before the loop), not `continue`: cl then keeps the loop
     // top-tested like the original (codegen-recipes item 6).
 next:
-    while (i < INI_LINE_SIZE - 2) {
+    while (STAB_SEL(1, i < INI_LINE_SIZE - 2)) {      // GW-CreateIniData: see the cut below
         if (pending)
             pending = false;
         else
@@ -769,7 +769,7 @@ next:
                 break;
             goto next;
         }
-        if (c == ';' && commentPos == -1)
+        STAB_DO(if (i >= INI_LINE_SIZE - 2) goto next) if (c == ';' && commentPos == -1)     // GW-CreateIniData: the rest of a too-long line is dropped
             commentPos = i;
         if (commentPos == -1) {
             if (c == '[') {
@@ -811,7 +811,7 @@ bool CIniFile::SetPrivateProfileString(char const *section, char const *key, cha
     char buf[INI_LINE_SIZE];
     if (!section || !key || !value)
         return false;
-    strSection *s = FindSection(section);
+    STAB_RETV(strlen(section) + 3 > sizeof(buf) || strlen(key) + strlen(value) + 2 > sizeof(buf), false) strSection *s = FindSection(section);   // GW-SetPrivateProfileString: buf
     if (!s) {
         sprintf(buf, "[%s]", section);
         NewSection(buf, 0, strlen(section) + 1, -1);

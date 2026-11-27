@@ -39,6 +39,17 @@ static int StabOn(void)
     return s_stabOn;
 }
 #endif
+// value helpers for the fixed expressions
+static inline int StabClamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+static inline int StabWrap(int v, int n) { return n > 0 ? (v % n + n) % n : 0; }   // v into 0..n-1; 0 if n <= 0
+static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy cut to n - 1 characters
+{
+    unsigned int i = 0;
+    for (; i + 1 < n && s[i]; i++)
+        d[i] = s[i];
+    d[i] = 0;
+    return d;
+}
 #define STAB_RET(cond)          if (StabOn() && (cond)) return;
 #define STAB_RETV(cond, v)      if (StabOn() && (cond)) return v;
 #define STAB_DO(stmt)           if (StabOn()) { stmt; }

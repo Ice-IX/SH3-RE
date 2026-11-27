@@ -41,6 +41,11 @@ TESTS = {
     'fm_archive': (['Archive.cpp'], {}),
     'fm_userpath': (['UserPath.cpp'], {}),
 }
+# --stability (stage 2, Stability/Stability.h): every test again with STAB_ENABLED (the fixes must keep the
+# normal behaviour), plus the tests of the fixed cases
+STAB_TESTS = {
+    'fm_inifile_stab': (['IniFile.cpp', 'CfgCrypt.cpp'], ENG),
+}
 
 
 def run(cmd, cwd):
@@ -94,11 +99,16 @@ def build_and_run(name, srcs, fakes, flags):
 def main(argv):
     cfg = json.load(open(os.path.join(PROJ, 'build.json')))
     flags = cfg['flags'].split() + ['/D' + d for d in cfg['defines']]
+    stab = '--stability' in argv
+    argv = [a for a in argv if a != '--stability']
+    tests = dict(TESTS, **STAB_TESTS) if stab else TESTS
+    if stab:
+        flags = flags + ['/DSTAB_ENABLED']
     os.makedirs(OUT, exist_ok=True)
-    names = argv or list(TESTS)
+    names = argv or list(tests)
     bad = 0
     for name in names:
-        srcs, fakes = TESTS[name]
+        srcs, fakes = tests[name]
         bad += build_and_run(name, srcs, fakes, flags)
     print('%d of %d test program(s) failed' % (bad, len(names)))
     return bad

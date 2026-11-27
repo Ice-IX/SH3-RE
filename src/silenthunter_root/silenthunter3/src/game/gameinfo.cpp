@@ -952,7 +952,7 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         g_crew[i].m_hitPoints = g_crewIni_a.GetPrivateProfileFloat(sec, "HitPoints", 0);
         g_crew[i].m_exp = g_crewIni_a.GetPrivateProfileFloat(sec, "Experience", 0);
         g_crew[i].m_rank = g_crewIni_a.GetPrivateProfileInt(sec, "Rank", 0);
-        g_crew[i].m_nQual = g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0);
+        g_crew[i].m_nQual = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0), 0, 3), g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0));   // GW-LoadCrewFile: crew-file values bounded
         for (k = 0; k < g_crew[i].m_nQual; k++) {
             if (g_crew[i].m_type) {
                 sprintf(key, "Qualification%d", k);
@@ -967,33 +967,33 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         }
         if (g_crew[i].m_grade >= 6) {
             g_crew[i].m_head = g_crewIni_a.GetPrivateProfileInt(sec, "HeadIdx", 0);
-            if (g_crew[i].m_head > m_headSets[0].m_nNations - 1)
-                g_crew[i].m_head = g_crew[i].m_head % m_headSets[0].m_nNations;
+            if (STAB_SEL((unsigned)g_crew[i].m_head >= (unsigned)StabClamp(m_headSets[0].m_nNations, 0, 20), g_crew[i].m_head > m_headSets[0].m_nNations - 1))
+                g_crew[i].m_head = STAB_SEL(StabWrap(g_crew[i].m_head, StabClamp(m_headSets[0].m_nNations, 0, 20)), g_crew[i].m_head % m_headSets[0].m_nNations);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_headTga = g_crewIni_a.GetPrivateProfileInt(sec, "HeadTgaIdx", 0);
-            if (g_crew[i].m_headTga > m_headSets[0].m_nHeadTga[g_crew[i].m_head] - 1)
-                g_crew[i].m_headTga = g_crew[i].m_headTga % m_headSets[0].m_nHeadTga[g_crew[i].m_head];
-            g_crew[i].m_body = g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0);
+            if (STAB_SEL((unsigned)g_crew[i].m_headTga >= (unsigned)m_headSets[0].m_nHeadTga[g_crew[i].m_head], g_crew[i].m_headTga > m_headSets[0].m_nHeadTga[g_crew[i].m_head] - 1))
+                g_crew[i].m_headTga = STAB_SEL(StabWrap(g_crew[i].m_headTga, m_headSets[0].m_nHeadTga[g_crew[i].m_head]), g_crew[i].m_headTga % m_headSets[0].m_nHeadTga[g_crew[i].m_head]);   // GW-LoadCrewFile: crew-file values bounded
+            g_crew[i].m_body = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0), 0, 1), g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0));   // GW-LoadCrewFile: crew-file values bounded
             if (g_crew[i].m_body == 0)
                 g_crew[i].m_headTga = 0;
             g_crew[i].m_bodyTga = g_crewIni_a.GetPrivateProfileInt(sec, "BodyTgaIdx", 0);
-            if (g_crew[i].m_bodyTga > m_headSets[0].m_nTga[g_crew[i].m_body] - 1)
-                g_crew[i].m_bodyTga = g_crew[i].m_bodyTga % m_headSets[0].m_nTga[g_crew[i].m_body];
+            if (STAB_SEL((unsigned)g_crew[i].m_bodyTga >= (unsigned)m_headSets[0].m_nTga[g_crew[i].m_body], g_crew[i].m_bodyTga > m_headSets[0].m_nTga[g_crew[i].m_body] - 1))
+                g_crew[i].m_bodyTga = STAB_SEL(StabWrap(g_crew[i].m_bodyTga, m_headSets[0].m_nTga[g_crew[i].m_body]), g_crew[i].m_bodyTga % m_headSets[0].m_nTga[g_crew[i].m_body]);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_hasHelmet = g_crewIni_a.GetPrivateProfileYesNo(sec, "HasHelmet", false);
             g_crew[i].m_helmet = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetIdx", 0);
             g_crew[i].m_helmetTga = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetTgaIdx", 0);
         } else {
             g_crew[i].m_head = g_crewIni_a.GetPrivateProfileInt(sec, "HeadIdx", 0);
-            if (g_crew[i].m_head > m_headSets[1].m_nNations - 1)
-                g_crew[i].m_head = g_crew[i].m_head % m_headSets[1].m_nNations;
+            if (STAB_SEL((unsigned)g_crew[i].m_head >= (unsigned)StabClamp(m_headSets[1].m_nNations, 0, 20), g_crew[i].m_head > m_headSets[1].m_nNations - 1))
+                g_crew[i].m_head = STAB_SEL(StabWrap(g_crew[i].m_head, StabClamp(m_headSets[1].m_nNations, 0, 20)), g_crew[i].m_head % m_headSets[1].m_nNations);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_headTga = g_crewIni_a.GetPrivateProfileInt(sec, "HeadTgaIdx", 0);
-            if (g_crew[i].m_headTga > m_headSets[1].m_nHeadTga[g_crew[i].m_head] - 1)
-                g_crew[i].m_headTga = g_crew[i].m_headTga % m_headSets[1].m_nHeadTga[g_crew[i].m_head];
-            g_crew[i].m_body = g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0);
+            if (STAB_SEL((unsigned)g_crew[i].m_headTga >= (unsigned)m_headSets[1].m_nHeadTga[g_crew[i].m_head], g_crew[i].m_headTga > m_headSets[1].m_nHeadTga[g_crew[i].m_head] - 1))
+                g_crew[i].m_headTga = STAB_SEL(StabWrap(g_crew[i].m_headTga, m_headSets[1].m_nHeadTga[g_crew[i].m_head]), g_crew[i].m_headTga % m_headSets[1].m_nHeadTga[g_crew[i].m_head]);   // GW-LoadCrewFile: crew-file values bounded
+            g_crew[i].m_body = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0), 0, 1), g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0));   // GW-LoadCrewFile: crew-file values bounded
             if (g_crew[i].m_body == 0)
                 g_crew[i].m_headTga = 0;
             g_crew[i].m_bodyTga = g_crewIni_a.GetPrivateProfileInt(sec, "BodyTgaIdx", 0);
-            if (g_crew[i].m_bodyTga > m_headSets[1].m_nTga[g_crew[i].m_body] - 1)
-                g_crew[i].m_bodyTga = g_crew[i].m_bodyTga % m_headSets[1].m_nTga[g_crew[i].m_body];
+            if (STAB_SEL((unsigned)g_crew[i].m_bodyTga >= (unsigned)m_headSets[1].m_nTga[g_crew[i].m_body], g_crew[i].m_bodyTga > m_headSets[1].m_nTga[g_crew[i].m_body] - 1))
+                g_crew[i].m_bodyTga = STAB_SEL(StabWrap(g_crew[i].m_bodyTga, m_headSets[1].m_nTga[g_crew[i].m_body]), g_crew[i].m_bodyTga % m_headSets[1].m_nTga[g_crew[i].m_body]);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_hasHelmet = g_crewIni_a.GetPrivateProfileYesNo(sec, "HasHelmet", false);
             g_crew[i].m_helmet = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetIdx", 0);
             g_crew[i].m_helmetTga = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetTgaIdx", 0);
@@ -2173,10 +2173,10 @@ void CMsgList::Load(const char *file, int cat)
         rec->m_id = id;
         rec->m_priority = ini.GetPrivateProfileFloat(sec, "Priority", 0);
         rec->m_timeout = ini.GetPrivateProfileFloat(sec, "Timeout", 0);
-        rec->m_nParams = ini.GetPrivateProfileInt(sec, "NbParam", 0);
+        rec->m_nParams = STAB_SEL(StabClamp(ini.GetPrivateProfileInt(sec, "NbParam", 0), 0, 7), ini.GetPrivateProfileInt(sec, "NbParam", 0));   // GW-CMsgList::Load: m_param / m_val / m_ogg hold 7
         for (int p = 0; p < rec->m_nParams; p++) {
             sprintf(key, "Param%d", p);
-            rec->m_param[p] = ini.GetPrivateProfileInt(sec, key, 0);
+            rec->m_param[p] = STAB_SEL(StabClamp(ini.GetPrivateProfileInt(sec, key, 0), 0, 7), ini.GetPrivateProfileInt(sec, key, 0));   // GW-CMsgList::Load: m_ogg[p] holds 7
             sprintf(key, "Val%d", p);
             rec->m_val[p] = ini.GetPrivateProfileInt(sec, key, -1);
             for (int k = 0; k < rec->m_param[p]; k++) {
@@ -4738,7 +4738,7 @@ void CGameInfo::LoadCrewConfig()
         g_crew[i].m_hitPoints = g_crewIni_a.GetPrivateProfileFloat(sec, "HitPoints", 0);
         g_crew[i].m_exp = g_crewIni_a.GetPrivateProfileFloat(sec, "Experience", 0);
         g_crew[i].m_rank = g_crewIni_a.GetPrivateProfileInt(sec, "Rank", 0);
-        g_crew[i].m_nQual = g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0);
+        g_crew[i].m_nQual = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0), 0, 3), g_crewIni_a.GetPrivateProfileInt(sec, "NrQual", 0));   // GW-LoadCrewFile: crew-file values bounded
         for (k = 0; k < g_crew[i].m_nQual; k++) {
             if (g_crew[i].m_type) {
                 sprintf(key, "Qualification%d", k);
@@ -4753,33 +4753,33 @@ void CGameInfo::LoadCrewConfig()
         }
         if (g_crew[i].m_grade >= 6) {
             g_crew[i].m_head = g_crewIni_a.GetPrivateProfileInt(sec, "HeadIdx", 0);
-            if (g_crew[i].m_head > m_headSets[0].m_nNations - 1)
-                g_crew[i].m_head = g_crew[i].m_head % m_headSets[0].m_nNations;
+            if (STAB_SEL((unsigned)g_crew[i].m_head >= (unsigned)StabClamp(m_headSets[0].m_nNations, 0, 20), g_crew[i].m_head > m_headSets[0].m_nNations - 1))
+                g_crew[i].m_head = STAB_SEL(StabWrap(g_crew[i].m_head, StabClamp(m_headSets[0].m_nNations, 0, 20)), g_crew[i].m_head % m_headSets[0].m_nNations);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_headTga = g_crewIni_a.GetPrivateProfileInt(sec, "HeadTgaIdx", 0);
-            if (g_crew[i].m_headTga > m_headSets[0].m_nHeadTga[g_crew[i].m_head] - 1)
-                g_crew[i].m_headTga = g_crew[i].m_headTga % m_headSets[0].m_nHeadTga[g_crew[i].m_head];
-            g_crew[i].m_body = g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0);
+            if (STAB_SEL((unsigned)g_crew[i].m_headTga >= (unsigned)m_headSets[0].m_nHeadTga[g_crew[i].m_head], g_crew[i].m_headTga > m_headSets[0].m_nHeadTga[g_crew[i].m_head] - 1))
+                g_crew[i].m_headTga = STAB_SEL(StabWrap(g_crew[i].m_headTga, m_headSets[0].m_nHeadTga[g_crew[i].m_head]), g_crew[i].m_headTga % m_headSets[0].m_nHeadTga[g_crew[i].m_head]);   // GW-LoadCrewFile: crew-file values bounded
+            g_crew[i].m_body = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0), 0, 1), g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0));   // GW-LoadCrewFile: crew-file values bounded
             if (g_crew[i].m_body == 0)
                 g_crew[i].m_headTga = 0;
             g_crew[i].m_bodyTga = g_crewIni_a.GetPrivateProfileInt(sec, "BodyTgaIdx", 0);
-            if (g_crew[i].m_bodyTga > m_headSets[0].m_nTga[g_crew[i].m_body] - 1)
-                g_crew[i].m_bodyTga = g_crew[i].m_bodyTga % m_headSets[0].m_nTga[g_crew[i].m_body];
+            if (STAB_SEL((unsigned)g_crew[i].m_bodyTga >= (unsigned)m_headSets[0].m_nTga[g_crew[i].m_body], g_crew[i].m_bodyTga > m_headSets[0].m_nTga[g_crew[i].m_body] - 1))
+                g_crew[i].m_bodyTga = STAB_SEL(StabWrap(g_crew[i].m_bodyTga, m_headSets[0].m_nTga[g_crew[i].m_body]), g_crew[i].m_bodyTga % m_headSets[0].m_nTga[g_crew[i].m_body]);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_hasHelmet = g_crewIni_a.GetPrivateProfileYesNo(sec, "HasHelmet", false);
             g_crew[i].m_helmet = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetIdx", 0);
             g_crew[i].m_helmetTga = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetTgaIdx", 0);
         } else {
             g_crew[i].m_head = g_crewIni_a.GetPrivateProfileInt(sec, "HeadIdx", 0);
-            if (g_crew[i].m_head > m_headSets[1].m_nNations - 1)
-                g_crew[i].m_head = g_crew[i].m_head % m_headSets[1].m_nNations;
+            if (STAB_SEL((unsigned)g_crew[i].m_head >= (unsigned)StabClamp(m_headSets[1].m_nNations, 0, 20), g_crew[i].m_head > m_headSets[1].m_nNations - 1))
+                g_crew[i].m_head = STAB_SEL(StabWrap(g_crew[i].m_head, StabClamp(m_headSets[1].m_nNations, 0, 20)), g_crew[i].m_head % m_headSets[1].m_nNations);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_headTga = g_crewIni_a.GetPrivateProfileInt(sec, "HeadTgaIdx", 0);
-            if (g_crew[i].m_headTga > m_headSets[1].m_nHeadTga[g_crew[i].m_head] - 1)
-                g_crew[i].m_headTga = g_crew[i].m_headTga % m_headSets[1].m_nHeadTga[g_crew[i].m_head];
-            g_crew[i].m_body = g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0);
+            if (STAB_SEL((unsigned)g_crew[i].m_headTga >= (unsigned)m_headSets[1].m_nHeadTga[g_crew[i].m_head], g_crew[i].m_headTga > m_headSets[1].m_nHeadTga[g_crew[i].m_head] - 1))
+                g_crew[i].m_headTga = STAB_SEL(StabWrap(g_crew[i].m_headTga, m_headSets[1].m_nHeadTga[g_crew[i].m_head]), g_crew[i].m_headTga % m_headSets[1].m_nHeadTga[g_crew[i].m_head]);   // GW-LoadCrewFile: crew-file values bounded
+            g_crew[i].m_body = STAB_SEL(StabClamp(g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0), 0, 1), g_crewIni_a.GetPrivateProfileInt(sec, "BodyIdx", 0));   // GW-LoadCrewFile: crew-file values bounded
             if (g_crew[i].m_body == 0)
                 g_crew[i].m_headTga = 0;
             g_crew[i].m_bodyTga = g_crewIni_a.GetPrivateProfileInt(sec, "BodyTgaIdx", 0);
-            if (g_crew[i].m_bodyTga > m_headSets[1].m_nTga[g_crew[i].m_body] - 1)
-                g_crew[i].m_bodyTga = g_crew[i].m_bodyTga % m_headSets[1].m_nTga[g_crew[i].m_body];
+            if (STAB_SEL((unsigned)g_crew[i].m_bodyTga >= (unsigned)m_headSets[1].m_nTga[g_crew[i].m_body], g_crew[i].m_bodyTga > m_headSets[1].m_nTga[g_crew[i].m_body] - 1))
+                g_crew[i].m_bodyTga = STAB_SEL(StabWrap(g_crew[i].m_bodyTga, m_headSets[1].m_nTga[g_crew[i].m_body]), g_crew[i].m_bodyTga % m_headSets[1].m_nTga[g_crew[i].m_body]);   // GW-LoadCrewFile: crew-file values bounded
             g_crew[i].m_hasHelmet = g_crewIni_a.GetPrivateProfileYesNo(sec, "HasHelmet", false);
             g_crew[i].m_helmet = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetIdx", 0);
             g_crew[i].m_helmetTga = g_crewIni_a.GetPrivateProfileInt(sec, "HelmetTgaIdx", 0);
