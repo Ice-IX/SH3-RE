@@ -1,0 +1,282 @@
+{
+ "tu": "..\\..\\..\\..\\..\\src\\silenthunter_root\\silenthunter3\\src\\game\\TerUtils.cpp",
+ "image": "sh3exe",
+ "functions": [
+  {
+   "address": "00506cf0",
+   "line": 13,
+   "symbol": "?RleDecode8@@YAHPAD0H@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 161,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00506da0",
+   "line": 38,
+   "symbol": "?RleDecode16@@YAHPAD0H@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 154,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00506e40",
+   "line": 205,
+   "symbol": "?LoadFilePart@@YAPADPADH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 140,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00506ed0",
+   "line": 279,
+   "symbol": "?DecodeHeights@@YAPAMPAEH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 182,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00506f90",
+   "line": 291,
+   "symbol": "?EncodeHeights@@YAPAEPAMH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 249,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507670",
+   "line": 327,
+   "symbol": "?UpsampleHeights@@YAPAMPAMHH@Z",
+   "kind": "STUB",
+   "status": "DIFF",
+   "size": 1035,
+   "similarity": 0.094,
+   "inferred": {},
+   "byte_diffs": 938,
+   "reloc_errors": [
+    [
+     84,
+     "__imp_?EngAlloc@@YAPAXIPBDH@Z",
+     "5363116",
+     "5443268"
+    ],
+    [
+     97,
+     "??_C@_0P@EPDCMIBL@?4?2TerUtils?4cpp?$AA@",
+     "5443268",
+     "2232206467"
+    ],
+    [
+     147,
+     "??_C@_0P@EPDCMIBL@?4?2TerUtils?4cpp?$AA@",
+     "5443268",
+     "184"
+    ],
+    [
+     456,
+     "?BezierPatch@@YAXPAM0H@Z",
+     "5271792",
+     "618463560"
+    ],
+    [
+     1001,
+     "__imp_?EngFree@@YAXPAX@Z",
+     "5362848",
+     "3567261183"
+    ]
+   ]
+  },
+  {
+   "address": "00507090",
+   "line": 373,
+   "symbol": "?ApplyMask@@YAXPAMPADH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 89,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "005070f0",
+   "line": 386,
+   "symbol": "?BezierPatch@@YAXPAM0H@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 595,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507350",
+   "line": 420,
+   "symbol": "?GetTileName@@YAPADHH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 147,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "005073f0",
+   "line": 438,
+   "symbol": "??0CTerrainTile@@QAE@PAPAUsAutoList@@@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 47,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507420",
+   "line": 445,
+   "symbol": "??0CTerrainTiles@@QAE@H@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 40,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507450",
+   "line": 455,
+   "symbol": "??1CTerrainTiles@@QAE@XZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 45,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507480",
+   "line": 463,
+   "symbol": "?Flush@CTerrainTiles@@QAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 43,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "005074b0",
+   "line": 478,
+   "symbol": "?AddPolarIce@CTerrainTiles@@QAEXPAUCTerrainTile@@@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 437,
+   "similarity": 1.0,
+   "inferred": {
+    "__ftol2": "00517824"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507a80",
+   "line": 516,
+   "symbol": "??_GCTerrainTile@@UAEPAXI@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 57,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507ac0",
+   "line": 554,
+   "symbol": "?LoadTile@CTerrainTiles@@QAEPAUCTerrainTile@@HH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 992,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507ea0",
+   "line": 696,
+   "symbol": "?GetTile@CTerrainTiles@@QAEPAUCTerrainTile@@HH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 207,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00507f70",
+   "line": 733,
+   "symbol": "?GetHeight@CTerrainTiles@@UAEMNN@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 315,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "005080b0",
+   "line": 753,
+   "symbol": "?GetCorners@CTerrainTiles@@UAEXNNPAM000@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 180,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00508170",
+   "line": 768,
+   "symbol": "?GetSample@CTerrainTiles@@UAEMHHHH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 52,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  }
+ ],
+ "emission_out_of_order": [
+  "0x507420"
+ ]
+}

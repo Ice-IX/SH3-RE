@@ -1,0 +1,291 @@
+{
+ "tu": "..\\..\\..\\..\\..\\src\\silenthunter_root\\silenthunter3\\src\\sh3commands\\InOutCmd\\MenuCmd.cpp",
+ "image": "sh3exe",
+ "functions": [
+  {
+   "address": "0051bb80",
+   "line": 10,
+   "symbol": "_$E1",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 42,
+   "similarity": 1.0,
+   "inferred": {
+    "_atexit": "0051760c"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0051cee0",
+   "line": 11,
+   "symbol": "_$E2",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 11,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fbb0",
+   "line": 15,
+   "symbol": "?GetClassID@MenuCmdClass@@UAEIXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 6,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fbc0",
+   "line": 17,
+   "symbol": "?IsKindOf@MenuCmdClass@@UAE_NI@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 42,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fe90",
+   "line": 19,
+   "symbol": "?CreateInstance@MenuCmdClass@@UAEPAUsRuntimeInstance@@PAPAU2@II@Z",
+   "kind": "FUNCTION",
+   "status": "DIFF",
+   "size": 95,
+   "similarity": 1.0,
+   "inferred": {
+    "??0InOutCmd@@QAE@PAPAUsRuntimeInstance@@@Z": "00517500"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": [
+    [
+     3,
+     ".rdata#50 contents",
+     "5447824",
+     "None"
+    ]
+   ]
+  },
+  {
+   "address": "0050fc00",
+   "line": 23,
+   "symbol": "?Update@MenuCmd@@UAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 11,
+   "similarity": 1.0,
+   "inferred": {
+    "?g_pMenu@@3PAVCMenu@@A": "00554534",
+    "?Update@CMenu@@QAEXXZ": "004ad920"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fd50",
+   "line": 25,
+   "symbol": "?IsKindOf@MenuCmd@@UAE_NI@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 42,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "005107b0",
+   "line": 27,
+   "symbol": "??_GMenuCmd@@UAEPAXI@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 69,
+   "similarity": 1.0,
+   "inferred": {
+    "?g_pMenu@@3PAVCMenu@@A": "00554534",
+    "??1CMenu@@QAE@XZ": "004ad500"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "00510800",
+   "line": 32,
+   "symbol": "?Execute@MenuCmd@@UAEXHHHH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 30,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fbf0",
+   "line": 35,
+   "symbol": "?Stop@MenuCmd@@UAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 6,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fc10",
+   "line": 41,
+   "symbol": "?ClosePage@MenuCmd@@QAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 36,
+   "similarity": 1.0,
+   "inferred": {
+    "?g_MenuInput@@3VCMenuInput@@A": "00565560",
+    "?ShowSystemCursor@CMenuInput@@QAE_N_N@Z": "004ca090"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fc40",
+   "line": 50,
+   "symbol": "?ActivateEventCam@MenuCmd@@QAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 49,
+   "similarity": 1.0,
+   "inferred": {
+    "?SendCommand@@YA_NHHHH@Z": "0050fa20"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fc80",
+   "line": 59,
+   "symbol": "?DeactivateEventCam@MenuCmd@@QAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 49,
+   "similarity": 1.0,
+   "inferred": {
+    "?SendCommand@@YA_NHHHH@Z": "0050fa20"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fcc0",
+   "line": 68,
+   "symbol": "?ToggleEventCam@MenuCmd@@QAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 81,
+   "similarity": 1.0,
+   "inferred": {
+    "?SendCommand@@YA_NHHHH@Z": "0050fa20"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fd20",
+   "line": 77,
+   "symbol": "?CloseEventCam@MenuCmd@@QAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 35,
+   "similarity": 1.0,
+   "inferred": {},
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fd80",
+   "line": 84,
+   "symbol": "?Reset@MenuCmd@@UAEXXZ",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 119,
+   "similarity": 1.0,
+   "inferred": {
+    "?g_pGame@@3PAVCGame@@A": "005449b0"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fef0",
+   "line": 101,
+   "symbol": "?HandleCommand@MenuCmd@@QAEHHHH@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 2239,
+   "similarity": 1.0,
+   "inferred": {
+    "?GetGameplaySettings@@YAPAUGameplaySettings@@XZ": "0050ecc0",
+    "?GetPageOfCommand@@YAIHPAH@Z": "004ad7a0",
+    "?SendGameMessage@@YAPAUsRuntimeInstance@@IHIIPAH@Z": "00402b50",
+    "?SendCommand@@YA_NHHHH@Z": "0050fa20",
+    "?IsActive@MenuPage@@QAE_NXZ": "004cebd0",
+    "?IsPageActive@@YA_NI@Z": "00402b00",
+    "?GetGameObject@@YAPAUsRuntimeInstance@@I@Z": "004028a0",
+    "?IsTimeStopped@@YA_NXZ": "004028d0",
+    "?StopTime@@YAX_N0@Z": "00403f90",
+    "?IncreaseTimeCompression@@YAXXZ": "00404010",
+    "?ReduceTimeCompression@@YAXXZ": "00404080",
+    "?NormalTimeCompression@@YAXXZ": "00402900",
+    "?g_pOwnContact@@3PAUsUnitContact@@A": "00554698",
+    "?g_pGame@@3PAVCGame@@A": "005449b0",
+    "?ManStation@CGame@@QAEXH_N@Z": "00403c30",
+    "?GetPrevCameraCommand@@YAHH@Z": "004ad830",
+    "?g_pRadioReports@@3PAVCRadioReports@@A": "0055408c",
+    "?Report@CRadioReports@@QAEXXZ": "00491be0",
+    "?BroadcastMenuCommand@@YAXIH@Z": "004a38c0"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fe00",
+   "line": 421,
+   "symbol": "?OpenPage@MenuCmd@@QAEXI@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 58,
+   "similarity": 1.0,
+   "inferred": {
+    "?g_MenuInput@@3VCMenuInput@@A": "00565560",
+    "?ShowSystemCursor@CMenuInput@@QAE_N_N@Z": "004ca090",
+    "?ShowGamePage@@YAPAVMenuPage@@I_NM@Z": "00404400"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  },
+  {
+   "address": "0050fe40",
+   "line": 428,
+   "symbol": "?LoadConfig@MenuCmd@@UAEXPAVCIniFile@@@Z",
+   "kind": "FUNCTION",
+   "status": "MATCH",
+   "size": 67,
+   "similarity": 1.0,
+   "inferred": {
+    "?g_pMenu@@3PAVCMenu@@A": "00554534",
+    "??1CMenu@@QAE@XZ": "004ad500",
+    "??0CMenu@@QAE@PAVCIniFile@@@Z": "004ae030"
+   },
+   "byte_diffs": 0,
+   "reloc_errors": []
+  }
+ ],
+ "emission_out_of_order": []
+}
