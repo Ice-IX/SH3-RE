@@ -32,7 +32,7 @@ public:
     sRefTarget  *m_pFlags;          // +0xA8  CReportFlags at +0x28
 
     CReportCamera(sRuntimeInstance **list, sObject *owner);
-    CReportCamera(CReportCamera &other) : sRenderController(other) {}
+    CReportCamera(CReportCamera &other) : sRenderController(other) { STAB_DO(m_bStarted = false; _unk_0x44 = 0; m_bDraw = other.m_bDraw; m_nEscapeKey = other.m_nEscapeKey; m_fEscapeTime = other.m_fEscapeTime; m_fDecelTime = other.m_fDecelTime; m_fDecelCoef = other.m_fDecelCoef; _unk_0x60 = 0; m_bEscape = false; m_fTime = 0; m_pOwner = other.m_pOwner; m_pFlags = other.m_pFlags; m_pMat = new(__FILE__, __LINE__) sMaterial(0xFE, 0, 0, 0, 0, 0, 0, 0); m_szEscapeEvent = 0; if (other.m_szEscapeEvent) m_szEscapeEvent = strcpy((char *)EngAlloc(strlen(other.m_szEscapeEvent) + 1, __FILE__, __LINE__), other.m_szEscapeEvent)) }    // GD-05: the clone had garbage members (ReportCamera.cpp includes Stability.h first)
     virtual __forceinline ~CReportCamera()   // FITTED (cbr pass): ??_G inlines the body
     {
         delete m_pMat;

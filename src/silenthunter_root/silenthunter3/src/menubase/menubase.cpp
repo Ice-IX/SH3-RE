@@ -15,7 +15,7 @@
 #line 8
 // menubase.cpp -- MenuItem and its bitmap/text mix-ins (sh3.exe 0x4caf10-0x4ccd10).  The definition order is
 // sh3.exe's emission order read back through cl's end phase (TU_MAP.md "Function order").
-
+#include "../Stability/Stability.h"
 // Small helpers.  cl compiles a function template instance at the end of the TU, so a function that uses
 // one is compiled behind the others, in the end phase.
 template <class T> inline void SafeDelete(T* p) { if (p) delete p; }
@@ -30,7 +30,7 @@ static float Ease(float t)
 {
     float pos = t * 4.0f;
     float r = pos + 0.499f;                         // round to the nearest key
-    r += 8388608.0f;
+    r += 8388608.0f; STAB_RETV(r < 8388608.0f, 0.0f)    // UI-07: a long overshoot gives a garbage key index; 0 = the end of the move
     int k = *(unsigned char*)&r - 1;
     ClampMin(k, 0);
     float tan;
@@ -468,7 +468,7 @@ bool MenuItem::HitTest(float* angle, float x, float y, float radius, bool ellips
 {
     bool hit = true;
     float px, py;
-    g_MenuFocus_p3->GetAbsPos(&px, &py);
+    STAB_SEL(this, g_MenuFocus_p3)->GetAbsPos(&px, &py);     // UI-32: its own position (every caller tests the focus)
     if (x < px || px + m_w < x || py < y || y + m_h < py)
         hit = false;
     float hw = m_w * 0.5f; float hh = m_h * 0.5f;
@@ -800,7 +800,7 @@ MenuItem::~MenuItem()
 
     if (g_MenuFocus_p3 == this)
         g_MenuFocus_p3 = 0;
-}
+    STAB_DO(if (g_MenuHover_m5 == this) g_MenuHover_m5 = 0; if ((void*)g_MenuTipControl_z5 == (void*)this) g_MenuTipControl_z5 = 0; if (g_MenuInput.m_modal == this) g_MenuInput.RestoreModal(); if (g_MenuInput.m_prevModal == this) g_MenuInput.m_prevModal = 0; if (g_MenuInput.m_modal == this) g_MenuInput.m_modal = 0) }   // UI-13
 
 // FUNCTION: SH3 0x004cccf0
 // MenuItem's scalar deleting destructor (compiler generated)

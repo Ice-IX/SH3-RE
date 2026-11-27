@@ -2,12 +2,12 @@ unsigned int IcfFitCameraManager() { return 0x10001000; }  // FITTED: dead ICF n
 #include "CameraManager.h"
 #include "GameCameras.h"
 #include "../Utils/Utils.h"
-void __cdecl operator delete[](void *p);   // defined at the end of the file
-//
-
-// Sends a message to the objects of a hierarchy (utl::FullHSweep::Sweep); bAnswer: stop at the first answer.
-struct sMessageSweep : public sVirtual
-{
+#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build any #include shifts this TU's codegen)
+#include "../Stability/Stability.h"
+#else
+#define STAB_SEL(fixed, orig) orig
+#endif
+void __cdecl operator delete[](void *p);   /* defined at the end of the file */   struct sMessageSweep : public sVirtual {   // Sends a message to the objects of a hierarchy (utl::FullHSweep::Sweep); bAnswer: stop at the first answer.
     int m_nMsg; unsigned int m_p1, m_p2; bool m_bAnswer;
     sMessageSweep(int msg, unsigned int p1, unsigned int p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }
 // FUNCTION: CAMERAMANAGER 0x10001180
@@ -176,7 +176,7 @@ void CCameraManager::InitCameraBehaviors(sObject *library)
     }
     for (sObject *obj = library->child; obj; obj = obj->sibling) {
         CCamUserData *data = (CCamUserData *)obj->subObjects->FindByID(0, CAMUSERDATA_CLASSID, 0);
-        if (data && data->m_nCamera > -1) {
+        if (STAB_SEL(data && data->m_nCamera > -1 && data->m_nCamera < m_nCameras, data && data->m_nCamera > -1)) {     // UI-19: Camera index past the 28-entry table
             if (m_pCameras[data->m_nCamera].m_pBehavior)
                 WriteLog("Camera Manager: When loading %s a camera of type %d already exists.\n", obj->name, data->m_nCamera);
             else {
@@ -308,7 +308,7 @@ int CCameraManager::Message(int msg, unsigned int p1, unsigned int p2)
     sObject *cam = (sObject *)m_Camera.Get();
     switch (msg) {
     case 0xCE48E008:
-        if ((int)p1 < 0 || (int)p1 > m_nCameras)
+        if ((int)p1 < 0 || STAB_SEL((int)p1 >= m_nCameras, (int)p1 > m_nCameras))     // UI-19
             break;
         return (int)m_pCameras[p1].m_pBehavior;
     case 0xCE48E009:
@@ -328,7 +328,7 @@ int CCameraManager::Message(int msg, unsigned int p1, unsigned int p2)
             break;
         int i;
         if (prev) {
-            for (i = m_nCameras; i > -1; i--)
+            for (i = STAB_SEL(m_nCameras - 1, m_nCameras); i > -1; i--)     // UI-19: the first test read entry 28
                 if (m_pCameras[i].m_pBehavior == prev)
                     break;
         } else

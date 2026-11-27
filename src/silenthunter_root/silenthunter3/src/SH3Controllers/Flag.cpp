@@ -1,7 +1,7 @@
 // Flag.cpp - "Flag" and "SynchroMesh" (SH3Controllers.act, __FILE__ .\Flag.cpp).
 #include "Flag.h"
 // (LocalGeometry: SH3CtlCommon.h)
-
+#include "../Stability/Stability.h"
 FlagClass g_FlagClass;
 SynchroMeshClass g_SynchroMeshClass;
 
@@ -86,8 +86,8 @@ void Flag::Action(float dt)
                 root->Remove();
                 root->Link((sAutoList **)&g_pFlagGeom);
             }
-        }
-        if (g_nFlagFrame != sObject::sFrame) {
+        } STAB_DO(if (!g_pFlagGeom) { sGeometry *root = g; while (root->source) root = root->source; root->Remove(); root->Link((sAutoList **)&g_pFlagGeom); })   // COL-75: the root registered also when this flag already has a draw list (or the old root was freed)
+        if (STAB_SEL(g_pFlagGeom && g_nFlagFrame != sObject::sFrame, g_nFlagFrame != sObject::sFrame)) {   // COL-75
             g_nFlagFrame = sObject::sFrame;
             g_pFlagGeom->Action(dt);
             if (g_pFlagGeom->_unk_0xa4) {

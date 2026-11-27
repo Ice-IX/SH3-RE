@@ -6,7 +6,7 @@
 // (0x18000007) is hidden by SaveScrollOrigin: a developer test path left in the shipped code.
 #include "PagesK_ext.h"
 #include "PageCampaign.h"
-
+#include "../../Stability/Stability.h"
 // The career object, read through the game every time
 #define CAREER ((CCareer*)g_pGame->m_sim->m_career)
 #include "../../Utils/GameplaySettings.h"
@@ -78,39 +78,39 @@ void CPageCampaign::NewPatrol()
         int i;
         for (i = 0; i < 111; i++)
             { int n = CareerK()->m_nPatrols + 25; tmp[i] = EngAlloc(n * sizeof(SPatrol), NULL, 0); }
-        for (i = 0; i < 111; i++)
+        STAB_DO(for (i = 0; i < 111 && tmp[i]; i++) ; if (i < 111) { for (i = 0; i < 111; i++) { if (tmp[i]) EngFree(tmp[i]); } goto stabNoGrowP23; }) for (i = 0; i < 111; i++)   // SH3A-23: an allocation failed: keep the old tables
             memcpy(tmp[i], CareerK()->m_patrols[i], CareerK()->m_nPatrols * sizeof(SPatrol));
         for (i = 0; i < 111; i++)
             EngFree(CareerK()->m_patrols[i]);
         for (i = 0; i < 111; i++) {
-            int n = CareerK()->m_nPatrols + 25; void* p = EngAlloc(n * sizeof(SPatrol), NULL, 0);
+            int n = CareerK()->m_nPatrols + 25; void* p = STAB_SEL(tmp[i], EngAlloc(n * sizeof(SPatrol), NULL, 0));   // SH3A-23: the grown copy becomes the table
             CareerK()->m_patrols[i] = (SPatrol*)p;
         }
         for (i = 0; i < 111; i++)
-            memcpy(CareerK()->m_patrols[i], tmp[i], CareerK()->m_nPatrols * sizeof(SPatrol));
+            STAB_ORIG(memcpy(CareerK()->m_patrols[i], tmp[i], CareerK()->m_nPatrols * sizeof(SPatrol)))
         for (i = 0; i < 111; i++)
-            EngFree(tmp[i]);
+            STAB_ORIG(EngFree(tmp[i]))
         CareerK()->m_nPatrols += 25;
-    }
+    } STAB_DO(stabNoGrowP23: ;)   // SH3A-23
     if (CareerK()->m_curPatrol >= CareerK()->m_nCareerSlots) {
         void* tmp[111];
         int i;
         for (i = 0; i < 111; i++)
-            { int n = CareerK()->m_nPatrols + 25; tmp[i] = EngAlloc(n * sizeof(SCareer), NULL, 0); }
-        for (i = 0; i < 111; i++)
+            { int n = STAB_SEL((CareerK()->m_nCareerSlots > CareerK()->m_nPatrols ? CareerK()->m_nCareerSlots : CareerK()->m_nPatrols), CareerK()->m_nPatrols) + 25; tmp[i] = EngAlloc(n * sizeof(SCareer), NULL, 0); }   // SH3A-23: room for the own count
+        STAB_DO(for (i = 0; i < 111 && tmp[i]; i++) ; if (i < 111) { for (i = 0; i < 111; i++) { if (tmp[i]) EngFree(tmp[i]); } goto stabNoGrowC23; }) for (i = 0; i < 111; i++)   // SH3A-23
             memcpy(tmp[i], CareerK()->m_careers[i], CareerK()->m_nCareerSlots * sizeof(SCareer));
         for (i = 0; i < 111; i++)
             EngFree(CareerK()->m_careers[i]);
         for (i = 0; i < 111; i++) {
-            int n = CareerK()->m_nPatrols + 25; void* p = EngAlloc(n * sizeof(SCareer), NULL, 0);
+            int n = CareerK()->m_nPatrols + 25; void* p = STAB_SEL(tmp[i], EngAlloc(n * sizeof(SCareer), NULL, 0));   // SH3A-23
             CareerK()->m_careers[i] = (SCareer*)p;
         }
         for (i = 0; i < 111; i++)
-            memcpy(CareerK()->m_careers[i], tmp[i], CareerK()->m_nCareerSlots * sizeof(SCareer));
+            STAB_ORIG(memcpy(CareerK()->m_careers[i], tmp[i], CareerK()->m_nCareerSlots * sizeof(SCareer)))
         for (i = 0; i < 111; i++)
-            EngFree(tmp[i]);
+            STAB_ORIG(EngFree(tmp[i]))
         CareerK()->m_nCareerSlots += 25;
-    }
+    } STAB_DO(stabNoGrowC23: ;)   // SH3A-23
     int career = CAREER->GetCurrentCareer();
     int idx = CAREER->m_curPatrol - 1;
     if (g_daysAtBase < CAREER->m_1d9904 && CAREER->m_curPatrol != 0) {

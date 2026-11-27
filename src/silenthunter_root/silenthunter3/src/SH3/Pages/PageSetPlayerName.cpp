@@ -14,6 +14,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 12: no line moves)
 #line 12
 static const char s_charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-" "\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7" "\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // FITTED name: the edit box charset, first in this object's .rdata (0x521a28, before the vftables)
 // FUNCTION: SH3 0x00452550
@@ -92,7 +93,7 @@ int CPageSetPlayerName::ListCareers()
     do {
         if (strcmp(fd.name, ".") && strcmp(fd.name, "..") && (fd.attrib & _A_SUBDIR)
             && strcmpi(g_PlayerName, fd.name)) {
-            strcpy(m_names[n++], fd.name);
+            STAB_DO(if (n >= 100 || strlen(fd.name) >= 0x31) continue) strcpy(m_names[n++], fd.name);   // SH3B-14: m_names[100][0x32]; longer names cannot be careers (g_PlayerName 0x31)
 
         }
     } while (_findnext(h, &fd) == 0);

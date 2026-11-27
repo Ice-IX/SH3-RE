@@ -144,6 +144,16 @@ void SubCmd::Stop()
 #define CP_SUBCMD_SET_PISTOL(tdc, v)            tdc->SetTorpedoFlag(v)
 #define CP_SUBCMD_SPEED_ORDER(call)             call
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#include "../StabFmt.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 141
 // FUNCTION: SH3 0x00510a90
 int SubCmd::AimGun(Submarine *sub, int index, int mode, int target, float elevation, int targetMode, int entryTarget)
@@ -272,7 +282,7 @@ SubCmd::SubCmd(sRuntimeInstance **list)
     : InOutCmd(list), MsgNet::CMessage(true)
 {
     m_lastTextID = m_lastValue = m_lastValueText = 0;
-    m_sub = 0;
+    m_sub = 0; STAB_DO(m_gunCamera = -1)   // UI-25
     m_bMaster = false;
     m_crewMask = 0;
     m_repeatTimer = m_crewTimer = 0;
@@ -311,7 +321,7 @@ void SubCmd::Reset()
     sRuntimeClass *rc = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     sRuntimeInstance *inst = rc ? rc->CreateInstance(0, 0, 0) : 0;
     IMultiplayer *mp = !inst ? 0 : (IMultiplayer *)inst->Message(0xab0220ba, 0, 0);
-    int mode = mp->GetMode();
+    int mode = STAB_SEL(mp ? mp->GetMode() : 0, mp->GetMode());   // UI-26: no multiplayer master = mode 0
     if (mode == 0 || (mode > 1 && mode <= 3)) {
         unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorldAsLocalMachine();
         MsgNet::IBaseObject *obj = this;
@@ -334,7 +344,7 @@ void SubCmd::ShowMessage(int type, int textID, int category, int value, bool onc
     }
     char text[512];
     MsgParams params;
-    sprintf(text, g_MenuStrings.GetString(textID), value);
+    STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "d", sizeof(text), 0)) sprintf(text, fmt_, value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), value))   // UI-12
     params.extra[0] = -1;
     params.extra[1] = -1;
     params.extra[2] = -1;
@@ -358,7 +368,7 @@ void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID
     }
     char text[512];
     char *format = g_MenuStrings.GetString(textID);
-    sprintf(text, format, g_MenuStrings.GetString(valueTextID));
+    STAB_DO(char *v_ = g_MenuStrings.GetString(valueTextID); if (StabFmtOk(format, "s", sizeof(text), strlen(v_ ? v_ : "(null)"))) sprintf(text, format, v_); else StabFmtPlain(text, format, sizeof(text))) STAB_ORIG(sprintf(text, format, g_MenuStrings.GetString(valueTextID)))   // UI-12
     GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
 }
 
@@ -366,7 +376,7 @@ void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID
 void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
 {   SC_Late();   // FITTED (emission order)
     char text[512];
-    sprintf(text, g_MenuStrings.GetString(textID), (double)(int)a, (double)(int)b);
+    STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "ff", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)a, (double)(int)b); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), (double)(int)a, (double)(int)b))   // UI-12
     GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
 }
 
@@ -374,7 +384,7 @@ void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
 void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 {   SC_Late();   // FITTED (emission order)
     char text[512];
-    sprintf(text, g_MenuStrings.GetString(textID), value);
+    STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "d", sizeof(text), 0)) sprintf(text, fmt_, value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), value))   // UI-12
     GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
 }
 
@@ -778,7 +788,7 @@ void SubCmd::NextGunCamera()
         case 11: gun = 9;  break;
         default: gun = 9;  break;
         }
-    } while (gun != m_gunCamera);
+    } while (STAB_SEL(gun != m_gunCamera && ((m_gunCamera >= 9 && m_gunCamera <= 11) || gun != 9), gun != m_gunCamera));   // UI-25: a start value outside the 9-10-11 cycle ends after one round
     switch (gun) {
     case 9:  SH3Commands::PostCommand(CMD_Flakgun_camera, 0, 0, 0); break;
     case 10: SH3Commands::PostCommand(CMD_A01gun_camera, 0, 0, 0); break;
@@ -1193,16 +1203,16 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                     g_pSubWeapon->m_stations->SetSelectedWeaponFireMode(false);
                 break;
             case CMD_Radar_toggle_on_off:
-                g_pSubWeapon->m_stations->ToggleSelectedWeaponManned();
+                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->ToggleSelectedWeaponManned();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_toggle_sweep_focus:
-                g_pSubWeapon->m_stations->ToggleAuto();
+                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->ToggleAuto();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_toggle_range:
-                g_pSubWeapon->m_stations->FireTurret();
+                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->FireTurret();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_rotate:
-                g_pSubWeapon->m_stations->SetDirection(*(float *)&p1);
+                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->SetDirection(*(float *)&p1);   // UI-26: as the radar cases above
                 break;
             case CMD_Precise_range_to_contact:
                 ReportTargetRange(true, true);

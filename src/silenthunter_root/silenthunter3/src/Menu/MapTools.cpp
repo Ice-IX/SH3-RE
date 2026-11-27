@@ -30,6 +30,16 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #define CP_TYCHO_RHOMB(step)                step
 #define CP_TYCHO_MARK_SIZE(w, h)
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#include "../sh3commands/StabFmt.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 34
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
@@ -338,7 +348,7 @@ void CMapTool::Deactivate()
 // FUNCTION: SH3 0x004aa540
 void CMapTool::Load(CIniFile* ini)
 {
-    int n = ini->GetPrivateProfileInt(m_name, "PointsNb", 0);
+    int n = ini->GetPrivateProfileInt(m_name, "PointsNb", 0); STAB_DO(if (StabIEq(m_name, "Ruler") || StabIEq(m_name, "Range")) n &= ~1)   // UI-21: the ruler and range points come in pairs
     for (int i = 0; i < n; i++) {
         char key[0x20];
         sprintf(key, "Pt%d", i);
@@ -683,7 +693,7 @@ void CMapWaypoint::Deactivate()
 // FUNCTION: SH3 0x004aab00
 void CMapWaypoint::Load(CIniFile* ini)
 {
-    m_44 = false;
+    STAB_DO(while (m_points) delete m_points) m_44 = false;   // UI-22: the loaded points replace any (shared) points, never appended to them
     m_45 = true;
     CMapTool::Load(ini);
     delete m_points;
@@ -1142,7 +1152,7 @@ void CMapRuler::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
     if (!active)
         m_drag = 0;
     m_hover = 0;
-    for (CMapPoint* p = m_points; p; p = (CMapPoint*)p->next->next) {
+    for (CMapPoint* p = m_points; STAB_SEL(p && p->next, p); p = (CMapPoint*)p->next->next) {   // UI-21: an unpaired last point
         CMapPoint* q = (CMapPoint*)p->next;
         float sx0 = (float)(scale[0] * p->m_obj->m_dX + off[0]);
         float sy0 = (float)(scale[1] * p->m_obj->m_dZ + off[1]);
@@ -1208,7 +1218,7 @@ void CMapRange::Draw(sCamera* cam, float x, float y, float* off, float* scale, f
     if (!active)
         m_drag = 0;
     m_hover = 0;
-    for (CMapPoint* p = m_points; p; p = (CMapPoint*)p->next->next) {
+    for (CMapPoint* p = m_points; STAB_SEL(p && p->next, p); p = (CMapPoint*)p->next->next) {   // UI-21: an unpaired last point
         CMapPoint* q = (CMapPoint*)p->next;
         float sx0 = (float)(scale[0] * p->m_obj->m_dX + off[0]);
         float sy0 = (float)(scale[1] * p->m_obj->m_dZ + off[1]);
@@ -1413,7 +1423,7 @@ CMapLabelPoint::CMapLabelPoint(sAutoList** list, double x, double z, float y)
 {
     g_mapToolCount++;
     char* fmt = g_MenuStrings.GetString(0x8ce);
-    sprintf(m_label, fmt, g_mapToolCount);
+    STAB_DO(char t_[0x200]; if (StabFmtOk(fmt, "d", sizeof(t_), 0)) sprintf(t_, fmt, g_mapToolCount); else StabFmtPlain(t_, fmt, sizeof(t_)); StabCopy(m_label, t_, sizeof(m_label))) STAB_ORIG(sprintf(m_label, fmt, g_mapToolCount))   // UI-23: m_label[0x14], a checked format
 }
 
 // FUNCTION: SH3 0x004ac740

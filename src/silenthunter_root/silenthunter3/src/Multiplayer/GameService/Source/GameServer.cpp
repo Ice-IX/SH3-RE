@@ -17,7 +17,7 @@ const char *GSDisconnectReason(int v);                      // 0x10045e40 (GSNam
 void GSClearString(char *s);                                // 0x10041be0 (GSItem.h)
 
 #include "GameServer.h"           // the members' classes (FITTED views)
-
+#include "../../../Stability/Stability.h"
 // The library's list template (FITTED): an item base header, eight items and a count (vftables 0x100521f4 and
 // 0x100521fc: the deleting destructor and Release, which clears the list).
 typedef CGSItemBase CGSItem;          // the plain item (the list stores the base class itself)
@@ -46,7 +46,7 @@ public:
     int Find(const char *name);
     void Clear();
     T *Add();
-    T *Get(int i) { return i >= 0 && i <= m_nCount ? &m_Items[i] : 0; }
+    T *Get(int i) { return i >= 0 && STAB_SEL(i < m_nCount, i <= m_nCount) ? &m_Items[i] : 0; }    // MP-202
 };
 // FITTED: the members the server's objects call out of line are explicit specializations (compiled where they
 // are defined, unlike template instances, which go to the end of the object).
@@ -232,9 +232,9 @@ void CGameServer::Log(CGameServer *s, bool error, const char *fmt, ...)
     if (vsprintf(buf, fmt, args) < 0)
         return;
     if (error)
-        s->m_Trace.Error(buf);
+        { STAB_ORIG(s->m_Trace.Error(buf)) STAB_DO(s->m_Trace.Error("%s", buf)) }    // MP-201: buf is formatted text, not a format
     else
-        s->m_Trace.Print(buf);
+        { STAB_ORIG(s->m_Trace.Print(buf)) STAB_DO(s->m_Trace.Print("%s", buf)) }    // MP-201
 }
 
 

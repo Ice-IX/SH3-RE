@@ -12,7 +12,7 @@
 #ifdef ENVSIM_CP
 #include "CPEnvSim.h"
 #endif
-
+#include "../Stability/Stability.h"
 extern unsigned int g_dwShipWakeColor;      // ShipWakeRender.cpp: the fast particle colours
 extern unsigned int g_dwShipWakeColor2;
 
@@ -1167,11 +1167,11 @@ void FindSkyTextures(int *lo, int *hi, float *t, EnvSkyParams *sky, float alt)
     *lo = i;
     while (*lo > 0 && sky[*lo].m_nSkyTextureIndex < 0)
         --*lo;
-    *hi = i + 1;
+    *hi = i + 1; STAB_DO(if (*hi > 12) *hi = 12)   // GC-09: no entry below the altitude: m_sky[13] is past the table
     while (*hi < 12 && sky[*hi].m_nSkyTextureIndex < 0)
         ++*hi;
     float a = sky[*lo].m_fSunAltitudeAngle * ENV_DEG;
-    *t = (a - alt) / (a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG);
+    STAB_DO(*t = a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG != 0.0f ? (a - alt) / (a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG) : 0.0f) STAB_ORIG(*t = (a - alt) / (a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG))   // GC-09: equal angles (0/0)
 }
 
 // The same, every entry
@@ -1183,9 +1183,9 @@ void FindSkyEntries(int *lo, int *hi, float *t, EnvSkyParams *sky, float alt)
         if (sky[i + 1].m_fSunAltitudeAngle * ENV_DEG < alt)    // P4b fix: the entry BELOW i (the original tests sky[i + 1])
             break;
     *lo = i;
-    *hi = i + 1;
+    *hi = i + 1; STAB_DO(if (*hi > 12) *hi = 12)   // GC-09: no entry below the altitude: m_sky[13] is past the table
     float a = sky[*lo].m_fSunAltitudeAngle * ENV_DEG;
-    *t = (a - alt) / (a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG);      // P4b: re-read through hi, as the original
+    STAB_DO(*t = a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG != 0.0f ? (a - alt) / (a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG) : 0.0f) STAB_ORIG(*t = (a - alt) / (a - sky[*hi].m_fSunAltitudeAngle * ENV_DEG))   // GC-09      // P4b: re-read through hi, as the original
 }
 
 // FUNCTION: ENVSIM 0x100084a0
@@ -1373,8 +1373,8 @@ bool SEnvMgr::UpdateTime(float dt)
     }
     if (m_fLastUpdate + m_fUpdateTime <= m_fTime || update) {      // P4b fix: <= (the original updates on equality too)
         update = true;
-        while (m_fLastUpdate <= m_fTime)
-            m_fLastUpdate += m_fUpdateTime;
+        STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; m_fLastUpdate += m_fUpdateTime; if (!(m_fLastUpdate > o)) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below an ulp of the time never ends the loop
+            // (GC-08: the loop body moved onto the line above)
         SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, _unk_0x94);
         if (m_fSunAltitude > 0.0f)
             m_fSunAltitude = m_fSunAltitudeAngleScale * m_fSunAltitude;
@@ -1400,7 +1400,7 @@ bool SEnvMgr::UpdateSun()
     sObject *sun = m_pSunObj;
     if (!sun)
         return false;
-    sun->visible = ENV_AT(float, sun->geometry, 0x80) + sun->world.t[1] > 0.0f;
+    STAB_RETV(!sun->geometry, false) sun->visible = ENV_AT(float, sun->geometry, 0x80) + sun->world.t[1] > 0.0f;   // GC-07: a "Sun" object without geometry
     m_fSunLight = 1.0f;
     if (m_fSunAltitude < m_fUnderHorizon)
         m_fSunLight = 0;
@@ -1470,7 +1470,7 @@ void SEnvMgr::UpdateMoonPhase()
         f -= 1.0f;
     float r = f * 16.0f + 0.5f; r += 8388608.0f;   // P4 fix: two adds (cl folded 0.5f + 2^23 into 2^23, losing the rounding)
     int phase = (*(int *)&r & 0x7FFFFF) - 1;
-    EnvVec2 *uv = ENV_AT(EnvVec2 *, geom, 0x60);
+    STAB_RET(!geom || geom->numTexCoords < 4 || !geom->texCoords) EnvVec2 *uv = ENV_AT(EnvVec2 *, geom, 0x60);   // GC-07: the moon quad needs 4 UVs
     float base[2];
     base[0] = (float)(phase & 3) * 0.25f;
     base[1] = (float)(phase >> 2) * 0.25f;
@@ -1561,7 +1561,7 @@ void SEnvMgr::UpdateWaves(float dt)
     ENV_AT(float, root, 0x37C) = bu;
     ENV_AT(float, m_pRoot, 0x380) = bv;
     ENV_AT(float, m_pRoot, 0x384) = WaveLerp(m_waves[lo].m_vBumpScale[2], m_waves[hi].m_vBumpScale[2], t);
-    ENV_AT(float, m_pRoot, 0x3AC) = m_pClouds->GetFresnel() * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t);
+    STAB_DO(ENV_AT(float, m_pRoot, 0x3AC) = (m_pClouds ? m_pClouds->GetFresnel() : 1.0f) * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t)) STAB_ORIG(ENV_AT(float, m_pRoot, 0x3AC) = m_pClouds->GetFresnel() * WaveLerp(m_waves[lo].m_fFresnelCoef, m_waves[hi].m_fFresnelCoef, t))   // GC-07: no Clouds child
     float harm = (float)m_waves[hi].m_nLargeWavesArmonics * t + (1.0f - t) * (float)m_waves[lo].m_nLargeWavesArmonics;
     ENV_AT(float, m_pRoot, 0x3DC) = WaveLerp(m_waves[lo].m_fLargeWavesCoef, m_waves[hi].m_fLargeWavesCoef, t);
     if (fabs(harm - ENV_AT(float, m_pRoot, 0x3D8)) > 0.1f) {
@@ -1569,7 +1569,7 @@ void SEnvMgr::UpdateWaves(float dt)
         ENV_AT(IEnvWaveSurface, m_pRoot, 0x35C).Rebuild();     // P4b fix: the wave surface is EMBEDDED at +0x35C (the original passes &root[0x35C]), not a pointer
     }
     ENV_AT(float, m_pRoot, 0x3F4) = WaveLerp(m_waves[lo].m_fSeaSpeed, m_waves[hi].m_fSeaSpeed, t);
-    ENV_AT(float, m_pRoot, 0x3BC) = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t);
+    STAB_DO(ENV_AT(float, m_pRoot, 0x3BC) = (m_pClouds ? m_pClouds->GetReflectionIntensity() : 1.0f) * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t)) STAB_ORIG(ENV_AT(float, m_pRoot, 0x3BC) = m_pClouds->GetReflectionIntensity() * WaveLerp(m_waves[lo].m_fReflIntensity, m_waves[hi].m_fReflIntensity, t))   // GC-07: no Clouds child
     ENV_AT(float, m_pRoot, 0x3C0) = WaveLerp(m_waves[lo].m_fReflBias, m_waves[hi].m_fReflBias, t);
     ENV_AT(float, m_pRoot, 0x3C8) = WaveLerp(m_waves[lo].m_fWindCoef, m_waves[hi].m_fWindCoef, t);
     ENV_AT(float, m_pRoot, 0x3E8) = (float)sin((m_fStartWindHeading + 180.0f) * 0.017453292f);
@@ -1605,27 +1605,27 @@ void SEnvMgr::FillWeatherMsg(double x, double z, unsigned int seed)
     m_pMsg->m_fWindSpeedNow = m_fStartWindSpeed;
     m_pMsg->m_fWindHeadingNow = m_fStartWindHeading;
     m_pMsg->m_nSeed = seed;
-    m_pMsg->m_fRainTarget = m_pRain->m_fTargetIntensity;
-    m_pMsg->m_vRainCam[0] = m_pRain->m_vCamPos[0];
-    m_pMsg->m_vRainCam[1] = m_pRain->m_vCamPos[1];
-    m_pMsg->m_vRainCam[2] = m_pRain->m_vCamPos[2];
-    m_pMsg->m_vRainCam[3] = m_pRain->m_ffa9c;
-    m_pMsg->m_vRainWind[0] = m_pRain->m_fWindSpeed;
-    m_pMsg->m_vRainWind[1] = m_pRain->m_fWindSpeedTarget;
-    m_pMsg->m_vRainWind[2] = m_pRain->m_fWindHeading;
-    m_pMsg->m_vRainWind[3] = m_pRain->m_fWindHeadingTarget;
-    m_pMsg->m_vRainWind[4] = m_pRain->m_fWindTimer;
-    m_pMsg->m_nCloudsChange = m_pClouds->m_nChangeToWeather;
-    m_pMsg->m_fClouds70 = m_pClouds->m_f70;
-    m_pMsg->m_fClouds7c = m_pClouds->m_f7c;
-    m_pMsg->m_nCloudsCurrent = m_pClouds->m_nCurrentWeather;
-    m_pMsg->m_fCloudsScrollU = m_pClouds->m_fScrollU;
-    m_pMsg->m_fCloudsScrollV = m_pClouds->m_fScrollV;
-    m_pMsg->m_bCloudsChanging = m_pClouds->m_bChanging;
-    m_pMsg->m_nCloudsFrom = m_pClouds->m_nFromWeather;
-    m_pMsg->m_nCloudsTo = m_pClouds->m_nToWeather;
-    m_pMsg->m_fCloudsTransition = m_pClouds->m_fTransition;
-    m_pMsg->m_fCloudsWindAngle = m_pClouds->m_fWindAngle;
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_fRainTarget = m_pRain->m_fTargetIntensity;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[0] = m_pRain->m_vCamPos[0];   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[1] = m_pRain->m_vCamPos[1];   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[2] = m_pRain->m_vCamPos[2];   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainCam[3] = m_pRain->m_ffa9c;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[0] = m_pRain->m_fWindSpeed;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[1] = m_pRain->m_fWindSpeedTarget;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[2] = m_pRain->m_fWindHeading;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[3] = m_pRain->m_fWindHeadingTarget;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pRain != 0, true)) m_pMsg->m_vRainWind[4] = m_pRain->m_fWindTimer;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsChange = m_pClouds->m_nChangeToWeather;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fClouds70 = m_pClouds->m_f70;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fClouds7c = m_pClouds->m_f7c;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsCurrent = m_pClouds->m_nCurrentWeather;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsScrollU = m_pClouds->m_fScrollU;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsScrollV = m_pClouds->m_fScrollV;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_bCloudsChanging = m_pClouds->m_bChanging;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsFrom = m_pClouds->m_nFromWeather;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_nCloudsTo = m_pClouds->m_nToWeather;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsTransition = m_pClouds->m_fTransition;   // GC-07: no Rain / Clouds child
+    if (STAB_SEL(m_pClouds != 0, true)) m_pMsg->m_fCloudsWindAngle = m_pClouds->m_fWindAngle;   // GC-07: no Rain / Clouds child
     m_pMsg->m_nFogCurrent = m_fog.m_nCurrent;
     m_pMsg->m_nFogTarget = m_fog.m_nTarget;
     m_pMsg->m_fFogSpeed = m_fog.m_fSpeed;
@@ -1991,12 +1991,12 @@ bool EnvSim::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 // FUNCTION: ENVSIM 0x1000bcc0
 CNSEnvMgrMsg::CNSEnvMgrMsg(bool owned) : CMessage(owned)
 {
-    ENVMGR_MSG_INIT()
+    ENVMGR_MSG_INIT() STAB_DO(m_pMgr = 0)   // COL-28: set by SEnvMgr for its own messages only
 }
 
 // FUNCTION: ENVSIM 0x1000bd90
 bool CNSEnvMgrMsg::OnReceive(IMessenger *messenger)
-{
+{ STAB_RETV(!m_pMgr, true)   // COL-28: a type-created copy has no manager
     m_pMgr->m_net.m_f3d8 = m_f3d8;
     m_pMgr->m_net.m_fMinWindSpeed = m_fMinWindSpeed;
     m_pMgr->m_net.m_fMaxWindSpeed = m_fMaxWindSpeed;
@@ -2045,7 +2045,7 @@ bool CNSEnvMgrMsg::OnReceive(IMessenger *messenger)
     m_pMgr->m_net.m_nMinute = m_nMinute;
     m_pMgr->m_net.m_nSecond = m_nSecond;
     m_pMgr->m_bNetWeather = true;
-    if (GetMultiplayerMaster()->GetMode() == 3)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3))   // COL-28: no session object
         m_pMgr->m_bMPMode3 = true;
     return true;
 }
@@ -2053,15 +2053,15 @@ bool CNSEnvMgrMsg::OnReceive(IMessenger *messenger)
 // FUNCTION: ENVSIM 0x1000c070
 CNSEnvMgrTimeMsg::CNSEnvMgrTimeMsg(bool owned) : CMessage(owned)
 {
-    ENVMGR_MSG_INIT()
+    ENVMGR_MSG_INIT() STAB_DO(m_pMgr = 0)   // COL-28: set by SEnvMgr for its own messages only
 }
 
 // FUNCTION: ENVSIM 0x1000c140
 bool CNSEnvMgrTimeMsg::OnReceive(IMessenger *messenger)
-{
+{ STAB_RETV(!m_pMgr, true)   // COL-28: a type-created copy has no manager
     m_pMgr->m_net.m_nTimeScale = m_nTime;
     m_pMgr->m_bNetTime = true;
-    if (GetMultiplayerMaster()->GetMode() == 3)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3))   // COL-28: no session object
         m_pMgr->m_bMPMode3 = true;
     return true;
 }
@@ -2069,16 +2069,16 @@ bool CNSEnvMgrTimeMsg::OnReceive(IMessenger *messenger)
 // FUNCTION: ENVSIM 0x1000c1b0
 CNSEnvMgrDateTimeMsg::CNSEnvMgrDateTimeMsg(bool owned) : CMessage(owned)
 {
-    ENVMGR_MSG_INIT()
+    ENVMGR_MSG_INIT() STAB_DO(m_pMgr = 0)   // COL-28: set by SEnvMgr for its own messages only
 }
 
 // FUNCTION: ENVSIM 0x1000c280
 bool CNSEnvMgrDateTimeMsg::OnReceive(IMessenger *messenger)
-{
+{ STAB_RETV(!m_pMgr, true)   // COL-28: a type-created copy has no manager
     m_pMgr->m_nNetDate = m_nDate;
     m_pMgr->m_nNetDateTime = m_nTime;
     m_pMgr->m_bNetDateTime = true;
-    if (GetMultiplayerMaster()->GetMode() == 3)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3))   // COL-28: no session object
         m_pMgr->m_bMPMode3 = true;
     return true;
 }
@@ -2546,8 +2546,8 @@ void SEnvMgr::Animate(float dt)
             }
             if (m_bNetTime) {
                 m_pOwner->m_nTimeScale = m_net.m_nTimeScale;
-                m_pClouds->m_n54 = m_net.m_nTimeScale;
-                m_pRain->m_n80 = m_net.m_nTimeScale;
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_n54 = m_net.m_nTimeScale;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_n80 = m_net.m_nTimeScale;   // COL-27: received weather: null test
                 m_bNetTime = false;
             }
         }
@@ -2654,29 +2654,29 @@ void SEnvMgr::Animate(float dt)
                 m_fStartWindSpeed = m_net.m_fWindSpeedNow;
                 m_fStartWindHeading = m_net.m_fWindHeadingNow;
                 RandomSeed(m_net.m_nSeed);
-                m_pRain->m_fTargetIntensity = m_net.m_fRainTarget;
-                m_pRain->m_vCamPos[0] = m_net.m_vRainCam[0];
-                m_pRain->m_vCamPos[1] = m_net.m_vRainCam[1];
-                m_pRain->m_vCamPos[0] = m_net.m_vRainCam[2];
-                m_pRain->m_ffa9c = m_net.m_vRainCam[3];
-                m_pRain->m_fWindSpeed = m_net.m_vRainWind[0];
-                m_pRain->m_fWindSpeedTarget = m_net.m_vRainWind[1];
-                m_pRain->m_fWindHeading = m_net.m_vRainWind[2];
-                m_pRain->m_fWindHeadingTarget = m_net.m_vRainWind[3];
-                m_pRain->m_fWindTimer = m_net.m_vRainWind[4];
-                m_pClouds->m_nChangeToWeather = m_net.m_nCloudsChange;
-                m_pClouds->m_f70 = m_net.m_fClouds70;
-                m_pClouds->m_f7c = m_net.m_fClouds7c;
-                m_pClouds->m_nCurrentWeather = m_net.m_nCloudsCurrent;
-                m_pClouds->m_fScrollU = m_net.m_fCloudsScrollU;
-                m_pClouds->m_fScrollV = m_net.m_fCloudsScrollV;
-                m_pClouds->m_bChanging = m_net.m_bCloudsChanging;
-                m_pClouds->m_nFromWeather = m_net.m_nCloudsFrom;
-                m_pClouds->m_nToWeather = m_net.m_nCloudsTo;
-                m_pClouds->m_fTransition = m_net.m_fCloudsTransition;
-                m_pClouds->m_fWindAngle = m_net.m_fCloudsWindAngle;
-                m_fog.m_nCurrent = m_net.m_nFogCurrent;
-                m_fog.m_nTarget = m_net.m_nFogTarget;
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fTargetIntensity = m_net.m_fRainTarget;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_vCamPos[0] = m_net.m_vRainCam[0];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_vCamPos[1] = m_net.m_vRainCam[1];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_vCamPos[0] = m_net.m_vRainCam[2];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_ffa9c = m_net.m_vRainCam[3];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindSpeed = m_net.m_vRainWind[0];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindSpeedTarget = m_net.m_vRainWind[1];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindHeading = m_net.m_vRainWind[2];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindHeadingTarget = m_net.m_vRainWind[3];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pRain != 0, true)) m_pRain->m_fWindTimer = m_net.m_vRainWind[4];   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nChangeToWeather = STAB_SEL(StabClamp(m_net.m_nCloudsChange, 0, 2), m_net.m_nCloudsChange);   // COL-27: received weather: null test, index 0..2
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_f70 = m_net.m_fClouds70;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_f7c = m_net.m_fClouds7c;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nCurrentWeather = STAB_SEL(StabClamp(m_net.m_nCloudsCurrent, 0, 2), m_net.m_nCloudsCurrent);   // COL-27: received weather: null test, index 0..2
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fScrollU = m_net.m_fCloudsScrollU;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fScrollV = m_net.m_fCloudsScrollV;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_bChanging = m_net.m_bCloudsChanging;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nFromWeather = STAB_SEL(StabClamp(m_net.m_nCloudsFrom, 0, 2), m_net.m_nCloudsFrom);   // COL-27: received weather: null test, index 0..2
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_nToWeather = STAB_SEL(StabClamp(m_net.m_nCloudsTo, 0, 2), m_net.m_nCloudsTo);   // COL-27: received weather: null test, index 0..2
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fTransition = m_net.m_fCloudsTransition;   // COL-27: received weather: null test
+                if (STAB_SEL(m_pClouds != 0, true)) m_pClouds->m_fWindAngle = m_net.m_fCloudsWindAngle;   // COL-27: received weather: null test
+                m_fog.m_nCurrent = STAB_SEL(StabClamp(m_net.m_nFogCurrent, 0, FOG_WEATHER_TYPES - 1), m_net.m_nFogCurrent);   // COL-27: fog index in the table
+                m_fog.m_nTarget = STAB_SEL(StabClamp(m_net.m_nFogTarget, 0, FOG_WEATHER_TYPES - 1), m_net.m_nFogTarget);   // COL-27: fog index in the table
                 m_fog.m_fSpeed = m_net.m_fFogSpeed;
                 m_fog.m_fBlend = m_net.m_fFogBlend;
                 m_fog.m_fScale = m_net.m_fFogScale;

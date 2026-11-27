@@ -299,9 +299,9 @@ void sKeyController::Action(float dt)
                     break;
                 k++;
             } else
-                k--;
+                { k--; STAB_DO(if (k < 0) { k = 0; break; }) }     // KRN-08: a time before the first key stops at key 0
         }
-        bool r = ComputeValue(k, (dt - keyTimes[k]) / (keyTimes[k + 1] - keyTimes[k]));
+        bool r = ComputeValue(k, STAB_SEL(keyTimes[k + 1] - keyTimes[k] > 0 ? (dt <= keyTimes[k] ? 0.0f : (dt - keyTimes[k]) / (keyTimes[k + 1] - keyTimes[k])) : 1.0f, (dt - keyTimes[k]) / (keyTimes[k + 1] - keyTimes[k])));     // KRN-08: no 0/0 for equal key times
         if (_unk_0x34)
             *(bool *)_unk_0x34 = r;
         lastKey = k;
@@ -377,7 +377,7 @@ bool sFloatController::ComputeValue(int key, float t)
 // FUNCTION: KERNEL 0x10004a20
 void sFloatController::Reset()
 {
-    sKeyController::Reset();
+    sKeyController::Reset(); STAB_RET(keyCount < 1)     // KRN-09: no keys (keyValues NULL)
     if (flags & 0x80)
         *(float *)keyValues = *(float *)target;
     ComputeValue(0, 0);
@@ -411,7 +411,7 @@ bool sByteController::ComputeValue(int key, float t)
 // FUNCTION: KERNEL 0x10004ad0
 void sByteController::Reset()
 {
-    sKeyController::Reset();
+    sKeyController::Reset(); STAB_RET(keyCount < 1)     // KRN-09
     if (flags & 0x80)
         *(char *)keyValues = *(char *)target;
     ComputeValue(0, 0);
@@ -470,7 +470,7 @@ bool sVectorController::ComputeValue(int key, float t)
 // FUNCTION: KERNEL 0x10004ca0
 void sVectorController::Reset()
 {
-    sKeyController::Reset();
+    sKeyController::Reset(); STAB_RET(keyCount < 1)     // KRN-09
     if (flags & 0x80) {
         float *s = (float *)target;
         float *d = (float *)keyValues;
@@ -511,7 +511,7 @@ int sQuatController::Load(char *data, int size)
         return 0;
     CreateKeys(*(unsigned short *)(data + 2), data, 16);
     delete[] cache;
-    cache = new(__FILE__, __LINE__) float[(keyCount - 1) * 4];
+    cache = new(__FILE__, __LINE__) float[STAB_SEL(keyCount > 1 ? (keyCount - 1) * 4 : 1, (keyCount - 1) * 4)];     // KRN-09: 0 keys asked for -4 floats
     for (int i = 0; i < keyCount; i++) {
         keyTimes[i] = *(float *)(data + 4);
         // x, y, z as one block copy (no reload), then keyValues is re-read for w
@@ -548,7 +548,7 @@ bool sQuatController::ComputeValue(int key, float t)
 // FUNCTION: KERNEL 0x10004f50
 void sQuatController::Reset()
 {
-    sKeyController::Reset();
+    sKeyController::Reset(); STAB_DO(if (keyCount < 2) { if (keyCount == 1 && !(flags & 0x80)) QuatToMatrix(*(Quat *)keyValues, *(float (*)[3][3])target); return; })     // KRN-09: one key: its rotation (no cache, no key 1); flag 0x80 takes the target's own
     if (flags & 0x80) {
         Quat *q = (Quat *)keyValues;
         MatrixToQuat(*(float (*)[3][3])target, *q);
@@ -599,7 +599,7 @@ bool sRGBAController::ComputeValue(int key, float t)
 // FUNCTION: KERNEL 0x10005130
 void sRGBAController::Reset()
 {
-    sKeyController::Reset();
+    sKeyController::Reset(); STAB_RET(keyCount < 1)     // KRN-09
     if (flags & 0x80) {
         VectorCopy(*(float (*)[3])keyValues, *(float (*)[3])target);
         ((float *)keyValues)[3] = ((float *)target)[3];

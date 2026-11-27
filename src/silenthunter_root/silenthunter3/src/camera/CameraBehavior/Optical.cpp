@@ -7,15 +7,15 @@
 #define OP_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define OP_F(p) (*(float *)&(p))
 #define CAMF(cam, ofs) FLD(float, cam, ofs)
-
-// Optical: the zoom of an optical camera (periscope, binoculars, UZO...).  While its camera is
-// active the scene camera's field of view is the saved one divided by the zoom factor, and its
-// near clip distance is zoom * near / 2 (so that the magnified view does not clip close to the
-// lens); deactivation restores the saved values.  Zoom is limited to [MinZoom, MaxZoom]; the
-// optional "ZoomLevels" list gives fixed steps (the first level is used at start).
-// The camera manager reads the current zoom factor with 0xCE48E01E every frame and stores it
+#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build any #include shifts this TU's codegen)
+#include "../../Stability/Stability.h"
+#else
+#define STAB_SEL(fixed, orig) orig
+#endif
+// Optical: the zoom of an optical camera (periscope, binoculars, UZO...).  While its camera is active the scene camera's field of view is the saved one divided by the zoom factor, and its
+// near clip distance is zoom * near / 2 (so that the magnified view does not clip close to the lens); deactivation restores the saved values.  Zoom is limited to [MinZoom, MaxZoom]; the
+// optional "ZoomLevels" list gives fixed steps (the first level is used at start).  The camera manager reads the current zoom factor with 0xCE48E01E every frame and stores it
 // in the scene root (see CameraManager.cpp, Action).
-//
 // (The comment lines here pad the EngAlloc calls to their original lines 25-28 and 61.)
 //
 // FUNCTION: CAMERABEHAVIOR 0x10007d60
@@ -160,7 +160,7 @@ int COptical::Message(int msg, unsigned int p1, unsigned int p2)
         }
         return *(int *)&m_fZoom; }
     case 0xCE48E01F:
-        SetZoom(m_fZoom = OP_F(p1));
+        SetZoom(m_fZoom = STAB_SEL(!(OP_F(p1) > 0.0f) ? 1.0f : OP_F(p1), OP_F(p1)));     // GD-14: a zero / negative / NaN zoom broke the projection
         return p1;
     case 0xCE48E020:
         z = (OP_F(p1) + 1.0f) * m_fZoom;

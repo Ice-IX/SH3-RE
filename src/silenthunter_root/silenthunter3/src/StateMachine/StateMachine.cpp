@@ -22,7 +22,7 @@
 // state.  Only one transition fires per Update.
 #include <string.h>
 #include <stdlib.h>
-
+#include "../Stability/Stability.h"
 // In-memory input stream used to load state machine classes (vtable 0x1000d100).
 // Read copies at most the bytes left; ReadString reads a NUL-terminated string of at most
 // `max` characters and returns the number of bytes consumed (including the NUL).
@@ -71,7 +71,7 @@ unsigned int CMemInStream::ReadString(char *dst, unsigned int max)
     {
         if (m_pCur >= m_pBase + m_nSize || !*m_pCur)
             break;
-        dst[n] = *m_pCur;
+        STAB_DO(if (n + 1 >= max) { while (m_pCur < m_pBase + m_nSize && *m_pCur) m_pCur++; break; }) dst[n] = *m_pCur;   // MIS-41: keep the string and its NUL inside dst, skip the rest
         m_pCur++;
     }
     // one exit through a result local: the tail then computes n + 1 before m_pCur++
@@ -79,7 +79,7 @@ unsigned int CMemInStream::ReadString(char *dst, unsigned int max)
     unsigned int r;
     if (n > max || m_pCur == m_pBase + m_nSize)
     {
-        dst[n - 1] = 0;
+        STAB_SEL(dst[n], dst[n - 1]) = 0;   // MIS-41: terminator inside dst, no dst[-1], last character kept
         r = n;
     }
     else if (*m_pCur)
@@ -541,7 +541,7 @@ void CArgsParser::Assign(char *args)
     m_nParams = 0;
     if (!args)
         return;
-    strcpy(s_argsBuffer, args);
+    STAB_DO(StabCopy(s_argsBuffer, args, sizeof s_argsBuffer)) STAB_ORIG(strcpy(s_argsBuffer, args))   // MIS-42: 255 characters at most
     int state = 0;
     char *p = s_argsBuffer;
     while (*p)
@@ -558,7 +558,7 @@ void CArgsParser::Assign(char *args)
                 state = 1;
             break;
         case 1:
-            m_apParams[m_nParams++] = p;
+            STAB_DO(if (m_nParams == 40) { *p = 0; break; }) m_apParams[m_nParams++] = p;   // MIS-42: m_apParams holds 40 (the rest of the string is dropped)
             state = 2;
             p++;
             break;
@@ -664,7 +664,7 @@ bool CStateMachineClass::SetTransitionTarget(int state, int transition, int targ
         if (target >= 0 && target < (int)m_states.size())
         {
             CState *t = m_states[target];
-            if (transition < (int)s->m_transitions.size())
+            if (STAB_SEL(transition >= 0 && transition < (int)s->m_transitions.size(), transition < (int)s->m_transitions.size()))   // MIS-40
             {
                 s->m_transitions[transition]->m_pTarget = t;
                 return true;
@@ -702,7 +702,7 @@ bool CStateMachineClass::Load(void *data, unsigned int size)
         case TAG_TRANSITION:
         {
             int state, target, prio;
-            s->Read(&state, 4);
+            STAB_DO(state = -1) s->Read(&state, 4);   // MIS-39: a short read leaves an invalid index
             s->Read(&target, 4);
             s->Read(&prio, 4);
             s->ReadString(name, 260);
@@ -724,22 +724,22 @@ bool CStateMachineClass::Load(void *data, unsigned int size)
         case TAG_STATENAME:
         {
             int n;
-            s->Read(&n, 4);
+            STAB_DO(n = -1) s->Read(&n, 4);   // MIS-39
             s->ReadString(name, 260);
-            m_states[n]->SetName(name);
+            STAB_DO(if (n < 0 || n >= (int)m_states.size()) break) m_states[n]->SetName(name);   // MIS-39: index checked
             break;
         }
         case TAG_STATES:
         {
             int n;
-            s->Read(&n, 4);
+            STAB_DO(n = -1) s->Read(&n, 4);   // MIS-39/MIS-51
             AddStates(n);
             break;
         }
         case TAG_ACTION:
         {
             int state, mode;
-            s->Read(&state, 4);
+            STAB_DO(state = -1) s->Read(&state, 4);   // MIS-39
             s->Read(&mode, 4);
             s->ReadString(name, 260);
             s->ReadString(args, 260);
@@ -819,7 +819,7 @@ CStateMachineClass::CStateMachineClass()
 // FUNCTION: STATEMACHINE 0x10002520
 CStateMachineClass::~CStateMachineClass()
 {
-    if (m_ppHandle)
+    STAB_DO(if (m_ppHandle) *m_ppHandle = NULL; m_ppHandle = NULL) if (m_ppHandle)   // MIS-47: instances keep the cell and see no class
         delete m_ppHandle;
     for (std::vector<CState *>::iterator it = m_states.begin(); it != m_states.end(); ++it)
         (*it)->DeleteMe();
@@ -865,7 +865,7 @@ bool CStateMachineClass::Process(CStateMachine *sm)
         sm->m_pNext = (*it)->m_pTarget;
         if (a && a->Execute(sm, cond->m_pArgs))
         {
-            std::vector<SActionCall *> &acts = (*it)->m_actions;
+            std::vector<SActionCall *> &acts = STAB_SEL(((CTransition *)((char *)cond - (int)&((CTransition *)0)->m_cond))->m_actions, (*it)->m_actions);   // MIS-46: the condition may have moved the vector under it
             for (std::vector<SActionCall *>::iterator ai = acts.begin(); ai != acts.end(); ++ai)
             {
                 SActionCall *c = *ai;
@@ -967,7 +967,7 @@ bool CAction::UnRegisterActions(int reg)
 // FUNCTION: STATEMACHINE 0x10003ca0
 int CStateMachineClass::AddStates(int count)
 {
-    if (count < 1)
+    if (STAB_SEL(count < 1 || count > 65536, count < 1))   // MIS-51
         return -1;
     m_states.reserve(m_states.size() + count);
     CState *s;
@@ -1037,10 +1037,10 @@ bool CStateMachineClass::AddAction(int state, int transition, char *action, char
 {
     if (!action)
         return false;
-    if (state >= (int)m_states.size())
+    if (STAB_SEL(state < 0 || state >= (int)m_states.size(), state >= (int)m_states.size()))   // MIS-40
         return false;
     CState *s = m_states[state];
-    if (transition >= (int)s->m_transitions.size())
+    if (STAB_SEL(transition < 0 || transition >= (int)s->m_transitions.size(), transition >= (int)s->m_transitions.size()))   // MIS-40
         return false;
     int index;
     ActionNames::iterator it;

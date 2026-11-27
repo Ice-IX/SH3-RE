@@ -13,8 +13,8 @@
 //    destructors come in the end phase too.
 // __LINE__ values: the props constructor's EngAlloc lines 36-44, the BezierWP constructor's 59
 // (keep them).  The runtime-class object is defined before its constructor: its implicit
-// destructor is compiled first (property.dll import order).  Not reproduced: the placement of
-// the four property-class scalar deleting destructors (re/docs/bezierwaypoint.md).
+// destructor is compiled first (property.dll import order).  Not reproduced: the placement of the four property-class scalar deleting destructors (re/docs/bezierwaypoint.md).
+#include "../Stability/Stability.h"
 #include <string.h>
 #include <math.h>
 #include "BezierWaypoint.h"
@@ -110,7 +110,7 @@ sBezier *BezierWP::UpdateBezier(bool recurse)
             float t1[3];
             if (m_pNext->m_Tangent[0] == 0 && m_pNext->m_Tangent[1] == 0 && m_pNext->m_Tangent[2] == 0) {
                 Sub(t1, ((sObject *)m_pNext->target)->world.t, ((sObject *)target)->world.t);
-                Normalize(t1, t1);
+                STAB_DO(if (t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2] >= 1e-12f) Normalize(t1, t1)) STAB_ORIG(Normalize(t1, t1))   // COL-100: coincident waypoints: a zero tangent, not NaN
                 t1[0] *= 0.01f;
                 t1[1] *= 0.01f;
                 t1[2] *= 0.01f;
@@ -123,13 +123,13 @@ sBezier *BezierWP::UpdateBezier(bool recurse)
                 m_pNext->UpdateBezier(recurse);
             sObject *obj = (sObject *)target;
             float a[3], b[3];
-            Rotate(a, obj->parent->world.m, m_Tangent);
-            Rotate(b, obj->parent->world.m, t1);
+            STAB_DO(if (obj->parent) Rotate(a, obj->parent->world.m, m_Tangent); else VecCopy(a, m_Tangent)) STAB_ORIG(Rotate(a, obj->parent->world.m, m_Tangent))   // COL-100: no parent: identity
+            STAB_DO(if (obj->parent) Rotate(b, obj->parent->world.m, t1); else VecCopy(b, t1)) STAB_ORIG(Rotate(b, obj->parent->world.m, t1))   // COL-100
             m_pBezier->Init(obj->world.t, ((sObject *)m_pNext->target)->world.t, a, b);
         } else {
             sObject *obj = (sObject *)target;
             float a[3];
-            Rotate(a, obj->parent->world.m, m_Tangent);
+            STAB_DO(if (obj->parent) Rotate(a, obj->parent->world.m, m_Tangent); else VecCopy(a, m_Tangent)) STAB_ORIG(Rotate(a, obj->parent->world.m, m_Tangent))   // COL-100: no parent: identity
             m_pBezier->Init(obj->world.t, obj->world.t, a, a);
         }
     }
@@ -144,7 +144,7 @@ sBezier *BezierWP::UpdateBezier(bool recurse)
 // FUNCTION: BEZIERWAYPOINT 0x10001f70
 void BezierWP::SetLink(unsigned int *id, BezierWP *from)
 {
-    m_Link[0] = id[0];
+    STAB_DO(m_pNext = 0; m_bComputed = false) m_Link[0] = id[0];   // COL-94: re-resolve the next waypoint
     m_Link[1] = id[1];
     float *b = ((sObject *)target)->world.t;
     float *a = ((sObject *)from->target)->world.t;
@@ -174,7 +174,7 @@ void BezierWP::ClearLink()
         if (n && IsNilID(n->m_Link))
             n->m_Tangent[0] = n->m_Tangent[1] = n->m_Tangent[2] = 0;
     }
-    m_Link[0] = m_Link[1] = 0;
+    m_Link[0] = m_Link[1] = 0; STAB_DO(m_pNext = 0; m_bComputed = false)   // COL-94
 }
 
 // FUNCTION: BEZIERWAYPOINT 0x10001490
@@ -273,9 +273,9 @@ float *BezierWP::GetTangent() { return m_Tangent; }
 // FUNCTION: BEZIERWAYPOINT 0x10001740
 int BezierWP::GetEventCount() { return m_nEvents; }
 // FUNCTION: BEZIERWAYPOINT 0x10001750
-float BezierWP::GetEventCoef(int i) { return m_pEvents[i].coef; }
+float BezierWP::GetEventCoef(int i) { STAB_RETV(i < 0 || i >= m_nEvents || !m_pEvents, 0.0f) return m_pEvents[i].coef; }
 // FUNCTION: BEZIERWAYPOINT 0x10001760
-char *BezierWP::GetEventName(int i) { return m_pEvents[i].name; }
+char *BezierWP::GetEventName(int i) { STAB_RETV(i < 0 || i >= m_nEvents || !m_pEvents, 0) return m_pEvents[i].name; }
 // FUNCTION: BEZIERWAYPOINT 0x10001770
 char *BezierWP::GetName() { return ((sObject *)target)->name; }
 // FUNCTION: BEZIERWAYPOINT 0x10001780
@@ -292,7 +292,7 @@ int BezierWP::Load(char *data, int size)
 {
     if (!data)
         return 0;
-    char *p = data + 8;
+    STAB_RETV(size < 24, 0) char *p = data + 8;   // COL-100: a block shorter than the old 24-byte record (the name test and the record read past it)
     if (!strcmp(p, BezierWPName)) {
         GetRuntimeClass()->Load(this, data, size);
         return 1;

@@ -12,7 +12,7 @@
 #include "menuruntime.h"
 #include "NetSettings.h"
 #include "NetSettings_ext.h"
-
+#include "../../Stability/Stability.h"
 // FITTED: a non-static inline (a `static inline` leaves an 11-byte local COMDAT in the object span).
 inline CNetSettings& NetCfg()
 {
@@ -119,10 +119,10 @@ void CNetSettings::FillSession(CNetSessionDesc* desc)
 {
     desc->m_198 = m_40[0];
     desc->m_194 = m_3c;
-    strcpy(desc->m_133, g_LastMission);
-    strcpy(desc->m_173, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name);
+    STAB_DO(StabCopy(desc->m_133, g_LastMission, sizeof(desc->m_133))) STAB_ORIG(strcpy(desc->m_133, g_LastMission))   // SH3A-04: the mission path cut to its 0x40 field (it ran over m_194 / m_198 and past the description)
+    STAB_DO(StabCopy(desc->m_173, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name, sizeof(desc->m_173))) STAB_ORIG(strcpy(desc->m_173, !GetSessionGame() ? m_lanName : GetSessionGame()->GetLocalPlayer()->m_name))   // SH3A-04
     strcpy(desc->name, m_serverName);
-    strcpy(desc->m_122, m_25);
+    STAB_DO(StabCopy(desc->m_122, m_25, sizeof(desc->m_122))) STAB_ORIG(strcpy(desc->m_122, m_25))   // SH3A-04: m_25 holds up to 18 characters, m_122 17 bytes
     desc->m_maxPlayers = atoi(m_maxPlayers) < 1 ? 1 : atoi(m_maxPlayers);
     desc->m_184 = 0;
     desc->m_port = m_port;

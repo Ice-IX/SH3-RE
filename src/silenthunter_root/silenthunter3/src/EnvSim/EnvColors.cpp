@@ -1,7 +1,7 @@
 // EnvColors.cpp - the environment colour table user data (EnvSim.act, __FILE__ .\EnvColors.cpp,
 // 0x10002450-0x1000303c).  EngAlloc lines 33-54 are attested: keep them in place.  Seventh pass: the
-// colour lookup/interpolation methods (0x10002b10-0x10002e30, 0x10002f30, 0x10002fc0, called by
-// SEnvMgr; names FITTED).
+// colour lookup/interpolation methods (0x10002b10-0x10002e30, 0x10002f30, 0x10002fc0, called by SEnvMgr; names FITTED).
+#include "../Stability/Stability.h"
 #include "EnvColors.h"
 #include <math.h>
 // The colour table of the environment (the "EnvColors" user data of the scene): per weather type
@@ -117,7 +117,7 @@ void EnvColors::FindWeather(float weather, int *lo, int *hi, float *t)
 // FUNCTION: ENVSIM 0x10002d60
 float EnvColors::GetFloatAt(EnvWeatherType *type, float alt, int off)
 {
-    float *sets = (float *)type->colors;
+    STAB_RETV(type->count <= 0 || !type->colors, 0.0f) float *sets = (float *)type->colors;
     int last = type->count - 1;
     int i = 0;
     if (last > 0) {
@@ -143,7 +143,7 @@ float EnvColors::GetFloatAt(EnvWeatherType *type, float alt, int off)
 // FUNCTION: ENVSIM 0x10002e30
 unsigned int EnvColors::GetColorAt(EnvWeatherType *type, float alt, int off)
 {
-    float *sets = (float *)type->colors;
+    STAB_RETV(type->count <= 0 || !type->colors, 0) float *sets = (float *)type->colors;
     int last = type->count - 1;
     int i = 0;
     if (last > 0) {
@@ -166,7 +166,7 @@ unsigned int EnvColors::GetColorAt(EnvWeatherType *type, float alt, int off)
 // FUNCTION: ENVSIM 0x10002f30
 float EnvColors::GetFloat(float weather, float alt, int off)
 {
-    if (!m_pWeatherTypes->count)
+    STAB_RETV(m_nWeatherTypes <= 0 || !m_pWeatherTypes, 0.0f) if (!m_pWeatherTypes->count)   // GC-11: no weather types (or a Clone: m_pWeatherTypes 0)
         return 0.0f;
     int lo, hi;
     float t;
@@ -179,7 +179,7 @@ float EnvColors::GetFloat(float weather, float alt, int off)
 // FUNCTION: ENVSIM 0x10002fc0
 unsigned int EnvColors::GetColor(float weather, float alt, int off)
 {
-    if (!m_pWeatherTypes->count)
+    STAB_RETV(m_nWeatherTypes <= 0 || !m_pWeatherTypes, 0) if (!m_pWeatherTypes->count)   // GC-11
         return 0;
     int lo, hi;
     FindWeather(weather, &lo, &hi, &weather);

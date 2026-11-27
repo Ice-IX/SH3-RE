@@ -4,7 +4,7 @@
 #include <string.h>
 #include "../Kernel/Kernel.h"
 #include "utlString.h"
-
+#include "../Stability/Stability.h"
 namespace utl {
 
 // FUNCTION: UTILS 0x100038a0
@@ -78,7 +78,7 @@ CString::CString(char const *s)
     if (m_nSize)
         m_pBuf = (char *)EngAlloc(m_nSize, 0, 0);
     if (m_pBuf)
-        strcpy(m_pBuf, s);
+        STAB_SEL(s ? strcpy(m_pBuf, s) : (m_pBuf[0] = 0, m_pBuf), strcpy(m_pBuf, s));     // KRN-32: CString(NULL) is ""
     else
         m_nSize = 0;
 }

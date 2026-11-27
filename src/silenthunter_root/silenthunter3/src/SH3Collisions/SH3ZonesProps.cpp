@@ -13,7 +13,7 @@
 #include <vector>
 #include <stdlib.h>
 #include "AmmoDamageInfo.h"
-
+#include "../Stability/Stability.h"
 #define ZONESPROPS_CLASSID  0x346F3CD1
 #define MSG_ZP_GETPROPS     7000            // FITTED names
 #define MSG_ZP_SAVE         7001
@@ -326,7 +326,7 @@ CZonesProps::CZonesProps(int types, int def) : sRefTarget(0)
     m_nTypes = (unsigned short)n;
     if (def >= types)
         def = types - 1;
-    m_nDefault = (short)def;
+    STAB_DO(if (def < 0) def = 0) m_nDefault = (short)def;   // COL-08: Default index 0..types-1
     m_pTypeNames = 0;
     m_pTypes = 0;
     if (m_nTypes) {
@@ -399,13 +399,13 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
         }
         t->m_fMultiplier = ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "Multiplier", t->m_fMultiplier);
         t->m_fFlotability = ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "Flotability", t->m_fFlotability);
-        t->m_fFloodRate = 1.0f / ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "FloodingTime", 1.0f / t->m_fFloodRate);
+        STAB_DO(float ft = ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "FloodingTime", 1.0f / t->m_fFloodRate); t->m_fFloodRate = ft != 0.0f ? 1.0f / ft : 3.402823466e+38F) STAB_ORIG(t->m_fFloodRate = 1.0f / ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "FloodingTime", 1.0f / t->m_fFloodRate))   // COL-11: FloodingTime 0: FLT_MAX, not inf (no NaN)
         t->m_fCriticFlotation = ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "Critic Flotation", t->m_fCriticFlotation);
         t->m_fExplodingTime = ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "Exploding Time", t->m_fExplodingTime);
         t->m_fArmor = ini.GetPrivateProfileFloat(m_pProps->m_pTypeNames[i], "Armor Level", -1.0f);
         int hp = ini.GetPrivateProfileInt(m_pProps->m_pTypeNames[i], "HitPoints", 100);
         t->m_nHitPoints = hp;
-        t->m_fDamageFactor = 1.0f / hp;
+        STAB_DO(t->m_fDamageFactor = hp ? 1.0f / hp : 3.402823466e+38F) STAB_ORIG(t->m_fDamageFactor = 1.0f / hp)   // COL-11: HitPoints 0: FLT_MAX, not inf (0 damage stays 0)
         t->m_bDestructible = ini.GetPrivateProfileYesNo(m_pProps->m_pTypeNames[i], "Destructible", false);
         t->m_bCritical = ini.GetPrivateProfileYesNo(m_pProps->m_pTypeNames[i], "Critical", false);
         if (t->m_bCritical)
@@ -445,7 +445,7 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
         } while (strlen(text) && k < 100);
 
         t->m_nFather = ini.GetPrivateProfileInt(m_pProps->m_pTypeNames[i], "Father", -1);
-        if (t->m_nFather > m_pProps->m_nTypes - 1) {
+        if (STAB_SEL(t->m_nFather > m_pProps->m_nTypes - 1 || t->m_nFather < -1, t->m_nFather > m_pProps->m_nTypes - 1)) {   // COL-11: Father < -1 too
             WriteLog("The zone type %s has invalid father\n", m_pProps->m_pTypeNames[i]);
             t->m_nFather = -1;
         }

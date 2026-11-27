@@ -368,7 +368,7 @@ int CLobbyRemote::StartLan(SRemoteSession *s)
 {
     if (m_nState == 7)
         m_nState = 6;
-    m_pLan = new CLobbyLan(GetConnectInfo(), s);
+    STAB_DO(if (m_pLan) { m_pLan->Stop(); delete m_pLan; m_pLan = 0; }) m_pLan = new CLobbyLan(GetConnectInfo(), s);    // MP-115: release a previous helper
     m_Session = m_pLan->m_Session;
     if (m_pLan->m_nError != LOBBY_OK)
         return m_pLan->m_nError;
@@ -600,10 +600,10 @@ void CLobbyRemote::OnSession(int lobby, int id, short type, char *name, int e, c
     SRemoteSession rs(0);
     rs.m_nId = id;
     rs.m_nLobby = lobby;
-    strcpy(rs.m_szName, name);
-    strcpy(rs.m_szHost, host);
-    strcpy(rs.m_szVersion, version);
-    strcpy(rs.m_szInfo, info);
+    STAB_SEL(StabCopy(rs.m_szName, name, sizeof rs.m_szName), strcpy(rs.m_szName, name));    // MP-117
+    STAB_SEL(StabCopy(rs.m_szHost, host, sizeof rs.m_szHost), strcpy(rs.m_szHost, host));    // MP-117
+    STAB_SEL(StabCopy(rs.m_szVersion, version, sizeof rs.m_szVersion), strcpy(rs.m_szVersion, version));    // MP-117
+    STAB_SEL(StabCopy(rs.m_szInfo, info, sizeof rs.m_szInfo), strcpy(rs.m_szInfo, info));    // MP-117
     if (size > 0x10)
         size = 0x10;
     memcpy(&rs.m_Game, data, size);
@@ -615,8 +615,8 @@ void CLobbyRemote::OnSession(int lobby, int id, short type, char *name, int e, c
     rs.m_nC0 = c0;
     rs.m_nPlayers = players;
     rs.m_nC4 = c4;
-    strcpy(rs.m_szAddr, addr);
-    strcpy(rs.m_szAltAddr, altAddr);
+    STAB_SEL(StabCopy(rs.m_szAddr, addr, sizeof rs.m_szAddr), strcpy(rs.m_szAddr, addr));    // MP-117
+    STAB_SEL(StabCopy(rs.m_szAltAddr, altAddr, sizeof rs.m_szAltAddr), strcpy(rs.m_szAltAddr, altAddr));    // MP-117
     SendPing(&rs);
     m_Sessions.push_back(rs);
     m_nRefreshCount++;

@@ -8,7 +8,7 @@
 #include <string.h>
 #include "EffectManagers.h"
 #include "../Kernel/EngOperators.h"
-
+#include "../Stability/Stability.h"
 #define SUBMARINE_CLASSID       0x775ABC28
 #define SUBSTATE_CLASSID        0x3420F55B
 #define SHIPDAMAGESTATE_CLASSID 0x91CCD685
@@ -85,7 +85,7 @@ void CInteriorSMProxy::Action(float dt)
 // Copies a component name, '_' standing for ' '.
 static __forceinline char *CompName(char *args)
 {
-    strcpy(s_szComp, args);
+    STAB_DO(StabCopy(s_szComp, args ? args : "", sizeof(s_szComp))) STAB_ORIG(strcpy(s_szComp, args))   // COL-80: 64-byte static (and NULL args)
     for (char *p = s_szComp; *p; p++) {
         if (*p == '_')
             *p = ' ';
@@ -113,7 +113,7 @@ bool HullIntegrity::Execute(void *owner, char *args)
         return false;
     }
     float value = (float)atof(args) * 0.01f;
-    if (s_pDamageState)
+    if (STAB_SEL(s_pDamageState && s_pDamageState->m_pHull && s_pDamageState->m_pHull->m_fMax != 0.0f, s_pDamageState))   // COL-79: no hull (no collision object) / a zero maximum
         return value >= s_pDamageState->m_pHull->m_fCurrent / s_pDamageState->m_pHull->m_fMax;
     return false;
 }
@@ -217,7 +217,7 @@ bool PlayLightEffect::Execute(void *owner, char *args)
         return false;
     CInteriorSMProxy *proxy = (CInteriorSMProxy *)obj->subObjects->FindByID(0, INTERIORSMPROXY_CLASSID, 0);
     if (proxy && proxy->m_pLightEffect) {
-        if (*args) {
+        if (STAB_SEL(args && *args, *args)) {   // COL-79: no arguments (the other actions test args)
             int set = atoi(args);
             return proxy->m_pLightEffect->Play(set);
         }

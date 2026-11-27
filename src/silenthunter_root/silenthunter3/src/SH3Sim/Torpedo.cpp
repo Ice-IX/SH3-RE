@@ -137,7 +137,7 @@ amun_TorpedoClass::amun_TorpedoClass()
             new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)0xE0,
                 (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
 }
-
+#include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x100215c0 ??0amun_Torpedo@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(list, owner)
 {
@@ -523,7 +523,7 @@ void amun_Torpedo::Update(float dt)
             SSimHit *hit = 0;
             CSimHitMgr *mgr = SimHitMgr(m_pGame);
             if (mgr) {
-                float r = *(float *)((char *)obj->geometry + 0x94);
+                float r = STAB_SEL(SimRadius(obj), *(float *)((char *)obj->geometry + 0x94));   // SIM-115: a root without geometry (the first child's)
                 float from[3], to[3];
                 from[0] = from[1] = 0;
                 from[2] = -r;

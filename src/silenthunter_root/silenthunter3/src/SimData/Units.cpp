@@ -4,7 +4,7 @@
 #include "../Kernel/EngOperators.h"
 #define SIMDATA_MISSENGINEOBJ_INLINE   // CMissEngineObj's inline ctor/dtor (SimExternalData.h)
 #include "SimExternalData.h"
-
+#include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // ---------------------------------------------------------------------------------------
@@ -384,7 +384,7 @@ void CUnitGroup::Save(void *f, char *sec)
 {
     Ini(f)->AddNewSection(sec);
     Ini(f)->SetPrivateProfileString(sec, "GroupName", m_szName, 0);
-    Ini(f)->SetPrivateProfileString(sec, "CommandUnitName", m_pLeader->m_pszName, 0);
+    STAB_DO(if (m_pLeader) Ini(f)->SetPrivateProfileString(sec, "CommandUnitName", m_pLeader->m_pszName, 0)) STAB_ORIG(Ini(f)->SetPrivateProfileString(sec, "CommandUnitName", m_pLeader->m_pszName, 0))   // MIS-08: a leaderless group has no CommandUnitName
     Ini(f)->SetPrivateProfileInt(sec, "Category", m_nCategory, 0);
     Ini(f)->SetPrivateProfileFloat(sec, "RandStartRadius", m_fRandomRadius, 0);
     Ini(f)->SetPrivateProfileBool(sec, "DeleteOnLastWaypoint", m_bDeleteAtLastWP, 0);
@@ -426,7 +426,7 @@ CUnit *CUnitGroup::FindUnitByName(char const *name)
     if (!name)
         return 0;
     for (int i = 0; i < m_units.size(); i++)
-        if (!strcmp(m_units[i]->m_pszName, name))
+        if (STAB_SEL(m_units[i]->m_pszName && !strcmp(m_units[i]->m_pszName, name), !strcmp(m_units[i]->m_pszName, name)))   // MIS-07: nameless unit
             return m_units[i];
     return 0;
 }
@@ -445,7 +445,7 @@ void CUnitGroup::UpdateUnitsReferences()
     for (i = 0; i < m_units.size(); i++)
     {
         CUnit *u = m_units[i];
-        if (!strcmp(u->m_pszName, m_pszLeaderName))
+        if (STAB_SEL(m_pszLeaderName && u->m_pszName && !strcmp(u->m_pszName, m_pszLeaderName), !strcmp(u->m_pszName, m_pszLeaderName)))   // MIS-07: no CommandUnitName (the leader stays 0)
         {
             m_pLeader = u;
             break;
@@ -660,7 +660,7 @@ void CUnitGroup::AddUnit(CUnit *unit)
 //     notes of CPlatformsLibrary in SimData.h.)
 // FUNCTION: SIMDATA 0x10018ed0
 void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &convoy, int cols, int spacing)
-{
+{ STAB_DO(if (cols == 0) cols = 1)   // MIS-02: ColumnsNo=0 divides by zero (negative values do not fault: kept)
     double lx = m_pLeader->m_dX;
     double lz = m_pLeader->m_dZ;
     float heading = m_pLeader->m_fHeading;
@@ -707,8 +707,8 @@ void CUnitGroup::ArrangeGroupUnits(CUnitNamesList &special, CUnitNamesList &conv
             CUnit *u = (CUnit *)convoy.m_names[i]->m_pData;
             if (u != m_pLeader)
             {
-                int col = i / rows;
-                int row = i % rows;
+                int col = i / STAB_SEL(rows ? rows : 1, rows);   // MIS-02: fewer convoy ships than columns (rows 0 divides by zero)
+                int row = i % STAB_SEL(rows ? rows : 1, rows);   // MIS-02
                 if (i >= rows * cols)
                 {
                     col = i - rows * cols;

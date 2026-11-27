@@ -1,6 +1,6 @@
 // MoveCannon.cpp - "MoveCannon" (SH3Controllers.act, __FILE__ .\MoveCannon.cpp; EngAlloc lines
-// 28-32 must stay).  The scalar deleting destructor 0x1000c090 is ICF-shared with AimCannon's.
-// Action and Message follow the original (2026-11-04); the ctors are DIFFs.
+// 28-32 must stay).  The scalar deleting destructor 0x1000c090 is ICF-shared with AimCannon's. Action and Message follow the original (2026-11-04); the ctors are DIFFs.
+#include "../Stability/Stability.h"
 #include "MoveCannon.h"
 #include <stdlib.h>     // __min / __max
 // FUNCTION: SH3CONTROLLERS 0x1000b860
@@ -140,7 +140,7 @@ void MoveCannon::Action(float dt)
     else
         step = m_f74 - step;
     m_f74 = step;
-    if (m_bLookAtHorizon && (FLD(unsigned char, g, 0x130) & 1)) {
+    if (STAB_SEL(m_bLookAtHorizon && (FLD(unsigned char, g, 0x130) & 1) && obj->parent, m_bLookAtHorizon && (FLD(unsigned char, g, 0x130) & 1))) {
         float up[3], col[3];
         up[0] = 0.0f;
         up[1] = 1.0f;

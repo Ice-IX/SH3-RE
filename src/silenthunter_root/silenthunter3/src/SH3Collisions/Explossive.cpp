@@ -6,7 +6,7 @@
 #include "AmmoDamageInfo.h"
 #include "../Utils/TRuntime.h"
 #include "../Utils/Utils.h"
-
+#include "../Stability/Stability.h"
 #define EXPLOSSIVE_CLASSID   0x5AAF21C3
 #define MSG_GET_EXPLOSIVE    0x24AF823C     // Message: returns the IExplosive interface
 
@@ -145,7 +145,7 @@ bool CExplossive::Explode(sObject *obj)
     SRayHitV *hit = mgr->RayCollide(0, obj->world.t, m_fMaxRadius, 0);
     if (hit) {
         CRigidBodyV *body = hit->m_pBody;
-        if (body) {
+        if (STAB_SEL(obj->parent ? body : 0, body)) {   // COL-19: no push without a parent (obj->parent->world read)
             float *pt = obj->parent->world.t;
             float d[3], p[3];
             d[0] = obj->local.t[0] + pt[0];
@@ -192,8 +192,8 @@ bool CExplossive::Explode(sObject *obj)
     if (obj->parent) {
         sController *so = FindController(0xA4AD6896, obj, false);
         if (so)
-            (*(CCellGrid **)((char *)so + 0x4C))->RemoveObject(obj);
-        obj->parent->RemoveChild(obj, false, true);
+            { STAB_DO(if (*(CCellGrid **)((char *)so + 0x4C)) (*(CCellGrid **)((char *)so + 0x4C))->RemoveObject(obj)) STAB_ORIG((*(CCellGrid **)((char *)so + 0x4C))->RemoveObject(obj)) }   // COL-19: no grid before the static object's first Action
+        STAB_DO(m_pOwner = 0; obj->parent->RemoveChild(obj, true, true); return true) STAB_ORIG(obj->parent->RemoveChild(obj, false, true))   // COL-03: deferred removal (not inside the traversal); m_pOwner = 0 marks it spent (Explode returns false)
     }
     return true;
 }

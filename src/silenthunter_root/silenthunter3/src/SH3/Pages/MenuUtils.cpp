@@ -6,7 +6,7 @@
 #include <ctype.h>
 #include <math.h>
 #include "MenuUtils.h"
-
+#include "../../Stability/Stability.h"
 // .bss of this TU: 0x5471b8 keys, 0x5471c0 g_MarkerMaterial (dynamic), 0x547268 FormatPosition's static buffer.
 //
 char g_MenuHotKeys[3];                     // 0x5471b8  HighlightChar, ActivateGroup, DeactivateGroup
@@ -594,7 +594,7 @@ void DrawValue(sCamera* cam, float value, float x, float y, unsigned int color, 
                char* suffix, int precision)
 {
     char buf[32];
-    sprintf(buf, "%.*f%s", precision, value, suffix);
+    STAB_DO(char t[0x200]; sprintf(t, "%.*f%s", StabClamp(precision, 0, 20), value, suffix ? suffix : ""); StabCopy(buf, t, sizeof(buf))) STAB_ORIG(sprintf(buf, "%.*f%s", precision, value, suffix))   // SH3A-37: cut to buf[32]
     if (flags & 2)
         x -= 100.0f;
     else if (flags & 1)
@@ -621,7 +621,7 @@ void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, 
             sec = 1;
         sprintf(buf, "%02d:%02d", min, sec);
     } else {
-        strcpy(buf, g_MenuStrings.GetString(0x7fe));
+        STAB_DO(StabCopy(buf, g_MenuStrings.GetString(0x7fe) ? g_MenuStrings.GetString(0x7fe) : "", sizeof(buf))) STAB_ORIG(strcpy(buf, g_MenuStrings.GetString(0x7fe)))   // SH3A-37: a long translation cut to buf[32]
     }
     if (flags & 2)
         x -= 100.0f;
@@ -640,7 +640,7 @@ void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, 
 // FUNCTION: SH3 0x00448a50
 char* GetCompassName(float heading)
 {
-    while (heading < 0)
+    STAB_DO(if (heading < -1e7f) heading = 0) while (heading < 0)   // GA-14: -inf / below ~-8.6e9 never leaves the loop (360 under half an ulp)
         heading += 360.0f;
     heading = heading * 0.044444446f + 8388608.0f;
     return g_MenuStrings.GetString((*(unsigned char*)&heading & 0xf) + 0x83e);

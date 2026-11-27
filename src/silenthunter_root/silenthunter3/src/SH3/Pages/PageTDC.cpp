@@ -7,7 +7,7 @@
 // CTDC (Mission/MisTDC.cpp).
 #include "PagesG_ext.h"
 #include "PageTDC.h"
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x0047f8b0
 CPageTDC::CPageTDC(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x3b000000)
@@ -231,13 +231,13 @@ void CPageTDC::UpdateMode(float dt)
             }
         }
     }
-    m_lock->m_checked = g_pSubWeapon->m_pTDC->IsLocked();
+    STAB_RET(!g_pSubWeapon || !g_pSubWeapon->m_pTDC) STAB_DO(if (m_lock) m_lock->m_checked = g_pSubWeapon->m_pTDC->IsLocked()) STAB_ORIG(m_lock->m_checked = g_pSubWeapon->m_pTDC->IsLocked())   // GA-15
     int unlocked = !g_pSubWeapon->m_pTDC->IsLocked();
-    m_lockLight[0]->m_current = unlocked;
-    m_lockLight[1]->m_current = unlocked;
-    m_lockLight[2]->m_current = unlocked;
-    m_modeItem[m_mode]->m_state = 1;
-    m_modeItem[1 - m_mode]->m_state = 0;
+    STAB_DO(if (m_lockLight[0]) m_lockLight[0]->m_current = unlocked) STAB_ORIG(m_lockLight[0]->m_current = unlocked)   // GA-15
+    STAB_DO(if (m_lockLight[1]) m_lockLight[1]->m_current = unlocked) STAB_ORIG(m_lockLight[1]->m_current = unlocked)
+    STAB_DO(if (m_lockLight[2]) m_lockLight[2]->m_current = unlocked) STAB_ORIG(m_lockLight[2]->m_current = unlocked)
+    STAB_DO(if (m_modeItem[m_mode]) m_modeItem[m_mode]->m_state = 1) STAB_ORIG(m_modeItem[m_mode]->m_state = 1)
+    STAB_DO(if (m_modeItem[1 - m_mode]) m_modeItem[1 - m_mode]->m_state = 0) STAB_ORIG(m_modeItem[1 - m_mode]->m_state = 0)
 }
 
 // Check boxes: the lock box toggles the TDC lock (SetLock(2)); a tube box unchecks the others,

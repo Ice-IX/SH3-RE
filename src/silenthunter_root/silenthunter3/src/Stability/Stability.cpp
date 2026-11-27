@@ -37,6 +37,22 @@ extern "C" int __cdecl StabOn(void)
     return s_stabOn;
 }
 
+// The file helpers of Stability.h (STAB_EXE): imports used here are met after every original object's.
+__declspec(dllimport) long __cdecl GetFileSize(char *file);    // FileManager.dll (FileManager.h FILEMANAGER_API; sh3.exe imports it)
+extern "C" long __cdecl StabFileSize(const char *name)
+{
+    return name ? GetFileSize((char *)name) : 0;
+}
+
+extern "C" int __cdecl StabFileExists(const char *name)
+{
+    FILE *f = name ? fopen(name, "rb") : 0;
+    if (!f)
+        return 0;
+    fclose(f);
+    return 1;
+}
+
 // For the DLLs (Stability.h, the non-STAB_EXE StabOn).
 extern "C" __declspec(dllexport) int __cdecl SH3_StabilityEnabled(void)
 {

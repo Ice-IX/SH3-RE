@@ -114,7 +114,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
 {
     unsigned int *d, *id; sRuntimeClass *rc; sRuntimeInstance *o, *owner, *c; sObject *parent; sRefTarget *g;
     sMaterial *m; sTexture *t; char *p; float col[3]; int i, n, k; static sTexture *NullTextureSlot;   // 0x10077ca8 sink for an unwanted texture
-    switch (cmd) {
+    STAB_RETV(!data && cmd != 0, 0) switch (cmd) {     // KRN-14: an empty chunk has no data now (cAnswer::Load frees the previous one); only the begin/end/info chunks do not read it
     case 0:
         switch (sub) {
         case 0:                                         // begin: clear the world (unless merging)
@@ -183,7 +183,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
         if ((g = (sRefTarget *)(*geometryList)->FindBypID(d + 2, 0)) != 0 && g->refcount)
             (g = (sRefTarget *)g->Clone())->Link((sAutoList **)&sGeometry::globallist);
         d = (unsigned int *)((char *)d + 2);            // [10]: number of materials, [11..]: their IDs
-        if (!d[10]) {
+        STAB_RETV(d[10] && ((char *)(d + 11) > data + size || d[10] > (unsigned int)(data + size - (char *)(d + 11)) / 8), 0) if (!d[10]) {     // KRN-05: the material IDs (replaced by pointers in place) must lie in the chunk
             d[10] = 1; ((sMaterial **)d)[11] = &stdmat;
         } else for (k = 0; k < (int)d[10]; k++) {
             if (!d[11 + k * 2] && !d[12 + k * 2])
@@ -206,7 +206,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             d += 7;
             // the sectors it sees (when the chunk lists them), itself and the world
             if ((char *)d < data + size)
-                for (k = 0; k < (int)d[-1]; k++)
+                for (k = 0; STAB_SEL(k < (int)d[-1] && (char *)(d + k * 2 + 2) <= data + size, k < (int)d[-1]); k++)     // KRN-05: only the sector IDs in the chunk
                     ((sSector *)o)->AddVisibleSectorID(d + k * 2, false);
             ((sSector *)o)->AddVisibleSectorID((unsigned int *)data, false);
             ((sSector *)o)->AddVisibleSectorID(worldID, false);
@@ -316,7 +316,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
         // byte MatFlag, then TexFormat); none when the device cannot take the compressed format
         *pendingTex = NewTexture(path, data, (MatFlag)(tex[1] & 0xff),
                                  (TexFormat)(tex[1] >> 8));
-        if (!pendingTex)
+        STAB_DO(if (!*pendingTex) { pendingTex = 0; break; }) if (!pendingTex)     // KRN-02: NewTexture returned 0 (depth format refused)
             break;
         (*pendingTex)->refcount++;
         // it takes the ID of the chunk that asked for it
@@ -541,7 +541,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
                 (c = proto->Clone())->Link((sAutoList **)list);
             else
                 c = sRuntimeClass::Create(data + 0x11, list, (unsigned int)world, 0);
-            memcpy(c->ID, data, 8);
+            STAB_RETV(!c, 0) memcpy(c->ID, data, 8);     // KRN-06: CreateInstance failed
             return 0;
         }
         break;
@@ -649,7 +649,7 @@ int sObject::Load(char *data, int size)
             c++;
             if (!GEO_COLORS(geometry))
                 GEO_COLORS(geometry) = new(__FILE__, __LINE__) unsigned int[geometry->numVertices];
-            for (i = 0; i < geometry->numVertices; i++, c++)
+            for (i = 0; i < STAB_SEL(n, geometry->numVertices); i++, c++)     // KRN-05: only the colours the chunk has
                 GEO_COLORS(geometry)[i] = dwrev(*c) | 0xff000000;
         }
     }
@@ -708,13 +708,13 @@ int sGeometry::Load(char *data, int size)
     ID[0] = ((unsigned int *)data)[0];
     ID[1] = ((unsigned int *)data)[1];
     numVertices = *(int *)(data + 9);
-    data += 0xd;
+    STAB_DO(if (numVertices < 0 || numVertices > (size - 0x11) / 12) { numVertices = 0; return 0; }) data += 0xd;     // KRN-05: counts larger than the chunk
     vertices = (float (*)[3])new(__FILE__, __LINE__) char[numVertices * 12];
     memcpy(vertices, data, numVertices * 12);
     data += numVertices * 12;
     normals = (float (*)[3])new(__FILE__, __LINE__) char[numVertices * 12];
     numFaces = *(int *)data;
-    data += 4;
+    STAB_DO(if (numFaces < 0 || numFaces > (size - (int)(data + 8 - p)) / 13) { numFaces = 0; return 0; }) data += 4;     // KRN-05
     faceIndices = (int (*)[3])new(__FILE__, __LINE__) char[numFaces * 12];
     faces = new(__FILE__, __LINE__) char[numFaces * 16];
     faceFlags = new(__FILE__, __LINE__) unsigned char[numFaces];
@@ -738,9 +738,9 @@ int sGeometry::Load(char *data, int size)
         unsigned short *s = (unsigned short *)data;
         unsigned int k = GEO_ORDER(this)[i] = (unsigned short)first[(unsigned char)data[12]];
         first[(unsigned char)data[12]]++;
-        faceIndices[k][0] = s[0];
-        faceIndices[k][1] = s[1];
-        faceIndices[k][2] = s[2];
+        faceIndices[k][0] = STAB_SEL(s[0] < numVertices ? s[0] : 0, s[0]);     // KRN-05: a vertex index past the vertices becomes 0
+        faceIndices[k][1] = STAB_SEL(s[1] < numVertices ? s[1] : 0, s[1]);
+        faceIndices[k][2] = STAB_SEL(s[2] < numVertices ? s[2] : 0, s[2]);
         if (GEO_TEXIDX(this, 0))
             *(sTri16 *)GEO_TEXIDX(this, 0)[k] = *(sTri16 *)(s + 3);
         faceFlags[k] = data[12];
@@ -760,9 +760,9 @@ int sGeometry::Load(char *data, int size)
             n += 5;
             data += 5;
             for (; sets > 0; sets--) {
-                n += 1 + numFaces * 6;
+                STAB_DO(if (n + 1 + numFaces * 6 > size) { n = size; break; }) n += 1 + numFaces * 6;     // K-TMAP: a set past the chunk ends the extra blocks
                 int k = *data++ - 1;
-                if (k < 4) {
+                if (STAB_SEL(k >= 0 && k < 4, k < 4)) {     // K-TMAP: set byte 0 or >= 0x80 indexed before GEO_TEXIDX
                     if (!GEO_TEXIDX(this, k))
                         GEO_TEXIDX(this, k) = (unsigned short (*)[3])new(__FILE__, __LINE__) char[numFaces * 6];
                     for (i = 0; i < numFaces; i++, data += 6)
@@ -772,7 +772,7 @@ int sGeometry::Load(char *data, int size)
             }
         } else if (*(int *)data == 'MRON') {               // "NORM"
             int len = numVertices * 12;
-            n += 4 + len;
+            STAB_DO(if (n + 4 + len > size) { n = size; break; }) n += 4 + len;     // KRN-05: a NORM block past the chunk
             memcpy(normals, data + 4, len);
             data += 4 + len;
             sharedFlags |= 4;

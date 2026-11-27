@@ -8,9 +8,9 @@
 // slots, no current world (0xFF), one world (SimData.dll also creates and releases ID
 // managers through IIDManager's protected statics, IMessageNet.h).
 #include "StdAfx.h"
+#include "../Stability/Stability.h"
 #include "MessageNetImpl.h"
 #include "IDManager.h"
-
 namespace MsgNet {
 
 // The default manager's constructor, specialised here (before its only user) so that

@@ -8,6 +8,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_NULL_GRID_ORDER(grid)            grid
 #endif
+#include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #line 6
 
 inline void MT_L1(); inline void MT_L2(); inline void MT_L3(); inline void MT_L4(); inline void MT_L5(); inline void MT_L6(); inline void MT_L7(); inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // FindObjective: name FITTED (import order, fableL18): sh3.exe loads CMission::FindObjectiveByName in front of FindMapZoneByName of CheckZoneTrigger, the first function of the object, so a dropped COMDAT at the head of the object names it: an inline around the call that both users expand (byte-identical).  MT_L1..7: FITTED (emission order, pb25): the late chain (no code), defined on the last line; codegen-recipes items 104/108
@@ -71,7 +72,7 @@ void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
 // FUNCTION: SH3 0x004b5580
 void CMisUnitsConfig::CheckNameTrigger(CCountTrigger* trig, SUnitKilledEvent* ev)
 { MT_L1();
-    if (strcmp(ev->m_pszGroup, (const char*)trig->m_nArg) == 0)
+    if (STAB_SEL(trig->m_nArg && ev->m_pszGroup && strcmp(ev->m_pszGroup, (const char*)trig->m_nArg) == 0, strcmp(ev->m_pszGroup, (const char*)trig->m_nArg) == 0))   // MIS-07: a nameless trigger/unit is no match
         trig->m_nCount++;
     if (!trig->m_bTriggered && trig->m_nCount >= trig->m_nArg2)
         trig->m_bTriggered = true;
@@ -82,7 +83,7 @@ void CMisUnitsConfig::CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* e
 { MT_L1();
     if (trig->m_bTriggered)
         return;
-    if (strcmp(ev->m_pszName, (const char*)trig->m_nArg) == 0)
+    if (STAB_SEL(trig->m_nArg && ev->m_pszName && strcmp(ev->m_pszName, (const char*)trig->m_nArg) == 0, strcmp(ev->m_pszName, (const char*)trig->m_nArg) == 0))   // MIS-07
         trig->m_bTriggered = true;
 }
 
@@ -167,7 +168,7 @@ void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
         for (int i = 0; i < group->m_units.m_size; i++)
             g_pContactsMgr->ForgetUnit((SContactUnit*)group->m_units.m_data[i]);
         if (group->m_pLeader->m_bPersistent == true) {
-            while (group->m_units.m_size)
+            STAB_DO(TVector<CUnit*> units; int k; for (k = 0; k < group->m_units.m_size; k++) units.push_back(group->m_units.m_data[k]); for (k = 0; k < units.m_size; k++) mgr->m_pRemover->RemoveUnit(units.m_data[k]); for (k = 0; k < mgr->m_pMission->m_groups.m_size; k++) if (mgr->m_pMission->m_groups.m_data[k] == group) { if (group->m_units.m_size) mgr->m_pMission->DeleteGroup(group); break; } return) while (group->m_units.m_size)   // MIS-10: each unit once, then the group if it is still there
                 mgr->m_pRemover->RemoveUnit(group->m_units.m_data[0]);
         } else {
             mgr->m_pMission->DeleteGroup(group);
@@ -256,7 +257,7 @@ void CMisUnitsConfig::UpdateEvents()
 // FUNCTION: SH3 0x004b5f50
 bool CMisUnitsConfig::UpdateEventTriggers(CEvent* ev)
 { MT_L4();
-    if (ev->m_triggerNames.m_size != ev->m_triggers.m_size) {
+    if (ev->m_triggerNames.m_size != ev->m_triggers.m_size) { STAB_DO(ev->m_triggers.m_size = 0)   // MIS-20: re-resolve from scratch (no growth per logic step)
         for (int i = 0; i < ev->m_triggerNames.m_size; i++) {
             CTrigger* trig = ((CMissionMgr*)g_pSim)->m_pMission->FindTriggerByName(ev->m_triggerNames[i]);
             if (trig)
@@ -339,7 +340,7 @@ void CMisUnitsConfig::UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEv
 { MT_L2();
     if (obj->m_nType == 2 || obj->m_nType == 3)
         return;
-    if (strcmp(ev->m_pszGroup, (const char*)obj->m_nArg) == 0)
+    if (STAB_SEL(obj->m_nArg && ev->m_pszGroup && strcmp(ev->m_pszGroup, (const char*)obj->m_nArg) == 0, strcmp(ev->m_pszGroup, (const char*)obj->m_nArg) == 0))   // MIS-07
         obj->m_nCount++;
     if (obj->m_nState == 0 && obj->m_nCount >= obj->m_nArg2)
         obj->m_nState = 1;

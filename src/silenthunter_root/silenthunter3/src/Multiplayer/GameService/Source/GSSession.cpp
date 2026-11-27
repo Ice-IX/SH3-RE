@@ -6,7 +6,7 @@
 // (docs/multiplayer.md).
 #include "../../../Kernel/Kernel.h"
 #include "GSSession.h"
-
+#include "../../../Stability/Stability.h"
 // The session record's sizes and the lobby's session timeout (.rdata 0x10054e00-0x10054e0f, before the vftable;
 // GameLobbyLan.cpp and GSRegistry.cpp read them).  FITTED: the names and the place; g_nGSSessionName is not read.
 extern const int g_nGSSessionHead = 0xe1;               // 0x10054e00
@@ -112,7 +112,7 @@ int CGSSession::Pack(char *buf, int size, bool write)
         m_Stream.ReadString(m_Game, sizeof(m_Game));
         m_Stream.ReadString(m_Info, sizeof(m_Info));
         int n = m_nCountA + m_nCountB;
-        if (n > GS_SESSION_PLAYERS)
+        if (STAB_SEL((unsigned int)m_nCountA > GS_SESSION_PLAYERS || (unsigned int)m_nCountB > GS_SESSION_PLAYERS || n > GS_SESSION_PLAYERS, n > GS_SESSION_PLAYERS))    // MP-204: each count, not only their (wrapping) sum
             return -3;
         for (int i = 0; i < n; i++) {
             m_Stream.ReadString(m_Players[i].m_Name, sizeof(m_Players[i].m_Name));

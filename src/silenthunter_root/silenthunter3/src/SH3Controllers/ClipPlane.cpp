@@ -2,7 +2,7 @@
 // the alphabetical link order between CityLights and ConfigureBumpMap, 0x10004eb0-0x10005190;
 // file name not attested).
 #include "ClipPlane.h"
-
+#include "../Stability/Stability.h"
 // the 1x2 texels of the clip texture (.data 0x1001f118; FITTED: name and element type)
 unsigned int g_ClipPlaneTexels[2] = { 0, 0xFFFFFFFF };
 
@@ -20,7 +20,7 @@ void ClipPlane::AfterRender(sCamera *cam, Transform3D *tr, bool b)
 // FUNCTION: SH3CONTROLLERS 0x10004f30
 void ClipPlane::Action(float dt)
 {
-    if (m_bInit)
+    STAB_RET(!target || !((sObject *)target)->geometry) if (m_bInit)   // COL-79: an object without geometry
         return;
     sObject *obj = (sObject *)target;
     sTexture *tex = Tex.AddTexture("ClipPlane", (char *)g_ClipPlaneTexels, (MatFlag)0x20, (TexFormat)9, 1, 2,

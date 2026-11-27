@@ -12,7 +12,7 @@
 // <map> outside the PCH (UnitNames.cpp, re/docs/simdata.md "Fourth pass")
 #include <map>
 class TNamesMap : public std::multimap<long, sNameInfo *> {};
-
+#include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // 0x1001a8f8: 36 bytes of plain .rdata ahead of Mission.obj's literals (0.0, 500.0, 0, 0, 5.0, 5.0,
@@ -467,9 +467,9 @@ void CMission::DeleteRandomGroup(CRandomUnitGroup *group)
 
 // FUNCTION: SIMDATA 0x100077e0
 CUnitGroup *CMission::FindGroupByName(char const *name)
-{
+{ STAB_RETV(!name, 0)   // MIS-07: FindGroupByName tested neither side
     for (int i = 0; i < m_groups.size(); i++) {
-        if (!strcmp(m_groups[i]->m_szName, name))
+        if (STAB_SEL(m_groups[i]->m_szName && !strcmp(m_groups[i]->m_szName, name), !strcmp(m_groups[i]->m_szName, name)))   // MIS-07: a group made from a RndGroup without GroupName
             return m_groups[i];
     }
     return 0;
@@ -487,7 +487,7 @@ CUnit *CMission::FindUnitByName(char const *name, char const *group)
         return g->FindUnitByName(name);
     }
     for (int i = 0; i < m_units.size(); i++) {
-        if (!strcmp(m_units[i]->m_pszName, name))
+        if (STAB_SEL(m_units[i]->m_pszName && !strcmp(m_units[i]->m_pszName, name), !strcmp(m_units[i]->m_pszName, name)))   // MIS-07
             return m_units[i];
     }
     return 0;
@@ -500,7 +500,7 @@ CUnit *CMission::FindUnitByNameInMission(char const *name)
         return 0;
     int i;
     for (i = 0; i < m_units.size(); i++) {
-        if (!strcmp(m_units[i]->m_pszName, name))
+        if (STAB_SEL(m_units[i]->m_pszName && !strcmp(m_units[i]->m_pszName, name), !strcmp(m_units[i]->m_pszName, name)))   // MIS-07
             return m_units[i];
     }
     for (i = 0; i < m_groups.size(); i++) {
@@ -520,7 +520,7 @@ CUnit *CMission::FindUnitByNameInMission(char const *name)
         if (!n)                                                 \
             return 0;                                           \
         for (int i = 0; i < vec.size(); i++) {                  \
-            if (!strcmp(((Type *)vec[i])->name, n))             \
+            if (STAB_SEL(((Type *)vec[i])->name && !strcmp(((Type *)vec[i])->name, n), !strcmp(((Type *)vec[i])->name, n)))   /* MIS-07: element without its name key */ \
                 return (Type *)vec[i];                          \
         }                                                       \
         return 0;                                               \
@@ -646,7 +646,7 @@ void CMission::FilterMissionByDates(long from, long to)
     }
     i = 0;
     while (i < m_groups.size()) {
-        if (!FilterByDate(m_groups[i]->m_pLeader, from, to))
+        if (STAB_SEL(!m_groups[i]->m_pLeader || !FilterByDate(m_groups[i]->m_pLeader, from, to), !FilterByDate(m_groups[i]->m_pLeader, from, to)))   // MIS-08: a leaderless group is filtered out
             DeleteGroup(m_groups[i]);
         else
             i++;
@@ -1114,8 +1114,8 @@ CUnitGroup *CMission::CreateRndGroupInst(CRandomUnitGroup *rg, int index, bool f
     }
     group->SetLeader(group->m_units[0]);
     CClassRoster *roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(group->m_pLeader);
-    long from = roster->m_nAppearanceDate;
-    long to = roster->m_nDisappearanceDate;
+    long from = STAB_SEL(roster ? roster->m_nAppearanceDate : group->m_pLeader->m_nEntryDate, roster->m_nAppearanceDate);   // MIS-16 (note): leader class without roster: dates kept
+    long to = STAB_SEL(roster ? roster->m_nDisappearanceDate : group->m_pLeader->m_nExitDate, roster->m_nDisappearanceDate);   // MIS-16 (note)
     if (group->m_pLeader->m_nEntryDate < from || group->m_pLeader->m_nEntryDate > to)
         group->m_pLeader->m_nEntryDate = from;
     if (group->m_pLeader->m_nExitDate > to || group->m_pLeader->m_nExitDate < from)
@@ -1223,7 +1223,7 @@ void CMission::SaveDestroyedNames(CIniFile *ini)
         sprintf(sec, "DestroyedUnit %d", n);
         ini->SetPrivateProfileString(sec, "Name", info->m_szName, 0);
         ini->SetPrivateProfileString(sec, "Class", info->m_szClass, 0);
-        ini->SetPrivateProfileString(sec, "Country", info->m_pRoster->m_pCountry->m_szName, 0);
+        STAB_DO(if (info->m_pRoster && info->m_pRoster->m_pCountry) ini->SetPrivateProfileString(sec, "Country", info->m_pRoster->m_pCountry->m_szName, 0)) STAB_ORIG(ini->SetPrivateProfileString(sec, "Country", info->m_pRoster->m_pCountry->m_szName, 0))   // MIS-09: unknown class/country: no Country key
         ini->SetPrivateProfileInt(sec, "Type", info->m_eType, 0);
     }
 }
@@ -1329,7 +1329,7 @@ void CMission::SaveLayer(void *f, char *s, EEditedLayer layer)
         int i;
         for (i = 0; i < m_groups.size(); i++) {
             CUnitGroup *g = m_groups[i];
-            if (g->m_lTypeID && IsOrdnanceType(g->m_pLeader->m_eType)) {
+            if (g->m_lTypeID && STAB_SEL(g->m_pLeader && IsOrdnanceType(g->m_pLeader->m_eType), IsOrdnanceType(g->m_pLeader->m_eType))) {   // MIS-08: leaderless group
                 sprintf(sec, "Group %d", n);
                 g->Save(ini, sec);
                 n++;

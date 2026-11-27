@@ -21,7 +21,7 @@ public:
     sRuntimeInstance *m_pSea;       // +0x54
 
     RayTracedHalo(sRuntimeInstance **list, unsigned int id);
-    RayTracedHalo(RayTracedHalo &other) : sRenderController(other) { m_bHalo = other.m_bHalo; m_bInit = false; }
+    RayTracedHalo(RayTracedHalo &other) : sRenderController(other) { m_bHalo = other.m_bHalo; m_bInit = false; STAB_DO(m_pLight = 0; m_n48 = 0; m_b4C = false; m_n50 = 0; m_pSea = other.m_pSea) }   // GC-03 (STAB macros: RayTracedHalo.cpp, the only includer, includes Stability.h first)
     virtual ~RayTracedHalo() {}
     virtual unsigned int GetClassID() { return RAYTRACEDHALO_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == RAYTRACEDHALO_CLASSID || sController::IsKindOf(id); }

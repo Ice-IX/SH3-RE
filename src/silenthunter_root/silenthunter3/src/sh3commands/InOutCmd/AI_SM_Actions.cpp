@@ -3,7 +3,17 @@
 // used to end this file is InOutCmd.cpp, an object of its own.)
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "AI_SM_Actions.h"
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#include "../StabFmt.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 7
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_AI_SM_ActionsLink;
 
@@ -167,7 +177,7 @@ bool OrdersQueue::QueueOrder(int cmd, int p1, int p2, int p3)
 void OrdersQueue::Report(int station, int msg, int type, float value)
 {   A_L1();  // FITTED: late inline (emission order, see line 30; no code)
     char text[512];
-    sprintf(text, g_MenuStrings.GetString(msg), (double)(int)value);
+    STAB_DO(char *fmt_ = g_MenuStrings.GetString(msg); if (StabFmtOk(fmt_, "f", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(msg), (double)(int)value))   // UI-12
     GAME_INTERFACE()->m_msgBox->PostLogMessage(text, station, (CGameSimView *)GAME_INTERFACE(), type, false, 0);
 }
 void OrdersQueue::OnContextChanged(unsigned short context) { A_L2(); }  // FITTED: late inline (emission order, see line 30; no code)
@@ -179,13 +189,13 @@ void OrdersQueue::Execute(int cmd, int p1, int p2, int p3)
     cmd &= ~CMDF_CREW;
     int member = GetCrewMemberOfCommand(cmd);
     if (!IsCrewOrderAccepted(cmd, member)) {
-        SH3Commands::PostCommand(cmd, p1, 0, 0);
+        SH3Commands::PostCommand(cmd, p1, STAB_SEL(p2, 0), STAB_SEL(p3, 0));   // UI-45: with its parameters
         return;
     }
     int station = GetStation(member);
     if (station != -1) {
         CGameInterface *gi = SH3Commands::s_pSH3Commands ? (CGameInterface *)SH3Commands::s_pSH3Commands->target : 0;
-        if (!gi->m_msgBox->IsCrewSlotFilled(station)) {
+        if (STAB_SEL(gi && gi->m_msgBox && !gi->m_msgBox->IsCrewSlotFilled(station), !gi->m_msgBox->IsCrewSlotFilled(station))) {   // UI-26: no interface
             Report(-1, 0x136a, -1, 0);
             return;
         }

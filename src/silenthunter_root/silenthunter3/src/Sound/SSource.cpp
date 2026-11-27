@@ -608,13 +608,13 @@ void SoundSourceCtl::SetFadeVol(float v)
     m_fFadeVol = v;
     ApplyVolume();
 }
-
-// Loads (load true) or saves the sound library: a binary file of records, each a 16-bit
-// little-endian length followed by a SoundInfoProp record.  The folder of the file becomes
-// szFolder, the base of the wave names of flagged controllers.  file 0: frees the library.
-//
-//
-//
+#ifdef STAB_ENABLED     // (padding lines: the include only in the fixed build; in the reference build an #include shifts this TU's codegen)
+#include "../Stability/Stability.h"
+#undef far      // (windows.h's "far" would break the local in Action)
+#else
+#define STAB_SEL(fixed, orig) orig
+#endif
+// Loads (load true) or saves the sound library: a binary file of records, each a 16-bit little-endian length followed by a SoundInfoProp record.  The folder of the file becomes szFolder, the base of the wave names of flagged controllers.  file 0: frees the library.
 // FUNCTION: SOUND 0x10008bf0
 bool SoundDataLib::Serialize(const char *file, bool load)
 {
@@ -644,7 +644,7 @@ bool SoundDataLib::Serialize(const char *file, bool load)
             if (ok)
             {
                 int n = ((unsigned char *)&len)[1] * 256 + ((unsigned char *)&len)[0];
-                ok = fread(buf, n, 1, f) == 1;
+                ok = STAB_SEL(n <= (int)sizeof(buf) && fread(buf, n, 1, f) == 1, fread(buf, n, 1, f) == 1);     // GE-04: a record longer than buf[16000] ends the load
                 if (ok)
                 {
                     SSourceData *d = new(__FILE__, __LINE__) SSourceData((sAutoList **)&pData);
@@ -731,7 +731,7 @@ void SoundSourceCtl::Action(float dt)
                     Trace("SND: Warning: [%s] not found in the library (%s)\n", SoundInfo::name, GetTargetName(this));
             }
             Create(waveName, is3D);
-            if (m_pSound && m_pSound->m_bValid)
+            if (STAB_SEL((m_pSound && m_pSound->m_bValid) || (!g_bSoundOK && (m_b2EC = true)), m_pSound && m_pSound->m_bValid))     // GE-06: no sound device: no DirectSound retry (and no log line) every frame
                 return;
             Trace("SND: ERROR: [%s] sound not created (%s)\n", SoundInfo::name,
                   target && ((sObject *)target)->name ? ((sObject *)target)->name : "unassigned");

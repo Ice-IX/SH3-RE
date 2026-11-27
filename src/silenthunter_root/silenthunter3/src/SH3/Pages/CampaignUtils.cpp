@@ -12,7 +12,7 @@
 #include "PageMessage.h"
 #include <direct.h>
 #include <math.h>
-
+#include "../../Stability/Stability.h"
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew data are one object, g_CrewData (../GameShared.h)
 #define g_CampaignMode g_CrewData.campaignMode  // 0x5f603c  nation / campaign index
 extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
@@ -573,7 +573,7 @@ void SetCampaignDate(int a)
             GIC()->m_upgrades[2] = -1;
         }
         FindCrewSlotForQual(&comp, &slot, 0x2b);
-        GIC()->m_compCrew[comp][slot] = upg[2] < 0 ? upg[2] : 0x2b;
+        STAB_DO(if (comp != -1 && slot != -1) GIC()->m_compCrew[comp][slot] = (upg[2] < 0 ? upg[2] : 0x2b)) STAB_ORIG(GIC()->m_compCrew[comp][slot] = upg[2] < 0 ? upg[2] : 0x2b)   // SH3A-02: station 0x2b missing: m_compCrew[-1][-1]
     } else if (upg[2] < 0)
         GIC()->m_upgrades[2] = -1;
     SETUPGZ(0x29, 3, upg[3])
@@ -587,7 +587,7 @@ void SetCampaignDate(int a)
             GIC()->m_upgrades[4] = upg[4];
         }
         FindCrewSlotForQual(&comp, &slot, 3);
-        GIC()->m_compCrew[comp][slot] = upg[4] < 0 ? upg[4] : 3;
+        STAB_DO(if (comp != -1 && slot != -1) GIC()->m_compCrew[comp][slot] = (upg[4] < 0 ? upg[4] : 3)) STAB_ORIG(GIC()->m_compCrew[comp][slot] = upg[4] < 0 ? upg[4] : 3)   // SH3A-02: station 3 missing
     } else if (upg[4] < 0)
         GIC()->m_upgrades[4] = -1;
     SETUPGZ(0x28, 5, upg[5])

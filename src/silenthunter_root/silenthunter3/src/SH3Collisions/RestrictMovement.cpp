@@ -8,7 +8,7 @@
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 #include "../Utils/Utils.h"
-
+#include "../Stability/Stability.h"
 #define RESTRICTMOVEMENT_CLASSID 0xF321AC32
 #define MSG_RM_STOP              0xCE48E004
 #define MSG_RM_RESET             0xCE48E005
@@ -113,7 +113,7 @@ RestrictMovement::RestrictMovement(RestrictMovement &other) : sController(other)
 void RestrictMovement::Push(float *sphere)
 {
     sObject *obj = (sObject *)target;
-    for (int i = 0; i < 4; i++) {
+    STAB_RET(!m_pModel->geometry || !obj->parent) for (int i = 0; i < 4; i++) {   // COL-20: a model without geometry (and a parentless object)
         obj->UpdateMatrix(0);
         VectorInverseTransform(*(float (*)[3])sphere, m_pModel->world, obj->world.t);
         float depth = sphere[3];
@@ -160,7 +160,7 @@ void RestrictMovement::Action(float dt)
         m_bInit = true;
     }
     float sphere[4];
-    sphere[3] = m_fRadius == 0.0f ? obj->geometry->radius : m_fRadius;
+    STAB_RET(m_fRadius == 0.0f && !obj->geometry) sphere[3] = m_fRadius == 0.0f ? obj->geometry->radius : m_fRadius;   // COL-20: Radius 0 without geometry
     float d[3];
     d[0] = obj->world.t[0] - last[0];
     d[1] = obj->world.t[1] - last[1];
@@ -168,7 +168,7 @@ void RestrictMovement::Action(float dt)
     float len = (float)sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
     float step = sphere[3] * 0.5f;
     float s = step;
-    if (s < len) {
+    if (STAB_SEL(step > 1e-4f && s < len, s < len)) {   // COL-20: a step <= 0 never reaches len (only the final Push then)
         float inv = 1.0f / len;
         do {
             float k = inv * s;

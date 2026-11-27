@@ -10,7 +10,7 @@
 // the member names, 0x37000005 sends the patrol report and 0x37000006 the contact report -- and
 // are enabled only while CRadioReports has a report pending.
 #include "PagesF_ext.h"
-
+#include "../../Stability/Stability.h"
 class CPageRadioMessages : public MenuPage {
 public:
     CPageRadioMessages(MenuItem* parent, const char* name);
@@ -138,7 +138,7 @@ int CPageRadioMessages::Message(int msg, unsigned int a, unsigned int b)
         }
         break;
     case 0xaaaa0002:                    // FOCUS_RECEIVED
-        if (g_MenuFocus_p3 == m_backButton) {
+        STAB_DO(if (!m_backHighlight) break) if (g_MenuFocus_p3 == m_backButton) {   // GB-15
             m_backHighlight->m_state = 1;
             float x, y;
             m_backButton->GetAbsPos(&x, &y);
@@ -153,7 +153,7 @@ int CPageRadioMessages::Message(int msg, unsigned int a, unsigned int b)
 // FUNCTION: SH3 0x00477970
 void CPageRadioMessages::ResetAlpha()
 {
-    m_list1->Clear();
+    STAB_DO(if (!m_list1 || !m_list2) { MenuPage::ResetAlpha(); Show(true, 0.1f, true); m_state = 1; return; }) m_list1->Clear();   // GB-15
     m_list2->Clear();
     FillList(m_list1, Log(0x27c8));
     FillList(m_list2, Log(0x27d8));
@@ -171,7 +171,7 @@ void CPageRadioMessages::Action(float dt)
 {
     if (m_state != 1)
         return;
-    if (g_pRadioReports->HasPendingReport()) {
+    STAB_RET(!m_weatherButton || !m_forecastButton || !m_list1 || !m_list2) if (g_pRadioReports->HasPendingReport()) {   // GB-15: used here, tested only below
         m_weatherButton->m_focusable = 1;
         m_forecastButton->m_focusable = 1;
     } else {

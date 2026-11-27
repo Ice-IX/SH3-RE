@@ -112,7 +112,7 @@ LRESULT CALLBACK MainWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     case WM_ACTIVATEAPP:
         g_GameInput.Init(); g_bActivated = wParam != 0; if (g_pGame) g_pGame->Activate(g_bActivated); break;
     case WM_CLOSE:
-        if (g_pGame->CanClose()) { delete g_pGame; g_pGame = NULL; Close3DEngine(); delete g_Window; }
+        STAB_DO(if (!g_pGame) { PostQuitMessage(0); break; }) if (g_pGame->CanClose()) { delete g_pGame; g_pGame = NULL; Close3DEngine(); delete g_Window; STAB_DO(g_Window = NULL) }   // SH3A-16: a close queued before CGame exists (Alt+F4 during start-up) quits instead of calling through NULL
         break;
     case WM_DESTROY: PostQuitMessage(0); break;
     case WM_KEYDOWN:

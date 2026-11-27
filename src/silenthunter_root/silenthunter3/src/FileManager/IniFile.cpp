@@ -621,7 +621,7 @@ CIniFile::strSection *CIniFile::FindSection(char const *name)
     m_pLastEntry = 0;
     if (m_pLastSection) {
         s = m_pLastSection->next;
-        if (s && s->hash == h && !strcmp(s->name, buf)) {
+        if (s && s->hash == h && STAB_SEL(s->name && !strcmp(s->name, buf), !strcmp(s->name, buf))) {   // KRN-21: a DeleteSection node keeps its hash with name = 0
             m_pLastSection = s;
             return s;
         }
@@ -630,7 +630,7 @@ CIniFile::strSection *CIniFile::FindSection(char const *name)
     it = SECTION_MAP->find(h);      // assigned, not initialised: the result is read through eax
     if (it == SECTION_MAP->end() || it->first != h)
         return 0;
-    s = it->second;
+    STAB_DO(for (; it != SECTION_MAP->end() && it->first == h; ++it) if (it->second->name && !strcmp(it->second->name, buf)) break; if (it == SECTION_MAP->end() || it->first != h) return 0) s = it->second;     // KRN-20: the section of that name among the colliding hashes, else none
     if (s->name && !strcmp(s->name, buf))
         m_pLastSection = s;
     return s;

@@ -8,7 +8,7 @@
 #include "../property/property.h"
 #include "../Utils/Utils.h"
 #include "AmmoDamageInfo.h"
-
+#include "../Stability/Stability.h"
 #define SH3COLLISIONEFFECTS_CLASSID 0x3881EB39
 #define EVENTSOURCE_CLASSID         0x36261551
 #define MSG_GET_EVENTSOURCE         0x095BC8D4
@@ -254,7 +254,7 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
     SColPairV *pair = (SColPairV *)hit_;
     ColisionableObject *a = pair->m_pA;
     ColisionableObject *b = pair->m_pB;
-    float e = (pair->m_fEnergyB + pair->m_fEnergyA) * *(float *)((char *)g_pZonesProps + 0x44);
+    STAB_RETV(!g_pZonesProps, false) float e = (pair->m_fEnergyB + pair->m_fEnergyA) * *(float *)((char *)g_pZonesProps + 0x44);   // COL-08: no Zones.cfg: no collision factor
     if (e < 0.0f)
         return false;
     SRayHit h;

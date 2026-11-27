@@ -1,8 +1,8 @@
 // RadarView.cpp - "RadarView" (CRadarView render controller: draws the radar screen into a render
 // target texture "$$$Radar_screen_texture$$$") (SH3Controllers.act, __FILE__ .\RadarView.cpp; the
 // props are on lines 37-46, EngAlloc lines 86, 147, 152, 156 and 164 must stay).  Class id from
-// the export name (TRuntime<CRadarView, -0x4E997739, ...>).  The class (RadarView.h, FITTED name)
-// follows the original's code; member names other than the property names are FITTED.
+// the export name (TRuntime<CRadarView, -0x4E997739, ...>).  The class (RadarView.h, FITTED name) follows the original's code; member names other than the property names are FITTED.
+#include "../Stability/Stability.h"
 #include "RadarView.h"
 #include "../FileManager/FileManager.h"
 //
@@ -150,7 +150,7 @@ int CRadarView::AddContact(float dist, float val)
     if (i < 10) {   // the store block first, `return -1` after it (item 37's shape)
         m_Contacts[i].dist = dist;
         m_Contacts[i].val = val;
-        m_nContacts++;
+        STAB_DO(if (m_nContacts < 10) m_nContacts++) STAB_ORIG(m_nContacts++)   // COL-65: the count stays at 10
         return i;
     }
     return -1; }
@@ -198,7 +198,7 @@ CRadarView::CRadarView(CRadarView &other) : RadarViewBase(other)
     m_nContacts = 0;
     m_pSteps = 0;
     m_nMode = 0;
-    m_pFont = 0;
+    m_pFont = 0; STAB_DO(m_nRangeSteps = other.m_nRangeSteps; m_nProfile = 0; m_pProfile = 0)   // COL-63: not malloc garbage (Init sizes m_pSteps by it, the dtor frees m_pProfile)
 }
 
 // FUNCTION: SH3CONTROLLERS 0x1000cd10
@@ -217,7 +217,7 @@ CRadarView::~CRadarView()
 // FUNCTION: SH3CONTROLLERS 0x1000cd70
 void CRadarView::Update(float scale, float noise)
 {
-    int steps = m_nRangeSteps;
+    STAB_DO(if (!m_pRanges || m_nRanges <= 0 || m_nRange < 0 || m_nRange >= m_nRanges || !m_pProfile) { m_nContacts = 0; return; }) int steps = m_nRangeSteps;   // COL-64: no Ranges / no profile
     int step = m_pRanges[m_nRange].Step;
     int k = 0;
     for (int i = 0; i <= m_nProfile; i++) {

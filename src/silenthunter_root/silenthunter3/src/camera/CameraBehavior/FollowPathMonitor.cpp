@@ -2,7 +2,7 @@
 // EngAlloc lines 46-48, 102, 123, 130 and 136 must stay).
 #include <string.h>
 #include "FollowPathMonitor.h"
-
+#include "../../Stability/Stability.h"
 using namespace SME;
 
 // The three state machine actions (class names not attested; vftables 0x1000dc9c, 0x1000dcb0,
@@ -19,7 +19,7 @@ struct CFPMFreezeAction : public CGraphElem
     CFPMFreezeAction(CFollowPathMonitor *m) { m_pMon = m; } virtual ~CFPMFreezeAction() {}
     virtual bool Execute(void *owner, char *args)
     {
-        if (!m_pMon || !m_pMon->m_pFP || !args)
+        if (STAB_SEL(!m_pMon || !m_pMon->m_pFP || !args || !(m_pMon->target && ((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) && ((IFollowPath *)(CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) == m_pMon->m_pFP || (IFollowPath *)((CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0))->GetTargetFP() == m_pMon->m_pFP)), !m_pMon || !m_pMon->m_pFP || !args))     // GD-07: the sender must still be this object's FollowPath or its target path
             return false;
         m_pMon->m_pFP->Freeze(!strcmp(args, "On"));
         return true;
@@ -31,7 +31,7 @@ struct CFPMGoNowAction : public CGraphElem
     CFPMGoNowAction(CFollowPathMonitor *m) { m_pMon = m; } virtual ~CFPMGoNowAction() {}
     virtual bool Execute(void *owner, char *args)
     {
-        if (!m_pMon || !m_pMon->m_pFP || !args)
+        if (STAB_SEL(!m_pMon || !m_pMon->m_pFP || !args || !(m_pMon->target && ((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) && ((IFollowPath *)(CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) == m_pMon->m_pFP || (IFollowPath *)((CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0))->GetTargetFP() == m_pMon->m_pFP)), !m_pMon || !m_pMon->m_pFP || !args))     // GD-07: the sender must still be this object's FollowPath or its target path
             return false;
         m_pMon->m_pFP->GoNow();
         return true;

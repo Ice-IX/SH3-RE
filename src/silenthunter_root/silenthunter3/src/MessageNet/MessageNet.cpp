@@ -103,7 +103,7 @@ BOOL APIENTRY DllMain(HANDLE hModule, DWORD ul_reason_for_call, LPVOID lpReserve
     return TRUE;
 }
 
-
+#include "../Stability/Stability.h"
 // <string> (after DllMain, so that the std exception members follow it): its iostream/locale
 // instances are discarded by /OPT:REF, but their 55 MSVCP71/MSVCR71 imports are loaded and
 // counted.  This gives the Rich header's Import0 count (85, against 30 without it) and, through

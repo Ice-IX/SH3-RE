@@ -2,7 +2,7 @@
 // The runtime class is a CRuntimeProps without properties (dynamic initializer 0x10014700,
 // atexit 0x10014960); its ??_G is folded (ICF) with SEnvMgr's 0x1000b240.
 #include "Sky.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: ENVSIM 0x10011990
 Sky::Sky(sRuntimeInstance **list, sRuntimeInstance *owner) : sRenderController(list)
 {
@@ -117,7 +117,7 @@ bool Sky::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
             mat->textures[0] = m_pTexture;
             mat->textures[1] = m_pTexture;
         }
-        sTexture *tex = mat->textures[0];
+        sTexture *tex = mat->textures[0]; STAB_RETV(!tex || tex->width < 128 || tex->height == 0, false)   // GC-10: a missing or < 128 px atlas (integer divide by zero)
         float sx = 128.0f / tex->width;
         int perRow = tex->width / 128;
         int x0 = m_nTile0 % perRow;

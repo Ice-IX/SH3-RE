@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <math.h>
 #include "Hydro.h"
-
+#include "../Stability/Stability.h"
 #define AIRPLANE_CLASSID        0x393E3683
 
 // An airplane flown by the same rigid-body/hydro model as the ships: the hull's drag terms are
@@ -326,7 +326,7 @@ void unit_Airplane::vf35(float dt)
         float yaw = side * 5.0f + m_v2AC.v[1] * 8.0f;
         yaw = yaw < -1.0f ? -1.0f : (yaw > 1.0f ? 1.0f : yaw);
         float roll = m_v2A0.v[0] / m_v2A0.v[2] * 10.0f - (lift + 1.0f) * m_Frame.r.m[1][0] * 7.0f;
-        roll = roll < -1.0f ? -1.0f : (roll > 1.0f ? 1.0f : roll);
+        roll = roll < -1.0f ? -1.0f : (roll > 1.0f ? 1.0f : roll); STAB_DO(if (roll != roll) roll = 0)   // SIM-03: 0/0 at zero speed
         float n[3];
         FastNormalize(n, m_vV);
         float hn = n[0] * n[0] + n[2] * n[2];

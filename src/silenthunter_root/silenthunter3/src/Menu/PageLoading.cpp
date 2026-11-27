@@ -30,6 +30,15 @@
 #define MOD_LOAD_W(v)                       v
 #define MOD_LOAD_H(v)                       v
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 20
 #define LOAD_PROGRESS_MSG 0x194e
 static const float s_barColor[4] = { 187.0f / 255.0f, 27.0f / 255.0f, 57.0f / 255.0f, 1.0f };   // rdataA: the object's plain .rdata 0x526510 (nothing reads it: UpdateBar's three uses fold to immediates, the alpha is m_alpha)
@@ -422,28 +431,28 @@ void CLoadingPage::Start(char *mission)
         case 0:
         case 4:
         case 6: {
-            strcpy(path, g_LastMission);
+            STAB_DO(StabCopy(path, g_LastMission, sizeof(path))) STAB_ORIG(strcpy(path, g_LastMission))   // UI-44: path[0x200]
             CIniFile ini(g_LastMission, false);
             ini.GetPrivateProfileString("Mission", "Briefing", " ", m_text, 10000);
             break;
         }
         case 1:
         case 7: {
-            strcpy(path, g_LastMission);
+            STAB_DO(StabCopy(path, g_LastMission, sizeof(path))) STAB_ORIG(strcpy(path, g_LastMission))   // UI-44: path[0x200]
             int patrol = g_pGame->m_sim->m_career->m_curPatrol;
             int cur = g_pGame->m_sim->m_career->GetCurrentCareer();
             strncpy(m_text, g_pGame->m_sim->m_career->m_patrols[cur][patrol].m_desc, 10000);
             break;
         }
         case 2: {
-            strcpy(path, g_customMission);
+            STAB_DO(StabCopy(path, g_customMission, sizeof(path))) STAB_ORIG(strcpy(path, g_customMission))   // UI-44
             CIniFile ini(g_customMission, false);
             ini.GetPrivateProfileString("Mission", "Briefing", " ", m_text, 10000);
             break;
         }
         }
         int sep = FindPathSepReverse(path, 0x200);
-        if (sep >= 0) {
+        if (STAB_SEL(sep >= 0 && sep + 11 <= (int)sizeof(path), sep >= 0)) {   // UI-44: room for "media.cfg"
             strcpy(path + sep + 1, "media.cfg");
             CIniFile ini(path, false);
             ini.GetPrivateProfileString("Loading", "Map", map, map, 0x40);

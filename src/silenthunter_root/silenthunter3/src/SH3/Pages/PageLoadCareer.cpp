@@ -18,7 +18,7 @@ extern char g_BoatNames[4][5][0x100];      // 0x53d2d8 (game/gameinfo.cpp): "SST
 sAutoList** GetListTail(sAutoList** pp);   // 0x4b7950 (Mission/Logging.cpp)
 #define g_SubTypeNames ((char (*)[5][0x100])((char *)g_BoatNames + 6))   // 0x53d2de (+0x100 * (campaign * 5 + flag)); a view
 bool GetFileWriteTime(HANDLE file, char* out, long* date, long* time);  // 0x4415e0 (CareerUtils.cpp)
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00468670
 CPageLoadCareer::CPageLoadCareer(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x17000000)
@@ -281,7 +281,7 @@ void CPageLoadCareer::FillList()
             m_list->AddItem(m_curLines[i]);
             g_pGame->m_sim->m_career->GetSavedFilesPerPatrol(i);
             for (int j = 0; j < g_pGame->m_sim->m_career->m_patrols[career][i].m_nSaves; j++) {
-                m_saveLines[i][j][0] = 0;
+                STAB_DO(if (i * 50 + j >= 100 * 50) break) m_saveLines[i][j][0] = 0;   // SH3B-05: past m_saveLines[100][50] (patrol 99, 51+ saves: m_145118 and the control pointers)
                 sprintf(file, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, i,
                         g_pGame->m_sim->m_career->m_patrols[career][i].m_saves[j]);
                 HANDLE h = CreateFileA(file, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
@@ -356,7 +356,7 @@ void CPageLoadCareer::FillList()
                 if (g_pGame->m_sim->m_career->m_curPatrol >= 0) {
                     g_pGame->m_sim->m_career->GetSavedFilesPerPatrol(cur);
                     for (int j = 0; j < g_pGame->m_sim->m_career->m_patrols[career][cur].m_nSaves; j++) {
-                        m_saveLines[cur][j][0] = 0;
+                        STAB_DO(if (cur * 50 + j >= 100 * 50) break) m_saveLines[cur][j][0] = 0;   // SH3B-05
                         sprintf(file, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, cur,
                                 g_pGame->m_sim->m_career->m_patrols[career][cur].m_saves[j]);
                         HANDLE h = CreateFileA(file, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
@@ -486,7 +486,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                                         LC_SAVE(career, e->m_14));
                                 HANDLE h = CreateFileA(sav, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                                        FILE_ATTRIBUTE_NORMAL, NULL);
-                                GetFileWriteTime(h, date, &date1, &time1);
+                                STAB_DO(if (!GetFileWriteTime(h, date, &date1, &time1)) { date1 = 0x7fffffff; time1 = 0x7fffffff; }) STAB_ORIG(GetFileWriteTime(h, date, &date1, &time1))   // SH3B-06: the selected save's date unreadable: no other save counts as newer
                                 CloseHandle(h);
                                 g_pGame->m_sim->m_career->GetSavedFilesPerPatrol(e->m_patrol);
                                 for (int j = 0; j < g_pGame->m_sim->m_career->m_patrols[career][e->m_patrol].m_nSaves; j++) {
@@ -496,7 +496,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                                                 e->m_patrol, LC_SAVE(career, j));
                                         HANDLE h2 = CreateFileA(sav, GENERIC_READ, FILE_SHARE_READ, NULL,
                                                                 OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-                                        GetFileWriteTime(h2, date, &date2, &time2);
+                                        STAB_DO(if (!GetFileWriteTime(h2, date, &date2, &time2)) { date2 = -1; time2 = -1; }) STAB_ORIG(GetFileWriteTime(h2, date, &date2, &time2))   // SH3B-06: an unreadable date is never newer (was uninitialised)
                                         CloseHandle(h2);
                                         if (date2 > date1 || (date2 == date1 && time2 >= time1)) {
                                             sprintf(path, "%s\\%d\\crew_config_%s.cfg", GetPlayerPath(), e->m_patrol,
@@ -550,7 +550,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                         }
                     }
                 } else if (m_list->m_sel >= 1) {
-                    for (int i = e->m_patrol + 1; i < g_pGame->m_sim->m_career->m_curPatrol - 1; i++) {
+                    for (int i = e->m_patrol + 1; i < STAB_SEL(g_pGame->m_sim->m_career->m_curPatrol + 1, g_pGame->m_sim->m_career->m_curPatrol - 1); i++) {   // SH3B-09: the folders of the last completed and the unfinished patrol too
                         sprintf(path, "%s\\data\\cfg\\Careers\\%s\\%d", GetUserPath(), g_PlayerName, i);
                         g_pGame->m_sim->m_career->DeleteFiles(path, 0);
                     }
@@ -644,7 +644,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                     }
                     if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x5e), 1) == 1)
                         return MenuGroup::Message(0xaaaa0004, id, p);
-                    g_pGame->m_sim->m_career->LoadCareer(e->m_patrol, e->m_10);
+                    STAB_DO(if (e->m_10 == 3) { char t[0x400]; g_pGame->m_sim->m_career->GetSavedFilesPerPatrol(e->m_patrol); sprintf(t, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, e->m_patrol, LC_SAVE(career, e->m_14)); int ok = StabFileExists(t); if (ok) { sprintf(t, "%s/%d/crew_config_%s.cfg", GetPlayerPath(), e->m_patrol, LC_SAVE(career, e->m_14)); ok = StabFileExists(t); } if (!ok) { ShowLoadError(); break; } }) g_pGame->m_sim->m_career->LoadCareer(e->m_patrol, e->m_10);   // SH3B-08: the save's files checked before LoadCareer rolls the career back (it deletes the later patrol folders)
                     ((CPageUboat*)GetGameObject(0x7000000))->InitBoat();
                     if (e->m_10 == 3) {
                         long date1, time1;
@@ -677,7 +677,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                                         e->m_patrol, LC_SAVE(career, j));
                                 HANDLE h2 = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING,
                                                         FILE_ATTRIBUTE_NORMAL, NULL);
-                                GetFileWriteTime(h2, date, &date2, &time2);
+                                STAB_DO(if (!GetFileWriteTime(h2, date, &date2, &time2)) { date2 = -1; time2 = -1; }) STAB_ORIG(GetFileWriteTime(h2, date, &date2, &time2))   // SH3B-06
                                 CloseHandle(h2);
                                 if (date2 > date1 || (date2 == date1 && time2 > time1)) {
                                     sprintf(sav, "%s\\%d\\crew_config_%s.cfg", GetPlayerPath(), e->m_patrol,

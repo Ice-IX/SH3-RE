@@ -1,15 +1,15 @@
-// SdMusic.cpp - "Music": the dynamic soundtrack of SH3 (SH3Sound.act, __FILE__ .\SdMusic.cpp;
-// EngAlloc lines 116, 124 and 464 must stay).  data/sound/music/music.cfg lists the music
-// states ([STATES] States=n, [State<i>] Id/Tracks/Track<j>); the game state (owner+0x83C) picks
-// the state, a track of the state is loaded by a worker thread and cross-faded with the previous
-// one.  Also the gramophone (a "SoundPlaylist2" of Sound.act) and its noise.
+// SdMusic.cpp - "Music": the dynamic soundtrack of SH3 (SH3Sound.act, __FILE__ .\SdMusic.cpp; EngAlloc lines 116, 124 and 464 must stay).  data/sound/music/music.cfg lists the music states ([STATES] States=n, [State<i>] Id/Tracks/Track<j>); the game state (owner+0x83C) picks the state, a track of the state is loaded by a worker thread and cross-faded with the previous one.  Also the gramophone (a "SoundPlaylist2" of Sound.act) and its noise.  (Above the last EngAlloc, line 464, the line count is fixed: comments sit at the ends of lines.)
 #include <stdio.h>
 #include <windows.h>
 #include "SdCommon.h"
 #include "../FileManager/FileManager.h"
 #include "../Utils/Utils.h"
-// (above the last EngAlloc, line 464, the line count is fixed: comments sit at the ends of lines)
-
+#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build an #include shifts the codegen)
+#include "../Stability/Stability.h"
+#else
+#define STAB_DO(stmt)
+#define STAB_SEL(fixed, orig)   orig
+#endif
 // One music state of music.cfg
 struct MusicState
 {
@@ -281,9 +281,9 @@ SdMusic::SdMusic(sRuntimeInstance **list, sObject *owner) : TRuntime<SdMusic, 97
 // FUNCTION: SH3SOUND 0x10003e30
 SdMusic::~SdMusic()
 {
-    for (int n = 0; n < 200 && !m_bLoaded; n++)
+    for (int n = 0; STAB_SEL(n < 2000, n < 200) && !m_bLoaded; n++)     // KRN-44: wait for the loader thread (it writes into this object): 30 s instead of 3
         Sleep(15);
-    for (int i = 0; i < m_nStates; i++) {
+    STAB_DO(if (!m_bLoaded) return) for (int i = 0; i < m_nStates; i++) {     // KRN-44: a loader still running after 30 s: leak the buffers rather than free them under it (no hang at exit)
         MusicState *st = &m_pStates[i];
         EngFree(st->m_pTracks);
     }
@@ -359,7 +359,7 @@ void SdMusic::Switch(bool newTrack)
     int env = g_nAmbientEnv;
     if (newTrack) {
         m_fDuration = m_fMinDuration;
-        if (m_bNewTrack && m_pTrack && !strcmp((char *)m_pTrack + 0x140, m_pStates[m_nState].m_pTracks[m_nTrack])) {
+        if (m_bNewTrack && m_pTrack && STAB_SEL(m_pStates && m_nState >= 0 && m_nState < m_nStates && m_nTrack >= 0 && m_nTrack < m_pStates[m_nState].m_nTracks && !strcmp((char *)m_pTrack + 0x140, m_pStates[m_nState].m_pTracks[m_nTrack]), !strcmp((char *)m_pTrack + 0x140, m_pStates[m_nState].m_pTracks[m_nTrack]))) {     // KRN-45
             m_pTrack->Message(1, 0, 0);
             m_pTrack->Action(0.001f);
             m_pTrack->Message(1, m_bMusicOn, 0);
@@ -471,8 +471,8 @@ void SdMusic::Load()
         }
         fclose(f);
     }
-    m_bLoaded = true;
-    if (m_Load.m_pData)
+    STAB_DO(if (m_Load.m_pData) m_Load.m_bOwned = true) m_bLoaded = true;     // KRN-46: "owned" before "loaded" (the main thread reads them in that order)
+    if (STAB_SEL(0, m_Load.m_pData))
         m_Load.m_bOwned = true;
 }
 
@@ -492,7 +492,7 @@ void SdMusic::StartLoad()
         Sleep(15);
     EngFree(m_Load.m_pData);
     memset(&m_Load, 0, sizeof(m_Load));
-    int n = m_pStates[m_nState].m_nTracks;
+    STAB_DO(if (!m_pStates || m_nState < 0 || m_nState >= m_nStates || m_pStates[m_nState].m_nTracks <= 0) return) int n = m_pStates[m_nState].m_nTracks;     // KRN-45: no / missing / empty state in music.cfg (m_bLoaded stays true, nothing owned: Switch returns)
     double r = Random32() * (1.0 / 4294967296.0);
     m_nTrack = (int)(r * n);
     if (m_pTrack && !strcmp((char *)m_pTrack + 0x140, m_pStates[m_nState].m_pTracks[m_nTrack])) {
@@ -503,7 +503,7 @@ void SdMusic::StartLoad()
     m_bLoaded = false;
     DWORD id = 0;
     HANDLE h = CreateThread(0, 0, MusicLoadThread, this, 0, &id);
-    SetThreadPriority(h, THREAD_PRIORITY_HIGHEST);
+    STAB_DO(if (!h) m_bLoaded = true) SetThreadPriority(h, THREAD_PRIORITY_HIGHEST);     // KRN-46: no thread, nobody would set m_bLoaded (endless wait)
     CloseHandle(h);
 }
 

@@ -4,7 +4,7 @@
 #include <math.h>
 #include "Springs.h"
 #include "../../Utils/utlObject.h"
-
+#include "../../Stability/Stability.h"
 // Vector helpers (names FITTED, as Spherical.cpp's SphSub)
 inline void SprSub(float *o, float *a, float *b) { o[0] = a[0] - b[0]; o[1] = a[1] - b[1]; o[2] = a[2] - b[2]; }
 inline void SprAdd(float *o, float *a, float *b) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }
@@ -155,7 +155,7 @@ void CRotSpring::Action(float dt)
     obj->world.GetColumn(m_vPos, 2);
     TransformPoint(m_vTarget, &m_pTarget->world, m_vPoint);
     SprSub(m_vTarget, m_vTarget, obj->world.t);
-    Normalize(m_vTarget, m_vTarget);
+    STAB_RET(!(m_vTarget[0] * m_vTarget[0] + m_vTarget[1] * m_vTarget[1] + m_vTarget[2] * m_vTarget[2] > 1e-12f)) Normalize(m_vTarget, m_vTarget);    // GD-25: no NaN from a zero (or NaN) direction: skip this frame
     CSpring::Action(dt);
     VectorInverseRotate(m_vOut, obj->parent->world.m, m_vOut);
     Normalize(m_vOut, m_vOut);

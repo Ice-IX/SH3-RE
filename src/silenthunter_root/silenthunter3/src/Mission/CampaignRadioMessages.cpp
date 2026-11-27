@@ -2,7 +2,7 @@
 // TU: 0x4c85f0-0x4c993f (rdata 0x52c554-0x52c5a7, .bss 0x554c80-0x564c7f).
 #include "CampaignRadioMessages.h"
 #include "MisUnitsConfig.h"
-
+#include "../Stability/Stability.h"
 char g_szRadioLine[0xffff];             // 0x554c80 line buffer of CRadioMessageList::Load
 double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // FITTED (data layout, fableL17): sh3.exe has two 8-byte .bss objects behind the line buffer (0x564c80, 0x564c88) and two .data pointers to them (0x53d130 -> 0x564c88, 0x53d134 -> 0x564c80, between MisNet's creators and g_MisConsole) that no code references. Names and types unknown; they could also be the head of SM_Mission.obj's data (its first known .bss is 0x564c90).
 inline void CR_L1(); inline void CR_L2();   // FITTED (emission order, fableL10; the device of MisUnits.cpp's MU_L chain, codegen-recipes items 104 / 108): a two-level late chain (no code), defined on the last line. sh3.exe has the five report functions 0x4c9130 .. behind the list's Load / Update, i.e. in the second end sweep: they wait for something compiled in the first sweep behind them (ours had them in place, in front of the list's functions). What they used is not known. On a padding line: the __LINE__ users keep their lines.
@@ -534,7 +534,7 @@ void CMisUnitsConfig::ReportRandomGroup(SRandomGroupView* group, int count, SRan
     dir[2] = 0.0f;
     dir[1] = 0.0f;
     dir[0] = 0.0f;
-    SRandomUnitDef* def = group->m_ppDefs[group->m_nLeaderDef];
+    STAB_RET((unsigned)group->m_nLeaderDef >= (unsigned)*(int*)((char*)group + 0x5c)) SRandomUnitDef* def = group->m_ppDefs[group->m_nLeaderDef];   // MIS-03: CommandEntry outside the unit list (+5c: m_units' size)
     float range = g_ContactSettings.m_displayRangeOpportunity;
     if (def->m_nType >= 0 && def->m_nType <= 13)
         range = g_ContactSettings.m_displayRangeImportant;

@@ -19,7 +19,7 @@
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 #include "MultiplayerShared.h"
-
+#include "../Stability/Stability.h"
 using namespace MsgNet;
 
 #define MASTER_CLASSID  0xAB0110BA
@@ -434,7 +434,7 @@ DWORD WINAPI Master::ThreadProc(void *param)
 // FUNCTION: MULTIPLAYER 0x100080d0
 void Master::StartThread()
 {
-    if (!m_hThread) {
+    STAB_DO(if (m_hThread && WaitForSingleObject(m_hThread, 0) == WAIT_OBJECT_0) { CloseHandle(m_hThread); CloseHandle(m_hMutex); m_hThread = 0; m_hMutex = 0; }) if (!m_hThread) {    // MP-14: the worker a timed-out StopThread left has ended now
         m_nStop = 0;
         m_hThread = CreateThread(0, 0, ThreadProc, this, 0, &m_ThreadId);
         if (m_hThread)
@@ -448,7 +448,7 @@ void Master::StopThread()
 {
     if (m_hThread) {
         m_nStop++;
-        WaitForSingleObject(m_hThread, 2000);
+        STAB_ORIG(WaitForSingleObject(m_hThread, 2000)) STAB_RET(WaitForSingleObject(m_hThread, 2000) == WAIT_TIMEOUT)    // MP-14: a worker still in Action keeps its thread and mutex handles (it ends at its next m_nStop test; no second worker)
         CloseHandle(m_hThread);
         CloseHandle(m_hMutex);
         m_hThread = 0;

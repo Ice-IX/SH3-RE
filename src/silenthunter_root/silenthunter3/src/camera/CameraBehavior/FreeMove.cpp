@@ -1,17 +1,17 @@
-// FreeMove.cpp - "FreeMove", the exported CFreeMove (CameraBehavior.act, __FILE__ .\FreeMove.cpp;
-// EngAlloc lines 30-39 must stay).
+// FreeMove.cpp - "FreeMove", the exported CFreeMove (CameraBehavior.act, __FILE__ .\FreeMove.cpp; EngAlloc lines 30-39 must stay).
 #include <string.h>
 #include <math.h>
 #include "FreeMove.h"
 #include "../../Utils/utlObject.h"
-
+#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build any #include shifts this TU's codegen)
+#include "../../Stability/Stability.h"
+#else
+#define STAB_SEL(fixed, orig) orig
+#endif
 #define FM_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define FM_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define FM_CLAMP(x, lo, hi) ((x) < (lo) ? (lo) : ((x) > (hi) ? (hi) : (x)))
-inline float FastInverse0(float x) { *(int *)&x = 0x7EF0D000 - *(int *)&x; return x; }
-
-// Asks the objects of a hierarchy for an interface (answer to message m_nID).
-struct sFindInterface : public sVirtual
+inline float FastInverse0(float x) { *(int *)&x = 0x7EF0D000 - *(int *)&x; return x; }     struct sFindInterface : public sVirtual   // Asks the objects of a hierarchy for an interface (answer to message m_nID).
 {
     unsigned int m_nID;
     sFindInterface(unsigned int id) { m_nID = id; }
@@ -99,7 +99,7 @@ void CFreeMove::Initialize()
     sObject *obj = (sObject *)target;
     if (m_pRef) {
         FM_Copy(m_vPos, m_pRef->world.t);
-        m_vPos[1] = FM_MAX(1.0f, FLD(float, m_pRef->geometry, 0x80) + m_vPos[1] + 0.3f);
+        m_vPos[1] = FM_MAX(1.0f, STAB_SEL(m_pRef->geometry ? FLD(float, m_pRef->geometry, 0x80) : 0.0f, FLD(float, m_pRef->geometry, 0x80)) + m_vPos[1] + 0.3f);     // GD-16: a reference object without geometry
         FM_Copy(obj->world.t, m_vPos);
         sObject *parent = obj->parent;
         memcpy(obj->world.m, m_pRef->world.m, sizeof(obj->world.m));

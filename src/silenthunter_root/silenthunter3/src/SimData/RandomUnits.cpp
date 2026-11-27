@@ -5,7 +5,7 @@
 #include "../Kernel/EngOperators.h"
 #define SIMDATA_MISSENGINEOBJ_INLINE_IN_TU   // CMissEngineObj's inline members are defined below
 #include "SimExternalData.h"
-
+#include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // ---------------------------------------------------------------------------------------
@@ -394,7 +394,7 @@ void CRandomUnitGroup::Load(void *f, char *sec)
             sprintf(key, "%s.RndInst %d", sec, ++i);
         } while (Ini(f)->SectionExists(key));
     }
-    CWaypointList::Load(f, sec);
+    STAB_DO(if (m_nCommandEntry < 0 || m_nCommandEntry >= m_units.size()) m_nCommandEntry = 0) CWaypointList::Load(f, sec);   // MIS-03: CommandEntry indexes m_units
     SetWaypointsParent(this);
 }
 

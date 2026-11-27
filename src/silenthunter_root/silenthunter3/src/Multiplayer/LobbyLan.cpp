@@ -22,7 +22,7 @@
 #include "MultiplayerShared.h"
 #include "MPStream.h"
 #include "Lobbies.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: MULTIPLAYER 0x10006bb0
 void CLobbyLan::Stop()
 {
@@ -185,7 +185,7 @@ inline bool CMPStream::ReadInt(void *v)
 CLobbyLan::CLobbyLan(CGSConnectInfo *info, SRemoteSession *s) : m_Session(*s), m_pInfo(info)
 {
     m_nState = 0;
-    m_nError = LOBBY_OK;
+    m_nError = LOBBY_OK; STAB_DO(m_nSocket = -1)    // MP-113: Process/the destructor see no socket after a failed Init/Login
     if (!Init(m_pInfo->m_Routers[0].addr, m_pInfo->m_Routers[0].launcherPort)) {
         m_nError = 5004;
         return;

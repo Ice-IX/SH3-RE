@@ -26,6 +26,15 @@
 #define CP_TYCHO(field, vanilla)            vanilla
 #define CP_TYCHO_GRID_COLORS(colors)
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 24
 class CMapGrid {
 public:
@@ -1786,7 +1795,7 @@ char* CMapGrid::GetName(double x, double y)
         AppendSubSquare(n, lon);
 
     else if (n < 99)
-        AppendSub_49ca80(n, lon);
+        { STAB_RETV(n < 75, name) AppendSub_49ca80(n, lon); }   // UI-24: bands 72-74 read g_gridBandsA[-3..-1]; "NO GRID" as the original result
     else
         AppendSub_49cd30(n, lon);
     return name;

@@ -6,7 +6,7 @@
 #include "BirdCtrl.h"
 #include <math.h>
 #include <stdlib.h>
-
+#include "../Stability/Stability.h"
 // FITTED: inline vector helpers with pointer parameters (BirdCtrl.h, VecInit); names not attested
 inline void VecCopy(float *d, float *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }
 inline void VecAdd(float *d, float *s) { d[0] = s[0] + d[0]; d[1] = s[1] + d[1]; d[2] = s[2] + d[2]; }
@@ -67,7 +67,7 @@ int BirdCtrl::Message(int msg, unsigned int a, unsigned int b)
 {
     if (msg == MSG_ORIGIN_SHIFT) {
         float *d = (float *)b;
-#define BIRD_SHIFT(i) { sObject *o = m_pBirdObj[i]; o->local.t[0] -= d[0]; o->local.t[1] -= d[1]; o->local.t[2] -= d[2]; }
+#define BIRD_SHIFT(i) { sObject *o = m_pBirdObj[i]; if (STAB_SEL(o != 0, true)) { o->local.t[0] -= d[0]; o->local.t[1] -= d[1]; o->local.t[2] -= d[2]; } }   // COL-51: no Pescarus (all NULL)
         BIRD_SHIFT(0) BIRD_SHIFT(1) BIRD_SHIFT(2) BIRD_SHIFT(3) BIRD_SHIFT(4)
         BIRD_SHIFT(5) BIRD_SHIFT(6) BIRD_SHIFT(7) BIRD_SHIFT(8) BIRD_SHIFT(9)
 #undef BIRD_SHIFT
@@ -165,7 +165,7 @@ void BirdCtrl::UpdateFlock(float dt)
         pid[0] = 0;
         pid[1] = 0x2DD7AA04;
         sRuntimeInstance *l = BIRD_PLAYER()->controllers->FindBypID(pid, 3);
-        for (sAutoList *e = ((BirdUnitList *)l)->First(); e; e = (sAutoList *)e->next) {
+        for (sAutoList *e = STAB_SEL(l ? ((BirdUnitList *)l)->First() : 0, ((BirdUnitList *)l)->First()); e; e = (sAutoList *)e->next) {
             if (FLD(sRuntimeInstance *, e, 0xC)->IsKindOf(0x2DD99997)) {
                 sObject *u = FLD(sObject *, FLD(sRuntimeInstance *, e, 0xC), 0x2C);
                 if (u) {
@@ -263,7 +263,7 @@ void BirdCtrl::FindBirdGroup(bool *found, float *dir)
     dir[0] = 0.0f;
     dir[1] = 0.0f;
     dir[2] = 0.0f;
-    for (int i = 0; i < g->count; i++) {
+    STAB_RET(!g || !BIRD_PLAYER()) for (int i = 0; i < g->count; i++) {
         sObject *u = g->items[i];
         if (abs(FLD(int, u, 0xC4) - g->cx) < 2 && abs(FLD(int, u, 0xC8) - g->cz) < 2 && FLD(float, u, 0xB8) > 0.0f) {
             dir[0] += u->local.t[0];
@@ -289,7 +289,7 @@ bool BirdCtrl::FindBirdUnit(sObject **out)
     unsigned int pid[2];
     pid[0] = 0;
     pid[1] = 0x2DD7AA04;
-    sRuntimeInstance *l = BIRD_PLAYER()->controllers->FindBypID(pid, 3);
+    STAB_RETV(!BIRD_PLAYER(), false) sRuntimeInstance *l = BIRD_PLAYER()->controllers->FindBypID(pid, 3); STAB_RETV(!l, false)   // COL-53: no player unit / contact list
     for (sAutoList *e = ((BirdUnitList *)l)->First(); e; e = (sAutoList *)e->next) {
         if (FLD(sRuntimeInstance *, e, 0xC)->IsKindOf(0x2DD99997)) {
             sObject *u = *out = FLD(sObject *, FLD(sRuntimeInstance *, e, 0xC), 0x2C);
@@ -351,7 +351,7 @@ BirdCtrl::BirdCtrl(sRuntimeInstance **list, unsigned int id) : sRenderController
     m_pUnit = 0;
     m_Target.Assign(0, 0, 0, 0);
     m_fModeTime = 0;
-    m_fGroupTime = 0;
+    m_fGroupTime = 0; STAB_DO(for (int k = 0; k < BIRD_COUNT; k++) m_pBirdObj[k] = 0)   // COL-51: garbage before the first Action
     m_Tr.SetRotation(0.0f, 1.5707963f, -1.5707963f, (AxisMode)5);
 }
 
@@ -363,7 +363,7 @@ BirdCtrl::BirdCtrl(BirdCtrl &other) : sRenderController(other), m_Tr(false)
     m_fTime = other.m_fTime;
     m_bInit = other.m_bInit;
     m_bActive = other.m_bActive;
-    m_Target.Assign(0, 0, 0, 0);
+    m_Target.Assign(0, 0, 0, 0); STAB_DO(m_bInit = false; for (int k = 0; k < BIRD_COUNT; k++) m_pBirdObj[k] = 0; m_pSound = 0; m_pUnit = 0; m_nMode = 0; m_fModeTime = 0; m_fGroupTime = 0; m_bGroup = false; m_Tr.SetRotation(0.0f, 1.5707963f, -1.5707963f, (AxisMode)5))   // COL-52: the clone builds its own flock
 }
 
 // FUNCTION: SH3CONTROLLERS 0x10002960
@@ -398,7 +398,7 @@ void BirdCtrl::Action(float dt)
         m_bInit = true;
         return;
     }
-    if (!m_pBirdObj[0])
+    STAB_RET(!g_pBirdRoot || !BIRD_PLAYER()) if (!m_pBirdObj[0])   // COL-53: no player unit: flock inactive
         return;
     static float prev[3];           // 0x1001f1ac (function-local statics: after the TU's .bss; FITTED names)
     static float cur[3];            // 0x1001f1b8
@@ -485,7 +485,7 @@ circle:
                 if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 25600.0f)
                     lost = true;
             }
-            if (m_fModeTime > 150.0f || lost) {
+            STAB_DO(if (!u) lost = true) if (m_fModeTime > 150.0f || lost) {   // COL-50: the followed unit was deleted (sAutoPointer NULL)
                 m_fModeTime = 0;
                 m_nMode = 0;
                 VecCopy(m_Goal, BIRD_PLAYER()->local.t);

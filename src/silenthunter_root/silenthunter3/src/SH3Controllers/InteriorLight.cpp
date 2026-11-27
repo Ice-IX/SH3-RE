@@ -1,7 +1,7 @@
 // InteriorLight.cpp - "InteriorLight" and "InsertLight" (SH3Controllers.act, __FILE__
 // .\InteriorLight.cpp; EngAlloc lines 22-23 must stay).
 #include "InteriorLight.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10009e20
 InteriorLightClass::InteriorLightClass()
 {
@@ -31,7 +31,7 @@ sRuntimeClass *InteriorLight::GetRuntimeClass() { return &g_InteriorLightClass; 
 // FUNCTION: SH3CONTROLLERS 0x10009f20
 void InteriorLight::Action(float dt)
 {
-    IntLightEnv *e = m_pEnv;
+    IntLightEnv *e = m_pEnv; STAB_RET(!e)   // COL-79: no environment (id0 = 0)
     if ((e->mode == 4 || e->mode2 == 1) && e->sun) {
         if (m_cNight != (e->sun->world.t[1] < 0.0f)) {
             m_cNight = e->sun->world.t[1] < 0.0f;

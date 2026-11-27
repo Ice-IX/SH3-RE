@@ -1,4 +1,4 @@
-// property.cpp - property.dll (CRuntimeProps and the CProperty node classes); see re/docs/property.md
+#include "../Stability/Stability.h"   // property.cpp - property.dll (CRuntimeProps and the CProperty node classes); see re/docs/property.md
 #include <string.h>
 #include <stdio.h>
 #include "property.h"
@@ -154,7 +154,7 @@ void CProperty::Load(sRuntimeInstance *inst, void *base, char *data, unsigned in
     if (m_pszName && *m_pszName) {
         while (size > 4) {   // scan the [size][name\0][value] records for this property's name
             unsigned int n = *(unsigned int *)data;
-            if (n + 4 > size)
+            if (STAB_SEL(n > size - 4, n + 4 > size))   // COL-70: n + 4 wraps for n >= 0xFFFFFFFC (endless loop)
                 return;
             if (!strcmp(data + 4, m_pszName)) {
                 unsigned int l = strlen(m_pszName) + 1;
@@ -266,7 +266,7 @@ void CArrayProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, unsig
         for (unsigned int i = 0; i < m_nCount; i++) {
             if (p + 4 >= data + size)
                 return;
-            m_pChild->LoadValue(inst, GetElemAddr(inst, base, i), p + 4, *(unsigned int *)p);
+            m_pChild->LoadValue(inst, GetElemAddr(inst, base, i), p + 4, STAB_SEL(*(unsigned int *)p < (unsigned int)(data + size - p - 4) ? *(unsigned int *)p : (unsigned int)(data + size - p - 4), *(unsigned int *)p));   // COL-70: the element size bounded by the bytes left
             p += *(unsigned int *)p + 4;
         }
     }
@@ -299,7 +299,7 @@ void CAllocListProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, u
     char *end = data + size;
     char *p = data;
     for (m_nCount = 0; p < end; m_nCount++)
-        p += *(unsigned int *)p + 4;
+        { STAB_DO(if ((unsigned int)(end - p) < 4 || *(unsigned int *)p > (unsigned int)(end - p) - 4) break) p += *(unsigned int *)p + 4; }   // COL-70: a record size past the end ends the count (0xFFFFFFFC never advanced)
     unsigned int *count = (unsigned int *)GetCountAddr(inst, base);
     void **list = (void **)((char *)base + (int)m_pOffset);
     if (!*list || m_nCount != *count) {
@@ -386,7 +386,7 @@ void CStrProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, unsigne
     unsigned int n = m_nSize;
     if (n > size)
         n = size;
-    unsigned int l = n - 1;
+    STAB_DO(if (!n) { if (m_nSize) dst[0] = 0; return; }) unsigned int l = n - 1;   // COL-71: an empty value (l = 0xFFFFFFFF)
     memcpy(dst, data, l);
     dst[l] = 0;
 }
@@ -658,7 +658,7 @@ void CPropertyProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, un
         sInstRef *ref = (sInstRef *)b->userData;
         if (ref->cur && ref->size > 4) {
             *id = *(unsigned int *)ref->cur;
-            char *name = ref->cur + 4;
+            char *name = ref->cur + 4; STAB_DO(unsigned int k = 4; while (k < ref->size && ref->cur[k]) k++; if (k >= ref->size) ref->cur[ref->size - 1] = 0)   // COL-72: an unterminated name is cut at the end of the copied block
             if (!*addr || strlen(*addr) < strlen(name)) {
                 if (*addr) EngFree(*addr);
                 *addr = (char *)EngAlloc(strlen(name) + 1, __FILE__, __LINE__);

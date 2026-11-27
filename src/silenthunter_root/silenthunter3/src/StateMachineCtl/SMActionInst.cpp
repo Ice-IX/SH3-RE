@@ -7,7 +7,7 @@
 #include <windows.h>
 #include "StateMachineCtl.h"
 #include "../Kernel/EngOperators.h"
-
+#include "../Stability/Stability.h"
 #define MSG_FIND_EYES   0x30775A24  // Sweep message: collect the eyeball interfaces
 #define MSG_GET_EYEBALL 0xC7E9CE64
 #define MSG_GET_LIPS    0x41456409
@@ -36,7 +36,7 @@ CQueuedAnim::CQueuedAnim(char *name, sAutoList **list, float speed, bool interru
         list = &(*list)->next;
     Link(list);
     if (name)
-        strcpy(m_szName, name);
+        STAB_SEL(StabCopy(m_szName, name, sizeof m_szName), strcpy(m_szName, name));   // MIS-44: 63 characters at most
     else
         m_szName[0] = 0;
 }
@@ -141,7 +141,7 @@ bool SMActionInst::PlayAnim(char *name, float speed, bool interruptible)
         StateMachineWrapper *wrapper = (StateMachineWrapper *)((sRuntimeInstance *)m_pObj->_unk_0xa0)->FindByID(0, STATEMACHINEWRAPPER_CLASSID, 0);
         if (!wrapper)
             return false;
-        strcpy(wrapper->m_szState, name);
+        STAB_SEL(StabCopy(wrapper->m_szState, name, sizeof wrapper->m_szState), strcpy(wrapper->m_szState, name));   // MIS-44: debug text, 63 characters at most
         ctl->Message(1, (unsigned int)name, (unsigned int)&args);
     }
     SME::IStateMachineClass *cls = m_pMachine->GetClass();

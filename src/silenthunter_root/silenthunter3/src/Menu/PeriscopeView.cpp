@@ -27,6 +27,15 @@
 #define MOD_VIEW_ENTER_LAYOUT(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 20
 // Mission (MisEvTrigObj.h): the torpedo data computer (this TU's view; PagesF_ext.h has a
 // smaller one, so this TU does not include it).
@@ -295,8 +304,8 @@ void CPeriscopeView::SaveScrollOrigin()
 // FUNCTION: SH3 0x004b05f0
 void CPeriscopeView::Refresh()
 {
-    m_recogShown = m_recog->m_state == 1;
-    m_recog->m_state = 0;
+    m_recogShown = STAB_SEL(m_recog && m_recog->m_state == 1, m_recog->m_state == 1);   // UI-33: no recognition page
+    STAB_DO(if (!m_recog) { m_1c4 = 0; return; }) m_recog->m_state = 0;   // UI-33
     m_1c4 = 0;
     Selection_Set(0, 1, 0);
 }
@@ -321,9 +330,9 @@ void CPeriscopeView::OnOpen()
     else
         stern = 0;
     MenuItem* group = m_page->FindByID(id + 0x110000, 0, false);
-    for (MenuItem* it = group->m_children; it; it = (MenuItem*)it->next)
+    for (MenuItem* it = STAB_SEL(group ? group->m_children : 0, group->m_children); it; it = (MenuItem*)it->next)   // UI-33: no stern lamp group
         it->m_state = stern;
-    m_recog->ResetAlpha();
+    STAB_DO(if (!m_recog) { m_recogShown = false; return; }) m_recog->ResetAlpha();   // UI-33
     m_recog->m_state = 0;
     m_recogShown = false;
 }
@@ -331,7 +340,7 @@ void CPeriscopeView::OnOpen()
 // FUNCTION: SH3 0x004b0790
 void CPeriscopeView::OnClose()
 {
-    m_recog->Refresh();
+    STAB_RET(!m_recog) m_recog->Refresh();   // UI-33
 }
 
 // Torpedo-follow buttons: 1 for the torpedo being followed, 0 for other running torpedoes, -1 = none.
@@ -536,13 +545,13 @@ void CPeriscopeView::ResetAlpha()
         m_200->SetTextID(g_bRealismRecognition ? 0x7fc : 0x7fd);
     }
     SetRecognition(g_bRealismRecognition);
-    m_compass->m_alpha = 0;
+    STAB_DO(if (m_compass) m_compass->m_alpha = 0) STAB_ORIG(m_compass->m_alpha = 0)   // UI-33: as DrawCompass tests it
     m_raisedColor = !IsPeriscopeRaised();
     if (m_1e8)
         m_1e8->m_state = 0;
     if (m_1ec)
         m_1ec->m_state = 0;
-    m_recog->m_state = m_recogShown != 0;
+    STAB_DO(if (m_recog) m_recog->m_state = m_recogShown != 0) STAB_ORIG(m_recog->m_state = m_recogShown != 0)   // UI-33
     m_dialsLocked = false;
 }
 
@@ -1015,7 +1024,7 @@ void CPeriscopeKeys::Draw(void* cam)
         f = tube->m_reload * 5.0f;
     else
         f = 0.0f;
-    if (f < 1.0f) {
+    STAB_RET(!m_bar) if (f < 1.0f) {   // UI-33: no gauge bar item
         m_bar->m_state = 1;
         m_bar->m_y = m_barY - f * m_bar->m_h;
         m_bar->Draw(cam);
@@ -1069,7 +1078,7 @@ void CPeriscopeView::Action(float dt, bool active)
     }
     if (!g_bRealismRecognition && m_1c4)
         m_1c4 = 0;
-    m_1f4->m_state = m_recog->m_state != 1;
+    STAB_DO(if (m_1f4 && m_recog) m_1f4->m_state = m_recog->m_state != 1) STAB_ORIG(m_1f4->m_state = m_recog->m_state != 1)   // UI-33
     bool locked = g_pGuiDials && g_pGuiDials->m_144 || CGameInfoTorpedo::s_current;
     if (m_dialsLocked != locked)
         ((MenuGroup*)m_page)->PostEvent(1000, 7, locked ? 1 : 0);

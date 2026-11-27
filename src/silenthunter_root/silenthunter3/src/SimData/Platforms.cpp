@@ -99,7 +99,7 @@ CEquipment *CPlatform::GetEquipment(char *node, long date, char *loadout)
     for (int i = 0; i < m_equipment.size(); i++)
     {
         CEquipment *e = m_equipment[i];
-        if (date >= e->m_nStartDate && date <= e->m_nEndDate && !strncmp(e->m_szNodeName, node, 3))
+        if (date >= e->m_nStartDate && date <= e->m_nEndDate && STAB_SEL(e->m_szNodeName && !strncmp(e->m_szNodeName, node, 3), !strncmp(e->m_szNodeName, node, 3)))   // MIS-06: .eqp entry without NodeName
         {
             if (!loadout)
             {
@@ -119,7 +119,7 @@ CSensorCfg *CPlatform::GetSensor(char *node, long date)
     for (int i = 0; i < m_sensors.size(); i++)
     {
         CSensorCfg *s = m_sensors[i];
-        if (date >= s->m_nStartDate && date <= s->m_nEndDate && !strncmp(s->m_szNodeName, node, 3))
+        if (date >= s->m_nStartDate && date <= s->m_nEndDate && STAB_SEL(s->m_szNodeName && !strncmp(s->m_szNodeName, node, 3), !strncmp(s->m_szNodeName, node, 3)))   // MIS-06: .sns entry without NodeName
             return s;
     }
     return 0;
@@ -445,7 +445,7 @@ void CPlatformsLibrary::SortPlatforms()
 // FUNCTION: SIMDATA 0x1000e580
 CPlatform *CPlatformsLibrary::SeekPlatform(char *name, TVector<void *> *list)
 {
-    long hash = HashName(name);
+    STAB_RETV(!name, 0) long hash = HashName(name);   // MIS-06: null name is no match
     for (int i = 0; i < list->size(); i++)
     {
         CPlatform *p = (CPlatform *)(*list)[i];
@@ -458,7 +458,7 @@ CPlatform *CPlatformsLibrary::SeekPlatform(char *name, TVector<void *> *list)
 // FUNCTION: SIMDATA 0x1000e630
 CPlatform *CPlatformsLibrary::SeekPlatform(char *name, TVector<void *> *list, EUnitType type)
 {
-    long hash = HashName(name);
+    STAB_RETV(!name, 0) long hash = HashName(name);   // MIS-06
     for (int i = 0; i < list->size(); i++)
     {
         CPlatform *p = (CPlatform *)(*list)[i];
@@ -508,7 +508,7 @@ CPlatform *CPlatformsLibrary::FindPlatform(CUnit *unit)
 // FUNCTION: SIMDATA 0x1000e7e0
 CPlatform *CPlatformsLibrary::SeekOrdnancePlatform(char *name)
 {
-    long hash = HashName(name);
+    STAB_RETV(!name, 0) long hash = HashName(name);   // MIS-06
     for (int i = 0; i < m_ordnance.size(); i++)
     {
         CPlatform *p = (CPlatform *)m_ordnance[i];
@@ -521,7 +521,7 @@ CPlatform *CPlatformsLibrary::SeekOrdnancePlatform(char *name)
 // FUNCTION: SIMDATA 0x1000e890
 CPlatform *CPlatformsLibrary::SeekOrdnancePlatform(char *name, EUnitType type)
 {
-    long hash = HashName(name);
+    STAB_RETV(!name, 0) long hash = HashName(name);   // MIS-06
     for (int i = 0; i < m_ordnance.size(); i++)
     {
         CPlatform *p = (CPlatform *)m_ordnance[i];
@@ -679,7 +679,7 @@ COrdnance::~COrdnance()
 // FUNCTION: SIMDATA 0x1000efb0
 void CPlatform::Load(void *f, char *sec)
 {
-    m_szClassName = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "ClassName", 0));
+    m_szClassName = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "ClassName", 0)); STAB_DO(if (!m_szClassName) m_szClassName = StrDup(""))   // MIS-06: a cfg without ClassName (HashName, the lookups and the sort read it)
     m_bHumanPlayable = Ini(f)->GetPrivateProfileYesNo(sec, "HumanPlayable", false);
     m_szInterior = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "Interior", 0));
     m_eType = Ini(f)->GetPrivateProfileInt(sec, "UnitType", 0);
@@ -788,7 +788,7 @@ void CAir::Load(void *f, char *sec)
     for (int i = 0; i < m_sensors.size(); i++)
     {
         CSensorCfg *s = m_sensors[i];
-        if (tolower(*s->m_szNodeName) == 'r' && *(long *)s->m_szLinkName != *(long *)"NULL")
+        if (STAB_SEL(s->m_szNodeName && s->m_szLinkName && tolower(*s->m_szNodeName) == 'r' && *(long *)s->m_szLinkName != *(long *)"NULL", tolower(*s->m_szNodeName) == 'r' && *(long *)s->m_szLinkName != *(long *)"NULL"))   // MIS-06: sensor without NodeName/LinkName
             m_nFirstDate = m_nFirstDate < s->m_nStartDate ? m_nFirstDate : s->m_nStartDate;
     }
 }
@@ -841,7 +841,7 @@ void CPlatformsLibrary::LoadPlatforms(char *dir, TVector<void *> *, int kind)
         { _findclose(h); STAB_DO(return) }      // MIS-24: no pass over the uninitialised fd
     do
     {
-        if ((fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, ".."))
+        if (STAB_SEL((fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, "..") && strlen(dir) + 2 * strlen(fd.name) + 1 + strlen(s_szCfgExt) < 256, (fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, "..")))   // MIS-25: skip a folder whose path/file does not fit 256
         {
             strcpy(path, dir);
             strcat(path, fd.name);

@@ -2,7 +2,7 @@
 // __FILE__ .\GenControl.cpp; EngAlloc lines 24-25, 68-69, 139-140, 234-235 must stay).
 // The three Actions follow the original (2026-11-04).
 #include "GenControl.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10009360
 DataTypeClass::DataTypeClass()
 {
@@ -88,7 +88,7 @@ void GenHeightControl::Action(float dt)
         return;
     }
     float p[3];
-    VectorInverseTransform(p, obj->parent->parent->world, obj->world.t);
+    STAB_RET(!obj->parent || !obj->parent->parent) VectorInverseTransform(p, obj->parent->parent->world, obj->world.t);
     bool off = p[1] < m_fMin || p[1] > m_fMax ? true : false;
     for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
         if (c->IsKindOf(0x2D4176A5))

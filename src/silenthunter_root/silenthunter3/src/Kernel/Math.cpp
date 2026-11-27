@@ -313,7 +313,7 @@ void ColorToQuat(unsigned int color, Quat &q, bool normalize)
 // packs them back with clamping.  Transform3D is a 3x3 rotation m (columns = the local axes in
 // the parent frame) plus a translation t; Init(true, true) makes the identity.
 
-#define COLORBYTE(x, sh) ((x) < 0.0f ? 0 : (x) > 1.0f ? 0xffu << (sh) : FastFtoi((x) * 255.0f) << (sh))
+#define COLORBYTE(x, sh) (STAB_SEL(!((x) >= 0.0f), (x) < 0.0f) ? 0 : (x) > 1.0f ? 0xffu << (sh) : FastFtoi((x) * 255.0f) << (sh))     // GE-27: NaN gives 0 (was stray bits)
 
 // FUNCTION: KERNEL 0x1000aea0
 unsigned int QuatToColor(Quat &q)
@@ -426,7 +426,7 @@ float PointProjectionOnLine(float (&a)[3], float (&b)[3], float (&p)[3], bool un
     e[0] = b[0] - a[0];
     e[1] = b[1] - a[1];
     e[2] = b[2] - a[2];
-    return (d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]);
+    return STAB_SEL((e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) != 0.0f ? (d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) : 0.0f, (d[0] * e[0] + d[1] * e[1] + d[2] * e[2]) / (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]));     // GE-28: a == b
 }
 
 // FUNCTION: KERNEL 0x1000b4e0
@@ -589,7 +589,7 @@ void MatrixToQuat(float (&m)[3][3], Quat &q)
         j = 0;
         k = 1;
     }
-    float s = (float)sqrt(m[i][i] - m[j][j] - m[k][k] + 1.0f);
+    float s = (float)sqrt(STAB_SEL(m[i][i] - m[j][j] - m[k][k] + 1.0f > 0.0f ? m[i][i] - m[j][j] - m[k][k] + 1.0f : 0.0f, m[i][i] - m[j][j] - m[k][k] + 1.0f));     // GE-28: no sqrt of a negative (mirrored / sheared matrices)
     v[i] = s * 0.5f;
     if (s != 0.0f)
         s = 0.5f / s;

@@ -320,7 +320,7 @@ void CGameInfo::LoadMessageTemplates(int cat)
         rec->m_nParams = 0;
         for (int p = 0; p < 7; p++) {
             sprintf(key, "Param%d", p);
-            rec->m_param[p] = ini->GetPrivateProfileInt(sec, key, 0);
+            rec->m_param[p] = ini->GetPrivateProfileInt(sec, key, 0); STAB_DO(if (rec->m_param[p] > 7) rec->m_param[p] = 7)   // SIM-210: m_ogg[p][7]
             if (rec->m_param[p])
                 rec->m_nParams++;
             rec->m_val[p] = 0;
@@ -437,7 +437,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Patrols.cfg", GetUserPath(), g_PlayerName);
     g_patrolsIni.CreateIniData(path);
     if (g_patrolsIni.FileExist(path))
-        m_nPatrols = g_patrolsIni.GetPrivateProfileInt("INIT", "Size", 0);
+        m_nPatrols = g_patrolsIni.GetPrivateProfileInt("INIT", "Size", 0); STAB_DO(if (m_nPatrols <= 0) m_nPatrols = 75)   // SIM-201/SH3A-23: Size missing or 0
     else
         m_nPatrols = 75;
     for (i = 0; i < 111; i++) {
@@ -448,9 +448,9 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Careers.cfg", GetUserPath(), g_PlayerName);
     g_careersIni.CreateIniData(path);
     if (g_careersIni.FileExist(path))
-        m_nCareerSlots = g_careersIni.GetPrivateProfileInt("INIT", "Size", 0);
+        m_nCareerSlots = g_careersIni.GetPrivateProfileInt("INIT", "Size", 0); STAB_DO(if (m_nCareerSlots <= 0) m_nCareerSlots = 75)   // SIM-201/SH3A-23: Size missing or 0
     else
-        m_nCareerSlots = 75;
+        m_nCareerSlots = 75; STAB_DO(if (m_nCareerSlots < m_nPatrols) m_nCareerSlots = m_nPatrols)   // SH3A-23 (both branches): career records are indexed by patrol
     for (i = 0; i < 111; i++) {
         m_careers[i] = new(__FILE__, __LINE__) SCareer[m_nCareerSlots];
         for (j = 0; j < m_nCareerSlots; j++)
@@ -614,7 +614,7 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
     };
     for (i = 0; i < 14; i++) {
         ini->SetPrivateProfileInt(section, warKeys[i], warSunk[i], 0);
-        for (j = 0; j < warSunk[i]; j++) {
+        for (j = 0; j < STAB_SEL(StabClamp(warSunk[i], 0, 20), warSunk[i]); j++) {   // SIM-214: [14][20] lists
             sprintf(key, "WarShipsSide%d_%d", i, j);
             ini->SetPrivateProfileInt(section, key, m_patrols[career][idx].m_0c0[i][j], 0);
             sprintf(key, "ClassNameWarShips%d_%d", i, j);
@@ -626,7 +626,7 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
     char merchantKeys[4][50] = { "SupplyShipNb", "FuelTankerNb", "CargoShipNb", "TroopTransportNb" };
     for (k = 0; k < 4; k++) {
         ini->SetPrivateProfileInt(section, merchantKeys[k], m_patrols[career][idx].m_289c[k], 0);
-        for (l = 0; l < m_patrols[career][idx].m_289c[k]; l++) {
+        for (l = 0; l < STAB_SEL(StabClamp(m_patrols[career][idx].m_289c[k], 0, 20), m_patrols[career][idx].m_289c[k]); l++) {   // SIM-214
             sprintf(key, "MerchantShipsSide%d_%d", k, l);
             ini->SetPrivateProfileInt(section, key, m_patrols[career][idx].m_merchantShipsSide[k][l], 0);
             sprintf(key, "ClassNameMerchant%d_%d", k, l);
@@ -641,7 +641,7 @@ void CGameInfo::SavePatrolsSection(int idx, int career, CIniFile *ini, bool keep
     };
     for (m = 0; m < 7; m++) {
         ini->SetPrivateProfileInt(section, aircraftKeys[m], m_patrols[career][idx].m_334c[m], 0);
-        for (n = 0; n < m_patrols[career][idx].m_334c[m]; n++) {
+        for (n = 0; n < STAB_SEL(StabClamp(m_patrols[career][idx].m_334c[m], 0, 20), m_patrols[career][idx].m_334c[m]); n++) {   // SIM-214
             sprintf(key, "AircraftSide%d_%d", m, n);
             ini->SetPrivateProfileInt(section, key, m_patrols[career][idx].m_aircraftSide[m][n], 0);
             sprintf(key, "ClassNameAircraft%d_%d", m, n);
@@ -877,11 +877,11 @@ void CGameInfo::LoadAces()
 {
     char sec[28];
     char key[28];
-    m_nAces = g_basicIni_ey.GetPrivateProfileInt("INIT", "Nb", 0);
+    m_nAces = g_basicIni_ey.GetPrivateProfileInt("INIT", "Nb", 0); STAB_DO(if (m_nAces > 40) m_nAces = 40)   // SIM-210: m_aceName[40]
     for (int i = 0; i < m_nAces; i++) {
         sprintf(sec, "ITEM%d", i);
         g_basicIni_ey.GetPrivateProfileString(sec, "Name", "", m_aceName[i], 0xff);
-        m_aceNbVal[i] = g_basicIni_ey.GetPrivateProfileInt(sec, "NbVal", 0);
+        m_aceNbVal[i] = g_basicIni_ey.GetPrivateProfileInt(sec, "NbVal", 0); STAB_DO(if (m_aceNbVal[i] > 100) m_aceNbVal[i] = 100)   // SIM-210: m_aceDate[40][100]
         for (int j = 0; j < m_aceNbVal[i]; j++) {
             sprintf(key, "Date%d", j);
             m_aceDate[i][j] = g_basicIni_ey.GetPrivateProfileInt(sec, key, 0);
@@ -940,7 +940,7 @@ void CGameInfo::LoadCrewFile(int, const char *file)
         g_crew[i].m_index = g_crewIni_a.GetPrivateProfileInt(sec, "Index", 0);
         g_crew[i].id = g_crewIni_a.GetPrivateProfileInt(sec, "NrComp", -1);
         g_crew[i].m_type = g_crewIni_a.GetPrivateProfileInt(sec, "Type", 0);
-        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0);
+        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13: Grad indexes the 9-entry g_CrewData tables
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
@@ -1593,10 +1593,10 @@ void CGameInfo::UpdateRenownInPatrol(CGameSimView *sim)
     for (int i = 0; i < sim->m_7ec->m_sunkCount; i++) {
         SPlatformView *pl = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_class, u->m_type);
         if (pl) {
-            renown = m_sideRenown[u->m_side] * pl->m_tonnage * realism + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
-            if (u->m_type >= 0 && u->m_type <= 104) {   // ships: warships 0..13, merchants 100..104 (aircraft are 300..306)
-                strcpy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_name);
-                strcpy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_class);
+            renown = STAB_SEL((unsigned)u->m_side < 3 ? m_sideRenown[u->m_side] : 0.0f, m_sideRenown[u->m_side]) * pl->m_tonnage * realism + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
+            if (STAB_SEL(u->m_type >= 0 && u->m_type <= 104 && n < 100, u->m_type >= 0 && u->m_type <= 104)) {   // ships: warships 0..13, merchants 100..104 (aircraft are 300..306)   // SIM-213: m_sunkShips[100]; a side outside 0..2 gives no renown
+                STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_name, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_name))   // SIM-213: 0x1e-byte field
+                STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_class, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_class))
                 m_patrols[career][patrol].m_sunkShips[n].m_tonnage = (float)u->m_tonnage;
                 n++;
             }
@@ -1624,7 +1624,7 @@ void CGameInfo::UpdateRenownInPatrol(CGameSimView *sim)
             }
             if (u->m_type >= 300 && u->m_type <= 306)
                 nPlanes++;
-            float r = m_sideRenown[u->m_side] * pl->m_tonnage;
+            float r = STAB_SEL((unsigned)u->m_side < 3 ? m_sideRenown[u->m_side] : 0.0f, m_sideRenown[u->m_side]) * pl->m_tonnage;
             if (r > 0)
                 m_careers[career][patrol].m_41c += r * realism;
         }
@@ -1817,10 +1817,10 @@ void FindHeadModels(bool helmet, bool officer, _finddata_t nation, _finddata_t k
     chdir(kind.name);
     long h = _findfirst("*", &fd);
     if (h == -1) {
-        _findclose(h);
+        _findclose(h); STAB_DO(chdir(".."))   // SIM-218: back out of the kind folder
         return;
     }
-    do {
+    do { STAB_DO(if (strlen(nation.name) + strlen(kind.name) + strlen(fd.name) + 22 > 100) continue)   // SIM-218: paths that do not fit the 100-byte slots
         if (strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0) {
             if (strstr(fd.name, ".dat")) {
                 if (helmet && officer)
@@ -1836,7 +1836,7 @@ void FindHeadModels(bool helmet, bool officer, _finddata_t nation, _finddata_t k
             }
         }
     } while (_findnext(h, &fd) == 0);
-    chdir("..");
+    STAB_DO(_findclose(h)) chdir("..");   // SIM-218: the find handle
 }
 // The .dat model and the first .tga texture (not a *_B.tga) of the current directory, as paths under dir.
 // FUNCTION: SH3 0x004e3640
@@ -1848,7 +1848,7 @@ void FindHeadFiles(const char *dir, char *datFile, char *tgaFile)
         _findclose(h);
         return;
     }
-    do {
+    do { STAB_DO(if (strlen(dir) + strlen(fd.name) + 2 > 100) continue)   // SIM-218
         if (strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0) {
             if (strstr(fd.name, ".dat"))
                 sprintf(datFile, "%s/%s", dir, fd.name);
@@ -1868,7 +1868,7 @@ void CollectTgaFiles(const char *dir, char (*names)[100], int *count)
         _findclose(h);
         return;
     }
-    do {
+    do { STAB_DO(if (*count >= 10 || strlen(dir) + strlen(fd.name) + 2 > 100) continue)   // SIM-218: m_tga[kind][10], 100-byte slots
         if (strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0
             && strstr(fd.name, ".tga") && !strstr(fd.name, "_B.tga")) {
             sprintf(names[*count], "%s/%s", dir, fd.name);
@@ -1886,14 +1886,14 @@ void ScanHeadFolder(SHeadSet *set, const char *dir, int kind, bool officer)
     chdir(dir);
     int *count = &set->m_nTga[kind];
     char (*names)[100] = set->m_tga[kind];
-    *count = 0;
+    *count = 0; STAB_DO(set->m_dat[kind][0] = 0)   // SIM-218: no stale model name
     memset(names, 0, sizeof(set->m_tga[kind]));
     long h = _findfirst("*", &fd);
     if (h == -1) {
         _findclose(h);
         return;
     }
-    do {
+    do { STAB_DO(if (strlen(dir) + strlen(fd.name) + 2 > 100) continue)   // SIM-218
         if (strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0) {
             if (strstr(fd.name, ".dat"))
                 sprintf(set->m_dat[kind], "%s/%s", dir, fd.name);
@@ -1945,12 +1945,12 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
         _findclose(h);
         return;
     }
-    do {
+    do { STAB_DO(if (set->m_nNations >= 20) break)   // SIM-218: 20 nation folders
         if ((nation.attrib & _A_SUBDIR) && strcmp(nation.name, ".") != 0 && strcmp(nation.name, "..") != 0) {
             chdir(nation.name);
             long h2 = _findfirst("*", &kind);
             if (h2 == -1) {
-                _findclose(h2);
+                _findclose(h2); STAB_DO(_findclose(h); if (res == 0) chdir(cwd))   // SIM-218
                 return;
             }
             chdir("../../../HPhones");
@@ -1973,21 +1973,21 @@ void LoadCrewHeads(SHeadSet *set, bool officer)
                         else if (strcmp(kind.name, "HPhones") == 0)
                             FindHeadModels(false, officer, nation, kind, set->m_hphonesDat, set->m_nNations, set->m_hphonesTga);
                     }
-                    if (strstr(kind.name, ".tga") && !strstr(kind.name, "_B.tga")) {
+                    if (STAB_SEL(strstr(kind.name, ".tga") && !strstr(kind.name, "_B.tga") && set->m_nHeadTga[set->m_nNations] < 10 && strlen(nation.name) + strlen(kind.name) + 21 < 100, strstr(kind.name, ".tga") && !strstr(kind.name, "_B.tga"))) {   // SIM-218: m_headTga[20][10][100]
                         if (officer)
                             sprintf(set->m_headTga[set->m_nNations][set->m_nHeadTga[set->m_nNations]], "data/Crew/Head/OFF/%s/%s", nation.name, kind.name);
                         else
                             sprintf(set->m_headTga[set->m_nNations][set->m_nHeadTga[set->m_nNations]], "data/Crew/Head/POS/%s/%s", nation.name, kind.name);
                         set->m_nHeadTga[set->m_nNations]++;
                     }
-                    if (strstr(kind.name, ".dat")) {
+                    if (STAB_SEL(strlen(nation.name) + strlen(kind.name) + 21 < 100 ? strstr(kind.name, ".dat") : 0, strstr(kind.name, ".dat"))) {   // SIM-218
                         if (officer)
                             sprintf(set->m_headDat[set->m_nNations], "data/Crew/Head/OFF/%s/%s", nation.name, kind.name);
                         else
                             sprintf(set->m_headDat[set->m_nNations], "data/Crew/Head/POS/%s/%s", nation.name, kind.name);
                     }
                 }
-            } while (_findnext(h2, &kind) == 0);
+            } while (_findnext(h2, &kind) == 0); STAB_DO(_findclose(h2))   // SIM-218: the find handle
             chdir("..");
             set->m_nNations++;
         }
@@ -2129,9 +2129,9 @@ CGameInfo::~CGameInfo()
     delete m_pMsg;
     int i;
     for (i = 0; i < 111; i++)
-        delete m_patrols[i];
+        { STAB_DO(delete[] m_patrols[i]) STAB_ORIG(delete m_patrols[i]) }   // SIM-212: new[] blocks
     for (i = 0; i < 111; i++)
-        delete m_careers[i];
+        { STAB_DO(delete[] m_careers[i]) STAB_ORIG(delete m_careers[i]) }
     m_log.Clear();
 }
 // Inserts rec in priority order; a message with the same id already queued only gets the new date (rec is freed); at most 20 entries.
@@ -2602,21 +2602,21 @@ void CGameInfo::ReInitCareerFile(const char *player)
         if (m_curPatrol >= m_nCareerSlots) {   // (the EngAlloc line numbers below are literals: the original's)
         int i;
         for (i = 0; i < 111; i++)
-            tmp[i] = new(__FILE__, 2185) SCareer[m_nCareerSlots + 25];
+            tmp[i] = new(__FILE__, 2185) SCareer[STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nCareerSlots + 25)];   // SIM-201: at least m_curPatrol + 1 records; the reset covers the new records of this table
         for (i = 0; i < 111; i++)
             memcpy(tmp[i], m_careers[i], m_nCareerSlots * sizeof(SCareer));
         for (i = 0; i < 111; i++)
             delete[] m_careers[i];
         for (i = 0; i < 111; i++)
-            m_careers[i] = new(__FILE__, 2188) SCareer[m_nCareerSlots + 25];
+            m_careers[i] = new(__FILE__, 2188) SCareer[STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nCareerSlots + 25)];
         for (i = 0; i < 111; i++)
             memcpy(m_careers[i], tmp[i], m_nCareerSlots * sizeof(SCareer));
         for (i = 0; i < 111; i++)
             delete[] tmp[i];
         for (i = 0; i < 111; i++)
-            for (int j = m_nPatrols; j < m_nPatrols + 25; j++)
+            for (int j = STAB_SEL(m_nCareerSlots, m_nPatrols); j < STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nPatrols + 25); j++)
                 ResetCareerRecord(i, j);
-        g_careersIni.SetPrivateProfileInt("INIT", "Size", m_nCareerSlots + 25, 0);
+        g_careersIni.SetPrivateProfileInt("INIT", "Size", STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nCareerSlots + 25), 0);
         g_careersIni.SaveFile(false);
         }
         ReadCareerFile();
@@ -2657,21 +2657,21 @@ void CGameInfo::ReInitPatrolsFile(const char *player)
         if (m_curPatrol >= m_nPatrols) {
         int i;
         for (i = 0; i < 111; i++)
-            tmp[i] = new(__FILE__, 2271) SPatrol[m_nPatrols + 25];
+            tmp[i] = new(__FILE__, 2271) SPatrol[STAB_SEL((m_curPatrol + 1 > m_nPatrols + 25 ? m_curPatrol + 1 : m_nPatrols + 25), m_nPatrols + 25)];   // SIM-201: at least m_curPatrol + 1 records
         for (i = 0; i < 111; i++)
             memcpy(tmp[i], m_patrols[i], m_nPatrols * sizeof(SPatrol));
         for (i = 0; i < 111; i++)
             delete[] m_patrols[i];
         for (i = 0; i < 111; i++)
-            m_patrols[i] = new(__FILE__, 2274) SPatrol[m_nPatrols + 25];
+            m_patrols[i] = new(__FILE__, 2274) SPatrol[STAB_SEL((m_curPatrol + 1 > m_nPatrols + 25 ? m_curPatrol + 1 : m_nPatrols + 25), m_nPatrols + 25)];
         for (i = 0; i < 111; i++)
             memcpy(m_patrols[i], tmp[i], m_nPatrols * sizeof(SPatrol));
         for (i = 0; i < 111; i++)
             delete[] tmp[i];
         for (i = 0; i < 111; i++)
-            for (int j = m_nPatrols; j < m_nPatrols + 25; j++)
+            for (int j = STAB_SEL(m_nPatrols, m_nPatrols); j < STAB_SEL((m_curPatrol + 1 > m_nPatrols + 25 ? m_curPatrol + 1 : m_nPatrols + 25), m_nPatrols + 25); j++)
                 ResetPatrol(i, j);
-        g_patrolsIni.SetPrivateProfileInt("INIT", "Size", m_nPatrols + 25, 0);
+        g_patrolsIni.SetPrivateProfileInt("INIT", "Size", STAB_SEL((m_curPatrol + 1 > m_nPatrols + 25 ? m_curPatrol + 1 : m_nPatrols + 25), m_nPatrols + 25), 0);
         g_patrolsIni.SaveFile(false);
         }
         ReadPatrolsFile(m_curPatrol, player == 0);
@@ -2692,7 +2692,7 @@ void CGameInfo::LoadCareerList()
     char dir[1024];
     char names[100][50];
     _finddata_t fd;
-    getcwd(cwd, 260);
+    getcwd(cwd, STAB_SEL(256, 260));   // SIM-206: char cwd[256]
     sprintf(dir, "%s/data/Cfg/Careers", GetUserPath());
     int res = chdir(dir);
     long h = _findfirst("*", &fd);
@@ -2703,9 +2703,9 @@ void CGameInfo::LoadCareerList()
     do {
         if (strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0 && (fd.attrib & _A_SUBDIR)) {
             chdir(fd.name);
-            CountCareerFiles(&last);
+            STAB_DO(int stabPrev = last; CountCareerFiles(&last); if (last != stabPrev) { last = stabPrev; if (stabPrev + 1 < 100 && strlen(fd.name) < 50) { last = stabPrev + 1; strcpy(names[last], fd.name); } }) STAB_ORIG(CountCareerFiles(&last))   // SIM-206: a name only for a counted folder, at most 100 (names[100][50])
             chdir("../");
-            strcpy(names[last], fd.name);
+            STAB_ORIG(strcpy(names[last], fd.name))
         }
     } while (_findnext(h, &fd) == 0);
     _findclose(h);
@@ -2966,7 +2966,7 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
             m_patrols[career][idx].m_088[12], m_patrols[career][idx].m_088[13]
         };
         for (i = 0; i < 14; i++) {
-            for (j = 0; j < warSunk[i]; j++) {
+            for (j = 0; j < STAB_SEL(StabClamp(warSunk[i], 0, 20), warSunk[i]); j++) {   // SIM-214
                 sprintf(key, "WarShipsSide%d_%d", i, j);
                 m_patrols[career][idx].m_0c0[i][j] = g_patrolsIni.GetPrivateProfileInt(section, key, 0);
                 sprintf(key, "ClassNameWarShips%d_%d", i, j);
@@ -2977,7 +2977,7 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
         char merchantKeys[4][50] = { "SupplyShipNb", "FuelTankerNb", "CargoShipNb", "TroopTransportNb" };
         for (k = 0; k < 4; k++) {
             m_patrols[career][idx].m_289c[k] = g_patrolsIni.GetPrivateProfileInt(section, merchantKeys[k], 0);
-            for (l = 0; l < m_patrols[career][idx].m_289c[k]; l++) {
+            for (l = 0; l < STAB_SEL(StabClamp(m_patrols[career][idx].m_289c[k], 0, 20), m_patrols[career][idx].m_289c[k]); l++) {   // SIM-214
                 sprintf(key, "MerchantShipsSide%d_%d", k, l);
                 m_patrols[career][idx].m_merchantShipsSide[k][l] = g_patrolsIni.GetPrivateProfileInt(section, key, 0);
                 sprintf(key, "ClassNameMerchant%d_%d", k, l);
@@ -2991,7 +2991,7 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
         };
         for (m = 0; m < 7; m++) {
             m_patrols[career][idx].m_334c[m] = g_patrolsIni.GetPrivateProfileInt(section, aircraftKeys[m], 0);
-            for (n = 0; n < m_patrols[career][idx].m_334c[m]; n++) {
+            for (n = 0; n < STAB_SEL(StabClamp(m_patrols[career][idx].m_334c[m], 0, 20), m_patrols[career][idx].m_334c[m]); n++) {   // SIM-214
                 sprintf(key, "AircraftSide%d_%d", m, n);
                 m_patrols[career][idx].m_aircraftSide[m][n] = g_patrolsIni.GetPrivateProfileInt(section, key, 0);
                 sprintf(key, "ClassNameAircraft%d_%d", m, n);
@@ -3002,7 +3002,7 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
         m_patrols[career][idx].m_2898 = g_patrolsIni.GetPrivateProfileYesNo(section, "CompletedPatrol", false);
         m_patrols[career][idx].m_patrolGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(section, "PatrolGridObjCompleted", false);
         m_patrols[career][idx].m_reachGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(section, "ReachGridObjCompleted", false);
-        for (s = 0; s < m_patrols[career][idx].m_kills; s++) {
+        for (s = 0; s < STAB_SEL(StabClamp(m_patrols[career][idx].m_kills, 0, 100), m_patrols[career][idx].m_kills); s++) {   // SIM-214: m_sunkShips[100]
             sprintf(key, "ShipSunkName%d", s);
             g_patrolsIni.GetPrivateProfileString(section, key, "", m_patrols[career][idx].m_sunkShips[s].m_name, 0x1d);
             sprintf(key, "ShipSunkClassName%d", s);
@@ -3611,18 +3611,18 @@ void CGameInfo::Init()
     if (g_careersIni.FileExist(cfgPath)) {
         m_curPatrol = g_careersIni.GetPrivateProfileInt("INIT", "Careers", 0);
         if (m_curPatrol >= m_nCareerSlots) {
-            for (int i = 0; i < 111; i++) tmpCareers[i] = new(__FILE__, __LINE__) SCareer[m_nCareerSlots + 25];
+            for (int i = 0; i < 111; i++) tmpCareers[i] = new(__FILE__, __LINE__) SCareer[STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nCareerSlots + 25)];   // SIM-201: at least m_curPatrol + 1 records
             for (int i = 0; i < 111; i++) memcpy(tmpCareers[i], m_careers[i], m_nCareerSlots * sizeof(SCareer));
             for (int i = 0; i < 111; i++) delete[] m_careers[i];
-            for (int i = 0; i < 111; i++) m_careers[i] = new(__FILE__, __LINE__) SCareer[m_nCareerSlots + 25];
+            for (int i = 0; i < 111; i++) m_careers[i] = new(__FILE__, __LINE__) SCareer[STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nCareerSlots + 25)];
             for (int i = 0; i < 111; i++)
                 memcpy(m_careers[i], tmpCareers[i], m_nCareerSlots * sizeof(SCareer));
             for (int i = 0; i < 111; i++)
                 delete[] tmpCareers[i];
             for (int i = 0; i < 111; i++)
-                for (int j = m_nPatrols; j < m_nPatrols + 25; j++)     // (sic: m_nPatrols)
+                for (int j = STAB_SEL(m_nCareerSlots, m_nPatrols); j < STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nPatrols + 25); j++)     // (sic: m_nPatrols; SIM-201: the new career records)
                     ResetCareerRecord(i, j);
-            g_careersIni.SetPrivateProfileInt("INIT", "Size", m_nCareerSlots + 25, 0);
+            g_careersIni.SetPrivateProfileInt("INIT", "Size", STAB_SEL((m_curPatrol + 1 > m_nCareerSlots + 25 ? m_curPatrol + 1 : m_nCareerSlots + 25), m_nCareerSlots + 25), 0);
             g_careersIni.SaveFile(false);
         }
         for (int n = 0; n < m_curPatrol; n++) {
@@ -3869,7 +3869,7 @@ void CGameInfo::Init()
             warships[0] = m_patrols[career][n].m_088[0]; warships[1] = m_patrols[career][n].m_088[1]; warships[2] = m_patrols[career][n].m_088[2]; warships[3] = m_patrols[career][n].m_088[3]; warships[4] = m_patrols[career][n].m_088[4]; warships[5] = m_patrols[career][n].m_088[5]; warships[6] = m_patrols[career][n].m_088[6];
             warships[7] = m_patrols[career][n].m_088[7]; warships[8] = m_patrols[career][n].m_088[8]; warships[9] = m_patrols[career][n].m_088[9]; warships[10] = m_patrols[career][n].m_088[10]; warships[11] = m_patrols[career][n].m_088[11]; warships[12] = m_patrols[career][n].m_088[12]; warships[13] = m_patrols[career][n].m_088[13];
             for (int i = 0; i < 14; i++) {
-                for (int j = 0; j < warships[i]; j++) {
+                for (int j = 0; j < STAB_SEL(StabClamp(warships[i], 0, 20), warships[i]); j++) {   // SIM-214
                     sprintf(key, "WarShipsSide%d_%d", i, j);
                     m_patrols[career][n].m_0c0[i][j] = g_patrolsIni.GetPrivateProfileInt(sec, key, 0);
                     sprintf(key, "ClassNameWarShips%d_%d", i, j);
@@ -3879,7 +3879,7 @@ void CGameInfo::Init()
             char merchants[4][50] = { "SupplyShipNb", "FuelTankerNb", "CargoShipNb", "TroopTransportNb" };
             for (int i = 0; i < 4; i++) {
                 m_patrols[career][n].m_289c[i] = g_patrolsIni.GetPrivateProfileInt(sec, merchants[i], 0);
-                for (int j = 0; j < m_patrols[career][n].m_289c[i]; j++) {
+                for (int j = 0; j < STAB_SEL(StabClamp(m_patrols[career][n].m_289c[i], 0, 20), m_patrols[career][n].m_289c[i]); j++) {   // SIM-214
                     sprintf(key, "MerchantShipsSide%d_%d", i, j);
                     m_patrols[career][n].m_merchantShipsSide[i][j] = g_patrolsIni.GetPrivateProfileInt(sec, key, 0);
                     sprintf(key, "ClassNameMerchant%d_%d", i, j);
@@ -3891,7 +3891,7 @@ void CGameInfo::Init()
                                      "AirENVIRONMENTALNb" };
             for (int i = 0; i < 7; i++) {
                 m_patrols[career][n].m_334c[i] = g_patrolsIni.GetPrivateProfileInt(sec, aircraft[i], 0);
-                for (int j = 0; j < m_patrols[career][n].m_334c[i]; j++) {
+                for (int j = 0; j < STAB_SEL(StabClamp(m_patrols[career][n].m_334c[i], 0, 20), m_patrols[career][n].m_334c[i]); j++) {   // SIM-214
                     sprintf(key, "AircraftSide%d_%d", i, j);
                     m_patrols[career][n].m_aircraftSide[i][j] = g_patrolsIni.GetPrivateProfileInt(sec, key, 0);
                     sprintf(key, "ClassNameAircraft%d_%d", i, j);
@@ -3901,7 +3901,7 @@ void CGameInfo::Init()
             m_patrols[career][n].m_2898 = g_patrolsIni.GetPrivateProfileYesNo(sec, "CompletedPatrol", false);
             m_patrols[career][n].m_patrolGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(sec, "PatrolGridObjCompleted", false);
             m_patrols[career][n].m_reachGridObjCompleted = g_patrolsIni.GetPrivateProfileYesNo(sec, "ReachGridObjCompleted", false);
-            for (int i = 0; i < m_patrols[career][n].m_kills; i++) {
+            for (int i = 0; i < STAB_SEL(StabClamp(m_patrols[career][n].m_kills, 0, 100), m_patrols[career][n].m_kills); i++) {   // SIM-214
                 sprintf(key, "ShipSunkName%d", i);
                 g_patrolsIni.GetPrivateProfileString(sec, key, "", m_patrols[career][n].m_sunkShips[i].m_name, 0x1d);
                 sprintf(key, "ShipSunkClassName%d", i);
@@ -3931,8 +3931,8 @@ void CGameInfo::Init()
     g_startMinute = g_playerSubIni_7.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtMin", 0);
 
     // ---- Flotilla.cfg (the 11-entry year rows: [0] then 10 more, unrolled in sh3.exe 0x4f517e)
-    m_nbFlotilla = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", "NbFlotilla", 0);
-    m_nbFlotilla2 = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", "NbFlotilla", 0);
+    m_nbFlotilla = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", "NbFlotilla", 0); STAB_DO(m_nbFlotilla = StabClamp(m_nbFlotilla, 0, 8))   // SIM-210/SH3A-36: the career page has 8 flotilla button sets (m_flotillas[10])
+    m_nbFlotilla2 = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", "NbFlotilla", 0); STAB_DO(m_nbFlotilla2 = StabClamp(m_nbFlotilla2, 0, 8))
     for (int i = 0; i < 10; i++)
         { m_flotillasByYear[i][0] = -1; for (int j = 0; j < 10; j++)
             m_flotillasByYear[i][1 + j] = -1; }
@@ -3945,11 +3945,11 @@ void CGameInfo::Init()
         sprintf(name, "NbStartingDate%d", k);
         m_flotillas[k].m_nbStartingDate = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
         sprintf(name, "NbDate%d", k);
-        m_flotillas[k].m_nbDate = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
+        m_flotillas[k].m_nbDate = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0); STAB_DO(m_flotillas[k].m_nbDate = StabClamp(m_flotillas[k].m_nbDate, 0, 10))   // SIM-210: [10] tables
         sprintf(name, "Emblem%d", k);
         g_flotillaIni_8.GetPrivateProfileString("Flotilla", name, "NULL", m_flotillas[k].m_emblem, 0xff);
         sprintf(name, "NbBases%d", k);
-        m_flotillas[k].m_nbBases = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
+        m_flotillas[k].m_nbBases = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0); STAB_DO(m_flotillas[k].m_nbBases = StabClamp(m_flotillas[k].m_nbBases, 0, 10))   // SIM-210
         for (cnt = 0; cnt < m_flotillas[k].m_nbBases; cnt++) {
             sprintf(name, "Base%d_%d", k, cnt);
             m_flotillas[k].m_base[cnt] = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
@@ -3978,19 +3978,19 @@ void CGameInfo::Init()
             sprintf(name, "Starting%d%d", k, cnt);
             m_flotillas[k].m_starting[cnt] = g_flotillaIni_8.GetPrivateProfileYesNo("Flotilla", name, false);
             int y = m_flotillas[k].m_date[cnt] - 1939;   // (gi6) before the test, as sh3.exe 0x4f55de
-            if (m_flotillas[k].m_starting[cnt]) {
+            if (STAB_SEL(m_flotillas[k].m_starting[cnt] && (unsigned)y < 10, m_flotillas[k].m_starting[cnt])) {   // SIM-210: years 1939..1948 only
                 m_flotillasByYear[y][0] = m_flotillas[k].m_date[cnt];
                 for (int i = 0; i < 10; i++)
                     if (m_flotillasByYear[y][1 + i] == -1)
                         break;
-                m_flotillasByYear[y][1 + i] = m_flotillas[k].m_flotilla;
+                m_flotillasByYear[y][1 + STAB_SEL(i < 10 ? i : 9, i)] = m_flotillas[k].m_flotilla;   // SIM-210: a full year row: the last slot
             }
             sprintf(name, "TypeSub%d%d", k, cnt);
             m_flotillas[k].m_subs[cnt].m_typeSub = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
             sprintf(name, "VersionSub%d%d", k, cnt);
             m_flotillas[k].m_subs[cnt].m_versionSub = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
             sprintf(name, "iNbName%d%d", k, cnt);
-            m_flotillas[k].m_iNbName = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
+            m_flotillas[k].m_iNbName = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0); STAB_DO(m_flotillas[k].m_iNbName = StabClamp(m_flotillas[k].m_iNbName, 0, 50))   // SIM-210: m_name[10][50]
             for (int i = 0; i < m_flotillas[k].m_iNbName; i++) {
                 sprintf(name, "Name%d%d%d", k, cnt, i);
                 g_flotillaIni_8.GetPrivateProfileString("Flotilla", name, "", m_flotillas[k].m_name[cnt][i], 9);
@@ -4013,7 +4013,7 @@ void CGameInfo::Init()
                     }
         }
         sprintf(name, "NbUboats%d", k);
-        m_flotillas[k].m_nbUboats = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
+        m_flotillas[k].m_nbUboats = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0); STAB_DO(m_flotillas[k].m_nbUboats = StabClamp(m_flotillas[k].m_nbUboats, 0, 4))   // SIM-210: m_uboat[4]
         for (int i = 0; i < m_flotillas[k].m_nbUboats; i++) {
             sprintf(name, "Uboat%d_%d", k, i);
             m_flotillas[k].m_uboat[i] = g_flotillaIni_8.GetPrivateProfileInt("Flotilla", name, 0);
@@ -4423,7 +4423,7 @@ void CGameInfo::Init()
     }
     for (int i = 0; i < 4; i++) {
         sprintf(name, "SUBMARINE_AMMOLIMITS%d", i + 1);
-        g_maxAmmoPerSlot[i] = g_careerIni_e.GetPrivateProfileInt(name, "MaxAmmoPerSlot", 0);
+        g_maxAmmoPerSlot[i] = g_careerIni_e.GetPrivateProfileInt(name, "MaxAmmoPerSlot", 0); STAB_DO(if (g_maxAmmoPerSlot[i] == 0) g_maxAmmoPerSlot[i] = 1)   // SH3B-38: the shell page divides by it (only PageShell reads it)
     }
 
     // [EQUIP%d] (0: speed boost, 1: energy) and [SPECIAL%d]
@@ -4524,7 +4524,7 @@ void CGameInfo::Init()
 // FUNCTION: SH3 0x004f8af0
 void CGameInfo::SetCrewConfig(int n)
 {
-    char path[52];
+    char path[52]; STAB_RET((unsigned)g_CampaignMode > 3)   // GB-08: a mode outside 0..3 left path uninitialised
     switch (g_CampaignMode) {
     case 0: sprintf(path, "data\\cfg\\crew_config_II_%d.cfg", n); break;
     case 1: sprintf(path, "data\\cfg\\crew_config_VII_%d.cfg", n); break;
@@ -4707,7 +4707,7 @@ void CGameInfo::LoadCrewConfig()
         g_crew[i].m_index = g_crewIni_a.GetPrivateProfileInt(sec, "Index", 0);
         g_crew[i].id = g_crewIni_a.GetPrivateProfileInt(sec, "NrComp", -1);
         g_crew[i].m_type = g_crewIni_a.GetPrivateProfileInt(sec, "Type", 0);
-        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0);
+        g_crew[i].m_grade = g_crewIni_a.GetPrivateProfileInt(sec, "Grad", 0); STAB_DO(g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))   // SH3A-46/SH3A-13
         g_crew[i].m_renown = g_crewIni_a.GetPrivateProfileFloat(sec, "Renown", 0);
         g_crew[i].m_patrols = g_crewIni_a.GetPrivateProfileInt(sec, "Patrols", 0);
         g_crew[i].m_4c = false;
@@ -5811,7 +5811,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeByte(&m_1fead0);
     s->SerializeByte(&m_1fead1);
     s->SerializeInt(&g_startYear);
-    s->SerializeInt(&g_CampaignMode);
+    s->SerializeInt(&g_CampaignMode); STAB_DO(if ((unsigned)g_CampaignMode > 3) g_CampaignMode = 0)   // SIM-211: m_comps[4]
     s->SerializeInt(&g_subVersion);
     s->SerializeString(m_subClassName);
 
@@ -5819,7 +5819,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     for (i = 0; i < 11; i++) {
         for (j = 0; j < m_comps[g_CampaignMode][i].m_count; j++)
             s->SerializeInt(&m_compCrew[i][j]);
-        for (j = m_comps[g_CampaignMode][i].m_count; j < 15; j++)
+        for (j = STAB_SEL(m_comps[g_CampaignMode][i].m_count < 0 ? 0 : m_comps[g_CampaignMode][i].m_count, m_comps[g_CampaignMode][i].m_count); j < 15; j++)   // SIM-211: undefined compartments (m_count -1) wrote [i][-1]
             m_compCrew[i][j] = -1;
     }
 
@@ -5838,20 +5838,20 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeInt(&m_tubeCounts[5]);
     s->SerializeInt(&m_tubeCounts[6]);
     for (i = 0; i < m_tubeCounts[0]; i++)
-        s->SerializeInt(&m_foreTube[i]);
+        s->SerializeInt(&m_foreTube[STAB_SEL(i < 10 ? i : 9, i)]);   // SIM-211: extra values are consumed into the last slot
     for (i = 0; i < m_tubeCounts[1]; i++)
-        s->SerializeInt(&m_aftTubes[i]);
+        s->SerializeInt(&m_aftTubes[STAB_SEL(i < 2 ? i : 1, i)]);   // SIM-211: extra values are consumed into the last slot
     for (i = 0; i < m_tubeCounts[2]; i++)
-        s->SerializeInt(&m_foreResIntern[i]);
+        s->SerializeInt(&m_foreResIntern[STAB_SEL(i < 17 ? i : 16, i)]);   // SIM-211: extra values are consumed into the last slot
     for (i = 0; i < m_tubeCounts[3]; i++)
-        s->SerializeInt(&m_foreResExtern[i]);
+        s->SerializeInt(&m_foreResExtern[STAB_SEL(i < 8 ? i : 7, i)]);   // SIM-211: extra values are consumed into the last slot
     for (i = 0; i < m_tubeCounts[4]; i++)
-        s->SerializeInt(&m_foreResExtra[i]);
+        s->SerializeInt(&m_foreResExtra[STAB_SEL(i < 2 ? i : 1, i)]);   // SIM-211: extra values are consumed into the last slot
     for (i = 0; i < m_tubeCounts[5]; i++)
-        s->SerializeInt(&m_aftResIntern[i]);
+        s->SerializeInt(&m_aftResIntern[STAB_SEL(i < 2 ? i : 1, i)]);   // SIM-211: extra values are consumed into the last slot
     for (i = 0; i < m_tubeCounts[6]; i++)
-        s->SerializeInt(&m_aftResExtern[i]);
-    s->SerializeInt(&g_startYear);
+        s->SerializeInt(&m_aftResExtern[STAB_SEL(i < 4 ? i : 3, i)]);   // SIM-211: extra values are consumed into the last slot
+    STAB_DO(m_tubeCounts[0] = StabClamp(m_tubeCounts[0], 0, 10); m_tubeCounts[1] = StabClamp(m_tubeCounts[1], 0, 2); m_tubeCounts[2] = StabClamp(m_tubeCounts[2], 0, 17); m_tubeCounts[3] = StabClamp(m_tubeCounts[3], 0, 8); m_tubeCounts[4] = StabClamp(m_tubeCounts[4], 0, 2); m_tubeCounts[5] = StabClamp(m_tubeCounts[5], 0, 2); m_tubeCounts[6] = StabClamp(m_tubeCounts[6], 0, 4)) s->SerializeInt(&g_startYear);   // SIM-211: the counts bounded to their tables
     s->SerializeInt(&g_startMonth);
     s->SerializeInt(&g_startDay);
     s->SerializeInt(&g_startHour);

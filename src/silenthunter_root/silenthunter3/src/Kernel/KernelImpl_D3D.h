@@ -170,4 +170,16 @@ extern "C" unsigned int MS_QueryResult(void *q, unsigned int r);
 #define MS_STATIC               static
 #endif
 
+// Stage-2 fixes (Stability/Stability.h): included only in the fixed build.  Even an empty #include shifts the
+// compiler's local label numbers, which the LTCG layout of the byte-level relink is sensitive to
+// (test_relink_kernel symdiff); the reference build gets the no-op macros here instead.
+#ifdef STAB_ENABLED
+#include "../Stability/Stability.h"
+#elif !defined(STAB_RET)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #endif // KERNEL_KERNELIMPL_D3D_H

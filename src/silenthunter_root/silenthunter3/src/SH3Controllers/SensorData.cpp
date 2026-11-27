@@ -8,7 +8,7 @@
 #include "SH3CtlCommon.h"
 #include "../Utils/TRuntime.h"
 #include <math.h>
-
+#include "../Stability/Stability.h"
 class CSensorData;
 class CSensorStation;
 typedef TRuntime<CSensorData, (int)0xDF28478D, sRenderController, CRuntimeProps> SensorDataBase;
@@ -19,7 +19,7 @@ int g_nSensors[6];                  // 0x1001f670  sensors per type (indexed by 
 // FUNCTION: SH3CONTROLLERS 0x1000ef00
 inline float WrapAngle(float a, float d)     // FITTED inline (not inlined): Sweep keeps this in esi across the calls (codegen-recipes item 39)
 {
-    float r = a + d;
+    float r = a + d; STAB_DO(if (!(r > -7.0e11f && r < 7.0e11f)) r = 0.0f; else if (r > 720.0f || r < -720.0f) r -= 360.0f * (float)(int)(r / 360.0f))   // COL-62: inf/NaN or a huge angle never leaves the loops
     while (r > 360.0f)
         r -= 360.0f;
     while (r < 0.0f)
@@ -235,7 +235,7 @@ void CSensorData::Action(float dt)
 // FUNCTION: SH3CONTROLLERS 0x1000f660
 void CSensorData::Rotate(int dir, float dt)
 {
-    float step = m_fTotalArc / m_fSweepPeriod * dt;
+    float step = m_fTotalArc / m_fSweepPeriod * dt; STAB_DO(if (!(m_fSweepPeriod > 0.0f)) step = 0.0f)   // COL-62: SweepPeriod <= 0: no sweep (inf step never ends Sweep)
     if (m_bSkipSweep) {
         Sweep(dir, step);
         m_fTarget = m_fAngle;
@@ -324,7 +324,7 @@ void CSensorData::GetSweep(float *prev, float *next, bool *full)
 void CSensorData::RotateToTarget(float dt)
 {
     if (m_fTarget != m_fAngle) {
-        int dir = AngleDiff(m_fAngle, m_fTarget) > 0.0f;
+        STAB_RET(!(m_fSweepPeriod > 0.0f)) int dir = AngleDiff(m_fAngle, m_fTarget) > 0.0f;
         Sweep(dir, m_fTotalArc / m_fSweepPeriod * dt);
         int now = AngleDiff(m_fAngle, m_fTarget) > 0.0f;
         if (dir != now)
@@ -409,7 +409,7 @@ class CSensorStation : public SensorStationBase
 public:
     int m_nSensorType;              // +0x48  "SensorType"
     CSensorStation(sRuntimeInstance **list, sObject *owner) : SensorStationBase(list, owner) { m_nSensorType = 0; }
-    CSensorStation(CSensorStation &other) : SensorStationBase(other) {}
+    CSensorStation(CSensorStation &other) : SensorStationBase(other) { STAB_DO(m_nSensorType = other.m_nSensorType) }   // COL-61: not malloc garbage (indexes g_nSensors)
     virtual void Action(float dt);
 };
 // "SensorStation": placed on the crew station / equipment model of a sensor (e.g. the radar

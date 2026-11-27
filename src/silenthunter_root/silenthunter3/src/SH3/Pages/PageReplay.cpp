@@ -7,7 +7,7 @@
 #include "../../SimData/SimData.h"
 #include "../../Menu/SaveDate.h"
 #include "../MPMaster.h"
-
+#include "../../Stability/Stability.h"
 extern char g_LastMission[];                // 0x5fce08  path of the last mission file
 extern int g_startYear, g_startMonth, g_startDay, g_startHour, g_startMinute;   // 0x5f5fb4..0x5f5fc4
 extern int g_gameMode;                      // 0x5fd914
@@ -103,7 +103,7 @@ void CPageReplay::ScanDir(const char* dir, int depth, int type)
 void CPageReplay::LoadList()
 {
     char path[MAX_PATH];
-    m_listBox->Clear();
+    STAB_DO(m_entries.Clear()) m_listBox->Clear();   // SH3B-02: the rescan appended to the old entries (after a delete, rows named other replays)
     sprintf(path, "%s/Replays", GetDataPath());
     ScanDir(path, 0, 0);
     ScanDir(GetPlayerPath(), 1, 1);

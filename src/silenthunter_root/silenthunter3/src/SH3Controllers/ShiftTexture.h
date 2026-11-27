@@ -19,7 +19,7 @@ public:
     __forceinline ShiftTexture(sRuntimeInstance **list) : sRenderController(list)   // FITTED __forceinline; FITTED pointer-local zeros (store order, rsw pass)
     { float *s = &m_fVSpeed; s[0] = 0; s[1] = 0; m_fUSpeed = 0.2f; float *v = &m_fU; v[2] = 0; v[1] = 0; v[0] = 0; m_fTV = 0; m_fTU = 0; m_nTexUnit = 0; }
     __forceinline ShiftTexture(ShiftTexture &other) : sRenderController(other)   // FITTED __forceinline; FITTED copy/zero loops (store order, rsw pass)
-    { for (int i = 0; i < 3; i++) (&m_fUSpeed)[i] = (&other.m_fUSpeed)[i]; for (int j = 2; j >= 0; j--) (&m_fU)[j] = 0; m_fTV = 0; m_fTU = 0; m_nTexUnit = 0; }
+    { for (int i = 0; i < 3; i++) (&m_fUSpeed)[i] = (&other.m_fUSpeed)[i]; for (int j = 2; j >= 0; j--) (&m_fU)[j] = 0; m_fTV = 0; m_fTU = 0; m_nTexUnit = STAB_SEL(other.m_nTexUnit, 0); }   // GC-13 (STAB macros: ShiftTexture.cpp, the only includer, includes Stability.h first)
     virtual ~ShiftTexture() {}
     virtual unsigned int GetClassID() { return SHIFTTEXTURE_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SHIFTTEXTURE_CLASSID || sRenderController::IsKindOf(id); }

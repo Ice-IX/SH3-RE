@@ -27,6 +27,11 @@
 // original sh3.exe); only a DLL that uses a STAB_ macro imports GetModuleHandleA / GetProcAddress for it.
 #ifdef STAB_EXE
 extern "C" int __cdecl StabOn(void);
+// File helpers for sh3.exe fixes (Stability.cpp).  An exe fix must not reference an import its object did not
+// reference before: link meets imports in object order and the import table would be reordered (build_cp.py
+// checks it).  Stability.cpp is linked after every original object, so the imports it uses are met last.
+extern "C" long __cdecl StabFileSize(const char *name);      // FileManager GetFileSize (0: missing)
+extern "C" int __cdecl StabFileExists(const char *name);     // fopen "rb" succeeds
 #else
 #include <windows.h>
 static int StabOn(void)
@@ -53,6 +58,16 @@ static inline bool StabUnsafeRelPath(const char *n)
             return true;
     return false;
 }
+static inline int StabIEq(const char *a, const char *b)       // ASCII case-insensitive equality (no CRT call)
+{
+    for (;; a++, b++) {
+        char x = *a >= 'A' && *a <= 'Z' ? *a + 32 : *a, y = *b >= 'A' && *b <= 'Z' ? *b + 32 : *b;
+        if (x != y)
+            return 0;
+        if (!x)
+            return 1;
+    }
+}
 static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy cut to n - 1 characters
 {
     unsigned int i = 0;
@@ -71,7 +86,7 @@ static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy
 #define STAB_RETV(cond, v)
 #define STAB_DO(stmt)
 #define STAB_ORIG(stmt)         stmt;
-#define STAB_SEL(fixed, orig)   (orig)
+#define STAB_SEL(fixed, orig)   orig
 #endif
 
 #endif  // STABILITY_H

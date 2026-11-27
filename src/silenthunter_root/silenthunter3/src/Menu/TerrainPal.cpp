@@ -6,7 +6,17 @@
 #include "../Kernel/Kernel.h"
 #include "../game/TerrainMaps.h"
 #include "../game/TerUtils.h"
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#include "../FileManager/FileManager.h"    // GetFileSize (FileManager.dll, already imported)
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 10
 class CTerrainPal {
 public:
     sMaterial* m_material;      // +0x00 material of the texture "Terrain"
@@ -38,7 +48,7 @@ CTerrainPal::CTerrainPal(CTerrainMaps* maps, int w, int h)
         tex->Update(0, 0, tex->width, tex->height, 0, 0, tex->width, 0, 0);
         m_material->refcount++;
     }
-    m_palette = (unsigned char*)LoadFilePart("Data/Terrain/Pal/Terrain.act", 0);
+    m_palette = (unsigned char*)LoadFilePart("Data/Terrain/Pal/Terrain.act", 0); STAB_DO(if (m_palette && StabFileSize("Data/Terrain/Pal/Terrain.act") < 768) { EngFree(m_palette); m_palette = 0; })   // UI-36: 256 RGB triples or none
 }
 
 // FUNCTION: SH3 0x004afeb0
@@ -62,7 +72,7 @@ CTerrainPal::~CTerrainPal()
 void CTerrainPal::Update(float x0, float y0, float x1, float y1, float fw, float fh)
 {
     sTexture* tex;
-    if (m_material && (tex = m_material->textures[0]) != 0 && m_maps) {
+    if (STAB_SEL(m_material && (tex = m_material->textures[0]) != 0 && m_maps && m_palette, m_material && (tex = m_material->textures[0]) != 0 && m_maps)) {   // UI-36: no palette, no terrain colours
         unsigned int* pixels = (unsigned int*)tex->pixels;
         int h = (int)fh;
         int w = (int)fw;

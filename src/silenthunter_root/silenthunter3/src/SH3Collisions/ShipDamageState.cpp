@@ -9,7 +9,7 @@
 #include "../Utils/TRuntime.h"
 #include "../Utils/Utils.h"
 #include <map>
-
+#include "../Stability/Stability.h"
 #define SHIPDAMAGESTATE_CLASSID 0x91CCD685
 #define COLOBJECT_CLASSID       0x3420F55B      // the "ColisionableObject" controller
 #define ZONESCTRL_ID            0x1D477B17      // the SH3ZonesCtrl user data
@@ -221,7 +221,7 @@ bool CShipDamageState::HasFloodIn(char *compartment)
     if (!g_pZonesProps || !compartment || !m_pZones)
         return false;
     int id = g_pZonesProps->GetCompartment(compartment);
-    ZoneMap::iterator it = FindCompartment(id);
+    STAB_DO(if (id == -1) { Trace("ERORR: Invalid compartiment name %s specified in HasFloodIn", compartment); return false; }) ZoneMap::iterator it = FindCompartment(id);   // COL-15: an unknown name, not the uncategorised zones
     if (it == m_Zones.end()) {
         Trace("ERORR: Invalid compartiment name %s specified in HasFloodIn", compartment);
         return false;
@@ -244,7 +244,7 @@ bool CShipDamageState::HasDamageOn(char *compartment)
     if (!g_pZonesProps || !compartment || !m_pZones)
         return false;
     int id = g_pZonesProps->GetCompartment(compartment);
-    ZoneMap::iterator it = FindCompartment(id);
+    STAB_DO(if (id == -1) { Trace("ERORR: Invalid compartiment name %s specified in HasDamageOn", compartment); return false; }) ZoneMap::iterator it = FindCompartment(id);   // COL-15
     if (it == m_Zones.end()) {
         Trace("ERORR: Invalid compartiment name %s specified in HasDamageOn", compartment);
         return false;

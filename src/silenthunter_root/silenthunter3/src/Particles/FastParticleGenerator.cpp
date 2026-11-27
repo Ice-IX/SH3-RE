@@ -4,7 +4,7 @@
 // tree), 439, 659-682: keep them.
 #include <string.h>
 #include "FastParticleGenerator.h"
-
+#include "../Stability/Stability.h"
 // The vertex program: v0 position at creation, v1 colour, v2 (creation time, life, size,
 // weight), v3 velocity; c4-c6 the generator's transform, c7 (fog scale, fog bias, time, size
 // scale), c9-c18 the size/opacity/colour key times and slopes, c20-c31 the key colours/sizes,
@@ -532,7 +532,7 @@ void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
             }
         } else
             b->m_fTime = 1e8f;
-        sGeometry *geo = ((sObject *)target)->geometry;
+        STAB_DO(if (b->m_MaxParticles <= 0) continue) sGeometry *geo = ((sObject *)target)->geometry;   // COL-59: MaxParticles <= 0: the ring would use index -1 (nothing emitted)
         float (*tc)[4] = (float (*)[4])geo->texCoords;
         if (!strcmp(b->m_Name, "btf"))
             i = i;
@@ -619,7 +619,7 @@ void FastParticleGenerator::Action(float dt)
     int i, j;
     if (!obj->visible)
         return;
-    if (!m_pOwner->Message(0xc, 0, 0) && !(m_bShipWake && m_pOwner->Message(0xe, 0, 0))) {
+    if (STAB_SEL(!(m_pOwner && m_pOwner->Message(0xc, 0, 0)) && !(m_bShipWake && m_pOwner && m_pOwner->Message(0xe, 0, 0)), !m_pOwner->Message(0xc, 0, 0) && !(m_bShipWake && m_pOwner->Message(0xe, 0, 0)))) {   // COL-68: no owner = not hidden
         if (!(obj->_unk_0xb1 & 4))
             obj->UpdateMatrix(0);
         m_bDead = false;
@@ -727,10 +727,10 @@ void FastParticleGenerator::Action(float dt)
     }
     if (m_fAge > 1.0f && !m_bDead) {
         sObject *o = (sObject *)target;
-        if (m_NoDeleteChildren)
+        if (STAB_SEL(m_NoDeleteChildren && o->parent, m_NoDeleteChildren))   // COL-68
             for (sObject *c = o->child; c; c = c->sibling)
                 c->ChangeParent(o->parent, true);
-        o->parent->RemoveChild(o, true, true);
+        STAB_DO(if (o->parent) o->parent->RemoveChild(o, true, true); else o->_unk_0xae |= 0x18) STAB_ORIG(o->parent->RemoveChild(o, true, true))   // COL-68: a parentless generator: the deferred delete flags
     }
     m_fTime += dt;
     if (m_fTime > 10000.0f) {
@@ -849,7 +849,7 @@ inline void VecScale2(float (&o)[3], float s, float (&a)[3])
 bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool draw)
 {
     Transform3D unused;
-    float c[44][4];
+    float c[44][4]; STAB_DO(memset(c, 0, sizeof(c)))   // COL-98: the unwritten rows (25, 31, ...) are uploaded too
     sCameraView *cv;
     sObject *obj;
     sMaterial *mat;
@@ -861,7 +861,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
     int i, j;
     FastBitmapParticle *b;
 
-    if (!draw || m_pOwner->Message(0xc, 0, 0))
+    if (STAB_SEL(!draw || (m_pOwner && m_pOwner->Message(0xc, 0, 0)), !draw || m_pOwner->Message(0xc, 0, 0)))   // COL-68
         return false;
     cv = (sCameraView *)cam;
     if (!cv->nLights) {

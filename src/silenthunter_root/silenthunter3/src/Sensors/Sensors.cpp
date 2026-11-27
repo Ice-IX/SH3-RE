@@ -21,7 +21,7 @@ class CGameSim;
 struct SGameTime;
 struct CContactsManager;
 struct sUnitContact;
-
+#include "../Stability/Stability.h"
 extern CGameSim* g_pSim;                                         // 0x554a88
 extern struct _SYSTEMTIME g_StartDate;                                // 0x554a8c
 extern CContactsManager* g_pContactsMgr;                            // 0x5546a0
@@ -361,7 +361,7 @@ void CSensorsCtl::UpdateSensorStates(float dt)
             m_bSensorActive[i] = false;
 
         float* eff = &m_fEfficiency[i];
-        switch (s->m_nType) {
+        switch (STAB_SEL(m_pRootUnit->m_pCrew ? s->m_nType : -1, s->m_nType)) {   // MP-24: no crew data: the efficiency stays
         case SENSOR_RADAR:
         case SENSOR_RADAR_WARNING:
         case SENSOR_RADIO_DF:
@@ -808,7 +808,7 @@ void CSensorsCtl::UpdateSensors(float dt)
     UpdateSensorStates(dt);
     for (SUnitEntry* e = m_pSub->GetUnits(); e; e = e->m_pNext) {
         SUnitHolder* h = e->m_pHolder;
-        CUnit* u = h->m_pUnit;
+        CUnit* u = h->m_pUnit; STAB_DO(if (!u || !h->m_pObjData) continue)   // MP-23: a unit controller without its CUnit
         if (u == (CUnit*)m_pUnit)
             continue;
         if (u->m_eType == 105 || u->m_eType == 203 || u->m_eType == 306 || u->m_eType == 408)
@@ -883,7 +883,7 @@ void CSensorsCtl::Action(float dt)
             root = root->m_pParent;
         m_pRootUnit = ((sVirtual*)root)->IsKindOf(0x775abc28) ? (SUnitObject*)root : 0;
         m_pSub = (SSubController*)utl::FindCtl((sObject*)target, 0x2dd99997, true);
-        m_pUnit = (struct SContactUnit*)m_pSub->m_pUnit;
+        STAB_RET(!m_pSub || !m_pRootUnit) m_pUnit = (struct SContactUnit*)m_pSub->m_pUnit;   // MP-24: no unit controller / no unit root: stay uninitialised
         if (m_pUnit) {
             utl::FullHSweep::Sweep(((CUnit*)m_pUnit)->m_pObject, this, 0xab9c88fd, 0x19);
             m_bNoSensors = true;

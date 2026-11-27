@@ -45,6 +45,15 @@ inline double ContactDistance(const sContactPos &a, const sContactPos &b);
 #define CP_MISCMD_SURRENDER_ARM()
 #define CP_MISCMD_TC_MODE(category)             1
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 42
 // FUNCTION: SH3 0x005139e0
 void MisCmd::Reset()
@@ -102,7 +111,7 @@ void MisCmd::CheckClosestContacts()
         sUnitContact *c = g_pContactsMgr->GetClosest(i);
         if (c) {
             GetTimeComprManager()->SetTimeCompr(CP_MISCMD_TC_MODE(i), 1.0f);
-            int sent;
+            int sent; STAB_DO(sent = 0)   // SH3A-32: SendGameMessage leaves it unset when the panel page is missing
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x200, (unsigned)c, &sent);
             if (sent)
                 g_pContactsMgr->ClearClosest(i);

@@ -9,6 +9,15 @@
 #define MOD_RT_ASPECT(a)                    a
 #define MOD_SCENE_END(cam)
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (docs/stability/STABILITY_FIXES.md)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)                     stmt;
+#define STAB_SEL(fixed, orig)               orig
+#endif
 #line 5
 static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass the pointer stores; zero-initialised: behind g_ctlType 0x5661b0, the object's only uninitialised global, and in front of the block at the end of the file)
 // (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer now, as g_triangleObject and g_bObjectFlag2: static as before (Answer's h[8] load for `|= 8' passes its store, 0x4da5be; fableS4), and at its address: behind DrawMuseum's statics, not in front of g_ctlType; fableL4, Answer's code unchanged)
@@ -399,14 +408,14 @@ sRefTarget *FindOrLoadUnit(CGameSim *scene, char *name)
 sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, char *bodyTex,
                                 char *extraFile, char *extraTex)
 {
-    sRefTarget *src = FindOrLoadUnit(this, bodyFile);
+    sRefTarget *src = FindOrLoadUnit(this, bodyFile); STAB_RETV(!src, 0)   // SIM-217: no body model (Game.cpp then needs a test too)
     sObject *body = (sObject *)src->Clone();
     body->RecCloneSubHierarchy((sObject *)src);
     CCrewFigure *fig = new CCrewFigure(&body->subObjects);
     for (fig->m_body = body->child; fig->m_body; fig->m_body = fig->m_body->sibling)
         if (strstr(fig->m_body->name, "Body"))
             break;
-    SetTexture(fig->m_body->geometry, bodyTex, 2);
+    STAB_DO(if (!fig->m_body || !fig->m_body->geometry || fig->m_body->geometry->numMaterials < 2) { body->Action(0.0f); return body; }) SetTexture(fig->m_body->geometry, bodyTex, 2);   // SIM-217: no "Body" part: the bare body
     if (!fig->m_body->geometry->materials[1]->textures[0])
     {
         char name[] = "RankDecoxxxxxxxx";
@@ -418,7 +427,7 @@ sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, c
         fig->m_body->geometry->materials[1]->textures[0] = fig->m_rankTex;
         fig->m_rankTex->refcount++;
     }
-    src = FindOrLoadUnit(this, headFile);
+    src = FindOrLoadUnit(this, headFile); STAB_DO(if (!src) { body->Action(0.0f); return body; })   // SIM-217: no head model
     fig->m_head = (sObject *)src->Clone();
     fig->m_head->RecCloneSubHierarchy((sObject *)src);
     fig->m_head->local.Init(true, true);
@@ -427,7 +436,7 @@ sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, c
     for (dummy = body->child; dummy; dummy = dummy->sibling)
         if (strstr(dummy->name, "DMY_Head"))
             break;
-    sObject *hat = dummy->child;
+    STAB_DO(if (!dummy) { body->Action(0.0f); return body; }) sObject *hat = dummy->child;   // SIM-217: no DMY_Head dummy
     dummy->AddChild(fig->m_head);
     SetTexture(fig->m_head->geometry, headTex, 8);
     if (fig->m_body->geometry->numMaterials == 3)
@@ -440,7 +449,7 @@ sObject *CGameSim::CreateFigure(char *headFile, char *headTex, char *bodyFile, c
             fig->m_headPart2 = c;
         c->geometry->ReplaceMaterial(0, fig->m_head->geometry->materials[0]);
     }
-    if (extraFile)
+    if (STAB_SEL(extraFile && hat && FindOrLoadUnit(this, extraFile), extraFile))   // SIM-217: no extra model or no slot for it
     {
         fig->m_extra = (sObject *)FindOrLoadUnit(this, extraFile)->Clone();
         fig->m_extra->local.Init(true, true);
@@ -461,7 +470,7 @@ void AddLoadError()
     g_bLoadErrors = true;
     if (!strstr(g_szLoadErrors, g_szLoading))
     {
-        strcat(g_szLoading, ",");
+        STAB_RET(strlen(g_szLoading) + 2 > sizeof g_szLoading || strlen(g_szLoadErrors) + strlen(g_szLoading) + 2 > sizeof g_szLoadErrors) strcat(g_szLoading, ",");   // SIM-215: the list (1 KB) and the name (0x80) stay inside their buffers
         strcat(g_szLoadErrors, g_szLoading);
     }
 }
@@ -474,7 +483,7 @@ void ReportLoadErrors(char *what)
     if (!WriteMessage)
         return;
     char buf[0x4c8];
-    g_szLoadErrors[strlen(g_szLoadErrors) - 1] = '.';
+    STAB_DO(if (!g_szLoadErrors[0]) strcpy(g_szLoadErrors, ",")) g_szLoadErrors[strlen(g_szLoadErrors) - 1] = '.';   // SIM-215: an empty list wrote [-1]
     sprintf(buf, "%s loading error. See <Game.log>.\nResponsabili:\n%s", what, g_szLoadErrors);
     WriteMessage(buf);
     g_szLoadErrors[0] = 0;
@@ -767,7 +776,7 @@ void CGameSim::LoadScene()
     if (g_bLoadErrors && WriteMessage)
     {
         char buf[0x4c8];
-        g_szLoadErrors[strlen(g_szLoadErrors) - 1] = '.';
+        STAB_DO(if (!g_szLoadErrors[0]) strcpy(g_szLoadErrors, ",")) g_szLoadErrors[strlen(g_szLoadErrors) - 1] = '.';   // SIM-215
         sprintf(buf, "%s loading error. See <Game.log>.\nResponsabili:\n%s", "Scene", g_szLoadErrors);
         WriteMessage(buf);
         g_szLoadErrors[0] = 0;
@@ -956,8 +965,8 @@ void CGameSim::DrawMuseum()
     // draw order: terrain node, sky, water last
     m_loader->World()->RemoveChild(m_810, false, false);
     m_loader->World()->AddChild(m_810);
-    m_loader->World()->RemoveChild(m_lights, false, false);
-    m_loader->World()->AddChild(m_lights);
+    STAB_DO(if (m_lights) m_loader->World()->RemoveChild(m_lights, false, false)) STAB_ORIG(m_loader->World()->RemoveChild(m_lights, false, false))   // SIM-223: a scene without "Sky"
+    STAB_DO(if (m_lights) m_loader->World()->AddChild(m_lights)) STAB_ORIG(m_loader->World()->AddChild(m_lights))
     m_loader->World()->RemoveChild(&m_water, false, false);
     m_loader->World()->AddChild(&m_water);
     sCamera *cam = &m_camera;
@@ -989,7 +998,7 @@ void CGameSim::DrawMuseum()
         sCamera::SetFog(1, fog.color, fog.start * 0.1f, fog.end * 0.1f, 1.0f);
         if (m_water.m_updateBump |= m_camera.worldObject == m_loader->World())
         {
-            CSkyController *sky = (CSkyController *)((sRuntimeInstance *)m_lights->_unk_0xa0)->FindByID(0, 0x623677ab, 0);
+            CSkyController *sky = STAB_SEL(m_lights ? (CSkyController *)((sRuntimeInstance *)m_lights->_unk_0xa0)->FindByID(0, 0x623677ab, 0) : 0, (CSkyController *)((sRuntimeInstance *)m_lights->_unk_0xa0)->FindByID(0, 0x623677ab, 0));   // SIM-223
             if (sky)
                 sky->BeforeRender(&m_camera, 0, true);
             m_water.RenderReflection(m_water.geometry->materials[0]->textures[1], &m_camera);
@@ -1059,8 +1068,8 @@ void CGameSim::DrawMuseum()
         }
         else if (m_camera.worldObject == m_loader->World())
         {
-            m_sunHalo->Update(&m_camera);
-            m_sunHalo->Render(&m_camera);
+            STAB_DO(if (m_sunHalo) m_sunHalo->Update(&m_camera)) STAB_ORIG(m_sunHalo->Update(&m_camera))   // SIM-223: a Sky without "Sun"
+            STAB_DO(if (m_sunHalo) m_sunHalo->Render(&m_camera)) STAB_ORIG(m_sunHalo->Render(&m_camera))
         }
         if (!m_water.m_horizonCount || !g_bUnderwater)
             break;
@@ -1418,7 +1427,7 @@ void CGameSim::Action(float dt)
         }
         m_7f0->Update(step);
         sObject *next;
-        for (sObject *o = m_814->sibling; o; o = next)
+        for (sObject *o = STAB_SEL(m_814 ? m_814->sibling : 0, m_814->sibling); o; o = next)   // SIM-228: no top node between Answer type 0 and LoadScene
         {
             next = o->sibling;
             o->Action(step);
@@ -1673,7 +1682,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         {
             ret = cEngAnswer::Answer(4, sub, size);
             obj = *objectList;
-            if (!obj || !memcmp(obj->ID, id, 8))
+            if (STAB_SEL(obj && !memcmp(obj->ID, id, 8), !obj || !memcmp(obj->ID, id, 8)))   // SIM-216: a load that gave no object is logged below
             {
                 if (g_bObjectUnlit && obj->geometry)
                     obj->geometry->_unk_0xa5 &= ~4;
@@ -1683,7 +1692,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
 
             }
         }
-        WriteLog("Object already loaded (or ID conflict): \"%s\".\n", ((sRefTarget *)obj->FindBypID(id, 0))->name);
+        WriteLog("Object already loaded (or ID conflict): \"%s\".\n", STAB_SEL(obj && obj->FindBypID(id, 0) ? ((sRefTarget *)obj->FindBypID(id, 0))->name : "?", ((sRefTarget *)obj->FindBypID(id, 0))->name));   // SIM-216
         AddLoadError();
     obj_done:   g_bObjectUnlit = false;     // FITTED goto: one shared tail, the failure path jumps back (sh3.exe 0x4da71a)
         return ret;
@@ -1722,7 +1731,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         if (conflict)
         {
             WriteLog("Material already loaded (or ID conflict): \"%s\".\n",
-                     ((sRefTarget *)(*materialList)->FindBypID(id, 0))->name);
+                     STAB_SEL((*materialList)->FindBypID(id, 0) ? ((sRefTarget *)(*materialList)->FindBypID(id, 0))->name : "?", ((sRefTarget *)(*materialList)->FindBypID(id, 0))->name));   // SIM-216
             AddLoadError();
             ret = 0;
         } else {

@@ -6,7 +6,7 @@
 // encrypted by CSimpleCrypt from the checksum on.  No /GS (docs/multiplayer.md).
 #include <string.h>
 #include "GameService.h"
-
+#include "../../../Stability/Stability.h"
 #include "GSMessage.h"
 
 // FUNCTION: MULTIPLAYER 0x1003eab0
@@ -139,7 +139,7 @@ int CStaticMessage::ReadMsg(char *buf, int size, bool raw, CSimpleCrypt *crypt)
     if (size < GS_MSG_HEADER)
         return 0;
     unsigned short len = GSGetShort(buf);
-    if (len > size)
+    STAB_RETV(len > 0x1000, (GSLog("CStaticMessage::ReadMsg() > Size too large.\n"), -3)) STAB_RETV(len < GS_MSG_HEADER, (GSLog("CStaticMessage::ReadMsg() > Size too small.\n"), -6)) if (len > size)    // MP-203: a bad length is an error, not "wait for more"
         return 0;
     if (len > 0x1000) {
         GSLog("CStaticMessage::ReadMsg() > Size too large.\n");

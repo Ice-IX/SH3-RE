@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include "../Kernel/EngOperators.h"
 #include "LipsSyncMng.h"
-
+#include "../Stability/Stability.h"
 static LipsSyncMng *g_pLipsSyncMng;
 static LipsSyncClass g_LipsSyncClass;
 static LipsSyncMngClass g_LipsSyncMngClass;
@@ -53,7 +53,7 @@ bool LipsSync::Play(char *phrase)
     int n = g_pLipsSyncMng->GetPhrase(phrase, &keys);
     if (!n)
         return false;
-    m_ppMorphs[0]->Resize(n);
+    STAB_DO(if (!m_ppMorphs || !m_ppMorphs[0]) { if (m_pSpeech && strcmp(phrase, "sil")) m_pSpeech->Speak(phrase); return true; }) m_ppMorphs[0]->Resize(n);     // KRN-50: set 0 was dropped (< 2 neutral targets): the voice without the lips
     for (int i = 0; i < n; i++) {
         if (i == 0)
             m_ppMorphs[0]->SetValue(0, m_ppMorphs[0]->m_nNeutral < m_ppMorphs[0]->m_pCtl->m_nTargets ? m_ppMorphs[0]->m_pCtl->m_nTargets - 1 : ((keys[0].m_nTarget > 0 && keys[0].m_nTarget <= m_ppMorphs[0]->m_nNeutral) ? keys[0].m_nTarget - 1 : 0));

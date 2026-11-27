@@ -45,8 +45,8 @@ CPageNetGameSettings::CPageNetGameSettings(MenuItem* parent, const char* name)
 void CPageNetGameSettings::SaveScrollOrigin()
 {
     m_list = (MenuListBox*)FindByID(0x58000007, 0, 0);
-    FindByID(0x58000006, 0, 0)->SetText(m_briefing);
-    FindByID(0x58000004, 0, 0)->SetText(m_players);
+    STAB_DO(if (MenuItem* t = FindByID(0x58000006, 0, 0)) t->SetText(m_briefing)) STAB_ORIG(FindByID(0x58000006, 0, 0)->SetText(m_briefing))   // GA-15
+    STAB_DO(if (MenuItem* t = FindByID(0x58000004, 0, 0)) t->SetText(m_players)) STAB_ORIG(FindByID(0x58000004, 0, 0)->SetText(m_players))   // GA-15
     MenuGroup::SaveScrollOrigin();
 }
 
@@ -69,7 +69,7 @@ void CPageNetGameSettings::UpdateMission()
     if (!m_list)
         return;
     char path[MAX_PATH];
-    sprintf(path, "%s%s/%s.mis", m_dir, ((CListBoxH*)m_list)->SelText(), ((CListBoxH*)m_list)->SelText());
+    STAB_DO(const char* s = ((CListBoxH*)m_list)->SelText(); if (!s || strlen(m_dir) + 2 * strlen(s) + 6 > sizeof(path)) return) sprintf(path, "%s%s/%s.mis", m_dir, ((CListBoxH*)m_list)->SelText(), ((CListBoxH*)m_list)->SelText());   // GA-12: the mission path must fit path[MAX_PATH]
     CMission mission;
     mission.Deserialize(path);
     strncpy(g_pGame->m_net.m_text.m_text, mission.m_szBriefing, 999);
@@ -120,7 +120,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
                     return 0;
                 itoa(STAB_SEL(m_humanPlayers > 0 ? m_humanPlayers : 1, m_humanPlayers), g_pGame->m_net.m_maxPlayers, 10);   // GA-13: not a 0-player session   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
             }
-            sprintf(path, "%s%s/%s.mis", m_dir, ((CListBoxH*)m_list)->SelText(), ((CListBoxH*)m_list)->SelText());
+            STAB_DO(const char* s = ((CListBoxH*)m_list)->SelText(); if (!s || strlen(m_dir) + 2 * strlen(s) + 6 > sizeof(path)) { g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), g_MenuStrings.GetString(0xcb7)); break; }) sprintf(path, "%s%s/%s.mis", m_dir, ((CListBoxH*)m_list)->SelText(), ((CListBoxH*)m_list)->SelText());   // GA-12: path[1024]
             size = 0;
             char* data = ReadBinaryFile(path, &size);
             if (!data) {
@@ -131,7 +131,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
             sprintf(mapPath, "%s/%s", GetDataPath(), "themap.map");
             STAB_DO(if (!WriteBinaryFile(mapPath, data, size, false)) { EngFree(data); sprintf(text, g_MenuStrings.GetString(0xc14), mapPath); g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), text); break; }) STAB_ORIG(WriteBinaryFile(mapPath, data, size, false))   // GA-13: no game start without the map file
             EngFree(data);
-            strncpy(g_pGame->m_net.m_45, ((CListBoxH*)m_list)->GetSelText(), 0x104);
+            strncpy(g_pGame->m_net.m_45, ((CListBoxH*)m_list)->GetSelText(), 0x104); STAB_DO(g_pGame->m_net.m_45[0x103] = 0)   // GA-12: terminated
             if (StartNetGame())
                 Open(0x52000000, 0);
             break;

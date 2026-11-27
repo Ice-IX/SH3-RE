@@ -24,7 +24,16 @@ extern int g_gameMode;                                      // 0x5fd914
 static float g_layoutZoom[5] = { 1000.0f, 30.0f, 15.0f, 5.0f, 3.0f };   // 0x53cbe0
 static float g_layoutZoomTimer = -1.0f;                     // 0x53cbf4
 static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash fade time
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#else                                       // the reference build: the original tokens (no include: it renumbers cl's local labels)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 28
 // The gui dials (Menu library; m_values[0] +0x10, [1], [5] +0x24, [8] +0x30, [9] are read).
 #include "../../Menu/Gui/GuiDials.h"
 
@@ -511,7 +520,7 @@ void CPageLayout::UpdateCrewBar(SCrewNodeL* g, int sel, bool delayed, int lines)
         if (id != -1) {
             if (sel == id && (left -= 16) > 0)
                 strcat(text, "`C0xD2AA00FF`");
-            char* s = g_MenuStrings.GetString(id + 0x816);
+            char* s = STAB_SEL(g_MenuStrings.GetString(id + 0x816) ? g_MenuStrings.GetString(id + 0x816) : (char*)"", g_MenuStrings.GetString(id + 0x816));   // SH3B-47 / SH3B-52: an order id past the string table gave strlen(NULL)
             if ((left -= strlen(s) + 2) > 0)
                 strcat(text, s);
             strcat(text, ": ");
@@ -840,7 +849,7 @@ void CPageLayout::Update47cad0(float dt)
 // FUNCTION: SH3 0x0047ce20
 void CPageLayout::Update47ce20(float dt)
 { PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
-    m_598[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0;
+    STAB_DO(if (m_598[0] && m_598[0]->m_parent) m_598[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0) STAB_ORIG(m_598[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0)   // GA-15: the loop below tests m_598[i]
     if (g_layoutZoomTimer < 0.0f) {
         g_layoutZoomTimer = 0;
         for (int i = 0; i < 5; i++) {

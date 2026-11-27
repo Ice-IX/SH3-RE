@@ -13,7 +13,16 @@
 #include "../StateMachine/StateMachine.h"
 #include "MenuStub.h"
 inline void SS_Late2();     // FITTED (emission order), defined on the last line; see operator delete
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 17
 // The speech controller of a unit (sub-object 0x375d0e3e).
 class ISpeechCtl {
 public:
@@ -142,7 +151,7 @@ void GetMsgCategory(sRefTarget *unit, int *cat)
 void SetSoundVariant(char *name)
 {
     static char s_name[MAX_PATH];
-    strcpy(s_name, name);
+    STAB_RET(!name || strlen(name) < 2 || strlen(name) >= MAX_PATH) strcpy(s_name, name);   // UI-27: no variant letter for a NULL, short or over-long name
     {
         int types[20] = { 1, 3, 4, 4, 7, 8, 11, 12, 13, 16, 17, 18, 21, 22, 23, 26, 27, 28, 31, 57 };
         for (int i = 0; i < 20; i++)
@@ -188,15 +197,15 @@ void PlayExtMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
     if (!rec)
         return;
     for (int i = 0; i < rec->m_nParams; i++) {
-        SetSoundVariant(prefix);
+        STAB_DO(if (!ctl || !prefix || !suffix) break) SetSoundVariant(prefix);   // UI-27: no speech controller or a missing argument (the message is still removed)
         SetSoundVariant(suffix);
         strcpy(s_file, prefix);
         if (rec->m_param[i]) {
             if (rec->m_ogg[i][0][0] != '0') {
-                strcat(s_file, rec->m_ogg[i][rec->m_val[i]]);
+                STAB_DO(if (rec->m_val[i] < 0 || rec->m_val[i] >= 7) continue) strcat(s_file, rec->m_ogg[i][rec->m_val[i]]);   // UI-27: m_ogg[7][7]
                 ctl->Play(s_file);
             } else
-                ctl->PlayNumber(rec->m_val[i], suffix);
+                { STAB_DO(if (strlen(suffix) > 58) continue) ctl->PlayNumber(rec->m_val[i], suffix); }   // MIS-49: as PlayNumber below
         }
     }
     GameInfo()->m_msgLists[cat].RemoveAt(0);
@@ -207,7 +216,7 @@ void PlayExtMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
 void PlayMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
 {
     static char s_file[MAX_PATH];
-    SetSoundVariant(prefix);
+    STAB_RET(!ctl || !prefix || !suffix) SetSoundVariant(prefix);   // UI-27
     strcpy(s_file, prefix);
     strcat(s_file, suffix);
     ctl->Play(s_file);
@@ -297,7 +306,7 @@ bool CPlayNumberAction::Execute(void *owner, char *args)
     if (!vars)
         return false;
     int n = (int)vars->GetFloat(var);
-    return ((ISpeechCtl *)unit->subObjects->FindByID(0, SPEECH_CTL_ID, 0))->PlayNumber(n, file);
+    STAB_RETV(!file || strlen(file) > 58 || !unit->subObjects->FindByID(0, SPEECH_CTL_ID, 0), false) return ((ISpeechCtl *)unit->subObjects->FindByID(0, SPEECH_CTL_ID, 0))->PlayNumber(n, file);   /// UI-27: no speech controller or file name; MIS-49: a prefix of 59+ chars overflows SayNumber name[64]; MIS-49: SayNumber builds prefix + digit + "_end" in name[64]
 }
 
 // FUNCTION: SH3 0x00494a40

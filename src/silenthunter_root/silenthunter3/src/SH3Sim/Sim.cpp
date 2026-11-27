@@ -6,7 +6,7 @@
 #include <math.h>
 #include "Sim.h"
 #include "../FileManager/FileManager.h"
-
+#include "../Stability/Stability.h"
 // ---------------------------------------------------------------- header inlines (COMDATs)
 // FUNCTION: SH3SIM 0x10001000 CSimObjMsg::GetID
 // FUNCTION: SH3SIM 0x10001010 CSimNetCtl::GetObjectType
@@ -375,7 +375,7 @@ __declspec(noinline) float _SimMan::WaveHeight(float x, float z, float *v)   // 
     z = z / (*(float *)(g + 0x374) * 3.0f) * 0.1f;
     float fx = (x - SimRound(x) + 0.5f) * 64.0f + 8388608.0f;
     float fz = (z - SimRound(z) + 0.5f) * 64.0f + 8388608.0f;
-    int i = (*(int *)&fz & 0x7fffff) * 65 + (*(int *)&fx & 0x7fffff);
+    int i = STAB_SEL(StabClamp(*(int *)&fz & 0x7fffff, 0, 64) * 65 + StabClamp(*(int *)&fx & 0x7fffff, 0, 64), (*(int *)&fz & 0x7fffff) * 65 + (*(int *)&fx & 0x7fffff));   // SIM-02: NaN / inf positions
     float h = (*(float **)(*(char **)(g + 0x2D0) + 0x38))[i * 3 + 1] * *(float *)(g + 0x370);
     h = h * g_fWavesAmplitude * 10.0f;
     if (v) {
@@ -473,7 +473,7 @@ int _SimMan::Message(int msg, unsigned int p1, unsigned int p2)
                 return 0;
             }
             if (id != 0xE) {
-                m_aLights[m_nLights++].Set(light);
+                STAB_DO(if (m_nLights >= 50) return 0) m_aLights[m_nLights++].Set(light);   // SIM-01: 50 light slots
                 return 0;
             }
             if (!memcmp(light->name, "SunLight", 9))

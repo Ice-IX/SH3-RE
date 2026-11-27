@@ -3,7 +3,7 @@
 #include "PagesE_ext.h"
 #include <ctype.h>
 #include "../_pending_game_decls.h"
-
+#include "../../Stability/Stability.h"
 class CPageHelp : public MenuPage {
 public:
     CPageHelp(MenuItem* parent, const char* name);
@@ -199,7 +199,7 @@ void CPageHelp::LoadHelp()
             EngFree(m_sections[i]);
         m_sections[i] = ReadSection(f, sep, tab);
     }
-    fclose(f);
+    fclose(f); STAB_DO(ShowSection(0))   // GB-18: the text item points at the new section, not the freed one
 }
 
 // FUNCTION: SH3 0x00473830

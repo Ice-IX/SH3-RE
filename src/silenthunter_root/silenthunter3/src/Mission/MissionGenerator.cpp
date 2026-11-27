@@ -1,11 +1,11 @@
-// MissionGenerator.cpp -- builds a random single mission (quick mission / "Random" campaign
-// mission): loads the Campaign_*.mis layers, filters them by date, picks the player's
-// submarine, a target group, escorts and air cover, and writes the result with
-// CMission::Serialize.
-//
-// Line numbers matter: EngAlloc calls embed __LINE__ (22, 429, 450, 550, 692, 744).
+// MissionGenerator.cpp -- builds a random single mission (quick mission / "Random" campaign mission): loads the Campaign_*.mis layers, filters them by date, picks the player's submarine, a target group, escorts and air cover, and writes the result with CMission::Serialize.  Line numbers matter: EngAlloc calls embed __LINE__ (22, 429, 450, 550, 692, 744).
 #include "MissionGenerator.h"
-
+#ifdef STAB_ENABLED                     // stage-2 fixes (Stability.h); the reference build defines the macros itself: an include takes a $L number
+#include "../Stability/Stability.h"
+#else
+#define STAB_DO(stmt)
+#define STAB_SEL(fixed, orig)   orig
+#endif
 extern const float g_mg52a340 = -1000.0f; extern const float g_mg52a344 = 0.0f; static const char s_szCampaignDir[] = "Data/Campaigns/Campaign";   // g_mg52a340 / g_mg52a344: FITTED (fableL8): sh3.exe has -1000.0f and a zero dword at 0x52a340 in front of the directory name 0x52a348, which no code reads.  Read as this object's plain .rdata they are two named constants of a shared header whose uses fold (-1000.0f is MisContacts.h's kContactUnknown in four other Mission objects); the other reading is the last literal of MisUnits.obj and the padding of this object's 8-aligned plain section, i.e. the directory name and the layer table as one object.  Names unknown.
 static const char s_aszCampaignLayers[3][256] = {
     "/Campaign_RND.mis",
@@ -182,11 +182,11 @@ bool CMissionGenerator::IsDefAvailable(SRndGroupDef* def, long year)
             continue;
         if (u->m_pszClass) {
             SRosterEntry* r = (SRosterEntry*)CSimData::ms_pstSimData->m_roster.FindUnitRoster(u->m_pszCountry, u->m_pszClass);
-            if (r->m_nFrom < year && r->m_nTo > year)
+            if (STAB_SEL(r && r->m_nFrom < year && r->m_nTo > year, r->m_nFrom < year && r->m_nTo > year))   // MIS-16: unknown class: not available
                 return true;
         } else {
             struct SCountryView { char _c[0x14]; SRosterEntry** m_pData; int m_nCount; };
-            SCountryView* c = (SCountryView*)CSimData::ms_pstSimData->m_roster.FindCountryByName(u->m_pszCountry);
+            SCountryView* c = (SCountryView*)CSimData::ms_pstSimData->m_roster.FindCountryByName(u->m_pszCountry); STAB_DO(if (!c) continue)   // MIS-16
             for (int k = 0; k < c->m_nCount; k++) {
                 SRosterEntry* r = c->m_pData[k];
                 if (r->m_eType == u->m_eType && r->m_nFrom <= year && r->m_nTo >= year)
@@ -428,7 +428,7 @@ void CMissionGenerator::AddEscorts(CMission* mission, CUnitGroup* group, long da
         i = (int)(Rand01() * merchants.size());
         CUnit* unit = new(__FILE__, __LINE__) CUnit(merchants[i]);
         CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(unit);
-        char* name = mission->m_usedNames.GetNextAvailableName(roster, date);
+        char* name = STAB_SEL(roster ? mission->m_usedNames.GetNextAvailableName(roster, date) : 0, mission->m_usedNames.GetNextAvailableName(roster, date));   // MIS-16: no roster: the copy keeps its name
         if (name) {
             if (unit->m_pszName)
                 EngFree(unit->m_pszName);
@@ -449,7 +449,7 @@ void CMissionGenerator::AddEscorts(CMission* mission, CUnitGroup* group, long da
             i = (int)(Rand01() * escorts.size());
             CUnit* unit = new(__FILE__, __LINE__) CUnit(escorts[i]);
             CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(unit);
-            char* name = mission->m_usedNames.GetNextAvailableName(roster, date);   // as the merchant loop: c2 hoists the map's address behind the loop guard
+            char* name = STAB_SEL(roster ? mission->m_usedNames.GetNextAvailableName(roster, date) : 0, mission->m_usedNames.GetNextAvailableName(roster, date));   // MIS-16; as the merchant loop: c2 hoists the map's address behind the loop guard
             if (name) {
                 if (unit->m_pszName)
                     EngFree(unit->m_pszName);
@@ -751,8 +751,8 @@ bool CMissionGenerator::Generate(const char* file)
         if (target) break;
         engine->Evolve(86400.0f);
     } while (engine->m_nDate < endDate);
-    if (!target) {   // the failure exit before the mission is written: sh3.exe picks its register between the loop and ClearMission (statement order, not layout)
-        m_nMissionType = savedType; return false; }
+    STAB_DO(if (target && !CSimData::ms_pstSimData->m_roster.FindUnitRoster(m_szCountry, m_szSubClass)) target = 0) if (!target) {   // MIS-16: no roster for the player's boat: fail as without a target.  the failure exit before the mission is written: sh3.exe picks its register between the loop and ClearMission (statement order, not layout)
+        STAB_DO(engine->~CMissionEngine(); EngFree(engine); delete mission) m_nMissionType = savedType; return false; }   // MIS-23: free the campaign layers and their IDs as the success path does
     ClearMission(mission, target);
     AddEscorts(mission, target, engine->m_nDate);
     AddPlayerSubs(mission, target, engine->m_nDate);
@@ -802,7 +802,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
     }
     for (int g = 0; g < mission->m_groups.size(); g++) {
         CUnitGroup* group = mission->m_groups[g];
-        if (group->m_pLeader->m_nSide != enemy)
+        if (STAB_SEL(!group->m_pLeader || group->m_pLeader->m_nSide != enemy, group->m_pLeader->m_nSide != enemy))   // MIS-08: leaderless group
             continue;
         for (int k = 0; k < group->m_units.size(); k++) {
             CUnit* u = group->m_units[k];
@@ -811,7 +811,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
         }
     }
     for (i = 0; i < airBases.size(); i++) {
-        CPlatform* platform = SimPlatforms()->FindPlatform((CUnit*)airBases[i]);
+        CPlatform* platform = SimPlatforms()->FindPlatform((CUnit*)airBases[i]); STAB_DO(if (!platform) { airGroups.push_back((SZoneDef*)0); continue; })   // MIS-15: base of an unknown class: no zone
         long t = ((CUnit*)airBases[i])->m_eType;
         CAirGroup* air = t >= 400 && t <= 408 ? ((CLand*)platform)->GetAirGroup(date)
                                               : ((CSea*)platform)->GetAirGroup(date);
@@ -823,7 +823,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
         int n = group->m_units.size();
         if (n <= 2)
             continue;
-        CUnit* leader = group->m_pLeader;
+        CUnit* leader = group->m_pLeader; STAB_DO(if (!leader) continue)   // MIS-08
         if (leader->m_nSide != enemy)
             continue;
         long t = leader->m_eType;
@@ -863,7 +863,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
 
     for (int r = 0; r < mission->m_randomGroups.size(); r++) {
         SRndGroupDef* rg = (SRndGroupDef*)mission->m_randomGroups[r];
-        if (!rg->m_insts.size())
+        if (STAB_SEL(!rg->m_insts.size() || (unsigned)rg->m_nLeader >= (unsigned)rg->m_units.size(), !rg->m_insts.size()))   // MIS-03: CommandEntry outside the unit list
             continue;
         SRndUnitDef* lead = rg->m_units[rg->m_nLeader];
         if (lead->m_nSide != enemy)

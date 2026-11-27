@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cServer.h"
-
+#include "../../Stability/Stability.h"
 static timeval timeout;          // 0x1006ba38: zero, select() only polls
 
 // Connects (TCP) to `h` (0: this machine) on port p + 5001.
@@ -215,7 +215,7 @@ bool cAnswer::Load(char *file)
         unsigned int header[3];
         while (fread(header, 1, sizeof(header), f) == sizeof(header) && header[2] < 15000000) {
             dataSize = header[2];
-            if (header[2]) {
+            STAB_DO(if (!header[2] && data) { EngFree(data); data = 0; }) if (header[2]) {     // KRN-14: an empty chunk must not see the previous chunk's data (it is still dispatched: begin/end)
                 if (data)
                     EngFree(data);
                 data = (char *)operator new(header[2]);

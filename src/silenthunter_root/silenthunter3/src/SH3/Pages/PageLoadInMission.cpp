@@ -11,7 +11,7 @@
 #include <direct.h>
 #include "../../FileManager/FileManager.h"
 #include "../MPMaster.h"
-
+#include "../../Stability/Stability.h"
 extern char g_LastMission[];                // 0x5fce08  path of the last mission file
 extern int g_gameMode;                      // 0x5fd914
 #include "PageMessage.h"
@@ -120,7 +120,7 @@ void CPageLoadInMission::ScanSaves(const char* dir)
     }
     do {
         if (strcmp(fd.name, ".") && strcmp(fd.name, "..") && !(fd.attrib & _A_SUBDIR)
-            && strstr(fd.name, ".sav")) {
+            && STAB_SEL(strlen(fd.name) > 4 && strlen(fd.name) < sizeof(name) && !strcmp(fd.name + strlen(fd.name) - 4, ".sav") ? fd.name : (char*)0, strstr(fd.name, ".sav"))) {   // SH3B-49: only names ending in ".sav" ("x.sav.bak" was listed), and only names that fit name[0x100]
             strcpy(name, fd.name);
             name[strlen(name) - 4] = 0;
             m_listBox->AddItem(name);

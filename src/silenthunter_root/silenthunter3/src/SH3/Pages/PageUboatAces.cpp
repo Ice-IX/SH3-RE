@@ -6,7 +6,7 @@
 #include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
 #include "PageUboatAces.h"
 extern int g_startYear, g_startMonth, g_startDay; extern char g_PlayerName[];   // PagesD_ext.h (0x5f5fb4..0x5f5fbc, 0x5f5f60)
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00464dd0
 CPageUboatAces::CPageUboatAces(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x13000000)
@@ -111,7 +111,7 @@ void CPageUboatAces::FillList()
     memset(tons, 0, sizeof(tons));
     int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
     int a, j;
-    for (a = 0; a < AcesLastUA(); a++) {
+    for (a = 0; a < STAB_SEL(StabClamp(AcesLastUA(), 0, 40), AcesLastUA()); a++) {   // SH3B-13: the ace tables hold 40
         for (j = 0; j < AcesUA()->m_count[a]; j++) {
             if ((AcesUA()->m_year[a][j] * 100 + AcesUA()->m_month[a][j]) * 100 + AcesUA()->m_day[a][j] >= date)
                 break;
@@ -134,7 +134,7 @@ void CPageUboatAces::FillList()
     int last = g_pGame->m_sim->m_career->m_curPatrol - 1;
     for (j = 0; j <= last; j++)
         tons[AcesLastUA()] += g_pGame->m_sim->m_career->m_patrols[career][j].m_tonnage;
-    strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName);
+    STAB_DO(if (AcesLastUA() >= 0 && AcesLastUA() < 40) strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName)) STAB_ORIG(strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName))   // SH3B-13: with Nb = 40 the player row went over m_count[]
     m_textBuf[0] = 0;
     m_text2Buf[0] = 0;
     if (n != 0) {
@@ -150,7 +150,7 @@ void CPageUboatAces::FillList()
         sprintf(m_textBuf + strlen(m_textBuf), "\n`C0x00000000`");
         sprintf(m_text2Buf + strlen(m_text2Buf), "\n`C0x00000000`");
     }
-    sprintf(m_textBuf + strlen(m_textBuf), "%s", AcesUA()->m_name[AcesLastUA()]);
+    sprintf(m_textBuf + strlen(m_textBuf), "%s", STAB_SEL(AcesLastUA() >= 0 && AcesLastUA() < 40 ? AcesUA()->m_name[AcesLastUA()] : g_PlayerName, AcesUA()->m_name[AcesLastUA()]));   // SH3B-13
     if (tons[AcesLastUA()] == 0)
         sprintf(m_text2Buf + strlen(m_text2Buf), "`C0xDC6E00FF`0`C0x00000000`");
     else

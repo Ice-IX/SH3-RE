@@ -6,7 +6,16 @@
 // ends the movie, and the movie's end (EC_COMPLETE) closes it.  The sample's code, comments and
 // names are kept where Intro.dll has them (re/docs/intro.md lists what was removed).
 #include "Windowless_pch.h"         // dshow.h, stdio.h, tchar.h, atlbase.h, d3d9.h, vmr9.h (/Yu)
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 10
 #include "windowless.h"
 #include "vmrutil.h"
 
@@ -430,7 +439,7 @@ HRESULT HandleGraphEvent(void)
         hr = pME->FreeEventParams(evCode, evParam1, evParam2);
 
         // If this is the end of the clip, close it (the sample rewound and played on)
-        if(EC_COMPLETE == evCode)
+        if(STAB_SEL(EC_COMPLETE == evCode || EC_ERRORABORT == evCode || EC_USERABORT == evCode || EC_ERROR_STILLPLAYING == evCode, EC_COMPLETE == evCode))   // UI-40: an aborted graph ends the playback loop too
         {
             CloseClip();
             break;
@@ -609,7 +618,7 @@ long PlayIntroMovie(char *szFile, HINSTANCE hInstance, HWND hWnd)
     // Verify that the VMR9 is present on this system
     if(!VerifyVMR9())
     {
-        SetWindowLong(ghApp, GWL_WNDPROC, g_lOldWndProc);
+        STAB_DO(CoUninitialize()) SetWindowLong(ghApp, GWL_WNDPROC, g_lOldWndProc);   // UI-40: balance the CoInitializeEx above
         return 0;
     }
 

@@ -2,8 +2,8 @@
 #define MSGNET_CREATOR_GETCREATOR_FIRST  // FITTED: IMessageNet.h opt-in (emission order only)
 #define MISCONTACTS_ORDER(x) x  // FITTED opt-in (MisContacts.h, emission order only). Every sensor report (own sensors, radio reports from other units, the player's own unit)
 inline void MC_L1(); inline void MC_L2(); inline void MC_L3(); inline void MC_L4(); inline void MC_L5(); inline void MC_L6(); inline void MC_L7(); inline void MC_L8();  // becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
-#define MISCONTACTS_OOL(x) ;  // FITTED opt-in (MisContacts.h). the CContactsManager controller.  The player's targeting helper (CSubTargeting, g_pSubWeapon,
-// 0x4b3f80-0x4b51ff) is MisTargeting.cpp (pb26 split; its lines here are `//` pads: __LINE__ users).
+#define MISCONTACTS_OOL(x) ;  // FITTED opt-in (MisContacts.h). the CContactsManager controller.  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp (pb26 split; its lines here are `//` pads: __LINE__ users).
+#include "../Stability/Stability.h"
 #include "MisContacts.h"
 #include "PlatformsInfo.h"
 #include <float.h>
@@ -388,7 +388,7 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
         }
     }
     if (c->m_kind == CONTACT_SENSOR) {
-        if (!LookupContact(unit->m_pReporter)) {
+        if (STAB_SEL(!LookupContact(unit->m_pReporter) && unit->m_pReporter->m_pData, !LookupContact(unit->m_pReporter))) {   // MIS-57: no group contact for a leaderless group
             SContactUnitData* d = unit->m_pReporter->m_pData;
             UpdateContact(unit->m_pReporter, time, &d->m_pos, dir, d->m_fSpeed, range, flags, d->m_nType, d->m_nSide,
                           unit->m_pReporter->m_nCount);
@@ -528,10 +528,10 @@ void CContactsManager::Action(float dt)
                 expired = c;
             c = (sUnitContact*)c->next;
             if (expired) {
-                if (expired == g_pSelectedContact)
+                STAB_DO(if (g_pHighlighted == expired) g_pHighlighted = 0) if (expired == g_pSelectedContact)   // MIS-58: the highlighted contact is deleted
                     g_pSelectedContact = 0;
                 Selection_OnContactRemoved(expired);
-                delete expired;
+                STAB_DO(for (int k = 0; k < 5; k++) if (m_pClosest[k] == expired) m_pClosest[k] = 0)   /* MIS-59 */ STAB_DO(if (g_pSubWeapon && g_pSubWeapon->m_pGuns && ((void**)g_pSubWeapon->m_pGuns)[7] == (void*)expired) ((void**)g_pSubWeapon->m_pGuns)[7] = 0) delete expired;   // MIS-60: the sonar-tracking slot (+1c)
             }
         }
     }
@@ -750,7 +750,7 @@ void CContactsManager::UpdateClosest()
     for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         if (c->m_bRemoved || c->m_kind == CONTACT_OWN || c->m_kind == CONTACT_FRIENDLY || !(c->m_flags & 1))
             continue;
-        sUnitContact* own = g_pOwnContact; int ownSide = own->m_side, side = c->m_side;   // sh3.exe 0x4b3022: own in ebp for the distances
+        sUnitContact* own = g_pOwnContact; STAB_RET(!own) int ownSide = own->m_side, side = c->m_side;   // sh3.exe 0x4b3022: own in ebp for the distances   // MIS-67: no own contact yet (nothing counted so far: the same as skipping every contact)
         if (!((ownSide == 2 && side == 1) || (ownSide == 1 && side == 2)))   // sh3.exe 0x4b303c: je past the skip
             continue;
         int cls = GetUnitCategory(c->m_type);
@@ -947,9 +947,9 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
         ar->SerializeName(InfoName(m_pDisplayInfo));
     } else {
         char name[256];
-        ar->ReadStr(name);
+        STAB_DO(if (!ar->ReadStr(name)) name[0] = 0) STAB_ORIG(ar->ReadStr(name))   // MIS-69: no stale/unterminated name after a short read
         m_pInfo = name[0] ? g_pContactsMgr->m_pPlatforms->Find(name) : 0;
-        ar->SerializeName(name);
+        STAB_DO(if (!ar->ReadStr(name)) name[0] = 0) STAB_ORIG(ar->SerializeName(name))   // MIS-69 (the read branch: SerializeName is ReadStr)
         m_pDisplayInfo = name[0] ? g_pContactsMgr->m_pPlatforms->Find(name) : 0;
     }
     ar->SerializeBlock(&m_kind, 4);

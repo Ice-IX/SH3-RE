@@ -2,7 +2,7 @@
 // TU name reconstructed; code 0x486450-0x4867ff, .rdata 0x525888-0x52592f.  Part of sh3.exe.
 #include "PagesG_ext.h"
 #include "PageNetFinal.h"
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00486450
 CPageNetFinal::CPageNetFinal(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x54000000)
@@ -69,7 +69,7 @@ void CPageNetFinal::ResetAlpha()
     ShowGamePage(0x1a000000, false, 0);
     Show(true, 0.0f, true);
     EnterContext("Final");
-    if (GetMultiplayerMaster()->GetMode() == 1) {
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // GB-14: tested a few lines below
         g_pGame->m_7a0 = 0x2e000000;
         sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x3420f55b, false);
         if (ctl)
@@ -81,9 +81,9 @@ void CPageNetFinal::ResetAlpha()
     if (master && (local = master->GetLocal()) != 0
         && (ready = (sRuntimeInstance*)local->Message(0xab0440ba, 0, 0)) != 0
         && ((INetReadyG*)ready)->IsReady())
-        FindByID(0x54000001, 0, 0)->m_state = 1;
+        { STAB_DO(if (MenuItem* t = FindByID(0x54000001, 0, 0)) t->m_state = 1) STAB_ORIG(FindByID(0x54000001, 0, 0)->m_state = 1) }   // GB-15
     else
-        FindByID(0x54000001, 0, 0)->m_state = 0;
+        { STAB_DO(if (MenuItem* t = FindByID(0x54000001, 0, 0)) t->m_state = 0) STAB_ORIG(FindByID(0x54000001, 0, 0)->m_state = 0) }   // GB-15
     ((CGameSimVirtG*)g_pGame->m_sim)->Slot9(0);
     SendGameMessage(0x22000000, 0xaaaa0022, 2, 1, 0);
 }

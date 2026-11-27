@@ -6,7 +6,7 @@
 #include "PageNetLobby.h"
 #include "PageNetLogin.h"
 #include "PageStatus.h"
-
+#include "../../Stability/Stability.h"
 // Menu string ids of the session type and of the realism preset (as in PageComLobby.cpp).
 static const int s_gameTypeStr[2] = { 0xbf5, 0xbf6 };           // 0x525098
 static const int s_198Str[4] = { 0x8fe, 0x8ff, 0x900, 0x901 };   // 0x5250a0
@@ -157,7 +157,7 @@ void CPageNetLobby::Refresh()
     }
     g_pGame->m_page2a->Close();
     MenuPage* login = (MenuPage*)FindGameObjectL(0x56000000);
-    if (login->IsActive())
+    if (STAB_SEL(login && login->IsActive(), login->IsActive()))   // GB-15
         login->Refresh();
     MenuPage::Refresh();
     Show(false, 0.001f, true);
@@ -172,7 +172,7 @@ void CPageNetLobby::Action(float dt)
         return;
     INetState* state = NetStateH();
     if (!state)
-        Open(m_escPage, 0);
+        { Open(m_escPage, 0); STAB_DO(return) }   // GB-09: no state, back without using it
     switch (state->GetStatus()) {
     case 1:
     case 5:
@@ -209,14 +209,14 @@ int CPageNetLobby::Message(int msg, unsigned int a, unsigned int b)
             break;
         }
         case 0x51000002: {
-            CNetSessionInfo* s = m_model->GetSelectedItem();
+            CNetSessionInfo* s = STAB_SEL(0, m_model->GetSelectedItem()); STAB_DO(if (m_model && m_model->m_selKey != -1 && NetStateH()) for (int k = 0; k < NetStateH()->GetSessionCount(); k++) if (NetStateH()->GetSession(k)->m_id == m_model->m_selKey) { s = NetStateH()->GetSession(k); break; })   // GB-16 / GB-15: the selection looked up by key (the record may just have been freed)
             if (!s)
                 break;
             if (s->m_inProgress) {
                 ShowNetError(0x1391);
                 break;
             }
-            IMultiplayerSession* master = GetMultiplayerMaster();
+            IMultiplayerSession* master = GetMultiplayerMaster(); STAB_DO(if (!master) break)   // GB-14
             master->SetHost(1);
             if (s->m_locked) {
                 CPageNetLogin* login = (CPageNetLogin*)GetGameObject(0x56000000);
@@ -242,13 +242,13 @@ int CPageNetLobby::Message(int msg, unsigned int a, unsigned int b)
             Open(m_escPage, 0);
             break;
         case 0x51000008:
-            m_model->Sort(0);
+            STAB_DO(if (m_model) m_model->Sort(0)) STAB_ORIG(m_model->Sort(0))   // GB-15
             break;
         case 0x51000007:
-            m_model->Sort(1);
+            STAB_DO(if (m_model) m_model->Sort(1)) STAB_ORIG(m_model->Sort(1))   // GB-15
             break;
         case 0x51000006:
-            m_model->Sort(2);
+            STAB_DO(if (m_model) m_model->Sort(2)) STAB_ORIG(m_model->Sort(2))   // GB-15
             break;
         }
         break;
@@ -275,10 +275,10 @@ inline void CNetLobbyModel::FormatRow(CNetSessionInfo* s, std::string& text)
 {
     char buf[0x400];
     if (!s->m_infoError) {
-        int i198 = s_198Str[s->m_198]; char* str198 = g_MenuStrings.GetString(i198);
-        int it = s_gameTypeStr[s->m_gameType]; char* type = g_MenuStrings.GetString(it);
+        int i198 = s_198Str[STAB_SEL((unsigned int)s->m_198 < 4 ? s->m_198 : 0, s->m_198)]; char* str198 = g_MenuStrings.GetString(i198);
+        int it = s_gameTypeStr[STAB_SEL((unsigned int)s->m_gameType < 2 ? s->m_gameType : 0, s->m_gameType)]; char* type = g_MenuStrings.GetString(it);
         sprintf(buf, "%s `T300`%d/%d `T400`%s/%s `T650`%d", s->m_name, s->m_players, s->m_maxPlayers,
-                type, str198, s->m_ping);
+                type, str198, s->m_ping);   // GB-02: the host's preset / type indices clamped to the 4- and 2-entry tables
     } else
         sprintf(buf, "%s(Session Info Error!)  `T200`%d/%d  `T650`%d", s->m_name, s->m_players,
                 s->m_maxPlayers, s->m_ping);

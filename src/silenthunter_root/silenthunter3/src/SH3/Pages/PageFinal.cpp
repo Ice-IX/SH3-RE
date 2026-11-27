@@ -32,6 +32,7 @@
 #define CP_FINAL_CREW_W(w)                  w
 #define CP_FINAL_CREW_D(d)                  d
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 15: no line moves)
 #line 15
 
 // The objectives of the running mission (CGameSim+0x7e4; layout from sh3.exe).
@@ -240,9 +241,9 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 g_pGame->m_sim->m_career->m_curPatrol = patrol;
                 g_pGame->m_7a0 = 0x8000000;
                 char path[0x100];
-                sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
-                        g_pGame->m_sim->m_career->m_curPatrol);
-                MissionStateF(g_pGame->m_sim)->m_log.Save(path);
+                STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_career->m_curPatrol); MissionStateF(g_pGame->m_sim)->m_log.Save(big)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
+                        g_pGame->m_sim->m_career->m_curPatrol))   // SH3A-18: the path built in 0x400 bytes
+                STAB_ORIG(MissionStateF(g_pGame->m_sim)->m_log.Save(path))
                 g_pGame->m_sim->m_career->ComputeCrewQualification();
                 g_pGame->m_sim->m_career->m_1d9cec = true;
                 g_pGame->m_sim->m_career->UpdateRenownInPatrol((CGameSimView*)g_pGame->m_sim);
@@ -373,12 +374,12 @@ void CPageFinal::FillResults()
         m_results[k][0] = 0;
     for (int i = 0; i < Objectives()->m_count; i++) {
         CObjectiveD* o = Objectives()->m_items[i];
-        if (o->m_state == 0) {
+        if (STAB_SEL(o->m_state == 0 && m_results[0] + strlen(m_results[0]) + strlen(o->m_name) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 0)) {   // SH3A-05: a line that would pass the end of the page object is dropped (in-object spills as before)
             sprintf(m_results[0] + strlen(m_results[0]), "%s -> %s\n", o->m_name,
                     MenuStr(o->m_result + 0x243));
             m_resultText[0]->SetText(m_results[0]);
         }
-        if (o->m_state == 1) {
+        if (STAB_SEL(o->m_state == 1 && m_results[1] + strlen(m_results[1]) + strlen(o->m_name) + (MenuStr(o->m_result + 0x243) ? strlen(MenuStr(o->m_result + 0x243)) : 6) + 6 <= (char*)this + sizeof(*this), o->m_state == 1)) {   // SH3A-05
             sprintf(m_results[1] + strlen(m_results[1]), "%s -> %s\n", o->m_name,
                     MenuStr(o->m_result + 0x243));
             m_resultText[1]->SetText(m_results[1]);
@@ -427,7 +428,7 @@ void CPageFinal::ResetAlpha()
             m_subtitle->MenuText::SetText(g_MenuStrings.GetString(0x223));
             m_buttons[0]->m_state = 1;
         } else {
-            int id = titles[st - 0x4e]; __assume(id);
+            int id = STAB_SEL(st < 0x4e || st > 0x55 ? 0x239 : titles[st - 0x4e], titles[st - 0x4e]); __assume(id);   // SH3A-06: an end state from a damaged save
             m_subtitle->MenuText::SetText(CP_FINAL_TITLE(id, g_MenuStrings.GetString(id)));
             m_buttons[0]->m_state = 0;
         }
@@ -451,7 +452,7 @@ void CPageFinal::ResetAlpha()
         m_4334->MoveTo(50.0f, 570.0f, 520.0f, 24.0f, 0);
         int st = g_pGame->m_sim->m_career->m_1fea58;
         if (st > 0x4d) {
-            int id = titles[st - 0x4e]; __assume(id);
+            int id = STAB_SEL(st > 0x55 ? 0x239 : titles[st - 0x4e], titles[st - 0x4e]); __assume(id);   // SH3A-06
             m_subtitle->MenuText::SetText(CP_FINAL_TITLE(id, g_MenuStrings.GetString(id)));
             g_pGame->m_sim->m_career->m_1da35c = false;
             m_title->m_state = 1;

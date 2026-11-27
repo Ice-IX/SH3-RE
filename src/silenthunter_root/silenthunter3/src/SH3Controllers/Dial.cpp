@@ -2,7 +2,7 @@
 // CDial (DialCore.h, FITTED copy of the act's Gui\Dials.h) does the value/angle mapping; the
 // game hands the value table and the command-name lookup to slot 14 (SetValues).
 #include "Dial.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x100055c0
 DialClass::DialClass()
 {
@@ -52,7 +52,7 @@ bool Dial::Setup()
 {
     if (!g_pDialValues)
         return false;
-    memcpy(m_Rot, &((sObject *)target)->local, sizeof(m_Rot));
+    STAB_RETV(m_nType < 0 || m_nType >= 64, false) memcpy(m_Rot, &((sObject *)target)->local, sizeof(m_Rot));   // COL-99: Type outside the game table (CGuiDials::m_values[64]): dial inactive
 //
     unsigned int flags = 0;
     if (m_fLog > 0)
@@ -109,7 +109,7 @@ float CDial::GetValue(int* snd)
             m_sndAccum -= (int)m_sndAccum;
         }
     }
-    float t = (*m_value - m_valMin) / (m_valMax - m_valMin);
+    float t = STAB_SEL(m_valMax != m_valMin ? (*m_value - m_valMin) / (m_valMax - m_valMin) : 0.0f, (*m_value - m_valMin) / (m_valMax - m_valMin));   // COL-99: an empty range: the minimum, not NaN
     t = __max(0.0f, __min(1.0f, t));
     if (m_flags & DIAL_LOGARITHMIC) t = DialLog(t, m_logBase);
     float mn = m_min; return mn + (m_max - mn) * t;
@@ -129,7 +129,7 @@ float CDial::SetAngle(float* angle, int* cmd, bool drag)
     if ((m_flags & DIAL_CIRCULAR) && *angle < m_wrap) *angle += DIAL_2PI;
     *angle = __min(__max(*angle, m_min), m_max);
     unsigned int flags = m_flags;
-    float t = (*angle - m_min) / (m_max - m_min);
+    float t = STAB_SEL(m_max != m_min ? (*angle - m_min) / (m_max - m_min) : 0.0f, (*angle - m_min) / (m_max - m_min));   // COL-99
     if (flags & DIAL_LOGARITHMIC) t = DialExp(t, m_logBase);
     m_dragging = drag;
     float mn = m_valMin;

@@ -29,7 +29,7 @@
 #include "../property/property.h"
 #include "MultiplayerShared.h"
 #include "MPStream.h"
-
+#include "../Stability/Stability.h"
 #define CLIENT_CLASSID      0xAB0330BA
 #define CLIENT_MAX_PLAYERS  8
 #define CLIENT_BARRIERS     3
@@ -718,8 +718,8 @@ unsigned int CClient::GetTimeMs()
 void CClient::OnConnect(unsigned short id, char *session, int c, int d, char *name, int a, unsigned char e)
 {
     m_Players[0].m_nId = id;
-    strcpy(m_Players[0].m_Name, name);
-    strcpy(m_Session.m_Name, session);
+    STAB_SEL(StabCopy(m_Players[0].m_Name, name, sizeof m_Players[0].m_Name), strcpy(m_Players[0].m_Name, name));    // MP-117
+    STAB_SEL(StabCopy(m_Session.m_Name, session, sizeof m_Session.m_Name), strcpy(m_Session.m_Name, session));    // MP-117
     m_Session.Unpack();
     m_Session.m_n1A8 = c;
     m_Session.m_n1AC = d;
@@ -736,7 +736,7 @@ void CClient::OnReceive_NewPlayer(unsigned short id, char *name, int a)
     }
     m_Players[m_nPlayers].Reset();
     m_Players[m_nPlayers].m_nId = id;
-    strcpy(m_Players[m_nPlayers].m_Name, name);
+    STAB_SEL(StabCopy(m_Players[m_nPlayers].m_Name, name, sizeof m_Players[m_nPlayers].m_Name), strcpy(m_Players[m_nPlayers].m_Name, name));    // MP-117
     m_Players[m_nPlayers].m_n18 = 0;
     m_nPlayers++;
     m_bChanged = 1;
@@ -757,7 +757,7 @@ void CClient::OnReceive_PlayerLeft(unsigned short id)
         return;
     }
     if (m_Players[i].m_bMaster)
-        Disconnect();
+        { STAB_ORIG(Disconnect()) STAB_DO(m_bConnected = false; if (m_nReason == 666) m_nReason = -666) }   // MP-101: not from inside the library callback; Action disconnects after Process (-666: keep "no reason")
     for (int b = 0; b < CLIENT_BARRIERS; b++) {
         if (m_Barriers[b].m_bSet) {
             for (int k = 0; k < m_Barriers[b].m_nSources; k++) {
@@ -809,7 +809,7 @@ void CClient::OnReceive_SessionInfo(unsigned short event, int a, char *data)
     int ev = event;
     if (ev < 0 || ev > 2)
         Trace("CClient::OnReceive_SessionInfo(): Unknown nInfoEvent (%d)", ev);
-    strcpy(m_Session.m_Packed, data);
+    STAB_SEL(StabCopy(m_Session.m_Packed, data, sizeof m_Session.m_Packed), strcpy(m_Session.m_Packed, data));    // MP-117
     m_Session.Unpack();
     m_bChanged = 1;
 }
@@ -827,7 +827,7 @@ void CClient::OnReceive_PlayerPing(unsigned short id, int ping, int a)
     int i = FindIndex(id);
     if (i < 0)
         Trace("CClient::OnReceive_PlayerPing(): player not found.");
-    m_Players[i].m_nPing = ping;
+    STAB_RET(i < 0) m_Players[i].m_nPing = ping;    // MP-105
     m_bChanged = 1;
 }
 
@@ -1106,7 +1106,7 @@ void SStartInfo::Serialize(CMPStream *s)
 {
     s->SerializeInt((int *)&m_nTime);
     s->SerializeInt(&m_nParam);
-    s->SerializeShort((short *)&m_nPlayers);
+    s->SerializeShort((short *)&m_nPlayers); STAB_DO(if (m_nPlayers > 8) { s->error = true; return; })    // MP-102
     for (int i = 0; i < m_nPlayers; i++)
         m_Players[i].Serialize(s);
 }
@@ -1231,7 +1231,7 @@ void CClient::OnStartGame(unsigned short from, unsigned char type, void *data, s
         if (me.m_nId == info.m_Players[i].m_nId)
             m_Players[0] = info.m_Players[i];
         else
-            m_Players[k++] = info.m_Players[i];
+            m_Players[STAB_SEL(StabClamp(k++, 0, CLIENT_MAX_PLAYERS - 1), k++)] = info.m_Players[i];    // MP-102: k stays inside m_Players
     }
     m_Session.m_nState = 1;
     m_bChanged = 1;
@@ -1279,7 +1279,7 @@ void CClient::OnSetBarrier(unsigned short from, unsigned char type, void *data, 
             return;
         }
     }
-    m_Barriers[id].m_Sources[m_Barriers[id].m_nSources] = from;
+    STAB_RET(m_Barriers[id].m_nSources >= 8) m_Barriers[id].m_Sources[m_Barriers[id].m_nSources] = from;    // MP-116
     m_Barriers[id].m_nSources++;
     OnTimeout();
 }
@@ -1294,7 +1294,7 @@ void CClient::OnDeleteBarrier(unsigned short from, unsigned char type, void *dat
     bool ok = bs.SerializeInt((int *)&id) && bs.SerializeInt((int *)&t);
     if (!ok) {
         Trace("CClient: _OR_DeleteBarrier: invalid message body.");
-        m_Barriers[id].Clear();
+        STAB_ORIG(m_Barriers[id].Clear())    // MP-104: id is unread or unchecked here
         return;
     }
     if (id >= CLIENT_BARRIERS) {
@@ -1323,7 +1323,7 @@ int CClient::Action(float dt)
     if (m_pClient) {
         m_pClient->Process();
         if (!m_bConnected) {
-            if (m_nReason == 666)
+            STAB_DO(if (m_nReason == -666) { m_nReason = 666; Disconnect(); return 0; }) if (m_nReason == 666)    // MP-101
                 m_nReason = 5;
             Disconnect();
             return 0;

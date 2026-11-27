@@ -271,6 +271,15 @@ bool IsSternAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, floa
 #define CP_RADIO_SURRENDER_LINE(line)
 #define CP_RADIO_SMOKE_FMT(fmt, id)         fmt
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 255
 // FUNCTION: SH3 0x00490b10
 void GetPatrolPortName(CGameSim* sim, char* out)
@@ -630,7 +639,7 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
 {
     if (!fmt || !out)
         return 0;
-    sUnitContact* t = *(sUnitContact**)(*(char**)((char*)g_pSubWeapon + 0x20) + 0x1c);
+    STAB_RETV(!g_pOwnContact || !g_pSubWeapon, 0) sUnitContact* t = *(sUnitContact**)(*(char**)((char*)g_pSubWeapon + 0x20) + 0x1c);   // MIS-67: no own contact yet (as the !t path)
     if (!t)
         return 0;
     CEarthCoords* pos = (CEarthCoords*)((char*)t + 0x38);
@@ -700,7 +709,7 @@ void CRadioReports::AddContact(sUnitContact* c)
 {
     char buf[0x1000];
     int v[7];
-    buf[0] = 0;
+    STAB_RET(!g_pOwnContact) buf[0] = 0;   // MIS-67: a contact before the first targeting update (the own position is read below)
     CGameSim* sim = GameSim();
     SUnitSim* unit = *(SUnitSim**)((char*)sim->m_career + 0x281830);
     if (!unit) {
@@ -820,7 +829,7 @@ void CRadioReports::AddContact(sUnitContact* c)
         if (IsSubmarineClass(cls) && !c->m_10c)
             return;
         int knots = (int)c->m_speed;
-        char* course = GetCompassName(c->m_heading);
+        char* course = GetCompassName(STAB_SEL(c->m_heading > -1e7f && c->m_heading < 1e7f ? c->m_heading : 0.0f, c->m_heading));   // GA-14
         char* side = g_MenuStrings.GetString(0x109d);
         int s = c->m_side;
         if (!s) {
@@ -919,7 +928,7 @@ void CRadioReports::SendContactReport(CGameSim* sim)
         return;
     if (ms->m_nReports && CP_RADIO_TOO_SOON(MinutesBetweenDates(ms->m_lastDate, ms->m_lastTime, date, time)))
         return;
-    if (!g_pContactsMgr)
+    if (STAB_SEL(!g_pContactsMgr || !g_pOwnContact, !g_pContactsMgr))   // MIS-67: the side filter reads the own contact
         return;
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)((char*)g_pSim + 0x82c));
     TVector<sUnitContact*> contacts;
@@ -949,7 +958,7 @@ void CRadioReports::SendContactReport(CGameSim* sim)
             { fmt = g_MenuStrings.GetString(0x106b); sprintf(line, fmt, (int)c->m_speed, (int)c->m_heading); }
         else
             { fmt = g_MenuStrings.GetString(0x106a); sprintf(line, fmt, CP_RADIO_CONVOY_SPEED((int)c->m_speed), CP_RADIO_CONVOY_COURSE((int)c->m_heading)); }
-        strcat(text, "\n");
+        STAB_DO(if (strlen(text) + strlen(line) + 2 > sizeof(text)) break) strcat(text, "\n");   // UI-29: text[0x2000]; the report keeps the lines that fit
         strcat(text, line);
     }
     CLogText* e = new CLogText(text, header, 2, date, time, 0);

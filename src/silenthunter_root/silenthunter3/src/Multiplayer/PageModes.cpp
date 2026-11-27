@@ -250,7 +250,7 @@ bool CPageModeB::Cancel(int arg)
 bool CPageModeB::Sync(IMasterRunView *m, IReplayReaderView *r)
 {
     float a, b;
-    while (r->GetChunkTime(&a, &b)) {
+    while (r->GetChunkTime(&a, &b)) { STAB_DO(if ((*(unsigned int *)&a & 0x7FFFFFFF) > 0x7F800000) break)    // MP-10: a NaN chunk time is never consumed
         if (m->HasReaderA()) {
             IReplayReaderView *x = m->GetReaderA();
             x->SetOffset(a);
@@ -288,7 +288,7 @@ bool CPageModeB::Start(int arg)
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
     char name[0x800];
-    char src[0x800];
+    char src[0x800]; STAB_DO(FILE *isf; sprintf(name, "%s/%s.isf", p->m_pPath, p->m_pFile); isf = fopen(name, "rb"); if (!isf) return false; fclose(isf))   // MP-06: Run opens <name>.isf; without it the mission would run on in mode 3 with a dead reader as clock: refuse the load as for a missing .sav
     sprintf(name, "%s/%s.sav", p->m_pPath, p->m_pFile);
     sprintf(src, "%s/save.tmp", GetDataPath());
     IConverterView *conv = (IConverterView *)GetConverter();
@@ -296,7 +296,7 @@ bool CPageModeB::Start(int arg)
         return false;
     sprintf(name, "%s/%s.rsf", p->m_pPath, p->m_pFile);
     sprintf(src, "%s/replay.tmp", GetDataPath());
-    if (conv->ConvertFile(name, src))
+    if (STAB_SEL(conv->ConvertFile(name, src) > 1, conv->ConvertFile(name, src)))    // MP-07: a missing .rsf (nothing in it is ever read) does not fail the load
         return false;
     sprintf(name, "%s/%s.psc", p->m_pPath, p->m_pFile);
     sprintf(src, "%s/PlayerSettings.cfg", GetDataPath());

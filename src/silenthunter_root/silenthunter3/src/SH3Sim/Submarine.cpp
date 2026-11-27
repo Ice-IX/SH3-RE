@@ -9,7 +9,7 @@
 #include "SimMath.h"
 #include "SimParts.h"
 #include "CPSim.h"
-
+#include "../Stability/Stability.h"
 #define SUBMARINE_CLASSID       0x2E7A6593
 
 extern float g_fSimNullRef;                 // 0x10045990 (.bss; defined in a TU not written yet)   // FITTED name
@@ -185,7 +185,7 @@ public:
         m_f34C = other.m_f34C;
         m_f348 = other.m_f348;
         m_358 = other.m_358;
-        m_370 = other.m_370;
+        m_370 = other.m_370; STAB_DO(m_370.m_p8 = m_370.m_pC = 0)   // SIM-13: the copy must not share the owned arrays
         m_398 = other.m_398;
         m_n3B8 = other.m_n3B8;
         memcpy(m_Planes, other.m_Planes, sizeof(m_Planes));
@@ -602,7 +602,7 @@ float unit_Submarine::vf39()
 // FUNCTION: SH3SIM 0x10009d70
 void unit_Submarine::SetEngines(SShip300 *e)
 {
-    m_pRecs[1].m_n0 = m_pRecs[0].m_n0;
+    STAB_DO(if (m_nRecs > 1) m_pRecs[1].m_n0 = m_pRecs[0].m_n0) STAB_ORIG(m_pRecs[1].m_n0 = m_pRecs[0].m_n0)   // SIM-11: one-screw boats
     for (int i = 0; i < m_nRecs; i++)
         m_pRecs[i].m_pOwner = e;
     vf44(SUB_D(0x3A0) < SUB_D(0x398));
@@ -844,8 +844,8 @@ float unit_Submarine::Vent(SSub41C *t, float p, float dt)
 {
     if (m_f354 < p)
         return 0;
-    float q = ((float)(m_pRecs[0].m_pOwner == &m_300) * *(float *)&m_pRecs[0].m_n8 +
-               (float)(m_pRecs[1].m_pOwner == &m_300) * *(float *)&m_pRecs[1].m_n8) / m_300.m_f14 * (m_f354 / p) *
+    float q = (STAB_SEL(m_nRecs > 0 ? (float)(m_pRecs[0].m_pOwner == &m_300) * *(float *)&m_pRecs[0].m_n8 : 0.0f, (float)(m_pRecs[0].m_pOwner == &m_300) * *(float *)&m_pRecs[0].m_n8) +
+               STAB_SEL(m_nRecs > 1 ? (float)(m_pRecs[1].m_pOwner == &m_300) * *(float *)&m_pRecs[1].m_n8 : 0.0f, (float)(m_pRecs[1].m_pOwner == &m_300) * *(float *)&m_pRecs[1].m_n8)) / m_300.m_f14   /* SIM-11 */ * (m_f354 / p) *
               m_f350 * 0.5f;
     t->m_f8 -= q / t->m_f0 * dt;
     if (t->m_f8 <= t->m_fC)
@@ -940,13 +940,13 @@ void unit_Submarine::vf35(float dt)
     float *air = &m_f348;
     SimApproach(air, (float)(depth < m_f34C), 0.125f, dt);
     if (*air == 0) {
-        if (m_pRecs->m_pOwner != (SShip300 *)&m_370 && *(float *)&m_n3B8 != 0 && (*(float *)&m_n3B8 -= dt) <= 0) {
+        if (STAB_SEL(m_nRecs != 0 && m_pRecs->m_pOwner != (SShip300 *)&m_370, m_pRecs->m_pOwner != (SShip300 *)&m_370) && *(float *)&m_n3B8 != 0 && (*(float *)&m_n3B8 -= dt) <= 0) {
             *(float *)&m_n3B8 = 0;
             SetEngines((SShip300 *)&m_370);                                 // FITTED cast (the same engine record)
         }
     } else {
         *(float *)&m_n3B8 = 5.0f;
-        if (*air == 1.0f && m_pRecs->m_pOwner != &m_300)
+        if (*air == 1.0f && STAB_SEL(m_nRecs != 0 && m_pRecs->m_pOwner != &m_300, m_pRecs->m_pOwner != &m_300))   // SIM-11: no propellers
             SetEngines(&m_300);
     }
     float p = (depth > 0 ? depth : 0) * 0.09677637f + 1.0f;

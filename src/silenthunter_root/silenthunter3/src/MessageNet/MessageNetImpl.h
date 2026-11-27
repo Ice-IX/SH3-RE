@@ -20,7 +20,7 @@ struct CDefaultIDManager
 struct CDefaultMessenger
 {
     IMessenger *m_p;
-    ~CDefaultMessenger() { delete m_p; }
+    ~CDefaultMessenger() { STAB_ORIG(delete m_p) }   // MP-21: with the fixes on the messenger is left to the process exit (its queued messages belong to modules already detached); every TU that includes this header includes Stability.h first
 };
 
 extern CCreatorMap       g_creators;          // IObjectCreator registry

@@ -1,0 +1,120 @@
+// StabFmt.h -- stage-2 fix UI-12 (docs/stability/STABILITY_FIXES.md): a check of a localised menu string used as
+// a printf format.  Included only by STAB_ENABLED builds (the Stability guard blocks of SubCmd.cpp and the other
+// users); the reference build never sees it.
+//
+// StabFmtOk(fmt, kinds, size, slen) is true when sprintf(buf[size], fmt, args...) is safe: fmt is not NULL, its
+// conversions can take the arguments the call passes (kinds: 'd' an int, 'f' a double of int range, 's' a string
+// of at most slen characters), read as printf reads them, by 4-byte stack slots: an integer conversion may take
+// any slot (a mismatch prints a wrong number, as the original does), a floating one must start on an 'f'
+// argument and a %s must take an 's' argument (otherwise it would dereference a number), and the longest possible
+// output fits in size bytes.  When it is false the caller uses the plain text instead (StabFmtPlain).  Every stock
+// string passes, so stock output is unchanged.  sh3.exe imports no _snprintf / _vsnprintf, hence a check instead
+// of a bounded format.
+#ifndef STABFMT_H
+#define STABFMT_H
+
+static bool StabFmtOk(const char *f, const char *kinds, unsigned int size, unsigned int slen)
+{
+    if (!f)
+        return false;
+    char slots[16];                 // the argument slots: 'i' an int, 'F' + 'f' a double, 'S' a string
+    unsigned int ns = 0, cur = 0, total = 0;
+    for (; *kinds && ns < 14; kinds++) {
+        if (*kinds == 'f') {
+            slots[ns++] = 'F';
+            slots[ns++] = 'f';
+        } else
+            slots[ns++] = *kinds == 's' ? 'S' : 'i';
+    }
+    while (*f) {
+        if (*f++ != '%') {
+            total++;
+            continue;
+        }
+        if (*f == '%') {
+            f++;
+            total++;
+            continue;
+        }
+        while (*f == '-' || *f == '+' || *f == ' ' || *f == '#' || *f == '0')
+            f++;
+        unsigned int width = 0, prec = 0;
+        bool hasPrec = false;
+        if (*f == '*')
+            return false;
+        while (*f >= '0' && *f <= '9') {
+            width = width * 10 + (*f++ - '0');
+            if (width > 1000)
+                return false;
+        }
+        if (*f == '.') {
+            f++;
+            hasPrec = true;
+            if (*f == '*')
+                return false;
+            while (*f >= '0' && *f <= '9') {
+                prec = prec * 10 + (*f++ - '0');
+                if (prec > 1000)
+                    return false;
+            }
+        }
+        bool wide = false;
+        if (*f == 'h')
+            f++;
+        else if (*f == 'l') {
+            f++;
+            wide = true;
+        } else if (*f == 'L' || *f == 'I')
+            return false;           // (a long double / __int64 takes other slots)
+        char c = *f;
+        if (!c)
+            break;
+        f++;
+        unsigned int n;
+        switch (c) {
+        case 'd': case 'i': case 'u': case 'x': case 'X': case 'o':
+            n = 12;
+            if (hasPrec && prec + 1 > n)
+                n = prec + 1;
+            cur++;                  // any slot (past the arguments: a garbage number, as the original)
+            break;
+        case 'c':
+            n = 1;
+            cur++;
+            break;
+        case 'f': case 'e': case 'E': case 'g': case 'G':
+            if (cur >= ns || slots[cur] != 'F')
+                return false;
+            n = (c == 'f' ? 13 : 20) + (hasPrec ? prec : 6);
+            cur += 2;
+            break;
+        case 's':
+            if (wide || cur >= ns || slots[cur] != 'S')
+                return false;
+            n = hasPrec && prec < slen ? prec : slen;
+            cur++;
+            break;
+        case 'n': case 'p': case 'S': case 'C': case 'Z':
+            return false;
+        default:                    // not a conversion: printed as it is, no argument taken
+            total += width > 1 ? width : 1;
+            continue;
+        }
+        total += width > n ? width : n;
+    }
+    return total + 1 <= size;
+}
+
+// the fallback: the format's own text (or "" for NULL), cut to the buffer
+static char *StabFmtPlain(char *d, const char *f, unsigned int size)
+{
+    if (!f)
+        f = "";
+    unsigned int i = 0;
+    for (; i + 1 < size && f[i]; i++)
+        d[i] = f[i];
+    d[i] = 0;
+    return d;
+}
+
+#endif  // STABFMT_H

@@ -24,6 +24,15 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 17
 // DrawLib's drawable objects as sh3.exe sees them (DrawLib/DrawingObjects.h is the DLL's view).
 // The constructors have in-class noinline bodies (as sMaterial in Kernel.h): cl calls the
@@ -943,7 +952,7 @@ bool CMapView::DrawSymbol(sCamera* cam, float x, float y, char (*labels)[0x20], 
         cam->DrawBitmap(x - hw, hh + y, hw + hw, hh + hh, -1.0f, color[0], color[1], color[2], color[3],
                         0.0f, 0.0f, 1.0f, 1.0f);
         cam->EndDrawPrimitive();
-        if (selected || over) {
+        if (STAB_SEL((selected || over) && g_pMapBackground[5] && g_pMapBackground[5]->textures[0], selected || over)) {   // GD-19: no highlight material
             hw = g_pMapBackground[5]->textures[0]->width * 0.5f;
             hh = g_pMapBackground[5]->textures[0]->height * 0.5f;
             cam->BeginDrawPrimitive(g_pMapBackground[5], 4, false);
@@ -989,7 +998,7 @@ bool CMapView::DrawMarker(sCamera* cam, float x, float y, float* color, bool tes
 {
     if (!test)
         return false;
-    sMaterial* mat = g_pMapBackground[6];
+    sMaterial* mat = g_pMapBackground[6]; STAB_RETV(!mat || !mat->textures[0], false)   // GD-19
     float hw = mat->textures[0]->width * 0.5f;
     float hh = mat->textures[0]->height * 0.5f;
     bool hit;
@@ -1008,7 +1017,7 @@ bool CMapView::DrawMarker(sCamera* cam, float x, float y, float* color, bool tes
 // FUNCTION: SH3 0x004a4480
 void CMapView::DrawScale(sCamera* cam, long range)   // the scale strips along the four edges, textured so one stripe = `range' metres
 {
-    sMaterial* mat = g_pMapBackground[3];
+    sMaterial* mat = g_pMapBackground[3]; STAB_RET(!mat || !mat->textures[0])   // GD-19
     float h = (float)mat->textures[0]->height;
     SMapQuad q;
     sPoint* list[4] = { &q.p[0], &q.p[1], &q.p[2], &q.p[3] };
@@ -1034,7 +1043,7 @@ void CMapView::DrawScale(sCamera* cam, long range)   // the scale strips along t
 // FUNCTION: SH3 0x004a4620
 void CMapView::DrawGrid(sCamera* cam, float range, int width, float sx, float sy)   // fine grid: a line every `range' metres (`width' px), every sx-th / sy-th one darker
 {
-    cam->BeginLines(false);
+    STAB_RET(!(range >= 1.0f)) cam->BeginLines(false);   // GD-17: a zero (or NaN / negative) cell never advances the loops
     float inv = 1.0f / range;
     float l = inv * m_mapLeft;
     int x0 = (int)l;
@@ -1422,7 +1431,7 @@ char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class
     SetMapLabel(g_mapLabels[0], label, value);
     label = g_MenuStrings.GetString(0x836);
     float f = c->m_heading;
-    value = GetCompassName(f);
+    value = GetCompassName(STAB_SEL(f > -1e7f && f < 1e7f ? f : 0.0f, f));   // GA-14: -inf or a huge negative heading loops forever in GetCompassName
     SetMapLabel(g_mapLabels[1], label, value);
     label = g_MenuStrings.GetString(0x837);
     // |speed| as the argument: the implicit narrowing goes through sh3.exe's stack temp (0x4a530f)
@@ -1476,7 +1485,7 @@ bool CMapView::LoadConfig(CIniFile* ini, int width)   // section Map<width> of M
     sscanf(ini->GetPrivateProfileStringPtr(key, "Resolution", "1,1"), "%f,%f", &m_w, &m_h);
     sscanf(ini->GetPrivateProfileStringPtr(key, "MajorSqrs", "1,1"), "%f,%f", &m_1c, &m_20);
     sscanf(ini->GetPrivateProfileStringPtr(key, "MinorSqrs", "1,1"), "%f,%f", &m_24, &m_28);
-    m_width = ini->GetPrivateProfileInt(key, "PixPerUnit", 1);
+    m_width = ini->GetPrivateProfileInt(key, "PixPerUnit", 1); STAB_DO(if (m_width <= 0) m_width = 1)   // GD-17: the default
     m_30 = (m_w - m_width * m_1c * m_24) * 0.5f;
     m_34 = (m_h - m_width * m_20 * m_28) * 0.5f;
     char* str = ini->GetPrivateProfileStringPtr(key, "ZoomLevels", "");
@@ -1501,7 +1510,7 @@ bool CMapView::LoadConfig(CIniFile* ini, int width)   // section Map<width> of M
         for (p = str; p; i++) {
             if (atof(p) == 0.0)
                 break;
-            m_zooms[i] = atol(p);
+            m_zooms[i] = atol(p); STAB_DO(if (m_zooms[i] < 1) m_zooms[i] = 1)   // GD-17: "0.5" is accepted by atof but is 0 here
             char c;
             do {
                 c = *p;
@@ -1650,7 +1659,7 @@ void CMapView::AddBitmap(char* tga, float x, float y, float r, float b, float u0
 // FUNCTION: SH3 0x004a5e60
 void CMapView::AddMask(sMaterial* mat, float l, float t, float r, float b, unsigned int color)   // the terrain texture as the terrain layer (half transparent, -0x80)
 {
-    if (m_terrainLayer && mat) {
+    if (STAB_SEL(m_terrainLayer && mat && mat->textures[0], m_terrainLayer && mat)) {   // GD-19
         CDrawingBitmap* bmp = new CDrawingBitmap("Map terrain");
         m_terrainLayer->AddObject(bmp);
         bmp->SetMaterial(mat);
@@ -1664,7 +1673,7 @@ void CMapView::AddMask(sMaterial* mat, float l, float t, float r, float b, unsig
 void CMapView::DrawRuler(sCamera* cam, long range, int steps)   // the scale bar at the lower left: `steps' cells labelled in m (range <= 1000) or km
 {
     char buf[8];
-    sMaterial* mat = g_pMapBackground[3];
+    sMaterial* mat = g_pMapBackground[3]; STAB_RET(!mat || !mat->textures[0])   // GD-19
     float h = (float)mat->textures[0]->height;
     float scale = (float)range / m_zooms[m_zoom];
     cam->BeginDrawPrimitive(mat, 4, false);
@@ -1932,7 +1941,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
                     } else if (coarse || c->m_kind == 0 || (flags & 0x40)) {
 
                         drawn = DrawSymbol(cam, sx, sy, (char(*)[0x20])GetContactLabels(c, source || c->m_bShowSensors),
-                                           g_mapIcons[GetUnitCategory(c->m_type)][c->m_nSizeClass],
+                                           g_mapIcons[GetUnitCategory(c->m_type)][STAB_SEL((unsigned)c->m_nSizeClass < 4 ? c->m_nSizeClass : 0, c->m_nSizeClass)],   // UI-42: g_mapIcons[5][4]
                                            (float*)GetSideColor(c->m_side, fade), dir, source, true);
                     } else {
                         if (!IsLandType(c->m_type))
@@ -1950,7 +1959,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
                     dir[2] = fastsin(a);
 
                     DrawSymbol(cam, sx, sy, (char(*)[0x20])GetContactLabels(c, source || c->m_bShowSensors),
-                               g_mapIcons[GetUnitCategory(c->m_type)][c->m_nSizeClass],
+                               g_mapIcons[GetUnitCategory(c->m_type)][STAB_SEL((unsigned)c->m_nSizeClass < 4 ? c->m_nSizeClass : 0, c->m_nSizeClass)],   // UI-42: g_mapIcons[5][4]
                                (float*)GetSideColor(c->m_side, fade), dir, source, true);
                 }
             }
@@ -2011,7 +2020,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
     STubeOffsetsV* tubes = g_pSubWeapon ? ((SSelectionViewV*)g_pSubWeapon->GetSelectionB())->m_tubes : 0;
     CTDC* tdc = g_pSubWeapon ? g_pSubWeapon->m_pTDC : 0;
     if (tubes && tdc && g_pOwnContact) {
-        int n = tdc->CountSelected();
+        int n = tdc->CountSelected(); STAB_DO(if (n > 6) n = 6)   // GD-18: float pts[6][3] (the fan and the later reads)
         int tube = tdc->GetNextTube(-1);
         int stern = tdc->IsSternTube(tube);
         bool spread = tdc->m_bManualSpeed && n > 1;
@@ -2268,7 +2277,7 @@ CMapView::CMapView(int id, CIniFile* ini, int width)
     m_1c = m_20 = m_24 = m_28 = 1.0f;
     m_width = h;
     m_nZooms = 1;
-    m_zooms = (int*)EngAlloc(4, 0, 0);
+    m_zooms = (int*)EngAlloc(4, 0, 0); STAB_DO(if (m_zooms) m_zooms[0] = 1)   // UI-20: a map section without ZoomLevels
     m_zoom = 0;
     m_defZoom = m_78 = m_7c = m_80 = m_84 = m_88 = 0;
     m_offX = m_offY = m_sOffX = m_sOffY = 0.0f;
@@ -2341,7 +2350,7 @@ bool LoadMapMaterials(CIniFile* ini)   // [MAPS] Mat0..8 and MatSymb00..43 of Ma
         sprintf(key, "Mat%d", n);
         tga[0] = 0;
         char* str = ini->GetPrivateProfileStringPtr("MAPS", key, "0x3B,0x0B,");
-        sscanf(str, "0x%x,0x%x,%s", &w, &h, tga);
+        sscanf(str, STAB_SEL("0x%x,0x%x,%259s", "0x%x,0x%x,%s"), &w, &h, tga);   // UI-43: tga[260]
         sMaterial* mat = LoadMapMaterial(tga, w, h, -2);
         g_pMapBackground[n] = mat;
         if (mat)
@@ -2353,7 +2362,7 @@ bool LoadMapMaterials(CIniFile* ini)   // [MAPS] Mat0..8 and MatSymb00..43 of Ma
         for (int c = 0; c < 4; c++) {
             sprintf(key, "MatSymb%d%d", r, c);
             char* str = ini->GetPrivateProfileStringPtr("MAPS", key, "");
-            sscanf(str, "0x%x,0x%x,%s", &w, &h, tga);
+            sscanf(str, STAB_SEL("0x%x,0x%x,%259s", "0x%x,0x%x,%s"), &w, &h, tga);   // UI-43: tga[260]
             sMaterial* mat = LoadMapMaterial(tga, w, h, -2);
             g_mapIcons[r][c] = mat;
             if (mat)
@@ -2462,7 +2471,7 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
                 c->m_bShowSensors = false;
             } else if (coarse || c->m_kind == 0 || c->m_kind == 3 || (flags & 0x40)) {
                 drawn = DrawSymbol(cam, sx, sy, (char(*)[0x20])GetContactLabels(c, c->m_bShowSensors),
-                                   g_mapIcons[GetUnitCategory(c->m_type)][c->m_nSizeClass],
+                                   g_mapIcons[GetUnitCategory(c->m_type)][STAB_SEL((unsigned)c->m_nSizeClass < 4 ? c->m_nSizeClass : 0, c->m_nSizeClass)],   // UI-42: g_mapIcons[5][4]
                                    (float*)GetSideColor(c->m_side, fade), dir, c->m_bShowSensors, true);
             } else {
                 if (!IsLandType(c->m_type))
@@ -2495,10 +2504,10 @@ int CreateMapViews(char* cfg, CTerrainMaps* maps)
     CIniFile ini(cfg, false);
     g_pTerrainPal = new CTerrainPal(maps, CP_TYCHO(mapRenderLimit, 0x400), CP_TYCHO(mapRenderLimit, 0x400));
     LoadMapMaterials(&ini);
-    g_nMapViews = ini.GetPrivateProfileInt("MAPS", "MapsNb", 0);
+    g_nMapViews = ini.GetPrivateProfileInt("MAPS", "MapsNb", 0); STAB_DO(if (g_nMapViews < 0) g_nMapViews = 0)   // UI-20
     int i = 0;
     if (g_nMapViews) {
-        g_mapViews = new CMapView*[g_nMapViews];
+        g_mapViews = new CMapView*[g_nMapViews]; STAB_DO(for (int z_ = 0; z_ < g_nMapViews; z_++) g_mapViews[z_] = 0)   // UI-20: an unknown MapID leaves its slot NULL
         for (; i < g_nMapViews; i++) {
             sprintf(key, "Map%d", i);
             switch (SH3Commands::GetCommandID(ini.GetPrivateProfileStringPtr(key, "MapID", ""))) {

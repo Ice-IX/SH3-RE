@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
-
+#include "../Stability/Stability.h"
 // Explicitly zero-initialised: cl lays these out in definition order (re/docs/cl-data-order.md).
 CSimData *CSimData::ms_pstSimData = NULL;   // 0x100262c8
 static bool s_bAttached = false;            // 0x100262cc
@@ -89,7 +89,7 @@ bool FilterByDate(CTypeID *obj, long from, long to)
         break;
     }
     case 0x20001001: {
-        CUnit *u = ((CUnitGroup *)obj)->m_pLeader;
+        CUnit *u = ((CUnitGroup *)obj)->m_pLeader; STAB_RETV(!u, false)   // MIS-08: a leaderless group is filtered out
         if (u->m_nEntryDate > to || u->m_nExitDate < from)
             return false;
         break;
@@ -232,7 +232,7 @@ void AddMinutesToDateAndTime(long date, long time, long minutes, long *outDate, 
     FILETIME ft;
     memset(&st, 0, sizeof(st));
     SplitDateTime(st, date, time);
-    SystemTimeToFileTime(&st, &ft);
+    STAB_DO(if (!SystemTimeToFileTime(&st, &ft)) { *outDate = date; *outTime = time; return; }) STAB_ORIG(SystemTimeToFileTime(&st, &ft))   // MIS-29: invalid date: unchanged, not garbage
     ULARGE_INTEGER u;
     u.LowPart = ft.dwLowDateTime;
     u.HighPart = ft.dwHighDateTime;
@@ -249,12 +249,12 @@ long MinutesBetweenDates(long date1, long time1, long date2, long time2)
     FILETIME ft;
     memset(&st, 0, sizeof(st));
     SplitDateTime(st, date1, time1);
-    SystemTimeToFileTime(&st, &ft);
+    STAB_DO(if (!SystemTimeToFileTime(&st, &ft)) return 0) STAB_ORIG(SystemTimeToFileTime(&st, &ft))   // MIS-29
     ULARGE_INTEGER u1, u2;
     u1.LowPart = ft.dwLowDateTime;
     u1.HighPart = ft.dwHighDateTime;
     SplitDateTime(st, date2, time2);
-    SystemTimeToFileTime(&st, &ft);
+    STAB_DO(if (!SystemTimeToFileTime(&st, &ft)) return 0) STAB_ORIG(SystemTimeToFileTime(&st, &ft))   // MIS-29
     u2.LowPart = ft.dwLowDateTime;
     u2.HighPart = ft.dwHighDateTime;
     return (long)((__int64)(u2.QuadPart - u1.QuadPart) / 10000000 / 60);   // signed (__alldiv): date2 < date1 is negative
@@ -267,7 +267,7 @@ void SubstractMinutesFromDateAndTime(long date, long time, long minutes, long *o
     FILETIME ft;
     memset(&st, 0, sizeof(st));
     SplitDateTime(st, date, time);
-    SystemTimeToFileTime(&st, &ft);
+    STAB_DO(if (!SystemTimeToFileTime(&st, &ft)) { *outDate = date; *outTime = time; return; }) STAB_ORIG(SystemTimeToFileTime(&st, &ft))   // MIS-29
     ULARGE_INTEGER u;
     u.LowPart = ft.dwLowDateTime;
     u.HighPart = ft.dwHighDateTime;

@@ -12,7 +12,7 @@
 #include <vector>
 #include "SH3ColMessages.h"
 #include "AmmoDamageInfo.h"
-
+#include "../Stability/Stability.h"
 #define DAMAGEEFFECTS_CLASSID   0x3697E86F
 #define COLOBJECT_CLASSID       0x3420F55B
 #define ZONES_CLASSID           0x1D477B17
@@ -526,7 +526,7 @@ bool CDamageMessage::OnReceive(IMessenger *messenger)
 {
     DamageEffects *de = m_pOwner;
     if (de) {
-        if (!de->running) {
+        STAB_RETV(!de->m_bStarted && (!de->target || !((sObject *)de->target)->subObjects || !((sObject *)de->target)->subObjects->FindByID(0, ZONES_CLASSID, 0) || !g_pZonesProps), true) if (!de->running) {   // COL-07: Action(0) would delete the controller
             de->running = true;
             de->Action(0);
         }
@@ -692,7 +692,7 @@ bool DamageEffects::HandleMessage(IBaseObject *sender)
     sObject *obj = (sObject *)target;
     if (!sender)
         return false;
-    if (!running || !m_bStarted) {
+    STAB_DO(if (!m_bStarted && (!obj || !obj->subObjects || !obj->subObjects->FindByID(0, ZONES_CLASSID, 0) || !g_pZonesProps)) { running = true; return false; }) if (!running || !m_bStarted) {   // COL-07: Action(0) would delete the controller; the next tick does
         running = true;
         Action(0);
     }
@@ -843,7 +843,7 @@ void DamageEffects::Action(float dt)
         m_pRemains = (CObjectRemains *)obj->subObjects->FindByID(0, REMAINS_CLASSID, 0);
         if (!g_DamagePointer.Get() && m_pRoot->IsKindOf(0x775ABC28))
             g_DamagePointer.Assign(((sRefTarget *)*(sRefTarget **)(*(char **)((char *)m_pRoot + 0xB4) + 0x30))->FindByName("&debris_water_explosion"), 0, 0, 0);
-        SetStates((unsigned char)n);
+        SetStates(STAB_SEL((unsigned char)(n >= 256 && (n & 0xFF) < 128 ? 128 : n), (unsigned char)n)); STAB_DO(m_nStates = (unsigned char)n)   // COL-05: Flood writes up to state 127 (byte 383); the wire count stays n & 0xFF
         m_bStarted = true;
     }
     if (m_bMaster)
@@ -1209,7 +1209,7 @@ void CZoneState::LinkZones(sObject *obj, Transform3D *tr)
             CZoneState *states = zones->m_pStates;
             int n = zones->GetZoneCount();
             for (CZoneState *z = states; n > 0; n--, z++) {
-                if (z->m_pZone->m_nType == ZPROPS->m_pTypes[m_pZone->m_nType].m_nLinkType) {
+                if (STAB_SEL(m_pZone->m_nType >= 0 && z->m_pZone->m_nType == ZPROPS->m_pTypes[m_pZone->m_nType].m_nLinkType, z->m_pZone->m_nType == ZPROPS->m_pTypes[m_pZone->m_nType].m_nLinkType)) {   // COL-08: no m_pTypes[-1] read for a type -1 zone
                     LinkTo(z);
                     continue;
                 }

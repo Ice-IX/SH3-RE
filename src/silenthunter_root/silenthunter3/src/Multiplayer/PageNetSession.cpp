@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include "Pages.h"
 #include "../FileManager/FileManager.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: MULTIPLAYER 0x1000c540
 CPageNetSession::CPageNetSession()
 {
@@ -225,7 +225,7 @@ void CPageNetSession::PollLobby(int dt)
     IClientPlayersView *pl = QueryPlayers();
     if (!cn || !cn->IsConnected() || !pl) {
         int code;
-        cn->GetDisconnectReason(&code, 0);
+        STAB_ORIG(cn->GetDisconnectReason(&code, 0)) STAB_DO(if (cn) cn->GetDisconnectReason(&code, 0); else code = 0x1393)    // MP-28: no client: "connection lost"
         SetB(code);
         OnMessage(0, 0);
         return;
@@ -577,7 +577,7 @@ void CPageNetSession::PollConnecting(int dt)
         r->m_b190 = ls->m_n160 != 0;
         strcpy(r->m_szDesc, ls->m_szDesc);
         strcpy(r->m_szA1, ls->m_szHost);
-        strcpy(r->m_szName, ls->m_szName);
+        STAB_SEL(StabCopy(r->m_szName, ls->m_szName, sizeof r->m_szName), strcpy(r->m_szName, ls->m_szName));    // MP-02 (hardening)
         r->m_nId = ls->m_nId;
         r->m_nMaxPlayers = ls->m_n16C;
         r->m_n184 = ls->m_n168;
@@ -781,7 +781,7 @@ bool CPageNetSession::Leave(int arg)
             m->ReleaseClient();
             m->ReleaseServer();
         }
-        l->Refresh(1);
+        STAB_ORIG(l->Refresh(1)) STAB_DO(if (l) l->Refresh(1))    // MP-28
         SetC(1);
         if (GetRemoteLobby(0))
             Leave(0);
@@ -814,7 +814,7 @@ bool CPageNetSession::Leave(int arg)
         if (m) {
             m->ReleaseClient();
             m->ReleaseServer();
-            GetLobby(m)->Refresh(1);
+            STAB_ORIG(GetLobby(m)->Refresh(1)) STAB_DO(if (GetLobby(m)) GetLobby(m)->Refresh(1))    // MP-28
         }
         SetC(1);
         if (GetRemoteLobby(0))
@@ -838,7 +838,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
         r = 0;
     else
         r = m->GetRemoteLobby();
-    if (!rec->Format())
+    STAB_RETV(!r, (SetB(0x29b), false)) if (!rec->Format())    // MP-28: no remote lobby: fail before the network is started
         return false;
     if (!InitNet(0, 0, 1))
         return false;
@@ -929,7 +929,7 @@ bool CPageNetSession::Request6(SPageEntry *e)
         return false;
     }
     IClientPlayersView *pl = QueryPlayers();
-    SSessionDescView *sd = pl->GetDesc();
+    SSessionDescView *sd = STAB_SEL(pl ? pl->GetDesc() : 0, pl->GetDesc());    // MP-28
     IBarrierView *bar = QueryBarriers();
     if (!sd || !bar) {
         SetB(0x29b);

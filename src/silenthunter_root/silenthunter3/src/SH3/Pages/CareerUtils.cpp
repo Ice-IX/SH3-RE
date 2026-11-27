@@ -21,6 +21,7 @@
 #define CP_CAREER_COUNT_GRADES()
 #define CP_CAREER_NULL_GRID(baseName)
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
 #line 18
 
 // ---- globals of other TUs (game info, owner unknown; see game/gameinfo_decls.h); the crew data are one object, g_CrewData (../GameShared.h)
@@ -347,7 +348,7 @@ bool InitQualificationFlags()
         if (g_crew[i].id != -1 && g_crew[i].count < 3) {
             memset(crew[i].m_da, 1, 9);
             for (int j = 0; j < g_crew[i].count; j++)
-                g_crew[i].m_da[g_crew[i].list[j]] = false;
+                { STAB_DO(if ((unsigned int)g_crew[i].list[j] < 9) g_crew[i].m_da[g_crew[i].list[j]] = false) STAB_ORIG(g_crew[i].m_da[g_crew[i].list[j]] = false) }   // SH3A-12: a crew-file qualification outside 0..8 cleared a byte elsewhere
             any = true;
         }
     }
@@ -358,7 +359,7 @@ bool InitQualificationFlags()
                 if (crew[j].count == 0)
                     any = true;
                 else
-                    crew[j].m_da[crew[j].list[0]] = false;
+                    { STAB_DO(if ((unsigned int)crew[j].list[0] < 9) crew[j].m_da[crew[j].list[0]] = false) STAB_ORIG(crew[j].m_da[crew[j].list[0]] = false) }   // SH3A-12
             }
         }
     }
@@ -1060,7 +1061,7 @@ bool GetFileWriteTime(HANDLE file, char* out, long* date, long* time)
     FILETIME written, accessed, created;
     SYSTEMTIME local, st;
     if (!GetFileTime(file, &created, &accessed, &written))
-        return false;
+        { STAB_DO(if (out) out[0] = 0; if (date) *date = 0; if (time) *time = 0) return false; }   // SH3B-06: no file: the outputs are defined (callers do not test the result)
     FileTimeToSystemTime(&written, &st);
     SystemTimeToTzSpecificLocalTime(NULL, &st, &local);
     int m = local.wMonth + 0x2b2; char* month = g_MenuStrings.GetString(m);
@@ -1370,37 +1371,37 @@ void StartNewPatrol()
         void* tmp[111];
         for (int a = 0; a < 111; a++)
             { int n = GIC()->m_nPatrols + 25; tmp[a] = EngAlloc(n * sizeof(SPatrol), 0, 0); }
-        for (int b = 0; b < 111; b++)
+        STAB_DO(int z; for (z = 0; z < 111 && tmp[z]; z++) ; if (z < 111) { for (z = 0; z < 111; z++) { if (tmp[z]) EngFree(tmp[z]); } goto stabNoGrow23; }) for (int b = 0; b < 111; b++)   // SH3A-23: an allocation failed: keep the old tables (the patrol record still fits)
             memcpy(tmp[b], GIC()->m_patrols[b], GIC()->m_nPatrols * sizeof(SPatrol));
         for (int c = 0; c < 111; c++)
             EngFree(GIC()->m_patrols[c]);
         for (int d = 0; d < 111; d++)
-            { int n = GIC()->m_nPatrols + 25; GIC()->m_patrols[d] = (SPatrol*)EngAlloc(n * sizeof(SPatrol), 0, 0); }
+            { int n = GIC()->m_nPatrols + 25; STAB_DO(GIC()->m_patrols[d] = (SPatrol*)tmp[d]) STAB_ORIG(GIC()->m_patrols[d] = (SPatrol*)EngAlloc(n * sizeof(SPatrol), 0, 0)) }   // SH3A-23: the grown copy becomes the table (no second allocation)
         for (int e = 0; e < 111; e++)
-            memcpy(GIC()->m_patrols[e], tmp[e], GIC()->m_nPatrols * sizeof(SPatrol));
+            STAB_ORIG(memcpy(GIC()->m_patrols[e], tmp[e], GIC()->m_nPatrols * sizeof(SPatrol)))
         for (int f = 0; f < 111; f++)
-            EngFree(tmp[f]);
+            STAB_ORIG(EngFree(tmp[f]))
         for (int g = 0; g < 111; g++)
             for (int k = GIC()->m_nPatrols; k < GIC()->m_nPatrols + 25; k++)
                 GIC()->ResetPatrol(g, k);
         for (int h = 0; h < 111; h++)
-            { int n = GIC()->m_nPatrols + 25; tmp[h] = EngAlloc(n * sizeof(SCareer), 0, 0); }
-        for (int j = 0; j < 111; j++)
-            memcpy(tmp[j], GIC()->m_careers[j], GIC()->m_nPatrols * sizeof(SCareer));
+            { int n = STAB_SEL((GIC()->m_nCareerSlots > GIC()->m_nPatrols ? GIC()->m_nCareerSlots : GIC()->m_nPatrols), GIC()->m_nPatrols) + 25; tmp[h] = EngAlloc(n * sizeof(SCareer), 0, 0); }   // SH3A-23: room for the own count and for every patrol index
+        STAB_DO(int z; for (z = 0; z < 111 && tmp[z]; z++) ; if (z < 111) { for (z = 0; z < 111; z++) { if (tmp[z]) EngFree(tmp[z]); } goto stabNoGrow23; }) for (int j = 0; j < 111; j++)   // SH3A-23
+            memcpy(tmp[j], GIC()->m_careers[j], STAB_SEL(GIC()->m_nCareerSlots, GIC()->m_nPatrols) * sizeof(SCareer));   // SH3A-23: the career table holds m_nCareerSlots records
         for (int m = 0; m < 111; m++)
             EngFree(GIC()->m_careers[m]);
         for (int n = 0; n < 111; n++)
-            { int k = GIC()->m_nPatrols + 25; GIC()->m_careers[n] = (SCareer*)EngAlloc(k * sizeof(SCareer), 0, 0); }
+            { int k = GIC()->m_nPatrols + 25; STAB_DO(GIC()->m_careers[n] = (SCareer*)tmp[n]) STAB_ORIG(GIC()->m_careers[n] = (SCareer*)EngAlloc(k * sizeof(SCareer), 0, 0)) }   // SH3A-23
         for (int o = 0; o < 111; o++)
-            memcpy(GIC()->m_careers[o], tmp[o], GIC()->m_nPatrols * sizeof(SCareer));
+            STAB_ORIG(memcpy(GIC()->m_careers[o], tmp[o], GIC()->m_nPatrols * sizeof(SCareer)))
         for (int p = 0; p < 111; p++)
-            EngFree(tmp[p]);
+            STAB_ORIG(EngFree(tmp[p]))
         for (int r = 0; r < 111; r++)
-            for (int k = GIC()->m_nPatrols; k < GIC()->m_nPatrols + 25; k++)
+            for (int k = STAB_SEL(GIC()->m_nCareerSlots, GIC()->m_nPatrols); k < STAB_SEL(GIC()->m_nCareerSlots, GIC()->m_nPatrols) + 25; k++)   // SH3A-23: the new career records
                 GIC()->ResetCareerRecord(r, k);
         GIC()->m_nPatrols += 25;
         GIC()->m_nCareerSlots += 25;
-    }
+    } STAB_DO(stabNoGrow23: ;)   // SH3A-23: the target of a failed growth
     int patrol = GIC()->m_curPatrol - 1;
     int career = GIC()->GetCurrentCareer();
     SYSTEMTIME st;

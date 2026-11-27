@@ -5,13 +5,13 @@ void CDestroyedUnits::Clear()
     while (m_pFirst)
         delete m_pFirst;
     m_nCount = 0; m_nTonnage[0] = 0; m_nTonnage[1] = 0; m_nTonnage[2] = 0;
-    m_nUnits[0] = 0; m_nUnits[1] = 0; m_nUnits[2] = 0;
-}
+    m_nUnits[0] = 0; m_nUnits[1] = 0; m_nUnits[2] = 0; }
+#include "../Stability/Stability.h"
 // FUNCTION: SH3 0x004c8200
 CDestroyedUnit* CDestroyedUnits::Add(CDestroyedUnit* unit)
 {
     unit->Link(GetListTail((sAutoList**)&m_pFirst)); m_nCount++;
-    m_nTonnage[unit->m_nCategory] += unit->m_nTonnage; m_nUnits[unit->m_nCategory]++;
+    STAB_RETV((unsigned)unit->m_nCategory > 2, unit) m_nTonnage[unit->m_nCategory] += unit->m_nTonnage; m_nUnits[unit->m_nCategory]++;   // MIS-14: side outside 0..2: listed, not tallied
     return unit;
 }
 // FUNCTION: SH3 0x004c8250
@@ -59,7 +59,7 @@ CDestroyedUnit* CDestroyedUnits::Add(char* name, char* cls, int tonnage, int typ
     CDestroyedUnit* unit = new(__FILE__, __LINE__) CDestroyedUnit(name, cls, tonnage, type, category, pos, st);
     unit->Link(GetListTail((sAutoList**)&m_pFirst));
     m_nCount++;
-    m_nTonnage[category] += tonnage;
+    STAB_RETV((unsigned)category > 2, unit) m_nTonnage[category] += tonnage;   // MIS-14
     m_nUnits[category]++;
     return unit;
 }

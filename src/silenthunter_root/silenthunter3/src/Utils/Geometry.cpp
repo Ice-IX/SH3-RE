@@ -6,7 +6,7 @@
 #include "../Kernel/Kernel.h"
 #include "UtilsMisc.h"
 #include "utlObject.h"
-
+#include "../Stability/Stability.h"
 // Transform3D::GetColumn is a header inline of Kernel.dll (0x100010d0) that cl declines to
 // inline here: the original calls [__imp_] at both sites of IntersectBBwithBB and does not cache
 // the import (codegen-recipes.md item 1).  Kernel.h's client view declares it out of line.
@@ -525,7 +525,7 @@ bool IntersectSphereWithBB(float (&c)[3], float r, float (&bb)[2][3], float (&ou
 // FUNCTION: UTILS 0x100051a0
 bool IntersectSphereMesh(sGeometry *geom, Quat &s, float (&pt)[3], float (&n)[3], float &dist)
 {
-    if (geom->numVertices > 1024)
+    STAB_RETV(!geom->faceIndices || !geom->vertices, false) if (geom->numVertices > 1024)     // KRN-12: a geometry stripped to its draw list (faces/vertices freed)
     {
         Trace("COLLIDER: too many triangles (found: %d, max allowed: %d", geom->numVertices, 1024);
         return false;

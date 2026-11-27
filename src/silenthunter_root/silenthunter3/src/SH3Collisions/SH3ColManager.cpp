@@ -10,7 +10,7 @@
 #include "../Utils/Utils.h"
 #include "ColisionableObject.h"
 #include "SH3ZonesCtrl.h"
-
+#include "../Stability/Stability.h"
 #define COLMANAGER_CLASSID  0x36261551
 #define MSG_GET_COLMGR      0x095BC8D4      // FITTED name (ShipDamageState.cpp)
 #define MSG_GET_EXPLOSIVE   0x24AF823C      // Explossive.cpp
@@ -1005,7 +1005,7 @@ SRayHit *SH3ColManager::RayCollide(float *from, float *to, float radius, void *s
         }
     }
     STerrainHit *t = TerrainCollide(to, radius, from ? &r : 0);
-    if (t) {
+    if (t) { STAB_DO(s_RayHit.m_pHit = 0)   // COL-22: a terrain hit names no object (not the previous query's)
         s_RayHit.m_vLocal[0] = t->m_vPoint[0];
         s_RayHit.m_vLocal[1] = t->m_vPoint[1];
         s_RayHit.m_vLocal[2] = t->m_vPoint[2];
@@ -1088,7 +1088,7 @@ noinfo:
             if (!col)
                 continue;
             sObject *obj = (sObject *)col->target;
-            if (target) {
+            if (STAB_SEL(target && obj->geometry, target)) {   // COL-02: geometry tested before its radius is read
                 float rr = radius + obj->geometry->radius;
                 if (col->m_fDist2 > rr * rr || target == col)
                     continue;
@@ -1147,8 +1147,8 @@ void SH3ColManager::Action(float dt)
 {
     if (dt == 0.0f && m_pOwner && SCENE_COMMANDS(m_pOwner))
         sRuntimeClass::Create(g_szSH3CollisionsCommands, &SCENE_COMMANDS(m_pOwner)->subObjects, (unsigned int)m_pOwner, 0);
-    sAutoList *n;
-    for (n = g_ColisionableObjects; n; n = n->next) {
+    sAutoList *n; sAutoList *stabNext; sAutoList *stabNextM;   // COL-17: the saved next nodes (used by the fixes only)
+    for (n = g_ColisionableObjects; n; n = STAB_SEL(stabNext, n->next)) { STAB_DO(stabNext = n->next)   // COL-17: a ship broken by a listener (Break unlinks its node) does not end the pass
         ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *obj = (sObject *)col->target;
         if (!col->m_bCenterValid)
@@ -1223,12 +1223,12 @@ void SH3ColManager::Action(float dt)
                 col->UpdateCenter();
         }
     }
-    for (n = g_ColisionableObjects; n; n = n->next) {
+    for (n = g_ColisionableObjects; n; n = STAB_SEL(stabNext, n->next)) { STAB_DO(stabNext = n->next)   // COL-17
         ColisionableObject *a = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *oa = (sObject *)a->target;
         if (!a->m_pZones)
             continue;
-        for (sAutoList *m = n->next; m; m = m->next) {
+        for (sAutoList *m = n->next; m; m = STAB_SEL(stabNextM, m->next)) { STAB_DO(if (!n->pprev) break; stabNextM = m->next)   // COL-17: stop the inner loop once ship a has broken
             ColisionableObject *b = ((TListNode<ColisionableObject> *)m)->owner;
             sObject *ob = (sObject *)b->target;
             if (!b->m_pZones)

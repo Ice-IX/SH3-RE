@@ -2,7 +2,7 @@
 // TU name reconstructed; code 0x486970-0x486eaf, .rdata 0x5259e4-0x525abf.  Part of sh3.exe.
 #include "PagesG_ext.h"
 #include "PageNetLogin.h"
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00486970
 CPageNetLogin::CPageNetLogin(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x56000000)
@@ -18,8 +18,8 @@ CPageNetLogin::CPageNetLogin(MenuItem* parent, const char* name)
 void CPageNetLogin::SaveScrollOrigin()
 {
     m_password = (MenuEditBox*)FindByID(0x56000004, 0, 0);
-    m_password->m_111 = true;
-    m_password->SetText("");
+    STAB_DO(if (m_password) m_password->m_111 = true) STAB_ORIG(m_password->m_111 = true)   // GB-15
+    STAB_DO(if (m_password) m_password->SetText("")) STAB_ORIG(m_password->SetText(""))   // GB-15
     MenuGroup::SaveScrollOrigin();
 }
 

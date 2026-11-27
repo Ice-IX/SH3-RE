@@ -10,7 +10,7 @@
 #include "../FileManager/FileManager.h"
 #include "TerrainMaps.h"
 #include "TerUtils.h"
-
+#include "../Stability/Stability.h"
 // 0x62fc94 (not static: sh3.exe reloads it after the byte stores of ReadData's column loop)
 CTerrainTiles *s_pTiles; int g_tm62fc98[8] = {0};   // FITTED (data layout, fableL17): 32 bytes of .bss at 0x62fc98-0x62fcb8 that no code of sh3.exe references, between s_pTiles and TerUtils' GetTileName buffer 0x62fcb8; name and type unknown
 
@@ -152,7 +152,7 @@ bool CTerrainMap::ReadData(char *buf, int w, int h, int left, int top, int right
                 x = xStart;
                 while (c < s_pTiles->m_sizeX - 1 && x < w)
                 {
-                    buf[y * w + x] = tile->m_data[s_pTiles->m_sizeX * r + c];
+                    buf[y * w + x] = STAB_SEL(tile ? tile->m_data[s_pTiles->m_sizeX * r + c] : 0, tile->m_data[s_pTiles->m_sizeX * r + c]);   // SIM-203: a missing tile reads as deep water
                     x++;
                     i++;
                     c = i * zoom / m_scale + colStart;

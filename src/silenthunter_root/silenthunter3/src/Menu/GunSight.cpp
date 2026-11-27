@@ -4,7 +4,16 @@
 #include <stdio.h>
 #include "../SH3/Game.h"
 #include "../SH3/Pages/GunSight.h"
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 8
 // ---- other TUs
 extern bool g_b5449a8_y9;                       // 0x5449a8 (Game.cpp)
 extern CMenuFontList* g_pMenuFonts;             // 0x544998
@@ -94,14 +103,14 @@ bool CGunSight::Select(void* p, int ammo)
     if (!gun || ammo >= m_count)
         return false;
     if (ammo < 0)
-        ammo = gun->m_curAmmo;
+        { ammo = gun->m_curAmmo; STAB_RETV(ammo < 0, false) }   // UI-41: no current ammo
     if (gun->m_ammo[ammo].m_count <= 0)
         return false;
     for (int i = 0; i < m_count; i++)
         ((MenuStatBmpArray*)m_items[i])->m_current = gun->m_ammo[i].m_count != 0;
     gun->SelectAmmo(ammo);
     int cur = gun->m_curAmmo;
-    if (m_items[cur])
+    if (STAB_SEL(cur >= 0 && cur < m_count && m_items[cur], m_items[cur]))   // UI-41: a gun with more ammo types than buttons (m_items holds m_count)
         ((MenuStatBmpArray*)m_items[cur])->m_current = 2;
     return true;
 }

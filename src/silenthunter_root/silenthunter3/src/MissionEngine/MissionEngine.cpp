@@ -5,7 +5,7 @@
 // class are then emitted into StdAfx.obj, which is why they come last in the DLL.
 // Exports come from __declspec(dllexport); see re/docs/missionengine.md.
 #include "StdAfx.h"
-
+#include "../Stability/Stability.h"
 HANDLE g_hModule;
 static const double kMaxTravelTime = 1814400.0;   // 21 days; a named constant: it is in .rdata ahead of the vftable
 
@@ -123,7 +123,7 @@ void CMissionEngine::AdvanceTime(double dt)
         m_fHours += 1.0f;
     }
     FILETIME ft;
-    SystemTimeToFileTime(&m_stCurrent, &ft);
+    STAB_DO(if (!SystemTimeToFileTime(&m_stCurrent, &ft)) { m_nPrevDate = m_nDate; m_nPrevTime = m_nTime; return; }) STAB_ORIG(SystemTimeToFileTime(&m_stCurrent, &ft))   // MIS-29: an invalid date keeps the clock
     ULARGE_INTEGER t;
     t.LowPart = ft.dwLowDateTime;
     t.HighPart = ft.dwHighDateTime;
@@ -208,7 +208,7 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
     }
     if (!InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))
         return;
-    while (dt > 0.0 && unit->m_fSpeed != 0.0f)
+    int stabZeroLegs = 0; while (dt > 0.0 && unit->m_fSpeed != 0.0f)   // MIS-11: stabZeroLegs is used only with STAB_ENABLED (optimised away otherwise)
     {
         if (unit->m_waypoints.size() == 0 || unit->m_nCurWaypoint >= unit->m_waypoints.size())
         {   // no waypoint left: straight on along the heading (degrees, 0 = +Z)
@@ -245,7 +245,7 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
             dt = 0.0;
             continue;
         }
-        dt -= time;   // reached: the waypoint's speed applies to the next leg, the rest of dt continues
+        STAB_DO(if (time <= 0.0 && ++stabZeroLegs > 2 * unit->m_waypoints.size() + 2) break) dt -= time;   // reached: the waypoint's speed applies to the next leg, the rest of dt continues (MIS-11: a loop of zero-time legs ends)
         unit->m_fSpeed = wp->m_fSpeed;
         if (unit->m_pGroup)
             unit->m_pGroup->OffsetGroupUnitsPos(dx, dz, dy);
@@ -300,7 +300,7 @@ void CMissionEngine::EvolveRandomGroupInstance(CRandomUnitGroupInst *inst, CRand
 {
     if (!inst->m_bSpawned)
         return;
-    while (dt > 0.0 && inst->m_fSpeed != 0.0f)
+    int stabZeroLegs = 0; while (dt > 0.0 && inst->m_fSpeed != 0.0f)   // MIS-11 (see EvolveUnit)
     {
         if (inst->m_waypoints.size() == 0 || inst->m_nCurWaypoint >= inst->m_waypoints.size())
         {
@@ -325,7 +325,7 @@ void CMissionEngine::EvolveRandomGroupInstance(CRandomUnitGroupInst *inst, CRand
             inst->NormalizeCoords();
             return;
         }
-        dt -= time;
+        STAB_DO(if (time <= 0.0 && ++stabZeroLegs > 2 * inst->m_waypoints.size() + 2) break) dt -= time;   // MIS-11
         if (inst->m_nCurWaypoint == inst->m_waypoints.size() - 1 && group->m_bDeleteAtLastWP)
         {
             if (m_pfnUnitRemoved)
@@ -436,7 +436,7 @@ void CMissionEngine::EvolveRandomGroup(CRandomUnitGroup *group, double dt)
     if (m_nDate == m_nPrevDate && m_nTime == m_nPrevTime)
         return;
     long minutes = MinutesBetweenDates(group->m_nEntryDate, group->m_nEntryTime, m_nDate, m_nTime);
-    long last = minutes / group->m_nSpawnInterval;
+    STAB_DO(if (group->m_nSpawnInterval == 0) group->m_nSpawnInterval = 1) long last = minutes / group->m_nSpawnInterval;   // MIS-01: as DoInitialEvolve (exact 0 only)
     if (last == group->m_nLastSpawn)
         return;
     for (long n = group->m_nLastSpawn + 1; n <= last; n++)
@@ -499,7 +499,7 @@ void CMissionEngine::DoInitialEvolve()
     for (i = 0; i < m_pMission->m_groups.size(); i++)
     {
         CUnitGroup *group = m_pMission->m_groups[i];
-        CUnit *unit = group->m_pLeader;
+        CUnit *unit = group->m_pLeader; STAB_DO(if (!unit) continue)   // MIS-08: a leaderless group is not evolved (EvolveGroup skips it too)
         unit->UpdateRandomWaypoints();
         unit->RandomizeWithDistance(unit->m_fRandomRadius);
         if (unit->m_bb4 && InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))

@@ -6,7 +6,7 @@
 // map ruler, the torpedo type loaded in each bow / stern tube, and an optional own-boat marker
 // that follows the cursor, rotated to the boat's heading.
 #include "PagesF_ext.h"
-
+#include "../../Stability/Stability.h"
 class CPageAttackMap : public MenuPage {
 public:
     CPageAttackMap(MenuItem* parent, const char* name);
@@ -48,7 +48,7 @@ void CPageAttackMap::ResetAlpha()
     MenuPage::ResetAlpha();
     ShowGamePage(0x3b000000, true, 0);
     Show(true, 0, true);
-    m_map = GetMapView(0x25);
+    m_map = GetMapView(0x25); STAB_RET(!m_map)   // GB-10: Maps.cfg without the attack map view
     if (m_resetMap) {
         m_map->Reset();
         m_resetMap = false;
@@ -133,7 +133,7 @@ void CPageAttackMap::Draw(void* cam)
 // FUNCTION: SH3 0x004742e0
 int CPageAttackMap::Message(int msg, unsigned int a, unsigned int b)
 {
-    switch (msg) {
+    STAB_RETV(!m_map && !(msg == 0xaaaa0003 && a == 0x321a0003), MenuGroup::Message(msg, a, b)) switch (msg) {   // GB-10
     case 0xaaaa0022:                    // key
         switch (a) {
         case 0x46:
@@ -194,7 +194,7 @@ void CPageAttackMap::UpdateTubeNames()
     CTDC* tdc = g_pSubWeapon->m_pTDC;
     if (!tdc)
         return;
-    for (int i = 0; i < tdc->GetTubeCount(); i++) {
+    for (int i = 0; i < STAB_SEL(StabClamp(tdc->GetTubeCount(), 0, 6), tdc->GetTubeCount()); i++) {   // SH3A-27: m_tubeNames has 6 rows (a 7th overwrote m_marker)
         CTorpedo* torpedo = tdc->GetTorpedo(i);
         sprintf(m_tubeNames[i], "%s", !torpedo ? "-" : MenuStr(torpedo->m_type + 0x3d4));
     }
@@ -207,7 +207,7 @@ void CPageAttackMap::Action(float dt)
 {
     if (m_state != 1)
         return;
-    if (g_MenuInput.HasEvent(4))
+    STAB_DO(if (!m_map) { MenuPage::Action(dt); return; }) if (g_MenuInput.HasEvent(4))   // GB-10
         m_map->ResetView();
     m_map->Track((float)g_MenuInput.m_mouseX, (float)g_MenuInput.m_mouseY, 0);
     m_map->Action(dt);

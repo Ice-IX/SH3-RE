@@ -3,7 +3,7 @@
 // "Anim Scroll" control.  TU and class names reconstructed.
 #include "PagesE_ext.h"
 #include "../../FileManager/FileManager.h"
-
+#include "../../Stability/Stability.h"
 // The credits lines (0x5475b8, 400 lines of 0x80): the TU's whole .bss (51,200 bytes, zero in
 // the image).
 char g_CreditLines[400][0x80];
@@ -82,7 +82,7 @@ void CPageCredits::LoadCredits()
     CStdFile file;
     bool decoded = false;
     char name[MAX_PATH];
-    switch (GetLanguage(0)) {
+    STAB_DO(strcpy(name, "DATA/Menu/credits")) switch (GetLanguage(0)) {   // SH3A-26: a text language outside 0..2 left name uninitialised
     case 0:
         strcpy(name, "DATA/Menu/credits");
         break;

@@ -6,7 +6,7 @@
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
-
+#include "../Stability/Stability.h"
 inline float RandomRange(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10)) + min; }
 inline float FastSqrt(float f) { *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00; return f; }
 static float RandomBetween(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }   // == Flash.cpp's RandomRange (ICF); FITTED name
@@ -166,7 +166,7 @@ void Rain::Action(float dt)
     if (m_fIntensity <= 0)
         return;
     m_ffa9c += dt;
-    m_fHeight = m_fHalfHeight + m_fHalfHeight;
+    m_fHeight = m_fHalfHeight + m_fHalfHeight; STAB_DO(if (!(m_fHeight >= 0.001f)) m_fHeight = 0.001f)   // COL-30: HalfHeight 0 divides by zero below
     // the wind: the game's (scaled) plus a random one that changes now and then
     float wind[3];
     if (m_pRoot) {
@@ -210,7 +210,7 @@ void Rain::Action(float dt)
     m_vCamPos[0] = pos[0];
     m_vCamPos[1] = pos[1];
     m_vCamPos[2] = pos[2];
-    for (unsigned short i = 0; i < m_nDrops; i++) {
+    STAB_DO(m_nDrops = StabClamp(m_nDrops, 0, RAIN_MAXDROPS)) for (unsigned short i = 0; i < m_nDrops; i++) {   // COL-30: DropsNumber bounded by the 2000-drop array (and the unsigned short counter)
         RainDrop *drop = &m_drops[i];
         *(RainVec *)drop->vel = *(RainVec *)wind;
         drop->vel[1] -= dt * drop->speed;
@@ -230,7 +230,7 @@ void Rain::Action(float dt)
 // FUNCTION: ENVSIM 0x10005510
 bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 {
-    int count = __min(m_nDrops, (int)(m_nDrops * m_fIntensity));
+    STAB_DO(m_nDrops = StabClamp(m_nDrops, 0, RAIN_MAXDROPS)) int count = __min(m_nDrops, (int)(m_nDrops * m_fIntensity));   // COL-30
     if (!count)
         return false;
     if (m_pRoot && m_pRoot->Message(10, 0, 0))

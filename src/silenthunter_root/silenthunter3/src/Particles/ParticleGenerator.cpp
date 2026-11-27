@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ParticleGenerator.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: PARTICLES 0x10007f70
 ParticleGeneratorBase::ParticleGeneratorBase(sRuntimeInstance **list, sObject *owner) : sRenderController(list)
 {
@@ -314,10 +314,10 @@ void ParticleGenerator::CreateParticles(ParticleDesc *descs, int n, float dt, Pa
             x = d->m_Life[0] * d->m_Creation.Value * m_DensityScale * m_LifeScale * m;
             if (m_IsDensityModifierActive)
                 x *= m_fDensity;
-            count = FtoB(x + 5.0f);
+            STAB_DO(if (!(x >= 0.0f)) x = 0.0f; else if (x > 4194304.0f) x = 4194304.0f) count = FtoB(x + 5.0f);   // COL-69: FtoB is valid for 0..2^23 only
             if (d->m_MaxParticles > 0 && d->m_MaxParticles < count)
                 count = d->m_MaxParticles;
-            d->m_pParticles = EngAlloc(count * size, __FILE__, __LINE__);
+            d->m_pParticles = EngAlloc(count * size, __FILE__, __LINE__); STAB_DO(if (!d->m_pParticles) { m_bStopped = true; count = 1; d->m_pParticles = EngAlloc(size, __FILE__, __LINE__); })   // COL-69: a failed pool: one element, generator stopped
             d->m_nFree = 0; d->m_nFirst = -1;
             for (i = 0; i < count; i++)
                 *(int *)((char *)d->m_pParticles + i * size) = (i + 1) * size;
@@ -405,7 +405,7 @@ void ParticleGenerator::Action(float dt)
     sObject *obj = (sObject *)target; float v[3]; float k;
     if (!obj->visible)
         return;
-    if (!(m_bHidden = m_pOwner->Message(0xc, 0, 0) != 0) || m_bDead) {
+    if (!(m_bHidden = STAB_SEL(m_pOwner && m_pOwner->Message(0xc, 0, 0) != 0, m_pOwner->Message(0xc, 0, 0) != 0)) || m_bDead) {   // COL-68: no owner = not hidden
         if (!(obj->_unk_0xb1 & 4))
             obj->UpdateMatrix(0);
         m_bDead = false;
@@ -474,10 +474,10 @@ void ParticleGenerator::Action(float dt)
         }
     if (m_fAge > 1.0f && !m_bDead) {
         obj = (sObject *)target;
-        if (m_NoDeleteChildren)
+        if (STAB_SEL(m_NoDeleteChildren && obj->parent, m_NoDeleteChildren))   // COL-68
             for (sObject *c = obj->child; c; c = c->sibling)
                 c->ChangeParent(obj->parent, true);
-        obj->parent->RemoveChild(obj, true, true);
+        STAB_DO(if (obj->parent) obj->parent->RemoveChild(obj, true, true); else obj->_unk_0xae |= 0x18) STAB_ORIG(obj->parent->RemoveChild(obj, true, true))   // COL-68: a parentless generator: the deferred delete flags
     }
 }
 
@@ -494,14 +494,14 @@ ParticleGenerator::~ParticleGenerator()
     DeleteBindings();
     for (i = 0; i < m_nBitmapParticles; i++) {
         if (m_bInit && m_pBitmapParticles[i].m_Report)
-            sprintf(report, "Generator:%s, Particle:%s, MaxParticles:%d", obj->name ? obj->name : "?",
-                    m_pBitmapParticles[i].m_Name, m_pBitmapParticles[i].m_nMaxUsed);
+            { STAB_DO(sprintf(report, "Generator:%.150s, Particle:%.16s, MaxParticles:%d", obj->name ? obj->name : "?", m_pBitmapParticles[i].m_Name, m_pBitmapParticles[i].m_nMaxUsed)) STAB_ORIG(sprintf(report, "Generator:%s, Particle:%s, MaxParticles:%d", obj->name ? obj->name : "?", m_pBitmapParticles[i].m_Name, m_pBitmapParticles[i].m_nMaxUsed)) }   // COL-66: bounded names
+            // (COL-66: the statement is on the line above)
         EngFree(m_pBitmapParticles[i].m_pParticles);
     }
     for (i = 0; i < m_nObjectParticles; i++) {
         if (m_bInit && m_pObjectParticles[i].m_Report)
-            sprintf(report, "Generator:%s, Particle:%s, MaxParticles:%d", obj->name ? obj->name : "?",
-                    m_pBitmapParticles[i].m_Name, m_pBitmapParticles[i].m_nMaxUsed);
+            { STAB_DO(sprintf(report, "Generator:%.150s, Particle:%.16s, MaxParticles:%d", obj->name ? obj->name : "?", m_pObjectParticles[i].m_Name, m_pObjectParticles[i].m_nMaxUsed)) STAB_ORIG(sprintf(report, "Generator:%s, Particle:%s, MaxParticles:%d", obj->name ? obj->name : "?", m_pBitmapParticles[i].m_Name, m_pBitmapParticles[i].m_nMaxUsed)) }   // COL-66: bounded names; the object description, not bitmap [i]
+            // (COL-66: the statement is on the line above)
         if (m_pObjectParticles[i].m_pParticles)
             for (j = m_pObjectParticles[i].m_nFirst; j >= 0; j = next) {
                 ObjectParticleData *p = (ObjectParticleData *)((char *)m_pObjectParticles[i].m_pParticles + j);

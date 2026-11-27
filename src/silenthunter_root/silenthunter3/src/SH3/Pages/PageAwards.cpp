@@ -6,7 +6,7 @@
 // set another target (the load page does).
 #include "PagesE_ext.h"   // not PagesD_ext.h: its <math.h> after the PCH compiles the PCH operators first (TU_MAP "PCH users, 2026-11-10")
 #include "PageAwards.h"
-
+#include "../../Stability/Stability.h"
 
 // FUNCTION: SH3 0x00464800
 CPageAwards::CPageAwards(MenuItem* parent, const char* name)
@@ -93,7 +93,7 @@ void CPageAwards::ShowAwards()
                 ((MenuStatBmpArray*)m_medals[5])->m_current = g_PlayerMedals[k] - 6;
                 ((MenuControl*)m_medals[5])->SetLabelString(g_PlayerMedals[k] + 0x6c6);
             } else {
-                m_medals[g_PlayerMedals[k] - 1]->m_state = 1;
+                STAB_DO(if (g_PlayerMedals[k] >= 1 && m_medals[g_PlayerMedals[k] - 1]) m_medals[g_PlayerMedals[k] - 1]->m_state = 1) STAB_ORIG(m_medals[g_PlayerMedals[k] - 1]->m_state = 1)   // SH3A-28: a medal value <= 0 from Careers.cfg indexed in front of m_medals
             }
         }
     }

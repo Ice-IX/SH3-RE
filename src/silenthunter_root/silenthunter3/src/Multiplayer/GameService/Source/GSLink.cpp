@@ -9,7 +9,7 @@
 // the deleting destructor is ICF-folded with 0x10038600).  Declarations: GSLink.h.  No /GS (docs/multiplayer.md).
 #include "../../../Kernel/Kernel.h"
 #include "GSLink.h"
-
+#include "../../../Stability/Stability.h"
 
 // FUNCTION: MULTIPLAYER 0x100443a0
 int CGSLinkSettings::GetType()
@@ -276,7 +276,7 @@ short CGSLinkService::KeepAlive()
         m_Msg.Clear();
         m_Msg.Make(0, 1, 0);
         if (Send(&m_Msg) < 0) {
-            if (m_pCallback)
+            if (STAB_SEL(m_bConnected ? m_pCallback : 0, m_pCallback))    // MP-208: Send has already reported and dropped the link
                 m_pCallback->OnDisconnect(this);
             Disconnect();
             return 0;

@@ -2,7 +2,7 @@
 // EngAlloc line 28 must stay).
 #include "CommandForward.h"
 #include "../../Utils/utlObject.h"
-
+#include "../../Stability/Stability.h"
 #define DIK_SCROLL_KEY 0x46     // sInput::keys index of Scroll Lock
 
 // CommandForward relays camera control to another camera type: every message it receives
@@ -71,7 +71,7 @@ int CCommandForward::Message(int msg, unsigned int p1, unsigned int p2)
     if (!cam)
         return 0;
     sMessageSweep sweep(msg, p1, p2, true);
-    utl::FullHSweep::Sweep((sObject *)cam, &sweep, 0, 0x19);
+    STAB_DO(static int s_nDepth = 0; if (s_nDepth >= 8) return msg == 0xCE48E01E ? 0 : 1; s_nDepth++; utl::FullHSweep::Sweep((sObject *)cam, &sweep, 0, 0x19); s_nDepth--) STAB_ORIG(utl::FullHSweep::Sweep((sObject *)cam, &sweep, 0, 0x19))     // GD-15: forwarding loops recursed until the stack overflowed
     if (msg == 0xCE48E01E)
         return 0;
     return 1;

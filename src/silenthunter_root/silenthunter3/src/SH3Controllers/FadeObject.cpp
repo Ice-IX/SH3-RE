@@ -1,7 +1,7 @@
 // FadeObject.cpp - "FadeObject" (SH3Controllers.act, __FILE__ .\FadeObject.cpp; EngAlloc lines
 // 21-22 must stay).  The scalar deleting destructor is ICF-folded (0x10011f60).
 #include "FadeObject.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10007370
 FadeObjectClass::FadeObjectClass()
 {
@@ -37,13 +37,13 @@ void FadeObject::Action(float dt)
         }
         if (m_fLeft > 0)
             m_fLeft -= dt;
-        if (m_fLeft < 0) {
+        if (STAB_SEL(!(m_fLeft > 0), m_fLeft < 0)) {   // COL-90: Time <= 0 (or a left time of exactly 0) ends the fade at once
             if (m_bDeleteMe) {
                 if (obj->parent) {
                     obj->parent->RemoveChild(obj, true, true);
                     return;
                 }
-                obj->DeleteMe();
+                STAB_DO(obj->_unk_0xae |= 0x18) STAB_ORIG(obj->DeleteMe())   // COL-76: parentless: the deferred delete flags (sObject::Action applies them after its loops)
                 return;
             }
             Remove();
@@ -57,7 +57,7 @@ bool FadeObject::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     sObject *obj = (sObject *)target;
     obj->_unk_0xb1 &= ~1;
-    sCamera::SetGlobalTransparencyFactor(m_fLeft / m_fTime);
+    STAB_DO(sCamera::SetGlobalTransparencyFactor(m_fTime > 0 ? m_fLeft / m_fTime : 0.0f)) STAB_ORIG(sCamera::SetGlobalTransparencyFactor(m_fLeft / m_fTime))   // COL-90: no 0/0
     sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
     Stop();
     cam->LowRender(obj, 1);

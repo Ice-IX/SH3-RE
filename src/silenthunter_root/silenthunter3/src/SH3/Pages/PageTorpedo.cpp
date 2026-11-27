@@ -14,7 +14,7 @@
 #include "../Game.h"
 #include "PageTorpedo_ext.h"
 #include <stdio.h>
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x0040a640 CTorpedoNet::GetObjectType
 // FUNCTION: SH3 0x0040a650 CTorpedoNet::GetID
 // FUNCTION: SH3 0x0040a660 CTorpedoNet::InstantSave
@@ -497,7 +497,7 @@ void CPageTorpedo::InitRoom()
         if (m_28[12 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration fore room: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
-            exit(0);
+            STAB_DO(m_28[12 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21: the slot left empty instead of quitting the game (the message stays)
         }
         ((int*)m_848->m_groups[0].m_torps)[i] = m_28[12 + i];
         if (i < g_pGame->m_sim->m_career->m_tubeCounts[2])
@@ -512,7 +512,7 @@ void CPageTorpedo::InitRoom()
         if (m_28[37 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration aft room: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
-            exit(0);
+            STAB_DO(m_28[37 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
         ((int*)m_848->m_groups[1].m_torps)[i] = m_28[37 + i];
         g_pGame->m_sim->m_career->m_aftResIntern[i] = m_28[37 + i];
@@ -524,7 +524,7 @@ void CPageTorpedo::InitRoom()
         if (m_28[4 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration external 0: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
-            exit(0);
+            STAB_DO(m_28[4 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
         ((int*)m_848->m_racks[0].m_torps)[i] = m_28[4 + i];
         g_pGame->m_sim->m_career->m_foreResExtern[i] = m_28[4 + i];
@@ -536,7 +536,7 @@ void CPageTorpedo::InitRoom()
         if (m_28[i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration external 1: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
             MessageBoxA(0, buf, "Engine Message", 0);
-            exit(0);
+            STAB_DO(m_28[i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
         ((int*)m_848->m_racks[1].m_torps)[i] = m_28[i];
         g_pGame->m_sim->m_career->m_aftResExtern[i] = m_28[i];
@@ -551,7 +551,7 @@ void CPageTorpedo::InitRoom()
             if (m_28[29 + fore] >= 11) {
                 sprintf(buf, "Wrong torpedo configuration tube fore: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
                 MessageBoxA(0, buf, "Engine Message", 0);
-                exit(0);
+                STAB_DO(m_28[29 + fore] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
             *(int*)&m_848->m_tubes[i].m_torp = m_28[29 + fore];
             g_pGame->m_sim->m_career->m_foreTube[i] = m_28[29 + fore];
@@ -560,7 +560,7 @@ void CPageTorpedo::InitRoom()
             if (m_28[35 + aft] >= 11) {
                 sprintf(buf, "Wrong torpedo configuration tube aft: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
                 MessageBoxA(0, buf, "Engine Message", 0);
-                exit(0);
+                STAB_DO(m_28[35 + aft] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
             *(int*)&m_848->m_tubes[i].m_torp = m_28[35 + aft];
             g_pGame->m_sim->m_career->m_aftTubes[i] = m_28[35 + aft];
@@ -792,22 +792,22 @@ void CPageTorpedo::ResetAlpha()
             page->m_174 = this;
     }
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
-        m_8c0->m_checked = m_e8;
+        STAB_DO(if (m_8c0) m_8c0->m_checked = m_e8) STAB_ORIG(m_8c0->m_checked = m_e8)   // GA-15
         return;
     }
-    m_8c0->m_state = 0;
-    m_1f8->m_state = 0;
-    m_200->m_state = 0;
-    m_36c->m_state = 0;
+    STAB_DO(if (m_8c0) m_8c0->m_state = 0) STAB_ORIG(m_8c0->m_state = 0)   // GA-15
+    STAB_DO(if (m_1f8) m_1f8->m_state = 0) STAB_ORIG(m_1f8->m_state = 0)   // GA-15
+    STAB_DO(if (m_200) m_200->m_state = 0) STAB_ORIG(m_200->m_state = 0)   // GA-15
+    STAB_DO(if (m_36c) m_36c->m_state = 0) STAB_ORIG(m_36c->m_state = 0)   // GA-15
     UpdateRoom();
     UpdateUpgrades();
-    m_8f4[0]->m_state = 0;
-    m_8f4[1]->m_state = 0;
-    m_8f4[2]->m_state = 0;
-    m_8f4[3]->m_state = 0;
-    m_8f4[4]->m_state = 0;
-    m_8f4[5]->m_state = 0;
-    m_8f4[6]->m_state = 0;
+    STAB_DO(if (m_8f4[0]) m_8f4[0]->m_state = 0) STAB_ORIG(m_8f4[0]->m_state = 0)   // GA-15
+    STAB_DO(if (m_8f4[1]) m_8f4[1]->m_state = 0) STAB_ORIG(m_8f4[1]->m_state = 0)
+    STAB_DO(if (m_8f4[2]) m_8f4[2]->m_state = 0) STAB_ORIG(m_8f4[2]->m_state = 0)
+    STAB_DO(if (m_8f4[3]) m_8f4[3]->m_state = 0) STAB_ORIG(m_8f4[3]->m_state = 0)
+    STAB_DO(if (m_8f4[4]) m_8f4[4]->m_state = 0) STAB_ORIG(m_8f4[4]->m_state = 0)
+    STAB_DO(if (m_8f4[5]) m_8f4[5]->m_state = 0) STAB_ORIG(m_8f4[5]->m_state = 0)
+    STAB_DO(if (m_8f4[6]) m_8f4[6]->m_state = 0) STAB_ORIG(m_8f4[6]->m_state = 0)
     for (i = 0; i < g_subAmmoCfg[m_8c4].m_aftResExtern; i++)
         if (m_2c4[i]->m_current != 13)
             m_2c4[i]->m_current = m_28[i];
@@ -822,13 +822,13 @@ void CPageTorpedo::ResetAlpha()
 void CPageTorpedo::OnOpen()
 {
     Register();
-    m_8c0->m_checked = true;
+    STAB_DO(if (m_8c0) m_8c0->m_checked = true) STAB_ORIG(m_8c0->m_checked = true)   // GA-15
     m_e8 = true;
-    m_8c0->m_state = 1;
-    m_1f8->m_state = 1;
-    m_200->m_state = 1;
-    m_36c->m_state = 1;
-    m_200->m_current = g_CampaignMode;
+    STAB_DO(if (m_8c0) m_8c0->m_state = 1) STAB_ORIG(m_8c0->m_state = 1)   // GA-15
+    STAB_DO(if (m_1f8) m_1f8->m_state = 1) STAB_ORIG(m_1f8->m_state = 1)   // GA-15
+    STAB_DO(if (m_200) m_200->m_state = 1) STAB_ORIG(m_200->m_state = 1)   // GA-15
+    STAB_DO(if (m_36c) m_36c->m_state = 1) STAB_ORIG(m_36c->m_state = 1)   // GA-15
+    STAB_DO(if (m_200) m_200->m_current = g_CampaignMode) STAB_ORIG(m_200->m_current = g_CampaignMode)   // GA-15
     LoadLayout();
     m_368->m_state = 0;
     if (m_8d0[0])
@@ -867,7 +867,7 @@ void CPageTorpedo::FormatReloadTime(float t, float scale, int type, int slot)
     char buf[256];
     char* fmt = g_MenuStrings.GetString(0x94);
     sprintf(buf, fmt, g_MenuStrings.GetString(type + 0x27c));
-    sprintf(m_370[slot], "%s %s", g_MenuStrings.GetString(0x224), buf);
+    STAB_DO(char t[0x200]; sprintf(t, "%s %s", g_MenuStrings.GetString(0x224), buf); StabCopy(m_370[slot], t, sizeof(m_370[0]))) STAB_ORIG(sprintf(m_370[slot], "%s %s", g_MenuStrings.GetString(0x224), buf))   // GA-05: the "no crew" text cut to its 50-byte row
 }
 
 // Slot frames: 0..10 a torpedo of that type, 11 / 12 two placeholder pictures (12 for types
@@ -879,7 +879,7 @@ void CPageTorpedo::SetSlotText(MenuStatBmpArray* item, int slot, int textId, int
 {
     char buf[256];
     sprintf(buf, g_MenuStrings.GetString(textId), m_370[slot]);
-    strcpy(m_370[slot], buf);
+    STAB_DO(StabCopy(m_370[slot], buf, sizeof(m_370[0]))) STAB_ORIG(strcpy(m_370[slot], buf))   // GA-05
     if (item->m_barFill == 0.0f)
         strcpy(m_370[slot], g_MenuStrings.GetString(9));
     if (g_MenuFocus_p3 == item)
@@ -967,7 +967,7 @@ void CPageTorpedo::Action(float dt)
             UpdateRoom();
             UpdateUpgrades();
         }
-        if (m_state == 1) {
+        if (STAB_SEL(m_state == 1 && m_848, m_state == 1)) {   // GA-06: no torpedo room yet in a network game (InitRoom exits instead)
             UpdateTubes(dt);
             for (i = 0; i < 2; i++) {
                 for (j = 0; j < m_848->m_groups[i].m_count; j++) {
@@ -1769,7 +1769,7 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
 void CPageTorpedo::Refresh()
 {
     if (m_6f4)
-        Message(0xaaaa001d, 0, 0);
+        { Message(0xaaaa001d, 0, 0); STAB_DO(m_6f4 = false) }   // GA-16: the drop handler can leave the drag flag set
     MenuPage::Refresh();
     m_204->m_state = 0;
     m_208->m_state = 0;
@@ -1810,5 +1810,5 @@ void CTorpedoNet::Serialize(MsgNet::CMsgStream* stream)
     s->SerializeIntInl(&m_dc);
     s->SerializeIntInl(&m_e0);
     s->SerializeIntInl(&m_e4);
-    s->SerializeUChar((unsigned char*)&m_e8);
+    s->SerializeUChar((unsigned char*)&m_e8); STAB_DO(for (int k = 0; k < 39; k++) if (m_28[k] < -1 || m_28[k] > 13) m_28[k] = -1; m_c4[0] = StabClamp(m_c4[0], 0, 12); m_c4[1] = StabClamp(m_c4[1], 0, 23); m_c4[2] = StabClamp(m_c4[2], 0, 4); m_d0 = StabClamp(m_d0, 0, 17); m_d4 = StabClamp(m_d4, 0, 2); m_dc = StabClamp(m_dc, 0, 4); m_e0 = StabClamp(m_e0, 0, 2); m_e4 = StabClamp(m_e4, 0, 6))   // GA-07: counts and types from the stream bounded by the page's tables
 }

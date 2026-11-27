@@ -8,12 +8,12 @@
 #include <math.h>
 #include "SH3ColMessages.h"
 #include "ColisionableObject.h"
-
+#include "../Stability/Stability.h"
 // A controller with a play method in slot 14 (class 0x36BAFC7F, another DLL's).   // FITTED view
 struct CPlayCtl : public sController
 {
     virtual void Play(int a, int b, int c, int d, float speed, int e) = 0;     // 14
-};
+}; class CZonesProps; extern CZonesProps *g_pZonesProps;   // (SH3ZonesProps.cpp; COL-07 below)
 
 // FUNCTION: SH3COLLISIONS 0x100156e0
 // Releases the debris parts of a hierarchy: resets the 0xB056FA34 instances, restarts the 0x36BAFC7F
@@ -139,7 +139,7 @@ struct SDamageEffectsV : public sController
 void CDamageMessage::Serialize(CMsgStream *s_)
 {
     CColMsgStream *s = (CColMsgStream *)s_;
-    s->SerializeByte(&m_nStates);
+    STAB_DO(unsigned char n0 = m_nStates; s->SerializeByte(&m_nStates); if (m_pStates && !s->writing && m_nStates > n0) { unsigned char nr = m_nStates; unsigned char junk; m_nStates = n0; for (unsigned char k = 0; k < nr; k++) { if (k < n0) { s->SerializeByteInline(&m_pStates[k * 3]); s->SerializeByteInline(&m_pStates[k * 3 + 2]); } else { s->SerializeByteInline(&junk); s->SerializeByteInline(&junk); } } return; }) STAB_ORIG(s->SerializeByte(&m_nStates))   // COL-06: a larger remote count is read past the local buffer: the surplus goes to a scratch byte
     if (!m_pStates)
         SetStates(m_nStates);
     unsigned char i = 0;
@@ -194,7 +194,7 @@ void CSaveDamageMessage::Serialize(CMsgStream *s_)
     SDamageEffectsV *de = (SDamageEffectsV *)((char *)o - 0x40);
     if (!de)
         return;
-    if (!de->m_bStarted) {
+    STAB_RET(!de->m_bStarted && (!de->target || !((sObject *)de->target)->subObjects || !((sObject *)de->target)->subObjects->FindByID(0, 0x1D477B17, 0) || !g_pZonesProps)) if (!de->m_bStarted) {   // COL-07: Action(0) would delete de (then m_bStarted is read from the freed block)
         de->Action(0);
         if (!de->m_bStarted)
             return;
@@ -213,7 +213,7 @@ void CSaveDamageMessage::Serialize(CMsgStream *s_)
     int i = 0;
     if (count > 0) {
         do {
-            SZoneStateV *z = &de->m_pZones->m_pStates[*cur];
+            STAB_DO(if (start < 0 || *cur >= de->m_pZones->GetZoneCount()) { int junk = 0; for (int j = 0; j < 9; j++) s->SerializeIntInline(junk); i++; (*cur)++; if (s->error) break; continue; }) SZoneStateV *z = &de->m_pZones->m_pStates[*cur];
             s->SerializeIntInline(*(int *)&z->m_fLevel);
             s->SerializeIntInline(*(int *)&z->m_fWater);
             s->SerializeIntInline(*(int *)&z->m_fDelta);

@@ -57,7 +57,7 @@ public:
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool b);
     virtual void NextRange(bool up)                                         // 16
-    {
+    { STAB_RET(m_nRanges <= 0)   // COL-64: no ranges (m_nRange would become -1); STAB macros: RadarView.cpp includes Stability.h first
         if (up) {
             if (++m_nRange == m_nRanges)
                 m_nRange = 0;
@@ -71,7 +71,7 @@ public:
     virtual void SetMode(bool on) { m_nMode = on ? 1 : 0; }                 // 20
     virtual void SetFont(IRadarFont *f) { m_pFont = f; }                    // 21
     virtual int  InRange(float dist)                                        // 22
-    {
+    { STAB_RETV(!m_pRanges || m_nRange < 0 || m_nRange >= m_nRanges, 0)   // COL-64
         // nested positive form, the success return first (codegen-recipes item 37)
         if (m_pRanges[m_nRange].Min <= dist
             && (float)(m_pRanges[m_nRange].Min + m_pRanges[m_nRange].Step * m_nRangeSteps) >= dist)

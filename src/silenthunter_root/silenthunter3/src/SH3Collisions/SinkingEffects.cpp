@@ -7,7 +7,7 @@
 #include "../property/property.h"
 #include "../Utils/Utils.h"
 #include <math.h>
-
+#include "../Stability/Stability.h"
 struct TListNodeV : public sAutoList { void *owner; };      // FITTED view (Debris.cpp's list node)
 extern sAutoList *g_DebrisList;                             // Debris.cpp (0x1002047c)
 float RandomRange(float min, float max);                    // AmmoDamageInfo.cpp
@@ -157,7 +157,7 @@ void CSinkingEffects::Action(float dt)
                     sAutoList *d;
                     for (d = g_DebrisList; k > 0 && d; d = d->next)
                         k--;
-                    sObject *o = obj;
+                    STAB_DO(if (!d) continue) sObject *o = obj;   // COL-21: the debris list is shorter than the cached count
                     do {
                         if (o->IsKindOf(9)) {
                             VectorInverseTransform(p, o->world, p);

@@ -188,7 +188,7 @@ wpn_SubTorpedoSysClass::wpn_SubTorpedoSysClass()
                     new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, 4,0),
                 new CCopyProp("xfer_time", "float", "Internal transfer time [min].", (void *)0xE0, 4,0)),0)),0)))))));
 }
-
+#include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // A copy of a block (0 for none or an empty one; as KGun.cpp's).   // FITTED
 inline void *SimDupBlock(const void *src, unsigned int size)
 {
@@ -530,11 +530,11 @@ void wpn_SubTorpedoSys::LoadTube(STorpTube *t, amun_Torpedo *type)
         o->local.m[2][2] = s;
         o->local.m[0][0] = s;
         SimSet3(o->local.t, TUBE_F(t, 0x0C), TUBE_F(t, 0x10),
-            TUBE_F(t, 0x14) - (*(float *)((char *)o->geometry + 0x84) + 0.1f) * s);
+            TUBE_F(t, 0x14) - (STAB_SEL(o->geometry ? *(float *)((char *)o->geometry + 0x84) : (o->child && o->child->geometry ? *(float *)((char *)o->child->geometry + 0x84) : 0.0f), *(float *)((char *)o->geometry + 0x84)) + 0.1f) * s);   // SIM-115: root without geometry
         o->local.flag = true;
         t->m_n20[1] = (int)type;
         t->m_pTorpedo = (CSimController *)SimFindCtl(o, 0x2F39AE75, 0);
-        t->m_pTorpedo->Stop();
+        STAB_DO(if (t->m_pTorpedo) t->m_pTorpedo->Stop()) STAB_ORIG(t->m_pTorpedo->Stop())   // SIM-115: no torpedo controller (empty tube)
     }
 }
 
@@ -709,7 +709,7 @@ int wpn_SubTorpedoSys::vf32(int i, bool aim)
                 ((amun_Torpedo *)t->m_pTorpedo)->m_Link.Set(m_Link.m_pTarget);
                 sVirtual *snd = *(sVirtual **)((char *)m_Link.m_pTarget + 0x344);
                 char *at;
-                if (snd && (at = (char *)((sController *)t->m_p1C)->target) != 0)
+                if (snd && STAB_SEL(t->m_p1C && (at = (char *)((sController *)t->m_p1C)->target) != 0, (at = (char *)((sController *)t->m_p1C)->target) != 0))   // SIM-102: no external door
                     snd->Message(1, (unsigned int)(at - 0x38), (unsigned int)(at - 0x38));
                 TUBE_F(t, 0x30) = 1.0f;
                 m_n148 |= 2;
@@ -921,7 +921,7 @@ void wpn_SubTorpedoSys::Launch(float dt)
             o->refcount++;
             float s = TUBE_F(t, 0x14) < 0 ? -1.0f : 1.0f;
             ((amun_Torpedo *)t->m_pTorpedo)->m_v114[2] =
-                (float)fabs((o->local.t[2] - TUBE_F(t, 0x14)) * s + *(float *)((char *)o->geometry + 0x78)) / m_f144 * 2;
+                (float)fabs((o->local.t[2] - TUBE_F(t, 0x14)) * s + STAB_SEL(o->geometry ? *(float *)((char *)o->geometry + 0x78) : (o->child && o->child->geometry ? *(float *)((char *)o->child->geometry + 0x78) : 0.0f), *(float *)((char *)o->geometry + 0x78))) / m_f144 * 2;   // SIM-115
             sObject *fx = (sObject *)m_n13C;
             if (fx) {
                 float p[3] = { TUBE_F(t, 0x0C), TUBE_F(t, 0x10), TUBE_F(t, 0x14) + 0.04f };
@@ -1072,7 +1072,7 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
     unsigned short type = msg->GetObjectType();
     if (type == 0x978) {
         sOpenTubeMsg *o = (sOpenTubeMsg *)msg;
-        *(bool *)&w->m_pTubes[(signed char)o->m_b38].m_n04[0] = o->m_b39;
+        STAB_RETV((signed char)o->m_b38 < 0 || (signed char)o->m_b38 >= w->m_nTubes, 1) *(bool *)&w->m_pTubes[(signed char)o->m_b38].m_n04[0] = o->m_b39;   // SIM-106: tube index from the peer
         STorpTube *t = &w->m_pTubes[(signed char)o->m_b38];
         if (t->m_p18)
             SimRunDoor(t->m_p18, o->m_b39);
@@ -1082,9 +1082,9 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
     }
     if (type == 0x979) {
         sFireTubeMsg *f = (sFireTubeMsg *)msg;
-        STorpTube *t = &w->m_pTubes[(signed char)f->m_b38];
+        STAB_RETV((signed char)f->m_b38 < 0 || (signed char)f->m_b38 >= w->m_nTubes, 1) STorpTube *t = &w->m_pTubes[(signed char)f->m_b38];   // SIM-106
         w->vf34(t, *(signed char *)&f->m_b39);
-        Send((sRefTarget *)t->m_pTorpedo, 1, 0);
+        STAB_RETV(!t->m_pTorpedo, 1) Send((sRefTarget *)t->m_pTorpedo, 1, 0);   // SIM-106: no torpedo of that type
         amun_Torpedo *tp = (amun_Torpedo *)t->m_pTorpedo;
         *(int *)&tp->m_vFC[0] = f->m_n3C;
         *(int *)&((amun_Torpedo *)t->m_pTorpedo)->m_fBC = f->m_n40;
@@ -1181,8 +1181,8 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     }
     for (int b = 0; b < 2; b++) {
         STorpBank *k = &w->m_Banks[b];
-        SimSerIntI(s, &k->m_n0);
-        for (u = 0; u < k->m_n0; u++) {
+        STAB_DO(if (!s->writing) { int n = 0; SimSerIntI(s, &n); for (int x = 0; x < n; x++) { SimSerIntI(s, &i); if (x < k->m_n0) ((amun_Torpedo **)k->m_p4)[x] = SimTorpedoOf(i); } if (n < k->m_n0) k->m_n0 = n; } else SimSerIntI(s, &k->m_n0)) STAB_ORIG(SimSerIntI(s, &k->m_n0))   // SIM-106: no more places than allocated
+        for (u = STAB_SEL(s->writing ? 0 : k->m_n0, 0); u < k->m_n0; u++) {   // SIM-106: the fixed reader above
             if (!s->writing) {
                 SimSerIntI(s, &i);
                 ((amun_Torpedo **)k->m_p4)[u] = SimTorpedoOf(i);
@@ -1194,7 +1194,7 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
         }
         if (!s->writing) {
             SimSerIntI(s, &u);                      // the tube being loaded
-            k->m_n18 = u < 0 ? 0 : (int)&w->m_pTubes[u];
+            k->m_n18 = STAB_SEL(u < 0 || u >= w->m_nTubes ? 0 : (int)&w->m_pTubes[u], u < 0 ? 0 : (int)&w->m_pTubes[u]);   // SIM-106
         } else {
             int idx;
             for (idx = w->m_nTubes - 1; idx >= 0; idx--)
@@ -1206,8 +1206,8 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     }
     for (int p = 0; p < 2; p++) {
         STorpPair *r = &w->m_Pairs[p];
-        SimSerIntI(s, &r->m_n0);
-        for (u = 0; u < r->m_n0; u++) {
+        STAB_DO(if (!s->writing) { int n = 0; SimSerIntI(s, &n); for (int x = 0; x < n; x++) { int y = 0; SimSerIntI(s, &i); SimSerIntI(s, &y); if (x < r->m_n0) { ((amun_Torpedo **)r->m_p4)[x] = SimTorpedoOf(i); ((int *)r->m_p8)[x] = y; } } if (n < r->m_n0) r->m_n0 = n; } else SimSerIntI(s, &r->m_n0)) STAB_ORIG(SimSerIntI(s, &r->m_n0))   // SIM-106
+        for (u = STAB_SEL(s->writing ? 0 : r->m_n0, 0); u < r->m_n0; u++) {   // SIM-106: the fixed reader above
             if (!s->writing) {
                 SimSerIntI(s, &i);
                 ((amun_Torpedo **)r->m_p4)[u] = SimTorpedoOf(i);

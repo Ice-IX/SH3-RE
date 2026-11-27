@@ -10,7 +10,7 @@
 // from then on falls and explodes exactly like a depth charge (amun_DepthCharge::Update).
 #include "Amun.h"
 #include "SimUnit.h"
-
+#include "../Stability/Stability.h"
 class amun_BombClass : public amun_DepthChargeClass
 {
 public:
@@ -78,7 +78,7 @@ void amun_Bomb::Release(float delay)
     running = true;
     m_fDelay = delay;
     m_List.Remove();
-    ((SSimBombBay *)m_Link.m_pTarget)->m_nBombs--;
+    STAB_DO(if (m_Link.m_pTarget) ((SSimBombBay *)m_Link.m_pTarget)->m_nBombs--) STAB_ORIG(((SSimBombBay *)m_Link.m_pTarget)->m_nBombs--)   // SIM-109
 }
 
 // Counts the release delay down; at 0 the bomb leaves the airplane (re-parented to the airplane's
@@ -91,7 +91,7 @@ void amun_Bomb::Update(float dt)
         m_fDelay -= dt;
         if (m_fDelay >= 0)
             return;
-        CSimUnitBase *plane = (CSimUnitBase *)m_Link.m_pTarget;
+        CSimUnitBase *plane = (CSimUnitBase *)m_Link.m_pTarget; STAB_DO(if (!plane) { amun_DepthCharge::Update(dt); return; })   // SIM-109: the carrier is gone
         ((sObject *)target)->ChangeParent(((sObject *)plane->target)->parent, true);
         SimScale(m_vVel, plane->m_vV, 0.1f);
         if (m_bMaster && m_pNet)

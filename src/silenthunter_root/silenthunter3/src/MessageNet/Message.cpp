@@ -6,8 +6,8 @@
 // describes the flag bits and the wire format), and the IObjectCreator registry.  Image:
 // MessageNet.dll.  Function order in this file follows the original object, not topic.
 #include "StdAfx.h"
+#include "../Stability/Stability.h"
 #include "MessageNetImpl.h"
-
 namespace MsgNet {
 
 // FUNCTION: MESSAGENET 0x10002cc0
@@ -514,7 +514,7 @@ void CMessenger::Send(IMessage *msg)
         if (dest >= m_numMachines)
             dest = 0;
     }
-    bool reliable = msg->CheckFlags(0x100) != 0;
+    STAB_RET(dest >= m_numMachines) bool reliable = msg->CheckFlags(0x100) != 0;     // MP-17: no stream for that machine, drop the message
     CNetStream *s = m_streams[dest + (!reliable ? m_numMachines : 0)];
     for (bool first = true; ; first = false) {
         bool sent = false;
@@ -701,7 +701,7 @@ int CMessenger::Update()
 {
     if (!m_transport || !m_idManager)
         return -1;
-    m_idManager->GetCrtWorld();
+    STAB_RETV((*(unsigned char *)&m_enabled & 0x80) != 0, (int)m_queue.size()) STAB_DO(*(unsigned char *)&m_enabled |= 0x80) m_idManager->GetCrtWorld();    // MP-19: no nested Update (bit 7 of the unread m_enabled = inside Update)
     float now = m_transport->GetTime();
     void *buf = 0;
     unsigned int size = 0;
@@ -709,7 +709,7 @@ int CMessenger::Update()
     bool reliable;
     m_transport->Receive(&buf, &size, &reliable);
     while (buf && size > 0) {
-        if (m_queue.size() < m_maxQueue) {
+        if (STAB_SEL(true, m_queue.size() < m_maxQueue)) {    // MP-18: a received packet is always parsed (the limit stays on Post); not receiving would stall the load fast-forward (Sync) instead
             SIDNet id(0xFFFF, 0xFF);
             unsigned short header = 0;
             in.Init(buf, size, false);
@@ -810,7 +810,7 @@ int CMessenger::Update()
         it = Dequeue(it);
     }
     m_queuedAfter = m_queue.size();
-    Flush();
+    Flush(); STAB_DO(*(unsigned char *)&m_enabled &= 0x7F)    // MP-19
     return m_queuedAfter;
 }
 

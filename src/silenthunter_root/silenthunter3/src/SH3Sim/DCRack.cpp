@@ -138,7 +138,7 @@ wpn_DCRackClass::wpn_DCRackClass()
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
                 new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0),0)));
 }
-
+#include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x1000edc0
 sRuntimeClass *wpn_DCRack::GetRuntimeClass()
 {
@@ -193,7 +193,7 @@ int wpn_DCRack::Init()
         if (k) {
 #define KN (*(int *)(k + 0x4C))         // FITTED view: the track's key count, re-read at each use
 #define KT (*(float **)(k + 0x50))      // FITTED view: its key times
-            float d = KT[KN - 1] - KT[KN - 2];
+            float d = STAB_SEL(KN >= 2 ? KT[KN - 1] - KT[KN - 2] : 0.0f, KT[KN - 1] - KT[KN - 2]);   // SIM-115: a track with fewer than 2 keys
             m_fD8 = d;
             if (d != 0) {
                 float *p = *(float **)(k + 0x54) + 3 * (KN - 1);
@@ -211,7 +211,7 @@ int wpn_DCRack::Init()
         }
         k = (char *)((sRuntimeInstance *)a->controllers)->FindByID(0, 0x16, 0);
         if (k) {
-            float dt = KT[KN - 1] - KT[KN - 2];
+            float dt = STAB_SEL(KN >= 2 ? KT[KN - 1] - KT[KN - 2] : 0.0f, KT[KN - 1] - KT[KN - 2]);   // SIM-115
             if (dt != 0) {
                 Quat *r = *(Quat **)(k + 0x54);
                 Quat c = r[KN - 2];
@@ -304,7 +304,7 @@ void wpn_DCRack::Update(float dt)
         sRefTarget::DeleteList((sRefTarget **)&c->controllers);
         c->local.Init(true, true);
         o->UpdateMatrix(1);
-        amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(o, 0x30022BA9, 0);
+        amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(o, 0x30022BA9, 0); STAB_DO(if (!dc) goto stab_nodc)   // SIM-115: a charge object without its controller
         SimMulM3(dc->m_vE0, *(SSimMat3 *)&((sObject *)m_pB0)->parent->world, m_vCC);
         float *vel = dc->m_vVel;   // FITTED
         SimMulM3(vel, *(SSimMat3 *)&((sObject *)m_pB0)->parent->world, m_vC0);
@@ -321,7 +321,7 @@ void wpn_DCRack::Update(float dt)
         dc->m_Link.Set(m_Link.m_pTarget);
         dc->m_bMaster = m_bMaster;
     }
-    if (*m_pA4 > 0.5f)
+    STAB_DO(stab_nodc:) if (*m_pA4 > 0.5f)   // SIM-115
         *(int *)&m_fDC = 1;
     running = --*(int *)&m_fDC == 0;
     if (!running && m_bMaster && m_pNet)
@@ -431,5 +431,5 @@ void CSimDCRackNet::SerializeState(CMsgStream *s)
         SimSerIntI(s, &r->m_pRecs[i].m_n4);
     SimSerIntI(s, &r->m_fBC);
     SimSerIntI(s, &r->m_fDC);
-    SimSerIntI(s, &r->m_fE0);
+    SimSerIntI(s, &r->m_fE0); STAB_DO(if (!s->writing && (*(int *)&r->m_fE0 < 0 || *(int *)&r->m_fE0 >= r->m_nRecs)) { *(int *)&r->m_fE0 = 0; if (!r->m_nRecs) *(int *)&r->m_fDC = 0; })   // SIM-107: record index from the stream
 }

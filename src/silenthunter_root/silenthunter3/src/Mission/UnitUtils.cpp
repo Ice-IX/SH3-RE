@@ -3,8 +3,8 @@
 // split from Logging.cpp: Logging's ??_G pair heads its end phase, so these in-place helpers are a second object).
 #include "MissionBase.h"
 static const float s_minTorpRange = 1.5f; extern const float g_unitUtils529fb4 = 2.3561945f; extern const float g_unitUtils529fb8 = -1000.0f;   // FITTED names (tc2 pass): plain .rdata 0x529fb0/b4/b8 (only the 1.5f is read, 0x4b82e3/0x4b8315)
-//------------------------------------------------------------------------------
-// Unit/sim helpers (callers all over sh3.exe).
+//------------------------------------------------------------------------------ Unit/sim helpers (callers all over sh3.exe).
+#include "../Stability/Stability.h"
 //------------------------------------------------------------------------------
 float g_fTdcSpreadAngle = 2.3561945f;  // 0x53d0c4
 
@@ -355,7 +355,7 @@ SMessageBox* GetGameMessageBox()
 void ShowGameMessage(int kind, int id, int arg)
 {
     char text[512];
-    sprintf(text, GetMenuString(id));
+    STAB_RET(!GetMessageBox()) STAB_DO(StabCopy(text, GetMenuString(id), sizeof text)) STAB_ORIG(sprintf(text, GetMenuString(id)))   // MIS-27: the menu string is text, not a format; no message box: nothing to show
     GetMessageBox()->m_pDisplay->PostLogMessage(text, kind, (CGameSimView*)GetMessageBox(), arg, false, 0);
 }
 

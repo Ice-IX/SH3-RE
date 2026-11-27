@@ -4,7 +4,7 @@
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
-
+#include "../Stability/Stability.h"
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 //
 //
@@ -118,7 +118,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
     nearestSub[2] = 3.402823466e+38F;   // stores unrolled as sh3.exe 0x4bf5a9..
     for (i = 0; i < ((SStrikeSim*)g_pSim)->m_pMission->m_units.size();) {   // parC4: no increment clause and no continue (sh3.exe increments in the latch; item 12: loop 2's targets.push_back stays a call)
         CUnit* u = ((SStrikeSim*)g_pSim)->m_pMission->m_units[i];
-        if (InMissionWindow(s, u)) {
+        if (STAB_SEL(InMissionWindow(s, u) && (unsigned)u->m_nSide <= 2, InMissionWindow(s, u))) {   // MIS-14: a side outside 0..2 indexes nearestSub/sideCount
             if (IsAirBaseType(u->m_eType) && DistanceToPlayer(u) < g_AirStrike.m_dMaxRange)
                 bases.push_back(u);
             if (!IsNoTargetType(u->m_eType)) {
@@ -135,7 +135,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
             continue;
         for (j = 0; j < g->m_units.size(); j++) {
             CUnit* u = g->m_units[j];
-            if (!InMissionWindow(s, u))
+            if (STAB_SEL(!InMissionWindow(s, u) || (unsigned)u->m_nSide > 2, !InMissionWindow(s, u)))   // MIS-14
                 continue;
             if (IsAirBaseType(u->m_eType) && DistanceToPlayer(u) < g_AirStrike.m_dMaxRange)
                 bases.push_back(u);
@@ -168,8 +168,8 @@ void CMisUnitsConfig::UpdateAirStrikes()
     }
     for (int b = 0; b < bases.size(); b++) {
         CUnit* base = bases[b];
-        float crew = (&g_AirStrike.m_fPoorAirbase)[base->m_nCrewRating];
-        CPlatform* plat = ((SStrikeSim*)g_pSim)->m_pSimData->m_platforms.FindPlatform(base);
+        float crew = (&g_AirStrike.m_fPoorAirbase)[STAB_SEL(StabClamp(base->m_nCrewRating, 0, 4), base->m_nCrewRating)];   // MIS-32
+        CPlatform* plat = ((SStrikeSim*)g_pSim)->m_pSimData->m_platforms.FindPlatform(base); STAB_DO(if (!plat) continue)   // MIS-15
         SAirGroupInfo* ag;
         if (base->m_eType >= 400 && base->m_eType <= 408)
             ag = (SAirGroupInfo*)((CLand*)plat)->GetAirGroup(s->m_nDate);
@@ -195,7 +195,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                     float power = 0.0f; v = 0.0f;   // fableC6: the reach sum is the function's scratch float `v` (older than odds and power: sh3.exe's operand orders, item 167)
                     for (int k = 0; k < ag->m_nSquadrons; k++) {
                         SAirSquadron* sq = ag->m_pSquadrons[k];
-                        SAirPlaneDef* def = sq->m_pDef;
+                        SAirPlaneDef* def = sq->m_pDef; STAB_DO(if (!def) continue)   // MIS-04/MIS-15: squadron of an unknown aircraft class
                         if (dark && def->m_nFrom > s->m_nDate)
                             continue;
                         if (nearestSub[target->m_nSide] < 50000.0 && def->m_eType != 301)
@@ -260,7 +260,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
                                       CEarthCoords from, CEarthCoords to)
 {
     SStrikeBase* base = (SStrikeBase*)baseObj;
-    CPlatform* plat = ((SStrikeSim*)g_pSim)->m_pSimData->m_platforms.FindPlatform((CUnit*)base);
+    CPlatform* plat = ((SStrikeSim*)g_pSim)->m_pSimData->m_platforms.FindPlatform((CUnit*)base); STAB_DO(if (!plat) CP_CAM_RETURN)   // MIS-15
     CAirGroup* ag;
     if (base->m_eType >= 400 && base->m_eType <= 408)
         ag = ((CLand*)plat)->GetAirGroup(((SUnitsConfigView*)this)->m_nDate);
@@ -268,7 +268,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
         ag = ((CSea*)plat)->GetAirGroup(((SUnitsConfigView*)this)->m_nDate);
     if (!ag)
         CP_CAM_RETURN;
-    SAircraftDef* def = ((SAirGroupView*)ag)->m_pEntries[group]->m_pDef;
+    SAircraftDef* def = ((SAirGroupView*)ag)->m_pEntries[group]->m_pDef; STAB_DO(if (!def) CP_CAM_RETURN)   // MIS-04: squadron of an unknown aircraft class
     CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(base->m_pszCountry, def->m_pszClass);
     if (!roster)
         CP_CAM_RETURN;
@@ -289,8 +289,8 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
     double offZ = from.m_dZ - to.m_dZ;
     double dx = from.m_dX - to.m_dX, dz = from.m_dZ - to.m_dZ; float dy = from.m_fY - to.m_fY;
     double dist = sqrt(dy * dy + dz * dz + dx * dx);
-    offX = offX / dist * 41000.0;
-    offZ = offZ / dist * 41000.0;
+    offX = STAB_SEL(dist == 0.0 ? 41000.0 : offX / dist * 41000.0, offX / dist * 41000.0);   // MIS-33: base and target at one point (exact 0 only)
+    offZ = STAB_SEL(dist == 0.0 ? 0.0 : offZ / dist * 41000.0, offZ / dist * 41000.0);
     TVector<CUnit*> group2;
     for (int i = 0; i < planes; i++) {
         char* name = ((SStrikeSim*)g_pSim)->m_pMission->m_usedNames.GetNextAvailableName(roster, ((SUnitsConfigView*)this)->m_nDate);

@@ -38,6 +38,15 @@ inline void MC_L1(); inline void MC_L2(); inline void MC_L2b();  // FITTED (emis
 #define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
 #define MOD_UI_TEXFLAGS(f)                  f
 #endif
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #line 29
 
 // ---------------------------------------------------------------------------
@@ -520,7 +529,7 @@ void DrawScrambledText(sCamera* cam, char* text, MenuFontMetrics* font, float x,
             phase = 0;
             left--;
         }
-        int len = strlen(text);
+        int len = strlen(text); STAB_DO(if (len > 51) len = 51)   // UI-10a: buf[52] (dead code in sh3.exe)
         int i;
         for (i = 0; i < len; i++) {
             // The letter is kept in the buffer all the way (no local for it): with a
@@ -607,7 +616,7 @@ void MenuControl::RemapText(char** from)
 void MenuControl::Navigate()
 {
     bool done = false;
-    unsigned int id = GetNavTarget(g_MenuLastNavKey, this);
+    unsigned int id = GetNavTarget(g_MenuLastNavKey, this); STAB_DO(for (int n = 0; n < 64; n++) { MenuItem* t = (MenuItem*)((sRuntimeInstance*)m_parent->m_children)->FindByID(id, 0, 0); if (!t || t == g_MenuFocus_p3) return; if (t->m_state == 1) { if (g_MenuFocus_p3->IsKindOf(MCID_BUTTON)) ((MenuControl*)g_MenuFocus_p3)->m_focusable = 1; if (g_MenuFocus_p3->IsKindOf(MCID_CHECK_BOX)) ((MenuControl*)g_MenuFocus_p3)->m_focusable = 1; if (g_MenuFocus_p3->IsKindOf(MCID_RADIO)) ((MenuControl*)g_MenuFocus_p3)->m_focusable = 1; MenuItem::SetFocus(t, true); return; } if (!t->IsKindOf(MCID_CONTROL)) return; switch (g_MenuLastNavKey) { case VK_UP: id = ((MenuControl*)t)->m_nav[0]; break; case VK_DOWN: id = ((MenuControl*)t)->m_nav[1]; break; case VK_LEFT: id = ((MenuControl*)t)->m_nav[2]; break; case VK_RIGHT: id = ((MenuControl*)t)->m_nav[3]; break; default: id = 0; break; } } return)   // UI-35: the fixed walk is bounded and reads m_nav only from controls
     do {
         MenuItem* t = (MenuItem*)((sRuntimeInstance*)m_parent->m_children)->FindByID(id, 0, 0);
         if (!t || t == g_MenuFocus_p3)
@@ -1048,7 +1057,7 @@ void MenuPage::Open(unsigned int prevPage, float delay)
 {
     g_MenuFocus_p3 = 0;
     m_prevPage = prevPage;
-    if (prevPage)
+    if (STAB_SEL(prevPage && ((sRuntimeInstance*)m_parent->m_children)->FindByID(prevPage, 0, 0), prevPage))   // UI-35: a missing previous page
         ((MenuPage*)((sRuntimeInstance*)m_parent->m_children)->FindByID(prevPage, 0, 0))->m_delay = delay;
     Refresh();
     m_state = 1;
@@ -1066,7 +1075,7 @@ void MenuPage::Back()
     m_state = 0;
     if (m_prevPage) {
         MenuPage* p = (MenuPage*)((sRuntimeInstance*)m_parent->m_children)->FindByID(m_prevPage, 0, 0);
-        if (p->m_delay == 0)
+        STAB_RET(!p) if (p->m_delay == 0)   // UI-35
             p->ResetAlpha();
         else
             p->m_state = 1;
@@ -2226,7 +2235,7 @@ void MenuSlider::Action(float dt)
             if (g_MenuInput.m_pressed[VK_DOWN]) {
                 if (m_100 > 0)
                     m_100--;
-                g_MenuInput.ClearPressed(VK_UP);
+                g_MenuInput.ClearPressed(STAB_SEL(VK_DOWN, VK_UP));   // UI-16: the Down key it handled
                 m_parent->Message(0xaaaa0006, ID[0], m_100);
             }
             if (g_MenuInput.AcceptsInput(this)
@@ -2342,7 +2351,7 @@ bool MenuEditBox::IsKindOf(unsigned int id) {
 }
 // FUNCTION: SH3 0x004d1600
 void MenuEditBox::SetText(char* text) {
-    if (text && m_text) strncpy(m_text, text, m_maxLen);
+    if (text && m_text) strncpy(m_text, text, m_maxLen); STAB_DO(if (m_text && m_maxLen > 0) m_text[m_ownsBuffer == 1 ? m_maxLen : m_maxLen - 1] = 0)   // UI-08: terminated (owned: maxLen + 1 bytes)
     m_cursor = 0; m_textID = -1;
 }
 // FUNCTION: SH3 0x004d1640
@@ -2350,11 +2359,11 @@ void MenuEditBox::SetTextID(int id) {
     char* text = g_MenuStrings.GetString(id);
     if (text && m_text)
         strncpy(m_text, text, m_maxLen);
-    m_cursor = 0; m_textID = -1;
+    STAB_DO(if (text && m_text && m_maxLen > 0) m_text[m_ownsBuffer == 1 ? m_maxLen : m_maxLen - 1] = 0) m_cursor = 0; m_textID = -1;   // UI-08: terminated (owned: maxLen + 1 bytes)
 }
 // FUNCTION: SH3 0x004d1690
 void MenuEditBox::SetTextEx(char* text, MenuFont* font, int format) {
-    if (text && m_text) strncpy(m_text, text, m_maxLen);
+    if (text && m_text) strncpy(m_text, text, m_maxLen); STAB_DO(if (m_text && m_maxLen > 0) m_text[m_ownsBuffer == 1 ? m_maxLen : m_maxLen - 1] = 0)   // UI-08: terminated (owned: maxLen + 1 bytes)
     m_cursor = 0; m_textID = -1;
     m_font = font; m_format = format;
 }
@@ -2363,7 +2372,7 @@ void MenuEditBox::SetTextIDEx(int id, MenuFont* font, int format) {
     char* text = g_MenuStrings.GetString(id);
     if (text && m_text)
         strncpy(m_text, text, m_maxLen);
-    m_cursor = 0; m_textID = -1;
+    STAB_DO(if (text && m_text && m_maxLen > 0) m_text[m_ownsBuffer == 1 ? m_maxLen : m_maxLen - 1] = 0) m_cursor = 0; m_textID = -1;   // UI-08: terminated (owned: maxLen + 1 bytes)
     m_font = font; m_format = format;
 }
 // FUNCTION: SH3 0x004d1740
@@ -2758,14 +2767,14 @@ void MenuListBox::SetScrollBitmap(int i, char* file, unsigned int texFlags, unsi
 // FUNCTION: SH3 0x004d2400 -- the copy goes through the inline operator new[] (item 57: its temp gives the strcpy registers)
 void MenuListBox::SetItem(char* text, int idx)
 {
-    if (idx >= m_numItems)
+    STAB_DO(if (!text && m_type != 0) text = "") if (idx >= m_numItems)   // UI-11: a missing string
         return;
     switch (m_type) {
     case 0:
         m_items[idx] = text;
         break;
     case 1:
-        strncpy(m_items[idx], text, m_itemLen);
+        strncpy(m_items[idx], text, m_itemLen); STAB_DO(if (m_itemLen > 0) m_items[idx][m_itemLen - 1] = 0)   // UI-10b
         break;
     case 2:
         EngFree(m_items[idx]);
@@ -2783,7 +2792,7 @@ void MenuListBox::SetItemID(int strID, int idx) { SetItem(g_MenuStrings.GetStrin
 // FUNCTION: SH3 0x004d2500
 int MenuListBox::AddItem(char* text)
 {
-    if (m_numItems >= m_maxItems)
+    STAB_DO(if (!text && m_type != 0) text = "") if (m_numItems >= m_maxItems)   // UI-11
         Grow(m_maxItems / 2);
     if (m_numItems < m_maxItems) {  // nested positive test, the -1 return after the block (item 37; sh3.exe's layout)
         switch (m_type) {
@@ -2791,7 +2800,7 @@ int MenuListBox::AddItem(char* text)
             m_items[m_numItems] = text;
             break;
         case 1:
-            strncpy(m_items[m_numItems], text, m_itemLen);
+            strncpy(m_items[m_numItems], text, m_itemLen); STAB_DO(if (m_itemLen > 0) m_items[m_numItems][m_itemLen - 1] = 0)   // UI-10b
             break;
         case 2:
 
@@ -2813,21 +2822,21 @@ int MenuListBox::AddItemID(int strID)
 // FUNCTION: SH3 0x004d2620 -- inline operator new[] for the copy, as SetItem
 void MenuListBox::InsertItem(char* text, int pos)
 {
-    if (m_numItems >= m_maxItems)
+    STAB_RET(pos < 0) STAB_DO(if (!text && m_type != 0) text = "") if (m_numItems >= m_maxItems)   // UI-05 / UI-11
         Grow(m_maxItems / 2);
     if (pos >= m_numItems || m_numItems >= m_maxItems)
         return;
-    for (int i = m_numItems + 1; i > pos; i--) {
+    for (int i = STAB_SEL(m_numItems, m_numItems + 1); i > pos; i--) {   // UI-05: the first shift wrote m_items[m_numItems + 1]
         if (m_type == 0 || m_type == 2)
             m_items[i] = m_items[i - 1];
         if (m_type == 1)
             strncpy(m_items[i], m_items[i - 1], m_itemLen);
-    }
+    STAB_DO(if (m_type == 1 && m_itemLen > 0) m_items[i][m_itemLen - 1] = 0) }   // UI-10b
     if (m_type == 0)
         m_items[pos] = text;
     if (m_type == 1)
         strncpy(m_items[pos], text, m_itemLen);
-    if (m_type == 2) {
+    STAB_DO(if (m_type == 1 && m_itemLen > 0) m_items[pos][m_itemLen - 1] = 0) if (m_type == 2) {   // UI-10b
 
 
 
@@ -2852,12 +2861,12 @@ void MenuListBox::RemoveItem(int idx)
 {
     if (idx >= m_numItems)
         return;
-    for (int i = idx; i < m_numItems - 1; i++) {
+    STAB_DO(if (m_type == 2 && idx >= 0 && m_items[idx]) EngFree(m_items[idx])) for (int i = idx; i < m_numItems - 1; i++) {   // UI-11: the removed copy
         if (m_type == 0 || m_type == 2)
             m_items[i] = m_items[i + 1];
         if (m_type == 1)
             strncpy(m_items[i], m_items[i + 1], m_itemLen);
-    }
+    STAB_DO(if (m_type == 1 && m_itemLen > 0) m_items[i][m_itemLen - 1] = 0) }   // UI-10b
     if (m_type == 0 || m_type == 2)
         m_items[m_numItems - 1] = 0;
     if (m_type == 1)
@@ -2888,7 +2897,7 @@ void MenuListBox::RemapText(char** from)
 void MenuListBox::Grow(int n)
 {
     int sz = m_maxItems + n;
-
+    STAB_RET(n <= 0)   // UI-11: no block allocated (and leaked) for no growth
 
 
     char** items = (char**)EngAlloc(sz * 4, __FILE__, __LINE__);
@@ -3374,7 +3383,7 @@ void UpdateMenuTooltip(float dt, MenuControl* focus, float x, float y)
         g_MenuTipTimer_g9 = 0;
         g_MenuTipControl_z5 = focus;
     }
-    if (focus && focus->m_label.left && *focus->m_label.text) {
+    if (focus && focus->m_label.left && STAB_SEL(focus->m_label.text && *focus->m_label.text, *focus->m_label.text)) {   // UI-14: a NULL tip string
         MenuLabel* l = &focus->m_label;
         l->left->SetText(l->text);
         l->left->m_state = 1;

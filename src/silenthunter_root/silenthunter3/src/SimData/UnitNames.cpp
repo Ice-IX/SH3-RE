@@ -20,7 +20,7 @@ int HashCountryName(char *s);   // Sides.cpp (h = h * 33 + c)
 // FUNCTION: SIMDATA 0x1000b8c0
 // std::logic_error::what (<stdexcept>, c_str inlined): the first function of this object, because
 // <map> is included here, outside the precompiled header (re/docs/simdata.md, "Fourth pass")
-
+#include "../Stability/Stability.h"
 
 // ---------------------------------------------------------------------------------------
 // sNameInfo
@@ -82,7 +82,7 @@ sNameInfo::sNameInfo(char *name, char *cls, CClassRoster *roster, EUnitType type
     m_eType = type;
     m_pData = data;
     m_nHash = m_szName ? HashName(m_szName) : 0;
-    m_nClassHash = m_szName ? HashName(cls) : 0;
+    m_nClassHash = STAB_SEL(m_szName && cls ? HashName(cls) : 0, m_szName ? HashName(cls) : 0);   // MIS-06: a destroyed unit without Class
 }
 
 // ---------------------------------------------------------------------------------------
@@ -201,7 +201,7 @@ void CUnitNamesMap::Clear()
 bool CUnitNamesMap::IsUnitInList(char *name)
 {
     long h = HashName(name);
-    TNamesMap::iterator it = m_pMap->find(h);
+    TNamesMap::iterator it = m_pMap->find(h); STAB_DO(while (it != m_pMap->end() && (*it).first == h && (*it).second && (*it).second->m_szName && strcmp((*it).second->m_szName, name)) ++it; if (it != m_pMap->end() && (*it).first != h) it = m_pMap->end())   // MIS-30: the entry with this name, not only this hash
     if (it == m_pMap->end())
         return false;
     return true;
@@ -211,7 +211,7 @@ bool CUnitNamesMap::IsUnitInList(char *name)
 void CUnitNamesMap::RemoveUnit(char *name)
 {
     long h = HashName(name);
-    TNamesMap::iterator it = m_pMap->find(h);
+    TNamesMap::iterator it = m_pMap->find(h); STAB_DO(while (it != m_pMap->end() && (*it).first == h && (*it).second && (*it).second->m_szName && strcmp((*it).second->m_szName, name)) ++it; if (it != m_pMap->end() && (*it).first != h) it = m_pMap->end())   // MIS-30: remove the entry with this name, not another with the same hash
     if (it != m_pMap->end()) {
         sNameInfo *info = (*it).second;
         if (info)
@@ -254,8 +254,8 @@ static char s_szName[512];
 // FUNCTION: SIMDATA 0x1000c9c0
 char *CUsedNamesMap::GetNextAvailableName(CClassRoster *roster, long date)
 {
-    if (roster->m_nAppearanceDate <= date && roster->m_nDisappearanceDate >= date) {
-        s_szName[0] = 0;
+    STAB_RETV(!roster, 0) if (roster->m_nAppearanceDate <= date && roster->m_nDisappearanceDate >= date) {   // MIS-16 (SimData part): no roster, no name
+        s_szName[0] = 0; STAB_DO(if (roster->m_szDisplayName && strlen(roster->m_szDisplayName) > sizeof s_szName - 13) { char big[0x2c00]; big[0] = 0; GetUnitAvailableName(roster, big); if (strlen(big) >= sizeof s_szName) return 0; strcpy(s_szName, big); return strlen(s_szName) > 1 ? s_szName : 0; })   // MIS-25: a long DisplayName is built aside; a name that does not fit s_szName is none
         GetUnitAvailableName(roster, s_szName);
         return strlen(s_szName) > 1 ? s_szName : 0;
     }
@@ -301,7 +301,7 @@ void CUsedNamesMap::FillFromMissionWithOrdnance(CMission *mission)
     FillFromMission(mission);
     for (int i = 0; i < mission->m_ordnance.size(); i++) {
         COrdnanceUnit *unit = mission->m_ordnance[i];
-        CClassRoster *roster = CSimData::ms_pstSimData->m_roster.FindOrdnanceUnitRoster(unit);
+        CClassRoster *roster = CSimData::ms_pstSimData->m_roster.FindOrdnanceUnitRoster(unit); STAB_DO(if (!roster) continue)   // MIS-09: unknown ordnance class
         AddUnit(unit->m_pszName, roster->m_szClassName, roster, (EUnitType)unit->m_eType, 0);
     }
 }

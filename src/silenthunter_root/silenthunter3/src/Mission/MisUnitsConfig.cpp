@@ -4,7 +4,7 @@
 #include "MisNet.h"
 // Part of sh3.exe (Mission subsystem).  The lone `//` lines of this file are padding left where code moved to MisUnits.cpp.
 // pb27: split at 0x4b9a50 (plain -1000.0f 0x52a0c8 after this object's COMDATs heads the next object): the rest of the class (0x4b9a50-0x4bc2df) is MisUnits.cpp; lines kept (__LINE__ user at line 52).
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3 0x004b8d60
 int CMisUnitsConfig::GetPlayerPlatformValue()
 {
@@ -142,7 +142,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
         if (unit->m_eType >= 100 && unit->m_eType <= 104) {
             SSimData* sd = g_pSim->m_pSimData;
             int flotilla = unit->m_n64;
-            if (flotilla < sd->m_nFlotillas) {
+            if (STAB_SEL(flotilla >= 0 && flotilla < sd->m_nFlotillas, flotilla < sd->m_nFlotillas)) {   // MIS-13: CargoExt -1
                 SFlotillaSkin* f = (SFlotillaSkin*)sd->m_ppFlotillas[flotilla];
                 *index = f->m_nIndex;
                 return f->m_pszTexture;
@@ -243,13 +243,13 @@ void CMisUnitsConfig::RegisterUsedNames()
     int i, j;
     for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
         CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
-        SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
+        SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
         g_pSim->LoadUnit(unit->m_pszClass, plat->m_pszTexture, unit->m_eType, unit->m_nSide);
     }
     for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
         for (j = 0; j < g_pSim->m_pMission->m_groups.m_data[i]->m_units.m_size; j++) {
             CUnit* unit = g_pSim->m_pMission->m_groups.m_data[i]->m_units.m_data[j];
-            SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
+            SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
             g_pSim->LoadUnit(unit->m_pszClass, plat->m_pszTexture, unit->m_eType, unit->m_nSide);
         }
     }
@@ -257,17 +257,17 @@ void CMisUnitsConfig::RegisterUsedNames()
         for (j = 0; j < g_pSim->m_pMission->m_randomGroups.m_data[i]->m_units.m_size; j++) {
             SRandomUnitDef* def = (SRandomUnitDef*)g_pSim->m_pMission->m_randomGroups.m_data[i]->m_units.m_data[j];
             if (def->m_pszClass) {
-                SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(def->m_pszClass, (EUnitType)def->m_nType);
+                SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(def->m_pszClass, (EUnitType)def->m_nType); STAB_DO(if (!plat) continue)   // MIS-05
                 g_pSim->LoadUnit(def->m_pszClass, plat->m_pszTexture, def->m_nType, def->m_nSide);
             } else {
-                CCountry* country = g_pSim->m_pSimData->m_roster.FindCountryByName(def->m_pszCountry);
+                CCountry* country = g_pSim->m_pSimData->m_roster.FindCountryByName(def->m_pszCountry); STAB_DO(if (!country) continue)   // MIS-05
                 long side = def->m_nSide;
                 TVector<void*> classes;
                 classes.clear();
                 country->FindClassRosterByType((EUnitType)def->m_nType, classes);
                 for (int k = 0; k < classes.m_size; k++) {
                     SRosterClass* cls = (SRosterClass*)classes.m_data[k];
-                    if (cls->m_nDate <= lastDate)
+                    if (STAB_SEL(cls->m_nDate <= lastDate && cls->m_pNames, cls->m_nDate <= lastDate))   // MIS-05: roster class without a platform
                         g_pSim->LoadUnit(cls->m_pszClass, cls->m_pNames->m_pszNames,
                                          (int)cls->m_pNames->m_pszClass, side);
                 }
@@ -279,7 +279,7 @@ void CMisUnitsConfig::RegisterUsedNames()
         long side = g_pSim->m_pSimData->m_sides.GetCountryDefSide(nation->m_pszName, date);
         for (j = 0; j < nation->m_lists[2].m_size; j++) {
             SRosterClass* cls = (SRosterClass*)nation->m_lists[2].m_data[j];
-            if (cls->m_nDate <= lastDate) {
+            if (STAB_SEL(cls->m_nDate <= lastDate && cls->m_pNames, cls->m_nDate <= lastDate)) {   // MIS-05
                 SNameEntry* names = cls->m_pNames;
                 g_pSim->LoadUnit(names->m_pszCountry, names->m_pszNames, (int)names->m_pszClass, side);
             }
@@ -612,7 +612,7 @@ void CMisUnitsConfig::RegisterNationNames()
                 int t = u->m_nType;
                 if (t == 105 || t == 203 || t == 306 || t == 408)
                     continue;
-                SNameEntry* n = u->m_pNames;
+                SNameEntry* n = u->m_pNames; STAB_DO(if (!n) continue)   // MIS-05 (RegisterNationNames)
                 g_pSim->LoadUnit(n->m_pszCountry, n->m_pszNames, (int)n->m_pszClass, 0);
             }
         }

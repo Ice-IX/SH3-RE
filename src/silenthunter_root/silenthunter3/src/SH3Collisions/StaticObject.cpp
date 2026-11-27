@@ -12,7 +12,7 @@
 #include "../property/property.h"
 #include "../Utils/TRuntime.h"
 #include "../Utils/Utils.h"
-
+#include "../Stability/Stability.h"
 #define STATICOBJECT_CLASSID  0xA4AD6896
 #define GAMEROOT_CLASSID      0x775ABC28     // the game's scene root (game/scene.h)
 
@@ -313,7 +313,7 @@ CCellGrid::CCellGrid(sObject *obj, float cell)
     m_nFaces = 0;
     m_vMin.z = m_vMin.y = m_vMin.x = 0;
     m_vMax.z = m_vMax.y = m_vMax.x = 0;
-    if (!obj)
+    STAB_RET(!(cell > 0.0f)) if (!obj)   // COL-18: a zero/negative cell size gives an infinite width (empty grid instead)
         return;
     int n = 0;
     sObject *c;
@@ -347,7 +347,7 @@ CCellGrid::CCellGrid(sObject *obj, float cell)
         GetRange(c, &x0, &x1, &z0, &z1);
         for (int x = x0; x <= x1; x++)
             for (int z = z0; z <= z1; z++) {
-                bool first = false;
+                STAB_DO(if (m_nFaces >= max) { WriteLog("Error when constructing static collisionable model for %s. Array overflow\n", obj->name); goto done; }) bool first = false;   // COL-18: room tested before the writes (m_nFaces = i + 2 can reach max)
                 short s;
                 if (x < 0 || z < 0)
                     first = true;

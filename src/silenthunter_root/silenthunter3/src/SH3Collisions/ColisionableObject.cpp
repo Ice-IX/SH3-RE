@@ -16,7 +16,7 @@
 #include "AmmoDamageInfo.h"
 #include "ColisionableObject.h"
 #include "SH3ZonesCtrl.h"
-
+#include "../Stability/Stability.h"
 #define DAMAGEEFFECTS_CLASSID   0x3697E86F      // DamageEffects.cpp
 #define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp
 #define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
@@ -178,7 +178,7 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
     ColisionableObject *col = (ColisionableObject *)ctx;
     if (!col)
         return 0;
-    CZoneStateV *zone = (CZoneStateV *)zone_;
+    STAB_RETV(!col->m_pZonesProps || !ZonesProps(col->m_pZonesProps), (int)zone_) CZoneStateV *zone = (CZoneStateV *)zone_;   // COL-08: no zone properties (Zones.cfg missing): no check
     sObject *self = (sObject *)col->target;
     SZonesPropsData *props = ZonesProps(col->m_pZonesProps);
     if (obj == self) {
@@ -600,14 +600,14 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
     if (m_bInvulnerable)
         return 0.0f;
-    SZonesPropsData *props = ZonesProps(m_pZonesProps);
+    SZonesPropsData *props = STAB_SEL(m_pZonesProps ? ZonesProps(m_pZonesProps) : 0, ZonesProps(m_pZonesProps));   // COL-08: no zone properties
     float total = 0.0f;
     CZonesCtrl *zones;
     if (obj == (sObject *)target)
         zones = (CZonesCtrl *)m_pZones;
     else
         zones = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
-    if (zones && zones->m_pStates) {
+    if (STAB_SEL(zones && zones->m_pStates && props, zones && zones->m_pStates)) {   // COL-08
         int n = zones->GetZoneCount();
         float lp[3];
         VectorInverseTransform(lp, obj->world, hit->m_vFrom);
@@ -817,7 +817,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
 
 // FUNCTION: SH3COLLISIONS 0x100039f0
 void CHitListeners::OnHit(char *hit)
-{
+{ STAB_DO(std::vector<IExplosive *> list(m_List); for (std::vector<IExplosive *>::iterator it = list.begin(); it != list.end(); ++it) (*it)->OnHit(hit); return)   // COL-16: a copy, as NotifyImpact (a listener may (un)register in its OnHit)
     for (std::vector<IExplosive *>::iterator it = m_List.begin(); it != m_List.end(); ++it)
         (*it)->OnHit(hit);
 }
@@ -912,7 +912,7 @@ void ColisionableObject::Serialize(CMsgStream *s)
 // FUNCTION: SH3COLLISIONS 0x10003d60
 int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *expl_, SRayHit *hit, bool net)
 {
-    if (!hit)
+    STAB_RETV(!ammo_, 0) if (!hit)   // COL-01/COL-02: no AmmoDamageInfo: ammo->Randomize() on NULL
         return 0;
     sAmmoDamageInfo *ammo = (sAmmoDamageInfo *)ammo_;
     CShooter *expl = (CShooter *)expl_;
@@ -956,7 +956,7 @@ nozone:
     {
     sAmmoDamageInfo local(*ammo);
     CZoneStateV *zone = (CZoneStateV *)hit->m_pZone;
-    if (zone && expl && expl->IsKindOf(SHOOTER_CLASSID)) {
+    if (STAB_SEL(zone && expl && expl->IsKindOf(SHOOTER_CLASSID) && zone->GetType(), zone && expl && expl->IsKindOf(SHOOTER_CLASSID))) {   // COL-08: GetType() is 0 without zone properties
         int *own = expl->m_pOwner;
         if (!own || own[0] == -1 || own[0] != zone->GetType()->m_nOwner || own[1] != (int)obj->ID[0] || own[2] != (int)obj->ID[1]) {
             if (zone->GetType()->m_fChance <= FLT_MIN)
@@ -973,7 +973,7 @@ nozone:
     }
 done:
     hit->m_pAmmo = ammo;
-    if (net) {
+    if (STAB_SEL(net && expl, net)) {   // COL-02: a plain AmmoDamageInfo with m_n34 != 1 and no shooter
         if (expl->m_pCrew) {
             int *r = (int *)expl->m_pCrew->Message(0x9B191BF3, 0x4B911073, 0);
             if (!r || !*r)
@@ -1062,7 +1062,7 @@ bool ColisionableObject::HandleMessage(IBaseObject *sender)
     s_NetHit.m_pObject = obj;
     if (!(msg->m_nFlags & 2)) {
         float dist;
-        CZonesCtrl *zones = ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vPoint, 0.0001f, &dist, &index, 1, 0);
+        CZonesCtrl *zones = STAB_SEL(m_pZones ? ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vPoint, 0.0001f, &dist, &index, 1, 0) : 0, ((CZonesCtrl *)m_pZones)->FindNearest(s_NetHit.m_vPoint, 0.0001f, &dist, &index, 1, 0));   // COL-01: a ship without zones takes the no-zone path
         if (zones) {
             s_NetHit.m_pZone = &zones->m_pStates[index];
             s_NetHit.m_pHit = (sObject *)zones->m_n30;
@@ -1072,7 +1072,7 @@ bool ColisionableObject::HandleMessage(IBaseObject *sender)
     }
     s_NetHit.m_pHit = obj;
     s_NetHit.m_pZone = 0;
-found:
+found: STAB_RETV(!m_pBody, true)   // COL-01: no hydro controller: FindShooter on NULL
     s_NetHit.m_pSource = m_pBody->FindShooter(msg->m_nShooter);
     if (!s_NetHit.m_pSource)
         s_NetHit.m_pAmmo = 0;
@@ -1080,7 +1080,7 @@ found:
         s_NetHit.m_pAmmo = ((sObject *)((sController *)s_NetHit.m_pSource)->target)->subObjects->FindByID(0, AMMODAMAGEINFO_CLASSID, 0);
     unsigned int seed = Random32();
     RandomSeed(msg->m_nSeed);
-    ApplyDamage((sRuntimeInstance *)s_NetHit.m_pAmmo, (sRuntimeInstance *)s_NetHit.m_pSource, &s_NetHit, false);
+    ApplyDamage(STAB_SEL(s_NetHit.m_pAmmo ? (sRuntimeInstance *)s_NetHit.m_pAmmo : (sRuntimeInstance *)&g_DefaultAmmoInfo, (sRuntimeInstance *)s_NetHit.m_pAmmo), (sRuntimeInstance *)s_NetHit.m_pSource, &s_NetHit, false);   // COL-01: shooter (or its AmmoDamageInfo) gone here: replayed with the default ammunition
     m_nAttacker = msg->m_nAttacker;
     RandomSeed(seed);
     return true;

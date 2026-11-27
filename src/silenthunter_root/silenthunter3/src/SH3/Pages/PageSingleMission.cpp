@@ -12,7 +12,16 @@
 #include "PageReplay.h"
 #include "CareerUtils.h"
 #include "../../SimData/SimData.h"
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#else                                       // the reference build: the original tokens (no include: it renumbers cl's local labels)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 16
 extern char g_LastMission[];            // 0x5fce08  path of the last mission file
 extern int g_startYear, g_gameMode;     // 0x5f5fb4, 0x5fd914 (PagesE_ext.h has no declaration)
 
@@ -143,7 +152,7 @@ void CPageSingleMission::LoadMission()
     strncpy(m_desc, mission.m_szBriefing, 10000);
     if (m_units->m_state) {
         ((CSubTypeList*)&m_unitList)->Fill((CSubTypeListCtl*)m_units, &mission);
-        SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel);
+        SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel); STAB_RET(!e)   // SH3B-50: no selectable player unit
         int t = GetYearPeriod(e->m_year, e->m_cfg);
         m_2840->SetTextID(t + 0x1ad);
     }
@@ -210,7 +219,7 @@ int CPageSingleMission::Message(int msg, unsigned int id, unsigned int p)
         if (id - 0x66000006 != 0) {
             LoadMission();
         } else {
-            SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel);
+            SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel); STAB_DO(if (!e) break)   // SH3B-50
             int t = GetYearPeriod(e->m_year, e->m_cfg);
             m_2840->SetTextID(t + 0x1ad);
         }

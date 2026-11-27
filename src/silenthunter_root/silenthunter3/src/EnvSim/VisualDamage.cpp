@@ -1,6 +1,6 @@
 // VisualDamage.cpp - EnvSim.act, __FILE__ .\VisualDamage.cpp, 0x100123f0-0x10013c12.  EngAlloc
-// lines 31-39 (the property tree) are attested: keep them in place.  The runtime class is a
-// CRuntimeProps (dynamic initializer 0x10014770, atexit 0x10014990).
+// lines 31-39 (the property tree) are attested: keep them in place.  The runtime class is a CRuntimeProps (dynamic initializer 0x10014770, atexit 0x10014990).
+#include "../Stability/Stability.h"
 #include "VisualDamage.h"
 #include <math.h>
 #include <string.h>
@@ -120,7 +120,7 @@ void VisualDamage::AfterRender(sCamera *cam, Transform3D *tr, bool render)
 // FUNCTION: ENVSIM 0x10012a20
 bool VisualDamage::OnHit(SHitEvent *ev, float level)
 {
-    if (level < m_fMinDamage)
+    STAB_RETV(!m_bLoaded || !m_pDecal || !m_pDecal->geometry || !target || !((sObject *)target)->geometry || !((sObject *)target)->geometry->normals || !((sObject *)target)->geometry->faceIndices || !((sObject *)target)->geometry->faces, false) if (level < m_fMinDamage)   // COL-25: before the first Action (no decal) / a mesh without normals, faces or planes
         return false;
     float (&dir)[3] = ev->m_vDir;
     if (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] < 0.001f)
@@ -183,7 +183,7 @@ bool VisualDamage::OnHit(SHitEvent *ev, float level)
     for (i = 0; i < src->numVertices; i++)
         if (verts[i].used)
             verts[i].index = nVerts++;
-    sGeometry *dst = m_pDecal->geometry;
+    sGeometry *dst = m_pDecal->geometry; STAB_DO(if ((dst->vertices && dst->numMaterials >= 255) || dst->numVertices + nVerts + src->numTexCoords > 32767) { EngFree(verts); EngFree(faceIn); return false; })   // COL-26: the byte material index and the short texcoord indices would wrap: no more decals on this ship
     int mat = 0;
     if (dst->vertices) {
         mat = dst->numMaterials;

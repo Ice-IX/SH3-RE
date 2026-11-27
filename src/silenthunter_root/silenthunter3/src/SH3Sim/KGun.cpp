@@ -145,7 +145,7 @@ wpn_KGunClass::wpn_KGunClass()
         new CInstanceProp("fire_effect", "object", "The k-gun's fire effect.", (void *)0xB0,
             (sRuntimeInstance **)sObject::globallist, 0, 0,0))))));
 }
-
+#include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x10010810
 sRuntimeClass *wpn_KGun::GetRuntimeClass()
 {
@@ -176,7 +176,7 @@ int wpn_KGun::Init()
     m_pAC = (char *)o;
     if (!o)
         return 1;
-    *(float *)((char *)o->geometry + 0xA8) = 1.0f;
+    STAB_DO(if (o->geometry) *(float *)((char *)o->geometry + 0xA8) = 1.0f) STAB_ORIG(*(float *)((char *)o->geometry + 0xA8) = 1.0f)   // SIM-115: no geometry
     if (!FindController(0, 0x2DD99997, 0))
         return 1;
     m_List.m_nC = (int)this;
@@ -263,7 +263,7 @@ void wpn_KGun::Update(float dt)
         sRefTarget::DeleteList((sRefTarget **)&c->controllers);
         c->local.Init(true, true);
         o->UpdateMatrix(1);
-        amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(o, 0x30022BA9, 0);
+        amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(o, 0x30022BA9, 0); STAB_DO(if (!dc) goto stab_nodc)   // SIM-115: a charge object without its controller
         float v[3];
         float z = SimRandom(-0.5f, 0.5f) * 3.1415925f;
         v[0] = SimRandom(-5.0f, 5.0f) * 3.1415925f;
@@ -289,7 +289,7 @@ void wpn_KGun::Update(float dt)
         if (m_bMaster && m_pNet)
             m_pNet->Message(0x976, *(int *)&m_fE0, (unsigned int)dc);
     }
-    if (m_nB0) {
+    STAB_DO(stab_nodc:) if (m_nB0) {   // SIM-115
         sObject *fx = SimSpawn((sObject *)m_nB0, (sObject *)m_pAC, 0);
         fx->ChangeParent((sObject *)target, true);
     }
@@ -340,7 +340,7 @@ int CSimKGunNet::OnNetMessage(CSimMsg *msg)
         return CSimNetCtl::OnNetMessage(msg);
     sKGunFireMsg *f = (sKGunFireMsg *)msg;
     wpn_KGun *k = (wpn_KGun *)m_pCtl;
-    SKGunRec *r = &k->m_pRecs[(signed char)f->m_b38];
+    STAB_RETV((signed char)f->m_b38 < 0 || (signed char)f->m_b38 >= k->m_nRecs, 1) SKGunRec *r = &k->m_pRecs[(signed char)f->m_b38];   // SIM-107: record index from the peer
     if (r->m_n0) {
         sObject *flash = (sObject *)k->m_nB0;
         if (flash) {
@@ -370,7 +370,7 @@ int CSimKGunNet::OnNetMessage(CSimMsg *msg)
         sRefTarget::DeleteList((sRefTarget **)&a->controllers);
         a->local.Init(true, true);
         d->UpdateMatrix(1);
-        amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(d, DEPTHCHARGE_CLASSID, 0);
+        amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(d, DEPTHCHARGE_CLASSID, 0); STAB_RETV(!dc, 1)   // SIM-115
         float v[3];
         v[0] = SimRandom(-5.0f, 5.0f) * 3.1415925f;
         v[1] = 0;
@@ -400,6 +400,6 @@ void CSimKGunNet::SerializeState(CMsgStream *s)
     SimSerIntI(s, &k->m_fD4);
     SimSerIntI(s, &k->m_fD8);
     SimSerIntI(s, &k->m_fDC);
-    SimSerIntI(s, &k->m_fE0);
+    SimSerIntI(s, &k->m_fE0); STAB_DO(if (!s->writing && (*(int *)&k->m_fE0 < 0 || *(int *)&k->m_fE0 >= k->m_nRecs)) { *(int *)&k->m_fE0 = 0; if (!k->m_nRecs) *(int *)&k->m_fDC = 0; })   // SIM-107: record index from the stream
     SimSerIntI(s, &k->m_nE8);
 }

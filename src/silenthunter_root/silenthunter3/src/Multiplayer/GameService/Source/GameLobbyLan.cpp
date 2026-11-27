@@ -2,7 +2,7 @@
 // the factory, the first reference to its __FILE__ string).  Reconstruction: only the file name is
 // attested; the factory's new is on line 18.  The class (CGSLobby's LAN lobby): GameLobbyLan.h.
 #include "GameLobbyLan.h"
-
+#include "../../../Stability/Stability.h"
 
 
 
@@ -197,8 +197,8 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
     m_Session.m_nAge = GSTime() - m_Session.m_nStart;
     GSLog("Session New(%s:%d) > %s\n", from, m_From.GetPort(), m_Session.m_Name);
     m_Session.m_n23C = time;
-    NotifyNew(&m_Session);
-    list->Add(&m_Session);
+    STAB_ORIG(NotifyNew(&m_Session)) STAB_DO(if (!list->Add(&m_Session)) return 0)    // MP-205: a session the full list cannot hold is not announced (again and again)
+    STAB_ORIG(list->Add(&m_Session)) STAB_DO(NotifyNew(&m_Session))    // MP-205
     return 0;
 }
 

@@ -2,7 +2,7 @@
 // TU and class names reconstructed.
 #include "PagesE_ext.h"
 #include "../MPMaster.h"
-
+#include "../../Stability/Stability.h"
 class CPageIngameOptions : public MenuPage {
 public:
     CPageIngameOptions(MenuItem* parent, const char* name);
@@ -60,8 +60,8 @@ int CPageIngameOptions::Message(int msg, unsigned int id, unsigned int p)
     if (msg == 0xaaaa0004) {            // BUTTON_RELEASED
         switch (id) {
         case 0x3d030002:
-            g_pGame->m_net.m_showPlayersNames = m_showNames->m_checked;
-            g_pGame->m_net.m_showNamesOnTorpedos = m_showNamesOnTorpedos->m_checked;
+            STAB_DO(if (m_showNames) g_pGame->m_net.m_showPlayersNames = m_showNames->m_checked) STAB_ORIG(g_pGame->m_net.m_showPlayersNames = m_showNames->m_checked)   // GB-15
+            STAB_DO(if (m_showNamesOnTorpedos) g_pGame->m_net.m_showNamesOnTorpedos = m_showNamesOnTorpedos->m_checked) STAB_ORIG(g_pGame->m_net.m_showNamesOnTorpedos = m_showNamesOnTorpedos->m_checked)   // GB-15
             g_pGame->m_net.Save();
             // fall through
         case 0x3d030001:
@@ -79,7 +79,7 @@ int CPageIngameOptions::Message(int msg, unsigned int id, unsigned int p)
 // FUNCTION: SH3 0x004731e0
 void CPageIngameOptions::ResetAlpha()
 {
-    if (GetMultiplayerMaster()->GetMode() == 1) {
+    STAB_DO(if (!m_showNames || !m_showNamesOnTorpedos) { MenuPage::ResetAlpha(); Show(true, 0.001f, true); return; }) if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // GB-14 / GB-15
         m_showNames->m_focusable = 1;
         m_showNames->m_checked = g_pGame->m_net.m_showPlayersNames;
         m_showNamesOnTorpedos->m_focusable = 1;

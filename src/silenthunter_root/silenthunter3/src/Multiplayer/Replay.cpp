@@ -261,7 +261,7 @@ int CReplayMux::Write(int data, int size, int a, unsigned char machine, bool b, 
                 sd->pos += 2;
             }
         }
-        unsigned short len = w & 0x3ff;
+        unsigned short len = w & 0x3ff; STAB_DO(if (sd->error || len < 2 || len > (unsigned int)size - i) break)    // MP-09: a failed read, a zero length or a message past the chunk ends the walk
         unsigned short dest = MsgNet::GetMessageDest(w);
         bool toB = (dest & 4) == 4;
         bool toC = (dest & 2) == 2;
@@ -598,7 +598,7 @@ void SChunkData::SerializeHead(CMPStream *s)
 // FUNCTION: MULTIPLAYER 0x1000b540
 void SReplayFileHead::Serialize(CMPStream *s)
 {
-    s->SerializeString(m_szTag);
+    STAB_DO(if (!s->writing && s->Check(1) && s->buffer[s->pos] >= sizeof m_szTag) s->error = true) s->SerializeString(m_szTag);    // MP-103: a tag longer than m_szTag fails the header
     s->SerializeInt(&m_nVersion);
     s->SerializeInt(&m_nValue);
 }
@@ -987,7 +987,7 @@ bool CPageRecord::Parse()
     if (!r)
         return false;
     *r = 0;
-    m_n18C = a;
+    STAB_RETV(strlen(p) >= sizeof m_sz173 || strlen(q) >= sizeof m_sz133, false) m_n18C = a;    // MP-01: a field longer than its member marks the session bad
     m_n194 = b;
     m_n198 = c;
     strcpy(m_sz173, p);

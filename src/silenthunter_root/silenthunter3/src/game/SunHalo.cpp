@@ -1,8 +1,8 @@
 // SunHalo.cpp - sun halo with occlusion query; full-screen post effects (sh3.exe 0x5037f0-0x5046ff).
 #include "SunHalo_pch.h"            // Kernel.h, FileManager.h, SunHalo.h: this TU's precompiled header (game/build.json tu_options)
 // Part of sh3.exe (game library).  CSunHalo: the glow sprite over the sun, faded by GPU occlusion queries; CEffectsConfig and
-// CGameSim::RenderPostEffect: the full-screen water-droplet / blur / glare effects (data\cfg\effects.cfg).  (Lines 1-14 fixed: __LINE__.)
-// (scene.h is included behind the destructor: see SunHalo_pch.h)
+// CGameSim::RenderPostEffect: the full-screen water-droplet / blur / glare effects (data\cfg\effects.cfg).  (Lines 1-14 fixed: __LINE__.) (scene.h is included behind the destructor: see SunHalo_pch.h)
+#include "../Stability/Stability.h"
 // FUNCTION: SH3 0x005037f0
 CSunHalo::CSunHalo(sObject *sun, char *texture) : m_material((unsigned int)-2, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0)
 {
@@ -66,7 +66,7 @@ struct sColorPoint
 void CSunHalo::Render(sCamera *cam)
 {
     float p[3];
-    Quat color;
+    Quat color; STAB_DO(color.x = color.y = color.z = 1.0f)   // SIM-223: white when the sun has no material
     VectorInverseTransform(p, cam->world, m_sun->world.t);
     if (m_sun->geometry && m_sun->geometry->materials[0]) {
         sMaterial *mat = m_sun->geometry->materials[0];
@@ -110,7 +110,7 @@ void CSunHalo::Render(sCamera *cam)
 // is not covered (counted by the occlusion query over three alpha-tested passes).
 void CSunHalo::Update(sCamera *cam)
 {
-    if (!sOcclusionQuery::bAvailable) {
+    STAB_DO(if (!m_sun->geometry || !m_sun->geometry->materials[0]) { m_intensity = 0.0f; return; }) if (!sOcclusionQuery::bAvailable) {   // SIM-223: a sun without geometry/material: no halo
         m_intensity = m_sun->geometry->materials[0]->alpha;
         return;
     }

@@ -5,7 +5,16 @@
 #include "Gui\Dials.h"
 #include "MenuStub.h"
 #include <stdio.h>
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 9
 class CGame;
 extern CGame* g_pGame;                                          // 0x5449b0
 
@@ -44,7 +53,7 @@ void CDial::Load(float* values, int index, CIniFile* ini)
     if (slot >= 0 && slot < 64) {
         char* name = ini->GetPrivateProfileStringPtr(sect, "Name", "?");
         int cmd = SH3Commands::GetCommandMask(ini->GetPrivateProfileStringPtr(sect, "Cmd", ""), ',');
-        float dialMin, dialMax, realMin, realMax;
+        float dialMin, dialMax, realMin, realMax; STAB_DO(dialMin = realMin = 0; dialMax = realMax = 1)   // UI-15: missing DialVal / RealVal
         sscanf(ini->GetPrivateProfileStringPtr(sect, "DialVal", ""), "%f,%f", &dialMin, &dialMax);
         sscanf(ini->GetPrivateProfileStringPtr(sect, "RealVal", ""), "%f,%f", &realMin, &realMax);
         unsigned int flags = 0;
@@ -59,7 +68,7 @@ void CDial::Load(float* values, int index, CIniFile* ini)
         float logBase = ini->GetPrivateProfileFloat(sect, "Logarithmic", 0);
         if (logBase > 0.0f)
             flags |= DIAL_LOGARITHMIC;
-        unsigned int dial, crt, nw;
+        unsigned int dial, crt, nw; STAB_DO(dial = crt = nw = 0)   // UI-15: a missing id is no item, not the previous dial's
         char* s;
         s = ini->GetPrivateProfileStringPtr(sect, "Dial", "");
         sscanf(s, "0x%X", &dial);
@@ -88,7 +97,7 @@ void CDial::Load(float* values, int index, CIniFile* ini)
             while (*p) {
                 if (*p++ == ',')
                     break;
-                snd[k++] = p[-1];
+                STAB_DO(if (k >= (int)sizeof(snd) - 1) continue) snd[k++] = p[-1];   // UI-15: snd[128] (the rest of the name is skipped)
 
             }
             float v = (float)atof(p);

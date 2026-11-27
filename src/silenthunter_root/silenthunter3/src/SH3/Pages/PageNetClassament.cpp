@@ -5,7 +5,7 @@
 // .bss 0x554088 (TListModel<CClassEntry*>::s_sorting), 0x55408c (g_pRadioReports).
 #include "PagesM_ext.h"
 #include "PageNetClassament.h"
-
+#include "../../Stability/Stability.h"
 typedef char size_check_CPageNetClassament[sizeof(CPageNetClassament) == 0x10c ? 1 : -1];
 
 // A row of the classament: the totals of one player.
@@ -70,7 +70,7 @@ void CPageNetClassament::Refresh()
 // FUNCTION: SH3 0x0048f120 (column 0 compared after the switch: Pages TU_MAP "Network pages", fourth pass)
 bool CNetClassModel::Compare(CClassEntry* a, CClassEntry* b, int col)
 {
-    INetState* state = NetStateM();
+    INetState* state = NetStateM(); STAB_RETV(!state, false)   // GB-05
     CNetPlayerInfo* pa = state->FindPlayer(a->m_player, 1);
     CNetPlayerInfo* pb = state->FindPlayer(b->m_player, 1);
     if (!pa || !pb)
@@ -97,7 +97,7 @@ void CNetClassModel::FormatRow(CClassEntry* e, std::string& text)
     char str4[0x40];
     char str8[0x40];
     char buf[0x400];
-    INetState* state = NetStateM();
+    INetState* state = NetStateM(); STAB_DO(if (!state || !state->FindPlayer(e->m_player, 1)) { text = "?"; return; })   // GB-05: player not in the roster
     if (!e->m_4)
         strcpy(str4, g_MenuStrings.GetString(0xc00));
     else
@@ -137,8 +137,8 @@ CClassEntry* CNetClassModel::GetItem(int i)
 void CNetClassModel::Fill()
 {
     m_sourceVersion++;
-    m_entries.clear();
-    INetState* state = NetStateM();
+    m_entries.clear(); STAB_DO(m_rows.clear())   // GB-06: the rows point into m_entries; Rebuild refills them
+    INetState* state = NetStateM(); STAB_RET(!state)   // GB-14 class: no session state
     for (int i = 0; i < 32; i++) {
         if (!state->FindPlayer(i, 1))
             continue;
@@ -165,7 +165,7 @@ void CNetClassModel::Fill()
 int CPageNetClassament::Message(int msg, unsigned int a, unsigned int b)
 {
     if (msg == BUTTON_RELEASED) {
-        switch (a) {
+        STAB_DO(if (!m_model && a != 0x2e000009 && a != 0x2e00001c) return MenuGroup::Message(msg, a, b)) switch (a) {   // GB-15: no list box, no model
         case 0x2e000006:
             m_model->Sort(0);
             break;

@@ -4,7 +4,7 @@
 #include "FollowPath.h"
 #include "FollowPathMsgMonitor.h"
 #include "AxisRender.h"
-
+#include "../../Stability/Stability.h"
 // FUNCTION: CAMERABEHAVIOR 0x100052e0
 // Moves obj to the end of its parent's child list (noinline: FITTED, cbr pass; /Ob2 inlines it otherwise).
 __declspec(noinline) void MoveToLastChild(sObject *obj)
@@ -43,7 +43,7 @@ CFollowPath::CFollowPath(CFollowPath &other) : sRenderController(other)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10005490
-inline CFollowPath::~CFollowPath() { if (m_pTarget) m_pTarget->DeleteMe(); }
+inline CFollowPath::~CFollowPath() { if (m_pTarget) { STAB_DO(if (m_pTarget->parent) m_pTarget->parent->RemoveChild(m_pTarget, true, true)) m_pTarget->DeleteMe(); } }     // GD-01: also drop the parent's reference (deferred), else CameraTarget# leaked per event
 
 // FUNCTION: CAMERABEHAVIOR 0x100054c0
 sRuntimeClass *CFollowPath::GetRuntimeClass() { return &g_FollowPathClass; }
@@ -140,8 +140,8 @@ void CFollowPath::Initialize()
         ((sObject *)fp->target)->UpdateMatrix(1);
         // the target path is started at once (Action(0)) so that the camera can aim at its
         // first point in the same frame
-        sController *mm = new(__FILE__, __LINE__) CFollowPathMsgMonitor((sRuntimeInstance **)&m_pTarget->controllers, m_pRoot);
-        mm->Assign(target, 0, 0);
+        sController *mm = STAB_SEL(m_pTarget->FindSubObjectByID(0, FOLLOWPATHMSGMONITOR_CLASSID, 0) ? 0 : new(__FILE__, __LINE__) CFollowPathMsgMonitor((sRuntimeInstance **)&m_pTarget->controllers, m_pRoot), new(__FILE__, __LINE__) CFollowPathMsgMonitor((sRuntimeInstance **)&m_pTarget->controllers, m_pRoot));     // GD-02: one monitor per target
+        STAB_DO(if (mm) mm->Assign(target, 0, 0)) STAB_ORIG(mm->Assign(target, 0, 0))     // GD-02
     }
     m_fT = 0;
     m_pWP = GetFirstBezierWP();
@@ -180,7 +180,7 @@ void CFollowPath::ActionMove(float dt, sBezier *bz, IBezierWP *next, float (&pos
     float from = m_fT, tan[3];
     bz->GetTangent(tan, from);
     float v = FP_MAX(0.1f, FP_Lerp(m_pWP->GetSpeed(), next->GetSpeed(), m_fT));
-    float step = v / FP_Length(tan) * 0.1f;
+    float step = v / STAB_SEL(FP_MAX(FP_Length(tan), 1e-6f), FP_Length(tan)) * 0.1f;     // GD-04: a zero tangent gave an infinite step and a NaN position
     m_fT += step * dt;
     while (m_fT >= 1.0f && next) {
         m_fT -= 1.0f;
@@ -191,7 +191,7 @@ void CFollowPath::ActionMove(float dt, sBezier *bz, IBezierWP *next, float (&pos
         dt = m_fT / step;
         bz->GetTangent(tan, 0);
         v = FP_MAX(0.1f, FP_Lerp(m_pWP->GetSpeed(), next ? next->GetSpeed() : 0, m_fT));
-        step = v / FP_Length(tan) * 0.1f;
+        step = v / STAB_SEL(FP_MAX(FP_Length(tan), 1e-6f), FP_Length(tan)) * 0.1f;     // GD-04
         m_fT = step * dt;
         m_fWait = m_pWP->GetWaitTime();
     }

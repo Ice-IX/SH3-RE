@@ -20,6 +20,7 @@
 #define CP_TYCHO(field, vanilla)            vanilla
 #define CP_TYCHO_STRING_ID(field, vanilla)  vanilla
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 18: no line moves)
 #line 18
 // ---- the career fields used here (view of CCareer, GameShared.h; owner gameinfo.cpp)
 struct CUboatBoatDef {                      // 0xdc bytes
@@ -539,9 +540,9 @@ void CPageUboat::UpdateBoatType(bool reset)
 {
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
-    int cfg = FindRoomCfg();
+    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26: boat not in g_subAmmoCfg: keep the current values
     if (reset)
-        GIU()->m_boatType = g_subAmmoCfg[cfg].m_guns[year - g_subAmmoCfg[cfg].m_year[0]][0];
+        GIU()->m_boatType = g_subAmmoCfg[cfg].m_guns[STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, StabClamp(g_subAmmoCfg[cfg].m_nbYears, 1, 10) - 1), year - g_subAmmoCfg[cfg].m_year[0])][0];   // SH3B-26: year row clamped to the table
     UCareer()->m_savedBoatType = GIU()->m_boatType;
     m_boatType = GIU()->m_boatType;
 }
@@ -571,7 +572,7 @@ void CPageUboat::FillTypeList()
                         if (GIU()->m_boatType == UCareer()->m_boatDefs[i].m_type)
                             m_list->SetSelection(n);
                     } else {
-                        if (g_subAmmoCfg[cfg].m_guns[UCareer()->m_boatDefs[i].m_year - 1939][0] == UCareer()->m_boatDefs[i].m_type)
+                        if (STAB_SEL(cfg >= 0 && (unsigned int)(UCareer()->m_boatDefs[i].m_year - 1939) < 10, true) && g_subAmmoCfg[cfg].m_guns[UCareer()->m_boatDefs[i].m_year - 1939][0] == UCareer()->m_boatDefs[i].m_type)   // SH3B-26
                             m_list->SetSelection(n);
                     }
                     UCareer()->m_typeList[n] = UCareer()->m_boatDefs[i].m_type;
@@ -609,14 +610,14 @@ void CPageUboat::FindCrewValue(int* a, int* b, int value)
 // FUNCTION: SH3 0x00458670
 void CPageUboat::ResetEquipDefaults()
 {
-    int cfg = FindRoomCfg();
+    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
     GIU()->m_1d9eb8[0] = -100;
     GIU()->m_1d9eb8[1] = -100;
     GIU()->m_1d9eb8[2] = -100;
     GIU()->m_1d9eb8[3] = -100;
-    int y = year - g_subAmmoCfg[cfg].m_year[0];
+    int y = STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, StabClamp(g_subAmmoCfg[cfg].m_nbYears, 1, 10) - 1), year - g_subAmmoCfg[cfg].m_year[0]);   // SH3B-26
     if (g_subAmmoCfg[cfg].m_upgrades[y][8] >= 0)
         GIU()->m_1d9eb8[0] = g_subAmmoCfg[cfg].m_upgrades[y][8];
     else
@@ -635,7 +636,7 @@ void CPageUboat::ResetEquipDefaults()
 // FUNCTION: SH3 0x004587a0
 void CPageUboat::ResetCrewSlots()
 {
-    int cfg = FindRoomCfg();
+    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
     int c, j;
@@ -645,7 +646,7 @@ void CPageUboat::ResetCrewSlots()
         for (j = 0; j < GIU()->m_comps[campaign][c].m_count; j++)
             GIU()->m_compCrew[c][j] = GIU()->m_comps[campaign][GIU()->m_comps[campaign][c].m_type].m_slots[j];
     }
-    int y = year - g_subAmmoCfg[cfg].m_year[0];
+    int y = STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, StabClamp(g_subAmmoCfg[cfg].m_nbYears, 1, 10) - 1), year - g_subAmmoCfg[cfg].m_year[0]);   // SH3B-26
     if (g_subAmmoCfg[cfg].m_upgrades[y][0] >= 0)
         GIU()->m_upgrades[0] = g_subAmmoCfg[cfg].m_upgrades[y][0];
     else
@@ -667,7 +668,7 @@ void CPageUboat::ResetCrewSlots()
             GIU()->m_upgrades[2] = -1;
         }
         FindCrewValue(&a, &b, 0x2b);
-        GIU()->m_compCrew[a][b] = g_subAmmoCfg[cfg].m_upgrades[y][2] < 0 ? g_subAmmoCfg[cfg].m_upgrades[y][2] : 0x2b;
+        STAB_DO(if (a != -1 && b != -1) GIU()->m_compCrew[a][b] = (g_subAmmoCfg[cfg].m_upgrades[y][2] < 0 ? g_subAmmoCfg[cfg].m_upgrades[y][2] : 0x2b)) STAB_ORIG(GIU()->m_compCrew[a][b] = g_subAmmoCfg[cfg].m_upgrades[y][2] < 0 ? g_subAmmoCfg[cfg].m_upgrades[y][2] : 0x2b)   // SH3B-25: station 0x2b missing: m_compCrew[-1][-1]
     } else if (g_subAmmoCfg[cfg].m_upgrades[y][2] < 0)
         GIU()->m_upgrades[2] = -1;
     FindCrewValue(&a, &b, 0x29);
@@ -691,7 +692,7 @@ void CPageUboat::ResetCrewSlots()
             GIU()->m_upgrades[4] = g_subAmmoCfg[cfg].m_upgrades[y][4];
         }
         FindCrewValue(&a, &b, 3);
-        GIU()->m_compCrew[a][b] = g_subAmmoCfg[cfg].m_upgrades[y][4] < 0 ? g_subAmmoCfg[cfg].m_upgrades[y][4] : 3;
+        STAB_DO(if (a != -1 && b != -1) GIU()->m_compCrew[a][b] = (g_subAmmoCfg[cfg].m_upgrades[y][4] < 0 ? g_subAmmoCfg[cfg].m_upgrades[y][4] : 3)) STAB_ORIG(GIU()->m_compCrew[a][b] = g_subAmmoCfg[cfg].m_upgrades[y][4] < 0 ? g_subAmmoCfg[cfg].m_upgrades[y][4] : 3)   // SH3B-25: station 3 missing
     } else if (g_subAmmoCfg[cfg].m_upgrades[y][4] < 0)
         GIU()->m_upgrades[4] = -1;
     FindCrewValue(&a, &b, 0x28);
@@ -1138,7 +1139,7 @@ void CPageUboat::ScanEmblems()
             }
             do {
                 if (strcmp(fd.name, ".") != 0 && strcmp(fd.name, "..") != 0) {
-                    strcpy(ext, strrchr(fd.name, '.'));
+                    STAB_DO(const char* d = strrchr(fd.name, '.'); if (!d || strlen(d) >= sizeof(ext) || strlen(fd.name) - strlen(d) >= 0x48) continue; strcpy(ext, d)) STAB_ORIG(strcpy(ext, strrchr(fd.name, '.')))   // SH3B-34: a 5+ character extension (8.3 alias match) or a name too long for CUboatEquip::m_name is skipped
                     fd.name[strlen(fd.name) - strlen(ext)] = 0;
                     CUboatEquip* e = new CUboatEquip(fd.name, n++, NULL);
                     e->Link(GetListTail((sAutoList**)&m_be4[2].m_head));
@@ -1147,9 +1148,9 @@ void CPageUboat::ScanEmblems()
             } while (_findnext(h, &fd) == 0);
         }
         char name[52];
-        strcpy(name, strrchr(FLOTEMBLEM(GIU()), '/'));
-        strcpy(ext, strrchr(FLOTEMBLEM(GIU()), '.'));
-        name[strlen(name) - strlen(ext)] = 0;
+        STAB_DO(const char* s = strrchr(FLOTEMBLEM(GIU()), '/'); if (!s) s = strrchr(FLOTEMBLEM(GIU()), 0x5c); name[0] = '/'; StabCopy(name + 1, s ? s + 1 : FLOTEMBLEM(GIU()), sizeof(name) - 1); char* d = strrchr(name, '.'); if (d) *d = 0) STAB_ORIG(strcpy(name, strrchr(FLOTEMBLEM(GIU()), '/')))   // SH3B-34: a flotilla emblem path without '/' or '.'
+        STAB_ORIG(strcpy(ext, strrchr(FLOTEMBLEM(GIU()), '.')))
+        STAB_ORIG(name[strlen(name) - strlen(ext)] = 0)
         CUboatEquip* e = new CUboatEquip(name + 1, n, NULL);
         e->Link(GetListTail((sAutoList**)&m_be4[2].m_head));
         m_be4[2].m_count++;
@@ -1476,7 +1477,7 @@ void CPageUboat::LoadTorpedo()
                 m_list->SetItem(m_itemLines[t->m_str], i);
             }
         }
-        if (!found) {
+        if (STAB_SEL(!found && old >= 0 && old < 10, !found)) {   // SH3B-31: an empty (13) or missing (-1) slot frame is no torpedo type (m_torpInfo[10])
             sprintf(m_itemLines[old], "%s`T120`%d", MenuString(UCareer()->m_torpInfo[old].m_type + 0x3d4), 1);
             m_list->AddItem(m_itemLines[old]);
             CUboatItem* n = new CUboatItem(UCareer()->m_torpInfo[old].m_type, 1, NULL);
@@ -1527,7 +1528,7 @@ void CPageUboat::SetCampaign(int campaign, int version)
     m_c04->SetText(g_MenuStrings.GetString(i + 0x352));
     m_c04->m_firstLine = 0;
     char* fmt = g_MenuStrings.GetString(0x777);
-    sprintf(m_aac, fmt, g_subAmmoCfg[i].m_renown[g_startYear - g_subAmmoCfg[i].m_year[0]]);
+    STAB_DO(if (i < 12) sprintf(m_aac, fmt, g_subAmmoCfg[i].m_renown[StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, StabClamp(g_subAmmoCfg[i].m_nbYears, 1, 10) - 1)]); else m_aac[0] = 0) STAB_ORIG(sprintf(m_aac, fmt, g_subAmmoCfg[i].m_renown[g_startYear - g_subAmmoCfg[i].m_year[0]]))   // SH3B-26
     m_a78->SetText(m_aac);
 }
 
@@ -2012,11 +2013,11 @@ void CPageUboat::FillEquipList()
 // FUNCTION: SH3 0x0045d7c0
 void CPageUboat::ResetGuns()
 {
-    int cfg = FindRoomCfg();
+    int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
     int i;
-    int y = year - g_subAmmoCfg[cfg].m_year[0];
+    int y = STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, StabClamp(g_subAmmoCfg[cfg].m_nbYears, 1, 10) - 1), year - g_subAmmoCfg[cfg].m_year[0]);   // SH3B-26
     if (GIU()->m_boatType == g_subAmmoCfg[cfg].m_guns[y][0]) {
         for (i = 1; i < 7; i++) {
             GIU()->m_equip[i] = g_subAmmoCfg[cfg].m_guns[y][i];
@@ -2370,7 +2371,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
         if (g_subAmmoCfg[rc].m_type == mode && g_subAmmoCfg[rc].m_version == ver)
             break;
     }
-    int y = g_startYear - g_subAmmoCfg[rc].m_year[0];
+    STAB_RET(rc == 12) int y = STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, StabClamp(g_subAmmoCfg[rc].m_nbYears, 1, 10) - 1), g_startYear - g_subAmmoCfg[rc].m_year[0]);   // SH3B-26
     if (!keep) {
         for (i = 1; i < 7; i++) {
             if (GIU()->m_boatType != g_subAmmoCfg[rc].m_guns[y][0] && GIU()->m_curPatrol == 0) {
@@ -2401,7 +2402,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
             if (g_subAmmoCfg[rc].m_type == campaign && g_subAmmoCfg[rc].m_version == version)
                 break;
         }
-        y = g_startYear - g_subAmmoCfg[rc].m_year[0];
+        STAB_RET(rc == 12) y = STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, StabClamp(g_subAmmoCfg[rc].m_nbYears, 1, 10) - 1), g_startYear - g_subAmmoCfg[rc].m_year[0]);   // SH3B-26
         LoadEquipPictures(campaign);
         for (i = 0; i < 8; i++) {
             if (!keep) {
@@ -2551,7 +2552,7 @@ void CPageUboat::SelectBoat(int campaign, int version, bool keep)
         if (g_subAmmoCfg[i].m_type == campaign && g_subAmmoCfg[i].m_version == version)
             break;
     }
-    int type = g_subAmmoCfg[i].m_guns[g_startYear - g_subAmmoCfg[i].m_year[0]][0];
+    STAB_RET(i == 12) int type = g_subAmmoCfg[i].m_guns[STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, StabClamp(g_subAmmoCfg[i].m_nbYears, 1, 10) - 1), g_startYear - g_subAmmoCfg[i].m_year[0])][0];   // SH3B-26
     if (type != GIU()->m_boatType && GIU()->m_curPatrol != 0)
         type = GIU()->m_boatType;
     if (!keep)

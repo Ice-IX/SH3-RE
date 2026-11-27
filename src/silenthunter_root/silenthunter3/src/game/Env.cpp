@@ -43,7 +43,7 @@ inline void EnvLiteralPin(const char **p)
 // terrain transparency range, defined in Terrain.cpp (.data 0x541d04 / 0x541d08)
 extern float g_transparencyStart;
 extern float g_transparencyEnd;
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3 0x0051bb60
 // (dynamic initializer of s_envCfg, .text$yc)
 // FUNCTION: SH3 0x0051ced0
@@ -119,7 +119,7 @@ unsigned char CTerrainTypes::GetType(int x, int z)
     int w = m_dimX;
     float fx = x + 21600000, kx = w / 360;
     int col = (int)((float)(kx * 0.001) * fx * (1.0 / 120.0));
-    return m_idx[m_map[col - row * w]];
+    STAB_RETV((unsigned)(col - row * w) >= (unsigned)(m_dimX * m_dimY), m_idx[(unsigned char)m_default]) return m_idx[m_map[col - row * w]]; // SIM-224: a cell outside the raster: the default type
 }
 
 // FUNCTION: SH3 0x0050b0d0
@@ -168,7 +168,7 @@ CTerrainType *CTerrainTypes::Find(int date, char type)
         if (t->m_type == m_default)
             return t;
     }
-    return 0;
+    return STAB_SEL(n > 0 ? m_types[0] : 0, 0);   // SIM-205: no type and no default type: the first type (Build dereferences the result)
 }
 
 // Read Terrain.cfg: global settings (also the terrain transparency range kept in Terrain.cpp),
@@ -212,7 +212,7 @@ CTerrainTypes::CTerrainTypes()
         } while (ini.SectionExists(section));
     }
     m_map = 0;
-    m_map = (unsigned char *)LoadFilePart("Data/Terrain/TerrainTypes.raw", 0);
+    m_map = (unsigned char *)LoadFilePart("Data/Terrain/TerrainTypes.raw", 0); STAB_DO(if (m_map && StabFileSize("Data/Terrain/TerrainTypes.raw") < m_dimX * m_dimY) { delete[] m_map; m_map = 0; })   // SIM-224: a raster smaller than its dimensions: the default fill below
     if (!m_map)
     {
         m_map = new unsigned char[m_dimX * m_dimY];

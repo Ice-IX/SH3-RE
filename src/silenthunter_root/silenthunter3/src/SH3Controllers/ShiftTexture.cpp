@@ -1,5 +1,5 @@
-// ShiftTexture.cpp - "ShiftTexture" (SH3Controllers.act, __FILE__ .\ShiftTexture.cpp; EngAlloc lines
-// 23-25 must stay).
+// ShiftTexture.cpp - "ShiftTexture" (SH3Controllers.act, __FILE__ .\ShiftTexture.cpp; EngAlloc lines 23-25 must stay).
+#include "../Stability/Stability.h"
 #include "ShiftTexture.h"
 
 // FUNCTION: SH3CONTROLLERS 0x10010bc0

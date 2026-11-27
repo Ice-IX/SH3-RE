@@ -1,10 +1,10 @@
-// SdMenu.cpp - "MenuSound": the interface sounds (menu music, clicks, periscope, TDC) of
-// SH3Sound.act (file name not attested: no __FILE__ of its own; between SdDetect.obj and
-// SdMusic.obj by the code, .data and .bss order).  The game plays them with Message(1000, index,
-// play), finds an index by name with Message(0xB24B5D19, name) and mutes the music with
-// Message(0xF2024D29, on).
+// SdMenu.cpp - "MenuSound": the interface sounds (menu music, clicks, periscope, TDC) of SH3Sound.act (file name not attested: no __FILE__ of its own; between SdDetect.obj and SdMusic.obj by the code, .data and .bss order).  The game plays them with Message(1000, index, play), finds an index by name with Message(0xB24B5D19, name) and mutes the music with Message(0xF2024D29, on).
 #include "SdCommon.h"
-
+#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build an #include shifts the codegen)
+#include "../Stability/Stability.h"
+#else
+#define STAB_DO(stmt)
+#endif
 // The sound identifiers by index (the index is what the game passes; "" = unused slot)
 char g_aszMenuSounds[35][64] = {
     "Menu.Music.Track1", "", "Menu.Click", "Menu.Periscope.RotClickUp", "Menu.Periscope.RotClickDn",
@@ -66,7 +66,7 @@ void SdMenu::Action(float dt)
         for (int i = 0; i < 35; i++) {
             if (g_aszMenuSounds[i][0]) {
                 SoundSource *s = CreateSoundSource(0, 0, 0, g_aszMenuSounds[i], 0, i <= 0 ? 0 : 4, true, false);
-                if (i == 0) {
+                STAB_DO(if (!s) continue) if (i == 0) {     // GE-11: no "SoundSource" class (Sound.act not loaded): the slot stays NULL
                     FLD(bool, s, 0x29A) = false;
                     FLD(bool, s, 0x299) = false;
                 }

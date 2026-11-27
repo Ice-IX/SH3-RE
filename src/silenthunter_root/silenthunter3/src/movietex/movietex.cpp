@@ -86,7 +86,16 @@ movietex::movietex(movietex &other) : sController(other)
     m_nAlpha = 255;
     m_bSkipFrames = true;
 }
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 90
 inline void __cdecl operator delete(void *p) { EngFree(p); }   // before the CAnimatedTextureClass ??_G (in place); delete[] is at the end
 // FUNCTION: MOVIETEX 0x10001bb0
 movietex::~movietex()
@@ -156,7 +165,7 @@ void movietex::Action(float dt)
         }
         for (sMaterial *m = sMaterial::globallist; m && m != mat; m = (sMaterial *)m->next) {   // an earlier material playing the same file: share its texture, stop this controller
             movietex *other = (movietex *)m->controllers->FindByID(0, MOVIETEX_CLASSID, 0);
-            if (other && !strcmp(other->m_pszFileName, m_pszFileName)) {
+            if (STAB_SEL(other && other->m_pszFileName && !strcmp(other->m_pszFileName, m_pszFileName), other && !strcmp(other->m_pszFileName, m_pszFileName))) {   // UI-37: a controller without a file name
                 sTexture *tex = other->m_nTexUnit ? ((sMaterial *)other->target)->textures[1]
                                                   : ((sMaterial *)other->target)->textures[0];
                 if (tex)
@@ -170,12 +179,12 @@ void movietex::Action(float dt)
         }
         bBink = false;
         name[0] = 0;
-        strcat(name, m_pszFileName);
+        STAB_DO(StabCopy(name, m_pszFileName, sizeof(name) - 4)) STAB_ORIG(strcat(name, m_pszFileName))   // UI-37: name[256] with room for ".avi"
         char *ext = strrchr(m_pszFileName, '.');
         if (!ext)
             strcat(name, ".avi");
         else if (!strcmpi(ext, ".bik"))
-            bBink = true;
+            { bBink = true; STAB_DO(if (m_nPlayMode != NO_PRELOAD_LOOP && m_nPlayMode != NO_PRELOAD_SEQUENTIAL) m_nPlayMode = NO_PRELOAD_LOOP) }   // UI-02: Bink has no preload path; stream it
         if (Tex.GetTexture(name))   // a texture of that name exists already: nothing to play
             return;
         if (!bBink)
@@ -196,12 +205,12 @@ void movietex::Action(float dt)
                 info.rcFrame.bottom = m_hBink->Height;
                 info.dwLength = m_hBink->Frames;
                 // 32-bit frame buffer, BinkCopyToBuffer writes it bottom-up
-                m_pBinkBuffer = new(__FILE__, __LINE__) char[m_hBink->Height * m_hBink->Width * 4];
+                m_pBinkBuffer = new(__FILE__, __LINE__) char[STAB_SEL(m_hBink->Height * m_hBink->Width * 8, m_hBink->Height * m_hBink->Width * 4)];   // GD-21: the texture (up to W x 2H) is uploaded from this buffer
             } else {
                 AVIStreamInfo(pStream, &info, sizeof(info));
                 // decompress to 32-bit RGB
                 BITMAPINFOHEADER bih = { sizeof(BITMAPINFOHEADER), info.rcFrame.right, info.rcFrame.bottom, 1, 32, BI_RGB };
-                m_pGetFrame = AVIStreamGetFrameOpen(pStream, &bih);
+                m_pGetFrame = AVIStreamGetFrameOpen(pStream, &bih); STAB_DO(AVIStreamRelease(pStream))   // UI-37: the GetFrame object holds its own reference
             }
             if (!m_pGetFrame && !m_hBink)
                 return;
@@ -234,7 +243,7 @@ void movietex::Action(float dt)
                         src = (unsigned int *)m_pBinkBuffer + (info.rcFrame.bottom - 1) * info.rcFrame.right;
                         BinkWait(m_hBink);
                     }
-                    if (m_pGetFrame) { BITMAPINFOHEADER *bi = (BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, f);
+                    if (m_pGetFrame) { BITMAPINFOHEADER *bi = (BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, f); STAB_DO(if (!bi) { memset(m_pFrames + m_nHeight * m_nWidth * f, 0, m_nHeight * m_nWidth * 2); continue; })   /* UI-37: a frame that fails to decode is black */
                         src = (unsigned int *)(bi + 1) + (info.rcFrame.bottom - 1) * info.rcFrame.right; }
                     unsigned short *dst = m_pFrames + m_nHeight * m_nWidth * f;
                     for (int y = 0; y < m_nHeight; y++, src -= info.rcFrame.right + m_nWidth) {   // source rows bottom-up; each row cropped to the texture width
@@ -287,7 +296,7 @@ void movietex::Action(float dt)
                         (*m_ppTexture)->SetData((char *)m_pBinkBuffer, (DataFormat)0);
                         BinkWait(m_hBink);
                     }
-                    if (m_pGetFrame) (*m_ppTexture)->SetData((char *)((BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, m_nFrame) + 1), (DataFormat)0);
+                    if (m_pGetFrame) { STAB_DO(BITMAPINFOHEADER *bi_ = (BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, m_nFrame); if (bi_) (*m_ppTexture)->SetData((char *)(bi_ + 1), (DataFormat)0)) STAB_ORIG((*m_ppTexture)->SetData((char *)((BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, m_nFrame) + 1), (DataFormat)0)) }   // UI-37: no frame
                     break;
                 case NO_PRELOAD_SEQUENTIAL:
                     if (m_nFrame == 0) { m_fTime += m_fStartDelay; BinkGoto(m_hBink, 1, 0); }
@@ -297,7 +306,7 @@ void movietex::Action(float dt)
                         (*m_ppTexture)->SetData((char *)m_pBinkBuffer, (DataFormat)0);
                         BinkNextFrame(m_hBink); BinkService(m_hBink); m_nFrame++;
                     }
-                    if (m_pGetFrame) (*m_ppTexture)->SetData((char *)((BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, m_nFrame) + 1), (DataFormat)0);
+                    if (m_pGetFrame) { STAB_DO(BITMAPINFOHEADER *bi_ = (BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, m_nFrame); if (bi_) (*m_ppTexture)->SetData((char *)(bi_ + 1), (DataFormat)0)) STAB_ORIG((*m_ppTexture)->SetData((char *)((BITMAPINFOHEADER *)AVIStreamGetFrame(m_pGetFrame, m_nFrame) + 1), (DataFormat)0)) }   // UI-37: no frame
                     break;
                 case PRELOAD_PLAY_LOOP:
                     if (m_nFrame == m_nFrames - 1) m_fTime += m_fReverseDelay;

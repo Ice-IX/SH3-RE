@@ -1,6 +1,6 @@
 #define SME_ACTION_PLAIN  // SM_Mission.cpp -- state-machine actions of the mission (contact queries for AI scripts).  SME_ACTION_PLAIN: SME::CAction without a DeleteMe of its own (StateMachine.h); the action class declares it
 #include "MisContacts.h"
-
+#include "../Stability/Stability.h"
 // "IsContactTarget <useSubFilter>": true when the owner sees a hostile contact inside
 // its target sector; stores the contact's bearing in the "ContactBearing" variable.
 class CIsContactTarget : public SME::CAction {
@@ -58,7 +58,7 @@ SME::CArgsParser g_SMArgs;                  // 0x564c90
 // FUNCTION: SH3 0x004c9c60
 bool FindContactInSector(sRefTarget* obj, float lo, float hi, float subs)
 {
-    float loDeg = lo * 57.295784f;
+    STAB_DO(if (!g_pContactsMgr || !g_pOwnContact) return false) float loDeg = lo * 57.295784f;   // MIS-34: no own contact yet / any more
     sUnitContact* own = g_pOwnContact;
     float hiDeg = hi * 57.295784f;
     int enemy = own->m_side == 1 ? 2 : (own->m_side == 2 ? 1 : -1);

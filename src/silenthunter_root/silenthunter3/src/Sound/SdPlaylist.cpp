@@ -20,7 +20,11 @@ public:
     }
     SdPlaylistClass();
 };
-
+#ifdef STAB_ENABLED     // (before the #line below: these lines do not move a __LINE__; the include only in the fixed build, in the reference build an #include shifts the codegen)
+#include "../Stability/Stability.h"
+#else
+#define STAB_SEL(fixed, orig)   orig
+#endif
 // FUNCTION: SOUND 0x100033d0
 SdPlaylistClass::SdPlaylistClass()
 {
@@ -188,7 +192,7 @@ void SdPlaylist::Enable(bool play)
 {
     m_bPlay = play;
     m_bWait = play;
-    if (!play && m_ppSounds[m_nCurrent]) {
+    if (!play && STAB_SEL(m_ppSounds && m_ppSounds[m_nCurrent], m_ppSounds[m_nCurrent])) {     // GE-03: no tracks built (yet / ever: empty playlist)
         m_ppSounds[m_nCurrent]->SetVolume(m_fVolume);
         m_ppSounds[m_nCurrent]->Play(false, false);
         m_ppSounds[m_nCurrent]->Action(0.001f);
@@ -225,7 +229,7 @@ void SdPlaylist::Select(int i)
         m_nNext = (m_nNext + 1) % n;
         return;
     case -2:                        // (as in the original: -1 when m_nNext is 0)
-        m_nNext = (m_nNext - 1) % n;
+        m_nNext = STAB_SEL((m_nNext - 1 + n) % n, (m_nNext - 1) % n);     // GE-03: -1 was read as m_ppSounds[-1]
         return;
     case -3:
         m_nNext = n - 1;

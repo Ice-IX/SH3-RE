@@ -1,12 +1,12 @@
-// SdAmbient.cpp - ambient sounds (SH3Sound.act, __FILE__ .\SdAmbient.cpp).  EngAlloc lines
-// 320-329 (AmbientVolume properties), 354 and 380 must stay.
-//   SdAmbient     "AmbientSound": the ambient loops of the player (ocean skyline, underwater,
-//                 interior, hydrophone, radio room, wind with random gusts, local rain) and the
-//                 environment the other controllers read (g_nAmbientEnv, cross-faded).
-//   SdAmbientVol  "AmbientVolume": volume modifiers of an object's sounds by object/camera
-//                 position (above/below water, interior, sonar).
+// SdAmbient.cpp - ambient sounds (SH3Sound.act, __FILE__ .\SdAmbient.cpp).  EngAlloc lines 320-329 (AmbientVolume properties), 354 and 380 must stay. SdAmbient     "AmbientSound": the ambient loops of the player (ocean skyline, underwater, interior, hydrophone, radio room, wind with random gusts, local rain) and the environment the other controllers read (g_nAmbientEnv, cross-faded). SdAmbientVol  "AmbientVolume": volume modifiers of an object's sounds by object/camera position (above/below water, interior, sonar).
 #include <stdio.h>
 #include "SdCommon.h"
+#ifdef STAB_ENABLED     // (the include only in the fixed build: in the reference build an #include shifts the codegen)
+#include "../Stability/Stability.h"
+#else
+#define STAB_SEL(fixed, orig)   orig
+#endif
+
 
 int   g_nAmbientEnv;                // 1 exterior above water, 2 exterior below water, 3 interior (or periscope), 4 hydrophone
 int   g_nAmbientEnvOld;             // the environment being faded out
@@ -264,7 +264,7 @@ void SdAmbient::Action(float dt)
         m_Gust.m_bActive = false;
     }
     bool rain = false;
-    if (m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404)) rain = InRainArea(sCamera::camlist->world.t, FLD(sObject *, owner, 0x7F8));
+    if (STAB_SEL(m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404) && FLD(sObject *, owner, 0x7F8), m_pSky && g_nAmbientEnv == 1 && FLD(int, m_pSky, 0x404))) /* GE-13: no player unit */ rain =InRainArea(sCamera::camlist->world.t, FLD(sObject *, owner, 0x7F8));
     if (m_Snd.m_pSound[7]) m_Snd.m_pSound[7]->Message(1, rain, rain);
     sRefTarget::Action(dt);
 }

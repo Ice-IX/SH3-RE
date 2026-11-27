@@ -2,7 +2,7 @@
 // 101 must stay).  The label file is opened by the first instance and closed by the last.
 #include "Label.h"
 #include "../Utils/UtilsMisc.h"
-
+#include "../Stability/Stability.h"
 // .data 0x1001f144 (name not attested)
 char *g_pszLabelCfg = "Data/Cfg/Label.cfg";
 
@@ -83,7 +83,7 @@ LabelEntry *Label::FindLabel(char *name)
     // unknown names are skipped.  Note that the section read is m_szLabel, not `name`.
     //
     LabelEntry *e = new(__FILE__, __LINE__) LabelEntry((sRuntimeInstance **)&g_pLabels);
-    if (!e) return 0;
+    if (!e) return 0; STAB_DO(e->name = new(__FILE__, __LINE__) char[strlen(m_szLabel) + 1]; strcpy(e->name, m_szLabel))   // COL-81: named by the section, so FindByName finds the cached entry (the only caller passes m_szLabel)
     char key[32] = "";
     char value[128] = "";
     char types[2][16] = {"Add", "Check"};

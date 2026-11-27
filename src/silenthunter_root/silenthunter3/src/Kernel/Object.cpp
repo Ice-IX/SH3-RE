@@ -11,12 +11,12 @@
 // .data of this object (0x10068138-0x1006814f, definition order): fDefMinRenderDim, the strip
 // builder's index table (next3, below) and sObject::sFrame.
 float sGeometry::fDefMinRenderDim = 4.0f;
-//
+
 // FUNCTION: KERNEL 0x1000c5b0
 void *EngAlloc(unsigned int size, char const *file, int line)
 {
     void *p = 0;
-    if (size) allocsize += _msize(p = malloc(size));
+    STAB_DO(if (size) { p = malloc(size); if (p) allocsize += _msize(p); } return p) if (size) allocsize += _msize(p = malloc(size));     // KRN-10: no _msize(NULL) when malloc fails (size 0 still gives NULL)
     return p;
 }
 void *operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
@@ -76,7 +76,7 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
     }
     if (sharedFlags & 2) {
         texCoords = new(__FILE__, __LINE__) char[numTexCoords * 8];
-        memcpy(texCoords, o.texCoords, numTexCoords * 12);
+        memcpy(texCoords, o.texCoords, STAB_SEL(numTexCoords * 8, numTexCoords * 12));     // KRN-03: a texture coordinate is 2 floats (the block is * 8)
     } else
         texCoords = o.texCoords;
     _unk_0x64 = 0;
@@ -173,7 +173,7 @@ void sGeometry::ComputeNormals(bool unitFaces, bool vertexNormals, bool unitVert
     for (i = 0; i < numFaces; i++) {
         ComputeFaceNormal(((Quat *)faces)[i], vertices[faceIndices[i][0]], vertices[faceIndices[i][1]],
                           vertices[faceIndices[i][2]], unitFaces);
-        if (vertexNormals) {
+        if (STAB_SEL(vertexNormals && normals, vertexNormals)) {     // K-ComputeNormals: no normals array
             for (int k = 0; k < 3; k++)
                 VectorAdd(normals[faceIndices[i][k]], normals[faceIndices[i][k]],
                           *(float (*)[3])&((Quat *)faces)[i]);
@@ -182,7 +182,7 @@ void sGeometry::ComputeNormals(bool unitFaces, bool vertexNormals, bool unitVert
             // the 3rd normalizes them.  K3 found that the 1st was tested in place of the 2nd.
         }
     }
-    if (vertexNormals && unitVertices)   // K3 fix: the 2nd argument, as above
+    if (STAB_SEL(vertexNormals && normals && unitVertices, vertexNormals && unitVertices))   // K3 fix: the 2nd argument, as above; K-ComputeNormals
         for (i = 0; i < numVertices; i++)
             Normalize(normals[i], normals[i]);
     _unk_0xa4 = 0;

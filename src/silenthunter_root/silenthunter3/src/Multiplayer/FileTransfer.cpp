@@ -70,7 +70,7 @@ char *BuildPath(char *name, SPlayerId *player, unsigned char slot)
     if (n + len + 1 >= 0x500)
         return 0;
 top:
-    while (name[len] != '.') {
+    while (name[len] != '.') { STAB_RETV(len == 0, 0)    // MP-109: no '.' in the name (the caller skips the path)
         len--;
         goto top;
     }
@@ -397,7 +397,7 @@ void CFileMessage::Serialize(CMsgStream *st)
         } else {
             int n = 0;
             s->SerializeShort((short *)&n);
-            unsigned short len = n;
+            unsigned short len = n; STAB_DO(if (len > sizeof buf || s->pos + len > s->size) break)    // MP-110: a chunk longer than buf or than the packet is not written
             SerializeBytes(s, buf, len);
             WriteBinaryFile(m_Path, buf, len, true);
             m_n30 += len;
@@ -417,7 +417,7 @@ void CGSDownload::SetStatus(char *name, int slot, int state)
     std::string key(name);
     CFileMap::iterator it = m_Files.find(key);
     if (it != m_Files.end())
-        (*it->second)[slot] = state;
+        { STAB_RET((unsigned int)slot >= it->second->size()) (*it->second)[slot] = state; }    // MP-111
 }
 
 // A file announced by the slot that sent it: a per-player file marks that slot under way; a shared
@@ -434,7 +434,7 @@ short CGSDownload::OnFile(CFileMessage *msg)
     unsigned int slot = msg->m_ID.machine;
     if (!e)
         return 3;
-    if ((*e)[slot] != 1 && (*e)[slot] != 4)
+    STAB_RETV(slot >= e->size(), 3) if ((*e)[slot] != 1 && (*e)[slot] != 4)    // MP-111
         return 2;
     if (msg->m_bPerPlayer) {
         (*e)[slot] = 2;
@@ -457,7 +457,7 @@ bool CFileMessage::OnSend(IMessenger *messenger)
     m_nSent++;
     SIDNet owner = m_Owner;
     IBaseObject *o = GetDefaultIDManager()->FindObject(owner);
-    CGSDownload *d = o ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0;
+    CGSDownload *d = STAB_SEL(o && o->GetObjectType() == 0x1F6 ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0, o ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0);    // MP-112: only the download manager
     if (d)
         d->SetStatus(m_Name, m_ID.machine, m_nStatus == 3 ? 4 : m_nStatus);
     return true;
@@ -470,7 +470,7 @@ bool CFileMessage::OnReceive(IMessenger *messenger)
 {
     SIDNet owner = m_Owner;
     IBaseObject *o = GetDefaultIDManager()->FindObject(owner);
-    CGSDownload *d = o ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0;
+    CGSDownload *d = STAB_SEL(o && o->GetObjectType() == 0x1F6 ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0, o ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0);    // MP-112: only the download manager
     STAB_RETV(StabUnsafeRelPath(m_Name), true) if (m_ID.IsNil()) {     // MP-108: a peer's file name stays inside the user folder
         m_bStatic = true;
         unsigned char old = GetDefaultIDManager()->SetCrtWorld(m_From.machine);
@@ -478,7 +478,7 @@ bool CFileMessage::OnReceive(IMessenger *messenger)
         m_ID = id;
         GetDefaultIDManager()->SetCrtWorld(old);
         if (m_bPerPlayer)
-            strcpy(m_Path, BuildPath(m_Name, 0, m_From.machine));
+            { STAB_ORIG(strcpy(m_Path, BuildPath(m_Name, 0, m_From.machine))) STAB_DO(char *bp = BuildPath(m_Name, 0, m_From.machine); strcpy(m_Path, bp ? bp : "")) }    // MP-109: no path, no file
         else
             sprintf(m_Path, "%s/%s", GetUserPath() ? GetUserPath() : "", m_Name);
         RemoveFile(m_Path);

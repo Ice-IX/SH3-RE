@@ -4,7 +4,7 @@
 #include "PagesG_ext.h"
 #include "PageNetMain.h"
 #include "PageStatus.h"
-
+#include "../../Stability/Stability.h"
 static CNetListener* s_listener;    // 0x554074  the session's event listener while the multiplayer menus are in use
 
 __forceinline CPageNetMain::~CPageNetMain()
@@ -123,7 +123,7 @@ void CPageNetMain::Action(float dt)
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
-    IMultiplayerSession* master = GetMultiplayerMaster();
+    IMultiplayerSession* master = GetMultiplayerMaster(); STAB_RET(!master)   // GB-14
     switch (m_connect) {
     case 1:
         g_pGame->m_page2a->SetStatusTextID(0xcb8);
@@ -133,13 +133,13 @@ void CPageNetMain::Action(float dt)
         m_connect = 0;
         g_pGame->m_page2a->Close();
         short r = master->Connect(g_MainCfg.m_szFileName);
-        if (r < 0) {
+        if (r < 0) { STAB_DO(m_shutdown = true)   // GB-13: a failed connect: Back shuts the session down again
             if (r != (short)0xfbb3)
                 ShowNetError(GetNetGame(master)->GetError());
             else {
                 g_pExitPrompt_r3->ShowOK("", GetNetErrorText(GetNetGame(master)->GetError()));
                 if (master->Connect(g_MainCfg.m_szFileName) >= 0)
-                    Open(0x29000000, 0);
+                    { STAB_DO(m_shutdown = false) Open(0x29000000, 0); }   // GB-13: the retry connected
             }
             return;
         }
@@ -147,7 +147,7 @@ void CPageNetMain::Action(float dt)
         if (game->GetStatus() != 2) {
             int code = game->GetError() + 0x2041;
             char* t = g_MenuStrings.GetString(0xbc2); g_pExitPrompt_r3->ShowOK(t, g_MenuStrings.GetString(code));
-            master->Shutdown();
+            master->Shutdown(); STAB_DO(m_shutdown = true)   // GB-13
         } else
             Open(0x29000000, 0);
 
@@ -167,7 +167,7 @@ void CPageNetMain::ResetAlpha()
         master->_v02();
         master->Shutdown();
     }
-    master->SetHost(1);
+    STAB_DO(if (master) master->SetHost(1)) STAB_ORIG(master->SetHost(1))   // GB-14: tested just above
     if (!s_listener)
         s_listener = new CNetListener;
     m_connect = 0;
@@ -184,7 +184,7 @@ void CPageNetMain::ResetAlpha()
 void CPageNetMain::Refresh()
 {
     if (m_shutdown) {
-        GetMultiplayerMaster()->Shutdown();
+        STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->Shutdown()) STAB_ORIG(GetMultiplayerMaster()->Shutdown())   // GB-14
         if (s_listener) {
             delete s_listener;
             s_listener = 0;

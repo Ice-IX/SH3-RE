@@ -1,7 +1,16 @@
 // CameraCmd.cpp -- camera / view command handler.
 #define INOUTCMD_CLASS_NAME_ARG  // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.  (FITTED opt-in of SH3Commands.h: CameraCmdClass takes its name from g_CameraCmdClass)
 #include "CameraCmd.h"
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 5
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_CameraCmdLink;
 
@@ -44,7 +53,7 @@ void CameraCmd::Reset()
 // FUNCTION: SH3 0x00514de0
 void CameraCmd::Update()
 {
-    int camera = m_camera->Message(CAMMSG_GET_CAMERA, 0, 0);
+    STAB_RET(!m_camera) int camera = m_camera->Message(CAMMSG_GET_CAMERA, 0, 0);   // UI-26: no camera object (Execute tests it too)
     if (!m_noAutoView && camera != -1 && camera != 0x1a
         && !m_camera->Message(CAMMSG_IS_EXTERNAL, 0, 0)) {
         SH3Commands::PostCommand(CMD_Interior_fore_camera, 0, 0, 0);

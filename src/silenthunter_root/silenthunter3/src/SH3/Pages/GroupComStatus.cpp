@@ -6,7 +6,7 @@ __declspec(dllimport) inline void* __cdecl operator new(unsigned int size, char 
 #include "../../Kernel/EngOperators.h"
 inline sRuntimeInstance* FindGameObjectGS(unsigned id) { return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL; }   // not static (FindGameObjectG would leave an unreferenced local copy). Pages that, when idle and active, are reopened by the status line (0x53cc88).
 static unsigned int s_pages[4] = { 0x57000000, 0x56000000, 0x58000000, 0x59000000 };   // session settings, net login, game settings, mission settings
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x0048d1d0
 void CGroupComStatus::SaveScrollOrigin()
 {
@@ -73,7 +73,7 @@ void CGroupComStatus::Action(float dt)
         return;
     }
     if (game->GetStatus() > 2) {
-        *(float*)((char*)m_spinner + 0x128) += dt * 5.5f;
+        STAB_DO(if (m_spinner) *(float*)((char*)m_spinner + 0x128) += dt * 5.5f) STAB_ORIG(*(float*)((char*)m_spinner + 0x128) += dt * 5.5f)   // GA-15
         if (m_cancel)
             m_cancel->m_state = game->GetStatus() != 5;
     } else if (game->GetStatus() == 0) {

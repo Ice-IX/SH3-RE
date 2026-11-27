@@ -8,7 +8,7 @@
 #include "AICmdr.h"
 #include <math.h>
 #include "../property/property.h"
-
+#include "../Stability/Stability.h"
 class obj_SensorClass : public CRuntimeProps
 {
 public:
@@ -80,7 +80,7 @@ int obj_Sensor::Init()
     SSimArmament *a = (SSimArmament *)FindController(0, SIMCONTROLLER_CLASSID, 0xBEFC9973);
     if (!a)
         return 1;
-    a->m_apSensors[m_nType] = this;
+    STAB_RETV((unsigned)m_nType > 3, 1) a->m_apSensors[m_nType] = this;   // SIM-10: sensor type outside 0..3
     m_ppSelf = (CSimAttached **)&a->m_apSensors[m_nType];
     if (m_ppSelf)
         *m_ppSelf = this;

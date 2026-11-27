@@ -1,7 +1,7 @@
 // VisibleUnderWater.cpp - "VisibleUnderWater" (SH3Controllers.act, __FILE__ .\VisibleUnderWater.cpp;
 // EngAlloc line 23 must stay).
 #include "VisibleUnderWater.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10011f80
 VisibleUnderWaterClass::VisibleUnderWaterClass()
 {
@@ -34,7 +34,7 @@ bool VisibleUnderWater::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
 {
     if (cam != sCamera::camlist)
         return true;
-    if (m_pOwner->Message(10, 0, 0) ^ !m_bUnder)
+    if (STAB_SEL(m_pOwner ? m_pOwner->Message(10, 0, 0) : 0, m_pOwner->Message(10, 0, 0)) ^ !m_bUnder)
         return true;
     g_pStoppedRender = next;
     next = 0;

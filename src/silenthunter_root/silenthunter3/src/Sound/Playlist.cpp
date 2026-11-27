@@ -40,7 +40,12 @@ CPlaylistClass::CPlaylistClass(const char *)
         new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0))))))))))))); //@L40
 }
 CPlaylistClass g_PlaylistClass("Playlist");
-
+#ifdef STAB_ENABLED     // (lines 43-47 come before the #line 133 below and move no __LINE__; the include only in the fixed build, in the reference build an #include shifts the codegen)
+#include "../Stability/Stability.h"
+#else
+#define STAB_RETV(cond, v)
+#define STAB_SEL(fixed, orig)   orig
+#endif
 // A random value in [lo, hi)
 // FUNCTION: SOUND 0x10001a90
 float RandRange(float lo, float hi)
@@ -104,10 +109,10 @@ int CPlaylist::IsLoaded(int i)
     if (m_nPreloadMode != 2)
         return 1;
     CSSource *snd = s->m_pSound;
-    if (snd->m_n178 != 0 || snd->m_bStreamed)
+    STAB_RETV(!snd, 1) if (snd->m_n178 != 0 || snd->m_bStreamed)     // KRN-42: no CSSource with the sound system off
         return 1;
     CSoundFile *st = snd->m_pStream;
-    float total = st->GetDecoded();
+    STAB_RETV(!st, 1) float total = st->GetDecoded();     // KRN-42: a track whose file could not be opened
     if (total == 0.0f)
         return 1;
     float pos = st->GetPlayed();
@@ -133,9 +138,9 @@ int CPlaylist::WaitLoaded(int i)
         return 1;
     }
     CSSource *snd = s->m_pSound;
-    if (snd->m_n178 == 0 && m_nPreloadMode == 2 && !snd->m_bStreamed && m_nWaitMode) {
+    STAB_RETV(!snd, 1) if (snd->m_n178 == 0 && m_nPreloadMode == 2 && !snd->m_bStreamed && m_nWaitMode) {     // KRN-42
         CSoundFile *st = snd->m_pStream;
-        float total = st->GetDecoded();
+        STAB_RETV(!st, 1) float total = st->GetDecoded();     // KRN-42
         if (total != 0.0f) {
             float pos = st->GetPlayed();
             if (pos / total < 0.93f && pos < 1.95f)
@@ -529,8 +534,8 @@ void CPlaylist::Update(float dt)
 // FUNCTION: SOUND 0x10002490
 void CPlaylist::Prepare(int i)
 {
-    if (m_nPreloadMode == 0) {
-        PrepareSound(i, 1);             // P11: the original passes 1 here and 0 below (PrepareSound does not read it)
+    if (STAB_SEL(m_nPreloadMode == 0 || m_nPreloadMode == 1, m_nPreloadMode == 0)) {     // KRN-41 / KRN-43: CPL_THREAD prepares synchronously (no untracked thread racing the destructor and the sound lists)
+        PrepareSound(i, 1);            // P11: the original passes 1 here and 0 below (PrepareSound does not read it)
         return;
     }
     if (m_nPreloadMode == 1) {
@@ -697,7 +702,7 @@ int CPlaylist::Message(int msg, unsigned int p1, unsigned int p2)
         return 0;
     }
     case 5:
-        if (!(m_fTime < m_fDelay) && !snd[m_nCurrent]->IsEnded()) {
+        if (!(m_fTime < m_fDelay) && STAB_SEL(snd[m_nCurrent] && snd[m_nCurrent] != (SoundSourceCtl *)-1 && !snd[m_nCurrent]->IsEnded(), !snd[m_nCurrent]->IsEnded())) {     // KRN-42: slot 0 / -1
             Play(p1, p2);
             int cur = m_nCurrent;
             if (IsLoaded(cur))
@@ -784,7 +789,7 @@ void CPlaylist::Action(float dt)
     if ((m_nStatus & 0x80) == 0x80) {
         int cur = m_nCurrent;
         SoundSourceCtl *s = m_ppSounds[cur];
-        if (s && s != (SoundSourceCtl *)-1 && !s->m_pSound->m_bStreamed) {
+        if (STAB_SEL(s && s != (SoundSourceCtl *)-1 && s->m_pSound && s->m_pSound->m_pStream && !s->m_pSound->m_bStreamed, s && s != (SoundSourceCtl *)-1 && !s->m_pSound->m_bStreamed)) {     // KRN-42
             float before = s->m_pSound->m_pStream->GetPlayed();
             Decode(cur);
             if (before == m_ppSounds[m_nCurrent]->m_pSound->m_pStream->GetPlayed())
@@ -800,7 +805,7 @@ void CPlaylist::Decode(int i)
 {
     if (m_nPreloadMode == 2 && m_ppSounds) {
         SoundSourceCtl *s = m_ppSounds[i];
-        if (s && s != (SoundSourceCtl *)-1 && !s->m_pSound->m_bStreamed)
+        if (STAB_SEL(s && s != (SoundSourceCtl *)-1 && s->m_pSound && s->m_pSound->m_pStream && !s->m_pSound->m_bStreamed, s && s != (SoundSourceCtl *)-1 && !s->m_pSound->m_bStreamed))     // KRN-42
             m_ppSounds[i]->m_pSound->m_pStream->Decode();
     }
 }

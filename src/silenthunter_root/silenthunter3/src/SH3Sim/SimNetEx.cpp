@@ -8,7 +8,7 @@
 #include "Extensible.h"
 #include "Torpedo.h"
 #include "AICmdr.h"
-
+#include "../Stability/Stability.h"
 // The big-endian dword store of the writers (SimPutInt) and the inline stream helpers: Sim/SimSer.h.
 #include "SimSer.h"
 
@@ -63,7 +63,7 @@ int CSimBombNet::OnNetMessage(CSimMsg *msg)
         amun_Bomb *bomb = (amun_Bomb *)m_pCtl;
         sObject *obj = (sObject *)bomb->target;
         bomb->Release(-1.0f);
-        obj->ChangeParent(((sObject *)((CSimController *)bomb->m_Link.m_pTarget)->target)->parent, true);
+        STAB_DO(if (bomb->m_Link.m_pTarget) obj->ChangeParent(((sObject *)((CSimController *)bomb->m_Link.m_pTarget)->target)->parent, true)) STAB_ORIG(obj->ChangeParent(((sObject *)((CSimController *)bomb->m_Link.m_pTarget)->target)->parent, true))   // SIM-109
         bomb->ToSceneScaled(obj->local.t, (SSimPos *)&m->m_Pos);
         obj->local.SetRotation(m->m_v58[0], m->m_v58[1], m->m_v58[2], (AxisMode)0);
         obj->local.flag = true;
@@ -105,7 +105,7 @@ void CSimBombNet::SerializeState(CMsgStream *s)
     SimSerInt(s, &b->m_fDelay);
     if (b->running) {
         if (b->m_fDelay >= 0) {
-            b->Release(b->m_fDelay);
+            STAB_DO(if (!s->writing) b->Release(b->m_fDelay)) STAB_ORIG(b->Release(b->m_fDelay))   // SIM-108: the writer must not release it again
             return;
         }
         SimSerPose(this, b, s);
@@ -342,7 +342,7 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
         unsigned int end;
         SimReadInt(s, &end);
         end = end - 4 + s->pos;
-        while (s->pos < end) {
+        while (STAB_SEL(!s->error && s->pos < end, s->pos < end)) {   // SIM-104: a short stream
             CAIPoint *p = f->NewPoint();
             SSimID id;
             if (!s->error) {

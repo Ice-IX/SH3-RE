@@ -7,7 +7,7 @@
 // fprintf, which only runs when a trace file is open (never, SetTraceFile is empty).
 #include "StdAfx.h"
 #include "IDManager.h"
-
+#include "../Stability/Stability.h"
 namespace MsgNet {
 
 // Trace markers (.data 0x1000a078 / 0x1000a07c).  Nothing references them: the trace
@@ -185,7 +185,7 @@ void CIDManager::ReleaseID(SIDNet id)
     if (id.id == 0xFFFF || id.machine == 0xFF)
         return;
     unsigned char world = id.machine;
-    if (m_worlds[world].empty)
+    STAB_RET(world >= m_tables.size() || id.id >= m_tables[world]->size() || (*m_tables[world])[id.id].next != 0xFFFE) if (m_worlds[world].empty)    // MP-16 / GA-10: only an id in use
         return;
     if (m_lastFree[world] == 0xFFFF)
         m_firstFree[world] = id.id;
@@ -202,7 +202,7 @@ IBaseObject *CIDManager::FindObject(SIDNet id)
 {
     if (id.IsNil())
         return 0;
-    return (*m_tables[id.machine])[id.id].obj;
+    STAB_RETV(id.machine >= m_tables.size() || id.id >= m_tables[id.machine]->size(), 0) return (*m_tables[id.machine])[id.id].obj;    // MP-15
 }
 
 // FUNCTION: MESSAGENET 0x10001ee0
@@ -210,7 +210,7 @@ unsigned short CIDManager::GetMaxID(unsigned char world)
 {
     if (world == 0xFF)
         world = m_crtWorld;
-    return m_tables[world]->capacity() - 1;
+    STAB_RETV(world >= m_tables.size(), 0xFFFF) return m_tables[world]->capacity() - 1;    // MP-15
 }
 
 // Iterate the IDs in use: the first used slot after `id` (0xFFFF starts), 0xFFFF at the end.
@@ -234,7 +234,7 @@ unsigned int CIDManager::GetNumIDs(unsigned char world)
 {
     if (world == 0xFF)
         world = m_crtWorld;
-    return m_worlds[world].count;
+    STAB_RETV(world >= m_worlds.size(), 0) return m_worlds[world].count;    // MP-15
 }
 
 // FUNCTION: MESSAGENET 0x10002880

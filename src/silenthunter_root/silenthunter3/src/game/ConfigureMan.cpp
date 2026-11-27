@@ -4,7 +4,7 @@
 #include "../Kernel/Kernel.h"
 #include "../FileManager/FileManager.h"
 #include "ConfigureMan.h"
-
+#include "../Stability/Stability.h"
 // sPoint (DrawPrimitive vertex, 0x3c bytes) comes from Kernel.h.
 // Part of sh3.exe (game library).  The 3D crew-member figures wear a rank decoration
 // (insignia): DrawRank paints one piece of the shared 256 x 128
@@ -19,13 +19,13 @@ static CIniFile *s_ranksIni;        // 0x5fefb8
 void CCrewFigure::SetLight(SFigureLightSet *lights)
 {
     SFigureLightCtl *ctl;
-    ctl = (SFigureLightCtl *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0);
+    ctl = STAB_SEL(m_body ? (SFigureLightCtl *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_body->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->light = lights->parts[0]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
-    ctl = (SFigureLightCtl *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0);
+    ctl = STAB_SEL(m_head ? (SFigureLightCtl *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_head->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->light = lights->parts[1]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
-    ctl = (SFigureLightCtl *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0);
+    ctl = STAB_SEL(m_headPart1 ? (SFigureLightCtl *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_headPart1->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->light = lights->parts[2]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
-    ctl = (SFigureLightCtl *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0);
+    ctl = STAB_SEL(m_headPart2 ? (SFigureLightCtl *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0) : 0, (SFigureLightCtl *)((sRuntimeInstance *)m_headPart2->_unk_0xa0)->FindByID(0, FIGURE_LIGHT_ID, 0));   // SIM-217: a figure part that is missing
     if (ctl) { if (lights) { ctl->light = lights->parts[2]; ctl->light.enabled = true; } else ctl->light.enabled = false; }
     if (m_extra)
     {
@@ -47,7 +47,7 @@ void CCrewFigure::DrawRank(int rank, int crop)
         m_rankCleared = true;
         cam.ClearViewport(1, 0, 0);
         if (rank == -1)
-            return;
+            { STAB_DO(cam.ReleaseRenderTarget()) return; }   // SIM-220: the target is released on this path too
     }
 
     char section[32];
@@ -69,7 +69,7 @@ void CCrewFigure::DrawRank(int rank, int crop)
         dy *= m_rankTex->height;
         dw *= m_rankTex->width;
         dh *= m_rankTex->height;
-        int rot = s_ranksIni->GetPrivateProfileInt(section, "Rot", 0);
+        int rot = s_ranksIni->GetPrivateProfileInt(section, "Rot", 0); STAB_DO(rot = (rot % 4 + 4) % 4)   // SIM-220: a negative Rot indexed u[-n]
 
         float u[4] = { sx, sx + sw, sx + sw, sx };
         float v[4] = { sy, sy, sy + sh, sy + sh };
@@ -108,7 +108,7 @@ bool InitRanks(const char *dir)
         }
         sMaterial *&m = s_rankMaterial;   // re-read through a reference: keeps the global store first
         m->refcount++;
-        if (tex->width != 256 || tex->height != 128 && WriteMessage)
+        if (STAB_SEL((tex->width != 256 || tex->height != 128) && WriteMessage, tex->width != 256 || tex->height != 128 && WriteMessage))   // SIM-220: the WriteMessage test covers both sizes
             WriteMessage("Ranks texture dimension must be 256 X 128");
     }
     return true;

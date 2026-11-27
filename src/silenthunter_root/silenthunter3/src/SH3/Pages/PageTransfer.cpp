@@ -2,7 +2,16 @@
 // the current date and the transfer to one of them.  TU and class names reconstructed.
 #include "PagesI_ext.h"
 #include "PageTransfer.h"
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#else                                       // the reference build: the original tokens (no include: it renumbers cl's local labels)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 6
 // FUNCTION: SH3 0x00465b30
 CPageTransfer::CPageTransfer(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x15000000)
@@ -119,24 +128,24 @@ void CPageTransfer::FillFlotillas()
             int last = CareerI()->m_flotillas[i].m_nPeriods - 1;
             int end = (CareerI()->m_flotillas[i].m_endYear[last] * 100 + CareerI()->m_flotillas[i].m_endMonth[last]) * 100 + 0x1f;
             if (date >= (CareerI()->m_flotillas[i].m_startYear * 100 + CareerI()->m_flotillas[i].m_startMonth) * 100 + 1 && date < end) {
-                m_ids[n] = CareerI()->m_flotillas[i].m_id;
+                STAB_DO(if (n >= 8) continue) m_ids[n] = CareerI()->m_flotillas[i].m_id;   // SH3B-20: m_ids[8] (a 9th active flotilla overwrote m_icons)
                 if (cur == CareerI()->m_flotillas[i].m_id)
                     CareerI()->m_flotSel = n;
                 n++;
             }
         }
-        for (int j = n; j < CareerI()->m_nFlotillas; j++)
+        for (int j = n; j < STAB_SEL(StabClamp(CareerI()->m_nFlotillas, 0, 8), CareerI()->m_nFlotillas); j++)   // SH3B-20
             m_ids[j] = -1;
         if (m_ids[CareerI()->m_flotSel] == -1) {
             CareerI()->m_flotSel = 0;
             if (m_ids[CareerI()->m_flotSel] == -1)
-                exit(0);
+                { STAB_DO(m_ids[0] = cur) STAB_ORIG(exit(0)) }   // SH3B-21: no flotilla active at the date: keep the current one instead of quitting
         }
     }
     for (int i = 0; i < 8; i++) {
         if (m_ids[i] != -1) {
             m_names[i][0] = 0;   // the name is cleared in BOTH arms: c2 hoists the common store between `cmp' and `je' (sh3.exe 0x466305) and the test's load serves the argument
-            strcpy(m_names[i], MenuStr(m_ids[i]));
+            STAB_DO(StabCopy(m_names[i], MenuStr(m_ids[i]) ? MenuStr(m_ids[i]) : "", sizeof(m_names[i]))) STAB_ORIG(strcpy(m_names[i], MenuStr(m_ids[i])))   // SH3B-52: a flotilla string id past the table (NULL); bounded to the row
             m_icons[i]->m_current = m_ids[i] - 0x386;
             m_marks[i]->m_state = 1;
             m_status[i]->m_state = 1;
@@ -147,7 +156,7 @@ void CPageTransfer::FillFlotillas()
                 m_status[i]->m_state = 0;
                 m_selName[0] = 0;
                 if (m_ids[m_sel] != -1)
-                    strcpy(m_selName, MenuStr(m_ids[m_sel]));
+                    { STAB_DO(StabCopy(m_selName, MenuStr(m_ids[m_sel]) ? MenuStr(m_ids[m_sel]) : "", sizeof(m_selName))) STAB_ORIG(strcpy(m_selName, MenuStr(m_ids[m_sel]))) }   // SH3B-52
             }
         } else {
             m_names[i][0] = 0;
@@ -199,7 +208,7 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
         break;
     case 0xaaaa0004:
         if (id - 0x15000013 == 0) {
-            if (CanTransfer()) {
+            if (STAB_SEL(m_sel != -1 && CanTransfer(), CanTransfer())) {   // SH3B-22: no flotilla checked (m_sel -1 indexed m_ids[-1] and was saved as the career's flotilla)
                 m_status[CareerI()->m_flotSel]->m_state = 0;
                 CareerI()->m_flotSel = m_sel;
                 UpdateFlotillaBase();
@@ -216,8 +225,8 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
                     int end = (CareerI()->m_flotillas[f].m_endYear[j] * 100 + CareerI()->m_flotillas[f].m_endMonth[j]) * 100 + 0x1f;   // `end' in front of the test: one career walk for both halves, hoisted in front of the loop (sh3.exe 0x4667c7; item 194 A, as FillFlotillas)
                     if (date >= (CareerI()->m_flotillas[f].m_startYear * 100 + CareerI()->m_flotillas[f].m_startMonth) * 100 + 1 && date < end) {
                         CareerI()->m_base = CareerI()->m_flotillas[f].m_bases[j] - 0x2ee;
-                        for (int k = 0; k < 2; k++)   // unrolled by c2: both stores go to m_1d9e50, the index stays (idx * 10 + k) * 8 as in sh3.exe
-                            CareerI()->m_1d9e50 = CareerI()->m_flotillas[f].m_departurePoint[j][k];
+                        STAB_DO(CareerI()->m_1d9e50 = CareerI()->m_flotillas[f].m_departurePointLong[j]; CareerI()->m_departurePointLat = CareerI()->m_flotillas[f].m_departurePointLat[j]) STAB_ORIG(for (int k = 0; k < 2; k++)   // unrolled by c2: both stores go to m_1d9e50, the index stays (idx * 10 + k) * 8 as in sh3.exe
+                            CareerI()->m_1d9e50 = CareerI()->m_flotillas[f].m_departurePoint[j][k])   // SH3B-23: longitude and latitude of the base's departure point (both went to m_1d9e50)
                         CareerI()->m_1d9e60 = CareerI()->m_flotillas[f].m_1690[j];
                         int years = g_startYear - CareerI()->m_flotillas[f].m_startYear;
                         int volatile r = (int)((Random32() * 2.3283064365386963e-10) * 5.0);   // the parentheses keep the two products (sh3.exe: fmul 2^-32, fmul 5.0); without them c1 folds the constants into 5 * 2^-32, which sh3.exe does not contain; FITTED: length device: r volatile (stored and re-read, 1645 -> 1656 = sh3.exe)
@@ -245,7 +254,7 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
                 }
                 m_selName[0] = 0;
                 if (m_ids[i] != -1)
-                    strcpy(m_selName, MenuStr(m_ids[i]));
+                    { STAB_DO(StabCopy(m_selName, MenuStr(m_ids[i]) ? MenuStr(m_ids[i]) : "", sizeof(m_selName))) STAB_ORIG(strcpy(m_selName, MenuStr(m_ids[i]))) }   // SH3B-52
                 if (i != CareerI()->m_flotSel)
                     m_transfer->m_focusable = 1;
                 else

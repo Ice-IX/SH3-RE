@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
-
+#include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // Named constants: the plain .rdata of this object, ahead of its string literals (the
@@ -24,7 +24,7 @@ void CDefSideEntry::Save(void *f, char *sec)
 // FUNCTION: SIMDATA 0x10004c90
 int HashCountryName(char *s)
 {
-    int h = 0;
+    int h = 0; STAB_RETV(!s, 0)   // MIS-06: missing Country/Origin key
     while (*s) {
         h = h * 33 + *s;
         s++;
@@ -88,11 +88,11 @@ void CDefaultSideList::Clear()
 // FUNCTION: SIMDATA 0x10004eb0
 EUnitSide CDefaultSideList::GetCountryDefSide(char *country, long date)
 {
-    int hash = HashCountryName(country);
+    STAB_RETV(!country, (EUnitSide)0) int hash = HashCountryName(country);   // MIS-06: a RndUnit without Origin
     for (int i = 0; i < m_entries.size(); i++) {
         CDefSideEntry *e = (CDefSideEntry *)m_entries[i];
         if (date >= e->m_nStartDate && date <= e->m_nEndDate && hash == e->m_nHash &&
-            !strcmp(e->m_szCountry, country))
+            STAB_SEL(e->m_szCountry && !strcmp(e->m_szCountry, country), !strcmp(e->m_szCountry, country)))   // MIS-06
             return (EUnitSide)e->m_nSide;
     }
     return (EUnitSide)0;

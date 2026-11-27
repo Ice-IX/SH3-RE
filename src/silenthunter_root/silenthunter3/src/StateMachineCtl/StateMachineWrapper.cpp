@@ -7,7 +7,7 @@
 #include <string>
 #include "StateMachineCtl.h"
 #include "../Kernel/EngOperators.h"
-
+#include "../Stability/Stability.h"
 #define MSG_GET_WRAPPER  0xA18916D4
 #define MSG_GET_CONSOLE  0x3918B496
 #define INIT_ID_CONSOLE  0x544533B4
@@ -265,7 +265,7 @@ void StateMachineWrapper::Action(float dt)
     }
     if (m_pMachine)
         m_bFinished = !m_pMachine->Update();
-    if (sInput::Input->keys[m_nDebugKey] != 0.0f && sInput::Input->prevKeys[m_nDebugKey] == 0.0f)
+    STAB_RET((unsigned)m_nDebugKey >= 256) if (sInput::Input->keys[m_nDebugKey] != 0.0f && sInput::Input->prevKeys[m_nDebugKey] == 0.0f)   // MIS-50: keys[256]
         ToggleDebug();
 }
 
@@ -370,9 +370,9 @@ int CReloadCmd::Execute(int &argc, char **argv, IConsoleOut *out)
                 (handle = found->m_pClass->DetachInstances()) != 0) {
                 found->Remove();
                 delete found;
-                HandleMap::iterator it = handles.find(name);
+                HandleMap::iterator it = handles.find(STAB_SEL(argv[i], name));   // MIS-43: name was freed with the class; argv[i] is the same string
                 if (it == handles.end())
-                    handles.insert(HandleMap::value_type(name, handle));
+                    handles.insert(HandleMap::value_type(STAB_SEL(argv[i], name), handle));   // MIS-43
                 break;
             }
         }

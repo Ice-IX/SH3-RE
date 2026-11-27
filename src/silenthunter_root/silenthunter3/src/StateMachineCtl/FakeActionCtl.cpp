@@ -7,7 +7,7 @@
 #include <map>
 #include <string>
 #include "StateMachineCtl.h"
-
+#include "../Stability/Stability.h"
 // One "Inputs" entry (CListProp element, 0x88 bytes).
 struct SFakeInput
 {
@@ -28,7 +28,7 @@ public:
     CFakeCond(int key, int type, char *param, sAutoList **list);
     __forceinline bool IsActive()
     {
-        if (m_nEventType == 0 && sInput::Input->keys[m_nKey] == 1.0f)
+        STAB_RETV((unsigned)m_nKey >= 256, false) if (m_nEventType == 0 && sInput::Input->keys[m_nKey] == 1.0f)   // MIS-50: keys[256]
             return true;
         if (m_nEventType == 1 && sInput::Input->keys[m_nKey] == 1.0f && sInput::Input->prevKeys[m_nKey] == 0.0f)
             return true;
@@ -172,9 +172,9 @@ void FakeActionCtl::Action(float dt)
         else {
             action = new CFakeAction;
             actions[m_pInputs[i].m_szName] = action;
-            ok = SME::CAction::RegisterAction(m_pInputs[i].m_szName, (SME::CAction *)action, (SME::EActionType)0);
+            ok = SME::CAction::RegisterAction(m_pInputs[i].m_szName, (SME::CAction *)action, (SME::EActionType)0); STAB_DO(if (!ok) actions[m_pInputs[i].m_szName] = NULL)   // MIS-45: the refused action was deleted
         }
-        if (ok)
+        if (STAB_SEL(ok && action, ok))   // MIS-45: no condition on a refused (deleted) action
             new CFakeCond(m_pInputs[i].m_nKey, m_pInputs[i].m_nEventType, m_pInputs[i].m_szParam, &action->m_pConds);
     }
     m_bRegistered = true;

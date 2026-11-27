@@ -19,7 +19,7 @@
 #include "../property/property.h"
 #include "SimSer.h"
 #include <math.h>
-
+#include "../Stability/Stability.h"
 #define HEDGEHOG_CLASSID        0x3EBEA788
 
 // The net side (0x84 bytes, vftable 0x10035878).
@@ -154,7 +154,7 @@ int wpn_Hedgehog::Init()
     float s = (float)sqrt(2.0);
     m_f140 = (hi - lo) / a * s;
     if (m_nAC && m_nB4 > 0) {
-        *(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f;   // FITTED view
+        STAB_DO(if (*(char **)((char *)m_nAC + 0x28)) *(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f) STAB_ORIG(*(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f)   // FITTED view; SIM-115: no geometry
         SimForAllCtls((sObject *)m_nAC, SimStopCtls, 0, 0, true);
         vf26();
     }
@@ -313,7 +313,7 @@ void wpn_Hedgehog::Update(float dt)
                     continue;
                 int *q = slot;
                 for (int k = 2; k; k--, q++) {
-                    amun_DepthCharge *c = (amun_DepthCharge *)*q;
+                    amun_DepthCharge *c = (amun_DepthCharge *)*q; STAB_DO(if (!c) continue)   // SIM-117: half a pair
                     SimForAllCtls((sObject *)c->target, SimRunCtls, 0, 0, true);
                     ((sObject *)c->target)->ChangeParent(uo->parent, true);
                     float (&m)[3][3] = ((sObject *)c->target)->local.m;

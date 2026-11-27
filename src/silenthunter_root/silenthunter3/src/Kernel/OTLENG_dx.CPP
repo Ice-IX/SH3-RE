@@ -514,7 +514,7 @@ void Close3DEngine()
         CurStreamSource = 0;
         pD3DDevice->SetStreamSource(0, 0, 0, 0);
     }
-    PrimVB->Release();
+    STAB_DO(if (PrimVB) PrimVB->Release()) STAB_ORIG(PrimVB->Release())     // KRN-01: PrimVB is 0 after a failed reset
     MS_CLOSE() pD3DDevice->Release();
     pD3DDevice = 0;
     pD3D->Release();
@@ -583,7 +583,7 @@ int ResetDevice()
         CurStreamSource = 0;
         pD3DDevice->SetStreamSource(0, 0, 0, 0);
     }
-    PrimVB->Release();
+    STAB_DO(if (PrimVB) PrimVB->Release()) STAB_ORIG(PrimVB->Release())     // KRN-01: a second reset after a failed one
     PrimVB = 0;
     sTexture *t;
     for (t = sTexture::globallist; t; t = (sTexture *)t->next)
@@ -602,7 +602,7 @@ int ResetDevice()
     sDrawList *dl;
     for (dl = (sDrawList *)DrawLists; dl; dl = (sDrawList *)dl->next)
         if (dl->remap)
-            dl->vb->Release();
+            { STAB_DO(if (dl->vb) { dl->vb->Release(); dl->vb = 0; }) STAB_ORIG(dl->vb->Release()) }     // KRN-01: no stale vb (released again by the next reset)
     sOcclusionQuery *q;
     for (q = sOcclusionQuery::QuerryList; q; q = (sOcclusionQuery *)q->next) {
         if (q->query)
@@ -617,8 +617,8 @@ int ResetDevice()
         for (dl = (sDrawList *)DrawLists; dl; dl = (sDrawList *)dl->next)
             if (dl->remap) {
                 void *p;
-                pD3DDevice->CreateVertexBuffer(dl->stride * dl->numVertices, dl->usage, dl->fvf, D3DPOOL_DEFAULT, &dl->vb, 0);
-                dl->vb->Lock(0, 0, &p, 0);
+                STAB_DO(if (pD3DDevice->CreateVertexBuffer(dl->stride * dl->numVertices, dl->usage, dl->fvf, D3DPOOL_DEFAULT, &dl->vb, 0) < 0) { dl->vb = 0; continue; }) STAB_ORIG(pD3DDevice->CreateVertexBuffer(dl->stride * dl->numVertices, dl->usage, dl->fvf, D3DPOOL_DEFAULT, &dl->vb, 0))     // KRN-07
+                STAB_DO(if (dl->vb->Lock(0, 0, &p, 0) < 0) continue) STAB_ORIG(dl->vb->Lock(0, 0, &p, 0))     // KRN-07
                 memset(p, 0, dl->stride * dl->numVertices);
                 dl->vb->Unlock();
             }
@@ -736,7 +736,7 @@ void SetStageState(int stage, sMaterial *m, unsigned __int64 func, unsigned __in
                 default: {
                     int v = (DWORD)env & (DWORD)FieldMask[i];
                     pD3DDevice->SetTextureStageState(stage, (D3DTEXTURESTAGESTATETYPE)TSSType[i - 1],
-                                                     ArgModifier[v >> ArgShift[i]] | ArgSource[v & 0xf]);
+                                                     ArgModifier[v >> ArgShift[i]] | ArgSource[STAB_SEL((v & 0xf) > 4 ? 3 : (v & 0xf), v & 0xf)]);     // GE-22: source codes 5..15 read past ArgSource[5] (now D3DTA_CURRENT)
                     break;
                 }
                 case 4:
@@ -811,7 +811,7 @@ void BeginPrimitives(D3DPRIMITIVETYPE type)
         pD3DDevice->BeginScene();
         bInScene = true;
     }
-    if (!PrimBase)
+    STAB_DO(if (!PrimVB) { static float *s_PrimScratch = 0; if (!s_PrimScratch) s_PrimScratch = (float *)malloc(0x4000 * 15 * sizeof(float)); PrimLock = s_PrimScratch; PrimType = type; PrimCount = 0; return; }) if (!PrimBase)     // KRN-01: no dynamic vertex buffer (failed reset): the vertices go to a scratch block, nothing is drawn
         PrimVB->Lock(0, 0, (void **)&PrimLock, D3DLOCK_DISCARD);
     else
         PrimVB->Lock(PrimBase * 0x3c, (0x4000 - PrimBase) * 0x3c, (void **)&PrimLock, D3DLOCK_NOOVERWRITE);
@@ -823,7 +823,7 @@ void BeginPrimitives(D3DPRIMITIVETYPE type)
 void FlushPrimitives()
 {
     unsigned int n;
-    PrimVB->Unlock();
+    STAB_DO(if (!PrimVB) { PrimLock = 0; PrimCount = 0; return; }) PrimVB->Unlock();     // KRN-01
     PrimLock = 0;
     if (PrimCount) {
         switch (PrimType) {
@@ -1354,7 +1354,7 @@ void sCamera::LowRender(sObject *obj, int flags)
     int i;
     unsigned char firstLight = (unsigned char)nLights;
     RenderDepth++;
-    if ((obj->_unk_0xae & 1) && obj->IsKindOf(0xb)) {
+    if (STAB_SEL((obj->_unk_0xae & 1) && obj->IsKindOf(0xb) && nLights < 20, (obj->_unk_0xae & 1) && obj->IsKindOf(0xb))) {     // GE-01: lights[20] (the 21st wrote nLights)
         lights[nLights] = (sLight *)obj;
         nLights++;
     }
@@ -2287,12 +2287,12 @@ void sCamera::LineTo3D(float (&p)[3], unsigned int color)
 // FUNCTION: KERNEL 0x100156d0
 void sCamera::SetRenderTarget(sTexture *t, int level, int face, float x, float y, float w, float h, float aspect)
 {
-    if (pRenderTargetSurface)
+    STAB_RET(!t || !t->data) if (pRenderTargetSurface)     // K-SetRenderTarget: a NULL texture slot
         return;
     for (int i = 0; i < sTextureManager::NumTMU; i++)
         if (TextureStages[i].tex == ((sTexData *)t->data)->tex && TEX_ACTIVE(i) && TEX_ENABLED)
             Tex.MakeActive(0, i);
-    if (t && TEX_KIND(t) == 6) {
+    if (STAB_SEL(t && TEX_KIND(t) == 6 && ((sTexData *)t->data)->tex, t && TEX_KIND(t) == 6)) {     // K-SetRenderTarget: a target whose creation failed (KRN-07)
         pD3DDevice->GetRenderTarget(0, &SavedTarget);
         pD3DDevice->GetDepthStencilSurface(&SavedDepth);
         sTexData *d = (sTexData *)t->data;
@@ -2496,7 +2496,7 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
         if (mat != faceFlags[i]) {
             if (nv) {
                 batch->numVertices = nv - batch->startVertex;
-                if (optimize)
+                if (STAB_SEL(optimize && (i * 3 - batch->startIndex) / 3 <= 65535, optimize))     // GE-21: face numbers are 16-bit in OptimizeIndices
                     OptimizeIndices(nv - batch->startVertex, indices + batch->startIndex,
                                     i * 3 - batch->startIndex, batch->startVertex);
             }
@@ -2580,7 +2580,7 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
         }
     }
     batch->numVertices = nv - batch->startVertex;
-    if (optimize)
+    if (STAB_SEL(optimize && (i * 3 - batch->startIndex) / 3 <= 65535, optimize))     // GE-21
         OptimizeIndices(nv - batch->startVertex, indices + batch->startIndex,
                         i * 3 - batch->startIndex, batch->startVertex);
 
@@ -2604,14 +2604,14 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
         pD3DDevice->CreateVertexBuffer(dl->stride * nv, dl->usage, dl->fvf, D3DPOOL_MANAGED, &dl->vb, 0);
     }
     void *ptr;
-    dl->vb->Lock(0, 0, &ptr, 0);
-    memcpy(ptr, vbuf, dl->stride * nv);
-    dl->vb->Unlock();
+    STAB_DO(if (!dl->vb || dl->vb->Lock(0, 0, &ptr, 0) < 0) ptr = 0) STAB_ORIG(dl->vb->Lock(0, 0, &ptr, 0))     // KRN-07: CreateVertexBuffer / Lock failed
+    STAB_DO(if (ptr) { memcpy(ptr, vbuf, dl->stride * nv); dl->vb->Unlock(); }) STAB_ORIG(memcpy(ptr, vbuf, dl->stride * nv))
+    STAB_ORIG(dl->vb->Unlock())
     pD3DDevice->CreateIndexBuffer(numFaces * 6, (dl->usage & D3DUSAGE_SOFTWAREPROCESSING) | D3DUSAGE_WRITEONLY,
                                   D3DFMT_INDEX16, D3DPOOL_MANAGED, &dl->ib, 0);
-    dl->ib->Lock(0, 0, &ptr, 0);
-    memcpy(ptr, indices, numFaces * 6);
-    dl->ib->Unlock();
+    STAB_DO(if (!dl->ib || dl->ib->Lock(0, 0, &ptr, 0) < 0) ptr = 0) STAB_ORIG(dl->ib->Lock(0, 0, &ptr, 0))     // KRN-07
+    STAB_DO(if (ptr) { memcpy(ptr, indices, numFaces * 6); dl->ib->Unlock(); }) STAB_ORIG(memcpy(ptr, indices, numFaces * 6))
+    STAB_ORIG(dl->ib->Unlock())
     dl->numVertices = nv;
     delete[] used;
     delete[] indices;
@@ -2652,7 +2652,7 @@ void sGeometry::UpdateDrawList(unsigned int, unsigned int, bool)
         return;
     unsigned int fvf = b->dl->fvf;
     unsigned char *p;
-    b->dl->vb->Lock(0, 0, (void **)&p, D3DLOCK_DISCARD);
+    STAB_DO(if (!b->dl->vb || b->dl->vb->Lock(0, 0, (void **)&p, D3DLOCK_DISCARD) < 0) return) STAB_ORIG(b->dl->vb->Lock(0, 0, (void **)&p, D3DLOCK_DISCARD))     // KRN-01 / KRN-07: no vertex buffer
     for (unsigned int i = 0; i < b->dl->numVertices; i++) {
         int code = b->dl->remap[i];
         int vtx = code & 3, face = code >> 2;
@@ -2759,8 +2759,8 @@ void sVertexProgram::Load()
         VSCode->Release();
     VSCode = 0;
     if (D3DXAssembleShader((char *)code, codeSize, 0, 0, 0, &VSCode, &errors)) {
-        errorText = new(__FILE__, __LINE__) char[strlen((char *)errors->GetBufferPointer()) + 1];
-        strcpy(errorText, (char *)errors->GetBufferPointer());
+        errorText = new(__FILE__, __LINE__) char[strlen(STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer())) + 1];     // GE-20: D3DX may leave errors NULL
+        strcpy(errorText, STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer()));
     } else {
         pD3DDevice->CreateVertexShader((DWORD *)VSCode->GetBufferPointer(), (IDirect3DVertexShader9 **)&shader);
         if (!shader) {
@@ -2854,8 +2854,8 @@ void sPixelShader::Load()
     EngFree(PS_ERROR(this));
     PS_ERROR(this) = 0;
     if (D3DXAssembleShader(PS_CODE(this), PS_SIZE(this), 0, 0, 0, &shader, &errors)) {
-        PS_ERROR(this) = new(__FILE__, __LINE__) char[strlen((char *)errors->GetBufferPointer()) + 1];
-        strcpy(PS_ERROR(this), (char *)errors->GetBufferPointer());
+        PS_ERROR(this) = new(__FILE__, __LINE__) char[strlen(STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer())) + 1];     // GE-20
+        strcpy(PS_ERROR(this), STAB_SEL(errors ? (char *)errors->GetBufferPointer() : "D3DXAssembleShader failed", (char *)errors->GetBufferPointer()));
     } else
         pD3DDevice->CreatePixelShader((DWORD *)shader->GetBufferPointer(), &PS_SHADER(this));
     if (errors)
@@ -3008,7 +3008,7 @@ void sPointSpriteGeometry::UpdateDrawList(unsigned int first, unsigned int count
         return;
     sDrawBatch *b = GEO_DRAWLIST(this)->e[0].batch;
     unsigned char *p;
-    b->dl->vb->Lock(b->dl->stride * first, b->dl->stride * count, (void **)&p,
+    STAB_RET(!b->dl->vb) b->dl->vb->Lock(b->dl->stride * first, b->dl->stride * count, (void **)&p,     // KRN-07: no vertex buffer
                     b->dl->remap ? (discard ? D3DLOCK_DISCARD : D3DLOCK_NOOVERWRITE) : 0);
     unsigned int end = first + count;
     if (end > (unsigned int)numVertices)

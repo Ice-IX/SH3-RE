@@ -2,7 +2,7 @@
 // order, 0x10001000-0x100012a0; AimCannon.h is attested, the .cpp name is not).
 #include <math.h>
 #include "AimCannon.h"
-
+#include "../Stability/Stability.h"
 AimCannonClass g_AimCannonClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10001040
@@ -38,7 +38,7 @@ void AimCannon::Action(float dt)
         running = false;
         return;
     }
-    MatrixProduct(obj->world.m, obj->local.m, obj->parent->world.m);
+    STAB_RET(!obj->parent || !FLD(sController *, gun, 0x84) || !FLD(sController *, gun, 0x84)->target) MatrixProduct(obj->world.m, obj->local.m, obj->parent->world.m);
     float v[3];
     obj->world.GetColumn(v, 2);
     sObject *barrel = (sObject *)FLD(sController *, gun, 0x84)->target;

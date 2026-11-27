@@ -3,7 +3,7 @@
 // SetSector, StartRotate, RotateToTarget, Action and the turn helper 0x10012880 follow the original
 // (2026-11-04).
 #include "WatchMan.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10012180
 WatchManClass::WatchManClass()
 {
@@ -325,7 +325,7 @@ void WatchMan::Action(float dt)
         FLD(unsigned char, o, 0xB1) |= 4;
         Transform3D l = o->local;
         for (;;) {
-            o = o->parent;
+            o = o->parent; STAB_DO(if (!o) break)   // COL-79: no kind-9 ancestor
             if (o->IsKindOf(9))
                 break;
             float x = m_Rest.t[0], y = m_Rest.t[1], z = m_Rest.t[2];

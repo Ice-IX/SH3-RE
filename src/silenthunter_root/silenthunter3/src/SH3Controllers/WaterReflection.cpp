@@ -1,6 +1,6 @@
 // WaterReflection.cpp - "WaterReflection" (SH3Controllers.act, __FILE__ .\WaterReflection.cpp;
 // EngAlloc lines 21-26 must stay).
-// Every function follows the original (2026-11-04); the ctors, Action and the render functions are DIFFs.
+#include "../Stability/Stability.h"   // Every function follows the original (2026-11-04); the ctors, Action and the render functions are DIFFs.
 #include "WaterReflection.h"
 
 // FUNCTION: SH3CONTROLLERS 0x10013040
@@ -66,9 +66,9 @@ void WaterReflection::Action(float dt)
     }
     m_b68 = true;
     if (m_bFrustumTest) {
-        for (sObject **p = &obj->parent; !(*p)->IsKindOf(9); p = &obj->parent)
+        for (sObject **p = &obj->parent; STAB_SEL(*p && !(*p)->IsKindOf(9), !(*p)->IsKindOf(9)); p = &obj->parent)
             obj = *p;
-        m_bVisible = FLD(bool, obj, 0xB0);
+        m_bVisible = STAB_SEL(obj->parent ? FLD(bool, obj, 0xB0) : true, FLD(bool, obj, 0xB0));   // COL-78 (A part): no kind-9 ancestor: the walk stops at NULL, visible
     } else
         m_bVisible = true;
 }

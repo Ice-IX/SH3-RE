@@ -22,7 +22,7 @@ public:
     unsigned char m_world;      // +0x124  sender's machine
     float m_time;               // +0x128  display time
 };
-
+#include "../../Stability/Stability.h"
 MsgNet::TObjectCreator<CPNSTextMessage, 0x1a45> CPNSTextMessage::s_creator;   // 0x53cc58
 
 // Page closing: leaves the "Edit" command context if the input line was open and unregisters
@@ -41,7 +41,7 @@ void CPageNetSync::Refresh()
     MsgNet::TIDManager<IBaseObject>* mgr = MsgNet::GetDefaultIDManager();
     if (!m_id.IsNil()) {
         unsigned char world = mgr->SetCrtWorld(0);
-        mgr->ReleaseID(m_id);
+        mgr->ReleaseID(m_id); STAB_DO(m_id.id = 0xFFFF; m_id.machine = 0xFF)   // GA-10: a second Refresh released the ID again
         mgr->SetCrtWorld(world);
     }
 }
@@ -51,7 +51,7 @@ void CPageNetSync::Refresh()
 void CPageNetSync::DrawLines(void* cam)
 {
     float x, y;
-    m_view->GetAbsPos(&x, &y);
+    STAB_RET(!m_view) m_view->GetAbsPos(&x, &y);   // GA-15
     CFontBase* font = (CFontBase*)m_view->m_font;
     font->GetLinesFit(m_view->m_h, 1.0f);
     ((CFontBase*)m_view->m_font)->ComputeLines(x, y, m_view->m_w, m_view->m_h, m_text,
@@ -120,7 +120,7 @@ CPageNetSync::~CPageNetSync()
 void CPageNetSync::SaveScrollOrigin()
 {
     m_view = FindByID(0x53000002, 0, 0);
-    m_view->MenuText::SetText("");
+    STAB_DO(if (m_view) m_view->MenuText::SetText("")) STAB_ORIG(m_view->MenuText::SetText(""))   // GA-15
     m_edit = (MenuEditBox*)FindByID(0x53000003, 0, 0);
     if (m_edit && m_edit->m_text && strlen(m_edit->m_text) < 0x40) {
         delete m_edit->m_text;
@@ -228,8 +228,8 @@ bool CPageNetSync::IsOutOfRangeA()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
-        > (*g_pOwnContact->m_114)->m_80 + 1.0f;
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_114 || !*g_pOwnContact->m_114, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
+        > (*g_pOwnContact->m_114)->m_80 + 1.0f;   // GA-11: no own contact yet: in range
 }
 
 // FUNCTION: SH3 0x00485cb0
@@ -238,8 +238,8 @@ bool CPageNetSync::IsOutOfRangeB()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
-        > (*g_pOwnContact->m_114)->_f[0x1c] + 1.0f;
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_114 || !*g_pOwnContact->m_114, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
+        > (*g_pOwnContact->m_114)->_f[0x1c] + 1.0f;   // GA-11: no own contact yet: in range
 }
 
 // FUNCTION: SH3 0x00485d10 TObjectCreator<CPNSTextMessage>::`scalar deleting destructor'
@@ -306,7 +306,7 @@ void CPageNetSync::Action(float dt)
         m_text[0] = 0;
         bool sep = false;
         for (CNetTextLine* l = m_head; l; l = l->m_next) {
-            if (sep)
+            STAB_DO(if (strlen(m_text) + 1 + strlen(l->m_text) >= 0x10000) break) if (sep)   // SH3B-44: the joined text stays inside the 64 KB buffer
                 strcat(m_text, "\n");
             sep = true;
             strcat(m_text, l->m_text);
@@ -318,15 +318,15 @@ void CPageNetSync::Action(float dt)
         m_edit->m_editing = true;
     } else
         m_edit->m_editing = false;
-    INetState* state = GetNetState();
+    INetState* state = GetNetState(); STAB_RET(!state)   // SH3B-45
     int count = state->GetPlayerCount(1);
     for (int i = 0; i < count; i++) {
         CNetPlayerInfo* p = state->GetPlayer(i, 1);
-        if (p->m_joined && !p->m_announced) {
+        if (STAB_SEL(p && p->m_joined && !p->m_announced, p->m_joined && !p->m_announced)) {   // SH3B-45
             p->m_announced = true;
             sprintf(buf, g_MenuStrings.GetString(0xbcc), p);
             AddLine(buf, 20.0f);
-            CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_7ec)->m_units[p->m_unit];
+            STAB_DO(if ((unsigned int)p->m_unit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_7ec)->m_units[p->m_unit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (m_1b8[32])
             if (unit && unit->m_bc) {
                 CSyncCtl* ctl = (CSyncCtl*)utl::FindCtl(unit->m_bc, 0x3420f55b, false);
                 if (ctl)
@@ -381,14 +381,14 @@ bool CPageNetSync::HandleMessage(IBaseObject* sender)
         return false;
     CPNSTextMessage* msg = (CPNSTextMessage*)sender;
     if (g_pGame->m_net.m_40[1] || !IsOutOfRangeB()) {
-        INetPlayersS* players = GetNetPlayers();
+        INetPlayersS* players = GetNetPlayers(); STAB_RETV(!players, true)   // SH3B-45: no master / local object (teardown)
         CNetPlayerName* p = players->GetPlayer(msg->m_world);
         char noPlayer[] = "NO_PLAYER";
         char* name = p ? p->m_name : 0;
         if (!name)
             name = noPlayer;
         sprintf(buf, "(%s): %s", name, msg->m_text);
-        AddLine(buf, msg->m_time);
+        STAB_DO(while (m_count >= 64 && m_head) RemoveLine(m_head->m_id)) AddLine(buf, STAB_SEL(msg->m_time > 0.0f && msg->m_time <= 60.0f ? msg->m_time : 10.0f, msg->m_time));   // SH3B-44: at most 64 lines; a peer's display time 0 / NaN / huge becomes the stock 10 s
     }
     return true;
 }

@@ -29,7 +29,7 @@
 #include "Sensor.h"
 #include <math.h>
 #include "CPSim.h"
-
+#include "../Stability/Stability.h"
 class wpn_Searchlight;
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed);   // 0x10011160 (Searchlight.cpp)
 
@@ -617,7 +617,7 @@ void cmdr_AIFight::vf31()
         cmdr_AIUnit *ol = o->Leader();
         if (ol != lead) {
             t = (cmdr_AIFight *)ol;
-            if (!ol || ol->m_nKind == 3 || t->m_pE8)
+            if (!ol || ol->m_nKind == 3 || STAB_SEL(!ol->IsKindOf(AIFIGHT_CLASSID), false) || t->m_pE8)   // SIM-16: a leader that is no fight commander
                 continue;
             float *b = ((CSimUnit *)m_Link.m_pTarget)->m_Frame.t;
             float *a = ((CSimUnit *)ol->m_Link.m_pTarget)->m_Frame.t;

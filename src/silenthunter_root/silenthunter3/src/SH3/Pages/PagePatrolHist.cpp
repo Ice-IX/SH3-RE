@@ -6,7 +6,7 @@
 #include "PagesE_ext.h"
 #include "PagePatrolHist.h"
 extern int g_startYear, g_startMonth, g_startDay;   // PagesD_ext.h (0x5f5fb4..0x5f5fbc)
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00462340
 CPagePatrolHist::CPagePatrolHist(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x08000000)
@@ -164,8 +164,8 @@ void CPagePatrolHist::ShowPatrol(int index)
     if (!strcmpi(PH_REC(index).m_e0[0], "NULL")) {
         sprintf(name, "%s", MenuStr(0xc92));
     } else {
-        sprintf(name, "%s", strrchr(PH_REC(index).m_e0[0], '/') + 1);
-        name[strlen(name) - 4] = 0;
+        STAB_DO(const char* p1 = strrchr(PH_REC(index).m_e0[0], '/'); const char* p2 = strrchr(PH_REC(index).m_e0[0], 0x5c); const char* p = p1 > p2 ? p1 : p2; sprintf(name, "%s", p ? p + 1 : PH_REC(index).m_e0[0])) STAB_ORIG(sprintf(name, "%s", strrchr(PH_REC(index).m_e0[0], '/') + 1))   // SH3B-11 / SH3A-07: an emblem path without '/'
+        STAB_DO(if (strlen(name) >= 4) name[strlen(name) - 4] = 0) STAB_ORIG(name[strlen(name) - 4] = 0)   // SH3B-11: a name shorter than 4 characters
     }
     sprintf(m_textBuf,
             "%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
@@ -258,7 +258,7 @@ void CPagePatrolHist::FillPatrolList()
     int career = g_pGame->m_sim->m_career->GetCurrentCareer();
     for (int i = 0; i < g_pGame->m_sim->m_career->m_curPatrol; i++) {
         char* fmt = MenuStr(0x5f);
-        sprintf(buf, fmt, g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1);
+        STAB_DO(char t[0x400]; sprintf(t, fmt ? fmt : "%d", g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1); StabCopy(buf, t, sizeof(buf))) STAB_ORIG(sprintf(buf, fmt, g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1))   // SH3B-12: the localised label cut to buf[28]
         m_patrols->AddItem(buf);
     }
     if (g_pGame->m_sim->m_career->m_curPatrol)

@@ -14,6 +14,7 @@
 #define MOD_VIEW_ENTER_LAYOUT(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 11: no line moves)
 #line 11
 extern const float g_binocularHead = 5.0f; inline void CopyVec3(float* d, const float* s);   // 5.0f: 0x524538, the TU's plain .rdata head (no reference; docs/sh3exe-link.md); CopyVec3 FITTED: defined after DrawTargetMark
 class CPageBinocular : public MenuPage {
@@ -60,8 +61,8 @@ void CPageBinocular::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     Show(true, 0, true);
-    m_dial->m_alpha = 0;
-    m_cross->m_alpha = 0;
+    STAB_DO(if (m_dial) m_dial->m_alpha = 0) STAB_ORIG(m_dial->m_alpha = 0)   // GA-15
+    STAB_DO(if (m_cross) m_cross->m_alpha = 0) STAB_ORIG(m_cross->m_alpha = 0)   // GA-15
     if (m_deckGunLabel)
         m_deckGunLabel->m_state = 0;
     if (m_aaGunLabel)

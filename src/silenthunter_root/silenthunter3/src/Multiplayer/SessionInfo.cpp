@@ -7,7 +7,7 @@
 #include "../Kernel/Kernel.h"
 #include "MultiplayerShared.h"
 #include "MPStream.h"
-
+#include "../Stability/Stability.h"
 // The game-service library's bit stream (FITTED view; ctor 0x10038360, the destructor is an empty
 // out-of-line function, ICF-folded to 0x100085e0).
 class CGSBitStream
@@ -70,7 +70,7 @@ void SPlayerId::Serialize(CMPStream *s)
     s->SerializeInt(&m_n1C);
     s->SerializeInt(&m_n14);
     s->SerializeInt(&m_n18);
-    s->SerializeString(m_Name);
+    STAB_DO(if (!s->writing && s->Check(1) && s->buffer[s->pos] >= sizeof m_Name) s->error = true) s->SerializeString(m_Name);    // MP-103: a name longer than m_Name[0x11] fails the stream
 }
 
 // The server parameters (0xf0 bytes; IMaster::CreateServer, IMaster::NewSessionInfo).  The member

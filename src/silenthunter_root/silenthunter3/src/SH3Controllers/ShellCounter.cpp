@@ -2,7 +2,7 @@
 // no __FILE__ of its own: the .cpp name is FITTED, ShellCounter.h is attested by the Clone and
 // CreateInstance allocations).  Its runtime class object is 0x1001f6c0 (.text$yc initializer).
 #include "ShellCounter.h"
-
+#include "../Stability/Stability.h"
 // the game root's statistics block (+0x83C) and the player's unit id (+0x7F8); FITTED offset names
 #define SC_STATS(root)      FLD(char *, root, 0x83C)
 #define SC_PLAYERID(root)   FLD(int, root, 0x7F8)
@@ -54,7 +54,7 @@ void ShellCounter::Action(float dt)
         FLD(bool, SC_STATS(m_pRoot), 0x1FEA75) = true;
         return;
     }
-    sRuntimeInstance *gun = FLD(sObject *, m_pUnit, 0x2C)->HFindByID(0, 0xE3515253, 3, 0);
+    STAB_DO(m_nUnitId = 0) sRuntimeInstance *gun = FLD(sObject *, m_pUnit, 0x2C)->HFindByID(0, 0xE3515253, 3, 0);   // COL-92: not counted, so the destructor must not decrement (m_nUnitId is read only there)
     if (gun) {
         void *a = FLD(void *, gun, 0xE8);
         void *b;

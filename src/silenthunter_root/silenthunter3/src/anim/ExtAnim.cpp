@@ -1,5 +1,5 @@
-// ExtAnim.cpp - anim.act (__FILE__ .\ExtAnim.cpp): ExtAnimCtl and MngExtAnim, see ExtAnim.h
-// and re/docs/anim.md.  EngAlloc lines: 29-31, 54, 232-236, 262, 266, 270, 314.
+// ExtAnim.cpp - anim.act (__FILE__ .\ExtAnim.cpp): ExtAnimCtl and MngExtAnim, see ExtAnim.h and re/docs/anim.md.  EngAlloc lines: 29-31, 54, 232-236, 262, 266, 270, 314.
+#include "../Stability/Stability.h"
 #include <string.h>
 #include "ExtAnim.h"
 #include "../Utils/Utils.h"
@@ -265,7 +265,7 @@ MngExtAnim::MngExtAnim(MngExtAnim &other) : sController(other),
     m_nNames = other.m_nNames;
     m_ppNames = new(__FILE__, __LINE__) char *[m_nNames];
     for (int i = 0; i < m_nNames; i++) {
-        char *s = other.m_ppNames[i];
+        char *s = other.m_ppNames[i]; STAB_DO(if (!s) { m_ppNames[i] = NULL; continue; })   // COL-96: an empty AnimList entry is copied as NULL
 
         m_ppNames[i] = new(__FILE__, __LINE__) char[strlen(s) + 1];
         strcpy(m_ppNames[i], s);
@@ -310,7 +310,7 @@ int MngExtAnim::Message(int msg, unsigned int p1, unsigned int p2)
         ExtAnimCtl *ctl = (ExtAnimCtl *)p1;
         if (ctl->IsKindOf(EXTANIMCTL_CLASSID))
             for (int i = 0; i < m_nNames; i++)
-                if (!strcmp(m_ppNames[i], ctl->m_pszAnimName)) {
+                if (STAB_SEL(m_ppNames[i] && ctl->m_pszAnimName && !strcmp(m_ppNames[i], ctl->m_pszAnimName), !strcmp(m_ppNames[i], ctl->m_pszAnimName))) {   // COL-96: an empty AnimName / AnimList entry (NULL)
                     new(__FILE__, __LINE__) ExtAnimLink((sAutoList **)&m_pLinks, ctl);
                     break;
                 }

@@ -1,5 +1,5 @@
-// TerUtils.cpp - terrain tile utilities: RLE decoding, height (de)quantisation,
-// Bezier upsampling of the height grid and the terrain tile cache.
+// TerUtils.cpp - terrain tile utilities: RLE decoding, height (de)quantisation, Bezier upsampling of the height grid and the terrain tile cache.
+#include "../Stability/Stability.h"
 // Code 0x506cf0-0x5081af (sh3.exe piece A, game library).
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +17,7 @@ int RleDecode8(char *dst, char *src, int len)
     while (len > 0)
     {
         char n = *src++;
-        len--;
+        len--; STAB_RETV(n == -128 || (n > 0 ? len < 1 : -n > len) || dst - start + (n > 0 ? n : -n) > 126 * 126, -1)   // SIM-204: a run past the source or the 126x126 height tile, or the -128 count: an error size
         if (n > 0)
         {
             memset(dst, *(unsigned char *)src++, n);
@@ -41,8 +41,8 @@ int RleDecode16(char *dst, char *src, int len)
     char *start = dst;
     while (len > 0)
     {
-        short n = *(short *)src;
-        len -= 2;
+        short n = *(short *)src; STAB_RETV(len < 2, -1)   // SIM-204: a cut count
+        len -= 2; STAB_RETV(n == -32768 || (n > 0 ? len < 1 : -n > len) || dst - start + (n > 0 ? n : -n) > 601 * 601, -1)   // SIM-204: a run past the source or the 601x601 mask, or the -32768 count: an error size
         src += 2;
         if (n > 0)
         {
@@ -212,7 +212,7 @@ char *LoadFilePart(char *file, int offset)
     char *data = new(__FILE__, __LINE__) char[size];
     if (!data)
         return 0;
-    FILE *fp = fopen(file, "rb");
+    FILE *fp = fopen(file, "rb"); STAB_DO(if (!fp) { delete[] data; return 0; })   // SIM-224: an unreadable file
     fseek(fp, offset, SEEK_SET);
     int read = fread(data, 1, size, fp);
     fclose(fp);
@@ -736,7 +736,7 @@ float CTerrainTiles::GetHeight(double x, double z)
     int lon, lat, sx, sz;
     float fx, fz;
     GetMapSquare(x, z, &lon, &lat, &sx, &sz, &fx, &fz);
-    CTerrainTile *tile = GetTile(lon, lat);
+    CTerrainTile *tile = GetTile(lon, lat); STAB_RETV(!tile, SEA_FLOOR)   // SIM-203: a tile that could not be loaded: sea floor
     unsigned char *p = &((unsigned char *)tile->m_data)[m_sizeX * sz + sx];
     float h = s_heights[p[0]]; CP_ASDIC_HEIGHT(h)
     if (fx == 0.0f && fz == 0.0f)
@@ -756,7 +756,7 @@ void CTerrainTiles::GetCorners(double x, double z, float *h00, float *h10, float
     int lon, lat, sx, sz;
     float fx, fz;
     GetMapSquare(x, z, &lon, &lat, &sx, &sz, &fx, &fz);
-    CTerrainTile *tile = GetTile(lon, lat);
+    CTerrainTile *tile = GetTile(lon, lat); STAB_DO(if (!tile) { *h00 = *h10 = *h01 = *h11 = SEA_FLOOR; return; })   // SIM-203
     unsigned char *p = &((unsigned char *)tile->m_data)[m_sizeX * sz + sx];
     *h00 = s_heights[p[0]];
     *h10 = s_heights[p[1]];
@@ -768,6 +768,6 @@ void CTerrainTiles::GetCorners(double x, double z, float *h00, float *h10, float
 // FUNCTION: SH3 0x00508170
 float CTerrainTiles::GetSample(int lon, int lat, int x, int y)
 {
-    CTerrainTile *tile = GetTile(lon, lat);
+    CTerrainTile *tile = GetTile(lon, lat); STAB_RETV(!tile, SEA_FLOOR)   // SIM-203
     return s_heights[((unsigned char *)tile->m_data)[m_sizeX * y + x]];
 }

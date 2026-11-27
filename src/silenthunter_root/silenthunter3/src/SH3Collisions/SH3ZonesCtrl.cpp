@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "SH3ZonesCtrl.h"
-
+#include "../Stability/Stability.h"
 float SphereOverlap(float *c1, float *r1, float *c2, float *r2, float *point, float *normal);  // SH3ColManager.cpp
 void VectorLerp(float (&out)[3], float (&a)[3], float (&b)[3], float t);   // ScalableParticleEffect.cpp
 
@@ -142,7 +142,7 @@ bool CZonesMesh::Validate(IZoneReport *report, bool remove)
             continue;
         ok = false;
         if (report)
-            report->Report(&m_pSpheres[i]);
+            { STAB_DO(report->Report(&m_pBoxes[i])) STAB_ORIG(report->Report(&m_pSpheres[i])) }   // COL-10: the bad box, not sphere i
         if (remove) {
             RemoveBox(i);
             i--;
@@ -539,10 +539,10 @@ CZonesCtrlClass::CZonesCtrlClass()
 void CZoneCollector::Report(CZone *zone)
 {
     switch (zone->m_nShape) { case 0:
-        m_nSphereIdx[m_nSpheres] = (CSphereZone *)zone - m_pMesh->m_pSpheres + m_nSpheres;
+        STAB_DO(if (m_nSpheres >= 64) { m_nSpheres++; break; }) m_nSphereIdx[m_nSpheres] = (CSphereZone *)zone - m_pMesh->m_pSpheres + m_nSpheres;   // COL-09: count always, store only 64
         m_nSpheres++; break;
     case 1:
-        m_nBoxIdx[m_nBoxes] = (CBoxZone *)zone - m_pMesh->m_pBoxes + m_nBoxes;
+        STAB_DO(if (m_nBoxes >= 64) { m_nBoxes++; break; }) m_nBoxIdx[m_nBoxes] = (CBoxZone *)zone - m_pMesh->m_pBoxes + m_nBoxes;   // COL-09
         m_nBoxes++;
     }
 }
@@ -638,17 +638,17 @@ int CZonesCtrl::Load(char *data, int size)
         if (!m_pMesh->Validate(&rep, true)) {
             char text[256];
             sObject *obj = (sObject *)((char *)list - 0x20);
-            sprintf(text, "On object %s were removed", obj ? obj->name : "???");
+            STAB_DO(sprintf(text, "On object %.100s were removed", obj ? obj->name : "???")) STAB_ORIG(sprintf(text, "On object %s were removed", obj ? obj->name : "???"))   // COL-09: text[256] bounded (name cut, numbers dropped when full)
             int i;
             if (rep.m_nBoxes) {
                 strcat(text, " boxes: ");
-                for (i = 0; i < rep.m_nBoxes; i++)
-                    sprintf(text + strlen(text), "%d, ", rep.m_nBoxIdx[i]);
+                for (i = 0; i < STAB_SEL(StabClamp(rep.m_nBoxes, 0, 64), rep.m_nBoxes); i++)
+                    { STAB_DO(if (strlen(text) < 256 - 13 - 9 - 24) sprintf(text + strlen(text), "%d, ", rep.m_nBoxIdx[i])) STAB_ORIG(sprintf(text + strlen(text), "%d, ", rep.m_nBoxIdx[i])) }   // COL-09
             }
             if (rep.m_nSpheres) {
                 strcat(text, " spheres:");
-                for (i = 0; i < rep.m_nSpheres; i++)
-                    sprintf(text + strlen(text), "%d, ", rep.m_nSphereIdx[i]);
+                for (i = 0; i < STAB_SEL(StabClamp(rep.m_nSpheres, 0, 64), rep.m_nSpheres); i++)
+                    { STAB_DO(if (strlen(text) < 256 - 13 - 24) sprintf(text + strlen(text), "%d, ", rep.m_nSphereIdx[i])) STAB_ORIG(sprintf(text + strlen(text), "%d, ", rep.m_nSphereIdx[i])) }   // COL-09
             }
             strcat(text, "due to invalid typeID.\n");
             WriteLog(text);
@@ -694,7 +694,7 @@ void UpdateZones(sObject *obj)
     }
     CZonesCtrl *z = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
     if (z) {
-        z->m_n30 = (int)obj;
+        z->m_n30 = (int)obj; STAB_DO(if (g_pZonesProps) for (int k = 0; k < z->GetZoneCount(); k++) { int t = z->m_pStates[k].m_pZone->m_nType; if (t < -1 || t >= *(unsigned short *)((char *)g_pZonesProps + 0x2C)) { WriteLog("On object %s there is a zone with type ID greater than maximum allowed\n", obj->name ? obj->name : "???"); z->m_pStates[k].m_pZone->m_nType = 0; } })   // COL-08: every type of the object checked before any linking (negative ones too)
         z->m_node.Remove();
         if (s_pObjList && z->m_pMesh->m_pAll)
             s_pObjList->Add(&z->m_node);
@@ -705,7 +705,7 @@ void UpdateZones(sObject *obj)
             }
             z->m_pStates[i].FindLinkObject(s_pUpdateRoot);
             tr.Init(true, true);
-            z->m_pStates[i].LinkZones(obj, &tr);
+            STAB_DO(if (g_pZonesProps) z->m_pStates[i].LinkZones(obj, &tr)) STAB_ORIG(z->m_pStates[i].LinkZones(obj, &tr))   // COL-08: LinkZones reads the zone types (no Zones.cfg)
         }
     }
     if (s_pUpdateRoot != obj && obj->sibling)
@@ -726,7 +726,7 @@ CZonesCtrl *CZonesCtrl::FindNearest(float *p, float r, float *dist, int *index, 
     CZonesCtrl *zc;
     if (!obj) {
         *dist = r;
-        obj = (sObject *)m_n30;
+        obj = (sObject *)m_n30; STAB_RETV(!obj, 0)   // COL-01: zones not yet placed (UpdateZones)
         zc = this;
     } else
         zc = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);

@@ -16,7 +16,7 @@ int g_MenuKeys[] = {
     VK_SCROLL, VK_OEM_MINUS, VK_OEM_2, VK_OEM_PERIOD
 };
 int g_MenuKeyCount = sizeof(g_MenuKeys) / sizeof(g_MenuKeys[0]);
-
+#include "../Stability/Stability.h"
 // .bss 0x564d38-0x566194 (laid out in name-hash order; see menuruntime.h)
 bool g_MenuInputLocked;
 MenuKeyMap g_MenuKeyMap[256];
@@ -98,10 +98,10 @@ void CMenuInput::LoadCursors()
                 break;
         }
         if (i == MENU_MAX_CURSORS || !p) {
-            sprintf(msg, "Cursor %s (in mouse.cfg file) has no correspondant in code!", cfgName);
+            sprintf(msg, STAB_SEL("Cursor %.6s (in mouse.cfg file) has no correspondant in code!", "Cursor %s (in mouse.cfg file) has no correspondant in code!"), cfgName);   // UI-06: msg[64]
             WriteMessage(msg);
         } else {
-            sprintf(file, "DATA/Menu/MouseCurs/%s.tga", cfgName);
+            sprintf(file, STAB_SEL("DATA/Menu/MouseCurs/%.231s.tga", "DATA/Menu/MouseCurs/%s.tga"), cfgName);   // UI-06: file[256]
             sTexture* tex = LoadTgaTexture(file, 0x29, 5, 0);
             m_cursor[i] = new(__FILE__, __LINE__) MenuMaterial(0xffffffff, 0, 0.0f, 0.0f, 0.0f, 1, tex, 0); // @line 106
             m_hotspot[i][0] = ini.GetPrivateProfileIntA(section, "XO", 0);
@@ -290,7 +290,7 @@ void CMenuInput::UpdateMouse()
 void CMenuInput::DrawCursor(sCamera* cam)
 {
     if (g_MenuShowCursor_i4) {
-        MenuMaterial* mat = m_cursor[m_curCursor];
+        STAB_RET(m_curCursor < 0 || m_curCursor >= MENU_MAX_CURSORS || !m_cursor[m_curCursor] || !*(sTexture**)((char*)m_cursor[m_curCursor] + 0x50)) MenuMaterial* mat = m_cursor[m_curCursor];   // UI-06: no cursor or no texture
         sTexture* tex = *(sTexture**)((char*)mat + 0x50);
         DrawMenuBitmap(cam, mat, 0,
                        (float)(m_mouseX - m_hotspot[m_curCursor][0]),
@@ -627,7 +627,7 @@ void CMenuStrings::Load(int lang, MenuItem* root)
     char key[20];
     char file[260];
     sprintf(file, "DATA/Menu/%s_menu.txt", GetLanguageStr(lang));
-    m_ini.Destroy();
+    STAB_DO(if (m_strings) m_ini.m_pSections = 0) m_ini.Destroy();   // UI-48: a reload keeps the old strings alive (one text file per language change) for the holders RemapTexts does not reach
     if (m_strings)
         m_old = m_strings;
     m_strings = 0;

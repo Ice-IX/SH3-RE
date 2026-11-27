@@ -11,7 +11,7 @@
 // system's +0xC4/+0xE4 are its two rooms' crew factor pointers), and sets two submarine values
 // from the hydrophone sensitivity of Sim.cfg (+0x33C, +0x4B8; their use is in Submarine.cpp).
 #include "AICmdr.h"
-
+#include "../Stability/Stability.h"
 #define AIHUMANSUB_CLASSID      0x3924FC6B
 #define SUBMARINE_CLASSID       0x2E7A6593
 
@@ -71,7 +71,7 @@ int cmdr_AIHumanSub::Init()
     if (r)
         return r;
     if (!((sRefTarget *)m_nF8)->IsKindOf(SUBMARINE_CLASSID))
-        return 1;
+        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (*(float **)((char *)w->m_nC + 0xA8) == &m_fSkill) *(float **)((char *)w->m_nC + 0xA8) = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
     char *x = *(char **)((char *)m_pGame + 0x83c);
     char *sub = (char *)m_nF8;
     if (x) {

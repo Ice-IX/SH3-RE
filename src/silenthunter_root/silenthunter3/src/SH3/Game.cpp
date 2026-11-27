@@ -21,7 +21,7 @@
 #include "Game.h"
 #include "MPMaster.h"
 #include "MenuPages.h"
-
+#include "../Stability/Stability.h"
 #include "GameShared.h"
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP7)
 #include "../CommunityPatches/CPStieblerCmd.h"
@@ -686,7 +686,7 @@ bool IsPageActive(unsigned id)
 // FUNCTION: SH3 0x00402b50
 sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result)
 {
-    int r;
+    int r; STAB_DO(r = 0)   // SH3A-32: *result was stack garbage when the object is missing
     sRuntimeInstance* obj = FindGameObject(id);
     if (obj)
         r = obj->Message(msg, p1, p2);
@@ -836,7 +836,7 @@ inline void Game_SlotsRequest() { CDummySlot s[2]; }   // FITTED (fableL16; neve
 void CGame::AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*names)[35])
 {
     if (!obj)
-        WriteMessage("NO OBJECT!!!\n");
+        { WriteMessage("NO OBJECT!!!\n"); STAB_DO(return) }   // SH3A-14
     if (m_sim->m_career->m_boatType == 8) {
         for (int i = 0; i < count; i++) {
             if (strncmp(obj->name, names[i], strlen(names[i])) == 0) {
@@ -950,7 +950,7 @@ void CGame::AttachModel(int index, CDummySlot* slots, char* dummyName, char* mod
     sObject* dummy = slots[index].object->HierarchySweep(&dummyFinder, 0, 3);
     sStdNameFinder modelFinder(modelName);
     sObject* model = m_sim->m_b4->models->HierarchySweep(&modelFinder, 0, 2);
-    if (model) {
+    if (STAB_SEL(model && dummy, model)) {   // SH3A-14: a body model without the binocular dummy
         sObject* copy = (sObject*)model->Clone();
         copy->parent->RemoveChild(copy, false, false);
         copy->local.Init(true, true);
@@ -978,7 +978,7 @@ void CGame::DeleteSlotObjects(int count, CDummySlot* slots)
 void CGame::SetupSlot(int index, CDummySlot* slots, int* types, bool active)
 {
     sRuntimeInstance* light = NULL;
-    if (active)
+    if (STAB_SEL(active && slots[index].dummy.Get(), active))   // SH3A-14
         light = slots[index].dummy.Get()->subObjects->FindByID(0, 0x3ea579e4, 0);
     sObject* obj = slots[index].object;
     if (!obj)
@@ -998,7 +998,7 @@ void CGame::SetupSlot(int index, CDummySlot* slots, int* types, bool active)
         ctl->DrawRank(-1, -1);
     else
         ctl->m_34 = g_crew[types[index]].m_cc;
-    int mode = g_crew[types[index]].grade;  // read before the table (sh3.exe 0x40364c precedes its stores)
+    int mode = g_crew[types[index]].grade; STAB_DO(if (mode < 0 || mode > 8) mode = 0)  // read before the table (sh3.exe 0x40364c precedes its stores)
     int modes[9][2] = { { 9, 0 }, { 9, 1 }, { 9, 2 }, { 8, 0 }, { 8, 1 }, { 8, 2 }, { 7, 0 }, { 7, 1 }, { 7, 2 } };
     int a = modes[mode][0];
     ctl->DrawRank(a, modes[mode][1]);
@@ -1006,7 +1006,7 @@ void CGame::SetupSlot(int index, CDummySlot* slots, int* types, bool active)
         ctl->DrawRank(10, g_crew[types[index]].list[0]);
     for (int j = 0; j < 9; j++) {
         int part = g_crew[types[index]].list[4 + j];
-        if (part == -1)
+        if (STAB_SEL(part < 0 || part > 8, part == -1))   // SH3A-13: crew-file grade / badge values index 9-entry stack tables
             continue;
         int map[9] = { 0, 1, 2, 3, 3, 3, 4, 5, 6 };
         int arg = part == 3 || part == 4 || part == 5 ? part - 3 : 0;
@@ -1382,13 +1382,13 @@ void CGame::Action(float dt)
     }
     // while a network session is being joined the menus keep running
     bool joining;
-    if (GetMultiplayerMaster()->GetMode() == 1 &&
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1) &&   // SH3A-15
         GetMultiplayerState()->GetStatus() == 9)
         joining = true;
     else
         joining = false;
     if (g_pExitPrompt_r3) {
-        if (g_pExitPrompt_r3->m_running && GetMultiplayerMaster()->GetMode() == 1 &&
+        if (g_pExitPrompt_r3->m_running && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1) &&   // SH3A-15
             GetMultiplayerState()->GetStatus() == 5) {
             sRefTarget* net = (sRefTarget*)GetGameObject(0x52000000);
             if (net)
@@ -2075,7 +2075,7 @@ void CGame::AttachSlotModel(int index, CDummySlot* slots, sObject* library, char
         slots[index].object = m_sim->CreateFigure(m_sim->m_career->m_crewModels[1].heads[head], m_sim->m_career->m_crewModels[1].faces[head][g_crew[types[index]].face],
                                                      m_sim->m_career->m_crewModels[1].hats[special], m_sim->m_career->m_crewModels[1].extras[special][extra], body, hands);   // logic fix: body then hands as in the model-0 call (sh3.exe shares one call at 0x40690e: uniforms/bodies 5th, coats/hands 6th)
     }
-    slots[index].object->local.Init(true, true);
+    STAB_RET(!slots[index].object) slots[index].object->local.Init(true, true);   // SIM-217/SH3A-14: CreateFigure returns 0 without the body model: skip the slot
     slots[index].object->local.flag = true;
     ((sObject*)slots[index].dummy.Get())->AddChild(slots[index].object);
     slots[index].object->refcount++;
@@ -2227,7 +2227,7 @@ inline bool CNetText::Serialize(CNetStream* s)
 {
     unsigned int n = strlen(m_text) + 1, len = n;      // FITTED: the value written is a copy, so len lives only in its slot
     if (s->writing) s->WriteInt(n); else s->ReadInt(&len);
-    return s->SerializeBytes(m_text, len);
+    STAB_DO(if (!s->writing) { if (len > sizeof(m_text)) len = sizeof(m_text); bool ok = s->SerializeBytes(m_text, len); if (len < sizeof(m_text)) m_text[len] = 0; m_text[sizeof(m_text) - 1] = 0; return ok; }) return s->SerializeBytes(m_text, len);   // SH3A-03: the peer's length bounded by m_text[1000], the text terminated
 }
 inline bool CNetSettings::Serialize(CNetStream* s)
 {
@@ -2236,7 +2236,7 @@ inline bool CNetSettings::Serialize(CNetStream* s)
     s->SerializeByte(&m_40[2]);
     s->SerializeByte(&m_40[3]);
     s->SerializeByte(&m_40[4]);
-    return s->SerializeString(m_45);
+    STAB_DO(if ((unsigned char)m_40[0] > 3) m_40[0] = 0; if ((unsigned char)m_40[1] > 1) m_40[1] = 0; if ((unsigned char)m_40[4] > 1) m_40[4] = 0) return s->SerializeString(m_45);   // GB-03: the host's option bytes index 4- and 2-entry tables (preset: s_szDifficulty)
 }
 
 // ---------------------------------------------------------------- menu page registry

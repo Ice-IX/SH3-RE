@@ -153,7 +153,7 @@ gliGenericImage *gliReadTGA(char *data)
         colorMapEntries = index + length;
         cmap = new(__FILE__, __LINE__) unsigned char[colorMapEntries * pelbytes];
         /* Zero the entries up to the beginning of the map, then read in the rest. */
-        memset(cmap, 0, index * pelbytes);
+        STAB_RETV(!cmap, 0) memset(cmap, 0, index * pelbytes);     // GE-24: the colour map allocation is tested
         memcpy(cmap, data, length * pelbytes);
         data += length * pelbytes;
         /* Rearrange the colors from BGR to RGB. */
@@ -173,9 +173,9 @@ gliGenericImage *gliReadTGA(char *data)
     outbytes = pelbytes;
     if (outbytes == 2)
         outbytes = 4;
-    pixels = new(__FILE__, __LINE__) unsigned char[outbytes * height * width];
+    STAB_DO(if ((__int64)outbytes * height * width > 0x40000000) { EngFree(cmap); return 0; }) pixels = new(__FILE__, __LINE__) unsigned char[outbytes * height * width];     // GE-24: no int overflow of the pixel block (1 GB cap)
 
-    if (rle) {
+    STAB_DO(if (!pixels && outbytes * height * width) { EngFree(cmap); return 0; }) if (rle) {     // GE-24: the pixel allocation is tested
         rleRec.statebuf = 0;
         rleRec.statelen = 0;
         rleRec.laststate = 0;

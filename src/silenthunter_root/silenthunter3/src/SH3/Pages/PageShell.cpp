@@ -12,7 +12,7 @@
 #include "PageShell.h"
 #include "../Game.h"
 #include "PageTorpedo_ext.h"
-
+#include "../../Stability/Stability.h"
 // The value (+0x40) of the first controller of class 0x7aa4bbee in a model tree, -1 if none.
 struct CShellController : public sRefTarget {
     char _pad_28[0x40 - 0x28];
@@ -479,7 +479,7 @@ void CPageShell::Action(float dt)
                 m_300[i].m_count[j] = 0;
         for (i = 0; i < 16; i++)
             m_170[i].m_type = -1;
-        for (i = 0; i < 4; i++)
+        for (i = 0; i < STAB_SEL(6, 4); i++)   // SH3B-39: mounts 4 and 5 reset too (they kept an earlier boat's or uninitialised types)
             m_288[i].m_type = -1;
         for (i = 0; i < g_566a3c[m_280]; i++) {
             if (m_130[i]->m_state == 0) {
@@ -510,42 +510,42 @@ void CPageShell::Action(float dt)
                 m_288[0].m_type = id;
                 for (j = 0; j < 4; j++) {     // a loop (unrolled by cl): the indexed store makes cl reload m_type
                     m_288[0].m_count[j] = gun->m_ammo[j].m_n;
-                    m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                    STAB_DO(if (m_288[0].m_type >= 0) m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[0].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
                 }
                 break;
             case 1:
                 m_288[1].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[1].m_count[j] = gun->m_ammo[j].m_n;
-                    m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                    STAB_DO(if (m_288[1].m_type >= 0) m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[1].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
                 }
                 break;
             case 2:
                 m_288[2].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[2].m_count[j] = gun->m_ammo[j].m_n;
-                    m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                    STAB_DO(if (m_288[2].m_type >= 0) m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[2].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
                 }
                 break;
             case 3:
                 m_288[3].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[3].m_count[j] = gun->m_ammo[j].m_n;
-                    m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                    STAB_DO(if (m_288[3].m_type >= 0) m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[3].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
                 }
                 break;
             case 4:
                 m_288[4].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[4].m_count[j] = gun->m_ammo[j].m_n;
-                    m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                    STAB_DO(if (m_288[4].m_type >= 0) m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[4].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
                 }
                 break;
             case 5:
                 m_288[5].m_type = id;
                 for (j = 0; j < 4; j++) {
                     m_288[5].m_count[j] = gun->m_ammo[j].m_n;
-                    m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n;
+                    STAB_DO(if (m_288[5].m_type >= 0) m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n) STAB_ORIG(m_300[m_288[5].m_type].m_count[j] += gun->m_ammo[j].m_n)   // SH3B-39: a gun model not in the categories (id -1) added into m_300[-1]
                 }
                 break;
             }
@@ -590,7 +590,7 @@ void CPageShell::Action(float dt)
                 m_270[i]->m_current -= 6;
         }
         if (m_270[i]->m_current == -1) {
-            m_270[i]->m_current = m_288[i + 3].m_type - 2;
+            m_270[i]->m_current = STAB_SEL(-1, m_288[i + 3].m_type) - 2;   // SH3B-39: i == 3 here: m_288[6] is m_300[0], never written (no gun of its own: none)
             if (m_270[i]->m_current >= 0) {
                 m_270[i]->m_state = 1;
                 m_120[i]->m_state = 1;

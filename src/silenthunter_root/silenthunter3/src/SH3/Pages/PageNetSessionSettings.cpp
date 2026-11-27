@@ -2,7 +2,7 @@
 // TU name reconstructed; code 0x486eb0-0x48734f, .rdata 0x525a88-0x525b67.  Part of sh3.exe.
 #include "PagesG_ext.h"
 #include "PageNetSessionSettings.h"
-
+#include "../../Stability/Stability.h"
 // Menu string ids of the list boxes' choices.
 static const int s_offOn[2] = { 0xb, 0xa };
 static const int s_sessionType[2] = { 0xbf5, 0xbf6 };
@@ -56,7 +56,7 @@ int CPageNetSessionSettings::Message(int msg, unsigned int a, unsigned int b)
 void CPageNetSessionSettings::SaveScrollOrigin()
 {
     CNetSettings* net = &g_pGame->m_net;
-    ((MenuEditBox*)FindByID(0x57000005, 0, 0))->m_100 = (int)s_editDigits;
+    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000005, 0, 0)) t->m_100 = (int)s_editDigits) STAB_ORIG(((MenuEditBox*)FindByID(0x57000005, 0, 0))->m_100 = (int)s_editDigits)   // GB-15 (the same ids are tested below)
     MenuEditBox* edit = (MenuEditBox*)FindByID(0x57000002, 0, 0);
     if (edit)
         edit->SetBuffer(net->m_serverName, 0x21);
@@ -84,7 +84,7 @@ void CPageNetSessionSettings::SaveScrollOrigin()
     list = (MenuListBox*)FindByID(0x57000011, 0, 0);
     if (list)
         new CListBinder((MenuHorizListBox*)list, s_offOn, 2, &net->m_40[4]);
-    ((MenuEditBox*)FindByID(0x57000001, 0, 0))->m_111 = true;
+    STAB_DO(if (MenuEditBox* t = (MenuEditBox*)FindByID(0x57000001, 0, 0)) t->m_111 = true) STAB_ORIG(((MenuEditBox*)FindByID(0x57000001, 0, 0))->m_111 = true)   // GB-15
     MenuGroup::SaveScrollOrigin();
 }
 

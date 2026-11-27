@@ -10,7 +10,16 @@
 #include "../Kernel/Kernel.h"
 #include "IMessageNet.h"      // ../MessageNet/ via /I
 #include "../Utils/GameplaySettings.h"
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../Stability/Stability.h"
+#else                                       // the byte-identical build: the original tokens (no include: it takes a $L number)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 14
 using namespace MsgNet;
 
 // ---- other TUs
@@ -441,7 +450,7 @@ void CSaveDifficultySettingsMsg::Serialize(CMsgStream* s)
 {   L5_1();  // FITTED: empty late inline (emission order, codegen-recipes item 108)
     for (int i = 0; i < 17; i++)
         ((CSaveStream*)s)->SerializeInt(&m_switch[i]);
-}
+STAB_DO(if (!s->writing && s->error) CSaveDifficultySettingsMsg::OnSend(0)) }   // UI-30: a short payload keeps the current switches (OnReceive then copies them back)
 
 // FUNCTION: SH3 0x00495e70
 void CSaveAIOfficersSettingsMsg::Serialize(CMsgStream* s)
@@ -467,7 +476,7 @@ void CSaveAIOfficersSettingsMsg::Serialize(CMsgStream* s)
     ar->SerializeBlock(&m_58.a, 4);
     st->SerializeInt(&m_6c);
     st->SerializeInt(&m_70);
-    st->SerializeInt(&m_74);
+    st->SerializeInt(&m_74); STAB_DO(if (!s->writing && s->error) CSaveAIOfficersSettingsMsg::OnSend(0))   // UI-30: likewise the current officer settings
 }
 inline void L2_1() { L2_2(); } inline void L2_2() {} inline void L3_1() { L3_2(); } inline void L3_2() { L3_3(); } inline void L3_3() {} inline void L4_1() { L4_2(); } inline void L4_2() { L4_3(); } inline void L4_3() { L4_4(); } inline void L4_4() {} inline void L5_1() { L5_2(); } inline void L5_2() { L5_3(); } inline void L5_3() { L5_4(); } inline void L5_4() { L5_5(); } inline void L5_5() {}  // FITTED (emission order, codegen-recipes item 109)
 // FUNCTION: SH3 0x0051b350

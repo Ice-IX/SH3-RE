@@ -8,7 +8,7 @@
 #include "GameService.h"
 #include "GSSession.h"
 #include "GSTimerBase.h"
-
+#include "../../../Stability/Stability.h"
 // The library's helpers (GSItem.h; that header's ClientPlayer is GameService.h's too).
 void GSLog(const char *fmt, ...);                           // 0x10041430
 void GSStrCpy(char *dst, const char *src);                  // 0x10041bf0
@@ -299,7 +299,7 @@ void CGSPlayerTable::ResetIds()
 // FUNCTION: MULTIPLAYER 0x100451a0
 int CGSPlayerTable::Add(ServerPlayer *p)
 {
-    if (m_nCount > 8)
+    if (STAB_SEL(m_nCount >= 8, m_nCount > 8))    // MP-202: m_Players has 8 entries
         return 0;
     m_Players[m_nCount] = p;
     m_nCount++;

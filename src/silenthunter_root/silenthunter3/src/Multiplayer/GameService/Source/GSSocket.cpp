@@ -7,7 +7,7 @@
 #include "../../../Kernel/Kernel.h"
 #include "GSItem.h"
 #include "GSSocket.h"
-
+#include "../../../Stability/Stability.h"
 void GSLog(const char *fmt, ...);                           // 0x10041430
 
 // FUNCTION: MULTIPLAYER 0x1003de20
@@ -240,7 +240,7 @@ bool CGSSocket::Open(int type, CGSAddress *bind, bool retry)
     }
     if (r == SOCKET_ERROR) {
         GSLog("Cannot bind the socket\n");
-        closesocket(s);
+        closesocket(s); STAB_DO(m_hSocket = INVALID_SOCKET)    // MP-207
         return false;
     }
     return true;

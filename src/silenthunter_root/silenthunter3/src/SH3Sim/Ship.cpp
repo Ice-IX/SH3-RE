@@ -8,7 +8,7 @@
 #include "SimMath.h"
 #include "SimParts.h"
 #include "CPSim.h"
-
+#include "../Stability/Stability.h"
 static unit_ShipClass s_ShipClass;
 
 // The inline members of CSimAttached and CSimRotLink (SimParts.h), emitted with this object, the first
@@ -120,7 +120,7 @@ unit_Ship::unit_Ship(unit_Ship &other) : obj_Hydro(other), m_2D4(other.m_2D4), m
         m_pRecs = 0;
     for (int i = 0; i < m_nRecs; i++)
         m_pRecs[i].m_pOwner = &m_300;
-    m_n328 = 0;
+    m_n328 = 0; STAB_DO(m_300.m_p8 = m_300.m_pC = 0)   // SIM-13: the copy must not share the engine's owned arrays
     m_n32C = other.m_n32C;
     m_n330[0] = 0;
     m_n330[1] = 0;

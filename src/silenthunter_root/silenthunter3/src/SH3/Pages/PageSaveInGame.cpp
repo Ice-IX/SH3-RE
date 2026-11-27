@@ -61,7 +61,7 @@ int CPageSaveInGame::ScanDir(const char* dir, const char* ext)
         return 0;
     do {
         if (!(fd.attrib & _A_SUBDIR) && fd.name[0] != '.') {
-            char* dot = strrchr(fd.name, '.');
+            char* dot = strrchr(fd.name, '.'); STAB_DO(if (n >= 50) break; if (dot && dot - fd.name >= 0x100) continue)   // SH3B-01: m_names[50][0x100] is the object's last member (the 51st save was written past it); a 256+ character base name overran base
             if (!dot)
                 base[0] = 0;
             else {

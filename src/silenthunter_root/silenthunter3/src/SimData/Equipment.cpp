@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
-
+#include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // Named constants: the plain .rdata of this object, ahead of its string literals (the
@@ -301,13 +301,13 @@ void CAirGroup::Load(void *f, char *sec)
             (CAir *)CSimData::ms_pstSimData->m_platforms.FindPlatformByName(m_squadrons[i]->m_szClass);
         if (!m_squadrons[i]->m_pPlatform && WriteMessage) {
             char msg[256];
-            sprintf(msg, "The air entry of class %s not found in the platforms library", cls);
+            sprintf(msg, STAB_SEL("The air entry of class %.180s not found in the platforms library", "The air entry of class %s not found in the platforms library"), cls);   // MIS-04 (note): msg[256]
             WriteMessage(msg);
         }
     }
     m_fMaxRadius = 0;
     for (i = 0; i < m_nSquadrons; i++)
-        m_fMaxRadius = __max(m_fMaxRadius, m_squadrons[i]->m_pPlatform->m_fMaxRadius);
+        m_fMaxRadius = STAB_SEL(m_squadrons[i]->m_pPlatform ? __max(m_fMaxRadius, m_squadrons[i]->m_pPlatform->m_fMaxRadius) : m_fMaxRadius, __max(m_fMaxRadius, m_squadrons[i]->m_pPlatform->m_fMaxRadius));   // MIS-04: a squadron class not in the library
 }
 
 // FUNCTION: SIMDATA 0x10005e30

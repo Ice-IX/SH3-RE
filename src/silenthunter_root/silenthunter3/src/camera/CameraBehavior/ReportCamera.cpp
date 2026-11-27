@@ -1,5 +1,5 @@
-// ReportCamera.cpp - "ReportCamera" and the state machine actions IntroEscape/EscapeIntroNow
-// (CameraBehavior.act, __FILE__ .\ReportCamera.cpp; EngAlloc lines 27, 28, 54-58, 74, 82 must stay).
+// ReportCamera.cpp - "ReportCamera" and the state machine actions IntroEscape/EscapeIntroNow (CameraBehavior.act, __FILE__ .\ReportCamera.cpp; EngAlloc lines 27, 28, 54-58, 74, 82 must stay).
+#include "../../Stability/Stability.h"     // (before ReportCamera.h: its copy constructor uses STAB_DO)
 #include <string.h>
 #include "ReportCamera.h"
 #include "FollowPath.h"
@@ -96,7 +96,7 @@ int CReportCamera::Message(int msg, unsigned int p1, unsigned int p2)
         return 0;
     if (!p1)
         return 0;
-    if (!strcmp(m_szEscapeEvent, (char *)p1))
+    if (STAB_SEL(m_szEscapeEvent && !strcmp(m_szEscapeEvent, (char *)p1), !strcmp(m_szEscapeEvent, (char *)p1)))     // GD-06: EscapeEventName not set
         StartEscape();
     return 1;
 }

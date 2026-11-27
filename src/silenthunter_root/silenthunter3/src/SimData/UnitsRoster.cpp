@@ -282,13 +282,13 @@ CCountry::~CCountry()
 // FUNCTION: SIMDATA 0x10011eb0
 CClassRoster *CCountry::FindClassRosterByName(char *name)
 {
-    long hash = HashName(name);
+    STAB_RETV(!name, 0) long hash = HashName(name);   // MIS-06: null name is no match
     for (int k = 0; k < 5; k++)
     {
         for (int i = 0; i < m_rosters[k].size(); i++)
         {
             CClassRoster *r = (CClassRoster *)m_rosters[k][i];
-            if (hash == r->m_nNameHash && !strcmp(name, r->m_szClassName))
+            if (hash == r->m_nNameHash && STAB_SEL(r->m_szClassName && !strcmp(name, r->m_szClassName), !strcmp(name, r->m_szClassName)))   // MIS-06
                 return r;
         }
     }
@@ -365,7 +365,7 @@ void CUnitsRoster::Clear()
 // FUNCTION: SIMDATA 0x10012420
 CCountry *CUnitsRoster::FindCountryByName(char *name)
 {
-    long hash = HashName(name);
+    STAB_RETV(!name, 0) long hash = HashName(name);   // MIS-06
     for (int i = 0; i < m_countries.size(); i++)
     {
         CCountry *c = (CCountry *)m_countries[i];
@@ -605,7 +605,7 @@ void CCountry::LoadRoster(char *dir, TVector<void *> *list)
 {
     char mask[256] = "";
     char file[256] = "";
-    strcpy(mask, dir);
+    STAB_RET(strlen(dir) + 2 + strlen(s_szCfgExt) >= 256) strcpy(mask, dir);   // MIS-25: mask[256]
     strcat(mask, "\\*");
     strcat(mask, s_szCfgExt);
     _finddata_t fd;
@@ -617,7 +617,7 @@ void CCountry::LoadRoster(char *dir, TVector<void *> *list)
     }
     do
     {
-        if (!(fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, ".."))
+        if (STAB_SEL(!(fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, "..") && strlen(dir) + 1 + strlen(fd.name) < 256, !(fd.attrib & _A_SUBDIR) && strcmp(fd.name, ".") && strcmp(fd.name, "..")))   // MIS-25: file[256]
         {
             strcpy(file, dir);
             strcat(file, "\\");
@@ -644,7 +644,7 @@ void CCountry::Load(char *name)
     char sea[256] = "";
     char sub[256] = "";
     char ord[256] = "";
-    strcpy(sea, s_szRosterDir);
+    STAB_RET(strlen(s_szRosterDir) + strlen(name) + strlen(s_szSubmarineDir) >= 256) strcpy(sea, s_szRosterDir);   // MIS-25: the 256-byte folder paths (Submarine is the longest)
     strcat(sea, name);
     strcat(sea, s_szSeaDir);
     strcpy(sub, s_szRosterDir);

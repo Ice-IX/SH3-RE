@@ -15,6 +15,7 @@
 #define MOD_UI_NATIVE(cam)
 #define MOD_UI_REAPPLY(cam)
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 12: no line moves)
 #line 12
 Quat g_White = {1.0f, 1.0f, 1.0f, 1.0f};        // 0x53cbc0: the TU's whole .data (4 x 0x3f800000)
 // sTexture seen through its vtable (slot 10).
@@ -94,7 +95,7 @@ void CPageInterior::OnOpen()
 // FUNCTION: SH3 0x00474750  (tail call of the empty, out-of-line MenuGroup::OnClose, ICF 0x4c4d80)
 void CPageInterior::OnClose()
 {
-    m_screensReady = false;
+    m_screensReady = false; STAB_DO(m_screen = 0; m_screenTex = 0; m_screenObj = 0)   // GA-17: only the mission end (Game.cpp:501) closes the page; DestroyMapViews then deletes the views (zeroed, not released)
     MenuGroup::OnClose();
 }
 
@@ -113,7 +114,7 @@ void CPageInterior::SetupScreen(CMapView* view, sObject* library)
         return;
     }
     sRuntimeInstance* finder = sRuntimeClass::Create("Focusable3DObj", 0, 0, 0);
-    strcpy((char*)finder + 0x44, SH3Commands::GetCommandName(view->GetCommand()));
+    STAB_DO(const char* cn = SH3Commands::GetCommandName(view->GetCommand()); if (!finder || !cn) { if (finder) delete finder; ReleaseScreen(); return; } strcpy((char*)finder + 0x44, cn)) STAB_ORIG(strcpy((char*)finder + 0x44, SH3Commands::GetCommandName(view->GetCommand())))   // SH3B-48: strcpy into the finder before its NULL test; a NULL command name
     m_screenObj = library->HierarchySweep((sVirtual*)finder, 0x4b2d5a27, 1);
     if (finder)
         delete finder;
@@ -312,7 +313,7 @@ void CPageInterior::ResetAlpha()
     SendGameMessage(0x3f000000, 0xaaaa1001, 0x2f, 0xff, 0);
     g_pUnitPicker->Reset();
     m_cursorHidden = false;
-    m_gunGroup->Refresh();
+    STAB_DO(if (m_gunGroup) m_gunGroup->Refresh()) STAB_ORIG(m_gunGroup->Refresh())   // GA-15
 }
 
 // FUNCTION: SH3 0x00474f60

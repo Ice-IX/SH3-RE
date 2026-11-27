@@ -7,7 +7,7 @@
 // start ApplyAcademyBonus adds AcademyBonus renown once if any course has a score and its
 // g_examPassed flag set (game/gameinfo.cpp).
 #include "PagesE_ext.h"
-
+#include "../../Stability/Stability.h"
 class CPageNavalAcademy : public MenuPage {
 public:
     CPageNavalAcademy(MenuItem* parent, const char* name);
@@ -98,7 +98,7 @@ void CPageNavalAcademy::FillCourseNames()
 {
     for (int i = 0; i < 5; i++) {
         int score = *(int*)&g_AcademyResults[i] == 0xbf800000 ? 0 : Career()->GetExamGrade(i);
-        strcpy(m_courseNames[i], MenuStr(score + 0x582));
+        STAB_DO(StabCopy(m_courseNames[i], MenuStr(score + 0x582) ? MenuStr(score + 0x582) : "", sizeof(m_courseNames[i]))) STAB_ORIG(strcpy(m_courseNames[i], MenuStr(score + 0x582)))   // SH3B-52: a grade string past the table (NULL); bounded to the 50-byte row
     }
 }
 

@@ -28,8 +28,8 @@
 #include "SimUnit.h"
 #include "SimMath.h"
 #include <math.h>
-
-extern float g_fSimNullRef;                 // 0x10045990 (Torpedo.cpp)
+#include "../Stability/Stability.h"
+extern float g_fSimNullRef;                // 0x10045990 (Torpedo.cpp)
 
 // unit_Ship's engine record (+0x320): +0x04 the owner (+0x18 its maximum speed).   // FITTED view
 struct SShipRecView { int m_n0; char *m_pOwner; };
@@ -413,7 +413,7 @@ int cmdr_AIShip::Init()
     if (r)
         return r;
     if (!m_Link.m_pTarget->IsKindOf(0x2DD99997))
-        return 1;
+        { STAB_DO(extern float g_fSim108; for (SSimAutoList *w = m_pD8->m_pWeapons; w; w = (SSimAutoList *)w->next) if (*(float **)((char *)w->m_nC + 0xA8) == &m_fSkill) *(float **)((char *)w->m_nC + 0xA8) = &g_fSim108) return 1; }   // SIM-116: the commander is deleted
     m_nF8 = (int)m_Link.m_pTarget;
     m_n184 = 0;
     m_f16C = m_f170 = m_f174 = 0;
@@ -836,7 +836,7 @@ bool cmdr_AIShip::vf32(int pp)
 {
     CAIPoint *p = (CAIPoint *)pp;
     SAIFormation *f = m_pGroup->m_pFormation;
-    if (f && f->m_pLeader && f->m_pLeader != m_pGroup && f->m_pLeader->m_pCmdr != this)
+    if (f && f->m_pLeader && f->m_pLeader != m_pGroup && STAB_SEL(f->m_pLeader->m_pCmdr && f->m_pLeader->m_pCmdr != this && f->m_pLeader->m_pCmdr->IsKindOf(AIFIGHT_CLASSID), f->m_pLeader->m_pCmdr != this))   // SIM-04 / SIM-16: no or a non-fight leader commander
         return ((cmdr_AIFight *)Leader())->vf32(pp);
     if (p->m_n1C != 1)
         return false;
@@ -1116,7 +1116,7 @@ void cmdr_AIShip::vf35()
         } while (p);
         p = m_pE8;
         do {
-            ((cmdr_AIFight *)Leader())->vf32((int)p);
+            STAB_DO(cmdr_AIUnit *ld = Leader(); if (ld && ld->IsKindOf(AIFIGHT_CLASSID)) ((cmdr_AIFight *)ld)->vf32((int)p)) STAB_ORIG(((cmdr_AIFight *)Leader())->vf32((int)p))   // SIM-04 / SIM-16
             if (m_p164 && p->m_Link.m_pTarget == *(sRefTarget **)((char *)m_p164 + 0xA4))
                 m_nFC = (int)p;
             p = (CAIPoint *)p->next;
@@ -1395,9 +1395,9 @@ void __stdcall SimAIShipAttack(cmdr_AIShip *me, CAIPoint *p, float *state, float
     volatile float lon = fwd * dist;        // P10: the original tests the float in memory (rounded): 53-bit
 #define g ((CAIShipGroup *)me->m_p164)      // P10: read in the branches only, as the original
     if (lon <= -50.0f || dist > 600.0f) {
-        if (g->m_Link.m_pTarget == me && g->m_Link.m_pTarget)
+        if (STAB_SEL(g && g->m_Link.m_pTarget == me && g->m_Link.m_pTarget, g->m_Link.m_pTarget == me && g->m_Link.m_pTarget))   // SIM-05: no hunt group
             SimUnlink(&g->m_Link);
-    } else if (lon >= 50.0f && lon < 500.0f) {
+    } else if (lon >= 50.0f && STAB_SEL(lon < 500.0f && g, lon < 500.0f)) {   // SIM-05: no hunt group
         sRefTarget *t = g->m_Link.m_pTarget;
         if (!t)
             g->m_Link.Set(me);
@@ -1478,7 +1478,7 @@ void cmdr_AIShip::vf37(float dt)
             float dist = Normalize(*(float (*)[3])d, *(float (*)[3])d);
             SAIFormation *f = m_pGroup->m_pFormation;
             cmdr_AIShip *l;
-            if (!f || !f->m_pLeader || f->m_pLeader == m_pGroup || (l = (cmdr_AIShip *)f->m_pLeader->m_pCmdr) == this) {
+            if (!f || !f->m_pLeader || f->m_pLeader == m_pGroup || STAB_SEL((l = (cmdr_AIShip *)f->m_pLeader->m_pCmdr) == this || !l, (l = (cmdr_AIShip *)f->m_pLeader->m_pCmdr) == this)) {   // SIM-04: no leader commander: own steering
                 u = (CSimUnit *)m_nF8;
                 speed = (float)(*(float *)((char *)*(SAIGroup **)((char *)u + 0x130) + 0x7C) * 0.51499933f) /   // P10: the product
                         *(float *)((char *)(*(SShipRecView **)((char *)u + 0x320))->m_pOwner + 0x18);   // first, as the original

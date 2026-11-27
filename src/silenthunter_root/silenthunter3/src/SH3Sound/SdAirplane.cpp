@@ -3,7 +3,7 @@ unsigned int IcfFitSdAirplane() { return 2000; }  // FITTED: dead 6-byte ICF nod
 // of an airplane, pitch and volume from the engine RPM and speed.
 #include "SdAirplane.h"
 #include "../Utils/Utils.h"
-
+#include "../Stability/Stability.h"
 class AirplaneSoundClass : public CRuntimeProps
 {
 public:
@@ -40,7 +40,7 @@ sRuntimeClass *SdAirplane::GetRuntimeClass() { return &g_AirplaneSoundClass; }
 // FUNCTION: SH3SOUND 0x10001100
 float Clamp(float lo, float hi, float v)
 {
-    if (v < lo)
+    if (STAB_SEL(!(v >= lo), v < lo))     // GE-12: NaN gives lo
         return lo;
     if (v > hi)
         return hi;
@@ -51,7 +51,7 @@ float Clamp(float lo, float hi, float v)
 // FUNCTION: SH3SOUND 0x100011c0
 float Map(float y0, float y1, float y2, float x0, float x1, float x2, float x)
 {
-    float y;
+    STAB_RETV(x1 == x0 || x2 == x1, y1) float y;     // GE-12: a zero maximum rpm divided by zero
     if (x < x1)
         y = (x - x0) / (x1 - x0) * (y1 - y0) + y0;
     else

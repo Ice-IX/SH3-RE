@@ -7,7 +7,7 @@
 // 0x35000003 previous, 0x35000004 next, 0x35000005 last, 0x35000006 opens the edit line (up to
 // 0x3f6 characters; OK 0x35010003 adds it with the current game date, 0x35010004 cancels).
 #include "PagesF_ext.h"
-
+#include "../../Stability/Stability.h"
 class CPageCaptainLog : public MenuPage {
 public:
     CPageCaptainLog(MenuItem* parent, const char* name);
@@ -80,7 +80,7 @@ void CPageCaptainLog::SaveScrollOrigin()
     m_textItem->m_text = 0;
     m_editText[0] = 0;
     m_edit->SetText(m_editText);
-    m_edit->m_maxLen = 0x3f6;
+    STAB_DO(m_edit->SetMaxLength(0x3f6)) STAB_ORIG(m_edit->m_maxLen = 0x3f6)   // UI-09: the buffer grows with the length (the menu ini may have allocated TextMaxLen + 1 bytes)
     m_edit->m_110 = false;
     m_page = 0;
     m_144 = FindByID(0x3500001c, 0, false);
@@ -115,9 +115,9 @@ void CPageCaptainLog::ResetAlpha()
         g_pGame->m_sim->m_career->GetCurrentCareer();
         if (g_pGame->m_sim->m_career->m_log.m_nCount == 0) {
             char path[0x100];
-            sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
-                    g_pGame->m_sim->m_career->m_1d9e40);
-            g_pGame->m_sim->m_career->m_log.Load(path, true);
+            STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_career->m_1d9e40); g_pGame->m_sim->m_career->m_log.Load(big, true)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
+                    g_pGame->m_sim->m_career->m_1d9e40))   // SH3A-18: the path built in 0x400 bytes (user path + player name overflowed 0x100)
+            STAB_ORIG(g_pGame->m_sim->m_career->m_log.Load(path, true))
         }
         m_text = (int)g_pGame->m_sim->m_career->m_log.m_pFirst;
         m_shownPage = g_pGame->m_sim->m_career->m_log.m_nCount;

@@ -6,7 +6,7 @@
 // (docs/multiplayer.md).
 #include <stdarg.h>
 #include "GameService.h"
-
+#include "../../../Stability/Stability.h"
 struct _iobuf;
 extern "C" int __cdecl vsprintf(char *buf, const char *fmt, va_list args);
 extern "C" __declspec(dllimport) int __cdecl printf(const char *fmt, ...);
@@ -88,7 +88,7 @@ bool STraceLog::Error(const char *fmt, ...)
     va_start(args, fmt);
     if (vsprintf(m_Buf, fmt, args) < 0)
         return false;
-    GSLog(m_Buf);
+    STAB_ORIG(GSLog(m_Buf)) STAB_DO(GSLog("%s", m_Buf))    // MP-201: as Print does
     if (m_bFile && m_pFile) {
         fprintf(m_pFile, "%s", m_Buf);
         fflush(m_pFile);

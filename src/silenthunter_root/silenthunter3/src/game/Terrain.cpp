@@ -18,6 +18,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_TYCHO(field, vanilla)            vanilla
 #endif
+#include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #line 16
 #include "TerHeights.h"   // the heights table: this object's plain .rdata 0x5314f0 (1024 bytes no code of it uses; fableL4)
 // FUNCTION: SH3 0x00509710
@@ -94,7 +95,7 @@ sObject *LoadSceneFile(char *file, CSceneLoader *loader)
     loader->LoadFile(file);
     if (loader->World()->child != last)
         obj = loader->World()->child;
-    obj->parent->RemoveChild(obj, false, false);
+    STAB_RETV(!obj, 0) obj->parent->RemoveChild(obj, false, false);   // SIM-202: the file loaded nothing
     return obj;
 }
 
@@ -352,7 +353,7 @@ CForest::CForest(CTerrainType *def, CGameSim *scene, sRefTarget *object)
             loader->LoadFile(path);
             if (loader->World()->child != last)
                 obj = loader->World()->child;
-            obj->parent->RemoveChild(obj, false, false);
+            STAB_DO(if (!obj) return) obj->parent->RemoveChild(obj, false, false);   // SIM-202: no forest object (m_object stays 0)
             m_object = obj;
         }
         else
@@ -431,7 +432,7 @@ void CTerrain::PurgeForests()
                 f->m_object->DeleteMe();
             delete f;
         }
-        m_forests.erase(i);
+        m_forests.erase(i); STAB_DO(i--)   // SIM-227: the next forest moved to i
         }
     used:;
     }
@@ -670,7 +671,7 @@ void CTerrainSector::PlaceLocations()
 // time) under a new dummy node; the node is dropped again when it stays empty.
 void CTerrainSector::PlaceMines()
 {
-    int key = LOC_GRID_KEY(m_gridX, m_gridY);
+    int key = LOC_GRID_KEY(m_gridX, m_gridY); STAB_RET(!m_terrain->m_scene->m_libObjects->FindByName("Dummy") || !m_terrain->m_scene->m_libObjects->FindByName("NavalMine"))   // SIM-225: no mines without the library objects
     CWaterGeometry *geom = new CWaterGeometry;
     geom->numMaterials = 1;
     geom->materials = (sMaterial **)EngAlloc(4, 0, 0);
@@ -704,7 +705,7 @@ void CTerrainSector::PlaceMines()
 // Places the anti-submarine net segments of the sector's grid cell (as PlaceMines).
 void CTerrainSector::PlaceNets()
 {
-    int key = LOC_GRID_KEY(m_gridX, m_gridY);
+    int key = LOC_GRID_KEY(m_gridX, m_gridY); STAB_RET(!m_terrain->m_scene->m_libObjects->FindByName("AntiSubNetDummy") || !m_terrain->m_scene->m_libObjects->FindByName("Col_AntiSubNet"))   // SIM-225: no nets without the library objects
     CWaterGeometry *geom = new CWaterGeometry;
     geom->numMaterials = 1;
     geom->materials = (sMaterial **)EngAlloc(4, 0, 0);

@@ -8,6 +8,7 @@
 #define MOD_MENUINI_W(v)                    v
 #define MOD_MENUINI_H(v)                    v
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 5: no line moves)
 #line 5
 inline void CPageEventCamera::operator delete(void* p) { ::operator delete(p); }   // FITTED (emission order, cl-emission-order.md "??_G and late callees"): defined after the class, so ??_G waits and heads the end phase behind Message, as sh3.exe 0x44dc10; no code
 
@@ -94,7 +95,7 @@ void CPageEventCamera::Action(float dt)
             SimC()->m_904 = t[0];
         }
     }
-    m_108->m_state = m_camera && m_camera->Message(-0x62, 0, 0);
+    STAB_DO(if (m_108) m_108->m_state = m_camera && m_camera->Message(-0x62, 0, 0)) STAB_ORIG(m_108->m_state = m_camera && m_camera->Message(-0x62, 0, 0))   // GA-15
 }
 
 // The camera slots used by the draw (sObject/sCamera virtuals 13 and 17).

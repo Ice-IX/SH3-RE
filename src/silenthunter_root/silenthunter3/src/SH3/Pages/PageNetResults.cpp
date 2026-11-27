@@ -5,7 +5,7 @@
 // .bss 0x554084 (TListModel<CResultEntry*>::s_sorting).  Part of sh3.exe.
 #include "PagesM_ext.h"
 #include "PageNetResults.h"
-
+#include "../../Stability/Stability.h"
 typedef char size_check_CPageNetResults[sizeof(CPageNetResults) == 0x10c ? 1 : -1];
 
 // A row of the results: one sunk unit.
@@ -95,9 +95,9 @@ char* GetSideText(CSideInfoM* own, int side)
 // FUNCTION: SH3 0x0048d760 (column 0 compared after the switch: Pages TU_MAP "Network pages", fourth pass)
 bool CNetResultsModel::Compare(CResultEntry* a, CResultEntry* b, int col)
 {
-    INetState* state = NetStateM();
+    INetState* state = NetStateM(); STAB_RETV(!state, false)   // GB-05
     CNetPlayerInfo* pa = state->FindPlayer(a->m_player, 1);
-    CNetPlayerInfo* pb = state->FindPlayer(b->m_player, 1);
+    CNetPlayerInfo* pb = state->FindPlayer(b->m_player, 1); STAB_RETV((col == 0 || col == 1) && (!pa || !pb), !pa && pb)   // GB-05: a missing player sorts first
     switch (col) {
     case 0: break;              // compared after the switch
     case 1:
@@ -125,7 +125,7 @@ void CNetResultsModel::FormatRow(CResultEntry* e, std::string& text)
     char buf[0x400];
     INetState* state = NetStateM();
     float renown;
-    CSunkUnitM* u = e->m_unit;
+    CSunkUnitM* u = e->m_unit; STAB_DO(CNetPlayerInfo* pl = state ? state->FindPlayer(e->m_player, 1) : 0; if (!pl) { text = "?"; return; })   // GB-05: player not in the roster
     CPlatform* p = CSimData::ms_pstSimData->m_platforms.FindPlatform(u->m_class, (EUnitType)u->m_type);
     if (p)
         renown = CareerM()->m_sideRenown[u->m_1c] * p->m_fRenown;
@@ -165,7 +165,7 @@ CResultEntry* CNetResultsModel::GetItem(int i)
 void CNetResultsModel::Fill()
 {
     m_sourceVersion++;
-    m_entries.clear();
+    m_entries.clear(); STAB_DO(m_rows.clear())   // GB-06: the rows point into m_entries; Rebuild refills them
     for (int i = 0; i < 32; i++) {
         CMissionStateM* ms = MissionStateM();
         if (!ms->m_slots[i].m_active)
@@ -191,7 +191,7 @@ void CNetResultsModel::Fill()
 int CPageNetResults::Message(int msg, unsigned int a, unsigned int b)
 {
     if (msg == BUTTON_RELEASED) {
-        switch (a) {
+        STAB_DO(if (!m_model && a != 0x2d00001c && a != 0x2d000002) return MenuGroup::Message(msg, a, b)) switch (a) {   // GB-15: no list box, no model
         case 0x2d000006:
             m_model->Sort(0);
             break;

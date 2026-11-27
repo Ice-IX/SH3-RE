@@ -24,7 +24,7 @@
 #include "Turret.h"
 #include "SimSer.h"
 #include <math.h>
-
+#include "../Stability/Stability.h"
 // ---------------------------------------------------------------- CSimNetCtl
 // FUNCTION: SH3SIM 0x1002cd90
 unsigned int CSimNetCtl::GetClassID()
@@ -485,19 +485,19 @@ void CSimManNet::SerializeState(CMsgStream *s)
             do {
                 unsigned int size, id;
                 SimGetIntI(s, &size);
-                SimGetIntI(s, &id);
+                SimGetIntI(s, &id); STAB_DO(if (s->error || size < 8 || size > len - pos) break)   // SIM-105: a zero / bad block size
                 switch (id) {
                 case SHELL_CLASSID: {
                     unsigned int slot;
                     SimGetIntI(s, &slot);
-                    CSimAmmo *a = (CSimAmmo *)m_pCtl->Get44988(slot);
+                    CSimAmmo *a = STAB_SEL(slot < 1024 ? (CSimAmmo *)m_pCtl->Get44988(slot) : 0, (CSimAmmo *)m_pCtl->Get44988(slot));   // SIM-105 / SIM-110
                     if (a && a->GetClassID() == SHELL_CLASSID) {
                         sObject *world = m_pCtl->m_pGame->World();
                         sObject *proto = (sObject *)a->target;
                         if (proto) {
                             sObject *o = SimSpawnAmmo(proto, world);
                             o->Action(0);
-                            CSimShellView *c = (CSimShellView *)SimFindCtl(o, SHELL_CLASSID, 0);
+                            CSimShellView *c = (CSimShellView *)SimFindCtl(o, SHELL_CLASSID, 0); STAB_DO(if (!c) break)   // SIM-105
                             SimReadByte(s, (unsigned char *)&c->m_bMaster);
                             SimSerPose(this, c, s);
                             SimSerLink(s, c);
@@ -511,7 +511,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                 case DEPTHCHARGE_CLASSID: {
                     unsigned int slot;
                     SimReadInt(s, &slot);
-                    CSimAmmo *a = (CSimAmmo *)m_pCtl->Get44988(slot);
+                    CSimAmmo *a = STAB_SEL(slot < 1024 ? (CSimAmmo *)m_pCtl->Get44988(slot) : 0, (CSimAmmo *)m_pCtl->Get44988(slot));   // SIM-105 / SIM-110
                     if (a && a->GetClassID() == DEPTHCHARGE_CLASSID) {
                         sObject *world = m_pCtl->m_pGame->World();
                         sObject *proto = (sObject *)a->target;
@@ -519,7 +519,7 @@ void CSimManNet::SerializeState(CMsgStream *s)
                             sObject *o = SimSpawnAmmo(proto, world);
                             SimForAllCtls(o, SimRunCtls, 0, 0, true);
                             o->Action(0);
-                            amun_DepthCharge *c = (amun_DepthCharge *)SimFindCtl(o, DEPTHCHARGE_CLASSID, 0);
+                            amun_DepthCharge *c = (amun_DepthCharge *)SimFindCtl(o, DEPTHCHARGE_CLASSID, 0); STAB_DO(if (!c) break)   // SIM-105
                             SimReadByte(s, (unsigned char *)&c->m_bMaster);
                             SimSerPose(this, c, s);
                             SimSerLink(s, c);
@@ -759,7 +759,7 @@ void CSimShipNet::Action(float dt)
         if (SimNetDue(m, dt)) {
             m_Cmd.m_n40 = u->m_2D4.m_n1C[0];
             *(char *)&m_Cmd.m_b45 = 0;
-            for (int i = 0; i < u->m_nRecs; i++) {
+            for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
                 m_Cmd.m_Data[i] = u->m_pRecs[i].m_nC;
                 if (u->m_pRecs[i].m_b1C)
                     *(char *)&m_Cmd.m_b45 |= u->m_pRecs[i].m_b1C << i;
@@ -781,7 +781,7 @@ int CSimShipNet::OnNetMessage(CSimMsg *msg)
             unit_Ship *u = (unit_Ship *)m_pCtl;
             u->m_2D4.m_n1C[0] = m_Cmd.m_n40;
             int bits = *(signed char *)&m_Cmd.m_b45;
-            for (int i = 0; i < u->m_nRecs; i++) {
+            for (int i = 0; i < STAB_SEL(u->m_nRecs < 8 ? u->m_nRecs : 8, u->m_nRecs); i++) {   // SIM-107: the message holds 8 records
                 u->m_pRecs[i].m_n8 = m_Cmd.m_Data[i];
                 u->m_pRecs[i].m_b1C = (bits & 1) != 0;
                 bits >>= 1;

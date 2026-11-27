@@ -4,7 +4,7 @@
 #include <string.h>
 #include "../Kernel/Kernel.h"
 #include "WaterObject.h"
-
+#include "../Stability/Stability.h"
 // sPoint (DrawPrimitive vertex, 0x3c bytes) comes from Kernel.h.
 #include <stdlib.h>
 // Part of sh3.exe (game library).  How the sea is drawn: one FFT wave patch (CSeaWaves, 65 x 65
@@ -547,7 +547,7 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
                     p[2] *= m_sea.m_18;
                     VectorInverseTransform(*(float (*)[3])p, cam->world, *(float (*)[3])p);
                 }
-                int before = m_horizonCount;
+                int before = m_horizonCount; STAB_DO(if (m_horizonCount > 30) continue)   // SIM-222: m_horizon[32] full (pairs stay complete)
                 CLIP_EDGE(0)
                 CLIP_EDGE(1)
                 CLIP_EDGE(2)

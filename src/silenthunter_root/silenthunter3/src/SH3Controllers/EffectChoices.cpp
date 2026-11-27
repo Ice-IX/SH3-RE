@@ -2,7 +2,7 @@
 // lines 23-26 must stay).
 #include "EffectChoices.h"
 #include "../Utils/UtilsMisc.h"
-
+#include "../Stability/Stability.h"
 // EffInstanceProp (FITTED local vtable copy of CInstanceProp): SH3CtlCommon.h
 // "EffectChoices": a one-shot switch placed first on an effect object (e.g. a splash or
 // explosion template).  On its first Action the object's world position is tested against the
@@ -47,8 +47,8 @@ void EffectChoices::Action(float dt)
                 c->Stop();
             for (c = FLD(sController *, obj, 0xA0); c; c = (sController *)c->next)
                 c->Stop();
-            FLD(sObject *, obj, 0x2C)->RemoveChild(obj, true, true);
-            if (choice)
+            STAB_DO(if (FLD(sObject *, obj, 0x2C)) FLD(sObject *, obj, 0x2C)->RemoveChild(obj, true, true); else obj->_unk_0xae |= 0x18) STAB_ORIG(FLD(sObject *, obj, 0x2C)->RemoveChild(obj, true, true))   // COL-79: parentless: the deferred delete flags
+            if (STAB_SEL(choice && FLD(sObject *, obj, 0x2C), choice))   // COL-79: no alternative clone without a parent (its transform is read below)
             {
                 sObject *clone = (sObject *)choice->Clone();
                 if (clone)

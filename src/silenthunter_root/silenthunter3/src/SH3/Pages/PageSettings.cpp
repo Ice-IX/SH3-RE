@@ -7,6 +7,7 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
+#include "../../Stability/Stability.h"   // (in front of #line 5: no line moves)
 #line 5
 MenuItem* CreateMenuButton(MenuItem* parent, unsigned id, int strIndex);   void SetTextLanguage(int lang);   // PagesD_ext.h (0x4966d0, 0x440cb0)
 MenuItem* CreateMenuText(MenuItem* parent, unsigned id, char* text);   MenuItem* CreateMenuTextID(MenuItem* parent, unsigned id, int strIndex);   // (0x4968c0, 0x496930)
@@ -46,7 +47,7 @@ void CPageSettings::SaveScrollOrigin()
 {
     m_backButton = FindByID(0x6c00001c, NULL, false);
     m_backHighlight = FindByID(0x6c00001d, NULL, false);
-    m_backHighlight->m_state = 0;
+    STAB_DO(if (m_backHighlight) m_backHighlight->m_state = 0) STAB_ORIG(m_backHighlight->m_state = 0)   // GB-15
     m_textLang = (MenuListBox*)FindByID(0x6c000005, NULL, false);
     m_voiceLang = (MenuListBox*)FindByID(0x6c000008, NULL, false);
     m_subLang = (MenuListBox*)FindByID(0x6c00000c, NULL, false);
@@ -64,16 +65,16 @@ void CPageSettings::SaveScrollOrigin()
     m_logo = FindByID(0x6c000023, NULL, false);
     m_22c = FindByID(0x6c000024, NULL, false);
     m_230 = FindByID(0x6c00000a, NULL, false);
-    ((MenuButton*)m_logo)->m_124 = 13;
+    STAB_DO(if (m_logo) ((MenuButton*)m_logo)->m_124 = 13) STAB_ORIG(((MenuButton*)m_logo)->m_124 = 13)   // GB-15
     MenuGroup::SaveScrollOrigin();
 }
 
 // FUNCTION: SH3 0x00453560
 void CPageSettings::Refresh()
 {
-    m_textLang->Clear();
-    m_voiceLang->Clear();
-    m_subLang->Clear();
+    STAB_DO(if (m_textLang) m_textLang->Clear()) STAB_ORIG(m_textLang->Clear())   // GB-15
+    STAB_DO(if (m_voiceLang) m_voiceLang->Clear()) STAB_ORIG(m_voiceLang->Clear())
+    STAB_DO(if (m_subLang) m_subLang->Clear()) STAB_ORIG(m_subLang->Clear())
     MenuPage::Refresh();
     Show(false, 0.1f, true);
 }

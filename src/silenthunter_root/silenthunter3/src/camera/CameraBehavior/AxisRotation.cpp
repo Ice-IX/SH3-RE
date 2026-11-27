@@ -14,12 +14,12 @@ AxisRotationCfg::Base::RuntimeClass::RuntimeClass()
     ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0x118, 4, 0));
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
-template <> AxisRotationCfg::Base::RuntimeClass AxisRotationCfg::Base::rtClass;
-
-// AxisRotation turns its object about one local axis ("Axe") at up to RotationSpeed deg/s,
-// optionally on a circle of "Radius" around the start point and between Min/Max degrees.
-// (These four comment lines are line-number padding for the EngAlloc calls on lines 26-33.)
-//
+template <> AxisRotationCfg::Base::RuntimeClass AxisRotationCfg::Base::rtClass;   // AxisRotation turns its object about one local axis ("Axe") at up to RotationSpeed deg/s, optionally on a circle of "Radius" around the start point and between Min/Max degrees.
+#ifdef STAB_ENABLED     // (lines 18-22: padding for the EngAlloc lines 26-33; the include only in the fixed build, it shifts the ctor's codegen)
+#include "../../Stability/Stability.h"
+#else
+#define STAB_SEL(fixed, orig) orig
+#endif
 // FUNCTION: CAMERABEHAVIOR 0x100014d0
 CRuntimeAxisRotation::CRuntimeAxisRotation()
 {
@@ -185,7 +185,7 @@ void CAxisRotation::Action(float dt)
         m_fMax *= 0.017453292f;
         m_fSpeed *= 0.017453292f;
         m_fRadius *= 0.1f;
-        if (m_nAxe > 3)
+        if (STAB_SEL(m_nAxe > 2, m_nAxe > 3))     // GD-11: Axe 3 indexed past v[3], m_vInput[3] and the local a[3]
             m_nAxe = 0;
         m_Tr = obj->local;
         m_fCurSpeed = 0;
@@ -276,7 +276,7 @@ void CAxisRotation::Reset()
     if (obj) {
         float v[3];
         obj->local.ToRadAngles(v, (AxisMode)3);
-        m_fAngle = v[m_nAxe];
+        m_fAngle = v[STAB_SEL(m_nAxe > 2 ? 0 : m_nAxe, m_nAxe)];     // GD-11: Reset runs before Action clamps Axe
         if (m_fRadius != 0.0f) {
             obj->local.GetColumn(v, 2);
             v[1] = 0;

@@ -8,8 +8,8 @@ AnimationControlClass g_AnimationControlFactory("AnimationControl");
 static unsigned char s_NumBits[256] = { 1 };    // bits set per byte; [0] != 0: not built yet
 static void AddBits(unsigned char &n, int j) { for (; j; j >>= 1) n += j & 1; }   // Overlaps' bit-count helper
 #define Prio(c) ((char *)&((sKeyController *)(c))->_unk_0x59)
-// The constructors and destructors are out of line: with /Ob2 they are still inlined into
-// CreateInstance / the deleting destructors, and they place the vftables (re/docs/anim.md).
+// The constructors and destructors are out of line: with /Ob2 they are still inlined into CreateInstance / the deleting destructors, and they place the vftables (re/docs/anim.md).
+#include "../Stability/Stability.h"
 // FUNCTION: ANIM 0x10001010
 sRuntimeClass *AnimationObject::GetRuntimeClass() { return &g_AnimationObjectFactory; }
 AnimationObject::AnimationObject(sRuntimeInstance **list) : sRefTarget(list) { m_pData = NULL; m_nSize = 0; }
@@ -30,7 +30,7 @@ int AnimationObjectClass::Load(sRuntimeInstance *inst, char *data, int size)
     obj->m_nSize = size;
     obj->m_pData = new(__FILE__, __LINE__) char[size];
     memcpy(obj->m_pData, data, size);
-    obj->name = new(__FILE__, __LINE__) char[strlen(obj->m_pData + 4) + 1];
+    STAB_DO(int k = 4; while (k < size && obj->m_pData[k]) k++; if (k >= size) { obj->name = new(__FILE__, __LINE__) char[1]; obj->name[0] = 0; return size; }) obj->name = new(__FILE__, __LINE__) char[strlen(obj->m_pData + 4) + 1];   // COL-97: a block shorter than 5 bytes or without a terminated name: empty name
     strcpy(obj->name, obj->m_pData + 4);
     return size;
 }
@@ -80,7 +80,7 @@ int AnimationControl::Play(char *name, int flags, float speed)
         anim->name = new(__FILE__, __LINE__) char[strlen(name) + 1];
         strcpy(anim->name, name);
         for (p = obj->m_pData + strlen(obj->name) + 5; p < obj->m_pData + obj->m_nSize; p += len + 9) {
-            len = strlen(p + 8);
+            STAB_DO(char *e = obj->m_pData + obj->m_nSize; char *q = p + 8; while (q < e && *q) q++; if (q >= e) break) len = strlen(p + 8);   // COL-97: a record running past the block ends the walk
             if (p[8] == '!' && p[len + 7] == '!') {
                 Animation *sub = (Animation *)m_pAnims->FindByName(p + 8);
                 if (!sub) {
@@ -117,8 +117,8 @@ int AnimationControl::Play(char *name, int flags, float speed)
                 int type = *Prio(c);   // the template's +0x59 byte: what it drives (4 transform, 5 vertices, 6 texture coords, 7 visibility); Play also uses it as a chain counter
                 switch (type) {
                 case 4: c = (sKeyController *)c->Clone(); c->Assign(&o->local, &o->local.flag, NULL); break;
-                case 5: if (o->geometry) { c = (sKeyController *)c->Clone(); c->Assign(o->geometry->vertices, (bool *)&o->geometry->_unk_0xa4, NULL); } break;
-                case 6: if (o->geometry) { c = (sKeyController *)c->Clone(); c->Assign(o->geometry->texCoords, NULL, NULL); } break;
+                case 5: STAB_DO(if (!o->geometry) continue) if (o->geometry) { c = (sKeyController *)c->Clone(); c->Assign(o->geometry->vertices, (bool *)&o->geometry->_unk_0xa4, NULL); } break;
+                case 6: STAB_DO(if (!o->geometry) continue) if (o->geometry) { c = (sKeyController *)c->Clone(); c->Assign(o->geometry->texCoords, NULL, NULL); } break;   // COL-55: no geometry: skipped like an unknown type (not the template linked into NULL->controllers)
                 case 7: c = (sKeyController *)c->Clone(); c->Assign(&o->visible, NULL, NULL); break;
                 default: continue;
                 }
@@ -200,7 +200,7 @@ Animation *AnimationControl::FindAnim(char *animName, bool *playing)
         return NULL;
     Animation *a = (Animation *)m_pAnims->FindByName(animName);
     if (playing)
-        *playing = a->m_pNodes != NULL;
+        *playing = STAB_SEL(a && a->m_pNodes != NULL, a->m_pNodes != NULL);   // COL-54: unknown name (a == NULL)
     if (a && !a->m_pNodes)
         return NULL;
     return a;
@@ -283,7 +283,7 @@ float AnimationControl::GetLength(Animation *anim)
 // FUNCTION: ANIM 0x10001330
 bool AnimationControl::SetSpeed(char *animName, float speed)
 {
-    if (!name) {
+    if (STAB_SEL(!animName, !name)) {   // COL-84: the "all" form is animName == NULL (not the controller's own name)
         for (Animation *a = m_pAnims; a; a = (Animation *)a->next) {
             AnimNode *n = a->m_pNodes;
             if (n && n->m_pCtl->running)

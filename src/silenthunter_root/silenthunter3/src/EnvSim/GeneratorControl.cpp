@@ -1,6 +1,6 @@
 // GeneratorControl.cpp - the fast particle generator controls (EnvSim.act, __FILE__
-// .\GeneratorControl.cpp, 0x10003f30-0x10004ad8).  EngAlloc lines 28-29, 100-110 and 193 are
-// attested: keep them in place.
+// .\GeneratorControl.cpp, 0x10003f30-0x10004ad8).  EngAlloc lines 28-29, 100-110 and 193 are attested: keep them in place.
+#include "../Stability/Stability.h"
 #include "GeneratorControl.h"
 // Two controllers for the fast particle generators (spray, smoke, wake foam) on the same object:
 //   FastGenHeightControl stops the generators while the object's height is outside [Min, Max]
@@ -228,7 +228,7 @@ void FastGenSpeedControl::Action(float dt)
     bool done = false;
     for (sRuntimeInstance *gen = (sRuntimeInstance *)obj->_unk_0xa0; gen && i < m_nSaved; gen = (sRuntimeInstance *)gen->next) {
         FastGenView *g = (FastGenView *)gen;
-        if (!gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) || g->stopped)
+        STAB_DO(if (gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) && g->stopped) { i++; continue; }) if (!gen->IsKindOf(FASTPARTICLEGENERATOR_CLASSID) || g->stopped)   // GC-05: a stopped generator keeps its m_pSaved slot (i counts every fast generator)
             continue;
         if (!done) {
             // the forward speed, smoothed

@@ -23,7 +23,16 @@
 #include "PageComMain.h"
 inline sRuntimeInstance* FindComObject(unsigned id) { return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL; }   // FindGameObjectL's body (PagesL_ext.h is included behind ResetAlpha)
 typedef char size_check_CPageComMain[sizeof(CPageComMain) == 0x270 ? 1 : -1]; static const char s_szUbiCom[] = "Ubi.Com"; static const char s_szUserFile[] = "user.dat"; static const char s_szLoginChars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789&+-=_().,;:'\"!?/%%\xb0@\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // rdataA: the object's plain .rdata 0x525db8 (sh3.exe's second "Ubi.Com": Game.obj's literal is 0x51f61c), "user.dat" 0x525dc0, the edit box's charset 0x525dd0 (8-aligned: 116 bytes)
-
+#ifdef STAB_ENABLED                         // stage-2 fixes (Stability/Stability.h)
+#include "../../Stability/Stability.h"
+#else                                       // the reference build: the original tokens (no include: it renumbers cl's local labels)
+#define STAB_RET(cond)
+#define STAB_RETV(cond, v)
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+#line 27
 // atlconv.h / atlexcept.h / atlcore.h / atlsimpstr.h helpers emitted by this TU:
 // FUNCTION: SH3 0x004881b0 ATL::_AtlGetThreadACPFake
 // FUNCTION: SH3 0x00488210 ATL::_AtlGetThreadACPReal
@@ -395,9 +404,9 @@ void CPageComMain::LoadSave(bool save)
         if (data) {
             if (size == 0x23) {
                 name = *(CCryptName*)data;
-                DecodeField(m_acc.m_name, name.c);
+                STAB_DO(name.c[sizeof(name.c) - 1] = 0) DecodeField(m_acc.m_name, name.c);   // SH3A-29: the record terminated (16 bytes of text at most: m_name[0x10])
                 password = *(CCryptPassword*)(data + 0x11);
-                DecodeField(m_acc.m_password, password.c);
+                STAB_DO(password.c[sizeof(password.c) - 1] = 0) DecodeField(m_acc.m_password, password.c);   // SH3A-29: (17 bytes: m_password[0x11])
             }
             EngFree(data);
         }

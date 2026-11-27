@@ -1,7 +1,7 @@
 // FollowParent.cpp - "FollowParent" (SH3Controllers.act, __FILE__ .\FollowParent.cpp; EngAlloc
 // lines 23-25 must stay).
 #include "FollowParent.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10008e60
 FollowParentClass::FollowParentClass()
 {
@@ -66,7 +66,7 @@ void FollowParent::Action(float dt)
             m_nTransMask = (m_bTranslation[0] & 1) | (m_bTranslation[1] & 1) << 1 | (m_bTranslation[2] & 1) << 2;
             m_nRotMask = (m_bRotation[0] & 1) | (m_bRotation[1] & 1) << 1 | (m_bRotation[2] & 1) << 2;
         }
-    } else if (obj->parent->world.flag || obj->local.flag) {
+    } else if (STAB_SEL(obj->parent && (obj->parent->world.flag || obj->local.flag), obj->parent->world.flag || obj->local.flag)) {
         TransformPoint(obj->world.t, &obj->parent->world, obj->local.t);
         obj->world.flag = true;
         obj->local.flag = false;

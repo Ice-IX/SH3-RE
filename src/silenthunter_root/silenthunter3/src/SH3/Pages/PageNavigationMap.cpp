@@ -47,7 +47,7 @@ int IsPeriscopeRaised();
 
 
 
-
+#include "../../Stability/Stability.h"
 
 
 // FUNCTION: SH3 0x00473890
@@ -55,7 +55,7 @@ void CPageNavigationMap::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     Show(true, 0, true);
-    m_map = GetMapView(0x23);
+    m_map = GetMapView(0x23); STAB_RET(!m_map)   // GB-10: Maps.cfg without the navigation map view
     if (m_resetMap) {
         m_map->Reset();
         m_resetMap = false;
@@ -121,7 +121,7 @@ void CPageNavigationMap::Draw(void* c)
 // FUNCTION: SH3 0x00473aa0
 int CPageNavigationMap::Message(int msg, unsigned int a, unsigned int b)
 {
-    switch (msg) {
+    STAB_RETV(!m_map, MenuGroup::Message(msg, a, b)) switch (msg) {   // GB-10
     case 0xaaaa0022:                    // key
         switch (a) {
         case 0x46:
@@ -239,7 +239,7 @@ void CPageNavigationMap::Action(float dt)
 {
     if (m_state != 1)
         return;
-    if (g_MenuInput.HasEvent(4))
+    STAB_DO(if (!m_map) { MenuPage::Action(dt); return; }) if (g_MenuInput.HasEvent(4))   // GB-10
         m_map->ResetView();
     float x = (float)g_MenuInput.m_mouseX;
     float y = (float)g_MenuInput.m_mouseY;

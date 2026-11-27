@@ -7,7 +7,7 @@
 #include <ctype.h>
 #include "SH3Commands.h"
 #include "CommandList.h"
-
+#include "../Stability/Stability.h"
 // One symbol of each handler module, so that linking SH3Commands pulls every
 // handler out of the static library (they register themselves at run time).
 extern int g_AI_SM_ActionsLink, g_KeyCmdLink, g_VoiceCmdLink, g_CameraCmdLink,
@@ -35,7 +35,7 @@ bool s_bInputLocked;    // FITTED linkage (sweep 3): external, so its store may 
 int GetCrewGroup(const char *name)
 {
     char buf[128];
-    strcpy(buf, name);
+    STAB_DO(StabCopy(buf, name, sizeof(buf))) STAB_ORIG(strcpy(buf, name))   // UI-46: buf[128]
     for (char *p = buf; *p; p++)
         if (*p == '_')
             *p = ' ';
@@ -210,11 +210,11 @@ int SH3Commands::GetCommandID(const char *name)
     char buf[128] = "";
     char *p = buf;
     for (const char *s = name; *s; s++, p++) {
-        char c = *s;
+        STAB_DO(if (p >= buf + sizeof(buf) - 1) break) char c = *s;   // UI-46: buf[128] (buf is zero-filled)
         if (c == '_')
             c = ' ';
         *p = c;
-        if (!isalnum(*p) && !isspace(*p)) {
+        if (!isalnum(STAB_SEL((unsigned char)*p, *p)) && !isspace(STAB_SEL((unsigned char)*p, *p))) {   // UI-46: no negative index into the ctype table
             *p = 0;
             break;
         }
@@ -240,7 +240,7 @@ int SH3Commands::GetCommandMask(const char *names, char separator)
 // FUNCTION: SH3 0x0050f2f0
 const char *SH3Commands::GetCommandName(int cmd)
 {
-    return s_cmdNames[CMD_ID(cmd)];
+    return STAB_SEL((unsigned)CMD_ID(cmd) < (unsigned)CMD_COUNT ? s_cmdNames[CMD_ID(cmd)] : 0, s_cmdNames[CMD_ID(cmd)]);   // SH3B-48: an id outside the table (modded Maps.cfg) reads past s_cmdNames; NULL as for an unnamed id
 }
 
 // (blank lines keep the original line numbers: SetLanguage allocates on line 318,

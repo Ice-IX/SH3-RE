@@ -10,7 +10,7 @@
 #include "SimMath.h"
 #include "SimUnit.h"
 #include <math.h>
-
+#include "../Stability/Stability.h"
 // vftable 0x10038fe8 (30 slots), 0xd4 bytes.
 class obj_Snorkel : public obj_Extensible
 {
@@ -181,7 +181,7 @@ int obj_Extensible::Init()
     if (!FindController(0, SUBMARINE_CLASSID, 0))
         return 1;
     CSimUnit *sub = (CSimUnit *)m_Link.m_pTarget;
-    m_ppSelf = (CSimAttached **)((char *)sub + 0x4A0 + m_nType * 4);
+    STAB_RETV((unsigned)m_nType > 5, 1) m_ppSelf = (CSimAttached **)((char *)sub + 0x4A0 + m_nType * 4);   // SIM-09: mast type outside 0..5
     if (m_ppSelf)
         *m_ppSelf = this;
     m_fExtTime = 1.0f / (m_fExtTime > 0.001f ? m_fExtTime : 0.001f);
@@ -262,7 +262,7 @@ int obj_Snorkel::Init()
     if (!FindController(0, SUBMARINE_CLASSID, 0))
         return 1;
     CSimUnit *sub = (CSimUnit *)m_Link.m_pTarget;
-    m_ppSelf = (CSimAttached **)((char *)sub + 0x4A0 + m_nType * 4);
+    STAB_RETV((unsigned)m_nType > 5, 1) m_ppSelf = (CSimAttached **)((char *)sub + 0x4A0 + m_nType * 4);   // SIM-09: mast type outside 0..5
     if (m_ppSelf)
         *m_ppSelf = this;
     float p[3];

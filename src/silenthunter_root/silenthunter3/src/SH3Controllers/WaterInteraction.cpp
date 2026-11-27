@@ -2,7 +2,7 @@
 // EngAlloc lines 22-26 must stay).  The scalar deleting destructor is ICF-folded (0x10010ba0).
 // Not yet reconstructed (STUB): Action.
 #include "WaterInteraction.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10012c60
 WaterInteractionClass::WaterInteractionClass()
 {
@@ -35,7 +35,7 @@ void WaterInteraction::Action(float dt)
 {
     sObject *obj = (sObject *)target;
     if (!obj)
-        return;
+        return; STAB_RET(!obj->parent)   // COL-77: a parentless object (obj->parent->world below)
     float y;
     if (obj->local.flag || obj->parent->world.flag)
     {
@@ -54,10 +54,10 @@ void WaterInteraction::Action(float dt)
             sObject *o = (sObject *)m_pCreateObject->Clone();
             while (m_bWorldLink && p->parent && !p->parent->IsKindOf(9))
                 p = p->parent;
-            o->ChangeParent(p->parent, false);
+            if (STAB_SEL(o != 0, true)) { o->ChangeParent(STAB_SEL(p->parent ? p->parent : obj->parent, p->parent), false);   // COL-77: no clone / no kind-9 ancestor: the object's own parent
             o->RecCloneSubHierarchy((sObject *)m_pCreateObject);
             VectorInverseTransform(o->local.t, o->parent->world, obj->world.t);
-            o->local.flag = true;
+            o->local.flag = true; }   // COL-77
         }
         if (m_bDeleteMe)
             obj->parent->RemoveChild(obj, true, true);

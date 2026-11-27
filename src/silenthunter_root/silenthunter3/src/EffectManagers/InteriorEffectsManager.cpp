@@ -7,7 +7,7 @@
 #include <string.h>
 #include "EffectManagers.h"
 #include "../Kernel/EngOperators.h"
-
+#include "../Stability/Stability.h"
 // The effect controllers PlayEffect drives (other plugins; names reconstructed).
 #define PARTICLES_CLASSID   0xB056FA34
 #define SOUNDCTL_CLASSID    0xAB65A3D0
@@ -104,14 +104,14 @@ void InteriorEffectsManager::PlayRandom(int count)
 bool InteriorEffectsManager::PlayRandomEffects(int category, int count)
 {
     int idx[MAX_INTERIOR_EFFECTS];
-    if (category > m_nCategories) {
+    if (STAB_SEL(category > m_nCategories || category < 1, category > m_nCategories)) {   // COL-58: category 0 / negative (a missing script argument)
         Trace("WARNING! Invalid category number in PlayRandomEffects %d\n", category);
         return false;
     }
     SEffectCategory &cat = m_pCategories[category - 1];
     int n = 0;
     for (int i = 0; i < cat.m_nObjects; i++) {
-        if (cat.m_pObjects[i]->refcount > 1)
+        if (STAB_SEL(n < MAX_INTERIOR_EFFECTS && cat.m_pObjects[i] && cat.m_pObjects[i]->refcount > 1, cat.m_pObjects[i]->refcount > 1))   // COL-58: unresolved (NULL) objects; at most 30 in idx[]
             idx[n++] = i;
     }
     if (count > n)
@@ -145,10 +145,10 @@ bool InteriorEffectsManager::PlayEffect(sObject *obj, int mode)
 {
     if (!obj)
         return false;
-    if (!s_pPlaying && !(s_pPlaying = obj)->parent) {
+    if (STAB_SEL(!s_pPlaying && !obj->parent, !s_pPlaying && !(s_pPlaying = obj)->parent)) {   // COL-56: the root is set only after the parent test
         Trace("WARNING: Trying to play invalid effect %s\n", obj->name);
         return false;
-    }
+    } STAB_DO(if (!s_pPlaying) s_pPlaying = obj)   // COL-56
     for (SParticleCtl *p = (SParticleCtl *)obj->_unk_0xa0; p; p = (SParticleCtl *)p->next) {
         if (p->IsKindOf(PARTICLES_CLASSID)) {
             switch (mode) {

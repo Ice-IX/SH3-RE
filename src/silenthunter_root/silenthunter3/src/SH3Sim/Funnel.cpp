@@ -5,7 +5,7 @@
 // (0x1002e240-0x1002e2ef); our link emits them here.  Member names FITTED.
 #include "SimAttached.h"
 #include "../property/property.h"
-
+#include "../Stability/Stability.h"
 #define FUNNEL_CLASSID          0x3F169C61
 
 // The smoke effect's controller as the funnel sees it.   // FITTED stand-in
@@ -168,7 +168,7 @@ int obj_Funnel::Init()
         CSimSmokeCtl *c = (CSimSmokeCtl *)SimFindCtl((sObject *)m_Smoke.m_pTarget, 0x36BAFC7F, false);
         if (c) {
             int i = m_nShaft;
-            int n = *(int *)(ship + 0x324) - 1;
+            int n = *(int *)(ship + 0x324) - 1; STAB_RETV(n < 0 || !*(char **)(ship + 0x308), 1)   // SIM-12: no propellers
             if (i < 0)
                 i = 0;
             else if (i > n)

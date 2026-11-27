@@ -14,7 +14,7 @@
 #include "PageNetSession_pch.h"   // the TU is a /Yu user of this header (SH3/build.json): everything through PagesH_ext.h precompiled; the header's dead <string> COMDATs are PageNetSession_pch.obj's (evidence in the header)
 #include "PagesH_ext.h"
 #include "PageNetSession.h"
-
+#include "../../Stability/Stability.h"
 // Menu/MapTools.cpp 0x4a9d50 (the sub type list fill; m_lines has its layout).
 class CSubTypeListCtl;
 class CMission;
@@ -428,7 +428,7 @@ void CChatLines::Clear() { while (m_head) delete m_head; m_count = 0; }   // thi
 void CPageNetSession::Refresh()
 { NS_L1();  // FITTED (emission order; no code)
     INetState* state = NetStateS();
-    if (state->GetStatus() == 7 || state->GetStatus() == 8 || state->GetStatus() == 6)
+    STAB_DO(if (!state) { if (m_chat) { delete m_chat; m_chat = 0; } if (m_chatList) m_chatList->Clear(); m_lines.Clear(); MenuPage::Refresh(); Show(false, 0.001f, true); return; }) if (state->GetStatus() == 7 || state->GetStatus() == 8 || state->GetStatus() == 6)
         return;
     if (m_open && (state->GetStatus() == 5 || state->GetStatus() == 4)) {
         ISavePrompt* prompt = (ISavePrompt*)GetMultiplayerValue(0);
@@ -483,12 +483,12 @@ CMissionEntry* CChatLines::Get(int i) { if (i < m_count && m_count) { int j = 0;
 // FUNCTION: SH3 0x00482b10
 void CPageNetSession::StartGame()
 { NS_L1();  // FITTED (emission order; no code)
-    if (!((INetGameS*)GetLocalObject(0xab0550ba))->GetInfo())
+    STAB_RET(!GetLocalObject(0xab0550ba)) if (!((INetGameS*)GetLocalObject(0xab0550ba))->GetInfo())   // GB-14
         return;
     int sel;
     if (m_chatList->m_state != 1 || (sel = m_chatList->m_sel) == -1)
         sel = 0;
-    CMissionEntry* e = m_lines.Get(sel);
+    CMissionEntry* e = m_lines.Get(sel); STAB_DO(if (!e || (unsigned int)e->m_campaign >= 12 || !NetStateS()->GetLocalPlayer() || !GetLocalObject(0xab0440ba)) { g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), g_MenuStrings.GetString(0xcb7)); return; })   // GB-08: no boat entry / local player / sync object
     g_CampaignMode = g_subAmmoCfg[e->m_campaign].m_type;
     g_subVersion = g_subAmmoCfg[e->m_campaign].m_version;
     g_startYear = e->m_date;
@@ -522,7 +522,7 @@ void CPageNetSession::SendSettings(int type)   // (sh3match binding hint, no cod
     CGameSettingsMessage* msg = new CGameSettingsMessage;
     msg->m_To = m_netID;
     msg->m_type = type;
-    switch (type) {
+    STAB_DO(if ((type == 2 || type == 3) && !NetStateS()->GetLocalPlayer()) { delete msg; return; }) switch (type) {   // GB-04
     case 3:
         msg->m_value = NetStateS()->GetLocalPlayer()->m_id;
         NetStateS()->GetLocalPlayer()->m_ready = true;
@@ -559,7 +559,7 @@ bool CPageNetSession::HandleMessage(IBaseObject* sender)
         if (msg->m_value == NetStateS()->GetLocalID(0)
             && (!g_pGame->m_net.m_40[2] || !g_pGame->m_net.m_40[3])) {
             CNetPlayerInfo* src = ((INetState*)GetSessionState(0))->FindPlayer(msg->m_value, 0);
-            CNetPlayerInfo* dst = ((INetState*)GetSessionState(0))->GetLocalPlayer();
+            CNetPlayerInfo* dst = ((INetState*)GetSessionState(0))->GetLocalPlayer(); STAB_RETV(!src || !dst, true)   // SH3B-46
             if (!g_pGame->m_net.m_40[2]) {
                 strcpy(dst->m_10, src->m_10);
                 m_chatList->SelectItem(dst->m_10);
@@ -595,7 +595,7 @@ void CPageNetSession::ResetAlpha()
     IMasterInstS* inst = (IMasterInstS*)sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     if (inst)
         inst = (IMasterInstS*)((sRuntimeClass*)inst)->CreateInstance(NULL, 0, 0);
-    inst->Update(0);
+    STAB_DO(if (!inst || !NetStateS()) { Open(m_escPage, 0); return; }) inst->Update(0);   // GB-14
     INetGameS* game = (INetGameS*)GetLocalObject(0xab0550ba);
     if (game && NetStateS()->GetLocalPlayer()) {
         MenuPage::ResetAlpha();
@@ -604,10 +604,10 @@ void CPageNetSession::ResetAlpha()
         if (m_ready)
             m_ready->m_state = !server;
         MenuItem* item = FindByID(0x52010000, 0, 0);
-        if (!server)
+        if (STAB_SEL(!server && item, !server))   // GB-15
             item->Refresh();
-        m_chatList->m_focusable = 0;
-        ((MenuControl*)m_128)->m_focusable = 0;
+        STAB_DO(if (m_chatList) m_chatList->m_focusable = 0) STAB_ORIG(m_chatList->m_focusable = 0)   // GB-15
+        STAB_DO(if (m_128) ((MenuControl*)m_128)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_128)->m_focusable = 0)   // GB-15
         MenuItem* edit = FindByID(0x52000009, 0, 0);
         if (edit && !m_chat) {
             m_chat = new CNetChat(0);
@@ -661,8 +661,8 @@ void CGameSettingsMessage::Serialize(CMsgStream* s)
         st->SerializeInt(&m_value);
         CNetPlayerInfo* p = NetStateS()->FindPlayer(m_value, 0);
         if (p) {
-            st->SerializeString(p->m_10);
-            st->SerializeByte(&p->m_side);
+            STAB_DO(char t[0x100]; if (st->writing) st->SerializeString(p->m_10); else if (st->ReadString(t)) StabCopy(p->m_10, t, sizeof(p->m_10))) STAB_ORIG(st->SerializeString(p->m_10))   // GB-01: a peer's boat name cut to the 16-byte field
+            st->SerializeByte(&p->m_side); STAB_DO(if ((unsigned char)p->m_side > 2) p->m_side = 0)   // GB-03: side indexes 3-entry tables
             st->SerializeByte(&p->m_ready);
         }
         break;
@@ -688,7 +688,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
     switch (msg) {
     case 0xaaaa0009:
         if (a == 0x5200000a) {
-            MenuEditBox* edit = (MenuEditBox*)FindByID(0x5200000a, 0, 0);
+            MenuEditBox* edit = (MenuEditBox*)FindByID(0x5200000a, 0, 0); STAB_DO(if (!edit) break)   // GB-15
             if (m_chat)
                 m_chat->m_input.Send(edit->m_text, 1, 0);
             edit->SetText("");
@@ -696,9 +696,9 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
         }
         break;
     case 0xaaaa000e:
-        if (a == 0x52000005 && !NetStateS()->GetLocalPlayer()->m_ready) {
+        if (a == 0x52000005 && STAB_SEL(NetStateS()->GetLocalPlayer() && !NetStateS()->GetLocalPlayer()->m_ready, !NetStateS()->GetLocalPlayer()->m_ready)) {   // GB-04
             char* text = ((CListBoxH*)m_chatList)->GetSelText();
-            strcpy(NetStateS()->GetLocalPlayer()->m_10, text);
+            STAB_DO(StabCopy(NetStateS()->GetLocalPlayer()->m_10, text ? text : "", sizeof(NetStateS()->GetLocalPlayer()->m_10))) STAB_ORIG(strcpy(NetStateS()->GetLocalPlayer()->m_10, text))   // SH3B-46: boat class text cut to the 16-byte field
             SendSettings(2);
         }
     case BUTTON_RELEASED: {
@@ -714,7 +714,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
                 SendSettings(3);
             break;
         case 0x52010005: {
-            CNetPlayerInfo* p = m_model->GetSelectedItem();
+            CNetPlayerInfo* p = STAB_SEL(m_model && state && m_model->m_selKey != -1 ? state->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16 / GB-15: the selection looked up by key (the record may just have been freed)
             if (!game || !p)
                 return 0;
             int id = p->m_id;
@@ -761,18 +761,18 @@ void CPageNetSession::Action(float dt)
         return;
     if (m_chat)
         m_chat->Update(dt);
-    sRuntimeClass* cls = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
+    sRuntimeClass* cls = sRuntimeClass::GetRuntimeClass("Multiplayer.Master"); STAB_RET(!cls || !NetStateS())   // GB-14
     ((IMasterInstS*)(!cls ? NULL : cls->CreateInstance(NULL, 0, 0)))->Update(dt);
     INetSyncS* sync = (INetSyncS*)GetLocalObject(0xab0440ba);
     switch (NetStateS()->GetStatus()) {
     case 7:
-        m_12c->SetTextID(0xcaf);
+        STAB_DO(if (m_12c) m_12c->SetTextID(0xcaf)) STAB_ORIG(m_12c->SetTextID(0xcaf))   // GB-15
         return;
     case 8:
-        m_12c->SetTextID(0xcb0);
+        STAB_DO(if (m_12c) m_12c->SetTextID(0xcb0)) STAB_ORIG(m_12c->SetTextID(0xcb0))   // GB-15
         return;
     case 9:
-        m_12c->SetTextID(0xbe1);
+        STAB_DO(if (m_12c) m_12c->SetTextID(0xbe1)) STAB_ORIG(m_12c->SetTextID(0xbe1))   // GB-15
         Open(0x6b000000, 0);
         return;
     case 2:
@@ -796,7 +796,7 @@ void CPageNetSession::Action(float dt)
     INetGameS* game = (INetGameS*)GetLocalObject(0xab0550ba);
     if (!game)
         return;
-    if (!game->IsServer()) {
+    STAB_RET(!NetStateS()->GetLocalPlayer() || !m_12c || !m_114 || !m_ready || !m_chatList || !m_128 || (game->IsServer() && (!m_118 || !m_model))) if (!game->IsServer()) {   // GB-04 / GB-15: the original faults below on any of these
         m_12c->SetTextID(0xcae);
         if (m_114->m_state == 1)
             m_114->Refresh();
@@ -813,8 +813,8 @@ void CPageNetSession::Action(float dt)
         if (m_114->m_state == 0)
             m_114->ResetAlpha();
         m_ready->m_state = 0;
-        CNetPlayerInfo* sel = m_model->GetSelectedItem();
-        if (sel)
+        CNetPlayerInfo* sel = STAB_SEL(m_model->m_selKey != -1 ? NetStateS()->FindPlayer(m_model->m_selKey, 0) : 0, m_model->GetSelectedItem());   // GB-16
+        if (STAB_SEL(sel && m_120, sel))   // GB-15
             ((MenuControl*)m_120)->m_focusable = sel->m_id != game->GetLocalID();
         bool allReady = true;
         for (int i = 0; i < NetStateS()->GetPlayerCount(0); i++) {
@@ -875,8 +875,8 @@ inline void CNetSessionModel::FormatRow(CNetPlayerInfo* p, std::string& text)
     char buf[0x400];
     const char* ready = p->m_ready ? "`C0x00FF00FF`x" : "`C0xFF0000FF`-";
     const char* color = p->m_ping < 0xf ? "`C0x00FF00FF`" : "`C0xFF0000FF`";
-    int side = s_sideStr[p->m_side]; sprintf(buf, "%s`T220`%s%u `C0x0``T280`%s `T380`%s `T500`%s", p->m_name, color, p->m_ping, p->m_10,
-            g_MenuStrings.GetString(side), ready);
+    int side = s_sideStr[STAB_SEL(StabClamp(p->m_side, 0, 2), p->m_side)]; sprintf(buf, "%s`T220`%s%u `C0x0``T280`%s `T380`%s `T500`%s", p->m_name, color, p->m_ping, p->m_10,
+            g_MenuStrings.GetString(side), ready);   // GB-03: side clamped to the 3-entry table
     text = buf;
 }
 
@@ -889,7 +889,7 @@ void CPageNetSession::SaveScrollOrigin()
     m_118 = FindByID(0x52010023, 0, 0);
     m_ready = FindByID(0x52000007, 0, 0);
     m_120 = FindByID(0x52010005, 0, 0);
-    FindByID(0x52000004, 0, 0)->SetText(m_info);
+    STAB_DO(if (MenuItem* t = FindByID(0x52000004, 0, 0)) t->SetText(m_info)) STAB_ORIG(FindByID(0x52000004, 0, 0)->SetText(m_info))   // GB-15
     MenuListBox* players = (MenuListBox*)FindByID(0x52000040, 0, 0);
     m_chatList = (MenuListBox*)FindByID(0x52000005, 0, 0);
     m_128 = FindByID(0x5200000f, m_parent, 0);

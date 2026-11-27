@@ -2,7 +2,7 @@
 // __FILE__ of its own: only Spherical.h is attested, the file name is FITTED).
 #include "Spherical.h"
 #include "../../Utils/utlObject.h"
-
+#include "../../Stability/Stability.h"
 void RotatePoint(float *out, Transform3D *tr, float *v);       // AxisRotation.cpp 0x100018c0
 
 CRuntimeSphericalMove g_SphericalMoveClass;
@@ -81,7 +81,7 @@ inline void SphSub(float *o, float *a, float *b) { o[0] = a[0] - b[0]; o[1] = a[
 void CSphericalMove::Action(float dt)
 {
     sObject *obj = (sObject *)target;
-    if (!obj || (!obj->parent && obj->parent->geometry))
+    if (!obj || STAB_SEL(!obj->parent, (!obj->parent && obj->parent->geometry)))     // GD-10: the guard read NULL->geometry
         return;
     float c[3], a[3];
     c[0] = m_vCenter[0];

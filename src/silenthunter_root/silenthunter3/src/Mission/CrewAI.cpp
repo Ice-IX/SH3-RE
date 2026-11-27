@@ -1,15 +1,15 @@
-// CrewAI.cpp -- the player sub's weapon stations (CWeaponStations) and the crew AI: crew tasks, gun crews, attack /
-// alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18).
-// Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b,
-// .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name FITTED (no __FILE__ string).
-// Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every
-// namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike
-// head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the
-// Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at
-// 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4.
-// The start of this object inside 0x4c0090-0x4c125f is not fixed by data: CWeaponStations and the angle helpers
-// (0x4c03f0-0x4c125f, no own .rdata) are kept here by caller grouping (the crew tasks call AngleDifference / MaxOf);
-// FITTED.  The declarations below are MisFight.cpp's (shared).
+// CrewAI.cpp -- the player sub's weapon stations (CWeaponStations) and the crew AI: crew tasks, gun crews, attack / alert / speed / target tasks and their configuration (Data/Cfg/CrewAI.cfg, g_CrewAI 0x554b18). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4c03f0-0x4c48cf, rdata 0x52a948-0x52ab7b, .data 0x53d0cc-0x53d0f3, .bss 0x554b18; initializer 0x51b3f0, atexit 0x51ca60.  Name FITTED (no __FILE__ string). Split from MisFight.cpp (pb26): sh3.exe's MisFight .rdata range holds three plain-.rdata runs (cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs): none at the air-strike head (0x52a700: its COMDATs, __FILE__ "MisFight.cpp" 0x52a724), -1000.0f at 0x52a758 (unreferenced) before the Contacts.cfg strings 0x52a75c-0x52a947 read only by CContactSettings::Load 0x4c0090, and -1000, 3, 30, -1000 at 0x52a948-0x52a957 (unreferenced) before the crew-task vftables 0x52a958 and CCrewAIConfig's strings 0x52a9c4. The start of this object inside 0x4c0090-0x4c125f is not fixed by data: CWeaponStations and the angle helpers (0x4c03f0-0x4c125f, no own .rdata) are kept here by caller grouping (the crew tasks call AngleDifference / MaxOf); FITTED.  The declarations below are MisFight.cpp's (shared).
+#ifdef STAB_ENABLED                     // stage-2 fixes (Stability.h); the reference build defines the macros itself: an include takes a $L number
+#include "../Stability/Stability.h"
+#else
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
+
+
+
+
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
@@ -140,7 +140,7 @@ int CSpeedTask::OnMessage(unsigned int msg, int a, int b, int c)
     case 0x126:
         Reset();
         if (m_nOrder != msg) {
-            g_pSubWeapon->m_pCtl->m_nSpeedCmd = 0;
+            STAB_DO(if (g_pSubWeapon->m_pCtl) g_pSubWeapon->m_pCtl->m_nSpeedCmd = 0) STAB_ORIG(g_pSubWeapon->m_pCtl->m_nSpeedCmd = 0)   // MIS-65: no gun helper (Init found no tube system)
             m_n0c = 0;
         }
         m_nOrder = msg;
@@ -208,9 +208,9 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* ha
     if (g_pContactsMgr && g_pSubWeapon) {
         if (!m_pHandler)
             m_pHandler = handler;
-        if (!m_pWeapons && m_pHandler)
+        if (STAB_SEL(!m_pWeapons && m_pHandler && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4]) && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode->m_pParts, !m_pWeapons && m_pHandler))   // MIS-77: unit without node / parts
             m_pWeapons = (SWeaponSystem*)((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode->m_pParts->FindByID(0, 0x3b180ecd, 3);
-        if (!m_p128 && m_pHandler) {
+        if (STAB_SEL(!m_p128 && m_pHandler && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4]) && ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode, !m_p128 && m_pHandler)) {   // MIS-77
             sRuntimeInstance* sub = ((SCrewObj*)((void**)m_pHandler)[0x84 / 4])->m_pNode->m_pSubObjects;
             if (sub) {
                 m_p128 = sub->FindByID(0xa667529f, 0x7c5c6cff, 0);
@@ -437,7 +437,7 @@ void CAlertTask::FollowCourse()
 {
     if (m_n0c != 1)
         return;
-    SRouteUnit* u = ((SRouteOwner*)m_pOwner->m_p128)->m_pUnit;
+    STAB_DO(if (!m_pOwner->m_p128 || !((SRouteOwner*)m_pOwner->m_p128)->m_pUnit) return) SRouteUnit* u = ((SRouteOwner*)m_pOwner->m_p128)->m_pUnit;   // MIS-77
     int n = u->m_nWaypoints;
     if (!n)
         Reset();
@@ -1139,10 +1139,10 @@ bool CAttackTask::CanAttack()
     float engines = 0.0f;   // FITTED: before u (sh3.exe stores engines = 0 before spilling u)
     SDamageUnit* u = (SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4];
     for (int i = 0; i < u->m_nCompartments; i++) {
-        flooding += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_ppFlooding[i];
+        STAB_DO(if (!u->m_ppFlooding[i] || !u->m_pCompartments[i].m_pNode) continue) flooding += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_ppFlooding[i];   // MIS-77: compartment without flooding value / node
         damage += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_pCompartments[i].m_pNode->m_pDamage;
     }
-    float inv = 1.0f / ((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_nCompartments;
+    float inv = STAB_SEL(u->m_nCompartments ? 1.0f / u->m_nCompartments : 0.0f, 1.0f / ((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_nCompartments);   // MIS-77: 0 compartments: flooding = damage = 0 (attack allowed, as the NaN path), no NaN
     flooding = inv * flooding;
     damage = inv * damage;
     if (((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_pEngines[0])   // sh3.exe 0x4c15b0: tested through the re-read chain
@@ -1300,7 +1300,7 @@ void CTargetTask::SelectNearestEnemy(bool (*filter)(int))
 {
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && ((SContactKind*)c)->m_kind != 0 && ((SContactKind*)c)->m_kind != 3) {
-        SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0;
+        SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0; STAB_DO(if (!v) return)   // MIS-66
         if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_pPlayer)
             Selection_Set(c, 2, 0);
     }
@@ -1311,7 +1311,7 @@ void CGunCrewTask::SelectNearestEnemyForGuns(bool (*filter)(int))
 {
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && ((SContactKind*)c)->m_kind != 0 && ((SContactKind*)c)->m_kind != 3) {
-        SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0;
+        SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0; STAB_DO(if (!v) return)   // MIS-66
         if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_pPlayer)
             Selection_Set(c, 3, 0);
     }
@@ -1701,7 +1701,7 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUni
 }
 // FUNCTION: SH3 0x004c2ab0 -- the CEarthCoords copy is made in the inlined SelectInSights (tenth sweep)
 void CGunCrewTask::SelectTargetInSights()
-{   SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0; SCrewUnitView* unit = CrewUnit(m_pOwner); if (((void**)unit)[0x2c / 4] != v->m_pPlayer) return;
+{   SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0; STAB_DO(if (!v) return) SCrewUnitView* unit = CrewUnit(m_pOwner); if (((void**)unit)[0x2c / 4] != v->m_pPlayer) return;   // MIS-66
     SelectInSights(this, m_pOwner, unit); }
 
 // FUNCTION: SH3 0x004c2f20
@@ -2298,7 +2298,7 @@ void CSpeedTask::Execute(float dt, bool flank)
     if (m_n0c >= 9.98f)
         m_n0c = 0;
     SCrewTargetContact* c;
-    SGunContact* t = ((SCrewTargetSlot*)g_pSubWeapon->m_pCtl)->m_pTarget;
+    STAB_DO(if (!g_pSubWeapon->m_pCtl) return) SGunContact* t = ((SCrewTargetSlot*)g_pSubWeapon->m_pCtl)->m_pTarget;   // MIS-65
     if (!t) {
         m_n0c = 0;
         c = (SCrewTargetContact*)g_pContactsMgr->FindNearestEx(&ai->m_pos, ai->m_n124, 8, 25000.0f, this,
@@ -2437,7 +2437,7 @@ static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, S
 // FUNCTION: SH3 0x004c4490 -- FITTED (sonnet-4c4490c): the in-TU callee stand-ins above give the unit load no order edge against the pos copy's stores (sh3.exe 0x4c4535 sinks the vptr/m_fY stores behind push esi/push eax)
 void CTargetTask::SelectAttackTarget()
 {   SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0;
-    if (((void**)CrewUnit(m_pOwner))[0x2c / 4] != v->m_pPlayer) return;
+    STAB_DO(if (!v || !g_pSubWeapon || !((SSubTargetingView*)g_pSubWeapon)->m_pTDC) return) if (((void**)CrewUnit(m_pOwner))[0x2c / 4] != v->m_pPlayer) return;   // MIS-66, MIS-65
     SAttackContact* best = 0; float bestGyro = 3.4028235e38f;
     CTDC* tdc = ((SSubTargetingView*)g_pSubWeapon)->m_pTDC;
     int side = ((SSubTargetingView*)g_pSubWeapon)->m_pTDC->IsSternTube(tdc->GetNextTube(-1));

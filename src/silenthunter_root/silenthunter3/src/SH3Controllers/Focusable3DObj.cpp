@@ -3,7 +3,7 @@
 // HitTest (slot 16): the click on the object's bounding box face (FITTED names).
 #include <ctype.h>
 #include "Focusable3DObj.h"
-
+#include "../Stability/Stability.h"
 // FUNCTION: SH3CONTROLLERS 0x10007fe0
 Focusable3DObjClass::Focusable3DObjClass()
 {
@@ -80,7 +80,7 @@ bool CmdMatch(char *a, char *b)
         if (tolower(*a) != tolower(*b)) {
             int sa = *a == ' ' || *a == '_';
             int sb = *b == ' ' || *b == '_';
-            if (sa != sb)
+            if (STAB_SEL(!(sa && sb), sa != sb))   // COL-82: two different letters do not match (only blank vs underscore)
                 return false;
         }
         a++;

@@ -1,7 +1,7 @@
 // CityLights.cpp - "CityLights" and "MinRenderDim" (SH3Controllers.act, __FILE__ .\CityLights.cpp;
 // EngAlloc lines 23, 24 and 90 must stay).
 #include "CityLights.h"
-
+#include "../Stability/Stability.h"
 // luminance weights of the light colour (.data 0x1001f10c; names not attested)
 float g_fLumR = 0.3f;
 float g_fLumG = 0.6f;
@@ -39,11 +39,11 @@ void CityLights::Action(float dt)
         mat->SetTexEnvFunction(1, (RGBAFunc)13, (RGBASource)0, (RGBASource)1, (RGBASource)3, (RGBAOp)2, (RGBAOp)0,
             (RGBAOp)2, (RGBAScale)0, (RGBAFunc)5, (RGBASource)0, (RGBASource)3, (RGBASource)1, (RGBAOp)0, (RGBAOp)0,
             (RGBAScale)0);
-        sObject *obj = (sObject *)FLD(sObject *, m_pOwner, 0x30)->HFindByID(2, 1, 0, 2);
+        STAB_RET(!m_pOwner || !FLD(sObject *, m_pOwner, 0x30)) sObject *obj = (sObject *)FLD(sObject *, m_pOwner, 0x30)->HFindByID(2, 1, 0, 2);
         if (!obj)
             obj = m_pOwner;
         m_Light.Assign((sRefTarget *)obj->HFindByID(0, 13, 2, 1), 0, 0, 0);
-        m_fScale = 255.0f / (m_fNight - m_fDay);
+        STAB_DO(m_fScale = m_fNight != m_fDay ? 255.0f / (m_fNight - m_fDay) : 3.402823466e+38F) STAB_ORIG(m_fScale = 255.0f / (m_fNight - m_fDay))   // COL-79: NightIntensity == DayIntensity: a step, not inf/NaN
     }
     if (m_Light.Get())
     {

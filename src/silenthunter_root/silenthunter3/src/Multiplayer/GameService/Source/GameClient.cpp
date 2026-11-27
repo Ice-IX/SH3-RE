@@ -14,7 +14,7 @@
 // player's addresses are probed with UDPCK, and the first answer decides which address is used.
 // Times are in milliseconds (the high-resolution timer).
 int CGameClient::s_nClients;    // 0x1005facc
-
+#include "../../../Stability/Stability.h"
 // FUNCTION: MULTIPLAYER 0x10037e90
 short CreateGameClient(IGSClient **client)
 {
@@ -1217,7 +1217,7 @@ short CGameClient::Poll_ReadTCPMessages()
     }
     if (!m_Fifo.Write(m_Packet, n)) {
         GSLog("CGameClient::Poll_ReadTCPMessages (): Not enough memory.\n");
-        return GSERR_NOMEM;
+        STAB_DO(Disconnect(); if (m_pCallback) m_pCallback->OnDisconnected()) return GSERR_NOMEM;    // MP-203: the stream has lost bytes: drop the connection (Process returned here every frame, without timeout)
     }
 top:                                // FITTED form: item 6, the top-tested loop
     for (;;) {

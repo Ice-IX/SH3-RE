@@ -148,13 +148,13 @@ bool sTexture::Load()
             usage = D3DUSAGE_RENDERTARGET;
             f = ChooseFormat(fmt, usage, false, type == 2 ? D3DRTYPE_CUBETEXTURE : D3DRTYPE_TEXTURE);
         }
-        IDirect3DSurface9 *s;
+        IDirect3DSurface9 *s; STAB_DO(s = 0)     // KRN-07: no surface when the creation failed
         if (type == 2) {
             pD3DDevice->CreateCubeTexture(width, ~(flags >> 2) & 1, usage, f, D3DPOOL_DEFAULT, (IDirect3DCubeTexture9 **)&d->tex, 0);
-            ((IDirect3DCubeTexture9 *)d->tex)->GetCubeMapSurface(D3DCUBEMAP_FACE_POSITIVE_X, 0, &s);
+            STAB_DO(if (d->tex) ((IDirect3DCubeTexture9 *)d->tex)->GetCubeMapSurface(D3DCUBEMAP_FACE_POSITIVE_X, 0, &s)) STAB_ORIG(((IDirect3DCubeTexture9 *)d->tex)->GetCubeMapSurface(D3DCUBEMAP_FACE_POSITIVE_X, 0, &s))     // KRN-07
         } else {
             pD3DDevice->CreateTexture(width, height, ~(flags >> 2) & 1, usage, f, D3DPOOL_DEFAULT, (IDirect3DTexture9 **)&d->tex, 0);
-            ((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s);
+            STAB_DO(if (d->tex) ((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s)) STAB_ORIG(((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s))     // KRN-07
         }
         if ((texFormat & 0x40) || fi == 12) {
             D3DFORMAT z = FindDepthFormat(sCamera::ColorBits, f, sCamera::StencilBits != 0, D3DRTYPE_TEXTURE);
@@ -165,7 +165,7 @@ bool sTexture::Load()
                 pD3DDevice->CreateDepthStencilSurface(width, height, z, D3DMULTISAMPLE_NONE, 0, TRUE, &d->depthSurf, 0);
         }
         D3DSURFACE_DESC desc;
-        s->GetDesc(&desc);
+        STAB_DO(if (!s) { dataSize = 0; goto done; }) s->GetDesc(&desc);     // KRN-07: CreateTexture failed (VRAM, format): no texture, Load returns false
         dataSize = depth * BitsPerPixel(desc.Format) * desc.Height * desc.Width >> 3;
         s->Release();
         if (flags & 4) dataSize = dataSize * 4 / 3;
@@ -208,7 +208,7 @@ bool sTexture::Load()
             buf = new(__FILE__, __LINE__) unsigned int[n];
             unsigned char *p = (unsigned char *)buf;
             for (int i = 0; i < n; i++, p += 4) {
-                unsigned char *c = img->cmap + img->pixels[i] * 3;
+                unsigned char *c = img->cmap + STAB_SEL(img->pixels[i] < img->cmapEntries ? img->pixels[i] : img->cmapEntries - 1, img->pixels[i]) * 3;     // K-gliReadTGA: a palette index past the colour map
                 *(unsigned short *)p = *(unsigned short *)c;
                 p[2] = c[2];
                 p[3] = 0xff;
@@ -297,16 +297,16 @@ bool sTexture::Load()
             else
                 flags &= ~0x104;
         }
-        IDirect3DSurface9 *s;
+        IDirect3DSurface9 *s; STAB_DO(s = 0)     // KRN-07: no surface when the creation failed
         if (type == 2) {
             pD3DDevice->CreateCubeTexture(width, ~(flags >> 2) & 1, usage, f, pool, (IDirect3DCubeTexture9 **)&d->tex, 0);
-            ((IDirect3DCubeTexture9 *)d->tex)->GetCubeMapSurface(D3DCUBEMAP_FACE_POSITIVE_X, 0, &s);
+            STAB_DO(if (d->tex) ((IDirect3DCubeTexture9 *)d->tex)->GetCubeMapSurface(D3DCUBEMAP_FACE_POSITIVE_X, 0, &s)) STAB_ORIG(((IDirect3DCubeTexture9 *)d->tex)->GetCubeMapSurface(D3DCUBEMAP_FACE_POSITIVE_X, 0, &s))     // KRN-07
         } else {
             pD3DDevice->CreateTexture(width, height, ~(flags >> 2) & 1, usage, f, pool, (IDirect3DTexture9 **)&d->tex, 0);
-            ((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s);
+            STAB_DO(if (d->tex) ((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s)) STAB_ORIG(((IDirect3DTexture9 *)d->tex)->GetSurfaceLevel(0, &s))     // KRN-07
         }
         D3DSURFACE_DESC desc;
-        s->GetDesc(&desc);
+        STAB_DO(if (!s) { if ((void *)buf != pixels) EngFree(buf); dataSize = 0; goto done; }) s->GetDesc(&desc);     // KRN-07: CreateTexture failed (VRAM, format): no texture, Load returns false
         dataSize = depth * BitsPerPixel(desc.Format) * desc.Height * desc.Width >> 3;
         s->Release();
         int mip = flags & 4;

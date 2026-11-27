@@ -7,7 +7,7 @@
 #include <string.h>
 #include "StateMachineCtl.h"
 #include "../Kernel/EngOperators.h"
-
+#include "../Stability/Stability.h"
 class StateMachineCtl : public sController
 {
 public:
@@ -53,7 +53,7 @@ bool SayNumber(sObject *obj, SMActionInst *inst, unsigned int number, char *pref
     int len = 0;
     sprintf(digits, "%u", number);
     if (prefix) {
-        strncpy(name, prefix, 0x40);
+        STAB_DO(strncpy(name, prefix, 0x40 - 6); name[0x40 - 6] = 0) STAB_ORIG(strncpy(name, prefix, 0x40))   // MIS-49: room for a digit and "_end"; prefixes up to 58 characters unchanged
         len = strlen(name);
     }
     char *p = digits + 1;
@@ -109,7 +109,7 @@ void StateMachineCtl::Action(float dt)
         }
         return;
     }
-    if (!m_pInst->IsValid())
+    STAB_DO(if (!m_pInst->m_pMachine && m_pWrapper->GetMachine()) m_pInst->Set(m_pObj, m_pWrapper->GetMachine())) if (!m_pInst->IsValid())   // MIS-48: bind a graph that loaded after the first frame
         m_pInst->Init();
     if (!m_pObj->child) {
         m_pWrapper->Pause();

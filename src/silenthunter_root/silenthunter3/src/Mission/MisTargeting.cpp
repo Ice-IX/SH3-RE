@@ -1,11 +1,11 @@
-// MisTargeting.cpp -- the player's targeting helper (CSubTargeting, g_pSubWeapon) and its picking geometry
-// (PointInBox, RayBoxDistance), the CContactsManager lookups it uses (GetContact, CycleTarget).
-// Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4b3f80-0x4b51ff, rdata 0x529e40-0x529e47,
-// .bss 0x5546c4-0x5546cb.  Name FITTED (no __FILE__ string).  Split from MisContacts.cpp (pb26): sh3.exe has a second
-// plain-.rdata item inside MisContacts' range (-1000.0f at 0x529e40, unreferenced; cl puts every namespace-scope const of
-// an object into one plain .rdata section ahead of its COMDATs, and MisContacts' own one is 0x529c78) after MisContacts'
-// last COMDATs (its __FILE__ 0x529e24, 100000.0 0x529e38), followed by FLT_MAX 0x529e44, read only by RayBoxDistance.
-// The declarations below are MisContacts.cpp's (shared); MisContacts' globals are extern here.
+// MisTargeting.cpp -- the player's targeting helper (CSubTargeting, g_pSubWeapon) and its picking geometry (PointInBox, RayBoxDistance), the CContactsManager lookups it uses (GetContact, CycleTarget). Reconstructed; function addresses refer to the vanilla 1.4b sh3.exe.  TU: 0x4b3f80-0x4b51ff, rdata 0x529e40-0x529e47, .bss 0x5546c4-0x5546cb.  Name FITTED (no __FILE__ string).  Split from MisContacts.cpp (pb26): sh3.exe has a second plain-.rdata item inside MisContacts' range (-1000.0f at 0x529e40, unreferenced; cl puts every namespace-scope const of an object into one plain .rdata section ahead of its COMDATs, and MisContacts' own one is 0x529c78) after MisContacts' last COMDATs (its __FILE__ 0x529e24, 100000.0 0x529e38), followed by FLT_MAX 0x529e44, read only by RayBoxDistance. The declarations below are MisContacts.cpp's (shared); MisContacts' globals are extern here.
+#ifdef STAB_ENABLED                     // stage-2 fixes (Stability.h); the reference build defines the macros itself: an include takes a $L number
+#include "../Stability/Stability.h"
+#else
+#define STAB_DO(stmt)
+#define STAB_ORIG(stmt)         stmt;
+#define STAB_SEL(fixed, orig)   orig
+#endif
 #define MSGNET_CREATOR_GETCREATOR_FIRST  // inherited from MisContacts.cpp (no creator in this TU; no code effect)
 #include "MisContacts.h"
 #include "PlatformsInfo.h"
@@ -437,7 +437,7 @@ void CSubTargeting::Init(SContactObject* player, SContactObject* scene)
         if (e->m_pObject != sub && e->m_pObject->IsKindOf(0x2dd99997)) {   // logic fix (hA13): sh3.exe 0x4b4340 compares with [esp+0x14] = the spilled sub (F+4), not player
             SContactObject* obj = e->m_pObject->m_pNode2;
             if (obj) {
-                SContactHolder* oh = (SContactHolder*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+                SContactHolder* oh = STAB_SEL(obj->subObjects ? (SContactHolder*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (SContactHolder*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!oh) continue)   // MIS-64: unit object without a selection holder
                 if (!oh->m_pTarget)
                     oh->m_pTarget = new SelTarget;
                 oh->m_pTarget->m_pObject = obj;
@@ -480,13 +480,13 @@ void* CContactsManager::CycleTarget(void* current, bool backwards)
 // FUNCTION: SH3 0x004b4510
 void CSubTargeting::SetObservedBearing(float v)
 {
-    m_pTDC->SetObservedBearing(v);
+    STAB_DO(if (!m_pTDC) return) m_pTDC->SetObservedBearing(v);   // MIS-65
 }
 
 // FUNCTION: SH3 0x004b4520
 bool CSubTargeting::SetObsBearing(float v)
 {
-    return m_pTDC->SetObsBearing(v);
+    STAB_DO(if (!m_pTDC) return false) return m_pTDC->SetObsBearing(v);   // MIS-65
 }
 
 // The bits of a camera / 3d object / unit list used by the picking code.
@@ -612,7 +612,7 @@ bool TargetWithDeckGun(sUnitContact* c)
         ShowGameMessage(2, 0x2c8, -1);
         return false;
     }
-    SContactView* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SContactView* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
@@ -644,7 +644,7 @@ bool TargetWithAAGun(sUnitContact* c)
         ShowGameMessage(2, 0x2ca, -1);
         return false;
     }
-    SContactView* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SContactView* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
@@ -743,7 +743,7 @@ CSubTargeting::~CSubTargeting()
 // FUNCTION: SH3 0x004b4c70
 void CSubTargeting::UpdateTDC(bool fire)
 {
-    if (g_bRealismRecognition || m_pTDC->m_bManualSpeed || !m_pTDC->IsInFiringEnvelope(g_nSelPart != -1)) {
+    STAB_DO(if (!m_pTDC || !m_pSelection) return) if (g_bRealismRecognition || m_pTDC->m_bManualSpeed || !m_pTDC->IsInFiringEnvelope(g_nSelPart != -1)) {   // MIS-65
         m_pSelection->SelectPart(-1, 0.0f, 0.0f);
         g_pAimPoint = 0;
     }
@@ -837,7 +837,7 @@ void FireGunsInView(SCamera* cam)
 // FUNCTION: SH3 0x004b4fc0
 void CSubTargeting::Update(float dt)
 {
-    unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);
+    STAB_DO(if (!m_pTDC || !m_pSelection || !m_pGuns || !m_pStations) return) unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);   // MIS-65: Init found no tube system
     CUnit* own = m_pSelection->m_pView->m_pOwnUnit;
     float range = GetSpeedKnots((SUnitSim*)m_pSelection->m_pView);
     g_pContactsMgr->UpdatePlayerContact((SContactUnit*)own, now, own, m_pSelection->m_pView->m_dir,
@@ -847,7 +847,7 @@ void CSubTargeting::Update(float dt)
         if (e->m_pObject->IsKindOf(0x2dd99997)) {
             SContactObject* node = e->m_pObject->m_pNode2;
             if (node) {
-                SContactHolder* h = (SContactHolder*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+                SContactHolder* h = STAB_SEL(node->subObjects ? (SContactHolder*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (SContactHolder*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!h) continue)   // MIS-64
                 if (!h->m_pTarget) {
                     h->m_pTarget = new SelTarget;
                     h->m_pTarget->m_pObject = node;

@@ -233,7 +233,7 @@ wpn_CannonClass::wpn_CannonClass()
                 new CGroupProp("", "", 0,
                     new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", 0, 12,0),0),0))))),0)))))))))));
 }
-
+#include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x1000ce40
 wpn_Cannon::wpn_Cannon(wpn_Cannon &other) : obj_Turret(other)
 {
@@ -382,7 +382,7 @@ int wpn_Cannon::Init()
     float v = m_f1BC * 0.1f;
     m_f1BC = v;
     float a = m_f1C0 * 0.017453292f;
-    a = a < 0 ? 0 : (a > 85.0f ? 85.0f : a);
+    a = STAB_SEL(a < 0 ? 0 : (a >= 1.5707963f ? 1.4835299f : a), a < 0 ? 0 : (a > 85.0f ? 85.0f : a));   // SIM-114: a radian clamp; only >= 90 deg (unusable) changes
     m_f1C0 = a;
     if (range == 0) {
         m_f1C0 = 0;
@@ -548,8 +548,8 @@ float wpn_Cannon::vf34(float elev)
     float hi = k * c * m_f1BC * 10.0f;
     float ih = 1.0f / hi;
     float t = hi * 0.5f;
-    float f = ((float)log(1.0f - ih * t) * g + (vy + g) * t * ih) * k;
-    while (!(fabs(f) < 5.0f)) {
+    float f = ((float)log(1.0f - ih * t) * g + (vy + g) * t * ih) * k; STAB_DO(c = 0)   // SIM-114: c (no longer used) counts the steps
+    while (STAB_SEL(!(fabs(f) < 5.0f) && (c += 1.0f) <= 1000.0f, !(fabs(f) < 5.0f))) {   // SIM-114: no endless bisection
         if (f > 0)
             lo = t;
         else
@@ -881,7 +881,7 @@ float SimRandom(float lo, float hi)
 // FUNCTION: SH3SIM 0x1000dd10
 CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool first)
 {
-    float *muzzle = (float *)&m_pAmmo[barrel];
+    STAB_RETV(barrel < 0 || barrel >= m_nAmmo || (unsigned)type > 3, 0) float *muzzle = (float *)&m_pAmmo[barrel];   // SIM-107: barrel / type from the peer
     sObject *proto = (sObject *)m_n138[type * 2];
     if (!proto)
         return 0;
@@ -892,7 +892,7 @@ CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool 
         SimSpawn(flash, (sObject *)m_p158, muzzle);
         *(float *)m_n12C = 1.0f;
     }
-    CSimAmmo *sh = (CSimAmmo *)SimFindCtl(o, 0x2F9CF7DC, 0);
+    CSimAmmo *sh = (CSimAmmo *)SimFindCtl(o, 0x2F9CF7DC, 0); STAB_RETV(!sh, 0)   // SIM-115: a shell object without its controller
     char *f = (char *)sh;
     ((float *)(f + 0xc0))[0] = dir[0];
     ((float *)(f + 0xc0))[1] = dir[1];
@@ -930,7 +930,7 @@ int CSimCannonNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
         float *shell = (float *)p2;
         m_Fire.m_f44 = shell[0xb8 / 4];
         wpn_Cannon *c = (wpn_Cannon *)m_pCtl;
-        *(char *)&m_Fire.m_b41 |= 1 << c->m_n1A4;
+        STAB_RETV(c->m_n1A4 < 0 || c->m_n1A4 >= 8, 1) *(char *)&m_Fire.m_b41 |= 1 << c->m_n1A4;   // SIM-107: the message holds 8 barrels
         float *d = (float *)(m_Fire.m_Data + c->m_n1A4 * 12);
         d[0] = shell[0xc0 / 4];
         d[1] = shell[0xc4 / 4];
@@ -1009,7 +1009,7 @@ void CSimCannonNet::SerializeState(CMsgStream *s)
     SimSerIntI(s, (int *)&c->m_f184);
     SimSerIntI(s, &c->m_n19C);
     SimSerIntI(s, &c->m_n1A0);
-    SimSerIntI(s, &c->m_n1A4);
+    SimSerIntI(s, &c->m_n1A4); STAB_DO(if (!s->writing) { if ((unsigned)c->m_n1A0 > 3) c->m_n1A0 = 0; if (c->m_n1A4 < 0 || c->m_n1A4 >= c->m_nAmmo) c->m_n1A4 = 0; })   // SIM-107
     SimSerIntI(s, &c->m_n1AC);
     SimSerIntI(s, &c->m_n1C4);
     float *v = c->m_v1CC;

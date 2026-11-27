@@ -1,5 +1,5 @@
-#define KERNEL_DEFER_OPERATORS  // Logging.cpp -- the patrol log book (log entries saved to an ini file).
-// TU: 0x4b7940-0x4b7eef (0x4b7940/0x4b7950 precede the __FILE__ use; rdata 0x529ee8-0x529faf). The unit helpers 0x4b7ef0-0x4b851f are UnitUtils.cpp.
+#define KERNEL_DEFER_OPERATORS  // Logging.cpp -- the patrol log book (log entries saved to an ini file).  TU: 0x4b7940-0x4b7eef (0x4b7940/0x4b7950 precede the __FILE__ use; rdata 0x529ee8-0x529faf). The unit helpers 0x4b7ef0-0x4b851f are UnitUtils.cpp.
+#include "../Stability/Stability.h"
 #include "Logging.h"
 #include "../Kernel/EngOperators.h"   // FITTED (emission order): the operators after the class header, so both ??_G wait for them and head the end phase as in sh3.exe (MisConsole precedent); placement new: MissionBase.h
 // FUNCTION: SH3 0x004b7950 (last link of an engine auto list, where a new node is appended; defined before LogStrDup as in sh3.exe)
@@ -87,7 +87,7 @@ void CLogbook::Load(const char* file, bool append)
                 break;
             }
             default:
-                MessageBox(0, "Don't know how to load this log entry!!", "Warning", MB_ICONWARNING);
+                STAB_ORIG(MessageBox(0, "Don't know how to load this log entry!!", "Warning", MB_ICONWARNING))   // MIS-35: no hidden modal box per unknown entry (the entry is skipped)
                 break;
             }
         }
@@ -125,7 +125,7 @@ void CLogbook::Save(const char* file)
         char section[256];
         sprintf(section, s_szLogEntrySection, n);
         if (e->GetClassID() != LOG_TEXT) {
-            MessageBox(0, "Don't know how to save this log entry!!", "Warning", MB_ICONWARNING);
+            STAB_ORIG(MessageBox(0, "Don't know how to save this log entry!!", "Warning", MB_ICONWARNING))   // MIS-35
             continue;
         }
         CLogText* t = (CLogText*)e;

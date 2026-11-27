@@ -13,7 +13,7 @@
 // part of the target (CMisSelection::SelectPart with the offset in metres).
 #include "PagesF_ext.h"
 #include "../../FileManager/FileManager.h"
-
+#include "../../Stability/Stability.h"
 extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSelection.cpp)
 bool IsSubmarineType(int type);                             // 0x4672e0 (PageMuseum.cpp)
 extern CMenuFontList* g_pMenuFonts;                         // 0x544998 (Game.cpp)
@@ -484,7 +484,7 @@ int LastUnit(int mode, SRecSide* side, SUnitDesc** desc)
             if (t < 0 || t > 13)
                 break;
         }
-        *desc = side->m_lists[0].m_items[i - 1]->m_desc;
+        STAB_RETV(i == 0, -1) *desc = side->m_lists[0].m_items[i - 1]->m_desc;   // GA-08: no warship first: m_items[-1]
         return i - 1;
     }
     case 2:
@@ -743,7 +743,7 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
                 if (((CSubTargetingR*)g_pSubWeapon)->m_4->GetPart() == idx)
                     ((CMisSelection*)((CSubTargetingR*)g_pSubWeapon)->m_4)->SelectPart(-1, 0, 0);
                 else {
-                    MenuItem* focus = g_MenuFocus_p3;
+                    MenuItem* focus = g_MenuFocus_p3; STAB_DO(if (!m_140) break)   // GA-15
                     float dx = (focus->m_w * 0.5f + focus->m_x) - (m_140->m_w * 0.5f + m_140->m_x);
                     float dy = (focus->m_h * 0.5f + focus->m_y) - (m_140->m_h + m_140->m_y);
                     float scale = m_shown && m_140->m_w != 0.0f ? m_shown->m_length / m_140->m_w : 0.0f;

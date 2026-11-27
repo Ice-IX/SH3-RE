@@ -28,7 +28,7 @@ CPageMuseum::CPageMuseum(MenuItem* parent, const char* name)
     m_scene = NULL;
     m_subs = true;
 }
-
+#include "../../Stability/Stability.h"
 // FUNCTION: SH3 0x00467080
 void CPageMuseum::SaveScrollOrigin()
 {
@@ -150,7 +150,7 @@ bool IsOrdnanceType(int type)
 int CPageMuseum::GetCategory(int index)
 {
     char name[20];
-    strcpy(name, ListItem(m_categories, m_categories->m_sel));
+    STAB_DO(const char* nm = ListItem(m_categories, m_categories->m_sel); if (!nm) nm = ""; m_subs = false; if (!strcmpi(nm, g_MenuStrings.GetString(0x59b))) return 1; if (!strcmpi(nm, g_MenuStrings.GetString(0x59c))) { m_subs = false; return 0; } if (!strcmpi(nm, g_MenuStrings.GetString(0x59d))) { m_subs = true; return 0; } return strcmpi(nm, g_MenuStrings.GetString(0x59e)) ? 0 : 2) STAB_ORIG(strcpy(name, ListItem(m_categories, m_categories->m_sel)))   // SH3B-19: the item compared in place (a 20+ character translation overran name[20])
     m_subs = false;
     if (!strcmpi(name, g_MenuStrings.GetString(0x59b)))
         return 1;
@@ -170,7 +170,7 @@ int CPageMuseum::GetCategory(int index)
 void CPageMuseum::LoadSides()
 {
     CMuseumSides* sides = SimI()->m_7e8;
-    int n = sides->m_count; m_sides = (SMuseumSide**)EngAlloc(n * sizeof(SMuseumSide*), 0, 0);
+    int n = sides->m_count; STAB_DO(if (m_sides) EngFree(m_sides)) m_sides = (SMuseumSide**)EngAlloc(n * sizeof(SMuseumSide*), 0, 0);   // SH3B-18: the previous visit's table freed
     for (int i = 0; i < sides->m_count; i++) {
         SMuseumSide* side = sides->m_items[i];
         if (strcmpi(side->m_name, "Environmental")) {
@@ -426,7 +426,7 @@ inline bool IsOrdMU(int t) { if (t >= 400 && t <= 408) return true; return false
 void CPageMuseum::ShowUnit()
 {
     CMuseumSides* lib = SimI()->m_7e8;
-    SMuseumSide* side = m_sides[m_curSide];
+    SMuseumSide* side = m_sides[m_curSide]; STAB_RET(m_unit < 0 || m_unit >= side->m_lists[m_category].m_count)   // SH3B-16: a side without units in the selected list
     SMuseumUnit* unit = side->m_lists[m_category].m_items[m_unit];
     int date = atoi(ListItem(m_yearList, m_yearList->m_sel)) * 10000 + 601;
     CPlatformsLibrary* platforms = (CPlatformsLibrary*)((char*)lib + 0x40);
@@ -443,7 +443,7 @@ void CPageMuseum::ShowUnit()
             break;
         }
     }
-    int t = plat->m_eType;
+    STAB_RET(!plat) int t = plat->m_eType;   // SH3B-17: platform not found
     if (IsOrdMU(t))
         return;
     CUnit* air = NULL;
@@ -459,9 +459,9 @@ void CPageMuseum::ShowUnit()
     }
     CUnit* nu;
     if (IsSeaMU(t) || IsAirMU(t)) {
-        nu = new CUnit(sea);
+        STAB_RET(!sea) nu = new CUnit(sea);   // SH3B-17: no sea/air template unit in Museum.mis
     } else if (IsLandMU(t)) {
-        nu = new CUnit(air);
+        STAB_RET(!air) nu = new CUnit(air);   // SH3B-17: no land template unit
     } else
         return;
     if (!nu)
@@ -527,7 +527,7 @@ void CPageMuseum::Setup3DView()
 // FUNCTION: SH3 0x00468060
 void CPageMuseum::FillYears()
 {
-    int year = m_sides[m_curSide]->m_lists[m_category].m_items[m_unit]->m_date / 10000;
+    STAB_RET(m_unit < 0 || m_unit >= m_sides[m_curSide]->m_lists[m_category].m_count) int year = m_sides[m_curSide]->m_lists[m_category].m_items[m_unit]->m_date / 10000;   // SH3B-16
     if (year < 1939)
         year = 1939;
     for (int i = 0; year <= 1945; year++, i++) {
