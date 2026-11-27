@@ -28,7 +28,7 @@ Kinds: crash, hang, corruption (memory, save or career data), leak, wrong (wrong
 | SH3Collisions / EnvSim / controllers | COL | 58 | 23 | 41 | 4 | 15 | 2 | 19 |
 | Menu / camera / commands / movies | UI | 38 | 10 | 19 | 3 | 17 | 1 | 8 |
 | Kernel / FileManager / Utils / sound / our patches | KRN | 33 | 5 | 20 | 2 | 10 | 1 | 5 |
-| **total** | | **358** | **116** | 211 | 25 | 115 | 15 | 108 |
+| **total** | | **358** | **116** (115 after SIM-06 was withdrawn) | 211 | 25 | 115 | 15 | 108 |
 
 Kinds are counted by the first kind an entry names; entries are ordered by kind, then confidence, then ID.
 
@@ -507,7 +507,7 @@ Kinds are counted by the first kind an entry names; entries are ordered by kind,
 | [SH3B-30](#sh3b-30) | wrong | E | SH3B | Emblem is changed before the renown test: a refused purchase still gives the emblem |
 | [SH3B-33](#sh3b-33) | wrong | E | SH3B | Boat-class info box decodes VIIC/41 and VIIC/42 from the wrong characters |
 | [SH3B-37](#sh3b-37) | wrong | E | SH3B | Torpedo room hides slot frame m_228[0] instead of showing the fore extra-reserve group |
-| [SIM-06](#sim-06) | wrong | E | SIM | cmdr_AIShip::vf39 gives up the ship when wet zones total 80% Flotability, however little water each holds |
+<!-- | [SIM-06](#sim-06) | wrong | E | SIM | cmdr_AIShip::vf39 gives up the ship when wet zones total 80% Flotability, however little water each holds | (withdrawn: probably intended) -->
 | [SIM-07](#sim-07) | wrong | E | SIM | cmdr_AIFight::Engage tests the flare distance with the x coordinate twice |
 | [SIM-08](#sim-08) | wrong | E | SIM | cmdr_AIShip::vf32 role 2 ("hunt with a waiting leader") can never be chosen |
 | [SIM-14](#sim-14) | wrong | E | SIM | obj_Hydro with one hydro point has no "point height" (q[0] = 0): buoyancy jumps from surfaced to submerged |
@@ -2006,6 +2006,11 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Fix idea: transfer only orders 1, 2, 4, 5 (or none), or skip 3/6 in vf37 when m_p164 is 0.
 
 <a id="sim-06"></a>
+#### SIM-06: (withdrawn) AI gives up a ship when its wet zones total 80% Flotability
+
+*Withdrawn (2026-11-26): probably intended, kept as is. The "give up the ship" rule reads as a deliberate "ship knocked out of the fight" design, and players see it as normal; the share test may be a shortcut, but changing it would alter gameplay a lot. At most a future opt-in switch, never a default.*
+
+<!--
 #### SIM-06: cmdr_AIShip::vf39 gives up the ship when wet zones total 80% Flotability, however little water each holds
 
 - Where: SH3Sim/AIShip.cpp:1786-1808, cmdr_AIShip::vf39 (SH3SIM 0x1001da20)
@@ -2016,6 +2021,7 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - What: `w` sums the share `c+0xC` of every compartment whose flood level is non-zero, regardless of the level. Then `*dmg += w` (the weight is added to the damage, not the flooding) and `if (w >= 0.8f || capsized) Leave(0)`. m_n190 (the weighted flooding) is computed and not used in the test.
 - Trigger/effect: **re-checked in the merge (2026-11-26).** The share is not a compartment count: it is the zone type's `Flotability` from data/Zones.cfg x 0.01 (obj_Hydro init, Hydro.cpp:275-303), one entry per damage zone of the ship with a non-zero Flotability (stock values e.g. Keel 50, EngineRoom 25, cargo holds 20, FloodF/FloodB 40, upper flotation 3.5-10). The test fires when the zones that hold any water at all add up to 0.8: in practice a torpedo hit that breaches the keel plus the engine room or a hold. Then `Leave(0)`: the ship stops dead, drops its orders and followers, and its commander stops fighting it, even though the zones may hold only a little water and the ship could stay afloat for a long time. This is very likely the familiar "a torpedoed ship stops dead and waits to sink" behaviour, so players see it as normal; a fix would make damaged ships keep steaming, evading and firing much longer (a large gameplay change). In the other direction, a large ship whose wet zones stay under 0.8 never gives up. The damage value (+0x18C, used for "first damage leaves the formation" and the group rules) is inflated by the shares. Whether the designers meant the share test is unknown (H).
 - Fix idea: test the weighted flood level (`*flood >= 0.8f`, or flood / total weight), and add `*flood` instead of `w` to the damage (switchable).
+-->
 
 <a id="sim-07"></a>
 #### SIM-07: cmdr_AIFight::Engage tests the flare distance with the x coordinate twice
