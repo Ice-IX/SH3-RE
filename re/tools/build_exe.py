@@ -32,13 +32,13 @@ import toolpaths  # noqa: E402
 DATA = os.path.join(HERE, 'data', 'sh3exe_build')
 MODES = ('cp', 'mod', 'cp+mod')
 SRC3 = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'src', 'silenthunter_root', 'silenthunter3', 'src')
-# the toolchain's import libraries for the system and runtime DLLs (the recipe's implib entries for these
-# carry only the original's imports)
+# the toolchain's import libraries for the system DLLs (the recipe's implib entries for these carry only the
+# original's imports).  Every path must be one the setup provides (re/tools/data/sh3exe_build/tools.sha256;
+# re/tests/test_build_exe_tools.py checks it): msvcprt (MSVCP71) stays the recipe's import library.
 SYSTEM_LIBS = {
     'kernel32': 'psdk2003/common/Lib/Kernel32.Lib',
     'user32': 'psdk2003/common/Lib/User32.Lib',
     'shell32': 'psdk2003/common/Lib/Shell32.Lib',
-    'msvcprt': 'vs2003/lib/msvcprt.lib',
 }
 ORIGINAL_DLLS = {'kernel.dll', 'wsock32.dll', 'intro.dll', 'kernel32.dll', 'user32.dll', 'messagenet.dll',
                  'missionengine.dll', 'simdata.dll', 'filemanager.dll', 'movietex.act', 'utils.dll', 'drawlib.dll',
