@@ -29,8 +29,8 @@ The output folder (`build\sh3exe_cp_mod\` by default) then holds `sh3.exe`, `com
 [BUILDING.md](../BUILDING.md#the-other-dlls-and-plugins); to try only `Kernel.dll`, copy just that one).
 The build itself runs in its `kernel\` subfolder, which also has
 `check.json`. The script stops with an error if the Kernel check against the `Kernel.dll` next to
-`-GameExe` (or `-KernelOriginal <file>`) fails. `-NoGwxCollision` builds it without the GWX collision
-layout ([section 7](#7-gwx-collision-damage-check)), and `-NoKernel` leaves it out. The DirectX 9.0a SDK
+`-GameExe` (or `-KernelOriginal <file>`) fails. It always uses the free layout (since 2026-11-27; the GWX
+collision layout of [section 7](#7-gwx-collision-damage-check) is on tag v1.3), and `-NoKernel` leaves it out. The DirectX 9.0a SDK
 is needed: [BUILDING.md](../BUILDING.md), "Installers".
 
 By hand, with the environment of [BUILDING.md](../BUILDING.md), "Kernel.dll from source":

@@ -1,11 +1,18 @@
 # Building sh3.exe and the game DLLs from source
 
 `build.cmd` (or `build.ps1`) unpacks the original 2003 Microsoft toolchain into a single tooling folder,
-compiles the 159 reconstructed translation units of `sh3.exe` with it and links them. The result is the
-from-source `sh3.exe` described in `re/docs/sh3exe-link.md`: every function sits at its original address,
-and no byte of the original program goes into it. It then builds **all 27 game DLLs and `.act` plugins**
+compiles the 159 reconstructed translation units of `sh3.exe` with it, together with the community patches,
+the modernization and the stage-2 fixes, and links them in one plain link (`re\tools\build_exe.py`). The
+result is a functional `sh3.exe`: no byte of the original program goes into it, and functions and data sit
+where link puts them (it is **not** byte-identical to the original). It then builds **all 27 game DLLs and `.act` plugins**
 from source (`Kernel.dll` first, then the other 26; section "The other DLLs and plugins"), checks each one
-against your own original and puts them next to `sh3.exe`, in the layout of the game folder.
+against your own original and puts them next to `sh3.exe`, in the layout of the game folder. Every image is
+ours; there is one build (with the `-Mode` variants below).
+
+Up to tag `v1.3` this branch also built the byte-identical 1.4b `sh3.exe` (`-Mode vanilla`) and a
+GWX-compatible mode (our `sh3.exe` and `Kernel.dll` with GWX's own patched plugins). Both were dropped on
+2026-11-27; tag `v1.3` and the branch `SH3-Premodernization-Precrashfix` still build them. How the
+byte-identical build works is kept below, in "The byte-identical build (the v1.3 line)".
 
 Nothing is installed. The setup reads the installers as data and unpacks them. It runs no `setup.exe`,
 needs no administrator rights and makes no registry, PATH or Start-menu changes. Every tool ends up
@@ -108,8 +115,7 @@ icon is game art, so it is not in the repository. Give the script your own
 installed `sh3.exe` (Silent Hunter III 1.4b: the retail, Steam or GWX copy) with `-GameExe`, and it
 copies the icon out of the file's resources. The Steam and GWX copies give the expected icon (SHA-256
 `d8d79052...`). The script reads only the resource section and never runs the game. With `-NoIcon`, the
-build has no icon: `.rsrc` then lacks the icon group (2,248 differing bytes plus 4 header bytes: the
-resource directory size and the `.rsrc` virtual size), and everything else is identical.
+build has no icon: `.rsrc` then lacks the icon group.
 
 The DLL builds (every mode, unless `-NoKernel`) read your original images, as data, for their interface
 checks: `<game folder>\Kernel.dll` (`-KernelOriginal <file>` names another one) and the other 26 DLLs /
@@ -124,8 +130,10 @@ not on our build. For such a copy the script builds the image, **skips its check
 files), which the checks then use.
 
 Everything else the link needs is committed as text under `re/tools/data/sh3exe_build/`: symbol names
-and numbers only, no game bytes. That covers the link order, the import libraries' export lists, the
-thunk list, the pull order and the alias names (see "How the build works").
+and numbers only, no game bytes. The build uses the member list and the alias names (`recipe.json`), the
+game DLLs' import libraries' export lists (`implib/`) and the original's import list (`imports.json`, for
+the check); the link order, the thunk list and the pull order are only used by the byte-identical build of
+the v1.3 line (see "How the build works").
 
 ### Disk space
 
@@ -133,7 +141,7 @@ About 0.5 GB for the downloads and 0.45 GB at the peak of the setup: the tooling
 about 115 MB, and the unpacked PSDK / .NET SDK setup files (about 330 MB) are deleted afterwards. The
 DirectX 9.0a SDK adds 0.23 GB of download and about 0.46 GB of staging files while it is unpacked (deleted
 afterwards); it leaves 13 MB in `dxsdk_2003\`. The third-party archives are 2.2 MB, and their extracted
-sources about 12 MB. The build output takes about 30 MB for `sh3.exe` (twice that with `-Mode cp+mod`) and
+sources about 12 MB. The build output takes about 30 MB for `sh3.exe` and
 about 90 MB for the DLLs (objects, maps and logs under `<out>\dlls\` and `<out>\kernel\`).
 
 ### The drive letter E:
@@ -150,8 +158,8 @@ spell that path out. So the build compiles through `E:\ubi_projects`, which must
   folder that holds the junction `ubi_projects` -> `<clone>\src`. It removes the subst at the end. A
   `subst` lasts only for the session and changes nothing permanent.
 * If neither works (for example, E: is a DVD drive and you cannot change that), `-AllowPathMismatch`
-  builds from the clone path itself. The build then has other `__FILE__` strings and is **not**
-  byte-identical: `.rdata` differs, and the data behind those strings moves.
+  builds from the clone path itself. The build then has other `__FILE__` strings (the assertion texts
+  name the clone path). On the v1.3 line this made the image differ from the reference.
 
 cl's temporary folder must also have a fixed path length: 34 characters, because the length changes
 c1xx's heap layout and with it the generated code (`re/tools/cltmp.py`). Its root (`-ClTmp`) can
@@ -211,36 +219,32 @@ by Windows Installer as full administrative images (`msiexec /a <msi> /qb TARGET
 build.cmd -Installers D:\sh3-installers -VS2003 F:\ -GameExe "C:\Games\Silent Hunter III\sh3.exe"
 ```
 
-**What it builds (`-Mode`).** On this branch the default is `-Mode cp+mod`: the community patches plus the
-modernization (resolution and UI scaling) through `re\tools\build_cp.py`, into `build\sh3exe_cp_mod\`
-with `communitypatches.ini` next to `sh3.exe`, followed by the GWX-DLL compatibility check. The other
-modes: `-Mode cp` (community patches only), `-Mode mod` (modernization only) and `-Mode vanilla`
-(`re\tools\build_sh3exe.py`: the byte-identical 1.4b `sh3.exe`, compared with the recorded reference hash;
-the steps below describe that build, which every other mode also runs first as its reference).
-Every mode except `-Mode vanilla` also compiles the stage-2 crash and corruption fixes into `sh3.exe`,
+**What it builds (`-Mode`).** The default is `-Mode cp+mod`: `re\tools\build_exe.py` compiles `sh3.exe`
+with the community patches plus the modernization (resolution and UI scaling) into `build\sh3exe_cp_mod\`,
+with `communitypatches.ini` next to `sh3.exe`. The other modes: `-Mode cp` (community patches only) and
+`-Mode mod` (modernization only). Every mode compiles the stage-2 crash and corruption fixes into `sh3.exe`,
 `Kernel.dll` and the other DLLs (`STAB_ENABLED`, `--stability`; one switch, `communitypatches.ini`
-`[Stability] Enabled`, see docs/stability/STABILITY_FIXES.md); `-Mode vanilla` stays the reference, DLLs included.
-`-NoGwxCompat` and `-NoLaa` pass `--no-gwx-compat` / `--no-laa` to `build_cp.py`; `-NoRich` applies to
-`-Mode vanilla` only. Every mode then builds `Kernel.dll` and the other 26 DLLs / plugins (below; `-NoKernel`:
+`[Stability] Enabled`, default 1, see docs/stability/STABILITY_FIXES.md). `-NoLaa` passes `--no-laa` to
+`build_exe.py`. Every mode then builds `Kernel.dll` and the other 26 DLLs / plugins (below; `-NoKernel`:
 `sh3.exe` alone, `-NoDlls`: `sh3.exe` and `Kernel.dll`). Once the toolchain is unpacked, later runs need only
-`build.cmd -SkipSetup -GameExe <your sh3.exe>`.
+`build.cmd -SkipSetup -GameExe <your sh3.exe>`. `-Mode vanilla` and the switches `-NoGwxCompat`,
+`-NativeGwxPlugins`, `-NoGwxCollision` and `-NoRich` are gone (2026-11-27; tag `v1.3` has them); `-Native` is
+still accepted and does nothing.
 
 | `-Mode` | builds | output folder (default) |
 |---|---|---|
-| `cp+mod` (default) | community patches + modernization `sh3.exe`, then `Kernel.dll` and the other 26 DLLs | `build\sh3exe_cp_mod\`: `sh3.exe`, `communitypatches.ini`, `Kernel.dll`, `Kernel.map`, 20 more DLLs / `.act` files; `steam_plugins\`: our builds of the six plugins GWX ships patched |
+| `cp+mod` (default) | community patches + modernization `sh3.exe`, then `Kernel.dll` and the other 26 DLLs | `build\sh3exe_cp_mod\`: `sh3.exe`, `sh3.map`, `communitypatches.ini`, all 27 DLLs / `.act` files, `Kernel.map` |
 | `cp` | community-patch `sh3.exe`, then the DLLs | `build\sh3exe_cp\`: the same files |
-| `mod` | modernization `sh3.exe`, then the DLLs | `build\sh3exe_mod\`: `sh3.exe`, `communitypatches.ini`, all 27 DLLs / `.act` files, `Kernel.map` |
-| `vanilla` | the byte-identical 1.4b `sh3.exe`, then the DLLs | `build\sh3exe\`: `sh3.exe`, `sh3.map`, all 27 DLLs / `.act` files, `Kernel.map` |
+| `mod` | modernization `sh3.exe`, then the DLLs | `build\sh3exe_mod\`: the same files; this `sh3.exe` has no community-patch interface, so our six plugins GWX ships patched behave as the 1.4b ones |
 
 **Kernel.dll.** In every mode, after `sh3.exe` the script runs
-`re\tools\build_kernel.py <out>\kernel`, the functional build with multisample antialiasing and the
-TEMPORARY GWX collision layout device (see "Kernel.dll from source" below). It stops with an error if the
+`re\tools\build_kernel.py <out>\kernel --no-gwx-collision --stability`, the functional build with multisample
+antialiasing, the free layout and the stage-2 fixes (see "Kernel.dll from source" below). It stops with an error if the
 build or the check against your original `Kernel.dll` fails. It then copies `Kernel.dll` and `Kernel.map`
 next to `sh3.exe` and prints the SHA-256, which differs per build because link writes the current time.
 `Kernel.map` turns a crash offset into a function name. `-NoKernel` skips this step and the next one (the
 other DLLs link our `Kernel.dll`'s import library), and then neither the DirectX SDK nor the third-party
-archives are needed. `-NoGwxCollision` builds `Kernel.dll` without the collision layout
-(`--no-gwx-collision`). Our `Kernel.dll` imports `MSVCR71.dll` like the original, and the game folder ships
+archives are needed. Our `Kernel.dll` imports `MSVCR71.dll` like the original, and the game folder ships
 that DLL, so nothing else has to be copied.
 
 A tooling folder unpacked before the Kernel build was added has no `dxsdk_2003\`. Then
@@ -250,7 +254,7 @@ Without the SDK, a build that includes `Kernel.dll` stops with a message that na
 
 ### The other DLLs and plugins
 
-After `Kernel.dll` the script runs `re\tools\build_all_dlls.py <out>\dlls --exclude kernel`: the other 26
+After `Kernel.dll` the script runs `re\tools\build_all_dlls.py <out>\dlls --exclude kernel --stability`: the other 26
 images (`DrawLib.dll`, `property.dll`, `StateMachine.dll`, `MessageNet.dll`, `FileManager.dll`, `Utils.dll`,
 `SimData.dll`, `MissionEngine.dll`, `Intro.dll` and the `.act` plugins, among them `SH3Sim.act`,
 `SH3Collisions.act`, `Sound.act` and `Multiplayer.act`), in dependency order, each linked against the import
@@ -275,34 +279,26 @@ DLLs of the game folder are not the game's code and are not built: `binkw32.dll`
 patches' plugin-side features themselves (night vision and weather, the reload halves, battery, ship speed,
 asdic, wolfpack sensor, collision damage, speech, the user folder name, the ini parser fix), each controlled by
 its `communitypatches.ini` key and active only with our community-patch `sh3.exe` (it hands them the settings
-through an exported interface; with the Steam exe, or no ini, our plugins are the 1.4b ones):
-[community-patches/NATIVE_DLLS.md](community-patches/NATIVE_DLLS.md). Two modes:
-
-* **GWX-compatible** (`-Mode cp` / `cp+mod`, the default): our `sh3.exe` and `Kernel.dll` keep GWX's patched
-  plugins working (the fixed GWX block in the exe, the TEMPORARY Kernel collision layout). The script puts our
-  six into **`<out>\steam_plugins\`** instead of next to `sh3.exe`: copying `<out>` into a GWX installation keeps
-  GWX's patched plugins, and the other 21 are ours. For a Steam or retail 1.4b installation, add the six from
-  `steam_plugins\` as well. `-NativeGwxPlugins` puts them next to `sh3.exe` directly (they work with this exe
-  too).
-* **Native** (`-Native`, same as `-NoGwxCompat -NoGwxCollision`): all 27 images are ours and go next to
-  `sh3.exe`, for Steam and GWX installations alike. GWX's own patched plugins must not be used with this
-  `sh3.exe` (it has no fixed GWX block).
-
-`-Mode mod` and `-Mode vanilla` put all 27 next to `sh3.exe`; their `sh3.exe` has no interface, so our six are
-the 1.4b plugins there. The TEMPORARY Kernel collision layout (`-NoGwxCollision` above) is needed only by GWX's
-patched `SH3Collisions.act`; ours applies the collision factor without it.
+through an exported interface; with `-Mode mod`, or `[General] Enabled=0`, or no ini, our plugins are the 1.4b
+ones): [community-patches/NATIVE_DLLS.md](community-patches/NATIVE_DLLS.md). All 27 images are ours and go next
+to `sh3.exe`, for Steam, retail and GWX installations alike. **GWX's own patched plugins must not be used with
+this build**: they read and write `sh3.exe` and `Kernel.dll` at fixed addresses, which this build does not keep.
+GWX's data files stay in use (the features' menu strings, menu items, sounds and units come from them). (Up to
+tag `v1.3` the default was a GWX-compatible mode that kept those addresses and put our six into
+`<out>\steam_plugins\`; it was dropped on 2026-11-27.)
 
 **Install** into a **copy** of the game folder: copy the files of `<out>` that the game uses (`sh3.exe`,
-`communitypatches.ini` except with `-Mode vanilla`, and every `.dll` / `.act`) over the copy's files, after
+`communitypatches.ini`, and every `.dll` / `.act`) over the copy's files, after
 renaming or backing up the originals there (for example into a subfolder `orig\`). See
 [dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md) for how to test and what to report. Our DLLs import
 `MSVCR71.dll` and `MSVCP71.dll` like the originals, and the game folder ships both.
 
 `-NoDlls` leaves this step out (only `sh3.exe` and `Kernel.dll`; then the third-party archives are not needed).
-By hand, with the environment set up as for `build_cp.py` and `SH3_THIRD_PARTY` set:
+By hand, with the environment set up as in "Running the scripts by hand" and `SH3_THIRD_PARTY` set
+(`--stability` gives this branch's build; without it the DLLs have no stage-2 fixes):
 
 ```
-python re\tools\build_all_dlls.py OUT [--jobs N] [--only A,B] [--exclude kernel --implib-dir KERNEL_OUT]
+python re\tools\build_all_dlls.py OUT --stability [--jobs N] [--only A,B] [--exclude kernel --implib-dir KERNEL_OUT]
                                   [--original-dir <game folder> ...] [--no-gwx-collision]
 python re\tools\build_dll.py IMAGE OUT [--original <game folder>\<dll>]        (one image; --list names them)
 ```
@@ -326,14 +322,19 @@ The steps:
    downloads) the three third-party archives, checks them, extracts them (tar members with absolute paths,
    `..` or links are refused), writes the LAME excerpts and verifies every file.
 2. **Source path.** The script makes the junction or subst described above.
-3. **Build.** `re/tools/build_sh3exe.py <out>` compiles every TU exactly as `re/tools/sh3match.py` does,
-   two at a time (`-Jobs`), and links. The build takes about 10 minutes.
-4. The script prints the SHA-256 of `<out>\sh3.exe` and says whether it equals the reference build.
+3. **Build.** `re/tools/build_exe.py <out> --mode <mode>` compiles every TU as `re/tools/sh3match.py` does,
+   with the mode's defines (`CP_ENABLED`, `MOD_ENABLED`, and always `STAB_ENABLED` / `STAB_EXE`), two at a
+   time (`-Jobs`), and links them in one plain link (`/OPT:REF /OPT:ICF /LARGEADDRESSAWARE /FORCE:MULTIPLE
+   /SECTION:.rsrc,R`; no `/ORDER` layout, no fillers). It then checks the exports (`CP_GetInterface` with the
+   community patches, `SH3_StabilityEnabled`) and that the imported DLLs are the original's; imports the
+   original lacks are listed, not an error.
+4. The script prints the SHA-256 of `<out>\sh3.exe`. It differs per build: link writes the current time.
 5. **DLLs.** `Kernel.dll`, then the other 26 images, each checked (above).
 
-The default output is `<clone>\build\sh3exe\`: `sh3.exe`, `sh3.map`, `link.rsp`, `link.log`, and
-`tus\` / `obj\` for the objects. To rebuild after a source change, run again with `-SkipSetup`.
-Objects in `tus\` are reused, so delete `tus\` to recompile everything.
+The default output is `<clone>\build\sh3exe_<mode>\` (`build\sh3exe_cp_mod\` by default): `sh3.exe`,
+`sh3.map`, `link.rsp`, `link.log`, `communitypatches.ini`, the DLLs, and `tus_cp\` / `obj\` for the objects.
+To rebuild after a source change, run again with `-SkipSetup`; every TU is compiled again
+(`build_exe.py --reuse`, by hand, keeps the existing objects when iterating on the link).
 
 Other switches:
 
@@ -341,14 +342,13 @@ Other switches:
 |---|---|
 | `-SkipSetup` | Use the existing tooling folder; it is still checked against the manifest. |
 | `-SetupOnly` | Stop after the setup and the check. |
+| `-Mode cp+mod` / `cp` / `mod` | What `sh3.exe` contains (see above; the stage-2 fixes are in every mode). |
 | `-Tools`, `-Out`, `-ClTmp` | Set the folders. |
 | `-NoIcon` | Build without the icon. |
-| `-NoRich` | Keep link's own Rich header (see "What to expect"). |
+| `-NoLaa` | Build `sh3.exe` without the large-address-aware (4 GB) flag (`build_exe.py --no-laa`). |
 | `-NoKernel` | Build `sh3.exe` alone: neither `Kernel.dll` nor the other DLLs (the DirectX SDK and the third-party archives are then not needed). |
 | `-NoDlls` | Build `sh3.exe` and `Kernel.dll`, not the other 26 DLLs (the third-party archives are then not needed). |
-| `-Native` | `cp` / `cp+mod`: the native mode: every image ours, the six plugins GWX ships patched included (they carry the plugin-side features); same as `-NoGwxCompat -NoGwxCollision`. |
-| `-NativeGwxPlugins` | `cp` / `cp+mod` with the GWX compatibility: our builds of the six plugins GWX ships patched go next to `sh3.exe` too, not into `steam_plugins\` (they work with this exe too). |
-| `-NoGwxCollision` | Build `Kernel.dll` without the TEMPORARY GWX collision layout device (`build_kernel.py --no-gwx-collision`). |
+| `-Native` | Accepted for older command lines and does nothing: every build is the native one. |
 | `-GameDir DIR` | Your game folder: the originals the DLL checks compare with, `binkw32.dll` (default: the folder of `-GameExe`). With no game folder at all (a `-NoIcon` build without `-GameExe`), `Kernel.dll` and the other DLLs are built without their checks, with a warning. |
 | `-VanillaDir DIR` | A second folder with 1.4b originals, for the images your game folder has only in a patched form (GWX's six). |
 | `-KernelOriginal FILE` | The original `Kernel.dll` the Kernel check compares with (default: in `-GameDir`). |
@@ -357,11 +357,32 @@ Other switches:
 | `-UseMsiexec` | Unpack the `.msi` files with Windows Installer instead of the repository's reader. |
 | `-Jobs N` | Run N compiles in parallel. |
 
-Without the script, set `SH3_TOOLS`, `SH3_ROOT` and `SH3_UBI` (and `SH3_CLTMP_ROOT` when needed) and run
-`python re\tools\build_sh3exe.py OUT --icon sh3.ico` (or `--no-icon`). Make the icon with
-`python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`.
+### Running the scripts by hand
 
-## What to expect
+Set up what `build.cmd` sets up itself: the tooling folder unpacked by `build.cmd -SetupOnly`; the variables
+`SH3_TOOLS` (the tooling folder), `SH3_ROOT` (the clone) and `SH3_UBI` (`E:\ubi_projects`); the path
+`E:\ubi_projects` leading to the clone's `src\` (for example `mklink /J E:\ubi_projects <clone>\src`, or the
+`subst` form described in "The drive letter E:"); and `SH3_CLTMP_ROOT` when `<clone>\build\tmp` is longer
+than 18 characters. Then:
+
+```
+python re\tools\build_exe.py OUT (--icon sh3.ico | --no-icon) [--mode cp|mod|cp+mod] [--jobs N] [--no-laa] [--reuse]
+python re\tools\build_kernel.py OUT --no-gwx-collision --stability [--jobs N] [--original <game folder>\Kernel.dll]
+```
+
+`build_exe.py`'s `--mode` defaults to `cp+mod`. Make the icon with
+`python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`. Copy `dist\communitypatches.ini` next to `OUT\sh3.exe`
+(`build.cmd` does). `build_kernel.py` without `--no-gwx-collision --stability` builds the v1.3 line's
+`Kernel.dll` (the TEMPORARY GWX collision layout device, no stage-2 fixes), which this branch does not use.
+
+## The byte-identical build (the v1.3 line)
+
+This branch no longer builds it (since 2026-11-27): tag `v1.3` and the branch
+`SH3-Premodernization-Precrashfix` do (`build.cmd -Mode vanilla`, which ran `re\tools\build_sh3exe.py`,
+the same steps as above with that script in step 3, comparing the result with the recorded reference hash).
+The scripts are still in `re\tools\` for that line. The two sections below describe that build at `v1.3`.
+
+### What to expect
 
 `sh3.exe`, 1,331,200 bytes:
 
@@ -386,7 +407,7 @@ write PE header fields that link 7.10 cannot produce from these inputs:
   import fewer is loaded. So the block is written from the entries recovered for the relink
   (`RICH_ENTRIES` in `re/layouts/sh3exe.py`, copied into `recipe.json`). These are 11 (product, build,
   count) numbers, and link's own checksum algorithm keys them. No byte is copied from `sh3.exe`.
-  `-NoRich` (build.ps1) / `--no-rich` (build_sh3exe.py) keeps link's block: 120 header bytes differ
+  `-NoRich` (build.ps1 at `v1.3`) / `--no-rich` (build_sh3exe.py) keeps link's block: 120 header bytes differ
   then.
 
 Compared byte for byte with the original `sh3.exe` 1.4b (with the icon, default switches), the headers,
@@ -399,7 +420,7 @@ the build:
 
 To compare two images by region, run `python re\tools\build_sh3exe.py --diff A.exe B.exe`.
 
-## How the build works
+### How the build works
 
 `re/tools/build_sh3exe.py` replays a recorded link. `re/tools/build_sh3exe_record.py` writes the
 recording from the project's own from-source link; the project's machine has the original `sh3.exe` and
@@ -432,6 +453,10 @@ After a source change that renames or adds symbols, regenerate the order / pull 
 machine (`re/docs/sh3exe-link.md`, recipe) and run `build_sh3exe_record.py <link folder>` again.
 
 ## Community-patch build (branch SH3-Community-Patches)
+
+(This section describes the branch `SH3-Community-Patches` and this branch up to tag `v1.3`. Since
+2026-11-27 `SH3-Premodernization` builds differently: `re\tools\build_exe.py`, no reference build, no fixed
+layout, no GWX compatibility block, our own six plugins; see "Usage" and "Running the scripts by hand".)
 
 On the branch `SH3-Community-Patches` the community patches (H.sie V16B1, Stiebler 4C, Tycho v3 and the
 GWX team's edits, re-implemented in our source; [docs/community-patches/](community-patches/PLAN.md)) are
@@ -505,27 +530,25 @@ copy of the game folder):
 
 Native resolution and automatic UI scaling ([modernization/RESOLUTION_DESIGN.md](modernization/RESOLUTION_DESIGN.md);
 user guide [modernization/RESOLUTION.md](modernization/RESOLUTION.md)). The code is behind the define
-`MOD_ENABLED` (new code in `src\...\Modernization\`, hook macros in existing files); `build_cp.py` builds
-it in the same way and with the same checks as the community patches:
+`MOD_ENABLED` (new code in `src\...\Modernization\`, hook macros in existing files); `build_exe.py` builds
+it (`build.cmd -Mode mod` / `-Mode cp+mod`, the default; by hand see "Running the scripts by hand"):
 
 ```
-python re\tools\build_cp.py OUT (--icon sh3.ico | --no-icon) --mode mod      [--jobs N] [--no-laa]
-python re\tools\build_cp.py OUT (--icon sh3.ico | --no-icon) --mode cp+mod   [--jobs N] [--no-laa] [--no-gwx-compat]
-python re\tools\check_cp_compat.py OUT        (cp+mod only)
+python re\tools\build_exe.py OUT (--icon sh3.ico | --no-icon) --mode mod      [--jobs N] [--no-laa]
+python re\tools\build_exe.py OUT (--icon sh3.ico | --no-icon) --mode cp+mod   [--jobs N] [--no-laa]
 python src\tests\Modernization\run_tests.py
 ```
 
-* `--mode mod`: the modernization alone (no community patches, no GWX block at 0x63c000): for the stock
-  and Steam plugins.
-* `--mode cp+mod`: both, with the GWX compatibility block; `OUT\communitypatches.ini` is copied as in
-  the community-patch build. `--mode cp` (the default) is the community-patch build above.
-* Step 1 is again the byte-identical build (`9914dace...`); without `MOD_ENABLED` every object is the
-  vanilla one. The script stops with an error unless every reference symbol keeps its address and the
-  import table is the reference's.
+* `--mode mod`: the modernization alone (no community patches, so no interface for our plugins: they
+  behave as the 1.4b ones), with the stage-2 fixes.
+* `--mode cp+mod`: both, with the stage-2 fixes. `--mode cp` is the community patches alone.
+* (Up to tag `v1.3`, `build_cp.py` built these modes after a byte-identical reference build and kept the
+  reference layout; dropped on 2026-11-27.)
 
-Both modes copy `dist\communitypatches.ini` to `OUT\communitypatches.ini`: its `[Display]` section holds
-the resolution settings (read by every modernization build, independent of `[General] Enabled`).
-Install: copy `OUT\sh3.exe` and `OUT\communitypatches.ini` into a copy of the game folder, remove GWX's
+`build.cmd` copies `dist\communitypatches.ini` to `OUT\communitypatches.ini` in every mode: its `[Display]`
+section holds the resolution settings (read by every modernization build, independent of `[General] Enabled`).
+Install: copy `sh3.exe`, `communitypatches.ini` and the DLLs / `.act` files of `OUT` into a copy of the game
+folder (see "Where the files go" above), remove GWX's
 `d3d9.dll` / `d3d9.ini`, and edit `[Display]` ([RESOLUTION.md](modernization/RESOLUTION.md)); without the
 file the exe is the vanilla game. Not tested in the game yet.
 
@@ -536,11 +559,11 @@ Kernel.dll is built from source alone and checked against your own original at t
 section 8). It needs the toolchain above plus the DirectX 9.0a SDK libraries in `dxsdk_2003\` of the
 tooling folder (`d3d9.lib`, `d3dx9.lib`, the include folder), and `pip install pefile`. `build.cmd` builds
 it after `sh3.exe` in every mode (see "Usage": `<out>\kernel\`, with `Kernel.dll`
-and `Kernel.map` copied next to `sh3.exe`; `-NoKernel`, `-NoGwxCollision`, `-KernelOriginal`). By hand,
-with the environment set up as for `build_cp.py`:
+and `Kernel.map` copied next to `sh3.exe`; `-NoKernel`, `-KernelOriginal`). By hand, with the environment set
+up as in "Running the scripts by hand":
 
 ```
-python re\tools\build_kernel.py OUT [--jobs N] [--audit]
+python re\tools\build_kernel.py OUT --no-gwx-collision --stability [--jobs N] [--audit]
 python re\tools\check_dll.py ORIGINAL\Kernel.dll OUT\Kernel.dll --image kernel      (also run by the build)
 python re\tools\emucheck.py SYMBOL --new OUT\Kernel.dll                             (pip install unicorn capstone)
 ```
@@ -549,10 +572,12 @@ The build writes `OUT\Kernel.dll`, `Kernel.map`, `Kernel.lib` and `check.json`; 
 unresolved symbols and every check passed (exports and ordinals, imports, exported vftables slot by slot,
 exported data, sections, base). The original is looked for in `vanilla\steam\` (else `GWX\`) of the
 repository root, or `--original` (`build.cmd` passes the one next to `-GameExe`, or `-KernelOriginal`).
-Functions sit at other addresses than in the original. By default a TEMPORARY layout device (an int3
-filler at the start of `.text`) puts `sObject::Action` where GWX's patched SH3Collisions.act expects it,
-so H.sie's collision-damage fix applies; `--no-gwx-collision` leaves it out and the fix then does not apply
-(QUESTIONS.md Q4, KERNEL_ASSESSMENT.md section 12).
+Functions sit at other addresses than in the original. This branch always uses the free layout
+(`--no-gwx-collision`, which `build.cmd` passes; our `SH3Collisions.act` applies the collision factor
+without a fixed address) and the stage-2 fixes (`--stability`). Without `--no-gwx-collision`,
+`build_kernel.py` still adds the v1.3 line's TEMPORARY layout device (an int3 filler at the start of
+`.text` that puts `sObject::Action` where GWX's patched SH3Collisions.act expects it; QUESTIONS.md Q4,
+KERNEL_ASSESSMENT.md section 12), which only GWX's patched plugin needs and this branch does not use.
 
 What it compiles: the ten game TUs with `/GL` exactly as `ltcgmatch.py` does, plus three plain (non-/GL)
 objects, `cServer\cServer.cpp`, `ActionOrder.cpp` and `MultiSample.cpp`, linked with `/LTCG`. The build
@@ -610,15 +635,15 @@ What comes from where: `src\...\Sound\mpglib\LICENSE-NOTES.md` and
 * **"E:\ubi_projects exists and does not lead to ..."**: remove the old junction (`rmdir E:\ubi_projects`
   deletes only the link) or point it at this clone.
 * **"subst E: failed"**: drive E: is taken by something that is not a file system. Free the letter or
-  use `-AllowPathMismatch`, which gives a build that is not byte-identical.
+  use `-AllowPathMismatch` (other `__FILE__` strings in the assertion texts).
 * **"the tooling folder path is too long for cl's TMP"**: use a shorter `-Tools` (at most 16 characters)
   or `-ClTmp` (at most 18 characters), for example `D:\sh3t`.
 * **"FDICreate / FDICopy failed"**: Windows' `cabinet.dll` could not read a cabinet. Re-check the
   downloads and that the setup's staging folder (`<tools>\_stage`) has room.
 * **"compile failed: ..."**: the toolchain check passed, so look at the TU's error output. Check that
   `E:\ubi_projects\silenthunter_root` shows this clone's files.
-* **The hash differs from the reference**: this is expected after any source change. Otherwise, rerun
-  with `-SkipSetup` after deleting `<out>\tus`, and compare with `build_sh3exe.py --diff`.
+* **The SHA-256 of `sh3.exe` differs from an earlier build**: expected; link writes the current time and
+  there is no reference hash on this branch any more (the v1.3 line's byte-identical build has one).
 * **"the DirectX 9.0a SDK is needed for Kernel.dll ..."** / **"... DirectX 9.0a SDK files missing or
   different"**: put `dx90asdk.exe` into the `-Installers` folder (with `-SkipSetup`, pass `-Installers` as
   well: only the SDK is then unpacked), or build without `Kernel.dll` (`-NoKernel`). A 9.0b, 9.0c or later
@@ -645,7 +670,8 @@ What comes from where: `src\...\Sound\mpglib\LICENSE-NOTES.md` and
 
 ## Tested / not tested
 
-On the project machine:
+On the project machine (the entries up to 2026-11-25 were run with the builds of that time, the v1.3 line:
+`build_cp.py`, the reference build, the GWX-compatible default):
 
 * The setup stage with the repository's reader (the default) was run from the downloads into an empty
   tooling folder. All 1,421 files equal the toolchain the project has always used. The unpacked

@@ -454,7 +454,13 @@ def main(argv):
                     help='stage 2: compile with STAB_ENABLED (the category A fixes of Stability/Stability.h, '
                          'switched by communitypatches.ini [Stability] Enabled); without it the original code')
     ap.add_argument('--json', help='write the build + check summary here (default OUT\\build.json)')
+    # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the free layout and the stage-2 fixes are
+    # the defaults; --gwx-collision / --no-stability give the v1.3 behaviour
+    ap.add_argument('--gwx-collision', action='store_true', help='v1.3: the TEMPORARY GWX collision layout')
+    ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
     a = ap.parse_args(argv)
+    a.no_gwx_collision = not a.gwx_collision
+    a.stability = not a.no_stability
     if a.list:
         for k in RECIPES:
             r = RECIPES[k]

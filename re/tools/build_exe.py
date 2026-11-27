@@ -17,7 +17,7 @@ continues on SH3-Premodernization-Precrashfix).
     same bodies; as the original link) and /SECTION:.rsrc,R
  4. checks: the exports are CP_GetInterface (with the community patches) and SH3_StabilityEnabled; the
     imported DLLs are the original's; imports the original lacks are listed (allowed, not an error)
-Writes OUT\sh3.exe, sh3.map, link.rsp, link.log.  Environment: as build_sh3exe.py (SH3_TOOLS, SH3_UBI);
+Writes OUT\sh3.exe, sh3.map, link.rsp, link.log and a copy of dist\communitypatches.ini.  Environment: as build_sh3exe.py (SH3_TOOLS, SH3_UBI);
 BUILDTUS_OUT is set to OUT\tus, SH3MATCH_TMP to OUT\tmp.  --reuse keeps existing objects (link iteration).
 """
 import json
@@ -124,6 +124,9 @@ def main(argv):
         for x in errors[:30]:
             print(x)
         raise SystemExit('link failed (%s)' % os.path.join(out, 'link.log'))
+    import shutil
+    shutil.copyfile(os.path.join(os.path.dirname(os.path.dirname(HERE)), 'dist', 'communitypatches.ini'),
+                    os.path.join(out, 'communitypatches.ini'))   # the options (dist\communitypatches.ini)
     for x in ('sh3.lib', 'sh3.exp'):
         if os.path.exists(os.path.join(out, x)):
             os.remove(os.path.join(out, x))

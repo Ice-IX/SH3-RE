@@ -119,7 +119,13 @@ def main(argv):
     ap.add_argument('--stability', action='store_true', help='stage 2: the category A fixes (build_dll.py)')
     ap.add_argument('--keep-objs', action='store_true')
     ap.add_argument('--json')
+    # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the free layout and the stage-2 fixes are
+    # the defaults; --gwx-collision / --no-stability give the v1.3 behaviour
+    ap.add_argument('--gwx-collision', action='store_true', help='v1.3: the TEMPORARY GWX collision layout')
+    ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
     a = ap.parse_args(argv)
+    a.no_gwx_collision = not a.gwx_collision
+    a.stability = not a.no_stability
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     for k in [k for k in (a.only + ',' + a.exclude).split(',') if k]:

@@ -59,7 +59,7 @@
 .PARAMETER NoDownload   never download the third-party archives: they must be in -Installers (or already
                         in <ThirdParty>\_downloads)
 .PARAMETER GameExe      your own installed sh3.exe: only its icon is taken (the game's art is not in the repo)
-.PARAMETER NoIcon       build without the icon (sh3.exe then differs in .rsrc and its size fields)
+.PARAMETER NoIcon       build without the icon (sh3.exe then has no icon resource)
 .PARAMETER SkipSetup    use an existing tooling folder as it is
 .PARAMETER UseMsiexec   unpack the .msi files with `msiexec /a` (administrative image) instead of the
                         repository's reader (re\tools\msiextract.py); still no installation
@@ -69,7 +69,7 @@
                         E:\t on the subst drive, else E:\sh3_cltmp)
 .PARAMETER SetupOnly    stop after the setup and the toolchain check
 .PARAMETER AllowPathMismatch  build even when E:\ubi_projects cannot be made (other __FILE__ strings:
-                        the image is not byte-identical)
+                        compiled into the image differ from the original's)
 #>
 [CmdletBinding()]
 param(
@@ -507,7 +507,7 @@ try {
     if ($madeSubst -or $eDrive) {
         $env:SH3_UBI = $ubi
     } else {
-        Say 'WARNING: building from the clone path itself: __FILE__ strings differ, the image is not byte-identical'
+        Say 'WARNING: building from the clone path itself: __FILE__ strings differ from the original''s (harmless)'
         $env:SH3_UBI = $src
     }
     # cl's TMP must be exactly 34 characters long (re\tools\cltmp.py): its root at most 20 for cl's

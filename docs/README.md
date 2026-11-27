@@ -13,7 +13,7 @@ source ([below](#docscommunity-patches-branch-sh3-community-patches)).
 |---|---|
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | What the project is, what is done and what is not: function counts per image, how a match is proven, the state of the from-source `sh3.exe`, what is out of scope, and the repository layout. |
 | [FITTED_AND_UNMATCHED.md](FITTED_AND_UNMATCHED.md) | The functions that match only through FITTED (code-neutral steering) devices; the 25 `sh3.exe` functions that are equal-length but not byte-identical, with their functionality checks; the link-level FITTED devices of the from-source build; and the unmatched functions of the other images. |
-| [BUILDING.md](BUILDING.md) | How to set up the 2003 toolchain from the original installers (and the third-party source archives) and build `sh3.exe` and the 27 DLLs / plugins from source with `build.cmd`; where the files go; what to expect, how the build works, troubleshooting; the community-patch build (`build_cp.py`). |
+| [BUILDING.md](BUILDING.md) | How to set up the 2003 toolchain from the original installers (and the third-party source archives) and build `sh3.exe` and the 27 DLLs / plugins from source with `build.cmd`; where the files go; what to expect, how the build works, troubleshooting; the byte-identical build of the v1.3 line; the community-patch build (`build_exe.py` on this branch since 2026-11-27, `build_cp.py` on SH3-Community-Patches and up to tag v1.3). |
 | [README.md](README.md) | This index. |
 | [mechanics/README.md](mechanics/README.md) | **How Silent Hunter III works**: an overview of the game's mechanics and how they connect, with the conventions (units, unit types, realism switches, game modes) and links to every page below. |
 | [mechanics/PLAYER_GUIDE.md](mechanics/PLAYER_GUIDE.md) | **Silent Hunter III mechanics for players**: what happens under the hood when you play (detection, sensors, torpedoes, TDC, guns, escorts, aircraft, diving, damage, crew, time compression, career and renown, quick missions, multiplayer), in player terms with the real numbers and tips. |
@@ -40,7 +40,7 @@ copy the output into a copy of the game folder and play ([../README.md](../READM
 ## docs/modernization/ (branch SH3-Premodernization)
 
 Native resolution and automatic UI scaling in `sh3.exe` (build define `MOD_ENABLED`, built with
-`re/tools/build_cp.py --mode mod` or `--mode cp+mod`, [BUILDING.md](BUILDING.md#modernization-build-branch-sh3-modernization)).
+`re/tools/build_exe.py --mode mod` or `--mode cp+mod`, [BUILDING.md](BUILDING.md#modernization-build-branch-sh3-premodernization)).
 Not tested in the game yet.
 
 | File | Content |
@@ -52,12 +52,12 @@ Not tested in the game yet.
 ## docs/community-patches/ (branch SH3-Community-Patches)
 
 H.sie V16B1, Stiebler 4C, Tycho v3 and GWX's own exe edits, re-implemented in the source and switchable at
-runtime from `communitypatches.ini`. Built with `re/tools/build_cp.py` ([BUILDING.md](BUILDING.md#community-patch-build-branch-sh3-community-patches)).
+runtime from `communitypatches.ini`. Built with `re/tools/build_cp.py` on that branch ([BUILDING.md](BUILDING.md#community-patch-build-branch-sh3-community-patches)); on SH3-Premodernization since 2026-11-27 with `build.cmd` / `re/tools/build_exe.py` ([BUILDING.md](BUILDING.md#usage)).
 Not tested in the game yet. Start with [STATUS.md](community-patches/STATUS.md).
 
 | file | contents |
 |---|---|
-| [community-patches/STATUS.md](community-patches/STATUS.md) | What is implemented, what lives in the plugins (temporarily through GWX's patched plugins) and what is not done; the `Fix...` keys; build and installation; supported plugin combinations; the in-game test checklist; known limitations. |
+| [community-patches/STATUS.md](community-patches/STATUS.md) | What is implemented, what lives in the plugins (in our rebuilt plugins; GWX's patched ones are not used since 2026-11-27) and what is not done; the `Fix...` keys; build and installation; supported plugin combinations; the in-game test checklist; known limitations. |
 | [community-patches/PLAN.md](community-patches/PLAN.md) | The plan: user decisions, ground rules, the build mode (`build_cp.py`, layout kept for GWX's plugins), the work packages WP0-WP10 and their file ownership, the temporary GWX-plugin compatibility and the native-plugin plan, checks and risks. |
 | [community-patches/INVENTORY.md](community-patches/INVENTORY.md) | Every feature of the patches: hook site, logic, data, option and implementation status; the exe<->plugin interface. |
 | [community-patches/communitypatches.ini.md](community-patches/communitypatches.ini.md) | The ini schema: file location, value syntax, behaviour when the file or a key is missing, the exe<->plugin interface, every section and key. |

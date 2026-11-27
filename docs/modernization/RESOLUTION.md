@@ -3,17 +3,18 @@
 This is for the **modernization build** of `sh3.exe` (branch `SH3-Premodernization`). That build can run
 Silent Hunter III at any resolution and scale the whole interface to it. It needs no `d3d9.dll`
 wrapper. How it works and why: [RESOLUTION_DESIGN.md](RESOLUTION_DESIGN.md). How to build it:
-[../BUILDING.md](../BUILDING.md#modernization-build-branch-sh3-modernization).
+[../BUILDING.md](../BUILDING.md#modernization-build-branch-sh3-premodernization).
 
 **Status: built and checked, not yet tested in the game.** Use it only on a copy of your game folder.
 
 ## 1. Installation
 
-1. Copy the built `sh3.exe` **and `communitypatches.ini`** into a copy of your game folder:
-   * `build_cp.py --mode mod` (e.g. `build\mod_build3\`): the modernization alone, for the stock or
+1. Copy the built `sh3.exe` **and `communitypatches.ini`**, with the DLLs / `.act` files of the same output
+   folder, into a copy of your game folder ([BUILDING.md](../BUILDING.md#usage)):
+   * `build.cmd -Mode mod` (`build\sh3exe_mod\`): the modernization alone, for the stock or
      Steam game;
-   * `build_cp.py --mode cp+mod` (e.g. `build\mod_cp_build3\`): the modernization plus the community
-     patches, for GWX.
+   * `build.cmd` / `-Mode cp+mod` (`build\sh3exe_cp_mod\`, the default): the modernization plus the community
+     patches, for GWX (our six plugins replace GWX's patched ones).
 2. **Remove GWX's `d3d9.dll` and `d3d9.ini`** from the game folder. The wrapper forces its own
    back-buffer size and rescales the loading screens itself, and it would fight this build. If the
    wrapper is still there, the game writes a warning into `SH3Modernization.log` (see 5).

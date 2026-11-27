@@ -29,14 +29,15 @@ SquareSteelBar), Tycho, and the GWX team.
 
 ### Implementation (phase A, done)
 - `src/silenthunter_root/silenthunter3/src/CommunityPatches/` (its own project, image `sh3exe_cp`, so the
-  byte-identical build and the sh3exe matching tools never see it): `CommunityPatches.h/.cpp` (the option
+  byte-identical build of the v1.3 line and the sh3exe matching tools never see it): `CommunityPatches.h/.cpp` (the option
   struct `g_cp`, the option table with the GWX and vanilla value of every key, the parsers, `Load`,
-  `Startup`, `IsActSkipped` / `LoadAct`), `GwxCompat.h/.cpp` (TEMPORARY: the 0x63c000 block for GWX's
-  plugins and `CP_SHARED`).
+  `Startup`, `IsActSkipped` / `LoadAct`), `GwxCompat.h/.cpp` (`CP_SHARED`, the live state; the
+  fixed 0x63c000 placement for GWX's plugins was the TEMPORARY GWX-compatible mode, dropped on 2026-11-27).
+  `CPInterface.h/.cpp`: the `CP_GetInterface` export our plugins read (section 2).
 - Hooks: `SH3/input.h` defines `CP_STARTUP` (WinMain, Main.cpp, on the `SetCurrentDirectoryA` line) and
   `CP_LOAD_ACT` (CActLoader, input.cpp); without `CP_ENABLED` they expand to nothing / `LoadLibraryA`.
 - The default file: [dist/communitypatches.ini](../../dist/communitypatches.ini) (every key, a comment per key,
-  credits); build_cp.py copies it next to the built exe.
+  credits); build.cmd copies it next to the built exe.
 - Tests: `src/tests/CommunityPatches/run_tests.py` (missing / empty / shipped / partial / malformed file,
   Enabled=0, every switch flipped, SkipActs, the block layout and fill).
 
@@ -57,15 +58,15 @@ SquareSteelBar), Tycho, and the GWX team.
 
 ### Behaviour when the file or a key is missing
 - **File missing: vanilla.** Every feature is off and every constant has its vanilla value, so our exe
-  without the file behaves exactly like sh3.exe 1.4b (and the byte-identical build stays meaningful as a
-  reference). This is the safe default for people who do not use a supermod.
+  without the file behaves like sh3.exe 1.4b, apart from the stage-2 fixes (`[Stability]`, on without the
+  file too). This is the safe default for people who do not use a supermod.
 - **File present, key missing: the documented default = GWX's effective value.** So an empty
   `communitypatches.ini` (or one with only `[General]`) gives GWX behaviour, and an old ini keeps working when
   new keys are added.
 - **`[General] Enabled=0`** turns everything off without deleting the file (vanilla).
 - The repository ships the full default file as `dist/communitypatches.ini` (copied next to the built exe
-  by build_cp.py). Its values are GWX's effective settings (check_cp_compat.py compares them with GWX's
-  sh3.exe switch bytes and hsie.ini).
+  by build.cmd). Its values are GWX's effective settings (on the v1.3 line check_cp_compat.py compared them
+  with GWX's sh3.exe switch bytes and hsie.ini).
 - "GWX's effective value" means: the H.sie/Stiebler switch bytes and sliders as set in GWX's sh3.exe, the
   values of GWX's `hsie.ini` (which hsie.act wrote over the exe's `.pconst` defaults at startup; they differ
   in 11 places, see hsie.act_ini_loader in INVENTORY.md), GWX's Tycho selection and GWX's own edits. Where a
@@ -101,13 +102,20 @@ that same `0xRRGGBBAA`**, which is also how image editors show RGBA hex, so the 
 All colour values in this document are in that form.
 
 ## 2. Exe <-> plugin interface (for the DLL-side features)
-**Now (temporary):** GWX's own patched plugins are used. The community-patch exe provides H.sie's block at
-0x63c000 (`GwxCompat::Fill` writes the hsie.ini values, switches, sliders and constants from the options at
-startup; with the file missing the "off" values: switches 0x00, collision factor 1.0) and keeps every exe
-address the plugins use (PLAN.md section 1, check_cp_compat.py). The exe features exchange the live state
-through `CP_SHARED` (the block's `.pdata` part).
+**Now (since 2026-11-27, the only build):** our own six plugins, rebuilt from source, implement the DLL-side
+features. sh3.exe exports `CP_GetInterface()`, which returns `{version, size, options, live}`: the plugin
+options (`CPPluginOptions`, filled from the ini at start-up) and the live state the two sides exchange
+(`CPLiveState`, the layout of H.sie's `.pdata` block, `CP_SHARED`). A plugin finds it with `CPFindInterface()`;
+no interface (another exe) = feature off. Design and the per-feature list:
+[NATIVE_DLLS.md](NATIVE_DLLS.md). GWX's own patched plugins must not be used with this build.
 
-**Later (native plugins), proposal:** the features that live in `.act` plugins (INVENTORY.md "DLL-side
+**Up to tag v1.3 (dropped 2026-11-27): the GWX-compatible mode.** GWX's own patched plugins were used. The
+community-patch exe provided H.sie's block at 0x63c000 (`GwxCompat::Fill` wrote the hsie.ini values,
+switches, sliders and constants from the options at startup; with the file missing the "off" values: switches
+0x00, collision factor 1.0) and kept every exe address the plugins use (PLAN.md section 1,
+check_cp_compat.py).
+
+**The first proposal (superseded by CP_GetInterface above):** the features that live in `.act` plugins (INVENTORY.md "DLL-side
 features") read the options from the exe. sh3.exe exports one function
 
     extern "C" __declspec(dllexport) const CommunityPatchOptions* CP_GetOptions(unsigned* version);
@@ -117,8 +125,8 @@ and a rebuilt plugin resolves them with `GetProcAddress(GetModuleHandleA(NULL), 
 initialisation (NULL = old exe = feature off). `CommunityPatchShared` replaces H.sie's fixed addresses
 (0x63e104 wind, 0x63e110/0x63e114 weather blocks, 0x63e118 fog, 0x63e138 periscope vibration, 0x63e140 /
 0x63e144 / 0x63e158 reload states, 0x63f002 / 0x63f08a speech requests, 0x63f03b asdic MinSurface, 0x63f082
-player speed-order guard). An export directory would grow `.rdata` and move the original data, so the
-mechanism must be layout-neutral (PLAN.md section 1); not implemented yet.
+player speed-order guard). (At the time an export directory had to stay layout-neutral, PLAN.md section 1;
+the implemented form is the single `CP_GetInterface` export.)
 
 `[General] SkipActs` (StartupOnly) lists plugin file names CActLoader must not load (default `hsie.act`).
 hsie.act's only job was writing hsie.ini into H.sie's `.pconst`; our loader does that from
@@ -127,12 +135,14 @@ communitypatches.ini. hsie.act would refuse to run anyway (our exe has 8 section
 vanilla. With the file missing, SkipActs is empty and the loader is vanilla.
 
 ### Supported plugin combinations
+This branch's build ships all 27 images; our six plugins are the ones to use:
+
 | exe options | plugins | result |
 |---|---|---|
-| off (no file, or Enabled=0) | Steam 1.4b | vanilla 1.4b |
-| on | GWX's | GWX |
+| off (no file, or Enabled=0) | ours | vanilla 1.4b (our plugins act as the 1.4b ones; the stage-2 fixes stay on unless `[Stability] Enabled=0`) |
+| on | ours | GWX, every DLL-side feature switchable by its key |
 | on | Steam 1.4b | the exe-side features only; safe (the exe needs nothing from a patched plugin) |
-| off | GWX's | not a vanilla setup: GWX's plugins have unswitched changes (Stiebler's weather and ship speed, H.sie's battery drain and random first weather period, FileManager's KC folder) |
+| any | GWX's patched | not supported since 2026-11-27 (they need the fixed addresses of the v1.3 GWX-compatible mode) |
 
 ## 3. Keys
 
@@ -151,7 +161,7 @@ listed; keys marked (extra) expose a constant the patch hard-codes (not an optio
 ### [Stability]  (stage 2: the category A fixes, docs/stability/STABILITY_FIXES.md)
 | key | type | GWX | vanilla | notes |
 |---|---|---|---|---|
-| Enabled | bool | 1 | 1 | one switch for every crash / hang / corruption fix in sh3.exe and our DLLs; independent of [General] Enabled; on without the file too (only an explicit `0` turns them off). Read by Stability/Stability.cpp (not by the community-patch loader); the DLLs ask the exe's `SH3_StabilityEnabled` export. `-Mode vanilla` builds contain no fixes at all |
+| Enabled | bool | 1 | 1 | one switch for every crash / hang / corruption fix in sh3.exe and our DLLs; independent of [General] Enabled; on without the file too (only an explicit `0` turns them off). Read by Stability/Stability.cpp (not by the community-patch loader); the DLLs ask the exe's `SH3_StabilityEnabled` export. In every build of this branch (the v1.3 line's `-Mode vanilla` build had no fixes) |
 
 ### [HSie]  (H.sie V16B1; 22 switches of his options selector, the 2 oxygen sliders, the 24 hsie.ini values)
 | key | type, range | GWX | vanilla | feature id | patch source |
@@ -320,7 +330,7 @@ Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword t
 
 ### [Display]  (modernization build: native resolution and UI scaling)
 
-Read only by builds with the modernization (`build_cp.py --mode mod` or `--mode cp+mod`), by the
+Read only by builds with the modernization (`build_exe.py --mode mod` or `--mode cp+mod`), by the
 modernization's own reader (`Modernization/Modernization.cpp`, `GetPrivateProfileStringA`; the key table
 is `ModCalc.cpp`'s `MOD_KEY` lines); the community-patch loader ignores the section, so the MOD-only and
 the MOD+CP exe read it identically and once. **Independent of `[General] Enabled`**: the resolution works

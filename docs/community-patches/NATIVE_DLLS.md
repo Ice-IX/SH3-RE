@@ -1,14 +1,14 @@
 # Native community-patch plugins (replacing the GWX-DLL compatibility)
 
-Status: design, 2026-11-26 (branch SH3-Premodernization). Interface header:
-`src/silenthunter_root/silenthunter3/src/CommunityPatches/CPInterface.h`.
+Status: design 2026-11-26; since 2026-11-27 the only build of the branch SH3-Premodernization. Interface
+header: `src/silenthunter_root/silenthunter3/src/CommunityPatches/CPInterface.h`.
 
 ## Goal
 
-Today the plugin-side halves of H.sie's, Stiebler's and GWX's changes come from GWX's patched plugins
+In GWX the plugin-side halves of H.sie's, Stiebler's and GWX's changes come from GWX's patched plugins
 (CameraBehavior.act, EnvSim.act, SH3Collisions.act, SH3Sim.act, SH3Sound.act, FileManager.dll). They talk to
-sh3.exe through fixed exe addresses (the 0x63c000 block, `g_pSim`, a return address). Our community-patch exe
-imitates that block: the TEMPORARY GWX-DLL compatibility (PLAN.md).
+sh3.exe through fixed exe addresses (the 0x63c000 block, `g_pSim`, a return address). Up to tag v1.3 our
+community-patch exe imitated that block by default: the TEMPORARY GWX-DLL compatibility (PLAN.md).
 
 All 27 game images now build from source (docs/dll-rebuild/). Our own six plugins take these features over
 through a real interface, so that:
@@ -18,18 +18,18 @@ through a real interface, so that:
 * **a GWX install** can use our plugins: with our exe and GWX's communitypatches.ini, every feature behaves as
   in GWX, controlled by its ini key.
 
-The GWX-DLL compatibility stays as a build option: our sh3.exe and Kernel.dll with GWX's own patched plugins
-(a fresh GWX 2.5 install needs only those two files).
+## The build (build.ps1)
 
-## Build modes (build.ps1)
+Since 2026-11-27 there is one build, the former `-Native` (`-Native` is still accepted and does nothing):
 
-| mode | sh3.exe | Kernel.dll | the six plugins | for |
-|---|---|---|---|---|
-| **GWX-compat** (default until native passes the in-game tests) | `build_cp.py` with `CP_GWX_COMPAT` (the block at 0x63c000) | with the GWX collision layout device | GWX's own (ours go to `<Out>\steam_plugins` for Steam installs) | a GWX 2.5 install, two files replaced |
-| **native** | `build_cp.py --no-gwx-compat` | `--no-gwx-collision` | ours, next to sh3.exe | Steam or GWX installs, all 27 images ours |
+| sh3.exe | Kernel.dll | the six plugins | for |
+|---|---|---|---|
+| `build_exe.py` (no `CP_GWX_COMPAT`, no fixed layout) | `build_kernel.py --no-gwx-collision --stability` (free layout) | ours, next to sh3.exe | Steam, retail or GWX installs, all 27 images ours |
 
-Both exe builds export `CP_GetInterface`, so our plugins also work with the GWX-compat exe. GWX's plugins work
-only with the GWX-compat exe (they need the fixed block).
+GWX's own patched plugins must not be used with this build: they need the fixed block and addresses, which it
+does not keep. GWX's data files stay. The GWX-compatible mode (our sh3.exe and Kernel.dll with GWX's patched
+plugins, ours in `<Out>\steam_plugins`) was dropped on 2026-11-27; tag v1.3 and the branch
+SH3-Premodernization-Precrashfix still build it.
 
 ## Gating rules (user decisions 2026-11-26)
 
@@ -46,14 +46,14 @@ only with the GWX-compat exe (they need the fixed block).
 
 ## The interface (CPInterface.h, version 1)
 
-* `CP_GetInterface()` (an exe export; the export table lands at the end of `.rdata`, inside its slack: tested,
-  no symbol moves, check_cp_compat passes) returns `{version, size, options, live}`.
+* `CP_GetInterface()` (an exe export; `build_exe.py` checks it is there) returns `{version, size, options,
+  live}`.
 * `options` (`CPPluginOptions`): the ini keys marked "(plugin)" in dist/communitypatches.ini, read-only.
   Fields are only ever added at the end; a plugin requires `size >= sizeof(CPPluginOptions)` it was built with.
 * `live` (`CPLiveState`): the state the two sides exchange. It keeps the layout of H.sie's .pdata block, so the
-  exe's feature code (`CP_SHARED`) is unchanged and in the GWX-compat build the same block is GWX's 0x63e000.
-  One new field: `sh3simTorpedoes`, which our SH3Sim fills with `&g_apSimTorpedoes[0]`. The exe's U-tanker
-  check uses it, falling back to GWX's `sh3simBase + 0x45998` with GWX's SH3Sim.
+  exe's feature code (`CP_SHARED`) is unchanged (in the v1.3 GWX-compat build the same block was GWX's
+  0x63e000). One new field: `sh3simTorpedoes`, which our SH3Sim fills with `&g_apSimTorpedoes[0]`. The exe's
+  U-tanker check uses it (its fallback to GWX's `sh3simBase + 0x45998` is a v1.3 leftover in the source).
 * `CPFindInterface()` (inline in the header) looks the export up once per plugin and validates the version
   and sizes.
 
@@ -90,13 +90,12 @@ listed here when it is added.
 
 ## Changes outside the plugins
 
-* **sh3.exe (both CP builds):** the `CP_GetInterface` export and the `CPPluginOptions` filled from
+* **sh3.exe (modes cp and cp+mod):** the `CP_GetInterface` export and the `CPPluginOptions` filled from
   `CommunityPatchOptions` at `CP_STARTUP`; `CPLiveState` replaces `GwxPdata` (same layout; `CP_SHARED` is
-  `g_gwxBlock.d` as before, an ordinary data object in the native build). The U-tanker check prefers
-  `live->sh3simTorpedoes`. The GWX-compat build keeps filling the 0x63c000 constants for GWX's plugins
-  (`GwxCompat::Fill`); the native build leaves out that block's fixed placement (`--no-gwx-compat`, as now).
-* **Kernel.dll:** none in its sources. The native mode builds it with `--no-gwx-collision` (no layout device);
-  the collision factor moves into our SH3Collisions.
+  `g_gwxBlock.d` as before, an ordinary data object without a fixed placement). The U-tanker check prefers
+  `live->sh3simTorpedoes`. (The v1.3 GWX-compat build also placed the block at 0x63c000 for GWX's plugins.)
+* **Kernel.dll:** none in its sources. It is built with `--no-gwx-collision` (no layout device); the collision
+  factor moved into our SH3Collisions.
 
 ## Verification
 
@@ -108,8 +107,9 @@ Per plugin, on a fresh build:
 * **On:** the hooked functions emulate equal to **GWX's patched function** (emucheck with GWX's DLL as the
   "original", the exe-side fixed addresses mapped to the harness's stand-ins for `live`/`options`), with the
   feature's own test worlds covering the cave's branches.
-* sh3.exe: the byte-identical build unchanged (302e838e); every CP mode exits 0; check_cp_compat passes.
-* In game (the user): vanilla Steam + our full set without an ini (vanilla); GWX native; GWX compat.
+* sh3.exe: every mode of `build_exe.py` exits 0 (exports and imports checked). (Up to v1.3 also: the
+  byte-identical build unchanged (302e838e) and check_cp_compat passes.)
+* In game (the user): vanilla Steam + our full set without an ini (vanilla); GWX with our full set.
 
 ## Work packages
 
@@ -119,5 +119,5 @@ Per plugin, on a fresh build:
 3. **N3 EnvSim:** night vision, the weather timer, bad weather, Stiebler's weather.
 4. **N4 the small four:** CameraBehavior, SH3Collisions (+ the native Kernel build without the layout
    device), SH3Sound, FileManager.
-5. **N5 build.ps1 modes, BUILDING.md, the shipped ini's comments** ("(plugin)" now means: GWX's plugin in
-   GWX-compat mode, ours in native mode).
+5. **N5 build.ps1 modes, BUILDING.md, the shipped ini's comments** ("(plugin)" means: in our plugin; since
+   2026-11-27 there is no GWX-compat mode any more).

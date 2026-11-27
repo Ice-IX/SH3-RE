@@ -39,7 +39,13 @@ def main(argv):
                     help='TEMPORARY (GWX-DLL compatibility) switch: no layout filler for GWX\'s SH3Collisions '
                          'collision-damage fix (free layout; the fix then does not apply)')
     ap.add_argument('--stability', action='store_true', help='stage 2: the category A fixes (build_dll.py)')
+    # since 2026-11-27 (native only, docs/stability/WRITING_FIXES.md): the free layout and the stage-2 fixes are
+    # the defaults; --gwx-collision / --no-stability give the v1.3 behaviour
+    ap.add_argument('--gwx-collision', action='store_true', help='v1.3: the TEMPORARY GWX collision layout')
+    ap.add_argument('--no-stability', action='store_true', help='without STAB_ENABLED (the original code)')
     a = ap.parse_args(argv)
+    a.no_gwx_collision = not a.gwx_collision
+    a.stability = not a.no_stability
     args = [a.recipe, a.out, '--jobs', str(a.jobs)]
     for flag, on in (('--audit', a.audit), ('--no-check', a.no_check), ('--keep-objs', a.keep_objs),
                      ('--no-gwx-collision', a.no_gwx_collision), ('--stability', a.stability)):
