@@ -197,7 +197,12 @@ def section_keys(o):
     for sec in o.sections:
         if sec.is_comdat and sec.comdat_sel != 5:
             lead = ss.get(sec.index, (None, None))[1]
-            keys[sec.index] = ('comdat', lead.name if lead else '?%d' % sec.index)
+            name = lead.name if lead else '?%d' % sec.index
+            # a function's static local is named ?var@?<scope>@??<function>...: the scope number counts the
+            # blocks in front of it, so a fix that adds a block (STAB_DO's `if (StabOn()) { }`) renumbers it; the
+            # key ignores the number, so the unchanged static keeps its vanilla slot
+            name = re.sub(r'^(\?[^@?]+@)\?[0-9A-P]+@(\?\?)', r'\1?#@\2', name)
+            keys[sec.index] = ('comdat', name)
     for sec in o.sections:
         if sec.is_comdat and sec.comdat_sel == 5:
             parent = keys.get(sec.comdat_assoc, ('?', sec.comdat_assoc))
@@ -276,6 +281,37 @@ def add_directive(o, text):
     for s in o.symbols:
         if s.name == '.drectve' and s.secnum == dr[0].index and len(s.aux) == 18:
             s.aux = struct.pack('<I', dr[0].size) + s.aux[4:]
+
+
+def icf_order_inserts(text, order_lines):
+    """From link's /VERBOSE output: [(selected, replaced)] for every identical-code fold whose selected symbol the
+    order list does not name while one of the symbols it replaced is named (the first such)."""
+    import re
+    named = set(order_lines)
+    out, sel, rep, state = [], None, [], None
+    for line in text.splitlines() + ['']:
+        t = line.strip()
+        if t == 'Selected symbol:':
+            sel, rep, state = None, [], 'sel'
+            continue
+        if t == 'Replaced symbol(s):':
+            state = 'rep'
+            continue
+        m = re.search(r'\((\S+)\) from ', t)
+        if m and state == 'sel':
+            sel = m.group(1)
+            continue
+        if m and state == 'rep':
+            rep.append(m.group(1))
+            continue
+        if state == 'rep':
+            if sel and sel not in named:
+                r = next((x for x in rep if x in named), None)
+                if r:
+                    out.append((sel, r))
+                    named.add(sel)
+            state = None
+    return out
 
 
 def keep_undefined_order(a, b):
@@ -432,6 +468,12 @@ def cp_object(member, a_path, b_path, objdir, ordered, base_defined, ref_map=Non
     for sec in b.sections:                             # associative sections follow their parent
         if sec.is_comdat and sec.comdat_sel == 5 and sec.comdat_assoc in move_idx and \
                 not sec.name.startswith('.debug$'):
+            # ...except unchanged DATA: a moved function's static locals (e.g. DrawMuseum's s_statsBack) keep
+            # their vanilla slot (the moved code refers to them by symbol, the parent section still exists);
+            # moving them would close the slot (associative sections get no filler) and shift what follows
+            key = kb.get(sec.index)
+            if key in sa and key not in changed and not (sec.chars & coff.SCN_CNT_CODE):
+                continue
             move_idx.add(sec.index)
     for sec in b.sections:
         if sec.index in move_idx:
@@ -783,11 +825,13 @@ def main(argv):
     inputs.append(build_sh3exe.static_lib(new_objs, os.path.join(objdir, 'communitypatches.lib' if with_cp else
                                                                  'modernization.lib')))
     order = os.path.join(objdir, 'sh3cp.order')
-    with open(order, 'w') as f:
-        for x in open(os.path.join(DATA, 'sh3.order')):
-            x = x.strip()
-            if x:
-                f.write(fillers.get(x, x) + '\n')
+    order_lines = [fillers.get(x.strip(), x.strip()) for x in open(os.path.join(DATA, 'sh3.order')) if x.strip()]
+
+    def write_order():
+        with open(order, 'w') as f:
+            for x in order_lines:
+                f.write(x + '\n')
+    write_order()
     flags =list(recipe['link_flags']) + ['/ORDER:@' + order]
     if laa:
         flags.append('/LARGEADDRESSAWARE')
@@ -801,14 +845,27 @@ def main(argv):
         if compat:
             link_inputs.insert(0, write_pad(os.path.join(objdir, '_gwxpad.obj'), pad))
         log('== link pass %d: %d inputs%s' % (npass, len(link_inputs), ', pad %#x' % pad if compat else ''))
-        rc, text = relink.run_link(link_inputs, exe, flags, out)
-        with open(os.path.join(out, 'link.log'), 'w', encoding='latin1', errors='replace') as f:
-            f.write(text)
-        errors = [x for x in text.splitlines() if ' error ' in x or 'fatal' in x]
-        if rc or errors:
-            for x in errors[:20]:
-                print(x)
-            raise SystemExit('link failed (rc %s), see %s' % (rc, os.path.join(out, 'link.log')))
+        for refold in range(6):
+            rc, text = relink.run_link(link_inputs, exe, flags, out)
+            with open(os.path.join(out, 'link.log'), 'w', encoding='latin1', errors='replace') as f:
+                f.write(text)
+            errors = [x for x in text.splitlines() if ' error ' in x or 'fatal' in x]
+            if rc or errors:
+                for x in errors[:20]:
+                    print(x)
+                raise SystemExit('link failed (rc %s), see %s' % (rc, os.path.join(out, 'link.log')))
+            # an identical-code fold (/OPT:ICF) can keep a copy the order file does not name (a COMDAT that only a
+            # changed function references now, e.g. an inline helper a grown function no longer inlines): it is
+            # then placed behind the ordered code and the reference name it replaced moves.  Name the selected
+            # copy right in front of the reference name it replaced, and link again.
+            ins = icf_order_inserts(text, order_lines)
+            if not ins:
+                break
+            for sel, rep in ins:
+                order_lines.insert(order_lines.index(rep), sel)
+            write_order()
+            log('  ICF: %d folded cop%s placed at the reference name: %s' % (
+                len(ins), 'y' if len(ins) == 1 else 'ies', ', '.join('%s (for %s)' % x for x in ins[:4])))
         if not compat:
             break
         gva = read_map(os.path.join(out, 'sh3.map')).get(GWX_SYMBOL, (None,))[0]

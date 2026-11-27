@@ -51,6 +51,7 @@ MO_RANGE_RESIDUE = 5887     # differing bytes in MO_RANGE
 SRC_LIB = os.path.join('silenthunter_root', 'lib', 'include')
 SRC_KERNEL, SRC_FM, SRC_MN, SRC_SD = (os.path.join('silenthunter_root', 'silenthunter3', 'src', d)
                                       for d in ('Kernel', 'FileManager', 'MessageNet', 'SimData'))
+SRC_STAB = os.path.join('silenthunter_root', 'silenthunter3', 'src', 'Stability')   # stage-2 fixes (Stability.h)
 
 
 @unittest.skipUnless(os.path.exists(ORIGINAL) and os.path.exists(LINK), 'toolchain or SimData.dll missing')
@@ -63,7 +64,7 @@ class TestSimDataRebuild(unittest.TestCase):
         # fully private: compile from a per-process snapshot of the sources (the live tree is
         # edited by other work, e.g. a header changed before its pins are regenerated: simdata.md
         # "Tenth pass"); the .pch, objects, cl's TEMP and the link all live in private dirs too
-        cls.src = relinktmp.src_tree([SRC_LIB, SRC_KERNEL, SRC_FM, SRC_MN, SRC_SD])
+        cls.src = relinktmp.src_tree([SRC_LIB, SRC_KERNEL, SRC_FM, SRC_MN, SRC_SD, SRC_STAB])
         buf = io.StringIO()
         old = sys.stdout
         old_env = os.environ.get('SIMDATA_SRC_ROOT')

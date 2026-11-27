@@ -142,7 +142,9 @@ RECIPES = {
     'messagenet': _recipe('messagenet', 'MessageNet.dll', 'MessageNet',
                           [_pch('MessageNet.cpp', 'use'), _pch('IDManager.cpp', 'use'), _pch('Message.cpp', 'use'),
                            _pch('DefaultIDManager.cpp', 'use'), _pch('StdAfx.cpp', 'create'), 'Placeholder2.cpp'],
-                          ['psdk:ShLwApi.Lib', 'vc7:msvcrt.lib', 'implib:msvcprt', 'vc7:oldnames.lib'],
+                          # kernel32: only the stage-2 build uses it (Stability.h StabOn: GetModuleHandleA /
+                          # GetProcAddress); the original imports nothing from it, and without --stability nothing does
+                          ['psdk:ShLwApi.Lib', 'vc7:msvcrt.lib', 'implib:msvcprt', 'vc7:oldnames.lib', 'vc7:kernel32.lib'],
                           'messagenet', flags=['/OPT:ICF', '/OPT:WIN98']),
     'filemanager': _recipe('filemanager', 'FileManager.dll', 'FileManager',
                            ['Placeholder.cpp', 'BigFile.cpp', 'CfgCrypt.cpp', 'FileManager.cpp', 'fmutil.cpp',

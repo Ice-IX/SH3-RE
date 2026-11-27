@@ -67,6 +67,8 @@ ALLOWED_NEW_IMPORTS = {
     img: {'kernel32.dll!GetModuleHandleA': _CP_LOOKUP, 'kernel32.dll!GetProcAddress': _CP_LOOKUP}
     for img in ('camerabehavior', 'envsim', 'sh3collisions', 'sh3sim', 'sh3sound', 'filemanager')
 }
+# stage 2 (STABILITY_FIXES UI-37): movietex releases the AVI stream it opened (the original leaked it)
+ALLOWED_NEW_IMPORTS['movietex'] = {'avifil32.dll!AVIStreamRelease': 'UI-37: the AVI stream is released (stage 2)'}
 
 # Deliberate import differences, per image: 'dll!name' the original calls that our build does not import,
 # -> why that is the same behaviour.  Every other missing import that the original's code refers to fails.
