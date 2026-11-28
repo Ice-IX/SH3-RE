@@ -265,9 +265,12 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
                 if (STAB_FIX(FixLateWarQuit) && CAREER->m_curPatrol > 0) {
                     int career = CAREER->GetCurrentCareer();
                     int last = CAREER->m_curPatrol - 1;
+                    // A3-REV-02: re-open Careers.cfg first, as PageFinal does before its SaveCareer.  ReInitCareerFile
+                    // ends in ReadCareerFile, which reads "Finished" / "WarOver" back from the file, so the two flags
+                    // are set after it (set before, they were read back as false and the career was not closed)
+                    CAREER->ReInitCareerFile(NULL);
                     CAREER->m_careers[career][last].m_5c8 = true;
                     CAREER->m_careers[career][last].m_5c9 = true;
-                    CAREER->ReInitCareerFile(NULL);    // A3-REV-02: as PageFinal does before its SaveCareer
                     CAREER->SaveCareer(last, false);
                     ((MenuPage*)GetGameObject(0x9000000))->m_escPage = 0x63000000;
                     Open(0x9000000, 0);
