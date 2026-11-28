@@ -297,7 +297,7 @@ def run_link(inputs, out_exe, flags, cwd):
     rsp = os.path.join(cwd, 'link.rsp')
     with open(rsp, 'w') as f:
         for x in flags + ['/OUT:' + out_exe, '/MAP:' + os.path.splitext(out_exe)[0] + '.map'] + inputs:
-            f.write('"%s"\n' % x if ' ' in x and not x.startswith('/') else x + '\n')
+            f.write('"%s"\n' % x if ' ' in x else x + '\n')   # also /OUT:, /MAP:, /IMPLIB:, /DEF: (a clone or -Out path with a space)
     env = dict(os.environ, PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''), LIB='')
     args = [os.path.join(VC, 'bin', 'link.exe'), '@' + rsp]
     if any(f.upper().startswith('/LTCG') for f in flags):
