@@ -9,6 +9,8 @@
 #define MISUNITS_ORDER template <> void TMisNetMsg<0x6f>::operator delete(void* p); template <> TNetMessage<TMisNetMsg<0x6f>, 7>::~TNetMessage();   // FITTED (emission order, no code): MisNet.h opt-in, see below
 #include "MisUnitsConfig.h"
 #include "MisNet.h"
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 inline void MU_L1(); inline void MU_L2(); inline void MU_L3();   // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 
 // Object boundary: MisUnitsConfig's plain -1000.0f 0x52a034 heads 0x52a034-0x52a0c7 (its __FILE__ and GetUnitTexture's strings), this object's plain -1000.0f 0x52a0c8 precedes its COMDATs (".trace", the net message vftables 0x52a0d8.., 36000.0/34000.0 0x52a330); ReleaseDistantUnits/UpdateUnits know DistanceToPlayer 0x4b9c20 (knowscan), start at OnEngineUnitRemoved 0x4b9a50 by caller grouping (FITTED).
@@ -399,6 +401,18 @@ void CMisUnitsConfig::SetupGroup(CUnitGroup* group)
     for (int i = 0; i < group->m_units.m_size; i++)
         SetupUnit(group->m_units[i]);
     group->CopyWPOnAllUnits();
+    // AI-01: while a save loads (mode 3) SetupUnit has already run each unit's controllers once, so the ship
+    // commanders shifted their waypoints sideways (cmdr_AIShip::Init) before the copy above replaced them.
+    // Ask them to shift the copies (SH3Sim, SIMMSG_AI_RESHIFT 0xA1F7E501; other controllers ignore it).
+    if (STAB_FIX(FixAIAfterLoad) && GetMultiplayerMaster()->GetMode() == 3) {
+        for (int k = 0; k < group->m_units.m_size; k++) {
+            CUnit* u = group->m_units[k];
+            if (u != group->m_pLeader && u != m_pPlayerUnit && u->m_pObject) {
+                CMessageFinder cb(0xA1F7E501, 0, 0, false);
+                utl::FullHSweep::Sweep(u->m_pObject, &cb, 0, 0x1d);
+            }
+        }
+    }
 }
 
 // Despawn: destroy the 3D object and clear the references to it; the unit stays in the

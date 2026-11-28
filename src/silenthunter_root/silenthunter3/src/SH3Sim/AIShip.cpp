@@ -30,6 +30,7 @@
 #include <math.h>
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixAswWaitAndListen, 0)
+STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
 
 // unit_Ship's engine record (+0x320): +0x04 the owner (+0x18 its maximum speed).   // FITTED view
@@ -464,6 +465,67 @@ int cmdr_AIShip::Init()
     return 0;
 }
 
+// AI-01 (FixAIAfterLoad): the end of a load makes every controller master (CSimNetCtl::ConfigObject(0) ->
+// SIMMSG_SETNET -> Refresh), but the original CSimAIShipNet::Refresh does not set `running` again, and
+// cmdr_AIUnit::Update has cleared it if the commander was updated while its unit was still a slave.  The
+// shore battery's unit (unit_CostalDefense) has no network side, so it is never made master and its
+// commander stops on the next frame.  Here, for a started commander that is master:
+// - it must still drive its unit (Leave clears the record's m_pCmdr and `running`: a commander that has
+//   left its unit stays stopped, and a battery whose commander has left stays a slave as before);
+// - a unit controller without a network side becomes master with its commander;
+// - the commander runs again.
+// A slave commander (a network client's copy, a replay) is not touched.  Refresh is called only from
+// SIMMSG_SETNET (Sim.cpp) and the net constructors.
+void SimAIAfterLoadRefresh(CSimController *c)
+{
+    if (!STAB_FIX(FixAIAfterLoad) || !c || !c->m_bMaster || !c->m_bStarted)
+        return;
+    cmdr_AIUnit *cmdr = (cmdr_AIUnit *)c;
+    CSimController *unit = (CSimController *)cmdr->m_Link.m_pTarget;
+    SAIGroup *g = cmdr->m_pGroup;
+    if (!unit || !g)
+        return;
+    SAIGroup **rec = (SAIGroup **)unit->Message(SIMMSG_QUERYKIND, SIMMSG_IID_TARGET, 0);   // the unit's live record (cleared with it)
+    if (!rec || *rec != g || g->m_pCmdr != cmdr)
+        return;
+    if (!unit->m_pNet)
+        unit->m_bMaster = true;
+    c->running = true;
+}
+
+// AI-01 (FixAIAfterLoad): the waypoint part of Init once more (SIMMSG_AI_RESHIFT).  While a save loads,
+// Init runs inside sh3.exe's SetupUnit, before SetupGroup copies the leader's waypoints to the group's
+// units, so the copies lack the sideways shift by the station offset.  sh3.exe sends the message right
+// after the copy: the leader's record and the world origin are those Init saw; the station offset is
+// Init's (m_f16C).
+void cmdr_AIShip::ReshiftWaypoints()
+{
+    SAIFormation *f = m_pGroup->m_pFormation;
+    if (!f || !f->m_pLeader || f->m_pLeader == m_pGroup)
+        return;
+    char *l = (char *)f->m_pLeader;
+    sObject *o = *(sObject **)((char *)m_pGame->m_pScene + 0x2240);
+    float px = (float)(*(double *)(l + 8) * 0.1 - o->local.t[0]) * 10.0f;
+    float pz = (float)(*(double *)(l + 0x10) * 0.1 - o->local.t[2]) * 10.0f;
+    SAIGroup *g = *(SAIGroup **)((char *)m_nF8 + 0x130);
+    for (int i = 0; g && i < g->m_nWaypoints; i++) {
+        char *w = (char *)g->m_ppWaypoints[i];
+        double x = *(double *)(w + 8);
+        double z = *(double *)(w + 0x10);
+        float dx = (float)x - px;
+        float dz = (float)z - pz;
+        float l2 = dx * dx + dz * dz;
+        float y;
+        *(int *)&y = 0x5F3485BD - (*(int *)&l2 >> 1);
+        float k = (1.5f - y * y * l2 * 0.5f) * m_f16C * y;
+        *(double *)(w + 8) = k * dz + (float)*(double *)(w + 8);
+        *(double *)(w + 0x10) = (float)*(double *)(w + 0x10) - k * dx;
+        g = *(SAIGroup **)((char *)m_nF8 + 0x130);
+        px = (float)x;
+        pz = (float)z;
+    }
+}
+
 // The fight steps, then the ship's: its heading (+0x178/+0x180), target choice (35), the moves
 // (36, 37, 38) and every 0.9-1.1 s slot 39.
 // FUNCTION: SH3SIM 0x100199d0
@@ -501,6 +563,10 @@ void cmdr_AIShip::Update(float dt)
 int cmdr_AIShip::Message(int msg, unsigned int p1, unsigned int p2)
 {
     switch (msg) {
+    case SIMMSG_AI_RESHIFT:                 // AI-01: only sent by a build with the fix, while a save loads (every unit a slave)
+        if (STAB_FIX(FixAIAfterLoad) && m_bStarted && !m_bMaster && m_pGroup && m_nF8 && m_pGame && m_pGame->m_pScene)
+            ReshiftWaypoints();
+        return 0;
     case 0x4A342CBD: {
         float *v = (float *)p2;
         float d[3];

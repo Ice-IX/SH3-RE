@@ -96,6 +96,12 @@ __forceinline void SimUnlink(CSimLink *l)   // FITTED forceinline (LTCG keeps it
     }
 }
 
+// AI-01 (FixAIAfterLoad; AIShip.cpp): called by the fight and ship commanders' Refresh.  With the fix on
+// and c a started commander that has become master and still drives its unit: a unit controller
+// without a network side (the shore battery) becomes master with it, and the commander runs again.
+void SimAIAfterLoadRefresh(CSimController *c);
+#define SIMMSG_AI_RESHIFT       0xA1F7E501      // AI-01: sh3.exe's SetupGroup while a save loads: redo the formation waypoint shift (new message)
+
 // The net side of the AI commanders (0x84 bytes, vftable 0x10036810).  Refresh (0x100246b0, in a
 // later object) runs the commander only on the master.
 class CSimAIUnitNet : public CSimNetCtl
@@ -130,6 +136,7 @@ public:
             c->running = true;
         else if (c->m_bStarted)
             c->running = false;
+        SimAIAfterLoadRefresh(c);           // AI-01: the shore battery's unit has no network side
     }
     virtual void SerializeState(CMsgStream *s);
 };
@@ -141,7 +148,7 @@ public:
     int m_n84;                              // +0x84
 
     CSimAIShipNet(CSimController *ctl) : CSimAIFightNet(ctl) { m_n84 = 0; }
-    virtual void Refresh() { m_n84 = 0; }                                  // 16 (0x1002d580; P10: the original's override)
+    virtual void Refresh() { m_n84 = 0; SimAIAfterLoadRefresh(m_pCtl); }   // 16 (0x1002d580; P10: the original's override, which does not call the base).  AI-01: restart on master
     virtual unsigned int GetClassID() { return SIMAISHIPNET_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SIMAISHIPNET_CLASSID || CSimAIFightNet::IsKindOf(id); }
     virtual int OnNetMessage(CSimMsg *msg);                                 // 0x10025400
@@ -369,6 +376,7 @@ public:
     virtual void vf37(float dt);                                           // 37 0x1001cab0
     virtual void vf38();                                                   // 38 0x1001d110
     virtual void vf39();                                                   // 39 0x1001da20
+    void ReshiftWaypoints();                                               // AI-01 (new)
 
     void Unfollow();                                                       // 0x100190d0 (this edi; FITTED name)
     void DropFollowers();                                                  // 0x1001a800 (this eax; FITTED name)

@@ -354,3 +354,36 @@ the units need theirs so that the replayed and saved state has started controlle
 
 Multiplayer and replays: options 1 and 3 only act where a controller becomes master, which on a client or in a replay
 playback (mode 2) never happens; option 2 does not change what a slave commander does.
+
+## 9. Fix (2026-11-28)
+
+Implemented as **AI-01**, one category B switch `[Stability] FixAIAfterLoad`, default 1 (the user's decision). The
+player-facing entry is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ai-01); the tests of section 7 are in
+[PLAYTEST.md](PLAYTEST.md) section 6. Not tried in the game.
+
+* **Ships and aircraft (option 1 of section 8).** `CSimAIShipNet::Refresh` (`Sim/AICmdr.h`) keeps `m_n84 = 0` and
+  calls `SimAIAfterLoadRefresh(m_pCtl)` (`SH3Sim/AIShip.cpp`). For a started commander that is master it sets
+  `running = true`, but only if the commander still drives its unit: the unit's live record (asked from the unit
+  with SIMMSG_QUERYKIND 0x4B911073) is the commander's `m_pGroup` and its `m_pCmdr` is this commander. `Leave`
+  clears that pointer, so a commander that has left its unit stays stopped. The slave half of the base's `Refresh`
+  (`running = false` for a started slave) was not added: a slave is not touched at all.
+* **Shore batteries (option 3, the SH3Sim variant).** `CSimAIFightNet::Refresh` calls the same function after its
+  original body. When the commander is master, started and still drives its unit, a unit controller without a
+  network side gets `m_bMaster = true`. `unit_CostalDefense` is the only unit class without one. The original
+  `Refresh` has already set `running`, so the battery's commander runs from the next frame on. The sh3.exe sweep
+  was not used: it would send SIMMSG_SETNET a second time to every controller of every unit (the collision
+  controllers listen to the same id), run every `Refresh` twice and call `CreateNet` on every controller that has
+  no network side.
+* **Waypoint shift (option 4).** `CMisUnitsConfig::SetupGroup` (`Mission/MisUnits.cpp`) sends, in mode 3 only and
+  after `CopyWPOnAllUnits`, the new message SIMMSG_AI_RESHIFT (0xA1F7E501) to the object of every unit of the group
+  but the leader. `cmdr_AIShip::Message` answers with `ReshiftWaypoints()`: the waypoint loop of `Init` with the
+  station offset `Init` stored. It is done there and not at the end of the load because at that point the leader's
+  record and the world origin are still the ones `Init` used; at the end of the load both have moved.
+* **Option 2 was not used** (it changes what a slave commander does on every frame on network clients).
+* **Multiplayer and replays.** Parts 1 and 2 act only on a commander whose `m_bMaster` is set, which a client's
+  copy of a host unit and a replay's units (mode 2) never have. Part 3 is sent only in mode 3, which only the two
+  load pages set. With the switch off, or `[Stability] Enabled=0`, the function returns at once and the message is
+  not sent.
+* **Open points of section 7.** The fix does not depend on them: it restarts any stopped commander that still
+  drives its unit when it becomes master, whether the unit came from the mission start or from the replay, in a
+  single mission or a career. Still to be seen in the game: tests A, B and C.

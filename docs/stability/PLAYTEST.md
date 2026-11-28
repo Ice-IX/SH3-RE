@@ -102,3 +102,30 @@ settle from the code:
 - [ ] FixPortTorpedoLoadout=1 on a copy of a career: arrange torpedoes in port, restart the game: the arrangement is still there; load the career in the original game: it loads
 - [ ] a map-tool line (ruler / range / angle) started and cleared with Shift+Delete: no crash (A3-G2-01)
 - [ ] a long career to the war's end at sea: the game no longer quits to the desktop (V-01)
+
+## 6. AI after loading a save (AI-01, `FixAIAfterLoad`, 2026-11-28)
+
+The fix was made from the code only ([AI_AFTER_LOAD.md](AI_AFTER_LOAD.md)); these runs settle what reading could
+not. Do each one with `FixAIAfterLoad=0` first (today's behaviour) and then with `1`.
+
+- [ ] Test A, single mission with ships close at the start (within 34 km, e.g. a convoy mission): start, save at
+  once, load. With 0: these ships hold their course or circle, do not zigzag when a torpedo passes, do not fire at
+  the surfaced boat, escorts do not hunt. With 1: they react as in the unloaded mission (escorts search and drop
+  depth charges, armed ships fire, merchants evade), and the convoy keeps its formation
+- [ ] Test A, second part: let a unit that was farther than 34 km at the start come into range, save and load
+  again. With 0: that unit still reacts, the first ones do not. With 1: all react
+- [ ] Test B, career: meet a convoy at sea, save while it is within 34 km, load. Expected with 0 and with 1: the
+  escorts react (they start their search again). If they are passive with 0, the bug is wider than the analysis
+  says (AI_AFTER_LOAD.md section 7, item 1); check that 1 cures it and report it
+- [ ] Test B, port traffic: save shortly after leaving port in a career, load, watch the ships near the port.
+  With 1 they follow their routes and do not run aground or circle
+- [ ] Test C, shore battery: save and load within gun range of a defended enemy port by day, surfaced. With 0:
+  the battery never fires after the load (it does in a mission played without loading). With 1: it fires
+- [ ] a ship that was sinking or dead in the water when the game was saved: after the load with 1 it stays where
+  it is and goes down as before (its captain must not "come back" and drive it away)
+- [ ] aircraft: save while an aircraft that was present at the mission start attacks, load: with 1 it goes on
+  attacking; with 0 it flies straight on
+- [ ] save compatibility: a save made with 1 loads in the original 1.4b, and an old save with "dumb" ships loads
+  with 1 and the ships steer back to their route
+- [ ] multiplayer smoke test with 1 on host and client: AI ships behave as before on both (a client's copies must
+  not start acting on their own: no ships that jump or fight the host's position updates)
