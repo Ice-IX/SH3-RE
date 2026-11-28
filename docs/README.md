@@ -1,11 +1,10 @@
 # Documentation index
 
-This repository is a source reconstruction of Silent Hunter III 1.4b: `sh3.exe` and the game's DLLs
-and `.act` plugins, rebuilt with the original Visual C++ .NET 2003 toolchain (cl 13.10.3077 / link
-7.10.3077): `sh3.exe` byte for byte, and (stage 1, done) all 27 DLLs and plugins from source alone,
-functionally identical to the originals ([below](#docsdll-rebuild-branch-sh3-modernization-stage-1)). No game
-files are included. The branch `SH3-Community-Patches` adds the community patches, re-implemented in the
-source ([below](#docscommunity-patches-branch-sh3-community-patches)).
+This repository is a source reconstruction of Silent Hunter III 1.4b: `sh3.exe` and all 27 of the game's DLLs
+and `.act` plugins, rebuilt from source with the original Visual C++ .NET 2003 toolchain (cl 13.10.3077 /
+link 7.10.3077). This branch, `SH3-Premodernization`, adds the fixes of the original game's bugs
+([docs/stability/](#docsstability-the-stage-2-fixes)), the community patches and the native-resolution
+display. No game files are included. The branches: [../README.md](../README.md#the-branches).
 
 ## docs/ (public documentation)
 
@@ -13,18 +12,32 @@ source ([below](#docscommunity-patches-branch-sh3-community-patches)).
 |---|---|
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | What the project is, what is done and what is not: function counts per image, how a match is proven, the state of the from-source `sh3.exe`, what is out of scope, and the repository layout. |
 | [FITTED_AND_UNMATCHED.md](FITTED_AND_UNMATCHED.md) | The functions that match only through FITTED (code-neutral steering) devices; the 25 `sh3.exe` functions that are equal-length but not byte-identical, with their functionality checks; the link-level FITTED devices of the from-source build; and the unmatched functions of the other images. |
-| [BUILDING.md](BUILDING.md) | How to set up the 2003 toolchain from the original installers (and the third-party source archives) and build `sh3.exe` and the 27 DLLs / plugins from source with `build.cmd`; where the files go; what to expect, how the build works, troubleshooting; the byte-identical build of the v1.3 line; the community-patch build (`build_exe.py` on this branch since 2026-11-27, `build_cp.py` on SH3-Community-Patches and up to tag v1.3). |
+| [BUILDING.md](BUILDING.md) | Setting up the 2003 toolchain from the original installers (and the third-party source archives), building `sh3.exe` and the 27 DLLs / plugins with `build.cmd`, installing, the switches, running the scripts by hand, tests, troubleshooting. |
 | [README.md](README.md) | This index. |
 | [mechanics/README.md](mechanics/README.md) | **How Silent Hunter III works**: an overview of the game's mechanics and how they connect, with the conventions (units, unit types, realism switches, game modes) and links to every page below. |
 | [mechanics/PLAYER_GUIDE.md](mechanics/PLAYER_GUIDE.md) | **Silent Hunter III mechanics for players**: what happens under the hood when you play (detection, sensors, torpedoes, TDC, guns, escorts, aircraft, diving, damage, crew, time compression, career and renown, quick missions, multiplayer), in player terms with the real numbers and tips. |
 
-## docs/dll-rebuild/ (branch SH3-Premodernization, stage 1)
+## docs/stability/ (the stage-2 fixes)
+
+The fixes of the original game's crash, hang, corruption and gameplay bugs, each switchable in
+`communitypatches.ini` `[Stability]`. Start with [stability/README.md](stability/README.md).
+
+| File | Content |
+|---|---|
+| [stability/GAMEPLAY_FIXES.md](stability/GAMEPLAY_FIXES.md) | For players: the gameplay fixes, one switch each, what changes and the defaults. |
+| [stability/STABILITY_FIXES.md](stability/STABILITY_FIXES.md) | The crash and corruption fixes by cause, and the corrections of the reconstruction. |
+| [stability/PLAYTEST.md](stability/PLAYTEST.md) | What to try in the game and what to report. |
+| [stability/FIX_STATUS.md](stability/FIX_STATUS.md) | Every fix id: status and code location. |
+| [stability/WRITING_FIXES.md](stability/WRITING_FIXES.md) | For developers: the rules of a fix. |
+| [stability/audit2/](stability/audit2/README.md), [stability/audit3/](stability/audit3/verification.md) | The second and third audits, their verification and fix logs. |
+
+## docs/dll-rebuild/ (stage 1: the DLLs from source)
 
 Every game DLL and `.act` plugin built from source alone, functionally identical to the original (not
 byte-identical): **stage 1 is done.** All 27 images build and pass their interface check (`check_dll.py`);
 of their 7,300 functions 6,594 are byte-identical and 705 proven functionally equal (FUNC-EQ), none open.
-`build.cmd` builds them all after `sh3.exe` ([BUILDING.md](BUILDING.md#the-other-dlls-and-plugins)). To test:
-copy the output into a copy of the game folder and play ([../README.md](../README.md#stage-1-done-every-game-dll-and-plugin-from-source),
+`build.cmd` builds them all after `sh3.exe` ([BUILDING.md](BUILDING.md#usage)). To test:
+copy the output into a copy of the game folder and play ([../README.md](../README.md#build-and-install),
 [dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md)). Only `Kernel.dll` has been tried in the game so far.
 
 | File | Content |
@@ -37,10 +50,10 @@ copy the output into a copy of the game folder and play ([../README.md](../READM
 | `dll-rebuild/K1.md`-`K7.md`, `P1.md`-`P13.md` | The review packages: per function the verdict, the evidence and the real differences found and fixed (P11: Sound.act and its third-party sources, P12: Multiplayer.act's ubi.com stub, P13: Intro.dll). |
 | `dll-rebuild/EOS1_*.md` | The end-of-stage-1 checks over every image. |
 
-## docs/modernization/ (branch SH3-Premodernization)
+## docs/modernization/ (display, and the stage-3 plan)
 
 Native resolution and automatic UI scaling in `sh3.exe` (build define `MOD_ENABLED`, built with
-`re/tools/build_exe.py --mode mod` or `--mode cp+mod`, [BUILDING.md](BUILDING.md#modernization-build-branch-sh3-premodernization)).
+`re/tools/build_exe.py --mode mod` or `--mode cp+mod`, [BUILDING.md](BUILDING.md#usage)).
 Not tested in the game yet.
 
 | File | Content |
@@ -50,11 +63,12 @@ Not tested in the game yet.
 | [modernization/RESOLUTION_INVESTIGATION.md](modernization/RESOLUTION_INVESTIGATION.md) | How resolution, the UI layout and GWX's d3d9.dll wrapper work in the original game. |
 | [modernization/STAGE3_PLAN.md](modernization/STAGE3_PLAN.md) | The agreed plan for stage 3 (not started): branch off SH3-Premodernization, 3a x86 on VS2022 with unchanged behaviour, 3b cleanup of the byte-matching devices, 3c x86_64; x64 and x86 saves identical. |
 
-## docs/community-patches/ (branch SH3-Community-Patches)
+## docs/community-patches/ (the community patches)
 
 H.sie V16B1, Stiebler 4C, Tycho v3 and GWX's own exe edits, re-implemented in the source and switchable at
-runtime from `communitypatches.ini`. Built with `re/tools/build_cp.py` on that branch ([BUILDING.md](BUILDING.md#community-patch-build-branch-sh3-community-patches)); on SH3-Premodernization since 2026-11-27 with `build.cmd` / `re/tools/build_exe.py` ([BUILDING.md](BUILDING.md#usage)).
-Not tested in the game yet. Start with [STATUS.md](community-patches/STATUS.md).
+runtime from `communitypatches.ini`. Start with [STATUS.md](community-patches/STATUS.md). Some pages describe
+the work as it was done on the branch `SH3-Community-Patches` and up to tag `v1.3` (the GWX-compatible
+mode, `build_cp.py`); this branch builds with `build.cmd` ([BUILDING.md](BUILDING.md#usage)).
 
 | file | contents |
 |---|---|

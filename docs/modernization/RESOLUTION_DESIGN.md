@@ -70,7 +70,7 @@ set was dropped in favour of it before release).
 Code of 2026-11-20, behind the build define **`MOD_ENABLED`** (independent of `CP_ENABLED`, combinable).
 Without it every object is byte-identical (objhash over all TUs: no existing TU differs) and
 `build_sh3exe.py` still gives `9914dace...`. Build: `re/tools/build_cp.py OUT --mode mod` or
-`--mode cp+mod` ([BUILDING.md](../BUILDING.md#modernization-build-branch-sh3-premodernization)). Not
+`--mode cp+mod` ([BUILDING.md](../BUILDING.md#usage)). Not
 tested in the game yet.
 
 Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_mod`):
