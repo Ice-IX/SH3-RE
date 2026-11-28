@@ -166,3 +166,35 @@ behaviour) and then with `1`. 36 km is 19.5 nautical miles; use the external cam
   behaviour: the intact copy is back
 - [ ] multiplayer smoke test with 1 on the host: a ship sunk by a player does not come back for anybody; a
   client's game stays in step with the host's (no ship that exists on one machine only)
+
+## 8. Weather variants (`[Stiebler] FoggyStorms...`, 2026-11-28)
+
+The weather keys were made from the code of GWX's and OneAlex's EnvSim.act and checked in an emulator
+([N3.md](../community-patches/N3.md), "Weather variants"); nothing was played. The navigator's weather report
+gives the wind speed; use time compression at sea.
+
+- [ ] GWX values (dist\communitypatches.ini as shipped): the weather behaves as before this change. The wind never
+  falls below 3 m/s; the weather changes with the mission's weather period (first change after a random part of
+  it); a 15 m/s storm ends after at most two more changes unless rain fog began in the last 72 hours; an old
+  career save loads and plays on
+- [ ] OneAlex values (dist\communitypatches_onealex.ini, or FoggyStormsVariant=1, FoggyStormsChangeHours=18,
+  FoggyStormsMinWind=0, FoggyStormsPolarMinWind=5.0 in the shipped file): note the game time of each weather
+  change over several days: one change every 18 to 19 game hours, whatever the mission's weather period; the
+  first one right after the game starts
+- [ ] OneAlex values, rain fog: wait for heavy fog with rain. At the latest at the second weather change that
+  finds it, the wind drops to 0..3 m/s plus that change's own roll (it may still rain afterwards, and then the
+  fog returns: the code only resets the start values; report what you see)
+- [ ] OneAlex values, no minimum wind: over a long patrol the wind can read 0, 1 or 2 m/s (never with the GWX
+  values); a wind that would exceed 15 m/s becomes some whole number 0..15 instead of staying at 15
+- [ ] OneAlex values with `FixFoggyStormsMonthWrap=0`: the weather also changes in the first hour of a new month
+  (OneAlex's original behaviour); with 1 (shipped) it keeps the 18-hour rhythm across the month end
+- [ ] OneAlex values, known limit: load a save that is older (in game time) than the last weather change of this
+  session: the weather does not change until the game time has passed that moment again; restarting the game
+  ends it. Report if this is a nuisance (a `Fix...` key could end it)
+- [ ] fine-tuning: FoggyStormsMinWind=5.0 with the GWX values: the wind never falls below 5 m/s;
+  FoggyStormsChangeHours=6 with the GWX values: a change every 6 to 7 hours and Stiebler's storm rule still works
+- [ ] a malformed or out-of-range value (FoggyStormsChangeHours=abc, FoggyStormsMinWind=99): the game starts, the
+  LogFile names the key, the default (or the clamped value) is used
+- [ ] multiplayer smoke test with the same values on host and client: the same wind on both; then a different
+  FoggyStormsMinWind on the client: its wind can differ from the host's while it is below the client's minimum
+  (expected: all players need the same values)

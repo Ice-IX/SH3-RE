@@ -63,6 +63,17 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
     // EnvSim.act (COL-29)
     p->fixFoggyStormsMonthWrap = Flag(s.fixFoggyStormsMonthWrap);
     p->fixFoggyStormsRainTime = Flag(s.fixFoggyStormsRainTime);     // COL-29 part 2
+    // EnvSim.act: the parameters of FoggyStormsWeather (passed on as parsed, like the bad-weather numbers: unused
+    // while the switch is off; Load has clamped them to the ini ranges)
+    p->foggyStormsVariant = (unsigned char)(s.foggyStormsVariant == 1 ? 1 : 0);
+    p->foggyStormsChangeHours = s.foggyStormsChangeHours;
+    p->foggyStormsMinWind = s.foggyStormsMinWind;
+    p->foggyStormsPolarMinWind = s.foggyStormsPolarMinWind;
+    p->foggyStormsRainFogHours = s.foggyStormsRainFogHours;
+    p->foggyStormsResetWind = s.foggyStormsResetWind;
+    p->foggyStormsRainFogChanges = s.foggyStormsRainFogChanges;
+    p->foggyStormsCalmWindMax = s.foggyStormsCalmWindMax;
+    p->foggyStormsRerollWindMax = s.foggyStormsRerollWindMax;
     // FileManager.dll: "" = the original "SH3", also for a name Load rejected (it holds "SH3" then) and,
     // defensively, for any value that is no valid single folder name
     p->iniNewSectionFix = Flag(o.gwx.iniNewSectionFix);

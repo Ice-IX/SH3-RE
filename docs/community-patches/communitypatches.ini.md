@@ -258,7 +258,16 @@ an ini key (it cannot change at runtime). GWX has it set.
 | AirTorpedoFido | bool | 0 | 0 | stiebler.air_torpedo_fido (+ SH3Sound speech) | switch 11 |
 | RadarOnTurms | bool | 0 | 0 | stiebler.radar_on_turms | switch 12 |
 | ShipSpeedWind | bool | 1 | 0 | stiebler.ship_speed_wind (SH3Sim; exe guard) | no switch (SH3Sim.act) |
-| FoggyStormsWeather | bool | 1 | 0 | stiebler.envsim_weather (EnvSim) | no switch (EnvSim.act); while on, BadWeatherFix is ignored (Stiebler's weather wins, as in GWX) |
+| FoggyStormsWeather | bool | 1 | 0 | stiebler.envsim_weather (EnvSim) | no switch (EnvSim.act); while on, BadWeatherFix is ignored (Stiebler's weather wins, as in GWX). The nine FoggyStorms... keys below are its parameters (2026-11-28; N3.md "Weather variants"): the GWX column is Stiebler's / GWX's weather, OneAlex Extended 1.5.2's rework is Variant 1, ChangeHours 18, MinWind 0, PolarMinWind 5.0 (dist/communitypatches_onealex.ini). Unused while FoggyStormsWeather=0. `CPPluginOptions` +0x41..+0x63 (the block is 0x64 bytes). Multiplayer: the same values on every machine |
+| FoggyStormsVariant | int 0..1 (extra) | 0 | - | " | which rules: 0 = Stiebler's (GWX cave 0x10014a1b: a wind above the maximum wraps while rain fog is recent, else resets and ends the rain fog); 1 = OneAlex's (its caves 0x10014a36 / 0x10014aac: rain fog cleared with a calm wind at a weather change, a wind above the maximum re-rolled) |
+| FoggyStormsChangeHours | int 0..240 (extra) | 0 | - | " | 0 = the mission's weather period (the game's timer); N = a weather change when the game-hour stamp is more than N hours after the last change's (OneAlex 18: hook 0x1000dcba, `sub eax, 0x12` at 0x10014b3d) |
+| FoggyStormsMinWind | float 0..15 m/s (extra) | 3.0 | - | " | constant of GWX's cave 0x10014ac2, forced every frame; 0 = not forced (OneAlex: the hook 0x1000dc16 removed) |
+| FoggyStormsPolarMinWind | float 0..15 m/s (extra) | 7.5 | 7.5 | " | the random weather's minimum wind beyond 60 degrees latitude (0x10009c17; OneAlex 5.0); with FoggyStormsMinWind > 0 it is replaced in the same frame |
+| FoggyStormsRainFogHours | int 0..720 (extra) | 72 | - | " | Variant 0: constant of GWX's stamp helper (`sub eax, 0x48` at 0x10014b13) |
+| FoggyStormsResetWind | float 0..15 m/s (extra) | 3.0 | - | " | Variant 0: constant of GWX's cave (0x10014a59) |
+| FoggyStormsRainFogChanges | int 1..100 (extra) | 2 | - | " | Variant 1: OneAlex's `cmp byte [edx], 2` (0x10014a41): rain fog is cleared from this count of weather changes that found it; the count restarts after 5 |
+| FoggyStormsCalmWindMax | int 0..15 m/s (extra) | 3 | - | " | Variant 1: OneAlex's `and eax, 3` (0x10014a57): the wind target after clearing is a random whole number 0..this |
+| FoggyStormsRerollWindMax | int 0..15 m/s (extra) | 15 | - | " | Variant 1: OneAlex's `and eax, 0xf` (0x10014ace): a wind above the maximum becomes a random whole number 0..this, at least the minimum wind |
 | ChangePatrolGridMaxDepth | float 0..50 m (extra) | 10.0 | - | stiebler.change_patrol_grid | constant (deepest depth for a request) |
 | ChangePatrolGridMinFuel | float 0..1 (extra) | 0.5 | - | stiebler.change_patrol_grid | constant (fuel at or below: refused) |
 | ChangePatrolGridDenyChance | float 0..1 (extra) | 0.25 | - | stiebler.change_patrol_grid | constant (random denial) |
@@ -291,7 +300,7 @@ Slider 2 (0x63defc, GWX 1.0) is read by nothing in GWX and gets no key.
 | Stiebler | FixFidoMidnightWindow | the Fido torpedo's 10-minute window test wraps at midnight, so a torpedo dropped 23:51-00:09 expires at once |
 | Stiebler | FixSpeechRepeat | (plugin: SH3Sound.act, ours only; CPPluginOptions::fixSpeechRepeat) the crew's line after a smoke-on-horizon / incoming-torpedo report is replaced by "WaO_K_Repeat", a file GWX does not ship, so it is silent. Fixed: the line plays normally |
 | Stiebler | FixSpeechVoicePrefix | (plugin: SH3Sound.act, ours only; CPPluginOptions::fixSpeechVoicePrefix; BUG_AUDIT KRN-61) the smoke / torpedo speech replacement looks for the role and phrase at a fixed offset, so crew voice folders 10 and above never match. Fixed: found after the first backslash |
-| Stiebler | FixFoggyStormsMonthWrap | (plugin: EnvSim.act, ours only; CPPluginOptions::fixFoggyStormsMonthWrap; BUG_AUDIT COL-29) the 72-hour rain-fog window of the foggy-storms weather is measured with the day of the month, so it breaks across a month or year end. Fixed: measured across the end |
+| Stiebler | FixFoggyStormsMonthWrap | (plugin: EnvSim.act, ours only; CPPluginOptions::fixFoggyStormsMonthWrap; BUG_AUDIT COL-29) the 72-hour rain-fog window of the foggy-storms weather is measured with the day of the month, so it breaks across a month or year end. Fixed: measured across the end. The same stamp times the `FoggyStormsChangeHours` cycle (2026-11-28): with 0, as in OneAlex's EnvSim, a new month starts a weather change at once |
 | Stiebler | FixFoggyStormsRainTime | (plugin: EnvSim.act, ours only; CPPluginOptions::fixFoggyStormsRainTime, added 2026-11-27 at the end of the block, which is now 0x44 bytes; BUG_AUDIT COL-29 second part) the rain-fog start of the foggy-storms weather is stamped with the time of the last over-maximum wind check instead of the current game time, so the 72-hour window is often used up already. Fixed: the current game time. Changes how often long foggy storms happen. bool, default 0 (GWX 0, vanilla 0); needs FoggyStormsWeather=1 and [Stability] Enabled=1 |
 Feature packages may find more; each gets a key here (PLAN.md section 0: through the WP1 owner).
 
@@ -446,6 +455,15 @@ the extra and Fix keys, and keeps the game's version text with the suffix "+ Com
     RadarOnTurms=0
     ShipSpeedWind=1
     FoggyStormsWeather=1
+    FoggyStormsVariant=0
+    FoggyStormsChangeHours=0
+    FoggyStormsMinWind=3.0
+    FoggyStormsPolarMinWind=7.5
+    FoggyStormsRainFogHours=72
+    FoggyStormsResetWind=3.0
+    FoggyStormsRainFogChanges=2
+    FoggyStormsCalmWindMax=3
+    FoggyStormsRerollWindMax=15
 
     [Tycho]
     EquatorColor=0xbf1c1cff

@@ -1700,7 +1700,13 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     ENV_MISSION(m_nWeatherHours) = (int)h;
     m_fMinWindSpeed = 0.45f;
     if (lat > 60.0 || lat < -60.0)
+#ifdef ENVSIM_CP
+        // community patch stiebler.envsim_weather, [Stiebler] FoggyStormsPolarMinWind (OneAlex's EnvSim has 5.0
+        // here, 0x10009c17; with FoggyStormsMinWind > 0 the value is replaced in the same frame, Animate)
+        m_fMinWindSpeed = g_cpEnvSim.foggyStorms ? g_cpEnvSim.foggyStormsPolarMinWind : 7.5f;
+#else
         m_fMinWindSpeed = 7.5f;
+#endif
     m_f3d8 = (float)w;
     m_fMaxWindSpeed = 15.0f;
 }
@@ -2516,8 +2522,10 @@ void SEnvMgr::Animate(float dt)
         }
     }
 #ifdef ENVSIM_CP
-    if (g_cpEnvSim.foggyStorms)     // community patch stiebler.envsim_weather (GWX: cave at +0x356): every frame
-        m_fMinWindSpeed = 3.0f;
+    // community patch stiebler.envsim_weather (GWX: cave at +0x356, 3.0): every frame, on every machine;
+    // [Stiebler] FoggyStormsMinWind, 0 = not forced (OneAlex's EnvSim has no such hook)
+    if (g_cpEnvSim.foggyStorms && g_cpEnvSim.foggyStormsMinWind > 0.0f)
+        m_fMinWindSpeed = g_cpEnvSim.foggyStormsMinWind;
 #endif
     bool changed = false;
     bool net = false;
@@ -2531,7 +2539,10 @@ void SEnvMgr::Animate(float dt)
                 MsgNet::GetDefaultMessenger()->Post(m_pTimeMsg, 0, 0);
             }
 #ifdef ENVSIM_CP
-            if (g_cpEnvSim.randomFirstPeriod) {     // community patch hsie.weather_timer_random (GWX: +0x3de)
+            if (g_cpEnvSim.foggyStormsCycle) {      // [Stiebler] FoggyStormsChangeHours > 0 (OneAlex: +0x3fa)
+                if (CPEnvSim_WeatherCycle(this, dt, period))
+                    net = true;
+            } else if (g_cpEnvSim.randomFirstPeriod) {     // community patch hsie.weather_timer_random (GWX: +0x3de)
                 if (CPEnvSim_WeatherTimer(this, dt, period))
                     net = true;
             } else {
@@ -2559,6 +2570,10 @@ void SEnvMgr::Animate(float dt)
         }
         if (net) {
             if (m_bMaster) {
+#ifdef ENVSIM_CP
+                if (g_cpEnvSim.foggyStormsVariant)  // [Stiebler] FoggyStormsVariant=1 (OneAlex: cave 0x10014a36)
+                    CPEnvSim_OneAlexRainFog(this);
+#endif
                 float var = (float)ENV_MISSION(m_nWindVar) * 0.5f;
 #ifdef ENVSIM_CP
                 float hi = 1.0f;

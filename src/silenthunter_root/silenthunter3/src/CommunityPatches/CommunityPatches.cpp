@@ -140,6 +140,17 @@ static const OptionDesc s_options[] = {
     CP_OPT("Stiebler", "RadarOnTurms", kBool, 1, stiebler.radarOnTurms, "0", "0", NR),
     CP_OPT("Stiebler", "ShipSpeedWind", kBool, 1, stiebler.shipSpeedWind, "1", "0", NR),
     CP_OPT("Stiebler", "FoggyStormsWeather", kBool, 1, stiebler.foggyStormsWeather, "1", "0", NR),
+    // the parameters of FoggyStormsWeather (EnvSim.act; N3.md "Weather variants"): the defaults = Stiebler's / GWX's
+    // weather, unused in vanilla (the feature is off there)
+    CP_OPT("Stiebler", "FoggyStormsVariant", kInt, 1, stiebler.foggyStormsVariant, "0", "0", 0.0f, 1.0f),
+    CP_OPT("Stiebler", "FoggyStormsChangeHours", kInt, 1, stiebler.foggyStormsChangeHours, "0", "0", 0.0f, 240.0f),
+    CP_OPT("Stiebler", "FoggyStormsMinWind", kFloat, 1, stiebler.foggyStormsMinWind, "3.0", "3.0", 0.0f, 15.0f),
+    CP_OPT("Stiebler", "FoggyStormsPolarMinWind", kFloat, 1, stiebler.foggyStormsPolarMinWind, "7.5", "7.5", 0.0f, 15.0f),
+    CP_OPT("Stiebler", "FoggyStormsRainFogHours", kInt, 1, stiebler.foggyStormsRainFogHours, "72", "72", 0.0f, 720.0f),
+    CP_OPT("Stiebler", "FoggyStormsResetWind", kFloat, 1, stiebler.foggyStormsResetWind, "3.0", "3.0", 0.0f, 15.0f),
+    CP_OPT("Stiebler", "FoggyStormsRainFogChanges", kInt, 1, stiebler.foggyStormsRainFogChanges, "2", "2", 1.0f, 100.0f),
+    CP_OPT("Stiebler", "FoggyStormsCalmWindMax", kInt, 1, stiebler.foggyStormsCalmWindMax, "3", "3", 0.0f, 15.0f),
+    CP_OPT("Stiebler", "FoggyStormsRerollWindMax", kInt, 1, stiebler.foggyStormsRerollWindMax, "15", "15", 0.0f, 15.0f),
     CP_OPT("Stiebler", "FixPatrolGridReplyTiming", kBool, 1, stiebler.fixPatrolGridReplyTiming, "1", "0", NR),
     CP_OPT("Stiebler", "FixPatrolGridOncePerPatrol", kBool, 1, stiebler.fixPatrolGridOncePerPatrol, "1", "0", NR),
     CP_OPT("Stiebler", "FixPatrolGridDialogTitle", kBool, 1, stiebler.fixPatrolGridDialogTitle, "1", "0", NR),

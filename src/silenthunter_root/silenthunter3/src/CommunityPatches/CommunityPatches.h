@@ -82,6 +82,17 @@ struct CommunityPatchOptions
         bool  radarOnTurms;
         bool  shipSpeedWind;
         bool  foggyStormsWeather;
+        // EnvSim.act only (CPPluginOptions, CPEnvSim.cpp): the parameters of FoggyStormsWeather.  The defaults
+        // are Stiebler's / GWX's weather; docs/community-patches/N3.md "Weather variants" has OneAlex's set
+        int   foggyStormsVariant;           // 0 = Stiebler's rules, 1 = OneAlex's
+        int   foggyStormsChangeHours;       // 0 = the mission's weather period; N = more than N game hours apart
+        float foggyStormsMinWind;           // forced every frame (0 = not forced)
+        float foggyStormsPolarMinWind;      // the random weather's minimum beyond 60 degrees latitude
+        int   foggyStormsRainFogHours;      // variant 0: a storm may go on while rain fog began within this
+        float foggyStormsResetWind;         // variant 0: the wind target when a storm is ended
+        int   foggyStormsRainFogChanges;    // variant 1: rain fog is cleared from this many changes on
+        int   foggyStormsCalmWindMax;       // variant 1: the wind target after clearing, 0..this
+        int   foggyStormsRerollWindMax;     // variant 1: a wind above the maximum is re-rolled to 0..this
         bool  fixPatrolGridReplyTiming, fixPatrolGridOncePerPatrol, fixPatrolGridDialogTitle, fixMinimumTCGate,
               fixRadarOnTurmsPointer, fixSurrenderCrewTest, fixHotKeysInTextEntry, fixLanguageIndependentText;
         bool  fixPatrolGridTableTypo, fixNullGridPatrolData, fixSurrenderTimer, fixFidoMidnightWindow;

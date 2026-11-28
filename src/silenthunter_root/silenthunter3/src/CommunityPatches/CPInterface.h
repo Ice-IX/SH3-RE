@@ -71,8 +71,22 @@ struct CPPluginOptions {
     // branch is built together, so both sides always agree.)
     unsigned char fixFoggyStormsRainTime;   // [Stiebler] FixFoggyStormsRainTime (COL-29 second part, EnvSim: the
                                             //   rain-fog start is stamped with the current game time)
-    unsigned char _padEnd[3];
+    // ---- added 2026-11-28 (the block grows to 0x64): the parameters of [Stiebler] FoggyStormsWeather (EnvSim;
+    // docs/community-patches/N3.md "Weather variants").  The exe passes them on as parsed (clamped to the ini ranges);
+    // the defaults are Stiebler's / GWX's weather.  Unused while foggyStormsWeather is 0.
+    unsigned char foggyStormsVariant;       // [Stiebler] FoggyStormsVariant: 0 = Stiebler's rules, 1 = OneAlex's
+                                            //   (in the first of the three pad bytes)
+    unsigned char _padEnd[2];
+    int   foggyStormsChangeHours;           // [Stiebler] FoggyStormsChangeHours (0 = the mission's weather period)
+    float foggyStormsMinWind;               // [Stiebler] FoggyStormsMinWind (m/s; 0 = not forced)
+    float foggyStormsPolarMinWind;          // [Stiebler] FoggyStormsPolarMinWind (m/s)
+    int   foggyStormsRainFogHours;          // [Stiebler] FoggyStormsRainFogHours (variant 0)
+    float foggyStormsResetWind;             // [Stiebler] FoggyStormsResetWind (m/s; variant 0)
+    int   foggyStormsRainFogChanges;        // [Stiebler] FoggyStormsRainFogChanges (variant 1; 1..100)
+    int   foggyStormsCalmWindMax;           // [Stiebler] FoggyStormsCalmWindMax (m/s; variant 1; 0..15)
+    int   foggyStormsRerollWindMax;         // [Stiebler] FoggyStormsRerollWindMax (m/s; variant 1; 0..15)
 };
+typedef char CPPluginOptionsSize[sizeof(CPPluginOptions) == 0x64 ? 1 : -1];
 #pragma pack(pop)
 
 // The live state the exe and the plugins exchange (the exe reaches it as CP_SHARED, CPShared.h).  Its

@@ -32,16 +32,22 @@ struct CPBadWeatherState
 };
 CPBadWeatherState g_cpBadWeather = { 0, 1, 0, 2 };
 
-// Stiebler's weather state (GWX: EnvSim .text 0x10014c00, the same layout and initial values)
+// Stiebler's weather state (GWX: EnvSim .text 0x10014c00, the same layout and initial values).  OneAlex's
+// EnvSim keeps its state in the same block: +0x00 the count of changes that found rain fog, +0x04 its last
+// random number (never read back), +0x08 the stamp of the frame, +0x0C the stamp of the last weather change (the
+// 0x99999999 it writes there when it clears a fog is overwritten three instructions later), +0x10 the fog target,
+// +0x11 a flag that is always 1 when tested.  Here its cycle has a field of its own (lastChange), so that the
+// cycle and Stiebler's rain-fog window can be combined; with OneAlex's values the result is the same.
 struct CPStieblerState
 {
-    int count;                      // +0x00 storm wraps in a row (tested as a byte)
+    int count;                      // +0x00 Stiebler: storm wraps in a row; OneAlex: changes with rain fog (byte tests)
     int unused04;                   // +0x04 2, never referenced (as in GWX's file)
     int now;                        // +0x08 game hour stamp of the last wrap test
     int rainStart;                  // +0x0C stamp of the last rain-fog start (0x99999999: none)
     unsigned char prevFog;          // +0x10 the fog target of the previous period (byte)
+    int lastChange;                 // +0x14 ours: stamp of the last weather change of the cycle (OneAlex: +0x0C)
 };
-CPStieblerState g_cpStiebler = { 0, 2, 0, 0, 0 };
+CPStieblerState g_cpStiebler = { 0, 2, 0, 0, 0, 0 };
 
 typedef char CPEnvSimFogOffset[offsetof(SEnvMgr, m_fog) == 0x2B8 ? 1 : -1];
 
@@ -79,6 +85,15 @@ static int CPEnvSimInit()
         g_cpEnvSim.foggyStormsMonthWrap = StabOn() && o->fixFoggyStormsMonthWrap;
         // COL-29 part 2 ([Stiebler] FixFoggyStormsRainTime, default 0): a field of the 0x44 block (2026-11-27)
         g_cpEnvSim.foggyStormsRainTime = StabOn() && o->fixFoggyStormsRainTime;
+        // The parameters of Stiebler's weather (2026-11-28, user decision: one implementation for Stiebler's /
+        // GWX's weather and OneAlex Extended's rework; N3.md "Weather variants").  The exe has clamped them to the ini
+        // ranges; the helpers below read the rest through g_cpEnvSim.options.
+        if (o->foggyStormsWeather) {
+            g_cpEnvSim.foggyStormsVariant = o->foggyStormsVariant == 1;
+            g_cpEnvSim.foggyStormsCycle = o->foggyStormsChangeHours > 0;
+            g_cpEnvSim.foggyStormsMinWind = o->foggyStormsMinWind;
+            g_cpEnvSim.foggyStormsPolarMinWind = o->foggyStormsPolarMinWind;
+        }
     }
     return 0;
 }
@@ -179,27 +194,105 @@ static int GameHourCount(SEnvMgr *mgr)
     return days * 24 + st[4];
 }
 
-// Stiebler 4C weather, cave 0x10014a1b (each weather period, master, after the minimum wind clamp; the
-// original maximum clamp is replaced): a wind target above the maximum resets to 3 m/s (and ends a rain fog)
-// unless rain fog began within the last 72 game hours, then it wraps to the excess, at most twice in a row
-void CPEnvSim_StieblerWind(SEnvMgr *mgr)
+// The game-hour stamp of the weather rules: Stiebler's packed one or, with COL-29's fix, real game hours
+static int WeatherStamp(SEnvMgr *mgr)
+{
+    return g_cpEnvSim.foggyStormsMonthWrap ? GameHourCount(mgr) : GameHourStamp(mgr);
+}
+
+// OneAlex Extended 1.5.2's EnvSim.act, cave 0x10014aac (hook 0x1000ddbe, where Stiebler's cave was hooked): a
+// wind target above the maximum is re-rolled to a whole number 0..FoggyStormsRerollWindMax (OneAlex:
+// Random32() & 15) and raised to the minimum wind; it is not clamped to the maximum
+static void OneAlexWind(SEnvMgr *mgr)
+{
+    if (!(mgr->m_fEndWindSpeed > mgr->m_fMaxWindSpeed))
+        return;
+    int n = (int)(Random32() % (unsigned)(g_cpEnvSim.options->foggyStormsRerollWindMax + 1));
+    double v = n;
+    mgr->m_fEndWindSpeed = (float)v;
+    if (v < mgr->m_fMinWindSpeed)
+        mgr->m_fEndWindSpeed = mgr->m_fMinWindSpeed;
+}
+
+// OneAlex's cave 0x10014a1b, the part from 0x10014a36 (hook 0x1000dcba, the weather-change test of the master):
+// when a weather change begins and the fog target is rain fog (3), a counter goes up; from its
+// FoggyStormsRainFogChanges-th count on (OneAlex: 2) the fog target, the cloud type and the precipitation are
+// set to 0 and the wind target to a whole number 0..FoggyStormsCalmWindMax (OneAlex: Random32() & 3); the
+// counter starts again after 5.  The weather change that follows starts from these values (it rolls the wind,
+// the clouds, the rain and the fog as always, so with a cloud and a rain object in the scene only the wind and
+// the fog start values survive).  The counter is not reset when a change finds no rain fog.
+void CPEnvSim_OneAlexRainFog(SEnvMgr *mgr)
 {
     CPStieblerState &d = g_cpStiebler;
+    const CPPluginOptions *o = g_cpEnvSim.options;
+    unsigned char &fog = *(unsigned char *)&mgr->m_fog.m_nTarget;     // byte accesses, as the cave
+    if (fog != 3)
+        return;
+    d.count++;
+    if ((unsigned char)d.count < (unsigned char)o->foggyStormsRainFogChanges)
+        return;
+    if ((unsigned)d.count >= 5)
+        d.count = 0;
+    mgr->m_fEndWindSpeed = (float)(int)(Random32() % (unsigned)(o->foggyStormsCalmWindMax + 1));
+    fog = 0;
+    *(unsigned char *)&mgr->m_nCloudsType = 0;
+    *(unsigned char *)&mgr->m_nPrecipitation = 0;
+}
+
+// The master's weather timer with FoggyStormsChangeHours > 0 (OneAlex: 18; its cave 0x10014a1b / 0x10014b04
+// replaces the `timer > period` test at 0x1000dcba).  The timer still runs as before (H.sie's random first
+// period included, when that switch is on: its random draw comes first, as in OneAlex's file), but a weather
+// change is due when the game-hour stamp is more than ChangeHours after the stamp of the last change
+// (signed, as the cave: `now - hours > last`), i.e. in the first frame of the (hours + 1)-th clock hour after
+// it.  The stamp is the one of Stiebler's 72-hour test: packed (OneAlex's; a new month or year starts a
+// change at once) or, with FixFoggyStormsMonthWrap, real hours.  The first change comes with the first frame
+// (the stamp of the last change starts at 0); the state lives as long as the process (as OneAlex's), so after
+// loading an older save there is no change until the game time has passed the last change again.
+// At a change the timer loses one period, as in the original code (it may run negative; nothing else reads it).
+bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period)
+{
+    CPStieblerState &d = g_cpStiebler;
+    double t;
+    if (g_cpEnvSim.randomFirstPeriod && *(int *)&mgr->m_fWeatherTimer == 0)
+        t = RandomRange(0.0f, 0.95f) * period;
+    else
+        t = dt + mgr->m_fWeatherTimer;
+    mgr->m_fWeatherTimer = (float)t;
+    int now = WeatherStamp(mgr);
+    if (!((int)((unsigned)now - (unsigned)g_cpEnvSim.options->foggyStormsChangeHours) > d.lastChange))
+        return false;
+    d.lastChange = now;
+    mgr->m_fWeatherTimer = (float)(t - period);
+    return true;
+}
+
+// Stiebler 4C weather, cave 0x10014a1b (each weather period, master, after the minimum wind clamp; the
+// original maximum clamp is replaced): a wind target above the maximum resets to FoggyStormsResetWind (3 m/s;
+// and ends a rain fog) unless rain fog began within the last FoggyStormsRainFogHours (72) game hours, then it
+// wraps to the excess, at most twice in a row.  With FoggyStormsVariant=1: OneAlex's rule instead.
+void CPEnvSim_StieblerWind(SEnvMgr *mgr)
+{
+    if (g_cpEnvSim.foggyStormsVariant) {
+        OneAlexWind(mgr);
+        return;
+    }
+    CPStieblerState &d = g_cpStiebler;
+    const CPPluginOptions *o = g_cpEnvSim.options;
     unsigned char &fog = *(unsigned char *)&mgr->m_fog.m_nTarget;     // byte accesses, as the cave
     double v;
     if ((unsigned char)d.count >= 2)
         goto reset;
     if (!(mgr->m_fEndWindSpeed > mgr->m_fMaxWindSpeed))
         goto tail;
-    d.now = g_cpEnvSim.foggyStormsMonthWrap ? GameHourCount(mgr) : GameHourStamp(mgr);   // COL-29
-    if ((int)((unsigned)d.now - 72u) > d.rainStart)
+    d.now = WeatherStamp(mgr);              // COL-29
+    if ((int)((unsigned)d.now - (unsigned)o->foggyStormsRainFogHours) > d.rainStart)
         goto reset;
     d.count++;
     v = mgr->m_fEndWindSpeed - mgr->m_fMaxWindSpeed;
     goto store;
 reset:
     d.count = 0;
-    v = 3.0f;
+    v = o->foggyStormsResetWind;
     if (fog == 3) {
         fog = 1;
         d.rainStart = (int)0x99999999;
@@ -213,7 +306,6 @@ tail:
         // COL-29 part 2: Stiebler's code stamps it with d.now, the time of the last over-maximum check (hours or
         // days old, or 0 after the start), so the 72-hour window is often used up already; the fix uses the
         // current game time (in the same stamp form as the test above)
-        d.rainStart = g_cpEnvSim.foggyStormsRainTime
-                      ? (g_cpEnvSim.foggyStormsMonthWrap ? GameHourCount(mgr) : GameHourStamp(mgr)) : d.now;
+        d.rainStart = g_cpEnvSim.foggyStormsRainTime ? WeatherStamp(mgr) : d.now;
     d.prevFog = fog;
 }

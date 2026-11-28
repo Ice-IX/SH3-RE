@@ -68,6 +68,17 @@ static const Map kNumbers[] = {
     { "HSie", "CollisionDamageFactor", PO(collisionDamageFactor) },
     { "HSie", "InternalReloadMinDepth", PO(internalReloadMinDepth) },
     { "HSie", "BatteryMinDrainW", PO(batteryMinDrainW) },
+    { "Stiebler", "FoggyStormsMinWind", PO(foggyStormsMinWind) },
+    { "Stiebler", "FoggyStormsPolarMinWind", PO(foggyStormsPolarMinWind) },
+    { "Stiebler", "FoggyStormsResetWind", PO(foggyStormsResetWind) },
+};
+// the whole-number parameters of [Stiebler] FoggyStormsWeather (FoggyStormsVariant is a byte: TestWeatherParams)
+static const Map kWholeNumbers[] = {
+    { "Stiebler", "FoggyStormsChangeHours", PO(foggyStormsChangeHours) },
+    { "Stiebler", "FoggyStormsRainFogHours", PO(foggyStormsRainFogHours) },
+    { "Stiebler", "FoggyStormsRainFogChanges", PO(foggyStormsRainFogChanges) },
+    { "Stiebler", "FoggyStormsCalmWindMax", PO(foggyStormsCalmWindMax) },
+    { "Stiebler", "FoggyStormsRerollWindMax", PO(foggyStormsRerollWindMax) },
 };
 
 static const OptionDesc* Find(const char* section, const char* key)
@@ -137,7 +148,11 @@ static void TestShipped(const char* dist)
     for (unsigned i = PO(userFolderName) + 2; i < PO(fixSpeechRepeat); i++)
         CHECK(((unsigned char*)&p)[i] == 0);                    // the name's terminator and zero fill
     CHECK(p.fixSpeechRepeat == 1 && p.fixReloadDepthOwnBoat == 1 && p.fixSpeechVoicePrefix == 1 && p.fixFoggyStormsMonthWrap == 1);
-    CHECK(p.fixFoggyStormsRainTime == 0 && p._padEnd[0] == 0 && p._padEnd[1] == 0 && p._padEnd[2] == 0);   // COL-29 part 2: off as shipped
+    CHECK(p.fixFoggyStormsRainTime == 0 && p._padEnd[0] == 0 && p._padEnd[1] == 0);   // COL-29 part 2: off as shipped
+    // the parameters of FoggyStormsWeather as shipped: Stiebler's / GWX's weather
+    CHECK(p.foggyStormsVariant == 0 && p.foggyStormsChangeHours == 0 && p.foggyStormsMinWind == 3.0f);
+    CHECK(p.foggyStormsPolarMinWind == 7.5f && p.foggyStormsRainFogHours == 72 && p.foggyStormsResetWind == 3.0f);
+    CHECK(p.foggyStormsRainFogChanges == 2 && p.foggyStormsCalmWindMax == 3 && p.foggyStormsRerollWindMax == 15);
     CHECK(p._padSim[0] == 0 && p._padSim[1] == 0 && p._padFm == 0);
 }
 
@@ -214,6 +229,49 @@ static void TestNumbers()
         }
     }
     CHECK(p.userFolderName[0] == 0 && IsZeroFrom(p, PO(userFolderName)) == !p.fixSpeechRepeat);   // "" = "SH3"
+}
+
+// The parameters of [Stiebler] FoggyStormsWeather reach EnvSim as parsed: every whole-number key with a value of
+// its own, the variant byte, OneAlex's documented set, and the block with the switch off (numbers unchanged)
+static void TestWeatherParams()
+{
+    CommunityPatchOptions o;
+    CPPluginOptions p, pb;
+    CHECK(Load(TempIni("cpi_wx.ini", ""), o) == kLoaded);
+    PluginOptionsOf(o, &pb);
+    for (int i = 0; i < (int)(sizeof(kWholeNumbers) / sizeof(kWholeNumbers[0])); i++) {
+        const OptionDesc* d = Find(kWholeNumbers[i].section, kWholeNumbers[i].key);
+        CHECK(d && d->type == kInt);
+        if (!d)
+            continue;
+        CommunityPatchOptions c = o;
+        *(int*)((char*)&c + d->offset) = 7 + i;
+        PluginOptionsOf(c, &p);
+        CHECK(*(int*)((char*)&p + kWholeNumbers[i].offset) == 7 + i);
+        *(int*)((char*)&p + kWholeNumbers[i].offset) = *(int*)((char*)&pb + kWholeNumbers[i].offset);
+        CHECK(memcmp(&p, &pb, sizeof(p)) == 0);         // nothing else changed
+    }
+    CommunityPatchOptions c = o;
+    c.stiebler.foggyStormsVariant = 1;
+    PluginOptionsOf(c, &p);
+    CHECK(p.foggyStormsVariant == 1);
+    p.foggyStormsVariant = 0;
+    CHECK(memcmp(&p, &pb, sizeof(p)) == 0);
+    c.stiebler.foggyStormsVariant = 7;                  // not from Load (it clamps to 0..1): Stiebler's rules
+    PluginOptionsOf(c, &p);
+    CHECK(p.foggyStormsVariant == 0);
+    // OneAlex Extended's set (dist/communitypatches_onealex.ini)
+    CHECK(Load(TempIni("cpi_wx.ini",
+        "[Stiebler]\nFoggyStormsVariant=1\nFoggyStormsChangeHours=18\nFoggyStormsMinWind=0\n"
+        "FoggyStormsPolarMinWind=5.0\n"), o) == kLoaded);
+    PluginOptionsOf(o, &p);
+    CHECK(p.foggyStormsWeather == 1 && p.foggyStormsVariant == 1 && p.foggyStormsChangeHours == 18);
+    CHECK(p.foggyStormsMinWind == 0.0f && p.foggyStormsPolarMinWind == 5.0f);
+    CHECK(p.foggyStormsRainFogChanges == 2 && p.foggyStormsCalmWindMax == 3 && p.foggyStormsRerollWindMax == 15);
+    // the switch off: the numbers are passed on all the same (EnvSim ignores them)
+    CHECK(Load(TempIni("cpi_wx.ini", "[Stiebler]\nFoggyStormsWeather=0\nFoggyStormsChangeHours=18\n"), o) == kLoaded);
+    PluginOptionsOf(o, &p);
+    CHECK(p.foggyStormsWeather == 0 && p.foggyStormsChangeHours == 18 && p.foggyStormsMinWind == 3.0f);
 }
 
 static void TestNightVisionInExe()
@@ -346,7 +404,12 @@ static void TestLayout()
     CHECK(offsetof(CPPluginOptions, fixSpeechRepeat) == 0x3c && offsetof(CPPluginOptions, fixReloadDepthOwnBoat) == 0x3d);
     CHECK(offsetof(CPPluginOptions, fixSpeechVoicePrefix) == 0x3e && offsetof(CPPluginOptions, fixFoggyStormsMonthWrap) == 0x3f);
     CHECK(offsetof(CPLiveState, guiDials) == 0x008);
-    CHECK(sizeof(CPPluginOptions) == 0x44 && sizeof(CPInterface) == 16);
+    CHECK(offsetof(CPPluginOptions, fixFoggyStormsRainTime) == 0x40 && offsetof(CPPluginOptions, foggyStormsVariant) == 0x41);
+    CHECK(offsetof(CPPluginOptions, foggyStormsChangeHours) == 0x44 && offsetof(CPPluginOptions, foggyStormsMinWind) == 0x48);
+    CHECK(offsetof(CPPluginOptions, foggyStormsPolarMinWind) == 0x4c && offsetof(CPPluginOptions, foggyStormsRainFogHours) == 0x50);
+    CHECK(offsetof(CPPluginOptions, foggyStormsResetWind) == 0x54 && offsetof(CPPluginOptions, foggyStormsRainFogChanges) == 0x58);
+    CHECK(offsetof(CPPluginOptions, foggyStormsCalmWindMax) == 0x5c && offsetof(CPPluginOptions, foggyStormsRerollWindMax) == 0x60);
+    CHECK(sizeof(CPPluginOptions) == 0x64 && sizeof(CPInterface) == 16);
 }
 
 int main(int argc, char** argv)
@@ -363,6 +426,7 @@ int main(int argc, char** argv)
     TestShipped(g_dist);
     TestSwitchesOneByOne();
     TestNumbers();
+    TestWeatherParams();
     TestNightVisionInExe();
     TestUserFolderName();
     if (g_failures)
