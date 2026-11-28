@@ -2,7 +2,7 @@
 // .\HideObj.cpp; EngAlloc lines 23, 24, 40 and 77 must stay).
 #include <stdio.h>
 #include <string.h>
-#include "e:\ubi_projects\silenthunter_root\silenthunter3\src\utils\TRuntime.H"
+#include "../../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
 #include "HideObj.h"
 
 // HideObj: each frame the camera manager is asked for the active camera type (0xCE48E00A);

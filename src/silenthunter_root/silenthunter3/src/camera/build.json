@@ -14,7 +14,7 @@
   "TRUNTIME_ACCEPT_EXPR"
  ],
  "includes": [
-  "e:\\ubi_projects\\silenthunter_root\\silenthunter3\\src\\utils"
+  "../Utils/"
  ],
  "source_prefix": ".\\"
 }

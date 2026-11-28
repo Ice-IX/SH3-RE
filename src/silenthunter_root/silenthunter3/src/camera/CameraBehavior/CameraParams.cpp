@@ -2,7 +2,7 @@
 // .\CameraParams.cpp; EngAlloc lines 13 and 27-36 must stay).
 #include <stdio.h>
 #include <math.h>
-#include "e:\ubi_projects\silenthunter_root\silenthunter3\src\utils\TRuntime.H"
+#include "../../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
 #include "CameraParams.h"
 #include "../../Stability/Stability.h"
 STAB_SWITCH(ClampCameraZoom, 1)         // GD-13

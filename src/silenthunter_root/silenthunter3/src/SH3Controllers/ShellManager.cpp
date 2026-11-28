@@ -3,7 +3,7 @@
 // the user data and the exported configurator rtClass (TRuntime.H, attested as
 // "e:\...\src\utils\TRuntime.H") are reconstructed.
 #include <stdio.h>
-#include "e:\ubi_projects\silenthunter_root\silenthunter3\src\utils\TRuntime.H"
+#include "../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
 #include "ShellManager.h"
 
 typedef TConfiguratorCtl<CShellUserData, (int)SHELLUSERDATA_CFG_CLASSID, CRuntimeShellUserData> ShellUserDataCfg;

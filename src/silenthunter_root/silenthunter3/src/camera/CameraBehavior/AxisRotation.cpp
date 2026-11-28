@@ -1,7 +1,7 @@
 // AxisRotation.cpp - "AxisRotation" and its configurator "AxisRotationCfg" (CameraBehavior.act,
 // __FILE__ .\AxisRotation.cpp; EngAlloc lines 14 and 26-33 must stay).
 #include <stdio.h>
-#include "e:\ubi_projects\silenthunter_root\silenthunter3\src\utils\TRuntime.H"
+#include "../../Utils/TRuntime.h"   // (the original included it by the absolute path e:\ubi_projects\...\utils\TRuntime.H)
 #include "AxisRotation.h"
 
 // FUNCTION: CAMERABEHAVIOR 0x10001a00
