@@ -21,6 +21,145 @@ STAB_SWITCH(DamagedRoomTubeIcons, 0)    // GA-04 (default 0 since the second aud
 STAB_SWITCH(ExtraReservesCaption, 1)    // SH3B-37
 STAB_SWITCH(PortTorpedoSwapRecord, 1)   // GA-02
 STAB_SWITCH(FixPortDropSelection, 1)    // A3-G1-40
+STAB_SWITCH(FixPortTorpedoLoadout, 0)   // A3-G1-39 (changes the career file: default 0)
+
+// A3-G1-39 (B, FixPortTorpedoLoadout, default 0: it adds a key to the career file).  The loadout arranged (and
+// paid for) in port lives only in this page (m_28 and the slot controls): UpdateRoom rebuilds it from the year's
+// default table after a program start, a visit to the museum and a change of the year, and nothing ever reads it
+// back from the career file, whose ForeTube%d ... keys hold other data (the defaults, or the last patrol's start
+// loadout).  With the switch on:
+//   - CGameInfo::SaveCareerSection (game/gameinfo.cpp) writes the port arrangement of the current patrol's record
+//     as one more key, "PortTorpedoLoadout" (StabPortLoadoutGet below gives it the values);
+//   - CGameInfo::LoadCareer reads the key back and hands it over (StabPortLoadoutLoaded); the next UpdateRoom in
+//     port (the torpedo tab, or InitRoom at the start of the patrol) rebuilds the room and puts it in;
+//   - a rebuild in port for another reason (the year changed) keeps the arrangement the page had.
+// The arrangement is bound to the patrol it was made for: after a patrol the room starts with the year's default
+// loadout, as it always did.  It is taken only for the same boat (type, version, the six slot counts) and only
+// in a career in port (g_gameMode 1); in every other case UpdateRoom builds the defaults as before.  The keys the
+// original game writes (ForeTube%d ...) and the career arrays behind them are not touched.
+// Off: none of this runs.
+#define STAB_PORT_N 47                  // boat type, version, six slot counts, the 39 slot types (m_28)
+static int  s_portSnap[STAB_PORT_N];    // the port arrangement of patrol s_portSnapPatrol
+static bool s_portSnapValid = false;
+static int  s_portSnapPatrol = -1;
+static bool s_portSnapApply = false;    // ... which the next rebuild in port has to put into the room
+static bool s_portForce = false;        // a career was loaded: the next UpdateRoom in port rebuilds the room
+static int  s_portLivePatrol = -1;      // the page shows the port arrangement of this patrol (-1: at sea, or not built)
+static CPageTorpedo* s_portPage = 0;
+
+// The six slot counts of room configuration cfg, in the order of the m_28 ranges (aft external 0.., fore external
+// 4.., fore room 12.., fore tubes 29.., aft tubes 35.., aft room 37..); 0 when the configuration cannot be used.
+static int StabPortCounts(int cfg, int* c)
+{
+    if (cfg < 0 || cfg >= 12)
+        return 0;
+    c[0] = g_subAmmoCfg[cfg].m_aftResExtern;
+    c[1] = g_subAmmoCfg[cfg].m_foreResExtern;
+    c[2] = g_subAmmoCfg[cfg].m_foreResIntern + g_subAmmoCfg[cfg].m_foreResExtra;
+    c[3] = g_subAmmoCfg[cfg].m_foreTubes;
+    c[4] = g_subAmmoCfg[cfg].m_aftTubes;
+    c[5] = g_subAmmoCfg[cfg].m_aftResIntern;
+    return c[0] >= 0 && c[0] <= 4 && c[1] >= 0 && c[1] <= 8 && c[2] >= 0 && c[2] <= 17 && c[3] >= 0 && c[3] <= 6
+           && c[4] >= 0 && c[4] <= 2 && c[5] >= 0 && c[5] <= 2;
+}
+
+// True when m_28[k] is a slot the boat has
+static bool StabPortSlotUsed(const int* c, int k)
+{
+    if (k < 4)
+        return k < c[0];
+    if (k < 12)
+        return k - 4 < c[1];
+    if (k < 29)
+        return k - 12 < c[2];
+    if (k < 35)
+        return k - 29 < c[3];
+    if (k < 37)
+        return k - 35 < c[4];
+    return k - 37 < c[5];
+}
+
+// The page's arrangement (built for configuration m_8c8) becomes the port arrangement of the patrol.  Left as it
+// was when the page has no usable configuration; not valid when a slot holds something that is no torpedo type.
+static void StabPortCapture(CPageTorpedo* p, int patrol)
+{
+    int c[6];
+    int cfg = p->m_8c8;
+    if (patrol < 0 || !StabPortCounts(cfg, c))
+        return;
+    s_portSnapPatrol = patrol;
+    s_portSnapValid = true;
+    s_portSnap[0] = g_subAmmoCfg[cfg].m_type;
+    s_portSnap[1] = g_subAmmoCfg[cfg].m_version;
+    for (int j = 0; j < 6; j++)
+        s_portSnap[2 + j] = c[j];
+    for (int k = 0; k < 39; k++) {
+        int v = StabPortSlotUsed(c, k) ? p->m_28[k] : -1;
+        if (StabPortSlotUsed(c, k) && (v < 0 || v > 10))
+            s_portSnapValid = false;
+        s_portSnap[8 + k] = v;
+    }
+}
+
+// Puts the port arrangement into the freshly built room when it was made for this boat: the slot controls and
+// m_28, as a drop or a purchase in port sets them.
+static void StabPortApply(CPageTorpedo* p)
+{
+    int c[6];
+    int k;
+    int cfg = p->m_8c4;
+    if (!StabPortCounts(cfg, c) || s_portSnap[0] != g_subAmmoCfg[cfg].m_type || s_portSnap[1] != g_subAmmoCfg[cfg].m_version)
+        return;
+    for (k = 0; k < 6; k++)
+        if (s_portSnap[2 + k] != c[k])
+            return;
+    for (k = 0; k < 39; k++)
+        if (StabPortSlotUsed(c, k) && (s_portSnap[8 + k] < 0 || s_portSnap[8 + k] > 10))
+            return;
+    for (k = 0; k < 39; k++) {
+        if (!StabPortSlotUsed(c, k))
+            continue;
+        MenuStatBmpArray* b = k < 12 ? p->m_2c4[k] : k < 35 ? p->m_2f4[k - 12] : p->m_350[k - 35];
+        if (b)
+            b->m_current = s_portSnap[8 + k];
+        p->m_28[k] = s_portSnap[8 + k];
+    }
+}
+
+// For CGameInfo::SaveCareerSection: the port arrangement of patrol `patrol` (STAB_PORT_N values); 0 = there is none.
+int StabPortLoadoutGet(int patrol, int* out)
+{
+    if (!STAB_FIX(FixPortTorpedoLoadout))
+        return 0;
+    if (s_portPage && patrol >= 0 && s_portLivePatrol == patrol && g_gameMode == 1 && !s_portPage->m_848)
+        StabPortCapture(s_portPage, patrol);    // the page is in port: what it shows now
+    if (!s_portSnapValid || s_portSnapPatrol != patrol)
+        return 0;
+    for (int k = 0; k < STAB_PORT_N; k++)
+        out[k] = s_portSnap[k];
+    return 1;
+}
+
+// For CGameInfo::LoadCareer: the career record of patrol `patrol` was loaded, with this arrangement (0: none).
+void StabPortLoadoutLoaded(int patrol, const int* vals)
+{
+    s_portSnapPatrol = patrol;
+    s_portSnapValid = vals != 0;
+    for (int k = 0; vals && k < STAB_PORT_N; k++)
+        s_portSnap[k] = vals[k];
+    s_portSnapApply = s_portSnapValid;
+    s_portLivePatrol = -1;
+    s_portForce = true;
+}
+
+// For CGameInfo::SetCrewConfig / DeleteCurrentCareer (a new career, a single mission, a deleted career): what the
+// page remembers belongs to no career any more.
+void StabPortLoadoutReset()
+{
+    s_portSnapValid = false;
+    s_portSnapApply = false;
+    s_portLivePatrol = -1;
+}
 // FUNCTION: SH3 0x0040a640 CTorpedoNet::GetObjectType
 // FUNCTION: SH3 0x0040a650 CTorpedoNet::GetID
 // FUNCTION: SH3 0x0040a660 CTorpedoNet::InstantSave
@@ -34,6 +173,8 @@ CPageTorpedo::CPageTorpedo(MenuItem* parent, const char* name) : MenuPage(parent
 // FUNCTION: SH3 0x0040a750
 CPageTorpedo::~CPageTorpedo()
 {
+    if (s_portPage == this)     // A3-G1-39
+        s_portPage = 0;
 }
 
 // Finds the page's controls.
@@ -164,14 +305,32 @@ void CPageTorpedo::UpdateRoom()
             break;
     }
     g_pGame->m_sim->m_career->m_yearIdx = g_startYear - 1939;
+    // A3-G1-39 (B, FixPortTorpedoLoadout): in a career in port.  A loaded career rebuilds the room once; before a
+    // rebuild the arrangement the page shows for this patrol is kept, to be put back in below.
+    bool stabPort = STAB_FIX(FixPortTorpedoLoadout) && g_gameMode == 1;
+    int stabPatrol = stabPort ? g_pGame->m_sim->m_career->m_curPatrol : -1;
+    if (stabPort) {
+        s_portPage = this;
+        if (s_portForce) {
+            s_portForce = false;
+            m_8c8 = -1;
+        }
+        if ((m_8c8 != i || m_8cc != g_pGame->m_sim->m_career->m_yearIdx) && stabPatrol >= 0 && s_portLivePatrol == stabPatrol) {
+            StabPortCapture(this, stabPatrol);
+            s_portSnapApply = s_portSnapValid && s_portSnapPatrol == stabPatrol;
+        }
+    }
     if (m_8c8 != i) {
         m_8c4 = i;
         m_8c8 = i;
         if (m_8cc != g_pGame->m_sim->m_career->m_yearIdx)
             m_8cc = g_pGame->m_sim->m_career->m_yearIdx;
     } else {
-        if (m_8cc == g_pGame->m_sim->m_career->m_yearIdx)
+        if (m_8cc == g_pGame->m_sim->m_career->m_yearIdx) {
+            if (stabPort && !m_848)
+                s_portLivePatrol = stabPatrol;      // A3-G1-39: the page as it stands is this patrol's arrangement
             return;
+        }
         m_8cc = g_pGame->m_sim->m_career->m_yearIdx;
     }
 
@@ -314,6 +473,13 @@ void CPageTorpedo::UpdateRoom()
         m_2b4[i]->m_state = 0;
         m_350[i]->m_state = 0;
         m_350[i]->m_barFill = 0;
+    }
+    if (stabPort) {     // A3-G1-39 (B, FixPortTorpedoLoadout): the arrangement made in port for this patrol, if any
+        if (s_portSnapApply && s_portSnapValid && s_portSnapPatrol == stabPatrol)
+            StabPortApply(this);
+        s_portSnapApply = false;
+        if (!m_848)
+            s_portLivePatrol = stabPatrol;
     }
 }
 
@@ -487,6 +653,12 @@ void CPageTorpedo::InitRoom()
             break;
     m_8c4 = i;
     UpdateRoom();
+    if (STAB_FIX(FixPortTorpedoLoadout)) {      // A3-G1-39: the port arrangement goes to sea; from here the page shows the boat's room
+        if (g_gameMode == 1)
+            StabPortCapture(this, g_pGame->m_sim->m_career->m_curPatrol);
+        s_portLivePatrol = -1;
+        s_portSnapApply = false;
+    }
     UpdateUpgrades();
     if (!m_848) {
         sprintf(buf, "No CSubTorpedoCtrl*: cmihalache");

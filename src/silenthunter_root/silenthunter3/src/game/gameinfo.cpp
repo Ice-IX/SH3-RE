@@ -33,6 +33,60 @@ STAB_SWITCH(FixPlayerRankEvolution, 1)     // A3-G2-04
 STAB_SWITCH(FixMedalExperienceSum, 0)      // A3-G2-03 (user decision: default 0)
 STAB_SWITCH(FixProfileScanKeepsRank, 1)    // A3-G2-18
 STAB_SWITCH(FixTorpedoHitMorale, 1)        // A3-G1-17
+STAB_SWITCH(FixNewCareerCancel, 1)         // A3-G1-03 part (b) (the switch of PageCareerNew.cpp)
+STAB_SWITCH(FixPortTorpedoLoadout, 0)      // A3-G1-39 (changes the career file: default 0; the switch of PageTorpedo.cpp)
+
+// A3-G1-39 (B, FixPortTorpedoLoadout): the torpedo loadout arranged in port is kept in the career record as one more
+// key of the section [CAREER nnn] of the current patrol in Careers_0.cfg:
+//   PortTorpedoLoadout=1,<renown>,<boat type>,<version>,<6 slot counts>,<39 slot types>     or     PortTorpedoLoadout=0
+// ("1" is the form's number; "0" = no arrangement).  Written by SaveCareerSection for the working file
+// (flag 0) and the current patrol only, read by LoadCareer; the page side is in SH3/Pages/PageTorpedo.cpp.
+// <renown> (rounded) ties the key to the record it was written with: a game without the switch, or the original
+// game, keeps the key when it rewrites the section but does not update it; when the renown then differs (anything
+// was bought or earned) the stale arrangement is not taken.  No other key and no other file changes.
+#define STAB_PORT_N 47                      // as PageTorpedo.cpp: type, version, 6 counts, 39 slot types
+int  StabPortLoadoutGet(int patrol, int *out);              // PageTorpedo.cpp
+void StabPortLoadoutLoaded(int patrol, const int *vals);
+void StabPortLoadoutReset();
+static int StabPortRenown(float r)
+{
+    if (!(r > -1.0e9f && r < 1.0e9f))
+        return 0;
+    return (int)(r >= 0 ? r + 0.5f : r - 0.5f);
+}
+// Reads "1,<renown>,<47 values>"; 1 when the text has exactly that form and the renown is the record's (+-1)
+static int StabPortParse(const char *s, int renown, int *out)
+{
+    int vals[STAB_PORT_N + 2], n = 0;
+    for (;;) {
+        int neg = 0, v = 0, digits = 0;
+        while (*s == ' ' || *s == '\t')
+            s++;
+        if (*s == '-') {
+            neg = 1;
+            s++;
+        }
+        while (*s >= '0' && *s <= '9') {
+            if (v > 100000000)
+                return 0;
+            v = v * 10 + (*s++ - '0');
+            digits++;
+        }
+        if (!digits || n >= STAB_PORT_N + 2)
+            return 0;
+        vals[n++] = neg ? -v : v;
+        while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n')
+            s++;
+        if (*s != ',')
+            break;
+        s++;
+    }
+    if (*s || n != STAB_PORT_N + 2 || vals[0] != 1 || vals[1] - renown > 1 || renown - vals[1] > 1)
+        return 0;
+    for (n = 0; n < STAB_PORT_N; n++)
+        out[n] = vals[n + 2];
+    return 1;
+}
 // A3-G1-17: the hit counter (m_1feaa0) a loaded save brought in.  The barracks page keeps its own "hits at the last
 // morale update" (CPageBarracks::m_2624), which is neither saved nor reset, so with a non-zero morale gain per hit
 // every load would pay the save's hits again.  With the fix on GetValue1feaa0 counts from the load.
@@ -2345,10 +2399,24 @@ void CGameInfo::LoadCareer(int idx, int mode)
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Careers_0.cfg", GetUserPath(), g_PlayerName);
     g_careers0Ini_0j.Destroy();
     g_careers0Ini_0j.CreateIniData(path);
+    bool stabRecRead = false;       // A3-G1-03 (b): record idx was read from Careers_0.cfg
+    int stabPort[STAB_PORT_N];      // A3-G1-39
+    bool stabPortOk = false;
     if (g_careers0Ini_0j.FileExist(path)) {
         ReadCareerSectionFile(idx, &g_careers0Ini_0j);
+        stabRecRead = true;
+        if (STAB_FIX(FixPortTorpedoLoadout)) {      // A3-G1-39: the arrangement made in port for this patrol
+            char text[768];
+            sprintf(section, "CAREER %03d", idx);
+            text[0] = 0;
+            g_careers0Ini_0j.GetPrivateProfileString(section, "PortTorpedoLoadout", "", text, sizeof(text));
+            text[sizeof(text) - 1] = 0;
+            stabPortOk = StabPortParse(text, StabPortRenown(m_careers[career][idx].m_renown), stabPort) != 0;
+        }
         g_careers0Ini_0j.Destroy();
     }
+    if (STAB_FIX(FixPortTorpedoLoadout))            // A3-G1-39: the torpedo page rebuilds its room for this record
+        StabPortLoadoutLoaded(idx, stabPortOk ? stabPort : 0);
     UpdateCareerAfterDays();
     // The boat as recorded: conning tower, guns, upgrades, E01/E02, renown, medals, port, torpedo loads.
     g_PlayerRank = m_careers[career][idx].m_rank;
@@ -2372,6 +2440,12 @@ void CGameInfo::LoadCareer(int idx, int mode)
                 g_PlayerRenown = m_careers[career][idx].m_renown;
                 g_playerExperience = m_careers[career][idx].m_41c;
             }
+        } else if (stabRecRead && STAB_FIX(FixNewCareerCancel)) {
+            // A3-G1-03 part (b) (B, FixNewCareerCancel): mode 1 restores rank, emblem and renown but left the
+            // experience global as it was: zeroed by "New career" (PageCareerNew.cpp), or the previous player's after
+            // a change of player (PageSetPlayerName.cpp).  The record just read from Careers_0.cfg has the value
+            // (::SaveCareer writes it with this section: CareerUtils.cpp `RECS.m_experience = g_playerExperience`).
+            g_playerExperience = m_careers[career][idx].m_41c;
         }
         for (i = 0; i < 10; i++)
             g_PlayerMedals[i] = m_careers[career][idx].m_420[i];
@@ -2837,7 +2911,7 @@ void CGameInfo::LoadCareerList()
 }
 #define GI_SCS_PINS for (int zq0 = 0; zq0 < 0; zq0++) ; for (int zq1 = 0; zq1 < 0; zq1++) ; for (int zq2 = 0; zq2 < 0; zq2++) ; for (int zq3 = 0; zq3 < 0; zq3++) ; for (int zq4 = 0; zq4 < 0; zq4++) ; for (int zq5 = 0; zq5 < 0; zq5++) ; for (int zq6 = 0; zq6 < 0; zq6++) ; for (int zq7 = 0; zq7 < 0; zq7++) ; for (int zq8 = 0; zq8 < 0; zq8++) ; for (int zq9 = 0; zq9 < 0; zq9++) ; for (int zq10 = 0; zq10 < 0; zq10++) ; for (int zq11 = 0; zq11 < 0; zq11++) ; for (int zq12 = 0; zq12 < 0; zq12++) ; for (int zq13 = 0; zq13 < 0; zq13++) ; for (int zq14 = 0; zq14 < 0; zq14++) ; for (int zq15 = 0; zq15 < 0; zq15++) ; for (int zq16 = 0; zq16 < 0; zq16++) ; for (int zq17 = 0; zq17 < 0; zq17++) ; for (int zq18 = 0; zq18 < 0; zq18++) ; for (int zq19 = 0; zq19 < 0; zq19++) ; for (int zq20 = 0; zq20 < 0; zq20++) ; for (int zq21 = 0; zq21 < 0; zq21++) ; for (int zq22 = 0; zq22 < 0; zq22++) ; for (int zq23 = 0; zq23 < 0; zq23++) ;  // FITTED (gi8): 24 zero-trip loops, each with its own counter; no code. SaveCareerSection needs >= 23 more IL locals than its source has for sh3.exe's lea/add choice (item 92)
 // FUNCTION: SH3 0x004e4940 (gi8: the flotilla-loop `lea ecx,[edi+iv]` / `add iv,edi` choice and the operand orders after it follow the number of IL locals (codegen-recipes item 92): GI_SCS_PINS before SaveFile supplies them)
-void CGameInfo::SaveCareerSection(int idx, int, CIniFile *ini)
+void CGameInfo::SaveCareerSection(int idx, int flag, CIniFile *ini)
 {
     int career;
     char section[36];
@@ -2962,6 +3036,20 @@ void CGameInfo::SaveCareerSection(int idx, int, CIniFile *ini)
     for (are = 0; are < m_careers[career][idx].m_aftResExtern; are++) {
         sprintf(key, "AftResExtern%d", are);
         ini->SetPrivateProfileInt(section, key, m_careers[career][idx].m_aftResExternSlot[are], 0);
+    }
+    // A3-G1-39 (B, FixPortTorpedoLoadout, default 0): the arrangement made in port, in the working file's record
+    // of the current patrol (::SaveCareer: flag 0, Careers_0.cfg).  "0" when there is none, so that a key left by
+    // an earlier course of the career does not stay.  Off: the key is not written (and not removed).
+    if (flag == 0 && idx == m_curPatrol && STAB_FIX(FixPortTorpedoLoadout)) {
+        int port[STAB_PORT_N];
+        char text[768];
+        if (StabPortLoadoutGet(idx, port)) {
+            int n = sprintf(text, "1,%d", StabPortRenown(m_careers[career][idx].m_renown));
+            for (int pk = 0; pk < STAB_PORT_N; pk++)
+                n += sprintf(text + n, ",%d", port[pk]);
+        } else
+            strcpy(text, "0");
+        ini->SetPrivateProfileString(section, "PortTorpedoLoadout", text, 0);
     }
     char equipment[44][50] = { "AttackPeriscope", "ObservationPeriscope", "RadioAntenna", "RadarAntenna",
         "Hydrophone", "LRRadio", "Radar", "MainPump", "FuelTank", "StarboardDieselEngine", "PortDieselEngine",
@@ -4613,7 +4701,10 @@ void CGameInfo::Init()
 // FUNCTION: SH3 0x004f8af0
 void CGameInfo::SetCrewConfig(int n)
 {
-    char path[52]; STAB_RET((unsigned)g_CampaignMode > 3)   // GB-08: a mode outside 0..3 left path uninitialised
+    char path[52];
+    if (STAB_FIX(FixPortTorpedoLoadout))    // A3-G1-39: a new career or a single mission begins: the torpedo page's port arrangement belongs to no career
+        StabPortLoadoutReset();
+    STAB_RET((unsigned)g_CampaignMode > 3)   // GB-08: a mode outside 0..3 left path uninitialised
     switch (g_CampaignMode) {
     case 0: sprintf(path, "data\\cfg\\crew_config_II_%d.cfg", n); break;
     case 1: sprintf(path, "data\\cfg\\crew_config_VII_%d.cfg", n); break;
@@ -5700,6 +5791,8 @@ void CGameInfo::CheckContactsInRange(CGameSimView *sim, int periscope)
 void CGameInfo::DeleteCurrentCareer(int, bool all)
 {
     char path[1024];
+    if (STAB_FIX(FixPortTorpedoLoadout))    // A3-G1-39: the remembered port arrangement may be the deleted career's
+        StabPortLoadoutReset();
     for (int i = 0; i < g_nbCareer; i++) {
         if (strcmpi(g_PlayerName, m_careers[i]->m_name) == 0) {
             m_curCareer = i;

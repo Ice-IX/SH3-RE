@@ -17,7 +17,7 @@
 #endif
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixMediaKeyMouseLook, 1)    // SH3A-31
-STAB_SWITCH(FixFastSecondClick, 1)      // A3-G1-10
+STAB_SWITCH(FixFastSecondClick, 0)      // A3-G1-10
 STAB_SWITCH(FixOneFrameClick, 1)        // A3-G1-11
 // A3-G1-11 (B, FixOneFrameClick): the window procedure stores key and button levels straight into keys[] and
 // every consumer samples them once per frame, so a press and its release inside one message pump (a long frame)

@@ -934,7 +934,7 @@ void CPageLayout::ShowHint(int id)
 // The date and the local time (by the boat's longitude) of the clock box.  The local hour is
 // the game clock's hour plus round(x / 1,800,000) for the own boat's world x coordinate
 // (one hour per 1.8e6 world units east), wrapped to 0..23; redrawn when the minute changes.
-STAB_SWITCH(FixHudClockDate, 1)         // A3-G1-46
+STAB_SWITCH(FixHudClockDate, 0)         // A3-G1-46
 static int StabDaysInMonth(int month, int year)
 {
     static const int days[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };

@@ -118,7 +118,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [KRN-70](#krn-70) | A graphics device reset that fails (alt-tab, screen saver) is not retried | corrected (the entry's premise was wrong) | `[Stability] FixDeviceResetRetry` | 0 |
 | [COL-75](#col-75) | Second flag model frozen (shared flag geometry) | confirmed (rare) | `[Stability] FixAllFlagModels` | 1 |
 | [COL-77](#col-77) | Water splash clones / early self-deletion with Depth set | confirmed | `[Stability] FixWaterCrossingDepth` | 1 |
-| [COL-78](#col-78) | Water reflection loses clipping with ClipPlane | confirmed | `[Stability] FixReflectionClipRestore` | 1 |
+| [COL-78](#col-78) | Water reflection loses clipping with ClipPlane | confirmed | `[Stability] FixReflectionClipRestore` | 0 |
 | [COL-96](#col-96) | ExtAnim name handling and links | confirmed | `[Stability] FixExtAnimEmptyRange` | 1 |
 | [SIM-207](#sim-207) | Message list nodes leak and survive a reload | should be B | `[Stability] FixMessageQueueOverflow` | 1 |
 | [SH3A-31](#sh3a-31) | Media keys land in the mouse-look slots | should be B | `[Stability] FixMediaKeyMouseLook` | 1 |
@@ -131,6 +131,47 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [MP-13](#mp-13) | Messages sent while a save is written go to its `.isf` instead of the running log | milder than the entry; changes saves | `[Stability] FixSaveWindowMessages` | 0 |
 
 
+| [A3-G1-21](#a3-fixaftroomcasualties) | Type VII / IX: damage to the aft torpedo room can wound its crew like any other compartment (A3-G1-21). | third audit | `[Stability] FixAftRoomCasualties` | 1 |
+| [A3-G1-29](#a3-fixbridgedoubleclick) | Barracks: double-clicking a man to the bridge follows the gun-crew rule by his station, not his slot number (A3-G1-29). | third audit | `[Stability] FixBridgeDoubleClick` | 1 |
+| [A3-G1-35](#a3-fixcoatingdisplay) | U-boat page: coatings show the price that is charged and highlight the installed one (A3-G1-35, -41). | third audit | `[Stability] FixCoatingDisplay` | 1 |
+| [A3-G2-06](#a3-fixcontactaspectstern) | "Moving away!" only for a contact showing its stern (120-240 deg), not also its port beam (1.4b: 120-300) | third audit | `[Stability] FixContactAspectStern` | 1 |
+| [A3-G2-16](#a3-fixcontactrangenoise) | a sonar contact's range error is halved once, not again on every report (1.4b: the map line ended on the true position after a few reports) | third audit | `[Stability] FixContactRangeNoise` | 0 |
+| [A3-G2-21](#a3-fixcrashdivealarm) | no dive alarm for a crash dive order the boat ignores (already below the crash depth) | third audit | `[Stability] FixCrashDiveAlarm` | 1 |
+| [A3-G2-12](#a3-fixcrewreporttimeout) | a waiting crew report times out after its Timeout in real minutes (1.4b: HHMM numbers subtracted, wrong across the hour and midnight) | third audit | `[Stability] FixCrewReportTimeout` | 1 |
+| [A3-G2-25](#a3-fixcrewsoundvariant6) | crew speech variant for monitoring state 6 (missing from 1.4b's list: the name kept the caller's variant letter) | third audit | `[Stability] FixCrewSoundVariant6` | 1 |
+| [A3-G1-22](#a3-fixdiveofficerpost) | Diving: the bridge officer takes the next free post when the first one is in a destroyed compartment (A3-G1-22). | third audit | `[Stability] FixDiveOfficerPost` | 1 |
+| [A3-G1-10](#a3-fixfastsecondclick) | The second click of a fast pair is no longer lost (double clicks on crew slots and equipment lists work as before) (A3-G1-10). | third audit | `[Stability] FixFastSecondClick` | 0 |
+| [A3-G1-09](#a3-fixflotillalastday) | a flotilla stays available on day 31 of its last month, so the transfer runs on the 1st with its message (1.4b: silent change a day early) | third audit | `[Stability] FixFlotillaLastDay` | 1 |
+| [A3-G1-23](#a3-fixhireofficerpost) | Barracks: "Hire" finds any free officer post, not only three of them (A3-G1-23). | third audit | `[Stability] FixHireOfficerPost` | 1 |
+| [A3-G1-46](#a3-fixhudclockdate) | HUD clock: the date follows the local time shown (A3-G1-46). | third audit | `[Stability] FixHudClockDate` | 0 |
+| [A3-G2-15](#a3-fixmapgriddarklines) | the dark vertical lines of the map's fine grid stay on the map instead of following the screen edge | third audit | `[Stability] FixMapGridDarkLines` | 1 |
+| [A3-G2-23](#a3-fixmapkeyscrollspeed) | the map scrolls at the same speed in all four key directions (1.4b: 375 / 390 / 405 / 420 px/s) | third audit | `[Stability] FixMapKeyScrollSpeed` | 1 |
+| [A3-G2-03](#a3-fixmedalexperiencesum) | medals 4-10 on the career experience itself instead of the sum of the per-patrol running totals (off: MedalScore values, GWX's too, are tuned to the sum) | third audit | `[Stability] FixMedalExperienceSum` | 0 |
+| [A3-G2-05](#a3-fixminedepthband) | mines inside HeightIntervalMin..Max (1.4b: half an interval deeper); off: makes every minefield more dangerous | third audit | `[Stability] FixMineDepthBand` | 0 |
+| [A3-G2-09](#a3-fixmpgeneratorshallowtest) | the quick-mission generator tests the water depth around the chosen point (1.4b: a square 10-20 km to the north-west) | third audit | `[Stability] FixMpGeneratorShallowTest` | 1 |
+| [A3-G1-03](#a3-fixnewcareercancel) | "New career" answered with "No" no longer resets rank, experience and emblem of the current career (A3-G1-03). | third audit | `[Stability] FixNewCareerCancel` | 1 |
+| [A3-G1-11](#a3-fixoneframeclick) | A click or key press shorter than one frame is no longer lost at low frame rates (A3-G1-11). | third audit | `[Stability] FixOneFrameClick` | 1 |
+| [A3-G1-05](#a3-fixpatrolreportrank) | Patrol report: a promotion shows the rank given on that patrol, not the current one (A3-G1-05). | third audit | `[Stability] FixPatrolReportRank` | 1 |
+| [A3-G2-04](#a3-fixplayerrankevolution) | the fourth rank is given above RankLevel3 and the rank no longer drops when renown is spent (1.4b: rank followed the unspent renown, never above the third) | third audit | `[Stability] FixPlayerRankEvolution` | 1 |
+| [A3-G1-40](#a3-fixportdropselection) | Port torpedo loadout: after a drag and drop the dragged slot is the selected one (A3-G1-40). | third audit | `[Stability] FixPortDropSelection` | 1 |
+| [A3-G1-39](#a3-fixporttorpedoloadout) | [Stability]`, with FixLargeMessages / FixSaveWindowMessages (the fixes that change what a save contains) | third audit | `[Stability] FixPortTorpedoLoadout` | 0 |
+| [A3-G2-18](#a3-fixprofilescankeepsrank) | reading the other players' careers at start-up no longer leaves their rank / medals on a player without a finished patrol | third audit | `[Stability] FixProfileScanKeepsRank` | 1 |
+| [A3-G1-08](#a3-fixrealismescape) | Realism page: Escape discards unconfirmed changes as "Back" does (A3-G1-08). | third audit | `[Stability] FixRealismEscape` | 1 |
+| [A3-G1-16](#a3-fixrestmarkmorale) | "Needs rest" mark: low morale also counts for petty officers and officers (A3-G1-16). | third audit | `[Stability] FixRestMarkMorale` | 1 |
+| [A3-G1-01](#a3-fixsaveexitflag) | "Save and exit": a later loss of the boat ends the patrol and career as usual; no exit after a refused or failed save (A3-G1-01). | third audit | `[Stability] FixSaveExitFlag` | 1 |
+| [A3-G2-13](#a3-fixsavekeepscourse) | a save made before the navigation map was drawn keeps the plotted course (1.4b: the course, or its first waypoint, was lost) | third audit | `[Stability] FixSaveKeepsCourse` | 1 |
+| [A3-G2-14](#a3-fixscopetargetpointer) | the periscope / UZO edge pointer to a selected contact outside the view is on the correct side | third audit | `[Stability] FixScopeTargetPointer` | 1 |
+| [A3-G1-42](#a3-fixsnorkelpicture) | U-boat page: the fitted snorkel is drawn on the boat picture (position not checked in game) (A3-G1-42). | third audit | `[Stability] FixSnorkelPicture` | 0 |
+| [A3-G1-04](#a3-fixstartyearboattype) | New career: changing the start year takes the boat type from that year's flotilla list (A3-G1-04). | third audit | `[Stability] FixStartYearBoatType` | 1 |
+| [A3-G2-22](#a3-fixtooltipfadein) | tool tips fade in from transparent (1.4b: started at about 71 % opacity) | third audit | `[Stability] FixToolTipFadeIn` | 1 |
+| [A3-G1-17](#a3-fixtorpedohitmorale) | Basic.cfg's TorpedoHit morale gain per torpedo hit is applied (1.4b read the key "TorpedoImpact", which no file has: always 0) | third audit | `[Stability] FixTorpedoHitMorale` | 1 |
+| [A3-G1-37](#a3-fixtorpedostocklines) | U-boat page: a torpedo stock line keeps its own text when another type is loaded (A3-G1-37). | third audit | `[Stability] FixTorpedoStockLines` | 1 |
+| [A3-G1-36](#a3-fixtorpedostockreroll) | U-boat page: the base's torpedo stock is drawn once per stay, not at every click on the torpedo tab (A3-G1-36). | third audit | `[Stability] FixTorpedoStockReroll` | 0 |
+| [A3-G1-02](#a3-fixwarovercareerinfo) | Load career: a career that ended with the war shows its record and patrol report instead of "in progress" values (A3-G1-02). | third audit | `[Stability] FixWarOverCareerInfo` | 1 |
+| [A3-G1-27](#a3-fixwoundedbadge) | Wounded badge: can be awarded after the barracks was opened twice, and to a holder of the front clasp (A3-G1-27, -28). | third audit | `[Stability] FixWoundedBadge` | 1 |
+| [A3-G1-15](#a3-fixwoundedcounter) | A healing wounded man lost with his compartment leaves the wounded count (A3-G1-15). | third audit | `[Stability] FixWoundedCounter` | 1 |
+| [A3-COL-02](#a3-fixzonesforcemultiplier) | Honour Zones.cfg's AmmoForceMultiplyer / FuelForceMultiplyer / CustomForceMultiplyer (1.4b never reads them and always uses Ammo 2, Fuel 1, Custom 1; stock has  | third audit | `[Stability] FixZonesForceMultiplier` | 0 |
+| [A3-G1-38](#a3-keepprepatrolpurchases) | Equipment bought before the first patrol is kept when the career is loaded again (A3-G1-38). | third audit | `[Stability] KeepPrePatrolPurchases` | 1 |
 ## Implementation notes (2026-11-27)
 
 Not applied: **SIM-15** (the intended light falloff is undefined; no switch) and **MIS-70** (the case is not
@@ -1819,3 +1860,130 @@ MIS-18 (`FixMissionTimeTrigger`), MIS-28 (`FixTrafficSkipAfterRemoval`) and MIS-
 - SH3A-20 (`FixMissingAmmoTable`): kept as it is (the user): without a table row the previous boat's tower, guns and equipment stay, also on a boat change, in a single mission, at a multiplayer start and before the boat's Year0 (A2-B-07).
 - SH3A-19 (`FixDepartureBaseLookup`): a departure point never set (0/0) is not written; a stale point of an earlier career still can be (mods only; accepted, A2-B-03).
 - A `[Stability]` switch is off for `0`, `0 ; comment`, `off`, `false`, `no` (A2-CPK-13).
+
+## Third audit switches (2026-11-27)
+
+New category B switches from the third audit (docs/stability/audit3/); defaults are the user's decisions.
+
+<a id="a3-fixaftroomcasualties"></a>
+- **`FixAftRoomCasualties`** (default 1; A3-G1-21): Type VII / IX: damage to the aft torpedo room can wound its crew like any other compartment (A3-G1-21). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixbridgedoubleclick"></a>
+- **`FixBridgeDoubleClick`** (default 1; A3-G1-29): Barracks: double-clicking a man to the bridge follows the gun-crew rule by his station, not his slot number (A3-G1-29). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixcoatingdisplay"></a>
+- **`FixCoatingDisplay`** (default 1; A3-G1-35, -41): U-boat page: coatings show the price that is charged and highlight the installed one (A3-G1-35, -41). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixcontactaspectstern"></a>
+- **`FixContactAspectStern`** (default 1; A3-G2-06): "Moving away!" only for a contact showing its stern (120-240 deg), not also its port beam (1.4b: 120-300) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixcontactrangenoise"></a>
+- **`FixContactRangeNoise`** (default 0; A3-G2-16): a sonar contact's range error is halved once, not again on every report (1.4b: the map line ended on the true position after a few reports) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixcrashdivealarm"></a>
+- **`FixCrashDiveAlarm`** (default 1; A3-G2-21): no dive alarm for a crash dive order the boat ignores (already below the crash depth) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixcrewreporttimeout"></a>
+- **`FixCrewReportTimeout`** (default 1; A3-G2-12): a waiting crew report times out after its Timeout in real minutes (1.4b: HHMM numbers subtracted, wrong across the hour and midnight) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixcrewsoundvariant6"></a>
+- **`FixCrewSoundVariant6`** (default 1; A3-G2-25): crew speech variant for monitoring state 6 (missing from 1.4b's list: the name kept the caller's variant letter) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixdiveofficerpost"></a>
+- **`FixDiveOfficerPost`** (default 1; A3-G1-22): Diving: the bridge officer takes the next free post when the first one is in a destroyed compartment (A3-G1-22). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixfastsecondclick"></a>
+- **`FixFastSecondClick`** (default 0; A3-G1-10): The second click of a fast pair is no longer lost (double clicks on crew slots and equipment lists work as before) (A3-G1-10). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixflotillalastday"></a>
+- **`FixFlotillaLastDay`** (default 1; A3-G1-09): a flotilla stays available on day 31 of its last month, so the transfer runs on the 1st with its message (1.4b: silent change a day early) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixhireofficerpost"></a>
+- **`FixHireOfficerPost`** (default 1; A3-G1-23): Barracks: "Hire" finds any free officer post, not only three of them (A3-G1-23). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixhudclockdate"></a>
+- **`FixHudClockDate`** (default 0; A3-G1-46): HUD clock: the date follows the local time shown (A3-G1-46). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixmapgriddarklines"></a>
+- **`FixMapGridDarkLines`** (default 1; A3-G2-15): the dark vertical lines of the map's fine grid stay on the map instead of following the screen edge Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixmapkeyscrollspeed"></a>
+- **`FixMapKeyScrollSpeed`** (default 1; A3-G2-23): the map scrolls at the same speed in all four key directions (1.4b: 375 / 390 / 405 / 420 px/s) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixmedalexperiencesum"></a>
+- **`FixMedalExperienceSum`** (default 0; A3-G2-03): medals 4-10 on the career experience itself instead of the sum of the per-patrol running totals (off: MedalScore values, GWX's too, are tuned to the sum) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixminedepthband"></a>
+- **`FixMineDepthBand`** (default 0; A3-G2-05): mines inside HeightIntervalMin..Max (1.4b: half an interval deeper); off: makes every minefield more dangerous Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixmpgeneratorshallowtest"></a>
+- **`FixMpGeneratorShallowTest`** (default 1; A3-G2-09): the quick-mission generator tests the water depth around the chosen point (1.4b: a square 10-20 km to the north-west) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixnewcareercancel"></a>
+- **`FixNewCareerCancel`** (default 1; A3-G1-03): "New career" answered with "No" no longer resets rank, experience and emblem of the current career (A3-G1-03). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixoneframeclick"></a>
+- **`FixOneFrameClick`** (default 1; A3-G1-11): A click or key press shorter than one frame is no longer lost at low frame rates (A3-G1-11). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixpatrolreportrank"></a>
+- **`FixPatrolReportRank`** (default 1; A3-G1-05): Patrol report: a promotion shows the rank given on that patrol, not the current one (A3-G1-05). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixplayerrankevolution"></a>
+- **`FixPlayerRankEvolution`** (default 1; A3-G2-04): the fourth rank is given above RankLevel3 and the rank no longer drops when renown is spent (1.4b: rank followed the unspent renown, never above the third) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixportdropselection"></a>
+- **`FixPortDropSelection`** (default 1; A3-G1-40): Port torpedo loadout: after a drag and drop the dragged slot is the selected one (A3-G1-40). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixporttorpedoloadout"></a>
+- **`FixPortTorpedoLoadout`** (default 0; A3-G1-39): [Stability]`, with FixLargeMessages / FixSaveWindowMessages (the fixes that change what a save contains) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixprofilescankeepsrank"></a>
+- **`FixProfileScanKeepsRank`** (default 1; A3-G2-18): reading the other players' careers at start-up no longer leaves their rank / medals on a player without a finished patrol Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixrealismescape"></a>
+- **`FixRealismEscape`** (default 1; A3-G1-08): Realism page: Escape discards unconfirmed changes as "Back" does (A3-G1-08). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixrestmarkmorale"></a>
+- **`FixRestMarkMorale`** (default 1; A3-G1-16): "Needs rest" mark: low morale also counts for petty officers and officers (A3-G1-16). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixsaveexitflag"></a>
+- **`FixSaveExitFlag`** (default 1; A3-G1-01): "Save and exit": a later loss of the boat ends the patrol and career as usual; no exit after a refused or failed save (A3-G1-01). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixsavekeepscourse"></a>
+- **`FixSaveKeepsCourse`** (default 1; A3-G2-13, V-03): a save made before the navigation map was drawn keeps the plotted course (1.4b: the course, or its first waypoint, was lost) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixscopetargetpointer"></a>
+- **`FixScopeTargetPointer`** (default 1; A3-G2-14): the periscope / UZO edge pointer to a selected contact outside the view is on the correct side Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixsnorkelpicture"></a>
+- **`FixSnorkelPicture`** (default 0; A3-G1-42 (B part)): U-boat page: the fitted snorkel is drawn on the boat picture (position not checked in game) (A3-G1-42). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixstartyearboattype"></a>
+- **`FixStartYearBoatType`** (default 1; A3-G1-04): New career: changing the start year takes the boat type from that year's flotilla list (A3-G1-04). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixtooltipfadein"></a>
+- **`FixToolTipFadeIn`** (default 1; A3-G2-22): tool tips fade in from transparent (1.4b: started at about 71 % opacity) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixtorpedohitmorale"></a>
+- **`FixTorpedoHitMorale`** (default 1; A3-G1-17): Basic.cfg's TorpedoHit morale gain per torpedo hit is applied (1.4b read the key "TorpedoImpact", which no file has: always 0) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixtorpedostocklines"></a>
+- **`FixTorpedoStockLines`** (default 1; A3-G1-37): U-boat page: a torpedo stock line keeps its own text when another type is loaded (A3-G1-37). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixtorpedostockreroll"></a>
+- **`FixTorpedoStockReroll`** (default 0; A3-G1-36): U-boat page: the base's torpedo stock is drawn once per stay, not at every click on the torpedo tab (A3-G1-36). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixwarovercareerinfo"></a>
+- **`FixWarOverCareerInfo`** (default 1; A3-G1-02): Load career: a career that ended with the war shows its record and patrol report instead of "in progress" values (A3-G1-02). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixwoundedbadge"></a>
+- **`FixWoundedBadge`** (default 1; A3-G1-27, -28): Wounded badge: can be awarded after the barracks was opened twice, and to a holder of the front clasp (A3-G1-27, -28). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixwoundedcounter"></a>
+- **`FixWoundedCounter`** (default 1; A3-G1-15): A healing wounded man lost with his compartment leaves the wounded count (A3-G1-15). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-fixzonesforcemultiplier"></a>
+- **`FixZonesForceMultiplier`** (default 0; A3-COL-02): Honour Zones.cfg's AmmoForceMultiplyer / FuelForceMultiplyer / CustomForceMultiplyer (1.4b never reads them and always uses Ammo 2, Fuel 1, Custom 1; stock has 4.0 / 0.5, GWX 1.5 / 0.5). Changes cargo explosion force and radius. Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+
+<a id="a3-keepprepatrolpurchases"></a>
+- **`KeepPrePatrolPurchases`** (default 1; A3-G1-38): Equipment bought before the first patrol is kept when the career is loaded again (A3-G1-38). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).

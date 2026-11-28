@@ -4,7 +4,7 @@
 inline void MC_L1(); inline void MC_L2(); inline void MC_L3(); inline void MC_L4(); inline void MC_L5(); inline void MC_L6(); inline void MC_L7(); inline void MC_L8();  // becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
 #define MISCONTACTS_OOL(x) ;  // FITTED opt-in (MisContacts.h). the CContactsManager controller.  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp (pb26 split; its lines here are `//` pads: __LINE__ users).
 #include "../Stability/Stability.h"
-STAB_SWITCH(FixContactRangeNoise, 1)   // A3-G2-16
+STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
 #include "MisContacts.h"
 #include "PlatformsInfo.h"
 #include <float.h>
