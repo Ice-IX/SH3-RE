@@ -88,7 +88,7 @@ leader (`Mission/MisNet.cpp:617-647`, `CMisUnitsConfig::InstantSave`, message 0x
 **The waypoint list itself is not saved and does not need to be.** It comes from the mission files, or for a
 random group from the instance, built with the seed the creating message 0x70 carries
 (`MisNet.cpp:690-701`). Waypoints with a `Radius` are moved once at mission start
-(`MissionEngine/MissionEngine.cpp:512`, `SimData/MissionObjects.cpp:799-801`) with the global generator, which a
+(`MissionEngine/MissionEngine.cpp:513`, `SimData/MissionObjects.cpp:799-801`) with the global generator, which a
 load seeds with the save's seed at the same point of the start sequence as a new game does
 (`SH3/Pages/PageGame.cpp:512` request 0x12D, `:524` request 0xCA; `Multiplayer/PageModes.cpp:445-460`, `:331`).
 Same seed, same points: plausible (the draws between the seed and `m_units->Init(seed)`, `game/scene.cpp:679`,
@@ -96,7 +96,7 @@ were not compared one by one). The harbour patrols looked at below have `Radius=
 
 **Units that are not 3D objects at save time** have no state in the `.isf`; their route progress is rebuilt by
 the replay: each recorded 0x6F runs one 91 s step of the mission engine with the recorded seed
-(`MisNet.cpp:682-688`), and a recorded despawn 0x71 puts back position, heading, speed and waypoint index
+(`MisNet.cpp:683-689`), and a recorded despawn 0x71 puts back position, heading, speed and waypoint index
 (`MisNet.cpp:703-717`, written by `CRemove3DInstMsg::Init`, `:380-392`).
 
 **Order at a load** (`Multiplayer/PageModes.cpp:339-354`): the whole `.sav` (all 0x72 creations) is dispatched,
@@ -129,7 +129,7 @@ contacts are restored).
 ```
 
 There is no route planning anywhere in the AI: not in the commander, not in the mission engine
-(`MissionEngine.cpp:219-248` moves a non-3D unit along the straight leg too). A harbour patrol is safe only
+(`MissionEngine.cpp:220-248` moves a non-3D unit along the straight leg too). A harbour patrol is safe only
 because its author drew the legs through water. A ship that leaves its route (a hunt, an evasion, a collision
 avoidance) comes back in a straight line from wherever it is. This is a weakness of the original at all times
 and is not caused by a load; a load only removes the pending orders a little earlier than they would have ended.
@@ -175,7 +175,7 @@ commander. Only ships that were **under way** at the save can run aground.
   used only for the 1 km test (`:1575`) and when the member later leads or sails alone.
 * Without the reshift (the original after a load) the member's copy **is the leader's route**, the line the
   mission author drew. The shift moves it sideways by the member's station offset
-  (`AIShip.cpp:442-455`: `x += k * dz; z -= k * dx` with `k = m_f16C / leg length`), i.e. *off* the drawn line.
+  (`AIShip.cpp:440-455`: `x += k * dz; z -= k * dx` with `k = m_f16C / leg length`), i.e. *off* the drawn line.
   If either of the two can put a ship on a shoal in narrow water it is the shifted one, which is the normal
   state of every formation in a game played without loading.
 * The 1 km test: a member that is abeam of the leader is farther from the unshifted waypoint than the leader,
@@ -285,7 +285,7 @@ the commander runs again and backs it off if it still floats.
 Original 1.4b, or our build with `FixAIAfterLoad=0`; external camera.
 
 * **H1, Scapa Flow single mission.** Start, save at once, load. Follow HMS Vesper (east of the islands,
-  27 km west-south-west of the start). Expected: it no longer turns at its waypoints and runs aground within
+  27 km south-west of the start). Expected: it no longer turns at its waypoints and runs aground within
   minutes; with `FixAIAfterLoad=1` it keeps its loop. Then enter the Flow, save, load: expected the ships
   inside react as before, the batteries never fire (original) / fire (fix).
 * **H2, career.** Sail to an enemy port with patrol traffic (Scapa Flow in autumn 1939: two or three
@@ -361,7 +361,7 @@ The layers in the data (counts over the whole file):
 | Layer | Stock | GWX | Contents |
 |---|---|---|---|
 | `Campaign_LND.mis` (land) | 391 units | 2584 units | only types 400-408: naval bases, batteries, searchlights. No ships |
-| `Campaign_SCR.mis` (scripted) | 1972 ships: 216 `DockedShip`, 22 with speed 0, 1734 under way | about 11000 ships and boats, 5321 of them docked, 629 with speed 0; aircraft | fixed units with entry and exit dates |
+| `Campaign_SCR.mis` (scripted) | 1972 ships: 216 `DockedShip`, 22 with speed 0, 1734 under way | about 12400 ships and submarines, 5322 of them docked, 629 with speed 0; also aircraft | fixed units with entry and exit dates |
 | `Campaign_RND.mis` (random) | 1716 groups | 2849 groups | traffic templates |
 
 Scapa Flow, 14 Oct 1939, within 22 km of 3.1 W 58.9 N:
@@ -369,10 +369,10 @@ Scapa Flow, 14 Oct 1939, within 22 km of 3.1 W 58.9 N:
 * **Stock scripted layer, 8 ships:** HMS Royal Oak (`Type=11`, speed 0, in the game 4 to 14 Oct 1939 only),
   HMS Gurkha, Blencathra, Atherstone (speed 0), HMS Jaguar, Hambledon, Holderness (12-14 kt on four- and
   five-waypoint loops, `Loop=0` at the last waypoint), a tug on a 14-waypoint route. **Land layer:** the base,
-  14 batteries and searchlights in two groups, 6 loose searchlights. **Random layer:** one coastal traffic
+  15 batteries and searchlights in two groups, 5 loose searchlights. **Random layer:** one coastal traffic
   group passing 21 km off (one ship, an attempt every 23 h at 50 %).
-* **GWX scripted layer, 20:** Royal Oak, Gurkha and two V&W destroyers docked, eight docked merchants, tankers,
-  trawlers and fishing boats, a floating dock, a docked S-class submarine, four patrols (HMS Jaguar, two V&W on
+* **GWX scripted layer, 20:** Royal Oak, Gurkha and three more destroyers docked, eight docked merchants, tankers,
+  trawlers, fishing boats and a barge, a floating dock, a docked S-class submarine, four patrols (HMS Jaguar, two V&W on
   loops, an armed trawler on 30 waypoints), a tug. **Land layer:** the base and 21 batteries and searchlights.
   **Random layer:** "Scapa TF 39" (12 templates, starts in the Flow, an attempt every 37.5 days at 25 %),
   "Scapa Patrol 39" (every 7 h at 81 %), "North Sea Patrol 39" (every 5 days at 77 %), two coastal routes.
@@ -383,7 +383,7 @@ How each kind returns:
 |---|---|---|
 | scripted unit, docked or on a loop (`[Unit n]`, one `CUnit` for the whole patrol) | 3D while within 34 km and in its time window (`MisUnits.cpp:746-756`); released past 36 km, the unit kept (`:621-626`, `ReleaseUnit` `:421-441`); created again **intact** at the next approach between 20 and 34 km (`SetupUnit` `:386-396` clones the model). No test of the kill bit (SSL 5.3) | read again from the file: back, if the date is inside `GameEntryDate`..`GameExitDate` |
 | land unit | the same code path | back |
-| random group | the mission engine rolls a new **instance** every `DelayMinInterv` minutes with `SpawnProbability` (`MissionEngine.cpp:446-470`); an instance within 45 km becomes a new group of new units (`MisUnits.cpp:283-297`, `SimData/Mission.cpp:1095-1134`), named so as not to repeat a sunk name. A sunk ship of one instance says nothing about the next | new rolls from the patrol's start (`DoInitialEvolve`, `MissionEngine.cpp:534-554`) |
+| random group | the mission engine rolls a new **instance** every `DelayMinInterv` minutes with `SpawnProbability` (`MissionEngine.cpp:451-476`); an instance within 45 km becomes a new group of new units (`MisUnits.cpp:289-294`, `SimData/Mission.cpp:1096-1135`), named so as not to repeat a sunk name. A sunk ship of one instance says nothing about the next | new rolls from the patrol's start (`DoInitialEvolve`, `MissionEngine.cpp:535-556`) |
 
 A sunk scripted ship comes back within a patrol only if its mission unit still exists at the despawn, i.e. its
 3D wreck was not removed (SSL 3.3: removed at 500 m, after 30 s of bottom contact fully under water, or when it
@@ -423,7 +423,7 @@ Gameplay points:
    mean keeping damage in the mission unit, which is a different and much larger change.
 3. **The ghost record.** The unit stays in the mission as a record that the engine may still move
    (`MissionEngine.cpp:189-219`: any unit with `m_bSpawned` and a speed) and that radio contact reports still
-   name (`Mission/CampaignRadioMessages.cpp:562-568`, `ReportContacts`: only the time window is tested). The
+   name (`Mission/CampaignRadioMessages.cpp:561-568`, `ReportContacts`: only the time window is tested). The
    fix should leave booked units out of the reports with the same bit; a docked ship has speed 0 and does not
    move.
 4. **Booked but afloat** (SSL 6.2: a ship booked on the 60-degree roll test that rights herself): today she
@@ -433,7 +433,7 @@ Gameplay points:
 
 Do **not** make the kill persistent across patrols. It would need a career file of sunk scripted units (a new
 file, though not a save-format change) and would change the campaign's design: docked ships are in the game for
-years (GWX: 5321 of them, most with an exit date in 1945), and a career would run out of harbour targets.
+years (GWX: 5322 of them, most with an exit date in 1945), and a career would run out of harbour targets.
 
 ## 2.5 Confidence
 
