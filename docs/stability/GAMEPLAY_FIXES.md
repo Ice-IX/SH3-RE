@@ -154,7 +154,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [A3-G1-05](#a3-fixpatrolreportrank) | Patrol report: a promotion shows the rank given on that patrol, not the current one (A3-G1-05). | third audit | `[Stability] FixPatrolReportRank` | 1 |
 | [A3-G2-04](#a3-fixplayerrankevolution) | the fourth rank is given above RankLevel3 and the rank no longer drops when renown is spent (1.4b: rank followed the unspent renown, never above the third) | third audit | `[Stability] FixPlayerRankEvolution` | 1 |
 | [A3-G1-40](#a3-fixportdropselection) | Port torpedo loadout: after a drag and drop the dragged slot is the selected one (A3-G1-40). | third audit | `[Stability] FixPortDropSelection` | 1 |
-| [A3-G1-39](#a3-fixporttorpedoloadout) | [Stability]`, with FixLargeMessages / FixSaveWindowMessages (the fixes that change what a save contains) | third audit | `[Stability] FixPortTorpedoLoadout` | 0 |
+| [A3-G1-39](#a3-fixporttorpedoloadout) | In port, the bought torpedo arrangement survives a restart, a museum visit and a year change (CHANGES THE CAREER FILE: one extra key) | third audit | `[Stability] FixPortTorpedoLoadout` | 0 |
 | [A3-G2-18](#a3-fixprofilescankeepsrank) | reading the other players' careers at start-up no longer leaves their rank / medals on a player without a finished patrol | third audit | `[Stability] FixProfileScanKeepsRank` | 1 |
 | [A3-G1-08](#a3-fixrealismescape) | Realism page: Escape discards unconfirmed changes as "Back" does (A3-G1-08). | third audit | `[Stability] FixRealismEscape` | 1 |
 | [A3-G1-16](#a3-fixrestmarkmorale) | "Needs rest" mark: low morale also counts for petty officers and officers (A3-G1-16). | third audit | `[Stability] FixRestMarkMorale` | 1 |
@@ -187,7 +187,7 @@ checked). Their rows above say "not applied".
 | SIM-207 | FixMessageQueueOverflow | 1 | restores intended behaviour: messages no longer swallowed after the queue overflowed |
 | COL-75 | FixAllFlagModels | 1 | only animates flags that are frozen today, by the same mechanism as the first model |
 | COL-77 | FixWaterCrossingDepth | 1 | only matters with Depth != 0: no false splashes, no early self-deletion |
-| COL-78 | FixReflectionClipRestore | 1 | restores the ClipPlane clipping such objects are meant to have |
+| COL-78 | FixReflectionClipRestore | 0 | restores the ClipPlane clipping such objects are meant to have (default 0 since the third audit, A3-SIDE-03: corrected; mods only) |
 | COL-96 | FixExtAnimEmptyRange | 1 | today the result is NaN; matches ExtAnimCtl's own rule (mods only) |
 | K-Controllers | FixKernelControllers | 1 | step-keyed tracks step (none in stock 1.4b) and the swap rectangle height; part 3 not done |
 
@@ -1935,7 +1935,7 @@ New category B switches from the third audit (docs/stability/audit3/); defaults 
 - **`FixPortDropSelection`** (default 1; A3-G1-40): Port torpedo loadout: after a drag and drop the dragged slot is the selected one (A3-G1-40). Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
 
 <a id="a3-fixporttorpedoloadout"></a>
-- **`FixPortTorpedoLoadout`** (default 0; A3-G1-39): [Stability]`, with FixLargeMessages / FixSaveWindowMessages (the fixes that change what a save contains) Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
+- **`FixPortTorpedoLoadout`** (default 0; A3-G1-39): in port, the torpedo arrangement you bought (which torpedo in which tube and reserve slot) is kept across a program restart, a museum visit and a year change (1.4b reset it while the renown stayed spent). It writes one extra key, PortTorpedoLoadout, into the current patrol\'s [CAREER nnn] section of Careers_0.cfg; the original game and builds with the switch off ignore it. With the switch on the career\'s tube and reserve arrays are also rewritten from the rebuilt room after each load (A3-REV-04), with no functional effect found. Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).
 
 <a id="a3-fixprofilescankeepsrank"></a>
 - **`FixProfileScanKeepsRank`** (default 1; A3-G2-18): reading the other players' careers at start-up no longer leaves their rank / medals on a player without a finished patrol Details: docs/stability/audit3/ (the finding, verification.md, fixes_*.md).

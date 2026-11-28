@@ -281,3 +281,8 @@ A3-G2-13.
    normal load).
 5. The working tree was committed by the snapshot loop while I worked (`fc653d8 Snapshot 2026-11-27 19:10`);
    I made no commit myself.
+
+
+## Default changes after this log (the user, 2026-11-27)
+
+`FixContactRangeNoise`: default 0 (the verifier's suggestion). The code and the ini have 0.

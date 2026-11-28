@@ -96,6 +96,9 @@ Each kind of removal is its own commit; the 3a comparisons are rerun after the c
 - `Mission/CampaignRadioMessages.cpp` reads `fp->_flag & _IOEOF` (the original's code): `feof` in VS2022 (the FILE structure is opaque there).
 - The buffers SSE code uses with movaps are `__declspec(align(16))`; with SSE2 code generation the compiler may emit aligned loads elsewhere too, so keep the alignment declarations.
 
+- `SH3Sim/SubTorpedoSys.cpp`: the tube index of the tube messages is stored in a `bool` member (m_b38); VS2022 may normalise a bool on read: give the message a `signed char` field (A3-REV-09).
+- `Stability.h` declares `StabFileExists` extern "C" while `StabFile.h` defines it static (A3-FIX-04): C2375 under /permissive-.
+
 ## Not in stage 3
 
 - The new renderer (stage 4). Stage 3 keeps D3D9 for both architectures.

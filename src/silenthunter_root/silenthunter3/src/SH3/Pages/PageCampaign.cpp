@@ -267,6 +267,7 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
                     int last = CAREER->m_curPatrol - 1;
                     CAREER->m_careers[career][last].m_5c8 = true;
                     CAREER->m_careers[career][last].m_5c9 = true;
+                    CAREER->ReInitCareerFile(NULL);    // A3-REV-02: as PageFinal does before its SaveCareer
                     CAREER->SaveCareer(last, false);
                     ((MenuPage*)GetGameObject(0x9000000))->m_escPage = 0x63000000;
                     Open(0x9000000, 0);

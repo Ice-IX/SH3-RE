@@ -117,8 +117,11 @@ void CMineItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
             // A3-G2-05 (B, FixMineDepthBand, default 0): the depth draw is the centred -50..50 % of the x / z jitter,
             // so a field with HeightIntervalMin / Max = -30 / -15 lies at -37.5..-22.5 m (half an interval below the
             // band).  Fixed: 0..100 % of the interval above Min (the same number of random draws: x / z unchanged).
-            float ry = RANDOM_PERCENT();
-            pos.m_fY = (STAB_FIX(FixMineDepthBand) ? ry + 50.0f : ry) * depthRange * 0.01 + minDepth;
+            // (A3-REV-06: the switch-off arm is the original expression, so the draw stays on the x87 stack)
+            if (STAB_FIX(FixMineDepthBand))
+                pos.m_fY = (RANDOM_PERCENT() + 50.0f) * depthRange * 0.01 + minDepth;
+            else
+                pos.m_fY = RANDOM_PERCENT() * depthRange * 0.01 + minDepth;
             if (!(sqrt(ddz * ddz + ddx * ddx) > m_radius * 1000.0))
             {
                 sObject *obj = (sObject *)proto->Clone();

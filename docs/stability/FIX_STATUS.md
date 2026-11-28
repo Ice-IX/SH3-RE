@@ -454,3 +454,8 @@ moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 433, 
 ## Second audit (2026-11-27)
 
 The stage-2 diff was audited again (docs/stability/audit2/README.md); the confirmed findings are fixed in commit 40c2b6a and later, per finding in docs/stability/audit2/fixes_*.md. Open: A2-SIM-01 part 2 (zone type -1, see the audit README), A2-MP-05 (needs a multiplayer run), A2-B-04 (GA-04 off), A2-B-03 in part (a stale departure point of an earlier career, mods only: accepted).
+
+
+## Third audit (2026-11-27)
+
+Findings, fixes and reviews: docs/stability/audit3/ (README of the round: verification.md, fixes_*.md, review.md). Behaviour notes from the review: an in-mission save is refused when any of its 13 files is read-only (the crew file, .msf, .map and the message lists too; 1.4b saved and kept a read-only side file, A3-REV-07). With a foreign (non-native) Multiplayer.act the side files are put in place by sh3.exe after the save command, so a crash in between can leave a mixed set (A3-REV-01; unsupported configuration).

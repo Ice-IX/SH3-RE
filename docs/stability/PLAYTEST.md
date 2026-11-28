@@ -93,3 +93,12 @@ settle from the code:
   on a COPY of a career, switch them on, make several in-mission saves (also at high time compression, near a
   convoy) and load each; with FixLargeMessages also check whether MPStability.log had `MP-20` lines before
   (only then is there anything to fix); and try loading one such save in the original game to see what breaks
+
+## 5. After the third audit (2026-11-27)
+
+- [ ] harbour seagulls / ship sirens repeat and the gramophone moves on to its next track (A3-KES-03: the playlist end test restored; if they stall, the x87 precision analysis in audit3/verification.md is wrong)
+- [ ] in-mission save over an existing name, then load it: everything as before; then write-protect the crew file (crew_config_<name>.cfg) and save over that name: the save is refused and the old save still loads (A3-FIX-01, A3-REV-07)
+- [ ] barracks, U-boat and torpedo pages in port: hiring, awards, coatings, torpedo stock behave normally
+- [ ] FixPortTorpedoLoadout=1 on a copy of a career: arrange torpedoes in port, restart the game: the arrangement is still there; load the career in the original game: it loads
+- [ ] a map-tool line (ruler / range / angle) started and cleared with Shift+Delete: no crash (A3-G2-01)
+- [ ] a long career to the war's end at sea: the game no longer quits to the desktop (V-01)

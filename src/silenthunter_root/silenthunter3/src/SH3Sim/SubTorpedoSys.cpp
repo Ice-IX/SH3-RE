@@ -1098,6 +1098,7 @@ int CSimSubTorpedoNet::OnNetMessage(CSimMsg *msg)
         if (dt > 0.0005f)
             w->Update(dt);
     } else if (type == 0x97A) {
+        STAB_RETV((signed char)((sEndFireTubeMsg *)msg)->m_b38 < 0 || (signed char)((sEndFireTubeMsg *)msg)->m_b38 >= w->m_nTubes, 1)   // A3-REV-05: the peer's tube index, bounded as the 0x978 / 0x979 arms (SIM-106)
         STorpTube *t = &w->m_pTubes[(signed char)((sEndFireTubeMsg *)msg)->m_b38];
         sObject *o;
         if (t->m_pTorpedo && (o = (sObject *)t->m_pTorpedo->target) != 0) {

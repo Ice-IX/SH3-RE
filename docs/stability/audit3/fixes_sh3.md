@@ -345,3 +345,8 @@ Under `[Stability] Enabled` only (category A): A3-SIDE-17, A3-G1-06, -07 (+ the 
   (allowed on this branch).
 * `PageCareerNew.cpp`: new `#include "../../Stability/Stability.h"`.
 * `re/tests/test_stab_switches.py` will fail until the ini and GAMEPLAY_FIXES.md rows exist.
+
+
+## Default changes after this log (the user, 2026-11-27)
+
+`FixFastSecondClick`, `FixHudClockDate`, `FixSnorkelPicture`: default 0 (the verifier's suggestion). The code and the ini have 0.

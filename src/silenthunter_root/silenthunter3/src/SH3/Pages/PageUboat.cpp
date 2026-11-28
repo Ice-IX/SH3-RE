@@ -2535,10 +2535,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
     }
 }
 
-// Sets up the page for the current career boat (also called by the career pages).  Before
-// the first patrol the tower type, crew stations, coatings and guns are reset to the defaults
-// of the start year.
-// FUNCTION: SH3 0x0045f1f0
+// A3-G1-38: InitBoat called behind a LoadCareer (A3-REV-10: the FUNCTION annotation belongs to InitBoat, below)
 void CPageUboat::InitBoatLoaded()
 {
     // A3-G1-38 (B, KeepPrePatrolPurchases): InitBoat behind a LoadCareer (continue / load career)
@@ -2547,6 +2544,10 @@ void CPageUboat::InitBoatLoaded()
     s_stabBoatLoaded = false;
 }
 
+// Sets up the page for the current career boat (also called by the career pages).  Before
+// the first patrol the tower type, crew stations, coatings and guns are reset to the defaults
+// of the start year.
+// FUNCTION: SH3 0x0045f1f0
 void CPageUboat::InitBoat()
 {
     m_63c = g_subVersion;
