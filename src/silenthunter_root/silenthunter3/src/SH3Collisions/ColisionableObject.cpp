@@ -930,7 +930,7 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
         net = false;
     sObject *obj = (sObject *)target;
     SZonesPropsData *props = m_pZonesProps ? ZonesProps(m_pZonesProps) : 0;
-    CZonesCtrl *zones;              // also HitDamage's (unread) second argument, as in the original
+    CZonesCtrl *zones = 0;          // also HitDamage's (unread) second argument, as in the original.  A3-COL-08: zeroed before the branches as the original (0x10003d6a xor ebp,ebp / mov [esp+0x68],ebp); it was uninitialised when hit->m_pZone is preset
     if (!hit->m_pZone) {
         hit->m_pZoneType = props ? &props->m_pTypes[props->m_nDefault] : 0;
         float lp[3];

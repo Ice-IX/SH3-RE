@@ -4,6 +4,7 @@
 inline void MC_L1(); inline void MC_L2(); inline void MC_L3(); inline void MC_L4(); inline void MC_L5(); inline void MC_L6(); inline void MC_L7(); inline void MC_L8();  // becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
 #define MISCONTACTS_OOL(x) ;  // FITTED opt-in (MisContacts.h). the CContactsManager controller.  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp (pb26 split; its lines here are `//` pads: __LINE__ users).
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixContactRangeNoise, 1)   // A3-G2-16
 #include "MisContacts.h"
 #include "PlatformsInfo.h"
 #include <float.h>
@@ -320,10 +321,21 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
     if (visual && (c->m_flags & 0xf) && time - c->m_samples[0].m_time < 90)
         return 0;
     if ((flags & 0x3c) && !(flags & 0xffffffc3)) {
+        // A3-G2-16 (B, FixContactRangeNoise): the halving for a sonar (0x04) report ran on every report, so the
+        // noise of a pinged contact went to 0 within a few reports (the map's bearing line then ends on the true
+        // position) until the float underflowed and a new value was drawn.  Fixed: halved once, when drawn.
+        if (STAB_FIX(FixContactRangeNoise)) {
+            if (c->m_fNoise == 0.0f) {
+                c->m_fNoise = RandomFloat(-0.1f, 0.1f);
+                if (flags & 4)
+                    c->m_fNoise *= 0.5f;
+            }
+        } else {
         if (c->m_fNoise == 0.0f)
             c->m_fNoise = RandomFloat(-0.1f, 0.1f);
         if (flags & 4)
             c->m_fNoise *= 0.5f;
+        }
     } else {
         c->m_fNoise = 0.0f;
     }

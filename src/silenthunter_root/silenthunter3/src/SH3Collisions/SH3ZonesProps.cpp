@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixZonesForceMultiplier, 0)     // A3-COL-02 (category B): honour Zones.cfg's <cargo>ForceMultiplyer
 #define ZONESPROPS_CLASSID  0x346F3CD1
 #define MSG_ZP_GETPROPS     7000            // FITTED names
 #define MSG_ZP_SAVE         7001
@@ -362,7 +363,8 @@ CZonesProps::CZonesProps(int types, int def) : sRefTarget(0)
 //                  Custom), Effect1..Effect99 ("<effect object>, <damage percent>"), Father (type
 //                  index of the parent zone type)
 //   [Global Params] CargoExplosionRange (metres), <cargo>Explosion (effect object, default
-//                  #Splinter_explosion), <cargo>ForceMultiplyer, Penetration Threshold (the AP
+//                  #Splinter_explosion), <cargo>ForceMultiplyer (written by SaveConfig, read only
+//                  with FixZonesForceMultiplier: A3-COL-02), Penetration Threshold (the AP
 //                  variation of AmmoDamageInfo), Armor Level Factor, Collision Factor
 // Distances in metres are divided by 10 on load (the collision code's units) and multiplied
 // back on save.  Effect objects are looked up in the scene root's object library (+0xB4).
@@ -472,7 +474,18 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
         m_pProps->m_pCargo[c].m_pExplosion = objects ? utl::FindSubObjectByName(objects, text) : 0;
         if (!m_pProps->m_pCargo[c].m_pExplosion)
             WriteLog("There is no explosion effect associated with %s. %s was specified but not found", m_pProps->m_pCargo[c].m_szName, text);
-        sprintf(buf, "%sForceMultiplyer", m_pProps->m_pCargo[c].m_szName);
+        // A3-COL-02: the original formats this key with the float factor instead of the name
+        // (0x10011ca9 fld [eax+esi+0x14] / fstp qword / push "%sForceMultiplyer"): %s takes the low
+        // dword of (double)2.0 / 1.0 = NULL and msvcr71 prints "(null)", so the key it reads is
+        // "(null)ForceMultiplyer" for every cargo type.  No Zones.cfg has it: the built-in factors
+        // (Ammo 2, Fuel 1, Custom 1) always stay, and <cargo>ForceMultiplyer is never honoured
+        // (stock has Ammo 4.0 / Fuel 0.5, GWX 1.5 / 0.5).  The literal key is that behaviour
+        // without the undefined sprintf.  FixZonesForceMultiplier (category B, default 0) reads the
+        // key the file really has.
+        if (STAB_FIX(FixZonesForceMultiplier))
+            sprintf(buf, "%sForceMultiplyer", m_pProps->m_pCargo[c].m_szName);
+        else
+            strcpy(buf, "(null)ForceMultiplyer");
         m_pProps->m_pCargo[c].m_fFactor = ini.GetPrivateProfileFloat("Global Params", buf, m_pProps->m_pCargo[c].m_fFactor);
     }
     sAmmoDamageInfo::s_fVariation = ini.GetPrivateProfileFloat("Global Params", "Penetration Threshold", 0.2f);

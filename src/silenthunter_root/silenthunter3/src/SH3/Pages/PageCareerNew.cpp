@@ -11,6 +11,8 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
+#include "../../Stability/Stability.h"
+STAB_SWITCH(FixNewCareerCancel, 1)      // A3-G1-03
 #line 9
 
 // FUNCTION: SH3 0x00450790
@@ -70,15 +72,30 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0004:
         switch (id) {
         case 0x3000001: {
+            // A3-G1-03 (B, FixNewCareerCancel): the resets after the confirmation (a "No" kept the zero experience,
+            // rank 10 and the "NULL" emblem, and SaveCareer then wrote them into the current career's record)
+            if (!STAB_FIX(FixNewCareerCancel)) {
             g_daysAtBase = CareerC()->m_1d9904;
             g_playerExperience = 0;
             g_PlayerRank = 10;
             strcpy(CareerC()->m_e0[0], "NULL");
+            }
             int last = CareerC()->m_curPatrol - 1;
             if (last >= 0) {
                 if (g_pMessageBox->Ask(0, MenuStr(0x20), 1) == 1)
                     break;
+                if (STAB_FIX(FixNewCareerCancel)) {
+                    g_daysAtBase = CareerC()->m_1d9904;
+                    g_playerExperience = 0;
+                    g_PlayerRank = 10;
+                    strcpy(CareerC()->m_e0[0], "NULL");
+                }
                 CareerC()->DeleteCurrentCareer((int)g_PlayerName, true);
+            } else if (STAB_FIX(FixNewCareerCancel)) {
+                g_daysAtBase = CareerC()->m_1d9904;
+                g_playerExperience = 0;
+                g_PlayerRank = 10;
+                strcpy(CareerC()->m_e0[0], "NULL");
             }
             Open(0x64000000, 0);
             break;
@@ -102,7 +119,11 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
                     CareerC()->GetSavedFilesPerPatrol(CareerC()->m_curPatrol);
                     int saves = CareerC()->m_patrols[career][CareerC()->m_curPatrol].m_nSaves;
                     g_pGame->m_sim->m_career->LoadCareer(g_pGame->m_sim->m_career->m_curPatrol, saves > 0 ? 3 : 1);
-                    ((CPageUboat*)GetGameObject(0x7000000))->InitBoat();
+                    // A3-G1-03 (B, FixNewCareerCancel): LoadCareer mode 1 restores rank, emblem and renown but not the
+                    // experience; the record just read from Careers_0.cfg has it (SaveCareer wrote it with this section)
+                    if (saves <= 0 && STAB_FIX(FixNewCareerCancel))
+                        g_playerExperience = CareerC()->m_careers[career][CareerC()->m_curPatrol].m_experience;
+                    ((CPageUboat*)GetGameObject(0x7000000))->InitBoatLoaded();   // A3-G1-38: InitBoat, without the pre-patrol resets when KeepPrePatrolPurchases is on
                     g_subIni_8.Destroy();
                     Open(0x4000000, 0);
                     break;

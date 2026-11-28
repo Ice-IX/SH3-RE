@@ -125,7 +125,7 @@ public:
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
 
-    void PrepareSound(int i, int threaded);   // the second argument is never read
+    void PrepareSound(int i, int prefill);    // A3-KES-01: the second argument goes to the sound's m_n2B0 = CSSource's prefill flag (1 = decode the first buffer now, 0 = CPL_UPDATE decodes per frame)
     int  IsLoaded(int i);
     int  WaitLoaded(int i);
     void Prepare(int i);

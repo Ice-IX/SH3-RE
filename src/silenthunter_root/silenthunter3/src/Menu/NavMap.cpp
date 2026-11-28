@@ -25,6 +25,8 @@
 #define MOD_UI_VIEWPORT(w, h)               GetViewport(w, h)
 #endif
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixMapGridDarkLines, 1)    // A3-G2-15
+STAB_SWITCH(FixMapKeyScrollSpeed, 1)   // A3-G2-23
 #line 17
 // DrawLib's drawable objects as sh3.exe sees them (DrawLib/DrawingObjects.h is the DLL's view).
 // The constructors have in-class noinline bodies (as sMaterial in Kernel.h): cl calls the
@@ -692,7 +694,7 @@ char* FormatMapTime(unsigned short hour, unsigned short min)   // "HH:M0": only 
 int CMapView::OnCommand(unsigned int msg, unsigned int cmd)
 {
     if (msg == 0xaaaa0022) {
-        float v = cmd * 5.0f;
+        float v = STAB_FIX(FixMapKeyScrollSpeed) ? 400.0f : cmd * 5.0f;   // A3-G2-23: 5 x the command id = 375 / 390 / 405 / 420 px/s for left / right / up / down; fixed: 400 for all four
         switch (cmd) {
         case 0x4b:
             m_b0 = -v;
@@ -1040,6 +1042,16 @@ void CMapView::DrawGrid(sCamera* cam, float range, int width, float sx, float sy
     float l = inv * m_mapLeft;
     int x0 = (int)l;
     int n = (int)(sx - ((int)(l / sx * sx) - x0) - 1.0f);
+    // A3-G2-15 (B, FixMapGridDarkLines): (int)(l / sx * sx) is x0 again, so n was always sx - 1 and the dark
+    // vertical lines were counted from the first line of the frame (they slid over the map while scrolling); the
+    // horizontal lines below are counted from the map's origin.  Fixed: line number k (from x0) is dark when
+    // x0 + k is a multiple of sx.
+    if (STAB_FIX(FixMapGridDarkLines) && (int)sx > 0) {
+        int m = x0 % (int)sx;
+        if (m < 0)
+            m += (int)sx;
+        n = m == 0 ? (int)sx - 1 : m - 1;
+    }
     float x = x0 * range;
     float px = MapToScreenX(x);
     while (x < m_mapRight) {

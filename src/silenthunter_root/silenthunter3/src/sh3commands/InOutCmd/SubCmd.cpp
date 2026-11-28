@@ -1224,3 +1224,15 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
 /* SubCmd::Execute() (SubCmd.h) */
 
 inline void SC_Late() {}   // FITTED (emission order): see the declaration
+
+// A3-G2-21 (for SoundCmd.cpp's dive alarm): true when SubCmd::ExecuteCmd's CMD_Crash_dive case does nothing, i.e.
+// the crash depth is not below the boat (the same sub, settings and test as there).  No boat: false (the original).
+bool StabCrashDiveRefused()
+{
+    Submarine *sub = g_pSubWeapon ? (Submarine *)g_pSubWeapon->GetSelectionB() : 0;
+    if (!sub)
+        return false;
+    SpeedSettings *settings = GetSpeedSettings();
+    float depth = settings ? settings->crashDepth : 70.0f;
+    return !(depth > sub->m_keelDepth - sub->m_depth);
+}

@@ -3,7 +3,7 @@
 #include "../Stability/Stability.h"   // Every function follows the original (2026-11-04); the ctors, Action and the render functions are DIFFs.
 #include "WaterReflection.h"
 
-STAB_SWITCH(FixReflectionClipRestore, 1)
+STAB_SWITCH(FixReflectionClipRestore, 0)    // A3-SIDE-03: default 0 (no stock or GWX object has a ClipPlane controller; mods only)
 
 // FUNCTION: SH3CONTROLLERS 0x10013040
 WaterReflectionClass::WaterReflectionClass()
@@ -46,7 +46,7 @@ WaterReflection::WaterReflection(WaterReflection &other) : sRenderController(oth
     m_pSea = other.m_pSea;
     m_pTexture = 0;
     m_pSaved = 0;       // COL-78
-    m_nSaved = 0;
+    m_nSaved = 0; m_bStage2Ours = false;
 }
 #line 34 // LAYOUT
 
@@ -87,15 +87,17 @@ void WaterReflection::AfterRender(sCamera *cam, Transform3D *tr, bool b)
     if (g_nWaterState & 2) {
         sCamera::EnableTexGen(2, 0, 2, (TexGenMode)4, 0, 0, 0);
         if (STAB_FIX(FixReflectionClipRestore)) {
-            // COL-78 (B, FixReflectionClipRestore): put back what stage 2 held before BeforeRender (e.g. the
-            // ClipPlane controller's texture); the original clears it, so the object loses that clipping after
-            // its first reflection pass
+            // COL-78 (B, FixReflectionClipRestore): a material whose stage 2 held the ClipPlane controller's
+            // texture before BeforeRender gets it back (the original clears it, so the object loses that
+            // clipping after its first reflection pass).  A3-SIDE-03: every other material is written as the
+            // original writes it (0 / false: an authored alpha test is not kept, as in 1.4b)
             sGeometry *g = ((sObject *)target)->geometry;
             for (int i = 0; i < g->numMaterials; i++) {
-                bool saved = m_pSaved && i < m_nSaved;
-                g->materials[i]->_unk_0xa7 = saved ? m_pSaved[i].a7 : false;
-                g->materials[i]->textures[2] = saved ? m_pSaved[i].tex : 0;
+                bool had = m_pSaved && i < m_nSaved && m_pSaved[i].tex;
+                g->materials[i]->_unk_0xa7 = had ? m_pSaved[i].a7 : false;
+                g->materials[i]->textures[2] = had ? m_pSaved[i].tex : 0;
             }
+            m_bStage2Ours = false;
         } else
         for (int i = 0; i < ((sObject *)target)->geometry->numMaterials; i++) {
             ((sObject *)target)->geometry->materials[i]->_unk_0xa7 = 0;
@@ -137,7 +139,7 @@ WaterReflection::WaterReflection(sRuntimeInstance **list, unsigned int id) : sRe
     m_pSea = sea;
     m_pTexture = 0;
     m_pSaved = 0;       // COL-78
-    m_nSaved = 0;
+    m_nSaved = 0; m_bStage2Ours = false;
 }
 
 void VecScale(float *out, float *v, float s);   // BirdCtrl.cpp (0x100012e0)
@@ -196,11 +198,20 @@ bool WaterReflection::BeforeRender(sCamera *cam, Transform3D *tr, bool b)
                 m_pSaved = s;
                 m_nSaved = n;
             }
-            for (int i = 0; i < n; i++)
-                if (obj->geometry->materials[i]->textures[2] != (sTexture *)m_pTexture) {   // not our own (no AfterRender since)
-                    m_pSaved[i].tex = obj->geometry->materials[i]->textures[2];
-                    m_pSaved[i].a7 = obj->geometry->materials[i]->_unk_0xa7;
+            // A3-SIDE-03: the ClipPlane controller's texture is the same "ClipPlane" texture object as ours
+            // (AddTexture returns the texture of that name), so "stage 2 == m_pTexture" is exactly its case;
+            // it was the case the first version skipped.  Whether the pointer there is ClipPlane's or our own
+            // write is told by m_bStage2Ours (set here, cleared by AfterRender; it stays set when another
+            // WaterReflection reset g_nWaterState in between and our AfterRender did nothing: the snapshot
+            // of the last clean pass is kept then).
+            if (!m_bStage2Ours)
+                for (int i = 0; i < n; i++) {
+                    sMaterial *mt = obj->geometry->materials[i];
+                    bool had = m_pTexture && mt->textures[2] == (sTexture *)m_pTexture;
+                    m_pSaved[i].tex = had ? mt->textures[2] : 0;
+                    m_pSaved[i].a7 = had ? mt->_unk_0xa7 : false;
                 }
+            m_bStage2Ours = true;
         }
         for (int i = 0; i < obj->geometry->numMaterials; i++) {
             obj->geometry->materials[i]->_unk_0xa7 = 1;

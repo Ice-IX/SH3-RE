@@ -1026,10 +1026,10 @@ float CZoneState::SetDamage(float damage, bool below, int type, float delay)
     float l = m_fDelta + m_fLevel;
     if (l > 1.0f)
         l = 1.0f;
-    if (l + damage <= 1.0f)
-        rest = 0.0f;
-    else
+    if (l + damage > 1.0f)          // V-02 (audit 3): the original's sense (0x10007255 fcom 1.0 / test ah,0x41 / jne -> 0): a NaN sum returns 0, not NaN
         rest = l + damage - 1.0f;
+    else
+        rest = 0.0f;
     m_fDelta = damage + m_fDelta;
     float t2 = delay; if (m_fTimer != 0.0f && m_fTimer < delay) t2 = m_fTimer;
     m_fTimer = t2;

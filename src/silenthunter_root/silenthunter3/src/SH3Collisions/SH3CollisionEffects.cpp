@@ -322,9 +322,9 @@ bool SH3CollisionEffects::OnImpact(char *hit_)
     if (e < 0.0f)
         return false;
     SRayHit h;
-    h.m_vNormal[0] = hit->m_vNormal[0];
-    h.m_vNormal[1] = hit->m_vNormal[1];
-    h.m_vNormal[2] = hit->m_vNormal[2];
+    h.m_vDir[0] = hit->m_vNormal[0];     // A3-COL-01: the original stores the terrain normal in m_vDir (h+0x24, 0x10009f0e-21), which ZoneDamage reads as the debris impulse direction; m_vNormal stays unset as in the original (nothing reads it)
+    h.m_vDir[1] = hit->m_vNormal[1];
+    h.m_vDir[2] = hit->m_vNormal[2];
     h.m_pBody = hit->m_pBody;
     h.m_pZone = 0;
     h.m_pObject = COL_OBJECT((ColisionableObject *)h.m_pBody);

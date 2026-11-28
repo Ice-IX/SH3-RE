@@ -168,6 +168,7 @@ public:
     virtual void Action(float dt);                  // 0x45dc90
     void FillTorpedoStock();                        // 0x45ca80
     void InitBoat();                                // 0x45f1f0
+    void InitBoatLoaded();                          // A3-G1-38: InitBoat behind a LoadCareer (no original)
     void ResetCrewSlots();                          // 0x4587a0
     void ShowEquipInfo(int group, int i);           // 0x45a5a0
     void InstallGun();                              // 0x45ac10

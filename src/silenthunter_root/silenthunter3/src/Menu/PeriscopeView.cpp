@@ -29,6 +29,7 @@
 #endif
 #include "../Stability/Stability.h"
 STAB_SWITCH(PeriscopeNameLength, 1)   // UI-34
+STAB_SWITCH(FixScopeTargetPointer, 1) // A3-G2-14
 #line 20
 // Mission (MisEvTrigObj.h): the torpedo data computer (this TU's view; PagesF_ext.h has a
 // smaller one, so this TU does not include it).
@@ -694,18 +695,28 @@ void CPeriscopeView::DrawTargetMarker(void* cam)
         float v[3];
         VectorInverseTransform(v, *(Transform3D*)((char*)c + 0x6c),
                                *(float(*)[3])(*(char**)(*(char**)(view + 0x2c) + 0x28) + 0x90));
+        // A3-G2-14 (B, FixScopeTargetPointer): the edge pointer for a selected contact outside the view.
+        //  - a contact outside the depth range (behind the scope) took its side from the camera-space vertical
+        //    component v[1]; ProjectToViewport's horizontal one is v[0];
+        //  - out[0] is relative to the viewport (0 .. width) but was compared with the absolute edges
+        //    m_cx -+ m_hw (the same only for a viewport that starts at x = 0);
+        //  - the right-hand pointer (out[0] = 1, drawn tip at x, base to the left) was placed at the LEFT edge + 1.
+        // Fixed: side from v[0], edges 0 / 2 * m_hw, the right pointer at the right edge + 1 (the mirror of the left).
+        bool fixPtr = STAB_FIX(FixScopeTargetPointer), offView = false;
         if (!c->ProjectToViewport(out, v)) {
-            out[0] = (float)Sign(v[1]);
-            out[1] = 0;
-        } else if (m_cx - m_hw > out[0]) {
+            out[0] = (float)Sign(fixPtr ? v[0] : v[1]);
+            out[1] = 0; offView = true;
+        } else if ((fixPtr ? 0.0f : m_cx - m_hw) > out[0]) {
             out[0] = -1.0f;
-            out[1] = 0;
-        } else if (m_hw + m_cx < out[0]) {
+            out[1] = 0; offView = true;
+        } else if ((fixPtr ? m_hw + m_hw : m_hw + m_cx) < out[0]) {
             out[0] = 1.0f;
-            out[1] = 0;
+            out[1] = 0; offView = true;
         }
         g_pGame->m_cameraManager->Query(0xce48e02a, 0, 0); MOD_UI_REAPPLY(c)
         float x = out[0] + m_cx - m_hw;
+        if (fixPtr && offView && !(out[0] < 0.0f))
+            x = m_cx + m_hw + 1.0f;
         float y = m_cy;
         float bearing = *(float*)((char*)g_pSubWeapon->m_pTDC + 0x9c);
         if (bearing > 180.0f)

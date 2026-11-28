@@ -4,6 +4,8 @@
 #define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as KeyCmd.cpp / CameraCmd.cpp: SoundCmdClass takes its name from g_SoundCmdClass; fableL7.  Was `#include <math.h>`, which the precompiled header already holds)
 #include "SoundCmd.h"
 #include "../../Stability/Stability.h"
+STAB_SWITCH(FixCrashDiveAlarm, 1)   // A3-G2-21
+bool StabCrashDiveRefused();        // SubCmd.cpp: SubCmd's own test of the order
 #line 7
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_SoundCmdLink;
@@ -80,6 +82,10 @@ int SoundCmd::ExecuteCmd(int cmd, float value)
     sVirtual *sound = g_pGame->m_sound;
     switch (CMD_ID(cmd)) {
     case CMD_Crash_dive:
+        // A3-G2-21 (B, FixCrashDiveAlarm): SubCmd ignores the order when the boat is already below the crash depth
+        // (no depth order, no flank speed); the alarm rang all the same.  Fixed: no alarm for an ignored order.
+        if (STAB_FIX(FixCrashDiveAlarm) && StabCrashDiveRefused())
+            return 0;
         sound->Message(SNDMSG_DIVE_ALARM, 1, 0);
         return 0;
     case CMD_Depth_changing:

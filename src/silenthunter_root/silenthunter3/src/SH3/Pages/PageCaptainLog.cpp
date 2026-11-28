@@ -47,6 +47,7 @@ public:
 CPageCaptainLog::CPageCaptainLog(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x35000000)
 {
+    STAB_DO(m_page = 0)   // A3-G1-07 (A): the next line copies m_page before anything stored it
     m_pages = m_10c = m_page;
     m_128 = 0;
     m_124 = 0;

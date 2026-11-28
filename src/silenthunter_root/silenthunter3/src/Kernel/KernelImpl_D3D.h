@@ -153,7 +153,7 @@ extern "C" void MS_Close(void);
 extern "C" IDirect3DSurface9 *MS_MainTarget(void);
 extern "C" void MS_QueryBegin(void *q);
 extern "C" unsigned int MS_QueryResult(void *q, unsigned int r);
-#define MS_PRESENT()            if (MsRequest) MS_Frame();          // PresentFrame, before Present
+#define MS_PRESENT()            if (MsRequest | MsActive) MS_Frame();   // PresentFrame, before Present (A3-KES-02: also while the target is still active after the request was withdrawn)
 #define MS_BEFORE_RESET()       if (MsActive) MS_BeforeReset();     // ResetDevice, before Reset
 #define MS_AFTER_RESET()        if (MsRequest) MS_AfterReset();     // ResetDevice, after a successful Reset
 #define MS_CLOSE()              if (MsActive) MS_Close();           // Close3DEngine, before the device's Release

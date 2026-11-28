@@ -28,6 +28,15 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208 (agent B3)
 STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209 (agent B3)
 STAB_SWITCH(FixMessageQueueOverflow, 1)    // SIM-207 (new switch; default 1, user 2026-11-27)
+STAB_SWITCH(FixCrewReportTimeout, 1)       // A3-G2-12
+STAB_SWITCH(FixPlayerRankEvolution, 1)     // A3-G2-04
+STAB_SWITCH(FixMedalExperienceSum, 0)      // A3-G2-03 (user decision: default 0)
+STAB_SWITCH(FixProfileScanKeepsRank, 1)    // A3-G2-18
+STAB_SWITCH(FixTorpedoHitMorale, 1)        // A3-G1-17
+// A3-G1-17: the hit counter (m_1feaa0) a loaded save brought in.  The barracks page keeps its own "hits at the last
+// morale update" (CPageBarracks::m_2624), which is neither saved nor reset, so with a non-zero morale gain per hit
+// every load would pay the save's hits again.  With the fix on GetValue1feaa0 counts from the load.
+static int s_stabHitBase = 0;
 #line 18
 extern const float g_gi52dea4 = -1000.0f;   // FITTED (fableL19): the object's plain .rdata is one -1000.0f at 0x52dea4 that no code reads, in front of CMsgRecord's vftable 0x52dea8 (as ContactSettings.obj's 0x52a758 and four more objects': MisContacts.h's kContactUnknown, a named header constant whose uses fold); external linkage keeps it emitted
 // sh3.exe globals of other TUs used below
@@ -261,6 +270,14 @@ CMsgRecord *CMsgList::GetActive(CGameSimView *sim, int idx)
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (i != idx)
         return 0;
+    // A3-G2-12 (B, FixCrewReportTimeout): the age was a difference of two HHMM numbers and ignored the date: a
+    // report queued at hh:45 with Timeout 20 expired at (hh+1):00 (55 > 20), one queued before midnight never
+    // (negative).  Fixed: real minutes between (m_date, m_time) and now.  A record without a usable date (0 in an
+    // old message file) keeps the original test.
+    if (STAB_FIX(FixCrewReportTimeout) && p->m_date > 0 && p->m_time >= 0 && p->m_time < 2400) {
+        if ((float)MinutesBetweenDates(p->m_date, p->m_time, date, time) <= p->m_timeout)
+            return p;
+    } else
     if ((float)(time - p->m_time) <= p->m_timeout)
         return p;
     RemoveAt(i);
@@ -1099,7 +1116,7 @@ void CGameInfo::ResetPatrolState()
     m_1fea60 = 0;
     m_1da35c = false;
     m_1fea70 = 0;
-    m_1feaa0 = 0;
+    m_1feaa0 = 0; s_stabHitBase = 0;   // A3-G1-17
     m_1fea84 = 0;
     m_1fea88 = 0;
     m_1fea8c = false;
@@ -1242,7 +1259,7 @@ void SaveCrewTemplate(const char *file)
 // FUNCTION: SH3 0x004e1a00
 void CGameInfo::GetValue1feaa0(int *out)
 {
-    *out = m_1feaa0; }
+    *out = STAB_FIX(FixTorpedoHitMorale) ? m_1feaa0 - s_stabHitBase : m_1feaa0; }   // A3-G1-17: hits since the load (see s_stabHitBase)
 // FUNCTION: SH3 0x004e1a10
 bool CGameInfo::OnEvent2(void *) { return false; } bool CGameInfo::OnEvent3(void *) { return false; }   // the listener's defaults overridden out of line, at the address (fableL16): OnEvent3 and PageEffects.obj's CGameEventListener::OnEvent / OnEvent2 / OnEvent3 (vtable 0x523490) fold into OnEvent2
 // FUNCTION: SH3 0x004e1a20
@@ -1790,6 +1807,23 @@ void CGameInfo::EvolvePlayerRank(bool inCareer)
     int patrol = inCareer ? m_curPatrol - 1 : 0;
     if (inCareer)
         CheckIndex(career, patrol, "EvolvePlayerRank");
+    // A3-G2-04 (B, FixPlayerRankEvolution): the original gives 11 / 12 only while the unspent renown lies inside
+    // (RankLevel1, RankLevel2] / (RankLevel2, RankLevel3]: nothing above RankLevel3 (rank 13, menu string 173 and
+    // CPageTransfer::CanTransfer wait for it), and a rank-12 player whose balance drops back (a boat bought) is
+    // demoted to 11 with ChangedRank set.  Fixed: 13 above RankLevel3, and the rank never goes down.
+    if (STAB_FIX(FixPlayerRankEvolution)) {
+        int rank = g_PlayerRank;
+        if (g_PlayerRenown > m_rankRenown[2])
+            rank = 13;
+        else if (g_PlayerRenown > m_rankRenown[1])
+            rank = 12;
+        else if (g_PlayerRenown > m_rankRenown[0])
+            rank = 11;
+        if (rank > g_PlayerRank) {
+            m_patrols[career][patrol].m_6dd0 = true;
+            g_PlayerRank = rank;
+        }
+    } else {
     if (g_PlayerRenown > m_rankRenown[0] && g_PlayerRenown <= m_rankRenown[1]) {
         if (g_PlayerRank != 11)
             m_patrols[career][patrol].m_6dd0 = true;
@@ -1799,6 +1833,7 @@ void CGameInfo::EvolvePlayerRank(bool inCareer)
         if (g_PlayerRank != 12)
             m_patrols[career][patrol].m_6dd0 = true;
         g_PlayerRank = 12;
+    }
     }
     if (inCareer)
         m_careers[career][patrol].m_rank = g_PlayerRank;
@@ -2162,8 +2197,10 @@ void CMsgList::Insert(CMsgRecord *rec, long date, long time)
         pp = &(*pp)->next;
     for (CMsgRecord *q = (CMsgRecord *)*pp; q; q = (CMsgRecord *)q->next) {
         if (q->m_id == rec->m_id) {
-            q->m_date = rec->m_date;
-            q->m_time = rec->m_time;
+            // A3-G2-11: rec's own date / time are not set yet on the QueueMessage path (uninitialised heap; only
+            // CMsgList::Load fills them, with the values it also passes here): the re-date takes the arguments
+            q->m_date = STAB_SEL(date, rec->m_date);
+            q->m_time = STAB_SEL(time, rec->m_time);
             delete rec;
             return;
         }
@@ -2701,6 +2738,10 @@ void CGameInfo::ReInitPatrolsFile(const char *player)
     } else {
         ResetCareerRecord(career, m_curPatrol);
         m_curPatrol = 0;
+        // A3-G2-19: a named profile without Patrols.cfg (the career-list scan) kept whatever patrol record the
+        // slot held before (the statement above is ReInitCareerFile's; Init's own else resets patrol 0).  Only for
+        // the named-profile calls: the in-career refreshes (player == 0) stay as they are.
+        STAB_DO(if (player != 0) ResetPatrol(career, 0))
     }
 }
 
@@ -2768,12 +2809,23 @@ void CGameInfo::LoadCareerList()
             chdir(cwd2);
         LoadCareerList();
     }
+    // A3-G2-18 (B, FixProfileScanKeepsRank): reading the other profiles' files (for the career list) runs
+    // ReadCareerFile, which copies each profile's rank into g_PlayerRank and its medals into g_PlayerMedals; a
+    // current player without a finished patrol then kept the last other profile's rank (main menu title, written
+    // to main.cfg) and, with a career file but no patrol, its medals.  Fixed: the rank is the one the caller had
+    // (Init: main.cfg [PLAYER] Rank) and the medals start as "none" before the player's own files are read.
+    int keepRank = g_PlayerRank;
     for (int i = 0; i < g_nbCareer; i++) {
         if (strcmp(names[i], g_PlayerName) != 0) {
             ReInitPatrolsFile(names[i]);
             ReInitCareerFile(names[i]);
             m_curCareer++;
         }
+    }
+    if (STAB_FIX(FixProfileScanKeepsRank)) {
+        g_PlayerRank = keepRank;
+        for (int k = 0; k < 10; k++)
+            g_PlayerMedals[k] = -1;
     }
     ReInitPatrolsFile(g_PlayerName);
     ReInitCareerFile(g_PlayerName);
@@ -3050,8 +3102,8 @@ void CGameInfo::ReadPatrolsFile(int count, bool own)
         m_patrols[career][idx].m_5f38 = g_patrolsIni.GetPrivateProfileInt(section, "PromotionsNb", 0);
         m_patrols[career][idx].m_5f40 = g_patrolsIni.GetPrivateProfileYesNo(section, "AssignQual", false);
         m_patrols[career][idx].m_nEvents = g_patrolsIni.GetPrivateProfileInt(section, "NbSaves", -1);
-        // (sic: read from the submarine file, written to Patrols.cfg)
-        m_patrols[career][idx].m_6dd4 = g_subIni_8.GetPrivateProfileInt(section, "NbDaysInBase", 0);
+        // (sic: read from the submarine file, written to Patrols.cfg)  A3-G2-17: with the fixes on, from Patrols.cfg like its neighbours
+        m_patrols[career][idx].m_6dd4 = STAB_SEL(g_patrolsIni, g_subIni_8).GetPrivateProfileInt(section, "NbDaysInBase", 0);
         m_patrols[career][idx].m_5f44 = g_patrolsIni.GetPrivateProfileFloat(section, "HullIntegrity", 100.0f);
         m_patrols[career][idx].m_renown = g_patrolsIni.GetPrivateProfileFloat(section, "DeltaRenown", 0);
         m_patrols[career][idx].m_6dd0 = g_patrolsIni.GetPrivateProfileYesNo(section, "ChangedRank", false);
@@ -3093,6 +3145,12 @@ void CGameInfo::PlayerAwardMedals()
         m_careers[career][last].m_420[i] = -1;
     for (i = 0; i < m_curPatrol; i++)
         renown += m_careers[career][i].m_41c;
+    // A3-G2-03 (B, FixMedalExperienceSum, default 0): m_41c ("Experience") is already the running total at the end
+    // of each patrol, so the loop above adds totals up (500 + 1500 per patrol: 2000, 5500, 10500, ..).  Fixed: the
+    // total itself.  Off by default: the thresholds of stock and GWX (MedalScore up to 80000) are played against
+    // the sum.
+    if (STAB_FIX(FixMedalExperienceSum) && last >= 0)
+        renown = m_careers[career][last].m_41c;
     for (i = 0; i < 7; i++)
         if (renown >= m_medalRenown[i])
             m_careers[career][last].m_420[i] = 4 + i;
@@ -4115,7 +4173,10 @@ void CGameInfo::Init()
         g_crewWounded[i] = g_careerIni_e.GetPrivateProfileFloat(subkey, "Wounded", 0);
         g_crewDead[i] = g_careerIni_e.GetPrivateProfileFloat(subkey, "Dead", 0);
         g_crewSunkShips[i] = g_careerIni_e.GetPrivateProfileFloat(subkey, "SunkShips", 0);
-        g_crewTorpedoImpact[i] = g_careerIni_e.GetPrivateProfileFloat(subkey, "TorpedoImpact", 0);
+        // A3-G1-17 (B, FixTorpedoHitMorale): Basic.cfg (stock and GWX) names the key "TorpedoHit" (0.05 in all nine
+        // [CREW_n]); "TorpedoImpact" exists in no data, so the morale gain per hit was always 0.  Fixed: "TorpedoHit"
+        // is the value when "TorpedoImpact" is absent (a mod that supplies "TorpedoImpact" keeps its value).
+        g_crewTorpedoImpact[i] = g_careerIni_e.GetPrivateProfileFloat(subkey, "TorpedoImpact", STAB_FIX(FixTorpedoHitMorale) ? g_careerIni_e.GetPrivateProfileFloat(subkey, "TorpedoHit", 0) : 0);
         g_crewExperience[i] = g_careerIni_e.GetPrivateProfileFloat(subkey, "Experience", 0);
     }
     for (cnt = 0; cnt < 3; cnt++) {
@@ -5834,7 +5895,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeByte(&m_1feab4);
     s->SerializeByte(&m_1fea8c);
     s->SerializeByte(&m_1fea94);
-    s->SerializeInt(&m_1feaa0);
+    { int was = m_1feaa0; s->SerializeInt(&m_1feaa0); if (m_1feaa0 != was) s_stabHitBase = m_1feaa0; }   // A3-G1-17: a read (a loaded save) that changed the counter: the barracks counts from here
     s->SerializeInt(&m_1fea70);
     s->SerializeByte(&m_1feaca);
     s->SerializeByte(&m_1fead0);

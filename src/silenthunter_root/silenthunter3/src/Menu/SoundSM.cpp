@@ -14,6 +14,7 @@
 #include "MenuStub.h"
 inline void SS_Late2();     // FITTED (emission order), defined on the last line; see operator delete
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixCrewSoundVariant6, 1)   // A3-G2-25
 #line 17
 // The speech controller of a unit (sub-object 0x375d0e3e).
 class ISpeechCtl {
@@ -149,6 +150,11 @@ void SetSoundVariant(char *name)
         for (int i = 0; i < 20; i++)
             if (GameInfo()->m_1fea58 == types[i])
                 s_name[strlen(name) - 2] = 'K';
+        // A3-G2-25 (B, FixCrewSoundVariant6): the list has 4 twice and no 6 (the three lists cover 1..66 but 6;
+        // the neighbours 7, 8 K / 9, 10 P and 11..13 K / 14, 15 P show 6 = K).  State 6 occurs (contact state with
+        // variant 2); the name then kept the caller's letter.
+        if (STAB_FIX(FixCrewSoundVariant6) && GameInfo()->m_1fea58 == 6)
+            s_name[strlen(name) - 2] = 'K';
     }
     {
         int types[4] = { 58, 61, 63, 66 };

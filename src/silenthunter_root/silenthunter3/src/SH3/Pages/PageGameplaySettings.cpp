@@ -2,6 +2,8 @@
 // TU name reconstructed; code 0x4520d0-0x45254d, .rdata 0x521980-0x521a27.
 #include "PageGameplaySettings.h"
 #include "PageMessage.h"
+#include "../../Stability/Stability.h"
+STAB_SWITCH(FixRealismEscape, 1)        // A3-G1-08
 
 // FUNCTION: SH3 0x004520d0
 CPageGameplaySettings::CPageGameplaySettings(MenuItem* parent, const char* name)
@@ -28,7 +30,13 @@ void CPageGameplaySettings::Action(float dt)
 {
     if (m_state != 1)
         return;
+    // A3-G1-08 (B, FixRealismEscape): Escape leaves through MenuPage::Action (Open(m_escPage)) without a call into
+    // this page; it now discards the unconfirmed changes as "Back" does (they stayed in force for the session).
+    // MenuPage::Action clears the key's released flag when it takes that way.
+    bool esc = STAB_FIX(FixRealismEscape) && m_escPage && g_MenuInput.m_released[VK_ESCAPE];
     MenuPage::Action(dt);
+    if (esc && !g_MenuInput.m_released[VK_ESCAPE])
+        GetGameplaySettings()->LoadCurrentSettings();
     sprintf(m_realism, "%d %%", GetGameplaySettings()->GetCurrentRealismPercentage());
     MenuItem* tip = FindByID(0x6e000004, 0, 0);
     if (g_MenuFocus_p3 && g_MenuFocus_p3->ID[0] >= 0x6e020001 && g_MenuFocus_p3->ID[0] < 0x6e020012)

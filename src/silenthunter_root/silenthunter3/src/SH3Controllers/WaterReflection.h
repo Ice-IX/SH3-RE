@@ -23,11 +23,14 @@ public:
     bool  m_bRefraction;            // +0x6A  "Refraction"
     bool  m_bFrustumTest;           // +0x6B  "FrustumTest"
     bool  m_bVisible;               // +0x6C  the unit under the frustum test is visible
-    // COL-78 (FixReflectionClipRestore; stage-2 members): the stage-2 texture and flag of each material before
-    // BeforeRender put the water clip texture there, restored by AfterRender
+    // COL-78 (FixReflectionClipRestore; stage-2 members): per material, the ClipPlane controller's stage-2
+    // texture and flag found before BeforeRender put the water clip texture there (tex 0: none, AfterRender
+    // writes 0 / false as the original), restored by AfterRender.  A3-SIDE-03: m_bStage2Ours = BeforeRender
+    // wrote stage 2 and AfterRender has not undone it yet
     struct SavedStage { sTexture *tex; bool a7; };
     SavedStage *m_pSaved;
     int   m_nSaved;
+    bool  m_bStage2Ours;
 
     WaterReflection(sRuntimeInstance **list, unsigned int id);
     WaterReflection(WaterReflection &other);

@@ -183,7 +183,7 @@ bool VisualDamage::OnHit(SHitEvent *ev, float level)
     for (i = 0; i < src->numVertices; i++)
         if (verts[i].used)
             verts[i].index = nVerts++;
-    sGeometry *dst = m_pDecal->geometry; STAB_DO(if ((dst->vertices && dst->numMaterials >= 255) || dst->numVertices + nVerts + src->numTexCoords > 32767) { EngFree(verts); EngFree(faceIn); return false; })   // COL-26: the byte material index and the short texcoord indices would wrap: no more decals on this ship
+    sGeometry *dst = m_pDecal->geometry; STAB_DO(if ((dst->vertices && dst->numMaterials >= 256) || dst->numVertices + nVerts + src->numTexCoords > 65536) { Random32(); Random32(); Random32(); EngFree(verts); EngFree(faceIn); return false; })   // COL-26: the byte material index and the short texcoord indices would wrap: no more decals on this ship.  A3-SIDE-02: at the real limits (the Kernel reads the texcoord indices as unsigned short, OTLENG_dx.CPP GEO_TCINDEX, and material 255 is a valid byte), and the refused hit still takes its three numbers from the shared generator (the draws below), so the random stream stays that of 1.4b
     int mat = 0;
     if (dst->vertices) {
         mat = dst->numMaterials;

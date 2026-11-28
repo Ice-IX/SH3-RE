@@ -9,6 +9,7 @@ static const char s_aszCampaignLayers[3][256] = {
 };
 STAB_SWITCH(FixMpGeneratorScriptedLayer, 1)
 STAB_SWITCH(FixMpGeneratorServiceDates, 1)
+STAB_SWITCH(FixMpGeneratorShallowTest, 1)   // A3-G2-09
 // the inline this TU saw (MapTools.cpp's 0x4ab1e0 body, called out of line): c2 knows it keeps `this' local (IsNearShallows' c)
 inline void CEarthCoords::NormalizeCoords() { if (m_dX > 21600000.0) m_dX -= 43200000.0; if (m_dX < -21600000.0) m_dX += 43200000.0; if (m_dZ > 10800000.0) m_dZ -= 21600000.0; if (m_dZ < -10800000.0) m_dZ += 21600000.0; }
 
@@ -300,6 +301,29 @@ bool CMissionGenerator::IsNearShallows(CEarthCoords center)
     GetMapSquare(c.m_dX, c.m_dZ, &lonSq, &latSq, &subX, &subZ, &offX, &offZ);
     c.m_dX = (lonSq * 600 + subX) * 200;
     c.m_dZ = (latSq * 600 - subZ) * 200;
+    // A3-G2-09 (B, FixMpGeneratorShallowTest): c is the corner 10 km west and 10 km north of the point (z grows to
+    // the north), but the loops below go 0..9.8 km east and 0..9.8 km further NORTH: the tested square lies north-west
+    // of the point and does not contain it.  Fixed: the 20 km square centred on the point (east and south from the
+    // corner), the same 2500 height samples at 400 m.
+    if (STAB_FIX(FixMpGeneratorShallowTest)) {
+        for (int i = 0; i < 20000; i += 400) {
+            for (int j = 0; j < 20000; j += 400) {
+                double x = j + c.m_dX;
+                double z = c.m_dZ - i;
+                if (x > 21600000.0)
+                    x -= 43200000.0;
+                if (x < -21600000.0)
+                    x += 43200000.0;
+                if (z > 10800000.0)
+                    z -= 21600000.0;
+                if (z < -10800000.0)
+                    z += 21600000.0;
+                if (m_pTerrain->GetHeight(x, z) > -20.0f)
+                    return true;
+            }
+        }
+        return false;
+    }
     for (int i = 0; i < 10000; i += 200) {
         double di = i;      // sh3.exe: i and j share one fild slot (frame still 8 bytes larger)
         for (int j = 0; j < 10000; j += 200) {

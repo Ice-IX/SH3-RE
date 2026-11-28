@@ -229,6 +229,8 @@ float BearingTo(CEarthCoords* from, float heading, CEarthCoords* to)
     return AddAngles(from->AngleTo(*to), -heading);
 }
 
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixContactAspectStern, 1)   // A3-G2-06
 // True when the viewer is within limit degrees of the bow of pos.
 // FUNCTION: SH3 0x00490a70
 bool IsBowAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, float limit)
@@ -243,7 +245,10 @@ bool IsBowAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, float 
 bool IsSternAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, float limit)
 {
     limit *= 0.5f;
-    if (IsAngleBetween(BearingTo(pos, *heading, viewer), 180.0f - limit, limit))
+    // A3-G2-06 (B, FixContactAspectStern): `to' is `limit' (60) where the bow twin shows 180 + limit was meant;
+    // with to < from IsAngleBetween wraps, so the stern arm took 120..300 degrees: a contact showing its port beam
+    // (240..300) was reported "Moving away!" where the starboard beam gives "Constant distance!".  Fixed: 120..240.
+    if (IsAngleBetween(BearingTo(pos, *heading, viewer), 180.0f - limit, STAB_FIX(FixContactAspectStern) ? 180.0f + limit : limit))
         return true;
     return false;
 }

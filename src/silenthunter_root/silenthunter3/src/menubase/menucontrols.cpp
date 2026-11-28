@@ -39,6 +39,7 @@ inline void MC_L1(); inline void MC_L2(); inline void MC_L2b();  // FITTED (emis
 #define MOD_UI_TEXFLAGS(f)                  f
 #endif
 #include "../Stability/Stability.h"
+STAB_SWITCH(FixToolTipFadeIn, 1)   // A3-G2-22
 #line 29
 
 // ---------------------------------------------------------------------------
@@ -550,8 +551,8 @@ float MenuLabel::GetTipAlpha()
 {
     if (!text || !left || g_MenuTipTimer_g9 <= g_MenuTipDelay || g_MenuTipTimer_g9 >= g_MenuTipEnd)
         return 0;
-    if (g_MenuTipTimer_g9 < g_MenuTipFade + g_MenuTipDelay)
-        return g_MenuTipTimer_g9 / (g_MenuTipFade + g_MenuTipDelay);
+    if (g_MenuTipTimer_g9 < g_MenuTipFade + g_MenuTipDelay)   // A3-G2-22: the fade-in ran 0.71..1 (timer / (delay + fade)); fixed: 0..1 over the fade time, as the fade-out
+        return STAB_FIX(FixToolTipFadeIn) && g_MenuTipFade > 0.0f ? (g_MenuTipTimer_g9 - g_MenuTipDelay) / g_MenuTipFade : g_MenuTipTimer_g9 / (g_MenuTipFade + g_MenuTipDelay);
     if (g_MenuTipEnd - g_MenuTipFade < g_MenuTipTimer_g9)
         return (g_MenuTipEnd - g_MenuTipTimer_g9) / g_MenuTipFade;
     return 1.0f;
@@ -3127,11 +3128,15 @@ void MenuListBox::Action(float dt)
         }
         if (g_MenuInput.m_released[VK_NEXT]) {
             g_MenuInput.ClearReleased(VK_NEXT);
-            m_sel = m_visible + m_top - 1;
-            if (m_sel > m_numItems - 1)
-                m_sel = m_numItems - 1;
-            m_top = m_sel;
-            m_parent->Message(0xaaaa000e, ID[0], 0);
+            // A3-G2-02: on an empty list this selected row -1 (m_sel = m_top = -1) and reported a selection
+            // change; the consumers then read GetItem(-1) (the save page strcpy's it).  Skipped as the Down arm is.
+            if (!(StabOn() && m_numItems <= 0)) {
+                m_sel = m_visible + m_top - 1;
+                if (m_sel > m_numItems - 1)
+                    m_sel = m_numItems - 1;
+                m_top = m_sel;
+                m_parent->Message(0xaaaa000e, ID[0], 0);
+            }
         }
         if (g_MenuInput.IsMouseOver(this) && g_MenuInput.AcceptsInput(this)) {
             int i = -1;

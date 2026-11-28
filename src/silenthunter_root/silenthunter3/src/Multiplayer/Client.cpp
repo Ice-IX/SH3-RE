@@ -796,7 +796,7 @@ void CClient::OnReceive_PlayerLeft(unsigned short id)
         return;
     }
     if (m_Players[i].m_bMaster)
-        { STAB_ORIG(Disconnect()) STAB_DO(m_bConnected = false; if (m_nReason == 666) m_nReason = -666) }   // MP-101: not from inside the library callback; Action disconnects after Process (-666: keep "no reason")
+        { STAB_ORIG(Disconnect()) STAB_DO(m_bConnected = false) }   // MP-101: not from inside the library callback; Action disconnects after Process.  A3-SIDE-01: the reason is left alone, so Action sets 5 ("Server closed", string 3085) as 1.4b did after its Disconnect here
     for (int b = 0; b < CLIENT_BARRIERS; b++) {
         if (m_Barriers[b].m_bSet) {
             for (int k = 0; k < m_Barriers[b].m_nSources; k++) {
@@ -1404,7 +1404,7 @@ int CClient::Action(float dt)
     if (m_pClient) {
         m_pClient->Process();
         if (!m_bConnected) {
-            STAB_DO(if (m_nReason == -666) { m_nReason = 666; Disconnect(); return 0; }) if (m_nReason == 666)    // MP-101
+            if (m_nReason == 666)      // (A3-SIDE-01: MP-101's -666 parking is gone; it ended the session with 666 = no message box)
                 m_nReason = 5;
             Disconnect();
             return 0;

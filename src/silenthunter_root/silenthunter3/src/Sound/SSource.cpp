@@ -495,9 +495,16 @@ bool SoundSourceCtl::IsEnded()
 {
     if (!m_pSound)
         return true;
+    // A3-KES-03: the original stores both results as floats and compares their bits
+    // (0x1000818c fstp dword / 0x1000819b fstp dword / cmp ecx,edx / sete).  "pos == size" left the
+    // length unrounded in st0, so at the game's 64-bit x87 precision the two were unequal at the
+    // end of nearly every sound and playlists never advanced.  The byte copies force both stores.
     float pos = m_pSound->GetPlayPos();
     float size = m_pSound->GetPlaySize();
-    return pos == size;
+    unsigned int posBits, sizeBits;
+    memcpy(&posBits, &pos, sizeof(posBits));
+    memcpy(&sizeBits, &size, sizeof(sizeBits));
+    return posBits == sizeBits;
 }
 // The messages other controllers send to a sound (float parameters are passed by pointer)
 // FUNCTION: SOUND 0x100081c0

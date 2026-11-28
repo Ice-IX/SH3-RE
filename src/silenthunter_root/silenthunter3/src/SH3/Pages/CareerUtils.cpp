@@ -385,6 +385,7 @@ bool InitQualificationFlags()
 // copied in, medals are awarded (CCareer::PlayerAwardMedals) and the career file is written.
 STAB_SWITCH(FixCareerFlotillaList, 1)   // SH3A-09
 STAB_SWITCH(FixDepartureBaseLookup, 1)  // SH3A-19
+STAB_SWITCH(FixFlotillaLastDay, 1)      // A3-G1-09
 // FUNCTION: SH3 0x0043eca0
 void ReloadCareerState()
 {
@@ -1202,6 +1203,45 @@ void SaveCareer()
 // A flotilla is available from day 1 of its start month to day 31 of the end month of its last
 // period.  Flotilla ids are menu string ids starting at 0x386 (index = id - 0x386).  If no
 // flotilla is left at all the game exits.
+// A3-G1-09 (B, FixFlotillaLastDay): the two list builders below dropped a flotilla on day 31 of its last month
+// (`date < end'), while UpdateCareerDate still takes it as valid that day (`date <= end'): the boat changed flotilla
+// a day early, without the transfer message, to list entry 0 or to the entry at the old index (GWX data: another
+// flotilla than the regular transfer picks).  Fixed: `<=' in both, so the regular transfer runs on the 1st.
+static inline bool StabFlotillaAt(int f, int date)
+{
+    int last = GIC()->m_flotillas[f].m_nPeriods - 1;
+    int end = (GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last]) * 100 + 31;
+    return date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1
+        && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end);
+}
+// V-01: is any flotilla available at `date' (the test of UpdateCareerAfterDays)?
+static bool StabAnyFlotillaAt(int date)
+{
+    for (int f = 0; f < GIC()->m_nFlotillas; f++)
+        if (StabFlotillaAt(f, date))
+            return true;
+    return false;
+}
+// V-01: the flotilla to stay with when none is available any more: `sel' when it is a known flotilla id, otherwise
+// the one that ends last; -1 without any flotilla data.
+static int StabLastFlotilla(int sel)
+{
+    int best = -1, bestEnd = 0;
+    for (int f = 0; f < GIC()->m_nFlotillas; f++) {
+        if (GIC()->m_flotillas[f].m_id == sel)
+            return sel;
+        int last = GIC()->m_flotillas[f].m_nPeriods - 1;
+        if (last < 0)
+            continue;
+        int end = GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last];
+        if (best == -1 || end > bestEnd) {
+            best = GIC()->m_flotillas[f].m_id;
+            bestEnd = end;
+        }
+    }
+    return best;
+}
+
 // FUNCTION: SH3 0x00442760 (`last' and `end' computed before the test: sh3.exe's `dec' of the period index, no flotilla pointer; the -1 fill with its own counter copied from n)
 void UpdateCareerAfterDays()
 {
@@ -1214,7 +1254,7 @@ void UpdateCareerAfterDays()
     for (f = 0; f < GIC()->m_nFlotillas; f++) {
         int last = GIC()->m_flotillas[f].m_nPeriods - 1;
         int end = (GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last]) * 100 + 31;
-        if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 && date < end) {
+        if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end)) {   // A3-G1-09
             GIC()->m_flotList[n] = GIC()->m_flotillas[f].m_id;
             if (sel == GIC()->m_flotillas[f].m_id)
                 GIC()->m_flotSel = n;
@@ -1225,8 +1265,20 @@ void UpdateCareerAfterDays()
         GIC()->m_flotList[i] = -1;
     if (GIC()->m_flotList[GIC()->m_flotSel] == -1) {
         GIC()->m_flotSel = 0;
-        if (GIC()->m_flotList[GIC()->m_flotSel] == -1)
+        if (GIC()->m_flotList[GIC()->m_flotSel] == -1) {
+            // V-01: no flotilla is left at this date (stock data: from 1 July 1945; GWX: 31 May 1945).  The original
+            // leaves the game here without a word, also from the at-sea career tick (CGameInfo's 10-second update
+            // -> UpdateCareerDate), which loses the patrol.  Fixed: the boat stays with the flotilla it had (or the
+            // one that ended last), as the only list entry; the patrol end then closes the career ("war over").
+            if (StabOn()) {
+                int keep = StabLastFlotilla(sel);
+                if (keep != -1) {
+                    GIC()->m_flotList[0] = keep;
+                    return;
+                }
+            }
             exit(0);
+        }
     }
 }
 
@@ -1239,7 +1291,7 @@ void UpdateAvailableFlotillas()
     for (int f = 0; f < GIC()->m_nFlotillas; f++) {
         int last = GIC()->m_flotillas[f].m_nPeriods - 1;
         int end = (GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last]) * 100 + 31;
-        if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 && date < end)
+        if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end))   // A3-G1-09
             GIC()->m_flotList[n++] = GIC()->m_flotillas[f].m_id;
     }
 }
@@ -1259,6 +1311,10 @@ void UpdateCareerDate()
     int end = (GIC()->m_flotillas[flot].m_endYear[last] * 100 + GIC()->m_flotillas[flot].m_endMonth[last]) * 100 + 31;
     if (date >= (GIC()->m_flotillas[flot].m_startYear * 100 + GIC()->m_flotillas[flot].m_startMonth) * 100 + 1 && date <= end) {
         UpdateCareerAfterDays();
+    } else if (StabOn() && !StabAnyFlotillaAt(date)) {
+        // V-01: the selected flotilla has ended and no other is available: the list is not cleared (the original
+        // cleared it and UpdateCareerAfterDays then called exit(0), at sea from the 10-second career tick); the
+        // boat keeps its flotilla and base.
     } else {
         GIC()->m_yearIdx = year - 1939;
         GIC()->m_flotList[0] = -1;

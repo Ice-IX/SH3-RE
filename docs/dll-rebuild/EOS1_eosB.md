@@ -78,7 +78,8 @@ store, so two stores that round to the same float can still differ in it.
 * **BirdCtrl::UpdateFlock (10001680): a real difference, fixed. It was P5's precision exception.** In the unit
   push the original computes the squared distance as `z_x87 * z_float32` (`fsub; fst [esp+0x50]; fmul
   [esp+0x50]`): z stays unrounded in the register and only its stored copy is a float. Ours used float * float
-  (`volatile float nz`). At the game's 24-bit precision the two are the same. At 53-bit they differ in the low
+  (`volatile float nz`). At 24-bit precision the two are the same. At 53-bit (and at the game's 64-bit: the game does not run at
+  24-bit, docs/stability/audit3/verification.md section 2) they differ in the low
   bits, and through the bearing dot product this became P5's "1-2 ulp in a bird's roll / turn, not located". Fix
   (BirdCtrl.cpp, coordinator-granted, 2 lines, line count kept): `double nzx = b.pos[2] - p[2]; volatile float nz
   = (float)nzx; double l2 = nzx * nz + ny * ny; ...` now compiles to the original's `fst [esp+0x10]; fmul
@@ -193,7 +194,8 @@ emulated: 27 / 47 / 115) and the P10 / P9 review records; each says so in its li
   more than one SoundSource on an object the index (m_n2A4) differed. Fix: the loop runs while `c && c != this`.
 * **Sound SoundSourceCtl::ApplyVolume (0x100080d0) / ::Create (0x10007d80): the final-volume product's order.**
   cl re-associated `m_fVolume * volume * cat * m_fFadeVol * 0.01f` to ((fade * vol) * volume) * cat. The original
-  multiplies ((vol * volume) * cat) * fade. At the game's 24-bit precision the volume differed by 1 ulp
+  multiplies ((vol * volume) * cat) * fade. At 24-bit precision (not the game's mode: the game runs at 64-bit,
+  docs/stability/audit3/verification.md section 2) the volume differed by 1 ulp
   (`c_vol.sh`: 0x3ab00c26 vs 0x3ab00c27). P11's evidence could not see it: its factors multiply exactly, and
   GetCatVolume (through the static `?mgr@SoundMgr` object, vptr 0 in the emulator) returned nothing. Fix: double
   temporaries, one statement per product, which pin the order. The listing now multiplies in the original's order

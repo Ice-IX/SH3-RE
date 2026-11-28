@@ -7,6 +7,7 @@
 #include "PagePatrolHist.h"
 extern int g_startYear, g_startMonth, g_startDay;   // PagesD_ext.h (0x5f5fb4..0x5f5fbc)
 #include "../../Stability/Stability.h"
+STAB_SWITCH(FixPatrolReportRank, 1)     // A3-G1-05
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // FUNCTION: SH3 0x00462340
 CPagePatrolHist::CPagePatrolHist(MenuItem* parent, const char* name)
@@ -159,8 +160,13 @@ void CPagePatrolHist::ShowPatrol(int index)
     sprintf(medals + strlen(medals), "\n");
     if (*(bool*)((char*)&PH_PAT + 0x6dd0)) {
 
+        // A3-G1-05 (B, FixPatrolReportRank): the rank this patrol's promotion gave (EvolvePlayerRank stores it in
+        // the patrol's career record), not the rank the player has now
+        int rank05 = g_PlayerRank;
+        if (STAB_FIX(FixPatrolReportRank) && PH_REC(index).m_rank >= 10 && PH_REC(index).m_rank <= 13)
+            rank05 = PH_REC(index).m_rank;
         sprintf(medals + strlen(medals), "`T20`%s`T160``C0xDC6E00FF`%s\n`C0x00000000`", MenuStr(0x7a2),
-                MenuStr(g_PlayerRank + 0xa0));
+                MenuStr(rank05 + 0xa0));
     }
     if (!strcmpi(PH_REC(index).m_e0[0], "NULL")) {
         sprintf(name, "%s", MenuStr(0xc92));

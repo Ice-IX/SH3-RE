@@ -161,11 +161,13 @@ void CPageTDC::LoadSalvos()
                 list = ParseIntList(&list, &tube);
                 if (!tube)
                     break;
+                STAB_DO(if (tube < 1 || tube > 32) break)   // audit3 lead (A): a signed or huge number in [Salvo] (1 << (tube - 1))
                 tubes |= 1 << (tube - 1);
                 int len = strlen(m_salvo[i - 1]);
                 if (len + strlen(GetTorpedoName(tube)) + 1 < 0x1f)
                     sprintf(m_salvo[i - 1] + strlen(m_salvo[i - 1]), "%s, ", GetTorpedoName(tube));
             }
+            if (!StabOn() || strlen(m_salvo[i - 1]) >= 2)   // A3-G1-07 (A): an empty caption (a missing key: II and VII boats) wrote at index -2
             m_salvo[i - 1][strlen(m_salvo[i - 1]) - 2] = 0;
             g_pSubWeapon->m_pTDC->SetTubeData(i, tubes);
         }

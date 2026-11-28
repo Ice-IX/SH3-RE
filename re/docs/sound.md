@@ -90,7 +90,7 @@ Ghidra export: `re/analysis/Sound/` (431 functions). `ss_funcs.py sound` covers 
   * `ApplyVolume`/`Create`: cl canonicalises `m_fVolume * volume * cat * m_fFadeVol * 0.01f`
     (every operand order gives the same code); the original multiplies in source order.
   * the constructor: scheduling of the constant loads around the vptr store;
-  * `IsEnded`: the original compares the two float results as integers (`cmp`/`sete`);
+  * `IsEnded`: the original compares the two float results as integers (`cmp`/`sete`); ours does the same since audit 3 (A3-KES-03, 2026-11-27: the float compare left the length unrounded in st0, which at the game's 64-bit precision was unequal at the end of nearly every sound);
   * `Message`: one load order in the last case; `??_ESoundSourceCtl` (167 bytes, ours 177).
   * not written: `Action` (0x100084d0, 1,600 bytes), `SoundDataLib::Serialize` (0x10008bf0).
 * **Next:** Sound.cpp (`CSSource`, 0x10004xxx-0x10005720; DllMain 0x10008ed0), SoundFile.cpp
@@ -213,7 +213,7 @@ Findings:
   SSource's Action calls them across TUs.  SSource.cpp includes `SMicrophone.h` before Action (after
   the `__LINE__`-pinned code).
 * Open: the object order inside Mp3Stream/SoundFile (the from-source residue is positional), the DIFFs
-  above, `PrepareSound`'s second argument (PrepareThread pushes 1), Playlist's `Message`/`LoadDirectory`/
+  above, `PrepareSound`'s second argument (PrepareThread pushes 1; settled by audit 3, A3-KES-01: it is stored at the sound's +0x2b0, CSSource's prefill flag), Playlist's `Message`/`LoadDirectory`/
   `Prepare` (DIFFs of the right size).
 
 ## Layout
@@ -342,7 +342,7 @@ the two known noise hits (IsEnded, CreateBuffer).  No shared engine header was e
 | Playlist | WaitLoaded, IsLoaded | WaitLoaded MATCH (the `-1` slot waits first); IsLoaded at the original size (164; `pos / total >= 0.93 || pos >= 1.95`, early returns), DIFF in block order |
 | Playlist | Update 0x100032c0 (was STUB) | MATCH: a sound without a CSSource counts as ended (`if (s->m_pSound && ...) return;`, the null test was on the wrong side); `PlayNext(m_ppSounds[cur]->GetPlaySize() - m_ppSounds[cur]->GetPlayPos())` |
 | Playlist | Setup 0x100031b0 (was STUB) | MATCH: `!m_nFiles ? 0 : Random32() * 251 % m_nFiles` |
-| Playlist | PrepareSound / PrepareThread | `PrepareSound(int i, int)` takes a second, unread argument (`ret 8`; Prepare passes 0 and 1, the thread 1): PrepareThread MATCH; PrepareSound 418 of 415 (register choice: the original keeps the library entry in ebp and reloads `i`) |
+| Playlist | PrepareSound / PrepareThread | `PrepareSound(int i, int prefill)` takes a second argument (`ret 8`; Prepare passes 0 and 1, the thread 1). It is not unread, as this row first said: the original stores it at the sound's +0x2b0 (0x10001bf7 `mov eax,[esp+0x18]` / 0x10001c07 `mov [esi+0x2b0],eax`), CSSource's prefill flag for files longer than 16 s; ours stored the track index there until audit 3 (A3-KES-01, 2026-11-27): PrepareThread MATCH; PrepareSound 418 of 415 (register choice: the original keeps the library entry in ebp and reloads `i`) |
 | SMicrophone | MulTransform 0x10003f90 | MATCH (item 20): `TransformPoint` declared `inline` (FITTED; cl does not inline it, but no longer keeps MulTransform's argument in edx across the call); TransformPoint still MATCH |
 
 Not changed: the constructor deferral of SMicrophone (moving the constructor after MulTransform puts the in-class
@@ -351,7 +351,7 @@ caches `_stricmp` in edi and keeps 0 in ebp; ours caches EngFree), the remaining
 
 Fitted, not recovered (scs3 pass): the `inline` on TransformPoint, the `cur` locals of CPlaylist::Message, the
 position of RandInt after Select (attested only by the emission order), every new local name; PrepareSound's second
-parameter name (`threaded`, never read).
+parameter name (`prefill` since audit 3, A3-KES-01: it is read, and stored as the sound's prefill flag; it was `threaded`, "never read").
 
 ## rb pass (2026-11-10): LoadDirectory, SetRange, x87
 

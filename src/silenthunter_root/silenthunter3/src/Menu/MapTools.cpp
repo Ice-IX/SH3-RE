@@ -33,6 +33,7 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #include "../Stability/Stability.h"
 #include "../sh3commands/StabFmt.h"
 STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
+STAB_SWITCH(FixSaveKeepsCourse, 1)     // A3-G2-13 (+V-03)
 #line 34
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
@@ -316,6 +317,28 @@ bool CMapTool::Hide()
     while (m_points)
         delete m_points;
     return r;
+}
+
+// A3-G2-01: Shift+Delete (CNavMapView::Action -> CMapTools::HideTools) on an unfinished ruler / range / angle
+// freed every point but left m_40 (and the angle's m_44) on the freed first point: the next Draw made it m_drag
+// again and OnMove wrote through it (range: a NULL read of m_points).  The overrides forget the pending point as
+// Deactivate / OnClick do.  With the fixes off they are CMapTool::Hide, the original's slot.
+bool CMapRuler::Hide()
+{
+    STAB_DO(m_40 = 0)
+    return CMapTool::Hide();
+}
+
+bool CMapRange::Hide()
+{
+    STAB_DO(m_40 = 0)
+    return CMapTool::Hide();
+}
+
+bool CMapAngle::Hide()
+{
+    STAB_DO(m_40 = 0; m_44 = 0)
+    return CMapTool::Hide();
 }
 
 // FUNCTION: SH3 0x004aa4f0
@@ -1637,10 +1660,19 @@ void CMapWaypoint::AddPattern(int key, float dirX, float dirY)
 }
 
 // FUNCTION: SH3 0x004ace40
+// A3-G2-13 (+V-03): Draw attaches the tool to the player's unit (Attach) and tests m_points before DropReached;
+// Save did neither.  Loaded points that no map draw has attached yet are unshared copies, so DropReached (a
+// waypoint passed) deleted the whole course in the tool, the file and the live unit, and without a passed waypoint
+// the file lacked the boat-position head, so the next Load dropped the first waypoint.  FixSaveKeepsCourse does
+// first what the first map draw would have done (same file form: head + waypoints).  Under the master switch alone:
+// no DropReached on an empty list (its `m_points->next' read through NULL).
 void CMapWaypoint::Save(CIniFile* ini)
 {
+    if (STAB_FIX(FixSaveKeepsCourse))
+        Attach(*m_40);
     if (*m_40 && (*m_40)->m_pSubObj && (*m_40)->m_pSubObj->m_pUnit)
-        DropReached((*m_40)->m_pSubObj->m_pUnit);
+        if (m_points || !StabOn())
+            DropReached((*m_40)->m_pSubObj->m_pUnit);
     CMapTool::Save(ini);
 }
 

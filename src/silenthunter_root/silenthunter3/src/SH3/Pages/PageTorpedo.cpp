@@ -20,6 +20,7 @@ STAB_SWITCH(AftReloadDragSlot, 1)       // GA-03
 STAB_SWITCH(DamagedRoomTubeIcons, 0)    // GA-04 (default 0 since the second audit, A2-B-04)
 STAB_SWITCH(ExtraReservesCaption, 1)    // SH3B-37
 STAB_SWITCH(PortTorpedoSwapRecord, 1)   // GA-02
+STAB_SWITCH(FixPortDropSelection, 1)    // A3-G1-40
 // FUNCTION: SH3 0x0040a640 CTorpedoNet::GetObjectType
 // FUNCTION: SH3 0x0040a650 CTorpedoNet::GetID
 // FUNCTION: SH3 0x0040a660 CTorpedoNet::InstantSave
@@ -570,7 +571,12 @@ void CPageTorpedo::InitRoom()
                 STAB_DO(m_28[35 + aft] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
             *(int*)&m_848->m_tubes[i].m_torp = m_28[35 + aft];
-            g_pGame->m_sim->m_career->m_aftTubes[i] = m_28[35 + aft];
+            // A3-G1-43 (A): the aft tube's own number (i is the overall tube number: with 4 fore tubes the store
+            // landed in m_foreResIntern[2..3], which the fore-room loop above had just filled; m_aftTubes has 2 entries)
+            if (!StabOn())
+                g_pGame->m_sim->m_career->m_aftTubes[i] = m_28[35 + aft];
+            else if (aft < 2)
+                g_pGame->m_sim->m_career->m_aftTubes[aft] = m_28[35 + aft];
             aft++;
         }
     }
@@ -1737,6 +1743,23 @@ int CPageTorpedo::Message(int msg, unsigned int a, unsigned int b)
             m_364->m_state = 0;
             break;
         }
+        if (!(g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) && STAB_FIX(FixPortDropSelection)) {
+            // A3-G1-40 (B, FixPortDropSelection): frame and info of the dragged slot in its own group, and that slot
+            // becomes the selection a purchase loads (no click follows a drag: m_704 / m_708 kept the previous slot)
+            int i40 = m_6f8;
+            if (m_6fc == 0 && i40 >= 0 && i40 < 12)
+                ShowInfo(m_228[i40], m_2c4[i40], m_2c4[i40]->m_current);
+            else if (m_6fc == 1 && i40 >= 0 && i40 < 23)
+                ShowInfo(m_258[i40], m_2f4[i40], m_2f4[i40]->m_current);
+            else if (m_6fc == 2 && i40 >= 0 && i40 < 4)
+                ShowInfo(m_2b4[i40], m_350[i40], m_350[i40]->m_current);
+            else
+                i40 = -1;
+            if (i40 >= 0) {
+                m_704 = i40;
+                m_708 = m_6fc;
+            }
+        } else
         if (!(g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()))
             ShowInfo(m_258[m_6f8], m_2f4[m_6fc], m_2f4[m_6fc]->m_current);    // m_6fc: original slip
         m_6f8 = -1;

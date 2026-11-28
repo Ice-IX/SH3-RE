@@ -311,6 +311,15 @@ extern "C" void MS_Frame(void)
         pD3DDevice->StretchRect(MsTarget, 0, bb, 0, D3DTEXF_NONE);
         bb->Release();
     }
+    // A3-KES-02: SetMultiSampling(0) while the target is active.  This frame was rendered into the target and
+    // is resolved above; now give the device its back buffer and depth surface back, so the next frames are
+    // drawn (and presented) without the target.  Before, the hook was skipped from then on and Present showed
+    // the last resolved picture until the next device reset.  (Not while a texture target is set: Destroy
+    // would replace it; PresentFrame does not run inside such a pass, the test only mirrors Create's.)
+    if (!MsRequest && !pRenderTargetSurface) {
+        Destroy();
+        MsStatus = KERNEL_MS_OFF;
+    }
 }
 
 // ResetDevice, before Reset: every D3DPOOL_DEFAULT surface must be released

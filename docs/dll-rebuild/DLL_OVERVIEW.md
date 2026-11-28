@@ -217,8 +217,9 @@ offset (save / network data), EnvSim's sky search picked the neighbouring entry,
 the equality case, SH3Controllers' searchlight / watchman / deck-gun message handling, SH3Sound's music-off
 on a missing ini, StateMachineCtl's wrong vftable slot, ColisionableObject's network message role and hit
 point. Original bugs are reproduced and documented (user decision). Accepted exceptions, each justified in
-its package doc and func_eq entry: 53-bit-only 1-ulp differences that are exact at the game's 24-bit
-precision (SH3Collisions Constrain, Push, CTerrainCollider::Collide, SweptSphere, ImpulseBetween,
+its package doc and func_eq entry: 1-ulp differences, live at the game's 64-bit precision; accepted (they
+show at 53-bit and 64-bit and not at 24-bit; the game runs at 64-bit, not 24-bit: `DoFrame` sets `_PC_64`
+every frame, docs/stability/audit3/verification.md section 2) (SH3Collisions Constrain, Push, CTerrainCollider::Collide, SweptSphere, ImpulseBetween,
 ImpulseOnSurface, CollidePair, RayCollide; EnvSim RandomWeather; BirdCtrl::UpdateFlock was one until the
 end-of-stage-1 coverage round found and fixed its cause, EOS1_eosB.md),
 commuting call orders and spill-only differences. Open follow-ups for the global binding check after wave 2:

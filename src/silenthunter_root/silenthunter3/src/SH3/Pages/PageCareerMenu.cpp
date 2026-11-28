@@ -158,6 +158,14 @@ void CPageCareerMenu::ResetAlpha()
         sprintf(m_dayText, "%d", m_year);
     else
         sprintf(m_yearText, "%d", g_startYear);
+    // A3-G1-06 (A): the month and year arms above print into the day text; with the fixes on the three texts
+    // show the animation's own date, as Action writes them on its next tick
+    if (StabOn()) {
+        sprintf(m_dayText, "%d", m_day);
+        if (m_month >= 1 && m_month <= 12)
+            sprintf(m_monthText, "%s", g_MenuStrings.GetString(m_month + 0x2b2));
+        sprintf(m_yearText, "%d", m_year);
+    }
     if (m_day == g_startDay && m_month == g_startMonth && m_year == g_startYear)
         sprintf(m_weekdayText, "%s", g_MenuStrings.GetString(GetDayOfWeek(g_startYear, g_startMonth, g_startDay) + 0x578));
     else

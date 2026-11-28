@@ -647,10 +647,12 @@ int sObject::Load(char *data, int size)
         n = n < geometry->numVertices ? n : geometry->numVertices;
         if (n && geometry->numVertices) {
             c++;
+            bool fresh = !GEO_COLORS(geometry);
             if (!GEO_COLORS(geometry))
                 GEO_COLORS(geometry) = new(__FILE__, __LINE__) unsigned int[geometry->numVertices];
             for (i = 0; i < STAB_SEL(n, geometry->numVertices); i++, c++)     // KRN-05: only the colours the chunk has
                 GEO_COLORS(geometry)[i] = dwrev(*c) | 0xff000000;
+            STAB_DO(if (fresh) for (; i < geometry->numVertices; i++) GEO_COLORS(geometry)[i] = 0xffffffff)   // A3-SIDE-13: a short list left the rest of a new array uninitialised (per-run colours): opaque white
         }
     }
     sGeometry *g = geometry;

@@ -336,18 +336,28 @@ void CPageSaveInGame::ShowDeleteResult(int ok)
     g_pExitPrompt_r3->ShowOK("", !ok ? MenuStr(0xbd1) : MenuStr(0xbd0));
 }
 
+// A3-G1-01 (B, FixSaveExitFlag): "Save and exit" (0x1a010004) sets CCareer::m_1da37c on the click, before any
+// name or save; nothing but "Exit patrol" cleared it, so a later death was shown as "Exit To Menu" and did not
+// end the patrol or the career (PageFinal.cpp), and a refused overwrite or a failed save still left the game.
+// With the fix the other buttons of this page clear the flag, and "Save and exit" only leaves after a save.
+STAB_SWITCH(FixSaveExitFlag, 1)         // A3-G1-01
+static int s_stabCareerSave = 0;        // result of the last SaveCareerGame: 0 saved, 1 overwrite refused, 2 not saved
+
 // FUNCTION: SH3 0x004700f0
 void CPageSaveInGame::SaveCareerGame(const char* crew)
 {
     int cur = CareerK()->m_curPatrol;
     int career = CareerK()->GetCurrentCareer();
     int i;
+    s_stabCareerSave = 2;   // A3-G1-01: until the save command succeeded
     for (i = 0; i < m_list->m_numItems; i++) {
         char buf[0x20];
         sprintf(buf, "%s", m_list->m_items && m_list->m_items[i] ? m_list->m_items[i] : "");
         if (!strcmpi(buf, m_name)) {
-            if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x7a6), 1) == 1)
+            if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x7a6), 1) == 1) {
+                s_stabCareerSave = 1;   // A3-G1-01: overwrite refused
                 return;
+            }
             break;
         }
     }
@@ -363,7 +373,9 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
         args.dir = m_saveDir;
         args.name = m_name;
         INetState* st = GetMultiplayerMaster()->GetState();
-        g_pExitPrompt_r3->ShowOK("", !st->Command(0x12f, &args) ? g_MenuStrings.GetString(0xbcf) : g_MenuStrings.GetString(0xbce));
+        bool saved = st->Command(0x12f, &args) != 0;
+        s_stabCareerSave = saved ? 0 : 2;   // A3-G1-01
+        g_pExitPrompt_r3->ShowOK("", !saved ? g_MenuStrings.GetString(0xbcf) : g_MenuStrings.GetString(0xbce));
     }
 }
 
@@ -378,6 +390,7 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
     case BUTTON_RELEASED:
         switch (id) {
         case 0x1a010001:
+            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_1da37c = false;   // A3-G1-01
             m_edit->m_editing = false;
             m_934 = 1;
             m_edit->SetText("");
@@ -388,6 +401,7 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
             ShowGamePage(0x3d000000, false, 0.0f);
             break;
         case 0x1a010002:
+            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_1da37c = false;   // A3-G1-01
             Refresh();
             break;
         case 0x1a010003:
@@ -403,6 +417,7 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
             ShowGamePage(0x3d000000, false, 0.0f);
             break;
         case 0x1a010005:
+            if (STAB_FIX(FixSaveExitFlag)) CareerK()->m_1da37c = false;   // A3-G1-01
             ShowGamePage(0x3d000000, true, 0.0f);
             m_12c->m_state = 0;
             break;
@@ -448,6 +463,16 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
                         ShowSaveResult(SaveGame(true));
                     } else {
                         SaveCareerGame(crew);
+                        // A3-G1-01 (B, FixSaveExitFlag): "Save and exit" without a save does not leave: after a
+                        // refused overwrite the name panel stays (as AddName's refusal above), after a failed
+                        // save the panel closes as before and the game goes on
+                        if (m_934 == 2 && s_stabCareerSave != 0 && STAB_FIX(FixSaveExitFlag)) {
+                            if (s_stabCareerSave == 1)
+                                return MenuGroup::Message(msg, id, p);
+                            CareerK()->m_1da37c = false;
+                            m_12c->m_state = 0;
+                            break;
+                        }
                     }
                     m_12c->m_state = 0;
                     if (m_934 == 2)

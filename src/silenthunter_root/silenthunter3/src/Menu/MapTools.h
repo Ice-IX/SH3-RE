@@ -105,6 +105,7 @@ public:
     virtual void Deactivate();
     virtual bool IsBusy();
     virtual void Cancel();
+    virtual bool Hide();                // A3-G2-01 (new override): also forgets the unfinished line's first point
 };
 
 // The range tool (vtable 0x529560, 0x44 bytes): a ruler whose second point follows the
@@ -121,6 +122,7 @@ public:
     virtual void Deactivate();                                  // = 0x4aa8e0 (ICF)
     virtual bool IsBusy();                                      // = 0x4aa900 (ICF)
     virtual void Cancel();                                      // = 0x4aaa30 (ICF)
+    virtual bool Hide();                // A3-G2-01 (new override)
 };
 
 // The angle tool (vtable 0x5295a0, 0x48 bytes): points in triples.
@@ -135,6 +137,7 @@ public:
     virtual void Deactivate();
     virtual bool IsBusy();
     virtual void Cancel();                                      // = 0x4aaa30 (ICF)
+    virtual bool Hide();                // A3-G2-01 (new override)
 };
 
 // The waypoint tool (0x50 bytes, ctor 0x4ace80).

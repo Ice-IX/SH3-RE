@@ -19,6 +19,10 @@ sAutoList** GetListTail(sAutoList** pp);   // 0x4b7950 (Mission/Logging.cpp)
 #define g_SubTypeNames ((char (*)[5][0x100])((char *)g_BoatNames + 6))   // 0x53d2de (+0x100 * (campaign * 5 + flag)); a view
 bool GetFileWriteTime(HANDLE file, char* out, long* date, long* time);  // 0x4415e0 (CareerUtils.cpp)
 #include "../../Stability/Stability.h"
+STAB_SWITCH(FixWarOverCareerInfo, 1)    // A3-G1-02
+// A3-G1-02 (B, FixWarOverCareerInfo): list type 6 (finished, war over) is a finished patrol record like 0 and 2;
+// the three tests below sent it to the "patrol in progress" arm (start values, no patrol report, old medals)
+#define LC_FINISHED(t) ((t) == 0 || (t) == 2 || STAB_FIX(FixWarOverCareerInfo) && (t) == 6)
 // FUNCTION: SH3 0x00468670
 CPageLoadCareer::CPageLoadCareer(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x17000000)
@@ -156,7 +160,7 @@ void CPageLoadCareer::UpdateInfo()
     if (i != sel || !e)
         return;
     int idx = ((CCareerEntry*)e)->m_patrol;
-    if (((CCareerEntry*)e)->m_10 != 0 && ((CCareerEntry*)e)->m_10 != 2) {
+    if (!LC_FINISHED(((CCareerEntry*)e)->m_10)) {   // A3-G1-02
         sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Patrols_0.cfg", GetUserPath(), g_PlayerName);
         g_subIni_8.Destroy();
         g_subIni_8.CreateIniData(path);
@@ -441,7 +445,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
             int career = g_pGame->m_sim->m_career->GetCurrentCareer();
             CCareerEntry* e = (CCareerEntry*)m_entries.Get(m_list->m_sel);
             int k = e->m_patrol;
-            if (e->m_10 == 0 || e->m_10 == 2) {
+            if (LC_FINISHED(e->m_10)) {   // A3-G1-02
                 for (int m = 0; m < 10; m++)
                     g_PlayerMedals[m] = g_pGame->m_sim->m_career->m_careers[career][k].m_medals[m];
             }
@@ -626,7 +630,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
             MenuListBox* list = m_list;
             if (list->m_numItems != 0) {
                 CCareerEntry* e = (CCareerEntry*)m_entries.Get(list->m_sel);
-                if (e->m_10 == 0 || e->m_10 == 2) {
+                if (LC_FINISHED(e->m_10)) {   // A3-G1-02
                     *(int*)((char*)g_pGame->m_sim->m_career + 0x1d9e40) = e->m_patrol;
                     ((MenuPage*)GetGameObject(0x35000000))->m_escPage = 0x17000000;
                     Open(0x35000000, 0);
@@ -649,7 +653,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                     if (g_pExitPrompt_r3->Ask(0, g_MenuStrings.GetString(0x5e), 1) == 1)
                         return MenuGroup::Message(0xaaaa0004, id, p);
                     STAB_DO(if (e->m_10 == 3) { char t[0x400]; g_pGame->m_sim->m_career->GetSavedFilesPerPatrol(e->m_patrol); sprintf(t, "%s/data/Cfg/Careers/%s/%d/%s.sav", GetUserPath(), g_PlayerName, e->m_patrol, LC_SAVE(career, e->m_14)); int ok = StabFileExists(t); if (ok) { sprintf(t, "%s/%d/crew_config_%s.cfg", GetPlayerPath(), e->m_patrol, LC_SAVE(career, e->m_14)); ok = StabFileExists(t); } if (!ok) { ShowLoadError(); break; } }) g_pGame->m_sim->m_career->LoadCareer(e->m_patrol, e->m_10);   // SH3B-08: the save's files checked before LoadCareer rolls the career back (it deletes the later patrol folders)
-                    ((CPageUboat*)GetGameObject(0x7000000))->InitBoat();
+                    ((CPageUboat*)GetGameObject(0x7000000))->InitBoatLoaded();   // A3-G1-38: InitBoat, without the pre-patrol resets when KeepPrePatrolPurchases is on
                     if (e->m_10 == 3) {
                         long date1, time1;
                         SLoadSaveArgs args;

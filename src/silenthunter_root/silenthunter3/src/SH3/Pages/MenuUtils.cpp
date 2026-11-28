@@ -330,6 +330,12 @@ char* ParseIntList(char** p, int* value)
     if (!*p)
         return NULL;
     *value = atoi(*p);
+    if (StabOn()) {   // audit3 lead (A): atoi reads a sign, the loop below did not step over it: the caller (LoadSalvos) never ended on "+2" / "-1"
+        while (isspace((unsigned char)**p))
+            (*p)++;
+        if (**p == '+' || **p == '-')
+            (*p)++;
+    }
     while (isdigit(**p) || isspace(**p))
         (*p)++;
     if (**p == ',')

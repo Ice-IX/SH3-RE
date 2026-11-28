@@ -320,6 +320,7 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 // menu".  Selection changes re-filter the flotillas and the base; the name edit box sets the
 // player name (and the current player folder).
 STAB_SWITCH(FixCareerStartEntry, 1)     // SH3A-22
+STAB_SWITCH(FixStartYearBoatType, 1)    // A3-G1-04
 // FUNCTION: SH3 0x0044fe50
 int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -405,9 +406,14 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
             g_pGame->m_sim->m_career->m_yearIdx = p;
             m_list234->Clear();
             g_pGame->m_sim->m_career->m_flotSel = 0;
-            UpdateSubType();
+            // A3-G1-04 (B, FixStartYearBoatType): the boat type from the new year's flotilla list, in ResetAlpha's
+            // order (it was read from the previous year's list: GWX's 1945 list starts with another flotilla)
+            if (!STAB_FIX(FixStartYearBoatType))
+                UpdateSubType();
             UpdateFlotillas(true);
             UpdateBase();
+            if (STAB_FIX(FixStartYearBoatType))
+                UpdateSubType();
             HideDuplicateFlotillas();
             break;
         case 0x64000012:

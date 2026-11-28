@@ -28,6 +28,17 @@ STAB_SWITCH(FlakPairRenownCheck, 1)     // SH3B-29
 STAB_SWITCH(EmblemRenownCheck, 1)       // SH3B-30
 STAB_SWITCH(SnorkelRefitTime, 1)        // SH3B-32
 STAB_SWITCH(BoatInfoVariant, 1)         // SH3B-33
+// audit3 (docs/stability/audit3/fixes_sh3.md)
+STAB_SWITCH(FixCoatingDisplay, 1)       // A3-G1-35, A3-G1-41
+STAB_SWITCH(FixTorpedoStockReroll, 0)   // A3-G1-36 (user decision: default 0, a known exploit)
+STAB_SWITCH(KeepPrePatrolPurchases, 1)  // A3-G1-38
+STAB_SWITCH(FixSnorkelPicture, 0)       // A3-G1-42 (B part)
+// A3-G1-42 (A): a missing "Pos" key left pos[] unset: MoveTo with stack garbage on a shown control without bitmap
+#define UB_NOPOS(ctl, v) if (StabOn() && !*(v)) { (ctl)->m_state = 0; return; }
+// A3-G1-38: set while InitBoat runs behind a LoadCareer (InitBoatLoaded)
+static bool s_stabBoatLoaded = false;
+// A3-G1-36: what the torpedo stock in m_items was drawn for (patrol, flotilla, year * 12 + month)
+static int s_stabStockKey[3] = { -1, -1, -1 };
 #line 18
 // ---- the career fields used here (view of CCareer, GameShared.h; owner gameinfo.cpp)
 struct CUboatBoatDef {                      // 0xdc bytes
@@ -352,6 +363,7 @@ void CPageUboat::UpdateEquip(int i)
         int k = GIU()->m_upgrades[4] - EQFIRST(GIU(), 0);
         sprintf(key, "Pos%d", k);
         char* v = cfg->GetPrivateProfileStringPtr(section, key, "");
+        UB_NOPOS(m_aa0, v)   // A3-G1-42 (A)
         sscanf(v, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
         m_aa0->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
         sprintf(key, "Mat%d %d", k, 0);
@@ -385,6 +397,7 @@ void CPageUboat::UpdateEquip(int i)
         int k = GIU()->m_upgrades[5] - EQFIRST(GIU(), 1);
         sprintf(key, "Pos%d", k);
         char* v = cfg->GetPrivateProfileStringPtr(section, key, "");
+        UB_NOPOS(m_aa4, v)   // A3-G1-42 (A)
         sscanf(v, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
         m_aa4->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
         sprintf(key, "Mat%d %d", k, 0);
@@ -416,11 +429,24 @@ void CPageUboat::UpdateEquip(int i)
         int k = GIU()->m_upgrades[7] - EQFIRST(GIU(), 3);
         sprintf(key, "Pos%d", k);
         char* v = cfg->GetPrivateProfileStringPtr(section, key, "");
+        // A3-G1-42 (B, FixSnorkelPicture): the stock [Snorkel] section has the keys "Pos", "Mat 0", "Crop 0" (no
+        // item number), so the numbered keys never match and the picture never shows
+        bool plain = false;
+        if (!*v && STAB_FIX(FixSnorkelPicture)) {
+            sprintf(key, "Pos");
+            v = cfg->GetPrivateProfileStringPtr(section, key, "");
+            plain = true;
+        }
+        UB_NOPOS(m_aa8, v)   // A3-G1-42 (A)
         sscanf(v, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
         m_aa8->MoveTo(pos[0], pos[1], pos[2], pos[3], 0);
         sprintf(key, "Mat%d %d", k, 0);
+        if (plain)
+            sprintf(key, "Mat 0");
         cfg->GetPrivateProfileString(section, key, "", file, 0xff);
         sprintf(key, "Crop%d %d", k, 0);
+        if (plain)
+            sprintf(key, "Crop 0");
         char* c = cfg->GetPrivateProfileStringPtr(section, key, "");
         if (*c == 0) {
             uv[0] = 0;
@@ -1022,6 +1048,7 @@ void CPageUboat::LoadEquipCfg()
         sprintf(section, "EQUIP%d", i);
         sprintf(key, "NbPct");
         int n = cfg->GetPrivateProfileInt(section, key, 0);
+        STAB_DO(if (n > 5) n = 5)   // A3-G1-45 (A): m_pctA / m_pctB have 5 points per button
         for (j = 0; j < n; j++) {
             sprintf(key, "Pct%d", j);
             char* v = cfg->GetPrivateProfileStringPtr(section, key, "");
@@ -1042,7 +1069,7 @@ void CPageUboat::DrawSlots(void* cam)
             for (int j = 0; j < 5; j++) {
                 if (m_pctA[i][j] > 0 && m_equip[i]->m_state != 0) {
                     if (m_equip[i]->m_current == 2 && m_equip[i]->m_state == 1) {
-                        if (m_pctA[i][j + 1] < 0) {
+                        if (STAB_SEL(j == 4, false) || m_pctA[i][j + 1] < 0) {   // A3-G1-45 (A): point 4 is the last (the test read the next row)
                             m_a80[i]->m_state = 1;
                             m_a80[i]->MoveTo(m_pctA[i][j] - 1.0f, m_pctB[i][j] + 4.0f, 8.0f, 8.0f, 0);
                             ColorToQuat(0xffffffee, *(Quat*)m_a80[i]->m_tint, true);
@@ -1052,7 +1079,7 @@ void CPageUboat::DrawSlots(void* cam)
                         else
                             ((sCamera*)cam)->LineTo2D(m_pctA[i][j], m_pctB[i][j], 0u);
                     } else if (GIU()->m_upgrades[i] >= 0) {
-                        if (m_pctA[i][j + 1] < 0) {
+                        if (STAB_SEL(j == 4, false) || m_pctA[i][j + 1] < 0) {   // A3-G1-45 (A): point 4 is the last (the test read the next row)
                             m_a80[i]->m_state = 1;
                             m_a80[i]->MoveTo(m_pctA[i][j] - 1.0f, m_pctB[i][j] + 4.0f, 8.0f, 8.0f, 0);
                             ColorToQuat(0xffffffee, *(Quat*)m_a80[i]->m_tint, true);
@@ -1062,7 +1089,7 @@ void CPageUboat::DrawSlots(void* cam)
                         else
                             ((sCamera*)cam)->LineTo2D(m_pctA[i][j], m_pctB[i][j], 0u);
                     } else {
-                        if (m_pctA[i][j + 1] < 0) {
+                        if (STAB_SEL(j == 4, false) || m_pctA[i][j + 1] < 0) {   // A3-G1-45 (A): point 4 is the last (the test read the next row)
                             m_a80[i]->m_state = 1;
                             m_a80[i]->MoveTo(m_pctA[i][j] - 1.0f, m_pctB[i][j] + 4.0f, 8.0f, 8.0f, 0);
                             ColorToQuat(0x989898ee, *(Quat*)m_a80[i]->m_tint, true);
@@ -1158,6 +1185,7 @@ void CPageUboat::ScanEmblems()
                     m_be4[2].m_count++;
                 }
             } while (_findnext(h, &fd) == 0);
+            STAB_DO(_findclose(h))   // A3-G1-44 (A): the search handle was never closed (one per tab-5 fill)
         }
         char name[52];
         STAB_DO(const char* s = strrchr(FLOTEMBLEM(GIU()), '/'); if (!s) s = strrchr(FLOTEMBLEM(GIU()), 0x5c); name[0] = '/'; StabCopy(name + 1, s ? s + 1 : FLOTEMBLEM(GIU()), sizeof(name) - 1); char* d = strrchr(name, '.'); if (d) *d = 0) STAB_ORIG(strcpy(name, strrchr(FLOTEMBLEM(GIU()), '/')))   // SH3B-34: a flotilla emblem path without '/' or '.'
@@ -1199,8 +1227,8 @@ void CPageUboat::ShowEquipInfo(int group, int i)
         m_c04->m_state = 1;
         m_a78->m_state = 1;
         char* fmt = g_MenuStrings.GetString(0x777);
-        STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_special[i].m_renown[group])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_special[i].m_renown[group]))   // UI-12
-        m_a78->SetText(m_aac);
+        STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)STAB_FIX_SEL(FixCoatingDisplay, GIU()->m_special[group].m_renown[i], GIU()->m_special[i].m_renown[group]))) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_special[i].m_renown[group]))   // UI-12
+        m_a78->SetText(m_aac);   // A3-G1-35 (B, FixCoatingDisplay): the price InstallEquip charges, [group].m_renown[item] (the indices were swapped)
         return;
     }
     m_c04->m_state = 0;
@@ -1823,8 +1851,11 @@ void CPageUboat::FillItemList()
 {
     for (int i = 0; i < m_items.m_count; i++) {
         CUboatItem* e = m_items.Get(i);
-        sprintf(m_itemLines[i], "%s`T120`%d", MenuString(e->m_str + 0x3d4), e->m_count);
-        m_list->AddItem(m_itemLines[i]);
+        // A3-G1-37 (A): the line buffer of the torpedo type, as LoadTorpedo and FillTorpedoStock index it (the
+        // list keeps the pointer; by row, another row's update rewrote this row's text)
+        int b = STAB_SEL((unsigned int)e->m_str < 0x10 ? e->m_str : i, i);
+        sprintf(m_itemLines[b], "%s`T120`%d", MenuString(e->m_str + 0x3d4), e->m_count);
+        m_list->AddItem(m_itemLines[b]);
     }
     m_list->m_sel = -1;
 }
@@ -1840,6 +1871,9 @@ void CPageUboat::FillTorpedoStock()
     int campaign, version, year, month;
     GetStartInfo(&campaign, &version, &year, &month);
     m_items.Clear();
+    s_stabStockKey[0] = GIU()->m_curPatrol;   // A3-G1-36
+    s_stabStockKey[1] = GIU()->m_flotList[GIU()->m_flotSel];
+    s_stabStockKey[2] = year * 12 + month;
     int date = (year * 100 + month) * 100 + 1;
     for (int i = 0; i < 10; i++) {
         if ((UCareer()->m_torpInfo[i].m_year * 100 + UCareer()->m_torpInfo[i].m_month) * 100 + 1 <= date
@@ -2503,6 +2537,14 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
 // the first patrol the tower type, crew stations, coatings and guns are reset to the defaults
 // of the start year.
 // FUNCTION: SH3 0x0045f1f0
+void CPageUboat::InitBoatLoaded()
+{
+    // A3-G1-38 (B, KeepPrePatrolPurchases): InitBoat behind a LoadCareer (continue / load career)
+    s_stabBoatLoaded = true;
+    InitBoat();
+    s_stabBoatLoaded = false;
+}
+
 void CPageUboat::InitBoat()
 {
     m_63c = g_subVersion;
@@ -2510,9 +2552,13 @@ void CPageUboat::InitBoat()
     FillTorpedoStock();
     if (GIU()->m_curPatrol <= 0) {
         UpdateBoatType(false);
-        ResetCrewSlots();
-        ResetEquipDefaults();
-        ResetGuns();
+        // A3-G1-38 (B, KeepPrePatrolPurchases): after a LoadCareer the record's equipment, guns and crew stations
+        // stay (they were reset to the year's defaults on every reload before patrol 1, the renown stayed spent)
+        if (!(s_stabBoatLoaded && STAB_FIX(KeepPrePatrolPurchases))) {
+            ResetCrewSlots();
+            ResetEquipDefaults();
+            ResetGuns();
+        }
     }
     strcpy(GIU()->m_subClassName, g_BoatNames[g_CampaignMode][g_subVersion]);
     SetupBoat(-1, -1, -1, false);
@@ -2889,8 +2935,15 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
         case 2:
             FillGunLists();
             break;
-        case 3:
-            FillTorpedoStock();
+        case 3: {
+            // A3-G1-36 (B, FixTorpedoStockReroll): the stock is drawn once per stay (patrol, flotilla, month),
+            // not at every click on the tab; InitBoat (career start / load) still draws
+            int c36, v36, y36, m36;
+            GetStartInfo(&c36, &v36, &y36, &m36);
+            if (!STAB_FIX(FixTorpedoStockReroll) || s_stabStockKey[0] != GIU()->m_curPatrol
+                || s_stabStockKey[1] != GIU()->m_flotList[GIU()->m_flotSel] || s_stabStockKey[2] != y36 * 12 + m36)
+                FillTorpedoStock();
+            }
             FillItemList();
             if (m_torpPage->IsActive())
                 PlaceTorpedoPage();
@@ -3436,6 +3489,13 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                 m_list2->SetSelection(sel == 2 && GIU()->m_1d9eb8[2] >= m_be4[2].m_count ? -1 : GIU()->m_1d9eb8[2]);
                 if (GIU()->m_1d9eb8[sel] < 0)
                     m_list2->m_sel = -1;
+                else if (sel < 2 && STAB_FIX(FixCoatingDisplay)) {   // A3-G1-41 (B, FixCoatingDisplay): the row of the installed coating (m_1d9eb8[sel] is its type id; the row came from the emblem index)
+                    for (int j41 = 0; j41 < m_be4[sel].m_count; j41++)
+                        if (m_be4[sel].GetAt(j41)->m_type == GIU()->m_1d9eb8[sel]) {
+                            m_list2->SetSelection(j41);
+                            break;
+                        }
+                }
                 m_list2->m_state = 1;
                 if (m_list2->m_sel < 0 && sel != 2) {
                     m_list2->AddItemID(0x1004);

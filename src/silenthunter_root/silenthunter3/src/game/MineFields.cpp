@@ -11,6 +11,8 @@
 #include "../SimData/SimData.h"
 #include "../Utils/Utils.h"
 #include "Locations_decls.h"
+#include "../Stability/Stability.h"
+STAB_SWITCH(FixMineDepthBand, 0)   // A3-G2-05 (user decision: default 0)
 inline void MF_L1();  // FITTED (emission order, fableL20): an empty late inline, defined behind the last function. sh3.exe's object: ??_Gout_of_range, CNetItem::Place, the tree's node constructor 0x50b700, CMineItem::Place (one walk late: MF_L1), the tree members up to the range erase, then the file from Clear on in one walk (the dead references in the two Clear and in CMineFields::Load: they wait for insert / for the map's destructor, as CLocations::Clear does). What these functions wait for in the original is not known.
 // The _Buynode copies of MineMap (0x50bb10/0x50bbc0) and LocationMap (0x50cf80/0x50d030)
 // survive; NetMap's were folded into MineMap's.  The four are byte-identical, so they are
@@ -112,7 +114,11 @@ void CMineItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
             pos.m_dZ = ((float)(rz * 0.01) * spacing * 0.5 + dz) * 1000.0 + m_z;
             double ddx = pos.m_dX - m_x;
             double ddz = pos.m_dZ - m_z;
-            pos.m_fY = RANDOM_PERCENT() * depthRange * 0.01 + minDepth;
+            // A3-G2-05 (B, FixMineDepthBand, default 0): the depth draw is the centred -50..50 % of the x / z jitter,
+            // so a field with HeightIntervalMin / Max = -30 / -15 lies at -37.5..-22.5 m (half an interval below the
+            // band).  Fixed: 0..100 % of the interval above Min (the same number of random draws: x / z unchanged).
+            float ry = RANDOM_PERCENT();
+            pos.m_fY = (STAB_FIX(FixMineDepthBand) ? ry + 50.0f : ry) * depthRange * 0.01 + minDepth;
             if (!(sqrt(ddz * ddz + ddx * ddx) > m_radius * 1000.0))
             {
                 sObject *obj = (sObject *)proto->Clone();

@@ -51,7 +51,7 @@ float RandRange(float lo, float hi)
 }
 // Creates the SoundSource of track i (marked -1 meanwhile: the preload thread may run this), named like the playlist so the library entry supplies its parameters (all but the wave name); the file is relative to data\sound
 // FUNCTION: SOUND 0x10001ae0
-void CPlaylist::PrepareSound(int i, int)
+void CPlaylist::PrepareSound(int i, int prefill)
 {
     SoundSourceCtl *s;
     if (!m_ppSounds || (s = m_ppSounds[i]) == (SoundSourceCtl *)-1)
@@ -77,7 +77,7 @@ void CPlaylist::PrepareSound(int i, int)
         s->m_nFlags = 0x40000000;
         s->SetVolume(m_fVolume);
         s->m_n2A8 = m_bUseEq;
-        s->m_n2B0 = i;
+        s->m_n2B0 = prefill;            // A3-KES-01: the original stores its second argument here (0x10001bf7 mov eax,[esp+0x18] / 0x10001c07 mov [esi+0x2b0],eax), not the track index: CSSource's prefill flag for files longer than 16 s
         s->m_n2AC = m_bCanUseEq;
         s->m_b299 = m_b3AC;
         s->m_b29A = m_b3AD;
@@ -530,7 +530,7 @@ void CPlaylist::Update(float dt)
 void CPlaylist::Prepare(int i)
 {
     if (STAB_SEL(m_nPreloadMode == 0 || m_nPreloadMode == 1, m_nPreloadMode == 0)) {     // KRN-41 / KRN-43: CPL_THREAD prepares synchronously (no untracked thread racing the destructor and the sound lists)
-        PrepareSound(i, 1);            // P11: the original passes 1 here and 0 below (PrepareSound does not read it)
+        PrepareSound(i, 1);            // P11: the original passes 1 here and 0 below (A3-KES-01: PrepareSound stores it as the sound's prefill flag)
         return;
     }
     if (m_nPreloadMode == 1) {

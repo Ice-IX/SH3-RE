@@ -1031,12 +1031,12 @@ int CSimSubTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     CSimMsg *m;
     if (msg == 0x978) {
         sOpenTubeMsg *o = new sOpenTubeMsg(false);
-        o->m_b38 = (bool)(char)p1;
+        *(char *)&o->m_b38 = (char)p1;     // A3-SIM-01: the tube index as a raw byte, as the original (0x1002b8a4 mov al,[esp+0x10] / mov [esi+0x38],al); (bool) sent 1 for tubes 3..6
         o->m_b39 = p2 != 0;
         m = o;
     } else if (msg == 0x979) {
         sFireTubeMsg *f = new sFireTubeMsg(false);
-        f->m_b38 = (bool)(char)p1;
+        *(char *)&f->m_b38 = (char)p1;     // A3-SIM-01 (0x1002b7fd)
         amun_Torpedo *t = (amun_Torpedo *)((wpn_SubTorpedoSys *)m_pCtl)->m_pTubes[(char)p1].m_pTorpedo;
         *(char *)&f->m_b39 = (char)t->m_nType;
         f->m_n3C = *(int *)&t->m_vFC[0];
@@ -1052,7 +1052,7 @@ int CSimSubTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
         return 1;
     } else if (msg == 0x97A) {
         sEndFireTubeMsg *e = new sEndFireTubeMsg(false);
-        e->m_b38 = (bool)(char)p1;
+        *(char *)&e->m_b38 = (char)p1;     // A3-SIM-01 (0x1002b7c2)
         m = e;
     } else
         return CSimNetCtl::SendNetMessage(msg, p1, p2);
