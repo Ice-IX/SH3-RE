@@ -635,7 +635,7 @@ bool CMisUnitsConfig::DetachSunkMembers(CUnitGroup* group)
         CUnit* u = group->m_units.m_data[k];
         if (MisUnitIsSunk(u) && u->m_pGroup == group)      // (m_pGroup: what DetachFromGroup needs, so every pass makes the group smaller)
             sunk++;
-        else if (!heir)
+        else if (!heir && u->m_pGroup == group && !MisUnitIsSunk(u))   // (a member that really belongs to this group)
             heir = u;
     }
     if (!sunk)
@@ -694,6 +694,12 @@ void CMisUnitsConfig::ReleaseSunkCommanders()
                 ReleaseSunkCommander(group->m_units.m_data[k], m_pPlayerUnit);
         }
     }
+    // a booked leader's Leave can disband its group, which makes the other booked members loose units that the
+    // first loop did not visit; a commander already released has no pointer left (Leave clears it), so the
+    // second pass releases only those
+    for (i = g_pSim->m_pMission->m_units.m_size - 1; i >= 0; i--)
+        if (i < g_pSim->m_pMission->m_units.m_size)
+            ReleaseSunkCommander(g_pSim->m_pMission->m_units.m_data[i], m_pPlayerUnit);
 }
 
 // Server: despawn every spawned unit / group (by its leader) farther than 36 km from all players.

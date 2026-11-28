@@ -582,7 +582,7 @@ void CPageGame::ResetAlpha()
         session->GetState()->Command(0xcb, 0);
         // AI-02 (FixSunkShipsReturn): the save is loaded (replay, .isf, every object master again, AI-01's
         // commander restart done).  The commanders of the ships booked as sunk leave now; nothing happens
-        // with the switch off, or when the load failed (the mission is then not the server).
+        // with the switch off, or when the load failed before ConfigObject(0) (the mission is then not the server).
         ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->ReleaseSunkCommanders();
     }
     SH3Commands::PostCommand(g_pGame->m_sim->m_7fc ? 12 : 9, 0, 0, 0);

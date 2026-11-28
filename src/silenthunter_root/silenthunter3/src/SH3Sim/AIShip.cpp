@@ -488,6 +488,8 @@ void SimAIAfterLoadRefresh(CSimController *c)
     SAIGroup **rec = (SAIGroup **)unit->Message(SIMMSG_QUERYKIND, SIMMSG_IID_TARGET, 0);   // the unit's live record (cleared with it)
     if (!rec || *rec != g || g->m_pCmdr != cmdr)
         return;
+    if (*(unsigned long *)((char *)g + 0xC0) & 1)   // AI-01: the unit is booked as sunk (CUnit::m_nFlags, RegisterKill): its commander stays stopped, as in v1.3, also with FixSunkShipsReturn off
+        return;
     if (!unit->m_pNet)
         unit->m_bMaster = true;
     c->running = true;
