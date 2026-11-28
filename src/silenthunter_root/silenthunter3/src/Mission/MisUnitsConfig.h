@@ -161,6 +161,8 @@ public:
     void SetupGroup(CUnitGroup* group);             // 0x4ba610
     void ReleaseUnit(CUnit* unit);                  // 0x4ba650
     void ReleaseGroup(CUnitGroup* group);           // 0x4ba6e0
+    bool DetachSunkMembers(CUnitGroup* group);      // AI-02 (FixSunkShipsReturn; MisUnits.cpp)
+    void ReleaseSunkCommanders();                   // AI-02 (FixSunkShipsReturn; MisUnits.cpp): the end of an in-mission load
     // IBaseObject (GetInterface 0x4c4c00 / HandleMessage 0x4c7530 are in MisNet.cpp)
     virtual void* GetInterface(unsigned int iid, unsigned short cls);
     virtual bool HandleMessage(MsgNet::IBaseObject* from);

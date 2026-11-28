@@ -472,3 +472,34 @@ None of these needs a new field in a save file.
 | a ship booked on the 60-degree test and afloat gets a working commander back at a load | plausible, rare |
 | lost parts of every ship reappear and fade or sink again after every load | confirmed by reading |
 | network IDs can differ between session and replay in long missions | unproven; only if test A fails |
+
+## 13. Fix (AI-02, `FixSunkShipsReturn`, default 1, 2026-11-28)
+
+Implemented: items 1 and 4 of section 11 and the radio filter of item 1, behind one category B switch (entry:
+[GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ai-02)). Item 2 (keep a group spawned while a sinking member is near) was
+rejected by the user and is not done; items 5 and 6 are untouched. Line numbers are HEAD's.
+
+* **No respawn** (`Mission/MisUnits.cpp`): `UpdateUnits` (and the `!force` path of `SpawnUnits`, which has no
+  caller) skips a loose unit with `m_nFlags & 1` before the create message 0x72 is posted. Units with
+  `Commander` 1 or 2 are left to the original code. The loops run only with `m_bServer`, so a replay and a
+  network client obey the 0x72 they are given, as before. A group that is about to spawn has its sunk members
+  taken out first (`DetachSunkMembers`: the original messages 0x75 for a new leader and 0x74 for the detach, the
+  sequence a sinking ship's commander produces itself). This is a guard: `cmdr_AIUnit::Leave` detaches before it
+  books, so no group holds a booked unit in a normal game.
+* **Radio reports** (`Mission/CampaignRadioMessages.cpp`): `ReportUnit` returns for a booked unit; `ReportGroup`
+  counts the living members and reports from the first of them when the leader is booked.
+* **End of a load** (`CMisUnitsConfig::ReleaseSunkCommanders`, called from `CPageGame::ResetAlpha` after request
+  0xCB): the commander of every spawned, booked unit gets the leave message 0x2DD7AA02 (p1 0), as
+  `obj_Hydro::Destroy` sends it; this closes 6.2 completely. It runs after AI-01's `SimAIAfterLoadRefresh`, which
+  does not restart a commander that has left.
+
+A correction to 5.4 ("sunk by the player or by others") and to HARBOUR_AND_RESPAWN.md 2.4: `OnUnitDestroyed`
+returns without booking only when the unit's object has no `ColisionableObject` controller (class 0x3420F55B,
+the lookup at `MisUnits.cpp:813`). A ship with the controller and **no attacker** (`m_nAttacker` -1, a nil id)
+is booked: 0x77 is posted and `RegisterKill` sets the bit, with nobody tallied. So with the fix a ship sunk by a
+collision, a grounding or another unit's fire does not come back either. What still comes back is the ship
+that is never booked at all: the slow, upright sinker of 3.2 that stays in its group (the second case of 5.4).
+
+Not changed: the mission unit of a booked ship stays in the mission as a record that the engine moves and that
+is never shown; a save contains nothing new; the bit is gone with the mission at the next patrol start
+(HARBOUR_AND_RESPAWN.md Q2). Not run in the game: PLAYTEST.md section 7.

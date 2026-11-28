@@ -11,6 +11,7 @@
 #include "MisNet.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
+STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 inline void MU_L1(); inline void MU_L2(); inline void MU_L3();   // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 
 // Object boundary: MisUnitsConfig's plain -1000.0f 0x52a034 heads 0x52a034-0x52a0c7 (its __FILE__ and GetUnitTexture's strings), this object's plain -1000.0f 0x52a0c8 precedes its COMDATs (".trace", the net message vftables 0x52a0d8.., 36000.0/34000.0 0x52a330); ReleaseDistantUnits/UpdateUnits know DistanceToPlayer 0x4b9c20 (knowscan), start at OnEngineUnitRemoved 0x4b9a50 by caller grouping (FITTED).
@@ -609,6 +610,92 @@ void CMisUnitsConfig::OnWaypointReached(CUnit* unit, int wp)
     }
 }
 
+// AI-02 (FixSunkShipsReturn): a unit booked as sunk (the kill bit of RegisterKill) that the spawner must not
+// clone again.  A human player's boat is left to the original code (it is spawned at any distance).
+inline bool MisUnitIsSunk(CUnit* unit)
+{
+    return (unit->m_nFlags & 1) && unit->m_nCommander != 1 && unit->m_nCommander != 2;
+}
+
+// AI-02 (FixSunkShipsReturn), server, a group that is about to be spawned: its sunk members are taken out
+// first, the way a sinking ship's commander does it (cmdr_AIShip::LeaveFormation / cmdr_AIUnit::Leave: a new
+// leader 0x75 when the leader goes, then the detach 0x74), so the create message that follows clones only
+// the living ships, here, on a client and in the replay of a save (also in the original game: both messages
+// are the original's).  The detached units are loose units with the kill bit, which UpdateUnits skips.  A
+// sunk leader hands over to the first living member; when no member is left alive every one is detached and
+// RemoveUnitFromGroup deletes the group with the last.  Returns true when the group changed (it may be gone).
+// In a normal game no group holds a sunk unit (Leave detaches before it books), so this is a guard only.
+bool CMisUnitsConfig::DetachSunkMembers(CUnitGroup* group)
+{
+    if (!m_bServer)
+        return false;
+    int k, sunk = 0;
+    CUnit* heir = 0;
+    for (k = 0; k < group->m_units.m_size; k++) {
+        CUnit* u = group->m_units.m_data[k];
+        if (MisUnitIsSunk(u) && u->m_pGroup == group)      // (m_pGroup: what DetachFromGroup needs, so every pass makes the group smaller)
+            sunk++;
+        else if (!heir)
+            heir = u;
+    }
+    if (!sunk)
+        return false;
+    if (heir && group->m_pLeader && MisUnitIsSunk(group->m_pLeader))
+        SetGroupLeader(heir);
+    for (k = group->m_units.m_size - 1; k >= 0; k--) {
+        CUnit* u = group->m_units.m_data[k];
+        if (!MisUnitIsSunk(u) || u->m_pGroup != group)
+            continue;
+        bool last = group->m_units.m_size == 1;     // the group is deleted with its last unit
+        DetachFromGroup(u);
+        if (last)
+            break;
+    }
+    return true;
+}
+
+// AI-02 (FixSunkShipsReturn): the leave message (the one obj_Hydro::Destroy sends: 0x2DD7AA02, p1 0) to the
+// commander of a spawned unit that is booked as sunk.  The commander is the unit record's +0x04 (SH3Sim's
+// SAIGroup::m_pCmdr; set by cmdr_AIUnit::Init, cleared by Leave and by the commander's destructor).
+static void ReleaseSunkCommander(CUnit* unit, CUnit* player)
+{
+    if (unit == player || !unit->m_pObject || !MisUnitIsSunk(unit))
+        return;
+    sVirtual* cmdr = (sVirtual*)unit->m_lTypeID;
+    if (cmdr)
+        cmdr->Message(0x2DD7AA02, 0, 0);
+}
+
+// AI-02 (FixSunkShipsReturn): the end of an in-mission load (CPageGame::ResetAlpha, after request 0xCB: the
+// replay, the .isf and the ConfigObject(0) loop with AI-01's SimAIAfterLoadRefresh are done, no frame has
+// run).  "The commander has left" is not in a save, so every ship that is a 3D object has a commander again;
+// one that is booked as sunk gets the leave message: cmdr_AIUnit::Leave unlinks the commander and stops the
+// ship (OnUnitDestroyed returns at the kill bit: nothing is booked twice; a loose unit has no formation to
+// hand over and nothing to detach).  A ship booked on the 60-degree test that is upright again would
+// otherwise keep its new commander and steam on.  After Leave the unit record has no commander, so a later
+// SimAIAfterLoadRefresh does not restart it.
+void CMisUnitsConfig::ReleaseSunkCommanders()
+{
+    if (!STAB_FIX(FixSunkShipsReturn) || !m_bServer || !g_pSim || !g_pSim->m_pMission)
+        return;
+    int i;
+    for (i = g_pSim->m_pMission->m_units.m_size - 1; i >= 0; i--)
+        if (i < g_pSim->m_pMission->m_units.m_size)
+            ReleaseSunkCommander(g_pSim->m_pMission->m_units.m_data[i], m_pPlayerUnit);
+    // (a guard, see DetachSunkMembers: Leave takes such a unit out of its group, which may delete the group)
+    for (i = g_pSim->m_pMission->m_groups.m_size - 1; i >= 0; i--) {
+        if (i >= g_pSim->m_pMission->m_groups.m_size)
+            continue;
+        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+        for (int k = group->m_units.m_size - 1; k >= 0; k--) {
+            if (i >= g_pSim->m_pMission->m_groups.m_size || g_pSim->m_pMission->m_groups.m_data[i] != group)
+                break;
+            if (k < group->m_units.m_size)
+                ReleaseSunkCommander(group->m_units.m_data[k], m_pPlayerUnit);
+        }
+    }
+}
+
 // Server: despawn every spawned unit / group (by its leader) farther than 36 km from all players.
 // FUNCTION: SH3 0x004bb1e0
 void CMisUnitsConfig::ReleaseDistantUnits()
@@ -656,6 +743,8 @@ void CMisUnitsConfig::SpawnUnits(bool force)
         bool human = false;
         if (unit->m_nCommander == 1 || unit->m_nCommander == 2)
             human = true;
+        if (STAB_FIX(FixSunkShipsReturn) && !force && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it)
+            continue;
         double d = DistanceToPlayer(unit);
         if ((d < 34000.0 && d > m_d28) || human) {
             if (!force) {
@@ -673,6 +762,10 @@ void CMisUnitsConfig::SpawnUnits(bool force)
             continue;
         double d = DistanceToPlayer(leader);
         if (!(d > 34000.0) && !(d < m_d28)) {
+            if (STAB_FIX(FixSunkShipsReturn) && !force && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
+                i--;
+                continue;
+            }
             if (!force) {
                 CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
                 msg->Init(m_id, (SNetEntity*)group->m_pLeader);
@@ -748,6 +841,8 @@ void CMisUnitsConfig::UpdateUnits()
         bool human = false;
         if (unit->m_nCommander == 1 || unit->m_nCommander == 2)
             human = true;
+        if (STAB_FIX(FixSunkShipsReturn) && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it)
+            continue;
         double d = DistanceToPlayer(unit); CP_MISUNITS_MARKER(i, unit)
         if ((d < 34000.0 && d > m_d28) || human) {
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
@@ -763,6 +858,10 @@ void CMisUnitsConfig::UpdateUnits()
             continue;
         double d = DistanceToPlayer(leader);
         if (!(d > 34000.0) && !(d < m_d28)) {
+            if (STAB_FIX(FixSunkShipsReturn) && DetachSunkMembers(group)) {   // AI-02: look at this index again (the group without its sunk units, or the next group)
+                i--;
+                continue;
+            }
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
             msg->Init(m_id, (SNetEntity*)group->m_pLeader);
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);

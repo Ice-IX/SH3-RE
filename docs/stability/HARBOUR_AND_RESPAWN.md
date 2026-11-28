@@ -407,8 +407,10 @@ before (`MisNet.cpp:720-728`), so old saves load unchanged and need no new data.
   A booked unit is always loose (`cmdr_AIUnit::Leave`, `SH3Sim/AIUnit.cpp:172-183`, detaches it before the
   kill is booked), so the two loose-unit loops are the right place; `SetupGroup` needs no test.
 * **Not changed:** the next patrol (full harbour again); new random instances; ships that sank without being
-  booked (no attacker record: `MisUnits.cpp:720-722` returns before the message, the bit is never set; and the
-  unbooked convoy member of SSL 5.4) still come back; land units are never booked.
+  booked (the unbooked convoy member of SSL 5.4) still come back; land units are never booked. (Corrected
+  2026-11-28, AI-02: a ship with no attacker record IS booked: `OnUnitDestroyed` returns early only when the
+  dying ship's own object has no ColisionableObject controller; with one, a nil attacker id is posted with 0x77
+  and `RegisterKill` sets the bit. See SUNK_SHIPS_AFTER_LOAD.md section 13.)
 * **Does a cleared harbour stay empty for the career? No.** For the rest of that patrol only, and only the
   ships actually sunk.
 

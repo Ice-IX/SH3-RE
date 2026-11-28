@@ -5,6 +5,7 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixRadioFileLastLine, 1)
 STAB_SWITCH(FixRadioQueueSkip, 0)
+STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 char g_szRadioLine[0xffff];             // 0x554c80 line buffer of CRadioMessageList::Load
 double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // FITTED (data layout, fableL17): sh3.exe has two 8-byte .bss objects behind the line buffer (0x564c80, 0x564c88) and two .data pointers to them (0x53d130 -> 0x564c88, 0x53d134 -> 0x564c80, between MisNet's creators and g_MisConsole) that no code references. Names and types unknown; they could also be the head of SM_Mission.obj's data (its first known .bss is 0x564c90).
 inline void CR_L1(); inline void CR_L2();   // FITTED (emission order, fableL10; the device of MisUnits.cpp's MU_L chain, codegen-recipes items 104 / 108): a two-level late chain (no code), defined on the last line. sh3.exe has the five report functions 0x4c9130 .. behind the list's Load / Update, i.e. in the second end sweep: they wait for something compiled in the first sweep behind them (ours had them in place, in front of the list's functions). What they used is not known. On a padding line: the __LINE__ users keep their lines.
@@ -498,6 +499,8 @@ void CMisUnitsConfig::ReportUnit(CUnit* unit, unsigned long time)
 { CR_L2();
     if (!g_pContactsMgr)
         return;
+    if (STAB_FIX(FixSunkShipsReturn) && (unit->m_nFlags & 1))   // AI-02: a unit booked as sunk (RegisterKill) is no radio contact
+        return;
     float range = g_ContactSettings.m_displayRangeOpportunity;
     if (unit->m_eType >= 0 && unit->m_eType <= 13)
         range = g_ContactSettings.m_displayRangeImportant;
@@ -519,6 +522,26 @@ void CMisUnitsConfig::ReportGroup(CUnitGroup* group, unsigned long time)
     CUnit* leader = group->m_pLeader;
     if (!leader)
         return;
+    int count = group->m_units.m_size;
+    // AI-02 (FixSunkShipsReturn): units booked as sunk are not counted, and a group whose leader is sunk is
+    // reported from its first living member, or not at all when none is left.  (A guard: in a normal game a
+    // sunk unit has left its group before it is booked, cmdr_AIUnit::Leave.)
+    if (STAB_FIX(FixSunkShipsReturn)) {
+        CUnit* live = 0;
+        count = 0;
+        for (int k = 0; k < group->m_units.m_size; k++) {
+            CUnit* m = group->m_units.m_data[k];
+            if (!(m->m_nFlags & 1)) {
+                count++;
+                if (!live)
+                    live = m;
+            }
+        }
+        if (leader->m_nFlags & 1)
+            leader = live;
+        if (!leader)
+            return;
+    }
     float range = g_ContactSettings.m_displayRangeOpportunity;
     if (leader->m_eType >= 0 && leader->m_eType <= 13)
         range = g_ContactSettings.m_displayRangeImportant;
@@ -527,9 +550,9 @@ void CMisUnitsConfig::ReportGroup(CUnitGroup* group, unsigned long time)
         dir[2] = 0.0f;
         dir[1] = 0.0f;
         dir[0] = 0.0f;
-        CUnit* u = group->m_pLeader;
+        CUnit* u = leader;   // AI-02: the original reads group->m_pLeader again (the same unit with the fix off)
         g_pContactsMgr->UpdateContact((SContactUnit*)group, time, u, dir, u->m_fHeading, u->m_fSpeed, 0x40, u->m_eType, u->m_nSide,
-                                      group->m_units.m_size);
+                                      count);
     }
 }
 

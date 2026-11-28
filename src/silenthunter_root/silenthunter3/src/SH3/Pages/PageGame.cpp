@@ -291,6 +291,7 @@ void CPageGame::Action(float dt)
 class CUnit;
 class CMisUnitsConfig { public:         // Mission/MisUnitsConfig.h
     int GetPlayerSlot(CUnit* unit);     // 0x4b8d90
+    void ReleaseSunkCommanders();       // AI-02 (FixSunkShipsReturn; Mission/MisUnits.cpp)
 };
 struct SPlayerNameG { char _pad_0[3]; char m_name[1]; };    // +0x03
 struct IPlayerNamesG {                  // the local multiplayer object's 0xab0550ba answer
@@ -577,8 +578,13 @@ void CPageGame::ResetAlpha()
     } else
         IDManager()->Trace(">>>>> After Barrier 1", 0xff);
     session = GetMultiplayerMaster();
-    if (session->GetMode() == 3)
+    if (session->GetMode() == 3) {
         session->GetState()->Command(0xcb, 0);
+        // AI-02 (FixSunkShipsReturn): the save is loaded (replay, .isf, every object master again, AI-01's
+        // commander restart done).  The commanders of the ships booked as sunk leave now; nothing happens
+        // with the switch off, or when the load failed (the mission is then not the server).
+        ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->ReleaseSunkCommanders();
+    }
     SH3Commands::PostCommand(g_pGame->m_sim->m_7fc ? 12 : 9, 0, 0, 0);
     m_108 = g_pGame->m_panel ? ((IGamePanelLG*)g_pGame->m_panel)->Query(0x736dc21a) : 0;
     Show(true, 0, true);

@@ -131,3 +131,38 @@ not. Do each one with `FixAIAfterLoad=0` first (today's behaviour) and then with
   with 1 and the ships steer back to their route
 - [ ] multiplayer smoke test with 1 on host and client: AI ships behave as before on both (a client's copies must
   not start acting on their own: no ships that jump or fight the host's position updates)
+
+## 7. Sunk ships that come back (AI-02, `FixSunkShipsReturn`, 2026-11-28)
+
+The fix was made from the code only ([SUNK_SHIPS_AFTER_LOAD.md](SUNK_SHIPS_AFTER_LOAD.md),
+[HARBOUR_AND_RESPAWN.md](HARBOUR_AND_RESPAWN.md)). Do each test with `FixSunkShipsReturn=0` first (today's
+behaviour) and then with `1`. 36 km is 19.5 nautical miles; use the external camera to look at the place.
+
+- [ ] Test A, harbour: sink a docked or anchored ship in shallow water so that the "ship sunk" message comes and
+  part of the wreck stays above the surface. Sail more than 36 km away, wait a few minutes of game time, come back
+  to within 30 km. With 0: the ship is at her berth again, intact; sinking her again gives no message and no
+  tonnage. With 1: the berth is empty (no ship, no wreck); the ships you did not sink are all there
+- [ ] Test A, radio: with radio contact reports on (or the console's "showall"), watch the map over the next hours.
+  With 0 the sunk ship can show up as a contact again; with 1 it never does. Other contacts are reported as before
+- [ ] Test B, at sea: torpedo a ship in deep water and leave at once while she is going down ("ship sunk" has come).
+  Come back later within 34 km of where her route leads. With 0 she can be met again under way; with 1 never
+- [ ] Test C, save and load near a wreck: sink a ship in shallow water, save next to the wreck, load. With 0 and
+  with 1: the wreck is where it was, the tonnage is booked once, nothing is booked a second time. With 1 also
+  check that the wreck does not move off, turn its guns or fire, and that no new map contact appears for it
+- [ ] Test C, second part: after that load sail 36 km away and back. With 1 the berth is empty, as in test A
+- [ ] Test D, a ship counted as sunk that rights herself (rare; a hit in a storm that rolls a ship beyond 60
+  degrees is the usual way): save, load. With 0 she steams and fights on after the load; with 1 she lies stopped
+- [ ] Test E, convoy: sink one ship of a convoy ("ship sunk" has come), let the convoy sail more than 36 km away,
+  meet it again. With 0 and with 1 the convoy has one ship less and keeps its formation and its leader; with 0 the
+  sunk ship can be met again on her own near the convoy's route, with 1 not. Repeat with the convoy's leader
+  (usually the first escort or the lead merchant) as the ship sunk: the convoy still sails and still zigzags
+- [ ] Test E, the case that is NOT fixed: a merchant that settles slowly without the "ship sunk" message, left
+  behind by her convoy by 36 km: she vanishes and the convoy is complete again when met. Expected with 0 and 1
+- [ ] next patrol: end the patrol, start the next one, go back to the harbour of test A. With 0 and with 1 the
+  ship is there again (if her dates in the campaign still include the day)
+- [ ] save compatibility: a save made with 1 after test A loads in the original 1.4b; a save made with 0 in
+  which the sunk ship had already come back loads with 1 (she is there, stopped, and gone after the next 36 km)
+- [ ] the switch off: with `FixSunkShipsReturn=0` (and again with `[Stability] Enabled=0`) test A gives today's
+  behaviour: the intact copy is back
+- [ ] multiplayer smoke test with 1 on the host: a ship sunk by a player does not come back for anybody; a
+  client's game stays in step with the host's (no ship that exists on one machine only)
