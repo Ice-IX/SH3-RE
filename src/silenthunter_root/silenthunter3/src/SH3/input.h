@@ -21,6 +21,11 @@
 #define CP_LOAD_ACT(name)   LoadLibraryA(name)
 #endif
 
+// audit3 A3-G1-10 / A3-G1-11 (input.cpp): the deferred key releases and the second click of a double click.
+void StabInputFrameStart();         // DoFrame, after the prevKeys copy and before the message pump
+void StabInputReset();              // the window lost or got the focus (the key tables were cleared)
+void StabDoubleClickConsumed();     // a control took this frame's double click: no left press is made of it
+
 // Loads every "*.act" plugin DLL found in the game directory (and its parent)
 // and keeps the module handles.  Created by WinMain.
 class CActLoader {

@@ -189,8 +189,13 @@ int CGameInfo::InstantSave(IMessenger *messenger, char const *const file, char c
     messenger->Post(this, 0, 0);
     char ext[6][5] = { ".hlm", ".nav", ".wea", ".rad", ".son", ".wat" };
     char path[1024];
+    // A3-FIX-01 (A): the six lists belong to the save set (StabFile.h): written as <file>.sh3tmp, which the commit
+    // in Multiplayer.act's CPageModeC::Load (the only caller) puts in place with the rest of the save or not at all
+    // (written in place, a refused or failed save left the new lists next to the old .sav).  A list without an
+    // active message writes nothing, as before, and the old file of that name stays.  Off: the original.
+    bool stabTmp = StabSaveSetUsesTmp(file, name) != 0;
     for (int i = 0; i < 6; i++) {
-        sprintf(path, "%s\\%s%s", file, name, ext[i]);
+        sprintf(path, stabTmp ? "%s\\%s%s" STAB_TMP_SUFFIX : "%s\\%s%s", file, name, ext[i]);
         m_msgLists[i].Save(path, i);
     }
     messenger->Post(m_pMsg, 0, 0);
@@ -2824,8 +2829,8 @@ void CGameInfo::LoadCareerList()
     }
     if (STAB_FIX(FixProfileScanKeepsRank)) {
         g_PlayerRank = keepRank;
-        for (int k = 0; k < 10; k++)
-            g_PlayerMedals[k] = -1;
+        for (int mk = 0; mk < 10; mk++)
+            g_PlayerMedals[mk] = -1;
     }
     ReInitPatrolsFile(g_PlayerName);
     ReInitCareerFile(g_PlayerName);

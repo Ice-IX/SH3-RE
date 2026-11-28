@@ -256,8 +256,22 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
                     }
                     Open(0x6b000000, 0);
                 }
-            } else
+            } else {
                 g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x79d));
+                // A3-SIDE-06 (FixLateWarQuit): a career that stands in port past the war's end (a 1.4b save docked on
+                // 1-7 June 1945 with flotilla 7, or refit days up to 8 / 9 May) only got this box at every "Start
+                // patrol" and was never closed.  Close it as the patrol end does (PageFinal.cpp: "Finished" and
+                // "WarOver" of the last patrol's record, Careers.cfg) and show the career summary.
+                if (STAB_FIX(FixLateWarQuit) && CAREER->m_curPatrol > 0) {
+                    int career = CAREER->GetCurrentCareer();
+                    int last = CAREER->m_curPatrol - 1;
+                    CAREER->m_careers[career][last].m_5c8 = true;
+                    CAREER->m_careers[career][last].m_5c9 = true;
+                    CAREER->SaveCareer(last, false);
+                    ((MenuPage*)GetGameObject(0x9000000))->m_escPage = 0x63000000;
+                    Open(0x9000000, 0);
+                }
+            }
             break;
         }
         break;

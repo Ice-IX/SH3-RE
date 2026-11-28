@@ -31,6 +31,7 @@ STAB_SWITCH(BoatInfoVariant, 1)         // SH3B-33
 // audit3 (docs/stability/audit3/fixes_sh3.md)
 STAB_SWITCH(FixCoatingDisplay, 1)       // A3-G1-35, A3-G1-41
 STAB_SWITCH(FixTorpedoStockReroll, 0)   // A3-G1-36 (user decision: default 0, a known exploit)
+STAB_SWITCH(FixTorpedoStockLines, 1)    // A3-G1-37
 STAB_SWITCH(KeepPrePatrolPurchases, 1)  // A3-G1-38
 STAB_SWITCH(FixSnorkelPicture, 0)       // A3-G1-42 (B part)
 // A3-G1-42 (A): a missing "Pos" key left pos[] unset: MoveTo with stack garbage on a shown control without bitmap
@@ -39,6 +40,7 @@ STAB_SWITCH(FixSnorkelPicture, 0)       // A3-G1-42 (B part)
 static bool s_stabBoatLoaded = false;
 // A3-G1-36: what the torpedo stock in m_items was drawn for (patrol, flotilla, year * 12 + month)
 static int s_stabStockKey[3] = { -1, -1, -1 };
+void StabDoubleClickConsumed();         // A3-G1-10 (SH3/input.cpp)
 #line 18
 // ---- the career fields used here (view of CCareer, GameShared.h; owner gameinfo.cpp)
 struct CUboatBoatDef {                      // 0xdc bytes
@@ -1851,9 +1853,9 @@ void CPageUboat::FillItemList()
 {
     for (int i = 0; i < m_items.m_count; i++) {
         CUboatItem* e = m_items.Get(i);
-        // A3-G1-37 (A): the line buffer of the torpedo type, as LoadTorpedo and FillTorpedoStock index it (the
+        // A3-G1-37 (B, FixTorpedoStockLines): the line buffer of the torpedo type, as LoadTorpedo and FillTorpedoStock index it (the
         // list keeps the pointer; by row, another row's update rewrote this row's text)
-        int b = STAB_SEL((unsigned int)e->m_str < 0x10 ? e->m_str : i, i);
+        int b = STAB_FIX_SEL(FixTorpedoStockLines, (unsigned int)e->m_str < 0x10 ? e->m_str : i, i);
         sprintf(m_itemLines[b], "%s`T120`%d", MenuString(e->m_str + 0x3d4), e->m_count);
         m_list->AddItem(m_itemLines[b]);
     }
@@ -2979,6 +2981,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
         break;
     }
     case 0xaaaa0023:
+        StabDoubleClickConsumed();   // A3-G1-10 (input.cpp): the double click on a list line is this page's gesture, no second click is made of it
         switch (m_638) {
         case 0:
             if (id - 0x700000a == 0) {

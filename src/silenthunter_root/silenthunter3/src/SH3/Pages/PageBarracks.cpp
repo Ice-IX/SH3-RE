@@ -64,6 +64,7 @@ STAB_SWITCH(FixDiveOfficerPost, 1)           // A3-G1-22
 STAB_SWITCH(FixHireOfficerPost, 1)           // A3-G1-23
 STAB_SWITCH(FixWoundedBadge, 1)              // A3-G1-27, A3-G1-28
 STAB_SWITCH(FixBridgeDoubleClick, 1)         // A3-G1-29
+void StabDoubleClickConsumed();              // A3-G1-10 (SH3/input.cpp)
 #line 26
 // Members of the not yet laid out parts of the page (offset access, same code as a member).
 #define PB_AT(T, off) (*(T*)((char*)this + (off)))
@@ -8793,6 +8794,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
         break;
     }
     case 0xaaaa0023:
+        StabDoubleClickConsumed();   // A3-G1-10 (input.cpp): the double click on a crew slot is this page's gesture, no second click is made of it
         if (IsTimeStopped())
             return MenuPage::Message(msg, a, b);
         if (g_MenuFocus_p3 == 0)

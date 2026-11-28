@@ -483,9 +483,11 @@ bool CPageModeC::Load(int arg)
     bool stabRetry = false;     // A2-MP-07: the running log was intact when this save began (a reopen may follow a failure)
     bool stabIsfOk = true;      // A2-MP-02: every chunk of the .isf and its flush succeeded
     bool stabHeld = false;      // A2-MP-04: MP-13 held messages, sent into the .isf and captured for save.tmp
-    // MP-04: write the set as temporaries and commit it at the end, but only when the longest temporary name
-    // (<dir>/<file>.psc.sh3tmp, A2-EXE-06) stays under MAX_PATH (260); otherwise write in place as the original does
-    bool tmpSet = StabOn() && strlen(p->m_pPath) + strlen(p->m_pFile) + 5 + STAB_SUFFIX_LEN < 260;
+    // MP-04: write the set as temporaries and commit it at the end, but only when the longest temporary name fits;
+    // otherwise write in place as the original does.  A3-FIX-01: the rule is StabFile.h's StabSaveSetUsesTmp, which
+    // the writers of the save's side files in sh3.exe (crew file, .msf, .map, the six message lists) ask as well:
+    // their temporaries are part of the same commit, rollback and recovery.
+    bool tmpSet = StabSaveSetUsesTmp(p->m_pPath, p->m_pFile) != 0;
     m = (IMasterRunView *)QueryMaster();
     if (!m || m->GetMode() != 0)
         goto fail;
@@ -499,8 +501,12 @@ bool CPageModeC::Load(int arg)
     msg = MsgNet::GetDefaultMessenger();
     if (!idm || !msg)
         goto fail;
-    if (tmpSet)
-        StabDiscardSaveSet(p->m_pPath, p->m_pFile);   // A2-MP-01: an earlier interrupted commit of this name is finished first
+    // A2-MP-01: an earlier interrupted commit of this name is finished first.  A3-FIX-02: when that cannot be done
+    // (a .sh3bak is left) the save is refused: SaveAs would overwrite the temporaries the recovery needs.
+    // A3-FIX-01: only the recovery, not the discard: sh3.exe has already written the crew file's and the .msf's
+    // temporaries of this save (it ran the discard before that, PageSaveInGame.cpp); the four below are overwritten.
+    if (tmpSet && !StabRecoverSaveSet(p->m_pPath, p->m_pFile))
+        goto fail;
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
     sprintf(name, (tmpSet ? "%s/%s.sav" STAB_TMP_SUFFIX : "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04

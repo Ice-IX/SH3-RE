@@ -306,10 +306,10 @@ bool CMissionGenerator::IsNearShallows(CEarthCoords center)
     // of the point and does not contain it.  Fixed: the 20 km square centred on the point (east and south from the
     // corner), the same 2500 height samples at 400 m.
     if (STAB_FIX(FixMpGeneratorShallowTest)) {
-        for (int i = 0; i < 20000; i += 400) {
-            for (int j = 0; j < 20000; j += 400) {
-                double x = j + c.m_dX;
-                double z = c.m_dZ - i;
+        for (int si = 0; si < 20000; si += 400) {
+            for (int sj = 0; sj < 20000; sj += 400) {
+                double x = sj + c.m_dX;
+                double z = c.m_dZ - si;
                 if (x > 21600000.0)
                     x -= 43200000.0;
                 if (x < -21600000.0)

@@ -1406,6 +1406,13 @@ void CGame::Action(float dt)
         input->m_charTail = 0;
         input->m_charHead = 0;
     }
+    // A3-G1-10 (B, FixFastSecondClick; input.cpp): a horizontal list under the mouse takes this frame's double
+    // click as a click on its arrows itself (MenuHorizListBox::Action), so no left press is made of it
+    if (sInput::Input->keys[6] != 0.0f) {
+        MenuItem* over = g_MenuHover_m5 ? g_MenuHover_m5 : g_MenuFocus_p3;
+        if (over && over->IsKindOf(0x411))   // MCID_HORIZ_LIST (menubase.h)
+            StabDoubleClickConsumed();
+    }
     MenuItem::SetFocus(g_MenuHover_m5, false);
     if (!g_MenuInput.m_lButton && !g_MenuInput.m_rButton)
         g_MenuHover_m5 = NULL;

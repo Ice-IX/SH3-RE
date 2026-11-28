@@ -31,6 +31,7 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #define CP_TYCHO_MARK_SIZE(w, h)
 #endif
 #include "../Stability/Stability.h"
+#include "../Stability/StabFile.h"      // A3-FIX-01: the save set (StabSaveSetUsesTmp)
 #include "../sh3commands/StabFmt.h"
 STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
 STAB_SWITCH(FixSaveKeepsCourse, 1)     // A3-G2-13 (+V-03)
@@ -984,14 +985,27 @@ bool CMapTools::OnReceive(IMessenger* messenger)
 // FUNCTION: SH3 0x004ab0a0
 void CMapTools::Save(const char* path, const char* file, const char* ext)
 {
-    char name[MAX_PATH];
-    sprintf(name, "%s/%s.%s", path, file, ext);
+    char name[MAX_PATH + 8];
+    // A3-FIX-01 (A): the .map belongs to the save set (StabFile.h): written as <file>.sh3tmp, which the commit in
+    // Multiplayer.act's CPageModeC::Load (InstantSave's only caller) puts in place with the rest of the save or
+    // not at all (written in place, a refused or failed save left the new marks next to the old .sav).  The
+    // original deletes the old file first; when nothing is written after that, an empty temporary tells the commit
+    // to remove the old file.  Off (or a path too long for the temporary names): the original.
+    bool stabTmp = StabSaveSetUsesTmp(path, file) != 0;
+    sprintf(name, stabTmp ? "%s/%s.%s" STAB_TMP_SUFFIX : "%s/%s.%s", path, file, ext);
     DeleteFileA(name);
-    CIniFile ini(name, false);
-    for (int i = 0; i < MAP_TOOL_COUNT; i++)
-        if (m_tools[i])
-            m_tools[i]->Save(&ini);
-    ini.SaveFile(false);
+    {
+        CIniFile ini(name, false);
+        for (int i = 0; i < MAP_TOOL_COUNT; i++)
+            if (m_tools[i])
+                m_tools[i]->Save(&ini);
+        ini.SaveFile(false);
+    }
+    if (stabTmp && !StabFileExists(name)) {
+        FILE* f = fopen(name, "wb");
+        if (f)
+            fclose(f);
+    }
 }
 
 // FUNCTION: SH3 0x004ab140

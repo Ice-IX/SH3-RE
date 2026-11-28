@@ -90,6 +90,12 @@ void StartNewPatrol();                                                          
 void SaveCareer();                                                                   // 0x4416c0
 STAB_SWITCH(FixLateWarQuit, 1)          // SH3A-10
 STAB_SWITCH(FixFlotillaBaseDocking, 0)  // SH3A-35
+STAB_SWITCH(FixSaveExitFlag, 1)         // A3-G1-01
+// A3-G1-01 (B, FixSaveExitFlag): the "Save and exit" flag m_1da37c (PageSaveInGame.cpp) counts only for the end
+// state its QuitGame sets (0x4d); with a worse state (the boat was lost: 0x4e and up) the flag is a stale one from
+// an earlier click and the patrol end / career end runs as in a fresh session.
+#define SAVE_AND_QUIT() (g_pGame->m_sim->m_career->m_1da37c \
+    && !(STAB_FIX(FixSaveExitFlag) && g_pGame->m_sim->m_career->m_1fea58 > 0x4d))
 // SH3A-10 (B, FixLateWarQuit): a real date comparison (from 8 May 1945 on); the original tests month and
 // day separately, so 1-7 June/July 1945 were not "war over".
 #define WAR_OVER() (STAB_FIX(FixLateWarQuit) \
@@ -228,7 +234,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
         case 0x20000004:
             g_pRadioReports->OnPatrolEnd(g_pGame->m_sim);
             if (g_gameMode == 1 || g_gameMode == 7) {
-                if (g_pGame->m_sim->m_career->m_1da37c) {
+                if (SAVE_AND_QUIT()) {   // A3-G1-01
                     g_pGame->m_7a0 = 0x63000000;
                     g_pGame->LeaveGame();
                     break;
@@ -313,7 +319,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                         REC.m_5c9 = true;
                 }
 #undef REC
-                if (g_pGame->m_sim->m_career->m_1da37c)
+                if (SAVE_AND_QUIT())   // A3-G1-01
                     g_pGame->m_7a0 = 0x63000000;
                 ReloadCareerState();
                 UpdateCareerRank();
@@ -506,7 +512,7 @@ void CPageFinal::ResetAlpha()
                 g_pGame->m_sim->m_career->m_1da35c = false;
             }
         }
-        if (g_pGame->m_sim->m_career->m_1da37c)
+        if (SAVE_AND_QUIT())   // A3-G1-01
             strcpy(m_44cc, g_MenuStrings.GetString(0xaf));
     }
     int state = g_pGame->m_sim->m_career->m_1fea58;

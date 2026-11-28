@@ -17,6 +17,56 @@
 #endif
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixMediaKeyMouseLook, 1)    // SH3A-31
+STAB_SWITCH(FixFastSecondClick, 1)      // A3-G1-10
+STAB_SWITCH(FixOneFrameClick, 1)        // A3-G1-11
+// A3-G1-11 (B, FixOneFrameClick): the window procedure stores key and button levels straight into keys[] and
+// every consumer samples them once per frame, so a press and its release inside one message pump (a long frame)
+// left no trace.  A key that went down in this pump keeps its level for the frame; its release is applied at the
+// start of the next frame (StabInputFrameStart, after DoFrame's prevKeys copy).
+// A3-G1-10 (B, FixFastSecondClick): the window class has CS_DBLCLKS, so the second press of a fast pair arrives as
+// WM_LBUTTONDBLCLK, which only sets the double-click slot keys[6]: no left press, no click.  The double click is a
+// designed gesture on some controls (crew slots of the barracks, the U-boat page's lists: message 0xaaaa0023; the
+// arrows of a horizontal list take it as a click themselves), so the press is not added at once: when nothing
+// took the double click during its frame (StabDoubleClickConsumed), it becomes a left press at the start of the
+// next frame, released one frame later unless the button is still held.
+static unsigned char s_stabDown[256];   // went down since the last frame start: its release waits one frame
+static unsigned char s_stabUp[256];     // release to apply at the next frame start
+static bool s_stabDblPending = false;   // an unconsumed WM_LBUTTONDBLCLK
+static bool s_stabLeftHeld = false;     // the left button is physically down
+
+void StabInputFrameStart()
+{
+    sInput* in = sInput::Input;
+    if (!in)
+        return;
+    for (int k = 0; k < 256; k++) {
+        if (s_stabUp[k]) {
+            in->keys[k] = 0;
+            s_stabUp[k] = 0;
+        }
+        s_stabDown[k] = 0;
+    }
+    if (s_stabDblPending) {
+        s_stabDblPending = false;
+        in->keys[VK_LBUTTON] = 1.0f;
+        s_stabDown[VK_LBUTTON] = 1;
+        if (!s_stabLeftHeld)
+            s_stabUp[VK_LBUTTON] = 1;
+    }
+}
+
+void StabInputReset()
+{
+    memset(s_stabDown, 0, sizeof(s_stabDown));
+    memset(s_stabUp, 0, sizeof(s_stabUp));
+    s_stabDblPending = false;
+    s_stabLeftHeld = false;
+}
+
+void StabDoubleClickConsumed()
+{
+    s_stabDblPending = false;
+}
 #line 7
 static const char* g_ActDirs[2] = { "", "../" };   // .act plugins are looked for in the game directory, then its parent
 static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss.  The 8 bytes 0x543b08 in front of it are not a variable (fableL17; `double g_LoadTime` stood here): link starts a section group at the strictest alignment of its contributions, .data ends at 0x543b04 and SeaFFT.obj's .bss is 16-aligned (its movaps buffers), so the group starts at 0x543b10
@@ -167,6 +217,21 @@ void CGameInput::SetKey(int key, float value)
     // the only caller): a media key turned the view right / down.  Ignored.
     if (STAB_FIX(FixMediaKeyMouseLook) && (key == 0xb0 || key == 0xb1))
         return;
+    if ((unsigned int)key < 256) {   // A3-G1-10, A3-G1-11 (see the top of the file); nothing is marked with the switches off
+        if (key == 6 && value != 0.0f) {
+            s_stabLeftHeld = true;
+            s_stabDblPending = STAB_FIX(FixFastSecondClick);
+        } else if (key == VK_LBUTTON)
+            s_stabLeftHeld = value != 0.0f;
+        if (value != 0.0f) {
+            if (STAB_FIX(FixOneFrameClick) && key != 6)
+                s_stabDown[key] = 1;
+            s_stabUp[key] = 0;
+        } else if (s_stabDown[key]) {
+            s_stabUp[key] = 1;
+            return;
+        }
+    }
     keys[key] = value;
 }
 

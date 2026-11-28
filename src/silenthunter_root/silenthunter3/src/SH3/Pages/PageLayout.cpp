@@ -934,23 +934,49 @@ void CPageLayout::ShowHint(int id)
 // The date and the local time (by the boat's longitude) of the clock box.  The local hour is
 // the game clock's hour plus round(x / 1,800,000) for the own boat's world x coordinate
 // (one hour per 1.8e6 world units east), wrapped to 0..23; redrawn when the minute changes.
+STAB_SWITCH(FixHudClockDate, 1)         // A3-G1-46
+static int StabDaysInMonth(int month, int year)
+{
+    static const int days[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    if (month < 1 || month > 12)
+        return 31;
+    return month == 2 && year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) ? 29 : days[month - 1];
+}
 // FUNCTION: SH3 0x0047d160
 void CPageLayout::UpdateClock(bool force)
 { PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
     SYSTEMTIME* t = (SYSTEMTIME*)((char*)g_pGame->m_sim + 0x82c);
     if (force || m_64c != t->wMinute) {
         int hour = t->wHour;
+        // A3-G1-46 (B, FixHudClockDate): the day follows the local hour (the hour was shifted to local time and
+        // wrapped, the date stayed the game clock's: a day off for |offset| hours a day)
+        int day = t->wDay, month = t->wMonth, year = t->wYear;
         if (g_pOwnContact) {
             hour += (int)ceil((float)(*(double*)((char*)g_pOwnContact + 0x40) * 5.555555555555555e-07) - 0.5f);
-            if (hour >= 24)
+            if (hour >= 24) {
                 hour -= 24;
-            else if (hour < 0)
+                if (STAB_FIX(FixHudClockDate) && ++day > StabDaysInMonth(month, year)) {
+                    day = 1;
+                    if (++month > 12) {
+                        month = 1;
+                        year++;
+                    }
+                }
+            } else if (hour < 0) {
                 hour += 24;
+                if (STAB_FIX(FixHudClockDate) && --day < 1) {
+                    if (--month < 1) {
+                        month = 12;
+                        year--;
+                    }
+                    day = StabDaysInMonth(month, year);
+                }
+            }
             m_64c = t->wMinute;
         } else {
             m_64c = 'F';
         }
-        FormatDate(t->wDay, t->wMonth, t->wYear, m_5cc);
+        FormatDate((unsigned short)day, (unsigned short)month, (unsigned short)year, m_5cc);
         int len = strlen(m_5cc);
         char* fmt = g_MenuStrings.GetString(0xa8f);
         STAB_DO(StabFmtCut(m_5cc + len, len < (int)sizeof(m_5cc) ? sizeof(m_5cc) - len : 0, fmt, "dd", 0, hour, (int)t->wMinute)) STAB_ORIG(sprintf(m_5cc + len, fmt, hour, t->wMinute))   // UI-12: the clock after the date, cut to m_5cc[0x80]

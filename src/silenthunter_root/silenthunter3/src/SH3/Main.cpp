@@ -28,8 +28,20 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #define MOD_LAYOUT_H(h)                     h
 #endif
 #include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
+#include <stdlib.h>                     // atexit (A3-G1-14)
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 static bool s_bDeviceGone = false;      // KRN-70: the game was closed because the device could not be restored
+// A3-G1-14 (A): WinMain switches the screen saver off system-wide and restored it only at its own end; the
+// exit(0) paths (CareerUtils.cpp) skipped that.  With the fixes on the restore is also registered with atexit.
+static BOOL s_stabScreenSaver = FALSE;
+static bool s_stabScreenSaverOff = false;
+static void __cdecl StabRestoreScreenSaver()
+{
+    if (s_stabScreenSaverOff) {
+        s_stabScreenSaverOff = false;
+        SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, s_stabScreenSaver, NULL, 0);
+    }
+}
 #line 16
 #ifndef WM_MOUSEWHEEL
 #define WM_MOUSEWHEEL 0x020A     // needs _WIN32_WINNT >= 0x0400 in the 2003 SDK
@@ -112,7 +124,7 @@ LRESULT CALLBACK MainWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_ACTIVATEAPP:
-        g_GameInput.Init(); g_bActivated = wParam != 0; if (g_pGame) g_pGame->Activate(g_bActivated); break;
+        g_GameInput.Init(); StabInputReset(); /* A3-G1-10 / -11: nothing pending across a focus change */ g_bActivated = wParam != 0; if (g_pGame) g_pGame->Activate(g_bActivated); break;
     case WM_CLOSE:
         STAB_DO(if (!g_pGame) { PostQuitMessage(0); break; }) if (g_pGame->CanClose()) { delete g_pGame; g_pGame = NULL; Close3DEngine(); delete g_Window; STAB_DO(g_Window = NULL) }   // SH3A-16: a close queued before CGame exists (Alt+F4 during start-up) quits instead of calling through NULL
         break;
@@ -155,6 +167,7 @@ bool DoFrame()
     static sMaterial s_fpsMaterial(0x50, 0, 0.0f, 0.0f, 0.0f, 0, NULL, NULL);
     _controlfp(_PC_64, _MCW_PC);
     memcpy(g_GameInput.prevKeys, g_GameInput.keys, sizeof(g_GameInput.keys));
+    StabInputFrameStart();   // A3-G1-10, A3-G1-11: last frame's deferred releases, an unconsumed double click (input.cpp)
     MSG msg;
     while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
         if (msg.message == WM_QUIT) return false;
@@ -196,6 +209,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     BOOL screenSaver;
     SystemParametersInfoA(SPI_GETSCREENSAVEACTIVE, 0, &screenSaver, 0);
     SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, FALSE, NULL, 0);
+    STAB_DO(s_stabScreenSaver = screenSaver; s_stabScreenSaverOff = true; atexit(StabRestoreScreenSaver))   // A3-G1-14
     sInput::Input = &g_GameInput;
     unsigned frame = 0, width = 0;
     g_Instance = hInstance;
@@ -319,6 +333,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         GetMultiplayerMaster()->Shutdown();
     WSACleanup();
     SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, screenSaver, NULL, 0);
+    s_stabScreenSaverOff = false;   // A3-G1-14: restored here, nothing left for the atexit handler
     if (s_bDeviceGone)      // KRN-70: after the window and the device are gone, so that the box is visible
         MessageBoxA(NULL, "The graphics device was lost and could not be restored, so the game was closed.\n"
                     "Progress since the last save is lost.", "Silent Hunter III", MB_OK | MB_ICONEXCLAMATION);

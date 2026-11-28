@@ -1,6 +1,7 @@
 #include "StdAfx.h"  // PageSaveInGame.cpp -- the "Page SaveInGame" menu page (0x46f190-0x4708bf): saving the
 // running game under a name (save directory of the career or SingleMissions, Replays).  TU and class names reconstructed.
 #include "../../Stability/Stability.h"
+#include "../../Stability/StabFile.h"      // A3-FIX-01: the save set (StabSaveSetUsesTmp, StabDiscardSaveSet)
 #include "PagesK_ext.h"
 #include "PageSaveInGame.h"
 #include "CareerUtils.h"
@@ -308,6 +309,56 @@ int CPageSaveInGame::SaveReplay(bool msf)
     return st->Command(0x130, &args);
 }
 
+// A3-FIX-01 (A): the two files of an in-mission save that this page writes before the save command, the crew
+// file crew_config_<name>.cfg and (single missions) <name>.msf, belong to the save set of StabFile.h.  With the
+// fixes on they are written as <file>.sh3tmp, and the commit in Multiplayer.act's CPageModeC::Load puts them in
+// place together with the .sav / .isf / .psc / .rsf, the map file and the message lists, or none of them: a
+// refused, failed or rolled-back save leaves the old save whole (the original, and the first form of A2-MP-01,
+// replaced these files although the save failed, so the old .sav was loaded with the later crew state).
+// A normal save's files are the same bytes as before.  Off (or a path too long for the temporary names,
+// StabSaveSetUsesTmp): written in place as the original does.
+static bool s_stabSetTmp = false;       // the save being written uses the temporary names
+
+// Before the first file of a save is written.  A3-FIX-02: 0 = an interrupted commit of this name could not be
+// finished (a .sh3bak is left): the save must not begin.  Otherwise the leftovers of an earlier save of the name
+// are gone.
+static int StabSideBegin(const char* dir, const char* name)
+{
+    s_stabSetTmp = StabSaveSetUsesTmp(dir, name) != 0;
+    if (s_stabSetTmp && !StabDiscardSaveSet(dir, name)) {
+        s_stabSetTmp = false;
+        return 0;
+    }
+    return 1;
+}
+
+// The crew file.  CGameInfo::SaveCrewFile reads the existing file and sets its keys in it (CreateIniData), so
+// the temporary starts as a copy of the old file: the result is byte for byte what the write in place gives.
+static void StabSideCrew(const char* crew)
+{
+    char tmp[0x400 + 8];
+    if (!s_stabSetTmp) {
+        CareerK()->SaveCrewFile(0, crew);
+        return;
+    }
+    sprintf(tmp, "%s" STAB_TMP_SUFFIX, crew);
+    StabCopyFile(crew, tmp);
+    CareerK()->SaveCrewFile(0, tmp);
+}
+
+// After the save command (or when the save stops before it).  Failed: every temporary of the set goes, the old
+// files stay.  Saved: nothing is left to do with this build's Multiplayer.act (StabFinishSideFiles).
+static void StabSideEnd(const char* dir, const char* name, bool saved)
+{
+    if (!s_stabSetTmp)
+        return;
+    s_stabSetTmp = false;
+    if (saved)
+        StabFinishSideFiles(dir, name);
+    else
+        StabDiscardSaveSet(dir, name);
+}
+
 // FUNCTION: SH3 0x0046ffa0
 int CPageSaveInGame::SaveGame(bool msf)
 {
@@ -317,11 +368,15 @@ int CPageSaveInGame::SaveGame(bool msf)
     args.name = m_name;
     INetState* st = GetMultiplayerMaster()->GetState();
     if (msf) {
-        sprintf(path, "%s/%s.msf", args.dir, args.name);
-        if (st->GetWriter()->Write(g_LastMission, path))
+        sprintf(path, s_stabSetTmp ? "%s/%s.msf" STAB_TMP_SUFFIX : "%s/%s.msf", args.dir, args.name);   // A3-FIX-01
+        if (st->GetWriter()->Write(g_LastMission, path)) {
+            StabSideEnd(args.dir, args.name, false);    // A3-FIX-01
             return 0;
+        }
     }
-    return st->Command(0x12f, &args);
+    bool saved = st->Command(0x12f, &args);
+    StabSideEnd(args.dir, args.name, saved);            // A3-FIX-01
+    return saved;
 }
 
 // FUNCTION: SH3 0x00470070
@@ -361,7 +416,12 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
             break;
         }
     }
-    STAB_DO(if (i == m_list->m_numItems && i >= 100) { g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xbcf)); return; }) CareerK()->SaveCrewFile(0, crew);   // GW-SaveCareerGame: a patrol holds 100 saves (m_saves)
+    STAB_DO(if (i == m_list->m_numItems && i >= 100) { g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xbcf)); return; })   // GW-SaveCareerGame: a patrol holds 100 saves (m_saves)
+    if (!StabSideBegin(m_saveDir, m_name)) {    // A3-FIX-02: an unfinished commit of this name cannot be finished: no save
+        g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xbcf));
+        return;
+    }
+    StabSideCrew(crew);                         // A3-FIX-01 (off: CareerK()->SaveCrewFile(0, crew), the original)
     if (i == m_list->m_numItems) {
         m_list->AddItem(m_name);
         strcpy(CareerK()->m_patrols[career][cur].m_saves[i], m_name);
@@ -374,6 +434,7 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
         args.name = m_name;
         INetState* st = GetMultiplayerMaster()->GetState();
         bool saved = st->Command(0x12f, &args) != 0;
+        StabSideEnd(m_saveDir, m_name, saved);      // A3-FIX-01
         s_stabCareerSave = saved ? 0 : 2;   // A3-G1-01
         g_pExitPrompt_r3->ShowOK("", !saved ? g_MenuStrings.GetString(0xbcf) : g_MenuStrings.GetString(0xbce));
     }
@@ -459,8 +520,12 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
                     if (g_gameMode != 1 && g_gameMode != 7) {
                         if (!AddName(0x7a6))
                             return MenuGroup::Message(msg, id, p);
-                        CareerK()->SaveCrewFile(0, crew);
-                        ShowSaveResult(SaveGame(true));
+                        if (!StabSideBegin(m_saveDir, m_name))      // A3-FIX-02: see SaveCareerGame
+                            ShowSaveResult(0);
+                        else {
+                            StabSideCrew(crew);                     // A3-FIX-01 (off: SaveCrewFile(0, crew), the original)
+                            ShowSaveResult(SaveGame(true));
+                        }
                     } else {
                         SaveCareerGame(crew);
                         // A3-G1-01 (B, FixSaveExitFlag): "Save and exit" without a save does not leave: after a
