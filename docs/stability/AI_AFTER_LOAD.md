@@ -13,6 +13,8 @@ Confidence words used below:
 
 ## 1. The symptom
 
+(Section 10 settles which units: those created where the mission or patrol began, in a career the home port, for as long as the boat stays near them, and every shore battery; ships met later at sea are not hit.)
+
 After loading an in-mission save, AI ships that are near the boat keep the course they had when the game was saved:
 they go straight on or turn in circles. They no longer react to anything: escorts do not hunt, guns do not fire,
 ships do not evade. Ships that come into range later behave normally. Vanilla and GWX.
@@ -387,3 +389,277 @@ player-facing entry is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ai-01); the tests o
 * **Open points of section 7.** The fix does not depend on them: it restarts any stopped commander that still
   drives its unit when it becomes master, whether the unit came from the mission start or from the replay, in a
   single mission or a career. Still to be seen in the game: tests A, B and C.
+
+## 10. Follow-up: which units, and the reshift message
+
+Date: 2026-11-28. Read-only: the source at HEAD (`Mission/MisUnits.cpp` differs from `v1.3` only by the 14 lines
+of AI-01, so the spawn code quoted here is the original's), the original images for the id scan. No build, no
+game run. This section settles items 1 and 2 of section 7 by reading; test B is still worth doing.
+
+### 10.1 Which units the original breaks
+
+**Answer.** A load builds the scene of the mission's or patrol's **start** (the boat at its start position, the
+start date and time), and only then replays the save. The units this start scene contains get two updates as
+slaves and lose their commander. Every unit that comes into being later comes from the replay, gets one update
+and keeps it. In a career the start position is the home port. So the original breaks the ships of the home
+port, and only while the save is made before the boat has left them behind; a convoy met at sea is not broken.
+This is the user's recollection ("harbour units yes, convoys at sea no").
+
+**(a) Where the boat is when the scene is built (confirmed).**
+
+* The load pages set mode 3 and send request 0xC9 (`SH3/Pages/PageLoadCareer.cpp:669-670`,
+  `PageLoadInMission.cpp:213-222`). `CPageModeB::Start` copies the save's `.psc` over `PlayerSettings.cfg`
+  (`Multiplayer/PageModes.cpp:304-307`; `GetDataPath()` is `<user>\data\cfg`, `FileManager/UserPath.cpp:53-57`):
+
+  ```cpp
+      sprintf(name, "%s/%s.psc", p->m_pPath, p->m_pFile);
+      sprintf(src, "%s/PlayerSettings.cfg", GetDataPath());
+      if (conv->ConvertFile(name, src))
+  ```
+
+  The `.psc` is the `PlayerSettings.cfg` of the moment of the save (`PageModes.cpp:520`). Nothing rewrites the
+  boat's position in that file during a patrol: `DeparturePointLong / Lat / Heading` are written only by the base
+  menus (`SH3/Pages/CampaignUtils.cpp:477-499`, `CareerUtils.cpp:1014-1028`: the flotilla base's unit in
+  `Campaign_LND.mis`, or the stored departure point).
+* `CGameSim::LoadScene` (`game/scene.cpp:666-667`) then calls `LoadMission` and `SetupPlayerUnit`. For a career
+  load (game mode 7) `CGameInfo::LoadMission` (`game/gameinfo.cpp:2153-2163`) reads the three campaign layers
+  only, and `CMisUnitsConfig::SetupPlayerUnit` (`Mission/MisUnitsConfig.cpp:40-58`) takes the start date and time
+  (`CrtYear` .. `CrtMin`) and the boat's position from that file:
+
+  ```cpp
+          double lon = ini.GetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", 0.0);
+          double lat = ini.GetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", 0.0);
+          ...
+          CUnit* unit = new (...) CUnit((EUnitType)200, "German", cls, name, (EUnitSide)2, (EUnitCommander)1, ...
+                                        lon, lat, 0.0f, heading, 0.0f, 0, (ECrewRating)3);
+  ```
+
+  So the scene is the patrol's start: the boat at the departure point (the home port), the campaign as it was
+  at the patrol's start date. The assumption of section 4 was right.
+* `SpawnUnits(true)` with `m_d28 = 0` (`scene.cpp:751-753`, `Mission/MisUnits.cpp:647-684`) then creates every
+  loose unit and every group (by its leader) of the scripted and land layers whose time window contains the start
+  time and that lies within 34 km of that point: the naval base and the shore installations of the port (land
+  layer), the docked ships, the harbour traffic and the escort that leads the boat out (scripted layer). No
+  random-layer traffic: a random group becomes a mission group only in `SpawnRandomGroups` (`MisUnits.cpp:281`,
+  server only) or by its message 0x70. Illustration (GWX data, approximate count, not the stock campaign):
+  around Wilhelmshaven on 1 Oct 1939 the land layer has the base and 13 shore installations (type 408), the
+  scripted layer about 20 docked ships and a few moving ones within 34 km.
+* Each of these units gets update 1 in `SetupUnit` (`obj->Action(0)`, section 3.3) and update 2 in `LoadGame`
+  (`g_pGame->m_sim->Action(0)`, section 3.4; `CGameSim::Action` does not return early for `dt == 0` and runs one
+  sub-step). Nothing between `LoadGame` and request 0xCB updates the scene (`CPageGame::ResetAlpha`,
+  `SH3/Pages/PageGame.cpp:535-581`; the only `m_sim->Action` of the load is `PageGame.cpp:482`). **Two updates as
+  slaves: the commander is stopped** (section 3.5).
+
+**(b) How units met later come back (confirmed, one link plausible).**
+
+* While a save loads this machine is not the mission server (`MisUnits.cpp:511`:
+  `m_bServer = ... GetMode() != 2 && GetMode() != 3`), so nothing spawns by distance during the replay:
+  `SpawnRandomGroups`, `ReleaseDistantUnits` and `UpdateUnits` return at once (`MisUnits.cpp:283`, `:616`, `:741`),
+  and `SpawnUnits` is called nowhere else. There is no "34 km bubble" moving with the boat during the
+  fast-forward. `m_bServer` becomes true again in `CMisUnitsConfig::ConfigObject(0)` (`Mission/MisNet.cpp:74-79`)
+  at the end of the load.
+* What moves the mission forward in the replay are the recorded messages (`CMisUnitsConfig::HandleMessage`,
+  `Mission/MisNet.cpp:679-730`): 0x6F runs one step of the mission logic, 0x70 turns a random-group instance
+  into a group, 0x72 creates the 3D units and 0x71 removes them:
+
+  ```cpp
+      case 0x71: { ...
+          if (((CUnit*)unit)->m_pGroup)
+              ReleaseGroup(((CUnit*)unit)->m_pGroup);
+          else
+              ReleaseUnit((CUnit*)unit);
+      case 0x72: { ...
+          if (unit->m_pGroup)
+              SetupGroup(unit->m_pGroup);
+          else
+              SetupUnit(unit);
+  ```
+
+  These were recorded when the game was played: `UpdateUnits` posts 0x72 for every unit or group that comes
+  within 34 km (`MisUnits.cpp:752-769`), `ReleaseDistantUnits` posts 0x71 for everything farther than 36 km
+  (`MisUnits.cpp:621-640`). The units of the mission start were created without a message (`SpawnUnits(true)`:
+  `if (!force)` around the post), which is why the load has to build them itself.
+* So a convoy met at sea, and every other unit near the boat at save time that was not in the start scene, is
+  created by its 0x72 inside `CPageModeB::Run`: `SetupUnit` gives it update 1 (`Init`). No update 2 follows:
+  `Sync` (`PageModes.cpp:253-273`) only moves the replay clock and pumps the messenger; the `.isf` state lands
+  on started controllers. **One update as a slave: the commander is still running when `ConfigObject(0)` makes
+  it master, and it works after the load.**
+* The one link not read to the end (plausible): `CSimNetCtl::Start` (`SH3Sim/SimNet.cpp:307-316`) updates the
+  controller's object twice more when a state or a network message arrives for a controller that is not started.
+  That would be a second update of the commander only if a sim controller on the unit's **root** object were
+  still not started after `SetupUnit`. The `Init`s that can ask for a retry (return 2) are the gun's and the
+  turret's (`SH3Sim/Cannon.cpp:344`, `Turret.cpp:234`), which sit on child objects; `Start` on them updates the
+  child's subtree only (`sObject::Action`, `Kernel/Object.cpp:615-630`, goes down, not up). Checked for the
+  classes, not for every model file of every mod.
+* The start units do not stay for ever either: when the boat has left them more than 36 km behind, the recorded
+  0x71 destroys their objects during the replay. If the boat comes back later (the return to port), they are
+  created again by a recorded 0x72 with one update, and work.
+
+**(c) A single mission (confirmed).** The save's `.msf` is a copy of the mission file as it was started
+(`SH3/Pages/PageSaveInGame.cpp:370-372`: `Write(g_LastMission, path)`), written back to `data/mission.mis` before
+the load (`PageLoadInMission.cpp:215-218`). `LoadMission` (game mode 6, `gameinfo.cpp:2140-2151`) reads the three
+campaign layers and that file; the boat is the mission's own player unit at its start position. Paths (a) and
+(b) are the same: the units within 34 km of the boat at the mission start get two updates; anything spawned
+later comes from a recorded 0x72 with one.
+
+**Conclusion.**
+
+| Unit at the moment of the save | Created at the load by | Updates as a slave | Original after the load |
+|---|---|---|---|
+| ship or aircraft of the start scene (within 34 km of the start position, in its time window), never more than 36 km from the boat since | `SpawnUnits(true)` in `LoadScene` | 2 (`SetupUnit`, `LoadGame`) | commander stopped: **broken** |
+| the same unit after the boat was away (released) and came back | recorded 0x71, then 0x72, in the replay | 1 | works |
+| any unit met later: a convoy at sea, its escorts, aircraft of an air strike | recorded 0x72 in the replay | 1 | works |
+| unit that appears after the load | `UpdateUnits`, mode 0 | 0 (a master from the start) | works |
+| shore battery, any of the above | either path | 1 or 2 | **broken**: its unit stays a slave (section 3.8) |
+
+* Career: broken are the ships (and aircraft) in and around the home port in a save made before the boat is more
+  than 36 km away from them, typically a save made in or just outside the harbour at the start of a patrol; and
+  every shore battery in range of any load. A convoy and its escorts met at sea are not broken. **This matches
+  the recollection.** The symptom text of section 1 ("AI ships that are near the boat") is too wide for the
+  original game: it holds for the start-scene ships only.
+* Single mission: the ships within 34 km of the mission start (often the convoy or task force itself) are
+  broken for as long as the boat stays within 36 km of them.
+* Confidence: (a) and (c) confirmed; (b) confirmed except the `Start` link above (plausible); the whole still
+  **needs a run** to be certain (test B of section 7: expected now with more reason, escorts of a convoy met at
+  sea react after a load in the original).
+
+**Does AI-01 cover every broken case? Yes (confirmed by reading).** The restart does not depend on how the unit
+was created: `ConfigObject(0)` reaches every registered net object, `CSimAIShipNet::Refresh` /
+`CSimAIFightNet::Refresh` call `SimAIAfterLoadRefresh`, and that sets `running` for every started master commander
+that still drives its unit, and makes a net-less unit (the shore battery) master. Start-scene ships and aircraft,
+and every battery, are covered; replay-created units were never stopped and are not changed (`running` is already
+true). The waypoint reshift is sent from `SetupGroup`, which both creation paths go through.
+
+The ini comment and the "Where it shows" line of AI-01 said "those of the mission start", which is right but
+hides that in a career the "mission start" is the home port and that batteries are hit everywhere. Both lines
+now say so.
+
+### 10.2 The reshift message 0xA1F7E501
+
+**Answer.** Nothing but `cmdr_AIShip::Message` (and the two classes that inherit it, `cmdr_AIAirplane` and
+`cmdr_AIHumanSub`) acts on the new id. No change to the code is needed.
+
+**Who receives it (confirmed).** `SetupGroup` sends it exactly as `ShowUnitObject` (`MisUnits.cpp:193-204`) has
+always sent 0xF2127783 at every spawn: `utl::FullHSweep::Sweep(obj, &cb, 0, 0x1d)` with a `CMessageFinder` whose
+replies are ignored (`m_enabled == false`, `SH3/Pages/PageGame.cpp:22-26`), so the sweep never stops early.
+
+* `FullHSweep::Sweep` (`Utils/ObjectUtils.cpp:164-168`) calls `root->HierarchySweep(&f, 0, mode & 1)`, that is
+  mode 1. `sObject::HierarchySweep` (`Kernel/Object.cpp:811-823`):
+
+  ```cpp
+      sObject *r = (sObject *)finder->Message(flags, (unsigned int)this, 0);
+      ...
+      if ((mode & 1) && child && (r = child->HierarchySweep(finder, flags, 3)) != 0)
+          return r;
+      if (mode & 2)
+          for (sObject *o = sibling; o; o = o->sibling)
+  ```
+
+  The root is visited with mode 1: its children (and, below the root, their siblings) but **not the root's own
+  siblings**. A unit's root is a child of the world (`CGameSim::CreateUnitObject`, `game/scene.cpp:249`), its
+  siblings are the other units. They are not reached.
+* Per visited object, `CFullHSweepFinder::Message` (`ObjectUtils.cpp:93-106`) with flags 0x1d = 1 + 4 + 8 + 0x10:
+  not the object itself (bit 2 is clear), but every element of its `subObjects` list (4), its `controllers` list
+  (8) and its `+0xA0` list (0x10); `sAutoList::Sweep` (`Kernel/Runtime.cpp:58-66`) walks one list, flat. The
+  controllers a controller owns itself (for example a sim controller's net object, linked into
+  `ctl->controllers`, `SH3Sim/SimNet.cpp:52`) are not reached unless their owner forwards.
+* The receivers are therefore the same instances that got 0xF2127783 a moment earlier in `OnUnitSpawned`. The
+  message is sent with `p1 = p2 = 0`; no implementation below reads through `p1` or `p2` before it has tested
+  the id.
+
+**The id collides with nothing (confirmed for immediates).** The source has it only in `Sim/AICmdr.h:103`,
+`SH3Sim/AIShip.cpp:566` and `Mission/MisUnits.cpp:411` (also searched as decimal, signed and unsigned). The byte
+pattern `01 E5 F7 A1` occurs in none of 247 `.exe` / `.dll` / `.act` images of the original game (`vanilla/`,
+with the unpacked `sh3.exe.vanilla`; the scan finds 0xF2127783 there), of the 1.4b patch, of GWX (with
+`hsie.act`) and of OneAlex Extended; no other id of the form 0xA1F7E5xx occurs in the original `sh3.exe` or its
+plugins either. A compare coded as a subtraction from a range base would not show in such a scan; the audit of
+every implementation below covers that.
+
+**Every `Message(int, unsigned int, unsigned int)` implementation** (185 in the tree, found by script over all
+`.cpp` / `.h`; every class not listed inherits `sVirtual::Message`, `Kernel/Kernel.h:297`, `return 0`).
+"ignore" = the id falls through every test and 0 is returned, nothing is touched.
+
+*SH3Sim*
+
+| Implementation | Unknown id |
+|---|---|
+| `cmdr_AIShip::Message` (`AIShip.cpp:563`; inherited by `cmdr_AIAirplane`, `cmdr_AIHumanSub`) | **the receiver**: `ReshiftWaypoints()` if the fix is on, the commander is started and a slave; returns 0 without going to the bases |
+| `cmdr_AIFight::Message` (`AIFight.cpp:290`), `cmdr_AIUnit::Message` (`AIUnit.cpp:138`) | to the base; `default:` only tests SIMMSG_LINKDELETED; ignore |
+| `CSimLinked::Message` (`Sim.cpp:291`), `CSimController::Message` (`Sim.cpp:219`) | ignore (`return 0`) |
+| `CSimUnitBase` (`SimUnit.cpp:363`), `obj_Hydro` (`Hydro.cpp:121`), `unit_Ship` (`Ship.cpp:621`), `unit_Airplane` (`Airplane.cpp:353`), `unit_Submarine` (`Submarine.cpp:1033`), `unit_CostalDefense` (`CostalDefense.cpp:81`) | to the base, ignore. `unit_Ship` treats id 0 as the rudder order and `unit_Airplane` / `unit_Submarine` ids 1 to 3 as control orders: small ids, not ours |
+| `wpn_Cannon` (`Cannon.cpp:833`), `wpn_SubTorpedoSys` (`SubTorpedoSys.cpp:977`) | to the base, ignore |
+| `CSimNetCtl::Message` (`SimNet.cpp:198`) | **forwards any id** to `SendNetMessage` when its controller is master (default `return 0`, `SimNet.cpp:214-226`). Not in a swept list (see above), and in mode 3 nothing is master. Not reached |
+| `_SimMan::Message` (`Sim.cpp:465`) | ignore; scene manager, not on a unit |
+
+*SH3Collisions*
+
+| Implementation | Unknown id |
+|---|---|
+| `ColisionableObject` (`ColisionableObject.cpp:564`), `CTerrainCollider` (`TerrainCollider.cpp:377`), `DamageEffects` (`DamageEffects.cpp:495`) | to the base (`sVirtual`), ignore |
+| `CZonesCtrl` (`SH3ZonesCtrl.cpp:196`), `CZonesCtrlClass` (`:155`), `CZonesPropsData` (`SH3ZonesProps.cpp:307`), `ColisionableObjectClass` (`ColisionableObject.cpp:1333`), `CSinkingEffectsClass` (`SinkingEffects.cpp:80`), `sRuntimeAmmoDamageInfo` (`AmmoDamageInfo.cpp:170`), `CExplossive` (`Explossive.cpp:91`), `CObjectRemains` (`ObjectRemains.cpp:103`), `RestrictMovement` (`RestrictMovement.cpp:71`), `ScalableParticleEffect` (`ScalableParticleEffect.cpp:150`), `SH3ColManager` (`SH3ColManager.cpp:181`) | ignore |
+| `CMsgSender` (`ColisionableObject.cpp:220`), `CSinkSweep` (`:269`), `CMsgFinder` (`SH3ColManager.cpp:201`) | sweep callbacks (they are the sender, `p1` is the swept instance); never in an object's lists |
+
+*SH3Controllers, EnvSim, Particles, EffectManagers, Sensors*
+
+| Implementation | Unknown id |
+|---|---|
+| `BirdCtrl` (`BirdCtrl.cpp:66`), `Dial` (`Dial.cpp:196`), `Focusable3DObj` (`Focusable3DObj.cpp:93`), `MoveCannon` (`MoveCannon.cpp:159`), `EffectChoices` (`EffectChoices.h:33`), `WatchMan` (`WatchMan.h:22`) | ignore (`MoveCannon` copies `p1`'s bits into a float before its switch; no effect) |
+| `WaterReflection` (`WaterReflection.cpp:111`) | ignore (acts on ids 0 and 1) |
+| `ShipWake` (`EnvSim/ShipWake.cpp:737`) | to the base, ignore |
+| `ParticleGenerator` (`Particles/ParticleGenerator.cpp:965`), `FastParticleGenerator` (`FastParticleGenerator.cpp:1179`) | ignore |
+| `FastParticleGeneratorClass` (`FastParticleGenerator.cpp:455`) | ignore (acts on id 0); a runtime class, not on a unit |
+| `CSensorsCtl` (`Sensors/Sensors.cpp:309`) | ignore |
+| EffectManagers, the rest of EnvSim, sh3.exe's `CUnitInstance` and `GameInfoMonitoringSensors` | no `Message` of their own: `sVirtual`'s, ignore |
+
+*Sound, SH3Sound*
+
+| Implementation | Unknown id |
+|---|---|
+| `SoundSourceCtl` (`Sound/SSource.cpp:511`), `SMicrophone` (`SMicrophone.cpp:128`), `CPlaylist` (`Playlist.cpp:670`), `SdPlaylist` (`SdPlaylist.cpp:199`), `SoundMgr` (`SoundMgr.cpp:64`), `SoundList.h:52` | ignore (small ids, -1, -2, 0x4A342CBD and three track ids only) |
+| `SdAirplane` (`SH3Sound/SdAirplane.cpp:64`) | to the base, ignore |
+| `SdSubCtl` (`SdSubCtl.cpp:105`), `SdMusic` (`SdMusic.cpp:531`), `SHSound` (`SHSound.cpp:317`) | ignore |
+| `SdMenu` (`SdMenu.cpp:81`) | **any id**: `if (!m_bFlag) Action(0);` before its switch, then ignore. The menu sounds, owned by `SHSound`; not on a unit. Not reached |
+| the two finders in `SdCommon.h:92`, `:112` | sweep callbacks |
+
+*anim, LipsSync, StateMachineCtl, BezierWaypoint, Utils, Kernel*
+
+| Implementation | Unknown id |
+|---|---|
+| `AnimationControl` (`anim/Anim.cpp:327`), `ExtAnimCtl` (`ExtAnim.cpp:67`), `MngExtAnim` (`ExtAnim.cpp:306`) | ignore (`AnimationControl` acts on ids 1 to 3) |
+| `EyeBall`, `FacialExpression`, `LipsSync`, `LipsSyncMng` (`LipsSync/*.cpp`) | ignore |
+| `SMActionInst` (`StateMachineCtl/SMActionInst.cpp:381`), `StateMachineWrapper` (`StateMachineWrapper.cpp:166`) | ignore |
+| `BezierWP` (`BezierWaypoint.cpp:282`) | ignore |
+| `CLookAtCtl` (`Utils/RuntimeCtl.cpp:141`), the class in `Utils/Language.cpp:165` | ignore |
+| `sVirtual` (`Kernel.h:297`), `sCamera` (`Kernel/Object.cpp:1339`) | ignore. `sObject` has none of its own, and the sweep does not message objects anyway |
+| `sStdIDFinder`, `sStdNameFinder`, `CBBoxFinder`, `CBSphereFinder`, `CMsgFinder`, `CFullHSweepFinder`, the configurator finder of `Utils/TRuntime.h:73` | sweep callbacks |
+
+*CameraBehavior, CameraManager, EventCamera* (camera objects; the unit files `*.cam` of GWX carry only
+`Focusable3DObj`, `HideObj`, `UnitMark` and the user-data records, none of the classes below)
+
+| Implementation | Unknown id |
+|---|---|
+| `CAxisRotation`, `CCameraEffects` (and `CameraEffects.h:50`), `CCameraParams`, `CFollowPath`, `CFollowPathMonitor`, `CFollowPathMsgMonitor`, `CFreeMove`, `COptical`, `CReportCamera` (and `CReportShared`, `ReportCamera.cpp:35`), `CRestrictedRotation`, `CShocksCollision` (and `ShocksCollision.h:65`), `CSphericalMove`, `CRotSpring`, `CSubFolow` | ignore |
+| `CCameraPositioner` (`CameraPositioner.cpp:121`) | **any id**: on its first message it looks up the camera manager (and deletes itself if there is none) and stores its object's local transform; later messages do nothing but test 0xCE48E005. If one were on a unit, 0xF2127783 at the spawn was already that first message: nothing new |
+| `CCommandForward` (`CommandForward.cpp:66`) | **forwards any id** to the tree of the camera it is bound to (sweep 0x19) and returns 1 (ignored by the sender). The target is a camera of the camera set, not a unit; every class it can reach is in this list. It forwards 0xF2127783 in the same way today |
+| `CCameraManager` (`camera/CameraManager.cpp:302`) | `default:` **forwards any id** to the active camera's tree. A game-level object, not on a unit. Not reached |
+| `CEventCamera` (`EventCamera/EventCamera.cpp:446`) | `default:` returns 0 without waypoints, else falls into a second switch without a matching case; ignore. Game-level |
+| the `sMessageSweep` / id finders of `CBCommon.h:49`, `CameraManager.cpp:10`, `FreeMove.cpp:14`, `ShocksCollision.cpp:24`, `:308` | sweep callbacks |
+
+*sh3.exe, Menu, Multiplayer* (none of them is in an object's sub-object or controller list of a unit)
+
+| Implementation | Unknown id |
+|---|---|
+| `CGameSim` (`game/scene.cpp:1213`), `CWaterObject` (`game/WaterObject.cpp:261`) | ignore; objects (the scene, the water), and objects are not messaged by this sweep |
+| `CCrewFigure` (`game/ConfigureMan.cpp:129`) | ignore |
+| `CGame` (`SH3/Game.cpp:890`), `Master`, `CClient`, `NetworkTester` (`Multiplayer/*.cpp`) | game-level objects; not reached |
+| the 69 menu pages and groups of `SH3/Pages/*.cpp`, `CPageLoadMenu`, `CLoadingPage`, `CPeriscopePage` (`Menu/*.cpp`), `MenuGroup` (`menubase/menucontrols.cpp:928`) | menu items in the menu tree; not reached (not read one by one) |
+| `CMessageFinder`, `CChildSweeper` (`SH3/Pages/PageGame.cpp:22`, `:66`) | sweep callbacks |
+
+**Verdict.** Four implementations do something for an arbitrary id (`CSimNetCtl`, `SdMenu`, `CCameraPositioner`,
+and the forwarders `CCommandForward` / `CCameraManager`). None of them is reached by this sweep on a unit's tree
+in a way that has an effect: the first is not in a swept list and is inert on slaves, the second and the camera
+manager are not on units, and the camera behaviours have already had their "first message" from 0xF2127783,
+which every spawn sends to the same instances with the same sweep. No implementation asserts, logs or switches
+on a range or mask that contains 0xA1F7E501 (the only range test is `CCommandForward`'s 0xCE48E004..5).
+Confidence: confirmed for the classes of this source tree (which is every image of the native build); a
+third-party plugin that is not in the tree was not, and cannot be, audited.

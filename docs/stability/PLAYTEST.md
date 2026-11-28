@@ -105,6 +105,8 @@ settle from the code:
 
 ## 6. AI after loading a save (AI-01, `FixAIAfterLoad`, 2026-11-28)
 
+In a career the bug shows only in saves made in or near the home port at the start of a patrol (and with shore batteries anywhere); a convoy met at sea is expected to work in the original too (AI_AFTER_LOAD.md section 10). Test B checks that.
+
 The fix was made from the code only ([AI_AFTER_LOAD.md](AI_AFTER_LOAD.md)); these runs settle what reading could
 not. Do each one with `FixAIAfterLoad=0` first (today's behaviour) and then with `1`.
 
