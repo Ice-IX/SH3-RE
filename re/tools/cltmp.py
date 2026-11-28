@@ -34,6 +34,11 @@ import subprocess
 
 TMP_LEN = 34
 ROOT = os.environ.get('SH3_CLTMP_ROOT') or os.path.join(os.environ.get('SH3_ROOT') or r'E:\SH3', 'build', 'tmp')
+# SH3_CLTMP_ANYLEN=1 (set by build.ps1 for the functional builds of SH3-Premodernization): any root, and a
+# TMP of root + an 8-character unique name.  The generated code may then differ in order between machines;
+# the functional builds do not need byte-identical output.  The matching / relink tools and re/tests leave
+# it unset and keep the fixed TMP_LEN.
+ANY_LEN = os.environ.get('SH3_CLTMP_ANYLEN') == '1'
 _CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789_'
 
 
@@ -43,6 +48,8 @@ def make(tag='cl', root=None, pid=None, length=TMP_LEN):
     root = os.path.abspath(root or ROOT)
     pid = os.getpid() if pid is None else pid
     head = os.path.join(root, '%s.%05d.' % (tag, pid % 100000))
+    if ANY_LEN and length == TMP_LEN:
+        length = len(head) + 8          # SH3_CLTMP_ANYLEN: no fixed length
     n = length - len(head)
     if n < 4:
         raise ValueError('cltmp: root %r too long for a %d-character TMP' % (root, length))

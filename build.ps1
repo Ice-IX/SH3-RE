@@ -8,9 +8,9 @@
      them into the tooling folder -Tools WITHOUT installing anything (no Program Files, no registry, no
      PATH change, no shortcuts; deleting the folder removes everything), and checks every file the build
      uses against re\tools\data\sh3exe_build\tools.sha256.
-  2. source path: the original build compiled from e:\ubi_projects\silenthunter_root (some headers'
-     __FILE__ strings spell it out), so E:\ubi_projects must lead to this clone's src\ folder: a
-     junction on an existing E: drive, or a temporary `subst E:` of a folder inside -Tools.
+  2. source path: the clone's own src\ folder.  (The byte-identical build of the v1.3 line compiled through
+     E:\ubi_projects, the original's build path, and with a fixed-length cl TMP; the functional builds need
+     neither, so the assertion texts name the clone path and cl's TMP may have any length.)
   3. build (-Mode, default cp+mod): re\tools\build_exe.py compiles sh3.exe from source with the community
      patches, the modernization (resolution / UI scaling) and the stage-2 fixes, and links it (the
      functional build: no fixed layout), with communitypatches.ini next to it.  Every image is ours (the
@@ -65,12 +65,10 @@
                         repository's reader (re\tools\msiextract.py); still no installation
 .PARAMETER Jobs         parallel compiles (default 2)
 .PARAMETER Python       the Python 3 interpreter (default: python)
-.PARAMETER ClTmp        root of cl's private TMP folders (at most 18 characters; default <Tools>\t, else
-                        E:\t on the subst drive, else E:\sh3_cltmp)
+.PARAMETER ClTmp        root of cl's private TMP folders (default <Tools>\t)
 .PARAMETER SetupOnly    stop after the setup and the toolchain check
-.PARAMETER AllowPathMismatch  build even when E:\ubi_projects cannot be made, or exists and leads to another
-                        clone (a second worktree: built from its own src folder; other __FILE__ strings
-                        compiled into the image differ from the original's)
+.PARAMETER AllowPathMismatch  accepted for older command lines; does nothing (the build always uses the
+                        clone's own src folder)
 #>
 [CmdletBinding()]
 param(
@@ -469,67 +467,17 @@ if ($BuildDlls) {
 Test-Manifest
 if ($SetupOnly) { exit 0 }
 
-# the source path E:\ubi_projects -> <repo>\src
+# the source path: the clone's own src folder (the v1.3 line's E:\ubi_projects junction / subst is not needed)
 $src = Join-Path $Repo 'src'
-$madeSubst = $false
-$madeJunction = $null
-$ubiElsewhere = $false
-$ubi = 'E:\ubi_projects'
 $madeClTmp = $null
 try {
-    $eDrive = Get-PSDrive -Name E -PSProvider FileSystem -ErrorAction SilentlyContinue
-    if ($eDrive) {
-        if (Test-Path $ubi) {
-            $item = Get-Item $ubi -Force
-            $target = $item.Target
-            if ($target -is [array]) { $target = $target[0] }
-            if (-not $target -or ([System.IO.Path]::GetFullPath($target).TrimEnd('\') -ne $src.TrimEnd('\'))) {
-                if (-not $AllowPathMismatch) {
-                    Fail "$ubi exists and does not lead to $src (it must be a junction to this clone's src folder; remove or repoint it, or use -AllowPathMismatch)"
-                }
-                $ubiElsewhere = $true      # e.g. a second clone or a worktree: the junction is left alone
-                Say "source path: $ubi leads to another folder; -AllowPathMismatch: building from $src itself"
-            } else {
-                Say "source path: $ubi -> $src (existing junction)"
-            }
-        } else {
-            New-Item -ItemType Junction -Path $ubi -Target $src | Out-Null
-            $madeJunction = $ubi
-            Say "source path: made junction $ubi -> $src (removed again at the end)"
-        }
-    } else {
-        $edir = Join-Path $Tools 'edrive'
-        New-Item -ItemType Directory -Force $edir | Out-Null
-        if (-not (Test-Path (Join-Path $edir 'ubi_projects'))) {
-            New-Item -ItemType Junction -Path (Join-Path $edir 'ubi_projects') -Target $src | Out-Null
-        }
-        & subst.exe E: $edir
-        if ($LASTEXITCODE -ne 0) {
-            if (-not $AllowPathMismatch) { Fail "subst E: failed; free the drive letter E: or use -AllowPathMismatch" }
-        } else {
-            $madeSubst = $true
-            Say "source path: subst E: -> $edir (E:\ubi_projects -> $src; removed again at the end)"
-        }
-    }
-    if (($madeSubst -or $eDrive) -and -not $ubiElsewhere) {
-        $env:SH3_UBI = $ubi
-    } else {
-        Say 'WARNING: building from the clone path itself: __FILE__ strings differ from the original''s (harmless)'
-        $env:SH3_UBI = $src
-    }
-    # cl's TMP must be exactly 34 characters long (re\tools\cltmp.py): its root at most 20 for cl's
-    # folders (cl.<pid>.<filler>) and 18 for the /LTCG links' (link.<pid>.<filler>: Kernel.dll, SH3Sim.act)
-    if (-not $ClTmp) {
-        $ClTmp = Join-Path $Tools 't'
-        if ($ClTmp.Length -gt 18) {
-            if ($madeSubst) { $ClTmp = 'E:\t' }
-            elseif ($eDrive) { $ClTmp = 'E:\sh3_cltmp' }
-            else { Fail "the tooling folder path is too long for cl's TMP: use a shorter -Tools (at most 16 characters) or -ClTmp" }
-        }
-    }
-    if ($ClTmp.Length -gt 18) { Fail "-ClTmp must be at most 18 characters long (cl's and link's TMP folders below it are exactly 34)" }
+    $env:SH3_UBI = $src
+    Say "source path: $src"
+    # cl's TMP: any length (SH3_CLTMP_ANYLEN; the v1.3 line's byte-identical build needed exactly 34 characters)
+    if (-not $ClTmp) { $ClTmp = Join-Path $Tools 't' }
     if (-not (Test-Path $ClTmp)) { New-Item -ItemType Directory -Force $ClTmp | Out-Null; $madeClTmp = $ClTmp }
     $clTmp = $ClTmp
+    $env:SH3_CLTMP_ANYLEN = '1'
 
     $env:SH3_TOOLS = $Tools
     $env:SH3_ROOT = $Repo
@@ -605,8 +553,6 @@ try {
         }
     }
 } finally {
-    if ($madeJunction) { cmd.exe /c rmdir "$madeJunction" | Out-Null }
-    if ($madeSubst) { & subst.exe E: /D | Out-Null }
     if ($madeClTmp -and (Test-Path $madeClTmp) -and -not (Get-ChildItem $madeClTmp -Force)) { Remove-Item $madeClTmp -Force }
 }
 $exe = Join-Path $Out 'sh3.exe'
