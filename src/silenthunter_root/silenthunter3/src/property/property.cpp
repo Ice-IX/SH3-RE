@@ -267,6 +267,11 @@ void CArrayProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, unsig
             if (p + 4 >= data + size)
                 return;
             m_pChild->LoadValue(inst, GetElemAddr(inst, base, i), p + 4, STAB_SEL(*(unsigned int *)p < (unsigned int)(data + size - p - 4) ? *(unsigned int *)p : (unsigned int)(data + size - p - 4), *(unsigned int *)p));   // COL-70: the element size bounded by the bytes left
+            // COL-70b: an element size past the array's end ends the array.  The original stepped over it and
+            // could wrap below `data`, so the end test above passed and the next size was read from wherever
+            // p landed (GWX's and OneAlex's data\Library\particles.dat, effect Oil_spot: the third Color key
+            // says 10 bytes instead of 8, the next "size" is the float -71.5; crash at start-up, 2026-11-28)
+            STAB_DO(if (*(unsigned int *)p > (unsigned int)(data + size - p - 4)) return)
             p += *(unsigned int *)p + 4;
         }
     }
