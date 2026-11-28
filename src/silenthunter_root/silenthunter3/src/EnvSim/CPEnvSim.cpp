@@ -85,6 +85,8 @@ static int CPEnvSimInit()
         g_cpEnvSim.foggyStormsMonthWrap = StabOn() && o->fixFoggyStormsMonthWrap;
         // COL-29 part 2 ([Stiebler] FixFoggyStormsRainTime, default 0): a field of the 0x44 block (2026-11-27)
         g_cpEnvSim.foggyStormsRainTime = StabOn() && o->fixFoggyStormsRainTime;
+        // [Stiebler] FixFoggyStormsCycleRewind (2026-11-28, default 1): the cycle after loading an older save
+        g_cpEnvSim.foggyStormsCycleRewind = StabOn() && o->fixFoggyStormsCycleRewind;
         // The parameters of Stiebler's weather (2026-11-28, user decision: one implementation for Stiebler's /
         // GWX's weather and OneAlex Extended's rework; N3.md "Weather variants").  The exe has clamped them to the ini
         // ranges; the helpers below read the rest through g_cpEnvSim.options.
@@ -247,7 +249,8 @@ void CPEnvSim_OneAlexRainFog(SEnvMgr *mgr)
 // it.  The stamp is the one of Stiebler's 72-hour test: packed (OneAlex's; a new month or year starts a
 // change at once) or, with FixFoggyStormsMonthWrap, real hours.  The first change comes with the first frame
 // (the stamp of the last change starts at 0); the state lives as long as the process (as OneAlex's), so after
-// loading an older save there is no change until the game time has passed the last change again.
+// loading an older save there is no change until the game time has passed the last change again
+// ([Stiebler] FixFoggyStormsCycleRewind: a game time earlier than the last change makes a change due now).
 // At a change the timer loses one period, as in the original code (it may run negative; nothing else reads it).
 bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period)
 {
@@ -259,7 +262,8 @@ bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period)
         t = dt + mgr->m_fWeatherTimer;
     mgr->m_fWeatherTimer = (float)t;
     int now = WeatherStamp(mgr);
-    if (!((int)((unsigned)now - (unsigned)g_cpEnvSim.options->foggyStormsChangeHours) > d.lastChange))
+    bool rewound = g_cpEnvSim.foggyStormsCycleRewind && now < d.lastChange;   // FixFoggyStormsCycleRewind
+    if (!rewound && !((int)((unsigned)now - (unsigned)g_cpEnvSim.options->foggyStormsChangeHours) > d.lastChange))
         return false;
     d.lastChange = now;
     mgr->m_fWeatherTimer = (float)(t - period);

@@ -76,7 +76,10 @@ struct CPPluginOptions {
     // the defaults are Stiebler's / GWX's weather.  Unused while foggyStormsWeather is 0.
     unsigned char foggyStormsVariant;       // [Stiebler] FoggyStormsVariant: 0 = Stiebler's rules, 1 = OneAlex's
                                             //   (in the first of the three pad bytes)
-    unsigned char _padEnd[2];
+    unsigned char fixFoggyStormsCycleRewind; // [Stiebler] FixFoggyStormsCycleRewind (EnvSim: a game time earlier than
+                                            //   the cycle's last change, i.e. an older save loaded, makes a change due;
+                                            //   added 2026-11-28 in the second pad byte, so the size stays 0x64)
+    unsigned char _padEnd[1];
     int   foggyStormsChangeHours;           // [Stiebler] FoggyStormsChangeHours (0 = the mission's weather period)
     float foggyStormsMinWind;               // [Stiebler] FoggyStormsMinWind (m/s; 0 = not forced)
     float foggyStormsPolarMinWind;          // [Stiebler] FoggyStormsPolarMinWind (m/s)

@@ -59,6 +59,7 @@ static const Map kSwitches[] = {
     { "Stiebler", "FixSpeechVoicePrefix", PO(fixSpeechVoicePrefix) },
     { "Stiebler", "FixFoggyStormsMonthWrap", PO(fixFoggyStormsMonthWrap) },   // COL-29
     { "Stiebler", "FixFoggyStormsRainTime", PO(fixFoggyStormsRainTime) },     // COL-29 part 2
+    { "Stiebler", "FixFoggyStormsCycleRewind", PO(fixFoggyStormsCycleRewind) },   // the cycle after an older save
     { "HSie", "FixReloadDepthOwnBoat", PO(fixReloadDepthOwnBoat) },
 };
 static const Map kNumbers[] = {
@@ -148,7 +149,7 @@ static void TestShipped(const char* dist)
     for (unsigned i = PO(userFolderName) + 2; i < PO(fixSpeechRepeat); i++)
         CHECK(((unsigned char*)&p)[i] == 0);                    // the name's terminator and zero fill
     CHECK(p.fixSpeechRepeat == 1 && p.fixReloadDepthOwnBoat == 1 && p.fixSpeechVoicePrefix == 1 && p.fixFoggyStormsMonthWrap == 1);
-    CHECK(p.fixFoggyStormsRainTime == 0 && p._padEnd[0] == 0 && p._padEnd[1] == 0);   // COL-29 part 2: off as shipped
+    CHECK(p.fixFoggyStormsRainTime == 0 && p.fixFoggyStormsCycleRewind == 1 && p._padEnd[0] == 0);   // COL-29 part 2: off as shipped
     // the parameters of FoggyStormsWeather as shipped: Stiebler's / GWX's weather
     CHECK(p.foggyStormsVariant == 0 && p.foggyStormsChangeHours == 0 && p.foggyStormsMinWind == 3.0f);
     CHECK(p.foggyStormsPolarMinWind == 7.5f && p.foggyStormsRainFogHours == 72 && p.foggyStormsResetWind == 3.0f);
@@ -405,6 +406,7 @@ static void TestLayout()
     CHECK(offsetof(CPPluginOptions, fixSpeechVoicePrefix) == 0x3e && offsetof(CPPluginOptions, fixFoggyStormsMonthWrap) == 0x3f);
     CHECK(offsetof(CPLiveState, guiDials) == 0x008);
     CHECK(offsetof(CPPluginOptions, fixFoggyStormsRainTime) == 0x40 && offsetof(CPPluginOptions, foggyStormsVariant) == 0x41);
+    CHECK(offsetof(CPPluginOptions, fixFoggyStormsCycleRewind) == 0x42);
     CHECK(offsetof(CPPluginOptions, foggyStormsChangeHours) == 0x44 && offsetof(CPPluginOptions, foggyStormsMinWind) == 0x48);
     CHECK(offsetof(CPPluginOptions, foggyStormsPolarMinWind) == 0x4c && offsetof(CPPluginOptions, foggyStormsRainFogHours) == 0x50);
     CHECK(offsetof(CPPluginOptions, foggyStormsResetWind) == 0x54 && offsetof(CPPluginOptions, foggyStormsRainFogChanges) == 0x58);

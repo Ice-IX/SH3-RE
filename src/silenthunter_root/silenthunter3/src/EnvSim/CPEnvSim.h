@@ -28,6 +28,7 @@ struct CPEnvSimGate
     unsigned char foggyStormsCycle;     // +B  1 = FoggyStormsChangeHours > 0: the game-hour cycle times the changes
     float foggyStormsMinWind;           // +C  FoggyStormsMinWind: forced every frame when > 0
     float foggyStormsPolarMinWind;      // +10 FoggyStormsPolarMinWind (RandomWeather, beyond 60 degrees)
+    unsigned char foggyStormsCycleRewind; // +14 CPPluginOptions::fixFoggyStormsCycleRewind (stage 2, [Stability] Enabled)
 };
 extern CPEnvSimGate g_cpEnvSim;
 

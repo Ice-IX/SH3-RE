@@ -188,9 +188,10 @@ gives the wind speed; use time compression at sea.
   values); a wind that would exceed 15 m/s becomes some whole number 0..15 instead of staying at 15
 - [ ] OneAlex values with `FixFoggyStormsMonthWrap=0`: the weather also changes in the first hour of a new month
   (OneAlex's original behaviour); with 1 (shipped) it keeps the 18-hour rhythm across the month end
-- [ ] OneAlex values, known limit: load a save that is older (in game time) than the last weather change of this
-  session: the weather does not change until the game time has passed that moment again; restarting the game
-  ends it. Report if this is a nuisance (a `Fix...` key could end it)
+- [ ] OneAlex values, an older save (`FixFoggyStormsCycleRewind`): in one game session, play past a weather
+  change, then load a save from before it (in game time). With 1 (shipped): the weather changes at once after the
+  load and then every 18 to 19 hours again. With 0 (OneAlex's original): no change until the game time has passed
+  that last change again
 - [ ] fine-tuning: FoggyStormsMinWind=5.0 with the GWX values: the wind never falls below 5 m/s;
   FoggyStormsChangeHours=6 with the GWX values: a change every 6 to 7 hours and Stiebler's storm rule still works
 - [ ] a malformed or out-of-range value (FoggyStormsChangeHours=abc, FoggyStormsMinWind=99): the game starts, the

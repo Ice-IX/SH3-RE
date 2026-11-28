@@ -72,7 +72,7 @@ static void TestTable()
 {
     int n;
     const OptionDesc* d = Options(&n);
-    CHECK(n == 158);              // every key of communitypatches.ini.md plus the fix keys
+    CHECK(n == 159);              // every key of communitypatches.ini.md plus the fix keys
     for (int i = 0; i < n; i++) {
         CHECK(d[i].offset + d[i].size <= sizeof(CommunityPatchOptions));
         for (int j = 0; j < i; j++)

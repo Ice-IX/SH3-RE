@@ -63,6 +63,7 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
     // EnvSim.act (COL-29)
     p->fixFoggyStormsMonthWrap = Flag(s.fixFoggyStormsMonthWrap);
     p->fixFoggyStormsRainTime = Flag(s.fixFoggyStormsRainTime);     // COL-29 part 2
+    p->fixFoggyStormsCycleRewind = Flag(s.fixFoggyStormsCycleRewind);   // the cycle after loading an older save
     // EnvSim.act: the parameters of FoggyStormsWeather (passed on as parsed, like the bad-weather numbers: unused
     // while the switch is off; Load has clamped them to the ini ranges)
     p->foggyStormsVariant = (unsigned char)(s.foggyStormsVariant == 1 ? 1 : 0);

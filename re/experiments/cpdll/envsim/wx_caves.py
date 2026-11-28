@@ -136,10 +136,11 @@ class Ours(Side):
             off, fmt = OPT_OFF[k]
             self.w(OPTS + off, fmt, v)
         # the gate as CPEnvSimInit fills it (CPEnvSim.cpp): night, bad, randomFirst, foggy, options, monthWrap,
-        # rainTime, variant, cycle, minWind, polarMinWind
-        self.w(self.gate, 'BBBBIBBBBff', 0, 0, random_first, 1, OPTS, month_wrap, 0,
+        # rainTime, variant, cycle, minWind, polarMinWind, cycleRewind (FixFoggyStormsCycleRewind, shipped 1: game
+        # time only moves forward here, so it must change nothing)
+        self.w(self.gate, 'BBBBIBBBBffB', 0, 0, random_first, 1, OPTS, month_wrap, 0,
                1 if params['variant'] == 1 else 0, 1 if params['changeHours'] > 0 else 0,
-               params['minWind'], params['polar'])
+               params['minWind'], params['polar'], 1)
 
 
 def set_inputs(sides, rng, t):
