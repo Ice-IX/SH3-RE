@@ -27,6 +27,7 @@ The fixes of the original game's crash, hang, corruption and gameplay bugs, each
 | [stability/GAMEPLAY_FIXES.md](stability/GAMEPLAY_FIXES.md) | For players: the gameplay fixes, one switch each, what changes and the defaults. |
 | [stability/STABILITY_FIXES.md](stability/STABILITY_FIXES.md) | The crash and corruption fixes by cause, and the corrections of the reconstruction. |
 | [stability/PLAYTEST.md](stability/PLAYTEST.md) | What to try in the game and what to report. |
+| [DATA_PATCHES.md](DATA_PATCHES.md) | For players: hex-editor patches for the malformed records in GWX's and OneAlex's data files (optional; this build reads them safely). |
 | [stability/FIX_STATUS.md](stability/FIX_STATUS.md) | Every fix id: status and code location. |
 | [stability/WRITING_FIXES.md](stability/WRITING_FIXES.md) | For developers: the rules of a fix. |
 | [stability/audit2/](stability/audit2/README.md), [stability/audit3/](stability/audit3/verification.md) | The second and third audits, their verification and fix logs. |

@@ -191,6 +191,8 @@ is skipped: these flags have no water reflection.
 
 ## Repairs
 
+Step-by-step hex-editor instructions for all of these, with file sizes and MD5 checks: [../DATA_PATCHES.md](../DATA_PATCHES.md). There, patch F deletes the stray byte instead of widening the chunk (cleaner: no leftover block-size mismatch), and patch B writes the direction (0, 0, 1), which keeps today's look, rather than the class default (0, 1, 0).
+
 All offsets are file offsets, all values little-endian. The first six rows were applied to copies and
 re-walked (`verify_patches.py`): the findings are gone and nothing new appears.
 
