@@ -304,7 +304,7 @@ void CAllocListProp::LoadValue(sRuntimeInstance *inst, void *base, char *data, u
     char *end = data + size;
     char *p = data;
     for (m_nCount = 0; p < end; m_nCount++)
-        { STAB_DO(if ((unsigned int)(end - p) < 4 || *(unsigned int *)p > (unsigned int)(end - p) - 4) break) p += *(unsigned int *)p + 4; }   // COL-70: a record size past the end ends the count (0xFFFFFFFC never advanced)
+        { STAB_DO(if ((unsigned int)(end - p) < 4) break; if (*(unsigned int *)p > (unsigned int)(end - p) - 4) { m_nCount++; break; }) p += *(unsigned int *)p + 4; }   // COL-70: a record size past the end ends the count (0xFFFFFFFC never advanced); COL-70c: that last record is still counted, as the original did, and CArrayProp loads it with its size bounded (OneAlex TheDarkWraith_Pilot_Ejection_Particles.dat: its only object particle)
     unsigned int *count = (unsigned int *)GetCountAddr(inst, base);
     void **list = (void **)((char *)base + (int)m_pOffset);
     if (!*list || m_nCount != *count) {
