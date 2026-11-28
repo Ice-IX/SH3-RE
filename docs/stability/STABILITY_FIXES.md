@@ -17,6 +17,9 @@ This is the work plan for the fixes. Entries are grouped by the class of their c
 | 2026-11-27 | Native only, relaxed rules ([WRITING_FIXES.md](WRITING_FIXES.md)); save-compatibility review ([SAVE_COMPAT_REVIEW.md](SAVE_COMPAT_REVIEW.md)) and its fixes (H.sie record 1 kept, long paths, MP-04 order); phantom saves (StabCleanSaveLeftovers); round 2 (R1-R4) fixed 23 of the 29 entries the first round left, the rest below | sh3.exe links (5 new imports, listed), Kernel + 26 DLLs check PASS; re/tests and every native suite pass; not yet run in the game |
 | 2026-11-27 | Category B round (B1-B6): 97 [Stability] switches and 2 [Stiebler] options, the user's defaults ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md)); SIM-15 and MIS-70 not applied; the category A parts of SH3A-47, SIM-207, MIS-63, COL-96, K-Controllers and GD-20 fixed without a switch | sh3.exe links (exports + SH3_StabilitySwitch), Kernel + 26 DLLs check PASS; re/tests and the native suites pass (game/gameinfo and game/Sea fail to link since v1.0); not yet run in the game |
 | 2026-11-27 | UI-12 round 3: the remaining 66 sprintf sites that take a localised menu string as the format (SH3/Pages, mostly PageBarracks and PageUboat) checked with the new StabFmtCut (sh3commands/StabFmt.h: plain text for a NULL or mismatched format, a cut instead of an overflow); the RadioReports 0x103b conversion corrected (a %s grid name) | the kinds of every literal-id site checked against the stock en/de/fr strings (all accepted, so stock output is unchanged); sh3commands native tests (StabFmtCut cases) pass; sh3.exe links |
+| 2026-11-27 | Second audit of the stage-2 diff (docs/stability/audit2/): the confirmed findings fixed, most of them defects of our own stage-2 fixes (ids A2-EXE, A2-SIM, A2-CPK, A2-MP, A2-B); three mission-logic switches set to default 0 | per finding in audit2/fixes_*.md; entries in the cause classes below |
+| 2026-11-27 | Third audit (docs/stability/audit3/): the whole source and the DLLs compared with the original again. Reconstruction errors restored (section Reconstruction corrections), category A bugs of the original game fixed under Enabled (ids A3-G1, A3-G2), defects of the second round fixed (A3-FIX, A3-SIDE), new category B switches ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md)); then a review of that round (A3-REV) | audit3/verification.md, fixes_*.md, review.md; not yet run in the game |
+| 2026-11-28 | Documentation: the 91 entries of the second and third audits and the GW-* save bugs added to the cause classes, the section Reconstruction corrections (7 entries) added, one FIX_STATUS.md row per id in the code | doc coverage script: every id of the stage-2 code maps to an entry |
 
 
 ## Not applied after both rounds (2026-11-27)
@@ -43,29 +46,79 @@ block, the `sh3simBase + 0x45998` fallback, CPGwxSceneAction.cpp, Kernel's colli
 the live state is `CPLiveState` / `CP_SHARED` (CPShared.h); the compat code is on tag v1.3. Per-entry status:
 [FIX_STATUS.md](FIX_STATUS.md).
 
+### Third-audit findings of the game code that were not applied
+
+Findings of the third audit (game_sh3.md, game_other.md) that are confirmed or unsettled but carry no fix; the code has no id for them.
+
+| ID | What | Why not applied / status |
+|---|---|---|
+| A3-G1-12 | The "is this gun mount fitted and empty" test for the flak mounts S02 / S03 copies the test of the mounts A02 / A01 (CareerUtils.cpp CheckEquipmentCrewSlot) | confirmed in the code, but not reachable with stock or GWX data (no tower has S02 / S03 empty without A01 / A02); verification.md 3.4 "no action"; not touched |
+| A3-G1-13 | The overlay toggle (numeric-pad Del) tests the Ctrl key twice (Game.cpp) | not a bug: a redundant test; what the second key was meant to be cannot be told, and a guess would change a key players use |
+| A3-G1-24 | Recruit petty officers of grade 5 never get the prepared qualification (the random draw is always 0) | confirmed as a fact; looks switched off on purpose (dead code); a fix would change the balance and has no known intended chance; no action |
+| A3-G1-25 | A double-click crew move adds the fatigue step of the source compartment instead of the target's | confirmed (step 0.01 in stock Basic.cfg); nobody can notice it; verification.md 3.4 "no action"; not touched |
+| A3-G1-33 | The repair hammer's "slow swing" test can never be true (>= 0.25 and <= 0) | confirmed dead branch; the intended range is unknown and the single speed is the look players know; no fix |
+| A3-G1-34 | The damage-control line can carry the damage value of the previous compartment into a compartment without sub-parts | unsettled: the code is confirmed, but which stock compartments have no sub-parts was not checked (the .zon files were not parsed); not touched |
+| A3-G2-07 | The commands Select_tube_1..6 select tube N+1; the highest number does nothing | confirmed in the code, but nothing posts these commands: no key in the stock or GWX Commands cfg, and VoiceCommand.dll is in no install; no action |
+| A3-G2-08 | The voice commands "Open / Close torpedo tube" always act on tube 1 | confirmed in the code, unreachable: only the voice module (VoiceCommand.dll, not shipped) posts them; no action |
+| A3-G2-10 | The quick-mission generator shifts the start time by the longitude in the wrong direction | confirmed that the shift is wrong; the direction of the correction (drop it or negate it) is unsettled and needs one run or a log line in EnvSim/SEnvMgr.cpp; not implemented, no switch |
+| A3-G2-20 | The crew speed task's "order changed" test is always true | confirmed dead test; no fix: the unconditional clear is what empties the raw contact pointer of MIS-60 on every order |
+| A3-G2-24 | The torpedo-follow buttons test the state pointer, not the state | not a bug: the pointer test is a real NULL guard (the pointer is NULL when the menu item is missing) |
+
+### Audit items that changed a default or a document only, or were left
+
+Items of the fix-round audits (A3-FIX, A3-SIDE) and of the review (A3-REV) without an entry of their own.
+
+| ID | What | Outcome |
+|---|---|---|
+| A3-FIX-04 | `StabFileExists` is declared `extern "C"` in Stability.h and defined `static` in StabFile.h | no code change; VC7.1 accepts it; listed for stage 3 (docs/modernization/STAGE3_PLAN.md; the VS2022 diagnosis itself is unsettled) |
+| A3-FIX-05 | a left worker thread's handle and the mutex are not released when the multiplayer master object is deleted | confirmed; no fix wanted (closing the mutex could hand a still-running worker a closed handle; two handles stay until the process ends) |
+| A3-SIDE-03 | FixReflectionClipRestore (COL-78) kept the alpha test on reflected objects' materials and did not fix its documented ClipPlane case | the fix was corrected (SH3Controllers/WaterReflection.cpp / .h) and the default changed to 0 (mods only: no stock or GWX object has a ClipPlane controller); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-78) |
+| A3-SIDE-04 | FixTdcEmptyTubeSpeed (MIS-72) also changes torpedo launch data in a rare salvo case | confirmed; documentation correction only ("display only" in MIS-72 was wrong); no code change |
+| A3-SIDE-05 | FixGridSquareNumbers (GD-20) also feeds the patrol objective's grid square | confirmed, minor; documentation only |
+| A3-SIDE-07 | GW-SaveFileAs: writing a temporary and replacing differs from the original in some non-faulting cases | confirmed, latent; no action |
+| A3-SIDE-08 | an overlong ini line no longer ends the read (FileManager) | confirmed in code; no stock or GWX trigger; no action |
+| A3-SIDE-09 | the threaded playlist preload runs on the game thread (KRN-41) | confirmed in code; no stock or GWX trigger; no action |
+| A3-SIDE-10 | SIM-108: a save no longer decrements a plane's bomb counter | confirmed, intended; no action |
+| A3-SIDE-11 | SIM-221 FixLongOneLineText: text in a box narrower than its first glyph | confirmed, cosmetic; no action |
+| A3-SIDE-12 | COL-62 WrapAngle gives 0 instead of 360 for exact multiples of 360 above 720 | confirmed, no effect; no action |
+| A3-SIDE-14 | SH3B-41: a nested message box re-opens an outer box that was told to close (multiplayer start failure only) | confirmed, cosmetic; a small fix was proposed; no code line carries the id (not applied as far as the sources show) |
+| A3-SIDE-15 | SH3B-42 / MP-106: PeekMessage in the barrier wait can deliver sent messages; the comment said nothing is dispatched | confirmed; comment inaccuracy only |
+| A3-SIDE-16 | MP-205: the LAN list's copy of a session lacks two timing fields | confirmed; no reader of the copy found; no action |
+| A3-REV-01 | with a foreign (original or GWX) Multiplayer.act the save set is not all-or-nothing; one crash window is worse than v1.3 | not changed; unsupported configuration; recorded in FIX_STATUS.md |
+| A3-REV-03 | FixFastSecondClick together with FixOneFrameClick: a double click inside one message pump gives one click | not changed (FixFastSecondClick is default 0; still better than 1.4b's no click) |
+| A3-REV-04 | FixPortTorpedoLoadout=1 can change the values of existing career keys (the forced rebuild writes the year's default table into the career arrays) | no functional effect found; documentation wording ("one extra key") corrected in the ini comment |
+| A3-REV-07 | a read-only side file now refuses the whole in-mission save | kept; documented (FIX_STATUS.md, PLAYTEST.md section 5); see [A3-FIX-01](#a3-fix-01) |
+| A3-REV-08 | a few statements added outside any gate (bookkeeping, statics) | no effect on the original path; left |
+| A3-REV-09 | the tube index of the tube messages is stored in a `bool` member | equals the original bytes with VC7.1; stage 3 item (STAGE3_PLAN.md) |
+| A3-REV-11 | ini comment wording (doubled ids, the FixMineDepthBand / FixMedalExperienceSum "off:" wording) | comments corrected in commit 6947a4d |
+| A3-REV-12 | stale documentation (COL-78 default, FixPortTorpedoLoadout text, three defaults in the fix logs) | documents corrected in commit 6947a4d |
+
 ## Counts
+
+The numbers include the entries added by the second and third audits (2026-11-28: 91 in the cause classes, 7 reconstruction corrections).
 
 | Class | Fix | Not fixed (not a bug / unreachable / should be B) |
 |---|---|---|
-| Our own code (reconstruction or community-patch code we wrote) | 9 | 0 |
-| File, handle and working-directory handling (saves and configs) | 10 | 0 |
-| Object lifetime: use after free, dangling pointers, double free | 45 | 8 |
-| Array and index bounds | 91 | 5 |
-| String and format copies into fixed buffers | 47 | 2 |
-| Null pointer dereferences | 104 | 6 |
-| Uninitialised data | 18 | 5 |
+| Our own code (reconstruction or community-patch code we wrote) | 28 | 0 |
+| File, handle and working-directory handling (saves and configs) | 22 | 0 |
+| Object lifetime: use after free, dangling pointers, double free | 47 | 8 |
+| Array and index bounds | 110 | 5 |
+| String and format copies into fixed buffers | 53 | 2 |
+| Null pointer dereferences | 112 | 6 |
+| Uninitialised data | 24 | 5 |
 | Integer errors: divide by zero, overflow, sign | 14 | 0 |
 | Floating point: NaN, infinity, domain errors | 12 | 1 |
-| Hangs: loops and waits that never end | 25 | 2 |
-| Threads and races | 4 | 0 |
-| Leaks | 14 | 3 |
+| Hangs: loops and waits that never end | 29 | 2 |
+| Threads and races | 5 | 0 |
+| Leaks | 15 | 3 |
 | Struct, vtable and view layout mismatches | 2 | 0 |
-| Wrong tests and wrong variables (no gameplay effect) | 45 | 16 |
-| **total** | **440** | **48** |
+| Wrong tests and wrong variables (no gameplay effect) | 58 | 16 |
+| Reconstruction corrections (differences from the original binaries, restored) | 7 | 20 |
+| **total** | **538** | **68** |
 
-Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
+Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
 
-## Our own code (reconstruction or community-patch code we wrote) (9)
+## Our own code (reconstruction or community-patch code we wrote) (28)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -78,6 +131,25 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [KRN-65](#krn-65) | Kernel / FileManager / Utils / sound / our code | Mod_SceneSetParameters remembers only one camera (possible compounding remap) | none today: MOD_CAM_SETPARAMS has one call site (game/scene.cpp:969, the scene's own m_camera), per the GAMEPL... |
 | [KRN-66](#krn-66) | Kernel / FileManager / Utils / sound / our code | Mod_ViewEnterLayout overwrites its single saved state on nested or unmatched brackets | none today: MOD_VIEW_ENTER_LAYOUT is used at PeriscopeView.cpp 434/687/771/856 and PageBinocular.cpp:135, each... |
 | [K-InitRenderStates](#k-initrenderstates) | Kernel (K1-K7 review) | InitRenderStates read Tex+4 as a pointer at start-up (OUR bug, fixed) | every start of the rebuilt Kernel.dll build 2 (first game test). |
+| [A2-EXE-01](#a2-exe-01) | sh3.exe / patrol history page | With the fixes off, the patrol list labels were never written (the original statement sat inside a comment) | `[Stability] Enabled=0`, open the patrol history page with at least one patrol |
+| [A2-EXE-09](#a2-exe-09) | sh3commands / StabFmt | The checked text formatter allocated memory once per frame in the port menus | fixes on, any time in the port menus (the renown line of the barracks page) |
+| [A2-EXE-19](#a2-exe-19) | Menu / crew hover zoom | The crew hover zoom fix asked the game for the active camera on every frame | `FixCrewHoverZoom=1` (the default), any 3D station view |
+| [A2-SIM-05](#a2-sim-05) | EnvSim / community-patch interface | Two size tests in EnvSim's option reader could never fail, and the comment promised an older-exe case that does not exist | none in a full build of this branch (all modules ship together) |
+| [A2-CPK-08](#a2-cpk-08) | anim / ExtAnim | With the fixes off, a linked ExtAnim controller still got the extra reference entry of COL-96 | [Stability] Enabled=0 and any object with an ExtAnim link |
+| [A2-CPK-09](#a2-cpk-09) | CommunityPatches | The bounds fixes KRN-60 and KRN-62 were not behind the master switch | [Stability] Enabled=0 together with a short string or a stale unit pointer in the community-patch features |
+| [A2-CPK-12](#a2-cpk-12) | Utils / StateMachine | Two stage-2 fixes used constructs that are undefined behaviour or truncate on x64 | none in the x86 build; the VS2022 / x64 port (stage 3) |
+| [A2-CPK-14](#a2-cpk-14) | CommunityPatches / plugin interface | A comment promised that a plugin works with an older exe's smaller options block; the code refuses the whole interface | none while all images are built together |
+| [A2-CPK-15](#a2-cpk-15) | Modernization / camera views | The per-camera view table of KRN-65 had 4 entries and evicted round-robin | a fifth camera passing through Mod_SceneSetParameters (the game's camera count was not measured) |
+| [A2-MP-11](#a2-mp-11) | MessageNet | The re-entry flag of MP-19 lived in bit 7 of a bool member | none today (no caller of SetEnabled exists) |
+| [A2-MP-12](#a2-mp-12) | Stability file helpers | StabCloseAndReplace read the CRT's private FILE::_flag | none at run time; it does not compile with the VS2022 runtime (stage 3) |
+| [A2-MP-13](#a2-mp-13) | MessageNet | MP-13 added one virtual call to every posted message, also with the fixes off | every Post |
+| [A3-KES-02](#a3-kes-02) | Kernel (our MSAA code) | Switching anti-aliasing off at run time would freeze the picture | none in the game: the only caller sets the sample count once and never passes 0 |
+| [A3-COL-10](#a3-col-10) | Stability.h | The fixes-off form of STAB_SEL had no parentheses | none at run time: a compile error in a build without STAB_ENABLED |
+| [A3-SIDE-01](#a3-side-01) | Multiplayer.act | Multiplayer: no "Server closed" message when the host left | a client in a session whose host leaves (with the fixes on, before this correction) |
+| [A3-SIDE-06](#a3-side-06) | sh3.exe careers | A career standing in port after the war's end got the "war ended" box at every "Start patrol" and was never closed | FixLateWarQuit on: a career saved in port on 1-7 June 1945 (flotilla 7, stock data) or brought to 8 / 9 May 1945 by refit days |
+| [A3-SIDE-17](#a3-side-17) | sh3.exe barracks | With Enabled=0 one barracks text was also written after the title was set | [Stability] Enabled=0 only |
+| [A3-REV-06](#a3-rev-06) | sh3.exe mines | With FixMineDepthBand off, mine depths differed from 1.4b in the last bit | every mine placement, switch off |
+| [A3-REV-10](#a3-rev-10) | sh3.exe (source comment) | The address note of InitBoat sat on the new wrapper function | none (source annotation only) |
 
 <a id="mis-74"></a>
 ### MIS-74: Reconstruction naming errors in MisContacts.h and the docs (ours, no code effect)
@@ -178,7 +250,217 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** emucheck with read comparison on 0x100177f0 (PASS after the fix); game start.
 - **Notes:** nothing left to do; listed so the table row has a block. No other `FLDP(&Tex` use remains in Kernel (grep).
 
-## File, handle and working-directory handling (saves and configs) (10)
+<a id="a2-exe-01"></a>
+### A2-EXE-01: With the fixes off, the patrol list labels were never written (the original statement sat inside a comment)
+
+- **Verdict:** ours: defect of the stage-2 fix UI-12 / SH3B-12 (found by audit 2, confirmed by reading; severity "Enabled=0 differs").
+- **Cause:** In SH3/Pages/PagePatrolHist.cpp the fixed line was `STAB_DO(StabFmtCut(buf, ...))   // UI-12: a checked format STAB_ORIG(sprintf(buf, fmt, ...))   // SH3B-12 ...`. The `STAB_ORIG(...)` was part of the `//` comment, so with the fixes off nothing wrote `buf[28]`. v1.3 had the plain `sprintf(buf, fmt, ...m_number + 1)`.
+- **Trigger:** `[Stability] Enabled=0`, then open the patrol history page of a career with at least one patrol. Never with the fixes on.
+- **Effect:** every line of the patrol list got uninitialised stack bytes as its label (garbage text), with a read past the 28-byte buffer when it held no NUL.
+- **Fix:** the `STAB_ORIG(sprintf(buf, fmt, ...))` is a statement of its own on the next line (PagePatrolHist.cpp:269). With Enabled=0 the label is v1.3's again; the Enabled=1 path is unchanged.
+- **Test:** by reading. The audit searched the whole source tree for `STAB_ORIG(` / `STAB_DO(` / `STAB_RET(` inside a trailing comment and found only this line; the B-fix audit scanned its 21 files the same way. Not run in the game.
+- **Notes:** the rule is in [WRITING_FIXES.md](WRITING_FIXES.md) ("Lessons of the second audit"): never put the `STAB_ORIG(...)` of a one-line fix after a `//` on the same line. Parent entries: [UI-12](#ui-12), [SH3B-12](#sh3b-12).
+
+<a id="a2-exe-09"></a>
+### A2-EXE-09: The checked text formatter allocated memory once per frame in the port menus
+
+- **Verdict:** ours: performance defect of the stage-2 fix UI-12 (found by audit 2, CONFIRMED, perf).
+- **Cause:** `StabFmtCut` (sh3commands/StabFmt.h) adds 310 characters to its worst-case length for every floating-point argument. For the renown line of the barracks page (`CPageBarracks::Action`, a 100-byte target and one float) the worst case always exceeded the target, so the slow path ran every time: `new char[n]`, format, copy, `delete[]`. The original was one `sprintf`.
+- **Trigger:** `[Stability] Enabled=1`, any time in the port menus: one allocation per frame. Two more sites of the same pattern run once per event.
+- **Effect:** no fault and no wrong output; needless heap traffic in a per-frame path.
+- **Fix:** `StabFmtCut` uses a 512-byte stack buffer when the worst case fits and allocates only above that (StabFmt.h:174). The output is unchanged.
+- **Test:** by reading; the sh3commands native tests (src/tests/sh3commands/test_commands.cpp, the StabFmtCut cases) cover the function's output. Not profiled in the game.
+- **Notes:** parent entry: [UI-12](#ui-12). The career summary (A2-B-01) still allocates one worst-case buffer per page refresh, which is not a per-frame path.
+
+<a id="a2-exe-19"></a>
+### A2-EXE-19: The crew hover zoom fix asked the game for the active camera on every frame
+
+- **Verdict:** ours: small performance defect of the category B fix GD-13 (`FixCrewHoverZoom`). Found by audit 2, CONFIRMED (perf, small).
+- **Cause:** with the switch on, `CUnitPicker::Pick` (Menu/UnitPicker.cpp) queried the active camera on every call, also when no crew member was highlighted.
+- **Trigger:** `[Stability] FixCrewHoverZoom=1` (default), every frame in a view that picks crew.
+- **Effect:** one extra game query per frame; no wrong result.
+- **Fix:** the query runs only while a zoom-out is pending (a camera is remembered) or just before a zoom-in is issued, to remember the camera (UnitPicker.cpp:335-336, :346-347). The results are the same.
+- **Test:** by reading. Not run in the game.
+- **Notes:** the finding also remarked that the remembered camera is compared by address only, so a freed camera whose address is reused would still get the zoom-out; judged theoretical and not changed. Player-visible behaviour: [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#gd-13).
+
+<a id="a2-sim-05"></a>
+### A2-SIM-05: Two size tests in EnvSim's option reader could never fail, and the comment promised an older-exe case that does not exist
+
+- **Verdict:** ours: dead code and a wrong comment in the community-patch code (COL-29's two options). Found by audit 2 together with A2-CPK-14 and the cross-report claim, CONFIRMED (nit).
+- **Cause:** `CPEnvSimInit` (EnvSim/CPEnvSim.cpp) tested `o->size > offsetof(CPPluginOptions, fixFoggyStormsMonthWrap)` and the same for `fixFoggyStormsRainTime`, "so that an older exe's smaller options block has no such field". But `CPFindInterface` (CommunityPatches/CPInterface.h) only returns the interface when the options block is at least the current `sizeof(CPPluginOptions)`, so a smaller block never arrives here.
+- **Trigger:** none at run time. With a plugin of this build beside a sh3.exe built before the options block grew, the whole community-patch interface is refused and every plugin feature is off, not only the new fields. Not reachable with a full build of this branch.
+- **Effect:** none on behaviour; the comment misled about compatibility with an older exe.
+- **Fix:** the two tests are removed and the comment says what happens (CPEnvSim.cpp:73-81). The resulting values are the same. Not gated (no behaviour change).
+- **Test:** by reading.
+- **Notes:** the interface-side half of the same observation is A2-CPK-14. The player-visible options are in [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-29).
+
+<a id="a2-cpk-08"></a>
+### A2-CPK-08: With the fixes off, a linked ExtAnim controller still got the extra reference entry of COL-96
+
+- **Verdict:** ours: defect of the stage-2 fix COL-96 (A part): "Enabled=0 differs" (object structure only); confirmed by the audit 2 verification.
+- **Cause:** `ExtAnimLink`'s constructor ran `m_Ref.Assign(ctl, NULL, NULL, 0)` unconditionally; only the reader `Ctl()` tested `StabOn()`. With Enabled=0 every linked `ExtAnimCtl` still got an extra entry at the head of its `subObjects` list.
+- **Trigger:** [Stability] Enabled=0.
+- **Effect:** none found (sweeps and `Clone` handle an `sAutoPointer`), but it was not the v1.3 state that Enabled=0 promises.
+- **Fix:** anim/ExtAnim.h:86: `if (StabOn()) m_Ref.Assign(...)`.
+- **Test:** by reading.
+- **Notes:** related: [COL-96](#col-96).
+
+<a id="a2-cpk-09"></a>
+### A2-CPK-09: The bounds fixes KRN-60 and KRN-62 were not behind the master switch
+
+- **Verdict:** ours: defect of the stage-2 fixes KRN-60 / KRN-62 ("Enabled=0 differs", only in the cases that read out of bounds or through a stale pointer); confirmed by the audit 2 verification. The code is our own community-patch code, not the original game's.
+- **Cause:** four changes had no `StabOn()` test: `IsMissionUnit` (CPWolfpack.cpp), `HasPrefix` (CPHsieCrewCalc.cpp), `SameGrid` (CPPatrolGridCalc.cpp), `RadarTurmsOf` (CPStieblerSimCalc.cpp). WRITING_FIXES.md says every fix stays behind [Stability] Enabled.
+- **Trigger:** Enabled=0 and one of the out-of-bounds cases. One visible difference: `RadarTurmsOf` with a name shorter than 5 characters always hid the node, where the v1.3 code compared the byte after the terminator.
+- **Effect:** Enabled=0 did not run the v1.3 code in those cases. Results are the same wherever the v1.3 code stayed in bounds.
+- **Fix:** the three pure `*Calc.cpp` functions take a new last parameter `bool bounded = true` (the default keeps the unit tests of `src/tests/CommunityPatches`, which build without STAB_ENABLED, on the fixed path); `bounded == false` runs the v1.3 test. The callers pass `StabOn() != 0`. `IsMissionUnit` is called as `(StabOn() && !IsMissionUnit(u))`. No new import (the exe's existing `StabOn`).
+- **Test:** the CommunityPatches native tests cover the bounded path; the gating by reading.
+- **Notes:** related: [KRN-60](#krn-60), [KRN-62](#krn-62). WRITING_FIXES.md ("Lessons of the second audit") records the rule.
+
+<a id="a2-cpk-12"></a>
+### A2-CPK-12: Two stage-2 fixes used constructs that are undefined behaviour or truncate on x64
+
+- **Verdict:** ours: defect of the stage-2 fixes GE-18 and MIS-46 (WRITING_FIXES.md rule 5); confirmed (nit) by the audit 2 verification.
+- **Cause:** (1) Utils/Geometry.cpp walked from `bboxMin` into the adjacent `bboxMax` through one pointer (`(float (*)[3])bboxMin`, index 1). (2) StateMachine/StateMachine.cpp computed a member offset as `(int)&((CTransition *)0)->m_cond`, a pointer-to-int truncation on x64.
+- **Trigger:** none at run time in the x86 build.
+- **Effect:** none today; stage 3 compiles the same sources with VS2022 and for x64.
+- **Fix:** Geometry.cpp:113: an array of the two pointers in GE-18's fixed path (the original 2-corner path is the v1.3 code, unchanged). StateMachine.cpp:876: the transition pointer is taken before the condition runs and MIS-46 uses `stabTr->m_actions`.
+- **Test:** by reading.
+- **Notes:** related: [GE-18](GAMEPLAY_FIXES.md#ge-18), [MIS-46](#mis-46).
+
+<a id="a2-cpk-14"></a>
+### A2-CPK-14: A comment promised that a plugin works with an older exe's smaller options block; the code refuses the whole interface
+
+- **Verdict:** ours: a wrong comment in our community-patch interface; confirmed (nit) by the audit 2 verification.
+- **Cause:** CPInterface.h said a plugin built for the 0x44-byte `CPPluginOptions` treats the new field as off with an older 0x40 exe. `CPFindInterface` rejects the interface when `options->size < sizeof(CPPluginOptions)`, so with such an exe every plugin-side community-patch feature would be off, not only `fixFoggyStormsRainTime`. The per-field size tests in EnvSim/CPEnvSim.cpp can therefore never fail (A2-SIM-05).
+- **Trigger:** mixing a plugin with an older exe. All images are built and shipped together.
+- **Effect:** none in a shipped set; the comment misled.
+- **Fix:** comment only (CPInterface.h:68-71, :131-133). Not gated (no code change).
+- **Test:** none needed.
+- **Notes:** related: A2-SIM-05 (the dead per-field tests in EnvSim).
+
+<a id="a2-cpk-15"></a>
+### A2-CPK-15: The per-camera view table of KRN-65 had 4 entries and evicted round-robin
+
+- **Verdict:** ours: weakness of our own fix KRN-65 (Modernization code is ours); confirmed (nit, plausible) by the audit 2 verification.
+- **Cause:** the table that remembers each camera's view parameters had 4 entries and replaced them in turn. With a fifth camera, the evicted camera's read-back values are remapped again, which is the bug KRN-65 fixes. Entries are never cleared when a camera is deleted.
+- **Trigger:** more than 4 cameras alive that pass through `Mod_SceneSetParameters`. Not counted.
+- **Effect:** a wrong view mapping for the evicted camera (display), no crash.
+- **Fix:** Modernization/Modernization.cpp: 16 entries; a new camera takes the least recently used entry (wrap-safe age compare). Entries are still never cleared (the file has no hook for a deleted camera); a new camera at a dead one's address reuses its entry. Modernization is not the original game's code, so it has no switch (as KRN-65 / KRN-66).
+- **Test:** by reading. Not run.
+- **Notes:** related: [KRN-65](#krn-65), [KRN-66](#krn-66). A2-CPK-17 (KRN-13's query table is searched linearly and never shrinks) is a note without a defect: no change.
+
+<a id="a2-mp-11"></a>
+### A2-MP-11: The re-entry flag of MP-19 lived in bit 7 of a bool member
+
+- **Verdict:** ours: defect of the stage-2 fix MP-19 (WRITING_FIXES.md rule 5); confirmed (nit).
+- **Cause:** MP-19 marked "inside Update" with `*(unsigned char *)&m_enabled |= 0x80`, from the time when a fix could not add a member. `SetEnabled` would clear the bit.
+- **Trigger:** none today: nothing calls `SetEnabled`.
+- **Effect:** none today; a trap for later changes and for the port.
+- **Fix:** a member `bool m_bStabInUpdate` at the end of `CMessenger` (private to MessageNet.dll, created only by its own `new`; not exported).
+- **Test:** the MessageNet native tests; by reading.
+- **Notes:** related: [MP-19](#mp-19), MP-13.
+
+<a id="a2-mp-12"></a>
+### A2-MP-12: StabCloseAndReplace read the CRT's private FILE::_flag
+
+- **Verdict:** ours: defect of the stage-2 fix GW-SaveFileAs (stage-3 portability); confirmed (nit).
+- **Cause:** `(f->_flag & _IOERR)`: `FILE` has no `_flag` member in the VS2022 runtime.
+- **Trigger:** none at run time.
+- **Effect:** none in this build.
+- **Fix:** `ferror(f)`. In VC7.1 `ferror` is a stdio.h macro over the same flag, so FileManager.dll gets no new import.
+- **Test:** `src/tests/Stability/test_stab_file.cpp`.
+- **Notes:** `Mission/CampaignRadioMessages.cpp:231` has the original's `fp->_flag & _IOEOF`, the same stage-3 issue (not changed). Related: [GW-SaveFileAs](#gw-savefileas).
+
+<a id="a2-mp-13"></a>
+### A2-MP-13: MP-13 added one virtual call to every posted message, also with the fixes off
+
+- **Verdict:** ours: defect of the stage-2 fix MP-13 (nit / performance); confirmed.
+- **Cause:** `msg->CheckFlags(3)` ran for every posted message before the save-window test, also with Enabled=0 and with the switch off. It has no side effect.
+- **Trigger:** every `Post`.
+- **Effect:** one needless virtual call per message; behaviour as v1.3.
+- **Fix:** the call sits inside the condition, after `StabInSaveWindow(this)`. With Enabled=0 (the window never opens) `Post` makes no extra call.
+- **Test:** by reading.
+- **Notes:** related: MP-13 ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-13)).
+
+<a id="a3-kes-02"></a>
+### A3-KES-02: Switching anti-aliasing off at run time would freeze the picture
+
+- **Verdict:** ours: defect in our own multisampling code (no original code path involved); latent. Audit 3 verdict: CONFIRMED, not reachable from the game.
+- **Cause:** `MS_PRESENT()` called `MS_Frame()` only while a request was set (`if (MsRequest)`). `SetMultiSampling(0, q)` while the multisample target was active cleared the request but neither destroyed the target nor kept the hook alive. `MS_Frame` is the only place that copies the target into the back buffer.
+- **Trigger:** a caller that turns multisampling off at run time. The only caller, `Modernization.cpp` RequestAntiAliasing, returns before the call when anti-aliasing is 0 or less and sets the count once. `MultiSample.h` documents 0 = off as a valid call.
+- **Effect:** Present would show the last resolved frame until the next device reset.
+- **Fix:** Kernel/KernelImpl_D3D.h:156 `MS_PRESENT()` tests `MsRequest | MsActive`; Kernel/MultiSample.cpp:314-322: `MS_Frame` resolves the frame, then, when the request was withdrawn and no texture target is set, destroys the target and sets the status to off. Not gated by `[Stability] Enabled` (the code is ours).
+- **Test:** read by the fix-round review (`MS_PRESENT` is a complete `if`; destroy only without a texture target). Not run.
+- **Notes:** a second hole of the same kind is left: a changed non-zero sample count while active is ignored until the next reset (harmless, "not applied").
+
+<a id="a3-col-10"></a>
+### A3-COL-10: The fixes-off form of STAB_SEL had no parentheses
+
+- **Verdict:** ours: defect of the stage-2 macro. Audit 3 verdict: CONFIRMED for commit 92adcbb, already fixed at the time of the verification.
+- **Cause:** without STAB_ENABLED, `#define STAB_SEL(fixed, orig) orig`. Uses such as `STAB_ZONETYPE(props->m_pTypes, type)->m_bCritical` (ColisionableObject.cpp, DamageEffects.cpp; six uses) expanded to `&(props->m_pTypes)[type]->m_bCritical`, where `->` binds tighter than `&`.
+- **Trigger:** compiling those files without STAB_ENABLED (the unit-test configuration).
+- **Effect:** a compile error (C2819), not a silent wrong evaluation. Judged by reading, not compiled.
+- **Fix:** Stability/Stability.h:82 `#define STAB_SEL(fixed, orig)   (orig)`, parenthesised as the enabled form.
+- **Test:** by reading. `STAB_FIX_SEL` is parenthesised in both configurations.
+- **Notes:** build-only; no behaviour.
+
+<a id="a3-side-01"></a>
+### A3-SIDE-01: Multiplayer: no "Server closed" message when the host left
+
+- **Verdict:** ours: defect of the stage-2 fix MP-101. Audit 3 verdict: CONFIRMED (the chain reason -> page error -> message box traced).
+- **Cause:** MP-101 moved the disconnect out of the library callback. To do so it parked the reason as -666 and later restored 666, where the original's `Action` turns 666 into 5 in the same call. Reason 666 is passed on as it is and the session page shows no box for it.
+- **Trigger:** the host leaves and the server sends "player left" for the host before the connection closes. The plain connection-closed path gave 5 in both versions.
+- **Effect:** the client's session ended without the "Server closed" box (menu string 3085) that 1.4b shows. No fault.
+- **Fix:** under `[Stability] Enabled`, Multiplayer/Client.cpp:799 `STAB_DO(m_bConnected = false)` only; the -666 branch at :1407 is removed. The original lines after `Process()` then set 5 and disconnect, outside the callback as MP-101 intended.
+- **Test:** by reading; the review checked that `Enabled=0` is the v1.3 text at both sites. Not run in a multiplayer session.
+- **Notes:** not settled by reading: whether a hosting player's own shutdown produces the "player left" message before the TCP close; both paths now end with reason 5, so it does not decide the fix. Related: MP-101.
+
+<a id="a3-side-06"></a>
+<a id="a3-rev-02"></a>
+### A3-SIDE-06: A career standing in port after the war's end got the "war ended" box at every "Start patrol" and was never closed
+
+- **Verdict:** ours: incomplete stage-2 fix ([SH3A-10](GAMEPLAY_FIXES.md#sh3a-10), `[Stability] FixLateWarQuit`). Audit 3 verdict: CONFIRMED with the stock Flotilla.cfg. The follow-up A3-REV-02 is from the review of the fix round.
+- **Cause:** FixLateWarQuit made the two war-end tests real date comparisons (on or after 8 May 1945). At "Start patrol" a career already past that date only got the message box (menu string 0x79d); the Finished / WarOver marks are set only at a patrol end.
+- **Trigger:** with the switch on: a career that stands in port past the war's end. Stock data: flotilla 7 runs to June 1945, so in 1.4b a boat that docked on 1-7 June 1945 kept its career and could start one more patrol; such a save, or one made with the switch off, is the stuck case. Refit days can also bring a career to 8 or 9 May 1945 in port (the day counter refuses only dates after 9 May 1945); in 1.4b that case was stuck as well.
+- **Effect:** the box at every "Start patrol"; the career stayed open and could neither go on nor end.
+- **Fix:** SH3/Pages/PageCampaign.cpp:259-274, with FixLateWarQuit on and at least one finished patrol: after the box the last patrol's record is marked Finished and WarOver, the career file is re-opened (`ReInitCareerFile`, A3-REV-02) and the record saved, and the career summary opens as at a normal war end. These are the existing Careers.cfg keys "Finished" / "WarOver": no format change. With no finished patrol only the box, as before.
+- **Test:** by reading (fix log fixes_sh3.md; review). Not run.
+- **Notes:** this is a visible behaviour of a category B switch; the player-facing description belongs to [SH3A-10](GAMEPLAY_FIXES.md#sh3a-10) (the 7-day window of flotilla 7: with the switch on, docking on 1-7 June 1945 ends the career, which 1.4b let continue). A3-REV-02: the first version saved without re-opening Careers.cfg; on a path where the file object had been released by the load-career page nothing would have been written, and the career would have been open again after a restart (plausible, no real path shown). **Needs a check (found while writing this entry, by reading only):** the review said to set the two flags *after* `ReInitCareerFile`, because it re-reads the records; the code sets them before (PageCampaign.cpp:268-271), and `ReInitCareerFile` ends in `ReadCareerFile`, which reads "Finished" / "WarOver" of every record below the current patrol from the file (game/gameinfo.cpp:3524-3525). If that holds, the flags are overwritten with the file's values before `SaveCareer` writes them and the career is not closed. Not settled; no code was changed for this document. Not done: `SetDatesForCareer` before the summary.
+
+<a id="a3-side-17"></a>
+### A3-SIDE-17: With Enabled=0 one barracks text was also written after the title was set
+
+- **Verdict:** ours: defect in the gating of the stage-2 fix UI-12 (`Enabled=0` must be the original). Audit 3 verdict: CONFIRMED; checked by the lead.
+- **Cause:** `if (...) SetTitle(k); else STAB_DO(...) STAB_ORIG(sprintf(...))` without braces. Both macros expand to an `if` statement of their own, so the `STAB_ORIG` statement was not part of the `else`.
+- **Trigger:** `[Stability] Enabled=0`. With the fixes on the code was right.
+- **Effect:** the `sprintf` into the text buffer also ran after `SetTitle(k)`. How visible that is was not followed (what SetTitle writes was not read).
+- **Fix:** SH3/Pages/PageBarracks.cpp:9391-9393: braces around the pair.
+- **Test:** the verifier scanned all sources for a STAB statement macro directly under an unbraced `if` / `else` / `for` / `while`: this was the only wrong site. Not run.
+- **Notes:** WRITING_FIXES.md has the related rule for `//` comments (A2-EXE-01).
+
+<a id="a3-rev-06"></a>
+### A3-REV-06: With FixMineDepthBand off, mine depths differed from 1.4b in the last bit
+
+- **Verdict:** ours: switch-off deviation of the category B fix A3-G2-05 (`[Stability] FixMineDepthBand`). Found by the review; confirmed on both disassemblies.
+- **Cause:** the fix drew the random number into a `float` variable in front of the switch test. The compiler then stored the draw as a 32-bit float across the call, where the original keeps it on the x87 stack through the following multiplies.
+- **Trigger:** every mine placed, also with the switch off.
+- **Effect:** at the game's 64-bit precision the extra rounding moved the stored depth by one unit in the last place in a share of the mines (micrometres).
+- **Fix:** game/MineFields.cpp:120-121: with the switch off the original expression is evaluated as one expression.
+- **Test:** the review compared `CMineItem::Place` in the original sh3.exe (0x50b740) with our object file before the correction; the object code after the correction is not recorded as re-read.
+- **Notes:** player-facing entry of the switch: [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#a3-g2-05).
+
+<a id="a3-rev-10"></a>
+### A3-REV-10: The address note of InitBoat sat on the new wrapper function
+
+- **Verdict:** ours: nit of the fix A3-G1-38 (KeepPrePatrolPurchases); found by the review.
+- **Cause:** A3-G1-38 added the wrapper `InitBoatLoaded` in front of `InitBoat`; the `// FUNCTION: SH3 0x0045f1f0` annotation and its comment block ended up on the wrapper.
+- **Trigger:** none at run time.
+- **Effect:** none in the game; the tools and readers that map source functions to the original's addresses would take the wrong function.
+- **Fix:** SH3/Pages/PageUboat.cpp:2538-2548: the annotation heads `InitBoat` again.
+- **Test:** by reading.
+- **Notes:** no code changed.
+
+## File, handle and working-directory handling (saves and configs) (22)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -192,6 +474,18 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [SH3A-30](#sh3a-30) | sh3.exe core / careers | SaveScreenshot writes BMP rows without the 4-byte row padding | any back-buffer width with `width * 3 % 4 != 0`, i.e. width not a multiple of 4 (1366x768, 1600x900 is fine, 1... |
 | [KRN-04](#krn-04) | Kernel / FileManager / Utils / sound / our code | cEngAnswer::CreateTexture: unchecked fopen, unbounded strcat into path[0x200], dangling sTexture::pixels | fopen failing after a successful stat: the texture file locked by another program (an editor, antivirus, a mod... |
 | [KRN-22](#krn-22) | Kernel / FileManager / Utils / sound / our code | CreateIniData returns early without fclose, leaving an empty but named file object that SaveFile writes back | a CIniFile with m_bCrypted already true (constructed crypted, or reused after loading a crypted file: CreateIn... |
+| [A2-EXE-02](#a2-exe-02) | game / crew files, H.sie data | Leaving the barracks cut H.sie's stored BdU tonnage (crew record 1) to 8 | a career with H.sie's BdU messages (without Stiebler's improvement) and a stored tonnage above 8: visit and leave the barracks |
+| [A2-EXE-06](#a2-exe-06) | Stability / save folders | Opening a save or load list deleted or renamed a player's own `.bak` / `.tmp` backups of saves | a hand-made `MySave.sav.bak` (or `.tmp`) in a career patrol folder or SingleMissions, then open the list |
+| [A2-MP-01](#a2-mp-01) | Multiplayer.act / in-mission saves | The four-file save commit of MP-04 could leave a mixed set of old and new files | saving over an existing name while another program holds the old `.sav` or `.isf` open, or a crash between the renames |
+| [A2-MP-02](#a2-mp-02) | Multiplayer.act / in-mission saves | A broken `.isf` or a running log that lost data was committed as a good save | the disk fills while the `.isf` is written, or a write error on save.tmp earlier in the mission |
+| [A2-MP-06](#a2-mp-06) | Multiplayer.act / in-mission saves | MP-03 refused every save of a mission when the unused replay file could not be opened | replay.tmp cannot be created at mission start or after a load (read-only or locked) while save.tmp can |
+| [A2-MP-07](#a2-mp-07) | Multiplayer.act / in-mission saves | MP-05 covered two of its four causes: the mission could still stop being recorded | a lock on save.tmp at the moment a save reopens it, or an unwritable data folder at mission start |
+| [A2-MP-08](#a2-mp-08) | Stability file helpers / in-mission saves | A write-protected save was replaced, and a second save over it left a mixed set | a player write-protects a save file and saves under the same name |
+| [GW-SaveFileAs](#gw-savefileas) | FileManager / ini files (configs, careers, crew files) | An ini file is rewritten in place with unchecked writes; long keys or values overflow stack buffers | a crash, power loss or full disk while a config or career file is saved; a key, value or comment longer than its buffer |
+| [GW-CreateIniData](#gw-createinidata) | FileManager / ini files | A very long line ends the reading of an ini file, and the rest is lost at the next save; long paths overflow | an ini file with a line of about 11000 characters or more; a file path of 255 characters or more |
+| [GW-DeleteFiles](#gw-deletefiles) | sh3.exe / career saves | Deleting or loading a save also deletes the files of other saves whose names contain its name | two saves in one patrol folder where one name ends with the other (deleting "at1" removes "Sat1") |
+| [A3-FIX-01](#a3-fix-01) | saves / sh3.exe, Multiplayer.act | A refused or failed in-mission save still replaced the crew file, map and message lists of the old save | an in-mission save over an existing name that fails or is refused (read-only file, disk error) |
+| [A3-FIX-02](#a3-fix-02) | saves / Multiplayer.act, sh3.exe | An interrupted save commit that cannot be finished could cost the old save | a crashed commit, then an outside lock on a leftover file, then a second failing save of the same name (very unlikely) |
 
 <a id="mis-24"></a>
 ### MIS-24: Directory scans: uninitialised _finddata_t on a missing folder; find handles never closed
@@ -303,7 +597,139 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit test: CIniFile(crypted=true) + CreateIniData(plain file) then SaveFile: original truncates the file and leaks the handle (check with _fcloseall count), fix leaves the file untouched.
 - **Notes:** the same function also overflows `path[0x100]`/`m_szFileName` with long paths (strcpy) and drops the file tail after a 0x2b0a-character line (GROUNDWORK table 2); fix those in the same change.
 
-## Object lifetime: use after free, dangling pointers, double free (45)
+<a id="a2-exe-02"></a>
+### A2-EXE-02: Leaving the barracks cut H.sie's stored BdU tonnage (crew record 1) to 8
+
+- **Verdict:** ours: defect of the stage-2 fixes SH3A-46 / SH3A-13 (found by audit 2; the call path CONFIRMED by the verification: corruption of H.sie's saved value).
+- **Cause:** `CGameInfo::LoadCrewConfig` (game/gameinfo.cpp) clamped the grade of every crew record to 0..8 after reading it. Crew record 1's `Grad` is not a grade: H.sie's patch keeps the last tonnage reported to BdU there (`bduLastTonnage`). `LoadCrewFile` already exempted record 1; `LoadCrewConfig` did not. The save-compatibility review had listed this site as "reads the templates", but `CPageBarracks::OnClose` calls it on every close of the barracks, and in a running career the ini it reads is the career's own crew file.
+- **Trigger:** a career with H.sie's BdU messages on and without Stiebler's improvement (which stores 0), a stored tonnage above 8 (any patrol report sent), then visit and leave the barracks.
+- **Effect:** the stored tonnage became 8, the next career save wrote `Grad=8` into the crew file, and the first BdU answer of the next patrol was chosen from the wrong tonnage difference. This changed what is saved (rule 1 of WRITING_FIXES: H.sie's crew-record-1 data). No crash.
+- **Fix:** `STAB_DO(if (i != 1) g_crew[i].m_grade = StabClamp(g_crew[i].m_grade, 0, 8))` (gameinfo.cpp:4896), the same exemption as in `LoadCrewFile`. Under [Stability] Enabled; with Enabled=0 there is no clamp at all, as in the original.
+- **Test:** by reading (the verification traced which function last re-creates the crew ini before a barracks close). Not run in the game. A check in the game: note record 1's `Grad` in the career's crew file, open and leave the barracks, save, and compare.
+- **Notes:** [SAVE_COMPAT_REVIEW.md](SAVE_COMPAT_REVIEW.md)'s statement "LoadCrewConfig reads the templates, not saves" is wrong (audit2/README.md lists it as a document to correct). Parent entries: [SH3A-46](#sh3a-46), SH3A-13.
+
+<a id="a2-exe-06"></a>
+### A2-EXE-06: Opening a save or load list deleted or renamed a player's own `.bak` / `.tmp` backups of saves
+
+- **Verdict:** ours: defect of the stage-2 support code of MP-04 (the leftover cleaner `StabCleanSaveLeftovers`); found by audit 2, CONFIRMED by the verification (data loss).
+- **Cause:** stage 2 writes a save to temporaries and replaces the old files only when the set is complete ([MP-04](#mp-04)). The cleaner that removes what an interrupted save left behind looked, in the current save folder, for every `<x>.<ext>.bak` and `<x>.<ext>.tmp` whose `<ext>` is a save extension (sav, isf, psc, rsf, cfg, map ...). It deleted them, or renamed a `.bak` without its final file into place. Nothing told it whether the file was its own leftover.
+- **Trigger:** a player (or a tool) keeps a backup such as `MySave.sav.bak` or `crew_config_MySave.cfg.bak` next to the save, then opens the load or save list of that patrol. Only career patrol folders and `SingleMissions` are swept.
+- **Effect:** the backup was deleted, or, when the original file was missing, became a listed save.
+- **Fix:** this build's temporaries have names no player or tool makes: `<file>.sh3tmp` and `<file>.sh3bak` (Stability/StabFile.h:11-16, `STAB_TMP_SUFFIX` / `STAB_BAK_SUFFIX`). `StabReplaceFile`, the save-set commit, the recovery and the cleaner use them, and `StabCleanSaveLeftovers` (StabFile.h:372) looks only for `*.sh3bak` / `*.sh3tmp` and checks that the long name really ends so. The writers were changed with it: the ini temporary (FileManager/IniFile.cpp:92, :99) and the four save temporaries (Multiplayer/PageModes.cpp). A normal save behaves as before. Under [Stability] Enabled (the cleaner and the replace run only with the fixes on).
+- **Test:** native test `TestCleanLeftovers` in src/tests/Stability/test_stab_file.cpp: foreign `.bak` / `.tmp` files survive, our own leftovers are handled. Not run in the game.
+- **Notes:** a `.bak` / `.tmp` left by an interrupted save of an earlier build of this branch (before the rename) is no longer cleaned up; it is no longer treated as ours. The fix log notes that src/tests/FileManager/test_fm_inifile_stab.cpp still checks the old name `stab_save.ini.tmp` (passes, but should test `.sh3tmp`); not checked whether that was updated since. The later save-set work is in A3-FIX-01 / A3-FIX-02.
+
+<a id="a2-mp-01"></a>
+### A2-MP-01: The four-file save commit of MP-04 could leave a mixed set of old and new files
+
+- **Verdict:** ours: defect of the stage-2 fix MP-04 (corruption; in this case worse than the original); confirmed (verified by the reviewing session of audit 2).
+- **Cause:** `StabCommitSaveSet` replaced `.rsf`, `.psc`, `.isf`, `.sav` one after another. When one replace failed it carried on with the next file and nothing put back the files already replaced. A crash between the renames had the same result, and the next folder listing then deleted the remaining temporary, which made the mixed set permanent.
+- **Trigger:** another process holds the old `.sav` or `.isf` open without delete sharing (a backup or sync client on the Documents folder, a virus scanner) while the player saves over an existing name; or a crash or power loss in the commit window. Plausible, not observed.
+- **Effect:** a new `.sav` with an old `.isf` (or the reverse): a save that loads without a warning into a wrong state. The original opens `.sav` first, so the same lock failed the save before any file was touched.
+- **Fix:** Stability/StabFile.h. Before anything is touched: every temporary must exist, a stale `.sh3bak` of the name is removed, and every old file must be replaceable ([A2-MP-08](#a2-mp-08)). Step 1 moves all old files to `<name>.<ext>.sh3bak`, step 2 moves all temporaries in, step 3 removes the `.sh3bak` files. A failure in step 1 or 2 moves everything back; the old set stays and the save reports failure. `StabRecoverSaveSet` finishes an interrupted commit after a crash by the same rule (while a temporary of the set is left, everything goes back; with none left only the `.sh3bak` files go). `CPageModeC::Load` (Multiplayer/PageModes.cpp:504) finishes an earlier interrupted commit of the same name first; a failed commit discards its temporaries (:571). Audit 3 extended the set to the save's side files (crew file, `.msf`, map, message lists: A3-FIX-01) and moved the removal of a stale `.sh3bak` behind all checks (A3-FIX-02). Gated by [Stability] Enabled. No save-format change: the final file names and contents are the same.
+- **Test:** `src/tests/Stability/test_stab_file.cpp` TestSaveSet (missing temporary, locked `.sav` in step 1 with rollback, new name) and TestCleanLeftovers (crash in step 1, 2 and 3). Not run in the game.
+- **Notes:** limit: a new name (no old set) that crashes in step 2 can leave the first files of the new set without its `.sav`; such a set is never listed and the next save over the name replaces it. Related: [MP-04](#mp-04), [A2-MP-02](#a2-mp-02), [A2-MP-08](#a2-mp-08), A2-EXE-06 (the `.sh3tmp` / `.sh3bak` names), A3-FIX-01, A3-FIX-02, A3-REV-01 (with a foreign Multiplayer.act the save is not all-or-nothing; unsupported).
+
+<a id="a2-mp-02"></a>
+### A2-MP-02: A broken `.isf` or a running log that lost data was committed as a good save
+
+- **Verdict:** confirmed (corruption) by the audit 2 verification. The unchecked writes are the original's (it wrote in place with the same outcome); the defect is that the stage-2 fix MP-04 ("replace the old set only when all four files are complete") did not cover the fourth file, and that MP-03's "refuse when the log writer is closed" was not implemented.
+- **Cause:** the `.sav`, `.rsf` and `.psc` temporaries had their writes and closes checked, the `.isf` did not. A failed `.isf` write sets `m_bClosed` in `SendNetChunk` and every later chunk is dropped; `Open` of the running log then closes the `.isf` through `Close`, which ignores `fflush` / `fclose` and overwrites the flag. Nothing called `IsClosed()`. Second case: a write error on save.tmp during play closes the log writer; the next save copied the truncated log, reopened the writer and reported success.
+- **Trigger:** the disk fills while the `.isf` is written (the last file, after the large `.sav`), or an earlier write error on save.tmp.
+- **Effect:** the old complete save is replaced by a new `.sav` with a truncated `.isf`, and the page says "saved"; or every later save of the mission has a hole in its log.
+- **Fix:** Multiplayer/Replay.cpp: a new flag `m_bStabLost` in `CReplayWriter` (in the padding; the size stays 0x8138, checked at compile time), set when `SendNetChunk` drops a chunk and when `Save`'s close of the running log fails; `Save` returns false when the log has lost data. A new virtual slot 14 `StabState()` (0 = file open and complete, 1 = no file and nothing lost, 2 = data lost). Multiplayer/PageModes.cpp: before the first copy the save is refused while the log writer is closed or its state is not 0; the log is checked again before it is closed for the `.isf`; after the instant saves the `.isf`'s state is read before the log is reopened, and a broken `.isf` discards the temporaries instead of committing. Gated by [Stability] Enabled. No save-format change.
+- **Test:** by reading (audit 3 fix_round.md: found correct). Not run with a full disk.
+- **Notes:** a writer that lost data is not reopened, so later saves of that mission keep refusing a log with a hole ([A2-MP-07](#a2-mp-07)). Related: [MP-03](#mp-03), [MP-04](#mp-04), [MP-05](#mp-05).
+
+<a id="a2-mp-06"></a>
+### A2-MP-06: MP-03 refused every save of a mission when the unused replay file could not be opened
+
+- **Verdict:** ours: defect of the stage-2 fix MP-03; confirmed by the audit 2 verification.
+- **Cause:** with MP-03, `CReplayWriter::Save` returns false for any writer without a file. Writer B (replay.tmp, the `.rsf`) is opened with the result ignored and is never attached to the recorder (MP-07: nothing reads `.rsf`). If that open failed, the original wrote an empty `.rsf` and completed the save.
+- **Trigger:** replay.tmp cannot be created or appended at mission start or after a load while save.tmp can. Rare.
+- **Effect:** every save of that mission was refused, for a file that is not read.
+- **Fix:** Multiplayer/PageModes.cpp:517: when writer B's `SaveAs` fails and writer B has no file (`StabState() == 1`), the save goes on with the empty `.rsf`. MP-03's check stays for writer C (the log that matters). Gated by [Stability] Enabled.
+- **Test:** by reading (audit 3 fix_round.md checked the state logic). Not run.
+- **Notes:** related: [MP-03](#mp-03), [MP-07](#mp-07), [A2-MP-02](#a2-mp-02).
+
+<a id="a2-mp-07"></a>
+### A2-MP-07: MP-05 covered two of its four causes: the mission could still stop being recorded
+
+- **Verdict:** ours: the stage-2 fix MP-05 was incomplete (FIX_STATUS said "fixed"); the two remaining causes are the original's behaviour. Confirmed by the audit 2 verification.
+- **Cause:** (cause 4 of MP-05) when `Save`'s own reopen of save.tmp fails, the fail path did nothing because the log's name was taken only after the three copies. (cause 3) `CPageModeC::Save` ignored both `Open` results at mission start.
+- **Trigger:** a lock on save.tmp at the moment of the reopen, or an unwritable data folder at mission start.
+- **Effect:** the mission is no longer recorded. Since MP-03 each later save reports failure instead of writing an empty `.sav`, but the log is lost.
+- **Fix:** Multiplayer/PageModes.cpp: the log's name and time are taken before the first `SaveAs` (with the fixes on). On the fail path the running log is reopened when this save started with it intact and the writer is left without a file; a writer that lost data is not reopened, so later saves keep refusing a log with a hole. `CPageModeC::Save` returns false when save.tmp cannot be opened; the mission still starts as before (the caller ignores the result) and every save then refuses through [A2-MP-02](#a2-mp-02). Gated by [Stability] Enabled.
+- **Test:** by reading. Not run.
+- **Notes:** related: [MP-05](#mp-05), [MP-03](#mp-03).
+
+<a id="a2-mp-08"></a>
+### A2-MP-08: A write-protected save was replaced, and a second save over it left a mixed set
+
+- **Verdict:** ours: defect of the stage-2 fix MP-04; confirmed-different (worse than reported) by the audit 2 verification.
+- **Cause:** `rename` moves a read-only file, so `StabReplaceFile` replaced a write-protected `.sav` / `.isf`. The original's `fopen(name, "wb")` failed on it and the save was refused. The backup copy then could not be removed (read-only), and on the next save over the same name the `.sav` replace failed after the other three files had been replaced.
+- **Trigger:** write-protect a save file, then save over that name (twice for the mixed set). A plain user action.
+- **Effect:** the protected save is overwritten and a `.bak` stays in the folder; after the second save the folder holds the old `.sav` with the new `.isf`.
+- **Fix:** Stability/StabFile.h: `StabCanReplace` refuses an existing file that cannot be opened for writing (read-only, or locked), as the original refused it. It runs in `StabReplaceFile` and in the commit's pre-check, before anything is renamed. CRT calls only (Multiplayer.act imports no GetFileAttributesA). Audit 3 applied the same rule to the save's side files: a save is refused when any of its files is read-only (A3-REV-07; 1.4b saved and silently kept a read-only side file). Gated by [Stability] Enabled.
+- **Test:** `src/tests/Stability/test_stab_file.cpp` (read-only final, `StabReplaceFile` and the set). Win32 semantics; not run in the game.
+- **Notes:** related: [MP-04](#mp-04), [A2-MP-01](#a2-mp-01), A3-FIX-01, A3-REV-07.
+
+<a id="gw-savefileas"></a>
+### GW-SaveFileAs: An ini file is rewritten in place with unchecked writes; long keys or values overflow stack buffers
+
+- **Verdict:** confirmed (original 1.4b bug, found by the save/load reading of GROUNDWORK.md section 4).
+- **Cause:** `CIniFile::SaveFileAs` (0x10004d80) and `SaveFile` (0x10005170) open the target with truncation and write section by section; `fwrite` / `fclose` results are ignored, true is returned and the modified flag is cleared whatever happened. Names, keys, values and comments are copied with `strcpy` / `sprintf` into stack buffers of 0x100 / 0x200 / 0x2800 bytes.
+- **Trigger:** a crash, power loss or full disk during the write of any ini-format file (main.cfg, Careers_*.cfg, Patrols.cfg, crew_config files ...); or an over-long key, value or comment.
+- **Effect:** a truncated config or career file; a stack overflow (crash) for over-long strings.
+- **Fix:** FileManager/IniFile.cpp: with the fixes on the same bytes go to a temporary `<file>.sh3tmp` (when the name fits MAX_PATH), and `StabCloseAndReplace` moves it over the old file (MoveFileExA) only when every write and the close succeeded; otherwise the old file stays and the object stays "modified". `StabCopy` cuts only where `strcpy` overflowed. Gated by [Stability] Enabled. No format change.
+- **Test:** native tests: Stability file helpers; FileManager `--stability` (`test_fm_inifile_stab`).
+- **Notes:** behaviour differences recorded in SAVE_COMPAT_REVIEW.md: a path too long for the suffix is written in place as before (the first version refused 252-254 characters); a read-only target is refused (MoveFileExA). The temporary was `<file>.tmp` until audit 2 (A2-EXE-06: only names of our own, `.sh3tmp` / `.sh3bak`, are cleaned up). A2-MP-12: `ferror` instead of `FILE::_flag`. Not checked: the temporary-and-rename save under UAC file virtualisation (a game installed in Program Files). The missing escaping of `[ ] ; = |` in values (GROUNDWORK section 4) is not changed: it would change the file format.
+
+<a id="gw-createinidata"></a>
+### GW-CreateIniData: A very long line ends the reading of an ini file, and the rest is lost at the next save; long paths overflow
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4).
+- **Cause:** `CIniFile::CreateIniData` (0x10005dc0) stops parsing at a line that fills its line buffer (0x2b0a characters) and reports success; the file name is copied into `m_szFileName[0xff]` and a local path buffer without a length test.
+- **Trigger:** a line of 11018 or more characters (no SH3 writer can produce one: the longest is key 255 + `=` + value 10239 + `;` + comment 511 = 11007); a path of 255 or more characters.
+- **Effect:** the tail of the file is silently dropped and written back short on the next save; a buffer overflow for a long path.
+- **Fix:** FileManager/IniFile.cpp: with the fixes on the over-long line is cut and the following lines are read; a path that does not fit is refused (returns false). Gated by [Stability] Enabled. No format change.
+- **Test:** FileManager native tests with `--stability`.
+- **Notes:** audit 3 (A3-SIDE-08) records the non-faulting difference: an overlong line no longer ends the read. Related: [GW-SaveFileAs](#gw-savefileas).
+
+<a id="gw-deletefiles"></a>
+### GW-DeleteFiles: Deleting or loading a save also deletes the files of other saves whose names contain its name
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4).
+- **Cause:** `CGameInfo::DeleteFiles` (0x4e2200) matches the files to delete with `strstr(fd.name, "<name>.")`, a substring match. It also changes into the save folder and does not change back when the folder search finds nothing.
+- **Trigger:** two saves of one patrol where one name is the tail of another; an empty or missing folder for the directory part.
+- **Effect:** the other save's files are deleted (data loss); later relative paths (`data\...`) resolve in the wrong folder.
+- **Fix:** game/gameinfo.cpp: with the fixes on only names that start with `<name>.` or with `crew_config_<name>.` match; the working directory is restored. Every side file of a save is named `<name>.<ext>`, so nothing of the deleted save is left behind. Gated by [Stability] Enabled. No format change.
+- **Test:** by reading (SAVE_COMPAT_REVIEW.md). Not run in the game.
+- **Notes:** the same substring match in the in-mission load page is SH3B-49.
+
+<a id="a3-fix-01"></a>
+### A3-FIX-01: A refused or failed in-mission save still replaced the crew file, map and message lists of the old save
+
+- **Verdict:** ours: gap of the stage-2 fix A2-MP-01 (the all-or-nothing save set). Audit 3 verdict: CONFIRMED; not a regression (1.4b destroyed the old save entirely in the same case). Read by the lead.
+- **Cause:** A2-MP-01 wrote only the four core files (`.rsf .psc .isf .sav`) as temporaries and committed them together. The side files were still written in place before the commit: `crew_config_<name>.cfg` and `<name>.msf` by sh3.exe before the save command, the six message lists (`.hlm .nav .wea .rad .son .wat`) and `<name>.map` during it.
+- **Trigger:** an in-mission save over an existing name that is refused or rolled back.
+- **Effect:** a mixed save: the old `.sav` next to a newer crew file (stations, fatigue, wounds, deaths), map and message lists. The fix log checked that the crew file really differs in ways an older `.sav` does not carry.
+- **Fix:** under `[Stability] Enabled`. Every side file is written as `<file>.sh3tmp` and is part of the same commit, rollback and crash recovery as the core files (Stability/StabFile.h: 13 files, the `.sav` last; `StabSaveSetUsesTmp` is the one rule all writers ask). Side files are optional (a message list is written only when a message is active; the `.msf` only for a single mission). A zero-length `<name>.map.sh3tmp` means "this save has no map file". A file without an old version gets a small marker as its `.sh3bak`, so a rollback removes the new file instead of leaving it. Writers: SH3/Pages/PageSaveInGame.cpp (crew file from a copy of the old one, `.msf`), game/gameinfo.cpp:246-254 (lists), Menu/MapTools.cpp:988-1009 (`.map`), Multiplayer/PageModes.cpp:486-490. `StabFinishSideFiles` puts waiting side files in place when the save was written by a Multiplayer.act that does not commit the set. A normal save produces the same bytes as before. With `Enabled=0`, or a path too long for the rule, every writer writes in place as the original.
+- **Test:** native test `src/tests/Stability/test_stab_file.cpp` (new `TestSideFiles`, three more leftover cases); the fix log says it was not compiled or run by the fixing agent, the later commit messages report the native suites passing. The review read the set with this build's Multiplayer.act and found it correct. Not run in the game (PLAYTEST.md section 5).
+- **Notes:** changed limit: the temporaries are used when `strlen(dir) + strlen(name) + 24 < 256` (before: `<dir>/<name>.psc.sh3tmp` under 260); saves with a path of about 232 to 247 characters are now written in place. New refusal (A3-REV-07): a read-only crew file, `.map`, `.msf` or message list refuses the whole save with "save failed"; 1.4b saved and silently kept the old file. With a foreign (original or GWX) Multiplayer.act the save is not all-or-nothing and a crash right after the save command can leave a new core with old side files (A3-REV-01; unsupported configuration, not changed). Left open on purpose: a crash while a "no old file" marker is written can leave an empty `.rsf` (nothing reads it). `SaveCareerGame` still adds a new name to its list before the command (original). Related: [A3-FIX-02](#a3-fix-02), A2-MP-01, A2-MP-08.
+
+<a id="a3-fix-02"></a>
+### A3-FIX-02: An interrupted save commit that cannot be finished could cost the old save
+
+- **Verdict:** ours: defect of the stage-2 fix A2-MP-01. Audit 3 verdict: CONFIRMED for the code path; the trigger needs an earlier crashed commit plus an outside file lock plus a second failure (latent data loss). Read by the lead.
+- **Cause:** (1) the commit's pre-check removed a stale `.sh3bak` of each file inside the per-file loop, so file 0's backup was gone before files 1 to 3 were checked. (2) `Load` ignored a failed recovery of an earlier interrupted commit and went on to write new temporaries. (3) In a rollback `StabRecoverSaveSet` also moved good old files that had no backup to `.sh3tmp`, where the discard deleted them.
+- **Trigger:** see the verdict; not reachable by a user action alone.
+- **Effect:** the old save's files could be deleted although the new save failed.
+- **Fix:** under `[Stability] Enabled`. `Multiplayer/PageModes.cpp:504-509`: when the recovery of an earlier commit fails, the save fails (`goto fail`) before anything is written. `SH3/Pages/PageSaveInGame.cpp`: sh3.exe refuses the save (the "save failed" box) before it writes its own files when `StabDiscardSaveSet` returns 0. `StabFile.h:217-227`: in a rollback only a file that has a `.sh3bak` is moved. `StabFile.h:245-253`: the commit removes nothing in its pre-check and refuses while any `.sh3bak` of the set exists. This is stricter than the audit's proposal (a second loop for the removal), which would still have removed file 0's backup before finding that file 3's cannot be removed. One state no commit can leave (a file, its temporary and its backup all present) is resolved by keeping the file and dropping the backup, so a name cannot be refused for good.
+- **Test:** native test added (a held `.sh3bak`: `StabDiscardSaveSet` returns 0 and keeps the temporaries; after the handle is closed it finishes). The review read the code and found it correct. Not run in the game.
+- **Notes:** in the game the stricter pre-check changes nothing: the recovery has finished or the save has failed before the commit runs. Related: [A3-FIX-01](#a3-fix-01).
+
+## Object lifetime: use after free, dangling pointers, double free (47)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -352,6 +778,8 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [KRN-14](#krn-14) | Kernel / FileManager / Utils / sound / our code | cAnswer::Load passes the previous chunk's data to Answer for a 0-size chunk | a scan of all 736 stock chunk files (data\, read-only) finds empty chunks only of types (0,0) begin (667), (0,... |
 | [KRN-40](#krn-40) | Kernel / FileManager / Utils / sound / our code | CSSource: a failed CreateSoundBuffer removes the list entry but keeps the pointer; the destructor removes it again | any sound whose DirectSound buffer cannot be created: a stereo (or non-PCM-compatible) file used for a 3D sour... |
 | [KRN-44](#krn-44) | Kernel / FileManager / Utils / sound / our code | SdMusic destructor waits at most 3 s for the loader thread, then frees what the thread writes | leaving the 3D scene/quitting while a music track is being read (StartLoad runs at state changes and track end... |
+| [A2-CPK-01](#a2-cpk-01) | Kernel / graphics device reset | A second device reset after a failed one releases a render target's depth surface twice | a render target with a depth buffer exists and the device reset fails once (alt-tab twice, lock screen, UAC prompt) |
+| [A3-G2-01](#a3-g2-01) | Menu / navigation map tools | Shift+Delete on an unfinished ruler, compass or protractor line leaves freed points in use | Shift+Delete on the navigation map while the second point of a ruler / range / angle still follows the mouse |
 
 <a id="col-03"></a>
 ### COL-03: An Explossive object deletes itself immediately, inside the scene traversal (possible chain-explosion CTD)
@@ -848,7 +1276,29 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit test with a stubbed Load that sleeps 5 s: destroy the SdMusic during the load under page heap (original: write to freed memory; fix: destructor blocks).
 - **Notes:** related KRN-46 (same thread, CreateThread unchecked).
 
-## Array and index bounds (91)
+<a id="a2-cpk-01"></a>
+### A2-CPK-01: A second device reset after a failed one releases a render target's depth surface twice
+
+- **Verdict:** confirmed (verified by the reviewing session of audit 2). An original 1.4b omission that the stage-2 fix KRN-01 left at a sibling site: KRN-01 made the vertex buffers safe for a repeated reset, and KRN-70 (`FixDeviceResetRetry`) relies on that path.
+- **Cause:** `ResetDevice` (Kernel/OTLENG_dx.CPP) and `sTexture::Release` (Kernel/TEXMGR_dx.CPP) release `d->tex`, `d->depthSurf` and `d->depthTex` of every render target, then zero only `d->tex` and `d->depthTex`. `d->depthSurf` keeps the released pointer. It is overwritten only by `t->Load()`, which runs only after a successful `Reset`.
+- **Trigger:** a render target with a depth buffer exists (`texFormat & 0x40` or format 12) and `IDirect3DDevice9::Reset` fails once. The next `ResetDevice` (the original retries once per frame, KRN-70 every 100 ms) releases the freed surface again. The same happens when such a texture is deleted between the failed reset and the next good one. Whether the game has a depth render target alive at that moment, and how often `Reset` fails, was not measured.
+- **Effect:** a COM `Release` on a freed object: a crash or heap corruption after alt-tab / lock screen.
+- **Fix:** `STAB_DO(d->depthSurf = 0)` after the release in both places (OTLENG_dx.CPP:602, TEXMGR_dx.CPP:87). Gated by [Stability] Enabled.
+- **Test:** by reading (audit 2, re-read in audit 3's fix_round.md, "checked and found correct"). Not run in the game; a test needs a forced `Reset` failure.
+- **Notes:** related: [KRN-01](#krn-01), KRN-70 ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-70)), [A2-CPK-02](#a2-cpk-02).
+
+<a id="a3-g2-01"></a>
+### A3-G2-01: Shift+Delete on an unfinished ruler, compass or protractor line leaves freed points in use
+
+- **Verdict:** confirmed, traced fully (original 1.4b bug, found by audit 3; verifier: crash / heap corruption)
+- **Cause:** Menu/NavMap.cpp CNavMapView::Action: Shift+Delete calls `m_tools->HideTools(...)`, which calls `Hide()` of the current tool. Only the waypoint tool overrides `Hide`; the ruler, range (compass) and angle (protractor) tools use `CMapTool::Hide` (Menu/MapTools.cpp), which deletes all points but does not clear the derived tools' "line in progress" pointer `m_40` (and the angle tool's point count `m_44`).
+- **Trigger:** on the navigation map, start a ruler, compass or protractor line (first point set, second point following the mouse) and press Shift+Delete. Plain Delete, a right click, a tool change and the eraser are safe: they clear the pointer.
+- **Effect:** on the next frame the map is drawn: the range tool reads through a NULL point list (a certain crash); the ruler and the angle tool write the mouse position through the freed point on every frame (heap corruption), the next click reuses the freed point, and the angle tool continues a triple that no longer exists.
+- **Fix:** Menu/MapTools.h:108, 125, 140 and Menu/MapTools.cpp:322-343: the three tools get a `Hide()` override that forgets the unfinished line (`m_40 = 0`, angle also `m_44 = 0`) and then calls `CMapTool::Hide()`. The clears are gated by [Stability] Enabled; with Enabled=0 the overrides do exactly what `CMapTool::Hide` does. No new vtable slot (overrides of an existing virtual).
+- **Test:** code reading of the whole path (verification.md 4.5); the review of the fix round checked the three overrides. Not run in the game: that the Delete key reaches the handler with Shift held is assumed from the plain-Delete path; the fix does nothing if it does not.
+- **Notes:** none.
+
+## Array and index bounds (110)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -943,6 +1393,25 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [KRN-45](#krn-45) | Kernel / FileManager / Utils / sound / our code | SdMusic indexes music states and tracks without bounds or NULL tests | a music.cfg removed, emptied, cut to fewer than 8 states, or with a state set to Tracks=0 (a common way to dis... |
 | [K-TMAP](#k-tmap) | Kernel (K1-K7 review) | sGeometry::Load TMAP chunk: signed texture-set number only tested `< 4` | a damaged or mis-exported model with a TMAP set number 0 or >= 0x80 (valid files use 1..4; stock files are con... |
 | [K-gliReadTGA](#k-glireadtga) | Kernel (K1-K7 review) | no bounds checks of header sizes / RLE runs; palette index not checked; colour-map offset bug | a truncated or malformed .tga texture (damaged mod files, bad converters); a paletted TGA whose pixels use ind... |
+| [A2-EXE-05](#a2-exe-05) | game / save list | The save list still wrote past its 100 slots at the 100th save | 100 or more saves in one patrol folder, the 100th with a name of 16 to 31 characters |
+| [A2-EXE-13](#a2-exe-13) | sh3.exe / shell (gun ammunition) page | The ammunition page still wrote past its table for a gun id of 11 or more | a mod gun id above 10 (stock ids are 0..10) |
+| [A2-EXE-14](#a2-exe-14) | sh3.exe / U-boat page | The boat price shown on the U-boat page read past the boat table (sibling of SH3B-26) | a boat without a SUBMARINE_AMMO entry, or a career year outside the boat's table (mods) |
+| [A2-EXE-18](#a2-exe-18) | game / terrain masks | The terrain mask decoder read its count before the length test | a mask stream cut in the middle of a count (a damaged terrain data file) |
+| [A2-SIM-01](#a2-sim-01) | SH3Collisions / damage zones | COL-08 was incomplete: a hit without zone properties still faulted, and zones of type -1 read in front of the type table | (1) no Zones.cfg / empty zone list and a shell or torpedo hits a zoned ship; (2) a type -1 zone kept by the editor mode |
+| [A2-SIM-06](#a2-sim-06) | SH3Controllers / sensor counters | With FixSensorStationCount off, copying a used sensor could count past the six sensor counters | `FixSensorStationCount=0`, fixes on, and a sensor that already ran is cloned (no stock path found) |
+| [A2-CPK-04](#a2-cpk-04) | Kernel / model loading | The texture-coordinate count of a geometry chunk is not checked against the chunk size | a mod's `.dat` geometry chunk with a wrong (too large or negative) texture-coordinate count |
+| [GW-GetSavedFilesPerPatrol](#gw-getsavedfilesperpatrol) | sh3.exe / career saves | The list of a patrol's saves has no limit and copies file names into 32-byte slots | more than 100 saves in one patrol, or a foreign `.cfg` file in a patrol's save folder |
+| [GW-SaveCareerGame](#gw-savecareergame) | sh3.exe / career saves | The 101st in-mission save of a patrol writes past the patrol's save list | saving a new name when the patrol already has 100 saves |
+| [GW-LoadCrewFile](#gw-loadcrewfile) | sh3.exe / crew files | Crew-file values index tables without a bound and can divide by zero | a crew file (or crew mod) with NrQual above 3, a BodyIdx outside 0..1, a negative index, or a head set without models |
+| [GW-CMsgList](#gw-cmsglist) | sh3.exe / message lists of a save | The saved message lists are read with unbounded parameter counts | a damaged `.hlm` / `.nav` / `.wea` / `.rad` / `.son` / `.wat` file of a save |
+| [A3-G1-07](#a3-g1-07) | sh3.exe / TDC page, captain's log | Salvo captions cut at index -2 when empty; the captain's log copies a page number before it is set | TDC page load on every Type II and VII boat (stock data); every creation of the captain's log page |
+| [A3-G1-18](#a3-g1-18) | sh3.exe / barracks | Crew name/face pool holds 121 pairs, the head tables allow 200 | a crew head mod with more than 121 (folder, texture) pairs for officers or petty officers; stock has 3 and 5 |
+| [A3-G1-20](#a3-g1-20) | sh3.exe / barracks (automatic crew rotation) | Automatic crew balancing keeps scanning with category -1 after it emptied a source compartment | automatic crew moves empty a compartment, in a session in which the boat type was changed in port |
+| [A3-G1-43](#a3-g1-43) | sh3.exe / torpedo page, career record | Torpedo page stores the aft tubes at the overall tube number, over two fore-reserve values | every set-up of the port torpedo page on a boat with aft tubes (4 fore tubes: VII, IX) |
+| [A3-G1-45](#a3-g1-45) | sh3.exe / U-boat page | Equipment leader lines: the point count is not bounded and the last point reads the next row | a mod equip_N.cfg with NbPct of 5 or more (stock uses 2 and 3) |
+| [A3-G2-02](#a3-g2-02) | menubase / list boxes | Page Down on an empty list box selects row -1 and reports a selection | mouse over an empty list (e.g. the in-mission save list of a patrol without saves) and Page Down |
+| [A3-SIDE-02](#a3-side-02) | EnvSim.act | Hit marks: the COL-26 limits were tighter than the engine's and a refused mark changed the random sequence | a ship with a very large mesh or very many hits; GWX has unit meshes above the old limit |
+| [A3-REV-05](#a3-rev-05) | SH3Sim.act (multiplayer) | The "torpedo left the tube" message's tube number was used without a range check | a malformed or version-mismatched multiplayer message |
 
 <a id="col-04"></a>
 ### COL-04: Loading a save made with other zone data overflows the zone-state array
@@ -1945,7 +2414,216 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** emucheck on 0x1001bf50 with crafted TGAs (short file, RLE run past the end, palette index 255 with a 16-entry map) placed before a guard page; regression on all stock .tga files: identical decoded pixels.
 - **Notes:** K5. The table's "out-of-bounds reads/writes" overstates the writes.
 
-## String and format copies into fixed buffers (47)
+<a id="a2-exe-05"></a>
+### A2-EXE-05: The save list still wrote past its 100 slots at the 100th save
+
+- **Verdict:** ours: the stage-2 fix GW-GetSavedFilesPerPatrol was incomplete; the overflow itself is the original's (found by audit 2, confirmed by reading; corruption, low likelihood).
+- **Cause:** `CGameInfo::GetSavedFilesPerPatrol` (game/gameinfo.cpp) lists the saves of a patrol into `m_saves`, 100 slots of 32 bytes. The stage-2 check let a file name of up to 47 characters through, and the next statement still copied the whole `crew_config_<name>.cfg` into the 32-byte slot before the shortened name replaced it. For slots 0..98 the extra bytes land in the next slot (harmless, overwritten). For slot 99 up to 16 bytes go past the array.
+- **Trigger:** 100 or more saves in one patrol folder, the 100th listed having a save name of 16 to 31 characters.
+- **Effect:** the bytes behind the array are overwritten: the event count (rewritten after the loop), the "rank changed" and "days in base" values of the patrol data, and 4 bytes of the next record or of the heap.
+- **Fix:** with the fixes on, the name is cut from the found file name (`fd.name + 12`) into a local with `StabCopy` and stored from there (gameinfo.cpp:4836); the slot never holds the long name. The stored name is the same as before. Enabled=0: the two original `strcpy`.
+- **Test:** by reading. The existing FileManager / Stability native tests do not cover this function; not run in the game.
+- **Notes:** part of the save-list entry GW-GetSavedFilesPerPatrol (GROUNDWORK.md section 4, [FIX_STATUS.md](FIX_STATUS.md)).
+
+<a id="a2-exe-13"></a>
+### A2-EXE-13: The ammunition page still wrote past its table for a gun id of 11 or more
+
+- **Verdict:** original 1.4b bug; the stage-2 fix SH3B-39 bounded only the lower side (found by audit 2, CONFIRMED, nit).
+- **Cause:** the ammunition page (SH3/Pages/PageShell.cpp) adds each mount's shells into a table of 11 rows indexed by the gun's type id. SH3B-39 guarded the index only with `>= 0` (the "no gun" value -1).
+- **Trigger:** a mod gun with an id above 10. Stock ids are 0..10.
+- **Effect:** a write past the table: id 11 lands in the member behind it, ids of 20 and more reach a pointer array of the page.
+- **Fix:** the six guards are `(unsigned)m_288[k].m_type < sizeof(m_300) / sizeof(m_300[0])` (PageShell.cpp:514, 521, 528, 535, 542, 549). Under [Stability] Enabled; Enabled=0 runs the unguarded original.
+- **Test:** by reading. Not run in the game (needs mod data).
+- **Notes:** parent entry: [SH3B-39](#sh3b-39).
+
+<a id="a2-exe-14"></a>
+### A2-EXE-14: The boat price shown on the U-boat page read past the boat table (sibling of SH3B-26)
+
+- **Verdict:** original 1.4b bug; a sibling site that the stage-2 fix SH3B-26 left (found by audit 2, CONFIRMED, nit).
+- **Cause:** `ShowCampaign` (SH3/Pages/PageUboat.cpp) does the same lookup as `SetCampaign`: the boat's renown price for the career year from the `SUBMARINE_AMMO` table. The search can end with index 12 (no entry for the boat) and the year row is not limited. `SetCampaign` got the bound with SH3B-26, this site did not.
+- **Trigger:** a boat without a `SUBMARINE_AMMO` entry in Basic.cfg, or a career year outside the boat's year rows. Mods only.
+- **Effect:** a read past the table; a garbage price is shown. No write.
+- **Fix:** the same expression as `SetCampaign`: with an entry (n < 12) the price of the year row clamped to the table's years, formatted with `StabFmtCut`; without an entry an empty price (PageUboat.cpp:2872). Under [Stability] Enabled; Enabled=0 runs the original `sprintf`.
+- **Test:** by reading. Not run in the game (needs mod data).
+- **Notes:** parent entry: [SH3B-26](#sh3b-26).
+
+<a id="a2-exe-18"></a>
+### A2-EXE-18: The terrain mask decoder read its count before the length test
+
+- **Verdict:** ours: the stage-2 fix SIM-204 tested too late (found by audit 2, CONFIRMED, nit).
+- **Cause:** `RleDecode16` (game/TerUtils.cpp) had `short n = *(short *)src; STAB_RETV(len < 2, -1)`: with one byte left the two-byte read came before the test.
+- **Trigger:** a compressed mask stream that ends in the middle of a count (a damaged or cut data file).
+- **Effect:** a read of one byte past the source block before the function returned its error; a fault only if that byte is not readable.
+- **Fix:** the length test comes first (TerUtils.cpp:44). Under [Stability] Enabled.
+- **Test:** by reading. Not run.
+- **Notes:** parent entry: [SIM-204](#sim-204).
+
+<a id="a2-sim-01"></a>
+### A2-SIM-01: COL-08 was incomplete: a hit without zone properties still faulted, and zones of type -1 read in front of the type table
+
+- **Verdict:** original 1.4b bugs that the stage-2 fix COL-08 did not cover completely (found by audit 2, code paths confirmed by reading). Part 2 was first held back, then redone after the sites were traced (audit2/README.md, "Zone type -1").
+- **Cause:** (1) Without zone properties (`m_pZonesProps` null: a missing Zones.cfg or an empty `[Zones List]`) `ApplyDamage` (SH3Collisions/ColisionableObject.cpp) set the hit's zone type to 0 and then still called `GetArmor` and `HitDamage`, which read fields of the zone type. COL-08 had guarded the other paths, so the mission loaded and the fault came at the first hit. (2) A zone's type index is -1 by default ("no type"). Eleven sites formed `&m_pTypes[-1]` and read fields of it, i.e. the heap in front of the type array.
+- **Trigger:** (1) no zone properties and a shell or torpedo hits a ship that has a zones controller. (2) In the game: none from loaded data. About 16700 stock / GWX zones have type -1 (465 .zon files scanned), but `CZonesCtrl::Load` removes every type -1 sphere and box after the collision data is built, so they collide but get no damage state. Only the editor mode (the zones "set mode" message with remove = false) keeps them.
+- **Effect:** (1) a crash at the first hit. (2) For a kept type -1 zone the original read the array's element count as the damage factor (a denormal float, about 1e-43: no zone damage, deterministic) and arbitrary heap bytes for the other fields; starting an effect on such a zone would dereference the heap block header (a crash).
+- **Fix:** (1) `STAB_DO(if (!props) hit->m_pZone = 0)` after the `nozone:` label (ColisionableObject.cpp:965): the hit counts as zoneless, `GetArmor` and the direct-hit branch of `HitDamage` are skipped. (2) the macro `STAB_ZONETYPE(types, type)` (ColisionableObject.cpp:61-67, DamageEffects.cpp:65-71) gives, with the fixes on and a type below 0, the static record of `StabNoZoneType()` (SH3ZonesProps.cpp:200): damage factor 0, flotability 0, not critical, not destructible, cargo 0, no effects. It is used at all eleven sites (ColisionableObject.cpp:195, 198, 626, 960, 963; DamageEffects.cpp:345, 773, 1044, 1067, 1077, 1199). Enabled=0 gives the original index.
+- **Test:** by reading: the eleven sites were traced one by one (field read, reachable or not for a type -1 zone). Not run in the game. Part 1 can be checked with an empty `[Zones List]` and a gun hit on a ship.
+- **Notes:** the first version of part 2 used the type's constructor defaults (damage factor 0.01), which would have made untyped zones take damage; it was disabled and replaced by the neutral record. No change for loaded data either way. The static adds 0x44 bytes to the plugin's data. `LinkTo` and `LinkZones` already tested `type < 0`. Parent entry: [COL-08](#col-08). Lesson recorded in [WRITING_FIXES.md](WRITING_FIXES.md): data that looks invalid may be normal.
+
+<a id="a2-sim-06"></a>
+### A2-SIM-06: With FixSensorStationCount off, copying a used sensor could count past the six sensor counters
+
+- **Verdict:** original 1.4b bug; the category B fix COL-60 replaced the counting only with its switch on, and nothing bounded the switch-off path (found by audit 2, CONFIRMED, latent).
+- **Cause:** the copy constructor of the sensor data controller (SH3Controllers/SensorData.cpp) does `g_nSensors[m_nSensorType]++` on a 6-entry array. After a sensor's first update its type member holds the mask `1 << type`, so the copy of a used sensor of type 3..5 increments entry 8, 16 or 32.
+- **Trigger:** `[Stability] FixSensorStationCount=0` (the default is 1) with the fixes on, and a sensor that already ran is cloned. No stock path that clones a used sensor was found (broken ships use pre-made halves).
+- **Effect:** an integer behind the counter array is incremented (memory corruption; since the free link the neighbours are not the original's).
+- **Fix:** `else if (!StabOn() || (unsigned)m_nSensorType < 6) g_nSensors[m_nSensorType]++;` (SensorData.cpp:211). In-bounds values count exactly as the original; Enabled=0 is the original statement. The B switch is unchanged.
+- **Test:** by reading. Not run in the game.
+- **Notes:** player-visible part: [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-60). A2-SIM-07 (the simulation-changing B switches are per-machine settings) led to no code change: the verification found an asymmetry between players, no diverging shared state and no save effect. A2-EXE-03 (the related sh3.exe finding) holds for MIS-18, MIS-28 and MIS-31 only; the user set those three defaults to 0 (see GAMEPLAY_FIXES.md, "Default changes after the second audit").
+
+<a id="a2-cpk-04"></a>
+### A2-CPK-04: The texture-coordinate count of a geometry chunk is not checked against the chunk size
+
+- **Verdict:** confirmed (audit 2 verification): an original 1.4b bug left at a sibling site of the stage-2 fix KRN-05, which bounded `numVertices`, `numFaces`, the TMAP sets and the NORM block.
+- **Cause:** `sGeometry::Load` (Kernel/Load.cpp) reads `numTexCoords` from the chunk, then does `new char[numTexCoords * 8]` and `memcpy(texCoords, data, numTexCoords * 8)` without comparing the count with what is left of the chunk. The TMAP / NORM tag test `*(int *)data` also reads 4 bytes when fewer than 4 remain.
+- **Trigger:** a malformed geometry chunk in a mod's `.dat` file. Stock files are not affected.
+- **Effect:** a read past the chunk for a large count; a failed allocation or copy for a negative one: a crash while a model loads.
+- **Fix:** Kernel/Load.cpp:735-739: with the fixes on, a count below 0 or larger than `(size - (texcoords start - p)) / 8` gives `numTexCoords = 0`; no TEXIDX block or coordinate copy follows and the TMAP / NORM loop is skipped (a TMAP set would index the missing coordinates). The geometry keeps its faces, normals and bounding box. :763 / :765: the block loop ends when fewer than 4 bytes are left for a tag, or fewer than 5 for TMAP's set count. The verifier's `return 0` was not used: `ComputeNormals` and `ComputeBoundingBox` would then never run for the geometry. Gated by [Stability] Enabled.
+- **Test:** by reading. Not run; a test needs a hand-damaged `.dat`.
+- **Notes:** related: [KRN-05](#krn-05).
+
+<a id="gw-getsavedfilesperpatrol"></a>
+### GW-GetSavedFilesPerPatrol: The list of a patrol's saves has no limit and copies file names into 32-byte slots
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4).
+- **Cause:** `CGameInfo::GetSavedFilesPerPatrol` (0x4f8f80) fills `m_saves[100][0x20]` of the patrol record from the `*.cfg` files of the patrol folder: no bound on the number, `strcpy` of the name, and the `crew_config_` prefix and `.cfg` suffix are assumed, not tested. It also leaves the working directory changed when the folder search finds nothing.
+- **Trigger:** the 101st save of a patrol; a long or foreign `.cfg` file in the folder (a backup copy, another tool's file).
+- **Effect:** a write past the patrol record (memory corruption); a foreign file listed as a phantom save; a write before the buffer for names shorter than 16 characters.
+- **Fix:** game/gameinfo.cpp: with the fixes on at most 100 saves are listed, only names of the form `crew_config_<name>.cfg` that fit a slot (the game writes only such names); the working directory is restored. Gated by [Stability] Enabled. No format change.
+- **Test:** by reading (SAVE_COMPAT_REVIEW.md). Not run in the game.
+- **Notes:** audit 2 found the first version's length filter too wide (A2-EXE-05: names up to 47 characters passed and were first copied whole into a 32-byte slot); see that entry for the correction. `SortSavesByDate`'s uninitialised dates for a missing `.sav` are a separate entry.
+
+<a id="gw-savecareergame"></a>
+### GW-SaveCareerGame: The 101st in-mission save of a patrol writes past the patrol's save list
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4).
+- **Cause:** `CPageSaveInGame::SaveCareerGame` (0x4700f0) appends the new save's name to `m_saves[100]` without a bound.
+- **Trigger:** 100 saves in one patrol and one more under a new name.
+- **Effect:** a write past the array into the following data of the patrol record (memory corruption, later written to Patrols.cfg).
+- **Fix:** SH3/Pages/PageSaveInGame.cpp:419: with the fixes on the 101st save is refused and a message box is shown. Saving over an existing name still works. Changes only a faulting case. Gated by [Stability] Enabled.
+- **Test:** by reading. Not run in the game.
+- **Notes:** the "save recorded before the save command succeeds" part (phantom saves) is handled by `StabCleanSaveLeftovers` and SH3B-49.
+
+<a id="gw-loadcrewfile"></a>
+### GW-LoadCrewFile: Crew-file values index tables without a bound and can divide by zero
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4).
+- **Cause:** `CGameInfo::LoadCrewFile` (0x4e0770; the same code in `LoadCrewConfig`) reads `NrQual` without a bound against `m_qual[3]`, uses `BodyIdx` as an index, and reduces the head and texture indices with `%` by model counts that can be 0; negative values stay negative.
+- **Trigger:** a damaged crew file or a crew mod with such values. Files the game writes are in range.
+- **Effect:** writes past a crew record (memory corruption); a divide-by-zero crash.
+- **Fix:** game/gameinfo.cpp: with the fixes on NrQual is clamped to 0..3, BodyIdx to 0..1, and the head / texture indices are wrapped by `StabWrap` (no division by zero, no negative result). In-range values are unchanged. Gated by [Stability] Enabled. No format change.
+- **Test:** by reading (SAVE_COMPAT_REVIEW.md: H.sie uses none of these keys). Not run in the game.
+- **Notes:** audit 2 found that a related clamp of `Grad` in LoadCrewConfig also hit crew record 1, where H.sie's patch stores its own data (A2-EXE-02); see that entry.
+
+<a id="gw-cmsglist"></a>
+### GW-CMsgList::Load: The saved message lists are read with unbounded parameter counts
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4).
+- **Cause:** `CMsgList::Load` (0x4e46b0) reads `NbParam` and `Param%d` from a save's message-list file and uses them as counts and indices for `m_param` / `m_val` / `m_ogg`, which hold 7 entries.
+- **Trigger:** a damaged or hand-edited message-list side file of an in-mission save.
+- **Effect:** writes and reads past the record (memory corruption or a crash while loading).
+- **Fix:** game/gameinfo.cpp:2295, :2298: both values are clamped to 0..7 with the fixes on. `CMsgList::Save` is unchanged. Changes only a faulting case. Gated by [Stability] Enabled.
+- **Test:** by reading. Not run in the game.
+- **Notes:** the id in the code comments is `GW-CMsgList::Load`.
+
+<a id="a3-g1-07"></a>
+### A3-G1-07: Salvo captions cut at index -2 when empty; the captain's log copies a page number before it is set
+
+- **Verdict:** confirmed, harmless (original 1.4b bug, found by audit 3; verifier: CONFIRMED, severity none, but the first part happens with stock data)
+- **Cause:** two unrelated sites under one id. (1) SH3/Pages/PageTDC.cpp LoadSalvos: `m_salvo[i - 1][strlen(m_salvo[i - 1]) - 2] = 0;` removes the trailing ", " of a salvo caption without testing that the caption has any text. For an empty caption the store goes to index -2. The layout is `int m_auto; char m_174; char m_salvo[8][0x20];` (PageTDC.h:32-34). (2) SH3/Pages/PageCaptainLog.cpp:50, the constructor: `m_pages = m_10c = m_page;` runs before anything has stored `m_page`. Two leads of the same slice are fixed with it: (3) SH3/Pages/MenuUtils.cpp ParseIntList calls `atoi`, which accepts a sign, but then only steps over digits and blanks, so on "+2" or "-1" the pointer never moves; (4) LoadSalvos computes `1 << (tube - 1)` for any number in the list.
+- **Trigger:** (1) a [Salvo] section of the boat's .cfg with fewer than 8 keys: stock Type IIA / IID have 4, VIIB / VIIC have 7, so every Type II and VII boat takes the path each time the TDC page loads the boat. (2) every time the captain's log page is created. (3) and (4): a hand-edited or mod [Salvo] value with a sign or a tube number outside 1..32; stock and GWX values are digits and commas only.
+- **Effect:** (1) with stock data the byte cleared is byte 30 of the previous caption, which is never used (captions are cut to 29 characters): no effect. If key 1 were missing (not in stock) it would clear the top byte of `m_auto`, which is 0 already. (2) an uninitialised value is copied into two members that are set properly before use: latent undefined behaviour only. (3) an endless loop when the TDC page loads the boat (hang), mod data only. (4) a shift by a negative or huge count, mod data only.
+- **Fix:** (1) PageTDC.cpp:170: the cut is done only when the caption has 2 or more characters. (2) PageCaptainLog.cpp:50: `m_page = 0` first. (3) MenuUtils.cpp:333-338: ParseIntList steps over leading blanks and one '+' / '-'. (4) PageTDC.cpp:164: a tube number outside 1..32 ends the list. All gated by [Stability] Enabled.
+- **Test:** code reading; the stock [Salvo] key counts were listed per boat by the verifier. Not run in the game.
+- **Notes:** verification.md proposed 1..10 as the valid tube range; the fix keeps every value that does not fault (1..32). The lead's "stop when the pointer did not advance" was not added: with the sign stepped over, any other junk ends the loop because `atoi` returns 0.
+
+<a id="a3-g1-18"></a>
+### A3-G1-18: Crew name/face pool holds 121 pairs, the head tables allow 200
+
+- **Verdict:** confirmed for the code, latent (original 1.4b bug, found by audit 3; the trigger does not occur with stock or GWX data)
+- **Cause:** SH3/Pages/PageBarracks.cpp FillNamePool fills `struct SCrewNamePool { int first[121]; int last[121]; int n; }` with one pair per (head folder, texture) and has no bound. The source table (the career's SHeadSet, game/gameinfo.h) allows 20 folders of 10 textures. 121 is the number of crew records, an unrelated size.
+- **Trigger:** a head mod with more than 121 (folder, texture) pairs in data\Crew\Head\OFF or POS. Stock: 3 folders in OFF and 5 in POS with one skin each (3 and 5 pairs).
+- **Effect:** the 122nd pair is written past both arrays: `first[121]` is `last[0]` and `last[121]` is the count `n` itself, so the pool corrupts itself (wrong faces, a wrong count). The writes stay inside the structure at first.
+- **Fix:** PageBarracks.cpp:242: `STAB_RET(pool->n >= 121)` inside the inner loop: the pool stops at 121 pairs. Gated by [Stability] Enabled.
+- **Test:** code reading and the stock folder counts. Not run in the game.
+- **Notes:** not checked: whether the texture scan also counts `_B` textures (it does not change the result).
+
+<a id="a3-g1-20"></a>
+### A3-G1-20: Automatic crew balancing keeps scanning with category -1 after it emptied a source compartment
+
+- **Verdict:** confirmed in the source and in the original code at 0x00428e63 (original 1.4b bug, found by audit 3)
+- **Cause:** SH3/Pages/PageBarracks.cpp BalanceGive loops `for (i = g_CrewRanges[cats[c]].first; i < g_CrewRanges[cats[c]].last; i++)`. When a move empties the source category it sets `cats[c] = -1` and leaves only the inner loop. The outer loop's bound is reloaded each pass, so it now reads `g_CrewRanges[-1].last`, which is the neighbouring table entry `g_CrewRanges2[11].last`.
+- **Trigger:** the automatic rotation takes the last man out of a source compartment. The neighbouring value is 0 (the loop ends at once, no effect) until `ArrangeCrewForSide` has run, which happens only on a change of boat type on the U-boat page; after that it is 107 + the damage-control quota.
+- **Effect:** in a session in which the boat type was changed: the scan runs on over records that do not belong to the category, every further pass does `counts[-1]--` (an int of the caller's stack frame below the array) and tests category -1. Wrong crew moves are possible and one stack value is corrupted per extra move. Otherwise latent.
+- **Fix:** PageBarracks.cpp:5979-5980: with the fixes on the record loop is left as soon as `cats[c] == -1`. The cases that work today (neighbour value 0) are unchanged. Gated by [Stability] Enabled.
+- **Test:** code reading and the original disassembly (the reload of `cats[c]` in the loop tail). Not run in the game.
+- **Notes:** not checked: which local of the caller sits below `counts[]` (irrelevant once the scan stops).
+
+<a id="a3-g1-43"></a>
+### A3-G1-43: Torpedo page stores the aft tubes at the overall tube number, over two fore-reserve values
+
+- **Verdict:** confirmed (original 1.4b bug, found by audit 3)
+- **Cause:** SH3/Pages/PageTorpedo.cpp InitRoom: in the aft arm of the tube loop `m_career->m_aftTubes[i] = ...` uses `i`, the overall tube number, instead of the aft tube's own number. The career record has `int m_foreTube[10]; int m_aftTubes[2]; int m_foreResIntern[17];` (SH3/GameShared.h), so with 4 fore tubes the store goes to `m_aftTubes[4]`, which is `m_foreResIntern[2]` (and `[3]` for a second aft tube). The sibling UpdateRoom uses the right index.
+- **Trigger:** every set-up of the port torpedo page for a boat with aft tubes.
+- **Effect:** two values of the career record are overwritten after the fore-room loop of the same function had filled them correctly, and the aft tube entries themselves are not written: "ForeResIntern2/3" and "AftTubes0/1" in Careers.cfg and in the in-mission save hold wrong torpedo types. Latent: nothing reads these values back into play in 1.4b (the page keeps its own state, see A3-G1-39).
+- **Fix:** PageTorpedo.cpp:745-751: with the fixes on the store uses the aft tube's own number (and only for `aft < 2`); with Enabled=0 the original store runs. Gated by [Stability] Enabled. This changes the content of four existing keys of the career file and the in-mission save (they now hold the real loadout), not the format; such a file loads in the original game.
+- **Test:** code reading; the review of the third fix round and fixes_saveset.md confirm the store. Not run in the game.
+- **Notes:** required before the port loadout fix [A3-G1-39](GAMEPLAY_FIXES.md#a3-g1-39) (`FixPortTorpedoLoadout`). Not followed: external tools that read these keys. Related: SH3B-36.
+
+<a id="a3-g1-45"></a>
+### A3-G1-45: Equipment leader lines: the point count is not bounded and the last point reads the next row
+
+- **Verdict:** confirmed, latent with stock data (original 1.4b bug, found by audit 3)
+- **Cause:** SH3/Pages/PageUboat.cpp LoadEquipCfg reads `NbPct` points per equipment button into `float m_pctA[8][5]; float m_pctB[8][5];` without a bound. DrawSlots tests `m_pctA[i][j + 1] < 0` as the end marker for j up to 4, so for the fifth point it reads the first value of the next button's row (or, for the last button, the next member).
+- **Trigger:** data\Menu\cfg\menu\equip_0..3.cfg with `NbPct=5` or more. Stock: 2 (16 times) and 3 (16 times).
+- **Effect:** mod data only. With 5 points the end of the line is not recognised (a line drawn on into the next button's points); from 6 points the neighbouring rows and then the members behind the arrays are overwritten.
+- **Fix:** PageUboat.cpp:1053: the count is capped at 5; :1074 / :1084 / :1094: point 4 is treated as the last without reading the next row. Gated by [Stability] Enabled.
+- **Test:** code reading and the stock NbPct values. Not run in the game.
+- **Notes:** none.
+
+<a id="a3-g2-02"></a>
+### A3-G2-02: Page Down on an empty list box selects row -1 and reports a selection
+
+- **Verdict:** confirmed for the -1 selection and the message; the crash is plausible, not proven (original 1.4b bug, found by audit 3)
+- **Cause:** menubase/menucontrols.cpp, the list box's Page Down arm: `m_sel = m_visible + m_top - 1; if (m_sel > m_numItems - 1) m_sel = m_numItems - 1; m_top = m_sel;` and then the "selection changed" message to the page. With no items both become -1. Up, Down and Page Up are guarded.
+- **Trigger:** an empty list box under the mouse (the focus follows the mouse) and the Page Down key. The in-mission save page's list is empty for a patrol without saves.
+- **Effect:** the page that owns the list reads item -1. The save page does `strcpy(m_name, m_list->GetItem(m_list->m_sel))`: `m_items[-1]` is part of the heap block's header, so the copy source is a garbage pointer: a crash, or a garbage save name that can also overrun the 256-byte name buffer. The other eleven users of the message index with the selection the same way (not read one by one).
+- **Fix:** menubase/menucontrols.cpp:3131-3139: with the fixes on the arm's body is skipped for an empty list (no state change, no message; the key release is still consumed as before). Gated by [Stability] Enabled.
+- **Test:** code reading. Not run in the game.
+- **Notes:** `GetItem(-1)` itself is not guarded (the header is included by many files; the only producer of -1 is closed).
+
+<a id="a3-side-02"></a>
+### A3-SIDE-02: Hit marks: the COL-26 limits were tighter than the engine's and a refused mark changed the random sequence
+
+- **Verdict:** ours: defect of the stage-2 fix COL-26. Audit 3 verdict: CONFIRMED (bounds and draw position); cosmetic plus determinism.
+- **Cause:** COL-26 refused a new damage decal when the decal object had 255 materials or its vertex count would pass 32767. The Kernel reads the texture-coordinate index as `unsigned short` (valid up to 65535) and the material index as a byte (255 is valid). The refusal returned before the three `Random32()` calls the accepted path makes.
+- **Trigger:** a long-lived ship collecting many hits, or a mesh with many texture coordinates. Stock: the largest unit mesh has 7847. GWX: `NCVE_Bogue`, `NCVE_Casablanca` and `NCVE_Attacker` have meshes with about 64000; if such a mesh carries visual damage, the old test refused every decal on it from the first hit, where 1.4b drew them (which of them has a VisualDamage controller was not looked up).
+- **Effect:** missing hit marks the original would have drawn; and from the first refusal on, three fewer numbers were taken from the Kernel's shared random generator per hit than in 1.4b or on a peer with `Enabled=0`.
+- **Fix:** under `[Stability] Enabled`, EnvSim/VisualDamage.cpp:186: refuse at `numMaterials >= 256` or a vertex sum above 65536, and call `Random32()` three times before the refusal returns.
+- **Test:** the texture-coordinate counts of all 736 stock and 1921 GWX .dat files were parsed; every Kernel read of the index goes through the unsigned-short accessor (no other 16-bit limit found). The review checked the limits and the draws. Not run.
+- **Notes:** not changed: the hit's own vertex counter (`unsigned short`) still wraps for a hull with more than 65535 used vertices (in the original too; no stock or GWX mesh has that many). Related: COL-26.
+
+<a id="a3-rev-05"></a>
+### A3-REV-05: The "torpedo left the tube" message's tube number was used without a range check
+
+- **Verdict:** confirmed by reading (original 1.4b code; found by the review of the third fix round). Not new, but [A3-SIM-01](#a3-sim-01) made the byte a real index again.
+- **Cause:** `CSimSubTorpedoNet::OnNetMessage` indexes the tube array with the byte of the message. The 0x978 and 0x979 arms have the SIM-106 bound; the 0x97A (end fire tube) arm had none.
+- **Trigger:** a 0x97A message with a tube number the receiving boat does not have (a malformed message, or peers with different data). Before A3-SIM-01 our own sender could only put 0 or 1 there.
+- **Effect:** a read and write outside the tube array.
+- **Fix:** under `[Stability] Enabled`, SH3Sim/SubTorpedoSys.cpp:1101: the message is ignored (`STAB_RETV(..., 1)`) when the index is negative or not below the number of tubes.
+- **Test:** by reading. Not run.
+- **Notes:** related: SIM-106, A3-SIM-01, A3-REV-09 (the index is kept in a `bool` member; stage 3).
+
+## String and format copies into fixed buffers (53)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -1996,6 +2674,12 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [GE-04](#ge-04) | Kernel render / math / sound | the sound library reader copies a 16-bit record length into a 16000-byte stack buffer | a Data/Sound/SH3.sdl (SHSound.cpp:231) record longer than 16000 bytes: corruption, truncation in the middle of... |
 | [GE-05](#ge-05) | Kernel render / math / sound | unbounded path copies for sound files | the folder comes from the fixed name "Data/Sound/SH3.sdl" (11 characters "Data/Sound/"), so only a WaveName of... |
 | [KRN-03](#krn-03) | Kernel / FileManager / Utils / sound / our code | sGeometry copy constructor allocates texCoords * 8 but copies * 12 | only when `sharedFlags & 2`, i.e. a controller of the source geometry targets `o.texCoords` (a UV-animation sF... |
+| [A2-EXE-12](#a2-exe-12) | sh3commands / StabFmt | The format check did not know the size prefixes `w`, `N`, `F` and repeated prefixes | a mod's menu string with e.g. `%Ns` or `%lld` where the game passes a number |
+| [A2-EXE-20](#a2-exe-20) | sh3.exe / multiplayer chat | An over-long chat text from a peer left its remaining bytes in the message stream | a peer sending a chat text length above 1000 (a broken or hostile client) |
+| [UI-10a](#ui-10a) | menubase / list boxes | Part (a) of UI-10: the scrambled-text draw copy is cut to its 52-byte buffer (dead code in sh3.exe) | none in sh3.exe (no code sets the scramble state) |
+| [UI-10b](#ui-10b) | menubase / list boxes | Part (b) of UI-10: text items of type-1 lists are always terminated | a list entry as long as the item buffer or longer (64 characters for the standard list box) |
+| [A2-CPK-10](#a2-cpk-10) | StateMachine | MIS-41 kept the last character of an unterminated last string, which the original cuts | a state-machine file whose last string ends at the end of the stream without a NUL |
+| [GW-SetPrivateProfileString](#gw-setprivateprofilestring) | FileManager / ini files | Setting an over-long section, key or value overflows a stack buffer | a caller that sets a value of about 11000 characters or a section name that long |
 
 <a id="col-09"></a>
 ### COL-09: CZonesCtrl::Load's report of removed zones overflows two fixed buffers
@@ -2514,7 +3198,73 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit test: build a sGeometry with numTexCoords = N and a controller whose target is texCoords, clone it under a guarded allocator (page heap / canary after the block) and check no write past 8*N. Emucheck of 0x1000c9b0 with a crafted source object can show the 12*N memcpy length.
 - **Notes:** none; the audit entry is accurate.
 
-## Null pointer dereferences (104)
+<a id="a2-exe-12"></a>
+### A2-EXE-12: The format check did not know the size prefixes `w`, `N`, `F` and repeated prefixes
+
+- **Verdict:** ours: defect of the stage-2 fix UI-12 (the check `StabFmtNeed`). Found by audit 2; CONFIRMED, the CRT part checked in the tool set's `output.c` (crash with deliberately odd format strings only).
+- **Cause:** `StabFmtNeed` (sh3commands/StabFmt.h) checks a localised menu string before it is used as a printf format. It handled the size prefixes `h`, `l`, `L`, `I`. The VC7.1 printf also takes `w`, `N` and `F` as size prefixes, and prefixes may repeat (`%lld`, `%hhs`). The check read `%N`, `%F`, `%w` and the second letter of a repeated prefix as "not a conversion", counted no argument for it and took the following conversion letter as text.
+- **Trigger:** a mod's menu string with `%Ns` where the call passes an integer: the check passed and `sprintf` used the number as a string pointer. After a `%lld` every later argument was checked against the wrong slot. No stock string uses these prefixes.
+- **Effect:** a crash, or an output longer than counted, with such a string.
+- **Fix:** a loop over the prefixes (StabFmt.h:63-76): `h`, `N`, `F` are skipped, `l` and `w` mark the conversion as wide (a wide `%s` is refused), `L` and `I` are refused, repeated prefixes are consumed. A refused format is printed as plain text. Every stock string still passes.
+- **Test:** native tests in src/tests/sh3commands/test_commands.cpp (`StabFmtNeed("%Ns", "d", 0) == 0`, `StabFmtNeed("%ws", "s", 5) == 0`).
+- **Notes:** stage 3: the VS2022 CRT reads `ll`, `z`, `j`, `t` as sizes (`ll` takes two slots) and `%F` / `%a` as conversions; the check follows the VC7.1 rules and must be revisited with the tool set change. Parent entry: [UI-12](#ui-12).
+
+<a id="a2-exe-20"></a>
+### A2-EXE-20: An over-long chat text from a peer left its remaining bytes in the message stream
+
+- **Verdict:** ours: a loose end of the stage-2 fix SH3A-03. The verification rated it CONFIRMED-DIFFERENT: harmless in practice, because the messenger repositions the stream after every message; the finding's second half is not a bug.
+- **Cause:** SH3A-03 cut a peer's text length to the 1000-byte buffer of `CNetText` (SH3/Game.cpp) and read only that many bytes. The rest of the over-long text stayed unread in the stream.
+- **Trigger:** a peer that sends a text length above 1000 (a broken or hostile client). Multiplayer only.
+- **Effect:** none found: the messenger sets the stream position to the end of each message itself. The fix makes the function correct on its own.
+- **Fix:** after the first 1000 bytes the rest is skipped (`pos += full - len`); when the rest would pass the end of the stream, the stream's error is set and the call fails, as the full read would have (Game.cpp:2240). Under [Stability] Enabled.
+- **Test:** by reading. Not run in a multiplayer session.
+- **Notes:** the second half of the finding ("the terminator cuts a text of exactly 1000 characters") is NOT A BUG: a sender's text has at most 999 characters plus the NUL. Unchanged. Parent entry: [SH3A-03](#sh3a-03).
+
+<a id="ui-10a"></a>
+### UI-10a: Part (a) of UI-10: the scrambled-text draw copy is cut to its 52-byte buffer (dead code in sh3.exe)
+
+- **Verdict:** sub-part of [UI-10](#ui-10) (original 1.4b code; unreachable in sh3.exe). The id UI-10a is the code's name for part (a) of that entry.
+- **Cause:** `DrawScrambledText` (menubase/menucontrols.cpp) copies the whole text plus a NUL into a 52-byte stack buffer without a bound.
+- **Trigger:** none: its only caller runs it when a list's scramble state is non-zero, and no code in sh3.exe ever sets that state. A mod or plugin that set it could reach it with a text longer than 51 characters.
+- **Effect:** would be a stack overflow; not reachable today.
+- **Fix:** `STAB_DO(if (len > 51) len = 51)` (menucontrols.cpp:525). Under [Stability] Enabled.
+- **Test:** by reading (audit 2 reviewed UI-10a/b without a finding).
+- **Notes:** full description in [UI-10](#ui-10).
+
+<a id="ui-10b"></a>
+### UI-10b: Part (b) of UI-10: text items of type-1 lists are always terminated
+
+- **Verdict:** sub-part of [UI-10](#ui-10) (original 1.4b bug, confirmed there). The id UI-10b is the code's name for part (b) of that entry.
+- **Cause:** for type-1 lists `AddItem`, `SetItem`, `InsertItem` and the shifts in `InsertItem` / `RemoveItem` (menubase/menucontrols.cpp) copy with `strncpy(item, text, m_itemLen)` into a buffer of `m_itemLen` bytes, which leaves a text of that length or more without a terminator.
+- **Trigger:** a list entry of 64 characters or more in a standard list box (a long localised or modded string, a long file or mission name).
+- **Effect:** the entry is drawn with garbage appended, and reads run into the next heap block. No write past the item.
+- **Fix:** after each of these copies the last byte of the item is set to 0 (menucontrols.cpp:2770, 2796, 2827, 2832, 2862). Under [Stability] Enabled. A long entry changes from garbage to a text cut at `m_itemLen - 1` characters.
+- **Test:** by reading (audit 2 reviewed UI-10a/b without a finding); the native test proposed in UI-10 (a list with item length 8 and a 10-character text) was not checked for.
+- **Notes:** full description in [UI-10](#ui-10).
+
+<a id="a2-cpk-10"></a>
+### A2-CPK-10: MIS-41 kept the last character of an unterminated last string, which the original cuts
+
+- **Verdict:** ours: defect of the stage-2 fix MIS-41 (a category A fix changed a result that was not a fault); confirmed (nit) by the audit 2 verification.
+- **Cause:** `ReadString` terminates a string that ends at the end of the stream. The original writes `dst[n - 1] = 0`, which cuts the last character for n >= 1 and writes before the buffer only for n = 0. MIS-41 wrote `dst[n] = 0`, which keeps the character.
+- **Trigger:** a state-machine file whose last string is unterminated.
+- **Effect:** a string one character longer than in the original. No fault.
+- **Fix:** StateMachine/StateMachine.cpp:83: `dst[n ? n - 1 : 0] = 0` with the fixes on. Only the n = 0 write (`dst[-1]`) differs from the original now.
+- **Test:** by reading.
+- **Notes:** related: [MIS-41](#mis-41).
+
+<a id="gw-setprivateprofilestring"></a>
+### GW-SetPrivateProfileString: Setting an over-long section, key or value overflows a stack buffer
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4).
+- **Cause:** `CIniFile::SetPrivateProfileString` (0x10006090) builds `[section]` and `key=value` with `sprintf` in a 0x2b0c-byte stack buffer without a length test.
+- **Trigger:** key + value + 2 above 11020 characters, or a section name of 11017 or more. Such a value would also overflow `value[0x2800]` in SaveFileAs. Not reachable with normal game data.
+- **Effect:** a stack overflow (crash).
+- **Fix:** FileManager/IniFile.cpp:816: the call returns false for such input. Changes only a faulting case. Gated by [Stability] Enabled.
+- **Test:** FileManager native tests with `--stability`.
+- **Notes:** related: [GW-SaveFileAs](#gw-savefileas).
+
+## Null pointer dereferences (112)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -2622,6 +3372,14 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [KRN-50](#krn-50) | Kernel / FileManager / Utils / sound / our code | LipsSync drops morph set 0 when it has fewer than 2 neutral targets but keeps m_pCurrent; Play then dereferences NULL | a head whose "SpeechNormal" (set 0) morph controller has fewer than 2 neutral targets (m_nNeutral = m_nTargets... |
 | [K-SetRenderTarget](#k-setrendertarget) | Kernel (K1-K7 review) | sCamera::SetRenderTarget dereferences `t->data` before the null test | callers pass material texture slots that can be NULL: scene.cpp:995 `RenderReflection(m_water.geometry->materi... |
 | [K-ComputeNormals](#k-computenormals) | Kernel (K1-K7 review) | sGeometry::ComputeNormals writes `normals` without the memset's null test | a geometry with numVertices > 0, faces, and `normals == NULL` and a call with vertexNormals = true. Every load... |
+| [A2-EXE-04](#a2-exe-04) | sh3.exe / patrol results page | The results page faulted on a mission objective without a name | mod / custom mission data: an objective without an `ObjName` key reaches the final page in state 0 or 1 |
+| [A2-EXE-08](#a2-exe-08) | Mission / on-screen messages | A game message with a missing menu string still faulted, and `%%` was shown doubled | a shortened `*_menu.txt` (string id past the table); or a message string containing `%%` |
+| [A2-EXE-15](#a2-exe-15) | sh3.exe / TDC page | The TDC page's null guard came after the first use of the pointer | no targeting helper or TDC object while the TDC page is active |
+| [A2-EXE-17](#a2-exe-17) | sh3.exe / multiplayer session page | Unguarded pointers left in the multiplayer session page (Start button, chat list) | the session page without a net state, local player, sync object or chat list (the GB-04 / GB-15 conditions) |
+| [A2-B-06](#a2-b-06) | sh3.exe / port docking, snorkel refit | Two string compares added by category B fixes had no test for a missing menu string | a mod's Flotilla.cfg naming a base without a menu string (FixFlotillaBaseDocking=1), or a menu file without string 1262 |
+| [A2-CPK-02](#a2-cpk-02) | Kernel / textures | A texture whose creation failed stays marked as a render target; the next update calls through NULL | a texture the game updates (a screen copy, a dynamic texture) fails to be created: out of video memory, or the frames after a failed device reset |
+| [A2-CPK-03](#a2-cpk-03) | StateMachineCtl | PlayAnim calls through the state machine class that MIS-47 set to NULL | a state machine class is deleted while one of its instances still gets a PlayAnim action (teardown order) |
+| [A2-CPK-16](#a2-cpk-16) | Kernel / Particles | Three unchecked results in the fallback code of earlier fixes | a second failure in a row: a failed allocation or vertex-buffer lock right after the failure the fallback is for |
 
 <a id="col-01"></a>
 ### COL-01: A received ammunition-damage message crashes when the shooter is gone or the ship has no zones or body
@@ -3763,7 +4521,95 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit test: ComputeNormals(true, true, true) on a geometry with normals = NULL returns without fault; existing K3 emucheck stays green.
 - **Notes:** K3. The "shared-flag walk tests this geometry's bit at every step" quirk (same function) only affects which source gets the flag cleared; no crash.
 
-## Uninitialised data (18)
+<a id="a2-exe-04"></a>
+### A2-EXE-04: The results page faulted on a mission objective without a name
+
+- **Verdict:** ours: defect of the stage-2 fix SH3A-05, a regression (found by audit 2, the NULL dereference confirmed by reading).
+- **Cause:** the bound that SH3A-05 added to `FillResults` (SH3/Pages/PageFinal.cpp) computed `strlen(o->m_name)` without a NULL test, while the same expression already counted a missing menu string as 6. An objective without an `ObjName` key has a NULL name (`CObjective::Load` stores `StrDup(NULL)`). The original `sprintf("%s -> %s\n", NULL, ...)` printed "(null)" and did not fault.
+- **Trigger:** a mission objective without `ObjName` (mod or hand-made mission data) in state 0 or 1 when the final page fills its results. Whether such an objective reaches the page without faulting earlier was judged plausible, not proven.
+- **Effect:** a crash on the results page that the original game did not have.
+- **Fix:** `(o->m_name ? strlen(o->m_name) : 6)` in both tests (PageFinal.cpp:411 and :416): a NULL name counts as the 6 characters `sprintf` prints. Under [Stability] Enabled (inside the STAB_SEL of SH3A-05); Enabled=0 runs the original.
+- **Test:** by reading. Not run in the game.
+- **Notes:** parent entry: [SH3A-05](#sh3a-05).
+
+<a id="a2-exe-08"></a>
+### A2-EXE-08: A game message with a missing menu string still faulted, and `%%` was shown doubled
+
+- **Verdict:** the NULL fault is an original 1.4b bug that the stage-2 fix MIS-27 left in; the `%%` output change was ours (defect of MIS-27). Found by audit 2, CONFIRMED (nit).
+- **Cause:** MIS-27 replaced `sprintf(text, GetMenuString(id))` in `ShowGameMessage` (Mission/UnitUtils.cpp) by a bounded copy, `StabCopy(text, GetMenuString(id), ...)`. `GetMenuString` returns NULL for an id outside the string table and `StabCopy` reads its source without a NULL test, so the fault of the original stayed. Also, the original `sprintf` turned `%%` in the string into `%`; the plain copy showed `%%`.
+- **Trigger:** `ShowGameMessage` with a string id at or past the string count (a shortened menu text file of a mod or language pack); the eight ids used are fixed. The `%%` difference needs a string that contains `%%`.
+- **Effect:** a crash (as in the original) for the missing string; a doubled percent sign for the second case (new with MIS-27).
+- **Fix:** a local helper `StabCopyMsgText` (UnitUtils.cpp:354-366) copies the menu string as text the way `sprintf` prints a string without conversions: NULL gives an empty text, `%%` gives `%`, the result is cut to the 512-byte buffer. Used at :372 under [Stability] Enabled; Enabled=0 runs the original `sprintf`.
+- **Test:** by reading. Not run in the game.
+- **Notes:** parent entry: [MIS-27](#mis-27).
+
+<a id="a2-exe-15"></a>
+### A2-EXE-15: The TDC page's null guard came after the first use of the pointer
+
+- **Verdict:** ours: the stage-2 fix GA-15 was placed too late; the fault itself is the original's (found by audit 2, CONFIRMED, nit).
+- **Cause:** in `UpdateMode` (SH3/Pages/PageTDC.cpp) the GA-15 guard `STAB_RET(!g_pSubWeapon || !g_pSubWeapon->m_pTDC)` stood below the first `g_pSubWeapon->m_pTDC->IsManualSpeed()`.
+- **Trigger:** no targeting helper or no TDC object while the TDC page is active (the GA-15 condition).
+- **Effect:** the null dereference GA-15 was meant to remove remained at the earlier line.
+- **Fix:** the guard is the first statement of the function (PageTDC.cpp:219); the later copy is removed. Under [Stability] Enabled.
+- **Test:** by reading. Not run in the game.
+- **Notes:** parent entry: [GA-15](#ga-15).
+
+<a id="a2-exe-17"></a>
+### A2-EXE-17: Unguarded pointers left in the multiplayer session page (Start button, chat list)
+
+- **Verdict:** original 1.4b bugs; the stage-2 fixes GB-04 / GB-15 were incomplete (found by audit 2, CONFIRMED, nit: faults only where the original faulted).
+- **Cause:** in SH3/Pages/PageNetSession.cpp the Start button arm still used the net state's player count, the local player's id, the session's sync object and a button pointer without a test, and `ResetAlpha` guarded the chat list's focus flag but then passed the same pointer on to the list fill.
+- **Trigger:** the session page while one of these objects is missing (a session that is closing or was never fully set up); the same conditions as GB-04 and GB-15. Multiplayer only.
+- **Effect:** a crash, as in the original.
+- **Fix:** the chat list is filled only when it exists (PageNetSession.cpp:625); the Start arm returns when the net state, the local player or the sync object is missing (:739); the button's focus flag is set only when the button exists (:749). Under [Stability] Enabled; Enabled=0 runs the original statements.
+- **Test:** by reading. Not run in a multiplayer session.
+- **Notes:** parent entries: [GB-04](#gb-04), [GB-15](#gb-15).
+
+<a id="a2-b-06"></a>
+### A2-B-06: Two string compares added by category B fixes had no test for a missing menu string
+
+- **Verdict:** ours: defect of the category B fixes SH3A-35 (`FixFlotillaBaseDocking`, default 0) and SH3B-32 (`SnorkelRefitTime`, default 1). Found by the B-fix audit of audit 2, confirmed by reading (nit, mod data).
+- **Cause:** the menu string lookup returns NULL for an id outside the string table. SH3A-35 compares the docking base's name with the string of every base of the flotilla; SH3B-32 compares each equipment item's name with string 0x4ee (1262, the snorkel). Neither tested the string before `strcmpi` / `strcmp`. The original has the same call for the home base only, and for 0x4ee in one branch only.
+- **Trigger:** SH3A-35: `FixFlotillaBaseDocking=1` and a mod whose Flotilla.cfg names a base id without a menu string. SH3B-32: a menu text file without string 1262 (unlikely).
+- **Effect:** a crash (compare with a NULL string) at the end of a patrol, or when the refit time is computed.
+- **Fix:** a base id without a menu string is no match (SH3/Pages/PageFinal.cpp:281); no compare when string 0x4ee is missing (SH3/Pages/PageUboat.cpp:2318). Both are inside their B switch, so with the switch off the code is v1.3's.
+- **Test:** by reading. Not run in the game.
+- **Notes:** the player-visible fixes are in [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-35) and [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3b-32); nothing changes there for correct data.
+
+<a id="a2-cpk-02"></a>
+### A2-CPK-02: A texture whose creation failed stays marked as a render target; the next update calls through NULL
+
+- **Verdict:** ours: defect of the stage-2 fix KRN-07 (it moved the original crash by one call); confirmed (verified by the reviewing session of audit 2).
+- **Cause:** with the fixes on, a failed `CreateTexture` / `CreateCubeTexture` in `sTexture::Load` jumps to `done` with `d->tex == 0` and returns false, but `renderTarget` was already set to true and `done:` sets `d->autoMip` from the flags. `sTexture::Update` tests only `renderTarget` and then calls `GetSurfaceLevel` on `data->tex`; `UpdateMipMap` calls `GenerateMipSubLevels` on it. `SetRenderTarget` was guarded (K-SetRenderTarget), these two were not.
+- **Trigger:** a texture that the game updates (a DataFormat 3 screen copy such as "SunBackBuffer", or any dynamic texture) whose creation fails: out of video memory, or the frames between a failed `ResetDevice` and the next one. Whether D3D9 fails the creation on a not-reset device was not tested.
+- **Effect:** a NULL call (crash) one call later than in the original.
+- **Fix:** Kernel/TEXMGR_dx.CPP: a new static `StabLoadFailed` (:112) runs on both failure exits of `sTexture::Load` (:180 render target, :321 texture / screen copy). It releases whatever was created (`tex`, `depthSurf`, `depthTex`) and sets `renderTarget = false`, so `Update` calls `Load` again instead of `GetSurfaceLevel` on NULL. `done:` clears `autoMip` when there is no texture (:382). NULL tests in `Update` (:394) and `UpdateMipMap` (:414). A texture whose creation keeps failing is tried again on every `Update` / `SetActive`, as v1.3 does after a failed reset. Gated by [Stability] Enabled.
+- **Test:** by reading (audit 2; audit 3 fix_round.md re-read it). Not run in the game.
+- **Notes:** related: [KRN-07](#krn-07), [KRN-01](#krn-01), [A2-CPK-01](#a2-cpk-01), [A2-CPK-16](#a2-cpk-16).
+
+<a id="a2-cpk-03"></a>
+### A2-CPK-03: PlayAnim calls through the state machine class that MIS-47 set to NULL
+
+- **Verdict:** ours: defect of the stage-2 fix MIS-47 (the original's use after free became a NULL call; not a new crash case); confirmed by the audit 2 verification.
+- **Cause:** after `~CStateMachineClass` the surviving instances see `*m_ppClass == NULL` (MIS-47). `Reset` and `Update` test for that. `SMActionInst::PlayAnim` did `cls = m_pMachine->GetClass(); cls->GetStateData(state)` without a test. `PlayAnim` is also reached outside `Process` (`PlayAnimIntr`).
+- **Trigger:** a state machine class deleted while one of its instances still gets a PlayAnim action. Plausible, not demonstrated.
+- **Effect:** a NULL call instead of the original's call into freed memory: a crash either way.
+- **Fix:** StateMachineCtl/SMActionInst.cpp:148: `STAB_RETV(!cls, true)` after `GetClass()`. The animation has started by then; only the WaitForAnim transition is not added. Gated by [Stability] Enabled.
+- **Test:** by reading. Not run in the game.
+- **Notes:** related: [MIS-47](#mis-47). A2-CPK-11 (MIS-46: a condition that reallocates the transition list and returns false) was judged not a bug: no registered condition inserts a transition and returns false; no code change.
+
+<a id="a2-cpk-16"></a>
+### A2-CPK-16: Three unchecked results in the fallback code of earlier fixes
+
+- **Verdict:** ours: defects of the stage-2 fixes KRN-01, KRN-07 and COL-69; confirmed (nit) by the audit 2 verification.
+- **Cause:** (1) Kernel/OTLENG_dx.CPP: the scratch block KRN-01 uses when the primitive vertex buffer cannot be locked was `malloc`ed without a test. (2) `sPointSpriteGeometry::UpdateDrawList` tested the vertex buffer but not the `Lock` result (`sGeometry::UpdateDrawList` tests both). (3) Particles/ParticleGenerator.cpp: the one-element fallback `EngAlloc` of COL-69 was not tested.
+- **Trigger:** each needs a second failure in a row (out of memory, or a lost device at the wrong moment).
+- **Effect:** a write through NULL or an uninitialised pointer (crash).
+- **Fix:** (1) the scratch block is a function-scope static allocated on the first batch with the fixes on (while memory is plentiful), and a failed malloc is retried on the next batch. The about 15 vertex writers still have no NULL path, so a malloc that fails on every batch since start-up still faults (that needs a 960 KB allocation to fail at the first draw). (2) a failed `Lock` returns. (3) when the fallback allocation also fails the pool is empty (`m_nFree = -1`, `count = 0`) and the list-end write is skipped. Gated by [Stability] Enabled.
+- **Test:** by reading. Not run.
+- **Notes:** related: [KRN-01](#krn-01), [KRN-07](#krn-07), [COL-69](#col-69), [A2-CPK-02](#a2-cpk-02). A2-CPK-18 (limits of build_exe.py's alignment check) is a note about a build tool: no code change.
+
+## Uninitialised data (24)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -3785,6 +4631,12 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [SH3A-26](#sh3a-26) | sh3.exe core / careers | PageCredits uses an uninitialised file name for text languages other than 0..2 | TextsLanguage >= 3 or negative (hand-edited main.cfg, other localized releases or translation mods that add a ... |
 | [SH3A-32](#sh3a-32) | sh3.exe core / careers | SendGameMessage leaves *result uninitialised when the page is missing | the only caller that passes `result` is `MisCmd::CheckClosestContacts` (0x005139f0) with id 0x3f000000 (the pa... |
 | [SH3A-45](#sh3a-45) | sh3.exe core / careers | m_2624 (torpedo hits at the last morale update) never initialised or reset | the first morale update after the page is created (menu load; malloc'd, so m_2624 is whatever the heap held, o... |
+| [A2-EXE-07](#a2-exe-07) | sh3.exe / transfer page | "No flotilla active": the transfer page kept a stale or uninitialised flotilla id | modded Flotilla.cfg: no flotilla active at date + 28 days while the career's flotilla index is not 0 |
+| [A2-EXE-16](#a2-exe-16) | sh3.exe / load career page | Loading an older save could delete every other save of the patrol when the save's date could not be read | the selected `.sav` cannot be opened at that moment (another program holds it) |
+| [GW-NewSection](#gw-newsection) | FileManager / ini files | A comment-only section gets a random hash, so other sections can be found or missed at random | an ini file with a comment block that forms a section without a name |
+| [A3-G1-32](#a3-g1-32) | sh3.exe / barracks | Station check-box widths uninitialised for a text language outside 0..2 | main.cfg [SETTINGS] TextsLanguage hand-edited to a value below 0 or above 2 |
+| [A3-G2-11](#a3-g2-11) | game / crew reports | A repeated crew report re-dates the waiting one with an uninitialised date and time | the same crew report is queued again while its first copy still waits to be spoken |
+| [A3-SIDE-13](#a3-side-13) | Kernel.dll | A model with fewer vertex colours than vertices got random colours for the rest | a .dat geometry chunk with a short colour list; none in stock or GWX data |
 
 <a id="col-52"></a>
 ### COL-52: BirdCtrl copy constructor copies m_bInit but not the bird objects
@@ -3983,6 +4835,72 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Fix:** `m_2624 = 0;` in the constructor only (deterministic start, equal to the common fresh-heap case). Also resetting it at mission start (as m_2620 is) would change the loaded-save case (hits re-applied in full, like ships sunk already are): a small, visible morale change, so keep that part out of A or put it behind a switch.
 - **Test:** native unit test of TrainAll with m_2624 poisoned to INT_MIN vs 0.
 - **Notes:** the "torpedo hits applied again after loading" effect also exists by design for ships sunk (m_2620 reset to 0), so it is not unique to the missing reset.
+
+<a id="a2-exe-07"></a>
+### A2-EXE-07: "No flotilla active": the transfer page kept a stale or uninitialised flotilla id
+
+- **Verdict:** ours: defect of the stage-2 fix SH3B-21 (the stale read is the original's, but the original quit at that point; the fix started to use the value). Found by audit 2, CONFIRMED by the verification (wrong behaviour / wild index, mod data only).
+- **Cause:** `FillFlotillas` (SH3/Pages/PageTransfer.cpp) reads the "current flotilla" as `m_ids[m_flotSel]` inside its loop over the list rows. On the first pass only `m_ids[0]` has been refreshed, and the constructor does not set `m_ids`, so with a flotilla index other than 0 the value is what an earlier call left, or uninitialised memory. The original called `exit(0)` in the "no flotilla active" case; SH3B-21 replaced the exit with `m_ids[0] = cur` and so kept the bad value.
+- **Trigger:** no flotilla active at the career date + 28 days while the career's flotilla index is not 0 on entry. Only with a modded Flotilla.cfg (the same condition as [SH3B-21](#sh3b-21)).
+- **Effect:** the flotilla icon showed frame `garbage - 0x386`, and a later transfer indexed the flotilla table with that value (a wild read).
+- **Fix:** with the fixes on, the career's current flotilla is taken once before the loop, `m_flotList[m_flotSel]` (index 0 when `m_flotSel` is -1 or outside 0..9), the value `UpdateCareerAfterDays` uses, and SH3B-21 stores that (PageTransfer.cpp:109-110, :136). Enabled=0 still calls `exit(0)` as the original.
+- **Test:** by reading. Not run in the game (needs mod data).
+- **Notes:** the audit also noted that CareerUtils.cpp still has an unconditional `exit(0)` for the same condition in `UpdateCareerAfterDays` (the SH3A-10 path, see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sh3a-10)). A2-EXE-10 (no code change): SH3B-23 on the same page stores the new base's departure longitude and latitude under the master switch, so Careers.cfg differs from v1.3's between a transfer and the next patrol start; the values are recomputed at patrol start, the verification asked only for a row in SAVE_COMPAT_REVIEW.md.
+
+<a id="a2-exe-16"></a>
+### A2-EXE-16: Loading an older save could delete every other save of the patrol when the save's date could not be read
+
+- **Verdict:** ours: a side effect of the stage-2 fix SH3B-06 at a caller it did not cover; v1.3 compared against uninitialised values here. Found by audit 2, CONFIRMED (data loss in a rare fault).
+- **Cause:** loading an in-patrol save removes the saves that are newer than it. The page (SH3/Pages/PageLoadCareer.cpp, Load arm, save type 3) reads the selected save's date with `GetFileWriteTime` and ignored a failure. SH3B-06 made a failed read return 0 instead of leaving the outputs uninitialised. With date 0 every other readable save of the patrol is "newer".
+- **Trigger:** the selected `.sav` cannot be opened for reading at that moment, e.g. another program holds it exclusively, right after the load command succeeded. Rare.
+- **Effect:** the crew files and save files of all other saves of that patrol were deleted. (The original compared against random stack values, so it could delete some, all or none.)
+- **Fix:** the Load arm does what the delete arm of the same page already did: on a failed read `date1 = time1 = 0x7fffffff`, so no save is newer and nothing is deleted (PageLoadCareer.cpp:679). Under [Stability] Enabled; Enabled=0 runs the original call.
+- **Test:** by reading. Not run in the game.
+- **Notes:** parent entry: [SH3B-06](#sh3b-06).
+
+<a id="gw-newsection"></a>
+### GW-NewSection: A comment-only section gets a random hash, so other sections can be found or missed at random
+
+- **Verdict:** confirmed (original 1.4b bug, GROUNDWORK.md section 4). GWX's patched FileManager.dll fixes the same bug (`gwx.filemanager_newsection_fix`).
+- **Cause:** `CIniFile::NewSection` (0x10005c50) leaves `hash` uninitialised for a section that has only a comment. The hash is the key of the section map.
+- **Trigger:** an ini file with a comment-only section; the value is whatever the heap held.
+- **Effect:** lookups of other sections can hit the wrong section or miss, at random.
+- **Fix:** FileManager/IniFile.cpp:660: the hash is 0 with the fixes on (as the GWX fix). Changes only a faulting case. Gated by [Stability] Enabled.
+- **Test:** FileManager native tests with `--stability`.
+- **Notes:** none.
+
+<a id="a3-g1-32"></a>
+### A3-G1-32: Station check-box widths uninitialised for a text language outside 0..2
+
+- **Verdict:** confirmed for the code, latent (original 1.4b bug, found by audit 3; trigger only by a hand-edited main.cfg)
+- **Cause:** SH3/Pages/PageBarracks.cpp SetCampaignMode: `float widths[11]; switch (GetLanguage(0)) { case 0: ... case 1: ... case 2: ... }` has no default arm, and the widths are then used to place the eleven station check boxes. The language number comes unclamped from main.cfg [SETTINGS] TextsLanguage, while the text loader maps any value outside 0..2 to "en", so such a value otherwise works.
+- **Trigger:** TextsLanguage below 0 or above 2 in main.cfg. Stock and the localised releases use 0..2.
+- **Effect:** the check boxes of the crew station list get random widths (stack garbage): wrong click areas or layout. No memory fault.
+- **Fix:** PageBarracks.cpp:10541-10542: with the fixes on the widths are set to the English set before the switch. Gated by [Stability] Enabled.
+- **Test:** code reading. Not run in the game.
+- **Notes:** not followed: whether the settings page can ever store a value above 2.
+
+<a id="a3-g2-11"></a>
+### A3-G2-11: A repeated crew report re-dates the waiting one with an uninitialised date and time
+
+- **Verdict:** confirmed (original 1.4b bug, found by audit 3; minor, non-deterministic, no memory fault)
+- **Cause:** game/gameinfo.cpp CMsgList::Insert: when a record with the same id already waits, it copies `rec->m_date` and `rec->m_time` into the waiting record and deletes `rec`. On the QueueMessage path those two members of the new record are not set yet (the constructor sets only priority and timeout; the block comes from malloc); the date and time are the function's arguments.
+- **Trigger:** the same crew report template is queued a second time while the first still waits (a busy speech queue). How often this happens was not measured.
+- **Effect:** the waiting report gets a garbage time. The time-out test compares it with the current time: a garbage value of 0 or below drops the report at once, a large value keeps it until it is spoken. The garbage is also written to the save's message file as CrtDate / CrtTime. The loading path (`CMsgList::Load`) is not affected.
+- **Fix:** game/gameinfo.cpp:2259-2262: with the fixes on the waiting record gets the `date` and `time` arguments (the evidently intended re-date). Gated by [Stability] Enabled.
+- **Test:** code reading; the review checked that the arguments are right on both callers. Not run in the game.
+- **Notes:** related: A3-G2-12 (`FixCrewReportTimeout`, the time-out arithmetic itself, category B).
+
+<a id="a3-side-13"></a>
+### A3-SIDE-13: A model with fewer vertex colours than vertices got random colours for the rest
+
+- **Verdict:** ours: side effect of the stage-2 fix KRN-05. Audit 3 verdict: CONFIRMED by reading; cosmetic and latent.
+- **Cause:** KRN-05 stops the loader from reading past a colour chunk that is shorter than the vertex count. The array is allocated for all vertices, so the entries past the chunk kept the allocator's content (the original read on past the chunk instead).
+- **Trigger:** a geometry chunk with 0 < colours < vertices. Of 10641 stock and 25750 GWX object chunks, 63 and 60 have vertex colours and every one has exactly as many as vertices.
+- **Effect:** colours on such a mesh that differ from run to run.
+- **Fix:** under `[Stability] Enabled`, Kernel/Load.cpp:650-655: the rest of a newly allocated array is set to opaque white (0xffffffff). An array that already existed keeps its old entries, as KRN-05 left it.
+- **Test:** the chunk survey above; read by the review. Not run.
+- **Notes:** related: KRN-05.
 
 ## Integer errors: divide by zero, overflow, sign (14)
 
@@ -4306,7 +5224,7 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit tests with a mirrored matrix, a zero vector and a == b.
 - **Notes:** the audit's "a scaled or slightly non-orthonormal matrix" overstates (1): uniform scale and rounding noise keep the argument >= ~1.
 
-## Hangs: loops and waits that never end (25)
+## Hangs: loops and waits that never end (29)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -4335,6 +5253,10 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [SH3A-01](#sh3a-01) | sh3.exe core / careers | Log paging loops never end when one message is taller than the text box (hang) | a single log message (title + text) taller than the text box: a long captain's-log entry (up to 0x3f6 typed ch... |
 | [SH3A-40](#sh3a-40) | sh3.exe core / careers | RecoverCrew can loop forever with fractional hit points | a non-integer m_a0. Stock: Basic.cfg [CREW_n] Hp = 10..15 and [MEDALS_CREW] HpStep = 5 / HpStep1stClass = 10 a... |
 | [KRN-46](#krn-46) | Kernel / FileManager / Utils / sound / our code | SdMusic: an unchecked CreateThread means an endless wait; "loaded" is published before "owned" | CreateThread failure: out of address space for the thread stack or a thread-count limit (long sessions near th... |
+| [A2-EXE-11](#a2-exe-11) | sh3.exe / crew casualties | The fix for the endless casualty loop changed the random draws in cases that did not hang | fractional crew hit points (modded Basic.cfg or an edited crew file) with a mix of values |
+| [A2-SIM-03](#a2-sim-03) | SH3Sim / torpedo room state | A corrupt save froze the game for seconds in the torpedo room reader | a cut or corrupt in-mission save or state message with a huge count in a torpedo bank or reserve record |
+| [A2-CPK-07](#a2-cpk-07) | SH3Sound / music | The music object's destructor waited 30 s and was then still freed under its loader thread | the music loader thread is still reading a file when the scene is unloaded or the game exits |
+| [A3-FIX-03](#a3-fix-03) | SH3Sound.act | The music object's wait for its loader thread had no time limit | not reachable as read: needs a music file read that blocks for good while the object is destroyed |
 
 <a id="col-20"></a>
 ### COL-20: RestrictMovement hangs with a zero or negative radius
@@ -4611,7 +5533,51 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit test with CreateThread stubbed to fail: StartLoad then Switch returns. The race: in-game only (or a stress test calling Load/Switch in two threads).
 - **Notes:** combine with KRN-44 (keep the handle, wait on it).
 
-## Threads and races (4)
+<a id="a2-exe-11"></a>
+### A2-EXE-11: The fix for the endless casualty loop changed the random draws in cases that did not hang
+
+- **Verdict:** ours: defect of the stage-2 fix SH3A-40 (a category A fix that changed a non-faulting case). Found by audit 2, CONFIRMED (nit, mod data only).
+- **Cause:** `RecoverCrew` (SH3/Pages/PageBarracks.cpp) hangs in the original when every remaining man of its list has a hit-point value between -1 and 0. SH3A-40 changed the removal test from `<= -1` to `< 0`. That also removed such men in runs where the original finishes (a mix of values), which changed the number of rounds and of `Random32()` draws.
+- **Trigger:** fractional hit points: a modded Basic.cfg or an edited crew file. Stock data uses whole numbers and cannot reach it.
+- **Effect:** with such data, who is hurt differed from the original although nothing hung. No crash.
+- **Fix:** the removal test is the original `<= -1.0f` in both modes. With the fixes on, the first loop returns after a pass that ticked nobody, and the second returns before a draw when no listed man has a value of 0 or more (PageBarracks.cpp:5656-5676). These are exactly the cases in which the original looped forever; every finishing case runs as the original, with the same count and the same draws.
+- **Test:** by reading. Not run in the game.
+- **Notes:** replaces the fix text of [SH3A-40](#sh3a-40) ("a ticked member leaves the list once m_a0 < 0").
+
+<a id="a2-sim-03"></a>
+### A2-SIM-03: A corrupt save froze the game for seconds in the torpedo room reader
+
+- **Verdict:** ours: defect of the stage-2 fix SIM-106, which traded the original's crash for a stall (found by audit 2, CONFIRMED; hang of seconds, corrupt stream only).
+- **Cause:** the fixed reader of the torpedo banks and reserves (SH3Sim/SubTorpedoSys.cpp) loops over a count read from the save or net stream. The count was checked against the allocated size for the stores, but not for the loop, and once the stream is in error each read returns at once.
+- **Trigger:** a cut or corrupt in-mission save, or a state message, with a count such as 0x7FFFFFFF in a bank or reserve record.
+- **Effect:** up to 2^31 empty iterations, four times (two banks, two reserves): a freeze of several seconds (estimated, not measured), then loading goes on with garbage. The original overran its array and crashed.
+- **Fix:** both loops are `for (x = 0; x < n && !s->error; x++)` (SubTorpedoSys.cpp:1185, :1210): a failed read ends the loop. Inside the existing SIM-106 `STAB_DO`, so under [Stability] Enabled.
+- **Test:** by reading. Not run.
+- **Notes:** a corrupt count that the stream can still serve (enough bytes left) is read and dropped as before. Parent entry: [SIM-106](#sim-106). A2-SIM-04 (the SIM-105 reader leaves the stream inside the block list) was rated NOT A BUG: nothing reads the stream after the list.
+
+<a id="a2-cpk-07"></a>
+### A2-CPK-07: The music object's destructor waited 30 s and was then still freed under its loader thread
+
+- **Verdict:** ours: defect of the stage-2 fix KRN-44 (Enabled=1 only); confirmed by the audit 2 verification. Not a regression in outcome: the original gives up after 3 s and the loader then writes to the freed object.
+- **Cause:** KRN-44 made `SdMusic::~SdMusic` sleep up to 2000 x 15 ms (the original: 200 x 15 ms) and then return without freeing the buffers. The return does not stop the deleting destructor from freeing the `SdMusic` object, and the loader thread's last statement writes `m_bLoaded` and `m_Load` into it. FIX_STATUS said "no 3 s cut-off"; the code had a 30 s one.
+- **Trigger:** the music loader thread still running when a music object is destroyed (a slow or stalled file read).
+- **Effect:** a freeze of up to 30 s on the main thread, then the original's write to freed memory.
+- **Fix:** SH3Sound/SdMusic.cpp:283-300. The destructor waits until the loader has set `m_bLoaded` (with KRN-46 that store is the loader's last access to the object). It also stops when the object's own loader thread has ended without setting it (at process exit Windows terminates the thread before the DLLs' destructors run; a terminated thread's handle is signalled) or when the object has no loader thread (a copy made during a load). The handle is kept per object (`m_StabLoad`, set where the thread is created, :522) and closed in the destructor. `WaitForSingleObject` is a new import of SH3Sound.dll, allowed by the user for this fix. Audit 3 (A3-FIX-03) put the 30 s cut-off back as a safety limit, so a loader stuck in its read cannot hang the shutdown for ever; leaving with a live loader after 30 s is the original's behaviour after 3 s. Enabled=0 keeps the original 3 s loop.
+- **Test:** by reading (audit 3 fix_round.md and review.md re-read the destructor). Not run in the game.
+- **Notes:** related: [KRN-44](#krn-44), [KRN-46](#krn-46), A3-FIX-03 (the cut-off and the per-object handle). audit2/fixes_cp_kernel.md still describes the first version (a wait without a cut-off and without the handle); the code and this entry are the current state.
+
+<a id="a3-fix-03"></a>
+### A3-FIX-03: The music object's wait for its loader thread had no time limit
+
+- **Verdict:** ours: limitation of the stage-2 fix A2-CPK-07 (KRN-44). Audit 3 verdict: CONFIRMED-DIFFERENT: the code limitation is real, but neither trigger is reachable in the game as read.
+- **Cause:** with the fixes on, `~SdMusic` waited for the loader thread without an end; the early exit "the thread has ended" used one static handle and owner, so it covered only the music object that started the last load.
+- **Trigger:** a loader thread blocked for good in its file read, or a second music object (the game creates one; a second would only be leaked, never destroyed). The destructor is called from game code, not from a DLL unload.
+- **Effect:** a hang at exit, where 1.4b went on after 3 s into a use of the freed object by the loader.
+- **Fix:** under `[Stability] Enabled`, SH3Sound/SdMusic.cpp: the handle is a member of the object (a small struct whose copy gives 0, so a cloned object does not share it); the destructor's wait ends when the load is done, when this object's loader thread has ended, when the object has no loader thread, or after 2000 x 15 ms = 30 s. `Enabled=0`: 200 x 15 ms as the original.
+- **Test:** read by the review (off: the original's 200 x 15 ms and handle handling; on: handle per object, closed once, 30 s cut-off). Not run.
+- **Notes:** risk kept on purpose: when the cut-off fires with a live loader, the loader later writes to the freed object (the original's behaviour after 3 s). The verifier advised against a cut-off for that reason; it needs a file read blocked for 30 s. Not settled: whether `SHSound::Action` can create the music object twice (it would only leak). Related ids without a code change: A3-FIX-04 and A3-FIX-05 (table "Third round: items without an entry").
+
+## Threads and races (5)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -4619,6 +5585,7 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [MP-107](#mp-107) | Multiplayer (saves) / MessageNet / Sensors | The client's message queue and the game-service library are used from two threads | only if the game thread runs a messenger Update or Flush during LoadGame (between StartThread and StopThread i... |
 | [KRN-41](#krn-41) | Kernel / FileManager / Utils / sound / our code | CPlaylist destructor races the CPL_THREAD preload thread | a playlist with PreloadMode = CPL_THREAD (1) destroyed shortly after it prepares a track (scene/menu change). ... |
 | [KRN-43](#krn-43) | Kernel / FileManager / Utils / sound / our code | playlist preload thread creates sounds while the main thread uses the same unsynchronised lists | PreloadMode = CPL_THREAD (1) only; never set in stock data (see KRN-41). Mods only; more likely on multi-core ... |
+| [A2-MP-10](#a2-mp-10) | Multiplayer.act / network worker thread | After a timed-out StopThread the next StartThread started no worker | a worker action longer than 2 s at StopThread (a blocking connect or download), then a load |
 
 <a id="mp-14"></a>
 ### MP-14: Master::StopThread gives up after 2 s and then closes the mutex the worker still uses
@@ -4664,7 +5631,18 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** in-game only (race); a native stress test with mode-1 playlists created and destroyed in a loop under a page heap can show it.
 - **Notes:** fix together with KRN-41/42.
 
-## Leaks (14)
+<a id="a2-mp-10"></a>
+### A2-MP-10: After a timed-out StopThread the next StartThread started no worker
+
+- **Verdict:** ours: defect of the stage-2 fix MP-14; confirmed by the audit 2 verification (by reading).
+- **Cause:** after a timeout, MP-14's `StopThread` kept the thread handle and left the stop flag set. A `StartThread` that came before the old worker had left its action saw a live handle, started nothing and did not clear the flag; the old worker then exited. The original started a second worker here (the MP-14 bug).
+- **Trigger:** a worker action longer than 2 s at `StopThread`, then a load.
+- **Effect:** no worker thread until the next `StartThread`: the network is not served during that load (multiplayer).
+- **Fix:** Multiplayer/Master.cpp: a stop generation instead of a flag. The worker gets {master, generation} and runs while its generation is current; `StopThread` raises the generation and, on a timeout, keeps the worker as `m_hStabOld` and the mutex open; `StartThread` closes a left worker's handle once it has ended and starts a worker of the current generation whenever none runs. Enabled=0 runs the original code.
+- **Test:** by reading (audit 3 fix_round.md: found correct; its A3-FIX-05 notes that a left worker's handle and the mutex are not released when the master is deleted, a nit). Not run.
+- **Notes:** related: [MP-14](#mp-14), A3-FIX-05.
+
+## Leaks (15)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -4682,6 +5660,7 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [SH3B-18](#sh3b-18) | sh3.exe pages F-Z | Museum leaks the side table on every visit | every museum visit, stock data. |
 | [GD-01](#gd-01) | camera behaviours / map / GameService | FollowPath's target object "CameraTarget#" is never deleted: a hidden object, its FollowPath and its message monitor leak for every event-camera event | the event camera (EventCamera.cpp:411-418) creates a FollowPath with a target waypoint name for every camera e... |
 | [GD-02](#gd-02) | camera behaviours / map / GameService | FollowPath re-initialisation adds another CFollowPathMsgMonitor each time | a FollowPath with a target that is stopped and restarted (camera deactivate/reactivate via 0xCE48E004/E005, Sc... |
+| [A3-G1-44](#a3-g1-44) | sh3.exe / U-boat page | Emblem list never closes its file search | every fill of the emblem tab of the U-boat page once the personal-emblem rank is reached |
 
 <a id="col-81"></a>
 ### COL-81: Label never finds its cached entry (leak and repeated ini parsing)
@@ -4837,6 +5816,17 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native test: Initialize, Stop, Initialize, then count the monitors on the target's controller list (must be 1).
 - **Notes:** related GD-01.
 
+<a id="a3-g1-44"></a>
+### A3-G1-44: Emblem list never closes its file search
+
+- **Verdict:** confirmed (original 1.4b bug, found by audit 3)
+- **Cause:** SH3/Pages/PageUboat.cpp ScanEmblems: `long h = _findfirst(...); ... do { ... } while (_findnext(h, &fd) == 0);` with no `_findclose(h)` after the loop.
+- **Trigger:** every fill of tab 5 (emblems) of the U-boat page; the search runs only when the player's experience has reached the second rank threshold.
+- **Effect:** one leaked find handle per click on the tab. No visible effect.
+- **Fix:** PageUboat.cpp:1190: `STAB_DO(_findclose(h))` after the loop. Gated by [Stability] Enabled.
+- **Test:** code reading. Not run in the game.
+- **Notes:** the `_findclose(-1)` on the failure path and the early return that skips the flotilla emblem belong to SH3B-34.
+
 ## Struct, vtable and view layout mismatches (2)
 
 | ID | Area | Title | Trigger |
@@ -4866,7 +5856,7 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native test: fill tab 4 and tab 5 lists in both orders and compare counts.
 - **Notes:** low priority; keep the layout in the byte-matching build.
 
-## Wrong tests and wrong variables (no gameplay effect) (45)
+## Wrong tests and wrong variables (no gameplay effect) (58)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -4915,6 +5905,19 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 | [KRN-20](#krn-20) | Kernel / FileManager / Utils / sound / our code | CIniFile::FindSection returns a section with a different name on a hash collision | a lookup of a section name that does not exist (or exists later in the multimap) and collides with one that ex... |
 | [KRN-23](#krn-23) | Kernel / FileManager / Utils / sound / our code | big-file index keyed only by name hash: lookups can return another file | the only archive the game opens is Data/Terrain/Data/TerrainData.BFI (game/Terrain.cpp:387; read through FileR... |
 | [KRN-30](#krn-30) | Kernel / FileManager / Utils / sound / our code | CVarSet::Test checks `v >= hi` instead of `v <= hi` (state-machine "...VarBetween") | a state machine (crew/animation .sm data embedded in .dat files) using IsGlobalVarBetween/IsLocalVarBetween. P... |
+| [A2-SIM-02](#a2-sim-02) | SH3Collisions / collision manager | When the next ship in the list broke apart, the ships after it missed that frame's collision tests | a collision or explosion breaks the list successor of the ship being tested |
+| [A2-CPK-05](#a2-cpk-05) | Sound | A sound that ran once without a sound device stays silent after the device appears | the sound device is unavailable at the first init (held by another program, unplugged) and available later in the same run |
+| [A2-CPK-06](#a2-cpk-06) | BezierWaypoint | The size check of COL-100 rejected a property-format waypoint block shorter than 24 bytes | a hand-made BezierWP block of 17 to 23 bytes; nothing the engine writes is that short |
+| [A2-MP-09](#a2-mp-09) | MessageNet / diagnostics | The MP-13 diagnostic counted send passes, so it logged on ordinary saves | probably any save with a unit of more than about 22 damage zones (a message that splits itself) |
+| [A2-MP-14](#a2-mp-14) | MessageNet / Multiplayer.act | The two readers of MP-20's extended length treated a damaged length differently | a damaged packet or save chunk with an extended length below 4 or past the packet |
+| [A3-G1-06](#a3-g1-06) | sh3.exe / career hub | Career hub writes the month and the year into the day text | opening the career hub when the shown month or year differs from the career date; visible for at most 0.1 s |
+| [A3-G1-14](#a3-g1-14) | sh3.exe / start-up and exit | Windows screen saver stays switched off after the game leaves through exit(0) | any `exit(0)` path of the game (see V-01, SH3A-10); also any crash (not covered) |
+| [A3-G1-19](#a3-g1-19) | sh3.exe / barracks | Recruit pool list tests the wrong control for "no specialisation" | every fill of the barracks pool list; no visible effect |
+| [A3-G1-30](#a3-g1-30) | sh3.exe / barracks | A petty officer promoted to officer keeps his "can be promoted" mark | dragging a promotion onto a petty officer who becomes an officer |
+| [A3-G1-31](#a3-g1-31) | sh3.exe / barracks, crew file | Crew swaps by drag and drop store the wrong compartment number for the man who comes back | swapping two men (or two officers) by drag and drop in the crew management |
+| [A3-G2-17](#a3-g2-17) | game / career files | Days in base of a patrol record are read from the submarine file instead of Patrols.cfg | every read of the patrol records (ReadPatrolsFile); no visible effect shown |
+| [A3-G2-19](#a3-g2-19) | game / career files | A profile without Patrols.cfg keeps the previous profile's patrol record in memory | start-up scan of the other players' career folders when one has no Patrols.cfg |
+| [V-01](#v-01) | sh3.exe careers | At sea when the last flotilla's period ends, the game quits to the desktop without a message | a career patrol still running on 1 July 1945 (stock data) or 31 May 1945 (GWX); not confirmed by a run |
 
 <a id="col-10"></a>
 ### COL-10: Validate's bad-box report reads the sphere array out of bounds (crash consequence of a KNOWN bug)
@@ -5410,6 +6413,265 @@ Verdicts: confirmed 337, milder than the entry 60, unreachable 37, unsettled 17,
 - **Test:** native unit test of CVarSet::Test(name, 1, 3) with v = 2 (original false, fixed true) and v = 5 (original true, fixed false); behaviour with the switch at 0 identical to the original (emucheck on 0x10007350).
 - **Notes:** strictly this is not a stability fix (no crash/UB); it belongs in A only because vanilla shows no difference. For modded data it is a B-type change, hence the default-off switch. Keep it out of the "always on" fix batch.
 
+<a id="a2-sim-02"></a>
+### A2-SIM-02: When the next ship in the list broke apart, the ships after it missed that frame's collision tests
+
+- **Verdict:** ours: defect of the stage-2 fix COL-17 (found by audit 2, CONFIRMED; wrong behaviour for one frame, low).
+- **Cause:** COL-17 made the collision manager's two loops (SH3Collisions/SH3ColManager.cpp) save the next ship before the body runs, so that a ship that breaks during its own turn does not end the pass. It did not cover the case that the saved next ship is the one that breaks: `Break` unlinks that ship's node and clears its `next`, the loop stepped onto the unlinked ship and ended there.
+- **Trigger:** pair loop: ship a collides with its list successor b and the collision breaks b. Grounding loop: an exploding object breaks the successor of the grounded ship.
+- **Effect:** every ship behind b in the list got no grounding or pair test in that frame. In this case v1.3 was better (its outer loop went on from a's successor). No use after free: the removal of a broken ship is deferred.
+- **Fix:** `StabColStep(n, saved)` (SH3ColManager.cpp:1135-1144) returns the current node's successor when the saved successor has been unlinked and the current node is still linked, otherwise the saved one. Both outer loops use it in their step expression (:1162, :1237), so it also applies after the `continue`s. Enabled=0 steps with `n->next` as the original. The inner pair loop is unchanged (its listener can only break a or b, and a is handled).
+- **Test:** by reading. Not run in the game.
+- **Notes:** parent entry: [COL-17](#col-17).
+
+<a id="a2-cpk-05"></a>
+### A2-CPK-05: A sound that ran once without a sound device stays silent after the device appears
+
+- **Verdict:** ours: defect of the stage-2 fix GE-06 (Enabled=1 only); confirmed by the audit 2 verification.
+- **Cause:** with no device (`!g_bSoundOK`) GE-06 sets `m_b2EC = true` ("created") although `m_pSound` is NULL, so the controller never calls `Create` again. The original retried every frame. `SoundSystemInit` is reference counted and tries `DirectSoundCreate8` again on every later call while `g_bSoundOK` is false, so the device can appear later in the same run.
+- **Trigger:** no sound device at the first init, a device at a later `SoundSystemInit`. Every `SoundSourceCtl` that had an Action in between (the menu sounds live for the whole session) was affected. Plausible, not tested.
+- **Effect:** those sounds never play; in the original they start to play. No crash.
+- **Fix:** Sound/SSource.cpp:719: `STAB_DO(if (m_b2EC && !m_pSound && g_bSoundOK) m_b2EC = false)` at the top of `Action`: one more `Create` when the device has appeared. Without a device there is still no retry every frame (GE-06's purpose). `m_b2EC && !m_pSound` arises only on GE-06's path. Gated by [Stability] Enabled.
+- **Test:** by reading. Not run.
+- **Notes:** related: [GE-06](#ge-06).
+
+<a id="a2-cpk-06"></a>
+### A2-CPK-06: The size check of COL-100 rejected a property-format waypoint block shorter than 24 bytes
+
+- **Verdict:** ours: defect of the stage-2 fix COL-100; confirmed-different by the audit 2 verification (theoretical: no writer produces such a block).
+- **Cause:** `BezierWP::Load` ran `STAB_RETV(size < 24, 0)` before the format test. 24 is the size of the old fixed record. A property-format block can be valid from 17 bytes on (8 bytes + `"BezierWP\0"`) for the original, which compares the name and then calls `GetRuntimeClass()->Load`.
+- **Trigger:** a property block of 17 to 23 bytes. `CProperty::Store` writes every declared property (Link, Tangent, Speed, WaitTime, Flags, Events), so every block the engine writes is far above 24 bytes. Only a hand-made block is that short, and it would set no property.
+- **Effect:** such a waypoint was dropped with the fixes on and loaded by the original. No known file is affected.
+- **Fix:** BezierWaypoint/BezierWaypoint.cpp:295: the limit before the name test is 17; the 24-byte limit moved to the old-record path (:300). Gated by [Stability] Enabled.
+- **Test:** by reading. Not run.
+- **Notes:** related: [COL-100](#col-100).
+
+<a id="a2-mp-09"></a>
+### A2-MP-09: The MP-13 diagnostic counted send passes, so it logged on ordinary saves
+
+- **Verdict:** ours: defect of the stage-2 diagnostic of MP-13 (it runs with Enabled=1, not behind the switch); confirmed (nit, arithmetic from the code, not run).
+- **Cause:** the diagnostic compared the growth of the send counter with the growth of the queue. `Send` raises its counter once per successful pass, and a message that splits itself (flag 0x800: CSaveDamageMessage at about 22 zones, CSimManNet) is posted once and sent in two or more passes.
+- **Trigger:** an ordinary save with such a message.
+- **Effect:** the line "MP-13: ... messages written to the .isf" in MPStability.log although nothing foreign went into the `.isf`; it also used up the 200-line limit that the MP-20 and MP-106 lines share. No effect on the game or the save.
+- **Fix:** a new counter raised once per message in `Send` (also for a large message), read through GetStat 6; the diagnostic uses it. `m_sendStats` is unchanged (the network monitor shows it). An original MessageNet answers 0, so the line never fires with one. Gated by [Stability] Enabled.
+- **Test:** `src/tests/Stability/test_msgnet_save.cpp` (a 0x800 message: two passes, one message).
+- **Notes:** related: MP-13 ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-13)).
+
+<a id="a2-mp-14"></a>
+### A2-MP-14: The two readers of MP-20's extended length treated a damaged length differently
+
+- **Verdict:** ours: inconsistency in the stage-2 fix MP-20 (nit, no effect: both readers stayed in bounds); confirmed.
+- **Cause:** `CMessenger::Update` dropped the rest of the packet for an extended length below 4 but did not compare it with the packet size; the replay mux accepted 2 and 3 and stopped only when the length passed the chunk.
+- **Trigger:** damaged data only. Well-formed packets parse the same in both.
+- **Effect:** none known.
+- **Fix:** both readers apply both tests (Message.cpp:847, Replay.cpp:268). Gated by [Stability] Enabled; the extended length is read only with the fixes on.
+- **Test:** `src/tests/Stability/test_msgnet_save.cpp` (an escape past the packet).
+- **Notes:** related: MP-20 ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-20)); A2-MP-03 (large messages always go on the reliable stream) and A2-MP-04 (held messages go into this save's `.isf` and the running log) are described there and under MP-13. A2-MP-05 (MP-16: ignoring a double id release changes later object ids compared with the original) is unsettled: no double release that a save's replay reproduces is known; it needs a count of such releases in a running game, and no code was changed.
+
+<a id="a3-g1-06"></a>
+### A3-G1-06: Career hub writes the month and the year into the day text
+
+- **Verdict:** confirmed, a nit (original 1.4b bug, found by audit 3; verifier: CONFIRMED, cosmetic, at most 0.1 s)
+- **Cause:** SH3/Pages/PageCareerMenu.cpp (v1.3 lines 150-159): `if (m_month != g_startMonth) sprintf(m_dayText, "%d", m_month);` and `if (m_year != g_startYear) sprintf(m_dayText, "%d", m_year);`. Both arms print into the day text (a copy-paste slip). The month arm also prints a number although the month text is a name everywhere else.
+- **Trigger:** the career hub is set up while its shown month or year differs from the career date.
+- **Effect:** cosmetic only. The calendar's day field can hold the month or year number until `Action` rewrites all the texts: on the next frame, or at the first 0.1 s tick of the calendar animation. No memory fault.
+- **Fix:** PageCareerMenu.cpp:161-168: with the fixes on, the three texts are filled from `m_day` / `m_month` / `m_year` the way `Action` fills them (the month name only for months 1..12). Gated by [Stability] Enabled; Enabled=0 runs the original two arms only.
+- **Test:** code reading (audit 3 verification and the review of the fix round, review.md "sh3.exe pages"). Not run in the game.
+- **Notes:** the intended targets of the original two lines are not certain; the fix writes what the next frame would write anyway. Related: SH3A-11 (the same calendar on 29 February).
+
+<a id="a3-g1-14"></a>
+### A3-G1-14: Windows screen saver stays switched off after the game leaves through exit(0)
+
+- **Verdict:** confirmed, a nit (original 1.4b bug, found by audit 3; verifier: CONFIRMED, cosmetic, outside the game)
+- **Cause:** SH3/Main.cpp WinMain reads the screen-saver setting and switches it off for the whole system (`SystemParametersInfoA(SPI_SETSCREENSAVEACTIVE, FALSE, ...)`), and restores it only at its own end. Every exit that does not return through WinMain skips the restore.
+- **Trigger:** the game leaving through `exit(0)` (the "no flotilla" exits in CareerUtils.cpp, see V-01 and SH3A-10) or through a crash.
+- **Effect:** outside the game: the Windows screen saver stays off until the user logs off or something sets it again (the user profile is not rewritten, so it is not permanent). Nothing in the game.
+- **Fix:** Main.cpp:31-42, :212, :336: with the fixes on, the restore is registered once with `atexit` when the screen saver is switched off; the normal end of WinMain restores it as before and clears the flag, so the handler does nothing a second time. Gated by [Stability] Enabled.
+- **Test:** code reading; the review of the fix round checked that there is one `atexit` and no double restore. Not run in the game.
+- **Notes:** partly fixed: the unhandled-exception filter (Utils/MiniDumper.cpp) is not hooked, so a crash still leaves the screen saver off until logoff. The alternative (not changing the system setting at all and swallowing SC_SCREENSAVE in the window procedure) was not taken.
+
+<a id="a3-g1-19"></a>
+### A3-G1-19: Recruit pool list tests the wrong control for "no specialisation"
+
+- **Verdict:** confirmed, no visible effect (original 1.4b bug, found by audit 3; a nit)
+- **Cause:** SH3/Pages/PageBarracks.cpp ShowPoolList sets the grade icon `m_95c[i]->m_current` and the specialisation icon `m_9dc[i]->m_current` (-1 for "none"), then tests `m_95c[i]->m_current == -1` to decide whether the specialisation icon is switched off. The sibling functions test `m_9dc[k]->m_current`.
+- **Trigger:** every fill of the pool list.
+- **Effect:** none seen: a specialisation icon with frame -1 keeps its "shown" state, but the control only draws frames >= 0. Control state only.
+- **Fix:** PageBarracks.cpp:1332: with the fixes on the test reads the specialisation icon's own frame (`STAB_SEL(m_9dc[i]->m_current, m_95c[i]->m_current)`). Gated by [Stability] Enabled.
+- **Test:** code reading. Not run in the game.
+- **Notes:** not checked: whether a shown control with frame -1 takes mouse hits; the fix removes the case.
+
+<a id="a3-g1-30"></a>
+### A3-G1-30: A petty officer promoted to officer keeps his "can be promoted" mark
+
+- **Verdict:** confirmed, cosmetic (original 1.4b bug, found by audit 3). Not a pure category A fix: it sits inside the category B switch `[Stability] FixPromotedOfficerPost` of [SH3A-56](GAMEPLAY_FIXES.md#sh3a-56).
+- **Cause:** SH3/Pages/PageBarracks.cpp, the promotion drop: the man's record is copied to his new officer slot (`*d = *r`), then the promotion flag `m_d0` is cleared on the vacated record `r` only. The copy keeps the flag. The other two promotion arms clear the promoted man's own flag. Nothing else clears it: `ResetCrewStats` does not touch it and `MarkPromotions` only sets it.
+- **Trigger:** promoting a petty officer to officer in the barracks.
+- **Effect:** cosmetic: the new officer keeps the "can be promoted" highlight until he is promoted again. A promotion dropped on him is still refused by the experience test.
+- **Fix:** PageBarracks.cpp:8318: `d->m_d0 = false` in the block that also corrects his station tag. It is active with `FixPromotedOfficerPost=1` (the default) and [Stability] Enabled; with the switch at 0 the original behaviour stays.
+- **Test:** code reading. Not run in the game.
+- **Notes:** the verifier called it "A/B borderline (display only)" and proposed this switch because the line is in the same block. No key for the flag was found in the crew section of the save code; whether it is saved was not followed further.
+
+<a id="a3-g1-31"></a>
+### A3-G1-31: Crew swaps by drag and drop store the wrong compartment number for the man who comes back
+
+- **Verdict:** confirmed for the value; no visible effect found (original 1.4b bug, found by audit 3; verifier's confidence: medium)
+- **Cause:** SH3/Pages/PageBarracks.cpp, the two drag-and-drop swap paths. Crew swap: the man who goes back to the source slot gets `id = dst` (the target's category) instead of the source category. Officer swap: the swapped officer keeps the `id` of the temporary copy, which is the target post's category. `SwapCrew` (the automatic mover) keeps each slot's own category.
+- **Trigger:** dropping a man on an occupied slot of another compartment, so the two swap places.
+- **Effect:** the record's `id` is saved as "NrComp" in the crew file, so a wrong compartment number is written for that man. The only reader of the value in the exe is `RefreshCrew`, which uses it to detach a killed man's figure for categories 0 / 1 / 2 / 9 / 10: that detach may be skipped. Nothing else was found.
+- **Fix:** PageBarracks.cpp:8745 (crew): the man who comes back gets the source category; :8526 (officer): his tag is his new post's category. Gated by [Stability] Enabled. This changes the value of "NrComp" written for that man (to his real compartment), not the file format; a crew file written with the fix loads in the original game and the other way round.
+- **Test:** code reading. Not run in the game.
+- **Notes:** not followed: Game.cpp's own removal of dead crew figures, and whether external tools read NrComp.
+
+<a id="a3-g2-17"></a>
+### A3-G2-17: Days in base of a patrol record are read from the submarine file instead of Patrols.cfg
+
+- **Verdict:** confirmed, but different: the wrong object is confirmed, the claimed visible effect could not be shown (original 1.4b bug, found by audit 3)
+- **Cause:** game/gameinfo.cpp ReadPatrolsFile reads "NbDaysInBase" of a patrol section through the ini object of the submarine file (`g_subIni_8`) in the middle of reads from the Patrols.cfg object. The submarine file has no such section, so the member is always 0. A copy slip from LoadCareer.
+- **Trigger:** every ReadPatrolsFile.
+- **Effect:** latent / cosmetic. The member is written back only by SavePatrolsSection; the code that decides the stay in port reads the ini key itself, not the member. At most a 0 is written back for the last patrol on the career-test (debug) path of the campaign page; whether a normal-play path does so was not traced.
+- **Fix:** game/gameinfo.cpp:3198-3200: with the fixes on the key is read from Patrols.cfg like its neighbours. Same key, no format change: the value that is in the file is kept instead of 0. Gated by [Stability] Enabled.
+- **Test:** code reading. Not run in the game.
+- **Notes:** formally category B if the written value ever changed a later port stay; no such path was found.
+
+<a id="a3-g2-19"></a>
+### A3-G2-19: A profile without Patrols.cfg keeps the previous profile's patrol record in memory
+
+- **Verdict:** confirmed, latent (original 1.4b bug, found by audit 3; a nit; verifier's confidence: medium)
+- **Cause:** game/gameinfo.cpp ReInitPatrolsFile, the "no Patrols.cfg" branch: `ResetCareerRecord(career, m_curPatrol); m_curPatrol = 0;`, the same statement as ReInitCareerFile's branch. The patrol record is not reset, and the index used is still the previous profile's patrol count.
+- **Trigger:** the career-list scan at start-up (and the new-career and change-player pages) reading a profile folder that has no Patrols.cfg, i.e. a player without a finished patrol.
+- **Effect:** a stale patrol record of the profile read before stays in memory for that slot. No reader was found that uses it while the patrol count is 0. A side effect of the original statement (it also clears the medal globals) is part of [A3-G2-18](GAMEPLAY_FIXES.md#a3-g2-18).
+- **Fix:** game/gameinfo.cpp:2820-2823: with the fixes on, a named-profile call also resets patrol record 0 (`ResetPatrol(career, 0)`), which is the state after a program start for a first-patrol career. The original statement is kept. Gated by [Stability] Enabled.
+- **Test:** code reading; the review of the fix round checked the callers. Not run in the game.
+- **Notes:** deliberately not applied to the in-career call (`player == 0`, a running career whose Patrols.cfg is missing): it could not be shown that record 0 holds nothing the following code still needs, so that path is the original.
+
+<a id="v-01"></a>
+### V-01: At sea when the last flotilla's period ends, the game quits to the desktop without a message
+
+- **Verdict:** confirmed (original 1.4b bug), found during the verification of audit 3 (not in the audit reports). Code path read by the lead; not run. Category A: exit to the desktop, the patrol is lost.
+- **Cause:** the career date is updated every 10 seconds at sea (`game/gameinfo.cpp` -> `UpdateCareerDate` -> `UpdateCareerAfterDays`, SH3/Pages/CareerUtils.cpp). When no flotilla is available at the date, `UpdateCareerAfterDays` calls `exit(0)` without a message. Two ways in: (1) the date is past the selected flotilla's end, the list is cleared and no other flotilla is found; (2) on day 31 of the last month `UpdateCareerDate` accepts the day (`<=`) while the list builder drops the flotilla (`<`). [SH3A-10](GAMEPLAY_FIXES.md#sh3a-10)'s fix (FixLateWarQuit) guards only "Start patrol" and the patrol end.
+- **Trigger:** a career patrol whose date reaches the end of the last flotilla. Stock Flotilla.cfg: 1 July 1945 for a boat of flotilla 909 (way 1). GWX: 31 May 1945 for every boat (way 2). The other callers of `UpdateCareerAfterDays` (career load, port days) reach the same exit in port. Not settled: whether the simulation time really passes these dates in a running patrol (nothing in the sources ends a patrol at the war's end; it needs a run).
+- **Effect:** the game closes without a word; everything since the last save is lost.
+- **Fix:** under `[Stability] Enabled`: `UpdateCareerAfterDays` (CareerUtils.cpp:1269-1281), when the list is empty, makes the flotilla selected before (or, if that is no known id, the one that ends last) the only list entry and returns; `exit(0)` remains only with `Enabled=0` or without any flotilla data. `UpdateCareerDate` (:1315-1318) does not clear the list when no flotilla is available at the date: no transfer, no message, the boat keeps its flotilla and base. The patrol end then closes the career through the existing "war over" test (date on or after 8 May 1945: true for both data sets).
+- **Test:** by reading (fix log fixes_game.md; the review lists it under "checked and found correct"). Not run. PLAYTEST.md section 5: a long career to the war's end at sea.
+- **Notes:** with mod data whose last flotilla ends before 8 May 1945 the career goes on with the ended flotilla (the original left the game there). The second exit of the function (after the "No more flotillas available" box) is no longer reachable with the fixes on and was left. Related: [SH3A-10](GAMEPLAY_FIXES.md#sh3a-10), [SH3B-21](#sh3b-21), A3-G1-09 (FixFlotillaLastDay shares the helper `StabFlotillaAt`).
+
+## Reconstruction corrections (7)
+
+These are not bugs of the original game. They are places where our source reconstruction did something else than the original 1.4b binaries; the third audit (docs/stability/audit3/, the DLL comparisons and verification.md) found them by comparing our code with the original images, and the original behaviour was restored. They have no switch (the one exception is noted in its entry) and do not depend on `[Stability] Enabled`, unless an entry says otherwise. Each entry says what the original does, what our reconstruction did, what a player could have seen, and how the correction was verified.
+
+| ID | Module | Title | Effect |
+|---|---|---|---|
+| [A3-KES-03](#a3-kes-03) | Sound.act | Sound playlists never advanced past their first track (end-of-sound test) | seagulls, harbour ship sirens and the gramophone played one track and stopped (expected at the game's 64-bit x87 precision; not confirmed by a run) |
+| [A3-KES-01](#a3-kes-01) | Sound.act | Playlist tracks: the "decode the first buffer now" flag was taken from the track number | none with stock data; with two or more gramophone tracks (GWX ships 29) every track but the first started about 1 s early |
+| [A3-COL-01](#a3-col-01) | SH3Collisions.act | Grounding damage: parts that break off were pushed in a random direction | after grounding damage the break-off impulse came from leftover stack values (non-deterministic, NaN possible, also sent to multiplayer peers) |
+| [A3-SIM-01](#a3-sim-01) | SH3Sim.act | Multiplayer: torpedo tube messages carried "yes/no" instead of the tube number | other players saw tubes 3 to 6 of a firing boat act as tube 2 (wrong door, wrong launch point and direction for the first moments) |
+| [A3-COL-02](#a3-col-02) | SH3Collisions.act | Cargo explosions: Zones.cfg's force multipliers were read although the original never reads them | with stock data magazine explosions had twice the force (2.8 times the radius) and fuel explosions half the force of 1.4b |
+| [A3-COL-08](#a3-col-08) | SH3Collisions.act | ApplyDamage passed an uninitialised pointer on one path | none today (the argument is not read for this damage type); latent |
+| [V-02](#v-02) | SH3Collisions.act | Zone damage: the returned excess was "not a number" for an invalid sum where the original returns 0 | none for finite numbers; NaN input only (latent) |
+
+<a id="a3-kes-03"></a>
+### A3-KES-03: Sound playlists never advanced past their first track (end-of-sound test)
+
+- **Verdict:** ours: reconstruction error (present since the reconstruction, also in v1.3's Sound.act). Audit 3 verdict: CONFIRMED-DIFFERENT, "much worse than reported"; code difference checked by the lead on both disassemblies. Ranked first of the findings to act on.
+- **What the original does:** `SoundSourceCtl::IsEnded` (Sound.act 0x10008170) calls GetPlayPos and GetPlaySize, stores both results as 32-bit floats (`fstp dword [esp+4]`, `fstp dword [esp+8]`) and compares the stored bit patterns (`cmp ecx,edx / sete al`). At the end of a sound both functions return the same quotient (bytes / bytes per second), so the two stored floats are equal and the result is true.
+- **What our reconstruction did:** `float pos = ...; float size = ...; return pos == size;` compiled (no /Op) to a compare of the rounded position with the length still unrounded on the x87 stack. That is true only when the length in seconds is exactly representable as a float.
+- **Effect:** the game sets 64-bit x87 precision at the top of every frame (`SH3/Main.cpp` DoFrame, `_controlfp(_PC_64, _MCW_PC)`, the same in the original sh3.exe; verification.md section 2). At that precision IsEnded stayed false at the end of almost every sound: of the 211 stock .wav files 5 have a float-exact length, and none of the 12 playlist files (Seagull_0..6, ShipSiren_01..05). `CPlaylist::Update` then never reaches PlayNext: a playlist plays its first track and never advances (seagulls: one cry; harbour ship sirens: one; gramophone: no next track, no repeat). The NaN / +0 against -0 difference the audit report named is real too but irrelevant.
+- **Fix:** Sound/SSource.cpp:498-507: both results go to `float` locals whose bytes are copied to `unsigned int` with `memcpy` and compared (no pointer aliasing). The result is the original's at every precision. Not gated by `[Stability] Enabled`: it restores the original behaviour.
+- **How it was verified:** the original and our old function disassembled by the sub-reader and again by the lead (0x1000818c-ab against 0x10008088-9b), plus the original GetPlayPos tail. After the fix the changed TU was compiled alone and the object code read: `fstp dword [esp+4]` after GetPlayPos, `fstp dword [esp+8]` after GetPlaySize, `mov / mov / xor eax,eax / cmp / sete al`, the original's sequence (67 bytes). The fix-round review re-read it against the original image. Not run in the game: the audible symptom was derived from the arithmetic, the precision in force inside the call was not measured. A listening test (seagulls in a harbour, a gramophone folder with two tracks) is still open.
+- **Notes:** callers of IsEnded: only `CPlaylist::Update` and `CPlaylist::Message` case 5 (no call outside Sound/ in the sources of the 27 images). The earlier checks judged the compare by its form, not by the rounding of its operands; the spot-check of 13 more float-compare rows in the Kernel / EnvSim / Sound report found no second case. See also [A3-KES-01](#a3-kes-01).
+
+<a id="a3-kes-01"></a>
+### A3-KES-01: Playlist tracks: the "decode the first buffer now" flag was taken from the track number
+
+- **Verdict:** ours: reconstruction error. Audit 3 verdict: CONFIRMED-DIFFERENT (the code difference is real; the report's description of the effect was wrong in mechanism and overstated). The store was confirmed by the lead in the original; the effect and the data survey are one sub-reader's.
+- **What the original does:** `CPlaylist::PrepareSound` (Sound.act 0x10001ae0) stores its second argument at sound +0x2b0 (`mov eax,[esp+0x18]` / `mov [esi+0x2b0],eax`). The three callers pass 1 (thread preload and immediate preload) or 0 (preload mode 2, "update"). The value is the CSSource constructor's prefill flag. It matters only for files longer than 16 s (shorter files are always prefilled): a long track that is not prefilled starts on a cleared 2-second buffer, which gives about 1 s of silence before the track.
+- **What our reconstruction did:** `void CPlaylist::PrepareSound(int i, int)` with `s->m_n2B0 = i;`: the track index was stored, and the second argument was documented as unread.
+- **Effect:** none with stock data: the 19 stock playlists (seagulls, harbour ship sirens) use files under 16 s, and the stock Gramophone folder holds one file (track 0, mode 2: flag 0 on both sides). With two or more tracks in the Gramophone folder (the usual way players add music; GWX ships 28 .ogg files plus the mp3) every track but the first started without the original's roughly 1 s silent lead-in, and its first 2 s were decoded inside Prepare on the main thread. A mod playlist with preload mode 0 or 1 and a first file longer than 16 s would have had a 1 s lead-in the original does not have (none in stock or GWX data). The audio content is the same.
+- **Fix:** Sound/Playlist.cpp:54 `PrepareSound(int i, int prefill)`, :80 `s->m_n2B0 = prefill;`; the comments in Playlist.h:128 and Playlist.cpp:533, re/docs/sound.md and docs/dll-rebuild/P11.md corrected. Not gated.
+- **How it was verified:** the original's store and the three callers' pushes were read in the disassembly (0x10001bf7, 0x10001c07; 0x10001e5a, 0x100024b2, 0x100025bf); all .dsd / .dat / .sim / .zon / .cam / .val files under the stock and GWX data were scanned for PreloadMode. After the fix the TU was compiled alone and the store read in the object code (`mov edx,[esp+0x18]` / `mov [esi+0x2b0],edx`); the review re-read it against the original. Not run. The "1 s silent lead-in" is derived from the original's Restart and constructor disassembly; `Rewind` 0x10004730 and `Clear` were not disassembled.
+- **Notes:** barely audible. The header's old parameter name "threaded" was misleading: it is the prefill flag. Related: [A3-KES-03](#a3-kes-03), KRN-41 (with the fixes on, preload mode 1 takes the immediate path, still with 1).
+
+<a id="a3-col-01"></a>
+### A3-COL-01: Grounding damage: parts that break off were pushed in a random direction
+
+- **Verdict:** ours: reconstruction error (in v1.3 too). Audit 3 verdict: CONFIRMED; the stores were confirmed by the lead in the original.
+- **What the original does:** `SH3CollisionEffects::OnImpact` (SH3Collisions.act 0x10009eb0) copies the terrain hit's normal into the ray-hit record's direction field `m_vDir` (h+0x24..0x2c). `ZoneDamage` reads that field: the debris impulse is normal * 100 * the ammunition's EF value. The sibling OnCollision zeroes `m_vDir`. Nothing on the path reads `m_vNormal`.
+- **What our reconstruction did:** `h.m_vNormal[i] = hit->m_vNormal[i];` (h+0x18). `m_vDir` was never written, so `ZoneDamage` read three uninitialised stack values.
+- **Effect:** after damage from running aground, a damaged zone's effect object got a garbage direction. `DamageEffects::Action` passes it to `Sink` as part of the break-off impulse and puts it into the network message, so multiplayer peers got the same garbage. Mostly small values; finite garbage is capped at length 6000; a NaN passes the cap and reaches the debris rigid body. Different from run to run.
+- **Fix:** SH3Collisions/SH3CollisionEffects.cpp:325-327: `h.m_vDir[0..2] = hit->m_vNormal[0..2];`. `m_vNormal` stays unset as in the original. Not gated.
+- **How it was verified:** both functions disassembled (original stores to esp+0x38 / 0x3c / 0x40, ours to esp+0x2c / 0x30 / 0x34 in the same frame); the reader traced in the original's ZoneDamage (0x10002bd0, `fmul [ebx+0x24]` ...). After the fix the TU was compiled alone: the stores go to `[esp+0x38]`, `[esp+0x3c]`, `[esp+0x40]`. The review re-read it against the original (0x10009f05-21). Not run in the game.
+- **Notes:** visible only as the direction in which debris flies after a grounding.
+
+<a id="a3-sim-01"></a>
+### A3-SIM-01: Multiplayer: torpedo tube messages carried "yes/no" instead of the tube number
+
+- **Verdict:** ours: reconstruction error (identical at v1.3). Audit 3 verdict: CONFIRMED; the original's stores confirmed by the lead.
+- **What the original does:** `CSimSubTorpedoNet::SendNetMessage` (SH3Sim.act 0x1002b770) stores the low byte of the tube index in the message (+0x38) for the three tube messages: 0x978 (door opens / closes), 0x979 (launch starts), 0x97A (torpedo leaves the boat). The receiver on the other machines uses the byte as an index into the tube array.
+- **What our reconstruction did:** `x->m_b38 = (bool)(char)p1;`: the index was converted to a bool, so 0 stayed 0 and every other tube became 1.
+- **Effect:** multiplayer only, on the machines that mirror the firing boat, for tube index 2 and above (tubes 3 to 6). The mirror opened or closed the outer door of tube 2, loaded and launched a torpedo from tube 2 (a stern shot left the bow on the mirror), and the real tube stayed loaded there. The torpedo's own position messages then corrected its track, and hits are decided by the firing machine, so the outcome of a shot was not changed. The wrong tube states on a mirror stayed until the next full state transfer (a joining machine or a save; nothing sends it periodically). The firing player's own game and single player were not affected. Our build as host sent the wrong byte to original clients as well.
+- **Fix:** SH3Sim/SubTorpedoSys.cpp:1034, 1039, 1055: `*(char *)&x->m_b38 = (char)p1;` (the form KGun.cpp already uses). Not gated.
+- **How it was verified:** the three stores read in the original (`mov al,[esp+0x10]` / `mov [esi+0x38],al`) and in our old build (`setne cl`); wire format and receiver read on both sides. After the fix the TU was compiled alone: three plain byte stores (the remaining `setne` is the real bool `m_b39`, as in the original). The review re-read it against the original. Not run in a multiplayer session.
+- **Notes:** the review added the missing bound in the third receiver ([A3-REV-05](#a3-rev-05)). A tube index kept in a `bool` member is undefined in C++ and may be normalised by a newer compiler: the member becomes a `signed char` in stage 3 (A3-REV-09, docs/modernization/STAGE3_PLAN.md).
+
+<a id="a3-col-02"></a>
+### A3-COL-02: Cargo explosions: Zones.cfg's force multipliers were read although the original never reads them
+
+- **Verdict:** ours: reconstruction error (in v1.3 too). Audit 3 verdict: CONFIRMED-DIFFERENT (the code difference as reported; the effect with stock data is the opposite of the report's headline, which had GWX data only). Checked by the lead: format string, pushed argument, the cargo table and both Zones.cfg files.
+- **What the original does:** `CZonesPropsData`'s loader (SH3Collisions.act 0x100115c0) builds the key for each cargo type with `sprintf(buf, "%sForceMultiplyer", ...)` but passes the float factor (widened to double) where the cargo name belongs. The low half of the doubles 2.0 and 1.0 is 0, so `%s` gets a null pointer and the C runtime prints "(null)": the key is `(null)ForceMultiplyer` for all three cargo types. No Zones.cfg has that key, so the built-in factors always stay: Ammo 2.0, Fuel 1.0, Custom 1.0. In effect the original never reads `AmmoForceMultiplyer`, `FuelForceMultiplyer` or `CustomForceMultiplyer`.
+- **What our reconstruction did:** it formatted the key with the cargo name and so honoured the file's values: stock Zones.cfg has Ammo 4.0 and Fuel 0.5, GWX 1.5 and 0.5 (neither has a Custom key).
+- **Effect:** the explosion force of a cargo zone scales with the factor and its radius with factor^1.5 (the exponent is the sub-reader's derivation, not re-derived by the lead). Against 1.4b: stock data, ammunition x2.0 force and x2.83 radius, fuel x0.5 and x0.35; GWX data, ammunition x0.75 and x0.65, fuel x0.5 and x0.35. Stock zone types: 18 with ammunition cargo, 9 fuel, 4 custom.
+- **Fix:** SH3Collisions/SH3ZonesProps.cpp:477-489. Without the switch the key that is read is the literal `"(null)ForceMultiplyer"` with the current factor as the default: the original's result for every file, without its undefined `sprintf`. Not gated by `[Stability] Enabled`. Honouring the file is a gameplay change and is offered as the category B switch `[Stability] FixZonesForceMultiplier`, default 0 (the shipped game and GWX were balanced against 2 / 1 / 1, and stock and GWX disagree on the direction); its player-facing entry is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#a3-col-02).
+- **How it was verified:** both disassemblies (original `fld dword [eax+esi+0x14] / fstp qword [esp] / push "%sForceMultiplyer"`, ours `lea ecx,[eax+esi+4] / push ecx`); the table bytes at 0x10020150; both Zones.cfg files read (stock lines 2698 / 2700, GWX 3007 / 3009; no `(null)` key). The string "(null)" is in the original msvcr71.dll; that the runtime prints it for a null `%s` was not run. The review re-read the fix against the original (0x10011ca9-bd). Not run in the game.
+- **Notes:** `SaveConfig` writes the factors in memory under the real key names; nothing in any image sends its message (the zones editor's), so it was left unchanged. docs/mechanics/sh3collisions.md:72 still described the key as honoured when the fix log was written (not re-checked here).
+
+<a id="a3-col-08"></a>
+### A3-COL-08: ApplyDamage passed an uninitialised pointer on one path
+
+- **Verdict:** ours: reconstruction error, latent. Audit 3 verdict: CONFIRMED (one sub-reader).
+- **What the original does:** `ApplyDamage` (SH3Collisions.act 0x10003d60) zeroes the local `zones` before its branches (`xor ebp,ebp` ... `mov [esp+0x68],ebp`) and passes it to HitDamage as the second argument.
+- **What our reconstruction did:** `CZonesCtrl *zones;` without a value. On the path where the hit already names its zone the variable was never written, and the stack slot's old content (the incoming hit pointer) was passed.
+- **Effect:** none found: HitDamage reads that argument only for damage type 3, and ApplyDamage passes type 1. A wrong pointer would be used as soon as that changed.
+- **Fix:** SH3Collisions/ColisionableObject.cpp:933 `CZonesCtrl *zones = 0;`. Not gated (it is the original's behaviour).
+- **How it was verified:** both disassemblies read by the sub-reader; the review re-read the original (0x10003d6a). Not run.
+- **Notes:** none.
+
+<a id="v-02"></a>
+### V-02: Zone damage: the returned excess was "not a number" for an invalid sum where the original returns 0
+
+- **Verdict:** ours: reconstruction error, NaN only. Found during the verification of audit 3 (an addendum to A3-COL-07, not in the audit report); one sub-reader.
+- **What the original does:** `CZoneState::SetDamage` (SH3Collisions.act 0x10007120), queued path: `rest = (l + damage > 1) ? l + damage - 1 : 0` (`fcom 1.0 / test ah,0x41 / jne` to the 0.0 load). A NaN sum gives 0.
+- **What our reconstruction did:** `if (l + damage <= 1.0f) rest = 0.0f; else rest = l + damage - 1.0f;`: a NaN sum took the else arm and NaN was returned.
+- **Effect:** none for finite input. With a NaN damage value the excess passed on to the caller was NaN instead of 0.
+- **Fix:** SH3Collisions/DamageEffects.cpp:1029-1032: the test is written in the original's sense. Not gated.
+- **How it was verified:** both disassemblies read (the spot-check of the "codegen-only" rows of the collisions report found it: the one miss among 17 rows); the review re-read the original (0x10007255-6c, NaN included). Not run.
+- **Notes:** same class as the NaN-only compare forms of A3-COL-07, which were left (table "Confirmed but not restored" below). `CSinkSweep::Message` 0x10001ad0 has a confirmed NaN-only difference of the same kind, also left.
+
+### Differences confirmed but not restored
+
+| ID | Difference | Why left / status |
+|---|---|---|
+| A3-COL-03 | SH3Collisions: the "no explosion effect" log line prints the effect text instead of the key, and uses one buffer instead of three | cosmetic (log text only); no action suggested |
+| A3-COL-04 | `CZonesCtrl::FindNearest`: the box-distance sum is added in another order | last bit only |
+| A3-COL-05 | `CSinkingEffects::Action`: association of two terms (the report's "low not rounded" half is not a difference) | last bit only |
+| A3-COL-06 | `SH3ColManager::Action`: grouping in the second inlined UpdateCenter | 1 ulp, transient |
+| A3-COL-07 | compare forms that differ only for NaN (5 of 6 disassembled); `CSinkSweep::Message` 0x10001ad0 is one of them | NaN only; none for finite input. The one further instance found, `CZoneState::SetDamage`, was restored ([V-02](#v-02)) |
+| A3-COL-09 | `CTerrainCollider::Collide`: another (unread) pointer passed as SphereObjectHit's point; a sum of squares in another order (the compiler reorders the source's order) | not observable |
+| A3-KES-04 | Kernel `sObject::RecCloneSubHierarchy` sums the child translation in another order | last bit only |
+| A3-KES-05 | Kernel `sCamera::LowRender` sums the mirror determinant in another order | last bit only |
+| A3-KES-06 | precision-only differences in EnvSim | 1 ulp at the game's 64-bit precision; accepted |
+| A3-KES-07 | compare forms that differ only for NaN (Kernel / EnvSim / Sound) | NaN only |
+| A3-DLL-01 | SH3Sound `SonarCtl::Action` compares the rounded m_fDot, the original the unrounded value | 1 ulp class; no action suggested |
+| A3-DLL-02 | Particles `ParticleGenerator::BeforeRender`, rotated camera-facing quads: another x87 spill pattern (the report measured 61 of 300 results differing at 64-bit; not re-measured) | render only, last bit |
+| A3-DLL-03 | LipsSync `LipsSync::Action` reads the queue head after Play(), the original before | latent, no behaviour difference today |
+| A3-DLL-04 | the question which x87 precision the game logic runs at | settled by the lead (verification.md section 2): 64-bit, set at the top of every frame. The documents' claim "exact at the game's 24-bit precision" was corrected to "1-ulp differences, live at the game's 64-bit precision; accepted" (docs/dll-rebuild/); no code change |
+| SH3Sim precision rows | seven precision-only rows of the SH3Sim table (`unit_Airplane::vf35` can in theory take another branch at an exact float tie) | 1 ulp; accepted |
+| Collisions precision exceptions | eight functions (Constrain, Push, ImpulseOnSurface, ImpulseBetween, CollidePair, RayCollide, CTerrainCollider::Collide, SweptSphere) differ by up to 1 ulp above 24-bit precision | known before the audit; live at 64-bit, accepted. Not run at 64-bit by the collisions sub-reader (section 2 of verification.md is the lead's measurement) |
+| KNOWN-1, KNOWN-2 | Kernel `sCamera::LoadModelViewMatrix` texgen translation sum order; `sTransform3DController::Action` calls ActionComposeOriginal | known before the audit, confirmed; left |
+| V-04 | Kernel `ActionComposeOriginal` spills partial sums to doubles: not strictly bit-identical at 64-bit (rare 1 ulp) | found during verification; accepted with the other 1-ulp rows |
+| V-05 | SH3Sim table row `CSimSubTorpedoNet::SerializeState` 0x1002bae0 says "see notes" and the report has no note | UNSETTLED: nobody read that function against the original |
+| SH3Controllers fitted rounding points | BirdCtrl::UpdateFlock, BumpMap::Action, SearchLightEffect::AfterRender | not re-checked in the verification |
+
 ## Found or moved to category B during this review
 
 These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-70), section
@@ -5807,4 +7069,3 @@ These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY
 - **Cause:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, stored as a short. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h.
 - **Trigger:** (1) tracks exported with step/mode-3 interpolation; (2) a float-array animation (vertex/UV) whose selected values are all equal in the reset frame; (3) Transform3D controllers with two sub-controllers; (4) SetSwapTarget/SetSwapSource with a source/target type that uses the rect (no caller in our sources; SH3Collisions imports both, Placeholder1.cpp, no call seen).
 - **Notes:** K1, K4. Only (2) is an undefined-value case and it has no effect; the rest are behaviour bugs: not category A.
-
