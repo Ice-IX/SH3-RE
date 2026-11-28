@@ -250,7 +250,9 @@ void CPEnvSim_OneAlexRainFog(SEnvMgr *mgr)
 // change at once) or, with FixFoggyStormsMonthWrap, real hours.  The first change comes with the first frame
 // (the stamp of the last change starts at 0); the state lives as long as the process (as OneAlex's), so after
 // loading an older save there is no change until the game time has passed the last change again
-// ([Stiebler] FixFoggyStormsCycleRewind: a game time earlier than the last change makes a change due now).
+// ([Stiebler] FixFoggyStormsCycleRewind: a game time earlier than the last change restarts the cycle's clock
+// there, with no change; the next one comes FoggyStormsChangeHours later.  User decision 2026-11-28: a change
+// at once would let a reload re-roll the weather).
 // At a change the timer loses one period, as in the original code (it may run negative; nothing else reads it).
 bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period)
 {
@@ -262,8 +264,11 @@ bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period)
         t = dt + mgr->m_fWeatherTimer;
     mgr->m_fWeatherTimer = (float)t;
     int now = WeatherStamp(mgr);
-    bool rewound = g_cpEnvSim.foggyStormsCycleRewind && now < d.lastChange;   // FixFoggyStormsCycleRewind
-    if (!rewound && !((int)((unsigned)now - (unsigned)g_cpEnvSim.options->foggyStormsChangeHours) > d.lastChange))
+    if (g_cpEnvSim.foggyStormsCycleRewind && now < d.lastChange) {   // FixFoggyStormsCycleRewind
+        d.lastChange = now;
+        return false;
+    }
+    if (!((int)((unsigned)now - (unsigned)g_cpEnvSim.options->foggyStormsChangeHours) > d.lastChange))
         return false;
     d.lastChange = now;
     mgr->m_fWeatherTimer = (float)(t - period);
