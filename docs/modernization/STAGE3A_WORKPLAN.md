@@ -1074,6 +1074,41 @@ their IDs bound through `CIDManager::SetObject`, positions as bits, waypoints, r
 so x86 and x64 builds load each other's saves. The career files (`Careers*.cfg`, `Crew_Career_*.cfg`,
 `Patrols*.cfg`) are text read field by field, so a career in port should carry over: to be checked.
 
+### 6.5 WP8 item 4: the state-dump comparison from a new mission (2026-11-29)
+
+The same new mission, `StateDump=1`, run in v2.0 and in the VS2022 build on the user's desktop:
+* **Each build repeats itself:** two v2.0 runs bit-identical; two VS2022 runs identical except 3 floats of
+  `env.worldOffset`, garbage in both (the dump reads a field that is not there: a dump-tool bug, to fix).
+* **The effective ini values are equal** (`statedump_ini.txt`: only the compiler name and the print format of one
+  value differ, `9.99999997e-007` / `-07`, the same bits).
+* **The structure is equal:** all 145,761 dump keys exist in both: the same units, groups and objects.
+* **The 3D ships' wave motion and the boat's gauges** differ by float-sized amounts (matrix entries <= 4e-5, headings
+  <= 3e-4 rad, gauges <= 1.2e-3); the tool's default 1e-4 relative tolerance is meaningless on values near 0.
+* **The mission engine's off-screen units** (143 of them) are displaced along their routes by up to 36 m (aircraft)
+  and 24 m (ships), the same units on the same waypoints. A 1-second dump shows exactly the same offsets as the
+  60-second one (142 of 143 unchanged), so they come only from the fast-forward at mission start (each unit evolved
+  from its entry date, days to weeks of route in one go) and do not grow in play: float accumulation over that
+  history (10^-8 .. 10^-6 of the distances covered). The speed product's rounding alone does not explain them
+  (units whose product rounds exactly are displaced too); the exact line is not identified. Judged acceptable:
+  bounded, one-time, and no decision changes (no unit created, deleted or on another waypoint).
+* **The random generator** (`[Debug] RandomLog`, Kernel/RandLog.cpp, re/tools/randlog_compare.py): through the
+  whole mission load (2,875,067 calls between StateDump's two reseeds) both builds draw the same values in the same
+  modules. In the first second of play every module draws the same number of values except **Particles.act: 244
+  more in VS2022** (161,104 against 160,860). `FastParticleGenerator::Update` emits while `m_fTime < m_fInterval`
+  with `m_fTime += rate - m_fInterval` in floats: VC7.1 rounds the sum once (x87 register), VS2022 rounds
+  `rate - m_fInterval` first, so a last bit differs now and then and an effect emits one particle more or fewer in a
+  frame. The particles share the game's one generator, so every later draw is shifted: the first gameplay draw that
+  differs is `cmdr_AIShip::vf37` (SH3Sim) after 65,262 draws, and the AI then chooses differently (a destroyer in the
+  player's group 72 m off after 60 s). The dumps' `env.random.next` differs for the same reason (the dump reads
+  the generator at another point of the draw stream).
+
+**Verdict:** every difference found starts at a float rounding (6.3's mechanism) and none is a port bug. The 3D world
+diverges within seconds because visual effects and the AI share one random generator, so any float flip in a
+particle timer changes the AI's random numbers; the original game has that property too. It matters only for
+cross-build saves and multiplayer, both excluded (decision 1). A possible later improvement (behaviour change, not
+3a): a generator of their own for the particle effects, so effects cannot change gameplay; useful for 3c's x86/x64
+consistency.
+
 ### 6.3 results: the differential-function harness (WP8 item 3, 2026-11-29)
 
 **Run:** `python src\tests\diff\run_diff.py [--quick]` (`--no-images` / `--no-exe` for one side, `--rebuild-images`,
