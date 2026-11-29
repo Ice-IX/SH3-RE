@@ -1024,16 +1024,133 @@ property tables, member access instead of `+ 0x..` reads and views), which x64 n
      absolute after 60 s).
    * Save set: the user's own saves plus one per campaign phase. The same comparison also covers the
      `[Stability]` switches: run the set with `Enabled=0` and `=1`.
+   * **Built (2026-11-29):** `Stability/StateDump.cpp` in both builds (SH3-Premodernization 5249a30); user guide and
+     dump contents: [WP8_STATEDUMP.md](WP8_STATEDUMP.md); comparison `re\tools\statedump_compare.py`. Not run yet.
 5. **Save bytes:** a save made by 3a from a loaded v2.0 save, compared byte for byte with the save v2.0 makes from
    the same load. Expected to differ only in float fields: list and judge them. Cross-load in both directions.
+   **Tool (2026-11-29):** `re\tools\savecmp.py` (file by file; text lines with number tolerance, binary ranges as
+   float-near or not; the .sav / .isf are not split into messages yet), with `[Debug] StateDumpPause=1` for saves of
+   the same state ([WP8_STATEDUMP.md](WP8_STATEDUMP.md)).
 6. **`.rep` / message stream:** MessageNet already serialises everything. A logging switch writes each sent and
    received message (type, length, bytes). Replay the same `.rep` in both builds: the message sequence must be
    equal, float fields within tolerance.
-7. **ini:** both builds dump the effective `communitypatches.ini` values at start: equal.
+7. **ini:** both builds dump the effective `communitypatches.ini` values at start: equal. **Built:** `statedump_ini.txt`
+   with `[Debug] StateDump=1` ([WP8_STATEDUMP.md](WP8_STATEDUMP.md)).
 8. **PLAYTEST.md** in full, once, on the user's desktop.
 
 Multiplayer between a v2.0 and a 3a machine is **not** a goal. Floats differ in the last bits, so the builds may
 diverge. 3a hosts with 3a only. Same-build multiplayer is deterministic as before (one binary, one compiler).
+
+### 6.3 results: the differential-function harness (WP8 item 3, 2026-11-29)
+
+**Run:** `python src\tests\diff\run_diff.py [--quick]` (`--no-images` / `--no-exe` for one side, `--rebuild-images`,
+`--samples N`, `--cases N`, `--seed S`). Builds into `build\wp8_diff\` only (the game folders are read: `msvcr71.dll`,
+`msvcp71.dll`, the data files); a table on stdout, `build\wp8_diff\results.json` with the evidence of every function.
+Exit 0 = no FAIL. Full run 3 min (plus the image builds the first time), `--quick` 25 s.
+
+**Two sides.**
+
+* **exe side** (`diffexe.exe`: `exe_main.cpp`, `t_cp.cpp`, `t_crt.cpp`, `diffrec.h`): the eight `CommunityPatches\*Calc.cpp`
+  TUs and the tests, compiled twice with their sh3.exe settings: VC7.1 = build.json flags + `CP_ENABLED MOD_ENABLED
+  STAB_EXE STAB_ENABLED`, against `msvcr71.dll`; VS2022 = the 3a flags of sh3.common.props + the generated project's
+  settings (`vs\gen_projects.py`: `/Ob1`, `/GS-`, `/Zc:inline-`, the defines and `SH3CommonDefines`), UCRT +
+  `ftol_compat.obj`. Inputs from an integer-only generator (splitmix64, exact grid values), echoed and checked equal.
+  The FPU at DoFrame's state (`_PC_64`, round to nearest) before every call.
+* **image side** (`imgdrv.exe`, `img_cases.py`): both builds of Kernel, property, MessageNet, FileManager, SimData,
+  Utils, DrawLib, EnvSim, SH3Sim (VC7.1: `build_all_dlls.py --no-check`; VS2022: `build_vs.cmd`) are loaded by ONE
+  driver (built once by VS2022) and functions are called by their `.map` addresses: Kernel's exports, EnvSim's
+  external functions (no LTCG: standard conventions), SH3Sim's TDC through the virtual `wpn_SubTorpedoSys::vf33`
+  (LTCG gives the non-virtual `SimTdcSolve` a register convention: ecx = p, edx = w; m_Link.m_pTarget at +0x84
+  checked in the disassembly). Objects are byte buffers (EnvDate, a zeroed SEnvMgr with the time / date / place
+  fields, the torpedo system and the boat's velocity). A third run of the VS2022 images with `_set_SSE2_enable(0)`
+  shows what the asin / acos wrappers of 3.2 would change.
+
+**Coverage (full run).** exe side: 200,000 samples per function (iterated: 400,000 / 200,000 steps); image side:
+2,000 cases per Kernel / EnvSim function (StarPositions 125 × 500 stars), 10,000 TDC solutions, 4 × 200,000
+`UpdateTime` steps. 145 tables:
+
+* community patches: RoundNearestEven, RangeRoundOf, TelegraphCapOf, AtLeastOnceOf, PerSecondStep (iterated, 5 dt),
+  NightFactorOf, InRangeOf, RepairHoursOf / RepairStepOf, OxygenTickOf (iterated, 4 classes), UTankerFuelOf /
+  StoreOf, WatchOfficerRangeOf, the Diesel* set, the Sensors set (RadarClearManned, FogWarning, Periscopes,
+  SnorkelCap, DudProbability, HydrophoneStep, DiveWaitMinutes), Stiebler Cmd (ScuttleDueByTime, SavedByUboat,
+  SurvivorSplit, MinimumTC), Stiebler Sim (AsdicMinSurface, WeatherMeterZoom, LayoutMark, SilentRunningStep,
+  FidoHullAfterHit, FidoHit), wolfpack geometry (PackBearings, PlaceOne, Abort / Available / PackFail percent),
+  patrol grid (GridRequest, GridDeny);
+* Kernel: 40 exports (Math.cpp: matrices, vectors, quaternions, the triangle / polygon tests, Bezier, the transforms,
+  sBiCubicEvaluator, fastsin / fastcos / VersorAngleToQuat with the real sine table, dwrev / wrev, RandomSeed +
+  1,000 Random32);
+* EnvSim: EnvDate (JulianDay, SetTime, GetTime, SetZoneFromLongitude, SetZone, MoveToLongitude, NextDay, PrevDay),
+  DayFraction, GreenwichSiderealTime, DeltaT, Nutation, MoonEquatorial, HorizontalCoords, SunHorizontal,
+  MoonHorizontal, StarPositions, SphericalToCartesian, SplitDate, ColorToRGB, GlobalWind::SetWind,
+  SEnvMgr::UpdateTime iterated at dt 0.01, 1/30, 1, 8 s (up to 18.5 game days);
+* SH3Sim: the TDC (both sides' gyro angle and run time);
+* CRT: ftol_compat's six helpers against VC7.1's `_ftol2` (on doubles and on 64-bit ST0 sums), the casts as each
+  compiler emits them (`(int)`, `(unsigned)`, `(__int64)`, `(unsigned __int64)`, `(short)`, `(unsigned char)`, of
+  float, double and ST0 products), sin cos tan atan exp log log10 sqrt asin acos floor ceil sinh cosh tanh fabs pow
+  atan2 fmod as compiled (at `_PC_64`, at `_PC_53`, and with SSE2 off), `atof` / `(float)atof` on all 164,910
+  unique numeric tokens of the 4,979 text files of the Steam data and `GWX\data`, `qsort` with equal keys (10,000
+  arrays up to 200 elements, 1 / 3 / 20 distinct keys and descending runs), `rand` (7 seeds × 1,000).
+
+**Result: 145 functions, 142 PASS (114 within 4 ulp, 28 listed exceptions), 3 known differences, 0 FAIL.** Every
+integer, bool, enum and branch output is equal in every table except the 3 known differences; every iterated
+function's drift is flat (growth 50 → 100 % of the steps: ×1.00–×1.10).
+
+Equal or within 4 ulp: all CRT math as compiled except asin / acos (**0 differences**: `/Qfast_transcendentals` gives
+VC7.1's inline x87 and pow / exp / log / atan / sinh ... go to the same SSE2 code), `atof` (**0 of 164,910**),
+`qsort` (**the same order of equal keys**), `rand` (**equal**), ftol_compat on every double (**0 of 1.2 M**),
+all casts but one input, 13 of the 17 community-patch tables, 28 of the 40 Kernel functions, JulianDay, the
+EnvDate members, GreenwichSiderealTime, DeltaT, Nutation, SplitDate, ColorToRGB, SphericalToCartesian (2 ulp),
+Random32. asin / acos: 454 / 141 of 200,000 doubles differ by 1 ulp at `_PC_64` (4,694 / 8,586 of 50,000 at
+`_PC_53`), **0 with SSE2 off**, and 0 in the `(float)asin((double)f)` form; in the image side SSE2 off changes no
+result at all (the EnvSim / SH3Sim asin users store floats). So the wrappers of 3.2 remove the only CRT math
+difference, but no game float result measured here depends on them.
+
+**The exceptions** (all one mechanism, the one K7 found: VC7.1 keeps float temporaries and named float locals in x87
+registers at 64 bits, VS2022 `/fp:precise` rounds each named float, each inlined call's argument and each double
+return value; where the result is a difference of nearly equal terms its raw ulp count is large, so the budget is
+given in ulps of the output's magnitude range, "scale ulp", or absolute). Measured maximum (budget) and the site:
+
+| Function | measured | budget | where |
+|---|---|---|---|
+| cp.OxygenTickOf (iterated) | 16 scale ulp (2.4e-7 of the deficit), drift ×1.00 | 20 | `x = rate * crew / crewMax * activity`, a float local summed into the deficit; the message ticks are equal |
+| cp.Sensors misc | 1 scale ulp (raw: -5.2e-8 against 0.0) | 4 | DiveWaitMinutesOf(-60) = -60 / 60 + 1 |
+| cp.Stiebler Sim | 0.25 scale ulp | 1 | FidoHullAfterHitOf: `float hit = 0.75f * full` |
+| cp.Wolfpack geometry | 0.0141 m | 0.02 m | PlaceOneOf: `float rad = bearing * 0.0174533f` (1.4 cm at 30 km) |
+| VectorInverseTransform, Reflect, ComputeFaceNormal, QuatToMatrix, GetBezierCoefs, Transform3D::SetRotation, sBiCubicEvaluator::SetTriangle / EvalY | ≤ 1 scale ulp | 4 | float temporaries, cancellation (the K7 "3a" column) |
+| GetMatrix | 23.9 scale ulp (1.4e-6) | 32 | cross products of nearly parallel random vectors, normalised (ill-conditioned inputs) |
+| fastsin / fastcos / VersorAngleToQuat | 12.4 / 12.2 / 6.3 scale ulp (7.4e-7) | 16 | the inlined SinLookup's float argument (VC7.1 unrounded): the interpolation fraction moves by 2^-17, below the table's own error |
+| DayFraction | 7.9e-12 (of a lunation: 20 µs) | 1e-11 | JulianDay()'s ST0 return used unrounded by VC7.1, rounded to double by VS2022; `JD - 2423407` cancels 7 digits |
+| MoonEquatorial | 15.2 scale ulp of a double (1.8e-15 rad) | 32 | double locals: 64-bit in VC7.1, 53-bit in VS2022 |
+| HorizontalCoords, SunHorizontal, MoonHorizontal | 1 / 2 / 2 scale ulp (9.5e-7 rad) | 4 | float `a`, `(a + pi)` terms; azimuth near 0 / 2pi |
+| GlobalWind::SetWind | 4.1 scale ulp (4.9e-7) | 8 | `a = (heading + 180) * 0.017453292f`, cos / sin near their zeros |
+| StarPositions | 4.7 scale ulp (2.3 mm on a 5 km dome) | 8 | float `lst`, `cH`, `az` |
+| SEnvMgr::UpdateTime (4 dt) | ≤ 1.9 mm of the sun / moon dome positions (radius 2 km; 5.5–31 scale ulp), drift ×1.00–×1.10 | 3 mm | time of day, date, `m_fLastUpdate` and the update ticks **equal on every step**; the sun / moon positions follow SunHorizontal / MoonHorizontal |
+| wpn_SubTorpedoSys::vf33 (TDC) | gyro angles ≤ 3.3e-5 rad (0.002°); run times ≤ 0.031 s below 3,000 s; 3e-4 relative in degenerate cases | 1e-3 relative | SimTdcIntercept's `1 / a` and `sqrt(b² - ca)` with float temporaries; the degenerate random cases (torpedo barely faster than the closing target) have run times of days |
+
+**Real differences found** (the first fixed, the second reported: `KNOWN_DIFF` in run_diff.py):
+
+1. **ftol_compat is not VC7.1's `_ftol2` for two ST0 values.** VC7.1's `_ftol2` (round to nearest, then correct)
+   returns the integer indefinite `0x8000000000000000` for an ST0 value of exactly 2^63 − 0.5 or −2^63 + 0.5 (only
+   representable at 64-bit precision, e.g. `x + 0.5` with x = ±2^63 in ST0); ftol_compat (chop) gives the truncation
+   `0x7fffffffffffffff` / `0x8000000000000001`. Evidence: `crt.ftol helpers on 64-bit ST0 values`, x = −9.223372036854776e18,
+   y = 0.5: VC7.1 `0x8000000000000000`, all six 3a helpers `0x8000000000000001`; x = 9.223372036854776e18, y = −0.5:
+   `0x8000000000000000` against `0x7fffffffffffffff`; and in the compiled casts `(int)(xf + 0.5f)` with
+   xf = −2^63: VC7.1 0, VS2022 1. Every other value is equal (on doubles: 0 of 1.2 M; on ST0 sums near ±2^31,
+   2^32, 2^62, 2^63, 1e18, 1e19 with fractions .25–.75: only those two). No game value reaches ±2^63; 3.3's comment
+   in ftol_compat.cpp ("the same 64-bit result as VC7.1's round-and-correct _ftol2 ... including the indefinite
+   value") is true for doubles, not for these two extended values. **Fixed (2026-11-29):** `sh3_ftol_trunc64` now
+   stores a copy with the caller's rounding first and returns the indefinite when that overflows, as VC7.1's
+   `_ftol2` does; rerun: `crt.ftol helpers on 64-bit ST0 values` 0 of 1.2 M, 144 PASS, 1 KNOWN DIFF, 0 FAIL.
+2. **VC7.1 folds a `-0.0` / `-0.0f` literal to +0.0** (in static data and in code); VS2022 keeps the sign
+   (`cc.literal -0.0`: bits 0 against 0x80000000). A grep of the game sources finds **no such literal** (3 hits, all
+   comments), so no game behaviour changes; new code must not rely on either.
+
+**Open.** Not covered: CrewAI aiming and the other sh3.exe TUs with game-state dependencies (MisTDC's CTDC
+members need the tube system; only the SH3Sim solution they call is tested), the SH3Sim motion steps (obj_Hydro::vf35,
+the Ship / Submarine vf42, Torpedo::Update: virtual and callable, but they need full object layouts and
+`s_pSimMan->WaveHeight`), sensor detection, the EnvSim weather cycle (SEnvMgr::RandomWeather; WP5's `wx_caves.py`
+covers the weather timers), and inputs recorded from a play session (the state dump of item 4 can supply them).
+The atof part reads the Steam and GWX data only (no OneAlex folder is named in the docs).
 
 ---
 

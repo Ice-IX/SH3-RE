@@ -539,6 +539,10 @@
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Stability\StateDump.cpp">
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include</AdditionalIncludeDirectories>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="$(IntDir)rc\sh3.rc" />

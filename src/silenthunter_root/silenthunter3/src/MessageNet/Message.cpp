@@ -333,6 +333,7 @@ IBaseObject *CMessage::GetOwner()
 } // namespace MsgNet
 
 #include "Messenger.h"
+#include "MsgLog.h"     // [Debug] MessageLog (stage 3a WP8)
 
 namespace MsgNet {
 
@@ -530,6 +531,8 @@ static bool StabSendLarge(INetTransport *tr, IMessage *msg, IBaseObject *owner, 
     s.Serialize(header);
     s.Serialize(ext);
     s.m_pos = end;
+    if (MsgLogOn())     // [Debug] MessageLog
+        MsgLogSend(s_buf + start, end - start, owner->GetObjectType(), dest, true, true);
     tr->Send(s_buf, end, true, 0xFF);   // A2-MP-03: reliable whatever the message's flag 0x100 (see above)
     (void)reliable;
     stats.count++;
@@ -652,6 +655,8 @@ void CMessenger::Send(IMessage *msg)
             s->Serialize(header);
             s->m_pos = end;
             sent = true;
+            if (MsgLogOn())     // [Debug] MessageLog
+                MsgLogSend(s->m_buf + start, end - start, owner->GetObjectType(), dest, reliable, false);
         }
         s->End();
         if (sent) {
@@ -686,6 +691,8 @@ void CMessenger::Deliver(IMessage *msg)
     if (!owner)
         return;
     SIDNet to = msg->Get_To();
+    if (MsgLogOn())     // [Debug] MessageLog
+        MsgLogDeliver(owner->GetObjectType(), to);
     if (msg->OnReceive(this))
         return;
     if (IsNilID(to)) {
@@ -823,6 +830,8 @@ int CMessenger::Update()
         return -1;
     STAB_RETV(m_bStabInUpdate, (int)m_queue.size()) STAB_DO(m_bStabInUpdate = true) m_idManager->GetCrtWorld();    // MP-19: no nested Update (A2-MP-11: a member of its own, no longer bit 7 of m_enabled)
     float now = m_transport->GetTime();
+    if (MsgLogOn())     // [Debug] MessageLog: the time of this Update's lines
+        s_msgLogNow = now;
     void *buf = 0;
     unsigned int size = 0;
     CNetStream in;
@@ -878,6 +887,8 @@ int CMessenger::Update()
                     in.m_length = 0;
                     if (start + header != in.m_pos)
                         in.m_pos = start + header;
+                    if (MsgLogOn())     // [Debug] MessageLog
+                        MsgLogRecv(buf, size, start, in.m_pos, MsgLogType(msg), from.machine, true);
                     m_recvStats.count++;
                     m_recvStats.bytes += in.m_pos - start;
                     if (!msg->CheckFlags(0x80)) {
@@ -891,8 +902,11 @@ int CMessenger::Update()
                             m_queue.push_back(msg);
                         }
                     }
-                } else
+                } else {
                     in.m_pos = start + header;
+                    if (MsgLogOn())     // [Debug] MessageLog
+                        MsgLogRecv(buf, size, start, in.m_pos, 0xFFFF, from.machine, false);
+                }
             }
         }
         m_transport->Receive(&buf, &size, &reliable);
@@ -937,6 +951,8 @@ int CMessenger::Update()
     }
     m_queuedAfter = m_queue.size();
     Flush(); STAB_DO(m_bStabInUpdate = false)    // MP-19 / A2-MP-11
+    if (MsgLogOn())     // [Debug] MessageLog
+        MsgLogFlush();
     return m_queuedAfter;
 }
 
