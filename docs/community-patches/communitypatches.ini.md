@@ -379,6 +379,7 @@ the community-patch loader ignores the section. Each key is read by the module t
 | StateDumpSeconds | int, seconds 1..3600 | 60 | 60 | sh3.exe (`Stability/StateDump.cpp`, with StateDump): the length of the dump run in game seconds |
 | StateDumpPause | bool | 1 | 1 | sh3.exe (`Stability/StateDump.cpp`, with StateDump): 1 = the game is paused after the dump is written (`StopTime`, as the pause key), so that a save made then holds the dumped state (save comparison, `re\tools\savecmp.py`) |
 | MessageLog | bool | 0 | 0 | MessageNet.dll (`MessageNet/MsgLog.h`, its own `GetPrivateProfileStringA` of the file next to sh3.exe, once, at the first messenger Update; StabSwitchValue's value rules). 1 = every message sent, received and delivered goes to `MessageNet.log` in the game folder (format: MsgLog.h; comparison: `re\tools\msglog_compare.py`, branch SH3-Modernization: docs/modernization/WP8_MESSAGELOG.md). SimData.dll reads the same key (`SimData/SimIdLog.h`, at the first mission object): 1 = every network ID that `CMissObjID` registers or releases goes to `SimDataIDs.log` (the ID, the object's offset and vtable, the caller as module+offset) |
+| RandomLog | int | 0 | 0 | Kernel.dll (`Kernel/RandLog.cpp`, its own `GetPrivateProfileStringA` of the file next to sh3.exe, at the first RandomSeed / Random32 call). N > 0 = every RandomSeed and Random32 call and its caller (module+offset) goes to `RandomLog.log` in the game folder, at most N lines (comparison: `re\tools\randlog_compare.py`) |
 
 ## 4. Default file (GWX settings)
 

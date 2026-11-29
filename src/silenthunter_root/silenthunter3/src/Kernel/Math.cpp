@@ -651,17 +651,25 @@ __declspec(noinline) void shiftright(unsigned int *p, int n)
 }
 
 extern unsigned int seed;     // defined in OTLENG_dx.CPP (.bss 0x10077514, inside that object's zero block)
+#ifdef STAB_ENABLED     // [Debug] RandomLog (stage 3a WP8, RandLog.cpp): a hook in RandomSeed and Random32
+extern "C" int KrnRandLogOn; extern "C" void __cdecl KrnRandLogDraw(unsigned int, void *); extern "C" void __cdecl KrnRandLogSeed(unsigned int, void *);
+extern "C" void *_ReturnAddress(void);
+#define KRN_RANDLOG(stmt)   stmt
+#else                   // the original code (ltcgmatch, build_kernel.py --no-stability)
+#define KRN_RANDLOG(stmt)
+#endif
+#line 654               // the lines below keep their numbers (__LINE__ further down)
 
 // FUNCTION: KERNEL 0x1000bbd0
 void RandomSeed(unsigned int s)
 {
-    seed = s;
+    seed = s; KRN_RANDLOG(if (KrnRandLogOn) KrnRandLogSeed(s, _ReturnAddress()));
 }
 
 // FUNCTION: KERNEL 0x1000bbe0
 unsigned int Random32()
 {
-    seed = seed * 0x7ff8a3ed + 0x2aa01d31;
+    seed = seed * 0x7ff8a3ed + 0x2aa01d31; KRN_RANDLOG(if (KrnRandLogOn) KrnRandLogDraw(seed, _ReturnAddress()));
     return seed;
 }
 
