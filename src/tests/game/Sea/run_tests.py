@@ -1,7 +1,8 @@
 """Build and run the Sea (FFT ocean) unit tests with the original toolchain.
 
-Usage: python run_tests.py
-Sea.cpp is compiled exactly like for matching (project build.json, through
+Usage: python run_tests.py [--vs2022]
+Sea.cpp and SeaFFT.cpp (the FFT, a TU of its own since the Sea split) are compiled exactly like for matching
+(project build.json, through
 the e:\\ubi_projects junction); every engine/DLL symbol it imports is satisfied by a
 generated stub (/alternatename), CRT imports come from msvcrt.lib (msvcr71.dll).
 """
@@ -17,6 +18,7 @@ from coff import CoffObject  # noqa: E402
 
 PROJ = r'E:\SH3\src\silenthunter_root\silenthunter3\src\game'
 MSVCRT_DIR = r'E:\tools\netsdk11\Program Files\Microsoft Visual Studio .NET 2003\Vc7\lib'
+TUS = ['Sea.cpp', 'SeaFFT.cpp']
 OUT = os.path.join(HERE, 'build')
 
 # Imports the tests exercise get real stand-ins; everything else aborts if called.
@@ -72,13 +74,29 @@ def run(cmd, cwd=None, env=None):
     return r
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    proj_dir, cfg = S.find_build_json(os.path.join(PROJ, 'Sea.cpp'))
-    cmd_obj = os.path.join(OUT, 'Sea.obj')
-    S.compile_tu(os.path.join(PROJ, 'Sea.cpp'), proj_dir, cfg, cmd_obj)
+def main_vs2022():
+    """--vs2022 (stage 3a WP8): the same TU(s), test and stubs built by the pinned VS2022 toolset with the 3a flags
+    into build\\vs2022 (../vs2022.py build_stub_test: the imports bound on the linker's unresolved list)."""
+    sys.path.insert(0, os.path.join(HERE, '../..'))
+    import vs2022
+    return vs2022.build_stub_test(PROJ, TUS, os.path.join(HERE, 'test_sea.cpp'), STUB_C, REAL,
+                                  os.path.join(OUT, 'vs2022'), [PROJ, os.path.join(PROJ, '..', 'MessageNet')])
 
-    undefined = [s.name for s in CoffObject.load(cmd_obj).symbols if s.secnum == 0 and s.sclass == 2]
+
+def main():
+    if '--vs2022' in sys.argv:
+        return main_vs2022()
+    os.makedirs(OUT, exist_ok=True)
+    objs, undefined, defined = [], set(), set()
+    for tu in TUS:
+        proj_dir, cfg = S.find_build_json(os.path.join(PROJ, tu))
+        obj = os.path.join(OUT, os.path.splitext(tu)[0] + '.obj')
+        S.compile_tu(os.path.join(PROJ, tu), proj_dir, cfg, obj)
+        objs.append(obj)
+        for s in CoffObject.load(obj).symbols:
+            if s.sclass == 2:
+                (undefined if s.secnum == 0 else defined).add(s.name)
+    undefined = sorted(undefined - defined)
     crt = ('__imp__strcmpi', '__imp___strcmpi', '__imp__sprintf', '__imp__atoi', '__imp__isspace',
            '__imp__isalnum', '__fltused', '__imp__floor', '__imp__strcpy', '__imp__strcat')
     lines = [STUB_C]
@@ -107,7 +125,7 @@ def main():
     run([cl] + flags + ['/Fo' + os.path.join(OUT, 'stubs.obj'), stub_c], env=env)
     exe = os.path.join(OUT, 'test_sea.exe')
     run([os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/subsystem:console', '/out:' + exe,
-         os.path.join(OUT, 'test_sea.obj'), cmd_obj, os.path.join(OUT, 'stubs.obj'),
+         os.path.join(OUT, 'test_sea.obj')] + objs + [os.path.join(OUT, 'stubs.obj'),
          'msvcrt.lib', 'kernel32.lib'], env=env)
     r = subprocess.run([exe], env=env, capture_output=True, text=True)
     sys.stdout.write(r.stdout + r.stderr)

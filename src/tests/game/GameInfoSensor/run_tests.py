@@ -1,6 +1,6 @@
 """Build and run the GameInfoSensor unit tests with the original toolchain.
 
-Usage: python run_tests.py
+Usage: python run_tests.py [--vs2022]
 GameInfoSensor.cpp is compiled exactly like for matching (project build.json, through
 the e:\\ubi_projects junction); every engine/DLL symbol it imports is satisfied by a
 generated stub (/alternatename), CRT imports come from msvcrt.lib (msvcr71.dll).
@@ -63,7 +63,18 @@ def run(cmd, cwd=None, env=None):
     return r
 
 
+def main_vs2022():
+    """--vs2022 (stage 3a WP8): the same TU(s), test and stubs built by the pinned VS2022 toolset with the 3a flags
+    into build\\vs2022 (../vs2022.py build_stub_test: the imports bound on the linker's unresolved list)."""
+    sys.path.insert(0, os.path.join(HERE, '../..'))
+    import vs2022
+    return vs2022.build_stub_test(PROJ, ['GameInfoSensor.cpp'], os.path.join(HERE, 'test_sensor.cpp'), STUB_C, REAL,
+                                  os.path.join(OUT, 'vs2022'), [PROJ, os.path.join(PROJ, '..', 'MessageNet'), r'E:\SH3\src\silenthunter_root\lib\include'])
+
+
 def main():
+    if '--vs2022' in sys.argv:
+        return main_vs2022()
     os.makedirs(OUT, exist_ok=True)
     proj_dir, cfg = S.find_build_json(os.path.join(PROJ, 'GameInfoSensor.cpp'))
     cmd_obj = os.path.join(OUT, 'GameInfoSensor.obj')

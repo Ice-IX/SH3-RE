@@ -1,7 +1,7 @@
 r"""Build and run the unit tests of gameinfo.cpp with
 the original toolchain.
 
-Usage: python run_tests.py
+Usage: python run_tests.py [--vs2022]
 The real TUs are compiled exactly like for matching (project build.json, through the
 e:\ubi_projects junction); every engine/DLL import they reference is satisfied by a
 generated stub (/alternatename), CRT imports come from msvcrt.lib (msvcr71.dll).
@@ -61,7 +61,18 @@ def run(cmd, cwd=None, env=None):
     return r
 
 
+def main_vs2022():
+    """--vs2022 (stage 3a WP8): the same TU(s), test and stubs built by the pinned VS2022 toolset with the 3a flags
+    into build\\vs2022 (../vs2022.py build_stub_test: the imports bound on the linker's unresolved list)."""
+    sys.path.insert(0, os.path.join(HERE, '../..'))
+    import vs2022
+    return vs2022.build_stub_test(PROJ, TUS, os.path.join(HERE, 'test_gameinfo.cpp'), STUB_C, REAL,
+                                  os.path.join(OUT, 'vs2022'), [PROJ, r'E:\SH3\src\silenthunter_root\lib\include'])
+
+
 def main():
+    if '--vs2022' in sys.argv:
+        return main_vs2022()
     os.makedirs(OUT, exist_ok=True)
     objs, undefined, defined = [], set(), set()
     for tu in TUS:

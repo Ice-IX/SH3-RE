@@ -1,0 +1,173 @@
+r"""run_all.py: every native test suite on VC7.1, on VS2022 or on both (stage 3a WP8 item 1,
+docs/modernization/STAGE3A_WORKPLAN.md section 6 step 1).
+
+Usage: python run_all.py [--toolchain vc71|vs2022|both] [--jobs N] [--only NAME[,NAME...]] [--out DIR]
+
+Each suite's own runner is started once per toolchain (`<runner> [--vs2022]`) in a fresh process; its output goes
+to OUT\<toolchain>\<suite>.log (default OUT = src\tests\build\all, ignored by git) and its exit status decides PASS / FAIL.  At the
+end a table: suite, VC7.1 result, VS2022 result.  Rows marked "both" are differentials that build and run both
+toolchains themselves (VC7.1 + msvcr71 against VS2022 + UCRT): they run once and their result is shown in both
+columns.  Kernel.dll is built once per toolchain (build_kernel.py for VC7.1, build_vs.cmd -Project Kernel for VS2022,
+into OUT\<toolchain>\kernel_dll) and handed to the four Kernel runners with --dll; their outputs go to
+OUT\<toolchain>\kernel_<x>.  Exit status 0 = every suite run passed.
+"""
+import argparse
+import os
+import subprocess
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
+TOOLS = os.path.join(REPO, 're', 'tools')
+
+# name, runner (relative to src\tests), extra arguments, mode: 'tc' = once per toolchain (--vs2022 for VS2022),
+# 'both' = a differential of both toolchains, run once
+SUITES = [
+    ('CommunityPatches', r'CommunityPatches\run_tests.py', [], 'tc'),
+    ('FileManager', r'FileManager\run_tests.py', [], 'tc'),
+    ('FileManager --stability', r'FileManager\run_tests.py', ['--stability'], 'tc'),
+    ('game/font', r'game\font\run_tests.py', [], 'tc'),
+    ('game/gameinfo', r'game\gameinfo\run_tests.py', [], 'tc'),
+    ('game/GameInfoSensor', r'game\GameInfoSensor\run_tests.py', [], 'tc'),
+    ('game/Sea', r'game\Sea\run_tests.py', [], 'tc'),
+    ('game/TerUtils', r'game\TerUtils\run_tests.py', [], 'tc'),
+    ('Kernel K7', r'Kernel\run_tests.py', ['@kernel', 'k7'], 'tc'),
+    ('Kernel K1', r'Kernel\run_k1_tests.py', ['@kernel', 'k1'], 'tc'),
+    ('Kernel K3', r'Kernel\run_k3_tests.py', ['@kernel', 'k3'], 'tc'),
+    ('Kernel MSAA', r'Kernel\run_ms_tests.py', ['@kernel', 'ms'], 'tc'),
+    ('menubase', r'menubase\run_tests.py', [], 'tc'),
+    ('Mission', r'Mission\run_tests.py', [], 'tc'),
+    ('Modernization', r'Modernization\run_tests.py', [], 'tc'),
+    ('SH3', r'SH3\run_tests.py', ['--no-diff'], 'tc'),
+    ('SH3 com_rules', r'SH3\run_com_rules.py', [], 'both'),
+    ('SH3 crt_parse --print', r'SH3\run_crt_parse.py', ['--print'], 'both'),
+    ('sh3commands', r'sh3commands\run_tests.py', ['--no-diff'], 'tc'),
+    ('sh3commands stabfmt', r'sh3commands\run_stabfmt.py', [], 'both'),
+    ('SimData', r'SimData\run_tests.py', [], 'tc'),
+    ('Stability', r'Stability\run_tests.py', [], 'tc'),
+]
+TC_NAMES = {'vc71': 'VC7.1', 'vs2022': 'VS2022'}
+
+
+def build_kernel(tc, out):
+    """Kernel.dll of one toolchain into OUT\\<tc>\\kernel_dll; returns (dll path, None) or (None, error text)."""
+    bdir = os.path.join(out, tc, 'kernel_dll')
+    log = os.path.join(out, tc, 'kernel_dll.log')
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    if tc == 'vs2022':
+        sys.path.insert(0, HERE)
+        import vs2022
+        try:
+            vs2022.build_images(['Kernel'], bdir)
+            text, ok = 'build_vs.cmd -Project Kernel -Out %s: ok\n' % bdir, True
+        except SystemExit as e:
+            text, ok = str(e), False
+    else:
+        env = dict(os.environ)
+        env.setdefault('SH3MATCH_TMP', os.path.join(out, tc, 'kernel_tmp'))
+        r = subprocess.run([sys.executable, os.path.join(TOOLS, 'build_kernel.py'), bdir, '--jobs', '2'],
+                           capture_output=True, text=True, errors='replace', env=env)
+        text, ok = r.stdout + r.stderr, r.returncode == 0
+    with open(log, 'w', newline='\n') as f:
+        f.write(text)
+    dll = os.path.join(bdir, 'Kernel.dll')
+    return (dll, None) if ok and os.path.exists(dll) else (None, 'Kernel.dll build failed: see %s' % log)
+
+
+def run_suite(name, runner, extra, tc, out, kernel):
+    args = []
+    if extra[:1] == ['@kernel']:
+        if kernel.get(tc) is None:
+            return name, tc, 'FAIL', 0.0, 'no Kernel.dll'
+        args = ['--dll', kernel[tc], '--out', os.path.join(out, tc, 'kernel_' + extra[1])]
+    else:
+        args = list(extra)
+    if tc == 'vs2022':
+        args.append('--vs2022')
+    script = os.path.join(HERE, runner)
+    log = os.path.join(out, tc, name.replace('/', '_').replace(' ', '_').replace('-', '') + '.log')
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    t0 = time.time()
+    try:
+        r = subprocess.run([sys.executable, script] + args, cwd=os.path.dirname(script), capture_output=True,
+                           text=True, errors='replace', timeout=3 * 3600)
+        text, rc = r.stdout + r.stderr, r.returncode
+    except subprocess.TimeoutExpired as e:
+        text, rc = '%s\nTIMEOUT' % (e.stdout or ''), -1
+    dt = time.time() - t0
+    with open(log, 'w', newline='\n') as f:
+        f.write('> %s %s\n' % (runner, ' '.join(args)))
+        f.write(text)
+        f.write('\nexit status %d, %.0f s\n' % (rc, dt))
+    return name, tc, 'PASS' if rc == 0 else 'FAIL', dt, log
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument('--toolchain', choices=('vc71', 'vs2022', 'both'), default='both')
+    ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--only', help='comma-separated suite names (or name prefixes, e.g. Kernel,game/)')
+    ap.add_argument('--out', default=os.path.join(HERE, 'build', 'all'))
+    a = ap.parse_args(argv)
+    out = os.path.abspath(a.out)
+    tcs = ['vc71', 'vs2022'] if a.toolchain == 'both' else [a.toolchain]
+    suites = SUITES
+    if a.only:
+        keys = [k.strip().lower() for k in a.only.split(',') if k.strip()]
+        suites = [s for s in SUITES if any(s[0].lower() == k or s[0].lower().startswith(k) for k in keys)]
+    kernel = {}
+    if any(s[2][:1] == ['@kernel'] for s in suites):
+        for tc in tcs:
+            dll, err = build_kernel(tc, out)
+            kernel[tc] = dll
+            print('Kernel.dll (%s): %s' % (TC_NAMES[tc], dll or err))
+            sys.stdout.flush()
+    jobs = []
+    for name, runner, extra, mode in suites:
+        if mode == 'both':
+            jobs.append((name, runner, extra, 'both'))
+        else:
+            jobs += [(name, runner, extra, tc) for tc in tcs]
+    # the runs of one suite folder share its build folders (FileManager and FileManager --stability both write
+    # build\test_*.exe; SH3's differentials sit next to its runner): one worker runs them one after the other
+    groups = {}
+    for job in jobs:
+        groups.setdefault(os.path.dirname(job[1]).lower(), []).append(job)
+    results = {}
+    lock = threading.Lock()
+
+    def run_group(group):
+        for n, r, e, tc in group:
+            name, tc, res, dt, log = run_suite(n, r, e, tc, out, kernel)
+            with lock:
+                results[(name, tc)] = (res, dt, log)
+                print('%-26s %-7s %s  (%.0f s)  %s' % (name, TC_NAMES.get(tc, tc), res, dt, log))
+                sys.stdout.flush()
+
+    with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
+        for f in [pool.submit(run_group, g) for g in groups.values()]:
+            f.result()
+    print()
+    print('%-26s %-14s %-14s' % ('suite', 'VC7.1', 'VS2022'))
+    print('-' * 56)
+    for name, runner, extra, mode in suites:
+        cols = []
+        for tc in ('vc71', 'vs2022'):
+            key = (name, 'both') if mode == 'both' else (name, tc)
+            if key not in results:
+                cols.append('-')
+                continue
+            res = results[key][0]
+            cols.append(res + (' (both)' if mode == 'both' else ''))
+        print('%-26s %-14s %-14s' % (name, cols[0], cols[1]))
+    bad = sum(1 for v in results.values() if v[0] != 'PASS')
+    print('-' * 56)
+    print('%d run(s), %d failed; logs in %s' % (len(results), bad, out))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

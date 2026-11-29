@@ -11,8 +11,15 @@ the pin of vs\Directory.Build.props) and the stage-3a flags, instead of VC7.1.
                       program as into every image of the VS2022 build
   * build_images(projects, out)  builds images with build_vs.cmd (the solution's projects) into out
   * import_lib(dll)   an image's import library in a build_vs output folder (<out>\obj\<Image>\<Image>.lib)
+  * compile_tu(cpp, proj_dir, cfg, obj, extra)  one project TU as re/tools/sh3match.compile_tu compiles it for VC7.1
+                      (the build.json flags, defines and includes, cl in the project folder), by VS2022 (WP8)
+  * unresolved(text)  the symbol names of a link's LNK2001 / LNK2019 errors
+  * link_stubbed(cmd, cwd, bind)  links; every unresolved symbol gets /ALTERNATENAME:<name>=<bind(name)> and the
+                      link is repeated (the stub runners' binding of engine imports, done on the linker's list
+                      instead of the object's undefined symbols: the UCRT headers inline CRT calls VC7.1 imported)
 """
 import os
+import re
 import subprocess
 import sys
 
@@ -83,3 +90,130 @@ def import_lib(dll):
         if os.path.exists(p):
             return p
     raise SystemExit('no import library for %s (looked next to it and in obj\\%s\\)' % (dll, stem))
+
+
+def compile_tu(cpp, proj_dir, cfg, out_obj, extra=()):
+    """A project TU compiled by VS2022 the way sh3match.compile_tu compiles it for VC7.1: the build.json flags (less
+    what VS2022 no longer knows, plus the 3a flags), the TU's tu_options, defines and includes, cl run in the project
+    folder with the build.json source prefix.  A matching-only PCH of the TU is not used (the VS2022 projects use
+    none).  Raises SystemExit with cl's output on an error."""
+    sys.path.insert(0, os.path.join(REPO, 're', 'tools'))
+    import sh3match
+    rel = os.path.relpath(os.path.abspath(cpp), proj_dir)
+    flags, _pch = sh3match.tu_flags(cfg, rel)
+    flags = fix_flags(flags)
+    for inc in cfg.get('includes', []):
+        flags += ['/I', inc]
+    src = cfg.get('source_prefix', '.\\') + rel
+    r = run([cl()] + flags + list(extra) + ['/Fo' + out_obj, src], proj_dir)
+    if r.returncode:
+        raise SystemExit('VS2022 compile of %s failed\n%s' % (cpp, r.stdout + r.stderr))
+    return r.stdout
+
+
+def unresolved(text):
+    names = set(re.findall(r'unresolved external symbol "[^"]*" \((\S+)\)', text))
+    names |= set(re.findall(r'unresolved external symbol ([^\s"(]+)', text))
+    return sorted(names)
+
+
+def link_stubbed(cmd, cwd, bind, rounds=3):
+    """Run the link command `cmd`; while it fails on unresolved externals, bind each with /ALTERNATENAME to
+    bind(name) (a symbol the stubs define) and link again.  Returns (result, [the /ALTERNATENAME options])."""
+    alt = []
+    for _ in range(rounds):
+        r = run(cmd + alt, cwd)
+        if r.returncode == 0:
+            return r, alt
+        names = [n for n in unresolved(r.stdout) if not any(a.startswith('/ALTERNATENAME:%s=' % n) for a in alt)]
+        if not names:
+            break
+        alt += ['/ALTERNATENAME:%s=%s' % (n, bind(n)) for n in names]
+    raise SystemExit('VS2022 link failed\n%s' % (r.stdout + r.stderr)[-6000:])
+
+
+def stub_bind(real):
+    """The binding of the stub runners (game/*, sh3commands): the imports a test exercises get the stand-ins of
+    `real`, every other import a pointer to a function that aborts, `...Link@@3HA` link dummies an int, any other
+    plain symbol the aborting function."""
+    def bind(name):
+        if name in real:
+            return real[name]
+        if name.startswith('__imp_'):
+            return '_stub_pUnexpected'
+        if 'Link@@3HA' in name:
+            return '_g_link_dummy'
+        return '_stub_Unexpected'
+    return bind
+
+
+# Engine members VC7.1 expanded in place and VS2022 calls as the DLL's export (STAGE3A_WORKPLAN 5.4 / 5.5 "notes"):
+# the stub runners' VC7.1 mode never sees these imports, so they get stand-ins doing what the inline code did.
+# IObjectCreator's implicit default constructor only stores its vftable, which the derived constructor overwrites.
+VS_IMPLICIT = {
+    '__imp_??0IObjectCreator@MsgNet@@QAE@XZ': '_vs_pCtorReturnThis',
+}
+VS_IMPLICIT_STUBS = r'''
+/* vs2022.py VS_IMPLICIT: a __thiscall constructor without arguments (this in ecx) */
+static void *__fastcall vs_CtorReturnThis(void *self, void *edx) { (void)edx; return self; }
+void *vs_pCtorReturnThis = (void *)vs_CtorReturnThis;
+'''
+
+
+def build_stub_test(proj, tus, test_cpp, stub_c, real, out, includes=(), exe_name=None):
+    """--vs2022 of the stub runners: the project TUs (compile_tu), the test program and the stubs (stub_c, the
+    runner's STUB_C text) compiled by VS2022 /MD, linked with ftol_compat and bound by stub_bind(real) on the
+    linker's unresolved list; the program is run in `out`.  Returns its exit status (output printed)."""
+    sys.path.insert(0, os.path.join(REPO, 're', 'tools'))
+    import sh3match
+    os.makedirs(out, exist_ok=True)
+    objs = []
+    for tu in tus:
+        cpp = os.path.join(proj, tu)
+        proj_dir, cfg = sh3match.find_build_json(cpp)
+        obj = os.path.join(out, os.path.splitext(os.path.basename(tu))[0] + '.obj')
+        compile_tu(cpp, proj_dir, cfg, obj)
+        objs.append(obj)
+    stub = os.path.join(out, 'stubs.c')
+    with open(stub, 'w', newline='\n') as f:
+        f.write(stub_c + VS_IMPLICIT_STUBS)
+    real = dict(VS_IMPLICIT, **real)
+    inc = []
+    for i in includes:
+        inc += ['/I', i]
+    base = [cl(), '/nologo', '/c', '/O2', '/MD', '/W3', '/DWIN32', '/DNDEBUG'] + compile_flags() + inc
+    exe = os.path.join(out, exe_name or os.path.splitext(os.path.basename(test_cpp))[0] + '.exe')
+    for src in (test_cpp, stub):
+        obj = os.path.join(out, os.path.splitext(os.path.basename(src))[0] + '.obj')
+        r = run(base + ['/Fo' + obj, src], out)
+        if r.returncode:
+            raise SystemExit('VS2022 compile of %s failed\n%s' % (src, r.stdout + r.stderr))
+        objs.append(obj)
+    objs.append(ftol_obj(out))
+    cmd = [link(), '/nologo', '/subsystem:console', '/out:' + exe] + objs + ['kernel32.lib']
+    # every import not in `real` gets its own aborting stand-in that names it (the VC7.1 mode's shared
+    # Unexpected() only says "unexpected engine call")
+    r = run(cmd, out)
+    names = [n for n in unresolved(r.stdout) if n not in real and 'Link@@3HA' not in n] if r.returncode else []
+    named = {}
+    if names:
+        src = os.path.join(out, 'unexpected.c')
+        with open(src, 'w', newline='\n') as f:
+            f.write('#include <stdio.h>\n#include <stdlib.h>\n')
+            for i, n in enumerate(names):
+                f.write('void unexp_%d(void) { printf("unexpected engine call: %s\\n"); fflush(stdout); exit(2); }\n'
+                        % (i, n))
+                if n.startswith('__imp_'):
+                    f.write('void *unexp_p%d = (void *)unexp_%d;\n' % (i, i))
+                    named[n] = '_unexp_p%d' % i
+                else:
+                    named[n] = '_unexp_%d' % i
+        obj = os.path.join(out, 'unexpected.obj')
+        r = run([cl(), '/nologo', '/c', '/O2', '/MD', '/Fo' + obj, src], out)
+        if r.returncode:
+            raise SystemExit(r.stdout + r.stderr)
+        cmd.insert(-1, obj)
+    link_stubbed(cmd, out, stub_bind(dict(named, **real)))
+    r = subprocess.run([exe], cwd=out, capture_output=True, text=True, errors='replace')
+    sys.stdout.write(r.stdout + r.stderr)
+    return r.returncode

@@ -1,11 +1,12 @@
 """Build and run the SH3 project unit tests with the original toolchain (cl/link 7.10.3077).
 
-Usage: python run_tests.py [--vs2022]
+Usage: python run_tests.py [--vs2022] [--no-diff]
 Each test_*.cpp is compiled with the SH3 project's flags (build.json) and linked with
 the reconstructed sources it tests (TESTS below), then executed.  Then the stage-3a WP6 differentials (VC7.1 and
 VS2022 builds of the same test sources): run_com_rules.py (SH3/Pages/ComAccountRules.h against ATL 7.1's atlrx.h) and
 run_crt_parse.py --print (the data files' fields through MSVCR71's and the UCRT's atof / sscanf, SH3/Crt71Fmt.h
-against msvcr71's %f; skipped without the game's and GWX's data folders).
+against msvcr71's %f; skipped without the game's and GWX's data folders).  They run in the VC7.1 mode only (they build
+both sides themselves); --no-diff skips them (src/tests/run_all.py runs them as rows of their own).
 """
 import json
 import os
@@ -58,7 +59,7 @@ def main():
         r = subprocess.run([exe], capture_output=True, text=True)
         print('%s: %s' % (test, r.stdout.strip()))
         failed += r.returncode != 0
-    if '--vs2022' in sys.argv:      # the differentials below build both sides in either mode: run them once
+    if '--vs2022' in sys.argv or '--no-diff' in sys.argv:   # the differentials below build both sides: run them once
         return 1 if failed else 0
     import run_com_rules   # ComAccountRules.h against ATL 7.1's atlrx.h (stage 3a WP6)
     failed += run_com_rules.main() != 0

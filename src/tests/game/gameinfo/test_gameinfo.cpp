@@ -5,11 +5,8 @@
 #include <string.h>
 #include "gameinfo.h"
 
-// Globals of sh3.exe's other objects that the tested functions read.
-float    g_AcademyResults[5];
-bool     g_examPassed[5];
-int      g_CampaignMode;
-SCrewRec g_crew[40];
+// The globals the tested functions read (g_AcademyResults, g_examPassed, g_CampaignMode, g_crew) are gameinfo.cpp's
+// own since the TU took over its .bss (they were defined here while they belonged to other objects).
 
 static int g_fail;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); g_fail++; } } while (0)

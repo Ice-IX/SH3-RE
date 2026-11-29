@@ -82,3 +82,5 @@ __pycache__/
 /src/**/_*/
 src/tests/Kernel/build_ms/
 src/tests/Stability/build/
+src/tests/Kernel/build_k1/vs2022/
+src/tests/Kernel/build_k3/vs2022/

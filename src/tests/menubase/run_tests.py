@@ -1,9 +1,11 @@
 """Build and run the menubase unit tests with the original toolchain (cl/link 7.10.3077).
 
-Usage: python run_tests.py
+Usage: python run_tests.py [--vs2022]
 Each test is compiled with the menubase flags (build.json) with __declspec defined
 away, so the engine's dllimport declarations become plain declarations that
 engine_stubs.cpp defines, and is linked with the reconstructed TUs it tests.
+--vs2022 (stage 3a WP8): the same tests built by the pinned VS2022 toolset with the 3a flags (../vs2022.py) and
+VC7.1's float-to-integer casts (ftol_compat, /MT as the tests) into build\vs2022.
 """
 import json
 import os
@@ -45,18 +47,35 @@ def main():
     env = dict(os.environ, INCLUDE=os.pathsep.join(SYSTEM_INCLUDES), LIB=os.pathsep.join(SYSTEM_LIBS),
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     out = os.path.join(HERE, 'build')
+    cl, extra, unresolved = os.path.join(VC, 'bin', 'cl.exe'), [], None
+    if '--vs2022' in sys.argv:      # stage 3a: the pinned VS2022 toolset and the 3a flags (../vs2022.py)
+        sys.path.insert(0, os.path.dirname(HERE))
+        import vs2022
+        flags = vs2022.fix_flags(flags)
+        env, cl, out, unresolved = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', 'vs2022'), \
+            vs2022.unresolved
+        os.makedirs(out, exist_ok=True)
+        ftol = os.path.join(out, 'ftol_compat.obj')
+        r = vs2022.run([cl, '/nologo', '/c', '/O2', '/MT'] + vs2022.compile_flags() +
+                       ['/Fo' + ftol, vs2022.vs_toolset.FTOL_COMPAT], out)
+        if r.returncode:
+            print(r.stdout + r.stderr)
+            return 1
+        extra = [ftol]
     os.makedirs(out, exist_ok=True)
     failed = 0
     for test, srcs in TESTS.items():
         exe = os.path.join(out, os.path.splitext(test)[0] + '.exe')
-        cmd = [os.path.join(VC, 'bin', 'cl.exe')] + flags + ['/Fo' + out + '\\', '/Fe' + exe,
-                                                             os.path.join(HERE, test)] + srcs + ['kernel32.lib']
+        cmd = [cl] + flags + ['/Fo' + out + '\\', '/Fe' + exe, os.path.join(HERE, test)] + srcs + extra + \
+            ['kernel32.lib']
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=out)
         if r.returncode and 'LNK1120' in r.stdout:
             # dllexport makes every engine class emit its vtable / implicit members, which
             # pull in engine functions the tests never call: point those at a trap.
             alt = []
-            for name in sorted(set(re.findall(r'unresolved external symbol "[^"]*" \((\S+)\)', r.stdout))):
+            names = unresolved(r.stdout) if unresolved else \
+                sorted(set(re.findall(r'unresolved external symbol "[^"]*" \((\S+)\)', r.stdout)))
+            for name in names:
                 target = ALIASES.get(name, '_menubase_test_unreachable')
                 alt.append('/ALTERNATENAME:%s=%s' % (name, target))
             r = subprocess.run(cmd + ['/link'] + alt, env=env, capture_output=True, text=True, cwd=out)
