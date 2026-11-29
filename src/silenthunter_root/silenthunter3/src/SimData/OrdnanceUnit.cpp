@@ -120,7 +120,7 @@ void COrdnanceUnit::Load(void *f, char *sec)
 {
     CIniFile *ini = Ini(f);
     m_pszName = StrDup(ini->GetPrivateProfileStringPtr(sec, "Name", 0));
-    m_pszClass = StrDup(ini->GetPrivateProfileStringPtr(sec, "Class", 0));
+    m_pszClass = SIMDATA_INI_NAME(StrDup(ini->GetPrivateProfileStringPtr(sec, "Class", 0)));   // IniParserFix (SimData.h)
     m_eType = ini->GetPrivateProfileInt(sec, "Type", -1);
     m_pszCountry = StrDup(ini->GetPrivateProfileStringPtr(sec, "Origin", 0));
     m_nSide = ini->GetPrivateProfileInt(sec, "Side", 0);

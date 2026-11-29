@@ -2,7 +2,7 @@
 // original toolchain and CP_ENABLED.
 // Cases: parsers, missing file, the shipped default file, an empty file, a partial file, malformed and
 // out-of-range values, Enabled=0, every switch flipped, the SkipActs list, the user folder name, the live
-// state cleared by Startup.
+// state cleared by Startup, [GWX] IniParserFix (its old name, every profile on, the Sensors.cfg re-read, the trim).
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -341,6 +341,58 @@ static void TestAllSwitchesFlipped()
 
 // The live state (CP_SHARED) after Startup: zero except the dials pointer the exe sets (GwxCompat::Fill used
 // to clear it; InterfaceStartup does now).  Its layout is test_cp_interface's TestLayout.
+// [GWX] IniParserFix: on in every profile (no file, an empty file, Enabled=0); a file without the key reads its old
+// name IniNewSectionFix; Startup reads Sensors.cfg again only when it is on (CP_ReloadSensorParams, counted by
+// stub_exe_globals.cpp); TrimIniName trims only when it is on.
+extern int g_cpReloadSensorParamsCalls;
+static void TestIniParserFix()
+{
+    CommunityPatchOptions o;
+    CHECK(Load(TempIni("..\\no_such_dir\\communitypatches.ini", ""), o) == kFileMissing && o.gwx.iniParserFix);
+    CHECK(Load(TempIni("cp_ipf.ini", "; nothing\n"), o) == kLoaded && o.gwx.iniParserFix);
+    CHECK(Load(TempIni("cp_ipf.ini", "[General]\nEnabled=0\n[GWX]\nIniParserFix=0\n"), o) == kDisabled && o.gwx.iniParserFix);
+    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniParserFix=0\n"), o) == kLoaded && !o.gwx.iniParserFix);
+    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniNewSectionFix=0\n"), o) == kLoaded && !o.gwx.iniParserFix);   // old name
+    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniNewSectionFix=1\n"), o) == kLoaded && o.gwx.iniParserFix);
+    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniParserFix=1\nIniNewSectionFix=0\n"), o) == kLoaded && o.gwx.iniParserFix);
+    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniParserFix=0\nIniNewSectionFix=1\n"), o) == kLoaded && !o.gwx.iniParserFix);
+    CHECK(WarningCount() == 0);
+    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniNewSectionFix=maybe\n"), o) == kLoaded && o.gwx.iniParserFix);
+    CHECK(WarningCount() == 1);                     // malformed (under the old name): the default kept
+    // Startup: the sensor table read again with the switch on (no file: on), not with it off
+    char dir[MAX_PATH + 32];
+    sprintf(dir, "%sipf_dir\\", g_dir);
+    CreateDirectoryA(dir, NULL);
+    char ini[MAX_PATH + 64];
+    sprintf(ini, "%scommunitypatches.ini", dir);
+    DeleteFileA(ini);
+    int calls = g_cpReloadSensorParamsCalls;
+    Startup(dir);
+    CHECK(g_cp.gwx.iniParserFix && g_cpReloadSensorParamsCalls == calls + 1);
+    FILE* f = fopen(ini, "w");
+    if (f) {
+        fputs("[GWX]\nIniParserFix=0\n", f);
+        fclose(f);
+    }
+    Startup(dir);
+    CHECK(!g_cp.gwx.iniParserFix && g_cpReloadSensorParamsCalls == calls + 1);
+    // TrimIniName (SH3Commands::GetCommandID's name): in place, spaces and tabs only, nothing when off
+    char a[32];
+    strcpy(a, " \tRise UZO\t ");
+    CHECK(TrimIniName(a) == a && strcmp(a, " \tRise UZO\t ") == 0);    // (off: Startup above)
+    g_cp.gwx.iniParserFix = true;
+    CHECK(TrimIniName(a) == a && strcmp(a, "Rise UZO") == 0);
+    strcpy(a, "Help");
+    CHECK(strcmp(TrimIniName(a), "Help") == 0);
+    strcpy(a, " \t ");
+    CHECK(strcmp(TrimIniName(a), "") == 0);
+    strcpy(a, "a\nb ");
+    CHECK(strcmp(TrimIniName(a), "a\nb") == 0);                         // (only blanks: a newline stays)
+    CHECK(TrimIniName(NULL) == NULL);
+    DeleteFileA(ini);
+    RemoveDirectoryA(dir);
+}
+
 static void TestLiveStateCleared()
 {
     memset(&CP_SHARED, 0x5a, sizeof(CP_SHARED));
@@ -407,6 +459,7 @@ int main(int argc, char** argv)
     TestDisabled();
     TestAllSwitchesFlipped();
     TestUserFolderName();
+    TestIniParserFix();
     TestLiveStateCleared();
     if (g_failures)
         printf("%d failure(s)\n", g_failures);

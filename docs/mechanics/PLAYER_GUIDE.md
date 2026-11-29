@@ -233,10 +233,13 @@ height windows, bearing and elevation sectors and a sweep. The factors that shap
 * The radar warning receiver only detects units whose radar is switched on.
 * Radio DF never detects anything by itself in this code.
 
-**Crew efficiency.** Each sensor is multiplied by its station's crew efficiency: the radio
-operator for radar, radar warning and DF, the sonar operator for sonar and hydrophone, the best
-watch crew member for the lookouts. **A manned station never goes below 0.5**, so a poor crew
-halves your detection rate at worst, while an empty station detects nothing.
+**Crew efficiency.** Each sensor whose Sensors.cfg entry says "uses crew efficiency" is multiplied
+by its station's crew efficiency: the radio operator for radar, radar warning and DF, the sonar
+operator for sonar and hydrophone, the best watch crew member for the lookouts. **A manned station
+never goes below 0.5**, so a poor crew halves your detection rate at worst, while an empty station
+detects nothing. **This works only with `[GWX] IniParserFix=1`** in communitypatches.ini (the
+default): the stock, GWX and OneAlex files pad that key with tabs, and the original game (or
+IniParserFix=0) misreads it as "false", so there the crew's efficiency does not change those sensors.
 
 **The odds.** Each frame a sensor starts from `1 / sweep period` per second (active sensors from
 their sweep speed, arc and power) and multiplies terms for fog, light, waves, range, the target's

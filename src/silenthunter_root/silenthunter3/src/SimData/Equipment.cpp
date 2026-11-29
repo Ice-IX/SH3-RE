@@ -135,8 +135,8 @@ CEquipment::~CEquipment()
 // FUNCTION: SIMDATA 0x100057f0
 void CEquipment::Load(void *f, char *sec)
 {
-    m_szNodeName = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "NodeName", 0));
-    m_szLinkName = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "LinkName", 0));
+    m_szNodeName = SIMDATA_INI_NAME(StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "NodeName", 0)));   // IniParserFix (SimData.h)
+    m_szLinkName = SIMDATA_INI_NAME(StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "LinkName", 0)));
     m_nStartDate = Ini(f)->GetPrivateProfileInt(sec, "StartDate", 19380101);
     m_nEndDate = Ini(f)->GetPrivateProfileInt(sec, "EndDate", 19451231);
     m_nCargoType = Ini(f)->GetPrivateProfileInt(sec, "CargoType", -1);
@@ -176,8 +176,8 @@ CSensorCfg::~CSensorCfg()
 // FUNCTION: SIMDATA 0x10005930
 void CSensorCfg::Load(void *f, char *sec)
 {
-    m_szNodeName = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "NodeName", 0));
-    m_szLinkName = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "LinkName", 0));
+    m_szNodeName = SIMDATA_INI_NAME(StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "NodeName", 0)));   // IniParserFix (SimData.h)
+    m_szLinkName = SIMDATA_INI_NAME(StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "LinkName", 0)));
     m_nStartDate = Ini(f)->GetPrivateProfileInt(sec, "StartDate", 19380101);
     m_nEndDate = Ini(f)->GetPrivateProfileInt(sec, "EndDate", 19451231);
 }

@@ -52,10 +52,19 @@ a missing key keeps the built-in default (table in `SensorParams.cpp`).
 | `sensor height factor` | `m_fSensorHeightFactor` | sensor height vs. waves |
 | `already tracking modifier` | `m_fTrackingModifier` | bonus for a contact already held |
 | `decay time` | `m_fDecayTime` | seconds over which that bonus fades (clamped to >= 0.001) |
-| `uses crew efficiency` | `m_bUsesCrewEfficiency` | multiply by the station's crew efficiency |
+| `uses crew efficiency` | `m_bUsesCrewEfficiency` | multiply by the station's crew efficiency (see the note below) |
 
 A factor of 0 switches its term off. Most terms (all except fog, light and crew efficiency)
 also apply only with the "realistic sensors" realism option on (GameplaySettings +0x24).
+
+**`uses crew efficiency` works only with `[GWX] IniParserFix=1`** (communitypatches.ini; the default in every
+profile). 1.4b's ini reader keeps the padding of a value, and the shipped files write this key as
+`... uses crew efficiency=true<tabs>;[true or false]` (stock 1.4b: 3 sensor types, GWX and OneAlex: 6), which
+1.4b's `GetPrivateProfileBool` reads as `"true\t\t"`, i.e. false. So in the original game (and with
+IniParserFix=0) the crew-efficiency multiplier is off for those sensors, whatever the file says; the built-in
+defaults (radar, sonar, hydrophone and radar warning on) apply only to a key that is missing. With the fix the
+file's value counts. Sensors.cfg is read before the options are loaded, so our exe reads it again at start-up
+when the switch is on ([GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser)).
 
 ## Per-frame flow (`CSensorsCtl::Action`)
 
@@ -75,7 +84,9 @@ also apply only with the "realistic sensors" realism option on (GameplaySettings
      and DF need to be above water; sonar and hydrophone below it; and the sensor's height must be
      inside its own [min, max] height window. Otherwise it is inactive this frame.
    * crew efficiency: radio operator (radar/RWR/DF), sonar operator (sonar/hydrophone), the best
-     watch-crew value (visual). A manned station never goes below 0.5.
+     watch-crew value (visual). A manned station never goes below 0.5. Only for a sensor type whose
+     `uses crew efficiency` is true, which for the padded values of the shipped files needs
+     `[GWX] IniParserFix=1` (see above).
    * damage: the larger of a damage controller (0x1d477b17) value on the sensor's object and the
      boat-equipment damage that the career code keeps for radar, RWR, sonar and hydrophone. A
      damage of 0.6 or more makes the sensor unusable.
@@ -132,7 +143,7 @@ Then each term multiplies the rate (a term that brings it to <= 0 ends this sens
 | enemy speed | `1 - enemySpeed * targetSpeedKnots / v'` (v' = the target sub's `GetValue318`) | realistic |
 | noise | `(propNoise / (targetNoise * sensorNoiseFactor) - 1) * noise` | realistic |
 | sensor height | `min(1, sensorHeight * heightFactor / waveHeight)` | realistic |
-| crew | station efficiency | `uses crew efficiency` |
+| crew | station efficiency | `uses crew efficiency` (as read: needs IniParserFix=1 for the shipped files) |
 
 The sensor detects when `rate * dt >= random(0, 1)`. All sensors that succeed are OR-ed into
 the contact's "seen by" flags; the highest successful visual/radar/sonar/hydrophone sensor gives

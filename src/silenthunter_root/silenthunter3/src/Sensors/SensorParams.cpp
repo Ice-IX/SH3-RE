@@ -97,3 +97,14 @@ SSensorParams g_SensorParams[6] = {
 // FUNCTION: SH3 0x0051bd80
 // dynamic initializer of g_SensorsConfig (.text$yc, compiler-generated `_$E1`)
 CSensorsConfig g_SensorsConfig;
+
+#ifdef CP_ENABLED
+// [GWX] IniParserFix (CommunityPatches::Startup): g_SensorsConfig's constructor read Sensors.cfg before WinMain, when
+// FileManager could not see the switch yet (1.4b's parser: "Visual uses crew efficiency=true\t\t;..." read as false).
+// The same constructor once more, now with the fix: a key keeps the value already read when it is missing.
+void CP_ReloadSensorParams()
+{
+    CSensorsConfig again;
+    (void)again;
+}
+#endif

@@ -121,7 +121,7 @@ CRandomUnit::~CRandomUnit()
 // FUNCTION: SIMDATA 0x100100d0
 void CRandomUnit::Load(void *f, char *sec)
 {
-    m_szClass = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "Class", 0));
+    m_szClass = SIMDATA_INI_NAME(StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "Class", 0)));   // IniParserFix (SimData.h)
     m_eType = Ini(f)->GetPrivateProfileInt(sec, "Type", -1);
     m_szOrigin = StrDup(Ini(f)->GetPrivateProfileStringPtr(sec, "Origin", 0));
     m_nSide = Ini(f)->GetPrivateProfileInt(sec, "Side", 0);

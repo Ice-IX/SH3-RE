@@ -21,6 +21,11 @@
 // manager's ctor creates SH3CollisionEffects with the same owner).  That CGameSim is g_pSim
 // (CMisUnitsConfig's ctor stores the CGameSim it is given, created by the same CGameSim ctor), so the chain
 // below reads the same pointers GWX's cave reads.
+//
+// [GWX] IniParserFix (the fixes of 1.4b's ini parser, FileManager/CPFileManager.cpp): Zones.cfg's Category and
+// CargoType names are looked up without their leading / trailing spaces and tabs (SH3ZonesProps.cpp,
+// CPCol_IniName / CPCol_IniNameCopy below); GWX / OneAlex write "Category=Engines Room" with trailing spaces.
+#include <string.h>
 #include "../Kernel/Kernel.h"
 #include "../CommunityPatches/CPInterface.h"
 
@@ -51,4 +56,49 @@ __declspec(noinline) void CPCol_HullBegin(void *source, void *col, void *ammo)
     p = p ? *(char **)(p + 0x4C) : 0;                               // the player's ColisionableObject
     if (p && p == col)
         g_cpColScaled = ammo;
+}
+
+// [GWX] IniParserFix: 1 when the exe provides the interface and the switch is on (asked at each use: Zones.cfg is read
+// after the exe's start-up)
+static int CPCol_IniParserFix()
+{
+    const CPInterface *cp = CPFindInterface();
+    return cp && cp->options->iniParserFix;
+}
+
+static inline bool CPCol_Blank(char c) { return c == ' ' || c == '\t'; }
+
+// Switch on: s without leading / trailing spaces and tabs, in place (s is the caller's copy).  Off or NULL: s.
+char *CPCol_IniName(char *s)
+{
+    if (!s || !CPCol_IniParserFix())
+        return s;
+    char *b = s;
+    while (CPCol_Blank(*b))
+        b++;
+    int n = (int)strlen(b);
+    while (n > 0 && CPCol_Blank(b[n - 1]))
+        n--;
+    memmove(s, b, n);
+    s[n] = 0;
+    return s;
+}
+
+// Switch on: the trimmed copy of s in buf (s is an ini value, which stays as it is); s itself when it is off, NULL, or
+// the trimmed text does not fit in `size` bytes.
+char *CPCol_IniNameCopy(char *s, char *buf, int size)
+{
+    if (!s || !CPCol_IniParserFix())
+        return s;
+    const char *b = s;
+    while (CPCol_Blank(*b))
+        b++;
+    int n = (int)strlen(b);
+    while (n > 0 && CPCol_Blank(b[n - 1]))
+        n--;
+    if (n >= size)
+        return s;
+    memcpy(buf, b, n);
+    buf[n] = 0;
+    return buf;
 }
