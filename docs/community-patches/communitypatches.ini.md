@@ -368,17 +368,6 @@ own `FullScreen` key). File present: a missing key takes the GWX value. User gui
 | FOVMode | Vanilla, HorPlus (never on reticle views) | Vanilla | Vanilla |
 | AntiAliasing | int MSAA samples, 0 = off, 2..16 (needs our Kernel.dll; else off, logged) | 4 | 0 |
 
-### [Debug]  (stage 3a: diagnostics for comparing two builds; branch SH3-Modernization, docs/modernization/STAGE3A_WORKPLAN.md section 6)
-
-Nothing in this section changes how the game plays. Independent of `[General] Enabled` and `[Stability] Enabled`;
-the community-patch loader ignores the section. Each key is read by the module that uses it.
-
-| key | type | GWX | vanilla | read by |
-|---|---|---|---|---|
-| StateDump | bool | 0 | 0 | sh3.exe (`Stability/StateDump.cpp`, its own `GetPrivateProfileStringA` at start, after the community-patch options; StabSwitchValue's value rules). 1 = `statedump_ini.txt` at start (the effective value of every key of this file, and the file's raw contents); and when a single-player game enters the 3D world (a save loaded, a new mission or patrol), StateDumpSeconds of game time on the fixed 0.01 s frame clock with the keys and mouse buttons ignored and the random generators re-seeded, then `statedump_<n>.txt` (units, environment, the player's boat, crew) in the game folder (comparison: `re\tools\statedump_compare.py`, [../modernization/WP8_STATEDUMP.md](../modernization/WP8_STATEDUMP.md)) |
-| StateDumpSeconds | int, seconds 1..3600 | 60 | 60 | sh3.exe (`Stability/StateDump.cpp`, with StateDump): the length of the dump run in game seconds |
-| StateDumpPause | bool | 1 | 1 | sh3.exe (`Stability/StateDump.cpp`, with StateDump): 1 = the game is paused after the dump is written (`StopTime`, as the pause key), so that a save made then holds the dumped state (save comparison, `re\tools\savecmp.py`) |
-
 ## 4. Default file (GWX settings)
 
 The shipped file is [dist/communitypatches.ini](../../dist/communitypatches.ini): every key with a comment
