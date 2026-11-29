@@ -98,7 +98,7 @@ public:
     TNetMessage(bool owned) : BASE(owned) {}
     virtual ~TNetMessage()
     {
-        if (m_bStatic && (m_Flags & 0x84))
+        if (this->m_bStatic && (this->m_Flags & 0x84))
             MsgNet::GetDefaultMessenger()->CancelMessage(this);
     }
     virtual void* GetInterface(unsigned int iid, unsigned short cls)

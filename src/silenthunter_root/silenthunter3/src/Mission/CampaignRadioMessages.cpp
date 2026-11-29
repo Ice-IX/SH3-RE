@@ -98,8 +98,8 @@ void CRadioMessageList::Seek(int year, int month)
 {
     for (int i = 0; i < m_msgs.size(); i++) {
         CCampaignRadioMsg* e = m_msgs[i]; int y = e->m_nYear, mo = e->m_nMonth; if (y < year) continue; if (y != year) goto found;
-        if (mo < month) continue; if (mo != month) goto found; int d = e->m_nDay, h = e->m_nHour; if (d < 0) continue; if (d != 0) goto found;
-        if (h < 0) continue; if (h != 0) goto found; if (e->m_nMinute >= 0) goto found;
+        if (mo < month) continue; if (mo != month) goto found; { int d = e->m_nDay, h = e->m_nHour; if (d < 0) continue; if (d != 0) goto found;
+        if (h < 0) continue; if (h != 0) goto found; if (e->m_nMinute >= 0) goto found; }   // the block: the gotos to found skip no initialization (C2362)
         continue; found: m_nNext = i; return;
     }
     m_nNext = m_msgs.size();
@@ -229,7 +229,7 @@ void CRadioMessageList::Load(char* file)
     FILE* fp = fopen(file, "r");
     if (!fp)
         return;
-    while (!(fp->_flag & _IOEOF)) {
+    while (!feof(fp)) {   // VC7.1's feof macro is this _flag test; UCRT's FILE is opaque
         // MIS-21 (B, FixRadioFileLastLine): stop when fgets reads nothing (end of file without a final newline:
         // the original parses the last line again; a read error: it would loop for ever)
         if (!fgets(g_szRadioLine, 0xffff, fp) && STAB_FIX(FixRadioFileLastLine))

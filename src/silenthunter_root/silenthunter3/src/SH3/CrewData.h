@@ -73,4 +73,12 @@ struct CCrewData {
     char _pad_8f180[0x8];
     int poolSel;  // 0x5fd918  which of the two recruit pools is in use
 };
+#if _MSC_VER >= 1900   // VS2022: one name. The VC7.1 build's alias filler (recipe.json "aliases") binds g_CrewData to
+// gameinfo.cpp's g_CrewRanges, the first of the globals this struct lays over (in their declaration order); here the
+// view is formed from that address (the function is tokenized before PageBarracks_ext.h #defines g_CrewRanges)
+extern CCrewRange g_CrewRanges[12];
+inline CCrewData& SH3CrewDataView() { return *reinterpret_cast<CCrewData*>(g_CrewRanges); }
+#define g_CrewData (SH3CrewDataView())
+#else
 extern CCrewData g_CrewData;    // 0x56e720
+#endif

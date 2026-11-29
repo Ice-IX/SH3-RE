@@ -65,6 +65,11 @@ DROPPED_LINK_FLAGS = {'/OPT:WIN98': 'VC7.1-only section alignment (removed from 
 # sh3.exe's link (build_exe.py main): what it adds beyond the defaults
 EXE_DEFINES = ['CP_ENABLED', 'MOD_ENABLED', 'STAB_EXE']      # STAB_ENABLED: $(SH3CommonDefines)
 EXE_SYSTEM_LIBS = ['version.lib', 'wsock32.lib', 'kernel32.lib', 'user32.lib', 'advapi32.lib', 'shell32.lib']
+# EXE_ZC_INLINE_OFF: sh3.exe compiles with /Zc:inline- (RemoveUnreferencedCodeData false), VC7.1's rule: a TU emits
+# the inline functions it defines.  Several are defined `inline` in one TU only and called from others (as VC7.1
+# emitted them: CNetStream::WriteInt in PageBarracks.cpp, SerializeUChar in PageTorpedo.cpp, CMessageFinder's
+# constructor in PageGame.cpp, CMsgList::RemoveAt in gameinfo.cpp); under /Zc:inline they are unresolved externals
+# (STAGE3A_WORKPLAN 5.4, WP6)
 
 FOLDERS = ('DLLs', 'Plugins', 'Game', 'Third party')
 
@@ -250,7 +255,8 @@ def exe_image():
            'project_dir': os.path.join(SRC3, 'SH3'), 'tus': [], 'left_out': [], 'notes': set(), 'refs': [],
            'libs': list(EXE_SYSTEM_LIBS), 'link_options': ['/SECTION:.rsrc,R'], 'icf': True, 'ltcg': False,
            'rc': os.path.join(SRC3, 'SH3', 'sh3.rc'), 'folder': 'Game', 'require': [],
-           'props': {'SH3UsesAtl': 'true', 'SH3CopyIni': 'true'}, 'laa': True}
+           'props': {'SH3UsesAtl': 'true', 'SH3CopyIni': 'true'}, 'laa': True,
+           'zc_inline_off': True}   # /Zc:inline-: see EXE_ZC_INLINE_OFF
     cpps = [os.path.normpath(os.path.join(SRC, 'silenthunter_root', *m['cpp'].split('/'))) for m in recipe['members']]
     for d in ('CommunityPatches', 'Modernization', 'Stability'):
         p = os.path.join(SRC3, d)
@@ -403,6 +409,8 @@ def vcxproj(img, names):
       esc(';'.join(proj['defines'] + ['%(PreprocessorDefinitions)'])))
     a('      <AdditionalIncludeDirectories>%s</AdditionalIncludeDirectories>' %
       esc(';'.join(proj['includes'] + ['%(AdditionalIncludeDirectories)'])))
+    if img.get('zc_inline_off'):
+        a('      <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>')
     a('    </ClCompile>')
     a('    <Link>')
     a('      <BaseAddress>0x%08X</BaseAddress>' % img['base'])

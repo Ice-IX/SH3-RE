@@ -56,12 +56,26 @@ def read_map_objs(path):
 class Side:
     def __init__(self, path, map_path):
         self.img = check_dll.PE(path)
+        if not self.img.relocs:     # an .exe without base relocations (sh3.exe): every code dword that is an IAT slot
+            self.img.relocs = self._iat_refs()   # address stands in for a relocation (a call / jmp / mov [slot])
         self.map = read_map_objs(map_path) if map_path and os.path.exists(map_path) else []
         for va, name, _, _ in self.map:
             self.img.add_name(va, name)
         code = sorted((va, obj) for va, name, obj, f in self.map if self.img.is_code(va))
         self._code_va = [c[0] for c in code]
         self._code_obj = [c[1] for c in code]
+
+    def _iat_refs(self):
+        out = set()
+        slots = set(self.img.iat)
+        for name, va, size, chars, raw, rawsize in self.img.sections:
+            if not chars & check_dll.SCN_EXEC:
+                continue
+            data = self.img.raw[raw:raw + rawsize]
+            for i in range(len(data) - 3):
+                if int.from_bytes(data[i:i + 4], 'little') in slots:
+                    out.add(va + i)
+        return out
 
     def obj_at(self, va):
         i = bisect.bisect_right(self._code_va, va) - 1

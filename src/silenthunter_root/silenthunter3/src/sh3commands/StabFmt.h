@@ -60,6 +60,41 @@ static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int s
             }
         }
         bool wide = false;
+#if _MSC_VER >= 1900
+        // VS2022 (UCRT; measured with the pinned toolset, docs/modernization/STAGE3A_WORKPLAN.md WP6): one length
+        // modifier of hh, h, l, ll, L, j, z, t, w, I, I32, I64, T.  A repeated or mixed one (%lld is ll; %hhhd, %hld),
+        // N, L / w with an integer and %n call the invalid parameter handler (the process ends) where MSVCR71
+        // printed something; F is a conversion (the uppercase %f), so are a / A (hex float).  An unknown conversion
+        // character is printed as it is, as by MSVCR71.  hh, h, z, t, I, I32 take one int slot (a %s stays narrow),
+        // l / w make %s / %c wide, ll, j, I64, L, T take other slots or are refused here
+        bool wideW = false;
+        if (f[0] == 'h' && f[1] == 'h')
+            f += 2;
+        else if (f[0] == 'I' && f[1] == '3' && f[2] == '2')
+            f += 3;
+        else if ((f[0] == 'l' && f[1] == 'l') || (f[0] == 'I' && f[1] == '6' && f[2] == '4'))
+            return 0;           // 8 bytes: other slots
+        else if (*f == 'l' || *f == 'w') {
+            wideW = *f == 'w';
+            f++;
+            wide = true;
+        } else if (*f == 'h' || *f == 'z' || *f == 't' || *f == 'I')
+            f++;
+        if (*f == 'h' || *f == 'l' || *f == 'L' || *f == 'j' || *f == 'z' || *f == 't' || *f == 'w' || *f == 'I' ||
+            *f == 'T' || *f == 'N')
+            return 0;           // a second modifier, I64, or one this model does not take
+        if (*f == 'F' || *f == 'a' || *f == 'A') {      // %F: as %f; %a / %A: at most "-0x1.<prec>p+1023"
+            char c = *f++;
+            if (cur >= ns || slots[cur] != 'F')
+                return 0;
+            unsigned int n = c == 'F' ? 13 + (hasPrec ? prec : 6) : 12 + (hasPrec ? prec : 13);
+            cur += 2;
+            total += width > n ? width : n;
+            continue;
+        }
+        if (wideW && *f != 's' && *f != 'c')
+            return 0;           // %wd ...: invalid in UCRT
+#else
         // A2-EXE-12: the VC7.1 CRT's size prefixes are h, l, L, N, F, w (output.c CH_SIZE), and they may repeat
         // (%lld, %hhs: the state stays ST_SIZE); h, N, F change nothing for these conversions, l and w make
         // %s / %c wide, L / I take other slots
@@ -74,6 +109,7 @@ static unsigned int StabFmtNeed(const char *f, const char *kinds, unsigned int s
             else
                 break;
         }
+#endif
         char c = *f;
         if (!c)
             break;

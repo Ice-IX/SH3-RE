@@ -92,7 +92,8 @@ def main():
          'msvcrt.lib', 'kernel32.lib'], env=env)
     r = subprocess.run([exe], env=env, capture_output=True, text=True)
     sys.stdout.write(r.stdout + r.stderr)
-    return r.returncode
+    import run_stabfmt      # StabFmt.h's printf model against msvcr71 and the UCRT (stage 3a WP6)
+    return r.returncode or run_stabfmt.main()
 
 
 if __name__ == '__main__':

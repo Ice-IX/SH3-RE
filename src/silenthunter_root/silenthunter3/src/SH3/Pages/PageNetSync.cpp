@@ -3,6 +3,10 @@
 // TU name reconstructed; code 0x485420-0x48644f, .rdata 0x5256f4-0x525887, .data 0x53cc58.
 // Part of sh3.exe.  Chat range: unless the session option CNetSettings::m_40[1] is set, a line
 // is neither sent nor shown while the IsOutOfRange tests fail (see there).
+#if _MSC_VER >= 1900   // VS2022 (no PCH): the two opt-ins PageNetSync_pch.cpp defines for the VC7.1 build's /Yu
+#define NETSTREAM_OOL(body) ;
+#define PAGENETSYNC_OOL(body) ;
+#endif
 #include <math.h>
 #include "PageNetSync_ext.h"
 #include "PageNetSync.h"

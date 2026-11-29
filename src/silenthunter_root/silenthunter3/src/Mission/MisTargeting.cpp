@@ -894,3 +894,7 @@ void CSubTargeting::Update(float dt)
     m_pGuns->Update(dt);
     m_pStations->Update(dt);
 }
+#if _MSC_VER >= 1900   // VS2022: CTDC::Destroy gets its own definition. The VC7.1 build has none: its alias filler (recipe.json "aliases") binds the name to ~CTargetPtr, the same code (sh3.exe 0x4b6f80)
+class CTargetPtr { public: ~CTargetPtr(); };   // Mission/MisEvTrigObj.h; defined in MisTDC.cpp
+void CTDC::Destroy() { reinterpret_cast<CTargetPtr*>(this)->~CTargetPtr(); }   // the TDC's only member with a destructor is m_target (CTargetPtr) at +0
+#endif

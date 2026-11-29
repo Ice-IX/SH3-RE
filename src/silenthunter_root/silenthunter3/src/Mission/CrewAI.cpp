@@ -2338,7 +2338,7 @@ void CSpeedTask::Execute(float dt, bool flank)
             else goto lost;   // sh3.exe 0x4c3e49: ja to lost, PlayCrewSound(7) shares the (6) call
         }
     }
-    float bearing = BearingTo(&m_pOwner->m_pos, GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]), &c->m_pos);   // no CrewUnit(): its by-value copy rotates the scratch registers
+    { float bearing = BearingTo(&m_pOwner->m_pos, GetUnitHeading((SUnitSim*)((void**)m_pOwner->m_pHandler)[0x84 / 4]), &c->m_pos);   // no CrewUnit(): its by-value copy rotates the scratch registers. The block (to the return): the gotos to lost skip no initialization (C2362)
     for (int i = 0; i < 10; i++) {
         if (!m_pOwner->m_pWeapons->m_slots[i].m_ptr.Get() || !m_pOwner->m_pWeapons->m_bEnabled[i])
             continue;
@@ -2351,7 +2351,7 @@ void CSpeedTask::Execute(float dt, bool flank)
             continue;
         ((SStationCtl*)wc)->SetAngle(AddAngles(bearing, ((SStationCtl*)wc)->m_fOffset * -0.5f));
     }
-    return;
+    return; }
 lost:
     m_n0c = 0;
     g_pRadioReports->PlayCrewSound(8);
@@ -2395,12 +2395,14 @@ struct SAttackContact {
 // FITTED: in-TU copies (REAL bodies, byte-identical to the originals: AngleTo 0x4909c0, BearingTo 0x490a10, RelativeBearing 0x4b6f10,
 // CEarthCoords::DistanceTo; SimData body) of the out-of-line callees that receive &pos. c2 gives a load through a pointer read from memory (the unit load [handler+0x84]) no order edge
 // against the stores of the pos copy only when it knows the callees do not keep &pos; sh3.exe schedules the vptr / m_fY stores behind push esi / push eax (0x4c4535). Never inlined (auto_inline off, COMDAT); AngleTo is inlined into BearingTo as in sh3.exe.
+#if _MSC_VER < 1900   // VS2022 (no /FORCE:MULTIPLE): the one definition each, RadioReports.cpp (AngleTo, BearingTo), MisTDC.cpp (RelativeBearing), CareerUtils.cpp (DistanceTo): the same bodies
 inline float CEarthCoords::AngleTo(CEarthCoords& to) { float a = (float)atan2(to.m_dX - m_dX, to.m_dZ - m_dZ) * 57.295776f; if (a < 0.0f) a += 360.0f; return a; }
 #pragma auto_inline(off)
 inline float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to) { return AddAngles(from->AngleTo(*to), -heading); }
 inline float RelativeBearing(CEarthCoords* from, float heading, CEarthCoords* to) { float bearing = (float)atan2(to->m_dX - from->m_dX, to->m_dZ - from->m_dZ) * 57.295776f; if (bearing < 0.0f) bearing += 360.0f; float rel = AddAngles(bearing, -heading); if (rel > 180.0f) rel -= 360.0f; return rel; }
 inline double CEarthCoords::DistanceTo(CEarthCoords& o) { double dx = m_dX - o.m_dX; double dz = m_dZ - o.m_dZ; float dy = m_fY - o.m_fY; return sqrt(dy * dy + dz * dz + dx * dx); }
 #pragma auto_inline(on)
+#endif
 // The torpedo officer picks the contact needing the smallest gyro angle from the next tube.
 // Candidates: visual sea-unit contacts of the enemy side closer than the recommended torpedo
 // range (CrewAI.cfg); the solution assumes a torpedo of 15.45 m/s (30 kn).  Crew sound 0 when

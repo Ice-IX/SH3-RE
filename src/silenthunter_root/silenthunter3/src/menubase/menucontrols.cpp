@@ -4202,3 +4202,7 @@ void MenuHorizListBox::SetSelection(int idx)
         m_sel = idx;
 }
 inline void MC_L1() {} inline void MC_L2() { MC_L2b(); } inline void MC_L2b() {}  // FITTED (emission order, see line 17)
+#if _MSC_VER >= 1900   // VS2022: MenuFontMetrics::GetTextWidth gets its own definition. The VC7.1 build has none: its alias filler (recipe.json "aliases") binds the name to CFontBase::GetTextWidth (sh3.exe 0x50ec20); MenuFontMetrics is a view of MenuFont, a CFontBase at +0
+class CFontBase { public: int GetTextWidth(char* text, float scale); };   // game/font.h
+int MenuFontMetrics::GetTextWidth(const char* text, float scale) { return reinterpret_cast<CFontBase*>(this)->GetTextWidth(const_cast<char*>(text), scale); }
+#endif

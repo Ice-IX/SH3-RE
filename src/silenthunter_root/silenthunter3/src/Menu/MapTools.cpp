@@ -33,6 +33,9 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #include "../Stability/Stability.h"
 #include "../Stability/StabFile.h"      // A3-FIX-01: the save set (StabSaveSetUsesTmp)
 #include "../sh3commands/StabFmt.h"
+#if _MSC_VER >= 1900
+#include "../SH3/Crt71Fmt.h"           // MSVCR71's %.2f for the saved map tools (CMapPoint::ToString)
+#endif
 STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
 STAB_SWITCH(FixSaveKeepsCourse, 1)     // A3-G2-13 (+V-03)
 #line 34
@@ -1097,7 +1100,13 @@ CMapPoint::CMapPoint(sAutoList** list, const char** text) : sAutoList(list)
 char* CMapPoint::ToString()
 {
     char* buf = new char[0xa0];
+#if _MSC_VER >= 1900   // VS2022: the map tools are saved as this text (Save): MSVCR71's %.2f, not the UCRT's (SH3/Crt71Fmt.h)
+    char x[400], z[400], y[400];
+    sprintf(buf, "%s%s%s%s%s", Crt71FormatFixed(x, m_obj->m_dX, 2), s_szSep, Crt71FormatFixed(z, m_obj->m_dZ, 2), s_szSep,
+            Crt71FormatFixed(y, (double)m_obj->m_fY, 2));
+#else
     sprintf(buf, "%.2f%s%.2f%s%.2f", m_obj->m_dX, s_szSep, m_obj->m_dZ, s_szSep, m_obj->m_fY);
+#endif
     return buf;
 }
 
@@ -1118,7 +1127,7 @@ char* CMapLabelPoint::ToString()
 void CMapTool::Save(CIniFile* ini)
 {
     int n = 0;
-    for (CMapPoint* p = m_points; p; p = (CMapPoint*)p->next)
+    CMapPoint* p; for (p = m_points; p; p = (CMapPoint*)p->next)   // p declared before the loop: VC7.1's for-scope, standard C++
         n++;
     ini->SetPrivateProfileInt(m_name, "PointsNb", n, 0);
     p = m_points;

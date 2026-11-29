@@ -232,3 +232,6 @@ CSeaWaves::CSeaWaves()
 }
 
 // (CSeaFoam 0x5050b0-0x50570f: SeaFoam.cpp.  The FFT 0x505710-0x50604f: SeaFFT.cpp.)
+#if _MSC_VER >= 1900   // VS2022: the alignment SeaFFT.cpp's movaps need (build_exe.py checks the VC7.1 build's map for the same)
+static_assert(__alignof(g_seaDisp) == 16 && __alignof(g_seaSlope_b2) == 16 && __alignof(g_seaHeight_a7) == 16, "Sea: movaps buffers");
+#endif

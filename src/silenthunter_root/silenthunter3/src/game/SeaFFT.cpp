@@ -299,3 +299,7 @@ int InitSeaFFT()
 // FUNCTION: SH3 0x0051ba90
 // (dynamic initializer of g_seaFFTReady_v8, .text$yc)
 int g_seaFFTReady_v8 = InitSeaFFT();          // 0x62fc90
+#if _MSC_VER >= 1900   // VS2022: the alignment the movaps above need (build_exe.py checks the VC7.1 build's map for the same)
+static_assert(__alignof(g_seaTmp0_g7) == 16 && __alignof(g_seaTmp1_m2) == 16 && __alignof(g_seaTwiddle_p0) == 16, "SeaFFT: movaps buffers");
+static_assert(__alignof(g_sseSign) == 16 && __alignof(g_sseLast) == 16, "SeaFFT: movaps constants");
+#endif

@@ -453,6 +453,34 @@ int CM_NameLenW(wchar_t *d, const wchar_t *w) { wcscpy(d, w); _resetstkoflw(); r
 // password: 6..16 characters of the same set with at least one letter and one digit, and not
 // containing the name; e-mail: name@domain.tld form; the confirmation must equal the password.
 // FUNCTION: SH3 0x0048ae60
+#if _MSC_VER >= 1900   // VS2022: ATL 14 has no atlrx.h; ComAccountRules.h's checks accept exactly the strings of the
+#include "ComAccountRules.h"   // ATL patterns of the VC7.1 version below (differential test: src/tests/SH3/run_com_rules.py)
+bool CPageComMain::Validate()
+{
+    if (!ComNameRule(m_newAcc.m_name) || strlen(m_newAcc.m_name) >= 0x10) {
+        g_pExitPrompt_r3->ShowOK("", GetNetErrorText(2));
+        return false;
+    }
+    if (!ComPasswordRule(m_newAcc.m_password) || strlen(m_newAcc.m_password) >= 0x11 || strlen(m_newAcc.m_password) < 6) {
+        g_pExitPrompt_r3->ShowOK("", GetNetErrorText(11));
+        return false;
+    }
+    if (strstr(m_newAcc.m_password, m_newAcc.m_name)) {
+        g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xca1));
+        return false;
+    }
+    if (!ComEmailRule(m_newAcc.m_email)) {
+        g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xcb4));
+        return false;
+    }
+    if (strcmp(m_newAcc.m_password, m_confirm)) {
+        ShowNetError(0x1392);
+        m_confirm[0] = 0;
+        return false;
+    }
+    return true;
+}
+#else
 bool CPageComMain::Validate()
 {
     CAtlRegExp<> regexp;
@@ -491,6 +519,7 @@ bool CPageComMain::Validate()
     }
     return true;
 }
+#endif
 
 // Buttons: 0x29000023 OK (login, or create / update the account after Validate), 0x29000001
 // show the login form, 0x29000002 new account form, 0x29000003 edit account (logs in first,

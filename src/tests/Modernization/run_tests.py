@@ -1,7 +1,7 @@
 """Build and run the modernization unit tests (native resolution and UI scaling) with the original toolchain
 (cl/link 7.10.3077).
 
-Usage: python run_tests.py
+Usage: python run_tests.py [--vs2022]
 Each test is compiled with the Modernization project's flags (build.json) plus MOD_ENABLED and linked with the
 TUs it tests (the pure ModCalc.cpp: no engine, no Windows calls), then run with the shipped
 dist/communitypatches.ini (its [Display] section).
@@ -31,12 +31,26 @@ def main():
     env = dict(os.environ, INCLUDE=os.pathsep.join(SYSTEM_INCLUDES), LIB=os.pathsep.join(SYSTEM_LIBS),
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     out = os.path.join(HERE, 'build')
+    cl, extra = os.path.join(VC, 'bin', 'cl.exe'), []
+    if '--vs2022' in sys.argv:      # stage 3a: the pinned VS2022 toolset and the 3a flags (../vs2022.py)
+        sys.path.insert(0, os.path.dirname(HERE))
+        import vs2022
+        flags = vs2022.fix_flags(flags)
+        env, cl, out = vs2022.tools()['env'], vs2022.cl(), os.path.join(HERE, 'build', 'vs2022')
+        os.makedirs(out, exist_ok=True)
+        ftol = os.path.join(out, 'ftol_compat.obj')
+        r = vs2022.run([cl, '/nologo', '/c', '/O2', '/MT'] + vs2022.compile_flags() +
+                       ['/Fo' + ftol, vs2022.vs_toolset.FTOL_COMPAT], out)
+        if r.returncode:
+            print(r.stdout + r.stderr)
+            return 1
+        extra = [ftol]
     os.makedirs(out, exist_ok=True)
     failed = 0
     for test, srcs in TESTS.items():
         exe = os.path.join(out, os.path.splitext(test)[0] + '.exe')
-        cmd = [os.path.join(VC, 'bin', 'cl.exe')] + flags + ['/Fo' + out + '\\', '/Fe' + exe,
-                                                             os.path.join(HERE, test)] + srcs + ['kernel32.lib']
+        cmd = [cl] + flags + ['/Fo' + out + '\\', '/Fe' + exe,
+                                                             os.path.join(HERE, test)] + srcs + extra + ['kernel32.lib']
         r = subprocess.run(cmd, env=env, capture_output=True, text=True, cwd=out)
         if r.returncode:
             print(r.stdout + r.stderr)
