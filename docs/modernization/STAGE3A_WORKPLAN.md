@@ -26,6 +26,29 @@ Two probes **did not finish**:
 They are the first tasks of WP0 / WP1 below. The probe scripts are kept for that:
 `stage3a_probe\allprobe.py`, `d3dx.cmd`, `mathcmp.cpp`, `fp2.cpp`, `ver.cpp`.
 
+## Decisions (the user, 2026-11-28)
+
+1. **Same behaviour = within floating-point tolerance**, proven by tests. Multiplayer only between players on the
+   same build; loading v2.0 saves must work (a load replays messages, not physics).
+2. **D3DX: `d3dx9_43.dll`** (DirectX SDK June 2010: its `d3dx9.h` headers and the `d3dx9.lib` import library),
+   not the 2003 static library and not a reimplementation. Players need `d3dx9_43.dll` (DirectX End-User Runtime,
+   present on most gaming PCs; the VM has it in System32). The June 2010 SDK headers and import library must be
+   provided by the user (not on the VM; the agents install nothing). WP1's D3DX probe compares the four functions'
+   results (texture filtering, shader assembly, surface loading, matrix multiply) with the 2003 library's.
+3. **Build system: a VS solution**: `sh3.sln`, one `.vcxproj` per image, `Directory.Build.props/targets`,
+   `build.cmd` as a wrapper that finds MSBuild through vswhere and checks the pinned toolset.
+4. **State dump: allowed**, as a default-off key, also on `SH3-Premodernization` (a commit after the stage-2 tag),
+   so v2.0-behaviour and 3a builds can be compared after loading the same save.
+5. The coordinator's defaults, not objected to: C++17, `/permissive-` after a first permissive build; StateMachine
+   and Intro stay `/MT` in 3a; fixed bases with ASLR off in 3a (ASLR in 3b); link-level devices removed during the
+   port, source-level FITTED devices after the proof; UCRT float text in the interface, MSVCR71-compatible parsing
+   of data files only where a test finds a difference; float model `/arch:IA32 /fp:precise /Qfast_transcendentals`,
+   the ftol compatibility object, never `/fp:fast`.
+6. **Toolset pin:** VS2022 reinstalled on the VM on E: at 17.14 (the desktop's version); MSVC toolset on the VM:
+   14.44.35207 (cl 19.44.35230, _MSC_FULL_VER 194435230; the plan's probes ran on 19.44.35225 before the reinstall). To be confirmed equal on the user's desktop before WP0 ends.
+7. **`<atlrx.h>`** (SH3/Pages/PageComMain_pch.h) was removed from ATL after VS2005: its regular expressions get a
+   replacement in the port (std::regex or a small matcher, behaviour checked).
+
 ---
 
 ## 1. Inventory
