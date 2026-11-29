@@ -7,6 +7,11 @@
 !/docs/
 !/build.ps1
 !/build.cmd
+# the VS2022 build (stage 3a): solution, wrapper, projects, props (docs/BUILDING.md)
+!/sh3.sln
+!/build_vs.cmd
+!/build_vs.ps1
+!/vs/
 !/src/
 !/re/
 !/dist/

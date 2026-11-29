@@ -1,0 +1,204 @@
+<#
+.SYNOPSIS
+  Build Silent Hunter III (sh3.exe and the game DLLs / plugins) with Visual Studio 2022 through sh3.sln:
+  stage 3a, x86 (docs/BUILDING.md "Visual Studio 2022 build"; docs/modernization/STAGE3A_WORKPLAN.md section 5).
+  The VC7.1 build stays build.cmd / build.ps1.
+
+.DESCRIPTION
+  1. finds Visual Studio through vswhere (%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe; no
+     install path is assumed): the first installation that has the pinned MSVC toolset, and its MSBuild.exe;
+  2. checks the pin (vs\Directory.Build.props: SH3PinVCToolsVersion, SH3PinWindowsSdk) and names the Visual Studio
+     Installer component to add when something is missing.  MSBuild checks it again per project
+     (vs\Directory.Build.targets SH3CheckToolchain), and every TU checks _MSC_FULL_VER (vs\shared\toolchain_check.h);
+  3. the setup hook: when <Tools>\dxsdk_jun10 lacks the D3DX files (or with -Setup), runs WP1's
+     vs\setup\dxsdk_jun10.py --tools <Tools> [--exe <DXSDK_Jun10.exe>] (Python; it extracts from Microsoft's exe as
+     data, runs nothing in it);
+  4. runs MSBuild on sh3.sln (Release|Win32) with -Out / -Tools / -ThirdParty / -Icon as properties.
+
+.PARAMETER Out          the output folder in the game folder's layout (default <repo>\build\vs2022\Release);
+                        intermediates in <Out>\obj, the MSBuild log in <Out>\msbuild.log
+.PARAMETER Tools        the tooling folder (default %SH3_TOOLS%, else <repo>\tools, as build.ps1); holds dxsdk_jun10\
+.PARAMETER ThirdParty   Sound.act's extracted third-party sources (default <Tools>\third_party)
+.PARAMETER Project      build only these projects (comma-separated names from sh3.sln, e.g. StateMachine,property)
+                        and what they reference
+.PARAMETER Target       Build (default), Rebuild, Clean, or Validate (load and check every project, compile nothing)
+.PARAMETER Setup        run the setup steps even when their outputs exist: D3DX (verifies), binkw32.lib and
+                        libvorbis / libogg (rebuilt into <Out>\obj\thirdparty)
+.PARAMETER NoSetup      never run the setup hook
+.PARAMETER DxSdkExe     DXSDK_Jun10.exe for the setup hook (default: found in -Installers, else the hook's default)
+.PARAMETER Installers   a folder searched for DXSDK_Jun10.exe and the third-party archives
+.PARAMETER Icon         sh3.ico for sh3.exe (re\tools\sh3_icon.py writes it from your sh3.exe); without it sh3.exe
+                        has no icon
+.PARAMETER Jobs         parallel projects (MSBuild /m; default: the number of processors)
+.PARAMETER Verbosity    MSBuild console verbosity (default minimal)
+.PARAMETER MSBuildArgs  further MSBuild arguments, passed as they are (e.g. '/p:Foo=Bar')
+#>
+[CmdletBinding(PositionalBinding = $false)]
+param(
+    [string]$Out,
+    [string]$Tools,
+    [string]$ThirdParty,
+    [string]$Project,
+    [ValidateSet('Build', 'Rebuild', 'Clean', 'Validate')][string]$Target = 'Build',
+    [switch]$Setup,
+    [switch]$NoSetup,
+    [string]$DxSdkExe,
+    [string]$Installers,
+    [string]$Icon,
+    [int]$Jobs = 0,
+    [string]$Verbosity = 'minimal',
+    [string]$Python = 'python',
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$MSBuildArgs
+)
+$ErrorActionPreference = 'Stop'
+$Repo = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+function Say($m) { Write-Host "[build_vs] $m" }
+function Fail($m) { Write-Host "[build_vs] ERROR: $m" -ForegroundColor Red; exit 1 }
+
+# ------------------------------------------------------------------ the pin (one place: vs\Directory.Build.props)
+$propsFile = Join-Path $Repo 'vs\Directory.Build.props'
+if (-not (Test-Path -LiteralPath $propsFile)) { Fail "$propsFile is missing" }
+$props = [xml](Get-Content -LiteralPath $propsFile -Raw)
+function Get-Pin($name) {
+    $n = $props.Project.PropertyGroup | ForEach-Object { $_.$name } | Where-Object { $_ } | Select-Object -First 1
+    if (-not $n) { Fail "vs\Directory.Build.props has no $name" }
+    return [string]$n
+}
+$PinTools = Get-Pin 'SH3PinVCToolsVersion'
+$PinSdk = Get-Pin 'SH3PinWindowsSdk'
+$PinToolsComponent = Get-Pin 'SH3PinVCToolsComponent'
+$PinSdkComponent = Get-Pin 'SH3PinWindowsSdkComponent'
+
+# ------------------------------------------------------------------ Visual Studio through vswhere
+$vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (-not (Test-Path -LiteralPath $vswhere)) {
+    Fail "vswhere.exe not found ($vswhere): install Visual Studio 2022 (Community is enough) with the workload 'Desktop development with C++'"
+}
+$json = & $vswhere -all -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json -utf8
+$instances = @()
+if ($json) { $instances = @(($json -join "`n") | ConvertFrom-Json) }
+if (-not $instances) {
+    Fail "no Visual Studio with the C++ x86/x64 build tools found by vswhere: install Visual Studio 2022 with 'Desktop development with C++' and the component $PinToolsComponent"
+}
+$vs = $null
+$seen = @()
+foreach ($i in $instances) {
+    $msvc = Join-Path $i.installationPath 'VC\Tools\MSVC'
+    $have = @()
+    if (Test-Path -LiteralPath $msvc) { $have = @(Get-ChildItem -LiteralPath $msvc -Directory | ForEach-Object { $_.Name }) }
+    $seen += "  $($i.displayName) $($i.installationVersion) at $($i.installationPath): MSVC $($have -join ', ')"
+    if (-not $vs -and (Test-Path -LiteralPath (Join-Path $msvc "$PinTools\bin\Hostx64\x86\cl.exe"))) { $vs = $i }
+}
+if (-not $vs) {
+    Write-Host ($seen -join "`n")
+    Fail "none of these Visual Studio installations has the pinned MSVC toolset $PinTools. Add it in the Visual Studio Installer (Modify, Individual components): $PinToolsComponent"
+}
+$msbuild = & $vswhere -path $vs.installationPath -find 'MSBuild\**\Bin\MSBuild.exe' | Where-Object { $_ -notmatch '\\(amd64|arm64)\\' } | Select-Object -First 1
+if (-not $msbuild) { Fail "vswhere found no MSBuild.exe in $($vs.installationPath)" }
+
+# the Windows SDK (its installation folder from the registry, as MSBuild finds it)
+$sdkRoot = $null
+foreach ($k in 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows\v10.0', 'HKLM:\SOFTWARE\Microsoft\Microsoft SDKs\Windows\v10.0') {
+    try { $sdkRoot = (Get-ItemProperty -LiteralPath $k -Name InstallationFolder -ErrorAction Stop).InstallationFolder; break } catch {}
+}
+if (-not $sdkRoot -or -not (Test-Path -LiteralPath (Join-Path $sdkRoot "Include\$PinSdk\um\windows.h"))) {
+    Fail "the pinned Windows SDK $PinSdk is not installed$(if ($sdkRoot) { " (in $sdkRoot)" }). Add it in the Visual Studio Installer: $PinSdkComponent"
+}
+Say "Visual Studio: $($vs.displayName) $($vs.installationVersion) ($($vs.installationPath))"
+Say "MSBuild: $msbuild"
+Say "pin: MSVC $PinTools, Windows SDK $PinSdk (present)"
+
+# ------------------------------------------------------------------ folders
+if (-not $Tools) { $Tools = if ($env:SH3_TOOLS) { $env:SH3_TOOLS } else { Join-Path $Repo 'tools' } }
+if (-not $Out) { $Out = Join-Path $Repo 'build\vs2022\Release' }
+$Tools = [System.IO.Path]::GetFullPath($Tools).TrimEnd('\')
+$Out = [System.IO.Path]::GetFullPath($Out).TrimEnd('\')
+if ($ThirdParty) { $ThirdParty = [System.IO.Path]::GetFullPath($ThirdParty).TrimEnd('\') }
+if ($Icon) {
+    $Icon = [System.IO.Path]::GetFullPath($Icon)
+    if (-not (Test-Path -LiteralPath $Icon)) { Fail "-Icon $Icon does not exist" }
+}
+
+# ------------------------------------------------------------------ the setup hook (WP1: vs\setup\)
+$dxHeader = Join-Path $Tools 'dxsdk_jun10\Include\d3dx9.h'
+$dxLib = Join-Path $Tools 'dxsdk_jun10\Lib\x86\d3dx9.lib'
+$hook = Join-Path $Repo 'vs\setup\dxsdk_jun10.py'
+$needDx = -not ((Test-Path -LiteralPath $dxHeader) -and (Test-Path -LiteralPath $dxLib))
+if (-not $NoSetup -and $Target -ne 'Clean' -and ($Setup -or $needDx)) {
+    if (-not (Test-Path -LiteralPath $hook)) {
+        Say "WARNING: the D3DX setup step ($hook) does not exist yet; Kernel.dll will report the missing files"
+    } else {
+        if (-not $DxSdkExe -and $Installers) {
+            $DxSdkExe = Get-ChildItem -LiteralPath $Installers -Recurse -File -Filter 'DXSDK_Jun10.exe' -ErrorAction SilentlyContinue |
+                Select-Object -First 1 -ExpandProperty FullName
+        }
+        $hargs = @($hook, '--tools', $Tools)
+        if ($DxSdkExe) { $hargs += @('--exe', $DxSdkExe) }
+        Say "setup: $Python $($hargs -join ' ')"
+        & $Python @hargs
+        if ($LASTEXITCODE) {
+            if ($needDx) { Say "WARNING: the D3DX setup step failed (exit $LASTEXITCODE); Kernel.dll will report the missing files" }
+            else { Fail "the D3DX setup step failed (exit $LASTEXITCODE)" }
+        }
+    }
+}
+
+# the third-party libraries (WP1: vs\thirdparty\), into <Out>\obj\thirdparty (vs\Directory.Build.props
+# SH3ThirdPartyLibDir): only when the build includes an image that links them (movietex.act: sh3.exe references it)
+$tpLibDir = Join-Path $Out 'obj\thirdparty'
+$wanted = if ($Project) { @($Project -split ',' | ForEach-Object { $_.Trim().ToLower() }) } else { @('movietex', 'sound') }
+$wantBink = ($wanted -contains 'movietex') -or ($wanted -contains 'sh3')
+$wantTp = $wanted -contains 'sound'
+if (-not $NoSetup -and $Target -ne 'Clean') {
+    $bink = Join-Path $tpLibDir 'binkw32.lib'
+    if ($wantBink -and ($Setup -or -not (Test-Path -LiteralPath $bink))) {
+        $hargs = @((Join-Path $Repo 'vs\thirdparty\binkw32\make_binkw32_lib.py'), '--out', $bink)
+        Say "setup: $Python $($hargs -join ' ')"
+        & $Python @hargs
+        if ($LASTEXITCODE) { Say "WARNING: binkw32.lib failed (exit $LASTEXITCODE); movietex.act will report it missing" }
+    }
+    $tpLibs = @('sound_vorbis.lib', 'sound_ogg.lib') | ForEach-Object { Join-Path $tpLibDir $_ }
+    if ($wantTp -and ($Setup -or ($tpLibs | Where-Object { -not (Test-Path -LiteralPath $_) }))) {
+        $tpRoot = if ($ThirdParty) { $ThirdParty } elseif ($env:SH3_THIRD_PARTY) { $env:SH3_THIRD_PARTY } else { Join-Path $Tools 'third_party' }
+        $hargs = @((Join-Path $Repo 'vs\thirdparty\build_third_party.py'), '--out', $tpLibDir, '--root', $tpRoot)
+        if ($Installers) { $hargs += @('--search', $Installers) }
+        Say "setup: $Python $($hargs -join ' ')"
+        & $Python @hargs
+        if ($LASTEXITCODE) { Say "WARNING: the third-party libraries failed (exit $LASTEXITCODE); Sound.act will report them missing" }
+    }
+}
+
+# ------------------------------------------------------------------ MSBuild
+$t = if ($Target -eq 'Validate') { 'SH3Validate' } else { $Target }
+# the whole solution, or (-Project) each named project file: its ProjectReferences are built first, as in the
+# solution (sh3.sln's own per-project targets carry the solution-folder prefix, so the project files are used)
+$inputs = @(Join-Path $Repo 'sh3.sln')
+if ($Project) {
+    $inputs = @()
+    foreach ($n in ($Project -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+        $p = Get-ChildItem -LiteralPath (Join-Path $Repo 'vs') -Recurse -File -Filter "$n.vcxproj" | Select-Object -First 1
+        if (-not $p) { Fail "-Project ${n}: no vs\**\$n.vcxproj (the names are sh3.sln's projects)" }
+        $inputs += $p.FullName
+    }
+}
+if (-not $Jobs) { $Jobs = [Environment]::ProcessorCount }
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+$log = Join-Path $Out 'msbuild.log'
+$k = 0
+foreach ($in in $inputs) {
+    $flog = if ($k) { Join-Path $Out "msbuild.$k.log" } else { $log }
+    $margs = @($in, "/t:$t", '/p:Configuration=Release', '/p:Platform=Win32', "/m:$Jobs", '/nr:false', '/nologo',
+               "/v:$Verbosity", "/flp:LogFile=$flog;Verbosity=normal;Encoding=UTF-8",
+               "/p:SH3OutDir=$Out", "/p:SH3ToolsDir=$Tools")
+    if ($ThirdParty) { $margs += "/p:SH3ThirdPartyDir=$ThirdParty" }
+    if ($Icon) { $margs += "/p:SH3IconFile=$Icon" }
+    if ($MSBuildArgs) { $margs += $MSBuildArgs }
+    Say "MSBuild $(Split-Path -Leaf $in) /t:$t -> $Out (log $flog)"
+    & $msbuild @margs
+    $rc = $LASTEXITCODE
+    if ($rc) { Fail "MSBuild failed (exit $rc); see the errors above and $flog" }
+    $k++
+}
+Say "done: $Target$(if ($Project) { " ($Project)" }) -> $Out"
+exit 0

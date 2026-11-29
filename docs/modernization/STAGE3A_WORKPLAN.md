@@ -155,32 +155,113 @@ import functions and data, among them EnvSim 35 and SH3Collisions 43.
 
 ## 2. SDK and third-party dependencies under VS2022 x86
 
-| Dependency | VS2022 x86 | Evidence / notes | Behaviour risk |
+**WP1 done (2026-11-28)** on the pinned toolset (14.44.35207, cl 19.44.35230, SDK 10.0.26100.0). Everything links
+with VS2022 x86. The setup and build scripts are in `vs\setup\` and `vs\thirdparty\` (see `vs\thirdparty\README.md`).
+The probes and comparison harnesses are in `%TEMP%\claude\wp1\` (`d3dx\`, `vorbis\`, `bink\`, `atl\`, `sdklibs\`,
+`linkprobe\`).
+
+| Dependency | VS2022 x86 | Evidence / notes | Behaviour vs. v2.0 |
 |---|---|---|---|
-| D3DX9 static (9.0a): **not chosen** (decision 2); kept here as the reference the WP1 comparison runs against | Probably links with a shim; never probed (the SDK was removed while it ran; no longer needed) | `dumpbin /symbols` of `dxsdk_2003\Lib\d3dx9.lib`: 219 external names. The VS2022-sensitive ones are `__ftol`, `__EH_prolog`, `___CxxFrameHandler`, `__except_handler3`, `__setjmp3`, `__CIacos/asin/cosh/exp/fmod/pow/sinh/sqrt/tanh`, `__controlfp`, `__fpclass`, `__finite`, `__isnan`, and the dllimport stdio names `__imp__sprintf`, `__imp__vsprintf`, `__imp__fprintf` (UCRT has them only as inline functions or in `legacy_stdio_definitions.lib`, without `__imp_`). A shim object (`d3dx_compat.cpp`: `__imp__sprintf` pointers, `__EH_prolog` in `__asm`, `_ftol` → `_ftol2`) fills whatever the link reports missing | None if it links: the same D3DX code as v2.0 (its CPU-dispatched `D3DXMatrixMultiply`, the assembler, the filters) |
-| D3DX9 Dec 2004 static (in `E:\tools\Microsoft DirectX 9.0 SDK (December 2004)\Lib\x86\d3dx9.lib`, 6.2 MB; also `x64\`) | Same question | A different D3DX build: BUILDING.md says 9.0b+ differs from what Kernel linked | Small (rendering-only functions). Relevant for 3c because it has an x64 static library |
-| D3DX9 June 2010 (`d3dx9_43.dll`): **the user's choice (decision 2)** | **Compiles** (WP0: Kernel's 3 D3DX TUs, `Lights.cpp`, `OTLENG_dx.CPP`, `TEXMGR_dx.CPP`, compile without errors against `E:\tools\dxsdk_jun10\Include` + the Windows SDK `d3d9.h`, permissive and `/permissive-`). **Link probe pending** (WP1, `E:\tools\dxsdk_jun10\Lib\x86\d3dx9.lib`) | Present on this VM in SysWOW64 (DirectX end-user runtime). Not part of Windows: the player must install the runtime | Other code than v2.0 (assembler, filters, matrix code). A new runtime dependency |
-| **Replace D3DX** | Works | Only **4 library functions** are called: `D3DXMatrixMultiply` (OTLENG_dx.CPP:1318,1397), `D3DXAssembleShader` (:2898,:2993), `D3DXFilterTexture` (TEXMGR_dx.CPP:340, BOX), `D3DXLoadSurfaceFromMemory` (:909 NONE, :1053 LINEAR), plus the inline `D3DXMatrixIdentity`. Kernel build.json `known_symbols` agrees. `D3DAssemble` is exported by Windows' own `SysWOW64\d3dcompiler_47.dll` (checked) | Matrix multiply: low if written in the same order, but D3DX 2002 dispatches to SSE / 3DNow, so the last bits can differ. The assembler: different version; must produce the same tokens for the game's shader texts (testable offline). The filters: pixel differences possible |
-| d3d9.h / d3d9.lib | Works (Windows SDK) | Windows SDK `D3D_SDK_VERSION` is 32; the game passes 31 (KernelImpl_D3D.h:6): pass 31 explicitly | none if 31 is kept |
-| dsound.lib / dsound.h | Works (Windows SDK) | | none |
-| strmiids, Vfw32, WS2_32, WSock32, WinInet, ShLwApi, WinMM, Version, AdvAPI32, Ole32, Uuid | Works (Windows SDK, all present: checked) | | none |
-| DirectInput | not used | grep: no `DirectInput*Create` | – |
-| binkw32 | Works | Make `binkw32.lib` with `lib /def:binkw32.def /machine:x86` from the committed export list (`__stdcall` names) | none |
-| libogg / libvorbis 1.0, mpglib + LAME tables | Rebuild from the same verified sources with VS2022 (C89 code) | third_party.py stays; only the compiler changes | The decoded PCM may differ in the last bit (float decoder). Audio only, not saved or networked |
+| **D3DX9 June 2010 (`d3dx9_43.dll`)**: decision 2 | **Links.** A VS2022 x86 DLL that calls the four functions links against `dxsdk_jun10\Lib\x86\d3dx9.lib` and imports `D3DXMatrixMultiply`, `D3DXAssembleShader`, `D3DXFilterTexture` and `D3DXLoadSurfaceFromMemory` from `d3dx9_43.dll` (`linkprobe\`). The headers go on the include path after the Windows SDK | **Setup:** `vs\setup\dxsdk_jun10.py --exe DXSDK_Jun10.exe [--tools DIR \| --dest DIR]`. It checks the exe's SHA-256 and finds the two MSCF cabinets by scanning (0x5f800, 512,847,737 bytes; 0x1e976779, 86,207,903 bytes). Both are SHA-256 checked. Windows' `expand.exe -F:` runs for `d3dx9*.h`, `d3dx9math.inl`, `dxsdkver.h` and `d3dx9.lib`, and the result must be exactly the 14 expected files. Each is checked against its SHA-256 and copied to `Include\` and `Lib\x86`, `Lib\x64`. The exe is never run. A dest that already verifies is left alone, and a file with other content is never overwritten. Run into a scratch folder, it **reproduces `E:\tools\dxsdk_jun10` byte for byte** (`diff -r`: identical), in about 5 s | Four-function comparison with the 2003 static library: see "D3DX: 2003 vs. June 2010" below. **Identical:** matrix multiply and shader assembly. **Last-bit:** filters and conversions on uncompressed formats. **Different:** DXT compression, which the game uses (`bGenericCompression`). A new runtime dependency: the DirectX End-User Runtime |
+| D3DX9 static (9.0a), the v2.0 library: not chosen | not probed (no longer needed) | `dumpbin /symbols`: 219 external names, among them the old-CRT ones (`__ftol`, `__EH_prolog`, `__imp__sprintf`, ...) | the reference of the comparison |
+| D3DX9 Dec 2004 static | – | `E:\tools\Microsoft DirectX 9.0 SDK (December 2004)` | – (x64 only matters in 3c, and decision 2 covers x64 too: `Lib\x64\d3dx9.lib` is extracted) |
+| d3d9.h / d3d9.lib | Links (Windows SDK) | Windows SDK `D3D_SDK_VERSION` is 32; the game passes 31 (KernelImpl_D3D.h:6): pass 31 explicitly. `Direct3DCreate9(31)` works against the Windows SDK `d3d9.lib` (the comparison test uses it) | none if 31 is kept |
+| dsound | Links (Windows SDK `dsound.lib`) | The DirectSound IIDs are **not** in the Windows SDK's `dsound.lib` / `uuid.lib` (they are in `dxguid.lib`). Sound.cpp defines them itself (`#include <initguid.h>` before `dsound.h`, line 5), so no `dxguid.lib` is needed. Probe: Sound's list `dsound winmm ole32 uuid user32` links | none |
+| strmiids, Vfw32, WS2_32, WSock32, WinInet, ShLwApi, WinMM, Version, AdvAPI32, Ole32, Uuid, User32, Gdi32, Shell32 | **Link**: one probe DLL per image group (Kernel, Sound, movietex, Multiplayer, MessageNet, sh3.exe, Intro) with exactly the recipe's list, referencing the APIs / GUIDs the sources use (`sdklibs\probe.py`); no unresolved symbols | VS component `Microsoft.VisualStudio.Component.Windows11SDK.26100` (present) | none |
+| DirectInput, EaxMan.dll | not used | no `DirectInput*Create`; `g_pEaxManager` is never set | – |
+| **binkw32** | **Works.** `vs\thirdparty\binkw32\make_binkw32_lib.py --out ...\binkw32.lib [--dll <game>\binkw32.dll] [--check-image <game>\movietex.act]` | **A plain `lib /def:` cannot do it:** VS2022's lib turns `BinkOpen@8` into the import name `BinkOpen@8` (name type NO_PREFIX), and `_BinkOpen@8` into the symbol `__BinkOpen@8`. Neither binds to the DLL's export `_BinkOpen@8`. (VC7.1's link gave NAME_UNDECORATE; stage 2's `mt_implib.py` patches it.) The script reads `binkw32.def` (the 9 functions movietex.cpp calls), compiles one `dllexport __stdcall` stub per name, and builds the library with `lib /def /name:binkw32.dll stubs.obj`, which gives name type NAME and import name `_BinkOpen@8`, as RAD's library. Checked: all 9 names are exported by the game's binkw32.dll; movietex.act's 9 binkw32 imports are exactly these; a probe DLL that includes movietex's `bink.h` and calls all 9 links and imports `_BinkOpen@8` ... `_BinkCopyToBuffer@28` from binkw32.dll | none |
+| **libogg 1.0 / libvorbis 1.0** (+ vorbisfile) | **Builds.** `vs\thirdparty\build_third_party.py --out DIR [--root R] [--search DIR]`: `third_party.extract` (verify, else extract from the verified archives found locally; never downloads), then VS2022 cl with the manifest's flags and defines + `/arch:IA32 /fp:precise /Qfast_transcendentals`, VS2022 lib | Proven offline: into an empty root, with `--search E:\tools\third_party\_downloads`, all three archives are found by SHA-256, extracted and verified (LAME's derived excerpts too), and both libraries built | **Not bit-identical**, see "Ogg Vorbis decode" below: 16-bit PCM differs in 0.004–0.03% of the samples, always by 1 LSB |
+| LAME 3.96.1 mpglib excerpts | header excerpts only (no library): Sound's `mpglib\*.cpp` include `<root>\lame-3.96.1\derived` | written and verified by the same extract step | part of Sound's own TUs (they compile: WP0) |
 | ubi.com GameService | Ours: compiles with the rest | Winsock 1/2 only | as any game TU |
-| ATL | VS2022 ATL 14 (`atlcoll.h`, `atls.lib` x86): present in this install. **Requires the VS component "C++ ATL for latest v143 build tools (x86 & x64)"** | `CAtlArray` growth policy may differ (memory only). Intro uses `CAtlBaseModule` | low |
+| **ATL** | **Present and links.** VS component `Microsoft.VisualStudio.Component.VC.ATL` (vswhere: installed); `atlmfc\include` has `atlbase.h`, `atlstr.h`, `atlcoll.h`, ...; `atlmfc\lib\x86\atls.lib` | Intro-like probe (dshow + `atlbase.h`, `CComPtr`, `CComCriticalSection`, `USES_CONVERSION`/`W2A`, `CLSID_VideoMixingRenderer9`, `/MT`, `_WIN32_WINNT=0x0601`) links with `LIBCMT` + auto-linked `atls.lib`, without warnings. Comms-page-like probe (`atlbase.h` + `atlstr.h` + `atlcoll.h`: `CStringA`, `CAtlArray`, `CAtlMap`, `/MD`) links and runs. **`atlrx.h` is not in ATL 14** (decision 7: replaced in WP6 by std::regex or a small matcher; the licence question of 4.1 item 3 is moot then) | `CAtlArray` growth policy may differ (memory only) |
 
-**Recommendation for D3DX in 3a.** First try the 9.0a static library with a shim (WP1, half a day). It is the
-only option with the same code. If it does not link cleanly, write `KernelD3DX.cpp`:
+### D3DX: 2003 vs. June 2010 (the four functions)
 
-* `MatrixMultiply` in the D3DX operand order;
-* `D3DAssemble` from d3dcompiler_47 (plus an offline test that it gives the same tokens as the 9.0a assembler
-  for every shader text the game ships);
-* box mip filter and surface copy / linear scale.
+**Method** (`%TEMP%\claude\wp1\d3dx\`): one test source, `d3dxcmp.cpp`, is built twice. One build uses VC7.1 with
+the DirectX 9.0a headers and the static `d3dx9.lib` (the v2.0 library), with msvcr71. The other uses VS2022 with
+the June 2010 headers and `d3dx9.lib`, so it calls `d3dx9_43.dll`. Both builds get the same inputs and dump the
+outputs, and `cmp.py`, `cmp_surf.py` and `analyze.py` compare them. Surfaces need a device only to create
+`D3DPOOL_SCRATCH` resources. It was a **`D3DDEVTYPE_NULLREF` device on a hidden window that is never shown**; it
+was created without `D3DCREATE_FPU_PRESERVE`, as Kernel does, with `_PC_64` afterwards, as SH3/Main.cpp does.
+NULLREF worked in both builds. All D3DX calls returned S_OK in both.
 
-In both cases the D3DX headers are replaced by a small committed `d3dx_min.h` (the 4 prototypes and types), so the
-9.0a SDK headers drop out of the include path. Even with the old static library, x64 (3c) needs a replacement
-or the Dec 2004 x64 library, so the replacement may as well be done once.
+* **`D3DXMatrixMultiply`: bit-identical.** The test used 102,000 matrix pairs:
+  * 40,000 uniform [-1,1];
+  * 40,000 with exponents 2^-20..2^20;
+  * 5,000 small integers;
+  * 15,000 affine world transforms (rotation·scale + translation up to 1e5);
+  * 2,000 with specials (±0, ±inf, NaN, denormals, 3.4e38).
+
+  Each pair was multiplied in the three forms Kernel uses (separate output, as at OTLENG_dx.CPP:1318; in place on
+  the first operand, as at :1397; in place on the second), at x87 precision 24, 53 and 64 bits. All 14.7 million
+  floats are bit-equal (NaN payloads too), and each library is precision-independent (SSE code).
+* **`D3DXAssembleShader`: identical token streams.** The test covered all 14 shader sources the game assembles,
+  copied verbatim from the sources and passed with `strlen` as the game does:
+  * vertex shaders: Clouds, ShipWake, Particles, BumpMap VS, terrain VS, water VS projected, water VS;
+  * pixel shaders: BumpMap PS, Specular, diffraction, terrain, terrain reflection, water, foam.
+
+  The whole output buffers are equal (10–391 tokens each). The foam PS gives warning X5062 with S_OK in both. Only
+  the warning text's prefix differs (`(13):` vs. `memory(13,1):`); the game reads the buffer only on failure.
+* **`D3DXLoadSurfaceFromMemory`, `D3DX_FILTER_NONE`** (UploadSurface, TEXMGR_dx.CPP:909). The test loaded 4
+  source formats (A8R8G8B8, R8G8B8, L8, A32B32G32R32F) into 30 destination formats (TexFormats without the depth
+  formats), each over 3 rectangles (full 64×64, an aligned 32×16 at (16,8), an unaligned 17×9 at (5,3)). Results:
+  * **identical** for every non-DXT destination, except 3 cases with a few channels at 1 LSB / 1 ulp: R8G8B8→L8
+    (2 of 12,288), R8G8B8→A8L8 (1), A32B32G32R32F→A16B16G16R16F (5 halfs);
+  * **DXT1–DXT5 destinations differ: another compressor.** 4–16% of the decoded RGBA channels differ, often by
+    many LSBs. Against the source, both compressors have about the same error (on random data the RGB RMSE of the two
+    differs by under 2 in most cases, June 2010 slightly lower, also in the max error of green and alpha).
+
+    Two systematic differences: (a) DXT1 1-bit alpha. June 2010 sets transparent exactly where the source alpha is
+    < 128, and 2003 deviates: alpha RMSE 85 against that threshold. (b) An unaligned rectangle into DXT4/DXT5 from
+    an alpha-less source: 2003 writes alpha up to 50 below 255; June 2010 writes 255.
+* **`D3DXLoadSurfaceFromMemory`, `D3DX_FILTER_LINEAR`** (ScaleImage, TEXMGR_dx.CPP:1053, a scratch surface of the
+  source format). The test used 6 size pairs (2× down, non-integer down/up, 4× up, odd sizes, equal size), all
+  last-bit:
+  * A8R8G8B8: 0.39% of channels ±1;
+  * R8G8B8: 5 channels ±1;
+  * L8: 9% ±1;
+  * A32B32G32R32F: 5.4% of floats, max |diff| 1.19e-7 (1 ulp near 1.0);
+  * 64×64→64×64: identical.
+* **`D3DXFilterTexture`, `D3DX_FILTER_BOX`** (TEXMGR_dx.CPP:340). 30 formats × 4 sizes (256², 64×16, 8×128, 4²)
+  with full mip chains and random level 0, plus 30 cube maps of 32². Level 0 is never changed. In the mips:
+  * identical or a handful of channels at ±1–2 LSB: R5G6B5, X1R5G5B5, A1R5G5B5, X4R4G4B4, A4R4G4B4, X8R8G8B8,
+    A8R8G8B8, R3G3B2, A8R3G3B2, L8, A8L8, A4L4, A8, R16F, G16R16F;
+  * ±1 LSB in 0.5–1%: R8G8B8, A2B10G10R10, V8U8, Q8W8V8U8, V16U16, Q16W16V16U16;
+  * float formats, 1–3 ulp in 2–4%: R32F, G32R32F, A32B32G32R32F, A16B16G16R16F;
+  * **DXT1–DXT5 differ** (re-compressed mips: 9–14% of the decoded channels).
+
+**What it means for the game.** Matrices and shaders are the same as v2.0. The uncompressed texture paths
+differ by at most 1–2 LSB in rare pixels: invisible, and textures are neither saved nor networked. **DXT does
+matter.** `bGenericCompression` is set on every device that supports DXT1 (OTLENG_dx.CPP:437-438). From then
+on, every texture whose TexFormat has the compression bit (0x80) and comes as raw pixels (TGA) is compressed at
+load by `D3DXLoadSurfaceFromMemory` into DXT1/3/5, and its mips by `D3DXFilterTexture`. So these textures get
+other DXT blocks than under v2.0, of the same quality. The difference is visible only as per-texel compression
+noise. The DXT1 alpha cut-out follows the 128 threshold more exactly. **In-game check (WP7, by the user):**
+compare the same scenes (harbour, open sea, a ship close up, the crew) between v2.0 and the 3a build, with
+attention to textures with cut-out alpha edges. They should
+look equal at normal viewing; differences show only in a zoomed pixel diff. No change to the plan unless this
+check fails. If it fails, the fallback is to compress with the 2003 algorithm (not available as a DLL), so the
+decision would be the user's.
+
+### Ogg Vorbis decode: VC7.1 vs. VS2022 build of libvorbis 1.0 (`%TEMP%\claude\wp1\vorbis\`)
+
+Both builds start from the same verified sources. VC7.1 uses exactly `third_party.build_lib` (the stage-2
+libraries). VS2022 uses the same flags and defines plus the 3a float model; the libraries from
+`build_third_party.py` give the identical PCM. The decoder is `oggdec.c`, which calls vorbisfile as
+SoundFile.cpp:148 does: `ov_open_callbacks`, then `ov_read(..., 0x1000, 0, 2, 1, &bs)`. The files are stock game
+.ogg files, read only.
+
+| File | PCM | 16-bit PCM | floats (`ov_read_float`) |
+|---|---|---|---|
+| `Music\Battle_1_Mix.ogg` (stereo, 44.1 kHz, 13,994,304 samples) | differs | 5,379 samples (0.038%) differ, all by 1 LSB | 74% differ, max \|diff\| 2.4e-7 |
+| `Speech\1\ChE_K_0.ogg` (mono, 36,583) | differs | 5 samples, 1 LSB | max 1.2e-7 |
+| `Speech\2\ChE_K_0.ogg` (mono, 38,523) | differs | 4 samples, 1 LSB | max 1.5e-7 |
+| `Speech\3\ChE_K_0.ogg` (mono, 38,705) | differs | 11 samples, 1 LSB | max 1.2e-7 |
+
+**Not bit-identical.** The float decoder's intermediates round differently: VC7.1 keeps x87 temporaries, while
+`/fp:precise` rounds at assignments. That is about 1e-7 relative, and 1 LSB in the 16-bit output where a sample
+lies at a rounding boundary. The difference cannot be heard and the audio is neither saved nor networked.
+Within decision 1's tolerance. (The v2.0 build's libvorbis is itself a rebuild, not the original's VC6 code.)
 
 ---
 
@@ -500,7 +581,7 @@ version and the toolset folder number differ, so pin both: `VCToolsVersion` (fol
 
 ---
 
-## 5. Build system: recommendation
+## 5. Build system: recommendation and as built (WP2)
 
 **MSBuild: a committed `sh3.sln` with one `.vcxproj` per image, a shared `props/` set, and `build.cmd` as a
 thin wrapper.**
@@ -515,33 +596,84 @@ thin wrapper.**
 | extra install | none | CMake (bundled with VS, but a second system) | Python + the build tooling |
 | ini copy, version check | `Directory.Build.targets` / post-build `Copy` | `add_custom_command` | trivial |
 
-Layout:
+The recommendation was taken (decision 3) and built in **WP2 (2026-11-28)**. The original layout proposal
+(`build/vs2022/...`, hand-maintained per-project `.props`) changed in two points: the projects live in `vs\` (the
+repository's `build\` is ignored output), and they are **generated and committed** by `vs\gen_projects.py`, which is
+rerun after a recipe or build.json change (`--check` in `re/tests/test_vs_projects.py`), so the TU lists cannot drift
+from the VC7.1 build's while both exist. User documentation: `docs/BUILDING.md` "Visual Studio 2022 build".
 
-* `build/vs2022/sh3.sln`, `build/vs2022/<Image>/<Image>.vcxproj`.
-* `Directory.Build.props`: Win32 only, v143, `/arch:IA32 /fp:precise /Qfast_transcendentals /W3 /EHsc /O2`, the
-  common defines, `STAB_ENABLED`, Windows SDK include / lib.
-* One `.props` per project for its defines (generated **once** from `dll_recipes.py` + `build.json` by a
-  throw-away script, then maintained by hand).
-* **Finding VS: no fixed path anywhere.** `build.cmd` calls
-  `"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find MSBuild\**\Bin\MSBuild.exe`
-  and runs `MSBuild sh3.sln /p:Configuration=Release /p:Platform=Win32 /m`. Inside VS the user simply opens the
-  .sln.
-* **Version pin (two layers):**
-  1. `Directory.Build.props` sets `<VCToolsVersion>14.xx.yyyyy</VCToolsVersion>`. MSBuild uses exactly that
-     side-by-side toolset, wherever VS is installed. A `Directory.Build.targets` `<Error Condition=...>` names the
-     VS Installer component to add when the folder `$(VCToolsInstallDir)` does not exist.
-  2. A forced-include header `build/vs2022/toolchain_check.h` (`/FI`) with
-     `#if _MSC_FULL_VER != 1944xxxxx #error ...`. This also catches a build outside MSBuild.
-  * The version to pin is chosen in WP0 from what the reinstalled VM and the user's desktop can both install as
-    "MSVC v143 - VS 2022 C++ x64/x86 build tools (v14.xx)". 14.44.35207 was the one on this VM before the
-    reinstall.
-  * The Windows SDK version is pinned the same way (`WindowsTargetPlatformVersion`).
-* Third-party: Sound's libvorbis / libogg as two static-library projects whose source folder is the verified
-  `third_party.py` extract (`$(SH3_THIRD_PARTY)`, set by `build.cmd` after `third_party.py verify`, never
-  committed). The binkw32 import library comes from a committed `.def`.
-* Output: `build/vs2022/out/Release/` in the game folder's layout. A post-build step of `sh3` copies
-  `dist\communitypatches.ini` next to `sh3.exe`.
-* **No Python needed to build.** Python stays for the tests and `third_party.py`.
+### 5.1 As built (WP2)
+
+| File | What it does |
+|---|---|
+| `sh3.sln` (repository root) | 28 projects in the solution folders DLLs (Kernel + 8 engine DLLs + Intro), Plugins (17 `.act`), Game (sh3); WP1's `vs\thirdparty\**\*.vcxproj` are added automatically when the generator runs. Release / Win32 only |
+| `vs\projects\<Image>\<Image>.vcxproj` + `.filters` | generated from `dll_recipes.py` (TUs in link order, `gl_tus`, recipe defines, `libs`, base, link flags, `rc`) and `recipe.json` + build_exe.py's rules (159 members + CommunityPatches + Modernization + Stability; `CP_ENABLED MOD_ENABLED STAB_EXE`); each TU's nearest `build.json` gives `/O1`/`/O2`, `/Ob1`/`/Ob2`, `/MD`/`/MT`, `/GS`, defines, include folders and `tu_options` (project-level from the image's own build.json, per-file metadata where a TU differs). `dll:X` → `ProjectReference` (the real import library, kept in `<Out>\obj\<X>\`). Source paths relative to the project file, include folders as `$(SH3GameSrcDir)` / `$(SH3SrcDir)` / `$(SH3ThirdParty)`: no absolute path |
+| `vs\gen_projects.py` | the generator; `--check`, `--report` (the devices table below) |
+| `vs\Directory.Build.props` | the pin (`SH3PinVCToolsVersion` 14.44.35207, `SH3PinMscFullVer` 194435230, `SH3PinWindowsSdk` 10.0.26100.0, `SH3PinPlatformToolset` v143) and the Installer component names; `VCToolsVersion`, `WindowsTargetPlatformVersion`, `PlatformToolset` from it; the folders: inputs `SH3ToolsDir` / `SH3OutDir` / `SH3ThirdPartyDir` / `SH3DxSdkDir` / `SH3IntDir` (global properties from the wrapper, or `SH3_TOOLS` / `SH3_THIRD_PARTY`), normalized to `SH3Tools`, `SH3Out`, `SH3ThirdParty`, `SH3DxSdk`, `SH3IntRoot`; `SH3CommonDefines` (`STAB_ENABLED`, `SH3_PIN_MSC_FULL_VER`, `_CRT_SECURE_NO_WARNINGS`, `_CRT_NONSTDC_NO_WARNINGS`); `SH3ThirdPartyLibDir` (`<Out>\obj\thirdparty\`), `SH3BinkImportLib` (`$(SH3ThirdPartyLibDir)binkw32.lib`), `SH3SoundThirdPartyLibs` (`sound_vorbis.lib;sound_ogg.lib` there), `SH3IconFile` |
+| `vs\props\sh3.common.props` | imported by every project after Microsoft.Cpp.props: `/arch:IA32 /fp:precise /Qfast_transcendentals`, `/std:c++17 /permissive- /Zc:strictStrings-`, `/EHsc /W3 /O2 /Oy /Gy /GF`, `/GS-` by default (`/GS` where the build.json has it), no PCH, `/Zi` + PDB and map next to each image, `/FI toolchain_check.h`; link `/DYNAMICBASE:NO /NXCOMPAT /OPT:REF /OPT:NOICF` (ICF on only for Kernel, MessageNet, SH3Controllers, sh3.exe, as in stage 2), `/IMPLIB` into the intermediates; `IncludePath` / `LibraryPath` + `<tools>\dxsdk_jun10\Include` / `Lib\x86` **after** the Windows SDK; `vs\shared\ftol_compat.cpp` compiled into every image (never `/GL`) |
+| `vs\Directory.Build.targets` | `InitialTargets="SH3CheckToolchain"`: errors (each naming the Installer component, or the setup command) for Platform ≠ Win32, `VCToolsVersion` ≠ pin, no cl.exe in `$(VCToolsInstallDir)`, PlatformToolset ≠ v143, the Windows SDK, ATL (`SH3UsesAtl`: sh3, Intro), and the files a project lists as `SH3Require` (Kernel: `d3dx9.h`, `d3dx9.lib`; Sound: `<third_party>\lame-3.96.1\derived`). `SH3Validate` (evaluate + check, compile nothing). `SH3CopyIni` (sh3: `dist\communitypatches.ini` → `<Out>`) |
+| `vs\shared\toolchain_check.h` | `/FI` into every C and C++ TU: `#error` unless `_MSC_FULL_VER == SH3_PIN_MSC_FULL_VER` (passed from the props; fallback 194435230), `_M_IX86`, `_M_IX86_FP == 0` (`/arch:IA32`), not `_M_FP_FAST`, `_MSVC_LANG >= 201703L` |
+| `vs\shared\ftol_compat.cpp` | defines `_ftol2`, `_ftol2_sse`, `_ftol2_sse_excpt`, `_ftoui2`, `_ftoul2`, `_ftoul2_legacy` (all six names of msvcrt.lib's / libcmt.lib's one `ftol2.obj` member: defining `_ftol2_sse` alone gives LNK2005 as soon as any `(unsigned)` cast pulls the member in for `_ftol2`) as VC7.1's `_ftol2`: x87 `fistp` with round-toward-zero to 64 bits, edx:eax; registers other than eax/edx and the control word preserved. VC7.1 /O2 calls `_ftol2` for every cast, `(unsigned __int64)` included (checked with cl 13.10.3077), so all six get that one semantics. Checked: `(int)3e9` = -1294967296, `(int)-3e9` = 1294967296, `(int)4294967301.0` = 5, `(int)1e20` / 1e300 / NaN / Inf = 0 (the VC7.1 column of 3.3), /MD and /MT; Kernel.dll's map shows `__ftol2_sse` from `ftol_compat.obj`. The MSVCR71 differential test stays WP8's |
+| `build_vs.cmd` / `build_vs.ps1` (root) | the wrapper: vswhere (`-all -products * -requires ...VC.Tools.x86.x64 -format json`; the first installation that has `VC\Tools\MSVC\<pin>\bin\Hostx64\x86\cl.exe`; its MSBuild through `vswhere -path <it> -find MSBuild\**\Bin\MSBuild.exe`); the pin read from `vs\Directory.Build.props`; the Windows SDK from the registry; the setup steps, each when its output is missing or with `-Setup` (WP1's scripts, Python): `python vs\setup\dxsdk_jun10.py --tools <Tools> [--exe <DXSDK_Jun10.exe>]` (the D3DX files); when the build includes movietex or sh3, `vs\thirdparty\binkw32\make_binkw32_lib.py --out <Out>\obj\thirdparty\binkw32.lib` (stub objects + `lib /def /name:binkw32.dll`: a plain `lib /def` would give `BinkOpen@8`, the DLL exports `_BinkOpen@8`); when it includes Sound, `vs\thirdparty\build_third_party.py --out <Out>\obj\thirdparty --root <third_party> [--search <Installers>]` (libvorbis / libogg from the verified archives, offline); MSBuild on `sh3.sln` or, with `-Project`, on each named project file (`sh3.sln`'s own per-project targets carry the solution-folder prefix). `-Out`, `-Tools`, `-ThirdParty`, `-Icon`, `-Target Build/Rebuild/Clean/Validate`, `-Jobs`, extra `/p:` arguments. `build.cmd` / `build.ps1` are unchanged (the VC7.1 build) |
+| `.gitignore` | whitelists `sh3.sln`, `build_vs.cmd`, `build_vs.ps1`, `vs/` |
+
+sh3.exe's `sh3.rc` names `sh3.ico`, which is game art: `SH3PrepareRc` (in sh3.vcxproj) writes a copy of `sh3.rc` into
+`<Out>\obj\sh3\rc\` next to `$(SH3IconFile)`, or without its `101 ICON` line when there is no icon.
+
+**Proved in WP2:** `build_vs.cmd -Tools E:\tools -Project StateMachine` builds `StateMachine.dll` end to end (/MT,
+base 0x10000000, no ASLR, KERNEL32 only, 28 exports); `-Project StateMachine,property` also builds `Kernel.dll`
+(13 TUs, /GL + /LTCG, linked against the June 2010 `d3dx9.lib`: it imports `d3dx9_43.dll`) and `property.dll`.
+`-Target Validate` loads and checks all 28 projects without errors. A clone path with spaces (`...\clone with
+spaces\SH3 repo`) builds the same three images and validates. The pin fails cleanly: `/p:VCToolsVersion=14.40.33807`
+stops at SH3CheckToolchain with the component name; a pin to a toolset that is not installed
+(`/p:SH3PinVCToolsVersion=14.99.12345`) reports the missing cl.exe and the component; `/p:SH3PinMscFullVer=194435999`
+stops the first compile with toolchain_check.h's `#error`. After WP1: the wrapper's setup made `binkw32.lib`, `sound_vorbis.lib`, `sound_ogg.lib`, and `-Project movietex` builds `movietex.act` too (it imports `_BinkOpen@8` ... from binkw32.dll, as the original). Nothing else was compiled; the other 24 images are WP3–WP6.
+
+### 5.2 Byte-matching devices the VS2022 projects leave out (for WP9)
+
+From `python vs\gen_projects.py --report` (the files stay in the repository for the VC7.1 build; WP9 deletes them
+once the VC7.1 build is retired):
+
+| Device | Where | Count |
+|---|---|---|
+| `Placeholder*.cpp` TUs | BezierWaypoint, DrawLib, EnvSim (1–4), EventCamera, FileManager, LipsSync, MessageNet (Placeholder2), MissionEngine, Multiplayer (GameServiceSDK/Placeholder.cpp), Particles, SH3Collisions (1–4), SH3Sound, SimData (Placeholder.cpp ×3: `SIMDATA_PLACEHOLDER=1/2/3`), Sound, StateMachine, StateMachineCtl (Placeholder1), Utils (Placeholder3), anim, CameraBehavior (1, 2), CameraManager (camera/Placeholder.cpp), movietex, property | 31 recipe entries (29 files). That is the difference between WP0's 535 TUs and the projects' 504. If one of them holds something live, the image's link reports it (WP4/WP5) |
+| precompiled headers (`/Yc`, `/Yu`, build.json `pch`, `tu_options` `pch`) | 96 TUs compiled without their PCH; the PCH creator sources (`StdAfx.cpp`, `Windowless_pch.cpp`, ...) stay as plain TUs (they only `#include`); sh3.exe's PCH-only sources (`Pages/*_pch.cpp` except the recipe member `PageNetSession_pch.cpp`, `Pages/StdAfx.cpp`, `SunHalo_pch.cpp`, `InOutCmd\StdAfx.cpp`) are not compiled, as before (they were never recipe members) | WP9 removes the special headers and sources |
+| name-only `.def` (`LIBRARY "<x>.act"`) | CameraBehavior, SH3Collisions, SH3Controllers, Sound | 4 (link names the module after the output file) |
+| `/OPT:WIN98` | MessageNet, LipsSync, StateMachineCtl, EffectManagers | 4 (VC7.1-only) |
+| `/NODEFAULTLIB` + the VC7.1 CRT libraries (`msvcrt.lib`, `oldnames.lib`, `libcmt.lib`, `libcpmt.lib`, the toolkit's `kernel32.lib`) | every image | the toolset's default libraries for /MD or /MT instead; `kernel32.lib` from the Windows SDK |
+| implibdata import libraries (`re/tools/data/sh3exe_build/implib/*.json`) | `msvcprt` (10 DLLs), sh3.exe's 14 (Kernel, StateMachine, Intro, MessageNet, MissionEngine, SimData, FileManager, movietex, Utils, DrawLib → ProjectReference; kernel32, user32, shell32, msvcprt → the SDK / toolset libraries) | all |
+| sh3.exe alias filler (recipe.json `aliases`) | `?Destroy@CTDC@@QAEXXZ`, `?GetTextWidth@MenuFontMetrics@@QAEHPBDM@Z`, `?g_CrewData@@3UCCrewData@@A` | 3: **WP6** must give each one definition, else sh3.exe has 3 unresolved externals |
+| `/FORCE:MULTIPLE` | sh3.exe | **WP6**: CrewAI.cpp's four inline copies (RadioReports / MisTDC / CareerUtils helpers) give LNK2005 without it |
+| the VC7.1-era include folders in build.json | `E:/tools/vs2003/atlmfc/include` (→ ATL 14), `psdk2003/iesdk/include` (→ Windows SDK `shlwapi.h`), `dxsdk_2003\Include` (→ Windows SDK + `dxsdk_jun10` after it) | dropped by the generator (the build.json of SH3, Menu, CommunityPatches, Modernization, Stability, Intro, Kernel, Sound) |
+
+Kept although FITTED (source-level devices, WP9 after the proof): `Multiplayer/IcfFolds.cpp` (it defines the
+destructors other TUs call), the byte-matching defines of section 1.2 (`KERNEL_DEFER_OPERATORS`,
+`PROPERTY_NOINLINE_*`, `TRUNTIME_*`, `MSGNET_INLINE_*`, `BeforeRender=Render`, ...: carried 1:1 from build.json), the
+naked ICF nodes inside `MessageNet.cpp`.
+
+### 5.3 What WP3–WP6 need from the skeleton
+
+* **No regeneration needed for source fixes.** A source fix needs nothing here; a change to a recipe or a build.json
+  (a TU added or removed, a define) needs `python vs\gen_projects.py` and the regenerated files in the same commit.
+  A VS2022-only setting the build.json cannot express goes into the generator (e.g. a per-image table), not into the
+  generated files.
+* **WP3 (Kernel):** builds already; `D3D_SDK_VERSION` is still the Windows SDK's 32 (OTLENG_dx.CPP:322, 393,
+  MultiSample.cpp:361): a source change, e.g. `#undef` / `#define D3D_SDK_VERSION 31` after `<d3d9.h>` in
+  KernelImpl_D3D.h, since a `/D` cannot override d3d9.h's own `#define`. Then `check_dll`.
+* **WP4/WP5:** `Intro`'s `_WIN32_WINNT=0x400` comes from its build.json (change it there to 0x0601 and regenerate);
+  movietex links `$(SH3BinkImportLib)` and Sound `$(SH3SoundThirdPartyLibs)`, both made by the wrapper's setup step (WP1's scripts; `SH3Require` names the command when they are missing). Building them inside the solution instead (two static-library projects from `third_party.json`'s lists) is possible later: the generator puts any `vs\thirdparty\**\*.vcxproj` into `sh3.sln`, and a `ProjectReference` from Sound is a generator change. Sound's `Wave.c` and the C sources get
+  the same `/FI toolchain_check.h` (it is plain C).
+* **WP6 (sh3.exe):** the alias filler and `/FORCE:MULTIPLE` are gone (table above); `PageNetSync.cpp` needs its
+  `NETSTREAM_OOL` / `PAGENETSYNC_OOL` opt-ins, which only its PCH source defined: they are function-like macros, which
+  `cl /D` cannot define, so it is a source change (or a forced include, if WP6 prefers to keep the device for now).
+  The icon: `build_vs.cmd -Icon sh3.ico`. ATL 14 from the toolset (`SH3UsesAtl`); `atlrx.h` (decision 7 / 4.1 item 3)
+  is not on any include path.
+* **Behaviour notes for WP8:** `/Oy` (as VC7.1's `/O2`), `/GS-` except where build.json has `/GS`, `/OPT:ICF` only
+  where stage 2 has it, `/NXCOMPAT` on (VS default; v2.0 had none), `/SAFESEH` on, no `/Ob` → the VS2022 `/O2`
+  default `/Ob2` (VC7.1's `/O2` default was lower; inlining is not a semantic change under `/fp:precise`, but
+  it can move x87 spills, i.e. last bits).
+* **The count.** The plan says "27 images"; the projects are 28: sh3.exe, Kernel.dll and the 26 recipes of
+  `dll_recipes.py` besides Kernel (section 1.1's table has 28 rows too).
 
 ---
 
@@ -613,8 +745,8 @@ Sizes: S ≈ ½–1 day, M ≈ 2–4 days, L ≈ 1–2 weeks of agent work.
 | WP | What | Depends on | Size | Parallel with |
 |---|---|---|---|---|
 | **WP0** | VS2022 back on the VM. Choose and record the pin (toolset + SDK). Rerun the all-TU compile for the error classes per image. **Done 2026-11-28** except the D3DX link probe, which moved to WP1. Pin 14.44.35207 / 194435230 / SDK 10.0.26100.0, the desktop confirmed equal; compile results in 4.1 | reinstall | S | – |
-| **WP1** | **Third-party first:** the D3DX link probe against the June 2010 `d3dx9.lib` (`E:\tools\dxsdk_jun10\Lib\x86`) and the four-function comparison with the 2003 library (decision 2). The setup step that extracts the June 2010 files from `DXSDK_Jun10.exe` (cabinets, `expand -F:`, SHA-256 check). libogg / libvorbis built by VS2022 (they compile: 4.1). binkw32 `.def`. ATL component present. The `atlrx.h` licence question (4.1, item 3) | WP0 | S–M | WP2 |
-| **WP2** | Build-system skeleton: `sh3.sln`, `Directory.Build.props/targets`, the vswhere wrapper `build.cmd -VS2022` (the old `build.cmd` stays for the VC7.1 build), the pin check, `toolchain_check.h`, `ftol_compat.cpp`, the June 2010 D3DX include / lib path from the setup step (no `d3dx_min.h`: decision 2), the ini copy. One trivial project builds end to end | WP0 | M | WP1 |
+| **WP1** | **Third-party first. Done 2026-11-28** (section 2). (1) The D3DX link probe against the June 2010 `d3dx9.lib`: links, imports the four functions from `d3dx9_43.dll`. (2) The four-function comparison with the 2003 library: matrix multiply and shader assembly bit-identical; filters and conversions last-bit on uncompressed formats; **DXT compression differs** (another encoder, same quality; in-game visual check in WP7). (3) The setup step `vs\setup\dxsdk_jun10.py`: reproduces `E:\tools\dxsdk_jun10` byte for byte. (4) libogg / libvorbis built by VS2022 through `vs\thirdparty\build_third_party.py`, offline from the verified archives; decoded PCM not bit-identical (1 LSB in 0.004–0.04% of the samples). (5) binkw32 import library through `vs\thirdparty\binkw32\` (a plain `lib /def` gives the wrong import name type; stub-object route), checked against the game's DLL and movietex.act. (6) ATL component present; Intro / comms-page probes link. (7) All Windows SDK libraries of the recipes link. `atlrx.h`: decision 7 (WP6), the licence question moot | WP0 | S–M | WP2 |
+| **WP2** | Build-system skeleton. **Done 2026-11-28** (section 5): `sh3.sln` + 28 generated projects (`vs\gen_projects.py` from dll_recipes.py / recipe.json / build.json; `--check` in re/tests), `vs\Directory.Build.props/targets` (the pin, folders, SH3CheckToolchain, SH3Validate, the ini copy), `vs\props\sh3.common.props`, `vs\shared\toolchain_check.h`, `vs\shared\ftol_compat.cpp`, the June 2010 D3DX include / lib path after the Windows SDK, the wrapper `build_vs.cmd` / `build_vs.ps1` (vswhere, the pin check, the `vs\setup\dxsdk_jun10.py` hook; `build.cmd` stays the VC7.1 build). StateMachine.dll builds end to end (also Kernel.dll, property.dll and, with WP1's setup scripts hooked in, movietex.act); all 28 projects validate; a clone path with spaces works; the pin fails cleanly. The devices left out: 5.2; what WP3–WP6 need: 5.3 | WP0 | M | WP1 |
 | **WP3** | **Kernel.dll** (everything depends on it): compile fixes (none in permissive mode: 4.1), `/GL`, D3DX, `D3D_SDK_VERSION` 31, layout asserts, MSAA. Then `check_dll` against v2.0 | WP1, WP2 | M | – |
 | **WP4** | The engine DLLs: property, StateMachine (/MT), MessageNet, FileManager, Utils (+ .rc), SimData, MissionEngine, DrawLib. Exported STL classes: re-derive the size asserts (WP0: they all still compile). Compile fixes: MessageNet one declaration order (`/permissive-`), nothing else | WP3 | M | – |
 | **WP5** | The 18 plugins, in two parallel streams once WP4's import libs exist. (a) small: anim, BezierWaypoint, movietex, LipsSync, EventCamera, CameraManager, CameraBehavior, StateMachineCtl, Particles, EffectManagers, SH3Sound, Intro (/MT, ATL). (b) large: SH3Sim (/GL), EnvSim, SH3Collisions, SH3Controllers, Sound (+ third-party), Multiplayer (GameService). Compile fixes (4.1): SH3Sound for-scope ×2, Multiplayer `vector::_Tidy` ×2 + 1 `goto`, Intro `_WIN32_WINNT` 0x0601, the `this->` in TRuntime.h (shared). Link, CRT and per-plugin checks dominate | WP4 | L (the compile part: under a day) | 5a ∥ 5b, ∥ WP6 |
@@ -634,7 +766,7 @@ Rough total: 4–6 weeks of agent rounds (WP0 found the compile fixes small: abo
 | CRT math via SSE2 (sin / cos / tan / asin / acos differ by 1 ulp in 0.1–17% of cases) | certain without action | as above | `/Qfast_transcendentals` (inline x87 as VC7.1); asin/acos wrappers; keep SSE2 for pow (bit-identical) |
 | `(int)` of out-of-range / NaN floats gives 0x80000000 instead of x87's low dword | certain where it happens | wrong values where the code relies on x87 wrap (Kernel.cpp:52 kind) | `ftol_compat.cpp` (`_ftol2_sse` → `_ftol2`) |
 | `/fp:fast` chosen for "closeness" | – | deletes NaN tests of the stage-2 fixes | do not use `/fp:fast` |
-| 2003 static d3dx9.lib does not link (old EH / `_ftol` / stdio symbols) | medium | Kernel cannot link | shim object, else the 4-function replacement (+ d3dcompiler_47 `D3DAssemble`, offline token test) |
+| D3DX: `d3dx9_43.dll` (decision 2) is not the code v2.0 linked (the 2002 static library), and players need the DirectX End-User Runtime | certain (a choice) / low | texture filtering, shader assembly, surface loading or matrix results differ in the last bits; the game does not start without `d3dx9_43.dll` | WP1's four-function comparison with the 2003 library; the runtime named in the install notes. (The old risk, "the 2003 static d3dx9.lib does not link", is gone with decision 2: Kernel.dll links against the June 2010 import library in WP2) |
 | `atof` / `sscanf` parse data-file floats differently (UCRT correctly rounded) | low–medium | data values 1 ulp off | token-by-token differential test; MSVCR71-compatible parser if needed |
 | printf of floats into saves or text data differs | low | text differences in files | audit; only UI text is allowed to change |
 | STL layout change breaks an exported class or a saved struct | medium | crash or a corrupted save | ENG_ASSERT_SIZE asserts; audit; all modules switch together |
@@ -656,8 +788,10 @@ Rough total: 4–6 weeks of agent rounds (WP0 found the compile fixes small: abo
    export names) or VC7.1's `unsigned short` in 3a? *Recommendation: native, fix the signatures.*
 3. **D3DX9.** (a) Keep the 9.0a static library (the same code as v2.0; needs a CRT shim; a dead end for x64).
    (b) Replace the 4 functions (matrix multiply, `D3DAssemble` from Windows' d3dcompiler_47, box filter, surface
-   load). (c) Depend on `d3dx9_43.dll` (needs the DirectX end-user runtime). *Recommendation: (a) for 3a if it links
-   cleanly in WP1, with (b) prepared for 3c. (b) at once if (a) needs more than a small shim. Not (c).*
+   load). (c) Depend on `d3dx9_43.dll` (needs the DirectX end-user runtime). *The original recommendation was (a),
+   with (b) prepared for 3c, and not (c).* **Answered: (c), decision 2** (the June 2010 SDK's headers and
+   `d3dx9.lib`, extracted by `vs\setup\dxsdk_jun10.py`). Kernel.dll links against it in the WP2 skeleton and
+   imports `d3dx9_43.dll`; the four-function comparison with the 2003 library is WP1's.
 4. **Float model and CRT math.** *Recommendation: `/arch:IA32 /fp:precise /Qfast_transcendentals` +
    `ftol_compat` (VC7.1 cast semantics) + UCRT SSE2 left on (pow / exp / log / atan bit-identical to today's
    MSVCR71) + x87 wrappers for asin/acos.* Accept that float intermediates differ from v2.0 in the last bits and

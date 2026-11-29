@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  vs\Directory.Build.targets: imported by MSBuild into every project below vs\ after Microsoft.Cpp.targets.
+
+  SH3CheckToolchain runs before any other target of a project (InitialTargets), so a missing or different
+  toolset, Windows SDK, ATL or setup file stops the build with one error that names what to install or run,
+  instead of a compile error later.  The second layer is vs\shared\toolchain_check.h (#error on another
+  _MSC_FULL_VER).  Projects add files they need to the item SH3Require (with a Hint: what provides it).
+
+  SH3Validate (msbuild sh3.sln /t:SH3Validate, build_vs.cmd -Target Validate) evaluates every project, runs
+  the checks and prints one line per project without compiling anything.
+  SH3CopyIni (sh3.vcxproj sets SH3CopyIni=true) copies dist\communitypatches.ini next to sh3.exe.
+-->
+<Project InitialTargets="SH3CheckToolchain" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <Target Name="SH3CheckToolchain">
+    <Error Condition="'$(Platform)' != 'Win32'"
+           Text="SH3: stage 3a builds Platform=Win32 (x86) only, not '$(Platform)'." />
+    <Error Condition="'$(VCToolsVersion)' != '$(SH3PinVCToolsVersion)'"
+           Text="SH3: this build is pinned to the MSVC toolset $(SH3PinVCToolsVersion), but VCToolsVersion is '$(VCToolsVersion)'. Do not override VCToolsVersion; to move the pin, change the SH3Pin* values in vs\Directory.Build.props (and toolchain_check.h) in one commit. The pinned toolset is the Visual Studio Installer component: $(SH3PinVCToolsComponent)." />
+    <Error Condition="!Exists('$(VCToolsInstallDir)bin\HostX64\x86\cl.exe') and !Exists('$(VCToolsInstallDir)bin\HostX86\x86\cl.exe')"
+           Text="SH3: the pinned MSVC toolset $(SH3PinVCToolsVersion) is not installed in this Visual Studio ('$(VCToolsInstallDir)' has no x86 cl.exe). Add it in the Visual Studio Installer, Modify, Individual components: $(SH3PinVCToolsComponent)." />
+    <Error Condition="'$(PlatformToolset)' != '$(SH3PinPlatformToolset)'"
+           Text="SH3: PlatformToolset must be $(SH3PinPlatformToolset), not '$(PlatformToolset)'." />
+    <Error Condition="'$(WindowsTargetPlatformVersion)' != '$(SH3PinWindowsSdk)' or !Exists('$(WindowsSdkDir)Include\$(SH3PinWindowsSdk)\um\windows.h') or !Exists('$(WindowsSdkDir)Lib\$(SH3PinWindowsSdk)\um\x86\kernel32.lib')"
+           Text="SH3: this build is pinned to the Windows SDK $(SH3PinWindowsSdk) (WindowsTargetPlatformVersion '$(WindowsTargetPlatformVersion)', SDK folder '$(WindowsSdkDir)'). Add it in the Visual Studio Installer, Individual components: $(SH3PinWindowsSdkComponent)." />
+    <Error Condition="'$(SH3UsesAtl)' == 'true' and !Exists('$(VCToolsInstallDir)atlmfc\lib\x86\atls.lib')"
+           Text="SH3: $(ProjectName) needs ATL for the pinned toolset ('$(VCToolsInstallDir)atlmfc\lib\x86\atls.lib' is missing). Add in the Visual Studio Installer: $(SH3AtlComponent)." />
+    <Error Condition="!Exists('%(SH3Require.Identity)') and '@(SH3Require)' != ''"
+           Text="SH3: $(ProjectName) needs '%(SH3Require.Identity)', which is missing. %(SH3Require.Hint)" />
+  </Target>
+
+  <Target Name="SH3Validate" DependsOnTargets="SH3CheckToolchain">
+    <ItemGroup>
+      <_SH3Tu Include="@(ClCompile)" />
+      <_SH3Ref Include="@(ProjectReference->'%(Filename)')" />
+    </ItemGroup>
+    <Message Importance="high"
+             Text="SH3Validate: $(ProjectName) -> $(TargetName)$(TargetExt) ($(ConfigurationType), @(_SH3Tu->Count()) TUs, toolset $(VCToolsVersion), SDK $(WindowsTargetPlatformVersion), references: @(_SH3Ref, ' '))" />
+  </Target>
+
+  <!-- the community-patch options next to sh3.exe (build_exe.py does the same for the VC7.1 build) -->
+  <Target Name="SH3CopyIni" AfterTargets="Build" Condition="'$(SH3CopyIni)' == 'true'">
+    <Copy SourceFiles="$(SH3RepoDir)dist\communitypatches.ini" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

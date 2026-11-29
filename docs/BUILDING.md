@@ -213,6 +213,84 @@ python re\tools\third_party.py extract [--search <folder>] [--download]       (S
 Copy `dist\communitypatches.ini` next to `OUT\sh3.exe` (`build.cmd` does). Without `--stability` the DLLs are
 built without the stage-2 fixes.
 
+## Visual Studio 2022 build (stage 3, in progress)
+
+Stage 3a moves the build to Visual Studio 2022 (x86, the current CRT), with the same behaviour as the stage-2
+build ([modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md)). The VC7.1 build above stays as it
+is until the new one is proven. **State (WP2, 2026-11-28):** the solution and all 28 projects (sh3.exe, Kernel.dll
+and the 26 other DLLs / `.act`) load and pass their checks; `StateMachine.dll`, `Kernel.dll`, `property.dll` and
+`movietex.act` build end to end. The other images are work packages 3 to 6 of the plan; until then they fail to compile or link.
+
+### What you need
+
+* **Visual Studio 2022** (Community is enough), any install folder, with the workload "Desktop development with
+  C++" and these components (Visual Studio Installer, Modify, Individual components):
+  * **MSVC v143 - VS 2022 C++ x64/x86 build tools (v14.44-17.14)**: the build is pinned to this toolset (folder
+    `14.44.35207`, cl 19.44.35230). A newer default toolset in the same Visual Studio does not matter: the build
+    selects the pinned one.
+  * **Windows 11 SDK (10.0.26100.0)**.
+  * **C++ ATL for v143 build tools (x86 & x64)** (for sh3.exe and Intro.dll).
+* **The June 2010 D3DX files** in `<tools>\dxsdk_jun10\` (`Include\d3dx9*.h`, `Lib\x86\d3dx9.lib`): the setup step
+  `vs\setup\dxsdk_jun10.py` extracts them from Microsoft's `DXSDK_Jun10.exe` (read as data, never run). The game
+  then needs `d3dx9_43.dll` (DirectX End-User Runtime) on the player's machine.
+* For Sound.act: the verified third-party archives or sources (`<tools>\third_party\`, as for the VC7.1 build); the setup step compiles libvorbis / libogg from them with VS2022 (`vs\thirdparty\build_third_party.py`, offline).
+* Python for the setup steps (D3DX extraction, `binkw32.lib`, libvorbis / libogg); MSBuild itself needs no Python.
+
+Visual Studio is found through `vswhere.exe` (in `%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\`, where
+the Visual Studio Installer puts it); no install path is written anywhere.
+
+### Usage
+
+```
+build_vs.cmd -Tools E:\tools                                    (the whole solution into build\vs2022\Release)
+build_vs.cmd -Tools E:\tools -Out D:\sh3-out -Project StateMachine,property
+build_vs.cmd -Tools E:\tools -Target Validate                   (load and check all projects, compile nothing)
+build_vs.cmd -Tools E:\tools -Setup -Installers D:\sh3-installers   (run the D3DX setup step first)
+```
+
+| Switch | What it does |
+|---|---|
+| `-Tools DIR` | The tooling folder (default `%SH3_TOOLS%`, else `<repo>\tools`); holds `dxsdk_jun10\` and `third_party\`. |
+| `-Out DIR` | The output folder in the game folder's layout (default `build\vs2022\Release`): the images, `.map` and `.pdb` files, `communitypatches.ini`; intermediates and import libraries in `<Out>\obj\`, the MSBuild log in `<Out>\msbuild.log`. |
+| `-ThirdParty DIR` | Sound.act's third-party sources (default `<Tools>\third_party`). |
+| `-Project A,B` | Build only these projects (and the projects they link against). |
+| `-Target Build/Rebuild/Clean/Validate` | What MSBuild does (default Build). |
+| `-Setup` / `-NoSetup` | Run the setup steps even if their outputs exist / never. By default each runs when its output is missing: the D3DX files (`vs\setup\dxsdk_jun10.py`), and into `<Out>\obj\thirdparty\` `binkw32.lib` (`vs\thirdparty\binkw32\make_binkw32_lib.py`, when movietex or sh3 is built) and `sound_vorbis.lib` / `sound_ogg.lib` (`vs\thirdparty\build_third_party.py`, when Sound is built). |
+| `-DxSdkExe FILE`, `-Installers DIR` | `DXSDK_Jun10.exe` for the setup step (or a folder to find it and the third-party archives in). |
+| `-Icon FILE` | `sh3.ico` for sh3.exe (`python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`); without it sh3.exe has no icon. |
+| `-Jobs N` | Parallel projects (default: all processors; each project also compiles its TUs in parallel). |
+| `-Verbosity`, further `/p:...` arguments | Passed to MSBuild. |
+
+The wrapper checks the pin before it starts MSBuild and names the component to install when something is
+missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set the environment variable
+`SH3_TOOLS` to the tooling folder first (the IDE has no `-Tools`), or keep the tools in `<repo>\tools`.
+
+### How it is put together
+
+| File | What it is |
+|---|---|
+| `sh3.sln` | The solution: 28 projects in the folders DLLs, Plugins and Game (and WP1's third-party projects, when they exist). Release / Win32 only. |
+| `vs\projects\<Image>\<Image>.vcxproj` (+ `.filters`) | One project per image. **Generated** by `vs\gen_projects.py` from `re\tools\dll_recipes.py`, `re\tools\data\sh3exe_build\recipe.json` and the `build.json` files, so the TU lists, defines, include folders and per-TU flags stay those of the VC7.1 build. Do not edit them: change the data or the generator and run `python vs\gen_projects.py` (`--check` tells whether they are current; `re\tests\test_vs_projects.py` runs it; `--report` lists the devices left out). |
+| `vs\Directory.Build.props` | The pin (`SH3PinVCToolsVersion`, `SH3PinMscFullVer`, `SH3PinWindowsSdk`, `SH3PinPlatformToolset`), `VCToolsVersion` / `WindowsTargetPlatformVersion` / `PlatformToolset` from it, the folders (from `-Tools` / `-Out` / ... or the environment), the defines every TU gets (`STAB_ENABLED`, ...). |
+| `vs\props\sh3.common.props` | The settings every image shares: `/arch:IA32 /fp:precise /Qfast_transcendentals`, C++17, `/permissive- /Zc:strictStrings-`, `/EHsc`, `/W3`, `/Oy`, no precompiled headers, fixed bases with `/DYNAMICBASE:NO`, `/OPT:REF`, maps and PDBs, the D3DX folder after the Windows SDK, and `ftol_compat.cpp` in every image. |
+| `vs\Directory.Build.targets` | `SH3CheckToolchain` (runs first in every project: toolset, SDK, ATL and required files, each error naming what to install or run), `SH3Validate`, the `communitypatches.ini` copy. |
+| `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:IA32`, not `/fp:fast`, C++17. |
+| `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. |
+| `build_vs.cmd`, `build_vs.ps1` | The wrapper (vswhere, the pin check, the setup steps, MSBuild). |
+
+**The pin.** `vs\Directory.Build.props` sets `VCToolsVersion` to the pinned toolset, which makes MSBuild use
+exactly that side-by-side toolset wherever Visual Studio is installed. `SH3CheckToolchain` stops each project when
+`VCToolsVersion` differs from the pin (e.g. `/p:VCToolsVersion=...`), when the toolset folder has no cl.exe, or
+when the Windows SDK or ATL is missing; and `toolchain_check.h` stops every compile whose cl is not 19.44.35230,
+also outside MSBuild. To move the pin, change the `SH3Pin*` values and the fallback in `toolchain_check.h` in one
+commit.
+
+**What the projects leave out.** The byte-matching devices of the VC7.1 build are not in the projects: the
+`Placeholder*.cpp` TUs, precompiled headers, the name-only `.def` files, `/OPT:WIN98`, `/NODEFAULTLIB`, the
+implibdata import libraries (the projects link each other's real import libraries through ProjectReference),
+sh3.exe's alias filler and `/FORCE:MULTIPLE`. The list per image is in
+[modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md) section 5.
+
 ## Tests
 
 ```

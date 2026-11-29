@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  vs\props\sh3.common.props: the compile and link settings every image of sh3.sln shares.  Each generated
+  vs\projects\<Image>\<Image>.vcxproj imports it right after Microsoft.Cpp.props, then sets its own
+  settings (from the image's build.json / dll_recipes.py, vs\gen_projects.py), so a project value wins.
+  docs/modernization/STAGE3A_WORKPLAN.md decisions 5-6, sections 3, 4 and 5; docs/BUILDING.md.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <PropertyGroup>
+    <OutDir>$(SH3Out)</OutDir>
+    <IntDir>$(SH3IntRoot)$(ProjectName)\</IntDir>
+    <LinkIncremental>false</LinkIncremental>
+    <GenerateManifest>false</GenerateManifest>
+    <!-- the June 2010 D3DX folder goes AFTER the Windows SDK (decision 2): IncludePath is the INCLUDE cl sees
+         after every /I; it holds no d3d9.h, so d3d9.h (D3D_SDK_VERSION 32: pass 31 explicitly, WP3) is the
+         Windows SDK's -->
+    <IncludePath>$(IncludePath);$(SH3DxSdk)Include</IncludePath>
+    <LibraryPath>$(LibraryPath);$(SH3DxSdk)Lib\x86</LibraryPath>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <!-- the float model (decision 5): x87 code, IEEE-faithful, VC7.1's inline transcendentals; never /fp:fast -->
+      <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <!-- C++17; /permissive- with the string-literal constness deferred to WP10 (/Zc:strictStrings changes
+           exported names: STAGE3A_WORKPLAN 4.1) -->
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <AdditionalOptions>/Qfast_transcendentals /Zc:strictStrings- %(AdditionalOptions)</AdditionalOptions>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <Optimization>MaxSpeed</Optimization>
+      <!-- VC7.1's /O2 and /O1 include /Oy; MSBuild would otherwise pass /Oy- -->
+      <OmitFramePointers>true</OmitFramePointers>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <StringPooling>true</StringPooling>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <!-- the build.json flags without /GS (most images) compile /GS- (vs\gen_projects.py sets it per image) -->
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+      <!-- no precompiled headers in 3a (section 1.2: the PCH placement devices are left out) -->
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <ForcedIncludeFiles>$(SH3VsDir)shared\toolchain_check.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+      <PreprocessorDefinitions>$(SH3CommonDefines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ResourceCompile>
+      <Culture>0x0409</Culture>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+    <Link>
+      <TargetMachine>MachineX86</TargetMachine>
+      <SubSystem>Windows</SubSystem>
+      <!-- fixed bases and no ASLR in 3a (decision 5, Q7): crash addresses stay comparable with the maps.
+           The per-image base (DLLs 0x10000000, sh3.exe 0x400000) is set by the project. -->
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+      <DataExecutionPrevention>true</DataExecutionPrevention>
+      <OptimizeReferences>true</OptimizeReferences>
+      <!-- /OPT:ICF only where the stage-2 build has it (Kernel, MessageNet, SH3Controllers, sh3.exe): folding
+           changes function-pointer identity; the projects turn it on -->
+      <EnableCOMDATFolding>false</EnableCOMDATFolding>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <GenerateMapFile>true</GenerateMapFile>
+      <MapFileName>$(OutDir)$(TargetName).map</MapFileName>
+      <!-- import libraries stay with the intermediates (ProjectReference finds them there), not in the
+           game-folder output -->
+      <ImportLibrary>$(IntDir)$(TargetName).lib</ImportLibrary>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <!-- VC7.1 cast semantics (STAGE3A_WORKPLAN 3.3): compiled into every image as a plain object; never /GL -->
+  <ItemGroup Condition="'$(ConfigurationType)' == 'Application' or '$(ConfigurationType)' == 'DynamicLibrary'">
+    <ClCompile Include="$(SH3VsDir)shared\ftol_compat.cpp">
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <ObjectFileName>$(IntDir)sh3shared\</ObjectFileName>
+    </ClCompile>
+  </ItemGroup>
+</Project>

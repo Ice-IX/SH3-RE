@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  vs\Directory.Build.props: imported by MSBuild into every project below vs\ (vs\projects\*, WP1's vs\thirdparty\*)
+  before Microsoft.Cpp.props.  The stage 3a VS2022 build (docs/BUILDING.md "Visual Studio 2022 build",
+  docs/modernization/STAGE3A_WORKPLAN.md section 5).
+
+  * The toolchain pin (decision 6): VCToolsVersion selects that side-by-side MSVC toolset wherever Visual Studio
+    is installed; vs\Directory.Build.targets (SH3CheckToolchain) fails the build with the Visual Studio Installer
+    component to add when it or the pinned Windows SDK is missing, and vs\shared\toolchain_check.h (/FI) checks
+    _MSC_FULL_VER in every TU.  To move the pin, change the four SH3Pin* values here (and the fallback in
+    toolchain_check.h) in one commit.
+  * The folders: everything relative to this file (any clone path works, spaces included); the tooling folder,
+    output folder and third-party folder come from the wrapper (build_vs.cmd -Tools / -Out / -ThirdParty) or the
+    environment (SH3_TOOLS, SH3_THIRD_PARTY), as for the VC7.1 build.  No absolute path is written here.
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+
+  <!-- ===================================================================== the pin -->
+  <PropertyGroup>
+    <SH3PinVCToolsVersion>14.44.35207</SH3PinVCToolsVersion>
+    <SH3PinMscFullVer>194435230</SH3PinMscFullVer>
+    <SH3PinWindowsSdk>10.0.26100.0</SH3PinWindowsSdk>
+    <SH3PinPlatformToolset>v143</SH3PinPlatformToolset>
+    <!-- what to tell the user to install (Visual Studio Installer, Modify, Individual components) -->
+    <SH3PinVCToolsComponent>MSVC v143 - VS 2022 C++ x64/x86 build tools (v14.44-17.14) [Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64]</SH3PinVCToolsComponent>
+    <SH3PinWindowsSdkComponent>Windows 11 SDK (10.0.26100.0) [Microsoft.VisualStudio.Component.Windows11SDK.26100]</SH3PinWindowsSdkComponent>
+    <SH3AtlComponent>C++ ATL for v143 build tools (x86 &amp; x64) [Microsoft.VisualStudio.Component.VC.ATL] (for the pinned toolset: Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL)</SH3AtlComponent>
+
+    <!-- a global property (/p:VCToolsVersion=...) wins over this; SH3CheckToolchain then reports the difference -->
+    <VCToolsVersion Condition="'$(VCToolsVersion)' == ''">$(SH3PinVCToolsVersion)</VCToolsVersion>
+    <WindowsTargetPlatformVersion>$(SH3PinWindowsSdk)</WindowsTargetPlatformVersion>
+    <PlatformToolset>$(SH3PinPlatformToolset)</PlatformToolset>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
+
+  <!-- ===================================================================== folders -->
+  <PropertyGroup>
+    <SH3VsDir>$(MSBuildThisFileDirectory)</SH3VsDir>
+    <SH3RepoDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\'))</SH3RepoDir>
+    <SH3SrcDir>$(SH3RepoDir)src\</SH3SrcDir>
+    <!-- the game's source tree (re/tools/dll_recipes.py SRC3) -->
+    <SH3GameSrcDir>$(SH3SrcDir)silenthunter_root\silenthunter3\src\</SH3GameSrcDir>
+
+    <!-- The inputs are SH3ToolsDir, SH3ThirdPartyDir, SH3DxSdkDir, SH3OutDir, SH3IntDir (build_vs.ps1 passes them
+         as global properties, which a project cannot change); the projects use the normalized SH3Tools,
+         SH3ThirdParty, SH3DxSdk, SH3Out, SH3IntRoot below (full paths with a trailing backslash). -->
+    <!-- the tooling folder: -Tools, else SH3_TOOLS, else <repo>\tools (build.ps1's default) -->
+    <SH3Tools Condition="'$(SH3ToolsDir)' != ''">$(SH3ToolsDir)</SH3Tools>
+    <SH3Tools Condition="'$(SH3Tools)' == '' and '$(SH3_TOOLS)' != ''">$(SH3_TOOLS)</SH3Tools>
+    <SH3Tools Condition="'$(SH3Tools)' == ''">$(SH3RepoDir)tools</SH3Tools>
+    <SH3Tools>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(SH3Tools)'))'))</SH3Tools>
+    <!-- Sound.act's verified third-party sources (re/tools/third_party.py): -ThirdParty, else SH3_THIRD_PARTY,
+         else <tools>\third_party -->
+    <SH3ThirdParty Condition="'$(SH3ThirdPartyDir)' != ''">$(SH3ThirdPartyDir)</SH3ThirdParty>
+    <SH3ThirdParty Condition="'$(SH3ThirdParty)' == '' and '$(SH3_THIRD_PARTY)' != ''">$(SH3_THIRD_PARTY)</SH3ThirdParty>
+    <SH3ThirdParty Condition="'$(SH3ThirdParty)' == ''">$(SH3Tools)third_party</SH3ThirdParty>
+    <SH3ThirdParty>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(SH3ThirdParty)'))'))</SH3ThirdParty>
+    <!-- D3DX (decision 2): the June 2010 SDK's d3dx9 headers and import library, made by WP1's setup step
+         (vs\setup\dxsdk_jun10.py) in <tools>\dxsdk_jun10; on the include path AFTER the Windows SDK -->
+    <SH3DxSdk Condition="'$(SH3DxSdkDir)' != ''">$(SH3DxSdkDir)</SH3DxSdk>
+    <SH3DxSdk Condition="'$(SH3DxSdk)' == ''">$(SH3Tools)dxsdk_jun10</SH3DxSdk>
+    <SH3DxSdk>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(SH3DxSdk)'))'))</SH3DxSdk>
+
+    <!-- the output folder in the game folder's layout (-Out); intermediates below it, as the VC7.1 build -->
+    <SH3Out Condition="'$(SH3OutDir)' != ''">$(SH3OutDir)</SH3Out>
+    <SH3Out Condition="'$(SH3Out)' == ''">$(SH3RepoDir)build\vs2022\$(Configuration)</SH3Out>
+    <SH3Out>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(SH3Out)'))'))</SH3Out>
+    <SH3IntRoot Condition="'$(SH3IntDir)' != ''">$(SH3IntDir)</SH3IntRoot>
+    <SH3IntRoot Condition="'$(SH3IntRoot)' == ''">$(SH3Out)obj</SH3IntRoot>
+    <SH3IntRoot>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(SH3IntRoot)'))'))</SH3IntRoot>
+  </PropertyGroup>
+
+  <!-- ===================================================================== hooks for WP1 / WP5 / WP6 -->
+  <PropertyGroup>
+    <!-- the setup step's libraries (build_vs.ps1 makes them with WP1's scripts into <Out>\obj\thirdparty) -->
+    <SH3ThirdPartyLibDir Condition="'$(SH3ThirdPartyLibDir)' == ''">$(SH3IntRoot)thirdparty\</SH3ThirdPartyLibDir>
+    <!-- movietex.act: the import library of RAD's binkw32.dll (vs\thirdparty\binkw32\make_binkw32_lib.py: stub
+         objects + lib /def /name:binkw32.dll, since a plain lib /def cannot give the _BinkOpen@8 import names) -->
+    <SH3BinkImportLib Condition="'$(SH3BinkImportLib)' == ''">$(SH3ThirdPartyLibDir)binkw32.lib</SH3BinkImportLib>
+    <!-- Sound.act: libvorbis 1.0 + vorbisfile and libogg 1.0 built by VS2022 from the verified archives
+         (vs\thirdparty\build_third_party.py) -->
+    <SH3SoundThirdPartyLibs Condition="'$(SH3SoundThirdPartyLibs)' == ''">$(SH3ThirdPartyLibDir)sound_vorbis.lib;$(SH3ThirdPartyLibDir)sound_ogg.lib</SH3SoundThirdPartyLibs>
+    <!-- sh3.exe: the icon (game art, not in the repository; re/tools/sh3_icon.py writes it from your sh3.exe);
+         empty = sh3.exe without the icon -->
+    <SH3IconFile Condition="'$(SH3IconFile)' == ''"></SH3IconFile>
+  </PropertyGroup>
+
+  <!-- ===================================================================== defines every TU gets -->
+  <PropertyGroup>
+    <!-- STAB_ENABLED: the stage-2 fixes (build_dll.py adds it to every DLL TU, build_exe.py to sh3.exe's);
+         SH3_PIN_MSC_FULL_VER: toolchain_check.h's expected compiler;
+         _CRT_SECURE_NO_WARNINGS / _CRT_NONSTDC_NO_WARNINGS: only silence the CRT deprecation warnings (3,278
+         lines in WP0), no code change -->
+    <SH3CommonDefines>STAB_ENABLED;SH3_PIN_MSC_FULL_VER=$(SH3PinMscFullVer);_CRT_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_WARNINGS</SH3CommonDefines>
+  </PropertyGroup>
+</Project>
