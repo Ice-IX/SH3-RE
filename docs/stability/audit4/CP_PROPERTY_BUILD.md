@@ -225,7 +225,7 @@ than reading past the block. No stale 0x44 size constant is left in the sources,
 ### The two inis
 
 Both files have the same 314 keys in the same order, no duplicate. Every `[HSie]`, `[Stiebler]`, `[Tycho]`,
-`[GWX]`, `[General]` value of `dist/communitypatches.ini` equals the "GWX" default of the code's table (159
+`[GWX]` (since 2026-11-29 `[Misc]`), `[General]` value of `dist/communitypatches.ini` equals the "GWX" default of the code's table (159
 entries; `ScreenshotFolder` differs only by the C escape), and every `[Stability]` key equals its
 `STAB_SWITCH` default, with no switch missing from the ini and none in the ini without a switch. The OneAlex
 profile differs from the shipped file in 37 values; its weather set is Variant=1, ChangeHours=18, MinWind=0,

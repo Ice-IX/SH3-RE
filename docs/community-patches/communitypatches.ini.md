@@ -65,6 +65,9 @@ SquareSteelBar), Tycho, and the GWX team.
   `communitypatches.ini` (or one with only `[General]`) gives GWX behaviour, and an old ini keeps working when
   new keys are added.
 - **`[General] Enabled=0`** turns everything off without deleting the file (vanilla).
+- **Old section and key names.** `[Misc]` was called `[GWX]` until 2026-11-29: a key missing from `[Misc]` is read
+  from `[GWX]`. `[GWX] IniNewSectionFix` became `[Stability] IniParserFix`, which reads the old key (from `[Misc]`, then
+  `[GWX]`) when it is missing itself.
 - The repository ships the full default file as `dist/communitypatches.ini` (copied next to the built exe
   by build.cmd). Its values are GWX's effective settings (on the v1.3 line check_cp_compat.py compared them
   with GWX's sh3.exe switch bytes and hsie.ini).
@@ -166,6 +169,7 @@ listed; keys marked (extra) expose a constant the patch hard-codes (not an optio
 | Enabled | bool | 1 | 1 | one switch for every crash / hang / corruption fix in sh3.exe and our DLLs; independent of [General] Enabled; on without the file too (only an explicit `0` turns them off). Read by Stability/Stability.cpp (not by the community-patch loader); the DLLs ask the exe's `SH3_StabilityEnabled` export. In every build of this branch (the v1.3 line's `-Mode vanilla` build had no fixes) |
 | Fix... (100 keys) | bool | default | default | the category B fixes (bugs a player can notice), one switch each; they need Enabled=1 as well. Names, defaults and what each changes: the summary table of [docs/stability/GAMEPLAY_FIXES.md](../stability/GAMEPLAY_FIXES.md). Read by Stability/Stability.cpp (STAB_SWITCH); the DLLs ask the exe's `SH3_StabilitySwitch` export. A missing key takes the default; re/tests/test_stab_switches.py keeps code, this file and the list in step |
 | FixLargeMessages, FixSaveWindowMessages | bool | 0 | 0 | MP-20 and MP-13: both change what an in-mission save contains and default to 0. **FixLargeMessages=1 can make a save unreadable by the original game** (and by this build with Enabled=0); multiplayer: every player the same value. See GAMEPLAY_FIXES.md#mp-20 / #mp-13 |
+| IniParserFix | bool | 1 | 1 | INI-PARSER, the fixes of 1.4b's ini parser (FileManager.dll, SH3Collisions.act, SimData.dll, the exe): the spaces / tabs in front of an inline `;` comment are not part of the value (values without a comment keep their blanks), the typed getters (int, float, double, Yes/No, true/false) ignore leading / trailing blanks and their length limit counts the trimmed text, the names Zones.cfg Category / CargoType, .eqp NodeName / LinkName, a unit's Class and a command name are looked up trimmed, and a comment-only section line gets a defined lookup key (gwx.filemanager_newsection_fix, GW-NewSection). A category B switch like the others (needs Enabled=1). Until 2026-11-29 the community-patch option `[GWX] IniNewSectionFix` (then `[GWX] IniParserFix`): a file without `[Stability] IniParserFix` reads the old `IniNewSectionFix` from `[Misc]`, then from `[GWX]` (Stability.cpp). Details: [../stability/GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser) |
 
 ### [HSie]  (H.sie V16B1; 22 switches of his options selector, the 2 oxygen sliders, the 24 hsie.ini values)
 | key | type, range | GWX | vanilla | feature id | patch source |
@@ -336,14 +340,16 @@ Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword t
 | UpgradeNoneStringId | int | 4100 | 4100 | 2800 | tycho.upgrade_none_string_id |
 | MouseSlowdown | float 1..9 | 2.0 | 1.0 | 2..9 (disabled group) | tycho.mouse_sensitivity |
 
-### [GWX]  (edits in GWX beyond the three patches)
+### [Misc]  (edits in GWX beyond the three patches; called [GWX] until 2026-11-29)
+A key missing from `[Misc]` is read from a `[GWX]` section (CommunityPatches::Load, per key; `[Misc]` wins when both
+have it), so an older communitypatches.ini keeps its settings. A warning names the section the value came from.
+
 | key | type | GWX | vanilla | feature id |
 |---|---|---|---|---|
 | ScreenshotFolder | string | Screenshots\ | (empty = game folder) | gwx.screenshot_folder |
 | LoadingPathDefault | string | 59,999, 250,999, 550,999 | 59,690, 250,690, 550,690 | gwx.loading_map_path_y |
 | StopwatchActivationId | int (hex), 0 = off | 0x3F310005 | 0 | gwx.stopwatch_activation |
 | UserFolderName | string, StartupOnly (FileManager.dll); one folder inside My Documents: after trimming 1..15 characters, none of `\ / : * ? " < > \|` or a control character, not `.` / `..`, no `..` in it; otherwise a warning and the vanilla SH3 (our FileManager gets "" = SH3) | KC | SH3 | gwx.filemanager_userfolder |
-| IniParserFix | bool (FileManager.dll, SH3Collisions.act, SimData.dll, the exe); 1.4b's ini parser fixes: the spaces / tabs in front of an inline `;` comment are not part of the value (values without a comment keep their blanks), the typed getters (int, float, double, Yes/No, true/false) ignore leading / trailing blanks and their length limit counts the trimmed text, the names Zones.cfg Category / CargoType, .eqp NodeName / LinkName, a unit's Class and a command name are looked up trimmed, and a comment-only section line gets a defined lookup key. Passed to the plugins also without the file and with `[General] Enabled=0`. A file without the key reads its old name `IniNewSectionFix`. Details: [../stability/GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser) | 1 | 1 | gwx.filemanager_newsection_fix + the whitespace fixes |
 
 ### [Display]  (modernization build: native resolution and UI scaling)
 
@@ -481,11 +487,10 @@ the extra and Fix keys, and keeps the game's version text with the suffix "+ Com
     MouseSlowdown=2.0
     ; the other Tycho keys stay at their vanilla values in GWX (see the schema)
 
-    [GWX]
+    [Misc]
     ScreenshotFolder=Screenshots\
     LoadingPathDefault=59,999, 250,999, 550,999
     StopwatchActivationId=0x3F310005
     UserFolderName=KC
-    IniParserFix=1
 
 Note: keys that are omitted take the GWX default anyway; the file lists the switches so a player sees them.

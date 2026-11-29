@@ -4010,7 +4010,7 @@ meaning.
 
 #### gwx.filemanager_userfolder
 - status: **DLL-side, not in the exe** (FileManager.dll SetUserPath, MATCH): GWX's patched FileManager.dll has
-  "KC" built in; `[GWX] UserFolderName` has no effect until our FileManager.dll is built from source (PLAN.md
+  "KC" built in; `[GWX] UserFolderName` (now `[Misc]`) has no effect until our FileManager.dll is built from source (PLAN.md
   section 3, WP9)
 - patch / author: GWX (the user says MultiSH3.exe writes this per-mod folder name; STATUS.md records it
   as verified against MultiSH3's patch routine).
@@ -4023,13 +4023,13 @@ meaning.
 - exe-only: no (the folder is built in FileManager), but the DLL could take the name from the ini.
   SetUserPath runs before most of the game, so read the key when SetUserPath is called (it is called by the
   exe).
-- ini proposal: `[gwx] UserFolderName` string, default "KC" (GWX), vanilla "SH3". No runtime switching after
+- ini proposal: `[gwx] UserFolderName` (now `[Misc]`) string, default "KC" (GWX), vanilla "SH3". No runtime switching after
   start.
 - test idea: SetUserPath with a fake SHGetFolderPath result: the buffer ends in "\KC".
 
 #### gwx.filemanager_newsection_fix
 - status: **DLL-side, not in the exe** (FileManager.dll CIniFile::NewSection, MATCH): built into GWX's
-  FileManager.dll; `[GWX] IniNewSectionFix` has no effect until our FileManager.dll is built from source (WP9)
+  FileManager.dll; `[GWX] IniNewSectionFix` (now `[Stability] IniParserFix`) has no effect until our FileManager.dll is built from source (WP9)
 - patch / author: unknown (GWX copy only; not in any kit, not MultiSH3's).
 - player effect: none visible. It removes uninitialised data: a section header line with only a comment
   (`NewSection(line, secStart, -1, commentPos)`) used to leave `strSection::hash` (+8) uninitialised, and
@@ -4041,7 +4041,7 @@ meaning.
 - logic: zero all five dwords of the new strSection (name, comment, hash, entries, next) instead of four. The
   changed edi is not used afterwards on the `end == -1` path, and it is reloaded on the other path.
 - source home: IniFile.cpp NewSection: add `s->hash = 0;` (or zero the struct). Rebuildable from source.
-- ini proposal: none needed (always on; a pure bug fix). Optionally `[gwx] IniNewSectionFix` (1).
+- ini proposal: none needed (always on; a pure bug fix). Optionally `[gwx] IniNewSectionFix` (1). (Became `[Stability] IniParserFix`, 2026-11-29.)
 - test idea: parse an ini text with a comment-only section line; the section's hash is 0.
 
 ---
@@ -4184,7 +4184,7 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
 - source home: MainWndProc (SH3/Main.cpp, MATCH): the sprintf of the screenshot name before SaveScreenshot.
   Note: the folder must exist (the game does not create it; SaveScreenshot's file open fails silently
   otherwise). Implementation should CreateDirectory it.
-- ini: `[GWX] ScreenshotFolder` string, default "Screenshots\\", vanilla "" (game folder).
+- ini: `[Misc] ScreenshotFolder` (was `[GWX]`) string, default "Screenshots\\", vanilla "" (game folder).
 - status: **implemented** (WP2): SH3/Main.cpp MainWndProc `sprintf(name, CP_GWX_SCREENSHOT_FORMAT(...))` ->
   `cp::tycho::ScreenshotFormat` (folder + format, `%` doubled, the folder created with `_mkdir`; a folder that
   would overflow the 128-byte name buffer falls back to the game folder). Tested (test_cp_tycho.cpp).
@@ -4199,7 +4199,7 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
   550,999".
 - source home: CLoadingPage::Start (Menu/PageLoading.cpp, MATCH), default argument of
   `ini.GetPrivateProfileString("Loading", "Path", ...)`.
-- ini: `[GWX] LoadingPathDefault` string, default "59,999, 250,999, 550,999", vanilla "59,690, 250,690, 550,690".
+- ini: `[Misc] LoadingPathDefault` (was `[GWX]`) string, default "59,999, 250,999, 550,999", vanilla "59,690, 250,690, 550,690".
 - status: **implemented** (WP2): Menu/PageLoading.cpp CLoadingPage::Start `CP_GWX_LOADING_PATH(...)` ->
   `cp::tycho::LoadingPathDefault` (the six ints of the option as "x,y, x,y, x,y"). Tested (test_cp_tycho.cpp).
 
@@ -4219,7 +4219,7 @@ the immediate is at 0x50511a-0x50511d (file 0x10511a), GWX changed one byte at 0
 - source home: MenuStatBmpArray::Action at the end of the click handling (menubase/menucontrols.cpp).
   Cleaner: a list of "activation ids" in the ini.
 - dependencies: GWX's menu_1024_768.ini (the item exists only in GWX's GUI).
-- ini: `[GWX] StopwatchActivationId` int (hex), default 0x3F310005, 0 = off (vanilla).
+- ini: `[Misc] StopwatchActivationId` (was `[GWX]`) int (hex), default 0x3F310005, 0 = off (vanilla).
 
 #### gwx.sea_foam (see tycho.sea_foam_min_wind: GWX uses 5.0 m/s, a value from Tycho's readme list)
 - status: **implemented** (WP2) as tycho.sea_foam_min_wind (game/SeaFoam.cpp CSeaFoam ctor, `[Tycho] SeaFoamMinWind`).

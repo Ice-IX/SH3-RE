@@ -17,6 +17,10 @@ static void *FakeAlloc(unsigned int n, char const *, int) { return malloc(n); }
 static void FakeFree(void *p) { free(p); }
 extern "C" void *fake_EngAlloc = (void *)&FakeAlloc;
 extern "C" void *fake_EngFree = (void *)&FakeFree;
+// --stability: what a DLL built with STAB_ENABLED asks the exe (Stability.h).  [Stability] Enabled is not exported (so
+// on: the category A fixes must keep this behaviour); the category B switches are off: this test checks 1.4b's
+// results, [Stability] IniParserFix (trimmed values) is test_fm_inifile_parser's.
+extern "C" __declspec(dllexport) int __cdecl SH3_StabilitySwitch(const char *, int) { return 0; }
 // FileManager.cpp functions used by the IniFile object (CIniFile::inilist is defined in IniFile.cpp)
 void GetFileCallback(sVirtual **cb, unsigned int *param)
 {

@@ -102,7 +102,7 @@ the one that compiles to that instruction (instruction order / pushed argument p
 
 ### gwx.loading_map_path_y
 - Menu/PageLoading.cpp CLoadingPage::Start: the default of `[Loading] Path` is `CP_GWX_LOADING_PATH(...)` ->
-  `LoadingPathDefault`, the six ints of `[GWX] LoadingPathDefault` formatted as "x,y, x,y, x,y" (the vanilla
+  `LoadingPathDefault`, the six ints of `[Misc] LoadingPathDefault` (was `[GWX]`) formatted as "x,y, x,y, x,y" (the vanilla
   string's layout; vanilla values give exactly "59,690, 250,690, 550,690"). Checked: test (vanilla and GWX text,
   buffer limits); site (the .rdata string in both images).
 

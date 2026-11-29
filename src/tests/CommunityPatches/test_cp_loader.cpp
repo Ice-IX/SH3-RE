@@ -2,7 +2,7 @@
 // original toolchain and CP_ENABLED.
 // Cases: parsers, missing file, the shipped default file, an empty file, a partial file, malformed and
 // out-of-range values, Enabled=0, every switch flipped, the SkipActs list, the user folder name, the live
-// state cleared by Startup, [GWX] IniParserFix (its old name, every profile on, the Sensors.cfg re-read, the trim).
+// state cleared by Startup, the [Misc] section (and its old name [GWX]).
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -72,7 +72,7 @@ static void TestTable()
 {
     int n;
     const OptionDesc* d = Options(&n);
-    CHECK(n == 159);              // every key of communitypatches.ini.md plus the fix keys
+    CHECK(n == 158);              // every key of communitypatches.ini.md plus the fix keys
     for (int i = 0; i < n; i++) {
         CHECK(d[i].offset + d[i].size <= sizeof(CommunityPatchOptions));
         for (int j = 0; j < i; j++)
@@ -204,7 +204,7 @@ static void TestBadValues()
         "UTankerMinDays=0x7fffffff\n"
         "[Stiebler]\nAsdicMinSurface=1,2\nMinimumTCValue=\n"
         "[Tycho]\nEquatorColor=red\nMapRenderLimit=4096\nToolDecimals=1,1,1,1,9\n"
-        "[GWX]\nUserFolderName=ABCDEFGHIJKLMNOPQRSTUVWXYZ\n");
+        "[Misc]\nUserFolderName=ABCDEFGHIJKLMNOPQRSTUVWXYZ\n");
     CHECK(Load(p, o) == kLoaded);
     CHECK(o.hsie.realisticRepair);                  // malformed: GWX default kept
     CHECK(o.hsie.repairFactor == 300.0f);           // clamped to the range
@@ -339,60 +339,47 @@ static void TestAllSwitchesFlipped()
     CHECK(WarningCount() == 0);
 }
 
-// The live state (CP_SHARED) after Startup: zero except the dials pointer the exe sets (GwxCompat::Fill used
-// to clear it; InterfaceStartup does now).  Its layout is test_cp_interface's TestLayout.
-// [GWX] IniParserFix: on in every profile (no file, an empty file, Enabled=0); a file without the key reads its old
-// name IniNewSectionFix; Startup reads Sensors.cfg again only when it is on (CP_ReloadSensorParams, counted by
-// stub_exe_globals.cpp); TrimIniName trims only when it is on.
-extern int g_cpReloadSensorParamsCalls;
-static void TestIniParserFix()
+// [Misc] (called [GWX] until 2026-11-29): a key missing from [Misc] is read from [GWX], so an older file keeps its
+// settings; [Misc] wins when both have the key; a malformed old value warns under its own section's name.  The old
+// [GWX] IniNewSectionFix / IniParserFix is no community-patch option any more ([Stability] IniParserFix:
+// src/tests/Stability test_stab_exe_switch, src/tests/FileManager test_fm_inifile_parser).
+static void TestMiscSection()
 {
     CommunityPatchOptions o;
-    CHECK(Load(TempIni("..\\no_such_dir\\communitypatches.ini", ""), o) == kFileMissing && o.gwx.iniParserFix);
-    CHECK(Load(TempIni("cp_ipf.ini", "; nothing\n"), o) == kLoaded && o.gwx.iniParserFix);
-    CHECK(Load(TempIni("cp_ipf.ini", "[General]\nEnabled=0\n[GWX]\nIniParserFix=0\n"), o) == kDisabled && o.gwx.iniParserFix);
-    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniParserFix=0\n"), o) == kLoaded && !o.gwx.iniParserFix);
-    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniNewSectionFix=0\n"), o) == kLoaded && !o.gwx.iniParserFix);   // old name
-    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniNewSectionFix=1\n"), o) == kLoaded && o.gwx.iniParserFix);
-    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniParserFix=1\nIniNewSectionFix=0\n"), o) == kLoaded && o.gwx.iniParserFix);
-    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniParserFix=0\nIniNewSectionFix=1\n"), o) == kLoaded && !o.gwx.iniParserFix);
+    CHECK(Load(TempIni("cp_misc.ini", "[Misc]\nUserFolderName=Mine\nStopwatchActivationId=0\n"), o) == kLoaded);
+    CHECK(strcmp(o.gwx.userFolderName, "Mine") == 0 && o.gwx.stopwatchActivationId == 0);
+    CHECK(strcmp(o.gwx.screenshotFolder, "Screenshots\\") == 0);       // missing in both: the GWX default
+    CHECK(Load(TempIni("cp_misc.ini", "[GWX]\nUserFolderName=Old\nScreenshotFolder=Shots\\\n"
+                       "LoadingPathDefault=1,2,3,4,5,6\nStopwatchActivationId=0\n"), o) == kLoaded);   // an old file
+    CHECK(strcmp(o.gwx.userFolderName, "Old") == 0 && strcmp(o.gwx.screenshotFolder, "Shots\\") == 0);
+    CHECK(o.gwx.loadingPathDefault[0] == 1 && o.gwx.loadingPathDefault[5] == 6 && o.gwx.stopwatchActivationId == 0);
     CHECK(WarningCount() == 0);
-    CHECK(Load(TempIni("cp_ipf.ini", "[GWX]\nIniNewSectionFix=maybe\n"), o) == kLoaded && o.gwx.iniParserFix);
-    CHECK(WarningCount() == 1);                     // malformed (under the old name): the default kept
-    // Startup: the sensor table read again with the switch on (no file: on), not with it off
-    char dir[MAX_PATH + 32];
-    sprintf(dir, "%sipf_dir\\", g_dir);
-    CreateDirectoryA(dir, NULL);
-    char ini[MAX_PATH + 64];
-    sprintf(ini, "%scommunitypatches.ini", dir);
-    DeleteFileA(ini);
-    int calls = g_cpReloadSensorParamsCalls;
-    Startup(dir);
-    CHECK(g_cp.gwx.iniParserFix && g_cpReloadSensorParamsCalls == calls + 1);
-    FILE* f = fopen(ini, "w");
-    if (f) {
-        fputs("[GWX]\nIniParserFix=0\n", f);
-        fclose(f);
+    CHECK(Load(TempIni("cp_misc.ini", "[Misc]\nUserFolderName=New\n[GWX]\nUserFolderName=Old\nStopwatchActivationId=0\n"),
+               o) == kLoaded);
+    CHECK(strcmp(o.gwx.userFolderName, "New") == 0 && o.gwx.stopwatchActivationId == 0);   // per key: [Misc] first
+    CHECK(Load(TempIni("cp_misc.ini", "[Misc]\nUserFolderName=\n[GWX]\nUserFolderName=Old\n"), o) == kLoaded);
+    CHECK(strcmp(o.gwx.userFolderName, "SH3") == 0);                   // present but empty in [Misc]: no fallback
+    CHECK(Load(TempIni("cp_misc.ini", "[GWX]\nStopwatchActivationId=maybe\n"), o) == kLoaded);
+    CHECK(o.gwx.stopwatchActivationId == 0x3F310005 && WarningCount() == 1);
+    CHECK(WarningCount() == 1 && strstr(Warning(0), "communitypatches.ini [GWX] StopwatchActivationId") == Warning(0));
+    // the other sections have no fallback
+    CHECK(Load(TempIni("cp_misc.ini", "[GWX]\nShipSpeedWind=0\n"), o) == kLoaded && o.stiebler.shipSpeedWind);
+    // Enabled=0: vanilla, whichever section the keys are in
+    CHECK(Load(TempIni("cp_misc.ini", "[General]\nEnabled=0\n[GWX]\nUserFolderName=Old\n"), o) == kDisabled);
+    CHECK(strcmp(o.gwx.userFolderName, "SH3") == 0);
+    // every key of the table: the sections are General, HSie, Stiebler, Tycho and Misc (no [GWX] left)
+    int n;
+    const OptionDesc* d = Options(&n);
+    int misc = 0;
+    for (int k = 0; k < n; k++) {
+        CHECK(strcmp(d[k].section, "GWX") != 0);
+        misc += strcmp(d[k].section, "Misc") == 0;
     }
-    Startup(dir);
-    CHECK(!g_cp.gwx.iniParserFix && g_cpReloadSensorParamsCalls == calls + 1);
-    // TrimIniName (SH3Commands::GetCommandID's name): in place, spaces and tabs only, nothing when off
-    char a[32];
-    strcpy(a, " \tRise UZO\t ");
-    CHECK(TrimIniName(a) == a && strcmp(a, " \tRise UZO\t ") == 0);    // (off: Startup above)
-    g_cp.gwx.iniParserFix = true;
-    CHECK(TrimIniName(a) == a && strcmp(a, "Rise UZO") == 0);
-    strcpy(a, "Help");
-    CHECK(strcmp(TrimIniName(a), "Help") == 0);
-    strcpy(a, " \t ");
-    CHECK(strcmp(TrimIniName(a), "") == 0);
-    strcpy(a, "a\nb ");
-    CHECK(strcmp(TrimIniName(a), "a\nb") == 0);                         // (only blanks: a newline stays)
-    CHECK(TrimIniName(NULL) == NULL);
-    DeleteFileA(ini);
-    RemoveDirectoryA(dir);
+    CHECK(misc == 4);
 }
 
+// The live state (CP_SHARED) after Startup: zero except the dials pointer the exe sets (GwxCompat::Fill used
+// to clear it; InterfaceStartup does now).  Its layout is test_cp_interface's TestLayout.
 static void TestLiveStateCleared()
 {
     memset(&CP_SHARED, 0x5a, sizeof(CP_SHARED));
@@ -409,7 +396,7 @@ static void TestLiveStateCleared()
     CHECK(CP_SHARED.asdicMinSurface == 0.0f && CP_SHARED.periscopeVibration == 0);
 }
 
-// [GWX] UserFolderName: one folder inside My Documents, else the vanilla "SH3" with a warning.
+// [Misc] UserFolderName: one folder inside My Documents, else the vanilla "SH3" with a warning.
 static void TestUserFolderName()
 {
     static const char* const kOk[] = { "KC", "SH3", "  GWX3  ", "a", "ABCDEFGHIJKLMNO", "My Saves", "x.y",
@@ -429,11 +416,11 @@ static void TestUserFolderName()
         }
     // through Load: accepted names are stored trimmed, rejected ones give "SH3" and one warning
     CommunityPatchOptions o;
-    CHECK(Load(TempIni("cp_uf_ok.ini", "[GWX]\nUserFolderName=  GWX3  \n"), o) == kLoaded);
+    CHECK(Load(TempIni("cp_uf_ok.ini", "[Misc]\nUserFolderName=  GWX3  \n"), o) == kLoaded);
     CHECK(strcmp(o.gwx.userFolderName, "GWX3") == 0 && WarningCount() == 0);
-    static const char* const kBadIni[] = { "[GWX]\nUserFolderName=\n", "[GWX]\nUserFolderName=..\\..\\x\n",
-                                           "[GWX]\nUserFolderName=C:\\Games\n", "[GWX]\nUserFolderName=a/b\n",
-                                           "[GWX]\nUserFolderName=.\n", "[GWX]\nUserFolderName=ABCDEFGHIJKLMNOP\n" };
+    static const char* const kBadIni[] = { "[Misc]\nUserFolderName=\n", "[Misc]\nUserFolderName=..\\..\\x\n",
+                                           "[Misc]\nUserFolderName=C:\\Games\n", "[Misc]\nUserFolderName=a/b\n",
+                                           "[Misc]\nUserFolderName=.\n", "[Misc]\nUserFolderName=ABCDEFGHIJKLMNOP\n" };
     for (int j = 0; j < (int)(sizeof(kBadIni) / sizeof(kBadIni[0])); j++) {
         CHECK(Load(TempIni("cp_uf_bad.ini", kBadIni[j]), o) == kLoaded);
         CHECK(strcmp(o.gwx.userFolderName, "SH3") == 0 && WarningCount() == 1);
@@ -459,7 +446,7 @@ int main(int argc, char** argv)
     TestDisabled();
     TestAllSwitchesFlipped();
     TestUserFolderName();
-    TestIniParserFix();
+    TestMiscSection();
     TestLiveStateCleared();
     if (g_failures)
         printf("%d failure(s)\n", g_failures);

@@ -260,11 +260,11 @@ void CIniFile::AddEntry(char *line, int eq, int sc)
     *pp = e;
 }
 
-// [GWX] IniParserFix (CPFileManager.cpp; 0 without FILEMANAGER_CP, e.g. in the byte-level builds): 1.4b's parser
-// keeps the spaces and tabs around a value, so "Critical=Yes   " or "x=true\t\t;comment" read as No / false.
-#ifdef FILEMANAGER_CP
-int CPFm_IniParserFix();            // CPFileManager.cpp
-#define INI_PARSER_FIX() CPFm_IniParserFix()
+// [Stability] IniParserFix (INI-PARSER, docs/stability/GAMEPLAY_FIXES.md; 0 without STAB_ENABLED, e.g. in the
+// byte-level builds): 1.4b's parser keeps the spaces and tabs around a value, so "x=true\t\t;comment" reads false.
+STAB_SWITCH(IniParserFix, 1)
+#ifdef STAB_ENABLED
+#define INI_PARSER_FIX() STAB_FIX(IniParserFix)
 #else
 #define INI_PARSER_FIX() 0
 #endif
@@ -690,9 +690,8 @@ void CIniFile::NewSection(char *line, int start, int end, int commentPos)
     s->entries = 0;
     s->next = 0;
     s->name = 0;
-    s->comment = 0; STAB_DO(s->hash = 0)      // GW-NewSection: a comment-only section has no name to hash
-    if (INI_PARSER_FIX())           // gwx.filemanager_newsection_fix, part of IniParserFix (CPFileManager.cpp)
-        s->hash = 0;
+    s->comment = 0; if (INI_PARSER_FIX()) s->hash = 0;    // GW-NewSection: a comment-only section has no name to hash
+                                    // (part of [Stability] IniParserFix; GWX's FileManager.dll fixed it too)
     if (end != -1) {
         char *name = new char[end - start];
         int len = end - start - 1;

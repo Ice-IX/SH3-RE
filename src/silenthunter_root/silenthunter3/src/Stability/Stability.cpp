@@ -32,6 +32,14 @@ static const char *IniPath()
     return s_iniPathState > 0 ? s_iniPath : 0;
 }
 
+// Switches that moved to [Stability] from another section: when [Stability] has no such key, the old key is read
+// ([Misc] first, then [GWX], the section's name until 2026-11-29).  IniParserFix (INI-PARSER) was the community
+// patches' [GWX] IniNewSectionFix.
+static const char *const kOldNames[][2] = {
+    { "IniParserFix", "IniNewSectionFix" },
+};
+static const char kNoKey[] = "\x01";        // GetPrivateProfileString's default: the key is missing
+
 // [Stability] key as 1/0 (Stability.h StabSwitchValue)
 static int ReadSwitch(const char *key, int def)
 {
@@ -40,7 +48,18 @@ static int ReadSwitch(const char *key, int def)
         return def != 0;
     char buf[16];
     buf[0] = 0;
-    GetPrivateProfileStringA("Stability", key, "", buf, sizeof(buf), path);
+    GetPrivateProfileStringA("Stability", key, kNoKey, buf, sizeof(buf), path);
+    if (buf[0] == kNoKey[0] && !buf[1]) {
+        buf[0] = 0;                         // missing: the default, unless an old name has a value
+        for (int i = 0; i < (int)(sizeof(kOldNames) / sizeof(kOldNames[0])); i++) {
+            if (!StabIEq(key, kOldNames[i][0]))
+                continue;
+            GetPrivateProfileStringA("Misc", kOldNames[i][1], kNoKey, buf, sizeof(buf), path);
+            if (buf[0] == kNoKey[0] && !buf[1])
+                GetPrivateProfileStringA("GWX", kOldNames[i][1], "", buf, sizeof(buf), path);
+            break;
+        }
+    }
     return StabSwitchValue(buf, def);
 }
 

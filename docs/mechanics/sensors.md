@@ -57,14 +57,14 @@ a missing key keeps the built-in default (table in `SensorParams.cpp`).
 A factor of 0 switches its term off. Most terms (all except fog, light and crew efficiency)
 also apply only with the "realistic sensors" realism option on (GameplaySettings +0x24).
 
-**`uses crew efficiency` works only with `[GWX] IniParserFix=1`** (communitypatches.ini; the default in every
-profile). 1.4b's ini reader keeps the padding of a value, and the shipped files write this key as
+**`uses crew efficiency` works only with `[Stability] IniParserFix=1`** (communitypatches.ini; the default, with
+`[Stability] Enabled=1`). 1.4b's ini reader keeps the padding of a value, and the shipped files write this key as
 `... uses crew efficiency=true<tabs>;[true or false]` (stock 1.4b: 3 sensor types, GWX and OneAlex: 6), which
 1.4b's `GetPrivateProfileBool` reads as `"true\t\t"`, i.e. false. So in the original game (and with
 IniParserFix=0) the crew-efficiency multiplier is off for those sensors, whatever the file says; the built-in
 defaults (radar, sonar, hydrophone and radar warning on) apply only to a key that is missing. With the fix the
-file's value counts. Sensors.cfg is read before the options are loaded, so our exe reads it again at start-up
-when the switch is on ([GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser)).
+file's value counts. Sensors.cfg is read before WinMain; the stage-2 switches are read from communitypatches.ini
+at each request, so that first read already has the switch ([GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser)).
 
 ## Per-frame flow (`CSensorsCtl::Action`)
 
@@ -86,7 +86,7 @@ when the switch is on ([GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXE
    * crew efficiency: radio operator (radar/RWR/DF), sonar operator (sonar/hydrophone), the best
      watch-crew value (visual). A manned station never goes below 0.5. Only for a sensor type whose
      `uses crew efficiency` is true, which for the padded values of the shipped files needs
-     `[GWX] IniParserFix=1` (see above).
+     `[Stability] IniParserFix=1` (see above).
    * damage: the larger of a damage controller (0x1d477b17) value on the sensor's object and the
      boat-equipment damage that the career code keeps for radar, RWR, sonar and hydrophone. A
      damage of 0.6 or more makes the sensor unusable.

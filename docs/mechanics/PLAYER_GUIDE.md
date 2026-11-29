@@ -237,7 +237,7 @@ height windows, bearing and elevation sectors and a sweep. The factors that shap
 by its station's crew efficiency: the radio operator for radar, radar warning and DF, the sonar
 operator for sonar and hydrophone, the best watch crew member for the lookouts. **A manned station
 never goes below 0.5**, so a poor crew halves your detection rate at worst, while an empty station
-detects nothing. **This works only with `[GWX] IniParserFix=1`** in communitypatches.ini (the
+detects nothing. **This works only with `[Stability] IniParserFix=1`** in communitypatches.ini (the
 default): the stock, GWX and OneAlex files pad that key with tabs, and the original game (or
 IniParserFix=0) misreads it as "false", so there the crew's efficiency does not change those sensors.
 

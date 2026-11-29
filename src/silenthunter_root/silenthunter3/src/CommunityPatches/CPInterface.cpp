@@ -31,9 +31,6 @@ void PluginOptionsOf(const CommunityPatchOptions& o, CPPluginOptions* p)
     memset(p, 0, sizeof(*p));
     p->size = sizeof(*p);
     p->collisionDamageFactor = 1.0f;        // the vanilla factor (CPInterface.h: 1.0 = vanilla)
-    // FileManager.dll, SH3Collisions.act, SimData.dll: [GWX] IniParserFix, a fix of 1.4b's ini parser that is on
-    // in every profile (its vanilla value is 1), so it is passed on also without the file or with Enabled=0
-    p->iniParserFix = Flag(o.gwx.iniParserFix);
     if (!o.general.enabled)
         return;                             // no communitypatches.ini or [General] Enabled=0: every feature off
     const CommunityPatchOptions::Hsie& h = o.hsie;
