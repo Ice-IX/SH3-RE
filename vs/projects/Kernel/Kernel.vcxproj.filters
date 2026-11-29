@@ -46,6 +46,9 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\MultiSample.cpp">
       <Filter>Kernel</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\RandLog.cpp">
+      <Filter>Kernel</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Kernel\cServer\cServer.cpp">
       <Filter>Kernel\cServer</Filter>
     </ClCompile>
