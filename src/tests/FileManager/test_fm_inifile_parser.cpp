@@ -25,11 +25,21 @@
     if (!a_ || !b_ || strcmp(a_, b_)) { FAIL(); printf("    got \"%s\", want \"%s\"\n", a_ ? a_ : "(null)", b_ ? b_ : "(null)"); } } while (0)
 
 static int g_fix;           // the switch this run expects
+static int g_enabled;       // [Stability] Enabled this run expects (KRN-20 guards the section lookup)
+static unsigned g_fill;     // FakeAlloc: 0 = fill with 0xcd, else this dword repeated (a stale value in reused memory)
 
 extern "C" void *fake_unused = 0;
 extern "C" void fake_unused_fn() {}
 // EngAlloc fills new blocks with 0xcd (as a debug heap would): an uninitialised field reads 0xcdcdcdcd
-static void *FakeAlloc(unsigned int n, char const *, int) { void *p = malloc(n); memset(p, 0xcd, n); return p; }
+static void *FakeAlloc(unsigned int n, char const *, int)
+{
+    void *p = malloc(n);
+    memset(p, 0xcd, n);
+    if (g_fill)
+        for (unsigned i = 0; i + 4 <= n; i += 4)
+            memcpy((char *)p + i, &g_fill, 4);
+    return p;
+}
 static void FakeFree(void *p) { free(p); }
 extern "C" void *fake_EngAlloc = (void *)&FakeAlloc;
 extern "C" void *fake_EngFree = (void *)&FakeFree;
@@ -186,7 +196,7 @@ static int TestValues(bool crypted)
 }
 
 // GW-NewSection (gwx.filemanager_newsection_fix): a comment-only line before the first section creates a nameless
-// section whose hash 1.4b never sets (here 0xcdcdcdcd from the allocator); IniParserFix zeroes it.
+// section whose hash 1.4b never sets (here 0xcdcdcdcd from the allocator); NewSection always zeroes it (no switch).
 static int TestNewSection()
 {
     int fails = 0;
@@ -195,10 +205,43 @@ static int TestNewSection()
     SectionView *s = (SectionView *)ini.m_pSections;
     CHECK(s && !s->name && s->comment);
     if (s) {
-        CHECK(s->hash == (g_fix ? 0 : (int)0xcdcdcdcd));
+        CHECK(s->hash == 0);
     }
     CHECK(ini.GetPrivateProfileInt("A", "k", 0) == 1);
     remove("fm_cp_ns.cfg");
+    return fails;
+}
+
+// The fault GW-NewSection fixes, made deterministic: the nameless section's unset hash holds a stale value from reused
+// memory; when that value is the hash of a real section, 1.4b's FindSection takes the nameless section (the first of
+// the equal keys) and every key of the real one was missing.  NewSection now always zeroes the hash (no switch), so the
+// section is found in every setting (KRN-20, [Stability] Enabled, also checks the name among equal hashes).
+static int TestSectionCollision()
+{
+    int fails = 0;
+    unsigned target;
+    {
+        WriteText("fm_cp_col.cfg", "[Target]\r\nkey=5\r\n");
+        CIniFile probe("fm_cp_col.cfg", false);
+        SectionView *s = (SectionView *)probe.m_pSections;
+        CHECK(s && s->name);
+        target = s ? (unsigned)s->hash : 0;
+    }
+    WriteText("fm_cp_col.cfg", "; header comment\r\n[Target]\r\nkey=5\r\n[Other]\r\nx=1\r\n");
+    g_fill = target;
+    CIniFile ini("fm_cp_col.cfg", false);
+    g_fill = 0;
+    SectionView *s = (SectionView *)ini.m_pSections;
+    CHECK(s && !s->name);
+    if (s)
+        CHECK(s->hash == 0);                                    // (1.4b: the stale value stayed)
+    int got = ini.GetPrivateProfileInt("Other", "x", -1);    // (makes [Other] the last section looked up)
+    CHECK(got == 1);
+    got = ini.GetPrivateProfileInt("Target", "key", -1);
+    int want = 5;                                              // (1.4b: missed)
+    CHECK(got == want);
+    printf("    section collision (fix %d, Enabled %d): [Target] key = %d\n", g_fix, g_enabled, got);
+    remove("fm_cp_col.cfg");
     return fails;
 }
 
@@ -210,25 +253,26 @@ static int RunCases()
     fails += TestValues(false);
     fails += TestValues(true);
     fails += TestNewSection();
+    fails += TestSectionCollision();
     return fails;
 }
 
 // The settings of communitypatches.ini next to the exe (NULL text: no file) and the switch each must give.
-static const struct { const char *ini; int fix; } kSettings[] = {
-    { 0, 1 },                                                       // no file: the default 1
-    { "[Stability]\nIniParserFix=1\n", 1 },
-    { "[Stability]\nIniParserFix=0\n", 0 },
-    { "[Stability]\nIniParserFix=0 ; off\n", 0 },
-    { "[Stability]\nEnabled=0\nIniParserFix=1\n", 0 },              // Enabled=0: every stage-2 fix off
-    { "[Stability]\nEnabled=0\n", 0 },
-    { "[Stability]\nEnabled=1\n", 1 },
-    { "[Misc]\nIniNewSectionFix=0\n", 0 },                          // the old key, in [Misc] ...
-    { "[GWX]\nIniNewSectionFix=0\n", 0 },                           // ... and in [GWX], the section's old name
-    { "[GWX]\nIniNewSectionFix=1\n", 1 },
-    { "[Misc]\nIniNewSectionFix=1\n[GWX]\nIniNewSectionFix=0\n", 1 },   // [Misc] first
-    { "[Stability]\nIniParserFix=1\n[GWX]\nIniNewSectionFix=0\n", 1 },  // [Stability] wins
-    { "[Stability]\nEnabled=0\n[GWX]\nIniNewSectionFix=1\n", 0 },
-    { "[GWX]\nIniParserFix=0\n", 1 },                               // (only the old name IniNewSectionFix is read)
+static const struct { const char *ini; int fix; int enabled; } kSettings[] = {
+    { 0, 1, 1 },                                                       // no file: the default 1
+    { "[Stability]\nIniParserFix=1\n", 1, 1 },
+    { "[Stability]\nIniParserFix=0\n", 0, 1 },
+    { "[Stability]\nIniParserFix=0 ; off\n", 0, 1 },
+    { "[Stability]\nEnabled=0\nIniParserFix=1\n", 0, 0 },              // Enabled=0: every stage-2 fix off
+    { "[Stability]\nEnabled=0\n", 0, 0 },
+    { "[Stability]\nEnabled=1\n", 1, 1 },
+    { "[Misc]\nIniNewSectionFix=0\n", 0, 1 },                          // the old key, in [Misc] ...
+    { "[GWX]\nIniNewSectionFix=0\n", 0, 1 },                           // ... and in [GWX], the section's old name
+    { "[GWX]\nIniNewSectionFix=1\n", 1, 1 },
+    { "[Misc]\nIniNewSectionFix=1\n[GWX]\nIniNewSectionFix=0\n", 1, 1 },   // [Misc] first
+    { "[Stability]\nIniParserFix=1\n[GWX]\nIniNewSectionFix=0\n", 1, 1 },  // [Stability] wins
+    { "[Stability]\nEnabled=0\n[GWX]\nIniNewSectionFix=1\n", 0, 0 },
+    { "[GWX]\nIniParserFix=0\n", 1, 1 },                               // (only the old name IniNewSectionFix is read)
 };
 
 int test_fm_inifile_parser()
@@ -236,10 +280,13 @@ int test_fm_inifile_parser()
     char expect[8];
     if (GetEnvironmentVariableA("FM_IPF_EXPECT", expect, sizeof(expect))) {
         g_fix = atoi(expect);                                       // a child run (below)
+        char en[8];
+        g_enabled = GetEnvironmentVariableA("FM_IPF_ENABLED", en, sizeof(en)) ? atoi(en) : 1;
         return RunCases();
     }
     if (!GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilitySwitch")) {
         g_fix = 0;                                                  // plain build: no fix, 1.4b
+        g_enabled = 0;
         printf("  plain build: the switch is compiled out\n");
         return RunCases();
     }
@@ -258,6 +305,8 @@ int test_fm_inifile_parser()
         char v[4];
         sprintf(v, "%d", kSettings[i].fix);
         SetEnvironmentVariableA("FM_IPF_EXPECT", v);
+        sprintf(v, "%d", kSettings[i].enabled);
+        SetEnvironmentVariableA("FM_IPF_ENABLED", v);
         STARTUPINFOA si;
         PROCESS_INFORMATION pi;
         memset(&si, 0, sizeof(si));
@@ -276,6 +325,7 @@ int test_fm_inifile_parser()
         }
     }
     SetEnvironmentVariableA("FM_IPF_EXPECT", NULL);
+    SetEnvironmentVariableA("FM_IPF_ENABLED", NULL);
     DeleteFileA(ini);
     printf("  %d settings of communitypatches.ini, each in its own process\n",
            (int)(sizeof(kSettings) / sizeof(kSettings[0])));

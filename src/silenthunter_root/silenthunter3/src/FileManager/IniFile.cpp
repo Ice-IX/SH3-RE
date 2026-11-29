@@ -690,8 +690,8 @@ void CIniFile::NewSection(char *line, int start, int end, int commentPos)
     s->entries = 0;
     s->next = 0;
     s->name = 0;
-    s->comment = 0; if (INI_PARSER_FIX()) s->hash = 0;    // GW-NewSection: a comment-only section has no name to hash
-                                    // (part of [Stability] IniParserFix; GWX's FileManager.dll fixed it too)
+    s->comment = 0; s->hash = 0;    // GW-NewSection: a comment-only section has no name to hash (1.4b left it unset;
+                                    // always zeroed, no switch: the user, 2026-11-29; GWX's FileManager.dll fixed it too)
     if (end != -1) {
         char *name = new char[end - start];
         int len = end - start - 1;
