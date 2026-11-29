@@ -18,8 +18,14 @@
 // word. That is exact for every input (truncation does not depend on the precision control) and gives the
 // same 64-bit result as VC7.1's round-and-correct _ftol2, including the indefinite value. ST0 is popped;
 // eax:edx hold the result; every other register (ecx included) and the control word are preserved.
-// The checks against MSVCR71's results (3e9, -3e9, 4294967301, 1e20, NaN, Inf, ...) belong to WP8's
-// differential tests.
+// One exception to "same as chop": VC7.1's _ftol2 first stores with the caller's rounding (round to nearest)
+// and only then corrects toward zero, so an ST0 value that rounds out of range there gives the indefinite
+// value although its truncation fits: +-(2^63 - 0.5), which only exists at 64-bit precision (WP8's
+// differential, STAGE3A_WORKPLAN.md 6.3 results). So the caller's rounding is tried first (fist, no pop):
+// if it gives the indefinite value, that is the result (for -2^63 itself chop gives the same bits).
+// (It needs one x87 register more than before; VC7.1's _ftol2 also used a second one.)
+// The checks against MSVCR71's results (3e9, -3e9, 4294967301, 1e20, NaN, Inf, ...) are WP8's
+// differential tests (src/tests/diff).
 
 extern "C" {
 
@@ -27,6 +33,18 @@ __declspec(naked) static void sh3_ftol_trunc64(void)
 {
     __asm {
         sub     esp, 12                     // [esp] caller's CW, [esp+2] chop CW, [esp+4] the 64-bit result
+        fld     st(0)                       // the caller's rounding first, on a copy (fist has no m64 form):
+        fistp   qword ptr [esp+4]           // out of range -> the indefinite value
+        cmp     dword ptr [esp+4], 0
+        jne     chop
+        cmp     dword ptr [esp+8], 0x80000000
+        jne     chop
+        fstp    st(0)                       // indefinite (or -2^63, the same bits): VC7.1's result
+        mov     eax, 0
+        mov     edx, 0x80000000
+        add     esp, 12
+        ret
+chop:
         fnstcw  word ptr [esp]
         mov     ax, word ptr [esp]
         or      ax, 0x0C00                  // RC = 11b: round toward zero
