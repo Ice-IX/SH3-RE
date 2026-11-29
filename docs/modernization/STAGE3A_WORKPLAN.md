@@ -33,7 +33,11 @@ The older probe scripts are kept in `stage3a_probe\`: `allprobe.py` (superseded 
 ## Decisions (the user, 2026-11-28)
 
 1. **Same behaviour = within floating-point tolerance**, proven by tests. Multiplayer only between players on the
-   same build; loading v2.0 saves must work (a load replays messages, not physics).
+   same build; loading v2.0 saves must work (a load replays messages, not physics). **Changed 2026-11-29 (the
+   user): clean break with the v2.0 / vanilla save format.** A load re-runs the mission engine, which must decide
+   bit for bit as the saving build did (WP8 finding, section 6.4), so 3a loads its own saves, not v2.0's. The save
+   system becomes a state snapshot in **3b** (before x64: the x86 and x64 VS2022 builds must load each other's
+   saves); a converter for old saves is a possible later tool. No "refuse old saves" marker (the user).
 2. **D3DX: `d3dx9_43.dll`** (DirectX SDK June 2010: its `d3dx9.h` headers and the `d3dx9.lib` import library),
    not the 2003 static library and not a reimplementation. Players need `d3dx9_43.dll` (DirectX End-User Runtime,
    present on most gaming PCs; the VM has it in System32). The June 2010 SDK headers and import library must be
@@ -1017,6 +1021,10 @@ property tables, member access instead of `+ 0x..` reads and views), which x64 n
    * The test also covers `ftol_compat`, the asin/acos wrappers, `atof` on all data-file tokens, `qsort` with
      equal keys, and `rand`.
 4. **Save → state dump** (WP8; a switch `[Debug] StateDump=1`, off by default, in both v2.0 and 3a builds).
+   **Revised 2026-11-29 (decision 1):** v2.0 saves do not load in 3a, so the comparison starts from a **new
+   mission or patrol** (StateDump runs in mode 0 too, with the random generators re-seeded): same mission, both
+   builds, M seconds, compare. A rare flipped discrete decision is expected (6.4) and judged, not a failure by
+   itself. Saves: each build loads its own (3a save → 3a load), checked once in play.
    * Load a save, run M seconds with `g_bRecord`'s fixed clock and no input, then write every unit's id, type,
      position, heading, speed, damage, the environment (time, weather state, wind), the player boat (depth, fuel,
      battery, torpedo tubes), crew and career fields.
@@ -1026,12 +1034,14 @@ property tables, member access instead of `+ 0x..` reads and views), which x64 n
      `[Stability]` switches: run the set with `Enabled=0` and `=1`.
    * **Built (2026-11-29):** `Stability/StateDump.cpp` in both builds (SH3-Premodernization 5249a30); user guide and
      dump contents: [WP8_STATEDUMP.md](WP8_STATEDUMP.md); comparison `re\tools\statedump_compare.py`. Not run yet.
-5. **Save bytes:** a save made by 3a from a loaded v2.0 save, compared byte for byte with the save v2.0 makes from
-   the same load. Expected to differ only in float fields: list and judge them. Cross-load in both directions.
+5. **Save bytes:** ~~a save made by 3a from a loaded v2.0 save, compared byte for byte with the save v2.0 makes from
+   the same load; cross-load in both directions~~ **dropped 2026-11-29 (decision 1)**: no cross-build loading in 3a.
+   The tool stays for 3b's snapshot format.
    **Tool (2026-11-29):** `re\tools\savecmp.py` (file by file; text lines with number tolerance, binary ranges as
    float-near or not; the .sav / .isf are not split into messages yet), with `[Debug] StateDumpPause=1` for saves of
    the same state ([WP8_STATEDUMP.md](WP8_STATEDUMP.md)).
-6. **`.rep` / message stream:** MessageNet already serialises everything. A logging switch writes each sent and
+6. **`.rep` / message stream** (`.rep` turned out unusable, a save load is the replay; the log found 6.4):
+   MessageNet already serialises everything. A logging switch writes each sent and
    received message (type, length, bytes). Replay the same `.rep` in both builds: the message sequence must be
    equal, float fields within tolerance.
 7. **ini:** both builds dump the effective `communitypatches.ini` values at start: equal. **Built:** `statedump_ini.txt`
@@ -1040,6 +1050,28 @@ property tables, member access instead of `+ 0x..` reads and views), which x64 n
 
 Multiplayer between a v2.0 and a 3a machine is **not** a goal. Floats differ in the last bits, so the builds may
 diverge. 3a hosts with 3a only. Same-build multiplayer is deterministic as before (one binary, one compiler).
+
+### 6.4 Finding: a save load re-runs the mission engine, bit for bit (WP8, 2026-11-29)
+
+Loading the user's v2.0 save `beans` crashed the VS2022 build: twice, at different points (a unit with no name in
+`CUnitNamesMap::RemoveUnit`; a `CUnitGroup` taken for a `CUnit` in `CMisUnitsConfig::SetupUnit`). Evidence:
+* `[Debug] MessageLog` on both builds: the 9,803 messages received before the crash are byte-identical.
+* A full dump: message 0x72 (create the 3D instance of object 0x562E) found a `CUnitGroup` at that ID in VS2022, a
+  unit in v2.0.
+* `SimDataIDs.log` (new, `SimData/SimIdLog.h`, same key): every mission-object ID registered and released; the two
+  builds agree for 35,846 lines, then VS2022 deletes random-group instance 0x53CA (`EvolveRandomGroupInstance`,
+  last waypoint reached within the step: `time > dt` with `time = dist / (m_fSpeed * 0.51499933f)`) one pass
+  before v2.0 does, and every later ID differs.
+
+Cause: a save holds the message history; a load replays it and the mission engine (MissionEngine.dll with SimData's
+mission objects and sh3.exe's mission code) runs its own logic again, creating and deleting objects whose IDs
+the later messages name. VC7.1 keeps float temporaries in x87 registers (DoFrame sets `_PC_64`), VS2022
+`/fp:precise` rounds them (the 28 exceptions of 6.3): equal within tolerance, but a comparison near its threshold
+flips, and with it the ID sequence. A build loading its own saves computes the same bits and is not affected.
+Decision 1 (changed): clean break; the 3b save system stores a snapshot of what a load now re-derives (objects with
+their IDs bound through `CIDManager::SetObject`, positions as bits, waypoints, random state, the mission clock),
+so x86 and x64 builds load each other's saves. The career files (`Careers*.cfg`, `Crew_Career_*.cfg`,
+`Patrols*.cfg`) are text read field by field, so a career in port should carry over: to be checked.
 
 ### 6.3 results: the differential-function harness (WP8 item 3, 2026-11-29)
 

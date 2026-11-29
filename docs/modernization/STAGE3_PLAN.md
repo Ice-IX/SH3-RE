@@ -59,6 +59,18 @@ Remove what exists only to make VC7.1 reproduce the original bytes. None of it h
 
 Each kind of removal is its own commit; the 3a comparisons are rerun after the cleanup.
 
+**The save system (added 2026-11-29, the user's decision; STAGE3A_WORKPLAN.md decision 1 and section 6.4).** A save
+holds the message history, and a load re-runs the mission engine, which must decide bit for bit as the saving build
+did; that is why the VS2022 build cannot load v2.0 saves (clean break: no v2.0 / vanilla save compatibility). 3b,
+after the fixed offsets have become member names and before 3c, replaces the re-derivation with a **state snapshot**:
+at save time every mission object the load would rebuild (units, groups, random-group instances, objectives,
+triggers, events) with its network ID, its position as exact bits, its waypoint state, the random generators' state
+and the mission clock, each field written explicitly by name with a fixed width; on load the objects are rebuilt
+from it with their IDs bound through `CIDManager::SetObject`. Step one is research: everything a load re-derives
+today (`SimDataIDs.log` shows the mission-object side). Then the x86 and x64 builds load each other's saves without
+depending on each other's float results. A converter for old saves (an x86 build replaying an old save bit-exactly
+once and writing the new format) is a possible later tool.
+
 ## 3c: x86_64
 
 - **Inline asm** has no x64 form: the x87 rounding helpers (`fld`/`fistp`), the naked functions and the
@@ -77,7 +89,7 @@ Each kind of removal is its own commit; the 3a comparisons are rerun after the c
     each field with an explicit width; any message that serialises a raw struct is converted the same way;
   - H.sie's crew-record-1 layout and the other community-patch save data keep their byte layout;
   - a test loads the same save set in the x86 and the x64 build and compares the loaded state, and a save made
-    by each build is loaded by the other.
+    by each build is loaded by the other (with 3b's snapshot saves: a load no longer re-runs float decisions).
   The places found during stages 1 and 2 are listed in the stage-2 docs (fixed-offset views, raw struct I/O in
   saves and data files, pointer fields in serialised structs, inline asm, the 32-bit D3DX9 static library);
   stage 3c starts with an audit that completes that list.

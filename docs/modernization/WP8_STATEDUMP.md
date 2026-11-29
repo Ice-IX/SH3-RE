@@ -94,6 +94,12 @@ state. EnvSim is found by a search of the scene for its class id: `env.envsim b 
   ```
 
   The other keys must be the same in both files. Compare the two `statedump_ini.txt` first (see below).
+> **Changed 2026-11-29 (STAGE3A_WORKPLAN.md decision 1, section 6.4): the VS2022 build does not load v2.0 saves**
+> (a load re-runs the mission engine, which must decide bit for bit as the saving build did). Compare the two
+> builds from a **new single mission or a new patrol**, started the same way in both (mode 0: the random generators
+> are re-seeded). Item 5 (saves made from the dumped state, cross-loading) is dropped. A save made by 3a must load in
+> 3a: check that once by hand. The save list below applies only to repeat runs within one build.
+
 * **Saves.** Both builds read the same save folder (`Documents\SH3`, or with GWX's `UserFolderName=KC`,
   `Documents\KC`), so one save serves both. Don't save over the test saves while testing. In-mission saves:
   * your own saves;
