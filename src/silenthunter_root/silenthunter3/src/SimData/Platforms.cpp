@@ -7,6 +7,9 @@
 #include <io.h>
 #include <ctype.h>
 #include "../Stability/Stability.h"
+#if _MSC_VER >= 1900   // stage 3a: float text written into data files as MSVCR71 printed it (WP6 audit)
+#include "../SH3/Crt71Fmt.h"
+#endif
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
 
 // Sort order inside each platform kind, indexed by EUnitType - first type of the kind.
@@ -258,7 +261,16 @@ void CSubmarine::Save(void *f, char *sec)
     Ini(f)->SetPrivateProfileFloat(props, "TorpLaunchMaxDepth", m_fTorpLaunchMaxDepth, 0);
 
     char storm[512] = "";
+#if _MSC_VER >= 1900
+    {
+        char a[400], b[400];
+        Crt71FormatFixed(a, m_fStormWind, 6);
+        Crt71FormatFixed(b, m_fStormRain, 6);
+        _snprintf(storm, sizeof(storm) - 1, "%s,%s", a, b);
+    }
+#else
     sprintf(storm, "%f,%f", m_fStormWind, m_fStormRain);
+#endif
     Ini(f)->SetPrivateProfileString(props, "StormConditions", storm, "max wind speed [m/s], max rain intensity [0,1]");
 
     char engine[] = "EngineProperties";

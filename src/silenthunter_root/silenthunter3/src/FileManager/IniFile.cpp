@@ -14,6 +14,19 @@
 #include <io.h>
 #include <fcntl.h>
 #include "../Stability/StabFile.h"
+#if _MSC_VER >= 1900   // stage 3a: float text written into data files as MSVCR71 printed it (WP6 audit)
+#include "../SH3/Crt71Fmt.h"
+#endif
+#if _MSC_VER >= 1900
+// "%f" as MSVCR71 printed it, cut to the caller's buffer (MSVCR71 would have overrun it for huge values)
+static inline void Crt71F(char *buf, size_t size, double v)
+{
+    char tmp[400];
+    Crt71FormatFixed(tmp, v, 6);
+    strncpy(buf, tmp, size - 1);
+    buf[size - 1] = 0;
+}
+#endif
 // The class definitions emit CIniFile's copy ctor/op= (0x10003ed0/0x10003f80), CTextFile's
 // inline members (0x10004020-0x10004130) and CTextFile's copy ctor/op= (0x10004170/0x100041e0);
 // IniFileData.h's IniHash is 0x10004260.
@@ -294,7 +307,11 @@ float CIniFile::GetPrivateProfileFloat(char const *section, char const *key, flo
 bool CIniFile::SetPrivateProfileFloat(char const *section, char const *key, float value, char const *comment)
 {
     char buf[0x40];
+#if _MSC_VER >= 1900
+    Crt71F(buf, sizeof(buf), value);
+#else
     sprintf(buf, "%f", value);
+#endif
     return SetPrivateProfileString(section, key, buf, comment);
 }
 
@@ -311,7 +328,11 @@ double CIniFile::GetPrivateProfileDouble(char const *section, char const *key, d
 bool CIniFile::SetPrivateProfileDouble(char const *section, char const *key, double value, char const *comment)
 {
     char buf[0x40];
+#if _MSC_VER >= 1900
+    Crt71F(buf, sizeof(buf), value);
+#else
     sprintf(buf, "%f", value);
+#endif
     return SetPrivateProfileString(section, key, buf, comment);
 }
 
