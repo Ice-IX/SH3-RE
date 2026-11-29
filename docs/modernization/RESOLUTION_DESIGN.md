@@ -332,6 +332,24 @@ blur), the reflections and the interior screens. MSAA smooths polygon edges only
 stays 1024 x 1024, so with the post effect on, the screen shows that target's resolve, which was not
 antialiased.
 
+**Seen in play (2026-11-29, the user's AMD system, VS2022 build).** MSAA works: Kernel's state in a dump read
+`MsActive` 4, status active. Through **DXVK** (D3D9 on Vulkan), the picture is plain 4x MSAA. Without DXVK, the AMD
+driver's own settings (**Adaptive Multisampling** + **4x EQ**) had applied on top of the game's request, and looked
+better in two ways:
+* **Adaptive Multisampling** also smooths alpha-tested edges (the limit above), in effect supersampling those draws.
+* **EQ (EQAA)** keeps 4 colour / depth samples but 8 coverage samples per pixel, so edge gradients have finer steps
+  at about the cost of 4x.
+
+Neither driver feature reaches the game through DXVK. Parked by the user; ideas for later (stage 4 renderer, or an
+option after stage 3a's proof, default for the user to decide):
+* **Alpha-to-coverage** while alpha testing is on, through the vendor render-state values (NVIDIA
+  `D3DRS_ADAPTIVETESS_Y = 'ATOC'`, AMD `D3DRS_POINTSIZE = 'A2M1'`). Which of them DXVK honours: to be checked.
+* **The quality level.** `SetMultiSampling(samples, quality)` already takes one; sh3.exe passes 0. On native D3D9
+  the drivers may map quality levels to EQAA (AMD) or CSAA (NVIDIA) modes: unverified. As far as we know, DXVK
+  reports one quality level per sample count, so the key would do nothing there.
+* With DXVK, `AntiAliasing=8` is the nearest match to 4x EQ.
+* Supersampling the alpha-tested draws, closest to Adaptive: a renderer-stage job.
+
 ### What remains
 
 * In-game testing ([RESOLUTION.md](RESOLUTION.md#8-what-to-test-first-play)).
