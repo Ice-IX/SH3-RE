@@ -267,6 +267,11 @@ template class TRuntime<SonarTarget, 948706226, sController, CRuntimeProps>;
 template <> TRuntime<SonarTarget, 948706226, sController, CRuntimeProps>::RuntimeClass TRuntime<SonarTarget, 948706226, sController, CRuntimeProps>::rtClass;
 template class TRuntime<SonarCtl, 947903992, sRenderController, CRuntimeProps>;
 template <> TRuntime<SonarCtl, 947903992, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SonarCtl, 947903992, sRenderController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<SonarTarget, 948706226, sController, CRuntimeProps>::RuntimeClass TRuntime<SonarTarget, 948706226, sController, CRuntimeProps>::rtClass{};
+template <> TRuntime<SonarCtl, 947903992, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SonarCtl, 947903992, sRenderController, CRuntimeProps>::rtClass{};
+#endif
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: SH3SOUND 0x10008d30

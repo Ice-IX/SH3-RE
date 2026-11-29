@@ -296,6 +296,10 @@ void SdShipCtl::Action(float dt)
 
 template class TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>;
 template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdShipCtl, 804515736, sRenderController, CRuntimeProps>::rtClass{};
+#endif
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: SH3SOUND 0x100055f0

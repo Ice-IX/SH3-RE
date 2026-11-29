@@ -78,6 +78,10 @@ HideObjCfg::Base::RuntimeClass::RuntimeClass()
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
 template <> HideObjCfg::Base::RuntimeClass HideObjCfg::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> HideObjCfg::Base::RuntimeClass HideObjCfg::Base::rtClass{};
+#endif
 
 // FUNCTION: CAMERABEHAVIOR 0x10007a80
 CHideObj::~CHideObj() { EngFree(m_pCams); }

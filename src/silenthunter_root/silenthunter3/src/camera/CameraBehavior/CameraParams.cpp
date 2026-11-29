@@ -15,7 +15,7 @@ CameraParamsCfg::Base::RuntimeClass::RuntimeClass()
     ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0xD8, 4, 0));
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
-template <> CameraParamsCfg::Base::RuntimeClass CameraParamsCfg::Base::rtClass;
+template <> CameraParamsCfg::Base::RuntimeClass CameraParamsCfg::Base::rtClass CAMERAPARAMS_RTCLASS_INIT;
 
 // CameraParams: while its camera is active, the scene camera uses this view angle (full
 // vertical/horizontal field of view in degrees, stored by the engine as tan(angle / 2)), near

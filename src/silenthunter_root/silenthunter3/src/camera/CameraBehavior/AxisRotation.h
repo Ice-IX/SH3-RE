@@ -55,5 +55,12 @@ public:
 };
 
 typedef TConfiguratorCtl<CAxisRotation, (int)AXISROTATION_CFG_CLASSID, CRuntimeAxisRotation> AxisRotationCfg;
+// C++: an explicit specialization of a static data member without an initializer only declares it (VC7.1 took
+// AxisRotation.cpp's rtClass line as the definition).  An initializer on that same line keeps its EngAlloc lines.
+#if _MSC_VER >= 1900
+#define AXISROTATION_RTCLASS_INIT {}
+#else
+#define AXISROTATION_RTCLASS_INIT
+#endif
 
 #endif // CAMERABEHAVIOR_AXISROTATION_H

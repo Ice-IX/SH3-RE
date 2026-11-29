@@ -142,6 +142,14 @@ template class TRuntime<EvLaunchPlane, -1983506174, sController, CRuntimeProps>;
 template <> TRuntime<EvLaunchPlane, -1983506174, sController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchPlane, -1983506174, sController, CRuntimeProps>::rtClass;
 template class TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>;
 template <> TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<EvLaunchTorpedo, 937447847, sController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchTorpedo, 937447847, sController, CRuntimeProps>::rtClass{};
+template <> TRuntime<EvLaunchDepthCharge, 981659972, sController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchDepthCharge, 981659972, sController, CRuntimeProps>::rtClass{};
+template <> TRuntime<EvLaunchShip, 989342593, sController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchShip, 989342593, sController, CRuntimeProps>::rtClass{};
+template <> TRuntime<EvLaunchPlane, -1983506174, sController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchPlane, -1983506174, sController, CRuntimeProps>::rtClass{};
+template <> TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<EvLaunchBomb, -1774221838, sRenderController, CRuntimeProps>::rtClass{};
+#endif
 
 
 

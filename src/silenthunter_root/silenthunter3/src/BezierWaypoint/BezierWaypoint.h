@@ -13,7 +13,7 @@
 #define BEZIERWP_INTERFACE  0xdbcd5934      // BezierWP::Message(BEZIERWP_INTERFACE) -> IBezierWaypoint *
 KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }  // exported by Kernel.dll; clients only inline it
 struct BEZIERWAYPOINT_API sBezier    // cubic curve, per axis p(t) = z t^3 + y t^2 + x t + w (GetBezierCoefs)
-{
+{   ENG_NO_IMPLICIT_MOVE(sBezier)    // VS2022: no exported move members (Kernel.h)
     Quat  coefs[3];                 // +0x04  x, y, z axis polynomials: w + x t + y t^2 + z t^3
     float length;                   // +0x34  GetLength cache (Init clears it)
     sBezier();

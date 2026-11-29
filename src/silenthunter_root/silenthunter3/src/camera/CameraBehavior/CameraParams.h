@@ -53,5 +53,12 @@ public:
 };
 
 typedef TConfiguratorCtl<CCameraParams, CAMERAPARAMS_CFG_CLASSID, CRuntimeCameraParams> CameraParamsCfg;
+// C++: an explicit specialization of a static data member without an initializer only declares it (VC7.1 took
+// CameraParams.cpp's rtClass line as the definition).  An initializer on that same line keeps its EngAlloc lines.
+#if _MSC_VER >= 1900
+#define CAMERAPARAMS_RTCLASS_INIT {}
+#else
+#define CAMERAPARAMS_RTCLASS_INIT
+#endif
 
 #endif // CAMERABEHAVIOR_CAMERAPARAMS_H

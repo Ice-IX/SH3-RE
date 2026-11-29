@@ -56,6 +56,10 @@ template <> inline TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderCont
 }
 template class TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>;
 template <> TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::rtClass{};
+#endif
 
 // Template members of this object (bound by sh3match):
 // FUNCTION: EFFECTMANAGERS 0x10004c60

@@ -410,6 +410,11 @@ void SdAmbientVol::Action(float dt)
 
 template <> TRuntime<SdAmbient, 812080808, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdAmbient, 812080808, sRenderController, CRuntimeProps>::rtClass;
 template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::RuntimeClass TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<SdAmbient, 812080808, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdAmbient, 812080808, sRenderController, CRuntimeProps>::rtClass{};
+template <> TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::RuntimeClass TRuntime<SdAmbientVol, 815441271, sController, CRuntimeProps>::rtClass{};
+#endif
 // FUNCTION: SH3SOUND 0x10001ac0
 //   TRuntime<SdAmbient>::IsKindOf
 // FUNCTION: SH3SOUND 0x10001b10

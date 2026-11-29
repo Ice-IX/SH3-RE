@@ -20,9 +20,17 @@ template <> CameraEffectsBase::RuntimeClass::RuntimeClass()
         new(__FILE__, __LINE__) CCopyProp("Radius", "float", "The radius of camera size [0.1m]", (void *)0x50, 4, 0))));
 }
 template <> CameraEffectsBase::RuntimeClass CameraEffectsBase::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> CameraEffectsBase::RuntimeClass CameraEffectsBase::rtClass{};
+#endif
 template <> inline CameraGlareBase::RuntimeClass::RuntimeClass()
     { ExportClass("CCameraGlareEffect", "Set the glare effect on the camera", (RuntimeCategory)1000, 0); }
 template <> CameraGlareBase::RuntimeClass CameraGlareBase::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> CameraGlareBase::RuntimeClass CameraGlareBase::rtClass{};
+#endif
 #ifdef CAMERABEHAVIOR_CP
 extern const int *g_cpCamVibration;     // CPCamera.cpp: &live->periscopeVibration, or 0 without the interface
 #endif

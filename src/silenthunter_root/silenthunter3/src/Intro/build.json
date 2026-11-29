@@ -9,7 +9,7 @@
   "_USRDLL",
   "INTRO_EXPORTS",
   "_MBCS",
-  "_WIN32_WINNT=0x400"
+  "_WIN32_WINNT=0x0601"
  ],
  "includes": [
   "E:\\tools\\dxsdk_2003\\Include",

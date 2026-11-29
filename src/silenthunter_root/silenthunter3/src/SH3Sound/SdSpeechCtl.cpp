@@ -101,6 +101,10 @@ SdSpeechCtl::~SdSpeechCtl()
 
 template class TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>;
 template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::RuntimeClass TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::RuntimeClass TRuntime<SdSpeechCtl, 804616214, sController, CRuntimeProps>::rtClass{};
+#endif
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: SH3SOUND 0x100064e0

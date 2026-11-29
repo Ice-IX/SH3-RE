@@ -570,6 +570,10 @@ int SdMusic::Message(int msg, unsigned int p1, unsigned int p2)
 }
 template class TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>;
 template <> TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdMusic, 971083613, sRenderController, CRuntimeProps>::rtClass{};
+#endif
 // FUNCTION: SH3SOUND 0x10003cc0
 //   TRuntime<SdMusic>::IsKindOf
 // FUNCTION: SH3SOUND 0x100047f0

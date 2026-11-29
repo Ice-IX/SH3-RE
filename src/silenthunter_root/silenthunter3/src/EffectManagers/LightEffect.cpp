@@ -147,6 +147,10 @@ template <> inline TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRun
 }
 template class TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>;
 template <> TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::RuntimeClass TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::RuntimeClass TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::rtClass{};
+#endif
 
 // Compiler-generated and template members of this object (bound by sh3match):
 // FUNCTION: EFFECTMANAGERS 0x10003a40

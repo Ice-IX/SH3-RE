@@ -52,7 +52,7 @@ template <> inline TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProp
 SdSubCtl::SdSubCtl(sRuntimeInstance **list, sObject *owner) : TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>(list, owner)
 {
     m_nSounds = 10;
-    for (int i = 0; i < 10; i++)
+    int i; for (i = 0; i < 10; i++)   // i declared before the loop: it is used by the second loop below (VC7.1 for-scope)
         m_pSound[i] = 0;
     m_n74 = 5; for (i = 0; i < 5; i++) m_pInteriorSnd[i] = 0;
     m_nEngine = 0; m_bEngineChange = false; m_pEngine = 0; m_pHydro = 0; m_pSky = 0; m_fVolume = 0; m_fPitch = 0;
@@ -64,7 +64,7 @@ SdSubCtl::SdSubCtl(sRuntimeInstance **list, sObject *owner) : TRuntime<SdSubCtl,
 SdSubCtl::SdSubCtl(SdSubCtl &other) : TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>(other)
 {
     m_nSounds = 10;
-    for (int i = 0; i < 10; i++)
+    int i; for (i = 0; i < 10; i++)   // (as above)
         m_pSound[i] = 0;
     m_n74 = 5; for (i = 0; i < 5; i++) m_pInteriorSnd[i] = 0;
     m_nEngine = other.m_nEngine; m_bEngineChange = false; m_pEngine = 0; m_pHydro = 0; m_fMaxRpm = other.m_fMaxRpm;   // statement order FITTED (ss5 search)
@@ -352,6 +352,10 @@ volume:
 
 template class TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>;
 template <> TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<SdSubCtl, 798192250, sRenderController, CRuntimeProps>::rtClass{};
+#endif
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: SH3SOUND 0x10006a10

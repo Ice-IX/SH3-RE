@@ -25,6 +25,10 @@ template <> EditObjPosBase::RuntimeClass::RuntimeClass()
         new(__FILE__, __LINE__) CCopyProp("InitialLocalPos", "struct {float X; float Y; float Z;}", "", (void *)0x80, 0xC, 0)));
 }
 template <> EditObjPosBase::RuntimeClass EditObjPosBase::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> EditObjPosBase::RuntimeClass EditObjPosBase::rtClass{};
+#endif
 bool EditObjPos::s_bEditing;
 
 // FUNCTION: CAMERABEHAVIOR 0x10004280
@@ -40,6 +44,10 @@ EditObjPosCfg::Base::RuntimeClass::RuntimeClass()
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
 template <> EditObjPosCfg::Base::RuntimeClass EditObjPosCfg::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> EditObjPosCfg::Base::RuntimeClass EditObjPosCfg::Base::rtClass{};
+#endif
 
 // FUNCTION: CAMERABEHAVIOR 0x100043b0
 EditObjPos::EditObjPos(sRuntimeInstance **list, sObject *owner) : EditObjPosBase(list, owner)

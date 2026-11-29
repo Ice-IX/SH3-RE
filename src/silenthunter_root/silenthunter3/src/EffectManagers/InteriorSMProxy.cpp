@@ -30,6 +30,10 @@ template <> inline TRuntime<CInteriorSMProxy, INTERIORSMPROXY_CLASSID, sControll
     : sRuntimeClass("InteriorSMProxy", 0, (RuntimeCategory)1000) {}
 template class TRuntime<CInteriorSMProxy, INTERIORSMPROXY_CLASSID, sController, sRuntimeClass>;
 template <> TRuntime<CInteriorSMProxy, INTERIORSMPROXY_CLASSID, sController, sRuntimeClass>::RuntimeClass TRuntime<CInteriorSMProxy, INTERIORSMPROXY_CLASSID, sController, sRuntimeClass>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<CInteriorSMProxy, INTERIORSMPROXY_CLASSID, sController, sRuntimeClass>::RuntimeClass TRuntime<CInteriorSMProxy, INTERIORSMPROXY_CLASSID, sController, sRuntimeClass>::rtClass{};
+#endif
 
 // Runs once (m_bFlag): when the owner is the player's submarine, fills the shared pointers to its
 // controller 0x3420F55B and to the damage state of its unit (the first ancestor of class 9;

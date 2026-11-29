@@ -14,7 +14,7 @@ AxisRotationCfg::Base::RuntimeClass::RuntimeClass()
     ExportClass(szName, szInfo, (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("InstaceOccurence", "int", "The instance occurrence to be configured; 0 = all ocurrences", (void *)0x118, 4, 0));
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
-template <> AxisRotationCfg::Base::RuntimeClass AxisRotationCfg::Base::rtClass;   // AxisRotation turns its object about one local axis ("Axe") at up to RotationSpeed deg/s, optionally on a circle of "Radius" around the start point and between Min/Max degrees.
+template <> AxisRotationCfg::Base::RuntimeClass AxisRotationCfg::Base::rtClass AXISROTATION_RTCLASS_INIT;   // AxisRotation turns its object about one local axis ("Axe") at up to RotationSpeed deg/s, optionally on a circle of "Radius" around the start point and between Min/Max degrees.
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixAxisRotationReset, 1)    // GD-12
 // FUNCTION: CAMERABEHAVIOR 0x100014d0

@@ -22,6 +22,10 @@ template <> CSubFolowBase::RuntimeClass::RuntimeClass()
         new(__FILE__, __LINE__) CCopyProp("Y", "float?=1.f", "The height above water [0.1m]", (void *)0x48, 4, 0));
 }
 template <> CSubFolowBase::RuntimeClass CSubFolowBase::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> CSubFolowBase::RuntimeClass CSubFolowBase::rtClass{};
+#endif
 
 // FUNCTION: CAMERABEHAVIOR 0x1000af90
 void CSubFolow::Action(float dt)

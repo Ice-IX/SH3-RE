@@ -55,6 +55,10 @@ CCamUserDataCfg::Base::RuntimeClass::RuntimeClass()
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
 template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass{};
+#endif
 
 inline void __cdecl operator delete(void *p) { EngFree(p); }
 

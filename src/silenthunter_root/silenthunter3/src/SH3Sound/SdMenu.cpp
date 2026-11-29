@@ -113,6 +113,10 @@ int SdMenu::Message(int msg, unsigned int p1, unsigned int p2)
 
 template class TRuntime<SdMenu, 45599138, sController, sRuntimeClass>;
 template <> TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::RuntimeClass TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::rtClass;
+#if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
+                        // (VC7.1 took the line(s) above as the definition): define it here, in the same place
+template <> TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::RuntimeClass TRuntime<SdMenu, 45599138, sController, sRuntimeClass>::rtClass{};
+#endif
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: SH3SOUND 0x10003610
