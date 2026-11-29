@@ -110,7 +110,7 @@ CMD_COUNT in a handler of a CP TU.
 - The mouse-look scale `(1/600) / dt` divided by MouseSlowdown (> 1); GWX 2 = its one-byte edit 1/1200
   (exact in float). Checked against the .rdata byte at 0x51daa6.
 
-### gwx.stopwatch_activation (key [GWX] StopwatchActivationId)
+### gwx.stopwatch_activation (key [Misc] StopwatchActivationId, was [GWX])
 - A MenuStatBmpArray released under the mouse with that id: `g_pGuiDials->Toggle()`,
   `CGameInfoTorpedo::s_current = 0`, then the vanilla message. Checked against GWX's 0x51cf8c.
 

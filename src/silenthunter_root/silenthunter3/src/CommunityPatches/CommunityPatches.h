@@ -121,12 +121,11 @@ struct CommunityPatchOptions
         float    mouseSlowdown;
     } tycho;
 
-    struct Gwx {                    // [GWX] GWX edits beyond the three patches
+    struct Gwx {                    // [Misc] (was [GWX]) GWX edits beyond the three patches
         char  screenshotFolder[128];
         int   loadingPathDefault[6];
         int   stopwatchActivationId;
         char  userFolderName[16];
-        bool  iniParserFix;         // [GWX] IniParserFix (FileManager, SH3Collisions, SimData, the exe: CPInterface.h)
     } gwx;
 };
 
@@ -153,14 +152,11 @@ namespace CommunityPatches
     int  Load(const char* iniPath, CommunityPatchOptions& o);   // LoadResult; never fails, never blocks
     void Startup(const char* exeDir);               // WinMain: g_cp from <exeDir>communitypatches.ini
     bool IsActSkipped(const char* fileName);        // [General] SkipActs (case-insensitive)
-    // [GWX] UserFolderName: a name FileManager may use as one folder inside My Documents (after trimming:
+    // [Misc] UserFolderName: a name FileManager may use as one folder inside My Documents (after trimming:
     // 1..15 characters, none of \ / : * ? " < > | or a control character, not "." / "..", no ".."); Load
     // replaces a rejected value by the vanilla "SH3" (with a warning)
     bool ValidUserFolderName(const char* raw);
     void* LoadAct(const char* fileName);            // CActLoader: LoadLibraryA unless skipped (NULL then)
-    // [GWX] IniParserFix on: s without leading / trailing spaces and tabs (in place); off or NULL: s unchanged.
-    // For a name read from a game ini file that the exe looks up (SH3Commands::GetCommandID).
-    char* TrimIniName(char* s);
 
     // Value parsers (pure; true = the whole text is a valid value).  Leading / trailing blanks and a
     // trailing `; comment` are ignored by Load before these are called.

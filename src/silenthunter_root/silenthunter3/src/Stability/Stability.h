@@ -68,6 +68,47 @@ static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy
     d[i] = 0;
     return d;
 }
+// [Stability] IniParserFix (INI-PARSER, docs/stability/GAMEPLAY_FIXES.md): a name read from a game ini value without
+// its leading / trailing spaces and tabs.  StabTrimBlanks trims s in place (s is the caller's copy); StabTrimCopy
+// writes the trimmed copy of s to buf and returns buf, or s itself when the trimmed text does not fit in `size`
+// bytes.  NULL stays NULL.  (Loops, no CRT call: not every module imports memmove.)
+static inline bool StabIsBlank(char c) { return c == ' ' || c == '\t'; }
+static inline char *StabTrimBlanks(char *s)
+{
+    if (!s)
+        return s;
+    const char *b = s;
+    while (StabIsBlank(*b))
+        b++;
+    unsigned int n = 0;
+    while (b[n])
+        n++;
+    while (n > 0 && StabIsBlank(b[n - 1]))
+        n--;
+    for (unsigned int i = 0; i < n; i++)       // (forward: b >= s)
+        s[i] = b[i];
+    s[n] = 0;
+    return s;
+}
+static inline char *StabTrimCopy(char *s, char *buf, unsigned int size)
+{
+    if (!s)
+        return s;
+    const char *b = s;
+    while (StabIsBlank(*b))
+        b++;
+    unsigned int n = 0;
+    while (b[n])
+        n++;
+    while (n > 0 && StabIsBlank(b[n - 1]))
+        n--;
+    if (n >= size)
+        return s;
+    for (unsigned int i = 0; i < n; i++)
+        buf[i] = b[i];
+    buf[n] = 0;
+    return buf;
+}
 #ifdef STAB_ENABLED
 #define STAB_RET(cond)          if (StabOn() && (cond)) return;
 #define STAB_RETV(cond, v)      if (StabOn() && (cond)) return v;
@@ -91,7 +132,10 @@ static inline char *StabCopy(char *d, const char *s, unsigned int n)   // strcpy
 //   STAB_FIX(Name)              an expression: 1 when Enabled=1 and the switch is on
 //   STAB_FIX_SEL(Name, f, o)    f when STAB_FIX(Name), o otherwise
 //
-// The value is read once per file and switch (the first use) and then cached.
+// The value is read once per file and switch (the first use) and then cached.  The exe reads communitypatches.ini
+// next to sh3.exe at each request (Stability.cpp), so a switch also works in code that runs before WinMain (static
+// constructors, e.g. Sensors.cfg's reader).  A switch that moved here from another section is read under its old
+// name when [Stability] lacks it (Stability.cpp kOldNames: IniParserFix <- [Misc] / [GWX] IniNewSectionFix).
 // an ini value as a switch: missing or empty = def; off = "0" alone or followed by a blank or an inline comment
 // ("0 ; off": GetPrivateProfileString keeps the comment), or "off" / "false" / "no" (any case); any other value
 // = on ("00" stays on).  A2-CPK-13

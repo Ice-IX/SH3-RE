@@ -54,7 +54,6 @@ static const Map kSwitches[] = {
     { "Stiebler", "ShallowWaterAsdic", PO(shallowWaterAsdic) },
     { "Stiebler", "SmokeOnHorizon", PO(smokeOnHorizonSpeech) },
     { "Stiebler", "AirTorpedoFido", PO(fidoSpeech) },
-    { "GWX", "IniParserFix", PO(iniParserFix) },
     { "Stiebler", "FixSpeechRepeat", PO(fixSpeechRepeat) },
     { "Stiebler", "FixSpeechVoicePrefix", PO(fixSpeechVoicePrefix) },
     { "Stiebler", "FixFoggyStormsMonthWrap", PO(fixFoggyStormsMonthWrap) },   // COL-29
@@ -100,14 +99,12 @@ static bool IsZeroFrom(const CPPluginOptions& p, unsigned from)
     return true;
 }
 
-// iniParserFix: [GWX] IniParserFix is passed on also without the file and with Enabled=0 (its vanilla value is 1)
-static void CheckAllOff(const CPPluginOptions& p, unsigned char iniParserFix = 1)
+static void CheckAllOff(const CPPluginOptions& p)
 {
     CPPluginOptions z;
     memset(&z, 0, sizeof(z));
     z.size = sizeof(z);
     z.collisionDamageFactor = 1.0f;
-    z.iniParserFix = iniParserFix;
     CHECK(memcmp(&p, &z, sizeof(p)) == 0);      // every switch / number 0, the factor 1.0, the name ""
 }
 
@@ -121,7 +118,7 @@ static void TestMissingAndDisabled()
     CheckAllOff(p);
     // Enabled=0 with every (plugin) switch on in the file: still all off
     CHECK(Load(TempIni("cpi_off.ini", "[General]\nEnabled=0\n[HSie]\nExternalTorpedoReload=1\nWolfpackMod=1\n"
-                       "CollisionDamageFactor=8\n[Stiebler]\nShipSpeedWind=1\n[GWX]\nUserFolderName=KC\n"), o) == kDisabled);
+                       "CollisionDamageFactor=8\n[Stiebler]\nShipSpeedWind=1\n[Misc]\nUserFolderName=KC\n"), o) == kDisabled);
     memset(&p, 0x5a, sizeof(p));
     PluginOptionsOf(o, &p);
     CheckAllOff(p);
@@ -130,9 +127,6 @@ static void TestMissingAndDisabled()
     o.general.enabled = false;
     PluginOptionsOf(o, &p);
     CheckAllOff(p);
-    o.gwx.iniParserFix = false;                 // (not from Load: Enabled=0 gives the vanilla 1)
-    PluginOptionsOf(o, &p);
-    CheckAllOff(p, 0);
 }
 
 static void TestShipped(const char* dist)
@@ -149,7 +143,7 @@ static void TestShipped(const char* dist)
     CHECK(p.externalTorpedoReload && p.internalTorpedoReload && p.wolfpackSensor && p.batteryFullDrain);
     CHECK(p.shipSpeedWind && !p.shallowWaterAsdic);
     CHECK(p.internalReloadMinDepth == 16.0f && p.batteryMinDrainW == 22000.0f);
-    CHECK(p.smokeOnHorizonSpeech && !p.fidoSpeech && p.iniParserFix);
+    CHECK(p.smokeOnHorizonSpeech && !p.fidoSpeech && p._reservedFm == 0);     // (IniParserFix: [Stability] now)
     CHECK(strcmp(p.userFolderName, "KC") == 0);
     for (unsigned i = PO(userFolderName) + 2; i < PO(fixSpeechRepeat); i++)
         CHECK(((unsigned char*)&p)[i] == 0);                    // the name's terminator and zero fill
@@ -217,7 +211,7 @@ static void TestSwitchesOneByOne()
 static void TestNumbers()
 {
     CommunityPatchOptions o;
-    CHECK(Load(TempIni("cpi_num.ini", "[GWX]\nUserFolderName=\n"), o) == kLoaded);
+    CHECK(Load(TempIni("cpi_num.ini", "[Misc]\nUserFolderName=\n"), o) == kLoaded);
     for (int i = 0; i < (int)(sizeof(kNumbers) / sizeof(kNumbers[0])); i++) {
         const OptionDesc* d = Find(kNumbers[i].section, kNumbers[i].key);
         CHECK(d && d->type == kFloat);
@@ -303,7 +297,7 @@ static void TestUserFolderName()
                                           { "My Saves", "My Saves" } };
     for (int i = 0; i < (int)(sizeof(kOk) / sizeof(kOk[0])); i++) {
         char text[64];
-        sprintf(text, "[GWX]\nUserFolderName=%s\n", kOk[i][0]);
+        sprintf(text, "[Misc]\nUserFolderName=%s\n", kOk[i][0]);
         CHECK(Load(TempIni("cpi_uf.ini", text), o) == kLoaded);
         memset(&p, 0x5a, sizeof(p));
         PluginOptionsOf(o, &p);
@@ -317,7 +311,7 @@ static void TestUserFolderName()
                                         "..", ".", "a*", "", "SH3" };
     for (int k = 0; k < (int)(sizeof(kBad) / sizeof(kBad[0])); k++) {
         char text[64];
-        sprintf(text, "[GWX]\nUserFolderName=%s\n", kBad[k]);
+        sprintf(text, "[Misc]\nUserFolderName=%s\n", kBad[k]);
         CHECK(Load(TempIni("cpi_uf.ini", text), o) == kLoaded);
         CHECK(WarningCount() == (strcmp(kBad[k], "SH3") ? 1 : 0));
         memset(&p, 0x5a, sizeof(p));
@@ -407,6 +401,7 @@ static void TestLayout()
     CHECK(offsetof(CPPluginOptions, collisionDamageFactor) == 0x14 && offsetof(CPPluginOptions, externalTorpedoReload) == 0x18);
     CHECK(offsetof(CPPluginOptions, internalReloadMinDepth) == 0x20 && offsetof(CPPluginOptions, batteryMinDrainW) == 0x24);
     CHECK(offsetof(CPPluginOptions, smokeOnHorizonSpeech) == 0x28 && offsetof(CPPluginOptions, userFolderName) == 0x2c);
+    CHECK(offsetof(CPPluginOptions, _reservedFm) == 0x2a);   // (was iniNewSectionFix / iniParserFix: the layout stays)
     CHECK(offsetof(CPPluginOptions, fixSpeechRepeat) == 0x3c && offsetof(CPPluginOptions, fixReloadDepthOwnBoat) == 0x3d);
     CHECK(offsetof(CPPluginOptions, fixSpeechVoicePrefix) == 0x3e && offsetof(CPPluginOptions, fixFoggyStormsMonthWrap) == 0x3f);
     CHECK(offsetof(CPLiveState, guiDials) == 0x008);

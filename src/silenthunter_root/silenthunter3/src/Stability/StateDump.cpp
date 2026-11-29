@@ -249,7 +249,7 @@ const SdSwitch kSwitches[] = {
     {"FixTorpedoStockReroll", 0}, {"FixTrafficSkipAfterRemoval", 0}, {"FixWarOverCareerInfo", 1},
     {"FixWatchPlanFlakCheck", 1}, {"FixWaterCrossingDepth", 1}, {"FixWoundedBadge", 1}, {"FixWoundedCounter", 1},
     {"FixWoundedToBunks", 1}, {"FixZoneLinkRelink", 0}, {"FixZonesForceMultiplier", 0}, {"FlakPairRenownCheck", 1},
-    {"KeepPrePatrolPurchases", 1}, {"MissionBoatPreselect", 1}, {"PeriscopeNameLength", 1},
+    {"IniParserFix", 1}, {"KeepPrePatrolPurchases", 1}, {"MissionBoatPreselect", 1}, {"PeriscopeNameLength", 1},
     {"PortTorpedoSwapRecord", 1}, {"SnorkelRefitTime", 1}, {"TowerDefaultGuns", 1}, {"TowerListHighlight", 1},
     // END STAB SWITCHES
 };
@@ -286,7 +286,7 @@ void IniDumpBody()
 {
     PutS("meta.ini", s_ini);
     PutB("file.present", GetFileAttributesA(s_ini) != INVALID_FILE_ATTRIBUTES);
-    // [General] .. [GWX]: the community-patch options as the game uses them (g_cp, after Startup)
+    // [General] .. [Misc]: the community-patch options as the game uses them (g_cp, after Startup)
 #ifdef CP_ENABLED
     PutB("cp.compiled", true);
     PutB("cp.fileFound", g_cp.general.fileFound);

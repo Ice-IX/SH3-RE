@@ -341,3 +341,13 @@ void CCargoList::Load()
         } while (ini.SectionExists(sec));
     }
 }
+
+#ifdef STAB_ENABLED
+// [Stability] IniParserFix (INI-PARSER, SimData.h SIMDATA_INI_NAME): the StrDup copy of a name read from an ini value
+// without its leading / trailing spaces and tabs (here, OrdnanceUnit.cpp and RandomUnits.cpp); off: s unchanged.
+STAB_SWITCH(IniParserFix, 1)
+char *SimData_IniName(char *s)
+{
+    return STAB_FIX(IniParserFix) ? StabTrimBlanks(s) : s;
+}
+#endif

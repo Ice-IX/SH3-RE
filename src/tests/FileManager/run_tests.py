@@ -44,11 +44,10 @@ TESTS = {
     'fm_stdfile': (['StdFile.cpp'], {}),
     'fm_archive': (['Archive.cpp'], {}),
     'fm_userpath': (['UserPath.cpp'], {}),
-    # [GWX] IniParserFix (FILEMANAGER_CP, the switch faked by the test): the whitespace and NewSection cases, off and on
-    'fm_inifile_cp': (['IniFile.cpp', 'CfgCrypt.cpp'], ENG),
+    # [Stability] IniParserFix (INI-PARSER): the whitespace and NewSection cases; with --stability the test is the exe
+    # (Stability.cpp with STAB_EXE: the switch from communitypatches.ini next to it, read before main), plain: 1.4b
+    'fm_inifile_parser': (['IniFile.cpp', 'CfgCrypt.cpp', ('..\\Stability\\Stability.cpp', ['/DSTAB_EXE'])], ENG),
 }
-# extra defines per test (the functional build's FILEMANAGER_CP)
-DEFINES = {'fm_inifile_cp': ['/DFILEMANAGER_CP']}
 # --stability (stage 2, Stability/Stability.h): every test again with STAB_ENABLED (the fixes must keep the
 # normal behaviour), plus the tests of the fixed cases
 STAB_TESTS = {
@@ -75,8 +74,9 @@ def run(cmd, cwd):
 def build_and_run(name, srcs, fakes, flags):
     objs = []
     for src in srcs:
-        obj = os.path.join(OUT, os.path.splitext(src)[0] + '.obj')
-        r = run([cl()] + flags + ['/Fo' + obj, '.\\' + src], PROJ)
+        src, extra = src if isinstance(src, tuple) else (src, [])     # (path from PROJ, extra defines)
+        obj = os.path.join(OUT, os.path.splitext(os.path.basename(src))[0] + '.obj')
+        r = run([cl()] + flags + extra + ['/Fo' + obj, '.\\' + src], PROJ)
         if r.returncode:
             raise SystemExit(r.stdout + r.stderr)
         objs.append(obj)
@@ -135,7 +135,7 @@ def main(argv):
     bad = 0
     for name in names:
         srcs, fakes = tests[name]
-        bad += build_and_run(name, srcs, fakes, flags + DEFINES.get(name, []))
+        bad += build_and_run(name, srcs, fakes, flags)
     print('%d of %d test program(s) failed' % (bad, len(names)))
     return bad
 

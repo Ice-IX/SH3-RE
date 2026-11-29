@@ -43,8 +43,5 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\SimData\Units.cpp">
       <Filter>SimData</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\SimData\CPSimData.cpp">
-      <Filter>SimData</Filter>
-    </ClCompile>
   </ItemGroup>
 </Project>

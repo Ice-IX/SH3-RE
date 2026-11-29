@@ -20,7 +20,6 @@
 // here moves sh3.exe's original .text / .rdata / .data.  No dynamic initializers (they would add
 // .CRT$XCU entries in the original .data): g_cp is zero (= everything off) until Startup runs.
 CommunityPatchOptions g_cp;
-void CP_ReloadSensorParams();       // Sensors/SensorParams.cpp: reads Data/Cfg/Sensors.cfg again
 
 namespace CommunityPatches
 {
@@ -204,14 +203,16 @@ static const OptionDesc s_options[] = {
     CP_OPT("Tycho", "UpgradeNoneStringId", kInt, 1, tycho.upgradeNoneStringId, "4100", "4100", 0.0f, 65535.0f),
     CP_OPT("Tycho", "MouseSlowdown", kFloat, 1, tycho.mouseSlowdown, "2.0", "1.0", 1.0f, 9.0f),
 
-    CP_OPT("GWX", "ScreenshotFolder", kString, 1, gwx.screenshotFolder, "Screenshots\\", "", NR),
-    CP_OPT("GWX", "LoadingPathDefault", kInts, 6, gwx.loadingPathDefault, "59,999,250,999,550,999", "59,690,250,690,550,690", NR),
-    CP_OPT("GWX", "StopwatchActivationId", kInt, 1, gwx.stopwatchActivationId, "0x3F310005", "0", NR),
-    CP_OPT("GWX", "UserFolderName", kString, 1, gwx.userFolderName, "KC", "SH3", NR),
-    // IniParserFix: 1.4b's ini parser fixes (FileManager.dll, CPInterface.h); a file without the key reads its old name
-    // IniNewSectionFix (Load).  On in every profile, also without the file or with [General] Enabled=0
-    CP_OPT("GWX", "IniParserFix", kBool, 1, gwx.iniParserFix, "1", "1", NR),
+    CP_OPT("Misc", "ScreenshotFolder", kString, 1, gwx.screenshotFolder, "Screenshots\\", "", NR),
+    CP_OPT("Misc", "LoadingPathDefault", kInts, 6, gwx.loadingPathDefault, "59,999,250,999,550,999", "59,690,250,690,550,690", NR),
+    CP_OPT("Misc", "StopwatchActivationId", kInt, 1, gwx.stopwatchActivationId, "0x3F310005", "0", NR),
+    CP_OPT("Misc", "UserFolderName", kString, 1, gwx.userFolderName, "KC", "SH3", NR),
+    // (IniNewSectionFix / IniParserFix, the fixes of 1.4b's ini parser, are [Stability] IniParserFix since
+    // 2026-11-29: Stability/Stability.cpp, which also reads the old key)
 };
+// [Misc] was called [GWX] until 2026-11-29: a key missing from [Misc] is read from [GWX] (Load), so an older
+// communitypatches.ini keeps its settings.
+static const char kOldMiscSection[] = "GWX";
 
 const OptionDesc* Options(int* count)
 {
@@ -486,22 +487,25 @@ int Load(const char* iniPath, CommunityPatchOptions& o)
     for (int i = 0; i < (int)(sizeof(s_options) / sizeof(s_options[0])); i++) {
         const OptionDesc& d = s_options[i];
         char buf[512];
-        GetPrivateProfileStringA(d.section, d.key, kMissing, buf, sizeof(buf), iniPath);
-        if (strcmp(buf, kMissing) == 0 && d.offset == offsetof(CommunityPatchOptions, gwx.iniParserFix))
-            GetPrivateProfileStringA(d.section, "IniNewSectionFix", kMissing, buf, sizeof(buf), iniPath);   // its old name
+        const char* section = d.section;
+        GetPrivateProfileStringA(section, d.key, kMissing, buf, sizeof(buf), iniPath);
+        if (strcmp(buf, kMissing) == 0 && strcmp(section, "Misc") == 0) {
+            section = kOldMiscSection;      // [Misc] lacks the key: the section's old name [GWX]
+            GetPrivateProfileStringA(section, d.key, kMissing, buf, sizeof(buf), iniPath);
+        }
         if (strcmp(buf, kMissing) == 0)
             continue;                       // key missing: GWX default stays
         if (d.offset == offsetof(CommunityPatchOptions, gwx.userFolderName) && !ValidUserFolderName(buf)) {
             // a name that is no single folder inside My Documents (or does not fit): the vanilla folder
-            Warn(d.section, d.key, "invalid folder name, SH3 used", buf);
+            Warn(section, d.key, "invalid folder name, SH3 used", buf);
             strcpy(o.gwx.userFolderName, "SH3");
             continue;
         }
         bool clamped;
         if (!Apply(d, buf, o, &clamped))
-            Warn(d.section, d.key, "malformed value, default kept", buf);
+            Warn(section, d.key, "malformed value, default kept", buf);
         else if (clamped)
-            Warn(d.section, d.key, "value out of range, clamped", buf);
+            Warn(section, d.key, "value out of range, clamped", buf);
     }
     if (!o.general.enabled) {
         char logFile[sizeof(o.general.logFile)];
@@ -555,21 +559,6 @@ bool ValidUserFolderName(const char* raw)
     return true;
 }
 
-char* TrimIniName(char* s)
-{
-    if (!s || !g_cp.gwx.iniParserFix)
-        return s;
-    char* b = s;
-    while (*b == ' ' || *b == '\t')
-        b++;
-    int n = (int)strlen(b);
-    while (n > 0 && (b[n - 1] == ' ' || b[n - 1] == '\t'))
-        n--;
-    memmove(s, b, n);
-    s[n] = 0;
-    return s;
-}
-
 void* LoadAct(const char* fileName)
 {
     if (IsActSkipped(fileName))
@@ -619,10 +608,6 @@ void Startup(const char* exeDir)
     WriteLog(dir, result);
     InterfaceStartup();         // our plugins' options, the cleared live state and the exported interface
                                 // (CPInterface.cpp)
-    // [GWX] IniParserFix: Data/Cfg/Sensors.cfg was read by a static constructor before WinMain, when FileManager
-    // could not see the switch yet (no interface): read it again now that it can (Sensors/SensorParams.cpp)
-    if (g_cp.gwx.iniParserFix)
-        CP_ReloadSensorParams();
 }
 
 }   // namespace CommunityPatches

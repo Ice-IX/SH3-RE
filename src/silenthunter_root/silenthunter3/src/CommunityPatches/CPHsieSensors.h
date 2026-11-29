@@ -54,10 +54,6 @@
 // sh3commands/SH3Commands.cpp SH3Commands::Action (hsie.external_torpedo_reload): the handler list that
 // executes queued command i (none while a dive command is locked out)
 #define CP_RELOAD_LOCKOUT(list, cmds, i)        (cp::hooks::DiveCommandBlocked(cmds, i) ? 0 : list)
-// sh3commands/SH3Commands.cpp SH3Commands::GetCommandID ([GWX] IniParserFix): the command name read from an ini value
-// without its leading / trailing spaces and tabs ("Name=Rise_UZO\t;..." finds Rise_UZO); CommunityPatches.cpp
-#define CP_INI_NAME_TRIM(buf)                   CommunityPatches::TrimIniName(buf);
-namespace CommunityPatches { char* TrimIniName(char* s); }
 // sh3commands/InOutCmd/SubCmd.cpp
 //   AimGun (hsie.torpedo_failure): the torpedo's depth setting (float bits) at the launch
 #define CP_SUBCMD_AIMGUN(depthBits, tube)       depthBits = cp::hooks::TorpedoLaunchDepth(depthBits, tube);

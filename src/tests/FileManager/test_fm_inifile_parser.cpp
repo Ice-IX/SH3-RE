@@ -1,13 +1,21 @@
-// Unit test of [GWX] IniParserFix (IniFile.cpp compiled with FILEMANAGER_CP; the switch is this test's
-// CPFm_IniParserFix, i.e. what CPFileManager.cpp reads from the exe's interface).  Every case runs with the switch
-// off (1.4b's parser: the values keep their padding, the typed getters miss "true\t\t", a comment-only section line
-// leaves the section's hash uninitialised) and on (the padding before an inline comment dropped, the typed getters
-// trim, the hash zeroed).  The stage-2 build (--stability) runs it too, with the fixes switched off at run time
-// (SH3_StabilityEnabled below: GW-NewSection would zero the hash whatever the switch), so that "off" is 1.4b.
+// Unit test of [Stability] IniParserFix (INI-PARSER, docs/stability/GAMEPLAY_FIXES.md) in FileManager's ini parser
+// (IniFile.cpp).  Every case knows its result with the fix off (1.4b's parser: the values keep their padding, the
+// typed getters miss "true\t\t", a comment-only section line leaves the section's hash uninitialised) and on (the
+// padding before an inline comment dropped, the typed getters trim, the hash zeroed).
+//
+// Plain build (run_tests.py without --stability, no STAB_ENABLED): the switch compiles to 0, so 1.4b's results.
+// --stability: IniFile.cpp is compiled as in FileManager.dll (STAB_ENABLED, it asks the exe), and this test exe is the
+// exe: it links Stability/Stability.cpp with STAB_EXE, whose SH3_StabilityEnabled / SH3_StabilitySwitch exports read
+// communitypatches.ini next to the exe, as sh3.exe's do.  The test writes that file once per setting and runs itself
+// for each (FM_IPF_EXPECT = the expected switch): the child reads a padded file through CIniFile in a static
+// constructor, before main, as sh3.exe's g_SensorsConfig constructor reads Sensors.cfg before WinMain, and then runs
+// every case.  So the switch is seen before WinMain (no second read of Sensors.cfg is needed), [Stability] Enabled=0
+// and IniParserFix=0 both give 1.4b, and the old key [Misc] / [GWX] IniNewSectionFix is read when [Stability] has none.
 #define FILEMANAGER_EXPORTS
 #define FM_USE_INIFILE
 #define FM_USE_TEXTFILE
 #include "../../silenthunter_root/silenthunter3/src/FileManager/FileManager.h"
+#include <windows.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -16,10 +24,7 @@
 #define CHECKS(a, b) do { const char *a_ = (a), *b_ = (b); \
     if (!a_ || !b_ || strcmp(a_, b_)) { FAIL(); printf("    got \"%s\", want \"%s\"\n", a_ ? a_ : "(null)", b_ ? b_ : "(null)"); } } while (0)
 
-static int g_fix;
-int CPFm_IniParserFix() { return g_fix; }
-// what a DLL built with STAB_ENABLED asks the exe (Stability.h): the stage-2 fixes off
-extern "C" __declspec(dllexport) int __cdecl SH3_StabilityEnabled() { return 0; }
+static int g_fix;           // the switch this run expects
 
 extern "C" void *fake_unused = 0;
 extern "C" void fake_unused_fn() {}
@@ -34,15 +39,31 @@ void GetFileCallback(sVirtual **cb, unsigned int *param)
     if (param) *param = 0;
 }
 
-// CIniFile::strSection (IniFileData.h)
-struct SectionView { char *name; char *comment; int hash; void *entries; SectionView *next; };
-
 static void WriteText(char const *path, char const *text)
 {
     FILE *f = fopen(path, "wb");
     fwrite(text, 1, strlen(text), f);
     fclose(f);
 }
+
+// Before main (the first use of the switch in IniFile.cpp, which then keeps it): Sensors.cfg's padded key.
+// -1 = not read.
+struct EarlyRead {
+    int crewEfficiency, critical;
+    EarlyRead() : crewEfficiency(-1), critical(-1)
+    {
+        WriteText("fm_ipf_early.cfg", "[SensorParameters]\r\nVisual uses crew efficiency=true\t\t;[true or false]\r\n"
+                                      "[NKeel]\r\nCritical=Yes          \r\n");
+        CIniFile ini("fm_ipf_early.cfg", false);
+        crewEfficiency = ini.GetPrivateProfileBool("SensorParameters", "Visual uses crew efficiency", false);
+        critical = ini.GetPrivateProfileYesNo("NKeel", "Critical", false);
+        remove("fm_ipf_early.cfg");
+    }
+};
+static EarlyRead s_early;
+
+// CIniFile::strSection (IniFileData.h)
+struct SectionView { char *name; char *comment; int hash; void *entries; SectionView *next; };
 
 static char *ReadText(char const *path, char *buf, int size)
 {
@@ -164,8 +185,8 @@ static int TestValues(bool crypted)
     return fails;
 }
 
-// gwx.filemanager_newsection_fix: a comment-only line before the first section creates a nameless section whose
-// hash 1.4b never sets (here 0xcdcdcdcd from the allocator); IniParserFix (and the stage-2 GW-NewSection) zero it.
+// GW-NewSection (gwx.filemanager_newsection_fix): a comment-only line before the first section creates a nameless
+// section whose hash 1.4b never sets (here 0xcdcdcdcd from the allocator); IniParserFix zeroes it.
 static int TestNewSection()
 {
     int fails = 0;
@@ -181,13 +202,82 @@ static int TestNewSection()
     return fails;
 }
 
-int test_fm_inifile_cp()
+// One run: the static constructor's results and every case, for the switch this run expects.
+static int RunCases()
 {
     int fails = 0;
-    for (g_fix = 0; g_fix <= 1; g_fix++) {
-        fails += TestValues(false);
-        fails += TestValues(true);
-        fails += TestNewSection();
+    CHECK(s_early.crewEfficiency == g_fix && s_early.critical == g_fix);
+    fails += TestValues(false);
+    fails += TestValues(true);
+    fails += TestNewSection();
+    return fails;
+}
+
+// The settings of communitypatches.ini next to the exe (NULL text: no file) and the switch each must give.
+static const struct { const char *ini; int fix; } kSettings[] = {
+    { 0, 1 },                                                       // no file: the default 1
+    { "[Stability]\nIniParserFix=1\n", 1 },
+    { "[Stability]\nIniParserFix=0\n", 0 },
+    { "[Stability]\nIniParserFix=0 ; off\n", 0 },
+    { "[Stability]\nEnabled=0\nIniParserFix=1\n", 0 },              // Enabled=0: every stage-2 fix off
+    { "[Stability]\nEnabled=0\n", 0 },
+    { "[Stability]\nEnabled=1\n", 1 },
+    { "[Misc]\nIniNewSectionFix=0\n", 0 },                          // the old key, in [Misc] ...
+    { "[GWX]\nIniNewSectionFix=0\n", 0 },                           // ... and in [GWX], the section's old name
+    { "[GWX]\nIniNewSectionFix=1\n", 1 },
+    { "[Misc]\nIniNewSectionFix=1\n[GWX]\nIniNewSectionFix=0\n", 1 },   // [Misc] first
+    { "[Stability]\nIniParserFix=1\n[GWX]\nIniNewSectionFix=0\n", 1 },  // [Stability] wins
+    { "[Stability]\nEnabled=0\n[GWX]\nIniNewSectionFix=1\n", 0 },
+    { "[GWX]\nIniParserFix=0\n", 1 },                               // (only the old name IniNewSectionFix is read)
+};
+
+int test_fm_inifile_parser()
+{
+    char expect[8];
+    if (GetEnvironmentVariableA("FM_IPF_EXPECT", expect, sizeof(expect))) {
+        g_fix = atoi(expect);                                       // a child run (below)
+        return RunCases();
     }
+    if (!GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilitySwitch")) {
+        g_fix = 0;                                                  // plain build: no fix, 1.4b
+        printf("  plain build: the switch is compiled out\n");
+        return RunCases();
+    }
+    char exe[MAX_PATH], ini[MAX_PATH + 32];
+    DWORD n = GetModuleFileNameA(NULL, exe, MAX_PATH);
+    if (!n || n >= MAX_PATH)
+        return 1;
+    strcpy(ini, exe);
+    char *slash = strrchr(ini, '\\');
+    strcpy(slash ? slash + 1 : ini, "communitypatches.ini");
+    int fails = 0;
+    for (int i = 0; i < (int)(sizeof(kSettings) / sizeof(kSettings[0])); i++) {
+        DeleteFileA(ini);
+        if (kSettings[i].ini)
+            WriteText(ini, kSettings[i].ini);
+        char v[4];
+        sprintf(v, "%d", kSettings[i].fix);
+        SetEnvironmentVariableA("FM_IPF_EXPECT", v);
+        STARTUPINFOA si;
+        PROCESS_INFORMATION pi;
+        memset(&si, 0, sizeof(si));
+        si.cb = sizeof(si);
+        DWORD code = 1;
+        if (CreateProcessA(exe, NULL, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) {
+            WaitForSingleObject(pi.hProcess, INFINITE);
+            GetExitCodeProcess(pi.hProcess, &code);
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+        }
+        if (code) {
+            fails++;
+            printf("  setting %d (%s): child failed, exit code %lu\n", i, kSettings[i].ini ? kSettings[i].ini : "no file",
+                   code);
+        }
+    }
+    SetEnvironmentVariableA("FM_IPF_EXPECT", NULL);
+    DeleteFileA(ini);
+    printf("  %d settings of communitypatches.ini, each in its own process\n",
+           (int)(sizeof(kSettings) / sizeof(kSettings[0])));
     return fails;
 }

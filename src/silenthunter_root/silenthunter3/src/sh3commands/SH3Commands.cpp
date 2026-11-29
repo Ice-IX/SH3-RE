@@ -108,7 +108,12 @@ bool SH3Commands::RegisterCmdHandler(InOutCmd *handler)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_RELOAD_LOCKOUT(list, cmds, i)        list
-#define CP_INI_NAME_TRIM(buf)
+#endif
+STAB_SWITCH(IniParserFix, 1)                // INI-PARSER (docs/stability/GAMEPLAY_FIXES.md): GetCommandID's name
+#ifdef STAB_ENABLED                         //   read from an ini value without its blanks ("Name=Rise_UZO\t;...")
+#define CMD_INI_NAME_TRIM(buf)                  if (STAB_FIX(IniParserFix)) StabTrimBlanks(buf);
+#else
+#define CMD_INI_NAME_TRIM(buf)
 #endif
 #line 108
 // FUNCTION: SH3 0x0050ef60
@@ -220,7 +225,7 @@ int SH3Commands::GetCommandID(const char *name)
             break;
         }
     }
-    CP_INI_NAME_TRIM(buf) for (unsigned int cmd = 0; cmd < CMD_COUNT; cmd++)   // IniParserFix: "Rise_UZO\t" (CPHsieSensors.h)
+    CMD_INI_NAME_TRIM(buf) for (unsigned int cmd = 0; cmd < CMD_COUNT; cmd++)   // [Stability] IniParserFix: "Rise_UZO\t"
         if (!strcmpi(buf, s_cmdNames[cmd]))
             return cmd;
     return strcmpi(buf, "Crew") == 0 ? CMDF_CREW : 0;

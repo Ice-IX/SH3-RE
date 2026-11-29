@@ -15,17 +15,17 @@
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixZonesForceMultiplier, 0)     // A3-COL-02 (category B): honour Zones.cfg's <cargo>ForceMultiplyer
-// [GWX] IniParserFix (CPCollisions.cpp): the Category / CargoType names without leading / trailing spaces and tabs
-// ("Category=Engines Room   " finds "Engines Room"); the value in the ini stays as it is.  Off: the name unchanged.
-#ifdef SH3COLLISIONS_CP
-char *CPCol_IniName(char *s);
-char *CPCol_IniNameCopy(char *s, char *buf, int size);
-#define ZONES_INI_NAME(s)               CPCol_IniName(s)
-#define ZONES_INI_NAME_COPY(s, buf)     CPCol_IniNameCopy(s, buf, sizeof(buf))
+STAB_SWITCH(IniParserFix, 1)               // INI-PARSER (GAMEPLAY_FIXES.md): the Category / CargoType names without
+// leading / trailing spaces and tabs ("Category=Engines Room   " finds "Engines Room", Stability.h StabTrimBlanks /
+// StabTrimCopy); the value in the ini stays as it is.  Off (or without STAB_ENABLED): the name unchanged.
+#ifdef STAB_ENABLED
+#define ZONES_INI_NAME(s)               (STAB_FIX(IniParserFix) ? StabTrimBlanks(s) : (s))
+#define ZONES_INI_NAME_COPY(s, buf)     (STAB_FIX(IniParserFix) ? StabTrimCopy(s, buf, sizeof(buf)) : (s))
 #else
 #define ZONES_INI_NAME(s)               (s)
 #define ZONES_INI_NAME_COPY(s, buf)     (s)
 #endif
+//
 #define ZONESPROPS_CLASSID  0x346F3CD1
 #define MSG_ZP_GETPROPS     7000            // FITTED names
 #define MSG_ZP_SAVE         7001
