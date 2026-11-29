@@ -250,9 +250,16 @@ void CPEnvSim_OneAlexRainFog(SEnvMgr *mgr)
 // change at once) or, with FixFoggyStormsMonthWrap, real hours.  The first change comes with the first frame
 // (the stamp of the last change starts at 0); the state lives as long as the process (as OneAlex's), so after
 // loading an older save there is no change until the game time has passed the last change again
-// ([Stiebler] FixFoggyStormsCycleRewind: a game time earlier than the last change restarts the cycle's clock
-// there, with no change; the next one comes FoggyStormsChangeHours later.  User decision 2026-11-28: a change
-// at once would let a reload re-roll the weather).
+// ([Stiebler] FixFoggyStormsCycleRewind: a game time earlier than the last change, or the first check after an
+// in-mission load, restarts the cycle's clock there, with no change; the next one comes FoggyStormsChangeHours
+// later.  User decisions 2026-11-28: a change at once would let a reload re-roll the weather; after a program
+// start lastChange is 0, so without the load case the first check after any load would change it (audit4
+// REWIND_AND_AI03.md F1).  A new mission or patrol keeps OneAlex's immediate first change.)
+static bool s_cpCycleLoaded;   // set by CPEnvSim_LoadDone, cleared by the next cycle check
+void CPEnvSim_LoadDone()
+{
+    s_cpCycleLoaded = true;
+}
 // At a change the timer loses one period, as in the original code (it may run negative; nothing else reads it).
 bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period)
 {
@@ -264,7 +271,9 @@ bool CPEnvSim_WeatherCycle(SEnvMgr *mgr, float dt, int period)
         t = dt + mgr->m_fWeatherTimer;
     mgr->m_fWeatherTimer = (float)t;
     int now = WeatherStamp(mgr);
-    if (g_cpEnvSim.foggyStormsCycleRewind && now < d.lastChange) {   // FixFoggyStormsCycleRewind
+    bool loaded = s_cpCycleLoaded;
+    s_cpCycleLoaded = false;
+    if (g_cpEnvSim.foggyStormsCycleRewind && (loaded || now < d.lastChange)) {   // FixFoggyStormsCycleRewind
         d.lastChange = now;
         return false;
     }

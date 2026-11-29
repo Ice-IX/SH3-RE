@@ -192,6 +192,9 @@ gives the wind speed; use time compression at sea.
   change, then load a save from before it (in game time). With 1 (shipped): the load does not change the weather;
   the next change comes 18 to 19 hours after the loaded time, then every 18 to 19 hours. With 0 (OneAlex's
   original): no change until the game time has passed that last change again
+- [ ] OneAlex values, start the game and load an in-mission save: with `FixFoggyStormsCycleRewind=1` the weather
+  stays as saved (no change in the first moments; the next one 18 to 19 hours later); with 0 it changes at once.
+  A new mission still gets its first change right at the start
 - [ ] fine-tuning: FoggyStormsMinWind=5.0 with the GWX values: the wind never falls below 5 m/s;
   FoggyStormsChangeHours=6 with the GWX values: a change every 6 to 7 hours and Stiebler's storm rule still works
 - [ ] a malformed or out-of-range value (FoggyStormsChangeHours=abc, FoggyStormsMinWind=99): the game starts, the

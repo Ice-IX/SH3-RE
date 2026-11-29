@@ -1737,8 +1737,12 @@ void SEnvMgr::SetTime(float dt, int scale)
 // FUNCTION: ENVSIM 0x10009d50
 void SEnvMgr::ConfigObject(unsigned int cfg)
 {
-    if (!cfg)
+    if (!cfg) {
         m_bMaster = true;
+#ifdef ENVSIM_CP
+        CPEnvSim_LoadDone();    // FixFoggyStormsCycleRewind: ConfigObject(0) comes only at the end of an in-mission load
+#endif
+    }
     else if (cfg & 1)
         m_bMaster = false;
 }

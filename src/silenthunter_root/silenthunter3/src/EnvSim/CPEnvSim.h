@@ -32,6 +32,9 @@ struct CPEnvSimGate
 };
 extern CPEnvSimGate g_cpEnvSim;
 
+// [Stiebler] FixFoggyStormsCycleRewind: an in-mission load has just ended (SEnvMgr::ConfigObject(0), which only
+// CPageModeB::Run calls); the weather cycle then starts its clock at the loaded time instead of changing
+void CPEnvSim_LoadDone();
 // hsie.night_vision: the fog far value times the night factor of the sun height (GetRange's *b)
 float CPEnvSim_NightFar(FogTable *fog, double farValue);
 // hsie.weather_timer_random: the master's weather timer step; true = a weather change is due
