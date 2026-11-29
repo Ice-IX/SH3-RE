@@ -72,12 +72,6 @@ ALLOWED_NEW_IMPORTS = {
 # it is terminated without setting its done flag); polled, never waited on alone (the user allowed it 2026-11-27)
 ALLOWED_NEW_IMPORTS['sh3sound']['kernel32.dll!WaitForSingleObject'] = 'A2-CPK-07: the music loader thread has ended (stage 2)'
 ALLOWED_NEW_IMPORTS['movietex'] = {'avifil32.dll!AVIStreamRelease': 'UI-37: the AVI stream is released (stage 2)'}
-# stage 3a WP8 (communitypatches.ini [Debug] MessageLog, MessageNet/MsgLog.h): the key is read from the ini next to
-# sh3.exe and the log is written to MessageNet.log; nothing of it runs with the key off
-_MSGLOG = 'MsgLog.h: [Debug] MessageLog (the ini read, MessageNet.log)'
-ALLOWED_NEW_IMPORTS['messagenet'] = {'kernel32.dll!GetModuleFileNameA': _MSGLOG,
-                                     'kernel32.dll!GetPrivateProfileStringA': _MSGLOG,
-                                     'msvcr71.dll!fopen': _MSGLOG, 'msvcr71.dll!fflush': _MSGLOG}
 # stage 2 (GAMEPLAY_FIXES KRN-70, FixDeviceResetRetry): Kernel's PresentFrame retries a failed device reset with the
 # messages pumped, and puts back a WM_QUIT that arrives while the device is lost (OTLENG_dx.CPP RecoverDevice)
 ALLOWED_NEW_IMPORTS.setdefault('kernel', {}).update({
