@@ -1,0 +1,20 @@
+; binkw32.def - the RAD Bink exports movietex.act calls (movietex\bink.h; the 9 functions movietex.cpp uses).
+; The names are binkw32.dll's own export names: __stdcall, with the C decoration (leading underscore, @<bytes of
+; arguments>), as the DLL exports them.  Checked against the Steam copy of Silent Hunter III's binkw32.dll.
+;
+; This list is the input of make_binkw32_lib.py, not of `lib /def:` directly: VS2022's lib.exe turns a .def entry
+; `BinkOpen@8` into the import name `BinkOpen@8` (name type NO_PREFIX) and `_BinkOpen@8` into the symbol
+; `__BinkOpen@8`; neither binds to the DLL's export `_BinkOpen@8`.  make_binkw32_lib.py therefore compiles one
+; __declspec(dllexport) __stdcall stub per entry and lets lib.exe build the import library from the object's
+; /EXPORT directives (name type NAME: the import name is the symbol `_BinkOpen@8` itself, as RAD's binkw32.lib).
+LIBRARY binkw32.dll
+EXPORTS
+    _BinkOpen@8
+    _BinkClose@4
+    _BinkDoFrame@4
+    _BinkNextFrame@4
+    _BinkWait@4
+    _BinkGoto@12
+    _BinkService@4
+    _BinkSetSoundTrack@8
+    _BinkCopyToBuffer@28
