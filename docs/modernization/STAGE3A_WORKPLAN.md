@@ -781,7 +781,8 @@ component). Both rerun: the same 9-entry binkw32.lib, sound_vorbis.lib / sound_o
   VS2022 code's. K3 13/13, MSAA 40/40 on both toolchains.
 * **K1 has one failing check on both toolchains** ("float step: target untouched"): the test still expects the
   original sFloatController step case, which stage 2's `FixKernelControllers` (default on) changed; it fails the same
-  way with the VC7.1 Kernel.dll. Not a 3a difference; WP8 updates the expectation (or runs it with the fix off).
+  way with the VC7.1 Kernel.dll. Not a 3a difference. **Updated 2026-11-29:** the test now expects the fixed step
+  (hold the key's value, the next key's at t ≥ 1); K1 17/17 on both toolchains.
 * FileManager 6/6 and 7/7 (`--stability`), SimData 4/4: pass with VS2022 and with VC7.1.
 * VC7.1 suites after the changes: Kernel K7 (own build_kernel.py build) PASS, CommunityPatches, Mission, Modernization,
   SH3, Stability, menubase, sh3commands, game/font, game/GameInfoSensor, game/TerUtils all pass; `python -m pytest -q

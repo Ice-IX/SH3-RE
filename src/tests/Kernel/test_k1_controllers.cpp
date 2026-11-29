@@ -48,10 +48,12 @@ static void TestFloat()
     c->ComputeValue(2, 1.0f);
     check(out == 2.0f, "float linear: t 1 gives the next key");
 
-    // step (flags 1): no case, the target is not written, true is returned
+    // step (flags 1): FixKernelControllers (stage 2, default on; no ini here) holds the key's value, the next
+    // key's at t >= 1, and returns true (the original had no case: the target stayed untouched)
     c->_unk_0x58 = 1;
     out = 42.0f;
-    check(c->ComputeValue(1, 0.5f) && out == 42.0f, "float step: target untouched, returns true");
+    check(c->ComputeValue(1, 0.5f) && out == 1.0f, "float step: holds key 1, returns true");
+    check(c->ComputeValue(1, 1.0f) && out == 3.0f, "float step: t 1 gives the next key");
 
     // Bezier (flags 2) with the engine's default tangents
     c->_unk_0x58 = 2;

@@ -217,11 +217,11 @@ built without the stage-2 fixes.
 
 Stage 3a moves the build to Visual Studio 2022 (x86, the current CRT), with the same behaviour as the stage-2
 build ([modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md)). The VC7.1 build above stays as it
-is until the new one is proven. **State (WP4, 2026-11-28):** the solution and all 28 projects (sh3.exe, Kernel.dll
-and the 26 other DLLs / `.act`) load and pass their checks; `Kernel.dll` and the eight engine DLLs (`property`,
-`StateMachine`, `MessageNet`, `FileManager`, `Utils`, `SimData`, `MissionEngine`, `DrawLib`) and `movietex.act` build
-end to end, with the v2.0 export tables (plan section 5.4). The plugins and sh3.exe are work packages 5 and 6 of the
-plan; until then they may fail to compile or link.
+is until the new one is proven. **State (WP7, 2026-11-29):** all 28 images (sh3.exe, Kernel.dll and the 26 other
+DLLs / `.act`) build end to end, with the v2.0 export tables (plan sections 5.4, 5.5). The first in-game runs are
+under way (WP7, plan section 5.6): the game starts, runs the menus and loads into the world; the two crashes found so
+far (class layouts after STL members, EnvSim's copy of VC7.1's multimap) are fixed. Not yet proven equal to the
+VC7.1 build (WP8): play it in a **copy** of the game folder only.
 
 ### What you need
 
