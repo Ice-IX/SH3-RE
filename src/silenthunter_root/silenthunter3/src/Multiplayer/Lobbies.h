@@ -85,7 +85,11 @@ typedef std::vector<SRemoteSession> CRemoteSessionVector;
 class CRemoteSessions : public CRemoteSessionVector
 {
 public:
+#if _MSC_VER >= 1900    // msvcp140's _Tidy is private: the same (elements destroyed, storage freed, the three pointers 0)
+    void Reset() { CRemoteSessionVector().swap(*this); }
+#else
     void Reset() { _Tidy(); }
+#endif
 };
 
 // --- a session heard on the LAN (0x34 bytes) ---
@@ -104,7 +108,11 @@ typedef std::vector<SLanSession> CLanSessionVector;
 class CLanSessions : public CLanSessionVector
 {
 public:
+#if _MSC_VER >= 1900    // as CRemoteSessions::Reset
+    void Reset() { CLanSessionVector().swap(*this); }
+#else
     void Reset() { _Tidy(); }
+#endif
 };
 
 // --- the game-service library's LAN lobby (FITTED view: 0x168 bytes, one vptr; ctor 0x10031560,

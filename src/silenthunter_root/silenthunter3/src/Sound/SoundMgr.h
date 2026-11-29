@@ -21,7 +21,7 @@ struct SoundMgrCtl : public sController
 // The manager: per sound type volume (0..100), fade factor and mute; type 255 is the master
 class SOUND_API SoundMgr : public sRuntimeClass
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(SoundMgr)
     virtual unsigned int GetClassID() { return SOUNDMGR_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == SOUNDMGR_CLASSID || sRuntimeClass::IsKindOf(id); }
     virtual sRuntimeInstance *New(sRuntimeInstance **list, unsigned int, unsigned int)

@@ -45,7 +45,7 @@ template <> RadarViewBase::RuntimeClass::RuntimeClass()
 
         new(__FILE__, __LINE__) CCopyProp("LogFactor", "float", "Logarithmic display factor", (void *)0x60, 4, 0)))))); //@L46
 }
-template <> RadarViewBase::RuntimeClass RadarViewBase::rtClass;
+template <> RadarViewBase::RuntimeClass RadarViewBase::rtClass SH3CTL_RTCLASS_INIT;
 
 // FUNCTION: SH3CONTROLLERS 0x1000c320
 void CRadarView::DrawBackground(sCamera *cam)

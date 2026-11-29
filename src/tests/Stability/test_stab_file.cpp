@@ -45,9 +45,16 @@ static void TestCloseAndReplace()
     CHECK(Is("career.cfg", "new"));
     CHECK(!Exists("career.cfg" STAB_TMP_SUFFIX));
     // a write error (the stream's error flag, read with ferror: A2-MP-12) keeps the old file and removes the temporary
+#if _MSC_VER >= 1900
+    // UCRT's FILE is opaque: the temporary is written, then a write to a read-only stream of it sets the error flag
+    Write("career.cfg" STAB_TMP_SUFFIX, "broken");
+    f = fopen("career.cfg" STAB_TMP_SUFFIX, "rb");
+    CHECK(fputs("broken", f) == EOF && ferror(f));
+#else
     f = fopen("career.cfg" STAB_TMP_SUFFIX, "wb");
     fputs("broken", f);
     f->_flag |= _IOERR;
+#endif
     CHECK(StabCloseAndReplace(f, "career.cfg" STAB_TMP_SUFFIX, "career.cfg") == 0);
     CHECK(Is("career.cfg", "new"));
     CHECK(!Exists("career.cfg" STAB_TMP_SUFFIX));

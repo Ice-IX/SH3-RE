@@ -27,7 +27,7 @@ template <> UnitMarkBase::RuntimeClass::RuntimeClass()
         new(__FILE__, __LINE__) CCopyProp("YDim", "float", "Mark Y dimension (in meters)", (void *)0x150, 4,
         new(__FILE__, __LINE__) CCopyProp("Depth", "float", "Mark will be displayed when object is below this depth (in meters)", (void *)0x154, 4, 0)))));
 }
-template <> UnitMarkBase::RuntimeClass UnitMarkBase::rtClass;
+template <> UnitMarkBase::RuntimeClass UnitMarkBase::rtClass SH3CTL_RTCLASS_INIT;
 
 #include "../FileManager/FileManager.h"
 

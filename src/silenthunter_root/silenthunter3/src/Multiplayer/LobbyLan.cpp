@@ -162,7 +162,7 @@ void CLobbyLan::Process(float dt)
 // compiled the function that took the ID's address (it then knows ReadInt keeps no pointer to it).
 // The link keeps LobbyRemote.obj's copy.  Defined after Process, which therefore waits for it and is
 // compiled among the template instances, where the original has it.
-inline bool CMPStream::ReadInt(void *v)
+MP_READINT_INLINE bool CMPStream::ReadInt(void *v)
 {
     if (error)
         return false;

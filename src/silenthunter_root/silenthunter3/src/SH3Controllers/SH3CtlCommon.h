@@ -83,4 +83,12 @@ public:
 };
 #define WATCHMAN_IFACE(inst) ((IWatchMan *)((char *)(inst) + 0x40))
 
+// The TUs' `template <> X::rtClass SH3CTL_RTCLASS_INIT;` lines (EngAlloc __LINE__s follow, so the line stays one
+// line): VS2022 needs the initializer to make the explicit specialization a definition; VC7.1 took it as one.
+#if _MSC_VER >= 1900
+#define SH3CTL_RTCLASS_INIT {}
+#else
+#define SH3CTL_RTCLASS_INIT
+#endif
+
 #endif // SH3CONTROLLERS_SH3CTLCOMMON_H

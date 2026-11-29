@@ -124,6 +124,9 @@ CTerrainCollider::Base::RuntimeClass::RuntimeClass()
         new CCopyProp("Radius", "float", "The radius of sphere modelling the object [0.1m]", (void *)0x5C, 4, 0));
 }
 template <> CTerrainCollider::Base::RuntimeClass CTerrainCollider::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
+template <> CTerrainCollider::Base::RuntimeClass CTerrainCollider::Base::rtClass{};
+#endif
 
 // FUNCTION: SH3COLLISIONS 0x10014b00
 CTerrainCollider::CTerrainCollider(sRuntimeInstance **list, sObject *owner) : Base(list, owner)

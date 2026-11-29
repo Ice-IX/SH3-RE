@@ -10,7 +10,7 @@
 // (the property names below are those of the sound library records and of the controller)
 // Parameters of one sound (0x22C bytes; ctor 0x10007250, Copy 0x10007300 in SSource.cpp)
 struct SOUND_API SoundInfo
-{
+{ ENG_NO_IMPLICIT_MOVE(SoundInfo)
     char  name[0x100];              // +0x000  "Name" ("default"): the library key
     char  waveName[0x100];          // +0x100  "WaveName" ("sample.wav"): file, relative to the library folder
     bool  isFolder;                 // +0x200  "IsFolder" (not read by Sound.act's code)
@@ -43,7 +43,7 @@ struct SOUND_API SoundInfoProp
 
 // One entry of the sound data library (an sAutoList of SoundInfo)
 struct SOUND_API SSourceData : public sAutoList
-{
+{ ENG_NO_IMPLICIT_MOVE(SSourceData)
     SoundInfo info;                 // +0x0C
 
     SSourceData(sAutoList **list) : sAutoList(list) {}
@@ -52,7 +52,7 @@ struct SOUND_API SSourceData : public sAutoList
 
 class SOUND_API SoundDataLib       // the sound library: all named SoundInfo records loaded from one file
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(SoundDataLib)
     static SSourceData *pData;      // the records
     static char szFolder[];         // the folder of the library file (with the trailing separator)
     static bool Serialize(const char *file, bool load);

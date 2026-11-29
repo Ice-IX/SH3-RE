@@ -533,7 +533,11 @@ bool CPageModeC::Load(int arg)
     // the window closes below (GetStat 0x1301 / 0x1300; 0 = the switch is off or an original MessageNet)
     if (StabOn())
         ((IMessengerStats *)msg)->vf14(0x1301);
+#if _MSC_VER >= 1900    // a block: the gotos to fail above must not jump into id's scope (C2362); VC7.1 keeps its frame layout
+    { MsgNet::SIDNet id;
+#else
     MsgNet::SIDNet id;
+#endif
     for (id.machine = 0; id.machine < idm->GetNumWorlds(); id.machine++) {
         // MP-13 (a diagnostic): the messages this world's InstantSaves post (queue growth) and the ones the
         // Update below writes to the .isf; more written than posted = other traffic in the .isf (missing from save.tmp)
@@ -556,7 +560,11 @@ bool CPageModeC::Load(int arg)
                 StabMpLog("MP-13: save, world %d: %u messages written to the .isf, %u posted by InstantSave",
                           (int)id.machine, sent, posted);
         }
+#if _MSC_VER >= 1900
+    } }
+#else
     }
+#endif
     // MP-13: close the window; the held messages join the queue (the number is returned).  A2-MP-04: the original
     // wrote such a follow-up into this save's .isf, so one more Update sends it there now, and the writer keeps a copy
     // of those chunks for save.tmp (below), where every later save finds it.  Without held messages nothing changes.

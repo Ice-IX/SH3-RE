@@ -50,6 +50,9 @@ ShellUserDataCfg::Base::RuntimeClass::RuntimeClass()
     m_pProps->m_pChild->m_pOffset = (void *)0x50;
 }
 template <> ShellUserDataCfg::Base::RuntimeClass ShellUserDataCfg::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
+template <> ShellUserDataCfg::Base::RuntimeClass ShellUserDataCfg::Base::rtClass{};
+#endif
 
 // Header (ShellManager.h, TRuntime.H) and compiler-generated functions:
 // FUNCTION: SH3CONTROLLERS 0x10010600

@@ -384,6 +384,9 @@ inline CShipDamageState::Base::RuntimeClass::RuntimeClass()
     ExportClass("ShipDamageState", "Maintain the damage state of the sub for interior state machine", (RuntimeCategory)1000, 0);
 }
 template <> CShipDamageState::Base::RuntimeClass CShipDamageState::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
+template <> CShipDamageState::Base::RuntimeClass CShipDamageState::Base::rtClass{};
+#endif
 
 // In-class, template and STL members (bound by sh3match):
 // FUNCTION: SH3COLLISIONS 0x10011f50

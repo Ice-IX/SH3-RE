@@ -117,6 +117,9 @@ CExplossive::Base::RuntimeClass::RuntimeClass()
                           (sRuntimeInstance **)sObject::globallist, 0, 0, 0)));
 }
 template <> CExplossive::Base::RuntimeClass CExplossive::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
+template <> CExplossive::Base::RuntimeClass CExplossive::Base::rtClass{};
+#endif
 
 // FUNCTION: SH3COLLISIONS 0x10008240
 CExplossive::CExplossive(CExplossive &other) : Base(other)

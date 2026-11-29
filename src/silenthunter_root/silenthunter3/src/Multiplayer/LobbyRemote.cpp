@@ -398,7 +398,7 @@ SRemoteSession::SRemoteSession(int port)
 
 // FUNCTION: MULTIPLAYER 0x10005a40
 // (inline: LobbyLan.cpp has the same definition; FITTED, twenty-first pass)
-inline bool CMPStream::ReadInt(void *v)
+MP_READINT_INLINE bool CMPStream::ReadInt(void *v)
 {
     if (error)
         return false;

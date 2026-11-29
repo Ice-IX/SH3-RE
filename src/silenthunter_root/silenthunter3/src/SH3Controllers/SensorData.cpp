@@ -94,7 +94,7 @@ template <> SensorDataBase::RuntimeClass::RuntimeClass()
             SectorGroup86("ElevationMin", "Minimum Elevation (in degrees 0-360)", "ElevationMax", "Maximum Elevation (in degrees 0-360)"),
             0)))))))))))))))));
 }
-template <> SensorDataBase::RuntimeClass SensorDataBase::rtClass;
+template <> SensorDataBase::RuntimeClass SensorDataBase::rtClass SH3CTL_RTCLASS_INIT;
 
 struct SensorSector { float Min; float Max; };      // "BearingMin/Max", "ElevationMin/Max"
 
@@ -481,7 +481,7 @@ template <> SensorStationBase::RuntimeClass::RuntimeClass()
     ExportClass("SensorStation", "CSensorStation Action Controller.", (RuntimeCategory)1000,
         new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)0x48, 4, 0)); //@L437
 }
-template <> SensorStationBase::RuntimeClass SensorStationBase::rtClass;
+template <> SensorStationBase::RuntimeClass SensorStationBase::rtClass SH3CTL_RTCLASS_INIT;
 
 // FUNCTION: SH3CONTROLLERS 0x1000fdb0
 void CSensorStation::Action(float dt)

@@ -282,6 +282,9 @@ CStaticObject::Base::RuntimeClass::RuntimeClass()
         new CCopyProp("SquareLength", "float", "The length of the square cell [m]", (void *)0x48, 4, 0));
 }
 template <> CStaticObject::Base::RuntimeClass CStaticObject::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
+template <> CStaticObject::Base::RuntimeClass CStaticObject::Base::rtClass{};
+#endif
 
 // FUNCTION: SH3COLLISIONS 0x10013a50
 CStaticObject::CStaticObject(sRuntimeInstance **list, sObject *owner) : Base(list, owner)

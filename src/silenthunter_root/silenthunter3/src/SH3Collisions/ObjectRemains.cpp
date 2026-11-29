@@ -86,6 +86,9 @@ CObjectRemains::Base::RuntimeClass::RuntimeClass()
         new CStrProp("Object", "The name of the object to remain instead", (void *)0x48, 0x40, 0));
 }
 template <> CObjectRemains::Base::RuntimeClass CObjectRemains::Base::rtClass;
+#if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
+template <> CObjectRemains::Base::RuntimeClass CObjectRemains::Base::rtClass{};
+#endif
 
 // FUNCTION: SH3COLLISIONS 0x10008820
 CObjectRemains::CObjectRemains(CObjectRemains &other) : Base(other)
