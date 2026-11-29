@@ -94,7 +94,7 @@ public:
     int             m_nSocket;          // +0x38C non-blocking UDP socket for the session pings
     CLobbyLan      *m_pLan;             // +0x390 the hosting/joining helper lobby while one runs
     CRemoteSessions m_Sessions;         // +0x394 sessions of the last refresh
-    std::string     m_URL;              // +0x3A4 the gsconnect URL with user and game filled in
+    std::string     m_URL; SH3_STL_PAD              // +0x3A4 the gsconnect URL with user and game filled in
     SRemoteSession  m_Session;          // +0x3C0 the session being joined / hosted
 
     CLobbyRemote(char *ini);

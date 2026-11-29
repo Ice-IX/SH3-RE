@@ -35,6 +35,9 @@
 
 #include <list>
 #include <map>
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 namespace MsgNet {
 
@@ -133,8 +136,8 @@ protected:
     void Deliver(IMessage *msg);
     CMessageQueue::iterator Dequeue(CMessageQueue::iterator it);
 
-    CHandlerMap      m_handlers;        // +0x04  object type -> handlers (broadcast receivers)
-    CMessageQueue    m_queue;           // +0x10  posted messages, in posting order
+    CHandlerMap      m_handlers; SH3_STL_PAD        // +0x04  object type -> handlers (broadcast receivers)
+    CMessageQueue    m_queue; SH3_STL_PAD           // +0x10  posted messages, in posting order
     unsigned int     m_maxQueue;        // +0x1C  10000; Post fails when the queue stays this full
     bool             m_enabled;         // +0x20  set by SetEnabled; nothing in this DLL reads it
     char           **m_buffers;         // +0x24  2 * machines

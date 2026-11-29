@@ -425,7 +425,7 @@ extern CGame* g_pGame;                  // 0x5449b0
 // views of CGame (+0xd8 the scene) and the scene (+0x7f8 the player's object)
 struct CEngSceneV { char _pad_00[0x2240]; sObject* m_root; };      // Kernel.h cEngAnswer (+0x2240 root sector)
 // the terrain (game/Terrain.h CTerrain, +0x20 the land locations) and the mission's units (SimData)
-struct CTerrainV { char _pad_00[0x20]; LocationMap m_locations; };
+struct CTerrainV { char _pad_00[0x20]; LocationMap m_locations; SH3_STL_PAD };
 struct SMisUnitV {
     char _pad_00[8];
     double m_x;                         // +0x08

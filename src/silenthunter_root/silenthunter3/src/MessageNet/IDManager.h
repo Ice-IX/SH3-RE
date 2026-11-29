@@ -16,6 +16,9 @@
 #define MESSAGENET_IDMANAGER_H
 
 #include <vector>
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 namespace MsgNet {
 
@@ -66,14 +69,14 @@ public:
 protected:
     void InitFreeList(unsigned short first, unsigned short last, unsigned char world);
 
-    std::vector<unsigned short>          m_firstFree;      // +0x04  per world
-    std::vector<unsigned short>          m_lastFree;       // +0x14  per world
+    std::vector<unsigned short>          m_firstFree; SH3_STL_PAD      // +0x04  per world
+    std::vector<unsigned short>          m_lastFree; SH3_STL_PAD       // +0x14  per world
     unsigned char                        m_crtWorld;       // +0x24
-    std::vector<std::vector<SIDEntry> *> m_tables;         // +0x28  per world
+    std::vector<std::vector<SIDEntry> *> m_tables; SH3_STL_PAD         // +0x28  per world
     unsigned int                         m_tableSize;      // +0x38  initial slots per world
     unsigned char                        m_localMachine;   // +0x3C
     bool                                 m_server;         // +0x3D
-    std::vector<SWorldInfo>              m_worlds;         // +0x40
+    std::vector<SWorldInfo>              m_worlds; SH3_STL_PAD         // +0x40
     FILE                                *m_trace;          // +0x50  debug trace file (never opened in the release DLL)
     char                                 m_traceName[MAX_PATH]; // +0x54
     bool                                 m_traceOn;        // +0x158

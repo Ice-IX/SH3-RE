@@ -5,6 +5,9 @@
 #include <string>
 #include "UtilsInterfaces.h"
 #include "../Stability/Stability.h"
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 STAB_SWITCH(FixStateMachineVarBetween, 1)
 
@@ -12,7 +15,7 @@ class CVarSet : public IVariables
 {
 public:
     typedef std::map<std::string, float> Map;
-    Map m_map;      // +0x04
+    Map m_map; SH3_STL_PAD      // +0x04
 
     virtual void Release();
     virtual void SetFloat(char const *name, float value);

@@ -18,6 +18,9 @@
 #include <vector>
 #include <string>
 #include <algorithm>
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 template <class T>
 class TListModel {
@@ -25,7 +28,7 @@ public:
     struct Row {
         int m_index;            // +0x00  index in the source
         T m_item;               // +0x04
-        std::string m_text;     // +0x08
+        std::string m_text; SH3_STL_PAD     // +0x08
         // FITTED (no code: ??_GRow inlines it): ??_GRow waits for this later-IL member, which puts
         // vector<Row>'s _Destroy/_Tidy one end sweep later, as in sh3.exe's PageNetClassament
         // (Pages TU_MAP "Network pages, 2026-11-10 netpg2 pass").
@@ -124,7 +127,7 @@ public:
         }
     }
 
-    std::vector<Row> m_rows;    // +0x04
+    std::vector<Row> m_rows; SH3_STL_PAD    // +0x04
     int m_sortCol;              // +0x14  -1: unsorted
     int m_sel;                  // +0x18  selected row or -1
     int m_selKey;               // +0x1c  GetKey() of the selected row

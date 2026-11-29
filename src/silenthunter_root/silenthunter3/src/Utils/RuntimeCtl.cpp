@@ -31,6 +31,9 @@
 #include <math.h>
 #include "../Kernel/Kernel.h"
 #include <string>
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 // The original object's first literals: the image has "", "MiscSettings", "AlwaysAutotargeting"
 // and the AlwaysAutotargeting comment in front of GameplaySettings.obj's strings (0x1000925c),
@@ -64,7 +67,7 @@ public:
 class CLookAtCtl : public TRuntimeCtl<CLookAtCtl, 0x4c4f4f4b, sController>
 {
 public:
-    std::string  m_target;
+    std::string  m_target; SH3_STL_PAD
     sAutoPointer m_object;
     float        m_speed;
     float        m_dir[3];

@@ -13,7 +13,10 @@
 // original's inlined c_str) and the head-node _Buynode() came after the value _Buynode
 // (re/docs/simdata.md, "Fourth pass").  CUnitNamesMap's name table (SimData.h declares it):
 #include <map>
-class TNamesMap : public std::multimap<long, sNameInfo *> {};
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
+class TNamesMap : public std::multimap<long, sNameInfo *> { SH3_STL_PAD };
 
 int HashCountryName(char *s);   // Sides.cpp (h = h * 33 + c)
 

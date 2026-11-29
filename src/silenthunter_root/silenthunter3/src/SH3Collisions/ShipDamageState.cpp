@@ -10,6 +10,9 @@
 #include "../Utils/Utils.h"
 #include <map>
 #include "../Stability/Stability.h"
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 STAB_SWITCH(FixAnyCompartmentFlooding, 1)
 STAB_SWITCH(FixCollisionCrewReaction, 0)
@@ -111,7 +114,7 @@ public:
     int             m_nHitPoints;   // +0x54  hit-point threshold last reported (SetHitPoints)
     float           m_fCollision;   // +0x58  strongest collision of the current frame
     float           m_fHit;         // +0x5C  strongest hit level of the current frame
-    ZoneMap         m_Zones;        // +0x60  compartment -> zone index (cache, -1: compartment has no zone)
+    ZoneMap         m_Zones; SH3_STL_PAD        // +0x60  compartment -> zone index (cache, -1: compartment has no zone)
     IHitListeners  *m_pRegistry;    // COL-12: where Action registered this (0: not registered)
     IHitListeners  *m_pMgrRegistry; // COL-13 (FixCollisionCrewReaction): SH3ColManager's listeners (ship pairs)
     float           m_fCollCool;    // COL-13: seconds until the next collision may be reported

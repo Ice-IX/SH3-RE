@@ -921,6 +921,46 @@ the CrewData view and the four one-definition helpers execute. WP8: a save made 
 differs in `%f` text until FileManager uses `Crt71FormatFixed`. WP9: `/Zc:inline-` and the four inline-in-one-TU
 functions; the gameinfo grouped sections go when CrewData's overlay becomes one object.
 
+### 5.6 WP7: the first in-game run (2026-11-29) and the STL layouts
+
+The user's desktop build (all 28 images, VS2022) started and ran the menus, then crashed loading into the world:
+`STATUS_HEAP_CORRUPTION` (0xC0000374) in ucrtbase `free`, from `EngFree` in `CAllocListProp::LoadValue` (property.dll),
+loading the `Categories` list of an `InteriorEffectsManager` (EffectManagers.act). The cause: **msvcp140's
+`std::string`, `vector`, `list`, `map`, `set` and `multimap` are 4 bytes smaller than VC7.1's** (VC7.1 stored the
+empty allocator / comparator objects), so every member after one moved. `InteriorEffectsManager` holds two
+(`CTimers::m_Timers`, `m_ByName`). Its property table names the members by VC7.1 offset (`(void *)0xD8`, `0xDC`, `0xE0`),
+so the loader wrote the list pointer into `m_nCategories` and later freed garbage. The same class of fault was
+waiting in raw reads such as `PageGame.cpp`'s `*(CTerrainMaps **)(m_79c + 0x70)` (`CTerrain::m_maps`, at 0x6C under
+VS2022 because `CLocations` derives from a multimap), in views, and in literal sizes.
+
+**Fix: the VC7.1 layouts are restored.** Each STL data member, and each class derived from an STL container, is
+followed on the same line by `SH3_STL_PAD`. Under VS2022 that is a 4-byte `char` member
+(`vs/shared/toolchain_check.h`, the forced include); under VC7.1 it is empty: a three-line `#ifndef` fallback after
+the last `#include` of each of the 20 files that use it (none uses `__LINE__`; the pad itself sits on the member's
+line, so nothing after it moves). Not in `Kernel.h` or `Stability.h`: tried first, a new identifier in a widely included
+header, even inside a skipped `#if` block, reorders VC7.1's symbol table in unrelated TUs (`gameinfo.obj`, `MisNet.obj`,
+`MisUnits.obj`: same symbols at the same `.bss` offsets, COMDATs in another order, so 56 bytes of sh3.exe differed);
+comments do not. 39 sites in 11 images:
+EffectManagers (`CTimers`, `InteriorEffectsManager`), FileManager (`CBigFileManager`), LipsSync (`LipsSync`,
+`LipsSyncMng`), MessageNet (`CIDManager` ×4, `CMessenger` ×2), Multiplayer (`CFileEntry`, `CGSDownload` ×2,
+`CRemoteSessions`, `CLanSessions`, `CLobbyRemote::m_URL`), SH3Collisions (`CHitListeners`, `CShipDamageState`),
+SimData (`TNamesMap` ×2), StateMachine (`SActionCall`, `CTransition`, `CStateMachineClass`, `CState`), Utils (`CLookAtCtl`,
+`CTimeComprManager`, `CManagerInit`, `CObjectLibrary`, `CLibraries`, `CVarSet`), sh3.exe (`TListModel` and its `Row`,
+`CNetClassModel`, `CNetResultsModel`, `CMineFields`, `CNets`, `CLocations`, the NavMap `CTerrainV` view).
+
+**How it was checked.** (1) A scan of the VS2022 PDBs (llvm-pdbutil type records) for every class that holds a std::
+type directly or through bases / members / arrays; after the fix, every std::-typed member or base is followed by a
+pad (0 violations). (2) Every member line with a `// +0xNN` comment (7,386 members whose class is in a PDB) compared
+with its VS2022 offset. Before the fix that showed the STL shifts; after it, the 60 remaining differences are all
+comment conventions (offsets counted from an enclosing record or a base at +4, absolute addresses in `SAcesUA`, the
+documented SH3B-35 growth of `CPageUboat::m_bac` and the UI-38 member added to the `EvLaunch*` classes). Classes without
+STL members are laid out by the same rules by both compilers. `time_t` is not a data member anywhere (only in
+locals: `_finddata_t`). (3) VC7.1: the DLL comparison passes for all 26 images, and sh3.exe is byte-identical to the
+HEAD build.
+
+**For stage 3b/3c.** The pads are a device: they go once every fixed offset is a member name (`offsetof` in the
+property tables, member access instead of `+ 0x..` reads and views), which x64 needs anyway.
+
 ---
 
 ## 6. Proof of equal behaviour

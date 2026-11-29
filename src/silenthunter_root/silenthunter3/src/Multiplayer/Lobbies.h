@@ -7,6 +7,9 @@
 #define LOBBIES_H
 
 #include <vector>
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 #define LOBBY_OK            666         // the "no error" code of the lobbies
 #define LOBBY_ERR_STATE     667
@@ -84,7 +87,7 @@ typedef std::vector<SRemoteSession> CRemoteSessionVector;
 // the session list (FITTED: Reset stands for the inlined vector _Tidy of the original)
 class CRemoteSessions : public CRemoteSessionVector
 {
-public:
+public: SH3_STL_PAD
 #if _MSC_VER >= 1900    // msvcp140's _Tidy is private: the same (elements destroyed, storage freed, the three pointers 0)
     void Reset() { CRemoteSessionVector().swap(*this); }
 #else
@@ -107,7 +110,7 @@ typedef std::vector<SLanSession> CLanSessionVector;
 
 class CLanSessions : public CLanSessionVector
 {
-public:
+public: SH3_STL_PAD
 #if _MSC_VER >= 1900    // as CRemoteSessions::Reset
     void Reset() { CLanSessionVector().swap(*this); }
 #else

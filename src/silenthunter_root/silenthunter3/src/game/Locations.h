@@ -10,6 +10,9 @@
 #include <map>
 #include "../Kernel/Kernel.h"
 #include <TVector.h>
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 #define LOC_GRID        5000        // grid cell size in 1/120000 degree units (map metres)
 #define LOC_GRID_KEY(x, y) ((y) << 16 | (x))     // x: column from 180 W, y: row from 90 N
@@ -83,7 +86,7 @@ typedef std::multimap<int, CLocation *> LocationMap;
 // circular patches (CMineItem); the single mines are generated when a sector is built.
 class CMineFields : public MineMap
 {
-public:
+public: SH3_STL_PAD
     CMineFields(SimUnitList *units);
     ~CMineFields();
     void Load(SimUnitList *units);
@@ -94,7 +97,7 @@ public:
 // The anti-submarine net segments of every net unit of the mission.
 class CNets : public NetMap
 {
-public:
+public: SH3_STL_PAD
     CNets(SimUnitList *units);
     ~CNets();
     void Load(SimUnitList *units);
@@ -105,7 +108,7 @@ public:
 // the constructor, plus the location objects loaded so far.
 class CLocations : public LocationMap
 {
-public:
+public: SH3_STL_PAD
     int                     m_minBuildingTerrainHeight; // +0x0C [Config] MinBuildingTerrainHeight (default 3 m)
     float                   m_maxBuildingSlope;         // +0x10 [Config] MaxBuildingSlope (default 0.25)
     TVector<CLocationObj *> m_objects;                  // +0x14 loaded location objects

@@ -29,7 +29,7 @@ public:
 
     void Fill();                                    // 0x48fbb0
 
-    std::vector<CClassEntry> m_entries;     // +0x24
+    std::vector<CClassEntry> m_entries; SH3_STL_PAD     // +0x24
     int m_sourceVersion;        // +0x34
 };
 

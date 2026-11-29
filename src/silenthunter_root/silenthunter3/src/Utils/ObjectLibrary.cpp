@@ -4,6 +4,9 @@
 #include "../Kernel/Kernel.h"
 #include <map>
 #include "UtilsInterfaces.h"
+#ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
+#define SH3_STL_PAD
+#endif
 
 // Id of the always-present static library (cannot be created or deleted).
 #define DEFAULT_LIBRARY 0x2ab52f64
@@ -13,7 +16,7 @@ class CObjectLibrary : public IObjectLibrary
 {
 public:
     typedef std::map<int, sRefTarget *> Map;
-    Map m_map;      // +0x04
+    Map m_map; SH3_STL_PAD      // +0x04
 
     ~CObjectLibrary()
     {
@@ -32,7 +35,7 @@ typedef std::map<int, CObjectLibrary *> LibraryMap;
 // The libraries made by CreateLibrary, by id; all deleted at DLL unload.
 struct CLibraries
 {
-    LibraryMap m_map;
+    LibraryMap m_map; SH3_STL_PAD
 
     ~CLibraries();
 };
