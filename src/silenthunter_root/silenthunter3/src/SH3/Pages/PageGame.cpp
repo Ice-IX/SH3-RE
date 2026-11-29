@@ -8,7 +8,7 @@
 // 0x44ccc0, ResetAlpha 0x44ce80, Draw 0x44d470 and the IGamePause-like slots 32..35.
 #include "PageGame.h"
 #include "../../Stability/Stability.h"
-
+bool StateDumpEnabled(); void StateDumpLoadBegin(int mode); void StateDumpLoadEnd(int mode);   // [Debug] StateDump (Stability/StateDump.h; declared here, on a line that was empty, so no line moves)
 // FUNCTION: SH3 0x0044bf30
 inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
 {
@@ -507,7 +507,7 @@ void CPageGame::LoadGame()
 // FUNCTION: SH3 0x0044ce80
 void CPageGame::ResetAlpha()
 {
-    if (g_MenuEventSink)
+    if (StateDumpEnabled()) StateDumpLoadBegin(GetMultiplayerMaster()->GetMode()); if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 0);
     switch (GetMultiplayerMaster()->GetMode()) {
     case 0: {
@@ -592,7 +592,7 @@ void CPageGame::ResetAlpha()
         // with the switch off, or when the load failed before ConfigObject(0) (the mission is then not the server).
         ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->ReleaseSunkCommanders();
     }
-    SH3Commands::PostCommand(g_pGame->m_sim->m_7fc ? 12 : 9, 0, 0, 0);
+    if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_7fc ? 12 : 9, 0, 0, 0);
     m_108 = g_pGame->m_panel ? ((IGamePanelLG*)g_pGame->m_panel)->Query(0x736dc21a) : 0;
     Show(true, 0, true);
 }

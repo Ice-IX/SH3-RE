@@ -28,6 +28,7 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #define MOD_LAYOUT_H(h)                     h
 #endif
 #include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
+#include "../Stability/StateDump.h"    // [Debug] StateDump (before the #line as well)
 #include <stdlib.h>                     // atexit (A3-G1-14)
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 static bool s_bDeviceGone = false;      // KRN-70: the game was closed because the device could not be restored
@@ -182,7 +183,7 @@ bool DoFrame()
     } else fps = 0;
     g_Timer.Reset(); g_Timer.Update(1);
     if (dt <= 0.0f) dt = 1.0f / 60.0f; else if (dt > 1.0f / 6.0f) dt = 1.0f / 6.0f;   // frame time in seconds, at most 1/6 s per frame
-    if (g_bRecord) dt = 0.01f;   // a sequence capture runs on a fixed 100 Hz clock, whatever the real frame rate
+    if (g_bRecord) dt = 0.01f; if (StateDumpFrame(&dt)) { memset(g_GameInput.keys, 0, sizeof(g_GameInput.keys)); g_GameInput.m_wheel = 0.0f; g_GameInput.m_charHead = g_GameInput.m_charTail; }   // a sequence capture runs on a fixed 100 Hz clock, whatever the real frame rate ([Debug] StateDump: the same clock during a dump run, keys and mouse buttons ignored)
     if (g_bActivated) g_GameInput.Update(dt);
     if (g_pGame) g_pGame->Update(dt, true);   // simulation + menus + rendering of one frame
     sCamera* cam = sCamera::camlist;
@@ -214,7 +215,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     unsigned frame = 0, width = 0;
     g_Instance = hInstance;
     WORD startDirBuf[MAX_PATH / 2] = { 0 }; char* startDir = (char*)startDirBuf;   // (16-bit first store)
-    GetCurrentDirectoryA(MAX_PATH, startDir); SetCurrentDirectoryA(g_ExeDir.m_path); CP_STARTUP(g_ExeDir.m_path);   // (community-patch build: options before the plugins)
+    GetCurrentDirectoryA(MAX_PATH, startDir); SetCurrentDirectoryA(g_ExeDir.m_path); CP_STARTUP(g_ExeDir.m_path); StateDumpStartup(g_ExeDir.m_path);   // (community-patch build: options before the plugins; [Debug] StateDump: statedump_ini.txt)
     CActLoader* actLoader = new (__FILE__, __LINE__) CActLoader;
 
     // The .act plugins (DLLs in the game directory and its parent) are loaded before

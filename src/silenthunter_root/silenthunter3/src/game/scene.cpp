@@ -10,6 +10,7 @@
 #define MOD_SCENE_END(cam)
 #endif
 #include "../Stability/Stability.h"
+#include "../Stability/StateDump.h"    // [Debug] StateDump (before the #line: nothing below moves)
 #line 5
 static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass the pointer stores; zero-initialised: behind g_ctlType 0x5661b0, the object's only uninitialised global, and in front of the block at the end of the file)
 // (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer now, as g_triangleObject and g_bObjectFlag2: static as before (Answer's h[8] load for `|= 8' passes its store, 0x4da5be; fableS4), and at its address: behind DrawMuseum's statics, not in front of g_ctlType; fableL4, Answer's code unchanged)
@@ -1467,7 +1468,7 @@ void CGameSim::Action(float dt)
     // Ctrl+P: hide the particles near the view
     if (sInput::Input->keys[0x50] > sInput::Input->prevKeys[0x50] && sInput::Input->keys[0x11] != 0.0f)
         g_bHideParticles = !g_bHideParticles;
-CP_SCENE_ACTION_END(done) }
+StateDumpScene(this, done); CP_SCENE_ACTION_END(done) }
 
 // The 15 time-compression factors from [TIME COMPRESSION] of the main config (keys are the
 // manager's level names; -1 when missing).
