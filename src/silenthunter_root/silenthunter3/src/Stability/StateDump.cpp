@@ -71,7 +71,6 @@ const unsigned kSimSeaWindDir   = 0x2a8 + 0xb4 + 0x8c;  // .m_windDir[3]
 const unsigned kSimFogAbove = 0x7a8, kSimFogUnder = 0x7b4, kSimFogDistance = 0x7c0;
 const unsigned kSimMission = 0x7e4, kSimUnits = 0x7ec, kSimPlayer = 0x7f8, kSim820 = 0x820;
 const unsigned kSimSeconds = 0x824, kSimHours = 0x828, kSimTime = 0x82c, kSim848 = 0x848;
-const unsigned kSimWorldOffset = 0x934;
 // CMission (SimData/SimData.h)
 const unsigned kMisWeather = 0x275c, kMisGroups = 0x279c, kMisUnits = 0x27ac;
 // CMisUnitsConfig (Mission/MisUnitsConfig.h)
@@ -501,8 +500,8 @@ void DumpEnv(void *sim)
     PutF("env.sim.m820", At<float>(sim, kSim820));
     PutF("env.sim.m848", At<float>(sim, kSim848));
     PutF("env.tc", GetTimeCompr((E_TimeCompr)0x12));
-    for (int i = 0; i < 3; i++)
-        PutF(KI("env", "worldOffset", i), At<float>(sim, kSimWorldOffset + 4 * i));
+    // (CGameSim::m_worldOffset is not dumped: the game sets it only when the world origin moves under the player
+    // and uses it right there; before the first move it is unset memory, which made two runs differ. WP8, 6.5)
     PutF("env.fog.above.start", At<float>(sim, kSimFogAbove)); PutF("env.fog.above.end", At<float>(sim, kSimFogAbove + 4));
     PutU("env.fog.above.color", At<unsigned>(sim, kSimFogAbove + 8));
     PutF("env.fog.under.start", At<float>(sim, kSimFogUnder)); PutF("env.fog.under.end", At<float>(sim, kSimFogUnder + 4));

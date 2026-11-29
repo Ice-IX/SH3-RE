@@ -56,7 +56,7 @@ One value per line, in a stable order: `<key> <type> <value> [<hex bits>]`.
 | group | keys | from |
 |---|---|---|
 | run | `run.time`, `run.steps`, `run.frames` | game seconds, simulation steps and frames since the end of the load |
-| environment | `env.time.*` (the game's date and time), `env.sim.*` (seconds and hours of the scene clock), `env.tc`, `env.worldOffset[]`, `env.fog.*`, `env.sea.windSpeed` / `windDir[]` (the wind the sea uses) | CGameSim |
+| environment | `env.time.*` (the game's date and time), `env.sim.*` (seconds and hours of the scene clock), `env.tc`, `env.fog.*`, `env.sea.windSpeed` / `windDir[]` (the wind the sea uses) | CGameSim |
 | | `env.mission.*`: fog, clouds, precipitation, wind heading / speed / random, weather interval, sea type | the mission's weather (CMission) |
 | | `mission.*`: date, time, logic timer, campaign day / month / year, server flag | CMisUnitsConfig |
 | | `env.envsim.*`: EnvSim.act's own time, date, sun / moon, fog / clouds / precipitation type, the current and target wind, season, position, generator timer | EnvSim's SEnvMgr, found in the scene by its class id |
@@ -147,7 +147,7 @@ python re\tools\statedump_compare.py statedump_ini_v20.txt statedump_ini_3a.txt 
 
   | keys | tolerance |
   |---|---|
-  | positions in scene units (`*.pos.*`, `*.local.*`, `boat.pos.*`, `env.worldOffset*`) | 0.001 absolute (= 0.01 m) |
+  | positions in scene units (`*.pos.*`, `*.local.*`, `boat.pos.*`) | 0.001 absolute (= 0.01 m) |
   | `*.rec.x/z/y` (metres) | 0.01 absolute |
   | the measured speeds | 1e-4 relative or 0.001 absolute |
   | everything else | 1e-4 relative or 1e-6 absolute |
