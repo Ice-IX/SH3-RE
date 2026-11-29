@@ -958,6 +958,18 @@ STL members are laid out by the same rules by both compilers. `time_t` is not a 
 locals: `_finddata_t`). (3) VC7.1: the DLL comparison passes for all 26 images, and sh3.exe is byte-identical to the
 HEAD build.
 
+**Second run: into the world, crash after about 15 s.** An access violation in EnvSim's `SEnvMgr::Animate` (the
+10-second generator check): EnvSim walks sh3.exe's land-location multimap (`CTerrain::m_locations`, the root's +0x79C,
++0x20) through its own copy of VC7.1's `_Tree` (`SEnvMgrNet.h` `EnvShipMap` / `EnvShipNode`: allocator word, head at
++4, key at node +0x0C, `_Isnil` at +0x15). msvcp140's tree keeps the head at +0 and the size at +4 (it read the size,
+0x307, as the head) and its nodes hold colour / nil before the value. The pads restore the offsets of the members
+around a container, not the container's insides, so a copy of the library's internals needs the real type: under
+VS2022 `EnvShipList::m_map` is a `std::multimap<int, char *>` (+ `SH3_STL_PAD`, the layout of `CLocations`) and the loop
+uses its `find` / iterators; the VC7.1 mirror stays for the VC7.1 build. The sources have no other copy of STL
+internals (searched for tree / node / nil / VC7.1 container mirrors); the other DLL views of sh3.exe's terrain
+(SH3Collisions +0x08, SH3Sim +0x08, SH3Controllers' `BirdUnitGrid` +0x60 / +0x64) read members, at the VC7.1 offsets
+the pads keep. MSAA: Kernel's state in the dump says active (`MsActive` 4, status 2); the visual report is open.
+
 **For stage 3b/3c.** The pads are a device: they go once every fixed offset is a member name (`offsetof` in the
 property tables, member access instead of `+ 0x..` reads and views), which x64 needs anyway.
 

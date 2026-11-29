@@ -2722,6 +2722,14 @@ void SEnvMgr::Animate(float dt)
             EnvShipList *list = ENV_AT(EnvShipList *, m_pRoot, 0x79C);
             char *ship = list->m_pItems[i];
             int key = ENV_AT(int, ship, 0xC8) << 16 | ENV_AT(int, ship, 0xC4);
+#if _MSC_VER >= 1900   // the same walk with msvcp140's multimap (SEnvMgrNet.h EnvShipList)
+            for (std::multimap<int, char *>::iterator it = list->m_map.find(key); it != list->m_map.end(); ++it) {
+                if (it->first != key)
+                    break;
+                if (ENV_AT(int, it->second, 0x14))
+                    m_bGenActive = true;
+            }
+#else
             EnvShipMap::iterator it;
             for (it = list->m_map.find(key); it.m_pNode != ENV_AT(EnvShipList *, m_pRoot, 0x79C)->m_map.m_pHead; ++it) {
                 if (it.m_pNode->m_nKey != key)
@@ -2729,6 +2737,7 @@ void SEnvMgr::Animate(float dt)
                 if (ENV_AT(int, it.m_pNode->m_pValue, 0x14))
                     m_bGenActive = true;
             }
+#endif
             if (m_bGenActive)
                 break;
         }

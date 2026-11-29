@@ -3,6 +3,9 @@
 // FITTED: the file and every name in it (split from SEnvMgr.h to keep its attested __LINE__ 341).
 #ifndef ENVSIM_SENVMGRNET_H
 #define ENVSIM_SENVMGRNET_H
+#if _MSC_VER >= 1900   // VS2022: EnvShipList holds the real container (the mirror below is VC7.1's _Tree)
+#include <map>
+#endif
 
 // Big-endian stream helpers of the messages' Serialize (out-of-line COMDATs).
 class CEnvMsgStream : public CMsgStream
@@ -150,7 +153,11 @@ struct EnvShipList
     char **m_pItems;                // +0x00
     int    m_nCount;                // +0x04
     int    _unk_0x08[6];
+#if _MSC_VER >= 1900   // sh3.exe's CLocations (game/Locations.h) is a std::multimap<int, CLocation *> + SH3_STL_PAD
+    std::multimap<int, char *> m_map; SH3_STL_PAD    // +0x20
+#else
     EnvShipMap m_map;               // +0x20
+#endif
 };
 
 // The weather state the master sends with CNSEnvMgrMsg (received into SEnvMgr::m_net).
