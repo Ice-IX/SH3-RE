@@ -169,7 +169,7 @@ not whether it has left; the "body stopped" of a state-2 wreck; the per-zone cac
 
 ## 4. What a load does with a sunk ship (confirmed by reading; the conclusion needs a run)
 
-(Added 2026-11-28, audit4/KILL_CREDIT.md D1: a ship hit but not yet booked at save time is booked for **nobody** at its commander's first damage check after the load, because the last attacker (ColisionableObject::m_nAttacker) is in neither the .isf nor the log; the kill bit then blocks any later credit. A new hit before it founders gives the credit as usual.)
+(Added 2026-11-28, audit4/KILL_CREDIT.md D1: a ship hit but not yet booked at save time is booked for **nobody** at its commander's first damage check after the load, because the last attacker (ColisionableObject::m_nAttacker) is in neither the .isf nor the log; the kill bit then blocks any later credit. A new hit before it founders gives the credit as usual. Fixed behind a switch, 2026-11-28: AI-03, `[Stability] FixSaveLastAttacker`, default 0, stores the last attacker in the save's .isf as a message of a new type and puts it back at the end of the load, [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ai-03).)
 
 The load builds the mission as at its start (`LoadScene`, `game/scene.cpp:752` `SpawnUnits(true)`), replays the log
 with every unit a slave, applies the `.isf`, then makes everything master (`AI_AFTER_LOAD.md` section 3). No frame

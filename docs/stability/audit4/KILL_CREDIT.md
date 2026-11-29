@@ -360,6 +360,12 @@ No defect was found in the code of AI-01 or AI-02: no kill can be doubled, and n
 
 ### D1 (original behaviour, widened by AI-01): the attacker is lost at a load
 
+**Fixed behind a switch (2026-11-28): AI-03, `[Stability] FixSaveLastAttacker`, default 0.** With the switch on a save
+records each hit ship's last attacker as a message of a new type (0x7E) in the `.isf`, and the end of a load puts it
+back before any frame runs (Mission/LastAttacker.h, Mission/MisUnits.cpp, SH3/Pages/PageGame.cpp; entry:
+[GAMEPLAY_FIXES.md](../GAMEPLAY_FIXES.md#ai-03)). Not the side file suggested below: the user decided for an entry in
+the save file. With the switch off, and for saves without the entries, everything in this section still holds.
+
 **What.** 3.3: the last attacker of a ship is neither in the `.isf` nor in the log. A ship that is hit before a
 save and booked only after the load, with no new hit in between, is booked with a nil killer: the bit is set, the
 name is used up, the contact goes, and nobody gets tonnage, a log line, renown or the objective. The bit then

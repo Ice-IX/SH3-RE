@@ -672,6 +672,7 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
     CMissLogicSaveMsg* state = new(__FILE__, __LINE__) CMissLogicSaveMsg(); /*@895*/
     state->Init(m_id);
     MsgNet::GetDefaultMessenger()->Post(state, 0, 0);
+    PostLastAttackers();    // AI-03 (FixSaveLastAttacker; MisUnits.cpp): the ships' last attackers, behind the original messages
     return 1;
 }
 

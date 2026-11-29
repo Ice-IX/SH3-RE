@@ -292,6 +292,8 @@ class CUnit;
 class CMisUnitsConfig { public:         // Mission/MisUnitsConfig.h
     int GetPlayerSlot(CUnit* unit);     // 0x4b8d90
     void ReleaseSunkCommanders();       // AI-02 (FixSunkShipsReturn; Mission/MisUnits.cpp)
+    void ClearLastAttackers();          // AI-03 (FixSaveLastAttacker; Mission/MisUnits.cpp)
+    void RestoreLastAttackers();        // AI-03
 };
 struct SPlayerNameG { char _pad_0[3]; char m_name[1]; };    // +0x03
 struct IPlayerNamesG {                  // the local multiplayer object's 0xab0550ba answer
@@ -579,7 +581,12 @@ void CPageGame::ResetAlpha()
         IDManager()->Trace(">>>>> After Barrier 1", 0xff);
     session = GetMultiplayerMaster();
     if (session->GetMode() == 3) {
+        ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->ClearLastAttackers();    // AI-03: no record of an earlier load
         session->GetState()->Command(0xcb, 0);
+        // AI-03 (FixSaveLastAttacker): the ships' last attackers that the save's .isf carried go back into
+        // their collision controllers, before any commander can run its damage check (no frame has run; the
+        // release below books nothing, OnUnitDestroyed returns at the kill bit).
+        ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->RestoreLastAttackers();
         // AI-02 (FixSunkShipsReturn): the save is loaded (replay, .isf, every object master again, AI-01's
         // commander restart done).  The commanders of the ships booked as sunk leave now; nothing happens
         // with the switch off, or when the load failed before ConfigObject(0) (the mission is then not the server).

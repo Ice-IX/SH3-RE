@@ -163,6 +163,9 @@ public:
     void ReleaseGroup(CUnitGroup* group);           // 0x4ba6e0
     bool DetachSunkMembers(CUnitGroup* group);      // AI-02 (FixSunkShipsReturn; MisUnits.cpp)
     void ReleaseSunkCommanders();                   // AI-02 (FixSunkShipsReturn; MisUnits.cpp): the end of an in-mission load
+    void PostLastAttackers();                       // AI-03 (FixSaveLastAttacker; MisUnits.cpp): InstantSave
+    void ClearLastAttackers();                      // AI-03: before the .isf of a load is read
+    void RestoreLastAttackers();                    // AI-03: the end of an in-mission load, before ReleaseSunkCommanders
     // IBaseObject (GetInterface 0x4c4c00 / HandleMessage 0x4c7530 are in MisNet.cpp)
     virtual void* GetInterface(unsigned int iid, unsigned short cls);
     virtual bool HandleMessage(MsgNet::IBaseObject* from);

@@ -199,3 +199,38 @@ gives the wind speed; use time compression at sea.
 - [ ] multiplayer smoke test with the same values on host and client: the same wind on both; then a different
   FoggyStormsMinWind on the client: its wind can differ from the host's while it is below the client's minimum
   (expected: all players need the same values)
+
+## 9. The last attacker in a save (AI-03, `FixSaveLastAttacker`, 2026-11-28)
+
+The fix was made from the code only ([audit4/KILL_CREDIT.md](audit4/KILL_CREDIT.md), D1). It is off by default
+and changes in-mission saves: work on a COPY of a career or with a single mission, and keep the saves of each test.
+A good target is a large merchant hit by one torpedo, which settles for minutes before "ship sunk" comes.
+
+- [ ] Test A, the bug (`FixSaveLastAttacker=0`): at sea, torpedo a ship and save BEFORE the "ship sunk" entry
+  appears. Load the save and do not fire again. Expected: the ship goes down, and there is no "ship sunk" entry,
+  no tonnage and no objective progress; the map contact goes. This is 1.4b's behaviour
+- [ ] Test A with `FixSaveLastAttacker=1` (the save must be made with 1): the same steps. Expected: after the load
+  the ship goes down and is credited to you (log entry, tonnage, renown at the patrol's end, objective)
+- [ ] Test A, second load: load the same save again, and a save made after the first load but before the sinking:
+  credited to you each time, once
+- [ ] Test B, an old save with the switch on: load the save of the first test (made with 0) with
+  `FixSaveLastAttacker=1`. Expected: it loads as before; the sinking is credited to nobody (the save has no
+  entry); a new hit before the ship founders gives the credit
+- [ ] Test C, a save made with 1 loaded with 0: load the save of the second test with `FixSaveLastAttacker=0`
+  (`Enabled=1`). Expected: it loads and the sinking is still credited to you (the entry is read whatever the
+  switch says); a save made now, with 0, loaded again: credited to nobody
+- [ ] Test C with `[Stability] Enabled=0`: the save of the second test loads normally; the sinking is credited to
+  nobody
+- [ ] Test D, the original game: load the save of the second test in the original 1.4b (and in GWX's exe).
+  Expected by the code: it loads normally, everything is where it was, the sinking is credited to nobody. Note
+  any difference: this case is the reason the switch is off by default
+- [ ] Test E, somebody else's hit: let an escort or an aircraft hit a ship you have damaged (or damage one that
+  others are firing at), save, load, do not fire. Expected with 1: credited as in a game never loaded, to whoever
+  hit last; never to you when the last hit was not yours
+- [ ] Test F, start scene: a single mission with ships within 34 km of the start (AI-01's case): hit one, save,
+  load, do not fire: with 1 credited to you
+- [ ] Test G, a ship already counted: sink a ship ("ship sunk" has come), save, load: with 0 and with 1 the
+  tonnage is booked once, nothing is booked again
+- [ ] the save itself: with 1, saving and loading several times in a convoy battle (also at high time
+  compression) gives no error, no missing ship and no ship in a wrong state; the `.isf` of a save made with 1 is
+  a little larger than one made with 0 at the same moment (28 bytes per hit ship), the other files are the same

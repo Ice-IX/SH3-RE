@@ -12,6 +12,7 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
+STAB_SWITCH(FixSaveLastAttacker, 0)       // AI-03
 inline void MU_L1(); inline void MU_L2(); inline void MU_L3();   // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 
 // Object boundary: MisUnitsConfig's plain -1000.0f 0x52a034 heads 0x52a034-0x52a0c7 (its __FILE__ and GetUnitTexture's strings), this object's plain -1000.0f 0x52a0c8 precedes its COMDATs (".trace", the net message vftables 0x52a0d8.., 36000.0/34000.0 0x52a330); ReleaseDistantUnits/UpdateUnits know DistanceToPlayer 0x4b9c20 (knowscan), start at OnEngineUnitRemoved 0x4b9a50 by caller grouping (FITTED).
@@ -700,6 +701,188 @@ void CMisUnitsConfig::ReleaseSunkCommanders()
     for (i = g_pSim->m_pMission->m_units.m_size - 1; i >= 0; i--)
         if (i < g_pSim->m_pMission->m_units.m_size)
             ReleaseSunkCommander(g_pSim->m_pMission->m_units.m_data[i], m_pPlayerUnit);
+}
+
+// --- AI-03 ([Stability] FixSaveLastAttacker, default 0): a ship's last attacker in the save -----------------
+// docs/stability/audit4/KILL_CREDIT.md D1; the entry's format is in LastAttacker.h.  The switch decides only
+// whether a save gets the entries; an entry that is in a save is put back whenever [Stability] Enabled=1.
+#include "LastAttacker.h"
+
+// The entry: message 0x7e of the save's .isf.  Posted by CMisUnitsConfig::InstantSave (PostLastAttackers) with
+// the switch on, one per ship that has an attacker; read back by OnReceive into a list that
+// RestoreLastAttackers applies at the end of the load.  Destination 2: the save file only.  The original game
+// has no creator for the type and skips the message.  The class is written out (the members of MisNet.h's
+// TMisNetMsg / TNetMessage) and lives in this TU: MisNet.obj and the reference layout's list of its TMisNetMsg
+// thunks (re/tests/test_section_order.py) stay as they are.
+class CUnitAttackerISMsg : public CMessage {
+public:
+    SIDNet m_netID;
+    SLastAttackerRec m_rec;
+    bool m_bValid;                               // reading: the body was a valid record
+    static const char* GetStaticName() { return "CUnitAttackerISMsg"; }
+    static MsgNet::TObjectCreator<CUnitAttackerISMsg, LASTATTACKER_NETTYPE> s_creator;
+    CUnitAttackerISMsg(bool owned);
+    virtual ~CUnitAttackerISMsg();
+    static void operator delete(void* p) { EngFree(p); }
+    virtual unsigned short GetObjectType() { return LASTATTACKER_NETTYPE; }
+    virtual SIDNet& GetID() { return m_netID; }
+    virtual void* GetInterface(unsigned int iid, unsigned short cls)
+    {
+        if (iid == 0xef92d140 && cls == 0)
+            return static_cast<IMessage*>(this);
+        return 0;
+    }
+    virtual unsigned short GetRole() { return 0; }
+    virtual unsigned int GetPhysicalDest() { return 2; }
+    virtual void Serialize(CMsgStream* s);
+    virtual bool OnReceive(IMessenger* m);
+    void Init(SIDNet to, const SLastAttackerRec& rec) { m_To = to; m_rec = rec; m_bValid = true; }
+};
+MsgNet::TObjectCreator<CUnitAttackerISMsg, LASTATTACKER_NETTYPE> CUnitAttackerISMsg::s_creator;
+
+// the records of the .isf that is being loaded, until RestoreLastAttackers applies them
+static SLastAttackerRec* s_pLastAttackers;
+static int s_nLastAttackers, s_nLastAttackersCap;
+
+CUnitAttackerISMsg::CUnitAttackerISMsg(bool owned) : CMessage(owned)
+{
+    m_Flags = 0;
+    m_bValid = false;
+    memset(&m_rec, 0, sizeof m_rec);
+}
+
+// (as ~TNetMessage and ~TMisNetMsg)
+CUnitAttackerISMsg::~CUnitAttackerISMsg()
+{
+    if (m_bStatic && (m_Flags & 0x84))
+        MsgNet::GetDefaultMessenger()->CancelMessage(this);
+    if (!m_netID.IsNil())
+        MsgNet::GetDefaultIDManager()->ReleaseID(m_netID);
+}
+
+void CUnitAttackerISMsg::Serialize(CMsgStream* s)
+{
+    bool ok = LastAttackerMessage(s, m_To.id, m_rec);
+    if (!s->writing)
+        m_bValid = ok;
+}
+
+// Read from a save (the .isf is dispatched by CPageModeB::Run, request 0xCB, while the master's mode is 3).
+// Nothing is touched here: the record waits for RestoreLastAttackers.  A message of this type that arrives in
+// any other way (it is never sent to the network) is dropped.
+bool CUnitAttackerISMsg::OnReceive(IMessenger* m)
+{
+    if (!StabOn() || !m_bValid)
+        return true;
+    SMultiplayer* master = GetMultiplayerMaster();
+    if (!master || master->GetMode() != 3)
+        return true;
+    if (s_nLastAttackers == s_nLastAttackersCap) {
+        int cap = s_nLastAttackersCap ? s_nLastAttackersCap * 2 : 64;
+        if (cap > 0x8000)                   // SimData's id manager has 0x8000 ids
+            return true;
+        SLastAttackerRec* p = (SLastAttackerRec*)realloc(s_pLastAttackers, cap * sizeof(SLastAttackerRec));
+        if (!p)
+            return true;
+        s_pLastAttackers = p;
+        s_nLastAttackersCap = cap;
+    }
+    s_pLastAttackers[s_nLastAttackers++] = m_rec;
+    return true;
+}
+
+// The mission unit that has this id now (SimData's id manager, as OnUnitDestroyed looks the killer up), 0 when
+// the id is free or names something else (a group, an event ...).
+static CUnit* LastAttackerUnit(unsigned short id)
+{
+    if (id == LASTATTACKER_NONE)
+        return 0;
+    MsgNet::SIDNet sid;
+    sid.id = id;
+    sid.machine = 0;
+    CUnit* unit = (CUnit*)((SSimData*)CSimData::ms_pstSimData)->m_pIDs->FindObject(sid);
+    return unit && ((CTypeID*)(void*)unit)->GetTypeID() == 0x20001000 ? unit : 0;
+}
+
+// The unit's ColisionableObject (SH3Collisions, class 0x3420f55b) seen as OnUnitDestroyed sees it: m_nAttacker.
+static SKillerCtl* LastAttackerCtl(CUnit* unit)
+{
+    return unit && unit->m_pObject ? (SKillerCtl*)utl::FindCtl(unit->m_pObject, 0x3420f55b, false) : 0;
+}
+
+static void PostLastAttacker(MsgNet::SIDNet to, CUnit* unit, CUnit* player)
+{
+    if (!unit || (unit->m_nFlags & 1))      // booked: OnUnitDestroyed never reads its attacker again
+        return;
+    SKillerCtl* ctl = LastAttackerCtl(unit);
+    if (!ctl || ctl->m_nNetID == LASTATTACKER_NONE)
+        return;
+    CUnit* attacker = LastAttackerUnit(ctl->m_nNetID);
+    SLastAttackerRec rec;
+    rec.m_nVictim = ((SNetEntity*)unit)->m_netID.id;
+    rec.m_nAttacker = ctl->m_nNetID;
+    rec.m_nKind = LastAttackerKindOf(ctl->m_nNetID, player ? ((SNetEntity*)player)->m_netID.id : LASTATTACKER_NONE,
+                                     attacker != 0);
+    if (!rec.m_nKind || rec.m_nVictim == LASTATTACKER_NONE)
+        return;                             // the attacker is gone: nobody, as in a game that was never loaded
+    rec.m_nVictimCheck = LastAttackerCheck(unit->m_pszClass, unit->m_eType);
+    rec.m_nAttackerCheck = attacker ? LastAttackerCheck(attacker->m_pszClass, attacker->m_eType) : 0;
+    CUnitAttackerISMsg* msg = new CUnitAttackerISMsg(false);
+    msg->Init(to, rec);
+    MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
+}
+
+// Save (CMisUnitsConfig::InstantSave in MisNet.cpp; single player, the switch on): one message per spawned,
+// unbooked ship that has an attacker.
+void CMisUnitsConfig::PostLastAttackers()
+{
+    if (!g_pSim || !g_pSim->m_pMission
+        || !LastAttackerWrites(STAB_FIX(FixSaveLastAttacker), m_bServer, g_pSim->m_pMission->m_bMultiplayer))
+        return;
+    int i;
+    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++)
+        PostLastAttacker(m_id, g_pSim->m_pMission->m_units.m_data[i], m_pPlayerUnit);
+    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+        for (int k = 0; k < group->m_units.m_size; k++)
+            if (group->m_units.m_data[k]->m_pGroup == group)    // (a loose unit is the first loop's)
+                PostLastAttacker(m_id, group->m_units.m_data[k], m_pPlayerUnit);
+    }
+}
+
+// Load, before request 0xCB: nothing of an earlier (failed) load is left.
+void CMisUnitsConfig::ClearLastAttackers()
+{
+    s_nLastAttackers = 0;
+}
+
+// Load, after request 0xCB (CPageGame::ResetAlpha): the replay and the .isf are done, every object is master
+// again and AI-01 has restarted the commanders, but no frame has run, so no commander has looked at its ship
+// yet.  Each record's attacker goes back into the ship's ColisionableObject: the player's own boat by what it
+// is now, another unit only when its id still names a unit of the same class (LastAttackerResolve).  A ship
+// that is booked, has no 3D object, or already has an attacker is left alone.  Single player only.
+void CMisUnitsConfig::RestoreLastAttackers()
+{
+    int n = s_nLastAttackers;
+    s_nLastAttackers = 0;
+    if (!StabOn() || !g_pSim || !g_pSim->m_pMission || g_pSim->m_pMission->m_bMultiplayer != 0)
+        return;
+    unsigned short player = m_pPlayerUnit ? ((SNetEntity*)m_pPlayerUnit)->m_netID.id : LASTATTACKER_NONE;
+    for (int i = 0; i < n; i++) {
+        const SLastAttackerRec& rec = s_pLastAttackers[i];
+        CUnit* victim = LastAttackerUnit(rec.m_nVictim);
+        if (!victim || (victim->m_nFlags & 1))
+            continue;
+        SKillerCtl* ctl = LastAttackerCtl(victim);
+        if (!ctl || ctl->m_nNetID != LASTATTACKER_NONE)
+            continue;
+        CUnit* attacker = LastAttackerUnit(rec.m_nAttacker);
+        unsigned short id = LastAttackerResolve(rec, LastAttackerCheck(victim->m_pszClass, victim->m_eType), player,
+                                                attacker != 0,
+                                                attacker ? LastAttackerCheck(attacker->m_pszClass, attacker->m_eType) : 0);
+        if (id != LASTATTACKER_NONE)
+            ctl->m_nNetID = id;
+    }
 }
 
 // Server: despawn every spawned unit / group (by its leader) farther than 36 km from all players.

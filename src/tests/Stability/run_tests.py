@@ -14,7 +14,8 @@ from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = ['test_stab_file.cpp', 'test_stab_switch.cpp', 'test_stab_switch_off.cpp',
-         'test_msgnet_save.cpp', 'test_msgnet_save_off.cpp']   # the last two: MP-20 / MP-13 in MessageNet
+         'test_msgnet_save.cpp', 'test_msgnet_save_off.cpp',   # MP-20 / MP-13 in MessageNet
+         'test_last_attacker.cpp', 'test_last_attacker_off.cpp']   # AI-03: the last attacker's save entry
 
 
 def main():
