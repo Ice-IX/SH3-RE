@@ -1024,7 +1024,8 @@ property tables, member access instead of `+ 0x..` reads and views), which x64 n
    **Revised 2026-11-29 (decision 1):** v2.0 saves do not load in 3a, so the comparison starts from a **new
    mission or patrol** (StateDump runs in mode 0 too, with the random generators re-seeded): same mission, both
    builds, M seconds, compare. A rare flipped discrete decision is expected (6.4) and judged, not a failure by
-   itself. Saves: each build loads its own (3a save → 3a load), checked once in play.
+   itself. Saves: each build loads its own (3a save → 3a load). **Checked 2026-11-29 by the user: the VS2022
+   build loads its own in-patrol save.**
    * Load a save, run M seconds with `g_bRecord`'s fixed clock and no input, then write every unit's id, type,
      position, heading, speed, damage, the environment (time, weather state, wind), the player boat (depth, fuel,
      battery, torpedo tubes), crew and career fields.
