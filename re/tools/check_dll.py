@@ -78,6 +78,16 @@ _MSGLOG = 'MsgLog.h: [Debug] MessageLog (the ini read, MessageNet.log)'
 ALLOWED_NEW_IMPORTS['messagenet'] = {'kernel32.dll!GetModuleFileNameA': _MSGLOG,
                                      'kernel32.dll!GetPrivateProfileStringA': _MSGLOG,
                                      'msvcr71.dll!fopen': _MSGLOG, 'msvcr71.dll!fflush': _MSGLOG}
+# stage 3a WP8 (the same key, SimData/SimIdLog.h): SimData logs the mission-object IDs CMissObjID registers and
+# releases to SimDataIDs.log; nothing of it runs with the key off
+_SIMIDLOG = 'SimIdLog.h: [Debug] MessageLog (the ini read, SimDataIDs.log)'
+ALLOWED_NEW_IMPORTS['simdata'] = {k: _SIMIDLOG for k in (
+    'kernel32.dll!GetModuleFileNameA', 'kernel32.dll!GetPrivateProfileStringA', 'kernel32.dll!IsBadReadPtr',
+    'kernel32.dll!VirtualQuery', 'msvcr71.dll!_snprintf', 'msvcr71.dll!fflush', 'msvcr71.dll!fprintf',
+    'msvcr71.dll!fopen', 'msvcr71.dll!strrchr', 'msvcr71.dll!atoi')}
+# Deliberate code differences of an unnamed vftable target (a compiler-generated ??_E), per image:
+# (vftable, slot) -> why.  SimData: ~CMissObjID logs the release, so its deleting destructor is other code.
+ALLOWED_VFT_CODE = {'simdata': {('??_7CMissObjID@@6B@', 0): _SIMIDLOG}}
 # stage 2 (GAMEPLAY_FIXES KRN-70, FixDeviceResetRetry): Kernel's PresentFrame retries a failed device reset with the
 # messages pumped, and puts back a WM_QUIT that arrives while the device is lost (OTLENG_dx.CPP RecoverDevice)
 ALLOWED_NEW_IMPORTS.setdefault('kernel', {}).update({
@@ -503,6 +513,9 @@ def check(original, new, new_map=None, image=None, verbose=False):
                     nbycode += 1
                     info.append('vftable %s slot %d: original 0x%08x unnamed, the same code as our %s' % (
                         n, i, ta, ', '.join(sorted(ib)) or '0x%08x' % tb))
+                elif not ia and ALLOWED_VFT_CODE.get(image or '', {}).get((n, i)):
+                    info.append('vftable %s slot %d: original 0x%08x unnamed, other code: allowed (%s)' % (
+                        n, i, ta, ALLOWED_VFT_CODE[image][(n, i)]))
                 elif not ia:
                     fails.append('vftable %s slot %d: original target 0x%08x has no known name and other code '
                                  'than ours (new: %s)' % (n, i, ta, ', '.join(sorted(ib)) or '?'))

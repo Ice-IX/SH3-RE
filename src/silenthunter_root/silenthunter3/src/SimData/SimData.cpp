@@ -4,6 +4,7 @@
 #include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
+#include "SimIdLog.h"     // [Debug] MessageLog: SimDataIDs.log (stage 3a WP8)
 // Explicitly zero-initialised: cl lays these out in definition order (re/docs/cl-data-order.md).
 CSimData *CSimData::ms_pstSimData = NULL;   // 0x100262c8
 static bool s_bAttached = false;            // 0x100262cc
@@ -114,7 +115,7 @@ bool FilterByDate(CTypeID *obj, long from, long to)
 CMissObjID::~CMissObjID()
 {
     if (CSimData::ms_pstSimData->m_pIDManager && !m_ID.IsNil())
-        CSimData::ms_pstSimData->m_pIDManager->ReleaseID(m_ID);
+        { SIMIDLOG_RELEASE(this, m_pTypeIDObj, m_ID); CSimData::ms_pstSimData->m_pIDManager->ReleaseID(m_ID); }
 }
 
 // FUNCTION: SIMDATA 0x10013af0
@@ -324,7 +325,7 @@ CMissObjID::CMissObjID(CTypeID *obj)
     m_pTypeIDObj = obj;
     if (CSimData::ms_pstSimData->m_pIDManager) {
         MsgNet::SIDNet id = CSimData::ms_pstSimData->m_pIDManager->RegisterObject((MsgNet::IBaseObject *)obj);
-        m_ID = id;
+        m_ID = id; SIMIDLOG_REGISTER(this, obj, id);
     }
 }
 
