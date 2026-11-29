@@ -1,24 +1,15 @@
-// Kernel.h - public interface of Kernel.dll (the 3D engine kernel: runtime objects,
-// scene graph, cameras, materials, controllers, textures).
-//
-// Reconstructed from the Kernel.dll export table (637 exports), its vtables and
-// constructors, and from the way sh3.exe uses it.  See ../ENGINE_HEADERS.md.
-//
-// Every class in this DLL is imported by sh3.exe through __declspec(dllimport)
-// (all non-virtual imports are called as `call [__imp_X]`; the jmp thunks only
-// come from the vtables of sh3.exe classes that derive from engine classes).
-//
-// Original header name unknown (Kernel.dll sources: Object.cpp, Load.cpp,
-// OTLENG_dx.CPP, TEXMGR_dx.CPP, tga.cpp).
+// Kernel.h - public interface of Kernel.dll (the 3D engine kernel: runtime objects, scene graph, cameras,
+// materials, controllers, textures). Reconstructed from the Kernel.dll export table (637 exports), its vtables and
+// constructors, and from the way sh3.exe uses it (../ENGINE_HEADERS.md). Every class in this DLL is imported by
+// sh3.exe through __declspec(dllimport) (all non-virtual imports are called as `call [__imp_X]`; the jmp thunks only
+// come from the vtables of sh3.exe classes that derive from engine classes). Original header name unknown (Kernel.dll
+// sources: Object.cpp, Load.cpp, OTLENG_dx.CPP, TEXMGR_dx.CPP, tga.cpp).  (The lines up to 39 are packed: see 28.)
 #ifndef KERNEL_KERNEL_H
 #define KERNEL_KERNEL_H
-
 #if _MSC_VER > 1000
 #pragma once
 #endif
-
-// KERNEL_API may be predefined (empty) by a test build that links the client view against
-// in-process stand-ins (src/tests/menubase).
+// KERNEL_API may be predefined (empty) by a test build that links the client view against stand-ins (src/tests/menubase).
 #ifndef KERNEL_API
 #ifdef KERNEL_EXPORTS
 #define KERNEL_API __declspec(dllexport)
@@ -26,7 +17,6 @@
 #define KERNEL_API __declspec(dllimport)
 #endif
 #endif
-
 // Compile-time size/offset check usable by VC7.1 (no static_assert).
 #ifndef ENG_STATIC_ASSERT
 #define ENG_CAT2_(a, b) a##b
@@ -35,7 +25,17 @@
 #define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(type) == (size))
 #define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(offsetof(type, member) == (off))
 #endif
-
+// ENG_NO_IMPLICIT_MOVE(T), in a public part of an exported class: under VS2022 a class with no user-declared copy or
+// destructor gets implicit move members, which dllexport exports (new names that move every later ordinal; the export
+// table stays v2.0's: STAGE3A_WORKPLAN WP3/WP4). Its defaulted copy assignment suppresses them (an rvalue is copied, as
+// under VC7.1; the same exported ??4). Empty for VC7.1. Repeated in each header: a VC7.1 #include takes a $L number.
+#ifndef ENG_NO_IMPLICIT_MOVE
+#if defined(_MSC_VER) && _MSC_VER >= 1900
+#define ENG_NO_IMPLICIT_MOVE(T) T &operator=(const T &) = default;
+#else
+#define ENG_NO_IMPLICIT_MOVE(T)
+#endif
+#endif
 #include <stddef.h>
 #ifdef KERNEL_EXPORTS
 #include <string.h>     // DLL view: strcmp/memset in header-inline bodies (intrinsics under /O2)
@@ -151,7 +151,7 @@ ENG_ASSERT_SIZE(sPoint, 0x3C);
 // 3x3 rotation + translation + "dirty"/identity flag.  Size 0x34
 // (sObject embeds two of them at +0x38 and +0x6c).
 struct KERNEL_API Transform3D
-{
+{ ENG_NO_IMPLICIT_MOVE(Transform3D)
     float m[3][3];      // +0x00  rotation (Init(true,..) loads identity)
     float t[3];         // +0x24  translation (Init(..,true) zeroes it)
     bool  flag;         // +0x30  cleared by the constructor
@@ -579,7 +579,7 @@ struct KERNEL_API sSector : public sObject
 ENG_ASSERT_SIZE(sSector, 0xB8);
 
 struct KERNEL_API sSectorAlignedBox : public sSector
-{
+{ ENG_NO_IMPLICIT_MOVE(sSectorAlignedBox)
 #ifndef KERNEL_EXPORTS
     float bmin[3];             // +0xB8
     float bmax[3];             // +0xC4
@@ -614,7 +614,7 @@ struct KERNEL_API sSectorAlignedBox : public sSector
 ENG_ASSERT_SIZE(sSectorAlignedBox, 0xD0);
 
 struct KERNEL_API sVisSector
-{
+{ ENG_NO_IMPLICIT_MOVE(sVisSector)
 #ifndef KERNEL_EXPORTS
     sVisSector(sSector *, sVisSector **);
 #else
@@ -1937,7 +1937,7 @@ struct KERNEL_API sAssocTable : public sVirtual
 // ??0sInput@@QAE@XZ is deliberately not declared: the implicit inline one is used
 // and its vptr store is dead.
 struct KERNEL_API sInput
-{
+{ ENG_NO_IMPLICIT_MOVE(sInput)
     float prevKeys[256];       // +0x004  previous frame
     float keys[256];           // +0x404  current frame; [0xb0]/[0xb1] carry mouse deltas
     int   mouseX;              // +0x804  client coordinates (y from the bottom)
@@ -1955,7 +1955,7 @@ ENG_ASSERT_SIZE(sInput, 0x80C);
 #endif // KERNEL_NO_INPUT
 
 struct KERNEL_API sBiCubicEvaluator
-{
+{ ENG_NO_IMPLICIT_MOVE(sBiCubicEvaluator)
 #ifdef KERNEL_EXPORTS
     // DLL view: the patch coefficients (Math.cpp's sBiCubicData); the exported implicit
     // operator= (0x10001250, 15-dword copy) is emitted by the first object.
@@ -2034,7 +2034,7 @@ ENG_ASSERT_SIZE(cAnswer, 0x201C);
 
 class KERNEL_API cEngAnswer : public cAnswer
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(cEngAnswer)
 #ifdef KERNEL_EXPORTS
     // DLL view (Load.cpp).  A clone request (chunk 11), resolved by CreateClones once the
     // source object exists.  Not exported (nested class): its ctor (0x100071c0, emitted before

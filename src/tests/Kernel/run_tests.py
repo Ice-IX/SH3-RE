@@ -1,6 +1,6 @@
 r"""Load harness of OUR rebuilt Kernel.dll (package K7, docs/dll-rebuild/K7.md).
 
-Usage: python run_tests.py [--out DIR] [--dll KERNEL_DLL] [--cases N] [--seed S] [--no-oracle] [--json F]
+Usage: python run_tests.py [--out DIR] [--dll KERNEL_DLL] [--cases N] [--seed S] [--no-oracle] [--json F] [--vs2022]
 
  1. Builds Kernel.dll from source with re/tools/build_kernel.py into OUT\dll (or takes --dll, a DLL of
     OURS with its Kernel.map and Kernel.lib next to it) and copies the toolchain's msvcr71.dll next to it.
@@ -20,6 +20,10 @@ Usage: python run_tests.py [--out DIR] [--dll KERNEL_DLL] [--cases N] [--seed S]
     and, for triage, with our emulated function.  Functions whose original calls anything but an
     emulated CRT helper (the callee would be a stub) are reported and not compared.
 
+--vs2022 (stage 3a): step 1 builds Kernel.dll with build_vs.cmd into OUT\vs2022 (or takes --dll, a build_vs.cmd
+Kernel.dll: its import library in <dir>\obj\Kernel\), and the test programs are compiled and linked with the pinned
+VS2022 toolset and the 3a flags (../vs2022.py) instead of VC7.1; the checks are the same.
+
 No D3D device, window or file outside OUT is created.  Exit status 0 = everything passed.
 Environment: SH3_TOOLS etc. via re/tools/toolpaths.py; SH3MATCH_TMP for the build (default OUT\tmp).
 """
@@ -38,6 +42,10 @@ TOOLS = os.path.join(ROOT, 're', 'tools')
 sys.path.insert(0, TOOLS)
 import toolpaths  # noqa: E402
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))
+import vs2022  # noqa: E402
+
+VS2022 = False      # --vs2022: the test programs are built with the pinned VS2022 toolset (use_vs2022)
 
 KERNEL_SRC = os.path.join(toolpaths.SRC, 'silenthunter_root', 'silenthunter3', 'src', 'Kernel')
 MSVCR71 = os.path.normpath(os.path.join(toolpaths.VC7LIB, '..', '..', 'SDK', 'v1.1', 'Bin', 'msvcr71.dll'))
@@ -97,6 +105,13 @@ NOT_DIFFERENTIAL = {
     'VersorAngleToQuat': 'calls/inlines fastsin/fastcos (sine table)',
 }
 FTOL = 2e-6                    # relative bound for "close" float results (x87 vs host libm, see K7.md)
+# --vs2022 only, the "3a" column (STAGE3A_WORKPLAN decision 1: the same within float tolerance): VC7.1 keeps a
+# function's float temporaries in x87 registers (64-bit mantissa), VS2022 /fp:precise rounds every named float to 24
+# bits, so a result that is a difference of nearly equal terms (cancellation: QuatToMatrix's zw + xy, Reflect's
+# v - t, ...) differs by about one float ulp of the largest term, not of the result.  The inputs are below 8 in
+# magnitude (products below 64: ulp 7.6e-6), hence the absolute bound; the relative one covers results above 1.
+VS_RTOL = 1e-5
+VS_ATOL = 1e-5
 # known x87 precision differences of OUR code, under review in another package: name -> (relative bound,
 # reason); compared with the wider bound, counted separately ("known") and printed, never silently passed.
 # (2026-11-20: sBiCubicEvaluator::EvalY differed in the last bits in an earlier build of the day, about 1e-5
@@ -115,10 +130,34 @@ def env_for_cl():
                 PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
 
 
+def use_vs2022(on=True):
+    global VS2022
+    VS2022 = on
+
+
+def build_dll_vs2022(out):
+    """Kernel.dll built by build_vs.cmd into OUT\\vs2022 (--vs2022 without --dll)."""
+    bdir = os.path.join(out, 'vs2022')
+    log('build_vs.cmd -Project Kernel -Out %s' % bdir)
+    vs2022.build_images(['Kernel'], bdir)
+    return os.path.join(bdir, 'Kernel.dll')
+
+
+def kernel_lib(dll):
+    """Kernel.lib of our DLL: next to it (build_kernel.py), or in obj\\Kernel\\ (build_vs.cmd)."""
+    return vs2022.import_lib(dll) if VS2022 else os.path.join(os.path.dirname(dll), 'Kernel.lib')
+
+
 def compile_exe(src, exe, objdir, extra_libs):
-    cmd = [os.path.join(VC, 'bin', 'cl.exe')] + FLAGS + ['/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe,
-                                                         src, '/link', '/NOLOGO'] + extra_libs
-    r = subprocess.run(cmd, env=env_for_cl(), capture_output=True, text=True, cwd=objdir)
+    if VS2022:
+        cmd = [vs2022.cl()] + FLAGS + vs2022.compile_flags() + [
+            '/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe, src, vs2022.ftol_obj(objdir),
+            '/link', '/NOLOGO'] + extra_libs
+        r = vs2022.run(cmd, objdir)
+    else:
+        cmd = [os.path.join(VC, 'bin', 'cl.exe')] + FLAGS + ['/I', KERNEL_SRC, '/Fo' + objdir + '\\', '/Fe' + exe,
+                                                             src, '/link', '/NOLOGO'] + extra_libs
+        r = subprocess.run(cmd, env=env_for_cl(), capture_output=True, text=True, cwd=objdir)
     if r.returncode:
         raise SystemExit('compile %s failed:\n%s%s' % (os.path.basename(src), r.stdout, r.stderr))
     warn = [l for l in r.stdout.splitlines() if ': warning ' in l]
@@ -297,6 +336,8 @@ def cmp_dwords(a, b, known_tol=None):
             worst = 'close' if worst == 'exact' else worst
         elif known_tol is not None and r <= known_tol:
             worst = 'known'
+        elif VS2022 and (r <= VS_RTOL or abs(fx - fy) <= VS_ATOL):
+            worst = '3a' if worst in ('exact', 'close') else worst
         else:
             return 'diff', r
     return worst, rel
@@ -348,8 +389,8 @@ def build_cases(dll, orig_copy, cases, seed):
 
 
 def compare_cases(results_path, expect, info):
-    per = {f: {'exact': 0, 'close': 0, 'known': 0, 'diff': 0, 'new_emu_exact': 0, 'max_rel': 0.0, 'examples': []}
-           for f in info}
+    per = {f: {'exact': 0, 'close': 0, 'known': 0, '3a': 0, 'diff': 0, 'new_emu_exact': 0, 'max_rel': 0.0,
+               'examples': []} for f in info}
     got = {}
     for line in open(results_path):
         p = line.split()
@@ -400,7 +441,9 @@ def main(argv=None):
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--no-oracle', action='store_true')
     ap.add_argument('--json')
+    ap.add_argument('--vs2022', action='store_true', help='Kernel.dll and the test programs built with VS2022 (3a)')
     a = ap.parse_args(argv)
+    use_vs2022(a.vs2022)
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     summary = {'ok': False}
@@ -408,6 +451,8 @@ def main(argv=None):
     # 1. our DLL
     if a.dll:
         dll = os.path.abspath(a.dll)
+    elif VS2022:
+        dll = build_dll_vs2022(out)
     else:
         bdir = os.path.join(out, 'dll')
         env = dict(os.environ)
@@ -444,7 +489,7 @@ def main(argv=None):
     calls = os.path.join(ddir, 'test_kernel_calls.exe')
     compile_exe(os.path.join(HERE, 'kernel_probe.cpp'), probe, odir_obj, [])
     compile_exe(os.path.join(HERE, 'test_kernel_calls.cpp'), calls, odir_obj,
-                [os.path.join(ddir, 'Kernel.lib'), 'user32.lib'])
+                [kernel_lib(dll), 'user32.lib'])
     pout = os.path.join(out, 'probe.txt')
     r = subprocess.run([probe, dll, lst, pout], capture_output=True, text=True, cwd=ddir)
     log(r.stdout.strip() or r.stderr.strip())
@@ -483,15 +528,20 @@ def main(argv=None):
         per = compare_cases(res_path, expect, info)
         log('differential: our function run natively vs the original emulated (ownemu = native equals our '
             'emulated function)')
-        log('  %-32s %6s %6s %6s %6s %6s %9s' % ('function', 'exact', 'close', 'known', 'diff', 'ownemu', 'max rel'))
+        if VS2022:
+            log('  (3a = beyond "close" but within the stage-3a bound: relative %g or absolute %g, VS_RTOL / VS_ATOL)'
+                % (VS_RTOL, VS_ATOL))
+        log('  %-32s %6s %6s %6s %s%6s %6s %9s' % ('function', 'exact', 'close', 'known', '%6s ' % '3a' if VS2022 else '',
+                                                  'diff', 'ownemu', 'max rel'))
         for fname in SPECS:
             st, inf = per[fname], info[fname]
             if inf['skipped']:
                 log('  %-32s not compared: %s' % (fname, inf['skipped']))
                 continue
             note = ('  known: ' + KNOWN[fname][1]) if st['known'] else ''
-            log('  %-32s %6d %6d %6d %6d %6d %9.2g%s' % (fname, st['exact'], st['close'], st['known'], st['diff'],
-                                                        st['new_emu_exact'], st['max_rel'], note))
+            log('  %-32s %6d %6d %6d %s%6d %6d %9.2g%s' % (fname, st['exact'], st['close'], st['known'],
+                                                          '%6d ' % st['3a'] if VS2022 else '', st['diff'],
+                                                          st['new_emu_exact'], st['max_rel'], note))
             dfail += st['diff']
             for e in st['examples']:
                 log('      ' + e)

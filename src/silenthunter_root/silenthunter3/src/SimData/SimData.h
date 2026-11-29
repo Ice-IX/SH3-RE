@@ -55,7 +55,13 @@ char *StrDup(char const *s);
 #define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(type) == (size))
 #define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(offsetof(type, member) == (off))
 #endif
-
+#ifndef ENG_NO_IMPLICIT_MOVE   // as Kernel.h: no exported implicit move members under VS2022 (stage 3a)
+#if defined(_MSC_VER) && _MSC_VER >= 1900
+#define ENG_NO_IMPLICIT_MOVE(T) T &operator=(const T &) = default;
+#else
+#define ENG_NO_IMPLICIT_MOVE(T)
+#endif
+#endif
 class CIniFile;   // FileManager.dll
 
 enum EUnitType { EUnitType_0 };
@@ -876,7 +882,7 @@ public:
 
 class SIMDATA_API CObjTonnage : public CObjective
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CObjTonnage)
     long m_nTonnage;             // +0x28 Tonnage
     long m_nTonnageType;         // +0x2C TonnageType
     long m_nCurTonnage;          // +0x30 CurrentTonnage

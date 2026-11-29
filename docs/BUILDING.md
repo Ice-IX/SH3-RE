@@ -217,9 +217,11 @@ built without the stage-2 fixes.
 
 Stage 3a moves the build to Visual Studio 2022 (x86, the current CRT), with the same behaviour as the stage-2
 build ([modernization/STAGE3A_WORKPLAN.md](modernization/STAGE3A_WORKPLAN.md)). The VC7.1 build above stays as it
-is until the new one is proven. **State (WP2, 2026-11-28):** the solution and all 28 projects (sh3.exe, Kernel.dll
-and the 26 other DLLs / `.act`) load and pass their checks; `StateMachine.dll`, `Kernel.dll`, `property.dll` and
-`movietex.act` build end to end. The other images are work packages 3 to 6 of the plan; until then they fail to compile or link.
+is until the new one is proven. **State (WP4, 2026-11-28):** the solution and all 28 projects (sh3.exe, Kernel.dll
+and the 26 other DLLs / `.act`) load and pass their checks; `Kernel.dll` and the eight engine DLLs (`property`,
+`StateMachine`, `MessageNet`, `FileManager`, `Utils`, `SimData`, `MissionEngine`, `DrawLib`) and `movietex.act` build
+end to end, with the v2.0 export tables (plan section 5.4). The plugins and sh3.exe are work packages 5 and 6 of the
+plan; until then they may fail to compile or link.
 
 ### What you need
 
@@ -277,6 +279,8 @@ missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set
 | `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:IA32`, not `/fp:fast`, C++17. |
 | `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. |
 | `build_vs.cmd`, `build_vs.ps1` | The wrapper (vswhere, the pin check, the setup steps, MSBuild). |
+| `vs\vs_toolset.py` | The same toolset lookup for Python (the pin, vswhere, the pinned SDK): used by the setup steps that compile (`vs\thirdparty\...`) and by the native tests' `--vs2022`, so they never take Visual Studio's default toolset. `python vs\vs_toolset.py` prints what it finds. |
+| `vs\compare_image.py` | `compare_image.py <v2.0 image> <VS2022 image> --ref-map <v2.0 map>`: the interface comparison with the VC7.1 build (export names and ordinals, exported vftables slot by slot, non-CRT imports with every one-sided import attributed through the maps, header); the CRT and D3DX changes are listed, not failed. |
 
 **The pin.** `vs\Directory.Build.props` sets `VCToolsVersion` to the pinned toolset, which makes MSBuild use
 exactly that side-by-side toolset wherever Visual Studio is installed. `SH3CheckToolchain` stops each project when
@@ -297,6 +301,8 @@ sh3.exe's alias filler and `/FORCE:MULTIPLE`. The list per image is in
 python -m pytest re/tests                         (tooling tests; about 3 minutes)
 python src\tests\<folder>\run_tests.py             (native unit tests with the original toolchain, per folder:
                                                     Stability, CommunityPatches, Kernel, FileManager, sh3commands, ...)
+python src\tests\Kernel\run_tests.py --vs2022      (the same tests built with the pinned VS2022 toolset: Kernel
+                                                    run_tests / run_k1 / run_k3 / run_ms, FileManager, SimData)
 ```
 
 `src\tests\game\gameinfo` and `src\tests\game\Sea` have not linked since v1.0 (old test drift) and are known

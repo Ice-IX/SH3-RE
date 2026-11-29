@@ -24,6 +24,9 @@
 // object changes LTCG's code for InitRenderStates, which stores it).
 #include <windows.h>
 #include <d3d9.h>
+#if _MSC_VER >= 1900       // VS2022 only (VC7.1: the 9.0a d3d9.h says 31; a VC7.1 #include takes a $L number)
+#include "D3DSdkVersion.h"   // D3D_SDK_VERSION 31, as v2.0 (the Windows SDK d3d9.h says 32)
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

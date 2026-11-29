@@ -41,3 +41,33 @@ def test_pin_consistent():
     assert re.search(r'#define SH3_PIN_MSC_FULL_VER %s\b' % full, hdr)
     assert re.search(r'<SH3PinVCToolsVersion>14\.\d+\.\d+</SH3PinVCToolsVersion>', props)
     assert re.search(r'<SH3PinWindowsSdk>10\.0\.\d+\.0</SH3PinWindowsSdk>', props)
+
+
+def test_flags_3a_match_common_props():
+    """vs/vs_toolset.py FLAGS_3A (the native suites' --vs2022 compiles) are the flags of vs/props/sh3.common.props."""
+    sys.path.insert(0, VS)
+    import vs_toolset
+    props = open(os.path.join(VS, 'props', 'sh3.common.props'), encoding='utf-8').read()
+    element = {'/arch:IA32': '<EnableEnhancedInstructionSet>NoExtensions<', '/fp:precise': '<FloatingPointModel>Precise<',
+               '/std:c++17': '<LanguageStandard>stdcpp17<', '/permissive-': '<ConformanceMode>true<',
+               '/EHsc': '<ExceptionHandling>Sync<'}
+    for f in vs_toolset.FLAGS_3A:
+        assert (element[f] if f in element else f) in props, f
+    assert set(element) <= set(vs_toolset.FLAGS_3A)
+
+
+def test_vs_toolset_reads_the_pin():
+    sys.path.insert(0, VS)
+    import vs_toolset
+    props = open(os.path.join(VS, 'Directory.Build.props'), encoding='utf-8').read()
+    p = vs_toolset.pins()
+    assert '<SH3PinVCToolsVersion>%s</SH3PinVCToolsVersion>' % p['SH3PinVCToolsVersion'] in props
+    assert '<SH3PinWindowsSdk>%s</SH3PinWindowsSdk>' % p['SH3PinWindowsSdk'] in props
+
+
+def test_setup_scripts_use_the_pinned_toolset():
+    """WP1's Python setup steps find the compiler through vs_toolset (the pin), never VS's default toolset."""
+    for rel in (('thirdparty', 'build_third_party.py'), ('thirdparty', 'binkw32', 'make_binkw32_lib.py')):
+        src = open(os.path.join(VS, *rel), encoding='utf-8').read()
+        assert 'vs_toolset.toolset()' in src, rel
+        assert 'VCToolsVersion.default.txt' not in src, rel

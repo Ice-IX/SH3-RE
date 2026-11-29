@@ -95,7 +95,7 @@ public:
 // A structure: its children are the members.
 class PROPERTY_API CGroupProp : public CProperty
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CGroupProp)
     char *m_pszTypeName;          // +0x18 "group", "class"
 
 #ifdef PROPERTY_EXPORTS
@@ -124,7 +124,7 @@ public:
 // vtable: + [7] GetElemAddr
 class PROPERTY_API CArrayProp : public CGroupProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CArrayProp)
     unsigned int m_nCount;        // +0x1C
     unsigned int m_nElemSize;     // +0x20
 
@@ -163,7 +163,7 @@ public:
 // vtable: + [8] GetCountAddr
 class PROPERTY_API CAllocListProp : public CArrayProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CAllocListProp)
     void *m_pCountOffset;         // +0x24
     void (*m_pfnAlloc)(void *list, unsigned int count, bool alloc);   // +0x28 (NULL: EngAlloc/EngFree)
 
@@ -196,7 +196,7 @@ public:
 // A heap array allocated with EngAlloc (CAllocListProp without an allocator callback).
 class PROPERTY_API CListProp : public CAllocListProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CListProp)
 #ifdef PROPERTY_EXPORTS
     CListProp(char *name, char *comment, void *offset, void *countOffset, unsigned int elemSize,
                          CProperty *child, CProperty *next)
@@ -216,7 +216,7 @@ public:
 // A plain block of m_nSize bytes.
 class PROPERTY_API CCopyProp : public CProperty
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CCopyProp)
     char        *m_pszTypeName;   // +0x18
     unsigned int m_nSize;         // +0x1C
 
@@ -255,7 +255,7 @@ public:
 // A heap block: the member is a pointer, its size another member (m_nSize holds that offset).
 class PROPERTY_API CAllocCopyProp : public CCopyProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CAllocCopyProp)
 #ifdef PROPERTY_EXPORTS
     CAllocCopyProp(char *name, char *typeName, char *comment, void **offset, unsigned int *sizeOffset,
                                    CProperty *next)
@@ -274,7 +274,7 @@ public:
 // A char array of m_nSize bytes.
 class PROPERTY_API CStrProp : public CCopyProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CStrProp)
 #ifdef PROPERTY_EXPORTS
     CStrProp(char *name, char *comment, void *offset, unsigned int size, CProperty *next)
         : CCopyProp(name, "string", comment, offset, size, next)
@@ -298,7 +298,7 @@ public:
 // A heap string (char *).
 class PROPERTY_API CAllocStrProp : public CCopyProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CAllocStrProp)
 #ifdef PROPERTY_EXPORTS
     CAllocStrProp(char *name, char *comment, char **offset, CProperty *next)
         : CCopyProp(name, "string", comment, offset, 0, next)
@@ -321,7 +321,7 @@ class CRuntimeProp;
 // sRuntimeInstance::Bind (SolvedReference is the bind callback).
 class PROPERTY_API CInstanceProp : public CCopyProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CInstanceProp)
     sRuntimeInstance **m_pList;   // +0x20 owner list passed to Bind (CRuntimeProp: offset in the owner)
     void (*m_pfnResolved)(sRuntimeInstance *inst, sRuntimeInstance **target);   // +0x24
 
@@ -344,7 +344,7 @@ class CPropertyProp;
 // CInstanceProp resolved; m_pList is then an offset into that instance (see property.cpp).
 class PROPERTY_API CRuntimeProp : public CInstanceProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CRuntimeProp)
     CRuntimeProp(char *typeName, void *offset, sRuntimeInstance **list,
                  void (*resolved)(sRuntimeInstance *, sRuntimeInstance **), CPropertyProp *child);
 #ifndef PROPERTY_EXPORTS
@@ -358,7 +358,7 @@ public:
 // string (offset) plus an id member (m_pIdOffset).
 class PROPERTY_API CPropertyProp : public CInstanceProp
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CPropertyProp)
     unsigned int *m_pIdOffset;    // +0x28
 
     CPropertyProp(char *typeName, char **offset, unsigned int *idOffset,

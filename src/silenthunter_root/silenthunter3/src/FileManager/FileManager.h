@@ -31,7 +31,13 @@
 #define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(type) == (size))
 #define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(offsetof(type, member) == (off))
 #endif
-
+#ifndef ENG_NO_IMPLICIT_MOVE   // as Kernel.h: no exported implicit move members under VS2022 (stage 3a)
+#if defined(_MSC_VER) && _MSC_VER >= 1900
+#define ENG_NO_IMPLICIT_MOVE(T) T &operator=(const T &) = default;
+#else
+#define ENG_NO_IMPLICIT_MOVE(T)
+#endif
+#endif
 #include <stddef.h>
 
 struct _iobuf;
@@ -75,13 +81,13 @@ enum ENUMITEM { ENUMITEM_FILES = 0, ENUMITEM_FOLDERS = 1 };
 #ifdef FM_USE_STRUCTS
 // One name returned by EnumFiles/EnumFolders.
 struct FM_STRUCT_API SFindItem
-{
+{ ENG_NO_IMPLICIT_MOVE(SFindItem)
     char szName[0x20];
 };
 
 // Result of FileGetInfo: the mapped root and the path below it.
 struct FM_STRUCT_API SGetFileInfo
-{
+{ ENG_NO_IMPLICIT_MOVE(SGetFileInfo)
     char szRoot[0x100];       // +0x000 folder map root ("" for a plain local file)
     char szPath[0x100];       // +0x100 path relative to the root
     int  nType;               // +0x200 1 local folder, 3 archive
@@ -89,7 +95,7 @@ struct FM_STRUCT_API SGetFileInfo
 
 // A memory block (FileWriteEx; CStdFile holds 0x80 of them).  8 bytes.
 struct FM_STRUCT_API SFileBlock
-{
+{ ENG_NO_IMPLICIT_MOVE(SFileBlock)
     char *data;
     int   size;
 };
@@ -453,14 +459,14 @@ public:
 // +0xc, then 0x28-byte entries {u32 id, u32 size, char name[0x20]}) followed by the data,
 // each file 4-byte aligned (CArchiveProto::LoadIndex/LoadData).
 struct FM_STRUCT_API SArchiveFile
-{
+{ ENG_NO_IMPLICIT_MOVE(SArchiveFile)
     char  szName[0x20];               // +0x00
     int   nOffset;                    // +0x20  offset in the data part
     int   nSize;                      // +0x24
     int   nId;                        // +0x28  first u32 of the index entry
 };
 struct FM_STRUCT_API SArchive
-{
+{ ENG_NO_IMPLICIT_MOVE(SArchive)
     char          szName[0x100];      // +0x000
     int           nFiles;             // +0x100
     SArchiveFile *pFiles;             // +0x104  index (FileMemAlloc)
@@ -471,7 +477,7 @@ ENG_ASSERT_SIZE(SArchive, 0x10c);
 
 class FILEMANAGER_API CArchiveProto
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CArchiveProto)
     static bool __cdecl AddArchive(char const *);
     static bool __cdecl LoadIndex(char const *, bool);
     static bool __cdecl LoadData(char const *, bool);
@@ -496,7 +502,7 @@ protected:
 #ifdef FM_USE_LOCALPROTO
 class FILEMANAGER_API CLocalProto
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CLocalProto)
     static bool __cdecl EnumItems(char const *, char const *, SFindItem *, int *, ENUMITEM);
     static bool __cdecl FileExists(char const *, char const *);
     static bool __cdecl RemoveFile(char const *, char const *);

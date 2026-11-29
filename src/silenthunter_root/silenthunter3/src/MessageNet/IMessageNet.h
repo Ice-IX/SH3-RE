@@ -30,6 +30,11 @@
 #endif
 
 #include <stddef.h>
+#if _MSC_VER >= 1900 && defined(KERNEL_EXPORTS)   // Kernel.h's EngFree for TObjectCreator below (two-phase lookup)
+__declspec(dllexport) void EngFree(void *p);
+#elif _MSC_VER >= 1900                             // (VC7.1 looks it up at instantiation: no declaration)
+__declspec(dllimport) void EngFree(void *p);
+#endif
 
 class CSimData;   // SimData.dll: creates/releases the default ID manager (friend of IIDManager)
 
@@ -253,24 +258,19 @@ public:
 };
 ENG_ASSERT_SIZE(IObjectCreator, 4);
 
-// How the pieces fit (MessageNet.dll; details in Messenger.h and docs/mechanics/messagenet.md):
-// game objects derive from IBaseObject and get a network ID {slot, world} from the ID manager;
-// events are CMessage objects Post()ed to the messenger, which delivers each one when due to
-// the target object's HandleMessage (or to every handler registered for its object type) and
-// serialises copies for the other machines of a network game.  Every replicated class has a
-// TObjectCreator, so the receiving machine can rebuild an object from its 16-bit type.
-// (These lines replace blank padding: TObjectCreator::CreateObject must stay on line 285.)
-// Object-creator template.  Every network-replicated class of sh3.exe has one global
-// instance, e.g.
+// How the pieces fit (MessageNet.dll; Messenger.h, docs/mechanics/messagenet.md): game objects derive from
+// IBaseObject and get a network ID {slot, world} from the ID manager; CMessage events Post()ed to the
+// messenger are delivered when due to the target's HandleMessage (or every handler of its object type) and
+// serialised for the other machines of a network game; each replicated class's TObjectCreator rebuilds an
+// object from its 16-bit type on the receiving machine.  (These lines replace blank padding: see 285.)
+// Object-creator template: one global instance per network-replicated class of sh3.exe, e.g.
 //     TObjectCreator<sUnitContact, 0xC317> sUnitContact::s_creator;
-// The object is statically initialised (its vptr is in .data) and registered by its dynamic
-// initializer; the atexit destructor unregisters the type id.
-// T must provide `static const char *GetStaticName()`, a constructor `T(bool)` and a static
-// member `s_creator`.  vtable (6 slots, e.g. sh3.exe 0x529D78):
+// statically initialised (vptr in .data), registered by its dynamic initializer, unregistered at atexit.
+// T provides `static const char *GetStaticName()`, `T(bool)`, a static `s_creator`. vtable (6 slots, 0x529D78):
 //   [0] GetType  [1] GetName  [2] CreateObject  [3] vf03 (empty)  [4] ~dtor  [5] GetCreator
-// CreateObject() must stay on line 285: sh3.exe embeds __FILE__/__LINE__ of this header in
-// all 22 instances (EngAlloc(sizeof(T), "../MessageNet/IMessageNet.h", 285)).
-// operator new(size, file, line) and EngFree come from Kernel.h (resolved at instantiation).
+// CreateObject() must stay on line 285: sh3.exe embeds __FILE__/__LINE__ of this header in all 22
+// instances (EngAlloc(sizeof(T), "../MessageNet/IMessageNet.h", 285)).  operator new(size, file, line):
+// Kernel.h, at instantiation; EngFree (non-dependent: two-phase lookup) is declared above MsgNet, as in Kernel.h.
 template <class T, unsigned short ID>
 class TObjectCreator : public IObjectCreator
 {

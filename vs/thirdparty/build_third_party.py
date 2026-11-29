@@ -1,8 +1,9 @@
 r"""build_third_party.py --out <dir> [--root <third-party root>] [--search <dir>]... [--verify-only]
 
 Sound.act's third-party static libraries for the VS2022 x86 build (stage 3a, WP1): libvorbis 1.0 + vorbisfile
-(`sound_vorbis.lib`) and libogg 1.0 (`sound_ogg.lib`), compiled with the VS2022 toolset (found through vswhere) from
-the same verified release sources as the VC7.1 build.
+(`sound_vorbis.lib`) and libogg 1.0 (`sound_ogg.lib`), compiled with the pinned VS2022 toolset
+(vs\vs_toolset.py: vswhere + the pin of vs\Directory.Build.props) from the same verified release sources as the VC7.1
+build.
 
 Sources: re\tools\third_party.py and its manifest re\tools\data\third_party.json are the one description of the
 packages (archive names, URLs, SHA-256 of each archive and of every source file) and of the libraries (sources,
@@ -28,30 +29,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(REPO, 're', 'tools'))
 import third_party  # noqa: E402
+sys.path.insert(0, os.path.dirname(HERE))
+import vs_toolset  # noqa: E402
 
 FLOAT_FLAGS = ['/arch:IA32', '/fp:precise', '/Qfast_transcendentals']
 
 
 def vs_env():
-    """(cl, lib, env) of the VS2022 x86 toolset: vswhere, the default VCToolsVersion, the newest Windows SDK."""
-    import winreg
-    vswhere = os.path.join(os.environ['ProgramFiles(x86)'], r'Microsoft Visual Studio\Installer\vswhere.exe')
-    vs = subprocess.run([vswhere, '-latest', '-products', '*', '-requires',
-                         'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'],
-                        capture_output=True, text=True).stdout.strip()
-    if not vs:
-        raise RuntimeError('VS2022 with the C++ x86/x64 tools not found (vswhere)')
-    ver = open(os.path.join(vs, r'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt')).read().strip()
-    msvc = os.path.join(vs, r'VC\Tools\MSVC', ver)
-    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows\v10.0') as k:
-        wk = winreg.QueryValueEx(k, 'InstallationFolder')[0].rstrip('\\')
-    sdk = sorted(v for v in os.listdir(os.path.join(wk, 'Include'))
-                 if os.path.exists(os.path.join(wk, 'Include', v, 'um', 'windows.h')))[-1]
-    inc = [os.path.join(msvc, 'include')] + [os.path.join(wk, 'Include', sdk, x) for x in ('ucrt', 'um', 'shared')]
-    b = os.path.join(msvc, r'bin\Hostx64\x86')
-    env = dict(os.environ, INCLUDE=';'.join(inc), PATH=b + ';' + os.path.join(msvc, r'bin\Hostx64\x64') + ';' +
-               os.environ.get('PATH', ''))
-    return os.path.join(b, 'cl.exe'), os.path.join(b, 'lib.exe'), env, ver, sdk
+    """(cl, lib, env, toolset version, SDK version) of the pinned VS2022 x86 toolset and Windows SDK
+    (vs\\vs_toolset.py: the pin of vs\\Directory.Build.props, found as build_vs.ps1 finds it; never the Visual
+    Studio default toolset, so a machine with a newer default builds these libraries with the same compiler)."""
+    t = vs_toolset.toolset()
+    return t['cl'], t['lib'], t['env'], t['version'], t['sdk']
 
 
 def build(out, root=None, log=print):

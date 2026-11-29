@@ -25,7 +25,13 @@
 #define ENG_ASSERT_SIZE(type, size) ENG_STATIC_ASSERT(sizeof(type) == (size))
 #define ENG_ASSERT_OFFSET(type, member, off) ENG_STATIC_ASSERT(offsetof(type, member) == (off))
 #endif
-
+#ifndef ENG_NO_IMPLICIT_MOVE   // as Kernel.h: no exported implicit move members under VS2022 (stage 3a)
+#if defined(_MSC_VER) && _MSC_VER >= 1900
+#define ENG_NO_IMPLICIT_MOVE(T) T &operator=(const T &) = default;
+#else
+#define ENG_NO_IMPLICIT_MOVE(T)
+#endif
+#endif
 #include <stddef.h>
 
 namespace SME {
@@ -83,7 +89,7 @@ ENG_ASSERT_SIZE(CActionRegister, 4);
 // Splits an argument string into up to 40 parameters (1-based access).
 class SME_API CArgsParser
 {
-public:
+public: ENG_NO_IMPLICIT_MOVE(CArgsParser)
     char *m_apParams[40];   // +0x00
     int   m_nParams;        // +0xA0
 

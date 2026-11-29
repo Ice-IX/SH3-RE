@@ -3,7 +3,8 @@
 //
 // Headers: the DirectX 9.0a SDK include directory (E:\tools\dxsdk_2003\Include), used in place
 // (build.json).  Its d3dx9.lib is the one Kernel.dll links (kernel.md "DirectX SDK provenance");
-// Direct3DCreate9 is called with its D3D_SDK_VERSION, 31 (the December 2004 9.0c headers say 32).
+// Direct3DCreate9 is called with its D3D_SDK_VERSION, 31 (the December 2004 9.0c headers say 32; D3DSdkVersion.h
+// pins 31 for the VS2022 build, whose d3d9.h is the Windows SDK's).
 // The variable names are invented (the DLL exports none of them); addresses are the original's.
 // Names already used by Object.cpp / Load.cpp (KernelImpl_Object.h, KernelImpl_Load.h) are kept.
 #ifndef KERNEL_KERNELIMPL_D3D_H
@@ -11,6 +12,9 @@
 
 #include <d3d9.h>
 #include <d3dx9.h>
+#if _MSC_VER >= 1900       // VS2022 only (VC7.1: the 9.0a d3d9.h says 31; a VC7.1 #include takes a $L number)
+#include "D3DSdkVersion.h"   // D3D_SDK_VERSION 31, as v2.0 (the Windows SDK d3d9.h says 32)
+#endif
 
 #include "KernelImpl.h"
 

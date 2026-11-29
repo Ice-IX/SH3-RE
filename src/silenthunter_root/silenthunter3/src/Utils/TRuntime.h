@@ -125,15 +125,15 @@ public:
 
     virtual void Action(float dt)
     {
-        sObject *obj = (sObject *)target;
+        sObject *obj = (sObject *)this->target;   // this->: members of the dependent base (two-phase lookup)
         if (obj) {
             if (!obj->child)
                 return;
             if (!Configure(this, obj))
                 Trace("On the object %s there is a configurator controller %s which  is useless: it didn't replicate its data\n",
-                      obj->name, GetRuntimeClass()->name);
+                      obj->name, this->GetRuntimeClass()->name);
         }
-        Remove();
+        this->Remove();
         sRefTarget::DeleteMe();
     }
 #ifdef TRUNTIME_ACCEPT_EXPR

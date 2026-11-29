@@ -1,7 +1,7 @@
 r"""make_binkw32_lib.py --out <dir>\binkw32.lib [--dll <game>\binkw32.dll] [--check-image movietex.act]
 
-movietex.act's x86 import library for RAD's binkw32.dll, built with the VS2022 toolset (found through vswhere) from
-binkw32.def (next to this script).  RAD's DLL is not redistributable and not needed: the def lists the names.
+movietex.act's x86 import library for RAD's binkw32.dll, built with the pinned VS2022 toolset (vs\vs_toolset.py)
+from binkw32.def (next to this script).  RAD's DLL is not redistributable and not needed: the def lists the names.
 
 How: VS2022's lib.exe cannot express the DLL's decorated export names (`_BinkOpen@8`) in a .def (see binkw32.def),
 so for every def entry a __declspec(dllexport) __stdcall stub with the same decoration is generated and compiled
@@ -24,18 +24,15 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEF = os.path.join(HERE, 'binkw32.def')
+sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+import vs_toolset  # noqa: E402
 
 
 def vs_tools():
-    vswhere = os.path.join(os.environ['ProgramFiles(x86)'], r'Microsoft Visual Studio\Installer\vswhere.exe')
-    vs = subprocess.run([vswhere, '-latest', '-products', '*', '-requires',
-                         'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property', 'installationPath'],
-                        capture_output=True, text=True).stdout.strip()
-    if not vs:
-        raise RuntimeError('VS2022 with the C++ x86/x64 tools not found (vswhere)')
-    ver = open(os.path.join(vs, r'VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt')).read().strip()
-    b = os.path.join(vs, r'VC\Tools\MSVC', ver, r'bin\Hostx64\x86')
-    return {t: os.path.join(b, t + '.exe') for t in ('cl', 'lib', 'dumpbin')}, ver
+    r"""({cl, lib, dumpbin}, toolset version) of the pinned VS2022 x86 toolset (vs\vs_toolset.py: the pin of
+    vs\Directory.Build.props, found as build_vs.ps1 finds it; never the Visual Studio default toolset)."""
+    t = vs_toolset.toolset()
+    return {k: t[k] for k in ('cl', 'lib', 'dumpbin')}, t['version']
 
 
 def def_entries(path=DEF):

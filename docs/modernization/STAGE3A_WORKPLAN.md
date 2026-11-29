@@ -657,9 +657,7 @@ naked ICF nodes inside `MessageNet.cpp`.
   (a TU added or removed, a define) needs `python vs\gen_projects.py` and the regenerated files in the same commit.
   A VS2022-only setting the build.json cannot express goes into the generator (e.g. a per-image table), not into the
   generated files.
-* **WP3 (Kernel):** builds already; `D3D_SDK_VERSION` is still the Windows SDK's 32 (OTLENG_dx.CPP:322, 393,
-  MultiSample.cpp:361): a source change, e.g. `#undef` / `#define D3D_SDK_VERSION 31` after `<d3d9.h>` in
-  KernelImpl_D3D.h, since a `/D` cannot override d3d9.h's own `#define`. Then `check_dll`.
+* **WP3 (Kernel):** done (5.4): `D3D_SDK_VERSION` pinned to 31 by `Kernel\D3DSdkVersion.h`.
 * **WP4/WP5:** `Intro`'s `_WIN32_WINNT=0x400` comes from its build.json (change it there to 0x0601 and regenerate);
   movietex links `$(SH3BinkImportLib)` and Sound `$(SH3SoundThirdPartyLibs)`, both made by the wrapper's setup step (WP1's scripts; `SH3Require` names the command when they are missing). Building them inside the solution instead (two static-library projects from `third_party.json`'s lists) is possible later: the generator puts any `vs\thirdparty\**\*.vcxproj` into `sh3.sln`, and a `ProjectReference` from Sound is a generator change. Sound's `Wave.c` and the C sources get
   the same `/FI toolchain_check.h` (it is plain C).
@@ -674,6 +672,140 @@ naked ICF nodes inside `MessageNet.cpp`.
   it can move x87 spills, i.e. last bits).
 * **The count.** The plan says "27 images"; the projects are 28: sh3.exe, Kernel.dll and the 26 recipes of
   `dll_recipes.py` besides Kernel (section 1.1's table has 28 rows too).
+
+### 5.4 WP3 and WP4 as done (2026-11-28)
+
+**All nine images build with `build_vs.cmd -Project Kernel,property,StateMachine,MessageNet,FileManager,Utils,SimData,
+MissionEngine,DrawLib`** (0 errors; 742 warning lines, the 4.1 noise classes C4251 / C4291 / C4595 / C4244 plus
+4.1's candidates C4554 OTLENG_dx.CPP:304 and C4333 NetStream.inl:24). Each was compared with the same image of a VC7.1 build of the same sources (the stage-2 /
+v2.0 build: `build.cmd`, whose `src` equals 3f4b860's) by the new **`vs\compare_image.py REF NEW --ref-map M`**
+(check_dll.py compares with the 1.4b original and fails on every toolchain difference; this sorts them: failures,
+notes, info). Result: **0 failures in all nine.**
+
+| Image | Exports (names, ordinals, kind) | Exported vftables (slot count, slot by slot by map name) | Non-CRT imports | Header |
+|---|---|---|---|---|
+| Kernel.dll | 639 = 639, 0 moved | 38 equal | d3dx9_43.dll (`D3DXAssembleShader`, `D3DXFilterTexture`, `D3DXLoadSurfaceFromMemory`, `D3DXMatrixMultiply`) for the 2003 static D3DX's 19 kernel32 / advapi32 / gdi32 imports (decision 2) | base 0x10000000, no ASLR, sections .text .rdata .data .reloc as v2.0 |
+| property.dll | 109 = 109 | 13 equal | + `kernel.dll!??4sRuntimeClass` (note) | as v2.0 |
+| StateMachine.dll (/MT) | 27 = 27 | 1 equal | KERNEL32 only (the static CRT's own imports, all attributed to CRT objects) | + `.fptable` (libcmt) |
+| MessageNet.dll | 101 = 101 | 8 equal | equal | as v2.0 |
+| FileManager.dll | 200 = 200 | 6 equal | equal | as v2.0 |
+| Utils.dll | 67 = 67 | 1 equal | equal; the `.rsrc` (two dialogs, Utils.rc) byte-identical | as v2.0 |
+| SimData.dll | 744 = 744 | 79 equal | equal | as v2.0 |
+| MissionEngine.dll | 16 = 16 | 1 equal | + `kernel.dll!?EngFree` (note) | as v2.0 |
+| DrawLib.dll | 81 = 81 | 6 equal | + `kernel.dll!??4sAutoList` (note) | as v2.0 |
+
+* **Everywhere:** MSVCR71 / MSVCP71 → vcruntime140 + api-ms-win-crt-* (+ msvcp140 for MessageNet, FileManager, Utils,
+  SimData); every non-CRT import only one side has is attributed by the maps to a CRT object (dll_dllmain, gs_support,
+  utility, ...) except the notes. DllCharacteristics 0x0000 → 0x0100 (NX; no DYNAMICBASE). vftable slot 0 is `??_E`
+  (vector deleting destructor) where VC7.1 had `??_G`: the same slot and caller contract, compared as equal.
+* **The notes** (new imports of an existing Kernel export: VC7.1 expanded the member in place, VS2022 calls Kernel's
+  copy): `??4sRuntimeClass` (CRuntimeProps's implicit copy assignment calls its base's), `??4sAutoList` (DrawLib),
+  `?EngFree` (MissionEngine keeps an out-of-line, uncalled copy of Kernel.h's `operator delete`, which calls it). The
+  exported copies are the same member-wise copies (equal layouts, ENG_ASSERT_SIZE), so behaviour is unchanged.
+* **Exported data after load** (a probe that LoadLibrary's each v2.0 and 3a image and reads every exported data item
+  after DllMain; pointers compared by the map name they point into): 83 items, all equal except heap pointers
+  (`?Tex@@3UsTextureManager@@A`, `CIBigFileManager::ms_pIBFManager`). `sCamera::font` / `cEngAnswer::stdmat` are
+  constant-initialised by VS2022 (dynamic initialisers under VC7.1): equal contents once loaded.
+* **`D3D_SDK_VERSION`:** the Windows SDK `d3d9.h` says 32; `Kernel\D3DSdkVersion.h` (`#undef` / `#define 31`) is
+  included after `<d3d9.h>` by KernelImpl_D3D.h (OTLENG_dx.CPP, TEXMGR_dx.CPP, ...) and MultiSample.cpp, under
+  `#if _MSC_VER >= 1900`. Both call sites in the image push `1Fh`: Init3DEngine (OTLENG_dx.CPP:393) and SetAntiAliasing
+  (MultiSample.cpp:361, which replaces OTLENG_dx.CPP:322's copy under KERNEL_MSAA). The MSAA path (KERNEL_MSAA, MultiSample.cpp) builds; `SetMultiSampling` /
+  `GetMultiSampling` keep their ordinals. All ENG_ASSERT_* / static_asserts of the nine images hold (a failing one is a
+  compile error).
+* **STL:** no exported class of the nine has an STL member and no export has an STL type in its signature (`std@@` in
+  no export name), so no size assert needed re-deriving. Internal only: MessageNet's `CIDManager` (four `std::vector`,
+  16 → 12 bytes each, its +0x.. comments are VC7.1's) and `Messenger` maps/lists, FileManager's `TIniSectionMap`:
+  compiled in one module, never crossing a boundary. (The only file with an ENG_ASSERT_SIZE and an STL name,
+  SimData.h, names it in a comment.)
+* **StateMachine.dll /MT, heap ownership across the boundary:** none passes. Objects the DLL creates
+  (`NewStateMachineClass`, `CreateInstance`, `DetachInstances`' handle, `CMemInStream`) are freed by DLL code; the
+  `CAction` objects sh3.exe creates and hands to `RegisterAction` are destroyed by `DeleteMe()` → `delete this`, i.e. the
+  most-derived class's virtual deleting destructor, which is sh3.exe's (its own heap); `CGraphElem::m_pName` is
+  allocated and freed only by the exported `SetName` / destructor; `CArgsParser` owns no memory. As in v2.0.
+* **`time_t`:** no `time_t` in a saved or sent struct of the nine. UCRT's 64-bit `time_t` reaches `_stat64i32` /
+  `_utime64` (Kernel Load.cpp: `ut.modtime = tex[0]`, a 32-bit file value: the same for values below 2^31) and
+  `_findfirst64i32` (FileManager, Utils, SimData: `long h = _findfirst(...)`, intptr_t = long on x86; only `fd.size`, 32
+  bits, is written, BigFile.cpp:56). Nothing for WP6 here.
+* **`_ftol`:** `ftol_compat.obj` is in the maps of Kernel, MessageNet, MissionEngine, SimData and Utils; property,
+  StateMachine, FileManager and DrawLib have no float→integer conversion at all (neither build references `_ftol2`),
+  so /OPT:REF drops it there.
+
+**Source changes** (each keeps the VC7.1 build compiling, checked by a full `build.cmd`):
+
+| File | Change | Why |
+|---|---|---|
+| `MessageNet\IMessageNet.h:33-37` | `EngFree` declared (dllexport under KERNEL_EXPORTS, else dllimport) before `namespace MsgNet`, under `#if _MSC_VER >= 1900`; the comment block above `TObjectCreator` packed so that `CreateObject` stays on line 285 | two-phase lookup (`/permissive-`): `TObjectCreator::operator delete` names it, and MessageNet's own TUs never include Kernel.h |
+| `Utils\TRuntime.h:128,134,136` | `this->target`, `this->GetRuntimeClass()`, `this->Remove()` | two-phase lookup: members of the dependent base (10 images) |
+| `Kernel\D3DSdkVersion.h` (new), `KernelImpl_D3D.h:15-17`, `MultiSample.cpp:27-29` | the pin to 31 | above |
+| `Kernel\Kernel.h` (lines 1-38 packed, `ENG_NO_IMPLICIT_MOVE` defined at 28-38; 6 classes), `property\property.h` (11), `FileManager\FileManager.h` (7, definition at 34-40), `StateMachine\StateMachine.h` (1, at 28-34), `SimData\SimData.h` (1, at 58-64) | `ENG_NO_IMPLICIT_MOVE(T)` appended to the class's `{` or `public:` line: under VS2022 `T &operator=(const T &) = default;`, empty under VC7.1 | **an exported class without a user-declared copy operation or destructor gets C++11 implicit move members, and dllexport exports them**: 40 extra `$$Q` exports (`??0cEngAnswer@@QAE@$$QAV0@@Z`, `??4Transform3D@@QAEAAU0@$$QAU0@@Z`, ...) that moved 1,616 ordinals in Kernel, property, StateMachine, FileManager and SimData. The defaulted copy assignment suppresses both move members (an rvalue is copied, as under VC7.1) and is the same `??4` export as before |
+
+The classes: Kernel `Transform3D`, `sSectorAlignedBox`, `sVisSector`, `sInput`, `sBiCubicEvaluator`, `cEngAnswer`;
+property `CGroupProp`, `CArrayProp`, `CAllocListProp`, `CListProp`, `CCopyProp`, `CAllocCopyProp`, `CStrProp`,
+`CAllocStrProp`, `CInstanceProp`, `CRuntimeProp`, `CPropertyProp`; StateMachine `SME::CArgsParser`; FileManager
+`SFindItem`, `SGetFileInfo`, `SFileBlock`, `SArchiveFile`, `SArchive`, `CArchiveProto`, `CLocalProto`; SimData
+`CObjTonnage`.
+
+**The VC7.1 build after the changes.** Under cl 13.10 every `#include` (and a declaration like the EngFree one)
+takes a compiler-internal `$L` number, which moves code in sh3.exe (a first version with a separate
+`EngNoImplicitMove.h` and an unguarded declaration changed `$L` labels and COMDAT order in sh3.exe's objects). Hence
+the macro is defined in each header and every VS2022-only line sits behind `#if _MSC_VER >= 1900` (directives in a
+false branch cost nothing). Checked: a full `build.cmd` (26 DLLs check PASS) whose 183 sh3.exe objects and 179 plain
+DLL objects equal the reference build's in code and relocation targets, except 10 objects whose compiler-generated
+deleting destructors / adjustor thunks are emitted in another order. That order is **VC7.1 run-to-run
+nondeterminism**: `Mission\MisNet.cpp` compiled three times from the same source gave two orders. So sh3.exe, Kernel
+(LTCG) and SH3Sim (LTCG) are not byte-reproducible between two VC7.1 builds anyway; compare objects with the symbol
+index dropped.
+
+**WP1's Python setup steps** (`vs\thirdparty\build_third_party.py`, `vs\thirdparty\binkw32\make_binkw32_lib.py`) took VS's
+default toolset (`Microsoft.VCToolsVersion.default.txt`) and the newest SDK: both now use **`vs\vs_toolset.py`**, the
+same lookup as build_vs.ps1 (the pin from `vs\Directory.Build.props`, vswhere `-all`, the first installation with
+`VC\Tools\MSVC\<pin>\bin\Hostx64\x86\cl.exe`, the pinned SDK from the registry; errors name the Installer
+component). Both rerun: the same 9-entry binkw32.lib, sound_vorbis.lib / sound_ogg.lib built with 14.44.35207 /
+10.0.26100.0. `vs\setup\dxsdk_jun10.py` uses no compiler (Windows' `expand.exe` only): nothing to pin.
+
+**Tests.**
+
+* `--vs2022` added to `src\tests\Kernel\run_tests.py` (+ `run_k1_tests.py`, `run_k3_tests.py`, `run_ms_tests.py`),
+  `src\tests\FileManager\run_tests.py` and `src\tests\SimData\run_tests.py`: the DLL from build_vs.cmd (or `--dll`),
+  the test programs compiled and linked by the pinned VS2022 toolset with the 3a flags, `/FI toolchain_check.h` and
+  `ftol_compat` (`src\tests\vs2022.py`; `vs_toolset.FLAGS_3A`, checked against sh3.common.props by
+  re/tests/test_vs_projects.py).
+* **Kernel K7 with `--vs2022`: PASS.** 637/637 exports by name and ordinal, 197 hand checks, and the differential
+  cases (our VS2022 function run natively against the original Kernel.dll emulated): 40 cases × 38 functions and
+  300 × 38 (seed 7): 0 beyond the bound. The bound is new for `--vs2022` only (`VS_RTOL` / `VS_ATOL` = 1e-5, column
+  "3a"): VC7.1 keeps a function's float temporaries in x87 registers, VS2022 `/fp:precise` rounds each named float to
+  24 bits, so a result that is a difference of nearly equal terms differs by about one ulp of the largest term
+  (`VectorInverseTransform` 2.4e-4 relative = 1.3e-6 absolute, `Transform3D::SetRotation` 1.4e-4, `SetTriangle`
+  3.7e-5; 23 of 11,400 cases beyond the old 2e-6). "ownemu" is 300/300 for all but the acos / sqrt users
+  (QuatToVersorAngle, MatrixToQuat, ToRadAngles: the emulator's CRT model), i.e. the native results are exactly the
+  VS2022 code's. K3 13/13, MSAA 40/40 on both toolchains.
+* **K1 has one failing check on both toolchains** ("float step: target untouched"): the test still expects the
+  original sFloatController step case, which stage 2's `FixKernelControllers` (default on) changed; it fails the same
+  way with the VC7.1 Kernel.dll. Not a 3a difference; WP8 updates the expectation (or runs it with the fix off).
+* FileManager 6/6 and 7/7 (`--stability`), SimData 4/4: pass with VS2022 and with VC7.1.
+* VC7.1 suites after the changes: Kernel K7 (own build_kernel.py build) PASS, CommunityPatches, Mission, Modernization,
+  SH3, Stability, menubase, sh3commands, game/font, game/GameInfoSensor, game/TerUtils all pass; `python -m pytest -q
+  re/tests`: 259 passed, 216 skipped (256 + the 3 new checks).
+
+**What later packages must know.**
+
+* **WP5 / WP6:** every exported class of a plugin (or of sh3.exe, if any) without a user-declared copy operation or
+  destructor will export move members: run `vs\compare_image.py` (it reports them as `export extra: ...$$Q...`) and add
+  `ENG_NO_IMPLICIT_MOVE(T)` (Kernel.h defines it; a header that does not include Kernel.h repeats the 7-line guarded
+  definition, as FileManager.h does). Never add an `#include` to a header sh3.exe's VC7.1 build compiles, and keep
+  VS2022-only lines behind `#if _MSC_VER >= 1900`; keep `__LINE__`-sensitive headers' line numbers (Kernel.h's Clone
+  bodies, IMessageNet.h:285).
+* **WP5 / WP6 imports:** expect new imports of existing Kernel / engine exports (implicit members, `EngFree`) where VC7.1
+  inlined: compare_image lists them as notes. Exported vftables: `??_E` for `??_G` everywhere.
+* **WP6:** `/FORCE:MULTIPLE` / alias work unchanged; the CRT now gives Kernel `atof` / `sscanf` / `sprintf` through UCRT
+  (`__stdio_common_vsprintf`, `_stat64i32`): the data-file audits of 3.4 apply to Kernel and SimData too.
+* **WP8:** the K7 differential with `--vs2022` is a first instance of the 6.3 harness (emulated original against
+  native 3a) and shows the expected size of the float differences: last bits, up to ~1e-5 absolute where terms cancel.
+  The simulation code (SH3Sim, EnvSim) will show the same mechanism. The K1 expectation (above). VC7.1 is not
+  run-to-run reproducible for sh3.exe / LTCG images: compare objects or behaviour, not image bytes.
+* The reference for these comparisons is a VC7.1 `build.cmd` of the current sources (equal to 3f4b860's `src` until a
+  3a change touches one): `compare_image.py <v20>\<Image>.dll <3a>\<Image>.dll --ref-map <v20>\dlls\<image>\<Image>.map`
+  (Kernel: `<v20>\kernel\Kernel.map`).
 
 ---
 
@@ -747,8 +879,8 @@ Sizes: S ≈ ½–1 day, M ≈ 2–4 days, L ≈ 1–2 weeks of agent work.
 | **WP0** | VS2022 back on the VM. Choose and record the pin (toolset + SDK). Rerun the all-TU compile for the error classes per image. **Done 2026-11-28** except the D3DX link probe, which moved to WP1. Pin 14.44.35207 / 194435230 / SDK 10.0.26100.0, the desktop confirmed equal; compile results in 4.1 | reinstall | S | – |
 | **WP1** | **Third-party first. Done 2026-11-28** (section 2). (1) The D3DX link probe against the June 2010 `d3dx9.lib`: links, imports the four functions from `d3dx9_43.dll`. (2) The four-function comparison with the 2003 library: matrix multiply and shader assembly bit-identical; filters and conversions last-bit on uncompressed formats; **DXT compression differs** (another encoder, same quality; in-game visual check in WP7). (3) The setup step `vs\setup\dxsdk_jun10.py`: reproduces `E:\tools\dxsdk_jun10` byte for byte. (4) libogg / libvorbis built by VS2022 through `vs\thirdparty\build_third_party.py`, offline from the verified archives; decoded PCM not bit-identical (1 LSB in 0.004–0.04% of the samples). (5) binkw32 import library through `vs\thirdparty\binkw32\` (a plain `lib /def` gives the wrong import name type; stub-object route), checked against the game's DLL and movietex.act. (6) ATL component present; Intro / comms-page probes link. (7) All Windows SDK libraries of the recipes link. `atlrx.h`: decision 7 (WP6), the licence question moot | WP0 | S–M | WP2 |
 | **WP2** | Build-system skeleton. **Done 2026-11-28** (section 5): `sh3.sln` + 28 generated projects (`vs\gen_projects.py` from dll_recipes.py / recipe.json / build.json; `--check` in re/tests), `vs\Directory.Build.props/targets` (the pin, folders, SH3CheckToolchain, SH3Validate, the ini copy), `vs\props\sh3.common.props`, `vs\shared\toolchain_check.h`, `vs\shared\ftol_compat.cpp`, the June 2010 D3DX include / lib path after the Windows SDK, the wrapper `build_vs.cmd` / `build_vs.ps1` (vswhere, the pin check, the `vs\setup\dxsdk_jun10.py` hook; `build.cmd` stays the VC7.1 build). StateMachine.dll builds end to end (also Kernel.dll, property.dll and, with WP1's setup scripts hooked in, movietex.act); all 28 projects validate; a clone path with spaces works; the pin fails cleanly. The devices left out: 5.2; what WP3–WP6 need: 5.3 | WP0 | M | WP1 |
-| **WP3** | **Kernel.dll** (everything depends on it): compile fixes (none in permissive mode: 4.1), `/GL`, D3DX, `D3D_SDK_VERSION` 31, layout asserts, MSAA. Then `check_dll` against v2.0 | WP1, WP2 | M | – |
-| **WP4** | The engine DLLs: property, StateMachine (/MT), MessageNet, FileManager, Utils (+ .rc), SimData, MissionEngine, DrawLib. Exported STL classes: re-derive the size asserts (WP0: they all still compile). Compile fixes: MessageNet one declaration order (`/permissive-`), nothing else | WP3 | M | – |
+| **WP3** | **Kernel.dll** (everything depends on it): compile fixes (none in permissive mode: 4.1), `/GL`, D3DX, `D3D_SDK_VERSION` 31, layout asserts, MSAA. Then `check_dll` against v2.0. **Done 2026-11-28** (5.4): builds (/GL, d3dx9_43.dll, MSAA, all asserts hold); `D3D_SDK_VERSION` 31 (`Kernel\D3DSdkVersion.h`); against the v2.0 Kernel.dll (`vs\compare_image.py`): 639 exports and ordinals equal, 38 vftables equal, imports = d3dx9_43 for the static D3DX + the CRT; exported data equal after load; the K7 suite with `--vs2022` passes (differential within 1e-5, column "3a"). Fixed on the way: VS2022 exported 8 implicit move members (`ENG_NO_IMPLICIT_MOVE`) | WP1, WP2 | M | – |
+| **WP4** | The engine DLLs: property, StateMachine (/MT), MessageNet, FileManager, Utils (+ .rc), SimData, MissionEngine, DrawLib. Exported STL classes: re-derive the size asserts (WP0: they all still compile). Compile fixes: MessageNet one declaration order (`/permissive-`), nothing else. **Done 2026-11-28** (5.4): all eight build; compile fixes IMessageNet.h `EngFree` (VS2022-only declaration, line 285 kept) and TRuntime.h `this->` ×3; **implicit move members of exported classes** were exported by VS2022 (32 more, ordinals moved) → `ENG_NO_IMPLICIT_MOVE` in property.h, FileManager.h, StateMachine.h, SimData.h; then exports, ordinals, vftables equal to v2.0 in all eight, non-CRT imports equal except 3 calls of existing Kernel exports; no exported STL class (nothing to re-derive); StateMachine passes no heap ownership across its boundary; no `time_t` in saved structs; FileManager / SimData suites pass with `--vs2022`. WP1's setup scripts now use the pinned toolset (`vs\vs_toolset.py`) | WP3 | M | – |
 | **WP5** | The 18 plugins, in two parallel streams once WP4's import libs exist. (a) small: anim, BezierWaypoint, movietex, LipsSync, EventCamera, CameraManager, CameraBehavior, StateMachineCtl, Particles, EffectManagers, SH3Sound, Intro (/MT, ATL). (b) large: SH3Sim (/GL), EnvSim, SH3Collisions, SH3Controllers, Sound (+ third-party), Multiplayer (GameService). Compile fixes (4.1): SH3Sound for-scope ×2, Multiplayer `vector::_Tidy` ×2 + 1 `goto`, Intro `_WIN32_WINNT` 0x0601, the `this->` in TRuntime.h (shared). Link, CRT and per-plugin checks dominate | WP4 | L (the compile part: under a day) | 5a ∥ 5b, ∥ WP6 |
 | **WP6** | sh3.exe: ~180 TUs, ATL, `/LARGEADDRESSAWARE`. Replace the link devices (`/FORCE:MULTIPLE` → one definition of CrewAI's four helpers; the 3 aliases → one name each); link against our import libs instead of implibdata; the compile fixes of 4.1 (`_flag`, for-scope ×3 in MapTools, PageNetSync opt-in defines ×3, MisNet.h `this->`, `goto` ×2, `atlrx.h`); StabFmt `ll/z/j/t/%F/%a`; the SeaFFT alignment `static_assert`. The CRT audits: printf-into-data, `atof` / `sscanf` tokens, STL / `time_t` in saved structs | WP4 (import libs) | L | WP5 |
 | **WP7** | First run in a copy of the game folder (the user runs it): starts, menus, a mission, save / load. Fix what breaks | WP5, WP6 | M | – |

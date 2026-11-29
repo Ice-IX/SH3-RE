@@ -4,7 +4,9 @@ Each test_<name>.cpp defines `int test_<name>()` returning the number of failure
 reconstructed TU it covers is compiled with the Mission flags and linked in; engine imports
 (__imp_ symbols) are redirected with /ALTERNATENAME to fake pointers defined by the test.
 
-Usage: python run_tests.py
+Usage: python run_tests.py [--vs2022]
+--vs2022 (stage 3a): everything compiled and linked with the pinned VS2022 toolset and the 3a flags (../vs2022.py)
+into build\vs2022; the tests and the bindings are the same.
 """
 import os
 import re
@@ -13,6 +15,10 @@ import sys
 
 sys.path.insert(0, r'E:\SH3\re\tools')
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import vs2022  # noqa: E402
+
+VS2022 = False      # --vs2022: the pinned VS2022 toolset (main)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MISSION = os.path.normpath(os.path.join(HERE, r'..\..\silenthunter_root\silenthunter3\src\SimData'))
@@ -59,19 +65,33 @@ def mission_includes(absolute=False):
 SYSLIBS = ['advapi32.lib', 'user32.lib']
 
 
+def cl():
+    return vs2022.cl() if VS2022 else os.path.join(VC, 'bin', 'cl.exe')
+
+
+def link():
+    return vs2022.link() if VS2022 else os.path.join(VC, 'bin', 'link.exe')
+
+
+def flags():
+    return vs2022.fix_flags(FLAGS) if VS2022 else FLAGS
+
+
 def run(cmd, cwd):
+    if VS2022:
+        return vs2022.run(cmd, cwd)
     env = dict(os.environ, INCLUDE=os.pathsep.join(SYSTEM_INCLUDES), LIB=os.pathsep.join(SYSTEM_LIBS + [VC7_LIB, IMPLIB]),
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
     return subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
 
 
 def build(name, sources, fakes):
-    out = os.path.join(HERE, 'build')
+    out = os.path.join(HERE, 'build', 'vs2022') if VS2022 else os.path.join(HERE, 'build')
     os.makedirs(out, exist_ok=True)
     objs = []
     for src in sources:
         obj = os.path.join(out, os.path.splitext(src)[0] + '.obj')
-        r = run([os.path.join(VC, 'bin', 'cl.exe')] + FLAGS + mission_includes() + ['/Fo' + obj, os.path.join(MISSION, src)],
+        r = run([cl()] + flags() + mission_includes() + ['/Fo' + obj, os.path.join(MISSION, src)],
                 MISSION)
         if r.returncode:
             raise SystemExit(r.stdout + r.stderr)
@@ -82,22 +102,26 @@ def build(name, sources, fakes):
                 'printf("%s: %%d failure(s)\\n", n); return n != 0; }\n' % (name, name, name))
     for src in ('test_%s.cpp' % name, main):
         obj = os.path.join(out, os.path.splitext(os.path.basename(src))[0] + '.obj')
-        r = run([os.path.join(VC, 'bin', 'cl.exe')] + FLAGS + mission_includes(absolute=True) + ['/Fo' + obj, os.path.join(HERE, src)],
+        r = run([cl()] + flags() + mission_includes(absolute=True) + ['/Fo' + obj, os.path.join(HERE, src)],
                 HERE)
         if r.returncode:
             raise SystemExit(r.stdout + r.stderr)
         objs.append(obj)
+    if VS2022:
+        objs.append(vs2022.ftol_obj(out))
     exe = os.path.join(out, 'test_%s.exe' % name)
     alt = ['/ALTERNATENAME:%s=%s' % kv for kv in fakes.items()]
-    r = run([os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/OUT:' + exe] + alt + objs + SYSLIBS, out)
+    r = run([link(), '/nologo', '/OUT:' + exe] + alt + objs + SYSLIBS, out)
     if r.returncode:
         # Any other unresolved import (only referenced, never called by the test) -> null pointer.
         extra = sorted(set(re.findall(r'unresolved external symbol "[^"]*" \((\S+)\)', r.stdout)))
         alt += ['/ALTERNATENAME:%s=_fake_unused' % s for s in extra if s.startswith('__imp_') or s.startswith('?')]
-        r = run([os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/OUT:' + exe] + alt + objs + SYSLIBS, out)
+        r = run([link(), '/nologo', '/OUT:' + exe] + alt + objs + SYSLIBS, out)
         if r.returncode:
             raise SystemExit(r.stdout + r.stderr)
     crt = os.path.join(out, 'msvcr71.dll')
+    if VS2022:
+        return exe
     if not os.path.exists(crt):
         import shutil
         shutil.copy(MSVCR71, crt)   # /MD runtime, not installed system-wide
@@ -109,7 +133,9 @@ def build(name, sources, fakes):
     return exe
 
 
-def main():
+def main(argv):
+    global VS2022
+    VS2022 = '--vs2022' in argv
     bad = 0
     for name, (sources, fakes) in TESTS.items():
         exe = build(name, sources, fakes)
@@ -121,4 +147,4 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

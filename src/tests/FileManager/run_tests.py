@@ -7,7 +7,9 @@ project directory (so __FILE__ is ".\\X.cpp") and linked in.  Engine imports are
 other unresolved __imp_ symbol to `fake_unused` (a null pointer: must not be called) and
 unresolved plain symbols (vtable slots of Kernel classes) to `fake_unused_fn`.
 
-Usage: python run_tests.py [name ...]
+Usage: python run_tests.py [--stability] [--vs2022] [name ...]
+--vs2022 (stage 3a): everything compiled and linked with the pinned VS2022 toolset and the 3a flags (../vs2022.py;
+the build.json flags less what VS2022 no longer knows) into build\vs2022; the tests and the bindings are the same.
 """
 import json
 import os
@@ -18,6 +20,8 @@ import sys
 
 sys.path.insert(0, r'E:\SH3\re\tools')
 from cc import SYSTEM_INCLUDES, SYSTEM_LIBS, VC  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import vs2022  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.normpath(os.path.join(HERE, r'..\..\silenthunter_root\silenthunter3\src\FileManager'))
@@ -48,7 +52,16 @@ STAB_TESTS = {
 }
 
 
+VS2022 = False      # --vs2022: the pinned VS2022 toolset (main)
+
+
+def cl():
+    return vs2022.cl() if VS2022 else os.path.join(VC, 'bin', 'cl.exe')
+
+
 def run(cmd, cwd):
+    if VS2022:
+        return vs2022.run(cmd, cwd)
     env = dict(os.environ, INCLUDE=os.pathsep.join(SYSTEM_INCLUDES),
                LIB=os.pathsep.join(SYSTEM_LIBS + [VC7_LIB, IMPLIB]),
                PATH=os.path.join(VC, 'bin') + os.pathsep + os.environ.get('PATH', ''))
@@ -59,22 +72,26 @@ def build_and_run(name, srcs, fakes, flags):
     objs = []
     for src in srcs:
         obj = os.path.join(OUT, os.path.splitext(src)[0] + '.obj')
-        r = run([os.path.join(VC, 'bin', 'cl.exe')] + flags + ['/Fo' + obj, '.\\' + src], PROJ)
+        r = run([cl()] + flags + ['/Fo' + obj, '.\\' + src], PROJ)
         if r.returncode:
             raise SystemExit(r.stdout + r.stderr)
         objs.append(obj)
+    if VS2022:
+        objs.append(vs2022.ftol_obj(OUT))
     main_cpp = os.path.join(OUT, 'main_%s.cpp' % name)
     with open(main_cpp, 'w') as f:
         f.write('#include <stdio.h>\nint test_%s();\nint main() { int n = test_%s(); '
                 'printf("%s: %%d failure(s)\\n", n); return n != 0; }\n' % (name, name, name))
     for src in (os.path.join(HERE, 'test_%s.cpp' % name), main_cpp):
         obj = os.path.join(OUT, os.path.splitext(os.path.basename(src))[0] + '.obj')
-        r = run([os.path.join(VC, 'bin', 'cl.exe'), '/nologo', '/c', '/O2', '/MD', '/W3', '/Fo' + obj, src], HERE)
+        r = run([cl(), '/nologo', '/c', '/O2', '/MD', '/W3'] + (vs2022.compile_flags() if VS2022 else []) +
+                ['/Fo' + obj, src], HERE)
         if r.returncode:
             raise SystemExit(r.stdout + r.stderr)
         objs.append(obj)
     exe = os.path.join(OUT, 'test_%s.exe' % name)
-    link = [os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/OUT:' + exe] + objs + ['user32.lib']
+    link = [vs2022.link() if VS2022 else os.path.join(VC, 'bin', 'link.exe'), '/nologo', '/OUT:' + exe] + objs + \
+        ['user32.lib']
     link += ['/ALTERNATENAME:%s=%s' % kv for kv in fakes.items()]
     r = run(link, OUT)
     if r.returncode:
@@ -88,7 +105,7 @@ def build_and_run(name, srcs, fakes, flags):
         r = run(link + alt, OUT)
         if r.returncode:
             raise SystemExit(r.stdout + r.stderr)
-    for dll in ('msvcr71.dll', 'msvcp71.dll'):
+    for dll in () if VS2022 else ('msvcr71.dll', 'msvcp71.dll'):
         if not os.path.exists(os.path.join(OUT, dll)):
             shutil.copy(os.path.join(os.path.dirname(MSVCR71), dll), os.path.join(OUT, dll))
     r = subprocess.run([exe], capture_output=True, text=True, cwd=OUT)
@@ -99,11 +116,16 @@ def build_and_run(name, srcs, fakes, flags):
 def main(argv):
     cfg = json.load(open(os.path.join(PROJ, 'build.json')))
     flags = cfg['flags'].split() + ['/D' + d for d in cfg['defines']]
+    global VS2022, OUT
     stab = '--stability' in argv
-    argv = [a for a in argv if a != '--stability']
+    VS2022 = '--vs2022' in argv
+    argv = [a for a in argv if a not in ('--stability', '--vs2022')]
     tests = dict(TESTS, **STAB_TESTS) if stab else TESTS
     if stab:
         flags = flags + ['/DSTAB_ENABLED']
+    if VS2022:
+        flags = vs2022.fix_flags(flags)
+        OUT = os.path.join(HERE, 'build', 'vs2022')
     os.makedirs(OUT, exist_ok=True)
     names = argv or list(tests)
     bad = 0

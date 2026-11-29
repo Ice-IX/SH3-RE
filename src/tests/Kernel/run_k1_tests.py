@@ -1,12 +1,14 @@
 r"""Hand tests of the K1 controllers in OUR rebuilt Kernel.dll (docs/dll-rebuild/K1.md).
 
-Usage: python run_k1_tests.py [--out DIR] [--dll KERNEL_DLL]
+Usage: python run_k1_tests.py [--out DIR] [--dll KERNEL_DLL] [--vs2022]
 
 Builds Kernel.dll from source with re/tools/build_kernel.py into OUT\dll (or takes --dll, a DLL of OURS
 with its Kernel.lib next to it), copies the toolchain's msvcr71.dll next to it, compiles
 test_k1_controllers.cpp against Kernel.h's client view and our Kernel.lib, and runs it there
 (sFloatController / sVectorController::ComputeValue, sFloatArrayController::ComputeValue / Reset).
 The original DLL is not used.  Exit status 0 = passed.
+--vs2022 (stage 3a): Kernel.dll from build_vs.cmd (or --dll, a build_vs.cmd Kernel.dll) and the test program
+compiled and linked with the pinned VS2022 toolset (run_tests.py --vs2022, ../vs2022.py).
 """
 import argparse
 import os
@@ -23,11 +25,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', default=os.path.join(HERE, 'build_k1'))
     ap.add_argument('--dll', help='a Kernel.dll of OURS (Kernel.lib next to it); default: build one')
+    ap.add_argument('--vs2022', action='store_true', help='Kernel.dll and the test program built with VS2022 (3a)')
     a = ap.parse_args(argv)
+    run_tests.use_vs2022(a.vs2022)
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     if a.dll:
         dll = os.path.abspath(a.dll)
+    elif a.vs2022:
+        dll = run_tests.build_dll_vs2022(out)
     else:
         bdir = os.path.join(out, 'dll')
         env = dict(os.environ)
@@ -42,7 +48,7 @@ def main(argv=None):
     objdir = os.path.join(out, 'obj')
     os.makedirs(objdir, exist_ok=True)
     exe = os.path.join(ddir, 'test_k1_controllers.exe')
-    run_tests.compile_exe(os.path.join(HERE, 'test_k1_controllers.cpp'), exe, objdir, [os.path.join(ddir, 'Kernel.lib')])
+    run_tests.compile_exe(os.path.join(HERE, 'test_k1_controllers.cpp'), exe, objdir, [run_tests.kernel_lib(dll)])
     r = subprocess.run([exe], capture_output=True, text=True, cwd=ddir)
     print(r.stdout.strip() or r.stderr.strip())
     return 0 if r.returncode == 0 and 'checks, 0 failed' in r.stdout else 1
