@@ -196,7 +196,7 @@ static int TestValues(bool crypted)
 }
 
 // GW-NewSection (gwx.filemanager_newsection_fix): a comment-only line before the first section creates a nameless
-// section whose hash 1.4b never sets (here 0xcdcdcdcd from the allocator); IniParserFix zeroes it.
+// section whose hash 1.4b never sets (here 0xcdcdcdcd from the allocator); NewSection always zeroes it (no switch).
 static int TestNewSection()
 {
     int fails = 0;
@@ -205,7 +205,7 @@ static int TestNewSection()
     SectionView *s = (SectionView *)ini.m_pSections;
     CHECK(s && !s->name && s->comment);
     if (s) {
-        CHECK(s->hash == (g_fix ? 0 : (int)0xcdcdcdcd));
+        CHECK(s->hash == 0);
     }
     CHECK(ini.GetPrivateProfileInt("A", "k", 0) == 1);
     remove("fm_cp_ns.cfg");
@@ -214,8 +214,8 @@ static int TestNewSection()
 
 // The fault GW-NewSection fixes, made deterministic: the nameless section's unset hash holds a stale value from reused
 // memory; when that value is the hash of a real section, 1.4b's FindSection takes the nameless section (the first of
-// the equal keys) and every key of the real one is missing.  KRN-20 ([Stability] Enabled) checks the name among equal
-// hashes, IniParserFix zeroes the hash: either finds the section.
+// the equal keys) and every key of the real one was missing.  NewSection now always zeroes the hash (no switch), so the
+// section is found in every setting (KRN-20, [Stability] Enabled, also checks the name among equal hashes).
 static int TestSectionCollision()
 {
     int fails = 0;
@@ -234,11 +234,11 @@ static int TestSectionCollision()
     SectionView *s = (SectionView *)ini.m_pSections;
     CHECK(s && !s->name);
     if (s)
-        CHECK((unsigned)s->hash == (g_fix ? 0u : target));     // 1.4b: the stale value stays
+        CHECK(s->hash == 0);                                    // (1.4b: the stale value stayed)
     int got = ini.GetPrivateProfileInt("Other", "x", -1);    // (makes [Other] the last section looked up)
     CHECK(got == 1);
     got = ini.GetPrivateProfileInt("Target", "key", -1);
-    int want = (g_fix || g_enabled) ? 5 : -1;                  // 1.4b: missed
+    int want = 5;                                              // (1.4b: missed)
     CHECK(got == want);
     printf("    section collision (fix %d, Enabled %d): [Target] key = %d\n", g_fix, g_enabled, got);
     remove("fm_cp_col.cfg");

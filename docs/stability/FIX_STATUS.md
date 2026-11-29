@@ -711,7 +711,7 @@ The category B fixes of the first B round (entries: [GAMEPLAY_FIXES.md](GAMEPLAY
 | GW-DeleteFiles | fixed | lead | game/gameinfo.cpp:1578 only `<name>.*` and `crew_config_<name>.*` at the start of the file name match; :1569 the working directory is restored on the no-file path |
 | GW-GetSavedFilesPerPatrol | fixed | lead | game/gameinfo.cpp:4833 at most 100 saves; :4835 only `crew_config_<name>.cfg` names that fit a slot; :4830 the working directory restored and the count cleared on the no-file path |
 | GW-LoadCrewFile | fixed | lead | game/gameinfo.cpp:1047-1088 (LoadCrewFile) and :4927-4968 (LoadCrewConfig): NrQual clamped to 0..3, BodyIdx to 0..1, head / texture indices wrapped with a zero-safe modulo |
-| GW-NewSection | fixed | lead | FileManager/IniFile.cpp:660 `STAB_DO(s->hash = 0)` for a comment-only section |
+| GW-NewSection | fixed | lead | FileManager/IniFile.cpp NewSection: `s->hash = 0` for a comment-only section, always (no switch, 2026-11-29) |
 | GW-SaveCareerGame | fixed | lead | SH3/Pages/PageSaveInGame.cpp:419: a new name when the list already holds 100 is refused with a message box (string 0xbcf) |
 | GW-SaveFileAs | fixed | lead | FileManager/IniFile.cpp:92-167 the file is written to `<file>.sh3tmp` and replaces the old one only when every write and the close succeeded (StabCloseAndReplace, Stability/StabFile.h); bounded copies into name / key / value / comment; :180 the modified flag stays set after a failed save |
 | GW-SetPrivateProfileString | fixed | lead | FileManager/IniFile.cpp:816: refused (false) when section + 3 or key + value + 2 exceed the line buffer |

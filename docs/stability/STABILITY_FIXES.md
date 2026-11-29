@@ -4865,8 +4865,8 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CIniFile::NewSection` (0x10005c50) leaves `hash` uninitialised for a section that has only a comment. The hash is the key of the section map.
 - **Trigger:** an ini file with a comment-only section; the value is whatever the heap held.
 - **Effect:** lookups of other sections can hit the wrong section or miss, at random.
-- **Fix:** FileManager/IniFile.cpp, CIniFile::NewSection: the hash is 0 with the fix on (as the GWX fix). Changes only a faulting case. Since 2026-11-29 part of the category B switch `[Stability] IniParserFix` (default 1; it also needs Enabled=1), with the whitespace fixes of 1.4b's ini parser: [GAMEPLAY_FIXES.md INI-PARSER](GAMEPLAY_FIXES.md#ini-parser). Before, it was gated by [Stability] Enabled alone (and the community-patch option `[GWX] IniNewSectionFix` zeroed the same hash independently of it).
-- **Test:** FileManager native tests (test_fm_inifile_parser TestNewSection, plain and `--stability`).
+- **Fix:** FileManager/IniFile.cpp, CIniFile::NewSection: the hash is always 0 (as the GWX fix), **without a switch** (the user, 2026-11-29: not even `[Stability] Enabled=0` brings 1.4b's random hash back). Changes only a faulting case. History: in v2.0 it was gated by [Stability] Enabled (and the community-patch option `[GWX] IniNewSectionFix` zeroed the same hash independently); on 2026-11-29 it was briefly part of `[Stability] IniParserFix`. With Enabled=1, KRN-20 (the name checked among equal hashes) had hidden the fault anyway.
+- **Test:** FileManager native tests (test_fm_inifile_parser TestNewSection, and TestSectionCollision: a stale hash of a real section in reused memory made 1.4b's lookup miss that section; now found in every setting; plain and `--stability`).
 
 <a id="a3-g1-32"></a>
 ### A3-G1-32: Station check-box widths uninitialised for a text language outside 0..2
