@@ -71,6 +71,37 @@ today (`SimDataIDs.log` shows the mission-object side). Then the x86 and x64 bui
 depending on each other's float results. A converter for old saves (an x86 build replaying an old save bit-exactly
 once and writing the new format) is a possible later tool.
 
+**The float model (added 2026-11-29, the user's decision): the x86 build moves to SSE2 in 3b**, so that the x86 and
+x64 builds compute the same results (saves, and possibly multiplayer between them). Why and what was found:
+STAGE3A_WORKPLAN.md 6.3 to 6.5 (VC7.1 / x87 kept temporaries in 80-bit registers where the compiler happened to;
+every difference between the builds starts there). It is a behaviour change, so it is its own step with its own
+comparison run, after the cleanup and before 3c. Its parts:
+- `/arch:SSE2` (x86) with `/fp:precise`, no FMA contraction (`/fp:contract` off, no `/arch:AVX2` FMA), never
+  `/fp:fast`; checked by the toolchain pin as the other flags are;
+- **our own math library** compiled into every module (a permissively licensed fdlibm-style implementation; no
+  GPL / LGPL), used for `sin`, `cos`, `tan`, `atan2`, `asin`, `acos`, `exp`, `log`, `pow`, `fmod`, ...;
+  `/Qfast_transcendentals` removed. The UCRT's functions are not guaranteed to agree in the last bit between x86
+  and x64, nor between Windows versions. **Choosing it** (agreed 2026-11-29): candidates **musl's libm** (one MIT
+  licence, self-contained C; the Rust `libm` crate is a port of it) and **OpenLibm** (the Julia project's standalone
+  extraction of FreeBSD msun, with tests; mostly BSD / ISC, per-file licences; only its portable C files, not its
+  x87 / arch assembly); FreeBSD msun itself only through OpenLibm (it needs the FreeBSD tree). Steps: (1) list the
+  math functions the game calls, `float` and `double`; (2) build them from both candidates with VS2022 for x86
+  SSE2 and x64 with our flags; (3) check that they compile cleanly under MSVC, every file's licence, bit-identical
+  x86 / x64 output over millions of inputs (the WP8 harness), and accuracy against **CORE-MATH** (MIT, correctly
+  rounded: one possible answer per input, also a source for single functions where coverage allows); (4) vendor the
+  winner as a pinned file set under `vs/thirdparty` (as libvorbis), built by our own projects. If both pass: musl
+  (one licence, simpler code); if musl fights MSVC: OpenLibm;
+- the x87 inline asm (the `fld`/`fistp` rounding helpers, the community-patch caves) replaced by C++ with the same
+  round-to-nearest-even, used by x86 and x64 alike;
+- `ftol_compat` reconsidered: under SSE2 a cast is `cvttss2si` (out of range: 0x80000000), VC7.1's was the low word
+  of a 64-bit conversion (`(int)3e9` = -1294967296, which `Kernel.cpp:52` relies on); keep the VC7.1 semantics as an
+  explicit helper where the code depends on them;
+- the SSE control register (MXCSR: flush-to-zero / denormals-are-zero off, round to nearest) set at the start of
+  every frame, as `DoFrame` sets the x87 control word today (drivers, overlays and D3D wrappers in the process can
+  change it);
+- the WP8 tools rerun: the differential harness gets the SSE2 x86 build and, in 3c, the x64 build as columns; the
+  target is bit-identical x86 and x64 results.
+
 ## 3c: x86_64
 
 - **Inline asm** has no x64 form: the x87 rounding helpers (`fld`/`fistp`), the naked functions and the
