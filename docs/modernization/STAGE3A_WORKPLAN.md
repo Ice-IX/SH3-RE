@@ -18,13 +18,17 @@ note: it will be reinstalled on E: with a newer 17.14 toolset). Three probes ran
 * the CRT math and conversion comparison (section 3);
 * the D3DX symbol scan (section 2).
 
-Two probes **did not finish**:
+Two probes did not finish then:
 
-* compiling all ~620 TUs with VS2022: no error counts;
-* linking the 2003 `d3dx9.lib` into a VS2022 DLL.
+* compiling all TUs with VS2022: **done in WP0 (2026-11-28)** on the reinstalled VS2022 (E:, found through
+  vswhere; toolset 14.44.35207, cl 19.44.35230, Windows SDK 10.0.26100.0). Results in section 4.1. The scripts
+  and outputs are in `%TEMP%\claude\stage3a_probe\wp0\`;
+* the D3DX link probe: **still pending**. It is now a probe of the June 2010 `d3dx9.lib` import library
+  (decision 2; the files are at `E:\tools\dxsdk_jun10`), part of WP1. WP0 only compiled the D3DX TUs against
+  the June 2010 headers (they compile: section 4.1).
 
-They are the first tasks of WP0 / WP1 below. The probe scripts are kept for that:
-`stage3a_probe\allprobe.py`, `d3dx.cmd`, `mathcmp.cpp`, `fp2.cpp`, `ver.cpp`.
+The older probe scripts are kept in `stage3a_probe\`: `allprobe.py` (superseded by `wp0\allprobe_wp0.py`),
+`d3dx.cmd`, `mathcmp.cpp`, `fp2.cpp`, `ver.cpp`.
 
 ## Decisions (the user, 2026-11-28)
 
@@ -35,6 +39,15 @@ They are the first tasks of WP0 / WP1 below. The probe scripts are kept for that
    present on most gaming PCs; the VM has it in System32). The June 2010 SDK headers and import library must be
    provided by the user (not on the VM; the agents install nothing). WP1's D3DX probe compares the four functions'
    results (texture filtering, shader assembly, surface loading, matrix multiply) with the 2003 library's.
+   **Location (2026-11-28):** `E:\tools\dxsdk_jun10\Include` (`d3dx9.h`, `d3dx9anim/core/effect/math/mesh/shader/
+   shape/tex/xof.h`, `d3dx9math.inl`, `dxsdkver.h`: SDK 9.29.1962) and `E:\tools\dxsdk_jun10\Lib\x86\d3dx9.lib`
+   (+ `Lib\x64\`), the import library of `d3dx9_43.dll` (it has `D3DXMatrixMultiply@12`, `D3DXAssembleShader@28`,
+   `D3DXFilterTexture@16`, `D3DXLoadSurfaceFromMemory@40`). Only these files are extracted: the SDK's own
+   `d3d9.h` is not, so `d3d9.h` comes from the Windows SDK, and the June 2010 folder goes on the include path
+   **after** the Windows SDK. The user allows adding new folders to `E:\tools` (never changing existing ones).
+   **The setup stage of the new build must produce the same files on every machine the same way:** carve the two
+   MSCF cabinets out of `DXSDK_Jun10.exe` and `expand -F:` only `d3dx9*.h`, `d3dx9math.inl`, `dxsdkver.h` and
+   `d3dx9.lib` (x86, x64). The exe is never run. Verify the extracted files by SHA-256, as `third_party.py` does.
 3. **Build system: a VS solution**: `sh3.sln`, one `.vcxproj` per image, `Directory.Build.props/targets`,
    `build.cmd` as a wrapper that finds MSBuild through vswhere and checks the pinned toolset.
 4. **State dump: allowed**, as a default-off key, also on `SH3-Premodernization` (a commit after the stage-2 tag),
@@ -45,7 +58,10 @@ They are the first tasks of WP0 / WP1 below. The probe scripts are kept for that
    of data files only where a test finds a difference; float model `/arch:IA32 /fp:precise /Qfast_transcendentals`,
    the ftol compatibility object, never `/fp:fast`.
 6. **Toolset pin:** VS2022 reinstalled on the VM on E: at 17.14 (the desktop's version); MSVC toolset on the VM:
-   14.44.35207 (cl 19.44.35230, _MSC_FULL_VER 194435230; the plan's probes ran on 19.44.35225 before the reinstall). To be confirmed equal on the user's desktop before WP0 ends.
+   14.44.35207 (cl 19.44.35230, _MSC_FULL_VER 194435230; the plan's probes ran on 19.44.35225 before the reinstall).
+   **Confirmed 2026-11-28: the user's desktop has the same compiler, cl 19.44.35230.** Pin: `VCToolsVersion`
+   14.44.35207, `_MSC_FULL_VER` 194435230, `WindowsTargetPlatformVersion` 10.0.26100.0. The WP0 compile probe
+   ran on exactly this toolset.
 7. **`<atlrx.h>`** (SH3/Pages/PageComMain_pch.h) was removed from ATL after VS2005: its regular expressions get a
    replacement in the port (std::regex or a small matcher, behaviour checked).
 
@@ -141,9 +157,9 @@ import functions and data, among them EnvSim 35 and SH3Collisions 43.
 
 | Dependency | VS2022 x86 | Evidence / notes | Behaviour risk |
 |---|---|---|---|
-| **D3DX9 static (9.0a)** | **Probably links with a shim; the link probe did not finish** (the SDK was removed while it ran) | `dumpbin /symbols` of `dxsdk_2003\Lib\d3dx9.lib`: 219 external names. The VS2022-sensitive ones are `__ftol`, `__EH_prolog`, `___CxxFrameHandler`, `__except_handler3`, `__setjmp3`, `__CIacos/asin/cosh/exp/fmod/pow/sinh/sqrt/tanh`, `__controlfp`, `__fpclass`, `__finite`, `__isnan`, and the dllimport stdio names `__imp__sprintf`, `__imp__vsprintf`, `__imp__fprintf` (UCRT has them only as inline functions or in `legacy_stdio_definitions.lib`, without `__imp_`). A shim object (`d3dx_compat.cpp`: `__imp__sprintf` pointers, `__EH_prolog` in `__asm`, `_ftol` → `_ftol2`) fills whatever the link reports missing | None if it links: the same D3DX code as v2.0 (its CPU-dispatched `D3DXMatrixMultiply`, the assembler, the filters) |
+| D3DX9 static (9.0a): **not chosen** (decision 2); kept here as the reference the WP1 comparison runs against | Probably links with a shim; never probed (the SDK was removed while it ran; no longer needed) | `dumpbin /symbols` of `dxsdk_2003\Lib\d3dx9.lib`: 219 external names. The VS2022-sensitive ones are `__ftol`, `__EH_prolog`, `___CxxFrameHandler`, `__except_handler3`, `__setjmp3`, `__CIacos/asin/cosh/exp/fmod/pow/sinh/sqrt/tanh`, `__controlfp`, `__fpclass`, `__finite`, `__isnan`, and the dllimport stdio names `__imp__sprintf`, `__imp__vsprintf`, `__imp__fprintf` (UCRT has them only as inline functions or in `legacy_stdio_definitions.lib`, without `__imp_`). A shim object (`d3dx_compat.cpp`: `__imp__sprintf` pointers, `__EH_prolog` in `__asm`, `_ftol` → `_ftol2`) fills whatever the link reports missing | None if it links: the same D3DX code as v2.0 (its CPU-dispatched `D3DXMatrixMultiply`, the assembler, the filters) |
 | D3DX9 Dec 2004 static (in `E:\tools\Microsoft DirectX 9.0 SDK (December 2004)\Lib\x86\d3dx9.lib`, 6.2 MB; also `x64\`) | Same question | A different D3DX build: BUILDING.md says 9.0b+ differs from what Kernel linked | Small (rendering-only functions). Relevant for 3c because it has an x64 static library |
-| D3DX9 June 2010 (`d3dx9_43.dll`) | Works (DLL import) | Present on this VM in SysWOW64 (DirectX end-user runtime). Not part of Windows: the player must install the runtime | Other code than v2.0 (assembler, filters, matrix code). A new runtime dependency |
+| D3DX9 June 2010 (`d3dx9_43.dll`): **the user's choice (decision 2)** | **Compiles** (WP0: Kernel's 3 D3DX TUs, `Lights.cpp`, `OTLENG_dx.CPP`, `TEXMGR_dx.CPP`, compile without errors against `E:\tools\dxsdk_jun10\Include` + the Windows SDK `d3d9.h`, permissive and `/permissive-`). **Link probe pending** (WP1, `E:\tools\dxsdk_jun10\Lib\x86\d3dx9.lib`) | Present on this VM in SysWOW64 (DirectX end-user runtime). Not part of Windows: the player must install the runtime | Other code than v2.0 (assembler, filters, matrix code). A new runtime dependency |
 | **Replace D3DX** | Works | Only **4 library functions** are called: `D3DXMatrixMultiply` (OTLENG_dx.CPP:1318,1397), `D3DXAssembleShader` (:2898,:2993), `D3DXFilterTexture` (TEXMGR_dx.CPP:340, BOX), `D3DXLoadSurfaceFromMemory` (:909 NONE, :1053 LINEAR), plus the inline `D3DXMatrixIdentity`. Kernel build.json `known_symbols` agrees. `D3DAssemble` is exported by Windows' own `SysWOW64\d3dcompiler_47.dll` (checked) | Matrix multiply: low if written in the same order, but D3DX 2002 dispatches to SSE / 3DNow, so the last bits can differ. The assembler: different version; must produce the same tokens for the game's shader texts (testable offline). The filters: pixel differences possible |
 | d3d9.h / d3d9.lib | Works (Windows SDK) | Windows SDK `D3D_SDK_VERSION` is 32; the game passes 31 (KernelImpl_D3D.h:6): pass 31 explicitly | none if 31 is kept |
 | dsound.lib / dsound.h | Works (Windows SDK) | | none |
@@ -264,14 +280,175 @@ conversions under SSE2 and is not needed at `/arch:IA32`. The test should confir
 
 ## 4. Language and compiler issues
 
-**Probe status.** The all-TU compile (`allprobe.py`: every TU of the 27 images through `cl /Zs` with its
-`build.json` defines, as C++14 permissive, `/std:c++17 /permissive-` and `/std:c++20`) **did not produce results**.
-The Windows SDK was removed while it ran. It is the first task of WP0. What is known without it:
+### 4.1 The all-TU compile probe (WP0, 2026-11-28): results
+
+**Setup.** `stage3a_probe\wp0\allprobe_wp0.py` compiles every translation unit of the 27 images with `cl /c`
+(full `/O2` code generation, so inline `__asm`, pragmas and `__declspec` were checked too; objects written to a
+scratch folder and deleted; nothing linked, nothing run).
+
+* **TUs:** 535. That is 352 for the 26 DLLs + Kernel (from `dll_recipes.py`), and 183 for sh3.exe (159 recipe
+  members + CommunityPatches 21 + Modernization 2 + Stability 1). The earlier "~620" was an estimate. Also
+  compiled separately (`tp_probe.py`): Sound's 22 third-party C files (libogg 1.0, libvorbis 1.0). They give
+  **0 errors** (84 warnings: C4244 / C4305 / C4146).
+* **Toolchain:** found through vswhere (`-latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64`),
+  then `VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt` → 14.44.35207, `bin\Hostx64\x86\cl.exe`
+  19.44.35230. Windows SDK 10.0.26100.0 (registry `InstallationFolder`).
+* **Flags:** each TU's `build.json` flags, defines and `tu_options`, plus the recipe defines (`*_CP`,
+  `KERNEL_MSAA`, ...), `STAB_ENABLED`, and for sh3.exe `CP_ENABLED MOD_ENABLED STAB_ENABLED STAB_EXE`. Added:
+  `/arch:IA32 /fp:precise /Qfast_transcendentals /std:c++17 /EHsc`. No PCH: every TU compiled on its own, as
+  section 1.2 proposes for 3a.
+* **Includes:** VS2022 `include` + `atlmfc\include` (ATL 14), Windows SDK `ucrt/um/shared/winrt`, and last
+  `E:\tools\dxsdk_jun10\Include`. The old `vs2003\atlmfc`, `psdk2003\iesdk` and `dxsdk_2003` paths were dropped.
+* **Configurations:** (1) permissive (the `/std:c++17` default); (2) `/permissive-`; (3) `/permissive-
+  /Zc:strictStrings-`, to separate the string-literal errors from the rest.
+* **Counting:** "lines" are the error lines cl prints. A header error counts once per TU that includes the
+  header. "Sites" are distinct file:line locations; a header site is counted in every image that sees it.
+
+**Totals.**
+
+| Configuration | TUs failed | error lines | distinct sites |
+|---|---|---|---|
+| C++17 permissive | **8** / 535 | **25** | **12** |
+| C++17 `/permissive-` | 365 / 535 | 3,103 | 1,982 (1,953 of them string-literal constness) |
+| C++17 `/permissive- /Zc:strictStrings-` | 64 / 535 | 248 | 29 |
+
+**By class (distinct sites; with 1–2 examples).**
+
+| Class | permissive | `/permissive-` | Examples | Fix |
+|---|---|---|---|---|
+| **String-literal constness** (`/Zc:strictStrings`, implied by `/permissive-`: C2664 / C2665 / C2440 / C2661) | 0 | **1,953** (2,852 lines) | `Kernel\Kernel.h(870)` `sTexture("VoidTexture", ...)` against `sTexture(char *, ...)`; `Kernel\Load.cpp(60)`; `Menubase\menucontrols.h(478)` `return ... : "";` from a `char *` function | 133 distinct callees. Most are **exported** engine APIs: `CCopyProp::CCopyProp` (734 sites), `CRuntimeProps::ExportClass` (178), `CIniFile::GetPrivateProfileStringPtr`'s `char *` default argument (156), `CGroupProp` (105), `SME::CAction::RegisterAction` (64), `sRuntimeClass::Create` / `GetRuntimeClass` (70), `CListProp` / `CInstanceProp` / `CStrProp` / `CAllocStrProp` / `CArrayProp`, ... Then 492 `char *p = "..."` / `return "..."` / default-argument sites. Making the parameters `const char *` fixes most of the call sites at once, but **it changes the decorated names of the exported functions** (see below) |
+| Two-phase: member of a dependent base used unqualified (C3861 / C2065) | 0 | 7 | `Utils\TRuntime.h(128,134,136)` `target`, `GetRuntimeClass`, `Remove`; `Mission\MisNet.h(101)` `m_Flags` (also `Menu\ListModelCtl_ext.h(44)`, `Menu\SaveMsgs.cpp(105)`, `SH3\Pages\PageNetSession.cpp(224)`) | `this->` (TRuntime.h is used by 10 images: one header fixes 196 error lines) |
+| Two-phase: non-dependent name declared after the template | 0 | 1 | `MessageNet\IMessageNet.h(290)` `EngFree` | declare it before the template |
+| ATL 14 under `_WIN32_WINNT=0x400` (Intro only) | 0 | 6 (in `atlbase.h(3457..3477)`) | `GetThreadLocale` / `SetThreadLocale` not declared for NT4 | Intro's `_WIN32_WINNT` to `0x0601` (ATL 14 does not support NT4 targets) |
+| for-scope (`/Zc:forScope`: VC7.1 let a `for` variable live on after the loop) | 5 | 5 | `SH3Sound\SdSubCtl.cpp(57,69)` `i`; `Menu\MapTools.cpp(1119-1126)` `p` | declare the variable before the loop (the same behaviour) |
+| STL internals | 2 | 2 | `Multiplayer\Lobbies.h(88,107)` calls `std::vector::_Tidy()` (private in msvcp140) | `clear()` + `shrink_to_fit()`, or a swap with an empty vector |
+| CRT `FILE` internals | 1 | 1 | `Mission\CampaignRadioMessages.cpp(232)` `fp->_flag & _IOEOF` | `feof(fp)` (already planned) |
+| Missing header | 1 | 1 | `SH3\Pages\PageComMain_pch.h(25)` `<atlrx.h>` (decision 7) | see below. The TU stops at this point, so its other errors were measured separately |
+| PCH device without PCH | 3 | 3 | `SH3\Pages\PageNetSync.cpp(85,96,398)` C2084 "already has a body": the `NETSTREAM_OOL` / `PAGENETSYNC_OOL` opt-ins are defined only in the TU's own PCH source (`build.json` `tu_options`) | define them for the TU (3a, no PCH) or remove the device (WP9). Not a VS2022 problem: VC7.1 fails the same way without the PCH |
+| `goto` skips an initialization (C2362) | 0 | 3 | `Mission\CrewAI.cpp(2340)` `bearing` / `goto lost`; `Mission\CampaignRadioMessages.cpp(101)`; `Multiplayer\PageModes.cpp(536)` | scope braces or move the declaration (the permissive build only warns: C4533) |
+| C1003 (error limit; the TU stopped) | 0 | 3 | `Particles\ParticleGenerator.cpp`, `SH3\Pages\PageBarracks.cpp`, `Menu\MapGrid.cpp` | an artefact of the string errors. The third configuration shows nothing else is hidden in them |
+
+**Classes from STAGE3_PLAN that did not occur at all** (0 errors in both modes): implicit `int`, `throw()`
+specifications, inline `__asm` (all 21 blocks compile at `/arch:IA32`, including SeaFFT's SSE `movaps`), `#pragma`
+problems (the 2 `inline_depth` pairs, `pack`, `function`), `__declspec` (`naked`, `align(16)`, `noinline`,
+`dllexport` / `dllimport`), `typename` / `template` keywords missing, binding a temporary to a non-const
+reference, pointer-to-member without `&`, friend injection, `wchar_t` (no compile error; the export-name check
+stays for WP3–WP6), the 241 `ENG_ASSERT_SIZE/OFFSET` + 36 `static_assert` (**all hold** under VS2022 x86 headers;
+the STL-class asserts too, at least on the compile side). **The `StabFileExists` linkage clash is gone.** Only
+`Stability\StabFile.h:19` declares it now (static), so there is nothing to fix.
+
+**Per image** (lines / sites; header sites are counted in each image that sees them; ordered by the
+`/permissive-` sites):
+
+| Image | TUs | permissive: TUs failed | permissive: lines / sites | `/permissive-`: TUs failed | `/permissive-`: lines / sites | of which strictStrings sites | `/permissive- /Zc:strictStrings-`: lines / sites | classes (sites, `/permissive-`) |
+|---|---|---|---|---|---|---|---|---|
+| sh3.exe | 183 | 4 | 11 / 8 | 137 | 932 / 513 | 497 | 54 / 14 | strictStrings 497, two-phase (base member) 4, PCH device 3, for-scope 3, C1003 2, goto over init 2, atlrx.h 1, FILE internals 1 |
+| SH3Sim.act | 37 | 0 | 0 | 35 | 333 / 265 | 265 | 0 | strictStrings 265 |
+| SH3Controllers.act | 42 | 0 | 0 | 42 | 393 / 252 | 249 | 16 / 3 | strictStrings 249, two-phase (base member) 3 |
+| EnvSim.act | 24 | 0 | 0 | 19 | 298 / 233 | 233 | 0 | strictStrings 233 |
+| Particles.act | 3 | 0 | 0 | 2 | 165 / 163 | 162 | 0 | strictStrings 162, C1003 1 |
+| CameraBehavior.act | 23 | 0 | 0 | 20 | 190 / 109 | 106 | 24 / 3 | strictStrings 106, two-phase (base member) 3 |
+| SH3Collisions.act | 23 | 0 | 0 | 18 | 140 / 76 | 73 | 20 / 3 | strictStrings 73, two-phase (base member) 3 |
+| SH3Sound.act | 15 | 1 | 8 / 2 | 14 | 149 / 67 | 62 | 60 / 5 | strictStrings 62, two-phase (base member) 3, for-scope 2 |
+| Sound.act | 19 | 0 | 0 | 9 | 69 / 51 | 51 | 0 | strictStrings 51 |
+| StateMachineCtl.act | 9 | 0 | 0 | 7 | 60 / 48 | 48 | 0 | strictStrings 48 |
+| EffectManagers.act | 8 | 0 | 0 | 7 | 82 / 45 | 42 | 28 / 3 | strictStrings 42, two-phase (base member) 3 |
+| Multiplayer.act | 54 | 3 | 6 / 2 | 12 | 48 / 38 | 35 | 7 / 3 | strictStrings 35, STL internals 2, goto over init 1 |
+| LipsSync.act | 6 | 0 | 0 | 5 | 36 / 25 | 25 | 0 | strictStrings 25 |
+| EventCamera.act | 3 | 0 | 0 | 2 | 30 / 23 | 20 | 8 / 3 | strictStrings 20, two-phase (base member) 3 |
+| SimData.dll | 15 | 0 | 0 | 5 | 27 / 23 | 23 | 0 | strictStrings 23 |
+| movietex.act | 2 | 0 | 0 | 1 | 20 / 20 | 20 | 0 | strictStrings 20 |
+| anim.act | 3 | 0 | 0 | 2 | 14 / 14 | 14 | 0 | strictStrings 14 |
+| BezierWaypoint.act | 2 | 0 | 0 | 1 | 12 / 12 | 12 | 0 | strictStrings 12 |
+| Kernel.dll | 13 | 0 | 0 | 10 | 21 / 12 | 12 | 0 | strictStrings 12 |
+| Utils.dll | 16 | 0 | 0 | 3 | 27 / 11 | 11 | 0 | strictStrings 11 |
+| CameraManager.act | 3 | 0 | 0 | 2 | 16 / 10 | 7 | 8 / 3 | strictStrings 7, two-phase (base member) 3 |
+| DrawLib.dll | 4 | 0 | 0 | 2 | 12 / 7 | 7 | 0 | strictStrings 7 |
+| Intro.dll | 3 | 0 | 0 | 3 | 19 / 7 | 1 | 18 / 6 | ATL + `_WIN32_WINNT` 0x400 6, strictStrings 1 |
+| property.dll | 2 | 0 | 0 | 1 | 4 / 4 | 4 | 0 | strictStrings 4 |
+| FileManager.dll | 12 | 0 | 0 | 1 | 1 / 1 | 1 | 0 | strictStrings 1 |
+| MessageNet.dll | 6 | 0 | 0 | 5 | 5 / 1 | 0 | 5 / 1 | two-phase (declared later) 1 |
+| MissionEngine.dll | 3 | 0 | 0 | 0 | 0 | 0 | 0 | - |
+| StateMachine.dll | 2 | 0 | 0 | 0 | 0 | 0 | 0 | - |
+
+**Effort (compile fixes only).**
+
+* **Permissive C++17: about half a day for all 27 images.** There are 12 sites:
+  * for-scope ×5 (SH3Sound, sh3.exe Menu);
+  * `vector::_Tidy` ×2 (Multiplayer);
+  * `_flag` ×1;
+  * the PCH opt-in defines ×3 (PageNetSync);
+  * `atlrx.h` ×1. With `atlrx.h` given (see below), PageComMain.cpp compiles without errors.
+
+  Kernel, the engine DLLs and 22 of the 26 DLLs have **zero** errors.
+* **`/permissive-` on top**, without the string literals: 17 more sites. They are 7 `this->` in 3 headers, 1
+  declaration order, 3 `goto`, and Intro's `_WIN32_WINNT`: about half a day.
+* **`/Zc:strictStrings`**: 133 callees and ~490 literal-to-`char *` sites. This is mechanical but wide. The
+  hardest images are sh3.exe (497 sites), SH3Sim (265), SH3Controllers (249), EnvSim (233), Particles (162) and
+  CameraBehavior (106). For most of them, making the property-system and runtime-class constructors `const char *`
+  in `property.h` / `Kernel.h` / `Utils` removes the bulk. About 3–5 days, mostly in the shared headers, then the
+  leftovers per image.
+
+**Warnings** (permissive, 8,475 lines; none is an error by default):
+
+* noise: C4996 CRT deprecation 3,278 (→ `_CRT_SECURE_NO_WARNINGS`, `_CRT_NONSTDC_NO_WARNINGS`); C4291 placement
+  `new` without a matching `delete` 2,776; C4595 inline non-member `operator new/delete` 1,698 (Kernel.h:209; C4595
+  becomes an error in a later standard mode: make them non-inline in WP3); C4251 394; C4244 156; C4003 93 (the
+  `CP_OPT` macro with empty arguments); C5033 `register` 33 (LAME headers).
+* **real-bug candidates to look at in WP6 / WP10** (one site each unless noted):
+  * printf formats: `sprintf` with too many arguments (C4474 ×5: `PageBarracks.cpp:7571`,
+    `PageCareerHist.cpp:111,113`, `MisUnitsConfig.cpp:157,167`), a wrong argument type (C4477:
+    `Utils\MiniDumper.cpp:245`, `Menu\MapGrid.cpp:201` `%.1f` with an `int`, `Menu\ListModelCtl.cpp:294` `%s` with
+    a struct pointer), an unknown format character (C4476 `SH3Sim\Submarine.cpp:1112`);
+  * `game\gameinfo.cpp:3143` an uninitialised `i` used (C4700);
+  * `game\gameinfo.cpp:1788` a `bool & constant` that is always false (C4806);
+  * `MessageNet\NetStream.inl:24` a shift by too large an amount (C4333);
+  * precedence: C4554 at `Kernel\OTLENG_dx.CPP:304`, `menucontrols.cpp:530`, `GSByteOrder.cpp:39`;
+  * `Menu\PeriscopeView.cpp:966` redefines `min` (C4005);
+  * `CPHsieCore.cpp:69` C5046.
+
+  Each is VC7.1-era behaviour that the stage-2 build has too, so 3a changes nothing by leaving them. They are
+  listed for the stage-2 bug process.
+
+**What this changes in the plan.**
+
+1. **The compile volume is far lower than feared.** In permissive mode it is a few hours. No image is hard: the
+   Kernel, SH3Sim, EnvSim and Multiplayer TUs compile with VS2022 almost unchanged. The "volume of compile
+   errors" risk is gone. WP3–WP6 are dominated by linking, the CRT and the proof, not by compile fixes.
+2. **`/permissive-` means 98% string-literal constness, and fixing that changes exported names.** `CCopyProp`,
+   `CRuntimeProps::ExportClass`, `sRuntimeClass::*`, `SME::CAction::RegisterAction`, the `Menu*` setters, ... are
+   `__declspec(dllexport)` / dllimport'ed across the 27 images. `char *` → `const char *` changes their
+   decorated names. Rebuilt together that links fine (all 27 change at once). But it contradicts section 6.2's
+   rule that export names must be equal to v2.0's, and any outside DLL that imports them by name (GWX-era
+   plugins, if anyone still loads one) would no longer bind. **Recommendation:** in 3a build with
+   `/permissive- /Zc:strictStrings-`. That keeps all the conformance checks except this one and costs only the 17
+   sites. Make `/Zc:strictStrings` (the const-correct signatures) its own step in WP10 / 3b, after the v2.0
+   interface comparison is no longer the yardstick. This refines decision 5 ("`/permissive-` after a first
+   permissive build").
+3. **`atlrx.h`: an option besides the replacement of decision 7.** The VS2003 `atlrx.h` compiles unchanged
+   against ATL 14's `atlcoll.h` under VS2022: PageComMain.cpp builds with 0 errors in permissive mode, and under
+   `/permissive-` only the string-literal errors remain. Microsoft later published `atlrx.h` as part of the ATL
+   Server source release (Ms-PL, *to be verified before relying on it*). If that licence allows committing it, keeping
+   the same regex engine is the zero-behaviour-change route for 3a. The std::regex / small-matcher replacement
+   then moves to 3b. If not, decision 7 stands.
+4. **D3DX June 2010 headers: no conflict.** The only TUs that need D3DX headers are Kernel's
+   `Lights.cpp`, `OTLENG_dx.CPP` and `TEXMGR_dx.CPP`. All other "DirectX" users (Sound's `dsound.h`, Intro's
+   `strmiids`, `d3d9.h` itself) take the Windows SDK headers without any error. With the old 2003 headers last on
+   the path, `d3dx9.h`'s quoted `#include "d3d9.h"` silently picked the 2003 `d3d9.h`. With the June 2010 set
+   (no `d3d9.h`) the Windows SDK's is used, whose `D3D_SDK_VERSION` is 32: Direct3DCreate9's argument
+   (OTLENG_dx.CPP:322, 393; MultiSample.cpp:361) must be pinned to 31 explicitly, as section 2 says.
+5. **Third-party C code** (libogg / libvorbis 1.0) compiles with VS2022 without errors; LAME's `register`
+   warnings only.
+6. Not rerun: the C++20 configuration of the old probe (C++17 is decided; C++20 adds the same string-literal
+   errors plus more).
+
+### 4.2 Language notes (written before the probe; kept for reference)
 
 * STAGE3_PLAN's list: two-phase lookup, `for`-scope, implicit `int`, string-literal constness (`char *p = "..."`
   is an error under `/permissive-` and C++20), `throw()`, STL extensions, the `StabFileExists` linkage clash
-  (Stability.h vs StabFile.h, C2375).
-* VC7.1-isms likely in a reconstruction:
+  (Stability.h vs StabFile.h, C2375). *WP0: only for-scope, two-phase (8 sites) and string-literal constness
+  occur; the `StabFileExists` clash no longer exists.*
+* VC7.1-isms likely in a reconstruction (*WP0: none of these produced an error*):
   * `__FILE__`-relative includes;
   * friend injection;
   * `typename` missing in templates (TVector, TConfiguratorCtl, the TMisNetMsg family);
@@ -281,9 +458,9 @@ The Windows SDK was removed while it ran. It is the first task of WP0. What is k
   * `operator new` defined per DLL (`TRUNTIME_PLAIN_NEW`);
   * `wchar_t` as a native type (`/Zc:wchar_t` is the default now, VC7.1's was `unsigned short`: any exported
     function with `wchar_t` in its signature changes its mangled name, so check the exports).
-* **Recommendation:** C++17 with `/permissive-` (Q2), `/Zc:wchar_t`, `/W3`. The order: first get everything to
-  build with permissive mode and C++14 (the shortest way to a running build), then switch to `/permissive-` in one
-  commit per module.
+* **Recommendation (updated after WP0, 4.1):** C++17, `/Zc:wchar_t`, `/W3`. First a permissive build (12
+  sites). Then `/permissive- /Zc:strictStrings-` for 3a (17 more sites). Then `/Zc:strictStrings` as its own WP10 /
+  3b step, because it changes exported names.
 
 **Floating-point model (measured, `fp2.cpp`):**
 
@@ -435,19 +612,19 @@ Sizes: S ≈ ½–1 day, M ≈ 2–4 days, L ≈ 1–2 weeks of agent work.
 
 | WP | What | Depends on | Size | Parallel with |
 |---|---|---|---|---|
-| **WP0** | VS2022 back on the VM. Choose and record the pin (toolset + SDK). Rerun `allprobe.py` (C++14 permissive, C++17 `/permissive-`, C++20) for the error classes per image. Rerun the D3DX link probe | reinstall | S | – |
-| **WP1** | **Third-party first:** link the 9.0a d3dx9.lib with a shim, or decide on the D3DX replacement (Q3). libogg / libvorbis built by VS2022. binkw32 `.def`. ATL component present | WP0 | S–M | WP2 |
-| **WP2** | Build-system skeleton: `sh3.sln`, `Directory.Build.props/targets`, the vswhere wrapper `build.cmd -VS2022` (the old `build.cmd` stays for the VC7.1 build), the pin check, `toolchain_check.h`, `ftol_compat.cpp`, `d3dx_min.h`, the ini copy. One trivial project builds end to end | WP0 | M | WP1 |
-| **WP3** | **Kernel.dll** (everything depends on it): compile fixes, `/GL`, D3DX, `D3D_SDK_VERSION` 31, layout asserts, MSAA. Then `check_dll` against v2.0 | WP1, WP2 | M | – |
-| **WP4** | The engine DLLs: property, StateMachine (/MT), MessageNet, FileManager, Utils (+ .rc), SimData, MissionEngine, DrawLib. Exported STL classes: re-derive the size asserts | WP3 | M | – |
-| **WP5** | The 18 plugins, in two parallel streams once WP4's import libs exist. (a) small: anim, BezierWaypoint, movietex, LipsSync, EventCamera, CameraManager, CameraBehavior, StateMachineCtl, Particles, EffectManagers, SH3Sound, Intro (/MT, ATL). (b) large: SH3Sim (/GL), EnvSim, SH3Collisions, SH3Controllers, Sound (+ third-party), Multiplayer (GameService) | WP4 | L | 5a ∥ 5b, ∥ WP6 |
-| **WP6** | sh3.exe: ~180 TUs, ATL, `/LARGEADDRESSAWARE`. Replace the link devices (`/FORCE:MULTIPLE` → one definition of CrewAI's four helpers; the 3 aliases → one name each); link against our import libs instead of implibdata; the `_flag` fix; StabFmt `ll/z/j/t/%F/%a`; the SeaFFT alignment `static_assert`. The CRT audits: printf-into-data, `atof` / `sscanf` tokens, STL / `time_t` in saved structs | WP4 (import libs) | L | WP5 |
+| **WP0** | VS2022 back on the VM. Choose and record the pin (toolset + SDK). Rerun the all-TU compile for the error classes per image. **Done 2026-11-28** except the D3DX link probe, which moved to WP1. Pin 14.44.35207 / 194435230 / SDK 10.0.26100.0, the desktop confirmed equal; compile results in 4.1 | reinstall | S | – |
+| **WP1** | **Third-party first:** the D3DX link probe against the June 2010 `d3dx9.lib` (`E:\tools\dxsdk_jun10\Lib\x86`) and the four-function comparison with the 2003 library (decision 2). The setup step that extracts the June 2010 files from `DXSDK_Jun10.exe` (cabinets, `expand -F:`, SHA-256 check). libogg / libvorbis built by VS2022 (they compile: 4.1). binkw32 `.def`. ATL component present. The `atlrx.h` licence question (4.1, item 3) | WP0 | S–M | WP2 |
+| **WP2** | Build-system skeleton: `sh3.sln`, `Directory.Build.props/targets`, the vswhere wrapper `build.cmd -VS2022` (the old `build.cmd` stays for the VC7.1 build), the pin check, `toolchain_check.h`, `ftol_compat.cpp`, the June 2010 D3DX include / lib path from the setup step (no `d3dx_min.h`: decision 2), the ini copy. One trivial project builds end to end | WP0 | M | WP1 |
+| **WP3** | **Kernel.dll** (everything depends on it): compile fixes (none in permissive mode: 4.1), `/GL`, D3DX, `D3D_SDK_VERSION` 31, layout asserts, MSAA. Then `check_dll` against v2.0 | WP1, WP2 | M | – |
+| **WP4** | The engine DLLs: property, StateMachine (/MT), MessageNet, FileManager, Utils (+ .rc), SimData, MissionEngine, DrawLib. Exported STL classes: re-derive the size asserts (WP0: they all still compile). Compile fixes: MessageNet one declaration order (`/permissive-`), nothing else | WP3 | M | – |
+| **WP5** | The 18 plugins, in two parallel streams once WP4's import libs exist. (a) small: anim, BezierWaypoint, movietex, LipsSync, EventCamera, CameraManager, CameraBehavior, StateMachineCtl, Particles, EffectManagers, SH3Sound, Intro (/MT, ATL). (b) large: SH3Sim (/GL), EnvSim, SH3Collisions, SH3Controllers, Sound (+ third-party), Multiplayer (GameService). Compile fixes (4.1): SH3Sound for-scope ×2, Multiplayer `vector::_Tidy` ×2 + 1 `goto`, Intro `_WIN32_WINNT` 0x0601, the `this->` in TRuntime.h (shared). Link, CRT and per-plugin checks dominate | WP4 | L (the compile part: under a day) | 5a ∥ 5b, ∥ WP6 |
+| **WP6** | sh3.exe: ~180 TUs, ATL, `/LARGEADDRESSAWARE`. Replace the link devices (`/FORCE:MULTIPLE` → one definition of CrewAI's four helpers; the 3 aliases → one name each); link against our import libs instead of implibdata; the compile fixes of 4.1 (`_flag`, for-scope ×3 in MapTools, PageNetSync opt-in defines ×3, MisNet.h `this->`, `goto` ×2, `atlrx.h`); StabFmt `ll/z/j/t/%F/%a`; the SeaFFT alignment `static_assert`. The CRT audits: printf-into-data, `atof` / `sscanf` tokens, STL / `time_t` in saved structs | WP4 (import libs) | L | WP5 |
 | **WP7** | First run in a copy of the game folder (the user runs it): starts, menus, a mission, save / load. Fix what breaks | WP5, WP6 | M | – |
 | **WP8** | The proof (section 6): native suites on both toolchains; the differential-function harness; the state-dump switch in both branches (v2.0's in its own commit on `SH3-Premodernization`, behind a switch, off by default); the save, `.rep` and ini comparisons; the report | WP2 (harness), WP7 (game runs) | L | WP5–WP7 (harness and tests can start early) |
 | **WP9** | 3b, the device removal, one kind per commit, with the WP8 comparisons rerun after each kind: Placeholder TUs; naked ICF nodes; byte-matching defines (one each); PCH headers; pinned matches; FITTED emission and length devices and the `volatile` ones; `/OPT:WIN98`; re/ tooling to an archive folder | WP8 green | L | – |
-| **WP10** | `/permissive-` + C++17 per module (if not done in WP3–6), warnings at /W3 to zero | WP7 | M | WP9 |
+| **WP10** | `/Zc:strictStrings` (4.1: 133 callees, ~1,950 sites, most of them through the property / runtime-class constructors; changes exported names, so after the v2.0 interface comparison), the warnings of 4.1 at /W3 to zero (the printf-format ones first) | WP7 | M | WP9 |
 
-Rough total: 5–7 weeks of agent rounds; WP5 and WP8 are the long poles.
+Rough total: 4–6 weeks of agent rounds (WP0 found the compile fixes small: about a day for all 27 images in permissive mode); WP5 and WP8 are the long poles, now through linking, the CRT audits and the proof.
 
 ### Risks
 
@@ -463,7 +640,7 @@ Rough total: 5–7 weeks of agent rounds; WP5 and WP8 are the long poles.
 | STL layout change breaks an exported class or a saved struct | medium | crash or a corrupted save | ENG_ASSERT_SIZE asserts; audit; all modules switch together |
 | `wchar_t` native changes mangled export names | low | check_dll fails, link errors | `/Zc:wchar_t` and fix the signatures (or `/Zc:wchar_t-` in 3a, Q2) |
 | Compiler update on the user's desktop changes codegen | medium | the two machines build different binaries | the `VCToolsVersion` pin + `_MSC_FULL_VER` `#error` |
-| The volume of compile errors under VS2022 (unknown: the probe did not finish) | medium | WP3–6 take longer | WP0 measures it first; C++14 permissive first, `/permissive-` later |
+| The volume of compile errors under VS2022 | **measured (WP0): low** | permissive 12 sites; `/permissive- /Zc:strictStrings-` +17 | `/Zc:strictStrings` (1,953 sites) deferred to WP10 |
 | ASLR / DEP defaults | low | crash addresses no longer match the maps | `/DYNAMICBASE:NO` + fixed base in 3a (Q7) |
 
 ---
