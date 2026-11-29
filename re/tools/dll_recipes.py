@@ -99,8 +99,7 @@ RECIPES = {
         # the original's object (= link) order (re/layouts/kernel.py TUS)
         'gl_tus': ['Kernel.cpp', 'UserInput.cpp', 'Lights.cpp', 'Load.cpp', 'Math.cpp', 'Object.cpp',
                    'OTLENG_dx.CPP', 'Runtime.cpp', 'TEXMGR_dx.CPP', 'tga.cpp'],
-        'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp', 'MultiSample.cpp',
-                      'RandLog.cpp'],   # [Debug] RandomLog (stage 3a WP8): Math.cpp's generator hooks
+        'plain_tus': [os.path.join('cServer', 'cServer.cpp'), 'ActionOrder.cpp', 'MultiSample.cpp'],
         # functional-build switches, defined for every TU of this build only (ltcgmatch and the hybrid
         # relink compile without them): KERNEL_K1_ACTION_ORDER = sTransform3DController::Action calls
         # ActionOrder.cpp (the original's summation order; Kernel.cpp, KERNEL_ASSESSMENT.md section 9);

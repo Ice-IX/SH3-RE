@@ -94,11 +94,6 @@ ALLOWED_NEW_IMPORTS.setdefault('kernel', {}).update({
     'kernel32.dll!Sleep': 'KRN-70: the pause between device reset attempts',
     'user32.dll!PeekMessageA': 'KRN-70: the messages pumped between device reset attempts',
     'user32.dll!PostQuitMessage': 'KRN-70: a WM_QUIT taken while the device is lost is put back'})
-# stage 3a WP8 ([Debug] RandomLog, Kernel/RandLog.cpp): Random32 / RandomSeed and their callers to RandomLog.log
-_RANDLOG = 'RandLog.cpp: [Debug] RandomLog (the ini read, RandomLog.log)'
-ALLOWED_NEW_IMPORTS['kernel'].update({k: _RANDLOG for k in (
-    'kernel32.dll!GetModuleFileNameA', 'kernel32.dll!GetPrivateProfileStringA', 'kernel32.dll!VirtualQuery',
-    'msvcr71.dll!atol', 'msvcr71.dll!fflush', 'msvcr71.dll!fprintf', 'msvcr71.dll!setvbuf', 'msvcr71.dll!strrchr')})
 
 # Deliberate import differences, per image: 'dll!name' the original calls that our build does not import,
 # -> why that is the same behaviour.  Every other missing import that the original's code refers to fails.
