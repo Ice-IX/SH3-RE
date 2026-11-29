@@ -20,11 +20,17 @@ Two sides:
     (SEnvMgr.cpp), GlobalWind::SetWind, SEnvMgr::UpdateTime iterated at fixed dt, SH3Sim.act's TDC
     (wpn_SubTorpedoSys::vf33).
 
+ 3. the 6.3b targets (EXTRA: x_mission, x_motion, x_sensors, x_weather, x_crewai; STAGE3A_WORKPLAN "6.3b
+    results"): typed drivers (drv_*.cpp on drvcore.h, built once by VS2022 and run on both builds' images) or test
+    programs compiled by both compilers; their diffrec.h tables are compared as the exe side's.
+    --targets LIST picks them ("none": none), --no-base skips sides 1 and 2.
+
 Output: a table per function (samples, max ulp, max abs difference, discrete mismatches, verdict) and
 OUT\results.json.  Everything is built into OUT (default build\wp8_diff); the game folders are only read.
 Exit status 0 when no function FAILs.
 """
 import argparse
+import filecmp
 import json
 import os
 import re
@@ -61,7 +67,13 @@ VC7LIB = toolpaths.VC7LIB
 # the images of the image side, in load order (recipe key, VS2022 project / file)
 IMAGES = [('kernel', 'Kernel.dll'), ('property', 'property.dll'), ('messagenet', 'MessageNet.dll'),
           ('filemanager', 'FileManager.dll'), ('simdata', 'SimData.dll'), ('utils', 'Utils.dll'),
-          ('drawlib', 'DrawLib.dll'), ('envsim', 'EnvSim.act'), ('sh3sim', 'SH3Sim.act')]
+          ('drawlib', 'DrawLib.dll'), ('envsim', 'EnvSim.act'), ('sh3sim', 'SH3Sim.act'),
+          ('missionengine', 'MissionEngine.dll')]
+# the 6.3b targets (STAGE3A_WORKPLAN "6.3b results"): one module per target, x_<name>.py in this folder.  Each has
+# run(ctx) -> [{'v71': folder, 'vs': folder}, ...] (folders of diffrec.h tables, compared as the exe side's) and
+# may have BUDGET (merged into BUDGET below; a budget may hold 'flips': n, the discrete flips that the module
+# explains with their margins in the reason) and KNOWN_DIFF.
+EXTRA = ['x_mission', 'x_motion', 'x_sensors', 'x_weather', 'x_crewai']
 
 DEFAULT_ULP = 4
 # Per-function exceptions to the 4-ulp budget, from the measured runs (STAGE3A_WORKPLAN 6.3 results):
@@ -237,40 +249,93 @@ def data_tokens(out, quick):
 def build_images(out, rebuild):
     """both builds of the image side's images: {side: run folder}"""
     v71, vs = os.path.join(out, 'v71'), os.path.join(out, 'vs')
-    if rebuild or not os.path.exists(os.path.join(v71, 'sh3sim', 'SH3Sim.act')):
+    if rebuild or not all(os.path.exists(os.path.join(v71, k, f)) for k, f in IMAGES):
         print('building the VC7.1 images (build_all_dlls.py) ...', flush=True)
         run([sys.executable, os.path.join(REPO, 're', 'tools', 'build_all_dlls.py'), v71, '--jobs', '4', '--only',
              ','.join(k for k, _ in IMAGES), '--no-check'], REPO, what='build_all_dlls.py')
-    if rebuild or not os.path.exists(os.path.join(vs, 'SH3Sim.act')):
+    if rebuild or not all(os.path.exists(os.path.join(vs, f)) for _, f in IMAGES):
         print('building the VS2022 images (build_vs.cmd) ...', flush=True)
         projects = [os.path.splitext(f)[0] for _, f in IMAGES]
         vs2022.build_images(projects, vs)
     runs = {}
     for side in ('v71', 'vs'):
         rd = os.path.join(out, 'img_' + side)
-        shutil.rmtree(rd, ignore_errors=True)
-        os.makedirs(rd)
+        os.makedirs(rd, exist_ok=True)
         maps = {}
+        # (copied only when changed: a driver of another run may have the images loaded)
+        copy = lambda s, d: None if os.path.exists(d) and filecmp.cmp(s, d, shallow=False) else shutil.copyfile(s, d)  # noqa: E731,E501
         for key, f in IMAGES:
             src = os.path.join(v71, key, f) if side == 'v71' else os.path.join(vs, f)
-            shutil.copyfile(src, os.path.join(rd, f))
+            copy(src, os.path.join(rd, f))
             maps[os.path.splitext(f)[0]] = os.path.splitext(src)[0] + '.map'
         if side == 'v71':
             for crt in ('msvcr71.dll', 'msvcp71.dll'):
-                shutil.copyfile(os.path.join(GAME, crt), os.path.join(rd, crt))
+                copy(os.path.join(GAME, crt), os.path.join(rd, crt))
         runs[side] = (rd, maps)
     return runs
 
 
-def build_imgdrv(out):
-    d = os.path.join(out, 'imgdrv')
+def build_imgdrv(out, cpp='imgdrv.cpp', extra=()):
+    """a driver (imgdrv.cpp, or a typed drv_*.cpp) built once by VS2022 into OUT\\<name>"""
+    name = os.path.splitext(os.path.basename(cpp))[0]
+    d = os.path.join(out, name)
     os.makedirs(d, exist_ok=True)
-    exe = os.path.join(d, 'imgdrv.exe')
-    r = vs2022.run([vs2022.cl(), '/nologo', '/O1', '/MD', '/EHsc', '/W3', '/D_CRT_SECURE_NO_WARNINGS', '/Fo' + d + '\\',
-                    '/Fe' + exe, os.path.join(HERE, 'imgdrv.cpp')], d)
+    exe = os.path.join(d, name + '.exe')
+    r = vs2022.run([vs2022.cl(), '/nologo', '/O1', '/MD', '/EHsc', '/W3', '/D_CRT_SECURE_NO_WARNINGS', '/I' + HERE,
+                    '/Fo' + d + '\\', '/Fe' + exe, os.path.join(HERE, cpp)] + list(extra), d)
     if r.returncode:
-        raise SystemExit('imgdrv build failed:\n%s' % (r.stdout + r.stderr)[-4000:])
+        raise SystemExit('%s build failed:\n%s' % (cpp, (r.stdout + r.stderr)[-4000:]))
     return exe
+
+
+class Ctx:
+    """what a 6.3b module (EXTRA) gets: the options, the image runs of both builds (run folder, .map paths), their
+    .map symbols, and helpers to build a typed driver, write its syms.txt and run it on one build."""
+    def __init__(self, a, out, runs):
+        self.out, self.quick, self.seed, self.args = out, a.quick, a.seed, a
+        self.runs = runs                                       # side -> (image folder, {image: map path})
+        self.names = {side: {img: img_cases.read_map(p) for img, p in maps.items()}
+                      for side, (rd, maps) in runs.items()}    # side -> image -> {decorated name: rva}
+        self.repo, self.here, self.src3, self.game = REPO, HERE, SRC3, GAME
+
+    def build_driver(self, cpp, extra=()):
+        return build_imgdrv(self.out, cpp, extra)
+
+    def find(self, side, img, prefix):
+        hits = sorted(n for n in self.names[side][img] if n.startswith(prefix))
+        if len(hits) != 1:
+            raise SystemExit('%s build, %s: symbol for %s: %r' % (side, img, prefix, hits[:8]))
+        return hits[0]
+
+    def write_syms(self, side, syms, path):
+        """syms: ['Image!decorated', ...] (exact names, or 'Image!prefix*' for a unique prefix)"""
+        with open(path, 'w') as f:
+            for _, fn in IMAGES:
+                f.write('image %s\n' % fn)
+            for s in syms:
+                img, sym = s.split('!', 1)
+                if sym.endswith('*'):
+                    sym = self.find(side, img, sym[:-1])
+                if sym not in self.names[side][img]:
+                    raise SystemExit('%s build: %s has no %s' % (side, img, sym))
+                f.write('%s!%s %x\n' % (img, sym, self.names[side][img][sym]))
+                if s.endswith('*'):      # also under the prefix name, so a driver can ask for it either way
+                    f.write('%s %x\n' % (s, self.names[side][img][sym]))
+        return path
+
+    def run_driver(self, exe, side, syms, outdir, args=(), timeout=7200):
+        """runs exe <image folder> <syms.txt> <outdir> args... on one build; returns outdir"""
+        rd = self.runs[side][0]
+        shutil.rmtree(outdir, ignore_errors=True)
+        os.makedirs(outdir)
+        sp = self.write_syms(side, syms, os.path.join(outdir, 'syms.txt'))
+        r = subprocess.run([exe, rd, sp, outdir] + [str(x) for x in args], cwd=rd, capture_output=True, text=True,
+                           timeout=timeout)
+        if r.returncode:
+            raise SystemExit('%s (%s): rc %d\n%s' % (os.path.basename(exe), side, r.returncode,
+                                                     (r.stdout + r.stderr)[-4000:]))
+        print('  %s %s: %s' % (os.path.basename(exe), side, r.stdout.strip()[-300:]), flush=True)
+        return outdir
 
 
 # ------------------------------------------------------------------ comparison
@@ -434,11 +499,16 @@ def kinds_dtype(cols):
     return np.dtype(names), sum(size[k] for _, k in cols)
 
 
-def compare_exe(dirs, tokens):
+def compare_exe(dirs, tokens, side='exe'):
     out = []
     names = sorted(f[:-5] for f in os.listdir(dirs['v71']) if f.endswith('.cols'))
     for name in names:
-        res = Result(name, 'exe')
+        res = Result(name, side)
+        if not os.path.exists(os.path.join(dirs['vs'], name + '.cols')):
+            res.verdict = 'FAIL'
+            res.note = 'no VS2022 table'
+            out.append(res)
+            continue
         cols_a = open(os.path.join(dirs['v71'], name + '.cols')).read().split()
         cols_b = open(os.path.join(dirs['vs'], name + '.cols')).read().split()
         if cols_a != cols_b:
@@ -528,9 +598,11 @@ def verdict(res):
         return 'FAIL'
     if res.name in KNOWN_DIFF:
         return 'KNOWN DIFF' if (res.discrete or res.max_ulp > DEFAULT_ULP) else 'PASS'
-    if res.discrete:
+    flips = res.discrete and res.discrete <= budget.get('flips', 0)
+    if res.discrete and not flips:
         return 'FAIL (discrete)'
-    if res.drift and not res.drift['bounded']:
+    if (res.drift and not res.drift['bounded'] and not budget.get('drift_ok')
+            and not res.drift['growth 50->100%'] <= budget.get('growth', 0)):
         return 'FAIL (drift)'
     ok_ulp = res.max_ulp <= budget.get('ulp', DEFAULT_ULP)
     if 'scale_ulp' in budget:
@@ -539,6 +611,8 @@ def verdict(res):
         ok_ulp = res.max_abs <= budget['abs']
     if 'rel' in budget:
         ok_ulp = res.max_rel <= budget['rel']
+    if ok_ulp and flips:
+        return 'PASS (explained flips)'
     if ok_ulp:
         return 'PASS' if res.name not in BUDGET else 'PASS (exception)'
     return 'FAIL (ulp)'
@@ -551,7 +625,7 @@ def fmt_ulp(u):
 
 
 def print_table(results):
-    w = max(len(r.name) for r in results) + 2
+    w = max([len(r.name) for r in results] + [8]) + 2
     print('%-*s %-5s %8s %9s %9s %9s %9s %13s %9s  %s' % (w, 'function', 'side', 'samples', 'max ulp', 'p99.9',
                                                          'scale ulp', 'max abs', 'discrete', 'drift', 'verdict'))
     for r in results:
@@ -575,7 +649,13 @@ def main(argv=None):
     ap.add_argument('--cases', type=int, help='cases per image-side function (default 2000, quick 200)')
     ap.add_argument('--seed', type=int, default=1943)
     ap.add_argument('--json', help='results file (default OUT\\results.json)')
+    ap.add_argument('--targets', default=','.join(EXTRA),
+                    help='the 6.3b modules to run (comma list of %s; "none" for none)' % ', '.join(EXTRA))
+    ap.add_argument('--no-base', action='store_true', help='skip the 6.3 tables (exe side and image cases): '
+                    'the 6.3b targets only')
     a = ap.parse_args(argv)
+    if a.no_base:
+        a.no_exe = True
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
@@ -601,9 +681,11 @@ def main(argv=None):
             print('  %s: %s' % (side, r.stdout.strip()), flush=True)
             rdirs[side] = rd
         results += compare_exe(rdirs, toks)
+    runs = None
     if not a.no_images:
-        ncase = a.cases or (200 if a.quick else 2000)
         runs = build_images(out, a.rebuild_images)
+    if not a.no_images and not a.no_base:
+        ncase = a.cases or (200 if a.quick else 2000)
         drv = build_imgdrv(out)
         names = {}
         for side, (rd, maps) in runs.items():
@@ -647,6 +729,20 @@ def main(argv=None):
             if (o.max_ulp, o.scale_ulp, o.max_abs, o.discrete) != (r.max_ulp, r.scale_ulp, r.max_abs, r.discrete):
                 o.name += ' [UCRT SSE2 off]'
                 results.append(o)
+    targets = [t for t in a.targets.split(',') if t and t != 'none']
+    if targets and runs:
+        import importlib
+        ctx = Ctx(a, out, runs)
+        for t in targets:
+            if not os.path.exists(os.path.join(HERE, t + '.py')):
+                print('%s: not written yet, skipped' % t, flush=True)
+                continue
+            mod = importlib.import_module(t)
+            BUDGET.update(getattr(mod, 'BUDGET', {}))
+            KNOWN_DIFF.update(getattr(mod, 'KNOWN_DIFF', {}))
+            print('%s ...' % t, flush=True)
+            for pair in mod.run(ctx):
+                results += compare_exe(pair, None, getattr(mod, 'SIDE', t[2:]))
     for r in results:
         r.verdict = verdict(r)
         if r.name in BUDGET:

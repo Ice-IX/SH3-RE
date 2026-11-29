@@ -1089,7 +1089,8 @@ The same new mission, `StateDump=1`, run in v2.0 and in the VS2022 build on the 
   60-second one (142 of 143 unchanged), so they come only from the fast-forward at mission start (each unit evolved
   from its entry date, days to weeks of route in one go) and do not grow in play: float accumulation over that
   history (10^-8 .. 10^-6 of the distances covered). The speed product's rounding alone does not explain them
-  (units whose product rounds exactly are displaced too); the exact line is not identified. Judged acceptable:
+  (units whose product rounds exactly are displaced too); **found in 6.3b**: the straight-on branch's `float rad`
+  (MissionEngine.cpp:222 / :314), across the track, for units past their last waypoint. Judged acceptable:
   bounded, one-time, and no decision changes (no unit created, deleted or on another waypoint).
 * **The random generator** (`[Debug] RandomLog`, Kernel/RandLog.cpp, re/tools/randlog_compare.py): through the
   whole mission load (2,875,067 calls between StateDump's two reseeds) both builds draw the same values in the same
@@ -1220,6 +1221,110 @@ the Ship / Submarine vf42, Torpedo::Update: virtual and callable, but they need 
 covers the weather timers), and inputs recorded from a play session (the state dump of item 4 can supply them).
 The atof part reads the Steam and GWX data only (no OneAlex folder is named in the docs).
 
+### 6.3b results: the remaining targets (WP8 item 3, 2026-11-29)
+
+**Run:** the same `python src\tests\diff\run_diff.py` (now 276 functions: 275 PASS, 130 of them listed exceptions, 14
+with explained flips; 1 KNOWN DIFF (the `-0.0` literal); 0 FAIL; 118 s full). `--targets x_mission,x_motion,...`
+picks the new modules (`none`: none), `--no-base` skips the 6.3 tables. MissionEngine.dll joined the image list.
+
+**How.** One module per target, `src\tests\diff\x_<name>.py` with `run(ctx)` and its own BUDGET (merged into
+run_diff's; a budget may now also hold `flips: n` (discrete flips the reason explains with their margins: verdict
+`PASS (explained flips)`), `drift_ok` and `growth: x` (an accepted drift growth)). Two kinds of programs, both writing
+diffrec.h tables that run_diff compares as the exe side's:
+* **typed image drivers** (`drv_*.cpp` on `drvcore.h`): built once by VS2022, run against each build's images; objects
+  are byte buffers at the header offsets with the image's own vftables, fake engine objects are driver code, calls
+  through typed pointers (thiscall spelled `__fastcall` with a dummy edx), x87 at `0x037f` before each call;
+* **sh3.exe TUs compiled twice** (CrewAI / MisTDC / UnitUtils, Sensors / SensorParams): VC7.1 with build.json flags +
+  `CP_ENABLED MOD_ENABLED STAB_EXE STAB_ENABLED`, VS2022 with the 3a settings + ftol_compat; each test exe links its
+  own build's import libraries and runs on that build's images; other externals bound to aborting stubs
+  (/ALTERNATENAME on the linker's unresolved list; none was called).
+
+**Coverage and results** (side: me = mission engine, sim = SH3Sim motion, sens = sensors, env = weather,
+tdc = TDC / crew):
+
+| Target | Functions | Samples / steps | Tables | Result |
+|---|---|---|---|---|
+| 1. TDC, CrewAI aiming (`x_crewai`) | `ComputeFiringSolution` (→ the real SH3Sim vf33), `CTDC` Solve and the re-solving setters (SetRange / AoB / Speed / Bearing / TorpSpeed, ApplyObservation, SetLock, UpdateTorpedoSpeed, FindSpeedIndex, IsInFiringEnvelope), `RelativeBearing`, `CTargetTask::SelectAttackTarget` (the torpedo officer's target), `ComputeDeckGunAim`, `RandomizeAimError` | 100,000 per function, 40,000 CTDC sequences (6 tubes, 30/40/44 kn speed table), 1–6 contacts per target choice | 6 | all PASS (4 exceptions), **0 flips** |
+| 2. SH3Sim motion (`x_motion`) | `CSimUnitBase::Update` → vf35 of obj_Hydro, unit_Ship (vf42 engines, SAirWing::Act rudder), unit_Submarine (tanks, DepthCtl, planes, air intake, vf42), `amun_Torpedo::Update`; orders by vf41 / Message 0 / vf43 | 11 cases × dt 0.01 and 1/30 × 10,000 steps (ship 0→full, 8 kn rudder 20°, 15 kn in waves; sub surfaced 10 kn, crash dive, 30→15 m; torpedoes 30/40/44 kn with gyro turns and depth changes; a hydro body in waves and on a flat sea) | 46 | all PASS (39 exceptions, 7 with explained flips) |
+| 3. Sensor detection (`x_sensors`) | sh3.exe `CSensorsCtl::Action` → UpdateSensorStates → `Detect` (real `CSensorsConfig` reading GWX `Sensors.cfg`); SH3Sim `cmdr_AIFight::Detect` (the AI; obj_Sensor only stores config) | 20,000 samples × 6 sensor types (6,793 rolls reached); 40,000 AI samples (9,391 sightings) | 6 | all PASS (2 exceptions), **0 flips** |
+| 4. Weather cycle (`x_weather`) | `SEnvMgr::RandomWeather`; the frame loop UpdateTime + Animate (the master's weather timer, the change and its draws, wind turning, UpdateWaves, FogTable, GlobalWind) for vanilla / H.sie / Stiebler / OneAlex rule sets | 20,000 RandomWeather; 13 runs: 1/30 s × 12 h, 1 s × 3 days, 10 s × 20 days (9.3 M frames per build, 1–52 weather changes per run) | 53 | all PASS (37 exceptions, 7 with explained flips) |
+| 5. Mission-engine fast-forward (`x_mission`) | `CMissionEngine::EvolveUnit` / `EvolveRandomGroupInstance` with SimData's `UpdateRandomWaypoints` / `RandomizeWithDistance` first, as DoInitialEvolve; and stepped as in play | 3,000 ships, 3,000 aircraft, 3,000 instances (0–12 waypoints, Loop 100/75/50/0 %, 2 and 8 kn among the speeds, 1 h–21 days in one call); 200,000 steps at 0.01 / 1/30 / 1 s; all at `_PC_64` and `_PC_53` | 20 | all PASS (exceptions), **0 flips** (waypoint index, Loop draws equal) |
+
+**Exceptions** (all the 6.3 mechanism; measured, budget = rounded up):
+
+| Table | measured | budget | where |
+|---|---|---|---|
+| tdc.ComputeFiringSolution | gyros ≤ 2.0e-5 rad, run times ≤ 0.034 s below 3,000 s (days-long degenerate cases 2.2e-4 rel) | 1e-3 rel | vf33 (6.3) |
+| tdc.CTDC members | ≤ 3 scale ulp (9.2e-5°, 3.7e-4 s) | 6 | `m_fAoB = v - m_fBearing + m_fAoB`, the degree conversion |
+| tdc.RelativeBearing | ≤ 2 scale ulp (3.05e-5°) | 4 | `(float)atan2(..) * 57.295776f`: VC7.1 ignores the cast |
+| crew.SelectAttackTarget | the chosen contact equal; the test's margin columns ≤ 7.5 scale ulp (1.8e-6 rad) | 12 | |
+| sens.Detect chance | 260 of 6,793 chances differ (81 % by 1 ulp), ≤ 3.4e-6 rel | 1e-5 rel | a product of (1 − x) factors; GetSpeedKnots' ST0 result unrounded in VC7.1 |
+| sens.AI Detect | ≤ 9.2e-5 /s (1.5e-4 rel near the detection limit) | 2e-4 abs | `(min(pr,1) − sens)/(1 − sens)` cancels |
+| sim: torpedoes | ≤ 1 scale ulp, drift ×1.00 | 2 | SimXform / SetRotation float temporaries |
+| sim: flat-sea hydro body, ship from rest, crash dive, sub 30→15 m at 0.01 | ≤ 9e-7 / 1.2e-4 / 3.1e-4 / 5e-5 m | 1e-5 … 1e-3 m | the ship's systems table amplifies via `1/max(|v|, 0.1)` in the thrust from rest |
+| env.cycle / unit / changes | m_fTime ≤ 0.0044 s after midnight; vectors ≤ 4.5e-7; the timer overshoot ≤ 0.002 s | 4 scale ulp / 5e-7 / 0.004 | `m_fTime = t − 86400`: VC7.1 uses the 64-bit t |
+| me.* (5.) | see the mechanism below | | |
+
+**Flips, with their margins.** None in the TDC (closest: | |gyro| − spread | = 1.94e-7 rad; envelope 0.00626° from
+its limit against ≤ 9.2e-5° of difference; two candidate contacts 4.05e-6 rad apart against ≤ 1.8e-6), none in the
+sensors (no gate flips, no roll between the two builds' chances; expected flip rate 9.7e-11 per roll, AI 1.4e-4 in
+the whole run), none in the mission engine. The others:
+1. **SH3Sim sea-grid cells** (sim, 6 cases): `_SimMan::WaveHeight` reads the nearest grid vertex (no
+   interpolation); a hydro point within float noise of a cell boundary reads the neighbour in one build and its
+   buoyancy jumps. The first flip of each case lies as close to its boundary as the builds are already apart
+   (hydro body 9.9e-4 / 7.9e-4 m against 1.7e-3 m; ship 15 kn 4.8e-5 / 7.4e-5 against 1.2e-4; ship 8 kn 6.1e-6 /
+   3.6e-4 against 6.6e-4; sub surfaced 1e-4 / 2.4e-5 against 8.6e-5). The same body on a flat sea stays within 9e-7 m.
+   Resulting position differences after 100 s: ≤ 2 mm (ships), 9 mm (sub 30→15), 7 cm (hydro body, 1/30 s), 0.15 m
+   (sub surfaced in waves, 1/30 s); growth polynomial, no divergence.
+2. **Submarine air intake** (`depth < m_f34C` in vf35): crossed by −7.9e-5 / 5.5e-5 m and 6.5e-5 / −2.9e-4 m; the air
+   level changes the diesel order, so shaft rates, fuel and battery drift apart (fuel by 1e-6 of the total).
+3. **RandomWeather's period** (52 of 20,000; on 1 April, 1 July, 1 October): the year position (91.5, 183, 274.5) ×
+   0.0054644807f is exactly 0.5 / 1.0 / 1.5 when VS2022 rounds the float; VC7.1 keeps the 64-bit product, so
+   `(int)h` = 47 (95) instead of 48 (96), margin 5.7e-6 h. VS2022 gives the intended value. Consequence (the
+   1-October run): the weather changes 1 hour later in VS2022 and every later change differs (draws from the
+   re-seeded generator). In play only when a change falls due on those three days; matters only across builds.
+4. **UpdateWaves' rebuild** (`|harm − stored| > 0.1f`): at a fixed 1 s step the harmonics step by exactly 0.025, so the
+   difference hits exactly 0.1; VS2022's rounded harm is not over it, VC7.1's 64-bit one is (margin 9.5e-8): one
+   frame earlier, visual only. The exact ties come from the test's wave table and fixed dt.
+
+**5. The fast-forward mechanism (6.5's open question).** Reproduced: displacements up to 94 m (aircraft), 7.5 m
+(ships) and 59 m (instances) after one EvolveUnit call over days to weeks, deterministic per build, **the same at
+`_PC_64` and `_PC_53`**, and no discrete change. 99 % of it comes from units that have **run past their last
+waypoint** (or have none) and go straight on along their heading; on their routes ships are within 5 cm (≤ 1 mm
+from RandomizeWithDistance, below), instances within 1 µm, aircraft within 0.7 m. Stepped as in play, ships on route
+stay **bit-identical** for 200,000 steps.
+* **The line:** `float rad = unit->m_fHeading * 0.017453292f;` in the straight-on branch (MissionEngine.cpp:222 in
+  EvolveUnit, :314 in EvolveRandomGroupInstance). VC7.1 leaves `rad` in ST0 (`fld [heading]; fmul [k]; fld st(0);
+  fsin`), VS2022 stores the named float and reloads it (`fstp dword [esp+34h]; fld dword [esp+34h]`). The direction
+  differs by ≤ 2.4e-7 rad, so the unit is displaced **across** its track (not along it) by ≤ 2.38e-7 of the
+  distance run straight on: along the track ≤ 6.4 µm, across ≤ 48.6 m in the test. **Proof:** the driver emulates both
+  instruction sequences in x87 asm; each build equals its own emulation **bit for bit in 3,000 of 3,000** units
+  (table `me.straight-on mechanism`).
+* **Second contributor:** `AngleTo` (line 107): `(float)atan2(..) * 57.295776f`, then `+ 360`: VC7.1 drops the cast
+  and rounds once at the store to m_fHeading, VS2022 rounds three times, so m_fHeading differs by 1 ulp after
+  ~17 % of the turns (≤ 3.05e-5°); it enters the same straight-on branch (and a group's PivotAroundLeader).
+* **Smaller:** aircraft altitude legs, `float dy = wp->m_fY - unit->m_fY` (line 234 / 321: VC7.1 `fst` keeps the
+  unrounded copy for `dy * dy`) and the float `m_fY`: ≤ 0.7 m on route over weeks, ≤ 0.5 mm stepped;
+  SimData `CMapPos::RandomizeWithDistance` (MissionObjects.cpp:542, `(float)(..) * 1000.0f`): ≤ 1 mm.
+* **Not involved:** the speed product `m_fSpeed * 0.51499933f` (unrounded in both builds' code), and the x87
+  precision (equal results at `_PC_53`).
+* In play the same branch drifts linearly: ≤ 2.4e-7 of the distance (1.1 m after 200,000 s straight on at 150 kn,
+  6.5 mm at 0.01 s × 200,000 steps).
+
+**Found on the way (both builds agree, not a 3a difference):** GWX's `Sensors.cfg` lines
+`... uses crew efficiency=true<TAB><TAB>;[comment]` load as **false** for all six sensor types
+(`CIniFile::GetPrivateProfileBool` compares the value with its trailing tabs to "true"); to be checked against the
+original FileManager.
+
+**Still open.** CrewAI: ComputeDeckGunAim modes 1/3 with a found target, AAGunAim beyond RandomizeAimError,
+CWeaponStations::EvaluateTarget, CTDC::SetTubesSpeed. SH3Sim: Init and the constructors are not called (the driver
+sets what they compute), the torpedo pistol / hit trace / magnetic signal, the LuT / FaT / acoustic steering, front-plane
+folding, damage flooding, collisions, the real CGameSim sea Height. Sensors: UpdateOmniscient, the group-leader
+report, the H.sie hooks beyond their defaults, the SH3Sim wolfpack branch; the callee copies are compiled with
+Sensors.cpp's flags. Weather: Clouds::Action / Rain::Action (textures), the multiplayer receive path, wave and fog
+tables from scene.dat. Mission engine: groups (OffsetGroupUnitsPos / PivotAroundLeader), EvolveRandomGroup's spawn
+loop, DeleteOnLastWaypoint. Everywhere: inputs recorded from a play session.
+
 ---
 
 ## 7. Work breakdown
@@ -1236,7 +1341,7 @@ Sizes: S ≈ ½–1 day, M ≈ 2–4 days, L ≈ 1–2 weeks of agent work.
 | **WP5** | The 18 plugins, in two parallel streams once WP4's import libs exist. (a) small: anim, BezierWaypoint, movietex, LipsSync, EventCamera, CameraManager, CameraBehavior, StateMachineCtl, Particles, EffectManagers, SH3Sound, Intro (/MT, ATL). **Stream (a) done 2026-11-29:** all 12 build (`build_vs.cmd -Project anim,...,Intro`); `compare_image.py` against a VC7.1 `build.cmd` of the same sources: exports, ordinals and exported vftables equal in all 12, 0 failures in 9; the failures of the other 3 are explained, not interface changes: CameraManager (VC7.1 expanded `sAutoPointer`'s implicit copy constructor in place: imports `??0sRefTarget@@QAE@AAU0@@Z` + `??_7sAutoPointer@@6B@`; VS2022 calls Kernel's exported `??0sAutoPointer@@QAE@AAU0@@Z`), CameraBehavior (the same for `sInput`'s implicit default constructor, `g_EscapeInput`: `??_7sInput@@6B@` → `??0sInput@@QAE@XZ`), Intro (/MT: kernel32 imports of the static CRT and of ATL 7.1 vs ATL 14 only: ATL 7.1's in-place `CComCriticalSection` / thread-locale conversion / `lstrlenA/W` vs ATL 14's `InitializeCriticalSectionEx`, `IsDebuggerPresent`, `OutputDebugStringW`). A load probe (LoadLibrary the 11 `.act` in turn on each build's Kernel.dll, then walk `sRuntimeClass::list`): the same 74 runtime classes registered in the same order with the same name, version, category and class ID. Fixes: **(1) `template <> T::RuntimeClass T::rtClass;`** (the per-plugin TRuntime instances, 29 lines in EventCamera, CameraManager, CameraBehavior, EffectManagers, SH3Sound) is only a declaration in C++ (VC7.1 took it as the definition: LNK2001): a VS2022-only `#if _MSC_VER >= 1900` block right after it repeats it with `{}`, so the definitions stay in place and dynamic-initialise in the same order; in AxisRotation.cpp / CameraParams.cpp, where EngAlloc `__LINE__`s follow, the line gets `AXISROTATION_RTCLASS_INIT` / `CAMERAPARAMS_RTCLASS_INIT` instead (`{}` under VS2022, empty under VC7.1; defined at the end of AxisRotation.h / CameraParams.h); (2) SdSubCtl.cpp:55,67 `int i; for (i = 0; ...)` (for-scope, same line); (3) BezierWaypoint.h:16 `ENG_NO_IMPLICIT_MOVE(sBezier)` (2 `$$Q` exports had moved 9 ordinals); (4) Intro build.json `_WIN32_WINNT=0x0601` (regenerated). VC7.1 after the changes (each image built before/after into the same folder): objects equal (TimeDateStamp masked) except EffectManagers' 8 (PCH signature only, untouched TUs too) and Intro's 3 (PCH signature and `$L` label numbers from the newer `_WIN32_WINNT`); all 12 images byte-equal except the timestamp. No native suite covers these images (src/tests has none; `headers/test_intro.cpp`, `test_movietex.cpp` are import-name checks of sh3.exe's view). (b) large: SH3Sim (/GL), EnvSim, SH3Collisions, SH3Controllers, Sound (+ third-party), Multiplayer (GameService). **Stream (b) done 2026-11-29:** all six build (`build_vs.cmd -Project SH3Sim,EnvSim,SH3Collisions,SH3Controllers,Sound,Multiplayer`; Sound links WP1's `sound_vorbis.lib` / `sound_ogg.lib` from the wrapper's setup step); SH3Sim: 36 TUs `/GL` + `/LTCG`, CPSim.cpp plain, as the recipe. The `/D` set of every TU equals the VC7.1 functional build's (build.json + `tu_options` + recipe defines `SH3SIM_CP`, `ENVSIM_CP`, `SH3COLLISIONS_CP` + `STAB_ENABLED`; checked per TU against the generated projects). `compare_image.py` against a VC7.1 `build.cmd` of the same sources: exports, ordinals and exported vftables equal in all six (Sound 72 / 4 vftables, SH3Collisions and SH3Controllers 5 data exports each, the others none); SH3Controllers and Sound 0 failures; the failures of the other four are explained, not interface changes: (i) `??_7ISaveLoad@MsgNet@@6B@` (SH3Sim, EnvSim, SH3Collisions) and `??_7IBaseObject@MsgNet@@6B@` (EnvSim, Multiplayer) are no longer imported: VC7.1 expanded the implicit constructor / the `MSGNET_INLINE_*_DTOR` inline destructor in place (storing the imported vftable), VS2022 calls MessageNet's exported `??0` / `??1` instead (notes), each of which is `mov [ecx], ??_7...; ret` with that same vftable, or drops the base's dead vptr store; (ii) Multiplayer's five ws2_32 imports (`WSAIoctl getpeername htonl inet_ntoa ntohl`) came only from the left-out `GameServiceSDK/Placeholder.cpp` (an address table that keeps the SDK library's imports; nothing calls them). Other notes: calls of Kernel's `??4sAutoList`, `??4sRuntimeClass`, `??1sController` and MessageNet's `??0IObjectCreator` where VC7.1 inlined. A load probe (LoadLibrary Kernel.dll, then SH3Sim, EnvSim, SH3Collisions, SH3Controllers, Sound, Multiplayer from each build, walk `sRuntimeClass::list`): the same 133 runtime classes in the same order with the same name, version, category and class ID. No SSE in the six images' own code (`/arch:IA32`; the only xmm instructions are in the CRT's `gs_support` / msvcprt `vector_algorithms` and in switch tables), so no `align(16)` buffer to check. Sound: the EAX 2.0 listener property-set GUID (a static in Sound.cpp) and the DirectSound IIDs are byte-equal in both images; LAME mpglib / Wave.c compile in-project with the 3a flags, Vorbis/Ogg are WP1's libraries (PCM last-LSB, WP1). Multiplayer: `time()` binds to `_time32` (32-bit, as MSVCR71's), `rand`/`srand`/`fflush` to UCRT. `re/experiments/cpdll/envsim/wx_caves.py` on the VS2022 EnvSim.act: GWX wind PASS at both control words, OneAlex PASS at 0x007f; at 0x027f 154 differences over 2,400 steps, all in `m_fWeatherTimer` (+0x3B8: 1 ulp x128, 2-7 ulp x18, the timer accumulates), no change flag, state, count or Random32 difference (the VC7.1 build: 0); cause: `dt + m_fWeatherTimer` (CPEnvSim.cpp:271) is a float sum that VS2022 `/fp:precise` rounds to 24 bits before the double `t`, VC7.1 kept it at register precision; nothing reads the timer but the next sum (accepted, decision 1). (`wx_init.py` does not apply: VS2022 inlines `CPFindInterface` into `CPEnvSimInit`, the call it patches.) Fixes: **(1)** the `template <> T::RuntimeClass T::rtClass;` lines of SH3Collisions (Explossive, ObjectRemains, ShipDamageState, StaticObject, TerrainCollider) and SH3Controllers (ShellManager): a VS2022-only `{}` definition right after each, as 5a; RadarView.cpp, SensorData.cpp (2), UnitMark.cpp, where EngAlloc `__LINE__`s follow: `SH3CTL_RTCLASS_INIT` on the same line (defined at the end of SH3CtlCommon.h); **(2)** Lobbies.h `Reset()`: VS2022 `CRemoteSessionVector().swap(*this)` / `CLanSessionVector()...` for the private `_Tidy`; **(3)** PageModes.cpp: the `SIDNet id` loop in a VS2022-only block (C2362; the brace scope alone moved VC7.1's frame by 4 bytes, hence `#if`); **(4)** LobbyRemote.cpp / LobbyLan.cpp's inline `CMPStream::ReadInt` (FITTED: VC7.1 kept an out-of-line COMDAT that five other TUs call, VS2022 inlined all its calls and emitted none: LNK2019): `MP_READINT_INLINE` (MPStream.h) = `inline __declspec(noinline)` under VS2022; **(5)** GSTrace.cpp / GameServer.cpp: UCRT's `vsprintf`, `printf`, `_cprintf`, `fprintf` are header inlines, not exports: `<stdio.h>` / `<conio.h>` under VS2022 instead of the FITTED declarations (GameServer.cpp's first lines packed so its `__LINE__`s stay); **(6)** Sound `ENG_NO_IMPLICIT_MOVE` for `SoundInfo`, `SSourceData`, `SoundDataLib` (SSource.h) and `SoundMgr` (SoundMgr.h): 6 `$$Q` exports had moved 72 ordinals. VC7.1 after the changes: every object of the four changed images recompiled as build_dll.py does (the same cl TMP length) equals the reference's (COFF, `.debug` sections left out); SH3Sim and EnvSim untouched. Tests: CommunityPatches and Stability suites got `--vs2022` (they test the exe-side CP / Stability code; no suite compiles these six images): 10/10 and 7/7 pass with VC7.1 and VS2022 (`test_stab_file.cpp`: under VS2022 the write error comes from a write to a read-only stream instead of `f->_flag |= _IOERR`); `pytest re/tests` 259 passed, 216 skipped. Compile fixes (4.1): SH3Sound for-scope ×2, Multiplayer `vector::_Tidy` ×2 + 1 `goto`, Intro `_WIN32_WINNT` 0x0601, the `this->` in TRuntime.h (shared). Link, CRT and per-plugin checks dominate | WP4 | L (the compile part: under a day) | 5a ∥ 5b, ∥ WP6 |
 | **WP6** | sh3.exe: ~180 TUs, ATL, `/LARGEADDRESSAWARE`. Replace the link devices (`/FORCE:MULTIPLE` → one definition of CrewAI's four helpers; the 3 aliases → one name each); link against our import libs instead of implibdata; the compile fixes of 4.1 (`_flag`, for-scope ×3 in MapTools, PageNetSync opt-in defines ×3, MisNet.h `this->`, `goto` ×2, `atlrx.h`); StabFmt `ll/z/j/t/%F/%a`; the SeaFFT alignment `static_assert`. The CRT audits: printf-into-data, `atof` / `sscanf` tokens, STL / `time_t` in saved structs **Done 2026-11-29** (5.5): builds with VS2022 (icon, LAA); exports and imported DLLs equal to the VC7.1 build (compare_image: 28 ATL / inlining differences, all explained); compile fixes as listed plus 3 more `this->` (ListModelCtl_ext.h, SaveMsgs.cpp, PageNetSession.cpp); `/FORCE:MULTIPLE` → CrewAI's copies VC7.1-only; the 3 aliases → `CTDC::Destroy`, `MenuFontMetrics::GetTextWidth` definitions and a `g_CrewData` view macro; **VS2022 reordered gameinfo.cpp's globals under CCrewData** → grouped sections (offsets now equal); `/Zc:inline-` for sh3 (4 inline-in-one-TU functions); `atlrx.h` → ComAccountRules.h (147,635 samples equal to ATL 7.1; ATL crashes on bytes ≥ 0x80); StabFmt UCRT model (200,000 random formats, 0 failures on either CRT); SeaFFT `static_assert`s; CRT: `atof` equal on every decimal data token, differences only hex / inf / nan / sscanf exact ties / dangling exponent (6,622 of 673,639 fields, none on a field the game reads as a float); float text: Crt71Fmt.h = MSVCR71 on 1.27 M values, used for the saved map tools, **needed in FileManager IniFile.cpp (+ SimData Platforms.cpp:261)**; no `time_t` / STL in saved structs; the VC7.1 build PASS with all 183 sh3.exe objects equal | WP4 (import libs) | L | WP5 |
 | **WP7** | First run in a copy of the game folder (the user runs it): starts, menus, a mission, save / load. Fix what breaks | WP5, WP6 | M | – |
-| **WP8** | **Done 2026-11-29** (wrapped up by the user): suites 41/41 on both toolchains (`src/tests/run_all.py`); the differential harness 144 PASS / 1 known difference without a game site (6.3); the save-load finding and the clean break (6.4); the new-mission state-dump comparison explained down to a particle timer (6.5); the debug switches StateDump, MessageLog (+ SimDataIDs.log), RandomLog in both branches. **Left open, not blocking:** PLAYTEST.md in full; differential tests of CrewAI aiming, the SH3Sim motion steps, Sensors and the EnvSim weather cycle; the exact fast-forward line behind the mission-engine offsets; a `.sav` message decoder (3b's save work). Originally: The proof (section 6): native suites on both toolchains; the differential-function harness; the state-dump switch in both branches (v2.0's in its own commit on `SH3-Premodernization`, behind a switch, off by default); the save, `.rep` and ini comparisons; the report | WP2 (harness), WP7 (game runs) | L | WP5–WP7 (harness and tests can start early) |
+| **WP8** | **Done 2026-11-29** (wrapped up by the user): suites 41/41 on both toolchains (`src/tests/run_all.py`); the differential harness 144 PASS / 1 known difference without a game site (6.3); the save-load finding and the clean break (6.4); the new-mission state-dump comparison explained down to a particle timer (6.5); the debug switches StateDump, MessageLog (+ SimDataIDs.log), RandomLog in both branches. The remaining differential targets (6.3b, the same day): TDC / CrewAI aiming, the SH3Sim motion steps, sensor detection, the weather cycle and the mission-engine fast-forward: 276 tables, 275 PASS (130 listed exceptions, 14 with explained flips), 1 known difference without a game site, 0 FAIL; the fast-forward offsets traced to `float rad = m_fHeading * 0.017453292f` in the straight-on branch (MissionEngine.cpp:222 / :314). **Left open, not blocking:** PLAYTEST.md in full; the smaller uncovered parts listed in 6.3b; a `.sav` message decoder (3b's save work). Originally: The proof (section 6): native suites on both toolchains; the differential-function harness; the state-dump switch in both branches (v2.0's in its own commit on `SH3-Premodernization`, behind a switch, off by default); the save, `.rep` and ini comparisons; the report | WP2 (harness), WP7 (game runs) | L | WP5–WP7 (harness and tests can start early) |
 | **WP9** | 3b, the device removal, one kind per commit, with the WP8 comparisons rerun after each kind: Placeholder TUs; naked ICF nodes; byte-matching defines (one each); PCH headers; pinned matches; FITTED emission and length devices and the `volatile` ones; `/OPT:WIN98`; re/ tooling to an archive folder | WP8 green | L | – |
 | **WP10** | `/Zc:strictStrings` (4.1: 133 callees, ~1,950 sites, most of them through the property / runtime-class constructors; changes exported names, so after the v2.0 interface comparison), the warnings of 4.1 at /W3 to zero (the printf-format ones first) | WP7 | M | WP9 |
 
