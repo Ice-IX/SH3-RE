@@ -81,7 +81,8 @@ INVENTORY.md "DLL" section 2 (per feature: the hook, the cave, the constants, th
 | SH3Sim | stiebler.shallow_water_asdic | `obj_Sensor` copy ctor +0x9f | `live->asdicMinSurface` (0 = off) |
 | SH3Sound | stiebler smoke-on-horizon / Fido speech | `SdSpeechCtl::Speak` +0x9a | `live->smokeSpeechPending`, `fidoSpeechPending` (`smokeOnHorizonSpeech`, `fidoSpeech` for the gate); `fixSpeechRepeat` ([Stiebler] FixSpeechRepeat: the line after a substitution plays as requested instead of the silent "WaO_K_Repeat") |
 | FileManager | gwx.filemanager_userfolder | `SetUserPath` ("SH3" -> "KC") | `userFolderName` ("" = "SH3") |
-| FileManager | gwx.filemanager_newsection_fix | `CIniFile::NewSection` +0x22 | `iniNewSectionFix` |
+| FileManager | gwx.filemanager_newsection_fix and the whitespace fixes ([GWX] IniParserFix, was IniNewSectionFix) | `CIniFile::NewSection` +0x22, `CreateIniData` (padding before a `;` comment), the typed getters (trimmed text) | `iniParserFix` |
+| SH3Collisions, SimData | [GWX] IniParserFix: names looked up without their padding | `CZonesPropsData` load (Category, CargoType); `CEquipment` / `CSensorCfg` NodeName, LinkName, unit and random-unit Class | `iniParserFix` |
 
 GWX's caves read sh3.exe globals at fixed addresses (`g_pSim` 0x554a88 for the game time, `g_pGuiDials`,
 `g_sunDirection`). The native features get these values from the plugin's own engine objects (Kernel exports,

@@ -126,7 +126,7 @@ struct CommunityPatchOptions
         int   loadingPathDefault[6];
         int   stopwatchActivationId;
         char  userFolderName[16];
-        bool  iniNewSectionFix;
+        bool  iniParserFix;         // [GWX] IniParserFix (FileManager, SH3Collisions, SimData, the exe: CPInterface.h)
     } gwx;
 };
 
@@ -158,6 +158,9 @@ namespace CommunityPatches
     // replaces a rejected value by the vanilla "SH3" (with a warning)
     bool ValidUserFolderName(const char* raw);
     void* LoadAct(const char* fileName);            // CActLoader: LoadLibraryA unless skipped (NULL then)
+    // [GWX] IniParserFix on: s without leading / trailing spaces and tabs (in place); off or NULL: s unchanged.
+    // For a name read from a game ini file that the exe looks up (SH3Commands::GetCommandID).
+    char* TrimIniName(char* s);
 
     // Value parsers (pure; true = the whole text is a valid value).  Leading / trailing blanks and a
     // trailing `; comment` are ignored by Load before these are called.

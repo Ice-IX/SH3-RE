@@ -15,6 +15,17 @@
 #include "AmmoDamageInfo.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixZonesForceMultiplier, 0)     // A3-COL-02 (category B): honour Zones.cfg's <cargo>ForceMultiplyer
+// [GWX] IniParserFix (CPCollisions.cpp): the Category / CargoType names without leading / trailing spaces and tabs
+// ("Category=Engines Room   " finds "Engines Room"); the value in the ini stays as it is.  Off: the name unchanged.
+#ifdef SH3COLLISIONS_CP
+char *CPCol_IniName(char *s);
+char *CPCol_IniNameCopy(char *s, char *buf, int size);
+#define ZONES_INI_NAME(s)               CPCol_IniName(s)
+#define ZONES_INI_NAME_COPY(s, buf)     CPCol_IniNameCopy(s, buf, sizeof(buf))
+#else
+#define ZONES_INI_NAME(s)               (s)
+#define ZONES_INI_NAME_COPY(s, buf)     (s)
+#endif
 #define ZONESPROPS_CLASSID  0x346F3CD1
 #define MSG_ZP_GETPROPS     7000            // FITTED names
 #define MSG_ZP_SAVE         7001
@@ -404,7 +415,7 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
         sprintf(buf, "%d", i);
         ini.GetPrivateProfileString("Zones List", buf, "", tname, 63);
         CZoneType *t = &m_pProps->m_pTypes[i];
-        ini.GetPrivateProfileString(m_pProps->m_pTypeNames[i], "Category", "", buf, 63);
+        ini.GetPrivateProfileString(m_pProps->m_pTypeNames[i], "Category", "", buf, 63); ZONES_INI_NAME(buf);
         if (buf[0]) {
             for (int c = 0; c < 14; c++)
                 if (!stricmp(buf, s_szCompartments[c])) {
@@ -431,7 +442,7 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
         t->m_fCrashDepth = depth;
         if (depth > 0.0f)
             t->m_fCrashDepth = depth * 0.1f;
-        int cargo = m_pProps->FindCargo(ini.GetPrivateProfileStringPtr(m_pProps->m_pTypeNames[i], "CargoType", s_CargoTypes[t->m_nCargo].m_szName));
+        int cargo = m_pProps->FindCargo(ZONES_INI_NAME_COPY(ini.GetPrivateProfileStringPtr(m_pProps->m_pTypeNames[i], "CargoType", s_CargoTypes[t->m_nCargo].m_szName), text));   // (text: free until the effects below)
         if (cargo != -1)
             t->m_nCargo = cargo;
         int k = 0;

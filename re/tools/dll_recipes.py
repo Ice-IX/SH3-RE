@@ -162,7 +162,8 @@ RECIPES = {
                         {'cpp': 'Placeholder.cpp', 'defines': ['SIMDATA_PLACEHOLDER=2'], 'obj': 'Placeholder2'},
                         _pch('Platforms.cpp', 'use'), _pch('RandomUnits.cpp', 'use'), _pch('UnitsRoster.cpp', 'use'),
                         _pch('SimData.cpp', 'use'), _pch('StdAfx.cpp', 'create'), _pch('Units.cpp', 'use'),
-                        {'cpp': 'Placeholder.cpp', 'defines': ['SIMDATA_PLACEHOLDER=3'], 'obj': 'Placeholder3'}],
+                        {'cpp': 'Placeholder.cpp', 'defines': ['SIMDATA_PLACEHOLDER=3'], 'obj': 'Placeholder3'},
+                        'CPSimData.cpp'],
                        ['dll:Kernel.dll', 'vc71:kernel32.lib', 'psdk:AdvAPI32.Lib', 'dll:MessageNet.dll',
                         'dll:FileManager.dll', 'implib:msvcprt'] + CRT, 'simdata'),
     'missionengine': _recipe('missionengine', 'MissionEngine.dll', 'MissionEngine',
@@ -335,7 +336,8 @@ RECIPES = {
 # The community-patch hooks of the small four plugins (docs/community-patches/NATIVE_DLLS.md, N4), functional build
 # only: without the define the existing TUs compile as the byte-level tools expect.
 for _k, _d in (('camerabehavior', 'CAMERABEHAVIOR_CP'), ('sh3collisions', 'SH3COLLISIONS_CP'),
-               ('sh3sound', 'SH3SOUND_CP'), ('filemanager', 'FILEMANAGER_CP')):
+               ('sh3sound', 'SH3SOUND_CP'), ('filemanager', 'FILEMANAGER_CP'),
+               ('simdata', 'SIMDATA_CP')):     # SimData: [GWX] IniParserFix's name trimming (CPSimData.cpp)
     RECIPES[_k]['defines'] = list(RECIPES[_k].get('defines') or []) + [_d]
 
 

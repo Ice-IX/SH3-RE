@@ -260,15 +260,51 @@ void CIniFile::AddEntry(char *line, int eq, int sc)
     *pp = e;
 }
 
+// [GWX] IniParserFix (CPFileManager.cpp; 0 without FILEMANAGER_CP, e.g. in the byte-level builds): 1.4b's parser
+// keeps the spaces and tabs around a value, so "Critical=Yes   " or "x=true\t\t;comment" read as No / false.
+#ifdef FILEMANAGER_CP
+int CPFm_IniParserFix();            // CPFileManager.cpp
+#define INI_PARSER_FIX() CPFm_IniParserFix()
+#else
+#define INI_PARSER_FIX() 0
+#endif
+static inline bool IniBlank(char c) { return c == ' ' || c == '\t'; }
+
+// The typed getters' text.  Switch off: GetPrivateProfileString(..., size) as in 1.4b.  On: the value without its
+// leading and trailing spaces and tabs, and `size` limits that trimmed text (a value padded to 0x20 characters or
+// more no longer falls back to `def`).
+static bool GetTypedText(CIniFile *ini, char const *section, char const *key, char const *def, char *out,
+                         unsigned short size)
+{
+    if (!INI_PARSER_FIX())
+        return ini->GetPrivateProfileString(section, key, def, out, size);
+    char text[INI_LINE_SIZE];
+    if (ini->GetPrivateProfileString(section, key, def, text, sizeof(text))) {
+        char *s = text;
+        while (IniBlank(*s))
+            s++;
+        int n = strlen(s);
+        while (n > 0 && IniBlank(s[n - 1]))
+            n--;
+        if (n < size) {
+            memcpy(out, s, n);
+            out[n] = 0;
+            return true;
+        }
+    }
+    strcpy(out, def);
+    return false;
+}
+
 // Typed getters/setters: text conversions over Get/SetPrivateProfileString.  The getters
 // return `def` when the key is missing (or its text does not fit 0x20/0x40 bytes); Yes/No
 // and true/false compare case-insensitively, anything else reads as No/false.  Floats are
-// written with "%f".
+// written with "%f".  (IniParserFix: the text through GetTypedText, i.e. trimmed.)
 // FUNCTION: FILEMANAGER 0x10004590
 int CIniFile::GetPrivateProfileInt(char const *section, char const *key, int def)
 {
     char buf[0x40];
-    if (!GetPrivateProfileString(section, key, "0", buf, 0x20))
+    if (!GetTypedText(this, section, key, "0", buf, 0x20))
         return def;
     return atoi(buf);
 }
@@ -285,7 +321,7 @@ bool CIniFile::SetPrivateProfileInt(char const *section, char const *key, int va
 float CIniFile::GetPrivateProfileFloat(char const *section, char const *key, float def)
 {
     char buf[0x40];
-    if (!GetPrivateProfileString(section, key, "0.0", buf, 0x20))
+    if (!GetTypedText(this, section, key, "0.0", buf, 0x20))
         return def;
     return (float)atof(buf);
 }
@@ -302,7 +338,7 @@ bool CIniFile::SetPrivateProfileFloat(char const *section, char const *key, floa
 double CIniFile::GetPrivateProfileDouble(char const *section, char const *key, double def)
 {
     char buf[0x40];
-    if (!GetPrivateProfileString(section, key, "0.0", buf, 0x40))
+    if (!GetTypedText(this, section, key, "0.0", buf, 0x40))
         return def;
     return atof(buf);
 }
@@ -319,7 +355,7 @@ bool CIniFile::SetPrivateProfileDouble(char const *section, char const *key, dou
 bool CIniFile::GetPrivateProfileYesNo(char const *section, char const *key, bool def)
 {
     char buf[0x40];
-    if (!GetPrivateProfileString(section, key, "No", buf, 0x20))
+    if (!GetTypedText(this, section, key, "No", buf, 0x20))
         return def;
     return strcmpi(buf, "Yes") == 0;
 }
@@ -334,7 +370,7 @@ bool CIniFile::SetPrivateProfileYesNo(char const *section, char const *key, bool
 bool CIniFile::GetPrivateProfileBool(char const *section, char const *key, bool def)
 {
     char buf[0x40];
-    if (!GetPrivateProfileString(section, key, "false", buf, 0x20))
+    if (!GetTypedText(this, section, key, "false", buf, 0x20))
         return def;
     return strcmpi(buf, "true") == 0;
 }
@@ -647,9 +683,6 @@ CIniFile::strEntry *CIniFile::FindEntry(char const *section, char const *key)
 
 // Creates a section from a parsed "[name] ;comment" line (`start`/`end` = indices of '['
 // and ']', end -1 for a comment-only section) and makes it the current section.
-#ifdef FILEMANAGER_CP
-int CPFm_NewSectionFix();           // CPFileManager.cpp
-#endif
 // FUNCTION: FILEMANAGER 0x10005c50
 void CIniFile::NewSection(char *line, int start, int end, int commentPos)
 {
@@ -658,10 +691,8 @@ void CIniFile::NewSection(char *line, int start, int end, int commentPos)
     s->next = 0;
     s->name = 0;
     s->comment = 0; STAB_DO(s->hash = 0)      // GW-NewSection: a comment-only section has no name to hash
-#ifdef FILEMANAGER_CP
-    if (CPFm_NewSectionFix())       // gwx.filemanager_newsection_fix (CPFileManager.cpp)
+    if (INI_PARSER_FIX())           // gwx.filemanager_newsection_fix, part of IniParserFix (CPFileManager.cpp)
         s->hash = 0;
-#endif
     if (end != -1) {
         char *name = new char[end - start];
         int len = end - start - 1;
@@ -741,6 +772,7 @@ bool CIniFile::CreateIniData(char const *file)
         m_Crypt.m_cLast = (char)ch;
     }
     int count = 0;
+    bool trimPadding = INI_PARSER_FIX() != 0;     // IniParserFix (read once per file)
     line[0] = 0;
     // `goto next` (label before the loop), not `continue`: cl then keeps the loop
     // top-tested like the original (codegen-recipes item 6).
@@ -758,8 +790,22 @@ next:
             line[i] = 0;
             if (secEnd != -1)
                 NewSection(line, secStart, secEnd, commentPos);
-            else if (eqPos > 0 || commentPos != -1 && m_pLastSection)
+            else if (eqPos > 0 || commentPos != -1 && m_pLastSection) {
+                // IniParserFix: the spaces / tabs between a value and its inline comment are padding, not part
+                // of the value ("x=true\t\t;[true or false]" is "true"); the comment moves left over them.  A
+                // value without a comment keeps its blanks (texts use them, e.g. en_menu.txt "33= Mission ...").
+                if (trimPadding && eqPos >= 0 && commentPos > eqPos) {
+                    int k = commentPos;
+                    while (k > eqPos + 1 && IniBlank(line[k - 1]))
+                        k--;
+                    if (k < commentPos) {
+                        for (int j = 0; j <= i - commentPos; j++)     // (a loop: memmove is not among
+                            line[k + j] = line[commentPos + j];       //  FileManager.dll's imports)
+                        commentPos = k;
+                    }
+                }
                 AddEntry(line, eqPos, commentPos);
+            }
             else if (commentPos != -1)
                 NewSection(line, secStart, -1, commentPos);
             commentPos = -1;

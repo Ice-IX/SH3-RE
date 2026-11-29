@@ -343,7 +343,7 @@ Colour values are `0xRRGGBBAA` (see "Colour convention"); they equal the dword t
 | LoadingPathDefault | string | 59,999, 250,999, 550,999 | 59,690, 250,690, 550,690 | gwx.loading_map_path_y |
 | StopwatchActivationId | int (hex), 0 = off | 0x3F310005 | 0 | gwx.stopwatch_activation |
 | UserFolderName | string, StartupOnly (FileManager.dll); one folder inside My Documents: after trimming 1..15 characters, none of `\ / : * ? " < > \|` or a control character, not `.` / `..`, no `..` in it; otherwise a warning and the vanilla SH3 (our FileManager gets "" = SH3) | KC | SH3 | gwx.filemanager_userfolder |
-| IniNewSectionFix | bool (FileManager.dll) | 1 | 0 | gwx.filemanager_newsection_fix |
+| IniParserFix | bool (FileManager.dll, SH3Collisions.act, SimData.dll, the exe); 1.4b's ini parser fixes: the spaces / tabs in front of an inline `;` comment are not part of the value (values without a comment keep their blanks), the typed getters (int, float, double, Yes/No, true/false) ignore leading / trailing blanks and their length limit counts the trimmed text, the names Zones.cfg Category / CargoType, .eqp NodeName / LinkName, a unit's Class and a command name are looked up trimmed, and a comment-only section line gets a defined lookup key. Passed to the plugins also without the file and with `[General] Enabled=0`. A file without the key reads its old name `IniNewSectionFix`. Details: [../stability/GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser) | 1 | 1 | gwx.filemanager_newsection_fix + the whitespace fixes |
 
 ### [Display]  (modernization build: native resolution and UI scaling)
 
@@ -499,6 +499,6 @@ the extra and Fix keys, and keeps the game's version text with the suffix "+ Com
     LoadingPathDefault=59,999, 250,999, 550,999
     StopwatchActivationId=0x3F310005
     UserFolderName=KC
-    IniNewSectionFix=1
+    IniParserFix=1
 
 Note: keys that are omitted take the GWX default anyway; the file lists the switches so a player sees them.

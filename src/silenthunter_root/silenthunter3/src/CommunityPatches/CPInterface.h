@@ -49,7 +49,8 @@ struct CPPluginOptions {
     unsigned char smokeOnHorizonSpeech;     // [Stiebler] SmokeOnHorizon
     unsigned char fidoSpeech;               // [Stiebler] AirTorpedoFido
     // ---- FileManager.dll
-    unsigned char iniNewSectionFix;         // [GWX] IniNewSectionFix
+    unsigned char iniParserFix;             // [GWX] IniParserFix (was IniNewSectionFix, same byte): FileManager's ini
+                                            //   parser fixes; SH3Collisions and SimData trim the names they look up
     unsigned char _padFm;
     char userFolderName[16];                // [GWX] UserFolderName ("" = the original "SH3"; the exe rejects
                                             //   names that would leave My Documents: then "")

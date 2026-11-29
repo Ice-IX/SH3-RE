@@ -103,7 +103,7 @@ comparison: where it says "always on" or "no effect", GWX's plugin ignores the k
 | shallow-water asdic (applying MinSurface) | SH3Sim.act | reads CP_SHARED.asdicMinSurface | ShallowWaterAsdic |
 | U-tanker torpedoes | (reads SH3Sim's torpedo array) | via CP_SHARED.sh3simBase (ours: `live->sh3simTorpedoes`); 0 with the Steam SH3Sim = no torpedoes | UTankerMaxTorpedoes |
 | smoke / Fido speech | SH3Sound.act | speech requests through CP_SHARED | SmokeOnHorizon, AirTorpedoFido |
-| user folder name, ini NewSection fix | FileManager.dll | "KC" and the fix built into GWX's DLL; the keys have no effect | UserFolderName, IniNewSectionFix |
+| user folder name, ini NewSection fix | FileManager.dll | "KC" and the fix built into GWX's DLL; the keys have no effect | UserFolderName, IniNewSectionFix (since 2026-11-29 IniParserFix, with the whitespace fixes) |
 
 Periscope vibration is not DLL-side any more: the exe draws the effect itself (GWX's CameraBehavior shows the
 same effect as well).

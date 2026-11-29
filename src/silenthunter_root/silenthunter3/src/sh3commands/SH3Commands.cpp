@@ -108,6 +108,7 @@ bool SH3Commands::RegisterCmdHandler(InOutCmd *handler)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
 #define CP_RELOAD_LOCKOUT(list, cmds, i)        list
+#define CP_INI_NAME_TRIM(buf)
 #endif
 #line 108
 // FUNCTION: SH3 0x0050ef60
@@ -219,7 +220,7 @@ int SH3Commands::GetCommandID(const char *name)
             break;
         }
     }
-    for (unsigned int cmd = 0; cmd < CMD_COUNT; cmd++)
+    CP_INI_NAME_TRIM(buf) for (unsigned int cmd = 0; cmd < CMD_COUNT; cmd++)   // IniParserFix: "Rise_UZO\t" (CPHsieSensors.h)
         if (!strcmpi(buf, s_cmdNames[cmd]))
             return cmd;
     return strcmpi(buf, "Crew") == 0 ? CMDF_CREW : 0;

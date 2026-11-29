@@ -1624,4 +1624,16 @@ SIMDATA_API void SubstractMinutesFromDateAndTime(long date, long time, long minu
 template class __declspec(dllexport) TVector<void *>;
 #endif
 
+// [GWX] IniParserFix (CPSimData.cpp, the functional build's SIMDATA_CP): a name read from an ini value and looked up
+// later (an .eqp's NodeName / LinkName, a unit's Class) loses its leading / trailing spaces and tabs in the StrDup copy
+// (OneAlex "LinkName=Rocket_rack1 ", GWX "Class=BBRevenge "); the ini value stays as it is.  Off: the copy unchanged.
+#ifdef SIMDATA_EXPORTS
+#ifdef SIMDATA_CP
+char *CPSd_IniName(char *s);
+#define SIMDATA_INI_NAME(s) CPSd_IniName(s)
+#else
+#define SIMDATA_INI_NAME(s) (s)
+#endif
+#endif
+
 #endif // SIMDATA_SIMDATA_H

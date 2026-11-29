@@ -54,7 +54,7 @@ static const Map kSwitches[] = {
     { "Stiebler", "ShallowWaterAsdic", PO(shallowWaterAsdic) },
     { "Stiebler", "SmokeOnHorizon", PO(smokeOnHorizonSpeech) },
     { "Stiebler", "AirTorpedoFido", PO(fidoSpeech) },
-    { "GWX", "IniNewSectionFix", PO(iniNewSectionFix) },
+    { "GWX", "IniParserFix", PO(iniParserFix) },
     { "Stiebler", "FixSpeechRepeat", PO(fixSpeechRepeat) },
     { "Stiebler", "FixSpeechVoicePrefix", PO(fixSpeechVoicePrefix) },
     { "Stiebler", "FixFoggyStormsMonthWrap", PO(fixFoggyStormsMonthWrap) },   // COL-29
@@ -100,12 +100,14 @@ static bool IsZeroFrom(const CPPluginOptions& p, unsigned from)
     return true;
 }
 
-static void CheckAllOff(const CPPluginOptions& p)
+// iniParserFix: [GWX] IniParserFix is passed on also without the file and with Enabled=0 (its vanilla value is 1)
+static void CheckAllOff(const CPPluginOptions& p, unsigned char iniParserFix = 1)
 {
     CPPluginOptions z;
     memset(&z, 0, sizeof(z));
     z.size = sizeof(z);
     z.collisionDamageFactor = 1.0f;
+    z.iniParserFix = iniParserFix;
     CHECK(memcmp(&p, &z, sizeof(p)) == 0);      // every switch / number 0, the factor 1.0, the name ""
 }
 
@@ -128,6 +130,9 @@ static void TestMissingAndDisabled()
     o.general.enabled = false;
     PluginOptionsOf(o, &p);
     CheckAllOff(p);
+    o.gwx.iniParserFix = false;                 // (not from Load: Enabled=0 gives the vanilla 1)
+    PluginOptionsOf(o, &p);
+    CheckAllOff(p, 0);
 }
 
 static void TestShipped(const char* dist)
@@ -144,7 +149,7 @@ static void TestShipped(const char* dist)
     CHECK(p.externalTorpedoReload && p.internalTorpedoReload && p.wolfpackSensor && p.batteryFullDrain);
     CHECK(p.shipSpeedWind && !p.shallowWaterAsdic);
     CHECK(p.internalReloadMinDepth == 16.0f && p.batteryMinDrainW == 22000.0f);
-    CHECK(p.smokeOnHorizonSpeech && !p.fidoSpeech && p.iniNewSectionFix);
+    CHECK(p.smokeOnHorizonSpeech && !p.fidoSpeech && p.iniParserFix);
     CHECK(strcmp(p.userFolderName, "KC") == 0);
     for (unsigned i = PO(userFolderName) + 2; i < PO(fixSpeechRepeat); i++)
         CHECK(((unsigned char*)&p)[i] == 0);                    // the name's terminator and zero fill

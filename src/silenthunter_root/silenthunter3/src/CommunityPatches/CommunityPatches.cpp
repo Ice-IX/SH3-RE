@@ -20,6 +20,7 @@
 // here moves sh3.exe's original .text / .rdata / .data.  No dynamic initializers (they would add
 // .CRT$XCU entries in the original .data): g_cp is zero (= everything off) until Startup runs.
 CommunityPatchOptions g_cp;
+void CP_ReloadSensorParams();       // Sensors/SensorParams.cpp: reads Data/Cfg/Sensors.cfg again
 
 namespace CommunityPatches
 {
@@ -207,7 +208,9 @@ static const OptionDesc s_options[] = {
     CP_OPT("GWX", "LoadingPathDefault", kInts, 6, gwx.loadingPathDefault, "59,999,250,999,550,999", "59,690,250,690,550,690", NR),
     CP_OPT("GWX", "StopwatchActivationId", kInt, 1, gwx.stopwatchActivationId, "0x3F310005", "0", NR),
     CP_OPT("GWX", "UserFolderName", kString, 1, gwx.userFolderName, "KC", "SH3", NR),
-    CP_OPT("GWX", "IniNewSectionFix", kBool, 1, gwx.iniNewSectionFix, "1", "0", NR),
+    // IniParserFix: 1.4b's ini parser fixes (FileManager.dll, CPInterface.h); a file without the key reads its old name
+    // IniNewSectionFix (Load).  On in every profile, also without the file or with [General] Enabled=0
+    CP_OPT("GWX", "IniParserFix", kBool, 1, gwx.iniParserFix, "1", "1", NR),
 };
 
 const OptionDesc* Options(int* count)
@@ -484,6 +487,8 @@ int Load(const char* iniPath, CommunityPatchOptions& o)
         const OptionDesc& d = s_options[i];
         char buf[512];
         GetPrivateProfileStringA(d.section, d.key, kMissing, buf, sizeof(buf), iniPath);
+        if (strcmp(buf, kMissing) == 0 && d.offset == offsetof(CommunityPatchOptions, gwx.iniParserFix))
+            GetPrivateProfileStringA(d.section, "IniNewSectionFix", kMissing, buf, sizeof(buf), iniPath);   // its old name
         if (strcmp(buf, kMissing) == 0)
             continue;                       // key missing: GWX default stays
         if (d.offset == offsetof(CommunityPatchOptions, gwx.userFolderName) && !ValidUserFolderName(buf)) {
@@ -550,6 +555,21 @@ bool ValidUserFolderName(const char* raw)
     return true;
 }
 
+char* TrimIniName(char* s)
+{
+    if (!s || !g_cp.gwx.iniParserFix)
+        return s;
+    char* b = s;
+    while (*b == ' ' || *b == '\t')
+        b++;
+    int n = (int)strlen(b);
+    while (n > 0 && (b[n - 1] == ' ' || b[n - 1] == '\t'))
+        n--;
+    memmove(s, b, n);
+    s[n] = 0;
+    return s;
+}
+
 void* LoadAct(const char* fileName)
 {
     if (IsActSkipped(fileName))
@@ -599,6 +619,10 @@ void Startup(const char* exeDir)
     WriteLog(dir, result);
     InterfaceStartup();         // our plugins' options, the cleared live state and the exported interface
                                 // (CPInterface.cpp)
+    // [GWX] IniParserFix: Data/Cfg/Sensors.cfg was read by a static constructor before WinMain, when FileManager
+    // could not see the switch yet (no interface): read it again now that it can (Sensors/SensorParams.cpp)
+    if (g_cp.gwx.iniParserFix)
+        CP_ReloadSensorParams();
 }
 
 }   // namespace CommunityPatches

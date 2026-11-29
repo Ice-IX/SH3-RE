@@ -40,7 +40,11 @@ TESTS = {
     'fm_stdfile': (['StdFile.cpp'], {}),
     'fm_archive': (['Archive.cpp'], {}),
     'fm_userpath': (['UserPath.cpp'], {}),
+    # [GWX] IniParserFix (FILEMANAGER_CP, the switch faked by the test): the whitespace and NewSection cases, off and on
+    'fm_inifile_cp': (['IniFile.cpp', 'CfgCrypt.cpp'], ENG),
 }
+# extra defines per test (the functional build's FILEMANAGER_CP)
+DEFINES = {'fm_inifile_cp': ['/DFILEMANAGER_CP']}
 # --stability (stage 2, Stability/Stability.h): every test again with STAB_ENABLED (the fixes must keep the
 # normal behaviour), plus the tests of the fixed cases
 STAB_TESTS = {
@@ -109,7 +113,7 @@ def main(argv):
     bad = 0
     for name in names:
         srcs, fakes = tests[name]
-        bad += build_and_run(name, srcs, fakes, flags)
+        bad += build_and_run(name, srcs, fakes, flags + DEFINES.get(name, []))
     print('%d of %d test program(s) failed' % (bad, len(names)))
     return bad
 

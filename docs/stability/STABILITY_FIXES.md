@@ -4865,9 +4865,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CIniFile::NewSection` (0x10005c50) leaves `hash` uninitialised for a section that has only a comment. The hash is the key of the section map.
 - **Trigger:** an ini file with a comment-only section; the value is whatever the heap held.
 - **Effect:** lookups of other sections can hit the wrong section or miss, at random.
-- **Fix:** FileManager/IniFile.cpp:660: the hash is 0 with the fixes on (as the GWX fix). Changes only a faulting case. Gated by [Stability] Enabled.
+- **Fix:** FileManager/IniFile.cpp, CIniFile::NewSection: the hash is 0 with the fixes on (as the GWX fix). Changes only a faulting case. Gated by [Stability] Enabled.
 - **Test:** FileManager native tests with `--stability`.
-- **Notes:** none.
+- **Notes:** `[GWX] IniParserFix` (default 1, was IniNewSectionFix) zeroes the same hash independently of [Stability] Enabled, together with its whitespace fixes: [GAMEPLAY_FIXES.md INI-PARSER](GAMEPLAY_FIXES.md#ini-parser).
 
 <a id="a3-g1-32"></a>
 ### A3-G1-32: Station check-box widths uninitialised for a text language outside 0..2
