@@ -1,7 +1,8 @@
 // Stability.cpp -- the sh3.exe side of Stability.h (STAB_ENABLED builds only: re/tools/build_cp.py links it
 // in every mode).  The master switch communitypatches.ini [Stability] Enabled (default 1), read on the first
-// StabOn() call from the ini next to sh3.exe; the DLLs read the same value through the SH3_StabilityEnabled
-// export (Stability.h), so the whole game uses one setting.
+// StabEnabledRead() call from the ini next to sh3.exe; the DLLs read the same value through the SH3_StabilityEnabled
+// export (Stability.h), so the whole game uses one setting.  StabOn() itself is a read of g_stabEnabled (no call:
+// docs/stability/FLOAT_RESTORE.md), set by this file's .CRT$XCL initializer before any static constructor.
 //
 // No new import: GetModuleFileNameA, GetPrivateProfileStringA and sprintf are already sh3.exe's (WinMain,
 // CWindow, the CRT), as for the modernization's [Display] reader.
@@ -63,12 +64,19 @@ static int ReadSwitch(const char *key, int def)
     return StabSwitchValue(buf, def);
 }
 
-extern "C" int __cdecl StabOn(void)
+// Read on the first call, which may come from a DLL's DllMain before sh3.exe's C runtime is initialised (FileManager.dll,
+// Kernel.dll: static imports): it uses only constant-initialised statics and functions of kernel32 / MSVCR71.
+extern "C" int __cdecl StabEnabledRead(void)
 {
     if (s_stabOn < 0)
         s_stabOn = ReadSwitch("Enabled", 1);    // 0 / off / false / no turn the fixes off (A2-CPK-13)
     return s_stabOn;
 }
+
+// What StabOn() reads (Stability.h): set before any static constructor of sh3.exe runs (.CRT$XCL), 0 until then.
+extern "C" volatile int g_stabEnabled = 0;
+static void __cdecl StabInitEnabled(void) { g_stabEnabled = StabEnabledRead(); }
+STAB_CRT_INIT(StabInitEnabled)
 
 // A category B switch (Stability.h STAB_SWITCH); the callers cache the value.
 extern "C" int __cdecl StabSwitchRead(const char *name, int def)
@@ -95,7 +103,7 @@ extern "C" int __cdecl StabFileExists(const char *name)
 // For the DLLs (Stability.h, the non-STAB_EXE StabOn).
 extern "C" __declspec(dllexport) int __cdecl SH3_StabilityEnabled(void)
 {
-    return StabOn();
+    return StabEnabledRead();
 }
 
 // For the DLLs' category B switches (Stability.h); the DLL applies Enabled itself.

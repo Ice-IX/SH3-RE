@@ -46,8 +46,10 @@ namespace tycho
 #define CP_TYCHO_STRING_ID(field, vanilla)      cp::tycho::StringId(g_cp.tycho.field, vanilla)
 // Tycho: map paper opacity (AddMask's colour 0xffffff80 = push -0x80); view 0 = nav map, 1 = attack map.
 #define CP_TYCHO_PAPER(view, vanilla)           ((int)cp::tycho::PaperColor(view))
-// Tycho: ruler scale rhombs off = the step factor 1.0 of `dx / d` becomes 100000.0.
-#define CP_TYCHO_RHOMB(step)                    ((step) * cp::tycho::RhombFactor())
+// Tycho: ruler scale rhombs off = the step factor 1.0 of `dx / d` becomes 100000.0 (RhombFactorOf).  The option is
+// tested inline, without a call while dx / d are live (docs/stability/FLOAT_RESTORE.md): rhombs on = the original.
+#define CP_TYCHO_NO_RHOMB_FACTOR                100000.0f
+#define CP_TYCHO_RHOMB(step)                    (g_cp.tycho.rulerRhombs ? (step) : (step) * CP_TYCHO_NO_RHOMB_FACTOR)
 // Tycho: the nav map's "needless graphic element" (the 4 of BeginDrawPrimitive) -> 0.
 #define CP_TYCHO_NEEDLESS(vanilla)              cp::tycho::NeedlessElementOf(g_cp.tycho.navMapNeedlessElement, vanilla)
 // Tycho: the marker's hover / mark size (CMapTool's inlined constructor sets 8.0 in CMapMark's).
