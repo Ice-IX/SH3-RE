@@ -383,7 +383,8 @@ int wpn_Cannon::Init()
     float v = m_f1BC * 0.1f;
     m_f1BC = v;
     float a = m_f1C0 * 0.017453292f;
-    a = STAB_SEL(a < 0 ? 0 : (a >= 1.5707963f ? 1.4835299f : a), a < 0 ? 0 : (a > 85.0f ? 85.0f : a));   // SIM-114: a radian clamp; only >= 90 deg (unusable) changes
+    a = a < 0 ? 0 : (a > 85.0f ? 85.0f : a);
+    STAB_DO(if (a >= 1.5707963f) a = 1.4835299f)    // SIM-114: a radian clamp; only >= 90 deg (unusable) changes
     m_f1C0 = a;
     if (range == 0) {
         m_f1C0 = 0;
@@ -549,8 +550,10 @@ float wpn_Cannon::vf34(float elev)
     float hi = k * c * m_f1BC * 10.0f;
     float ih = 1.0f / hi;
     float t = hi * 0.5f;
-    float f = ((float)log(1.0f - ih * t) * g + (vy + g) * t * ih) * k; STAB_DO(c = 0)   // SIM-114: c (no longer used) counts the steps
-    while (STAB_SEL(!(fabs(f) < 5.0f) && (c += 1.0f) <= 1000.0f, !(fabs(f) < 5.0f))) {   // SIM-114: no endless bisection
+    float f = ((float)log(1.0f - ih * t) * g + (vy + g) * t * ih) * k;
+    int steps = 0;      // SIM-114: no endless bisection (at most 1000 steps; an int of its own, docs/stability/FLOAT_RESTORE.md)
+    while (!(fabs(f) < 5.0f)) {
+        STAB_DO(if (++steps > 1000) break)
         if (f > 0)
             lo = t;
         else

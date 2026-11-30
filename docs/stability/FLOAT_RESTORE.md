@@ -52,3 +52,16 @@ Checked: `src/tests/Stability` (`test_stab_switch`: a static constructor sees th
 asked exactly once per switch; `test_stab_exe_switch`: a static of the exe sees `g_stabEnabled`), every
 built image's `?StabInit*` initializers are in its `__xc_a..__xc_z` table, and every DLL's entry point is the
 CRT's `_DllMainCRTStartup` (which runs that table).
+
+## 2. The functions, before and after
+
+"Before" = 958d10c (the functional build before this work); "after" = this branch. Static: the function's
+x87 instruction stream against 1.4b's (fpcmp.py / show.py: memory operands normalised; `x87 equal` means the
+streams are identical). Emulation: re/tools/emucheck.py `--stab-off --fpcw std` (0x037f, 0x027f, 0x007f, each
+precision a run of its own; the switches off on our side) of the original against ours, with the stage-1
+harness named (re/experiments/...) or emucheck's generated inputs.
+
+| Function | Before | Change | After / proof |
+|---|---|---|---|
+| SH3Sim `wpn_Cannon::vf34` 0x1000d9b0 (gun range at an elevation, SIM-114) | c, t, f stored to float, vy's double rounding reversed (the bisection counter reused c; the loop condition a STAB_SEL) | an int step counter of its own; `STAB_DO(if (++steps > 1000) break)` at the top of the loop body (the same 1000-step limit) | x87 equal; emulation 600 cases, 0 different |
+| SH3Sim `wpn_Cannon::Init` 0x1000d100 (gun solution, SIM-114 clamp) | v and a stored to float around the STAB_SEL clamp (35 % of cases 1 ulp at 64-bit) | the original clamp, then `STAB_DO(if (a >= 1.5707963f) a = 1.4835299f)` (equivalent for every input, NaN included) | x87 equal but the fix's compare and the stage-1 FUNC-EQ register shuffle of the bisection (as at eos); P9 harness (cases9.py, 68 runs x 16 cases, x87 value multiset compared): 3264 cases at the three precisions, 0 different |
