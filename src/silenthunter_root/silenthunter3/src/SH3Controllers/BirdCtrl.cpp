@@ -484,8 +484,8 @@ circle:
                 VecSub(d, BIRD_PLAYER()->local.t, u->local.t);
                 if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 25600.0f)
                     lost = true;
-            }
-            STAB_DO(if (!u) lost = true) if (m_fModeTime > 150.0f || lost) {   // COL-50: the followed unit was deleted (sAutoPointer NULL)
+            } else lost = true;   // COL-50 (reconstruction correction): 1.4b 0x10002eed `je 0x10002f33` sets lost for a NULL unit
+            if (m_fModeTime > 150.0f || lost) {
                 m_fModeTime = 0;
                 m_nMode = 0;
                 VecCopy(m_Goal, BIRD_PLAYER()->local.t);

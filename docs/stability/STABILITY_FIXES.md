@@ -104,7 +104,7 @@ The numbers include the entries added by the second and third audits (2026-11-28
 | Object lifetime: use after free, dangling pointers, double free | 47 | 8 |
 | Array and index bounds | 110 | 5 |
 | String and format copies into fixed buffers | 53 | 2 |
-| Null pointer dereferences | 112 | 6 |
+| Null pointer dereferences | 111 | 6 |
 | Uninitialised data | 24 | 5 |
 | Integer errors: divide by zero, overflow, sign | 14 | 0 |
 | Floating point: NaN, infinity, domain errors | 12 | 1 |
@@ -113,7 +113,7 @@ The numbers include the entries added by the second and third audits (2026-11-28
 | Leaks | 15 | 3 |
 | Struct, vtable and view layout mismatches | 2 | 0 |
 | Wrong tests and wrong variables (no gameplay effect) | 58 | 16 |
-| Reconstruction corrections (differences from the original binaries, restored) | 7 | 20 |
+| Reconstruction corrections (differences from the original binaries, restored) | 8 | 20 |
 | **total** | **538** | **68** |
 
 Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
@@ -1851,7 +1851,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** massive heap corruption of the career tables at startup or career load: CTD, or damaged career data written back to the files.
 - **Fix:** after growing, set the member (`m_nCareerSlots += 25`, `m_nPatrols += 25`), grow to `max(count + 1, size + 25)`, reset `j = oldSize .. newSize - 1` of that same table, and treat a missing/zero Size as 75 (or as the stored count). Files with consistent sizes behave exactly as now.
 - **Test:** crafted profile folders: Careers.cfg without [INIT] Size; Patrols Size 100 with Careers Size 75 and 75 career entries; run the Init/ReInit functions under an emucheck harness or a native test with a canary after each block.
-- **Notes:** none.
+- **Notes:** re-check 2026-11-30 (original binaries): a defect of our own code in the "missing Size" part, corrected without a switch. The CGameInfo constructor read `if (FileExist) m_nPatrols = Size; STAB_DO(if (m_nPatrols <= 0) m_nPatrols = 75) else m_nPatrols = 75;` (the same for m_nCareerSlots, gameinfo.cpp:532-535 / 543-546). STAB_DO expands to `if (StabOn()) { ... }`, so the `else` bound to it: with `[Stability] Enabled=0` the file's Size was ignored (always 75), with Enabled=1 and no file the member stayed uninitialised. 1.4b (0x4fdf72-0x4fdf9a): `FileExist; test al,al; je` to `mov [ebp+0x1d9b04],0x4b`, else GetPrivateProfileInt's result: Size if the file exists, else 75. Both arms are now braced (lines kept); our build (0x51258d-0x5125c4) loads Size when the file exists, 75 otherwise, and only with Enabled=1 replaces a Size <= 0 by 75. A scan of the whole tree for a STAB_DO / STAB_ORIG / STAB_RET / STAB_RETV directly before an `else` found only these two.
 
 <a id="sim-206"></a>
 ### SIM-206: LoadCareerList indexes names[-1], overflows names[100], and can recurse without end
@@ -1862,7 +1862,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** stack corruption of the neighbouring locals (per the audit: dir / cwd, which is used for the chdir back), wrong names re-initialised under the wrong career index (other players' tables read into the wrong m_careers slot); >110 folders with Careers.cfg: endless recursion, stack overflow CTD.
 - **Fix:** keep a separate folder index, store a name only when the folder was counted (index == last after the call), bound it to 100 (and g_nbCareer to 110 for m_careers[111]), use the same file test for counting and deleting, and stop the recursion when no folder was deleted. With <= 100 valid folders and no uncounted ones the result is unchanged.
 - **Test:** crafted Careers directory in a test user path: "AAA" without Careers_0.cfg plus two real careers; native test harness on the function with a canary around names.
-- **Notes:** whether a 50-byte write at names[-1] hits `dir` or `cwd` depends on the frame layout of 0x4f0920 (not re-checked).
+- **Notes:** whether a 50-byte write at names[-1] hits `dir` or `cwd` depends on the frame layout of 0x4f0920 (not re-checked). Re-check 2026-11-30 (original binaries), the getcwd part: not a fault of 1.4b. LoadCareerList calls `getcwd([esp+0x244], 0x104)` (0x4f092c-0x4f0945) and the next live local, `dir`, starts 0x200 bytes higher (the 0x100 bytes after `cwd` are the later `cwd2` slot of the >110 cleanup, `getcwd([esp+0x34c], 0x104)` at 0x4f0a84, not live yet), so a 256..259-character working directory fits. Our fix (`char cwd[256]` and, with the fixes on, `getcwd(cwd, 256)`) made getcwd fail for such a path, and `chdir(cwd)` then went to an uninitialised buffer. Corrected without a switch: `char cwd[260]; getcwd(cwd, 260)`, and `char cwd2[260]` for the cleanup's `getcwd(cwd2, 260)`, which was 4 bytes too small in our source (gameinfo.cpp:2837-2841, 2866). The career-list part of this entry is unchanged.
 
 <a id="sim-210"></a>
 ### SIM-210: Counts read from data files (mods) are not bounded against the fixed CGameInfo tables
@@ -3264,7 +3264,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** FileManager native tests with `--stability`.
 - **Notes:** related: [GW-SaveFileAs](#gw-savefileas).
 
-## Null pointer dereferences (112)
+## Null pointer dereferences (111)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -3274,7 +3274,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [COL-21](#col-21) | SH3Collisions / EnvSim / controllers | SinkingEffects caches the debris count and can walk off the debris list | a debris template deleted (library unload/reload) while a ship is still sinking with a cached count. In normal... |
 | [COL-25](#col-25) | SH3Collisions / EnvSim / controllers | VisualDamage::OnHit before the first Action dereferences a null decal | a ship hit before its VisualDamage controller has run once: a unit spawned and hit in the same frame (area exp... |
 | [COL-28](#col-28) | SH3Collisions / EnvSim / controllers | EnvSim network messages: GetMultiplayerMaster() is unchecked and creates an instance per call; m_pMgr is not initialised (suspicious) | these messages arrive only in MP, which needs Multiplayer.act loaded (so the class exists); a 0 from message 0... |
-| [COL-50](#col-50) | SH3Collisions / EnvSim / controllers | BirdCtrl dereferences a NULL followed unit once that unit is deleted | stock (scene.dat has BirdCtrl, Library\Pescarus.dat exists). Mode 2 starts when FindBirdUnit picks a unit with... |
 | [COL-51](#col-51) | SH3Collisions / EnvSim / controllers | BirdCtrl origin-shift message dereferences the 10 bird pointers unchecked | the world-origin move: CGameSim::Message case 12 (game/scene.cpp:1388-1402) runs whenever the player passes 20... |
 | [COL-53](#col-53) | SH3Collisions / EnvSim / controllers | BirdCtrl uses the player unit and its contact list without NULL tests | the flock controller running while the game root has no player unit, or the player unit lacks the 0x2DD7AA04 c... |
 | [COL-54](#col-54) | SH3Collisions / EnvSim / controllers | AnimationControl::FindAnim dereferences the lookup result before testing it; ExtAnimCtl reaches it with an unknown AnimName | any ExtAnimCtl whose AnimName has no matching AnimationObject in the loaded data (mod typo, a gun model whose ... |
@@ -3446,17 +3445,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** cache the IEnvMPSession pointer and test it (`IEnvMPSession *s = GetMultiplayerMaster(); if (s && s->GetMode() == 3)`); initialise m_pMgr = 0 in the message constructors and return true at once in OnReceive when it is 0. Stock MP behaviour unchanged.
 - **Test:** native unit test of OnReceive with GetRuntimeClass returning 0 and with m_pMgr = 0.
 - **Notes:** the entry's "creates an instance per call / leak" is wrong (singleton).
-
-<a id="col-50"></a>
-### COL-50: BirdCtrl dereferences a NULL followed unit once that unit is deleted
-
-- **Verdict:** confirmed
-- **Cause:** BirdCtrl::Action, case 2 (SH3Controllers/BirdCtrl.cpp:479-493): `sObject *u = m_pUnit = (sObject *)m_Target.Get(); if (u) { ... lost = d2 > 25600; } if (m_fModeTime > 150.0f || lost) {...} else VecCopy(m_Goal, u->local.t);`. m_Target is an sAutoPointer, so it reads NULL once the followed unit is deleted; `lost` then stays false and the else branch reads `u->local.t` through NULL.
-- **Trigger:** stock (scene.dat has BirdCtrl, Library\Pescarus.dat exists). Mode 2 starts when FindBirdUnit picks a unit within 80 m of the player; the flock follows it for up to 150 s. If that unit is removed from the scene in that window (sunk and removed, or despawned) the next Action faults. Plausible when the player sinks a ship at close range; how often the 150 s window is hit is not measured.
-- **Effect:** NULL read: CTD.
-- **Fix:** treat a NULL unit as lost: `if (!u || d2 > 25600.0f) lost = true;` (compute d2 only when u). With a live unit nothing changes.
-- **Test:** native unit test of the case-2 branch with m_Target cleared; emucheck on Action (0x10002960) with a stub root/player and nMode = 2.
-- **Notes:** none.
 
 <a id="col-51"></a>
 ### COL-51: BirdCtrl origin-shift message dereferences the 10 bird pointers unchecked
@@ -6557,7 +6545,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** by reading (fix log fixes_game.md; the review lists it under "checked and found correct"). Not run. PLAYTEST.md section 5: a long career to the war's end at sea.
 - **Notes:** with mod data whose last flotilla ends before 8 May 1945 the career goes on with the ended flotilla (the original left the game there). The second exit of the function (after the "No more flotillas available" box) is no longer reachable with the fixes on and was left. Related: [SH3A-10](GAMEPLAY_FIXES.md#sh3a-10), [SH3B-21](#sh3b-21), A3-G1-09 (FixFlotillaLastDay shares the helper `StabFlotillaAt`).
 
-## Reconstruction corrections (7)
+## Reconstruction corrections (8)
 
 These are not bugs of the original game. They are places where our source reconstruction did something else than the original 1.4b binaries; the third audit (docs/stability/audit3/, the DLL comparisons and verification.md) found them by comparing our code with the original images, and the original behaviour was restored. They have no switch (the one exception is noted in its entry) and do not depend on `[Stability] Enabled`, unless an entry says otherwise. Each entry says what the original does, what our reconstruction did, what a player could have seen, and how the correction was verified.
 
@@ -6570,6 +6558,7 @@ These are not bugs of the original game. They are places where our source recons
 | [A3-COL-02](#a3-col-02) | SH3Collisions.act | Cargo explosions: Zones.cfg's force multipliers were read although the original never reads them | with stock data magazine explosions had twice the force (2.8 times the radius) and fuel explosions half the force of 1.4b |
 | [A3-COL-08](#a3-col-08) | SH3Collisions.act | ApplyDamage passed an uninitialised pointer on one path | none today (the argument is not read for this damage type); latent |
 | [V-02](#v-02) | SH3Collisions.act | Zone damage: the returned excess was "not a number" for an invalid sum where the original returns 0 | none for finite numbers; NaN input only (latent) |
+| [COL-50](#col-50) | SH3Controllers.act | Seagulls: a deleted followed unit was not treated as lost (NULL read) | with `[Stability] Enabled=0` a CTD when the unit the flock followed was removed; 1.4b sends the flock back to the player |
 
 <a id="a3-kes-03"></a>
 ### A3-KES-03: Sound playlists never advanced past their first track (end-of-sound test)
@@ -6647,6 +6636,17 @@ These are not bugs of the original game. They are places where our source recons
 - **Fix:** SH3Collisions/DamageEffects.cpp:1029-1032: the test is written in the original's sense. Not gated.
 - **How it was verified:** both disassemblies read (the spot-check of the "codegen-only" rows of the collisions report found it: the one miss among 17 rows); the review re-read the original (0x10007255-6c, NaN included). Not run.
 - **Notes:** same class as the NaN-only compare forms of A3-COL-07, which were left (table "Confirmed but not restored" below). `CSinkSweep::Message` 0x10001ad0 has a confirmed NaN-only difference of the same kind, also left.
+
+<a id="col-50"></a>
+### COL-50: Seagulls: a deleted followed unit was not treated as lost (NULL read)
+
+- **Verdict:** ours: reconstruction error (in v1.3 too). Filed by the cause review as a category A bug of the original (Null pointer dereferences) and fixed under `[Stability] Enabled`; the re-check of 2026-11-30 against the original binary showed that 1.4b does not have it.
+- **What the original does:** `BirdCtrl::Action`, case 2 (SH3Controllers.act, from 0x10002ed8): after `m_pUnit = m_Target.Get()` it tests the unit (`cmp ecx,ebx` / `je 0x10002f33`) and for a NULL unit jumps straight to `mov byte [esp+0x13],1` (lost = true); otherwise it compares the squared distance to the player with 25600 (`fcomp [0x100156a0]` / `test ah,0x41` / `jne 0x10002f38`) and falls into the same store when it is larger. In source terms `if (!u || d2 > 25600) lost = true;`: a deleted unit ends mode 2 like a distant one, and the flock flies back to the player.
+- **What our reconstruction did:** `if (u) { ... if (d2 > 25600) lost = true; }`: a NULL unit left `lost` false, and the else branch read `u->local.t` through NULL. The stage-2 fix `STAB_DO(if (!u) lost = true)` gave the original result only with `[Stability] Enabled=1`.
+- **Effect:** stock-reachable (scene.dat has BirdCtrl): the flock follows a unit within 80 m for up to 150 s (mode 2, FindBirdUnit); when that unit was removed in the window (sunk and removed, despawned), our build with Enabled=0 read through NULL (CTD) where 1.4b sends the flock back.
+- **Fix:** SH3Controllers/BirdCtrl.cpp:482-488: `if (u) { ... } else lost = true;`, the original logic as plain code. Not gated by `[Stability] Enabled`.
+- **How it was verified:** the original case 2 disassembled (0x10002ee3-0x10002f38). After the fix our SH3Controllers.act has the same shape: `je` to the single `mov byte [esp+0x13],1`, the distance test (`test ah,0x41` / `jne`) falling into the same store; SH3Controllers check PASS. Not run in the game.
+- **Notes:** none.
 
 ### Differences confirmed but not restored
 

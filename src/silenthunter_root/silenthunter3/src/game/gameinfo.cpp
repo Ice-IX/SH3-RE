@@ -529,9 +529,9 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     // player).  111 careers are allocated, each with that many SPatrol / SCareer records.
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Patrols.cfg", GetUserPath(), g_PlayerName);
     g_patrolsIni.CreateIniData(path);
-    if (g_patrolsIni.FileExist(path))
+    if (g_patrolsIni.FileExist(path)) {
         m_nPatrols = g_patrolsIni.GetPrivateProfileInt("INIT", "Size", 0); STAB_DO(if (m_nPatrols <= 0) m_nPatrols = 75)   // SIM-201/SH3A-23: Size missing or 0
-    else
+    } else      // braced: STAB_DO is an `if`, an unbraced else bound to it (SIM-201 correction 2026-11-30)
         m_nPatrols = 75;
     for (i = 0; i < 111; i++) {
         m_patrols[i] = new(__FILE__, __LINE__) SPatrol[m_nPatrols];
@@ -540,9 +540,9 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     }
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Careers.cfg", GetUserPath(), g_PlayerName);
     g_careersIni.CreateIniData(path);
-    if (g_careersIni.FileExist(path))
+    if (g_careersIni.FileExist(path)) {
         m_nCareerSlots = g_careersIni.GetPrivateProfileInt("INIT", "Size", 0); STAB_DO(if (m_nCareerSlots <= 0) m_nCareerSlots = 75)   // SIM-201/SH3A-23: Size missing or 0
-    else
+    } else      // braced, as above (SIM-201)
         m_nCareerSlots = 75; STAB_DO(if (m_nCareerSlots < m_nPatrols) m_nCareerSlots = m_nPatrols)   // SH3A-23 (both branches): career records are indexed by patrol
     for (i = 0; i < 111; i++) {
         m_careers[i] = new(__FILE__, __LINE__) SCareer[m_nCareerSlots];
@@ -2834,11 +2834,11 @@ void CGameInfo::ReInitPatrolsFile(const char *player)
 void CGameInfo::LoadCareerList()
 {
     int last = -1;
-    char cwd[256];
+    char cwd[260];              // SIM-206 correction: 1.4b's buffer is 512 bytes (getcwd([esp+0x244], 0x104), dir at +0x444)
     char dir[1024];
     char names[100][50];
     _finddata_t fd;
-    getcwd(cwd, STAB_SEL(256, 260));   // SIM-206: char cwd[256]
+    getcwd(cwd, 260);           // (was cwd[256] + getcwd(cwd, 256) when on: failed for a 256..259-char cwd, chdir(cwd) then used garbage)
     sprintf(dir, "%s/data/Cfg/Careers", GetUserPath());
     int res = chdir(dir);
     long h = _findfirst("*", &fd);
@@ -2863,7 +2863,7 @@ void CGameInfo::LoadCareerList()
         chdir(cwd);
     m_curCareer = 0;
     if (g_nbCareer > 110) {
-        char cwd2[256];
+        char cwd2[260];         // SIM-206 correction: getcwd is told 260 (1.4b: the slot after cwd, up to dir, also >= 260 bytes)
         char dir2[1024];
         char path[1024];
         _finddata_t fd2;

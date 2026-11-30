@@ -5478,7 +5478,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/BirdCtrl.cpp:479-493, BirdCtrl::Action, case 2 (SH3CONTROLLERS 0x10002960)
 - Origin: original (Action is FUNC-EQ, P5)
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-50)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-50). Re-check 2026-11-30 against the original binary: not a bug of 1.4b (0x10002eed `je 0x10002f33` sets lost for a NULL unit); a reconstruction error of our case 2, corrected without a switch (STABILITY_FIXES.md, Reconstruction corrections)
 - Kind: crash
 - Confidence: E
 - What: `u = m_pUnit = m_Target.Get(); if (u) {... lost = dist > 160;} if (m_fModeTime > 150 || lost) {...} else VecCopy(m_Goal, u->local.t);` - when the sAutoPointer has been cleared (the unit died), `lost` stays false and the else branch reads `u->local.t` with u == NULL.
