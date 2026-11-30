@@ -10,7 +10,9 @@ inline, a re-association) fails here.
     here: a change of the code around the fix shows);
   * EMULATED: re/tools/emucheck.py --stab-off --fpcw std (0x037f, 0x027f, 0x007f) of the original against ours,
     generated inputs; P9: the stage-1 P9 harness (re/experiments/p9/cases9.py, hand-made objects, x87 value
-    multiset) at the three precisions with EMUCHECK_STAB_OFF=1.
+    multiset) at the three precisions with EMUCHECK_STAB_OFF=1;
+  * MEASURED: the float measurement harness re/experiments/fpmeasure (realistic inputs, every float written and
+    every call argument compared, the branch paths paired) at the three precisions: 0 differing cases.
 
 The images: SH3_FP_BUILD = a build.cmd -Out folder (sh3.exe / sh3.map and dlls\\<image>\\), else they are built
 here (build_exe.py --mode cp+mod, build_all_dlls.py --stability --only the five DLLs; about 10 minutes).  Skipped
@@ -42,7 +44,7 @@ try:
 except ImportError:
     HAVE_EMU = False
 
-DLLS = ['sh3sim', 'missionengine', 'effectmanagers', 'envsim', 'sh3sound']
+DLLS = ['sh3sim', 'missionengine', 'effectmanagers', 'envsim', 'sh3sound', 'sh3collisions']
 EXE_ORIG = os.path.join(toolpaths.ROOT, 'vanilla', 'sh3.exe.vanilla')
 
 # (image, original address, original length, symbol)
@@ -51,6 +53,7 @@ EQUAL = [
     ('sh3sim', 0x1002ae40, 0x2c0, '?OnNetMessage@CSimKGunNet@@UAEHPAVCSimMsg@@@Z'),
     ('sh3exe', 0x004c1480, 0x1c0, '?CanAttack@CAttackTask@@QAE_NXZ'),
     ('sh3exe', 0x004e1f00, 0x170, '?CheckShipsInRange@CGameInfo@@QAE_NPAUCGameSimView@@HPAH111@Z'),
+    ('sh3collisions', 0x100157b0, 0x160, '?SweptSphere@@YAMPAM0000@Z'),
 ]
 # (image, address, length, symbol, the number of the fix's own x87 lines)
 KEPT = [
@@ -75,6 +78,19 @@ EMULATED = [
     ('sh3exe', '004bee70', 40, ['--max-insns', '10000'], {}),
 ]
 P9 = ['1000d100', '1002ae40']       # wpn_Cannon::Init, CSimKGunNet::OnNetMessage
+# the measurement harness re/experiments/fpmeasure (realistic inputs, every float written compared, branch paths
+# paired): (image, script, arguments); each run must show 0 differing cases and 0 odd path pairs at the three
+# precisions.  (CollidePair runs SweptSphere for real; the x87 streams of CollidePair, ImpulseBetween,
+# ImpulseOnSurface and vf35 differ from the original's in instruction order only, FLOAT_RESTORE.md section 2)
+MEASURED = [
+    ('sh3collisions', 'col.py', ['swept', '400']),
+    ('sh3collisions', 'col2.py', ['pair', '200']),
+    ('sh3collisions', 'col.py', ['ib', '300']),
+    ('sh3collisions', 'col.py', ['ios', '300']),
+    ('sh3sim', 'air.py', ['300']),
+    ('sh3sim', 'air.py', ['300', '--tie']),
+]
+FPMEASURE = os.path.join(RE, 'experiments', 'fpmeasure')
 
 
 def _env():
@@ -182,7 +198,7 @@ class FloatRestore(unittest.TestCase):
                 self.assertIn('all precisions (0x037f, 0x027f, 0x007f)', out, out[-2000:])
                 self.assertEqual(rc, 0, out[-2000:])
 
-    def test_p9_harness(self):
+    def sh3sim_deps(self):
         new, _ = self.path('sh3sim')
         deps = os.path.join(os.path.dirname(new), 'deps')       # h9.py: the dependency builds next to SH3Sim.act
         for d in glob.glob(os.path.join(self.build, 'dlls', '*')):
@@ -193,6 +209,26 @@ class FloatRestore(unittest.TestCase):
                     for f in glob.glob(os.path.join(d, '*.dll')) + glob.glob(os.path.join(d, '*.act')) + \
                             glob.glob(os.path.join(d, '*.map')) + glob.glob(os.path.join(d, '*.lib')):
                         shutil.copy(f, t)
+        return new
+
+    def test_measured(self):
+        sim = self.sh3sim_deps()
+        e = _env()
+        e.update(FPM_BUILD=self.build, FPM_DLLS=os.path.join(self.build, 'dlls'), FPM_SIM_NEW=sim, H9_NEW=sim,
+                 FPM_COL_NEW=self.path('sh3collisions')[0])
+        for image, script, args in MEASURED:
+            with self.subTest(script=script, args=' '.join(args)):
+                p = subprocess.run([sys.executable, os.path.join(FPMEASURE, script)] + args, capture_output=True,
+                                   text=True, env=e, cwd=FPMEASURE)
+                out = p.stdout + p.stderr
+                rows = [ln for ln in out.splitlines() if re.search(r' (64|53|24)-bit: \d+ cases', ln)]
+                self.assertEqual(len(rows), 3, out[-2000:])
+                for ln in rows:
+                    self.assertIn('float-diff 0 (0.00%), state-diff 0,', ln, out[-2000:])
+                    self.assertIn('odd-pair cases 0 ', ln, out[-2000:])
+
+    def test_p9_harness(self):
+        new = self.sh3sim_deps()
         e = _env()
         e.update(H9_NEW=new, EMUCHECK_STAB_OFF='1', EMUCHECK_FPX='1')
         p = subprocess.run([sys.executable, os.path.join(RE, 'experiments', 'p9', 'cases9.py'), '--fpcw', 'both'] + P9,

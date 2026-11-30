@@ -49,6 +49,8 @@
 !/re/experiments/mpcheck/
 # native community-patch plugins: the GWX byte audit and the packages' harnesses (docs/community-patches/NATIVE_DLLS.md)
 !/re/experiments/cpdll/
+# the float measurement harness (docs/stability/FLOAT_RESTORE.md; re/tests/test_float_restore.py runs it)
+!/re/experiments/fpmeasure/
 
 # build outputs and caches anywhere
 build/
