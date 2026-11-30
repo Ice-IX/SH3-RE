@@ -165,6 +165,7 @@ void CFollowPath::CheckForEvents(float from, float to, IBezierWP *wp)   // a way
 }
 
 #define FP_MAX(a, b) ((a) > (b) ? (a) : (b))
+#define FP_NONZERO(a) ((a) > 0.0f ? (a) : 1e-6f)     // GD-04: a zero (or NaN) tangent length only
 inline float FP_Lerp(float a, float b, float t) { return (b - a) * t + a; }
 inline float FP_Length(float *v) { return sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
 
@@ -180,7 +181,7 @@ void CFollowPath::ActionMove(float dt, sBezier *bz, IBezierWP *next, float (&pos
     float from = m_fT, tan[3];
     bz->GetTangent(tan, from);
     float v = FP_MAX(0.1f, FP_Lerp(m_pWP->GetSpeed(), next->GetSpeed(), m_fT));
-    float step = v / STAB_SEL(FP_MAX(FP_Length(tan), 1e-6f), FP_Length(tan)) * 0.1f;     // GD-04: a zero tangent gave an infinite step and a NaN position
+    float step = v / STAB_SEL(FP_NONZERO(FP_Length(tan)), FP_Length(tan)) * 0.1f;     // GD-04: a zero tangent gave an infinite step and a NaN position
     m_fT += step * dt;
     while (m_fT >= 1.0f && next) {
         m_fT -= 1.0f;
@@ -191,7 +192,7 @@ void CFollowPath::ActionMove(float dt, sBezier *bz, IBezierWP *next, float (&pos
         dt = m_fT / step;
         bz->GetTangent(tan, 0);
         v = FP_MAX(0.1f, FP_Lerp(m_pWP->GetSpeed(), next ? next->GetSpeed() : 0, m_fT));
-        step = v / STAB_SEL(FP_MAX(FP_Length(tan), 1e-6f), FP_Length(tan)) * 0.1f;     // GD-04
+        step = v / STAB_SEL(FP_NONZERO(FP_Length(tan)), FP_Length(tan)) * 0.1f;     // GD-04
         m_fT = step * dt;
         m_fWait = m_pWP->GetWaitTime();
     }

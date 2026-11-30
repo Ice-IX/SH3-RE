@@ -45,6 +45,7 @@ float g_fBirdRepel = Inv(1.0f - BIRD_REPEL);    // 0x1001f1a8  (dynamic initiali
 
 // the player's unit and the unit grid of the game root (FITTED views)
 #define BIRD_PLAYER()       FLD(sObject *, g_pBirdRoot, 0x7F8)
+#define BIRD_NOPLAYER()     (!g_pBirdRoot || !BIRD_PLAYER())     // COL-53
 struct BirdUnitGrid { sObject **items; int count; char _pad[0x58]; int cx, cz; };
 struct BirdUnitList
 {
@@ -398,7 +399,7 @@ void BirdCtrl::Action(float dt)
         m_bInit = true;
         return;
     }
-    STAB_RET(!g_pBirdRoot || !BIRD_PLAYER()) if (!m_pBirdObj[0])   // COL-53: no player unit: flock inactive
+    STAB_RET(BIRD_NOPLAYER() && (m_fGroupTime > 1.0f || m_bGroup || m_bActive)) if (!m_pBirdObj[0])   // COL-53: no player unit: only when this frame reads it below (FindBirdGroup, a group or an active flock); otherwise the statics and timers run as in the original
         return;
     static float prev[3];           // 0x1001f1ac (function-local statics: after the TU's .bss; FITTED names)
     static float cur[3];            // 0x1001f1b8

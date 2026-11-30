@@ -86,6 +86,8 @@ int test_fm_inifile_stab()
         v[0x3000] = 0;
         if (s.SetPrivateProfileString("A", "k", v, 0)) FAIL();
         if (!s.SetPrivateProfileString("A", "k", "short", 0)) FAIL();
+        if (!s.SetPrivateProfileString("A", "k", v, 0)) FAIL();     // kind3a: an existing key is not printed into the buffer: any length, as 1.4b
+        if (s.SetPrivateProfileString("B", "k", v, 0)) FAIL();      // a new key in a new section still is (the section is created first, as 1.4b)
         free(v);
     }
     return fails;

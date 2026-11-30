@@ -694,7 +694,7 @@ void UpdateZones(sObject *obj)
     }
     CZonesCtrl *z = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
     if (z) {
-        z->m_n30 = (int)obj; STAB_DO(if (g_pZonesProps) for (int k = 0; k < z->GetZoneCount(); k++) { int t = z->m_pStates[k].m_pZone->m_nType; if (t < -1 || t >= *(unsigned short *)((char *)g_pZonesProps + 0x2C)) { WriteLog("On object %s there is a zone with type ID greater than maximum allowed\n", obj->name ? obj->name : "???"); z->m_pStates[k].m_pZone->m_nType = 0; } })   // COL-08: every type of the object checked before any linking (negative ones too)
+        z->m_n30 = (int)obj;     // COL-08: types >= the count are reset per zone below, as in the original; negative ones are left to the type-use guards (STAB_ZONETYPE, LinkZones)
         z->m_node.Remove();
         if (s_pObjList && z->m_pMesh->m_pAll)
             s_pObjList->Add(&z->m_node);

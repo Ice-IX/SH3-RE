@@ -1379,7 +1379,7 @@ bool SEnvMgr::UpdateTime(float dt)
     }
     if (m_fLastUpdate + m_fUpdateTime <= m_fTime || update) {      // P4b fix: <= (the original updates on equality too)
         update = true;
-        STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; m_fLastUpdate += m_fUpdateTime; if (!(m_fLastUpdate > o)) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below an ulp of the time never ends the loop
+        STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; volatile float n = o + m_fUpdateTime; m_fLastUpdate = n; if (n <= o) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below half an ulp of the time never ends the loop: the stored float sum (as 1.4b reloads it) does not grow; a NaN ends it as the original
             // (GC-08: the loop body moved onto the line above)
         SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, _unk_0x94);
         if (m_fSunAltitude > 0.0f)

@@ -19,7 +19,7 @@ struct CFPMFreezeAction : public CGraphElem
     CFPMFreezeAction(CFollowPathMonitor *m) { m_pMon = m; } virtual ~CFPMFreezeAction() {}
     virtual bool Execute(void *owner, char *args)
     {
-        if (STAB_SEL(!m_pMon || !m_pMon->m_pFP || !args || !(m_pMon->target && ((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) && ((IFollowPath *)(CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) == m_pMon->m_pFP || (IFollowPath *)((CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0))->GetTargetFP() == m_pMon->m_pFP)), !m_pMon || !m_pMon->m_pFP || !args))     // GD-07: the sender must still be this object's FollowPath or its target path
+        if (STAB_SEL(!m_pMon || !m_pMon->m_pFP || !m_pMon->m_FPRef.Get() || !args, !m_pMon || !m_pMon->m_pFP || !args))     // GD-07: not through a deleted sender (any live sender is used, as in the original)
             return false;
         m_pMon->m_pFP->Freeze(!strcmp(args, "On"));
         return true;
@@ -31,7 +31,7 @@ struct CFPMGoNowAction : public CGraphElem
     CFPMGoNowAction(CFollowPathMonitor *m) { m_pMon = m; } virtual ~CFPMGoNowAction() {}
     virtual bool Execute(void *owner, char *args)
     {
-        if (STAB_SEL(!m_pMon || !m_pMon->m_pFP || !args || !(m_pMon->target && ((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) && ((IFollowPath *)(CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0) == m_pMon->m_pFP || (IFollowPath *)((CFollowPath *)((sObject *)m_pMon->target)->FindSubObjectByID(0, FOLLOWPATH_CLASSID, 0))->GetTargetFP() == m_pMon->m_pFP)), !m_pMon || !m_pMon->m_pFP || !args))     // GD-07: the sender must still be this object's FollowPath or its target path
+        if (STAB_SEL(!m_pMon || !m_pMon->m_pFP || !m_pMon->m_FPRef.Get() || !args, !m_pMon || !m_pMon->m_pFP || !args))     // GD-07: not through a deleted sender (any live sender is used, as in the original)
             return false;
         m_pMon->m_pFP->GoNow();
         return true;
@@ -101,7 +101,7 @@ int CFollowPathMonitor::Message(int msg, unsigned int p1, unsigned int p2)
         EngFree(m_pEvent);
     m_pEvent = (char *)EngAlloc(strlen((char *)p1) + 1, __FILE__, __LINE__);
     strcpy(m_pEvent, (char *)p1);
-    m_pFP = (IFollowPath *)p2; return 1;
+    m_pFP = (IFollowPath *)p2; STAB_DO(m_FPRef.Assign(static_cast<CFollowPath *>((IFollowPath *)p2), 0, 0, 0)) return 1;   // GD-07: the sender's lifetime is followed (it is a CFollowPath: FOLLOWPATH_INTERFACE's answer)
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10006450

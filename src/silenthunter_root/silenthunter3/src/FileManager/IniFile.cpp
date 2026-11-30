@@ -858,16 +858,16 @@ bool CIniFile::SetPrivateProfileString(char const *section, char const *key, cha
     char buf[INI_LINE_SIZE];
     if (!section || !key || !value)
         return false;
-    STAB_RETV(strlen(section) + 3 > sizeof(buf) || strlen(key) + strlen(value) + 2 > sizeof(buf), false) strSection *s = FindSection(section);   // GW-SetPrivateProfileString: buf
+    strSection *s = FindSection(section);
     if (!s) {
-        sprintf(buf, "[%s]", section);
+        STAB_RETV(strlen(section) + 3 > sizeof(buf), false) sprintf(buf, "[%s]", section);   // GW-SetPrivateProfileString: buf (only a new section is printed into it)
         NewSection(buf, 0, strlen(section) + 1, -1);
         s = m_pLastSection;
     }
     m_pLastSection = s;
     strEntry *e = FindSectionEntry(s, key);
     if (!e) {
-        sprintf(buf, "%s=%s", key, value);
+        STAB_RETV(strlen(key) + strlen(value) + 2 > sizeof(buf), false) sprintf(buf, "%s=%s", key, value);   // GW-SetPrivateProfileString: buf (only a new key is printed into it)
         AddEntry(buf, strlen(key), -1);
     } else {
         delete e->value;

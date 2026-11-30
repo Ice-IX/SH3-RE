@@ -113,13 +113,15 @@ RestrictMovement::RestrictMovement(RestrictMovement &other) : sController(other)
 void RestrictMovement::Push(float *sphere)
 {
     sObject *obj = (sObject *)target;
-    STAB_RET(!m_pModel->geometry || !obj->parent) for (int i = 0; i < 4; i++) {   // COL-20: a model without geometry (and a parentless object)
+    for (int i = 0; i < 4; i++) {
         obj->UpdateMatrix(0);
         VectorInverseTransform(*(float (*)[3])sphere, m_pModel->world, obj->world.t);
         float depth = sphere[3];
         float p[3], n[3], d[3];
+        STAB_RET(!m_pModel->geometry)     // COL-20: a model without geometry (IntersectSphereMesh reads it)
         if (!utl::IntersectSphereMesh(m_pModel->geometry, *(Quat *)sphere, p, n, depth))
             return;
+        STAB_RET(!obj->parent)     // COL-20: a parentless object (VectorInverseRotate below reads its parent)
         float *m = &m_pModel->world.m[0][0];   // RotateVector(n, m, n) inlined, this site's grouping
         float rx = (n[1] * m[1] + n[2] * m[2]) + n[0] * m[0], ry = (n[1] * m[4] + n[2] * m[5]) + n[0] * m[3];
         n[2] = (n[1] * m[7] + n[2] * m[8]) + n[0] * m[6]; n[0] = rx; n[1] = ry;
@@ -168,7 +170,7 @@ void RestrictMovement::Action(float dt)
     float len = (float)sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
     float step = sphere[3] * 0.5f;
     float s = step;
-    if (STAB_SEL(step > 1e-4f && s < len, s < len)) {   // COL-20: a step <= 0 never reaches len (only the final Push then)
+    if (STAB_SEL(step > 0.0f && s < len, s < len)) {   // COL-20: a step <= 0 never reaches len (only the final Push then)
         float inv = 1.0f / len;
         do {
             float k = inv * s;
@@ -176,6 +178,7 @@ void RestrictMovement::Action(float dt)
             obj->world.t[1] = d[1] * k + last[1];
             obj->world.t[2] = k * d[2] + last[2];
             Push(sphere);
+            STAB_DO(volatile float n = s + step; if (n == s) break)     // COL-20: a step below half an ulp of s (the stored float) never reaches len
             s += step;
         } while (s < len);
     }

@@ -120,7 +120,7 @@ void VisualDamage::AfterRender(sCamera *cam, Transform3D *tr, bool render)
 // FUNCTION: ENVSIM 0x10012a20
 bool VisualDamage::OnHit(SHitEvent *ev, float level)
 {
-    STAB_RETV(!m_bLoaded || !m_pDecal || !m_pDecal->geometry || !target || !((sObject *)target)->geometry || !((sObject *)target)->geometry->normals || !((sObject *)target)->geometry->faceIndices || !((sObject *)target)->geometry->faces, false) if (level < m_fMinDamage)   // COL-25: before the first Action (no decal) / a mesh without normals, faces or planes
+    STAB_RETV(!m_bLoaded || !m_pDecal || !m_pDecal->geometry || !target || !((sObject *)target)->geometry, false) if (level < m_fMinDamage)   // COL-25: before the first Action (no decal); the mesh's planes, face indices and normals are tested where they are first read (below)
         return false;
     float (&dir)[3] = ev->m_vDir;
     if (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] < 0.001f)
@@ -143,7 +143,7 @@ bool VisualDamage::OnHit(SHitEvent *ev, float level)
         verts[i].used = 0;
         verts[i].dist = VDSqrt(VDDist2(p, src->vertices[i]));
     }
-    unsigned int nFaces = 0;
+    unsigned int nFaces = 0; STAB_DO(if (src->numFaces > 0 && (!src->faces || (!src->faceIndices && StabAnyFaceInRange(src, p, range)))) { EngFree(verts); EngFree(faceIn); return false; })   // COL-25: no planes (read for every face) / no face indices (read for a face in range)
     for (i = 0; i < src->numFaces; i++) {
         faceIn[i] = 0;
         float *pl = VD_FACEPLANES(src)[i];
@@ -179,7 +179,7 @@ bool VisualDamage::OnHit(SHitEvent *ev, float level)
             nFaces++;
         }
     }
-    unsigned short nVerts = 0;
+    unsigned short nVerts = 0; STAB_DO(if (nFaces && !src->normals) { EngFree(verts); EngFree(faceIn); return false; })   // COL-25: the normals of the used vertices are copied below (a face in range: they are used)
     for (i = 0; i < src->numVertices; i++)
         if (verts[i].used)
             verts[i].index = nVerts++;
@@ -488,3 +488,15 @@ void VisualDamage::Action(float dt)
 // VisualDamageClass::CreateInstance
 // FUNCTION: ENVSIM 0x100129e0
 // ??_GVisualDamage
+
+// COL-25 (stability fix, not in the original): does any face of the mesh pass OnHit's range test (the same expression
+// as there)?  OnHit reads the face indices only for such a face.
+bool StabAnyFaceInRange(sGeometry *src, float *p, float range)
+{
+    for (int i = 0; i < src->numFaces; i++) {
+        float *pl = VD_FACEPLANES(src)[i];
+        if (!(fabs(p[0] * pl[0] + p[1] * pl[1] + p[2] * pl[2] + pl[3]) > range))
+            return true;
+    }
+    return false;
+}
