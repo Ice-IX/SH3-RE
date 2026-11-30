@@ -54,12 +54,12 @@ EQUAL = [
     ('sh3exe', 0x004c1480, 0x1c0, '?CanAttack@CAttackTask@@QAE_NXZ'),
     ('sh3exe', 0x004e1f00, 0x170, '?CheckShipsInRange@CGameInfo@@QAE_NPAUCGameSimView@@HPAH111@Z'),
     ('sh3collisions', 0x100157b0, 0x160, '?SweptSphere@@YAMPAM0000@Z'),
+    ('effectmanagers', 0x10003c50, 0x60, '?Execute@HullIntegrity@@UAE_NPAXPAD@Z'),     # COL-79: no fix line since kind3a (the m_fMax test went)
 ]
 # (image, address, length, symbol, the number of the fix's own x87 lines)
 KEPT = [
     ('missionengine', 0x10001810, 0x260,
      '?EvolveRandomGroupInstance@CMissionEngine@@AAEXPAVCRandomUnitGroupInst@@PAVCRandomUnitGroup@@N@Z', 4),
-    ('effectmanagers', 0x10003c50, 0x60, '?Execute@HullIntegrity@@UAE_NPAXPAD@Z', 4),
     ('sh3exe', 0x0041df60, 0x80, '?Decay@CPageBarracks@@QAEXMPAM@Z', 2),
     ('sh3exe', 0x004bee70, 0x660, '?CreateAirStrike@CMisUnitsConfig@@QAEXPAVCTypeID@@HH0HVCEarthCoords@@1@Z', 19),
     ('sh3exe', 0x004bb850, 0x270, '?UpdateUnits@CMisUnitsConfig@@QAEXXZ', 4),
