@@ -101,20 +101,20 @@ The numbers include the entries added by the second and third audits (2026-11-28
 |---|---|---|
 | Our own code (reconstruction or community-patch code we wrote) | 28 | 0 |
 | File, handle and working-directory handling (saves and configs) | 22 | 0 |
-| Object lifetime: use after free, dangling pointers, double free | 47 | 8 |
+| Object lifetime: use after free, dangling pointers, double free | 46 | 9 |
 | Array and index bounds | 110 | 5 |
 | String and format copies into fixed buffers | 53 | 2 |
-| Null pointer dereferences | 111 | 6 |
+| Null pointer dereferences | 110 | 7 |
 | Uninitialised data | 24 | 5 |
 | Integer errors: divide by zero, overflow, sign | 14 | 0 |
-| Floating point: NaN, infinity, domain errors | 12 | 1 |
+| Floating point: NaN, infinity, domain errors | 11 | 2 |
 | Hangs: loops and waits that never end | 29 | 2 |
 | Threads and races | 5 | 0 |
 | Leaks | 15 | 3 |
 | Struct, vtable and view layout mismatches | 2 | 0 |
-| Wrong tests and wrong variables (no gameplay effect) | 58 | 16 |
+| Wrong tests and wrong variables (no gameplay effect) | 56 | 18 |
 | Reconstruction corrections (differences from the original binaries, restored) | 8 | 20 |
-| **total** | **538** | **68** |
+| **total** | **533** | **73** |
 
 Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
 
@@ -729,7 +729,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native test added (a held `.sh3bak`: `StabDiscardSaveSet` returns 0 and keeps the temporaries; after the handle is closed it finishes). The review read the code and found it correct. Not run in the game.
 - **Notes:** in the game the stricter pre-check changes nothing: the recovery has finished or the save has failed before the commit runs. Related: [A3-FIX-01](#a3-fix-01).
 
-## Object lifetime: use after free, dangling pointers, double free (47)
+## Object lifetime: use after free, dangling pointers, double free (46)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -756,7 +756,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [MP-207](#mp-207) | Multiplayer (saves) / MessageNet / Sensors | CGSSocket::Open keeps a closed handle after a bind failure | a bind failure (port in use, without retry) followed by a use of the socket object. Today's callers are gated ... |
 | [SIM-13](#sim-13) | SH3Sim / Sim / game | unit_Ship / unit_Submarine copy constructors share the engines' owned arrays | only cloning a unit after its Init ran. Units are cloned from library templates that never ran Init (arrays 0)... |
 | [SIM-116](#sim-116) | SH3Sim / Sim / game | Weapons keep a pointer to the fight commander's skill after it is gone | data that puts cmdr_AIShip (or AIAirplane / AIHumanSub, which chain to it) on a unit that is not a unit_Ship (... |
-| [SIM-212](#sim-212) | SH3Sim / Sim / game | ~CGameInfo frees new[] arrays with delete and never removes itself as a game event listener | only the CGameSim teardown at exit (~CGameSim deletes m_gameInfo, scene.cpp:322, before its sub-objects that h... |
 | [SIM-228](#sim-228) | SH3Sim / Sim / game | The per-frame object loop keeps a raw `next` pointer while objects act | not shown: unit removal is done by the mission/unit logic after this loop (m_units->UpdateLogic, :1428), and A... |
 | [GA-09](#ga-09) | sh3.exe pages (gap pass) | Crew order prompt keeps the raw contact pointer while it is open | the "engage?" prompt left open while game time runs (the "ModalMsg" context only restricts commands; no pause ... |
 | [GA-10](#ga-10) | sh3.exe pages (gap pass) | Net sync page releases its MessageNet ID on every Refresh without marking it nil | Refresh twice without a ResetAlpha in between (a second close/reset of the chat page). Not confirmed how often... |
@@ -1033,17 +1032,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** before each `return 1` after a successful cmdr_AIFight::Init, and in ~cmdr_AIFight while m_pD8 is valid, reset `m_pA8 = &g_fSim108` for the weapons whose m_pA8 is `&m_fSkill`. Running commanders are unaffected.
 - **Test:** emucheck/native: run cmdr_AIShip::Init on a fake non-ship unit with one weapon; after the commander is deleted the weapon's m_pA8 must be &g_fSim108.
 - **Notes:** in the destructor path from a unit's death m_pD8 may already be gone; do the reset only in the Init-failure path and in Leave/ReleaseUnits, not blindly in the destructor.
-
-<a id="sim-212"></a>
-### SIM-212: ~CGameInfo frees new[] arrays with delete and never removes itself as a game event listener
-
-- **Verdict:** milder than the entry
-- **Cause:** `delete m_patrols[i]` / `delete m_careers[i]` (gameinfo.cpp:2130-2133) free `new(__FILE__, line) SPatrol[n]` blocks; the types are POD (no destructors, no array cookie) and both forms reach the same engine free, so this is formally UB but benign. The constructor's `src->AddListener(this)` (gameinfo.cpp:479-484) has no RemoveListener (the interface has one, EnvSim/GameEvents.h:20).
-- **Trigger:** only the CGameSim teardown at exit (~CGameSim deletes m_gameInfo, scene.cpp:322, before its sub-objects that hold the source). No event is known to be sent during that window.
-- **Effect:** none observed; a CTD on exit if the source ever notifies after the delete.
-- **Fix:** use delete[] (no code change in effect), and call RemoveListener in ~CGameInfo after finding the source again (m_sim->m_20 is still alive at that point). No gameplay effect.
-- **Test:** native test only (teardown order); in-game: quit to desktop under a debugger.
-- **Notes:** low priority.
 
 <a id="sim-228"></a>
 ### SIM-228: The per-frame object loop keeps a raw `next` pointer while objects act
@@ -3264,7 +3252,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** FileManager native tests with `--stability`.
 - **Notes:** related: [GW-SaveFileAs](#gw-savefileas).
 
-## Null pointer dereferences (111)
+## Null pointer dereferences (110)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -3354,7 +3342,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [SH3A-07](#sh3a-07) | sh3.exe core / careers | Career history page crashes on an emblem path without '/' or shorter than 4 characters | the game itself always writes `data/emblems/subemblems[/flotillas]/<name>.tga` (PageUboat.cpp:1380/1382) or "N... |
 | [SH3A-14](#sh3a-14) | sh3.exe core / careers | Crew figure placement dereferences missing objects (NULL model, missing dummy) | crew / figure mods: a body model without DMY_Binocular01/02 (stock Body01.dat has DMY_Binocular01, body2.dat D... |
 | [SH3A-15](#sh3a-15) | sh3.exe core / careers | CGame::Action calls the multiplayer session without a NULL test every frame | Multiplayer.act missing / failing to load, or skipped with `[General] SkipActs` in the community-patch build (... |
-| [SH3A-16](#sh3a-16) | sh3.exe core / careers | WM_CLOSE before CGame exists dereferences g_pGame (NULL) | Alt+F4 (or a close from the taskbar) queued during Init3DEngine / right after the intro, dispatched by that fi... |
 | [SH3A-60](#sh3a-60) | sh3.exe core / careers | Unchecked lookups in the barracks page | a player boat model without the damage controller 0x2e7a6593 (custom boats), a menu set without page 0x6200000... |
 | [GE-03](#ge-03) | Kernel render / math / sound | SdPlaylist::Enable / Select index m_ppSounds without testing it (reached every frame from SdSubCtl) | an interior model whose DepthCranks playlist has no files (mods), at the first environment change outside the ... |
 | [GE-11](#ge-11) | Kernel render / math / sound | MenuSound dereferences a failed CreateSoundSource | Sound.act not loaded (missing file, or skipped through the community-patch SkipActs option) while SH3Sound.act... |
@@ -4322,17 +4309,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native test in the CP build with Multiplayer.act in SkipActs (game reaches the main menu); emucheck of 0x004040f0 with GetRuntimeClass stubbed to return NULL.
 - **Notes:** the decision "SkipActs must not list Multiplayer.act" is the cheapest fix; the full guard set is needed only if skipping it should be supported.
 
-<a id="sh3a-16"></a>
-### SH3A-16: WM_CLOSE before CGame exists dereferences g_pGame (NULL)
-
-- **Verdict:** confirmed
-- **Cause:** `MainWndProc` (0x00401830): `case WM_CLOSE: if (g_pGame->CanClose()) ...` without the NULL test that WM_ACTIVATEAPP in the same switch has. Main.cpp:275 pumps one `DoFrame()` (message dispatch) before `new CGame` (line 276); Alt+F4 is turned into WM_CLOSE by `DefWindowProcA` in the WM_SYSKEYDOWN/VK_F4 branch. After a successful close `g_Window` is deleted but not set to NULL.
-- **Trigger:** Alt+F4 (or a close from the taskbar) queued during Init3DEngine / right after the intro, dispatched by that first DoFrame. Rare (impatient users).
-- **Effect:** NULL `this` call in CanClose: CTD instead of a clean exit.
-- **Fix:** `if (!g_pGame || g_pGame->CanClose())` (with g_pGame NULL just Close3DEngine / destroy the window), and `g_Window = NULL` after delete. No change once the game runs.
-- **Test:** in-game only (Alt+F4 during start-up), or a native harness calling MainWndProc(WM_CLOSE) with g_pGame = NULL.
-- **Notes:** none.
-
 <a id="sh3a-60"></a>
 ### SH3A-60: Unchecked lookups in the barracks page
 
@@ -5062,7 +5038,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test with a synthetic 70000-vertex mesh: indices all < nv and equal to the vertex they came from; in-game with a known high-poly mod model.
 - **Notes:** K4. Strictly this is a rendering-correctness fix, not a crash: it changes what the player sees only for meshes that are broken today, so it fits A.
 
-## Floating point: NaN, infinity, domain errors (12)
+## Floating point: NaN, infinity, domain errors (11)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -5074,7 +5050,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [SIM-03](#sim-03) | SH3Sim / Sim / game | unit_Airplane autopilot divides by the forward speed (NaN at zero speed) | an airplane whose velocity is exactly zero while the autopilot speed order (m_n3D8) is set, e.g. one placed wi... |
 | [GD-04](#gd-04) | camera behaviours / map / GameService | FollowPath: a zero tangent makes the curve parameter infinite/NaN and the camera position NaN for good | an event-camera path segment whose Bezier tangent is zero at the evaluated parameter (coincident control point... |
 | [GD-14](#gd-14) | camera behaviours / map / GameService | Optical: message 0xCE48E01F sets the zoom unclamped; a zero zoom divides the field of view by 0 | the only stock sender is CPageDeckgun::Action (PageDeckgun.cpp:116, 137), which sends 1.0 or the value it just... |
-| [GD-25](#gd-25) | camera behaviours / map / GameService | RotSpring normalises a zero vector when the target point is at the camera position | the target point (`m_vPoint` in the target's frame) coincides with the camera position, e.g. a camera placed e... |
 | [GE-12](#ge-12) | Kernel render / math / sound | Map() divides by zero when an engine reports a zero maximum speed | a unit whose propulsion has "eng_rpm" 0 or a zero StdByMaxRpm in its sound settings, with the engine on (mods ... |
 | [GE-27](#ge-27) | Kernel render / math / sound | QuatToColor turns NaN components into a set top bit of the packed colour | a NaN colour or alpha reaching the packer (e.g. the 0/0 transparency case noted in the audit). Rare, data/stat... |
 | [GE-28](#ge-28) | Kernel render / math / sound | numeric edges of the Math helpers (NaN or untouched outputs) | (1) data with non-uniformly scaled / mirrored node matrices converted to quaternions; (2) a zero sun / moon / ... |
@@ -5105,12 +5080,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### COL-100: BezierWP numeric/NULL edge cases
 
 - **Verdict:** confirmed (mods / damaged data)
-- **Cause:** BezierWaypoint.cpp: UpdateBezier (:110-114) normalises `next->world.t - this->world.t` when the next waypoint has a zero tangent; for two waypoints at the same position that is a zero vector (NaN tangent); :126 and :132 `obj->parent->world.m` without a parent test; Load (:291-306) reads `data + 8` as a string and 24 bytes of the old record with no size test; GetEventCoef / GetEventName (:276-278) index m_pEvents with no bound.
-- **Trigger:** an event-camera path with coincident waypoints, a waypoint object at the root, a short data block (damaged file), or a caller passing a bad event index.
-- **Effect:** NaN camera path (camera vanishes / NaN view), NULL-deref CTD, reads past the block.
-- **Fix:** skip the normalisation (use a zero tangent) when the offset length is below an epsilon; use identity rotation without a parent; require size >= 24 (and a terminator for the name test) in Load; bound the event index (return 0 / NULL). Valid paths unchanged.
+- **Cause:** BezierWaypoint.cpp: :126 and :132 `obj->parent->world.m` without a parent test; Load (:291-306) reads `data + 8` as a string and 24 bytes of the old record with no size test; GetEventCoef / GetEventName (:276-278) index m_pEvents with no bound.
+- **Trigger:** a waypoint object at the root, a short data block (damaged file), or a caller passing a bad event index.
+- **Effect:** NULL-deref CTD, reads past the block.
+- **Fix:** use identity rotation without a parent; require size >= 24 (and a terminator for the name test) in Load; bound the event index (return 0 / NULL). Valid paths unchanged.
 - **Test:** native unit tests per case.
-- **Notes:** none.
+- **Notes:** re-check 2026-11-30 (original binaries): the zero-tangent part was not a fault and its fix was removed. For coincident waypoints UpdateBezier (BezierWaypoint 0x10001d90) calls Kernel Normalize (0x1000ac60), which uses the factor 1e38 for a zero length (`fld [0x10056a0c]`, 0x1000ac9f), so the tangent is (0, 0, 0), not NaN. The fix's `|t1|^2 >= 1e-12` test also changed waypoints 0 < d < 1e-6 apart (1.4b: unit vector * 0.01; the fix: the raw tiny offset * 0.01). BezierWaypoint.cpp:113 is the original `Normalize(t1, t1)` for both Enabled values; the parent, short-block and event-index parts stay (failure cases only).
 
 <a id="mis-33"></a>
 ### MIS-33: Air strike placement divides by the base-target distance
@@ -5166,17 +5141,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** clamp p1 to [m_fMinZoom, m_fMaxZoom] in E01F (treat <= 0 as 1), and ignore SetZoom while `!m_bActive`. Stock values (1.0 and the read-back zoom, already inside the range) are unchanged; the `m_bActive` check should be confirmed in-game first because it changes which camera a forwarded zoom affects.
 - **Test:** emucheck of 0x100081f0 with p1 = 0.0f; check the camera parameters.
 - **Notes:** if the m_bActive part turns out to change the deck-gun view, keep only the clamp.
-
-<a id="gd-25"></a>
-### GD-25: RotSpring normalises a zero vector when the target point is at the camera position
-
-- **Verdict:** confirmed (rare state)
-- **Cause:** `CRotSpring::Action` (Springs.cpp:157-162): `SprSub(m_vTarget, target, obj->world.t); Normalize(m_vTarget, m_vTarget);` with no length test; a zero difference gives NaN, which CSpring::Action integrates into `m_vOut`, and `asin`/`atan2` turn into a NaN rotation that persists through the spring state.
-- **Trigger:** the target point (`m_vPoint` in the target's frame) coincides with the camera position, e.g. a camera placed exactly at the locked object's target point. Rare in stock play (the camera orbits at a distance), possible with mods or degenerate zoom/limits.
-- **Effect:** NaN view (black or garbage) for the rest of the lock; no crash found.
-- **Fix:** skip the spring update for that frame when the length is below a small epsilon (keep the previous m_vTarget). Normal views unchanged.
-- **Test:** native test of Action with target point == camera position; the rotation must stay finite.
-- **Notes:** none.
 
 <a id="ge-12"></a>
 ### GE-12: Map() divides by zero when an engine reports a zero maximum speed
@@ -5845,13 +5809,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native test: fill tab 4 and tab 5 lists in both orders and compare counts.
 - **Notes:** low priority; keep the layout in the byte-matching build.
 
-## Wrong tests and wrong variables (no gameplay effect) (58)
+## Wrong tests and wrong variables (no gameplay effect) (56)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
 | [COL-10](#col-10) | SH3Collisions / EnvSim / controllers | Validate's bad-box report reads the sphere array out of bounds (crash consequence of a KNOWN bug) | a box zone with a coordinate beyond +-1e6 (typical of a corrupted or hand-edited .zon) on a model with no or f... |
 | [COL-15](#col-15) | SH3Collisions / EnvSim / controllers | An unknown compartment name matches the uncategorised zones | an interior state-machine graph (mod) naming a compartment that does not exist. Stock names (Command Room, Eng... |
-| [COL-17](#col-17) | SH3Collisions / EnvSim / controllers | A ship that breaks during the collision pass ends the pass for that frame | a breakable ship broken by a hard ramming or grounding (damage >= 10 below the waterline); vanilla and mods, S... |
 | [COL-56](#col-56) | SH3Collisions / EnvSim / controllers | InteriorEffectsManager::PlayEffect leaves its static recursion root set on the error path | StartEffect/StopEffect/PlayRandomEffects on an effect object with no parent (an unresolved or root-level "Obje... |
 | [COL-82](#col-82) | SH3Collisions / EnvSim / controllers | Focusable3DObj command names match regardless of their letters | MSG_FIND_COMMAND, sent only by CPageInterior::SetupScreen to find the interior object that shows a map view (N... |
 | [COL-84](#col-84) | SH3Collisions / EnvSim / controllers | AnimationControl::SetSpeed tests the controller's own name | the "ChangeAnimSpeed" state-machine action (StateMachineCtl/AnimActions.cpp:212); no stock graph uses it. Mods... |
@@ -5894,7 +5857,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [KRN-20](#krn-20) | Kernel / FileManager / Utils / sound / our code | CIniFile::FindSection returns a section with a different name on a hash collision | a lookup of a section name that does not exist (or exists later in the multimap) and collides with one that ex... |
 | [KRN-23](#krn-23) | Kernel / FileManager / Utils / sound / our code | big-file index keyed only by name hash: lookups can return another file | the only archive the game opens is Data/Terrain/Data/TerrainData.BFI (game/Terrain.cpp:387; read through FileR... |
 | [KRN-30](#krn-30) | Kernel / FileManager / Utils / sound / our code | CVarSet::Test checks `v >= hi` instead of `v <= hi` (state-machine "...VarBetween") | a state machine (crew/animation .sm data embedded in .dat files) using IsGlobalVarBetween/IsLocalVarBetween. P... |
-| [A2-SIM-02](#a2-sim-02) | SH3Collisions / collision manager | When the next ship in the list broke apart, the ships after it missed that frame's collision tests | a collision or explosion breaks the list successor of the ship being tested |
 | [A2-CPK-05](#a2-cpk-05) | Sound | A sound that ran once without a sound device stays silent after the device appears | the sound device is unavailable at the first init (held by another program, unplugged) and available later in the same run |
 | [A2-CPK-06](#a2-cpk-06) | BezierWaypoint | The size check of COL-100 rejected a property-format waypoint block shorter than 24 bytes | a hand-made BezierWP block of 17 to 23 bytes; nothing the engine writes is that short |
 | [A2-MP-09](#a2-mp-09) | MessageNet / diagnostics | The MP-13 diagnostic counted send passes, so it logged on ordinary saves | probably any save with a unit of more than about 22 damage zones (a message that splits itself) |
@@ -5929,17 +5891,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** in both functions, `if (id == -1) { Trace("ERORR: Invalid compartiment name ..."); return false; }` before FindCompartment. Valid names are unaffected.
 - **Test:** native unit test with a stub zones list containing uncategorised flooded zones and the name "Foo".
 - **Notes:** reclassified from B (not player-visible in stock).
-
-<a id="col-17"></a>
-### COL-17: A ship that breaks during the collision pass ends the pass for that frame
-
-- **Verdict:** confirmed (not player-visible; see GAMEPLAY_FIXES)
-- **Cause:** SH3ColManager::Action's grounding loop and pair loop (SH3ColManager.cpp ~1151-1298) advance with `n = n->next` / `m = m->next` after the listener calls. When a listener's damage breaks the ship (OnImpact/OnCollision -> HitDamage -> CanBreak -> Break), Break (ColisionableObject.cpp:403) does `m_Node.Remove()`, which sets next = 0 (Kernel/Runtime.cpp:46-54), so the loop ends. After Break the grounding loop also calls `col->UpdateCenter()` on the broken ship, and Break ends with `parent->RemoveChild(obj, m_bBreakable, true)`, which deletes at once when m_bBreakable is false.
-- **Trigger:** a breakable ship broken by a hard ramming or grounding (damage >= 10 below the waterline); vanilla and mods, SP and MP; rare.
-- **Effect:** the remaining ships get no grounding/collision test for one frame (invisible); a theoretical use-after-free if a non-breakable object were removed immediately inside the loop.
-- **Fix:** take `next` before the listener calls and skip entries whose node is no longer linked (node->pprev == 0); in the pair loop re-check that the outer node is still linked before continuing the inner loop. Results for frames without a break are identical.
-- **Test:** native unit test of the loop with a stub listener that removes the current node.
-- **Notes:** saving `next` alone is not enough if the listener also unlinks the saved node (both ships of a pair can break); hence the "still linked" test.
 
 <a id="col-56"></a>
 ### COL-56: InteriorEffectsManager::PlayEffect leaves its static recursion root set on the error path
@@ -6401,17 +6352,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** `lo <= v && v <= hi` behind [Stability] FixStateMachineVarBetween (default 0, as GAMEPLAY_FIXES recommends), because a mod may have been tuned to the actual behaviour. With the default the original behaviour is kept bit for bit.
 - **Test:** native unit test of CVarSet::Test(name, 1, 3) with v = 2 (original false, fixed true) and v = 5 (original true, fixed false); behaviour with the switch at 0 identical to the original (emucheck on 0x10007350).
 - **Notes:** strictly this is not a stability fix (no crash/UB); it belongs in A only because vanilla shows no difference. For modded data it is a B-type change, hence the default-off switch. Keep it out of the "always on" fix batch.
-
-<a id="a2-sim-02"></a>
-### A2-SIM-02: When the next ship in the list broke apart, the ships after it missed that frame's collision tests
-
-- **Verdict:** ours: defect of the stage-2 fix COL-17 (found by audit 2, CONFIRMED; wrong behaviour for one frame, low).
-- **Cause:** COL-17 made the collision manager's two loops (SH3Collisions/SH3ColManager.cpp) save the next ship before the body runs, so that a ship that breaks during its own turn does not end the pass. It did not cover the case that the saved next ship is the one that breaks: `Break` unlinks that ship's node and clears its `next`, the loop stepped onto the unlinked ship and ended there.
-- **Trigger:** pair loop: ship a collides with its list successor b and the collision breaks b. Grounding loop: an exploding object breaks the successor of the grounded ship.
-- **Effect:** every ship behind b in the list got no grounding or pair test in that frame. In this case v1.3 was better (its outer loop went on from a's successor). No use after free: the removal of a broken ship is deferred.
-- **Fix:** `StabColStep(n, saved)` (SH3ColManager.cpp:1135-1144) returns the current node's successor when the saved successor has been unlinked and the current node is still linked, otherwise the saved one. Both outer loops use it in their step expression (:1162, :1237), so it also applies after the `continue`s. Enabled=0 steps with `n->next` as the original. The inner pair loop is unchanged (its listener can only break a or b, and a is handled).
-- **Test:** by reading. Not run in the game.
-- **Notes:** parent entry: [COL-17](#col-17).
 
 <a id="a2-cpk-05"></a>
 ### A2-CPK-05: A sound that ran once without a sound device stays silent after the device appears
@@ -7070,3 +7010,50 @@ These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY
 - **Cause:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, stored as a short. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h.
 - **Trigger:** (1) tracks exported with step/mode-3 interpolation; (2) a float-array animation (vertex/UV) whose selected values are all equal in the reset frame; (3) Transform3D controllers with two sub-controllers; (4) SetSwapTarget/SetSwapSource with a source/target type that uses the rect (no caller in our sources; SH3Collisions imports both, Placeholder1.cpp, no call seen).
 - **Notes:** K1, K4. Only (2) is an undefined-value case and it has no effect; the rest are behaviour bugs: not category A.
+
+<a id="sh3a-16"></a>
+### SH3A-16: WM_CLOSE before CGame exists calls CanClose through g_pGame (NULL)
+
+- **Verdict:** not a bug (re-check of 2026-11-30 against the original binary; the fix was removed). Filed as confirmed by the cause review, which read our source.
+- **Cause (as filed):** `MainWndProc` (0x00401830): `case WM_CLOSE: if (g_pGame->CanClose()) ...` without a NULL test; one `DoFrame()` is pumped before `new CGame`, so an Alt+F4 queued during start-up reaches it with g_pGame NULL.
+- **What 1.4b does:** WM_CLOSE (0x4018b9) calls `CGame::CanClose` (0x402d70) with `ecx = g_pGame`, and CanClose never reads `this`: it only tests the exit prompt `g_pExitPrompt_r3` ([0x54499c], NULL before CGame exists) and returns 1. `delete g_pGame` is skipped for NULL (`test ecx,ecx` at 0x4018d2), Close3DEngine runs, `delete g_Window` (the CWindow destructor 0x4025e0 calls DestroyWindow; WM_DESTROY posts WM_QUIT) and DoFrame ends the loop: a clean exit, no crash.
+- **What the fix did:** with `[Stability] Enabled=1` a close before CGame existed posted WM_QUIT and left the case at once, without Close3DEngine and without deleting the window (so without the CWindow destructor and its display-mode restore); it also set g_Window = NULL after the delete.
+- **Now:** SH3/Main.cpp:129 is the original line for both Enabled values; our build's WM_CLOSE path is 1.4b's instruction for instruction (CanClose call, `je` past the close, `test ecx,ecx` before the deleting destructor, Close3DEngine, the g_Window test and delete). 1.4b does not clear g_Window either.
+- **Notes:** our CanClose (SH3/Game.cpp:755) reads only g_pExitPrompt_r3, like the original, so the call through NULL is harmless in our build too.
+
+<a id="gd-25"></a>
+### GD-25: RotSpring normalises a zero vector when the target point is at the camera position
+
+- **Verdict:** not a bug (re-check of 2026-11-30 against the original binary; the fix was removed). Filed as confirmed (rare state) by the cause review, which assumed Normalize divides by the length.
+- **Cause (as filed):** `CRotSpring::Action` (Springs.cpp:157-162): `SprSub(m_vTarget, target, obj->world.t); Normalize(m_vTarget, m_vTarget);` with no length test.
+- **What 1.4b does:** Kernel `Normalize` (0x1000ac60) does not divide by a zero length: `fucompp` of the length with 0 and `jnp 0x1000ac9f` load the factor 1e38 (`fld [0x10056a0c]`) instead of 1/length, so a zero vector stays (0, 0, 0): no NaN. CRotSpring::Action (CameraBehavior 0x1000ac90) has no other division. A NaN input gives NaN in 1.4b and in our code alike.
+- **What the fix did:** with `[Stability] Enabled=1` it skipped the spring and rotation update for the frame when |d|^2 <= 1e-12, i.e. also for 0 < |d| < 1e-6, which 1.4b normalises normally, and left m_vTarget unnormalised.
+- **Now:** camera/CameraBehavior/Springs.cpp:159 calls Normalize as the original for both Enabled values. Our Kernel Normalize (Kernel/Math.cpp:239-247) has the same 1e38 rule.
+- **Notes:** none.
+
+<a id="col-17"></a>
+### COL-17: A ship that breaks during the collision pass ends the pass for that frame
+
+- **Verdict:** not a bug (re-check of 2026-11-30 against the original binaries; the fix was removed together with its follow-up [A2-SIM-02](#a2-sim-02)). Filed as confirmed (not player-visible), with a theoretical use after free.
+- **Cause (as filed):** SH3ColManager::Action's grounding loop and pair loop advance with `n = n->next` / `m = m->next` after the listener calls; a listener that breaks the ship (Break -> `m_Node.Remove()`) ends the loop.
+- **What 1.4b does:** the loops step with the live successor after the body (`mov eax,[ecx+4]` at 0x1000dcad for the grounding loop; 0x1000e047 inner and 0x1000e05a outer for the pair loop). Kernel `sAutoList::Remove` (0x10018300) relinks the neighbours and zeroes the node's next and pprev (0x1001831c / 0x1001831f). A ship breaks inside the loop only through AddBreak (0x1000323a, needs m_bBreakable +0x185), and Break ends with `RemoveChild(obj, m_bBreakable = 1, true)` (0x1000218f-0x1000219d): the removal is always deferred, so nothing is freed during the pass and there is no use after free. A break of the current ship ends the pass for that frame (its next is 0); a broken successor is skipped (Remove relinked n->next). That is the original behaviour, not a fault.
+- **What the fix did:** with `[Stability] Enabled=1` the loops saved the successor before the body and went on after a break: the ships behind the broken one got grounding / collision tests and responses in that frame where 1.4b skipped them; the pair loop also stopped testing a broken ship a against later ships (1.4b went on) and went on after a broken b (1.4b ended a's inner loop).
+- **Now:** SH3Collisions/SH3ColManager.cpp:1192, 1267 and 1272 step with `n = n->next` / `m = m->next` as the original for both Enabled values; StabColStep (A2-SIM-02) is gone. Our build steps with the live successor like 1.4b (`mov reg,[reg+4]; test; jne`); SH3Collisions check PASS.
+- **Notes:** none.
+
+<a id="a2-sim-02"></a>
+### A2-SIM-02: When the next ship in the list broke apart, the ships after it missed that frame's collision tests
+
+- **Verdict:** removed with its parent [COL-17](#col-17) (2026-11-30). It was a defect of COL-17's fix (found by audit 2): the saved successor did not cover a broken successor.
+- **What 1.4b does:** the live step `n = n->next` after the body (SH3Collisions.act 0x1000dca9-0x1000dcb6, 0x1000e05a-0x1000e063): when a listener breaks the successor, Kernel sAutoList::Remove (0x10018300) has already relinked the current node, so the pass goes on with the ship after the broken one. That is the result A2-SIM-02's StabColStep restored for the fixed loops; it differed from 1.4b only in COL-17's own case (the current ship broken).
+- **Now:** with COL-17 gone the loops are the original ones for both Enabled values, so this case behaves as in 1.4b without any code of its own; StabColStep was removed (SH3ColManager.cpp:1165-1174 is a comment now).
+- **Notes:** none.
+
+<a id="sim-212"></a>
+### SIM-212: ~CGameInfo frees new[] arrays with delete
+
+- **Verdict:** not a bug (re-check of 2026-11-30 against the original binary). Filed as "milder than the entry".
+- **Cause (as filed):** `delete m_patrols[i]` / `delete m_careers[i]` (gameinfo.cpp, ~CGameInfo) free `new(__FILE__, line) SPatrol[n]` blocks.
+- **What 1.4b does:** ~CGameInfo frees each of the 2 x 111 table pointers with one call of the same import (`mov ebx,[0x51d4a0]`, loops of 0x6f at 0x4e449b and 0x4e44b4): the types have no destructors and no array cookie, so there is no delete / delete[] difference in the binary.
+- **Now:** no code change needed: gameinfo.cpp:2248 (`STAB_DO(delete[] ...) STAB_ORIG(delete ...)`) compiles to that single free with either Enabled value. The constructor's AddListener without a RemoveListener in the destructor is as in 1.4b; no event is known to be sent between the delete and the end of the teardown, and nothing is planned for it.
+- **Notes:** none.

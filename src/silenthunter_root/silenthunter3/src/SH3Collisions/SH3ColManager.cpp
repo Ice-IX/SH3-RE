@@ -1162,16 +1162,16 @@ SH3ColManager::SH3ColManager(sRuntimeInstance **list, sObject *owner) : sControl
     m_pOwner = owner;
 }
 
-// A2-SIM-02: the step of COL-17's loops (fixes on). The saved successor covers "the current ship broke"; when
-// instead the saved successor itself was unlinked (a listener broke it: Break -> m_Node.Remove() clears its
-// next and pprev) and the current ship is still linked, the successor is taken from the current node again
-// (Remove relinked it), so the pass goes on with the ship after the broken one, as v1.3 did.
-static inline sAutoList *StabColStep(sAutoList *n, sAutoList *saved)
-{
-    if (saved && !saved->pprev && n->pprev)
-        return n->next;
-    return saved;
-}
+// COL-17 / A2-SIM-02 (removed 2026-11-30, not a bug): the loops below step with the live `n = n->next` after
+// the body, as 1.4b (0x1000dca9-b6, 0x1000e05a-63). A ship broken by a listener (Break -> m_Node.Remove(),
+// Kernel sAutoList::Remove 0x10018300 zeroes its next and pprev; the RemoveChild is deferred, so nothing is
+// freed) ends the pass for that frame, and a broken successor is skipped because Remove relinked n->next.
+// The fixes' saved successor (COL-17) and its repair (A2-SIM-02's StabColStep) are gone: both
+// [Stability] Enabled values now run the original loops.
+//
+//
+//
+//
 
 // FUNCTION: SH3COLLISIONS 0x1000d5a0
 // The collision pass: every object against the terrain and the static objects, then every pair.
@@ -1188,8 +1188,8 @@ void SH3ColManager::Action(float dt)
 {
     if (dt == 0.0f && m_pOwner && SCENE_COMMANDS(m_pOwner))
         sRuntimeClass::Create(g_szSH3CollisionsCommands, &SCENE_COMMANDS(m_pOwner)->subObjects, (unsigned int)m_pOwner, 0);
-    sAutoList *n; sAutoList *stabNext; sAutoList *stabNextM;   // COL-17: the saved next nodes (used by the fixes only)
-    for (n = g_ColisionableObjects; n; n = STAB_SEL(StabColStep(n, stabNext), n->next)) { STAB_DO(stabNext = n->next)   // COL-17, A2-SIM-02 (StabColStep: the saved next ship broken by a listener): a ship broken by a listener (Break unlinks its node) does not end the pass
+    sAutoList *n;
+    for (n = g_ColisionableObjects; n; n = n->next) {
         ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *obj = (sObject *)col->target;
         if (!col->m_bCenterValid)
@@ -1264,12 +1264,12 @@ void SH3ColManager::Action(float dt)
                 col->UpdateCenter();
         }
     }
-    for (n = g_ColisionableObjects; n; n = STAB_SEL(StabColStep(n, stabNext), n->next)) { STAB_DO(stabNext = n->next)   // COL-17, A2-SIM-02
+    for (n = g_ColisionableObjects; n; n = n->next) {
         ColisionableObject *a = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *oa = (sObject *)a->target;
         if (!a->m_pZones)
             continue;
-        for (sAutoList *m = n->next; m; m = STAB_SEL(stabNextM, m->next)) { STAB_DO(if (!n->pprev) break; stabNextM = m->next)   // COL-17: stop the inner loop once ship a has broken
+        for (sAutoList *m = n->next; m; m = m->next) {
             ColisionableObject *b = ((TListNode<ColisionableObject> *)m)->owner;
             sObject *ob = (sObject *)b->target;
             if (!b->m_pZones)

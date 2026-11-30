@@ -910,7 +910,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Main.cpp:113-115, `MainWndProc` (SH3 0x00401830)
 - Origin: original
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-16)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-16). Re-check 2026-11-30 against the original binary: not a bug (CanClose 0x402d70 never reads `this`; the close before CGame exists exits cleanly); the fix was removed, see STABILITY_FIXES.md (Not fixed)
 - Kind: crash
 - Confidence: H
 - What: `case WM_CLOSE: if (g_pGame->CanClose()) {...}` - no NULL test, while WM_ACTIVATEAPP in the same function tests g_pGame. Messages are dispatched by the first `DoFrame()` (Main.cpp:275) before `new CGame` (line 276). The intro's window procedure swallows WM_CLOSE (Intro/Windowless.cpp:497), but Alt+F4 pressed during `Init3DEngine` / after the intro is queued and is turned into WM_CLOSE by DefWindowProc (line 123) in that first DoFrame. After a successful close `g_Window` is deleted but not cleared.
@@ -2823,7 +2823,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:2126-2135 CGameInfo::~CGameInfo (SH3 0x4e4460); constructor 479-484 (0x4fdda0)
 - Origin: original
 - Category: A
-- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-212)
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-212). Re-check 2026-11-30 against the original binary: not a bug (both forms are the same single free in 1.4b 0x4e449b); see STABILITY_FIXES.md (Not fixed)
 - Kind: crash (possible) / UB
 - Confidence: H
 - What: `delete m_patrols[i]` / `delete m_careers[i]` free memory allocated with `new SPatrol[n]`. The types are POD and use the engine allocator, so this is benign in practice. The constructor's `src->AddListener(this)` has no matching removal. The event source is a controller in CGameSim's sub-objects, and CGameSim deletes m_gameInfo before its sObject base destroys them.
@@ -5296,7 +5296,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ColManager.cpp:1151-1225 and 1226-1298, SH3ColManager::Action (SH3COLLISIONS 0x1000d5a0); ColisionableObject.cpp:403 (Break 0x10001e70: `m_Node.Remove()`)
 - Origin: original
 - Category: B
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-17)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-17). Re-check 2026-11-30 against the original binaries: not a bug (the live next step ends the pass; the break's removal is deferred, no use after free); the fix and A2-SIM-02 were removed, see STABILITY_FIXES.md (Not fixed)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-17)
 - Kind: wrong behaviour
 - Confidence: E
@@ -8307,7 +8307,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/Springs.cpp:157-162, CRotSpring::Action (CAMERABEHAVIOR 0x1000ac90)
 - Origin: original
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-25)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-25). Re-check 2026-11-30 against the original binary: not a bug (Kernel Normalize 0x1000ac60 keeps a zero vector at (0,0,0)); the fix was removed, see STABILITY_FIXES.md (Not fixed)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `Normalize(m_vTarget, target - camera)` with no length test; a zero difference gives NaN, which the spring integrates into m_vOut and `asin`/`atan2` turn into a NaN rotation.

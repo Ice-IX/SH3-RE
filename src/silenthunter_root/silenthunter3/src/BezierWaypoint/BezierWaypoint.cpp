@@ -110,7 +110,7 @@ sBezier *BezierWP::UpdateBezier(bool recurse)
             float t1[3];
             if (m_pNext->m_Tangent[0] == 0 && m_pNext->m_Tangent[1] == 0 && m_pNext->m_Tangent[2] == 0) {
                 Sub(t1, ((sObject *)m_pNext->target)->world.t, ((sObject *)target)->world.t);
-                STAB_DO(if (t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2] >= 1e-12f) Normalize(t1, t1)) STAB_ORIG(Normalize(t1, t1))   // COL-100: coincident waypoints: a zero tangent, not NaN
+                Normalize(t1, t1);      // (COL-100: Kernel Normalize 0x1000ac60 already gives a zero tangent for coincident waypoints, no NaN)
                 t1[0] *= 0.01f;
                 t1[1] *= 0.01f;
                 t1[2] *= 0.01f;
