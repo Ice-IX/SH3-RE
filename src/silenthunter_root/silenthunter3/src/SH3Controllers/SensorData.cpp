@@ -18,10 +18,13 @@ STAB_SWITCH(FixSensorStationCount, 1)
 
 int g_nSensors[6];                  // 0x1001f670  sensors per type (indexed by the type mask, sic)
 
+// COL-62: whole multiples M = 360 * 16^k off r while r > C (C = M + 360 as a float: r - M stays positive) or r < -M, the
+// same simple loops as the original's (r stays in its x87 register, each step exact below 2^66): 1.4b's value, faster
+#define WRAP_RED(M, C) while (r > C) r -= M; while (r < -M) r += M;
 // FUNCTION: SH3CONTROLLERS 0x1000ef00
 inline float WrapAngle(float a, float d)     // FITTED inline (not inlined): Sweep keeps this in esi across the calls (codegen-recipes item 39)
 {
-    float r = a + d; STAB_DO(if (!(r > -7.0e11f && r < 7.0e11f)) r = 0.0f; else if (r > 720.0f || r < -720.0f) r -= 360.0f * (float)(int)(r / 360.0f))   // COL-62: inf/NaN or a huge angle never leaves the loops
+    float r = a + d; STAB_DO(if (r >= 7.3786976e19f || r <= -7.3786976e19f) r = 0.0f; else { WRAP_RED(2.59407339e+19f, 2.59407339e+19f) WRAP_RED(1.62129587e+18f, 1.62129587e+18f) WRAP_RED(1.01330992e+17f, 1.01330992e+17f) WRAP_RED(6.33318698e+15f, 6.33318698e+15f) WRAP_RED(3.95824186e+14f, 3.95824186e+14f) WRAP_RED(2.47390116e+13f, 2.47390116e+13f) WRAP_RED(1.54618823e+12f, 1.54618823e+12f) WRAP_RED(9.66367642e+10f, 9.66367642e+10f) WRAP_RED(6.03979776e+09f, 6.03979827e+09f) WRAP_RED(377487360.0f, 377487712.0f) WRAP_RED(23592960.0f, 23593320.0f) WRAP_RED(1474560.0f, 1474920.0f) WRAP_RED(92160.0f, 92520.0f) WRAP_RED(5760.0f, 6120.0f) })   // COL-62: +-inf (and |r| >= 2^66, 1e17+ passes) never leave the loops; below, whole multiples 360 * 16^k are taken off first (WRAP_RED), so the loops end with 1.4b's value
     while (r > 360.0f)
         r -= 360.0f;
     while (r < 0.0f)
@@ -262,7 +265,7 @@ void CSensorData::Action(float dt)
 // FUNCTION: SH3CONTROLLERS 0x1000f660
 void CSensorData::Rotate(int dir, float dt)
 {
-    float step = m_fTotalArc / m_fSweepPeriod * dt; STAB_DO(if (!(m_fSweepPeriod > 0.0f)) step = 0.0f)   // COL-62: SweepPeriod <= 0: no sweep (inf step never ends Sweep)
+    float step = m_fTotalArc / m_fSweepPeriod * dt;     // (COL-62: an infinite step (SweepPeriod 0) is caught in Sweep and WrapAngle)
     if (m_bSkipSweep) {
         Sweep(dir, step);
         m_fTarget = m_fAngle;
@@ -308,7 +311,7 @@ void CSensorData::Sweep(int dir, float step)
         m_fTarget = m_pBearing[0].Min;
     }
     m_fPrev = m_fAngle;
-    float a = m_fAngle;
+    float a = m_fAngle; int stall = 0;     // COL-62
     if (!dir) {
         while (step > 0.0f) {
             float d = m_pBearing[i].Max - a;
@@ -318,7 +321,7 @@ void CSensorData::Sweep(int dir, float step)
                 m_fAngle = WrapAngle(a, step);
                 return;
             }
-            step -= d;
+            STAB_DO(if (step > 3.402823466e+38F && ++stall > m_nBearing + 1) { step = 0.0f; break; }) step -= d;   // COL-62: an infinite step stays infinite while every sector's d is finite: a full round of sectors so is the hang
             i = i < m_nBearing - 1 ? i + 1 : 0;
             a = m_pBearing[i].Min;
         }
@@ -331,7 +334,7 @@ void CSensorData::Sweep(int dir, float step)
                 m_fAngle = WrapAngle(a, -step);
                 return;
             }
-            step -= d;
+            STAB_DO(if (step > 3.402823466e+38F && ++stall > m_nBearing + 1) { step = 0.0f; break; }) step -= d;   // COL-62
             i = i >= 1 ? i - 1 : m_nBearing - 1;
             a = m_pBearing[i].Max;
         }
@@ -351,7 +354,7 @@ void CSensorData::GetSweep(float *prev, float *next, bool *full)
 void CSensorData::RotateToTarget(float dt)
 {
     if (m_fTarget != m_fAngle) {
-        STAB_RET(!(m_fSweepPeriod > 0.0f)) int dir = AngleDiff(m_fAngle, m_fTarget) > 0.0f;
+        int dir = AngleDiff(m_fAngle, m_fTarget) > 0.0f;     // (COL-62: an infinite step is caught in Sweep and WrapAngle)
         Sweep(dir, m_fTotalArc / m_fSweepPeriod * dt);
         int now = AngleDiff(m_fAngle, m_fTarget) > 0.0f;
         if (dir != now)

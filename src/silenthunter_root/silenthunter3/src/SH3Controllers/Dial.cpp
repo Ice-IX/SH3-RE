@@ -109,7 +109,7 @@ float CDial::GetValue(int* snd)
             m_sndAccum -= (int)m_sndAccum;
         }
     }
-    float t = STAB_SEL(m_valMax != m_valMin ? (*m_value - m_valMin) / (m_valMax - m_valMin) : 0.0f, (*m_value - m_valMin) / (m_valMax - m_valMin));   // COL-99: an empty range: the minimum, not NaN
+    float t = STAB_SEL(m_valMax != m_valMin || *m_value != m_valMin ? (*m_value - m_valMin) / (m_valMax - m_valMin) : 0.0f, (*m_value - m_valMin) / (m_valMax - m_valMin));   // COL-99: 0 / 0 (the minimum of an empty range): the minimum, not NaN; other values of an empty range give +-inf, clamped to 1 / 0 as the original
     t = __max(0.0f, __min(1.0f, t));
     if (m_flags & DIAL_LOGARITHMIC) t = DialLog(t, m_logBase);
     float mn = m_min; return mn + (m_max - mn) * t;
