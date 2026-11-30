@@ -2387,13 +2387,13 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/SimUnit.cpp:474-485, CSimUnit::GetLight (SH3SIM 0x100314c0)
 - Origin: original (FUNC-EQ)
 - Category: B
-- Behaviour review: not applied, no switch (distance part milder than the entry; beam test reversed in 1.4b, kept as 1.4b for now, decision pending); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-15)
+- Behaviour review: not applied, no switch (distance part milder than the entry; beam test reversed in 1.4b, kept as 1.4b (the user's decision, 2026-11-30)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-15)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `inv` = 1/distance (scene units); `v = in / (inv + inv + 1)` = in * d / (d + 2), so a unit gets MORE light from a point/spot light the farther away it is, up to the range (+0xE4), where it drops to 0. For a spot (0x10), `if (dot(dir_to_unit, light's y axis) > cos(cone)) v = 0`: inside the cone gives no light, outside gives light. That holds unless the engine's spot axis is -y. I could not confirm the sLight axis convention.
 - Trigger/effect: the AI's visual detection (Detect, "Light factor") of a target lit by a searchlight or flare would be weakest when the target is in the beam and close. That could explain lit targets being missed by the AI.
 - Fix idea: check sLight's spot direction in Kernel. If the beam is +y, invert the test and use in / (2*d + 1) (switchable).
-- Re-check 2026-11-30 (original binaries): the beam is -y (Kernel ActivateLight 0x10006c80, `fchs` x3 at 0x10006f0b-0x10006f1b), so c = -cos(angle to the beam axis) and `c > cos(half-angle)` (SH3Sim 0x1003160b-0x10031624) zeroes only a cone behind the lamp: a lit searchlight lights every unit in range wherever it points. Not "inside the cone gives no light". Kept as 1.4b for now (GAMEPLAY_FIXES.md#sim-15).
+- Re-check 2026-11-30 (original binaries): the beam is -y (Kernel ActivateLight 0x10006c80, `fchs` x3 at 0x10006f0b-0x10006f1b), so c = -cos(angle to the beam axis) and `c > cos(half-angle)` (SH3Sim 0x1003160b-0x10031624) zeroes only a cone behind the lamp: a lit searchlight lights every unit in range wherever it points. Not "inside the cone gives no light". Kept as 1.4b, the user's decision 2026-11-30 (GAMEPLAY_FIXES.md#sim-15).
 
 <a id="sim-16"></a>
 #### SIM-16: cmdr_AIFight::vf31 treats another unit's leader as a fight commander without a class test (suspicious)
