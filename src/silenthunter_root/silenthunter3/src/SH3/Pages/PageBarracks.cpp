@@ -4798,7 +4798,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
             MenuStr(0x24a), 0.0f, 0.0f, 0.0f, 1);
         m_116c->MoveTo(m_30c + 6.0f, m_310 - 46.0f, 8.0f, 80.0f, 0);
         m_116c->m_state = 0;
-        for (int i = 0; i < 13; i++) {  // pb14: a new i up to the end of this block (VC7.1 for-scope), as the original's second i home shows
+        int i; for (i = 0; i < 13; i++) {  // pb14: a new i up to the end of this block (VC7.1 for-scope), as the original's second i home shows
             m_138c[i] = new MenuStaticBmp(this, NULL, 0x67000110 + i);
             m_138c[i]->SetBitmap(0, "data\\menu\\data\\crew_sign.tga", 1, 5, 0xfffffffe, 0, 0, 0.75f, 0.625f);
             m_138c[i]->m_state = 0;
@@ -4895,7 +4895,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
             float x[8] = {602.0f, 484.0f, 286.0f, 226.0f, 770.0f, 652.0f, 375.0f, 127.0f};
             float y[8] = {562.0f, 562.0f, 562.0f, 561.0f, 562.0f, 562.0f, 562.0f, 570.0f};
             float w[8] = {49.0f, 117.0f, 88.0f, 59.0f, 117.0f, 117.0f, 108.0f, 98.0f};
-            for (int i = 0; i < 8; i++) {
+            int i; for (i = 0; i < 8; i++) {
                 m_2714[11 + i] = new MenuStatBmpArray(this, NULL, 0x27a70001 + i, 1, false, 1, 0, false, true, 0, 0, 0, true, false);
                 m_2714[11 + i]->SetBitmapChecked(0, "data\\menu\\data\\damage\\comp-2.tga", 1, 5, 0xfffffffe,
                                                  (float)i * (117 / 1024.0f), 0, u1[i], 536 / 1024.0f);
@@ -5382,7 +5382,7 @@ void CPageBarracks::PoolPageUp(int n, int list, int base)
         m_1330[list] = 0;
     int i;
     if (list == 0) {
-        for (int i = 0; i < 32; i++) {   // own counter (counter_scope_search, codegen-recipes item 93): PoolPageUp 0x426e20 1190 -> 1092
+        int i; for (i = 0; i < 32; i++) {   // own counter (counter_scope_search, codegen-recipes item 93): PoolPageUp 0x426e20 1190 -> 1092
             m_614[i]->m_state = 0;
             m_614[i]->m_current = 0;
         }

@@ -4154,7 +4154,7 @@ void CGameInfo::Init()
             int y = m_flotillas[k].m_date[cnt] - 1939;   // (gi6) before the test, as sh3.exe 0x4f55de
             if (STAB_SEL(m_flotillas[k].m_starting[cnt] && (unsigned)y < 10, m_flotillas[k].m_starting[cnt])) {   // SIM-210: years 1939..1948 only
                 m_flotillasByYear[y][0] = m_flotillas[k].m_date[cnt];
-                for (int i = 0; i < 10; i++)
+                int i; for (i = 0; i < 10; i++)
                     if (m_flotillasByYear[y][1 + i] == -1)
                         break;
                 m_flotillasByYear[y][1 + STAB_SEL(i < 10 ? i : 9, i)] = m_flotillas[k].m_flotilla;   // SIM-210: a full year row: the last slot

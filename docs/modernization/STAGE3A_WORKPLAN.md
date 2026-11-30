@@ -1110,6 +1110,31 @@ cross-build saves and multiplayer, both excluded (decision 1). A possible later 
 3a): a generator of their own for the particle effects, so effects cannot change gameplay; useful for 3c's x86/x64
 consistency.
 
+### 6.6 Finding: for-scope sites that compiled under VS2022 but changed meaning (2026-11-29)
+
+VC7.1 (no `/Zc:forScope`) keeps a `for (int i = ...)` variable alive to the end of the enclosing block; VS2022 ends
+it at the loop. Where a later use then finds an **outer** variable of the same name (C4288 under VC7.1, 105 sites in
+`game/gameinfo.cpp`, 524 in `SH3/Pages/PageBarracks.cpp`), VS2022 compiles it without an error, bound to the outer
+variable. Exact check: every TU of the VC7.1 recipes (sh3.exe, Kernel.dll and the 26 other DLLs / plugins; the 46 `/GL` objects
+compiled with `/GL-` for the check) built under VC7.1 with and without `/Zc:forScope` (`CL` / `_CL_`), each object
+compared per function (COMDAT bytes and relocation targets). Code differs in exactly three functions:
+
+* `CGameInfo::Init` (gameinfo.cpp:4157-4160, the Flotilla.cfg year-row search): **a bug**. The slot index after
+  `for (int i ...) if (row[1 + i] == -1) break;` was Init's own uninitialised outer `i` (VS2022 C4700 at the logical
+  line 3143): a starting flotilla was written to `m_flotillasByYear[y][1 + i]` with whatever `i` held (with the
+  stability switch on, any value of 10 or more as slot 9; a negative one out of the row) instead of the first free
+  slot.
+* `CPageBarracks::CPageBarracks` (PageBarracks.cpp:4801, 4898) and `CPageBarracks::PoolPageUp` (:5385): the
+  reconstruction's own-counter devices (a second `i` up to the end of the block, for VC7.1's register homes). The
+  later loops re-initialise `i`, so the behaviour was the same; only the code differed.
+
+Fix: `int i; for (i = ...)` on the same line (no line shifts, `__LINE__` unaffected), which binds the same block-scoped
+variable under both compilers. VC7.1 objects of both TUs are byte-identical before and after (apart from the object
+path in `.debug$S`), and with the fix `/Zc:forScope` changes no function in any TU. The other C4288 sites bind
+differently too but give identical code (each later use writes the variable first) and are left as they are.
+(An earlier inventory also listed `SetCrewConfig` and `UpdateReports`: an artefact of its per-function keying; the
+exact comparison shows no difference there.)
+
 ### 6.3 results: the differential-function harness (WP8 item 3, 2026-11-29)
 
 **Run:** `python src\tests\diff\run_diff.py [--quick]` (`--no-images` / `--no-exe` for one side, `--rebuild-images`,
