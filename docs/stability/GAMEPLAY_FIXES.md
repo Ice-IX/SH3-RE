@@ -2101,6 +2101,7 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **With the fix:** no visible change with stock or GWX tables. With mod tables that have 8 or more internal fore reserves plus extra reserves, the fix prevents the career's flotilla from being changed by the torpedo loadout.
 - **Switch:** none (category A: fixed without a switch; the review had suggested `[Stability] ForeExtraReserveIndex=1 (or treat as category A)`)
 - **Developer notes:** confirmed the merged re-trace (InitRoom PageTorpedo.cpp:496-506). GWX IXD2 has ForeResExtra=4 / AftResExtern=4: the four stray writes land in m_aftResExtern[0..3], which the aft external loop rewrites right after. No stock or GWX boat has ForeResIntern >= 8 with extras (XXI: 17 + 0).
+- **Implemented (premod-kind4, 2026-11-30):** as category A, only the out-of-bounds store (i >= 2) dropped; the documented `m_foreResExtra[i - intern]` is not applied (it would also change the two in-bounds values 1.4b keeps, which go into the patrol records: category B, no switch made).
 
 <a id="ui-11"></a>
 ### UI-11: List box leaks and tiny-list growth (no list affected)

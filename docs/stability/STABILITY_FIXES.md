@@ -2169,6 +2169,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** every patrol start in a VII or IX (stock ForeResIntern=4, ForeResExtra=2; GWX IXD2 4+4). The aft-external loop right after rewrites the clobbered `m_aftResExtern` slots that the boat uses; no stock/GWX boat has ForeResIntern >= 8 with extras (XXI 17+0).
 - **Effect:** stock/GWX: nothing visible (`m_foreResExtra[0..1]` keep their career value, which UpdateRoom keeps correct). Mod tables with ForeResIntern >= 8 and extras: the career's flotilla index and the field after it are overwritten with torpedo type ids (saved).
 - **Fix:** `m_foreResExtra[i - m_tubeCounts[2]] = m_28[12 + i];`. No change for stock tables except that `m_foreResExtra[0..1]` is refreshed at patrol start with the same values UpdateRoom would store.
+- **Status (premod-kind4, 2026-11-30):** implemented as: the store with i >= 2 dropped (`if (STAB_SEL(i < 2, 1))`), an in-bounds store kept. The Fix above (`m_foreResExtra[i - m_tubeCounts[2]]`) is not used: it also writes m_foreResExtra[0..1], which 1.4b leaves at the UpdateRoom values and which go into the patrol records (CareerUtils.cpp:273 / 1189): a category B change. 1.4b 0x40c6fa..0x40c702 stores to career + 0x1d9e1c + 4i for i >= ForeResIntern. Emulation of InitRoom with 4 + 2: on, the two stores at +0x1d9e2c / +0x1d9e30 are the only memory difference; off as the base build.
 - **Test:** emucheck of 0x40c4b0 with ForeResIntern=8, ForeResExtra=2 and a canary at +0x1d9e3c.
 - **Notes:** GAMEPLAY_FIXES suggests a switch; since the stored values equal the ones UpdateRoom writes, a plain fix is gameplay-neutral.
 
@@ -2411,6 +2412,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a truncated or malformed .tga texture (damaged mod files, bad converters); a paletted TGA whose pixels use indices beyond the map length.
 - **Effect:** heap over-read past the file buffer (CTD if it crosses into unmapped memory, otherwise garbage pixels); wrong colours for maps with a first index > 0.
 - **Fix:** pass the buffer size from sTexture::Load (dataSize / the file size held by the caller) and check header + idLength + colour map + pixel data (std) or each packet (RLE) against it, returning 0 on overrun; clamp palette indices to cmapEntries - 1. Leave the colour-map offset bug and the dead `bpp != 15` (15-bit TGAs rejected) as they are, since fixing them changes how existing textures look (B).
+- **Status (premod-kind4, 2026-11-30):** header / RLE bounds still not implemented: no size reaches sTexture::Load (the TGA bytes enter Kernel as a bare pointer through the exported sTexture ctor / AddTexture / SetData, from menubase, FileManager, Kernel's .dat loader and Caustics); bounding the reads needs a size-carrying exported path, an interface decision. GE-24: gliReadTGA loads every TGA texture (Kernel 0x10019cfc), not only caustics.
 - **Test:** emucheck on 0x1001bf50 with crafted TGAs (short file, RLE run past the end, palette index 255 with a 16-entry map) placed before a guard page; regression on all stock .tga files: identical decoded pixels.
 - **Notes:** K5. The table's "out-of-bounds reads/writes" overstates the writes.
 
@@ -2887,6 +2889,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** (2) is stock-reachable: stock basic.cfg [SUBMARINE_AMMO9] (Type IXD2) has ForeResExtern=8, so every frame of a running transfer from fore containers 7/8 writes "mm:ss" and then "Loading in mm:ss" over the drag state and two rack home positions. (1) any transfer/reload while that torpedo compartment has no crew (factor 0), stock-reachable; for rows 0-16 it overflows only into the next row's text, for row 17 (IXC/IXC40 with 6 fore containers, and IXD2) into the drag state.
 - **Effect:** the drag flag reads true (no drag can start until a drop), m_6f8/m_6fc hold text bytes, and dropped or returned rack containers move to garbage home positions; no crash found (the drop switch ignores unknown groups).
 - **Fix:** give rows 18 and 19 their own storage (the bytes after +0x6f4 are in use, so keep rows 0-17 in place and put two extra rows in a new member or a static per-page buffer, selected by a row accessor), and write every row with `_snprintf(row, 0x31, ...)` plus a terminator. Text that fits is unchanged.
+- **Status (premod-kind4, 2026-11-30):** part 2 implemented: rows 18/19 in CPageTorpedo::m_rowX (appended at +0x910; m_370 is [18][0x32], same layout), chosen by SlotRowFixed with the fixes on; the "no crew" text and the copies stay cut to 0x32 (part 1). Evidence: 1.4b UpdateGroupSlot case 0 pushes idx + 8 as the slot (0x40ddc4..0x40dde4); FormatReloadTime (0x40da4d / 0x40dac9) and SetSlotText (0x40daf4) address this + 0x370 + slot * 0x32. Emulation: off 100 / 100 equal; on, slots 18 / 19 write +0x910 / +0x942 instead of +0x6f4 / +0x726, slots 0..17 the same bytes.
 - **Test:** in-game: IXD2 at sea, transfer a torpedo from fore external container 7 or 8, then try to drag; native test of FormatReloadTime / SetSlotText with a canary after the row.
 - **Notes:** correction: the audit's "stock tables stop at 6" is wrong; the stock IXD2 has 8 fore and 4 aft external containers.
 
@@ -3770,6 +3773,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a player boat whose 3D/sim tree lacks an expected node (bad mod data). Stock boats are complete.
 - **Effect:** null read = CTD on the first crew order or frame; for 0 compartments no crash (NaN, attack allowed).
 - **Fix:** null tests with early returns at each site; in CanAttack treat 0 compartments as flooding = damage = 0 (the same "attack allowed" result as today's NaN path, without NaN).
+- **Status (premod-kind4, 2026-11-30):** the CWeaponStations sites implemented: ctor m_n10 = 0 without the 0x2dd99997 controller (1.4b 0x4c0429 `mov ecx,[eax+0x130]`), Update returns before m_pCtl + 0x130, FindSelectedWeapon returns -1 without m_pWeapons (1.4b 0x4c0470 indexes it; FindByID on a NULL parts list returns 0 itself, Kernel 0x10018853, so the ctor's lookup needs no guard). Emulation off: ctor, Update, FindSelectedWeapon 100 / 100 equal.
 - **Test:** emucheck per function with stub objects missing the node.
 - **Notes:** none.
 
@@ -3979,6 +3983,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a network game where the player's unit has no torpedo controller when the page is shown (unit being built or replaced). Single player relies on InitRoom.
 - **Effect:** NULL read: CTD of that client.
 - **Fix:** `if (!m_848) return;` after the lookup (try again next frame), and treat i == 12 as "no configuration". Normal frames unchanged.
+- **Status (premod-kind4, 2026-11-30):** the i == 12 part implemented: with the fixes on and no matching g_subAmmoCfg entry (1.4b 0x40dee6 stores i = 12 after the scan up to 0x56e6c0; g_subAmmoCfg[12] is the crew tables g_CrewRanges2.. there) Action skips UpdateRoom and leaves m_848 NULL, so the block below is skipped as for a missing room and the lookup is retried next frame.
 - **Test:** emucheck/native: Action with g_gameMode = 6 and a unit without the controller.
 - **Notes:** none.
 
@@ -4067,6 +4072,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a menu_1024_768.ini mod that lacks item 0x140000 (gauge bar), the stern lamp group (page id + 0x110000) or one of the other ids. The stock ini has them.
 - **Effect:** CTD every frame on the periscope, attack periscope or UZO page (after the "Menu ID not found" box).
 - **Fix:** NULL tests at each use (in Draw: `if (!m_bar) return;` before the store, in OnOpen: `if (group)`, `if (m_recog)`). No change when the items exist.
+- **Status (premod-kind4, 2026-11-30):** CanRaise / CanZoomOut implemented: the m_current stores skipped for a NULL m_6c / m_70 (1.4b 0x4b1723 / 0x4b1983 store to [item + 0x100] untested). Emulation off: CanZoomOut 100 / 100 equal; CanRaise the same 74 per-case differences as the base build (the Modernization layout hooks); on with the item NULL: 1.4b writes NULL + 0x100, ours nothing.
 - **Test:** an emucheck harness on 0x004b2340 with m_bar = 0. In-game with an ini that has the item removed.
 - **Notes:** same class as GB-15.
 
@@ -4287,6 +4293,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** the stock sender of 0xCE48E007 is CUnitPicker::Pick (Menu/UnitPicker.cpp:345: the clicked unit's object `m_4->m_2c`, or 0); FreeMove is in stock Cameras.dat. Whether a pickable unit's object can lack geometry, and whether the picker re-sends 0 before a unit object is deleted, was not established.
 - **Effect:** if reached: NULL read (CTD) when the free camera jumps to an object without geometry, or a read of a deleted object on re-activation.
 - **Fix:** test `m_pRef->geometry` (use the object position alone when missing); hold `m_pRef` through an sAutoPointer that clears it when the object dies. Normal jumps unchanged.
+- **Status (premod-kind4, 2026-11-30):** the sAutoPointer part is not implemented: sAutoPointer::Assign (Kernel 0x100190b0) links the pointer into the target's subObjects list, which changes that list for live targets, and the dangling case is not shown (CUnitPicker::Pick resends 0xCE48E007 at every pick, 0 when nothing is hovered).
 - **Test:** emucheck of 0x10006e70 with a reference object without geometry; in-game: free camera on a sunk ship that is then removed.
 - **Notes:** shares the target-lifetime question with GD-24 (same sender).
 
@@ -4331,6 +4338,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** Multiplayer.act missing / failing to load, or skipped with `[General] SkipActs` in the community-patch build (CP_LOAD_ACT). Stock install: always present.
 - **Effect:** CTD on the first menu frame. Note there are 32 unguarded `GetMultiplayerMaster()->` uses (PageGame.cpp x8, PageSaveInGame.cpp x5, SEnvMgr.cpp x4, MisUnits.cpp x3, ...), so guarding only CGame::Action and NetSettings moves the crash elsewhere.
 - **Fix:** make one helper `int MPMode() { IMultiplayerSession *s = GetMultiplayerMaster(); return s ? s->GetMode() : 0; }` and use it at every site (and test GetMultiplayerState / GetNetState for NULL in CNetListener ctor/dtor and StartNetGame); or simply refuse to skip Multiplayer.act in SkipActs. With the act loaded the results are identical.
+- **Status (premod-kind4, 2026-11-30):** every remaining site implemented: of the 138 master lookups in sh3.exe.vanilla (push 0xab0220ba) 39 use the result untested; each is guarded (list in FIX_STATUS), plus EnvSim.act 0x1000d7dc. Without the master the code acts as single player; with it, as 1.4b.
 - **Test:** native test in the CP build with Multiplayer.act in SkipActs (game reaches the main menu); emucheck of 0x004040f0 with GetRuntimeClass stubbed to return NULL.
 - **Notes:** the decision "SkipActs must not list Multiplayer.act" is the cheapest fix; the full guard set is needed only if skipping it should be supported.
 
@@ -4353,6 +4361,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** a player boat model without the damage controller 0x2e7a6593 (custom boats), a menu set without page 0x62000000 or without one of the barracks control ids (menu mods), or g_pSubWeapon not yet created. Stock data always provides them.
 - **Effect:** NULL read: CTD when the barracks page opens or ticks.
 - **Fix:** NULL tests with an early return (skip the update / control) at each site. Stock unchanged.
+- **Status (premod-kind4, 2026-11-30):** SaveScrollOrigin (0x43c010) stays unguarded: the controls it binds are used unguarded throughout the page's per-frame code (m_614[] 73 uses, m_730 59, ...), so a NULL test there only moves the fault.
 - **Test:** emucheck of each site with the lookup stubbed to NULL; in-game with a menu ini lacking one control.
 - **Notes:** the +0x288c cache is cleared when leaving the game (line 11273), so it does not dangle across missions.
 
@@ -6071,6 +6080,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** loading a save whose `.isf` is missing or unreadable while `.sav`/`.rsf`/`.psc` exist (after MP-05, a half-copied save, or files copied by hand). Writer B/C open failures here need an unwritable data folder. Rare but player-reachable.
 - **Effect:** wrong behaviour, game state: units created afterwards stay inactive (MisUnits.cpp:390, mode 3), MisNet OnUnitSpawned treats no unit as local, ConfigObject(0) is never sent, timed and repeating messages stall for t seconds of game time (clock restarted at 0), nothing is recorded, and every in-mission save fails (`GetMode() != 0`, PageModes.cpp:481). No crash found.
 - **Fix:** in Run, on any failure: Reset() (detach messenger, release recorder/reader/writers), SetC(0), SetMode(0), return false; and make PageGame react to the false return (show the load error and go back to the menu instead of starting the mission). A missing `.isf` should be checked already in CPageModeB::Start (fopen test) so the load is refused before the mission starts.
+- **Status (premod-kind4, 2026-11-30):** implemented: the Start check only, now with the reader's own Open (file and header, Replay.cpp StabReplayFileOk) instead of fopen. The Run part is not applied: in 1.4b Run (0x1000f610) leaves mode 3 only through the .isf Open (0x1000f6c0); Sync always returns 1 (0x1000f309) and SetMode(0) (0x1000f6fd) comes before the writer B / C opens (0x1000f815 / 0x1000f86e). Reset() in Run would call the messenger's vf10(0) = SetTransport(0), after which CMessenger::Update returns -1 and nothing is dispatched: worse than 1.4b unless PageGame also ends the mission (not done).
 - **Test:** crafted save set without its `.isf`: the load must be refused with the load error. In-game only for the PageGame part; the Start check is unit-testable.
 - **Notes:** the audit missed the clock reset. The same "mode 3 left set" situation exists when Command 0xC9 itself fails (PageLoadInMission.cpp:220 / PageLoadCareer.cpp:662 call SetHost(3) before it and only show the error); that is harmless only as long as no mission is started afterwards in mode 3.
 
