@@ -683,7 +683,7 @@ void CPageTorpedo::InitRoom()
         if (i < g_pGame->m_sim->m_career->m_tubeCounts[2])
             g_pGame->m_sim->m_career->m_foreResIntern[i] = m_28[12 + i];
         else
-            g_pGame->m_sim->m_career->m_foreResExtra[i] = m_28[12 + i];
+            if (STAB_SEL(i < 2, 1)) g_pGame->m_sim->m_career->m_foreResExtra[i] = m_28[12 + i];   // SH3B-36: 1.4b's index i (the overall one) is past m_foreResExtra[2] from i = 2 (0x40c6fa: m_aftResIntern, m_aftResExtern, m_flotSel..): that store is dropped, an in-bounds one stays
     }
 
     m_848->m_groups[1].m_count = g_subAmmoCfg[m_8c4].m_aftResIntern;
@@ -1046,13 +1046,13 @@ void CPageTorpedo::FormatReloadTime(float t, float scale, int type, int slot)
     if (g_pGame->m_sim->m_career->m_30[type] != 0.0f) {
         int secs = (int)((t * scale) / g_pGame->m_sim->m_career->m_30[type]);
         int mins = (int)(secs * 0.016666668f);
-        sprintf(m_370[slot], "%02d:%02d", mins, secs - mins * 60);
+        sprintf(STAB_SEL(SlotRowFixed(slot), m_370[slot]), "%02d:%02d", mins, secs - mins * 60);   // GA-05 part 2: rows 18/19 in m_rowX
         return;
     }
     char buf[256];
     char* fmt = g_MenuStrings.GetString(0x94);
     STAB_DO(char* s_ = g_MenuStrings.GetString(type + 0x27c); StabFmtCut(buf, sizeof(buf), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(buf, fmt, g_MenuStrings.GetString(type + 0x27c)))   // UI-12
-    STAB_DO(char t[0x200]; sprintf(t, "%s %s", g_MenuStrings.GetString(0x224), buf); StabCopy(m_370[slot], t, sizeof(m_370[0]))) STAB_ORIG(sprintf(m_370[slot], "%s %s", g_MenuStrings.GetString(0x224), buf))   // GA-05: the "no crew" text cut to its 50-byte row
+    STAB_DO(char t[0x200]; sprintf(t, "%s %s", g_MenuStrings.GetString(0x224), buf); StabCopy(SlotRowFixed(slot), t, sizeof(m_370[0]))) STAB_ORIG(sprintf(m_370[slot], "%s %s", g_MenuStrings.GetString(0x224), buf))   // GA-05: the "no crew" text cut to its 50-byte row
 }
 
 // Slot frames: 0..10 a torpedo of that type, 11 / 12 two placeholder pictures (12 for types
@@ -1063,12 +1063,12 @@ void CPageTorpedo::SetSlotText(MenuStatBmpArray* item, int slot, int textId, int
                                bool hasTorp, CTorpSlotInfo* info)
 {
     char buf[256];
-    STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(textId), "s", StabSLen(m_370[slot]), m_370[slot])) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(textId), m_370[slot]))   // UI-12
-    STAB_DO(StabCopy(m_370[slot], buf, sizeof(m_370[0]))) STAB_ORIG(strcpy(m_370[slot], buf))   // GA-05
+    STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(textId), "s", StabSLen(SlotRowFixed(slot)), SlotRowFixed(slot))) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(textId), m_370[slot]))   // UI-12
+    STAB_DO(StabCopy(SlotRowFixed(slot), buf, sizeof(m_370[0]))) STAB_ORIG(strcpy(m_370[slot], buf))   // GA-05 (part 2: rows 18/19 in m_rowX)
     if (item->m_barFill == 0.0f)
-        strcpy(m_370[slot], g_MenuStrings.GetString(9));
+        strcpy(STAB_SEL(SlotRowFixed(slot), m_370[slot]), g_MenuStrings.GetString(9));   // GA-05 part 2
     if (g_MenuFocus_p3 == item)
-        item->SetLabelText(m_370[slot], true);
+        item->SetLabelText(STAB_SEL(SlotRowFixed(slot), m_370[slot]), true);   // GA-05 part 2
     int frame = hasTorp ? info->m_frame : 13;
     item->m_barFrame = loaded ? frame : (frame >= 3) + 11;
     item->m_current = loaded ? (frame >= 3) + 11 : frame;
@@ -1149,7 +1149,7 @@ void CPageTorpedo::Action(float dt)
                     break;
             TorpFoldPin(false);  // FITTED (codegen-recipes item 80): keeps this lookup rolled, as sh3.exe
             m_8c4 = i;
-            UpdateRoom();
+            if (STAB_SEL(i < 12, 1)) UpdateRoom(); else m_848 = 0;   // GA-06: no g_subAmmoCfg entry for the boat (i = 12, 0x40dee6): 1.4b reads g_subAmmoCfg[12] (the crew tables after it) here and below; as no torpedo room yet (tried again next frame)
             UpdateUpgrades();
         }
         if (STAB_SEL(m_state == 1 && m_848, m_state == 1)) {   // GA-06: no torpedo room yet in a network game (InitRoom exits instead)

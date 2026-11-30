@@ -625,7 +625,7 @@ inline int RandomPercent()
 // FUNCTION: SH3 0x004c9550  (the group loop reads the leader through the group at each use, window test included: IsInTimeWindow(CUnitGroup*))
 void CMisUnitsConfig::UpdateRadioReports(float dt)
 { CR_L2();
-    if (GetMultiplayerMaster()->GetMode() == 3 || m_b84)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3) || m_b84)   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         return;
     if (--m_n20 > 0)
         return;

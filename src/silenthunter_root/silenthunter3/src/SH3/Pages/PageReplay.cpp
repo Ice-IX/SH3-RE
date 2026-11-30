@@ -167,7 +167,7 @@ int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
         case 0x1b000002:
             if (m_listBox->m_numItems) {
                 CReplayEntry* e = m_entries.Get(m_listBox->m_sel);
-                IMultiplayerSession* mp = GetMultiplayerMaster();
+                IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) break)   // SH3A-15: no Multiplayer.Master (act not loaded): no replay, as a failed play
                 SLoadArgsR args;
                 args.dir = e->m_dir;
                 args.name = e->m_name;

@@ -662,7 +662,7 @@ int CPageLoadCareer::Message(int msg, unsigned int id, unsigned int p)
                                 LC_SAVE(career, e->m_14));
                         g_pGame->m_sim->m_career->LoadCrewFile(0, sav);
                         g_gameMode = 7;
-                        IMultiplayerSession* mp = GetMultiplayerMaster();
+                        IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) { ShowLoadError(); break; })   // SH3A-15: no Multiplayer.Master (act not loaded): the load error, as a failed command 0xc9
                         sprintf(mpDir, "%s/%d", GetPlayerPath(), e->m_patrol);
                         args.dir = mpDir;
                         args.name = LC_SAVE(career, e->m_14);
