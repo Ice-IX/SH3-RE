@@ -415,11 +415,11 @@ void CPageNetSession::UpdateInfo(bool reset)
     else
         { int t = s_gameTypeStr[net->m_3c]; lan = g_MenuStrings.GetString(t); }
     int len = strlen(m_info);
-    int yesNo = s_yesNoStr[(unsigned char)net->m_40[4]];
+    int yesNo = s_yesNoStr[STAB_SEL((unsigned char)net->m_40[4] > 1 ? 0 : (unsigned char)net->m_40[4], (unsigned char)net->m_40[4])];   // GB-03: the host's byte indexes a 2-entry table
     char* sbf4 = g_MenuStrings.GetString(0xbf4);
-    int a4 = s_a4Str[(unsigned char)net->m_40[1]]; char* sa4 = g_MenuStrings.GetString(a4);
+    int a4 = s_a4Str[STAB_SEL((unsigned char)net->m_40[1] > 1 ? 0 : (unsigned char)net->m_40[1], (unsigned char)net->m_40[1])]; char* sa4 = g_MenuStrings.GetString(a4);
     char* sbfa = g_MenuStrings.GetString(0xbfa);
-    int ac = s_acStr[net->m_40[0]]; char* sac = g_MenuStrings.GetString(ac);
+    int ac = s_acStr[STAB_SEL((unsigned char)net->m_40[0] > 3 ? 0 : net->m_40[0], net->m_40[0])]; char* sac = g_MenuStrings.GetString(ac);
     char* sbd4 = g_MenuStrings.GetString(0xbd4);
     char* s8 = g_MenuStrings.GetString(8);
     sprintf(m_info + len,
@@ -501,7 +501,7 @@ void CPageNetSession::StartGame()
     g_startYear = e->m_date;
     SetCampaignDate(0);
     ((CCareer*)g_pGame->m_sim->m_career)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
-    GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)g_pGame->m_net.m_40[0]);
+    GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_40[0] > 3 ? 0 : g_pGame->m_net.m_40[0], g_pGame->m_net.m_40[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
     ((INetSyncS*)GetLocalObject(0xab0440ba))->Start();
     void* mission = (char*)g_pGame->m_sim->m_7ec + 0x2c18;
     if (!NetStateS()->Command(6, mission)) {
@@ -736,10 +736,10 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
                 return 0;
             if (!game->IsServer())
                 break;
-            STAB_DO(if (!state || !state->GetLocalPlayer() || !GetLocalObject(0xab0440ba)) return 0)   // GB-04 / A2-EXE-17: no net state, local player or sync object: no start
+            STAB_DO(if (!state || !GetLocalObject(0xab0440ba)) return 0)   // GB-04: no net state or sync object: no start (A2-EXE-17: the local player is tested in the loop)
             for (int i = 0; i < state->GetPlayerCount(0); i++) {
                 CNetPlayerInfo* p = state->GetPlayer(i, 0);
-                if (p && p->m_id != state->GetLocalPlayer()->m_id && !p->m_ready) {
+                STAB_RETV(p && !state->GetLocalPlayer(), 0) if (p && p->m_id != state->GetLocalPlayer()->m_id && !p->m_ready) {   // A2-EXE-17: no local player at 1.4b's dereference: no start
                     g_pExitPrompt_r3->ShowOK("", g_MenuStrings.GetString(0xbe0));
                     return 0;
                 }

@@ -30,9 +30,9 @@ static float Ease(float t)
 {
     float pos = t * 4.0f;
     float r = pos + 0.499f;                         // round to the nearest key
-    r += 8388608.0f; STAB_RETV(r < 8388608.0f, 0.0f)    // UI-07: a long overshoot gives a garbage key index; 0 = the end of the move
+    r += 8388608.0f;
     int k = *(unsigned char*)&r - 1;
-    ClampMin(k, 0);
+    ClampMin(k, 0); STAB_RETV(k > 3, 0.0f)   // UI-07: k 0..3 stay in the 5-key table; a long overshoot gives k 4..254; 0 = the end of the move
     float tan;
     float in = GetDefBezierTangents(g_MenuEaseKeys, 5, 1, k, &tan);
     Quat c;

@@ -600,7 +600,7 @@ void DrawValue(sCamera* cam, float value, float x, float y, unsigned int color, 
                char* suffix, int precision)
 {
     char buf[32];
-    STAB_DO(char t[0x200]; sprintf(t, "%.*f%s", StabClamp(precision, 0, 20), value, suffix ? suffix : ""); StabCopy(buf, t, sizeof(buf))) STAB_ORIG(sprintf(buf, "%.*f%s", precision, value, suffix))   // SH3A-37: cut to buf[32]
+    STAB_DO(char t[0x200]; sprintf(t, "%.*f%s", StabClamp(precision, 0, 20), value, suffix); StabCopy(buf, t, sizeof(buf))) STAB_ORIG(sprintf(buf, "%.*f%s", precision, value, suffix))   // SH3A-37: cut to buf[32]
     if (flags & 2)
         x -= 100.0f;
     else if (flags & 1)
@@ -646,7 +646,7 @@ void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, 
 // FUNCTION: SH3 0x00448a50
 char* GetCompassName(float heading)
 {
-    STAB_DO(if (heading < -1e7f) heading = 0) while (heading < 0)   // GA-14: -inf / below ~-8.6e9 never leaves the loop (360 under half an ulp)
+    STAB_DO(if (heading < -1e7f) { double r = fmod((double)heading, 360.0); heading = r != r ? 0.0f : (float)(r < 0 ? r + 360.0 : r); }) while (heading < 0)   // GA-14: -inf never leaves the loop (-> 0) and a huge negative takes ages: fmod gives the loop's exact sum
         heading += 360.0f;
     heading = heading * 0.044444446f + 8388608.0f;
     return g_MenuStrings.GetString((*(unsigned char*)&heading & 0xf) + 0x83e);

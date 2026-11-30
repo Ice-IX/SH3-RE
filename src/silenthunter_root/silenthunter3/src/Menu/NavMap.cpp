@@ -417,7 +417,7 @@ extern const SMapColor kColorGrey;      // 0x528fa8
 extern const SMapColor kColorDark;      // 0x528fb8
 extern SMapColor g_mapColor;            // 0x554464
 extern sMaterial* g_pMapBackground[9];  // 0x554440 (the map materials; [0] the background)
-extern sMaterial* g_mapIcons[5][4];     // 0x5543f0
+extern sMaterial* g_mapIcons[5][4]; static inline sMaterial* StabMapIcon(int flat) { return (unsigned)flat < 20 ? (&g_mapIcons[0][0])[flat] : 0; }   // 0x5543f0; UI-42: read flat as sh3.exe (flat -1 is the always-zero gap 0x5543ec)
 extern char g_mapLabels[5][0x20];       // 0x554490
 
 class CGame;
@@ -1435,7 +1435,7 @@ char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class
     SetMapLabel(g_mapLabels[0], label, value);
     label = g_MenuStrings.GetString(0x836);
     float f = c->m_heading;
-    value = GetCompassName(STAB_SEL(f > -1e7f && f < 1e7f ? f : 0.0f, f));   // GA-14: -inf or a huge negative heading loops forever in GetCompassName
+    value = GetCompassName(f);   // GA-14: GetCompassName guards -inf / huge negative headings itself
     SetMapLabel(g_mapLabels[1], label, value);
     label = g_MenuStrings.GetString(0x837);
     // |speed| as the argument: the implicit narrowing goes through sh3.exe's stack temp (0x4a530f)
@@ -1945,7 +1945,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
                     } else if (coarse || c->m_kind == 0 || (flags & 0x40)) {
 
                         drawn = DrawSymbol(cam, sx, sy, (char(*)[0x20])GetContactLabels(c, source || c->m_bShowSensors),
-                                           g_mapIcons[GetUnitCategory(c->m_type)][STAB_SEL((unsigned)c->m_nSizeClass < 4 ? c->m_nSizeClass : 0, c->m_nSizeClass)],   // UI-42: g_mapIcons[5][4]
+                                           STAB_SEL(StabMapIcon(GetUnitCategory(c->m_type) * 4 + c->m_nSizeClass), g_mapIcons[GetUnitCategory(c->m_type)][c->m_nSizeClass]),   // UI-42: g_mapIcons[5][4], indexed flat as [cat * 4 + size class]
                                            (float*)GetSideColor(c->m_side, fade), dir, source, true);
                     } else {
                         if (!IsLandType(c->m_type))
@@ -1963,7 +1963,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
                     dir[2] = fastsin(a);
 
                     DrawSymbol(cam, sx, sy, (char(*)[0x20])GetContactLabels(c, source || c->m_bShowSensors),
-                               g_mapIcons[GetUnitCategory(c->m_type)][STAB_SEL((unsigned)c->m_nSizeClass < 4 ? c->m_nSizeClass : 0, c->m_nSizeClass)],   // UI-42: g_mapIcons[5][4]
+                               STAB_SEL(StabMapIcon(GetUnitCategory(c->m_type) * 4 + c->m_nSizeClass), g_mapIcons[GetUnitCategory(c->m_type)][c->m_nSizeClass]),   // UI-42: g_mapIcons[5][4], indexed flat as [cat * 4 + size class]
                                (float*)GetSideColor(c->m_side, fade), dir, source, true);
                 }
             }
@@ -2475,7 +2475,7 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
                 c->m_bShowSensors = false;
             } else if (coarse || c->m_kind == 0 || c->m_kind == 3 || (flags & 0x40)) {
                 drawn = DrawSymbol(cam, sx, sy, (char(*)[0x20])GetContactLabels(c, c->m_bShowSensors),
-                                   g_mapIcons[GetUnitCategory(c->m_type)][STAB_SEL((unsigned)c->m_nSizeClass < 4 ? c->m_nSizeClass : 0, c->m_nSizeClass)],   // UI-42: g_mapIcons[5][4]
+                                   STAB_SEL(StabMapIcon(GetUnitCategory(c->m_type) * 4 + c->m_nSizeClass), g_mapIcons[GetUnitCategory(c->m_type)][c->m_nSizeClass]),   // UI-42: g_mapIcons[5][4], indexed flat as [cat * 4 + size class]
                                    (float*)GetSideColor(c->m_side, fade), dir, c->m_bShowSensors, true);
             } else {
                 if (!IsLandType(c->m_type))
