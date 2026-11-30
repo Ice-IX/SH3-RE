@@ -1092,3 +1092,14 @@ bool CPageRecord::Parse()
     strcpy(m_sz133, q);
     return true;
 }
+
+// Stage 2, MP-06 (docs/stability/STABILITY_FIXES.md): CPageModeB::Start asks whether CPageModeB::Run's reader will
+// open <save>.isf: the same CReplayReader::Open (the file and its header: tag and version 1) on a reader of its own,
+// closed again.  Run (0x1000f6c0) returns false with the master left in mode 3 when that Open fails.
+bool StabReplayFileOk(char *name)
+{
+    CReplayReader *r = new CReplayReader;
+    bool ok = r->Open(name);
+    delete r;       // ~CReplayReader closes the file
+    return ok;
+}
