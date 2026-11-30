@@ -649,7 +649,7 @@ CWeaponStations::CWeaponStations(sObject* unit)
     m_pUnit = unit;
     m_pWeapons = (SWeaponSystem*)((sRuntimeInstance*)((char**)unit)[0xa0 / 4])->FindByID(0, 0x3b180ecd, 3);
     m_pCtl = utl::FindCtl(m_pUnit, 0x2dd99997, true);
-    m_n10 = *(int*)((char*)m_pCtl + 0x130);
+    m_n10 = STAB_SEL(m_pCtl ? *(int*)((char*)m_pCtl + 0x130) : 0, *(int*)((char*)m_pCtl + 0x130));   // MIS-77: unit without its controller 0x2dd99997 (0x4c0429; Update then returns)
     m_n14 = 0;
     m_n18 = 0;
     m_fBearing = 0.0f;
@@ -665,7 +665,7 @@ CWeaponStations::CWeaponStations(sObject* unit)
 // (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 int CWeaponStations::FindSelectedWeapon()
 {
-    for (int i = 0; i < 10; i++) {
+    STAB_RETV(!m_pWeapons, -1) for (int i = 0; i < 10; i++) {   // MIS-77: no weapon system (ctor): no weapon selected, which every caller handles
         CWeaponCtl* w = (CWeaponCtl*)m_pWeapons->m_slots[i].m_ptr.Get();
         if (w && (w->m_flags & 2))
             return i;
@@ -1039,7 +1039,7 @@ void CWeaponStations::Update(float dt)
             m_pTurret->SetMode(m_n24);
         return;
     }
-    m_n14 = ((SUnitDataView*)*(void**)((char*)m_pCtl + 0x130))->m_nSpeed;
+    STAB_RET(!m_pCtl) m_n14 = ((SUnitDataView*)*(void**)((char*)m_pCtl + 0x130))->m_nSpeed;   // MIS-77: no unit controller (ctor)
     *(float*)&m_n18 = GetObjectHeading((SObj2c*)m_pCtl);
     Aim(dt);
 }
