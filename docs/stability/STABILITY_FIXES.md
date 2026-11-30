@@ -2,6 +2,8 @@
 
 Status: review of 2026-11-26/27, read-only (no source changed). It covers every category A entry of [BUG_AUDIT.md](BUG_AUDIT.md), the entries the behaviour review moved to category A ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md), "Not visible to players"), and the Kernel bugs K1-K7 (GROUNDWORK.md section 4). Each entry was re-checked in the source; stock Steam 1.4b data was used where it decides whether a path is reachable. Category A fixes take no ini switch: they remove a crash, hang, corruption or leak and keep the original behaviour in every case that does not fault.
 
+**Re-check of 2026-11-30 against the original binaries.** All 584 category A entries (the cause classes, the reconstruction corrections and the "Not fixed" entries) were checked against the original 1.4b images only (sh3.exe.vanilla, the Steam DLLs and .act plugins; disassembly and emulation, never v1.3 or our source): does 1.4b have the fault, does `Enabled=0` run 1.4b's code, does the fix act only where 1.4b fails. Result: 445 OK; 80 act beyond the failure (the fix also changes cases where 1.4b does not fail; pending the user's decision, their code and entries are unchanged); 50 doc corrections; 8 not in 1.4b or bugs of our own code; 7 unsettled. What changed: our own code fixed without a switch: SIM-201 (a dangling `else` after STAB_DO), SIM-206's getcwd part, and COL-50 (moved to Reconstruction corrections: 1.4b already treats a deleted unit as lost); fixes for faults 1.4b does not have removed, so both Enabled values run 1.4b's code there: SH3A-16, GD-25, COL-17 (with its follow-up A2-SIM-02) and COL-100's zero-tangent part; SIM-212 reclassified (no code change). These entries moved to "Not fixed" with the binary evidence, as did GE-25 (kept as is) and COL-86 / COL-95 (category B switches since the fix round). The doc corrections were applied in place with a "Re-check 2026-11-30" note; entries whose documented fix is not (fully) in the code now say so (FIX_STATUS.md: "partly fixed" / "not fixed"; nothing new was implemented). The unsettled entries (MIS-68, GB-17, GB-07, GD-09, GD-24, MP-21, UI-22; MIS-70 and GE-16 in GAMEPLAY_FIXES.md) state what is confirmed from the binary and what log or breakpoint would settle them.
+
 How a fix is written without changing the reference build: [WRITING_FIXES.md](WRITING_FIXES.md). Per-entry status: [FIX_STATUS.md](FIX_STATUS.md).
 
 This is the work plan for the fixes. Entries are grouped by the class of their cause, because one technique (a bound, a null test, an atomic write) fixes a whole class at once. "Test" says how each fix can be checked.
@@ -112,9 +114,9 @@ The numbers include the entries added by the second and third audits (2026-11-28
 | Threads and races | 5 | 0 |
 | Leaks | 15 | 3 |
 | Struct, vtable and view layout mismatches | 2 | 0 |
-| Wrong tests and wrong variables (no gameplay effect) | 56 | 18 |
+| Wrong tests and wrong variables (no gameplay effect) | 53 | 21 |
 | Reconstruction corrections (differences from the original binaries, restored) | 8 | 20 |
-| **total** | **533** | **73** |
+| **total** | **530** | **76** |
 
 Verdicts of the 488 entries of the first review (the entries added by the audits state theirs: an original bug found by an audit, or "ours" for a defect of a stage-2 fix or of the reconstruction): confirmed 337, milder than the entry 60, unreachable 37, unsettled 17, worse than the entry 12, ours 9, not a bug 7, should be b 4, confirmed, with a real caller 1, confirmed for the null tests and the dangling links 1, confirmed for the overflow 1, confirmed for the delete path 1, confirmed, but partly ours 1.
 
@@ -180,9 +182,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** the declared arrays are shorter than the original's use, which reaches the following members/pads at the original offsets: `CrewData.h f_5fd860[16]` indexed up to 43 (PageBarracks.cpp 9888, 6353, `i < 44` loops); `PageBarracks.h m_694[32]` written at [35] (SaveScrollOrigin: `m_694[24 + i]`, i < 12); `m_2760[11]` used at [11] (= m_278c); `GameShared.h m_1da452[17]` cleared with `i < 44` in Action. Also found here: `GameShared.h:424 int m_flotList[8]` while gameinfo.h:571 and every loop use 10 (see SH3A-36).
 - **Trigger:** none in the matched x86 build (the bytes land where the original put them); a rebuild with bounds checking, another layout, VS2022 or x64 corrupts the neighbours.
 - **Effect:** latent corruption of adjacent members.
-- **Fix:** size the views to their real extent (f_5fd860[44+], m_694[36], m_2760[12] with m_278c as its alias, m_1da452 to 0x1da47e - 0x1da452, m_flotList[10]) and re-run the offset checks (SH3_CHK_OFS) so the layout stays identical.
+- **Fix:** f_5fd860[44], m_694[36] and m_flotList[10] (GameShared.h) are sized to their real extent; the offset checks (SH3_CHK_OFS) keep the layout identical. Not resized: `m_2760[11]` (its index 11 is m_278c) and `m_1da452[0x11]` (indices up to 43 reach m_1da463). Both stay aliases, noted in the headers for the port, because unions in the PCH headers change the vanilla exe's bytes.
 - **Test:** build-time SH3_CHK_OFS / static_assert on the offsets after resizing; matched-function comparison unchanged.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): the layout matches 1.4b (m_694[36] ends at 0x724, f_5fd860[44] plus padding ends at 0x5fd918, m_flotList[10] ends at 0x1fea04). The earlier Fix text said m_2760[12] and m_1da452 sized to 0x1da47e; the code does not do that.
 
 <a id="krn-13"></a>
 ### KRN-13: MSAA occlusion-query scale table is 32 slots round-robin
@@ -309,12 +311,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### A2-CPK-09: The bounds fixes KRN-60 and KRN-62 were not behind the master switch
 
 - **Verdict:** ours: defect of the stage-2 fixes KRN-60 / KRN-62 ("Enabled=0 differs", only in the cases that read out of bounds or through a stale pointer); confirmed by the audit 2 verification. The code is our own community-patch code, not the original game's.
-- **Cause:** four changes had no `StabOn()` test: `IsMissionUnit` (CPWolfpack.cpp), `HasPrefix` (CPHsieCrewCalc.cpp), `SameGrid` (CPPatrolGridCalc.cpp), `RadarTurmsOf` (CPStieblerSimCalc.cpp). WRITING_FIXES.md says every fix stays behind [Stability] Enabled.
+- **Cause:** four changes had no `StabOn()` test: the `IsMissionUnit` test (CPWolfpack.cpp) and the bounded string tests of `UTankerDockTextOf` (CPHsieCrewCalc.cpp, through its helper `HasPrefix`), `PickGridOf` (CPPatrolGridCalc.cpp, through its helper `SameGrid`) and `RadarTurmsOf` (CPStieblerSimCalc.cpp). WRITING_FIXES.md says every fix stays behind [Stability] Enabled.
 - **Trigger:** Enabled=0 and one of the out-of-bounds cases. One visible difference: `RadarTurmsOf` with a name shorter than 5 characters always hid the node, where the v1.3 code compared the byte after the terminator.
 - **Effect:** Enabled=0 did not run the v1.3 code in those cases. Results are the same wherever the v1.3 code stayed in bounds.
-- **Fix:** the three pure `*Calc.cpp` functions take a new last parameter `bool bounded = true` (the default keeps the unit tests of `src/tests/CommunityPatches`, which build without STAB_ENABLED, on the fixed path); `bounded == false` runs the v1.3 test. The callers pass `StabOn() != 0`. `IsMissionUnit` is called as `(StabOn() && !IsMissionUnit(u))`. No new import (the exe's existing `StabOn`).
+- **Fix:** the three pure `*Calc.cpp` functions `UTankerDockTextOf`, `PickGridOf` and `RadarTurmsOf` take a new last parameter `bool bounded = true` (the default keeps the unit tests of `src/tests/CommunityPatches`, which build without STAB_ENABLED, on the fixed path); `bounded == false` runs the v1.3 test. The callers pass `StabOn() != 0`. `IsMissionUnit` is called as `(StabOn() && !IsMissionUnit(u))`. No new import (the exe's existing `StabOn`).
 - **Test:** the CommunityPatches native tests cover the bounded path; the gating by reading.
-- **Notes:** related: [KRN-60](#krn-60), [KRN-62](#krn-62). WRITING_FIXES.md ("Lessons of the second audit") records the rule.
+- **Notes:** related: [KRN-60](#krn-60), [KRN-62](#krn-62). WRITING_FIXES.md ("Lessons of the second audit") records the rule. Re-check 2026-11-30 (original binaries): the functions that take `bounded` are UTankerDockTextOf / PickGridOf / RadarTurmsOf; HasPrefix and SameGrid are their unchanged helpers (the Cause named the helpers). The `bounded == false` arms are the v1.3 tests verbatim.
 
 <a id="a2-cpk-12"></a>
 ### A2-CPK-12: Two stage-2 fixes used constructs that are undefined behaviour or truncate on x64
@@ -582,9 +584,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Kernel/Load.cpp CreateTexture (0x10007690): `strcpy(path, "tex/"); strcat(path, name);` with `path` = `char path[0x200]` (Kernel.h:2058, cEngAnswer+0x2020) and `name` straight from the chunk (data+0x24 / +0x2c), no bound. After `!_stat(path, &st)` it does `FILE *f = fopen(path, "rb"); fseek(f, ...)` with no `if (!f)`. In Answer case 3, `if (!(f = fopen(path, "wb")) && WriteMessage) { ...return 0; }` falls through to `fwrite(data, 1, dataSize, f)` with f NULL when WriteMessage is NULL. NewTexture stores the caller's buffer as `pixels` (TEXMGR_dx.CPP:48) and CreateTexture then `delete buf`; sTexture::Load re-reads pixels (`gliReadTGA((char *)pixels)`) only when it is called again with `renderTarget == false`, i.e. via sTexture::Update after a failed first load.
 - **Trigger:** fopen failing after a successful stat: the texture file locked by another program (an editor, antivirus, a mod manager replacing files) or no read rights; rare. Over-long name: a model chunk with a texture name > ~0x1fb characters (only crafted/damaged files; real names are short). The case-3 write path needs `fromFile == 0` (texture data embedded and written out) plus a failing write in tex/ (read-only game folder, Program Files without rights) and no WriteMessage callback. The pixels path needs a texture whose first Load failed and that is later Updated; not found in practice.
 - **Effect:** NULL FILE* into fseek/ftell/fread (msvcrt asserts/AV) = CTD while loading a model; stack-free but object-internal overflow of cEngAnswer fields after +0x2220 (heap corruption) for long names; CTD in fwrite(NULL); use-after-free read for pixels.
-- **Fix:** `if (!f) return 0;` (the caller already handles a NULL texture by creating a pending slot); bound the path with `_snprintf(path, sizeof path - 1, "tex/%s", name)` and terminate; in case 3 `if (!f) return 0;` independent of WriteMessage; after a successful upload in CreateTexture/case 3 set `t->pixels = 0` only if the texture is never re-Loaded from pixels (or keep a private copy). Normal loads unchanged.
+- **Fix:** implemented: `if (!f) return 0;` after the read fopen (Load.cpp:87; the caller already handles a NULL texture by creating a pending slot); a name for which "tex/" + name does not fit path[0x200] refuses the texture (return 0, Load.cpp:78) instead of being cut; in case 3 `if (!f) return 0;` independent of WriteMessage (:305). Not implemented: the dangling-pixels part (`t->pixels` is left as it is; practically unreachable, see Trigger). Normal loads unchanged.
 - **Test:** emucheck harness on 0x10007690 with a stubbed _stat returning 0 and fopen returning NULL (original faults in fseek); crafted .dat with a 600-character texture name checked for the 0x200 overflow; native test for case 3 with a read-only tex folder.
-- **Notes:** related KRN-02 (same slot/texture path). The dangling pixels item could be dropped from the fix plan or handled as a hardening note.
+- **Notes:** related KRN-02 (same slot/texture path). The dangling pixels item could be dropped from the fix plan or handled as a hardening note. Re-check 2026-11-30 (original binaries): the Fix line described a `_snprintf` cut of the path and `t->pixels = 0`; the code refuses an over-long name (len + 5 > 0x200, the exact overflow bound) and does not touch pixels.
 
 <a id="krn-22"></a>
 ### KRN-22: CreateIniData returns early without fclose, leaving an empty but named file object that SaveFile writes back
@@ -625,7 +627,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Verdict:** ours: defect of the stage-2 fix MP-04 (corruption; in this case worse than the original); confirmed (verified by the reviewing session of audit 2).
 - **Cause:** `StabCommitSaveSet` replaced `.rsf`, `.psc`, `.isf`, `.sav` one after another. When one replace failed it carried on with the next file and nothing put back the files already replaced. A crash between the renames had the same result, and the next folder listing then deleted the remaining temporary, which made the mixed set permanent.
 - **Trigger:** another process holds the old `.sav` or `.isf` open without delete sharing (a backup or sync client on the Documents folder, a virus scanner) while the player saves over an existing name; or a crash or power loss in the commit window. Plausible, not observed.
-- **Effect:** a new `.sav` with an old `.isf` (or the reverse): a save that loads without a warning into a wrong state. The original opens `.sav` first, so the same lock failed the save before any file was touched.
+- **Effect:** a new `.sav` with an old `.isf` (or the reverse): a save that loads without a warning into a wrong state. The original opens `.sav` first, so a lock that denies write sharing failed the save before any file was touched. A lock that allows writing but not deleting (shared READ|WRITE without DELETE) does not stop the original: its fopen(final, "wb") (0x1000b898, 0x1000bd3a, 0x1000bba4) needs only write sharing, so it writes the set in place; the commit's renames need delete sharing (re-check 2026-11-30).
 - **Fix:** Stability/StabFile.h. Before anything is touched: every temporary must exist, a stale `.sh3bak` of the name is removed, and every old file must be replaceable ([A2-MP-08](#a2-mp-08)). Step 1 moves all old files to `<name>.<ext>.sh3bak`, step 2 moves all temporaries in, step 3 removes the `.sh3bak` files. A failure in step 1 or 2 moves everything back; the old set stays and the save reports failure. `StabRecoverSaveSet` finishes an interrupted commit after a crash by the same rule (while a temporary of the set is left, everything goes back; with none left only the `.sh3bak` files go). `CPageModeC::Load` (Multiplayer/PageModes.cpp:504) finishes an earlier interrupted commit of the same name first; a failed commit discards its temporaries (:571). Audit 3 extended the set to the save's side files (crew file, `.msf`, map, message lists: A3-FIX-01) and moved the removal of a stale `.sh3bak` behind all checks (A3-FIX-02). Gated by [Stability] Enabled. No save-format change: the final file names and contents are the same.
 - **Test:** `src/tests/Stability/test_stab_file.cpp` TestSaveSet (missing temporary, locked `.sav` in step 1 with rollback, new name) and TestCleanLeftovers (crash in step 1, 2 and 3). Not run in the game.
 - **Notes:** limit: a new name (no old set) that crashes in step 2 can leave the first files of the new set without its `.sav`; such a set is never listed and the next save over the name replaces it. Related: [MP-04](#mp-04), [A2-MP-02](#a2-mp-02), [A2-MP-08](#a2-mp-08), A2-EXE-06 (the `.sh3tmp` / `.sh3bak` names), A3-FIX-01, A3-FIX-02, A3-REV-01 (with a foreign Multiplayer.act the save is not all-or-nothing; unsupported).
@@ -919,9 +921,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** g_pHighlighted is a raw sUnitContact* set by FindContactInView (MisTargeting.cpp:543/577, reset to 0 at each call, i.e. only while the periscope/UZO/binocular view is drawn) and by PickContact (:800). CContactsManager::Action (MisContacts.cpp:515-539) deletes expired contacts after calling Selection_OnContactRemoved (MisSelection.cpp:53-66), which clears g_pSourceContact, g_pAimedContact, the deck and AA targets but not g_pHighlighted; ForgetUnit/RemoveContact do not clear it either. LockTargetInView (MisTargeting.cpp:807-816) then does `if (!g_pHighlighted && g_pSubWeapon) PickContact(...); Selection_Set(g_pHighlighted, 2, 0);` with the stale pointer.
 - **Trigger:** highlight a ship in the binoculars/UZO/periscope, leave the view, wait past the contact's lifetime (60 s for a precise contact with stock Contacts.cfg) without the view being drawn again, then press the lock-target key outside that view (or SubCmd::ReportTargetRange reads `g_pHighlighted` when nothing is locked). Reachable with stock data; uncommon key sequence.
 - **Effect:** g_pAimedContact becomes a freed block; CSubTargeting::Update reads `aimed->m_flags` / `m_samples` from it every frame (usually garbage, so the next test clears it, or a reused block = silently wrong target into the TDC); a CTD if the block was decommitted.
-- **Fix:** add `if (g_pHighlighted == c) g_pHighlighted = 0;` to Selection_OnContactRemoved (called by Action, ForgetUnit and RemoveContact before every contact deletion or unlink).
+- **Fix:** clear g_pHighlighted when it is the contact being deleted, in CContactsManager::Action at the delete (MisContacts.cpp:543). Not in Selection_OnContactRemoved (MisSelection.cpp is a TU with $L labels, see FIX_STATUS.md); the same effect, because ForgetUnit and RemoveContact never delete a contact. Only the freed pointer is cleared.
 - **Test:** native unit test of Selection_OnContactRemoved; in game: the key sequence above.
-- **Notes:** the audit's second fix (clear it when the binocular page closes) is not needed for safety and would change the lock key's behaviour after leaving the view (B).
+- **Notes:** the audit's second fix (clear it when the binocular page closes) is not needed for safety and would change the lock key's behaviour after leaving the view (B). Re-check 2026-11-30 (original binaries): 1.4b writes g_pHighlighted (0x5547e8) only at 0x4b248b / 0x4b453b / 0x4b4721 / 0x4b4f0c / 0x4b87a2; Action 0x4b29ab-0x4b29cc frees the contact without clearing it. The Fix line said the fix sits in Selection_OnContactRemoved; it sits in Action.
 
 <a id="mis-59"></a>
 ### MIS-59: m_pClosest[] keeps deleted contacts; MisCmd posts the pointer to the UI
@@ -996,7 +998,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:**  - FileTransfer.cpp:458-460 and :474-476 do `static_cast<CGSDownload *>(FindObject(m_Owner))`, with m_Owner from the network (Serialize case 1) and no GetObjectType() == 0x1F6 test. - SendFile (:549-551) `msg->m_ID = RegisterObject(this)` registers the manager (this) again for every file. The original does the same: the disassembly at 0x10004c41 (`add edi, 4` = the manager's IBaseObject, pushed for RegisterObject) shows it, so it is not ours. - ~CGSDownload (:630-640) releases neither those ids nor the queued repeating file messages, so their m_Owner and the table entries keep pointing to the freed manager.
 - **Trigger:** MP: the manager is deleted (load aborted, a peer left, DeleteObject) while file messages are still queued or still arriving; or a peer sends the owner id of another object.
 - **Effect:** method calls on a freed or wrong-type object: CTD or heap corruption.
-- **Fix:** check `o->GetObjectType() == 0x1F6` before the cast. In ~CGSDownload, ReleaseID the ids it registered and cancel its pending messages (CancelMessage).
+- **Fix:** check `o->GetObjectType() == 0x1F6` before the cast. In ~CGSDownload, ReleaseID the ids it registered and cancel its pending messages (CancelMessage). Implemented: only the type check (FileTransfer.cpp:460, 473; the real manager passes it: 1.4b CGSDownload's type slot 0x10002fa0 returns 0x1f6). Not implemented: the ~CGSDownload part.
 - **Test:** native unit test: delete the manager, then deliver a queued file message.
 - **Notes:** the extra RegisterObject per file also uses up ids on every transfer (a small leak).
 
@@ -1040,9 +1042,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CGameSim::Action (game/scene.cpp:1420-1425) iterates `for (o = m_814->sibling; o; o = next) { next = o->sibling; o->Action(step); }`; if an object's Action deletes or unlinks its next sibling, `next` dangles. m_814 is 0 between Answer type 0 (scene.cpp:1618) and LoadScene's `new CSiblingSwitch` (:735-736, :869).
 - **Trigger:** not shown: unit removal is done by the mission/unit logic after this loop (m_units->UpdateLogic, :1428), and Action is not known to run during a load.
 - **Effect:** if reached, a use-after-free on the next iteration (CTD).
-- **Fix:** a guard that tolerates deletion (re-read the sibling from a kept reference, or deferred deletion), and `if (!m_814) return;`. No behaviour change.
+- **Fix:** implemented: the m_814 part (scene.cpp:1421: with m_814 null the loop starts at 0 and no object acts). Not implemented: a guard that tolerates deletion of the next sibling (re-read it from a kept reference, or deferred deletion); the dangling `next` is not fixed.
 - **Test:** in-game only (needs a self-removing top-level object).
-- **Notes:** keep as robustness work; low priority.
+- **Notes:** keep as robustness work; low priority. Re-check 2026-11-30 (original binaries): 0x4d73ef `mov ecx,[esi+0x814]; mov ecx,[ecx+0x34]` faults when m_814 is 0; the loop reads next ([ecx+0x34]) before `call [edx+0x24]`, as described. Partly fixed (the m_814 part only).
 
 <a id="ga-09"></a>
 ### GA-09: Crew order prompt keeps the raw contact pointer while it is open
@@ -1139,20 +1141,20 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CMenuStrings::Load (menubase/menumanagers.cpp:625-653) runs `m_ini.Destroy()` (freeing every old string) before building the new table. RemapTexts then only compares pointer values against m_old[] (no dereference, so the comparison itself is harmless), and remaps the items whose MenuText/RemapText overrides recognise the old pointer. Every other holder of a GetString pointer is left pointing into the freed ini: page members, the help page (GB-18), crew-message and radio caches, MenuListBox type-0 entries that are not table strings, and so on. m_count is fixed by the first file, so a second language with a different MaxStrings is cut or padded with "" (with a warning box).
 - **Trigger:** changing the text language in Options (PageSettings.cpp:111-115 -> SetTextLanguage -> g_MenuStrings.Load) without a restart. Stock en/de both have MaxStrings=5000.
 - **Effect:** garbage text, or a CTD where a stale pointer is later read (help page, cached messages).
-- **Fix:** keep the old ini alive until after RemapTexts: load into a second CIniFile, remap, then destroy the old one. That alone does not fix the holders that are never remapped, so also refresh the known ones (GB-18's ShowSection) or advise a restart. The visible text after the change is unchanged for the remapped items.
+- **Fix:** on a reload, CMenuStrings::Load (menubase/menumanagers.cpp:630) detaches the old section list (`m_ini.m_pSections = 0`) before `m_ini.Destroy()`, so the old strings are never freed. RemapTexts and every holder it does not remap keep valid strings for the rest of the process: a bounded leak of one text file per language change. The first load is unchanged. The visible text after the change is unchanged for the remapped items.
 - **Test:** in-game only: switch the language in Options and open the help page. Or a native test with a fake menu tree holding a raw pointer.
-- **Notes:** related to GB-18.
+- **Notes:** related to GB-18. Re-check 2026-11-30 (original binaries): 0x4ca680 calls CIniFile::Destroy (0x4ca6af) before `m_old = m_strings`, as described. The earlier Fix text ("load into a second CIniFile, remap, then destroy the old one") is not what the code does.
 
 <a id="gb-06"></a>
 ### GB-06: Classament/results pages sort row pointers into the vector Fill has just cleared and refilled
 
 - **Verdict:** confirmed (mild)
-- **Cause:** CPageNetResults::ResetAlpha (PageNetResults.cpp:229-237) and CPageNetClassament::ResetAlpha (PageNetClassament.cpp:197-205) call `m_model->Fill()` (`m_entries.clear()` + push_back, which reallocates once the count exceeds the old capacity) and then `m_model->Sort(col)` on the old `m_rows`. Their `m_item` pointers (`&m_entries[i]` from GetItem) point into the old buffer. Sort (ListModel.h:105-118) only sorts when `m_sortCol != col`, that is after the player clicked another header on an earlier visit. Then Compare reads `a->m_unit->m_name` etc. through freed memory. Rebuild (56-69) runs later (CListModelCtl::Action) and rebuilds and re-sorts correctly.
-- **Trigger:** open results or the classament, sort by another column, leave, and re-open after the list has grown past its capacity (other players still sinking units after the local end). Multiplayer only.
+- **Cause:** CPageNetResults::ResetAlpha (PageNetResults.cpp:229-237) and CPageNetClassament::ResetAlpha (PageNetClassament.cpp:197-205) call `m_model->Fill()` and then `m_model->Sort(col)` on the old `m_rows`. In 1.4b, Fill (0x48e3b0) frees the old entry buffer every time (EngFree at 0x48e3cf, then begin/end/capacity zeroed at 0x48e3d8..0x48e3de) before it refills. Their `m_item` pointers (`&m_entries[i]` from GetItem) point into the old buffer. Sort (ListModel.h:105-118) only sorts when `m_sortCol != col`, that is after the player clicked another header on an earlier visit. Then Compare reads `a->m_unit->m_name` etc. through freed memory. Rebuild (56-69) runs later (CListModelCtl::Action) and rebuilds and re-sorts correctly.
+- **Trigger:** open results or the classament, sort by another column (results: other than column 7; classament: other than its default), leave, and re-open: every such re-open reads freed memory, not only after the list has grown. Multiplayer only.
 - **Effect:** reads of freed heap during the sort. Usually harmless (the order is discarded by the next Rebuild). A CTD if the freed block was reused and holds a bad m_unit.
 - **Fix:** clear `m_rows` at the start of Fill (or call Rebuild instead of Sort in ResetAlpha). Rebuild applies `m_sortCol` (it is set by Sort even on an empty vector), so the displayed order is the same.
 - **Test:** a native unit test of TListModel with a fake model: Fill three times past capacity with a sort column change, under a debug heap.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): the earlier Cause/Trigger said Fill reallocates only once the count exceeds the old capacity; 1.4b's Fill frees the buffer on every call (0x48e3cf).
 
 <a id="gb-16"></a>
 ### GB-16: Session room and LAN lobby read player/session records the master has just freed
@@ -1183,9 +1185,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CPageHelp::ShowSection (SH3/Pages/PageHelp.cpp:67-75) hands the text item `m_sections[i]` by pointer (MenuText::SetText, menubase/menubase.cpp:214-218, stores it without a copy). RemapText (209-212) runs LoadHelp (177-206), which `EngFree`s every section and reads new ones but does not call ShowSection, so the item keeps a freed pointer until the next ResetAlpha (86-92, which calls ShowSection(0)). When the help file is missing, LoadHelp returns after a message box: the first time with all sections NULL, later keeping the old ones.
 - **Trigger:** a text-language change in Options (UI-48 path) while the help page's text item still holds a section. The help page is shown only in game, and the language can be changed only from the main menu, so the stale pointer is replaced at the next game start before it is drawn. Latent. A missing DATA/Menu/<lang>_help.txt gives an empty help page and a box at every reload.
 - **Effect:** none in stock play. A draw of freed memory if a future path (or mod) reloads while the page is visible.
-- **Fix:** at the end of LoadHelp, call `ShowSection(m_current)` (or SetText(0) on the item before freeing). Behaviour is unchanged when the page is reopened.
+- **Fix:** LoadHelp ends with `ShowSection(0)` (PageHelp.cpp:202), so the text item never keeps a freed section; ResetAlpha shows section 0 anyway. Behaviour is unchanged when the page is reopened.
 - **Test:** a native harness: LoadHelp twice and check that the text item's pointer equals the new m_sections[0].
-- **Notes:** related to UI-48.
+- **Notes:** related to UI-48. Re-check 2026-11-30 (original binaries): LoadHelp (0x473700) ends with fclose (0x473811) and no ShowSection, as described. The earlier Fix text said `ShowSection(m_current)`; the code shows section 0.
 
 <a id="gd-07"></a>
 ### GD-07: CFollowPathMonitor keeps a raw IFollowPath pointer; Freeze/GoNow may call a deleted FollowPath
@@ -1227,7 +1229,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Kernel/OTLENG_dx.CPP ResetDevice (0x10011350) runs `PrimVB->Release(); PrimVB = 0;` and, for every `dl->remap` draw list, `dl->vb->Release()` without `dl->vb = 0`, before `pD3DDevice->Reset(&PresentParams)`. Only the `>= 0` branch recreates them (PrimVB in InitRenderStates line ~3294, the dl->vb loop); the failure branch `return 0` leaves PrimVB NULL and dl->vb dangling. ResetDevice itself does not test PrimVB, so it is not re-entrant.
 - **Trigger:** Reset fails: device lost again between PresentFrame's TestCooperativeLevel and Reset (alt-tab/sleep/UAC/lock screen), D3DERR_INVALIDCALL because some D3DPOOL_DEFAULT resource is still alive (a d3d9 wrapper/overlay, a plugin's own DEFAULT resource, a K-07 resource created by MultiSample), or OUTOFVIDEOMEMORY. Rare but real (hardware/driver/wrapper).
 - **Effect:** CTD. Either the next BeginPrimitives (line 815) does `PrimVB->Lock` on NULL, or the next PresentFrame again sees D3DERR_DEVICENOTRESET and calls ResetDevice, which does `PrimVB->Release()` on NULL and releases the stale dl->vb a second time. The 0 return is ignored (CGame::Idle / Main.cpp:278 only tests for 2).
-- **Fix:** in ResetDevice `if (PrimVB) PrimVB->Release();` and `dl->vb = 0` after each Release; in BeginPrimitives/FlushPrimitives and the draw-list draw path skip when PrimVB / dl->vb is NULL; keep a "reset pending" flag so PresentFrame retries Reset each frame (skipping Present/rendering) until it succeeds. The success path is unchanged.
+- **Fix:** in ResetDevice `if (PrimVB) PrimVB->Release();` and `dl->vb = 0` after each Release; in BeginPrimitives/FlushPrimitives and the draw-list draw path skip when PrimVB / dl->vb is NULL. No "reset pending" flag was added: PresentFrame already retries Reset every frame in 1.4b. The success path is unchanged.
 - **Test:** native unit test with a fake IDirect3DDevice9 whose Reset returns D3DERR_DEVICELOST once, then S_OK: call ResetDevice twice and a BeginPrimitives in between; with the original code this faults, with the fix it recovers. Also emucheck on the original 0x10011350 with a stub device returning failure, checking that PrimVB is 0 and dl->vb unchanged afterwards.
 - **Notes:** related KRN-07 (the success path's CreateVertexBuffer/Lock are unchecked too) and K-SetSwap (SetSwapInterval calls ResetDevice). Separate open point found while checking the callers: Main.cpp:278 calls RequestQuit() (g_bQuitGame) when Idle()/BufferSwap returns 2, and 2 is exactly ResetDevice's success value, i.e. a successful device reset after alt-tab ends the scene/game. This is original behaviour (the familiar "alt-tab quits SH3"), gameplay-visible, so B, not part of this fix. The device-lost GetMessage loop (GROUNDWORK table 2, WM_QUIT swallowed) is in the same function and should be fixed together.
 
@@ -1238,7 +1240,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Kernel/cServer/cServer.cpp cAnswer::Load (0x10047270): `dataSize = header[2]; if (header[2]) { EngFree(data); data = operator new(header[2]); fread... }  Answer(header[0], header[1], header[2]);` keeps the previous chunk's buffer in `data` for an empty chunk, and Answer's cases that do not test `size` (4, 2, 13, 3, 8, 11, 10, 12, 6) parse those stale bytes as the new record.
 - **Trigger:** a scan of all 736 stock chunk files (data\, read-only) finds empty chunks only of types (0,0) begin (667), (0,1) end (667), (1002,0) (187) and (5,0) (35). (0,0)/(0,1) do not read `data`; Answer has no case for cmd 5 or 1002 (falls through to `return 0`). So stock data never reaches it; a damaged or mis-exported file with an empty type-4/2/10/... chunk does.
 - **Effect:** duplicate or garbage objects/materials/controllers built from the previous record; with mismatched layouts, out-of-bounds reads (KRN-05 class) and a possible CTD.
-- **Fix:** for `header[2] == 0` free and null `data` before calling Answer, still dispatching the chunk (the begin/end chunks (0,0)/(0,1) MUST still reach Answer, so "skip empty chunks" as the audit suggests would break every scene load); make the data-reading cases return 0 when `size` is smaller than their fixed header (or data is NULL).
+- **Fix:** for `header[2] == 0` free and null `data` before calling Answer, still dispatching the chunk (cServer.cpp:218; the begin/end chunks (0,0)/(0,1) MUST still reach Answer, so "skip empty chunks" as the audit suggests would break every scene load); Answer returns 0 for every cmd other than 0 when `data` is NULL (Load.cpp:117). Per-case tests of `size` against each case's fixed header were not added.
 - **Test:** stock files: load trace identical (begin/end still seen); crafted .dat with an empty type-4 chunk after a valid one: the original creates a second object from stale data (emucheck harness on 0x10047270 + Answer, counting created objects), the fix creates none.
 - **Notes:** correction to the audit's fix idea (skipping would drop the begin/end chunks). Related KRN-05.
 
@@ -1495,10 +1497,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Verdict:** milder than the entry (the count reaches 11 and stops; the read stays inside the object)
 - **Cause:** AddContact (RadarView.cpp:140-156): with 10 stored contacts and a nearer new one, the shift loop skips `m_Contacts[10]`, the new one is stored at i < 10, and `m_nContacts++` makes 11. The next call starts at `m_Contacts[m_nContacts - 1]` = m_Contacts[10], which is the following members {m_pSteps as a float, m_nMode}; a pointer read as a float is a tiny positive number, so `!(dist < that)` breaks at i = 11 and the call returns -1: the count never passes 11. Update (:224-226) reads that 11th entry once (distance ~1e-33, value ~0).
 - **Trigger:** more than ten radar echoes in one update (a convoy in range), stock.
-- **Effect:** none visible (at most a zero-height spike next to the tenth echo); no read leaves the object, no crash. The entry's "walk into an unmapped page" does not happen.
-- **Fix:** in AddContact increment only while `m_nContacts < 10`. The scope looks the same.
+- **Effect:** echoes after the eleventh of that update are refused (the scope shows the ten nearest of the first eleven), and at most a zero-height spike next to the tenth echo; no read leaves the object, no crash. The entry's "walk into an unmapped page" does not happen.
+- **Fix:** in AddContact increment only while `m_nContacts < 10`. The scope changes only with more than ten echoes in one update: 1.4b then refuses every later echo of that update, while with the fix a later, nearer echo displaces the tenth, so the scope shows the ten nearest.
 - **Test:** native unit test: 12 AddContact calls with decreasing distance; m_nContacts must stay 10.
-- **Notes:** reclassified from B (see GAMEPLAY_FIXES).
+- **Notes:** reclassified from B (see GAMEPLAY_FIXES). Re-check 2026-11-30 (original binaries): AddContact 0x1000c9c0 guards the shift with `cmp edx,0xa; jge` and stores only for i < 10, but increments [ecx+0x170] unconditionally (0x1000cacc); the next call compares with m_Contacts[10] (+0x1c4, m_pSteps read as a float) and returns -1 for the rest of that update. The earlier "the scope looks the same" was wrong.
 
 <a id="col-66"></a>
 ### COL-66: ParticleGenerator destructor reads the bitmap list for object-particle reports
@@ -1584,7 +1586,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CStateMachineClass::Load (StateMachine.cpp:724-731), case TAG_STATENAME: `s->Read(&n, 4); s->ReadString(name, 260); m_states[n]->SetName(name);` with no test of n, unlike SetInitialState / AddTransition / SetStateData. An n outside [0, m_states.size()) (or this chunk before TAG_STATES, when the vector is empty) yields a garbage CState* and a virtual call through it. No Read result is tested: on a truncated file `n` stays uninitialised.
 - **Trigger:** a malformed, truncated or hand-made graph blob in a .dat/.grf (mods). Stock: the 22 stock graphs parse cleanly.
 - **Effect:** wild virtual call = CTD in StateMachine.dll while the scene's graphs load.
-- **Fix:** `if (n >= 0 && n < (int)m_states.size()) m_states[n]->SetName(name);` and stop the loop when any `Read(&x, 4)` returns less than 4 (initialise the ints to -1).
+- **Fix:** `if (n >= 0 && n < (int)m_states.size()) m_states[n]->SetName(name);`, and every int is set to -1 before its `Read(&x, 4)` (StateMachine.cpp:705-742), so a short read gives an index the tests reject. The loop is not stopped on a short read: the stream is then at its end, and the loop ends at the next tag Read (the same effect).
 - **Test:** native unit test / emucheck on Load (0x10002030) with a crafted blob (TAG_STATENAME index 5, no states; and a blob cut after a tag).
 - **Notes:** related MIS-41 (strings), MIS-51 (state count).
 
@@ -1625,12 +1627,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### MIS-76: GetTube/SelectTube can index m_pTubes[-1] when no selected bit is inside the tube count
 
 - **Verdict:** confirmed
-- **Cause:** CTDC::SetTubeMask (MisTDC.cpp:553-574) only sets/clears bits below GetTubeCount(), so a mask whose bits are all at or above the count leaves no selected tube inside the count; GetNextTube(-1) then returns -1. SelectTube (:543-548) guards `t == -1` for the fire angle but then reads `m_pTubes->m_pTubes[t].m_pTorpedo` at line 548, and GetTube/GetTorpedo (:119-130) index `m_pTubes[t]` after GetNextTube(-1) without a test.
+- **Cause:** CTDC::SetTubeMask (MisTDC.cpp:553-574) only sets/clears bits below GetTubeCount(), so a mask whose bits are all at or above the count leaves no selected tube inside the count; GetNextTube(-1) then returns -1. SelectTube (:543-548) guards `t == -1` for the fire angle but then reads `m_pTubes->m_pTubes[t].m_pTorpedo` at line 548, and GetTube (:119-124) indexes `m_pTubes[t]` after GetNextTube(-1) without a test. (GetTorpedo (:127-135) already tests `t != -1` in 1.4b, 0x4b6329.)
 - **Trigger:** SelectSalvo with salvo data (m_nTubeData) whose mask has no bit below the boat's tube count. The masks are rebuilt with the TDC in CSubTargeting::Init for the current boat, so this needs inconsistent salvo data; very unlikely.
 - **Effect:** reads one STube before the tube array: garbage torpedo pointer -> CTD or a wrong torpedo readout.
-- **Fix:** in SetTubeMask, keep the previous m_nSelected (or return 0) when no bit below the count is in the mask; in SelectTube/GetTube/GetTorpedo return early / 0 when t == -1.
+- **Fix:** SetTubeMask returns 0 and keeps the previous m_nSelected when no bit below the count is in the mask (MisTDC.cpp:559); SelectTube returns false when t == -1 (:551). Not implemented: a t == -1 test in GetTube (0x4b62e0 still indexes m_pTubes[-1] when no selected tube is inside the count). GetTorpedo needs none: it already tests t == -1 in 1.4b (0x4b6329).
 - **Test:** native unit test of SetTubeMask(1 << 10) on a 4-tube TDC followed by SelectTube.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): SelectTube 0x4b7186 (`imul edi,0x38`, [ebx+0xac]+edi with t = -1) reads before the tube array. The entry said GetTorpedo had no t == -1 test; it has one.
 
 <a id="mp-15"></a>
 ### MP-15: CIDManager::FindObject (and GetNumIDs/GetMaxID) index the tables with unchecked world and id
@@ -1679,13 +1681,13 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 <a id="mp-105"></a>
 ### MP-105: OnReceive_PlayerPing stores through m_Players[-1] for an unknown id
 
-- **Verdict:** confirmed (harmless in practice)
-- **Cause:** Client.cpp:828-831 `if (i < 0) Trace(...); m_Players[i].m_nPing = ping;` has no return. m_Players[-1] plus the ping offset is CClient+0xC0 = m_Barriers[2].m_Sources[7].
+- **Verdict:** worse than the entry (object/heap corruption, not harmless; re-check 2026-11-30)
+- **Cause:** Client.cpp:828-831 `if (i < 0) Trace(...); m_Players[i].m_nPing = ping;` has no return. m_Players[-1] plus the ping offset is CClient+0x98 = m_Barriers[1].m_nSources: 1.4b 0x10001bfd i = -1, 0x10001c1c `mov [esi+edi+0xb8]` with edi = -0x20; barrier i is at +0x44 + 0x2c*i and its source count at +0x28 (0x10002b4e).
 - **Trigger:** MP: a ping report for a player who already left (a normal race).
-- **Effect:** overwrites barrier 2's 8th source id. That entry is only read when barrier 2 has 8 sources (an 8-player game at the third barrier); at worst a wrong duplicate test there.
+- **Effect:** overwrites barrier 1's source count with the ping value. The next source added to barrier 1 is stored at m_Sources[count] with no bound in 1.4b (0x10002b74, see MP-116): with a ping of 8 or more, past the barrier's 8 slots, into the rest of CClient or the heap beyond it (object/heap corruption, possibly a CTD); with a smaller ping a wrong source count for that barrier.
 - **Fix:** `return;` after the Trace.
 - **Test:** native unit test.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): the entry said the write hit m_Barriers[2].m_Sources[7] and was harmless; it hits m_Barriers[1].m_nSources (this+0x98). The fix (return for an unknown id) is unchanged.
 
 <a id="mp-109"></a>
 ### MP-109: BuildPath walks before the start of the name when it has no '.'
@@ -2013,9 +2015,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CGunSight::Select (Menu/GunSight.cpp:91-108) bounds only the `ammo` argument against m_count (4). The gun's own `m_curAmmo` (CGun has `m_ammo[7]`) is used unbounded: `int cur = gun->m_curAmmo; if (m_items[cur]) ((MenuStatBmpArray*)m_items[cur])->m_current = 2;`. m_items is a 4-pointer heap array, so for cur 4..6 the code reads a word past it and, if that is non-zero, stores 2 at `garbage + offsetof(m_current)`. With `ammo == -1` the call also takes `ammo = gun->m_curAmmo`, which skips the m_count test.
 - **Trigger:** a gun (mod) with more than 4 ammo types whose current ammo index is 4 or more. Stock guns have at most 4 ammo types.
 - **Effect:** a wild 4-byte write (heap or random memory corruption) or a CTD each time the gun sight selects ammo.
-- **Fix:** `if (cur >= 0 && cur < m_count && m_items[cur])`, and for `ammo < 0` apply the `ammo >= m_count` test after taking m_curAmmo (return false). Stock guns behave the same.
+- **Fix:** `if (cur >= 0 && cur < m_count && m_items[cur])` before the store. For `ammo < 0` the value taken from m_curAmmo is tested for `< 0` (no current ammo: return false); it is not tested against m_count, so an m_curAmmo of 4..6 with `ammo == -1` is still selected (a valid CGun state) and only the store into m_items is skipped. Stock guns behave the same.
 - **Test:** a native unit test: a fake CGun with m_curAmmo = 5, m_items followed by a canary word.
-- **Notes:** Init (69-80) also uses the FindByID results unchecked (menu-ini mods, GB-15 class).
+- **Notes:** Init (69-80) also uses the FindByID results unchecked (menu-ini mods, GB-15 class). Re-check 2026-11-30 (original binaries): 0x4aee79..0x4aee89 reads m_items[[gun+0x1a0]] and stores 2 at +0x100 unbounded, as described. The earlier Fix text said m_curAmmo is tested `>= m_count`; the code tests `< 0`.
 
 <a id="ui-42"></a>
 ### UI-42: Map icons indexed by the contact's size class, which can be -1 or come raw from a save
@@ -2068,9 +2070,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CPageLoadCareer::FillList` (PageLoadCareer.cpp:283-297 and 358-373, 0x4693e0) runs `for (j < m_patrols[career][i].m_nSaves) sprintf(m_saveLines[i][j], LOADCAREER_SAVE_FORMAT, ...)` into `char m_saveLines[100][50][0x100]` (PageLoadCareer.h:41) with no `j < 50` test. `m_nSaves` is the count set by `CGameInfo::GetSavedFilesPerPatrol` (gameinfo.cpp:4630), which counts every `*.cfg` (in practice `crew_config_<save>.cfg`) in the patrol folder, itself without a bound (its array is `m_saves[100]`).
 - **Trigger:** 51 or more saves in one patrol folder. Uncommon but plausible for players who save very often on long patrols; stock data.
 - **Effect:** for patrol i < 99, lines 50+ are written into `m_saveLines[i+1][0..]`. The list items keep pointers to these buffers (list type 0 stores the pointer, MenuListBox::AddItem menucontrols.cpp:2790), and patrol i+1's loop (or the current-patrol loop at 358-373) rewrites them, so rows of patrol i show patrol i+1's labels. Selecting still works: the CCareerEntry stores `(i, 3, j)`, so Load/Delete act on the right save; only the label is wrong. Only for patrol index 99 does the write leave the array: `m_saveLines[99][50]` is exactly +0x145118, i.e. `m_145118` (Load button pointer), `m_infoText` and the later control pointers: CTD on the next use.
-- **Fix:** give the per-save lines their own heap storage sized from `m_nSaves` (e.g. a text buffer in each CCareerEntry, or a copying list type), so all saves keep their own labels. Clamping j to 50 would hide saves 51+ from the list, a visible change: do not do that. Enlarging the array moves `m_145118` and later members; acceptable only if nothing outside the TU uses those offsets.
+- **Fix:** the memory part only: FillList stops a patrol's loop when the line would leave `m_saveLines[100][50]` (PageLoadCareer.cpp:288, :363), so this acts only for patrol index 99 with 51 or more saves; its saves 51+ are then not listed. NOT fixed: the wrong labels of saves 51+ of a patrol i < 99 (they still share patrol i+1's lines, as in 1.4b); own storage per save would need a new member or a resized array (which moves `m_145118` and later members).
 - **Test:** crafted career with 51 crew_config_*.cfg + .sav in one patrol folder and another patrol after it; check the labels of rows 50+ (in-game) or a native test of the new line storage.
-- **Notes:** depends on the unbounded `GetSavedFilesPerPatrol` (gameinfo module; it overflows `m_saves[100]` at 101 files, separate ID). Each line is an unbounded `sprintf` into 0x100 bytes; it fits with stock strings, see SH3B-06 for the garbage-date case.
+- **Notes:** depends on the unbounded `GetSavedFilesPerPatrol` (gameinfo module; it overflows `m_saves[100]` at 101 files, separate ID). Each line is an unbounded `sprintf` into 0x100 bytes; it fits with stock strings, see SH3B-06 for the garbage-date case. Re-check 2026-11-30 (original binaries): 0x4693e0 clears and sprintf's one line per save with no bound (0x46a090), as described. The earlier Fix text (per-save heap storage, do not clamp) is not what the code does.
 
 <a id="sh3b-13"></a>
 ### SH3B-13: U-boat aces page writes the player row past the ace tables when UboatAces.cfg has 40 entries
@@ -2156,20 +2158,20 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CPageTorpedo::InitRoom` (PageTorpedo.cpp:496-506, 0x40c4b0): for i from ForeResIntern to ForeResIntern+ForeResExtra-1 it writes `m_career->m_foreResExtra[i] = m_28[12 + i]` instead of `m_foreResExtra[i - m_tubeCounts[2]]` (UpdateRoom 0x40ac20 does it right). With i >= 2 the writes leave `m_foreResExtra[2]` and land in `m_aftResExtern[0..]` (+0x1d9e2c), and with ForeResIntern >= 8 in `m_flotSel` (+0x1d9e3c) and +0x1d9e40.
 - **Trigger:** every patrol start in a VII or IX (stock ForeResIntern=4, ForeResExtra=2; GWX IXD2 4+4). The aft-external loop right after rewrites the clobbered `m_aftResExtern` slots that the boat uses; no stock/GWX boat has ForeResIntern >= 8 with extras (XXI 17+0).
 - **Effect:** stock/GWX: nothing visible (`m_foreResExtra[0..1]` keep their career value, which UpdateRoom keeps correct). Mod tables with ForeResIntern >= 8 and extras: the career's flotilla index and the field after it are overwritten with torpedo type ids (saved).
-- **Fix:** `m_foreResExtra[i - m_tubeCounts[2]] = m_28[12 + i];`. No change for stock tables except that `m_foreResExtra[0..1]` is refreshed at patrol start with the same values UpdateRoom would store.
+- **Fix:** NOT implemented: InitRoom (PageTorpedo.cpp:686) still stores `m_foreResExtra[i] = m_28[12 + i]` in both modes (no SH3B-36 code; audit3/fixes_saveset.md:193 says so too). The entry's proposal was `m_foreResExtra[i - m_tubeCounts[2]] = m_28[12 + i];`, with no change for stock tables except that `m_foreResExtra[0..1]` is refreshed at patrol start with the same values UpdateRoom would store.
 - **Test:** emucheck of 0x40c4b0 with ForeResIntern=8, ForeResExtra=2 and a canary at +0x1d9e3c.
-- **Notes:** GAMEPLAY_FIXES suggests a switch; since the stored values equal the ones UpdateRoom writes, a plain fix is gameplay-neutral.
+- **Notes:** GAMEPLAY_FIXES suggests a switch; since the stored values equal the ones UpdateRoom writes, a plain fix is gameplay-neutral. Re-check 2026-11-30 (original binaries): the store at 0x40c6fa..0x40c702 to career+0x1d9e1c+4*i (i = the overall index) is confirmed.
 
 <a id="gd-11"></a>
 ### GD-11: AxisRotation: "Axe" is clamped with `> 3`, so Axe = 3 indexes past the 3-float arrays (one of them a stack write)
 
 - **Verdict:** confirmed (mods only)
-- **Cause:** `CAxisRotation::Action` (AxisRotation.cpp:188-189) clamps with `if (m_nAxe > 3) m_nAxe = 0;`, so 3 (and any negative value) survives; `v[m_nAxe]` (211), `m_vInput[m_nAxe]` (216) and `a[m_nAxe] = m_fAngle` (242, a local `float a[3]`) then index past the arrays. `Reset` (279) uses `m_nAxe` before Action has clamped it at all.
-- **Trigger:** a camera file with Axe >= 3 or negative (the property is an enum X/Y/Z). Stock values are 0..2 (Cameras.dat and the two NSS *_CR.cam files use AxisRotation; values not decoded, but a wrong value would show as a broken camera). Mods/configurators.
+- **Cause:** `CAxisRotation::Action` (AxisRotation.cpp:188-189) clamps with `if (m_nAxe > 3) m_nAxe = 0;` on an unsigned m_nAxe, so only 3 survives (a negative value is reset to 0); `v[m_nAxe]` (211), `m_vInput[m_nAxe]` (216) and `a[m_nAxe] = m_fAngle` (242, a local `float a[3]`) then index past the arrays. `Reset` (279) uses `m_nAxe` before Action has clamped it at all.
+- **Trigger:** a camera file with Axe = 3 (for Reset before the first Action: any value above 2, negatives included) (the property is an enum X/Y/Z). Stock values are 0..2 (Cameras.dat and the two NSS *_CR.cam files use AxisRotation; values not decoded, but a wrong value would show as a broken camera). Mods/configurators.
 - **Effect:** a 4-byte stack write past `a[3]` in Action (the next local or saved register: corruption or CTD), and wrong angles from reads past the arrays.
-- **Fix:** `if (m_nAxe < 0 || m_nAxe > 2) m_nAxe = 0;` in Action and the same clamp in Reset (or at Load). Valid values unchanged.
+- **Fix:** `if (m_nAxe > 2) m_nAxe = 0;` in Action (m_nAxe is unsigned, so this also covers negative values), and Reset uses index 0 for Axe > 2. Valid values unchanged.
 - **Test:** emucheck of 0x10001c00 with `m_nAxe = 3` and a stack canary.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): Action 0x10001c3c compares unsigned (`cmp ecx,3; jbe`), so negative values are already reset to 0 and only Axe = 3 gets through; Reset 0x10002087 indexes `[esp+ecx*4+0xc]` unclamped. The earlier "3 (and any negative value) survives" was wrong.
 
 <a id="gd-18"></a>
 ### GD-18: DrawAttackView writes the spread fan into `float pts[6][3]` for every selected tube, without a bound
@@ -2254,10 +2256,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Verdict:** milder than the entry
 - **Cause:** `CPageAwards::ShowAwards` (0x00464a60): for each `g_PlayerMedals[k] != -1`, values >= 6 set `m_medals[5]->m_current = v - 6` and `SetLabelString(v + 0x6c6)`, other values do `m_medals[v - 1]->m_state = 1` with no lower bound. `m_medals[6]` is at +0x110, preceded by `m_date` (+0x10c), `m_108` (+0x108) and the MenuPage base.
 - **Trigger:** g_PlayerMedals comes from Careers.cfg "Medal%d" (default -1 when the key is missing, gameinfo.cpp:3216/3354) and from the career records. 0 only from a hand-edited / tool-written file (the all-zero initial array is replaced when the career is loaded, before this career page can open). Values >= 6 are the legitimate higher medal steps; very large ones need edits.
-- **Effect:** 0 -> `m_date->m_state = 1`, -2 -> `m_108->m_state = 1`: both valid MenuItems, so only a stray visible control, no corruption. <= -3: `m_state` written through a base-class field taken as a pointer (memory write / AV). Very large values: `m_current` far past the bitmap frames, read out of bounds when drawn, and a wrong label id.
-- **Fix:** accept only 1..5 for `m_medals[v-1]` and the frame range of m_medals[5] for >= 6; skip others. Valid data unchanged.
+- **Effect:** 0 -> `m_date->m_state = 1`: a valid MenuItem, so only a stray visible control, no corruption. <= -2: `m_state` written through a MenuPage base-class field taken as a pointer (-2: the field at +0x104) (memory write / AV). Very large values: `m_current` far past the bitmap frames, read out of bounds when drawn, and a wrong label id.
+- **Fix:** values below 1 no longer index `m_medals[v-1]` (skipped; a NULL entry is skipped too). Valid data unchanged. NOT implemented: a bound on the frame range of m_medals[5] for values >= 6 (0x464c53; the bitmap array's frame count is not a known member).
 - **Test:** emucheck on 0x00464a60 with g_PlayerMedals[0] = -5 and = 1000.
-- **Notes:** the audit's "0 writes through an arbitrary member pointer" is wrong for 0 and -2 (valid MenuItem pointers).
+- **Notes:** the audit's "0 writes through an arbitrary member pointer" is wrong for 0 (m_date, a valid MenuItem pointer). Re-check 2026-11-30 (original binaries): 0x464c6e `mov ecx,[esi+eax*4+0x10c]; mov [ecx+0x8c],ebx`: -2 reads +0x104 (a MenuPage base field), not m_108 as this entry said earlier.
 
 <a id="sh3a-36"></a>
 ### SH3A-36: Several menu flotilla tables hold 8 entries while the data allow 10 (or any number)
@@ -2310,9 +2312,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** (1) `UpdateCrew` (0x00435b30) reads `g_566898[type]` (g_reportIdx[200]) before the `type < 200` test; for type >= 200 that reads `g_566960[type - 200]` (the table starts right after), and the value (up to 43) is then used as category index into `m_2714[19]`, `m_2760[11]`, `m_74[]`, `g_officerTrainTime[11]` and career +0x1da43c. (2) `RefreshPage` (0x00438c10) sets `m_35d8 = 12` when no `g_subAmmoCfg` entry matches; `ShowCategoryInfo` (0x0042e800, line 7380) reads `g_subAmmoCfg[12].m_foreTubes` (past the 12-entry array). (3) `ResetCrewState`: `bool touched[11]` written at index 11 (MapRankIndex of posts 11/12, GetCategoryUsed of DC records), and `ApplySkill` never runs for category 11.
 - **Trigger:** (1) a Zones.cfg with zone ids >= 200 (stock ids end at 191). (2) a boat type/version without a [SUBMARINE_AMMO] entry (mods; same root as SH3A-20). (3) every port reset with a DC officer or DC records lost.
 - **Effect:** (1) gauge / icon writes through wrong controls or past arrays (corruption, possible CTD); (2) a garbage tube number in the damage text (read only); (3) one byte past the array, in frame padding in sh3.exe (no effect); in a rebuild with another layout a neighbour byte.
-- **Fix:** test `type >= 200` first (skip the zone); clamp m_35d8 (skip the tube text when 12); `bool touched[12]` (leave the ApplySkill loop at 11 to keep behaviour). Stock unchanged.
+- **Fix:** (1) zone ids >= 200 are skipped like unmapped ones (the test comes first); (2) with no g_subAmmoCfg entry (m_35d8 == 12) the tube number is computed from 0 instead of entry 12 (the text is still shown, numbered 1 or 2); (3) the store into `touched[11]` is skipped (the array stays `bool touched[11]`, the ApplySkill loop stays at 11). Stock unchanged.
 - **Test:** crafted Zones.cfg with a zone 205 in a test data folder; emucheck on 0x00435b30.
-- **Notes:** (3) is latent like SH3A-61.
+- **Notes:** (3) is latent like SH3A-61. Re-check 2026-11-30 (original binaries): (2) 0x42ebec reads g_subAmmoCfg[m_35d8] (imul 0xa5c, +0x566a78) with no bound, as described. The earlier Fix text said "skip the tube text" and `touched[12]`; the code does neither (see Fix).
 
 <a id="ge-01"></a>
 ### GE-01: LowRender pushes local lights into sCamera::lights[20] without a bound
@@ -2331,10 +2333,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Verdict:** confirmed (no stock material known to use codes > 4)
 - **Cause:** `SetStageState` (KERNEL 0x10011710): `ArgModifier[v >> ArgShift[i]] | ArgSource[v & 0xf]` indexes the 5-entry `ArgSource` (texture, tfactor, diffuse, current, specular) with a 4-bit field of the material's stage word (+0x60). Codes 5..15 read the following .data: `sCamera::MaxColor` (0x3f800000), `nCullMode`, `bZWriteEnabled`, `LineColor`, `FuncMap[]` ... as D3DTA_ values.
 - **Trigger:** a material (.dat) whose stage combiner uses a source code above 4: hand-made or tool-made mod materials. Read only.
-- **Effect:** an undefined texture-stage argument (wrong colours / black, or the device rejects the state). No crash.
+- **Effect:** codes 9, 10, 12 and 13 always give a fixed, valid argument (FuncMap entries 4, 3, 4, 2: D3DTA_SPECULAR, TFACTOR, SPECULAR, TEXTURE); codes 5..8 give a value taken from MaxColor, the cull mode, the z-write flag or the line colour, and 11, 14, 15 give 6, 7, 5: wrong colours / black, or the device rejects the state. No crash.
 - **Fix:** map `(v & 0xf) > 4` to D3DTA_CURRENT (or clamp to 4). Codes 0..4 unchanged.
 - **Test:** native unit test of the argument mapping for codes 0..15.
-- **Notes:** `ArgModifier[v >> ArgShift[i]]` has the same kind of unchecked index; check its table size when fixing.
+- **Notes:** `ArgModifier[v >> ArgShift[i]]` has the same kind of unchecked index; check its table size when fixing. Re-check 2026-11-30 (original binaries): Kernel 0x1001183a `and eax,0xf; mov ebp,[eax*4+0x100685fc]` confirmed; codes 5..15 read MaxColor (0x3f800000), nCullMode, bZWriteEnabled, LineColor and FuncMap {4,3,6,4,2,7,5}, so no code can crash, and codes 9, 10, 12, 13 are valid fixed arguments (the earlier "undefined argument" for all of 5..15 was wrong).
 
 <a id="krn-05"></a>
 ### KRN-05: scene chunk counts are not bounded by the chunk size
@@ -2362,12 +2364,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### KRN-09: key controllers with 0 or 1 keys read past their keys; sQuatController's cache is NULL
 
 - **Verdict:** confirmed
-- **Cause:** Kernel/Kernel.cpp sQuatController::Load (0x10004dc0): `cache = new float[(keyCount - 1) * 4]`. keyCount 1 gives EngAlloc(0), which returns NULL (Object.cpp: `if (size) ...; return p` with p = 0). sQuatController::Reset (0x10004f50) then calls `ComputeValue(0, 0)`, which reads `c[3]` with `c = cache` = NULL and `q[1]` past the single key; with `flags & 0x80` it also reads `q[1]` and calls `InitCacheData(0)`, writing into the NULL cache. keyCount 0 gives `(0 - 1) * 4` = -4 floats, a 0xFFFFFFF0-byte request, malloc failure, then KRN-10. Every other key controller's Reset ends with `ComputeValue(0, 0)`, which reads key index 1 (`keyValues[1]`) with a single key: heap over-read.
+- **Cause:** Kernel/Kernel.cpp sQuatController::Load (0x10004dc0): `cache = new float[(keyCount - 1) * 4]`. keyCount 1 gives EngAlloc(0), which returns NULL (Object.cpp: `if (size) ...; return p` with p = 0). sQuatController::Reset (0x10004f50) then calls `ComputeValue(0, 0)`, which reads `c[3]` with `c = cache` = NULL and `q[1]` past the single key; with `flags & 0x80` it also reads `q[1]` and calls `InitCacheData(0)`, writing into the NULL cache. keyCount 0 gives `(0 - 1) * 4` = -4 floats, a 0xFFFFFFF0-byte request, malloc failure, then KRN-10. The float, vector and RGBA controllers' Reset ends with `ComputeValue(0, 0)`, which reads key index 1 (`keyValues[1]`) with a single key: heap over-read (the byte controller's ComputeValue reads only the given key).
 - **Trigger:** a rotation track with one key (a static pose exported as a track) in a .dat; a 0-key track already crashes in Load. Reset is not called at load (key controllers are class 0x12 and Answer returns before Reset); it comes from a later controller Reset (game Reset message, re-arming an animation). Mods: plausible; stock: not checked.
 - **Effect:** NULL read, CTD at reset for quaternion controllers; NULL write with flag 0x80. Other controllers read 4-16 bytes past keyValues and compute `0 * garbage + 1 * key0` with t = 0 (correct unless the garbage is inf/NaN, then NaN).
-- **Fix:** in Load allocate the cache only when `keyCount >= 2` (reject keyCount 0); in each Reset/ComputeValue use key 0 directly when `keyCount < 2` (Action already returns for keyCount < 2). Controllers with 2+ keys unchanged.
+- **Fix:** implemented: every Reset returns for keyCount 0 (Kernel/Kernel.cpp float :397, byte :431, vector :499, quat :577, RGBA :628); the quat cache gets (keyCount - 1) * 4 floats only for keyCount > 1 and 1 float otherwise (:540, no -4 floats for 0 keys); sQuatController::Reset with one key sets key 0's rotation directly (QuatToMatrix, no cache, no key 1; with flag 0x80 the target keeps its own) (:577). Not implemented: "use key 0 directly when keyCount < 2" in the other controllers: with one key the float, vector and RGBA Resets still call ComputeValue(0, 0), which reads keyValues[1], as 1.4b (Resets 0x10004a20 / 0x10004ca0 / 0x10005130). Controllers with 2+ keys unchanged.
 - **Test:** native unit test: sQuatController loaded from a crafted 1-key record, then Reset(); emucheck on 0x10004f50 with the same object (the original faults reading NULL+0xc).
-- **Notes:** depends on KRN-10 (EngAlloc(0) = NULL). Related KRN-08, K-Controllers.
+- **Notes:** depends on KRN-10 (EngAlloc(0) = NULL). Related KRN-08, K-Controllers. Re-check 2026-11-30 (original binaries): 1.4b quat Load 0x10004df4 `dec eax; shl eax,4` = malloc((n-1)*16), 0 -> NULL. The Fix line said every Reset uses key 0 for keyCount < 2; only sQuatController does.
 
 <a id="krn-45"></a>
 ### KRN-45: SdMusic indexes music states and tracks without bounds or NULL tests
@@ -2398,9 +2400,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Kernel/tga.cpp gliReadTGA (0x1001bf50) receives only `char *data` (no size): it trusts idLength, width x height, colour-map index/length, and reads rows with std_read (`memcpy(buf, *src, datasize * nelems)`) or rle_read (`count = *(*src)++` etc.) with no end-of-buffer test. The colour map is `memset(cmap, 0, index * 3); memcpy(cmap, data, length * 3)` (copied to offset 0 instead of `index`, and the BGR swap loop runs `j = index .. length*3`), i.e. misplaced colours, Kilgard's original bug. TEXMGR_dx.CPP sTexture::Load case 3 then reads `img->cmap + img->pixels[i] * 3` with no test that the index < cmapEntries. All writes go to blocks sized from the same header (pixels = outbytes*w*h, statebuf = 128*datasize, cmap = (index+length)*3), so I found no out-of-bounds write.
 - **Trigger:** a truncated or malformed .tga texture (damaged mod files, bad converters); a paletted TGA whose pixels use indices beyond the map length.
 - **Effect:** heap over-read past the file buffer (CTD if it crosses into unmapped memory, otherwise garbage pixels); wrong colours for maps with a first index > 0.
-- **Fix:** pass the buffer size from sTexture::Load (dataSize / the file size held by the caller) and check header + idLength + colour map + pixel data (std) or each packet (RLE) against it, returning 0 on overrun; clamp palette indices to cmapEntries - 1. Leave the colour-map offset bug and the dead `bpp != 15` (15-bit TGAs rejected) as they are, since fixing them changes how existing textures look (B).
+- **Fix:** implemented: only the palette clamp (TEXMGR_dx.CPP:211: an index >= cmapEntries reads entry cmapEntries - 1). Not implemented: passing the buffer size and checking header + idLength + colour map + pixel data (std) or each packet (RLE) against it, returning 0 on overrun: gliReadTGA(char *) has no size parameter and changing its declaration (Kernel.h / tga.h) was not allowed, so the header / RLE over-reads remain. The colour-map offset bug and the dead `bpp != 15` (15-bit TGAs rejected) are left as they are, since fixing them changes how existing textures look (B).
 - **Test:** emucheck on 0x1001bf50 with crafted TGAs (short file, RLE run past the end, palette index 255 with a 16-entry map) placed before a guard page; regression on all stock .tga files: identical decoded pixels.
-- **Notes:** K5. The table's "out-of-bounds reads/writes" overstates the writes.
+- **Notes:** K5. The table's "out-of-bounds reads/writes" overstates the writes. Re-check 2026-11-30 (original binaries): 1.4b sTexture::Load case 3 0x10019e62-0x10019e81 reads cmap + pixel * 3 with no bound (cmap block (index+length)*3, gliReadTGA 0x1001c0a8); the clamp acts only for an index past it. The Fix line described the buffer-size checks as the fix; they are not implemented.
 
 <a id="a2-exe-05"></a>
 ### A2-EXE-05: The save list still wrote past its 100 slots at the 100th save
@@ -2573,10 +2575,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Verdict:** confirmed, latent with stock data (original 1.4b bug, found by audit 3)
 - **Cause:** SH3/Pages/PageUboat.cpp LoadEquipCfg reads `NbPct` points per equipment button into `float m_pctA[8][5]; float m_pctB[8][5];` without a bound. DrawSlots tests `m_pctA[i][j + 1] < 0` as the end marker for j up to 4, so for the fifth point it reads the first value of the next button's row (or, for the last button, the next member).
 - **Trigger:** data\Menu\cfg\menu\equip_0..3.cfg with `NbPct=5` or more. Stock: 2 (16 times) and 3 (16 times).
-- **Effect:** mod data only. With 5 points the end of the line is not recognised (a line drawn on into the next button's points); from 6 points the neighbouring rows and then the members behind the arrays are overwritten.
+- **Effect:** mod data only. With 5 points nothing is written past the row and the loop stops at j < 5, so no line is drawn on; only the end marker m_a80[i] is not placed when the next row's first value is >= 0 (DrawSlots 0x459d5b `fld [edi+(ebx+ebp)*4]`). From 6 points the spill of row i into row i+1 is rewritten by row i+1's own Pct0 load (i < 7); it lasts only for the last button (m_pctB[0][0] and the member after m_pctB) or for a next row without Pct0.
 - **Fix:** PageUboat.cpp:1053: the count is capped at 5; :1074 / :1084 / :1094: point 4 is treated as the last without reading the next row. Gated by [Stability] Enabled.
 - **Test:** code reading and the stock NbPct values. Not run in the game.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): LoadEquipCfg (0x459c55..0x459c9c) loads NbPct points with no cap. The earlier Effect text (a line drawn on into the next button's points) was inexact.
 
 <a id="a3-g2-02"></a>
 ### A3-G2-02: Page Down on an empty list box selects row -1 and reports a selection
@@ -2687,20 +2689,20 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CPropertyProp::LoadValue (property.cpp:647-669) takes `char *name = ref->cur + 4` with only `ref->size > 4` checked and does `strlen(name)` / `strcpy(*addr, name)`: an unterminated name reads (and copies) past the EngAlloc'd copy of the reference data. CInstanceProp::LoadValue (:473-503) allocates an sInstRef and a copy of the nested data for every reference with an ID and hands them to `inst->Bind(..., SolvedReference, ref)`; they are freed only in SolvedReference. Kernel's SolveLateBindings (Kernel/Runtime.cpp:178-197) calls the callback only once the target is found (or when the same slot is re-bound, Runtime.cpp:154-161), so a reference to an object that never exists keeps its sBind, sInstRef and data copy for the rest of the session.
 - **Trigger:** overread: a damaged file. Leak: data that references objects which are never created (mods that remove objects a file still references; possibly stock references to optional objects); a few dozen bytes per reference per load.
 - **Effect:** a read past a heap block (garbage name, rarely a CTD); a small permanent leak per unresolved reference per load.
-- **Fix:** bound the name by the copied size (`memchr(name, 0, ref->size - 4)`; ignore the name when there is no terminator); for the leak, free the sInstRef/data of bindings that are still pending when their owner instance is destroyed (or at the end of a mission load, when SolveLateBindings has run), calling SolvedReference with a NULL target as the no-ID path already does. Resolved references are unaffected.
+- **Fix:** implemented: the name is bounded by the copied size (an unterminated name is cut at the block's last byte, property.cpp:666). Not implemented: freeing the sInstRef/data of bindings that are still pending when their owner instance is destroyed (or at the end of a mission load); the leak is not fixed. Resolved references are unaffected.
 - **Test:** native unit test of CPropertyProp::LoadValue with an unterminated name; a leak count test (Bind to an ID that never appears, then clear).
-- **Notes:** freeing pending binds at owner destruction also removes a potential use-after-free (a late resolution writing into a deleted owner) that was not part of the entry; check sRuntimeInstance's destructor for bindhash cleanup before relying on it.
+- **Notes:** freeing pending binds at owner destruction also removes a potential use-after-free (a late resolution writing into a deleted owner) that was not part of the entry; check sRuntimeInstance's destructor for bindhash cleanup before relying on it. Re-check 2026-11-30 (original binaries): CPropertyProp::LoadValue 0x100027cd tests only `cmp [eax+0x18],4; jbe`, then strlen/strcpy of cur+4 unbounded: the overread is real. The leak half of the fix is not in the code (CInstanceProp::LoadValue, 1.4b 0x10003510, unchanged): partly fixed.
 
 <a id="col-80"></a>
 ### COL-80: InteriorSMProxy copies compartment names into a 64-byte static
 
 - **Verdict:** confirmed (mods only)
-- **Cause:** CompName (EffectManagers/InteriorSMProxy.cpp:86-94), inlined into HasFloodIn / HasDamageOn / NoFloodIn / NoDamageOn: `strcpy(s_szComp, args)` into `char s_szComp[0x40]` with no length check (and no NULL test of args).
+- **Cause:** CompName (EffectManagers/InteriorSMProxy.cpp:86-94), inlined into HasFloodIn / HasDamageOn / NoFloodIn / NoDamageOn: `strcpy(s_szComp, args)` into `char s_szComp[0x40]` with no length check. Every caller tests args for NULL first (1.4b 0x10003cd4 / 0x10003d34 / 0x10003db4 `test eax,eax; je`).
 - **Trigger:** an interior state-machine condition with a compartment argument of 64 or more characters (mod graphs). Stock names are short (Command_Room, Engines_Room, Compressor, Batteries).
 - **Effect:** overwrites the .data/.bss that follows s_szComp in EffectManagers.act (other statics, e.g. s_pDamageState / s_pSubState pointers): wrong behaviour or CTD later.
-- **Fix:** `strncpy(s_szComp, args, sizeof(s_szComp) - 1); s_szComp[sizeof(s_szComp) - 1] = 0;` (and return "" for NULL args). Short names unchanged.
+- **Fix:** `strncpy(s_szComp, args, sizeof(s_szComp) - 1); s_szComp[sizeof(s_szComp) - 1] = 0;` (the code also maps NULL args to ""; that arm never fires, since every caller tests args first). Short names unchanged.
 - **Test:** native unit test of CompName with a 100-character argument.
-- **Notes:** a truncated name then fails as an unknown compartment (COL-15's fix logs it).
+- **Notes:** a truncated name then fails as an unknown compartment (COL-15's fix logs it). Re-check 2026-11-30 (original binaries): HasFloodIn 0x10003cd8 copies into s_szComp (0x10009120) with a byte loop; the next static, s_pDamageState, is at 0x10009164, so the buffer is 0x40 bytes and the overflow is real. The earlier "no NULL test of args" was wrong: the callers test it.
 
 <a id="col-97"></a>
 ### COL-97: AnimationObjectClass::Load and Play's record walk trust the data
@@ -2816,10 +2818,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### MP-117: Unbounded strcpy of library or server strings into fixed client fields
 
 - **Verdict:** milder than the entry
-- **Cause:** the unbounded copies are: - Client.cpp:720-722 OnConnect: the name into m_Players[0].m_Name[0x11], the session name into m_Session.m_Name; - :739 OnReceive_NewPlayer; - :812 OnReceive_SessionInfo: `strcpy(m_Session.m_Packed /*0x80*/, data)`; - LobbyRemote.cpp:608-611 and :621-622 OnSession; - Login's `strncpy(m_szUser, user, 0x10)`, which leaves no terminator. The game-service library copies its own strings with CopyName (strncpy plus a terminator, sized to the field: player names 0x11, session names 0x21), so most of these fit. Three real risks remain: - the packed session info is binary data (length bytes plus text) copied with strcpy into a 0x80 field: it stops at the first 0 byte, and can run past 0x80 if the library's 0x80 block holds no 0; - OnSession's SDK strings (ubi.com only); - m_szUser is left unterminated when the user name has 16 characters.
-- **Trigger:** MP: a session info block without a 0 byte (malicious host), or a 16-character ubi.com user name.
-- **Effect:** overwrite of the following CSessionDesc members (m_Text, m_Title), or an unterminated name read by later string functions.
-- **Fix:** `memcpy(m_Session.m_Packed, data, 0x80)` (the field is a fixed block) or a bounded copy; bounded copies with terminators everywhere else.
+- **Cause:** the unbounded copies are: - Client.cpp:720-722 OnConnect: the name into m_Players[0].m_Name[0x11], the session name into m_Session.m_Name; - :739 OnReceive_NewPlayer; - :812 OnReceive_SessionInfo: `strcpy(m_Session.m_Packed /*0x80*/, data)`; - LobbyRemote.cpp:608-611 and :621-622 OnSession; - Login's `strncpy(m_szUser, user, 0x10)`, which leaves no terminator. The game-service library copies its own strings with CopyName (strncpy plus a terminator, sized to the field: player names 0x11, session names 0x21), so most of these fit. Two real risks remain: - OnSession's SDK strings (ubi.com only); - m_szUser is left unterminated when the user name has 16 characters. The packed session info cannot run past 0x80: the library's GameClient::OnSessionInfo (0x100363f0) reads it into text[0x80] with ReadString(.., 128), i.e. GSCopyName (0x10041c10): strncpy(size - 1) plus a 0, so it is always terminated (re-check 2026-11-30).
+- **Trigger:** MP: a 16-character ubi.com user name, or over-long strings from the ubi.com SDK in OnSession. (A session info block without a 0 byte cannot reach the client: see Cause.)
+- **Effect:** overwrite of the neighbouring fields of the lobby session record (OnSession), or an unterminated name read by later string functions.
+- **Fix:** implemented: bounded copies (StabCopy: cut to the field, terminated) at every strcpy: Client.cpp:760, 761, 778, 851 and LobbyRemote.cpp:603-606, 618, 619. Not implemented: the terminator after Login's `strncpy(m_szUser, user, 0x10)` (LobbyRemote.cpp:218).
 - **Test:** native unit test of OnReceive_SessionInfo with a 0x100-byte block that contains no 0.
 - **Notes:** none.
 
@@ -2863,7 +2865,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** AddLoadError (game/scene.cpp:459-467) does `strcat(g_szLoading, ","); strcat(g_szLoadErrors, g_szLoading);` once per distinct failing name, with no length check; g_szLoadErrors[0x400] is followed by g_bNoLighting, g_bHideParticles and `g_loadProgress` (scene.cpp:284-289), a pointer CSceneLoader::Answer calls for every chunk. The list is cleared only by a report; errors added outside LoadScene/LoadMuseumScene/library loads (g_bLoadErrors is reset at their start, :637/:805/:1131, but the text is not) accumulate across loads. `strcat(g_szLoading, ",")` overflows g_szLoading[0x80] for a 127-character name.
 - **Trigger:** a mod with roughly 40+ distinct missing files/objects in one load (or accumulated); likely only with broken mod installs.
 - **Effect:** g_bNoLighting / g_bHideParticles set from text bytes, then g_loadProgress overwritten: the next chunk load calls through a garbage vtable (CTD while loading).
-- **Fix:** append only while `strlen(list) + strlen(name) + 2 < sizeof list` (else set a "...more" flag), bound the "," append, and test `strlen > 0` before writing the '.'. Fewer errors give the identical text.
+- **Fix:** append only while the name and the list fit their buffers (a name that does not fit is dropped; no "...more" flag), bound the "," append, and for an empty list write the '.' at index 0 instead of -1 (scene.cpp:478, :770). Fewer errors give the identical text, except an empty list: the report then ends in "." where 1.4b shows an empty line.
 - **Test:** native test calling AddLoadError with 60 distinct 30-character names and checking the following globals.
 - **Notes:** correction: in sh3.exe WriteMessage is always set (IgnoreMessage, SH3/Main.cpp:243), so ReportLoadErrors never takes its early return and the "grows across loads because WriteMessage is null" path does not exist; the index -1 store needs g_bLoadErrors set with an empty list, which the reset points make unlikely.
 
@@ -2874,9 +2876,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** (1) FormatReloadTime (SH3/Pages/PageTorpedo.cpp:859-871) writes `sprintf(m_370[slot], "%s %s", GetString(0x224), buf)` into a 0x32-byte row when the compartment factor `m_30[type]` is 0; stock English gives "N/A. Not enough crew in Bow Torpedo compartment; efficiency" (59 characters + NUL), and SetSlotText (:877-892) then sprintf's "Loading in %s" (string 27) around it into buf[256] and strcpy's it back into the row (about 71 bytes). (2) The fore external rack slots use row `idx + 8` with `idx = 4 + j` (UpdateGroupSlot case 0, :922-924, called from Action :979), so fore containers 7 and 8 (j = 6, 7) use rows 18 and 19, which start at +0x6f4 (m_6f4 drag flag, m_6f8, m_6fc, m_700, m_704) and +0x726 (inside m_pos1, the rack home positions); 0x370 + 18 x 0x32 = 0x6f4.
 - **Trigger:** (2) is stock-reachable: stock basic.cfg [SUBMARINE_AMMO9] (Type IXD2) has ForeResExtern=8, so every frame of a running transfer from fore containers 7/8 writes "mm:ss" and then "Loading in mm:ss" over the drag state and two rack home positions. (1) any transfer/reload while that torpedo compartment has no crew (factor 0), stock-reachable; for rows 0-16 it overflows only into the next row's text, for row 17 (IXC/IXC40 with 6 fore containers, and IXD2) into the drag state.
 - **Effect:** the drag flag reads true (no drag can start until a drop), m_6f8/m_6fc hold text bytes, and dropped or returned rack containers move to garbage home positions; no crash found (the drop switch ignores unknown groups).
-- **Fix:** give rows 18 and 19 their own storage (the bytes after +0x6f4 are in use, so keep rows 0-17 in place and put two extra rows in a new member or a static per-page buffer, selected by a row accessor), and write every row with `_snprintf(row, 0x31, ...)` plus a terminator. Text that fits is unchanged.
+- **Fix:** part (1) only: FormatReloadTime and SetSlotText format into a local buffer and copy the text cut to the 50-byte row (PageTorpedo.cpp:1055, :1067). Text that fits is unchanged. Part (2) is NOT fixed: rows 18 and 19 still have no storage of their own (PageTorpedo.h `m_370[16][0x32]`), so for fore containers 7/8 FormatReloadTime's `"%02d:%02d"` and the cut copy still write the drag state at +0x6f4 and m_pos1 at +0x726.
 - **Test:** in-game: IXD2 at sea, transfer a torpedo from fore external container 7 or 8, then try to drag; native test of FormatReloadTime / SetSlotText with a canary after the row.
-- **Notes:** correction: the audit's "stock tables stop at 6" is wrong; the stock IXD2 has 8 fore and 4 aft external containers.
+- **Notes:** correction: the audit's "stock tables stop at 6" is wrong; the stock IXD2 has 8 fore and 4 aft external containers. Re-check 2026-11-30 (original binaries): 0x40dad9 sprintf "%s %s" into this+0x370+slot*0x32 unbounded; UpdateGroupSlot case 0 (0x40ddc4..0x40dde4) passes slot = idx + 8, so rows 18/19 at +0x6f4/+0x726 are written in 1.4b.
 
 <a id="ga-12"></a>
 ### GA-12: Net game settings: mission path built in path[MAX_PATH] from a 259-character folder setting and two list items that may be unterminated
@@ -2896,9 +2898,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** all four setters (menubase/menucontrols.cpp:2333-2365) do `strncpy(m_text, text, m_maxLen)`. An owned buffer is `EngAlloc(maxLen + 1)` with only `[0]` zeroed (2295-2296), so a source of m_maxLen characters or more leaves `m_text[m_maxLen]` as uninitialised heap. For a SetBuffer buffer (PageComMain/PageNetMain/PageNetSessionSettings, maxLen 3..0x81) there is no spare byte at all. Draw, Action (`strlen(m_text)` in the cursor, Delete, Backspace and insert loops) and the pages (for example `strcpy(m_title, m_nameEdit->m_text)`) then run past the buffer. The Delete and Backspace loops `m_text[i-1] = m_text[i]` up to `strlen` then shift bytes outside it.
 - **Trigger:** a source string at least as long as the edit box's limit: a localised or modded default text (SetTextID), a captain or career name from a damaged save, or a long net or account string. Typing itself is limited to m_maxLen - 1 characters, so stock data usually does not reach it.
 - **Effect:** garbage after the text, and reads past the heap block. Editing shifts or writes bytes in the next heap block (heap corruption). A strcpy of m_text into a fixed buffer (for example m_title) can overflow it.
-- **Fix:** after each strncpy add `m_text[m_maxLen - 1] = 0;`. That is the same maximum length that typing allows (at most m_maxLen - 1 characters), it stays inside SetBuffer buffers of m_maxLen bytes, and texts shorter than m_maxLen - 1 are unchanged.
+- **Fix:** after each strncpy the text is terminated: an owned buffer (`EngAlloc(maxLen + 1)`) at `m_text[m_maxLen]` (it keeps up to m_maxLen characters), a SetBuffer buffer at `m_text[m_maxLen - 1]` (it stays inside buffers of m_maxLen bytes). Texts shorter than the cut are unchanged.
 - **Test:** a native unit test: an owned box (maxLen 0x14) with a debug-filled buffer, SetText of a 30-character string, and check that strlen <= 0x13. The original has no terminator inside the block.
-- **Notes:** the audit's `m_text[m_maxLen] = 0` would write one byte past every SetBuffer buffer whose size equals maxLen (for example m_lanName with 0x10), so use `m_maxLen - 1`. Check each SetBuffer buffer size when implementing.
+- **Notes:** the audit's `m_text[m_maxLen] = 0` would write one byte past every SetBuffer buffer whose size equals maxLen (for example m_lanName with 0x10), so SetBuffer boxes use `m_maxLen - 1`. Re-check 2026-11-30 (original binaries): 0x4d1600 does strncpy(m_text, text, maxLen) with no terminator, as described. The earlier Fix text said `m_text[m_maxLen - 1]` for all boxes; the code terminates owned boxes at `[m_maxLen]`.
 
 <a id="ui-09"></a>
 ### UI-09: Captain's log edit box: m_maxLen is forced to 1014 whatever buffer the menu ini allocated
@@ -2986,7 +2988,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** a stack overflow (the return address of GetCommandID or GetCrewGroup), so a CTD at load.
 - **Fix:** stop the copy at 127 characters in both functions (`p < buf + sizeof(buf) - 1`, `lstrcpyn`). A name longer than any command never matched anyway.
 - **Test:** a native unit test with a 300-character name.
-- **Notes:** `isalnum(*p)` on a negative char (non-ASCII) is undefined in the VC7.1 CRT (table read before the start). Cast to unsigned char in the same fix.
+- **Notes:** the same fix casts the argument of `isalnum` / `isspace` to unsigned char; in sh3.exe this changes nothing. Re-check 2026-11-30 (original binaries): the earlier note (a negative char reads before the start of the table) is wrong for msvcr71: 1.4b calls msvcr71!isalnum (0x7c352054, `movzx [pctype + c*2]`), and the C-locale table at 0x7c37a4d8 has 128 entries before its start that mirror 128..255 (all 0).
 
 <a id="gb-01"></a>
 ### GB-01: Session room: a peer's boat name is read into the 16-byte player record with ReadString (up to 255 bytes)
@@ -3072,9 +3074,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** in the NO_PRELOAD modes movietex creates the texture as `m_nWidth x texHeight` (movietex.cpp:208-219: width rounded down to a power of two, height rounded down and then doubled when not a power of two, e.g. 512x300 -> 512x512, 640x300 -> 512x512), but each frame does `(*m_ppTexture)->SetData((char *)m_pBinkBuffer, 0)` (284-297) with a buffer of `Width * Height * 4` bytes (199) and the decoder's row pitch (`Width * 4`). An upload of the full texture reads `(texW*texH - W*H) * 4` bytes past the buffer (512x300: 0x6a000 = 434 KB) and, for a width that is not a power of two, uses the wrong pitch. The AVI branch passes `AVIStreamGetFrame(...) + 1` the same way.
 - **Trigger:** a material with a "movietex" controller in PlayMode NO_PRELOAD_LOOP/NO_PRELOAD_SEQUENTIAL and a movie whose height is not a power of two. No "movietex" controller occurs in stock data (text search; the only .bik references are the menu's own movies in menu_1024_768.ini), so mods only.
 - **Effect:** heap over-read on upload (CTD if it crosses into unmapped memory) and skewed or garbage rows.
-- **Fix:** decode into `m_pBuffer` (texture-sized) with the texture pitch, as the PRELOAD path already does, and pass `m_pBuffer` to SetData. Whether the renderer copies `pixels` at full size was not traced; the fix is safe either way.
+- **Fix:** implemented: the Bink frame buffer is allocated `Width * Height * 8` bytes instead of `* 4` (movietex.cpp:200; the texture is at most W x 2H), so the full-texture upload stays inside it; the frame is decoded into its first W*H*4 bytes as before. Not implemented: decoding with the texture pitch (rows stay skewed for a width that is not a power of two) and any change to the AVI branch.
 - **Test:** native test with a 512x300 Bink file and a guard page after the frame buffer (or emucheck of 0x10001c30 with a mocked SetData that reads texW*texH*4 bytes).
-- **Notes:** the negative-pitch question in the audit entry (bottom-up copy start address) stays open; it only affects image orientation.
+- **Notes:** the negative-pitch question in the audit entry (bottom-up copy start address) stays open; it only affects image orientation. Re-check 2026-11-30 (original binaries): movietex 0x10001f53 allocates W*H*4 for the Bink buffer; 0x1000202c-0x1000205b size the texture (width rounded down to a power of two, height doubled when not one), up to about twice the buffer. Partly fixed (the over-read only).
 
 <a id="sh3a-03"></a>
 ### SH3A-03: CNetText::Serialize reads an unbounded length from the network into m_text[1000]
@@ -3149,7 +3151,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** (a) `DrawValue` (0x00448830): `char buf[32]; sprintf(buf, "%.*f%s", precision, value, suffix)` - only a finite value above ~1e24 with 1 decimal (or a long suffix) exceeds 31 characters. (b) `DrawClock` (0x00448900): `strcpy(buf, GetString(0x7fe))` into 32 bytes. (c) `CPageConsole::ResetAlpha` (0x00478dd0) creates a new "GameConsole" runtime object under `g_pGame->subObjects` on every opening and never deletes the previous one; `Refresh` (0x00478ed0) always `PopContext()`s although ResetAlpha enters "Console" only when it is not already active.
 - **Trigger:** (a) the callers are MapTools rulers/protractor (km distances, degrees; decimals from CP [Tycho] ToolDecimals, clamped 0..3) and the range display: map distances are at most a few 10^4 km, so no stock path reaches 32 characters; a NaN/inf prints as "1.#QNAN0"/"1.#INF00" (8 chars). (b) string 0x7fe is "N/A;not available" (en) / "N. v.;nicht verfügbar" (de), under 32; only a translation longer than 31 characters overflows. (c) every opening of the developer console page (needs the console key binding).
 - **Effect:** (a)/(b) stack overflow (CTD) only with absurd values / long translations; (c) one runtime object leaked per console opening (small), and when the console was already in the context stack an extra pop removes another page's command context (keys of that page stop working until it is re-entered).
-- **Fix:** `_snprintf(buf, sizeof(buf) - 1, ...)` + terminator in DrawValue/DrawClock; in PageConsole keep the created instance in a member and reuse it (create only when NULL), and remember whether ResetAlpha pushed the context, popping only then. Normal displays unchanged.
+- **Fix:** (a)/(b) DrawValue and DrawClock format into a larger local buffer and copy the text cut to 32 bytes (SH3/Pages/MenuUtils.cpp:603, :630). (c) PageConsole remembers whether ResetAlpha pushed the context (m_stabPushed) and Refresh pops only then. Normal displays unchanged. NOT done: reusing the GameConsole instance, so the leak of (c) is not fixed; it is unreachable (see the "Unreachable" note near the top: no shipped module provides the GameConsole class).
 - **Test:** native unit tests of DrawValue's formatting with 1e30f and a 40-char string id; in-game console open/close cycle with a memory counter.
 - **Notes:** the entry title mentions the captain's-log edit text, but no captain's-log buffer is involved in these sites; the log buffers are covered in SH3A-18.
 
@@ -3744,9 +3746,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CCrewAI::Dispatch (CrewAI.cpp:212-214) dereferences `...->m_pNode->m_pParts` and `m_pNode->m_pSubObjects` of the handler's unit without null tests; CAlertTask::FollowCourse (:440-446) reads `m_pOwner->m_p128->m_pUnit` unchecked (OnMessage tests it); the CWeaponStations ctor (:652-658) uses `((char**)unit)[0xa0/4]` and `utl::FindCtl(m_pUnit, 0x2dd99997, true)` (`*(int*)(m_pCtl + 0x130)`) unchecked; CAttackTask::CanAttack (:1140-1151) reads `m_pCompartments[i].m_pNode->m_pDamage` and `*m_ppFlooding[i]` unchecked and divides `1.0f / m_nCompartments` (0 compartments: inf, NaN averages, the attack is allowed).
 - **Trigger:** a player boat whose 3D/sim tree lacks an expected node (bad mod data). Stock boats are complete.
 - **Effect:** null read = CTD on the first crew order or frame; for 0 compartments no crash (NaN, attack allowed).
-- **Fix:** null tests with early returns at each site; in CanAttack treat 0 compartments as flooding = damage = 0 (the same "attack allowed" result as today's NaN path, without NaN).
+- **Fix:** null tests with early returns in Dispatch (CrewAI.cpp:205-207), FollowCourse (:434) and CanAttack (:1127-1156); in CanAttack treat 0 compartments as flooding = damage = 0 (the same "attack allowed" result as today's NaN path, without NaN). Not implemented: the CWeaponStations ctor (CrewAI.cpp:650-652, 0x4c03f0) still uses `unit+0xa0` and the FindCtl result unchecked, as 1.4b.
 - **Test:** emucheck per function with stub objects missing the node.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): Dispatch 0x4c414e-0x4c4157 and FollowCourse 0x4c2853-0x4c285e dereference unchecked (fixed); the ctor site was listed as fixed but is not.
 
 <a id="mp-23"></a>
 ### MP-23: CSensorsCtl::UpdateSensors dereferences the unit pointer without the null test UpdateOmniscient has
@@ -3788,7 +3790,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:**  - EnvSim/SEnvMgr.cpp:1564 and 1572 `m_pClouds->GetFresnel()` / `GetReflectionIntensity()` in UpdateWaves (called by Init and Animate). Every other user tests m_pClouds (:1312, 1336, 1415, 2099, 2119, 2383), except UpdateWaves and the state message fill (:1618-1628, `m_pMsg->... = m_pClouds->...`, also unchecked). - m_pClouds is set only if the environment has a child with the Clouds controller (:2328). - :2243-2244 takes m_pSunObj/m_pMoonObj as the first objects named "Sun"/"Moon" in the global object list. UpdateSun (:1403) reads `sun->geometry + 0x80` without a test. - UpdateMoonPhase (:1467-1489) takes the 4 UV pairs at `geometry + 0x60` without testing the geometry or its texture-coordinate count.
 - **Trigger:** an environment or sky mod (or a damaged scene.dat) without the Clouds child; any other object named "Sun"/"Moon" without geometry that is loaded earlier; a moon mesh with fewer than 4 UVs.
 - **Effect:** CTD at the first EnvSim update (Clouds) or every sky update (Sun/Moon geometry); out-of-bounds writes of 8 floats with a short moon mesh.
-- **Fix:** `float f = m_pClouds ? m_pClouds->GetFresnel() : 1.0f` (the same for the reflection; skip the message fields); test `sun->geometry` and `geom && numTexCoords >= 4`. Finding the sun and moon among the environment's children would change which object is used, so do that only when the global lookup fails.
+- **Fix:** `float f = m_pClouds ? m_pClouds->GetFresnel() : 1.0f` (the same for the reflection); in the state message fill skip the fields that read m_pClouds or m_pRain (SEnvMgr.cpp:1614-1634: the fill reads m_pRain unchecked too, 1.4b FillWeatherMsg 0x100095a0 has no test at all); test `sun->geometry` and `geom && numTexCoords >= 4`. Finding the sun and moon among the environment's children would change which object is used, so do that only when the global lookup fails.
 - **Test:** native unit test of UpdateWaves with m_pClouds = 0; a crafted scene without Clouds (in-game).
 - **Notes:** the unchecked message fill at :1618 is an addition to the audit.
 
@@ -3873,12 +3875,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### SIM-202: LoadSceneFile and CForest dereference a null object when the file loads nothing
 
 - **Verdict:** confirmed
-- **Cause:** LoadSceneFile (game/Terrain.cpp:88-99) starts with `obj = 0`, sets it only `if (loader->World()->child != last)`, and then calls `obj->parent->RemoveChild(obj, false, false)` unconditionally; CForest::CForest (Terrain.cpp:347-357) repeats the pattern and then does `m_object->refcount++`. When the file produced no object this is a NULL read. PlaceLocations' `if (!o) continue;` shows the intended contract but is never reached. `memcpy(strrchr(file, '.'), ".dsd", 4)` also has no test for a name without a dot.
+- **Cause:** LoadSceneFile (game/Terrain.cpp:88-99) starts with `obj = 0`, sets it only `if (loader->World()->child != last)`, and then calls `obj->parent->RemoveChild(obj, false, false)` unconditionally; CForest::CForest (Terrain.cpp:347-357) repeats the pattern and then does `m_object->refcount++`. When the file produced no object this is a NULL read. PlaceLocations' `if (!o) continue;` shows the intended contract but is never reached. `memcpy(strrchr(file, '.'), ".dsd", 4)` also has no test for a name without a dot, but the only caller (Terrain.cpp:632) always appends ".dat", so it always finds one.
 - **Trigger:** a Locations.cfg FileName or Terrain.cfg ForestName naming a missing or broken .dat (terrain/harbour mods); stock data is complete. Reached when the player comes within the sector window of that cell.
 - **Effect:** NULL read: CTD at sea when approaching the area.
-- **Fix:** `if (!obj) return 0;` before RemoveChild; CForest keeps m_object = 0 (AddForestObjects already tests it); test strrchr's result. Valid files unchanged.
+- **Fix:** `if (!obj) return 0;` before RemoveChild; CForest keeps m_object = 0 (AddForestObjects already tests it). strrchr's result is not tested (not needed: see Cause). Valid files unchanged.
 - **Test:** crafted Locations.cfg entry naming a non-existent .dat in a test data folder, or emucheck on 0x5081b0 with a loader stub that adds nothing.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): LoadSceneFile 0x5081f8 `mov ecx,[ebx+0x2c]` with ebx = 0 when nothing was loaded; CForest 0x508d90 the same. The "test strrchr's result" of the earlier Fix text was never implemented and is not needed.
 
 <a id="sim-203"></a>
 ### SIM-203: Terrain height lookups use the tile cache result without a null check
@@ -3887,9 +3889,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CTerrainTiles::GetTile (game/TerUtils.cpp:697-727) returns 0 when LoadTile fails (missing RS.RL/MK.RL2 in the big file, wrong unpacked size, no memory, RLE size mismatch; TerUtils.cpp:555-603), only logging through WriteMessage. GetHeight / GetCorners (TerUtils.cpp:734-765) then index `((unsigned char *)tile->m_data)[m_sizeX * sz + sx]`, and GetMapSquare maps x near +21,600 km to lon 180 (an "E180" tile that does not exist). CTerrainMap::ReadData uses the same unchecked result.
 - **Trigger:** a terrain mod with a missing tile, a damaged TerrainData.BFI, or forests/locations of a sector at the 180 deg meridian (stock: only far outside the playable area).
 - **Effect:** NULL read: CTD while the sector window moves.
-- **Fix:** when GetTile returns 0, return the sea-floor height (and an all-water raster in ReadData); wrap lon 180 to -180. Existing tiles give identical heights.
+- **Fix:** when GetTile returns 0, return the sea-floor height (and an all-water raster in ReadData). Not implemented (not needed): wrapping lon 180 to -180; an E180 tile does not exist, so GetTile returns 0 for it and the null test gives the sea floor. Existing tiles give identical heights.
 - **Test:** native test of GetHeight with a tile cache stub returning 0; emucheck on 0x507f70.
-- **Notes:** in sh3.exe WriteMessage is always IgnoreMessage (SH3/Main.cpp:243), so no message box appears before the crash, contrary to the audit's "the WriteMessage box appears first".
+- **Notes:** in sh3.exe WriteMessage is always IgnoreMessage (SH3/Main.cpp:243), so no message box appears before the crash, contrary to the audit's "the WriteMessage box appears first". Re-check 2026-11-30 (original binaries): GetHeight 0x507fba calls GetTile and reads [eax+0x18] at 0x507fc2 unchecked; the fix acts only on tile = 0 (all four sites).
 
 <a id="sim-205"></a>
 ### SIM-205: CTerrainSector::Build uses the result of CTerrainTypes::Find without a null check
@@ -3953,9 +3955,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** in CPageTorpedo::Action (SH3/Pages/PageTorpedo.cpp:955-993), for game modes 4-7 `m_848 = FindSubObjectByID(0, 0x372026e5, 0)` on the player's unit and the code then uses `m_848->m_groups`, `m_848->m_racks`, `m_848->m_tubes`, `m_848->Update(-1, -1)` without testing the result; InitRoom (:483-487) exits with a message instead. The same block sets `m_8c4 = i` with i = 12 when no g_subAmmoCfg entry matches (one past the 12-entry table).
 - **Trigger:** a network game where the player's unit has no torpedo controller when the page is shown (unit being built or replaced). Single player relies on InitRoom.
 - **Effect:** NULL read: CTD of that client.
-- **Fix:** `if (!m_848) return;` after the lookup (try again next frame), and treat i == 12 as "no configuration". Normal frames unchanged.
+- **Fix:** Action skips the room update while m_848 is NULL (PageTorpedo.cpp:1155; tried again next frame). Normal frames unchanged. NOT implemented: treating i == 12 as "no configuration" (the original reads past the table without faulting; a guard would change that mod case).
 - **Test:** emucheck/native: Action with g_gameMode = 6 and a unit without the controller.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): Action 0x40de40 sets [esi+0x848] = FindSubObjectByID(0x372026e5) (0x40deb0) for net modes 4-7 and then reads [[esi+0x848]+0xb4+i*0x20] (0x40df2b) untested, as described.
 
 <a id="ga-11"></a>
 ### GA-11: Chat range tests dereference g_pOwnContact without a NULL test
@@ -4041,7 +4043,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CPeriscopeKeys::Draw (Menu/PeriscopeView.cpp:1009-1023) tests `m_bar` only inside the reload-factor condition, then does `m_bar->m_state = 1; ... m_bar->Draw(cam);` and `m_bar->m_state = 0;` unconditionally. CPeriscopeView::OnOpen (306-330) does `group = m_page->FindByID(id + 0x110000, ...)` and `group->m_children` without a test, then `m_recog->ResetAlpha()`. The CanRaise/CanZoomOut and Refresh/OnClose/ResetAlpha/Action sites use m_6c, m_70, m_recog, m_1f4 and m_compass the same way. These are all FindByID results, NULL when the item is absent.
 - **Trigger:** a menu_1024_768.ini mod that lacks item 0x140000 (gauge bar), the stern lamp group (page id + 0x110000) or one of the other ids. The stock ini has them.
 - **Effect:** CTD every frame on the periscope, attack periscope or UZO page (after the "Menu ID not found" box).
-- **Fix:** NULL tests at each use (in Draw: `if (!m_bar) return;` before the store, in OnOpen: `if (group)`, `if (m_recog)`). No change when the items exist.
+- **Fix:** NULL tests in Draw (`if (!m_bar) return;` before the store), OnOpen (`if (group)`, `if (m_recog)`), Refresh, OnClose, ResetAlpha and Action (m_compass, m_recog, m_1f4). No change when the items exist. NOT guarded: CanRaise (0x4b1710: `m_6c->m_current` stored at 0x4b1723) and CanZoomOut (0x4b1970: m_70).
 - **Test:** an emucheck harness on 0x004b2340 with m_bar = 0. In-game with an ini that has the item removed.
 - **Notes:** same class as GB-15.
 
@@ -4063,7 +4065,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CTerrainPal ctor (Menu/TerrainPal.cpp:42) stores `m_palette = (unsigned char*)LoadFilePart("Data/Terrain/Pal/Terrain.act", 0)` without a NULL or size test. Update (75-86) indexes `m_palette[(unsigned char)sample * 3 + 0..2]`, so it needs 768 bytes. The ctor also passes `new char[w * h * 4]` to Tex.AddTexture, and that buffer leaks if AddTexture returns NULL (m_material stays 0, so the dtor does not free it).
 - **Trigger:** a missing or short data/Terrain/Pal/Terrain.act (stock: 768 bytes) or a texture creation failure.
 - **Effect:** CTD the first time the navigation map is drawn (NULL or a read past a short block). A w*h*4-byte leak (4 MB at 1024x1024) on texture failure.
-- **Fix:** if the palette is NULL or shorter than 768 bytes, use a built-in grey ramp (or skip Update), and free the pixel buffer when AddTexture fails. The stock file gives the same colours.
+- **Fix:** a palette shorter than 768 bytes (GetFileSize) is freed in the ctor (Menu/TerrainPal.cpp:43), and Update does nothing without a palette (no terrain colours are drawn). The stock file gives the same colours. NOT implemented: a built-in grey ramp, and freeing the w*h*4 pixel buffer when AddTexture fails (that leak remains).
 - **Test:** a native unit test with a stub LoadFilePart returning NULL or 100 bytes, then Update.
 - **Notes:** none.
 
@@ -4074,9 +4076,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CPageNetSession::Action (SH3/Pages/PageNetSession.cpp:757-850) tests `me = NetStateS()->GetLocalPlayer(); if (me && ...)` in the client arm (800-801), but the host arm (`p->m_id != NetStateS()->GetLocalPlayer()->m_id`, 817) and the common tail (`NetStateS()->GetLocalPlayer()->m_ready` / `->m_side`, 830-836) dereference it directly every frame. After the default status case (`ShowNetError(...); Open(m_escPage, 0); break;`, 792-795) Action does not return, so it reaches those lines in exactly the frame where the session is failing. SendSettings (520-535) and StartGame (496) have the same unchecked use.
 - **Trigger:** a frame in which the session's player list lacks the local id: after being kicked or after the host left (the error status case), or a join whose first player list does not yet hold the own entry. It needs a multiplayer session, and the timing is plausible.
 - **Effect:** CTD in the session room.
-- **Fix:** at the top of the post-switch code, `CNetPlayerInfo* me = NetStateS()->GetLocalPlayer(); if (!me) return;`, and use `me` below. Return after `Open(m_escPage, 0)` in the default case. Do the same in SendSettings and StartGame. Normal frames are unchanged.
+- **Fix:** after the status switch Action returns when GetLocalPlayer() (or one of the GB-15 controls) is NULL (PageNetSession.cpp:809). The default status case does not return after `Open(m_escPage, 0)`: it goes on as in 1.4b and stops at that test. SendSettings drops types 2/3 without a local player; the boat-list handler and StartGame test it too. Normal frames are unchanged.
 - **Test:** a native harness with a stub INetState whose GetLocalPlayer returns NULL and GetStatus returns 3.
-- **Notes:** `sync->Stop(0)` (848) also uses GetLocalObject(0xab0440ba) unchecked (GB-14/15 class).
+- **Notes:** `sync->Stop(0)` (848) also uses GetLocalObject(0xab0440ba) unchecked (GB-14/15 class). Re-check 2026-11-30 (original binaries): Action 0x483cf0 reads [GetLocalPlayer()+0x22] at 0x48425c and [+0x20] at 0x4842b9 with no NULL test, as described. The earlier Fix text (a return after Open(m_escPage) in the default case) is not what the code does.
 
 <a id="gb-05"></a>
 ### GB-05: Net results page: FindPlayer result used unchecked in FormatRow (every frame) and Compare
@@ -4261,9 +4263,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CFreeMove::Initialize` (FreeMove.cpp:100-108, 0x10006e70): `m_vPos[1] = FM_MAX(1.0f, FLD(float, m_pRef->geometry, 0x80) + ...)` with no test of `m_pRef->geometry`; `m_pRef` is stored raw by 0xCE48E007 (140-142) and reused by every later 0xCE48E005 with p1 != 0.
 - **Trigger:** the stock sender of 0xCE48E007 is CUnitPicker::Pick (Menu/UnitPicker.cpp:345: the clicked unit's object `m_4->m_2c`, or 0); FreeMove is in stock Cameras.dat. Whether a pickable unit's object can lack geometry, and whether the picker re-sends 0 before a unit object is deleted, was not established.
 - **Effect:** if reached: NULL read (CTD) when the free camera jumps to an object without geometry, or a read of a deleted object on re-activation.
-- **Fix:** test `m_pRef->geometry` (use the object position alone when missing); hold `m_pRef` through an sAutoPointer that clears it when the object dies. Normal jumps unchanged.
+- **Fix:** implemented: when `m_pRef->geometry` is missing the height term is 0 (FreeMove.cpp:98). Not implemented: holding `m_pRef` through an sAutoPointer that clears it when the object dies (m_pRef is still a raw pointer, FreeMove.cpp:137); the read of a deleted object is not fixed. Normal jumps unchanged.
 - **Test:** emucheck of 0x10006e70 with a reference object without geometry; in-game: free camera on a sunk ship that is then removed.
-- **Notes:** shares the target-lifetime question with GD-24 (same sender).
+- **Notes:** shares the target-lifetime question with GD-24 (same sender). Re-check 2026-11-30 (original binaries): 0x10006ec6 `mov eax,[m_pRef+0x28]; fld [eax+0x80]` reads the geometry unchecked. Partly fixed (the geometry test only).
 
 <a id="gd-19"></a>
 ### GD-19: Map materials are used without NULL tests (missing Maps.cfg entries or unloadable TGAs crash the map)
@@ -4305,9 +4307,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CGame::Action` (0x004040f0): `GetMultiplayerMaster()->GetMode() == 1 && GetMultiplayerState()->GetStatus() == 9`. `GetMultiplayerMaster` (MPMaster.h:37) returns NULL when the "Multiplayer.Master" runtime class is not registered (Multiplayer.act not loaded); the `->GetMode()` call then reads the vtable through NULL. `GetMultiplayerState()` is only evaluated after `GetMode() == 1`, i.e. with a live session, so the second NULL is practically unreachable. The MPMaster.h comment "NULL in single player" is wrong: the master exists in single player whenever the act is loaded (otherwise every single-player frame would crash).
 - **Trigger:** Multiplayer.act missing / failing to load, or skipped with `[General] SkipActs` in the community-patch build (CP_LOAD_ACT). Stock install: always present.
 - **Effect:** CTD on the first menu frame. Note there are 32 unguarded `GetMultiplayerMaster()->` uses (PageGame.cpp x8, PageSaveInGame.cpp x5, SEnvMgr.cpp x4, MisUnits.cpp x3, ...), so guarding only CGame::Action and NetSettings moves the crash elsewhere.
-- **Fix:** make one helper `int MPMode() { IMultiplayerSession *s = GetMultiplayerMaster(); return s ? s->GetMode() : 0; }` and use it at every site (and test GetMultiplayerState / GetNetState for NULL in CNetListener ctor/dtor and StartNetGame); or simply refuse to skip Multiplayer.act in SkipActs. With the act loaded the results are identical.
+- **Fix:** partial: only the two CGame::Action sites (Game.cpp:1385, :1391) test GetMultiplayerMaster() for NULL. With the act loaded the results are identical. NOT done: the other ~30 unguarded `GetMultiplayerMaster()->` uses, the NULL tests of GetMultiplayerState / GetNetState (CNetListener ctor/dtor, StartNetGame), and refusing to skip Multiplayer.act in SkipActs; with the act skipped the crash moves to those sites.
 - **Test:** native test in the CP build with Multiplayer.act in SkipActs (game reaches the main menu); emucheck of 0x004040f0 with GetRuntimeClass stubbed to return NULL.
-- **Notes:** the decision "SkipActs must not list Multiplayer.act" is the cheapest fix; the full guard set is needed only if skipping it should be supported.
+- **Notes:** the decision "SkipActs must not list Multiplayer.act" is the cheapest fix; the full guard set is needed only if skipping it should be supported. Re-check 2026-11-30 (original binaries): CGame::Action calls GetMode on the GetRuntimeClass("Multiplayer.Master") -> CreateInstance result with no NULL test (0x404145..0x404161), as described.
 
 <a id="sh3a-60"></a>
 ### SH3A-60: Unchecked lookups in the barracks page
@@ -4316,7 +4318,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `UpdateCrew` caches `FindSubObjectByID(0, 0x2e7a6593)` of the player unit at +0x288c and dereferences `->m_damage` untested; `RefreshPage` does `*(int*)(*(char**)(HFindByID(0, 0x2e7a6593, 3, 0) + 0x130) + 0x5c)` untested; `ResetAlpha` (0x00439860) `FindGameObjectB(0x62000000) + 0x108` untested; `UpdateCompartment` calls `g_pSubWeapon->GetSelectionA()` without the test that UpdateWatch (10096) has; `SaveScrollOrigin` (0x43c010) uses every FindByID result untested.
 - **Trigger:** a player boat model without the damage controller 0x2e7a6593 (custom boats), a menu set without page 0x62000000 or without one of the barracks control ids (menu mods), or g_pSubWeapon not yet created. Stock data always provides them.
 - **Effect:** NULL read: CTD when the barracks page opens or ticks.
-- **Fix:** NULL tests with an early return (skip the update / control) at each site. Stock unchanged.
+- **Fix:** NULL tests with an early return (skip the update / control) in UpdateCrew (the +0x288c damage controller), RefreshPage (HFindByID), ResetAlpha (page 0x62000000) and UpdateCompartment (g_pSubWeapon / its selection). Stock unchanged. NOT done: SaveScrollOrigin (0x43c010) still uses its FindByID results untested.
 - **Test:** emucheck of each site with the lookup stubbed to NULL; in-game with a menu ini lacking one control.
 - **Notes:** the +0x288c cache is cleared when leaving the game (line 11273), so it does not dangle across missions.
 
@@ -4368,7 +4370,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### KRN-02: texture-data chunk tests `pendingTex` instead of `*pendingTex` after NewTexture
 
 - **Verdict:** milder than the entry
-- **Cause:** Kernel/Load.cpp cEngAnswer::Answer case 3: `*pendingTex = NewTexture(...); if (!pendingTex) break; (*pendingTex)->refcount++;`. pendingTex is a slot pointer (`&m->textures[n]` or `&NullTextureSlot`) and is never 0 here (case 3 breaks earlier when it is), so the test is dead; when NewTexture returns 0, `(*pendingTex)->refcount` dereferences NULL. NewTexture (KernelImpl_Load.h:29) returns 0 only for `tf == 12` when `CheckDeviceFormat(..., D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, AutoDepthStencilFormat)` fails.
+- **Cause:** Kernel/Load.cpp cEngAnswer::Answer case 3: `*pendingTex = NewTexture(...); if (!pendingTex) break; (*pendingTex)->refcount++;`. pendingTex is a slot pointer (`&m->textures[n]` or `&NullTextureSlot`) and is never 0 here (case 3 breaks earlier when it is), so the test is dead; when NewTexture returns 0, `(*pendingTex)->refcount` dereferences NULL. NewTexture (KernelImpl_Load.h:29) returns 0 for `tf == 12` when `CheckDeviceFormat(..., D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, AutoDepthStencilFormat)` fails (1.4b 0x1000856b / 0x100085a2), and when its 0x54-byte malloc fails (0x100085dc).
 - **Trigger:** TexFormat 12 is not a compressed (DXT) format as the audit says: TEXMGR_dx.CPP:159 and MakeActive (`(texFormat & 0x3f) == 12` -> `d->depthTex`) show it is a depth texture. So the path needs a material/layer chunk whose format word (`d[5]` / `d[7]`, `>> 8`) is 12 with embedded texture data, on a device that cannot create the depth format as a texture. No exporter writes embedded pixel data for a depth texture; reachable only with a damaged or deliberately odd .dat. Very unlikely in stock or common mods.
 - **Effect:** CTD while loading the model (NULL+refcount offset write).
 - **Fix:** `if (!*pendingTex) { pendingTex = 0; break; }` (also clears NullTextureSlot use). Non-faulting cases unchanged.
@@ -4404,9 +4406,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Kernel/Object.cpp EngAlloc (0x1000c5b0): `void *p = 0; if (size) allocsize += _msize(p = malloc(size)); return p;`. When malloc returns NULL, `_msize(NULL)` is called (msvcr71: HeapSize on NULL: an access violation in ntdll or (SIZE_T)-1 added to allocsize, depending on the heap). Size 0 returns NULL instead of a unique pointer. All Kernel `new`/`new[]`, and the plain operator new that d3dx9 code uses, go through it.
 - **Trigger:** out of memory / address-space exhaustion in a long session (32-bit process, large texture mods); size 0 from data with zero counts (KRN-09, empty geometry arrays).
 - **Effect:** OOM: a fault inside the allocator, or a NULL return that unchecked callers dereference; CTD in both cases, with a misleading crash site. Size 0: a NULL that callers use as a block (KRN-09).
-- **Fix:** `void *p = malloc(size ? size : 1); if (p) allocsize += _msize(p); return p;`. Non-OOM, non-zero allocations are identical; size 0 now returns a 1-byte block that callers never index for count 0.
-- **Test:** native unit test: EngAlloc(0) != NULL; EngAlloc(0xFFFFFFF0) returns NULL without faulting; emucheck of the original with malloc stubbed to NULL shows the _msize call.
-- **Notes:** does not by itself prevent OOM crashes (callers still do not test) but moves the fault to the real caller in dumps. Check that EngFree's allocsize accounting tolerates NULL.
+- **Fix:** implemented: `if (p) allocsize += _msize(p)` (Kernel/Object.cpp:19): a failed malloc returns NULL without the `_msize(NULL)` call. Not implemented: `malloc(size ? size : 1)`: size 0 still returns NULL, as in 1.4b (a 1-byte block would change callers that test the pointer; KRN-09 is handled at its sites). Non-OOM allocations are identical.
+- **Test:** native unit test: EngAlloc(0xFFFFFFF0) returns NULL without faulting (EngAlloc(0) stays NULL); emucheck of the original with malloc stubbed to NULL shows the _msize call.
+- **Notes:** does not by itself prevent OOM crashes (callers still do not test) but moves the fault to the real caller in dumps. Check that EngFree's allocsize accounting tolerates NULL. Re-check 2026-11-30 (original binaries): 1.4b EngAlloc 0x1000c5b0 returns 0 for size 0 and calls `_msize` on the malloc result unconditionally (HeapSize(NULL) in msvcr71). The Fix/Test lines said size 0 returns a 1-byte block; the code (Object.cpp:19 comment) keeps NULL.
 
 <a id="krn-12"></a>
 ### KRN-12: geometry stripped to its draw list keeps numFaces with faceIndices/faces = NULL
@@ -4899,12 +4901,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### COL-26: VisualDamage decals grow without bound, and their 8- and 16-bit indices wrap
 
 - **Verdict:** confirmed
-- **Cause:** VisualDamage::OnHit appends per hit a cloned material (`dst->numMaterials = mat + 1`, Clone of the previous) and reallocates and copies every vertex/normal/texcoord/face array (EngAlloc of old + new, copy, EngFree), and nothing is ever removed. The face flags take the material index as a byte (`memset(flags + f0, mat, nf)`), wrapping after 256 materials; the face texcoord indices are shorts (`verts[...].index + (short)v0 + (short)src->numTexCoords`), wrapping at 32767 decal vertices; the per-hit vertex counter `unsigned short nVerts` wraps for a hull of more than 65535 used vertices.
+- **Cause:** VisualDamage::OnHit appends per hit a cloned material (`dst->numMaterials = mat + 1`, Clone of the previous) and reallocates and copies every vertex/normal/texcoord/face array (EngAlloc of old + new, copy, EngFree), and nothing is ever removed. The face flags take the material index as a byte (`memset(flags + f0, mat, nf)`), wrapping after 256 materials to 0 (a valid material); the face texcoord indices are 16-bit (`verts[...].index + (short)v0 + (short)src->numTexCoords`), which the Kernel reads as unsigned short, so past 65535 they wrap to an in-range texcoord; the per-hit vertex counter `unsigned short nVerts` wraps for a hull of more than 65535 used vertices.
 - **Trigger:** many hits on one ship that stays afloat (long gun actions against a big ship; AI convoy battles). 256 hits on one hull is unusual but possible with mods (stronger ships, more guns); the growth itself happens in every gun action.
-- **Effect:** memory and per-hit copy time grow quadratically with the hits on a ship (freed when the ship goes); after 256 hits decals take another hit's material/alpha; past 32767 decal vertices negative texcoord indices make the renderer read before its array (possible CTD).
-- **Fix:** stop adding decals to a ship when mat would reach 255 or v0 + nVerts would pass 32767 (return false). Ships under these limits look exactly as now; above them the original was already wrong.
+- **Effect:** memory and per-hit copy time grow quadratically with the hits on a ship (freed when the ship goes); after 256 hits decals take another hit's material/alpha; past 65535 decal texcoords a wrapped index picks another, in-range texcoord (wrong UVs). Neither wrap reads out of bounds. The nVerts wrap is the only real overflow; the fix does not catch it.
+- **Fix:** stop adding decals to a ship once the decal object has 256 materials or its vertices plus texcoords would pass 65536 (return false; these limits and the three Random32 draws before the return are from A3-SIDE-02). Ships under these limits look exactly as now; above them the original shows wrong materials or UVs. Not implemented: catching the `unsigned short nVerts` wrap for a hit on a hull with more than 65535 used vertices.
 - **Test:** native unit test calling OnHit 300 times on a stub mesh, checking the counters stop at the limits; in-game for the look.
-- **Notes:** the cap is visible in the extreme case (no new scorch marks after the cap); acceptable as A because the original's output there is corrupt. Recycling the oldest decal would be a feature, not a fix.
+- **Notes:** the cap is visible in the extreme case (no new scorch marks after the cap); acceptable as A because the original's output there is corrupt. Recycling the oldest decal would be a feature, not a fix. Re-check 2026-11-30 (original binaries): Kernel 0x1001372c / 0x10013754 read the face texcoord indices with movzx (unsigned), so past 65535 they wrap to in-range texcoords, and a byte material index of 256 is 0: neither wrap reads out of bounds (the earlier "negative texcoord indices ... read before its array" was wrong). The real overflow, the `unsigned short nVerts` wrap on a > 65535-vertex hull, is not caught: partly fixed.
 
 <a id="col-69"></a>
 ### COL-69: ParticleGenerator pool sizing can produce 0 elements and write before the block
@@ -4981,7 +4983,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** CTD at the first render (reflection camera, or the main camera for a small main atlas).
 - **Fix:** `if (!tex || tex->width < 128 || tex->height == 0) return false;` (do not draw the sky with that camera). Stock textures (>= 128 px, two textures) are unaffected.
 - **Test:** emucheck harness on 0x10011d50 with a texture width of 64 and with textures[1] = 0.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): a texture height of 0 does not fault in 1.4b: the height goes into an x87 division (0x10011df3 `fdivr`, inf); only the integer divide by the tiles per row (0x10011dc0-0x10011de3, width < 128) faults. The fix also skips height 0; no D3D texture has height 0.
 
 <a id="sh3b-38"></a>
 ### SH3B-38: Shell page divides by MaxAmmoPerSlot (0 when the key is missing)
@@ -4998,12 +5000,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### GE-15: the MP3 frame reader can move its read position past the valid data (memmove underflow)
 
 - **Verdict:** confirmed (damaged / oddly padded MP3s only)
-- **Cause:** `Mp3Stream::NextFrame` (SOUND 0x100011d0) does `m_nPos++; goto next;` after a failed `decode_header`, straight into `Sync` (0x100010e0), whose first 4-byte read at `m_nPos` has no `m_nPos + 4 <= m_nLen` test; if those (stale) bytes look like a sync word, Sync returns at once. A run of sync-like but undecodable stale bytes (e.g. 0xFF padding from a previous fill) walks `m_nPos` past `m_nLen`. The next `Fill` (0x10001060) does `memmove(m_buf, m_buf + m_nPos, m_nLen - m_nPos)` with an unsigned underflow (and `m_nLen -= m_nPos` wraps). The stale read can also touch up to 3 bytes past `m_buf[0x8000]`.
+- **Cause:** `Mp3Stream::NextFrame` (SOUND 0x100011d0) does `m_nPos++; goto next;` after a failed `decode_header`, straight into `Sync` (0x100010e0), whose first 4-byte read at `m_nPos` has no `m_nPos + 4 <= m_nLen` test; if those (stale) bytes look like a sync word, Sync returns at once. A run of sync-like but undecodable stale bytes (e.g. 0xFF padding from a previous fill) walks `m_nPos` past `m_nLen`. The next `Fill` (0x10001060) does `memmove(m_buf, m_buf + m_nPos, m_nLen - m_nPos)` with an unsigned underflow (and `m_nLen -= m_nPos` wraps). The stale read can also touch up to 3 bytes past `m_buf[0x8000]`; those are m_nPos (+0x8008), inside the object.
 - **Trigger:** streaming an MP3 (music) with garbage / 0xFF runs near a buffer boundary (damaged or oddly padded files from mods). Stock music files are clean.
 - **Effect:** access violation in memmove: CTD while music plays.
 - **Fix:** in Sync, `if (m_nPos + 4 > m_nLen) { if (Fill()) return 1; if (m_nPos + 4 > m_nLen) return 1; }` before the first read; in Fill, `if (m_nPos > m_nLen) m_nPos = m_nLen;`. Valid streams decode identically.
 - **Test:** native unit test feeding Mp3Stream a crafted file (valid frames, then 0xFF padding across the 32 KB boundary).
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): Sync 0x100010e0 reads [m_nPos+8..+0xb] with no bound; Fill 0x1000106f `sub ecx,eax` (m_nLen - m_nPos) goes into memmove unchecked. The bytes past m_buf[0x8000] are m_nPos itself (+0x8008): no read leaves the object.
 
 <a id="ge-21"></a>
 ### GE-21: OptimizeIndices records face numbers as 16-bit values
@@ -5019,13 +5021,13 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 <a id="ge-24"></a>
 ### GE-24: gliReadTGA: integer overflow of the pixel allocation, unchecked allocations, NULL pixels for empty images
 
-- **Verdict:** milder than the entry (only caller is the caustics loader)
+- **Verdict:** milder than the entry (needs a damaged or crafted TGA file)
 - **Cause:** `gliReadTGA` (KERNEL 0x1001bf50): `new unsigned char[outbytes * height * width]` in int (4 * 65535 * 65535 wraps to a small block), then `height` rows of `width` pixels are written into it; neither the pixel block nor the colour map is tested; EngAlloc(0) returns NULL, so a 0-width/height image yields `pixels = NULL`. The colour-map code also memcpy's to `cmap` instead of `cmap + index * pelbytes` and swaps over `j < length * pelbytes` from `index` (mixed units) - wrong colours only.
-- **Trigger:** the only caller is `Caustics` (SH3Controllers/Caustics.cpp:47) reading data/misc/caustics.tga (stock: 8-bit greyscale 512x256). Needs a damaged or replaced caustics.tga.
+- **Trigger:** callers: `Caustics` (SH3Controllers/Caustics.cpp:47) reading data/misc/caustics.tga (stock: 8-bit greyscale 512x256), and the Kernel's texture loader for every TGA texture (sTexture load, 1.4b Kernel 0x10019cfc, dataFormat 2). Needs a damaged or crafted TGA file (mods).
 - **Effect:** heap overflow (CTD) for huge dimensions; a NULL `pixels` makes Caustics' `memcpy(m_pData, img->pixels, w*h)` fault; an unsupported TGA type returns 0 and Caustics then reads `img->width` through NULL (Caustics-side bug).
-- **Fix:** reject width/height of 0 or above 8192 (or compute the size in 64 bits and cap it), test both allocations, return 0 on failure; in Caustics test `img` and `img->pixels` (keep the old texture / skip caustics). The stock file loads identically.
+- **Fix:** reject width/height of 0 or above 8192 (or compute the size in 64 bits and cap it), test both allocations, return 0 on failure; in Caustics test `img` and `img->pixels` (keep the old texture / skip caustics). The stock files load identically.
 - **Test:** native unit test of gliReadTGA with crafted headers (0x0, 65535x65535, type 1 with a colour map); crafted caustics.tga in a test data folder.
-- **Notes:** Caustics also leaks the image's pixel block (`delete img` without freeing pixels?) - check gliGenericImage's destructor when fixing. GE-25 is the same function.
+- **Notes:** Caustics also leaks the image's pixel block (`delete img` without freeing pixels?) - check gliGenericImage's destructor when fixing. GE-25 is the same function. Re-check 2026-11-30 (original binaries): Kernel 0x1001c15c `imul eax,esi; imul eax,ebx` (int size); size 0 gives pixels NULL, with no test after the allocation (0x1001c16b). gliReadTGA is not caustics-only: the sTexture loader (Kernel 0x10019cfc, dataFormat 2) calls it for every TGA texture, so the tga.cpp guards (Kernel/tga.cpp:156, :176, :178) cover all TGA textures.
 
 <a id="k-createdrawlist16"></a>
 ### K-CreateDrawList16: sGeometry::CreateDrawList only warns at 0xffff vertices, then wraps 16-bit indices
@@ -5058,12 +5060,12 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 ### COL-11: Bad Zones.cfg values produce inf/NaN damage and accept invalid fathers
 
 - **Verdict:** confirmed (mods only; stock Zones.cfg has no such values)
-- **Cause:** SH3ZonesProps.cpp ~402-451: `t->m_fDamageFactor = 1.0f / hp` (HitPoints 0 -> +inf; a 0-damage hit gives 0 * inf = NaN and m_fLevel stays NaN, every compare false) and `t->m_fFloodRate = 1.0f / FloodingTime` (0 -> inf; `m_fFloodRate * m_fWater * dt` is NaN when m_fWater is 0, and CZoneState::Update's `f > 1` / `f < 0` clamps do not catch NaN, so m_fFlood becomes NaN). Father is only tested `> m_nTypes - 1`, so values < -1 are kept and later used as indices.
+- **Cause:** SH3ZonesProps.cpp ~402-451: `t->m_fDamageFactor = 1.0f / hp` (HitPoints 0 -> +inf; a 0-damage hit gives 0 * inf = NaN and m_fLevel stays NaN, every compare false) and `t->m_fFloodRate = 1.0f / FloodingTime` (0 -> inf; `m_fFloodRate * m_fWater * dt` is NaN when m_fWater is 0, and CZoneState::Update's `f > 1` / `f < 0` clamps do not catch NaN, so m_fFlood becomes NaN). Father is only tested `> m_nTypes - 1`, so values < -1 are kept; Father is never used as an index (it is only compared with another zone's type), so they read nothing out of bounds.
 - **Trigger:** a modded Zones.cfg with HitPoints=0, FloodingTime=0 or Father < -1. Stock: 193 HitPoints entries, FloodingTime values 6..120, Father values 30..42: none bad.
-- **Effect:** NaN zone levels/flooding: the zone's effect restarts every tick (`m_pLevels[i] != NaN`), the replicated byte is (int)NaN, NaN flooding reaches the hydro/buoyancy code (possible NaN ship state); a negative father is an out-of-bounds index.
+- **Effect:** NaN zone levels/flooding: the zone's effect restarts every tick (`m_pLevels[i] != NaN`), the replicated byte is (int)NaN, NaN flooding reaches the hydro/buoyancy code (possible NaN ship state); a father below -1 is only compared with zone types (no out-of-bounds read).
 - **Fix:** keep the modder-visible meaning of 0 ("destroyed by any damage" / "floods at once") without NaN: use FLT_MAX instead of inf (`hp > 0 ? 1.0f / hp : FLT_MAX`, same for FloodingTime), so 0 * factor = 0 and any positive amount still saturates at 1; set Father < -1 to -1 with the existing log line.
 - **Test:** native unit test of the parse and of CZoneState::Update with HP 0 / FloodingTime 0 (no NaN); a crafted Zones.cfg in a scratch data copy.
-- **Notes:** clamping HitPoints to >= 1 (the entry's idea) would change modded behaviour (hits below 1 HP would no longer destroy such a zone); FLT_MAX avoids that.
+- **Notes:** clamping HitPoints to >= 1 (the entry's idea) would change modded behaviour (hits below 1 HP would no longer destroy such a zone); FLT_MAX avoids that. Re-check 2026-11-30 (original binaries): 0x10011b82 `cmp eax,edx; jle` (signed) keeps Father < -1, but Father (+0x34) is read only at 0x100075ee (CZoneState::LinkTo) and 0x10007867 (LinkZones), as `cmp <other zone's type>, [types+t*0x44+0x34]`: never as an index. The earlier "used as indices" / "out-of-bounds index" was wrong.
 
 <a id="col-90"></a>
 ### COL-90: FadeObject with Time 0, and its "children rendered" bit
@@ -5072,9 +5074,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** FadeObject::Action (FadeObject.cpp:29-50): with Time <= 0, `m_fLeft = m_fTime` is 0 (or negative); `if (m_fLeft > 0) m_fLeft -= dt; if (m_fLeft < 0) {...}`: for exactly 0 neither test fires, so the fade never ends. BeforeRender (:55-68) sets `SetGlobalTransparencyFactor(m_fLeft / m_fTime)` = 0/0 = NaN every frame; it clears bit 0 of +0xB1, renders, and then sets it unconditionally (`|= 1`), so after a fade with DeleteMe off the object keeps bit 0 set whatever it was before (the camera then skips its children, OTLENG_dx.CPP:1485).
 - **Trigger:** a mod using FadeObject with Time 0, or with DeleteMe off.
 - **Effect:** a permanently NaN-blended object; children no longer drawn.
-- **Fix:** treat Time <= 0 as an immediate end (take the m_fLeft < 0 branch); save bit 0 of +0xB1 before LowRender and restore it after.
+- **Fix:** treat Time <= 0 as an immediate end (take the m_fLeft < 0 branch) and use a factor of 0 instead of 0/0 (FadeObject.cpp:40, :60). Not implemented: saving bit 0 of +0xB1 before LowRender and restoring it after; the children-not-drawn part is not fixed.
 - **Test:** native unit test of Action/BeforeRender with Time 0 (no NaN factor, controller ends) and with the bit initially clear.
-- **Notes:** reclassified from B. Related COL-76.
+- **Notes:** reclassified from B. Related COL-76. Re-check 2026-11-30 (original binaries): 1.4b ends the fade only for a left time < 0 (0x100074a5 `fcomp 0; test ah,5; jp`), so Time 0 never ends, and 0x10007508 divides by [esi+0x40] (0/0). The +0xB1 bit-0 save/restore that this entry listed as part of the fix is not in the code: partly fixed.
 
 <a id="col-100"></a>
 ### COL-100: BezierWP numeric/NULL edge cases
@@ -5138,9 +5140,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `COptical::Message` 0xCE48E01F (Optical.cpp:162-164) does `SetZoom(m_fZoom = p1)` without the [MinZoom, MaxZoom] clamp used by E020/E021; `SetZoom` (95-103) computes `m_fFov / zoom` and `zoom * m_fNear * 0.5f` and applies them to `sCamera::camlist` without checking `m_bActive`.
 - **Trigger:** the only stock sender is CPageDeckgun::Action (PageDeckgun.cpp:116, 137), which sends 1.0 or the value it just read back with 0xCE48E01E. A zero arrives only if E01E returns 0 (no Optical answered) while E01F reaches some Optical, which depends on the camera manager's routing (not traced), or from mods/scripts.
 - **Effect:** zoom 0: infinite field of view and zero near plane (broken projection) until the next zoom change; a negative zoom mirrors the view. No crash found.
-- **Fix:** clamp p1 to [m_fMinZoom, m_fMaxZoom] in E01F (treat <= 0 as 1), and ignore SetZoom while `!m_bActive`. Stock values (1.0 and the read-back zoom, already inside the range) are unchanged; the `m_bActive` check should be confirmed in-game first because it changes which camera a forwarded zoom affects.
+- **Fix:** in E01F a zoom that is not > 0 (zero, negative or NaN) becomes 1.0 (Optical.cpp:159). Not done, on purpose: a [m_fMinZoom, m_fMaxZoom] clamp and an `m_bActive` test in SetZoom (both could change stock views). Positive zooms are unchanged.
 - **Test:** emucheck of 0x100081f0 with p1 = 0.0f; check the camera parameters.
-- **Notes:** if the m_bActive part turns out to change the deck-gun view, keep only the clamp.
+- **Notes:** Re-check 2026-11-30 (original binaries): E01F 0x10008354 stores p1 at +0x4c and calls SetZoom 0x10007f50, which divides m_fFov by the zoom unchecked. The code fix is only the `!(p1 > 0) -> 1.0` substitution; the earlier Fix text (range clamp and m_bActive test) described code that is not there.
 
 <a id="ge-12"></a>
 ### GE-12: Map() divides by zero when an engine reports a zero maximum speed
@@ -5171,9 +5173,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** (1) `MatrixToQuat` (KERNEL 0x1000b990), trace <= 0 branch: `sqrt(m[i][i] - m[j][j] - m[k][k] + 1)`. For a rotation scaled uniformly by s > 0 with i the largest diagonal this equals s(4v_i^2 - 1) + 1 >= 1 (trace <= 0 implies v_i^2 >= 1/4), so uniform scale cannot make it negative; only non-uniform scale, shear or a reflection can. (2) `FastNormalize` (0x1000acc0) leaves `r` unwritten when `|v|^2 <= 1e-37`; callers with r != v: SEnvMgr.cpp:1865 (moon), Sky.cpp:97, Sun.cpp:102. (3) `PointProjectionOnLine` (0x1000b450) divides by `|b - a|^2` without a test.
 - **Trigger:** (1) data with non-uniformly scaled / mirrored node matrices converted to quaternions; (2) a zero sun / moon / sky vector (object at the origin, uninitialised position); (3) a == b from a caller (none found outside Kernel). All rare.
 - **Effect:** (1) NaN rotation (object vanishes / jitters); (2) the previous or uninitialised direction is used; (3) inf/NaN projection.
-- **Fix:** clamp the sqrt argument at 0 (`max(0, ...)`), set r to a default (0,0,1) or zeros in FastNormalize's else branch, return 0 when the divisor is 0. Valid inputs unchanged. Do not add a Newton step to FastNormalize: its ~3.4 % error is by design and changing it would alter rendering (B).
+- **Fix:** implemented: (1) the sqrt argument is clamped at 0 (Math.cpp:592); (3) PointProjectionOnLine returns 0 when the divisor is 0 (:429). Not implemented: (2) setting r to a default in FastNormalize's else branch; r is still left unwritten for a zero vector. Valid inputs unchanged. Do not add a Newton step to FastNormalize: its ~3.4 % error is by design and changing it would alter rendering (B).
 - **Test:** native unit tests with a mirrored matrix, a zero vector and a == b.
-- **Notes:** the audit's "a scaled or slightly non-orthonormal matrix" overstates (1): uniform scale and rounding noise keep the argument >= ~1.
+- **Notes:** the audit's "a scaled or slightly non-orthonormal matrix" overstates (1): uniform scale and rounding noise keep the argument >= ~1. Re-check 2026-11-30 (original binaries): (1) Kernel 0x1000ba47 `fadd 1.0; fsqrt` unguarded; (3) 0x1000b4c9 `fdivp` unguarded; (2) FastNormalize 0x1000ace2 `fcom 1e-37; jne` skips the writes as described, and that part of the fix is not in the code: partly fixed.
 
 ## Hangs: loops and waits that never end (29)
 
@@ -5216,7 +5218,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** RestrictMovement::Action (RestrictMovement.cpp:144-185): `sphere[3] = m_fRadius == 0.0f ? obj->geometry->radius : m_fRadius; float step = sphere[3] * 0.5f; float s = step; if (s < len) do { ...; s += step; } while (s < len);` With step <= 0 (Radius < 0, or Radius 0 and a geometry radius of 0) and the object moved (len > 0), s never reaches len. Radius 0 with no geometry dereferences NULL. Push uses `m_pModel->geometry` unchecked, and m_pModel is a raw pointer found once and kept (also copied by the copy constructor).
 - **Trigger:** a RestrictMovement controller (mod camera/interior object) with a bad Radius or without geometry. A grep of the stock data folder finds no use of the class.
 - **Effect:** infinite loop (game freeze) the first time the object moves; NULL-deref CTD without geometry; use-after-free if the model object is deleted.
-- **Fix:** if `!(step > 1e-4f)` skip the stepping loop (do only the final Push); return early when the needed geometry (own or m_pModel's) is NULL; hold m_pModel through an sAutoPointer or re-find it when the sweep result dies. Valid radii behave the same.
+- **Fix:** if `!(step > 1e-4f)` skip the stepping loop (do only the final Push); return early when the needed geometry (own or m_pModel's) or the object's parent is NULL (RestrictMovement.cpp:116, :163, :171). Not implemented: holding m_pModel through an sAutoPointer or re-finding it when the sweep result dies (m_pModel is still a raw pointer); the use-after-free of a deleted model is not fixed. Valid radii behave the same.
 - **Test:** native unit test of Action with Radius = -1 and a moved object (terminates).
 - **Notes:** a very small positive radius with a long jump (teleport) also gives len / step Push calls in one frame; an iteration cap (e.g. 1000) would bound that, but changes the result only in that pathological case.
 
@@ -5273,9 +5275,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CLogbook::Load (Logging.cpp:90) calls `MessageBox(0, "Don't know how to load this log entry!!", ...)` for every entry whose Type is unknown, and CLogbook::Save (:128) for every entry whose class is not LOG_TEXT. A modal box with no owner window, raised from the full-screen D3D game, is usually hidden behind the game window and blocks the game thread until it is dismissed, once per entry.
 - **Trigger:** a damaged or hand-edited .clg/.rms/.rmr/.crp file with unknown Type values (load). The save path is unreachable in practice: CLogText is the only entry class the game creates.
 - **Effect:** the game appears frozen (apparent hang; pressing Enter blindly dismisses each box).
-- **Fix:** replace the MessageBox calls with a log line (WriteLog) and skip the entry; behaviour for valid files is unchanged.
+- **Fix:** drop the MessageBox calls (Logging.cpp:90, :128) and skip the entry as before: 1.4b skips it after the box too (load: counts it, 0x4b7c4c; save: does not, 0x4b7db4). No log line is written (a log call would be a new import). Behaviour for valid files is unchanged.
 - **Test:** crafted .clg with one unknown Type, loaded in game (or a native test of Load with the MessageBox stubbed).
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): the box is MessageBoxA(0, ...) at 0x4b7b01 (load) / 0x4b7d10 (save). The Fix line said "replace with a log line (WriteLog)"; the code writes none.
 
 <a id="mp-09"></a>
 ### MP-09: CReplayMux::Write trusts the message length words: length 0 hangs; a 2-byte chunk uses an uninitialised length; lengths are not clamped to the chunk
@@ -5339,9 +5341,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** EnvSim/SEnvMgr.cpp:1376-1377 `while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime;`. m_fUpdateTime is the "UpdateTime" property (default 60 s, :1208) and is not bounded. If it is <= 0, or smaller than half an ulp of m_fLastUpdate (about 0.004 s once the time of day passes 65536 s = 18:12), the addition does not move the value and the loop never ends.
 - **Trigger:** an environment mod with UpdateTime = 0 ("every frame") or a negative or tiny value. Stock data uses a sane value (the game does not hang).
 - **Effect:** the game freezes at the first sky update (mission load), or at 18:12 for tiny values.
-- **Fix:** clamp m_fUpdateTime to >= 1 s after loading the properties, or replace the loop with `m_fLastUpdate += m_fUpdateTime * (floor((m_fTime - m_fLastUpdate) / m_fUpdateTime) + 1)` guarded for <= 0. For UpdateTime >= 1 s the result is the same as the loop.
+- **Fix:** implemented (EnvSim/SEnvMgr.cpp:1382): in the catch-up loop, when an addition does not move m_fLastUpdate, m_fLastUpdate = m_fTime + 1; identical arithmetic otherwise. This catches UpdateTime <= 0 (and NaN) only. Not fixed: a positive UpdateTime below half an ulp still hangs, because at the game's 64-bit x87 precision the compiled test compares the unrounded x87 sum with the old value (`fst` stores the rounded sum, `fcomp st(1)` compares the unrounded one), so the sum looks larger. The planned clamp to >= 1 s and the closed form were not taken.
 - **Test:** native unit test of UpdateTime with m_fUpdateTime = 0 and 0.001 at m_fTime = 70000.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): 1.4b 0x10008a60-0x10008a74 (`fadd [ebp+0x78]; fstp [ebp+0x7c]` each pass); our fixed arm 0x10009440-0x10009455. The Fix was described as covering values below an ulp; it does not.
 
 <a id="sim-104"></a>
 ### SIM-104: CSimAIFightNet::SerializeState read loop never ends on a short stream
@@ -5449,7 +5451,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CMapView::LoadConfig` (Menu/NavMap.cpp:1482-1511) accepts a ZoomLevels entry when `atof(p) != 0.0` but stores `m_zooms[i] = atol(p)`, so "0.5" becomes 0. `GetRange` (1283-1292) returns `m_zooms[m_zoom] * m_width` = 0 (also with PixPerUnit 0), and `DrawGrid(range 0)` (1035-1085) runs `while (x < m_mapRight) { ...; x += range; }` with `x = x0 * 0 = 0`, which never advances while `m_mapRight > 0`. The same zero is a divisor in DrawShape (`2.0f / m_zooms[m_zoom]`), DrawRuler and DrawSensorArcs.
 - **Trigger:** a modded data/menu/cfg/Maps.cfg with a fractional zoom level or PixPerUnit=0. Stock: PixPerUnit=50, ZoomLevels are integers >= 1.
 - **Effect:** the game freezes when the map is drawn at that zoom; float divisions give inf elsewhere.
-- **Fix:** in LoadConfig reject (skip) zoom levels whose `atol` is < 1 and PixPerUnit <= 0 (fall back to the defaults); in DrawGrid return when `range < 1`. Stock configs unchanged.
+- **Fix:** in LoadConfig a zoom level whose `atol` is < 1 becomes 1 (the entry is kept, so the level count and the InitialZoom index stay) and PixPerUnit <= 0 becomes 1 (NavMap.cpp:1517, :1492); in DrawGrid return when `range` is not >= 1 (:1040, also NaN). Stock configs unchanged.
 - **Test:** native test of LoadConfig with "0.5,1,2"; emucheck of DrawGrid (0x4a4620) with range 0 must return.
 - **Notes:** the UI-20 uninitialised `m_zooms` case (other part) leads to the same loop.
 
@@ -5547,9 +5549,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Master.cpp:451-455 `WaitForSingleObject(m_hThread, 2000);` ignores WAIT_TIMEOUT, then `CloseHandle(m_hThread); CloseHandle(m_hMutex); m_hMutex = 0`. A worker (ThreadProc :424-431, Sleep 150 then Action) still inside Action (blocked in a game-service call, e.g. MP-206's blocking connect or the WinINet download of MP-114) continues after the stop; its ReleaseMutex / next WaitForSingleObject run on a closed (possibly reused) handle. The game thread's own Master::Action then calls `WaitForSingleObject(0)`, which fails immediately, so from then on there is no exclusion at all; ~Master deletes client/server/recorder while the worker may still use them; a new StartThread can create a second worker.
 - **Trigger:** MP only: StopThread at the end of the MP load (PageGame, session->_v14 after LoadGame) or ~Master at exit while a worker Action takes > 2 s. Rare.
 - **Effect:** use-after-free / data race in the client and library objects; CTD.
-- **Fix:** wait without timeout (`INFINITE`, or loop with a message pump and a long overall limit), and close the mutex / allow deleting the objects only after the thread really ended; make m_nStop volatile. No change when the thread ends in time (always, in normal play).
+- **Fix:** implemented (partly; Multiplayer/Master.cpp StopThread / StartThread, with [A2-MP-10](#a2-mp-10)): StopThread still waits only 2 s, not INFINITE (page Poll callbacks run under the master mutex, so an unbounded wait could turn a slow worker into a deadlock). On WAIT_TIMEOUT it keeps the worker's handle and the mutex open instead of closing them, and the worker ends at its next test of a stop generation (volatile m_nStabGen). Not implemented: ~Master (0x100085f0) still releases the client, server and recorder after a timed-out StopThread while the worker may be inside Action. No change when the thread ends in time (always, in normal play). The first plan was: wait without timeout (`INFINITE`, or loop with a message pump and a long overall limit), and close the mutex / delete the objects only after the thread really ended.
 - **Test:** native test with a fake Action that blocks 3 s: StopThread must not return before the thread ended.
-- **Notes:** related MP-107 (client used from two threads).
+- **Notes:** related MP-107 (client used from two threads). Re-check 2026-11-30 (original binaries): 1.4b StopThread 0x10008144 ignores the WaitForSingleObject(thread, 0x7d0) result, then closes the thread and mutex handles (0x10008163-0x1000816d). The Fix line said INFINITE; the code keeps the 2 s wait.
 
 <a id="mp-107"></a>
 ### MP-107: The client's message queue and the game-service library are used from two threads
@@ -5732,9 +5734,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CPageNetMain::Message (SH3/Pages/PageNetMain.cpp:84-89) sets `m_shutdown = false` before the connect. In Action (126-160), a `Connect < 0` result (not -1101) only shows an error, and a status other than 2 calls `master->Shutdown()`, but neither path sets m_shutdown back to true. Refresh (210-219) then skips the Shutdown and the `delete s_listener` when the player backs out to the main menu. The -1101 retry opens the Ubi.com page on `Connect >= 0` without the status-2 test.
 - **Trigger:** any Ubi.com login attempt today (the service is gone, so every attempt fails), then Back.
 - **Effect:** s_listener (one CNetListener) and the session's half-initialised state survive into the single-player menus until the multiplayer menu is entered again. ResetAlpha shuts down again and reuses `s_listener` (`if (!s_listener)`), so there is no cumulative leak and no crash found.
-- **Fix:** set `m_shutdown = true` on both failure paths, and test `GetStatus() == 2` after the retry. The visible flow is unchanged (the same error boxes, the same pages).
+- **Fix:** `m_shutdown = true` on both failure paths, and `m_shutdown = false` when the -1101 retry connects (PageNetMain.cpp:136, :142, :150). The visible flow is unchanged (the same error boxes, the same pages). NOT implemented: a `GetStatus() == 2` test after the retry; the retry opens the Ubi.com page on `Connect >= 0` as in 1.4b (0x480cef).
 - **Test:** in-game only (click Ubi.com, then Back), or a native harness with a stub master whose Connect fails.
-- **Notes:** none.
+- **Notes:** Re-check 2026-11-30 (original binaries): Action 0x480c00 never writes m_shutdown on the r < 0 path (0x480c94..) or the status != 2 path (0x480d1a), as described.
 
 <a id="sh3b-18"></a>
 ### SH3B-18: Museum leaks the side table on every visit
@@ -5754,9 +5756,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `CFollowPath::Initialize` (camera/CameraBehavior/FollowPath.cpp:113-145, CAMERABEHAVIOR 0x10005880) creates `m_pTarget = new CCameraTarget(p)`; the sObject constructor calls `p->AddChild(this)` (Kernel/Object.cpp:545-546), which does `o->refcount++` (Object.cpp:674), and Initialize then adds `m_pTarget->refcount++` (refcount 2). The destructor (line 46) only calls `m_pTarget->DeleteMe()` (`if (--refcount <= 0) delete this`, Kernel.h:462), leaving refcount 1 and the object linked under its parent, with the target's own FollowPath (render-controller list) and the CFollowPathMsgMonitor (controller list) still attached.
 - **Trigger:** the event camera (EventCamera.cpp:411-418) creates a FollowPath with a target waypoint name for every camera event (torpedo hit, sinking, depth charges...) and deletes it at the end of the event (356-358). Stock data with the event camera enabled; every such event.
 - **Effect:** per event one hidden "CameraTarget#" object (14-byte name, sObject) plus a FollowPath and a monitor stay in the scene until the mission's scene is torn down; the orphan FollowPath keeps running in sObject::Action while it still moves along its chain, and its monitor relays the orphan's waypoint events to the camera object's controllers (which then belong to later events). Memory and per-frame work grow slowly over a long patrol; no crash.
-- **Fix:** in `~CFollowPath`, detach and release the target properly: `if (m_pTarget) { if (m_pTarget->parent) m_pTarget->parent->RemoveChild(m_pTarget, false, true); else m_pTarget->DeleteMe(); }` (RemoveChild with del drops the parent's reference; the extra reference must also go), so the target's controllers are destroyed with it. Camera motion during an event is unchanged.
+- **Fix:** in `~CFollowPath` (FollowPath.cpp:46): `if (m_pTarget) { if (m_pTarget->parent) m_pTarget->parent->RemoveChild(m_pTarget, true, true); m_pTarget->DeleteMe(); }`. The deferred RemoveChild (later = true, del = true; done in the parent's sObject::Action) drops the parent's reference and the DeleteMe drops the extra one, so the target and its controllers are destroyed. Camera motion during an event is unchanged.
 - **Test:** native/emucheck test: create and delete a CFollowPath with a target name under a root sObject and count the root's children (must return to the start count); in-game memory counter over many events.
-- **Notes:** GD-02 and GD-07 depend on this lifetime. The relayed orphan events (above) may themselves cause odd effects (an EscapeEvent reaching a later camera); not observed.
+- **Notes:** GD-02 and GD-07 depend on this lifetime. The relayed orphan events (above) may themselves cause odd effects (an EscapeEvent reaching a later camera); not observed. Re-check 2026-11-30 (original binaries): Initialize 0x100058e8 (sObject ctor -> AddChild 0x1000e9be inc [+0x18], then inc [+0x18] at 0x10005950: refcount 2); the destructor 0x100054ac calls DeleteMe once: the leak is real. The earlier Fix text (`RemoveChild(t, false, true)`, else DeleteMe) would still have left refcount 1; the code does both.
 
 <a id="gd-02"></a>
 ### GD-02: FollowPath re-initialisation adds another CFollowPathMsgMonitor each time
@@ -5809,7 +5811,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native test: fill tab 4 and tab 5 lists in both orders and compare counts.
 - **Notes:** low priority; keep the layout in the byte-matching build.
 
-## Wrong tests and wrong variables (no gameplay effect) (56)
+## Wrong tests and wrong variables (no gameplay effect) (53)
 
 | ID | Area | Title | Trigger |
 |---|---|---|---|
@@ -5818,11 +5820,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [COL-56](#col-56) | SH3Collisions / EnvSim / controllers | InteriorEffectsManager::PlayEffect leaves its static recursion root set on the error path | StartEffect/StopEffect/PlayRandomEffects on an effect object with no parent (an unresolved or root-level "Obje... |
 | [COL-82](#col-82) | SH3Collisions / EnvSim / controllers | Focusable3DObj command names match regardless of their letters | MSG_FIND_COMMAND, sent only by CPageInterior::SetupScreen to find the interior object that shows a map view (N... |
 | [COL-84](#col-84) | SH3Collisions / EnvSim / controllers | AnimationControl::SetSpeed tests the controller's own name | the "ChangeAnimSpeed" state-machine action (StateMachineCtl/AnimActions.cpp:212); no stock graph uses it. Mods... |
-| [COL-86](#col-86) | SH3Collisions / EnvSim / controllers | WatchMan ignores target bearings <= 0 | ContactBearing is a measured 0..360 value (Menu/RadioReports.cpp:227 via Mission/SM_Mission.cpp:89/110), so ex... |
 | [COL-87](#col-87) | SH3Collisions / EnvSim / controllers | GenSpeedControl: clone re-applies the range, saved parameters bound by list position | a mod that uses GenSpeedControl (not FastGenSpeedControl) on an object that is cloned while running or whose r... |
 | [COL-88](#col-88) | SH3Collisions / EnvSim / controllers | FollowParent / UnitMark / ParticleGenerator re-convert their data when cloned after their first Action | only clones of instances that already ran; stock effects are cloned from library templates that never run, and... |
 | [COL-92](#col-92) | SH3Collisions / EnvSim / controllers | ShellCounter decrements a counter it did not increment | stock (player shells from other launcher classes; how often not measured). |
-| [COL-95](#col-95) | SH3Collisions / EnvSim / controllers | SearchLightEffect attenuation ramp comes from the first searchlight only | searchlights with different Range/A/B (mods). Stock: Search_Lights.dat and LCD_SearchLight.dat all use Range 2... |
 | [MIS-30](#mis-30) | Mission / SimData / StateMachine | CRandomUnitGroup / CUnitNamesMap name bookkeeping matches by hash only | a hash collision between two ship names in use at the same time (no collision search was done on stock rosters... |
 | [MIS-48](#mis-48) | Mission / SimData / StateMachine | The SMActionInst gets the machine pointer only once; a graph loaded late leaves the character without animation | a character whose graph is loaded after its first frame. Stock: graphs come from Library .dat files loaded wit... |
 | [MP-06](#mp-06) | Multiplayer (saves) / MessageNet / Sensors | When CPageModeB::Run fails, the mission continues in master mode 3 with a dead reader as clock | loading a save whose `.isf` is missing or unreadable while `.sav`/`.rsf`/`.psc` exist (after MP-05, a half-cop... |
@@ -5853,7 +5853,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 | [SH3A-50](#sh3a-50) | sh3.exe core / careers | ResetCrewState / SetCampaignMode delete crew members that could not be placed in port | ResetCrewState: 6+7+5+3+4 quotas are 54 (VII) / 64 (XXI) slots, above the whole stock crew, so it cannot fail ... |
 | [SH3A-51](#sh3a-51) | sh3.exe core / careers | FillSecondOfficer overwrites the hurt officer of post 2 when the first move is refused | in a mission (Action, every frame) while officer 2 is wounded and the first empty post of the list lies in a c... |
 | [GE-06](#ge-06) | Kernel render / math / sound | with no usable sound device every SoundSource retries DirectSound creation every frame | a PC without a usable audio output (no device, disabled, exclusively held, broken driver) - hardware/driver st... |
-| [GE-25](#ge-25) | Kernel render / math / sound | 16-bit TGAs lose their 1-bit alpha | a 16-bit caustics.tga (the only gliReadTGA caller); stock caustics.tga is 8-bit. All stock 16-bit textures go ... |
 | [KRN-20](#krn-20) | Kernel / FileManager / Utils / sound / our code | CIniFile::FindSection returns a section with a different name on a hash collision | a lookup of a section name that does not exist (or exists later in the multimap) and collides with one that ex... |
 | [KRN-23](#krn-23) | Kernel / FileManager / Utils / sound / our code | big-file index keyed only by name hash: lookups can return another file | the only archive the game opens is Data/Terrain/Data/TerrainData.BFI (game/Terrain.cpp:387; read through FileR... |
 | [KRN-30](#krn-30) | Kernel / FileManager / Utils / sound / our code | CVarSet::Test checks `v >= hi` instead of `v <= hi` (state-machine "...VarBetween") | a state machine (crew/animation .sm data embedded in .dat files) using IsGlobalVarBetween/IsLocalVarBetween. P... |
@@ -5925,17 +5924,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test with a named controller and animName NULL / "x".
 - **Notes:** reclassified from B.
 
-<a id="col-86"></a>
-### COL-86: WatchMan ignores target bearings <= 0
-
-- **Verdict:** confirmed (not player-visible; see GAMEPLAY_FIXES)
-- **Cause:** WatchMan::Turn (SH3Controllers/WatchMan.cpp:293) and Action (:311) test `if (m_fTarget > 0.0f)` while the "no target" sentinel is -1, so a bearing of exactly 0.0 (or below) is treated as no target, m_fTarget keeps that value and IsWatchActive (`m_fTarget != -1`) stays true; the turn uses the raw difference (no wrap).
-- **Trigger:** ContactBearing is a measured 0..360 value (Menu/RadioReports.cpp:227 via Mission/SM_Mission.cpp:89/110), so exactly 0.0 practically never occurs; each lookout only turns inside his 90-degree sector, so the missing wrap does not matter.
-- **Effect:** none observable.
-- **Fix:** test `m_fTarget != -1.0f` (keep the unwrapped turn; the wrap would only matter for sectors crossing 0, which stock lookouts do not have).
-- **Test:** native unit test of Turn with target 0.0.
-- **Notes:** reclassified from B; the wrap part is left out on purpose (it could change turning direction near north for modded sectors).
-
 <a id="col-87"></a>
 ### COL-87: GenSpeedControl: clone re-applies the range, saved parameters bound by list position
 
@@ -5969,17 +5957,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test of Action + destructor with a stub launcher of another class.
 - **Notes:** reclassified from B.
 
-<a id="col-95"></a>
-### COL-95: SearchLightEffect attenuation ramp comes from the first searchlight only
-
-- **Verdict:** confirmed (not player-visible: all stock searchlights use the same Range/A/B; see GAMEPLAY_FIXES)
-- **Cause:** SearchLightEffect::Action (SH3Controllers/SearchLightEffect.cpp:108-129) builds the shared material g_pSpotTexture and its "LightAtenuation" ramp once, from the first instance's `m_fA` and `k = m_fB * m_fRange`; later instances reuse it (`if (!g_pSpotTexture)`, `Tex.GetTexture("LightAtenuation")`) while their texture coordinate uses their own range.
-- **Trigger:** searchlights with different Range/A/B (mods). Stock: Search_Lights.dat and LCD_SearchLight.dat all use Range 200, A 5, B 1.
-- **Effect:** modded searchlights light the water with the first one's falloff.
-- **Fix:** one ramp texture (and material) per distinct (A, B * Range) set, named by its parameters; the stock set gives exactly the current ramp.
-- **Test:** native unit test of the ramp builder for two parameter sets.
-- **Notes:** reclassified from B.
-
 <a id="mis-30"></a>
 ### MIS-30: CRandomUnitGroup / CUnitNamesMap name bookkeeping matches by hash only
 
@@ -6009,7 +5986,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** PageModes.cpp:347 `if (!r->Open(name /*.isf*/)) return false;` (and :342/:349 Sync, :371 writer B open, :378 writer C open) return before or without `SetMode(0)` / source C set-up, and PageGame.cpp:574 ignores the result of `Command(0xcb, 0)`. In the `.isf` case: page B stays in state 2, master mode stays 3, the recorder keeps the reader as source A, and CReplayReader::Open has just called Close(), which resets the reader's timer to 0 (Replay.cpp:494). The messenger's clock is CReplayMux::GetTime -> reader GetTime -> m_Timer.m_fTime, so it restarts at 0 (advanced by Master::Action), while everything queued by the first Sync has dispatch times near the loaded mission time t.
 - **Trigger:** loading a save whose `.isf` is missing or unreadable while `.sav`/`.rsf`/`.psc` exist (after MP-05, a half-copied save, or files copied by hand). Writer B/C open failures here need an unwritable data folder. Rare but player-reachable.
 - **Effect:** wrong behaviour, game state: units created afterwards stay inactive (MisUnits.cpp:390, mode 3), MisNet OnUnitSpawned treats no unit as local, ConfigObject(0) is never sent, timed and repeating messages stall for t seconds of game time (clock restarted at 0), nothing is recorded, and every in-mission save fails (`GetMode() != 0`, PageModes.cpp:481). No crash found.
-- **Fix:** in Run, on any failure: Reset() (detach messenger, release recorder/reader/writers), SetC(0), SetMode(0), return false; and make PageGame react to the false return (show the load error and go back to the menu instead of starting the mission). A missing `.isf` should be checked already in CPageModeB::Start (fopen test) so the load is refused before the mission starts.
+- **Fix:** implemented: only the last sentence's check: CPageModeB::Start refuses the load when `<path>/<file>.isf` cannot be fopen'ed (Multiplayer/PageModes.cpp:294). Not implemented: the Run part (Reset / SetC(0) / SetMode(0) on a failure, PageGame reacting to the false return): a Sync, writer B or writer C failure in Run still leaves master mode 3 (re-check 2026-11-30: 1.4b Run 0x1000f610 returns before SetMode(0)). The full plan: in Run, on any failure: Reset() (detach messenger, release recorder/reader/writers), SetC(0), SetMode(0), return false; and make PageGame react to the false return (show the load error and go back to the menu instead of starting the mission). A missing `.isf` should be checked already in CPageModeB::Start (fopen test) so the load is refused before the mission starts.
 - **Test:** crafted save set without its `.isf`: the load must be refused with the load error. In-game only for the PageGame part; the Start check is unit-testable.
 - **Notes:** the audit missed the clock reset. The same "mode 3 left set" situation exists when Command 0xC9 itself fails (PageLoadInMission.cpp:220 / PageLoadCareer.cpp:662 call SetHost(3) before it and only show the error); that is harmless only as long as no mission is started afterwards in mode 3.
 
@@ -6053,9 +6030,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Message.cpp:715-773: `while (buf && size > 0) { if (m_queue.size() < m_maxQueue) { parse } m_transport->Receive(&buf, ...); }`. With a full queue the packet is taken from the transport and thrown away without a trace. During a load every Receive is CReplayMux::Read -> the reader's GetChunk, which removes the chunk from the reader, so a dropped chunk is lost for good.
 - **Trigger:** 10000 queued messages: timed or repeating messages piling up in a very large mission, or a fast-forward in Sync that queues delayed messages faster than they come due. Not observed.
 - **Effect:** wrong data on load: the lost messages' state changes are missing after the load; in MP, network messages are lost.
-- **Fix:** when the queue is full, stop the receive loop and leave the remaining packets with the transport (for the replay reader: do not call Receive until there is room). Normal play never reaches the 10000 limit, so nothing changes there.
+- **Fix:** a received packet is always parsed, also when the queue holds m_maxQueue messages (MessageNet/Message.cpp:712); the limit still applies to Post. The first plan (stop the receive loop and leave the remaining packets with the transport) was not taken, see FIX_STATUS.md. Normal play never reaches the 10000 limit, so nothing changes there.
 - **Test:** native unit test with a fake transport and m_maxQueue lowered to 2.
-- **Notes:** related MP-19 (the other full-queue path).
+- **Notes:** related MP-19 (the other full-queue path). Re-check 2026-11-30 (original binaries): 1.4b Update 0x1000461c `cmp` of the queue size (+0x18) with the limit (+0x1c), `jae 0x1000488d` skips the parsing (the packet is dropped). The Fix line described the first plan; the code parses every packet.
 
 <a id="mp-20"></a>
 ### MP-20: A message bigger than an empty 0x3FF-byte stream is silently dropped
@@ -6246,13 +6223,13 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 <a id="sh3b-23"></a>
 ### SH3B-23: Transfer stores both departure coordinates into DeparturePointLong (wrong element, latitude never updated)
 
-- **Verdict:** confirmed (no visible effect: overwritten before use)
+- **Verdict:** confirmed (no visible effect in 1.4b: overwritten before use; see Effect for the SH3A-19 case)
 - **Cause:** PageTransfer.cpp:219-220: `for (k < 2) CareerI()->m_1d9e50 = m_flotillas[f].m_departurePoint[j][k];` writes both values to `m_1d9e50` (DeparturePointLong, +0x1d9e50) and never `m_departurePointLat` (+0x1d9e58). `m_departurePoint` is a `double[2][10]` view of `Long[10], Lat[10]`, so `[j][k]` reads element `j*10+k`: Long[1] for period 0, Lat[1] for period 1, and memory past the Lat array (`m_1690`, inside the flotilla record) for later periods.
 - **Trigger:** every transfer, stock data.
-- **Effect:** none visible. "Start patrol" (PageCareerMenu.cpp:102) calls LoadPlayerSubmarine, which for `m_base != -1` recomputes `m_1d9e50` and `m_departurePointLat` from the new base (CampaignUtils.cpp:454-464) before the patrol record or the player sub's position use them (GAMEPLAY_FIXES).
-- **Fix:** `m_1d9e50 = m_flotillas[f].m_departurePointLong[j]; m_departurePointLat = m_flotillas[f].m_departurePointLat[j];` (better: the base index found as in CampaignUtils.cpp:460-462). No visible change.
+- **Effect:** none visible. "Start patrol" (PageCareerMenu.cpp:102) calls LoadPlayerSubmarine, which for `m_base != -1` recomputes `m_1d9e50` and `m_departurePointLat` from the new base (CampaignUtils.cpp:454-464) before the patrol record or the player sub's position use them (GAMEPLAY_FIXES). Exception in this build: with `[Stability] FixDepartureBaseLookup=1` ([SH3A-19](GAMEPLAY_FIXES.md#sh3a-19), default 1) and a home base that is not in the flotilla's base list (mods), LoadPlayerSubmarine keeps the stored m_1d9e50 / m_departurePointLat and writes them to the player sub file (CampaignUtils.cpp:471-479), so the value stored by the transfer becomes the patrol start position: with the fix the transfer's departure point, without it Long[1] / Lat[1] or data past the Lat array.
+- **Fix:** `m_1d9e50 = m_flotillas[f].m_departurePointLong[j]; m_departurePointLat = m_flotillas[f].m_departurePointLat[j];` (better: the base index found as in CampaignUtils.cpp:460-462). No visible change, except in the SH3A-19 case under Effect.
 - **Test:** emucheck of the Transfer arm checking +0x1d9e50/+0x1d9e58 against the flotilla table.
-- **Notes:** data hygiene only; low priority.
+- **Notes:** data hygiene only; low priority. Re-check 2026-11-30 (original binaries): 0x466879 / 0x466898 both fstp into +0x1d9e50 (departurePoint[j][0] and [j][1]), as described. The earlier "no visible effect" did not hold with FixDepartureBaseLookup=1 (see Effect).
 
 <a id="sh3b-41"></a>
 ### SH3B-41: A nested message box makes the outer one invisible but still modal (hang until Escape)
@@ -6283,9 +6260,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `ResetCrewState` (0x00435300) loops records 111..120, tries `MoveToCategory` into 6/7/5/3/4 and then sets `crew[i].id = -1` unconditionally: a man whose move failed is deleted (message 0x196 "Not enough room!"). In port, `SetCampaignMode` (0x004378a0) sets `crew[i + 13].id = -1` for the whole DC range `m_2100 .. m_2100 + quota[11]` (records 107..116 on VII), deleting whoever `PlaceSpecialists` (6000-6045: moves DC men to 6, 7, 1, then officer posts 0/3/4/5) could not place. Neither lowers the class counters until the next recount.
 - **Trigger:** ResetCrewState: 6+7+5+3+4 quotas are 54 (VII) / 64 (XXI) slots, above the whole stock crew, so it cannot fail in stock. SetCampaignMode: returning to port with the DC team still manned while quarters 6 and 7, category 1 and the officer posts are full (VII: 24 + 2 bunk/engine slots + 4 posts) - possible with a large crew, rare.
 - **Effect:** DC men vanish from the career (saved with the next crew file); counts drift until recount.
-- **Fix:** in ResetCrewState drop the unconditional `crew[i].id = -1` (a successful MoveToCategory already empties the source record; a failed one should leave the man where he is, or move him to the recruit pool); in SetCampaignMode skip records that are still occupied, or try every category (and the pool) before clearing. In the non-faulting case (everyone placed) nothing changes.
+- **Fix:** before a man is deleted, the posts the original never tries get a chance: ResetCrewState tries categories 1, 2, 8 (on boats that show it) and 0 after 6/7/5/3/4 failed; SetCampaignMode (port branch) tries posts 2 and 8 (on boats that show it) for a DC man PlaceSpecialists could not place (not for the lost). If none has room the man is still deleted as in 1.4b (ResetCrewState shows message 0x196; SetCampaignMode writes a log line). The man is not kept and the recruit pool is not used. In the non-faulting case (everyone placed) nothing changes.
 - **Test:** crafted career (full quarters, full DC team) entering port; native harness on 0x004378a0 counting g_crew records before/after.
-- **Notes:** keeping a man in a DC record in port needs a check that the port barracks view tolerates an occupied DC range (it hides category 11 there); otherwise move him to the recruit pool. Related SH3A-39 (range 111..120 vs 107..118).
+- **Notes:** keeping a man in a DC record in port needs a check that the port barracks view tolerates an occupied DC range (it hides category 11 there); otherwise move him to the recruit pool. Related SH3A-39 (range 111..120 vs 107..118). Re-check 2026-11-30 (original binaries): 0x435300 shows the box only when the fifth move failed, then stores -1 unconditionally; SetCampaignMode (0x4378a0, tail from 0x438b51) stores -1 into crew[13 + i] for the DC range with no test, as described. The earlier Fix text (keep the man or move him to the recruit pool) is not what the code does.
 
 <a id="sh3a-51"></a>
 ### SH3A-51: FillSecondOfficer overwrites the hurt officer of post 2 when the first move is refused
@@ -6308,17 +6285,6 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** remember a failed device init in SoundSystemInit (a static "failed" flag; retry only on an explicit SoundMgr refresh), and in SoundSourceCtl::Action mark a failed creation (e.g. `m_b2EC = true` with m_pSound NULL, which the later `if (!s || !g_bSoundOK)` test already handles). With a working device nothing changes (no sound either way without one).
 - **Test:** native test with DirectSoundCreate8 hooked to fail, counting calls per frame; in-game with the audio device disabled.
 - **Notes:** none.
-
-<a id="ge-25"></a>
-### GE-25: 16-bit TGAs lose their 1-bit alpha
-
-- **Verdict:** confirmed (not player-visible, as the behaviour review found)
-- **Cause:** `gliReadTGA` (Kernel/tga.cpp:207-212) expands 1555 pixels as `0xff000000 + ((v & 0x1f) << 19) + ((v & 0x3e0) << 6) + ((v >> 7) & 0xf8)`, ignoring bit 15 (alpha), so every pixel is opaque.
-- **Trigger:** a 16-bit caustics.tga (the only gliReadTGA caller); stock caustics.tga is 8-bit. All stock 16-bit textures go through the regular texture loader.
-- **Effect:** none visible: Caustics copies one byte per pixel anyway.
-- **Fix:** `((v & 0x8000) ? 0xff000000 : 0) + ...`. No visible change.
-- **Test:** native unit test of the 1555 expansion.
-- **Notes:** confirms the GAMEPLAY_FIXES reclassification to A.
 
 <a id="krn-20"></a>
 ### KRN-20: CIniFile::FindSection returns a section with a different name on a hash collision
@@ -6349,9 +6315,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Utils/VarSet.cpp CVarSet::Test (0x10007350): `return it != m_map.end() && lo <= it->second && it->second >= hi;`. The second comparison is reversed, so the test is true only for `v >= max(lo, hi)` instead of `lo <= v <= hi`. Only callers: StateMachineCtl/VarActions.cpp:52 and :95 (IsGlobalVarBetween / IsLocalVarBetween).
 - **Trigger:** a state machine (crew/animation .sm data embedded in .dat files) using IsGlobalVarBetween/IsLocalVarBetween. Per GAMEPLAY_FIXES (grep -a over the whole stock install), none of the variable actions occur in stock data, only in StateMachineCtl.act itself. Mods: possible.
 - **Effect:** no crash; the condition fires at the wrong values in mods that use it. Nothing in vanilla.
-- **Fix:** `lo <= v && v <= hi` behind [Stability] FixStateMachineVarBetween (default 0, as GAMEPLAY_FIXES recommends), because a mod may have been tuned to the actual behaviour. With the default the original behaviour is kept bit for bit.
+- **Fix:** `lo <= v && v <= hi` behind [Stability] FixStateMachineVarBetween (Utils/VarSet.cpp:64), a category B switch ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#krn-30)). Default 1 in the code and the ini (the user's decision, 2026-11-27; first suggested 0, because a mod may have been tuned to the actual behaviour). With the switch at 0 the original behaviour is kept bit for bit (1.4b Utils 0x10007397-0x100073b1: `lo <= v && v >= hi`, NaN false).
 - **Test:** native unit test of CVarSet::Test(name, 1, 3) with v = 2 (original false, fixed true) and v = 5 (original true, fixed false); behaviour with the switch at 0 identical to the original (emucheck on 0x10007350).
-- **Notes:** strictly this is not a stability fix (no crash/UB); it belongs in A only because vanilla shows no difference. For modded data it is a B-type change, hence the default-off switch. Keep it out of the "always on" fix batch.
+- **Notes:** strictly this is not a stability fix (no crash/UB); it is a category B item: vanilla shows no difference, but for modded data it is a behaviour change, hence the switch. Its default is 1 (on). Re-check 2026-11-30 (original binaries): the entry said default 0 / "the original kept bit for bit with the default"; the switch is STAB_SWITCH(FixStateMachineVarBetween, 1) and the ini has 1.
 
 <a id="a2-cpk-05"></a>
 ### A2-CPK-05: A sound that ran once without a sound device stays silent after the device appears
@@ -6444,13 +6410,13 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 <a id="a3-g1-31"></a>
 ### A3-G1-31: Crew swaps by drag and drop store the wrong compartment number for the man who comes back
 
-- **Verdict:** confirmed for the value; no visible effect found (original 1.4b bug, found by audit 3; verifier's confidence: medium)
+- **Verdict:** confirmed for the value; a visible (cosmetic) effect, no crash case (original 1.4b bug, found by audit 3; verifier's confidence: medium)
 - **Cause:** SH3/Pages/PageBarracks.cpp, the two drag-and-drop swap paths. Crew swap: the man who goes back to the source slot gets `id = dst` (the target's category) instead of the source category. Officer swap: the swapped officer keeps the `id` of the temporary copy, which is the target post's category. `SwapCrew` (the automatic mover) keeps each slot's own category.
 - **Trigger:** dropping a man on an occupied slot of another compartment, so the two swap places.
-- **Effect:** the record's `id` is saved as "NrComp" in the crew file, so a wrong compartment number is written for that man. The only reader of the value in the exe is `RefreshCrew`, which uses it to detach a killed man's figure for categories 0 / 1 / 2 / 9 / 10: that detach may be skipped. Nothing else was found.
+- **Effect:** the record's `id` is saved as "NrComp" in the crew file, so a wrong compartment number is written for that man. The only reader of the value in the exe is `RefreshCrew` (0x41d950), which uses it to detach a killed man's figure (id 2: DetachSlotCH; 1: RA; 0 / 9 / 10: UZO): with the wrong value a killed man's 3D figure can stay on the boat. Nothing else was found.
 - **Fix:** PageBarracks.cpp:8745 (crew): the man who comes back gets the source category; :8526 (officer): his tag is his new post's category. Gated by [Stability] Enabled. This changes the value of "NrComp" written for that man (to his real compartment), not the file format; a crew file written with the fix loads in the original game and the other way round.
 - **Test:** code reading. Not run in the game.
-- **Notes:** not followed: Game.cpp's own removal of dead crew figures, and whether external tools read NrComp.
+- **Notes:** not followed: Game.cpp's own removal of dead crew figures, and whether external tools read NrComp. Re-check 2026-11-30 (original binaries): the 1.4b crew swap (0x432126..0x43215b) stores the same value (dst) for both men, as described. The earlier "no visible effect found" was not right: RefreshCrew 0x41d950 keys the figure detach on this value.
 
 <a id="a3-g2-17"></a>
 ### A3-G2-17: Days in base of a patrol record are read from the submarine file instead of Patrols.cfg
@@ -6622,7 +6588,7 @@ These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY
   WinMain quits when `CGame::Idle()` returns 2, and 2 is `ResetDevice`'s success value. Found while reviewing
   [KRN-01](#krn-01); the KRN-01 fix (checking the vertex buffer creation and locks after a reset) is a
   prerequisite for fixing KRN-70.
-* **Moved from A:** SIM-207, SH3A-31, SH3A-47 and K-Controllers (whole entries), and the gameplay parts of
+* **Moved from A:** SIM-207, SH3A-31, SH3A-47 and K-Controllers (whole entries; K-Controllers' part (2) was later fixed as category A, see its entry), and the gameplay parts of
   COL-75, COL-77, COL-78 and COL-96 (their category A parts stay in this document).
 
 ## Not fixed: not a bug, unreachable, or moved to category B
@@ -6799,7 +6765,7 @@ These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY
 ### SIM-219: The cloned torpedo controller is not counted but is uncounted
 
 - **Verdict:** unreachable (dead code / no caller)
-- **Cause:** CGameInfoTorpedo::Init (game/GameInfoSensor.cpp:40-55) does `m_1fea68++; m_1fea6c++`, the copy constructor (:58-64) copies `m_counted` and counts nothing, and the destructor (:213-227) always does `m_1fea68--` and `m_1fea6c--` when m_counted is set. A clone would therefore be uncounted twice.
+- **Cause:** CGameInfoTorpedo::Init (game/GameInfoSensor.cpp:40-55) does `m_1fea68++; m_1fea6c++`, the copy constructor (:58-64) copies `m_counted` and counts nothing, and the destructor (:213-227) always does `m_1fea68--`, and `m_1fea6c--` only when m_counted is set (1.4b 0x5012d0, the m_counted test at 0x501301). A clone would therefore be uncounted twice.
 - **Trigger:** none in stock play. The controller is created only by sRuntimeClass::Create at launch (sh3commands SubCmd.cpp:656/720) and by the network constructor, both through Init; no data file names the class, so the copy constructor runs only if an object that already carries the controller is cloned (agrees with GAMEPLAY_FIXES.md).
 - **Notes:** none.
 
@@ -7006,10 +6972,10 @@ These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY
 <a id="k-controllers"></a>
 ### K-Controllers: missing interpolation cases, NaN from equal values, wrong sub-controller, `y + w`
 
-- **Verdict:** should be B (no crash; the NaN case is harmless in effect)
-- **Cause:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, stored as a short. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h.
+- **Verdict:** category B for parts (1), (3) and (4): (1) and (4) are fixed behind `[Stability] FixKernelControllers` (default 1, [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#k-controllers)); (3) is not done. Part (2) is fixed as a category A item under [Stability] Enabled (FaInvScale, Kernel/Kernel.cpp:51-62); it had no visible effect. No crash in any part.
+- **Cause:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN (1.4b 0x10005b8e `fdiv [ebx-8]`, the inverse stored as a float), converted to short through _ftol2 (0x10047844), which gives 0 for NaN/inf. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h.
 - **Trigger:** (1) tracks exported with step/mode-3 interpolation; (2) a float-array animation (vertex/UV) whose selected values are all equal in the reset frame; (3) Transform3D controllers with two sub-controllers; (4) SetSwapTarget/SetSwapSource with a source/target type that uses the rect (no caller in our sources; SH3Collisions imports both, Placeholder1.cpp, no call seen).
-- **Notes:** K1, K4. Only (2) is an undefined-value case and it has no effect; the rest are behaviour bugs: not category A.
+- **Notes:** K1, K4. (2) has no effect in 1.4b: the short is 0 and the decoded value mid + 0 * scale is mid. The fix uses inv 0 instead: the same result, except for a denormal scale with a finite inv >= 3e38 (a decoded difference of about 1e-34). The rest are behaviour bugs: category B. Re-check 2026-11-30 (original binaries): this entry said "should be B" / not fixed; the code has (1) and (4) behind FixKernelControllers (Kernel.cpp:386, :483; OTLENG_dx.CPP:649, :656) and (2) under Enabled. (3) Transform3D 0x10005361-0x10005373 and SetSwapTarget 0x10011560 (`SetRect(x, y, x + w, y + w)`) confirmed.
 
 <a id="sh3a-16"></a>
 ### SH3A-16: WM_CLOSE before CGame exists calls CanClose through g_pGame (NULL)
@@ -7056,4 +7022,29 @@ These need an ini switch, so they are documented in [GAMEPLAY_FIXES.md](GAMEPLAY
 - **Cause (as filed):** `delete m_patrols[i]` / `delete m_careers[i]` (gameinfo.cpp, ~CGameInfo) free `new(__FILE__, line) SPatrol[n]` blocks.
 - **What 1.4b does:** ~CGameInfo frees each of the 2 x 111 table pointers with one call of the same import (`mov ebx,[0x51d4a0]`, loops of 0x6f at 0x4e449b and 0x4e44b4): the types have no destructors and no array cookie, so there is no delete / delete[] difference in the binary.
 - **Now:** no code change needed: gameinfo.cpp:2248 (`STAB_DO(delete[] ...) STAB_ORIG(delete ...)`) compiles to that single free with either Enabled value. The constructor's AddListener without a RemoveListener in the destructor is as in 1.4b; no event is known to be sent between the delete and the end of the teardown, and nothing is planned for it.
+- **Notes:** none.
+
+<a id="ge-25"></a>
+### GE-25: 16-bit TGAs lose their 1-bit alpha
+
+- **Verdict:** not fixed: kept as is (fix round 2026-11-27, [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#ge-25)); the code is 1.4b's, with no switch. The former category A text ("confirmed", "the only gliReadTGA caller", "no visible change", a Fix) was wrong and is corrected here (re-check of 2026-11-30 against the original binary).
+- **Cause:** `gliReadTGA` (Kernel/tga.cpp:207-212) expands a 1555 pixel with the alpha forced to 0xff and bit 15 ignored. 1.4b does the same: Kernel 0x1001c23d-0x1001c25e computes `((v & 0x1f) + 0x1fe0) << 19 | ...`, i.e. 0xff alpha for every pixel.
+- **Not caustics-only:** sTexture::Load (Kernel 0x10019cfc, DataFormat 2) reads every TGA texture through gliReadTGA, so 16-bit TGA textures use this expansion as well.
+- **Why kept:** reading bit 15 would make most 16-bit TGA textures fully transparent (their files have the bit at 0): a visible change, not a fault fix. Nothing faults in the original here.
+- **Notes:** none.
+
+<a id="col-86"></a>
+### COL-86: WatchMan ignores target bearings <= 0
+
+- **Verdict:** moved to category B by the fix round (2026-11-27): the switch `[Stability] FixLookoutDeadAhead`, default 1; the entry is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-86). It is not a category A fix.
+- **What 1.4b does:** WatchMan::Turn (SH3Controllers.act 0x10012892) tests `fld [esi+0x60]; fcomp 0.0; test ah,0x41` = `m_fTarget > 0` (confirmed by the re-check of 2026-11-30); with the switch at 0 our code is that test (SH3Controllers/WatchMan.cpp:300-303).
+- **Corrections to the former category A text:** "none observable" was wrong: a lookout ordered to a contact exactly dead ahead stands still (see the B entry). The fix is not `m_fTarget != -1.0f` (that would change every stock lookout whose rest heading is straight ahead, m_fRest = 0) but a separate "target set" marker (m_bTargetSet).
+- **Notes:** none.
+
+<a id="col-95"></a>
+### COL-95: SearchLightEffect attenuation ramp comes from the first searchlight only
+
+- **Verdict:** moved to category B by the fix round (2026-11-27): visible with GWX, whose searchlights use several Range / A / B sets; the switch `[Stability] FixSearchlightFalloff`, default 1; the entry is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-95) (see also the table "Not applied after both rounds" above). It is not a category A fix.
+- **Cause:** SearchLightEffect::Action builds the shared "LightAtenuation" ramp once, from the first instance's A and B * Range; later instances read it over their own range.
+- **Corrections to the former category A text:** "not player-visible" holds for stock 1.4b only (all stock searchlights use 200 / 5 / 1); with GWX the falloff of each light depends on which light came first. The implemented fix (SH3Controllers/SearchLightEffect.cpp:211, one ramp per distinct B x Range / A) is behind the switch; with the switch at 0 the original shared ramp is used.
 - **Notes:** none.

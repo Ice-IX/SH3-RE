@@ -49,7 +49,7 @@ void operator delete[](void *p)
 #include "KernelImpl.h"          // VectorCopy, ComposeTransform, RelativeTransform (header inlines)
 STAB_SWITCH(FixKernelControllers, 1)    // K-Controllers (1): step-interpolated float/vector tracks
 // K-Controllers (2), a category A part (StabOn): sFloatArrayController::Reset's 1 / scale for a flat frame
-// (scale 0, or a denormal one: inv +inf) gave (v - mid) * inf = NaN, converted to short (undefined; x87 0x8000).
+// (scale 0, or a denormal one: inv +inf) gave (v - mid) * inf = NaN, converted to short by _ftol2 (0x10047844): 0.
 // The decoded value is mid + short * scale = mid either way, so inv 0 (all shorts 0) changes nothing visible.
 static inline float FaInvScale(float scale)
 {

@@ -4788,11 +4788,11 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:825-832, CClient::OnReceive_PlayerPing (0x10001bd0)
 - Origin: original
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-105)
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-105)
 - Kind: corruption (memory)
 - Confidence: E
-- What: `if (i < 0) Trace(...); m_Players[i].m_nPing = ping;` has no return. Index -1 lands on CClient+0xC0 = m_Barriers[2].m_Sources[7].
-- Trigger/effect: a ping for a player who already left overwrites a barrier-2 source id. Usually harmless; at worst a wrong duplicate test on barrier 2.
+- What: `if (i < 0) Trace(...); m_Players[i].m_nPing = ping;` has no return. Index -1 lands on CClient+0x98 = m_Barriers[1].m_nSources (1.4b 0x10001c1c).
+- Trigger/effect: a ping for a player who already left overwrites barrier 1's source count with the ping value; the next source added to barrier 1 is then written that many slots in, past its 8-slot array (unbounded in 1.4b, 0x10002b74): object/heap corruption.
 - Fix idea: return after the Trace.
 
 <a id="mp-106"></a>
@@ -7622,8 +7622,8 @@ Notes (checked, no bug):
 - Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-06)
 - Kind: corruption (memory) / crash
 - Confidence: H
-- What: the models' rows hold `&m_entries[i]` (GetItem). ResetAlpha runs `Fill()` (m_entries.clear() + push_back, which reallocates once the count exceeds the old capacity) and then `Sort(col)` on the OLD m_rows, which still point into the old buffer; Rebuild only happens later in CListModelCtl::Action. Sort does work only when the sort column differs from the last one (the player clicked another header on an earlier visit). Results' Compare then reads `a->m_unit->m_name` through a pointer taken from freed memory.
-- Trigger/effect: open results, sort by another column, leave, and open it again after more units were sunk (other players still playing after the local mission end, NetFinal -> classament/results): reads of freed heap; usually harmless garbage order, a CTD if the freed block was reused.
+- What: the models' rows hold `&m_entries[i]` (GetItem). ResetAlpha runs `Fill()` (in 1.4b, 0x48e3b0, it frees the old entry buffer on every call: EngFree at 0x48e3cf; corrected by the re-check of 2026-11-30) and then `Sort(col)` on the OLD m_rows, which still point into the old buffer; Rebuild only happens later in CListModelCtl::Action. Sort does work only when the sort column differs from the last one (the player clicked another header on an earlier visit). Results' Compare then reads `a->m_unit->m_name` through a pointer taken from freed memory.
+- Trigger/effect: open results, sort by another column, leave, and open it again (any re-open, NetFinal -> classament/results): reads of freed heap; usually harmless garbage order, a CTD if the freed block was reused.
 - Fix idea: call Rebuild (or clear m_rows) inside Fill before sorting.
 
 <a id="gb-07"></a>

@@ -131,7 +131,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SIM-207](#sim-207) | After many crew or radio messages have queued up, some later messages never appear | should be B | `[Stability] FixMessageQueueOverflow` | 1 |
 | [SH3A-31](#sh3a-31) | The media keys "Next track" and "Previous track" turn the view right or down | should be B | `[Stability] FixMediaKeyMouseLook` | 1 |
 | [SH3A-47](#sh3a-47) | Barracks: scrolling a long list of officer candidates moves or hides the grade badges | should be B | `[Stability] FixPoolListBounds` | 1 |
-| [K-Controllers](#k-controllers) | Mods: animations made with "step" keys do not step (the part stays where it was) | should be B | `[Stability] FixKernelControllers` | 1 |
+| [K-Controllers](#k-controllers) | Mods: animations made with "step" keys do not step (the part stays where it was) | confirmed; category B (part 2 fixed in category A, part 3 not done) | `[Stability] FixKernelControllers` | 1 |
 | [COL-95](#col-95) | GWX and mods: every searchlight's patch of light on the water fades like the first searchlight's | confirmed (GWX) | `[Stability] FixSearchlightFalloff` | 1 |
 | [COL-86](#col-86) | Lookouts ignore a contact exactly dead ahead | confirmed | `[Stability] FixLookoutDeadAhead` | 1 |
 | [KRN-30](#krn-30) | Mods: a crew-animation condition "variable between A and B" is only true at or above the upper value | confirmed (mods only) | `[Stability] FixStateMachineVarBetween` | 1 |
@@ -1878,7 +1878,7 @@ The category A cause review ([STABILITY_FIXES.md](STABILITY_FIXES.md)) found tha
 - **With the fix:** The part jumps from key to key at the key times, as the modeller intended. Switch off: the original behaviour.
 - **Side effects / risks:** None for stock data. A mod that looked right only because its step track was ignored would now animate. Two further cases of the original finding are not changed: the looping of models with two sub-animations (not done: stock data could change) and a harmless invalid number in vertex animations (fixed in category A without a visible change). Saves: no change. Multiplayer: display on your own machine only.
 - **Switch:** `[Stability] FixKernelControllers`, default 1 (the user's decision, 2026-11-27). 1 = the fix, 0 = the original behaviour. The category A part of this fix has no switch (STABILITY_FIXES.md).
-- **Developer notes:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, stored as a short. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h. Implemented behind FixKernelControllers: (1) Kernel/Kernel.cpp:387 and :484, interpolation mode 1 (step) holds the key's value and takes the next key's at its time (mode 3 is still not handled); (4) Kernel/OTLENG_dx.CPP:649 / :656 SetSwapTarget / SetSwapSource use y + h. (2) is the category A part (NaN to short, under Enabled). (3) is not done.
+- **Developer notes:** Kernel/Kernel.cpp: (1) sFloatController/sVectorController::ComputeValue have no case for interpolation modes 1 (step) and 3: the target is not written and the function returns true (Bezier with 2 keys falls back to linear). (2) sFloatArrayController::Reset (0x10005ab0, Kernel.cpp:843): when all selected values are equal, `scale = (hi - lo) / 65534 = 0`, `inv = 1 / 0 = +inf`, `(v - mid) * inv` = 0 * inf = NaN, converted to short through _ftol2 (1.4b 0x10047844), which gives 0. (3) sTransform3DController::Action sets `self` on the second sub-controller when there is one, else on the first. (4) OTLENG_dx.CPP SetSwapTarget/SetSwapSource: `SetRect(&rect, x, y, w + x, y + w)`: the bottom uses w instead of h. Implemented behind FixKernelControllers: (1) Kernel/Kernel.cpp:387 and :484, interpolation mode 1 (step) holds the key's value and takes the next key's at its time (mode 3 is still not handled); (4) Kernel/OTLENG_dx.CPP:649 / :656 SetSwapTarget / SetSwapSource use y + h. (2) is the category A part (FaInvScale, under Enabled; no visible change, the short was 0 in 1.4b too). (3) is not done.
 
 <a id="mp-20"></a>
 ### MP-20: A game object with a very large state is silently left out of a save (and of multiplayer updates)
@@ -2067,8 +2067,8 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 
 - **Verdict:** not player-visible (should be category A)
 - **Where it shows:** Logs > Transfer; vanilla and GWX; career.
-- **Today (bugged):** nothing visible. The departure point written by the transfer is wrong, but the patrol start recomputes it from the new home base before it is used or shown.
-- **With the fix:** no visible change.
+- **Today (bugged):** nothing visible. The departure point written by the transfer is wrong, but the patrol start recomputes it from the new home base before it is used or shown. Exception: with FixDepartureBaseLookup=1 ([SH3A-19](#sh3a-19), default 1) and a home base that is not in the flotilla's base list (mods), the stored point is written to the player sub file (CampaignUtils.cpp:471-479) and becomes the patrol start position.
+- **With the fix:** no visible change, except in that SH3A-19 case: the patrol starts at the transfer's departure point instead of Long[1] / Lat[1] or data past the Lat array.
 - **Switch:** none (category A data clean-up)
 - **Developer notes:** transfer sets m_base to the new flotilla base (never -1). "Start patrol" (PageCareerMenu.cpp:102) calls LoadPlayerSubmarine, which for m_base != -1 sets m_1d9e50/m_departurePointLat from the flotilla table (CampaignUtils.cpp:458-464) and writes the player sub's DeparturePointLong/Lat from the base unit in Campaign_LND.mis. UpdateCareerStatus (the patrol description and record) runs after that (PageCampaign UpdateDescription). Index detail: m_departurePoint[j][k] reads Long[j*10+k], so the stored value is Long[1] for period 0, Lat[1] for period 1, and data past the Lat array for later periods.
 
@@ -2099,7 +2099,7 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Where it shows:** every patrol start in a Type VII or IX; vanilla and GWX; career.
 - **Today (bugged):** nothing visible with stock or GWX tables. The two stray values are overwritten right away or never read.
 - **With the fix:** no visible change with stock or GWX tables. With mod tables that have 8 or more internal fore reserves plus extra reserves, the fix prevents the career's flotilla from being changed by the torpedo loadout.
-- **Switch:** none (category A: fixed without a switch; the review had suggested `[Stability] ForeExtraReserveIndex=1 (or treat as category A)`)
+- **Switch:** none (category A; NOT fixed yet: InitRoom, PageTorpedo.cpp:686, still stores at the wrong index in both modes, re-check 2026-11-30; the review had suggested `[Stability] ForeExtraReserveIndex=1 (or treat as category A)`)
 - **Developer notes:** confirmed the merged re-trace (InitRoom PageTorpedo.cpp:496-506). GWX IXD2 has ForeResExtra=4 / AftResExtern=4: the four stray writes land in m_aftResExtern[0..3], which the aft external loop rewrites right after. No stock or GWX boat has ForeResIntern >= 8 with extras (XXI: 17 + 0).
 
 <a id="ui-11"></a>
@@ -2237,8 +2237,8 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 
 - **Verdict:** not player-visible (should be category A)
 - **Where it shows:** radar A-scope in the radio room (Type VII, IX, XXI) with more than ten contacts in range (a convoy).
-- **Today (bugged):** the contact count can reach 11, never more: the next contact then compares against the bytes that follow the ten-entry table (a pointer and a mode value) and is refused. The extra 11th entry has an almost zero distance and height, so at most one pixel after the tenth echo gets a zero-height spike. Nothing visible, and no read leaves the object. The entry's "a long pause could walk into an unmapped page" does not happen.
-- **With the fix:** the count stops at 10; the scope looks the same.
+- **Today (bugged):** the contact count can reach 11, never more: the next contact then compares against the bytes that follow the ten-entry table (a pointer and a mode value) and is refused. The extra 11th entry has an almost zero distance and height, so at most one pixel after the tenth echo gets a zero-height spike. So with more than eleven contacts the later ones (even nearer ones) are not shown in that sweep. No read leaves the object. The entry's "a long pause could walk into an unmapped page" does not happen.
+- **With the fix:** the count stops at 10. With more than ten echoes in one sweep the scope shows the ten nearest (in the original every echo after the eleventh of that sweep is refused); with ten or fewer it looks the same.
 - **Switch:** none (category A)
 - **Developer notes:** RadarView.cpp:140-156. With m_nContacts == 11 the loop starts at m_Contacts[10] = {m_pSteps as float, m_nMode}, a tiny positive (or NaN) float, so `!(dist < that)` breaks at i = 11 and returns -1. Update (:224-226) reads m_Contacts[10] once: dist ~1e-33, val ~0.
 
