@@ -83,4 +83,6 @@ static inline float VDRSqrt(float f) { float r; *(int *)&r = 0x5F3485BD - (*(int
 #define VD_FACETC(g)        ((short (*)[3])(g)->_unk_0x4c)
 #define VD_TEXCOORDS(g)     ((float (*)[2])(g)->texCoords)
 
+bool StabAnyFaceInRange(sGeometry *src, float *p, float range);     // COL-25 (VisualDamage.cpp)
+
 #endif
