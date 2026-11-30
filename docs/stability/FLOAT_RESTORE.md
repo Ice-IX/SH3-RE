@@ -61,6 +61,15 @@ streams are identical). Emulation: re/tools/emucheck.py `--stab-off --fpcw std` 
 precision a run of its own; the switches off on our side) of the original against ours, with the stage-1
 harness named (re/experiments/...) or emucheck's generated inputs.
 
+The last five rows (2026-11-30, branch premod-fp-collide) are stage-1 residue that the float measurement of
+2026-11-30 ranked worth a rebuild: "before" = 8183f91. Their proof is the measurement's own harness, now
+`re/experiments/fpmeasure` (fpm.py; col.py, col2.py, air.py). It emulates the original and ours on hand-made
+realistic inputs (world coordinates up to 2e5 units, ship speeds, frame motion, real sphere layouts) at 0x037f,
+0x027f and 0x007f. In every case it compares every dword written outside the stack, every call's arguments and
+the vectors behind them, and the return value, and it pairs the basic-block paths of the two sides, so a case
+that takes another branch shows. "0 different" below means: no float or state difference and no odd path pair
+in any case, at each of the three precisions.
+
 | Function | Before | Change | After / proof |
 |---|---|---|---|
 | SH3Sim `wpn_Cannon::vf34` 0x1000d9b0 (gun range at an elevation, SIM-114) | c, t, f stored to float, vy's double rounding reversed (the bisection counter reused c; the loop condition a STAB_SEL) | an int step counter of its own; `STAB_DO(if (++steps > 1000) break)` at the top of the loop body (the same 1000-step limit) | x87 equal; emulation 600 cases, 0 different |
@@ -78,6 +87,11 @@ harness named (re/experiments/...) or emucheck's generated inputs.
 | sh3.exe `CMisUnitsConfig::UpdateUnits` 0x4bb850 (unit spawn distance, AI-02 switch, CP marker) | d (DistanceToPlayer's register result) stored to double by the marker hook and the sunk test | marker and sunk test before the distance (DistanceToPlayer only reads); the marker hook called only with WolfpackMod on | the original's stream kept, 4 lines (the hook's double arguments) added |
 | sh3.exe `CPageBarracks::UpdateRestMark` 0x41bea0 (crew "needs rest" mark, A3-G1-16 switch) | fat, low and t stored to float around the switch | t as one conditional expression | the same operations on register values (one register order differs); emulation 180 cases, 0 different (the crew records are the image's zeroed statics: weak) |
 | EffectManagers `HullIntegrity::Execute` 0x10003c50 (interior state machine's hull condition, COL-79) | value stored to float before the `value >= ratio` compare (an exact half compared differently) | the COL-79 condition evaluated before the value | the original's stream kept, 4 lines (the zero-maximum test) added; P3 harness (the damage state paired and set, x87 value multiset) 600 cases at the three precisions, 0 different |
+| SH3Collisions `SweptSphere` 0x100157b0 (the hit time of two moving spheres: CollidePair, RayCollide, Action) | the original computes the three differences c - s1 first and spills the third to its frame as a float before subtracting v[2]; ours subtracted at once (35 % of the hits differed at 64 / 53-bit, hit time up to 6.5e-4 relative) | the differences into `d[3]` first, then a = d - v into c; the three tests as early returns (their negations: NaN goes on as before), which gives the original's block order | **x87 and masked text equal**; fpmeasure `col.py swept 4000` (1105 hits) at the three precisions, 0 different |
+| SH3Collisions `CollidePair` 0x1000b630 (contact points and normal of two ships; ImpulseBetween's input) | the normal subtracted the just-stored `m_vPointB[0]` as its unrounded x87 value; the original reads both contact points back (57.6 % of the contacts at 64 / 53-bit: the normal up to 0.1 deg, the points up to 4 cm at 2e5-unit coordinates); with SweptSphere's difference | the subtraction through a pointer helper (`ColSub`); the inline point transforms store z first (`COL_XFORM_P`, as the header's TransformPointInline), so cl computes the rows in the original's order | the same x87 operations in the same order: 160 lines still differ, only the operand order of the first (commutative) product pair of a row sum, `a*b + c*d` against `c*d + a*b` (the same value); fpmeasure `col2.py pair 2500` (1570 contacts, SweptSphere and TransformPoint run for real) at the three precisions, 0 different |
+| SH3Collisions `ImpulseBetween` 0x1000b400 (the impulse between two bodies) | the impulse magnitude j was stored as a float, but `imp[0] = n[0] * j` used the unrounded register value (18.9 % at 64 / 53-bit, up to 1024 ulp of the impulse) | `volatile float j`: exactly the original's store and its four reloads (as a k[] element, a plain local, through a pointer helper or in a loop, cl kept using the register) | x87 equal but `t[2] *= f` (f * t[2]: the same value); fpmeasure `col.py ib 4000`, 0 different |
+| SH3Collisions `ImpulseOnSurface` 0x1000b250 (the impulse against a fixed surface) | the friction limit `factor * tl * 0.1` was rounded once; the original stores `factor * tl` and multiplies the stored value by 0.1 (9.1 % at 64 / 53-bit, up to 256 ulp) | the limit in memory (`k[0]`) and scaled in two steps, as ImpulseBetween's (P7 had dropped a two-step form as worse at 24-bit; with a plain float local cl computes f before the call and keeps the limit in a register, which is what goes wrong) | x87 equal but two commutative operand orders (vn's first product pair, `t[2] *= f`); fpmeasure `col.py ios 4000`, 0 different |
+| SH3Sim `unit_Airplane::vf35` 0x10003990 (the AI aircraft autopilot, FITTED) | the original keeps the climb d[1] as an unrounded x87 value through the clamps and the stall factor and gives h2 a memory home (float, read back for `h2 != s * s` and the inverse square root); ours the other way round (0.9 % of the control outputs, about 1e-5 relative; at the `h2 == s * s` tie 8 of 3000 constructed cases took the other branch: the fast-rsqrt rescale of d on one side only) | the climb as a scalar `dy` (stored once to d[1], which the `lim` test reads; d[1] = dy before FastNormalize) | 112 x87 lines still differ: the volatile s / lim clamps (P8) as loads and stores instead of the original's immediate moves, the clamps of th / yaw / roll / pitch compare the stored value against the upper bound (the same result: the bounds are floats), commutative operand orders, the SIM-03 fix's lines; fpmeasure `air.py 4000` (random states) and `air.py 3000 --tie` (constructed ties) at the three precisions, 0 different, no branch difference |
 
 ## 3. Not restored, and why
 
@@ -93,11 +107,29 @@ harness named (re/experiments/...) or emucheck's generated inputs.
 * **No practical effect, left:** Kernel `PointProjectionOnLine` (no shipped image calls it), SH3Sound `Map`
   (every caller stores the result to a float: proven equal, audit B #29).
 * **The stage-1 residue without a cheap exact form:** the SH3Collisions precision exceptions (Constrain, Push,
-  CTerrainCollider::Collide, ImpulseOnSurface, ImpulseBetween, CollidePair, SweptSphere, RayCollide,
-  A3-COL-04/05/06/09), SH3Sim `unit_Airplane::vf35` and `amun_Torpedo::Update` (FITTED register allocations of
-  whole functions: 59 and 145 differing x87 lines, the same as at eos), the other A3-KES-06 rows, Kernel
-  A3-KES-04/05, KNOWN-1/2, V-04. Each needs a reconstruction of its function's code shape (the P7 / P8 notes
-  record the forms tried); they stay as documented in STABILITY_FIXES.md "Differences confirmed but not restored".
+  RayCollide, A3-COL-04/05/06), `amun_Torpedo::Update` (a FITTED register allocation of the whole function: 145
+  differing x87 lines, the same as at eos; only its one-shot hull-bounce block differs, measured), the other
+  A3-KES-06 rows, Kernel A3-KES-04/05, KNOWN-1/2, V-04. Each needs a reconstruction of its function's code shape
+  (the P7 / P8 notes record the forms tried); they stay as documented in STABILITY_FIXES.md "Differences confirmed
+  but not restored". SweptSphere, CollidePair, ImpulseBetween, ImpulseOnSurface and `unit_Airplane::vf35` were
+  restored on 2026-11-30 (section 2).
+* **`CTerrainCollider::Collide` 0x10014bf0 (A3-COL-09), reduced, not exact (2026-11-30):**
+  * Restored: the ray-length test's sum `(d1 d1 + d0 d0) + d2 d2` (unparenthesised, cl summed
+    `(d2 d2 + d0 d0) + d1 d1`: another grouping, not only another order; that part of the x87 stream is now the
+    original's), the ellipsoid's inverse square root on a by-value copy (`TcInvSqrt`: the original keeps q
+    unrounded for `y * y * q`), and the static-object push: the scaled normal stored in m and the rows with the
+    original's grouping, z stored first.
+  * Measured with fpmeasure `col2.py collide 4000` (ellipsoid and terrain paths, the same cases as the
+    measurement): cases with any differing float 26.8 % -> 12.6 % at 64 / 53-bit, final outputs 15.2 % -> 11.2 %
+    (the size unchanged: up to 7.6e-6 units); 0 at 24-bit; no branch difference before or after.
+  * Left:
+    * the static-object push still keeps m[0] (normal[0] * depth) unrounded where the original reads the stored
+      float. That path is not exercised by the harness (g_StaticObjects is 0 there); after the change it
+      differs in a subset of the values it differed in before (two of the three scaled components now rounded as in the original);
+    * the ellipsoid's projection tail: the original stores `k * n[1]`, `k * n[2]`, `d[2] - k * n[2]`, `e[0]` and
+      `e[2]` as floats and keeps `e[1]` unrounded; ours keeps all of e in registers. The same kind of x87
+      allocation as m[0], for which no source form was found (a pointer helper for the rotation, a scaling helper
+      and the statement order left cl's choice unchanged); the tail itself was not attempted.
 
 ## 4. The tools and the tests
 
@@ -113,7 +145,12 @@ harness named (re/experiments/...) or emucheck's generated inputs.
   functional build with `EMUCHECK_STAB_OFF=1`.
 * `re/tools/x87cmp.py`: the x87 stream of one function against the original's (or `--all`, every function of
   the re/progress reports against a build folder: the audit's fpcmp.py).
+* `re/experiments/fpmeasure`: the float measurement harness of 2026-11-30 (fpm.py's docstring: the scripts, the
+  environment FPM_BUILD / FPM_DLLS / FPM_COL_NEW / FPM_SIM_NEW). Each run prints per precision the cases with a
+  float or state difference, the ulp statistics and the odd path pairs (branch differences).
 * `re/tests/test_float_restore.py`: the initializer tables; the x87 streams of section 2 (equal, or the
-  original's kept with the recorded number of fix lines); emucheck `--stab-off --fpcw std` of eight functions;
-  the P9 harness (Init, KGunNet) at the three precisions. `SH3_FP_BUILD` = a build.cmd output to test, else
+  original's kept with the recorded number of fix lines; SweptSphere equal); emucheck `--stab-off --fpcw std` of
+  eight functions; the P9 harness (Init, KGunNet) at the three precisions; `test_measured`: fpmeasure runs of
+  SweptSphere, CollidePair, ImpulseBetween, ImpulseOnSurface and vf35 (random states and ties), each 0 different
+  at the three precisions. `SH3_FP_BUILD` = a build.cmd output to test, else
   the images are built.
