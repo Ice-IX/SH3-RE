@@ -6068,6 +6068,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** during the window, route only the messages posted from InstantSave to writer C (e.g. mark the InstantSave pass and queue other new messages until after `Open(cur)`), or record non-save traffic to both writers. Needs care; first instrument which messages are sent in the window.
 - **Test:** in-game only (Trace the message types sent between the two Opens on a few saves).
 - **Notes:** low priority unless instrumentation finds non-InstantSave traffic.
+- **Status (audit 2026-11-30, from the code and the 1.4b image):** the fix described above is NOT active under `Enabled=1` alone. It is a category B fix behind `[Stability] FixSaveWindowMessages`, default 0 ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-13)). With the switch at 0 MessageNet runs 1.4b's code on every path (Update 0x100045a0 always calls Receive, Post 0x10004a90 always appends to the queue; ours tests `s_stabWindow == this`, which only GetStat 0x1301 with the switch on can make true). What `Enabled=1` alone adds is the diagnostic: Multiplayer logs an `MP-13` line to MPStability.log when a save's Update sends more messages than InstantSave posted (GetStat 6, A2-MP-09); 1.4b's GetStat 0x10003740 answers 0 to every value above 2.
 
 <a id="mp-16"></a>
 ### MP-16: CIDManager::ReleaseID accepts free, already released, stale or out-of-range ids
@@ -6101,6 +6102,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** in the second-pass failure branch, Trace the message type and size; then audit the InstantSave messages' maximum sizes and split the ones that can exceed the limit. The Trace itself has no gameplay effect.
 - **Test:** native unit test with a 2000-byte message, which must be reported; an in-game Trace over a large save.
 - **Notes:** after the flush, the 0x800 path writes the message once more (see the Message.cpp comment). That is a separate oddity, not part of this list.
+- **Status (audit 2026-11-30, from the code and the 1.4b image):** implemented differently from the Fix above, in two parts. (1) Under `Enabled=1` alone: the drop still happens as in 1.4b (Send 0x10003770: second-pass error at 0x100038c3 -> 0x100038e6 -> 0x1000392f, no stats, return unless flag 0x800), but it is counted (GetStat 3..5) and Multiplayer logs an `MP-20` line to MPStability.log; and the two readers (CMessenger::Update, Multiplayer's CReplayMux::Write) accept the extended length (length field 0x3FF + a 16-bit length), a value a 1.4b writer cannot produce (0x3FF-byte streams whose first byte is the machine number: a message is at most 0x3FE bytes). (2) Sending such a message instead of dropping it is a category B fix behind `[Stability] FixLargeMessages`, default 0 ([GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#mp-20)): with 0 nothing is sent in the new form.
 
 <a id="mp-205"></a>
 ### MP-205: When the LAN list is full, a 65th session is announced again on every seek reply
