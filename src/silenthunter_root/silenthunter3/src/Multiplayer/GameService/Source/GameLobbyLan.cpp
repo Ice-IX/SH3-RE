@@ -197,8 +197,8 @@ short GameLobbyLan::OnSession(char *buf, int size, unsigned int time)
     m_Session.m_nAge = GSTime() - m_Session.m_nStart;
     GSLog("Session New(%s:%d) > %s\n", from, m_From.GetPort(), m_Session.m_Name);
     m_Session.m_n23C = time;
-    STAB_ORIG(NotifyNew(&m_Session)) STAB_DO(if (!list->Add(&m_Session)) return 0)    // MP-205: a session the full list cannot hold is not announced (again and again)
-    STAB_ORIG(list->Add(&m_Session)) STAB_DO(NotifyNew(&m_Session))    // MP-205
+    STAB_RETV(list->m_nCount >= GS_SESSIONS, 0) NotifyNew(&m_Session);    // MP-205: a session the full list cannot hold (Add 0x10042b5c) is not announced (again and again); otherwise 1.4b's order
+    list->Add(&m_Session);
     return 0;
 }
 

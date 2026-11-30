@@ -838,11 +838,11 @@ bool CPageNetSession::Request5(SPageEntry *e)
         r = 0;
     else
         r = m->GetRemoteLobby();
-    STAB_RETV(!r, (SetB(0x29b), false)) if (!rec->Format())    // MP-28: no remote lobby: fail before the network is started
+    if (!rec->Format())
         return false;
     if (!InitNet(0, 0, 1))
         return false;
-    if (r->GetState() && !OnMessage(1, 0)) {
+    STAB_RETV(!r, (SetB(0x29b), false)) if (r->GetState() && !OnMessage(1, 0)) {    // MP-28: no remote lobby: fail at the dereference (1.4b 0x1000e546), after Format/InitNet as 1.4b
         SetB(0x138b);
         return false;
     }
