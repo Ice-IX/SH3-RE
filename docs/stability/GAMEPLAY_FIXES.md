@@ -75,7 +75,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [SIM-14](#sim-14) | Icebergs jitter and bob too hard in a seaway | milder than the entry | `[Stability] FixSinglePointBuoyancy` | 1 |
 | [SIM-15](#sim-15) | Searchlights and star shells light a target almost equally at any distance (kept as it is) | milder than the entry | not applied: intended falloff undefined | - |
 | [SIM-101](#sim-101) | Multiplayer: other players see the shells of multi-barrel guns fly the wrong way | confirmed | `[Stability] FixNetMultiBarrelShots` | 1 |
-| [SIM-112](#sim-112) | Magnetic torpedoes explode or fail depending on the compass course they run on | confirmed | `[Stability] FixMagneticPistolAxis` | 1 |
+| [SIM-112](#sim-112) | Magnetic torpedoes explode or fail depending on the compass course they run on | not a bug of 1.4b (a reconstruction error, fixed without a switch 2026-11-30) | none (removed) | - |
 | [SIM-113](#sim-113) | A dud torpedo sliding along a hull repeats its "dud" clang and effect many times | milder than the entry | `[Stability] FixDudEffectRepeat` | 1 |
 | [SIM-208](#sim-208) | Saving during a mission loses crew reports that were still waiting to be spoken | milder than the entry | `[Stability] FixSavedCrewReports` | 1 |
 | [SIM-209](#sim-209) | Submerged near an enemy: the tense "hunter" music and the time-compression limit start even when the boat is undamaged | unsettled | `[Stability] FixDangerStateTest` | 0 |
@@ -1149,13 +1149,11 @@ of a session should use the same values (the ini says so).
 <a id="sim-112"></a>
 ### SIM-112: Magnetic torpedoes explode or fail depending on the compass course they run on
 
-- **Verdict:** confirmed in the code (not yet tested in the game)
-- **Where it shows:** Torpedoes fired with the magnetic pistol, running under a target. Vanilla and GWX, single player and multiplayer, every magnetic shot.
-- **Today (bugged):** The magnetic pistol should react to the hull being above the torpedo. Instead it reacts to the hull being north or south of it. A torpedo running roughly north or south under a hull gets a signal as it passes under the side and detonates. One running roughly east or west gets almost no signal and can pass under the ship without exploding. Duds and misses therefore depend on the torpedo's compass course, which players cannot see or reason about.
-- **With the fix:** The signal depends on how much of the hull is overhead, so a magnetic torpedo set to run under the keel detonates under it whatever its course.
-- **Side effects / risks:** Large balance change: magnetic shots become more reliable on east-west courses and behave differently on north-south ones. The separate early-war dud chances still apply. Not tested in the game yet (the user set the default to 1 all the same); if magnetic shots behave oddly, set the switch to 0 and report it. Saves: nothing is saved differently; saves are interchangeable. Multiplayer: nothing new is sent; a torpedo is computed by the machine of the boat that fired it, so each player's torpedoes follow his own setting and players do not go out of step.
-- **Switch:** `[Stability] FixMagneticPistolAxis`, default 1 (the user's decision, 2026-11-27). 1 = the fix, 0 = the original behaviour.
-- **Developer notes:** Torpedo.cpp:597-608: `hit = mgr->Trace(0, pos, 0.2f, this)` is the sphere query of SH3ColManager::RayCollide (from == 0): a 0.2 scene unit (about 2 m) sphere at the torpedo, with m_vPoint returned in world coordinates (TransformPoint with the hit object's world matrix). The torpedo is parented to the world. The scene is y-up with z = north (heading 0 = +Z in MissionEngine, contact X/Z doubles and Y float), so `fabs(d[2])` is the north-south component. Detonation is "signal + 0.05 < peak" (after the peak), so the pistol fires once the signal starts to fall. The same code also needs the hull within about 2 m (the sphere radius), which limits magnetic shots to running depths just under the keel. Fix idea: fabs(d[1]). Implemented as `fabs(d[1])` (Torpedo.cpp:614-617). Second audit (A2-SIM-07, verified): frame-time code on the torpedo's owner, not replayed at a load.
+- **Verdict:** reconstruction error, not a 1.4b bug (found 2026-11-30): 1.4b reads the vertical component. At SH3Sim 0x10022ca9 `fld [esp+0x24]` runs while FastNormalize's two arguments are still pushed, so it reads d+4 = d[1]; the DLL rebuild (v1.3 .. v2.0) wrote `d[2]`, and the audit took that source for the original. The switch's 1 was the original behaviour, its 0 (and `[Stability] Enabled=0`) the reconstruction error. The switch was removed: the code reads d[1] always (emulation: 300 magnetic cases equal to 1.4b; the switch at 0 differed in 107).
+- **Where it showed:** our builds v1.3 to v2.0 with `[Stability] Enabled=0` or `FixMagneticPistolAxis=0`: magnetic torpedoes reacted to a hull north or south of them instead of overhead. With the default (1) the builds already behaved as 1.4b.
+- **Now:** always as 1.4b: the pistol reacts to the hull overhead. Remove `FixMagneticPistolAxis` from an older communitypatches.ini (it is no longer read).
+- **Switch:** none (removed 2026-11-30, the user's decision).
+- **Developer notes:** SH3Sim/Torpedo.cpp amun_Torpedo::Update (SH3SIM 0x10021fc0), the sphere query `mgr->Trace(0, pos, 0.2f, this)` and `c = fabs(d[1])`. The measurement: %TEMP%\claudepmeasure\RESULTS.md.
 
 <a id="sim-113"></a>
 ### SIM-113: A dud torpedo sliding along a hull repeats its "dud" clang and effect many times

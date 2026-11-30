@@ -138,7 +138,7 @@ amun_TorpedoClass::amun_TorpedoClass()
                 (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
 }
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
-STAB_SWITCH(FixMagneticPistolAxis, 1)
+// SIM-112: not a bug of 1.4b (the switch FixMagneticPistolAxis was removed 2026-11-30; see below)
 STAB_SWITCH(FixDudEffectRepeat, 1)
 // FUNCTION: SH3SIM 0x100215c0 ??0amun_Torpedo@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 amun_Torpedo::amun_Torpedo(sRuntimeInstance **list, sObject *owner) : CSimAmmo(list, owner)
@@ -611,10 +611,10 @@ void amun_Torpedo::Update(float dt)
                             d[1] = hit->m_vAt[1] - pos[1];
                             d[2] = hit->m_vAt[2] - pos[2];
                             FastNormalize(d, d);
-                            // SIM-112 (B, FixMagneticPistolAxis): the original takes the north-south component
-                            // (world z) of the direction to the hull, so the signal depends on the torpedo's course;
-                            // the fix takes the vertical one (world y, the scene is y-up): the hull overhead.
-                            float c = (float)fabs(d[STAB_FIX_SEL(FixMagneticPistolAxis, 1, 2)]);
+                            // SIM-112: 1.4b takes the vertical component d[1] (world y: the hull overhead). 0x10022ca9
+                            // reads [esp+0x24] while FastNormalize's two arguments are still pushed (= d+4); the DLL
+                            // rebuild (v1.3 .. v2.0) read it after the add esp,8 and wrote d[2], a reconstruction error.
+                            float c = (float)fabs(d[1]);
                             chance = c > 0.7f ? c : 0;
                         }
                     }

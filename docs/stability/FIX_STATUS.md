@@ -4,7 +4,7 @@ Every fix id that the stage-2 code carries has a row in this file: the category 
 
 One row per entry of [STABILITY_FIXES.md](STABILITY_FIXES.md) (and the GW-* save bugs of GROUNDWORK.md section 4) that the fix rounds touched. "fixed" may be partial: the note says which part. Source: the round reports of 2026-11-27 (seven module agents P1-P7 and the cross-module pass PX; round 2 after the rules were relaxed: R1-R4) plus the lead's own batches and decisions. Every fix is gated by `[Stability] Enabled`. The category B round (agents B1-B6, the same day) fixed the category A parts of some category B entries without a switch: rows marked "(A part)"; the B fixes themselves are in GAMEPLAY_FIXES.md.
 
-moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 433, kept as is: 1, not a bug: 1, needs a save-format change: 1, not fixed: 1
+moved to category B: 3, needs evidence (diagnostic where noted): 3, fixed: 432, kept as is: 1, not a bug: 2, needs a save-format change: 1, not fixed: 1
 
 | ID | Status | By | Note |
 |---|---|---|---|
@@ -694,7 +694,7 @@ The category B fixes of the first B round (entries: [GAMEPLAY_FIXES.md](GAMEPLAY
 | SIM-08 | fixed (B: FixAswWaitAndListen, default 0) | B round | Escort groups never use the "one ship stops and listens while the others attack" tactic: SH3Sim/AIShip.cpp:966. Entry: GAMEPLAY_FIXES.md#sim-08 |
 | SIM-14 | fixed (B: FixSinglePointBuoyancy, default 1) | B round | Icebergs jitter and bob too hard in a seaway: SH3Sim/Hydro.cpp:260. Entry: GAMEPLAY_FIXES.md#sim-14 |
 | SIM-101 | fixed (B: FixNetMultiBarrelShots, default 1) | B round | Multiplayer: other players see the shells of multi-barrel guns fly the wrong way: SH3Sim/Cannon.cpp:971. Entry: GAMEPLAY_FIXES.md#sim-101 |
-| SIM-112 | fixed (B: FixMagneticPistolAxis, default 1) | B round | Magnetic torpedoes explode or fail depending on the compass course they run on: SH3Sim/Torpedo.cpp:614. Entry: GAMEPLAY_FIXES.md#sim-112 |
+| SIM-112 | not a bug | 2026-11-30 | reconstruction error, not a 1.4b bug (found 2026-11-30): 1.4b reads the vertical component. At SH3Sim 0x10022ca9 `fld [esp+0x24]` runs while FastNormalize's two arguments are still pushed, so it reads d+4 = d[1]; the DLL rebuild (v1.3 .. v2.0) wrote `d[2]`, and the audit took that source for the original. The switch's 1 was the original behaviour, its 0 (and `[Stability] Enabled=0`) the reconstruction error. The switch was removed: the code reads d[1] always (emulation: 300 magnetic cases equal to 1.4b; the switch at 0 differed in 107): SH3Sim/Torpedo.cpp:614-617. Entry: GAMEPLAY_FIXES.md#sim-112 |
 | SIM-113 | fixed (B: FixDudEffectRepeat, default 1) | B round | A dud torpedo sliding along a hull repeats its "dud" clang and effect many times: SH3Sim/Torpedo.cpp:572. Entry: GAMEPLAY_FIXES.md#sim-113 |
 | SIM-208 | fixed (B: FixSavedCrewReports, default 1) | B round | Saving during a mission loses crew reports that were still waiting to be spoken: game/gameinfo.cpp:28,354. Entry: GAMEPLAY_FIXES.md#sim-208 |
 | SIM-209 | fixed (B: FixDangerStateTest, default 0) | B round | Submerged near an enemy: the tense "hunter" music and the time-compression limit start even when the boat is undamaged: game/gameinfo.cpp:29,1484,1517. Entry: GAMEPLAY_FIXES.md#sim-209 |

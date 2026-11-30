@@ -679,7 +679,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 | [SH3B-35](#sh3b-35) | wrong | H | SH3B | m_bac[7] is the same memory as m_be4[0] (equipment group 7 and coating group 0 share a list) |
 | [SH3B-51](#sh3b-51) | wrong | H | SH3B | Radio message list may map rows to the wrong messages (suspicious) |
 | [SIM-15](#sim-15) | wrong | H | SIM | CSimUnit::GetLight: point lights brighten with distance, and a spot light's cone gives zero light (suspicious, not settled) |
-| [SIM-112](#sim-112) | wrong | H | SIM | the magnetic pistol's proximity signal uses the world z component (unsettled) |
+| [SIM-112](#sim-112) | wrong | H | SIM | the magnetic pistol's proximity signal uses the world z component (not a 1.4b bug: a reconstruction error, fixed 2026-11-30) |
 | [SIM-118](#sim-118) | wrong | H | SIM | a searchlight aims through a raw pointer into a recyclable contact record (minor) |
 | [SIM-219](#sim-219) | wrong | H | SIM | The cloned torpedo controller is not counted but is uncounted |
 | [MIS-70](#mis-70) | wrong | H | MIS | Contact timestamps are not rebased when a save is loaded (unverified dependency) |
@@ -2576,6 +2576,8 @@ Notes (checked, no bug):
 
 <a id="sim-112"></a>
 #### SIM-112: the magnetic pistol's proximity signal uses the world z component (unsettled)
+
+**Update 2026-11-30:** reconstruction error, not a 1.4b bug (found 2026-11-30): 1.4b reads the vertical component. At SH3Sim 0x10022ca9 `fld [esp+0x24]` runs while FastNormalize's two arguments are still pushed, so it reads d+4 = d[1]; the DLL rebuild (v1.3 .. v2.0) wrote `d[2]`, and the audit took that source for the original. The switch's 1 was the original behaviour, its 0 (and `[Stability] Enabled=0`) the reconstruction error. The switch was removed: the code reads d[1] always (emulation: 300 magnetic cases equal to 1.4b; the switch at 0 differed in 107).
 
 - Where: SH3Sim/Torpedo.cpp:597-608, amun_Torpedo::Update (SH3SIM 0x10021fc0)
 - Origin: original (MATCH)
