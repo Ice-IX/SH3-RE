@@ -888,9 +888,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CStateMachineClass::Process (StateMachine.cpp:858-878) iterates `for (it = state->m_transitions.begin(); ...)`, sets `sm->m_pNext = (*it)->m_pTarget` and calls the condition. The "WaitForAnim" condition (SMActionInst.cpp:111-120) calls PlayAnim when nothing plays and the queue is not empty, and returns true; PlayAnim (:147-151) does `cls->AddTransition(state, state, "WaitForAnim", 0, 1, 10)` on the state `m_pNext` if its state data is still 0. When the transition being tried is a scripted WaitForAnim self-loop, m_pNext is the current state, so the std::vector insert reallocates or shifts the vector under `it`, and `(*it)->m_actions` is then read through the stale iterator.
 - **Trigger:** a graph state with its own scripted `WaitForAnim` self-loop, entered with queued animations before any PlayAnim ran in it (state data 0). Stock: no scripted WaitForAnim transition in any stock graph (the WaitForAnim transitions are only the ones PlayAnim adds itself, which set the state data). Mods only.
 - **Effect:** reallocation = read of freed memory (CTD); shift = the actions of another transition run (wrong crew behaviour).
-- **Fix:** in Process, copy `CTransition* tr = *it;` before calling the condition and use `tr->m_actions` afterwards, and `break` (already done) so the stale iterator is never advanced. Behaviour without insertion is identical.
+- **Fix:** in Process, copy `CTransition* tr = *it;` and the vector's storage pointer before calling the condition. Afterwards re-read `*it` as 1.4b (0x10002de8) when the storage did not move (also after an insert that only shifted the elements: 1.4b then runs the shifted element's actions, without a fault), and use `tr->m_actions` only when the condition reallocated the vector (`it` dangles). `break` (already done) so the stale iterator is never advanced. StateMachine.cpp:876, :884.
 - **Test:** native unit test with a condition stub that inserts a transition into the current state.
 - **Notes:** none.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: the saved transition is used only when the condition reallocated the vector (the use-after-free); an in-place shift re-reads *it as 1.4b 0x10002de8.
 
 <a id="mis-47"></a>
 ### MIS-47: Instances keep a pointer to the class's handle cell, and ~CStateMachineClass frees it
@@ -1675,9 +1676,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** Client.cpp:1288-1299: on the read-failure path `Trace(...); m_Barriers[id].Clear(); return;` runs before the `id >= CLIENT_BARRIERS` test, with `id` uninitialised (the first read failed) or any 32-bit value (the second read failed).
 - **Trigger:** MP: a short or damaged 0x67 message from a peer.
 - **Effect:** memory corruption: Clear writes 1+1+4+4 bytes (m_bSet, m_bTimed, m_nTime, m_nSources) at `this + 0x44 + id * 0x2c`, an arbitrary heap (or wild) address. CTD or silent corruption.
-- **Fix:** on the failure path, only Trace and return (no Clear). Keep the range test for the success path.
+- **Fix:** on the failure path, Clear(id) only when the id read succeeded and id < 3 (1.4b 0x10002c44 clears unconditionally); skip it when the id read failed (uninitialised id) or id >= 3. Keep the range test for the success path. Client.cpp:1375, :1378.
 - **Test:** native unit test with a 2-byte 0x67 body.
 - **Notes:** the audit's "0x2c zero bytes" overstates the size of the write.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: a short body whose id was read and is < 3 (only t missing) clears that barrier as 1.4b (0x10002c44); only an unread or out-of-range id skips the Clear.
 
 <a id="mp-105"></a>
 ### MP-105: OnReceive_PlayerPing stores through m_Players[-1] for an unknown id
@@ -1796,9 +1798,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** `int n = *(int *)(ship + 0x324) - 1; if (i < 0) i = 0; else if (i > n) i = n;` (SH3Sim/Funnel.cpp:165-172) gives i = -1 when m_nRecs = 0, and SShip300::Init allocates m_p8 only `if (ship->m_nRecs)` (Ship.cpp:210), so the emitter value pointer `*(char **)(ship + 0x308) + i * 4` is (char *)-4.
 - **Trigger:** a ship model with a funnel and no "Propellers" entries (mods, static harbour hulks). Stock not verified; presumably every stock funnel ship has propellers.
 - **Effect:** the smoke controller dereferences that pointer every frame: CTD once the smoke runs.
-- **Fix:** `if (n < 0 || !*(char **)(ship + 0x308)) return 1;` before the Attach (no smoke binding). Ships with propellers are unaffected.
+- **Fix:** after 1.4b's clamp of the shaft index (0x1002fa64-0x1002fa7d: i < 0 -> 0, else i > n -> n), `if (i < 0 || (i > 0 && !m_p8)) return 1;` before the Attach (no smoke binding). i == 0 with a NULL m_p8 binds a NULL source as 1.4b, which the smoke tolerates (SH3Collisions 0x1000971a). Ships with propellers are unaffected. Funnel.cpp:176.
 - **Test:** emucheck on 0x1002f980 with ship+0x324 = 0 and ship+0x308 = 0; check Attach is not called.
 - **Notes:** none.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: no longer returns for every m_p8 == 0; a funnel whose clamped shaft index is 0 binds the NULL source as 1.4b (0x1002fa92; tolerated at SH3Collisions 0x1000971a). Only i == -1 (m_p8[-1]) and i > 0 with a NULL array return.
 
 <a id="sim-106"></a>
 ### SIM-106: Torpedo room state reader trusts counts and indices from the stream
@@ -1818,9 +1821,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** receivers use stream values directly: CSimCannonNet::OnNetMessage passes the type byte and barrels 0..7 to Shoot, which does `muzzle = &m_pAmmo[barrel]` and `proto = m_n138[type * 2]` (Cannon.cpp:883-885, no test against m_nAmmo or 0..3); SerializeState reads m_n1A0/m_n1A4 (the barrel index used by Update/Shoot) unbounded (Cannon.cpp:1013-1014); CSimKGunNet::OnNetMessage `m_pRecs[(signed char)m_b38]` (KGun.cpp:343), KGun/DCRack SerializeState record indices. Senders: `m_Fire.m_b41 |= 1 << c->m_n1A4` and `m_Fire.m_Data + c->m_n1A4 * 12` (Cannon.cpp:932-934) with m_Data holding 8 entries, so a gun with more than 8 "Muzzles" writes past the message; CSimShipNet Refresh/Action put m_nRecs dwords into sShipCmdMsg::m_Data[8].
 - **Trigger:** damaged save / MP peer with different unit data (receivers); mod guns with more than 8 muzzles or ships with more than 8 propeller records (senders; stock mounts have at most 4 barrels). Whether the senders run in single player depends on the net side existing there (CreateNet on SIMMSG_SETNET; not settled).
 - **Effect:** shell prototype or muzzle taken from garbage (Clone through a wild pointer: CTD), heap writes past the message objects.
-- **Fix:** receivers: clamp type to 0..3, ignore barrels `>= m_nAmmo`, bound record indices to `m_nRecs`; senders: skip barrels >= 8 / records > 8 in the message (or widen the message in a versioned format). Valid data is unaffected.
+- **Fix:** receivers: clamp type to 0..3, ignore barrels `>= m_nAmmo` in Shoot (the use that indexes m_pAmmo), bound record indices to `m_nRecs`; the cannon state reader resets only a negative m_n1A4 (an m_n1A4 >= m_nAmmo is 1.4b's: in all-barrel mode the loop is skipped and `%= m_nAmmo` brings it back, 0x1000e616 / 0x1000e701; in single-barrel mode Shoot's bound catches it); senders: skip barrels >= 8 / records > 8 in the message (or widen the message in a versioned format). Valid data is unaffected.
 - **Test:** emucheck on 0x10029f00 / 0x1000dd10 with type 7 and a 1-muzzle gun; native test of the sender with m_n1A4 = 9 (canary after the message).
 - **Notes:** none.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: the cannon state reader (Cannon.cpp:1022) no longer resets m_n1A4 >= m_nAmmo, which 1.4b reduces with `%= m_nAmmo` in all-barrel mode (0x1000e616 jge, 0x1000e701); the single-barrel use is bounded in Shoot (Cannon.cpp:888).
 
 <a id="sim-110"></a>
 ### SIM-110: The ammunition slot table has no overflow handling (slot 1024 aliases the next global)
@@ -2755,9 +2759,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CMemInStream::ReadString (StateMachine.cpp:66-94) loops `for (n = 0; n <= max; n++) dst[n] = *m_pCur++;`, so a string of max+1 or more characters stores dst[max]; the overflow branch then writes the terminator at `dst[n - 1]` = dst[max] again, one byte past `char name[260]` / `args[260]` in Load, and leaves nothing inside the buffer terminated; the rest of the string is parsed as the next fields. When a string starts exactly at end-of-data (n == 0, m_pCur == end), `dst[n - 1] = 0` writes dst[-1]. A string cut off by end-of-data also loses its last character (dst[n-1] overwritten).
 - **Trigger:** a graph string of 261+ characters, or a blob truncated right before or inside a string. Stock: longest argument 57 characters, state names 64. Mods/corrupt files.
 - **Effect:** one stray zero byte on the neighbouring local of Load (args/name/an int), an unterminated `name` that SetName/AddTransition strlen past its end, misparsed graph; CTD possible.
-- **Fix:** loop while `n < max - 1`, always write the terminator inside the buffer (`dst[n] = 0`), skip the rest of an over-long string up to its NUL, and return 0 without writing when n == 0 at end-of-data.
+- **Fix:** store dst[0..max-1] as 1.4b (the loop stops at n == max); a longer string is cut there and the rest of it is skipped up to its NUL; both tail stores keep the terminator inside dst (`dst[n ? n - 1 : 0]` at end-of-data, `dst[n < max ? n : max - 1]` after a NUL, so a string of exactly max characters ends at dst[max-1]). StateMachine.cpp:75, :83, :91.
 - **Test:** native unit test of ReadString with a 300-character string and with an empty stream (guard bytes around dst).
 - **Notes:** feeds MIS-42 (b) and MIS-44 with long strings.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: the loop stopped at n + 1 >= max, one character early, so a 260-character string ending at end-of-data (no fault in 1.4b) lost characters. Now dst[0..max-1] are stored as 1.4b (0x10001070-0x100010b8); only the dst[max] / dst[-1] stores are redirected.
 
 <a id="mis-44"></a>
 ### MIS-44: PlayAnim: strcpy of the animation name into the wrapper's 64-byte m_szState (and into CQueuedAnim::m_szName[64])
@@ -3255,6 +3260,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Fix:** StateMachine/StateMachine.cpp:83: `dst[n ? n - 1 : 0] = 0` with the fixes on. Only the n = 0 write (`dst[-1]`) differs from the original now.
 - **Test:** by reading.
 - **Notes:** related: [MIS-41](#mis-41).
+- **Status (kind3a, 2026-11-30):** unchanged by the MIS-41 correction: with the loop now storing up to dst[max-1], `dst[n ? n - 1 : 0]` stays inside dst (n <= max with the fixes on).
 
 <a id="gw-setprivateprofilestring"></a>
 ### GW-SetPrivateProfileString: Setting an over-long section, key or value overflows a stack buffer
@@ -3793,9 +3799,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:**  - PageNetSession.cpp:226-228 `if (!cn || !cn->IsConnected() || !pl) { cn->GetDisconnectReason(&code, 0); ...`: the branch is entered exactly when cn may be 0. - Leave case 7 calls `l->Refresh(1)` untested (case 8 tests `if (l)`); case 9 calls `GetLobby(m)->Refresh(1)`. - Request5 calls `r->GetState()` with `r = m ? m->GetRemoteLobby() : 0` (:843). - Request6 calls `pl->GetDesc()` with `pl = QueryPlayers()` untested (:931). - CPageBase::GetMaster (Pages.h) does not test `QueryPlayers()`.
 - **Trigger:** MP only, rare: the client object is released while the page is in state 2 (QueryConnection returns 0); leaving after the LAN lobby failed to be created; Request5 (ubi.com hosting, chosen only when the remote lobby reports a status, NetSettings.cpp:285) after the remote lobby was released.
 - **Effect:** null read, CTD instead of the "connection lost" message.
-- **Fix:** add the tests. In PollLobby use code 0x1393 when cn is 0; treat a null lobby, remote lobby or players view as a failure (SetB(0x29b), return false). No change when the objects exist.
+- **Fix:** add the tests. In PollLobby use code 0x1393 when cn is 0; treat a null lobby, remote lobby or players view as a failure (SetB(0x29b), return false). In Request5 the remote-lobby test sits at its dereference (`r->GetState()`, 1.4b 0x1000e546), after Format and InitNet, which 1.4b runs first (0x1000e524 / 0x1000e539). No change when the objects exist.
 - **Test:** native unit test of the page with a master returning 0 for the client or lobby.
 - **Notes:** none.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: Request5's no-remote-lobby return moved from before Format/InitNet to the `r->GetState()` dereference (1.4b 0x1000e546), so Format and InitNet run as in 1.4b.
 
 <a id="gc-07"></a>
 ### GC-07: UpdateWaves calls m_pClouds unchecked; the sun and moon objects found by name are used without tests
@@ -5287,9 +5294,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** EvolveUnit (MissionEngine.cpp:211-295) and EvolveRandomGroupInstance (:303-346) loop `while (dt > 0.0 && speed != 0.0f)`. Reaching a waypoint subtracts `time = dist / (speed * 0.515)`; after the unit is moved onto a waypoint, a jump (`wp->m_nJumpTo`, taken when `RandomInt(100) < wp->m_nJumpChance`) back to the same waypoint (or to another at the same position) has dist == 0, so time == 0 and dt never decreases. With LoopProbability 100 (the default) and a non-zero Speed on that waypoint the loop never exits. A negative waypoint Speed makes time negative, so dt grows, and a looping route then also never ends.
 - **Trigger:** mod / hand-edited mission or campaign waypoint with `Loop=<own index>` (or a loop cycle of coincident waypoints) and LoopProbability 100, or negative Speed on a looping route. Stock data: no self-loop. Low likelihood, editor typo class.
 - **Effect:** the game freezes (100% CPU in MissionEngine.dll) at mission start (DoInitialEvolve) or at the next 91 s logic step.
-- **Fix:** count waypoint transitions in one call and break when it exceeds e.g. 2 * waypoint count + 2 (leave the remaining dt unused, unit stays on the waypoint). Valid routes never take more than one lap per step unless dt covers more than a lap; to keep that case identical, only count transitions that consumed `time <= 0` (zero/negative-length legs).
+- **Fix:** count consecutive legs that consumed `time <= 0` (zero-length or negative-speed legs: dt does not shrink) and break when the count exceeds waypoint count + 1. The counter is reset by every leg with time > 0 (or NaN) and by every random transition (Loop set and 0 < LoopProbability < 100; RandomInt is 0..99, 0x100010b0, so 100 always jumps and 0 never does). n + 2 counted legs with fixed transitions repeat a waypoint, i.e. a full cycle without progress that 1.4b repeats forever. Every route that ends in 1.4b runs exactly as 1.4b, with the same RandomInt draws. MissionEngine.cpp:254, :280, :334, :344.
 - **Test:** emucheck harness on EvolveUnit with a crafted unit (2 waypoints, waypoint 1 Loop=0 at the unit position, Speed 5); original does not return within an instruction budget, fixed version returns.
 - **Notes:** the "zero-time only" counter keeps every real route bit-identical.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: the counter was never reset (a route with one zero leg and real legs was cut after 2n+3 laps) and also counted legs after random jumps (a self-loop with LoopProbability < 100, which ends in 1.4b). Now reset on every leg with time > 0 and on every random transition; break after n + 1 (1.4b EvolveUnit 0x10001460 / EvolveRandomGroupInstance 0x10001810).
 
 <a id="mis-35"></a>
 ### MIS-35: Log book load/save show a modal MessageBox per unknown entry
@@ -5531,9 +5539,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** the fixed reader of the torpedo banks and reserves (SH3Sim/SubTorpedoSys.cpp) loops over a count read from the save or net stream. The count was checked against the allocated size for the stores, but not for the loop, and once the stream is in error each read returns at once.
 - **Trigger:** a cut or corrupt in-mission save, or a state message, with a count such as 0x7FFFFFFF in a bank or reserve record.
 - **Effect:** up to 2^31 empty iterations, four times (two banks, two reserves): a freeze of several seconds (estimated, not measured), then loading goes on with garbage. The original overran its array and crashed.
-- **Fix:** both loops are `for (x = 0; x < n && !s->error; x++)` (SubTorpedoSys.cpp:1185, :1210): a failed read ends the loop. Inside the existing SIM-106 `STAB_DO`, so under [Stability] Enabled.
+- **Fix:** both loops are `for (x = 0; x < n && (x < m_n0 || !s->error); x++)` (SubTorpedoSys.cpp:1185, :1210): inside the allocated places they run on after a stream error as 1.4b does (each failed read leaves its value: the stale torpedo index is stored again, a reserve's second value keeps the slot's old one); past the places a failed read ends the loop. The count starts as the old m_n0, which a failed count read keeps as in 1.4b. Inside the existing SIM-106 `STAB_DO`, so under [Stability] Enabled.
 - **Test:** by reading. Not run.
 - **Notes:** a corrupt count that the stream can still serve (enough bytes left) is read and dropped as before. Parent entry: [SIM-106](#sim-106). A2-SIM-04 (the SIM-105 reader leaves the stream inside the block list) was rated NOT A BUG: nothing reads the stream after the list.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: on a sticky stream error 1.4b keeps looping to n and stores SimTorpedoOf(stale i) (SH3Sim 0x1002c120-0x1002c1f6); ours now does the same inside the allocated places (the count also defaults to the old m_n0, the reserve value to the old slot), and stops on the error only past them.
 
 <a id="a2-cpk-07"></a>
 ### A2-CPK-07: The music object's destructor waited 30 s and was then still freed under its loader thread
@@ -6082,9 +6091,10 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** GameLobbyLan.cpp:192-201 calls `NotifyNew(&m_Session)` before `list->Add(&m_Session)`, and Add fails at GS_SESSIONS = 64 (GSSessionList.cpp:43). The session is then never found again, so every reply gives it a new id and another NotifyNew. But the consumer, CLobby::OnSessionNew (Lobby.cpp:313-317), has its own LOBBY_MAX_SESSIONS = 64 cap and holds the same 64 sessions, so it ignores the announcement ("too many sessions!" Trace). The page's list is rebuilt from CLobby and gets no duplicates.
 - **Trigger:** more than 64 LAN sessions visible.
 - **Effect:** a Trace line and a used-up session id per reply; nothing visible.
-- **Fix:** Add first, and NotifyNew only when Add succeeded.
+- **Fix:** 1.4b's order (NotifyNew 0x10038c53, then Add 0x10038c5b); with the fixes on OnSession returns before NotifyNew when the list is full (m_nCount >= 64, Add's own refusal at 0x10042b5c). GameLobbyLan.cpp:200-201.
 - **Test:** native unit test.
 - **Notes:** the audit's "duplicate entries pile up in m_Sessions" does not happen.
+- **Status (kind3a, 2026-11-30):** corrected to act only in the failure case: the order is 1.4b's again (NotifyNew 0x10038c53 before Add 0x10038c5b); only a full list (count >= 0x40, 0x10042b5c) returns before NotifyNew.
 
 <a id="mp-208"></a>
 ### MP-208: The link service reports a disconnect twice and treats a short send as a disconnect (ubi.com path)
