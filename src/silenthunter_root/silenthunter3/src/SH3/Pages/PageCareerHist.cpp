@@ -71,7 +71,7 @@ extern int g_startYear, g_startMonth, g_startDay;   // 0x5f5fb4.. (gameinfo)
 // The sunk-ship counts are read from m_careers[last][i] (i: the flotilla loop's final index), as in
 // sh3.exe; the rest of the text uses the career's last record m_careers[career][last].
 // SH3A-08 (B, FixCareerSummaryShips): the counts of the career's last record m_careers[career][last].
-STAB_SWITCH(FixCareerSummaryShips, 1)
+STAB_SWITCH(FixCareerSummaryShips, 1) STAB_SWITCH(FixCareerStatusText, 1)   // CAREER-STATUS: the status line
 #define CH_SHIPS (STAB_FIX(FixCareerSummaryShips) ? CH_GIC->m_careers[career][last] : CH_GIC->m_careers[last][i])
 // A2-B-01: SH3A-08 shows every class a long career sank; with the fixes on each line is appended cut to
 // ships[0x400] (the same text whenever it fits); off: the original sprintf at dst
@@ -108,9 +108,9 @@ void CPageCareerHist::FillText()
     }
     status[0] = 0;
     if (CH_GIC->m_careers[career][last].m_5c8 == true) {
-        sprintf(status, "", MenuStr(0x99));
+        sprintf(status, STAB_FIX_SEL(FixCareerStatusText, "%s", ""), MenuStr(0x99));    // CAREER-STATUS: 1.4b formats with "": the line stays empty
         if (CH_GIC->m_careers[career][last].m_5c9)
-            sprintf(status, "", MenuStr(0x79d));
+            sprintf(status, STAB_FIX_SEL(FixCareerStatusText, "%s", ""), MenuStr(0x79d));
     }
     ships[0] = 0;
     if (CH_SHIPS.m_battleShipSunk)

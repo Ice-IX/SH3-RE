@@ -35,6 +35,7 @@ STAB_SWITCH(FixProfileScanKeepsRank, 1)    // A3-G2-18
 STAB_SWITCH(FixTorpedoHitMorale, 1)        // A3-G1-17
 STAB_SWITCH(FixNewCareerCancel, 1)         // A3-G1-03 part (b) (the switch of PageCareerNew.cpp)
 STAB_SWITCH(FixPortTorpedoLoadout, 0)      // A3-G1-39 (changes the career file: default 0; the switch of PageTorpedo.cpp)
+STAB_SWITCH(FixCareerStatusText, 1)        // CAREER-STATUS (the WarOver key read in Init; the line is PageCareerHist.cpp)
 
 // A3-G1-39 (B, FixPortTorpedoLoadout): the torpedo loadout arranged in port is kept in the career record as one more
 // key of the section [CAREER nnn] of the current patrol in Careers_0.cfg:
@@ -3893,7 +3894,7 @@ void CGameInfo::Init()
             m_careers[career][n].m_448[6] = g_careersIni.GetPrivateProfileInt(sec, "AftResExtern", 0);
             m_careers[career][n].m_renown = g_careersIni.GetPrivateProfileFloat(sec, "Renown", 0);
             m_careers[career][n].m_5c8 = g_careersIni.GetPrivateProfileBool(sec, "Finished", false);
-            m_careers[career][n].m_5c9 = g_careersIni.GetPrivateProfileBool(sec, "Finished", false);     // (sic)
+            m_careers[career][n].m_5c9 = g_careersIni.GetPrivateProfileBool(sec, STAB_FIX_SEL(FixCareerStatusText, "WarOver", "Finished"), false);     // (sic: 1.4b reads "Finished"; CAREER-STATUS reads "WarOver")
             m_careers[career][n].m_41c = g_careersIni.GetPrivateProfileFloat(sec, "Experience", 0);
             for (int i = 0; i < 10; i++) {
                 sprintf(key, "Medal%d", i);
