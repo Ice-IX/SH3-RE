@@ -871,7 +871,7 @@ void CRadioReports::AddContact(sUnitContact* c)
         if (IsSubmarineClass(cls) && !c->m_10c)
             return;
         int knots = (int)c->m_speed;
-        char* course = GetCompassName(STAB_SEL(c->m_heading > -1e7f && c->m_heading < 1e7f ? c->m_heading : 0.0f, c->m_heading));   // GA-14
+        char* course = GetCompassName(c->m_heading);   // GA-14: guarded in GetCompassName
         char* side = g_MenuStrings.GetString(0x109d);
         int s = c->m_side;
         if (!s) {

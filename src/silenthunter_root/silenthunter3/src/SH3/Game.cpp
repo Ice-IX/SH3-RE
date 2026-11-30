@@ -2246,7 +2246,7 @@ inline bool CNetSettings::Serialize(CNetStream* s)
     s->SerializeByte(&m_40[2]);
     s->SerializeByte(&m_40[3]);
     s->SerializeByte(&m_40[4]);
-    STAB_DO(if ((unsigned char)m_40[0] > 3) m_40[0] = 0; if ((unsigned char)m_40[1] > 1) m_40[1] = 0; if ((unsigned char)m_40[4] > 1) m_40[4] = 0) return s->SerializeString(m_45);   // GB-03: the host's option bytes index 4- and 2-entry tables (preset: s_szDifficulty)
+    return s->SerializeString(m_45);   // GB-03: the host's option bytes are kept as sent (m_40[4] goes to the sim); their table lookups are bounded at the uses (UpdateInfo, StartGame)
 }
 
 // ---------------------------------------------------------------- menu page registry

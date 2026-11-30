@@ -202,7 +202,7 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
         break;
     case 0xaaaa0004:
         if (id - 0x15000013 == 0) {
-            if (STAB_SEL(m_sel != -1 && CanTransfer(), CanTransfer())) {   // SH3B-22: no flotilla checked (m_sel -1 indexed m_ids[-1] and was saved as the career's flotilla)
+            if (STAB_SEL(CanTransfer() && m_sel != -1, CanTransfer())) {   // SH3B-22: CanTransfer (and its refusal box) first, as 1.4b; then no flotilla checked (m_sel -1 indexed m_ids[-1] and was saved as the career's flotilla)
                 m_status[CareerI()->m_flotSel]->m_state = 0;
                 CareerI()->m_flotSel = m_sel;
                 UpdateFlotillaBase();

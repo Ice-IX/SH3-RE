@@ -144,7 +144,7 @@ void CPageCareerHist::FillText()
     if (!strcmpi(CH_GIC->m_e0[0], "NULL")) {
         sprintf(name, "%s", MenuStr(0xc92));
     } else {
-        STAB_DO(const char* p1 = strrchr(CH_GIC->m_e0[0], '/'); const char* p2 = strrchr(CH_GIC->m_e0[0], 0x5c); const char* p = p1 > p2 ? p1 : p2; sprintf(name, "%s", p ? p + 1 : CH_GIC->m_e0[0])) STAB_ORIG(sprintf(name, "%s", strrchr(CH_GIC->m_e0[0], '/') + 1))   // SH3A-07: an emblem path without '/'
+        STAB_DO(const char* p1 = strrchr(CH_GIC->m_e0[0], '/'); const char* p2 = strrchr(CH_GIC->m_e0[0], 0x5c); const char* p = p1 ? p1 : p2; sprintf(name, "%s", p ? p + 1 : CH_GIC->m_e0[0])) STAB_ORIG(sprintf(name, "%s", strrchr(CH_GIC->m_e0[0], '/') + 1))   // SH3A-07: an emblem path without '/' (then after the last '\\', else the whole path)
         STAB_DO(if (strlen(name) >= 4) name[strlen(name) - 4] = 0) STAB_ORIG(name[strlen(name) - 4] = 0)   // SH3A-07: a name shorter than 4 characters
     }
     

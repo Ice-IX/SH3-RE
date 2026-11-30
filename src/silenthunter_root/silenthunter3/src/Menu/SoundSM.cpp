@@ -200,7 +200,7 @@ void PlayExtMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
         strcpy(s_file, prefix);
         if (rec->m_param[i]) {
             if (rec->m_ogg[i][0][0] != '0') {
-                STAB_DO(if (rec->m_val[i] < 0 || rec->m_val[i] >= 7) continue) strcat(s_file, rec->m_ogg[i][rec->m_val[i]]);   // UI-27: m_ogg[7][7]
+                STAB_DO(if ((unsigned)(rec->m_val[i] + 7 * i) >= 49) continue) strcat(s_file, rec->m_ogg[i][rec->m_val[i]]);   // UI-27: m_ogg[7][7], read flat as [m_val[i] + 7i]
                 ctl->Play(s_file);
             } else
                 { STAB_DO(if (strlen(suffix) > 58) continue) ctl->PlayNumber(rec->m_val[i], suffix); }   // MIS-49: as PlayNumber below

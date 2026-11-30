@@ -431,7 +431,7 @@ HRESULT HandleGraphEvent(void)
         hr = pME->FreeEventParams(evCode, evParam1, evParam2);
 
         // If this is the end of the clip, close it (the sample rewound and played on)
-        if(STAB_SEL(EC_COMPLETE == evCode || EC_ERRORABORT == evCode || EC_USERABORT == evCode || EC_ERROR_STILLPLAYING == evCode, EC_COMPLETE == evCode))   // UI-40: an aborted graph ends the playback loop too
+        if(STAB_SEL(EC_COMPLETE == evCode || EC_ERRORABORT == evCode || EC_USERABORT == evCode, EC_COMPLETE == evCode))   // UI-40: an aborted graph ends the playback loop too (EC_ERROR_STILLPLAYING plays on, as 1.4b)
         {
             CloseClip();
             break;
