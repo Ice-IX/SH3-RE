@@ -208,7 +208,7 @@ def main(argv):
     with cf.ThreadPoolExecutor(jobs) as ex:
         futs = {}
         for i, (func, label, r, cfg) in enumerate(runs):
-            for fp in ('0x027f', '0x007f'):
+            for fp in ('0x037f', '0x027f', '0x007f'):
                 log = os.path.join(covdir, '%s%s.jsonl' % (func, '_neg' if neg else ''))
                 futs[ex.submit(one, func, label, r, cfg, fp, log)] = (func, label, fp)
         for fu in cf.as_completed(futs):

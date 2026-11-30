@@ -4,7 +4,7 @@
 # in two states: "absent" (no interface: g_cpEnvSim all zero, as at load without CP_GetInterface) and "present"
 # (an options pointer at 0x00a00000, every switch 0, a zero CPPluginOptions block).  Run from re/:
 #   sh experiments/cpdll/envsim/off.sh ORIG_COPY ENV_DLL [CASES_SCALE] [-- extra args]
-# Both precisions (0x027f, 0x007f), seeds 1 and 7.  The reads of our gate are not compared (cpenv.py
+# Both precisions (0x037f, 0x027f, 0x007f), seeds 1 and 7.  The reads of our gate are not compared (cpenv.py
 # --skip-read new:...): the original has no such data.
 O=$1; V=$2; shift 2
 EXTRA="$*"
@@ -22,7 +22,7 @@ PRESENT="--set-side new:?g_cpEnvSim@@3UCPEnvSimGate@@A+4=0x00a00000:4 --mem 0x00
 run() { name=$1; shift
   for st in absent present; do
     if [ $st = present ]; then S="$PRESENT"; else S=""; fi
-    for fp in 0x027f 0x007f; do for sd in 1 7; do
+    for fp in 0x037f 0x027f 0x007f; do for sd in 1 7; do
       all=$($EMU "$@" $GATE $S --fpcw $fp --seed $sd $EXTRA 2>&1)
       out=$(echo "$all" | grep " cases: \|recorded\|Error\|error" | tail -2 | tr '\n' ' ')
       echo "$name/$st/$fp/s$sd: $out" | cut -c1-300

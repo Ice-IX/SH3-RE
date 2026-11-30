@@ -13,7 +13,7 @@ for c in G.CLASS_VT: G.add_class(c)
 va,a=G.vt('SoundSourceCtl'); vm,b=G.vt('SoundMgr')
 print('|'.join(a+b)+'|--mem|20000000=%s' % va.to_bytes(4,'little').hex(), '0x%08x' % vm, '0x%08x' % G.slot('SoundMgr',14))")
 VT=$(echo "$1" | tr '|' ' '); MV=$2; S14=$3
-for cw in 0x027f 0x007f; do
+for cw in 0x037f 0x027f 0x007f; do
   timeout 600 python -I "$ME/c_one.py" '?ApplyVolume@SoundSourceCtl@@QAEXXZ' --cases 2 --fpcw $cw --reg ecx=0x20000000 $VT \
     --mem 200002bc=0000a023 --mem 200002dc=$(f 0.7777777) --mem 20000248=$(f 0.3333333) --mem 200002e4=$(f 0.6666667) \
     --set "?mgr@SoundMgr@@1V1@A=$MV:4" --code "indirect:$S14=d9050000b024c20400" --mem 24b00000=$(f 0.7771) 2>&1 |

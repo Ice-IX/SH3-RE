@@ -14,7 +14,7 @@ def enc(kind, v):
     return struct.pack('<I', v & 0xffffffff).hex()
 
 
-def fuzz(image, log, func, members, sets=(), n=40, seed=1, extra=(), cases=2, args=None, fpcws=('0x027f', '0x007f'),
+def fuzz(image, log, func, members, sets=(), n=40, seed=1, extra=(), cases=2, args=None, fpcws=('0x037f', '0x027f', '0x007f'),
          fixed=(), objs=()):
     """members: [(offset, kind 'f'|'i'|'b'|'p', [values])]; sets: [(global name, size, [values])];
     fixed: extra --mem specs used in every variant; objs: addresses of objects given the hand-made vftable

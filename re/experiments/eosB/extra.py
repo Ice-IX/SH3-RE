@@ -51,7 +51,7 @@ def main(argv):
                 k, v = x[5:].split('=', 1)
                 env[k] = v
         rest = [x for x in rest if not x.startswith('#')]     # other `#word` tokens are labels for --only
-        for cw in ('0x027f', '0x007f'):
+        for cw in ('0x037f', '0x027f', '0x007f'):
             cmd = [sys.executable, tool, func, '--image', image, '--new', new, '--dlls', out, '--fpcw', cw] + rest
             try:
                 p = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=tmo)

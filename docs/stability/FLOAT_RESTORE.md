@@ -78,3 +78,42 @@ harness named (re/experiments/...) or emucheck's generated inputs.
 | sh3.exe `CMisUnitsConfig::UpdateUnits` 0x4bb850 (unit spawn distance, AI-02 switch, CP marker) | d (DistanceToPlayer's register result) stored to double by the marker hook and the sunk test | marker and sunk test before the distance (DistanceToPlayer only reads); the marker hook called only with WolfpackMod on | the original's stream kept, 4 lines (the hook's double arguments) added |
 | sh3.exe `CPageBarracks::UpdateRestMark` 0x41bea0 (crew "needs rest" mark, A3-G1-16 switch) | fat, low and t stored to float around the switch | t as one conditional expression | the same operations on register values (one register order differs); emulation 180 cases, 0 different (the crew records are the image's zeroed statics: weak) |
 | EffectManagers `HullIntegrity::Execute` 0x10003c50 (interior state machine's hull condition, COL-79) | value stored to float before the `value >= ratio` compare (an exact half compared differently) | the COL-79 condition evaluated before the value | the original's stream kept, 4 lines (the zero-maximum test) added; P3 harness (the damage state paired and set, x87 value multiset) 600 cases at the three precisions, 0 different |
+
+## 3. Not restored, and why
+
+* **UI / render / camera (optional, last in the order):** `CMapRuler::Draw` (the Tycho rhomb factor, now tested
+  inline, still makes cl store the step to float on the original path: map ruler ticks only),
+  `CPageLayout::Update47ce20` (zoom stored at the join of the weather-meter hook: the zoom buttons' highlight),
+  `CPageEventCamera::SaveScrollOrigin` (the Modernization MOD_MENUINI_H call), `CAttackMapView::DrawAttackView` and
+  Particles `FastParticleGenerator::BeforeRender` (association changes of the reconstruction, render only),
+  CameraBehavior `CFollowPath::ActionMove` (the second STAB_SEL in the loop: the camera path parameter's last
+  bit). `CPageBarracks::ShowCategoryInfo` and `CPeriscopeKeys::Draw` keep the original's stream on the vanilla
+  path after section 1 (only the hook's branch / a constant load added), not emulated. `CAxisRotation::Action`
+  is x87-equal after section 1.
+* **No practical effect, left:** Kernel `PointProjectionOnLine` (no shipped image calls it), SH3Sound `Map`
+  (every caller stores the result to a float: proven equal, audit B #29).
+* **The stage-1 residue without a cheap exact form:** the SH3Collisions precision exceptions (Constrain, Push,
+  CTerrainCollider::Collide, ImpulseOnSurface, ImpulseBetween, CollidePair, SweptSphere, RayCollide,
+  A3-COL-04/05/06/09), SH3Sim `unit_Airplane::vf35` and `amun_Torpedo::Update` (FITTED register allocations of
+  whole functions: 59 and 145 differing x87 lines, the same as at eos), the other A3-KES-06 rows, Kernel
+  A3-KES-04/05, KNOWN-1/2, V-04. Each needs a reconstruction of its function's code shape (the P7 / P8 notes
+  record the forms tried); they stay as documented in STABILITY_FIXES.md "Differences confirmed but not restored".
+
+## 4. The tools and the tests
+
+* `re/tools/emucheck.py`: `--fpcw std` (STANDARD_FPCWS = 0x037f, 0x027f, 0x007f; a comma list works too),
+  `EMUCHECK_FPCW` (overrides every run's precision, for a harness without an option); `--stab-off` /
+  `EMUCHECK_STAB_OFF=1` (our [Stability] statics and sh3.exe's g_cp options 0, their zero reads not compared;
+  the switch helpers and the cp::hooks calls of an older build return 0 and are dropped from the call traces);
+  sh3.exe functions can be emulated (`--image sh3exe --original vanilla\sh3.exe.vanilla`: the stub regions
+  move above the image).
+* The FUNC-EQ harnesses (re/experiments/p1 .. p12, kcompose, eosB, cpdll): every list of precisions that was
+  0x027f / 0x007f is 0x037f / 0x027f / 0x007f (their `both` now means the three). A harness that runs
+  emucheck's default precision is re-run at 64-bit with `EMUCHECK_FPCW=0x037f` (or `std`), and on the
+  functional build with `EMUCHECK_STAB_OFF=1`.
+* `re/tools/x87cmp.py`: the x87 stream of one function against the original's (or `--all`, every function of
+  the re/progress reports against a build folder: the audit's fpcmp.py).
+* `re/tests/test_float_restore.py`: the initializer tables; the x87 streams of section 2 (equal, or the
+  original's kept with the recorded number of fix lines); emucheck `--stab-off --fpcw std` of eight functions;
+  the P9 harness (Init, KGunNet) at the three precisions. `SH3_FP_BUILD` = a build.cmd output to test, else
+  the images are built.

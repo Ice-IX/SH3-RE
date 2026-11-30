@@ -74,7 +74,7 @@ def mapaddr(sym):
 EMPTY_STR = lambda: ['--name', 'lit_empty=1004ec9e,%08x' % mapaddr('??_C@_00CNPNBAHC@?$AA@')]
 
 
-def run_set(log, func, variants, common=(), cases=8, fpcws=('0x027f', '0x007f'), record=False, show=True):
+def run_set(log, func, variants, common=(), cases=8, fpcws=('0x037f', '0x027f', '0x007f'), record=False, show=True):
     runs = fails = eq = 0
     only = os.environ.get('P12_ONLYV')          # debugging: one variant (its index)
     for vi, v in enumerate(variants):

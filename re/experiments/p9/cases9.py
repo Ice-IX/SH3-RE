@@ -17,7 +17,7 @@ import cases9_defs  # noqa: E402,F401  (the per-function generators register the
 
 
 def main(argv):
-    ncases, fpcws, cov, want, maxruns, save = 16, (0x027f, 0x007f), None, [], 200, None
+    ncases, fpcws, cov, want, maxruns, save = 16, (0x037f, 0x027f, 0x007f), None, [], 200, None
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -28,7 +28,7 @@ def main(argv):
         elif a == '--cases':
             ncases = int(argv[i + 1]); i += 2
         elif a == '--fpcw':
-            fpcws = (0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
+            fpcws = (0x037f, 0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
         elif a == '--cov':
             cov = argv[i + 1]; i += 2
         else:

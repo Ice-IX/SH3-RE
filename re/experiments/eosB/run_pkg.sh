@@ -13,7 +13,7 @@ case $PKG in
 p4)
     cd $RE
     export EOSB_COV_LOG=$B/cov/p4_runs.jsonl
-    for fp in 0x027f 0x007f; do
+    for fp in 0x037f 0x027f 0x007f; do
         timeout 5400 sh experiments/p4/runs.sh $ALL/particles/Particles.act $ALL/envsim/EnvSim.act --fpcw $fp
     done > $B/log/p4_runs.txt 2>&1
     export EOSB_COV_LOG=$B/cov/p4_env.jsonl

@@ -8,7 +8,7 @@ ME=$(cd "$(dirname "$0")" && pwd)
 P5=$ME/../p5
 # (coverage mode: P5EXTRA = extra p5emu args appended to every run, e.g. an EngAlloc failure; P5FPXOPT defaults to --fpx)
 P5FPXOPT=${P5FPXOPT---fpx}
-for fp in ${P5FPCW:-0x027f 0x007f}; do
+for fp in ${P5FPCW:-0x037f 0x027f 0x007f}; do
   if [ -n "$EOSB_COV_LOG" ]; then
     PYTHONPATH="$(cd "$ME/site" && pwd -W)" python "$P5/p5emu.py" "$FUNC" --image sh3controllers --new "$NEW" \
       --dlls "$(dirname "$NEW")/deps" --pair-statics $P5FPXOPT --fpcw $fp "$@" $P5EXTRA 2>&1 | grep "cases:"

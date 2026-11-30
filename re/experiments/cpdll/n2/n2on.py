@@ -264,7 +264,7 @@ def run1(func, label, kw, cfg, fpcw, cases, fpx):
 
 
 def main(argv):
-    only, ncases, fpcws, save, neg = None, 16, (0x027f, 0x007f), None, '--neg' in argv
+    only, ncases, fpcws, save, neg = None, 16, (0x037f, 0x027f, 0x007f), None, '--neg' in argv
     i = 0
     while i < len(argv):
         if argv[i] == '--only':
@@ -272,7 +272,7 @@ def main(argv):
         elif argv[i] == '--cases':
             ncases = int(argv[i + 1]); i += 2
         elif argv[i] == '--fpcw':
-            fpcws = (0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
+            fpcws = (0x037f, 0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
         elif argv[i] == '--save':
             save = argv[i + 1]; i += 2
         else:

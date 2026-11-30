@@ -18,7 +18,7 @@ def runs(new):
     for func, rl in cases.CASES.items():
         for k, r in enumerate(rl):
             r = list(r)
-            fps = ['0x027f', '0x007f']
+            fps = ['0x037f', '0x027f', '0x007f']
             if 'fault' in r:        # every case is expected to fault (or time out) alike on both sides
                 r.remove('fault')
                 r.append('#fault')

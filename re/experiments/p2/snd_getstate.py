@@ -27,5 +27,5 @@ variants.append(['--reg', 'ecx=0x%08x' % THIS, '--mem', '%08x=%s' % (THIS + 0x40
 variants.append(['--reg', 'ecx=0x%08x' % THIS, '--mem', '%08x=%s' % (THIS + 0x40, struct.pack('<I', OWN).hex()),
                  '--mem', '%08x=%s' % (OWN, struct.pack('<I', VT).hex()), '--mem', '%08x=00000000' % (OWN + 0x83c),
                  '--mem', '%08x=%s' % (VT + 8, struct.pack('<I', ISKIND).hex()), '--ret-of', 'indirect:0x%08x=1' % ISKIND])
-run_set('sh3sound', sys.argv[1], '10003ec0', variants, cases=1, fpcws=('0x027f', '0x007f'),
+run_set('sh3sound', sys.argv[1], '10003ec0', variants, cases=1, fpcws=('0x037f', '0x027f', '0x007f'),
         common=['--pop', '%08x=4' % ISKIND])    # IsKindOf(unsigned int): thiscall, ret 4

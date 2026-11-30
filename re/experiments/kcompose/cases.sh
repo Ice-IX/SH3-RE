@@ -20,7 +20,7 @@ chk() {
     echo "$1: $r"
     case "$r" in *"-> PASS"*) ;; *) FAILS=$((FAILS + 1)) ;; esac
 }
-for cw in 0x027f 0x007f; do
+for cw in 0x037f 0x027f 0x007f; do
     for s in 1 7; do
         for f in "$CT" '?RelativeTransform@@YAXAAUTransform3D@@00@Z' '?TransformPoint@@YAXAAUTransform3D@@AAY02M1@Z'; do
             chk "$f fpcw $cw seed $s" "$(python "$T/emucheck.py" "$f" --new "$NEW" --cases 1000 --seed $s --fill floats --fpcw $cw 2>&1)"

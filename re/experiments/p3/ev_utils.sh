@@ -6,7 +6,7 @@ R() { L=$1; shift; printf '%s ' "$*" | cut -c1-90; sh run.sh utils ev_utils "$@"
 GC='imp:kernel.dll!?GetColumn@Transform3D@@QAEXAAY02MH@Z=8b4424088d04818b5424048b08890a8b480c894a048b4818894a08c20800'
 NZ='imp:kernel.dll!?Normalize@@YAMAAY02M0@Z=8b4424088b4c2404d900d8c8d94004d8c8dec1d94008d8c8dec1d9fad9e8d8f1d900d8c9d919d94004d8c9d95904d94008d8c9d95908ddd8c3'
 CF='imp:kernel.dll!?ComputeFaceNormal@@YAXAAUQuat@@AAY02M11_N@Z=8b442404c7000000803fc7400400000000c7400800000000c7400c0000803fc3'
-for fp in 0x027f 0x007f; do
+for fp in 0x037f 0x027f 0x007f; do
   P3_GEN=gen_misc.py:gen_readstring R x 0x10001090 --cases 400 --fpcw $fp
   R x 0x10001090 --cases 200 --args p,i:0:40 --fpcw $fp
   P3_GEN=gen_geom.py:gen_seg R x 0x10004150 --cases 400 --fpcw $fp

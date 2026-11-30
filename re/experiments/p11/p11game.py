@@ -101,7 +101,7 @@ def enc(kind, v):
     return struct.pack('<I', v & 0xffffffff).hex()
 
 
-def fuzz(log, func, members=(), n=40, seed=1, common=(), cases=2, args=None, fpcws=('0x027f', '0x007f'),
+def fuzz(log, func, members=(), n=40, seed=1, common=(), cases=2, args=None, fpcws=('0x037f', '0x027f', '0x007f'),
          extra_choice=None, this=THIS):
     """members: [(offset, kind 'i'|'b'|'h'|'f', [values or None = generated])]; args: a fixed --args spec, a
     list of specs (one chosen per variant) or a callable(rng); extra_choice: [[args...], ...] lists, one chosen

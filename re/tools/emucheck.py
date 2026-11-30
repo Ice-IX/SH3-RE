@@ -29,8 +29,8 @@ Inputs (the same for both sides, generated per case from --seed):
     build: our [Stability] statics (Stability.h: the variables the .CRT$XCL initializers ?StabInit* write,
     sh3.exe's g_stabEnabled) and the community-patch options (sh3.exe's g_cp) are 0 and a zero read of
     them by our side only is not compared; an older build's switch calls (StabOn, StabSw_*, StabSwitchRead,
-    the SH3_Stability* exports through GetProcAddress, CPFindInterface) return 0 and are dropped from both
-    call traces.  Every other read, write, call and the x87 results are compared as before.
+    the SH3_Stability* exports through GetProcAddress, CPFindInterface) and sh3.exe's community-patch hooks
+    (cp::hooks::*, called with their options off) return 0 and are dropped from both call traces.  Every other read, write, call and the x87 results are compared as before.
 Calls out of the function are not executed.  The callee is named (our map; the original's exports,
 reports, build.json known_symbols, import thunks, else by a masked 16-byte signature against our named
 functions) and recorded with its stack arguments, ecx for thiscall and ecx/edx for fastcall names.  The
@@ -921,6 +921,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         rng = random.Random(seed * 31337 + case * 7 + seq)
         eax, edx = pval(rng), pval(rng)
         scripted = next((ret_norm[n] for n in names if n in ret_norm), None)
+        if scripted is None and STAB_OFF and any(STAB_CALLS.search(n) for n in names):
+            scripted = 0        # --stab-off: a switch helper / community-patch hook (cp::hooks::*) returns 0 (off)
         if scripted is not None:        # --ret-of NAME=V / --com ret:NAME=IFACE
             eax = scripted
         code = bytearray(b'\xb8' + struct.pack('<I', eax) + b'\xba' + struct.pack('<I', edx))
@@ -1580,7 +1582,7 @@ READSTATS = {'located': 0, 'width': 0, 'const_soft': 0, 'overflow': 0, 'new_only
 STANDARD_FPCWS = (0x037f, 0x027f, 0x007f)     # 64-bit (the game's), 53-bit (MSVCRT's default), 24-bit (D3D's)
 STAB_OFF = os.environ.get('EMUCHECK_STAB_OFF', '0') == '1'      # --stab-off
 # the switch helpers and the community-patch interface lookup (older builds call them; --stab-off)
-STAB_CALLS = re.compile(r'Stab(On|Sw_|SwitchRead|EnabledRead|Init)|SH3_Stability|CPFindInterface|'
+STAB_CALLS = re.compile(r'Stab(On|Sw_|SwitchRead|EnabledRead|Init)|SH3_Stability|CPFindInterface|@hooks@cp@@|'
                         r'imp:kernel32\.dll!(GetModuleHandleA|GetProcAddress)$|^indirect:0x50000000$')
 STAB_FAKE_PROC = 0x50000000         # --stab-off: what GetProcAddress returns (a function returning 0)
 
