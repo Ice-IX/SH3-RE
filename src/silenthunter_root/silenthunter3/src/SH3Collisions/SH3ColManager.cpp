@@ -554,8 +554,14 @@ void ImpulseOnSurface(CRigidBody *body, float rebound, float *p, float *n)
         t[2] = ln[2] - v[2];
         float tl = Normalize(t, t);
         VectorInverseRotate(ln, body->m_Transform.m, t);
-        float ft = body->GetFactor(ln, p) * tl * 0.1f;     // (53-bit: see docs/dll-rebuild/P7.md, exceptions)
+        // the friction limit in memory and scaled in two steps, as ImpulseBetween's (FLOAT_RESTORE.md 2026-11-30:
+        // the original stores factor * tl, then multiplies the stored value by 0.1; P7's one-product form rounded
+        // once, a plain float local made cl compute f first and keep the limit in a register)
+        float k[1];
+        float &ft = k[0];
+        ft = body->GetFactor(ln, p) * tl;
         float f = j * 0.4f;
+        ft *= 0.1f;
         if (f > ft)
             f = ft;
         t[0] *= f;
@@ -584,11 +590,14 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
     va[2] -= vb[2];
     float vn = va[0] * n[0] + va[1] * n[1] + va[2] * n[2];
     if (vn < 0.0f) {
-        // P7: the impulse magnitude and the friction limit live in memory (k[0], k[1]: float-rounded at every
-        // assignment, the limit scaled in two steps), as in the original (1 ulp at 53-bit precision otherwise)
-        float k[2];
-        float &j = k[0], &tl = k[1];
-        j = -((rebound + 1.0f) * a->GetPairFactor(n, pa, b, pb) * vn);
+        // P7: the impulse magnitude and the friction limit live in memory (float-rounded at every assignment,
+        // the limit scaled in two steps), as in the original (1 ulp at 53 / 64-bit precision otherwise).
+        // FLOAT_RESTORE.md (2026-11-30): the original stores j and reads it back for each imp[i]; as k[0] (and
+        // as a plain local, through a pointer helper, in a loop) cl multiplied n[0] by the unrounded register
+        // value.  `volatile` gives exactly the original's store and reloads (j is read four times, as there).
+        float k[1];
+        float &tl = k[0];
+        volatile float j = -((rebound + 1.0f) * a->GetPairFactor(n, pa, b, pb) * vn);
         float imp[3], t[3];
         imp[0] = n[0] * j;
         imp[1] = n[1] * j;
@@ -622,15 +631,6 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
     }
 }
 
-// FUNCTION: SH3COLLISIONS 0x1000b630
-// The earliest contact of the collision spheres of two objects, swept from their saved transforms.
-bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
-{
-    if (!a->m_pZones && !b->m_pZones)
-        return false;
-    float best = FLT_MAX;
-    for (sAutoList *na = a->m_pHead; na; na = na->next) {
-        CZonesCtrl *za = ((TListNode<CZonesCtrl> *)na)->owner;
 // r = a - b through pointers (CollidePair's contact normal, FLOAT_RESTORE.md 2026-11-30): the original reads both
 // contact points back from the hit record; written inline on hit->m_vPointA / m_vPointB, cl kept the just-stored
 // m_vPointB[0] on the x87 stack and subtracted the unrounded value (57.6 % of contacts differed at 64-bit).
@@ -641,6 +641,15 @@ static inline void ColSub(float *r, float *a, float *b)
     r[2] = a[2] - b[2];
 }
 
+// FUNCTION: SH3COLLISIONS 0x1000b630
+// The earliest contact of the collision spheres of two objects, swept from their saved transforms.
+bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
+{
+    if (!a->m_pZones && !b->m_pZones)
+        return false;
+    float best = FLT_MAX;
+    for (sAutoList *na = a->m_pHead; na; na = na->next) {
+        CZonesCtrl *za = ((TListNode<CZonesCtrl> *)na)->owner;
         CZonesMesh *ma = za->m_pMesh;
         sObject *oa = (sObject *)za->m_n30;
         Transform3D ta;
