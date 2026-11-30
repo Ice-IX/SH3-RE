@@ -51,7 +51,7 @@ float Clamp(float lo, float hi, float v)
 // FUNCTION: SH3SOUND 0x100011c0
 float Map(float y0, float y1, float y2, float x0, float x1, float x2, float x)
 {
-    STAB_RETV(x1 == x0 || x2 == x1, y1) float y;     // GE-12: a zero maximum rpm divided by zero
+    float y;     // (GE-12: a zero maximum rpm gives +-inf, clamped as the original; only a NaN (0 / 0, inf * 0) is caught, by Clamp)
     if (x < x1)
         y = (x - x0) / (x1 - x0) * (y1 - y0) + y0;
     else

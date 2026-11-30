@@ -33,7 +33,7 @@ public:
     virtual int Load(char *data, int size) { return sController::Load(data, size); }
     virtual void Action(float dt);
     virtual bool CheckEvent(char *name);           // 14
-    //
+    sAutoPointer m_FPRef;           // +0x5C  GD-07 (new): the FollowPath behind m_pFP (Get() == 0 once it is deleted)
     //
     virtual sRuntimeInstance *Clone()
     { return new(__FILE__, __LINE__) CFollowPathMonitor(*this); }
