@@ -56,7 +56,7 @@ STAB_SWITCH(FixPromotedOfficerPost, 1)       // SH3A-56
 STAB_SWITCH(FixMedalHighlight, 1)            // SH3A-57
 STAB_SWITCH(FixDuplicateItemRepair, 1)       // SH3A-59
 STAB_SWITCH(FixPoolListBounds, 1)            // SH3A-47 (new, '?' entry)
-// audit3 (docs/stability/audit3/fixes_sh3.md)
+STAB_SWITCH(FixCrewSwapCompartment, 1)       // A3-G1-31 (B since 2026-11-30); audit3 (docs/stability/audit3/fixes_sh3.md)
 STAB_SWITCH(FixWoundedCounter, 1)            // A3-G1-15
 STAB_SWITCH(FixRestMarkMorale, 1)            // A3-G1-16
 STAB_SWITCH(FixAftRoomCasualties, 1)         // A3-G1-21
@@ -8523,7 +8523,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
             pd->id = md;
             if (!empty) {
                 *pk = tmp;
-                STAB_DO(pk->id = mk)   // A3-G1-31 (A): the swapped officer's tag is his new post's category (tmp carried the target post's)
+                if (STAB_FIX(FixCrewSwapCompartment)) pk->id = mk;   // A3-G1-31 (B, FixCrewSwapCompartment): the swapped officer's tag is his new post's category (tmp carried the target post's)
                 m_1d38[k]->m_state = 0;
             } else {
                 pk->id = -1;
@@ -8742,7 +8742,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 }
             }
             *sp = *dr;
-            int nid = dr->id != -1 ? STAB_SEL(srcCat, dst) : -1;   // A3-G1-31 (A): the man who comes back sits in the source category (the target's was stored: a wrong NrComp)
+            int nid = dr->id != -1 ? STAB_FIX_SEL(FixCrewSwapCompartment, srcCat, dst) : -1;   // A3-G1-31 (B, FixCrewSwapCompartment): the man who comes back sits in the source category (the target's was stored: a wrong NrComp)
             *dr = tmp;
             g_Crew[k + 13].id = nid;
             dr->id = dst;

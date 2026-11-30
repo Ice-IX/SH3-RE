@@ -154,6 +154,7 @@ SIM-06 (the AI gives up a ship after a solid hit) was withdrawn before this revi
 | [A3-G1-23](#a3-g1-23) | Barracks: the "Hire" button does nothing for an officer although officer posts are free | confirmed (audit 3) | `[Stability] FixHireOfficerPost` | 1 |
 | [A3-G1-27](#a3-g1-27) | Wounded badge refused with "Crewman not wounded during last patrol" for a man who was wounded, and never given to a holder of another medal | confirmed (audit 3) | `[Stability] FixWoundedBadge` | 1 |
 | [A3-G1-29](#a3-g1-29) | Crew management: double-clicking a man to send him to the bridge does nothing while a gun is manned | confirmed for the wrong variable; the intended rule is inferred (audit 3) | `[Stability] FixBridgeDoubleClick` | 1 |
+| [A3-G1-31](#a3-g1-31) | Crew swaps by drag and drop give the man who comes back the wrong compartment, so a killed man's figure can stay on the boat | confirmed (moved from category A 2026-11-30) | `[Stability] FixCrewSwapCompartment` | 1 |
 | [A3-G1-35](#a3-g1-35) | U-boat page: hull coatings show a price that is not the price charged, and the wrong coating is highlighted | confirmed (stock data, from 1944) | `[Stability] FixCoatingDisplay` | 1 |
 | [A3-G1-36](#a3-g1-36) | U-boat page: the base's torpedo stock is rolled again every time the torpedo tab is clicked | confirmed; a known exploit, fix off by default | `[Stability] FixTorpedoStockReroll` | 0 |
 | [A3-G1-37](#a3-g1-37) | U-boat page: a line of the base's torpedo stock can show another torpedo type's name and count | confirmed (stock data) | `[Stability] FixTorpedoStockLines` | 1 |
@@ -694,6 +695,18 @@ of a session should use the same values (the ini says so).
 - **Side effects / risks:** Some double clicks that did nothing now move the man; two fixed list positions that slipped through the wrong test now follow the rule. Not run in the game. Saves: nothing is written differently. Multiplayer: affects only your own crew screen.
 - **Switch:** `[Stability] FixBridgeDoubleClick`, default 1 (the user's decision; the verifier suggested 1). 1 = the rule follows the man's station; 0 = the original test.
 - **Developer notes:** PageBarracks.cpp Message case 0xaaaa001f, crew arm (k = slot 0..107): `if (m_261c == 0) { if (k == 9) { if (CountCategory(k) > 1) break; } else if (k == 10) { ... } else if (CountCategory(9) != 0 || CountCategory(10) != 0) break; }`; the category arm (k = source category) tests `k == 9` against CountCategory(10) and `k == 10` against CountCategory(9). In the crew arm slots 9 / 10 are two flak men's records, tested against their own gun's count. Fix: with the switch the man's category comes from GetCategoryUsed and the category version's tests are used (:9118-9132). CountCategory(9 / 10) is called only by the two double-click arms and the watch-plan helpers; the drop handlers do not call it (checked by the fix round). Sources: audit3/game_sh3.md, verification.md 4.3, fixes_sh3.md.
+
+<a id="a3-g1-31"></a>
+<a id="a3-fixcrewswapcompartment"></a>
+### A3-G1-31: Crew swaps by drag and drop give the man who comes back the wrong compartment, so a killed man's figure can stay on the boat
+
+- **Verdict:** confirmed, an original 1.4b bug (audit 3; checked in the original sh3.exe 2026-11-30: the crew swap 0x432126..0x43215b stores the target category for both men). Moved from category A (STABILITY_FIXES.md A3-G1-31) on 2026-11-30: there is no crash or corruption behind it, only a wrong value, so it gets its own switch.
+- **Where it shows:** Crew management, dragging a man (or an officer) onto an occupied slot of another compartment, so the two swap places; seen later, when that man is killed. Single player and career.
+- **Today (bugged):** both men get the target compartment's number (for an officer swap, the officer keeps a temporary copy's number). The number is saved in the crew file as "NrComp". RefreshCrew (0x41d950), its only reader in the exe, uses it to take a killed man's 3D figure off his post (bridge watch / UZO, radio room, hydrophone station), so with the wrong number the wrong figure or none is removed: a dead man can stay at his post.
+- **With the fix:** each man keeps his real compartment number, and a killed man's figure is removed.
+- **Side effects / risks:** the "NrComp" value written for a swapped man changes (to the right one); the file format does not, and crew files load in either direction. Not run in the game. Multiplayer: your own crew only.
+- **Switch:** `[Stability] FixCrewSwapCompartment`, default 1 (the user's decision, 2026-11-30). 1 = the fix, 0 = 1.4b.
+- **Developer notes:** SH3/Pages/PageBarracks.cpp: crew swap (:8745) `STAB_FIX_SEL(FixCrewSwapCompartment, srcCat, dst)`; officer swap (:8526) `if (STAB_FIX(FixCrewSwapCompartment)) pk->id = mk`. STAB_SWITCH on the comment line before `#line 26`.
 
 <a id="a3-g2-03"></a>
 <a id="a3-fixmedalexperiencesum"></a>
@@ -2485,6 +2498,7 @@ The third audit added 41 switches for bugs of the original game (findings, verif
 | [A3-G1-23](#a3-g1-23) | `FixHireOfficerPost` | 1 | Barracks: the "Hire" button does nothing for an officer although officer posts are free |
 | [A3-G1-27](#a3-g1-27) | `FixWoundedBadge` | 1 | Wounded badge refused with "Crewman not wounded during last patrol" for a man who was wounded, and never given to a holder of another medal |
 | [A3-G1-29](#a3-g1-29) | `FixBridgeDoubleClick` | 1 | Crew management: double-clicking a man to send him to the bridge does nothing while a gun is manned |
+| [A3-G1-31](#a3-g1-31) | `FixCrewSwapCompartment` | 1 | Crew swaps by drag and drop give the man who comes back the wrong compartment, so a killed man's figure can stay on the boat |
 | [A3-G1-35](#a3-g1-35) | `FixCoatingDisplay` | 1 | U-boat page: hull coatings show a price that is not the price charged, and the wrong coating is highlighted |
 | [A3-G1-36](#a3-g1-36) | `FixTorpedoStockReroll` | 0 | U-boat page: the base's torpedo stock is rolled again every time the torpedo tab is clicked |
 | [A3-G1-37](#a3-g1-37) | `FixTorpedoStockLines` | 1 | U-boat page: a line of the base's torpedo stock can show another torpedo type's name and count |

@@ -5900,6 +5900,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test with a stub zones list containing uncategorised flooded zones and the name "Foo".
 - **Notes:** reclassified from B (not player-visible in stock).
 
+- **Status (2026-11-30):** no 1.4b failure lies behind this change (a logic fix, found by the category A re-check); kept as it is, in category A, by the user's decision.
 <a id="col-56"></a>
 ### COL-56: InteriorEffectsManager::PlayEffect leaves its static recursion root set on the error path
 
@@ -5911,6 +5912,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test: PlayEffect on a parentless object, then on a normal effect with siblings; check that siblings are not touched.
 - **Notes:** the fix only removes the post-error misbehaviour; it is A even though the stuck state was visible.
 
+- **Status (2026-11-30):** no 1.4b failure lies behind this change (a logic fix, found by the category A re-check); kept as it is, in category A, by the user's decision.
 <a id="col-82"></a>
 ### COL-82: Focusable3DObj command names match regardless of their letters
 
@@ -5922,6 +5924,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test: CmdMatch("Attack_map", "Attack_mop") must be false, ("Attack map", "attack_map") true.
 - **Notes:** reclassified from B. Correction to the entry (from the review): the use is the map-screen lookup, not highlighting.
 
+- **Status (2026-11-30):** no 1.4b failure lies behind this change (a logic fix, found by the category A re-check); kept as it is, in category A, by the user's decision.
 <a id="col-84"></a>
 ### COL-84: AnimationControl::SetSpeed tests the controller's own name
 
@@ -5988,6 +5991,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** in game only with a mod character whose graph loads late (or a native test with stub wrapper/inst).
 - **Notes:** GAMEPLAY_FIXES suggests a switch ([Stability] FixLateGraphBinding=1) although the verdict is A; no switch is needed for stock play.
 
+- **Status (2026-11-30):** no 1.4b failure lies behind this change (a logic fix, found by the category A re-check); kept as it is, in category A, by the user's decision.
 <a id="mp-06"></a>
 ### MP-06: When CPageModeB::Run fails, the mission continues in master mode 3 with a dead reader as clock
 
@@ -6088,6 +6092,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test with three generators, the middle one stopped.
 - **Notes:** none.
 
+- **Status (2026-11-30):** no 1.4b failure lies behind this change (a logic fix, found by the category A re-check); kept as it is, in category A, by the user's decision.
 <a id="gc-13"></a>
 ### GC-13: ShiftTexture's copy constructor resets TexUnit to 0
 
@@ -6099,6 +6104,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** native unit test of the copy constructor.
 - **Notes:** none.
 
+- **Status (2026-11-30):** no 1.4b failure lies behind this change (a logic fix, found by the category A re-check); kept as it is, in category A, by the user's decision.
 <a id="gc-14"></a>
 ### GC-14: ShipWakeRender leaves depth test, blend and alpha state changed when its vertex program failed
 
@@ -6428,6 +6434,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Test:** code reading. Not run in the game.
 - **Notes:** not followed: Game.cpp's own removal of dead crew figures, and whether external tools read NrComp. Re-check 2026-11-30 (original binaries): the 1.4b crew swap (0x432126..0x43215b) stores the same value (dst) for both men, as described. The earlier "no visible effect found" was not right: RefreshCrew 0x41d950 keys the figure detach on this value.
 
+- **Status (2026-11-30):** moved to category B by the user's decision: no 1.4b failure lies behind this change (a logic fix with a visible effect), so it now has its own switch, `[Stability] FixCrewSwapCompartment`, default 1. Entry: GAMEPLAY_FIXES.md A3-G1-31.
 <a id="a3-g2-17"></a>
 ### A3-G2-17: Days in base of a patrol record are read from the submarine file instead of Patrols.cfg
 
