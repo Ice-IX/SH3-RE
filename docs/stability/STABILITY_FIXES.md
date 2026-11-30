@@ -6660,14 +6660,14 @@ These are not bugs of the original game. They are places where our source recons
 | A3-COL-09 | `CTerrainCollider::Collide`: another (unread) pointer passed as SphereObjectHit's point; a sum of squares in another order (the compiler reorders the source's order) | not observable |
 | A3-KES-04 | Kernel `sObject::RecCloneSubHierarchy` sums the child translation in another order | last bit only |
 | A3-KES-05 | Kernel `sCamera::LowRender` sums the mirror determinant in another order | last bit only |
-| A3-KES-06 | precision-only differences in EnvSim | 1 ulp at the game's 64-bit precision; accepted |
+| A3-KES-06 | precision-only differences in EnvSim | 1 ulp at the game's 64-bit precision; accepted. `SEnvMgr::RandomWeather`'s year flip **restored 2026-11-29** ([FLOAT_RESTORE.md](FLOAT_RESTORE.md)) |
 | A3-KES-07 | compare forms that differ only for NaN (Kernel / EnvSim / Sound) | NaN only |
-| A3-DLL-01 | SH3Sound `SonarCtl::Action` compares the rounded m_fDot, the original the unrounded value | 1 ulp class; no action suggested |
+| A3-DLL-01 | SH3Sound `SonarCtl::Action` compares the rounded m_fDot, the original the unrounded value | **restored 2026-11-29** ([FLOAT_RESTORE.md](FLOAT_RESTORE.md)): the beam tests on the unrounded value again |
 | A3-DLL-02 | Particles `ParticleGenerator::BeforeRender`, rotated camera-facing quads: another x87 spill pattern (the report measured 61 of 300 results differing at 64-bit; not re-measured) | render only, last bit |
 | A3-DLL-03 | LipsSync `LipsSync::Action` reads the queue head after Play(), the original before | latent, no behaviour difference today |
 | A3-DLL-04 | the question which x87 precision the game logic runs at | settled by the lead (verification.md section 2): 64-bit, set at the top of every frame. The documents' claim "exact at the game's 24-bit precision" was corrected to "1-ulp differences, live at the game's 64-bit precision; accepted" (docs/dll-rebuild/); no code change |
 | SH3Sim precision rows | seven precision-only rows of the SH3Sim table (`unit_Airplane::vf35` can in theory take another branch at an exact float tie) | 1 ulp; accepted |
-| Collisions precision exceptions | eight functions (Constrain, Push, ImpulseOnSurface, ImpulseBetween, CollidePair, RayCollide, CTerrainCollider::Collide, SweptSphere) differ by up to 1 ulp above 24-bit precision | known before the audit; live at 64-bit, accepted. Not run at 64-bit by the collisions sub-reader (section 2 of verification.md is the lead's measurement) |
+| Collisions precision exceptions | eight functions (Constrain, Push, ImpulseOnSurface, ImpulseBetween, CollidePair, RayCollide, CTerrainCollider::Collide, SweptSphere) differ by up to 1 ulp above 24-bit precision | known before the audit; live at 64-bit, accepted. Not run at 64-bit by the collisions sub-reader (section 2 of verification.md is the lead's measurement). Still open after the float restore of 2026-11-29: no cheap exact form ([FLOAT_RESTORE.md](FLOAT_RESTORE.md) section 3) |
 | KNOWN-1, KNOWN-2 | Kernel `sCamera::LoadModelViewMatrix` texgen translation sum order; `sTransform3DController::Action` calls ActionComposeOriginal | known before the audit, confirmed; left |
 | V-04 | Kernel `ActionComposeOriginal` spills partial sums to doubles: not strictly bit-identical at 64-bit (rare 1 ulp) | found during verification; accepted with the other 1-ulp rows |
 | V-05 | SH3Sim table row `CSimSubTorpedoNet::SerializeState` 0x1002bae0 says "see notes" and the report has no note | UNSETTLED: nobody read that function against the original |
