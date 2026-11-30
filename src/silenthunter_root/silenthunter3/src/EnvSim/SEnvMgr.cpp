@@ -1660,7 +1660,10 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     float year = (float)fabs((float)(ENV_AT(unsigned short, root, 0x82E) - 1) * 30.5f + ENV_AT(unsigned short, root, 0x832) - 1.0f) * 0.0054644807f;
     if (year > 1.0f)
         year = 2.0f - year;
-    float yr = z < 0.0 ? 1.0f - year : year;     // P4b: the flipped year (53-bit exception: the original flips the stored float, P4.md)
+    // P4b: the flipped year.  The original flips the STORED float (a volatile copy: cl would take the register; restored
+    // 2026-11-29, docs/stability/FLOAT_RESTORE.md; was the 53-bit exception of P4.md)
+    volatile float yearStored = year;
+    float yr = z < 0.0 ? 1.0f - yearStored : year;
     float d = (float)fabs(yr - 0.5f);
     float s = 1.0f - (d + d);
     m_fSeason = s;
