@@ -956,7 +956,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** if a path is missed, a virtual call through freed memory on the next save (InstantSave posts every contact) or in the periscope view = CTD.
 - **Fix:** a central "unit deleted" hook (SimData delete callback into CContactsManager::ForgetUnit) so no deletion path can miss it; ForgetUnit is idempotent, so calling it twice is harmless.
 - **Test:** in game only (save after units despawn through every path); or an audit of all DeleteUnit/DeleteGroup call sites.
-- **Notes:** kept as a robustness item; no concrete trigger found.
+- **Notes:** kept as a robustness item; no concrete trigger found. UNSETTLED (re-check 2026-11-30 against the original binaries: no code change, Enabled=0/1 identical; no deletion path without ForgetUnit (0x4b2ad0) / RemoveContact (0x4b3120) was found). Confirmed in sh3.exe: CContactsManager::Action (0x4b2920) walks the contact list (head 0x554694) and deletes expired contacts; the pointer users named in the Cause are sUnitContact::Serialize (0x4b3c10) and FindContactInView (0x4b4530). Evidence that would settle it: in a debug session (or an in-game diagnostic), log every unit/group destruction, ~CUnit (SimData 0x10017c10), ~CUnitGroup (0x10018320), ~CRandomUnitGroupInst (0x10011410), with the object address and the call stack, and at that moment compare the address with m_pUnit of every contact in the list at 0x554694. One destroyed object still held by a contact proves the fault and names the unhooked path; none over a long campaign with saves and periscope use supports "no unhooked path".
 
 <a id="mp-19"></a>
 ### MP-19: Post() runs a nested Update() when the queue is full, even from inside Update's own walk
@@ -978,7 +978,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** CTD on exit (sometimes, depending on what the destructors touch). No data loss: the saves are already closed.
 - **Fix:** in WinMain's shutdown, before returning, call the default messenger's Reset() (vf06) while all modules are still alive; or make ~CDefaultMessenger leak the messenger at exit. No gameplay effect.
 - **Test:** in-game only (quit after a mission with a debugger attached), or a native harness that unloads a plugin DLL before MessageNet.
-- **Notes:** our sources do not show whether the .act plugins are ever FreeLibrary'd before exit (no FreeLibrary in Kernel). If they are not, plugin code stays mapped and only their statics are gone.
+- **Notes:** UNSETTLED (re-check 2026-11-30 against the original binaries). Confirmed: MessageNet's atexit thunk 0x100062c0 deletes the default messenger when one exists ([0x1000a0dc], vf+0x44 with 1, the deleting destructor); its Reset (0x10005410) calls DeleteMe (vf+0x64) on every queued message. Kernel.dll imports no FreeLibrary, so the .act plugins are never unloaded: their code stays mapped and only their statics are destroyed. Not proven: that one of those calls actually faults. Evidence that would settle it: quit after a mission with a debugger breakpoint at 0x100062c0 (and at 0x10005410); log the queue length and, per queued message, its vtable (which module) and whether its DeleteMe / destructor raises an access violation or touches a destroyed static. The fix (leaving the messenger to the process exit, MessageNetImpl.h:23) has no gameplay effect either way.
 
 <a id="mp-101"></a>
 ### MP-101: OnReceive_PlayerLeft frees the library client from inside the library's own callback
@@ -1121,7 +1121,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** if reachable: heap corruption (double free) and a doubled course after loading a save with waypoints. A CTD is likely.
 - **Fix:** at the top of CMapWaypoint::Load add `while (m_points) delete m_points;` (shared points do not free their objects), so the loaded points always replace the list. In the benign order the list is already empty, so behaviour is unchanged.
 - **Test:** in-game: load a save with a plotted course under a debug heap or page heap. Or a breakpoint or log in CMapWaypoint::Load that reports whether m_points is non-NULL on entry (this settles the order).
-- **Notes:** worth one logging run to settle. The fix is safe either way.
+- **Notes:** worth one logging run to settle. The fix is safe either way. Re-check 2026-11-30 (original binaries): still UNSETTLED. Confirmed: CMapWaypoint::Load (0x4aab00) is `m_44 = 0; m_45 = 1;`, CMapTool::Load (0x4aa540, appends), then `delete [esi+0x24]` (the head only); Attach (0x4acc40) then runs CopyToUnit, as described. Not shown: whether the tool already holds ReadUnit's shared points when the save's map message reaches Load. Evidence that settles it: a log or breakpoint at 0x4aab00 while a save with a plotted course loads, recording m_points ([esi+0x24]) on entry, the shared flag of each listed point, and whether g_pOwnContact is set at that moment (non-NULL with shared points = the bad order).
 
 <a id="ui-38"></a>
 ### UI-38: Event camera listener and detector pointers not cleared on destruction
@@ -1176,7 +1176,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** if reachable, a read of a float from freed memory: a wrong overlay alpha, or a CTD only if the page was unmapped.
 - **Fix:** re-read the selection in Action (`sel = g_pSubWeapon ? ... : 0`) instead of caching the pointer, and test g_pSubWeapon in ResetAlpha. The values are the same while the object lives.
 - **Test:** in-game only (die or end the mission in the UZO view under a debug heap).
-- **Notes:** the read is a single float, so the worst realistic effect is visual.
+- **Notes:** the read is a single float, so the worst realistic effect is visual. Re-check 2026-11-30 (original binaries): still UNSETTLED. Confirmed: ResetAlpha caches the pointer (0x4755fc..0x47562c) and Action reads it every frame without a refresh (0x47570e..0x475718), as described. Not shown: that the UZO selection object can be destroyed while the page is open. Confirmed in our code: Action (PageUZO.cpp:62) still reads `*m_wetness` through the previous frame's pointer before it re-reads the selection, so the stale read is not removed (the re-read only replaces the value). Evidence that settles it: a breakpoint or log on the destruction of the object behind g_pSubWeapon->GetSelectionB() (its data holds the wetness at +0xdac) while CPageUZO is open (m_state == 1), or a log in CPageUZO::Action (0x475700) that reports when the re-read data pointer differs from the cached `m_wetness - 0xdac`, in the UZO view during a sinking or a mission end.
 
 <a id="gb-18"></a>
 ### GB-18: Help text item keeps a pointer to a section freed by a language reload; NULL sections when the help file is missing
@@ -1209,7 +1209,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** if reached: a hit on the boat calls a freed listener, or the destructor reads freed memory: CTD at mission end/reload or on a collision.
 - **Fix:** register through and remember the collision manager pointer (refcounted / sAutoPointer) and unregister from that saved pointer, not one re-found through the owner; drop `m_pMech` when the owner's unit changes. Behaviour-neutral.
 - **Test:** in-game only (mission end/reload with the shocks camera active), or a native lifetime test with mock boat and camera objects.
-- **Notes:** trace the camera reset on mission load before spending effort; if `m_bInit` is cleared on every mission start the window is small.
+- **Notes:** trace the camera reset on mission load before spending effort; if `m_bInit` is cleared on every mission start the window is small. UNSETTLED. Re-check 2026-11-30 (original binaries): confirmed in CameraBehavior 1.4b: ~CShocksCollision 0x10009a50 re-finds the manager through [owner+0x20] (FindByID 0x36261551), and ~CMechShocksPendulum 0x1000a220 needs [owner+0x7f8] and reads [m_pMech+0x2c] (FindCollisionMgr 0x1000a130), as the Cause says; whether stock play ever reaches a freed pointer there is still open. Evidence that would settle it: with the fixes on, log a line when CShocksCollision::Message E004/E005 skips because m_MgrRef.Get() is 0 (ShocksCollision.cpp:136, :141), when the MECHSHOCKS_MECH_GONE notice reaches a live pendulum (ShocksCollision.h:67), and in ~CMechShocksPendulum when its registry's owner is already gone (ShocksCollision.cpp:327), over mission end, mission reload and collisions with the shocks camera active; any such line means 1.4b used a freed pointer there. On 1.4b: breakpoints at 0x10009a50 and 0x1000a220 logging [owner+0x7f8], m_pMech and whether those blocks are still allocated.
 
 <a id="gd-24"></a>
 ### GD-24: RotSpring keeps a raw pointer to its target object across frames
@@ -1220,7 +1220,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Effect:** if reached: Action reads freed memory: a wild view or CTD.
 - **Fix:** hold the target through an sAutoPointer (or an ID looked up each frame) and drop it when the object dies. Normal locking unchanged.
 - **Test:** in-game: lock the external camera on a ship, let it sink and be removed; or a native lifetime test.
-- **Notes:** same open question as GD-16; resolve both by tracing CUnitPicker's m_4 reset on unit removal.
+- **Notes:** same open question as GD-16; resolve both by tracing CUnitPicker's m_4 reset on unit removal. UNSETTLED. Re-check 2026-11-30 (original binaries): confirmed: CRotSpring::Message 0xCE48E007 stores p1 raw at +0x78 (CameraBehavior 0x1000ad7e), and Action reads [+0x78]+0x6c unguarded (0x1000acc9); whether a locked target is ever deleted without a 0 being sent first is still open. Evidence that would settle it: with the fixes on, log a line in CRotSpring::Action when m_pTarget is set but m_TargetRef.Get() is 0 (Springs.cpp:154: the target died while locked; in 1.4b that frame reads freed memory), while locking the external camera on ships that sink and are removed; or on 1.4b a breakpoint at 0x1000acc9 checking whether [+0x78] still points to a live object.
 
 <a id="krn-01"></a>
 ### KRN-01: ResetDevice failure leaves PrimVB NULL and the remap draw-list VBs released but not nulled
@@ -5418,9 +5418,9 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Cause:** CPageNetSession::Action (PageNetSession.cpp:839-847) calls StartGame whenever `info->m_starting` (CNetGameInfoS +0x1b8, owned by Multiplayer.act), and first closes a running message box (`m_done = true`). StartGame (484-507) on `!NetStateS()->Command(6, mission)` shows an error box and returns without changing m_open, m_netID or any start flag. Nothing in sh3.exe clears m_starting. It is never written in the reconstructed sh3.exe source, and I could not find where Multiplayer.act resets it.
 - **Trigger:** a failing mission load at start (a missing or corrupt mission on one machine), if Multiplayer.act keeps m_starting set or the status at 5.
 - **Effect:** each frame SetCampaignDate, SetCrewConfig (a crew_config_*.cfg reload), LoadDefaultSettings and sync Start run again, and the box is shown again. A flickering error box, and the room cannot be left normally.
-- **Fix:** a member flag `m_startFailed` set on the failure path. Skip StartGame while it is set and leave the session (Command(0)) after the first failure. A successful start is unchanged.
+- **Fix:** a member flag `m_startFailed`, set when Command(6) fails while the status is 5 (the room state). Action skips StartGame while it is set; it is cleared when `info->m_starting` clears and on a new visit of the room. The session is not left (no Command(0)). A successful start is unchanged.
 - **Test:** a native harness with a stub INetState whose Command(6) fails: count StartGame calls over 10 frames.
-- **Notes:** needs a look at Multiplayer.act's handling of a failed Command(6) to settle it.
+- **Notes:** Re-check 2026-11-30 (original binaries): still UNSETTLED. Confirmed: OFF = 1.4b (StartGame every frame while info->m_starting). In Multiplayer.act, Request6 (0x1000e860) refuses in state 5 through !master / !desc / !barrier (0x29b), InitNet (no messenger), NewConfig NULL (-> Leave: the state leaves 5, so the fix retries too) or `bar->Set(0) < 0` (the 0x1000eb06 path). All of these persist, except possibly SetBarrier (0x10002600, SendMessage(0x66)) failing transiently: then 1.4b starts on a later frame, while with the fix the start is not tried again until m_starting clears. Evidence that settles it: a log or breakpoint on the return of SetBarrier 0x10002600 inside Request6 (0x1000eb06 path) during host starts, recording each failure and whether a later frame's Command(6) of the same start succeeds.
 
 <a id="sh3b-42"></a>
 ### SH3B-42: Multiplayer start barrier waits forever
