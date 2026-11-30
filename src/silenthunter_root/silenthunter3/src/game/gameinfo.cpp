@@ -1476,14 +1476,16 @@ bool CGameInfo::CheckShipsInRange(CGameSimView *sim, int flood, int *compartment
         int mine = m_side, side = c->m_side;
         if ((mine == 2 && side == 1) || (mine == 1 && side == 2)) {
             if ((c->m_flags & 0xf) && !c->m_110 && c->m_11c && c->m_11c != 3) {
+                // SIM-209 (B, FixDangerStateTest): test the damage sums, not the (always set) pointers.  (Chosen before
+                // the distance, so the original's tests of dist stay one expression: docs/stability/FLOAT_RESTORE.md.)
+                bool testA = STAB_FIX(FixDangerStateTest) ? *dmgA != 0 : dmgA != 0;
+                bool testB = STAB_FIX(FixDangerStateTest) ? *dmgB != 0 : dmgB != 0;
                 float dist = ((sUnitContact *)c)->DistanceTo((CEarthCoords *)((SContact *)g_pOwnContact)->m_pos);
                 if ((c->m_type >= 0 && c->m_type <= 13) || (c->m_type >= 100 && c->m_type <= 104))
                     *type = 1;
                 if (c->m_type >= 300 && c->m_type <= 306)
                     *type = 2;
-                // SIM-209 (B, FixDangerStateTest): test the damage sums, not the (always set) pointers
-                if (STAB_FIX(FixDangerStateTest) ? !flood && ((*dmgA && (c->m_flags & 1)) || (*dmgB && dist < 1000.0f))
-                                                 : !flood && ((dmgA && (c->m_flags & 1)) || (dmgB && dist < 1000.0f)))
+                if (!flood && ((testA && (c->m_flags & 1)) || (testB && dist < 1000.0f)))
                     return true;
                 if (compartments[1] + compartments[0] && dist < 4500.0f)
                     return true;
@@ -3241,12 +3243,18 @@ void CGameInfo::PlayerAwardMedals()
     // A3-G2-03 (B, FixMedalExperienceSum, default 0): m_41c ("Experience") is already the running total at the end
     // of each patrol, so the loop above adds totals up (500 + 1500 per patrol: 2000, 5500, 10500, ..).  Fixed: the
     // total itself.  Off by default: the thresholds of stock and GWX (MedalScore up to 80000) are played against
-    // the sum.
-    if (STAB_FIX(FixMedalExperienceSum) && last >= 0)
-        renown = m_careers[career][last].m_41c;
-    for (i = 0; i < 7; i++)
-        if (renown >= m_medalRenown[i])
-            m_careers[career][last].m_420[i] = 4 + i;
+    // the sum.  (The fixed test has a loop of its own: the original's compares keep the sum in its x87 register,
+    // docs/stability/FLOAT_RESTORE.md.)
+    if (STAB_FIX(FixMedalExperienceSum) && last >= 0) {
+        float total = m_careers[career][last].m_41c;
+        for (i = 0; i < 7; i++)
+            if (total >= m_medalRenown[i])
+                m_careers[career][last].m_420[i] = 4 + i;
+    } else {
+        for (i = 0; i < 7; i++)
+            if (renown >= m_medalRenown[i])
+                m_careers[career][last].m_420[i] = 4 + i;
+    }
     m_careers[career][last].m_420[7] = -1;
     int nFull = 0, nIntact = 0;   // FITTED: block 7 reuses the block 8/9 counters (sh3.exe slot sharing)
     for (int i = 0; i < last + 1; i++) {

@@ -2933,9 +2933,9 @@ void CPageBarracks::UpdateRestMark(int i, float unused)
     float low = g_56f148[crew[i].grade];
     if (crew[i].list[11] == 7)
         low *= CareerB()->m_1d9914 + 1.0f;
-    float t = (morale - low) * 1.1f;
-    if (STAB_FIX(FixRestMarkMorale))   // A3-G1-16 (B): the floor plus a tenth (mirror of fat * 0.9); the range width is below the floor for grades 3..8
-        t = low * 1.1f;
+    // A3-G1-16 (B): the floor plus a tenth (mirror of fat * 0.9); the range width is below the floor for grades 3..8.
+    // (One expression: t stays in its x87 register for the compare, as in the original; FLOAT_RESTORE.md.)
+    float t = STAB_FIX(FixRestMarkMorale) ? low * 1.1f : (morale - low) * 1.1f;
     int ok;
     if (crew[i].m_50 <= t || crew[i].m_54 >= fat * 0.9f)
         ok = 1;

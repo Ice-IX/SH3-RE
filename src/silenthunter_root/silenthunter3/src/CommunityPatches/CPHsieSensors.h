@@ -22,6 +22,7 @@
 
 #ifdef CP_ENABLED
 #include "CPHooks.h"
+#include "CommunityPatches.h"
 
 // ---------------------------------------------------------------- host macros (community-patch form)
 // Mission/MisTDC.cpp CTDC::Observe (hsie.wp_range_inaccuracy): the observed range fed to the TDC
@@ -43,7 +44,7 @@
 //   CGunTargeting::IsGunManned (hsie.hydrophone_fix): the station's sensor index
 #define CP_MISUNITS_HYDRO_SENSOR(sensor)        cp::hooks::HydrophoneStation(sensor);
 //   CMisUnitsConfig::UpdateUnits' unit loop (hsie.helper.marker_units, WP3)
-#define CP_MISUNITS_MARKER(i, unit)             cp::hooks::MarkerUnitCandidate(i, unit, unit->m_dX, unit->m_dZ);
+#define CP_MISUNITS_MARKER(i, unit)             if (g_cp.hsie.wolfpackMod) cp::hooks::MarkerUnitCandidate(i, unit, unit->m_dX, unit->m_dZ);   // (the option tested inline, as the hook does first)
 // Sensors/Sensors.cpp
 //   CSensorsCtl::UpdateSensorStates (hsie.hydrophone_fix): the state a sensor starts from
 #define CP_SENSORS_ACTIVE(i)                    cp::hooks::HydrophoneSensorActive(i)
