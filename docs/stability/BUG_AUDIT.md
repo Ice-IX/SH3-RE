@@ -2387,12 +2387,13 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/SimUnit.cpp:474-485, CSimUnit::GetLight (SH3SIM 0x100314c0)
 - Origin: original (FUNC-EQ)
 - Category: B
-- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-15)
+- Behaviour review: not applied, no switch (distance part milder than the entry; beam test reversed in 1.4b, kept as 1.4b for now, decision pending); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-15)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `inv` = 1/distance (scene units); `v = in / (inv + inv + 1)` = in * d / (d + 2), so a unit gets MORE light from a point/spot light the farther away it is, up to the range (+0xE4), where it drops to 0. For a spot (0x10), `if (dot(dir_to_unit, light's y axis) > cos(cone)) v = 0`: inside the cone gives no light, outside gives light. That holds unless the engine's spot axis is -y. I could not confirm the sLight axis convention.
 - Trigger/effect: the AI's visual detection (Detect, "Light factor") of a target lit by a searchlight or flare would be weakest when the target is in the beam and close. That could explain lit targets being missed by the AI.
 - Fix idea: check sLight's spot direction in Kernel. If the beam is +y, invert the test and use in / (2*d + 1) (switchable).
+- Re-check 2026-11-30 (original binaries): the beam is -y (Kernel ActivateLight 0x10006c80, `fchs` x3 at 0x10006f0b-0x10006f1b), so c = -cos(angle to the beam axis) and `c > cos(half-angle)` (SH3Sim 0x1003160b-0x10031624) zeroes only a cone behind the lamp: a lit searchlight lights every unit in range wherever it points. Not "inside the cone gives no light". Kept as 1.4b for now (GAMEPLAY_FIXES.md#sim-15).
 
 <a id="sim-16"></a>
 #### SIM-16: cmdr_AIFight::vf31 treats another unit's leader as a fight commander without a class test (suspicious)
@@ -2440,8 +2441,8 @@ Notes (checked, no bug):
 - Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-101)
 - Kind: wrong behaviour
 - Confidence: E
-- What: the master stores the shot's direction at `m_Data + m_n1A4*12` (sparse, by barrel) and posts one message per shell (single-bit mask, cleared by Serialize). Serialize keeps the sparse layout (`v += 3` for every bit). The receiver walks `d` densely: `d = m_Data; ... if (bit) { Shoot(i, ..., d, ...); d += 3; }`, so for barrel i > 0 it uses slot 0, which holds whatever the last bit-0 message left (or zeros: the ctor memsets m_Data).
-- Trigger/effect: multiplayer (and any replay that applies these as remote messages): shells of muzzles 1..7 on the clients fly along muzzle 0's last direction; for an AA gun that cycles muzzles, a stale aim, and a zero velocity (shell drops at the gun) until muzzle 0 has fired once on that machine. Client-side shell paths differ from the master's.
+- What: the master stores the shot's direction at `m_Data + m_n1A4*12` (sparse, by barrel) and ORs the barrel's bit into the queued message's mask (0x10029e7e; CMessenger::Post refuses a second post while it is queued, and Serialize clears the mask), so one message can carry several barrels. Serialize keeps the sparse layout (`v += 3` for every bit). The receiver walks `d` densely: `d = m_Data; ... if (bit) { Shoot(i, ..., d, ...); d += 3; }`, so the k-th set bit reads slot k: a barrel fired without the lower-numbered barrels in the same message reads a lower barrel's slot, which holds whatever an earlier message left (or zeros: the ctor memsets m_Data). Barrels fired together from 0 up are right. (Re-checked in the binary 2026-11-30; an earlier version said one message per shell, every barrel reading slot 0.)
+- Trigger/effect: multiplayer (and any replay that applies these as remote messages): a shell of a muzzle fired without the lower muzzles in the same message flies along a lower muzzle's last direction on the clients (e.g. muzzle 1 alone along muzzle 0's); for an AA gun that cycles muzzles, a stale aim, and a zero velocity (shell drops at the gun) until that lower muzzle has fired once on that machine. Client-side shell paths differ from the master's.
 - Fix idea: in OnNetMessage use `d = m_Data + i*3` (advance per bit index, not per set bit).
 
 <a id="sim-102"></a>
@@ -2955,7 +2956,7 @@ Notes (checked, no bug):
 - Behaviour review: visible, gets a switch (confirmed (mods/translations only)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-221)
 - Kind: wrong behaviour / corruption
 - Confidence: E
-- What: GetLength returns `char`, so for FONT_ONELINE `m_lineEnds[0] = GetLength() - 1` is wrong for any text with more than 127 visible characters: 128..255 give a negative end (nothing is drawn), and longer texts are drawn up to length mod 256. In ComputeLines the loop breaks only at m_lineCount == 0x400 and then writes `m_lineEnds[m_lineCount]`, i.e. into m_lineCount itself. A box narrower than one glyph puts one character per line, so a text of more than 1024 characters reaches this.
+- What: GetLength returns `char`, so for FONT_ONELINE `m_lineEnds[0] = GetLength() - 1` is wrong for any text with more than 127 visible characters: 128..255 give a negative end (nothing is drawn), and longer texts draw their first (length mod 256) characters when that remainder is below 128, nothing otherwise (`movsx ecx,al` at 0x50e2f2). In ComputeLines the loop breaks only at m_lineCount == 0x400 and then writes `m_lineEnds[m_lineCount]`, i.e. into m_lineCount itself. A box narrower than one glyph puts one character per line, so a text of more than 1024 characters reaches this.
 - Trigger/effect: Long one-line labels or tooltips (translations, mods) are cut or disappear. The line-table overflow resets the line count to a wrong value (wrong drawing, no crash seen).
 - Fix idea: Return int, and break at FONT_MAX_LINES - 1 so the final store stays in bounds.
 

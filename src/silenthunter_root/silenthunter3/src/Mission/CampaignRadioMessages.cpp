@@ -230,8 +230,8 @@ void CRadioMessageList::Load(char* file)
     if (!fp)
         return;
     while (!(fp->_flag & _IOEOF)) {
-        // MIS-21 (B, FixRadioFileLastLine): stop when fgets reads nothing (end of file without a final newline:
-        // the original parses the last line again; a read error: it would loop for ever)
+        // MIS-21 (B, FixRadioFileLastLine): stop when fgets reads nothing (after a last line that ends with a newline,
+        // fgets returns NULL and the original parses the old buffer again; a read error: it would loop for ever)
         if (!fgets(g_szRadioLine, 0xffff, fp) && STAB_FIX(FixRadioFileLastLine))
             break;
         int i; bool comment = false;
