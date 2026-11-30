@@ -149,21 +149,21 @@ int CPageMain::Message(int msg, unsigned int id, unsigned int p)
     if (msg == 0xaaaa0004) {
         switch (id) {
         case 0x63000003:
-            mp->SetHost(0);
+            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 1;
             Open(0x65000000, 0);
             break;
         case 0x63000002:
-            mp->SetHost(0);
+            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             Open(0xb000000, 0);
             break;
         case 0x63000005:
-            mp->SetHost(1);
+            STAB_DO(if (mp) mp->SetHost(1)) STAB_ORIG(mp->SetHost(1))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 0;
             Open(0x50000000, 0);
             break;
         case 0x63000006:
-            mp->SetHost(0);
+            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 3;
             Open(0xc000000, 0);
             break;
@@ -205,7 +205,7 @@ int CPageMain::Message(int msg, unsigned int id, unsigned int p)
                 g_startYear = year;
             }
             SetCampaignDate(0);
-            GetMultiplayerMaster()->SetHost(0);
+            STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->SetHost(0)) STAB_ORIG(GetMultiplayerMaster()->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_pGame->m_sim->m_career->SetCrewConfig(GetYearPeriod());
             PrepareCareerStart();
             if (CheckCareerStart()) {
@@ -227,7 +227,7 @@ int CPageMain::Message(int msg, unsigned int id, unsigned int p)
             Open(0x1b000000, 0);
             break;
         case 0x63000004:
-            mp->SetHost(0);
+            STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 0;
             Open(0x1f000000, 0);
             ((CPage66View*)g_pGame->m_children->sRuntimeInstance::FindByID(0x66000000, 0, 0))->m_282c->m_state = 1;

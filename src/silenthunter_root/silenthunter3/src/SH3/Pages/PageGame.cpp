@@ -145,7 +145,7 @@ void CPageGame::Refresh()
             }
         }
     }
-    if (GetMultiplayerMaster()->GetMode() == 1)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         GetGameplaySettings()->LoadCurrentSettings();
     if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 1);
@@ -209,7 +209,7 @@ void CPageGame::Action(float dt)
     IMultiplayerSession* session = GetMultiplayerMaster();
     sRuntimeInstance* local = session ? session->GetLocal() : NULL;
     IConnectionG* conn = !local ? NULL : (IConnectionG*)local->Message(0xab0440ba, 0, 0);
-    if (GetMultiplayerMaster()->GetMode() == 1) {
+    if (STAB_SEL(session && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         if (conn && conn->IsJoined())
             m_10f = false;
         else {
@@ -274,7 +274,7 @@ void CPageGame::Action(float dt)
     } else if (g_bSceneDirty)
         g_pGame->m_sim->Action(0.001f);
     if (g_pGame->m_sim->m_career->m_1fea58 >= 0x4d) {
-        if (GetMultiplayerMaster()->GetMode() == 0)
+        if (STAB_SEL(!session || GetMultiplayerMaster()->GetMode() == 0, GetMultiplayerMaster()->GetMode() == 0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             SH3Commands::PostCommand(0x1b, 0, 0, 0);
         else if (m_10c)
             return;             // (sh3.exe: this path skips the messenger call below)
@@ -368,7 +368,7 @@ void DrawPlayerName(sCamera* cam, sObject* obj, SUnitInfoG* data, unsigned int c
 // FUNCTION: SH3 0x0044ca50
 void CPageGame::DrawPlayerNames(sCamera* cam)
 {
-    if (GetMultiplayerMaster()->GetMode() == 1) {
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         CGameSim* sim = g_pGame->m_sim;
         if (*(int*)((char*)cam + 0x108) == *(int*)(*(char**)((char*)sim + 0xc4) + 0x2240) && sim->m_7f8) {
             SUnitCtlListG* ctl = (SUnitCtlListG*)utl::FindCtl(sim->m_7f8, 0x2dd7aa04, false);
@@ -487,7 +487,7 @@ void CPageGame::LoadGame()
         ResetCampaignState();
         ((CGameI*)g_pGame)->GetObj01000000_411190();
     }
-    if (g_pGame->m_sim->m_7f8 && GetMultiplayerMaster()->GetMode() == 1) {
+    if (g_pGame->m_sim->m_7f8 && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         CMessageFinder finder(0x13403e63, (unsigned char)g_pGame->m_net.m_40[4], 0);
         SweepObjects(g_pGame->m_sim->m_7f8, &finder, 0, 0x1d);
     }
@@ -509,10 +509,10 @@ void CPageGame::ResetAlpha()
 {
     if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 0);
-    switch (GetMultiplayerMaster()->GetMode()) {
+    switch (STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetMode() : 0, GetMultiplayerMaster()->GetMode())) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (mode 0)
     case 0: {
         char* state = (char*)g_pGame->m_sim->m_7ec + 0x2c18;
-        GetMultiplayerMaster()->GetState()->Command(0x12d, state);
+        STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->GetState()->Command(0x12d, state)) STAB_ORIG(GetMultiplayerMaster()->GetState()->Command(0x12d, state))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         IDManager()->SetLocalWorld(0);
         break;
     }
@@ -580,7 +580,7 @@ void CPageGame::ResetAlpha()
     } else
         IDManager()->Trace(">>>>> After Barrier 1", 0xff);
     session = GetMultiplayerMaster();
-    if (session->GetMode() == 3) {
+    if (STAB_SEL(session && session->GetMode() == 3, session->GetMode() == 3)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->ClearLastAttackers();    // AI-03: no record of an earlier load
         session->GetState()->Command(0xcb, 0);
         // AI-03 (FixSaveLastAttacker): the ships' last attackers that the save's .isf carried go back into

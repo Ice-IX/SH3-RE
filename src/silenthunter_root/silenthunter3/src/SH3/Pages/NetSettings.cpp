@@ -276,7 +276,7 @@ void ShowNetError(int code)
 int StartNetGame()
 {
     INetSession* session = GetNetSession();
-    INetState* state = session->GetState();
+    INetState* state = STAB_SEL(session ? session->GetState() : 0, session->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (0x29b, as without a state)
     if (!state)
         return 0x29b;
     if (atoi(NetCfg().m_maxPlayers) > 8) {

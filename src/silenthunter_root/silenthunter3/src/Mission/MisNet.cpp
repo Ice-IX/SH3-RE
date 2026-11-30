@@ -341,7 +341,7 @@ int CMisUnitsConfig::OnUnitSpawned(CUnit* unit, sObject* obj)
 {   MN_L1();  // FITTED: late inline (emission order, item 108)
     bool local;
     if ((unit->m_nCommander == 1 || unit->m_nCommander == 0 && m_net.m_n2c20 == m_net.m_nLocalSlot)
-        && GetMultiplayerMaster()->GetMode() != 2 && GetMultiplayerMaster()->GetMode() != 3)
+        && (STAB_SEL(!GetMultiplayerMaster(), false) || (GetMultiplayerMaster()->GetMode() != 2 && GetMultiplayerMaster()->GetMode() != 3)))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (local)
         local = true;
     else
         local = false;
