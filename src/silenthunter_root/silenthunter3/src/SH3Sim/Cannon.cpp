@@ -1019,7 +1019,7 @@ void CSimCannonNet::SerializeState(CMsgStream *s)
     SimSerIntI(s, (int *)&c->m_f184);
     SimSerIntI(s, &c->m_n19C);
     SimSerIntI(s, &c->m_n1A0);
-    SimSerIntI(s, &c->m_n1A4); STAB_DO(if (!s->writing) { if ((unsigned)c->m_n1A0 > 3) c->m_n1A0 = 0; if (c->m_n1A4 < 0 || c->m_n1A4 >= c->m_nAmmo) c->m_n1A4 = 0; })   // SIM-107
+    SimSerIntI(s, &c->m_n1A4); STAB_DO(if (!s->writing) { if ((unsigned)c->m_n1A0 > 3) c->m_n1A0 = 0; if (c->m_n1A4 < 0) c->m_n1A4 = 0; })   // SIM-107: >= m_nAmmo is 1.4b's (all barrels: the loop is skipped and %= m_nAmmo, 0x1000e616/0x1000e701; one barrel: Shoot's bound)
     SimSerIntI(s, &c->m_n1AC);
     SimSerIntI(s, &c->m_n1C4);
     float *v = c->m_v1CC;
