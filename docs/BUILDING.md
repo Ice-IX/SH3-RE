@@ -199,7 +199,13 @@ subfolder `orig\`), then copy every file of the output folder next to its `sh3.e
 
 Set up what `build.cmd` sets up itself: the tooling folder unpacked by `build.cmd -SetupOnly`, and the
 variables `SH3_TOOLS` (the tooling folder), `SH3_ROOT` (the clone), `SH3_UBI` (the clone's `src` folder),
-`SH3_CLTMP_ANYLEN=1` (compiler TMP folders of any length) and, for the DLLs, `SH3_THIRD_PARTY`. Then:
+`SH3_CLTMP_ANYLEN=1` (compiler TMP folders of any length) and, for the DLLs, `SH3_THIRD_PARTY`.
+
+**Set `SH3_ROOT` and `SH3_UBI` every time.** Without them `re\tools\toolpaths.py` falls back to the project
+machine's layout (`SH3_ROOT=E:\SH3`, `SH3_UBI=E:\ubi_projects`, `SH3_TOOLS=E:\tools`), not to the clone the script
+lies in: a tool started from a second clone or a git worktree then compiles the sources of whatever is checked
+out at the default location, without a warning, and the result is not this tree's build. `build.cmd` sets both to
+its own clone. Then:
 
 ```
 python re\tools\sh3_icon.py <your sh3.exe> sh3.ico
