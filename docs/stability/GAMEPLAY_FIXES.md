@@ -2063,7 +2063,7 @@ These stay unchanged. They are listed so that the documentation can answer "is t
 
 ## Not visible to players (moved to category A)
 
-Real defects that stock data never shows, or whose effect cannot be seen. They are fixed without an ini switch, like the other category A fixes (some only matter with mods).
+Real defects that stock data never shows, or whose effect cannot be seen. They are fixed without an ini switch, like the other category A fixes (some only matter with mods). Ten of them are NOT fixed at all (no code of the tree names them; STABILITY_FIXES.md lists them under "Not fixed": unreachable or not a bug): COL-67, MIS-19, MIS-53, MP-27, GC-15, SIM-118, SIM-219, GD-22, GE-09, and COL-17 (its fix was removed 2026-11-30); for these the "With the fix" text describes what a fix would do.
 
 <a id="sh3b-16"></a>
 ### SH3B-16: Museum crash for a nation without ships
@@ -2192,8 +2192,8 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Verdict:** not player-visible (should be category A)
 - **Where it shows:** Nowhere in the game itself; only in tools (e.g. the mission editor) that save a mission with partial tonnage progress, or copy one.
 - **Today (bugged):** No in-game effect. The game never writes a mission file with progress in it (saves store the original mission file plus separate state), and the only mission writer in sh3.exe is the multiplayer generator, which writes fresh objectives.
-- **With the fix:** No visible change in game. Tools that use the fixed SimData.dll save and copy tonnage progress correctly.
-- **Switch:** none (category A)
+- **With the fix:** (not implemented) No visible change in game. Tools that use a fixed SimData.dll would save and copy tonnage progress correctly.
+- **Switch:** none. Not fixed (unreachable in the game: STABILITY_FIXES.md MIS-19, "Not fixed"); SimData/MissionObjects.cpp:229-230 still writes m_nTonnage as CurrentTonnage.
 - **Developer notes:** MissionObjects.cpp:229-230 CObjTonnage::Save and :972 CTrigTonnage copy ctor (m_nCurTonnage = o->m_nTonnage). sh3.exe imports only ??0CMission@@QAE@XZ and Serialize/Deserialize (no copy constructor; the CMission copy ctor at Mission.cpp:731 with the CTrigTonnage copy is unreachable from sh3.exe). Serialize's only caller is MissionGenerator::Generate. In-mission saves (PageSaveInGame.cpp:311-323) copy g_LastMission into the .msf and save the state through ISaveLoad.
 
 <a id="mis-30"></a>
@@ -2222,8 +2222,8 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Verdict:** not player-visible (should be category A)
 - **Where it shows:** Nowhere in stock data: no vanilla graph uses WaitUntilElapsed. Mods only.
 - **Today (bugged):** The command is registered as an action, so its "not yet" result is ignored and it cannot delay anything. It uses real time, not game time, and breaks after 49.7 days of Windows uptime.
-- **With the fix:** Mods could use it as a working delay condition (in game time).
-- **Switch:** none (category A: fixed without a switch; the review had suggested `[Stability] FixWaitUntilElapsed=1`)
+- **With the fix:** (not implemented) Mods could use it as a working delay condition (in game time).
+- **Switch:** none. Not fixed (no stock graph uses the action: STABILITY_FIXES.md MIS-53, "Not fixed"); StateMachineCtl/SMActionInst.cpp:310-323 still uses GetTickCount. The review had suggested `[Stability] FixWaitUntilElapsed=1`.
 - **Developer notes:** AnimActions.cpp:211 registers it with EActionType 1. SMActionInst.cpp:312-323 uses GetTickCount()*0.001f. grep of data/ for "WaitUntilElapsed": no hit, while other action names (PlayAnim, WaitForAnim) do appear in Library/CH.dat, CH2.dat, HELMA.dat.
 
 <a id="col-15"></a>
@@ -2263,7 +2263,7 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Where it shows:** nowhere found: nothing in the rebuilt game or DLLs sends the "delete all animations" message to the animation controller.
 - **Today (bugged):** no effect in the game as rebuilt. If a mod or a not-yet-found code path sent the message, the old animation channels would keep running alongside new ones (doubled animation) and the gun-animation controller (ExtAnimCtl) could use a freed animation.
 - **With the fix:** nothing changes for players.
-- **Switch:** none (category A)
+- **Switch:** none. Not fixed (unreachable: STABILITY_FIXES.md COL-67, "Not fixed"); anim/Anim.cpp's Message 3 is the original's code.
 - **Developer notes:** Anim.cpp:320-335 (Message 3), :374 (~Animation deletes only the AnimNodes). Searched for Message(3, ...) on AnimationControl and for message-3 hierarchy sweeps (CMsgSender) in the whole tree: none (the Message(3) calls in SubCmd.cpp / Game.cpp / SH3Sound go to the sub and sound objects). Also noted: FindAnim (:195-207) dereferences `a` before its NULL test.
 
 <a id="col-82"></a>
