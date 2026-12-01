@@ -4029,7 +4029,7 @@ meaning.
 
 #### gwx.filemanager_newsection_fix
 - status: **DLL-side, not in the exe** (FileManager.dll CIniFile::NewSection, MATCH): built into GWX's
-  FileManager.dll; `[GWX] IniNewSectionFix` (now `[Stability] IniParserFix`) has no effect until our FileManager.dll is built from source (WP9)
+  FileManager.dll; `[GWX] IniNewSectionFix` had no effect until our FileManager.dll was built from source (WP9). Since 2026-11-29 our FileManager.dll zeroes the hash always, without any switch (GW-NewSection, ../stability/STABILITY_FIXES.md); `[Stability] IniParserFix` switches only the whitespace fixes
 - patch / author: unknown (GWX copy only; not in any kit, not MultiSH3's).
 - player effect: none visible. It removes uninitialised data: a section header line with only a comment
   (`NewSection(line, secStart, -1, commentPos)`) used to leave `strSection::hash` (+8) uninitialised, and
@@ -4041,7 +4041,7 @@ meaning.
 - logic: zero all five dwords of the new strSection (name, comment, hash, entries, next) instead of four. The
   changed edi is not used afterwards on the `end == -1` path, and it is reloaded on the other path.
 - source home: IniFile.cpp NewSection: add `s->hash = 0;` (or zero the struct). Rebuildable from source.
-- ini proposal: none needed (always on; a pure bug fix). Optionally `[gwx] IniNewSectionFix` (1). (Became `[Stability] IniParserFix`, 2026-11-29.)
+- ini proposal: none needed (always on; a pure bug fix). Optionally `[gwx] IniNewSectionFix` (1). (2026-11-29: always on, no key; the old key's name lives on only as the fallback of `[Stability] IniParserFix`, the whitespace fixes.)
 - test idea: parse an ini text with a comment-only section line; the section's hash is 0.
 
 ---
