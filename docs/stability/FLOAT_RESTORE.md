@@ -104,6 +104,11 @@ in any case, at each of the three precisions.
   bit). `CPageBarracks::ShowCategoryInfo` and `CPeriscopeKeys::Draw` keep the original's stream on the vanilla
   path after section 1 (only the hook's branch / a constant load added), not emulated. `CAxisRotation::Action`
   is x87-equal after section 1.
+* **Found by the audit of 2026-11-30, not decided (not restored, not accepted):** `MenuLabel::GetTipAlpha` 0x4ce1c0
+  (A3-G2-22, `FixToolTipFadeIn`). 1.4b keeps the sum `fade + delay` in st0 (0x4ce1f6 `fld; fadd`, then `fcomp st(1)`
+  and `fdivr`); ours stores it to a float first (`fstp dword ptr [esp]`, then `fcomp` / `fdiv` from memory), with
+  the switch 0 and with `Enabled=0` as well. The tool tip's fade-in alpha differs in its last bits (0.2f + 0.5f is
+  not a float); nothing visible.
 * **No practical effect, left:** Kernel `PointProjectionOnLine` (no shipped image calls it), SH3Sound `Map`
   (every caller stores the result to a float: proven equal, audit B #29).
 * **The stage-1 residue without a cheap exact form:** the SH3Collisions precision exceptions (Constrain, Push,

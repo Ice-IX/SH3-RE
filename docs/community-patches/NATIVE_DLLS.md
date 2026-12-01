@@ -15,6 +15,13 @@ through a real interface, so that:
 
 * **a vanilla Steam install** can use our plugins: with the Steam exe, or with our exe and no
   communitypatches.ini, they behave exactly like the originals;
+  * One qualification for "our exe, no ini" (audit 2026-11-30): `CP_GetInterface` returns the interface in every
+    case once WinMain has run `CommunityPatches::Startup` (it calls `InterfaceStartup` also when the ini is missing or
+    `[General] Enabled=0`; `PluginOptionsOf` then leaves every option 0 and `collisionDamageFactor` 1.0). A hook that
+    tests only the interface pointer and not its option therefore still goes through its helper: the three SH3Sim
+    hooks (`g_cpSim ? helper(double) : original`, N2.md) round their value to a double first, which at the game's
+    64-bit x87 precision can change the last bit of the stored float (about once in 2^30 evaluations). Only the
+    Steam exe (no export) gives the original path there.
 * **a GWX install** can use our plugins: with our exe and GWX's communitypatches.ini, every feature behaves as
   in GWX, controlled by its ini key.
 

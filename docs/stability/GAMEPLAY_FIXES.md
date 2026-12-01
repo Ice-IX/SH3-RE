@@ -2102,7 +2102,7 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 - **Where it shows:** U-boat page, equipment / coatings tabs; vanilla and GWX.
 - **Today (bugged):** nothing visible was found. Every tab change empties all equipment and coating lists and each tab refills only its own, so the shared list is empty whenever the other tab looks at it.
 - **With the fix:** no visible change expected.
-- **Switch:** none (category A layout clean-up)
+- **Switch:** none (category A layout clean-up). Being a member-layout change it is in effect in every setting, also with `[Stability] Enabled=0`: the class has 8 lists where 1.4b has 7 (1.4b's vector destructor at 0x45a1fa runs over 7, ours over 8; the object is 0xc58 bytes, 1.4b 0xc50), so equipment group 7 and coating group 0 are never the same list (audit 2026-11-30).
 - **Developer notes:** Message 0xaaaa0007 calls LoadState (clears m_be4[0..2] and m_bac[0..6]) before filling the new tab (PageUboat.cpp:2826, 300-311). FillEquipLists only puts snorkel items into m_bac[0] (group 0, the 0x4ee item); its g = 7 pass reads m_equipCfg[7] past the 7-entry table, so it adds something only if that memory holds a non-zero count. FillEquipGroup(7) and UpdateEquipButton(…, 7) run on tab 4, when m_be4[0] is empty.
 
 <a id="sh3b-36"></a>
