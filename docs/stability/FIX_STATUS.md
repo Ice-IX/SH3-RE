@@ -85,7 +85,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | GA-11 | fixed | P1 | PageNetSync.cpp:231,241 IsOutOfRangeA / B return "in range" without g_pOwnContact (or its m_114) |
 | GA-12 | fixed | P1 | PageNetGameSettings.cpp:72,123,134 the mission path is built only when it fits path[] (UpdateMission keeps the old text; OK shows the start-error box); m_45 terminated after the strncpy. The unterminated 64-byte type-1 l |
 | GA-13 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
-| GA-14 | fixed | PX | SH3/Pages/MenuUtils.cpp:643 GetCompassName: STAB_DO(if (heading < -1e7f) heading = 0) before the while (fmodf not imported; at most ~27800 iterations remain; NaN and positive values untouched as before) |
+| GA-14 | fixed | PX | SH3/Pages/MenuUtils.cpp:649 GetCompassName: for heading < -1e7 the loop's own result is computed with fmod (a NaN result, i.e. -inf, gives 0) before the while (at most ~27800 iterations remain; NaN and positive values untouched as before); the callers' clamps (NavMap.cpp:1438, RadioReports.cpp:874) are removed (corrected 2026-11-30: 1.4b never loops for h >= 0, 0x448a54) |
 | GA-15 | fixed | P1 | (part) PageNetSync.cpp:54,123 m_view tested (DrawLines, SaveScrollOrigin) |
 | GA-16 | fixed | P1 | PageTorpedo.cpp:1772 Refresh clears m_6f4 after the drop message (the drop handler breaks before clearing it) |
 | GA-17 | fixed | PX | SH3/Pages/PageInterior.cpp:98 OnClose: STAB_DO(m_screen = 0; m_screenTex = 0; m_screenObj = 0) (no Release; OnClose is only called by the mission-end loop at Game.cpp:501, and ResetAlpha rebinds the screens on every reop |
@@ -104,7 +104,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | GB-14 | fixed | P1 | / GB-15 PageNetFinal.cpp:72,84,86 (master tested as below; item 0x54000001 tested), PageIngameOptions.cpp:63,64,82 (master; the two check boxes) (stabcc IDENTICAL, numstat 4/4 each) |
 | GB-15 | fixed | P1 | PageSettingsMenu.cpp:24,26,28,41,46,51,54,79,90; PageSettings.cpp:49,67,74-76; PageNetLogin.cpp:21-22; PageNetSessionSettings.cpp:59,87; PageRadioMessages.cpp:141,156,174 (with the net pages above) |
 | GB-16 | fixed | P1 | PageNetLobby.cpp:212 join looks the selected session up by key among the state's live sessions |
-| GB-17 | fixed | P1 | PageUZO.cpp:43,62 g_pSubWeapon tested in ResetAlpha; Action re-reads the selection's wetness pointer every frame (but first reads *m_wetness through the previous frame's pointer, so the stale read remains); unsettled after the re-check of 2026-11-30: reach not shown |
+| GB-17 | fixed | P1 | PageUZO.cpp:43,62 g_pSubWeapon tested in ResetAlpha; Action re-reads the selection's wetness pointer every frame BEFORE the read (:62, corrected 2026-11-30: no read through the previous frame's pointer; no selection: 1.0); reach of the 1.4b failure not shown |
 | GB-18 | fixed | P1 | PageHelp.cpp:202 LoadHelp ends with ShowSection(0) so the text item never keeps a freed section (ResetAlpha shows section 0 anyway) |
 | GC-03 | fixed | P7 | SH3Controllers/RayTracedHalo.cpp:35 + RayTracedHalo.h:24 the ctor zeroes m_pLight/m_n50; the copy ctor zeroes m_pLight/m_n48/m_b4C/m_n50 and copies m_pSea. HEADER EDIT (RayTracedHalo.h is included only by RayTracedHalo.c |
 | GC-05 | fixed | P7 | EnvSim/GeneratorControl.cpp:231 FastGenSpeedControl counts i for a stopped fast generator too (identical when all share the same stopped state); include: comment lines 2-3 merged |
@@ -299,7 +299,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | SH3A-04 | fixed | P1 | NetSettings.cpp:122,123,125 FillSession: m_133 / m_173 / m_122 copied bounded (no overrun of m_194 / m_198 or past the description) |
 | SH3A-05 | fixed | P1 | PageFinal.cpp:376,381 FillResults drops an objective line only if it would be written past the end of the page object (in-object spills, e.g. the stock academy exams, unchanged) |
 | SH3A-06 | fixed | P1 | PageFinal.cpp:430,454 end state outside 0x4e..0x55 shows title 0x239 instead of reading past titles[8] |
-| SH3A-07 | fixed | P1 | PageCareerHist.cpp:140-141 (and PagePatrolHist.cpp:167-168) emblem name: after the last '/' or '\' (whole value without either), extension cut only when 4+ characters |
+| SH3A-07 | fixed | P1 | PageCareerHist.cpp:147-148 (and PagePatrolHist.cpp:174-175) emblem name: after the last '/'; after the last '\' only when there is no '/' (the 1.4b failure, 0x464480); the whole value without either; extension cut only when 4+ characters (corrected 2026-11-30) |
 | SH3A-12 | fixed | P1 | CareerUtils.cpp:351,362 InitQualificationFlags clears m_da[q] only for q in 0..8 |
 | SH3A-13 | fixed | P1 | Game.cpp:1001,1009 SetupSlot: grade outside 0..8 -> 0; badge index outside 0..8 skipped -- not done: SetupSlot already fixed (SH3/Game.cpp:1001 mode clamp, :1009 part guard) |
 | SH3A-14 | fixed | PX | SH3/Game.cpp:2078 AttachSlotModel: STAB_RET(!slots[index].object) before ->local.Init (slot left empty; DeleteAllSlotObjects tests object) |
@@ -334,7 +334,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | SH3B-06 | fixed | P1 | CareerUtils.cpp:1064 GetFileWriteTime defines its outputs on failure (empty date text, 0); PageLoadCareer.cpp:489,499,680 delete / load arms: an unreadable selected date counts nothing as newer, an unreadable other date  |
 | SH3B-08 | fixed | P1 | PageLoadCareer.cpp:647 load of a save: <name>.sav and crew_config_<name>.cfg must open before LoadCareer (which deletes the later patrol folders); otherwise the load error box |
 | SH3B-09 | fixed | P1 | PageLoadCareer.cpp:553 deleting a completed patrol also empties the folders m_curPatrol - 1 and m_curPatrol |
-| SH3B-11 | fixed | P1 | PagePatrolHist.cpp:167-168 the same fix in ShowPatrol |
+| SH3B-11 | fixed | P1 | PagePatrolHist.cpp:174-175 the same fix in ShowPatrol (1.4b 0x4631b4-0x4631b7: strrchr with 0x2f) |
 | SH3B-12 | fixed | P1 | PagePatrolHist.cpp:261 patrol label formatted in a 0x400 local (NULL format -> "%d") and cut to buf[28] |
 | SH3B-13 | fixed | P1 | (page part) PageUboatAces.cpp:114,137,153 the ace loop bounded by the 40-entry tables; with Nb = 40 the player's name is shown from g_PlayerName instead of written into m_name[40] (= m_count[0..]) -- not done: game/gameinfo.cpp CGameInfo::LoadAces (875): clamp Nb (m_nAces) to 39 and each NbVal to 10 |
 | SH3B-14 | fixed | P1 | PageSetPlayerName.cpp:95 (96 after the include line) ListCareers stops at 100 names and skips folder names of 0x31+ characters (they cannot be career names; every game-made name is listed as before) |
@@ -345,7 +345,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | SH3B-19 | fixed | P1 | PageMuseum.cpp:153 GetCategory compares the list item in place (same strcmpi chain, no copy into name[20]; NULL item -> "") |
 | SH3B-20 | fixed | P1 | PageTransfer.cpp:122,128 FillFlotillas fills at most 8 m_ids (9th+ active flotillas not listed; <= 8 unchanged) |
 | SH3B-21 | fixed | P1 | (Transfer part) PageTransfer.cpp:133 no active flotilla: the current one is kept in m_ids[0] instead of exit(0) |
-| SH3B-22 | fixed | P1 | PageTransfer.cpp:202 Transfer does nothing while no flotilla is checked (m_sel -1); the m_focusable change of the doc not applied (a visible UI state in a non-faulting path) |
+| SH3B-22 | fixed | P1 | PageTransfer.cpp:205 `CanTransfer() && m_sel != -1`: CanTransfer and its refusal box run first, as in 1.4b, then Transfer does nothing while no flotilla is checked (m_sel -1) (order corrected 2026-11-30); the m_focusable change of the doc not applied (a visible UI state in a non-faulting path) |
 | SH3B-23 | fixed | P1 | PageTransfer.cpp:219-220 the departure point's longitude and latitude stored in m_1d9e50 / m_departurePointLat (overwritten before use, except with FixDepartureBaseLookup=1 and a home base not in the flotilla's list (SH3A-19), where the stored point reaches the player sub file) |
 | SH3B-25 | fixed | P1 | PageUboat.cpp:670,694 the partner station writes (0x2b / 3) skipped when FindCrewValue found none (no m_compCrew[-1][-1]) |
 | SH3B-26 | fixed | P1 | PageUboat.cpp:542,612,638,2015 (FindRoomCfg -1: UpdateBoatType / ResetEquipDefaults / ResetCrewSlots / ResetGuns keep the current values), 574 (FillTypeList), 1530 (SetCampaign renown text), 2373, 2404 (SetupBoat), 2554  |
@@ -401,7 +401,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | SIM-213 | fixed | P2 | game/gameinfo.cpp:1596,1627 a side outside 0..2 contributes no renown; :1597 at most 100 sunk ships; :1598-1599 names/classes cut to 0x1d characters |
 | SIM-214 | fixed | P2 | game/gameinfo.cpp:617,629,644 (save), :2969,2980,2994,3005 (ReadPatrolsFile), :3872,3882,3894,3904 (Init) the per-class list loops bounded to 20 and the sunk list to 100; the stored counts are kept (UpdateRenownInPatrol' |
 | SIM-215 | fixed | P2 | game/scene.cpp:471 AddLoadError appends only while the name and the list fit their buffers; :484,:777 ReportLoadErrors / LoadScene write the '.' into an empty list without index -1 |
-| SIM-216 | fixed | P2 | game/scene.cpp:1683 Answer case 4 success test needs a non-null object (a null one goes to the "already loaded" log); :1693, :1732 the log prints "?" when FindBypID finds nothing |
+| SIM-216 | fixed | P2 | game/scene.cpp:1676 Answer case 4: a null object goes to the "already loaded" log only for the flag combinations in which 1.4b dereferences it; with g_bObjectUnlit 0 and flag2 set it returns silently as 1.4b (0x4da69f / 0x4da6b7; corrected 2026-11-30); :1686, :1725 the log prints "?" when FindBypID finds nothing |
 | SIM-217 | fixed | PX | SH3/Game.cpp:2078 AttachSlotModel: STAB_RET(!slots[index].object) before ->local.Init (slot left empty; DeleteAllSlotObjects tests object) |
 | SIM-218 | fixed | P2 | game/gameinfo.cpp:1820-1839 FindHeadModels: cwd restored on the error path, too-long paths skipped, find handle closed; :1851 FindHeadFiles, :1871 CollectTgaFiles (<= 10 textures), :1889/1896 ScanHeadFolder (m_dat cleare |
 | SIM-220 | fixed | P2 | game/ConfigureMan.cpp:50 DrawRank(-1) releases the render target before returning; :72 Rot normalised to 0..3; :111 InitRanks' WriteMessage test covers both sizes |
@@ -417,7 +417,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | UI-04 | fixed | P6 | sh3commands/InOutCmd/KeyCmd.cpp:87 (orig 78) the bound is tested before every key write (message + return, as the per-command test); :44 negative MaxKeyCommandsNb -> 0 |
 | UI-05 | fixed | P6 | menubase/menucontrols.cpp:2825,2829 InsertItem shift starts at m_numItems; pos < 0 rejected |
 | UI-06 | fixed | P6 | menubase/menumanagers.cpp:293 DrawCursor returns for m_curCursor out of range / NULL material / NULL texture; :101,:104 the sprintf formats bounded with precisions (%.6s into msg[64], %.231s into file[256]; sh3.exe impor |
-| UI-07 | fixed | P6 | menubase/menubase.cpp:33 Ease returns 0 (end of move) when r < 2^23 (garbage key index); valid t unchanged |
+| UI-07 | fixed | P6 | menubase/menubase.cpp:35 Ease: the key index k as 1.4b computes it (0x4cc292-0x4cc2a0, -1 clamped to 0); returns 0 (end of the move) only when k > 3, outside the 5-key table; k 0..3 unchanged (corrected 2026-11-30: the first form, r < 2^23, also caught the valid k) |
 | UI-08 | fixed | P6 | menubase/menucontrols.cpp:2354,2362,2366,2375 MenuEditBox setters terminate m_text (owned buffer: at m_maxLen, it has maxLen+1 bytes; SetBuffer buffer: at m_maxLen-1) |
 | UI-09 | fixed | P1 | PageCaptainLog.cpp:83 m_edit->SetMaxLength(0x3f6) instead of the raw m_maxLen store (no-op with the stock ini) |
 | UI-10 | fixed | P6 | menubase/menucontrols.cpp:532,2777,2803,2834,2839,2869 (a) DrawScrambledText copy cut to 51 chars; (b) every type-1 strncpy (SetItem/AddItem/InsertItem shift+insert/RemoveItem shift) terminated at m_itemLen-1 |
@@ -435,7 +435,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | UI-24 | fixed | P6 | Menu/MapGrid.cpp:1798 bands 72-74 return "NO GRID" before AppendSub_49ca80 (the original's result, without the stray read) |
 | UI-25 | fixed | P6 | sh3commands/InOutCmd/SubCmd.cpp:295 ctor sets m_gunCamera = -1; :801 the loop also ends after one round of 9-10-11 when the start value is outside the cycle (no counter needed) |
 | UI-26 | fixed | P6 | sh3commands/InOutCmd/SubCmd.cpp:334 (Reset: no master = mode 0), :1216-1225 (4 radar cases test m_stations as the cases above), CameraCmd.cpp:56 (Update returns without m_camera), SoundCmd.cpp:55 (IsStationActive: no g_p |
-| UI-27 | fixed | P6 | Menu/SoundSM.cpp:154 SetSoundVariant returns for NULL / < 2 / >= MAX_PATH names; :200 PlayExtMsg stops the parameter loop without controller/prefix/suffix (the message is still removed); :205 skips a value outside 0..6 f |
+| UI-27 | fixed | P6 | Menu/SoundSM.cpp:154 SetSoundVariant returns for NULL / < 2 / >= MAX_PATH names; :200 PlayExtMsg stops the parameter loop without controller/prefix/suffix (the message is still removed); :203 skips only a flat index m_val[i] + 7i outside 0..48 (m_ogg[7][7] read flat, as 1.4b; corrected 2026-11-30) f |
 | UI-29 | fixed | P6 | Menu/RadioReports.cpp:961 the contact-line loop stops when the next line would not fit text[0x2000] |
 | UI-30 | fixed | P6 | Menu/SaveMsgs.cpp:453,479 when the read overran (stream error) Serialize refills the payload from the current settings (the message's own OnSend), so OnReceive leaves them unchanged (no new member needed) |
 | UI-32 | fixed | P6 | menubase/menubase.cpp:471 HitTest uses this->GetAbsPos (callers always pass the focus: identical) |
@@ -446,7 +446,7 @@ moved to category B: 3, needs evidence (diagnostic where noted): 2, fixed: 409, 
 | UI-38 | fixed | R2 | EventCamera/EventCamera.cpp / .h, EvLaunch.cpp: |
 | UI-40 | fixed | P6 | Intro/Windowless.cpp:443 EC_ERRORABORT / EC_USERABORT / EC_ERROR_STILLPLAYING also CloseClip (ends the loop); :622 CoUninitialize on the no-VMR9 return |
 | UI-41 | fixed | P6 | Menu/GunSight.cpp:106 Select: no current ammo (< 0) returns false; :113 the selected-button store only for cur < m_count (the wild store). Deviation: an ammo index 4..6 with ammo = -1 is NOT refused (it is a valid CGun s |
-| UI-42 | fixed | P6 | Menu/NavMap.cpp:1944,1962,2474 g_mapIcons[..][m_nSizeClass] index out of 0..3 -> 0 |
+| UI-42 | fixed | P6 | Menu/NavMap.cpp:420 StabMapIcon, used at :1948, :1966, :2478: g_mapIcons[5][4] read flat as 1.4b, [cat * 4 + size class]; only a flat index outside 0..19 gives no icon (corrected 2026-11-30: the first form bounded the size class to 0..3) |
 | UI-43 | fixed | P6 | Menu/NavMap.cpp:2353,2365 %259s in both sscanf (the stale-value behaviour kept) |
 | UI-44 | fixed | P6 | Menu/PageLoading.cpp:434,441,448 bounded copies of g_LastMission / g_customMission into path[0x200]; :455 media.cfg appended only when it fits |
 | UI-45 | fixed | P6 | sh3commands/InOutCmd/AI_SM_Actions.cpp:192 the re-post keeps p2/p3 |
@@ -490,10 +490,10 @@ The stage-2 diff was audited again (docs/stability/audit2/README.md); the confir
 | A2-EXE-11 | fixed | audit 2 | SH3/Pages/PageBarracks.cpp:5656-5676 RecoverCrew: the removal test is the original `<= -1.0f` again; with the fixes on the first loop returns after a pass that ticked nobody and the second returns before a draw when no member has m_a0 >= 0 |
 | A2-EXE-12 | fixed | audit 2 | sh3commands/StabFmt.h:63-76 StabFmtNeed loops over the VC7.1 CRT's size prefixes: h, N, F skipped, l and w mark wide (a wide %s is refused), L / I refused, repeated prefixes consumed |
 | A2-EXE-13 | fixed | audit 2 | SH3/Pages/PageShell.cpp:514,521,528,535,542,549 the six SH3B-39 guards are `(unsigned)type < 11` (the size of m_300) instead of `>= 0` |
-| A2-EXE-14 | fixed | audit 2 | SH3/Pages/PageUboat.cpp:2872 ShowCampaign uses SetCampaign's SH3B-26 expression: n < 12, else an empty price; the year row clamped to the table's years |
+| A2-EXE-14 | fixed | audit 2 | SH3/Pages/PageUboat.cpp:2872 ShowCampaign uses SetCampaign's SH3B-26 expression: n < 12, else an empty price; the year row clamped to the table's 10 rows, 0..9 (corrected 2026-11-30: not to NbYears - 1; rows past NbYears read 0 as in 1.4b) |
 | A2-EXE-15 | fixed | audit 2 | SH3/Pages/PageTDC.cpp:219 UpdateMode: `STAB_RET(!g_pSubWeapon \|\| !g_pSubWeapon->m_pTDC)` moved to the top, before the IsManualSpeed call; the later copy removed |
 | A2-EXE-16 | fixed | audit 2 | SH3/Pages/PageLoadCareer.cpp:679 Load arm (save type 3): a failed GetFileWriteTime sets date1 = time1 = 0x7fffffff, as the delete arm does, so no other save counts as "newer" |
-| A2-EXE-17 | fixed | audit 2 | SH3/Pages/PageNetSession.cpp:625 the chat list is filled only when it exists; :739 the Start arm returns without net state, local player or sync object 0xab0440ba; :749 m_118 guarded |
+| A2-EXE-17 | fixed | audit 2 | SH3/Pages/PageNetSession.cpp:625 the chat list is filled only when it exists; :739 the Start arm returns without net state or sync object 0xab0440ba (GB-04's line: still an early return); :742 the local player is tested at 1.4b's dereference, inside the loop for a non-NULL entry (corrected 2026-11-30); :749 m_118 guarded |
 | A2-EXE-18 | fixed | audit 2 | game/TerUtils.cpp:44 RleDecode16: `STAB_RETV(len < 2, -1)` stands before the count is read |
 | A2-EXE-19 | fixed | audit 2 | Menu/UnitPicker.cpp:335-336,346-347 Pick: the active-camera query (0xce48e009) runs only while a zoom-out is pending or just before a zoom-in is issued |
 | A2-EXE-20 | fixed | audit 2 | SH3/Game.cpp:2240 CNetText::Serialize: after the first 1000 bytes the rest of an over-long peer text is skipped in the stream, or the stream error is set when it would pass the end |
@@ -536,7 +536,7 @@ Findings, fixes and reviews: docs/stability/audit3/ (README of the round: verifi
 | A3-G1-04 | fixed (B: FixStartYearBoatType, default 1) | audit 3 | SH3/Pages/PageCareerMain.cpp:409-416 UpdateSubType() runs after UpdateFlotillas(true) / UpdateBase() (ResetAlpha's order) |
 | A3-G1-05 | fixed (B: FixPatrolReportRank, default 1) | audit 3 | SH3/Pages/PagePatrolHist.cpp:163-169 the promotion line prints the record's own rank when it is 10..13, else the current rank |
 | A3-G1-06 | fixed | audit 3 | SH3/Pages/PageCareerMenu.cpp:161-168 under StabOn the day, month and year texts are written from m_day / m_month / m_year as Action does (month name only for 1..12) |
-| A3-G1-07 | fixed | audit 3 | SH3/Pages/PageTDC.cpp:170 the "cut the last two characters" store only for a caption of 2+ characters; SH3/Pages/PageCaptainLog.cpp:50 m_page = 0 before it is copied. With the two leads: PageTDC.cpp:164 a tube number outside 1..32 ends the list; SH3/Pages/MenuUtils.cpp:333-338 ParseIntList steps over blanks and one sign |
+| A3-G1-07 | fixed | audit 3 | SH3/Pages/PageTDC.cpp:170 the "cut the last two characters" store only for a caption of 2+ characters; SH3/Pages/PageCaptainLog.cpp:50 m_page = 0 before it is copied. With the two leads: the tube-number guard at PageTDC.cpp:164 is removed again (2026-11-30: no 1.4b fault, `shl eax, cl` at 0x47fe8e masks the count and GetTorpedoName is a switch); SH3/Pages/MenuUtils.cpp:333-338 ParseIntList steps over blanks and one sign |
 | A3-G1-08 | fixed (B: FixRealismEscape, default 1) | audit 3 | SH3/Pages/PageGameplaySettings.cpp:33-40 Action reloads the saved settings when MenuPage::Action took the Escape branch |
 | A3-G1-09 | fixed (B: FixFlotillaLastDay, default 1) | audit 3 | SH3/Pages/CareerUtils.cpp:1206-1216 (StabFlotillaAt), :1257 (UpdateCareerAfterDays), :1294 (UpdateAvailableFlotillas): `date <= end` with the switch |
 | A3-G1-10 | fixed (B: FixFastSecondClick, default 0) | audit 3 | SH3/input.cpp:26-69, :220-234 an unconsumed WM_LBUTTONDBLCLK becomes a left press at the next frame start; SH3/Main.cpp:127, :170; SH3/Game.cpp:1409; PageBarracks.cpp:8797 and PageUboat.cpp:2985 mark the double click as consumed. Open: A3-REV-03 (with FixOneFrameClick, a double click inside one message pump gives one click) |
