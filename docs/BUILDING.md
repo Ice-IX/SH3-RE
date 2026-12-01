@@ -89,7 +89,9 @@ and under which licence: `src\...\Sound\mpglib\LICENSE-NOTES.md`.
 ### Python
 
 * **Python 3.8 or newer** for Windows (tested with 3.13), on PATH as `python`, or pass `-Python <path>`.
-* `pip install olefile pefile`. `olefile` reads the `.msi` databases during the setup (not needed with
+* `pip install olefile pefile capstone`. `capstone` is used by the DLL checks (`check_dll.py` compares the
+  code of vftable slots that have no name; without it the checks of `StateMachine.dll`, `MessageNet.dll` and
+  `SimData.dll` stop with a `ModuleNotFoundError`, and `build.cmd` does not test for it up front). `olefile` reads the `.msi` databases during the setup (not needed with
   `-UseMsiexec` or `-SkipSetup`). `pefile` reads the icon out of your `sh3.exe` and the DLLs for their checks
   (not needed with `-NoIcon` and `-NoKernel`).
 
@@ -169,7 +171,7 @@ The SHA-256 of the images differs per build (the linker writes the current time)
 | `-VanillaDir DIR` | A folder with 1.4b originals for the images your game folder has only patched (GWX's six). |
 | `-KernelOriginal FILE` | The original `Kernel.dll` for its check (default: in the game folder). |
 | `-SkipSetup` / `-SetupOnly` | Use the existing tooling folder (still checked) / stop after the setup. |
-| `-Tools`, `-Out`, `-ClTmp`, `-ThirdParty` | Set the folders (`-ClTmp`: the compiler's temporary folders, default `<Tools>\t`). |
+| `-Tools`, `-Out`, `-ClTmp`, `-ThirdParty` | Set the folders. `-Tools`: the tooling folder, default `<clone>\tools` (not tracked by git). A second clone or a git worktree has no tooling folder of its own: pass `-Tools <the folder of the first setup>` together with `-SkipSetup`, or the toolchain check fails. `-ClTmp`: the compiler's temporary folders, default `<Tools>\t`. `-ThirdParty`: default `<Tools>\third_party`. |
 | `-Mode cp+mod` / `cp` / `mod` | What `sh3.exe` contains: the community patches and the display code (default), the community patches alone, or the display code alone (then our plugins behave as the 1.4b ones). The stage-2 fixes are in every mode. |
 | `-NoKernel` | Build `sh3.exe` alone (no DirectX SDK or third-party archives needed). |
 | `-NoDlls` | Build `sh3.exe` and `Kernel.dll` only (no third-party archives needed). |
@@ -177,7 +179,7 @@ The SHA-256 of the images differs per build (the linker writes the current time)
 | `-NoLaa` | Build `sh3.exe` without the large-address-aware flag. |
 | `-NoDownload` | Never download the third-party archives. |
 | `-UseMsiexec` | Unpack the `.msi` files with Windows Installer (about 700 MB more; still nothing installed). |
-| `-AllowPathMismatch` | Accepted for older command lines; does nothing. |
+| `-AllowPathMismatch`, `-Native` | Accepted for older command lines; do nothing. |
 | `-Jobs N` | Parallel compiles (default 2). |
 
 ### Install

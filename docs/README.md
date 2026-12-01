@@ -36,7 +36,9 @@ The fixes of the original game's crash, hang, corruption and gameplay bugs, each
 
 Every game DLL and `.act` plugin built from source alone, functionally identical to the original (not
 byte-identical): **stage 1 is done.** All 27 images build and pass their interface check (`check_dll.py`);
-of their 7,300 functions 6,594 are byte-identical and 705 proven functionally equal (FUNC-EQ), none open.
+of their 7,300 functions 6,594 are byte-identical and 705 proven functionally equal (FUNC-EQ), none open (the
+7,300th, SH3Sim's `SimWriteInt`, is inlined everywhere). These are the numbers of tag `v1.3`; this branch's
+stage-2 fixes are made inside those functions.
 `build.cmd` builds them all after `sh3.exe` ([BUILDING.md](BUILDING.md#usage)). To test:
 copy the output into a copy of the game folder and play ([../README.md](../README.md#build-and-install),
 [dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md)). Only `Kernel.dll` has been tried in the game so far.
@@ -48,7 +50,7 @@ copy the output into a copy of the game folder and play ([../README.md](../READM
 | [dll-rebuild/KERNEL_TEST.md](dll-rebuild/KERNEL_TEST.md) | How to try the rebuilt DLLs in the game on a copy of the game folder, and what to report. |
 | [dll-rebuild/QUESTIONS.md](dll-rebuild/QUESTIONS.md) | The user's decisions for the DLL work (free layout, original bugs kept, third-party code, the ubi.com stub). |
 | [dll-rebuild/CALLCHECK.md](dll-rebuild/CALLCHECK.md) | The call- and data-target check over every image. |
-| `dll-rebuild/K1.md`-`K7.md`, `P1.md`-`P13.md` | The review packages: per function the verdict, the evidence and the real differences found and fixed (P11: Sound.act and its third-party sources, P12: Multiplayer.act's ubi.com stub, P13: Intro.dll). |
+| `dll-rebuild/K1.md`-`K5.md`, `K7.md`, `P1.md`-`P13.md` | The review packages: per function the verdict, the evidence and the real differences found and fixed (P11: Sound.act and its third-party sources, P12: Multiplayer.act's ubi.com stub, P13: Intro.dll). |
 | `dll-rebuild/EOS1_*.md` | The end-of-stage-1 checks over every image. |
 
 ## docs/modernization/ (display, and the stage-3 plan)
@@ -62,7 +64,7 @@ Not tested in the game yet.
 | [modernization/RESOLUTION.md](modernization/RESOLUTION.md) | User guide: the `[Display]` keys of communitypatches.ini, examples (stock 1080p, GWX 1080p, 1440p, 4K), removing GWX's d3d9.dll, the log, known limitations, the first-play checklist. |
 | [modernization/RESOLUTION_DESIGN.md](modernization/RESOLUTION_DESIGN.md) | The options, the user's choices and the implementation: keys, hooks, the UI mapping, FOV and reticle calibration (stock vs GWX camera data), the 2D drawing audit, the antialiasing deferral. |
 | [modernization/RESOLUTION_INVESTIGATION.md](modernization/RESOLUTION_INVESTIGATION.md) | How resolution, the UI layout and GWX's d3d9.dll wrapper work in the original game. |
-| [modernization/STAGE3_PLAN.md](modernization/STAGE3_PLAN.md) | The agreed plan for stage 3 (not started): branch off SH3-Premodernization, 3a x86 on VS2022 with unchanged behaviour, 3b cleanup of the byte-matching devices, 3c x86_64; x64 and x86 saves identical. |
+| [modernization/STAGE3_PLAN.md](modernization/STAGE3_PLAN.md) | The agreed plan for stage 3 (written before it began; the work is on the branch `SH3-Modernization`): branch off SH3-Premodernization, 3a x86 on VS2022 with unchanged behaviour, 3b cleanup of the byte-matching devices, 3c x86_64; x64 and x86 saves identical. |
 
 ## docs/community-patches/ (the community patches)
 

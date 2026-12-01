@@ -1,6 +1,30 @@
 # Project status
 
-State of 2026-11-20. Every number on this page comes from the project's own tools and reports,
+## The state of this branch (SH3-Premodernization, 2026-11-30)
+
+The rest of this page describes the **byte-identical reconstruction** as it stood on 2026-11-20 (the line that
+ends in tag `v1.3`); its numbers are that line's and were not measured again for this branch. Since then:
+
+* **All 27 DLLs and plugins are built from source** (stage 1, tag `v1.3`): functional builds, not
+  byte-identical; per image the interface check passes and every function is byte-identical or recorded as
+  functionally equal ([dll-rebuild/DLL_OVERVIEW.md](dll-rebuild/DLL_OVERVIEW.md)). This includes `Intro.dll`
+  (27 functions), which the note below the per-image table still calls "not reconstructed", `Sound.act`'s
+  Ogg Vorbis / MP3 decoders (compiled from the public library releases; "Out of scope" below still calls them
+  a library that cannot be rebuilt) and `Multiplayer.act`, whose ubi.com lobby is a stub.
+* **This branch builds functional images only** (`build.cmd`, [BUILDING.md](BUILDING.md)): the byte-identical
+  `sh3.exe` and the GWX-compatible mode ended with tag `v1.3`. On top of the reconstruction it carries the
+  stage-2 fixes ([stability/](stability/README.md)), the community patches with their plugin-side features in
+  our own plugins (the "temporary: through GWX's own patched plugins" row below is the state of the older
+  branch `SH3-Community-Patches`), and the display code.
+* The per-image counts below are those of 2026-11-20. The reports have moved since for some images (today's
+  `progress.py`: sound 264 annotated / 214 MATCH / 50 DIFF, sh3sim 999 / 731 / 268, sh3controllers 575 / 538 /
+  37, envsim 318 / 268 / 50, sh3collisions 543 / 433 / 110, cameramanager 62 / 58 / 4, statemachinectl 159 /
+  152 / 7, intro 27 / 27 / 0; every DIFF is recorded FUNC-EQ except one of SH3Sim's).
+* Stage 3 (Visual Studio 2022, then x86_64) is in progress on the branch `SH3-Modernization`.
+
+## The byte-identical reconstruction (state of 2026-11-20)
+
+Every number below comes from the project's own tools and reports,
 listed under [Sources](#sources). Where a number could not be checked it is marked *(unverified)*.
 
 ## What this project is
@@ -234,10 +258,10 @@ fixed by default through `Fix...` keys). The numbers above are unchanged by it: 
 | `src/tests/` | Behaviour tests of reconstructed code (per project: `test_*.cpp` plus a `run_tests.py`), for example FileManager's archive, ini-file and config-crypt code. |
 | `re/tools/` | The pipeline (Python): COFF/PE readers and writers (`coff.py`, `image.py`), the function matcher (`sh3match.py`, `ltcgmatch.py`), the relinker and hybrid builder (`relink.py`, `hybrid.py`), the from-source link (`fullarray.py`, `fromsource_*.py`), import-library generation (`mkimplib.py`), models of cl's emission and data order (`clemit.py`, `clorder.py`) and of link's ICF and search order (`linkicf.py`, `linkorder.py`), `progress.py`, and many single-image helper scripts. `re/tools/data/pinned_matches/` holds the pinned-match lists. |
 | `re/layouts/` | One relink layout per image (`<image>.py`, and `<image>_src.py` for from-source links): how each image is linked, recovered from the binary (object order, libraries, sections, import order, fold groups, FITTED link devices). |
-| `re/tests/` | Tests of the tools and the relinks (72 files; `python -m pytest re/tests` or `python -m unittest discover -s re/tests`). Several tests replay random cases through the real compiler and linker to check the models. |
+| `re/tests/` | Tests of the tools and the relinks (79 `test_*.py` files on this branch; `python -m pytest re/tests` or `python -m unittest discover -s re/tests`). Several tests replay random cases through the real compiler and linker to check the models. |
 | `re/docs/` | Technical notes: the decompilation guide, codegen recipes, compiler and linker internals, one note per image, and the status log `STATUS.md`. See the [index](README.md#redocs). |
 | `docs/` | This public documentation. See [README.md](README.md). |
-| `dist/` | Branch SH3-Community-Patches: the shipped `communitypatches.ini`. |
+| `dist/` | The shipped `communitypatches.ini` (and the OneAlex variant). |
 
 Not tracked (whitelisted out by `.gitignore`): the game installations and original binaries, the
 reconstructed vanilla image, analysis exports (`re/analysis/`, Ghidra projects), patch layers,
