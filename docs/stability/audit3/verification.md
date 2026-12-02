@@ -103,7 +103,7 @@ same cases and the same values:
 
 Limits of this measurement: single functions with generated inputs, callees not executed, the emulator's x87;
 the DLLs are the end-of-stage-1 builds, not HEAD (HEAD changed these files only by STAB guards; not re-run).
-Scripts and outputs: `C:\Users\imthe\AppData\Local\Temp\claude\audit3_verify\lead\` (`p7run.py`, `p7out.txt`).
+Scripts and outputs: `%TEMP%\claude\audit3_verify\lead\` (`p7run.py`, `p7out.txt`).
 
 ### Does it change game state in our build, and how much
 

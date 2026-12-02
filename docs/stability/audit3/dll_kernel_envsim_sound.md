@@ -23,7 +23,7 @@ or a NaN-only compare form.**
 - **Tool.** A capstone script disassembles each DIFF function from both images, names call targets (map, reports,
   imports), shows float constants by value and strings by content, and aligns the two listings. A second script
   compares the multisets of immediates, field displacements, float constants, imports, conditional jumps and
-  non-commutative operations per function. Scratch: `C:\Users\imthe\AppData\Local\Temp\claude\audit3_kern\`
+  non-commutative operations per function. Scratch: `%TEMP%\claude\audit3_kern\`
   (`fdiff.py`, `hunks.py`, `msets.py`, `out\<image>\<address>.txt`).
 - **DIFF set.** From `re\progress\{kernel,envsim,sound}`. For Kernel the `.ltcg.json` report of a TU replaces its
   plain report (the plain compile has no cross-TU inlining), which leaves 71 functions.
