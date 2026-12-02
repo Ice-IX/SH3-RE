@@ -541,6 +541,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 - **Trigger:** MP: any peer in the session. The transfer runs during loading, for PlayerSettings and the map.
 - **Effect:** deletion or overwrite of any file the game process can write.
 - **Fix:** accept only the names the game sends (Data/Cfg/PlayerSettings.cfg and Data/Cfg/themap.map, compared case-insensitively), and reject `..`, `:` and leading separators.
+- **Implemented:** only the rejection (Multiplayer/FileTransfer.cpp:474, `StabUnsafeRelPath` in Stability/Stability.h:64-72): OnReceive ignores a file whose name is empty, starts with `/` or `\`, or contains `:` or `..`. The allow-list of the two names was not implemented, so a peer can still make the game delete and rewrite any file below the user folder that it names without those characters (1.4b: any path, `sprintf "%s/%s"` at 0x1000485c and RemoveFile at 0x1000486c with no test; checked 2026-12-01).
 - **Test:** native unit test of the name check.
 - **Notes:** security rather than stability; low priority while MP is LAN-only.
 

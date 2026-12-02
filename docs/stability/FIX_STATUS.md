@@ -8,12 +8,12 @@ The first table (444 rows; the three tables below have 56, 84 and 102 more): mov
 
 | ID | Status | By | Note |
 |---|---|---|---|
-| COL-01 | fixed | P7 | SH3Collisions/ColisionableObject.cpp:1065,1075,1083 (+ SH3ZonesCtrl.cpp FindNearest) case 0x50: no body -> message skipped (true); no zones -> the no-zone path; missing shooter/AmmoDamageInfo -> replayed with g_DefaultAm |
+| COL-01 | fixed | P7 | SH3Collisions/ColisionableObject.cpp:924,1075,1085,1093 (+ SH3ZonesCtrl.cpp:729 FindNearest) case 0x50: no body -> message skipped (true); no zones -> the no-zone path; missing shooter/AmmoDamageInfo -> replayed with g_DefaultAm |
 | COL-02 | fixed | P7 | (extra) SH3Collisions/SH3ColManager.cpp:1091 Explode's area loop tests obj->geometry before reading its radius |
 | COL-03 | fixed | P7 | SH3Collisions/Explossive.cpp:196 deferred RemoveChild(obj, true, true); m_pOwner (existing TRuntime member, only used by Explode's FindCtl) cleared as the "spent" flag, so Explode returns false for a second hit before th |
-| COL-04 | fixed | P7 | SH3Collisions/DamageMessages.cpp:216 read mode: records with a negative start or an index >= GetZoneCount() are read into a scratch int (stream stays in step; stops on a stream error) |
+| COL-04 | fixed | P7 | SH3Collisions/DamageMessages.cpp:222 read mode: records with a negative start or an index >= GetZoneCount() are read into a scratch int (stream stays in step; stops on a stream error) |
 | COL-05 | fixed | P7 | SH3Collisions/DamageEffects.cpp:846 for n >= 256 with (n & 0xFF) < 128 the state buffer gets 128 states (Flood's writes up to byte 383 stay inside); m_nStates (wire count) reset to (unsigned char)n |
-| COL-06 | fixed | P7 | SH3Collisions/DamageMessages.cpp:142 read mode: a received count larger than the allocated one keeps the local m_nStates and reads the surplus states into a scratch byte |
+| COL-06 | fixed | P7 | SH3Collisions/DamageMessages.cpp:150 read mode: a received count larger than the allocated one keeps the local m_nStates and reads the surplus states into a scratch byte |
 | COL-07 | fixed | P7 | SH3Collisions/DamageEffects.cpp:529,695 + DamageMessages.cpp:197 the start-up test (zones controller present and g_pZonesProps) is done inline before Action(0); when it fails the callers return (OnReceive true, HandleMes |
 | COL-08 | fixed | P7 | SH3Collisions/SH3CollisionEffects.cpp OnCollision / CheckZone and UpdateZones' linking return early without g_pZonesProps; a zone type < 0 is "no type" at every use (STAB_ZONETYPE), a negative m_nDefault is 0. kind3a 2026-11-30: the pre-pass that reset every out-of-range type before linking is removed (SH3ZonesCtrl.cpp:697); as in 1.4b a type >= the count is reset at the zone's own turn (0x1000fe60-0x1000fe9a, signed) |
 | COL-09 | fixed | P7 | SH3Collisions/SH3ZonesCtrl.cpp:542,545,641-651 the collector counts always but stores 64 per kind; Load's text: name %.100s, loops clamped to 64, a number is appended only while it fits (room kept for the tail). sprintf  |
@@ -154,7 +154,7 @@ The first table (444 rows; the three tables below have 56, 84 and 102 more): mov
 | K-ComputeNormals | fixed | P5 | Kernel/Object.cpp:176,185 the vertex-normal sum and normalise passes need `normals` |
 | K-Controllers | fixed | B6 | (A part) Kernel/Kernel.cpp:50 FaInvScale: inv 0 instead of +inf for a flat frame, so no NaN reaches the short conversion (1.4b converts through _ftol2 0x10047844, which gives 0 for NaN/inf: nothing visible changes); parts 1 and 4 are category B (FixKernelControllers), part 3 (two-sub-controller Transform3D path) not done |
 | K-SetRenderTarget | fixed | P5 | Kernel/OTLENG_dx.CPP:2290,2295 return for t / t->data NULL; the kind-6 branch needs d->tex |
-| K-TMAP | fixed | P5 | Kernel/Load.cpp:763,765 set index k >= 0 && k < 4 (else skipped as today); a set past the chunk ends the extra blocks |
+| K-TMAP | fixed | P5 | Kernel/Load.cpp:770,772 set index k >= 0 && k < 4 (else skipped as today); a set past the chunk ends the extra blocks |
 | K-gliReadTGA | partly fixed | P5 | Kernel/TEXMGR_dx.CPP:211 palette index clamped to cmapEntries - 1. PARTIAL: the header / RLE bounds against the buffer size need gliReadTGA(char *) to take a size (declaration change in Kernel.h / tga.h, not allowed); ov |
 | K-CreateDrawList16 | fixed | R1 | Kernel/OTLENG_dx.CPP sGeometry::CreateDrawList (:2458-2480, :2517, :2628-2647), DrawBatch (:795), KernelImpl_D3D.h sDrawList::rebased (new member, internal struct). With the fixes on: indices collected as ints, dedupe ta ... kind3a 2026-11-30: the original's unsplit pass runs first (with 1.4b's "Geometry too big" message at nv == 0xffff, 0x10016466); the batch split and rebased indices are used only when that pass ends above 0x10000 vertices |
 | KRN-01 | fixed | P5 | Kernel/OTLENG_dx.CPP:517,586 PrimVB released only when set; :605 dl->vb released and cleared; :814 BeginPrimitives without PrimVB writes into a scratch block (STAB-only static, 0x4000 vertices) and draws nothing; :826 Fl |
@@ -216,9 +216,9 @@ The first table (444 rows; the three tables below have 56, 84 and 102 more): mov
 | MIS-33 | fixed | P2 | Mission/MisFight.cpp:292-293 CreateAirStrike: dist == 0 exactly gives the offset (41000, 0) instead of NaN |
 | MIS-34 | fixed | P2 | Mission/SM_Mission.cpp:59 FindContactInSector returns false without g_pContactsMgr / g_pOwnContact |
 | MIS-35 | fixed | P2 | Mission/Logging.cpp:90,128 CLogbook Load/Save: the modal MessageBox per unknown entry is dropped (entry skipped as before; no log call, so no new import) |
-| MIS-39 | fixed | P2 | StateMachine/StateMachine.cpp:705,727,729,735,742 TAG_STATENAME index bounds-checked; ints set to -1 before each Read so a short read gives a rejected index (the loop itself still ends on the next tag Read) |
+| MIS-39 | fixed | P2 | StateMachine/StateMachine.cpp:720,742,744,750,757 TAG_STATENAME index bounds-checked; ints set to -1 before each Read so a short read gives a rejected index (the loop itself still ends on the next tag Read) |
 | MIS-40 | fixed | P2 | StateMachine/StateMachine.cpp:682,1056,1059 negative state/transition rejected in AddAction and SetTransitionTarget |
-| MIS-41 | fixed | P2 | StateMachine/StateMachine.cpp:74,82 ReadString keeps at most max-1 chars + NUL inside dst, skips the rest of an over-long string; no dst[-1], end-of-data keeps the last char |
+| MIS-41 | fixed | P2 | StateMachine/StateMachine.cpp:75,83,90 ReadString keeps at most max-1 chars + NUL inside dst, skips the rest of an over-long string; no dst[-1], end-of-data keeps the last char |
 | MIS-42 | fixed | P2 | StateMachine/StateMachine.cpp:544,561 Assign: StabCopy into the 256-byte static; the 41st word ends the parse (*p = 0) |
 | MIS-43 | fixed | P2 | StateMachineCtl/StateMachineWrapper.cpp:373,375 reload uses argv[i] (strcmp-equal to the freed class name) as the map key |
 | MIS-44 | fixed | P2 | StateMachineCtl/SMActionInst.cpp:39,144 CQueuedAnim::m_szName and wrapper m_szState copied with StabCopy (63 chars) |
@@ -269,12 +269,12 @@ The first table (444 rows; the three tables below have 56, 84 and 102 more): mov
 | MP-28 | fixed | P4 | Multiplayer/PageNetSession.cpp:228,784,817,841,932 PollLobby uses code 0x1393 when the client is gone; Leave cases 7/9 test the lobby; Request5 fails (SetB(0x29b), before InitNet) without a remote lobby; Request6 tests Q |
 | MP-101 | fixed | P4 | Multiplayer/Client.cpp:799,1407 OnReceive_PlayerLeft(master) only marks the client disconnected (m_bConnected = false; reason 666 parked as -666); CClient::Action disconnects after Process returns and restores 666, so th |
 | MP-102 | fixed | P4 | Multiplayer/Client.cpp:1189,1315 SStartInfo::Serialize fails the stream for more than 8 players (OnStartGame then returns at its existing error test); OnStartGame's k is clamped into m_Players[8] |
-| MP-103 | fixed | P4 | Multiplayer/SessionInfo.cpp:73 and Replay.cpp:601 (no declaration change, so no size parameter): before reading the player name / the save-header tag, a length byte >= the field size fails the stream (OnStartGame and CRe |
+| MP-103 | fixed | P4 | Multiplayer/SessionInfo.cpp:73 and Replay.cpp:608 (no declaration change, so no size parameter): before reading the player name / the save-header tag, a length byte >= the field size fails the stream (OnStartGame and CRe |
 | MP-104 | fixed | P4 | Multiplayer/Client.cpp:1297 OnDeleteBarrier's read-failure path only traces (no Clear with an unread/unchecked id) |
 | MP-105 | fixed | P4 | Multiplayer/Client.cpp:869 OnReceive_PlayerPing returns for an unknown id |
 | MP-106 | fixed | R4 | Multiplayer/Client.cpp IsBarrierSet / StabBarrierExpired / StabBarrierDone / SetBarrier / Disconnect, new member `m_nStabWaitStart[3]` (CClient is not exported). SetBarrier records when this machine reached a barrier (Ge |
 | MP-107 | fixed | R4 | Multiplayer/Client.cpp CStabClientLock in SendMessage (every library send: OnSend, barriers, start), Receive (Peek / OnData's queue reads), OnData (also its player-list read) and AddMessage; Multiplayer/Master.cpp StabMa |
-| MP-108 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md) |
+| MP-108 | fixed | lead | earlier batch (see the Progress table of STABILITY_FIXES.md). Multiplayer/FileTransfer.cpp:474 + Stability/Stability.h:64-72 StabUnsafeRelPath: a received file whose name is empty, starts with `/` or `\`, or contains `:` or `..` is ignored (1.4b 0x1000485c builds "%s/%s" from it and removes that file, 0x1000486c). The two-name allow-list of the entry's Fix line was not implemented: any other relative name inside the user folder is still accepted |
 | MP-109 | fixed | P4 | Multiplayer/FileTransfer.cpp:73,481 BuildPath returns 0 when the name has no '.' (instead of scanning before the name); OnReceive copies "" into m_Path when BuildPath fails (no file is written: fopen("") fails) |
 | MP-110 | fixed | P4 | Multiplayer/FileTransfer.cpp:400 a received chunk longer than buf[0x400] or than the rest of the packet is neither read nor appended to the file |
 | MP-111 | fixed | P4 | Multiplayer/FileTransfer.cpp:420,437 SetStatus ignores and OnFile returns 3 for a slot >= the slot vector's size |
