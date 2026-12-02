@@ -89,6 +89,16 @@ store, so two stores that round to the same float can still differ in it.
   (`fstp qword [esp+0x8c]`, 126 entries in 4 cases). It is a stack temporary the original keeps in st(0), and a
   double holds the value exactly, so it is not observable. The precision exception is withdrawn (P5.md and
   DLL_OVERVIEW's exception list still name it; the record now says so).
+  Correction (full audit, 2026-12-01): "a double holds the value exactly" is true at 53-bit precision, where
+  these runs were made, not at the game's 64-bit (0x037f). There the original keeps the product of the offset and
+  the reciprocal at 64 bits (0x10001bb3 `fld [esp+0x48]; fmul st(1)` ... 0x10001be3 `fmul st(2)`; `fstp dword
+  [esp+0x30]`), ours rounds it to 53 bits in the slot first (shipped build 0x10001cc9 `fmul st(1)`; 0x10001ccb
+  `fstp qword [esp+0x8c]`; 0x10001d00 `fmul qword [esp+0x8c]`; `fstp dword`). The same P5 runs at 0x037f show it
+  as a two-sided --fpx entry (one intermediate, some hundred units of the 64-bit mantissa apart) in 28 of 60 and
+  36 of 40 cases; every stored float, call and return is equal in all 100 cases. What is left is a double
+  rounding (64 -> 53 -> 24 bits against 64 -> 24): one ulp of one component of a bird's push vector when the
+  64-bit product lies within 2^-53 (relative) of a float rounding boundary, in the order of 1 evaluation in 2^29.
+  Not visible; the difference is in the stage-1 code (the same with and without STAB_ENABLED).
 
 `fptrace.py` with `FPTRACE_ROUND=1` keys every store by the value it writes, rounded to its store width, instead of
 the register value. That separates "the stored float is the same, but the register held more bits" from real value
