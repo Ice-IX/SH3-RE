@@ -22,8 +22,8 @@ int      DayNumberOf(int year, int month, int day);
 // hsie.helper.random: r rotated left by (ms & 31), modulo n (n <= 0 counts as 1): 0..n-1.
 unsigned RandomOf(unsigned r, unsigned ms, int n);
 // hsie.helper.range_round (WO / WP range inaccuracy): x rounded to the step of its size class
-// (<= 1000: 50, <= 2000: 100, <= 4000: 200, <= 9000: 500, <= 12000: 1000, else 2000), halves to even.
-float    RangeRoundOf(float x);
+// (<= 1000: 50, <= 2000: 100, <= 4000: 200, <= 9000: 500, <= 12000: 1000, else 2000), halves to even.  A double: the cave 0x6331e7 works on st0, the caller's unrounded product.
+double   RangeRoundOf(double x);
 // x87 `fist`/`fistp` in the default rounding mode: round to nearest, halves to even.
 int      RoundNearestEven(double x);
 // hsie.helper.telegraph_cap: the telegraph value to set when |tel| exceeds limit (sign kept); false = keep.

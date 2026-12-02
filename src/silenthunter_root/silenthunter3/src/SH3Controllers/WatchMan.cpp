@@ -95,8 +95,8 @@ void WatchMan::RotateToTarget()
         float b = v->GetFloat("ContactBearing");
         m_bActive = false;
         m_fTarget = b * 0.017453292f;
-        // COL-86: a real bearing, also exactly 0 (dead ahead); a missing variable (reads 0) is no target, as before
-        m_bTargetSet = b != 0.0f || v->IsEqual("ContactBearing", 0.0f);
+        // COL-86: a real bearing, also exactly 0 (dead ahead); a missing variable (reads 0) is no target, as before.  Behind the switch: off, no IsEqual call (1.4b 0x100124f0 makes none; F-01)
+        m_bTargetSet = STAB_FIX(FixLookoutDeadAhead) && (b != 0.0f || v->IsEqual("ContactBearing", 0.0f));
     }
 }
 #line 68 // LAYOUT

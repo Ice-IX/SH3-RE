@@ -225,7 +225,7 @@ void SensorsOnSceneLoad()
 // H.sie V16B1: hsie.wp_range_inaccuracy (CTDC::Observe, cave 0x6331ca)
 float TdcObservedRange(float range)
 {
-    return g_cp.hsie.wpRangeInaccuracy ? core::RangeRoundOf(range) : range;
+    return g_cp.hsie.wpRangeInaccuracy ? (float)core::RangeRoundOf(range) : range;
 }
 
 // H.sie V16B1: hsie.wo_range_inaccuracy (MisCmd::ReportContact, cave 0x6331a2)

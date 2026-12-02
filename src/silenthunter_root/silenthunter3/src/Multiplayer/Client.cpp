@@ -24,6 +24,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <windows.h>                // CStabClientLock (HANDLE, WaitForSingleObject): also without STAB_ENABLED (R-09)
 #define KERNEL_DEFER_OPERATORS      // operator new/delete after OnSend (below)
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"

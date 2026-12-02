@@ -463,6 +463,15 @@ bool CFileMessage::OnSend(IMessenger *messenger)
     return true;
 }
 
+// MP-108: the names 1.4b's peers send.  The only senders are CPageNetSession::PollLoading's Send / Load calls
+// (original 0x1000ea8c / 0x1000ea9a with "Data/Cfg/PlayerSettings.cfg" 0x1004fafc, 0x1000eac3 with
+// "Data/Cfg/themap.map" 0x1004fae8; SendFile 0x10004b90 has no other caller than Send 0x10004efa and Load
+// 0x10004f64 and copies the name unchanged).  ASCII case-insensitive.
+static bool FileNameIsTransferred(const char *n)
+{
+    return StabIEq(n, "Data/Cfg/PlayerSettings.cfg") || StabIEq(n, "Data/Cfg/themap.map");
+}
+
 // Receiver: the first packet registers the message under the sender's world, picks the local file
 // name, deletes any old copy and notifies the manager; later packets only update the slot state.
 // FUNCTION: MULTIPLAYER 0x10004780
@@ -471,7 +480,7 @@ bool CFileMessage::OnReceive(IMessenger *messenger)
     SIDNet owner = m_Owner;
     IBaseObject *o = GetDefaultIDManager()->FindObject(owner);
     CGSDownload *d = STAB_SEL(o && o->GetObjectType() == 0x1F6 ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0, o ? static_cast<CGSDownload *>((TMPObject<0x1F6> *)o) : 0);    // MP-112: only the download manager
-    STAB_RETV(StabUnsafeRelPath(m_Name), true) if (m_ID.IsNil()) {     // MP-108: a peer's file name stays inside the user folder
+    STAB_RETV(StabUnsafeRelPath(m_Name) || !FileNameIsTransferred(m_Name), true) if (m_ID.IsNil()) {     // MP-108: a peer's file name stays inside the user folder, and is one of the two files the game exchanges
         m_bStatic = true;
         unsigned char old = GetDefaultIDManager()->SetCrtWorld(m_From.machine);
         SIDNet id = GetDefaultIDManager()->RegisterObject(this);
