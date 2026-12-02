@@ -44,7 +44,7 @@
 //   CGunTargeting::IsGunManned (hsie.hydrophone_fix): the station's sensor index
 #define CP_MISUNITS_HYDRO_SENSOR(sensor)        cp::hooks::HydrophoneStation(sensor);
 //   CMisUnitsConfig::UpdateUnits' unit loop (hsie.helper.marker_units, WP3)
-#define CP_MISUNITS_MARKER(i, unit)             if (g_cp.hsie.wolfpackMod) cp::hooks::MarkerUnitCandidate(i, unit, unit->m_dX, unit->m_dZ);   // (the option tested inline, as the hook does first)
+#define CP_MISUNITS_MARKER(i, unit, player)     if (g_cp.hsie.wolfpackMod && (player)) cp::hooks::MarkerUnitCandidate(i, unit, unit->m_dX, unit->m_dZ);   // (the option tested inline, as the hook does first; only with a player unit: the cave 0x633d9a sits behind DistanceToPlayer's `player != 0` test 0x4b9c2c, N-EXE-11)
 // Sensors/Sensors.cpp
 //   CSensorsCtl::UpdateSensorStates (hsie.hydrophone_fix): the state a sensor starts from
 #define CP_SENSORS_ACTIVE(i)                    cp::hooks::HydrophoneSensorActive(i)

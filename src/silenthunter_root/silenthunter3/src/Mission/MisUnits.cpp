@@ -136,7 +136,7 @@ void CMisUnitsConfig::Reset()
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
-#define CP_MISUNITS_MARKER(i, unit)
+#define CP_MISUNITS_MARKER(i, unit, player)
 #define CP_MISUNITS_HYDRO_SENSOR(sensor)
 #endif
 #line 133
@@ -1030,7 +1030,7 @@ void CMisUnitsConfig::UpdateUnits()
         bool human = false;
         if (unit->m_nCommander == 1 || unit->m_nCommander == 2)
             human = true;
-        CP_MISUNITS_MARKER(i, unit)     // (before the distance: no call while d is live, docs/stability/FLOAT_RESTORE.md)
+        CP_MISUNITS_MARKER(i, unit, m_pPlayerUnit)     // (before the distance: no call while d is live, docs/stability/FLOAT_RESTORE.md)
         if (STAB_FIX(FixSunkShipsReturn) && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it); behind H.sie's marker hook, which must see every unit (it ends its pass at index 0; audit4)
             continue;
         double d = DistanceToPlayer(unit);      // (DistanceToPlayer only reads)
