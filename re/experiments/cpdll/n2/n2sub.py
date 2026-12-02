@@ -105,7 +105,7 @@ def vf42_runs():
 
 
 COVR = {'10016d40': ([(0x1004d15a, 0x1004d20a)], ['?CPSimWolfpack@']),
-        '10009f20': ([(0x1004d20e, 0x1004d230)], ['?CPSimBattery@'])}
+        '10009f20': ([(0x1004d20e, 0x1004d230)], [])}     # (ours: in the caller since 2026-12-01, no helper)
 
 
 def one(func, label, r, cfg, fp, covlog):
