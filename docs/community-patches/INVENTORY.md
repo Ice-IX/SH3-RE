@@ -607,7 +607,11 @@ Shared helpers come first, then the features.
 - open questions:
   - The object reached by m_loader+0x2240 ->+0x24 ->+0x4c with max +0xb4 / current +0xb8. Probably hull
     integrity ("Repairs"), possibly compressed air. Not verified.
-  - WeaponSystem+0xb8: a 4-pointer slot array, presumably the external/deck torpedo storage.
+  - WeaponSystem+0xb8: settled (audit 2026-12-01): the storage places of the FORWARD torpedo room inside the boat
+    (wpn_SubTorpedoSys +0xb4 = bank 0 {count, places}; 0 = empty place), of which the cave fills the first four.
+    Evidence: original SH3Sim.act 0x10012660 (start an external transfer, side 0 / 1): the external reserve is
+    [this + side*12 + 0xf4], and the free places it counts are [this + side*0x20 + 0xb8][0 .. count at +0xb4);
+    side 1 is the tubes with a negative position (0x100126f5). Not the external / deck storage.
   - 0x63e000 = 0x02180000 in GWX (a GWX layer edit; H.sie leaves 0, which disables the torpedo part). It is
     the address of an object whose +0x45998 holds a torpedo object pointer. It is a fixed heap/DLL address
     in the user's process and looks fragile; what it points to is unknown (agent dll found no writer in
