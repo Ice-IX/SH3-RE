@@ -43,12 +43,12 @@ int RoundNearestEven(double x)
     return i;
 }
 
-// H.sie V16B1: hsie.helper.range_round (the step class from the rounded value, then frndint of x / step)
-float RangeRoundOf(float x)
+// H.sie V16B1: hsie.helper.range_round 0x6331e7 (`fist` of st0 gives the step class, then `fdiv; frndint; fmulp` on st0).  x is a double so that the caller's product (an integer times 0.1f: 25.00000037 for 25.0 km) is not rounded to a float first
+double RangeRoundOf(double x)
 {
     int xi = RoundNearestEven(x);
     int step = xi <= 1000 ? 50 : xi <= 2000 ? 100 : xi <= 4000 ? 200 : xi <= 9000 ? 500 : xi <= 12000 ? 1000 : 2000;
-    return (float)((double)RoundNearestEven((double)x / step) * step);
+    return (double)RoundNearestEven(x / step) * step;
 }
 
 // H.sie V16B1: hsie.helper.telegraph_cap (0x637231)
