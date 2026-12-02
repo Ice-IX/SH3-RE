@@ -15,6 +15,7 @@
 #include "../Stability/Stability.h"
 
 STAB_SWITCH(FixSunDeclination, 1)
+STAB_SWITCH(FixEnvDateAfterLoad, 1)
 extern unsigned int g_dwShipWakeColor;      // ShipWakeRender.cpp: the fast particle colours
 extern unsigned int g_dwShipWakeColor2;
 
@@ -2712,6 +2713,24 @@ void SEnvMgr::Animate(float dt)
                 m_date.m_nMinute = m_net.m_nMinute;
                 m_date.m_nSecond = m_net.m_nSecond;
                 m_fTime = m_fLastUpdate = m_date.GetTime();
+                // GC-16 (B, FixEnvDateAfterLoad): the first frame after an in-mission load (m_bMPMode3: the save's
+                // messages came in session mode 3).  The save's date message (CNSEnvMgrDateTimeMsg::OnReceive,
+                // original 0x1000c280) has set m_nNetDate and m_bNetDateTime, but its only reader is SetTime's
+                // branch for a machine that is not the master (0x10009cd2), and the load's ConfigObject(0) has made
+                // this one the master before the first frame: the date stays the one Init read from the mission
+                // (the start of the mission or patrol), only the time of day is taken here.  The fix takes the
+                // saved year / month / day here too (a date that is no calendar date is ignored), and puts the
+                // sky update back by one period so that the next frame's UpdateTime computes sun and moon for
+                // the loaded date and time.  A multiplayer client (m_bMPMode3 false) is not touched.
+                if (STAB_FIX(FixEnvDateAfterLoad) && m_bMPMode3 && m_bNetDateTime) {
+                    int ymd = m_nNetDate, mo = ymd / 100 % 100, d = ymd % 100;
+                    if (ymd > 0 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+                        m_date.m_nYear = ymd / 10000;
+                        m_date.m_nMonth = mo;
+                        m_date.m_nDay = d;
+                        m_fLastUpdate = m_fTime - m_fUpdateTime;
+                    }
+                }
                 changed = true;
             }
         }
