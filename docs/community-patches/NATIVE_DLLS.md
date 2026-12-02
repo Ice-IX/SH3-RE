@@ -18,10 +18,10 @@ through a real interface, so that:
   * One qualification for "our exe, no ini" (audit 2026-11-30): `CP_GetInterface` returns the interface in every
     case once WinMain has run `CommunityPatches::Startup` (it calls `InterfaceStartup` also when the ini is missing or
     `[General] Enabled=0`; `PluginOptionsOf` then leaves every option 0 and `collisionDamageFactor` 1.0). A hook that
-    tests only the interface pointer and not its option therefore still goes through its helper: the three SH3Sim
-    hooks (`g_cpSim ? helper(double) : original`, N2.md) round their value to a double first, which at the game's
-    64-bit x87 precision can change the last bit of the stored float (about once in 2^30 evaluations). Only the
-    Steam exe (no export) gives the original path there.
+    tests only the interface pointer and not its option therefore still goes through its helper. That mattered
+    for SH3Sim's battery and reload hooks, whose helpers took a double (one float ulp about once in 2^29
+    evaluations); since 2026-12-01 they test their option in the caller and run the original statement when it
+    is off (N2.md), so "our exe, no ini" computes what the Steam exe computes there too.
 * **a GWX install** can use our plugins: with our exe and GWX's communitypatches.ini, every feature behaves as
   in GWX, controlled by its ini key.
 

@@ -104,11 +104,35 @@ in any case, at each of the three precisions.
   bit). `CPageBarracks::ShowCategoryInfo` and `CPeriscopeKeys::Draw` keep the original's stream on the vanilla
   path after section 1 (only the hook's branch / a constant load added), not emulated. `CAxisRotation::Action`
   is x87-equal after section 1.
-* **Found by the audit of 2026-11-30, not decided (not restored, not accepted):** `MenuLabel::GetTipAlpha` 0x4ce1c0
+* **Found by the audit of 2026-11-30, restored on 2026-12-01 (F-EXE-01):** `MenuLabel::GetTipAlpha` 0x4ce1c0
   (A3-G2-22, `FixToolTipFadeIn`). 1.4b keeps the sum `fade + delay` in st0 (0x4ce1f6 `fld; fadd`, then `fcomp st(1)`
-  and `fdivr`); ours stores it to a float first (`fstp dword ptr [esp]`, then `fcomp` / `fdiv` from memory), with
-  the switch 0 and with `Enabled=0` as well. The tool tip's fade-in alpha differs in its last bits (0.2f + 0.5f is
-  not a float); nothing visible.
+  and `fdivr`); ours stored it to a float first (`fstp dword ptr [esp]`), with the switch 0 and with `Enabled=0`
+  as well, so the fade-in alpha differed in its last bits (0.2f + 0.5f is not a float). The sum is now a double
+  local (menucontrols.cpp:554), which holds it exactly.
+* **Found by the audit of 2026-11-30 / 12-01 and left (the user's decision, 2026-12-01): one last bit each, never
+  visible.**
+  * sh3.exe `CPageBarracks::Decay` 0x41df60 with `[HSie] OxygenSupply` or `RealisticRepair` on, against GWX
+    (F-EXE-03). Both options off: ours is 1.4b's stream (0x41dfac `fmul 1/60; fsubr [ecx]; fst [ecx]; fcomp 0.0`;
+    section 2). With an option on, ours stores the step to a float as the hook's argument (0x420783
+    `fstp dword [esp]`, then `BarracksDecayStep`) where GWX's cave 0x63311f keeps it in st0 (`fdiv dword
+    [0x63c000]` for the repair item, then `fsubr [ecx]; fst [ecx]`). The stored value differs from GWX's by one
+    float ulp with a probability of about ulp(step) / (4 ulp(value)): 1e-5 .. 1e-3 per call while the value is
+    much larger than the step, up to a quarter when they are of the same size (the end of a decay). An exact
+    form would keep `step / f` in the caller (the hook returning the divisor).
+  * EnvSim `MoonEquatorial` 0x10007ce0 (F-CORE-08). In the obliquity term the original takes T^2 from the x87
+    stack (`fld st(2)`) and forms T^2 * T again (`fxch; fmul`), both at 64 bits; ours reloads T^2 and T^3 from
+    their double slots (`fld qword` twice; T^3 is stored by an extra `fst qword` near the top). Nothing else
+    differs. For war dates (T = -0.62 .. -0.54) the two terms differ by at most 3e-24 and 6e-24, which moves
+    the obliquity by one 64-bit ulp in about 3e-6 of the calls and an output double (*ra or *dec, one ulp =
+    1e-16 rad) in about 1e-3 of those: about 3e-9 per call at the game's precision. The caller turns them into
+    float altitude / azimuth (ulp 1e-7), which the difference never reaches. Identical at 53-bit and 24-bit
+    precision. (3000 emulated dates showed no difference, which is what that rate predicts; it does not show
+    "no difference".) `StarPositions` 0x10007a00 has the same expression and matches.
+  * SH3Controllers `BirdCtrl::UpdateFlock` 0x10001680 (F5-01, stage 1). The original keeps one product at 64
+    bits (0x10001bb3 `fld [esp+0x48]; fmul st(1)` .. 0x10001be3 `fmul st(2)`; `fstp dword [esp+0x30]`); ours
+    stores it to a double slot first (0x10001cc9 `fmul st(1)`; `fstp qword [esp+0x8c]` .. `fmul qword
+    [esp+0x8c]`; `fstp dword`). One float ulp in about one evaluation in 2^29, the position of a seagull; equal
+    in every emulated case's outputs (100 cases, three control words).
 * **No practical effect, left:** Kernel `PointProjectionOnLine` (no shipped image calls it), SH3Sound `Map`
   (every caller stores the result to a float: proven equal, audit B #29).
 * **The stage-1 residue without a cheap exact form:** the SH3Collisions precision exceptions (Constrain, Push,
