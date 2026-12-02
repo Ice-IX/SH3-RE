@@ -736,7 +736,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
                 return 0;
             if (!game->IsServer())
                 break;
-            STAB_DO(if (!state || !GetLocalObject(0xab0440ba)) return 0)   // GB-04: no net state or sync object: no start (A2-EXE-17: the local player is tested in the loop)
+            STAB_DO(if (!state) return 0)   // GB-04: no net state (1.4b 0x483bb7 dereferences it at once): no start (A2-EXE-17: the local player is tested in the loop; the sync object behind it, as 1.4b reaches it only there)
             for (int i = 0; i < state->GetPlayerCount(0); i++) {
                 CNetPlayerInfo* p = state->GetPlayer(i, 0);
                 STAB_RETV(p && !state->GetLocalPlayer(), 0) if (p && p->m_id != state->GetLocalPlayer()->m_id && !p->m_ready) {   // A2-EXE-17: no local player at 1.4b's dereference: no start
@@ -744,7 +744,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
                     return 0;
                 }
             }
-            m_open = false;
+            STAB_DO(if (!GetLocalObject(0xab0440ba)) return 0) m_open = false;   // GB-04: no sync object (1.4b faults at 0x483c89, after the ready loop and its "not ready" box): no start
             ((INetSyncS*)GetLocalObject(0xab0440ba))->Begin(1, Random32());
             STAB_DO(if (m_118) ((MenuControl*)m_118)->m_focusable = 0) STAB_ORIG(((MenuControl*)m_118)->m_focusable = 0)   // GB-15 / A2-EXE-17
             break;
