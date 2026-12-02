@@ -56,6 +56,9 @@ STAB_CRT_INIT(StabInitEnabled)
 static __inline int StabOn(void) { return s_stabEnabled; }
 #else
 static inline int StabOn(void) { return 0; }     // compiled without the fixes
+// Declared here too (N-EXE-04): PageReplay.cpp calls it in an arm behind STAB_FIX, which is the constant false in
+// this configuration; the compiler drops the arm, but it must still parse.  (No definition: Stability.cpp is empty.)
+extern "C" int __cdecl StabFileExists(const char *name);
 #endif
 // value helpers for the fixed expressions
 static inline int StabClamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
