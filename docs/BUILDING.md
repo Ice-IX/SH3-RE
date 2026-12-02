@@ -91,7 +91,7 @@ and under which licence: `src\...\Sound\mpglib\LICENSE-NOTES.md`.
 * **Python 3.8 or newer** for Windows (tested with 3.13), on PATH as `python`, or pass `-Python <path>`.
 * `pip install olefile pefile capstone`. `capstone` is used by the DLL checks (`check_dll.py` compares the
   code of vftable slots that have no name; without it the checks of `StateMachine.dll`, `MessageNet.dll` and
-  `SimData.dll` stop with a `ModuleNotFoundError`, and `build.cmd` does not test for it up front). `olefile` reads the `.msi` databases during the setup (not needed with
+  `SimData.dll` stop with a `ModuleNotFoundError`; `build.cmd` tests for it up front unless `-NoDlls` / `-NoKernel` is given). `olefile` reads the `.msi` databases during the setup (not needed with
   `-UseMsiexec` or `-SkipSetup`). `pefile` reads the icon out of your `sh3.exe` and the DLLs for their checks
   (not needed with `-NoIcon` and `-NoKernel`).
 
