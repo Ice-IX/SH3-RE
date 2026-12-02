@@ -645,7 +645,7 @@ bool CGame::TakeRestartRequest()
     return requested;
 }
 
-// Asks the game to leave the current scene / quit (read by the scene and the pages).
+// Does not quit (the name is historical): sets two refresh flags, original 0x402a60 `mov al,1; mov [0x566644],al; mov [0x5449a9],al; ret`.  0x5449a9 is read once, by the interior page's Action (0x474fac: a forced refresh of that page); 0x566644 by the scene / game page / terrain (0x44c726, 0x44c79f, 0x4d7190, 0x50a9f2: one update while time is stopped).  No exit path tests either (KRN-70).
 // FUNCTION: SH3 0x00402a60
 void RequestQuit()
 {

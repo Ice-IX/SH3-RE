@@ -972,8 +972,8 @@ int CSimCannonNet::OnNetMessage(CSimMsg *msg)
         for (int i = 0; i < 8 && m_Fire.m_b41; i++) {
             if (*(char *)&m_Fire.m_b41 & 1) {
                 // SIM-101 (B, FixNetMultiBarrelShots): the sender and sCannonFireMsg::Serialize keep barrel i's
-                // direction at m_Data + i * 12 (sparse); the original walks d densely (+3 per set bit), so every
-                // barrel after the first takes another slot.  The fix reads barrel i's own slot.  The wire format
+                // direction at m_Data + i * 12 (sparse); the original walks d densely (+3 per set bit, 0x10029f8c), so the k-th set bit reads slot k: wrong only for
+                // a barrel whose lower-numbered barrels are not in the same message.  The fix reads barrel i's own slot.  The wire format
                 // is unchanged (a fixed receiver reads an unfixed sender and the other way round).
                 if (STAB_FIX(FixNetMultiBarrelShots))
                     d = (float *)m_Fire.m_Data + i * 3;

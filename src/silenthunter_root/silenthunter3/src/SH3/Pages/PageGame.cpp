@@ -570,8 +570,8 @@ void CPageGame::ResetAlpha()
             barrier->Enter(1);
             // SH3B-42 / MP-106: the wait for the other players' loads.  Its limit is the client's (Multiplayer
             // Client.cpp IsBarrierSet: past it the client leaves as on a lost connection, and Wait turns false);
-            // here the loop also looks at the window's message queue (PM_NOREMOVE: nothing is taken or
-            // dispatched), so that Windows does not mark the game "not responding" while it waits.
+            // here the loop also looks at the window's message queue (PM_NOREMOVE: no posted message is taken;
+            // messages SENT to the window by other threads are delivered inside the call, as by every PeekMessage), so that Windows does not mark the game "not responding" while it waits.
             while ((barrier = GetBarrier()) != NULL && barrier->Wait(1)) {
                 ((sRefTarget*)mp)->Action(0);
                 STAB_DO(MSG m; PeekMessageA(&m, NULL, 0, 0, PM_NOREMOVE))

@@ -2863,7 +2863,7 @@ void CGameInfo::LoadCareerList()
         chdir(cwd);
     m_curCareer = 0;
     if (g_nbCareer > 110) {
-        char cwd2[260];         // SIM-206 correction: getcwd is told 260 (1.4b: the slot after cwd, up to dir, also >= 260 bytes)
+        char cwd2[260];         // SIM-206 correction: getcwd is told 260 (1.4b 0x4f0920: cwd2 is the 256 bytes F+0x33c .. F+0x43c in front of the dead `dir`; getcwd is told 0x104 there too, the 4 bytes over go into `dir`)
         char dir2[1024];
         char path[1024];
         _finddata_t fd2;

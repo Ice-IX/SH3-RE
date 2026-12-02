@@ -196,7 +196,7 @@ bool sTexture::Load()
         switch (img->format) {
         case 1:
             // 8-bit grey: expanded to opaque 32-bit pixels when the texture is colour keyed (flags 0x40, the key test needs all three channels),
-            // otherwise kept as 8-bit data (DataFormat 1).  FITTED (layout): the comment lines keep the EngAlloc __LINE__ values (190, 200, 208)
+            // otherwise kept as 8-bit data (DataFormat 1).  (The EngAlloc __LINE__ values below are not the original's 190 / 200 / 208 (0x10019d3f, 0x10019db4, 0x10019e2e): the fix lines moved them; EngAlloc ignores file and line, original 0x1000c5b0.)
             if (flags & 0x40) {
                 dfmt = 0;
                 buf = new(__FILE__, __LINE__) unsigned int[n];
