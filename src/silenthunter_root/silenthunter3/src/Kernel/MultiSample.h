@@ -20,8 +20,8 @@
 typedef int (__cdecl *KernelSetMultiSamplingFn)(int samples, int quality);
 
 // int GetMultiSampling(int *quality, int *status, int *queryScale): the active sample count (0 = no
-// multisampling), its quality level, the status below and the occlusion-query scale (the count per
-// pixel the calibration measured on the multisampled target; 1 = pixels).  Any pointer may be NULL.
+// multisampling), its quality level, the status below and the occlusion-query scale (always 1 = pixels
+// since 2026-12-02; older builds could report the sample count).  Any pointer may be NULL.
 typedef int (__cdecl *KernelGetMultiSamplingFn)(int *quality, int *status, int *queryScale);
 
 enum KernelMsStatus

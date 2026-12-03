@@ -2,7 +2,7 @@
 // (Kernel/MultiSample.cpp, docs/dll-rebuild/KERNEL_ASSESSMENT.md section 11), run by run_ms_tests.py:
 //  * the pure decisions (Kernel/MultiSampleCalc.h): request normalization, the sample-count pick against a
 //    fake device check (back-buffer AND depth format, a count whose surfaces fail to create), the quality
-//    clamp, the occlusion-query calibration scale and the count scaling;
+//    clamp;
 //  * the two exports of our DLL, resolved by name with GetProcAddress (as sh3.exe does), without a device:
 //    SetMultiSampling's normalized request and GetMultiSampling's state before Init3DEngine.
 // No window and no Direct3D device are created.
@@ -68,16 +68,6 @@ static void TestPick()
     check(PickQuality(0, 4, 4) == 0 && PickQuality(3, 4, 4) == 3 && PickQuality(9, 4, 2) == 1, "quality clamp");
     check(PickQuality(-1, 4, 4) == 0 && PickQuality(2, 0, 0) == 0 && PickQuality(2, 1, 8) == 0, "quality edges");
 
-    check(ScaleFromCalibration(256, 256, 4) == 1, "calibration: pixels");
-    check(ScaleFromCalibration(1024, 256, 4) == 4, "calibration: samples 4");
-    check(ScaleFromCalibration(2048, 256, 8) == 8 && ScaleFromCalibration(512, 256, 2) == 2, "calibration 8, 2");
-    check(ScaleFromCalibration(1020, 256, 4) == 4 && ScaleFromCalibration(1030, 256, 4) == 4, "calibration near");
-    check(ScaleFromCalibration(896, 256, 4) == 1, "calibration 3.5 per pixel: 1");
-    check(ScaleFromCalibration(2048, 256, 4) == 1, "calibration above samples: 1");
-    check(ScaleFromCalibration(0, 256, 4) == 1 && ScaleFromCalibration(0xffffffffu, 256, 4) == 1, "no result: 1");
-    check(ScaleCount(3072 * 4, 4) == 3072 && ScaleCount(6, 4) == 2 && ScaleCount(5, 4) == 1, "scale count");
-    check(ScaleCount(777, 1) == 777 && ScaleCount(0xffffffffu, 4) == 0xffffffffu && ScaleCount(0, 4) == 0,
-          "scale count: 1, not ready, 0");
     check(HasStencil(75) && HasStencil(73) && HasStencil(79) && HasStencil(83), "stencil formats");
     check(!HasStencil(77) && !HasStencil(80) && !HasStencil(71) && !HasStencil(0), "no stencil formats");
 }

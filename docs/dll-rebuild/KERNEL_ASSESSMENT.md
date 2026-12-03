@@ -779,8 +779,8 @@ own `SetAntiAliasing` multisamples the swap chain instead.
 
 The hooks are in `PresentFrame` (resolve; the target is created at the end of the first frame), in
 `ResetDevice` (release before `Reset`, create again after it), in `Close3DEngine`, in `GrabScreen` (the
-source when no texture target is set) and in `sOcclusionQuery::StartCounter` / `Poll` (queries begun on
-the target are scaled back to pixels). Each hook first tests `MsRequest` / `MsActive` (MultiSample.cpp).
+source when no texture target is set) and in `sOcclusionQuery::StartCounter` / `Poll` (a query's
+quads are drawn into the back buffer, where one pixel is one count; until 2026-12-02 the counts were scaled). Each hook first tests `MsRequest` / `MsActive` (MultiSample.cpp).
 With no request, nothing is called.
 
 The link sits on its whole-program inline budget (K1.md section 3). The hooks' IL alone made the same 15
@@ -840,8 +840,9 @@ The other checks on `build\kernel_msaa1`:
 * src/tests/Kernel: `run_tests.py` PASS (637 original exports by name and ordinal, hand checks,
   differential cases), `run_k1_tests.py` 16/16, `run_k3_tests.py` 13/13;
 * `run_ms_tests.py` (new): `test_ms_select.exe`, 40 checks. It covers the selection logic against a fake
-  device check (both formats, a count whose creation fails, the quality clamp), the calibration scale and
-  the count scaling, and the two exports resolved by name, without a device.
+  device check (both formats, a count whose creation fails, the quality clamp)
+  and the two exports resolved by name, without a device. Since 2026-12-02 `test_ms_query.exe` runs first: where
+  occlusion queries draw while MSAA is active, against a fake device.
 
 **Not covered:** the MSAA path itself (`MsActive != 0`) needs a real device. It was not emulated, and no
 device was created in any test (project rule). It is reviewed, and the in-game checklist is in
