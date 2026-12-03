@@ -41,7 +41,8 @@ static void TestParse()
 {
     CHECK(strcmp(kDisplaySection, "Display") == 0);
     static const char* names[kDisplayKeys] = { "Width", "Height", "WindowMode", "RefreshRate", "UIScaleMode",
-        "UILayoutSize", "LoadingLayoutSize", "EventCameraLayoutSize", "UIFilter", "FOVMode", "AntiAliasing" };
+        "UILayoutSize", "LoadingLayoutSize", "EventCameraLayoutSize", "UIFilter", "FOVMode", "AntiAliasing",
+        "SunHaloBrightness" };
     for (int k = 0; k < kDisplayKeys; k++)
         CHECK(strcmp(DisplayKeyAt(k).key, names[k]) == 0);
     DisplayConfig c;
@@ -49,7 +50,7 @@ static void TestParse()
     ParseDisplayConfig(c, false, 0);
     CHECK(c.width == 1024 && c.height == 768 && c.windowMode == kWindowAuto && c.refreshRate == 0);
     CHECK(c.scaleMode == kScaleStretch && c.layoutW == 1024 && c.layoutH == 768 && c.loadingW == 1024 &&
-          c.loadingH == 768 && c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 0);
+          c.loadingH == 768 && c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 0 && c.sunHalo == 1);
     CHECK(c.warnings == 0);
     const char* none[kDisplayKeys] = { 0 };
     const char* vals[kDisplayKeys] = { "5000" };
@@ -99,11 +100,26 @@ static void TestParse()
     CHECK(c.windowMode == kWindowBorderless && c.refreshRate == 0 && c.scaleMode == kScaleStretch);
     CHECK(c.layoutW == 1920 && c.layoutH == 1080 && c.loadingW == kMinWidth && c.loadingH == kMinHeight);
     CHECK(c.uiFilter == kFilterLinear && c.fovMode == kFovVanilla && c.antiAliasing == 4);
-    CHECK(c.warnings == (((1u << kDisplayKeys) - 1) & ~(1u << kKeyEventCameraLayoutSize)));   // (Parse leaves it unset; tested below)
+    CHECK(c.warnings == (((1u << kDisplayKeys) - 1) & ~((1u << kKeyEventCameraLayoutSize) | (1u << kKeySunHaloBrightness))));   // (Parse leaves them unset; tested separately)
     Parse(c, "abc", "", 0, "5000", 0, 0, 0, 0, "Wide", "17");
     CHECK(c.width == 1920 && c.height == 1080 && c.refreshRate == 1000 && c.antiAliasing == 4);
     CHECK(c.warnings == ((1u << kKeyWidth) | (1u << kKeyHeight) | (1u << kKeyRefreshRate) | (1u << kKeyFOVMode) |
                          (1u << kKeyAntiAliasing)));
+    {
+        // SunHaloBrightness: 4 as the original GWX on AMD, 0..16, clamped; invalid keeps 4
+        const char* sh[kDisplayKeys] = { 0 };
+        ParseDisplayConfig(c, true, sh);
+        CHECK(c.sunHalo == 4 && c.warnings == 0);
+        sh[kKeySunHaloBrightness] = " 1 ; as the data asks";
+        ParseDisplayConfig(c, true, sh);
+        CHECK(c.sunHalo == 1 && c.warnings == 0);
+        sh[kKeySunHaloBrightness] = "99";
+        ParseDisplayConfig(c, true, sh);
+        CHECK(c.sunHalo == kMaxSunHalo && c.warnings == 1u << kKeySunHaloBrightness);
+        sh[kKeySunHaloBrightness] = "big";
+        ParseDisplayConfig(c, true, sh);
+        CHECK(c.sunHalo == 4 && c.warnings == 1u << kKeySunHaloBrightness);
+    }
     // AntiAliasing: 0 (off) or 2..16 samples; 1, negative and other values keep the GWX default (4)
     static const char* aaOk[] = { "0", "2", "4", "8", "16", "6 ; any count, Kernel takes the highest offered" };
     static const int aaVal[] = { 0, 2, 4, 8, 16, 6 };

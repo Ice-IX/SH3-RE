@@ -98,6 +98,7 @@ Source: `src/silenthunter_root/silenthunter3/src/Modernization/` (image `sh3exe_
 | `UIFilter` | `Linear`, `Point` | Linear | Linear |
 | `FOVMode` | `Vanilla`, `HorPlus` | Vanilla | Vanilla |
 | `AntiAliasing` | 0 or 2..16 MSAA samples (needs our Kernel.dll) | 4 | 0 |
+| `SunHaloBrightness` | 0..16 | 4 | 1 |
 
 * **Reader.** `Modernization.cpp` reads the section itself with `GetPrivateProfileStringA` from
   `communitypatches.ini` next to sh3.exe (the key table is `ModCalc.cpp`'s `MOD_KEY` lines, which the
@@ -319,7 +320,7 @@ surface and the idle auto depth buffer (at 1080p 4x, about 66 MB extra).
 | `GrabScreen` (DataFormat 3 screen copies: sh3.exe's `SunBackBuffer`) | `MS_GRAB_SOURCE`: without a texture target, the source is the multisampled target, not the back buffer (which holds the last frame). A same-size, unfiltered `StretchRect` from a multisampled render target into a plain render-target texture is a resolve. |
 | `GetScreenPixels` (F11, sequence capture) | unchanged: it locks the lockable back buffer, which holds the resolved frame just presented |
 | `AddTexture`'s refusal of DataFormat 3 when `PresentParams.MultiSampleType` is set | never triggers (the swap chain is not multisampled). With Kernel's own `SetAntiAliasing` it would return NULL, and sh3.exe's `CSunHalo` would crash on it. |
-| occlusion queries (`CSunHalo::Update`: 32 x 32 x 3 pixels) | some drivers count samples on a multisampled target, so while a query counts (`MS_QUERY_BEGIN` to `MS_QUERY_RESULT`) its quads are drawn into the device's own back buffer, which is not multisampled. The next resolve overwrites what they leave there. Until 2026-12-02 a test square measured the count per pixel and the results were divided by it. That made the sun halo much too faint at 4x on a card that was measured in samples at 4x and in pixels at 8x (the "golf ball sun"). |
+| occlusion queries (`CSunHalo::Update`: 32 x 32 x 3 pixels) | some drivers count samples on a multisampled target, so while a query counts (`MS_QUERY_BEGIN` to `MS_QUERY_RESULT`) its quads are drawn into the device's own back buffer, which is not multisampled. The next resolve overwrites what they leave there. Until 2026-12-02 a test square measured the count per pixel and the results were divided by it. On one AMD card that was right at 4x, but at 8x the halo came out much brighter than without antialiasing. |
 | `GetViewport`, the 2D mapping, every `PresentParams` reader | unchanged (`PresentParams` is not touched) |
 
 **With AntiAliasing = 0, or the original Kernel.dll:** nothing is called. Each hook tests `MsRequest` /

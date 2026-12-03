@@ -133,6 +133,14 @@ the sun is copied into `SunBackBuffer` and redrawn three times with alpha thresh
 and `m_intensity` moves 20 % of the way per update (fades out at 10 % per update when the sun is
 off screen). Without occlusion-query support the intensity is the sun material's alpha.
 
+**The "golf ball sun" (measured 2026-12-02, GWX's data, AMD RX 9070 XT).** With a correct count the halo is as
+bright as `SunHaloColor` asks (0.32 at 23 degrees of sun height, 0.15 to 0.22 at 5 degrees): a small, faint glow.
+The original game with AMD's own Direct3D 9 driver shows it 4 times as bright (4.1 to 4.2 in each colour, measured in
+a screenshot with the sun at 4.8 degrees; at 22 degrees it is at its maximum). With DXVK the original shows the faint
+one too. So the driver presumably counts 4 samples per pixel there; why is not known (no antialiasing was set, and
+changing the exe's hash or version data made no difference). `[Display] SunHaloBrightness` multiplies the count:
+4 gives the original's look on that card, 1 the data's.
+
 The post effects render the frame into a 1024 x 1024 `GameRenderTarget` and draw it back as a
 full-screen quad (`CGameSim::RenderPostEffect`), selected by `CGameSim` +0x900 with strength
 +0x904; these are set by the CameraEffects camera behaviour (`camera/CameraBehavior/`):

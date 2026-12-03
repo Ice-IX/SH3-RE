@@ -173,6 +173,7 @@ static const DisplayKey s_keys[kDisplayKeys] = {
     MOD_KEY("UIFilter", "Linear", "Linear"),
     MOD_KEY("FOVMode", "Vanilla", "Vanilla"),
     MOD_KEY("AntiAliasing", "4", "0"),
+    MOD_KEY("SunHaloBrightness", "4", "1"),
 };
 #undef MOD_KEY
 
@@ -259,6 +260,12 @@ static bool Apply(DisplayConfig& c, int k, const char* s, bool& clamped)
         if (!ParseInt(s, v) || v < 0 || v == 1 || v > kMaxAntiAliasing)
             return false;
         c.antiAliasing = v;
+        return true;
+    case kKeySunHaloBrightness:
+        if (!ParseInt(s, v) || v < 0)
+            return false;
+        c.sunHalo = ClampInt(v, 0, kMaxSunHalo);
+        clamped = c.sunHalo != v;
         return true;
     }
     return false;

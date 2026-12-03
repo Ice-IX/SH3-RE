@@ -74,8 +74,8 @@ the DLL is loaded into other processes too; that explains the "dll disabled" lin
 
 **From the GWX install's log.** Each start logs two Direct3D creates. The SDK-32 one is the intro
 movie player: it runs windowed with DISCARD, and its back buffer is also forced to 1920 x 1080.
-The SDK-31 one is Kernel: `Windowed = 0`, `SwapEffect = 3` (COPY), format 22 (X8R8G8B8),
-`MultiSampleType = 0`, back buffer 1920 x 1080.
+The SDK-31 one is Kernel: `Windowed = 0`, `SwapEffect = 3` (COPY), format 21 (A8R8G8B8; the
+format-22 devices in the log are all windowed and not the game's), `MultiSampleType = 0`, back buffer 1920 x 1080.
 
 **Why it works.** Kernel keeps the size only in `PresentParams`. Once the wrapper has written into
 that struct, every later Kernel use sees 1920 x 1080: viewports, 2D mapping, `GetViewport`, Present

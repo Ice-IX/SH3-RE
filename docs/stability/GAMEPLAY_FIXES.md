@@ -2401,7 +2401,7 @@ Real defects that stock data never shows, or whose effect cannot be seen. They a
 <a id="krn-13"></a>
 ### KRN-13: Antialiasing: occlusion-query table can mix up queries (our code)
 
-- **Status (2026-12-02):** superseded. The scale table is gone: a query now draws into the back buffer, which is not multisampled, so no count needs scaling (Kernel/MultiSample.cpp, `MS_QueryBegin`). It also cures the faint sun halo ("golf ball sun") at `AntiAliasing=2` and `4`.
+- **Status (2026-12-02):** superseded. The scale table is gone: a query now draws into the back buffer, which is not multisampled, so no count needs scaling (Kernel/MultiSample.cpp, `MS_QueryBegin`). The halo now has the same brightness at every `AntiAliasing` setting. (It does not make the "golf ball sun" bigger: see `[Display] SunHaloBrightness`.)
 - **Verdict:** not player-visible (should be category A)
 - **Where it shows:** only with [Display] AntiAliasing on, and only if more than 32 occlusion queries were alive at once. In the game only the sun halo (game/SunHalo.cpp) creates occlusion queries: one per SunHalo object, so far below 32. No .act plugin source creates one.
 - **Today (bugged):** nothing visible. The sun glare is measured correctly with antialiasing on.

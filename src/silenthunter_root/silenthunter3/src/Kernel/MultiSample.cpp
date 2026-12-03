@@ -306,8 +306,8 @@ extern "C" IDirect3DSurface9 *MS_MainTarget(void)
 
 // Occlusion queries (StartCounter after the query's begin, Poll after its end).  On a multisampled target some
 // drivers count samples, others pixels.  Up to 2026-12-02 a test square measured which, and the counts were
-// divided to match: on one card that said samples at 4x and pixels at 8x, and the sun halo was far too faint at
-// 4x and right at 8x (presumably its alpha-tested quads were counted in pixels at both).  So the query's quads go to the device's own back buffer, which is not multisampled.  It has
+// divided to match: on one card that said samples at 4x and pixels at 8x, and at 8x the sun halo was several times
+// brighter than without antialiasing (its quads were counted in samples all the same).  So the query's quads go to the device's own back buffer, which is not multisampled.  It has
 // no depth surface then: the halo's quads lie on the near plane and pass the depth test anyway.  What they
 // write there is overwritten by the next resolve (MS_Frame).  GrabScreen still copies from MsTarget.
 // With a texture target set, nothing changes: that one is not multisampled.

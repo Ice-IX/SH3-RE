@@ -191,7 +191,7 @@ Verdicts of the 488 entries of the first review (the entries added by the audits
 <a id="krn-13"></a>
 ### KRN-13: MSAA occlusion-query scale table is 32 slots round-robin
 
-- **Status (2026-12-02):** superseded. The scale table is gone: a query now draws into the back buffer, which is not multisampled, so no count needs scaling (Kernel/MultiSample.cpp, `MS_QueryBegin`). It also cures the faint sun halo ("golf ball sun") at `AntiAliasing=2` and `4`.
+- **Status (2026-12-02):** superseded. The scale table is gone: a query now draws into the back buffer, which is not multisampled, so no count needs scaling (Kernel/MultiSample.cpp, `MS_QueryBegin`). The halo now has the same brightness at every `AntiAliasing` setting. (It does not make the "golf ball sun" bigger: see `[Display] SunHaloBrightness`.)
 - **Verdict:** ours (reconstruction bug)
 - **Cause:** Kernel/MultiSample.cpp (ours): `MS_QueryBegin` keys a 32-entry table `QueryKey[]/QueryOnTarget[]` by the query's address and on a miss overwrites slot `QueryNext` round-robin; `MS_QueryResult` returns the raw sample count when the query is no longer in the table (`i < 0`). With more than 32 queries alive at once, an evicted query's result is returned unscaled (MsScale times too large) or another query's flag is used. A freed query whose address is reused inherits its old slot until Begin rewrites the flag (harmless, as Begin always rewrites it).
 - **Trigger:** [Display] AntiAliasing on and > 32 live sOcclusionQuery objects. In the game only game/SunHalo.cpp creates queries (one per SunHalo), so never with stock or known plugins (GAMEPLAY_FIXES review).

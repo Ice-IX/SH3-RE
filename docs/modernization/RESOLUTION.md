@@ -49,6 +49,7 @@ main.cfg is not changed by this build. Its own `FullScreen` key still decides th
 | `UIFilter` | `Linear`, `Point` | `Linear` | `Linear` | How the scaled interface is sampled: `Linear` smooth (bilinear), `Point` sharp, blocky pixels. Only used when the interface is scaled. |
 | `FOVMode` | `Vanilla`, `HorPlus` | `Vanilla` | `Vanilla` | `HorPlus` widens the horizontal field of view of the **free, full-screen** cameras on screens wider than `UILayoutSize`, so the vertical view stays. It never changes the periscopes, UZO, binoculars or any other view with a reticle (see 6). |
 | `AntiAliasing` | `0`, or `2` .. `16` | `4` | `0` | Multisample antialiasing (MSAA): smooth polygon edges. `0` = off. Otherwise this is the number of samples per pixel (2, 4 and 8 are usual). The game uses the highest count your graphics card offers up to this value. **Needs the Kernel.dll built by this project** (see 7a). With the original or GWX's Kernel.dll, the game runs without antialiasing and says so in the log. |
+| `SunHaloBrightness` | `0` .. `16` | `4` | `1` | Brightness of the glow around the sun. `1` = what the game's data asks for; `4` = the original game's look on an AMD card with its own Direct3D driver. |
 
 Invalid values keep the shipped (GWX) value; out-of-range numbers are clamped; both are written into the
 log.
