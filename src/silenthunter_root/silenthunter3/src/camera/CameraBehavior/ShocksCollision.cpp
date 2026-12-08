@@ -33,8 +33,9 @@ CRuntimeShocksCollision g_ShocksCollisionClass;   // FITTED (cbo pass): defined 
 CRuntimeShocksCollision::CRuntimeShocksCollision()
 {
     ExportClass("ShocksCollision", "Apply shocks on object when collision occured", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Coef", "float", "The coeficient to apply on the shocks", (void *)0x7C, 4, 0));
+        new(__FILE__, __LINE__) CCopyProp("Coef", "float", "The coeficient to apply on the shocks", (void *)offsetof(CShocksCollision, m_fCoef), 4, 0));
 }
+ENG_ASSERT_OFFSET(CShocksCollision, m_fCoef, 0x7c);
 
 
 // FUNCTION: CAMERABEHAVIOR 0x100097c0

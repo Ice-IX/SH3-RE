@@ -24,9 +24,11 @@
 FloatClass::FloatClass()
 {
     ExportClass("Float", "Keps the Y axis up and Y on the water surface", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("FloatingHeight", "float", "The object float at this height above water", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("ShipFrontAngle", "float", "The angle between the ship front and the horizontal plane (in degrees)", (void *)0x48, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("FloatingHeight", "float", "The object float at this height above water", (void *)offsetof(Float, m_fFloatingHeight), 4,
+        new(__FILE__, __LINE__) CCopyProp("ShipFrontAngle", "float", "The angle between the ship front and the horizontal plane (in degrees)", (void *)offsetof(Float, m_fShipFrontAngle), 4, 0)));
 }
+ENG_ASSERT_OFFSET(Float, m_fFloatingHeight, 0x44);
+ENG_ASSERT_OFFSET(Float, m_fShipFrontAngle, 0x48);
 FloatClass g_FloatClass;
 
 // FUNCTION: ENVSIM 0x10003740

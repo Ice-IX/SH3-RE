@@ -138,7 +138,7 @@ sRuntimeInstance *FakeActionCtl::Clone() { return new FakeActionCtl(*this); }
 FakeActionCtlClass::FakeActionCtlClass()
 {
     ExportClass("FakeActionCtl", "FakeActionCtl Action Controller.", (RuntimeCategory)1000,
-        new CListProp("Inputs", "The arc's input conditions.", (void *)0x4C, (void *)0x48, 0x88,
+        new CListProp("Inputs", "The arc's input conditions.", (void *)offsetof(FakeActionCtl, m_pInputs), (void *)offsetof(FakeActionCtl, m_nInputs), 0x88,
             new CGroupProp("", "", (void *)0,
                 new CCopyProp("Key", "input", "Keyboard code to activate input", (void *)0, 4,
                 new CCopyProp("EventType", "enum {KeyStill, KeyDown, KeyUp}", "<Still> means condition is true when key is pressed. <KeyDown> is true only once at key down.", (void *)0x84, 4,
@@ -147,6 +147,8 @@ FakeActionCtlClass::FakeActionCtlClass()
                 0),
             0));
 }
+ENG_ASSERT_OFFSET(FakeActionCtl, m_pInputs, 0x4c);
+ENG_ASSERT_OFFSET(FakeActionCtl, m_nInputs, 0x48);
 FakeActionCtlClass g_FakeActionCtlClass;
 
 // Runs once: opens a manual registration scope (released again by the destructor) and registers

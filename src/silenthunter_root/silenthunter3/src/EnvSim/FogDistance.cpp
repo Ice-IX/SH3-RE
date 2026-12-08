@@ -21,9 +21,11 @@
 FogDistanceClass::FogDistanceClass()
 {
     ExportClass("FogDistance", "FogDistance Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("ZMin", "float", "Start fog distance", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("ZMax", "float", "Start fog distance", (void *)0x44, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("ZMin", "float", "Start fog distance", (void *)offsetof(FogDistance, m_fZMin), 4,
+        new(__FILE__, __LINE__) CCopyProp("ZMax", "float", "Start fog distance", (void *)offsetof(FogDistance, m_fZMax), 4, 0)));
 }
+ENG_ASSERT_OFFSET(FogDistance, m_fZMin, 0x40);
+ENG_ASSERT_OFFSET(FogDistance, m_fZMax, 0x44);
 FogDistanceClass g_FogDistanceClass;
 
 // FUNCTION: ENVSIM 0x10003d80

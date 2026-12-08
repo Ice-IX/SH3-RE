@@ -23,8 +23,9 @@ CRuntimeCamUserData::CRuntimeCamUserData()
 {
     ExportClass("CamUserData", "Camera User Data.", (RuntimeCategory)1002,
                 new(__FILE__, __LINE__) CCopyProp("Camera", "enum{Cam_None=-1, Cam_CommandRoomFree, Cam_Free, Cam_Periscope, Cam_InteriorFore, Cam_InteriorAft, Cam_ConningDeck, Cam_Binocular, Cam_DeckGun, Cam_RadioSonarRoom, Cam_FlakGun, Cam_A01Gun, Cam_A02Gun, Cam_NavigatorView, Cam_WeaponsOffView, Cam_ObjectView, Cam_ConningTower, Cam_ConningPeriscope, Cam_DeckGunZoom, Cam_UZO, Cam_RadioRoomFree, Cam_ConningTowerFree, Cam_HelmsmanView, Cam_HydrophoneView, Cam_RadioView, Cam_CaptainsBed, Cam_WatchView, Cam_Museum, Cam_ObsPeriscope}",
-                                                  "Camera will be linked by this object", (void *)0x40, 4, 0));
+                                                  "Camera will be linked by this object", (void *)offsetof(CCamUserData, m_nCamera), 4, 0));
 }
+ENG_ASSERT_OFFSET(CCamUserData, m_nCamera, 0x40);
 
 inline CCamUserData::CCamUserData(sRuntimeInstance **list) : sController(list)
 {

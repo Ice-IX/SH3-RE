@@ -116,14 +116,14 @@ amun_TorpedoClass::amun_TorpedoClass()
 {
     ExportClass("amun_Torpedo", "Torpedo Controller.", (RuntimeCategory)1001,
         new CCopyProp("type", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}",
-            "The torpedo's type.", (void *)0xA8, 4,
-        new CCopyProp("depth", "float", "Default torpedo's depth [m].", (void *)0xBC, 4,
-        new CCopyProp("max_dive_angle", "float", "The torpedo's max dive angle [deg].", (void *)0xC0, 4,
-        new CListProp("Speeds", "The torpedo's speeds settings.", (void *)0xCC, (void *)0xC4, 8,
+            "The torpedo's type.", (void *)offsetof(amun_Torpedo, m_nType), 4,
+        new CCopyProp("depth", "float", "Default torpedo's depth [m].", (void *)offsetof(amun_Torpedo, m_fBC), 4,
+        new CCopyProp("max_dive_angle", "float", "The torpedo's max dive angle [deg].", (void *)offsetof(amun_Torpedo, m_fC0), 4,
+        new CListProp("Speeds", "The torpedo's speeds settings.", (void *)offsetof(amun_Torpedo, m_pSpeeds), (void *)offsetof(amun_Torpedo, m_nSpeeds), 8,
             new CGroupProp("", "", 0,
                 new CCopyProp("speed", "float", "The torpedo's speed [kt].", 0, 4,
                 new CCopyProp("range", "float", "The torpedo's range at this speed [m].", (void *)4, 4, 0)), 0),
-        new CCopyProp("max_turn_angle", "float", "The torpedo's max turn angle [deg].", (void *)0xF0, 4,
+        new CCopyProp("max_turn_angle", "float", "The torpedo's max turn angle [deg].", (void *)offsetof(amun_Torpedo, m_fF0), 4,
         new CGroupProp("Detonating", "Torpedo's detonating settings.", 0,
             new CCopyProp("impulse", "float", "The impulse applied to the hitted hydro object [t*m/s].", (void *)0xE4, 4,
             new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)0xD0,
@@ -137,6 +137,12 @@ amun_TorpedoClass::amun_TorpedoClass()
             new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)0xE0,
                 (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))), 0)))))));
 }
+ENG_ASSERT_OFFSET(amun_Torpedo, m_nType, 0xa8);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_fBC, 0xbc);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_fC0, 0xc0);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_pSpeeds, 0xcc);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_nSpeeds, 0xc4);
+ENG_ASSERT_OFFSET(amun_Torpedo, m_fF0, 0xf0);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // SIM-112: not a bug of 1.4b (the switch FixMagneticPistolAxis was removed 2026-11-30; see below)
 STAB_SWITCH(FixDudEffectRepeat, 1)

@@ -20,10 +20,13 @@ ShiftTextureClass::ShiftTextureClass()
 //
 //
 // (The comment lines here pad the EngAlloc calls to their original lines 23-25.)
-        new(__FILE__, __LINE__) CCopyProp("USpeed", "float", "Texture u coord speed", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("VSpeed", "float", "Texture v coord speed", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("TexUnit", "int", "Texture unit", (void *)0x40, 4, 0))));
+        new(__FILE__, __LINE__) CCopyProp("USpeed", "float", "Texture u coord speed", (void *)offsetof(ShiftTexture, m_fUSpeed), 4,
+        new(__FILE__, __LINE__) CCopyProp("VSpeed", "float", "Texture v coord speed", (void *)offsetof(ShiftTexture, m_fVSpeed), 4,
+        new(__FILE__, __LINE__) CCopyProp("TexUnit", "int", "Texture unit", (void *)offsetof(ShiftTexture, m_nTexUnit), 4, 0))));
 }
+ENG_ASSERT_OFFSET(ShiftTexture, m_fUSpeed, 0x44);
+ENG_ASSERT_OFFSET(ShiftTexture, m_fVSpeed, 0x48);
+ENG_ASSERT_OFFSET(ShiftTexture, m_nTexUnit, 0x40);
 ShiftTextureClass g_ShiftTextureClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10010cf0

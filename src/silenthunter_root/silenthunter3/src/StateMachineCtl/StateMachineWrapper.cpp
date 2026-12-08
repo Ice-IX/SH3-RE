@@ -204,10 +204,13 @@ int StateMachineClassInst::Load(char *data, int size)
 StateMachineWrapperClass::StateMachineWrapperClass()
 {
     ExportClass("StateMachineWrapper", "StateMachineCtl controller.", (RuntimeCategory)1001,
-        new CStrProp("GraphName", "Name of the graph used by the state machine", (void *)0x4A, 0x40,
-        new CCopyProp("ShowDebug", "input", "Key code", (void *)0xDC, 4,
-        new CCopyProp("DebugDefault", "bool", "Initially show debug", (void *)0xE0, 1, 0))));
+        new CStrProp("GraphName", "Name of the graph used by the state machine", (void *)offsetof(StateMachineWrapper, m_szGraph), 0x40,
+        new CCopyProp("ShowDebug", "input", "Key code", (void *)offsetof(StateMachineWrapper, m_nDebugKey), 4,
+        new CCopyProp("DebugDefault", "bool", "Initially show debug", (void *)offsetof(StateMachineWrapper, m_bDebugDefault), 1, 0))));
 }
+ENG_ASSERT_OFFSET(StateMachineWrapper, m_szGraph, 0x4a);
+ENG_ASSERT_OFFSET(StateMachineWrapper, m_nDebugKey, 0xdc);
+ENG_ASSERT_OFFSET(StateMachineWrapper, m_bDebugDefault, 0xe0);
 StateMachineWrapperClass g_StateMachineWrapperClass;
 
 // FUNCTION: STATEMACHINECTL 0x10004330

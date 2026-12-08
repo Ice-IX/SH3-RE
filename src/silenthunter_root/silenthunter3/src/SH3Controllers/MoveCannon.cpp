@@ -25,12 +25,17 @@ MoveCannonClass::MoveCannonClass()
 //
 //
 //
-        new(__FILE__, __LINE__) CCopyProp("LookAtHorizon", "bool", "Look at horizon when zoomed", (void *)0x7C, 1,
-        new(__FILE__, __LINE__) CCopyProp("MinRange", "float", "Minimum range (in meters)", (void *)0x84, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxRange", "float", "Maximum range (in meters)", (void *)0x88, 4,
-        new(__FILE__, __LINE__) CCopyProp("RangeStep", "float", "Range step (in meters)", (void *)0x8C, 4,
-        new(__FILE__, __LINE__) CCopyProp("TravInert", "float", "Travel inertia", (void *)0x90, 4, 0))))));
+        new(__FILE__, __LINE__) CCopyProp("LookAtHorizon", "bool", "Look at horizon when zoomed", (void *)offsetof(MoveCannon, m_bLookAtHorizon), 1,
+        new(__FILE__, __LINE__) CCopyProp("MinRange", "float", "Minimum range (in meters)", (void *)offsetof(MoveCannon, m_fMinRange), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxRange", "float", "Maximum range (in meters)", (void *)offsetof(MoveCannon, m_fMaxRange), 4,
+        new(__FILE__, __LINE__) CCopyProp("RangeStep", "float", "Range step (in meters)", (void *)offsetof(MoveCannon, m_fRangeStep), 4,
+        new(__FILE__, __LINE__) CCopyProp("TravInert", "float", "Travel inertia", (void *)offsetof(MoveCannon, m_fTravInert), 4, 0))))));
 }
+ENG_ASSERT_OFFSET(MoveCannon, m_bLookAtHorizon, 0x7c);
+ENG_ASSERT_OFFSET(MoveCannon, m_fMinRange, 0x84);
+ENG_ASSERT_OFFSET(MoveCannon, m_fMaxRange, 0x88);
+ENG_ASSERT_OFFSET(MoveCannon, m_fRangeStep, 0x8c);
+ENG_ASSERT_OFFSET(MoveCannon, m_fTravInert, 0x90);
 MoveCannonClass g_MoveCannonClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000b9f0

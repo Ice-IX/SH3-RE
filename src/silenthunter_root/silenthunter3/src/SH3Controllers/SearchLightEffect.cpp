@@ -26,15 +26,19 @@ SearchLightEffectClass::SearchLightEffectClass()
 // sea's render list.  Each frame the four cone edge rays are intersected with the water plane
 // y = 0 to give the lit patch, drawn additively on the water (AfterRender); the halo sprite
 // is drawn when the camera looks into the cone, fading with angle and distance.
-        new(__FILE__, __LINE__) CCopyProp("Angle", "float", "Cone angle, in degrees", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("Color", "color", "Light color", (void *)0x164, 4,
-        new(__FILE__, __LINE__) CCopyProp("Range", "float", "Light range (meters)", (void *)0x170, 4,
+        new(__FILE__, __LINE__) CCopyProp("Angle", "float", "Cone angle, in degrees", (void *)offsetof(SearchLightEffect, m_fAngle), 4,
+        new(__FILE__, __LINE__) CCopyProp("Color", "color", "Light color", (void *)offsetof(SearchLightEffect, m_Color), 4,
+        new(__FILE__, __LINE__) CCopyProp("Range", "float", "Light range (meters)", (void *)offsetof(SearchLightEffect, m_fRange), 4,
         new(__FILE__, __LINE__) CGroupProp("Atenuation", "Light intensity = 1 / (A + B*<distance>)", 0,
             new(__FILE__, __LINE__) CCopyProp("A", "float", "A factor", (void *)0x174, 4,
             new(__FILE__, __LINE__) CCopyProp("B", "float", "B factor", (void *)0x178, 4, 0)),
 
-        new(__FILE__, __LINE__) CCopyProp("HaloSize", "float", "Halo size (fraction from camera X size)", (void *)0x17C, 4, 0))))));
+        new(__FILE__, __LINE__) CCopyProp("HaloSize", "float", "Halo size (fraction from camera X size)", (void *)offsetof(SearchLightEffect, m_fHaloSize), 4, 0))))));
 }
+ENG_ASSERT_OFFSET(SearchLightEffect, m_fAngle, 0x40);
+ENG_ASSERT_OFFSET(SearchLightEffect, m_Color, 0x164);
+ENG_ASSERT_OFFSET(SearchLightEffect, m_fRange, 0x170);
+ENG_ASSERT_OFFSET(SearchLightEffect, m_fHaloSize, 0x17c);
 SearchLightEffectClass g_SearchLightEffectClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000da60

@@ -30,7 +30,7 @@
 EnvColorsClass::EnvColorsClass()
 {
     ExportClass("EnvColors", "EnvColors User Data.", (RuntimeCategory)1002,
-        new(__FILE__, __LINE__) CListProp("WeatherTypes", "List of different weather types", (void *)0x18, (void *)0x1C, 8,
+        new(__FILE__, __LINE__) CListProp("WeatherTypes", "List of different weather types", (void *)offsetof(EnvColors, m_pWeatherTypes), (void *)offsetof(EnvColors, m_nWeatherTypes), 8,
             new(__FILE__, __LINE__) CGroupProp("Colors", "Colors for diferent sun positions", 0,
                 new(__FILE__, __LINE__) CListProp("Colors", "Colors for diferent sun positions", 0, (void *)0x4, 0x48,
                     new(__FILE__, __LINE__) CGroupProp(0, 0, 0,
@@ -53,6 +53,8 @@ EnvColorsClass::EnvColorsClass()
                         new(__FILE__, __LINE__) CCopyProp("ShipWakeUnderWaterColor", "color", "", (void *)0x40, 4,
                         new(__FILE__, __LINE__) CCopyProp("SunLightMultiplication", "float?=1.0f", "", (void *)0x44, 4, 0)))))))))))))))), 0), 0), 0), 0));
 }
+ENG_ASSERT_OFFSET(EnvColors, m_pWeatherTypes, 0x18);
+ENG_ASSERT_OFFSET(EnvColors, m_nWeatherTypes, 0x1c);
 EnvColorsClass g_EnvColorsClass;
 
 // FUNCTION: ENVSIM 0x10002a00

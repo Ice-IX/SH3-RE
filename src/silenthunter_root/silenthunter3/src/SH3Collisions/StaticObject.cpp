@@ -279,8 +279,9 @@ template <>
 CStaticObject::Base::RuntimeClass::RuntimeClass()
 {
     ExportClass("StaticObject", "Mark this object to be static inside scene", (RuntimeCategory)1000,
-        new CCopyProp("SquareLength", "float", "The length of the square cell [m]", (void *)0x48, 4, 0));
+        new CCopyProp("SquareLength", "float", "The length of the square cell [m]", (void *)offsetof(CStaticObject, m_fSquareLength), 4, 0));
 }
+ENG_ASSERT_OFFSET(CStaticObject, m_fSquareLength, 0x48);
 template <> CStaticObject::Base::RuntimeClass CStaticObject::Base::rtClass;
 #if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
 template <> CStaticObject::Base::RuntimeClass CStaticObject::Base::rtClass{};

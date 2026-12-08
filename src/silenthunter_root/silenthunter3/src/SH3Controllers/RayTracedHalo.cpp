@@ -20,8 +20,9 @@ RayTracedHaloClass::RayTracedHaloClass()
 // The constructor keeps the sea object it is created for (m_pSea), unused by this code.
 //
 // (These comment lines pad the EngAlloc call to its original line, 23.)
-        new(__FILE__, __LINE__) CCopyProp("Halo", "bool", "Is Halo(true) or Obstacle(false)", (void *)0x44, 1, 0));
+        new(__FILE__, __LINE__) CCopyProp("Halo", "bool", "Is Halo(true) or Obstacle(false)", (void *)offsetof(RayTracedHalo, m_bHalo), 1, 0));
 }
+ENG_ASSERT_OFFSET(RayTracedHalo, m_bHalo, 0x44);
 RayTracedHaloClass g_RayTracedHaloClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000d310

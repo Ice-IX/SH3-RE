@@ -23,13 +23,15 @@
 CRuntimeCameraPositioner::CRuntimeCameraPositioner()
 {
     ExportClass("CameraPositioner", "CameraPositioner allows one to specify the position of a virtual camera when activate", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CListProp("VirtualCameras", "List of objects belonging to virtual cameras to get pos from", (void *)0x40, (void *)0x44, 0xC,
+        new(__FILE__, __LINE__) CListProp("VirtualCameras", "List of objects belonging to virtual cameras to get pos from", (void *)offsetof(CCameraPositioner, m_pEntries), (void *)offsetof(CCameraPositioner, m_nEntries), 0xC,
         new(__FILE__, __LINE__) CGroupProp("Instance", "One object to follow", 0,
         new(__FILE__, __LINE__) CInstanceProp("Object", "object", "Object to get coordinates from", (void *)0, (sRuntimeInstance **)sObject::globallist, 0, 0,
         new(__FILE__, __LINE__) CCopyProp("Translation", "struct {bool X; bool Y; bool Z;}", "Follow object's global translation", (void *)4, 3,
         new(__FILE__, __LINE__) CCopyProp("Rotation", "struct {bool X; bool Y; bool Z;}", "Follow object's global rotation", (void *)7, 3,
         new(__FILE__, __LINE__) CCopyProp("Always", "bool", "Always apply this positon", (void *)0xA, 1, 0)))), 0), 0));
 }
+ENG_ASSERT_OFFSET(CCameraPositioner, m_pEntries, 0x40);
+ENG_ASSERT_OFFSET(CCameraPositioner, m_nEntries, 0x44);
 CRuntimeCameraPositioner g_CameraPositionerClass;
 sController *CCameraPositioner::s_pCameraCtl;
 // FUNCTION: CAMERABEHAVIOR 0x10003940

@@ -90,9 +90,11 @@ void RotateVector(float *r, float *m, float *v)
 RestrictMovementClass::RestrictMovementClass()
 {
     ExportClass("RestrictMovement", "Keep an object away from walls.", (RuntimeCategory)1000,
-        new CCopyProp("Radius", "float", "Bounding Sphere Radius", (void *)0x44, 4,
-        new CStrProp("Model", "Collision Model Name", (void *)0x48, 0x20, 0)));
+        new CCopyProp("Radius", "float", "Bounding Sphere Radius", (void *)offsetof(RestrictMovement, m_fRadius), 4,
+        new CStrProp("Model", "Collision Model Name", (void *)offsetof(RestrictMovement, m_szModel), 0x20, 0)));
 }
+ENG_ASSERT_OFFSET(RestrictMovement, m_fRadius, 0x44);
+ENG_ASSERT_OFFSET(RestrictMovement, m_szModel, 0x48);
 
 // FUNCTION: SH3COLLISIONS 0x10008bd0
 RestrictMovement::RestrictMovement(RestrictMovement &other) : sController(other)

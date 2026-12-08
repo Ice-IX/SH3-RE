@@ -458,11 +458,11 @@ void ColisionableObject::ComputeCenter()
 ColisionableObjectClass::ColisionableObjectClass()
 {
     ExportClass("ColisionableObject", "ColObjectCtrl Render Controller.", (RuntimeCategory)1001,
-        new CCopyProp("ArmorLevel", "float", "The armor level in cm [0..100]", (void *)0xB0, 4,
-        new CCopyProp("Hit_Points", "float", "The amount of hitpoints this ship can take", (void *)0xB4, 4,
-        new CCopyProp("CrashDepth", "float", "The maximum depth this ship survives", (void *)0xC0, 4,
-        new CCopyProp("CrashSpeed", "float", "The number of hitpoints to be acumulated in 1 sec when ship under crash depth", (void *)0xC4, 4,
-        new CCopyProp("Rebound", "float?=0.45", "The rebound coeficient [0..1] to be used when colliding with other objects", (void *)0xBC, 4, 0))))));
+        new CCopyProp("ArmorLevel", "float", "The armor level in cm [0..100]", (void *)offsetof(ColisionableObject, m_fArmor), 4,
+        new CCopyProp("Hit_Points", "float", "The amount of hitpoints this ship can take", (void *)offsetof(ColisionableObject, m_fHitPoints), 4,
+        new CCopyProp("CrashDepth", "float", "The maximum depth this ship survives", (void *)offsetof(ColisionableObject, m_fCrashDepth), 4,
+        new CCopyProp("CrashSpeed", "float", "The number of hitpoints to be acumulated in 1 sec when ship under crash depth", (void *)offsetof(ColisionableObject, m_fCrashSpeed), 4,
+        new CCopyProp("Rebound", "float?=0.45", "The rebound coeficient [0..1] to be used when colliding with other objects", (void *)offsetof(ColisionableObject, m_fRebound), 4, 0))))));
     g_DefaultAmmoInfo.m_fMinRadius = 0.025f;
     g_DefaultAmmoInfo.m_fMaxRadius = 0.1f;
     g_DefaultAmmoInfo.m_fMinEF = 20.0f;
@@ -470,6 +470,11 @@ ColisionableObjectClass::ColisionableObjectClass()
     g_DefaultAmmoInfo.m_fAP = 100.0f;
     g_DefaultAmmoInfo.Randomize();
 }
+ENG_ASSERT_OFFSET(ColisionableObject, m_fArmor, 0xb0);
+ENG_ASSERT_OFFSET(ColisionableObject, m_fHitPoints, 0xb4);
+ENG_ASSERT_OFFSET(ColisionableObject, m_fCrashDepth, 0xc0);
+ENG_ASSERT_OFFSET(ColisionableObject, m_fCrashSpeed, 0xc4);
+ENG_ASSERT_OFFSET(ColisionableObject, m_fRebound, 0xbc);
 
 // FUNCTION: SH3COLLISIONS 0x10002730
 // The first Action: the halves, the zones and the hydro controller; links the controller.

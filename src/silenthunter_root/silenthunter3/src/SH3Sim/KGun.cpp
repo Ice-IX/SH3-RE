@@ -133,18 +133,25 @@ static wpn_KGunClass s_KGunClass;
 wpn_KGunClass::wpn_KGunClass()
 {
     ExportClass("wpn_KGun", "KGunCtrl Render Controller.", (RuntimeCategory)1001,
-        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)0xAC,
-        new CListProp("ammo_storage", "The k-gun's ammo storage.", (void *)0xB8, (void *)0xB4, 8,
+        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(wpn_KGun, m_pAC),
+        new CListProp("ammo_storage", "The k-gun's ammo storage.", (void *)offsetof(wpn_KGun, m_pRecs), (void *)offsetof(wpn_KGun, m_nRecs), 8,
             new CGroupProp("", "", 0,
                 new CInstanceProp("type", "object->amun_DepthCharge", "The depth charge's type.", 0,
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
                 new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0),
-        new CListProp("ranges", "The k-gun's ranges [m].", (void *)0xC0, (void *)0xBC, 4,
+        new CListProp("ranges", "The k-gun's ranges [m].", (void *)offsetof(wpn_KGun, m_pItems), (void *)offsetof(wpn_KGun, m_nItems), 4,
             new CCopyProp("range", "float", "[m].", 0, 4,0),
-        new CCopyProp("reload_time", "float", "Time to reload a depth charge [s].", (void *)0xE4, 4,
-        new CInstanceProp("fire_effect", "object", "The k-gun's fire effect.", (void *)0xB0,
+        new CCopyProp("reload_time", "float", "Time to reload a depth charge [s].", (void *)offsetof(wpn_KGun, m_fE4), 4,
+        new CInstanceProp("fire_effect", "object", "The k-gun's fire effect.", (void *)offsetof(wpn_KGun, m_nB0),
             (sRuntimeInstance **)sObject::globallist, 0, 0,0))))));
 }
+ENG_ASSERT_OFFSET(wpn_KGun, m_pAC, 0xac);
+ENG_ASSERT_OFFSET(wpn_KGun, m_pRecs, 0xb8);
+ENG_ASSERT_OFFSET(wpn_KGun, m_nRecs, 0xb4);
+ENG_ASSERT_OFFSET(wpn_KGun, m_pItems, 0xc0);
+ENG_ASSERT_OFFSET(wpn_KGun, m_nItems, 0xbc);
+ENG_ASSERT_OFFSET(wpn_KGun, m_fE4, 0xe4);
+ENG_ASSERT_OFFSET(wpn_KGun, m_nB0, 0xb0);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x10010810
 sRuntimeClass *wpn_KGun::GetRuntimeClass()

@@ -274,6 +274,20 @@ NETSTREAM_NOINLINE (PageBarracks). Found: sh3.exe carries 48 absolute `__FILE__`
 relative `__FILE__`, e.g. /d1trimfile, V1 shows only string contents).
 **C2 done** apart from V3 (one run for the batch, section 1).
 
+**C3 report (2026-12-08, in progress).** *Property-table offsets*: `src/tests/cleanup/prop_offsets.py` rewrites a
+literal offset as `offsetof(T, member)` with an `ENG_ASSERT_OFFSET(T, member, value)` after the function, where T and
+the member are certain: T from the runtime class (`TClass::TClass`, `TRuntime<T, ..>::RuntimeClass`,
+`T::Base::RuntimeClass`, an `XBase` typedef, `CRuntimeX` / `sRuntimeX` -> `CX` / `sX`, or the one class it
+instantiates), the member from cl's own layout of T (/d1reportSingleClassLayout with the TU's command line), only a
+member that starts exactly at the offset and is named once. 306 of the 655 literals in 87 TUs; the other 349 stay
+literal: 269 are relative to a list / array element or a sub-object (no named element type yet: C4 / C5, when the
+classes get real members), 26 fall inside a member (an array or struct), 30 have an owner cl does not know by the
+guessed name, 24 an owner not found (custom props such as SoundInfoProp, the camera Cfg templates). A dry run of the
+tool lists them. Checks: V1 PASS on all 28 images; every changed TU compiles with VC7.1 (section 5). V1 tool: an
+EngAlloc address spilled to a frame slot and called through it is now followed for the line mask.
+`/OPT:WIN98`, the implibdata import libraries and the PCHs are already left out of the VS2022 build by
+vs/gen_projects.py (like the Placeholders): they go with the VC7.1 recipes (C10) unless a source-level part remains.
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 

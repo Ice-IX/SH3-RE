@@ -20,8 +20,9 @@
 MipMapBiasClass::MipMapBiasClass()
 {
     ExportClass("MipMapBias", "MipMapBias Action Controller.", (RuntimeCategory)1004,
-        new(__FILE__, __LINE__) CCopyProp("Bias", "float", "Mipmap Bias", (void *)0x40, 4, 0));
+        new(__FILE__, __LINE__) CCopyProp("Bias", "float", "Mipmap Bias", (void *)offsetof(MipMapBias, m_fBias), 4, 0));
 }
+ENG_ASSERT_OFFSET(MipMapBias, m_fBias, 0x40);
 MipMapBiasClass g_MipMapBiasClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000b730

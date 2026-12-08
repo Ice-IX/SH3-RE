@@ -27,12 +27,17 @@ WatchManClass::WatchManClass()
 // the watch interface with no-ops.
 //
 // (The comment lines here pad the EngAlloc calls to their original lines 27-31.)
-        new(__FILE__, __LINE__) CCopyProp("LeftLimit", "float", "Left", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("RightLimit", "float", "Right", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) CCopyProp("IniAngle", "float", "Initial angle inside the sector", (void *)0x50, 4,
-        new(__FILE__, __LINE__) CCopyProp("RotSpeed", "float", "Rot speed", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("Active", "bool", "Initially active or not", (void *)0x54, 1, 0))))));
+        new(__FILE__, __LINE__) CCopyProp("LeftLimit", "float", "Left", (void *)offsetof(WatchMan, m_fLeft), 4,
+        new(__FILE__, __LINE__) CCopyProp("RightLimit", "float", "Right", (void *)offsetof(WatchMan, m_fRight), 4,
+        new(__FILE__, __LINE__) CCopyProp("IniAngle", "float", "Initial angle inside the sector", (void *)offsetof(WatchMan, m_fIniAngle), 4,
+        new(__FILE__, __LINE__) CCopyProp("RotSpeed", "float", "Rot speed", (void *)offsetof(WatchMan, m_fRotSpeed), 4,
+        new(__FILE__, __LINE__) CCopyProp("Active", "bool", "Initially active or not", (void *)offsetof(WatchMan, m_bActive), 1, 0))))));
 }
+ENG_ASSERT_OFFSET(WatchMan, m_fLeft, 0x48);
+ENG_ASSERT_OFFSET(WatchMan, m_fRight, 0x4c);
+ENG_ASSERT_OFFSET(WatchMan, m_fIniAngle, 0x50);
+ENG_ASSERT_OFFSET(WatchMan, m_fRotSpeed, 0x44);
+ENG_ASSERT_OFFSET(WatchMan, m_bActive, 0x54);
 WatchManClass g_WatchManClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10012310

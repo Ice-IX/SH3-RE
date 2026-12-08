@@ -138,13 +138,16 @@ static void AllocSets(void *list, unsigned int count, bool alloc)
 template <> inline TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::RuntimeClass::RuntimeClass()
 {
     ExportClass("LightEffect", "Light Effect controller", (RuntimeCategory)1000,
-        new CAllocListProp("Categories", "List of effect categories", (void *)0x48, (void *)0x4C, 8, AllocSets,
+        new CAllocListProp("Categories", "List of effect categories", (void *)offsetof(CLightEffect, m_pSets), (void *)offsetof(CLightEffect, m_nSets), 8, AllocSets,
             new CAllocListProp("Effects", "Effects to play", (void *)0, (void *)4, 8, AllocSteps,
                 new CGroupProp(0, 0, 0,
                     new CCopyProp("Value", "float", "The multiplier to apply on light", (void *)0, 4,
                     new CCopyProp("Time", "float", "The time this multiplier is active", (void *)4, 4, 0)), 0), 0),
-        new CCopyProp("SetToPlay", "int", "The index of set to be played", (void *)0x50, 4, 0)));
+        new CCopyProp("SetToPlay", "int", "The index of set to be played", (void *)offsetof(CLightEffect, m_nSetToPlay), 4, 0)));
 }
+ENG_ASSERT_OFFSET(CLightEffect, m_pSets, 0x48);
+ENG_ASSERT_OFFSET(CLightEffect, m_nSets, 0x4c);
+ENG_ASSERT_OFFSET(CLightEffect, m_nSetToPlay, 0x50);
 template class TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>;
 template <> TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::RuntimeClass TRuntime<CLightEffect, LIGHTEFFECT_CLASSID, sController, CRuntimeProps>::rtClass;
 #if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it

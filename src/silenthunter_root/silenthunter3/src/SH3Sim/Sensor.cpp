@@ -49,18 +49,29 @@ obj_Sensor::obj_Sensor(sRuntimeInstance **list, sObject *owner) : CSimAttached(l
 obj_SensorClass::obj_SensorClass()
 {
     ExportClass("obj_Sensor", "obj_Sensor Controller.", (RuntimeCategory)1000,
-        new CCopyProp("Type", "enum{LOOKOUT, RADAR, HYDROPHONE, SONAR}", "The type of the sensor.", (void *)0xAC, 4,
-        new CCopyProp("MinRange", "float", "The min range of the sensor [m].", (void *)0xB0, 4,
-        new CCopyProp("MaxRange", "float", "The max range of the sensor [m].", (void *)0xB4, 4,
-        new CCopyProp("MinHeight", "float", "The min height of the sensor [m].", (void *)0xB8, 4,
-        new CCopyProp("MaxHeight", "float", "The max height of the sensor [m].", (void *)0xBC, 4,
-        new CCopyProp("MinBearing", "float", "The min bearing of the sensor [deg].", (void *)0xC0, 4,
-        new CCopyProp("MaxBearing", "float", "The max bearing of the sensor [deg].", (void *)0xC4, 4,
-        new CCopyProp("MinElevation", "float", "The min elevation of the sensor [deg].", (void *)0xC8, 4,
-        new CCopyProp("MaxElevation", "float", "The max elevation of the sensor [deg].", (void *)0xCC, 4,
-        new CCopyProp("MinSurface", "float", "The min surface of the detected object [m2].", (void *)0xD0, 4,
-        new CCopyProp("Sensitivity", "float", "(0..1]. At (Sensitivity * MaxRange) distance we have a double detection time. If 0, then the value from sim.cfg file is taken.", (void *)0xD4, 4, 0))))))))))));
+        new CCopyProp("Type", "enum{LOOKOUT, RADAR, HYDROPHONE, SONAR}", "The type of the sensor.", (void *)offsetof(obj_Sensor, m_nType), 4,
+        new CCopyProp("MinRange", "float", "The min range of the sensor [m].", (void *)offsetof(obj_Sensor, m_fMinRange), 4,
+        new CCopyProp("MaxRange", "float", "The max range of the sensor [m].", (void *)offsetof(obj_Sensor, m_fMaxRange), 4,
+        new CCopyProp("MinHeight", "float", "The min height of the sensor [m].", (void *)offsetof(obj_Sensor, m_fMinHeight), 4,
+        new CCopyProp("MaxHeight", "float", "The max height of the sensor [m].", (void *)offsetof(obj_Sensor, m_fMaxHeight), 4,
+        new CCopyProp("MinBearing", "float", "The min bearing of the sensor [deg].", (void *)offsetof(obj_Sensor, m_fMinBearing), 4,
+        new CCopyProp("MaxBearing", "float", "The max bearing of the sensor [deg].", (void *)offsetof(obj_Sensor, m_fMaxBearing), 4,
+        new CCopyProp("MinElevation", "float", "The min elevation of the sensor [deg].", (void *)offsetof(obj_Sensor, m_fMinElevation), 4,
+        new CCopyProp("MaxElevation", "float", "The max elevation of the sensor [deg].", (void *)offsetof(obj_Sensor, m_fMaxElevation), 4,
+        new CCopyProp("MinSurface", "float", "The min surface of the detected object [m2].", (void *)offsetof(obj_Sensor, m_fMinSurface), 4,
+        new CCopyProp("Sensitivity", "float", "(0..1]. At (Sensitivity * MaxRange) distance we have a double detection time. If 0, then the value from sim.cfg file is taken.", (void *)offsetof(obj_Sensor, m_fSensitivity), 4, 0))))))))))));
 }
+ENG_ASSERT_OFFSET(obj_Sensor, m_nType, 0xac);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMinRange, 0xb0);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMaxRange, 0xb4);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMinHeight, 0xb8);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMaxHeight, 0xbc);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMinBearing, 0xc0);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMaxBearing, 0xc4);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMinElevation, 0xc8);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMaxElevation, 0xcc);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fMinSurface, 0xd0);
+ENG_ASSERT_OFFSET(obj_Sensor, m_fSensitivity, 0xd4);
 
 // FUNCTION: SH3SIM 0x1002ff30
 sRuntimeClass *obj_Sensor::GetRuntimeClass()

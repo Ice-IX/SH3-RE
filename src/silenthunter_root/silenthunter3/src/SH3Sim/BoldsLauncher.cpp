@@ -69,9 +69,9 @@ public:
     wpn_BoldsLauncherClass()
     {
         ExportClass("wpn_BoldsLauncher", "wpn_BoldsLauncherSys Render Controller.", (RuntimeCategory)1000,
-            new CCopyProp("bolds_count", "int", "The number of available bolds.", (void *)0xB0, 4,
-            new CCopyProp("eject_speed", "float", "The bold's eject speed [m/s].", (void *)0xB4, 4,
-            new CInstanceProp("eject_effect", "object", "The bold's eject effect.", (void *)0xB8,
+            new CCopyProp("bolds_count", "int", "The number of available bolds.", (void *)offsetof(wpn_BoldsLauncher, m_nBolds), 4,
+            new CCopyProp("eject_speed", "float", "The bold's eject speed [m/s].", (void *)offsetof(wpn_BoldsLauncher, m_fSpeed), 4,
+            new CInstanceProp("eject_effect", "object", "The bold's eject effect.", (void *)offsetof(wpn_BoldsLauncher, m_pEffect),
                 (sRuntimeInstance **)sObject::globallist, 0, 0, 0))));
     }
     virtual unsigned int GetClassID() { return BOLDSLAUNCHER_CLASSID; }
@@ -80,6 +80,9 @@ public:
         return new wpn_BoldsLauncher(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(wpn_BoldsLauncher, m_nBolds, 0xb0);
+ENG_ASSERT_OFFSET(wpn_BoldsLauncher, m_fSpeed, 0xb4);
+ENG_ASSERT_OFFSET(wpn_BoldsLauncher, m_pEffect, 0xb8);
 
 static wpn_BoldsLauncherClass s_BoldsLauncherClass;
 

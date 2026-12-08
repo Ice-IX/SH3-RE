@@ -19,9 +19,10 @@ InteriorLightClass::InteriorLightClass()
 //
 //
 // (The comment lines here pad the EngAlloc calls to their original lines 22-23.)
-        new(__FILE__, __LINE__) CCopyProp("DayLightColor", "color", "Day light color", (void *)0x44, 4,
+        new(__FILE__, __LINE__) CCopyProp("DayLightColor", "color", "Day light color", (void *)offsetof(InteriorLight, m_nColor), 4,
         new(__FILE__, __LINE__) CCopyProp("NightLightColor", "color", "Night light color", (void *)0x48, 4, 0)));
 }
+ENG_ASSERT_OFFSET(InteriorLight, m_nColor, 0x44);
 InteriorLightClass g_InteriorLightClass;
 InsertLightClass g_InsertLight;
 

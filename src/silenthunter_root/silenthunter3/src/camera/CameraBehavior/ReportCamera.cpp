@@ -51,12 +51,17 @@ struct CReportMaterial : public sMaterial
 CRuntimeReportCamera::CRuntimeReportCamera()
 {
     ExportClass("ReportCamera", "ReportCamera Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("EscapeKey", "input", "Escape key code", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) CCopyProp("EscapeTime", "float", "Total time to go to final point", (void *)0x50, 4,
-        new(__FILE__, __LINE__) CAllocStrProp("EscapeEventName", "The name of the event that initiate the escape sequence.", (char **)0x5C,
-        new(__FILE__, __LINE__) CCopyProp("DecelTime", "float", "DecelTime < EscapeTime. Part of EscapeTime used for deceleration.", (void *)0x54, 4,
-        new(__FILE__, __LINE__) CCopyProp("DecelCoef", "float", "0 < DecelDist < 1. Distance (per cent) used for deceleration: e.g. 0.1", (void *)0x58, 4, 0))))));
+        new(__FILE__, __LINE__) CCopyProp("EscapeKey", "input", "Escape key code", (void *)offsetof(CReportCamera, m_nEscapeKey), 4,
+        new(__FILE__, __LINE__) CCopyProp("EscapeTime", "float", "Total time to go to final point", (void *)offsetof(CReportCamera, m_fEscapeTime), 4,
+        new(__FILE__, __LINE__) CAllocStrProp("EscapeEventName", "The name of the event that initiate the escape sequence.", (char **)offsetof(CReportCamera, m_szEscapeEvent),
+        new(__FILE__, __LINE__) CCopyProp("DecelTime", "float", "DecelTime < EscapeTime. Part of EscapeTime used for deceleration.", (void *)offsetof(CReportCamera, m_fDecelTime), 4,
+        new(__FILE__, __LINE__) CCopyProp("DecelCoef", "float", "0 < DecelDist < 1. Distance (per cent) used for deceleration: e.g. 0.1", (void *)offsetof(CReportCamera, m_fDecelCoef), 4, 0))))));
 }
+ENG_ASSERT_OFFSET(CReportCamera, m_nEscapeKey, 0x4c);
+ENG_ASSERT_OFFSET(CReportCamera, m_fEscapeTime, 0x50);
+ENG_ASSERT_OFFSET(CReportCamera, m_szEscapeEvent, 0x5c);
+ENG_ASSERT_OFFSET(CReportCamera, m_fDecelTime, 0x54);
+ENG_ASSERT_OFFSET(CReportCamera, m_fDecelCoef, 0x58);
 CRuntimeReportCamera g_ReportClass;   // our name (rsw pass): bucket 139 orders the .bss as input, actions, class
 
 // FUNCTION: CAMERABEHAVIOR 0x100087f0

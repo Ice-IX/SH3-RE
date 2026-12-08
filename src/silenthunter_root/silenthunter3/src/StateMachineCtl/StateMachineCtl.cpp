@@ -139,10 +139,13 @@ sRuntimeInstance *StateMachineCtl::Clone() { return new StateMachineCtl(*this); 
 StateMachineCtlClass::StateMachineCtlClass()
 {
     ExportClass("StateMachineCtl", "State machine manager for characters", (RuntimeCategory)1001,
-        new CStrProp("GraphName", "Name of the graph used by the state machine", (void *)0x40, 0x40,
-        new CCopyProp("ShowDebug", "input", "Key code", (void *)0x80, 4,
-        new CCopyProp("DebugDefault", "bool", "Initially show debug", (void *)0x84, 1, 0))));
+        new CStrProp("GraphName", "Name of the graph used by the state machine", (void *)offsetof(StateMachineCtl, m_szGraph), 0x40,
+        new CCopyProp("ShowDebug", "input", "Key code", (void *)offsetof(StateMachineCtl, m_nDebugKey), 4,
+        new CCopyProp("DebugDefault", "bool", "Initially show debug", (void *)offsetof(StateMachineCtl, m_bDebugDefault), 1, 0))));
 }
+ENG_ASSERT_OFFSET(StateMachineCtl, m_szGraph, 0x40);
+ENG_ASSERT_OFFSET(StateMachineCtl, m_nDebugKey, 0x80);
+ENG_ASSERT_OFFSET(StateMachineCtl, m_bDebugDefault, 0x84);
 StateMachineCtlClass g_StateMachineCtlClass;
 
 sRuntimeClass *StateMachineCtl::GetRuntimeClass() { return &g_StateMachineCtlClass; }

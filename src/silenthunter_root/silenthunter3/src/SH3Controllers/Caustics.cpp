@@ -28,7 +28,7 @@ CausticsClass::CausticsClass()
         new(__FILE__, __LINE__) CCopyProp("ScaleY", "float", "Scale on local Y axis", (void *)0x54, 4,
         new(__FILE__, __LINE__) CCopyProp("OffsetY", "float", "Offset on local X axis", (void *)0x6C, 4,
         new(__FILE__, __LINE__) CCopyProp("ScaleZ", "float", "Scale on local Z axis", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) CCopyProp("FPS", "float", "Animation frames / second", (void *)0x78, 4, 0))))));
+        new(__FILE__, __LINE__) CCopyProp("FPS", "float", "Animation frames / second", (void *)offsetof(Caustics, m_fFPS), 4, 0))))));
     m_pData = 0;
     m_fTime = 0;
     m_nFrame = -1;
@@ -51,6 +51,7 @@ CausticsClass::CausticsClass()
         delete img;
     }
 }
+ENG_ASSERT_OFFSET(Caustics, m_fFPS, 0x78);
 CausticsClass g_CausticsClass;
 
 // FUNCTION: SH3CONTROLLERS 0x100042e0

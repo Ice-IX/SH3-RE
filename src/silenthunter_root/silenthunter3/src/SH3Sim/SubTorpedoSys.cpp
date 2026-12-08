@@ -161,11 +161,11 @@ static wpn_SubTorpedoSysClass s_SubTorpedoSysClass;
 wpn_SubTorpedoSysClass::wpn_SubTorpedoSysClass()
 {
     ExportClass("wpn_SubTorpedoSys", "wpn_SubTorpedoSys Render Controller.", (RuntimeCategory)1000,
-        new CCopyProp("auto_open", "bool", "Automatically open the tube doors before torpedo launch.", (void *)0x140, 1,
-        new CCopyProp("eject_time", "float", "Torpedo evacuating time [s].", (void *)0x144, 4,
-        new CInstanceProp("eject_effect", "object", "The torpedo's eject effect.", (void *)0x13C,
+        new CCopyProp("auto_open", "bool", "Automatically open the tube doors before torpedo launch.", (void *)offsetof(wpn_SubTorpedoSys, m_b140), 1,
+        new CCopyProp("eject_time", "float", "Torpedo evacuating time [s].", (void *)offsetof(wpn_SubTorpedoSys, m_f144), 4,
+        new CInstanceProp("eject_effect", "object", "The torpedo's eject effect.", (void *)offsetof(wpn_SubTorpedoSys, m_n13C),
             (sRuntimeInstance **)sObject::globallist, 0, 0,
-        new CListProp("Tubes", "The submarine's torpedo tubes.", (void *)0xAC, (void *)0xB0, 56,
+        new CListProp("Tubes", "The submarine's torpedo tubes.", (void *)offsetof(wpn_SubTorpedoSys, m_pTubes), (void *)offsetof(wpn_SubTorpedoSys, m_nTubes), 56,
             new CGroupProp("", "", 0,
                 new CAllocStrProp("door", "The tube's door.", (char **)0x18,
                 new CAllocStrProp("ext_door", "The tube's external door, if any.", (char **)0x1C,
@@ -189,6 +189,11 @@ wpn_SubTorpedoSysClass::wpn_SubTorpedoSysClass()
                     new CCopyProp("torpedo", "enum{T_I, T_I_FAT_I, T_II, T_III, T_III_FAT_II, T_IV, T_V, T_I_LUT_I, T_III_LUT_II, T_XI, T_VII}", "The torpedo type.", 0, 4,0),
                 new CCopyProp("xfer_time", "float", "Internal transfer time [min].", (void *)0xE0, 4,0)),0)),0)))))));
 }
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_b140, 0x140);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_f144, 0x144);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_n13C, 0x13c);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_pTubes, 0xac);
+ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_nTubes, 0xb0);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // A copy of a block (0 for none or an empty one; as KGun.cpp's).   // FITTED
 inline void *SimDupBlock(const void *src, unsigned int size)

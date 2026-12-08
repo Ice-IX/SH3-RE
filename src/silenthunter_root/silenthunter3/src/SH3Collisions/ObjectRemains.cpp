@@ -83,8 +83,9 @@ template <>
 CObjectRemains::Base::RuntimeClass::RuntimeClass()
 {
     ExportClass("ObjectRemains", "The visual effects when distroying the object", (RuntimeCategory)1000,
-        new CStrProp("Object", "The name of the object to remain instead", (void *)0x48, 0x40, 0));
+        new CStrProp("Object", "The name of the object to remain instead", (void *)offsetof(CObjectRemains, m_szObject), 0x40, 0));
 }
+ENG_ASSERT_OFFSET(CObjectRemains, m_szObject, 0x48);
 template <> CObjectRemains::Base::RuntimeClass CObjectRemains::Base::rtClass;
 #if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
 template <> CObjectRemains::Base::RuntimeClass CObjectRemains::Base::rtClass{};

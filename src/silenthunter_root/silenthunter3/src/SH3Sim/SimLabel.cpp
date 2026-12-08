@@ -28,7 +28,7 @@ public:
     _SimLabelClass()
     {
         ExportClass("_SimLabel", "_SimLabel user data.", (RuntimeCategory)1002,
-            new CCopyProp("label", "enum{Crue}", "Label", (void *)0x28, 4, 0));
+            new CCopyProp("label", "enum{Crue}", "Label", (void *)offsetof(_SimLabel, m_nLabel), 4, 0));
     }
     virtual unsigned int GetClassID() { return SIMLABEL_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
@@ -36,6 +36,7 @@ public:
         return new _SimLabel(list);
     }
 };
+ENG_ASSERT_OFFSET(_SimLabel, m_nLabel, 0x28);
 
 static _SimLabelClass s_SimLabelClass;
 

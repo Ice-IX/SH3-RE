@@ -83,11 +83,15 @@ void TransformPoint(float (&out)[3], Transform3D &m, float (&v)[3])
 EffectLauncherClass::EffectLauncherClass()
 {
     ExportClass("EffectLauncher", "EffectLauncher Action Controller.", (RuntimeCategory)1000,
-        new CCopyProp("Delay", "float=15", "The time to wait until launching the effect", (void *)0x40, 4,
-        new CCopyProp("Direction", "struct{float x=0;float y=1;float z=0;}", "Initial velocity direction", (void *)0x44, 0xC,
-        new CCopyProp("Position", "struct{float x=0;float y=1;float z=0;}", "Initial position", (void *)0x50, 0xC,
-        new CInstanceProp("Object", "object", "3D object to launch", (void *)0x5C, (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))));
+        new CCopyProp("Delay", "float=15", "The time to wait until launching the effect", (void *)offsetof(EffectLauncher, m_fDelay), 4,
+        new CCopyProp("Direction", "struct{float x=0;float y=1;float z=0;}", "Initial velocity direction", (void *)offsetof(EffectLauncher, m_vDirection), 0xC,
+        new CCopyProp("Position", "struct{float x=0;float y=1;float z=0;}", "Initial position", (void *)offsetof(EffectLauncher, m_vPosition), 0xC,
+        new CInstanceProp("Object", "object", "3D object to launch", (void *)offsetof(EffectLauncher, m_pObject), (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))));
 }
+ENG_ASSERT_OFFSET(EffectLauncher, m_fDelay, 0x40);
+ENG_ASSERT_OFFSET(EffectLauncher, m_vDirection, 0x44);
+ENG_ASSERT_OFFSET(EffectLauncher, m_vPosition, 0x50);
+ENG_ASSERT_OFFSET(EffectLauncher, m_pObject, 0x5c);
 EffectLauncherClass g_EffectLauncherClass;
 
 // FUNCTION: EFFECTMANAGERS 0x100012f0

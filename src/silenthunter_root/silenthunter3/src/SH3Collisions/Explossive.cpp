@@ -111,11 +111,13 @@ template <>
 CExplossive::Base::RuntimeClass::RuntimeClass()
 {
     ExportClass("Explossive", "A static object exploding when hit", (RuntimeCategory)1002,
-        new CInstanceProp("Explosion_Effect", "object", "The explosion effect", (void *)0x44,
+        new CInstanceProp("Explosion_Effect", "object", "The explosion effect", (void *)offsetof(CExplossive, m_pExplosionEffect),
                           (sRuntimeInstance **)sObject::globallist, 0, 0,
-        new CInstanceProp("Water_Effect", "object", "The water column explosion effect", (void *)0x48,
+        new CInstanceProp("Water_Effect", "object", "The water column explosion effect", (void *)offsetof(CExplossive, m_pWaterEffect),
                           (sRuntimeInstance **)sObject::globallist, 0, 0, 0)));
 }
+ENG_ASSERT_OFFSET(CExplossive, m_pExplosionEffect, 0x44);
+ENG_ASSERT_OFFSET(CExplossive, m_pWaterEffect, 0x48);
 template <> CExplossive::Base::RuntimeClass CExplossive::Base::rtClass;
 #if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
 template <> CExplossive::Base::RuntimeClass CExplossive::Base::rtClass{};

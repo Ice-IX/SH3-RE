@@ -34,7 +34,7 @@
 template <> RadarViewBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("RadarView", "RadarView Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)0x6C, 0x104, //@L37
+        new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)offsetof(CRadarView, m_TgaFile), 0x104, //@L37
         new(__FILE__, __LINE__) CCopyProp("Tex_dim", "int", "Radar texture dimension (power of 2)", (void *)0x48, 4,
         new(__FILE__, __LINE__) CCopyProp("Border", "int", "Radar border (will not be drawn anything in this area)", (void *)0x4C, 4,
         new(__FILE__, __LINE__) CGroupProp("RangeDim", "Range dimension (in meters)", 0,
@@ -45,6 +45,7 @@ template <> RadarViewBase::RuntimeClass::RuntimeClass()
 
         new(__FILE__, __LINE__) CCopyProp("LogFactor", "float", "Logarithmic display factor", (void *)0x60, 4, 0)))))); //@L46
 }
+ENG_ASSERT_OFFSET(CRadarView, m_TgaFile, 0x6c);
 template <> RadarViewBase::RuntimeClass RadarViewBase::rtClass SH3CTL_RTCLASS_INIT;
 
 // FUNCTION: SH3CONTROLLERS 0x1000c320

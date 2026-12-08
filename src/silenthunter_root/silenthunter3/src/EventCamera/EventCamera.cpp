@@ -47,13 +47,19 @@ static inline int RandomSign() { return RandomRange(-1.0f, 1.0f) < 0.0f ? -1 : 1
 EventPropsClass::EventPropsClass()
 {
     ExportClass("EventProps", "EventProps User Data.", (RuntimeCategory)1002,
-        new(__FILE__, __LINE__) CCopyProp("Event", s_szEventEnum, "Event managed by these waypoints", (void *)0x18, 4,
-        new(__FILE__, __LINE__) CCopyProp("Priority", "int", "Priority (higher value -> higher priority)", (void *)0x1C, 4,
-        new(__FILE__, __LINE__) CCopyProp("IntrSamePrio", "enum{NO, YES, CONDITIONAL}", "Interrupt same priority (conditional=on same key)", (void *)0x20, 4,
-        new(__FILE__, __LINE__) CCopyProp("LifeTime", "float", "Event lifetime", (void *)0x24, 4,
-        new(__FILE__, __LINE__) CStrProp("WpCameraStart", "The name of the start waypoint for camera", (void *)0x28, 0x20,
-        new(__FILE__, __LINE__) CStrProp("WpTargetStart", "The name of the start waypoint for target", (void *)0x48, 0x20, 0)))))));
+        new(__FILE__, __LINE__) CCopyProp("Event", s_szEventEnum, "Event managed by these waypoints", (void *)offsetof(EventProps, m_nEvent), 4,
+        new(__FILE__, __LINE__) CCopyProp("Priority", "int", "Priority (higher value -> higher priority)", (void *)offsetof(EventProps, m_nPriority), 4,
+        new(__FILE__, __LINE__) CCopyProp("IntrSamePrio", "enum{NO, YES, CONDITIONAL}", "Interrupt same priority (conditional=on same key)", (void *)offsetof(EventProps, m_nIntrSamePrio), 4,
+        new(__FILE__, __LINE__) CCopyProp("LifeTime", "float", "Event lifetime", (void *)offsetof(EventProps, m_fLifeTime), 4,
+        new(__FILE__, __LINE__) CStrProp("WpCameraStart", "The name of the start waypoint for camera", (void *)offsetof(EventProps, m_szCameraStart), 0x20,
+        new(__FILE__, __LINE__) CStrProp("WpTargetStart", "The name of the start waypoint for target", (void *)offsetof(EventProps, m_szTargetStart), 0x20, 0)))))));
 }
+ENG_ASSERT_OFFSET(EventProps, m_nEvent, 0x18);
+ENG_ASSERT_OFFSET(EventProps, m_nPriority, 0x1c);
+ENG_ASSERT_OFFSET(EventProps, m_nIntrSamePrio, 0x20);
+ENG_ASSERT_OFFSET(EventProps, m_fLifeTime, 0x24);
+ENG_ASSERT_OFFSET(EventProps, m_szCameraStart, 0x28);
+ENG_ASSERT_OFFSET(EventProps, m_szTargetStart, 0x48);
 EventPropsClass g_EventPropsClass;
 __forceinline EventProps::EventProps(sRuntimeInstance **list) : sRuntimeInstance(list) { m_szTargetStart[0] = 0; m_szCameraStart[0] = 0; m_nEvent = 0; m_nIntrSamePrio = 0; m_fLifeTime = 10.0f; m_nPriority = 0x80; }
 // FUNCTION: EVENTCAMERA 0x100012a0

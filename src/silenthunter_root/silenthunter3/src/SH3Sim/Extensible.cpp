@@ -149,10 +149,13 @@ obj_ExtensibleClass::obj_ExtensibleClass()
 {
     ExportClass("obj_Extensible", "comp_Extensible Controller.", (RuntimeCategory)1000,
         new CCopyProp("type", "enum{PERISCOPE_ATTAK, PERISCOPE_OBS, PERISCOPE_SKY, ANTENNA_RADIO, ANTENNA_RADAR, SNORKEL}",
-            "The extensible's type.", (void *)0xAC, 4,
-        new CCopyProp("max_height", "float", "Max extended height [m].", (void *)0xC0, 4,
-        new CCopyProp("ext_time", "float", "Extension time [s].", (void *)0xB0, 4, 0))));
+            "The extensible's type.", (void *)offsetof(obj_Extensible, m_nType), 4,
+        new CCopyProp("max_height", "float", "Max extended height [m].", (void *)offsetof(obj_Extensible, m_fMaxHeight), 4,
+        new CCopyProp("ext_time", "float", "Extension time [s].", (void *)offsetof(obj_Extensible, m_fExtTime), 4, 0))));
 }
+ENG_ASSERT_OFFSET(obj_Extensible, m_nType, 0xac);
+ENG_ASSERT_OFFSET(obj_Extensible, m_fMaxHeight, 0xc0);
+ENG_ASSERT_OFFSET(obj_Extensible, m_fExtTime, 0xb0);
 
 // FUNCTION: SH3SIM 0x1002e920
 sRuntimeClass *obj_Extensible::GetRuntimeClass()

@@ -35,8 +35,8 @@ SelfColorClass::SelfColorClass()
 //
 //
 // (The comment lines here pad the EngAlloc calls to their original lines 26-33 and 62.)
-        new(__FILE__, __LINE__) CCopyProp("Variable", "enum {LI_TUBE1=0, LI_TUBE2, LI_TUBE3, LI_TUBE4, LI_TUBE5, LI_TUBE6, LI_FaT_OR_LuT, LI_RECHARGE_PORT, LI_RECHARGE_STARB, LI_LOW_BATTERY_FORE, LI_LOW_BATTERY_AFT, LI_AUTO_TGT}", "Variable", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CListProp("ColorsList", "Colors list", (void *)0x50, (void *)0x4C, 0x18,
+        new(__FILE__, __LINE__) CCopyProp("Variable", "enum {LI_TUBE1=0, LI_TUBE2, LI_TUBE3, LI_TUBE4, LI_TUBE5, LI_TUBE6, LI_FaT_OR_LuT, LI_RECHARGE_PORT, LI_RECHARGE_STARB, LI_LOW_BATTERY_FORE, LI_LOW_BATTERY_AFT, LI_AUTO_TGT}", "Variable", (void *)offsetof(SelfColor, m_nVariable), 4,
+        new(__FILE__, __LINE__) CListProp("ColorsList", "Colors list", (void *)offsetof(SelfColor, m_pColors), (void *)offsetof(SelfColor, m_nColors), 0x18,
         new(__FILE__, __LINE__) CGroupProp("Color", "", (void *)0,
         new(__FILE__, __LINE__) CCopyProp("Red", "int", "Red", (void *)0x0, 4,
         new(__FILE__, __LINE__) CCopyProp("Green", "int", "Green", (void *)0x4, 4,
@@ -44,6 +44,9 @@ SelfColorClass::SelfColorClass()
         new(__FILE__, __LINE__) CCopyProp("Alpha", "int", "Alpha", (void *)0xC, 4,
         new(__FILE__, __LINE__) CCopyProp("Strength", "float", "Strength", (void *)0x10, 4, 0))))), 0), 0)));
 }
+ENG_ASSERT_OFFSET(SelfColor, m_nVariable, 0x44);
+ENG_ASSERT_OFFSET(SelfColor, m_pColors, 0x50);
+ENG_ASSERT_OFFSET(SelfColor, m_nColors, 0x4c);
 SelfColorClass g_SelfColorClass;
 // FUNCTION: SH3CONTROLLERS 0x1000ec50
 sRuntimeClass *SelfColor::GetRuntimeClass() { return &g_SelfColorClass; }

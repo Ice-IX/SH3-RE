@@ -88,10 +88,12 @@ static obj_FunnelClass s_FunnelClass;
 obj_FunnelClass::obj_FunnelClass()
 {
     ExportClass("obj_Funnel", "obj_Funnel Controller.", (RuntimeCategory)1000,
-        new CInstanceProp("smoke", "object->ScalableParticleEffect", "The funnel's smoke effect.", (void *)0xAC,
+        new CInstanceProp("smoke", "object->ScalableParticleEffect", "The funnel's smoke effect.", (void *)offsetof(obj_Funnel, m_pSmoke),
             (sRuntimeInstance **)sObject::globallist, 0, 0,
-        new CCopyProp("shaft", "int", "Index of the attached shaft.", (void *)0xB0, 4, 0)));
+        new CCopyProp("shaft", "int", "Index of the attached shaft.", (void *)offsetof(obj_Funnel, m_nShaft), 4, 0)));
 }
+ENG_ASSERT_OFFSET(obj_Funnel, m_pSmoke, 0xac);
+ENG_ASSERT_OFFSET(obj_Funnel, m_nShaft, 0xb0);
 
 // FUNCTION: SH3SIM 0x1002f860
 sRuntimeClass *obj_Funnel::GetRuntimeClass()

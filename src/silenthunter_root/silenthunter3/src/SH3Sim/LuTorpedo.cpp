@@ -32,8 +32,9 @@ static amun_LuTorpedoClass s_LuTorpedoClass;
 amun_LuTorpedoClass::amun_LuTorpedoClass()
 {
     ExportClass("amun_LuTorpedo", "LuTorpedo Controller.", (RuntimeCategory)1001,
-        new CCopyProp("straight_run", "float", "Torpedo's straight run distance [m].", (void *)0x124, 4, 0));
+        new CCopyProp("straight_run", "float", "Torpedo's straight run distance [m].", (void *)offsetof(amun_LuTorpedo, m_fStraightRun), 4, 0));
 }
+ENG_ASSERT_OFFSET(amun_LuTorpedo, m_fStraightRun, 0x124);
 
 // FUNCTION: SH3SIM 0x10022f30 ??0amun_LuTorpedo@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 amun_LuTorpedo::amun_LuTorpedo(sRuntimeInstance **list, sObject *owner) : amun_Torpedo(list, owner)

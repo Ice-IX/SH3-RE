@@ -175,7 +175,7 @@ ScalableParticleEffectClass::ScalableParticleEffectClass()
 {
     ExportClass("ScalableParticleEffect", "ScalableParticleEffect Action Controller.", (RuntimeCategory)1000,
         new CCopyProp("EmissionArea", "struct{float Radius;float SolidAngle/*In degrees*/;}",
-            "Emission area(circular) radius and solid angle. Direction is along generator's Y axix (up)", (void *)0x40, 8,
+            "Emission area(circular) radius and solid angle. Direction is along generator's Y axix (up)", (void *)offsetof(ScalableParticleEffect, m_fRadius), 8,
         new CGroupProp("GlobalScale", "Global scale coefficients for all subparticles", 0,
             new CCopyProp("LifeScale", "float", "Particle life scale", (void *)0x50, 4,
             new CCopyProp("DensityScale", "float", "Global density (number) scale", (void *)0x58, 4,
@@ -184,9 +184,12 @@ ScalableParticleEffectClass::ScalableParticleEffectClass()
             new CCopyProp("SizeScale", "float", "Global size scale", (void *)0x70, 4,
             new CCopyProp("SpinScale", "float", "Global spin scale", (void *)0x78, 4, 0)))))),
         new CInstanceProp("MoveTo", "object", "The new target to be moved to when scale=1. It Must be brother of generator object!",
-            (void *)0x80, (sRuntimeInstance **)&sObject::globallist, 0, 0,
-        new CCopyProp("Scale", "float", "the [0..1] coef to be applied on the parameters", (void *)0x84, 4, 0)))));
+            (void *)offsetof(ScalableParticleEffect, m_pMoveTo), (sRuntimeInstance **)&sObject::globallist, 0, 0,
+        new CCopyProp("Scale", "float", "the [0..1] coef to be applied on the parameters", (void *)offsetof(ScalableParticleEffect, m_fScale), 4, 0)))));
 }
+ENG_ASSERT_OFFSET(ScalableParticleEffect, m_fRadius, 0x40);
+ENG_ASSERT_OFFSET(ScalableParticleEffect, m_pMoveTo, 0x80);
+ENG_ASSERT_OFFSET(ScalableParticleEffect, m_fScale, 0x84);
 
 // Each tick: the first time, finds the (fast) particle generator on the object and remembers its
 // own parameters.  Then every generator parameter becomes lerp(generator value, coefficient,

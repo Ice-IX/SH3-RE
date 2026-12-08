@@ -36,10 +36,13 @@ struct CBMech : public sController
 CRuntimeElasticPendulum::CRuntimeElasticPendulum()
 {
     ExportClass("CElasticPendulum", "CElasticPendulum Render Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Elasticity", "float", "The k/mass constant", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("Dumper", "float", "The dumping coeficient C/mass constant [0..1]", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxAngle", "float", "The maximum angle with Y axis", (void *)0x48, 4, 0))));
+        new(__FILE__, __LINE__) CCopyProp("Elasticity", "float", "The k/mass constant", (void *)offsetof(CElasticPendulum, m_fElasticity), 4,
+        new(__FILE__, __LINE__) CCopyProp("Dumper", "float", "The dumping coeficient C/mass constant [0..1]", (void *)offsetof(CElasticPendulum, m_fDumper), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxAngle", "float", "The maximum angle with Y axis", (void *)offsetof(CElasticPendulum, m_fMaxAngle), 4, 0))));
 }
+ENG_ASSERT_OFFSET(CElasticPendulum, m_fElasticity, 0x40);
+ENG_ASSERT_OFFSET(CElasticPendulum, m_fDumper, 0x44);
+ENG_ASSERT_OFFSET(CElasticPendulum, m_fMaxAngle, 0x48);
 CRuntimeElasticPendulum g_ElasticPendulumClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x10004950

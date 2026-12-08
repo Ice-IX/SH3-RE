@@ -21,12 +21,13 @@ WaterInteractionClass::WaterInteractionClass()
 // Note: Depth is subtracted only on the path that recomputes the world height from the
 // parent; when the world transform is current, the plain world height is used.
 // (The comment lines here pad the EngAlloc calls to their original lines 22-26.)
-        new(__FILE__, __LINE__) CCopyProp("StopAllParticles", "bool", "Stop all particle generators when the object enter in the water (Y becomes negative).", (void *)0x4C, 1,
+        new(__FILE__, __LINE__) CCopyProp("StopAllParticles", "bool", "Stop all particle generators when the object enter in the water (Y becomes negative).", (void *)offsetof(WaterInteraction, m_bStopAllParticles), 1,
         new(__FILE__, __LINE__) EffInstanceProp("CreateObject", "object", "3D object referrence", (void *)0x40, (sRuntimeInstance **)&sObject::globallist, 0, 0,
         new(__FILE__, __LINE__) CCopyProp("WorldLink", "bool", "Link the new created object to world (instead of generator's parent).", (void *)0x4D, 1,
         new(__FILE__, __LINE__) CCopyProp("Depth", "float", "Depth interaction", (void *)0x48, 4,
         new(__FILE__, __LINE__) CCopyProp("DeleteMe", "bool", "Delete owner object at interaction", (void *)0x4E, 1, 0))))));
 }
+ENG_ASSERT_OFFSET(WaterInteraction, m_bStopAllParticles, 0x4c);
 WaterInteractionClass g_WaterInteractionClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10012e30

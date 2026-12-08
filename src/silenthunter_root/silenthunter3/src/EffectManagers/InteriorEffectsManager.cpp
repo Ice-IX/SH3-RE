@@ -45,13 +45,16 @@ static bool IsGen(sObject *obj)
 InteriorEffectsManagerClass::InteriorEffectsManagerClass()
 {
     ExportClass("InteriorEffectsManager", "InteriorEffectsManager Action Controller.", (RuntimeCategory)1000,
-        new CListProp("Categories", "List of effect categories", (void *)0xD8, (void *)0xDC, 0xC,
+        new CListProp("Categories", "List of effect categories", (void *)offsetof(InteriorEffectsManager, m_pCategories), (void *)offsetof(InteriorEffectsManager, m_nCategories), 0xC,
             new CGroupProp(0, 0, 0,
                 new CListProp("Objects", "Objects in this category", (void *)0, (void *)4, 4,
                     new CInstanceProp("Object", "object", "3D object referrence", (void *)0, (sRuntimeInstance **)&sObject::globallist, 0, 0, 0), 0),
                 new CCopyProp("ToPlay", "int?=1", "Number of effects to play random", (void *)8, 4, 0)),
-        new CCopyProp("TotalToPlay", "int?=10", "Total Number of effects to play random", (void *)0xE0, 4, 0)));
+        new CCopyProp("TotalToPlay", "int?=10", "Total Number of effects to play random", (void *)offsetof(InteriorEffectsManager, m_nTotalToPlay), 4, 0)));
 }
+ENG_ASSERT_OFFSET(InteriorEffectsManager, m_pCategories, 0xd8);
+ENG_ASSERT_OFFSET(InteriorEffectsManager, m_nCategories, 0xdc);
+ENG_ASSERT_OFFSET(InteriorEffectsManager, m_nTotalToPlay, 0xe0);
 InteriorEffectsManagerClass g_InteriorEffectsManagerClass;
 
 // FUNCTION: EFFECTMANAGERS 0x10001670

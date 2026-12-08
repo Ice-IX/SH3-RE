@@ -26,8 +26,9 @@ CRuntimeCommandForward::CRuntimeCommandForward()
 {
     ExportClass("CommandForward", "CommandForward Action Controller.", (RuntimeCategory)1000,
         new(__FILE__, __LINE__) CCopyProp("ToCamera", "enum{Cam_None=-1, Cam_CommandRoomFree, Cam_Free, Cam_Periscope, Cam_InteriorFore, Cam_InteriorAft, Cam_ConningDeck, Cam_Binocular, Cam_DeckGun, Cam_RadioSonarRoom, Cam_FlakGun, Cam_A01Gun, Cam_A02Gun, Cam_NavigatorView, Cam_WeaponsOffView, Cam_ObjectView, Cam_ConningTower, Cam_ConningPeriscope, Cam_DeckGunZoom, Cam_UZO, Cam_RadioRoomFree, Cam_ConningTowerFree, Cam_HelmsmanView, Cam_HydrophoneView, Cam_RadioView, Cam_CaptainsBed, Cam_WatchView, Cam_Museum, Cam_ObsPeriscope}",
-            "Will send commands to this virtual camera", (void *)0x40, 4, 0));
+            "Will send commands to this virtual camera", (void *)offsetof(CCommandForward, m_nToCamera), 4, 0));
 }
+ENG_ASSERT_OFFSET(CCommandForward, m_nToCamera, 0x40);
 CRuntimeCommandForward g_CommandForwardClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x10003f10

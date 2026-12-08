@@ -26,9 +26,11 @@ __declspec(noinline) void MoveToLastChild(sObject *obj)
 CRuntimeFollowPath::CRuntimeFollowPath()
 {
     ExportClass("FollowPath", "Follow path", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CStrProp("Start_waypoint", "Start waypoint", (void *)0x44, 0x20,
-        new(__FILE__, __LINE__) CStrProp("Target_waypoint", "Target waypoint", (void *)0x64, 0x20, 0)));
+        new(__FILE__, __LINE__) CStrProp("Start_waypoint", "Start waypoint", (void *)offsetof(CFollowPath, m_szStart), 0x20,
+        new(__FILE__, __LINE__) CStrProp("Target_waypoint", "Target waypoint", (void *)offsetof(CFollowPath, m_szTarget), 0x20, 0)));
 }
+ENG_ASSERT_OFFSET(CFollowPath, m_szStart, 0x44);
+ENG_ASSERT_OFFSET(CFollowPath, m_szTarget, 0x64);
 CRuntimeFollowPath g_FollowPathClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x100053c0

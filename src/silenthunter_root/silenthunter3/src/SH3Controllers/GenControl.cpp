@@ -154,9 +154,11 @@ GenSpeedControlClass::GenSpeedControlClass()
 //
 //
 //
-        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Min speed to start interpolate.", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Max speed to stop interpolate.", (void *)0x48, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Min speed to start interpolate.", (void *)offsetof(GenSpeedControl, m_fMin), 4,
+        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Max speed to stop interpolate.", (void *)offsetof(GenSpeedControl, m_fMax), 4, 0)));
 }
+ENG_ASSERT_OFFSET(GenSpeedControl, m_fMin, 0x44);
+ENG_ASSERT_OFFSET(GenSpeedControl, m_fMax, 0x48);
 GenSpeedControlClass g_GenSpeedControlClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10009730

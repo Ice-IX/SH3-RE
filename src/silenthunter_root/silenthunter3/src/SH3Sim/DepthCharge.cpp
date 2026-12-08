@@ -36,22 +36,32 @@ sRuntimeInstance *amun_DepthCharge::Clone()
 amun_DepthChargeClass::amun_DepthChargeClass()
 {
     ExportClass("amun_DepthCharge", "Depth Charge Controller.", (RuntimeCategory)1000,
-        new CCopyProp("fall_speed", "float", "The under water falling speed [m/s]", (void *)0xA8, 4,
-        new CCopyProp("detonate_depth", "float", "The detonating depth [m]", (void *)0xB0, 4,
-        new CCopyProp("depth_precision", "float", "The depth sensor precision [m]", (void *)0xB4, 4,
-        new CCopyProp("explosion_range", "float", "The explosion range [m]", (void *)0xB8, 4,
-        new CCopyProp("explosion_impulse", "float", "The explosion impulse [t*m/s]", (void *)0xBC, 4,
-        new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)0xC0,
+        new CCopyProp("fall_speed", "float", "The under water falling speed [m/s]", (void *)offsetof(amun_DepthCharge, m_fFallSpeed), 4,
+        new CCopyProp("detonate_depth", "float", "The detonating depth [m]", (void *)offsetof(amun_DepthCharge, m_fDetonateDepth), 4,
+        new CCopyProp("depth_precision", "float", "The depth sensor precision [m]", (void *)offsetof(amun_DepthCharge, m_fPrecision), 4,
+        new CCopyProp("explosion_range", "float", "The explosion range [m]", (void *)offsetof(amun_DepthCharge, m_fRange), 4,
+        new CCopyProp("explosion_impulse", "float", "The explosion impulse [t*m/s]", (void *)offsetof(amun_DepthCharge, m_fImpulse), 4,
+        new CInstanceProp("splash", "object", "Water hit splash effect.", (void *)offsetof(amun_DepthCharge, m_pSplash),
             (sRuntimeInstance **)&sObject::globallist, 0, 0,
-        new CInstanceProp("bubbles", "object", "Water bubbles effect.", (void *)0xC4,
+        new CInstanceProp("bubbles", "object", "Water bubbles effect.", (void *)offsetof(amun_DepthCharge, m_pBubbles),
             (sRuntimeInstance **)&sObject::globallist, 0, 0,
-        new CInstanceProp("water_explosion", "object", "Water column explosion effect.", (void *)0xC8,
+        new CInstanceProp("water_explosion", "object", "Water column explosion effect.", (void *)offsetof(amun_DepthCharge, m_pWaterExpl),
             (sRuntimeInstance **)&sObject::globallist, 0, 0,
-        new CInstanceProp("under_explosion", "object", "Under water explosion effect.", (void *)0xCC,
+        new CInstanceProp("under_explosion", "object", "Under water explosion effect.", (void *)offsetof(amun_DepthCharge, m_pUnderExpl),
             (sRuntimeInstance **)&sObject::globallist, 0, 0,
-        new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)0xD0,
+        new CInstanceProp("above_explosion", "object", "Above water explosion effect.", (void *)offsetof(amun_DepthCharge, m_pAboveExpl),
             (sRuntimeInstance **)&sObject::globallist, 0, 0, 0)))))))))));
 }
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_fFallSpeed, 0xa8);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_fDetonateDepth, 0xb0);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_fPrecision, 0xb4);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_fRange, 0xb8);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_fImpulse, 0xbc);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_pSplash, 0xc0);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_pBubbles, 0xc4);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_pWaterExpl, 0xc8);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_pUnderExpl, 0xcc);
+ENG_ASSERT_OFFSET(amun_DepthCharge, m_pAboveExpl, 0xd0);
 
 // FUNCTION: SH3SIM 0x1001f650 ??0amun_DepthCharge@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 amun_DepthCharge::amun_DepthCharge(sRuntimeInstance **list, sObject *owner) : CSimAmmo(list, owner)

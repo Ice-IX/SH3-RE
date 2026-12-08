@@ -50,10 +50,13 @@ void CTextureChanger::AfterRender(sCamera *cam, Transform3D *tr, bool render)
 template <> inline TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::RuntimeClass::RuntimeClass()
 {
     ExportClass("TextureChanger", "Changes texture properties on object' materials", (RuntimeCategory)1000,
-        new CCopyProp("Channel", "int", "The texture channel to appply on", (void *)0x48, 4,
-        new CCopyProp("OffsetX", "float", "The offset to apply on X", (void *)0x4C, 4,
-        new CCopyProp("OffsetY", "float", "The offset to apply on Y", (void *)0x50, 4, 0))));
+        new CCopyProp("Channel", "int", "The texture channel to appply on", (void *)offsetof(CTextureChanger, m_nChannel), 4,
+        new CCopyProp("OffsetX", "float", "The offset to apply on X", (void *)offsetof(CTextureChanger, m_fOffsetX), 4,
+        new CCopyProp("OffsetY", "float", "The offset to apply on Y", (void *)offsetof(CTextureChanger, m_fOffsetY), 4, 0))));
 }
+ENG_ASSERT_OFFSET(CTextureChanger, m_nChannel, 0x48);
+ENG_ASSERT_OFFSET(CTextureChanger, m_fOffsetX, 0x4c);
+ENG_ASSERT_OFFSET(CTextureChanger, m_fOffsetY, 0x50);
 template class TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>;
 template <> TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::RuntimeClass TRuntime<CTextureChanger, TEXTURECHANGER_CLASSID, sRenderController, CRuntimeProps>::rtClass;
 #if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it

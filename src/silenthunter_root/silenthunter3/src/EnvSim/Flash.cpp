@@ -28,16 +28,24 @@ static int s_bDebugKey;             // 0x100200c4: the debug key was down last f
 FlashClass::FlashClass()
 {
     ExportClass("Flash", "Flash Action Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Debug", "bool", "", (void *)0x60, 1,
-        new(__FILE__, __LINE__) CListProp("EffectNames", "", (void *)0x44, (void *)0x48, 0x14,
+        new(__FILE__, __LINE__) CCopyProp("Debug", "bool", "", (void *)offsetof(Flash, m_bDebug), 1,
+        new(__FILE__, __LINE__) CListProp("EffectNames", "", (void *)offsetof(Flash, m_pEffectNames), (void *)offsetof(Flash, m_nEffectNames), 0x14,
             new(__FILE__, __LINE__) CStrProp("EffectName", "EffectName", 0, 0x14, 0),
 
-        new(__FILE__, __LINE__) CCopyProp("Height", "float", "The height where the lightning is placed", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) CCopyProp("MinDistance", "float", "The minimum distance from main camera where lighting appears", (void *)0x50, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxDistance", "float", "", (void *)0x54, 4,
-        new(__FILE__, __LINE__) CCopyProp("MinTime", "float", "When debug = false, minimum time in seconds between 2 lightnings", (void *)0x58, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxTime", "float", "When debug = false, maximum time in seconds between 2 lightnings", (void *)0x5C, 4, 0))))))));
+        new(__FILE__, __LINE__) CCopyProp("Height", "float", "The height where the lightning is placed", (void *)offsetof(Flash, m_fHeight), 4,
+        new(__FILE__, __LINE__) CCopyProp("MinDistance", "float", "The minimum distance from main camera where lighting appears", (void *)offsetof(Flash, m_fMinDistance), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxDistance", "float", "", (void *)offsetof(Flash, m_fMaxDistance), 4,
+        new(__FILE__, __LINE__) CCopyProp("MinTime", "float", "When debug = false, minimum time in seconds between 2 lightnings", (void *)offsetof(Flash, m_fMinTime), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxTime", "float", "When debug = false, maximum time in seconds between 2 lightnings", (void *)offsetof(Flash, m_fMaxTime), 4, 0))))))));
 }
+ENG_ASSERT_OFFSET(Flash, m_bDebug, 0x60);
+ENG_ASSERT_OFFSET(Flash, m_pEffectNames, 0x44);
+ENG_ASSERT_OFFSET(Flash, m_nEffectNames, 0x48);
+ENG_ASSERT_OFFSET(Flash, m_fHeight, 0x4c);
+ENG_ASSERT_OFFSET(Flash, m_fMinDistance, 0x50);
+ENG_ASSERT_OFFSET(Flash, m_fMaxDistance, 0x54);
+ENG_ASSERT_OFFSET(Flash, m_fMinTime, 0x58);
+ENG_ASSERT_OFFSET(Flash, m_fMaxTime, 0x5c);
 FlashClass g_FlashClass;
 
 // FUNCTION: ENVSIM 0x10003290

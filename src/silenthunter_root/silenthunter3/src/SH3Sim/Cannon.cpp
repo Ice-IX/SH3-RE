@@ -196,13 +196,13 @@ static wpn_CannonClass s_CannonClass;
 wpn_CannonClass::wpn_CannonClass()
 {
     ExportClass("wpn_Cannon", "wpn_Cannon Render Controller.", (RuntimeCategory)1001,
-        new CCopyProp("type", "enum{Cannon, AAGun}", "Cannon's type.", (void *)0x134, 4,
-        new CCopyProp("shell_speed", "float", "Shell's speed [m/s].", (void *)0x1BC, 4,
-        new CCopyProp("recoil_time", "float", "Recoil time [s].", (void *)0x168, 4,
-        new CCopyProp("recoil_dist", "float", "Recoil distance [m].", (void *)0x170, 4,
-        new CCopyProp("clip_size", "int", "The clip size.", (void *)0x178, 4,
-        new CCopyProp("reload_time", "float", "Time to reload a clip [s].", (void *)0x180, 4,
-        new CAllocStrProp("anm_reload", "Reload animation", (char **)0x188,
+        new CCopyProp("type", "enum{Cannon, AAGun}", "Cannon's type.", (void *)offsetof(wpn_Cannon, m_n134), 4,
+        new CCopyProp("shell_speed", "float", "Shell's speed [m/s].", (void *)offsetof(wpn_Cannon, m_f1BC), 4,
+        new CCopyProp("recoil_time", "float", "Recoil time [s].", (void *)offsetof(wpn_Cannon, m_f168), 4,
+        new CCopyProp("recoil_dist", "float", "Recoil distance [m].", (void *)offsetof(wpn_Cannon, m_f170), 4,
+        new CCopyProp("clip_size", "int", "The clip size.", (void *)offsetof(wpn_Cannon, m_n178), 4,
+        new CCopyProp("reload_time", "float", "Time to reload a clip [s].", (void *)offsetof(wpn_Cannon, m_f180), 4,
+        new CAllocStrProp("anm_reload", "Reload animation", (char **)offsetof(wpn_Cannon, m_p188),
         new CGroupProp("Range", "Cannon's range at an elevation angle", 0,
             new CCopyProp("range", "float", "[m].", (void *)0x1C8, 4,
             new CCopyProp("angle", "float", "[deg].", (void *)0x1C0, 4,0)),
@@ -233,6 +233,13 @@ wpn_CannonClass::wpn_CannonClass()
                 new CGroupProp("", "", 0,
                     new CCopyProp("position", "struct {float x; float y; float z;}", "The muzzle's position", 0, 12,0),0),0))))),0)))))))))));
 }
+ENG_ASSERT_OFFSET(wpn_Cannon, m_n134, 0x134);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_f1BC, 0x1bc);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_f168, 0x168);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_f170, 0x170);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_n178, 0x178);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_f180, 0x180);
+ENG_ASSERT_OFFSET(wpn_Cannon, m_p188, 0x188);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 STAB_SWITCH(FixNetMultiBarrelShots, 1)
 // FUNCTION: SH3SIM 0x1000ce40

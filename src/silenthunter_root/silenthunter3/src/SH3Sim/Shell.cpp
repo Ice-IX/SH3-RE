@@ -42,11 +42,11 @@ public:
     amun_ShellClass()
     {
         ExportClass("amun_Shell", "Shell Controller.", (RuntimeCategory)1000,
-            new CInstanceProp("trace", "object", "Shell's trace effect.", (void *)0xA8,
+            new CInstanceProp("trace", "object", "Shell's trace effect.", (void *)offsetof(amun_Shell, m_pTrace),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("splash", "object", "Water splash effect.", (void *)0xAC,
+            new CInstanceProp("splash", "object", "Water splash effect.", (void *)offsetof(amun_Shell, m_pSplash),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CInstanceProp("explosion", "object", "Ship hit explosion effect.", (void *)0xB0,
+            new CInstanceProp("explosion", "object", "Ship hit explosion effect.", (void *)offsetof(amun_Shell, m_pExplosion),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
             new CGroupProp("Detonation", "Shell's detonation settings", 0,
                 new CCopyProp("range", "float", "Shell's detonation range [m].", (void *)0xB8, 4,
@@ -59,6 +59,9 @@ public:
         return new amun_Shell(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(amun_Shell, m_pTrace, 0xa8);
+ENG_ASSERT_OFFSET(amun_Shell, m_pSplash, 0xac);
+ENG_ASSERT_OFFSET(amun_Shell, m_pExplosion, 0xb0);
 
 static amun_ShellClass s_ShellClass;
 

@@ -32,16 +32,25 @@ RainClass::RainClass()
     new(__FILE__, __LINE__) CCopyProp("RandomWindSpeedVariationSpeed", "float", "The speed of intensity change for random wind", (void *)0x4C, 4, 
     new(__FILE__, __LINE__) CCopyProp("RandomWindHeadingVariationSpeed", "float", "The speed of heading change for random wind", (void *)0x50, 4, 0))))), 
 
-    new(__FILE__, __LINE__) CCopyProp("DropsNumber", "int", "Total number of rain drops", (void *)0x58, 4, 
-    new(__FILE__, __LINE__) CCopyProp("FallSpeed", "float", "Rain drop fall speed", (void *)0x54, 4, 
-    new(__FILE__, __LINE__) CCopyProp("RainIntensityChangeSpeed", "float", "The speed of change for rain intensity", (void *)0x7C, 4, 
-    new(__FILE__, __LINE__) CCopyProp("MinSize", "float", "Rain drop minimum size", (void *)0x5C, 4, 
-    new(__FILE__, __LINE__) CCopyProp("MaxSize", "float", "Rain drop maximum size", (void *)0x60, 4, 
-    new(__FILE__, __LINE__) CCopyProp("HeadColor", "color", "The color of the start of the drop", (void *)0x68, 4, 
-    new(__FILE__, __LINE__) CCopyProp("HeadAlpha", "float", "The alpha of the start of the drop", (void *)0x70, 4, 
-    new(__FILE__, __LINE__) CCopyProp("TailColor", "color", "The color of the end of the drop", (void *)0x64, 4, 
-    new(__FILE__, __LINE__) CCopyProp("TailAlpha", "float", "The alpha of the end of the drop", (void *)0x6C, 4, 0)))))))))));
+    new(__FILE__, __LINE__) CCopyProp("DropsNumber", "int", "Total number of rain drops", (void *)offsetof(Rain, m_nDrops), 4, 
+    new(__FILE__, __LINE__) CCopyProp("FallSpeed", "float", "Rain drop fall speed", (void *)offsetof(Rain, m_fFallSpeed), 4, 
+    new(__FILE__, __LINE__) CCopyProp("RainIntensityChangeSpeed", "float", "The speed of change for rain intensity", (void *)offsetof(Rain, m_fIntensityChangeSpeed), 4, 
+    new(__FILE__, __LINE__) CCopyProp("MinSize", "float", "Rain drop minimum size", (void *)offsetof(Rain, m_fMinSize), 4, 
+    new(__FILE__, __LINE__) CCopyProp("MaxSize", "float", "Rain drop maximum size", (void *)offsetof(Rain, m_fMaxSize), 4, 
+    new(__FILE__, __LINE__) CCopyProp("HeadColor", "color", "The color of the start of the drop", (void *)offsetof(Rain, m_dwHeadColor), 4, 
+    new(__FILE__, __LINE__) CCopyProp("HeadAlpha", "float", "The alpha of the start of the drop", (void *)offsetof(Rain, m_fHeadAlpha), 4, 
+    new(__FILE__, __LINE__) CCopyProp("TailColor", "color", "The color of the end of the drop", (void *)offsetof(Rain, m_dwTailColor), 4, 
+    new(__FILE__, __LINE__) CCopyProp("TailAlpha", "float", "The alpha of the end of the drop", (void *)offsetof(Rain, m_fTailAlpha), 4, 0)))))))))));
 }
+ENG_ASSERT_OFFSET(Rain, m_nDrops, 0x58);
+ENG_ASSERT_OFFSET(Rain, m_fFallSpeed, 0x54);
+ENG_ASSERT_OFFSET(Rain, m_fIntensityChangeSpeed, 0x7c);
+ENG_ASSERT_OFFSET(Rain, m_fMinSize, 0x5c);
+ENG_ASSERT_OFFSET(Rain, m_fMaxSize, 0x60);
+ENG_ASSERT_OFFSET(Rain, m_dwHeadColor, 0x68);
+ENG_ASSERT_OFFSET(Rain, m_fHeadAlpha, 0x70);
+ENG_ASSERT_OFFSET(Rain, m_dwTailColor, 0x64);
+ENG_ASSERT_OFFSET(Rain, m_fTailAlpha, 0x6c);
 RainClass g_RainClass;
 
 // FUNCTION: ENVSIM 0x10005310

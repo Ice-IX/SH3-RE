@@ -26,7 +26,7 @@ SdPlaylistClass::SdPlaylistClass()
 {
 #line 25 // LAYOUT (snd3_pad)
     ExportClass("SoundPlaylist", "Playlist Render Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (used also find properties in the library)", (void *)0x4c, 0x100, //@L26
+        new(__FILE__, __LINE__) CStrProp("Name", "Playlist name (used also find properties in the library)", (void *)offsetof(SdPlaylist, m_szName), 0x100, //@L26
         new(__FILE__, __LINE__) CStrProp("Identifier", "Identifier", (void *)0x14c, 0x20, //@L27
         new(__FILE__, __LINE__) CCopyProp("PlayMode", "enum { SINGLE, SEQUENCE, SHUFFLE }", "Play mode", (void *)0x16c, 4, //@L28
         new(__FILE__, __LINE__) CCopyProp("Preload", "bool", "Preload all", (void *)0x44, 1, //@L29
@@ -35,6 +35,7 @@ SdPlaylistClass::SdPlaylistClass()
         new(__FILE__, __LINE__) CListProp("Sounds", "Sound list", (void *)0x184, (void *)0x178, 0x100, //@L32
         new(__FILE__, __LINE__) CStrProp("File", "Sound file", (void *)0, 0x100, 0), 0)))))))); //@L33
 }
+ENG_ASSERT_OFFSET(SdPlaylist, m_szName, 0x4c);
 SdPlaylistClass g_SdPlaylistClass;
 sHolderList *g_pPlaylists = 0;
 int SdPlaylist::count = 0;

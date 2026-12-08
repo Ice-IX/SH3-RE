@@ -18,9 +18,11 @@ FadeObjectClass::FadeObjectClass()
 //
 //
 // (Comment lines here pad the EngAlloc calls to their original lines 21-22.)
-        new(__FILE__, __LINE__) CCopyProp("Time", "float", "Time to fade", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("DeleteMe", "bool", "Delete owner object after fading", (void *)0x44, 1, 0)));
+        new(__FILE__, __LINE__) CCopyProp("Time", "float", "Time to fade", (void *)offsetof(FadeObject, m_fTime), 4,
+        new(__FILE__, __LINE__) CCopyProp("DeleteMe", "bool", "Delete owner object after fading", (void *)offsetof(FadeObject, m_bDeleteMe), 1, 0)));
 }
+ENG_ASSERT_OFFSET(FadeObject, m_fTime, 0x40);
+ENG_ASSERT_OFFSET(FadeObject, m_bDeleteMe, 0x44);
 FadeObjectClass g_FadeObjectClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10007460

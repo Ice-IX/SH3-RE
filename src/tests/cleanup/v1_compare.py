@@ -170,6 +170,7 @@ def normalise(img, md, start, end, mask_lines):
     out = []
     window = []                 # recent pushes (kind, index in out, imm offset, imm size) for line masking
     sink_regs = set()           # registers holding EngAlloc's / operator new's address
+    sink_spilled = False        # one of them stored to a frame slot (then called through it)
     off = 0
     while off < len(code):
         insn = next(md.disasm(code[off:off + 15], start + off), None)
@@ -242,6 +243,8 @@ def normalise(img, md, start, end, mask_lines):
                     window.append(('other', len(out), 0, 0))
             if insn.group(capstone.CS_GRP_CALL):
                 reg_call = ops and ops[0].type == capstone.x86.X86_OP_REG and ops[0].reg in sink_regs
+                reg_call = reg_call or (sink_spilled and ops and ops[0].type == capstone.x86.X86_OP_MEM and
+                                        ops[0].mem.base in (capstone.x86.X86_REG_ESP, capstone.x86.X86_REG_EBP))
                 if is_sink or reg_call:
                     # EngAlloc(size, file, line): pushed line, file, size; the line is the push before the file
                     for k in range(len(window) - 1, 0, -1):
@@ -260,6 +263,9 @@ def normalise(img, md, start, end, mask_lines):
             # a register loaded with the sink's address (mov esi, [__imp_EngAlloc]; call esi)
             if insn.mnemonic == 'mov' and is_sink and ops and ops[0].type == capstone.x86.X86_OP_REG:
                 sink_regs.add(ops[0].reg)
+            elif (insn.mnemonic == 'mov' and len(ops) == 2 and ops[0].type == capstone.x86.X86_OP_MEM and
+                  ops[1].type == capstone.x86.X86_OP_REG and ops[1].reg in sink_regs):
+                sink_spilled = True
             else:
                 try:
                     written = insn.regs_access()[1]

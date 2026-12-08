@@ -15,10 +15,13 @@
 // FUNCTION: CAMERABEHAVIOR 0x10002500
 template <> CameraEffectsBase::RuntimeClass::RuntimeClass()
 {
-    ExportClass("CameraEffects", "Water effects on the camera", (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("DropsDuration", "float", "The duration of water drops effect [sec]", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("BlurDuration", "float", "The duration of blur effect [sec]", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) CCopyProp("Radius", "float", "The radius of camera size [0.1m]", (void *)0x50, 4, 0))));
+    ExportClass("CameraEffects", "Water effects on the camera", (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("DropsDuration", "float", "The duration of water drops effect [sec]", (void *)offsetof(CCameraEffects, m_fDropsDuration), 4,
+        new(__FILE__, __LINE__) CCopyProp("BlurDuration", "float", "The duration of blur effect [sec]", (void *)offsetof(CCameraEffects, m_fBlurDuration), 4,
+        new(__FILE__, __LINE__) CCopyProp("Radius", "float", "The radius of camera size [0.1m]", (void *)offsetof(CCameraEffects, m_fRadius), 4, 0))));
 }
+ENG_ASSERT_OFFSET(CCameraEffects, m_fDropsDuration, 0x48);
+ENG_ASSERT_OFFSET(CCameraEffects, m_fBlurDuration, 0x4c);
+ENG_ASSERT_OFFSET(CCameraEffects, m_fRadius, 0x50);
 template <> CameraEffectsBase::RuntimeClass CameraEffectsBase::rtClass;
 #if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
                         // (VC7.1 took the line(s) above as the definition): define it here, in the same place

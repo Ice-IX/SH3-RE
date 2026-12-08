@@ -37,8 +37,9 @@ static amun_AcousticTorpedoClass s_AcousticTorpedoClass;
 amun_AcousticTorpedoClass::amun_AcousticTorpedoClass()
 {
     ExportClass("amun_AcousticTorpedo", "AcousticTorpedo Controller.", (RuntimeCategory)1001,
-        new CCopyProp("straight_run", "float", "Torpedo's straight run distance [m].", (void *)0x120, 4, 0));
+        new CCopyProp("straight_run", "float", "Torpedo's straight run distance [m].", (void *)offsetof(amun_AcousticTorpedo, m_fStraightRun), 4, 0));
 }
+ENG_ASSERT_OFFSET(amun_AcousticTorpedo, m_fStraightRun, 0x120);
 
 // FUNCTION: SH3SIM 0x100235f0 ??_Gamun_AcousticTorpedo@@UAEPAXI@Z
 

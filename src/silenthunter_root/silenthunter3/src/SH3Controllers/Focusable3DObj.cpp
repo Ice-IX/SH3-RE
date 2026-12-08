@@ -23,15 +23,20 @@ Focusable3DObjClass::Focusable3DObjClass()
 // compared ignoring case, blanks and underscores alike).
 // (Comment lines here pad the EngAlloc calls to their original lines 26-33 and 64.)
 //
-        new(__FILE__, __LINE__) CCopyProp("Tooltip", "int", "Focusable object tooltip", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("Command", "string", "Command executed on object click (max 31 chars)", (void *)0x44, 0x20,
-        new(__FILE__, __LINE__) CCopyProp("Param", "int", "command param", (void *)0x64, 4,
-        new(__FILE__, __LINE__) CCopyProp("Hide", "bool", "Hide object", (void *)0x69, 1,
-        new(__FILE__, __LINE__) CCopyProp("AllowSelection", "bool", "Allow object selection", (void *)0x68, 1,
+        new(__FILE__, __LINE__) CCopyProp("Tooltip", "int", "Focusable object tooltip", (void *)offsetof(Focusable3DObj, m_nTooltip), 4,
+        new(__FILE__, __LINE__) CCopyProp("Command", "string", "Command executed on object click (max 31 chars)", (void *)offsetof(Focusable3DObj, m_Command), 0x20,
+        new(__FILE__, __LINE__) CCopyProp("Param", "int", "command param", (void *)offsetof(Focusable3DObj, m_nParam), 4,
+        new(__FILE__, __LINE__) CCopyProp("Hide", "bool", "Hide object", (void *)offsetof(Focusable3DObj, m_bHide), 1,
+        new(__FILE__, __LINE__) CCopyProp("AllowSelection", "bool", "Allow object selection", (void *)offsetof(Focusable3DObj, m_bAllowSelection), 1,
         new(__FILE__, __LINE__) EffInstanceProp("Link", "object", "Command will be send to this object", (void *)0x6C, (sRuntimeInstance **)&sObject::globallist, 0, 0,
         new(__FILE__, __LINE__) CListProp("CamerasList", "List of cameras (right click to add)!", (void *)0x74, (void *)0x70, 4,
         new(__FILE__, __LINE__) CCopyProp("Camera", "enum{Cam_None=-1, Cam_CommandRoomFree, Cam_Free, Cam_Periscope, Cam_InteriorFore, Cam_InteriorAft, Cam_ConningDeck, Cam_Binocular, Cam_DeckGun, Cam_RadioSonarRoom, Cam_FlakGun, Cam_A01Gun, Cam_A02Gun, Cam_NavigatorView, Cam_WeaponsOffView, Cam_ObjectView, Cam_ConningTower, Cam_ConningPeriscope, Cam_DeckGunZoom, Cam_UZO, Cam_RadioRoomFree, Cam_ConningTowerFree, Cam_HelmsmanView, Cam_HydrophoneView, Cam_RadioView, Cam_CaptainsBed, Cam_WatchView, Cam_Museum, Cam_ObsPeriscope}", "This item becomes interactive only when this camera is active", (void *)0, 4, 0), 0))))))));
 }
+ENG_ASSERT_OFFSET(Focusable3DObj, m_nTooltip, 0x40);
+ENG_ASSERT_OFFSET(Focusable3DObj, m_Command, 0x44);
+ENG_ASSERT_OFFSET(Focusable3DObj, m_nParam, 0x64);
+ENG_ASSERT_OFFSET(Focusable3DObj, m_bHide, 0x69);
+ENG_ASSERT_OFFSET(Focusable3DObj, m_bAllowSelection, 0x68);
 Focusable3DObjClass g_Focusable3DObjClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10008290

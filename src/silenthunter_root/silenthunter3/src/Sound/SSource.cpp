@@ -62,9 +62,10 @@ public:
 //
 //
             new(__FILE__, __LINE__) CStrProp("Name", "The name of the sound controller (reference to a name)", (void *)0x40, 0x100,
-            new(__FILE__, __LINE__) CStrProp("Identifier", "The identifier of the sound controller (label)", (void *)0x270, 0x20, 0)));
+            new(__FILE__, __LINE__) CStrProp("Identifier", "The identifier of the sound controller (label)", (void *)offsetof(SoundSourceCtl, m_sz270), 0x20, 0)));
     }
 };
+ENG_ASSERT_OFFSET(SoundSourceCtl, m_sz270, 0x270);
 SoundSourceClass g_SourceClass;
 SoundInfoProp g_SoundInfoProp;      // 0x1003300c (name is ours); the record layout of the sound library file
 // FUNCTION: SOUND 0x100074c0

@@ -20,13 +20,19 @@ WaterReflectionClass::WaterReflectionClass()
 //   FrustumTest   skip the reflection when the unit itself is not visible
 //   MinVisDim, MaxVisDim  the object's projected size (fraction of the screen) from which its
 //                 reflection starts to fade in and at which it is fully visible (0.1, 0.5)
-        new(__FILE__, __LINE__) CCopyProp("ClipHeight", "float", "Water clipping height (under -20 for no clipping)", (void *)0x50, 4,
-        new(__FILE__, __LINE__) CCopyProp("Reflection", "bool", "Above water reflection", (void *)0x69, 1,
-        new(__FILE__, __LINE__) CCopyProp("Refraction", "bool", "Under water refraction", (void *)0x6A, 1,
-        new(__FILE__, __LINE__) CCopyProp("FrustumTest", "bool", "Use frustum test for object to eliminate reflection", (void *)0x6B, 1,
-        new(__FILE__, __LINE__) CCopyProp("MinVisDim", "float", "Minimum screen dimension for reflection visibility (1 = screen dimension)", (void *)0x54, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxVisDim", "float", "Screen dimension for maximum reflection visibility (1 = screen dimension)", (void *)0x58, 4, 0)))))));
+        new(__FILE__, __LINE__) CCopyProp("ClipHeight", "float", "Water clipping height (under -20 for no clipping)", (void *)offsetof(WaterReflection, m_fClipHeight), 4,
+        new(__FILE__, __LINE__) CCopyProp("Reflection", "bool", "Above water reflection", (void *)offsetof(WaterReflection, m_bReflection), 1,
+        new(__FILE__, __LINE__) CCopyProp("Refraction", "bool", "Under water refraction", (void *)offsetof(WaterReflection, m_bRefraction), 1,
+        new(__FILE__, __LINE__) CCopyProp("FrustumTest", "bool", "Use frustum test for object to eliminate reflection", (void *)offsetof(WaterReflection, m_bFrustumTest), 1,
+        new(__FILE__, __LINE__) CCopyProp("MinVisDim", "float", "Minimum screen dimension for reflection visibility (1 = screen dimension)", (void *)offsetof(WaterReflection, m_fMinVisDim), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxVisDim", "float", "Screen dimension for maximum reflection visibility (1 = screen dimension)", (void *)offsetof(WaterReflection, m_fMaxVisDim), 4, 0)))))));
 }
+ENG_ASSERT_OFFSET(WaterReflection, m_fClipHeight, 0x50);
+ENG_ASSERT_OFFSET(WaterReflection, m_bReflection, 0x69);
+ENG_ASSERT_OFFSET(WaterReflection, m_bRefraction, 0x6a);
+ENG_ASSERT_OFFSET(WaterReflection, m_bFrustumTest, 0x6b);
+ENG_ASSERT_OFFSET(WaterReflection, m_fMinVisDim, 0x54);
+ENG_ASSERT_OFFSET(WaterReflection, m_fMaxVisDim, 0x58);
 WaterReflectionClass g_WaterReflectionClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10013220

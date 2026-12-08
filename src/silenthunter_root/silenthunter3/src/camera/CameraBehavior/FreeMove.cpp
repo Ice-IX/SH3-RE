@@ -23,17 +23,27 @@ inline void FM_Mul(float *o, float s, float *v) { for (int i = 0; i < 3; i++) o[
 CRuntimeFreeMove::CRuntimeFreeMove()
 {
     ExportClass("FreeMove", "Free Move", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("MoveSpeed", "float?=3", "The speed of movement [m/s]", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("MoveInertia", "float?=0.05", "The inertia of movement", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("MoveRun", "float?=7", "The Coeficient to apply on movement in run mode [m/s]", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("RotationSpeed", "float?=120", "The angular speed [deg/s]", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) CCopyProp("RotationInertia", "float?=0.2", "The inertia of rotation", (void *)0x50, 4,
-        new(__FILE__, __LINE__) CCopyProp("RotationRun", "float?=2", "The Coeficient to apply on rotation in run mode", (void *)0x54, 4,
-        new(__FILE__, __LINE__) CCopyProp("InclAngle", "float?=0", "The maximum angle with the vertical [deg]", (void *)0x58, 4,
-        new(__FILE__, __LINE__) CCopyProp("InclInertia", "float?=0", "The inertia of inclination from vertical", (void *)0x5C, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxAngle", "float", "Maximum rotation angle arround X axe [deg]", (void *)0x60, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxHeight", "float", "Maximum height of for the camera [m]", (void *)0x68, 4, 0)))))))))));
+        new(__FILE__, __LINE__) CCopyProp("MoveSpeed", "float?=3", "The speed of movement [m/s]", (void *)offsetof(CFreeMove, m_fMoveSpeed), 4,
+        new(__FILE__, __LINE__) CCopyProp("MoveInertia", "float?=0.05", "The inertia of movement", (void *)offsetof(CFreeMove, m_fMoveInertia), 4,
+        new(__FILE__, __LINE__) CCopyProp("MoveRun", "float?=7", "The Coeficient to apply on movement in run mode [m/s]", (void *)offsetof(CFreeMove, m_fMoveRun), 4,
+        new(__FILE__, __LINE__) CCopyProp("RotationSpeed", "float?=120", "The angular speed [deg/s]", (void *)offsetof(CFreeMove, m_fRotSpeed), 4,
+        new(__FILE__, __LINE__) CCopyProp("RotationInertia", "float?=0.2", "The inertia of rotation", (void *)offsetof(CFreeMove, m_fRotInertia), 4,
+        new(__FILE__, __LINE__) CCopyProp("RotationRun", "float?=2", "The Coeficient to apply on rotation in run mode", (void *)offsetof(CFreeMove, m_fRotRun), 4,
+        new(__FILE__, __LINE__) CCopyProp("InclAngle", "float?=0", "The maximum angle with the vertical [deg]", (void *)offsetof(CFreeMove, m_fInclAngle), 4,
+        new(__FILE__, __LINE__) CCopyProp("InclInertia", "float?=0", "The inertia of inclination from vertical", (void *)offsetof(CFreeMove, m_fInclInertia), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxAngle", "float", "Maximum rotation angle arround X axe [deg]", (void *)offsetof(CFreeMove, m_fMaxAngle), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxHeight", "float", "Maximum height of for the camera [m]", (void *)offsetof(CFreeMove, m_fMaxHeight), 4, 0)))))))))));
 }
+ENG_ASSERT_OFFSET(CFreeMove, m_fMoveSpeed, 0x40);
+ENG_ASSERT_OFFSET(CFreeMove, m_fMoveInertia, 0x44);
+ENG_ASSERT_OFFSET(CFreeMove, m_fMoveRun, 0x48);
+ENG_ASSERT_OFFSET(CFreeMove, m_fRotSpeed, 0x4c);
+ENG_ASSERT_OFFSET(CFreeMove, m_fRotInertia, 0x50);
+ENG_ASSERT_OFFSET(CFreeMove, m_fRotRun, 0x54);
+ENG_ASSERT_OFFSET(CFreeMove, m_fInclAngle, 0x58);
+ENG_ASSERT_OFFSET(CFreeMove, m_fInclInertia, 0x5c);
+ENG_ASSERT_OFFSET(CFreeMove, m_fMaxAngle, 0x60);
+ENG_ASSERT_OFFSET(CFreeMove, m_fMaxHeight, 0x68);
 CRuntimeFreeMove g_FreeMoveClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x10006c10

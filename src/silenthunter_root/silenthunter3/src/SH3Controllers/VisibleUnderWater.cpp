@@ -20,8 +20,9 @@ VisibleUnderWaterClass::VisibleUnderWaterClass()
 //
 //
 // (The comment lines here pad the EngAlloc call to its original line, 23.)
-        new(__FILE__, __LINE__) CCopyProp("Under", "bool", "YES for visible only under water and NO for visible only above water", (void *)0x40, 1, 0));
+        new(__FILE__, __LINE__) CCopyProp("Under", "bool", "YES for visible only under water and NO for visible only above water", (void *)offsetof(VisibleUnderWater, m_bUnder), 1, 0));
 }
+ENG_ASSERT_OFFSET(VisibleUnderWater, m_bUnder, 0x40);
 VisibleUnderWaterClass g_VisibleUnderWaterClass;
 
 sAutoList *g_pStoppedRender;       // the render controllers BeforeRender cut off (name not attested; FITTED: a global, not a static)

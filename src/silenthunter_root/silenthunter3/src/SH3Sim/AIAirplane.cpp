@@ -61,8 +61,8 @@ public:
     cmdr_AIAirplaneClass()
     {
         ExportClass("cmdr_AIAirplane", "Airplane unit AI commander.", (RuntimeCategory)1001,
-            new CCopyProp("min_height", "float", "Airplane's min flight altitude.", (void *)0x198, 4,
-            new CCopyProp("level_bomber", "bool", "Tells if the airplane is level bomber or not.", (void *)0x19C, 1, 0)));
+            new CCopyProp("min_height", "float", "Airplane's min flight altitude.", (void *)offsetof(cmdr_AIAirplane, m_fMinHeight), 4,
+            new CCopyProp("level_bomber", "bool", "Tells if the airplane is level bomber or not.", (void *)offsetof(cmdr_AIAirplane, m_bLevelBomber), 1, 0)));
     }
     virtual unsigned int GetClassID() { return AIAIRPLANE_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
@@ -70,6 +70,8 @@ public:
         return new cmdr_AIAirplane(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(cmdr_AIAirplane, m_fMinHeight, 0x198);
+ENG_ASSERT_OFFSET(cmdr_AIAirplane, m_bLevelBomber, 0x19c);
 
 static cmdr_AIAirplaneClass s_AIAirplaneClass;
 

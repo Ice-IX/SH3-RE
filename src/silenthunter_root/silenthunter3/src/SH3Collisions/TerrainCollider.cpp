@@ -121,8 +121,9 @@ template <>
 CTerrainCollider::Base::RuntimeClass::RuntimeClass()
 {
     ExportClass("TerrainCollider", "Collide the object with terrain using a sphere model", (RuntimeCategory)1000,
-        new CCopyProp("Radius", "float", "The radius of sphere modelling the object [0.1m]", (void *)0x5C, 4, 0));
+        new CCopyProp("Radius", "float", "The radius of sphere modelling the object [0.1m]", (void *)offsetof(CTerrainCollider, m_fRadius), 4, 0));
 }
+ENG_ASSERT_OFFSET(CTerrainCollider, m_fRadius, 0x5c);
 template <> CTerrainCollider::Base::RuntimeClass CTerrainCollider::Base::rtClass;
 #if _MSC_VER >= 1900    // C++: without an initializer the line above only declares it (VC7.1 defined it)
 template <> CTerrainCollider::Base::RuntimeClass CTerrainCollider::Base::rtClass{};

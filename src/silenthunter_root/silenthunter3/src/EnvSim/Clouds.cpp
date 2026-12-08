@@ -69,15 +69,17 @@ CloudsClass::CloudsClass()
         new(__FILE__, __LINE__) CCopyProp("CloudsTilingFactor", "float", "The clouds textures are tiled by this factor", (void *)0x6C, 4,
         new(__FILE__, __LINE__) CCopyProp("SunLightScale", "float", "The sun light on clouds is multiplied with this value", (void *)0x108, 4, 0))))),
 
-        new(__FILE__, __LINE__) CArrayProp("CloudTextures", "Textures for different weather conditions", (void *)0xA4, 3, 0x20,
+        new(__FILE__, __LINE__) CArrayProp("CloudTextures", "Textures for different weather conditions", (void *)offsetof(Clouds, m_szTextures), 3, 0x20,
             new(__FILE__, __LINE__) CStrProp("CloudTextureName", "The cloud texture name for this weather type", 0, 0x20, 0),
 
-        new(__FILE__, __LINE__) CArrayProp("SceneParameters", "SceneParameters", (void *)0x110, 3, 0xC,
+        new(__FILE__, __LINE__) CArrayProp("SceneParameters", "SceneParameters", (void *)offsetof(Clouds, m_scene), 3, 0xC,
             new(__FILE__, __LINE__) CGroupProp("SceneParameters", "SceneParameters", 0,
                 new(__FILE__, __LINE__) CCopyProp("CloudsReflection", "float", "0 .. 1 The clouds reflection alpha", 0, 4,
                 new(__FILE__, __LINE__) CCopyProp("GlobalFresnel", "float", "Fresnel is multiplied with this coef", (void *)0x8, 4,
                 new(__FILE__, __LINE__) CCopyProp("GlobalReflectionIntensity", "float", "Reflection is multiplied with this coef", (void *)0x4, 4, 0))), 0), 0))));
 }
+ENG_ASSERT_OFFSET(Clouds, m_szTextures, 0xa4);
+ENG_ASSERT_OFFSET(Clouds, m_scene, 0x110);
 CloudsClass g_CloudsClass;
 
 // FUNCTION: ENVSIM 0x100013a0

@@ -112,11 +112,11 @@ public:
     amun_BoldClass()
     {
         ExportClass("amun_Bold", "Bold Controller.", (RuntimeCategory)1001,
-            new CInstanceProp("bubbles", "object", "Bold's bubbles effect.", (void *)0x2B8,
+            new CInstanceProp("bubbles", "object", "Bold's bubbles effect.", (void *)offsetof(amun_Bold, m_pBubbles),
                 (sRuntimeInstance **)&sObject::globallist, 0, 0,
-            new CCopyProp("life_time", "float", "The bold's life time [min].", (void *)0x2BC, 4,
-            new CCopyProp("surface", "float", "The apparent bold's surface [m2].", (void *)0x2C0, 4,
-            new CCopyProp("noise", "float", "The bold's noise [>=0].", (void *)0x2C4, 4, 0)))));
+            new CCopyProp("life_time", "float", "The bold's life time [min].", (void *)offsetof(amun_Bold, m_fLife), 4,
+            new CCopyProp("surface", "float", "The apparent bold's surface [m2].", (void *)offsetof(amun_Bold, m_fSurface), 4,
+            new CCopyProp("noise", "float", "The bold's noise [>=0].", (void *)offsetof(amun_Bold, m_fNoise), 4, 0)))));
     }
     virtual unsigned int GetClassID() { return BOLD_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
@@ -124,6 +124,10 @@ public:
         return new amun_Bold(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(amun_Bold, m_pBubbles, 0x2b8);
+ENG_ASSERT_OFFSET(amun_Bold, m_fLife, 0x2bc);
+ENG_ASSERT_OFFSET(amun_Bold, m_fSurface, 0x2c0);
+ENG_ASSERT_OFFSET(amun_Bold, m_fNoise, 0x2c4);
 
 static amun_BoldClass s_BoldClass;
 

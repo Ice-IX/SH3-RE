@@ -19,8 +19,9 @@
 template <> CSubFolowBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("SubFolow", "Follow the submarin accordingly with parameters.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Y", "float?=1.f", "The height above water [0.1m]", (void *)0x48, 4, 0));
+        new(__FILE__, __LINE__) CCopyProp("Y", "float?=1.f", "The height above water [0.1m]", (void *)offsetof(CSubFolow, m_fY), 4, 0));
 }
+ENG_ASSERT_OFFSET(CSubFolow, m_fY, 0x48);
 template <> CSubFolowBase::RuntimeClass CSubFolowBase::rtClass;
 #if _MSC_VER >= 1900    // C++: an explicit specialization of a static data member without an initializer only declares it
                         // (VC7.1 took the line(s) above as the definition): define it here, in the same place

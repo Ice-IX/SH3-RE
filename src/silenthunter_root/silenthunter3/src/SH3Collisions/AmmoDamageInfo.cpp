@@ -85,12 +85,17 @@ float RandomRange(float min, float max)
 sRuntimeAmmoDamageInfo::sRuntimeAmmoDamageInfo()
 {
     ExportClass("AmmoDamageInfo", "AmmoDamageInfo User Data.", (RuntimeCategory)1002,
-        new CCopyProp("MinEF", "float", "The min hit points this ammunition worths", (void *)0x18, 4,
-        new CCopyProp("MaxEF", "float", "The max hit points this ammunition worths", (void *)0x1C, 4,
-        new CCopyProp("AP", "float?=10", "The armor level it penetrates", (void *)0x20, 4,
-        new CCopyProp("MinRadius", "float?=0", "The minimum radius of splash damage. The ammunition takes all its hitpoints util this distance", (void *)0x24, 4,
-        new CCopyProp("MaxRadius", "float?=0", "The maximum radius of splash damage. The ammunition takes no hitpoints beyond this distance. If 0 no splash", (void *)0x28, 4, 0))))));
+        new CCopyProp("MinEF", "float", "The min hit points this ammunition worths", (void *)offsetof(sAmmoDamageInfo, m_fMinEF), 4,
+        new CCopyProp("MaxEF", "float", "The max hit points this ammunition worths", (void *)offsetof(sAmmoDamageInfo, m_fMaxEF), 4,
+        new CCopyProp("AP", "float?=10", "The armor level it penetrates", (void *)offsetof(sAmmoDamageInfo, m_fAP), 4,
+        new CCopyProp("MinRadius", "float?=0", "The minimum radius of splash damage. The ammunition takes all its hitpoints util this distance", (void *)offsetof(sAmmoDamageInfo, m_fMinRadius), 4,
+        new CCopyProp("MaxRadius", "float?=0", "The maximum radius of splash damage. The ammunition takes no hitpoints beyond this distance. If 0 no splash", (void *)offsetof(sAmmoDamageInfo, m_fMaxRadius), 4, 0))))));
 }
+ENG_ASSERT_OFFSET(sAmmoDamageInfo, m_fMinEF, 0x18);
+ENG_ASSERT_OFFSET(sAmmoDamageInfo, m_fMaxEF, 0x1c);
+ENG_ASSERT_OFFSET(sAmmoDamageInfo, m_fAP, 0x20);
+ENG_ASSERT_OFFSET(sAmmoDamageInfo, m_fMinRadius, 0x24);
+ENG_ASSERT_OFFSET(sAmmoDamageInfo, m_fMaxRadius, 0x28);
 
 // Rolls the per-shot values: the effective force EF in [MinEF, MaxEF] and the AP factor
 // 1 +- s_fVariation (default +-20%).  Called on creation and on every copy (Clone).

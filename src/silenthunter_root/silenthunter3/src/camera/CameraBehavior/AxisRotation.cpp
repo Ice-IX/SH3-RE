@@ -20,15 +20,19 @@ STAB_SWITCH(FixAxisRotationReset, 1)    // GD-12
 // FUNCTION: CAMERABEHAVIOR 0x100014d0
 CRuntimeAxisRotation::CRuntimeAxisRotation()
 {
-    ExportClass("AxisRotation", "AxisRotation Action Controller.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("RotationSpeed", "float", "The angular speed [deg/s]", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("RotationInertia", "float", "The inertia of rotation", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CCopyProp("Radius", "float", "The radius of circle to move around [m]", (void *)0x4C, 4,
+    ExportClass("AxisRotation", "AxisRotation Action Controller.", (RuntimeCategory)1000, new(__FILE__, __LINE__) CCopyProp("RotationSpeed", "float", "The angular speed [deg/s]", (void *)offsetof(CAxisRotation, m_fSpeed), 4,
+        new(__FILE__, __LINE__) CCopyProp("RotationInertia", "float", "The inertia of rotation", (void *)offsetof(CAxisRotation, m_fInertia), 4,
+        new(__FILE__, __LINE__) CCopyProp("Radius", "float", "The radius of circle to move around [m]", (void *)offsetof(CAxisRotation, m_fRadius), 4,
         new(__FILE__, __LINE__) CGroupProp("Angles", "The minimum and maximum angles. Specify [0, 0] for unrestricted rotation", 0,
             new(__FILE__, __LINE__) CCopyProp("Min", "float", "Minimum value [deg]", (void *)0x50, 4,
             new(__FILE__, __LINE__) CCopyProp("Max", "float", "Maxmum value [deg]", (void *)0x54, 4, 0)),
 
-        new(__FILE__, __LINE__) CCopyProp("Axe", "enum{X=0, Y=1, Z=2}", "The local axe to rotate around", (void *)0x58, 4, 0))))));
+        new(__FILE__, __LINE__) CCopyProp("Axe", "enum{X=0, Y=1, Z=2}", "The local axe to rotate around", (void *)offsetof(CAxisRotation, m_nAxe), 4, 0))))));
 }
+ENG_ASSERT_OFFSET(CAxisRotation, m_fSpeed, 0x44);
+ENG_ASSERT_OFFSET(CAxisRotation, m_fInertia, 0x48);
+ENG_ASSERT_OFFSET(CAxisRotation, m_fRadius, 0x4c);
+ENG_ASSERT_OFFSET(CAxisRotation, m_nAxe, 0x58);
 CRuntimeAxisRotation g_AxisRotationClass;
 bool CAxisRotation::IsKindOf(unsigned int id) { return id == AXISROTATION_CLASSID || sController::IsKindOf(id); }
 // FUNCTION: CAMERABEHAVIOR 0x10001720

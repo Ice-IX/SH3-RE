@@ -87,8 +87,9 @@ MinRenderDimClass::MinRenderDimClass()
 //
 //
 //
-        new(__FILE__, __LINE__) CCopyProp("MinRenderDim", "float", "Minimum render dimension(bsphere diameter), in pixels", (void *)0x40, 4, 0));
+        new(__FILE__, __LINE__) CCopyProp("MinRenderDim", "float", "Minimum render dimension(bsphere diameter), in pixels", (void *)offsetof(MinRenderDim, m_fMinDim), 4, 0));
 }
+ENG_ASSERT_OFFSET(MinRenderDim, m_fMinDim, 0x40);
 MinRenderDimClass g_MinDimClass;
 
 // FUNCTION: SH3CONTROLLERS 0x10004c20

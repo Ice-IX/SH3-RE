@@ -18,11 +18,15 @@
 CRuntimeOptical::CRuntimeOptical()
 {
     ExportClass("Optical", "Optical", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("MinZoom", "float?=1", "Minimum zoom value", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxZoom", "float?=20", "Maximum zoom value", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CListProp("ZoomLevels", "Zoom levels", (void *)0x60, (void *)0x5C, 4,
+        new(__FILE__, __LINE__) CCopyProp("MinZoom", "float?=1", "Minimum zoom value", (void *)offsetof(COptical, m_fMinZoom), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxZoom", "float?=20", "Maximum zoom value", (void *)offsetof(COptical, m_fMaxZoom), 4,
+        new(__FILE__, __LINE__) CListProp("ZoomLevels", "Zoom levels", (void *)offsetof(COptical, m_pLevels), (void *)offsetof(COptical, m_nLevels), 4,
         new(__FILE__, __LINE__) CCopyProp("Zoom", "float", "", (void *)0, 4, 0), 0))));
 }
+ENG_ASSERT_OFFSET(COptical, m_fMinZoom, 0x44);
+ENG_ASSERT_OFFSET(COptical, m_fMaxZoom, 0x48);
+ENG_ASSERT_OFFSET(COptical, m_pLevels, 0x60);
+ENG_ASSERT_OFFSET(COptical, m_nLevels, 0x5c);
 CRuntimeOptical g_OpticalClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x10008000

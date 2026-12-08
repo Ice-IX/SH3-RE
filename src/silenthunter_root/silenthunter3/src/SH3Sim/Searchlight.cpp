@@ -77,7 +77,7 @@ public:
     wpn_SearchlightClass()
     {
         ExportClass("wpn_Searchlight", "wpn_Searchlight Render Controller.", (RuntimeCategory)1001,
-            new CAllocStrProp("beam", "Visual beam object.", (char **)0x130, 0));
+            new CAllocStrProp("beam", "Visual beam object.", (char **)offsetof(wpn_Searchlight, m_pBeam), 0));
     }
     virtual unsigned int GetClassID() { return SEARCHLIGHT_CLASSID; }
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int id0, unsigned int)
@@ -85,6 +85,7 @@ public:
         return new wpn_Searchlight(list, (sObject *)id0);
     }
 };
+ENG_ASSERT_OFFSET(wpn_Searchlight, m_pBeam, 0x130);
 
 static wpn_SearchlightClass s_SearchlightClass;
 

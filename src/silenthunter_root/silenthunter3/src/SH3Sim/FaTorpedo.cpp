@@ -24,10 +24,12 @@ static amun_FaTorpedoClass s_FaTorpedoClass;
 amun_FaTorpedoClass::amun_FaTorpedoClass()
 {
     ExportClass("amun_FaTorpedo", "FaTorpedo Controller.", (RuntimeCategory)1001,
-        new CListProp("Ladder", "The torpedo's ladder settings.", (void *)0x140, (void *)0x13C, 4,
+        new CListProp("Ladder", "The torpedo's ladder settings.", (void *)offsetof(amun_FaTorpedo, m_pLegs), (void *)offsetof(amun_FaTorpedo, m_nLegs), 4,
             new CGroupProp("", "", 0,
                 new CCopyProp("leg_length", "float", "The ladder's leg length [m].", 0, 4, 0), 0), 0));
 }
+ENG_ASSERT_OFFSET(amun_FaTorpedo, m_pLegs, 0x140);
+ENG_ASSERT_OFFSET(amun_FaTorpedo, m_nLegs, 0x13c);
 
 // FUNCTION: SH3SIM 0x100233a0 ??0amun_FaTorpedo@@QAE@PAPAUsRuntimeInstance@@PAUsObject@@@Z
 amun_FaTorpedo::amun_FaTorpedo(sRuntimeInstance **list, sObject *owner) : amun_LuTorpedo(list, owner)

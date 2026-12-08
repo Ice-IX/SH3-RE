@@ -99,8 +99,8 @@ void FastGenHeightControl::Action(float dt)
 FastGenSpeedControlClass::FastGenSpeedControlClass()
 {
     ExportClass("FastGenSpeedControl", "Interpolates the WindSpeed, Velocity, Weight, Size and Opacity of the ParticleGenerators between the min and max speed limits", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Min speed to start interpolate.", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Max speed to stop interpolate.", (void *)0x48, 4,
+        new(__FILE__, __LINE__) CCopyProp("Min", "float", "Min speed to start interpolate.", (void *)offsetof(FastGenSpeedControl, m_fMin), 4,
+        new(__FILE__, __LINE__) CCopyProp("Max", "float", "Max speed to stop interpolate.", (void *)offsetof(FastGenSpeedControl, m_fMax), 4,
         new(__FILE__, __LINE__) CGroupProp("MinParameters", "Global scale coefficients for all subparticles", 0,
             new(__FILE__, __LINE__) CCopyProp("VelocityScale", "float", "Velocity scale", (void *)0x54, 4,
             new(__FILE__, __LINE__) CCopyProp("WeightScale", "float?=0.5", "Weight scale", (void *)0x58, 4,
@@ -112,6 +112,8 @@ FastGenSpeedControlClass::FastGenSpeedControlClass()
             new(__FILE__, __LINE__) CCopyProp("LocalWind2", "struct{float x=0;float y=0;float z=0;}", "Wind speed in generator's space for the second generator (hack)", (void *)0x78, 0xC, 0)))))))),
         0))));
 }
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_fMin, 0x44);
+ENG_ASSERT_OFFSET(FastGenSpeedControl, m_fMax, 0x48);
 FastGenSpeedControlClass g_FastGenSpeedControlClass;
 
 // FUNCTION: ENVSIM 0x10004360

@@ -26,9 +26,11 @@ inline void SprMul2(float *o, float s, float *a) { o[0] = s * a[0]; o[1] = s * a
 CRuntimeSpring::CRuntimeSpring()
 {
     ExportClass("Spring", "Spring controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Elasticity", "float", "The spring's elasticity factor (>= 0).", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("Friction", "float", "The spring's friction factor (>= 0).", (void *)0x44, 4, 0)));
+        new(__FILE__, __LINE__) CCopyProp("Elasticity", "float", "The spring's elasticity factor (>= 0).", (void *)offsetof(CSpring, m_fElasticity), 4,
+        new(__FILE__, __LINE__) CCopyProp("Friction", "float", "The spring's friction factor (>= 0).", (void *)offsetof(CSpring, m_fFriction), 4, 0)));
 }
+ENG_ASSERT_OFFSET(CSpring, m_fElasticity, 0x40);
+ENG_ASSERT_OFFSET(CSpring, m_fFriction, 0x44);
 
 // "RotSpring": keeps its object's Z (view) axis pointing at "Target_point", a point given in
 // the coordinates of a target object.  The target object is set with message 0xCE48E007
@@ -84,8 +86,9 @@ CRuntimeSpring::CRuntimeSpring()
 CRuntimeRotSpring::CRuntimeRotSpring()
 {
     ExportClass("RotSpring", "Keeps the owner's Z axe pointing to the target point.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("Target_point", "struct {sfloat x; sfloat y; sfloat z;}", "The point the owner's Z axe points to. Its (x, y, z) coordinates are local into the target object's system.", (void *)0x7C, 12, 0));
+        new(__FILE__, __LINE__) CCopyProp("Target_point", "struct {sfloat x; sfloat y; sfloat z;}", "The point the owner's Z axe points to. Its (x, y, z) coordinates are local into the target object's system.", (void *)offsetof(CRotSpring, m_vPoint), 12, 0));
 }
+ENG_ASSERT_OFFSET(CRotSpring, m_vPoint, 0x7c);
 CRuntimeRotSpring g_RotSpringClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x1000a990

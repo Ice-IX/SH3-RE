@@ -482,8 +482,9 @@ public:
 template <> SensorStationBase::RuntimeClass::RuntimeClass()
 {
     ExportClass("SensorStation", "CSensorStation Action Controller.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)0x48, 4, 0)); //@L437
+        new(__FILE__, __LINE__) CCopyProp("SensorType", "enum{Visual,Radar,Sonar,Hydrophone,RadarWarning,RadioDF}", "Sensor Type", (void *)offsetof(CSensorStation, m_nSensorType), 4, 0)); //@L437
 }
+ENG_ASSERT_OFFSET(CSensorStation, m_nSensorType, 0x48);
 template <> SensorStationBase::RuntimeClass SensorStationBase::rtClass SH3CTL_RTCLASS_INIT;
 
 // FUNCTION: SH3CONTROLLERS 0x1000fdb0

@@ -42,8 +42,8 @@ obj_TurretClass::obj_TurretClass()
         new CGroupProp("Debug", "Debug display settings.", 0,
             new CCopyProp("show_restr", "bool", "Display the turret's restrictions.", (void *)0xAC, 1,
             new CCopyProp("restr_dist", "float", "Restrictions cone size [m].", (void *)0xB0, 4,0)),
-        new CAllocStrProp("Train", "Visual train object.", (char **)0xB4,
-        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)0xB8,
+        new CAllocStrProp("Train", "Visual train object.", (char **)offsetof(obj_Turret, m_pB4),
+        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(obj_Turret, m_pB8),
         new CGroupProp("Traverse", "Traverse restrictions.", 0,
             new CCopyProp("min", "float", "[deg].", (void *)0xBC, 4,
             new CCopyProp("max", "float", "[deg].", (void *)0xC0, 4,
@@ -56,13 +56,17 @@ obj_TurretClass::obj_TurretClass()
             new CCopyProp("speed", "float", "[deg/s].", (void *)0x100, 4,
             new CAllocStrProp("anm_barel", "", (char **)0x10C,
             new CAllocStrProp("anm_human", "", (char **)0x110,0))))),
-        new CListProp("Fire", "Fire restrictions.", (void *)0x114, (void *)0x118, 16,
+        new CListProp("Fire", "Fire restrictions.", (void *)offsetof(obj_Turret, m_pRecs), (void *)offsetof(obj_Turret, m_nRecs), 16,
             new CGroupProp("", "", 0,
                 new CCopyProp("trav_min", "float?=0", "[deg].", 0, 4,
                 new CCopyProp("trav_max", "float?=360", "[deg].", (void *)0x4, 4,
                 new CCopyProp("elev_min", "float?=-90", "[deg].", (void *)0x8, 4,
                 new CCopyProp("elev_max", "float?=90", "[deg].", (void *)0xC, 4,0)))),0),0)))))));
 }
+ENG_ASSERT_OFFSET(obj_Turret, m_pB4, 0xb4);
+ENG_ASSERT_OFFSET(obj_Turret, m_pB8, 0xb8);
+ENG_ASSERT_OFFSET(obj_Turret, m_pRecs, 0x114);
+ENG_ASSERT_OFFSET(obj_Turret, m_nRecs, 0x118);
 
 // FUNCTION: SH3SIM 0x100141a0
 obj_Turret::obj_Turret(sRuntimeInstance **list, sObject *owner) : CSimAttached(list, owner)

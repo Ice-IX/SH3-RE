@@ -23,8 +23,9 @@ LabelClass::LabelClass()
 // Data/Cfg/Label.cfg; AddNo / Add0.. list runtime classes to create on the object, CheckNo /
 // Check0.. classes that must already be there (a warning is traced otherwise).
 // See OpenCfg / FindLabel / Action below.
-        new(__FILE__, __LINE__) CStrProp("Label", "Object's label", (void *)0x40, 0x20, 0));
+        new(__FILE__, __LINE__) CStrProp("Label", "Object's label", (void *)offsetof(Label, m_szLabel), 0x20, 0));
 }
+ENG_ASSERT_OFFSET(Label, m_szLabel, 0x40);
 LabelClass g_LabelClass;
 
 // FUNCTION: SH3CONTROLLERS 0x1000a300

@@ -43,10 +43,13 @@ struct CFPMGoNowAction : public CGraphElem
 CRuntimeFollowPathMonitor::CRuntimeFollowPathMonitor()
 {
     ExportClass("FollowPathMonitor", "Follow path monitor.", (RuntimeCategory)1000,
-        new(__FILE__, __LINE__) CAllocStrProp("EventFuncName", "Name of the function to get events from follow path controller.", (char **)0x4C,
-        new(__FILE__, __LINE__) CAllocStrProp("FreezeFuncName", "Name of the function to freeze the follow path (on/off).", (char **)0x50,
-        new(__FILE__, __LINE__) CAllocStrProp("GoNowFuncName", "Name of the function to call GoNow from the follow path controller.", (char **)0x54, 0))));
+        new(__FILE__, __LINE__) CAllocStrProp("EventFuncName", "Name of the function to get events from follow path controller.", (char **)offsetof(CFollowPathMonitor, m_szEventFunc),
+        new(__FILE__, __LINE__) CAllocStrProp("FreezeFuncName", "Name of the function to freeze the follow path (on/off).", (char **)offsetof(CFollowPathMonitor, m_szFreezeFunc),
+        new(__FILE__, __LINE__) CAllocStrProp("GoNowFuncName", "Name of the function to call GoNow from the follow path controller.", (char **)offsetof(CFollowPathMonitor, m_szGoNowFunc), 0))));
 }
+ENG_ASSERT_OFFSET(CFollowPathMonitor, m_szEventFunc, 0x4c);
+ENG_ASSERT_OFFSET(CFollowPathMonitor, m_szFreezeFunc, 0x50);
+ENG_ASSERT_OFFSET(CFollowPathMonitor, m_szGoNowFunc, 0x54);
 CRuntimeFollowPathMonitor g_FollowPathMonitorClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x100061f0

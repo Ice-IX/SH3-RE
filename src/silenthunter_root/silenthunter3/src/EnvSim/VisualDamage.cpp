@@ -28,16 +28,25 @@
 VisualDamageClass::VisualDamageClass()
 {
     ExportClass("VisualDamage", "VisualDamage Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("MinDamage", "float", "The minimum number of hit points that generate a damage decal", (void *)0x44, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxDamage", "float", "The number of hit points that cause the maximum damage", (void *)0x40, 4,
-        new(__FILE__, __LINE__) CCopyProp("MinDamageRange", "float", "The radius of the damage decal for minimum damage", (void *)0x50, 4,
-        new(__FILE__, __LINE__) CCopyProp("MaxDamageRange", "float", "The radius of the damage decal for maximum damage", (void *)0x4C, 4,
-        new(__FILE__, __LINE__) CCopyProp("MinDamageAlpha", "float", "The transparency of the decal for minimum damage", (void *)0x48, 4,
-        new(__FILE__, __LINE__) CStrProp("MaskTextureName", "The texture used for decal shape", (void *)0x7C, 0x20,
-        new(__FILE__, __LINE__) CStrProp("DirtTextureName", "The tilable texture with explosion traces", (void *)0x5C, 0x20,
-        new(__FILE__, __LINE__) CCopyProp("DirtTileFactor", "float", "The number of tiles per 10 meters of ship surface", (void *)0x58, 4,
-        new(__FILE__, __LINE__) CCopyProp("DirtRotationAngle", "float", "", (void *)0x54, 4, 0))))))))));
+        new(__FILE__, __LINE__) CCopyProp("MinDamage", "float", "The minimum number of hit points that generate a damage decal", (void *)offsetof(VisualDamage, m_fMinDamage), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxDamage", "float", "The number of hit points that cause the maximum damage", (void *)offsetof(VisualDamage, m_fMaxDamage), 4,
+        new(__FILE__, __LINE__) CCopyProp("MinDamageRange", "float", "The radius of the damage decal for minimum damage", (void *)offsetof(VisualDamage, m_fMinDamageRange), 4,
+        new(__FILE__, __LINE__) CCopyProp("MaxDamageRange", "float", "The radius of the damage decal for maximum damage", (void *)offsetof(VisualDamage, m_fMaxDamageRange), 4,
+        new(__FILE__, __LINE__) CCopyProp("MinDamageAlpha", "float", "The transparency of the decal for minimum damage", (void *)offsetof(VisualDamage, m_fMinDamageAlpha), 4,
+        new(__FILE__, __LINE__) CStrProp("MaskTextureName", "The texture used for decal shape", (void *)offsetof(VisualDamage, m_szMaskTexture), 0x20,
+        new(__FILE__, __LINE__) CStrProp("DirtTextureName", "The tilable texture with explosion traces", (void *)offsetof(VisualDamage, m_szDirtTexture), 0x20,
+        new(__FILE__, __LINE__) CCopyProp("DirtTileFactor", "float", "The number of tiles per 10 meters of ship surface", (void *)offsetof(VisualDamage, m_fDirtTileFactor), 4,
+        new(__FILE__, __LINE__) CCopyProp("DirtRotationAngle", "float", "", (void *)offsetof(VisualDamage, m_fDirtRotationAngle), 4, 0))))))))));
 }
+ENG_ASSERT_OFFSET(VisualDamage, m_fMinDamage, 0x44);
+ENG_ASSERT_OFFSET(VisualDamage, m_fMaxDamage, 0x40);
+ENG_ASSERT_OFFSET(VisualDamage, m_fMinDamageRange, 0x50);
+ENG_ASSERT_OFFSET(VisualDamage, m_fMaxDamageRange, 0x4c);
+ENG_ASSERT_OFFSET(VisualDamage, m_fMinDamageAlpha, 0x48);
+ENG_ASSERT_OFFSET(VisualDamage, m_szMaskTexture, 0x7c);
+ENG_ASSERT_OFFSET(VisualDamage, m_szDirtTexture, 0x5c);
+ENG_ASSERT_OFFSET(VisualDamage, m_fDirtTileFactor, 0x58);
+ENG_ASSERT_OFFSET(VisualDamage, m_fDirtRotationAngle, 0x54);
 VisualDamageClass g_VisualDamageClass;
 
 // FUNCTION: ENVSIM 0x10012690

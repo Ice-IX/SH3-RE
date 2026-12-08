@@ -131,13 +131,16 @@ static wpn_DCRackClass s_DCRackClass;
 wpn_DCRackClass::wpn_DCRackClass()
 {
     ExportClass("wpn_DCRack", "wpn_DCRack Render Controller.", (RuntimeCategory)1000,
-        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)0xB0,
-        new CListProp("ammo_storage", "The cannon's ammo storage.", (void *)0xB8, (void *)0xB4, 8,
+        new CAllocStrProp("Barrel", "Visual barrel object.", (char **)offsetof(wpn_DCRack, m_pB0),
+        new CListProp("ammo_storage", "The cannon's ammo storage.", (void *)offsetof(wpn_DCRack, m_pRecs), (void *)offsetof(wpn_DCRack, m_nRecs), 8,
             new CGroupProp("", "", 0,
                 new CInstanceProp("type", "object->amun_DepthCharge", "The depth charge's type.", 0,
                     (sRuntimeInstance **)sObject::globallist, 0, 0,
                 new CCopyProp("amount", "int", "The shells amount of this type", (void *)0x4, 4,0)),0),0)));
 }
+ENG_ASSERT_OFFSET(wpn_DCRack, m_pB0, 0xb0);
+ENG_ASSERT_OFFSET(wpn_DCRack, m_pRecs, 0xb8);
+ENG_ASSERT_OFFSET(wpn_DCRack, m_nRecs, 0xb4);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
 // FUNCTION: SH3SIM 0x1000edc0
 sRuntimeClass *wpn_DCRack::GetRuntimeClass()

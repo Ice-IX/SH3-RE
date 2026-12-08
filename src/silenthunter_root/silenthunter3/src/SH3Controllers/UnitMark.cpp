@@ -22,11 +22,15 @@ template <> UnitMarkBase::RuntimeClass::RuntimeClass()
 //
 // (The comment lines here pad the EngAlloc calls to their original lines 22-25; the blank
 // lines below keep the one in Action on line 63.)
-        new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)0x48, 0x104,
-        new(__FILE__, __LINE__) CCopyProp("XDim", "float", "Mark X dimension (in meters)", (void *)0x14C, 4,
-        new(__FILE__, __LINE__) CCopyProp("YDim", "float", "Mark Y dimension (in meters)", (void *)0x150, 4,
-        new(__FILE__, __LINE__) CCopyProp("Depth", "float", "Mark will be displayed when object is below this depth (in meters)", (void *)0x154, 4, 0)))));
+        new(__FILE__, __LINE__) CCopyProp("Tga_file", "string", "Mark tga file (max 256 chars)", (void *)offsetof(CUnitMark, m_TgaFile), 0x104,
+        new(__FILE__, __LINE__) CCopyProp("XDim", "float", "Mark X dimension (in meters)", (void *)offsetof(CUnitMark, m_fXDim), 4,
+        new(__FILE__, __LINE__) CCopyProp("YDim", "float", "Mark Y dimension (in meters)", (void *)offsetof(CUnitMark, m_fYDim), 4,
+        new(__FILE__, __LINE__) CCopyProp("Depth", "float", "Mark will be displayed when object is below this depth (in meters)", (void *)offsetof(CUnitMark, m_fDepth), 4, 0)))));
 }
+ENG_ASSERT_OFFSET(CUnitMark, m_TgaFile, 0x48);
+ENG_ASSERT_OFFSET(CUnitMark, m_fXDim, 0x14c);
+ENG_ASSERT_OFFSET(CUnitMark, m_fYDim, 0x150);
+ENG_ASSERT_OFFSET(CUnitMark, m_fDepth, 0x154);
 template <> UnitMarkBase::RuntimeClass UnitMarkBase::rtClass SH3CTL_RTCLASS_INIT;
 
 #include "../FileManager/FileManager.h"

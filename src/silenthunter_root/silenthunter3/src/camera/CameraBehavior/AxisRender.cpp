@@ -22,8 +22,9 @@ AxisLabel g_AxisLabels[3] = { { 0xFF0000FF, "X" }, { 0x00FF00FF, "Y" }, { 0x0000
 AxisRenderClass::AxisRenderClass()
 {
     ExportClass("AxisRender", "AxisRender Render Controller.", (RuntimeCategory)1001,
-        new(__FILE__, __LINE__) CCopyProp("Length", "float", "The length of axis [0.1m]", (void *)0x40, 4, 0));
+        new(__FILE__, __LINE__) CCopyProp("Length", "float", "The length of axis [0.1m]", (void *)offsetof(AxisRender, m_fLength), 4, 0));
 }
+ENG_ASSERT_OFFSET(AxisRender, m_fLength, 0x40);
 AxisRenderClass g_AxisRenderClass;
 
 // FUNCTION: CAMERABEHAVIOR 0x10001070
