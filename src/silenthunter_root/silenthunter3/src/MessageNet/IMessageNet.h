@@ -68,11 +68,7 @@ struct MSGNET_API SIDNet
     __declspec(noinline)
 #endif  // DLL: in-class inline, memberwise (StdAfx.obj 0x10005ac0; an implicit one copies a dword)
     SIDNet &operator=(SIDNet const &other) { id = other.id; machine = other.machine; return *this; }
-#if defined(MSGNET_INLINE_SIDNET_EQ) && !defined(MESSAGENET_EXPORTS)  // opt-in, sh3.exe builds only (SH3/Menu build.json): sh3.exe never caches ??8SIDNet (0x44c1e0 calls it through [__imp_]); the extra inline body moves SimData's PCH volume pins, so other clients keep the declaration
-    __declspec(noinline) bool operator==(SIDNet const &other) const { return id == other.id && machine == other.machine; }
-#else
     bool operator==(SIDNet const &other) const;
-#endif
 #ifndef MESSAGENET_EXPORTS  // (IsNil: the DLL body's test, ||: MP-22, the header once had && and no build compiled it) IsNil/SetNil: never register-cached in sh3.exe either (scan_impsym.py: IsNil cached in 0 of 52 calling functions, SetNil 0 of 9) => in-class noinline bodies (codegen-recipes item 1).
     __declspec(noinline) bool IsNil() { return id == 0xFFFF || machine == 0xFF; } __declspec(noinline) void SetNil() { id = 0xFFFF; machine = 0xFF; }
 #else
@@ -262,14 +258,13 @@ ENG_ASSERT_SIZE(IObjectCreator, 4);
 // IBaseObject and get a network ID {slot, world} from the ID manager; CMessage events Post()ed to the
 // messenger are delivered when due to the target's HandleMessage (or every handler of its object type) and
 // serialised for the other machines of a network game; each replicated class's TObjectCreator rebuilds an
-// object from its 16-bit type on the receiving machine.  (These lines replace blank padding: see 285.)
+// object from its 16-bit type on the receiving machine.
 // Object-creator template: one global instance per network-replicated class of sh3.exe, e.g.
 //     TObjectCreator<sUnitContact, 0xC317> sUnitContact::s_creator;
 // statically initialised (vptr in .data), registered by its dynamic initializer, unregistered at atexit.
 // T provides `static const char *GetStaticName()`, `T(bool)`, a static `s_creator`. vtable (6 slots, 0x529D78):
 //   [0] GetType  [1] GetName  [2] CreateObject  [3] vf03 (empty)  [4] ~dtor  [5] GetCreator
-// CreateObject() must stay on line 285: sh3.exe embeds __FILE__/__LINE__ of this header in all 22
-// instances (EngAlloc(sizeof(T), "../MessageNet/IMessageNet.h", 285)).  operator new(size, file, line):
+// CreateObject allocates with operator new(size, file, line) (sh3.exe: line 285 of this header, ignored by EngAlloc):
 // Kernel.h, at instantiation; EngFree (non-dependent: two-phase lookup) is declared above MsgNet, as in Kernel.h.
 template <class T, unsigned short ID>
 class TObjectCreator : public IObjectCreator
@@ -282,7 +277,7 @@ public:
     virtual IObjectCreator *GetCreator() { return &T::s_creator; }
 #endif
     virtual char const *GetName() { return T::GetStaticName(); }
-    virtual IBaseObject *CreateObject() { return new(__FILE__, __LINE__) T(false); } typedef char CreateObject_must_be_on_line_285[(__LINE__ == 285) ? 1 : -1];
+    virtual IBaseObject *CreateObject() { return new(__FILE__, __LINE__) T(false); }
     virtual void vf03() {}
 #ifndef MSGNET_CREATOR_GETCREATOR_FIRST
     virtual IObjectCreator *GetCreator() { return &T::s_creator; }

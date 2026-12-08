@@ -5,8 +5,7 @@
  "defines": [
   "WIN32",
   "NDEBUG",
-  "_WINDOWS",
-  "MSGNET_INLINE_SIDNET_EQ"
+  "_WINDOWS"
  ],
  "includes": [
   "../Menubase/",
