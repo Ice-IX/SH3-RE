@@ -11,7 +11,7 @@
 #include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #line 6
 
-inline void MT_L1(); inline void MT_L2(); inline void MT_L3(); inline void MT_L4(); inline void MT_L5(); inline void MT_L6(); inline void MT_L7(); inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // FindObjective: name FITTED (import order, fableL18): sh3.exe loads CMission::FindObjectiveByName in front of FindMapZoneByName of CheckZoneTrigger, the first function of the object, so a dropped COMDAT at the head of the object names it: an inline around the call that both users expand (byte-identical).  MT_L1..7: FITTED (emission order, pb25): the late chain (no code), defined on the last line; codegen-recipes items 104/108
+inline void MT_L1(); inline void MT_L2(); inline void MT_L3(); inline void MT_L4(); inline void MT_L5(); inline void MT_L6(); inline void MT_L7(); inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // FindObjective: name is ours (import order, fableL18): sh3.exe loads CMission::FindObjectiveByName in front of FindMapZoneByName of CheckZoneTrigger, the first function of the object, so a dropped COMDAT at the head of the object names it: an inline around the call that both users expand (byte-identical).  MT_L1..7: FITTED (emission order, pb25): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 // How mission scripting works (sh3.exe; evaluated every 91 s of game time by
 // CMisUnitsConfig::ApplyLogicUpdate, MisUnits.cpp).  The objects come from the mission file
 // (SimData CMission): objectives, triggers and events, each identified by its SimData class id.

@@ -40,7 +40,7 @@ public:
 };
 
 class amun_Torpedo;
-extern amun_Torpedo *g_apSimTorpedoes[];    // 0x10045998, by type   // FITTED name
+extern amun_Torpedo *g_apSimTorpedoes[];    // 0x10045998, by type   // our name
 
 // A speed setting (8 bytes, "Speeds").   // FITTED
 struct STorpSpeed

@@ -1,10 +1,10 @@
-// GSLobbyRemote.h - the game-service SDK's remote (ubi.com) lobby as the controllers see it (FITTED view,
+// GSLobbyRemote.h - the game-service SDK's remote (ubi.com) lobby as the controllers see it (our view,
 // moved here from LobbyRemote.cpp by P12 so that the functional stub GSLobbyStub.cpp defines the members
 // LobbyRemote.cpp calls; the SDK's own header is not attested).  Needs Lobbies.h (SRouter) first.
 #ifndef GSLOBBYREMOTE_H
 #define GSLOBBYREMOTE_H
 
-// --- the game-service library's remote lobby (FITTED view: 0x120 bytes, seven vptrs; ctor
+// --- the game-service library's remote lobby (our view: 0x120 bytes, seven vptrs; ctor
 // 0x10012440, dtor 0x10012780; the controller overrides the callbacks of the primary vftable) ---
 class IGSRemoteCallbacks
 {

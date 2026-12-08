@@ -1,5 +1,5 @@
 // SimNet.cpp - TU 30 of SH3Sim.act (0x10027170-0x1002e45f, code only: no runtime class, no
-// initializer): the network controllers.  FITTED file name; class and member names FITTED
+// initializer): the network controllers.  our file name; class and member names are ours
 // (re/docs/sh3sim.md, "SimNet.cpp").
 //
 // CSimNetCtl (Sim.h) is a controller of the controller it serves (it sits in that controller's
@@ -34,7 +34,7 @@ unsigned int CSimNetCtl::GetClassID()
 
 // The resend timer of a periodic message (message esi, dt on the stack): true when it is due.
 // A burst (m_n24 > 0) uses the short period; its last send restarts the long one at a random
-// phase.   // FITTED name; FITTED __stdcall: the original pops dt itself (ret 4, an LTCG custom
+// phase.   // our name; FITTED __stdcall: the original pops dt itself (ret 4, an LTCG custom
 // convention of a helper with 8+ callers); our link has three callers and would make it cdecl.
 // FUNCTION: SH3SIM 0x1002cda0
 bool __stdcall SimNetDue(CSimMsg *m, float dt)
@@ -60,7 +60,7 @@ CSimNetCtl::CSimNetCtl(CSimController *ctl) : sController((sRuntimeInstance **)&
 }
 
 // The ID manager's lookup with the ID passed as one dword (IIDManager slot 21; SIDNet's copy
-// ctor is an import SH3Sim does not use).   // FITTED view
+// ctor is an import SH3Sim does not use).   // our view
 struct CSimIDFind
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -79,7 +79,7 @@ inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITT
         SimReadFloats(s, v, n);
 }
 
-// A scene position as a geodetic CSimNetPos (stream eax, net on the stack, v edi, scaled bl).   // FITTED name
+// A scene position as a geodetic CSimNetPos (stream eax, net on the stack, v edi, scaled bl).   // our name
 // FUNCTION: SH3SIM 0x1002ce60
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled)
 {
@@ -101,7 +101,7 @@ void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled)
     }
 }
 
-// The target's pose: position and angles (net ecx, controller eax, stream on the stack).   // FITTED name
+// The target's pose: position and angles (net ecx, controller eax, stream on the stack).   // our name
 // FUNCTION: SH3SIM 0x1002cf70
 void SimSerPose(CSimNetCtl *net, CSimController *ctl, CMsgStream *s)
 {
@@ -119,7 +119,7 @@ void SimSerPose(CSimNetCtl *net, CSimController *ctl, CMsgStream *s)
 }
 
 // The ammunition's link target as its net controller's ID, then the bool +0x9c (stream edi,
-// controller on the stack).   // FITTED name
+// controller on the stack).   // our name
 // FUNCTION: SH3SIM 0x1002d010
 void SimSerLink(CMsgStream *s, CSimController *c)
 {
@@ -271,7 +271,7 @@ int CSimNetCtl::InstantSave(IMessenger *messenger, char const *const file, char 
 }
 
 // A sized block of the stream: a placeholder dword for its length (returns the block's start) ...
-// (stream edx).   // FITTED name
+// (stream edx).   // our name
 __forceinline unsigned int SimBlockBeginI(CMsgStream *s)
 {
     unsigned int start = s->pos;
@@ -280,7 +280,7 @@ __forceinline unsigned int SimBlockBeginI(CMsgStream *s)
 }
 
 // ... and its end: the length from start is written into the placeholder (stream ecx, start edi).
-// FITTED name
+// our name
 __forceinline unsigned int SimBlockEndI(CMsgStream *s, unsigned int start)
 {
     unsigned int end = s->pos;
@@ -355,7 +355,7 @@ int CSimManNet::InstantSave(IMessenger *messenger, char const *const file, char 
     return CSimNetCtl::InstantSave(messenger, file, name);
 }
 
-// The out-of-line stream helpers of SimNetEx.cpp's object (FITTED names).
+// The out-of-line stream helpers of SimNetEx.cpp's object (our names).
 bool SimWriteInt(CMsgStream *s, unsigned int x);                         // 0x100255b0
 bool SimPutIntV(CMsgStream *s, unsigned int x);                          // 0x100245e0
 bool SimReadByte(CMsgStream *s, unsigned char *v);                       // 0x10024630
@@ -363,7 +363,7 @@ bool SimWriteByte(CMsgStream *s, unsigned char x);                       // 0x10
 
 #define SHELL_CLASSID           0x2F9CF7DC          // (Shell.cpp)
 
-// amun_Shell's members (Shell.cpp).   // FITTED view
+// amun_Shell's members (Shell.cpp).   // our view
 class CSimShellView : public CSimAmmo
 {
 public:
@@ -374,7 +374,7 @@ public:
 };
 
 // A launcher of the unit that holds depth charges (wpn_DCRack in the unit's list +0x330: the charge
-// object +0xB0; wpn_KGun in the list +0x334: +0xAC), with its slots (8 bytes, the charge first).   // FITTED view
+// object +0xB0; wpn_KGun in the list +0x334: +0xAC), with its slots (8 bytes, the charge first).   // our view
 struct SSimDCSlot
 {
     sObject *m_pObj;
@@ -388,7 +388,7 @@ struct SSimDCLauncher
     int         m_nSlots;                   // +0xB4
     SSimDCSlot *m_pSlots;                   // +0xB8
 };
-#define SIM_UNIT_LIST(u, k) (*(SSimAutoList **)((char *)(u) + 0x330 + 4 * (k)))     // FITTED view
+#define SIM_UNIT_LIST(u, k) (*(SSimAutoList **)((char *)(u) + 0x330 + 4 * (k)))     // our view
 
 // SimFindCtl without the recursion, inlined here (Sim.cpp keeps its out-of-line copy).   // FITTED
 __forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
@@ -588,7 +588,7 @@ void CSimUnitNet::Refresh()
     m_v11C[0] = m_v11C[1] = m_v11C[2] = 0;
 }
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // FITTED view (as SimNetEx.cpp)
+// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNetEx.cpp)
 struct CSimClock
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -794,7 +794,7 @@ int CSimShipNet::OnNetMessage(CSimMsg *msg)
     return CSimHydroNet::OnNetMessage(msg);
 }
 
-// One of unit_Ship's records (stream esi, ship ebx, index eax).   // FITTED name
+// One of unit_Ship's records (stream esi, ship ebx, index eax).   // our name
 // FUNCTION: SH3SIM 0x10027ad0
 void SimSerShipRec(CMsgStream *s, unit_Ship *u, int i)
 {
@@ -857,7 +857,7 @@ inline float SimDist2(const float *a, const float *b)
     return x * x + y * y + z * z;
 }
 
-// What the airplane's net side reads of unit_Airplane (Airplane.cpp).   // FITTED view
+// What the airplane's net side reads of unit_Airplane (Airplane.cpp).   // our view
 struct SSimAirplaneView
 {
     char  _0[0x3d8];
@@ -937,7 +937,7 @@ void CSimAirplaneNet::SerializeState(CMsgStream *s)
     SimSerPosI(s, u, a->m_v3E0);
 }
 
-// What the submarine's net side reads of unit_Submarine (Submarine.cpp).   // FITTED view
+// What the submarine's net side reads of unit_Submarine (Submarine.cpp).   // our view
 struct SSimSubDepth
 {
     int  _0, _4;
@@ -1007,7 +1007,7 @@ int CSimSubNet::OnNetMessage(CSimMsg *msg)
 // The submarine's state after the ship's: the battery/air values, the per-record ints, the two
 // diveplanes, the depth records, the 0x444 pair and the flags; a stream that ends there (an older
 // sender: +0x00 holds the length) skips the later fields.   // FITTED raw offsets (unit_Submarine)
-struct CSimSubVf { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Set(int, int, int); };   // FITTED view
+struct CSimSubVf { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Set(int, int, int); };   // our view
 // FUNCTION: SH3SIM 0x10028980 CSimSubNet::SerializeState
 void CSimSubNet::SerializeState(CMsgStream *s)
 {

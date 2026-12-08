@@ -1,6 +1,6 @@
 // GSByteOrder.cpp - the game-service library's byte-order helpers (Multiplayer.act, 0x100417e0-0x100418b5, the
 // object after GSPlayerList.cpp): the winsock htons/ntohs wrappers, big-endian field stores and loads and two
-// name-copy forwarders.  No __FILE__: the file name and every name are FITTED (GSItem.h).  No /GS
+// name-copy forwarders.  No __FILE__: the file name and every name are ours (GSItem.h).  No /GS
 // (docs/multiplayer.md).
 #include <winsock2.h>
 #include "GSItem.h"

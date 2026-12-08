@@ -316,14 +316,8 @@ inline void GIS_Late() {} inline void GIS_Late2() { GIS_Late3(); } inline void G
 // CGameInfoMonitoringSensors::GetClassID (ICF: also its runtime class's)
 // FUNCTION: SH3 0x00500c20
 // MsgNet::TObjectCreator<CGameInfoTorpedo,0x8ca0>::GetCreator
-#if 0   // defined inline in IMessageNet.h; this line tells sh3match which identical copy is which
-MsgNet::IObjectCreator *MsgNet::TObjectCreator<CGameInfoTorpedo, 0x8ca0>::GetCreator()
-#endif
 // FUNCTION: SH3 0x00500c30
 // MsgNet::TObjectCreator<CGameInfoTorpedo,0x8ca0>::GetName
-#if 0
-char const *MsgNet::TObjectCreator<CGameInfoTorpedo, 0x8ca0>::GetName()
-#endif
 // FUNCTION: SH3 0x00500d10
 // CGameInfoTorpedo::IsKindOf
 // FUNCTION: SH3 0x00500d40

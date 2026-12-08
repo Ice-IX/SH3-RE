@@ -1,6 +1,6 @@
 // Focusable3DObj.cpp - "Focusable3DObj" (SH3Controllers.act, __FILE__ .\Focusable3DObj.cpp;
 // EngAlloc lines 26-33 and 64 must stay).
-// HitTest (slot 16): the click on the object's bounding box face (FITTED names).
+// HitTest (slot 16): the click on the object's bounding box face (our names).
 #include <ctype.h>
 #include "Focusable3DObj.h"
 #include "../Stability/Stability.h"

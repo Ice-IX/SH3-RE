@@ -136,7 +136,7 @@ void CPageNetSession::ClearPlayersB()
     m_nPlayersB = 0;
 }
 
-// The master's objects, queried through its runtime class (FITTED: names).
+// The master's objects, queried through its runtime class (our names).
 // FUNCTION: MULTIPLAYER 0x1000c800
 int GetConnection(sRuntimeInstance *client)
 {
@@ -216,7 +216,7 @@ fail:
     OnMessage(0, 0);
 }
 
-// State 2 (FITTED name): wait for the joined client's session description, then start the network
+// State 2 (our name): wait for the joined client's session description, then start the network
 // and enter the session (state 5).
 // FUNCTION: MULTIPLAYER 0x1000cad0
 void CPageNetSession::PollLobby(int dt)
@@ -261,7 +261,7 @@ void CPageNetSession::CheckServer(int arg)
         OnMessage(0, 0);
 }
 
-// State 7 (FITTED name): wait for the start barrier (all players reached barrier 0 and its
+// State 7 (our name): wait for the start barrier (all players reached barrier 0 and its
 // release time passed; GetB is 667 meanwhile), then load.
 // FUNCTION: MULTIPLAYER 0x1000cca0
 void CPageNetSession::PollStarting(int dt)
@@ -286,7 +286,7 @@ void CPageNetSession::PollStarting(int dt)
     OnMessage(0, 0);
 }
 
-// State 8 (FITTED name): load the game; when it is ready, hand it to the master and run.  "Ready"
+// State 8 (our name): load the game; when it is ready, hand it to the master and run.  "Ready"
 // = every file transfer complete (and a ubi.com hosting helper finished).
 // FUNCTION: MULTIPLAYER 0x1000ce50
 void CPageNetSession::PollLoading(int dt)
@@ -334,7 +334,7 @@ bool CPageNetSession::Connect(int arg)
     return true;
 }
 
-// Request 2 (FITTED name): join a LAN session of the list (the entry's value is the session ID; its
+// Request 2 (our name): join a LAN session of the list (the entry's value is the session ID; its
 // name and text are the user and the password).  The session records are CPageRecords (FITTED cast).
 // FUNCTION: MULTIPLAYER 0x1000d050
 bool CPageNetSession::Request2(SPageEntry *e)
@@ -365,7 +365,7 @@ bool CPageNetSession::Request2(SPageEntry *e)
     return true;
 }
 
-// Request 3 (FITTED name): join a session of the ubi.com lobby.
+// Request 3 (our name): join a session of the ubi.com lobby.
 // FUNCTION: MULTIPLAYER 0x1000d1e0
 bool CPageNetSession::Request3(SPageEntry *e)
 {
@@ -393,7 +393,7 @@ bool CPageNetSession::Request3(SPageEntry *e)
     return true;
 }
 
-// Request 4 (FITTED name): host a LAN session described by the record, join it as a client and
+// Request 4 (our name): host a LAN session described by the record, join it as a client and
 // wait (at most 32 master actions) for the session description.
 // FUNCTION: MULTIPLAYER 0x1000d2e0
 bool CPageNetSession::Request4(SPageEntry *e)
@@ -494,7 +494,7 @@ void CPageNetSession::ClearPlayers()
     NextId();
 }
 
-// Copy the joined players to the second list (FITTED name): the slot comes from the client.  The
+// Copy the joined players to the second list (our name): the slot comes from the client.  The
 // second list is the roster of the started game; its entries are marked m_bLeft when a player
 // drops out later (ClearPlayers).
 // FUNCTION: MULTIPLAYER 0x1000d6c0
@@ -520,7 +520,7 @@ void CPageNetSession::CopyPlayers()
     m_nPlayersB = m_nPlayersA;
 }
 
-// Start recording the game to <data>/replay.tmp (FITTED name): the recorder sits between the
+// Start recording the game to <data>/replay.tmp (our name): the recorder sits between the
 // messenger and the client's network callback, with the session seed stored in the replay.
 // FUNCTION: MULTIPLAYER 0x1000d810
 void CPageNetSession::StartRecording(int arg)
@@ -540,7 +540,7 @@ void CPageNetSession::StartRecording(int arg)
     msg->vf10((int)rec);
 }
 
-// State 1 (FITTED name): rebuild the session list from the LAN lobby when it changed (sessions of
+// State 1 (our name): rebuild the session list from the LAN lobby when it changed (sessions of
 // this version only; records of sessions still listed are kept).
 // (98%: the inline memcmp loads ecx = 9 before the two pointers; the original after.  Length forms,
 // operand order, the test form and the literal's first use tried)
@@ -594,7 +594,7 @@ void CPageNetSession::PollConnecting(int dt)
     NextId();
 }
 
-// The game's player list (FITTED name): rebuild it from the client's players when the connection
+// The game's player list (our name): rebuild it from the client's players when the connection
 // reports a change; the master's own entry becomes Y.
 // FUNCTION: MULTIPLAYER 0x1000db50
 void CPageNetSession::PollGame(int dt)
@@ -639,7 +639,7 @@ found:
     NextId();
 }
 
-// State 5 (FITTED name): in the session before the start: keep the disconnect reason in GetB and
+// State 5 (our name): in the session before the start: keep the disconnect reason in GetB and
 // follow the player list while joined; leave otherwise.
 // (eighth pass: matches with the __forceinline queries of Pages.h)
 // FUNCTION: MULTIPLAYER 0x1000dda0
@@ -824,7 +824,7 @@ bool CPageNetSession::Leave(int arg)
     return false;
 }
 
-// Request 5 (FITTED name): host a session through the ubi.com lobby: start the server and the
+// Request 5 (our name): host a session through the ubi.com lobby: start the server and the
 // client as Request4 does, then announce the session to the lobby.
 // FUNCTION: MULTIPLAYER 0x1000e4b0
 bool CPageNetSession::Request5(SPageEntry *e)
@@ -911,7 +911,7 @@ struct SStartParams
     int m_nC;                   // +0xC
 };
 
-// Request 6 (FITTED name): start the game in state 5: fill the start parameters, start the network
+// Request 6 (our name): start the game in state 5: fill the start parameters, start the network
 // and the recording, seed the random generator and set up the download of the settings and the map.
 // Every player sends its own PlayerSettings.cfg; the player that has the map (HasMap) sends
 // themap.map to all; in master mode 2 both are only expected.  Then barrier 0 is set.
@@ -995,7 +995,7 @@ bool CPageNetSession::OnMessage(int msg, int arg)
     return false;
 }
 
-// State 4: joined through the ubi.com lobby; host polling, then wait for the lobby (FITTED names).
+// State 4: joined through the ubi.com lobby; host polling, then wait for the lobby (our names).
 // FUNCTION: MULTIPLAYER 0x1000ec20
 void CPageNetSession::PollJoined(int dt)
 {

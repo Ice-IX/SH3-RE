@@ -1,5 +1,5 @@
 // GSBitStream.cpp - the game-service library's message stream (Multiplayer.act, 0x100381d0-0x10038560,
-// between GameClient.cpp and the lobby settings).  No __FILE__: the file name and every name are FITTED.
+// between GameClient.cpp and the lobby settings).  No __FILE__: the file name and every name are ours.
 // A read buffer, a write buffer, the size and the position; the multi-byte values are stored big-endian
 // by the library's helpers (0x10041800..0x10041870).  The destructor is an empty out-of-line function,
 // ICF-folded to 0x100085e0.  No /GS (docs/multiplayer.md).

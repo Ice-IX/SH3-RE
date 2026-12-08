@@ -1,5 +1,5 @@
 // GSSdk.h - declarations shared by the reconstructed game-service SDK sources (Multiplayer.act, the
-// /GS part of the ubi.com library).  FITTED: the header and every name in it.
+// /GS part of the ubi.com library).  ours: the header and every name in it.
 #ifndef GSSDK_H
 #define GSSDK_H
 
@@ -9,7 +9,7 @@
 void *__stdcall GSAlloc(unsigned int size);
 void __stdcall GSFree(void *p);
 
-// The configuration file reader (ctor 0x10012230; FITTED view: the calls bind by address).
+// The configuration file reader (ctor 0x10012230; our view: the calls bind by address).
 class CGSIniFile
 {
 public:

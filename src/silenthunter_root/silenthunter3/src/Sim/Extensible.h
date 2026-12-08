@@ -16,7 +16,7 @@
 
 // The extensible's net side (0xc8 bytes, vftable 0x10038d38): the position message.  Its members
 // are in the code-only region after TU 28 (Action 0x10025640, OnNetMessage 0x100256d0, Refresh
-// 0x10025600, SerializeState 0x10025730).   // FITTED name
+// 0x10025600, SerializeState 0x10025730).   // our name
 class CSimExtensibleNet : public CSimNetCtl
 {
 public:

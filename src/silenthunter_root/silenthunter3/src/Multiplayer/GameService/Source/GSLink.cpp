@@ -1,5 +1,5 @@
 // GSLink.cpp - the game-service library's client link service (Multiplayer.act, 0x100443a0-0x10044b05, the
-// object before GSResult.cpp).  No __FILE__: the file name and every name are FITTED.  A CGSService
+// object before GSResult.cpp).  No __FILE__: the file name and every name are ours.  A CGSService
 // (GSService.h; vftable 0x10054f88, IGSService vftable 0x10054f78, vbtable 0x10054fac, the virtual base at
 // +0x2f70 with its vtordisp at +0x2f6c) that keeps one TCP link to a server: a 4 KB receive fifo, the link,
 // a message (0x1d8.. class of the object before, +0x1074), a callback, a millisecond timer with the last

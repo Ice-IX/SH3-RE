@@ -7,7 +7,7 @@
 
 static bool s_bEscape;              // 0x10012618  the escape sequence runs
 static bool s_bEscapeNow;           // 0x10012619
-sInput g_EscapeInput;               // 0x10012620  (only its imported vftable is stored; FITTED name: bucket 579 puts it first in the dynamic .bss group)
+sInput g_EscapeInput;               // 0x10012620  (only its imported vftable is stored; our name: bucket 579 puts it first in the dynamic .bss group)
 
 struct CIntroEscape : public SME::CAction
 {   virtual bool Execute(void *owner, char *args) { return s_bEscape; } };
@@ -57,7 +57,7 @@ CRuntimeReportCamera::CRuntimeReportCamera()
         new(__FILE__, __LINE__) CCopyProp("DecelTime", "float", "DecelTime < EscapeTime. Part of EscapeTime used for deceleration.", (void *)0x54, 4,
         new(__FILE__, __LINE__) CCopyProp("DecelCoef", "float", "0 < DecelDist < 1. Distance (per cent) used for deceleration: e.g. 0.1", (void *)0x58, 4, 0))))));
 }
-CRuntimeReportCamera g_ReportClass;   // FITTED name (rsw pass): bucket 139 orders the .bss as input, actions, class
+CRuntimeReportCamera g_ReportClass;   // our name (rsw pass): bucket 139 orders the .bss as input, actions, class
 
 // FUNCTION: CAMERABEHAVIOR 0x100087f0
 sRuntimeClass *CReportCamera::GetRuntimeClass() { return &g_ReportClass; }

@@ -1,5 +1,5 @@
 // GSLinkPack.cpp - the lobby message's wire format (Multiplayer.act, 0x10043460-0x10043bbf, between
-// GSLinkMsg.cpp and GSLobbyMsgs.cpp).  No __FILE__: the file name and every name are FITTED.  A separate object:
+// GSLinkMsg.cpp and GSLobbyMsgs.cpp).  No __FILE__: the file name and every name are ours.  A separate object:
 // ReadMsg calls the message's Clear, AddParam and IsString out of line (GSLinkMsg.cpp's object would inline them
 // under /Ob2) and tests IsString's bool (`test al, al`; IsString's `return a && b;` compiles to `mov eax, 1` /
 // `xor eax, eax`); WriteMsg tests the string range inline.  No /GS (docs/multiplayer.md).
@@ -8,7 +8,7 @@
 
 #include "GSLink.h"
 
-// The library's helpers (FITTED views; the calls bind by address).
+// The library's helpers (our views; the calls bind by address).
 void GSPutShort(char *p, unsigned short v);                 // 0x10041800
 void GSPutInt(char *p, unsigned int v);                     // 0x10041810
 unsigned int GSGetInt(char *p);                             // 0x10041840

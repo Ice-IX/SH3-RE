@@ -1,7 +1,7 @@
-// SimMessages.h - the 21 network messages of SH3Sim.act (FITTED file name: the TU has no
+// SimMessages.h - the 21 network messages of SH3Sim.act (our file name: the TU has no
 // __FILE__).  Message names are attested by their creators' GetName strings (sObjDestroyMsg ..
 // sContactMsg, net types 0x96C-0x981, .CRT$XCU slots 29-49); the base classes, the creator
-// template and every member name are FITTED.  re/docs/sh3sim.md.
+// template and every member name are ours.  re/docs/sh3sim.md.
 #ifndef SH3SIM_SIMMESSAGES_H
 #define SH3SIM_SIMMESSAGES_H
 #include <string.h>
@@ -11,7 +11,7 @@
 using namespace MsgNet;
 
 // Byte-stream helpers of Serialize (big-endian; global functions, so LTCG gives them register
-// conventions: stream in eax, value pointer in edx/ecx).   // FITTED names
+// conventions: stream in eax, value pointer in edx/ecx).   // our names
 bool SimSerByte(CMsgStream *s, unsigned char *v);                      // 0x100243f0
 bool SimSerInt(CMsgStream *s, void *v);                                // 0x10024450
 bool SimReadInt(CMsgStream *s, void *v);                               // 0x10024580
@@ -29,7 +29,7 @@ struct SSimID
     unsigned char  machine;
 };
 
-// The common base of the messages.   // FITTED name and members
+// The common base of the messages.   // our name and members
 class CSimMsg : public CMessage
 {
 public:
@@ -67,7 +67,7 @@ public:
     virtual bool OnReceive(IMessenger *messenger) { return true; }
 };
 
-// The messages delivered to a target object on receipt.   // FITTED name
+// The messages delivered to a target object on receipt.   // our name
 class CSimTargetMsg : public CSimObjMsg
 {
 public:
@@ -78,7 +78,7 @@ public:
 };
 
 // The object creator of a message: statically initialised, registered by the dynamic
-// initializer.  CreateObject uses plain new (EngAlloc(size, 0, 0)).   // FITTED name
+// initializer.  CreateObject uses plain new (EngAlloc(size, 0, 0)).   // our name
 template <class T, unsigned short ID>
 class TSimCreator : public IObjectCreator
 {
@@ -112,7 +112,7 @@ public:
 //   0x980 sExtensiblePosMsg   a mast's raise/lower position
 //   0x981 sContactMsg         an AI contact (the contact's net ID and its data)
 // The roles above come from the message names and from where the net controllers send them
-// (SimNet.cpp, SimNetEx.cpp); the payload member names are FITTED.
+// (SimNet.cpp, SimNetEx.cpp); the payload member names are ours.
 #define SIMMSG_COMMON(NAME, ID, DEST) \
     public: \
         static const char *GetStaticName() { return #NAME; } \
@@ -130,7 +130,7 @@ class sObjDestroyMsg : public CSimMsg
 
 // A small polymorphic value held by the position messages (class ids 0x10000000 / 0x20000000;
 // vftables 0x10033700 / 0x100336ec; its inline members are emitted with the Airplane object,
-// 0x10004380-0x10004400).   // FITTED names and members
+// 0x10004380-0x10004400).   // our names and members
 class CSimNetVal
 {
 public:

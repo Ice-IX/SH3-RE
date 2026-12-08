@@ -2,7 +2,7 @@
 // after GSItem.cpp).  0x10041cf0 and 0x10041d60 are wrappers that compile to a bare `jmp [__imp_strncmp]` /
 // `jmp [__imp_vsprintf]`; they are not import thunks (MSVCR71's thunks are linked after the game libraries,
 // 0x100461e6-), so GSTrace.cpp's and GameServer.cpp's plain `vsprintf` calls (FITTED) reach GSVsprintf.  No
-// __FILE__: the file name and every name are FITTED (GSItem.h).  No /GS (docs/multiplayer.md).
+// __FILE__: the file name and every name are ours (GSItem.h).  No /GS (docs/multiplayer.md).
 #include <stdio.h>
 #include <string.h>
 #include "GSItem.h"

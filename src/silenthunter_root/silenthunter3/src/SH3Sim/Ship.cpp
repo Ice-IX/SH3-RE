@@ -1,7 +1,7 @@
-// Ship.cpp - unit_Ship, the surface ship (FITTED file name; the runtime class name "unit_Ship" is
+// Ship.cpp - unit_Ship, the surface ship (our file name; the runtime class name "unit_Ship" is
 // attested).  TU 5 of the map in re/docs/sh3sim.md: 0x10006570-0x100086ff (its first functions
 // are the net classes' inline members).  unit_Ship (Hydro.h) is the base of unit_Airplane and
-// unit_Submarine.  Member names FITTED.
+// unit_Submarine.  Member names are ours.
 #include <stdio.h>
 #include <math.h>
 #include "Hydro.h"
@@ -157,7 +157,7 @@ void unit_Ship::CreateNet()
     new CSimShipNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (FITTED name, as Cannon.cpp).
+// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -346,7 +346,7 @@ __forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
 }
 
 // The particle effect's controller (class 0x36BAFC7F, another module's; Funnel.cpp's smoke): slot
-// 14 binds it to a value of the unit (here the propeller's shaft rate, scaled by the last float).   // FITTED view
+// 14 binds it to a value of the unit (here the propeller's shaft rate, scaled by the last float).   // our view
 struct CSimFxCtl
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -379,7 +379,7 @@ int unit_Ship::Init()
         m_Coef[1].m_f10 = m_Coef[0].m_f10 = *(float *)&m_300.m_n1C;
     sObject *bubbles;
     sObject *fx;
-    if (!IsKindOf(0x393E3683) && (fx = *(sObject **)((char *)m_pGame + 0xB4)) != 0)   // not an airplane; the game's effects   // FITTED view
+    if (!IsKindOf(0x393E3683) && (fx = *(sObject **)((char *)m_pGame + 0xB4)) != 0)   // not an airplane; the game's effects   // our view
         bubbles = SimFindByName(fx, "@helix_bubbles");
     else
         bubbles = 0;
@@ -658,7 +658,7 @@ void unit_Ship::vf40(sCamera *cam, int x, int y, char *buf)
 }
 
 // Wrap *v into [lo, hi) by whole periods, through the float mantissa (v in ecx in the original;
-// 24 callers: the turrets, the submarine's planes).   // FITTED name
+// 24 callers: the turrets, the submarine's planes).   // our name
 // FUNCTION: SH3SIM 0x10008420
 void SimWrap(float *v, float lo, float hi)
 {
@@ -676,7 +676,7 @@ void SimWrap(float *v, float lo, float hi)
 }
 
 // Move *v towards target by at most speed * dt; false when it is there (v in ecx in the original;
-// 13 callers).   // FITTED name
+// 13 callers).   // our name
 // FITTED inline (never inlined): its callers get no register knowledge of it (codegen-recipes.md item 39).
 // FUNCTION: SH3SIM 0x100084c0
 inline bool SimApproach(float *v, float target, float speed, float dt)

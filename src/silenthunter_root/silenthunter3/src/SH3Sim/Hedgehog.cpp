@@ -1,6 +1,6 @@
-// Hedgehog.cpp - wpn_Hedgehog, the forward-throwing anti-submarine mortar (FITTED file name; the
+// Hedgehog.cpp - wpn_Hedgehog, the forward-throwing anti-submarine mortar (our file name; the
 // runtime class name "wpn_Hedgehog" and its description are attested).  TU 10 of the map in
-// re/docs/sh3sim.md: 0x1000f440-0x1001021f.  Member names FITTED.
+// re/docs/sh3sim.md: 0x1000f440-0x1001021f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the Hedgehog ahead-throwing mortar of late-war escorts.  The
 // mount holds 24 bombs on 12 spigot pairs.  Each pair is aimed at one point of a circle of
@@ -154,7 +154,7 @@ int wpn_Hedgehog::Init()
     float s = (float)sqrt(2.0);
     m_f140 = (hi - lo) / a * s;
     if (m_nAC && m_nB4 > 0) {
-        STAB_DO(if (*(char **)((char *)m_nAC + 0x28)) *(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f) STAB_ORIG(*(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f)   // FITTED view; SIM-115: no geometry
+        STAB_DO(if (*(char **)((char *)m_nAC + 0x28)) *(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f) STAB_ORIG(*(float *)(*(char **)((char *)m_nAC + 0x28) + 0xA8) = 1.0f)   // our view; SIM-115: no geometry
         SimForAllCtls((sObject *)m_nAC, SimStopCtls, 0, 0, true);
         vf26();
     }
@@ -202,7 +202,7 @@ bool wpn_Hedgehog::vf26()
         return false;
     if (m_bMaster && *m_pA4 >= 0.6f)
         return false;
-    float h = -*(float *)(*(char **)((char *)m_nAC + 0x28) + 0x78);   // FITTED view
+    float h = -*(float *)(*(char **)((char *)m_nAC + 0x28) + 0x78);   // our view
     int *slot = m_nD0;
     for (int i = 0; i < 12; i++, slot += 2) {
         if (slot[0] || slot[1])

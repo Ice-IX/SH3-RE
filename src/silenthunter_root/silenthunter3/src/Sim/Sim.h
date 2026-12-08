@@ -1,7 +1,7 @@
 // Sim.h - the base controllers of SH3Sim.act and the simulation manager _SimMan.  The file name
 // is attested (__FILE__ "../Sim/Sim.h": the EngAlloc calls of _SimMan's Clone, line 237, and of
 // its runtime class's CreateInstance, line 252; keep both lines in place).  Every class, member
-// and constant name below is FITTED unless a comment says otherwise; re/docs/sh3sim.md.
+// and constant name below is ours unless a comment says otherwise; re/docs/sh3sim.md.
 //
 // The first /GL object of SH3Sim (Sim.cpp) emits the header inlines of this file
 // (0x10001000-0x100021ff); every controller TU includes it.
@@ -74,7 +74,7 @@ public:
         m_pOwner = 0;
         m_nMsg = m_p1 = m_p2 = 0;
     }
-    void SetOwner(sVirtual *owner, int msg) { m_p1 = 0; m_p2 = 0; m_pOwner = owner; m_nMsg = msg; }   void Attach(sVirtual *owner, int msg) { m_pOwner = owner; m_p1 = 0; m_p2 = 0; m_nMsg = msg; }   void Own(sVirtual *owner, int msg) { m_pOwner = owner; m_nMsg = msg; m_p1 = 0; m_p2 = 0; }   // FITTED names (CSimLinked's copy ctor; Own: its owner-less ctor)
+    void SetOwner(sVirtual *owner, int msg) { m_p1 = 0; m_p2 = 0; m_pOwner = owner; m_nMsg = msg; }   void Attach(sVirtual *owner, int msg) { m_pOwner = owner; m_p1 = 0; m_p2 = 0; m_nMsg = msg; }   void Own(sVirtual *owner, int msg) { m_pOwner = owner; m_nMsg = msg; m_p1 = 0; m_p2 = 0; }   // our names (CSimLinked's copy ctor; Own: its owner-less ctor)
     void Notify()
     {
         if (m_ppNotify)
@@ -241,7 +241,7 @@ public:
     virtual void CreateNet() { new CSimManNet(this); }
     virtual float GetLight() { return m_fLight; }                         // 25
     static __declspec(noinline) void SetInstance(_SimMan *p);     // FITTED noinline
-    float WaveHeight(float x, float z, float *v);                          // 0x100018c0 (this eax, v edi; v: in/out)   // FITTED name  (sea surface height at world x, z in metres)
+    float WaveHeight(float x, float z, float *v);                          // 0x100018c0 (this eax, v edi; v: in/out)   // our name  (sea surface height at world x, z in metres)
 };
 
 class _SimManClass : public CRuntimeProps
@@ -283,7 +283,7 @@ extern SSimAIWeapon g_SimAIWeapons[2];      // AI Cannons, AI AA guns
 extern SSimDetection g_SimDetection[4];     // Visual, Radar, Hydrophone, Sonar
 extern float g_fLostContactTime;            // seconds (minutes in the file): how long a lost contact is remembered
 
-// Hierarchy helpers of the controller TUs (cdecl: some are passed as callbacks).   // FITTED names
+// Hierarchy helpers of the controller TUs (cdecl: some are passed as callbacks).   // our names
 typedef void (*SimCtlFn)(sRuntimeInstance *list, sRuntimeInstance *except, unsigned int id, bool invert);
 float SimClamp(float x, float lo, float hi);
 float SimMax(float a, float b);

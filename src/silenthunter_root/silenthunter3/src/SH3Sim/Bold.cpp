@@ -1,7 +1,7 @@
-// Bold.cpp - amun_Bold, the submarine's decoy (FITTED file name; the runtime class name
+// Bold.cpp - amun_Bold, the submarine's decoy (our file name; the runtime class name
 // "amun_Bold", its description and the property names are attested).  TU 21 of the map in
 // re/docs/sh3sim.md: 0x1001e700-0x1001ee1f.  It opens with the ammunition base's out-of-line
-// members (Amun.h).  Member names FITTED.
+// members (Amun.h).  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the "Bold" (Pillenwerfer) sonar decoy ejected by a U-boat.
 // It is a small floating hydrodynamic object (obj_Hydro) that, while its life time runs, shows
@@ -18,7 +18,7 @@
 #include "../property/property.h"
 
 #define BOLD_CLASSID            0x4F976C43
-#define SIMMSG_AMMOHIT          0x2DD7AA03      // to the hit unit's target interface   // FITTED name
+#define SIMMSG_AMMOHIT          0x2DD7AA03      // to the hit unit's target interface   // our name
 
 // FUNCTION: SH3SIM 0x1001e700
 int CSimAmmo::GetSlot()

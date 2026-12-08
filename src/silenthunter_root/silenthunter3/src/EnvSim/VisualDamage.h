@@ -59,7 +59,7 @@ public:
 };
 
 // VisualDamage::OnHit's helpers: a vertex of the hit mesh, its distance to the impact, whether a decal face uses it, its index
-// in the new decal vertices (FITTED names)
+// in the new decal vertices (our names)
 struct VDVertex
 {
     float          dist;

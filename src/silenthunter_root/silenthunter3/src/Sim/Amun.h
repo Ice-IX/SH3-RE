@@ -35,7 +35,7 @@ public:
     char  _50[0xc8 - 0x50];
 };
 
-// unit_Airplane's bomb bay (Airplane.cpp: +0x3D0 the count, +0x3D4 the bombs' list).   // FITTED view
+// unit_Airplane's bomb bay (Airplane.cpp: +0x3D0 the count, +0x3D4 the bombs' list).   // our view
 struct SSimBombBay
 {
     char       _0[0x3d0];
@@ -184,7 +184,7 @@ public:
 
 // amun_Bomb (TU 22, Bomb.cpp); here for its net side (SimNetEx.cpp).
 #define BOMB_CLASSID            0x39EDF13A
-#define SIMMSG_BOMBDROP         0x97C       // to the net side: the bomb was released   // FITTED name
+#define SIMMSG_BOMBDROP         0x97C       // to the net side: the bomb was released   // our name
 
 // vftable 0x10037078 (28 slots), 0x104 bytes.
 class amun_Bomb : public amun_DepthCharge

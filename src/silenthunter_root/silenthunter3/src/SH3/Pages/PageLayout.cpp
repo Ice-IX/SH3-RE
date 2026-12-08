@@ -15,7 +15,7 @@
 #include "PagesF_ext.h"
 #include <math.h>
 #include "MenuUtils.h"
-extern const float g_layoutHead0 = 1.5f; extern const float g_layoutHead1 = 5.0f; extern const float g_layoutHead2 = 5.0f;   // FITTED names (tc2 pass): the TU's plain .rdata head 0x524cc0..0x524ccb, before the MenuText vftable 0x524ccc; no code reads them
+extern const float g_layoutHead0 = 1.5f; extern const float g_layoutHead1 = 5.0f; extern const float g_layoutHead2 = 5.0f;   // our names (tc2 pass): the TU's plain .rdata head 0x524cc0..0x524ccb, before the MenuText vftable 0x524ccc; no code reads them
 extern float g_gaugeRecord[12];                             // 0x5fd830 (game/gameinfo.cpp); g_5fd854 / g_5fd858 below are its elements [9] / [10]
 char* FormatTime(long time);                                // SimData.dll (through its thunk)
 __declspec(noinline) inline int GetUnitCategory(int type);

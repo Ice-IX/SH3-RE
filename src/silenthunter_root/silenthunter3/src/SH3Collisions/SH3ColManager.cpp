@@ -12,12 +12,12 @@
 #include "SH3ZonesCtrl.h"
 #include "../Stability/Stability.h"
 #define COLMANAGER_CLASSID  0x36261551
-#define MSG_GET_COLMGR      0x095BC8D4      // FITTED name (ShipDamageState.cpp)
+#define MSG_GET_COLMGR      0x095BC8D4      // our name (ShipDamageState.cpp)
 #define MSG_GET_EXPLOSIVE   0x24AF823C      // Explossive.cpp
 #define EXPLOSSIVE_CLASSID  0x3689B344      // Explossive.cpp
 #define AMMOINFO_CLASSID    0x368B14FE      // AmmoDamageInfo.h
 
-// The fields of sh3.exe's scene object (SH3ColManager's owner) used here.   // FITTED names
+// The fields of sh3.exe's scene object (SH3ColManager's owner) used here.   // our names
 #define SCENE_COMMANDS(o)   (*(sObject **)((char *)(o) + 0x7F8))
 #define SCENE_TERRAIN(o)    (*(CTerrain **)((char *)(o) + 0x79C))
 #define SCENE_VIEW(o)       (*(char **)((char *)(o) + 0xC4))
@@ -34,7 +34,7 @@ struct KERNEL_API sRayTracingParams
     sObject *hit;                          // +0x24
 };
 
-// The terrain height field (sh3.exe).   // FITTED names
+// The terrain height field (sh3.exe).   // our names
 struct CTerrainHeights
 {
     virtual void v0() = 0;
@@ -47,7 +47,7 @@ struct CTerrain
     CTerrainHeights *m_pHeights;    // +0x08
 };
 
-// StaticObject.cpp's controller, the slots used here.   // FITTED view
+// StaticObject.cpp's controller, the slots used here.   // our view
 struct CStaticCollider : public sRenderController
 {
     virtual sObject *Collide(float *sphere, float *point) = 0;  // 16
@@ -84,11 +84,11 @@ public:
     virtual sAutoList *GetStaticObjects();      // 17
 };
 
-char g_szSH3ColManager[] = "SH3ColManager";     // .data 0x1002010c (FITTED name, as g_szSH3CollisionsCommands)
-int g_nNextAxis[5] = { 0, 1, 2, 0, 1 };         // .data 0x1002011c: (i + 1) % 3 and (i + 2) % 3 by lookup (FITTED name)
-int g_nBoxTriangles[2][3] = { { 0, 3, 1 }, { 1, 3, 2 } };  // .data 0x10020130: a box face as two triangles (FITTED name)
+char g_szSH3ColManager[] = "SH3ColManager";     // .data 0x1002010c (our name, as g_szSH3CollisionsCommands)
+int g_nNextAxis[5] = { 0, 1, 2, 0, 1 };         // .data 0x1002011c: (i + 1) % 3 and (i + 2) % 3 by lookup (our name)
+int g_nBoxTriangles[2][3] = { { 0, 3, 1 }, { 1, 3, 2 } };  // .data 0x10020130: a box face as two triangles (our name)
 
-static float s_fHeights[4];                     // .bss 0x10020550   (FITTED names)
+static float s_fHeights[4];                     // .bss 0x10020550   (our names)
 static STerrainHit s_TerrainHit;                // .bss 0x10020560
 static float s_Quad[4][3];                      // .bss 0x100205a0
 static SRayHit s_RayHit;                        // .bss 0x100205d0
@@ -718,7 +718,7 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
     return best < 1.0f;
 }
 
-// The longitude / latitude wrap of a grid coordinate, returning its wrap flag (inlined at every use; FITTED names).
+// The longitude / latitude wrap of a grid coordinate, returning its wrap flag (inlined at every use; our names).
 static inline unsigned int WrapLon(int &g) { if (g >= 21600000) { g -= 43200000; return 8; } if (g < -21600000) { g += 43200000; return 4; } return 0; }
 static inline unsigned int WrapLat(int &g) { if (g > 10800000) { g -= 21600000; return 1; } if (g <= -10800000) { g += 21600000; return 2; } return 0; }
 // FUNCTION: SH3COLLISIONS 0x1000bf20

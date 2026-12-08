@@ -2,7 +2,7 @@
 // The original page objects were compiled with a precompiled header: under /Yu every inline defined
 // in the PCH (operator delete, GetMultiplayerMaster, MenuListBox::GetItem, ...) gets its IL at the
 // end of the TU, which defers ??_G and every function using such an inline into the end phase
-// (re/docs/cl-emission-order.md "??_G and late callees").  The content is FITTED: Game.h plus
+// (re/docs/cl-emission-order.md "??_G and late callees").  The content is ours: Game.h plus
 // PagesL_ext.h (CListBoxH::SelText) is the smallest common set found that reproduces the original
 // order of all users (re/experiments/gemit; Game.h alone: 12 of the 13).
 // <string> is evidence, not fitted: with <string>/<stdexcept> inside the PCH, std::logic_error::what is

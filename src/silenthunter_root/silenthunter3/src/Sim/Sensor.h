@@ -1,4 +1,4 @@
-// Sensor.h - obj_Sensor (FITTED file name; moved from Sensor.cpp because the fight commander
+// Sensor.h - obj_Sensor (our file name; moved from Sensor.cpp because the fight commander
 // creates and reads sensors, AIFight.cpp).  re/docs/sh3sim.md.
 #ifndef SIM_SENSOR_H
 #define SIM_SENSOR_H

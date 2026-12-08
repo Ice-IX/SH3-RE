@@ -27,7 +27,7 @@ STAB_SWITCH(IniParserFix, 1)               // INI-PARSER (GAMEPLAY_FIXES.md): th
 #endif
 //
 #define ZONESPROPS_CLASSID  0x346F3CD1
-#define MSG_ZP_GETPROPS     7000            // FITTED names
+#define MSG_ZP_GETPROPS     7000            // our names
 #define MSG_ZP_SAVE         7001
 #define MSG_ZP_COUNT        7002
 #define MSG_ZP_GETTYPE      7003
@@ -37,7 +37,7 @@ struct CZoneState;
 typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);
 sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx);      // SH3ZonesCtrl.cpp
 
-// A cargo type: the explosion of a zone filled with it is multiplied by m_fFactor.  // FITTED names
+// A cargo type: the explosion of a zone filled with it is multiplied by m_fFactor.  // our names
 struct SCargoType
 {
     int   m_nID;
@@ -65,7 +65,7 @@ struct SZoneEffect
     sObject *m_pEffect;
 };
 
-// A zone type of Data\Zones.cfg (0x44 bytes).   // FITTED names
+// A zone type of Data\Zones.cfg (0x44 bytes).   // our names
 class CZoneType
 {
 public:
@@ -109,7 +109,7 @@ public:
     int GetCargo(int custom);       // +0x30 is the cargo type (3: the object's own)
 };
 
-// The global zone properties (g_pZonesProps).   // FITTED names
+// The global zone properties (g_pZonesProps).   // our names
 class CZonesProps : public sRefTarget
 {
 public:
@@ -136,7 +136,7 @@ public:
 
 CZonesProps *g_pZonesProps;                         // 0x10020680
 
-// The zone sweep of the SH3ZonesProps instance (Message MSG_ZP_GETSWEEP).   // FITTED names
+// The zone sweep of the SH3ZonesProps instance (Message MSG_ZP_GETSWEEP).   // our names
 class IZonesSweep
 {
 public:
@@ -251,7 +251,7 @@ bool CZonesPropsData::IsKindOf(unsigned int id)
 {
     return id == ZONESPROPS_CLASSID || sRuntimeInstance::IsKindOf(id);
 }
-const char g_szZonesCfg[] = "Data\\Zones.cfg";   // 0x1001b3b4, beside the vftables (a const array, not a pooled literal: strcat copies it by its run-time length); FITTED name
+const char g_szZonesCfg[] = "Data\\Zones.cfg";   // 0x1001b3b4, beside the vftables (a const array, not a pooled literal: strcat copies it by its run-time length); our name
 // FUNCTION: SH3COLLISIONS 0x10010b80
 // Writes every zone type and the global parameters to Data\Zones.cfg.
 void CZonesPropsData::SaveConfig()

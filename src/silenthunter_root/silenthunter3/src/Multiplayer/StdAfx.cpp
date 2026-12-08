@@ -1,2 +1,2 @@
-// StdAfx.cpp - compiled /YcStdAfx.h (FITTED name; see StdAfx.h).  No code.
+// StdAfx.cpp - compiled /YcStdAfx.h (our name; see StdAfx.h).  No code.
 #include "StdAfx.h"

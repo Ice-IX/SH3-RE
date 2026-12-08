@@ -1,6 +1,6 @@
 // GSItem.h - the game-service library's item base and the client's player record, with the byte-order and
 // string helpers (GSByteOrder.cpp, ClientPlayer.cpp, GSItem.cpp, GSString.cpp; Multiplayer.act
-// 0x100417e0-0x10041d66).  FITTED: the header and every name in it except ClientPlayer.  The four objects call
+// 0x100417e0-0x10041d66).  ours: the header and every name in it except ClientPlayer.  The four objects call
 // each other out of line (the .\Source objects are /Ob2 compiles, so a callee in the same object would be
 // inlined).  GameService.h, GSTask.h and GameServer.cpp keep their own views of these classes.
 #ifndef GSITEM_H
@@ -8,7 +8,7 @@
 
 #include <stdarg.h>
 
-// The server player's timer (GameServer.cpp, 0x1003e530-0x1003e7e0; FITTED view, the calls bind by address).
+// The server player's timer (GameServer.cpp, 0x1003e530-0x1003e7e0; our view, the calls bind by address).
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)
 
 

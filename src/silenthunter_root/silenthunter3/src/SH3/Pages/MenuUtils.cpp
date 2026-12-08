@@ -360,7 +360,7 @@ inline float FastSqrtM(float x)
     *(unsigned int*)&x = (*(unsigned int*)&x >> 1) + 0x1fbc4b00;
     return x;
 }
-inline float MapUnitsToDeg(double v) { return (float)(v * (1.0 / 120000.0)); }   // FITTED name; compiled here, so its double (0x520aa0) is the COMDAT after GetTorpedoName's strings
+inline float MapUnitsToDeg(double v) { return (float)(v * (1.0 / 120000.0)); }   // our name; compiled here, so its double (0x520aa0) is the COMDAT after GetTorpedoName's strings
 inline float FastRcpM(float x)
 {
     *(int*)&x = 0x7ef0d000 - *(int*)&x;

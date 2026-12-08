@@ -1,6 +1,6 @@
 // GSIniFile.cpp - the game-service SDK's configuration file helpers (Multiplayer.act, from 0x10010350, the
 // object after GSConfig.cpp; the reader class itself, ctor 0x10012230, is not written).  No __FILE__: the
-// file name and every name are FITTED.  /GS project (none of these has a buffer), no /EHsc.
+// file name and every name are ours.  /GS project (none of these has a buffer), no /EHsc.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

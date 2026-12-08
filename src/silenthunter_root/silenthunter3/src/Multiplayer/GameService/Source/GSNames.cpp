@@ -1,7 +1,7 @@
 // GSNames.cpp - the game-service library's debug names (Multiplayer.act, 0x10045c40-0x10045f20, after
 // GSSelect.cpp): the system message names (REGISTER .. TESTCONNECTION, IDs 0xce-0xfa), the message
 // destinations, the disconnect reasons and the bandwidth classes.  No __FILE__: the file name and the
-// function names are FITTED; the case order is the order of the original's case blocks.  No /GS.
+// function names are ours; the case order is the order of the original's case blocks.  No /GS.
 #include "GameService.h"
 
 // FUNCTION: MULTIPLAYER 0x10045c40

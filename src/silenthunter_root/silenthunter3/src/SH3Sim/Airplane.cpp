@@ -1,9 +1,9 @@
-// Airplane.cpp - unit_Airplane, the airplane unit (FITTED file name; the runtime class name
+// Airplane.cpp - unit_Airplane, the airplane unit (our file name; the runtime class name
 // "unit_Airplane", its description and the property names are attested).  TU 2 of the map in
 // re/docs/sh3sim.md: 0x10002c70-0x1000441f.  It is the first object that uses the units' net
 // classes and the unit IsKindOf chains, so their inline members are emitted here
 // (0x10002cf0-0x100030ff), as are the property classes' ??_G and CSimNetVal's members.
-// Member names are FITTED.
+// Member names are ours.
 #include <stdio.h>
 #include <math.h>
 #include "Hydro.h"
@@ -157,7 +157,7 @@ void unit_Airplane::CreateNet()
     new CSimAirplaneNet(this);
 }
 
-// A geometry's box (min +0x70, max +0x7C; as Funnel.cpp).   // FITTED view
+// A geometry's box (min +0x70, max +0x7C; as Funnel.cpp).   // our view
 struct SSimGeomBox
 {
     char  _0[0x70];
@@ -410,7 +410,7 @@ void unit_Airplane::vf40(sCamera *cam, int x, int y, char *buf)
 }
 
 // out = base + dir * k (out of line; cmdr_AIShip's vf30 and vf37 call it, it lies in this
-// object's range).   // FITTED name
+// object's range).   // our name
 // FUNCTION: SH3SIM 0x10004300
 void SimMadV(float *out, const float *base, const float *dir, float k)
 {
@@ -420,7 +420,7 @@ void SimMadV(float *out, const float *base, const float *dir, float k)
 }
 
 // The smaller of two values (out of line; only the AI commanders call it, AIFight.cpp and
-// AIAirplane.cpp; it lies in this object's range).   // FITTED name
+// AIAirplane.cpp; it lies in this object's range).   // our name
 // FUNCTION: SH3SIM 0x10004360
 float SimMin(float a, float b)
 {

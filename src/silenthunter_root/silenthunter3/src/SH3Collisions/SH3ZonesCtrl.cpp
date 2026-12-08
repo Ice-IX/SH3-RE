@@ -35,14 +35,14 @@ bool CZonesCtrl::s_bEnabled = true;
 bool CZonesCtrlClass::s_bEnabled;
 CZonesCtrlClass g_ZonesCtrlClass;
 static sObject *s_pSweepRoot;               // 0x10020668
-static sObject *s_pUpdateRoot;              // 0x1002067c (FITTED name)
+static sObject *s_pUpdateRoot;              // 0x1002067c (our name)
 struct IObjList                             // ColisionableObject.h
 {
     virtual ~IObjList() {}
     virtual void Add(sAutoList *node) = 0;
     virtual void Remove(sAutoList *node) = 0;
 };
-static IObjList *s_pObjList;                // 0x10020678 (FITTED name)
+static IObjList *s_pObjList;                // 0x10020678 (our name)
 struct CMsgFinder : public sVirtual         // ColisionableObject.h (SH3ColManager.cpp's Message)
 {
     int m_nMsg;

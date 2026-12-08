@@ -9,7 +9,7 @@
 #include "SH3ColMessages.h"
 #include "ColisionableObject.h"
 #include "../Stability/Stability.h"
-// A controller with a play method in slot 14 (class 0x36BAFC7F, another DLL's).   // FITTED view
+// A controller with a play method in slot 14 (class 0x36BAFC7F, another DLL's).   // our view
 struct CPlayCtl : public sController
 {
     virtual void Play(int a, int b, int c, int d, float speed, int e) = 0;     // 14
@@ -18,7 +18,7 @@ struct CPlayCtl : public sController
 // FUNCTION: SH3COLLISIONS 0x100156e0
 // Releases the debris parts of a hierarchy: resets the 0xB056FA34 instances, restarts the 0x36BAFC7F
 // controllers and moves the objects under parent.
-void ReparentChildren(sObject *obj, sObject *parent)        // FITTED name
+void ReparentChildren(sObject *obj, sObject *parent)        // our name
 {
     if (!obj)
         return;
@@ -45,7 +45,7 @@ void ReparentChildren(sObject *obj, sObject *parent)        // FITTED name
 // FUNCTION: SH3COLLISIONS 0x100157b0
 // The fraction of the move s1 -> p1 at which the sphere s1 (centre, radius) touches the sphere s2,
 // moved to p2 (s2 in the frame tr); 1 if they do not meet.
-float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      // FITTED name
+float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      // our name
 {
     float r = s1[3] + s2[3];
     float v[3], c[3];
@@ -80,7 +80,7 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      //
 
 // FUNCTION: SH3COLLISIONS 0x10015910
 // The bounding box tops of a hierarchy are all below the water plane (world y 0).
-bool IsSubmerged(sObject *obj, unsigned int flags)      // FITTED name
+bool IsSubmerged(sObject *obj, unsigned int flags)      // our name
 {
     float y[4] = { obj->world.m[1][0], obj->world.m[1][1], obj->world.m[1][2], obj->world.t[1] };   // world y = y . (p, 1)
     sGeometry *g;

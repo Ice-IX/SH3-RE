@@ -1,5 +1,5 @@
 // GameClient.h - the game-service client (GameClient.cpp; Multiplayer.act 0x10035660-0x100381c3, the first .\Source
-// object after the MessageNet thunks).  FITTED: the header and every name in it except CGameClient,
+// object after the MessageNet thunks).  ours: the header and every name in it except CGameClient,
 // ProcessMessage_UDPAddress and Poll_ReadTCPMessages (attested by its log texts).  CGameClient (0x78e8 bytes,
 // vftable 0x100512e8, 30 slots) keeps a TCP link and a UDP socket to the game server: it registers, receives the
 // system messages (GSPacker.cpp; types 0xcb..0xfa) and the game's own messages, synchronises a server clock from 16
@@ -27,7 +27,7 @@
 #define GSERR_ADDRESS   (-1105)
 #define GSERR_OPEN      (-1106)
 
-// The library's helpers (FITTED views; the calls bind by address).
+// The library's helpers (our views; the calls bind by address).
 void GSLog(const char *fmt, ...);                           // 0x10041430
 void GSPutInt(char *p, unsigned int v);                     // 0x10041810
 unsigned int GSGetInt(char *p);                             // 0x10041840

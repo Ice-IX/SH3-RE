@@ -18,7 +18,7 @@
 
 struct Vec3 { float x, y, z; };             // FITTED
 
-// The cell grid over a static object (0x30 bytes).  // FITTED names
+// The cell grid over a static object (0x30 bytes).  // our names
 struct CCellGrid
 {
     Vec3   m_vMin;                  // +0x00
@@ -68,17 +68,17 @@ int RayHit(sObject *obj, unsigned int flags, CZoneState **zone, float *normal); 
 sObject *SphereObjectHit(sObject *obj, float *p, float radius, float *point, float *normal, float *depth, unsigned int flags);
 void BoxCorner(float *dir, float *box, float *out);                                 // DamageEffects.cpp
 bool PointInBox(float *box, float *p);                                              // ColisionableObject.cpp
-static sObject *s_pCandidates[48];      // 0x100206e0 (FITTED name)
+static sObject *s_pCandidates[48];      // 0x100206e0 (our name)
 
 // The list node by which other TUs find the static objects (vftable 0x100197f4).
-template <class T> struct TListNode : public sAutoList     // FITTED name
+template <class T> struct TListNode : public sAutoList     // our name
 {
     T *owner;                       // +0x0C
     TListNode() : sAutoList(0) { owner = 0; }
 };
 
 // The bounding-box geometry given to an object without one (0xAC bytes, vftable 0x1001bca4).
-class CStaticGeometry : public sGeometry    // FITTED name
+class CStaticGeometry : public sGeometry    // our name
 {
 public:
     __forceinline CStaticGeometry() : sGeometry(0) {}     // FITTED: __forceinline
@@ -86,7 +86,7 @@ public:
 
 sAutoList *g_StaticObjects;         // 0x100206dc (SH3ColManager.cpp reads it)
 // The corners of a cell (.data 0x10020208, used by the grid builder CCellGrid::CCellGrid).
-// FITTED name.
+// our name.
 int g_nCubeCorners[8][3] = {
     { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, { 0, 1, 1 }, { 1, 0, 1 }, { 1, 1, 0 }, { 1, 1, 1 },
 };
@@ -112,8 +112,8 @@ public:
     }
     virtual void Action(float dt);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool render);
-    virtual sObject *Collide(float *sphere, float *point);     // 16  FITTED name and signature
-    virtual sObject *Collide2(sRayTracingParams *ray);        // 17  FITTED name and signature
+    virtual sObject *Collide(float *sphere, float *point);     // 16  our name and signature
+    virtual sObject *Collide2(sRayTracingParams *ray);        // 17  our name and signature
 
     void BuildGrid();
 };
@@ -128,7 +128,7 @@ short CCellGrid::GetCell(int x, int y)
 
 // FUNCTION: SH3COLLISIONS 0x10013360
 // The nearest exit of a ray from a box (the faces the ray points to): the parameter if it is below
-// tmax, and the face normal.   // FITTED name
+// tmax, and the face normal.   // our name
 float RayBoxExit(float *box, float *org, float *dir, float tmax, float *normal)
 {
     float *d = dir;
@@ -169,7 +169,7 @@ next:
 }
 
 // FUNCTION: SH3COLLISIONS 0x100134c0
-void GrowBox(float *box, float *p)     // FITTED name
+void GrowBox(float *box, float *p)     // our name
 {
     if (p[0] < box[0])
         box[0] = p[0];

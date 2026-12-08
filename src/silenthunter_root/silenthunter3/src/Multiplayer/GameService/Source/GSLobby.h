@@ -1,5 +1,5 @@
 // GSLobby.h - the game-service library's lobby base (GSLobby.cpp, 0x10041d70-0x10042233) and its interfaces,
-// shared with the LAN lobby (GameLobbyLan.cpp).  FITTED: the header and every name in it.
+// shared with the LAN lobby (GameLobbyLan.cpp).  ours: the header and every name in it.
 #ifndef GSLOBBY_H
 #define GSLOBBY_H
 
@@ -10,7 +10,7 @@
 
 #define GS_SETTINGS_LOBBY   0xc3b9
 
-// The library's helpers and members of other objects (FITTED views; the calls bind by address).
+// The library's helpers and members of other objects (our views; the calls bind by address).
 void GSClearString(char *s);                                // 0x10041be0
 
 #ifndef GS_CLASS_CGSSETTINGS       // also in GSLink.h

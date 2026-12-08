@@ -1,5 +1,5 @@
 // GSLobbyMsgs.cpp - the game-service library's lobby message handler (Multiplayer.act, 0x10043bc0-0x10044297,
-// after GSLinkMsg.cpp).  No __FILE__: the file name and every name are FITTED.  CGSLinkHandler (vftable
+// after GSLinkMsg.cpp).  No __FILE__: the file name and every name are ours.  CGSLinkHandler (vftable
 // 0x10054e68): the message names, the builders and readers of the lobby messages (LOBBYSESSIONREMOVED ..
 // LOBBYAUTHREPLY; each checks the message and its type) and a trace dump; its only virtual is the deleting
 // destructor 0x10043c90.  Declarations: GSLinkMsg.h.  No /GS (docs/multiplayer.md).

@@ -4,7 +4,7 @@
 // order (not Sound.cpp, whose code ends at 0x10005720).  re/docs/sound.md.
 #include <windows.h>
 
-HINSTANCE g_hInstance = 0;          // 0x10033014 (name FITTED)
+HINSTANCE g_hInstance = 0;          // 0x10033014 (name is ours)
 
 // FUNCTION: SOUND 0x10008ed0
 BOOL APIENTRY DllMain(HANDLE hModule, DWORD reason, LPVOID)

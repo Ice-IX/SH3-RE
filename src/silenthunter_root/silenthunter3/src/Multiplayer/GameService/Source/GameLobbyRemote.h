@@ -1,5 +1,5 @@
 // GameLobbyRemote.h - the game-service ubi.com lobby (GameLobbyRemote.cpp; Multiplayer.act 0x10038f00-0x10039de9).
-// FITTED: the header and every name in it except GameLobbyRemote.  A CGSLobby (GSLobby.h; vftable 0x100518d0,
+// ours: the header and every name in it except GameLobbyRemote.  A CGSLobby (GSLobby.h; vftable 0x100518d0,
 // vbtable 0x100518f8, IGSLobbyCore vftable 0x100518b4 in the virtual base at +0xe87c with its vtordisp at +0xe878)
 // and a link callback (GSLink.h; vftable 0x100518c4 at +0x95f8) that keeps the session list up to date from the
 // lobby server's messages (GSLobbyMsgs.cpp: LOBBYSESSIONNEW .. LOBBYAUTHREPLY) over a connecting link service
@@ -21,7 +21,7 @@
 
 #define GS_LOBBY_REMOTE 2           // CGSLobbySettings::m_nType of the ubi.com lobby
 
-// The library's helpers (FITTED views; the calls bind by address).
+// The library's helpers (our views; the calls bind by address).
 void GSLog(const char *fmt, ...);                           // 0x10041430
 
 class GameLobbyRemote : public CGSLobby, public IGSLinkCallback

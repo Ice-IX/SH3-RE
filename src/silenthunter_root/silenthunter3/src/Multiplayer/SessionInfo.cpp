@@ -8,7 +8,7 @@
 #include "MultiplayerShared.h"
 #include "MPStream.h"
 #include "../Stability/Stability.h"
-// The game-service library's bit stream (FITTED view; ctor 0x10038360, the destructor is an empty
+// The game-service library's bit stream (our view; ctor 0x10038360, the destructor is an empty
 // out-of-line function, ICF-folded to 0x100085e0).
 class CGSBitStream
 {

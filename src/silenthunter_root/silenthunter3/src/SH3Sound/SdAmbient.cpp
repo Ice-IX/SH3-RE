@@ -8,7 +8,7 @@ int   g_nAmbientEnv;                // 1 exterior above water, 2 exterior below 
 int   g_nAmbientEnvOld;             // the environment being faded out
 bool  g_bCameraAboveWater;          // camera type 2 (Cam_Type_Periscope of the camera's "Environment"): the name is a guess
 bool  g_bCameraBelow;               // no camera type (0)
-float g_fWindSpeed;                 // name FITTED: SdSubCtl stores the submarine's depth value here (hydrophone and airplane volumes)
+float g_fWindSpeed;                 // name is ours: SdSubCtl stores the submarine's depth value here (hydrophone and airplane volumes)
 bool  g_bUseHydrophone;             // the player listens through the hydrophone (toggled by SHSound's messages)
 
 // The ambient loops (constructed before m_Gust: the original stores them ahead of the Gust ctor call)

@@ -1,6 +1,6 @@
 // GSItem.cpp - the game-service library's item base (Multiplayer.act, 0x10041af0-0x10041bdb, vftable
 // 0x10054d88): an id, a key and a 16-byte name.  The base of the client's players, the tasks and services
-// (GSService.cpp) and GameServer.cpp's list items.  No __FILE__: the file name and every name are FITTED
+// (GSService.cpp) and GameServer.cpp's list items.  No __FILE__: the file name and every name are ours
 // (GSItem.h).  No /GS (docs/multiplayer.md).
 #include "../../../Kernel/Kernel.h"
 #include "GSItem.h"

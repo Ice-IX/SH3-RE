@@ -1,6 +1,6 @@
-// Hydro.cpp - obj_Hydro, the floating unit base (FITTED file name; the runtime class name
+// Hydro.cpp - obj_Hydro, the floating unit base (our file name; the runtime class name
 // "obj_Hydro" is attested).  TU 4 of the map in re/docs/sh3sim.md: 0x10004750-0x1000656f.
-// obj_Hydro (Hydro.h) is the base of unit_Ship, unit_Airplane and amun_Bold.  Member names FITTED.
+// obj_Hydro (Hydro.h) is the base of unit_Ship, unit_Airplane and amun_Bold.  Member names are ours.
 #include <stdio.h>
 #include <math.h>
 #include "Hydro.h"
@@ -127,7 +127,7 @@ int obj_Hydro::Message(int msg, unsigned int p1, unsigned int p2)
 
 // The hydro points (m_n1CC: m_n294 records of 5 floats: the submerged draught at the point, the
 // point in the body frame, its share of the displacement) and the wetted parts (m_p298: m_n29C
-// records of 20 bytes: the part's point, its share, the bound flood level).   // FITTED views
+// records of 20 bytes: the part's point, its share, the bound flood level).   // our views
 #define HYD_PT(i) ((float *)m_n1CC + (i) * 5)
 #define HYD_LEN (*(float *)&m_n188)             // length (z size)
 #define HYD_BEAM (*(float *)&m_n18C)            // beam (x size)
@@ -522,7 +522,7 @@ void obj_Hydro::vf40(sCamera *cam, int x, int y, char *buf)
 }
 
 // out = m * v: an out-of-line SimMul (SimUnit.h) for the weapons (DCRack, KGun; out edx, m ecx,
-// v eax in the original).   // FITTED name
+// v eax in the original).   // our name
 // FUNCTION: SH3SIM 0x10006520
 void SimMulM3(float *out, SSimMat3 &m, float *v)
 {

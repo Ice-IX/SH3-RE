@@ -16,7 +16,7 @@
 #endif
 #include "../../Stability/Stability.h"   // (in front of #line 12: no line moves)
 #line 12
-static const char s_charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-" "\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7" "\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // FITTED name: the edit box charset, first in this object's .rdata (0x521a28, before the vftables)
+static const char s_charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-" "\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7" "\xe4\xf6\xfc\xe0\xe1\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // our name: the edit box charset, first in this object's .rdata (0x521a28, before the vftables)
 // FUNCTION: SH3 0x00452550
 CPageSetPlayerName::CPageSetPlayerName(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x65000000)

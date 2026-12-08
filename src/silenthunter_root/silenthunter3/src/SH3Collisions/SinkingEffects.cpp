@@ -8,13 +8,13 @@
 #include "../Utils/Utils.h"
 #include <math.h>
 #include "../Stability/Stability.h"
-struct TListNodeV : public sAutoList { void *owner; };      // FITTED view (Debris.cpp's list node)
+struct TListNodeV : public sAutoList { void *owner; };      // our view (Debris.cpp's list node)
 extern sAutoList *g_DebrisList;                             // Debris.cpp (0x1002047c)
 float RandomRange(float min, float max);                    // AmmoDamageInfo.cpp
 void TransformPoint(float *r, float *tr, float *v);         // ColisionableObject.cpp
 
 #define SINKINGEFFECTS_CLASSID 0xC3F9B5AF
-#define MSG_GET_SWITCH         0x2711          // FITTED name
+#define MSG_GET_SWITCH         0x2711          // our name
 
 // Switches a runtime class on and off (as in AmmoDamageInfo.h).
 struct IRuntimeSwitch

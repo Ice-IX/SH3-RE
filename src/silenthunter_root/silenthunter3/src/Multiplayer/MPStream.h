@@ -54,8 +54,8 @@ public:
     bool ReadInt(void *v);                          // 0x10005a40
     bool WriteString(char *s);                      // 0x100036c0
     bool ReadString(char *s);                       // 0x10003960
-    bool WriteBytes(char *data, unsigned int n);    // 0x10003210 (FITTED name)
-    bool ReadBytes(char *data, unsigned int n);     // 0x10003260 (FITTED name)
+    bool WriteBytes(char *data, unsigned int n);    // 0x10003210 (our name)
+    bool ReadBytes(char *data, unsigned int n);     // 0x10003260 (our name)
     // room for n more bytes (sets the error flag otherwise)
     bool Check(unsigned int n)
     {

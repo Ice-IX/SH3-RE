@@ -587,7 +587,7 @@ void SubCmd::CheckCrewChanges()
 
 // FUNCTION: SH3 0x00511ba0 (reconstructed, 2248 bytes + int3 pad = 2256; FITTED: the redundant `(float)(...)` around the angle product places the dead `add r,0Bh` of the m_fParams index before the `fcom`, 0x511ed1/0x51224d)
 // AimGun's float arguments (the TDC's torpedo speeds and tube value, the spread) are passed as their bits:
-// AimGun's declared int parameters are FITTED, sh3.exe copies the floats unconverted (a float param gives the same code).
+// AimGun's declared int parameters are ours, sh3.exe copies the floats unconverted (a float param gives the same code).
 bool SubCmd::FireTorpedo()
 {
     UpdateSub();

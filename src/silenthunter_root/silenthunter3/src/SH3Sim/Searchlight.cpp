@@ -1,6 +1,6 @@
-// Searchlight.cpp - wpn_Searchlight, the searchlight turret (FITTED file name; the runtime class
+// Searchlight.cpp - wpn_Searchlight, the searchlight turret (our file name; the runtime class
 // name "wpn_Searchlight", its description and the property name are attested).  TU 12 of the
-// map in re/docs/sh3sim.md: 0x10010da0-0x1001144f.  Member names FITTED.
+// map in re/docs/sh3sim.md: 0x10010da0-0x1001144f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a ship's or coastal searchlight.  It is a turret (obj_Turret)
 // that the fight commander switches on at night (SetOn) and points at a target position, optionally
@@ -111,7 +111,7 @@ void wpn_Searchlight::CreateNet()
     new CSimSearchlightNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (FITTED name, as Cannon.cpp).
+// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -140,7 +140,7 @@ int wpn_Searchlight::Init()
 
 // Aim the light at *aim (0: none) and sweep it by +-range at speed; the sweep keeps its side
 // (random at the start) and the current offset is clamped to the new range.  Called by the
-// fight commander (AIFight.cpp; this in esi, aim in eax).   // FITTED name
+// fight commander (AIFight.cpp; this in esi, aim in eax).   // our name
 // FUNCTION: SH3SIM 0x10011160
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed)     // FITTED: __stdcall (the original pops its stack arguments, ret 8)
 {

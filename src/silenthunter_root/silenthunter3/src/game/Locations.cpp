@@ -20,11 +20,6 @@
 // LocationMap copies to the MineMap addresses.)
 
 // Template / compiler generated code emitted in this TU (bound by sh3match.py):
-#if 0   // binder name marker: sh3match ties the byte-identical ??_G of out_of_range and length_error by the
-        // nearest line naming them (MATCH since the sh3match cross-TU fix: ??1logic_error, folded into G at
-        // 0x480ff0 and owned by another TU, is no longer bound to a local STUB by similarity)
-_Gout_of_range()
-#endif
 // FUNCTION: SH3 0x0050cd90 std::_Tree<...>::_Max
 // FUNCTION: SH3 0x0050cf30 std::_Tree<LocationMap traits>::_Erase
 // FUNCTION: SH3 0x0050cf80 std::_Tree_nod<LocationMap traits>::_Buynode()

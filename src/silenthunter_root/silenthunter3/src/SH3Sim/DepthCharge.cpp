@@ -1,7 +1,7 @@
-// DepthCharge.cpp - amun_DepthCharge (FITTED file name; the runtime class name
+// DepthCharge.cpp - amun_DepthCharge (our file name; the runtime class name
 // "amun_DepthCharge", its description and the property names are attested).  TU 23 of the map
 // in re/docs/sh3sim.md: 0x1001f2d0-0x1002029f.  The class is declared in Amun.h (amun_Bomb, TU 22,
-// derives from it).  Member names FITTED.
+// derives from it).  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a depth charge dropped from a rack or thrown by a K-gun or
 // hedgehog.  It falls through the air under gravity, splashes, sinks at its "fall_speed" and

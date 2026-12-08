@@ -1,5 +1,5 @@
 // Pages.h - declarations shared by the multiplayer page TUs (Pages.cpp, PageNetSession.cpp;
-// reconstruction: the header and all names are FITTED).  Image: Multiplayer.act.  Most of it is
+// reconstruction: the header and all names are ours).  Image: Multiplayer.act.  Most of it is
 // views (partial class declarations with placeholder slots s00..) of objects defined in other TUs
 // of the plug-in, typed the way the page code calls them.
 #ifndef MP_PAGES_H
@@ -8,7 +8,7 @@
 #include "../Kernel/Kernel.h"
 #include "MultiplayerShared.h"
 
-// --- views of other TUs (FITTED: names) ---
+// --- views of other TUs (our names) ---
 
 class CReplayConverter;
 extern CReplayConverter g_ReplayConverter;  // 0x1005f984 (Replay.cpp)
@@ -83,7 +83,7 @@ public:
     int  m_nId;                 // +0x1A4
 };
 
-// The master's replay writer (Replay.cpp; FITTED view: slot 13 gives the random seed).
+// The master's replay writer (Replay.cpp; our view: slot 13 gives the random seed).
 class IReplayWriterView
 {
 public:
@@ -96,7 +96,7 @@ public:
 };
 
 // The master's LAN lobby (Lobby.cpp's ILobby) and ubi.com lobby (LobbyRemote.cpp's IRemoteLobby).
-// A session of the LAN lobby's list (the game-service library's record; FITTED view).
+// A session of the LAN lobby's list (the game-service library's record; our view).
 struct SLobbySession
 {
     int  m_nId;                 // +0x000
@@ -178,7 +178,7 @@ public:
     virtual int GetState();                                 // 16
     virtual int GetError();                                 // 17
 
-    // CLobbyRemote's data as the session page reads it (FITTED view; LobbyRemote.cpp)
+    // CLobbyRemote's data as the session page reads it (our view; LobbyRemote.cpp)
     char           _pad004[0x1be - 4];
     char           m_szUser[0x10];                          // +0x1BE (CGSConnectInfo::m_szUser)
     char           _pad1ce[0x3ec - 0x1ce];
@@ -190,7 +190,7 @@ public:
     char           m_szHostA[0x81];                         // +0x571 (its first address)
 };
 
-// The client's connection (ID 0xAB0440BA; Client.cpp's IClientConnection).  FITTED view.
+// The client's connection (ID 0xAB0440BA; Client.cpp's IClientConnection).  our view.
 class IConnectionView
 {
 public:
@@ -205,11 +205,11 @@ public:
     virtual void GetDisconnectReason(int *code, char *text);    // 9
 };
 
-// The master's interface (ID 0xAB0220BA; Master.cpp's IMaster).  FITTED view: placeholder slots.
+// The master's interface (ID 0xAB0220BA; Master.cpp's IMaster).  our view: placeholder slots.
 class IPageDownload;
 
-// The master's replay recorder (Replay.cpp's CReplayMux; FITTED view) and a replay file opened with
-// a name and a value (slot 5 of the object of IMaster slot 19; FITTED view).
+// The master's replay recorder (Replay.cpp's CReplayMux; our view) and a replay file opened with
+// a name and a value (slot 5 of the object of IMaster slot 19; our view).
 class IRecorderView
 {
 public:
@@ -221,7 +221,7 @@ public:
     virtual void SetFlag(bool flag);                        // 10
 };
 
-// IIDManager's slot 16 typed bool (FITTED view, as MultiplayerShared.h's IIDManagerServer).
+// IIDManager's slot 16 typed bool (our view, as MultiplayerShared.h's IIDManagerServer).
 class IIDManagerFlag
 {
 public:
@@ -232,7 +232,7 @@ public:
     virtual bool GetFlag();                                 // 16
 };
 
-// IIDManager's slots 15 and 17 with MessageNet's own parameter types (FITTED view; the client view in
+// IIDManager's slots 15 and 17 with MessageNet's own parameter types (our view; the client view in
 // IMessageNet.h takes int there).
 class IIDManagerNet
 {
@@ -307,8 +307,8 @@ public:
     virtual bool DeleteSessionInfo(SServerInfo *p);         // 34
 };
 
-// The client's player interface (ID 0xAB0550BA; Client.cpp's IClientPlayers).  FITTED view.
-// A player of the client's list (FITTED view).
+// The client's player interface (ID 0xAB0550BA; Client.cpp's IClientPlayers).  our view.
+// A player of the client's list (our view).
 struct SClientPlayer
 {
     unsigned short m_nId;       // +0x00
@@ -317,7 +317,7 @@ struct SClientPlayer
     int            m_n14;       // +0x14
 };
 
-// The client's session description (FITTED view: the random seed at +0x1C0).
+// The client's session description (our view: the random seed at +0x1C0).
 struct SSessionDescView
 {
     char         _pad[0x1c0];
@@ -345,7 +345,7 @@ public:
     virtual unsigned char GetSlot(unsigned short id);       // 17
 };
 
-// The client's barriers (ID 0xBAC27C49; Client.cpp's IClientBarriers).  FITTED view.
+// The client's barriers (ID 0xBAC27C49; Client.cpp's IClientBarriers).  our view.
 class IBarrierView
 {
 public:
@@ -355,7 +355,7 @@ public:
 };
 
 // The download manager the session page creates through the master (+0x4064; FileTransfer.cpp's
-// IGSDownload, made by IMaster::NewConfig).  FITTED view.
+// IGSDownload, made by IMaster::NewConfig).  our view.
 class IPageDownload
 {
 public:
@@ -385,7 +385,7 @@ __forceinline IClientPlayersView *QueryPlayers()
     return (IClientPlayersView *)c->Message(0xAB0550BA, 0, 0);
 }
 
-// The replay file converter (Replay.cpp's IReplayConverter; FITTED view).
+// The replay file converter (Replay.cpp's IReplayConverter; our view).
 class IConverterView
 {
 public:
@@ -633,7 +633,7 @@ public:
     bool Connect(int arg);                                  // 0x1000cfb0
     bool Leave(int arg);                                    // 0x1000df40
     virtual bool OnMessage(int msg, int arg);               // 4
-    // the other requests of OnMessage (not written; FITTED names)
+    // the other requests of OnMessage (not written; our names)
     bool Request2(SPageEntry *e);                                 // 0x1000d050
     bool Request3(SPageEntry *e);                                 // 0x1000d1e0
     bool Request4(SPageEntry *e);                                 // 0x1000d2e0

@@ -67,7 +67,7 @@ MoveCannon::MoveCannon(MoveCannon &other) : sController(other)
 
 #include <math.h>
 #include "../Utils/utlObject.h"
-// FITTED view of the gun controller's further slots (33: the elevation for a range, 34: the range for
+// our view of the gun controller's further slots (33: the elevation for a range, 34: the range for
 // an elevation) and fields (+0xE0 bearing, +0x84 the barrel controller, +0x130 flags, +0x158 the
 // barrel object)
 class CannonGunView : public CannonGunCtl

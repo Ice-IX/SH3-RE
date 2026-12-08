@@ -23,11 +23,6 @@ inline void MF_L1();  // FITTED (emission order, fableL20): an empty late inline
 
 // Template / compiler generated code emitted in this TU (bound by sh3match.py):
 // FUNCTION: SH3 0x0050b660 std::out_of_range::`scalar deleting destructor'
-#if 0   // binder name marker: sh3match ties the byte-identical ??_G of out_of_range and length_error by the
-        // nearest line naming them (MATCH since the sh3match cross-TU fix: ??1logic_error, folded into G at
-        // 0x480ff0 and owned by another TU, is no longer bound to a local STUB by similarity)
-_Gout_of_range()
-#endif
 // FUNCTION: SH3 0x0050b9b0 std::_Tree<multimap<int,CMineItem*> traits>::_Lrotate (ICF: all three trees)
 // FUNCTION: SH3 0x0050ba10 std::_Tree<...>::_Rrotate (ICF: all three trees)
 // FUNCTION: SH3 0x0050ba70 std::_Tree<MineMap traits>::_Erase

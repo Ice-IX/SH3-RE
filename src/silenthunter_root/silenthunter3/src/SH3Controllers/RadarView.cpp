@@ -1,7 +1,7 @@
 // RadarView.cpp - "RadarView" (CRadarView render controller: draws the radar screen into a render
 // target texture "$$$Radar_screen_texture$$$") (SH3Controllers.act, __FILE__ .\RadarView.cpp; the
 // props are on lines 37-46, EngAlloc lines 86, 147, 152, 156 and 164 must stay).  Class id from
-// the export name (TRuntime<CRadarView, -0x4E997739, ...>).  The class (RadarView.h, FITTED name) follows the original's code; member names other than the property names are FITTED.
+// the export name (TRuntime<CRadarView, -0x4E997739, ...>).  The class (RadarView.h, our name) follows the original's code; member names other than the property names are ours.
 #include "../Stability/Stability.h"
 #include "RadarView.h"
 #include "../FileManager/FileManager.h"

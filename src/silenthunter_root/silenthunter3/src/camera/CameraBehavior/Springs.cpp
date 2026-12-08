@@ -5,7 +5,7 @@
 #include "Springs.h"
 #include "../../Utils/utlObject.h"
 #include "../../Stability/Stability.h"
-// Vector helpers (names FITTED, as Spherical.cpp's SphSub)
+// Vector helpers (names are ours, as Spherical.cpp's SphSub)
 inline void SprSub(float *o, float *a, float *b) { o[0] = a[0] - b[0]; o[1] = a[1] - b[1]; o[2] = a[2] - b[2]; }
 inline void SprAdd(float *o, float *a, float *b) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }
 inline void SprMul(float *o, float *a, float s) { o[0] = a[0] * s; o[1] = a[1] * s; o[2] = a[2] * s; }

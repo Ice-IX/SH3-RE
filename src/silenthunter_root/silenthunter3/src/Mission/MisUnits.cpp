@@ -5,7 +5,7 @@
 // and, as server of a network game, broadcasts every unit/group change as a MisNet message.
 // Also CGunTargeting, the deck gun / AA gun helper of the player's boat.
 // (The original header text continues in the comment of the #include line below.)
-#include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name FITTED: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
+#include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
 #define MISUNITS_ORDER template <> void TMisNetMsg<0x6f>::operator delete(void* p); template <> TNetMessage<TMisNetMsg<0x6f>, 7>::~TNetMessage();   // FITTED (emission order, no code): MisNet.h opt-in, see below
 #include "MisUnitsConfig.h"
 #include "MisNet.h"
@@ -20,7 +20,7 @@ inline void MU_L1(); inline void MU_L2(); inline void MU_L3();   // FITTED (emis
 // is a template member: its callers are end-phase) put everything after ~CMisNetObject 0x4b9f00 into the end phase;
 // MU_L1 / MU_L2 / MU_L3 late calls (FITTED, no code; items 104/108/116) give sh3.exe's sweeps (pb27, 9 -> 0 report breaks).
 // TMisNetMsg<0x6f> (pb35, FITTED, no code): see the specialisations before GetObjectType.
-inline void DeleteEngine(CMissionEngine* e) { delete e; }   // the destructor's delete as an inline compiled in front of the object's functions (name FITTED, fableL10): sh3.exe loads ??1CMissionEngine (the local ??_GCMissionEngine) as MISSIONENGINE.DLL's first import, in front of Reset's Clear; same code in ~CMisUnitsConfig
+inline void DeleteEngine(CMissionEngine* e) { delete e; }   // the destructor's delete as an inline compiled in front of the object's functions (name is ours, fableL10): sh3.exe loads ??1CMissionEngine (the local ??_GCMissionEngine) as MISSIONENGINE.DLL's first import, in front of Reset's Clear; same code in ~CMisUnitsConfig
 inline double ZoneDistance(CMapZone* a, CUnit* b)
 {
     double d[3];

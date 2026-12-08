@@ -58,7 +58,7 @@ public:
                          unsigned short format, unsigned int color, float sx, float sy,
                          int a, int* totalLines, int* visibleLines, int firstLine);    // slot 2
 };
-static const float s_fFive = 5.0f;   // FITTED name: GunSight's own .rdata 5.0f (0x529974, before the shell names; 0x51fcec is the pooled copy)
+static const float s_fFive = 5.0f;   // our name: GunSight's own .rdata 5.0f (0x529974, before the shell names; 0x51fcec is the pooled copy)
 // g_szShellNames (0x53d078) is GunSightNames.cpp: a data-only object after this one (its strings follow this TU's 5.0f)
 
 // The gun the player currently mans (the selection of the sub's weapon targeting object), or 0.

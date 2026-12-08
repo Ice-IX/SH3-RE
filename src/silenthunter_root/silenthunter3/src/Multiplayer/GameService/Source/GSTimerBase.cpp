@@ -3,7 +3,7 @@
 // high-resolution timer of GSTimer.cpp derives from it.  0x10042250 and 0x100422c0 compile to a bare
 // `jmp [__imp_GetTickCount]` / `jmp [__imp_Sleep]` (members, not import thunks).  The global timer 0x1006c048
 // (XCU 16: $E 0x1004dd40, atexit 0x1004de90) calls the constructor and destructor out of line, so it is defined
-// in another object.  No __FILE__: the file name and every name are FITTED.  No /GS (docs/multiplayer.md).
+// in another object.  No __FILE__: the file name and every name are ours.  No /GS (docs/multiplayer.md).
 #include <windows.h>
 #include "../../../Kernel/Kernel.h"
 

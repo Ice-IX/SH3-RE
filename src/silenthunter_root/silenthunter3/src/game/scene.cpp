@@ -1838,7 +1838,4 @@ inline void Sc_L2(CSceneLoader *p) { if (p) p->CSceneLoader::Answer(0, 0, 0); } 
 // CSceneSector::`scalar deleting destructor'
 // FUNCTION: SH3 0x004db060
 // CGameSim::`scalar deleting destructor'
-#if 0   // binder name marker (as MineFields.cpp's; fableL18 / fableL19): 0x4d7fc0 is CSiblingSwitch's ??_G, the copy that stands between CreateFigure and LoadScene (CSceneNode's byte-identical one follows LoadScene)
-_GCSiblingSwitch()
-#endif
 // (fableL18's late inline Sc_L1 stood here; fableL19's forms need none)

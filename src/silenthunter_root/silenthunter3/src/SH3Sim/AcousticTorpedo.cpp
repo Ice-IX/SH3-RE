@@ -1,8 +1,8 @@
-// AcousticTorpedo.cpp - amun_AcousticTorpedo, the acoustic homing torpedo (FITTED file name; the
+// AcousticTorpedo.cpp - amun_AcousticTorpedo, the acoustic homing torpedo (our file name; the
 // runtime class name "amun_AcousticTorpedo", its description and the property name are attested).
 // TU 28 of the map in re/docs/sh3sim.md: 0x10023580-0x100236af (the region after it,
 // 0x100236b0-0x1002576f, holds the ammunition and AI net classes' members and the stream helpers;
-// not written).  The class is declared in Torpedo.h.  Member names FITTED.
+// not written).  The class is declared in Torpedo.h.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the acoustic homing torpedo (T_V).  The straight (unguided)
 // run is at least 400 m; after it the steering slot vf29 (0x100236b0) listens every 2 s for the
@@ -16,7 +16,7 @@
 inline float SimSqr(float x) { return x * x; }   // FITTED
 
 // The engine's fast 1/sqrt with one Newton step (out of line in the original, in Airplane's
-// range; its only caller is vf29 below).   // FITTED name
+// range; its only caller is vf29 below).   // our name
 // FUNCTION: SH3SIM 0x10004330
 __declspec(noinline) float SimRsqrt(float x)
 {

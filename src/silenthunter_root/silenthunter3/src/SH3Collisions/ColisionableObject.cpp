@@ -4,7 +4,7 @@
 // collision and damage state of a ship: armour, hit points, crash depth and speed, rebound; its
 // net object (message 0x47), the hit listeners (CHitListeners) and the movement constraint
 // (CMoveConstraint, used by TerrainCollider).  The controller (0x1CC bytes, bases sRenderController,
-// CObjList, CCollisionFx, CColObjNet, ISaveLoad) was written in the eighth pass (FITTED member names;
+// CObjList, CCollisionFx, CColObjNet, ISaveLoad) was written in the eighth pass (our member names;
 // the code follows the original's control flow, see re/docs/sh3collisions.md).
 #include <string.h>
 #include <math.h>
@@ -23,8 +23,8 @@
 #define ZONESPROPS_CLASSID      0x346F3CD1      // SH3ZonesProps.cpp
 #define HYDRO_CLASSID           0x2DD7AA02      // the ship's rigid body (another DLL)
 #define HALFBODY_CLASSID        0x2DD74AF8      // the rigid body of a broken half (another DLL)
-#define SHOOTER_CLASSID         0x2F39AE75      // FITTED name
-#define NOSINK_CLASSID          0x2E7A6593      // FITTED name
+#define SHOOTER_CLASSID         0x2F39AE75      // our name
+#define NOSINK_CLASSID          0x2E7A6593      // our name
 
 // A zone type of the zone properties (a view of SH3ZonesProps.cpp's CZoneType).   // FITTED
 struct CZoneTypeV
@@ -48,7 +48,7 @@ struct CZoneTypeV
     float m_fDamageFactor;          // +0x40
 };
 
-// The zone properties' user data (SH3ZonesProps.cpp's CZonesPropsData +0x1C).   // FITTED view
+// The zone properties' user data (SH3ZonesProps.cpp's CZonesPropsData +0x1C).   // our view
 struct SZonesPropsData
 {
     char  _pad[0x28];
@@ -66,7 +66,7 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 // the array. Loaded data never gets here with type -1 (CZonesCtrl::Load removes those zones); see StabNoZoneType.
 #define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
 
-// The damage state of a zone (DamageEffects.cpp's CZoneState).   // FITTED view
+// The damage state of a zone (DamageEffects.cpp's CZoneState).   // our view
 struct CZoneStateV
 {
     virtual CZoneTypeV *GetType() = 0;                                      // 0
@@ -81,7 +81,7 @@ struct CZoneStateV
     char   _pad60[0x68 - 0x60];
 };
 
-// The controller that fired an ammunition (another DLL).   // FITTED view
+// The controller that fired an ammunition (another DLL).   // our view
 struct CShooter : public sController
 {
     char  _pad40[0x84 - 0x40];
@@ -137,10 +137,10 @@ public:
 };
 
 bool ColisionableObjectClass::s_bEnabled = true;    // 0x1002008c
-sAmmoDamageInfo g_DefaultAmmoInfo(0, 0);                // 0x100202d8: set up by the class (FITTED name)
+sAmmoDamageInfo g_DefaultAmmoInfo(0, 0);                // 0x100202d8: set up by the class (our name)
 ColisionableObjectClass g_ColisionableObjectClass;  // 0x10020310
-sAutoList *g_ColisionableObjects;                            // 0x100202d4: the list of the controllers (FITTED name)
-static sRuntimeClass *s_pDamageEffectsClass;        // 0x100202d0 (FITTED name)
+sAutoList *g_ColisionableObjects;                            // 0x100202d4: the list of the controllers (our name)
+static sRuntimeClass *s_pDamageEffectsClass;        // 0x100202d0 (our name)
 
 // FUNCTION: SH3COLLISIONS 0x10001670
 void CObjList::Add(sAutoList *node) { node->Link(&m_pHead); }
@@ -157,7 +157,7 @@ void TransformPoint(float *r, float *tr, float *v)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10001700
-void ScaleVector(float *r, float *v, float s)       // FITTED name
+void ScaleVector(float *r, float *v, float s)       // our name
 {
     r[0] = s * v[0];
     r[1] = s * v[1];
@@ -181,7 +181,7 @@ sRuntimeClass *ColisionableObject::GetRuntimeClass()
 
 // FUNCTION: SH3COLLISIONS 0x100017b0
 // Start's zone check: warns about zone types that destroy the ship or affect the flotation of an
-// object without a controller.   // FITTED name
+// object without a controller.   // our name
 static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
 {
     ColisionableObject *col = (ColisionableObject *)ctx;
@@ -225,7 +225,7 @@ int CMsgSender::Message(int msg, unsigned int p1, unsigned int p2)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10001980
-// Sends MSG_COL_SETNET to every controller of a hierarchy.   // FITTED name
+// Sends MSG_COL_SETNET to every controller of a hierarchy.   // our name
 void SetNetHierarchy(sObject *obj, bool set, bool breakable)
 {
     if (obj) {
@@ -658,7 +658,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
 // already taken (ratio = remaining / full hit points): a damaged hull fails shallower.  Damage
 // starts at 80% (zones) or 70% (hull) of that limit and grows linearly up to CrashSpeed hit points
 // per second at the limit (damage type 4 = pressure).  Note that m_fMaxHitPoints holds the
-// *remaining* hit points (the FITTED name is misleading) and m_fHitPoints the full value.
+// *remaining* hit points (the our name is misleading) and m_fHitPoints the full value.
 // FUNCTION: SH3COLLISIONS 0x10002e70
 float ColisionableObject::CrashDamage(sObject *obj, float dt)
 {
@@ -1058,7 +1058,7 @@ bool ColisionableObject::HandleMessage(IBaseObject *sender)
         return false;
     }
     CAmmoDamageMessage *msg = (CAmmoDamageMessage *)sender;
-    static SRayHit s_NetHit;    // 0x10020330: the hit of a received CAmmoDamageMessage (FITTED name; its own .bss section)
+    static SRayHit s_NetHit;    // 0x10020330: the hit of a received CAmmoDamageMessage (our name; its own .bss section)
     s_NetHit.m_vLocal[0] = msg->m_vPos[0];
     s_NetHit.m_vLocal[1] = msg->m_vPos[1];
     s_NetHit.m_vLocal[2] = msg->m_vPos[2];

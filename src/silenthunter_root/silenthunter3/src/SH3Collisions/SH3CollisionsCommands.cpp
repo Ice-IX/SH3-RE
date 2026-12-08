@@ -50,7 +50,7 @@ public:
 };
 
 // the class name, also used by SH3ColManager (.data 0x100200f4)
-char g_szSH3CollisionsCommands[] = "SH3CollisionsCommands";     // FITTED name
+char g_szSH3CollisionsCommands[] = "SH3CollisionsCommands";     // our name
 
 class SH3CollisionsCommandsClass : public sRuntimeClass
 {

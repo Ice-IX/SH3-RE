@@ -1,7 +1,7 @@
-// SimLabel.cpp - _SimLabel, a user label on an object (FITTED file name; the runtime class name
+// SimLabel.cpp - _SimLabel, a user label on an object (our file name; the runtime class name
 // "_SimLabel", its description and the property name are attested), and the out-of-line members
 // of CSimAttached (SimAttached.h), the base of the weapons and parts.  TU 31 of the map in
-// re/docs/sh3sim.md: 0x1002dda0-0x1002e72f.  Member names are FITTED.
+// re/docs/sh3sim.md: 0x1002dda0-0x1002e72f.  Member names are ours.
 #include "SimAttached.h"
 
 #define SIMLABEL_CLASSID        0x35D41AB3

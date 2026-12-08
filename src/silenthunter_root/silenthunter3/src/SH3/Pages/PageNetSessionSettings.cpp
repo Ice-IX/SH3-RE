@@ -7,7 +7,7 @@
 static const int s_offOn[2] = { 0xb, 0xa };
 static const int s_sessionType[2] = { 0xbf5, 0xbf6 };
 static const int s_visibility[2] = { 0xbf8, 0xbf7 };
-static const int s_difficulty[4] = { 0x8fe, 0x8ff, 0x900, 0x901 }; static const char s_editDigits[] = "0123456789-+";   // FITTED name: the edit box charset, a plain .rdata object after the tables (0x525ab0, before the vftables)
+static const int s_difficulty[4] = { 0x8fe, 0x8ff, 0x900, 0x901 }; static const char s_editDigits[] = "0123456789-+";   // our name: the edit box charset, a plain .rdata object after the tables (0x525ab0, before the vftables)
 inline bool IsEditing(MenuEditBox* edit);   // FITTED: defined after Action (see the end of the file)
 // FUNCTION: SH3 0x00486eb0
 CPageNetSessionSettings::CPageNetSessionSettings(MenuItem* parent, const char* name)

@@ -14,7 +14,7 @@
 #define MOD_UI_SPAN_Y(cam, v)               v
 #endif
 #line 10
-static const float s_fTwo = 2.0f;   // FITTED name: Deckgun's own .rdata 2.0f (0x5247e8, first in its .rdata), read by all 8 sites
+static const float s_fTwo = 2.0f;   // our name: Deckgun's own .rdata 2.0f (0x5247e8, first in its .rdata), read by all 8 sites
 class CPageDeckgun : public MenuPage {
 public:
     CPageDeckgun(MenuItem* parent, const char* name);

@@ -27,7 +27,7 @@ using namespace MsgNet;
 #define MP_VK_F9              0x78
 
 // The object creator of a message (statically initialised, registered by the dynamic
-// initializer), as SH3Collisions' TColCreator.   // FITTED name
+// initializer), as SH3Collisions' TColCreator.   // our name
 template <class T, unsigned short ID>
 class TMPCreator : public IObjectCreator
 {
@@ -114,7 +114,7 @@ public:
 
 NetworkTesterClass g_NetworkTesterClass;       // 0x1005f968
 // The number of static messages posted per frame on bars 2 and 3 (.data 0x10058124, 0x10058128;
-// FITTED names).
+// our names).
 static int g_nStaticA = 1;
 static int g_nStaticB = 1;
 TMPCreator<CNTMessage, CNTMESSAGE_TYPE> CNTMessage::s_creator;    // 0x1005812c

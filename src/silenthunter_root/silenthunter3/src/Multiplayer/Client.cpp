@@ -38,7 +38,7 @@
 #define MPERR_PARAM         (-1001)         // 0xfc17
 #define MPERR_RANGE         (-1005)         // 0xfc13
 
-// --- views of other TUs (FITTED: names) ---
+// --- views of other TUs (our names) ---
 
 // A player ID (0x20 bytes; the session-info TU, ctor 0x1000a790, Reset 0x1000a770; its destructor
 // is empty and out of line, ICF-folded to 0x100085e0).
@@ -108,7 +108,7 @@ public:
     virtual short Stop();                                   // 26
 };
 
-// The game-service library's bit stream (FITTED view; ctor 0x10038360, the destructor is an empty
+// The game-service library's bit stream (our view; ctor 0x10038360, the destructor is an empty
 // out-of-line function, ICF-folded to 0x100085e0).
 class CGSBitStream
 {
@@ -132,7 +132,7 @@ public:
     }
 };
 
-// The start-of-game message (FITTED: names): the start time, a parameter of StartGame and the
+// The start-of-game message (our names): the start time, a parameter of StartGame and the
 // player list.
 struct SStartInfo
 {
@@ -175,7 +175,7 @@ struct SBarrier
     void Clear() { m_bSet = false; m_nSources = 0; m_bTimed = false; m_nTime = 0; }
 };
 
-// the interfaces (FITTED: names; the slot order is the vftables')
+// the interfaces (our names; the slot order is the vftables')
 class IClientPlayers                                        // +0x18, ID 0xAB0550BA
 {
 public:
@@ -355,7 +355,7 @@ public:
     virtual void *GetCallback();
 
     // IClientMessages
-    virtual int GetMessageCount() { return m_nMsgs; }      // FITTED name (0x10007910: ICF)
+    virtual int GetMessageCount() { return m_nMsgs; }      // our name (0x10007910: ICF)
     virtual short SendMessage(unsigned char type, void *data, int size, unsigned short to, int flags);
     virtual short Receive(unsigned char *type, char **data, short *size, unsigned short *from, int flags);
     virtual short Send(void *data, int size, unsigned short to, int flags);

@@ -1,4 +1,4 @@
-// Sim.cpp - the first /GL object of SH3Sim.act (FITTED file name; the TU has no __FILE__ of its
+// Sim.cpp - the first /GL object of SH3Sim.act (our file name; the TU has no __FILE__ of its
 // own): the base controllers' out-of-line members, _SimMan, its runtime class and the Sim.cfg
 // settings.  It emits the header inlines of Sim.h (and of SimMessages.h's CSimObjMsg) at
 // 0x10001000-0x100021ff.  re/docs/sh3sim.md.
@@ -51,7 +51,7 @@ void *CSimController::s_p44984;
 void *CSimController::s_ap44988[1024];
 void *CSimController::s_p45988;
 
-static float s_aWavesPrev[65 * 65];         // the sea grid's heights at the last Update   // FITTED name
+static float s_aWavesPrev[65 * 65];         // the sea grid's heights at the last Update   // our name
 static float s_aWaves[65 * 65];             // wave heights of the 65x65 grid (Update: their vertical speeds)
 static float s_fWavesTime;                  // the sea's time at the last Update (SetInstance: FLT_MAX, none yet; .bss in the original)
 
@@ -345,7 +345,7 @@ void _SimMan::SetInstance(_SimMan *p)
     s_fWavesTime = 3.402823466e+38F;
 }
 
-// x rounded to the nearest integer, its sign kept (the 2^23 add below 2^23, _ftol above).   // FITTED name
+// x rounded to the nearest integer, its sign kept (the 2^23 add below 2^23, _ftol above).   // our name
 // FUNCTION: SH3SIM 0x10001f90
 __declspec(noinline) float SimRound(float x)   // FITTED noinline (out of line in the original: 2 calls in WaveHeight)
 {
@@ -366,7 +366,7 @@ __declspec(noinline) float SimRound(float x)   // FITTED noinline (out of line i
 // with the period m_pGame+0x36C/+0x374 x 30 m) scaled by +0x370 and Sim.cfg's amplitude, and
 // through v (in: a vertical speed) the grid's vertical speed there, damped by the attenuation.
 // Raw CGameSim offsets (+0x2D0: the sea object, its +0x38 the vertices; +0x36C..+0x374 the
-// sea's scale): FITTED views.
+// sea's scale): our views.
 // FUNCTION: SH3SIM 0x100018c0
 __declspec(noinline) float _SimMan::WaveHeight(float x, float z, float *v)   // FITTED noinline (out of line in the original)
 {
@@ -401,7 +401,7 @@ int _SimMan::Init()
     return 0;
 }
 
-// Night light (the AI's 0.21 threshold).   // FITTED name
+// Night light (the AI's 0.21 threshold).   // our name
 inline bool SimDark(float light) { return light < 0.21f; }
 
 // Per frame: the lights (re-collected when the scene's light state changed; m_fLight the mean
@@ -409,7 +409,7 @@ inline bool SimDark(float light) { return light < 0.21f; }
 // two scene ranges (+0xDB0/+0xDB4 from CGameSim +0x7A8/+0x7AC x +0x7C0), the sea grid's
 // vertical speeds (s_aWaves, from the heights of the last frame while the sea's time +0x3D8 is
 // unchanged) and the sea state m_fWaves (the mean absolute height x 10 x +0x370: 1 / 422.5).  +0x58 holds dt as a
-// float (Sim.h's m_pCamera: a FITTED view); raw CGameSim/sLight offsets.
+// float (Sim.h's m_pCamera: a our view); raw CGameSim/sLight offsets.
 // FUNCTION: SH3SIM 0x10001a10
 void _SimMan::Update(float dt)
 {
@@ -806,7 +806,7 @@ __declspec(noinline) void SimUpdateMatrices(sObject *obj, int flags, bool act)  
 inline void SimXformPt(Transform3D *t, float *p, float *out);
 
 // The position of p (0: the origin) of obj in the frame of its ancestor anc (out esi, obj edi,
-// anc ebx, p ecx); zero when obj is 0 or anc itself.   // FITTED name
+// anc ebx, p ecx); zero when obj is 0 or anc itself.   // our name
 // FUNCTION: SH3SIM 0x10002b60
 void SimPosIn(float *out, sObject *obj, sObject *anc, float *p)
 {
@@ -832,7 +832,7 @@ void SimPosIn(float *out, sObject *obj, sObject *anc, float *p)
     }
 }
 
-// out = t * p (a point through a local transform; t in eax).   // FITTED name
+// out = t * p (a point through a local transform; t in eax).   // our name
 // FUNCTION: SH3SIM 0x10002c10
 void SimXformPt(Transform3D *t, float *p, float *out)
 {

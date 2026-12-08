@@ -3,7 +3,7 @@
 // (only a vptr; GetType: 0xc3b4; the lobbies' Configure accepts type 0xc3b9 only, e.g. 0x10042165; the service
 // settings 0x100443a0- (type 0xc3b6) derive from it too) and the lobby's
 // settings: a mode (1 = LAN, 2 = a server address with the port 0x496d = 18797) and the address.  Lobby.cpp
-// (CLobby::Init) makes one on the stack.  No __FILE__: the file name and every name are FITTED.  The derived
+// (CLobby::Init) makes one on the stack.  No __FILE__: the file name and every name are ours.  The derived
 // deleting destructor is ICF-folded with the base's (0x10038600).  No /GS (docs/multiplayer.md).
 #include "../../../Kernel/Kernel.h"
 #include "GSItem.h"

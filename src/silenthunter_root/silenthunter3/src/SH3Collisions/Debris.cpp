@@ -12,10 +12,10 @@
 
 #define DEBRIS_CLASSID      0x4D90186A
 #define ZONES_CLASSID       0x1D477B17      // the SH3ZonesCtrl sub-object of a geometry
-#define MSG_ZONES_GETMESH   10000           // FITTED name: returns the zones' mesh (CZonesMesh)
+#define MSG_ZONES_GETMESH   10000           // our name: returns the zones' mesh (CZonesMesh)
 
 float RandomRange(float min, float max);    // AmmoDamageInfo.cpp
-void UpdateZones(sObject *obj);             // FITTED name: 0x1000fda0 (another TU)
+void UpdateZones(sObject *obj);             // our name: 0x1000fda0 (another TU)
 
 // FITTED: an inline copy of RandomRange (Start inlines it, Action calls the out-of-line one)
 inline float RandomRangeInline(float min, float max)
@@ -26,7 +26,7 @@ inline float RandomRangeInline(float min, float max)
 }
 
 // The list node by which other TUs find the debris controllers (vftable 0x100197f4).
-template <class T> struct TListNode : public sAutoList     // FITTED name
+template <class T> struct TListNode : public sAutoList     // our name
 {
     T *owner;                       // +0x0C
     TListNode() : sAutoList(0) { owner = 0; }

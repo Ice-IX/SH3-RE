@@ -4,7 +4,7 @@
 // (CZoneState, 0x68 bytes each, kept by SH3ZonesCtrl), its sinking and the network replication
 // of the damage: the controller is itself the CDamageMessage it sends (base at +0x40) and an
 // ISaveLoad (+0x74).  Debris creates it directly (Debris.cpp's CSinking).  The controller code was
-// written in the eighth pass (FITTED member names; see re/docs/sh3collisions.md).
+// written in the eighth pass (our member names; see re/docs/sh3collisions.md).
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 #include "../Utils/Utils.h"
@@ -94,7 +94,7 @@ struct CZoneShape                   // SH3ZonesCtrl.h's CZone
 };
 
 // The damage state of a zone (0x68 bytes, vftable 0x1001a520; SH3ZonesCtrl keeps an array of them).
-struct CZoneState                               // FITTED name
+struct CZoneState                               // our name
 {
     CZoneState *m_pParent;          // +0x04  the zone it is linked to
     CZoneState **m_pLinks;          // +0x08
@@ -133,7 +133,7 @@ struct SZoneNet
     void Apply(CZoneState *z);
 };
 
-// The zones of an object (SH3ZonesCtrl.h's CZonesCtrl).   // FITTED view
+// The zones of an object (SH3ZonesCtrl.h's CZonesCtrl).   // our view
 struct CZonesMeshV { void *_vfptr; void *m_p04; void *m_p08; int m_n0C; int m_n10; char *m_pAll; int m_nAll; };
 struct CZonesCtrlV : public sRefTarget
 {   void *m_pSwitchVfptr;           // +0x28 (IRuntimeSwitch, the second base)
@@ -144,7 +144,7 @@ struct CZonesCtrlV : public sRefTarget
     virtual int GetZoneCount() = 0; // 11
 };
 
-// The ColisionableObject controller (ColisionableObject.h; only what is used here).   // FITTED view
+// The ColisionableObject controller (ColisionableObject.h; only what is used here).   // our view
 struct CColObjV : public sController
 {
     char  _pad40[0x17C - 0x40];
@@ -244,7 +244,7 @@ public:
     }
 };
 
-sAutoPointer g_DamagePointer;                   // 0x10020398   // FITTED name and file
+sAutoPointer g_DamagePointer;                   // 0x10020398   // our name and file
 DamageEffectsClass g_DamageEffectsClass;        // 0x100203c4
 static sRuntimeClass *s_pHydroClass;            // 0x10020390
 static sRuntimeClass *s_pColObjectClass;        // 0x10020394
@@ -275,7 +275,7 @@ struct SLinkCtx
 };
 
 // FUNCTION: SH3COLLISIONS 0x10005220
-// Damages the zones linked to a flooded zone.   // FITTED name
+// Damages the zones linked to a flooded zone.   // our name
 static int DamageLinked(sObject *obj, CZoneState *zone, void *ctx_)
 {
     SLinkCtx *ctx = (SLinkCtx *)ctx_;
@@ -298,7 +298,7 @@ void DamageEffects::ConfigObject(unsigned int cfg)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10005300
-// The first controller of a class in an object or its parents (render controllers first).  // FITTED name
+// The first controller of a class in an object or its parents (render controllers first).  // our name
 sController *FindController(unsigned int id, sObject *obj, bool running)
 {
     for (;;) {
@@ -1052,7 +1052,7 @@ float CZoneState::GetTimeToSink()
 }
 
 // FUNCTION: SH3COLLISIONS 0x10007370
-// The corner of a box on the side a direction points to.   // FITTED name
+// The corner of a box on the side a direction points to.   // our name
 void BoxCorner(float *dir, float *box, float *out)
 {
     out[0] = dir[0] >= 0.0f ? box[3] : box[0];

@@ -1,6 +1,6 @@
-// AIHumanSub.cpp - cmdr_AIHumanSub, the AI commander of the player's submarine (FITTED file name;
+// AIHumanSub.cpp - cmdr_AIHumanSub, the AI commander of the player's submarine (our file name;
 // the runtime class name "cmdr_AIHumanSub" and its description are attested).  TU 18 of the map
-// in re/docs/sh3sim.md: 0x10018d40-.  Member names FITTED (Sim/AICmdr.h).
+// in re/docs/sh3sim.md: 0x10018d40-.  Member names are ours (Sim/AICmdr.h).
 //
 // Image: SH3Sim.act.  In game terms: the commander attached to the player's own U-boat.  It does
 // not steer or fight (its Update is only cmdr_AIUnit's: hostility timer, terrain height); it

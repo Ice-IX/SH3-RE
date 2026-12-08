@@ -1,9 +1,9 @@
 // Sensor.cpp - obj_Sensor, a sensor (lookout, radar, hydrophone, sonar) and its coverage
-// (FITTED file name; the runtime class name "obj_Sensor", its description, the property names
+// (our file name; the runtime class name "obj_Sensor", its description, the property names
 // and the type enum are attested).  TU 37 of the map in re/docs/sh3sim.md:
 // 0x1002fab0-0x1003002f.  Its inline members (GetClassID, IsKindOf, Clone, CreateInstance) lie
 // in TU 31's class-definition block in the original (0x1002e2f0-0x1002e39f); our link emits
-// them here.  Member names FITTED.
+// them here.  Member names are ours.
 #include "Sensor.h"
 #include "AICmdr.h"
 #include <math.h>

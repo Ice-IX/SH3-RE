@@ -1,5 +1,5 @@
 // GSLobby.cpp - the game-service library's lobby base (Multiplayer.act, 0x10041d70-0x10042233, between
-// GSString.cpp and GSTimerBase.cpp).  No __FILE__: the file name and every name are FITTED.  An abstract lobby
+// GSString.cpp and GSTimerBase.cpp).  No __FILE__: the file name and every name are ours.  An abstract lobby
 // (vftable 0x10054db4, IGSLobby vftable 0x10054d90, vbtable 0x10054ddc) with the virtual base IGSLobbyCore
 // (vftable 0x10054da4 in it, at +0x95fc with its vtordisp at +0x95f8): the lobby settings (GSLobbySettings.cpp),
 // the configured/open/notify flags, the session list of the next object (64 records of 0x254 bytes), a name,

@@ -9,7 +9,7 @@
 #include "../Stability/Stability.h"
 inline float RandomRange(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10)) + min; }
 inline float FastSqrt(float f) { *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00; return f; }
-static float RandomBetween(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }   // == Flash.cpp's RandomRange (ICF); FITTED name
+static float RandomBetween(float min, float max) { if (min >= max) return max; return (float)((max - min) * (Random32() * 2.3283064365386963e-10) + min); }   // == Flash.cpp's RandomRange (ICF); our name
 inline float FastInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; } inline void RainAdd(float *a, const float *b) { a[0] += b[0]; a[1] += b[1]; a[2] += b[2]; }   // P4b: RainAdd, Action's vector adds (stored per step, as the original)
 // The rain: DropsNumber streaks (head and tail colour/alpha, random size MinSize..MaxSize) kept in
 // a cylinder around the camera; each drop falls at FallSpeed and is blown by the global wind plus

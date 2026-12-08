@@ -1,6 +1,6 @@
 // GSService.h - the game-service library's service base (GSService.cpp, 0x10045f20-0x100461e6) and its
 // virtual base IGSService, shared by GSService.cpp and the client link service GSLink.cpp (0x100443a0-).
-// FITTED: the header and every name in it.  CGSService (vftable 0x100553e0, IGSService vftable 0x100553d0 in
+// ours: the header and every name in it.  CGSService (vftable 0x100553e0, IGSService vftable 0x100553d0 in
 // it, vbtable 0x100553f8, a vtordisp in front of the virtual base): Configure/Start/Process/Stop check the
 // state flags and call the derived class's Do* implementation.
 #ifndef GSSERVICE_H

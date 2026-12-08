@@ -19,7 +19,7 @@ STAB_SWITCH(FixCollisionCrewReaction, 0)
 #define SHIPDAMAGESTATE_CLASSID 0x91CCD685
 #define COLOBJECT_CLASSID       0x3420F55B      // the "ColisionableObject" controller
 #define ZONESCTRL_ID            0x1D477B17      // the SH3ZonesCtrl user data
-#define MSG_GET_COLMGR          0x095BC8D4      // returns the hit listener registry   // FITTED name
+#define MSG_GET_COLMGR          0x095BC8D4      // returns the hit listener registry   // our name
 #define GAMEROOT_CLASSID        0x775ABC28
 #define COLMANAGER_CLASSID      0x36261551      // SH3ColManager.cpp (COL-13)
 
@@ -34,7 +34,7 @@ public:
 };
 
 // The registry of the hit listeners (ColisionableObject.h; vftable 0x10019ee4: [0] the deleting destructor,
-// [1] Register 0x100046d0, [2] Unregister 0x10004620).   // FITTED names
+// [1] Register 0x100046d0, [2] Unregister 0x10004620).   // our names
 class IHitListeners
 {
 public:
@@ -44,7 +44,7 @@ public:
 };
 bool ColHitListenersAlive(void *reg);           // COL-12 (ColisionableObject.cpp)
 
-// The ColisionableObject controller (ColisionableObject.cpp), as far as it is used here.  // FITTED names
+// The ColisionableObject controller (ColisionableObject.cpp), as far as it is used here.  // our names
 struct CColObjectView : public sController
 {
     char  _pad40[0xB4 - 0x40];
@@ -52,14 +52,14 @@ struct CColObjectView : public sController
     float m_fDamage;                // +0xB8
 };
 
-// The properties of a zone (SH3ZonesCtrl.cpp).   // FITTED names
+// The properties of a zone (SH3ZonesCtrl.cpp).   // our names
 struct CZoneProps
 {
     char  _pad00[0x2C];
     int   m_nCompartment;           // +0x2C
 };
 
-// A zone of SH3ZonesCtrl (0x68 bytes).   // FITTED names
+// A zone of SH3ZonesCtrl (0x68 bytes).   // our names
 class CZoneInfo
 {
 public:

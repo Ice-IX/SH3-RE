@@ -53,7 +53,7 @@ bool __stdcall GSGetServer(int type, int index, char *ip, unsigned short *port);
 int __stdcall GSGetConfigInt(char *section, char *key, int def);            // 0x10010310
 void __stdcall GSUnloadConfig();                                            // 0x10010330
 
-// --- the game-service library's remote lobby: GameServiceSDK/GSLobbyRemote.h (FITTED view; the
+// --- the game-service library's remote lobby: GameServiceSDK/GSLobbyRemote.h (our view; the
 // functional build links the stub GameServiceSDK/GSLobbyStub.cpp, docs/dll-rebuild/P12.md) ---
 #include "GameServiceSDK/GSLobbyRemote.h"
 

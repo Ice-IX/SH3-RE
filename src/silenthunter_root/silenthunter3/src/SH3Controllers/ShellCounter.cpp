@@ -1,5 +1,5 @@
 // ShellCounter.cpp - the "ShellCounter" action controller (SH3Controllers.act, 0x100102a0-0x10010590;
-// no __FILE__ of its own: the .cpp name is FITTED, ShellCounter.h is attested by the Clone and
+// no __FILE__ of its own: the .cpp name is ours, ShellCounter.h is attested by the Clone and
 // CreateInstance allocations).  Its runtime class object is 0x1001f6c0 (.text$yc initializer).
 #include "ShellCounter.h"
 #include "../Stability/Stability.h"

@@ -134,7 +134,7 @@ SonarCtl::SonarCtl(SonarCtl &other) : TRuntime<SonarCtl, 947903992, sRenderContr
 //    the beam widens by the target sound's min radius / 10): volume
 //    (100 - 40 * dist / range) * (0.7 + 0.3 * how centred), the larger of the two counting;
 //  * the sound gets Clamp(0, 100, gain * target level * volume / 100), gain = g_fMusicVolume
-//    (a name FITTED: SHSound message 0x6E sets it when the hydrophone is switched on).
+//    (a name is ours: SHSound message 0x6E sets it when the hydrophone is switched on).
 // FUNCTION: SH3SOUND 0x10009250
 void SonarCtl::Action(float)
 {

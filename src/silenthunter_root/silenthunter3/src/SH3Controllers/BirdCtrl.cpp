@@ -1,7 +1,7 @@
 // BirdCtrl.cpp - "BirdCtrl" (SH3Controllers.act; no __FILE__ of its own: the second TU by link
 // order, 0x100012a0-0x100032d0; BirdCtrl.h is attested, the .cpp name is not).
 // The flock (UpdateFlock: a boids model with separation, alignment, the goal, unit and sea
-// avoidance) and Action follow the original's code; all names are FITTED.  The 'eh vector constructor iterator' at 0x10001320 is
+// avoidance) and Action follow the original's code; all names are ours.  The 'eh vector constructor iterator' at 0x10001320 is
 // emitted here first (ICF-shared with SelfColor).
 #include "BirdCtrl.h"
 #include <math.h>
@@ -36,14 +36,14 @@ void VecScale(float *out, float *v, float s)
 }
 
 sObject *g_pBirdRoot;               // 0x1001f184: the game root of the last BirdCtrl (id of the creation)
-BirdCtrlClass g_BirdClass;      // 0x1001f188 (FITTED name, chosen for the .bss order)
+BirdCtrlClass g_BirdClass;      // 0x1001f188 (our name, chosen for the .bss order)
 #define BIRD_REPEL 0.8f              // full repulsion above this closeness
 static float Sqr(float x) { return x * x; }
 static float Inv(float x) { return 1.0f / x; }  // FITTED: the original's initializer is dynamic
 float g_fBirdDist2 = Sqr(1.0f);                 // 0x1001f1a4  neighbour distance^2 (dynamic initializer)
 float g_fBirdRepel = Inv(1.0f - BIRD_REPEL);    // 0x1001f1a8  (dynamic initializer: 0x40a00001)
 
-// the player's unit and the unit grid of the game root (FITTED views)
+// the player's unit and the unit grid of the game root (our views)
 #define BIRD_PLAYER()       FLD(sObject *, g_pBirdRoot, 0x7F8)
 #define BIRD_NOPLAYER()     (!g_pBirdRoot || !BIRD_PLAYER())     // COL-53
 struct BirdUnitGrid { sObject **items; int count; char _pad[0x58]; int cx, cz; };
@@ -401,7 +401,7 @@ void BirdCtrl::Action(float dt)
     }
     STAB_RET(BIRD_NOPLAYER() && (m_fGroupTime > 1.0f || m_bGroup || m_bActive)) if (!m_pBirdObj[0])   // COL-53: no player unit: only when this frame reads it below (FindBirdGroup, a group or an active flock); otherwise the statics and timers run as in the original
         return;
-    static float prev[3];           // 0x1001f1ac (function-local statics: after the TU's .bss; FITTED names)
+    static float prev[3];           // 0x1001f1ac (function-local statics: after the TU's .bss; our names)
     static float cur[3];            // 0x1001f1b8
     VecCopy(prev, cur);
     VecCopy(cur, m_pBirdObj[0]->local.t);

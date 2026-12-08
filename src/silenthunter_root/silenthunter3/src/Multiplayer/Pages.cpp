@@ -115,7 +115,7 @@ void CPageBase::Reset()
 
 // Saves the session for a later load: the replay (.rep), the player settings (.psc, one .p<n> per
 // player) and the player count (.nop).  Allowed in master modes 0 and 1 while a replay reader
-// exists; arg points to SSavePaths (directory and base name).  The name StartGame is FITTED.
+// exists; arg points to SSavePaths (directory and base name).  The name StartGame is ours.
 // FUNCTION: MULTIPLAYER 0x1000c2a0
 // (logic complete; the original saves ebp/esi only after the early failure exit and keeps `this` in
 // ebx, ours pushes all four registers up front and spills `this`)

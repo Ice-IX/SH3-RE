@@ -1,6 +1,6 @@
 // SimpleCrypt.h - the game-service library's message cipher (SimpleCrypt.cpp, 0x10040960-0x100413e3; vftable
 // 0x10054cac; 0x24c bytes: GSLink.h's two ciphers at +0x22B4/+0x2500).  The class name is attested by the error
-// texts; the file name and every member name are FITTED (nineteenth pass: the one declaration of the class, used by
+// texts; the file name and every member name are ours (nineteenth pass: the one declaration of the class, used by
 // the link, the client, the service and the message packers in place of their SPlayerQueue/CSimpleCrypt views).
 #ifndef GS_CLASS_CSIMPLECRYPT
 #define GS_CLASS_CSIMPLECRYPT

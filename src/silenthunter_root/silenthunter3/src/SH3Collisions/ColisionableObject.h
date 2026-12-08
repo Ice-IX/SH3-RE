@@ -1,5 +1,5 @@
 // ColisionableObject.h - the helper classes of ColisionableObject.cpp shared with SH3ColManager.cpp
-// (FITTED file name; the image has no __FILE__ strings).  // FITTED names
+// (our file name; the image has no __FILE__ strings).  // our names
 #ifndef SH3COLLISIONS_COLISIONABLEOBJECT_H
 #define SH3COLLISIONS_COLISIONABLEOBJECT_H
 #include "../Kernel/Kernel.h"
@@ -111,7 +111,7 @@ public:
 
 // r = tr * v (a point by a Transform3D) and r = m * v (rotation only): ColisionableObject.cpp's
 // 0x100016a0 and RestrictMovement.cpp's 0x10008aa0, called by the other TUs; the inline form is
-// the expansion other TUs have in place.   // FITTED names
+// the expansion other TUs have in place.   // our names
 void TransformPoint(float *r, float *tr, float *v);
 void RotateVector(float *r, float *m, float *v);
 bool PointInBox(float *box, float *p);              // ColisionableObject.cpp (0x10001730)
@@ -122,7 +122,7 @@ inline void TransformPointInline(float *r, float *tr, float *v)
     r[2] = z; r[0] = x; r[1] = y;
 }
 
-// A list of linked nodes (ColisionableObject's base at +0x40; vftables 0x1001963c/0x10019648).  // FITTED names
+// A list of linked nodes (ColisionableObject's base at +0x40; vftables 0x1001963c/0x10019648).  // our names
 class IObjList
 {
 public:
@@ -147,7 +147,7 @@ public:
 };
 
 // The rigid body of a ship (ColisionableObject +0xC8; another DLL's controller).  Only the slots
-// SH3Collisions calls are named.   // FITTED names and signatures
+// SH3Collisions calls are named.   // our names and signatures
 struct CRigidBody : public sController
 {
     bool        m_bStarted;         // +0x40
@@ -185,7 +185,7 @@ struct CRigidBody : public sController
 class ColisionableObject;
 
 // The record of a collision between two objects (Action, CollidePair) or with the terrain (the
-// common 0x40 head).   // FITTED names
+// common 0x40 head).   // our names
 struct SColPair
 {
     ColisionableObject *m_pA;       // +0x00
@@ -236,7 +236,7 @@ struct SRayHit
 };
 
 // The collision effect slots of a colliding object (SH3CollisionEffects.cpp's CCollisionFx; the
-// controller's base at +0x74).   // FITTED name
+// controller's base at +0x74).   // our name
 #ifndef SH3COL_CCOLLISIONFX
 #define SH3COL_CCOLLISIONFX
 struct CCollisionFx
@@ -261,7 +261,7 @@ template <class T> struct TListNode : public sAutoList
 };
 #endif
 
-// The net object of a controller (message 0x47; vftables 0x10019bb4/0x10019b48).   // FITTED name
+// The net object of a controller (message 0x47; vftables 0x10019bb4/0x10019b48).   // our name
 class CColObjNet : public TColMessage<0x47>
 {
 public:
@@ -281,14 +281,14 @@ public:
     virtual unsigned int GetPhysicalDest() { return 2; }   // (0x10005da0, ICF-folded)
 };
 
-#define MSG_COL_SETNET     0xF2127783      // FITTED names
+#define MSG_COL_SETNET     0xF2127783      // our names
 #define MSG_COL_GETFX       0x49D021E3
 #define MSG_COL_GETLIST     0x506DC2C6
 #define MSG_COL_LISTENERS   0x095BC8D4
 #define MSG_COL_MOVE        0x4A342CBD
 #define COLNET_SAVELOAD_IID 0xDC4D7B64
 
-// The collisionable object controller (0x1CC bytes; class 0x3420F55B).   // FITTED names
+// The collisionable object controller (0x1CC bytes; class 0x3420F55B).   // our names
 // Put on every ship, submarine and other unit that can be hit: it owns the hull's hit points and
 // armor, routes hits to the damage zones, applies pressure (crash depth) damage, breaks the ship
 // in two and decides when it has sunk, and mirrors all of that to the other machines in
@@ -300,7 +300,7 @@ public:
     // (+0xA4..+0xAF: CCollisionFx::m_fTimer, the base at +0x74; no own member here, 2026-11-04)
     float       m_fArmor;           // +0xB0  "ArmorLevel" (cm of armor, 0..100 per the editor text)
     float       m_fHitPoints;       // +0xB4  "Hit_Points": the full hit points of the hull
-    float       m_fMaxHitPoints;    // +0xB8  the REMAINING hit points (despite the FITTED name)
+    float       m_fMaxHitPoints;    // +0xB8  the REMAINING hit points (despite the our name)
     float       m_fRebound;         // +0xBC  "Rebound" (0..1, collision restitution)
     float       m_fCrashDepth;      // +0xC0  "CrashDepth" (metres in the data, x0.1 after Start)
     float       m_fCrashSpeed;      // +0xC4  "CrashSpeed" (hit points per second below crash depth)

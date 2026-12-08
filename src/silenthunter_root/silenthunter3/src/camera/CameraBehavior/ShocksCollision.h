@@ -1,6 +1,6 @@
 // ShocksCollision.h - pendulums shaken by collisions (original name and directory: __FILE__
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\camera\camerabehavior\ShocksCollision.h";
-// EngAlloc lines 28, 52, 71 and 94 must stay).  The listener interface and the event data are FITTED.
+// EngAlloc lines 28, 52, 71 and 94 must stay).  The listener interface and the event data are ours.
 #ifndef CAMERABEHAVIOR_SHOCKSCOLLISION_H
 #define CAMERABEHAVIOR_SHOCKSCOLLISION_H
 #include "ElasticPendulum.h"

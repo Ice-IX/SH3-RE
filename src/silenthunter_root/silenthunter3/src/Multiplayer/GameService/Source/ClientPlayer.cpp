@@ -1,6 +1,6 @@
 // ClientPlayer.cpp - a player of the client's list (Multiplayer.act, 0x100418c0-0x10041ae8, vftable 0x10054d80;
 // the array of ClientPlayerList.cpp).  An item (GSItem.cpp) with two timers and the state of a running transfer.
-// No __FILE__: the file name and every member name are FITTED (GSItem.h); the class name is
+// No __FILE__: the file name and every member name are ours (GSItem.h); the class name is
 // ClientPlayerList.cpp's.  Its `??_E` is ClientPlayerList.cpp's COMDAT copy (0x10040820).  No /GS
 // (docs/multiplayer.md).
 #include "../../../Kernel/Kernel.h"

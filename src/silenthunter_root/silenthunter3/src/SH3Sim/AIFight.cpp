@@ -1,7 +1,7 @@
-// AIFight.cpp - cmdr_AIFight, the fighting AI commander (FITTED file name; the runtime class name
+// AIFight.cpp - cmdr_AIFight, the fighting AI commander (our file name; the runtime class name
 // "cmdr_AIFight" and its description are attested).  TU 17 of the map in re/docs/sh3sim.md:
 // 0x10016600-0x10018d3f.  It opens with the class-definition inlines of the commanders' net
-// classes and of CAIPoint.  Member names FITTED (Sim/AICmdr.h).
+// classes and of CAIPoint.  Member names are ours (Sim/AICmdr.h).
 //
 // Image: SH3Sim.act.  In game terms: the AI's eyes and guns, shared by ships, coastal defenses and
 // aircraft.  It holds:
@@ -35,7 +35,7 @@ class wpn_Searchlight;
 void __stdcall SimLightSweep(wpn_Searchlight *l, float *aim, float range, float speed);   // 0x10011160 (Searchlight.cpp)
 
 // A gun of the unit's armament: wpn_Cannon's layout from +0x11C and its slots 28-37 (the
-// searchlights share slot 28).   // FITTED view
+// searchlights share slot 28).   // our view
 class CSimAIGun : public obj_Turret
 {
 public:
@@ -70,7 +70,7 @@ public:
 };
 
 // The fire priorities of the gun classes (AA, main, secondary) per commander kind and target
-// kind (negative: never), and the searchlights' per target kind.   // FITTED names
+// kind (negative: never), and the searchlights' per target kind.   // our names
 // Indices: [own unit kind 0..6][0 = AA gun, 1 = cannon with AA rounds, 2 = cannon without][target
 // kind 0..6]; the kinds come from SimAIKind (AIUnit.cpp) - kind 5 (unit types 300-306) is, by these
 // tables and the time-fused AA fire, the aircraft.  Higher is preferred.
@@ -85,7 +85,7 @@ int g_aAIFirePrio[7][3][7] = {
 };
 int g_aAILightPrio[7] = { 0, 3, 3, 1, 3, 5, 0 };
 
-// The game's player object (CGameSim +0x7F8).   // FITTED view
+// The game's player object (CGameSim +0x7F8).   // our view
 inline sObject *SimPlayer(CGameSim *g) { return *(sObject **)((char *)g + 0x7F8); }
 
 // An exponentially distributed random time (log of a uniform 32-bit value).   // FITTED
@@ -109,7 +109,7 @@ __forceinline bool SimAIEnemy(cmdr_AIUnit *me, cmdr_AIUnit *u)
     return (g->m_nSide ^ side) == 3 || (side == 0 && u->m_dHostile != 0);
 }
 
-// The vector helpers of AIShip.cpp (FITTED names).
+// The vector helpers of AIShip.cpp (our names).
 inline void SimSub3(float *d, const float *a, const float *b)
 {
     d[0] = a[0] - b[0];
@@ -328,7 +328,7 @@ void cmdr_AIFight::Detect(CAIPoint *p, cmdr_AIUnit *u, float t)
 {
     CSimUnit *o = (CSimUnit *)u->m_Link.m_pTarget;
     CSimUnit *me = (CSimUnit *)m_Link.m_pTarget;
-#define hp ((CAIPoint *)((char *)u + 0x198))           // FITTED view of cmdr_AIHumanSub (no local: the original re-derives it)
+#define hp ((CAIPoint *)((char *)u + 0x198))           // our view of cmdr_AIHumanSub (no local: the original re-derives it)
     if (o->target == SimPlayer(m_pGame) && hp->m_Link.m_pTarget == this)
         SimUnlink(&hp->m_Link);
     float d[3];
@@ -521,7 +521,7 @@ void cmdr_AIFight::vf30(float dt)
     m_fE4 += dt;
     if (m_fE4 >= m_fE0) {
         CAIPoint *p = m_pE8, *next;
-        bool had = p != 0;                      // FITTED name
+        bool had = p != 0;                      // our name
         m_bDC = false;
         for (; p; p = next) {
             cmdr_AIUnit *u = (cmdr_AIUnit *)p->m_Link.m_pTarget;

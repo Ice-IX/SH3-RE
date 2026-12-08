@@ -1,6 +1,6 @@
-// Shell.cpp - amun_Shell, a gun's shell (FITTED file name; the runtime class name "amun_Shell",
+// Shell.cpp - amun_Shell, a gun's shell (our file name; the runtime class name "amun_Shell",
 // its description and the property names are attested).  TU 24 of the map in re/docs/sh3sim.md:
-// 0x100202a0-0x10020b0f.  Member names FITTED.
+// 0x100202a0-0x10020b0f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a gun round in flight (deck gun, flak, ship guns, coastal
 // batteries).  The firing gun (wpn_Cannon) clones the shell prototype and gives it its muzzle
@@ -120,7 +120,7 @@ int amun_Shell::Init()
     return 0;
 }
 
-// A fast square root (an unsigned shift).   // FITTED name
+// A fast square root (an unsigned shift).   // our name
 __forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 
 // The flight in sub-steps of at most 0.05 s: move, subtract the distance flown from the fuse range

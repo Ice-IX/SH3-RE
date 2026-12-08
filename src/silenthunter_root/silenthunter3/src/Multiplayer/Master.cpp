@@ -144,7 +144,7 @@ public:
 // P12 fix: Replay.cpp's reader is the 0x8050-byte class (ctor 0x1000b3d0, vftable 0x1004f870) and its
 // writer the 0x8138-byte one (ctor 0x1000bac0, vftable 0x1004f8b8, SetTime in slot 7); these views had the
 // two names the other way round, so our build constructed a writer in a 0x8050-byte block (heap overrun)
-// and readers where the original makes writers.  The master's member and slot names below are FITTED and
+// and readers where the original makes writers.  The master's member and slot names below are ours and
 // stay: "m_pWriter" (CreateWriter) holds the replay READER, "m_pReaderA/B" hold WRITERS (as the pages'
 // IMasterView slots 19 GetWriterB / SaveAs show).
 class CReplayReader

@@ -1,5 +1,5 @@
 // GSSession.h - the game-service library's session record and session list (GSSession.cpp, GSSessionList.cpp;
-// Multiplayer.act 0x10042330-0x10042d57).  FITTED: the header and every name in it.  The list calls the
+// Multiplayer.act 0x10042330-0x10042d57).  ours: the header and every name in it.  The list calls the
 // record's constructor, destructor, Clear and Copy out of line, so the two classes are separate objects (the
 // .\Source objects are /Ob2 compiles).
 #ifndef GSSESSION_H
@@ -8,7 +8,7 @@
 #include <string.h>
 #include "GSBitStream.h"
 
-// The library's helpers (FITTED views; the calls bind by address).
+// The library's helpers (our views; the calls bind by address).
 void GSClearString(char *s);                                // 0x10041be0
 void CopyName(char *dst, const char *src, int size);        // 0x10041c10
 int GSStrCmp(const char *a, const char *b);                 // 0x10041ca0

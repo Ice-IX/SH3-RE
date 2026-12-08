@@ -1,6 +1,6 @@
 // SimpleCrypt.cpp - the game-service library's message cipher (Multiplayer.act, 0x10040960-0x100413e3, between
 // ClientPlayerList.cpp and GSTrace.cpp; vftable 0x10054cac).  The class name and InitScrambleMatrix are attested
-// by the error texts; the file name and every other name are FITTED.  A message is mixed (a running xor plus a
+// by the error texts; the file name and every other name are ours.  A message is mixed (a running xor plus a
 // nibble rotation), scrambled in 8-byte blocks by one of 0x4f1 permutations of eight positions and xored with two
 // sets of four key streams (key lengths 37..55).  Mode 1 uses only the first key set from a saved position (the
 // cipher state is left as it was).  The permutation table is built once (Init: 0x100413b0).  No /GS

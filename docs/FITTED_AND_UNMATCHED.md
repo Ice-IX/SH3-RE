@@ -15,6 +15,12 @@ tracked; summarised in (b)), `re/docs/sh3exe-link.md`, `re/layouts/sh3exe.py` an
 
 ## What FITTED means
 
+**Names (since the cleanup's C1, 2026-12-08, SH3-Modernization):** a name, file name or view the reconstruction
+chose, because the original's is not known, is marked **"our name"** / "ours" in the source (it was "FITTED name").
+Names without that mark are attested (exports, RTTI, `__FILE__` strings, property and message names, the
+original's text). The rest of this section is about the code-steering devices; the cleanup removes them
+(docs/cleanup/CLEANUP_WORKPLAN.md).
+
 A **FITTED** device is source (or a link option) that does not change what the program does. It
 changes only a choice the compiler or linker makes among equivalent outputs: register colouring
 order, the numbering of temporaries, the order of functions in an object, loop alignment, which

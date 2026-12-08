@@ -130,7 +130,7 @@ BumpMap::BumpMap(BumpMap &other) : sRenderController(other) {
     m_Params.m_fBackLight = other.m_Params.m_fBackLight; m_Params.m_fAmbientScale = other.m_Params.m_fAmbientScale; m_Params.m_fParallelScale = other.m_Params.m_fParallelScale; m_Params.m_b2E = other.m_Params.m_b2E;
 }
 
-static inline unsigned char BumpByte(float f) { f += 8388608.0f; return *(unsigned char *)&f; }   // FITTED name (CityLights' FtoB)
+static inline unsigned char BumpByte(float f) { f += 8388608.0f; return *(unsigned char *)&f; }   // our name (CityLights' FtoB)
 // FUNCTION: SH3CONTROLLERS 0x10003930
 void BumpMap::Action(float dt)
 {

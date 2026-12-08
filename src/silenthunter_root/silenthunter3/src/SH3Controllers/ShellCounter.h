@@ -2,7 +2,7 @@
 // "e:\ubi_projects\silenthunter_root\silenthunter3\src\sh3controllers\ShellCounter.h", included
 // relative to the TU; EngAlloc lines 22 (Clone) and 31 (CreateInstance) must stay).  It counts, in
 // the game root's statistics, the shells its object (a shell) fired by the player's unit hits.
-// Member names, the class name ShellCounterClass and the statistics offsets' meaning are FITTED.
+// Member names, the class name ShellCounterClass and the statistics offsets' meaning are ours.
 #ifndef SH3CONTROLLERS_SHELLCOUNTER_H
 #define SH3CONTROLLERS_SHELLCOUNTER_H
 #include "SH3CtlCommon.h"

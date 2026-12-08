@@ -10,7 +10,7 @@
 #define SIMATTACHED_CLASSID     0x37C6BADA
 
 extern float g_fSim108;                     // 0x1003c108 (Sim.cpp, 1.0)
-extern float g_fSimNullRef;                 // 0x10045990 (.bss; its TU is not written yet)   // FITTED name
+extern float g_fSimNullRef;                 // 0x10045990 (.bss; its TU is not written yet)   // our name
 
 // A controller attached to a sub-object of a unit (a gun, a periscope, a funnel, a propeller or
 // a rudder part).  m_Link (CSimLinked) points at the host unit's controller; m_pA4 points at the

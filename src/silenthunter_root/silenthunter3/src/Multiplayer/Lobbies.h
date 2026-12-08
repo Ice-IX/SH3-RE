@@ -14,7 +14,7 @@
 #define LOBBY_OK            666         // the "no error" code of the lobbies
 #define LOBBY_ERR_STATE     667
 
-// --- the game-service library's connection settings (FITTED view; vftable 0x10050004, one pure
+// --- the game-service library's connection settings (our view; vftable 0x10050004, one pure
 // slot; 0x25c bytes; the remote lobby's base at +4) ---
 // One ubi.com router as listed in GSDownload.ini (three are kept).
 struct SRouter
@@ -118,7 +118,7 @@ public: SH3_STL_PAD
 #endif
 };
 
-// --- the game-service library's LAN lobby (FITTED view: 0x168 bytes, one vptr; ctor 0x10031560,
+// --- the game-service library's LAN lobby (our view: 0x168 bytes, one vptr; ctor 0x10031560,
 // dtor 0x100322a0) ---
 class CGSLobbyLan
 {

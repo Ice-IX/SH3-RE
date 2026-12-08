@@ -66,9 +66,6 @@ CAIActionRegister::CAIActionRegister()
 // FUNCTION: SH3 0x00516ba0
 // SME::CAction::DeleteMe
 // FUNCTION: SH3 0x00516bb0
-#if 0   // binder name marker (as MineFields.cpp's; fableL15): COrderAction::`scalar deleting destructor'. The byte-identical ??_GCAction@SME (compiled at the head of the object, dropped by the link) took the address: an order entry and a fold group without a home
-_GCOrderAction()
-#endif
 // The 3-byte `ret 4' fold group (InOutCmd's OnContextChanged / LoadConfig defaults and others) survives here in sh3.exe: this object defines a member of it under a name of its own (fableL15 / fableL16).
 // FUNCTION: SH3 0x00516bd0
 // OrdersQueue::OnContextChanged (defined behind Report, at its address)

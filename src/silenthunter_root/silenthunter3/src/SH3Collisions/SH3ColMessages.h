@@ -1,4 +1,4 @@
-// SH3ColMessages.h - the network messages of SH3Collisions.act (FITTED file name).  The message
+// SH3ColMessages.h - the network messages of SH3Collisions.act (our file name).  The message
 // names are attested by their creators' GetName strings (CDamageMessage ... CSaveDamageMessage,
 // net types 0x4A-0x53); their members are inline, so each is emitted with the first TU that uses
 // it (ColisionableObject.cpp for CDamageMessage, CShipDiedMessage, CObjectDestroyedMessage and
@@ -12,7 +12,7 @@ using namespace MsgNet;
 
 #define MSGNET_IMESSAGE_IID 0xEF92D140
 
-// The byte stream of Serialize (as EnvSim's CEnvMsgStream).   // FITTED name
+// The byte stream of Serialize (as EnvSim's CEnvMsgStream).   // our name
 class CColMsgStream : public CMsgStream
 {
 public:
@@ -99,7 +99,7 @@ struct SDamagePos
 };
 void SerializeDamagePos(CColMsgStream *s, SDamagePos *p);     // DamageMessages.cpp (0x10016010)
 
-// The common base of the messages: the net type and the registered ID.   // FITTED name
+// The common base of the messages: the net type and the registered ID.   // our name
 template <unsigned short ID>
 class TColMessage : public CMessage
 {
@@ -118,7 +118,7 @@ public:
 };
 
 // The object creator of a message (statically initialised, registered by the dynamic
-// initializer).  CreateObject uses plain new.   // FITTED name
+// initializer).  CreateObject uses plain new.   // our name
 template <class T, unsigned short ID>
 class TColCreator : public IObjectCreator
 {
@@ -166,7 +166,7 @@ public:
 // 0x1001a1bc / 0x1001a150 have Serialize pure, its destructor 0x10005d30 is the common cancel one, and
 // CDamageMessage's own destructor (in ??_G 0x10005f60 and inlined into ~DamageEffects) frees the zone
 // states first.  (Before, ours had no such destructor: every CDamageMessage but DamageEffects' leaked them.)
-class CDamageMessageBase : public TColMessage<0x4A>     // FITTED name
+class CDamageMessageBase : public TColMessage<0x4A>     // our name
 {
 public:
     CDamageMessageBase(bool owned) : TColMessage<0x4A>(owned) {}

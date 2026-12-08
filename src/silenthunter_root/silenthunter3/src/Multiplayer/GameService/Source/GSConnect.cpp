@@ -1,5 +1,5 @@
 // GSConnect.cpp - the game-service library's connecting link service (Multiplayer.act, 0x10042d60-0x10043097,
-// after GSSessionList.cpp).  No __FILE__: the file name and every name are FITTED.  A CGSLinkService (GSLink.h;
+// after GSSessionList.cpp).  No __FILE__: the file name and every name are ours.  A CGSLinkService (GSLink.h;
 // vftable 0x10054e28, IGSService vftable 0x10054e18, vbtable 0x10054e4c, the virtual base at +0x3028) with its
 // own settings (an address and a port, +0x2f6c), an address resolver (+0x2ff4) and a pending flag: Start opens
 // the link, Process polls the resolver and the link and then attaches the connection (CGSLinkService::Connect);

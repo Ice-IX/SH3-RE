@@ -1,5 +1,5 @@
 // GSLinkMsg.h - the game-service library's lobby message and its handler (GSLinkMsg.cpp + GSLinkPack.cpp, 0x100430a0-0x10043bbf;
-// GSLobbyMsgs.cpp, 0x10043bc0-0x10044297).  FITTED: the header and every name in it.  The handler's object calls
+// GSLobbyMsgs.cpp, 0x10043bc0-0x10044297).  ours: the header and every name in it.  The handler's object calls
 // the message's small members out of line, so the two are separate objects (the .\Source objects are /Ob2
 // compiles).
 #ifndef GSLINKMSG_H
@@ -22,7 +22,7 @@
 class CSimpleCrypt;             // SimpleCrypt.cpp's cipher (GSLink.h)
 class CGSLobbyInfo;             // GSLobbyInfo.h
 
-// The library's helpers (FITTED views; the calls bind by address).
+// The library's helpers (our views; the calls bind by address).
 void CopyName(char *dst, const char *src, int size);        // 0x10041c10
 int GSStrLen(const char *s);                                // 0x10041c80
 

@@ -3,7 +3,7 @@
 // file cache (MemoryFileCache, exported through SoundMgr::GetFileCache), the wave reader (the
 // DirectX SDK sample's wave functions, linked after the game TUs), the Ogg Vorbis reader
 // (vorbisfile, the VC6-built library blob) and the MP3 reader (Mp3Stream.cpp's frame reader +
-// mpglib).  Class names other than MemoryFileCache are FITTED (SoundFile.h); re/docs/sound.md.
+// mpglib).  Class names other than MemoryFileCache are ours (SoundFile.h); re/docs/sound.md.
 #include <windows.h>
 #include <mmsystem.h>
 #include <dsound.h>

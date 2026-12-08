@@ -3,7 +3,7 @@
 // its type exists) (SH3Controllers.act, __FILE__ .\SensorData.cpp; the props of CSensorData are on
 // lines 64-85, SensorStation's on 437; EngAlloc lines 162 and 169).  Class ids from the export names
 // (TRuntime<CSensorData, -0x20D7B873, ...>, TRuntime<CSensorStation, -0x39B559E9, ...>).  Member
-// names other than the property names are FITTED; the classes are defined after the property lists
+// names other than the property names are ours; the classes are defined after the property lists
 // (their in-class constructors are emitted at the end of the TU, as in the original).
 #include "SH3CtlCommon.h"
 #include "../Utils/TRuntime.h"

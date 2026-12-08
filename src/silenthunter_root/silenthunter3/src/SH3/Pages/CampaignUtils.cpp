@@ -1,4 +1,4 @@
-// CampaignUtils.cpp -- the boat / campaign half of the career helpers (TU name FITTED): code 0x4445d0-0x44647f, .rdata 0x520980-0x520a23,
+// CampaignUtils.cpp -- the boat / campaign half of the career helpers (TU name is ours): code 0x4445d0-0x44647f, .rdata 0x520980-0x520a23,
 // split from CareerUtils.cpp (ArrangeCrewForSide reloads the range bounds after FindFreeCrewSlot: another object).
 // Image: sh3.exe.  In game terms: preparing the player's boat for a patrol or a new career --
 // upgrade factors, crew count checks, moving the crew into another boat type's slots, the

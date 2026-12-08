@@ -1,6 +1,6 @@
-// AIUnit.cpp - cmdr_AIUnit, the base of the AI commanders (FITTED file name; the runtime class
+// AIUnit.cpp - cmdr_AIUnit, the base of the AI commanders (our file name; the runtime class
 // name "cmdr_AIUnit" and its description are attested).  TU 20 of the map in re/docs/sh3sim.md:
-// 0x1001ddc0-0x1001e6ff.  Member names FITTED (Sim/AICmdr.h).
+// 0x1001ddc0-0x1001e6ff.  Member names are ours (Sim/AICmdr.h).
 //
 // Image: SH3Sim.act.  In game terms: the minimal AI of every AI-controlled unit.  The commander is
 // a controller attached to the unit; it binds to the unit's group record in sh3.exe's AI manager
@@ -205,7 +205,7 @@ void cmdr_AIUnit::LeaveFormation()
     AIHost()->Disband(f);
 }
 
-// The terrain of the game (CGameSim + 0x79c, its +8).   // FITTED view
+// The terrain of the game (CGameSim + 0x79c, its +8).   // our view
 struct CSimTerrain
 {
     virtual void v0();
@@ -222,7 +222,7 @@ void cmdr_AIUnit::LeaveGroup()
 // Advance the group to its next waypoint (or the waypoint's random branch: +0x28 the target,
 // +0x2C the percentage), take over its speed (+0x20) and move the formation's other groups along.
 // u is an enemy of me: the other side, or a neutral turned hostile (out of line here; AIFight.cpp
-// inlines its own copy).   // FITTED name
+// inlines its own copy).   // our name
 // FUNCTION: SH3SIM 0x1001e310
 bool SimAIHostile(cmdr_AIUnit *me, cmdr_AIUnit *u)
 {

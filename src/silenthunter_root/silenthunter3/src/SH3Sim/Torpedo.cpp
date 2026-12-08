@@ -1,8 +1,8 @@
-// Torpedo.cpp - amun_Torpedo, the torpedo (FITTED file name; the runtime class name
+// Torpedo.cpp - amun_Torpedo, the torpedo (our file name; the runtime class name
 // "amun_Torpedo", its description and the property names are attested).  TU 25 of the map in
 // re/docs/sh3sim.md: 0x10020b10-0x10022ebf.  It opens with the torpedo net class and the
 // class-definition block of Torpedo.h (the inline members of all four torpedo classes).  Member
-// names FITTED.
+// names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a running torpedo (and the base of the pattern-running,
 // ladder-running and acoustic torpedoes).  The submarine's tube system (wpn_SubTorpedoSys) clones a
@@ -22,7 +22,7 @@
 #include "SimMath.h"
 #include <math.h>
 
-#define SIMMSG_TORPEDOEXPL      0x97F       // to the net side: the torpedo exploded at p1   // FITTED name
+#define SIMMSG_TORPEDOEXPL      0x97F       // to the net side: the torpedo exploded at p1   // our name
 amun_Torpedo *g_apSimTorpedoes[11];
 // The default value source of CSimAttached (0x10045990, .bss, just before g_apSimTorpedoes; placed
 // here by its address: FITTED).
@@ -410,7 +410,7 @@ int amun_Torpedo::Init()
     return 0;
 }
 
-// The sea surface (CGameSim + 0x2A8).   // FITTED view
+// The sea surface (CGameSim + 0x2A8).   // our view
 struct CSimSea
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();

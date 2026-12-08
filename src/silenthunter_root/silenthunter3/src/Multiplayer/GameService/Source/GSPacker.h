@@ -1,10 +1,10 @@
 // GSPacker.h - the game-service library's system message packer (GSPacker.cpp, 0x1003f0d0-0x10040490), shared
-// with the client (GameClient.cpp).  FITTED: the header and every name in it.  The includer includes GameService.h,
+// with the client (GameClient.cpp).  ours: the header and every name in it.  The includer includes GameService.h,
 // GSBitStream.h and GSMessage.h first.
 #ifndef GSPACKER_H
 #define GSPACKER_H
 
-// A game result (FITTED view of the library's result object; the calls bind by address): four values and
+// A game result (our view of the library's result object; the calls bind by address): four values and
 // up to eight player entries.
 struct SResultEntry
 {

@@ -31,7 +31,7 @@ public:
     virtual bool OnImpact(char *hit) { return false; }
 };
 
-// What the controller of class 0x36261551 answers to message 0x95BC8D4.  // FITTED names
+// What the controller of class 0x36261551 answers to message 0x95BC8D4.  // our names
 struct IEventSource
 {
     virtual void vf0();
@@ -46,7 +46,7 @@ struct CEffectCtl : public sController
     float m_fDuration;              // +0x60
 };
 
-// The collision effect slots of a colliding object (at +0x74 of its owner).  // FITTED name
+// The collision effect slots of a colliding object (at +0x74 of its owner).  // our name
 struct CCollisionFx
 {
     sObject     *m_pObject;         // +0x00

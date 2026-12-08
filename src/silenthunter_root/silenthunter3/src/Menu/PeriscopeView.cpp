@@ -131,7 +131,7 @@ struct CPeriscopeView {
     void Update(void* cam);
     void DrawZoom(void* cam, float zoom);                       // 0x4b2630
 };
-static const char s_dash[] = "-"; extern const float g_periscopeHead5 = 5.0f;   // FITTED names: the head of the TU's .rdata, 0x529be4 / 0x529be8 (no code reads the 5.0f)
+static const char s_dash[] = "-"; extern const float g_periscopeHead5 = 5.0f;   // our names: the head of the TU's .rdata, 0x529be4 / 0x529be8 (no code reads the 5.0f)
 static const Quat s_colorUp = { 0.0f, 0.0f, 0.0f, 0.5f };      // 0x529bec
 static const Quat s_colorDown = { 0.4f, 0.7f, 0.4f, 0.5f };    // 0x529bfc
 
@@ -679,7 +679,7 @@ struct SBearingColor { float limit; unsigned int color; };
 static const SBearingColor s_bearingColors[4] = {                // 0x529c0c
     { 5.0f, 0x44aa00ee }, { 45.0f, 0xcccc00ee }, { 135.0f, 0xcc8800ee }, { 180.0f, 0xaa2200ee }
 };
-extern const float g_periscopeColorsEnd = -1e10f;   // FITTED name: 0x529c2c, right after s_bearingColors; no code reads it (0x4b1611 is the table's end pointer), external linkage keeps it emitted
+extern const float g_periscopeColorsEnd = -1e10f;   // our name: 0x529c2c, right after s_bearingColors; no code reads it (0x4b1611 is the table's end pointer), external linkage keeps it emitted
 // Automatic targeting only: a marker on the selected contact (or at the viewport edge, pointing to it
 // when it is outside).  Colour by the TDC angle at +0x9c folded to 0..180 degrees: below 5 green, 45
 // yellow, 135 orange, else red (s_bearingColors).

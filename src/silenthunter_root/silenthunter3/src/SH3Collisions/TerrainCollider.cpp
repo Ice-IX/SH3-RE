@@ -25,7 +25,7 @@ struct Vec3                                 // FITTED
     Vec3 &operator-=(const Vec3 &o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
 };
 
-// The movement constraint of a colliding object (ColisionableObject.cpp).  // FITTED names
+// The movement constraint of a colliding object (ColisionableObject.cpp).  // our names
 class CMoveConstraint
 {
 public:

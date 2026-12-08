@@ -25,7 +25,7 @@ inline void SimNetSetup(CSimTargetMsg *m, float period, float resend, CSimNetCtl
 inline void SimNetSetup(CSimTargetMsg *m, float period, CSimNetCtl *net) { SimNetSetup(m, period, 0.25f, net); }
 
 // Post a net message to the net controller's ID (0x10023950, SimNetEx.cpp: net ecx, message eax;
-// the other senders inline the same code).   // FITTED name; FITTED noinline (one caller)
+// the other senders inline the same code).   // our name; FITTED noinline (one caller)
 __declspec(noinline) void SimNetPost(CSimNetCtl *net, CSimTargetMsg *m);
 
 // The net side of a CSimUnitBase (0x128 bytes, vftable 0x10033920; created by

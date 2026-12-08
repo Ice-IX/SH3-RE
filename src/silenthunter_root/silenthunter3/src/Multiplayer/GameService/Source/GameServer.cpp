@@ -1,4 +1,4 @@
-// GameServer.cpp - the game-service server (Multiplayer.act).  The first reference to its __FILE__ string is in 0x1003b8b0 (a new of a ServerPlayer on line 363, after "[--gsrv] Peer connection pending ...").  Reconstruction: only the file name is attested; the class view and every name are FITTED.
+// GameServer.cpp - the game-service server (Multiplayer.act).  The first reference to its __FILE__ string is in 0x1003b8b0 (a new of a ServerPlayer on line 363, after "[--gsrv] Peer connection pending ...").  Reconstruction: only the file name is attested; the class view and every name are ours.
 #include <stdarg.h>
 #include <winsock2.h>          // CGSAddress::SetPort is windows.h's SetPortA, as in GSAddress.cpp and Master.cpp
 #include "GameService.h"
@@ -16,7 +16,7 @@ const char *GSBandwidthName(unsigned short v);              // 0x10045ec0 (GSNam
 const char *GSDisconnectReason(int v);                      // 0x10045e40 (GSNames.cpp)
 void GSClearString(char *s);                                // 0x10041be0 (GSItem.h)
 
-#include "GameServer.h"           // the members' classes (FITTED views)
+#include "GameServer.h"           // the members' classes (our views)
 #include "../../../Stability/Stability.h"
 // The library's list template (FITTED): an item base header, eight items and a count (vftables 0x100521f4 and
 // 0x100521fc: the deleting destructor and Release, which clears the list).
@@ -354,7 +354,7 @@ void CGameServer::Log(CGameServer *s, bool error, const char *fmt, ...)
 // to peer) without a bandwidth limit (Master.cpp CreateServer).
 
 
-// A pending peer connection: accept it and create its ServerPlayer (FITTED name).
+// A pending peer connection: accept it and create its ServerPlayer (our name).
 // FUNCTION: MULTIPLAYER 0x1003b8b0
 bool CGameServer::AcceptPeer()
 {
@@ -681,7 +681,7 @@ bool CGameServer::OnServerPing(CStaticMessage *msg, ServerPlayer *p)
     return SendServerPing(p->m_nId, a, b);
 }
 
-inline const char *GameStateName(int s)      // FITTED name (inlined in StartGame)
+inline const char *GameStateName(int s)      // our name (inlined in StartGame)
 {
     switch (s) {
     case 0:
@@ -1484,7 +1484,7 @@ bool CGameServer::LockSession(bool lock)
     return true;
 }
 
-// The registration's second half: tell the player, the others and the lobby (FITTED name).
+// The registration's second half: tell the player, the others and the lobby (our name).
 // FUNCTION: MULTIPLAYER 0x1003a730
 bool CGameServer::RegisterPlayer(unsigned short id)
 {

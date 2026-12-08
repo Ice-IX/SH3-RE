@@ -1,13 +1,13 @@
 // SH3ZonesCtrl.h - the zones user data and its geometry (SH3ZonesCtrl.cpp), shared with
-// SH3ColManager.cpp (FITTED file name; the image has no __FILE__ strings).
+// SH3ColManager.cpp (our file name; the image has no __FILE__ strings).
 #ifndef SH3COLLISIONS_SH3ZONESCTRL_H
 #define SH3COLLISIONS_SH3ZONESCTRL_H
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 
 #define ZONES_CLASSID       0x1D477B17
-#define MSG_ZONES_GETSWITCH 0x1D477B18      // FITTED name: the runtime class' IRuntimeSwitch
-#define MSG_ZONES_GETMESH   10000           // FITTED names (Debris.cpp)
+#define MSG_ZONES_GETSWITCH 0x1D477B18      // our name: the runtime class' IRuntimeSwitch
+#define MSG_ZONES_GETMESH   10000           // our names (Debris.cpp)
 #define MSG_ZONES_GETSELF   10001
 #define MSG_ZONES_COUNT     10002
 #define MSG_ZONES_SETMODE   10003
@@ -22,7 +22,7 @@ struct IRuntimeSwitch
 };
 #endif
 
-// A damage zone: a sphere or a box.   // FITTED names
+// A damage zone: a sphere or a box.   // our names
 // Zones are the hit boxes of a ship model (in model space): a hit or collision is assigned to
 // the zone it lands in, and the zone's type (an entry of Data\Zones.cfg, SH3ZonesProps.cpp)
 // decides hit points, armor, flooding and effects.
@@ -63,7 +63,7 @@ public:
     virtual void GetSize(float *out) = 0;
     virtual float Distance2(float *p, float *closest) = 0;
 };
-struct SColVec3 { float v[3]; };    // FITTED name: a vector copied as a whole (*(SColVec3 *)d = *(SColVec3 *)s)
+struct SColVec3 { float v[3]; };    // our name: a vector copied as a whole (*(SColVec3 *)d = *(SColVec3 *)s)
 class CBoxZone : public CZone
 {
 public:
@@ -110,13 +110,13 @@ public:
     bool Contains(float *p);        // ColisionableObject.cpp (0x100022f0)
 };
 
-// The receiver of Validate's bad zones.   // FITTED name
+// The receiver of Validate's bad zones.   // our name
 struct IZoneReport
 {
     virtual void Report(CZone *zone) = 0;
 };
 
-// Collects the indices of the zones Validate reports (Load; vftable 0x1001b214).   // FITTED name
+// Collects the indices of the zones Validate reports (Load; vftable 0x1001b214).   // our name
 struct CZoneCollector : public IZoneReport
 {
     class CZonesMesh *m_pMesh;      // +0x04
@@ -127,7 +127,7 @@ struct CZoneCollector : public IZoneReport
     virtual void Report(CZone *zone);
 };
 
-// The zones of an object (CZonesCtrl +0x4C).   // FITTED names
+// The zones of an object (CZonesCtrl +0x4C).   // our names
 class CZonesMesh
 {
 public:

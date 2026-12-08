@@ -1,12 +1,12 @@
 // GSTimer.cpp - the game-service library's high-resolution timer (Multiplayer.act, 0x10040490-0x10040650,
 // between GSPacker.cpp and ClientPlayerList.cpp; vftable 0x100536f4).  No __FILE__: the file name and
-// every name are FITTED.  It derives from the library's millisecond timer (GetTickCount; ctor 0x100422f0,
+// every name are ours.  It derives from the library's millisecond timer (GetTickCount; ctor 0x100422f0,
 // destructor 0x10042240, vftable 0x10054de4) and falls back to it when the performance counter is not
 // available.  No /GS (docs/multiplayer.md).
 #include <windows.h>
 #include "GameService.h"
 
-// The library's millisecond timer (FITTED view; the calls bind by address).
+// The library's millisecond timer (our view; the calls bind by address).
 class CGSTimer
 {
 public:

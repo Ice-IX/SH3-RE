@@ -1,6 +1,6 @@
-// KGun.cpp - wpn_KGun, the K-gun depth charge thrower (FITTED file name; the runtime class name
+// KGun.cpp - wpn_KGun, the K-gun depth charge thrower (our file name; the runtime class name
 // "wpn_KGun" and its description "KGunCtrl Render Controller." are attested).  TU 11 of the map
-// in re/docs/sh3sim.md: 0x10010220-0x10010d9f.  Member names FITTED.
+// in re/docs/sh3sim.md: 0x10010220-0x10010d9f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a K-gun (or Y-gun) side thrower of an escort.  The ship's AI
 // asks for charges thrown to a distance; the thrower picks the nearest entry of its "ranges" list
@@ -158,7 +158,7 @@ void wpn_KGun::CreateNet()
     new CSimKGunNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (FITTED name, as Cannon.cpp).
+// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -322,7 +322,7 @@ int CSimKGunNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     return CSimNetCtl::SendNetMessage(msg, p1, p2);
 }
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // FITTED view (as SimNet.cpp)
+// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNet.cpp)
 struct CSimClock
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();

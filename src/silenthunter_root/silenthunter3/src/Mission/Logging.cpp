@@ -40,7 +40,7 @@ void CLogbook::Clear()
 }
 
 
-static const char s_szLogEntrySection[] = "Log Entry %d";   // FITTED name: a plain .rdata object, so it heads the TU's .rdata before the vftables (sh3.exe 0x529ee8)
+static const char s_szLogEntrySection[] = "Log Entry %d";   // our name: a plain .rdata object, so it heads the TU's .rdata before the vftables (sh3.exe 0x529ee8)
 
 
 

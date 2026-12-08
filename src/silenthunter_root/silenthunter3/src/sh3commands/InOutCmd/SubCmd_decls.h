@@ -160,7 +160,7 @@ public:
     int          count;     // +0xb0
 };
 
-// Sub-systems of the player's submarine reached by SubCmd::ExecuteCmd (slot names FITTED).
+// Sub-systems of the player's submarine reached by SubCmd::ExecuteCmd (slot names are ours).
 class SubPeriscope              // Submarine +0x4a0 (attack), +0x4a4 (observation)
 {
 public:
@@ -251,7 +251,7 @@ public:
 };
 // Target record of a launched torpedo (EngAlloc'd by SubCmd::FireTorpedo into the torpedo's +0xa0):
 // the selected part (g_nSelPart or -1), the runtime ID of the target's 3-D object, the tube.
-// FITTED names (layout from 0x511e8f-0x511eb7).
+// our names (layout from 0x511e8f-0x511eb7).
 struct STorpedoTarget
 {
     int part;                   // +0x00
@@ -394,7 +394,7 @@ public:
 };
 
 // Crew AI of the player's boat (Game +0x7f0; Mission MisFight.h CCrewAI): every submarine
-// order is offered to it first.  Slot name FITTED.
+// order is offered to it first.  Slot name is ours.
 class SubCmd;
 class CCrewAI
 {

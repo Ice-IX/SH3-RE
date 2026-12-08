@@ -1,5 +1,5 @@
 // SimNetEx.cpp - the code-only object between TU 28 (AcousticTorpedo) and SimMessages
-// (0x100236b0-0x1002576f; FITTED file name): the net sides' members of the classes written after
+// (0x100236b0-0x1002576f; our file name): the net sides' members of the classes written after
 // the units and weapons (amun_Bomb's 0x10023990-, amun_Torpedo's 0x10023cf0-, the AI commanders'
 // 0x100246b0-0x100254df, obj_Extensible's 0x10025600-) and the byte-stream helpers of Serialize
 // (0x100243f0-0x100246af, 0x100254e0-0x100255ff).  The unit and weapon nets' members are TU 30
@@ -12,7 +12,7 @@
 // The big-endian dword store of the writers (SimPutInt) and the inline stream helpers: Sim/SimSer.h.
 #include "SimSer.h"
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // FITTED view
+// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view
 struct CSimClock
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -78,7 +78,7 @@ int CSimBombNet::OnNetMessage(CSimMsg *msg)
     return CSimNetCtl::OnNetMessage(msg);
 }
 
-// TU 30's helpers of the SerializeState members (SimNet.cpp; FITTED names): the controller's
+// TU 30's helpers of the SerializeState members (SimNet.cpp; our names): the controller's
 // link (0x1002d010: stream edi, controller on the stack) and the target's pose (0x1002cf70:
 // net ecx, controller eax, stream on the stack).
 void SimSerLink(CMsgStream *s, CSimController *ctl);
@@ -164,7 +164,7 @@ __declspec(noinline) bool SimReadInt(CMsgStream *s, void *v)        // FITTED no
     return true;
 }
 
-// The dword and byte helpers of CSimManNet::SerializeState (SimNet.cpp, their only caller).   // FITTED names
+// The dword and byte helpers of CSimManNet::SerializeState (SimNet.cpp, their only caller).   // our names
 // FUNCTION: SH3SIM 0x100245e0
 __declspec(noinline) bool SimPutIntV(CMsgStream *s, unsigned int x)        // FITTED noinline
 {
@@ -251,7 +251,7 @@ void CSimAIUnitNet::SerializeState(CMsgStream *s)
     }
 }
 
-// The ID manager's lookup with the ID passed as one dword (IIDManager slot 21).   // FITTED view (as SimNet.cpp)
+// The ID manager's lookup with the ID passed as one dword (IIDManager slot 21).   // our view (as SimNet.cpp)
 struct CSimIDFind
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
@@ -456,14 +456,14 @@ int CSimAIShipNet::OnNetMessage(CSimMsg *msg)
     return CSimNetCtl::OnNetMessage(msg);
 }
 
-// The big-endian dword writer, out of line (stream ecx, value on the stack; 12 callers).   // FITTED name
+// The big-endian dword writer, out of line (stream ecx, value on the stack; 12 callers).   // our name
 // FUNCTION: SH3SIM 0x100255b0
 bool SimWriteInt(CMsgStream *s, unsigned int x)
 {
     return SimPutInt(s, x);
 }
 
-// ---------------------------------------------------------------- the double helpers (FITTED names)
+// ---------------------------------------------------------------- the double helpers (our names)
 // The big-endian store of a double (high dword first; destination eax, value on the stack).
 // FUNCTION: SH3SIM 0x10025560
 void SimPutDouble(unsigned char *p, unsigned __int64 d)        // P10: the bits (the original pushes dwords)
@@ -568,7 +568,7 @@ void CSimTorpedoNet::SerializeState(CMsgStream *s)
     SimSerFloats(s, t->m_v114, 3);
 }
 
-#define SIMMSG_TORPEDOEXPL      0x97F       // the torpedo exploded at p1 (float[3], scene)   // FITTED name
+#define SIMMSG_TORPEDOEXPL      0x97F       // the torpedo exploded at p1 (float[3], scene)   // our name
 
 // FUNCTION: SH3SIM 0x10023fb0
 int CSimTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
@@ -587,7 +587,7 @@ int CSimTorpedoNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     return CSimNetCtl::SendNetMessage(msg, p1, p2);
 }
 
-#define SIMMSG_TORPEDOPOS       0x97D       // the master's state of the torpedo (the net's m_Pos)   // FITTED name
+#define SIMMSG_TORPEDOPOS       0x97D       // the master's state of the torpedo (the net's m_Pos)   // our name
 
 // FUNCTION: SH3SIM 0x10024090
 int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
@@ -646,7 +646,7 @@ int CSimTorpedoNet::OnNetMessage(CSimMsg *msg)
 }
 
 // TU 30's resend timer of a periodic message (0x1002cda0: message esi, dt on the stack; 8 callers;
-// not written).   // FITTED name
+// not written).   // our name
 bool __stdcall SimNetDue(CSimMsg *m, float dt);
 
 // The torpedo's replication follows the units' pattern (CSimUnitNet, SimNet.cpp) with the

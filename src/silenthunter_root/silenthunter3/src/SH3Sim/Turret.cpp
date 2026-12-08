@@ -1,6 +1,6 @@
-// Turret.cpp - obj_Turret, the rotating gun mount (FITTED file name; the runtime class name
+// Turret.cpp - obj_Turret, the rotating gun mount (our file name; the runtime class name
 // "obj_Turret" is attested).  TU 14 of the map in re/docs/sh3sim.md: 0x10013b10-0x100156ff.  The
-// class is declared in Turret.h (the gun weapons derive from it).  Member names FITTED.
+// class is declared in Turret.h (the gun weapons derive from it).  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the traversing and elevating mount of a gun, AA gun or
 // searchlight.  The weapon (or AI) asks for a bearing/elevation with TurnYaw/TurnPitch; Update
@@ -147,7 +147,7 @@ sRuntimeClass *obj_Turret::GetRuntimeClass()
 }
 
 // The turret's visual parts (+0x104/+0x108 yaw, +0x10C/+0x110 pitch): slot 0 sets the angle,
-// slots 4/5 give the part's own limits.   // FITTED view
+// slots 4/5 give the part's own limits.   // our view
 class CSimTurretPart
 {
 public:
@@ -159,7 +159,7 @@ public:
     virtual float GetMax();
 };
 
-// SimFindByName behind the original's inline null tests (FITTED name).
+// SimFindByName behind the original's inline null tests (our name).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -199,8 +199,8 @@ __forceinline float SimClampTo(float v, float lo, float hi)
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
-#define TURRET_PART(p) ((CSimTurretPart *)(p))      // FITTED view
-#define OBJ_M(o) (((sObject *)(o))->local.m)        // FITTED view
+#define TURRET_PART(p) ((CSimTurretPart *)(p))      // our view
+#define OBJ_M(o) (((sObject *)(o))->local.m)        // our view
 
 // Bind the turret: find the visual parts' animation controllers and narrow the limits to theirs,
 // find the train and barrel objects, inherit the restrictions of the turrets above, convert the
@@ -518,7 +518,7 @@ inline float SimAngDist(float d)
     return 6.2831850f - d;
 }
 
-// Clamp an angle into the arc [lo, hi] (which may wrap): outside it, the nearer end.   // FITTED name
+// Clamp an angle into the arc [lo, hi] (which may wrap): outside it, the nearer end.   // our name
 // FUNCTION: SH3SIM 0x10015640
 float SimClampAngle(float a, float lo, float hi)
 {

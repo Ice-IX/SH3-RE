@@ -1,6 +1,6 @@
 // ServerPlayer.cpp - a player as the game server keeps it (game-service library, Multiplayer.act;
 // the constructor 0x100456b0 holds the first references to its __FILE__ string, lines 27-31).
-// Reconstruction: only the file name is attested; every other name is FITTED.
+// Reconstruction: only the file name is attested; every other name is ours.
 #include "GameService.h"
 
 // (These comment lines replace blank padding: the EngAlloc/new lines 27-31 must not move.)

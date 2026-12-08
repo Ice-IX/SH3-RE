@@ -1,6 +1,6 @@
-// DCRack.cpp - wpn_DCRack, the depth charge rack (FITTED file name; the runtime class name
+// DCRack.cpp - wpn_DCRack, the depth charge rack (our file name; the runtime class name
 // "wpn_DCRack" and its description are attested).  TU 9 of the map in re/docs/sh3sim.md:
-// 0x1000e960-0x1000f43f.  Member names FITTED.
+// 0x1000e960-0x1000f43f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: a stern depth charge rack of an escort.  The ship's AI orders
 // a pattern with Drop (charge type, count, depth); the rack's roll-off animation plays once per
@@ -151,7 +151,7 @@ void wpn_DCRack::CreateNet()
     new CSimDCRackNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (FITTED name, as Cannon.cpp).
+// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -191,8 +191,8 @@ int wpn_DCRack::Init()
     if (a) {
         char *k = (char *)((sRuntimeInstance *)a->controllers)->FindByID(0, 0x19, 0);
         if (k) {
-#define KN (*(int *)(k + 0x4C))         // FITTED view: the track's key count, re-read at each use
-#define KT (*(float **)(k + 0x50))      // FITTED view: its key times
+#define KN (*(int *)(k + 0x4C))         // our view: the track's key count, re-read at each use
+#define KT (*(float **)(k + 0x50))      // our view: its key times
             float d = STAB_SEL(KN >= 2 ? KT[KN - 1] - KT[KN - 2] : 0.0f, KT[KN - 1] - KT[KN - 2]);   // SIM-115: a track with fewer than 2 keys
             m_fD8 = d;
             if (d != 0) {

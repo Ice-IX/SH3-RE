@@ -43,7 +43,7 @@ struct SLoadPaths
     SLoadInfo *m_pInfo;
 };
 
-// The master's replay writer as Load uses it (FITTED view: slot 5 opens a replay file to play).
+// The master's replay writer as Load uses it (our view: slot 5 opens a replay file to play).
 class ILoadWriterView
 {
 public:
@@ -54,7 +54,7 @@ public:
     virtual unsigned int GetSeed();                         // 13
 };
 
-// Replay.cpp's reader and writer as the local pages use them (FITTED views; Replay.cpp's slot names).
+// Replay.cpp's reader and writer as the local pages use them (our views; Replay.cpp's slot names).
 class IReplayReaderView
 {
 public:
@@ -87,7 +87,7 @@ public:
     virtual void StabCapture(int op);                       // 15 (stage 2, A2-MP-04: 1 start, 3 stop, 2 write the copy, 0 drop it)
 };
 
-// Replay.cpp's recorder (CReplayMux) with pointer sources (FITTED view).
+// Replay.cpp's recorder (CReplayMux) with pointer sources (our view).
 class IRecorderRunView
 {
 public:
@@ -100,7 +100,7 @@ public:
     virtual void SetFlag(bool flag);                        // 10
 };
 
-// The master (Master.cpp's IMaster) as the local pages use it (FITTED view: slot names).
+// The master (Master.cpp's IMaster) as the local pages use it (our view: slot names).
 class IMasterRunView
 {
 public:
@@ -125,7 +125,7 @@ public:
     virtual void SetMode(int mode);                         // 32
 };
 
-// The ID manager's walk over every world's objects (FITTED view; MessageNet's slot names).
+// The ID manager's walk over every world's objects (our view; MessageNet's slot names).
 class IIDManagerWalk
 {
 public:
@@ -247,7 +247,7 @@ bool CPageModeB::Cancel(int arg)
     return Abort();
 }
 
-// Moves the master's replay objects to each chunk time of the reader (FITTED name), letting the
+// Moves the master's replay objects to each chunk time of the reader (our name), letting the
 // messenger dispatch each chunk's messages: this is the fast-forward through a recorded game.
 // FUNCTION: MULTIPLAYER 0x1000f230
 bool CPageModeB::Sync(IMasterRunView *m, IReplayReaderView *r)
@@ -275,7 +275,7 @@ bool CPageModeB::Sync(IMasterRunView *m, IReplayReaderView *r)
 }
 
 // Loads a saved game (.sav), its replay (.rsf) and the player settings (.psc) and plays the save
-// (FITTED name).
+// (our name).
 // FUNCTION: MULTIPLAYER 0x1000f320
 bool CPageModeB::Start(int arg)
 {
@@ -334,7 +334,7 @@ bool CPageModeB::Seed(int arg)
 }
 
 // Plays the save to its end, then continues the game from it: the replay goes on into replay.tmp and
-// save.tmp (FITTED name).
+// save.tmp (our name).
 // FUNCTION: MULTIPLAYER 0x1000f610
 bool CPageModeB::Run(int arg)
 {
@@ -424,7 +424,7 @@ bool CPageModeC::Cancel(int arg)
 }
 
 // Starts a new recorded game: the replay goes into replay.tmp and save.tmp with a new random seed
-// (FITTED name).
+// (our name).
 // FUNCTION: MULTIPLAYER 0x1000fad0
 bool CPageModeC::Save(int arg)
 {
@@ -463,7 +463,7 @@ bool CPageModeC::Save(int arg)
 }
 
 // Saves the running game: the save and replay files (.sav, .rsf), the player settings (.psc) and the
-// objects' own save (.isf); the save file is then reopened to continue (FITTED name).
+// objects' own save (.isf); the save file is then reopened to continue (our name).
 // FUNCTION: MULTIPLAYER 0x1000fc40
 bool CPageModeC::Load(int arg)
 {

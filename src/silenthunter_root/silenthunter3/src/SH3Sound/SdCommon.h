@@ -149,7 +149,7 @@ extern bool  g_bUseHydrophone;
 extern int   g_nShipCount;          // SdShipCtl.cpp
 extern sController *g_pSubCtl;     // SdSubCtl.cpp: the player submarine's controller
 extern int   g_nSoundFrame;         // .data, 1
-extern float g_fMusicVolume;        // .data, 1.0; name FITTED: the hydrophone gain (SonarCtl, SHSound message 0x6E)
+extern float g_fMusicVolume;        // .data, 1.0; name is ours: the hydrophone gain (SonarCtl, SHSound message 0x6E)
 extern float g_afFade[6];           // .data: cross-fade volumes 100, 99, 97, 93, 86, 30
 
 // SdAirplane.cpp

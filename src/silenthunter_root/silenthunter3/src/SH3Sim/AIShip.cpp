@@ -1,6 +1,6 @@
-// AIShip.cpp - cmdr_AIShip, the ship AI commander (FITTED file name; the runtime class name
+// AIShip.cpp - cmdr_AIShip, the ship AI commander (our file name; the runtime class name
 // "cmdr_AIShip" and its description are attested).  TU 19 of the map in re/docs/sh3sim.md:
-// about 0x10018f60-0x1001ddbf (the class ctor 0x10019340 is the anchor).  Member names FITTED
+// about 0x10018f60-0x1001ddbf (the class ctor 0x10019340 is the anchor).  Member names are ours
 // (Sim/AICmdr.h).
 //
 // Image: SH3Sim.act.  In game terms: the AI captain of a surface ship (merchant or warship).  On top
@@ -33,10 +33,10 @@ STAB_SWITCH(FixAswWaitAndListen, 0)
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 extern float g_fSimNullRef;               // 0x10045990 (Torpedo.cpp)
 
-// unit_Ship's engine record (+0x320): +0x04 the owner (+0x18 its maximum speed).   // FITTED view
+// unit_Ship's engine record (+0x320): +0x04 the owner (+0x18 its maximum speed).   // our view
 struct SShipRecView { int m_n0; char *m_pOwner; };
 
-// unit_Ship's slot 41 (stop: speed and course order).   // FITTED view
+// unit_Ship's slot 41 (stop: speed and course order).   // our view
 class CSimShipView : public CSimUnit
 {
 public:
@@ -46,7 +46,7 @@ public:
 
 // A group of ships on one task (cmdr_AIShip +0x160 owns them, +0x164 is the one this ship
 // follows): its kind (2..4), a timer, a link, the group's contact and its members (the followers'
-// +0x150 entries).  0x108 bytes, vftable 0x10036c20.   // FITTED name and member names
+// +0x150 entries).  0x108 bytes, vftable 0x10036c20.   // our name and member names
 class CAIShipGroup : public sAutoList
 {
 public:
@@ -72,7 +72,7 @@ public:
 
 // The orders of a ship (cmdr_AIShip +0x14C, run in order by vf37/vf38): 1 go to a position, 2 hold
 // a position (search), 3 turn away, 4 wait, 5 zigzag.  Their dtors are trivial (??_G 0x10019320,
-// the ICF survivor of the SSimAutoList family).   // FITTED names
+// the ICF survivor of the SSimAutoList family).   // our names
 class CAIShipOrder : public sAutoList
 {
 public:
@@ -296,7 +296,7 @@ cmdr_AIShip::~cmdr_AIShip()
     }
 }
 
-// Drop a link that targets t (the leader's follow link, +0x14 of its record).   // FITTED name
+// Drop a link that targets t (the leader's follow link, +0x14 of its record).   // our name
 // FUNCTION: SH3SIM 0x1001dd70
 bool SimLinkDrop(CSimLink *l, sRefTarget *t)    // true when the link is empty afterwards
 {
@@ -332,7 +332,7 @@ void cmdr_AIShip::DropFollowers()
         delete m_p160;
 }
 
-// The fire priority of a target kind for the commander kind (vf35).   // FITTED name
+// The fire priority of a target kind for the commander kind (vf35).   // our name
 int g_aAIShipPrio[7][7] = {
     { 0, 0, 0, 0, 0, 0, 0 },
     { 0, 2, 2, 3, 4, 0, 0 },
@@ -722,7 +722,7 @@ void cmdr_AIShip::ClearPoints()
 }
 
 // A noise source of the sim (CSimController::s_p44984's entries): kind 0, 1 or 7, the unit it
-// belongs to (+0x84), its object (+0x2C) and its local velocity (+0x114).   // FITTED view
+// belongs to (+0x84), its object (+0x2C) and its local velocity (+0x114).   // our view
 struct SSimNoise
 {
     char       _0[0x2C];
@@ -1281,7 +1281,7 @@ __forceinline float SimAIShipThrottle(CSimUnit *u, float v)
     return (v - s) * 0.970875f + s / *(float *)((char *)u + 0x318);
 }
 
-// A weapon of the ship's racks and throwers (unit_Ship +0x330/+0x334/+0x338).   // FITTED view
+// A weapon of the ship's racks and throwers (unit_Ship +0x330/+0x334/+0x338).   // our view
 class CSimAIWpn
 {
 public:
@@ -1658,7 +1658,7 @@ void cmdr_AIShip::vf37(float dt)
 bool SimAIHostile(cmdr_AIUnit *me, cmdr_AIUnit *u);   // 0x1001e310 (AIUnit.cpp)
 
 // The sim's hit manager (CGameSim +0x818: slot 17 its colliders, each with slot 17 a probe) and
-// terrain (+0x79C, +8: slot 1 the height).   // FITTED views
+// terrain (+0x79C, +8: slot 1 the height).   // our views
 struct SSimProbe
 {
     int   m_n0;

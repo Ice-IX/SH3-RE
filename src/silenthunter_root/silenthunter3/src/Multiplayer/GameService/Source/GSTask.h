@@ -4,7 +4,7 @@
 #ifndef GSTASK_H
 #define GSTASK_H
 
-// The library's item base (FITTED view; the calls bind by address).
+// The library's item base (our view; the calls bind by address).
 class CGSItemBase
 {
 public:

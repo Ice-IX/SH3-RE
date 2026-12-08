@@ -49,7 +49,7 @@ struct IDirectSoundBuffer
 };
 #endif
 
-// A sound file reader (SoundFile.cpp: wave, Ogg Vorbis, MP3; FITTED name).  +0x04 is a
+// A sound file reader (SoundFile.cpp: wave, Ogg Vorbis, MP3; our name).  +0x04 is a
 // WAVEFORMATEX (dsound.h is only included by Sound.cpp and SoundFile.cpp).
 struct CSoundFile
 {
@@ -149,7 +149,7 @@ struct CSSource
     void Set3D(int off);                        // 0x100050f0
 };
 
-// The DirectSound listener (Sound.cpp; FITTED name), owned by the first SMicrophone: the ear of
+// The DirectSound listener (Sound.cpp; our name), owned by the first SMicrophone: the ear of
 // the scene; its position/orientation follow the primary microphone, EAX sets the reverb
 struct CSListener
 {

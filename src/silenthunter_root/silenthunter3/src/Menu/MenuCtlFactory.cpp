@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include "../Kernel/Kernel.h"
 #include "menucontrols.h"     // ../Menubase/ via /I
-static const float s_btnStep = 1.2f; static const char s_editCharset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 &+-=_().,;:'\"!?/%%" "\xb0@\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7\xe4\xf6\xfc\xe0\xe1" "\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // FITTED names: the TU's plain .rdata head 0x526eb0 (1.2f, both ButtonColumn/Row steps) and 0x526eb8 (the edit box charset)
+static const float s_btnStep = 1.2f; static const char s_editCharset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 &+-=_().,;:'\"!?/%%" "\xb0@\xc4\xd6\xdc\xc0\xc1\xc2\xc8\xc9\xca\xcb\xce\xcf\xd4\xd9\xdb\xc7\xe4\xf6\xfc\xe0\xe1" "\xe2\xe8\xe9\xea\xeb\xee\xef\xf4\xf9\xfb\xe7\xdf";   // our names: the TU's plain .rdata head 0x526eb0 (1.2f, both ButtonColumn/Row steps) and 0x526eb8 (the edit box charset)
 extern CMenuFontList* g_pMenuFonts;                     // 0x544998 (Game.cpp)
 
 // Conventions of the factories below: fonts are indices into the game's menu font list; colours are

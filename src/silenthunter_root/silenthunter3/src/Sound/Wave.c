@@ -2,7 +2,7 @@
  * sample wave library's reading half (WaveOpenFile, WaveStartDataRead, WaveReadFile, WaveCloseReadFile;
  * mmio), compiled with the game's compiler as C after SysMain.cpp (0x10008ef0-0x100091f0).  Rewritten for
  * this project from the original's code (decision Q10 b; docs/dll-rebuild/P11.md); the TU name and the
- * local names are FITTED.  The sample's writing half (WaveCreateFile ...) is not referenced (the
+ * local names are ours.  The sample's writing half (WaveCreateFile ...) is not referenced (the
  * Placeholder.cpp phantoms mmioWrite / mmioCreateChunk stand for it).
  * Original bug kept: WaveReadFile returns 1, not mmioGetInfo's error code, when mmioGetInfo fails
  * (`nError = mmioGetInfo(...) != 0`). */

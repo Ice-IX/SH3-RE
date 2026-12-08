@@ -1,5 +1,5 @@
 // GSMessage.h - the game-service library's static message (GSMessage.cpp, 0x1003ebf0-0x1003f0d0).
-// FITTED: the header and every name in it except CStaticMessage, MakeMsg and ReadMsg.
+// ours: the header and every name in it except CStaticMessage, MakeMsg and ReadMsg.
 #ifndef GSMESSAGE_H
 #define GSMESSAGE_H
 

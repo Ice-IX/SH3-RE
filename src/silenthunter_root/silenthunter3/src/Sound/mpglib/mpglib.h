@@ -5,7 +5,7 @@
 // included unchanged from the third-party folder, not from this repository (LICENSE-NOTES.md).  Differences from the public mpglib that are the original's: one frame
 // per DecodeMP3 call (no input buffer chain), float output scaled to +-1, a 32 KB bit reservoir ring inside
 // the decoder object, layer 2 and 3 (no layer 1), bounds checks in the huffman decoder.  Every class, member
-// and file name not taken from mpglib is FITTED; the object layout is the original's (offsets below).
+// and file name not taken from mpglib is ours; the object layout is the original's (offsets below).
 #ifndef SOUND_MPGLIB_H
 #define SOUND_MPGLIB_H
 

@@ -30,7 +30,7 @@ struct IEaxManager
 static const GUID DSPROPSETID_EAX_ListenerProperties_ =     // EAX 2.0 listener properties
     { 0x0306a6a8, 0xb224, 0x11d2, { 0x99, 0xe5, 0x00, 0x00, 0xe8, 0xd8, 0xc7, 0x22 } };
 
-// .bss in definition order (explicit zero initialisers; names FITTED)
+// .bss in definition order (explicit zero initialisers; names are ours)
 IDirectSound8 *g_pDS = 0;               // 0x10032538
 IDirectSoundBuffer *g_pPrimary = 0;     // 0x1003253c
 int g_nDSRef = 0;                       // 0x10032540

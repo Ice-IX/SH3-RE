@@ -3,7 +3,7 @@
 // file name not attested).
 #include "ClipPlane.h"
 #include "../Stability/Stability.h"
-// the 1x2 texels of the clip texture (.data 0x1001f118; FITTED: name and element type)
+// the 1x2 texels of the clip texture (.data 0x1001f118; our name and element type)
 unsigned int g_ClipPlaneTexels[2] = { 0, 0xFFFFFFFF };
 
 ClipPlaneClass g_ClipPlaneClass;

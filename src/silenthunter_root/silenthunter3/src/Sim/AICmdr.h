@@ -1,9 +1,9 @@
-// AICmdr.h - the AI commanders of SH3Sim (FITTED file name; the runtime class names
+// AICmdr.h - the AI commanders of SH3Sim (our file name; the runtime class names
 // "cmdr_AIUnit", "cmdr_AIFight", "cmdr_AIShip" and their descriptions are attested).  The chain is
 // cmdr_AIUnit (TU 20) <- cmdr_AIFight (TU 17) <- cmdr_AIShip (TU 19) <- cmdr_AIAirplane (TU 15) and
 // cmdr_AIHumanSub (TU 18); cmdr_AICostalDefense (TU 16) derives from cmdr_AIFight.  The base ctors
 // live in the later TUs (AIUnit 0x1001de30/0x1001df00, AIShip 0x100193b0/0x100194e0), so the first
-// commander objects call them out of line.  Every member, slot and helper name is FITTED;
+// commander objects call them out of line.  Every member, slot and helper name is ours;
 // re/docs/sh3sim.md.
 //
 // Image: SH3Sim.act.  In game terms the AI of every computer-controlled unit: cmdr_AIUnit (group,
@@ -30,7 +30,7 @@ struct SAIGroup;
 class obj_Sensor;
 class CSimAIGun;
 
-// The unit's armament (its SIMMSG_IID_178 interface, SCostal178's layout).   // FITTED view
+// The unit's armament (its SIMMSG_IID_178 interface, SCostal178's layout).   // our view
 struct SSimArmament
 {
     int           m_n0;
@@ -190,9 +190,9 @@ public:
         SimUnlink(&m_Link);
         memset(&m_n64, 0, 16);
     }
-    CAIPoint &CopyFrom(CAIPoint *src);                                     // 0x10016a50 (this esi, src edi; FITTED name)
-    float MaxRate();                                                       // 0x10016710 (FITTED name)
-    __declspec(noinline) void SetUnit(sRefTarget *unit);                   // 0x10016780 (this ecx, unit eax; FITTED name, noinline)
+    CAIPoint &CopyFrom(CAIPoint *src);                                     // 0x10016a50 (this esi, src edi; our name)
+    float MaxRate();                                                       // 0x10016710 (our name)
+    __declspec(noinline) void SetUnit(sRefTarget *unit);                   // 0x10016780 (this ecx, unit eax; our name, noinline)
 };
 
 // The unit commander (0xd8 bytes, vftable 0x10036db0, 28 slots).
@@ -224,7 +224,7 @@ public:
     virtual void CreateNet() { new CSimAIUnitNet(this); }
     virtual void Leave(int p);                                             // 26 0x1001e3a0
     virtual void LeaveFormation();                                         // 27 0x1001e410
-    void NextWaypoint();   /* 0x1001e4a0 (this esi; FITTED name) */   __declspec(noinline) void LeaveGroup();                                // 0x1001e380 (this eax; FITTED noinline: one caller, out of line in the original)
+    void NextWaypoint();   /* 0x1001e4a0 (this esi; our name) */   __declspec(noinline) void LeaveGroup();                                // 0x1001e380 (this eax; FITTED noinline: one caller, out of line in the original)
 
     CSimAIHost *AIHost() { return *(CSimAIHost **)((char *)m_pGame + 0x7ec); }
     cmdr_AIUnit *Leader()                                                  // 0x1001e360 (this eax)
@@ -297,10 +297,10 @@ public:
     virtual void vf34(float dt);                                           // 34 0x10018d00
 
     __declspec(noinline) void ReleaseUnits();                              // 0x10018010 (this on the stack; FITTED noinline)
-    void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (p in eax; FITTED name)
-    void Activate(CAIPoint *p);                                            // 0x10016890 (p in esi; FITTED name)
-    bool Engage(float *pos, float delay, float range);                       // 0x10018af0 (pos in eax; FITTED name)
-    void Assign(CSimAIGun *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (g in eax; FITTED name)
+    void Detect(CAIPoint *p, cmdr_AIUnit *u, float t);                     // 0x10016d40 (p in eax; our name)
+    void Activate(CAIPoint *p);                                            // 0x10016890 (p in esi; our name)
+    bool Engage(float *pos, float delay, float range);                       // 0x10018af0 (pos in eax; our name)
+    void Assign(CSimAIGun *g, float yaw, float pitch, float range, float delay); // 0x100180d0 (g in eax; our name)
 };
 
 class cmdr_AIFightClass : public cmdr_AIUnitClass
@@ -323,7 +323,7 @@ public:
 
     CSimCountLink() { m_ppNotify = (void **)&m_pCount; m_pCount = 0; }
     ~CSimCountLink();                                                      // 0x1001dcf0
-    void Set(sRefTarget *t, int *count);                                   // 0x1001dc30 (this esi, t eax, count ecx; FITTED name)
+    void Set(sRefTarget *t, int *count);                                   // 0x1001dc30 (this esi, t eax, count ecx; our name)
     void Clear()                                                           // 0x1001dca0 (this esi)
     {
         if (m_pCount) {
@@ -378,8 +378,8 @@ public:
     virtual void vf39();                                                   // 39 0x1001da20
     void ReshiftWaypoints();                                               // AI-01 (new)
 
-    void Unfollow();                                                       // 0x100190d0 (this edi; FITTED name)
-    void DropFollowers();                                                  // 0x1001a800 (this eax; FITTED name)
+    void Unfollow();                                                       // 0x100190d0 (this edi; our name)
+    void DropFollowers();                                                  // 0x1001a800 (this eax; our name)
 };
 
 // The ship commander's runtime class (ctor 0x10019340, this in esi; called by the derived

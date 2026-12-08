@@ -1,5 +1,5 @@
 // GSBitStream.h - the game-service library's message stream (GSBitStream.cpp, 0x100381d0-0x10038560).
-// FITTED: the header and every name in it.
+// ours: the header and every name in it.
 #ifndef GSBITSTREAM_H
 #define GSBITSTREAM_H
 

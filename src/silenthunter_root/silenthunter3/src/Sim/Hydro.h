@@ -1,4 +1,4 @@
-// Hydro.h - obj_Hydro, the floating unit (hydrostatics) and unit_Ship (FITTED file name and
+// Hydro.h - obj_Hydro, the floating unit (hydrostatics) and unit_Ship (our file name and
 // member names; the class names are the attested runtime names).  Code: obj_Hydro is TU 4
 // (0x10004750-), unit_Ship TU 5 (0x10006790-) of the map in re/docs/sh3sim.md.  Their IsKindOf
 // are inline COMDATs emitted with Airplane, the first object that uses them.
@@ -105,7 +105,7 @@ struct SShip300
     void  *m_p8, *m_pC;                     // +0x08  owned: per propeller the rpm ratio, a pointer to its damage value
     float  m_f10, m_f14, m_f18;             // +0x10  eng_power (bhp -> W), eng_rpm (rpm -> rad/s), max_speed (kt -> m/s)
     int    m_n1C;                           // +0x1C  (a float) drag coefficient at which full power gives max_speed
-    void Init(unit_Ship *ship);             // 0x100070b0 (Ship.cpp; this esi, ship edi)   // FITTED name
+    void Init(unit_Ship *ship);             // 0x100070b0 (Ship.cpp; this esi, ship edi)   // our name
     ~SShip300()
     {
         if (m_pC)
@@ -126,7 +126,7 @@ struct SShipRec                             // 0x20 bytes
 };
 
 // unit_Ship: a floating unit with propellers, rudders and an engine (vf41/vf42); base of the
-// submarine and the airplane.  Member meanings are mostly unknown (FITTED names by offset).
+// submarine and the airplane.  Member meanings are mostly unknown (our names by offset).
 // vftable 0x10034590 (43 slots), 0x348 bytes.
 // unit_Ship's second base (+0x2B8, constructed before unit_Ship's vptr is stored).   // FITTED
 // It is the unit's armament interface (query id 0xBEFC9973, AICmdr.h's SSimArmament view:
@@ -178,8 +178,8 @@ struct SAirWing
     float  m_fAngle;                        // +0x1C  radians
     float  m_f20[3];                        // +0x20
 
-    void Attach(unit_Ship *unit, int a, int b);                   // 0x10006f40 (Ship.cpp; this edi)   // FITTED name
-    void Act(unit_Ship *unit, float speed, float dt);             // 0x10007a00 (Ship.cpp; this edi, unit esi)   // FITTED name
+    void Attach(unit_Ship *unit, int a, int b);                   // 0x10006f40 (Ship.cpp; this edi)   // our name
+    void Act(unit_Ship *unit, float speed, float dt);             // 0x10007a00 (Ship.cpp; this edi, unit esi)   // our name
 };
 
 // The runtime class of unit_Ship (ctor 0x10006800, this on the stack); unit_AirplaneClass

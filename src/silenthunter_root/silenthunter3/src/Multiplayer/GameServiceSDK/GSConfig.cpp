@@ -1,7 +1,7 @@
 // GSConfig.cpp - the game-service SDK's server list (Multiplayer.act, 0x100100e0-0x1001034b, the first
 // SDK object): the "Servers" section of the downloaded configuration file (GSDownload.ini: RouterIP%d,
 // CDKeyServerIP%d, ProxyIP%d, NATServerIP%d, IRCIP%d and their ports).  No __FILE__: the file name and
-// every name are FITTED.  /GS (GSGetServer has a cookie), no /EHsc (docs/multiplayer.md, ninth pass).
+// every name are ours.  /GS (GSGetServer has a cookie), no /EHsc (docs/multiplayer.md, ninth pass).
 #include <stdio.h>
 #include <string.h>
 #include "GSSdk.h"

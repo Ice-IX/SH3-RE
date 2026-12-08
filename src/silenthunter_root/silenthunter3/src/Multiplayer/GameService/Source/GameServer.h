@@ -8,7 +8,7 @@
 
 class CSimpleCrypt;
 
-// The members' classes, defined in other objects (FITTED views with their own names and sizes; every call is
+// The members' classes, defined in other objects (our views with their own names and sizes; every call is
 // out of line).  CGSSocket/CGSAddress come with GameService.h (GSSocket.h).
 class CGSItemBase                   // GSItem.cpp (GSItem.h; 0x1c bytes, vftable 0x10054d88)
 {

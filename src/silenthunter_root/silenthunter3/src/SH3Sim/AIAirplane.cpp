@@ -1,8 +1,8 @@
-// AIAirplane.cpp - cmdr_AIAirplane, the airplane AI commander (FITTED file name; the runtime class
+// AIAirplane.cpp - cmdr_AIAirplane, the airplane AI commander (our file name; the runtime class
 // name "cmdr_AIAirplane", its description and the property names are attested).  TU 15 of the
 // map in re/docs/sh3sim.md: 0x10015710-0x1001631f.  It opens with the IsKindOf chain of its
 // bases (cmdr_AIUnit, cmdr_AIFight, cmdr_AIShip), which this object references first.  Member
-// names FITTED (Sim/AICmdr.h).
+// names are ours (Sim/AICmdr.h).
 //
 // Image: SH3Sim.act.  In game terms: the AI pilot of an aircraft.  It is a ship commander (so it
 // shares the detection, target choice and gunnery logic) with its own flying (vf37) and loss
@@ -91,7 +91,7 @@ sRuntimeClass *cmdr_AIAirplane::GetRuntimeClass()
     return &s_AIAirplaneClass;
 }
 
-// The airplane (unit_Airplane, Airplane.cpp) as the commander sees it.   // FITTED view
+// The airplane (unit_Airplane, Airplane.cpp) as the commander sees it.   // our view
 struct SSimAirplaneView
 {
     char          _0[0x130];
@@ -108,9 +108,9 @@ struct SSimAirplaneView
     int           m_n3D8;
     float         m_fMinHeight;             // +0x3DC
 };
-#define AP(u) ((SSimAirplaneView *)(u))     // FITTED view
+#define AP(u) ((SSimAirplaneView *)(u))     // our view
 
-// A bomb of the bay: slot 27 releases it after a delay (it leaves the bay).   // FITTED view
+// A bomb of the bay: slot 27 releases it after a delay (it leaves the bay).   // our view
 class CSimBombView
 {
 public:
@@ -259,7 +259,7 @@ void cmdr_AIAirplane::vf37(float dt)
 
 // The airplane's damage state for vf39: the wings' parts (+0x34C, 0x2C bytes each; the part's
 // damage at *m_pA4) and the hull records (unit_Ship's +0x320, 0x20 bytes: the record's damage
-// slot in its owner's table and its part).   // FITTED views
+// slot in its owner's table and its part).   // our views
 struct SSimWingPart
 {
     char   _0[0xa4];
@@ -293,9 +293,9 @@ struct SSimPlaneState
     char           _328[0x34c - 0x328];
     SSimPlaneWing  m_Wings[3];              // +0x34C
 };
-#define PS(u) ((SSimPlaneState *)(u))       // FITTED view
+#define PS(u) ((SSimPlaneState *)(u))       // our view
 
-// unit_Ship's slot 41 with its two arguments (Hydro.h declares it without them).   // FITTED view
+// unit_Ship's slot 41 with its two arguments (Hydro.h declares it without them).   // our view
 class CSimShip41
 {
 public:

@@ -1,6 +1,6 @@
 // FileTransfer.cpp - the file transfer of the multiplayer controllers (Multiplayer.act
-// 0x10002e20-0x10005320; no __FILE__ string: FITTED file name): CFileMessage (net type 0x1F5, the
-// creator's GetName attests the class name) and the download manager CGSDownload (FITTED name; it
+// 0x10002e20-0x10005320; no __FILE__ string: our file name): CFileMessage (net type 0x1F5, the
+// creator's GetName attests the class name) and the download manager CGSDownload (our name; it
 // distributes the session's files, see below; net type 0x1F6), with the TU's std::map/std::vector instantiations.  Evidence for a TU of its
 // own after Client.cpp: its .bss (the path buffer 0x10059230) follows the client's runtime class
 // (0x10059210), and its creator has the second .CRT$XCU slot.  No /GS, no /EHsc (the EH frames are
@@ -28,7 +28,7 @@
 #ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
 #define SH3_STL_PAD
 #endif
-// --- views of the client TU (FITTED: names; slot order of the client's player interface) ---
+// --- views of the client TU (our names; slot order of the client's player interface) ---
 struct SPlayerId;
 
 class IClientPlayers

@@ -222,6 +222,16 @@ first real use at C1's V3), `inventory.py` (the section-2 counts on this branch)
 `quick\` (the frozen 1.4b column; against it 270 PASS, 6 KNOWN DIFF, 0 FAIL, as before). One harness budget widened:
 `sim.torpedo 44 kn gyro 90 deep (dt 0.0333)` scale ulp 2 -> 4 (`--quick` samples other steps and shows 3).
 
+**C1 report (2026-12-08): done.** 511 naming-only `FITTED` markers in 181 files rewritten in place: "FITTED name /
+names / file name / view / views / type" became "our ...", "names FITTED" / "is FITTED" became "names are ours" /
+"is ours" (defined in docs/FITTED_AND_UNMATCHED.md: chosen in the reconstruction, the original's name unknown). The
+markers that describe a device (emission order, noinline, placement, pins, helpers, stand-ins, agent pass tags) stay
+for the group that removes the device. The 8 `#if 0` binder-name blocks of the matching tool removed (gameinfo.cpp 2,
+GameInfoSensor.cpp 2, Locations.cpp, MineFields.cpp, scene.cpp, AI_SM_Actions.cpp: 28 lines; the line shift
+reaches only EngAlloc's ignored `__LINE__` and the compile-time static-assert names). The stray files deleted (section
+7). Checks: V1 PASS on all 28 images (sh3.exe rebuilt; every function identical with the EngAlloc lines masked);
+V2 and V3 not needed (no function changed). Inventory: FITTED lines 1,870 -> 1,367 (the device markers), `#if 0` 8 -> 0.
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 

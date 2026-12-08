@@ -1,7 +1,7 @@
-// FaTorpedo.cpp - amun_FaTorpedo, the ladder-running torpedo (FITTED file name; the runtime class
+// FaTorpedo.cpp - amun_FaTorpedo, the ladder-running torpedo (our file name; the runtime class
 // name "amun_FaTorpedo", its description and the property names are attested).  TU 27 of the map
 // in re/docs/sh3sim.md: 0x100232b0-0x1002357f.  The class is declared in Torpedo.h (its inline
-// members are emitted with the Torpedo object).  Member names FITTED.
+// members are emitted with the Torpedo object).  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the FAT ladder-running torpedo, a pattern runner (it reuses
 // amun_LuTorpedo's steering) whose legs are always at 90 deg to the base course, whose base course

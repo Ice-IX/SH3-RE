@@ -1,7 +1,7 @@
 // GSResult.cpp - the game result record (Multiplayer.act, 0x10045450-0x100456a8, the object before
 // ServerPlayer.cpp): four values and up to eight named entries of four values each; GSPacker.cpp packs it.
 // Equals tolerates a difference of 2 in the entries' second and third values.  No __FILE__: the file name and
-// every name are FITTED (GSPacker.cpp keeps its own view).  No /GS (docs/multiplayer.md).
+// every name are ours (GSPacker.cpp keeps its own view).  No /GS (docs/multiplayer.md).
 #include <string.h>
 #include "../../../Kernel/Kernel.h"
 #include "GSItem.h"
@@ -115,7 +115,7 @@ bool SGameResult::Equals(SGameResult *o)
     return true;
 }
 
-// The library's millisecond timer (GSTimerBase.cpp; FITTED view, the calls bind by address).
+// The library's millisecond timer (GSTimerBase.cpp; our view, the calls bind by address).
 class CGSTimer
 {
 public:

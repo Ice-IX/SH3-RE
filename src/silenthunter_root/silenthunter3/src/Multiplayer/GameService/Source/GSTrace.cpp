@@ -1,5 +1,5 @@
 // GSTrace.cpp - the game-service library's trace log (Multiplayer.act, 0x100413f0-0x10041590, after the
-// CSimpleCrypt object).  No __FILE__: the file name and every name are FITTED.  GSLog prints to the console
+// CSimpleCrypt object).  No __FILE__: the file name and every name are ours.  GSLog prints to the console
 // (_cprintf when the console flag 0x1006c045 is set, else printf); a trace object echoes its messages
 // through GSLog and/or writes them to its file.  vsprintf is called through its import thunk (0x10041d60,
 // a plain declaration as in GameServer.cpp), the other CRT functions through their import slots.  No /GS

@@ -1,6 +1,6 @@
-// SubTorpedoSys.cpp - wpn_SubTorpedoSys, the submarine's torpedo tubes (FITTED file name; the
+// SubTorpedoSys.cpp - wpn_SubTorpedoSys, the submarine's torpedo tubes (our file name; the
 // runtime class name "wpn_SubTorpedoSys" and its description are attested).  TU 13 of the map in
-// re/docs/sh3sim.md: 0x10011450-0x10013b0f.  Member names FITTED.
+// re/docs/sh3sim.md: 0x10011450-0x10013b0f.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: the U-boat's torpedo room(s) and tubes, driven by the player's
 // commands and the crew (sh3.exe calls the vf* slots).  It models:
@@ -106,7 +106,7 @@ public:
     }
     wpn_SubTorpedoSys(wpn_SubTorpedoSys &other);                           // 0x10011d70
     virtual ~wpn_SubTorpedoSys();                                          // 0x10011f60, ??_G 0x10011d50
-    // The tube's compartment is flooded (its damage value over 0.6; this ecx, i eax).   // FITTED name
+    // The tube's compartment is flooded (its damage value over 0.6; this ecx, i eax).   // our name
     __declspec(noinline) bool TubeFlooded(int i)                           // 0x10011490 (FITTED noinline: out of line in the original, 3 callers)
     {
         return m_bMaster && *((CSimAttached *)m_pTubes[i].m_n20[0])->m_pA4 > 0.6f;
@@ -269,7 +269,7 @@ void wpn_SubTorpedoSys::CreateNet()
     new CSimSubTorpedoNet(this);
 }
 
-// The tube and bank fields the slots use (FITTED views): a tube's +0x04 door open, +0x08 a pointer
+// The tube and bank fields the slots use (our views): a tube's +0x04 door open, +0x08 a pointer
 // to a "blocked" flag, +0x0C..+0x14 its position (z < 0: stern), +0x20 its compartment
 // (a CSimAttached), +0x24 the torpedo type it holds, +0x28 the load progress, +0x2C loading (else
 // unloading), +0x30 the launch progress, +0x34 its gyro offset; a bank's +0x08 load time, +0x0C
@@ -298,7 +298,7 @@ inline void SimXform(float *v, Transform3D &f)
     v[1] = y;
 }
 
-// SimFindByName behind the original's inline null tests (FITTED name, as Cannon.cpp).
+// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -363,7 +363,7 @@ __forceinline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
     return 0;
 }
 
-static bool s_bSimTubeFree;                 // 0x10045da0: a tube without a door is never blocked   // FITTED name
+static bool s_bSimTubeFree;                 // 0x10045da0: a tube without a door is never blocked   // our name
 
 // The tubes: the doors (by name) and their controllers stopped, the external door's compartment,
 // the tube's position (the door's box centre, its near face, in the boat's frame), the initial
@@ -396,7 +396,7 @@ int wpn_SubTorpedoSys::Init()
                 ((CSimAttached *)t->m_n20[0])->running = false;
             } else {
                 if (o) {
-#define GEO_F(o, k)    (*(float *)((char *)(o)->geometry + (k)))      // FITTED view: the geometry's box
+#define GEO_F(o, k)    (*(float *)((char *)(o)->geometry + (k)))      // our view: the geometry's box
                     SimSet3(&TUBE_F(t, 0x0C), (GEO_F(o, 0x7C) + GEO_F(o, 0x70)) * 0.5f,
                         (GEO_F(o, 0x80) + GEO_F(o, 0x74)) * 0.5f, GEO_F(o, 0x78));
                     SimXform(&TUBE_F(t, 0x0C), o->local);
@@ -429,7 +429,7 @@ int wpn_SubTorpedoSys::Init()
             a[k][j] = ty >= 0 && ty < 11 ? (int)g_apSimTorpedoes[ty] : 0;
         }
     }
-    float &fore = *(float *)&m_n124[4], &aft = *(float *)&m_n124[5];   // FITTED views: the tube limits
+    float &fore = *(float *)&m_n124[4], &aft = *(float *)&m_n124[5];   // our views: the tube limits
     aft = 0;
     fore = 0;
     for (int j = 0; j < m_nTubes; j++) {     // (P9c: m_pTubes read only when there are tubes, as the original)
@@ -519,7 +519,7 @@ int wpn_SubTorpedoSys::vf27(int side, int k)
 }
 
 // A torpedo of the type into the tube: the type's object cloned, turned with the tube, at the
-// tube's position less half its length; the torpedo controller stopped.   // FITTED name
+// tube's position less half its length; the torpedo controller stopped.   // our name
 // FUNCTION: SH3SIM 0x10012830
 void wpn_SubTorpedoSys::LoadTube(STorpTube *t, amun_Torpedo *type)
 {
@@ -725,12 +725,12 @@ int wpn_SubTorpedoSys::vf32(int i, bool aim)
 
 // The torpedo data computer.  m_n10C (floats): the target's bearing, range, course and speed; m_f11C
 // the torpedo's speed; m_n124: per side the gyro angle [0..1], the run time [2..3] and the
-// fore/aft tube position used as the launch point [4..5] (set in Init).   // FITTED names and views
+// fore/aft tube position used as the launch point [4..5] (set in Init).   // our names and views
 
 // The time *t at which a torpedo from the origin at speed s meets a target at (x, y) moving with
 // (vx, vy) (the smaller non-negative root), and the bearing to that point; 0 without a solution.
 // FUNCTION: SH3SIM 0x10013050
-float SimTdcIntercept(float *t, float x, float y, float vx, float vy, float s)   // FITTED name
+float SimTdcIntercept(float *t, float x, float y, float vx, float vy, float s)   // our name
 {
     float a = vx * vx + vy * vy - s * s;
     float b = x * vx + y * vy;
@@ -763,7 +763,7 @@ float SimTdcIntercept(float *t, float x, float y, float vx, float vy, float s)  
 
 // One side's solution (p: the tube's offset, p[2] its fore/aft position): the target's motion
 // relative to the boat, the run time and the gyro angle, refined twice for the torpedo's turn
-// circle (95 m).   // FITTED name
+// circle (95 m).   // our name
 // FUNCTION: SH3SIM 0x10013180
 __declspec(noinline) void SimTdcSolve(float *p, wpn_SubTorpedoSys *w, float *t, float *ang)   // FITTED noinline
 {
@@ -808,7 +808,7 @@ void wpn_SubTorpedoSys::vf33()
     }
 }
 // Per bank: a tube being loaded or unloaded runs on (auto reload starts the empty tubes first);
-// otherwise the most advanced external transfer.   // FITTED name
+// otherwise the most advanced external transfer.   // our name
 // FUNCTION: SH3SIM 0x10013360
 void wpn_SubTorpedoSys::Reload(float dt)
 {
@@ -906,7 +906,7 @@ inline void SimXform(float *out, Transform3D &T, float *v)
 }
 
 // The tubes being fired: the torpedo is pushed out of the tube (the eject effect at the muzzle,
-// the bank's 3 s interval), then released into the world with the boat's velocity.   // FITTED name
+// the bank's 3 s interval), then released into the world with the boat's velocity.   // our name
 // FUNCTION: SH3SIM 0x10013690
 void wpn_SubTorpedoSys::Launch(float dt)
 {
@@ -998,7 +998,7 @@ int wpn_SubTorpedoSys::Message(int msg, unsigned int p1, unsigned int p2)
 
 // ---------------------------------------------------------------- CSimSubTorpedoNet
 // Its members are TU 30's (SimNet.cpp range 0x1002b770-0x1002cc2f); written here, where the class
-// is declared (FITTED placement).  The tube views below are FITTED: +0x04 the door state, +0x14
+// is declared (FITTED placement).  The tube views below are ours: +0x04 the door state, +0x14
 // the side (< 0: stern), +0x24 the torpedo loading next, +0x28..+0x34 the reload state.
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITTED (as SimNetEx.cpp)
@@ -1009,7 +1009,7 @@ inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITT
         SimReadFloats(s, v, n);
 }
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // FITTED view (as SimNet.cpp)
+// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNet.cpp)
 struct CSimClock
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();

@@ -168,7 +168,7 @@ bool ShipWakeRender::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     v[0] -= g->center[0]; v[1] -= g->center[1]; v[2] -= g->center[2];
     float d = (float)sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
     float k = (d - 100.0f) * 0.02f;
-#define SWR_CLAMP01(x) (1.0f < (x) ? 1.0f : (0.0f > (x) ? 0.0f : (x)))     // FITTED name: a clamp macro
+#define SWR_CLAMP01(x) (1.0f < (x) ? 1.0f : (0.0f > (x) ? 0.0f : (x)))     // our name: a clamp macro
     float fade = 1.0f - SWR_CLAMP01(k);
 
 

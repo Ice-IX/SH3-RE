@@ -1,7 +1,7 @@
-// Submarine.cpp - unit_Submarine, the submarine (FITTED file name; the runtime class name
+// Submarine.cpp - unit_Submarine, the submarine (our file name; the runtime class name
 // "unit_Submarine", its description and the property names are attested).  TU 6 of the map in
 // re/docs/sh3sim.md: 0x10008530-0x1000bbbf.  It opens with CSimSubNet's inline members
-// (SimUnitNet.h), the first object that uses them.  Member names are FITTED.
+// (SimUnitNet.h), the first object that uses them.  Member names are ours.
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -13,7 +13,7 @@
 #include "../Stability/Stability.h"
 #define SUBMARINE_CLASSID       0x2E7A6593
 
-extern float g_fSimNullRef;                 // 0x10045990 (.bss; defined in a TU not written yet)   // FITTED name
+extern float g_fSimNullRef;                 // 0x10045990 (.bss; defined in a TU not written yet)   // our name
 
 // A setting group referring to g_fSimNullRef (24 bytes).   // FITTED
 struct SSub358
@@ -80,7 +80,7 @@ struct SSub478
 // The player's (or an AI) U-boat: a ship with two engines (diesels m_300, electric motors m_370),
 // fuel and battery energy stores, ballast/dive/trim tanks driven by compressed air and a pump,
 // diveplanes and an automatic depth keeper.  Most state is reached by raw offsets (SUB_F etc.
-// below); meanings from the code, names FITTED:
+// below); meanings from the code, names are ours:
 //   +0x348 air intake 0..1 (1 while above the snorkel/air depth +0x34C; diesels need it)
 //   +0x34C air depth (m below the waterline, + submerged draught after Init)
 //   +0x350 exhaust blow rate, +0x354 the pressure (atm) below which the diesels can blow ballast
@@ -118,7 +118,7 @@ public:
     SSub478  m_478;                         // +0x478
     SSubRef  m_488;                         // +0x488
     int      m_n494, m_n498, m_n49C;        // +0x494
-    CSimUnitBase *m_p4A0[6];                // +0x4A0  (FITTED type: slot 29 is called on them)
+    CSimUnitBase *m_p4A0[6];                // +0x4A0  (our type: slot 29 is called on them)
     float    m_f4B8;                        // +0x4B8
     bool     m_b4BC;                        // +0x4BC
 
@@ -233,9 +233,9 @@ public:
     virtual void vf43(float depth, bool on);                               // 43 0x1000abb0 (the ordered depth)
     virtual void vf44(bool charge);                                        // 44 0x10009e00
 
-    void SetEngines(SShip300 *e);                                          // 0x10009d70 (this eax, e edi)   // FITTED name
-    float Vent(SSub41C *t, float p, float dt);                             // 0x1000a830 (this ecx, t edx)   // FITTED name
-    void DepthCtl(float depth);                                            // 0x1000a8d0   // FITTED name
+    void SetEngines(SShip300 *e);                                          // 0x10009d70 (this eax, e edi)   // our name
+    float Vent(SSub41C *t, float p, float dt);                             // 0x1000a830 (this ecx, t edx)   // our name
+    void DepthCtl(float depth);                                            // 0x1000a8d0   // our name
 };
 
 class unit_SubmarineClass : public unit_ShipClass
@@ -1127,7 +1127,7 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
 }
 
 // Set a plane rotation (axes a, b) of a 3x3 matrix (m edx, b eax, a ecx in the original; called by
-// the turrets, inlined in CSimRotLink/CSimRotAngle::Action).   // FITTED name
+// the turrets, inlined in CSimRotLink/CSimRotAngle::Action).   // our name
 // FUNCTION: SH3SIM 0x1000ba80
 void SimRotate(float (*m)[3], int a, int b, float s, float c)
 {

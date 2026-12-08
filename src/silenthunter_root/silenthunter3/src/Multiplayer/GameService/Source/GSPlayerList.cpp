@@ -1,5 +1,5 @@
 // GSPlayerList.cpp - the game-service library's player list base (Multiplayer.act, 0x10041590-0x100417e0,
-// vftable 0x10054d50; after GSTrace.cpp).  No __FILE__: the file name and every name are FITTED.  A task
+// vftable 0x10054d50; after GSTrace.cpp).  No __FILE__: the file name and every name are ours.  A task
 // (GSTask.h) whose storage is provided by the derived list (ClientPlayerList.cpp: Create, Destroy and the
 // accessors); m_n1C is the capacity, m_n20 the number of players, packed at the front.  No /GS
 // (docs/multiplayer.md).

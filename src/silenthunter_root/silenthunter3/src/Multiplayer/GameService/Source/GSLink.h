@@ -14,7 +14,7 @@
 
 #define GS_SETTINGS_LINK    0xc3b6
 
-// The library's helpers and members of other objects (FITTED views; the calls bind by address).
+// The library's helpers and members of other objects (our views; the calls bind by address).
 void GSClearString(char *s);                                // 0x10041be0
 void CopyName(char *dst, const char *src, int size);        // 0x10041c10
 
@@ -134,7 +134,7 @@ public:
     short Send(CGSLinkMsg *msg);
 };
 
-// The address resolver (GameServer.cpp's player timer object; FITTED view, the calls bind by address).
+// The address resolver (GameServer.cpp's player timer object; our view, the calls bind by address).
 
 
 

@@ -1,6 +1,6 @@
 // GSRegistry.cpp - the game server's LAN session registry, its id map and its player table (Multiplayer.act,
 // 0x10044b10-0x10045446; the object after GSLink.cpp, before GSResult.cpp).  No __FILE__: the file name and every
-// name are FITTED.  The registry (vftable 0x10055094, the global g_GSRegistry 0x1005fad0, .CRT$XCU slot 15) answers
+// name are ours.  The registry (vftable 0x10055094, the global g_GSRegistry 0x1005fad0, .CRT$XCU slot 15) answers
 // the LAN lobbies' "[SES_SEEK]" packets on UDP port 0x496f with a "[SES_RPLY]" packet per registered session
 // (GameLobbyLan.cpp is the other side).  The id map (vftable 0x100550ec) is 256 flags; the player table (vftable
 // 0x100550f0) holds the server's players (at most 8) and hands out their ids ("ID:%d").  No /GS (docs/multiplayer.md).

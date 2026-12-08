@@ -66,7 +66,7 @@ public:
     }
 };
 SoundSourceClass g_SourceClass;
-SoundInfoProp g_SoundInfoProp;      // 0x1003300c (name FITTED); the record layout of the sound library file
+SoundInfoProp g_SoundInfoProp;      // 0x1003300c (name is ours); the record layout of the sound library file
 // FUNCTION: SOUND 0x100074c0
 SoundInfoProp::SoundInfoProp()
 {

@@ -95,7 +95,7 @@ public:
     unsigned int m_nTestDelay;  // +0xAC
 };
 
-// Members of the server's player (FITTED views).
+// Members of the server's player (our views).
 #include "GSSocket.h"           // CGSSocket, CGSAddress (GSSocket.cpp, GSAddress.cpp)
 
 

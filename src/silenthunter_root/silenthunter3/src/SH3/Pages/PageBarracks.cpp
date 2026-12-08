@@ -506,7 +506,7 @@ static __forceinline int PbSel(bool b, int x, int y) { if (b) return x; return y
 // Lays out the conning-tower picture of the barracks from conning_barracks_<boat>.cfg: the
 // emblem, the tower, the installed guns (M01..S03) and the radar / radar warning receiver.
 // (name from the declaration; same file and layout code as CPageShell::LoadLayout)
-// FUNCTION: SH3 0x00413890 (the file name is 100 bytes and the RWR block reads into its own 256-byte buffer (the original's slot at +0x344; FITTED name buf2); key[10]: slots are laid out by reference density, 37/10 > k's 14/4)
+// FUNCTION: SH3 0x00413890 (the file name is 100 bytes and the RWR block reads into its own 256-byte buffer (the original's slot at +0x344; our name buf2); key[10]: slots are laid out by reference density, 37/10 > k's 14/4)
 void CPageBarracks::BuildCrewPage()
 {
     CIniFile ini;

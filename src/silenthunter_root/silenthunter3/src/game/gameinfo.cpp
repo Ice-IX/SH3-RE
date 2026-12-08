@@ -6187,15 +6187,9 @@ inline void CGameInfoStream::SerializeString(char *s)
 
 // FUNCTION: SH3 0x004e42e0
 // CGameInfoMsg `this`-adjusting thunk (IMessage subobject, -4) of the deleting destructor
-#if 0   // binder name marker (sh3match ties byte-identical thunks by the nearest line naming them)
-_ECGameInfoMsg()
-#endif
 
 // FUNCTION: SH3 0x004e45b0
 // CGameInfo `this`-adjusting thunk (IMessage subobject, -4) of the deleting destructor
-#if 0   // binder name marker
-_ECGameInfo()
-#endif
 
 // ---------------------------------------------------------------- the module's data
 // gameinfo.obj's .data 0x53d2d8-0x541c70 and .bss 0x566898-0x5fd920 (sh3exe-link.md, fableL3): sh3.exe has scene.obj's data

@@ -1,5 +1,5 @@
 // GSSession.cpp - the game-service library's session record (Multiplayer.act, 0x10042330-0x10042a87, after
-// GSTimerBase.cpp).  No __FILE__: the file name and every name are FITTED.  CGSSession (0x254 bytes, vftable
+// GSTimerBase.cpp).  No __FILE__: the file name and every name are ours.  CGSSession (0x254 bytes, vftable
 // 0x10054e10): the session data (a base at +4: id, name, host, address, counters, two player counts, flags,
 // times, two texts, eight player slots of 0x21 bytes) with the record's start/end times and a bit stream for
 // packing; Pack writes or reads the record (at least 0x1e9 bytes).  Declarations: GSSession.h.  No /GS

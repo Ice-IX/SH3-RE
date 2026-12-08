@@ -1,5 +1,5 @@
 // GSLinkMsg.cpp - the game-service library's lobby message (Multiplayer.act, 0x100430a0-0x1004345f, after
-// GSConnect.cpp).  No __FILE__: the file name and every name are FITTED.  CGSLinkMsg (vftable 0x10054e64): a
+// GSConnect.cpp).  No __FILE__: the file name and every name are ours.  CGSLinkMsg (vftable 0x10054e64): a
 // header (four shorts: an id, the message type 0x65..0x70 = LOBBYSESSIONNEW..LOBBYAUTHREPLY, the parameter count,
 // a value), up to 256 typed parameters (type, offset, size) and their 2 KB data block; the link services
 // (GSLink.cpp) send and receive it.  Declarations: GSLinkMsg.h (the handler is GSLobbyMsgs.cpp).
@@ -12,7 +12,7 @@
 
 #include "GSLink.h"
 
-// The library's helpers (FITTED views; the calls bind by address).
+// The library's helpers (our views; the calls bind by address).
 void GSPutShort(char *p, unsigned short v);                 // 0x10041800
 void GSPutInt(char *p, unsigned int v);                     // 0x10041810
 unsigned int GSGetInt(char *p);                             // 0x10041840

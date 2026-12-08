@@ -1,11 +1,11 @@
 // Extensible.cpp - obj_Extensible, the extensible parts of a submarine (periscopes, antennas, the
 // snorkel), and the parts that share its object in the map: obj_Snorkel, obj_ConningTower and
-// obj_Pendulum (FITTED file name; the runtime class names, their descriptions, the property names
+// obj_Pendulum (our file name; the runtime class names, their descriptions, the property names
 // and the type enum are attested).  TU 32 (33-35) of the map in re/docs/sh3sim.md:
 // 0x1002e730-0x1002f66f.  Whether Snorkel, ConningTower and Pendulum were separate objects is not
 // known (their initializers are XCU slots 52-54).  The inline members (GetClassID, IsKindOf,
 // Clone, CreateInstance) lie in TU 31's class-definition block in the original
-// (0x1002de70-0x1002e45f); our link emits them here.  Member names FITTED.
+// (0x1002de70-0x1002e45f); our link emits them here.  Member names are ours.
 #include "Extensible.h"
 #include "SimMath.h"
 #include "SimUnit.h"
@@ -111,7 +111,7 @@ public:
     }
 };
 
-// The target geometry's box (+0x70 min, +0x7C max; SimUnit.cpp's SSimGeomBox).   // FITTED view
+// The target geometry's box (+0x70 min, +0x7C max; SimUnit.cpp's SSimGeomBox).   // our view
 inline float *SimGeomMin(sObject *o) { return (float *)((char *)o->geometry + 0x70); }
 inline float *SimGeomMax(sObject *o) { return (float *)((char *)o->geometry + 0x7C); }
 

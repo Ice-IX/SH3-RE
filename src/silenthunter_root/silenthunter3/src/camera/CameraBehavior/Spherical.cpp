@@ -1,5 +1,5 @@
 // Spherical.cpp - "SphericalMove" (CameraBehavior.act 0x1000a3e0-0x1000a870; the .cpp has no
-// __FILE__ of its own: only Spherical.h is attested, the file name is FITTED).
+// __FILE__ of its own: only Spherical.h is attested, the file name is ours).
 #include "Spherical.h"
 #include "../../Utils/utlObject.h"
 #include "../../Stability/Stability.h"
@@ -75,7 +75,7 @@ int CSphericalMove::Message(int msg, unsigned int p1, unsigned int p2)
     return 0;
 }
 
-// o = a - b (helper name FITTED: Action matches only with the subtractions written through it)
+// o = a - b (helper name is ours: Action matches only with the subtractions written through it)
 inline void SphSub(float *o, float *a, float *b) { o[0] = a[0] - b[0]; o[1] = a[1] - b[1]; o[2] = a[2] - b[2]; }
 // FUNCTION: CAMERABEHAVIOR 0x1000a6a0
 void CSphericalMove::Action(float dt)

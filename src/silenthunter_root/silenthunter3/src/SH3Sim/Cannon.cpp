@@ -1,7 +1,7 @@
-// Cannon.cpp - wpn_Cannon, the deck and AA guns (FITTED file name; the runtime class name
+// Cannon.cpp - wpn_Cannon, the deck and AA guns (our file name; the runtime class name
 // "wpn_Cannon" and the property names are attested).  TU 8 of the map in re/docs/sh3sim.md:
 // 0x1000c0b0-0x1000e95f.  It opens with the turret's and the cannon's net classes and
-// obj_Turret's IsKindOf (Turret.h), the first object that uses them.  Member names FITTED.
+// obj_Turret's IsKindOf (Turret.h), the first object that uses them.  Member names are ours.
 //
 // Image: SH3Sim.act.  In game terms: every gun (the U-boat's deck gun and flak, the ships' guns,
 // coastal batteries' guns).  The gun is a turret (obj_Turret) plus:
@@ -29,7 +29,7 @@
 #define CANNON_CLASSID          0x3657B05F
 
 // Whether the controller is the master of a networked object (c in eax in the original; called by
-// DCRack and Hedgehog).   // FITTED name
+// DCRack and Hedgehog).   // our name
 // FUNCTION: SH3SIM 0x1000c0b0
 bool SimNetMaster(CSimController *c)
 {
@@ -91,7 +91,7 @@ public:
     float    m_f1C8;                        // +0x1C8  "Range/range" (m)
     float    m_v1CC[3], m_v1D8[3], m_v1E4[3];   // +0x1CC  the target point (m, world), its velocity, an aim offset
 
-    // Fire one round of `type` from `barrel` (0x1000dd10: barrel eax, this edi; 6 callers).   // FITTED name
+    // Fire one round of `type` from `barrel` (0x1000dd10: barrel eax, this edi; 6 callers).   // our name
     CSimAmmo *Shoot(int barrel, int type, float *dir, float speed, bool first);
 
     __declspec(noinline) wpn_Cannon(sRuntimeInstance **list, sObject *owner) : obj_Turret(list, owner)   // FITTED noinline (out of line in the original: this in esi)
@@ -312,7 +312,7 @@ void wpn_Cannon::CreateNet()
     new CSimCannonNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (FITTED name).
+// SimFindByName behind the original's inline null tests (our name).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
 {
     if (obj && name && *name)
@@ -477,7 +477,7 @@ int wpn_Cannon::vf32(float d)
     return 0;
 }
 
-// The local copies of AIFight's helpers (FITTED names).
+// The local copies of AIFight's helpers (our names).
 __forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 __forceinline float SimClamp1(float x) { return x < -1.0f ? -1.0f : (x > 1.0f ? 1.0f : x); }
 
@@ -636,7 +636,7 @@ int wpn_Cannon::vf37(int type, int n, int p3, int p4)
     return 0;
 }
 
-// The unit carrying the cannon (CSimUnitBase, SimUnit.h) as Update sees it.   // FITTED view
+// The unit carrying the cannon (CSimUnitBase, SimUnit.h) as Update sees it.   // our view
 class CSimCannonUnit : public CSimController
 {
 public:
@@ -648,7 +648,7 @@ public:
     virtual void GetPointVelocity(float *out, float *r);                   // 26
 };
 
-// The reload animation's controller (anm_reload): slot 7 plays it.   // FITTED view
+// The reload animation's controller (anm_reload): slot 7 plays it.   // our view
 class CSimAnimView
 {
 public:
@@ -667,7 +667,7 @@ __declspec(noinline) float SimAngDist2(float a, float b);    // 0x1000e8f0 (FITT
 // The float members kept in int fields (the original's types are unknown).   // FITTED
 #define CAN_F(m) (*(float *)&(m))
 
-// The rotating barrel parts of obj_Turret (+0x10C, +0x110): slot 0 sets the angle.   // FITTED view
+// The rotating barrel parts of obj_Turret (+0x10C, +0x110): slot 0 sets the angle.   // our view
 class CSimTurretPart
 {
 public:
@@ -847,7 +847,7 @@ int wpn_Cannon::Message(int msg, unsigned int p1, unsigned int p2)
     return CSimLinked::Message(msg, p1, p2);
 }
 
-// The angle between two headings, in [0, pi] (FITTED name).
+// The angle between two headings, in [0, pi] (our name).
 // FUNCTION: SH3SIM 0x1000e8f0
 float SimAngDist2(float a, float b)
 {
@@ -859,7 +859,7 @@ float SimAngDist2(float a, float b)
     return d;
 }
 
-// The arc sine clamped to [-1, 1] (0x1000e920; Extensible.cpp's snorkel).   // FITTED name
+// The arc sine clamped to [-1, 1] (0x1000e920; Extensible.cpp's snorkel).   // our name
 // FUNCTION: SH3SIM 0x1000e920
 float SimAsin(float x)
 {
@@ -881,7 +881,7 @@ float SimRandom(float lo, float hi)
 // The shell (its prototype for `type`) at the barrel's muzzle (m_pAmmo, a position per barrel),
 // moved into the world; the muzzle flash; the shell's direction, range and speed; the master
 // reports the shot to its net side.  The shell's fields are raw offsets of amun_Shell (Shell.cpp):
-// +0xA8 the trace, +0xB8 the range, +0xBC the speed, +0xC0 the direction.   // FITTED view
+// +0xA8 the trace, +0xB8 the range, +0xBC the speed, +0xC0 the direction.   // our view
 // FUNCTION: SH3SIM 0x1000dd10
 CSimAmmo *wpn_Cannon::Shoot(int barrel, int type, float *dir, float speed, bool first)
 {
@@ -949,7 +949,7 @@ int CSimCannonNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
     return CSimNetCtl::SendNetMessage(msg, p1, p2);
 }
 
-// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // FITTED view (as SimNet.cpp)
+// The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNet.cpp)
 struct CSimClock
 {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();

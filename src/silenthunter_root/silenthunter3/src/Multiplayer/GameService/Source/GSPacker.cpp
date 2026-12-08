@@ -1,5 +1,5 @@
 // GSPacker.cpp - the game-service library's system message packers (Multiplayer.act, 0x1003f0d0-0x10040490,
-// after GSMessage.cpp).  No __FILE__: the file name and every name are FITTED (the Pack/Unpack names follow
+// after GSMessage.cpp).  No __FILE__: the file name and every name are ours (the Pack/Unpack names follow
 // the message names of GSNames.cpp).  Every message is written into a 0x100-byte buffer (the game result
 // into a 0x800-byte one) through the bit stream at +0x908 and made into a CStaticMessage for the server
 // (target 9); the unpackers check the type, the size and the target.  No /GS (docs/multiplayer.md).

@@ -1,6 +1,6 @@
 // GSLobbyInfo.h - the 0x1d8-byte record of the game-service library (GSLobbyInfo.cpp, 0x100442a0-0x10044398;
 // vftable 0x10054f68), shared with the lobby message handler (GSLobbyMsgs.cpp) and the ubi.com lobby
-// (GameLobbyRemote.cpp).  FITTED: the header and every name in it.  The includer declares CGSItemBase first
+// (GameLobbyRemote.cpp).  ours: the header and every name in it.  The includer declares CGSItemBase first
 // (GSItem.h, or GSTask.h's view of the same class).
 #ifndef GSLOBBYINFO_H
 #define GSLOBBYINFO_H

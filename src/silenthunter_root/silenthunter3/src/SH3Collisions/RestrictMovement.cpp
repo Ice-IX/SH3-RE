@@ -78,7 +78,7 @@ int RestrictMovement::Message(int msg, unsigned int p1, unsigned int p2)
 }
 
 // FUNCTION: SH3COLLISIONS 0x10008aa0
-// r = m * v (also called by SH3ColManager.cpp)   // FITTED name
+// r = m * v (also called by SH3ColManager.cpp)   // our name
 void RotateVector(float *r, float *m, float *v)
 {   // all three rows before the stores: Push calls it with r == v
     float x = (m[2] * v[2] + m[1] * v[1]) + m[0] * v[0], y = (m[5] * v[2] + m[3] * v[0]) + m[4] * v[1];

@@ -32,7 +32,7 @@ char *g_szCloudsProgram =            // .data 0x1001d070
     "dp4\t\toT0.y, v2, c5\n"
     "dp4\t\toT1.x, v3, c6\n"
     "dp4\t\toT1.y, v3, c7\n";
-float g_f1001d074 = 0.0005f;        // .data 0x1001d074 (user unknown; FITTED name and placement, as the table below)
+float g_f1001d074 = 0.0005f;        // .data 0x1001d074 (user unknown; our name and placement, as the table below)
 int g_nDaysInMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };   // .data 0x1001d078, used by SEnvMgr.cpp's EnvDate
 #include "../FileManager/FileManager.h"
 // The cloud layer: a dome mesh whose material shows one cloud texture per weather type (0 clear

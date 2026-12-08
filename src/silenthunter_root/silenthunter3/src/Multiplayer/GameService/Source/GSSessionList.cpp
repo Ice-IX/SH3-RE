@@ -1,5 +1,5 @@
 // GSSessionList.cpp - the game-service library's session list (Multiplayer.act, 0x10042a90-0x10042d57, after
-// GSSession.cpp).  No __FILE__: the file name and every name are FITTED.  CGSSessionList (0x950c bytes, vftable
+// GSSession.cpp).  No __FILE__: the file name and every name are ours.  CGSSessionList (0x950c bytes, vftable
 // 0x10054e14): 64 session records with a count; the lobby base (GSLobby.cpp) keeps one.  The record's members
 // are called out of line (another object).  Declarations: GSSession.h.  No /GS (docs/multiplayer.md).
 #include "../../../Kernel/Kernel.h"

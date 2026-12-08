@@ -12,7 +12,7 @@
 // AxisRender.cpp; name not attested)
 void TransformPoint(float *out, Transform3D *tr, float *v);
 
-// FITTED view of a cannon's gun controller (class 0x3657B05F, defined outside this plugin), as
+// our view of a cannon's gun controller (class 0x3657B05F, defined outside this plugin), as
 // AimCannon and MoveCannon use it: +0x84 a controller whose target is the barrel object, +0x130
 // flags, slots 31/32 set the two angles.  Never instantiated.
 #define CANNONGUN_CLASSID 0x3657B05F
@@ -29,7 +29,7 @@ public:
 };
 
 // The sea object (class 0x775ABC28, another plugin) that Flag and FloatingObject are created for,
-// and the FITTED view of its wave field at +0x2A8 (slot 17 returns the height at x, z).
+// and the our view of its wave field at +0x2A8 (slot 17 returns the height at x, z).
 #define SEA_CLASSID      0x775ABC28
 #define SEA_WAVES_OFFSET 0x2A8
 struct WaveField

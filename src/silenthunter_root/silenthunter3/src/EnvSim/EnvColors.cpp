@@ -1,6 +1,6 @@
 // EnvColors.cpp - the environment colour table user data (EnvSim.act, __FILE__ .\EnvColors.cpp,
 // 0x10002450-0x1000303c).  EngAlloc lines 33-54 are attested: keep them in place.  Seventh pass: the
-// colour lookup/interpolation methods (0x10002b10-0x10002e30, 0x10002f30, 0x10002fc0, called by SEnvMgr; names FITTED).
+// colour lookup/interpolation methods (0x10002b10-0x10002e30, 0x10002f30, 0x10002fc0, called by SEnvMgr; names are ours).
 #include "../Stability/Stability.h"
 #include "EnvColors.h"
 #include <math.h>

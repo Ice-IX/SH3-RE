@@ -1,7 +1,7 @@
 // RadarView.h - the "RadarView" render controller CRadarView: draws the radar screen (range scales,
 // the echo profile of the contacts, the range marks) into the render target texture
 // "$$$Radar_screen_texture$$$" of its object's first material.  Header name not attested (FITTED,
-// as UnitMark.h); member names follow the property names, the others are FITTED.
+// as UnitMark.h); member names follow the property names, the others are ours.
 #ifndef SH3CONTROLLERS_RADARVIEW_H
 #define SH3CONTROLLERS_RADARVIEW_H
 #include "SH3CtlCommon.h"
@@ -13,7 +13,7 @@ float GetTimeCompr(E_TimeCompr which);   // Utils.dll (called through its import
 float DialLog(float x, float k);    // Dial.cpp (0x10005960)
 float DialExp(float x, float k);    // Dial.cpp (0x100059e0)
 
-// The text renderer the radar writes its range labels with (set by SetFont; FITTED view)
+// The text renderer the radar writes its range labels with (set by SetFont; our view)
 struct IRadarFont
 {
     virtual void _v0() = 0;

@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include "SoundCommon.h"
 
-// ---- the third-party code (blobs; declarations only, names FITTED where not attested) ----
+// ---- the third-party code (blobs; declarations only, names are ours where not attested) ----
 struct OggVorbis_File { char opaque[0x2d0]; };
 struct vorbis_info { int version, channels; long rate; };
 typedef struct
@@ -110,7 +110,7 @@ struct Mp3Stream
     int  Sync(unsigned int *head);                          // 0x100010e0
     int  NextFrame(unsigned char **frame, int *samples, int *size, int *hdr, int advance); // 0x100011d0
 };
-// mpglib's decoder state (a C++ class in the blob: thiscall entry points, FITTED names)
+// mpglib's decoder state (a C++ class in the blob: thiscall entry points, our names)
 struct mpstr
 {
     char opaque[0xb748];

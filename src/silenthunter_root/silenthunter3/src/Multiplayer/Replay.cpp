@@ -23,7 +23,7 @@
 #include "MPStream.h"
 #include "Pages.h"
 #include "../Stability/Stability.h"
-// --- views (FITTED: names) ---
+// --- views (our names) ---
 
 // A source of replay chunks (the reader or the writer below, through the mux).
 class IReplaySource
@@ -296,7 +296,7 @@ int CReplayMux::Write(int data, int size, int a, unsigned char machine, bool b, 
 // --- the reader ---
 
 // A chunk of a replay file: its header (two times, the machine, the size) and the data.  The
-// header is serialised with the stream's int/byte/short helpers (FITTED names).
+// header is serialised with the stream's int/byte/short helpers (our names).
 struct SChunkData
 {
     float          m_fEnd;              // +0x0
@@ -331,7 +331,7 @@ struct SReplayChunk
     ~SReplayChunk();                    // 0x1000b3a0
 };
 
-// The replay file's header (FITTED names): "SH3/REP/FLE", version 1 and a value.
+// The replay file's header (our names): "SH3/REP/FLE", version 1 and a value.
 struct SReplayFileHead
 {
     char m_szTag[0x20];
@@ -549,7 +549,7 @@ void CReplayReader::GetChunk(int *data, int *size, unsigned char *machine)
 }
 
 // (twenty-fourth pass: `inline`, defined after its in-place callers: ??_G, Close and GetChunk are compiled
-// before it and call it, ReadChunk after it and inlines it.  The `d` local is FITTED (form required by
+// before it and call it, ReadChunk after it and inlines it.  The `d` local is ours (form required by
 // the code): ReadChunk's inlined copy keeps &c->m_Data, Serialize's `this`, in ebx for the data pointer)
 // FUNCTION: MULTIPLAYER 0x1000b3a0
 inline SReplayChunk::~SReplayChunk()

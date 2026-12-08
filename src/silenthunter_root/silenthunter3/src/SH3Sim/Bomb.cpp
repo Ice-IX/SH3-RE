@@ -1,8 +1,8 @@
 // Bomb.cpp - amun_Bomb, an airplane's bomb: a depth charge carried in the airplane's bomb bay
-// until it is released (FITTED file name; the runtime class name "amun_Bomb" and its description
+// until it is released (our file name; the runtime class name "amun_Bomb" and its description
 // are attested).  TU 22 of the map in re/docs/sh3sim.md: 0x1001ee20-0x1001f2cf (its class
 // definition block opens with CSimBombNet's and amun_DepthCharge's inline members).  Member
-// names FITTED.
+// names are ours.
 //
 // Image: SH3Sim.act.  In game terms: an aircraft bomb.  It sits idle (running == false) in the
 // bomb bay of the first unit_Airplane above it in the scene hierarchy until the airplane's AI calls

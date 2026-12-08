@@ -111,7 +111,7 @@ public:
     virtual void RemoveUnit(CUnit* unit);   // +2c
 };
 
-class CMissionMgr {             // view of the CGameSim (g_pSim) as the event functions read it (name FITTED)
+class CMissionMgr {             // view of the CGameSim (g_pSim) as the event functions read it (name is ours)
 public:
     void* _vt;
     char _p04[0x7e4 - 0x04];

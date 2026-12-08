@@ -306,7 +306,7 @@ volume:
             m_nFrame = g_nSoundFrame;
         return;
     }
-    g_fWindSpeed = depth;           // (the global's name is FITTED; it carries the player's depth)
+    g_fWindSpeed = depth;           // (the global's name is ours; it carries the player's depth)
     SoundSource *in = m_pInterior;
     if (m_nFrame != g_nSoundFrame) {
         if (env != 3 && in)
