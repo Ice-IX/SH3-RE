@@ -8,11 +8,7 @@
 #ifndef UTILS_TRUNTIME_H
 #define UTILS_TRUNTIME_H
 #pragma once
-#ifdef TRUNTIME_PLAIN_NEW           // opt-in (EffectManagers.act: no __FILE__ strings, plain new = EngAlloc(size, 0, 0))
-#define TRUNTIME_NEW new
-#else                               // default: __LINE__ is that of the use (28, 38)
 #define TRUNTIME_NEW new(__FILE__, __LINE__)
-#endif
 #include "../Kernel/Kernel.h"
 #include "UtilsMisc.h"
 #include "utlObject.h"

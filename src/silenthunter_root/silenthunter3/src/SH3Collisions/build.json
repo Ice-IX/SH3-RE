@@ -8,8 +8,7 @@
   "_WINDOWS",
   "_USRDLL",
   "SH3COLLISIONS_EXPORTS",
-  "PROPERTY_NOINLINE_CSTRPROP_CTOR",
-  "TRUNTIME_PLAIN_NEW"
+  "PROPERTY_NOINLINE_CSTRPROP_CTOR"
  ],
  "includes": ["../Utils/"],
  "source_prefix": ".\\"
