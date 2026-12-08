@@ -1,5 +1,4 @@
 // MisNet.cpp -- multiplayer replication of mission logic (MessageNet messages).
-#define MSGNET_CREATOR_GETCREATOR_FIRST  // FITTED: IMessageNet.h opt-in (emission order only)
 // Template-generated members (creator factories, scalar deleting destructors, the
 // TNetMessage destructors and the `this`-adjusting thunks) have no source line of their own: their annotations are collected in the table at the end of this file.
 #include "MisNet.h"

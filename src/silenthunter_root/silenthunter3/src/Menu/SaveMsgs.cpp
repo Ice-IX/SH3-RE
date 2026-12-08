@@ -6,7 +6,7 @@
 //   TSaveNetMsg<BASE, DEST>   GetInterface/GetRole/GetPhysicalDest; cancels on destruction
 //   C...Msg                   payload (+0x28), Serialize, OnSend (game -> message) and
 //                             OnReceive (message -> game)
-#define MSGNET_CREATOR_GETCREATOR_FIRST  // (FITTED: IMessageNet.h opt-in) One TObjectCreator per message (.data 0x53cc98/0x53cc9c/0x53cca0, ids 0x1eb2-0x1eb4).
+// One TObjectCreator per message (.data 0x53cc98/0x53cc9c/0x53cca0, ids 0x1eb2-0x1eb4).
 #include "../Kernel/Kernel.h"
 #include "IMessageNet.h"      // ../MessageNet/ via /I
 #include "../Utils/GameplaySettings.h"

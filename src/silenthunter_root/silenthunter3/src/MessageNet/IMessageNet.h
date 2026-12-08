@@ -263,15 +263,10 @@ public:
     TObjectCreator() { Register(this); }
     virtual ~TObjectCreator() { UnRegister(ID); }
     virtual unsigned short GetType() { return ID; }
-#ifdef MSGNET_CREATOR_GETCREATOR_FIRST  // opt-in (FITTED, emission order only; ENGINE_HEADERS.md)
-    virtual IObjectCreator *GetCreator() { return &T::s_creator; }
-#endif
     virtual char const *GetName() { return T::GetStaticName(); }
     virtual IBaseObject *CreateObject() { return new(__FILE__, __LINE__) T(false); }
     virtual void vf03() {}
-#ifndef MSGNET_CREATOR_GETCREATOR_FIRST
     virtual IObjectCreator *GetCreator() { return &T::s_creator; }
-#endif
     static void operator delete(void *p) { EngFree(p); } };
 // Message dispatcher.  17 pure virtuals + destructor; none is exported, the
 // names below are placeholders (argument byte counts from the implementation's

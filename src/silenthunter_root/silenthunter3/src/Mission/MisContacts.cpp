@@ -1,5 +1,4 @@
 // MisContacts.cpp -- sensor contacts of the player's side.
-#define MSGNET_CREATOR_GETCREATOR_FIRST  // FITTED: IMessageNet.h opt-in (emission order only)
 // Every sensor report (own sensors, radio reports from other units, the player's own unit)
 // becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
 #define MISCONTACTS_OOL(x) ;  // FITTED opt-in (MisContacts.h). the CContactsManager controller.  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp (pb26 split; its lines here are `//` pads: __LINE__ users).
