@@ -6,7 +6,6 @@
 // Also CGunTargeting, the deck gun / AA gun helper of the player's boat.
 // (The original header text continues in the comment of the #include line below.)
 #include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
-#define MISUNITS_ORDER template <> void TMisNetMsg<0x6f>::operator delete(void* p); template <> TNetMessage<TMisNetMsg<0x6f>, 7>::~TNetMessage();   // FITTED (emission order, no code): MisNet.h opt-in, see below
 #include "MisUnitsConfig.h"
 #include "MisNet.h"
 #include "../Stability/Stability.h"
@@ -183,7 +182,6 @@ void CMisUnitsConfig::ApplyGroupLeader(CUnit* unit)
 {
     unit->m_pGroup->SetLeader(unit);
 }
-template <> inline TMisNetMsg<0x6f>::~TMisNetMsg() { if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); } template <> inline void TMisNetMsg<0x6f>::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, no code; MisNet.h's MISUNITS_ORDER declares the operator delete and ~TNetMessage specialisations before CUpdateLogicMsg instantiates them): MisNet.h's bodies as explicit specialisations here, so ??_G TMisNetMsg<0x6f> 0x4b9e40 is compiled in place after GetObjectType and its adjustor thunk 0x4b9f50 comes at the end of the in-place phase (after ~CMisNetObject)
 // MessageNet object type of the mission objects (0x6e).
 // FUNCTION: SH3 0x004b9e30
 unsigned short CMisNetObject::GetObjectType()
@@ -446,7 +444,6 @@ void CMisUnitsConfig::ReleaseGroup(CUnitGroup* group)
         ReleaseUnit(group->m_units[i]);
     group->AutoArrangeGroupUnits();
 }
-template <> inline TNetMessage<TMisNetMsg<0x6f>, 7>::~TNetMessage() { if (m_bStatic && (m_Flags & 0x84)) MsgNet::GetDefaultMessenger()->CancelMessage(this); }   // FITTED (emission order, no code): MisNet.h's body, declared by MISUNITS_ORDER
 // Created once by the game (g_pSim is set here); owns the mission engine.
 // FUNCTION: SH3 0x004ba830
 CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)

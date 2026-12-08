@@ -31,11 +31,6 @@ public:
     // sVirtual / sRuntimeInstance / sRefTarget
     virtual unsigned int GetClassID() { return GAMEINFOTORPEDO_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == GAMEINFOTORPEDO_CLASSID || sController::IsKindOf(id); }
-#ifdef GIS_EMIT_ORDER   // FITTED (emission order; defined by GameInfoSensor.cpp only, codegen-recipes item 108)
-#define GIS_TDELETE static void operator delete(void *p) { EngFree(p); }
-#else
-#define GIS_TDELETE
-#endif
 
     virtual sRuntimeInstance *Clone()
     {
@@ -50,7 +45,7 @@ public:
     virtual void Serialize(MsgNet::CMsgStream *stream);
     static const char *GetStaticName() { return "sGameInfoTorpedo"; }
     static MsgNet::TObjectCreator<CGameInfoTorpedo, GAMEINFOTORPEDO_NETTYPE> s_creator;
-    static CGameInfoTorpedo *s_head, *s_current; GIS_TDELETE
+    static CGameInfoTorpedo *s_head, *s_current;
 };
 extern CGameSim *g_pMonitorSim;         // the simulation front end (0x5fefc0)
 extern int g_bShowSensors;       // 0x5fefbc: only referenced from a data table of sh3.exe (0x53d2d0)

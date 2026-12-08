@@ -14,9 +14,6 @@
 //    `virtual ~X() {}`; the implicit one is not inlined into ??_G.
 //  * The .bss of this TU is laid out by cl independently of definition order (offsets
 //    follow reverse first-reference order); 0x566194.. not reproduced yet.
-//  * FITTED emission-order device (fableL21, re/docs/cl-emission-order.md): with MENUCONTROLS_CPP defined,
-//    MC_G_DELETE of menucontrols.h.
-#define MENUCONTROLS_CPP
  // FITTED (emission order): declared here, defined on the last line
 #include <stdarg.h>
 #include <stdio.h>

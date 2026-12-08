@@ -796,7 +796,7 @@ void CGameSim::LoadScene()
     WriteLog("GlobalSector = 0x%08X\n", m_loader->World());
     g_bSceneDirty = false;
 }
-inline void Sc_L3(CGameSim *p) { if (p) p->LoadScene(); } inline CSceneNode::CSceneNode(sObject *parent) : sObject(parent, 0, 0) { Sc_L3(0); }   // CSceneNode's constructor (declared in scene.h).  Sc_L3: FITTED (fableL19; no code in any user: the argument is 0).  sh3.exe has the class's vftable 0x52d988 inside LoadScene's literals, at the place of its `new CSceneNode` (between "Game = .." and "Scene"; a function's literals are emitted last use first): LoadScene was the first compiled user of the vftable, so no copy of the constructor was compiled in front of it.  An inline is expanded uncompiled only along the edge of a call cycle that c2 drops: LoadScene -> constructor -> Sc_L3 -> LoadScene, with the constructor the last of the three in the file.  The copy and the class's ??_G follow LoadScene (dropped / folded by the link).
+inline CSceneNode::CSceneNode(sObject *parent) : sObject(parent, 0, 0) { }   // CSceneNode's constructor (declared in scene.h).
 // Loads the museum scene: like LoadScene, without the submarine interior.
 // FUNCTION: SH3 0x004d8a00
 void CGameSim::LoadMuseumScene()
@@ -1803,8 +1803,8 @@ int CSceneLoader::Answer(int type, int sub, int size)
     return cEngAnswer::Answer(type, sub, size);
 }
 
-// CSceneSector's constructor (declared in scene.h; FITTED __forceinline as before: sh3.exe inlines it in Answer, /Ob1 does not). Defined here, behind Answer.  Sc_L2: FITTED (fableL19; no code in any user: the argument is 0).  sh3.exe has the class's vftable 0x52dde8 inside Answer's literals (between "..must not have lights" and "Tu") and loads Answer's imports as one list with ??0sSectorAlignedBox at the place of the `new`: Answer was the first compiled user, no copy of the constructor stood in front of it.  The call cycle Answer -> constructor -> Sc_L2 -> Answer (the constructor the last of the three in the file) makes c2 compile Answer first with the constructor expanded; the copy and ??_GCSceneSector 0x4dab80 follow it as in sh3.exe.
-inline void Sc_L2(CSceneLoader *p) { if (p) p->CSceneLoader::Answer(0, 0, 0); } __forceinline CSceneSector::CSceneSector(sObject *parent, sRuntimeInstance **list) : sSectorAlignedBox(parent, 0, list) { Sc_L2(0); }
+// CSceneSector's constructor (declared in scene.h; FITTED __forceinline as before: sh3.exe inlines it in Answer, /Ob1 does not). Defined here, behind Answer.
+__forceinline CSceneSector::CSceneSector(sObject *parent, sRuntimeInstance **list) : sSectorAlignedBox(parent, 0, list) { }
 
 // FUNCTION: SH3 0x004d68f0
 // CUnitModel::`scalar deleting destructor'
@@ -1838,4 +1838,3 @@ inline void Sc_L2(CSceneLoader *p) { if (p) p->CSceneLoader::Answer(0, 0, 0); } 
 // CSceneSector::`scalar deleting destructor'
 // FUNCTION: SH3 0x004db060
 // CGameSim::`scalar deleting destructor'
-// (fableL18's late inline Sc_L1 stood here; fableL19's forms need none)

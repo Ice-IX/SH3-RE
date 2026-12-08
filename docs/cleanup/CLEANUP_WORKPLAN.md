@@ -257,6 +257,22 @@ MissionGenerator enemy, CareerUtils n, GameServer more, GSRegistry ok / more). V
 V2 for the float ones by `src/tests/cleanup/float_ops.py` (the SSE / x87 float operations with their constant and
 global operands, before against after): all 10 SAME (DrawAttackView 258, PickTargetGroup 32, Update 17,
 PageTransfer::Message 9, TryPromote 8 operations; the others none). The float-carrying volatiles stay (C7).
+*Emission opt-ins and scene.cpp's Sc_L2 / Sc_L3*: GIS_EMIT_ORDER / GIS_TDELETE, MC_G_DELETE (MENUCONTROLS_CPP),
+MISCONTACTS_ORDER, MISNET_ORDER (with MisNet.cpp's creator `operator delete` / `CreateObject` specialisations),
+MISUNITS_ORDER (with MisUnits.cpp's two specialisations), Sc_L2 / Sc_L3 (called with 0). V1 PASS on 27 images;
+sh3.exe 58 functions, **accepted by the user (2026-12-08)**: (1) exception bookkeeping only (LoadScene,
+LoadMuseumScene, CSceneLoader::Answer and the deleting destructors lose unwind states / EH frames); (2) 26 deleting
+destructors (the 13 menu controls, CGameInfoTorpedo, sUnitContact; ??_G and ??_E) free through VS2022's sized
+global delete instead of a class operator delete: the CRT stub calls `::operator delete` (input.cpp's copy), which
+calls Kernel!EngFree, the same function on the same pointer; (3) the 15 creators' CreateObject pass `__FILE__`
+instead of the literal "../MessageNet/IMessageNet.h" to EngAlloc, which ignores file and line (Object.cpp).
+Left for later: MISCONTACTS_OOL (an out-of-class definition with its FUNCTION line; C5); the header opt-ins not in
+2.1.1, for C3: MSGNET_CREATOR_GETCREATOR_FIRST (it reorders TObjectCreator's virtual functions per TU, so the
+vftable layout differs between TUs: one layout must be chosen with check_dll), INOUTCMD_CLASS_NAME_ARG (8 TUs),
+NETSTREAM_NOINLINE (PageBarracks). Found: sh3.exe carries 48 absolute `__FILE__` paths of the build folder
+(EngAlloc arguments, before and after C2); no behaviour, but the build folder leaks into the image (C3: a
+relative `__FILE__`, e.g. /d1trimfile, V1 shows only string contents).
+**C2 done** apart from V3 (one run for the batch, section 1).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

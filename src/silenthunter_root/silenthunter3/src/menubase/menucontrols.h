@@ -5,11 +5,6 @@
 #define MENUBASE_MENUCONTROLS_H
 #include "menuruntime.h"
 #define MENU_NEW new(__FILE__, __LINE__)
-#ifdef MENUCONTROLS_CPP     // FITTED (emission order of menucontrols.obj, fableL21): only menucontrols.cpp defines it; a class operator delete with a late inline delays that class's ??_G
-#define MC_G_DELETE(late) void operator delete(void* p) { late ::operator delete(p); }
-#else
-#define MC_G_DELETE(late)
-#endif
 // ---- provided by menubase.cpp (provisional declarations, see report) ----
 // focus: the static MenuItem::SetFocus(MenuItem* item, bool moveMouse), 0x4cb730 (menubase.h)
 extern const char g_MenuTypeNames[][16];            // "Menu item", "Menu focus itm", ...
@@ -61,7 +56,6 @@ struct MenuLabel {
 // A focusable item ("Menu focus itm"): keyboard navigation to its neighbours.
 class MenuControl : public MenuItem {
 public:
-    MC_G_DELETE()   // FITTED (emission order): ??_GMenuControl at the head of the end phase
 
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuControl(*this, parent); }
@@ -245,7 +239,7 @@ public:
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuStaticText(*this, parent); }
     MenuStaticText(MenuItem* parent, const char* name, unsigned int id);
     MenuStaticText(MenuStaticText& src, MenuItem* parent) : MenuItem(src, parent) {}
-    virtual ~MenuStaticText() {} MC_G_DELETE()   // FITTED (emission order)
+    virtual ~MenuStaticText() {}
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id);
     virtual void Draw(void* cam);

@@ -19,12 +19,6 @@ using MsgNet::IMessenger;
 
 // Big-endian store of a 64-bit value (the doubles' bit patterns, passed as unsigned __int64).
 __declspec(noinline) void __cdecl NetSwap64(unsigned __int64 v, unsigned char* out);
-#ifndef MISNET_ORDER   // FITTED opt-in (emission order only, codegen-recipes items 108-110): MisNet.cpp defines it as `x`
-#define MISNET_ORDER(x)   // (the TNetMessage instances before the message classes, late calls in the default ctors);
-#endif                    // every other includer gets nothing, i.e. the same tokens
-#ifndef MISUNITS_ORDER   // FITTED opt-in (emission order only, pb35): MisUnits.cpp declares the TMisNetMsg<0x6f> operator delete and
-#define MISUNITS_ORDER   // TNetMessage<TMisNetMsg<0x6f>, 7> destructor specialisations before CUpdateLogicMsg (it defines them);
-#endif                   // every other includer gets nothing, i.e. the same tokens
 // The MessageNet stream helpers (SH3/Pages/NetStream.h CNetStream; the SIDNet/int/byte ones were first instantiated by earlier objects) and the double/int& forms only this TU uses (the double ones are first instantiated here).
 #include "../SH3/Pages/NetStream.h"
 class CNetArchive : public CNetStream {
@@ -141,8 +135,7 @@ struct SNetGroup {
     char _a[0x0c];
     SIDNet m_netID;                              // +0c
 };
-MISNET_ORDER(typedef char MN_TNet6f[sizeof(TNetMessage<TMisNetMsg<0x6f>, 7>)]; typedef char MN_TNet70[sizeof(TNetMessage<TMisNetMsg<0x70>, 7>)]; typedef char MN_TNet71[sizeof(TNetMessage<TMisNetMsg<0x71>, 7>)]; typedef char MN_TNet72[sizeof(TNetMessage<TMisNetMsg<0x72>, 7>)]; typedef char MN_TNet73[sizeof(TNetMessage<TMisNetMsg<0x73>, 7>)]; typedef char MN_TNet74[sizeof(TNetMessage<TMisNetMsg<0x74>, 7>)]; typedef char MN_TNet75[sizeof(TNetMessage<TMisNetMsg<0x75>, 7>)]; typedef char MN_TNet76[sizeof(TNetMessage<TMisNetMsg<0x76>, 7>)]; typedef char MN_TNet77[sizeof(TNetMessage<TMisNetMsg<0x77>, 7>)]; typedef char MN_TNet78[sizeof(TNetMessage<TMisNetMsg<0x78>, 7>)]; typedef char MN_TNet79[sizeof(TNetMessage<TMisNetMsg<0x79>, 7>)]; typedef char MN_TNet7a[sizeof(TNetMessage<TMisNetMsg<0x7a>, 2>)]; typedef char MN_TNet7b[sizeof(TNetMessage<TMisNetMsg<0x7b>, 2>)]; typedef char MN_TNet7c[sizeof(TNetMessage<TMisNetMsg<0x7c>, 2>)]; typedef char MN_TNet7d[sizeof(TNetMessage<TMisNetMsg<0x7d>, 2>)];)  // FITTED (no code): instantiated before the message classes and so before their creators (sh3.exe order of the TMisNetMsg / creator / TNetMessage vftables and of the ??_G blocks)
-MISUNITS_ORDER   // 0x6f: periodic logic update.
+// 0x6f: periodic logic update.
 class CUpdateLogicMsg : public TNetMessage<TMisNetMsg<0x6f>, 7> {
     MISNET_MSG(CUpdateLogicMsg, 0x6f, 7)
     int m_nTick;                                 // +28

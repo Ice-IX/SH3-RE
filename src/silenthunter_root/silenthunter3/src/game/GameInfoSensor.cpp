@@ -1,5 +1,5 @@
 #define KERNEL_DEFER_OPERATORS  // FITTED (emission order, codegen-recipes item 108). GameInfoSensor.cpp -- CGameInfoTorpedo and CGameInfoMonitoringSensors (GameInfoSensor.h).
-#define GIS_EMIT_ORDER  // FITTED: GameInfoSensor.h opt-in. TU name guessed; code 0x500c00-0x5016ef (see TU_MAP.md).
+// TU name guessed; code 0x500c00-0x5016ef (see TU_MAP.md).
 __declspec(dllimport) void *__cdecl operator new(unsigned int, char const *, int); void *__cdecl operator new(unsigned int); void __cdecl operator delete(void *);  // FITTED: empty late inlines, defined after Serialize
 #include "GameInfoSensor.h"
 #include "../Kernel/EngOperators.h"

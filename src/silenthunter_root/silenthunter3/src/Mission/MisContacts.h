@@ -95,14 +95,11 @@ enum EContactKind {         // (misnamed, MIS-74: what the values really mean is
 };
 
 // Network object type 0xc317 ("sUnitContact").
-#ifndef MISCONTACTS_ORDER   // FITTED opt-ins (emission order only, pb27; MisContacts.cpp defines both): a class operator delete
-// with a late call (??_G sUnitContact in end sweep 4) and GetObjectType defined out of class (at sh3.exe's 0x4b2c70)
-#define MISCONTACTS_ORDER(x)
+#ifndef MISCONTACTS_OOL   // FITTED opt-in (emission order only, pb27; MisContacts.cpp defines it): GetObjectType defined out of class (at sh3.exe's 0x4b2c70)
 #define MISCONTACTS_OOL(x) x
 #endif
 struct sUnitContact : public sAutoList, public MsgNet::CMessage {
     enum { OBJECT_TYPE = 0xc317 };
-MISCONTACTS_ORDER(static void operator delete(void* p) { EngFree(p); })  // FITTED opt-in (emission order only)
     ContactSample m_samples[3];     // +030 newest first
     int m_nSamples;                 // +0f0
     SContactUnit* m_pUnit;          // +0f4 the contacted unit (0 when lost)
