@@ -114,13 +114,7 @@ public:
     T   m_Data;                     // +0x50
     int m_nOccurrence;              // "InstaceOccurence"
 
-#ifdef TRUNTIME_CFG_ALL_FIRST
-    // opt-in (CameraBehavior.act build.json): m_bAll stored before m_nOccurrence, as in the copy ctor below and in the
-    // original's configurator ctors 0x100021c0/0x10003530/0x10004610 (mov byte [esi+0x4c],1 before mov [esi+0xd8],0)
     TConfiguratorCtl(sRuntimeInstance **list, sObject *owner) : Base(list, owner), m_Data(0) { m_bAll = true; m_nOccurrence = 0; }
-#else
-    TConfiguratorCtl(sRuntimeInstance **list, sObject *owner) : Base(list, owner), m_Data(0) { m_nOccurrence = 0; m_bAll = true; }
-#endif
     TConfiguratorCtl(TConfiguratorCtl &other) : Base(other), m_Data(other.m_Data) { m_bAll = true; m_nOccurrence = other.m_nOccurrence; }
 
     virtual void Action(float dt)
