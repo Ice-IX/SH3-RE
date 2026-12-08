@@ -215,7 +215,7 @@ def normalise(img, md, start, end, mask_lines):
             if ops and ops[0].type == capstone.x86.X86_OP_IMM and insn.imm_size:
                 rel_branch = True
                 tgt = ops[0].imm
-                rel = tgt - (start + off)
+                rel = tgt - start       # offset in the function (not the distance from this instruction)
                 toks.append('L+%x' % rel if 0 <= rel < len(code) else img.name_of(tgt))
                 raw[insn.imm_offset:insn.imm_offset + insn.imm_size] = b'\0' * insn.imm_size
         # absolute addresses by value (an image without relocations): a 32-bit displacement or immediate inside it
