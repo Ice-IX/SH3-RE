@@ -32,7 +32,9 @@ def query_test(out):
     os.makedirs(objdir, exist_ok=True)
     exe = os.path.join(out, 'test_ms_query.exe')
     flags = run_tests.FLAGS
-    run_tests.FLAGS = list(flags) + ['/I', inc]
+    # VC7.1: d3d9.h from the DirectX 9.0 SDK.  VS2022: the Windows SDK's d3d9.h (MultiSample.cpp needs no D3DX);
+    # the old SDK's basetsd.h ahead of the Windows SDK breaks winnt.h (POINTER_64)
+    run_tests.FLAGS = list(flags) + ([] if run_tests.VS2022 else ['/I', inc])
     try:
         run_tests.compile_exe(os.path.join(HERE, 'test_ms_query.cpp'), exe, objdir, [])
     finally:
