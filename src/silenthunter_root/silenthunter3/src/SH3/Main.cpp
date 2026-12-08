@@ -30,6 +30,7 @@ inline void __cdecl operator delete(void* p) { EngFree(p); }
 #include "../Stability/StabFile.h"     // (before the #line: no __LINE__ below moves)
 #include "../Stability/StateDump.h"    // [Debug] StateDump (before the #line as well)
 #include <stdlib.h>                     // atexit (A3-G1-14)
+#include "../Modernization/FloatState.h"   // SH3_FRAME_MXCSR (STAGE3_PLAN 3b; before the #line as well)
 STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 static bool s_bDeviceGone = false;      // KRN-70: the game was closed because the device could not be restored
 // A3-G1-14 (A): WinMain switches the screen saver off system-wide and restored it only at its own end; the
@@ -166,7 +167,7 @@ bool DoFrame()
 {
     // FUNCTION: SH3 0x0051bdc0
     static sMaterial s_fpsMaterial(0x50, 0, 0.0f, 0.0f, 0.0f, 0, NULL, NULL);
-    _controlfp(_PC_64, _MCW_PC);
+    _controlfp(SH3_X87_PC, _MCW_PC); SH3_FRAME_MXCSR();     // 3b: x87 precision 53-bit in VS2022 (64 in VC7.1), and the SSE control register (Modernization/FloatState.h)
     memcpy(g_GameInput.prevKeys, g_GameInput.keys, sizeof(g_GameInput.keys));
     StabInputFrameStart();   // A3-G1-10, A3-G1-11: last frame's deferred releases, an unconsumed double click (input.cpp)
     MSG msg;

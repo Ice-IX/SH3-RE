@@ -6,6 +6,7 @@
 // Kept free of <windows.h> (CPInterface.h): Fog.cpp and SEnvMgr.cpp include only this header.
 #ifndef ENVSIM_CPENVSIM_H
 #define ENVSIM_CPENVSIM_H
+#include "../Modernization/FloatState.h"   // SH3_X87_PC: SEnvMgr.cpp's JulianDay sets the x87 precision
 
 struct CPPluginOptions;
 class FogTable;

@@ -978,7 +978,7 @@ double EnvDate::JulianDay()
     double jd = floor((y + 4716.0) * 365.25);
     _clearfp();
     _controlfp(0, 0x300);
-    _controlfp(0, 0x30000);
+    _controlfp(SH3_X87_PC, 0x30000);     // 3b: 53-bit in the VS2022 build (Modernization/FloatState.h), 64-bit (0) as the original in VC7.1
     return jd + d + floor((m + 1) * 30.6001) + b - 1524.5;
 }
 

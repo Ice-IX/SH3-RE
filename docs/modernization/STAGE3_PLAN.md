@@ -108,7 +108,15 @@ comparison run, after the cleanup and before 3c. Its parts:
   `sBiCubicEvaluator::EvalY` (was beyond K7's 1e-5 bound). Kernel K7 (35 functions x 40 cases against the emulated
   original): x87 1168 exact / 230 close / 2 within the 3a bound, SSE2 884 / 508 / 8, no failure;
 - the x87 inline asm (the `fld`/`fistp` rounding helpers, the community-patch caves) replaced by C++ with the same
-  round-to-nearest-even, used by x86 and x64 alike;
+  round-to-nearest-even, used by x86 and x64 alike; **Done (2026-12-08):** the only x87 inline asm left was
+  CPEnvSim.cpp's `RoundNearest` (`fld` / `fistp`), now `_mm_cvtsd_si32` (MXCSR to nearest; out of range 0x80000000 as
+  fistp); the community-patch caves are C++ already (CPHsieCore's `RoundNearestEven`); the other `__asm` blocks
+  (Kernel `copyoverlap` / `shiftright`, the FITTED ICF nodes, SeaFFT) are integer code. The x87 code still in the
+  images is compiler-made: a float / double return value arrives in st0 (the x86 ABI) and cl may finish the
+  expression there (`x / GetTimeCompr()`: `fdivr`), at the precision of the x87 control word. **The user's
+  decision (2026-12-08):** the VS2022 build sets that precision to 53-bit (`SH3_X87_PC`, FloatState.h: DoFrame and
+  EnvSim's `JulianDay`, the two places the original sets 64-bit), so those operations round as SSE2 and x64 do
+  (but near overflow / underflow); VC7.1 keeps 64-bit. In 3c x64's `_controlfp` takes no `_MCW_PC`: guard both lines;
 - `ftol_compat` reconsidered: under SSE2 a cast is `cvttss2si` (out of range: 0x80000000), VC7.1's was the low word
   of a 64-bit conversion (`(int)3e9` = -1294967296, which `Kernel.cpp:52` relies on); keep the VC7.1 semantics as an
   explicit helper where the code depends on them;
@@ -126,7 +134,8 @@ comparison run, after the cleanup and before 3c. Its parts:
   libvorbis: ftol_compat stays and keeps VC7.1's results there; x64 will differ for out-of-range values (3c);
 - the SSE control register (MXCSR: flush-to-zero / denormals-are-zero off, round to nearest) set at the start of
   every frame, as `DoFrame` sets the x87 control word today (drivers, overlays and D3D wrappers in the process can
-  change it);
+  change it); **Done (2026-12-08):** Modernization/FloatState.h `SH3_FRAME_MXCSR()` (0x1F80) on DoFrame's
+  `_controlfp` line (Main.cpp), re/tests/test_float_state.py;
 - the WP8 tools rerun: the differential harness gets the SSE2 x86 build and, in 3c, the x64 build as columns; the
   target is bit-identical x86 and x64 results.
 

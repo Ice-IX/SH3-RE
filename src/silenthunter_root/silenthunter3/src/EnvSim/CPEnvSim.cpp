@@ -17,6 +17,9 @@
 #include "CPEnvSim.h"
 #include "../CommunityPatches/CPInterface.h"
 #include <stddef.h>
+#if _MSC_VER >= 1900
+#include <emmintrin.h>     // RoundNearest (STAGE3_PLAN 3b)
+#endif
 #include "../Stability/Stability.h"
 
 CPEnvSimGate g_cpEnvSim;            // zero until CPEnvSimInit (.bss): the original EnvSim
@@ -56,6 +59,15 @@ static float RandomRange(float min, float max) { if (min >= max) return max; ret
 
 // fistp: round to nearest (the current x87 rounding mode), as the caves; the value as it left the x87
 // stack (a double holds it exactly at both precisions)
+#if _MSC_VER >= 1900
+// STAGE3_PLAN 3b: SSE2's cvtsd2si, the same conversion: the rounding mode of MXCSR (to nearest, halves to even: DoFrame
+// sets it every frame, Modernization/FloatState.h), 0x80000000 for a value out of the int range or NaN (fistp m32's
+// integer indefinite); x86 and x64 alike
+static int RoundNearest(double v)
+{
+    return _mm_cvtsd_si32(_mm_set_sd(v));
+}
+#else
 static int RoundNearest(double v)
 {
     int r;
@@ -63,6 +75,7 @@ static int RoundNearest(double v)
     __asm fistp dword ptr r
     return r;
 }
+#endif
 
 static int CPEnvSimInit()
 {
