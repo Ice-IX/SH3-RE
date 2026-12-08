@@ -223,7 +223,7 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
                             CareerI()->m_1d9e50 = CareerI()->m_flotillas[f].m_departurePoint[j][k])   // SH3B-23: longitude and latitude of the base's departure point (both went to m_1d9e50)
                         CareerI()->m_1d9e60 = CareerI()->m_flotillas[f].m_1690[j];
                         int years = g_startYear - CareerI()->m_flotillas[f].m_startYear;
-                        int volatile r = (int)((Random32() * 2.3283064365386963e-10) * 5.0);   // the parentheses keep the two products (sh3.exe: fmul 2^-32, fmul 5.0); without them c1 folds the constants into 5 * 2^-32, which sh3.exe does not contain; FITTED: length device: r volatile (stored and re-read, 1645 -> 1656 = sh3.exe)
+                        int r = (int)((Random32() * 2.3283064365386963e-10) * 5.0);   // the parentheses keep the two products (sh3.exe: fmul 2^-32, fmul 5.0); without them c1 folds the constants into 5 * 2^-32, which sh3.exe does not contain
                         strcpy(CareerI()->m_baseName,
                                CareerI()->m_flotillas[f].m_names[years][g_startMonth][g_CampaignMode][r]);
                         break;

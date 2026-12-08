@@ -340,7 +340,7 @@ float *UpsampleHeights(float *src, int n, int k)
     int oy = 0;
     for (int y = 3; y < n + 4; y++)
     {
-        int ox = 0; float *volatile p0 = src + (y - 1) * stride + 2, *p1 = src + y * stride + 2, *volatile p2 = src + (y + 1) * stride, *volatile p3 = src + (y + 2) * stride + 4;   // FITTED: length device: row pointers p0..p3 (p0 / p2 / p3 volatile, biases 2 / 2 / 0 / 4) give sh3.exe's 1035 bytes; same loads
+        int ox = 0; float *p0 = src + (y - 1) * stride + 2, *p1 = src + y * stride + 2, *p2 = src + (y + 1) * stride, *p3 = src + (y + 2) * stride + 4;   // the row pointers p0..p3 (biases 2 / 2 / 0 / 4)
         for (int x = 3; x < n + 4; x++, p0++, p1++, p2++, p3++)
         {
             float ctrl[16];

@@ -119,7 +119,7 @@ void CMenuInput::Update(float dt)
         LoadCursors();
     ClearKeys();
     for (int i = 0; i < g_MenuKeyCount; i++) {
-        int k = g_MenuKeys[i]; float* kk = *(float* volatile*)&keys;   // FITTED: length device: keys read from its frame slot once per iteration (sh3.exe: push ecx slot, 707 bytes)
+        int k = g_MenuKeys[i]; float* kk = keys;
         if (kk[g_MenuKeyMap[k].input] != 0) {
             if (g_MenuInputLocked)
                 continue;

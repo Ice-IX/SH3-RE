@@ -1328,7 +1328,7 @@ void UpdateCareerDate()
         UpdateCareerAfterDays();
         GIC()->m_flotSel = -1;
         for (int f = 0; f < GIC()->m_nFlotillas; f++) {
-            for (int volatile n = 0; n < GIC()->m_flotillas[f].m_nbDate; n++) {   // FITTED: length device: n in its frame slot (1485 -> 1495 = sh3.exe)
+            for (int n = 0; n < GIC()->m_flotillas[f].m_nbDate; n++) {
                 int lastf = GIC()->m_flotillas[f].m_nPeriods - 1;
                 int endf = (GIC()->m_flotillas[f].m_endYear[lastf] * 100 + GIC()->m_flotillas[f].m_endMonth[lastf]) * 100 + 31;
                 if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 &&

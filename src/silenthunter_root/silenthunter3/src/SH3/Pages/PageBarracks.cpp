@@ -6711,13 +6711,13 @@ void CPageBarracks::TryPromote(int cat, bool* done, bool all)
             }
         }
     } else {
-        i = g_CrewRanges[cat].first; if (i < g_CrewRanges[cat].last) { int* volatile plast = &g_CrewRanges[cat].last; do {   // FITTED: length device: sh3.exe spills &ranges[cat].last to a slot after the entry test (403 -> 410)
+        i = g_CrewRanges[cat].first; if (i < g_CrewRanges[cat].last) { do {
             if (g_Crew[i].id != -1 && g_Crew[i].kind != 2) {
                 if (m_38[6] < 0.99f && m_68[6] < 0.99f && MoveToOfficer(6, i)
                     || m_38[7] < 0.99f && m_68[7] < 0.99f && MoveToOfficer(7, i))
                     *done = true;
             }
-        } while (++i < *plast); }
+        } while (++i < g_CrewRanges[cat].last); }
     }
 }
 __forceinline void BkUpdateSkill(CPageBarracks* pg, const int& cat) { g_pGame->m_sim->m_career->m_30[cat] = pg->GetSkill(cat, &g_pGame->m_sim->m_career->m_74[cat]); pg->m_1300[cat]->m_value = g_pGame->m_sim->m_career->m_74[cat]; }   // FITTED (TU map, eleventh pass): the skill updates of FillSecondOfficer and DropCrew as one helper; the index is read through the reference at each use (the original reloads *srcCat / m_261c after GetSkill and slots[i] after AssignOfficer); __forceinline as BarracksCrewMessage

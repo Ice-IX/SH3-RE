@@ -31,7 +31,7 @@ sRuntimeClass *SdDetect::GetRuntimeClass() { return &g_SonarSoundClass; }
 // FUNCTION: SH3SOUND 0x10003040
 void SdDetect::Recalc() { float t = m_fDist * 0.00134952762f; if (!m_bActive) t += 2.0f; m_fTimer = t + 1.0f; }
 // FUNCTION: SH3SOUND 0x10003060
-bool SdDetect::BeforeRender(sCamera *, Transform3D *, bool) { if (target) *(volatile int *)&m_nCount; return true; }   // FITTED: the original keeps a dead load of +0x64 when target is set; volatile reproduces it
+bool SdDetect::BeforeRender(sCamera *, Transform3D *, bool) { return true; }
 // Recalc: next ping in dist * 0.0013495 + 1 s (+2 s when not m_bActive); 0.0013495 = 2 / 1482: the echo's round trip at the speed of sound in water, dist in metres
 
 

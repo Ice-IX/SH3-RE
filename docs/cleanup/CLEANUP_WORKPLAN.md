@@ -245,6 +245,18 @@ user (2026-12-08)**: `CMineFields::~CMineFields` and `CNets::~CNets` lose their 
 the compiler sees that `Clear()` cannot throw, so no unwind entry for the members is needed; the non-exception path
 runs the same calls), and `KeyCmd::LoadConfig`'s unwind map loses the state of the dead `new KeyCmd(0)` (its code is
 identical; the state could never be entered). No float content, so no V2; V3 after the C2 batch.
+*ICF nodes* (72ec984e): FittedIcfNode31/32 (MessageNet), IcfFitCameraManager, IcfFitSdAirplane, IcfFitSdProxyStop;
+V1 PASS on all 28 images. SimData's two nodes live in its Placeholder.cpp, see the next point.
+*Placeholders*: **deferred to C10 (the user, 2026-12-08).** vs/gen_projects.py already leaves every
+`Placeholder*.cpp` out of the VS2022 build, so no VS2022 image contains them; only the VC7.1 recipes (re/layouts)
+compile them (Rich slots, phantom imports, ICF keys). They go with those recipes when C10 archives them.
+*Integer `volatile` length devices*: the 13 in 10 files (TerUtils p0 / p2 / p3, menumanagers keys, PageBarracks
+plast (the loop re-reads `g_CrewRanges[cat].last` directly), PageTransfer r, SdDetect's dead load, NavMap i,
+MissionGenerator enemy, CareerUtils n, GameServer more, GSRegistry ok / more). V1: exactly the 10 functions changed
+(sh3.exe 7, Multiplayer.act 2: ReadUdpMessages and Receive are now inlined into Process / Poll, SH3Sound.act 1).
+V2 for the float ones by `src/tests/cleanup/float_ops.py` (the SSE / x87 float operations with their constant and
+global operands, before against after): all 10 SAME (DrawAttackView 258, PickTargetGroup 32, Update 17,
+PageTransfer::Message 9, TryPromote 8 operations; the others none). The float-carrying volatiles stay (C7).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

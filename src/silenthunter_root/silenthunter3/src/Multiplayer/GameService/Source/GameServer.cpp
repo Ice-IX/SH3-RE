@@ -1185,7 +1185,7 @@ bool CGameServer::HandleMessage(CStaticMessage *msg, ServerPlayer *p)
 bool CGameServer::ReadUdpMessages()
 {
     bool ok = true;
-    volatile bool more = true;   // FITTED: the original keeps the flag in its stack slot and re-tests it (no jump threading)
+    bool more = true;
     int count = 0;
     if (m_Listener.IsReadable(&m_Udp)) {   // FITTED: the not-readable exit returns ok from the shared 1 (mov al, bl) at the end
         do {

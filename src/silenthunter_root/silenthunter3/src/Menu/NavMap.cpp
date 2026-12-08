@@ -2133,7 +2133,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                 float off = dt * tracks[1].sign * side >= 0.0f ? 3.1415925f : 0.0f;
                 // the legs: the loop runs on `cur' (sh3.exe's base is &cur[-1].end[2], the source of the start copy)
                 STorpTrack* cur = &tracks[2];
-                for (int volatile i = 0; i < 5; i++, cur++) {   // FITTED: length device: the leg counter in memory (sh3.exe: a frame down-counter, 3373 bytes)
+                for (int i = 0; i < 5; i++, cur++) {
                     STorpTrack* prev = cur - 1;
                     cur->radius = torp->m_fLegSpacing * 0.1f;
                     cur->angle = dt + prev->angle;

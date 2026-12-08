@@ -823,7 +823,7 @@ CUnitGroup* CMissionGenerator::PickTargetGroup(CMission* mission, long date, lon
     TVector<CUnitGroup*> groups(256);
     TVector<SRndGroupInst*> insts(256);
     TVector<SRndGroupDef*> rndGroups(256);
-    int volatile enemy = m_n34 == 1 ? 2 : OppositeSide(m_n34);   // FITTED: length device: enemy read from its frame slot at each test (sh3.exe: 3051 bytes)
+    int enemy = m_n34 == 1 ? 2 : OppositeSide(m_n34);
     int i;
 
     for (i = 0; i < mission->m_units.size(); i++) {

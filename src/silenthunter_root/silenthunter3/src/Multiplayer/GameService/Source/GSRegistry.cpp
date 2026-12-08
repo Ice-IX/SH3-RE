@@ -204,15 +204,14 @@ CGSRegistry::~CGSRegistry()
 {
 }
 
-// FITTED: the flags `volatile` (the original stores and reloads both from stack bytes, no folding) and the
-// error path's `break` (one `return ok` reference: ok's slot above more's, the tail duplicated by cl).
+// FITTED: the error path's `break` (one `return ok` reference: ok's slot above more's, the tail duplicated by cl).
 // FUNCTION: MULTIPLAYER 0x10044f20
 bool CGSRegistry::Receive()
 {
     if (!m_bOpen)
         return false;
-    volatile bool ok = true;
-    volatile bool more = true;
+    bool ok = true;
+    bool more = true;
     int n = 0;
     do {
         n++;
