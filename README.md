@@ -73,6 +73,14 @@ to report.
    gives its GWX and vanilla value. Without the file, or with `[General] Enabled=0`, the community patches
    are off and the game plays as 1.4b (with the stage-2 fixes, unless `[Stability] Enabled=0`). Every key:
    [docs/community-patches/communitypatches.ini.md](docs/community-patches/communitypatches.ini.md).
+4. **SH3 Commander** (GWX's and OneAlex's 3.2.0.203): patch `SH3Cmdr.exe` once, or it looks for the
+   careers and saves in the wrong My Documents folder:
+
+   ```
+   python dist\sh3cmdr\patch_sh3cmdr.py "C:\Games\Silent Hunter III\SH3 Commander\SH3Cmdr.exe"
+   ```
+
+   It keeps the original as `SH3Cmdr.exe.orig`; details and undo: [dist/sh3cmdr/README.md](dist/sh3cmdr/README.md).
 
 Careers and saves of the original game and of GWX load in this build; H.sie's saved data is kept where his
 patch kept it.
@@ -98,6 +106,7 @@ patch kept it.
 | `src\silenthunter_root\` | The reconstructed source, in the original build path's layout (`e:\ubi_projects\silenthunter_root\`). The stage-2 fixes are in `Stability\` and at their sites, the community patches in `CommunityPatches\`, the display code in `Modernization\`. |
 | `src\tests\` | Native unit tests (`run_tests.py` per folder). |
 | `dist\communitypatches.ini` | The shipped options file. |
+| `dist\sh3cmdr\` | The SH3 Commander patch (`patch_sh3cmdr.py`) and its sources. |
 | `re\tools\` | Build, check and analysis tools (`build_exe.py`, `build_kernel.py`, `build_all_dlls.py`, `check_dll.py`, ...). |
 | `re\tests\` | Tooling tests: `python -m pytest re/tests`. |
 | `docs\` | The documentation. |
