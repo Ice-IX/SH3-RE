@@ -136,7 +136,6 @@
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\SH3\Pages\PageNetMissionSettings.cpp" />
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\SH3\Pages\PageComMain.cpp">
       <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;SH3_COMMAIN_OB2;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\SH3\Pages\PageComLobby.cpp" />
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\SH3\Pages\GroupComStatus.cpp" />
