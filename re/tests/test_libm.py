@@ -184,3 +184,17 @@ def test_float_functions_are_the_double_ones_rounded(programs):
 
 def test_results_do_not_depend_on_the_callers_float_model(programs):
     assert programs['x87'] == programs['sse2']
+
+
+def test_vc71_setup_does_not_need_musl():
+    """build.ps1 (the VC7.1 build) verifies / extracts Sound.act's packages only: musl is the VS2022 build's."""
+    import third_party
+    text = open(os.path.join(REPO, 'build.ps1'), encoding='utf-8-sig').read()
+    pk = re.search(r"\$pk = @\(([^)]*)\)", text)
+    assert pk, 'build.ps1: the $pk package list'
+    names = re.findall(r"'([^']+)'", pk.group(1))
+    named = set(names[1::2])
+    assert set(names[0::2]) == {'--package'}
+    assert named == {'libogg-1.0', 'libvorbis-1.0', 'lame-3.96.1'}
+    assert named <= set(third_party.manifest()['packages'])
+    assert '@pk' in text and '+ $pk' in text

@@ -107,6 +107,13 @@ comparison run, after the cleanup and before 3c. Its parts:
 - `ftol_compat` reconsidered: under SSE2 a cast is `cvttss2si` (out of range: 0x80000000), VC7.1's was the low word
   of a 64-bit conversion (`(int)3e9` = -1294967296, which `Kernel.cpp:52` relies on); keep the VC7.1 semantics as an
   explicit helper where the code depends on them;
+  **Measured (2026-12-08, cl 19.44, every cast type):** x86 `/arch:SSE2` and x64 give the same results for every
+  cast and value; against VC7.1 only `(int)` (NaN / Inf / beyond 2^63: 0 → -2147483648; 2^31..2^63: the low dword →
+  -2147483648) and `(short)` / `(char)` (beyond the int range: the low bits → 0) differ; `(unsigned)`, `(__int64)`,
+  `(unsigned __int64)` are equal (with the default `/fpcvt:BC`; `/fpcvt:IA` would change `(unsigned)`). **Finding
+  the dependent sites first (the user's decision):** `[Debug] FtolLog` in ftol_compat.cpp logs every call site of an
+  `(int)` / `(short)` cast that gets such a value (FtolLog.log, `vs\ftollog_report.py` by function,
+  re/tests/test_ftol_log.py); a play session and the test suites with it on give the list, before the switch;
 - the SSE control register (MXCSR: flush-to-zero / denormals-are-zero off, round to nearest) set at the start of
   every frame, as `DoFrame` sets the x87 control word today (drivers, overlays and D3D wrappers in the process can
   change it);

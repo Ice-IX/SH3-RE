@@ -264,7 +264,7 @@ VC7.1 build (WP8): play it in a **copy** of the game folder only.
   `vs\setup\dxsdk_jun10.py` extracts them from Microsoft's `DXSDK_Jun10.exe` (read as data, never run). The game
   then needs `d3dx9_43.dll` (DirectX End-User Runtime) on the player's machine.
 * For Sound.act: the verified third-party archives or sources (`<tools>\third_party\`, as for the VC7.1 build); the setup step compiles libvorbis / libogg from them with VS2022 (`vs\thirdparty\build_third_party.py`, offline).
-* For every image: **musl 1.2.6**, the sources of our math library `sh3libm` (below). The setup step extracts and verifies them into `<tools>\third_party\musl-1.2.6\` from the archive, found in `<tools>\third_party\_downloads\` or below `-Installers` (never downloaded by `build_vs.cmd`; `python re\tools\third_party.py extract --download` fetches it):
+* For every image: **musl 1.2.6**, the sources of our math library `sh3libm` (below; the VC7.1 build does not need it). The setup step extracts and verifies them into `<tools>\third_party\musl-1.2.6\` from the archive, found in `<tools>\third_party\_downloads\` or below `-Installers` (never downloaded by `build_vs.cmd`; `python re\tools\third_party.py extract --download` fetches it):
 
   | Archive | What it is | Size (bytes) | SHA-256 | Licence | URL |
   |---|---|---|---|---|---|
@@ -313,7 +313,7 @@ missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set
 | `vs\check_math.py` | After a build: every image's transcendental functions are sh3libm's (no CRT math import, no x87 `fsin` ... instruction, no static CRT math object), with the known exceptions (libvorbis in Sound.act, the static CRT's printf `log10`) named. |
 | `vs\Directory.Build.targets` | `SH3CheckToolchain` (runs first in every project: toolset, SDK, ATL and required files, each error naming what to install or run), `SH3Validate`, the `communitypatches.ini` copy. |
 | `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:IA32` (sh3libm: `/arch:SSE2`), not `/fp:fast`, C++17. |
-| `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. |
+| `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. With `[Debug] FtolLog=1` it logs every `(int)` / `(short)` cast site that gets a value outside the int range, NaN or infinite to `FtolLog.log`; `vs\ftollog_report.py FtolLog.log` lists them by function. |
 | `build_vs.cmd`, `build_vs.ps1` | The wrapper (vswhere, the pin check, the setup steps, MSBuild). |
 | `vs\vs_toolset.py` | The same toolset lookup for Python (the pin, vswhere, the pinned SDK): used by the setup steps that compile (`vs\thirdparty\...`) and by the native tests' `--vs2022`, so they never take Visual Studio's default toolset. `python vs\vs_toolset.py` prints what it finds. |
 | `vs\compare_image.py` | `compare_image.py <v2.0 image> <VS2022 image> --ref-map <v2.0 map>`: the interface comparison with the VC7.1 build (export names and ordinals, exported vftables slot by slot, non-CRT imports with every one-sided import attributed through the maps, header); the CRT and D3DX changes are listed, not failed. |

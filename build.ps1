@@ -280,10 +280,12 @@ function Complete-DllTools {
 function Invoke-ThirdPartySetup {
     # Sound.act's third-party sources: verified in place, else the archives from -Installers (by size and
     # SHA-256) or downloaded from the manifest's URLs, checked, extracted into $ThirdParty (nothing is run)
-    & $Python $TpPy verify --root $ThirdParty | Out-Null
+    # only Sound.act's packages: the manifest also lists musl, which only the VS2022 build uses
+    $pk = @('--package', 'libogg-1.0', '--package', 'libvorbis-1.0', '--package', 'lame-3.96.1')
+    & $Python $TpPy verify --root $ThirdParty @pk | Out-Null
     if ($LASTEXITCODE -eq 0) { Say "third-party sources: verified ($ThirdParty)"; return }
     Say "third-party sources (libogg 1.0, libvorbis 1.0, LAME 3.96.1) -> $ThirdParty"
-    $targs = @($TpPy, 'extract', '--root', $ThirdParty, '--downloads', (Join-Path $ThirdParty '_downloads'))
+    $targs = @($TpPy, 'extract', '--root', $ThirdParty, '--downloads', (Join-Path $ThirdParty '_downloads')) + $pk
     if ($Installers -and (Test-Path $Installers)) { $targs += @('--search', $Installers) }
     if (-not $NoDownload) { $targs += '--download' }
     & $Python @targs

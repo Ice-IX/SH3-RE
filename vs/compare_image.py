@@ -152,6 +152,9 @@ def compare(ref_path, new_path, ref_map=None, new_map=None):
                 elif side == 'new' and dll == 'd3dx9_43.dll':
                     note.append('import only in new (d3dx9_43.dll, decision 2): %s!%s (used by %s)'
                                 % (dll, n, ', '.join(sorted(str(u) for u in users))))
+                elif side == 'new' and users and all(str(u).lower().endswith('ftol_compat.obj') for u in users):
+                    # vs\shared\ftol_compat.cpp's [Debug] FtolLog (the ini read and FtolLog.log; off by default)
+                    note.append('import only in new ([Debug] FtolLog, ftol_compat.obj): %s!%s' % (dll, n))
                 elif side == 'new' and dll in OUR_DLLS:
                     # an inline / implicit member of an exported class that VC7.1 expanded in place and VS2022 calls
                     # (or an out-of-line copy it keeps): the export exists in both builds of that DLL, whose own

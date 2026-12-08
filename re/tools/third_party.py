@@ -27,6 +27,8 @@ folder (toolpaths.tool_path).
             archive cannot be had, the error names its URL, size and SHA-256 and where to put it (the
             manual fallback).  A package whose tree already verifies is left alone.
   hashes    print the manifest's `files` maps recomputed from the extracted trees (maintenance only)
+  --package NAME (repeatable): verify / extract only these packages (build.ps1: Sound.act's three; the
+            VS2022 build's musl is not needed there)
 
 Library use: build_lib(name, objdir, out_lib) compiles one manifest library (after verifying its
 package) with the VC7.1 cl and archives it with `link /LIB`; build_dll.py calls it for `tp:NAME` tokens.
@@ -176,7 +178,7 @@ def manual_hint(pkg, m, downloads, search):
                        m['sha256'], m.get('licence', 'see the archive'), where))
 
 
-def fetch(root=None, downloads=None, search=(), allow_download=False, log=print):
+def fetch(root=None, downloads=None, search=(), allow_download=False, log=print, packages=None):
     """Make sure <downloads> holds every package's archive whose tree does not verify yet: already there,
     copied from below a `search` folder, or (allow_download) downloaded.  Raises RuntimeError listing every
     archive that could not be had, each with the manual fallback."""
@@ -185,6 +187,8 @@ def fetch(root=None, downloads=None, search=(), allow_download=False, log=print)
     downloads = downloads or os.path.join(root, '_downloads')
     problems = []
     for pkg, m in manifest()['packages'].items():
+        if packages and pkg not in packages:
+            continue
         if os.path.isdir(package_dir(pkg, root)) and not verify([pkg], root):
             continue
         arc = os.path.join(downloads, m['archive'])
@@ -214,11 +218,13 @@ def fetch(root=None, downloads=None, search=(), allow_download=False, log=print)
         raise RuntimeError('third-party archive(s) missing:\n  ' + '\n  '.join(problems))
 
 
-def extract(root=None, downloads=None, search=(), allow_download=False, log=print):
+def extract(root=None, downloads=None, search=(), allow_download=False, log=print, packages=None):
     root = root_dir(root)
     downloads = downloads or os.path.join(root, '_downloads')
-    fetch(root, downloads, search, allow_download, log)
+    fetch(root, downloads, search, allow_download, log, packages)
     for pkg, m in manifest()['packages'].items():
+        if packages and pkg not in packages:
+            continue
         dest = os.path.join(root, pkg)
         if os.path.isdir(os.path.join(dest, m['dir'])) and not verify([pkg], root):
             continue
@@ -232,7 +238,7 @@ def extract(root=None, downloads=None, search=(), allow_download=False, log=prin
             kw = {'filter': 'data'} if hasattr(tarfile, 'data_filter') else {}     # Python 3.12+: also refuse odd modes
             tf.extractall(dest, members=list(_safe_members(tf, dest)), **kw)
         derive(pkg, root)
-    return verify(root=root)
+    return verify(packages, root=root)
 
 
 def hashes(root=None):
@@ -300,19 +306,27 @@ def main(argv):
                     help='extract: look for missing archives below this folder (by size and SHA-256)')
     ap.add_argument('--download', action='store_true',
                     help='extract: fetch archives still missing from the manifest\'s URLs')
+    ap.add_argument('--package', action='append', default=[],
+                    help='verify / extract: only this package (repeatable; default: every package)')
     a = ap.parse_args(argv)
     if a.cmd == 'hashes':
         json.dump(hashes(a.root), sys.stdout, indent=1)
         print()
         return 0
+    unknown = sorted(set(a.package) - set(manifest()['packages']))
+    if unknown:
+        print('ERROR: not in the manifest: %s' % ', '.join(unknown))
+        return 1
+    packages = a.package or None
     if a.cmd == 'extract':
         try:
-            bad = extract(a.root, a.downloads, [os.path.abspath(s) for s in a.search], a.download)
+            bad = extract(a.root, a.downloads, [os.path.abspath(s) for s in a.search], a.download,
+                          packages=packages)
         except RuntimeError as e:
             print('ERROR: %s' % e)
             return 1
     else:
-        bad = verify(root=a.root)
+        bad = verify(packages, root=a.root)
     for pkg, why in bad:
         print('%s: %s' % (pkg, why))
     print('third-party sources: %s' % ('OK' if not bad else '%d problem(s)' % len(bad)))
