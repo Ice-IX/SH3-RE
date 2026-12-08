@@ -163,6 +163,8 @@ def run(ctx):
         shutil.rmtree(od, ignore_errors=True)
         os.makedirs(od)
         env = dict(os.environ, PATH=ctx.runs[side][0] + os.pathsep + os.environ.get('PATH', ''))
+        import run_diff as rd
+        env = rd.game_env(side, env)
         r = subprocess.run([exe, od, str(n)], cwd=cwd, env=env, capture_output=True, text=True, timeout=3600)
         if r.returncode:
             raise SystemExit('sensors_test (%s): rc %d\n%s' % (side, r.returncode, (r.stdout + r.stderr)[-3000:]))

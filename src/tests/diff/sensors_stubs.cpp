@@ -242,3 +242,8 @@ float SensorNightFog(float fogEnd) { return fogEnd; }
 
 extern "C" int __cdecl StabOn(void) { return 1; }
 extern "C" int __cdecl StabSwitchRead(const char* name, int def) { (void)name; return def != 0; }
+
+// StabOn() became a read of g_stabEnabled (Stability.h, the float-faithful form, 2026-11-29): [Stability] on, as
+// StabOn above, so the switches start at their defaults (Stability.cpp defines these in sh3.exe)
+extern "C" volatile int g_stabEnabled = 1;
+extern "C" int __cdecl StabEnabledRead(void) { return 1; }

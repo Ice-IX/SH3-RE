@@ -31,6 +31,8 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <float.h>
+#include "diffrec.h"     // dr_game_cw / dr_report_cw: the VS2022 build's float state (SH3DIFF_GAME_FPU)
 
 struct Image { std::string name; HMODULE mod; };
 static std::vector<Image> g_images;
@@ -251,7 +253,8 @@ int main(int argc, char **argv)
                 memset(&o, 0, sizeof o);
                 o.fault = dead;
             } else {
-                CallGuarded(fn, na ? &words[0] : 0, (int)na, thisp, ret == 1, (unsigned short)cw, &o);
+                CallGuarded(fn, na ? &words[0] : 0, (int)na, thisp, ret == 1, dr_game_cw((unsigned short)cw), &o);
+                o.cw = dr_report_cw(o.cw, (unsigned short)cw);
                 faults += o.fault != 0;
                 dead = o.fault;
             }

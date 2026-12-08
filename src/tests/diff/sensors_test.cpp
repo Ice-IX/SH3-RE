@@ -449,7 +449,7 @@ int main(int argc, char** argv)
         g_sns.searchK = -1;
         SnsReset();
         w.own.all = 0;
-        dr_fpu64();
+        dr_fpu_game();
         c->CSensorsCtl::Action(dt);
         int rolls = g_sns.nCalls;
         if (getenv("SNS_DUMP") && atoi(getenv("SNS_DUMP")) == smp) {     // diagnostics: one sample's inputs
@@ -513,7 +513,7 @@ int main(int argc, char** argv)
                 g_sns.searchR = 0.0f;
                 SnsReset();
                 w.terrain.calls = 0;
-                dr_fpu64();
+                dr_fpu_game();
                 c->Detect((SSubController*)&w.tgt, contact, U(w.tgtUnit), (CSensorsObj*)&w.holder, now, dt);
                 if (g_sns.nUpd) {
                     type = (int)g_sns.upd[0].flags;
@@ -522,7 +522,7 @@ int main(int argc, char** argv)
                         unsigned mid = lo + (hi - lo) / 2;
                         g_sns.searchR = FB(mid);
                         SnsReset();
-                        dr_fpu64();
+                        dr_fpu_game();
                         c->Detect((SSubController*)&w.tgt, contact, U(w.tgtUnit), (CSensorsObj*)&w.holder, now, dt);
                         if (g_sns.nUpd)
                             lo = mid;
@@ -545,7 +545,7 @@ int main(int argc, char** argv)
         w.terrain.hit = (r.u32() & 7) == 0;
         SnsReset();
         w.terrain.calls = 0;
-        dr_fpu64();
+        dr_fpu_game();
         c->Detect((SSubController*)&w.tgt, contact, U(w.tgtUnit), (CSensorsObj*)&w.holder, now, dt);
         detected += g_sns.nUpd != 0;
         dr_i(td, smp);

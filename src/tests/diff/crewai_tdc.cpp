@@ -47,7 +47,7 @@ void RunTdc(int n, void* vft)
             float bow = dr_gridf(r, 20.0, 35.0), stern = dr_gridf(r, -35.0, -20.0);
             CaiTubesSet(t, vx, vz, bow, stern);
             float g = 0, g2 = 0;
-            dr_fpu64();
+            dr_fpu_game();
             SetTdcSpreadAngle(sp);
             int ret = ComputeFiringSolution((CTubeSystem*)t.ts, bearing, range, aob, speed, torp, minr, &g, &g2);
             dr_f(tb, sp); dr_f(tb, bearing); dr_f(tb, range); dr_f(tb, aob); dr_f(tb, speed); dr_f(tb, torp);
@@ -92,7 +92,7 @@ void RunTdc(int n, void* vft)
             c->m_nSelected = 1u << tube;
             c->m_bAuto = true;
             c->m_fRange = 500.0f;
-            dr_fpu64();
+            dr_fpu_game();
             SetTdcSpreadAngle(sp);
             bool torpset = c->SetTorpSpeed(tsset, false);
             c->UpdateTorpedoSpeed();
@@ -107,7 +107,7 @@ void RunTdc(int n, void* vft)
             dr_b(tb, torpset); dr_i(tb, spdidx); dr_b(tb, setr); dr_b(tb, sets); dr_b(tb, seta); dr_b(tb, setb);
             dr_f(tb, c->m_fAoB); dr_f(tb, c->m_fGyro); dr_f(tb, c->m_fGyro2); dr_f(tb, c->m_fFireAngle);
             dr_i(tb, c->m_nSolution); dr_f(tb, c->m_f8c); dr_f(tb, c->m_f90);
-            dr_fpu64();
+            dr_fpu_game();
             bool obsset = c->SetObsBearing(obsb);
             c->m_fObsRange = obsr;
             c->m_fObsAoB = obsa;
@@ -115,10 +115,10 @@ void RunTdc(int n, void* vft)
             c->ApplyObservation(partial != 0, relative != 0);
             dr_b(tb, obsset); dr_f(tb, c->m_fBearing); dr_f(tb, c->m_fAoB); dr_f(tb, c->m_fRange);
             dr_f(tb, c->m_fGyro); dr_f(tb, c->m_fGyro2); dr_f(tb, c->m_fFireAngle); dr_i(tb, c->m_nSolution);
-            dr_fpu64();
+            dr_fpu_game();
             bool locked = c->SetLock(lockmode);
             dr_b(tb, locked); dr_f(tb, c->m_fAoB); dr_f(tb, c->m_fFireAngle); dr_i(tb, c->m_nSolution);
-            dr_fpu64();
+            dr_fpu_game();
             bool env = c->IsInFiringEnvelope(wide != 0);
             dr_b(tb, env); dr_f(tb, c->m_fTorpSpeed); dr_f(tb, c->m_fTorpRunSpeed);
             free(c);
@@ -135,7 +135,7 @@ void RunTdc(int n, void* vft)
             b->m_dX = a->m_dX + dr_grid(r, -20000.0, 20000.0, 8);
             b->m_dZ = a->m_dZ + dr_grid(r, -20000.0, 20000.0, 8);
             float h = dr_gridf(r, 0.0, 360.0);
-            dr_fpu64();
+            dr_fpu_game();
             float v = RelativeBearing(a, h, b);
             dr_d(tb, a->m_dX); dr_d(tb, a->m_dZ); dr_d(tb, b->m_dX); dr_d(tb, b->m_dZ); dr_f(tb, h); dr_f(tb, v);
         }

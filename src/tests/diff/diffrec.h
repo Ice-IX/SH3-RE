@@ -59,6 +59,46 @@ static void dr_b(DrTable& t, bool v) { unsigned char c = v ? 1 : 0; fwrite(&c, 1
 static void dr_fpu64() { _controlfp(_PC_64 | _RC_NEAR, _MCW_PC | _MCW_RC); }
 static void dr_fpu53() { _controlfp(_PC_53 | _RC_NEAR, _MCW_PC | _MCW_RC); }
 
+// The game's float state per build (STAGE3_PLAN 3b, the 2026-12-08 comparison run): the VC7.1 build's DoFrame sets
+// 64-bit x87 precision; the VS2022 build's 53-bit (SH3_X87_PC, Modernization/FloatState.h) and MXCSR 0x1F80.
+// run_diff sets SH3DIFF_GAME_FPU=vs2022 for every VS2022-side run (game_env); the programs built once by VS2022 that
+// load either build's images (imgdrv, the drivers) and the ones compiled by both compilers read it the same way.
+static int dr_vs_fpu()
+{
+    static int v = -1;
+    if (v < 0) {
+        const char *e = getenv("SH3DIFF_GAME_FPU");
+        v = e && !strcmp(e, "vs2022");
+    }
+    return v;
+}
+#if _MSC_VER >= 1900
+#include <xmmintrin.h>
+static void dr_mxcsr() { _mm_setcsr(0x1F80); }
+#else
+static void dr_mxcsr() {}
+#endif
+// a control word as the game's build would have it (the PC bits); the MXCSR too
+static unsigned short dr_game_cw(unsigned short cw)
+{
+    if (!dr_vs_fpu())
+        return cw;
+    dr_mxcsr();
+    return (unsigned short)((cw & ~0x300) | 0x200);
+}
+// reported control word: 53-bit back to the requested PC bits, so that the VS2022 build's own precision is not a diff
+static unsigned short dr_report_cw(unsigned short after, unsigned short requested)
+{
+    if (dr_vs_fpu() && (after & 0x300) == 0x200)
+        return (unsigned short)((after & ~0x300) | (requested & 0x300));
+    return after;
+}
+static void dr_fpu_game()
+{
+    if (dr_vs_fpu()) { _controlfp(_PC_53 | _RC_NEAR, _MCW_PC | _MCW_RC); dr_mxcsr(); }
+    else dr_fpu64();
+}
+
 // ---------------------------------------------------------------- inputs: integer-only generation
 // splitmix64 (exact integer arithmetic: the same sequence under both compilers)
 struct DrRng {

@@ -141,6 +141,16 @@ KNOWN_DIFF = {
 
 
 # ------------------------------------------------------------------ builds
+def game_env(side, env=None):
+    """the environment of a run on one side: the VS2022 side ('vs', 'vs_nosse2') gets SH3DIFF_GAME_FPU=vs2022, so
+    the programs set that build's float state (diffrec.h: 53-bit x87, MXCSR 0x1F80; the VC7.1 side keeps 64-bit)"""
+    env = dict(os.environ if env is None else env)
+    env.pop('SH3DIFF_GAME_FPU', None)
+    if side.startswith('vs'):
+        env['SH3DIFF_GAME_FPU'] = 'vs2022'
+    return env
+
+
 def run(cmd, cwd, env=None, what=''):
     r = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, errors='replace')
     if r.returncode:
@@ -330,7 +340,7 @@ class Ctx:
         os.makedirs(outdir)
         sp = self.write_syms(side, syms, os.path.join(outdir, 'syms.txt'))
         r = subprocess.run([exe, rd, sp, outdir] + [str(x) for x in args], cwd=rd, capture_output=True, text=True,
-                           timeout=timeout)
+                           timeout=timeout, env=game_env(side))
         if r.returncode:
             raise SystemExit('%s (%s): rc %d\n%s' % (os.path.basename(exe), side, r.returncode,
                                                      (r.stdout + r.stderr)[-4000:]))
@@ -675,7 +685,7 @@ def main(argv=None):
             shutil.rmtree(rd, ignore_errors=True)
             os.makedirs(rd)
             r = subprocess.run([exe, rd, str(n), tok_path], cwd=os.path.dirname(exe), capture_output=True, text=True,
-                               timeout=7200)
+                               timeout=7200, env=game_env(side))
             if r.returncode:
                 raise SystemExit('%s: rc %d\n%s' % (exe, r.returncode, r.stdout + r.stderr))
             print('  %s: %s' % (side, r.stdout.strip()), flush=True)
@@ -714,7 +724,7 @@ def main(argv=None):
                     f.write('%s %x\n' % (s, nm[img][sym]))
             op = os.path.join(rd, 'img_out_%s.bin' % side)
             r = subprocess.run([drv, rd, sp, cpath, op] + (['nosse2'] if side == 'vs_nosse2' else []), cwd=rd,
-                               capture_output=True, text=True, timeout=7200)
+                               capture_output=True, text=True, timeout=7200, env=game_env(side))
             if r.returncode:
                 raise SystemExit('imgdrv (%s): rc %d\n%s' % (side, r.returncode, r.stdout + r.stderr))
             print('  %s images: %s' % (side, r.stdout.strip()), flush=True)

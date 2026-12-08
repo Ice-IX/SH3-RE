@@ -971,7 +971,7 @@ double EnvDate::JulianDay()
         y--;
         m += 12;
     }
-    double a = floor(y * 0.01f);
+    double a = floor(y * (double)0.01f);     // 3b: the product unrounded as on the x87 (exact in a double; float: 1900 gives 19, not 18)
     double b = 2.0 - a + floor(a * 0.25);
     if (y < 1583 && (y < 1582 || m < 10 || m == 10 && d <= 15.0))
         b = 0;

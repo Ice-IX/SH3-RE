@@ -234,7 +234,8 @@ def run(ctx):
         os.makedirs(od)
         rdir = ctx.runs[side][0]
         sp = ctx.write_syms(side, ['SH3Sim!??_7wpn_SubTorpedoSys@@6B@'], os.path.join(od, 'syms.txt'))
-        r = subprocess.run([exe, rdir, sp, od, str(n)], cwd=rdir, capture_output=True, text=True, timeout=3600)
+        r = subprocess.run([exe, rdir, sp, od, str(n)], cwd=rdir, capture_output=True, text=True, timeout=3600,
+                           env=rd.game_env(side))
         if r.returncode:
             raise SystemExit('%s: rc %d\n%s' % (exe, r.returncode, (r.stdout + r.stderr)[-4000:]))
         print('  crewai %s: %s' % (side, r.stdout.strip()[-300:]), flush=True)

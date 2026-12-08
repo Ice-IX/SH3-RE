@@ -17,7 +17,7 @@ physical units (position m, velocity m/s, angular velocity rad/s, rotation entri
 end.
 
 The driver needs one image static that VC7.1's .map does not list (Sim.cpp's s_aWaves, the sea grid's vertical
-speeds): its address is read from _SimMan::WaveHeight's code in each build (the one fld dword [reg*4 + disp32]).
+speeds): its address is read from _SimMan::WaveHeight's code in each build (the one fld or SSE2 movss dword [reg*4 + disp32]).
 """
 import json
 import os
@@ -102,9 +102,15 @@ def s_awaves_rva(ctx, side):
     rva = ctx.names[side]['SH3Sim'][WAVEHEIGHT]
     code = pe.get_data(rva, 0x200)
     hits = set()
-    for i in range(len(code) - 7):
+    for i in range(len(code) - 9):
+        at = None
         if code[i] == 0xD9 and code[i + 1] == 0x04 and (code[i + 2] & 0xC7) == 0x85:
-            disp = struct.unpack_from('<I', code, i + 3)[0] - base
+            at = i + 3                  # x87: fld dword ptr [reg*4 + disp32]
+        elif (code[i] == 0xF3 and code[i + 1] == 0x0F and code[i + 2] in (0x10, 0x58, 0x59, 0x5C)
+              and (code[i + 3] & 0xC7) == 0x04 and (code[i + 4] & 0xC7) == 0x85):
+            at = i + 5                  # /arch:SSE2 (STAGE3_PLAN 3b): movss / addss / mulss / subss xmm, [reg*4 + disp32]
+        if at is not None:
+            disp = struct.unpack_from('<I', code, at)[0] - base
             if 0 < disp < pe.OPTIONAL_HEADER.SizeOfImage:
                 hits.add(disp)
     if len(hits) != 1:

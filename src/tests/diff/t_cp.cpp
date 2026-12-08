@@ -39,7 +39,7 @@ void RunCp(int n)
         DrTable t = dr_table("cp.RoundNearestEven", "D:x i:ret");
         for (int k = 0; k < n; k++) {
             double x = EdgeOrD(r, (k & 1) ? dr_grid(r, -5000.0, 5000.0, 2) : dr_logd(r, -4, 31));
-            dr_fpu64();
+            dr_fpu_game();
             int v = core::RoundNearestEven(x);
             dr_d(t, x); dr_i(t, v);
         }
@@ -49,7 +49,7 @@ void RunCp(int n)
         DrTable t = dr_table("cp.RangeRoundOf", "F:x f:ret");
         for (int k = 0; k < n; k++) {
             float x = EdgeOr(r, dr_gridf(r, 0.0, 20000.0));
-            dr_fpu64();
+            dr_fpu_game();
             float v = core::RangeRoundOf(x);
             dr_f(t, x); dr_f(t, v);
         }
@@ -60,7 +60,7 @@ void RunCp(int n)
         for (int k = 0; k < n; k++) {
             float tel = EdgeOr(r, dr_gridf(r, -1.0, 1.0)), lim = dr_gridf(r, 0.0, 1.0);
             float cap = -7.0f;
-            dr_fpu64();
+            dr_fpu_game();
             bool b = core::TelegraphCapOf(tel, lim, &cap);
             dr_f(t, tel); dr_f(t, lim); dr_b(t, b); dr_f(t, cap);
         }
@@ -70,7 +70,7 @@ void RunCp(int n)
         DrTable t = dr_table("cp.AtLeastOnceOf", "F:p F:n d:ret");
         for (int k = 0; k < n; k++) {
             float p = dr_gridf(r, 0.0, 1.0), m = (k & 1) ? dr_gridf(r, 0.0, 1024.0) : (float)r.range(0, 64);
-            dr_fpu64();
+            dr_fpu_game();
             double v = core::AtLeastOnceOf(p, m);
             dr_f(t, p); dr_f(t, m); dr_d(t, v);
         }
@@ -83,7 +83,7 @@ void RunCp(int n)
         for (int j = 0; j < 5; j++) {
             float acc = 0.0f;
             for (int s = 0; s < steps; s++) {
-                dr_fpu64();
+                dr_fpu_game();
                 bool b = core::PerSecondStep(&acc, dts[j]);
                 if (s % 50 == 49 || b) {
                     dr_f(t, dts[j]); dr_i(t, s); dr_f(t, acc); dr_b(t, b);
@@ -97,7 +97,7 @@ void RunCp(int n)
         for (int k = 0; k < n; k++) {
             float y = dr_gridf(r, -1.0, 1.0), f = dr_gridf(r, 0.0, 1.0), hi = dr_gridf(r, 0.0, 0.25),
                   lo = dr_gridf(r, -0.25, 0.0);
-            dr_fpu64();
+            dr_fpu_game();
             float v = core::NightFactorOf(y, f, hi, lo);
             dr_f(t, y); dr_f(t, f); dr_f(t, hi); dr_f(t, lo); dr_f(t, v);
         }
@@ -113,7 +113,7 @@ void RunCp(int n)
             int fog = r.range(0, 3);
             core::WeatherSnapshot s;
             memset(&s, 0, sizeof s);
-            dr_fpu64();
+            dr_fpu_game();
             bool b = core::InRangeOf(career, range, rain, wind, lw, lr, fog, &s);
             dr_b(t, career); dr_f(t, range); dr_f(t, rain); dr_f(t, wind); dr_f(t, lw); dr_f(t, lr); dr_i(t, fog);
             dr_b(t, b); dr_b(t, s.weather); dr_i(t, s.fog); dr_f(t, s.rain); dr_i(t, s.rainX2); dr_f(t, s.wind);
@@ -125,7 +125,7 @@ void RunCp(int n)
         DrTable t = dr_table("cp.RepairHoursOf+RepairStepOf", "F:t F:factor i:hours f:step");
         for (int k = 0; k < n; k++) {
             float tt = dr_gridf(r, 0.0, 200000.0), f = dr_gridf(r, 0.0625, 8.0);
-            dr_fpu64();
+            dr_fpu_game();
             int h = crew::RepairHoursOf(tt, f);
             float st = crew::RepairStepOf(tt, f);
             dr_f(t, tt); dr_f(t, f); dr_i(t, h); dr_f(t, st);
@@ -145,7 +145,7 @@ void RunCp(int n)
                 s.activity = (st / 600) & 3;
                 float pct = -1.0f;
                 bool reset = false;
-                dr_fpu64();
+                dr_fpu_game();
                 int m = crew::OxygenTickOf(&s, &air, mode, crewN, 1.0f, 3.0f, &pct, &reset);
                 if (st % 100 == 99 || m) {
                     dr_i(t, mode); dr_i(t, crewN); dr_i(t, st); dr_i(t, m); dr_f(t, pct); dr_b(t, reset);
@@ -161,7 +161,7 @@ void RunCp(int n)
             double fuel = dr_grid(r, 0.0, 120000.0, 8), mx = dr_grid(r, 1.0, 120000.0, 8);
             float fr = dr_gridf(r, 0.0, 1.0);
             unsigned rn = r.u32() & 0xffff;
-            dr_fpu64();
+            dr_fpu_game();
             double v = crew::UTankerFuelOf(fuel, mx, fr);
             float s = crew::UTankerStoreOf((float)fuel, (float)mx, rn);
             dr_d(t, fuel); dr_d(t, mx); dr_f(t, fr); dr_u(t, rn); dr_d(t, v); dr_f(t, s);
@@ -173,7 +173,7 @@ void RunCp(int n)
         for (int k = 0; k < n; k++) {
             float h = EdgeOr(r, dr_gridf(r, 0.0, 200.0));
             bool km = (r.u32() & 1) != 0, fix = (r.u32() & 1) != 0;
-            dr_fpu64();
+            dr_fpu_game();
             float v = hsie::WatchOfficerRangeOf(h, km, fix);
             dr_f(t, h); dr_b(t, km); dr_b(t, fix); dr_f(t, v);
         }
@@ -187,7 +187,7 @@ void RunCp(int n)
             float tel = dr_gridf(r, 0.0, 1.0), tc = (k & 3) ? (float)r.range(1, 256) : dr_gridf(r, 0.0, 256.0);
             float e0 = (k & 7) ? dr_gridf(r, 0.0, 1.0) : 1.0f, e1 = (k & 5) ? dr_gridf(r, 0.0, 1.0) : e0;
             int dmg = r.range(0, 3), d1 = 0, d2 = 0;
-            dr_fpu64();
+            dr_fpu_game();
             double pr = hsie::DieselProbabilityOf(tel, dmg, p);
             double pp = hsie::DieselPerRealSecondOf(pr, tc);
             hsie::DieselCountOf(e0, e1, &d1, &d2);
@@ -210,7 +210,7 @@ void RunCp(int n)
             bool vib = false, low = false;
             int count = r.range(-1, 12), deaf = -1;
             int fogNow = r.range(0, 3), fogPrev = r.range(0, 3), wait = r.range(-100, 100000);
-            dr_fpu64();
+            dr_fpu_game();
             bool rad = hsie::RadarClearMannedOf(depth, cls);
             int fw = hsie::FogWarningOf(fogNow, fogPrev, depth, cls);
             hsie::PeriscopesOf(depth, cls, sp, 4.0f, 6.0f, &vib, &low);
@@ -234,7 +234,7 @@ void RunCp(int n)
             unsigned rn = r.u32();
             int sv = 0, dd = 0;
             float pm = 0, mx = 0;
-            dr_fpu64();
+            dr_fpu_game();
             bool due = stiebler::ScuttleDueByTimeOf(el, mins);
             bool saved = stiebler::SavedByUboatOf(rn, hull);
             stiebler::SurvivorSplitOf(tot, ex, rn, &sv, &dd);
@@ -256,7 +256,7 @@ void RunCp(int n)
                   tc = dr_gridf(r, 0.0, 512.0);
             int fog = r.range(0, 3), wind = r.range(0, 15), band = -1;
             unsigned r4 = r.u32() & 15;
-            dr_fpu64();
+            dr_fpu_game();
             float a = stiebler::AsdicMinSurfaceOf(h, bands, minS, &band);
             float m = stiebler::WeatherMeterZoomOf(depth, fog, wind);
             int mk = stiebler::LayoutMarkOf(zoom, limits);
@@ -277,7 +277,7 @@ void RunCp(int n)
             double px = dr_grid(r, -4000000.0, 4000000.0, 4), pz = dr_grid(r, -4000000.0, 8000000.0, 4);
             float b[4];
             double x = 0, z = 0;
-            dr_fpu64();
+            dr_fpu_game();
             wolfpack::PackBearingsOf(course, b);
             wolfpack::PlaceOneOf(br, dist, px, pz, &x, &z);
             int w = r.range(0, 20), gap = r.range(0, 600), pu = r.range(0, 12), ix = r.range(-4000000, 4000000);
@@ -298,7 +298,7 @@ void RunCp(int n)
             double fuel = dr_grid(r, 0.0, 120000.0, 6), cap = dr_grid(r, 1.0, 120000.0, 6);
             float mf = dr_gridf(r, 0.0, 1.0), ch = (k & 1) ? dr_gridf(r, 0.0, 1.0) : (float)r.range(0, 4) * 0.25f;
             unsigned rn = r.u32();
-            dr_fpu64();
+            dr_fpu_game();
             int req = stiebler::GridRequestOf((rn & 1) != 0, (rn & 2) != 0, fuel, cap, mf, (rn & 4) != 0);
             bool dn = stiebler::GridDenyOf(rn, ch);
             dr_d(t, fuel); dr_d(t, cap); dr_f(t, mf); dr_f(t, ch); dr_u(t, rn); dr_i(t, req); dr_b(t, dn);

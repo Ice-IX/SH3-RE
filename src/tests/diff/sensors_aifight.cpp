@@ -6,7 +6,9 @@
 //
 // Detect(p, u, t) is called by address.  The VC7.1 build's LTCG gives it a custom convention (p in eax; this, u, t on
 // the stack; `ret 0Ch`: the call in cmdr_AIFight::vf30, SH3Sim 0x1001bd0c), the VS2022 build the standard thiscall
-// (this in ecx; p, u, t on the stack; `ret 0Ch`): the fifth argument names it (ltcg / thiscall).
+// (this in ecx; p, u, t on the stack; `ret 0Ch`): the fifth argument names it (ltcg / thiscall).  Since /arch:SSE2
+// (STAGE3_PLAN 3b) the VS2022 build's LTCG passes t in xmm3 instead (p, u on the stack, `ret 8`): the call loads
+// xmm3 with t as well (and still pushes it: esp is restored after the call either way).
 // The objects are byte buffers at the offsets of Sim/AICmdr.h, Sim/SimUnit.h, Sim/Sensor.h,
 // Kernel.h (cmdr_AIFight: m_pGame +48, m_Link.m_pTarget +84, m_pD8 +d8, m_bDC +dc; cmdr_AIUnit: +84 its unit,
 // +a8 kind, +c8 hostile, +1e4 the human sub's warning point link; CSimUnit: target +2c, m_Frame +8c (r, t +b0),
@@ -50,17 +52,19 @@ static int CallDetect(void *fn, void *self, void *p, void *u, float t, int ltcg)
     __try {
         unsigned saved;
         void *a0 = ltcg ? self : p;
+        unsigned cw = dr_game_cw(0x037f);     // the build's float state (diffrec.h)
         __asm {
             mov     saved, esp
             push    t
             push    u
             push    a0
             fninit
-            push    0x037f
+            push    cw
             fldcw   word ptr [esp]
             add     esp, 4
             mov     eax, p
             mov     ecx, self
+            movss   xmm3, t
             call    dword ptr fn
             mov     esp, saved
             fninit

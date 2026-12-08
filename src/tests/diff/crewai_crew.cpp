@@ -130,7 +130,7 @@ void RunCrew(int n, void* vft)
             cai_pContactList = cs[0];
             cai_selected = 0;
             cai_sound = -1;
-            dr_fpu64();
+            dr_fpu_game();
             SetTdcSpreadAngle(sp);
             ai->m_target.SelectAttackTarget();
             int chosen = -1;
@@ -144,7 +144,7 @@ void RunCrew(int n, void* vft)
                 unsigned char* c = cs[i];
                 if (i < nc && !c[0x110] && *(int*)(c + 0x108) == 1 && (*(int*)(c + 0x100) & 1) &&
                     *(int*)(c + 0xfc) != 300) {
-                    dr_fpu64();
+                    dr_fpu_game();
                     g = GyroOf(t, &ai->m_pos, heading, c, side);
                 }
                 dr_f(tb, g);
@@ -184,7 +184,7 @@ void RunCrew(int n, void* vft)
             g->m_fb4 = skill;
             g->m_nac = (int)sw;
             RandomSeed(seed);
-            dr_fpu64();
+            dr_fpu_game();
             g->ComputeDeckGunAim(range);
             dr_i(tb, (int)seed); dr_i(tb, target); dr_f(tb, range); dr_f(tb, skill);
             for (int i = 0; i < 9; i++)
@@ -199,7 +199,7 @@ void RunCrew(int n, void* vft)
             float range = dr_gridf(r, 100.0, 5000.0), skill = dr_gridf(r, 0.0, 1.0);
             g->m_fb0 = skill;
             RandomSeed(seed);
-            dr_fpu64();
+            dr_fpu_game();
             g->RandomizeAimError(range);
             dr_i(ta, (int)seed); dr_f(ta, range); dr_f(ta, skill);
             dr_f(ta, g->m_f44); dr_f(ta, g->m_f48); dr_f(ta, g->m_f4c);

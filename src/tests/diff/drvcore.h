@@ -86,6 +86,7 @@ static void *DrvGlobal(const char *s, unsigned size)
 // the game's per-frame x87 state (DoFrame: _PC_64, round to nearest, all masked); call before each image call
 static void DrvFpu(unsigned short cw = 0x037f)
 {
+    cw = dr_game_cw(cw);     // the VS2022 build: 53-bit, MXCSR 0x1F80 (diffrec.h)
     __asm fninit
     __asm fldcw cw
 }

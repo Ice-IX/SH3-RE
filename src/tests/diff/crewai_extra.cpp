@@ -42,3 +42,6 @@ double CEarthCoords::DistanceTo(CEarthCoords& o) { double dx = m_dX - o.m_dX; do
 // the stage-2 switches (Stability.cpp, STAB_EXE): the fixes on, every category B switch at its default (no ini)
 extern "C" int __cdecl StabOn(void) { return 1; }
 extern "C" int __cdecl StabSwitchRead(const char* name, int def) { (void)name; return def != 0; }
+// StabOn() became a read of g_stabEnabled (Stability.h, 2026-11-29): on, as StabOn above
+extern "C" volatile int g_stabEnabled = 1;
+extern "C" int __cdecl StabEnabledRead(void) { return 1; }
