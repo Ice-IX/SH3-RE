@@ -91,6 +91,17 @@ comparison run, after the cleanup and before 3c. Its parts:
   rounded: one possible answer per input, also a source for single functions where coverage allows); (4) vendor the
   winner as a pinned file set under `vs/thirdparty` (as libvorbis), built by our own projects. If both pass: musl
   (one licence, simpler code); if musl fights MSVC: OpenLibm;
+  **Status (2026-12-08): musl chosen (the user's decision) and in the build.** Steps 1-2: both candidates built
+  with VS2022 for x86 SSE2 and x64 (shims only, sources unchanged); both bit-identical x86 / x64 over 36 million
+  inputs each once the library returns in xmm0 (`__vectorcall`; a `__cdecl` return through st0 let MSVC round some
+  float results twice), the UCRT not; musl's and OpenLibm's own float functions only faithful (up to 19% of
+  results 1 ulp off), so the float functions are the double ones rounded to float (no disagreement between two
+  such references over 40 million inputs). The accuracy check against CORE-MATH (step 3) is still open. Step 4:
+  `vs/thirdparty/musl` (sh3libm.vcxproj, the 25 musl files pinned in re/tools/data/third_party.json), forced
+  `vs/shared/sh3_math.h` (function-like macros to `lm_*`), `/Qfast_transcendentals` removed, `vs/check_math.py`
+  (every image: no CRT math, no x87 transcendental but libvorbis's and the static CRT's printf), re/tests/test_libm.py.
+  The images are still `/arch:IA32` (x87 callers, exact: the library hands back a value only); the rest of this
+  step follows;
 - the x87 inline asm (the `fld`/`fistp` rounding helpers, the community-patch caves) replaced by C++ with the same
   round-to-nearest-even, used by x86 and x64 alike;
 - `ftol_compat` reconsidered: under SSE2 a cast is `cvttss2si` (out of range: 0x80000000), VC7.1's was the low word

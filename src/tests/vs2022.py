@@ -4,7 +4,8 @@ the pin of vs\Directory.Build.props) and the stage-3a flags, instead of VC7.1.
 
   * tools()           the toolset (cl, link, lib, env with INCLUDE / LIB / PATH)
   * cl(), link()      the tools' paths; run(cmd, cwd) runs one with the toolset's environment
-  * compile_flags()   the 3a float model and language mode (vs_toolset.FLAGS_3A) and the forced toolchain_check.h
+  * compile_flags()   the 3a float model and language mode (vs_toolset.FLAGS_3A), the forced toolchain_check.h and
+                      sh3_math.h (our math library; tools() builds sh3libm.lib and puts it on LIB)
   * fix_flags(flags)  a VC7.1 build.json flag list for VS2022: drops what VS2022 no longer knows (/G5, /G6, /GB,
                       /Op, /YX..., /Ze) and adds compile_flags()
   * ftol_obj(outdir)  compiles vs\shared\ftol_compat.cpp (VC7.1's float-to-integer casts), linked into every test
@@ -33,9 +34,19 @@ DROP = {'/G5', '/G6', '/G7', '/GB', '/Op', '/Ze', '/YX', '/Gf'}
 
 
 def tools():
+    """The toolset; its LIB also holds sh3libm.lib (built here when out of date), which every program compiled with
+    compile_flags() links by name (vs\\shared\\sh3_math.h's #pragma comment(lib)), as every image does."""
     global _TOOLS
     if _TOOLS is None:
-        _TOOLS = vs_toolset.toolset()
+        t = vs_toolset.toolset()
+        sys.path.insert(0, os.path.join(REPO, 'vs', 'thirdparty', 'musl'))
+        import build_sh3libm
+        try:
+            lib = build_sh3libm.build(os.path.join(REPO, 'build', 'sh3libm_tests'))
+        except RuntimeError as e:
+            raise SystemExit(str(e))
+        t['env'] = dict(t['env'], LIB=os.path.dirname(lib) + ';' + t['env']['LIB'])
+        _TOOLS = t
     return _TOOLS
 
 
@@ -54,8 +65,8 @@ def run(cmd, cwd, env_extra=None):
 
 
 def compile_flags():
-    return list(vs_toolset.FLAGS_3A) + ['/FI' + vs_toolset.TOOLCHAIN_CHECK, '/wd4996', '/wd4291', '/wd4595',
-                                        '/D_CRT_SECURE_NO_WARNINGS', '/D_CRT_NONSTDC_NO_WARNINGS']
+    return list(vs_toolset.FLAGS_3A) + ['/FI' + vs_toolset.TOOLCHAIN_CHECK, '/FI' + vs_toolset.SH3_MATH, '/wd4996',
+                                        '/wd4291', '/wd4595', '/D_CRT_SECURE_NO_WARNINGS', '/D_CRT_NONSTDC_NO_WARNINGS']
 
 
 def fix_flags(flags):

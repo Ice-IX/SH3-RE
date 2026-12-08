@@ -16,19 +16,23 @@
          after every /I; it holds no d3d9.h, so d3d9.h (D3D_SDK_VERSION 32: pass 31 explicitly, WP3) is the
          Windows SDK's -->
     <IncludePath>$(IncludePath);$(SH3DxSdk)Include</IncludePath>
-    <LibraryPath>$(LibraryPath);$(SH3DxSdk)Lib\x86</LibraryPath>
+    <!-- sh3libm.lib (vs\thirdparty\musl, the ProjectReference below) is linked by name: vs\shared\sh3_math.h's
+         #pragma comment(lib) -->
+    <LibraryPath>$(LibraryPath);$(SH3DxSdk)Lib\x86;$(SH3IntRoot)sh3libm\</LibraryPath>
   </PropertyGroup>
 
   <ItemDefinitionGroup>
     <ClCompile>
-      <!-- the float model (decision 5): x87 code, IEEE-faithful, VC7.1's inline transcendentals; never /fp:fast -->
+      <!-- the float model (decision 5): x87 code, IEEE-faithful; never /fp:fast.  The transcendental functions are
+           our math library's (vs\shared\sh3_math.h, forced below: STAGE3_PLAN 3b), so /Qfast_transcendentals is gone:
+           a call that still reached the CRT would show as an import (re\tests\test_libm.py) -->
       <EnableEnhancedInstructionSet>NoExtensions</EnableEnhancedInstructionSet>
       <FloatingPointModel>Precise</FloatingPointModel>
       <!-- C++17; /permissive- with the string-literal constness deferred to WP10 (/Zc:strictStrings changes
            exported names: STAGE3A_WORKPLAN 4.1) -->
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalOptions>/Qfast_transcendentals /Zc:strictStrings- %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/Zc:strictStrings- %(AdditionalOptions)</AdditionalOptions>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>false</SDLCheck>
       <ExceptionHandling>Sync</ExceptionHandling>
@@ -44,7 +48,7 @@
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <ForcedIncludeFiles>$(SH3VsDir)shared\toolchain_check.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+      <ForcedIncludeFiles>$(SH3VsDir)shared\toolchain_check.h;$(SH3VsDir)shared\sh3_math.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
       <PreprocessorDefinitions>$(SH3CommonDefines);%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ResourceCompile>
@@ -78,5 +82,10 @@
       <WholeProgramOptimization>false</WholeProgramOptimization>
       <ObjectFileName>$(IntDir)sh3shared\</ObjectFileName>
     </ClCompile>
+    <!-- our math library (vs\shared\sh3_math.h): built before every image; linked by name (LibraryPath above) -->
+    <ProjectReference Include="$(SH3VsDir)thirdparty\musl\sh3libm.vcxproj">
+      <Project>{48CDE2D0-5FAA-55FA-B112-22B295C218C5}</Project>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
   </ItemGroup>
 </Project>

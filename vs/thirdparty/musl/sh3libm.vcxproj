@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  vs\thirdparty\musl\sh3libm.vcxproj: our math library, sh3libm.lib (STAGE3_PLAN 3b, the float model; written by hand,
+  not by vs\gen_projects.py, which adds it to sh3.sln as it finds it).  vs\props\sh3.common.props links it into every
+  image and forces vs\shared\sh3_math.h into every TU, which sends the game's sin, cos, ... pow (double and float)
+  to lm_api.c's lm_* functions.
+
+  Sources: musl 1.2.6's double functions (MIT; the fdlibm files carry Sun's permissive notice, exp / log / pow Arm's
+  MIT), compiled unchanged from the verified tree below $(SH3ThirdParty) (re/tools/data/third_party.json package
+  musl-1.2.6, extracted by build_vs.cmd's setup step); nothing of musl is in the repository.  include\ holds the three
+  small headers musl's sources need under MSVC and musl_names.h (forced into every file of this library).
+
+  Always SSE2 and /fp:precise (no FMA contraction, never /fp:fast or /Qfast_transcendentals), whatever the images
+  use, and /Gv: musl's functions return in xmm0 on x86, so the x86 library computes bit for bit as the x64 one
+  (re/experiments/libm: over 36 million inputs per architecture).
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{48CDE2D0-5FAA-55FA-B112-22B295C218C5}</ProjectGuid>
+    <RootNamespace>sh3libm</RootNamespace>
+    <Keyword>Win32Proj</Keyword>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <PlatformToolset>$(SH3PinPlatformToolset)</PlatformToolset>
+    <CharacterSet>NotSet</CharacterSet>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(SH3IntRoot)$(ProjectName)\</OutDir>
+    <IntDir>$(SH3IntRoot)$(ProjectName)\</IntDir>
+    <TargetName>sh3libm</TargetName>
+    <!-- the verified musl tree: <third-party root>\<package>\<archive's top folder>\ (third_party.package_dir) -->
+    <SH3MuslDir>$(SH3ThirdParty)musl-1.2.6\musl-1.2.6\</SH3MuslDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <CompileAs>CompileAsC</CompileAs>
+      <LanguageStandard_C>stdc11</LanguageStandard_C>
+      <Optimization>MaxSpeed</Optimization>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <FloatingPointModel>Precise</FloatingPointModel>
+      <CallingConvention>VectorCall</CallingConvention>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+      <!-- /Zl: no CRT named in the objects; the image's own CRT (/MD or /MT, Intro.dll and StateMachine.dll) links -->
+      <OmitDefaultLibName>true</OmitDefaultLibName>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <!-- /Zc:inline-, as every project of sh3.sln (vs\gen_projects.py ZC_INLINE_OFF) -->
+      <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <ForcedIncludeFiles>$(SH3VsDir)shared\toolchain_check.h;$(MSBuildThisFileDirectory)include\musl_names.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)include;$(SH3VsDir)shared;$(SH3MuslDir)src\internal;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>SH3_LIBM_FLOAT_MODEL;NDEBUG;_LIB;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <Lib>
+      <TargetMachine>MachineX86</TargetMachine>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <SH3Require Include="$(SH3MuslDir)COPYRIGHT">
+      <Hint>musl 1.2.6's verified sources: the setup step of build_vs.cmd (python re\tools\third_party.py extract --root &lt;third_party&gt; [--search &lt;folder with musl-1.2.6.tar.gz&gt;]), or pass -ThirdParty.</Hint>
+    </SH3Require>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="lm_api.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\sin.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\cos.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\tan.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__sin.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__cos.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__tan.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__rem_pio2.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__rem_pio2_large.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\asin.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\acos.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\atan.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\atan2.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\exp.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\exp_data.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\log.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\log_data.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\log10.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\pow.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\pow_data.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__math_oflow.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__math_uflow.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__math_xflow.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__math_divzero.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\__math_invalid.c" />
+    <ClCompile Include="$(SH3MuslDir)src\math\scalbn.c" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

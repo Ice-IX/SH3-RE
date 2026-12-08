@@ -18,11 +18,11 @@
 .PARAMETER Out          the output folder in the game folder's layout (default <repo>\build\vs2022\Release);
                         intermediates in <Out>\obj, the MSBuild log in <Out>\msbuild.log
 .PARAMETER Tools        the tooling folder (default %SH3_TOOLS%, else <repo>\tools, as build.ps1); holds dxsdk_jun10\
-.PARAMETER ThirdParty   Sound.act's extracted third-party sources (default <Tools>\third_party)
+.PARAMETER ThirdParty   the extracted third-party sources: Sound.act's, and musl's for sh3libm (default <Tools>\third_party)
 .PARAMETER Project      build only these projects (comma-separated names from sh3.sln, e.g. StateMachine,property)
                         and what they reference
 .PARAMETER Target       Build (default), Rebuild, Clean, or Validate (load and check every project, compile nothing)
-.PARAMETER Setup        run the setup steps even when their outputs exist: D3DX (verifies), binkw32.lib and
+.PARAMETER Setup        run the setup steps even when their outputs exist: D3DX (verifies), binkw32.lib, musl and
                         libvorbis / libogg (rebuilt into <Out>\obj\thirdparty)
 .PARAMETER NoSetup      never run the setup hook
 .PARAMETER DxSdkExe     DXSDK_Jun10.exe for the setup hook (default: found in -Installers, else the hook's default)
@@ -166,6 +166,16 @@ if (-not $NoSetup -and $Target -ne 'Clean') {
         Say "setup: $Python $($hargs -join ' ')"
         & $Python @hargs
         if ($LASTEXITCODE) { Say "WARNING: the third-party libraries failed (exit $LASTEXITCODE); Sound.act will report them missing" }
+    }
+    # our math library's sources (vs\thirdparty\musl\sh3libm.vcxproj, linked into every image): musl 1.2.6 from its
+    # verified archive (in <ThirdParty>\_downloads or below -Installers; never downloaded), when not extracted yet
+    $tpRoot = if ($ThirdParty) { $ThirdParty } elseif ($env:SH3_THIRD_PARTY) { $env:SH3_THIRD_PARTY } else { Join-Path $Tools 'third_party' }
+    if ($Setup -or -not (Test-Path -LiteralPath (Join-Path $tpRoot 'musl-1.2.6\musl-1.2.6\COPYRIGHT'))) {
+        $hargs = @((Join-Path $Repo 're\tools\third_party.py'), 'extract', '--root', $tpRoot)
+        if ($Installers) { $hargs += @('--search', $Installers) }
+        Say "setup: $Python $($hargs -join ' ')"
+        & $Python @hargs
+        if ($LASTEXITCODE) { Say "WARNING: the musl sources could not be extracted (exit $LASTEXITCODE); sh3libm will report them missing" }
     }
 }
 

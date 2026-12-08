@@ -96,10 +96,11 @@ def toolset():
 # The compile flags every image of the VS2022 build shares (vs\props\sh3.common.props: the float model, the language
 # mode), for tools that compile outside MSBuild (the native test suites' --vs2022 runs).  re\tests\test_vs_projects.py
 # checks that sh3.common.props still has each of them.
-FLAGS_3A = ['/arch:IA32', '/fp:precise', '/Qfast_transcendentals', '/std:c++17', '/permissive-', '/Zc:strictStrings-',
-            '/EHsc']
+FLAGS_3A = ['/arch:IA32', '/fp:precise', '/std:c++17', '/permissive-', '/Zc:strictStrings-', '/EHsc']
 # the forced include that checks the pinned compiler in every TU (vs\shared\toolchain_check.h)
 TOOLCHAIN_CHECK = os.path.join(HERE, 'shared', 'toolchain_check.h')
+# the forced include that sends the transcendental functions to our math library, sh3libm (vs\thirdparty\musl)
+SH3_MATH = os.path.join(HERE, 'shared', 'sh3_math.h')
 FTOL_COMPAT = os.path.join(HERE, 'shared', 'ftol_compat.cpp')
 
 

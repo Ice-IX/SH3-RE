@@ -28,7 +28,7 @@
 // DLL build: StdAfx.h includes windows.h and math.h after this header (PCH inline functions
 // defined ahead of the classes delay cl's generation of their ??_E/inline members).
 struct _SYSTEMTIME;
-extern "C" __declspec(dllimport) double __cdecl atan2(double, double);
+extern "C" __declspec(dllimport) double (__cdecl atan2)(double, double);   // (__cdecl atan2): not the VS2022 build's sh3_math.h redirect
 extern "C" __declspec(dllimport) double __cdecl sqrt(double);
 #endif
 #include "../../../lib/include/TVector.h"

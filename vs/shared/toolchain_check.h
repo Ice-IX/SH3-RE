@@ -27,8 +27,13 @@
 #error "toolchain_check.h: stage 3a builds x86 (Win32) only."
 #endif
 
-/* the float model of decision 5: /arch:IA32 (x87 code; _M_IX86_FP 0), never /fp:fast */
-#if defined(_M_IX86_FP) && _M_IX86_FP != 0
+/* the float model of decision 5: /arch:IA32 (x87 code; _M_IX86_FP 0), never /fp:fast.  The one exception is our math
+ * library sh3libm (vs/thirdparty/musl, SH3_LIBM_FLOAT_MODEL): always SSE2, so that it computes as its x64 build */
+#if defined(SH3_LIBM_FLOAT_MODEL)
+#if !defined(_M_IX86_FP) || _M_IX86_FP != 2
+#error "toolchain_check.h: sh3libm compiles with /arch:SSE2 (its results must equal the x64 build's)."
+#endif
+#elif defined(_M_IX86_FP) && _M_IX86_FP != 0
 #error "toolchain_check.h: compile with /arch:IA32 (the x87 float model of stage 3a), not /arch:SSE / SSE2 / AVX."
 #endif
 #if defined(_M_FP_FAST)

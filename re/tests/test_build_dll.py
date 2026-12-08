@@ -138,7 +138,7 @@ class Recipes(unittest.TestCase):
             shutil.copyfile(os.path.join(have, pk['libogg-1.0']['archive']), os.path.join(search, 'renamed.tgz'))
             with open(os.path.join(search, 'decoy.tar.gz'), 'wb') as f:       # right size, wrong bytes
                 f.write(b'\0' * pk['libvorbis-1.0']['size'])
-            for name in ('libvorbis-1.0', 'lame-3.96.1'):
+            for name in [n for n in pk if n != 'libogg-1.0']:     # every other one 'downloaded' (file://)
                 pk[name]['url'] = pathlib.Path(os.path.join(have, pk[name]['archive'])).as_uri()
             third_party.manifest = lambda: m
             root = os.path.join(tmp, 'tp')

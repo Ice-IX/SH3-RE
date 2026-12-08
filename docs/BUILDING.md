@@ -264,7 +264,12 @@ VC7.1 build (WP8): play it in a **copy** of the game folder only.
   `vs\setup\dxsdk_jun10.py` extracts them from Microsoft's `DXSDK_Jun10.exe` (read as data, never run). The game
   then needs `d3dx9_43.dll` (DirectX End-User Runtime) on the player's machine.
 * For Sound.act: the verified third-party archives or sources (`<tools>\third_party\`, as for the VC7.1 build); the setup step compiles libvorbis / libogg from them with VS2022 (`vs\thirdparty\build_third_party.py`, offline).
-* Python for the setup steps (D3DX extraction, `binkw32.lib`, libvorbis / libogg); MSBuild itself needs no Python.
+* For every image: **musl 1.2.6**, the sources of our math library `sh3libm` (below). The setup step extracts and verifies them into `<tools>\third_party\musl-1.2.6\` from the archive, found in `<tools>\third_party\_downloads\` or below `-Installers` (never downloaded by `build_vs.cmd`; `python re\tools\third_party.py extract --download` fetches it):
+
+  | Archive | What it is | Size (bytes) | SHA-256 | Licence | URL |
+  |---|---|---|---|---|---|
+  | `musl-1.2.6.tar.gz` | musl 1.2.6: only 25 files of `src\math\` and `src\internal\libm.h` are used | 1,082,499 | `d585fd3b613c66151fc3249e8ed44f77020cb5e6c1e635a616d3f9f82460512a` | MIT (the fdlibm files: Sun's permissive notice; exp / log / pow: Arm, MIT) | `https://musl.libc.org/releases/musl-1.2.6.tar.gz` (signature `musl-1.2.6.tar.gz.asc`, key `8364 8929 0BB6 B70F 99FF DA05 56BC DB59 3020 450F`) |
+* Python for the setup steps (D3DX extraction, `binkw32.lib`, libvorbis / libogg, musl); MSBuild itself needs no Python.
 
 Visual Studio is found through `vswhere.exe` (in `%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\`, where
 the Visual Studio Installer puts it); no install path is written anywhere.
@@ -282,10 +287,10 @@ build_vs.cmd -Tools E:\tools -Setup -Installers D:\sh3-installers   (run the D3D
 |---|---|
 | `-Tools DIR` | The tooling folder (default `%SH3_TOOLS%`, else `<repo>\tools`); holds `dxsdk_jun10\` and `third_party\`. |
 | `-Out DIR` | The output folder in the game folder's layout (default `build\vs2022\Release`): the images, `.map` and `.pdb` files, `communitypatches.ini`; intermediates and import libraries in `<Out>\obj\`, the MSBuild log in `<Out>\msbuild.log`. |
-| `-ThirdParty DIR` | Sound.act's third-party sources (default `<Tools>\third_party`). |
+| `-ThirdParty DIR` | The third-party sources: Sound.act's and musl's (default `<Tools>\third_party`). |
 | `-Project A,B` | Build only these projects (and the projects they link against). |
 | `-Target Build/Rebuild/Clean/Validate` | What MSBuild does (default Build). |
-| `-Setup` / `-NoSetup` | Run the setup steps even if their outputs exist / never. By default each runs when its output is missing: the D3DX files (`vs\setup\dxsdk_jun10.py`), and into `<Out>\obj\thirdparty\` `binkw32.lib` (`vs\thirdparty\binkw32\make_binkw32_lib.py`, when movietex or sh3 is built) and `sound_vorbis.lib` / `sound_ogg.lib` (`vs\thirdparty\build_third_party.py`, when Sound is built). |
+| `-Setup` / `-NoSetup` | Run the setup steps even if their outputs exist / never. By default each runs when its output is missing: the D3DX files (`vs\setup\dxsdk_jun10.py`), and into `<Out>\obj\thirdparty\` `binkw32.lib` (`vs\thirdparty\binkw32\make_binkw32_lib.py`, when movietex or sh3 is built) and `sound_vorbis.lib` / `sound_ogg.lib` (`vs\thirdparty\build_third_party.py`, when Sound is built); and musl's sources into `<ThirdParty>\musl-1.2.6\` (`re\tools\third_party.py extract`). |
 | `-DxSdkExe FILE`, `-Installers DIR` | `DXSDK_Jun10.exe` for the setup step (or a folder to find it and the third-party archives in). |
 | `-Icon FILE` | `sh3.ico` for sh3.exe (`python re\tools\sh3_icon.py <your sh3.exe> sh3.ico`); without it sh3.exe has no icon. |
 | `-Jobs N` | Parallel projects (default: all processors; each project also compiles its TUs in parallel). |
@@ -299,12 +304,15 @@ missing. **Inside Visual Studio**, open `sh3.sln` and build Release / Win32; set
 
 | File | What it is |
 |---|---|
-| `sh3.sln` | The solution: 28 projects in the folders DLLs, Plugins and Game (and WP1's third-party projects, when they exist). Release / Win32 only. |
+| `sh3.sln` | The solution: 28 projects in the folders DLLs, Plugins and Game, and `sh3libm` in Third party. Release / Win32 only. |
 | `vs\projects\<Image>\<Image>.vcxproj` (+ `.filters`) | One project per image. **Generated** by `vs\gen_projects.py` from `re\tools\dll_recipes.py`, `re\tools\data\sh3exe_build\recipe.json` and the `build.json` files, so the TU lists, defines, include folders and per-TU flags stay those of the VC7.1 build. Do not edit them: change the data or the generator and run `python vs\gen_projects.py` (`--check` tells whether they are current; `re\tests\test_vs_projects.py` runs it; `--report` lists the devices left out). |
 | `vs\Directory.Build.props` | The pin (`SH3PinVCToolsVersion`, `SH3PinMscFullVer`, `SH3PinWindowsSdk`, `SH3PinPlatformToolset`), `VCToolsVersion` / `WindowsTargetPlatformVersion` / `PlatformToolset` from it, the folders (from `-Tools` / `-Out` / ... or the environment), the defines every TU gets (`STAB_ENABLED`, ...). |
-| `vs\props\sh3.common.props` | The settings every image shares: `/arch:IA32 /fp:precise /Qfast_transcendentals`, C++17, `/permissive- /Zc:strictStrings-`, `/EHsc`, `/W3`, `/Oy`, no precompiled headers, fixed bases with `/DYNAMICBASE:NO`, `/OPT:REF`, maps and PDBs, the D3DX folder after the Windows SDK, and `ftol_compat.cpp` in every image. |
+| `vs\props\sh3.common.props` | The settings every image shares: `/arch:IA32 /fp:precise`, C++17, `/permissive- /Zc:strictStrings-`, `/EHsc`, `/W3`, `/Oy`, no precompiled headers, fixed bases with `/DYNAMICBASE:NO`, `/OPT:REF`, maps and PDBs, the D3DX folder after the Windows SDK, `ftol_compat.cpp` in every image, and the math library: `sh3_math.h` forced into every TU, `sh3libm` built first and linked into every image. |
+| `vs\thirdparty\musl\` | **Our math library**, `sh3libm.lib` (`sh3libm.vcxproj`, written by hand): musl 1.2.6's `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `exp`, `log`, `log10`, `pow`, compiled unchanged from the verified sources, always `/arch:SSE2 /fp:precise /Gv`, so the x86 library gives the x64 one's results bit for bit. `lm_api.c`: the entry points the game calls (`lm_sin` ... `__cdecl`; the float forms are the double function rounded to float). `include\`: the small headers musl needs under MSVC. `build_sh3libm.py`: the same library for the native tests. |
+| `vs\shared\sh3_math.h` | Forced into every TU after `toolchain_check.h`: sends `sin(...)` ... `pow(...)`, their float and long double forms to `lm_*` (function-like macros: a variable named `log` stays itself; the overloads a TU sees do not change). A hand declaration of one of these functions must write its name as `(__cdecl atan2)` (SimData.h). |
+| `vs\check_math.py` | After a build: every image's transcendental functions are sh3libm's (no CRT math import, no x87 `fsin` ... instruction, no static CRT math object), with the known exceptions (libvorbis in Sound.act, the static CRT's printf `log10`) named. |
 | `vs\Directory.Build.targets` | `SH3CheckToolchain` (runs first in every project: toolset, SDK, ATL and required files, each error naming what to install or run), `SH3Validate`, the `communitypatches.ini` copy. |
-| `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:IA32`, not `/fp:fast`, C++17. |
+| `vs\shared\toolchain_check.h` | Forced into every TU (`/FI`): `#error` unless `_MSC_FULL_VER` is 194435230, x86, `/arch:IA32` (sh3libm: `/arch:SSE2`), not `/fp:fast`, C++17. |
 | `vs\shared\ftol_compat.cpp` | VC7.1's float-to-integer conversion (`_ftol2` and the five other helper names of the CRT's `ftol2.obj`): `(int)3e9` is -1294967296 as in v2.0, not -2147483648. |
 | `build_vs.cmd`, `build_vs.ps1` | The wrapper (vswhere, the pin check, the setup steps, MSBuild). |
 | `vs\vs_toolset.py` | The same toolset lookup for Python (the pin, vswhere, the pinned SDK): used by the setup steps that compile (`vs\thirdparty\...`) and by the native tests' `--vs2022`, so they never take Visual Studio's default toolset. `python vs\vs_toolset.py` prints what it finds. |
