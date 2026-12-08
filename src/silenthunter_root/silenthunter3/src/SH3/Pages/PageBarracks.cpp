@@ -19,7 +19,6 @@
   // FITTED (emission order, pb20): the late chain, defined on the TU's last line (no code; codegen-recipes items 104/105)
 #define PAGEBARRACKS_DTOR virtual ~CPageBarracks(); static void operator delete(void* p) { ::operator delete(p); }   // FITTED (pb20): the destructor out of class (defined after the crew-name generator: compiled in place after InstantSave, a vftable user there, so the ??_E thunks follow Draw); the class operator delete (::operator delete's code, inlined into ??_G)
 #define SH3_PAGEBARRACKS_TU
-#define NETSTREAM_NOINLINE __declspec(nothrow)   // FITTED opt-in (fableS14, codegen-recipes item 203): NetStream.h's ReadInt / WriteByte / ReadByte are inline candidates of this TU (c2 decides per site in Serialize 0x42b060); `nothrow' (no code) and not nothing keeps the two ??_E thunk batches in sh3.exe's order (a pointer tie)
 #include "PageBarracks.h"
 bool g_547080 = false; int g_547084 = 0; static bool s_547088 = false;   // 0x547088  crew sorted by watch (file static: the original's stores are not ordered against member loads; ext.h's extern g_547088 is unused); 0x547080 / 0x547084 (no user known) in front of it: the object's .bss in address order (FITTED zero initialisers, see the end of the file)
 #include "CareerUtils.h"

@@ -1,8 +1,5 @@
 // NetStream.h -- the MessageNet stream helpers of sh3.exe: one class for every TU that reads or writes a message body
 // (IMessage::Serialize gets a MsgNet::CMsgStream*).  The class name CNetStream is INVENTED (no decorated name survives): sh3.exe has one out-of-line copy of each helper, so the original had one class; the per-TU views (CNetSyncStream, CContactArchive, CNetArchive, CSensorArchive, CTorpStream, CChatStream) were unified onto it (re/docs/alias-decisions.md "Archive helpers").  Needs MsgNet::CMsgStream (IMessageNet.h) and strlen (<string.h>) declared first.
-#ifndef NETSTREAM_NOINLINE   // FITTED opt-in (fableS14, codegen-recipes item 203): PageBarracks.cpp defines it before its include, so that
-#define NETSTREAM_NOINLINE __declspec(noinline)   // ReadInt / WriteByte / ReadByte are inline candidates there and c2 decides per site
-#endif                       // (item 200); every other TU keeps the calls (same tokens as before)
 #pragma once
 #ifndef NETSTREAM_OOL   // FITTED opt-in (emission order, codegen-recipes item 110): PageNetSync.cpp's PCH source defines it
 #define NETSTREAM_OOL(body) body   // as `;`: Serialize(SIDNet*) and ReadStr are then only declared here and defined in that
@@ -20,7 +17,7 @@
 class CNetStream : public MsgNet::CMsgStream {
 public:
     bool WriteInt(unsigned int v);                  // 0x429230
-    NETSTREAM_NOINLINE bool ReadInt(void* v)
+    __declspec(noinline) bool ReadInt(void* v)
     {
         if (error)
             return false;
@@ -36,7 +33,7 @@ public:
         pos += 4;
         return true;
     }
-    NETSTREAM_NOINLINE bool WriteByte(unsigned char v)
+    __declspec(noinline) bool WriteByte(unsigned char v)
     {
         if (error)
             return false;
@@ -48,7 +45,7 @@ public:
         pos++;
         return true;
     }
-    NETSTREAM_NOINLINE bool ReadByte(void* v)
+    __declspec(noinline) bool ReadByte(void* v)
     {
         if (error)
             return false;
