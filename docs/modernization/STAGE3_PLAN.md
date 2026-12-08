@@ -137,7 +137,17 @@ comparison run, after the cleanup and before 3c. Its parts:
   change it); **Done (2026-12-08):** Modernization/FloatState.h `SH3_FRAME_MXCSR()` (0x1F80) on DoFrame's
   `_controlfp` line (Main.cpp), re/tests/test_float_state.py;
 - the WP8 tools rerun: the differential harness gets the SSE2 x86 build and, in 3c, the x64 build as columns; the
-  target is bit-identical x86 and x64 results.
+  target is bit-identical x86 and x64 results. **Run (2026-12-08, b52efa6f):** 276 functions, 214 PASS (103
+  listed exceptions), 2 known, 60 FAIL against the 3a rules: SSE2 last-bit drift, the 3a mechanisms (sea-grid cells,
+  weather period / rebuild, aircraft on route), inputs beyond the int range, the MSVCR71-vs-musl CRT tables. One
+  game difference found and fixed: `JulianDay`'s century years. The harness's pass rules still need the SSE2 values.
+  **Drift left as it is (the user's decision, 2026-12-08):** no pass of double intermediates over the hot spots.
+  **If play or a later comparison shows behaviour diverging too much from 1.4b,** add double intermediates
+  there first: the places where the run shows the drift amplified are cancellation (`sBiCubicEvaluator::SetTriangle`,
+  `ComputeFaceNormal`, the sensor rates near the detection limit), thresholds that flip decisions (`WaveHeight`'s
+  sea-grid cells, the weather timers) and iterated motion steps. The method: compute the expression in `double` and
+  round to float only where the original stored to a float slot (the `volatile` FITTED notes, else the original's
+  code), as done for `EvalY`, `AtLeastOnceOf`, `sFloatArrayController::Reset` and `JulianDay`.
 
 ## 3c: x86_64
 
