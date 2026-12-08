@@ -47,6 +47,7 @@ class Image:
             for e in blk.entries:
                 if e.type in (3, 10):       # HIGHLOW, DIR64
                     self.relocs.add(e.rva)
+        self.size = self.pe.OPTIONAL_HEADER.SizeOfImage
         self.sections = [(s.VirtualAddress, s.Misc_VirtualSize, s) for s in self.pe.sections]
         self.funcs, self.syms = read_map(os.path.splitext(path)[0] + '.map', self.base)
         self.sym_rvas = [r for r, _ in self.syms]
@@ -111,6 +112,29 @@ def normalise(img, md, start, end, mask_lines):
     while k and code[k - 1] in (0xCC, 0x90):
         k -= 1
     code = code[:k]
+    fixed = not img.relocs      # no base relocations (sh3.exe is /FIXED): absolute addresses found by value
+    lo, hi = img.base, img.base + img.size
+    full = len(code)
+
+    def in_image(v):
+        return lo <= v < hi
+
+    def sym(va):
+        tgt = va - img.base
+        return 'L+%x' % (tgt - start) if start <= tgt < start + full else img.name_of(tgt)
+
+    # switch tables after the code (MSVC x86): the lowest address inside the function that an instruction indexes
+    data_at = len(code)
+    for insn in md.disasm(code, start):
+        if insn.disp_size == 4:
+            for op in insn.operands:
+                if op.type == capstone.x86.X86_OP_MEM and op.mem.base != capstone.x86.X86_REG_RIP:
+                    r = (op.mem.disp & 0xFFFFFFFF) - img.base - start
+                    if 0 < r < data_at and r > insn.address - start:
+                        data_at = r
+    data = code[data_at:]
+    code = code[:data_at]
+
     out = []
     window = []                 # recent pushes (kind, index in out, imm offset, imm size) for line masking
     sink_regs = set()           # registers holding EngAlloc's / operator new's address
@@ -145,13 +169,26 @@ def normalise(img, md, start, end, mask_lines):
                 toks.append('L+%x' % (tgt - start) if start <= tgt < start + len(code) + 64 else img.name_of(tgt))
                 raw[j:j + width] = b'\0' * width
         # relative branches and calls
-        if not toks and (insn.group(capstone.CS_GRP_JUMP) or insn.group(capstone.CS_GRP_CALL)):
+        branch = insn.group(capstone.CS_GRP_JUMP) or insn.group(capstone.CS_GRP_CALL)
+        rel_branch = False
+        if not toks and branch:
             ops = insn.operands
             if ops and ops[0].type == capstone.x86.X86_OP_IMM and insn.imm_size:
+                rel_branch = True
                 tgt = ops[0].imm
                 rel = tgt - (start + off)
                 toks.append('L+%x' % rel if 0 <= rel < len(code) else img.name_of(tgt))
                 raw[insn.imm_offset:insn.imm_offset + insn.imm_size] = b'\0' * insn.imm_size
+        # absolute addresses by value (an image without relocations): a 32-bit displacement or immediate inside it
+        if fixed and not img.x64 and not rel_branch:
+            if insn.disp_size == 4 and in_image(insn.disp & 0xFFFFFFFF):
+                toks.append(sym(insn.disp & 0xFFFFFFFF))
+                raw[insn.disp_offset:insn.disp_offset + 4] = b'\0' * 4
+            if insn.imm_size == 4:
+                imm = next((op.imm & 0xFFFFFFFF for op in insn.operands if op.type == capstone.x86.X86_OP_IMM), None)
+                if imm is not None and in_image(imm):
+                    toks.append(sym(imm))
+                    raw[insn.imm_offset:insn.imm_offset + 4] = b'\0' * 4
         # rip-relative operands (x64)
         if img.x64 and insn.disp_size:
             for op in insn.operands:
@@ -198,6 +235,17 @@ def normalise(img, md, start, end, mask_lines):
                     sink_regs.discard(r)
         out.append((insn.mnemonic, bytes(raw).hex(), tuple(toks)))
         off += insn.size
+    # the switch tables: 32-bit entries that are addresses compared by symbol, the rest (index bytes) as bytes
+    j = 0
+    while j < len(data):
+        if j + 4 <= len(data):
+            v = struct.unpack_from('<I', data, j)[0]
+            if in_image(v):
+                out.append(('dd', '', (sym(v),)))
+                j += 4
+                continue
+        out.append(('db', data[j:j + 1].hex(), ()))
+        j += 1
     return out
 
 
@@ -217,12 +265,41 @@ def compare_image(a_path, b_path, mask_lines):
         return t
 
     ta, tb = table(a), table(b)
-    res = {'identical': 0, 'changed': [], 'added': sorted(set(tb) - set(ta)), 'removed': sorted(set(ta) - set(tb))}
+    res = {'identical': 0, 'changed': [], 'added': sorted(set(tb) - set(ta)), 'removed': sorted(set(ta) - set(tb)),
+           'renumbered': []}
+    cache = {}
+
+    def unwind(img, t, parent):
+        """x86 C++ EH unwind map of parent: [(toState, normalised funclet body)], or None"""
+        key = (id(img), parent)
+        if key not in cache:
+            rva = next((r for r, n in img.syms if n == '__ehfuncinfo$' + parent), None)
+            m = None
+            if rva is not None and not img.x64:
+                magic, nstate, punwind = struct.unpack('<III', img.read(rva, 12))
+                m = []
+                for s in range(min(nstate, 4096)):
+                    to, act = struct.unpack('<iI', img.read(punwind - img.base + 8 * s, 8))
+                    fn = img.name_of(act - img.base) if act else '-'
+                    body = normalise(img, md, *t[fn], mask_lines) if fn in t else fn
+                    m.append((to, body))
+            cache[key] = m
+        return cache[key]
+
+    FUNCLET = re.compile(r'^__unwindfunclet\$(.+)\$\d+$')
     for name in sorted(set(ta) & set(tb)):
         na = normalise(a, md, *ta[name], mask_lines)
         nb = normalise(b, md, *tb[name], mask_lines)
         if na == nb:
             res['identical'] += 1
+            continue
+        # an unwind funclet: the compiler's numbering of a function's funclets may change with no change of what
+        # each unwind state does; then the function's unwind maps (state -> funclet body) are equal
+        m = FUNCLET.match(name)
+        if m and unwind(a, ta, m.group(1)) is not None and unwind(a, ta, m.group(1)) == unwind(b, tb, m.group(1)):
+            res['identical'] += 1
+            res['renumbered'].append(name)
+            continue
         else:
             first = next((i for i, (x, y) in enumerate(zip(na, nb)) if x != y), min(len(na), len(nb)))
             res['changed'].append({'name': name, 'insns': [len(na), len(nb)], 'first_diff': first,
@@ -253,6 +330,9 @@ def main():
         nc, na, nr = len(r['changed']), len(r['added']), len(r['removed'])
         bad += nc + na + nr
         print('%-22s identical %6d  changed %4d  added %3d  removed %3d' % (n, r['identical'], nc, na, nr))
+        if r['renumbered']:
+            print('    %d unwind funclets renumbered, their functions\' unwind maps equal: %s' % (
+                len(r['renumbered']), ', '.join(r['renumbered'][:args.show])))
         for c in r['changed'][:args.show]:
             print('    changed %s (insns %d -> %d, first at %d)' % (c['name'], c['insns'][0], c['insns'][1],
                                                                  c['first_diff']))
