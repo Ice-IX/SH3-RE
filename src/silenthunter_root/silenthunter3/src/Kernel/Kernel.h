@@ -1483,11 +1483,7 @@ struct KERNEL_API sController : public sRefTarget
     // (implicit padding to 0x40: the implicit operator= 0x10001b90 copies no bytes after +0x3C)
 #ifndef KERNEL_EXPORTS
 #ifndef KERNEL_IMPLICIT_SCONTROLLER_DTOR
-#ifndef KERNEL_CTL_DTOR_SPEC
     virtual ~sController();
-#else   // opt-in (CameraBehavior/build.json KERNEL_CTL_DTOR_SPEC=__declspec(noinline)): in-class client dtor, called
-    KERNEL_CTL_DTOR_SPEC virtual ~sController() {}   // through [__imp_] at every site (codegen-recipes item 1)
-#endif
 #else   // opt-in (SH3Sim/build.json): no user-declared dtor, as in the DLL view; the implicit one is inline, so a direct subclass's
 #endif  // ??_G calls [__imp_??1sRefTarget] itself (SH3Sim's CSimImpulse ??_G folds with CSimLink's at 0x10002170).  Vftable unchanged.
     virtual unsigned int GetClassID();
@@ -1597,11 +1593,7 @@ ENG_ASSERT_SIZE(sQuatController, 0x60);
 ENG_ASSERT_SIZE(sTransform3DController, 0xFC);
 struct KERNEL_API sRenderController : public sController   // Render controller: sController + [14] (pure, name unknown) [15] AfterRender
 {
-#ifndef KERNEL_CTL_DTOR_SPEC
     virtual ~sRenderController();
-#else
-    KERNEL_CTL_DTOR_SPEC virtual ~sRenderController() {}   // opt-in, see sController
-#endif
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool) = 0;   // slot 14: pure, not exported.  Called before the owner is rendered; name and signature are a reconstruction (same shape as AfterRender).
