@@ -168,9 +168,9 @@ comparison run, after the cleanup and before 3c. Its parts:
   Steps: pin the package (third_party.json, SHA-256, licence); check Sound.act's use of the library (the
   vorbisfile API only, or 1.0's struct layouts); decode every OGG of vanilla, GWX and OneAlex with 1.0 and 1.3.7
   and compare (sample counts equal, PCM within last bits; 1.3.7 rejects some malformed streams 1.0 played).
-- **Floating point**: x64 uses SSE2. Results can differ from x87 in the last bits. Accepted for x64, but:
-  multiplayer and replays between an x86 and an x64 build may then diverge; whether x86 builds also move to
-  SSE2 (one float model for both) is to be decided when 3c starts.
+- **Floating point**: x64 uses SSE2, as the x86 build does since 3b (decided 2026-11-29, done 2026-12-08: one float
+  model for both, `_PC_53` for the x87 returns of x86). Multiplayer and replays between an x86 and an x64 build
+  can still diverge where the two compile an expression differently (x86 returns floats in st0); 3c checks it.
 - **Saves stay identical between x86 and x64** (the decision above):
   - every struct that is written to or read from a save, a career file or a data file gets explicit fixed-size
     fields (`int32_t`, `uint32_t`, no `long`, `size_t`, `bool` or enum of unspecified size, no pointers) and an
