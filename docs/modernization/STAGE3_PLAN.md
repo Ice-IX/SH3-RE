@@ -140,7 +140,9 @@ comparison run, after the cleanup and before 3c. Its parts:
   target is bit-identical x86 and x64 results. **Run (2026-12-08, b52efa6f):** 276 functions, 214 PASS (103
   listed exceptions), 2 known, 60 FAIL against the 3a rules: SSE2 last-bit drift, the 3a mechanisms (sea-grid cells,
   weather period / rebuild, aircraft on route), inputs beyond the int range, the MSVCR71-vs-musl CRT tables. One
-  game difference found and fixed: `JulianDay`'s century years. The harness's pass rules still need the SSE2 values.
+  game difference found and fixed: `JulianDay`'s century years. **Pass rules (2026-12-08):** run_diff.py BUDGET_3B (the measured SSE2 maxima, rounded up, with their reasons,
+  merged into 3a's) and four KNOWN_DIFF entries (int conversions of inputs beyond 2^31 only): 270 PASS (155 listed
+  exceptions), 6 KNOWN DIFF, 0 FAIL.
   **Drift left as it is (the user's decision, 2026-12-08):** no pass of double intermediates over the hot spots.
   **If play or a later comparison shows behaviour diverging too much from 1.4b,** add double intermediates
   there first: the places where the run shows the drift amplified are cancellation (`sBiCubicEvaluator::SetTriangle`,

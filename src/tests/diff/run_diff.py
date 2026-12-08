@@ -138,6 +138,101 @@ KNOWN_DIFF = {
         '-1 / 1 for an (int) cast).  Every other value equal',
     'crt.casts as compiled': 'the same ftol case: (int)(xf + 0.5f) with xf = -2^63 (VC7.1 0, VS2022 1)',
 }
+# STAGE3_PLAN 3b (/arch:SSE2): a double -> int conversion out of the int range.  VC7.1 (_ftol2, fistp m64) keeps the
+# low dword, SSE2's cvttsd2si / cvtsd2si gives the indefinite 0x80000000.  Checked over the whole 2026-12-08 run:
+# every differing row has an input beyond +-2^31 (RoundNearestEven 8593, RangeRoundOf 1120, WatchOfficerRangeOf
+# 2797, InRangeOf 1601 rainX2 + 519 windInt); in range every row is equal.  No game value gets near 2^31 (ranges in
+# metres, rain and wind of a few units); H.sie's own fistp gives the indefinite as SSE2 does.
+_R_OOR = ('out of the int range only (STAGE3_PLAN 3b): VC7.1 keeps the low dword, SSE2 the indefinite 0x80000000; '
+          'every differing row has |input| >= 2^31, every in-range row is equal; no game value gets there')
+KNOWN_DIFF.update({
+    'cp.RoundNearestEven': _R_OOR,
+    'cp.RangeRoundOf': _R_OOR + ' (RoundNearestEven of x and x / step)',
+    'cp.WatchOfficerRangeOf': _R_OOR + ' (hundreds x 100 through RangeRoundOf)',
+    'cp.InRangeOf': _R_OOR + ' (rainX2 = (int)(rain * 2), windInt = (int)wind)',
+})
+
+# STAGE3_PLAN 3b: the budgets of the SSE2 build (the user's decision 2026-12-08: the SSE2 float semantics accepted,
+# its drift left as it is).  Measured over the full run of 2026-12-08 (b52efa6f) and rounded up; merged INTO a
+# table's budget above / from its module (keys replaced, the rest kept: a module's flips stay), the reason appended.
+# Where the drift is amplified (cancellation, threshold flips, iteration), STAGE3_PLAN lists where double
+# intermediates would go if play diverges too much.
+_R_SSE2 = ('3b /arch:SSE2: every float operation rounded to 24 bits where VC7.1 kept 64-bit x87 temporaries')
+_R_K = _R_SSE2 + ' (Kernel math: 1 ulp of the column, a few where a difference of nearly equal terms)'
+_R_CRT = ('3b: the VS2022 side is our musl libm (sh3libm), the VC7.1 side MSVCR71\'s x87 code: both within an ulp of '
+          'the true value but not the same ulp; tan grows near its poles')
+_R_ASTRO = _R_SSE2 + ' and musl\'s sin / cos (double terms: x87 64-bit against 53-bit; absolute values tiny)'
+_R_ME = (_R_SSE2 + ': on route the update rounds each float (STAGE3A 6.3 5.: aircraft <= 0.7 m); bounded, '
+         'no discrete change')
+_R_SIM = _R_SSE2 + ' (motion: grows polynomially through the sea-grid cell flips of STAGE3A 6.3, no divergence)'
+_R_WX = ('3b: the wind steps by 0.5 (the fog / sea values that follow it with it) one sample earlier or later at a '
+         'timer threshold (STAGE3A 6.3 flips 3-4); always single rows, equal again the next row; the weather '
+         'changes identical')
+BUDGET_3B = {
+    'cp.AtLeastOnceOf': ({'scale_ulp': 1}, _R_SSE2 + ': 1 - pow(1 - p, n), <= 1.1e-16 absolute'),
+    'cp.Diesel': ({'scale_ulp': 32}, _R_SSE2 + ': <= 1.1e-16 absolute'),
+    'cp.NightFactorOf': ({'scale_ulp': 1}, _R_SSE2),
+    'crt.cos': ({'scale_ulp': 2}, _R_CRT),
+    'crt.cos (SSE2 off)': ({'scale_ulp': 2}, _R_CRT),
+    'crt.cos@pc53': ({'scale_ulp': 2}, _R_CRT),
+    'crt.sin': ({'scale_ulp': 2}, _R_CRT),
+    'crt.sin (SSE2 off)': ({'scale_ulp': 2}, _R_CRT),
+    'crt.sin@pc53': ({'scale_ulp': 2}, _R_CRT),
+    'crt.tan': ({'rel': 1e-11}, _R_CRT),
+    'crt.tan (SSE2 off)': ({'rel': 1e-13}, _R_CRT),
+    'crt.tan@pc53': ({'rel': 1e-13}, _R_CRT),
+    'crt.exp@pc53': ({'rel': 1e-14}, _R_CRT),
+    'MatrixProduct': ({'scale_ulp': 2}, _R_K),
+    'MatrixProductWithTranspose': ({'scale_ulp': 2}, _R_K),
+    'VectorInverseRotate': ({'scale_ulp': 2}, _R_K),
+    'VectorialProduct': ({'scale_ulp': 2}, _R_K),
+    'PointProjectionOnLine': ({'scale_ulp': 2}, _R_K),
+    'GetLineFrom2Points': ({'scale_ulp': 2}, _R_K),
+    'QuatProduct': ({'scale_ulp': 2}, _R_K),
+    'GetDefBezierTangents': ({'scale_ulp': 2}, _R_K),
+    'Transform3D::Rotate': ({'scale_ulp': 2}, _R_K),
+    'Transform3D::Inverse': ({'scale_ulp': 2}, _R_K),
+    'ComputeFaceNormal': ({'scale_ulp': 8}, _R_K),
+    'QuatToVersorAngle': ({'scale_ulp': 8}, _R_K),
+    'sBiCubicEvaluator::SetTriangle': ({'scale_ulp': 1024}, _R_K + '; the largest: cancellation in the inverse '
+                                       'determinant (<= 0.07 absolute; a double-intermediate candidate)'),
+    'GreenwichSiderealTime': ({'abs': 1e-10}, _R_ASTRO),
+    'Nutation': ({'abs': 1e-17}, _R_ASTRO),
+    'MoonEquatorial': ({'abs': 1e-11}, _R_ASTRO),
+    'GlobalWind::SetWind': ({'scale_ulp': 16}, _R_SSE2 + ' (cos / sin of the heading near zero crossings)'),
+    'sim.hydro body drop and roll flat (dt 0.01)': ({'abs': 0.001}, _R_SIM),
+    'sim.hydro body drop and roll flat (dt 0.0333)': ({'abs': 0.001}, _R_SIM),
+    'sim.ship 0 kn full ahead (dt 0.01)': ({'abs': 0.002}, _R_SIM),
+    'sim.ship 0 kn full ahead (dt 0.0333)': ({'abs': 0.002}, _R_SIM),
+    'sim.ship 15 kn waves (dt 0.0333)': ({'abs': 0.01, 'growth': 2000}, _R_SIM),
+    'sim.ship 15 kn waves decisions (dt 0.0333)': ({'abs': 0.01, 'growth': 50}, _R_SIM),
+    'sim.ship 8 kn rudder 20 (dt 0.0333)': ({'abs': 0.01}, _R_SIM),
+    'sim.ship 8 kn rudder 20 decisions (dt 0.0333)': ({'abs': 0.01}, _R_SIM),
+    'sim.sub crash dive to 40 m (dt 0.0333)': ({'abs': 0.002}, _R_SIM),
+    'sim.sub crash dive to 40 m decisions (dt 0.01)': ({'flips': 1}, _R_SIM + '; 1 sea-grid cell flip (margin '
+                                                       '1.5e-5 m)'),
+    'sim.sub crash dive to 40 m decisions (dt 0.0333)': ({'growth': 20}, _R_SIM),
+    'sim.torpedo 40 kn gyro -30 waves (dt 0.01)': ({'scale_ulp': 4}, _R_SIM),
+    'sim.torpedo 44 kn gyro 90 deep (dt 0.01)': ({'scale_ulp': 8}, _R_SIM),
+    'sens.Detect chance': ({'rel': 5e-5}, _R_SSE2 + ' (a product of (1 - x) factors, one near 0)'),
+    'sens.AI Detect (SH3Sim cmdr_AIFight)': ({'abs': 0.005}, _R_SSE2 + ' (the rate cancels against the '
+                                             'sensitivity near the detection limit); 0 decision flips'),
+    'weather.cycle hsie 10s 20d': ({'abs': 0.51}, _R_WX),
+    'weather.cycle onealex 10s 20d': ({'abs': 0.51, 'drift_ok': 1}, _R_WX),
+    'weather.sea onealex 1s 3d': ({'abs': 0.051, 'flips': 10}, _R_WX + ' (the rebuild one frame later)'),
+    'weather.unit hsie 10s 20d': ({'abs': 0.2}, _R_WX),
+    'weather.unit onealex 10s 20d': ({'abs': 1.01, 'drift_ok': 1}, _R_WX + ' (sea_bump_u steps by 1 with it)'),
+}
+for _sfx in ('', ' [PC_53]'):
+    for _dt, _abs in (('0.01', 0.005), ('0.0333', 0.01), ('1', 0.3)):
+        BUDGET_3B['me.EvolveUnit stepped on route (dt %s)%s' % (_dt, _sfx)] = ({'abs': _abs}, _R_ME)
+
+
+def apply_3b():
+    """merge BUDGET_3B into BUDGET (after the modules have added theirs)"""
+    for name, (b, why) in BUDGET_3B.items():
+        old, old_why = BUDGET.get(name, ({}, ''))
+        BUDGET[name] = (dict(old, **b), (old_why + ' | ' if old_why else '') + why)
 
 
 # ------------------------------------------------------------------ builds
@@ -753,6 +848,7 @@ def main(argv=None):
             print('%s ...' % t, flush=True)
             for pair in mod.run(ctx):
                 results += compare_exe(pair, None, getattr(mod, 'SIDE', t[2:]))
+    apply_3b()
     for r in results:
         r.verdict = verdict(r)
         if r.name in BUDGET:
