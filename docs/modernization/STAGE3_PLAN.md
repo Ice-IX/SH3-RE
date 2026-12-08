@@ -156,6 +156,16 @@ comparison run, after the cleanup and before 3c. Its parts:
 - **Inline asm** has no x64 form: the x87 rounding helpers (`fld`/`fistp`), the naked functions and the
   community-patch caves get C++ or intrinsic versions with the same rounding (round-to-nearest-even of
   `fistp`, not C's truncation).
+- **libvorbis 1.0 → 1.3.7** (decided 2026-12-08, its own step): 1.0's `lib/os.h` converts samples with MSVC inline
+  asm (`fld` / `fistp`) on every `_WIN32` build, so it does not compile for x64; 1.3.7's has an SSE2 path for MSVC
+  x64 (`_mm_cvtsd_si32(_mm_load_sd(&f))`), the memory-safety fixes of the 1.3.x releases (mods ship their own
+  OGGs), still needs only libogg >= 1.0 (a libogg update optional) and keeps Xiph's BSD-style licence. Its 32-bit
+  MSVC path is still the x87 asm: x86 keeps that (audio only, no game state) or gets a forced-include
+  `vorbis_ftoi` on `_mm_cvtsd_si32`. Both builds then take the common flags (`/arch:SSE2`, no
+  `/Qfast_transcendentals`), which ends check_math's libvorbis exception and libvorbis's use of ftol_compat.
+  Steps: pin the package (third_party.json, SHA-256, licence); check Sound.act's use of the library (the
+  vorbisfile API only, or 1.0's struct layouts); decode every OGG of vanilla, GWX and OneAlex with 1.0 and 1.3.7
+  and compare (sample counts equal, PCM within last bits; 1.3.7 rejects some malformed streams 1.0 played).
 - **Floating point**: x64 uses SSE2. Results can differ from x87 in the last bits. Accepted for x64, but:
   multiplayer and replays between an x86 and an x64 build may then diverge; whether x86 builds also move to
   SSE2 (one float model for both) is to be decided when 3c starts.
