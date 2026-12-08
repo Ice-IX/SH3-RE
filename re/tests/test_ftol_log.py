@@ -1,5 +1,5 @@
 """vs/shared/ftol_compat.cpp's [Debug] FtolLog (STAGE3_PLAN 3b, before /arch:SSE2): built as the VS2022 images build it
-(/arch:IA32, ftol_compat.cpp in each image), an exe and a DLL each with their own copy:
+(ftol_compat.cpp in each image), an exe and a DLL each with their own copy, compiled as x87 code calls the helper:
 
   * the casts give VC7.1's results with the log off and on (the log only watches);
   * _ftol2_sse keeps ecx and the caller's x87 registers;
@@ -78,8 +78,9 @@ def built(tmp_path_factory):
     for name, text in (('main.cpp', MAIN), ('dll.cpp', DLL)):
         with open(os.path.join(out, name), 'w', newline='\n') as f:
             f.write(text)
-    common = [t['cl'], '/nologo', '/O2', '/fp:precise', '/MD', '/EHsc', '/std:c++17', '/arch:IA32',
-              '/FI' + vs_toolset.TOOLCHAIN_CHECK]
+    # x87 code (the helper's callers: /arch:IA32 code such as libvorbis, and (int) of a value returned on the x87
+    # stack, e.g. (int)floor(x), in the SSE2 images); toolchain_check.h is left out (it allows /arch:SSE2 only)
+    common = [t['cl'], '/nologo', '/O2', '/fp:precise', '/MD', '/EHsc', '/std:c++17', '/arch:IA32']
     ftol = os.path.join(VS, 'shared', 'ftol_compat.cpp')
     for cmd in (common + ['/LD', 'dll.cpp', ftol, '/Fodll\\', '/Fetestdll.dll', '/link', '/MAP:testdll.map'],
                 common + ['main.cpp', ftol, '/Fomain\\', '/Fetestftol.exe', 'testdll.lib', '/link',

@@ -63,7 +63,7 @@ bool TelegraphCapOf(float tel, float limit, float* capped)
 // H.sie V16B1: hsie.helper.pow / one_minus (0x635818: 1 - pow(1 - p, n))
 double AtLeastOnceOf(float p, float n)
 {
-    return 1.0 - pow((double)(1.0f - p), (double)n);
+    return 1.0 - pow(1.0 - (double)p, (double)n);     // 1 - p exact, as the original's x87 fld1 / fsub (not rounded to float)
 }
 
 // Stiebler 4C: stiebler.helper.game_hour_key (0x638a31)

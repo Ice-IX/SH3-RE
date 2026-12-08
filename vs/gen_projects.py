@@ -17,7 +17,7 @@ VS2022 projects leave out (STAGE3A_WORKPLAN section 5, for WP9).
 What is translated, and how:
   * flags: /O1 -> MinSpace, else MaxSpeed; /Ob1 / /Ob2 -> InlineFunctionExpansion; /MT -> MultiThreaded;
     /GS -> BufferSecurityCheck (else /GS-, as the stage-2 build); a tu_options /ObN replaces the project's.
-    Everything else (/arch:IA32 /fp:precise, C++17, /permissive- /Zc:strictStrings-, /EHsc, /W3, no PCH, the
+    Everything else (/arch:SSE2 /fp:precise, C++17, /permissive- /Zc:strictStrings-, /EHsc, /W3, no PCH, the
     forced toolchain_check.h and sh3_math.h, the math library sh3libm) is vs\props\sh3.common.props', the same for
     every TU.
   * /GL: the recipe's gl_tus (Kernel, SH3Sim) compile /GL and the image links /LTCG; the other TUs stay plain.

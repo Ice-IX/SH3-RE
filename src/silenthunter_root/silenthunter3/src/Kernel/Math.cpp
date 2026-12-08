@@ -805,19 +805,23 @@ void sBiCubicEvaluator::EvalY(float x, float z, float *y, float (*n)[3])
     sBiCubicData *d = (sBiCubicData *)this;
     volatile float s = x * d->s[0] + z * d->s[1] + d->s[2];   // FITTED (function, K3): the original keeps s and t
     volatile float t = x * d->t[0] + z * d->t[1] + d->t[2];   // as float32 stack slots read at every use (rounded)
+    // 3b (SSE2): the original computes every intermediate on the x87 stack at 64-bit precision (DoFrame sets PC 64);
+    // double keeps them unrounded as there (float arithmetic would round each step)
+    double ds = s, dt = t;
     if (n) {
-        float f = (t * d->c[0] * 1.5f + s * d->c[1] + d->c[2]) * t;
-        (*n)[0] = s * (d->c[3] * s) + 2 * f + d->c[6];
-        f = (t * d->c[3] + s * d->c[4] * 1.5f + d->c[5]) * s;
-        (*n)[2] = t * (d->c[1] * t) + 2 * f + d->c[7];
-        float nx = -(d->t[0] * (*n)[0]) - (*n)[2] * d->s[0];
-        (*n)[2] = -(d->t[1] * (*n)[0]) - (*n)[2] * d->s[1];   // n[2] read as the unrounded x87 value (fst)
+        double f = (dt * d->c[0] * 1.5f + ds * d->c[1] + d->c[2]) * dt;
+        (*n)[0] = (float)(ds * (d->c[3] * ds) + 2 * f + d->c[6]);
+        f = (dt * d->c[3] + ds * d->c[4] * 1.5f + d->c[5]) * ds;
+        double n2 = dt * (d->c[1] * dt) + 2 * f + d->c[7];
+        (*n)[2] = (float)n2;
+        double nx = -(d->t[0] * (double)(*n)[0]) - n2 * d->s[0];
+        (*n)[2] = (float)(-(d->t[1] * (double)(*n)[0]) - n2 * d->s[1]);   // n[2] read as the unrounded x87 value (fst)
         (*n)[1] = 1.0f;
-        (*n)[0] = nx;
+        (*n)[0] = (float)nx;
     }
     if (y)
-        *y = (t * d->c[0] + s * d->c[1] + d->c[2]) * (t * t) + (t * d->c[3] + s * d->c[4] + d->c[5]) * (s * s)
-             + (t * d->c[6] + s * d->c[7] + d->c[8]);
+        *y = (float)((dt * d->c[0] + ds * d->c[1] + d->c[2]) * (dt * dt) + (dt * d->c[3] + ds * d->c[4] + d->c[5]) * (ds * ds)
+             + (dt * d->c[6] + ds * d->c[7] + d->c[8]));
 }
 
 // ComputeMeshNormals: the other two corners of a face, after corner k

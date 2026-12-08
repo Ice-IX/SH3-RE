@@ -892,7 +892,7 @@ void sFloatArrayController::Reset()
             }
             // scale first: inv divides by the STORED (float) scale, as the original (a mid-first
             // order divides by the unrounded register value: last-bit differences in the shorts)
-            ((float *)frame)[-2] = (hi - lo) * (1.0f / 65534.0f);
+            ((float *)frame)[-2] = (float)(((double)hi - lo) * (1.0f / 65534.0f));   // 3b: the x87 temporaries (double; DoFrame keeps PC 64)
             mid = (hi + lo) * 0.5f;
             ((float *)frame)[-1] = mid;
             inv = FaInvScale(((float *)frame)[-2]);     // K-Controllers (2, A): no NaN for a flat frame
@@ -901,7 +901,7 @@ void sFloatArrayController::Reset()
                 float *p = (float *)target + i * 8;
                 for (int b = FA_MASK[i]; b; b >>= 1, p++)
                     if (b & 1)
-                        frame[n++] = (short)((*p - mid) * inv);
+                        frame[n++] = (short)(((double)*p - mid) * inv);
             }
         } else {
             for (float *p = v + width - 1; p >= (float *)target; p--) {
@@ -910,12 +910,12 @@ void sFloatArrayController::Reset()
                 if (hi < *p)
                     hi = *p;
             }
-            ((float *)frame)[-2] = (hi - lo) * (1.0f / 65534.0f);
+            ((float *)frame)[-2] = (float)(((double)hi - lo) * (1.0f / 65534.0f));   // 3b: the x87 temporaries (double; DoFrame keeps PC 64)
             mid = (hi + lo) * 0.5f;
             ((float *)frame)[-1] = mid;
             inv = FaInvScale(((float *)frame)[-2]);     // K-Controllers (2, A): no NaN for a flat frame
             for (n = 0; n < FA_WIDTH; n++)
-                frame[n] = (short)((((float *)target)[n] - mid) * inv);
+                frame[n] = (short)(((double)((float *)target)[n] - mid) * inv);
         }
     }
     ComputeValue(0, 0);

@@ -48,7 +48,7 @@ def test_flags_3a_match_common_props():
     sys.path.insert(0, VS)
     import vs_toolset
     props = open(os.path.join(VS, 'props', 'sh3.common.props'), encoding='utf-8').read()
-    element = {'/arch:IA32': '<EnableEnhancedInstructionSet>NoExtensions<', '/fp:precise': '<FloatingPointModel>Precise<',
+    element = {'/arch:SSE2': '<EnableEnhancedInstructionSet>StreamingSIMDExtensions2<', '/fp:precise': '<FloatingPointModel>Precise<',
                '/std:c++17': '<LanguageStandard>stdcpp17<', '/permissive-': '<ConformanceMode>true<',
                '/EHsc': '<ExceptionHandling>Sync<'}
     for f in vs_toolset.FLAGS_3A:

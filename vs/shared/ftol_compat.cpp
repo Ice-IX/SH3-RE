@@ -14,6 +14,12 @@
 // This object therefore defines the whole set, each with VC7.1's _ftol2 result. Linked as an object, it
 // is taken before the CRT library is searched, so ftol2.obj is never pulled.
 //
+// Since STAGE3_PLAN 3b the images are /arch:SSE2: a cast of a value in an SSE register is an inline cvttss2si /
+// cvttsd2si (out of range: 0x80000000, the x64 result), (__int64) the CRT's __dtol3 (the same results as here). The
+// helpers below are still called for a value on the x87 stack: (int) of a call that returns there, such as
+// (int)floor(x) (sh3.exe CommunityPatches / PageBarracks, EnvSim SEnvMgr, SH3Collisions StaticObject), and from the
+// x87 code of libvorbis (Sound.act). Those keep VC7.1's results.
+//
 // The conversion: set the x87 rounding control to "chop" for one fistp, then restore the caller's control
 // word. That is exact for every input (truncation does not depend on the precision control) and gives the
 // same 64-bit result as VC7.1's round-and-correct _ftol2, including the indefinite value. ST0 is popped;

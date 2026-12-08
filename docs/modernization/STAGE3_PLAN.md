@@ -100,8 +100,13 @@ comparison run, after the cleanup and before 3c. Its parts:
   `vs/thirdparty/musl` (sh3libm.vcxproj, the 25 musl files pinned in re/tools/data/third_party.json), forced
   `vs/shared/sh3_math.h` (function-like macros to `lm_*`), `/Qfast_transcendentals` removed, `vs/check_math.py`
   (every image: no CRT math, no x87 transcendental but libvorbis's and the static CRT's printf), re/tests/test_libm.py.
-  The images are still `/arch:IA32` (x87 callers, exact: the library hands back a value only); the rest of this
-  step follows;
+  **Status (2026-12-08): the images are `/arch:SSE2`** (sh3.common.props, toolchain_check.h requires it). The x87
+  build kept every temporary at 64-bit precision (DoFrame: `_controlfp(_PC_64)`); SSE2 rounds each float step. **The
+  user's decision: accept the SSE2 float semantics** (the last-bit drift is what makes x86 and x64 equal); restore a
+  1.4b result with `double` intermediates only where a test or the comparison run shows it changed. Done for three:
+  `AtLeastOnceOf` (H.sie's x87 `fld1; fsub`), `sFloatArrayController::Reset` (the quantisation into shorts),
+  `sBiCubicEvaluator::EvalY` (was beyond K7's 1e-5 bound). Kernel K7 (35 functions x 40 cases against the emulated
+  original): x87 1168 exact / 230 close / 2 within the 3a bound, SSE2 884 / 508 / 8, no failure;
 - the x87 inline asm (the `fld`/`fistp` rounding helpers, the community-patch caves) replaced by C++ with the same
   round-to-nearest-even, used by x86 and x64 alike;
 - `ftol_compat` reconsidered: under SSE2 a cast is `cvttss2si` (out of range: 0x80000000), VC7.1's was the low word
@@ -113,7 +118,12 @@ comparison run, after the cleanup and before 3c. Its parts:
   `(unsigned __int64)` are equal (with the default `/fpcvt:BC`; `/fpcvt:IA` would change `(unsigned)`). **Finding
   the dependent sites first (the user's decision):** `[Debug] FtolLog` in ftol_compat.cpp logs every call site of an
   `(int)` / `(short)` cast that gets such a value (FtolLog.log, `vs\ftollog_report.py` by function,
-  re/tests/test_ftol_log.py); a play session and the test suites with it on give the list, before the switch;
+  re/tests/test_ftol_log.py); a play session and the test suites with it on give the list, before the switch.
+  **Result:** one site in a GWX play session, `CLocations::Load` (Locations.cpp), from two data typos in GWX's and
+  OneAlex's Locations.cfg (Augusta and Monfalcone `Lat=37212231`): both builds file them under a key no terrain cell
+  has, so neither places them; no helper needed. Under SSE2 the x87 helpers are still called for a value on the x87
+  stack (`(int)floor(x)`: sh3.exe CommunityPatches / PageBarracks, EnvSim SEnvMgr, SH3Collisions StaticObject) and by
+  libvorbis: ftol_compat stays and keeps VC7.1's results there; x64 will differ for out-of-range values (3c);
 - the SSE control register (MXCSR: flush-to-zero / denormals-are-zero off, round to nearest) set at the start of
   every frame, as `DoFrame` sets the x87 control word today (drivers, overlays and D3D wrappers in the process can
   change it);

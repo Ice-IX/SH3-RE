@@ -158,8 +158,8 @@ def programs(tmp_path_factory):
     res = {}
     for name, arch in (('x87', '/arch:IA32'), ('sse2', '/arch:SSE2')):
         exe = os.path.join(out, 'prog_%s.exe' % name)
-        # the images' forced includes; the SSE2 caller skips toolchain_check.h (it allows /arch:IA32 only)
-        fi = ['/FI' + vs_toolset.TOOLCHAIN_CHECK] if name == 'x87' else []
+        # the images' forced includes; the x87 caller (inline asm, any x87 code) skips toolchain_check.h (SSE2 only)
+        fi = ['/FI' + vs_toolset.TOOLCHAIN_CHECK] if name == 'sse2' else []
         r = subprocess.run([t['cl'], '/nologo', '/O2', '/fp:precise', '/MD', arch] + fi +
                            ['/FI' + vs_toolset.SH3_MATH, '/Fe' + exe, '/Fo' + os.path.join(out, name + '.obj'), src],
                            cwd=out, env=env, capture_output=True, text=True)
