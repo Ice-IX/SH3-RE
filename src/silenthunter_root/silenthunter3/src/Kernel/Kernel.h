@@ -1797,15 +1797,7 @@ struct KERNEL_API sAutoPointer : public sRefTarget
 
     sAutoPointer();
 #ifndef KERNEL_EXPORTS
-#ifdef KERNEL_INLINE_AUTOPOINTER_COPY
-    // inline for CameraManager.act although Kernel exports it: its copy constructor calls
-    // [__imp_??0sRefTarget] and stores [__imp_??_7sAutoPointer@@6B@].  Opt-in only: as a
-    // default client body it changed SimData.dll's and Utils.dll's relinks (their implicit
-    // copies of classes holding an sAutoPointer must call [__imp_??0sAutoPointer]).
-    sAutoPointer(sAutoPointer &other) : sRefTarget(other) { ref = other.ref; }
-#else
     sAutoPointer(sAutoPointer &other);
-#endif
     operator sRefTarget *();
     __declspec(noinline) sRefTarget *Get() { return *ref; }
 #else
