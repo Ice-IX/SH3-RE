@@ -303,67 +303,51 @@
       <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\scene.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\gameinfo.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\ConfigureMan.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\GameInfoSensor.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\WaterObject.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\SunHalo.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\Sea.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\SeaFoam.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\SeaFFT.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\TerrainMaps.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\TerUtils.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\Terrain.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\Env.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\MineFields.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\Locations.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\game\font.cpp">
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;MSGNET_INLINE_ISAVELOAD_DTOR;CP_ENABLED;MOD_ENABLED;STAB_EXE;$(SH3CommonDefines)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\SH3Commands.cpp">

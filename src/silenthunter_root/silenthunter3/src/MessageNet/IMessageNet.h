@@ -110,13 +110,7 @@ public:
 #else
     virtual void ConfigObject(unsigned int cfg);
     virtual int InstantSave(IMessenger *messenger, char const *const file, char const *const name);
-#if defined(MSGNET_INLINE_ISAVELOAD_DTOR)
-    // game library (game/build.json) and EnvSim: ~CGameInfo (0x4e4460) restores the imported vftable without a call; the
-    // exe's own objects call [__imp_??1ISaveLoad] (0x40d5b0, 0x40a750, 0x4b2800, 0x510fa0): older header.  DLL: inline too.
-    virtual ~ISaveLoad() {}
-#else
     virtual ~ISaveLoad();
-#endif
 #endif
 };
 ENG_ASSERT_SIZE(ISaveLoad, 4);
