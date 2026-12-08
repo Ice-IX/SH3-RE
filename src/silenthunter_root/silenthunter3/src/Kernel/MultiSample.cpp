@@ -12,8 +12,8 @@
 // (sCamera::SetRenderTarget) save GetRenderTarget / GetDepthStencilSurface, which are then this target and
 // this depth surface, put their own non-multisampled depth surface with their texture, and restore ours:
 // a multisampled depth surface never meets a texture target.  GrabScreen copies from this target (a
-// same-size StretchRect from a multisampled source is a resolve).  Occlusion queries issued on this target
-// are scaled back to pixels when the driver counts samples (calibrated once per count).
+// same-size StretchRect from a multisampled source is a resolve).  Occlusion queries are counted
+// on the plain back buffer (MS_QueryBegin), where one pixel is one count on every driver.
 //
 // It is a plain (non-/GL) object, like ActionOrder.cpp: no IL in the LTCG link (the link sits on its
 // whole-program inline budget) and no Kernel.h (the exported classes' inline members would be emitted).
@@ -28,8 +28,6 @@
 #include "D3DSdkVersion.h"   // D3D_SDK_VERSION 31, as v2.0 (the Windows SDK d3d9.h says 32)
 #endif
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "MultiSample.h"
 #include "MultiSampleCalc.h"
 
@@ -52,8 +50,8 @@ static bool MsGaveUp = false;           // creation failed / unsupported: no ret
 static IDirect3DSurface9 *MsTarget = 0; // the multisampled render target
 static IDirect3DSurface9 *MsDepth = 0;  // its depth-stencil surface (0 without an auto depth buffer)
 static IDirect3DSurface9 *MsAutoDepth = 0;  // the device's own depth surface, put back at reset / close
-static int MsScale = 1;                 // occlusion-query count per pixel on MsTarget
-static int MsScaleSamples = 0;          // the count MsScale was calibrated for
+static bool QueryRedirected = false;    // an occlusion query draws into the back buffer (MS_QueryBegin)
+static D3DVIEWPORT9 QueryViewport;      // the viewport to put back with MsTarget
 static int MsLastLogged = -1;
 
 static void Message(const char *text)
@@ -80,7 +78,7 @@ extern "C" __declspec(dllexport) int __cdecl GetMultiSampling(int *quality, int 
     if (status)
         *status = MsStatus;
     if (queryScale)
-        *queryScale = MsActive ? MsScale : 1;
+        *queryScale = 1;                // always pixels (MS_QueryBegin)
     return MsActive;
 }
 
@@ -114,94 +112,14 @@ static void Release(IDirect3DSurface9 *&s)
     s = 0;
 }
 
-// ------------------------------------------------------------------------------- query calibration
-// Draws a 16 x 16 pixel square (pre-transformed, pixel-aligned) into the multisampled target with
-// colour writes off inside an occlusion query, and returns the count (0xffffffff: no result).  Every
-// state it changes is read first and put back, so Kernel's state caches stay true.  It runs outside
-// Kernel's scene: in PresentFrame after EndScene, or in ResetDevice.  (Kernel's bInScene is not read
-// here: a reference from this native object changes LTCG's code for the functions that store it.)
-static unsigned int CalibrationCount(int w, int h)
-{
-    if (w < 32 || h < 32)
-        return 0xffffffffu;
-    IDirect3DQuery9 *q = 0;
-    if (pD3DDevice->CreateQuery(D3DQUERYTYPE_OCCLUSION, &q) != D3D_OK || !q)
-        return 0xffffffffu;
-    static const D3DRENDERSTATETYPE kStates[] = {
-        D3DRS_ZENABLE, D3DRS_ZFUNC, D3DRS_ZWRITEENABLE, D3DRS_ALPHATESTENABLE, D3DRS_STENCILENABLE,
-        D3DRS_CULLMODE, D3DRS_COLORWRITEENABLE, D3DRS_SCISSORTESTENABLE, D3DRS_FILLMODE,
-        D3DRS_CLIPPLANEENABLE, D3DRS_MULTISAMPLEMASK, D3DRS_MULTISAMPLEANTIALIAS, D3DRS_ALPHABLENDENABLE };
-    enum { kN = sizeof(kStates) / sizeof(kStates[0]) };
-    const DWORD set[kN] = {
-        (DWORD)(MsDepth ? D3DZB_TRUE : D3DZB_FALSE), D3DCMP_ALWAYS, FALSE, FALSE, FALSE,
-        D3DCULL_NONE, 0, FALSE, D3DFILL_SOLID,
-        0, 0xffffffff, TRUE, FALSE };
-    DWORD saved[kN];
-    int i;
-    for (i = 0; i < kN; i++)
-        pD3DDevice->GetRenderState(kStates[i], &saved[i]);
-    DWORD fvf = 0;
-    pD3DDevice->GetFVF(&fvf);
-    IDirect3DVertexShader9 *vs = 0;
-    IDirect3DPixelShader9 *ps = 0;
-    pD3DDevice->GetVertexShader(&vs);
-    pD3DDevice->GetPixelShader(&ps);
-    IDirect3DVertexBuffer9 *vb = 0;
-    UINT off = 0, stride = 0;
-    pD3DDevice->GetStreamSource(0, &vb, &off, &stride);
-    D3DVIEWPORT9 vp;
-    pD3DDevice->GetViewport(&vp);
-
-    for (i = 0; i < kN; i++)
-        pD3DDevice->SetRenderState(kStates[i], set[i]);
-    pD3DDevice->SetVertexShader(0);
-    pD3DDevice->SetPixelShader(0);
-    pD3DDevice->SetFVF(D3DFVF_XYZRHW);
-    D3DVIEWPORT9 full = { 0, 0, (DWORD)w, (DWORD)h, 0.0f, 1.0f };
-    pD3DDevice->SetViewport(&full);
-    // pixels 8..23 x 8..23: the edges lie on pixel boundaries (centres at integers)
-    struct { float x, y, z, rhw; } v[4] = {
-        { 7.5f, 7.5f, 0.5f, 1.0f }, { 23.5f, 7.5f, 0.5f, 1.0f }, { 7.5f, 23.5f, 0.5f, 1.0f },
-        { 23.5f, 23.5f, 0.5f, 1.0f } };
-    unsigned int count = 0xffffffffu;
-    if (pD3DDevice->BeginScene() == D3D_OK) {
-        q->Issue(D3DISSUE_BEGIN);
-        pD3DDevice->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, v, sizeof(v[0]));
-        q->Issue(D3DISSUE_END);
-        pD3DDevice->EndScene();
-        DWORD n = 0, t0 = GetTickCount();
-        HRESULT hr;
-        while ((hr = q->GetData(&n, sizeof(n), D3DGETDATA_FLUSH)) == S_FALSE && GetTickCount() - t0 < 1000)
-            ;
-        if (hr == S_OK)
-            count = n;
-    }
-
-    pD3DDevice->SetViewport(&vp);
-    pD3DDevice->SetStreamSource(0, vb, off, stride);
-    if (vb)
-        vb->Release();
-    pD3DDevice->SetFVF(fvf);
-    pD3DDevice->SetVertexShader(vs);
-    pD3DDevice->SetPixelShader(ps);
-    if (vs)
-        vs->Release();
-    if (ps)
-        ps->Release();
-    for (i = 0; i < kN; i++)
-        pD3DDevice->SetRenderState(kStates[i], saved[i]);
-    q->Release();
-    return count;
-}
-
 // ------------------------------------------------------------------------------- the main target
 static void Log(const char *what, int n, int detail)
 {
     // (static, not a local buffer: a /GS-protected function here would pull the CRT's security cookie in
     // earlier and move the .data layout of the LTCG objects behind it)
     static char text[200];
-    sprintf(text, "Kernel multisampling: %s (requested %d, samples %d, quality %d, query scale %d, %d)", what,
-            MsRequest, n, MsQuality, MsScale, detail);
+    sprintf(text, "Kernel multisampling: %s (requested %d, samples %d, quality %d, %d)", what,
+            MsRequest, n, MsQuality, detail);
     Message(text);
 }
 
@@ -266,12 +184,6 @@ static bool Create()
                             (MsDepth && ms::HasStencil(f.depth) ? D3DCLEAR_STENCIL : 0), 0, 1.0f, 0);
     bb->Release();
     MsActive = n;
-    if (MsScaleSamples != n) {
-        unsigned int c = CalibrationCount((int)bd.Width, (int)bd.Height);
-        MsScale = ms::ScaleFromCalibration(c, 256, n);
-        if (c != 0xffffffffu)
-            MsScaleSamples = n;
-    }
     pD3DDevice->SetViewport(&vp);
     MsStatus = KERNEL_MS_ACTIVE;
     if (MsLastLogged != n) {
@@ -298,9 +210,12 @@ static void Destroy()
     Release(MsTarget);
     Release(MsDepth);
     MsActive = 0;
+    QueryRedirected = false;
 }
 
 // ------------------------------------------------------------------------------- hooks
+static void QueryRestore();
+
 // PresentFrame, after EndScene and before Present: resolve into the back buffer; the first time (and the
 // first frame after a reset that could not create the target) create the target for the next frame.
 extern "C" void MS_Frame(void)
@@ -309,6 +224,7 @@ extern "C" void MS_Frame(void)
         Create();
         return;
     }
+    QueryRestore();                     // (a query that was never polled)
     IDirect3DSurface9 *bb = 0;
     if (pD3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb) == D3D_OK && bb) {
         pD3DDevice->StretchRect(MsTarget, 0, bb, 0, D3DTEXF_NONE);
@@ -391,48 +307,42 @@ extern "C" IDirect3DSurface9 *MS_MainTarget(void)
     return MsTarget;
 }
 
-// Occlusion queries: which were begun on the multisampled target.  The table is keyed by the query object and
-// grows when a new object is seen (KRN-13: it was 32 slots overwritten round-robin, so with more than 32 live
-// queries an evicted one returned its count unscaled).  A destroyed query's slot stays; a new object at the same
-// address reuses it, and Begin always rewrites the flag.  The game creates one query per SunHalo.
-struct MsQuerySlot { void *key; bool onTarget; };
-static MsQuerySlot *QuerySlots = 0;
-static int QueryCount = 0, QueryCapacity = 0;
-
-static int QuerySlot(void *q)
+// Occlusion queries (StartCounter after the query's begin, Poll after its end).  On a multisampled target some
+// drivers count samples, others pixels.  Up to 2026-12-02 a test square measured which, and the counts were
+// divided to match: on one card that said samples at 4x and pixels at 8x, and at 8x the sun halo was several times
+// brighter than without antialiasing (its quads were counted in samples all the same).  So the query's quads go to the device's own back buffer, which is not multisampled.  It has
+// no depth surface then: the halo's quads lie on the near plane and pass the depth test anyway.  What they
+// write there is overwritten by the next resolve (MS_Frame).  GrabScreen still copies from MsTarget.
+// With a texture target set, nothing changes: that one is not multisampled.
+static void QueryRestore()
 {
-    for (int i = 0; i < QueryCount; i++)
-        if (QuerySlots[i].key == q)
-            return i;
-    return -1;
+    if (!QueryRedirected)
+        return;
+    QueryRedirected = false;
+    pD3DDevice->SetRenderTarget(0, MsTarget);           // (resets the viewport to the whole target)
+    pD3DDevice->SetDepthStencilSurface(MsDepth);
+    pD3DDevice->SetViewport(&QueryViewport);
 }
 
-extern "C" void MS_QueryBegin(void *q)
+extern "C" void MS_QueryBegin(void *)
 {
-    int i = QuerySlot(q);
-    if (i < 0) {
-        if (QueryCount == QueryCapacity) {
-            int cap = QueryCapacity ? QueryCapacity * 2 : 32;
-            MsQuerySlot *p = (MsQuerySlot *)malloc(cap * sizeof(MsQuerySlot));   // (Kernel imports malloc and
-            if (!p)                                                             // free, not realloc)
-                return;                 // out of memory: the query's count is returned unscaled
-            if (QuerySlots) {
-                memcpy(p, QuerySlots, QueryCount * sizeof(MsQuerySlot));
-                free(QuerySlots);
-            }
-            QuerySlots = p;
-            QueryCapacity = cap;
-        }
-        i = QueryCount++;
-        QuerySlots[i].key = q;
-    }
-    QuerySlots[i].onTarget = pRenderTargetSurface == 0;
+    if (QueryRedirected || pRenderTargetSurface)
+        return;
+    IDirect3DSurface9 *bb = 0;
+    if (pD3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &bb) != D3D_OK || !bb)
+        return;
+    pD3DDevice->GetViewport(&QueryViewport);
+    pD3DDevice->SetDepthStencilSurface(0);              // a multisampled depth surface does not fit the back buffer
+    if (pD3DDevice->SetRenderTarget(0, bb) == D3D_OK) {
+        pD3DDevice->SetViewport(&QueryViewport);
+        QueryRedirected = true;
+    } else
+        pD3DDevice->SetDepthStencilSurface(MsDepth);
+    bb->Release();
 }
 
-extern "C" unsigned int MS_QueryResult(void *q, unsigned int r)
+extern "C" unsigned int MS_QueryResult(void *, unsigned int r)
 {
-    int i = QuerySlot(q);
-    if (i < 0 || !QuerySlots[i].onTarget)
-        return r;
-    return ms::ScaleCount(r, MsScale);
+    QueryRestore();
+    return r;
 }

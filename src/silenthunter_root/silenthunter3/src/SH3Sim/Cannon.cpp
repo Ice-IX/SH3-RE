@@ -383,7 +383,8 @@ int wpn_Cannon::Init()
     float v = m_f1BC * 0.1f;
     m_f1BC = v;
     float a = m_f1C0 * 0.017453292f;
-    a = STAB_SEL(a < 0 ? 0 : (a >= 1.5707963f ? 1.4835299f : a), a < 0 ? 0 : (a > 85.0f ? 85.0f : a));   // SIM-114: a radian clamp; only >= 90 deg (unusable) changes
+    a = a < 0 ? 0 : (a > 85.0f ? 85.0f : a);
+    STAB_DO(if (a >= 1.5707963f) a = 1.4835299f)    // SIM-114: a radian clamp; only >= 90 deg (unusable) changes
     m_f1C0 = a;
     if (range == 0) {
         m_f1C0 = 0;
@@ -549,8 +550,10 @@ float wpn_Cannon::vf34(float elev)
     float hi = k * c * m_f1BC * 10.0f;
     float ih = 1.0f / hi;
     float t = hi * 0.5f;
-    float f = ((float)log(1.0f - ih * t) * g + (vy + g) * t * ih) * k; STAB_DO(c = 0)   // SIM-114: c (no longer used) counts the steps
-    while (STAB_SEL(!(fabs(f) < 5.0f) && (c += 1.0f) <= 1000.0f, !(fabs(f) < 5.0f))) {   // SIM-114: no endless bisection
+    float f = ((float)log(1.0f - ih * t) * g + (vy + g) * t * ih) * k;
+    int steps = 0;      // SIM-114: no endless bisection (at most 1000 steps; an int of its own, docs/stability/FLOAT_RESTORE.md)
+    while (!(fabs(f) < 5.0f)) {
+        STAB_DO(if (++steps > 1000) break)
         if (f > 0)
             lo = t;
         else
@@ -969,8 +972,8 @@ int CSimCannonNet::OnNetMessage(CSimMsg *msg)
         for (int i = 0; i < 8 && m_Fire.m_b41; i++) {
             if (*(char *)&m_Fire.m_b41 & 1) {
                 // SIM-101 (B, FixNetMultiBarrelShots): the sender and sCannonFireMsg::Serialize keep barrel i's
-                // direction at m_Data + i * 12 (sparse); the original walks d densely (+3 per set bit), so every
-                // barrel after the first takes another slot.  The fix reads barrel i's own slot.  The wire format
+                // direction at m_Data + i * 12 (sparse); the original walks d densely (+3 per set bit, 0x10029f8c), so the k-th set bit reads slot k: wrong only for
+                // a barrel whose lower-numbered barrels are not in the same message.  The fix reads barrel i's own slot.  The wire format
                 // is unchanged (a fixed receiver reads an unfixed sender and the other way round).
                 if (STAB_FIX(FixNetMultiBarrelShots))
                     d = (float *)m_Fire.m_Data + i * 3;
@@ -1016,7 +1019,7 @@ void CSimCannonNet::SerializeState(CMsgStream *s)
     SimSerIntI(s, (int *)&c->m_f184);
     SimSerIntI(s, &c->m_n19C);
     SimSerIntI(s, &c->m_n1A0);
-    SimSerIntI(s, &c->m_n1A4); STAB_DO(if (!s->writing) { if ((unsigned)c->m_n1A0 > 3) c->m_n1A0 = 0; if (c->m_n1A4 < 0 || c->m_n1A4 >= c->m_nAmmo) c->m_n1A4 = 0; })   // SIM-107
+    SimSerIntI(s, &c->m_n1A4); STAB_DO(if (!s->writing) { if ((unsigned)c->m_n1A0 > 3) c->m_n1A0 = 0; if (c->m_n1A4 < 0) c->m_n1A4 = 0; })   // SIM-107: >= m_nAmmo is 1.4b's (all barrels: the loop is skipped and %= m_nAmmo, 0x1000e616/0x1000e701; one barrel: Shoot's bound)
     SimSerIntI(s, &c->m_n1AC);
     SimSerIntI(s, &c->m_n1C4);
     float *v = c->m_v1CC;

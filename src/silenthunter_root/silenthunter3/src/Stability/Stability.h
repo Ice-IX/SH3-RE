@@ -15,27 +15,50 @@
 #ifndef STABILITY_H
 #define STABILITY_H
 
+// Float faithfulness (docs/stability/FLOAT_RESTORE.md): StabOn() and STAB_FIX are plain memory reads, never a call.
+// VC7.1 empties the x87 stack around every call, so a check that calls (as until 2026-11-29: a lazy read) makes it
+// store the float values that are live across it to float / double and reload them, where the original kept them
+// in 80-bit registers.  So every value is read once, before any game code runs, by a CRT initializer that
+// Stability.h puts into the section .CRT$XCL (as `#pragma init_seg(lib)` does): the C runtime calls the .CRT$XC*
+// pointers in name order, so these run before every C++ static constructor (.CRT$XCU), in sh3.exe before WinMain's
+// static objects (Sensors.cfg's g_SensorsConfig), in a DLL in its DllMain (process attach) before the DLL's own
+// constructors.  The variables start at 0, the original paths, and are volatile: cl assumes a TU's statics still
+// hold their initial values while it inlines that TU's dynamic initializers, which would fold a read made by a
+// static constructor to 0.
+#if defined(STAB_ENABLED)
+#pragma section(".CRT$XCL", read, write)
+typedef void (__cdecl *StabInitFn)(void);
+#define STAB_CRT_INIT(fn)       __declspec(allocate(".CRT$XCL")) static StabInitFn fn##_crt = fn;
+#endif
 #if defined(STAB_ENABLED) && defined(STAB_EXE)
-extern "C" int __cdecl StabOn(void);
+// sh3.exe: [Stability] Enabled, set by Stability.cpp's initializer; StabEnabledRead() reads it at any time (the
+// first call reads the ini, also before the C runtime of sh3.exe is initialised: a DLL's DllMain).
+extern "C" volatile int g_stabEnabled;
+extern "C" int __cdecl StabEnabledRead(void);
+static __inline int StabOn(void) { return g_stabEnabled; }
 // File helpers for sh3.exe fixes (Stability.cpp).
 extern "C" long __cdecl StabFileSize(const char *name);      // FileManager GetFileSize (0: missing)
 extern "C" int __cdecl StabFileExists(const char *name);     // fopen "rb" succeeds
 #elif defined(STAB_ENABLED)
 #include <windows.h>
-// A DLL: the exe's SH3_StabilityEnabled export, asked once per translation unit (1 when the exe has none, e.g. an
-// original sh3.exe).
-static int StabOn(void)
+// A DLL: the exe's SH3_StabilityEnabled export (1 when the exe has none, e.g. an original sh3.exe), asked once per
+// translation unit by its initializer (DllMain, under the loader lock: GetProcAddress and the export, which reads
+// the ini with GetPrivateProfileStringA and needs none of sh3.exe's C runtime state, are safe there).
+static int StabEnabledRead(void)
 {
-    static int s_stabOn = -1;
-    if (s_stabOn < 0) {
-        typedef int (__cdecl *StabFn)(void);
-        StabFn fn = (StabFn)GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilityEnabled");
-        s_stabOn = fn ? fn() != 0 : 1;
-    }
-    return s_stabOn;
+    typedef int (__cdecl *StabFn)(void);
+    StabFn fn = (StabFn)GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilityEnabled");
+    return fn ? fn() != 0 : 1;
 }
+static volatile int s_stabEnabled = 0;
+static void __cdecl StabInitEnabled(void) { s_stabEnabled = StabEnabledRead(); }
+STAB_CRT_INIT(StabInitEnabled)
+static __inline int StabOn(void) { return s_stabEnabled; }
 #else
 static inline int StabOn(void) { return 0; }     // compiled without the fixes
+// Declared here too (N-EXE-04): PageReplay.cpp calls it in an arm behind STAB_FIX, which is the constant false in
+// this configuration; the compiler drops the arm, but it must still parse.  (No definition: Stability.cpp is empty.)
+extern "C" int __cdecl StabFileExists(const char *name);
 #endif
 // value helpers for the fixed expressions
 static inline int StabClamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -132,9 +155,10 @@ static inline char *StabTrimCopy(char *s, char *buf, unsigned int size)
 //   STAB_FIX(Name)              an expression: 1 when Enabled=1 and the switch is on
 //   STAB_FIX_SEL(Name, f, o)    f when STAB_FIX(Name), o otherwise
 //
-// The value is read once per file and switch (the first use) and then cached.  The exe reads communitypatches.ini
-// next to sh3.exe at each request (Stability.cpp), so a switch also works in code that runs before WinMain (static
-// constructors, e.g. Sensors.cfg's reader).  A switch that moved here from another section is read under its old
+// The value is read once per file and switch, by the file's .CRT$XCL initializer (before every static constructor and
+// before WinMain), and then STAB_FIX reads a plain int (no call: the float-faithfulness note at StabOn above).  The
+// exe reads communitypatches.ini next to sh3.exe at each request (Stability.cpp), so a switch also works in code
+// that runs before WinMain (static constructors, e.g. Sensors.cfg's reader).  A switch that moved here from another section is read under its old
 // name when [Stability] lacks it (Stability.cpp kOldNames: IniParserFix <- [Misc] / [GWX] IniNewSectionFix).
 // an ini value as a switch: missing or empty = def; off = "0" alone or followed by a blank or an inline comment
 // ("0 ; off": GetPrivateProfileString keeps the comment), or "off" / "false" / "no" (any case); any other value
@@ -169,15 +193,14 @@ static int StabSwitchRead(const char *name, int def)
 static inline int StabSwitchRead(const char *, int) { return 0; }
 #endif
 #ifdef STAB_ENABLED
+// the value read by a .CRT$XCL initializer (above: before any game code; Enabled is asked again, not taken from
+// StabOn(), so the order of the initializers does not matter); STAB_FIX is a read of the volatile int
 #define STAB_SWITCH(Name, def) \
-    static int StabSw_##Name() \
-    { \
-        static int s_v = -1; \
-        if (s_v < 0) \
-            s_v = StabOn() && StabSwitchRead(#Name, def); \
-        return s_v; \
-    }
-#define STAB_FIX(Name)              (StabSw_##Name() != 0)
+    static volatile int s_stabSw_##Name = 0; \
+    static void __cdecl StabInitSw_##Name(void) { s_stabSw_##Name = StabEnabledRead() && StabSwitchRead(#Name, def); } \
+    STAB_CRT_INIT(StabInitSw_##Name) \
+    static __inline int StabSw_##Name() { return s_stabSw_##Name; }
+#define STAB_FIX(Name)              (s_stabSw_##Name != 0)
 #else
 // compiled without the fixes: a constant 0, so the fixed paths drop out and the original code remains
 #define STAB_SWITCH(Name, def)      static inline int StabSw_##Name() { return 0; }

@@ -9,7 +9,7 @@ FPX=--fpx
 [ "$P5FPX" = 0 ] && FPX=
 PAIR=--pair-statics
 [ "$P5NOPAIR" = 1 ] && PAIR=
-for fp in 0x027f 0x007f; do
+for fp in 0x037f 0x027f 0x007f; do
   if [ -n "$P5COV" ]; then
     PYTHONPATH="$HERE/../kbool" BRANCHCOV_LOG="$P5COV" BRANCHCOV_ORIG="$P5ORIG" BRANCHCOV_NEW="$NEW" \
       python "$HERE/p5emu.py" "$FUNC" --image sh3controllers --new "$NEW" --dlls "$(dirname "$NEW")/deps" \

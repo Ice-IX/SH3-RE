@@ -607,7 +607,11 @@ Shared helpers come first, then the features.
 - open questions:
   - The object reached by m_loader+0x2240 ->+0x24 ->+0x4c with max +0xb4 / current +0xb8. Probably hull
     integrity ("Repairs"), possibly compressed air. Not verified.
-  - WeaponSystem+0xb8: a 4-pointer slot array, presumably the external/deck torpedo storage.
+  - WeaponSystem+0xb8: settled (audit 2026-12-01): the storage places of the FORWARD torpedo room inside the boat
+    (wpn_SubTorpedoSys +0xb4 = bank 0 {count, places}; 0 = empty place), of which the cave fills the first four.
+    Evidence: original SH3Sim.act 0x10012660 (start an external transfer, side 0 / 1): the external reserve is
+    [this + side*12 + 0xf4], and the free places it counts are [this + side*0x20 + 0xb8][0 .. count at +0xb4);
+    side 1 is the tubes with a negative position (0x100126f5). Not the external / deck storage.
   - 0x63e000 = 0x02180000 in GWX (a GWX layer edit; H.sie leaves 0, which disables the torpedo part). It is
     the address of an object whose +0x45998 holds a torpedo object pointer. It is a fixed heap/DLL address
     in the user's process and looks fragile; what it points to is unknown (agent dll found no writer in
@@ -4029,7 +4033,7 @@ meaning.
 
 #### gwx.filemanager_newsection_fix
 - status: **DLL-side, not in the exe** (FileManager.dll CIniFile::NewSection, MATCH): built into GWX's
-  FileManager.dll; `[GWX] IniNewSectionFix` (now `[Stability] IniParserFix`) has no effect until our FileManager.dll is built from source (WP9)
+  FileManager.dll; `[GWX] IniNewSectionFix` had no effect until our FileManager.dll was built from source (WP9). Since 2026-11-29 our FileManager.dll zeroes the hash always, without any switch (GW-NewSection, ../stability/STABILITY_FIXES.md); `[Stability] IniParserFix` switches only the whitespace fixes
 - patch / author: unknown (GWX copy only; not in any kit, not MultiSH3's).
 - player effect: none visible. It removes uninitialised data: a section header line with only a comment
   (`NewSection(line, secStart, -1, commentPos)`) used to leave `strSection::hash` (+8) uninitialised, and
@@ -4041,7 +4045,7 @@ meaning.
 - logic: zero all five dwords of the new strSection (name, comment, hash, entries, next) instead of four. The
   changed edi is not used afterwards on the `end == -1` path, and it is reloaded on the other path.
 - source home: IniFile.cpp NewSection: add `s->hash = 0;` (or zero the struct). Rebuildable from source.
-- ini proposal: none needed (always on; a pure bug fix). Optionally `[gwx] IniNewSectionFix` (1). (Became `[Stability] IniParserFix`, 2026-11-29.)
+- ini proposal: none needed (always on; a pure bug fix). Optionally `[gwx] IniNewSectionFix` (1). (2026-11-29: always on, no key; the old key's name lives on only as the fallback of `[Stability] IniParserFix`, the whitespace fixes.)
 - test idea: parse an ini text with a comment-only section line; the section's hash is 0.
 
 ---

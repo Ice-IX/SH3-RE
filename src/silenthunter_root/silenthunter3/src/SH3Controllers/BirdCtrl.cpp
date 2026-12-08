@@ -45,6 +45,7 @@ float g_fBirdRepel = Inv(1.0f - BIRD_REPEL);    // 0x1001f1a8  (dynamic initiali
 
 // the player's unit and the unit grid of the game root (FITTED views)
 #define BIRD_PLAYER()       FLD(sObject *, g_pBirdRoot, 0x7F8)
+#define BIRD_NOPLAYER()     (!g_pBirdRoot || !BIRD_PLAYER())     // COL-53
 struct BirdUnitGrid { sObject **items; int count; char _pad[0x58]; int cx, cz; };
 struct BirdUnitList
 {
@@ -398,7 +399,7 @@ void BirdCtrl::Action(float dt)
         m_bInit = true;
         return;
     }
-    STAB_RET(!g_pBirdRoot || !BIRD_PLAYER()) if (!m_pBirdObj[0])   // COL-53: no player unit: flock inactive
+    STAB_RET(BIRD_NOPLAYER() && (m_fGroupTime > 1.0f || m_bGroup || m_bActive)) if (!m_pBirdObj[0])   // COL-53: no player unit: only when this frame reads it below (FindBirdGroup, a group or an active flock); otherwise the statics and timers run as in the original
         return;
     static float prev[3];           // 0x1001f1ac (function-local statics: after the TU's .bss; FITTED names)
     static float cur[3];            // 0x1001f1b8
@@ -484,8 +485,8 @@ circle:
                 VecSub(d, BIRD_PLAYER()->local.t, u->local.t);
                 if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 25600.0f)
                     lost = true;
-            }
-            STAB_DO(if (!u) lost = true) if (m_fModeTime > 150.0f || lost) {   // COL-50: the followed unit was deleted (sAutoPointer NULL)
+            } else lost = true;   // COL-50 (reconstruction correction): 1.4b 0x10002eed `je 0x10002f33` sets lost for a NULL unit
+            if (m_fModeTime > 150.0f || lost) {
                 m_fModeTime = 0;
                 m_nMode = 0;
                 VecCopy(m_Goal, BIRD_PLAYER()->local.t);

@@ -273,9 +273,14 @@ void unit_Airplane::vf35(float dt)
     for (int i = 0; i < 3; i++)
         m_Wings[i].Act(this, 0.17453292f, dt);
     if (*(float *)&m_n3D8 != 0) {
+        // FLOAT_RESTORE.md (2026-11-30): the climb dy is a scalar of its own, as the original keeps it: stored once
+        // to d[1] (the `lim` test reads that float), else an unrounded x87 value through the clamps and the stall
+        // factor until d[1] = dy; h2 then gets a memory home (rounded to float and read back for `h2 != s * s` and
+        // the inverse square root).  With d[1] used throughout, the two were the other way round (0.9 % of the
+        // outputs, and the s * s tie could take the other branch).
         float d[3];
         d[0] = m_v3E0[0] - m_Frame.t[0];
-        d[1] = m_v3E0[1] - m_Frame.t[1];
+        float dy = d[1] = m_v3E0[1] - m_Frame.t[1];
         d[2] = m_v3E0[2] - m_Frame.t[2];
         float h2 = d[2] * d[2] + d[0] * d[0];
         volatile float s = SimFastSqrt(h2);     // (P8: s and lim are float memory variables in the original)
@@ -284,7 +289,7 @@ void unit_Airplane::vf35(float dt)
         if (m_f3DC * 1.1f > g + g + m_Frame.t[1]) {
             volatile float lim = m_f3DC - m_Frame.t[1];
             if (!(d[1] > lim))
-                d[1] = lim;
+                dy = lim;
         }
         float lift = 0;
         if (m_f3DC > 0) {
@@ -300,16 +305,17 @@ void unit_Airplane::vf35(float dt)
         if (d[2] * m_Frame.r.m[2][2] + d[0] * m_Frame.r.m[0][2] <= 0) {
             if (!(s < 100.0f))
                 s = 100.0f;
-            if (!(d[1] > 15.0f))
-                d[1] = 15.0f;
+            if (!(dy > 15.0f))
+                dy = 15.0f;
         }
         float q = m_v2A0.v[2] / m_300.m_f18;
         q = q < 0.45f ? 0.45f : (q > 0.75f ? 0.75f : q);
         float k = (0.75f - q) * 3.3333333f;
-        if (k != 0 && d[1] > 0)
-            d[1] = (1.0f - k) * d[1];
+        if (k != 0 && dy > 0)
+            dy = (1.0f - k) * dy;
+        d[1] = dy;
         if (h2 != s * s) {
-            float y, h2m = h2;              // (P8: the bit trick on a stored copy; h2 stays in the x87)
+            float y, h2m = h2;              // (P8: the bit trick on a stored copy, as the original's)
             *(int *)&y = 0x5F3485BD - (*(int *)&h2m >> 1);
             y = ((1.5f - y * y * h2 * 0.5f) * y) * s;
             d[0] *= y;

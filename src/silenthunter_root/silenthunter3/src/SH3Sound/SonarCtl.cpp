@@ -187,11 +187,16 @@ void SonarCtl::Action(float)
             float r = FLD(float, t->m_pSound, 0x254) * 0.1f;
             limit = (m_fCos * m_fDist - m_fSin * FLD(float, t->m_pSound, 0x254) * 0.1f) / (float)sqrt(r * r + d2);
         }
-        m_fDot = v[0] * m_vDir[0] + v[1] * m_vDir[1] + v[2] * m_vDir[2];
-        if (m_fDot > 0.0f && m_fDot > limit) {
+        // A3-DLL-01 restored (docs/stability/FLOAT_RESTORE.md): the original stores the dot product to m_fDot and
+        // compares its unrounded x87 value with 0 and the beam limit (a contact at the beam's edge); the volume
+        // term reads the stored member (a volatile read: cl would reuse the register).
+        float dot = v[0] * m_vDir[0] + v[1] * m_vDir[1] + v[2] * m_vDir[2];
+        bool inBeam = (dot > 0.0f) & (dot > limit);         // (both tests on the register: no branch between them)
+        m_fDot = dot;
+        if (inBeam) {
             if (m_fDist < 0.0f)
                 m_fDist = (float)sqrt(d2);
-            float w = (100.0f - m_fDist / m_fRange * 40.0f) * ((m_fDot - limit) / (1.0f - limit) * 0.3f + 0.7f);
+            float w = (100.0f - m_fDist / m_fRange * 40.0f) * ((*(volatile float *)&m_fDot - limit) / (1.0f - limit) * 0.3f + 0.7f);
             heard = true;
             if (vol < w)
                 vol = w;

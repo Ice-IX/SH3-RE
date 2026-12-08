@@ -192,7 +192,7 @@ void Rain::Action(float dt)
     if (m_fIntensity <= 0)
         return;
     m_ffa9c += dt;
-    m_fHeight = m_fHalfHeight + m_fHalfHeight; STAB_DO(if (!(m_fHeight >= 0.001f)) m_fHeight = 0.001f)   // COL-30: HalfHeight 0 divides by zero below
+    m_fHeight = m_fHalfHeight + m_fHalfHeight;     // (COL-30: HalfHeight 0 is no fault: x / 0 is a masked inf, ftol gives an integer, and n * 0 leaves pos[1] as it is)
     // the wind: the game's (scaled) plus a random one that changes now and then
     float wind[3];
     if (m_pRoot) {
@@ -236,7 +236,7 @@ void Rain::Action(float dt)
     m_vCamPos[0] = pos[0];
     m_vCamPos[1] = pos[1];
     m_vCamPos[2] = pos[2];
-    STAB_DO(m_nDrops = StabClamp(m_nDrops, 0, RAIN_MAXDROPS)) for (unsigned short i = 0; i < m_nDrops; i++) {   // COL-30: DropsNumber bounded by the 2000-drop array (and the unsigned short counter)
+    for (unsigned short i = 0; i < m_nDrops && (!StabOn() || i < RAIN_MAXDROPS); i++) {   // COL-30: DropsNumber > 2000 bounded by the 2000-drop array (and the unsigned short counter); negative runs no drop, as the original
         RainDrop *drop = &m_drops[i];
         *(RainVec *)drop->vel = *(RainVec *)wind;
         drop->vel[1] -= dt * drop->speed;
@@ -256,7 +256,7 @@ void Rain::Action(float dt)
 // FUNCTION: ENVSIM 0x10005510
 bool Rain::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
 {
-    STAB_DO(m_nDrops = StabClamp(m_nDrops, 0, RAIN_MAXDROPS)) int count = __min(m_nDrops, (int)(m_nDrops * m_fIntensity));   // COL-30
+    int count = __min(m_nDrops, (int)(m_nDrops * m_fIntensity)); STAB_DO(if (count > RAIN_MAXDROPS) count = RAIN_MAXDROPS)   // COL-30: at most the 2000 drops of the array are drawn (a count <= 0 is left as the original)
     if (!count)
         return false;
     if (m_pRoot && m_pRoot->Message(10, 0, 0))

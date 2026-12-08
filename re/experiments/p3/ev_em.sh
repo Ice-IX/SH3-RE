@@ -6,7 +6,7 @@ EA='imp:kernel.dll!?EngAlloc@@YAPAXIPBDH@Z'
 FB='imp:kernel.dll!?FindByID@sRuntimeInstance@@QAEPAU1@IIE@Z'
 TP='?TransformPoint@@YAXAAY02MAAUTransform3D@@0@Z'
 S="--name SUBSTATE=10009160,10009164 --name DMGSTATE=10009164,10009160 --name PLAYING=100090fc,100090fc"
-for fp in 0x027f 0x007f; do
+for fp in 0x037f 0x027f 0x007f; do
   for fl in mixed floats; do R x 0x10001070 --cases 400 --fill $fl --fpcw $fp; done
   P3_GEN=gen_misc.py:gen_el_action R x 0x100012f0 --cases 300 --fpcw $fp --follow $TP
 done
@@ -34,7 +34,7 @@ for cr in 0x50003000 0; do MAXI=20000 P3_GEN=gen_misc.py:gen_proxy R x 0x10003a9
 # the condition actions: the damage state's HasFlood / HasDamage slots (+0x40 / +0x44) and the light effect's
 # +0x38 take one argument
 Y="--pop 3f400400=4 --pop 3f400440=4 --pop 3f400380=4"
-for f in 0x10003c50 0x10003cd0 0x10003d30 0x10003db0 0x10003e70; do for ds in 0 0x50006000; do for fp in 0x027f 0x007f; do
+for f in 0x10003c50 0x10003cd0 0x10003d30 0x10003db0 0x10003e70; do for ds in 0 0x50006000; do for fp in 0x037f 0x027f 0x007f; do
   P3_GEN=gen_misc.py:gen_owner R x $f --cases 100 $S $Y --set DMGSTATE=$ds --fpcw $fp --ret-of $FB=0x50000800
 done; done; done
 P3_GEN=gen_misc.py:gen_owner R x 0x10003e70 --cases 60 $S --ret-of $FB=0

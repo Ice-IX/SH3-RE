@@ -161,7 +161,7 @@ void CPageTDC::LoadSalvos()
                 list = ParseIntList(&list, &tube);
                 if (!tube)
                     break;
-                STAB_DO(if (tube < 1 || tube > 32) break)   // audit3 lead (A): a signed or huge number in [Salvo] (1 << (tube - 1))
+                // A3-G1-07 (4) removed: any tube number is 1.4b's (shl masks the count, 0x47fe86; GetTorpedoName is a switch)
                 tubes |= 1 << (tube - 1);
                 int len = strlen(m_salvo[i - 1]);
                 if (len + strlen(GetTorpedoName(tube)) + 1 < 0x1f)

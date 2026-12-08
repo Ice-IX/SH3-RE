@@ -551,8 +551,8 @@ float MenuLabel::GetTipAlpha()
 {
     if (!text || !left || g_MenuTipTimer_g9 <= g_MenuTipDelay || g_MenuTipTimer_g9 >= g_MenuTipEnd)
         return 0;
-    if (g_MenuTipTimer_g9 < g_MenuTipFade + g_MenuTipDelay)   // A3-G2-22: the fade-in ran 0.71..1 (timer / (delay + fade)); fixed: 0..1 over the fade time, as the fade-out
-        return STAB_FIX(FixToolTipFadeIn) && g_MenuTipFade > 0.0f ? (g_MenuTipTimer_g9 - g_MenuTipDelay) / g_MenuTipFade : g_MenuTipTimer_g9 / (g_MenuTipFade + g_MenuTipDelay);
+    double s = (double)g_MenuTipFade + g_MenuTipDelay; if (g_MenuTipTimer_g9 < s)   // A3-G2-22: the fade-in ran 0.71..1 (timer / (delay + fade)); fixed: 0..1 over the fade time, as the fade-out.  (The sum is a double, which holds 0.2f + 0.5f exactly: 1.4b 0x4ce1f6 keeps it in st0 for the compare and the division; a float temporary rounded it, F-EXE-01)
+        return STAB_FIX(FixToolTipFadeIn) && g_MenuTipFade > 0.0f ? (g_MenuTipTimer_g9 - g_MenuTipDelay) / g_MenuTipFade : g_MenuTipTimer_g9 / s;
     if (g_MenuTipEnd - g_MenuTipFade < g_MenuTipTimer_g9)
         return (g_MenuTipEnd - g_MenuTipTimer_g9) / g_MenuTipFade;
     return 1.0f;

@@ -537,6 +537,12 @@ float Mod_LoadingH(float vanilla)
     return Layout() ? g.load.t.lh : vanilla;
 }
 
+// CSunHalo::Update: the visible-pixel count is multiplied by it (the halo ends up that much brighter)
+float Mod_SunHaloBrightness()
+{
+    return g.configured ? (float)g.cfg.sunHalo : 1.0f;
+}
+
 void Mod_LayoutViewport(int& w, int& h)
 {
     if (Layout()) {

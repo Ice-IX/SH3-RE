@@ -337,4 +337,4 @@ Binary evidence: the seven reconstruction fixes against `vanilla\steam\Sound.act
 addresses (wrapped), so no other sh3.exe function was compared; none of the sh3.exe changes is a reconstruction
 fix.
 
-Scratch files: `C:\Users\imthe\AppData\Local\Temp\claude\audit3_review\`.
+Scratch files: `%TEMP%\claude\audit3_review\`.

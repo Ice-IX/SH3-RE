@@ -438,14 +438,14 @@ def orig_of(image, state):
 
 def main(argv):
     global NEW_ROOT
-    ncases, fpcws, out, want, maxruns = 40, (0x027f, 0x007f), None, [], 0
+    ncases, fpcws, out, want, maxruns = 40, (0x037f, 0x027f, 0x007f), None, [], 0
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == '--cases':
             ncases = int(argv[i + 1]); i += 2
         elif a == '--fpcw':
-            fpcws = (0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
+            fpcws = (0x037f, 0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
         elif a == '--json':
             out = argv[i + 1]; i += 2
         elif a == '--max-runs':

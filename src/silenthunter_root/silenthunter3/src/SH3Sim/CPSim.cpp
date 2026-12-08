@@ -33,13 +33,14 @@ const CPInterface *g_cpSim = CPSimInit();
 // &g_pGuiDials as CPLiveState::guiDials.  [HSie] FixReloadDepthOwnBoat = 1 uses the boat's own keel depth,
 // gc_height (+0x180) - y (+0xb4), as unit_Submarine::vf35 computes it.  With no gauge (guiDials or
 // *guiDials 0, where GWX's cave would fault) the boat's own keel depth is used as well.
-// The step's `<= 0` test is of the new value even while paused (the cave compares st0): one step that would
-// finish the load still completes it.
-bool CPSimIntReloadStep(float *remaining, double dec, const void *sys)
+// Called only with InternalTorpedoReload on (the caller tests it: F-CORE-02).  Returns true when the load is
+// paused: the caller then does not store the new value.  The caller keeps the step's arithmetic and its `<= 0`
+// test, which is of the new value even while paused (the cave compares st0): one step that would finish the
+// load still completes it.
+bool CPSimIntReloadPaused(const void *sys)
 {
-    double nv = *remaining - dec;
     const CPInterface *cp = g_cpSim;
-    if (cp->options->internalTorpedoReload) {
+    {
         CPLiveState *l = cp->live;
         if (l->intReloadWeatherBlocked != 0) {
             void *const *gd = l->guiDials;
@@ -52,13 +53,12 @@ bool CPSimIntReloadStep(float *remaining, double dec, const void *sys)
             }
             if (!(depth >= cp->options->internalReloadMinDepth)) {
                 l->intReloadState = 2;          // paused: the new value is not stored
-                return nv <= 0;
+                return true;
             }
         }
         l->intReloadState = 1;
     }
-    *remaining = (float)nv;
-    return nv <= 0;
+    return false;
 }
 
 // hsie.external_reload hook B (GWX cave 0x1004d031, Reload+0x212; unswitched in GWX, here part of
@@ -80,25 +80,23 @@ void CPSimExtReloadSlot(float *slot)
 
 // hsie.external_reload hook C (GWX cave 0x1004d096, Reload+0x2ad): the exe's abort cancels the transfer (the
 // slot becomes 0 without the completion: the torpedo stays in storage); bad weather holds a transfer with more
-// than 25 % left and completes one with less at once.
-bool CPSimExtReloadStep(float *slot, double dec)
+// than 25 % left and completes one with less at once.  Called only with ExternalTorpedoReload on (the caller
+// tests it: F-CORE-02).  Returns 0: the normal step (the caller's `*slot -= step` and its `<= 0` test); 1: the
+// slot was set here and the transfer does not complete; 2: set here and it completes.
+int CPSimExtReloadMode(float *slot)
 {
     const CPInterface *cp = g_cpSim;
-    if (cp->options->externalTorpedoReload) {
-        CPLiveState *l = cp->live;
-        if (l->extReloadAbort == 2) {
-            *slot = 0;
-            return false;
-        }
-        if (l->extReloadWeatherBlocked == 1) {
-            unsigned v = *slot > 0.25f ? CP_HELD : 0;
-            *(unsigned *)slot = v;
-            return v == 0;
-        }
+    CPLiveState *l = cp->live;
+    if (l->extReloadAbort == 2) {
+        *slot = 0;
+        return 1;
     }
-    double nv = *slot - dec;
-    *slot = (float)nv;
-    return nv <= 0;
+    if (l->extReloadWeatherBlocked == 1) {
+        unsigned v = *slot > 0.25f ? CP_HELD : 0;
+        *(unsigned *)slot = v;
+        return v == 0 ? 2 : 1;
+    }
+    return 0;
 }
 
 // hsie.wolfpack_sensor (GWX cave 0x1004d15a, Detect+0x2d2).  The minute: GWX reads g_pSim (0x554a88) +0x836,
@@ -134,15 +132,8 @@ float CPSimWolfpack(float pr, const float *maxRange, const void *target, float d
 }
 
 // hsie.battery_min_drain (GWX cave 0x1004d20e, vf42+0x5e8): from 1 W on, at least BatteryMinDrainW (GWX
-// 22000 W); charging (negative) stays as it is.  A NaN drain stays NaN, as with the cave's fcmovb.
-double CPSimBattery(double drain)
-{
-    const CPInterface *cp = g_cpSim;
-    if (!cp->options->batteryFullDrain || 1.0f > drain)
-        return drain;
-    double m = cp->options->batteryMinDrainW;
-    return m >= drain ? m : drain;
-}
+// 22000 W); charging (negative) stays as it is.  A NaN drain stays NaN, as with the cave's fcmovb.  The code is
+// in the caller (Submarine.cpp, unit_Submarine::vf42), on the unrounded sum as in the cave (F-CORE-02).
 
 // stiebler.ship_speed_wind (GWX cave 0x1004d519, vf41+0xc2): not the player's own engine order, ahead at 1.5 ..
 // 40 m/s: x0.85 from 10 m/s wind, x0.70 from 14 m/s (unsigned compares of the exe's rounded wind, as the cave).

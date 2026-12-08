@@ -36,7 +36,7 @@ unsigned PaperColor(int view)
 // the line and no rhomb (nor its distance label) is drawn.  The final distance label stays.
 float RhombFactorOf(bool rhombs)
 {
-    return rhombs ? 1.0f : 100000.0f;
+    return rhombs ? 1.0f : CP_TYCHO_NO_RHOMB_FACTOR;
 }
 
 float RhombFactor()

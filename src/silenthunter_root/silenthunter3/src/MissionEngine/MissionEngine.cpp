@@ -214,7 +214,7 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
     }
     if (!InPeriod(unit->m_nEntryDate, unit->m_nEntryTime, unit->m_nExitDate, unit->m_nExitTime, m_nDate, m_nTime))
         return;
-    int stabZeroLegs = 0; while (dt > 0.0 && unit->m_fSpeed != 0.0f)   // MIS-11: stabZeroLegs is used only with STAB_ENABLED (optimised away otherwise)
+    volatile int stabZeroLegs = -1; while (dt > 0.0 && unit->m_fSpeed != 0.0f)   // MIS-11: no-progress legs since the last progress or random transition, minus 1; used only with STAB_ENABLED (volatile and -1, not 0: the registers stay 1.4b's, Random32 in ebx)
     {
         if (unit->m_waypoints.size() == 0 || unit->m_nCurWaypoint >= unit->m_waypoints.size())
         {   // no waypoint left: straight on along the heading (degrees, 0 = +Z)
@@ -251,7 +251,7 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
             dt = 0.0;
             continue;
         }
-        STAB_DO(if (time <= 0.0 && ++stabZeroLegs > 2 * unit->m_waypoints.size() + 2) break) dt -= time;   // reached: the waypoint's speed applies to the next leg, the rest of dt continues (MIS-11: a loop of zero-time legs ends)
+        STAB_DO(if (!(time <= 0.0)) stabZeroLegs = -1; else if (++stabZeroLegs > unit->m_waypoints.size()) break) dt -= time;   // reached: the waypoint's speed applies to the next leg, the rest of dt continues (MIS-11: a full cycle of no-progress legs with fixed transitions ends)
         unit->m_fSpeed = wp->m_fSpeed;
         if (unit->m_pGroup)
             unit->m_pGroup->OffsetGroupUnitsPos(dx, dz, dy);
@@ -277,7 +277,7 @@ void CMissionEngine::EvolveUnit(CUnit *unit, double dt)
             }
             return;
         }
-        long next;
+        long next; STAB_DO(if (wp->m_nJumpTo >= 0 && wp->m_nJumpChance > 0 && wp->m_nJumpChance < 100) stabZeroLegs = -1)   // MIS-11: a random transition (RandomInt is 0..99, 0x100010b0) may leave the cycle
         if (wp->m_nJumpTo >= 0 && RandomInt(100) < wp->m_nJumpChance)   // Loop / LoopProbability
             next = wp->m_nJumpTo;
         else
@@ -306,7 +306,7 @@ void CMissionEngine::EvolveRandomGroupInstance(CRandomUnitGroupInst *inst, CRand
 {
     if (!inst->m_bSpawned)
         return;
-    int stabZeroLegs = 0; while (dt > 0.0 && inst->m_fSpeed != 0.0f)   // MIS-11 (see EvolveUnit)
+    volatile int stabZeroLegs = -1; while (dt > 0.0 && inst->m_fSpeed != 0.0f)   // MIS-11 (see EvolveUnit)
     {
         if (inst->m_waypoints.size() == 0 || inst->m_nCurWaypoint >= inst->m_waypoints.size())
         {
@@ -331,7 +331,7 @@ void CMissionEngine::EvolveRandomGroupInstance(CRandomUnitGroupInst *inst, CRand
             inst->NormalizeCoords();
             return;
         }
-        STAB_DO(if (time <= 0.0 && ++stabZeroLegs > 2 * inst->m_waypoints.size() + 2) break) dt -= time;   // MIS-11
+        STAB_DO(if (!(time <= 0.0)) stabZeroLegs = -1; else if (++stabZeroLegs > inst->m_waypoints.size()) break) dt -= time;   // MIS-11
         if (inst->m_nCurWaypoint == inst->m_waypoints.size() - 1 && group->m_bDeleteAtLastWP)
         {
             if (m_pfnUnitRemoved)
@@ -341,7 +341,7 @@ void CMissionEngine::EvolveRandomGroupInstance(CRandomUnitGroupInst *inst, CRand
         }
         inst->m_fSpeed = wp->m_fSpeed;
         inst->OffsetWithMeters(dx, dz, dy);
-        long next;
+        long next; STAB_DO(if (wp->m_nJumpTo >= 0 && wp->m_nJumpChance > 0 && wp->m_nJumpChance < 100) stabZeroLegs = -1)   // MIS-11: a random transition (RandomInt is 0..99, 0x100010b0) may leave the cycle
         if (wp->m_nJumpTo >= 0 && RandomInt(100) < wp->m_nJumpChance)
             next = wp->m_nJumpTo;
         else

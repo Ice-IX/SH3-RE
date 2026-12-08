@@ -38,32 +38,6 @@ namespace ms
         return requested < 0 ? 0 : requested > last ? last : requested;
     }
 
-    // Occlusion queries on a multisampled target: some drivers count samples, others pixels.  The
-    // calibration draws `pixels` pixels into the multisampled target and counts them; the scale is the
-    // count per pixel (1 = pixels, `samples` = samples), rounded; a count more than 1/8 pixel per pixel
-    // away from a whole multiple, above `samples` per pixel, 0 or no result (0xffffffff) gives 1: the
-    // game's numbers stay as they are.
-    inline int ScaleFromCalibration(unsigned int count, unsigned int pixels, int samples)
-    {
-        if (!pixels || count == 0xffffffffu || !count || samples < 1)
-            return 1;
-        unsigned int f = (count + pixels / 2) / pixels;
-        if (f < 1 || f > (unsigned int)samples)
-            return 1;
-        unsigned int exact = f * pixels;
-        unsigned int diff = count > exact ? count - exact : exact - count;
-        return diff * 8 <= pixels ? (int)f : 1;
-    }
-
-    // A query result measured on the multisampled target, in pixels (rounded); 0xffffffff (not ready)
-    // and 0 stay.
-    inline unsigned int ScaleCount(unsigned int r, int scale)
-    {
-        if (scale <= 1 || r == 0xffffffffu)
-            return r;
-        return (r + (unsigned int)scale / 2) / (unsigned int)scale;
-    }
-
     // The depth-stencil formats with stencil bits (D3DFMT_D15S1 73, D24S8 75, D24X4S4 79, D24FS8 83):
     // a Clear of the stencil plane is only valid on them.
     inline bool HasStencil(int d3dfmt)

@@ -1674,7 +1674,7 @@ int CSceneLoader::Answer(int type, int sub, int size)
         {
             ret = cEngAnswer::Answer(4, sub, size);
             obj = *objectList;
-            if (STAB_SEL(obj && !memcmp(obj->ID, id, 8), !obj || !memcmp(obj->ID, id, 8)))   // SIM-216: a load that gave no object is logged below
+            if (STAB_SEL(obj ? !memcmp(obj->ID, id, 8) : !g_bObjectUnlit && g_bObjectFlag2, !obj || !memcmp(obj->ID, id, 8)))   // SIM-216: a load that gave no object is logged below unless the flags skip both uses of obj (1.4b's silent path)
             {
                 if (g_bObjectUnlit && obj->geometry)
                     obj->geometry->_unk_0xa5 &= ~4;

@@ -19,7 +19,18 @@ Inputs (the same for both sides, generated per case from --seed):
   * memory: every page outside the images, the stack and the stubs is mapped on first touch and filled
     with deterministic content (--fill mixed: 85 % p-values, 10 % small ints 0..15, 5 % zero; floats:
     100 % p-values), keyed by seed, case and address, so both sides see the same bytes.
-  * x87 control word 0x027f (MSVCRT's default, 53-bit precision); D3D's 24-bit mode: --fpcw 0x007f.
+  * x87 control word 0x027f (MSVCRT's default, 53-bit precision); D3D's 24-bit mode: --fpcw 0x007f; the
+    game's own (DoFrame sets _PC_64 every frame): --fpcw 0x037f.  --fpcw std = the three STANDARD_FPCWS
+    (0x037f, 0x027f, 0x007f), each a run of its own, the result their sum; a comma list likewise.
+    EMUCHECK_FPCW=std|LIST overrides the precision of every run (also of a harness that calls run() with its
+    own), so a harness without a precision option is re-run at 64-bit with EMUCHECK_FPCW=0x037f.
+  * --stab-off (EMUCHECK_STAB_OFF=1): the stage-2 switches off on our side and their check artefacts not
+    compared (docs/stability/FLOAT_RESTORE.md), so the stage-1 evidence harnesses run on the functional
+    build: our [Stability] statics (Stability.h: the variables the .CRT$XCL initializers ?StabInit* write,
+    sh3.exe's g_stabEnabled) and the community-patch options (sh3.exe's g_cp) are 0 and a zero read of
+    them by our side only is not compared; an older build's switch calls (StabOn, StabSw_*, StabSwitchRead,
+    the SH3_Stability* exports through GetProcAddress, CPFindInterface) and sh3.exe's community-patch hooks
+    (cp::hooks::*, called with their options off) return 0 and are dropped from both call traces.  Every other read, write, call and the x87 results are compared as before.
 Calls out of the function are not executed.  The callee is named (our map; the original's exports,
 reports, build.json known_symbols, import thunks, else by a masked 16-byte signature against our named
 functions) and recorded with its stack arguments, ecx for thiscall and ecx/edx for fastcall names.  The
@@ -910,6 +921,8 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         rng = random.Random(seed * 31337 + case * 7 + seq)
         eax, edx = pval(rng), pval(rng)
         scripted = next((ret_norm[n] for n in names if n in ret_norm), None)
+        if scripted is None and STAB_OFF and any(STAB_CALLS.search(n) for n in names):
+            scripted = 0        # --stab-off: a switch helper / community-patch hook (cp::hooks::*) returns 0 (off)
         if scripted is not None:        # --ret-of NAME=V / --com ret:NAME=IFACE
             eax = scripted
         code = bytearray(b'\xb8' + struct.pack('<I', eax) + b'\xba' + struct.pack('<I', edx))
@@ -923,7 +936,7 @@ def emulate(side, fn_va, fn_end, regs, args, seed, case, opts):
         return at
 
     def on_code(uc_, addr, size, data):
-        if addr < side.lo and any(lo <= addr < hi for lo, hi in FIXED):
+        if not side.lo <= addr < side.hi and any(lo <= addr < hi for lo, hi in FIXED):
             return
         if fn_va <= addr < fn_end:
             return
@@ -1558,11 +1571,100 @@ READS = os.environ.get('EMUCHECK_READS', '1') != '0'
 # switches are in the set by default (every harness then runs unchanged on the MSAA build).
 NEW_ONLY_DATA = set(['_MsRequest', '_MsActive'] +
                     [n for n in os.environ.get('EMUCHECK_NEW_ONLY_DATA', '').split(',') if n])
+NEW_ONLY_RANGES = []    # (lo, hi): new-image ranges whose zero reads by the new side are not compared (--stab-off)
 READ_PCS = True     # the reading instruction of each recorded read (read_entries, diagnostics)
 MAX_READS = 1 << 17
 READ_SKIP = [(RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE), (INTR_BASE, INTR_BASE + 0x10000),
              (IMP_BASE, IMP_BASE + IMP_SIZE)]
 READSTATS = {'located': 0, 'width': 0, 'const_soft': 0, 'overflow': 0, 'new_only': 0}
+
+
+STANDARD_FPCWS = (0x037f, 0x027f, 0x007f)     # 64-bit (the game's), 53-bit (MSVCRT's default), 24-bit (D3D's)
+STAB_OFF = os.environ.get('EMUCHECK_STAB_OFF', '0') == '1'      # --stab-off
+# the switch helpers and the community-patch interface lookup (older builds call them; --stab-off)
+STAB_CALLS = re.compile(r'Stab(On|Sw_|SwitchRead|EnabledRead|Init)|SH3_Stability|CPFindInterface|@hooks@cp@@|'
+                        r'imp:kernel32\.dll!(GetModuleHandleA|GetProcAddress)$|^indirect:0x50000000$')
+STAB_FAKE_PROC = 0x50000000         # --stab-off: what GetProcAddress returns (a function returning 0)
+
+
+def parse_fpcws(v):
+    """'std' | '0x037f' | '0x037f,0x007f' -> tuple of control words (None: None)."""
+    if v is None or isinstance(v, int):
+        return v
+    if isinstance(v, (tuple, list)):
+        return tuple(v)
+    v = v.strip().lower()
+    if v in ('std', 'all', 'standard'):
+        return STANDARD_FPCWS
+    out = tuple(int(x, 0) for x in v.split(',') if x)
+    return out[0] if len(out) == 1 else out
+
+
+def stab_statics(side):
+    """{va} of our [Stability] statics: the dword stores of every ?StabInit* initializer (Stability.h's
+    STAB_CRT_INIT functions write exactly their switch), and sh3.exe's g_stabEnabled."""
+    import capstone
+    from capstone import x86 as CX
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    out = set()
+    seen = set()
+    pairs = [(n, va) for va, ns in side.pe.names.items() for n in ns]     # (a name can be at several addresses)
+    for n, va in pairs:
+        if re.search(r'g_stabEnabled', n) and not side.pe.is_code(va):
+            out.add(va)
+        if not n.startswith('?StabInit') or va in seen:
+            continue
+        seen.add(va)
+        code = side.pe.read(va, 0x80)
+        if not code:
+            continue
+        for ins in md.disasm(code, va):
+            if ins.mnemonic == 'mov' and len(ins.operands) == 2 and ins.operands[0].type == CX.X86_OP_MEM:
+                m = ins.operands[0].mem
+                if m.base == 0 and m.index == 0 and side.in_image(m.disp & 0xffffffff):
+                    out.add(m.disp & 0xffffffff)
+            if ins.mnemonic in ('ret', 'int3'):
+                break
+    return out
+
+
+def stab_off_setup(new):
+    """--stab-off on the new side (see the docstring): returns the (lo, hi) ranges not compared."""
+    rng = [(a, a + 4) for a in sorted(stab_statics(new))]
+    names = sorted(new.by_name.items(), key=lambda kv: kv[1])
+    starts = sorted(set(v for _, v in names))
+    for n, va in names:
+        if n in ('?g_cp@@3UCommunityPatchOptions@@A',):
+            i = bisect.bisect_right(starts, va)
+            hi = starts[i] if i < len(starts) else va + 0x1000
+            rng.append((va, min(hi, va + 0x4000)))
+    RET_OF.setdefault('?StabOn@@YAHXZ', 0)
+    RET_OF.setdefault('indirect:0x%08x' % STAB_FAKE_PROC, 0)
+    # GetProcAddress (an older build's StabOn, CPFindInterface): a function that returns 0
+    INTRINSICS.setdefault('imp:kernel32.dll!GetProcAddress', b'\xb8' + struct.pack('<I', STAB_FAKE_PROC) + b'\xc2\x08\x00')
+    return rng
+
+
+def place_fixed(sides):
+    """The fixed regions of the stubs, the intrinsics, the fake import targets and the --com objects lie at
+    0x400000-0x9fffff, where sh3.exe (base 0x400000) is: for an image there (--image sh3exe), they move to
+    0x0c000000 (the same relative layout).  The stack (0x100000) and the return address (0x300000) stay."""
+    global STUB_BASE, STUB_DATA, INTR_BASE, IMP_BASE, COM_BASE, FIXED, MAPPED, READ_SKIP
+    clash = any(s.lo < 0x00a00000 and s.hi > 0x00300000 for s in sides)
+    base = 0x0c000000 if clash else 0x00400000
+    if base == STUB_BASE:
+        return base             # (unchanged: a harness may have edited MAPPED / READ_SKIP in place)
+    STUB_BASE, STUB_DATA = base, base + 0x00080000
+    INTR_BASE, IMP_BASE, COM_BASE = base + 0x00100000, base + 0x00200000, base + 0x00400000
+    FIXED = [(STACK_LO, STACK_HI), (RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE),
+             (INTR_BASE, INTR_BASE + 0x10000)]
+    MAPPED = FIXED + [(IMP_BASE, IMP_BASE + IMP_SIZE)]
+    READ_SKIP = [(RET_ADDR, RET_ADDR + PAGE), (STUB_BASE, STUB_BASE + STUB_SIZE), (INTR_BASE, INTR_BASE + 0x10000),
+                 (IMP_BASE, IMP_BASE + IMP_SIZE)]
+    return base
+
+
 SCN_WRITE = 0x80000000
 
 
@@ -1711,6 +1813,9 @@ def read_entries(t, side, rec):
         # outside the images both sides start from the same bytes: raw values (a random dword that
         # happens to look like an image address must not be translated)
         vk = read_value_key(t, side, n, v) if side.in_image(a) else v
+        if NEW_ONLY_RANGES and side is t.new and v == 0 and any(lo <= a and a + n <= hi for lo, hi in NEW_ONLY_RANGES):
+            READSTATS['new_only'] += 1
+            continue
         if NEW_ONLY_DATA and side is t.new and side.in_image(a) and v == 0:
             names, d = side.pe.containing(a)
             if names & NEW_ONLY_DATA and 0 <= d and d + n <= 4:
@@ -1961,8 +2066,15 @@ class Translator:
         return v
 
 
+def _stab_keep(c):
+    return not any(STAB_CALLS.search(n) for n in c['callee'])
+
+
 def compare(t, ra, rb, ret_kind, ftol):
     """[difference text] and the number of float-tolerance acceptances."""
+    if STAB_OFF:            # --stab-off: the switch helpers' calls are not compared (older builds make them)
+        ra = dict(ra, calls=[c for c in ra.get('calls', []) if _stab_keep(c)])
+        rb = dict(rb, calls=[c for c in rb.get('calls', []) if _stab_keep(c)])
     diffs = []
     nclose = [0]
 
@@ -2110,12 +2222,43 @@ def signature_names(new):
 
 def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1, args_spec='', ecx_spec='',
         ret='auto', ftol=0.0, fill='mixed', max_insns=200000, pops=None, fpcw=0x027f, show=3, log=print):
+    """One check; fpcw a control word, a tuple / comma list or 'std' (STANDARD_FPCWS: one run each, the result
+    their sum, 'fpcws' lists them).  EMUCHECK_FPCW overrides fpcw."""
+    env = os.environ.get('EMUCHECK_FPCW')
+    fps = parse_fpcws(env) if env else parse_fpcws(fpcw)
+    if isinstance(fps, int):
+        return _run1(func, new_dll, orig_dll, image, new_map, cases, seed, args_spec, ecx_spec, ret, ftol, fill,
+                     max_insns, pops, fps, show, log)
+    tot = None
+    for cw in fps:
+        r = _run1(func, new_dll, orig_dll, image, new_map, cases, seed, args_spec, ecx_spec, ret, ftol, fill,
+                  max_insns, pops, cw, show, log)
+        r['fpcw'] = '0x%04x' % cw
+        if tot is None:
+            tot = dict(r, fpcws=[], runs=[])
+            for k in ('cases', 'equal', 'close', 'timeout', 'fault', 'different', 'bytes_written', 'calls_seen'):
+                tot[k] = 0
+            tot['examples'] = []
+        for k in ('cases', 'equal', 'close', 'timeout', 'fault', 'different', 'bytes_written', 'calls_seen'):
+            tot[k] += r.get(k, 0)
+        tot['examples'] += [dict(e, fpcw=r['fpcw']) for e in r['examples']]
+        tot['fpcws'].append(r['fpcw'])
+        tot['runs'].append({k: r.get(k) for k in ('fpcw', 'equal', 'close', 'timeout', 'fault', 'different', 'ok')})
+    tot['ok'] = all(x['ok'] for x in tot['runs'])
+    log('  all precisions (%s): %d cases, %d DIFFERENT -> %s' % (', '.join(tot['fpcws']), tot['cases'],
+                                                                 tot['different'], 'PASS' if tot['ok'] else 'FAIL'))
+    return tot
+
+
+def _run1(func, new_dll, orig_dll, image, new_map, cases, seed, args_spec, ecx_spec, ret, ftol, fill, max_insns,
+          pops, fpcw, show, log):
     tmp = tempfile.mkdtemp(prefix='emucheck_')
     try:
         copy = os.path.join(tmp, os.path.basename(orig_dll))
         shutil.copyfile(orig_dll, copy)            # the original is used only through this copy
         orig = Side('original', copy, image=image)
         new = Side('new', new_dll, map_path=new_map or os.path.splitext(new_dll)[0] + '.map')
+        place_fixed((orig, new))                        # (sh3.exe: the stubs above the image)
         for name, ova_, nva_ in NAMES:                  # --name
             for s, va_ in ((orig, ova_), (new, nva_)):
                 s.pe.add_name(va_, name)
@@ -2140,6 +2283,14 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
                 o = s.by_name[name] + off - s.lo
                 buf[o:o + size] = (val & ((1 << (8 * size)) - 1)).to_bytes(size, 'little')
             s.image_bytes = bytes(buf)
+        NEW_ONLY_RANGES[:] = []
+        if STAB_OFF:                                     # --stab-off: our switch statics 0, their reads not compared
+            NEW_ONLY_RANGES[:] = stab_off_setup(new)
+            buf = bytearray(new.image_bytes)
+            for lo_, hi_ in NEW_ONLY_RANGES:
+                if (lo_, hi_) and hi_ - lo_ == 4:       # (the switch statics; g_cp stays as in the image: zero)
+                    buf[lo_ - new.lo:hi_ - new.lo] = b'\0\0\0\0'
+            new.image_bytes = bytes(buf)
         orig.sig_names = signature_names(new)
         orig.lib_peer = (new, new.lib_names)
         ova, nva, sym, status = find_function(func, orig, new, image)
@@ -2160,14 +2311,15 @@ def run(func, new_dll, orig_dll, image='kernel', new_map=None, cases=200, seed=1
             FOLLOW_RANGES.setdefault(orig.label, []).append((fo, orig.extent(fo)))
             FOLLOW_RANGES.setdefault(new.label, []).append((fn, new.extent(fn)))
             log('  following %s: original 0x%08x, new 0x%08x' % (f, fo, fn))
-        log('emucheck %s  original 0x%08x (%d bytes) / new 0x%08x (%d bytes), report status %s, return %s' % (
-            sym, ova, oend - ova, nva, nend - nva, status, rkind))
+        log('emucheck %s  original 0x%08x (%d bytes) / new 0x%08x (%d bytes), report status %s, return %s, '
+            'fpcw 0x%04x%s' % (sym, ova, oend - ova, nva, nend - nva, status, rkind, fpcw,
+                               ', stab-off (%d statics)' % len(NEW_ONLY_RANGES) if STAB_OFF else ''))
         t = Translator(orig, new)
         for k in READSTATS:
             READSTATS[k] = 0
         ARGSTATS.clear()
         res = {'function': sym, 'original': '%08x' % ova, 'new': '%08x' % nva, 'status': status,
-               'cases': cases, 'seed': seed, 'equal': 0, 'close': 0, 'timeout': 0, 'fault': 0, 'different': 0,
+               'fpcw': '0x%04x' % fpcw, 'stab_off': STAB_OFF, 'cases': cases, 'seed': seed, 'equal': 0, 'close': 0, 'timeout': 0, 'fault': 0, 'different': 0,
                'examples': []}
         for case in range(cases):
             regs, args = make_inputs(seed, case, args_spec, ecx_spec)
@@ -2226,9 +2378,11 @@ def record(image, res, note):
     data = json.load(open(path)) if os.path.exists(path) else {}
     e = data.setdefault(res['original'], {'symbol': res['function'], 'evidence': []})
     e['evidence'] = [x for x in e.get('evidence', []) if not x.startswith('emucheck')]
-    e['evidence'].append('emucheck %s: %d cases (seed %d%s), %d equal, %d within ftol, %d timeout, %d fault, '
+    fp = ', fpcw ' + '/'.join(res.get('fpcws') or [res.get('fpcw', '0x027f')]) + \
+        (', stab-off' if res.get('stab_off') else '')
+    e['evidence'].append('emucheck %s: %d cases (seed %d%s%s), %d equal, %d within ftol, %d timeout, %d fault, '
                          '0 different%s' % (datetime.date.today().isoformat(), res['cases'], res['seed'],
-                                            (', ' + note) if note else '', res['equal'], res['close'],
+                                            (', ' + note) if note else '', fp, res['equal'], res['close'],
                                             res['timeout'], res['fault'],
                                             ('; memory reads compared' if res.get('reads') else '') +
                                             _argc_note(res)))
@@ -2294,7 +2448,12 @@ def main(argv):
                     choices=['auto', 'void', 'int', 'bool', 'short', 'int64', 'float', 'ptr', 'struct', 'unknown'])
     ap.add_argument('--ftol', type=float, default=0.0)
     ap.add_argument('--fill', default='mixed', choices=['mixed', 'floats'])
-    ap.add_argument('--fpcw', type=lambda s: int(s, 0), default=0x027f)
+    ap.add_argument('--fpcw', type=parse_fpcws, default=0x027f,
+                    help='x87 control word(s): 0x037f (64-bit, the game), 0x027f (default), 0x007f, a comma list, '
+                         'or std = %s (EMUCHECK_FPCW overrides)' % ', '.join('0x%04x' % x for x in STANDARD_FPCWS))
+    ap.add_argument('--stab-off', action='store_true',
+                    help='the stage-2 switches off on our side, their check artefacts not compared '
+                         '(EMUCHECK_STAB_OFF=1; docs/stability/FLOAT_RESTORE.md)')
     ap.add_argument('--max-insns', type=int, default=200000)
     ap.add_argument('--pop', action='append', default=[], help='ADDR=N: callee-pop bytes of an indirect target')
     ap.add_argument('--show', type=int, default=3)
@@ -2331,6 +2490,9 @@ def main(argv):
     ap.add_argument('--deref', type=int, default=0, metavar='N',
                     help='compare the first N bytes of every stack object passed to a callee by pointer')
     a = ap.parse_args(argv)
+    global STAB_OFF
+    if a.stab_off:
+        STAB_OFF = True
     NEW_ONLY_DATA.update(n for n in a.new_only_data.split(',') if n)
     configure(a)
     orig = a.original

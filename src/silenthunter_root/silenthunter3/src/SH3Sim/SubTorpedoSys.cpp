@@ -27,6 +27,7 @@
 #include "Torpedo.h"
 #include "SimSer.h"
 #include <math.h>
+#include "../CommunityPatches/CPInterface.h"
 #include "CPSim.h"
 
 #define SUBTORPEDOSYS_CLASSID   0x372026E5
@@ -837,9 +838,12 @@ void wpn_SubTorpedoSys::Reload(float dt)
             if (k == 0)
                 continue;
             float lt = BANK_F(&m_Banks[side], 0x08);
-#ifdef SH3SIM_CP     // hsie.internal_reload: a paused reload does not store the new value (CPSim.cpp)
-            if (g_cpSim ? CPSimIntReloadStep(&TUBE_F(t, 0x28), k * (lt > 0.0001 ? dt / lt : TUBE_F(t, 0x28)),
-                                             this) :
+#ifdef SH3SIM_CP     // hsie.internal_reload: a paused reload does not store the new value (CPSim.cpp).  The option is
+                     // tested here and the arithmetic stays here (F-CORE-02): off, or no interface, the original
+                     // statement runs; on, the step stays on the x87 stack as in GWX's cave 0x1004d102, whose
+                     // `<= 0` test is of the new value (st0) also while paused.
+            bool paused = g_cpSim && g_cpSim->options->internalTorpedoReload && CPSimIntReloadPaused(this);
+            if (paused ? TUBE_F(t, 0x28) - k * (lt > 0.0001 ? dt / lt : TUBE_F(t, 0x28)) <= 0 :
                 (TUBE_F(t, 0x28) -= k * (lt > 0.0001 ? dt / lt : TUBE_F(t, 0x28))) <= 0) {
 #else
             TUBE_F(t, 0x28) -= k * (lt > 0.0001 ? dt / lt : TUBE_F(t, 0x28));
@@ -870,9 +874,11 @@ void wpn_SubTorpedoSys::Reload(float dt)
                 continue;
             float *f = &((float *)m_Pairs[side].m_p8)[best];
             float lt = BANK_F(&m_Banks[side], 0x0C);
-#ifdef SH3SIM_CP     // hsie.external_reload: the exe's abort, the weather hold (CPSim.cpp)
-            if (g_cpSim ? CPSimExtReloadStep(f, k * (lt > 0.0001 ? dt / lt : *f)) :
-                (*f -= k * (lt > 0.0001 ? dt / lt : *f)) <= 0) {
+#ifdef SH3SIM_CP     // hsie.external_reload: the exe's abort, the weather hold (CPSim.cpp).  As above (F-CORE-02):
+                     // the option is tested here; GWX's cave 0x1004d096 drops the step for an abort or a hold
+                     // (mode 1: no completion, 2: completes) and otherwise runs the original's step on st0.
+            int xm = g_cpSim && g_cpSim->options->externalTorpedoReload ? CPSimExtReloadMode(f) : 0;
+            if (xm ? xm == 2 : (*f -= k * (lt > 0.0001 ? dt / lt : *f)) <= 0) {
 #else
             *f -= k * (lt > 0.0001 ? dt / lt : *f);
             if (*f <= 0) {
@@ -1182,7 +1188,7 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     }
     for (int b = 0; b < 2; b++) {
         STorpBank *k = &w->m_Banks[b];
-        STAB_DO(if (!s->writing) { int n = 0; SimSerIntI(s, &n); for (int x = 0; x < n && !s->error; x++) { SimSerIntI(s, &i); if (x < k->m_n0) ((amun_Torpedo **)k->m_p4)[x] = SimTorpedoOf(i); } if (n < k->m_n0) k->m_n0 = n; } else SimSerIntI(s, &k->m_n0)) STAB_ORIG(SimSerIntI(s, &k->m_n0))   // SIM-106: no more places than allocated; A2-SIM-03: the count loop ends when the stream is in error
+        STAB_DO(if (!s->writing) { int n = k->m_n0; SimSerIntI(s, &n); for (int x = 0; x < n && (x < k->m_n0 || !s->error); x++) { SimSerIntI(s, &i); if (x < k->m_n0) ((amun_Torpedo **)k->m_p4)[x] = SimTorpedoOf(i); } if (n < k->m_n0) k->m_n0 = n; } else SimSerIntI(s, &k->m_n0)) STAB_ORIG(SimSerIntI(s, &k->m_n0))   // SIM-106: no more places than allocated; A2-SIM-03: past the places the count loop ends when the stream is in error (inside them 1.4b's stale reads, 0x1002c120-0x1002c1f6)
         for (u = STAB_SEL(s->writing ? 0 : k->m_n0, 0); u < k->m_n0; u++) {   // SIM-106: the fixed reader above
             if (!s->writing) {
                 SimSerIntI(s, &i);
@@ -1207,7 +1213,7 @@ void CSimSubTorpedoNet::SerializeState(CMsgStream *s0)
     }
     for (int p = 0; p < 2; p++) {
         STorpPair *r = &w->m_Pairs[p];
-        STAB_DO(if (!s->writing) { int n = 0; SimSerIntI(s, &n); for (int x = 0; x < n && !s->error; x++) { int y = 0; SimSerIntI(s, &i); SimSerIntI(s, &y); if (x < r->m_n0) { ((amun_Torpedo **)r->m_p4)[x] = SimTorpedoOf(i); ((int *)r->m_p8)[x] = y; } } if (n < r->m_n0) r->m_n0 = n; } else SimSerIntI(s, &r->m_n0)) STAB_ORIG(SimSerIntI(s, &r->m_n0))   // SIM-106, A2-SIM-03 (the count loop ends on s->error)
+        STAB_DO(if (!s->writing) { int n = r->m_n0; SimSerIntI(s, &n); for (int x = 0; x < n && (x < r->m_n0 || !s->error); x++) { int y = x < r->m_n0 ? ((int *)r->m_p8)[x] : 0; SimSerIntI(s, &i); SimSerIntI(s, &y); if (x < r->m_n0) { ((amun_Torpedo **)r->m_p4)[x] = SimTorpedoOf(i); ((int *)r->m_p8)[x] = y; } } if (n < r->m_n0) r->m_n0 = n; } else SimSerIntI(s, &r->m_n0)) STAB_ORIG(SimSerIntI(s, &r->m_n0))   // SIM-106, A2-SIM-03 (past the places the count loop ends on s->error; a failed read keeps the old value as 1.4b)
         for (u = STAB_SEL(s->writing ? 0 : r->m_n0, 0); u < r->m_n0; u++) {   // SIM-106: the fixed reader above
             if (!s->writing) {
                 SimSerIntI(s, &i);

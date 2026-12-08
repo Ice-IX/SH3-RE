@@ -14,7 +14,7 @@ namespace mod
     enum FovMode { kFovVanilla = 0, kFovHorPlus = 1 };
     enum UiFilter { kFilterLinear = 0, kFilterPoint = 1 };
 
-    enum { kMinWidth = 640, kMinHeight = 480, kMaxWidth = 7680, kMaxHeight = 4320, kMaxAntiAliasing = 16 };
+    enum { kMinWidth = 640, kMinHeight = 480, kMaxWidth = 7680, kMaxHeight = 4320, kMaxAntiAliasing = 16, kMaxSunHalo = 16 };
 
     struct DisplayConfig
     {
@@ -29,6 +29,7 @@ namespace mod
         int uiFilter;               // UiFilter (only when the UI is scaled)
         int fovMode;                // FovMode
         int antiAliasing;           // MSAA samples: 0 = off, 2..16 (needs our Kernel.dll: SetMultiSampling)
+        int sunHalo;                // the sun halo's visible-pixel count is multiplied by this (1 = as the data asks)
         unsigned warnings;          // 1 << key index: the value was invalid (default kept) or clamped
     };
 
@@ -37,7 +38,8 @@ namespace mod
     // read by the shipped-ini check script.
     struct DisplayKey { const char* key; const char* gwx; const char* vanilla; };
     enum { kKeyWidth, kKeyHeight, kKeyWindowMode, kKeyRefreshRate, kKeyUIScaleMode, kKeyUILayoutSize,
-           kKeyLoadingLayoutSize, kKeyEventCameraLayoutSize, kKeyUIFilter, kKeyFOVMode, kKeyAntiAliasing, kDisplayKeys };
+           kKeyLoadingLayoutSize, kKeyEventCameraLayoutSize, kKeyUIFilter, kKeyFOVMode, kKeyAntiAliasing,
+           kKeySunHaloBrightness, kDisplayKeys };
     const DisplayKey& DisplayKeyAt(int i);
     extern const char kDisplaySection[];    // "Display"
 

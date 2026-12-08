@@ -167,8 +167,8 @@ public:
     MenuItem* m_364;            // +0x364  0x40000005
     MenuItem* m_368;            // +0x368  0x40000006
     MenuItem* m_36c;            // +0x36c  0x40000001
-    char m_370[16][0x32];       // +0x370  slot texts
-    char _pad_690[0x6f4 - 0x690];
+    char m_370[18][0x32];       // +0x370  slot texts (rows 0..17; 1.4b's UpdateGroupSlot also uses rows 18/19, see m_rowX)
+    char* SlotRowFixed(int slot) { return (unsigned)(slot - 18) < 2 ? m_rowX[slot - 18] : m_370[slot]; }   // GA-05 part 2 (with StabOn(): the fixed row of a slot)
     bool m_6f4;                 // +0x6f4  a drag is in progress
     char _pad_6f5[3];
     int m_6f8;                  // +0x6f8  dragged item
@@ -191,4 +191,5 @@ public:
     MenuStatBmpArray* m_8d0[8]; // +0x8d0  tube lamps: [0..5] fore, [6..7] aft
     MenuItem* m_8f0;            // +0x8f0  0x40040000
     MenuItem* m_8f4[7];         // +0x8f4  0x40000015..  [0] tower picture, [1..6] gun mounts
+    char m_rowX[2][0x32];       // +0x910  stage-2 GA-05 part 2: rows 18/19 of the fore external containers 7/8 (slot idx + 8, 1.4b 0x40ddc4), which 1.4b writes over m_6f4.. and m_pos1
 };

@@ -16,7 +16,7 @@ done
 for k in 0 1; do for ss in 0 0x50003000; do
   P3_GEN=gen_misc.py:gen_proxy R x 0x10003a90 --cases 60 $S $X --set SUBSTATE=$ss --set DMGSTATE=0 --ret-of $FC=0x50003000 --ret-of indirect:0x3f400080=$k
 done; done
-for fp in 0x027f 0x007f; do P3_GEN=gen_misc.py:gen_owner R x 0x10003e70 --cases 100 $S $Y --fpcw $fp --ret-of $FB=0x50000800; done
+for fp in 0x037f 0x027f 0x007f; do P3_GEN=gen_misc.py:gen_owner R x 0x10003e70 --cases 100 $S $Y --fpcw $fp --ret-of $FB=0x50000800; done
 # the submarine walk: the owner is a submarine (IsKindOf 1), the walk objects (own vtable) answer IsKindOf(9)
 # 0 / 1 / generated
 for k in 0 1 x; do

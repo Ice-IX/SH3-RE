@@ -13,7 +13,7 @@ reconstruction, and carries the community patches and a native-resolution displa
 |---|---|
 | **`SH3-Premodernization`** (this branch) | Stage 2: the game's crash, hang, corruption and gameplay bugs fixed, each switchable; the community patches; native resolution, UI scaling and MSAA; all 27 DLLs and plugins from source. Functional builds (not byte-identical). |
 | `SH3-Premodernization-Precrashfix`, tag `v1.3` | Stage 1, the state before any fix: the byte-identical `sh3.exe`, the DLLs and plugins from source, MSAA, the community patches, the native resolution, and the GWX-compatible mode. Reconstruction work that must match the original bytes belongs there. |
-| `SH3-Modernization` (planned) | Stage 3: the same sources on Visual Studio 2022, then x86_64 ([docs/modernization/STAGE3_PLAN.md](docs/modernization/STAGE3_PLAN.md)). |
+| `SH3-Modernization` (in progress) | Stage 3: the same sources on Visual Studio 2022, then x86_64; branched off this branch ([docs/modernization/STAGE3_PLAN.md](docs/modernization/STAGE3_PLAN.md)). |
 | `SH3-Community-Patches` | The community patches on the byte-identical reconstruction (before stage 1). |
 | `main` | The byte-identical `sh3.exe` 1.4b reconstruction. |
 
@@ -25,8 +25,8 @@ reconstruction, and carries the community patches and a native-resolution displa
     ([STABILITY_FIXES.md](docs/stability/STABILITY_FIXES.md)). One switch for all of them,
     `[Stability] Enabled` (default 1; `0` runs the original code).
   * **Gameplay fixes**, bugs a player can notice, each with its own switch and a documented default
-    ([GAMEPLAY_FIXES.md](docs/stability/GAMEPLAY_FIXES.md)). Three of them change what a save contains and
-    are off by default, marked with a warning in the ini.
+    ([GAMEPLAY_FIXES.md](docs/stability/GAMEPLAY_FIXES.md)). Four of them change what a save or the career file
+    contains and are off by default, marked with a warning in the ini.
   * **Corrections of the reconstruction**: the few places where the rebuilt code behaved differently from the
     original binaries, restored to the original.
 * **The community patches**, re-implemented in C++ and switchable: H.sie's V16B1 hardcode fixes, Stiebler's
@@ -37,8 +37,8 @@ reconstruction, and carries the community patches and a native-resolution displa
   scaled to it with the scope reticles kept calibrated, and multisample antialiasing in our own `Kernel.dll`.
   It replaces GWX's `d3d9.dll` wrapper ([docs/modernization/RESOLUTION.md](docs/modernization/RESOLUTION.md)).
 * **Every game image from source**: `Kernel.dll`, the engine DLLs and the `.act` plugins, each checked
-  against your own original at the interface level, and every function byte-identical to the original or
-  shown to behave the same ([docs/dll-rebuild/DLL_OVERVIEW.md](docs/dll-rebuild/DLL_OVERVIEW.md)).
+  against your own original at the interface level. Before the stage-2 fixes (tag `v1.3`) every function was
+  byte-identical to the original or shown to behave the same; the fixes are made inside those functions ([docs/dll-rebuild/DLL_OVERVIEW.md](docs/dll-rebuild/DLL_OVERVIEW.md)).
   `Sound.act`'s Ogg Vorbis / MP3 decoders are compiled from the public library releases, and
   `Multiplayer.act`'s ubi.com lobby is a stub (LAN play works).
 

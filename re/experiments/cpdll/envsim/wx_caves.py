@@ -314,7 +314,7 @@ def main(argv):
     rc = 0
     for name, fn, params in (('OneAlex', run_onealex, ONEALEX), ('GWX', run_gwx, DEFAULTS)):
         params = dict(params, **brk)
-        for fpcw in (0x027f, 0x007f):
+        for fpcw in (0x037f, 0x027f, 0x007f):
             bad, tot = [], None
             for seed in range(1, seeds + 1):
                 b, c = fn(ours, fpcw, seed, steps, params)

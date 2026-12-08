@@ -386,6 +386,7 @@ if ($LASTEXITCODE -ne 0) { Fail "Python 3.8 or newer is needed ($Python)" }
 $needMods = @()
 if ((-not $SkipSetup -or $Installers) -and -not $UseMsiexec) { $needMods += 'olefile' }   # .msi reading (also -SkipSetup's additions)
 if ($GameExe -or $BuildKernel) { $needMods += 'pefile' }      # the icon; Kernel.dll's check (check_dll.py)
+if ($BuildDlls) { $needMods += 'capstone' }               # the DLL checks (check_dll.py same_code: unnamed vftable slots)
 foreach ($m in ($needMods | Select-Object -Unique)) {
     & $Python -c "import $m"
     if ($LASTEXITCODE -ne 0) { Fail "the Python package $m is missing: $Python -m pip install $m" }

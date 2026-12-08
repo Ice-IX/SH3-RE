@@ -35,6 +35,7 @@ STAB_SWITCH(FixProfileScanKeepsRank, 1)    // A3-G2-18
 STAB_SWITCH(FixTorpedoHitMorale, 1)        // A3-G1-17
 STAB_SWITCH(FixNewCareerCancel, 1)         // A3-G1-03 part (b) (the switch of PageCareerNew.cpp)
 STAB_SWITCH(FixPortTorpedoLoadout, 0)      // A3-G1-39 (changes the career file: default 0; the switch of PageTorpedo.cpp)
+STAB_SWITCH(FixCareerStatusText, 1)        // CAREER-STATUS (the WarOver key read in Init; the line is PageCareerHist.cpp)
 
 // A3-G1-39 (B, FixPortTorpedoLoadout): the torpedo loadout arranged in port is kept in the career record as one more
 // key of the section [CAREER nnn] of the current patrol in Careers_0.cfg:
@@ -528,9 +529,9 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     // player).  111 careers are allocated, each with that many SPatrol / SCareer records.
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Patrols.cfg", GetUserPath(), g_PlayerName);
     g_patrolsIni.CreateIniData(path);
-    if (g_patrolsIni.FileExist(path))
+    if (g_patrolsIni.FileExist(path)) {
         m_nPatrols = g_patrolsIni.GetPrivateProfileInt("INIT", "Size", 0); STAB_DO(if (m_nPatrols <= 0) m_nPatrols = 75)   // SIM-201/SH3A-23: Size missing or 0
-    else
+    } else      // braced: STAB_DO is an `if`, an unbraced else bound to it (SIM-201 correction 2026-11-30)
         m_nPatrols = 75;
     for (i = 0; i < 111; i++) {
         m_patrols[i] = new(__FILE__, __LINE__) SPatrol[m_nPatrols];
@@ -539,9 +540,9 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     }
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Careers.cfg", GetUserPath(), g_PlayerName);
     g_careersIni.CreateIniData(path);
-    if (g_careersIni.FileExist(path))
+    if (g_careersIni.FileExist(path)) {
         m_nCareerSlots = g_careersIni.GetPrivateProfileInt("INIT", "Size", 0); STAB_DO(if (m_nCareerSlots <= 0) m_nCareerSlots = 75)   // SIM-201/SH3A-23: Size missing or 0
-    else
+    } else      // braced, as above (SIM-201)
         m_nCareerSlots = 75; STAB_DO(if (m_nCareerSlots < m_nPatrols) m_nCareerSlots = m_nPatrols)   // SH3A-23 (both branches): career records are indexed by patrol
     for (i = 0; i < 111; i++) {
         m_careers[i] = new(__FILE__, __LINE__) SCareer[m_nCareerSlots];
@@ -1476,14 +1477,16 @@ bool CGameInfo::CheckShipsInRange(CGameSimView *sim, int flood, int *compartment
         int mine = m_side, side = c->m_side;
         if ((mine == 2 && side == 1) || (mine == 1 && side == 2)) {
             if ((c->m_flags & 0xf) && !c->m_110 && c->m_11c && c->m_11c != 3) {
+                // SIM-209 (B, FixDangerStateTest): test the damage sums, not the (always set) pointers.  (Chosen before
+                // the distance, so the original's tests of dist stay one expression: docs/stability/FLOAT_RESTORE.md.)
+                bool testA = STAB_FIX(FixDangerStateTest) ? *dmgA != 0 : dmgA != 0;
+                bool testB = STAB_FIX(FixDangerStateTest) ? *dmgB != 0 : dmgB != 0;
                 float dist = ((sUnitContact *)c)->DistanceTo((CEarthCoords *)((SContact *)g_pOwnContact)->m_pos);
                 if ((c->m_type >= 0 && c->m_type <= 13) || (c->m_type >= 100 && c->m_type <= 104))
                     *type = 1;
                 if (c->m_type >= 300 && c->m_type <= 306)
                     *type = 2;
-                // SIM-209 (B, FixDangerStateTest): test the damage sums, not the (always set) pointers
-                if (STAB_FIX(FixDangerStateTest) ? !flood && ((*dmgA && (c->m_flags & 1)) || (*dmgB && dist < 1000.0f))
-                                                 : !flood && ((dmgA && (c->m_flags & 1)) || (dmgB && dist < 1000.0f)))
+                if (!flood && ((testA && (c->m_flags & 1)) || (testB && dist < 1000.0f)))
                     return true;
                 if (compartments[1] + compartments[0] && dist < 4500.0f)
                     return true;
@@ -2831,11 +2834,11 @@ void CGameInfo::ReInitPatrolsFile(const char *player)
 void CGameInfo::LoadCareerList()
 {
     int last = -1;
-    char cwd[256];
+    char cwd[260];              // SIM-206 correction: 1.4b's buffer is 512 bytes (getcwd([esp+0x244], 0x104), dir at +0x444)
     char dir[1024];
     char names[100][50];
     _finddata_t fd;
-    getcwd(cwd, STAB_SEL(256, 260));   // SIM-206: char cwd[256]
+    getcwd(cwd, 260);           // (was cwd[256] + getcwd(cwd, 256) when on: failed for a 256..259-char cwd, chdir(cwd) then used garbage)
     sprintf(dir, "%s/data/Cfg/Careers", GetUserPath());
     int res = chdir(dir);
     long h = _findfirst("*", &fd);
@@ -2860,7 +2863,7 @@ void CGameInfo::LoadCareerList()
         chdir(cwd);
     m_curCareer = 0;
     if (g_nbCareer > 110) {
-        char cwd2[256];
+        char cwd2[260];         // SIM-206 correction: getcwd is told 260 (1.4b 0x4f0920: cwd2 is the 256 bytes F+0x33c .. F+0x43c in front of the dead `dir`; getcwd is told 0x104 there too, the 4 bytes over go into `dir`)
         char dir2[1024];
         char path[1024];
         _finddata_t fd2;
@@ -3241,12 +3244,18 @@ void CGameInfo::PlayerAwardMedals()
     // A3-G2-03 (B, FixMedalExperienceSum, default 0): m_41c ("Experience") is already the running total at the end
     // of each patrol, so the loop above adds totals up (500 + 1500 per patrol: 2000, 5500, 10500, ..).  Fixed: the
     // total itself.  Off by default: the thresholds of stock and GWX (MedalScore up to 80000) are played against
-    // the sum.
-    if (STAB_FIX(FixMedalExperienceSum) && last >= 0)
-        renown = m_careers[career][last].m_41c;
-    for (i = 0; i < 7; i++)
-        if (renown >= m_medalRenown[i])
-            m_careers[career][last].m_420[i] = 4 + i;
+    // the sum.  (The fixed test has a loop of its own: the original's compares keep the sum in its x87 register,
+    // docs/stability/FLOAT_RESTORE.md.)
+    if (STAB_FIX(FixMedalExperienceSum) && last >= 0) {
+        float total = m_careers[career][last].m_41c;
+        for (i = 0; i < 7; i++)
+            if (total >= m_medalRenown[i])
+                m_careers[career][last].m_420[i] = 4 + i;
+    } else {
+        for (i = 0; i < 7; i++)
+            if (renown >= m_medalRenown[i])
+                m_careers[career][last].m_420[i] = 4 + i;
+    }
     m_careers[career][last].m_420[7] = -1;
     int nFull = 0, nIntact = 0;   // FITTED: block 7 reuses the block 8/9 counters (sh3.exe slot sharing)
     for (int i = 0; i < last + 1; i++) {
@@ -3885,7 +3894,7 @@ void CGameInfo::Init()
             m_careers[career][n].m_448[6] = g_careersIni.GetPrivateProfileInt(sec, "AftResExtern", 0);
             m_careers[career][n].m_renown = g_careersIni.GetPrivateProfileFloat(sec, "Renown", 0);
             m_careers[career][n].m_5c8 = g_careersIni.GetPrivateProfileBool(sec, "Finished", false);
-            m_careers[career][n].m_5c9 = g_careersIni.GetPrivateProfileBool(sec, "Finished", false);     // (sic)
+            m_careers[career][n].m_5c9 = g_careersIni.GetPrivateProfileBool(sec, STAB_FIX_SEL(FixCareerStatusText, "WarOver", "Finished"), false);     // (sic: 1.4b reads "Finished"; CAREER-STATUS reads "WarOver")
             m_careers[career][n].m_41c = g_careersIni.GetPrivateProfileFloat(sec, "Experience", 0);
             for (int i = 0; i < 10; i++) {
                 sprintf(key, "Medal%d", i);

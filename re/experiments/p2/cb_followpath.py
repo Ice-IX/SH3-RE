@@ -46,6 +46,6 @@ for tgt in (0, OBJ):
                          '--mem', '%08x=%s' % (OBJ2, obj_bytes([(0x2c, 0)]).hex()),
                          '--ret-of', 'indirect:0x%08x=0' % slot_target(2), '--ret-of', '%s=%d' % (FSO, FP),
                          '--mem', '%08x=%s' % (FP, obj_bytes([(0x2c, 0x20009000)]).hex())])
-run_set('camerabehavior', sys.argv[1], '10005880', variants, cases=3, fpcws=('0x027f', '0x007f'),
+run_set('camerabehavior', sys.argv[1], '10005880', variants, cases=3, fpcws=('0x037f', '0x027f', '0x007f'),
         common=['--reg', 'ecx=0x%08x' % THIS, '--pair-statics', '--name', '??_7CCameraTarget@@6B@=1000da48,%s' % CT_VT]
         + vt_args())

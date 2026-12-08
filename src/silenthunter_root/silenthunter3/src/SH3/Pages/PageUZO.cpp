@@ -59,7 +59,7 @@ void CPageUZO::Action(float dt)
 {
     if (m_state != 1)
         return;
-    float wet = m_wetness ? *m_wetness : 1.0f; STAB_DO(ISelection* sel = g_pSubWeapon ? (ISelection*)g_pSubWeapon->GetSelectionB() : 0; m_wetness = sel && sel->GetData() ? (float*)(sel->GetData() + 0xdac) : 0; wet = m_wetness ? *m_wetness : 1.0f)   // GB-17: the selection re-read every frame (the cached object may be gone)
+    float wet; STAB_DO(ISelection* sel = g_pSubWeapon ? (ISelection*)g_pSubWeapon->GetSelectionB() : 0; m_wetness = sel && sel->GetData() ? (float*)(sel->GetData() + 0xdac) : 0) wet = m_wetness ? *m_wetness : 1.0f;   // GB-17: the selection re-read every frame before the read (the cached object may be gone)
     if (wet != m_wet) {
         m_wet = wet;
         float alpha = __max(0.0f, __min(1.0f, 1.0f - wet)) * m_alpha0;

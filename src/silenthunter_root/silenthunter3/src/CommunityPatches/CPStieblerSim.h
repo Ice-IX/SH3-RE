@@ -16,6 +16,7 @@
 #define CPSTIEBLERSIM_H
 
 #ifdef CP_ENABLED
+#include "CommunityPatches.h"
 // ---------------------------------------------------------------- host macros (community-patch form)
 // Mission/MisFight.cpp (stiebler.cam_ship)
 #define CP_CAM_SQUADRON(rangeKm)    cp::hooks::CamSquadron(rangeKm);        // UpdateAirStrikes, strike size
@@ -26,7 +27,8 @@
 // Mission/MisUnitsConfig.cpp (stiebler.radar_on_turms): the player-settings lookup of GetUnitTexture
 #define CP_RADAR_TURMS(key, r)      cp::hooks::RadarOnTurms(key, r)
 // SH3/Pages/PageLayout.cpp (stiebler.weather_meter): the value the zoom marks are chosen by
-#define CP_WEATHER_METER(zoom)      zoom = cp::hooks::WeatherMeterZoom(zoom);
+// (the option tested inline: no call while zoom is live with it off; docs/stability/FLOAT_RESTORE.md)
+#define CP_WEATHER_METER(zoom)      if (g_cp.stiebler.weatherMeter) zoom = cp::hooks::WeatherMeterZoom(zoom);
 // game/TerUtils.cpp (stiebler.shallow_water_asdic): GetHeight's first corner sample
 #define CP_ASDIC_HEIGHT(h)          cp::hooks::AsdicHeightSample(h);
 

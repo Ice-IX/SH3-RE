@@ -19,7 +19,7 @@ M="${V%.act}.map"
 sym() { grep " $1 " "$M" | head -1 | awk '{print $3}'; }
 want() { [ -z "$NAMES" ] && return 0; for n in $NAMES; do [ "$n" = "$1" ] && return 0; done; return 1; }
 run() { name=$1; shift; want "${name%%/*}" || return 0
-  for fp in 0x027f 0x007f; do for sd in 1 7; do
+  for fp in 0x037f 0x027f 0x007f; do for sd in 1 7; do
     all=$($EMU "$@" --fpcw $fp --seed $sd 2>&1)
     out=$(echo "$all" | grep " cases: \|recorded\|Error\|error" | tail -2 | tr '\n' ' ')
     echo "$name/$fp/s$sd: $out" | cut -c1-300

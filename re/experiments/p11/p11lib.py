@@ -54,7 +54,7 @@ def u32(v):
     return struct.pack('<I', v & 0xffffffff).hex()
 
 
-def run_set(image, log, func, variants, common=(), cases=10, fpcws=('0x027f', '0x007f'), dll=None, record=False):
+def run_set(image, log, func, variants, common=(), cases=10, fpcws=('0x037f', '0x027f', '0x007f'), dll=None, record=False):
     dll = dll or DLLS[image]
     runs = fails = 0
     eq = 0

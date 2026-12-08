@@ -28,7 +28,7 @@ pc() {   # IMAGE FUNC P1EC-ARGS...: one run at both precisions
     img=$1; f=$2; shift 2
     [ -n "$ONLY" ] && [ "$ONLY" != "$img" ] && return
     new=$(dll "$img")
-    for cw in 0x027f 0x007f; do
+    for cw in 0x037f 0x027f 0x007f; do
         r=$(EMUCHECK_FPX=1 P1COV="$OUT/cov/$img.jsonl" python "$P1EC" "$f" --image "$img" --new "$new" --fpcw $cw "$@" 2>&1)
         s=$(printf '%s\n' "$r" | grep -- '-> \(PASS\|FAIL\)' | tail -n 1)
         echo "$img $f fpcw $cw $*: $s"

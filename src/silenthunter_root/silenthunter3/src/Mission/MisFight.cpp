@@ -285,12 +285,20 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
                 loadout = ld;
         }
     }
+    // MIS-33: base and target at one point (exact 0 only).  dist == 0 exactly when the three differences are 0 (the
+    // squares of nonzero x87 values do not underflow), so the test is made before the original's float block, which
+    // then keeps dx and dist in x87 registers (cl folds the two divisions into one reciprocal): FLOAT_RESTORE.md.
+    bool onePoint = StabOn() && from.m_dX - to.m_dX == 0.0 && from.m_dZ - to.m_dZ == 0.0 && from.m_fY - to.m_fY == 0.0f;
     double offX = from.m_dX - to.m_dX;
     double offZ = from.m_dZ - to.m_dZ;
     double dx = from.m_dX - to.m_dX, dz = from.m_dZ - to.m_dZ; float dy = from.m_fY - to.m_fY;
     double dist = sqrt(dy * dy + dz * dz + dx * dx);
-    offX = STAB_SEL(dist == 0.0 ? 41000.0 : offX / dist * 41000.0, offX / dist * 41000.0);   // MIS-33: base and target at one point (exact 0 only)
-    offZ = STAB_SEL(dist == 0.0 ? 0.0 : offZ / dist * 41000.0, offZ / dist * 41000.0);
+    double stepX = offX / dist * 41000.0;
+    double stepZ = offZ / dist * 41000.0;
+    if (onePoint) {
+        stepX = 41000.0;
+        stepZ = 0.0;
+    }
     TVector<CUnit*> group2;
     for (int i = 0; i < planes; i++) {
         char* name = ((SStrikeSim*)g_pSim)->m_pMission->m_usedNames.GetNextAvailableName(roster, ((SUnitsConfigView*)this)->m_nDate);
@@ -298,14 +306,14 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
             CP_CAM_RETURN;
         CP_CAM_PLANE(name) CUnit* u = new(__FILE__, __LINE__) CUnit((EUnitType)def->m_eType, base->m_pszCountry, def->m_pszClass, name,
                                                  (EUnitSide)base->m_nSide, (EUnitCommander)0, -1, (ECargoType)-1,
-                                                 to.m_dX + offX, to.m_dZ + offZ, from.m_fY, 0.0f,
+                                                 to.m_dX + stepX, to.m_dZ + stepZ, from.m_fY, 0.0f,
                                                  def->m_fSpeed * 0.8f, 1500, (ECrewRating)base->m_nCrewRating);
         u->m_ba0 = true;
         u->m_bb4 = false;
         u->m_nDate = ((SUnitsConfigView*)this)->m_nDate;
         ((SStrikeSim*)g_pSim)->m_pMission->AddUnit(u);
         u->AddWaypoint(to.m_dX, to.m_dZ, 100.0f, u->m_waypoints.m_size, u);
-        u->AddWaypoint(to.m_dX + offX, to.m_dZ + offZ, 1500.0f, u->m_waypoints.m_size, u);
+        u->AddWaypoint(to.m_dX + stepX, to.m_dZ + stepZ, 1500.0f, u->m_waypoints.m_size, u);
         u->SetWaypointsSpeed(def->m_fSpeed * 0.8f);
         if (loadout)
             u->m_pszLoadout = StrDup(loadout->m_pszName);

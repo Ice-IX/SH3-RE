@@ -15,6 +15,7 @@
 #include "../Stability/Stability.h"
 
 STAB_SWITCH(FixSunDeclination, 1)
+STAB_SWITCH(FixEnvDateAfterLoad, 1)
 extern unsigned int g_dwShipWakeColor;      // ShipWakeRender.cpp: the fast particle colours
 extern unsigned int g_dwShipWakeColor2;
 
@@ -1379,7 +1380,7 @@ bool SEnvMgr::UpdateTime(float dt)
     }
     if (m_fLastUpdate + m_fUpdateTime <= m_fTime || update) {      // P4b fix: <= (the original updates on equality too)
         update = true;
-        STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; m_fLastUpdate += m_fUpdateTime; if (!(m_fLastUpdate > o)) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below an ulp of the time never ends the loop
+        STAB_DO(while (m_fLastUpdate <= m_fTime) { float o = m_fLastUpdate; volatile float n = o + m_fUpdateTime; m_fLastUpdate = n; if (n <= o) m_fLastUpdate = m_fTime + 1.0f; }) STAB_ORIG(while (m_fLastUpdate <= m_fTime) m_fLastUpdate += m_fUpdateTime)   // GC-08: UpdateTime <= 0 or below half an ulp of the time never ends the loop: the stored float sum (as 1.4b reloads it) does not grow; a NaN ends it as the original
             // (GC-08: the loop body moved onto the line above)
         SunHorizontal(m_fLongitude, m_fLatitude, &m_date, &m_fSunAltitude, &m_fSunAzimuth, _unk_0x94);
         if (m_fSunAltitude > 0.0f)
@@ -1660,7 +1661,10 @@ void SEnvMgr::RandomWeather(double x, double z, unsigned int seed)
     float year = (float)fabs((float)(ENV_AT(unsigned short, root, 0x82E) - 1) * 30.5f + ENV_AT(unsigned short, root, 0x832) - 1.0f) * 0.0054644807f;
     if (year > 1.0f)
         year = 2.0f - year;
-    float yr = z < 0.0 ? 1.0f - year : year;     // P4b: the flipped year (53-bit exception: the original flips the stored float, P4.md)
+    // P4b: the flipped year.  The original flips the STORED float (a volatile copy: cl would take the register; restored
+    // 2026-11-29, docs/stability/FLOAT_RESTORE.md; was the 53-bit exception of P4.md)
+    volatile float yearStored = year;
+    float yr = z < 0.0 ? 1.0f - yearStored : year;
     float d = (float)fabs(yr - 0.5f);
     float s = 1.0f - (d + d);
     m_fSeason = s;
@@ -2452,7 +2456,7 @@ bool SEnvMgr::Init(sObject *obj, int time, int date, float lon, float lat)
     m_bNetWeather = false;
     m_bNetTime = false;
     m_bNetDateTime = false;
-    m_bMaster = MsgNet::GetDefaultIDManager()->vf18() || !GetMultiplayerMaster()->GetMode();     // vf18 is CIDManager::IsServer (bool: only al is defined; P4b found the old int view tested eax)
+    m_bMaster = MsgNet::GetDefaultIDManager()->vf18() || STAB_SEL(!GetMultiplayerMaster() || !GetMultiplayerMaster()->GetMode(), !GetMultiplayerMaster()->GetMode());     // vf18 is CIDManager::IsServer (bool: only al is defined; P4b found the old int view tested eax); SH3A-15: no Multiplayer.Master (act not loaded): master, as single player / SH3A-15
     m_dShipsX = 1e+38;
     m_dShipsZ = 1e+38;
     m_bMPMode3 = false;
@@ -2709,6 +2713,24 @@ void SEnvMgr::Animate(float dt)
                 m_date.m_nMinute = m_net.m_nMinute;
                 m_date.m_nSecond = m_net.m_nSecond;
                 m_fTime = m_fLastUpdate = m_date.GetTime();
+                // GC-16 (B, FixEnvDateAfterLoad): the first frame after an in-mission load (m_bMPMode3: the save's
+                // messages came in session mode 3).  The save's date message (CNSEnvMgrDateTimeMsg::OnReceive,
+                // original 0x1000c280) has set m_nNetDate and m_bNetDateTime, but its only reader is SetTime's
+                // branch for a machine that is not the master (0x10009cd2), and the load's ConfigObject(0) has made
+                // this one the master before the first frame: the date stays the one Init read from the mission
+                // (the start of the mission or patrol), only the time of day is taken here.  The fix takes the
+                // saved year / month / day here too (a date that is no calendar date is ignored), and puts the
+                // sky update back by one period so that the next frame's UpdateTime computes sun and moon for
+                // the loaded date and time.  A multiplayer client (m_bMPMode3 false) is not touched.
+                if (STAB_FIX(FixEnvDateAfterLoad) && m_bMPMode3 && m_bNetDateTime) {
+                    int ymd = m_nNetDate, mo = ymd / 100 % 100, d = ymd % 100;
+                    if (ymd > 0 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+                        m_date.m_nYear = ymd / 10000;
+                        m_date.m_nMonth = mo;
+                        m_date.m_nDay = d;
+                        m_fLastUpdate = m_fTime - m_fUpdateTime;
+                    }
+                }
                 changed = true;
             }
         }

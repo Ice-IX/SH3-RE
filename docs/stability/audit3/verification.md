@@ -99,11 +99,11 @@ same cases and the same values:
 | `CollidePair` 0x1000b630 | 16 runs pass | 3 runs fail | 3 runs fail | 1 float ulp in a stored contact value |
 | `SweptSphere` 0x100157b0 | 11 runs pass | 4 runs fail (5 of 300 cases in the generic run) | the same 4 | returned time differs by about 1e-7 relative |
 | `SH3ColManager::RayCollide` 0x1000c8b0 | 24 runs pass | 24 runs pass | 24 runs pass | (P7's "1 ulp, not located" not reproduced without `--fpx`) |
-| EnvSim `SEnvMgr::RandomWeather` 0x100099e0 | 400 / 400 equal (two seeds) | 35 and 33 of 400 differ | 35 and 33 of 400 differ | 1 float ulp in `m_fSeason` (+0x3d8) and +0x3e4; P4 reports the weather hours can differ by 1 (47 / 48) |
+| EnvSim `SEnvMgr::RandomWeather` 0x100099e0 | 400 / 400 equal (two seeds) | 35 and 33 of 400 differ | 35 and 33 of 400 differ | 1 float ulp in `m_fSeason` (+0x3d8) and +0x3e4; P4 reports the weather hours can differ by 1 (47 / 48). **Restored 2026-11-29**: the flip of the stored float; 1200 of 1200 equal at 0x037f / 0x027f / 0x007f (../FLOAT_RESTORE.md) |
 
 Limits of this measurement: single functions with generated inputs, callees not executed, the emulator's x87;
 the DLLs are the end-of-stage-1 builds, not HEAD (HEAD changed these files only by STAB guards; not re-run).
-Scripts and outputs: `C:\Users\imthe\AppData\Local\Temp\claude\audit3_verify\lead\` (`p7run.py`, `p7out.txt`).
+Scripts and outputs: `%TEMP%\claude\audit3_verify\lead\` (`p7run.py`, `p7out.txt`).
 
 ### Does it change game state in our build, and how much
 
@@ -2009,6 +2009,8 @@ several of these (e.g. Torpedo::Update, SimPutDouble), so a comparison bounded b
   `100094db fld dword [esi+0x6c]`. Ours (eos_final, 0x10008dd0): `10009025 faddp` / `10009027 fstp [esp+0x18]` /
   `1000902b fld [esp+0x18]` / `10009033 fcomp 0.0` / `10009039 mov [esi+0x6c],ecx` / `10009043 fld [esp+0x18]` /
   `10009047 fcomp st(1)`. limit is unrounded on both sides; only dot differs.
+- Restored 2026-11-29 (../FLOAT_RESTORE.md): the two beam tests on the unrounded dot (`fcom 0.0` / `fcom st(1)`), then
+  the member store, and the volume term reloads the member, as the original.
   Source `src/SH3Sound/SonarCtl.cpp:190-191`, same at v1.3 and HEAD (no diff v1.3..HEAD in this file).
 - Effect at 64-bit precision: `dot > limit` can differ when dot lies within half a float ulp of limit; `dot > 0`
   only if the unrounded dot underflows float (never in practice). One contact, one frame, at the exact beam edge:

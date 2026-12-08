@@ -679,7 +679,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 | [SH3B-35](#sh3b-35) | wrong | H | SH3B | m_bac[7] is the same memory as m_be4[0] (equipment group 7 and coating group 0 share a list) |
 | [SH3B-51](#sh3b-51) | wrong | H | SH3B | Radio message list may map rows to the wrong messages (suspicious) |
 | [SIM-15](#sim-15) | wrong | H | SIM | CSimUnit::GetLight: point lights brighten with distance, and a spot light's cone gives zero light (suspicious, not settled) |
-| [SIM-112](#sim-112) | wrong | H | SIM | the magnetic pistol's proximity signal uses the world z component (unsettled) |
+| [SIM-112](#sim-112) | wrong | H | SIM | the magnetic pistol's proximity signal uses the world z component (not a 1.4b bug: a reconstruction error, fixed 2026-11-30) |
 | [SIM-118](#sim-118) | wrong | H | SIM | a searchlight aims through a raw pointer into a recyclable contact record (minor) |
 | [SIM-219](#sim-219) | wrong | H | SIM | The cloned torpedo controller is not counted but is uncounted |
 | [MIS-70](#mis-70) | wrong | H | MIS | Contact timestamps are not rebased when a save is loaded (unverified dependency) |
@@ -910,7 +910,7 @@ The behaviour review of these entries is [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md):
 - Where: Main.cpp:113-115, `MainWndProc` (SH3 0x00401830)
 - Origin: original
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-16)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sh3a-16). Re-check 2026-11-30 against the original binary: not a bug (CanClose 0x402d70 never reads `this`; the close before CGame exists exits cleanly); the fix was removed, see STABILITY_FIXES.md (Not fixed)
 - Kind: crash
 - Confidence: H
 - What: `case WM_CLOSE: if (g_pGame->CanClose()) {...}` - no NULL test, while WM_ACTIVATEAPP in the same function tests g_pGame. Messages are dispatched by the first `DoFrame()` (Main.cpp:275) before `new CGame` (line 276). The intro's window procedure swallows WM_CLOSE (Intro/Windowless.cpp:497), but Alt+F4 pressed during `Init3DEngine` / after the intro is queued and is turned into WM_CLOSE by DefWindowProc (line 123) in that first DoFrame. After a successful close `g_Window` is deleted but not cleared.
@@ -2387,12 +2387,13 @@ Lines 5887-11741 (from BalanceAll 0x4291a0 to SaveScrollOrigin 0x43c010, includi
 - Where: SH3Sim/SimUnit.cpp:474-485, CSimUnit::GetLight (SH3SIM 0x100314c0)
 - Origin: original (FUNC-EQ)
 - Category: B
-- Behaviour review: visible, gets a switch (milder than the entry); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-15)
+- Behaviour review: not applied, no switch (distance part milder than the entry; beam test reversed in 1.4b, kept as 1.4b (the user's decision, 2026-11-30)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-15)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `inv` = 1/distance (scene units); `v = in / (inv + inv + 1)` = in * d / (d + 2), so a unit gets MORE light from a point/spot light the farther away it is, up to the range (+0xE4), where it drops to 0. For a spot (0x10), `if (dot(dir_to_unit, light's y axis) > cos(cone)) v = 0`: inside the cone gives no light, outside gives light. That holds unless the engine's spot axis is -y. I could not confirm the sLight axis convention.
 - Trigger/effect: the AI's visual detection (Detect, "Light factor") of a target lit by a searchlight or flare would be weakest when the target is in the beam and close. That could explain lit targets being missed by the AI.
 - Fix idea: check sLight's spot direction in Kernel. If the beam is +y, invert the test and use in / (2*d + 1) (switchable).
+- Re-check 2026-11-30 (original binaries): the beam is -y (Kernel ActivateLight 0x10006c80, `fchs` x3 at 0x10006f0b-0x10006f1b), so c = -cos(angle to the beam axis) and `c > cos(half-angle)` (SH3Sim 0x1003160b-0x10031624) zeroes only a cone behind the lamp: a lit searchlight lights every unit in range wherever it points. Not "inside the cone gives no light". Kept as 1.4b, the user's decision 2026-11-30 (GAMEPLAY_FIXES.md#sim-15).
 
 <a id="sim-16"></a>
 #### SIM-16: cmdr_AIFight::vf31 treats another unit's leader as a fight commander without a class test (suspicious)
@@ -2440,8 +2441,8 @@ Notes (checked, no bug):
 - Behaviour review: visible, gets a switch (confirmed); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-101)
 - Kind: wrong behaviour
 - Confidence: E
-- What: the master stores the shot's direction at `m_Data + m_n1A4*12` (sparse, by barrel) and posts one message per shell (single-bit mask, cleared by Serialize). Serialize keeps the sparse layout (`v += 3` for every bit). The receiver walks `d` densely: `d = m_Data; ... if (bit) { Shoot(i, ..., d, ...); d += 3; }`, so for barrel i > 0 it uses slot 0, which holds whatever the last bit-0 message left (or zeros: the ctor memsets m_Data).
-- Trigger/effect: multiplayer (and any replay that applies these as remote messages): shells of muzzles 1..7 on the clients fly along muzzle 0's last direction; for an AA gun that cycles muzzles, a stale aim, and a zero velocity (shell drops at the gun) until muzzle 0 has fired once on that machine. Client-side shell paths differ from the master's.
+- What: the master stores the shot's direction at `m_Data + m_n1A4*12` (sparse, by barrel) and ORs the barrel's bit into the queued message's mask (0x10029e7e; CMessenger::Post refuses a second post while it is queued, and Serialize clears the mask), so one message can carry several barrels. Serialize keeps the sparse layout (`v += 3` for every bit). The receiver walks `d` densely: `d = m_Data; ... if (bit) { Shoot(i, ..., d, ...); d += 3; }`, so the k-th set bit reads slot k: a barrel fired without the lower-numbered barrels in the same message reads a lower barrel's slot, which holds whatever an earlier message left (or zeros: the ctor memsets m_Data). Barrels fired together from 0 up are right. (Re-checked in the binary 2026-11-30; an earlier version said one message per shell, every barrel reading slot 0.)
+- Trigger/effect: multiplayer (and any replay that applies these as remote messages): a shell of a muzzle fired without the lower muzzles in the same message flies along a lower muzzle's last direction on the clients (e.g. muzzle 1 alone along muzzle 0's); for an AA gun that cycles muzzles, a stale aim, and a zero velocity (shell drops at the gun) until that lower muzzle has fired once on that machine. Client-side shell paths differ from the master's.
 - Fix idea: in OnNetMessage use `d = m_Data + i*3` (advance per bit index, not per set bit).
 
 <a id="sim-102"></a>
@@ -2576,6 +2577,8 @@ Notes (checked, no bug):
 
 <a id="sim-112"></a>
 #### SIM-112: the magnetic pistol's proximity signal uses the world z component (unsettled)
+
+**Update 2026-11-30:** reconstruction error, not a 1.4b bug (found 2026-11-30): 1.4b reads the vertical component. At SH3Sim 0x10022ca9 `fld [esp+0x24]` runs while FastNormalize's two arguments are still pushed, so it reads d+4 = d[1]; the DLL rebuild (v1.3 .. v2.0) wrote `d[2]`, and the audit took that source for the original. The switch's 1 was the original behaviour, its 0 (and `[Stability] Enabled=0`) the reconstruction error. The switch was removed: the code reads d[1] always (emulation: 300 magnetic cases equal to 1.4b; the switch at 0 differed in 107).
 
 - Where: SH3Sim/Torpedo.cpp:597-608, amun_Torpedo::Update (SH3SIM 0x10021fc0)
 - Origin: original (MATCH)
@@ -2820,7 +2823,7 @@ Notes (checked, no bug):
 - Where: gameinfo.cpp:2126-2135 CGameInfo::~CGameInfo (SH3 0x4e4460); constructor 479-484 (0x4fdda0)
 - Origin: original
 - Category: A
-- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-212)
+- Cause review: milder than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#sim-212). Re-check 2026-11-30 against the original binary: not a bug (both forms are the same single free in 1.4b 0x4e449b); see STABILITY_FIXES.md (Not fixed)
 - Kind: crash (possible) / UB
 - Confidence: H
 - What: `delete m_patrols[i]` / `delete m_careers[i]` free memory allocated with `new SPatrol[n]`. The types are POD and use the engine allocator, so this is benign in practice. The constructor's `src->AddListener(this)` has no matching removal. The event source is a controller in CGameSim's sub-objects, and CGameSim deletes m_gameInfo before its sObject base destroys them.
@@ -2953,7 +2956,7 @@ Notes (checked, no bug):
 - Behaviour review: visible, gets a switch (confirmed (mods/translations only)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#sim-221)
 - Kind: wrong behaviour / corruption
 - Confidence: E
-- What: GetLength returns `char`, so for FONT_ONELINE `m_lineEnds[0] = GetLength() - 1` is wrong for any text with more than 127 visible characters: 128..255 give a negative end (nothing is drawn), and longer texts are drawn up to length mod 256. In ComputeLines the loop breaks only at m_lineCount == 0x400 and then writes `m_lineEnds[m_lineCount]`, i.e. into m_lineCount itself. A box narrower than one glyph puts one character per line, so a text of more than 1024 characters reaches this.
+- What: GetLength returns `char`, so for FONT_ONELINE `m_lineEnds[0] = GetLength() - 1` is wrong for any text with more than 127 visible characters: 128..255 give a negative end (nothing is drawn), and longer texts draw their first (length mod 256) characters when that remainder is below 128, nothing otherwise (`movsx ecx,al` at 0x50e2f2). In ComputeLines the loop breaks only at m_lineCount == 0x400 and then writes `m_lineEnds[m_lineCount]`, i.e. into m_lineCount itself. A box narrower than one glyph puts one character per line, so a text of more than 1024 characters reaches this.
 - Trigger/effect: Long one-line labels or tooltips (translations, mods) are cut or disappear. The line-table overflow resets the line count to a wrong value (wrong drawing, no crash seen).
 - Fix idea: Return int, and break at FONT_MAX_LINES - 1 so the final store stays in bounds.
 
@@ -4785,11 +4788,11 @@ Notes (checked, no bug):
 - Where: Multiplayer/Client.cpp:825-832, CClient::OnReceive_PlayerPing (0x10001bd0)
 - Origin: original
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-105)
+- Cause review: worse than the entry; see [STABILITY_FIXES.md](STABILITY_FIXES.md#mp-105)
 - Kind: corruption (memory)
 - Confidence: E
-- What: `if (i < 0) Trace(...); m_Players[i].m_nPing = ping;` has no return. Index -1 lands on CClient+0xC0 = m_Barriers[2].m_Sources[7].
-- Trigger/effect: a ping for a player who already left overwrites a barrier-2 source id. Usually harmless; at worst a wrong duplicate test on barrier 2.
+- What: `if (i < 0) Trace(...); m_Players[i].m_nPing = ping;` has no return. Index -1 lands on CClient+0x98 = m_Barriers[1].m_nSources (1.4b 0x10001c1c).
+- Trigger/effect: a ping for a player who already left overwrites barrier 1's source count with the ping value; the next source added to barrier 1 is then written that many slots in, past its 8-slot array (unbounded in 1.4b, 0x10002b74): object/heap corruption.
 - Fix idea: return after the Trace.
 
 <a id="mp-106"></a>
@@ -5293,7 +5296,7 @@ Notes (checked, no bug):
 - Where: SH3Collisions/SH3ColManager.cpp:1151-1225 and 1226-1298, SH3ColManager::Action (SH3COLLISIONS 0x1000d5a0); ColisionableObject.cpp:403 (Break 0x10001e70: `m_Node.Remove()`)
 - Origin: original
 - Category: B
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-17)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-17). Re-check 2026-11-30 against the original binaries: not a bug (the live next step ends the pass; the break's removal is deferred, no use after free); the fix and A2-SIM-02 were removed, see STABILITY_FIXES.md (Not fixed)
 - Behaviour review: not player-visible, moved to category A (not player-visible (should be category A)); see [GAMEPLAY_FIXES.md](GAMEPLAY_FIXES.md#col-17)
 - Kind: wrong behaviour
 - Confidence: E
@@ -5475,7 +5478,7 @@ Notes (checked, no bug):
 - Where: SH3Controllers/BirdCtrl.cpp:479-493, BirdCtrl::Action, case 2 (SH3CONTROLLERS 0x10002960)
 - Origin: original (Action is FUNC-EQ, P5)
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-50)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#col-50). Re-check 2026-11-30 against the original binary: not a bug of 1.4b (0x10002eed `je 0x10002f33` sets lost for a NULL unit); a reconstruction error of our case 2, corrected without a switch (STABILITY_FIXES.md, Reconstruction corrections)
 - Kind: crash
 - Confidence: E
 - What: `u = m_pUnit = m_Target.Get(); if (u) {... lost = dist > 160;} if (m_fModeTime > 150 || lost) {...} else VecCopy(m_Goal, u->local.t);` - when the sAutoPointer has been cleared (the unit died), `lost` stays false and the else branch reads `u->local.t` with u == NULL.
@@ -7619,8 +7622,8 @@ Notes (checked, no bug):
 - Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gb-06)
 - Kind: corruption (memory) / crash
 - Confidence: H
-- What: the models' rows hold `&m_entries[i]` (GetItem). ResetAlpha runs `Fill()` (m_entries.clear() + push_back, which reallocates once the count exceeds the old capacity) and then `Sort(col)` on the OLD m_rows, which still point into the old buffer; Rebuild only happens later in CListModelCtl::Action. Sort does work only when the sort column differs from the last one (the player clicked another header on an earlier visit). Results' Compare then reads `a->m_unit->m_name` through a pointer taken from freed memory.
-- Trigger/effect: open results, sort by another column, leave, and open it again after more units were sunk (other players still playing after the local mission end, NetFinal -> classament/results): reads of freed heap; usually harmless garbage order, a CTD if the freed block was reused.
+- What: the models' rows hold `&m_entries[i]` (GetItem). ResetAlpha runs `Fill()` (in 1.4b, 0x48e3b0, it frees the old entry buffer on every call: EngFree at 0x48e3cf; corrected by the re-check of 2026-11-30) and then `Sort(col)` on the OLD m_rows, which still point into the old buffer; Rebuild only happens later in CListModelCtl::Action. Sort does work only when the sort column differs from the last one (the player clicked another header on an earlier visit). Results' Compare then reads `a->m_unit->m_name` through a pointer taken from freed memory.
+- Trigger/effect: open results, sort by another column, leave, and open it again (any re-open, NetFinal -> classament/results): reads of freed heap; usually harmless garbage order, a CTD if the freed block was reused.
 - Fix idea: call Rebuild (or clear m_rows) inside Fill before sorting.
 
 <a id="gb-07"></a>
@@ -8304,7 +8307,7 @@ Notes (checked, no bug):
 - Where: camera/CameraBehavior/Springs.cpp:157-162, CRotSpring::Action (CAMERABEHAVIOR 0x1000ac90)
 - Origin: original
 - Category: A
-- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-25)
+- Cause review: confirmed; see [STABILITY_FIXES.md](STABILITY_FIXES.md#gd-25). Re-check 2026-11-30 against the original binary: not a bug (Kernel Normalize 0x1000ac60 keeps a zero vector at (0,0,0)); the fix was removed, see STABILITY_FIXES.md (Not fixed)
 - Kind: wrong behaviour
 - Confidence: H
 - What: `Normalize(m_vTarget, target - camera)` with no length test; a zero difference gives NaN, which the spring integrates into m_vOut and `asin`/`atan2` turn into a NaN rotation.

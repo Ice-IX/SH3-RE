@@ -14,12 +14,15 @@
 
 #ifdef CP_ENABLED
 #include "CPHooks.h"
+#include "CommunityPatches.h"
 
 // ---------------------------------------------------------------- the CP form of the host macros
 // PageBarracks.cpp
-#define CP_BARRACKS_ITEM_HOURS(f, t, buf)   (cp::hooks::BarracksRepairHours(t, buf) || (f(t, buf), true))
+// (The two float hooks test their options inline: with them off no call is made while the float is live, so the
+// value is the original's; docs/stability/FLOAT_RESTORE.md.)
+#define CP_BARRACKS_ITEM_HOURS(f, t, buf)   (g_cp.hsie.realisticRepair ? (cp::hooks::BarracksRepairHours(t, buf) || (f(t, buf), true)) : (f(t, buf), true))
 #define CP_BARRACKS_REPAIR_DECAY(f, dt, p)  (cp::hooks::BarracksRepairItem(p), f(dt, p), cp::hooks::BarracksRepairItem(0))
-#define CP_BARRACKS_DECAY_STEP(step, v)     cp::hooks::BarracksDecayStep(step, v)
+#define CP_BARRACKS_DECAY_STEP(step, v)     ((g_cp.hsie.oxygenSupply || g_cp.hsie.realisticRepair) ? cp::hooks::BarracksDecayStep(step, v) : (step))
 #define CP_BARRACKS_O2_TICK(air, mode, crew) if (!cp::hooks::BarracksOxygenTick(air, mode, crew))
 #define CP_BARRACKS_O2_SURFACED()           if (!cp::hooks::BarracksOxygenSurfaced())
 // CareerUtils.cpp

@@ -373,6 +373,7 @@ own `FullScreen` key). File present: a missing key takes the GWX value. User gui
 | UIFilter | Linear, Point (only when the UI is scaled) | Linear | Linear |
 | FOVMode | Vanilla, HorPlus (never on reticle views) | Vanilla | Vanilla |
 | AntiAliasing | int MSAA samples, 0 = off, 2..16 (needs our Kernel.dll; else off, logged) | 4 | 0 |
+| SunHaloBrightness | int 0..16: multiplies the visible-pixel count of the sun halo (game/SunHalo.cpp) | 4 | 1 |
 
 ### [Debug]  (stage 3a: diagnostics for comparing two builds; STAGE3A_WORKPLAN.md section 6)
 

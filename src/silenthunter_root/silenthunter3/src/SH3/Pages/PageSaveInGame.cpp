@@ -208,7 +208,7 @@ void CPageSaveInGame::QuitGame()
     Refresh();
     if (SH3Commands::IsContextActive("ModalMsg"))
         SH3Commands::PopContext();
-    if (GetMultiplayerMaster()->GetMode() == 1)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         SendCommand(0x1c, 0, 0, 0);
     else
         SendCommand(0x1b, 0, 0, 0);
@@ -281,7 +281,7 @@ void CPageSaveInGame::ResetAlpha()
         else
             m_slots[2]->m_focusable = 0;
     }
-    if (GetMultiplayerMaster()->GetMode() == 1)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         m_slots[0]->m_state = 0;
     else
         m_slots[0]->m_state = 1;
@@ -300,7 +300,7 @@ int CPageSaveInGame::SaveReplay(bool msf)
     char path[0x800];
     args.dir = m_replayDir;
     args.name = m_name;
-    INetState* st = GetMultiplayerMaster()->GetState();
+    STAB_RETV(!GetMultiplayerMaster(), 0) INetState* st = GetMultiplayerMaster()->GetState();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
     if (msf) {
         sprintf(path, "%s/%s.msf", args.dir, args.name);
         if (st->GetWriter()->Write(g_LastMission, path))
@@ -366,7 +366,7 @@ int CPageSaveInGame::SaveGame(bool msf)
     char path[0x800];
     args.dir = m_saveDir;
     args.name = m_name;
-    INetState* st = GetMultiplayerMaster()->GetState();
+    STAB_DO(if (!GetMultiplayerMaster()) { StabSideEnd(args.dir, args.name, false); return 0; }) INetState* st = GetMultiplayerMaster()->GetState();   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
     if (msf) {
         sprintf(path, s_stabSetTmp ? "%s/%s.msf" STAB_TMP_SUFFIX : "%s/%s.msf", args.dir, args.name);   // A3-FIX-01
         if (st->GetWriter()->Write(g_LastMission, path)) {
@@ -432,8 +432,8 @@ void CPageSaveInGame::SaveCareerGame(const char* crew)
         SSaveArgsK args;
         args.dir = m_saveDir;
         args.name = m_name;
-        INetState* st = GetMultiplayerMaster()->GetState();
-        bool saved = st->Command(0x12f, &args) != 0;
+        INetState* st = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetState() : 0, GetMultiplayerMaster()->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): not saved
+        bool saved = STAB_SEL(st != 0, true) && st->Command(0x12f, &args) != 0;   // SH3A-15
         StabSideEnd(m_saveDir, m_name, saved);      // A3-FIX-01
         s_stabCareerSave = saved ? 0 : 2;   // A3-G1-01
         g_pExitPrompt_r3->ShowOK("", !saved ? g_MenuStrings.GetString(0xbcf) : g_MenuStrings.GetString(0xbce));

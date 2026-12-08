@@ -9,10 +9,10 @@ CMPF="--follow ?GetTypeCategory@@YAHH@Z --follow ?IsAirType@@YA_NH@Z --follow 10
 P="--pop 3f500240=16 --pop 3f5002c0=16 --pop 3f500340=16 --pop 3f6000c0=8 --pop 3f600080=8"
 V=279c,27ac,27bc,27cc,27dc,27ec,27fc,280c,281c,282c,283c
 for f in 0x1000e350 0x10013610; do P3_GEN=gen_misc.py:gen_cmp R x $f --cases 400 $CMPF; done
-for fp in 0x027f 0x007f; do P3_GEN=gen_misc.py:gen_center R x 0x100188e0 --cases 300 --fpcw $fp; done
+for fp in 0x037f 0x027f 0x007f; do P3_GEN=gen_misc.py:gen_center R x 0x100188e0 --cases 300 --fpcw $fp; done
 P3_GEN=gen_misc.py:gen_savelayer R x 0x1000b000 --cases 200 $P
 P3_GEN=gen_misc.py:gen_savelayer R x 0x10008280 --cases 200 $D
-for fp in 0x027f 0x007f; do P3_ELFILL=small P3_GEN=gen_misc.py:gen_savelayer R x 0x100083c0 --cases 150 --fpcw $fp --follow "?SubstractMinutesFromDateAndTime@@YAXJJJPAJ0@Z"; done
+for fp in 0x037f 0x027f 0x007f; do P3_ELFILL=small P3_GEN=gen_misc.py:gen_savelayer R x 0x100083c0 --cases 150 --fpcw $fp --follow "?SubstractMinutesFromDateAndTime@@YAXJJJPAJ0@Z"; done
 for f in 0x10003770 0x10003950 0x10003b00; do R x $f --cases 100; done
 P3_GEN=gen_misc.py:gen_vecobj R x CC4 --name CC4=10015bf0,10015a30 --cases 100
 P3_GEN=gen_misc.py:gen_vecobj R x CC0 --name CC0=10016b50,100169a0 --cases 100

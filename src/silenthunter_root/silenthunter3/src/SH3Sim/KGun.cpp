@@ -330,6 +330,24 @@ struct CSimClock
     virtual float GetTime();                                               // 7
 };
 
+// SimRandom (Cannon.cpp) and SimMul (SimUnit.h) as the original's LTCG inlined them into CSimKGunNet::OnNetMessage:
+// the spin's v[2] goes into the product unrounded from its x87 register.  The stage-2 guards made LTCG call them
+// instead (v[2] stored to a float first); docs/stability/FLOAT_RESTORE.md.   // FITTED
+static __forceinline float KGunNetRandom(float lo, float hi)
+{
+    if (lo >= hi)
+        return hi;
+    return (float)((Random32() * (1.0 / 4294967296.0)) * (hi - lo)) + lo;
+}
+static __forceinline void KGunNetMul(float *out, SSimMat3 &m, float *v)
+{
+    float a = m.m[0][0] * v[0] + m.m[0][1] * v[1] + m.m[0][2] * v[2];
+    float b = m.m[1][0] * v[0] + m.m[1][1] * v[1] + m.m[1][2] * v[2];
+    out[2] = m.m[2][0] * v[0] + m.m[2][1] * v[1] + m.m[2][2] * v[2];
+    out[0] = a;
+    out[1] = b;
+}
+
 // The slave throws the charge of the record the master threw: the launch flash at the thrower, a
 // new charge at the thrower's arm (its arm object cloned below it), the master's depth setting and
 // velocity, a random spin, then the charge is run for the message's age.
@@ -372,10 +390,10 @@ int CSimKGunNet::OnNetMessage(CSimMsg *msg)
         d->UpdateMatrix(1);
         amun_DepthCharge *dc = (amun_DepthCharge *)SimFindCtl(d, DEPTHCHARGE_CLASSID, 0); STAB_RETV(!dc, 1)   // SIM-115
         float v[3];
-        v[0] = SimRandom(-5.0f, 5.0f) * 3.1415925f;
+        v[0] = KGunNetRandom(-5.0f, 5.0f) * 3.1415925f;
         v[1] = 0;
-        v[2] = SimRandom(-0.5f, 0.5f) * 3.1415925f;
-        SimMul(dc->m_vE0, *(SSimMat3 *)&((sObject *)target)->world, v);
+        v[2] = KGunNetRandom(-0.5f, 0.5f) * 3.1415925f;
+        KGunNetMul(dc->m_vE0, *(SSimMat3 *)&((sObject *)target)->world, v);
         dc->m_vVel[0] = f->m_v40[0];
         dc->m_vVel[1] = f->m_v40[1];
         dc->m_vVel[2] = f->m_v40[2];

@@ -46,12 +46,12 @@ float HydrophoneDepthOf(int boatClass)
     return kHydrophoneDepth[ClassIndexOf(boatClass)];
 }
 
-// H.sie V16B1: hsie.wo_range_inaccuracy (cave 0x6331a2 + range_round 0x6331e7)
+// H.sie V16B1: hsie.wo_range_inaccuracy (cave 0x6331a2 + range_round 0x6331e7).  The cave rounds the product in st0 (1.4b 0x513c87 `fild; fmul dword`: 250 x 0.1f = 25.00000037, not 25.0f), so 25.0 .. 25.1 km gives 50 as in GWX (not the tie 0.5 -> 0)
 float WatchOfficerRangeOf(float hundreds, bool inKm, bool fixKm)
 {
     if (inKm && fixKm)
         return (float)(core::RangeRoundOf(hundreds * 100.0f) * 0.001);
-    return core::RangeRoundOf(inKm ? hundreds * 0.1f : hundreds * 100.0f);
+    return (float)core::RangeRoundOf(inKm ? (double)hundreds * 0.1f : (double)hundreds * 100.0f);
 }
 
 // H.sie V16B1: hsie.radar_fix, the off path (cave 0x63326b: `fcomp table; jb keep`)

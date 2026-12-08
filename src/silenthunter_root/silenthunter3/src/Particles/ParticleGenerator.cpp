@@ -318,7 +318,7 @@ void ParticleGenerator::CreateParticles(ParticleDesc *descs, int n, float dt, Pa
             x = d->m_Life[0] * d->m_Creation.Value * m_DensityScale * m_LifeScale * m;
             if (m_IsDensityModifierActive)
                 x *= m_fDensity;
-            STAB_DO(if (!(x >= 0.0f)) x = 0.0f; else if (x > 4194304.0f) x = 4194304.0f) count = FtoB(x + 5.0f);   // COL-69: FtoB is valid for 0..2^23 only
+            count = FtoB(x + 5.0f);     // (COL-69: outside 0..2^23 FtoB gives another count in 0..2^23-1, no fault; a count of 0 is caught at the allocation below)
             if (d->m_MaxParticles > 0 && d->m_MaxParticles < count)
                 count = d->m_MaxParticles;
             d->m_pParticles = EngAlloc(count * size, __FILE__, __LINE__); STAB_DO(if (!d->m_pParticles) { m_bStopped = true; count = 1; d->m_pParticles = EngAlloc(size, __FILE__, __LINE__); })   // COL-69: a failed pool: one element, generator stopped

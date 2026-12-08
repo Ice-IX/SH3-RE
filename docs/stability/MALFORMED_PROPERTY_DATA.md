@@ -293,7 +293,7 @@ Not a problem of the x87 build. See section B.
 
 ## Scripts and results
 
-All under `C:\Users\imthe\AppData\Local\Temp\claude\prop_audit\`:
+All under `%TEMP%\claude\prop_audit\`:
 
 | File | Purpose |
 |---|---|

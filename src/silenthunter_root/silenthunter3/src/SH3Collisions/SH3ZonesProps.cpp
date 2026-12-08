@@ -473,7 +473,7 @@ CZonesPropsData::CZonesPropsData(sRuntimeInstance **list, unsigned int owner) : 
         } while (strlen(text) && k < 100);
 
         t->m_nFather = ini.GetPrivateProfileInt(m_pProps->m_pTypeNames[i], "Father", -1);
-        if (STAB_SEL(t->m_nFather > m_pProps->m_nTypes - 1 || t->m_nFather < -1, t->m_nFather > m_pProps->m_nTypes - 1)) {   // COL-11: Father < -1 too
+        if (t->m_nFather > m_pProps->m_nTypes - 1) {     // (COL-11: Father < -1 is kept as in the original: it is only compared, never an index)
             WriteLog("The zone type %s has invalid father\n", m_pProps->m_pTypeNames[i]);
             t->m_nFather = -1;
         }

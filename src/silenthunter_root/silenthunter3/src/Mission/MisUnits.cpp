@@ -136,7 +136,7 @@ void CMisUnitsConfig::Reset()
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
-#define CP_MISUNITS_MARKER(i, unit)
+#define CP_MISUNITS_MARKER(i, unit, player)
 #define CP_MISUNITS_HYDRO_SENSOR(sensor)
 #endif
 #line 133
@@ -391,7 +391,7 @@ void CMisUnitsConfig::SetupUnit(CUnit* unit)
         unit->m_fY = g_pSim->m_pTerrain->m_pHeight->GetHeight(unit->m_dX, unit->m_dZ);
     g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
     unit->m_pObject = g_pSim->CreateUnitObject(unit, unit->m_pszClass);
-    if (unit != m_pPlayerUnit && GetMultiplayerMaster()->GetMode() == 3)
+    if (unit != m_pPlayerUnit && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         ((SObjectClass*)unit->m_pObject)->SetActive(0);
     unit->m_bSpawned = false;
     unit->m_bPersistent = true;
@@ -406,7 +406,7 @@ void CMisUnitsConfig::SetupGroup(CUnitGroup* group)
     // AI-01: while a save loads (mode 3) SetupUnit has already run each unit's controllers once, so the ship
     // commanders shifted their waypoints sideways (cmdr_AIShip::Init) before the copy above replaced them.
     // Ask them to shift the copies (SH3Sim, SIMMSG_AI_RESHIFT 0xA1F7E501; other controllers ignore it).
-    if (STAB_FIX(FixAIAfterLoad) && GetMultiplayerMaster()->GetMode() == 3) {
+    if (STAB_FIX(FixAIAfterLoad) && GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3) {   // SH3A-15
         for (int k = 0; k < group->m_units.m_size; k++) {
             CUnit* u = group->m_units[k];
             if (u != group->m_pLeader && u != m_pPlayerUnit && u->m_pObject) {
@@ -510,8 +510,8 @@ void CMisUnitsConfig::Init(unsigned int flags)
     char path[0x400];
     if (!g_pSim || !g_pSim->m_pMission)
         return;
-    m_bServer = m_net.m_n2c20 == m_net.m_nLocalSlot && GetMultiplayerMaster()->GetMode() != 2
-             && GetMultiplayerMaster()->GetMode() != 3;
+    m_bServer = m_net.m_n2c20 == m_net.m_nLocalSlot && (STAB_SEL(!GetMultiplayerMaster(), false) || (GetMultiplayerMaster()->GetMode() != 2
+             && GetMultiplayerMaster()->GetMode() != 3));   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (the server)
     unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorld((unsigned char)m_net.m_n2c20);
     {
         MsgNet::SIDNet id = MsgNet::GetDefaultIDManager()->RegisterObject(this);
@@ -1030,9 +1030,10 @@ void CMisUnitsConfig::UpdateUnits()
         bool human = false;
         if (unit->m_nCommander == 1 || unit->m_nCommander == 2)
             human = true;
-        double d = DistanceToPlayer(unit); CP_MISUNITS_MARKER(i, unit)
+        CP_MISUNITS_MARKER(i, unit, m_pPlayerUnit)     // (before the distance: no call while d is live, docs/stability/FLOAT_RESTORE.md)
         if (STAB_FIX(FixSunkShipsReturn) && MisUnitIsSunk(unit))   // AI-02: a sunk unit is not cloned again (the server's decision only: no 0x72 for it); behind H.sie's marker hook, which must see every unit (it ends its pass at index 0; audit4)
             continue;
+        double d = DistanceToPlayer(unit);      // (DistanceToPlayer only reads)
         if ((d < 34000.0 && d > m_d28) || human) {
             CCreate3DInstMsg* msg = new CCreate3DInstMsg(false);
             msg->Init(m_id, (SNetEntity*)unit);

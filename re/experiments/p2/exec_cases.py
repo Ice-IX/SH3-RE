@@ -32,4 +32,4 @@ for etype, key, prev, param, args, second in itertools.product(
     for m in mems:
         v += ['--mem', m]
     variants.append(v)
-run_set('statemachinectl', sys.argv[1], '100010a0', variants, cases=1, fpcws=('0x027f', '0x007f'))
+run_set('statemachinectl', sys.argv[1], '100010a0', variants, cases=1, fpcws=('0x037f', '0x027f', '0x007f'))

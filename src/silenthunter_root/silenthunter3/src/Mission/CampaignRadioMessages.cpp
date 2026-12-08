@@ -230,8 +230,8 @@ void CRadioMessageList::Load(char* file)
     if (!fp)
         return;
     while (!feof(fp)) {   // VC7.1's feof macro is this _flag test; UCRT's FILE is opaque
-        // MIS-21 (B, FixRadioFileLastLine): stop when fgets reads nothing (end of file without a final newline:
-        // the original parses the last line again; a read error: it would loop for ever)
+        // MIS-21 (B, FixRadioFileLastLine): stop when fgets reads nothing (after a last line that ends with a newline,
+        // fgets returns NULL and the original parses the old buffer again; a read error: it would loop for ever)
         if (!fgets(g_szRadioLine, 0xffff, fp) && STAB_FIX(FixRadioFileLastLine))
             break;
         int i; bool comment = false;
@@ -625,7 +625,7 @@ inline int RandomPercent()
 // FUNCTION: SH3 0x004c9550  (the group loop reads the leader through the group at each use, window test included: IsInTimeWindow(CUnitGroup*))
 void CMisUnitsConfig::UpdateRadioReports(float dt)
 { CR_L2();
-    if (GetMultiplayerMaster()->GetMode() == 3 || m_b84)
+    if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3) || m_b84)   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         return;
     if (--m_n20 > 0)
         return;

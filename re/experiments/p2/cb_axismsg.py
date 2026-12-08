@@ -16,5 +16,5 @@ for m in msgs:
                 this[0] = 0x00; this[1] = 0x00; this[2] = 0x00; this[3] = 0x21     # vftable 0x21000000 (generated)
                 variants.append(['--reg', 'ecx=0x%08x' % THIS, '--mem', '%08x=%s' % (THIS, this.hex()),
                                  '--mem', '0000040c=' + f32(key), '--args', 'k:0x%08x,%s,p' % (m, p1)])
-run_set('camerabehavior', sys.argv[1], '10001730', variants, cases=2, fpcws=('0x027f', '0x007f'),
+run_set('camerabehavior', sys.argv[1], '10001730', variants, cases=2, fpcws=('0x037f', '0x027f', '0x007f'),
         common=vt_args())    # this' vftable 0x21000000: hand-made, real pops

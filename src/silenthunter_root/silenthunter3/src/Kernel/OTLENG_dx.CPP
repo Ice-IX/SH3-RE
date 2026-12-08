@@ -2534,10 +2534,11 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
             n++;
         }
     // K-CreateDrawList16: with the fixes on, a geometry of more than 65536 (de-duplicated) vertices no longer
-    // wraps its 16-bit indices.  The indices are collected as ints; a batch is split (same material) before it
-    // could hold more than 65536 vertices; at the end, if all vertices fit 16 bits the indices are written as
-    // before (absolute), otherwise relative to each batch's startVertex and DrawBatch passes that as the
-    // BaseVertexIndex.  The dedupe table holds ints with the original's quirk at index 0xffff (that vertex is
+    // wraps its 16-bit indices.  The indices are collected as ints in the original's pass (one batch per run of a
+    // material, the original's "Geometry too big." at 0xffff vertices); only when that pass ends above 65536
+    // vertices (where the original wraps) it is redone with a batch split (same material) before a batch could
+    // hold more than 65536 vertices, and the indices are written relative to each batch's startVertex (DrawBatch
+    // passes that as the BaseVertexIndex); otherwise they are written as before (absolute).  The dedupe table holds ints with the original's quirk at index 0xffff (that vertex is
     // not shared, the table's empty marker), and OptimizeIndices runs on each batch after the loop instead of at
     // the next batch (it reads only its own batch), so a geometry that fits 16 bits gets the same draw list.
     const bool stab = StabOn() != 0;
@@ -2591,9 +2592,11 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
     int nv = 0;
     int mat = -1;
     sDrawBatch *batch;
+    bool splitPass = false;     // K-CreateDrawList16: the second pass, only for a geometry above 65536 vertices
+restart:
     for (i = 0; i < numFaces; i++) {
         // K-CreateDrawList16: a face adds at most 3 vertices; split before a batch passes 65536
-        bool split = stab && mat == faceFlags[i] && nv - batch->startVertex > 0x10000 - 3 && nb < nEntries;
+        bool split = splitPass && mat == faceFlags[i] && nv - batch->startVertex > 0x10000 - 3 && nb < nEntries;
         if (mat != faceFlags[i] || split) {
             if (nv) {
                 batch->numVertices = nv - batch->startVertex;
@@ -2686,7 +2689,7 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
             if (idx == nv) {
                 memcpy(vbuf + nv * dl->stride, vtx, dl->stride);
                 nv++;
-                if (!stab && nv == 0xffff && WriteMessage)
+                if (!splitPass && nv == 0xffff && WriteMessage)     // (with the fixes on: in the first pass, as the original)
                     WriteMessage("Fatal Error: Geometry too big.");
                 unsigned char slot = hashCount[h];
                 hashCount[h] = (slot + 1) & 7;
@@ -2698,6 +2701,20 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
                     used[i * 3 + k] = true;
             }
         }
+    }
+    if (stab && !splitPass && nv > 0x10000) {     // K-CreateDrawList16: the original would wrap: redo with batch splits
+        for (int bi = 0; bi < nb; bi++) {
+            delete[] (char *)blist[bi];
+            dl->refcount--;
+        }
+        hdr->count = 0;
+        nb = 0;
+        nv = 0;
+        mat = -1;
+        if (used)
+            memset(used, 0, numFaces * 3);
+        splitPass = true;
+        goto restart;
     }
     batch->numVertices = nv - batch->startVertex;
     if (!stab && optimize)
@@ -2711,7 +2728,7 @@ void sGeometry::CreateDrawList(bool dynamic, bool withNormals, bool c, bool opti
             int base = dl->rebased ? bt->startVertex : 0;
             for (int j = first; j < end; j++)
                 indices[j] = (unsigned short)(idx32[j] - base);
-            if (optimize && (end - first) / 3 <= 65535)     // GE-21: face numbers are 16-bit in OptimizeIndices
+            if (optimize && (end - first) / 3 <= 65536)     // GE-21: face numbers i / 3 < 65536 fit OptimizeIndices' 16 bits
                 OptimizeIndices(bt->numVertices, indices + first, end - first, dl->rebased ? 0 : bt->startVertex);
         }
         if (dl->rebased && WriteMessage)

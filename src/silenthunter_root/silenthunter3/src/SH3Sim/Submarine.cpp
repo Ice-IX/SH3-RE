@@ -8,6 +8,7 @@
 #include "Hydro.h"
 #include "SimMath.h"
 #include "SimParts.h"
+#include "../CommunityPatches/CPInterface.h"
 #include "CPSim.h"
 #include "../Stability/Stability.h"
 #define SUBMARINE_CLASSID       0x2E7A6593
@@ -752,10 +753,16 @@ void unit_Submarine::vf42(float dt)
                         f = chg;
                     SUB_F(0x368) += f;
                 } else
-#ifdef SH3SIM_CP     // hsie.battery_min_drain: the smallest drain of the electric motors (CPSim.cpp)
-                if (g_cpSim)
-                    SUB_F(0x3A8) = (float)CPSimBattery(SUB_F(0x3A8) + (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg);
-                else
+#ifdef SH3SIM_CP     // hsie.battery_min_drain: the smallest drain of the electric motors.  GWX's cave 0x1004d20e
+                     // (hook 0x1000a508) works on the 64-bit sum in st0 before it is stored: from 1 W on at least
+                     // BatteryMinDrainW (`fld1; fcompi; ja` keeps a smaller sum; `fcomi; fcmovb` keeps a larger one
+                     // and a NaN).  The option is tested here so that with it off (or no interface) the original
+                     // statement runs (F-CORE-02); the sum is a local so that it stays on the x87 stack.
+                if (g_cpSim && g_cpSim->options->batteryFullDrain) {
+                    double s = SUB_F(0x3A8) + (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
+                    float m = g_cpSim->options->batteryMinDrainW;
+                    SUB_F(0x3A8) = (float)(1.0f > s ? s : m >= s ? m : s);
+                } else
                     SUB_F(0x3A8) += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;
 #else
                     SUB_F(0x3A8) += (chg / (r->m_pOwner->m_f10 / m_nRecs * rel * rel) + 1.0f) * chg;

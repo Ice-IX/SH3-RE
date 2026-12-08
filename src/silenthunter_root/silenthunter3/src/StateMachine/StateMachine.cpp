@@ -72,7 +72,7 @@ unsigned int CMemInStream::ReadString(char *dst, unsigned int max)
     {
         if (m_pCur >= m_pBase + m_nSize || !*m_pCur)
             break;
-        STAB_DO(if (n + 1 >= max) { while (m_pCur < m_pBase + m_nSize && *m_pCur) m_pCur++; break; }) dst[n] = *m_pCur;   // MIS-41: keep the string and its NUL inside dst, skip the rest
+        STAB_DO(if (n >= max) { while (m_pCur < m_pBase + m_nSize && *m_pCur) m_pCur++; break; }) dst[n] = *m_pCur;   // MIS-41: dst[0..max-1] as 1.4b (0x10001085); a longer string is cut there and its rest skipped
         m_pCur++;
     }
     // one exit through a result local: the tail then computes n + 1 before m_pCur++
@@ -87,7 +87,7 @@ unsigned int CMemInStream::ReadString(char *dst, unsigned int max)
         r = n;
     else
     {
-        dst[n] = 0;
+        dst[STAB_SEL(n < max ? n : max - 1, n)] = 0;   // MIS-41: a max-character string: terminator inside dst (1.4b 0x100010b8 writes dst[max])
         r = n + 1;
         m_pCur++;
     }
@@ -876,7 +876,7 @@ bool CStateMachineClass::Process(CStateMachine *sm)
     for (std::vector<CTransition *>::iterator it = state->m_transitions.begin();
          it != state->m_transitions.end(); ++it)
     {
-        CTransition *stabTr = *it;     // MIS-46 / A2-CPK-12: the transition itself, taken before the condition runs (no member-offset arithmetic)
+        CTransition *stabTr = *it; CTransition **stabBegin = &state->m_transitions[0];     // MIS-46 / A2-CPK-12: the transition itself and the vector's storage, taken before the condition runs (no member-offset arithmetic)
         SActionCall *cond = &(*it)->m_cond;
         CAction *a = cond->m_nAction >= 0 ? s_condActions_0[cond->m_nAction].first : FindAction(cond, 0);
         if (!a && cond->m_nAction >= 0)
@@ -884,7 +884,7 @@ bool CStateMachineClass::Process(CStateMachine *sm)
         sm->m_pNext = (*it)->m_pTarget;
         if (a && a->Execute(sm, cond->m_pArgs))
         {
-            std::vector<SActionCall *> &acts = STAB_SEL(stabTr->m_actions, (*it)->m_actions);   // MIS-46: the condition may have moved the vector under it
+            std::vector<SActionCall *> &acts = STAB_SEL(&state->m_transitions[0] != stabBegin ? stabTr->m_actions : (*it)->m_actions, (*it)->m_actions);   // MIS-46: 1.4b re-reads *it (0x10002de8); the saved transition only when the condition reallocated the vector (it dangles)
             for (std::vector<SActionCall *>::iterator ai = acts.begin(); ai != acts.end(); ++ai)
             {
                 SActionCall *c = *ai;

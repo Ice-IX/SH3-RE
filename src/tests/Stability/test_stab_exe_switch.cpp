@@ -35,8 +35,12 @@ static int Ask(const char *name, int def)
     return fn ? fn(name, def) : -1;
 }
 
+// StabOn() reads g_stabEnabled, which Stability.cpp's .CRT$XCL initializer sets before any static constructor
+static int s_earlyOn = StabOn(), s_earlyRead = StabEnabledRead();
+
 int main()
 {
+    CHECK(s_earlyOn == s_earlyRead && StabOn() == s_earlyRead);
     DWORD n = GetModuleFileNameA(NULL, g_ini, MAX_PATH);
     CHECK(n && n < MAX_PATH);
     char *slash = strrchr(g_ini, '\\');

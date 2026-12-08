@@ -210,7 +210,7 @@ FUNCS = {'10013360': reload_runs, '10007c10': vf41_runs, '1002fe80': sensor_runs
 
 COV = {   # func: (GWX's cave ranges, our helpers)
     '10013360': ([(0x1004d031, 0x1004d092), (0x1004d096, 0x1004d0fe), (0x1004d102, 0x1004d156)],
-                 ['?CPSimIntReloadStep@', '?CPSimExtReloadSlot@', '?CPSimExtReloadStep@']),
+                 ['?CPSimIntReloadPaused@', '?CPSimExtReloadSlot@', '?CPSimExtReloadMode@']),
     '10007c10': ([(0x1004d519, 0x1004d57b)], ['?CPSimShipSpeed@']),
     '1002fe80': ([(0x10032a70, 0x10032a92)], ['?CPSimAsdic@'])}
 
@@ -264,7 +264,7 @@ def run1(func, label, kw, cfg, fpcw, cases, fpx):
 
 
 def main(argv):
-    only, ncases, fpcws, save, neg = None, 16, (0x027f, 0x007f), None, '--neg' in argv
+    only, ncases, fpcws, save, neg = None, 16, (0x037f, 0x027f, 0x007f), None, '--neg' in argv
     i = 0
     while i < len(argv):
         if argv[i] == '--only':
@@ -272,7 +272,7 @@ def main(argv):
         elif argv[i] == '--cases':
             ncases = int(argv[i + 1]); i += 2
         elif argv[i] == '--fpcw':
-            fpcws = (0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
+            fpcws = (0x037f, 0x027f, 0x007f) if argv[i + 1] == 'both' else (int(argv[i + 1], 0),); i += 2
         elif argv[i] == '--save':
             save = argv[i + 1]; i += 2
         else:

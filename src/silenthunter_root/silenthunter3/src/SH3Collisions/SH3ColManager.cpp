@@ -120,11 +120,24 @@ SH3ColManagerClass g_SH3ColManagerClass;
         r[1] = y;                                                                                 \
         r[2] = z;                                                                                 \
     }
+// CollidePair's copies store z first, as the header's TransformPointInline (FLOAT_RESTORE.md 2026-11-30): cl then
+// computes the rows in the original's order x, y, z (with r[0] stored first it computed y, z, x).  The same values
+// either way (each row is computed on its own); only the instruction order follows the original's.
+#define COL_XFORM_P(name, x0, x1, x2, y0, y1, y2, z0, z1, z2)                                       \
+    static inline void name(float *r, float *tr, float *v)                                       \
+    {                                                                                             \
+        float x = (tr[x0] * v[x0] + tr[x1] * v[x1]) + tr[x2] * v[x2] + tr[9];                     \
+        float y = (tr[y0] * v[y0 - 3] + tr[y1] * v[y1 - 3]) + tr[y2] * v[y2 - 3] + tr[10];        \
+        float z = (tr[z0] * v[z0 - 6] + tr[z1] * v[z1 - 6]) + tr[z2] * v[z2 - 6] + tr[11];        \
+        r[2] = z;                                                                                 \
+        r[0] = x;                                                                                 \
+        r[1] = y;                                                                                 \
+    }
 COL_XFORM(ColXformS, 0, 1, 2, 5, 4, 3, 6, 8, 7)     // SphereHit
-COL_XFORM(ColXformL, 0, 1, 2, 3, 4, 5, 6, 7, 8)     // CollidePair: p2 = tb * s2
-COL_XFORM(ColXformA, 0, 1, 2, 4, 5, 3, 7, 8, 6)     // CollidePair: p1 = ta * s1, p = ta * sa, p = tb * sb
-COL_XFORM(ColXformU, 1, 2, 0, 4, 3, 5, 7, 6, 8)     // CollidePair: hit A = oa->world * sa
-COL_XFORM(ColXformR, 2, 1, 0, 5, 4, 3, 8, 7, 6)     // CollidePair's copies of RelativeTransform (in place)
+COL_XFORM_P(ColXformL, 0, 1, 2, 3, 4, 5, 6, 7, 8)     // CollidePair: p2 = tb * s2
+COL_XFORM_P(ColXformA, 0, 1, 2, 4, 5, 3, 7, 8, 6)     // CollidePair: p1 = ta * s1, p = ta * sa, p = tb * sb
+COL_XFORM_P(ColXformU, 1, 2, 0, 4, 3, 5, 7, 6, 8)     // CollidePair: hit A = oa->world * sa
+COL_XFORM_P(ColXformR, 2, 1, 0, 5, 4, 3, 8, 7, 6)     // CollidePair's copies of RelativeTransform (in place)
 COL_XFORM(ColXformZ, 0, 2, 1, 4, 3, 5, 7, 8, 6)     // Action: the zone spheres (zo->world * s)
 
 // FUNCTION: SH3COLLISIONS 0x1000a260
@@ -541,8 +554,14 @@ void ImpulseOnSurface(CRigidBody *body, float rebound, float *p, float *n)
         t[2] = ln[2] - v[2];
         float tl = Normalize(t, t);
         VectorInverseRotate(ln, body->m_Transform.m, t);
-        float ft = body->GetFactor(ln, p) * tl * 0.1f;     // (53-bit: see docs/dll-rebuild/P7.md, exceptions)
+        // the friction limit in memory and scaled in two steps, as ImpulseBetween's (FLOAT_RESTORE.md 2026-11-30:
+        // the original stores factor * tl, then multiplies the stored value by 0.1; P7's one-product form rounded
+        // once, a plain float local made cl compute f first and keep the limit in a register)
+        float k[1];
+        float &ft = k[0];
+        ft = body->GetFactor(ln, p) * tl;
         float f = j * 0.4f;
+        ft *= 0.1f;
         if (f > ft)
             f = ft;
         t[0] *= f;
@@ -571,11 +590,14 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
     va[2] -= vb[2];
     float vn = va[0] * n[0] + va[1] * n[1] + va[2] * n[2];
     if (vn < 0.0f) {
-        // P7: the impulse magnitude and the friction limit live in memory (k[0], k[1]: float-rounded at every
-        // assignment, the limit scaled in two steps), as in the original (1 ulp at 53-bit precision otherwise)
-        float k[2];
-        float &j = k[0], &tl = k[1];
-        j = -((rebound + 1.0f) * a->GetPairFactor(n, pa, b, pb) * vn);
+        // P7: the impulse magnitude and the friction limit live in memory (float-rounded at every assignment,
+        // the limit scaled in two steps), as in the original (1 ulp at 53 / 64-bit precision otherwise).
+        // FLOAT_RESTORE.md (2026-11-30): the original stores j and reads it back for each imp[i]; as k[0] (and
+        // as a plain local, through a pointer helper, in a loop) cl multiplied n[0] by the unrounded register
+        // value.  `volatile` gives exactly the original's store and reloads (j is read four times, as there).
+        float k[1];
+        float &tl = k[0];
+        volatile float j = -((rebound + 1.0f) * a->GetPairFactor(n, pa, b, pb) * vn);
         float imp[3], t[3];
         imp[0] = n[0] * j;
         imp[1] = n[1] * j;
@@ -607,6 +629,16 @@ void ImpulseBetween(CRigidBody *a, CRigidBody *b, float rebound, float *pa, floa
         hit->m_vImpulse[1] = imp[1];
         hit->m_vImpulse[2] = imp[2];
     }
+}
+
+// r = a - b through pointers (CollidePair's contact normal, FLOAT_RESTORE.md 2026-11-30): the original reads both
+// contact points back from the hit record; written inline on hit->m_vPointA / m_vPointB, cl kept the just-stored
+// m_vPointB[0] on the x87 stack and subtracted the unrounded value (57.6 % of contacts differed at 64-bit).
+static inline void ColSub(float *r, float *a, float *b)
+{
+    r[0] = a[0] - b[0];
+    r[1] = a[1] - b[1];
+    r[2] = a[2] - b[2];
 }
 
 // FUNCTION: SH3COLLISIONS 0x1000b630
@@ -664,9 +696,7 @@ bool CollidePair(ColisionableObject *a, ColisionableObject *b, SColPair *hit)
                 hit->m_vPointB[1] = (hit->m_vPointB[1] - p[1]) * t + p[1];
                 hit->m_vPointB[2] = (hit->m_vPointB[2] - p[2]) * t + p[2];
                 float *n = hit->m_vNormal;
-                n[0] = hit->m_vPointA[0] - hit->m_vPointB[0];
-                n[1] = hit->m_vPointA[1] - hit->m_vPointB[1];
-                n[2] = hit->m_vPointA[2] - hit->m_vPointB[2];
+                ColSub(n, hit->m_vPointA, hit->m_vPointB);
                 Normalize(*(float (*)[3])n, *(float (*)[3])n);
                 VectorInverseRotate(p, oa->world.m, *(float (*)[3])n);
                 float r = -sa->m_fRadius;
@@ -1132,16 +1162,16 @@ SH3ColManager::SH3ColManager(sRuntimeInstance **list, sObject *owner) : sControl
     m_pOwner = owner;
 }
 
-// A2-SIM-02: the step of COL-17's loops (fixes on). The saved successor covers "the current ship broke"; when
-// instead the saved successor itself was unlinked (a listener broke it: Break -> m_Node.Remove() clears its
-// next and pprev) and the current ship is still linked, the successor is taken from the current node again
-// (Remove relinked it), so the pass goes on with the ship after the broken one, as v1.3 did.
-static inline sAutoList *StabColStep(sAutoList *n, sAutoList *saved)
-{
-    if (saved && !saved->pprev && n->pprev)
-        return n->next;
-    return saved;
-}
+// COL-17 / A2-SIM-02 (removed 2026-11-30, not a bug): the loops below step with the live `n = n->next` after
+// the body, as 1.4b (0x1000dca9-b6, 0x1000e05a-63). A ship broken by a listener (Break -> m_Node.Remove(),
+// Kernel sAutoList::Remove 0x10018300 zeroes its next and pprev; the RemoveChild is deferred, so nothing is
+// freed) ends the pass for that frame, and a broken successor is skipped because Remove relinked n->next.
+// The fixes' saved successor (COL-17) and its repair (A2-SIM-02's StabColStep) are gone: both
+// [Stability] Enabled values now run the original loops.
+//
+//
+//
+//
 
 // FUNCTION: SH3COLLISIONS 0x1000d5a0
 // The collision pass: every object against the terrain and the static objects, then every pair.
@@ -1158,8 +1188,8 @@ void SH3ColManager::Action(float dt)
 {
     if (dt == 0.0f && m_pOwner && SCENE_COMMANDS(m_pOwner))
         sRuntimeClass::Create(g_szSH3CollisionsCommands, &SCENE_COMMANDS(m_pOwner)->subObjects, (unsigned int)m_pOwner, 0);
-    sAutoList *n; sAutoList *stabNext; sAutoList *stabNextM;   // COL-17: the saved next nodes (used by the fixes only)
-    for (n = g_ColisionableObjects; n; n = STAB_SEL(StabColStep(n, stabNext), n->next)) { STAB_DO(stabNext = n->next)   // COL-17, A2-SIM-02 (StabColStep: the saved next ship broken by a listener): a ship broken by a listener (Break unlinks its node) does not end the pass
+    sAutoList *n;
+    for (n = g_ColisionableObjects; n; n = n->next) {
         ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *obj = (sObject *)col->target;
         if (!col->m_bCenterValid)
@@ -1234,12 +1264,12 @@ void SH3ColManager::Action(float dt)
                 col->UpdateCenter();
         }
     }
-    for (n = g_ColisionableObjects; n; n = STAB_SEL(StabColStep(n, stabNext), n->next)) { STAB_DO(stabNext = n->next)   // COL-17, A2-SIM-02
+    for (n = g_ColisionableObjects; n; n = n->next) {
         ColisionableObject *a = ((TListNode<ColisionableObject> *)n)->owner;
         sObject *oa = (sObject *)a->target;
         if (!a->m_pZones)
             continue;
-        for (sAutoList *m = n->next; m; m = STAB_SEL(stabNextM, m->next)) { STAB_DO(if (!n->pprev) break; stabNextM = m->next)   // COL-17: stop the inner loop once ship a has broken
+        for (sAutoList *m = n->next; m; m = m->next) {
             ColisionableObject *b = ((TListNode<ColisionableObject> *)m)->owner;
             sObject *ob = (sObject *)b->target;
             if (!b->m_pZones)

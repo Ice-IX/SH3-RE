@@ -308,12 +308,16 @@ def manet_read_run(blocks, launcher=None, registered=True):
         # the prototype's Clone (sObject slot 5) returns the copy
         extra += ['--code', 'indirect:0x%08x=b8%sc3' % (pbase + 4 * 5, copyo.to_bytes(4, 'little').hex())]
     w.heap.blocks.append((RBUF, bytearray(be(4 + len(data)) + data)))
-    # (_SimMan's Get44988, CSimController slot 35, executed: it reads s_ap44988[slot]; the game's scene world
-    # for World(): the controller's +0x48 game, +0xc4 scene, its world)
+    # (_SimMan's Get44988, CSimController slot 19 = vt+0x4c (0x1002d99d / 0x1002dc63), executed: it reads
+    # s_ap44988[slot]; the game's scene world for World(): the controller's +0x48 game, +0xc4 scene, its world.
+    # Audit 2026-12-01: the slot was 35, past the table (original 0x100013e0, ours 0: page 0 was followed on our
+    # side only); and the ID manager is a fake object with MessageNet's pops, so that SimSerLink's
+    # GetDefaultIDManager()->vt[0x54](id) (0x1002d13e, one stack argument) pops its argument on both sides.)
     scene = w.obj(0x2300, {0x2240: w10.kobj(w)})
     w.set(ctl, 0x48, w.obj(0x900, {0xc4: scene}))
+    extra += w10.msgnet(w)
     return stream(0, 0, 0x1000, 0, buf=RBUF) + w.opts() + extra + ['--reg', 'ecx=0x%08x' % net] + args(k(S)) + \
-        list(FOLLOW2) + AMMO_FOLLOW + ['--follow-vt', '??_7_SimMan@@6B@:35', '--follow-tree', '2', 'nofp']
+        list(FOLLOW2) + AMMO_FOLLOW + ['--follow-vt', '??_7_SimMan@@6B@:19', '--follow-tree', '2', 'nofp']
 # (P10: with CSimController::Get44988 executed too, the spawn paths run into the Kernel object cloning with
 # generated objects and diverge in the callees; those paths are reviewed side by side in P10.md instead)
 

@@ -39,7 +39,7 @@ def main():
         fs = [f for f in fs if f[1] in a.addrs or f[2] in a.addrs]
     log = open(a.log, 'a') if a.log else None
     for tu, addr, sym in fs:
-        for fpcw in ((0x027f, 0x007f) if a.fpcw == 'both' else (int(a.fpcw, 0),)):
+        for fpcw in ((0x037f, 0x027f, 0x007f) if a.fpcw == 'both' else (int(a.fpcw, 0),)):
             t0 = time.time()
             try:
                 names = h9.vtable_names() + h9.vtables_in(addr) + h9.pair_all(addr, 'op%s' % addr)

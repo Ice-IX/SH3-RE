@@ -54,7 +54,8 @@ float Mod_LoadingW(float vanilla);
 float Mod_LoadingH(float vanilla);
 void Mod_LayoutViewport(int& w, int& h);        // GetViewport for UI layout code: L
 unsigned Mod_UiTexFlags(unsigned flags);        // a UI texture's MatFlags: + linear filtering when scaled
-// ---- 3D views (game/scene.cpp, Menu/PeriscopeView.cpp, Pages)
+// ---- 3D views (game/scene.cpp, game/SunHalo.cpp, Menu/PeriscopeView.cpp, Pages)
+float Mod_SunHaloBrightness();          // SunHaloBrightness; 1 when nothing is configured
 void Mod_SceneSetParameters(sCamera* cam, float l, float t, float r, float b, float zFar, float zNear,
                             float sx, float sy, float ox, float oy);
 float Mod_RenderTargetAspect();
@@ -93,6 +94,7 @@ sObject* Mod_CameraPick(sCamera* cam, int x, int y, bool (__cdecl* filter)(sObje
 #define MOD_CAM_SETPARAMS(cam, a, b, c, d, e, f, g, h, i, j)   Mod_SceneSetParameters(&cam, a, b, c, d, e, f, g, h, i, j)
 #define MOD_RT_ASPECT(a)                        ((a) * Mod_RenderTargetAspect())
 #define MOD_SCENE_END(cam)                      Mod_SceneEnd(cam);
+#define MOD_SUN_HALO(pixels)                    ((pixels) * Mod_SunHaloBrightness())
 #define MOD_VIEW_ENTER_LAYOUT(cam)              Mod_ViewEnterLayout(cam);
 #define MOD_CAM_PICK(cam, x, y, f)              Mod_CameraPick(cam, x, y, f)
 

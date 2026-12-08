@@ -649,7 +649,7 @@ CWeaponStations::CWeaponStations(sObject* unit)
     m_pUnit = unit;
     m_pWeapons = (SWeaponSystem*)((sRuntimeInstance*)((char**)unit)[0xa0 / 4])->FindByID(0, 0x3b180ecd, 3);
     m_pCtl = utl::FindCtl(m_pUnit, 0x2dd99997, true);
-    m_n10 = *(int*)((char*)m_pCtl + 0x130);
+    m_n10 = STAB_SEL(m_pCtl ? *(int*)((char*)m_pCtl + 0x130) : 0, *(int*)((char*)m_pCtl + 0x130));   // MIS-77: unit without its controller 0x2dd99997 (0x4c0429; Update then returns)
     m_n14 = 0;
     m_n18 = 0;
     m_fBearing = 0.0f;
@@ -665,7 +665,7 @@ CWeaponStations::CWeaponStations(sObject* unit)
 // (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 int CWeaponStations::FindSelectedWeapon()
 {
-    for (int i = 0; i < 10; i++) {
+    STAB_RETV(!m_pWeapons, -1) for (int i = 0; i < 10; i++) {   // MIS-77: no weapon system (ctor): no weapon selected, which every caller handles
         CWeaponCtl* w = (CWeaponCtl*)m_pWeapons->m_slots[i].m_ptr.Get();
         if (w && (w->m_flags & 2))
             return i;
@@ -1039,7 +1039,7 @@ void CWeaponStations::Update(float dt)
             m_pTurret->SetMode(m_n24);
         return;
     }
-    m_n14 = ((SUnitDataView*)*(void**)((char*)m_pCtl + 0x130))->m_nSpeed;
+    STAB_RET(!m_pCtl) m_n14 = ((SUnitDataView*)*(void**)((char*)m_pCtl + 0x130))->m_nSpeed;   // MIS-77: no unit controller (ctor)
     *(float*)&m_n18 = GetObjectHeading((SObj2c*)m_pCtl);
     Aim(dt);
 }
@@ -1124,19 +1124,45 @@ void CCrewTask::ForwardMessage(unsigned int msg, int a, int b, int c)
         ((SubCmd*)m_pOwner->m_pHandler)->ExecuteCmd(msg, a, b, c);
 }
 
+// MIS-77, the fixes on: CanAttack skipping a compartment without flooding value or node, and with 0 compartments
+// flooding = damage = 0 (attack allowed, as the NaN path), no NaN.  A function of its own, called before any float
+// is computed, so the original loop below keeps its sums in x87 registers (docs/stability/FLOAT_RESTORE.md).  The
+// pointer chain the original re-reads is u at every read (nothing between the reads writes memory).
+static bool CanAttackStab(SDamageUnit* u)
+{
+    float flooding = 0.0f;
+    float damage = 0.0f;
+    float engines = 0.0f;
+    for (int i = 0; i < u->m_nCompartments; i++) {
+        if (!u->m_ppFlooding[i] || !u->m_pCompartments[i].m_pNode)
+            continue;
+        flooding += *u->m_ppFlooding[i];
+        damage += *u->m_pCompartments[i].m_pNode->m_pDamage;
+    }
+    float inv = u->m_nCompartments ? 1.0f / u->m_nCompartments : 0.0f;
+    flooding = inv * flooding;
+    damage = inv * damage;
+    if (u->m_pEngines[0])
+        engines = *u->m_pEngines[0]->m_pDamage;
+    if (u->m_pEngines[1])
+        engines = (engines + *u->m_pEngines[1]->m_pDamage) * 0.5f;
+    return !(flooding > 0.2f) && !(engines > 0.2f) && !(damage > 0.2f);
+}
+
 // An attack is only ordered while hull, flooding and engines are all below 20% damage.
 // FUNCTION: SH3 0x004c1480
 bool CAttackTask::CanAttack()
 {
+    STAB_RETV(true, CanAttackStab((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4]))   // MIS-77
     float flooding = 0.0f;
     float damage = 0.0f;
     float engines = 0.0f;   // FITTED: before u (sh3.exe stores engines = 0 before spilling u)
     SDamageUnit* u = (SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4];
     for (int i = 0; i < u->m_nCompartments; i++) {
-        STAB_DO(if (!u->m_ppFlooding[i] || !u->m_pCompartments[i].m_pNode) continue) flooding += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_ppFlooding[i];   // MIS-77: compartment without flooding value / node
+        flooding += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_ppFlooding[i];
         damage += *((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_pCompartments[i].m_pNode->m_pDamage;
     }
-    float inv = STAB_SEL(u->m_nCompartments ? 1.0f / u->m_nCompartments : 0.0f, 1.0f / ((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_nCompartments);   // MIS-77: 0 compartments: flooding = damage = 0 (attack allowed, as the NaN path), no NaN
+    float inv = 1.0f / ((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_nCompartments;
     flooding = inv * flooding;
     damage = inv * damage;
     if (((SDamageUnit*)((void**)m_pOwner->m_pHandler)[0x84 / 4])->m_pEngines[0])   // sh3.exe 0x4c15b0: tested through the re-read chain

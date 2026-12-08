@@ -291,7 +291,7 @@ bool CPageModeB::Start(int arg)
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
     char name[0x800];
-    char src[0x800]; STAB_DO(FILE *isf; sprintf(name, "%s/%s.isf", p->m_pPath, p->m_pFile); isf = fopen(name, "rb"); if (!isf) return false; fclose(isf))   // MP-06: Run opens <name>.isf; without it the mission would run on in mode 3 with a dead reader as clock: refuse the load as for a missing .sav
+    char src[0x800]; STAB_DO(bool StabReplayFileOk(char *name); sprintf(name, "%s/%s.isf", p->m_pPath, p->m_pFile); if (!StabReplayFileOk(name)) return false)   // MP-06: Run opens <name>.isf (0x1000f6c0: the file and its header); when that fails the mission runs on in mode 3 with a dead reader as clock: refuse the load as for a missing .sav (Replay.cpp: the same Open on a reader of its own)
     sprintf(name, "%s/%s.sav", p->m_pPath, p->m_pFile);
     sprintf(src, "%s/save.tmp", GetDataPath());
     IConverterView *conv = (IConverterView *)GetConverter();

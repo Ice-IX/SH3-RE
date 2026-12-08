@@ -206,7 +206,7 @@ int CPageLoadInMission::Message(int msg, unsigned int id, unsigned int p)
                 CSaveEntry* e = (CSaveEntry*)m_entries.Get(m_listBox->m_sel);
                 sprintf(crew, "%s\\crew_config_%s.cfg", e->m_dir, e->m_name);
                 g_pGame->m_sim->m_career->LoadCrewFile(0, crew);
-                IMultiplayerSession* mp = GetMultiplayerMaster();
+                IMultiplayerSession* mp = GetMultiplayerMaster(); STAB_DO(if (!mp) { ShowLoadError(); break; })   // SH3A-15: no Multiplayer.Master (act not loaded): the load error, as a failed command 0xc9
                 SLoadArgsLM args;
                 args.dir = e->m_dir;
                 args.name = e->m_name;

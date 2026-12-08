@@ -491,6 +491,11 @@ inline float Random(float a, float b); inline void VecScale(float (&o)[3], float
 inline float OverLife(float t, FastParticleParam &p);
 void InitParticle(FastParticle *p, FastBitmapParticle *b, FastParticleGenerator *g, float dt);
 
+// COL-59 (stability fix): the scratch slot for a ring index in front of the arrays (MaxParticles <= 0; the Random32
+// draws of such a spawn stay, so the shared random stream is that of 1.4b)
+static float s_col59Vtx[3], s_col59Tc[2][4];
+static unsigned int s_col59Color;
+
 // FUNCTION: PARTICLES 0x10003930
 void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
 {
@@ -532,7 +537,7 @@ void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
             }
         } else
             b->m_fTime = 1e8f;
-        STAB_DO(if (b->m_MaxParticles <= 0) continue) sGeometry *geo = ((sObject *)target)->geometry;   // COL-59: MaxParticles <= 0: the ring would use index -1 (nothing emitted)
+        sGeometry *geo = ((sObject *)target)->geometry;
         float (*tc)[4] = (float (*)[4])geo->texCoords;
         if (!strcmp(b->m_Name, "btf"))
             i = i;
@@ -540,7 +545,8 @@ void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
             int last = b->m_nLast;
             if (--last < 0)
                 last = b->m_MaxParticles - 1;
-            if ((m_fTime - tc[b->m_nBase + last][0]) * tc[b->m_nBase + last][1] < 1.0f) {
+            float *lt = STAB_SEL(b->m_nBase + last < 0 ? s_col59Tc[0] : tc[b->m_nBase + last], tc[b->m_nBase + last]);   // COL-59: the slot written below
+            if ((m_fTime - lt[0]) * lt[1] < 1.0f) {
                 m_bDead = true;
                 break;
             }
@@ -570,7 +576,9 @@ void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
             if (p.m_fTime < 1.0f) {
                 b->m_nUsed++;
                 b->m_nFirst = first;
-                float *v = geo->vertices[b->m_nBase + first];
+                int k = b->m_nBase + first, k2 = b->m_nBase + geo->numVertices + first;     // COL-59: < 0 only for MaxParticles <= 0 (the ring index -1 or below);
+                float *v = STAB_SEL(k < 0 ? s_col59Vtx : geo->vertices[k], geo->vertices[k]);   // such a slot in front of the arrays goes to a scratch slot
+                float *t0 = STAB_SEL(k < 0 ? s_col59Tc[0] : tc[k], tc[k]), *t1 = STAB_SEL(k2 < 0 ? s_col59Tc[1] : tc[k2], tc[k2]);   // (in the arrays: as the original)
                 v[0] = p.m_Pos[0];
                 v[1] = p.m_Pos[1];
                 v[2] = p.m_Pos[2];
@@ -581,14 +589,14 @@ void FastParticleGenerator::Update(FastBitmapParticle *bmp, int n, float dt)
                 c.w = 1.0f;
                 if (b->m_Blending)
                     c.y = c.z = c.w = p.m_fOpacity;
-                ((unsigned int *)geo->_unk_0x64)[b->m_nBase + first] = QuatToColor(c);
-                tc[b->m_nBase + first][0] = dt + m_fTime - r;
-                tc[b->m_nBase + first][1] = p.m_fRate;
-                tc[b->m_nBase + first][2] = p.m_fSize;
-                tc[b->m_nBase + first][3] = p.m_fWeight;
-                tc[b->m_nBase + geo->numVertices + first][0] = p.m_fVelocity * p.m_Dir[0];
-                tc[b->m_nBase + geo->numVertices + first][1] = p.m_Dir[1] * p.m_fVelocity;
-                tc[b->m_nBase + geo->numVertices + first][2] = p.m_Dir[2] * p.m_fVelocity;
+                *STAB_SEL(k < 0 ? &s_col59Color : &((unsigned int *)geo->_unk_0x64)[k], &((unsigned int *)geo->_unk_0x64)[k]) = QuatToColor(c);
+                t0[0] = dt + m_fTime - r;
+                t0[1] = p.m_fRate;
+                t0[2] = p.m_fSize;
+                t0[3] = p.m_fWeight;
+                t1[0] = p.m_fVelocity * p.m_Dir[0];
+                t1[1] = p.m_Dir[1] * p.m_fVelocity;
+                t1[2] = p.m_Dir[2] * p.m_fVelocity;
                 if (++b->m_nParticles > b->m_nMaxUsed)
                     b->m_nMaxUsed++;
             }

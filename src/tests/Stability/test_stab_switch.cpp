@@ -44,8 +44,20 @@ STAB_SWITCH(SwEmpty, 1)
 STAB_SWITCH(SwMissing, 1)
 STAB_SWITCH(SwMissingOff, 0)
 
+// The values are read before any static constructor (Stability.h: .CRT$XCL), so a constructor sees them (as sh3.exe's
+// Sensors.cfg reader does before WinMain), also where cl inlines the constructor into this file's initializer.
+struct EarlyReader {
+    int on, fixOn, fixMissingOff;
+    EarlyReader() : on(StabOn()), fixOn(STAB_FIX(SwOn)), fixMissingOff(STAB_FIX(SwMissingOff)) {}
+};
+static EarlyReader s_early;
+
 int main()
 {
+    CHECK(s_early.on == kEnabled);
+    CHECK(s_early.fixOn == (kEnabled ? 1 : 0));
+    CHECK(s_early.fixMissingOff == 0);
+
     CHECK(StabSwitchValue(0, 1) == 1);
     CHECK(StabSwitchValue(0, 0) == 0);
     CHECK(StabSwitchValue("", 7) == 1);

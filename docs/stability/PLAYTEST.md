@@ -77,8 +77,6 @@ try the situation with the switch off (must be today's behaviour) and on (the do
 First, with the shipped defaults, the smoke test of section 1 again. Then the ones the implementation could not
 settle from the code:
 
-- [ ] SIM-112 (`FixMagneticPistolAxis`, on): magnetic torpedoes fired on northerly and on easterly courses under
-  the same target both trigger under the keel, not on one course only
 - [ ] COL-13 (`FixCollisionCrewReaction`, on): a normal ramming and a grounding make the crew stumble; resting on
   the sea bed does not repeat it every few seconds
 - [ ] KRN-70 (`FixDeviceResetRetry`, off by default; try it on): Alt-Tab out of full screen and back; while

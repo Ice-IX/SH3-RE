@@ -645,7 +645,7 @@ bool CGame::TakeRestartRequest()
     return requested;
 }
 
-// Asks the game to leave the current scene / quit (read by the scene and the pages).
+// Does not quit (the name is historical): sets two refresh flags, original 0x402a60 `mov al,1; mov [0x566644],al; mov [0x5449a9],al; ret`.  0x5449a9 is read once, by the interior page's Action (0x474fac: a forced refresh of that page); 0x566644 by the scene / game page / terrain (0x44c726, 0x44c79f, 0x4d7190, 0x50a9f2: one update while time is stopped).  No exit path tests either (KRN-70).
 // FUNCTION: SH3 0x00402a60
 void RequestQuit()
 {
@@ -2246,7 +2246,7 @@ inline bool CNetSettings::Serialize(CNetStream* s)
     s->SerializeByte(&m_40[2]);
     s->SerializeByte(&m_40[3]);
     s->SerializeByte(&m_40[4]);
-    STAB_DO(if ((unsigned char)m_40[0] > 3) m_40[0] = 0; if ((unsigned char)m_40[1] > 1) m_40[1] = 0; if ((unsigned char)m_40[4] > 1) m_40[4] = 0) return s->SerializeString(m_45);   // GB-03: the host's option bytes index 4- and 2-entry tables (preset: s_szDifficulty)
+    return s->SerializeString(m_45);   // GB-03: the host's option bytes are kept as sent (m_40[4] goes to the sim); their table lookups are bounded at the uses (UpdateInfo, StartGame)
 }
 
 // ---------------------------------------------------------------- menu page registry

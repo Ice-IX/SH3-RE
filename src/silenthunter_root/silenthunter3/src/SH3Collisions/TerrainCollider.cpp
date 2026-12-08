@@ -150,6 +150,10 @@ CTerrainCollider::CTerrainCollider(CTerrainCollider &other) : Base(other), CMove
     m_pReference = 0;
 }
 
+// The fast inverse square root on a by-value copy (FLOAT_RESTORE.md 2026-11-30): the original takes the bits of a
+// stored copy of q and keeps q itself as an x87 value for y * y * q (as SH3ColManager's ColInvSqrt).
+static inline float TcInvSqrt(float f) { *(int *)&f = 0x5F3485BD - (*(int *)&f >> 1); return f; }
+
 // The sphere against the static objects' cells, the terrain and the collisionable objects' box
 // ellipsoids, repeated (at most four times) while something moved it.
 // Static objects: first a ray from the last good position (m_vOffset) to the new one, so a fast
@@ -177,7 +181,8 @@ bool CTerrainCollider::Collide()
             d[1] = pos[1] - m_vOffset.y;
             d[2] = pos[2] - m_vOffset.z;
             sRayTracingParams ray;      // the direction and the length are normalized into the ray
-            if (d[1] * d[1] + d[0] * d[0] + d[2] * d[2] > FLT_MIN && (ray.tmax = Normalize(ray.dir, d)) > m_fRadius) {
+            // (the original's grouping; unparenthesised, cl summed (d2 d2 + d0 d0) + d1 d1)
+            if ((d[1] * d[1] + d[0] * d[0]) + d[2] * d[2] > FLT_MIN && (ray.tmax = Normalize(ray.dir, d)) > m_fRadius) {
 
                 ray.org[0] = m_vOffset.x;
                 ray.org[1] = m_vOffset.y;
@@ -217,14 +222,21 @@ bool CTerrainCollider::Collide()
                     sObject *hit = SphereObjectHit(so->m_pGrid->m_pFaces[s], pos, m_fRadius, lp, normal, &depth, 1);
                     so->m_pGrid->m_pFaces[s]->visible = v;
                     if (hit && !(depth < FLT_MIN)) {
-                        float a = normal[0] * depth;
-                        again = true;
-                        float b = normal[1] * depth;
-                        float c = normal[2] * depth;
+                        // FLOAT_RESTORE.md (2026-11-30): the scaled normal in m (the original stores it there and
+                        // reads it back for the rotation; as a, b, c locals all three stayed unrounded x87 values),
+                        // the rows with the original's grouping, stored z first.  cl still keeps m[0] unrounded.
                         float m[3];
-                        m[0] = a * hit->world.m[0][0] + b * hit->world.m[0][1] + c * hit->world.m[0][2];
-                        m[1] = a * hit->world.m[1][0] + b * hit->world.m[1][1] + c * hit->world.m[1][2];
-                        m[2] = a * hit->world.m[2][0] + b * hit->world.m[2][1] + c * hit->world.m[2][2];
+                        m[0] = normal[0] * depth;
+                        again = true;
+                        m[1] = normal[1] * depth;
+                        m[2] = normal[2] * depth;
+                        float *w = &hit->world.m[0][0];
+                        float x = (m[2] * w[2] + m[1] * w[1]) + m[0] * w[0];
+                        float y = (m[2] * w[5] + m[1] * w[4]) + m[0] * w[3];
+                        float z = (m[2] * w[8] + m[1] * w[7]) + m[0] * w[6];
+                        m[2] = z;
+                        m[0] = x;
+                        m[1] = y;
                         Constrain(m, m);
                         pos[0] = m[0] + pos[0];
                         obj->world.t[1] = m[1] + obj->world.t[1];
@@ -280,8 +292,7 @@ bool CTerrainCollider::Collide()
                     ez = 1.0f / (ez * ez);
                     float q = ex * d[0] * d[0] + ey * d[1] * d[1] + d[2] * ez * d[2];
                     if (q <= 1.0f) {
-                        float y;
-                        *(int *)&y = 0x5F3485BD - (*(int *)&q >> 1);
+                        float y = TcInvSqrt(q);
                         float sc = (1.5f - y * y * q * 0.5f) * y;
                         float e[3];
                         e[0] = d[0] * sc;

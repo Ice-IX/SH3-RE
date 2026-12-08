@@ -53,21 +53,29 @@ float SweptSphere(float *s1, float *p1, float *s2, float *p2, float *tr)      //
     v[1] = p2[1] - p1[1];
     v[2] = p2[2] - p1[2];
     TransformPoint(c, tr, s2);
-    float ax = c[0] - s1[0] - v[0]; // (P7: the original spills c[2] - s1[2] to the frame before subtracting
-    float ay = c[1] - s1[1] - v[1]; // v[2]: at 53-bit precision az differs in the last bit; a documented
-    float az = c[2] - s1[2] - v[2]; // precision exception, docs/dll-rebuild/P7.md)
-    float b = (az * v[2] + ay * v[1]) + ax * v[0];     // (the original's groupings, also below)
-    // P7: the NaN-aware compare forms of the original, and the radius sum as a float of its own (r)
-    if (!(b >= 0.0f)) {
-        float cc = (v[2] * v[2] + v[0] * v[0]) + v[1] * v[1] - r * r;
-        float aa = (az * az + ay * ay) + ax * ax;
-        if (!(aa + b <= 0.0f) || !(b + b + aa + cc >= 0.0f)) {
-            float disc = b * b - aa * cc;
-            if (!(disc < 0.0f))
-                return (-b - (float)sqrt(disc)) / aa;
-        }
-    }
-    return 1.0f;
+    // FLOAT_RESTORE.md (2026-11-30): the three differences c - s1 first (an array: the original spills d[2] to
+    // its frame as a float before subtracting v[2]), then a = d - v into c; the early returns give the original's
+    // block order.  x87 (and masked text) equal to the original.
+    float d[3];
+    d[0] = c[0] - s1[0];
+    d[1] = c[1] - s1[1];
+    d[2] = c[2] - s1[2];
+    c[0] = d[0] - v[0];
+    c[1] = d[1] - v[1];
+    c[2] = d[2] - v[2];
+    float b = (c[2] * v[2] + c[1] * v[1]) + c[0] * v[0];     // (the original's groupings, also below)
+    // P7: the NaN-aware compare forms of the original (the returns are their negations: NaN goes on as there),
+    // and the radius sum as a float of its own (r)
+    if (b >= 0.0f)
+        return 1.0f;
+    float cc = (v[2] * v[2] + v[0] * v[0]) + v[1] * v[1] - r * r;
+    float aa = (c[2] * c[2] + c[1] * c[1]) + c[0] * c[0];
+    if (aa + b <= 0.0f && b + b + aa + cc >= 0.0f)
+        return 1.0f;
+    float disc = b * b - aa * cc;
+    if (disc < 0.0f)
+        return 1.0f;
+    return (-b - (float)sqrt(disc)) / aa;
 }
 
 // FUNCTION: SH3COLLISIONS 0x10015910

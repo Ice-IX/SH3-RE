@@ -116,8 +116,13 @@ bool HullIntegrity::Execute(void *owner, char *args)
         Trace("ERROR: A value must be specified in HullIntegrity");
         return false;
     }
+    // COL-79: no hull (no collision object).  A zero maximum is no fault (the masked x87 division gives +-inf or NaN, and
+    // the compare is defined, as in the original).  (Tested before the value is computed, so the value stays
+    // in its x87 register for the compare, as in the original; docs/stability/FLOAT_RESTORE.md.)
+    bool known = STAB_SEL(s_pDamageState && s_pDamageState->m_pHull,
+                          s_pDamageState != 0);
     float value = (float)atof(args) * 0.01f;
-    if (STAB_SEL(s_pDamageState && s_pDamageState->m_pHull && s_pDamageState->m_pHull->m_fMax != 0.0f, s_pDamageState))   // COL-79: no hull (no collision object) / a zero maximum
+    if (known)
         return value >= s_pDamageState->m_pHull->m_fCurrent / s_pDamageState->m_pHull->m_fMax;
     return false;
 }

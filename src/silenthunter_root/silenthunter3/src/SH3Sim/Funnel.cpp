@@ -168,12 +168,12 @@ int obj_Funnel::Init()
         CSimSmokeCtl *c = (CSimSmokeCtl *)SimFindCtl((sObject *)m_Smoke.m_pTarget, 0x36BAFC7F, false);
         if (c) {
             int i = m_nShaft;
-            int n = *(int *)(ship + 0x324) - 1; STAB_RETV(n < 0 || !*(char **)(ship + 0x308), 1)   // SIM-12: no propellers
+            int n = *(int *)(ship + 0x324) - 1;
             if (i < 0)
                 i = 0;
             else if (i > n)
                 i = n;
-            c->Attach(ship, *(char **)(ship + 0x308) + i * 4, 0, 1, 1.0f, 0);
+            STAB_RETV(i < 0 || (i > 0 && !*(char **)(ship + 0x308)), 1) c->Attach(ship, *(char **)(ship + 0x308) + i * 4, 0, 1, 1.0f, 0);   // SIM-12: no propellers: m_p8[-1] or a wild pointer (a NULL source, i == 0, is tolerated: SH3Collisions 0x1000971a)
             running = false;
             return 0;
         }

@@ -30,6 +30,10 @@ static void TestRanges()
     CHECK(WatchOfficerRangeOf(43, false, true) == 4500.0f);
     CHECK(WatchOfficerRangeOf(131, false, true) == 14000.0f);
     CHECK(WatchOfficerRangeOf(45, true, false) == 0.0f);           // H.sie: 4.5 km rounded with the 50 m step
+    CHECK(WatchOfficerRangeOf(249, true, false) == 0.0f);          // 24.9 km: still 0
+    CHECK(WatchOfficerRangeOf(250, true, false) == 50.0f);         // 250 x 0.1f = 25.00000037 > 25: 50, as GWX's cave (not the tie)
+    CHECK(WatchOfficerRangeOf(750, true, false) == 100.0f);
+    CHECK(WatchOfficerRangeOf(1250, true, false) == 150.0f);       // 125.0000019 / 50 > 2.5
     CHECK(Near(WatchOfficerRangeOf(45, true, true), 4.5, 1e-6));   // fixed: 4500 m -> 4500 -> 4.5 km
     CHECK(Near(WatchOfficerRangeOf(123, true, true), 12.0, 1e-6)); // 12300 m -> 12000 (step 2000)
     CHECK(Near(WatchOfficerRangeOf(12, true, true), 1.2, 1e-6));

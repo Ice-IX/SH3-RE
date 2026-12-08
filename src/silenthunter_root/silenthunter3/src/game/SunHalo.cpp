@@ -29,11 +29,11 @@ CSunHalo::~CSunHalo()
 
 // sPoint (DrawPrimitive vertex, 0x3c bytes) comes from Kernel.h.
 #include "scene.h"                  // CGameSim::LoadEffects/ReleaseEffects/RenderPostEffect; FITTED (emission order): behind the destructor, see SunHalo_pch.cpp
-//
-//
-//
-//
-//
+#ifdef MOD_ENABLED                  // [Display] SunHaloBrightness
+#include "../Modernization/Modernization.h"
+#else
+#define MOD_SUN_HALO(pixels)        pixels
+#endif
 //
 //
 //
@@ -133,7 +133,7 @@ void CSunHalo::Update(sCamera *cam)
             m_query->Poll();
         unsigned int pixels = m_query->result;
         if (pixels != (unsigned int)-1) {
-            float cur = m_intensity; double n = (float)pixels; float f = (float)n * (1.0f / 3072.0f); m_intensity = cur + (f * m_sun->geometry->materials[0]->alpha - cur) * 0.2f;   // FITTED (fableX6): the count converted to float and kept in a double local: c2 does not forward the conversion into the product, so the material chain is loaded behind the unsigned fix-up (sh3.exe 0x503df9, eax free again) and the fix-up constant stays the float 2^32
+            float cur = m_intensity; double n = MOD_SUN_HALO((float)pixels); float f = (float)n * (1.0f / 3072.0f); m_intensity = cur + (f * m_sun->geometry->materials[0]->alpha - cur) * 0.2f;   // FITTED (fableX6): the count converted to float and kept in a double local: c2 does not forward the conversion into the product, so the material chain is loaded behind the unsigned fix-up (sh3.exe 0x503df9, eax free again) and the fix-up constant stays the float 2^32
             m_query->StartCounter();
             if (w > 0 && h > 0) {
                 // copy the screen patch and redraw it with decreasing alpha thresholds

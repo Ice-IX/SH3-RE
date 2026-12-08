@@ -156,7 +156,7 @@ void CRotSpring::Action(float dt)
     obj->world.GetColumn(m_vPos, 2);
     TransformPoint(m_vTarget, &m_pTarget->world, m_vPoint);
     SprSub(m_vTarget, m_vTarget, obj->world.t);
-    STAB_RET(!(m_vTarget[0] * m_vTarget[0] + m_vTarget[1] * m_vTarget[1] + m_vTarget[2] * m_vTarget[2] > 1e-12f)) Normalize(m_vTarget, m_vTarget);    // GD-25: no NaN from a zero (or NaN) direction: skip this frame
+    Normalize(m_vTarget, m_vTarget);    // (GD-25, not a bug: Kernel Normalize 0x1000ac60 keeps a zero vector at (0,0,0), no NaN)
     CSpring::Action(dt);
     VectorInverseRotate(m_vOut, obj->parent->world.m, m_vOut);
     Normalize(m_vOut, m_vOut);

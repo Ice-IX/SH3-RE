@@ -773,10 +773,10 @@ bool CPeriscopeView::CanZoomIn()
 bool CPeriscopeView::CanRaise()
 {
     if (!m_zoomDrag) {
-        ((MenuStatBmpArray*)m_6c)->m_current = 0;
+        if (STAB_SEL(m_6c != 0, 1)) ((MenuStatBmpArray*)m_6c)->m_current = 0;   // UI-33: NULL when the menu ini lacks the item (page id + 0xb0004)
         return !CanZoomIn();
     }
-    ((MenuStatBmpArray*)m_6c)->m_current = 1;
+    if (STAB_SEL(m_6c != 0, 1)) ((MenuStatBmpArray*)m_6c)->m_current = 1;   // UI-33: NULL when the menu ini lacks the item (page id + 0xb0004)
     if (g_MenuInput.HasEvent(3))
         m_zoomDrag = false;
     else {
@@ -833,10 +833,10 @@ bool CPeriscopeView::CanLower()
 bool CPeriscopeView::CanZoomOut()
 {
     if (!m_raiseDrag) {
-        ((MenuStatBmpArray*)m_70)->m_current = 0;
+        if (STAB_SEL(m_70 != 0, 1)) ((MenuStatBmpArray*)m_70)->m_current = 0;   // UI-33: NULL when the menu ini lacks the item (page id + 0xd0004)
         return !CanLower();
     }
-    ((MenuStatBmpArray*)m_70)->m_current = 1;
+    if (STAB_SEL(m_70 != 0, 1)) ((MenuStatBmpArray*)m_70)->m_current = 1;   // UI-33: NULL when the menu ini lacks the item (page id + 0xd0004)
     if (g_MenuInput.HasEvent(3))
         m_raiseDrag = false;
     else

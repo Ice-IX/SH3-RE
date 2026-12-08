@@ -13,7 +13,7 @@ RC=0
 EMU="python experiments/p4/p4emu.py"
 want() { [ -z "$NAMES" ] && return 0; for n in $NAMES; do [ "$n" = "$1" ] && return 0; done; return 1; }
 run() { name=$1; shift; want "$name" || return 0
-  for fp in 0x027f 0x007f; do for sd in 1 7; do
+  for fp in 0x037f 0x027f 0x007f; do for sd in 1 7; do
     all=$($EMU "$@" --fpcw $fp --seed $sd ${NOFPX:---fpx-subset} $EXTRA 2>&1)
     out=$(echo "$all" | grep " cases: \|recorded\|Error\|error" | tail -2 | tr '\n' ' ')
     sub=$(echo "$all" | grep -o "fpx-subset: [0-9]*"); echo "$name/$fp/s$sd: $out $sub" | cut -c1-260

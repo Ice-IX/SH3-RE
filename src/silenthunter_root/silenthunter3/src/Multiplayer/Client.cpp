@@ -24,6 +24,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <windows.h>                // CStabClientLock (HANDLE, WaitForSingleObject): also without STAB_ENABLED (R-09)
 #define KERNEL_DEFER_OPERATORS      // operator new/delete after OnSend (below)
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
@@ -1372,10 +1373,10 @@ void CClient::OnDeleteBarrier(unsigned short from, unsigned char type, void *dat
     bs.SetReadBuffer((char *)data, size);
     unsigned int id;
     unsigned int t;
-    bool ok = bs.SerializeInt((int *)&id) && bs.SerializeInt((int *)&t);
+    bool idok = false, ok = (idok = bs.SerializeInt((int *)&id)) && bs.SerializeInt((int *)&t);    // (MP-104: idok)
     if (!ok) {
         Trace("CClient: _OR_DeleteBarrier: invalid message body.");
-        STAB_ORIG(m_Barriers[id].Clear())    // MP-104: id is unread or unchecked here
+        if (STAB_SEL(idok && id < CLIENT_BARRIERS, true)) m_Barriers[id].Clear();    // MP-104: Clear only a read, in-range id (1.4b 0x10002c44 clears whatever id holds)
         return;
     }
     if (id >= CLIENT_BARRIERS) {

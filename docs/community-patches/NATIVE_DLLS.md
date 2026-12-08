@@ -15,6 +15,13 @@ through a real interface, so that:
 
 * **a vanilla Steam install** can use our plugins: with the Steam exe, or with our exe and no
   communitypatches.ini, they behave exactly like the originals;
+  * One qualification for "our exe, no ini" (audit 2026-11-30): `CP_GetInterface` returns the interface in every
+    case once WinMain has run `CommunityPatches::Startup` (it calls `InterfaceStartup` also when the ini is missing or
+    `[General] Enabled=0`; `PluginOptionsOf` then leaves every option 0 and `collisionDamageFactor` 1.0). A hook that
+    tests only the interface pointer and not its option therefore still goes through its helper. That mattered
+    for SH3Sim's battery and reload hooks, whose helpers took a double (one float ulp about once in 2^29
+    evaluations); since 2026-12-01 they test their option in the caller and run the original statement when it
+    is off (N2.md), so "our exe, no ini" computes what the Steam exe computes there too.
 * **a GWX install** can use our plugins: with our exe and GWX's communitypatches.ini, every feature behaves as
   in GWX, controlled by its ini key.
 
@@ -81,7 +88,7 @@ INVENTORY.md "DLL" section 2 (per feature: the hook, the cave, the constants, th
 | SH3Sim | stiebler.shallow_water_asdic | `obj_Sensor` copy ctor +0x9f | `live->asdicMinSurface` (0 = off) |
 | SH3Sound | stiebler smoke-on-horizon / Fido speech | `SdSpeechCtl::Speak` +0x9a | `live->smokeSpeechPending`, `fidoSpeechPending` (`smokeOnHorizonSpeech`, `fidoSpeech` for the gate); `fixSpeechRepeat` ([Stiebler] FixSpeechRepeat: the line after a substitution plays as requested instead of the silent "WaO_K_Repeat") |
 | FileManager | gwx.filemanager_userfolder | `SetUserPath` ("SH3" -> "KC") | `userFolderName` ("" = "SH3") |
-| FileManager, SH3Collisions, SimData | gwx.filemanager_newsection_fix and the whitespace fixes: no plugin option since 2026-11-29, the stage-2 switch `[Stability] IniParserFix` (was [GWX] IniNewSectionFix / IniParserFix; the DLLs ask the exe's `SH3_StabilitySwitch`, [../stability/GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser)) | `CIniFile::NewSection` +0x22, `CreateIniData` (padding before a `;` comment), the typed getters (trimmed text); `CZonesPropsData` load (Category, CargoType); `CEquipment` / `CSensorCfg` NodeName, LinkName, unit and random-unit Class | `_reservedFm` (the former `iniNewSectionFix` / `iniParserFix` byte, always 0) |
+| FileManager, SH3Collisions, SimData | gwx.filemanager_newsection_fix: no option at all since 2026-11-29, `s->hash = 0` runs always (GW-NewSection in ../stability/STABILITY_FIXES.md; 1.4b 0x10005c72-0x10005c7d stores +0xc, +0x10, +0, +4 and leaves the hash +8 unset, GWX's copy clears all five dwords with `rep stosd`). The whitespace fixes: no plugin option since 2026-11-29, the stage-2 switch `[Stability] IniParserFix` (was [GWX] IniNewSectionFix / IniParserFix; the DLLs ask the exe's `SH3_StabilitySwitch`, [../stability/GAMEPLAY_FIXES.md INI-PARSER](../stability/GAMEPLAY_FIXES.md#ini-parser)) | `CIniFile::NewSection` +0x22, `CreateIniData` (padding before a `;` comment), the typed getters (trimmed text); `CZonesPropsData` load (Category, CargoType); `CEquipment` / `CSensorCfg` NodeName, LinkName, unit and random-unit Class | `_reservedFm` (the former `iniNewSectionFix` / `iniParserFix` byte, always 0) |
 
 GWX's caves read sh3.exe globals at fixed addresses (`g_pSim` 0x554a88 for the game time, `g_pGuiDials`,
 `g_sunDirection`). The native features get these values from the plugin's own engine objects (Kernel exports,
