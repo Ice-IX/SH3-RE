@@ -1,4 +1,4 @@
-unsigned int IcfFitCameraManager() { return 0x10001000; }  // FITTED: dead ICF node (re/docs/cameramanager.md "ICF survivors (FITTED)").  CameraManager.cpp - CCameraManager (CameraManager.act; EngAlloc lines 47, 154, 156, 157).
+// CameraManager.cpp - CCameraManager (CameraManager.act; EngAlloc lines 47, 154, 156, 157).
 #include "CameraManager.h"
 #include "GameCameras.h"
 #include "../Utils/Utils.h"

@@ -1,4 +1,4 @@
-unsigned int IcfFitSdAirplane() { return 2000; }  // FITTED: dead 6-byte ICF node (re/docs/sh3sound.md "ss4 pass").  // SdAirplane.cpp - the airplane sound controller (SH3Sound.act, __FILE__ .\SdAirplane.cpp;
+// SdAirplane.cpp - the airplane sound controller (SH3Sound.act, __FILE__ .\SdAirplane.cpp;
 // CreateInstance's EngAlloc is on line 17).  "AirplaneSound": engine/damaged engine/siren sounds
 // of an airplane, pitch and volume from the engine RPM and speed.
 #include "SdAirplane.h"

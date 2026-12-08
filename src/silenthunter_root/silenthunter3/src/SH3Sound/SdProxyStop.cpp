@@ -1,4 +1,4 @@
-unsigned int IcfFitSdProxyStop() { return 2000; }  // FITTED: dead 6-byte ICF node (re/docs/sh3sound.md "ss4 pass").  // SdProxyStop.cpp - "SoundProxyStop" (SH3Sound.act, __FILE__ .\SdProxyStop.cpp; EngAlloc lines
+// SdProxyStop.cpp - "SoundProxyStop" (SH3Sound.act, __FILE__ .\SdProxyStop.cpp; EngAlloc lines
 // 16, 23-24 and 100 must stay).
 #include "SdProxyStop.h"
 
