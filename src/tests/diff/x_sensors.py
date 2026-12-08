@@ -91,7 +91,7 @@ def _build(ctx, side):
             if r.returncode:
                 raise SystemExit('VS2022 cl %s failed:\n%s' % (cpp, (r.stdout + r.stderr)[-4000:]))
             objs.append(obj)
-        libs = [os.path.join(ctx.out, 'vs', 'obj', n, n + '.lib') for _, n in LIBS]
+        libs = [os.path.join(ctx.vs_dir, 'obj', n, n + '.lib') for _, n in LIBS]
         exe = os.path.join(d, 'sensors_test.exe')
         r = rd.vs2022.run([rd.vs2022.link(), '/nologo', '/OUT:' + exe, '/SUBSYSTEM:CONSOLE'] + objs + libs +
                           ['user32.lib'], d)

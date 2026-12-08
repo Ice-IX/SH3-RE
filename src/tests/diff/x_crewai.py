@@ -109,7 +109,7 @@ def link_with_stubs(link_cmd, compile_stub, d, env=None, runner=None):
     return names
 
 
-def build(out, side):
+def build(out, side, vs_dir=None):
     st = tu_settings()
     crew_st = st[os.path.normcase(TUS[2])]
     d = os.path.join(out, 'crewai', side)
@@ -157,7 +157,7 @@ def build(out, side):
             if r.returncode:
                 raise SystemExit('VS2022 cl %s:\n%s' % (cpp, (r.stdout + r.stderr)[-4000:]))
             objs.append(obj)
-        libs = [os.path.join(out, 'vs', 'obj', n, n + '.lib') for _, n in LIBS]
+        libs = [os.path.join(vs_dir or os.path.join(out, 'vs'), 'obj', n, n + '.lib') for _, n in LIBS]
         cmd = [rd.vs2022.link(), '/nologo', '/OUT:' + exe, '/SUBSYSTEM:CONSOLE', '/MAP:' + exe[:-4] + '.map'] + \
             objs + libs + ['kernel32.lib', 'user32.lib']
 
@@ -228,7 +228,7 @@ def run(ctx):
     n = 400 if ctx.quick else 20000
     dirs = {}
     for side in ('v71', 'vs'):
-        exe = build(ctx.out, side)
+        exe = build(ctx.out, side, ctx.vs_dir)
         od = os.path.join(ctx.out, 'res_crewai_' + side)
         shutil.rmtree(od, ignore_errors=True)
         os.makedirs(od)

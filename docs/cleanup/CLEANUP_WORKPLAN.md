@@ -213,6 +213,15 @@ Each group: one kind per commit, V1 per commit, V3 after the group, the WP8-styl
 | **C9b** | The VS2022-only devices (section 2.5): the link devices of the port, the `SH3_STL_PAD` pads (once item 2 has real members), the `#if _MSC_VER` blocks whose VC7.1 side only served byte-matching | medium | V1, V2 where floats, V3 |
 | **C10** | `re/` tooling: the build library extracted, the matching-only tools, layouts, tests and docs moved to `re/archive/`; BUILDING.md updated | none (the build must still produce the same images) | V1 on a full build |
 
+**C0 status (2026-12-08): done.** The tools are in `src/tests/cleanup/` (README.md: the steps per change and per
+group): `v1_compare.py` (checked: two builds of unchanged code PASS; a one-function change plus a shifted `__LINE__`
+in EnvSim gives exactly that function), `run_diff.py --save-ref / --ref / --exact / --vs-images` (checked: the same
+build against its stored column, 276 of 276 tables `PASS (exact)`), `v3_compare.py` (checked on hand-made files;
+first real use at C1's V3), `inventory.py` (the section-2 counts on this branch). Baselines at 665cc257:
+`build\cleanup_base\images\` (V1), `build\cleanup_base\diff_full\` / `diff_quick\` (V2), `build\vc71_ref\full\` /
+`quick\` (the frozen 1.4b column; against it 270 PASS, 6 KNOWN DIFF, 0 FAIL, as before). One harness budget widened:
+`sim.torpedo 44 kn gyro 90 deep (dt 0.0333)` scale ulp 2 -> 4 (`--quick` samples other steps and shows 3).
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 
@@ -276,6 +285,6 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
    goes (C9).
 2. The stray untracked files (section 2.4, all in the main checkout `E:\SH3`, none tracked or referenced; four are
    empty, `re_tmp_gd7.txt` is an old match-tool diff, `re\SubTorpedoSys.cpp` an older draft of
-   `SH3Sim/SubTorpedoSys.cpp`): **delete.** Not done yet: the automatic permission check refused the delete
-   (2026-12-08); the user deletes them or allows it.
+   `SH3Sim/SubTorpedoSys.cpp`): **deleted** (2026-12-08), together with the first plan's VC7.1 baseline
+   `E:\SH3\build\cleanup_base\` (commit d080e27).
 3. The behaviour changes of section 6: decided item by item there.

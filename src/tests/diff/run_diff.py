@@ -25,6 +25,17 @@ Two sides:
     programs compiled by both compilers; their diffrec.h tables are compared as the exe side's.
     --targets LIST picks them ("none": none), --no-base skips sides 1 and 2.
 
+Stored columns (the cleanup, docs/cleanup/CLEANUP_WORKPLAN.md section 1 and 5):
+ --save-ref SIDE DIR  after the run, stores the SIDE column ('v71' or 'vs') of every comparison in DIR (exe-side
+                      tables, the image cases' outputs, each target's tables) with ref.json (seed, sizes, commit).
+ --ref DIR            puts the stored column in place of the VC7.1 column of every comparison (VC7.1 is still built
+                      and run, its results are not used). A frozen VC7.1 column = the 1.4b reference after the
+                      cleanup starts; a stored VS2022 column = the cleanup's baseline.
+ --exact              zero tolerance (V2): every float bit and every discrete value equal; no budget, no known
+                      differences. Used with --ref of a stored VS2022 column.
+ The targets' own evidence printouts (margins, mechanism, sensor judgements) still use the live VC7.1 run; only
+ the compared tables come from the stored column.
+
 Output: a table per function (samples, max ulp, max abs difference, discrete mismatches, verdict) and
 OUT\results.json.  Everything is built into OUT (default build\wp8_diff); the game folders are only read.
 Exit status 0 when no function FAILs.
@@ -214,6 +225,7 @@ BUDGET_3B = {
     'sim.sub crash dive to 40 m decisions (dt 0.0333)': ({'growth': 20}, _R_SIM),
     'sim.torpedo 40 kn gyro -30 waves (dt 0.01)': ({'scale_ulp': 4}, _R_SIM),
     'sim.torpedo 44 kn gyro 90 deep (dt 0.01)': ({'scale_ulp': 8}, _R_SIM),
+    'sim.torpedo 44 kn gyro 90 deep (dt 0.0333)': ({'scale_ulp': 4}, _R_SIM),     # --quick samples other steps: 3
     'sens.Detect chance': ({'rel': 5e-5}, _R_SSE2 + ' (a product of (1 - x) factors, one near 0)'),
     'sens.AI Detect (SH3Sim cmdr_AIFight)': ({'abs': 0.005}, _R_SSE2 + ' (the rate cancels against the '
                                              'sensitivity near the detection limit); 0 decision flips'),
@@ -351,14 +363,17 @@ def data_tokens(out, quick):
     return p, toks, dirs, nfiles
 
 
-def build_images(out, rebuild):
-    """both builds of the image side's images: {side: run folder}"""
-    v71, vs = os.path.join(out, 'v71'), os.path.join(out, 'vs')
+def build_images(out, rebuild, vs_images=None):
+    """both builds of the image side's images: {side: run folder}; vs_images: the VS2022 images (and .maps) of a
+    finished build (--vs-images) instead of OUT\\vs"""
+    v71, vs = os.path.join(out, 'v71'), os.path.abspath(vs_images) if vs_images else os.path.join(out, 'vs')
+    if vs_images and not all(os.path.exists(os.path.join(vs, f)) for _, f in IMAGES):
+        raise SystemExit('--vs-images %s: missing %s' % (vs, [f for _, f in IMAGES if not os.path.exists(os.path.join(vs, f))]))
     if rebuild or not all(os.path.exists(os.path.join(v71, k, f)) for k, f in IMAGES):
         print('building the VC7.1 images (build_all_dlls.py) ...', flush=True)
         run([sys.executable, os.path.join(REPO, 're', 'tools', 'build_all_dlls.py'), v71, '--jobs', '4', '--only',
              ','.join(k for k, _ in IMAGES), '--no-check'], REPO, what='build_all_dlls.py')
-    if rebuild or not all(os.path.exists(os.path.join(vs, f)) for _, f in IMAGES):
+    if not vs_images and (rebuild or not all(os.path.exists(os.path.join(vs, f)) for _, f in IMAGES)):
         print('building the VS2022 images (build_vs.cmd) ...', flush=True)
         projects = [os.path.splitext(f)[0] for _, f in IMAGES]
         vs2022.build_images(projects, vs)
@@ -393,12 +408,107 @@ def build_imgdrv(out, cpp='imgdrv.cpp', extra=()):
     return exe
 
 
+class RefStore:
+    """--save-ref / --ref / --exact (see the module doc): one column of every comparison stored, or used in place of
+    the VC7.1 column."""
+    def __init__(self):
+        self.saves, self.ref = [], None
+        self.exact = False
+        self.keys, self.cases_hash, self.manifest = [], None, {}
+
+    @staticmethod
+    def _sizes(a):
+        return {'seed': a.seed, 'quick': bool(a.quick), 'samples': a.samples or (5000 if a.quick else 200000),
+                'cases': a.cases or (200 if a.quick else 2000), 'targets': a.targets,
+                'no_exe': bool(a.no_exe), 'no_images': bool(a.no_images), 'no_base': bool(a.no_base)}
+
+    def setup(self, a):
+        self.exact = a.exact
+        for side, d in a.save_ref or []:
+            if side not in ('v71', 'vs'):
+                raise SystemExit('--save-ref: side is v71 or vs, not %r' % side)
+            if a.ref and side == 'v71':
+                raise SystemExit('--save-ref v71 with --ref would store the stored column again')
+            d = os.path.abspath(d)
+            if os.path.exists(d):
+                if not os.path.exists(os.path.join(d, 'ref.json')) and os.listdir(d):
+                    raise SystemExit('--save-ref: %s exists and is not a stored column' % d)
+                shutil.rmtree(d)
+            os.makedirs(d)
+            self.saves.append((side, d))
+        if a.ref:
+            d = os.path.abspath(a.ref)
+            mp = os.path.join(d, 'ref.json')
+            if not os.path.exists(mp):
+                raise SystemExit('--ref: no ref.json in %s' % d)
+            self.manifest = json.load(open(mp))
+            want, have = self.manifest['sizes'], self._sizes(a)
+            diff = {k: (want.get(k), have[k]) for k in have if want.get(k) != have[k] and k != 'targets'}
+            if diff:
+                raise SystemExit('--ref %s was stored with other settings (stored, now): %r' % (d, diff))
+            print('reference column: %s (%s column of commit %s, stored %s)' % (
+                d, self.manifest['side'], self.manifest['commit'][:10], self.manifest['stored']), flush=True)
+            self.ref = d
+        if a.exact and not a.ref:
+            raise SystemExit('--exact needs --ref (a stored VS2022 column)')
+        self.sizes = self._sizes(a)
+
+    @property
+    def save(self):
+        return bool(self.saves)
+
+    def column(self, pair, key):
+        for side, d in self.saves:
+            src, dst = pair[side], os.path.join(d, key)
+            if os.path.isdir(src):
+                shutil.copytree(src, dst)
+            else:
+                shutil.copy2(src, dst)
+        if self.saves:
+            self.keys.append(key)
+        if self.ref:
+            path = os.path.join(self.ref, key)
+            if not os.path.exists(path):
+                raise SystemExit('--ref: %s has no stored %s (stored: %s)' % (
+                    self.ref, key, ', '.join(self.manifest.get('keys', []))))
+            pair['v71'] = path
+
+    def check_cases(self, blob):
+        import hashlib
+        h = hashlib.sha256(blob).hexdigest()
+        if self.ref and self.manifest.get('cases_sha256') != h:
+            raise SystemExit('--ref: the image cases differ from the stored ones (maps or case code changed)')
+        self.cases_hash = h
+
+    def finish(self):
+        if not self.saves:
+            return
+        try:
+            commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True,
+                                    text=True).stdout.strip()
+            # the game sources and the build files (not the harness itself)
+            dirty = bool(subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no', '--',
+                                         'src/silenthunter_root', 'vs', 're/tools', 'build.json'], cwd=REPO,
+                                        capture_output=True, text=True).stdout.strip())
+        except OSError:
+            commit, dirty = '?', True
+        for side, d in self.saves:
+            json.dump({'side': side, 'commit': commit, 'dirty': dirty, 'stored': time.strftime('%Y-%m-%d %H:%M'),
+                       'sizes': self.sizes, 'keys': self.keys, 'cases_sha256': self.cases_hash},
+                      open(os.path.join(d, 'ref.json'), 'w'), indent=1)
+            print('stored the %s column in %s (%d tables)' % (side, d, len(self.keys)), flush=True)
+
+
+REF = RefStore()
+
+
 class Ctx:
     """what a 6.3b module (EXTRA) gets: the options, the image runs of both builds (run folder, .map paths), their
     .map symbols, and helpers to build a typed driver, write its syms.txt and run it on one build."""
     def __init__(self, a, out, runs):
         self.out, self.quick, self.seed, self.args = out, a.quick, a.seed, a
         self.runs = runs                                       # side -> (image folder, {image: map path})
+        self.vs_dir = os.path.abspath(a.vs_images) if a.vs_images else os.path.join(out, 'vs')  # VS2022 images, obj/<n>/<n>.lib
         self.names = {side: {img: img_cases.read_map(p) for img, p in maps.items()}
                       for side, (rd, maps) in runs.items()}    # side -> image -> {decorated name: rva}
         self.repo, self.here, self.src3, self.game = REPO, HERE, SRC3, GAME
@@ -699,6 +809,9 @@ def verdict(res):
     budget = BUDGET.get(res.name, ({'ulp': DEFAULT_ULP}, ''))[0]
     if res.input_mismatch:
         return 'HARNESS (inputs differ)'
+    if REF.exact:
+        same = not (res.max_ulp or res.scale_ulp or res.max_abs or res.discrete or (res.note and res.verdict == 'FAIL'))
+        return 'PASS (exact)' if same else 'FAIL (not exact)'
     if res.note and res.verdict == 'FAIL':
         return 'FAIL'
     if res.name in KNOWN_DIFF:
@@ -756,6 +869,11 @@ def main(argv=None):
     ap.add_argument('--json', help='results file (default OUT\\results.json)')
     ap.add_argument('--targets', default=','.join(EXTRA),
                     help='the 6.3b modules to run (comma list of %s; "none" for none)' % ', '.join(EXTRA))
+    ap.add_argument('--save-ref', nargs=2, action='append', metavar=('SIDE', 'DIR'),
+                    help='store a column (v71 / vs) in DIR (repeatable: both columns of one run)')
+    ap.add_argument('--vs-images', metavar='DIR', help='the VS2022 images of a finished build (build\\vs2022\\Release)')
+    ap.add_argument('--ref', metavar='DIR', help='a stored column in place of the VC7.1 column')
+    ap.add_argument('--exact', action='store_true', help='zero tolerance (V2 of the cleanup)')
     ap.add_argument('--no-base', action='store_true', help='skip the 6.3 tables (exe side and image cases): '
                     'the 6.3b targets only')
     a = ap.parse_args(argv)
@@ -764,6 +882,7 @@ def main(argv=None):
     out = os.path.abspath(a.out)
     os.makedirs(out, exist_ok=True)
     t0 = time.time()
+    REF.setup(a)
     results = []
     info = {'toolchains': {'vc71': 'cl 13.10.3077 (%s)' % VC, 'vs2022': vs2022.cl(),
                            'vs2022 flags': vs_toolset.FLAGS_3A}}
@@ -785,10 +904,11 @@ def main(argv=None):
                 raise SystemExit('%s: rc %d\n%s' % (exe, r.returncode, r.stdout + r.stderr))
             print('  %s: %s' % (side, r.stdout.strip()), flush=True)
             rdirs[side] = rd
+        REF.column(rdirs, 'exe')
         results += compare_exe(rdirs, toks)
     runs = None
     if not a.no_images:
-        runs = build_images(out, a.rebuild_images)
+        runs = build_images(out, a.rebuild_images, a.vs_images)
     if not a.no_images and not a.no_base:
         ncase = a.cases or (200 if a.quick else 2000)
         drv = build_imgdrv(out)
@@ -824,12 +944,18 @@ def main(argv=None):
                 raise SystemExit('imgdrv (%s): rc %d\n%s' % (side, r.returncode, r.stdout + r.stderr))
             print('  %s images: %s' % (side, r.stdout.strip()), flush=True)
             recs[side] = img_cases.decode(cases, open(op, 'rb').read())
+        if REF.save or REF.ref:
+            files = {'v71': os.path.join(runs['v71'][0], 'img_out_v71.bin'),
+                     'vs': os.path.join(runs['vs'][0], 'img_out_vs.bin')}
+            REF.check_cases(blob)
+            REF.column(files, 'img')
+            recs['v71'] = img_cases.decode(cases, open(files['v71'], 'rb').read())
         img_res = compare_img(cases, recs['v71'], recs['vs'])
         results += img_res
         # the same against the VS2022 images with the UCRT's SSE2 paths off (asin / acos as MSVCR71's x87 code,
         # what the wrappers of STAGE3A_WORKPLAN 3.2 would give): listed only where it changes the result
-        alt = {r.name: r for r in compare_img(cases, recs['v71'], recs['vs_nosse2'])}
-        for r in img_res:
+        alt = {} if a.exact else {r.name: r for r in compare_img(cases, recs['v71'], recs['vs_nosse2'])}
+        for r in (img_res if alt else []):
             o = alt[r.name]
             if (o.max_ulp, o.scale_ulp, o.max_abs, o.discrete) != (r.max_ulp, r.scale_ulp, r.max_abs, r.discrete):
                 o.name += ' [UCRT SSE2 off]'
@@ -846,9 +972,15 @@ def main(argv=None):
             BUDGET.update(getattr(mod, 'BUDGET', {}))
             KNOWN_DIFF.update(getattr(mod, 'KNOWN_DIFF', {}))
             print('%s ...' % t, flush=True)
-            for pair in mod.run(ctx):
+            for i, pair in enumerate(mod.run(ctx)):
+                REF.column(pair, '%s.%d' % (t, i))
                 results += compare_exe(pair, None, getattr(mod, 'SIDE', t[2:]))
-    apply_3b()
+    REF.finish()
+    if a.exact:
+        BUDGET.clear()
+        KNOWN_DIFF.clear()
+    else:
+        apply_3b()
     for r in results:
         r.verdict = verdict(r)
         if r.name in BUDGET:
