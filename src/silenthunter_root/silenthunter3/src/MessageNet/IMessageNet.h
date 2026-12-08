@@ -89,11 +89,7 @@ public:
     virtual unsigned short GetObjectType() = 0;
     virtual SIDNet &GetID() = 0;
     virtual bool HandleMessage(IBaseObject *sender) = 0;   // the argument is the delivered message object (CMessenger::Deliver)
-#if !defined(MESSAGENET_EXPORTS) && defined(MSGNET_INLINE_IBASEOBJECT_DTOR)   // EnvSim.act only: no ??1IBaseObject import
-    virtual ~IBaseObject() {}
-#else
     virtual ~IBaseObject();
-#endif
 #ifdef MESSAGENET_EXPORTS
     IBaseObject();      // Message.cpp; clients never call it (their ctors set the vptr inline)
 #endif
