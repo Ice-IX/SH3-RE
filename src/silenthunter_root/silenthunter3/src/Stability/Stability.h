@@ -25,10 +25,27 @@
 // constructors.  The variables start at 0, the original paths, and are volatile: cl assumes a TU's statics still
 // hold their initial values while it inlines that TU's dynamic initializers, which would fold a read made by a
 // static constructor to 0.
+// VS2022 (STAB_SHARED): a static pointer that no code reads is dropped, by /Zc:inline and by /LTCG (Kernel, SH3Sim)
+// even under /Zc:inline-, and the switches would stay 0.  So there each module has ONE switch variable, reader and
+// .CRT$XCL pointer per switch (selectany, kept by /include): the files of a module that use a switch share it (every
+// STAB_SWITCH of a name has the same default).  VC7.1 keeps the static per-file form.
 #if defined(STAB_ENABLED)
 #pragma section(".CRT$XCL", read, write)
 typedef void (__cdecl *StabInitFn)(void);
+#if _MSC_VER >= 1900
+#define STAB_SHARED
+#define STAB_CRT_INIT(fn) \
+    extern "C" __declspec(selectany) __declspec(allocate(".CRT$XCL")) StabInitFn StabCrt_##fn = fn; \
+    __pragma(comment(linker, "/include:_StabCrt_" #fn))
+#define STAB_VAR                extern "C" __declspec(selectany)    // the switch variables
+#define STAB_INITFN             extern "C" inline                   // their readers
+#define STAB_HELPER             inline                              // what the readers call
+#else
 #define STAB_CRT_INIT(fn)       __declspec(allocate(".CRT$XCL")) static StabInitFn fn##_crt = fn;
+#define STAB_VAR                static
+#define STAB_INITFN             static
+#define STAB_HELPER             static
+#endif
 #endif
 #if defined(STAB_ENABLED) && defined(STAB_EXE)
 // sh3.exe: [Stability] Enabled, set by Stability.cpp's initializer; StabEnabledRead() reads it at any time (the
@@ -44,14 +61,14 @@ extern "C" int __cdecl StabFileExists(const char *name);     // fopen "rb" succe
 // A DLL: the exe's SH3_StabilityEnabled export (1 when the exe has none, e.g. an original sh3.exe), asked once per
 // translation unit by its initializer (DllMain, under the loader lock: GetProcAddress and the export, which reads
 // the ini with GetPrivateProfileStringA and needs none of sh3.exe's C runtime state, are safe there).
-static int StabEnabledRead(void)
+STAB_HELPER int StabEnabledRead(void)
 {
     typedef int (__cdecl *StabFn)(void);
     StabFn fn = (StabFn)GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilityEnabled");
     return fn ? fn() != 0 : 1;
 }
-static volatile int s_stabEnabled = 0;
-static void __cdecl StabInitEnabled(void) { s_stabEnabled = StabEnabledRead(); }
+STAB_VAR volatile int s_stabEnabled = 0;
+STAB_INITFN void __cdecl StabInitEnabled(void) { s_stabEnabled = StabEnabledRead(); }
 STAB_CRT_INIT(StabInitEnabled)
 static __inline int StabOn(void) { return s_stabEnabled; }
 #else
@@ -183,7 +200,7 @@ static inline int StabSwitchValue(const char *v, int def)
 extern "C" int __cdecl StabSwitchRead(const char *name, int def);   // Stability.cpp
 #elif defined(STAB_ENABLED)
 // A DLL: the exe's SH3_StabilitySwitch export; without it (an original sh3.exe) the default.
-static int StabSwitchRead(const char *name, int def)
+STAB_HELPER int StabSwitchRead(const char *name, int def)
 {
     typedef int (__cdecl *SwFn)(const char *, int);
     SwFn fn = (SwFn)GetProcAddress(GetModuleHandleA(NULL), "SH3_StabilitySwitch");
@@ -196,8 +213,8 @@ static inline int StabSwitchRead(const char *, int) { return 0; }
 // the value read by a .CRT$XCL initializer (above: before any game code; Enabled is asked again, not taken from
 // StabOn(), so the order of the initializers does not matter); STAB_FIX is a read of the volatile int
 #define STAB_SWITCH(Name, def) \
-    static volatile int s_stabSw_##Name = 0; \
-    static void __cdecl StabInitSw_##Name(void) { s_stabSw_##Name = StabEnabledRead() && StabSwitchRead(#Name, def); } \
+    STAB_VAR volatile int s_stabSw_##Name = 0; \
+    STAB_INITFN void __cdecl StabInitSw_##Name(void) { s_stabSw_##Name = StabEnabledRead() && StabSwitchRead(#Name, def); } \
     STAB_CRT_INIT(StabInitSw_##Name) \
     static __inline int StabSw_##Name() { return s_stabSw_##Name; }
 #define STAB_FIX(Name)              (s_stabSw_##Name != 0)
