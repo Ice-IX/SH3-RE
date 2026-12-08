@@ -15,9 +15,6 @@
 #define BeforeRender Render
 #include "../Kernel/Kernel.h"
 #undef BeforeRender
-// exported by Kernel.dll; clients only inline them (BezierWaypoint.h)
-KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
-KERNEL_API inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
 
 #ifdef CAMERAMANAGER_EXPORTS
 #define CAMERAMANAGER_API __declspec(dllexport)

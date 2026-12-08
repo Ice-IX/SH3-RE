@@ -25,7 +25,6 @@
 #include <string>
 #include <vector>
 #include <windows.h>                // CStabClientLock (HANDLE, WaitForSingleObject): also without STAB_ENABLED (R-09)
-#define KERNEL_DEFER_OPERATORS      // operator new/delete after OnSend (below)
 #include "../Kernel/Kernel.h"
 #include "../property/property.h"
 #include "MultiplayerShared.h"
@@ -642,10 +641,8 @@ int CClient::OnSend(void *data, int size, bool reliable, unsigned char to)
     return Send(data, size, GetIdBySlot(to), flags | 2);
 }
 
-// The engine's operator new/delete are defined here (KERNEL_DEFER_OPERATORS above): the original
-// emits them after OnSend (0x100014b0 operator new and new[], ICF; 0x100014d0 operator delete).
-// FITTED: the include point (a layout device; the original may have had them from another header).
-#include "../Kernel/EngOperators.h"
+// The engine's operator new/delete (Kernel/EngOperators.h): the original emits them after OnSend
+// (0x100014b0 operator new and new[], ICF; 0x100014d0 operator delete).
 // FUNCTION: MULTIPLAYER 0x100014b0
 // operator new[] (??_U, EngOperators.h)
 // FUNCTION: MULTIPLAYER 0x100014d0

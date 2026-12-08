@@ -5,7 +5,6 @@
 // Every class reads and writes itself from a section of a CIniFile (Load/Save(void *ini,
 // char *section)); the Save methods come first in this file.
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "../Stability/Stability.h"
 // (TVector<void *> is instantiated for export in SimData.h: the PCH object emits its members)
 

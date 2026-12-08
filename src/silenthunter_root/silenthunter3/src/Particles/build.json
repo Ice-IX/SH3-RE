@@ -6,8 +6,7 @@
   "WIN32",
   "NDEBUG",
   "_WINDOWS",
-  "_USRDLL",
-  "KERNEL_DEFER_OPERATORS"
+  "_USRDLL"
  ],
  "includes": [],
  "source_prefix": ".\\"

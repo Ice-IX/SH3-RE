@@ -5,8 +5,6 @@
 
 STAB_SWITCH(FixExtAnimEmptyRange, 1)
 #include "../Utils/Utils.h"
-inline void __cdecl operator delete(void *p);
-inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
 ExtAnimCtlClass g_ExtAnimCtlFactory;
 MngExtAnimClass g_MngExtAnimFactory;
 
@@ -386,7 +384,6 @@ bool MngExtAnim::Update(float t)
     return m_pLinks ? true : false;
 }
 
-inline void __cdecl operator delete(void *p) { EngFree(p); }
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: ANIM 0x10001f70

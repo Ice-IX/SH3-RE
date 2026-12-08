@@ -437,5 +437,3 @@ void CMechShocksPendulum::Action(float dt)
 // CShocksCollision::`scalar deleting destructor'
 // FUNCTION: CAMERABEHAVIOR 0x1000a3c0
 // CMechShocksPendulum::`scalar deleting destructor'
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "StateMachineCtl.h"
-#include "../Kernel/EngOperators.h"
 #include "../Stability/Stability.h"
 class StateMachineCtl : public sController
 {

@@ -1,7 +1,6 @@
-#define KERNEL_DEFER_OPERATORS  // KeyCmd.cpp -- keyboard command handler.  (FITTED: the client operators below, emission order, codegen-recipes item 109)
+// KeyCmd.cpp -- keyboard command handler.
 #define INOUTCMD_CLASS_NAME_ARG  // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.  (FITTED opt-in of SH3Commands.h: KeyCmdClass takes its name from g_KeyCmdClass)
 #include "KeyCmd.h"
-inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new[](unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void __cdecl operator delete(void *p) { EngFree(p); } inline void __cdecl operator delete[](void *p) { EngFree(p); }  // FITTED (EngOperators.h's bodies)
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_KeyCmdLink;
 #include "../../Stability/Stability.h"

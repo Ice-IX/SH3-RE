@@ -216,5 +216,3 @@ int CRestrictedRotation::Message(int msg, unsigned int p1, unsigned int p2)
 // CRuntimeRestrictedRotation::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x10009480
 // CRestrictedRotation::`scalar deleting destructor'
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

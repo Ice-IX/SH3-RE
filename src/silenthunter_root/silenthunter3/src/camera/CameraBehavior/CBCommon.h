@@ -6,14 +6,6 @@
 #include "../../Kernel/Kernel.h"
 #include "../../property/property.h"
 #include "../../Utils/UtilsInterfaces.h"
-// KERNEL_DEFER_OPERATORS (build.json): the client operators of EngOperators.h, except the scalar
-// operator delete, which every TU defines at its end (cbo pass, as Particles.act): the ??_G of the
-// property classes then head the end phase, as in the original objects (camerabehavior.md).
-inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); }
-inline void *__cdecl operator new[](unsigned int size) { return EngAlloc(size, 0, 0); }
-KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
-inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
-inline void __cdecl operator delete[](void *p) { EngFree(p); }
 
 #define FLD(type, p, ofs) (*(type *)((char *)(p) + (ofs)))
 

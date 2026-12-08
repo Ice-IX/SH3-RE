@@ -7,7 +7,6 @@
 #include "../Kernel/Kernel.h"
 #include <map>
 #include "UtilsInterfaces.h"
-#include "../Kernel/EngOperators.h"     // StdAfx.h defines KERNEL_DEFER_OPERATORS
 #ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
 #define SH3_STL_PAD
 #endif

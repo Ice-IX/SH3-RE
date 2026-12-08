@@ -2,7 +2,6 @@
 #include <string.h>
 #include <math.h>
 #include "DrawingObjects.h"
-inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
 // FUNCTION: DRAWLIB 0x10001ab0
 CDrawingLayer::~CDrawingLayer() { EngFree(m_pName); while (m_pObjects) delete m_pObjects; }
 class CLinePoint : public sAutoList   // one point of a CDrawingLines path (appended at the list's end)
@@ -412,5 +411,3 @@ void CDrawingLines::EllipseArc(float cx, float cy, float rx, float ry, float a0,
 // not-yet-defined function to the end of the object: that reproduces the original order,
 // where the destructors, the derived constructors, CDrawingPrimitive::Render/SetPoints and
 // CDrawingLines::Render (0x10002690-0x10002dc0) follow ??_GCLinePoint after EllipseArc.
-inline void __cdecl operator delete(void *p) { EngFree(p); }
-inline void __cdecl operator delete[](void *p) { EngFree(p); }

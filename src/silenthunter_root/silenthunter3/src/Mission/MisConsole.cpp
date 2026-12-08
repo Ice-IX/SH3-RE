@@ -1,7 +1,6 @@
-#define KERNEL_DEFER_OPERATORS  // MisConsole.cpp -- "showall"/"minspawnradius" developer console commands, created by
+// MisConsole.cpp -- "showall"/"minspawnradius" developer console commands, created by
 // CMisConsole::Init on the "GameConsole" runtime instance.
 #include "MisConsole.h"
-#include "../Kernel/EngOperators.h"   // FITTED (emission order): the operators after the class header, so the ??_G and Init wait for them and form the end phase as in sh3.exe (GroupComStatus precedent)
 // The bits of the game object (0x554a88) used here.
 class CMisUnitSpawner {   // a view of CMisUnitsConfig (MisUnitsConfig.h: m_d28 minimum spawn radius, m_b84 report every unit as a contact)
 public:

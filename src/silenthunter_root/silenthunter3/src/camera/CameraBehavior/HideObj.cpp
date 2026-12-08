@@ -119,5 +119,3 @@ CHideObj::~CHideObj() { EngFree(m_pCams); }
 // TConfiguratorCtl::TConfiguratorCtl(TConfiguratorCtl &)
 // FUNCTION: CAMERABEHAVIOR 0x10007c80
 // TConfiguratorCtl::`scalar deleting destructor'
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

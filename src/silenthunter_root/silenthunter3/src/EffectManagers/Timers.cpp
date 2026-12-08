@@ -6,7 +6,6 @@
 // InteriorEffectsManager.cpp.
 #include "StdAfx.h"
 #include "EffectManagers.h"
-#include "../Kernel/EngOperators.h"
 
 // FUNCTION: EFFECTMANAGERS 0x10004b20
 CTimers::CTimers()

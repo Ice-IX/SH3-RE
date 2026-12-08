@@ -91,5 +91,3 @@ int CCommandForward::Message(int msg, unsigned int p1, unsigned int p2)
 // CRuntimeCommandForward::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x100040f0
 // CCommandForward::`scalar deleting destructor'
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

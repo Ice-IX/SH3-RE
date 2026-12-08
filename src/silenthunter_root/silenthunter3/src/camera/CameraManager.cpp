@@ -3,7 +3,7 @@
 #include "GameCameras.h"
 #include "../Utils/Utils.h"
 #include "../Stability/Stability.h"
-void __cdecl operator delete[](void *p);   /* defined at the end of the file */   struct sMessageSweep : public sVirtual {   // Sends a message to the objects of a hierarchy (utl::FullHSweep::Sweep); bAnswer: stop at the first answer.
+/* defined at the end of the file */   struct sMessageSweep : public sVirtual {   // Sends a message to the objects of a hierarchy (utl::FullHSweep::Sweep); bAnswer: stop at the first answer.
     int m_nMsg; unsigned int m_p1, m_p2; bool m_bAnswer;
     sMessageSweep(int msg, unsigned int p1, unsigned int p2, bool answer) { m_nMsg = msg; m_p1 = p1; m_p2 = p2; m_bAnswer = answer; }
 // FUNCTION: CAMERAMANAGER 0x10001180
@@ -13,7 +13,6 @@ void __cdecl operator delete[](void *p);   /* defined at the end of the file */ 
         return m_bAnswer ? r : 0;
     }
 };
-inline void __cdecl operator delete(void *p) { EngFree(p); }    // here: Kernel import load order
 
 CCameraManager *CCameraManager::g_pCameraManager = 0;
 sPtrList *CCameraManager::g_pDummiesList = 0;
@@ -366,7 +365,6 @@ void CCameraManager::DisplayCameraBehaviors(sCamera *cam)
 {
 }
 
-inline void __cdecl operator delete[](void *p) { EngFree(p); }
 
 // Header (CameraManager.h) and compiler-generated functions:
 // FUNCTION: CAMERAMANAGER 0x10001000

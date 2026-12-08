@@ -1,4 +1,4 @@
-#define KERNEL_DEFER_OPERATORS  // FITTED (emission order, item 105): operators below, ??3 deferred. MisContacts.cpp -- sensor contacts of the player's side.
+// MisContacts.cpp -- sensor contacts of the player's side.
 #define MSGNET_CREATOR_GETCREATOR_FIRST  // FITTED: IMessageNet.h opt-in (emission order only)
 // Every sensor report (own sensors, radio reports from other units, the player's own unit)
 // becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
@@ -204,7 +204,6 @@ extern bool g_bRealismRecognition;   // 0x5546c8 (MisTargeting.cpp)
 int GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);
 bool TargetWithAAGun(sUnitContact* c);
 __declspec(noinline) bool PointInBox(float* box, float* p);
-KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void __cdecl operator delete(void *p) { EngFree(p); }   // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/105/108
 sUnitContact* g_pContactList;           // 0x554694
 sUnitContact* g_pOwnContact;         // 0x554698
 sUnitContact* g_pSelectedContact;       // 0x55469c

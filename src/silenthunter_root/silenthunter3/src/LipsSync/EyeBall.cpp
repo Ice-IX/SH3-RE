@@ -1,6 +1,5 @@
 // EyeBall.cpp - LipsSync.act, first object (0x10001000-0x100018be; name not attested):
 // FindMorphCtl and the EyeBall controller (EyeBall.h).
-#define KERNEL_DEFER_OPERATORS      // operator delete (kept by link for the CRT) after FindMorphCtl
 #include <string.h>
 #include <math.h>
 #include "../Kernel/Kernel.h"
@@ -47,7 +46,6 @@ sRuntimeInstance *FindMorphCtl(char *name, sObject *obj)
     return 0;
 }
 
-#include "../Kernel/EngOperators.h"
 #include "EyeBall.h"
 
 // FUNCTION: LIPSSYNC 0x100010f1

@@ -2,7 +2,6 @@
 // definition with its spawn schedule (CRandomUnitGroup), the spawned instances
 // (CRandomUnitGroupInst), and the mission-engine flag base CMissEngineObj.
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #define SIMDATA_MISSENGINEOBJ_INLINE_IN_TU   // CMissEngineObj's inline members are defined below
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"

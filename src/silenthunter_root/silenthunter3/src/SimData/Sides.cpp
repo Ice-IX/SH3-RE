@@ -1,7 +1,6 @@
 // Sides.cpp -- the default side (allied/axis/neutral) of every country over time, read from
 // Data\Roster\DefSide.cfg ([SideEntry n] sections).
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }

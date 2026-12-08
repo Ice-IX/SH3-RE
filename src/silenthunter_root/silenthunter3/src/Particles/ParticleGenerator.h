@@ -5,7 +5,6 @@
 #ifndef PARTICLES_PARTICLEGENERATOR_H
 #define PARTICLES_PARTICLEGENERATOR_H
 #include "../property/property.h"
-KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }  // exported by Kernel.dll; clients only inline it
 
 #define PARTICLEGENERATORBASE_CLASSID   0xb056fa34
 #define PARTICLEGENERATOR_CLASSID       0x2d4176a5

@@ -197,5 +197,3 @@ int CRotSpring::Message(int msg, unsigned int p1, unsigned int p2)
 // CRotSpring::Clone
 // FUNCTION: CAMERABEHAVIOR 0x1000aeb0
 // CRuntimeRotSpring::CreateInstance
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

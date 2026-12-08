@@ -1,7 +1,6 @@
 // Units.cpp -- mission units (CUnit) and unit groups (CUnitGroup): ini load/save, copies,
 // group formations (ArrangeGroupUnits) and group-wide setters.
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #define SIMDATA_MISSENGINEOBJ_INLINE   // CMissEngineObj's inline ctor/dtor (SimExternalData.h)
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"

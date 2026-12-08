@@ -1,7 +1,6 @@
 // SimData.cpp -- CSimData (the data singleton), DllMain and the date/time and misc helpers
 // exported by SimData.dll.  (SimData.dll 0x10013840-0x100145ff; file name assumed.)
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
 #include "SimIdLog.h"     // [Debug] MessageLog: SimDataIDs.log (stage 3a WP8)

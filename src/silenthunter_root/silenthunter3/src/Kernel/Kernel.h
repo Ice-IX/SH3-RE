@@ -208,12 +208,11 @@ KERNEL_API void *operator new[](unsigned int size, char const *file, int line);
 // scope, cl 13.10's ??_E call the scalar operator delete on the vector path as well.
 __declspec(noinline) inline void __cdecl operator delete(void *p) { EngFree(p); }
 void __cdecl operator delete[](void *p);
-#elif !defined(KERNEL_DEFER_OPERATORS)
+#else
 // sh3.exe imports no operator new/delete at all: every `new` in it is an inline
 // call EngAlloc(size, 0, 0) (or EngAlloc(size, __FILE__, __LINE__) for the
 // placement form) and every `delete` is EngFree().  The inline definitions are in
-// EngOperators.h; a client that defines KERNEL_DEFER_OPERATORS includes it itself
-// after its class definitions (see EngOperators.h: placement of ??_G/??_E).
+// EngOperators.h.
 #include "EngOperators.h"
 #endif
 

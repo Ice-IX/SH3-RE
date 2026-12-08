@@ -56,14 +56,6 @@ public:
 // m_pOffset is the member's offset written as an address relative to a NULL object
 // (&((T *)0)->member); unnamed nodes (array elements) store just [value].
 // vtable: [0] ~CProperty [1] GetInfo [2] GetType [3] GetAddr [4] LoadValue [5] StoreValue [6] Find
-#ifdef PROPERTY_EXPORTS
-// The DLL defines the engine's inline operators itself (KERNEL_DEFER_OPERATORS): operator
-// delete/delete[] after CRuntimeProps (EngFree is the 7th Kernel.dll import), operator
-// new/new(file, line) in property.cpp after ~CRuntimeProps (EngAlloc is the 9th).  Which
-// operators are defined matters: their discarded COMDATs steer link's /OPT:ICF survivors.
-inline void __cdecl operator delete(void *p) { EngFree(p); } inline void __cdecl operator delete[](void *p) { EngFree(p); }
-#endif
-
 class PROPERTY_API CProperty
 {
 public:

@@ -3,7 +3,7 @@
 #define SH3COMMANDS_KEYCMD_H
 #include "../SH3Commands.h"
 #include "KeyCmd_decls.h"
-struct KeyCommand; void *__cdecl operator new[](unsigned int, char const *, int); void *__cdecl operator new(unsigned int, char const *, int); void __cdecl operator delete(void *); void __cdecl operator delete[](void *);  // FITTED (emission order, codegen-recipes item 109): empty late inlines defined on the last line of KeyCmd.cpp; the client operators (KERNEL_DEFER_OPERATORS) defined there
+struct KeyCommand;
 class KeyCmd : public InOutCmd
 {
 public:

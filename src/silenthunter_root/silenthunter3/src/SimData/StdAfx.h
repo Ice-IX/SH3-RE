@@ -17,9 +17,6 @@
 // "../../../LIB/Include\TVector.h" as in SimData.dll (SimData.h includes it again by its own
 // path; the include guard keeps this first instance).
 #include "TVector.h"
-// The engine operators new/delete are defined by every TU after this header (outside the PCH,
-// see SimExternalData.h): /Yu defers every function that uses a PCH inline.
-#define KERNEL_DEFER_OPERATORS
 // No client-view inline bodies from Kernel.h (Transform3D's ctor): a PCH inline defined ahead of
 // SimData.h's classes moves their ??_E to the end of every object (+7.5 KB of residue).
 #define KERNEL_NO_CLIENT_INLINE_BODIES

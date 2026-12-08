@@ -192,4 +192,3 @@ CFolderManager::CFolderManager()
     m_nMaps = 0;
 }
 
-#include "../Kernel/EngOperators.h"

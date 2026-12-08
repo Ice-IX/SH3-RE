@@ -2,7 +2,6 @@
 // .\GameCameras.cpp).  EngAlloc lines 25 and 54 must stay.
 #include <stdio.h>
 #include "GameCameras.h"
-void __cdecl operator delete(void *p);   // defined at the end (operator new: CameraManager.h)
 //
 //
 #include "../Stability/Stability.h"
@@ -61,7 +60,6 @@ template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass;
 template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass{};
 #endif
 
-inline void __cdecl operator delete(void *p) { EngFree(p); }
 
 // Header (GameCameras.h, TRuntime.H) and compiler-generated functions:
 // FUNCTION: CAMERAMANAGER 0x10001f30

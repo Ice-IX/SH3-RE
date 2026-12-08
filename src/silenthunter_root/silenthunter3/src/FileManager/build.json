@@ -1,14 +1,13 @@
 {
  "image": "filemanager",
- "comment": "FileManager.dll (Steam original E:\\SH3\\vanilla\\steam\\FileManager.dll; the GWX copy is patched). cl 13.10.3077 /O2 /MD /W3, no /GS (no __security_check_cookie calls), no /EHsc (only the <xtree> try/catch(...) template code has fs:[0] frames; functions with std::string locals have none). No precompiled header in the function-level build (implicit members of the exported classes are emitted per TU at the class definitions, so each TU includes only the headers of its classes). KERNEL_DEFER_OPERATORS: TUs define the engine operator new/delete themselves (../Kernel/EngOperators.h) after their class headers. See TU_MAP.md.",
+ "comment": "FileManager.dll (Steam original E:\\SH3\\vanilla\\steam\\FileManager.dll; the GWX copy is patched). cl 13.10.3077 /O2 /MD /W3, no /GS (no __security_check_cookie calls), no /EHsc (only the <xtree> try/catch(...) template code has fs:[0] frames; functions with std::string locals have none). No precompiled header in the function-level build (implicit members of the exported classes are emitted per TU at the class definitions, so each TU includes only the headers of its classes). See TU_MAP.md.",
  "flags": "/nologo /c /O2 /MD /W3",
  "defines": [
   "WIN32",
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "FILEMANAGER_EXPORTS",
-  "KERNEL_DEFER_OPERATORS"
+  "FILEMANAGER_EXPORTS"
  ],
  "includes": [],
  "source_prefix": ".\\"

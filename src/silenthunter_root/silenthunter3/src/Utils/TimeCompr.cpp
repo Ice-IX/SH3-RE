@@ -4,7 +4,6 @@
 // /YuStdAfx.h (layouts/utils.py PCH_USERS): placement new is then a PCH inline whose IL comes
 // after _Construct, which puts the list's head-node _Buynode() after remove as in the original.
 #include "StdAfx.h"
-#define KERNEL_DEFER_OPERATORS
 #include "../Kernel/Kernel.h"
 #include <list>
 #include "../MessageNet/IMessageNet.h"
@@ -228,7 +227,6 @@ float CTimeComprManager::GetFrameTime()
     return m_fFrameTime;
 }
 
-#include "../Kernel/EngOperators.h"
 
 inline bool CComprStream::WriteInt(unsigned int v)
 {

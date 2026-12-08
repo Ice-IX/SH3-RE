@@ -1,8 +1,6 @@
 // Anim.cpp - anim.act (__FILE__ .\Anim.cpp), see anim.h, re/docs/anim.md.  EngAlloc lines 19-128 (keep)
 #include <string.h>
 #include "anim.h"
-inline void __cdecl operator delete(void *p);
-inline void *__cdecl operator new[](unsigned int size, char const *file, int line);
 AnimationObjectClass g_AnimationObjectFactory("AnimationObject");
 AnimationControlClass g_AnimationControlFactory("AnimationControl");
 static unsigned char s_NumBits[256] = { 1 };    // bits set per byte; [0] != 0: not built yet
@@ -379,8 +377,6 @@ AnimNode::AnimNode(sAutoList **list, sKeyController *ctl, sRefTarget *target) : 
 Animation::Animation(sRuntimeInstance **list) : sRefTarget(list) { m_pNodes = NULL; m_pMain = NULL; }
 Animation::~Animation() { while (m_pNodes) delete m_pNodes; }
 
-inline void __cdecl operator delete(void *p) { EngFree(p); }
-inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: ANIM 0x10001000

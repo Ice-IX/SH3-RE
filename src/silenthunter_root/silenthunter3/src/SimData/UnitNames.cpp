@@ -6,7 +6,6 @@
 // helpers and their deleting destructors) are compiler-generated COMDATs first used here;
 // their try/catch blocks (_Buynode) compile without /EHsc (C4530 only), as in the original.
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 // <map> is included by the TUs that use it, not by StdAfx.h: inside the PCH, logic_error::what
 // was compiled before basic_string::c_str (a call through the 68th import instead of the

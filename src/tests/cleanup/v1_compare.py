@@ -13,7 +13,8 @@ hold no code.  For every image present in both folders:
   function's start; the remaining bytes must be equal;
 * `new(__FILE__, __LINE__)` line numbers (EngAlloc ignores them, Kernel/Object.cpp) are masked: the immediates
   pushed in the four instructions before a call to EngAlloc / operator new(size, file, line), unless
-  --no-line-mask.
+  --no-line-mask.  A call through a register (or frame slot) loaded with their address counts too; the register
+  is followed along forward jumps (a block laid out after the epilogue).
 
 A function is matched by its (decorated) name; names that occur more than once in an image (statics of the same
 name in different objects) are matched by name and object.  Output: per image the counts of identical, changed,
@@ -171,6 +172,8 @@ def normalise(img, md, start, end, mask_lines):
     window = []                 # recent pushes (kind, index in out, imm offset, imm size) for line masking
     sink_regs = set()           # registers holding EngAlloc's / operator new's address
     sink_spilled = False        # one of them stored to a frame slot (then called through it)
+    jump_regs = {}              # forward jump target offset -> sink_regs at the jump (blocks laid out after a ret)
+    falls_through = True        # the previous instruction continues into this one
     off = 0
     while off < len(code):
         insn = next(md.disasm(code[off:off + 15], start + off), None)
@@ -178,6 +181,9 @@ def normalise(img, md, start, end, mask_lines):
             out.append(('db', code[off:off + 1].hex(), ()))
             off += 1
             continue
+        if off in jump_regs:
+            sink_regs = (sink_regs | jump_regs[off]) if falls_through else set(jump_regs[off])
+        falls_through = insn.mnemonic not in ('ret', 'retn', 'jmp')
         raw = bytearray(insn.bytes)
         toks = []
         width = 8 if img.x64 else 4
@@ -258,6 +264,9 @@ def normalise(img, md, start, end, mask_lines):
                 window = []
             elif insn.group(capstone.CS_GRP_JUMP) or insn.group(capstone.CS_GRP_RET):
                 window = []
+                if rel_branch and sink_regs and start + off < tgt < start + len(code):
+                    t = tgt - start
+                    jump_regs[t] = jump_regs.get(t, set()) | sink_regs
             if len(window) > 8:
                 window = window[-8:]
             # a register loaded with the sink's address (mov esi, [__imp_EngAlloc]; call esi)

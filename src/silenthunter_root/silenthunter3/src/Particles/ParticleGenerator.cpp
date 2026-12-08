@@ -1140,8 +1140,6 @@ bool ParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool render)
     return true;
 }
 
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }
 
 // Header-inline members and compiler-generated functions (bound by content):
 // FUNCTION: PARTICLES 0x10006880

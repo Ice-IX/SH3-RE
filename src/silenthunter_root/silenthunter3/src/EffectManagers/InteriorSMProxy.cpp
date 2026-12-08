@@ -7,7 +7,6 @@
 #include "StdAfx.h"
 #include <string.h>
 #include "EffectManagers.h"
-#include "../Kernel/EngOperators.h"
 #include "../Stability/Stability.h"
 #define SUBMARINE_CLASSID       0x775ABC28
 #define SUBSTATE_CLASSID        0x3420F55B

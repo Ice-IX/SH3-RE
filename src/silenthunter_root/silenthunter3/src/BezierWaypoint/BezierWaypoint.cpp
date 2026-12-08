@@ -8,9 +8,7 @@
 //    the virtuals defined right after it wait for functions defined later (DrawPath,
 //    FindInHierarchy, Rotate, Sub, the vector helpers, operator delete): all of them are
 //    compiled in the end phase, after GetLength, in definition order; IsKindOf and Assign are
-//    in-class (generated with the vftable when the constructor is compiled);
-//  * operator delete is defined late (KERNEL_DEFER_OPERATORS), so the scalar deleting
-//    destructors come in the end phase too.
+//    in-class (generated with the vftable when the constructor is compiled).
 // __LINE__ values: the props constructor's EngAlloc lines 36-44, the BezierWP constructor's 59
 // (keep them).  The runtime-class object is defined before its constructor: its implicit
 // destructor is compiled first (property.dll import order).  Not reproduced: the placement of the four property-class scalar deleting destructors (re/docs/bezierwaypoint.md).
@@ -340,7 +338,6 @@ inline void VecCopy(float (&d)[3], float (&s)[3]) { d[0] = s[0]; d[1] = s[1]; d[
 inline void VecAdd(float (&o)[3], float (&a)[3], float (&b)[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }
 inline void VecScale(float (&v)[3], float s) { v[0] *= s; v[1] *= s; v[2] *= s; }
 
-inline void __cdecl operator delete(void *p) { EngFree(p); }    // engine heap (KERNEL_DEFER_OPERATORS: defined here, late)
 
 // FUNCTION: BEZIERWAYPOINT 0x10001990
 inline sBezier::sBezier()

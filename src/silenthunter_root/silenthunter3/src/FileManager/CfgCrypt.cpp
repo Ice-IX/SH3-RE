@@ -213,7 +213,6 @@ void CCfgCrypt::Xor13(char &c)
 }
 
 
-#include "../Kernel/EngOperators.h"
 
 // FUNCTION: FILEMANAGER 0x10002720
 // FUNCTION: FILEMANAGER 0x10002730

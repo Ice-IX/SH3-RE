@@ -42,5 +42,3 @@ int CFollowPathMsgMonitor::Message(int msg, unsigned int p1, unsigned int p2)
 // CRuntimeFollowPathMsgMonitor::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x1000b960
 // dynamic initializer
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

@@ -1,7 +1,6 @@
 // DrawingLayer.cpp - CDrawingLayer: a named, prioritised list of drawing objects (DrawLib.dll).
 #include <string.h>
 #include "DrawingObjects.h"
-#include "../Kernel/EngOperators.h"   // after the classes: see build.json
 
 // The implicit/inline members of the object classes come first in this object
 // (emitted at their class definitions in DrawingObjects.h), see the end of the file.

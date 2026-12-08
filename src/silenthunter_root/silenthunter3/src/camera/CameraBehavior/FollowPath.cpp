@@ -264,5 +264,3 @@ void CFollowPath::Action(float dt)   // position from the curve; orientation: lo
 // CCameraTarget::`scalar deleting destructor'
 // FUNCTION: CAMERABEHAVIOR 0x10005ba0
 // CRuntimeFollowPath::CreateInstance
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

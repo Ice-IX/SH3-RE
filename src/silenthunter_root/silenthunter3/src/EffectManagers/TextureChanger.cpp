@@ -4,7 +4,6 @@
 // is rendered.
 #include "StdAfx.h"
 #include "EffectManagers.h"
-#include "../Kernel/EngOperators.h"
 
 // runs once: moves the controller to the object's render controller list (+0xA0), where the
 // renderer calls BeforeRender/AfterRender

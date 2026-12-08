@@ -2,7 +2,6 @@
 // CSea/CSubmarine/CAir/CLand/COrdnance kinds) read from Data\<Kind>\<Class>\<Class>.cfg,
 // with their equipment (.eqp), sensors (.sns), loadouts and air groups.
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 #include <io.h>
 #include <ctype.h>

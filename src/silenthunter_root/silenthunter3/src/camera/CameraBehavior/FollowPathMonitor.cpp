@@ -168,5 +168,3 @@ void CFollowPathMonitor::Action(float dt)
 // CFPMGoNowAction::`scalar deleting destructor'
 // FUNCTION: CAMERABEHAVIOR 0x10006550
 // CFollowPathMonitor::`scalar deleting destructor'
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

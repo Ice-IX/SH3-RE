@@ -2,7 +2,6 @@
 // per kind and the unit names of each class; plus the localized display/category names
 // (CDisplayNames) and the global Get*CatName/GetDisplayName helpers.
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 #include <io.h>
 #include "../Stability/Stability.h"

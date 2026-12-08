@@ -113,5 +113,3 @@ bool AxisRender::Render(sCamera *cam, Transform3D *tr, bool b)
 // AxisRender::`scalar deleting destructor'
 // FUNCTION: CAMERABEHAVIOR 0x100012b0
 // AxisRenderGeom::`scalar deleting destructor'
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

@@ -12,8 +12,6 @@
 #include <io.h>
 #include <direct.h>
 #include "../Kernel/Kernel.h"
-// The class definitions emit SFindItem/SGetFileInfo/SFileBlock::operator= (0x10001000/20/40), IsPathSep/RoundPow2Up (0x10001060/80) and CIBigFileManager's dtor/ctor/copy ctor (0x100010a0/b0/c0); then come the engine operators (COMDATs first emitted here: new 0x100010d0, delete 0x100010f0).
-#include "../Kernel/EngOperators.h"
 #include <map>
 #include "../Stability/Stability.h"
 #ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)

@@ -2,7 +2,6 @@
 // ...: "OrdnanceUnit n" sections) with its position, density/height interval and waypoints.
 // (SIMDATA-A; the first TU of the upper half, 0x1000ce70-0x1000d59f.)
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 
 static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }

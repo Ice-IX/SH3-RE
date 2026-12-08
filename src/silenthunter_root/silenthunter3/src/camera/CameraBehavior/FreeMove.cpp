@@ -247,5 +247,3 @@ void CFreeMove::Action(float dt)
 // CFreeMove::Clone
 // FUNCTION: CAMERABEHAVIOR 0x10007270
 // CRuntimeFreeMove::CreateInstance
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

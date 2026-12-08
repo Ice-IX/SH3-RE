@@ -1,9 +1,6 @@
 // DatStream.cpp - IDatRead / IDatWrite: memory streams used to (de)serialise .dat data
 // (Utils.dll 0x10001000-0x10001380).  Original file name unknown.
 #include <string.h>
-// The engine operator new/delete are defined after Flush: the original emits
-// ??3@YAXPAX@Z (operator delete, 0x10001160) there, and it is the copy the linker keeps.
-#define KERNEL_DEFER_OPERATORS
 #include "../Kernel/Kernel.h"
 #include "DatStream.h"
 
@@ -103,7 +100,6 @@ void CDatWrite::Flush()
     m_nDeferred = 0;
 }
 
-#include "../Kernel/EngOperators.h"
 
 // FUNCTION: UTILS 0x10001170
 void CDatRead::Release()

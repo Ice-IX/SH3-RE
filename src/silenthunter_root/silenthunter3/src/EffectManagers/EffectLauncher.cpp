@@ -65,7 +65,6 @@ bool EffectLauncher::IsKindOf(unsigned int id) { return id == EFFECTLAUNCHER_CLA
 // FUNCTION: EFFECTMANAGERS 0x10001030
 sRuntimeClass *EffectLauncher::GetRuntimeClass() { return &g_EffectLauncherClass; }
 
-#include "../Kernel/EngOperators.h"     // KERNEL_DEFER_OPERATORS: operator new/delete at 0x10001040/0x10001060
 
 // out = m * v + t (m: rotation, translation at +0x24)
 // FUNCTION: EFFECTMANAGERS 0x10001070

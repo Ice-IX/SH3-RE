@@ -7,7 +7,6 @@
 #define FM_USE_STDFILE
 #include "FileManager.h"
 #include "../Kernel/Kernel.h"
-#include "../Kernel/EngOperators.h"
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>

@@ -289,5 +289,3 @@ void CMechPendulum::Action(float dt)
 // CRuntimeMechPendulum::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x1000b8e0
 // dynamic initializer (cbr pass, gap2_unannot)
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

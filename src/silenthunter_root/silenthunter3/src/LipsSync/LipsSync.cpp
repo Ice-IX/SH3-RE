@@ -5,7 +5,6 @@
 #include "StdAfx.h"
 #include <string.h>
 #include <stdlib.h>
-#include "../Kernel/EngOperators.h"
 #include "LipsSyncMng.h"
 #include "../Stability/Stability.h"
 static LipsSyncMng *g_pLipsSyncMng;

@@ -6,9 +6,6 @@
 #include <math.h>
 #include "../property/property.h"
 #include "bink.h"
-void *__cdecl operator new(unsigned int size, char const *file, int line);
-void __cdecl operator delete(void *p);
-void __cdecl operator delete[](void *p);   // the inline operators are defined further down: see movietex.md
 #include "movietex.h"
 // tables built by the first movietex::Action call (EngAlloc lines: 23-30, 199, 219, 227, 354-361)
 static bool s_bInitTables = true;
@@ -29,8 +26,6 @@ movietexClass::movietexClass()
         new(EngAlloc(sizeof(CCopyProp), __FILE__, __LINE__)) CCopyProp("ReverseDelay", "float", "Delay before reverse (sec)", &((movietex *)0)->m_fReverseDelay, 4,
         new(EngAlloc(sizeof(CCopyProp), __FILE__, __LINE__)) CCopyProp("TexUnit", "enum{TEXTURE0, TEXTURE1}", "Texture unit", &((movietex *)0)->m_nTexUnit, 4, NULL)))))))));
 }
-inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
-inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }  // dead, see movietex.md (.reloc, ICF)
 // FUNCTION: MOVIETEX 0x10001360
 sRuntimeClass *movietex::GetRuntimeClass()
 {
@@ -88,7 +83,6 @@ movietex::movietex(movietex &other) : sController(other)
 }
 #include "../Stability/Stability.h"
 #line 90
-inline void __cdecl operator delete(void *p) { EngFree(p); }   // before the CAnimatedTextureClass ??_G (in place); delete[] is at the end
 // FUNCTION: MOVIETEX 0x10001bb0
 movietex::~movietex()
 {   // a decoder is still open only in the NO_PRELOAD modes (PRELOAD closes it after decoding)
@@ -455,7 +449,6 @@ static inline unsigned char FtoB(float f)
 
 // defined last: ~movietex and Action wait for it and are compiled at the end of the object, after
 // the generated functions (as in the original)
-inline void __cdecl operator delete[](void *p) { EngFree(p); }
 
 // Compiler-generated and header-inline members.
 // FUNCTION: MOVIETEX 0x10001000

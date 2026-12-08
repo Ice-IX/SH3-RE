@@ -190,5 +190,3 @@ void CReportCamera::Action(float dt)
 // CRuntimeReportCamera::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x1000ba20
 // dynamic initializer
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

@@ -129,7 +129,6 @@ bool CFakeAction::Execute(void *owner, char *args)
     return false;
 }
 
-#include "../Kernel/EngOperators.h"     // KERNEL_DEFER_OPERATORS: operator delete at 0x100011a0
 
 // FUNCTION: STATEMACHINECTL 0x10001340
 sRuntimeInstance *FakeActionCtl::Clone() { return new FakeActionCtl(*this); }

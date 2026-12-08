@@ -1,14 +1,13 @@
 {
  "image": "effectmanagers",
- "comment": "EffectManagers.act: no __FILE__ strings.  TUs in link order: EffectLauncher.cpp, InteriorEffectsManager.cpp, InteriorSMProxy.cpp, Timers.cpp, TextureChanger.cpp (names not attested), plus StdAfx.cpp (PCH: <map>, <string>) and Placeholder*.cpp (Rich header only).  No /EHsc (C4530 expected).  TRUNTIME_PLAIN_NEW: Utils/TRuntime.h Clone/CreateInstance with plain new (EngAlloc(size, 0, 0)).  KERNEL_DEFER_OPERATORS: EffectLauncher.cpp includes EngOperators.h after its first functions (operator new/delete at 0x10001040/0x10001060).  Exports: the three TRuntime<...>::rtClass.  Whole-file rebuild: re/layouts/effectmanagers.py, re/docs/effectmanagers.md.",
+ "comment": "EffectManagers.act: no __FILE__ strings.  TUs in link order: EffectLauncher.cpp, InteriorEffectsManager.cpp, InteriorSMProxy.cpp, Timers.cpp, TextureChanger.cpp (names not attested), plus StdAfx.cpp (PCH: <map>, <string>) and Placeholder*.cpp (Rich header only).  No /EHsc (C4530 expected).  Exports: the three TRuntime<...>::rtClass.  Whole-file rebuild: re/layouts/effectmanagers.py, re/docs/effectmanagers.md.",
  "flags": "/nologo /c /O2 /Ob1 /MD /W3",
  "defines": [
   "WIN32",
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "EFFECTMANAGERS_EXPORTS",
-  "KERNEL_DEFER_OPERATORS"
+  "EFFECTMANAGERS_EXPORTS"
  ],
  "includes": [],
  "source_prefix": ".\\"

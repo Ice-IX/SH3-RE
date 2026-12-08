@@ -198,5 +198,3 @@ COptical::~COptical()
 // CRuntimeOptical::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x10008530
 // COptical::`vector deleting destructor'
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

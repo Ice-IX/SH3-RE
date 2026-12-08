@@ -129,5 +129,3 @@ void EditObjPos::Action(float dt)
 // TRuntime<EditObjPosCfg,...>::Clone
 // FUNCTION: CAMERABEHAVIOR 0x100047d0
 // TConfiguratorCtl::TConfiguratorCtl(TConfiguratorCtl &)
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

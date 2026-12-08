@@ -1,9 +1,7 @@
-#define KERNEL_DEFER_OPERATORS  // PageCareerMenu.cpp -- "Page career menu" (id 0x04000000). TU name reconstructed; code 0x451110-0x451c7f, .rdata 0x521778-0x5218cb. FITTED (emission order, the GroupComStatus device): EngOperators.h after the class headers, so ??_GCPageCareerMenu waits for ??3 and heads the end phase as in sh3.exe
-__declspec(dllimport) inline void* __cdecl operator new(unsigned int size, char const* file, int line);   // FITTED (emission order): the placement new used by header inlines before EngOperators.h
+// PageCareerMenu.cpp -- "Page career menu" (id 0x04000000). TU name reconstructed; code 0x451110-0x451c7f, .rdata 0x521778-0x5218cb.
 #include "PageCareerMenu.h"
 #include "PageMessage.h"
 #include "../../Stability/Stability.h"
-#include "../../Kernel/EngOperators.h"
 // Image: sh3.exe.  The career hub shown in port between patrols: a calendar (day, month, year,
 // weekday) that counts up to the career date after time passed in port, the captain's summary
 // (name, rank, renown, boat, flotilla), and six entries: U-boat (0x07000000), barracks

@@ -342,5 +342,3 @@ void CAxisRotation::Reset()
 // TRuntime<TConfiguratorCtl<CAxisRotation> >::Clone
 // FUNCTION: CAMERABEHAVIOR 0x10002420
 // TConfiguratorCtl::~TConfiguratorCtl (gap2_unannot, cps pass)
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

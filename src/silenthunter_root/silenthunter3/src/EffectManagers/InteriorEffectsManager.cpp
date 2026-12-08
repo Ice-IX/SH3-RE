@@ -6,7 +6,6 @@
 #include "StdAfx.h"
 #include <string.h>
 #include "EffectManagers.h"
-#include "../Kernel/EngOperators.h"
 #include "../Stability/Stability.h"
 
 STAB_SWITCH(FixInteriorTextureEffects, 0)

@@ -12,11 +12,9 @@
 // _Construct<_Nodeptr> (cl-emission-order.md "Head node _Buynode()").  Where c1xx puts a PCH
 // inline among the end-of-TU template instances depends on its memory use, i.e. on the whole
 // content of this header and of the TU: the list below is a FIT (docs/utils.md "Head-node
-// _Buynode()"), not evidence.  Kernel.h's operators stay out of the PCH (KERNEL_DEFER_OPERATORS:
-// the users include EngOperators.h themselves; as PCH inlines they would delay `allocate`).
+// _Buynode()"), not evidence.
 #include <math.h>
 #include <windows.h>
-#define KERNEL_DEFER_OPERATORS
 #include "../Kernel/Kernel.h"
 #include "UtilsInterfaces.h"
 #include <list>

@@ -7,7 +7,6 @@
 // constructor, AddUnitsToGroupFromRandomEntry, SaveDestroyedNames, SaveLayer -- register/stack
 // allocation; see TU_MAP.md.)
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 // <map> outside the PCH (UnitNames.cpp, re/docs/simdata.md "Fourth pass")
 #include <map>

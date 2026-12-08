@@ -80,5 +80,3 @@ int CSubFolow::Message(int msg, unsigned int p1, unsigned int p2)
 // TRuntime<CSubFolow,...>::Clone
 // FUNCTION: CAMERABEHAVIOR 0x1000b1a0
 // TRuntime<CSubFolow,...>::RuntimeClass::CreateInstance
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

@@ -2,7 +2,6 @@
 // 0x100050b0; name not attested).
 #include "StdAfx.h"
 #include "StateMachineCtl.h"
-#include "../Kernel/EngOperators.h"
 
 // Returns the first runtime instance (controller) of class `classID` attached to `obj`; if `obj`
 // has none, searches its children recursively and, unless `local`, also its following siblings

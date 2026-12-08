@@ -2,7 +2,7 @@
 //
 // Shared by IniFile.cpp (FM-A, functions < 0x10005000) and IniFile_hi.cpp (FM-B); when the
 // two are merged into one IniFile.cpp for the relink, this goes to the top of that file.
-// Include after FileManager.h (FM_USE_INIFILE), Kernel.h and EngOperators.h: the
+// Include after FileManager.h (FM_USE_INIFILE) and Kernel.h: the
 // std::multimap allocator must see the engine operator new (EngAlloc(n, 0, 0)).
 #ifndef FILEMANAGER_INIFILEDATA_H
 #define FILEMANAGER_INIFILEDATA_H

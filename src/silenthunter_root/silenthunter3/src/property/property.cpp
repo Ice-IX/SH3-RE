@@ -8,7 +8,7 @@ CRuntimeProps::~CRuntimeProps() {
         EngFree(m_pInfo);
     if (m_pProps)
         delete m_pProps;
-} inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }
+} 
 // FUNCTION: PROPERTY 0x10001380
 CProperty *CRuntimeProps::FindProperty(sRuntimeInstance *inst, char *name, void **addr) {
     if (inst && name) {

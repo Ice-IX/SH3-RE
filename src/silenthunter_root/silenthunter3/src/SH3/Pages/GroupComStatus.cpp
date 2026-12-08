@@ -1,9 +1,7 @@
-#define KERNEL_DEFER_OPERATORS  // GroupComStatus.cpp -- "Group com status" (id 0x3c000000); code 0x48d1d0-0x48d5cf, .rdata 0x5261cc-0x52626f, .data 0x53cc88. FITTED (emission order): EngOperators.h after the class headers, so ??_GMenuGroup waits for ??3 and comes last as in sh3.exe
+// GroupComStatus.cpp -- "Group com status" (id 0x3c000000); code 0x48d1d0-0x48d5cf, .rdata 0x5261cc-0x52626f, .data 0x53cc88.
 // Part of sh3.exe: the Ubi.com busy/cancel status line shown over the network pages.
-__declspec(dllimport) inline void* __cdecl operator new(unsigned int size, char const* file, int line);   // used by menucontrols.h inlines before EngOperators.h
 #include "PagesG_ext.h"
 #include "GroupComStatus.h"
-#include "../../Kernel/EngOperators.h"
 inline sRuntimeInstance* FindGameObjectGS(unsigned id) { return g_pGame ? g_pGame->m_children->sRuntimeInstance::FindByID(id, 0, 0) : NULL; }   // not static (FindGameObjectG would leave an unreferenced local copy). Pages that, when idle and active, are reopened by the status line (0x53cc88).
 static unsigned int s_pages[4] = { 0x57000000, 0x56000000, 0x58000000, 0x59000000 };   // session settings, net login, game settings, mission settings
 #include "../../Stability/Stability.h"

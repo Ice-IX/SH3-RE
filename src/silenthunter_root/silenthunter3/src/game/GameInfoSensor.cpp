@@ -1,8 +1,6 @@
-#define KERNEL_DEFER_OPERATORS  // FITTED (emission order, codegen-recipes item 108). GameInfoSensor.cpp -- CGameInfoTorpedo and CGameInfoMonitoringSensors (GameInfoSensor.h).
+// GameInfoSensor.cpp -- CGameInfoTorpedo and CGameInfoMonitoringSensors (GameInfoSensor.h).
 // TU name guessed; code 0x500c00-0x5016ef (see TU_MAP.md).
-__declspec(dllimport) void *__cdecl operator new(unsigned int, char const *, int); void *__cdecl operator new(unsigned int); void __cdecl operator delete(void *);  // FITTED: empty late inlines, defined after Serialize
 #include "GameInfoSensor.h"
-#include "../Kernel/EngOperators.h"
 // Part of sh3.exe (game library).  Two controllers that feed CGameInfo (the career / game-state
 // object, gameinfo.cpp) with what happens in the simulation:
 //  - CGameInfoTorpedo rides on every torpedo: counts the torpedoes in the water (CGameInfo

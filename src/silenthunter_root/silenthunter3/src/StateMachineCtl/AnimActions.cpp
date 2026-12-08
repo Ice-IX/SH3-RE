@@ -5,7 +5,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "StateMachineCtl.h"
-#include "../Kernel/EngOperators.h"
 
 inline SMActionInst *GetInst(void *owner)
 {

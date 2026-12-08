@@ -1,13 +1,10 @@
 // Main.cpp -- WinMain, the window procedure and the frame loop of sh3.exe.
-#define KERNEL_DEFER_OPERATORS  // Kernel.h without operator new(size): Main.obj had none (Game.cpp's copy is the one kept)
 #include <winsock2.h>     // WSAStartup/WSACleanup are called through __imp_ (linked against wsock32.lib)
 #include <windows.h>
 #include <stdio.h>
 #include <float.h>
 inline unsigned RoundToUInt(float f) { f += 8388608.0f; return *(unsigned*)&f & 0x7fffff; }   // round(f) for 0 <= f < 2^23 (8388608.0f: Main.obj's first constant)
 #include "../Kernel/Kernel.h"
-inline void* __cdecl operator new(unsigned int size, char const* file, int line) { return EngAlloc(size, file, line); }
-inline void __cdecl operator delete(void* p) { EngFree(p); }
 #include "MPMaster.h"
 #include "input.h"
 #include "Timer.h"

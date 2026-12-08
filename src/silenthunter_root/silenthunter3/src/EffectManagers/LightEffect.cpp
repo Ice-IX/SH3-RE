@@ -7,7 +7,6 @@
 #include "StdAfx.h"
 #include <string.h>
 #include "EffectManagers.h"
-#include "../Kernel/EngOperators.h"
 
 // ---------------------------------------------------------------------------
 // LightEffect: plays a set of (intensity multiplier, time) steps on its light

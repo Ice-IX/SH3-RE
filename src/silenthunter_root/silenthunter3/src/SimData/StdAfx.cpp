@@ -6,7 +6,6 @@
 // (0x10014660-0x1001766f) after the other TUs, as in MissionEngine.dll (re/docs/missionengine.md).
 // Nothing is written by hand here: the annotations bind to the compiler-generated code.
 #include "StdAfx.h"
-#include "../Kernel/EngOperators.h"
 #include "SimExternalData.h"
 
 // FUNCTION: SIMDATA 0x10014660  ??4CTypeID@@QAEAAV0@ABV0@@Z

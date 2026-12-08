@@ -1,4 +1,4 @@
-#define KERNEL_DEFER_OPERATORS  // SoundSM.cpp -- sh3.exe 0x494280-0x4951ff (TU boundaries: Menu/TU_MAP.md).
+// SoundSM.cpp -- sh3.exe 0x494280-0x4951ff (TU boundaries: Menu/TU_MAP.md).
 // All functions have complete bodies (MenuStub.h is still included, unused).  Image: sh3.exe; the
 // actions are registered into StateMachine.dll's action table when sh3.exe starts (g_SoundSMRegister).
 //
@@ -94,9 +94,6 @@ public:
     CSoundSMRegister();
 };
 int g_soundSMUnused;                    // 0x5540a0: this TU's first plain .bss item (before g_SoundSMRegister 0x5540a4); cleared by CGame's ctor (Game.cpp), never read
-// FITTED (emission order; KERNEL_DEFER_OPERATORS, line 1): the client operators of EngOperators.h written here (codegen-recipes item 105).
-inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); }
-inline void __cdecl operator delete(void *p) { EngFree(p); }
 // FUNCTION: SH3 0x0051b330  dynamic initializer of g_SoundSMRegister
 // FUNCTION: SH3 0x0051c960  atexit destructor of g_SoundSMRegister
 CSoundSMRegister g_SoundSMRegister;

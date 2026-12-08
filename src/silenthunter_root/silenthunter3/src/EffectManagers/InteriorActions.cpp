@@ -6,7 +6,6 @@
 // std::map<std::string, float> members only they use; see docs/effectmanagers.md.
 #include "StdAfx.h"
 #include "EffectManagers.h"
-#include "../Kernel/EngOperators.h"
 
 // ---------------------------------------------------------------------------
 // The actions (owner: the state machine; its user data is the object whose controllers hold the

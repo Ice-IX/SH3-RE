@@ -271,7 +271,6 @@ inline bool FileGetInfo(char const *file, SGetFileInfo *info, bool check)
     return s_pFolderManager->GetFileInfo(file, info, check);
 }
 
-#include "../Kernel/EngOperators.h"
 
 // Compiler-generated members emitted at the class definitions (FileManager.h):
 // FUNCTION: FILEMANAGER 0x10002b50

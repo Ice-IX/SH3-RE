@@ -6,7 +6,6 @@
 #include "../Kernel/Kernel.h"
 #define ANIMOBJECT_CLASSID  2000
 #define ANIMCONTROL_CLASSID 2001
-KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); }  // exported by Kernel.dll; clients only inline it
 class AnimationObject : public sRefTarget           // controller templates + "ID name" records
 {
 public:

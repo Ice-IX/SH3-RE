@@ -1,6 +1,5 @@
 // DrawingBase.cpp - CDrawing: a priority-sorted list of layers (DrawLib.dll).
 #include "DrawingBase.h"
-inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void __cdecl operator delete(void *p) { EngFree(p); }
 
 // FUNCTION: DRAWLIB 0x100010a0
 CDrawing::CDrawing()

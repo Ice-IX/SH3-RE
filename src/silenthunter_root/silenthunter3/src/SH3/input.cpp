@@ -1,5 +1,4 @@
 // input.cpp -- .act plugin loading and the game's sInput implementation.
-#define KERNEL_DEFER_OPERATORS  // no operator new(size) here (Game.cpp's copy is the one kept); delete: below PutChar
 #include <windows.h>
 #include <io.h>
 #include <direct.h>
@@ -70,7 +69,6 @@ void StabDoubleClickConsumed()
 #line 7
 static const char* g_ActDirs[2] = { "", "../" };   // .act plugins are looked for in the game directory, then its parent
 static char g_StartDir[256];   // 0x543b10, the first byte of sh3.exe's .bss.  The 8 bytes 0x543b08 in front of it are not a variable (fableL17; `double g_LoadTime` stood here): link starts a section group at the strictest alignment of its contributions, .data ends at 0x543b04 and SeaFFT.obj's .bss is 16-aligned (its movaps buffers), so the group starts at 0x543b10
-KERNEL_API inline void* __cdecl operator new[](unsigned int size, char const* file, int line) { return EngAlloc(size, file, line); }   // Kernel exports it (??_U, absent from the IAT: inlined)
 // FUNCTION: SH3 0x00401000
 CActLoader::CActLoader()
 {
@@ -310,10 +308,6 @@ void CGameInput::PutChar(int c)
     }
 }
 
-// This TU's copy of the engine's inline operator delete is the one the linker kept; cl
-// emitted it after PutChar, so it is defined here (KERNEL_DEFER_OPERATORS above).
-// FUNCTION: SH3 0x00401640
-inline void __cdecl operator delete(void* p) { EngFree(p); }
 
 // FUNCTION: SH3 0x00401650
 CActLoader::~CActLoader()

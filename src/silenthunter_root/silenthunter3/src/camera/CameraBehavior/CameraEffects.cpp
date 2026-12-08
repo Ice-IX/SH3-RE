@@ -193,5 +193,3 @@ void CCameraGlareEffect::Action(float dt)
 // TRuntime<CCameraGlareEffect,...>::RuntimeClass::CreateInstance
 // FUNCTION: CAMERABEHAVIOR 0x1000b7c0
 // dynamic initializer
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

@@ -7,9 +7,7 @@
 //  * LipsSyncClass's constructor and LipsSync::Load are compiled after the PCH's std exception
 //    members and the first template instances (0x100025d2, 0x10002788), while CPhrase and
 //    LipsSyncMngClass stay in place: the controller's header (LipsSyncCtl.h) is part of the PCH,
-//    its inline functions get their IL at the end of the TU, and their users are deferred.  The
-//    engine operators are not in it (CPhrase, ??_GLipsSyncMngClass would be deferred too):
-//    LipsSync.cpp includes EngOperators.h after it.
+//    its inline functions get their IL at the end of the TU, and their users are deferred.
 //  * the map/list head-node _Buynode() is one end sweep late (after the list's _Insert and the
 //    tree's erase, 0x10002b6b/0x10002fcd): placement operator new (<new>, a PCH inline) has its
 //    IL after both _Construct<_Nodeptr> instances (cl-emission-order.md "Head-node _Buynode()").
@@ -24,7 +22,6 @@
 // sh3match compiles the TUs without the PCH (what stays a DIFF there).
 #include <windows.h>
 #include <math.h>
-#define KERNEL_DEFER_OPERATORS      // LipsSync.cpp includes EngOperators.h itself
 #include "../Kernel/Kernel.h"
 #include "LipsSync.h"
 #include <fvec.h>                   // FITTED (see above)

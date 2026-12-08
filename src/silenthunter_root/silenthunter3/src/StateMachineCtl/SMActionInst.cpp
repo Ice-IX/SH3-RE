@@ -6,7 +6,6 @@
 #include <string.h>
 #include <windows.h>
 #include "StateMachineCtl.h"
-#include "../Kernel/EngOperators.h"
 #include "../Stability/Stability.h"
 #define MSG_FIND_EYES   0x30775A24  // Sweep message: collect the eyeball interfaces
 #define MSG_GET_EYEBALL 0xC7E9CE64

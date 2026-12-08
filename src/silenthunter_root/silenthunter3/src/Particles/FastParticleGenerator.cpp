@@ -1241,8 +1241,6 @@ int FastParticleGenerator::Message(int msg, unsigned int p1, unsigned int p2)
     return 0;
 }
 
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }
 
 // header and compiler-generated functions
 // FUNCTION: PARTICLES 0x10002000

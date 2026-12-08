@@ -7,8 +7,7 @@
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "STATEMACHINECTL_EXPORTS",
-  "KERNEL_DEFER_OPERATORS"
+  "STATEMACHINECTL_EXPORTS"
  ],
  "includes": [],
  "source_prefix": ".\\"

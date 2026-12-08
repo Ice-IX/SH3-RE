@@ -256,5 +256,3 @@ CCameraParams::~CCameraParams()
 // FUNCTION: CAMERABEHAVIOR 0x100036a0
 // TConfiguratorCtl::`scalar deleting destructor'
 // (0x100036e0, an 11-byte initializer of {0, 1,1,1,1,1,1,1}: owner not identified)
-// defined last: the scalar deleting destructors wait for it (end phase, as in the original)
-inline void __cdecl operator delete(void *p) { EngFree(p); }

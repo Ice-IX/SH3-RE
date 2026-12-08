@@ -6,7 +6,6 @@
 #define FM_USE_TEXTFILE
 #include "FileManager.h"
 #include "../Kernel/Kernel.h"
-#include "../Kernel/EngOperators.h"
 #include "IniFileData.h"
 #include <stdio.h>
 #include <string.h>

@@ -5,7 +5,6 @@
 // execution actions, IsEqual/IsBetween conditions (the range test itself is IVariables::Test).
 #include "StdAfx.h"
 #include "StateMachineCtl.h"
-#include "../Kernel/EngOperators.h"
 
 IVariables *g_pGlobalVars = GetDefaultSet();
 SME::CArgsParser g_VarArgs;

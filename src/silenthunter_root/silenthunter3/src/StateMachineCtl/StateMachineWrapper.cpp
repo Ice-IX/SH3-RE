@@ -6,7 +6,6 @@
 #include <map>
 #include <string>
 #include "StateMachineCtl.h"
-#include "../Kernel/EngOperators.h"
 #include "../Stability/Stability.h"
 #define MSG_GET_WRAPPER  0xA18916D4
 #define MSG_GET_CONSOLE  0x3918B496

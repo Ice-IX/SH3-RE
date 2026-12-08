@@ -8,8 +8,7 @@
   "_WINDOWS",
   "_USRDLL",
   "CAMERABEHAVIOR_EXPORTS",
-  "BeforeRender=Render",
-  "KERNEL_DEFER_OPERATORS"
+  "BeforeRender=Render"
  ],
  "includes": ["../../Utils/"],
  "source_prefix": ".\\"
