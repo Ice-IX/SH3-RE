@@ -239,29 +239,43 @@ build would drift from 1.4b without showing it. Therefore:
 
 ## 6. Found on the way: behaviour changes (listed, not done)
 
-Each needs the user's decision; none is part of this cleanup.
+Each needs the user's decision. **Decided 2026-12-08** (the user, on Claude's recommendations): the decision follows
+each item. The fixes are commits of their own (in C8 unless noted), each diff shown to the user before it is made.
 
 1. ~~gameinfo.cpp's Flotilla year-row search reads an uninitialised `i` (for-scope binding) in the VS2022 build~~
    fixed (0f946bec).
-2. WaterObject.cpp:239: an uninitialised `d[2]` reaches the water shader (constant c[11][2]).
+2. WaterObject.cpp:239: an uninitialised `d[2]` reaches the water shader (constant c[11][2]). **Fix, after a check:**
+   the stack garbage already differs between VC7.1, VS2022 and x64, so nothing faithful is left to keep; find in the
+   original binary what 1.4b's stack held there (usually a value left by the previous call) and initialise `d[2]`
+   to it. Rendering only.
 3. ~~PageCareerHist.cpp:111 / :113: the career history's status text never shows~~ done since v2.2 as
    `FixCareerStatusText` (switched).
-4. PageBarracks.cpp:7614: `sprintf(..., "\n\n\n", buf)`: the training-time text is never shown.
-5. Submarine.cpp:1112: `"Power: %.1f%, %.1f"`: `%,` is invalid (MSVCR71 prints it; the UCRT may abort); a debug overlay.
-6. MapGrid.cpp:208: `%.1f` given two ints (an OutputDebugString message).
-7. MiniDumper.cpp:245: `%p` with `NULL` (wrong on x64 only).
-8. The C4018 signed / unsigned comparisons, where a negative value can occur.
-9. The C4701 sites that really read garbage (after review).
-10. PeriscopeView.cpp's `min` replaced by the standard one (NaN and tie behaviour).
-11. Dropping the phantom imports (Multiplayer, CameraBehavior): DLL load dependencies.
-12. The remaining float differences from the original 1.4b binaries (audit running, 2026-11-29): making them
-    bit-exact with the original changes this branch's behaviour toward the original game.
+4. PageBarracks.cpp:7614: `sprintf(..., "\n\n\n", buf)`: the training-time text is never shown. **Check first:** the
+   format is no longer at that place on this branch (2026-12-08), v2.2 may have reworked it; if still broken, a
+   switched category-B fix like `FixCareerStatusText`.
+5. Submarine.cpp:1119: `"Power: %.1f%, %.1f"`: `%,` is invalid (MSVCR71 prints it; the UCRT may abort); a debug
+   overlay. **Fix:** write the text MSVCR71 printed (`","`), so the output stays the same.
+6. MapGrid.cpp:208: `%.1f` given two ints (an OutputDebugString message). **Fix:** cast to `double`.
+7. MiniDumper.cpp:245: `%p` with `NULL` (wrong on x64 only). **Fix:** `(void*)0`; 3c needs it.
+8. The C4018 signed / unsigned comparisons, where a negative value can occur. **Review in C8**, the list to the
+   user; fixed only where a negative value is reachable and breaks something.
+9. The C4701 sites that really read garbage. **Review in C8**, the real ones to the user (as item 2).
+10. PeriscopeView.cpp's `min` replaced by the standard one (NaN and tie behaviour). **Keep** the own `min`.
+11. Dropping the phantom imports (Multiplayer, CameraBehavior): DLL load dependencies. **Keep for now;** revisited in
+    3c, when the ubi.com GameService code is replaced or rebuilt for x64.
+12. ~~The remaining float differences from the original 1.4b binaries~~ **closed:** superseded by the accepted SSE2
+    drift (STAGE3_PLAN.md, 3b float model).
 
 ---
 
-## 7. Questions for the user
+## 7. Decisions (2026-12-08, the user, on Claude's recommendations)
 
-1. The `// FUNCTION: <image> 0x...` address lines (11,091): keep (the map from source to the original binary), or
-   move to a separate index file?
-2. The stray untracked files (section 2.4): delete?
-3. The behaviour changes of section 6: which, if any, as their own switched or unswitched fixes, and on which branch?
+1. The `// FUNCTION: <image> 0x...` address lines (11,091): **kept in the source.** They tie each function to its
+   address in the original binary, which is how 1.4b behaviour is checked (evidence from the original binaries
+   only); an index file would drift as the cleanup renames and moves functions. The matching narration around them
+   goes (C9).
+2. The stray untracked files (section 2.4, all in the main checkout `E:\SH3`, none tracked or referenced; four are
+   empty, `re_tmp_gd7.txt` is an old match-tool diff, `re\SubTorpedoSys.cpp` an older draft of
+   `SH3Sim/SubTorpedoSys.cpp`): **delete.** Not done yet: the automatic permission check refused the delete
+   (2026-12-08); the user deletes them or allows it.
+3. The behaviour changes of section 6: decided item by item there.
