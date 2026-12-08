@@ -8,8 +8,7 @@
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "SH3SIM_EXPORTS",
-  "KERNEL_IMPLICIT_SCONTROLLER_DTOR"
+  "SH3SIM_EXPORTS"
  ],
  "includes": [
   "../Utils/",

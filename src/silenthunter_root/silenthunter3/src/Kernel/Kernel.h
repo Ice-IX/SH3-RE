@@ -1482,10 +1482,7 @@ struct KERNEL_API sController : public sRefTarget
     bool         running;      // +0x3C  Stop() clears it; sRefTarget::Action skips stopped ones
     // (implicit padding to 0x40: the implicit operator= 0x10001b90 copies no bytes after +0x3C)
 #ifndef KERNEL_EXPORTS
-#ifndef KERNEL_IMPLICIT_SCONTROLLER_DTOR
     virtual ~sController();
-#else   // opt-in (SH3Sim/build.json): no user-declared dtor, as in the DLL view; the implicit one is inline, so a direct subclass's
-#endif  // ??_G calls [__imp_??1sRefTarget] itself (SH3Sim's CSimImpulse ??_G folds with CSimLink's at 0x10002170).  Vftable unchanged.
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int classID);
     virtual void Reset();                                    // 11
