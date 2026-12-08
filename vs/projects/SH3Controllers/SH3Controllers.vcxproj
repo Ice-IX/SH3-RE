@@ -33,7 +33,7 @@
       <InlineFunctionExpansion>OnlyExplicitInline</InlineFunctionExpansion>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>
-      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;SH3CONTROLLERS_EXPORTS;PROPERTY_NOINLINE_CSTRPROP_CTOR;PROPERTY_NOINLINE_GROUP_CTORS;TRUNTIME_CFG_ALL_FIRST;TRUNTIME_ACCEPT_EXPR;KERNEL_CTL_DTOR_SPEC=__declspec(noinline);%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;SH3CONTROLLERS_EXPORTS;PROPERTY_NOINLINE_CSTRPROP_CTOR;PROPERTY_NOINLINE_GROUP_CTORS;TRUNTIME_CFG_ALL_FIRST;KERNEL_CTL_DTOR_SPEC=__declspec(noinline);%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SH3GameSrcDir)Menu;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
     </ClCompile>

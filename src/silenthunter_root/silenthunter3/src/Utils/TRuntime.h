@@ -136,18 +136,7 @@ public:
         this->Remove();
         sRefTarget::DeleteMe();
     }
-#ifdef TRUNTIME_ACCEPT_EXPR
-    // opt-in (CameraBehavior.act build.json): one boolean expression; the result is built in eax
-    // (xor eax,eax / mov eax,1) as in CameraBehavior's HideObjCfg/EditObjPosCfg (camerabehavior.md)
     virtual bool Accept(sRuntimeInstance *inst, int occurrence) { return !m_nOccurrence || occurrence == m_nOccurrence; }
-#else
-    virtual bool Accept(sRuntimeInstance *inst, int occurrence)
-    {
-        if (m_nOccurrence && occurrence != m_nOccurrence)
-            return false;
-        return true;
-    }
-#endif
     virtual sController *GetSource() { return &m_Data; }
 };
 
