@@ -78,7 +78,7 @@ struct CGameS {
 #include <string.h>
 #include "../SH3/Pages/NetStream.h"
 typedef CNetStream CNetSyncStream;
-typedef CNetStream CContactArchive;  inline void L2_1(); inline void L2_2(); inline void L3_1(); inline void L3_2(); inline void L3_3(); inline void L4_1(); inline void L4_2(); inline void L4_3(); inline void L4_4(); inline void L5_1(); inline void L5_2(); inline void L5_3(); inline void L5_4(); inline void L5_5(); inline void Lpad_0(); inline void Lpad_1();  // FITTED: empty late inlines (emission order, codegen-recipes item 109), defined after the last Serialize
+typedef CNetStream CContactArchive;
 #define SM_HEAP_PAD(n) inline void n##0(); inline void n##1(); inline void n##2(); inline void n##3(); inline void n##4(); inline void n##5(); inline void n##6(); inline void n##7(); inline void n##8(); inline void n##9();  // FITTED (no code): unused declarations that shift c1xx's heap so the TSaveMsg adjustor thunks tie as in sh3.exe (E, D, C; codegen-recipes item 109)
 SM_HEAP_PAD(SM_Pad0_) SM_HEAP_PAD(SM_Pad1_) SM_HEAP_PAD(SM_Pad2_) SM_HEAP_PAD(SM_Pad3_) SM_HEAP_PAD(SM_Pad4_) SM_HEAP_PAD(SM_Pad5_) SM_HEAP_PAD(SM_Pad6_) SM_HEAP_PAD(SM_Pad7_) SM_HEAP_PAD(SM_Pad8_) SM_HEAP_PAD(SM_Pad9_) SM_HEAP_PAD(SM_Pad10_) SM_HEAP_PAD(SM_Pad11_) SM_HEAP_PAD(SM_Pad12_) SM_HEAP_PAD(SM_Pad13_) SM_HEAP_PAD(SM_Pad14_) SM_HEAP_PAD(SM_Pad15_) SM_HEAP_PAD(SM_Pad16_)  // FITTED (see SM_HEAP_PAD) ---- the message layers
 template <unsigned short ID>
@@ -86,7 +86,7 @@ class TSaveMsg : public CMessage {
 public:
     SIDNet m_netID;                              // +24
     TSaveMsg(bool owned) : CMessage(owned) {}
-    static void operator delete(void* p) { EngFree(p); L2_1(); }  // FITTED: empty late inline (emission order, codegen-recipes item 108)
+    static void operator delete(void* p) { EngFree(p); }  // FITTED: empty late inline (emission order, codegen-recipes item 108)
     virtual ~TSaveMsg()
     {
         if (!m_netID.IsNil())
@@ -327,13 +327,13 @@ bool CSaveAIOfficersSettingsMsg::OnSend(IMessenger* messenger)
 //   = TObjectCreator<CSaveDifficultySettingsMsg>::`scalar deleting destructor'
 // FUNCTION: SH3 0x00495990
 //   = TObjectCreator<CSaveAIOfficersSettingsMsg>::`scalar deleting destructor'
-namespace MsgNet { template <> inline void TObjectCreator<CSaveGameDataMsg, 0x1eb2>::operator delete(void *p) { EngFree(p); L3_1(); } template <> inline void TObjectCreator<CSaveDifficultySettingsMsg, 0x1eb3>::operator delete(void *p) { EngFree(p); L3_1(); } template <> inline void TObjectCreator<CSaveAIOfficersSettingsMsg, 0x1eb4>::operator delete(void *p) { EngFree(p); L3_1(); } }  // FITTED (emission order, codegen-recipes item 108)
+namespace MsgNet { template <> inline void TObjectCreator<CSaveGameDataMsg, 0x1eb2>::operator delete(void *p) { EngFree(p); } template <> inline void TObjectCreator<CSaveDifficultySettingsMsg, 0x1eb3>::operator delete(void *p) { EngFree(p); } template <> inline void TObjectCreator<CSaveAIOfficersSettingsMsg, 0x1eb4>::operator delete(void *p) { EngFree(p); } }  // FITTED (emission order, codegen-recipes item 108)
 // FUNCTION: SH3 0x004959d0
 CSaveGameDataMsg::CSaveGameDataMsg(bool owned) : Base(owned)
-{   L4_1();  // FITTED: empty late inline (emission order, item 109)
+{
     m_Flags = 0;
 }
-inline CSaveGameDataMsg::CSaveGameDataMsg() : Base(false) { m_Flags = 0; L4_1(); }  // FITTED (emission order)
+inline CSaveGameDataMsg::CSaveGameDataMsg() : Base(false) { m_Flags = 0; }  // FITTED (emission order)
 // FUNCTION: SH3 0x00495a10
 //   = CSaveGameDataMsg `vector deleting destructor' adjustor{4}
 // FUNCTION: SH3 0x00495a20
@@ -341,10 +341,10 @@ inline CSaveGameDataMsg::CSaveGameDataMsg() : Base(false) { m_Flags = 0; L4_1();
 
 // FUNCTION: SH3 0x00495a50
 CSaveDifficultySettingsMsg::CSaveDifficultySettingsMsg(bool owned) : Base(owned)
-{   L4_1();  // FITTED: empty late inline (emission order, item 109)
+{
     m_Flags = 0;
 }
-inline CSaveDifficultySettingsMsg::CSaveDifficultySettingsMsg() : Base(false) { m_Flags = 0; L4_1(); }  // FITTED (emission order)
+inline CSaveDifficultySettingsMsg::CSaveDifficultySettingsMsg() : Base(false) { m_Flags = 0; }  // FITTED (emission order)
 // FUNCTION: SH3 0x00495a90
 //   = CSaveDifficultySettingsMsg `vector deleting destructor' adjustor{4}
 // FUNCTION: SH3 0x00495aa0
@@ -352,7 +352,7 @@ inline CSaveDifficultySettingsMsg::CSaveDifficultySettingsMsg() : Base(false) { 
 
 // FUNCTION: SH3 0x00495ad0
 CSaveAIOfficersSettingsMsg::CSaveAIOfficersSettingsMsg(bool owned) : Base(owned)
-{   L4_1();  // FITTED: empty late inline (emission order, item 109)
+{
     m_Flags = 0;
 }
 
@@ -379,7 +379,7 @@ int SaveMessages(IMessenger* messenger, const char* file, const char* name)   //
 
 // FUNCTION: SH3 0x00495d10
 void CSaveGameDataMsg::Serialize(CMsgStream* s)
-{   L5_1();  // FITTED: empty late inline (emission order, codegen-recipes item 108)
+{    // FITTED: empty late inline (emission order, codegen-recipes item 108)
     ((CNetStream*)s)->SerializeInt(&m_38);
     ((CNetStream*)s)->SerializeInt(&m_3c);
     CNetSyncStream* st = (CNetSyncStream*)s;
@@ -439,14 +439,14 @@ public:
 
 // FUNCTION: SH3 0x00495db0
 void CSaveDifficultySettingsMsg::Serialize(CMsgStream* s)
-{   L5_1();  // FITTED: empty late inline (emission order, codegen-recipes item 108)
+{    // FITTED: empty late inline (emission order, codegen-recipes item 108)
     for (int i = 0; i < 17; i++)
         ((CSaveStream*)s)->SerializeInt(&m_switch[i]);
 STAB_DO(if (!s->writing && s->error) CSaveDifficultySettingsMsg::OnSend(0)) }   // UI-30: a short payload keeps the current switches (OnReceive then copies them back)
 
 // FUNCTION: SH3 0x00495e70
 void CSaveAIOfficersSettingsMsg::Serialize(CMsgStream* s)
-{   L5_1();  // FITTED: empty late inline (emission order, codegen-recipes item 108)
+{    // FITTED: empty late inline (emission order, codegen-recipes item 108)
     CNetStream* st = (CNetStream*)s;
     CContactArchive* ar = (CContactArchive*)s;
     st->SerializeInt(&m_28);
@@ -470,7 +470,7 @@ void CSaveAIOfficersSettingsMsg::Serialize(CMsgStream* s)
     st->SerializeInt(&m_70);
     st->SerializeInt(&m_74); STAB_DO(if (!s->writing && s->error) CSaveAIOfficersSettingsMsg::OnSend(0))   // UI-30: likewise the current officer settings
 }
-inline void L2_1() { L2_2(); } inline void L2_2() {} inline void L3_1() { L3_2(); } inline void L3_2() { L3_3(); } inline void L3_3() {} inline void L4_1() { L4_2(); } inline void L4_2() { L4_3(); } inline void L4_3() { L4_4(); } inline void L4_4() {} inline void L5_1() { L5_2(); } inline void L5_2() { L5_3(); } inline void L5_3() { L5_4(); } inline void L5_4() { L5_5(); } inline void L5_5() {}  // FITTED (emission order, codegen-recipes item 109)
+ // FITTED (emission order, codegen-recipes item 109)
 // FUNCTION: SH3 0x0051b350
 //   = dynamic initializer of CSaveGameDataMsg::s_creator
 // FUNCTION: SH3 0x0051b370

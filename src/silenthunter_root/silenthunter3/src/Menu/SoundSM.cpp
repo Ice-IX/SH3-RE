@@ -12,7 +12,7 @@
 #include "../game/gameinfo.h"
 #include "../StateMachine/StateMachine.h"
 #include "MenuStub.h"
-inline void SS_Late2();     // FITTED (emission order), defined on the last line; see operator delete
+    // FITTED (emission order), defined on the last line; see operator delete
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixCrewSoundVariant6, 1)   // A3-G2-25
 #line 17
@@ -94,11 +94,9 @@ public:
     CSoundSMRegister();
 };
 int g_soundSMUnused;                    // 0x5540a0: this TU's first plain .bss item (before g_SoundSMRegister 0x5540a4); cleared by CGame's ctor (Game.cpp), never read
-// FITTED (emission order; KERNEL_DEFER_OPERATORS, line 1): the client operators of EngOperators.h written here, and
-// operator delete waits for SS_Late2 (an empty inline that is itself deferred, end of TU): every ??_G then waits for
-// ??3 and ??_GCUboatStateAction comes after the register ctor in end sweep 2, as in sh3.exe (codegen-recipes item 105).
+// FITTED (emission order; KERNEL_DEFER_OPERATORS, line 1): the client operators of EngOperators.h written here (codegen-recipes item 105).
 inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); }
-inline void __cdecl operator delete(void *p) { EngFree(p); SS_Late2(); }
+inline void __cdecl operator delete(void *p) { EngFree(p); }
 // FUNCTION: SH3 0x0051b330  dynamic initializer of g_SoundSMRegister
 // FUNCTION: SH3 0x0051c960  atexit destructor of g_SoundSMRegister
 CSoundSMRegister g_SoundSMRegister;
@@ -417,4 +415,3 @@ CSoundSMRegister::CSoundSMRegister()
     SME::CAction::RegisterAction("PlayMsg", new CPlayMsgAction, SME::EActionType_1);
     SME::CAction::RegisterAction("PlayNumber", new CPlayNumberAction, SME::EActionType_1);
 }
-inline void SS_Late3(); inline void SS_Late2() { SS_Late3(); } inline void SS_Late3() {}   // FITTED: no code

@@ -97,7 +97,7 @@ bool CFontBase::IsLoaded()
     return m_loaded;
 }
 
-inline void Font_L1(); inline unsigned int FtoU(float f);   // defined behind CTextCursor::Prev (fableL11: a late inline, its users are end-phase functions as in sh3.exe); Font_L1: FITTED, see ~CFont
+inline unsigned int FtoU(float f);   // defined behind CTextCursor::Prev (fableL11: a late inline, its users are end-phase functions as in sh3.exe)
 // FUNCTION: SH3 0x0050dd90
 // CGlyph::`scalar deleting destructor'
 
@@ -119,7 +119,7 @@ int CFontBase::GetLinesFit(float height, float scale)
 // FUNCTION: SH3 0x0050de30
 // CFont::`scalar deleting destructor'
 
-inline CFont::~CFont() { Font_L1(); }   // (font.h declares it; fableL11)  FITTED (emission order, no code; fableL13): sh3.exe has ??_GCFont 0x50de30 in front of the deferred constructor, i.e. an earlier compiled user of the vftable stood here in the end phase. The destructor is that user when it is compiled on its own (the dead direct reference in Reload) and deferred (the empty late inline Font_L1); its COMDAT and Font_L1's are unreferenced.
+inline CFont::~CFont() { }   // (font.h declares it; fableL11)  FITTED (emission order, no code; fableL13): sh3.exe has ??_GCFont 0x50de30 in front of the deferred constructor, i.e. an earlier compiled user of the vftable stood here in the end phase. The destructor is that user when it is compiled on its own (the dead direct reference in Reload); its COMDAT is unreferenced.
 // FUNCTION: SH3 0x0050de60
 CFont::CFont(char *name)
 {
@@ -1155,7 +1155,7 @@ CTextCursor &CTextCursor::Prev()
     return *this;
 }
 
-inline void Font_L1() {} inline CGlyph::~CGlyph() {}   // FITTED: defined late (emission order: sh3.exe has ??_GCGlyph 0x50dd90 behind Prev, at the head of the end phase); font.h declares it
+inline CGlyph::~CGlyph() {}   // FITTED: defined late (emission order: sh3.exe has ??_GCGlyph 0x50dd90 behind Prev, at the head of the end phase); font.h declares it
 // Round a non-negative float to an integer through the 2^23 mantissa trick.
 inline unsigned int FtoU(float f)   // plain inline (was static inline: a local COMDAT counts in the object's code span, fullcheck; fableL6)
 {

@@ -8,7 +8,6 @@
 
 #include "../SH3Commands.h"
 #include "AI_SM_Actions_decls.h"
-inline void A_L2(); inline void A_L2b();  // FITTED (emission order, fableL20; AI_SM_Actions.cpp line 30): a two-level late inline chain, defined on that file's last lines. DECLARE_SM_ACTION's DeleteMe and its class operator delete (no code: the global one expanded) call it, so the action classes' DeleteMe / ??_G lump waits two walks and stands behind Report as in sh3.exe (0x516ba0 / 0x516bb0)
 #define MAX_QUEUED_ORDERS 16
 #define GAME_INTERFACE() (SH3Commands::s_pSH3Commands ? (CGameInterface *)SH3Commands::s_pSH3Commands->target : 0)
 
@@ -16,7 +15,7 @@ inline void A_L2(); inline void A_L2b();  // FITTED (emission order, fableL20; A
 // State machine actions (vtables 0x532bfc..0x532c88).  Execute(owner, args)
 // returns whether the action's condition holds.
 // ---------------------------------------------------------------------------
-#define DECLARE_SM_ACTION(Name)                                                     class Name : public SME::CAction                                                {                                                                               public:                                                                             void operator delete(void *p) { A_L2(); ::operator delete(p); } virtual void DeleteMe() { A_L2(); delete this; }                                    virtual bool Execute(void *owner, char *args);                              };
+#define DECLARE_SM_ACTION(Name)                                                     class Name : public SME::CAction                                                {                                                                               public:                                                                             void operator delete(void *p) { ::operator delete(p); } virtual void DeleteMe() { delete this; }                                    virtual bool Execute(void *owner, char *args);                              };
 
 DECLARE_SM_ACTION(COrderAction)             // "Order": an order is queued for the owner
 DECLARE_SM_ACTION(CCameraAction)            // "Camera" on / off / on_off

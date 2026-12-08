@@ -16,8 +16,8 @@
 //  * "watch": the crew of a category; officers are attached to categories through OfficerSlot().
 // Many members and functions keep their address names (m_<offset>, g_<address>): their meaning is
 // only noted where the code shows it.
-inline void PB_Late2();   // FITTED (emission order, pb20): the late chain, defined on the TU's last line (no code; codegen-recipes items 104/105)
-#define PAGEBARRACKS_DTOR virtual ~CPageBarracks(); static void operator delete(void* p) { ::operator delete(p); PB_Late2(); }   // FITTED (pb20): the destructor out of class (defined after the crew-name generator: compiled in place after InstantSave, a vftable user there, so the ??_E thunks follow Draw); the class operator delete (::operator delete's code, inlined into ??_G) waits for PB_Late2, so ??_G heads end sweep 2 right after the constructor, as in sh3.exe
+  // FITTED (emission order, pb20): the late chain, defined on the TU's last line (no code; codegen-recipes items 104/105)
+#define PAGEBARRACKS_DTOR virtual ~CPageBarracks(); static void operator delete(void* p) { ::operator delete(p); }   // FITTED (pb20): the destructor out of class (defined after the crew-name generator: compiled in place after InstantSave, a vftable user there, so the ??_E thunks follow Draw); the class operator delete (::operator delete's code, inlined into ??_G)
 #define SH3_PAGEBARRACKS_TU
 #define NETSTREAM_NOINLINE __declspec(nothrow)   // FITTED opt-in (fableS14, codegen-recipes item 203): NetStream.h's ReadInt / WriteByte / ReadByte are inline candidates of this TU (c2 decides per site in Serialize 0x42b060); `nothrow' (no code) and not nothing keeps the two ??_E thunk batches in sh3.exe's order (a pointer tie)
 #include "PageBarracks.h"
@@ -3979,13 +3979,12 @@ void CPageBarracks::Draw(void* cam)
 // FUNCTION: SH3 0x0041e6d0 CPageBarracks::`vector deleting destructor' adjustor 0x108
 // FUNCTION: SH3 0x0041e6e0 CPageBarracks::`vector deleting destructor' adjustor 0x10c
 // FUNCTION: SH3 0x0041e6f0 CPageBarracks::`vector deleting destructor' adjustor 0x12c
-inline void PB_Late(); inline void PB_Late2();   // FITTED (emission order, pb20): every function from ResetFigure on calls PB_Late (defined on the last line, no code): they are end-phase as in sh3.exe, whose ??_E adjustor thunks follow Draw
 
 // Recruit generation helpers (used by ShowCrewPage).  ResetFigure burns 31 random numbers
 // (sh3.exe does; the results are unused) and clears the figure's patrol count m_2c.
 // FUNCTION: SH3 0x0041e700
 void ResetFigure(SBarracksFigure* f, int i, int unused)
-{ PB_Late();
+{
     Random32(); Random32(); Random32(); Random32(); Random32(); Random32(); Random32(); Random32();
     Random32(); Random32(); Random32(); Random32(); Random32(); Random32(); Random32(); Random32();
     Random32(); Random32(); Random32(); Random32(); Random32(); Random32(); Random32(); Random32();
@@ -3997,7 +3996,7 @@ void ResetFigure(SBarracksFigure* f, int i, int unused)
 // m_30 from the grade table g_56f244, morale g, fatigue h, m_58 = k.
 // FUNCTION: SH3 0x0041e760 (written f[i].x at every access: a pointer local gives imul esi / add esi instead of imul eax / lea esi,[eax+edx])
 void InitFigure(SBarracksFigure* f, int i, int a, int b, int c, float d, int e, float unused, float g, float h, int k)
-{ PB_Late();
+{
     f[i].m_24 = a;
     if (f[i].m_24) {
         f[i].m_18 = b;
@@ -4018,7 +4017,7 @@ void InitFigure(SBarracksFigure* f, int i, int a, int b, int c, float d, int e, 
 // Draws a new first name (0..79) for figure i; *time = 0 restarts the caller's loop.
 // FUNCTION: SH3 0x0041e7e0
 void RandomFigureFrame(SBarracksFigure* f, int* frame, int i, int* time)
-{ PB_Late();
+{
     *frame = (int)(80.0 * (Random32() * 2.3283064365386963e-10));
     *time = 0;
     f[i].m_4 = *frame;
@@ -4028,7 +4027,7 @@ void RandomFigureFrame(SBarracksFigure* f, int* frame, int i, int* time)
 // mode's table) is already on board.  (name invented)
 // FUNCTION: SH3 0x0041e830 (record pointer idiom, item 13: the crew alias in index form in all three loops; TU map, seventh pass)
 void MatchFigureName(SBarracksFigure* f, int last, int* frame, int i, int mode)
-{ PB_Late();
+{
     switch (mode) {
     case 0:
         for (mode = 0; mode < 13; mode++) {
@@ -4061,7 +4060,7 @@ void MatchFigureName(SBarracksFigure* f, int last, int* frame, int i, int mode)
 // the frame must differ from the other figures' too.  (name invented)
 // FUNCTION: SH3 0x0041e9f0
 void PickFigureName(SBarracksFigure* f, int* last, int* frame, int n, int unique)
-{ PB_Late();
+{
     int i = 0;
     int miss = 0;
     for (i = 0; i < n; i++) {
@@ -4096,7 +4095,7 @@ done:
 // FUNCTION: SH3 0x0041eb40 (pb20, helper hP: cnt read back through *first, which makes cl store it into the dead argument slot before the second Random32 as sh3.exe)
 void PickCrewName(bool officer, SCrewNameTable t, SCrewNamePool* pool, int* first, int* last,
                   int* a, int* face, bool* b, int* c, int* d)
-{ PB_Late();
+{
     int n = 0;
     int i;
     for (i = 0; i < pool->n; i++)
@@ -4163,7 +4162,7 @@ inline void ResetFigureInl(SBarracksFigure* f, int i)
 // figure (name, grade, specialisations, face), then fills the pool records.  (name invented)
 // STUB: SH3 0x0041ed70 (body complete, same size and frame; the list counts nA/nB and the loop's fa/fb are their own variables (item 29); the lists' (float)n and limit terms are written in the tests: cl hoists them after the loop guard, as the original; FITTED: `fj` at function scope, the second list's own `int i`; pb17: the officer loop's second `full ? n - 1 : n` is written in its test (no reassignment of m): n and m in the original's slot groups; left: the second list's fj (orig with m, a split there moves i/n), the list-A loop test (orig `cmp n,1; jl` / `lea ecx,[j+1]; cmp; jle`))
 void CPageBarracks::ShowCrewPage()
-{ PB_Late();
+{
     SBarracksFigure f[32];
     SCrewNamePool pool;
     int k = 0;
@@ -4409,7 +4408,7 @@ void CPageBarracks::ShowCrewPage()
 // Gives the page its network ID (if it has none yet) in the default ID manager.
 // FUNCTION: SH3 0x0041fe70
 void CPageNetObject::Register()
-{ PB_Late();
+{
     SetFlags(0x104);
     if (m_id.IsNil()) {
         unsigned char world = MsgNet::GetDefaultIDManager()->SetCrtWorld(0);
@@ -4429,7 +4428,7 @@ void CPageNetObject::Register()
 // FUNCTION: SH3 0x0041fee0 (pb14: the m_138c, m_2714[11 + i] and m_13c0 loops declare their own counters, for (int i/j = ..): the original's frame has separate homes for them (FITTED placement; TU map, fourteenth pass))
 CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x67000000)
-{ PB_Late();
+{
     int i, j;
     m_escPage = 0x4000000;
     m_closeOnFadeOut = true;
@@ -5109,7 +5108,7 @@ CPageBarracks::CPageBarracks(MenuItem* parent, const char* name)
 // children.
 // FUNCTION: SH3 0x00425e60
 void CPageBarracks::Reset()
-{ PB_Late2();
+{
     int i;
     for (i = 0; i < 9; i++) {
         m_1120[i]->SetLabelString(i + 0x14a);
@@ -5129,7 +5128,7 @@ void CPageBarracks::Reset()
 // redraws it.  (name from the declaration; it has nothing to do with qualifications)
 // FUNCTION: SH3 0x00425f30
 void CPageBarracks::SetQualification(int a, int b)
-{ PB_Late2();
+{
     int q = a / 3;
     if (b <= 3) {
         m_734->m_focusable = 0;
@@ -5154,7 +5153,7 @@ void CPageBarracks::SetQualification(int a, int b)
 // category's skill level is recomputed.
 // STUB: SH3 0x00426010 (pb21: the copy source as r[13] gives the original size 747, exact 135 -> 165/212; left: sh3.exe keeps r as a pointer in a stack slot, high in bl, the shift counter in ebx and idx only in its argument slot)
 void CPageBarracks::MoveToCareer(int idx)
-{ PB_Late2();
+{
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
     bool high = g_Crew[idx + 13].grade >= 3;
     SCrewRec* r = &g_Crew[idx];
@@ -5215,7 +5214,7 @@ void CPageBarracks::MoveToCareer(int idx)
 // (g_5fcdfc-- after the record copy: the records and g_nOfficers are one object, the pools are a separate one, so the store stays after the rep movsd)
 // FUNCTION: SH3 0x00426300
 void CPageBarracks::ReturnOfficer()
-{ PB_Late2();
+{
     MenuMaterial* tmp[7];
     char buf[256];
     int grade = g_Crew[m_133c].grade;
@@ -5301,7 +5300,7 @@ void CPageBarracks::ReturnOfficer()
 // paid from the player's renown g_5f5fac; the pool list closes up.
 // FUNCTION: SH3 0x004268d0
 void CPageBarracks::HireOfficer(int k)
-{ PB_Late2();
+{
     MenuMaterial* tmp[7];
     char buf[256];
     int j;
@@ -5362,7 +5361,7 @@ void CPageBarracks::HireOfficer(int k)
 // Scrolls a pool list up by one entry (the slider's up arrow); PoolPageDown is the counterpart.
 // FUNCTION: SH3 0x00426e20 (case 1 indexes m_1330 with `list`: c2 folds the case constant late, so the scroll origin is a register value in the sprintf line and the three-term index sorts as in sh3.exe; cases 0 and 2 name the element)
 void CPageBarracks::PoolPageUp(int n, int list, int base)
-{ PB_Late2();
+{
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
     if (n < 3) {
         m_734->m_focusable = 0;
@@ -5446,7 +5445,7 @@ void CPageBarracks::PoolPageUp(int n, int list, int base)
 // count.  Officer hits on a category box map to the category's post.  -1 for none.
 // FUNCTION: SH3 0x00427420
 int CPageBarracks::HitOfficer(bool officers)
-{ PB_Late2();
+{
     float x = (float)g_MenuInput.m_mouseX;
     float y = (float)g_MenuInput.m_mouseY;
     int i;
@@ -5502,7 +5501,7 @@ int CPageBarracks::HitOfficer(bool officers)
 // post 12 for damage control (11).  CountTotal adds the crew (CountCategory).
 // FUNCTION: SH3 0x00427770 (the cat == 11 test after the if/else keeps the cat != 2 copy of the shared tail; TU map, seventh pass)
 int CPageBarracks::CountOfficers(int cat)
-{ PB_Late2();
+{
     int slot = OfficerSlot(cat);
     int n = 0;
     if (slot == -1) {
@@ -5528,7 +5527,7 @@ int CPageBarracks::CountOfficers(int cat)
 
 // FUNCTION: SH3 0x00427830
 int CPageBarracks::CountTotal(int cat)
-{ PB_Late2();
+{
     int n = CountCategory(cat);
     return CountOfficers(cat) + n;
 }
@@ -5538,7 +5537,7 @@ int CPageBarracks::CountTotal(int cat)
 // count and closes up the pool list.
 // FUNCTION: SH3 0x00427860 (pb20, helper hP: the copy through `crew = g_Crew`; the low arm shifts with `base` (= 62 there) as sh3.exe)
 void CPageBarracks::HireFromPool(int idx, int slot, int id, bool high)
-{ PB_Late2();
+{
     CCrewPool* p = &g_CrewPools[g_CrewPoolSel];
     int base = 32;
     if (!high)
@@ -5572,7 +5571,7 @@ void CPageBarracks::HireFromPool(int idx, int slot, int id, bool high)
 // drag icon m_2108[14].
 // FUNCTION: SH3 0x00427a30
 void CPageBarracks::ShowCrewIcons(int idx, int a, int b)
-{ PB_Late2();
+{
     SCrewRec* crew = g_crew; m_2108[idx]->MoveTo(m_1734[a][b], m_1a34[a][b], 16.0f, 40.0f, 0.0f);
     m_2468[idx]->m_state = crew[idx + 13].count != 0;
     m_22b8[idx]->m_state = crew[idx + 13].m_ac != 0;
@@ -5585,7 +5584,7 @@ void CPageBarracks::ShowCrewIcons(int idx, int a, int b)
 // fatigue set to the grade maximum); at -1 or below he is lost (RefreshCrew, wounded -1).
 // FUNCTION: SH3 0x00427af0
 void CPageBarracks::TickRecovery(int i)
-{ PB_Late2();
+{
     SCrewRec* crew = g_Crew;
     float v = crew[i].m_a0 - 1.0f;
     crew[i].m_a0 = v;
@@ -5612,7 +5611,7 @@ void CPageBarracks::TickRecovery(int i)
 // one TickRecovery, the remainder goes to random members.
 // FUNCTION: SH3 0x00427bc0 (pb20, helper hP: the officer records through `crew = g_Crew`; the 0x6d.. loop's start assigned before its bound `first + i`)
 void CPageBarracks::RecoverCrew(float n, int cat)
-{ PB_Late2();
+{
     int count = 0;
     int list[25];
     int i;
@@ -5695,7 +5694,7 @@ void CPageBarracks::RecoverCrew(float n, int cat)
 // emptied, the index returned); medics (specialisation 7) stay in the quarters 6 / 7.
 // FUNCTION: SH3 0x004280b0
 int CPageBarracks::FindFreeCrew(int cat, bool low)
-{ PB_Late2();
+{
     CCrewRange* r = &g_CrewRanges[cat];
     for (int i = r->first; i < r->last; i++) {
         if (g_crew[i].id == -1 || g_crew[i].kind != 0)
@@ -5719,7 +5718,7 @@ int CPageBarracks::FindFreeCrew(int cat, bool low)
 // 17, the m_4c mark.  MoveToOfficer is the variant without the skill update.
 // FUNCTION: SH3 0x00428140 (pb20, helper hP: the record moves written through `crew = g_Crew` as MoveToOfficer)
 bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
-{ PB_Late2(); STAB_RETV(cat < 0, false)   // SH3A-49: no category (cats[] -1 entries)
+{ STAB_RETV(cat < 0, false)   // SH3A-49: no category (cats[] -1 entries)
     int first, slot;
     if (CountUsed(cat) < g_CrewLimits[cat + g_CampaignMode * 12].first)
         slot = FindEmpty2(cat, &first, &slot, idx - 13);
@@ -5751,7 +5750,7 @@ bool CPageBarracks::MoveToCategory(int cat, int idx, bool update)
 
 // FUNCTION: SH3 0x00428290
 bool CPageBarracks::MoveToOfficer(int cat, int idx)
-{ PB_Late2();
+{
     int first, slot;
     if (CountUsed(cat) < g_CrewLimits[cat + g_CampaignMode * 12].first)
         slot = FindEmpty2(cat, &first, &slot, idx - 13);
@@ -5778,7 +5777,7 @@ bool CPageBarracks::MoveToOfficer(int cat, int idx)
 // unless `quiet` when b's category is at level 0.99 or more (unusable compartment).
 // FUNCTION: SH3 0x00428370
 void CPageBarracks::AssignOfficer(int a, int b, bool quiet)
-{ PB_Late2();
+{
     if (m_38[MapRankIndex(b)] >= 0.99f) {
         if (!quiet)
             g_pExitPrompt_r3->ShowOK(0, MenuStr(0x1a0));
@@ -5802,7 +5801,7 @@ void CPageBarracks::AssignOfficer(int a, int b, bool quiet)
 // category of officer post `rank`; the deck post updates bridge, flak and deck gun together.
 // FUNCTION: SH3 0x00428480
 void CPageBarracks::UpdateRankSkill(int rank)
-{ PB_Late2();
+{
     int k = MapRankIndex(rank);
     if (k != 0 && k != 9 && k != 10) {
         g_pGame->m_sim->m_career->m_30[k] = GetSkill(k, &g_pGame->m_sim->m_career->m_74[k]);
@@ -5823,7 +5822,7 @@ void CPageBarracks::UpdateRankSkill(int rank)
 // the quarters' specialisation (7, the medic by the table of GetCrewTarget).
 // FUNCTION: SH3 0x00428620
 void CPageBarracks::UpdateCategoryMark(int cat)
-{ PB_Late2();
+{
     if (cat == 6 || cat == 7) {
         int t[3];
         t[0] = 0;
@@ -5845,7 +5844,7 @@ void CPageBarracks::UpdateCategoryMark(int cat)
 // the post is taken.  (The message test `cat < 2 && cat > 4` can never be true, as in sh3.exe.)
 // FUNCTION: SH3 0x00428710
 bool CPageBarracks::FillOfficer(int a, int cat)
-{ PB_Late2();
+{
     if (g_Crew[cat].id == -1) {
         AssignOfficer(a, cat, 0);
         int k = MapRankIndex(cat);
@@ -5870,7 +5869,7 @@ bool CPageBarracks::FillOfficer(int a, int cat)
 // *changed is set when anything moved.
 // FUNCTION: SH3 0x004287e0
 void CPageBarracks::BalanceSkills(int* cats, int* counts, int* targets, bool* changed)
-{ PB_Late2();
+{
     for (int c = 0; c < 12; c++) {
         if (cats[c] == -1)
             continue;
@@ -5926,7 +5925,7 @@ void CPageBarracks::BalanceSkills(int* cats, int* counts, int* targets, bool* ch
 // that stays in the quarters (BalanceAll passes 7).
 // FUNCTION: SH3 0x00428b00 (FITTED: the second arm's skill update reads targets[k] through a reference, which gives the original's scratch registers after GetSkill; TU map, eleventh pass)
 void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, int* t, bool* changed)
-{ PB_Late2(); SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_Crew;
     int start = 0;
     for (int c = 0; c < 12; c++) {
         if (cats[c] == -1 || counts[cats[c]] == 0)
@@ -5987,7 +5986,7 @@ void CPageBarracks::BalanceGive(int* cats, int* counts, int* targets, bool low, 
 // to free bunks in the quarters 6 / 7 (!low).  Recomputes each target's skill level.
 // FUNCTION: SH3 0x00428eb0 (FITTED: the crew alias in the m_ac test and the else-branch id bases the j-loop pointer at .id; TU map, seventh pass)
 void CPageBarracks::BalanceTake(int* cats, int* counts, int* targets, bool low, int* t, bool* changed)
-{ PB_Late2();   SCrewRec* crew = g_Crew;
+{   SCrewRec* crew = g_Crew;
     for (int k = 0; k < 12; k++) {
         if (targets[k] == -1 || !(m_38[targets[k]] < 0.99f))
             continue;
@@ -6041,7 +6040,7 @@ void CPageBarracks::BalanceTake(int* cats, int* counts, int* targets, bool low, 
 // petty officers); medics (specialisation 7) stay in the quarters.
 // FUNCTION: SH3 0x004291a0
 void CPageBarracks::BalanceAll(int* cats, int* counts, int* targets, bool* changed)
-{ PB_Late2();
+{
     int t[3] = {7, 0, 0};
     BalanceTake(cats, counts, targets, true, t, changed);
     BalanceTake(cats, counts, targets, false, t, changed);
@@ -6051,7 +6050,7 @@ void CPageBarracks::BalanceAll(int* cats, int* counts, int* targets, bool* chang
 
 // FUNCTION: SH3 0x00429230 (byte-array form, as gameinfo.cpp CGameInfoStream; `inline': Serialize 0x42b060 inlines it behind its first loop and calls it in front, c2's own decision, codegen-recipes items 200 / 203)
 inline bool CNetStream::WriteInt(unsigned int v)
-{ PB_Late2();
+{
     if (!error) {
         if (pos + 4 > size)
             error = true;
@@ -6074,7 +6073,7 @@ inline bool CNetStream::WriteInt(unsigned int v)
 // name (string 0xf5 + k) and its description (0xb4 + k) in the text box m_2c38.
 // FUNCTION: SH3 0x00429280
 void CPageBarracks::ShowPromotionText(int k)
-{ PB_Late2();
+{
     if (m_133c == -1 && m_1340 == -1 && m_1344 == -1) {
         int n = 0;
         for (int i = 0; i < 11; i++)
@@ -6105,7 +6104,7 @@ void CPageBarracks::ShowPromotionText(int k)
 // category that crew slot cat belongs to).
 // FUNCTION: SH3 0x004293e0
 void CPageBarracks::UpdateSkill(int rank, int cat)
-{ PB_Late2();
+{
     int k = rank != -1 ? MapRankIndex(rank) : -1;
     if (k == -1)
         GetCategoryUsed(cat, &cat, &k);
@@ -6131,7 +6130,7 @@ inline int FindEmptyInl(int cat)
 // (name invented)
 // FUNCTION: SH3 0x00429490
 void CPageBarracks::PlaceSpecialists()
-{ PB_Late2();
+{
     int i;
     if (g_Crew[11].id != -1) {
         for (i = 2; i < 8; i++) {
@@ -6202,7 +6201,7 @@ done:
 // Ends the modal drag of crew slot idx (puts its icon back, releases the input).
 // FUNCTION: SH3 0x004297e0
 void CPageBarracks::DropSelection(int idx)
-{ PB_Late2();
+{
     int sel = m_380;
     if (sel == idx && !m_2658) {
         int a;
@@ -6217,7 +6216,7 @@ void CPageBarracks::DropSelection(int idx)
 // RefreshCrewIfDue for every crew and officer record: the whole crew is lost.  (name invented)
 // FUNCTION: SH3 0x00429850
 void CPageBarracks::RefreshAll()
-{ PB_Late2();
+{
     int i;
     for (int c = 0; c < 12; c++) {
         int last = g_CrewRanges[c].last - 1;
@@ -6254,7 +6253,7 @@ void CPageBarracks::RefreshAll()
 // empty slots frame 12); categories the boat class lacks are skipped.
 // FUNCTION: SH3 0x00429940
 void CPageBarracks::RefreshCategory(int cat)
-{ PB_Late2();
+{
     int last = g_CrewRanges[cat].last - 14;
     for (int i = g_CrewRanges[cat].first - 13; i <= last; i++) {
         if ((cat == 8 || cat == 9) && (g_CampaignMode == 0 || g_CampaignMode == 3))
@@ -6289,7 +6288,7 @@ void CPageBarracks::RefreshCategory(int cat)
 // When m_308 is set: redraws all categories and recomputes their skill levels once.
 // FUNCTION: SH3 0x00429b10
 void CPageBarracks::ApplySkills()
-{ PB_Late2();
+{
     if (m_308) {
         for (int i = 0; i < 12; i++) {
             RefreshCategory(i);
@@ -6303,7 +6302,7 @@ void CPageBarracks::ApplySkills()
 // Redraws category cat and its officer post(s) (and damage control when it works there).
 // FUNCTION: SH3 0x00429bb0
 void CPageBarracks::SelectOfficer(int cat)
-{ PB_Late2();
+{
     RefreshCategory(cat);
     if (g_541c6c == cat) {
         RefreshCategory(11);
@@ -6324,7 +6323,7 @@ void CPageBarracks::SelectOfficer(int cat)
 // Decay (0x41df60) once more: lowers *value by the work rate of strength dt.
 // FUNCTION: SH3 0x00429c40
 void CPageBarracks::DecaySkill(float dt, int unused, float* value)
-{ PB_Late2();
+{
     float k = ((int*)GetGameplaySettings())[5] == 0 ? 2.0f : 1.0f;
     if (!g_pGame->m_sim->m_career->m_1fea5c) {
         float d = k * dt * 0.2f;
@@ -6341,7 +6340,7 @@ void CPageBarracks::DecaySkill(float dt, int unused, float* value)
 // SetGauge2 also stores v in m_38[i].
 // FUNCTION: SH3 0x00429cc0
 void CPageBarracks::SetGauge(int i, float v)
-{ PB_Late2();
+{
     if (i != -1) {
         SetGaugeBar(v, &m_2714[i]->m_current, i, 0);
         int* p = &m_2760[i]->m_current;
@@ -6360,7 +6359,7 @@ void CPageBarracks::SetGauge(int i, float v)
 
 // FUNCTION: SH3 0x00429d70
 void CPageBarracks::SetGauge2(float v, int i)
-{ PB_Late2();
+{
     if (i != -1) {
         SetGaugeBar(v, &m_2714[i]->m_current, i, 0);
         int* p = &m_2760[i]->m_current;
@@ -6385,7 +6384,7 @@ void CPageBarracks::SetGauge2(float v, int i)
 // a "repaired" entry (string 0x2c3) goes to the patrol log.
 // FUNCTION: SH3 0x00429e20
 void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
-{ PB_Late2();
+{
     float s = g_pGame->m_sim->m_career->m_74[cat];
     if (*acc >= 1.0f) {
         *acc = 0;
@@ -6408,7 +6407,7 @@ void CPageBarracks::TrainOfficer(float* p, int cat, float* acc, float* out)
 // control team when it works there) not kind 2, at least 2 (4 in category 3).
 // FUNCTION: SH3 0x00429f90
 bool CPageBarracks::IsCategoryFull(int cat)
-{ PB_Late2();
+{
     int c = CountCategory(cat);
     int n = CountOfficers(cat) + c;
     if (g_541c6c == cat) {
@@ -6430,7 +6429,7 @@ bool CPageBarracks::IsCategoryFull(int cat)
 // m_1da481[3].  Otherwise the accumulator is reset.
 // FUNCTION: SH3 0x0042a020
 void CPageBarracks::TryTrainOfficer(float* p, int cat, float* acc, float* out)
-{ PB_Late2();
+{
     if (m_38[cat] < 0.99f && m_38[cat] > 0.0f) {
         CCareer* c = CareerB();
         if (g_pGame->m_sim->m_career->m_74[cat] != 0.0f
@@ -6457,7 +6456,7 @@ void CPageBarracks::TryTrainOfficer(float* p, int cat, float* acc, float* out)
 // TryTrainOfficer (deck subsystems: IsSpecialItem).
 // FUNCTION: SH3 0x0042a130
 void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
-{ PB_Late2();
+{
     if (item != -1) {
         // SH3A-59 (B, FixDuplicateItemRepair): the second of two identical units (item 0x12 / 0x14, see
         // UpdateCrew): its own g_5fd860 slot and its own name in the "repaired" entry (the names as
@@ -6511,7 +6510,7 @@ void CPageBarracks::TrainItem(float* p, int k, int cat, float* acc, int item)
 
 // FUNCTION: SH3 0x0042a2d0
 void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
-{ PB_Late2();
+{
     if (*v < 1.0f && *v > 0.0f) {
         CCareer* c = CareerB();
         if (g_pGame->m_sim->m_career->m_74[cat] != 0.0f
@@ -6537,7 +6536,7 @@ void CPageBarracks::TryTrainItem(float* v, int k, int cat, float* out, int item)
 // the "damaged" (0x279) / "destroyed" (0x27a, at 0.99) log entries once each (m_3244 / m_3270).
 // FUNCTION: SH3 0x0042a3e0 (the item index is its own local, defined after the g_5fd860 store, which comes first (the original loads *item->m_a4 above the g_itemTrainTime store); the last test reads item->m_a4 again (no jump threading); TU map, eleventh pass)
 void CPageBarracks::UpdateItem(CBarracksItem* item, int k, int cat, int* count, int n, int base, float add, long date, long time)
-{ PB_Late2();
+{
     g_5fd860[n + k - base] = *item->m_a4;
     g_itemTrainTime[g_566960[k]] += add;
     int idx = n + k - base;
@@ -6590,7 +6589,7 @@ void CPageBarracks::UpdateItem(CBarracksItem* item, int k, int cat, int* count, 
 // RecoverCrew as hits.  (parameter names invented: open = damage, closed = flooding)
 // FUNCTION: SH3 0x0042a770
 void CPageBarracks::UpdateCompartment(int comp, float* open, int cat, float* closed)
-{ PB_Late2();
+{
     int i;
     if (cat < 0 || cat > 11) {
         WriteMessage("page_barracks->invalid index_comp\n");
@@ -6662,7 +6661,7 @@ done:
 // `to` is full (0x196).  *done is set when anybody moved.
 // FUNCTION: SH3 0x0042aae0
 bool CPageBarracks::TransferCrew(int from, int to, bool* done, bool force, bool allow)
-{ PB_Late2();
+{
     *done = false;
     if (m_38[to] >= 0.99f && !force) {
         g_pExitPrompt_r3->ShowOK(0, MenuStr(0x1a0));
@@ -6701,7 +6700,7 @@ bool CPageBarracks::TransferCrew(int from, int to, bool* done, bool force, bool 
 // 6 or 7 when they are usable.  (name invented; nothing is promoted)
 // STUB: SH3 0x0042ad00 (pb20: i initialised in each loop, the first loop's test as if / else if (sh3.exe 0x42ad00: one loop per arm, the first loop's two MoveToOfficer exits stored separately); left: this/record pointer in ebx/edi swapped, and the second loop keeps &ranges[cat].last in ebp where sh3.exe spills it to the `all` slot and keeps done in ebp)
 void CPageBarracks::TryPromote(int cat, bool* done, bool all)
-{ PB_Late2();
+{
     int i;
     if (!all) {
         for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].first + 8; i++) {
@@ -6726,7 +6725,7 @@ __forceinline void BkUpdateSkill(CPageBarracks* pg, const int& cat) { g_pGame->m
 // brings the first fit officer of those posts into post 2.
 // FUNCTION: SH3 0x0042aea0 (fableA6: both skill updates written out with the career read spelled g_pGame->m_sim->m_career and slots[i] named at each use; the BkUpdateSkill helper is DropCrew's only)
 void CPageBarracks::FillSecondOfficer()
-{ PB_Late2(); SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_Crew;
     int slots[10] = { 8, 9, 5, 6, 7, 10, 11, 3, 4, 0 };
     if (crew[2].id != -1 && crew[2].kind != 0) {
         int i;
@@ -6757,7 +6756,7 @@ void CPageBarracks::FillSecondOfficer()
 // arrays, in a fixed order; floats are written as their four bytes.
 // FUNCTION: SH3 0x0042b060 (fableS14, codegen-recipes item 203: the float members go through WriteFloat(float) by value, so the written value lives in its stack slot only; the loops are plain loops, c2 unrolls 12 floats as 2 x 6, 44 as 11 x 4 and 12 bytes as 3 x 4; the helpers are inline candidates and c2 calls WriteInt / ReadInt in front of the first loop)
 void CPageNetObject::Serialize(MsgNet::CMsgStream* stream)
-{ PB_Late2();
+{
     CBarracksStream* s = (CBarracksStream*)stream;
     int i;
     s->SerializeInt(&m_28);
@@ -6798,8 +6797,7 @@ void CPageNetObject::Serialize(MsgNet::CMsgStream* stream)
     m_1f8 = false;
 }
 
-inline void PB_Late2() { PB_Late(); } inline void PB_Late3(); inline void PB_LateB();   // FITTED (emission order, fableS14, codegen-recipes item 203 E; no code): Serialize inlines WriteInt, a late-chain function, and so waits one end sweep behind it (item 109);
-#define PB_Late2 PB_Late3   // FITTED (the same): every function behind Serialize calls the 3-level chain PB_Late3 -> PB_LateB -> PB_Late (defined on the TU's last line), so Serialize heads end sweep 3 and the object keeps sh3.exe's order
+  // FITTED (emission order, fableS14, codegen-recipes item 203 E; no code): Serialize inlines WriteInt, a late-chain function, and so waits one end sweep behind it (item 109);
 
 
 
@@ -6848,7 +6846,7 @@ inline void PB_Late2() { PB_Late(); } inline void PB_Late3(); inline void PB_Lat
 // player is asked (string 100) before HireOfficer.  Category 2 has three posts (2..4).
 // FUNCTION: SH3 0x0042c770
 void CPageBarracks::HireFromPoolAsk(int idx, bool officer)
-{ PB_Late2();
+{
     m_744 = idx;
     int k = -1;
     if (officer) {
@@ -6911,7 +6909,7 @@ void CPageBarracks::HireFromPoolAsk(int idx, bool officer)
 // (0x6b); then the confirmation and HireFromPool.
 // FUNCTION: SH3 0x0042c960 (no k local: the pool index is written at both uses; TU map, seventh pass)
 void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
-{ PB_Late2();
+{
     int cat = -1;
     bool found = false;
     int i;
@@ -6991,7 +6989,7 @@ void CPageBarracks::HireCrewAsk(int idx, bool high, bool any)
 // With `apply`: recomputes the skill level of category i and redraws it.
 // FUNCTION: SH3 0x0042cd40
 void CPageBarracks::ApplySkill(int i, bool apply)
-{ PB_Late2();
+{
     if (apply) {
         g_pGame->m_sim->m_career->m_30[i] = GetSkill(i, &g_pGame->m_sim->m_career->m_74[i]);
         m_1300[i]->m_value = g_pGame->m_sim->m_career->m_74[i];
@@ -7005,7 +7003,7 @@ void CPageBarracks::ApplySkill(int i, bool apply)
 // 2 health per tick up to that value, medic or not.
 // FUNCTION: SH3 0x0042cdc0
 void CPageBarracks::TickCategory(int cat)
-{ PB_Late2();
+{
     UpdateCategoryMark(cat);
     int i; SCrewRec* crew = g_Crew;
     if (m_384[cat - 6]) {
@@ -7049,7 +7047,7 @@ void CPageBarracks::TickCategory(int cat)
 // officers; message 0x192 when nobody is left.  Not when the bridge is destroyed.  (name invented)
 // FUNCTION: SH3 0x0042cfe0
 void CPageBarracks::FillSailors()
-{ PB_Late2();
+{
     if (m_38[0] >= 0.99f) {
         RefreshCategory(0);
         RefreshCategory(9);
@@ -7136,7 +7134,7 @@ void CPageBarracks::FillSailors()
 // then categories 5, 3, 4 (message 0x196 when all are full); skill levels are refreshed.
 // FUNCTION: SH3 0x0042d350
 void CPageBarracks::DistributeSailors()
-{ PB_Late2();
+{
     int i;
     if (g_Crew[0].id != -1) {
         if (m_1d34 && m_380 == 0 && m_2658) {
@@ -7209,7 +7207,7 @@ void CPageBarracks::DistributeSailors()
 // Sends category idx's crew to rest (TryPromote) and redraws the quarters.  (name invented)
 // FUNCTION: SH3 0x0042d690
 void CPageBarracks::Promote(int idx, bool b)
-{ PB_Late2();
+{
     bool done = false;
     TryPromote(idx, &done, b);
     if (done) {
@@ -7225,7 +7223,7 @@ void CPageBarracks::Promote(int idx, bool b)
 // member moves, a compacted source category closes up, both skill levels are refreshed.
 // FUNCTION: SH3 0x0042d6e0 (the destination slot is its own address-taken local dst; the two skill updates are the FITTED BkUpdateSkill; TU map, ninth and eleventh passes)
 void CPageBarracks::DropCrew(int cat, int idx, int* srcCat, int slot)
-{ PB_Late2(); SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_Crew;
     *srcCat = -1;
     int hit = HitOfficer(false);
     if (hit != -1 && cat == hit) {
@@ -7308,7 +7306,7 @@ void CPageBarracks::DropCrew(int cat, int idx, int* srcCat, int slot)
 // then petty officers (medics stay in the quarters), optionally skipping those marked for rest.
 // FUNCTION: SH3 0x0042db90
 void CPageBarracks::Rebalance2(int* cats, int* counts, int* targets)
-{ PB_Late2();
+{
     for (int c = 0; c < 12; c++) {
         if (cats[c] == -1)
             continue;
@@ -7339,7 +7337,7 @@ void CPageBarracks::Rebalance2(int* cats, int* counts, int* targets)
 
 // FUNCTION: SH3 0x0042dd50
 void CPageBarracks::RebalanceRecovering(int* cats, int* counts, int* targets)
-{ PB_Late2();
+{
     bool moved[12] = { false, false, false, false, false, false, false, false, false, false, false, false };
     for (int c = 0; c < 12; c++) {
         if (cats[c] == -1 || !(m_38[cats[c]] < 0.99f))
@@ -7368,7 +7366,7 @@ void CPageBarracks::RebalanceRecovering(int* cats, int* counts, int* targets)
 
 // FUNCTION: SH3 0x0042df30
 void CPageBarracks::Rebalance3(int* cats, int* counts, int* targets, bool skipMarked)
-{ PB_Late2();
+{
     int start = 0;
     bool moved[12] = { false, false, false, false, false, false, false, false, false, false, false, false };
     int c, i, t;
@@ -7440,7 +7438,7 @@ void CPageBarracks::Rebalance3(int* cats, int* counts, int* targets, bool skipMa
 // petty officer / seaman count lowered; the skill level is refreshed.  (name invented)
 // FUNCTION: SH3 0x0042e3d0
 void CPageBarracks::DismissTemporary(int cat)
-{ PB_Late2();
+{
     for (int i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
         SCrewRec* r = &g_Crew[i];
         if (r->id != -1 && r->kind == 2) {
@@ -7462,7 +7460,7 @@ void CPageBarracks::DismissTemporary(int cat)
 // (name invented)
 // FUNCTION: SH3 0x0042e4b0
 void CPageBarracks::DistributeRecruits(int cat)
-{ PB_Late2();
+{
     int n = CountCategory(0);
     if ((cat == 9 && CountCategory(cat) != 0 || cat == 10 && CountCategory(cat) != 0) && n != 0
         || cat == 0 && CountCategory(9) + CountCategory(10) != 0) {
@@ -7495,7 +7493,7 @@ void CPageBarracks::DistributeRecruits(int cat)
 // Rebalance3); with needOfficer only while the bridge is manned.
 // FUNCTION: SH3 0x0042e680
 void CPageBarracks::RebalanceSpecial(bool needOfficer)
-{ PB_Late2();
+{
     int a = CountCategory(10);
     if (CountCategory(9) + a != 0) {
         if (needOfficer && CountCategory(0) == 0)
@@ -7518,7 +7516,7 @@ void CPageBarracks::RebalanceSpecial(bool needOfficer)
 // tube items (0x12, 0x20) are numbered after the bow tubes of the boat configuration.
 // FUNCTION: SH3 0x0042e800
 void CPageBarracks::ShowCategoryInfo(int cat, bool full)
-{ PB_Late2();
+{
     char buf[256];
     int n;
     if (m_133c != -1 || m_1340 != -1 || m_1344 != -1) {
@@ -7631,7 +7629,7 @@ void CPageBarracks::ShowCategoryInfo(int cat, bool full)
 // send gives 0x19c.  Manning the bridge clears the guns and vice versa.
 // FUNCTION: SH3 0x0042ef40
 void CPageBarracks::ClickCategory(int cat, bool quiet)
-{ PB_Late2();
+{
     int n7, n6;
     int cats[12];
     int targets[12];
@@ -7742,7 +7740,7 @@ balance:
 // docs/mechanics/crew-barracks.md.
 // STUB: SH3 0x0042f3e0 (logic verified; the original size since pb16: the balance blocks fill cats/targets/counts in one loop (item 43) and test the campaign mode at each store; x/y are block variables of each hover arm and the promotion drop has its own idx (frame map: packed in the original; FITTED placement); pb17: FindEmpty's two out values are two scalars `fe0, fe1` (the original keeps them in the pool0 / poolA 4-byte groups at 0x90/0x94): frame 0x1e0 as in the original, every slot from 0x90 up in place; left: the memberships of the 4-byte groups below 0x30, msg/poolA (and with them the cached 0) in ebx/edi where the original has edi/ebx, block layout)
 int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
-{ PB_Late2();
+{
     // (x, y: block variables of the 0x407 hover arms)
     int k;
     // the pool counts in index form (pb13: the original folds g_CrewPools + sel * 0x6bd0 into each load)
@@ -9780,7 +9778,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
 // from the rank counters.  The casualty counters are reset.  (name invented)
 // FUNCTION: SH3 0x00435300
 void CPageBarracks::ResetCrewState()
-{ PB_Late2(); SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_Crew;
     int cat = 0;
     int dummy;
     bool touched[11] = { false, false, false, false, false, false, false, false, false, false, false };
@@ -9863,7 +9861,7 @@ void CPageBarracks::ResetCrewState()
 // from the other stations (BalanceSkills / BalanceAll with the bridge as the only target).
 // FUNCTION: SH3 0x00435580
 void CPageBarracks::InitCrewCounts()
-{ PB_Late2();
+{
     int i, c;
     m_2620 = 0;
     m_34 = 0;
@@ -9928,7 +9926,7 @@ void CPageBarracks::InitCrewCounts()
 // Reloads every officer face picture (after a load) and redraws the posts and categories.
 // FUNCTION: SH3 0x00435950
 void CPageBarracks::ReloadOfficerFaces()
-{ PB_Late2();
+{
     char buf[256];
     LoadOfficerFaces();
     m_308 = true;
@@ -9950,7 +9948,7 @@ void CPageBarracks::ReloadOfficerFaces()
 // damage control), if the compartment has enough hands.  (name invented; nothing is trained)
 // FUNCTION: SH3 0x00435a20
 void CPageBarracks::TrainSkill(float* p, int cat, float* acc)
-{ PB_Late2();
+{
     if (*p < 0.99f && *p > 0.0f) {
         if (g_pGame->m_sim->m_career->m_74[cat] != 0.0f
             || g_541c6c == cat && g_pGame->m_sim->m_career->m_74[11] != 0.0f) {
@@ -10022,7 +10020,7 @@ __forceinline sObject* BkOnParentChain(sAutoPointer& ap, SBkDamageRec* rec)
 // repair progress and the damage reports of the crew.  Mirrors CGameInfo::CheckDamageStatus.
 // FUNCTION: SH3 0x00435b30 (fableA6: BkLog tests the slot through the written-out career read (g_pGame->m_sim->m_career->IsCrewSlotFilled(slot), not CareerInfo()): the argument is then evaluated in front of the object chain, the reload of slot is the rotation pick that a late pass turns into `mov ecx,eax` (codegen-recipes item 165); frame 0x44, the log entries through the FITTED by-value helpers BkZoneMsg/BkFmt/BkLog)
 void CPageBarracks::UpdateCrew(float dt)
-{ PB_Late2();
+{
     int nTubes = 0;
     int nOther = 0;
     long date, time;
@@ -10320,7 +10318,7 @@ void CPageBarracks::UpdateCrew(float dt)
 // the wounded are moved to the quarters, and flooding drops the time compression.
 // FUNCTION: SH3 0x00436f40
 void CPageBarracks::UpdateWatch(int mode, bool flag)
-{ PB_Late2();
+{
     int i;
     if (mode == 2 || mode == 3 && flag) {
         ShowOfficerButtons(true);
@@ -10412,7 +10410,7 @@ void CPageBarracks::UpdateWatch(int mode, bool flag)
 // and below (Rebalance2 / Rebalance3).
 // FUNCTION: SH3 0x00437560
 void CPageBarracks::RebalanceCareer(int cat)
-{ PB_Late2();
+{
     if (g_CampaignMode == 1 || g_CampaignMode == 2) {
         int targets[12] = { 0, 6, 7, 1, 2, 3, 5, 11, -1, -1, -1, -1 };
         int cats[12] = { cat, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
@@ -10430,7 +10428,7 @@ void CPageBarracks::RebalanceCareer(int cat)
 // category 3 is the diesel room and 4 the electric motor room.
 // FUNCTION: SH3 0x00437690
 void CPageBarracks::SwapWatch(bool on)
-{ PB_Late2();
+{
     bool moved;
     int i;
     if (on) {
@@ -10477,7 +10475,7 @@ void CPageBarracks::SwapWatch(bool on)
 // compartment item lists m_32d8 (compacted from the career's int[11][15] at +0x1da0c8).
 // STUB: SH3 0x004378a0 (logic audited: calls/arguments/constants agree; the slot-8 state chains are sequential stores that re-read the previous item (the original reloads each) under `mode != 0 && mode != 3`; the GetSkill loop spells out g_pGame->m_sim->m_career as Action does (ninth pass); the original size since g_CrewQuota[mode] is indexed at each use and the m_1d38/m_138c/slot-11 positions index the tables without a k copy (tenth pass); left: 0 / 1 and the m_138c pointer swap ebx/ebp, and the slots[][] stores load 3 before 4)
 void CPageBarracks::SetCampaignMode(int mode)
-{ PB_Late2(); SCrewRec* crew = g_Crew;
+{ SCrewRec* crew = g_Crew;
     int i, k, c;
     UpdateCrewRanges();
     InitCrewCounts();
@@ -10695,7 +10693,7 @@ void SavePlayerSettings();                              // 0x4e1270 (game/gamein
 // academy missions (g_gameMode 2) removing the items their course does not use.
 // FUNCTION: SH3 0x00438c10 (each academy case stores its own onBoard -1 list, which cl tail-merges: -1 stays in ebp; TU map, seventh pass)
 void CPageBarracks::RefreshPage()
-{ PB_Late2();
+{
     m_310 = 353.0f;
     m_30c = 286.0f;
     SetPoolOrigin(286.0f, 353.0f);
@@ -10850,7 +10848,7 @@ void CPageBarracks::RefreshPage()
 // crew configuration of the career (LoadCrewConfig) before recounting the crew.
 // FUNCTION: SH3 0x00439530
 void CPageBarracks::OnOpen()
-{ PB_Late2();
+{
     m_158 = false;
     Register();
     m_1f8 = false;
@@ -10860,7 +10858,7 @@ void CPageBarracks::OnOpen()
 
 // FUNCTION: SH3 0x00439560
 void CPageBarracks::OnClose()
-{ PB_Late2();
+{
     int i, j;
     MsgNet::GetDefaultIDManager()->ReleaseID(m_id);
     m_id.SetNil();
@@ -10941,7 +10939,7 @@ static inline sRuntimeInstance* FindGameObjectB(unsigned id)
 // store, as the original does (an early `return` gives a separate tail with an immediate).
 // FUNCTION: SH3 0x00439860
 void CPageBarracks::ResetAlpha()
-{ PB_Late2();
+{
     int i;
     MenuPage::ResetAlpha();
     PB_AT(MenuItem*, 0x390)->m_state = 0;
@@ -11215,7 +11213,7 @@ inline void BarracksShowSel(CPageBarracks* pg, int idx, bool officer)
 // selection details (ShowCrewDetails) and ApplySkills come last.
 // STUB: SH3 0x0043a2d0 (logic audited, 5413 -> 3532 bytes (medal checks read m_medalsInPatrol; date/time copied before the item log entry): register allocation and scheduling only; BarracksCrewMessage must be inlined, hence __forceinline; the skill updates spell out g_pGame->m_sim->m_career (CareerB() makes cl evaluate the m_30 address before the GetSkill call, the original reloads it after); the frame is the original's since buf is char[20] (eighth pass); the four inline crew messages match (ninth pass: their flag reset and message are inside the IsCrewSlotFilled test, the text is the helper's last argument); twelfth pass: the original size (MenuStr, g_CrewData.modes[mode] indexed, the BarracksShowSel record pointer, per-count captain terms); left: 1 / -1 cached in ebx / ebp where the original has the reverse, the count sums in edi (original eax), scheduling; pb18: CareerUnitB() written at each use in the SwapWatch test (the original reloads the unit after the test), which puts everything up to the officer BarracksShowSel copies at the original offsets: those copies were then 16 bytes over (7504 of 7488; the twelfth pass size match cancelled the 16 short SwapWatch block); fableX12 / fableS11: the officer arm of BarracksShowSel tests `m_744 == -1' first: sh3.exe's 7488 bytes, 1050 differing; left in the medal loop 0x19a0: sh3.exe has the career walk in ecx, the counter in edi and 3 in ebx with an unfused load of m_medalsInPatrol[i] in each arm (one colourer order))
 void CPageBarracks::Action(float dt)
-{ PB_Late2();
+{
     int i, j;
     int a[12];
     int b[12];
@@ -11639,7 +11637,7 @@ void CPageBarracks::Action(float dt)
 // pad navigation between the list entries, and initialises the selection state.
 // FUNCTION: SH3 0x0043c010
 void CPageBarracks::SaveScrollOrigin()
-{ PB_Late2();
+{
     int i;
     int n = g_CrewPools[g_CrewPoolSel].m_0;
     int row = 0;
@@ -11971,7 +11969,7 @@ void CPageBarracks::SaveScrollOrigin()
     SetPoolOrigin(m_30c, 280.0f);
     Show(true, 0.0f, true);
     m_state = 0;
-} inline void PB_Late3() { PB_LateB(); } inline void PB_LateB() { PB_Late(); } inline void PB_Late() {}   // FITTED: the late chain of pb20; PB_Late2 (two levels) is defined behind Serialize 0x42b060, the functions behind it use the three levels of this line (PB_Late2 is a macro for PB_Late3 there; fableS14)
+}
 // ---------------------------------------------------------------- the page's data
 // PageBarracks.obj's .data 0x53bbb0-0x53cab0 (the crew name tables GenerateCrew draws from) and the rest of its .bss
 // 0x547080-0x5471b8 (sh3exe-link.md, fableL3; the first three variables are defined on line 7).  .bss: FITTED (layout only): the

@@ -863,7 +863,7 @@ bool CPeriscopeView::CanZoomOut()
     }
     return true;
 }
-inline void PV_Late();   // FITTED (emission order), defined on the last line
+  // FITTED (emission order), defined on the last line
 // Projects 1..20 degrees above the view axis to pixels (divided by `scale') for the bearing scale.
 // FUNCTION: SH3 0x004b1b50
 void CPeriscopeView::UpdateTicks(void* cam, float scale)
@@ -922,7 +922,7 @@ void CPeriscopeView::DrawScale(void* cam, Quat* color)
 // scope is up, green when it is down; IsPeriscopeRaised tests the player's +0x94 height >= 0).
 // FUNCTION: SH3 0x004b1ff0
 void CPeriscopeView::Draw(void* cam, float zoom, bool active)
-{ PV_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     if (active)
         DrawTargetMarker(cam);
     if (!m_raisedColor) {
@@ -944,7 +944,7 @@ void CPeriscopeView::Draw(void* cam, float zoom, bool active)
 
 // FUNCTION: SH3 0x004b20e0
 CPeriscopeKeys::CPeriscopeKeys(CPeriscopePage* page)
-{ PV_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     m_page = (MenuItem*)page;
     m_mode = 0;
     m_10 = 0;
@@ -985,7 +985,7 @@ struct SKeysObjV {
 // through the fitted quadratic, clamped to the gauge.
 // FUNCTION: SH3 0x004b2120
 void CPeriscopeKeys::Action(float dt)
-{ PV_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     ITerrainHeightV* terrain = (ITerrainHeightV*)((char*)g_pGame->m_sim + 0x2a8);
     char* w = (char*)SUBWEAPON->m_4->m_weapons;
     CTubeState* tube = ((CWeaponsView*)w)->m_tubes[m_mode];
@@ -1023,7 +1023,7 @@ void CPeriscopeKeys::Action(float dt)
 // FUNCTION: SH3 0x004b2340
 //   (`m_bar->m_state = 0' once after the if: cl duplicates it into both paths)
 void CPeriscopeKeys::Draw(void* cam)
-{ PV_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     float f;
     CTubeState* tube;
     if (m_bar && g_pSubWeapon && SUBWEAPON->m_4 && SUBWEAPON->m_4->m_weapons
@@ -1044,7 +1044,7 @@ void CPeriscopeKeys::Draw(void* cam)
 // FUNCTION: SH3 0x004b23e0
 //   (one bool expression: cl returns its 0/1 through eax)
 bool CPeriscopeKeys::IsActive()
-{ PV_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     CTubeState* tube;
     return m_bar && g_pSubWeapon && SUBWEAPON->m_4 && SUBWEAPON->m_4->m_weapons
         && (tube = SUBWEAPON->m_4->m_weapons->m_tubes[m_mode]) != 0
@@ -1058,7 +1058,7 @@ bool CPeriscopeKeys::IsActive()
 // locked" event 7 while the stopwatch runs or a torpedo is followed.
 // FUNCTION: SH3 0x004b2430
 void CPeriscopeView::Action(float dt, bool active)
-{ PV_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     SelectTube(m_1c4);
     UpdateTubeFocus();
     UpdateDisplay(dt, active);
@@ -1094,7 +1094,7 @@ void CPeriscopeView::Action(float dt, bool active)
 
 // FUNCTION: SH3 0x004b25b0
 void CPeriscopeView::Update(void* cam)
-{ PV_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     if ((m_hw == 0.0f || m_hh == 0.0f) && g_pGame->m_cameraManager)
         UpdateViewport(cam);
     if (!m_ticks[0] && g_pGame->m_cameraManager)
@@ -1120,4 +1120,4 @@ void CPeriscopeView::DrawZoom(void* cam, float zoom)
     }
     Update(cam);
     DrawScale(cam, color);
-} inline void PV_Late() {}   // FITTED: no code
+}

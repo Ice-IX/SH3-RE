@@ -13,7 +13,7 @@
 #include "Locations_decls.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixMineDepthBand, 0)   // A3-G2-05 (user decision: default 0)
-inline void MF_L1();  // FITTED (emission order, fableL20): an empty late inline, defined behind the last function. sh3.exe's object: ??_Gout_of_range, CNetItem::Place, the tree's node constructor 0x50b700, CMineItem::Place (one walk late: MF_L1), the tree members up to the range erase, then the file from Clear on in one walk (the dead references in the two Clear and in CMineFields::Load: they wait for insert / for the map's destructor, as CLocations::Clear does). What these functions wait for in the original is not known.
+ // FITTED (emission order, fableL20): sh3.exe's object: ??_Gout_of_range, CNetItem::Place, the tree's node constructor 0x50b700, CMineItem::Place, the tree members up to the range erase, then the file from Clear on in one walk (the dead references in the two Clear and in CMineFields::Load: they wait for insert / for the map's destructor, as CLocations::Clear does). What these functions wait for in the original is not known.
 // The _Buynode copies of MineMap (0x50bb10/0x50bbc0) and LocationMap (0x50cf80/0x50d030)
 // survive; NetMap's were folded into MineMap's.  The four are byte-identical, so they are
 // instantiated here first, in that order, to make sh3match bind the annotations to them.
@@ -85,7 +85,7 @@ inline float RandomUnit() { return (float)(Random32() * (1.0 / 4294967296.0)); }
 // its sector is rebuilt.
 // FUNCTION: SH3 0x0050b740 (fableB7: the mine position is a local CEarthCoords (sh3.exe's frame has its 0x20 bytes: x +8, z +0x10, y +0x18, the vptr store is dead) and the object position goes through SetVector(float *): the flag store stays behind the three float stores, minDepth has a memory home)
 void CMineItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
-{   MF_L1();  // FITTED: empty late inline (emission order, see line 14)
+{
     double spacing = m_owner->m_mineDensity;
     if (fabs(spacing) < 1e-15)
         return;
@@ -359,5 +359,5 @@ CNets::CNets(SimUnitList *units)
 {
     Load(units);
 }
-inline void MF_L1() {}  // FITTED (emission order, see line 14)
+ // FITTED (emission order, see line 14)
 // FUNCTION: SH3 0x0050b700 std::_Tree_nod<map<int, CMineItem*>>::_Node::_Node (STL instance emitted here)

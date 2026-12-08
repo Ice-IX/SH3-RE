@@ -18,7 +18,6 @@ SubCmdClass g_SubCmdClass("SubCmd");  // the name from here: its literal is the 
 // CheckCrewChanges, and a second sweep CreateInstance, Update, FireTorpedo, NextGunCamera, ExecuteCmd:
 // GetCrewMask waits too, so the in-class UpdateSub (first in the deferred list) and its users miss
 // sweep 1; Update is defined before CheckCrewChanges for the same reason.
-inline void SC_Late();
 
 inline Game *GetGame()
 {
@@ -260,7 +259,7 @@ void *SubCmd::GetInterface(unsigned int iid, unsigned short role)
 
 // FUNCTION: SH3 0x00510e40
 int SubCmd::GetCrewMask()
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     CTDC *sel = g_pSubWeapon->m_selection;
     int mask = 0;
     for (int i = 0; i < sel->GetTubeCount(); i++)
@@ -301,7 +300,7 @@ SubCmd::SubCmd(sRuntimeInstance **list)
 
 // FUNCTION: SH3 0x00510fd0
 void SubCmd::Reset()
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     sController::Reset();
     m_lastTextID = m_lastValue = m_lastValueText = 0;
     m_gunCamera = -1;
@@ -325,7 +324,7 @@ void SubCmd::Reset()
 
 // FUNCTION: SH3 0x005110c0
 void SubCmd::ShowMessage(int type, int textID, int category, int value, bool once)
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     bool same = textID == m_lastTextID && value == m_lastValue;
     m_lastTextID = textID;
     m_lastValue = value;
@@ -349,7 +348,7 @@ void SubCmd::ShowMessage(int type, int textID, int category, int value, bool onc
 
 // FUNCTION: SH3 0x005111a0
 void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID, bool once)
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     bool same = textID == m_lastTextID && valueTextID == m_lastValueText;
     m_lastTextID = textID;
     m_lastValueText = valueTextID;
@@ -366,7 +365,7 @@ void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID
 
 // FUNCTION: SH3 0x00511270
 void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "ff", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)a, (double)(int)b); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), (double)(int)a, (double)(int)b))   // UI-12
     GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
@@ -374,7 +373,7 @@ void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
 
 // FUNCTION: SH3 0x00511310
 void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "d", sizeof(text), 0)) sprintf(text, fmt_, value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), value))   // UI-12
     GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
@@ -382,7 +381,7 @@ void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 
 // FUNCTION: SH3 0x00511380
 GameObject *SubCmd::SelectGunCompartment(Submarine *sub, int index)
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     GameObject *obj = (GameObject *)g_pSubWeapon->m_selection->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->m_id, index));
     if (obj) {
         obj->SetFlags(obj->m_flags | 2);
@@ -441,7 +440,7 @@ bool SubCmd::CheckTorpedoReload()
 // (ReportTimeToCourseEnd / ReportRangeToCourseEnd).
 // FUNCTION: SH3 0x005115c0
 bool SubCmd::GetRouteInfo(SimUnit *unit, double *time, double *distance)
-{   SC_Late();   // FITTED (emission order)
+{     // FITTED (emission order)
     Route *route;
     if (!unit || !(route = unit->route) || !route->waypoints || route->waypoints->count <= 0)
         return false;
@@ -1223,7 +1222,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
 // FUNCTION: SH3 0x00513980
 /* SubCmd::Execute() (SubCmd.h) */
 
-inline void SC_Late() {}   // FITTED (emission order): see the declaration
+  // FITTED (emission order): see the declaration
 
 // A3-G2-21 (for SoundCmd.cpp's dive alarm): true when SubCmd::ExecuteCmd's CMD_Crash_dive case does nothing, i.e.
 // the crash depth is not below the boat (the same sub, settings and test as there).  No boat: false (the original).

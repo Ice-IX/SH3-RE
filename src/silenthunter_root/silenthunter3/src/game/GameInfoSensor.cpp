@@ -1,6 +1,6 @@
 #define KERNEL_DEFER_OPERATORS  // FITTED (emission order, codegen-recipes item 108). GameInfoSensor.cpp -- CGameInfoTorpedo and CGameInfoMonitoringSensors (GameInfoSensor.h).
 #define GIS_EMIT_ORDER  // FITTED: GameInfoSensor.h opt-in. TU name guessed; code 0x500c00-0x5016ef (see TU_MAP.md).
-__declspec(dllimport) void *__cdecl operator new(unsigned int, char const *, int); void *__cdecl operator new(unsigned int); void __cdecl operator delete(void *); inline void GIS_Late(); inline void GIS_Late2(); inline void GIS_Late3(); inline void GIS_M2(); inline void GIS_M3(); inline void GIS_M4();  // FITTED: empty late inlines, defined after Serialize
+__declspec(dllimport) void *__cdecl operator new(unsigned int, char const *, int); void *__cdecl operator new(unsigned int); void __cdecl operator delete(void *);  // FITTED: empty late inlines, defined after Serialize
 #include "GameInfoSensor.h"
 #include "../Kernel/EngOperators.h"
 // Part of sh3.exe (game library).  Two controllers that feed CGameInfo (the career / game-state
@@ -200,19 +200,19 @@ void CGameInfoMonitoringSensors::Action(float dt)
 // FUNCTION: SH3 0x00501200
 CGameInfoTorpedo::CGameInfoTorpedo(sRuntimeInstance **list) : sController(list), CMessage(true)
 {
-    Init(); GIS_Late();  // FITTED: empty late inline (emission order, item 104)
+    Init();
 }
 
 // FUNCTION: SH3 0x00501250
 CGameInfoTorpedo::CGameInfoTorpedo(bool) : sController(0), CMessage(true)
 {
-    Init(); GIS_Late();  // FITTED: empty late inline (emission order, item 104)
+    Init();
 }
 
 // FUNCTION: SH3 0x005012a0
 CGameInfoTorpedo::~CGameInfoTorpedo()
 {
-    Unlink(); GIS_Late();  // FITTED: empty late inline (emission order, item 104)
+    Unlink();
     if (g_pMonitorSim)
     {
         g_pMonitorSim->m_gameInfo->m_1fea68--;
@@ -231,7 +231,7 @@ CGameInfoTorpedo::~CGameInfoTorpedo()
 // FUNCTION: SH3 0x00501330
 void CGameInfoTorpedo::Insert()
 {
-    CGameInfoTorpedo **pp = &s_head; GIS_Late();  // FITTED: empty late inline (emission order, item 104)
+    CGameInfoTorpedo **pp = &s_head;
     while (*pp)
     {
         if (TargetRange(target) > 0.0f)
@@ -252,7 +252,7 @@ void CGameInfoTorpedo::Insert()
 // FUNCTION: SH3 0x005014a0
 void CGameInfoTorpedo::Action(float dt)
 {
-    GIS_Late(); if (m_time == 0.0f)  // FITTED: empty late inline (emission order, item 104)
+    if (m_time == 0.0f)
     {
         Insert();
         if (!s_current)
@@ -284,7 +284,7 @@ void CGameInfoTorpedo::Action(float dt)
 // FUNCTION: SH3 0x00501590
 void CGameInfoTorpedo::AttachToTarget()
 {
-    CUnitNet *unit = static_cast<CUnitNet *>(FindNetObject(m_target)); GIS_Late();  // FITTED: empty late inline (emission order, item 104)
+    CUnitNet *unit = static_cast<CUnitNet *>(FindNetObject(m_target));
     if (unit)
     {
         sObject *model = unit->m_model;
@@ -301,13 +301,13 @@ void CGameInfoTorpedo::AttachToTarget()
 // FUNCTION: SH3 0x005016a0
 void CGameInfoTorpedo::Serialize(MsgNet::CMsgStream *stream)
 {
-    CSensorArchive *s = (CSensorArchive *)stream; GIS_M2();  // FITTED: three-level late inline (end sweep 3)
+    CSensorArchive *s = (CSensorArchive *)stream;  // FITTED: three-level late inline (end sweep 3)
     s->Serialize(&m_To);
     s->Serialize(&m_target);
     s->SerializeUChar(&m_target.machine);
     s->SerializeInt(&m_time);
 }
-inline void GIS_Late() {} inline void GIS_Late2() { GIS_Late3(); } inline void GIS_Late3() {} inline void GIS_M2() { GIS_M3(); } inline void GIS_M3() { GIS_M4(); } inline void GIS_M4() {}  // FITTED (emission order)
+ // FITTED (emission order)
 // Inline functions of GameInfoSensor.h / IMessageNet.h whose out-of-line copies (emitted
 // for the vtables) live in this TU:
 // FUNCTION: SH3 0x00500c00

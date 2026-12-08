@@ -8,7 +8,7 @@ STAB_SWITCH(FixRadioQueueSkip, 0)
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 char g_szRadioLine[0xffff];             // 0x554c80 line buffer of CRadioMessageList::Load
 double g_cr564c80 = 0, g_cr564c88 = 0; double *g_cr53d130 = &g_cr564c88, *g_cr53d134 = &g_cr564c80;   // FITTED (data layout, fableL17): sh3.exe has two 8-byte .bss objects behind the line buffer (0x564c80, 0x564c88) and two .data pointers to them (0x53d130 -> 0x564c88, 0x53d134 -> 0x564c80, between MisNet's creators and g_MisConsole) that no code references. Names and types unknown; they could also be the head of SM_Mission.obj's data (its first known .bss is 0x564c90).
-inline void CR_L1(); inline void CR_L2();   // FITTED (emission order, fableL10; the device of MisUnits.cpp's MU_L chain, codegen-recipes items 104 / 108): a two-level late chain (no code), defined on the last line. sh3.exe has the five report functions 0x4c9130 .. behind the list's Load / Update, i.e. in the second end sweep: they wait for something compiled in the first sweep behind them (ours had them in place, in front of the list's functions). What they used is not known. On a padding line: the __LINE__ users keep their lines.
+  // FITTED (emission order, fableL10; the device of MisUnits.cpp's MU_L chain, codegen-recipes items 104 / 108): a two-level late chain (no code), defined on the last line. sh3.exe has the five report functions 0x4c9130 .. behind the list's Load / Update, i.e. in the second end sweep: they wait for something compiled in the first sweep behind them (ours had them in place, in front of the list's functions). What they used is not known. On a padding line: the __LINE__ users keep their lines.
 //
 //
 //
@@ -496,7 +496,7 @@ extern CContactSettings g_ContactSettings;     // 0x554aa0
 // ReportRandomGroup do the same for a group (by its leader) and a random-group instance.
 // FUNCTION: SH3 0x004c9130
 void CMisUnitsConfig::ReportUnit(CUnit* unit, unsigned long time)
-{ CR_L2();
+{
     if (!g_pContactsMgr)
         return;
     if (STAB_FIX(FixSunkShipsReturn) && (unit->m_nFlags & 1))   // AI-02: a unit booked as sunk (RegisterKill) is no radio contact
@@ -516,7 +516,7 @@ void CMisUnitsConfig::ReportUnit(CUnit* unit, unsigned long time)
 
 // FUNCTION: SH3 0x004c91d0
 void CMisUnitsConfig::ReportGroup(CUnitGroup* group, unsigned long time)
-{ CR_L2();
+{
     if (!g_pContactsMgr)
         return;
     CUnit* leader = group->m_pLeader;
@@ -559,7 +559,7 @@ void CMisUnitsConfig::ReportGroup(CUnitGroup* group, unsigned long time)
 // FUNCTION: SH3 0x004c9280
 void CMisUnitsConfig::ReportRandomGroup(SRandomGroupView* group, int count, SRandomInstView* inst,
                                         unsigned long time)
-{ CR_L2();
+{
     if (!g_pContactsMgr)
         return;
     float dir[3];
@@ -582,7 +582,7 @@ inline void SetReportTimer(CUnitGroup* group, double seconds) { group->SetSecond
 // right now (inside its entry/exit window), except the human player's own units.
 // FUNCTION: SH3 0x004c9330  (group loop: `group->m_pLeader && IsInTimeWindow(group)`; the inline re-reads the leader for the dates, sh3.exe's `mov eax, ebp` copy)
 void CMisUnitsConfig::ReportContacts()
-{ CR_L2();
+{
     unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
     int i, j;
     for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
@@ -624,7 +624,7 @@ inline int RandomPercent()
 // file are minutes, the chances percent.  Not on network clients, not with "showall".)
 // FUNCTION: SH3 0x004c9550  (the group loop reads the leader through the group at each use, window test included: IsInTimeWindow(CUnitGroup*))
 void CMisUnitsConfig::UpdateRadioReports(float dt)
-{ CR_L2();
+{
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3) || m_b84)   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         return;
     if (--m_n20 > 0)
@@ -674,4 +674,4 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
             }
         }
     }
-} inline void CCampaignRadioMsg::operator delete(void* p) { EngFree(p); CR_L1(); } inline void CR_L2() { CR_L1(); } inline void CR_L1() {}   // FITTED (emission order): the late chain, see the declarations at the head of the file. fableL12: the message's class operator delete (same code: EngFree, as Kernel.h's) waits for CR_L1, so `scalar deleting destructor' 0x4c88d0 is compiled in the second end sweep, in front of the list's 0x4c8920 as in sh3.exe (with the global operator delete it is compiled at the class, in front of the constructor 0x4c85f0)
+} inline void CCampaignRadioMsg::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, fableL12): the message's class operator delete (same code: EngFree, as Kernel.h's)

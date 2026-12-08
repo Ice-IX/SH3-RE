@@ -6,7 +6,7 @@
 #include "../SH3/Pages/NetSettings.h"
 #include "../SH3/Pages/PageNetSync.h"
 #include "ListModelCtl_ext.h"
-inline void LM_L1(); inline void LM_L2(); inline void LM_L2b(); inline void LM_L3(); inline void LM_L3b(); inline void LM_L3c();  // FITTED (emission order, fableL14): empty late inlines, defined on the last line. sh3.exe's object is in place up to Clear 0x4af640; then TSaveMsg's GetObjectType + thunk, ConfigObject .. SetLineText (sweep 1), the TSaveNetMsg group, the constructor, the destructor, OnReceive, RemoveLine (sweep 2), ??_GCNetChat, Serialize (sweep 3). The functions use the header inlines a /Yu compile releases behind the TU's text (SIDNet::IsNil, operator new / delete[], GetMultiplayerMaster, the NetStream helpers); these stand in for that unknown precompiled header.
+ // FITTED (emission order, fableL14): empty late inlines, defined on the last line. sh3.exe's object is in place up to Clear 0x4af640; then TSaveMsg's GetObjectType + thunk, ConfigObject .. SetLineText (sweep 1), the TSaveNetMsg group, the constructor, the destructor, OnReceive, RemoveLine (sweep 2), ??_GCNetChat, Serialize (sweep 3). The functions use the header inlines a /Yu compile releases behind the TU's text (SIDNet::IsNil, operator new / delete[], GetMultiplayerMaster, the NetStream helpers); these stand in for that unknown precompiled header.
 
 
 
@@ -171,7 +171,7 @@ void CNetChat::Clear()
 
 // FUNCTION: SH3 0x004af6b0
 void CNetChat::ConfigObject(unsigned int cfg)   // ISaveLoad: give the chat a network id on first use
-{   LM_L1();  // FITTED: empty late inline (emission order, see line 9)
+{
     if (m_netID.IsNil()) {
         SIDNet id = GetDefaultIDManager()->RegisterObject(static_cast<IBaseObject*>(this));
         m_netID = id;
@@ -180,7 +180,7 @@ void CNetChat::ConfigObject(unsigned int cfg)   // ISaveLoad: give the chat a ne
 
 // FUNCTION: SH3 0x004af700
 int CNetChat::AddLine(const char* text, float time)   // append a local line (time: seconds on screen, 0 = forever); returns its id
-{   LM_L1();  // FITTED: empty late inline (emission order, see line 9)
+{
     if (!m_tail) {
         m_head = m_tail = new CNetTextLine;
     } else {
@@ -218,7 +218,7 @@ int CNetChat::AddText(const char* text, bool send, float time)   // send: post t
 
 // FUNCTION: SH3 0x004af900
 bool CNetChat::SetLineText(int id, const char* text)
-{   LM_L1();  // FITTED: empty late inline (emission order, see line 9)
+{
     CNetTextLine* n;
     for (n = m_head; n; n = n->m_next)
         if (n->m_id == id)
@@ -286,7 +286,7 @@ CNetChat::~CNetChat()
 
 // FUNCTION: SH3 0x004afc00
 bool CNetChat::OnReceive(IMessenger* messenger)   // a chat message arrived: show it as "(player): text"
-{   LM_L2();  // FITTED: two-level late chain (emission order, see line 9)
+{
     char buf[0x400];
     INetState* state = STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetState() : 0, GetMultiplayerMaster()->GetState());   // SH3A-15: no Multiplayer.Master (act not loaded): as without a state
     CNetPlayerInfo* p;
@@ -300,7 +300,7 @@ bool CNetChat::OnReceive(IMessenger* messenger)   // a chat message arrived: sho
 
 // FUNCTION: SH3 0x004afcc0
 bool CNetChat::RemoveLine(int id)
-{   LM_L2();  // FITTED: two-level late chain (emission order, see line 9)
+{
     CNetTextLine* n;
     for (n = m_head; n; n = n->m_next)
         if (n->m_id == id)
@@ -328,10 +328,10 @@ bool CNetChat::RemoveLine(int id)
 
 // FUNCTION: SH3 0x004afd70
 void CNetChat::Serialize(CMsgStream* stream)   // wire format: sender byte, display time, text
-{   LM_L3();  // FITTED: three-level late chain (emission order, see line 9)
+{
     CChatStream* s = (CChatStream*)stream;
     s->SerializeUChar(&m_world);
     s->SerializeInt(&m_time);
     s->SerializeStr(m_text);
 }
-inline void LM_L1() {} inline void LM_L2() { LM_L2b(); } inline void LM_L2b() {} inline void LM_L3() { LM_L3b(); } inline void LM_L3b() { LM_L3c(); } inline void LM_L3c() {}  // FITTED (emission order, see line 9)
+ // FITTED (emission order, see line 9)

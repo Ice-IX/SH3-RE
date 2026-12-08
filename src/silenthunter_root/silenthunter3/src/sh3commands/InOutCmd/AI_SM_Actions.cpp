@@ -29,12 +29,11 @@ OrdersQueueClass g_OrdersQueueClass("OrdersQueue");  // the name from here: its 
 OrdersQueue::Params OrdersQueue::s_params[MAX_QUEUED_ORDERS];
 int OrdersQueue::s_orders[MAX_QUEUED_ORDERS];
 short OrdersQueue::s_strings[CMD_COUNT];
-inline void A_L1(); inline void A_L2(); inline void A_L2b(); inline void A_L3(); inline void A_L3b(); inline void A_L3c();  // FITTED (emission order, fableL15 measured / fableL20 applied): empty late inline chains, defined on the last lines. sh3.exe's object reads as four walks of this file: GetStation .. QueueOrder in place; ??_GOrdersQueue, CreateInstance, Report (A_L1) one walk late; the action classes' DeleteMe / ??_G lump (AI_SM_Actions.h), OnContextChanged, Execute, PopOrder, PeekOrder (A_L2) two; the register constructor (its __LINE__s say it stands here, in front of every function) and the five late Execute (A_L3) three. What the functions wait for in the original is not known.
 
 
 // FUNCTION: SH3 0x00517130
 CAIActionRegister::CAIActionRegister()
-{   A_L3();  // FITTED: late inline (emission order, see line 30; no code)
+{
     SME::CAction::RegisterAction("Order", new(__FILE__, __LINE__) COrderAction, SME::EActionType_0);
     SME::CAction::RegisterAction("Camera", new(__FILE__, __LINE__) CCameraAction, SME::EActionType_0);
     SME::CAction::RegisterAction("OrderPositiveVal", new(__FILE__, __LINE__) COrderPositiveValAction, SME::EActionType_0);
@@ -164,15 +163,15 @@ bool OrdersQueue::QueueOrder(int cmd, int p1, int p2, int p3)
 
 // FUNCTION: SH3 0x00516b20
 void OrdersQueue::Report(int station, int msg, int type, float value)
-{   A_L1();  // FITTED: late inline (emission order, see line 30; no code)
+{
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(msg); if (StabFmtOk(fmt_, "f", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(msg), (double)(int)value))   // UI-12
     GAME_INTERFACE()->m_msgBox->PostLogMessage(text, station, (CGameSimView *)GAME_INTERFACE(), type, false, 0);
 }
-void OrdersQueue::OnContextChanged(unsigned short context) { A_L2(); }  // FITTED: late inline (emission order, see line 30; no code)
+void OrdersQueue::OnContextChanged(unsigned short context) { }
 // FUNCTION: SH3 0x00516be0
 void OrdersQueue::Execute(int cmd, int p1, int p2, int p3)
-{   A_L2();  // FITTED: late inline (emission order, see line 30; no code)
+{
     if (!(cmd & CMDF_CREW))
         return;
     cmd &= ~CMDF_CREW;
@@ -195,7 +194,7 @@ void OrdersQueue::Execute(int cmd, int p1, int p2, int p3)
 // Removes the first queued order of `member`, executes it and announces it.
 // FUNCTION: SH3 0x00516c90
 int OrdersQueue::PopOrder(int member, int *params)
-{   A_L2();  // FITTED: late inline (emission order, see line 30; no code)
+{
     int cmd = 0;
     int i;  // FITTED: the search loop breaks out; the cmd test after it (0 exits threaded)
     for (i = 0; member != -1 && i < MAX_QUEUED_ORDERS; i++)
@@ -252,7 +251,7 @@ int OrdersQueue::PopOrder(int member, int *params)
 // executes command `name`) and publishes its parameters.
 // FUNCTION: SH3 0x00516ee0
 bool OrdersQueue::PeekOrder(char *name, void *unit, int *p1, int *p2, int *p3)
-{   A_L2();  // FITTED: late inline (emission order, see line 30; no code)
+{
     if (!s_orders[0])
         return false;
     bool found = false;
@@ -314,7 +313,7 @@ bool OrdersQueue::PeekOrder(char *name, void *unit, int *p1, int *p2, int *p3)
 
 // FUNCTION: SH3 0x005172c0
 bool COrderAction::Execute(void *owner, char *args)
-{   A_L3();  // FITTED: late inline (emission order, see line 30; no code)
+{
     void *unit = SM_OWNER(owner)->GetUnit();
     if (!unit)
         return false;
@@ -323,7 +322,7 @@ bool COrderAction::Execute(void *owner, char *args)
 
 // FUNCTION: SH3 0x005172f0
 bool CEndOrderAction::Execute(void *owner, char *args)
-{   A_L3();  // FITTED: late inline (emission order, see line 30; no code)
+{
     void *unit = SM_OWNER(owner)->GetUnit();
     if (!unit || !SH3Commands::s_pSH3Commands)
         return false;
@@ -343,7 +342,7 @@ bool CEndOrderAction::Execute(void *owner, char *args)
 
 // FUNCTION: SH3 0x005173b0
 bool COrderPositiveValAction::Execute(void *owner, char *args)
-{   A_L3();  // FITTED: late inline (emission order, see line 30; no code)
+{
     void *unit = SM_OWNER(owner)->GetUnit();
     float value;
     if (!unit)
@@ -355,7 +354,7 @@ bool COrderPositiveValAction::Execute(void *owner, char *args)
 
 // FUNCTION: SH3 0x00517400
 bool COrderNegativeValAction::Execute(void *owner, char *args)
-{   A_L3();  // FITTED: late inline (emission order, see line 30; no code)
+{
     void *unit = SM_OWNER(owner)->GetUnit();
     float value;
     if (!unit)
@@ -367,7 +366,7 @@ bool COrderNegativeValAction::Execute(void *owner, char *args)
 
 // FUNCTION: SH3 0x00517450
 bool CEndOrderDebugAction::Execute(void *owner, char *args)
-{   A_L3();  // FITTED: late inline (emission order, see line 30; no code)
+{
     void *unit = SM_OWNER(owner)->GetUnit();
     if (!unit || !SH3Commands::s_pSH3Commands)
         return false;
@@ -382,5 +381,5 @@ bool CEndOrderDebugAction::Execute(void *owner, char *args)
     }
     return true;
 }
-inline void A_L1() {} inline void A_L2() { A_L2b(); } inline void A_L2b() {} inline void A_L3() { A_L3b(); } inline void A_L3b() { A_L3c(); } inline void A_L3c() {}  // FITTED (emission order, see line 30)
+ // FITTED (emission order, see line 30)
 // (The InOutCmd base class 0x517500-0x51758f is InOutCmd.cpp, the library's last object: fableL7.)

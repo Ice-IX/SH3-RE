@@ -3,7 +3,7 @@
 // TU and class names reconstructed.
 #include "PagesK_ext.h"
 #include "PageEffects.h"
-inline void PE_L1();   // FITTED (emission order, fableL12): a late inline (no code) defined on the last line; OnClose, Action and OnEvent call it and so are end-phase functions behind OnOpen as in sh3.exe (OnOpen, the constructor and the destructor are deferred by the inlines of the precompiled header; which inline of the original these three use is not known). Next: the full-screen fade quad (0x3c-byte vertices, .bss 0x547420-0x54750f).
+  // FITTED (emission order, fableL12): a late inline (no code) defined on the last line; OnClose, Action and OnEvent call it and so are end-phase functions behind OnOpen as in sh3.exe (OnOpen, the constructor and the destructor are deferred by the inlines of the precompiled header; which inline of the original these three use is not known). Next: the full-screen fade quad (0x3c-byte vertices, .bss 0x547420-0x54750f).
 struct SFadeVertex {
     float x, y, z;
     float _rest[12];
@@ -68,7 +68,7 @@ void CPageEffects::OnOpen()
 
 // FUNCTION: SH3 0x0046bf20
 void CPageEffects::OnClose()
-{ PE_L1();
+{
     if (m_ctl)
         ((IGameEventSourceK*)m_ctl->Message(0x95bc8d4, 0, 0))->RemoveListener(this);
     m_ctl = NULL;
@@ -86,7 +86,7 @@ void CPageEffects::OnClose()
 // target object changes.  Timers do not run while the time is stopped.
 // FUNCTION: SH3 0x0046bf80
 void CPageEffects::Action(float dt)
-{ PE_L1();
+{
     if (m_state == 1) {
     if (m_mode && m_camMgr && m_target != m_camMgr->Message(0xce48e009, 0, 0)) {
         m_mode = 0;
@@ -145,7 +145,7 @@ void CPageEffects::Action(float dt)
 // controller 0x2fa942f6 as message 0x67, and the effect sequence starts at mode 3.
 // FUNCTION: SH3 0x0046c160
 bool CPageEffects::OnEvent(void* p)
-{ PE_L1();
+{
     GetTimeComprManager()->SetTimeCompr(6, 1.0f);
     if (m_camMgr && m_camMgr->Message(0xce48e028, 0, 0) == 3) {
         m_target = m_camMgr->Message(0xce48e009, 0, 0);
@@ -190,4 +190,4 @@ typedef char size_check_CPageEffects[sizeof(CPageEffects) == 0x144 ? 1 : -1];
 // Folded (ICF) with the shared `ret 4` (0x516bd0): the vftable slot points there.
 void CPageEffects::Draw(void* cam)
 {
-} inline void PE_L1() {}   // FITTED: see the declaration at the head of the file
+}   // FITTED: see the declaration at the head of the file

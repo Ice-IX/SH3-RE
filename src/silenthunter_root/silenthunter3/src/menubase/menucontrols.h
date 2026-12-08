@@ -61,7 +61,7 @@ struct MenuLabel {
 // A focusable item ("Menu focus itm"): keyboard navigation to its neighbours.
 class MenuControl : public MenuItem {
 public:
-    MC_G_DELETE(MC_L1();)   // FITTED (emission order): ??_GMenuControl at the head of the end phase
+    MC_G_DELETE()   // FITTED (emission order): ??_GMenuControl at the head of the end phase
 
 
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuControl(*this, parent); }
@@ -245,7 +245,7 @@ public:
     virtual MenuItem* CloneItem(MenuItem* parent) { return MENU_NEW MenuStaticText(*this, parent); }
     MenuStaticText(MenuItem* parent, const char* name, unsigned int id);
     MenuStaticText(MenuStaticText& src, MenuItem* parent) : MenuItem(src, parent) {}
-    virtual ~MenuStaticText() {} MC_G_DELETE(MC_L1();)   // FITTED (emission order)
+    virtual ~MenuStaticText() {} MC_G_DELETE()   // FITTED (emission order)
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id);
     virtual void Draw(void* cam);

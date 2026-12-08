@@ -19,7 +19,7 @@ bool IsSubmarineType(int type);                             // 0x4672e0 (PageMus
 extern CMenuFontList* g_pMenuFonts;                         // 0x544998 (Game.cpp)
 enum EUnitType { EUnitType_0 };                             // SimData.dll (called through its thunk)
 char* GetDisplayName(char* name, EUnitType type);
-inline void RM_Late(); inline void RM_Late2();   // FITTED (emission order), defined on the last line
+  // FITTED (emission order), defined on the last line
 // ---- the unit database under CGameSim::m_7e8 (views; see PagesI_ext.h's museum views)
 struct SUnitDesc {                  // Mission/MisContacts.cpp (a unit class)
     char _pad_0[8];
@@ -370,7 +370,7 @@ void CPageRecognitionManual::DrawScale(sCamera* cam, float x, float y, float w, 
 // Shows a unit class: title, silhouette, data and compartments.
 // FUNCTION: SH3 0x00479eb0
 bool CPageRecognitionManual::ShowClass(SUnitDesc* desc)
-{ RM_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     if (!desc)
         return false;
     char section[] = "Unit";
@@ -409,7 +409,7 @@ bool CPageRecognitionManual::ShowClass(SUnitDesc* desc)
 // index and sets *desc, or returns -1.
 // FUNCTION: SH3 0x0047a1f0
 int FirstUnit(int mode, SRecSide* side, SUnitDesc** desc)
-{ RM_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     *desc = 0;
     switch (mode) {
     case 1: {
@@ -456,7 +456,7 @@ int FirstUnit(int mode, SRecSide* side, SUnitDesc** desc)
 
 // FUNCTION: SH3 0x0047a2e0
 int LastUnit(int mode, SRecSide* side, SUnitDesc** desc)
-{ RM_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     *desc = 0;
     switch (mode) {
     case 1: {
@@ -511,7 +511,7 @@ int LastUnit(int mode, SRecSide* side, SUnitDesc** desc)
 
 // FUNCTION: SH3 0x0047a420
 int NextUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
-{ RM_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     *desc = 0;
     switch (mode) {
     case 1: {
@@ -566,7 +566,7 @@ int NextUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
 
 // FUNCTION: SH3 0x0047a560
 int PrevUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
-{ RM_Late();   // FITTED: emission order (an empty inline defined at the end: end phase, as sh3.exe)
+{
     *desc = 0;
     switch (mode) {
     case 1: {
@@ -616,10 +616,10 @@ int PrevUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
 }
 
 // FUNCTION: SH3 0x0047a690 -- CPageRecognitionManual::`scalar deleting destructor' (FITTED: the in-class dtor is __forceinline, codegen-recipes item 3 fallback; the original TU's other use of the dtor is unknown)
-__forceinline CPageRecognitionManual::~CPageRecognitionManual() { RM_Late(); if (m_classes) EngFree(m_classes); }   // FITTED (emission order)
+__forceinline CPageRecognitionManual::~CPageRecognitionManual() { if (m_classes) EngFree(m_classes); }   // FITTED (emission order)
 // FUNCTION: SH3 0x0047a6e0 -- ColorToQuat's tint is read through g_MenuFocus_p3 (as the restore below): sh3.exe recomputes the address
 void CPageRecognitionManual::Draw(void* cam)
-{ RM_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
     if (m_state == 1 && m_134) {
         float saved[4];
         float* tint = saved;
@@ -640,7 +640,7 @@ void CPageRecognitionManual::Draw(void* cam)
 // Steps through the current side's classes (0: first, 2: next, 3: previous).
 // FUNCTION: SH3 0x0047a7e0
 bool CPageRecognitionManual::StepClass(int dir)
-{ RM_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
     m_shown = 0;
     int mode = 1;
     SRecSide* side = NULL;
@@ -679,7 +679,7 @@ bool CPageRecognitionManual::StepClass(int dir)
 // Shows the class of a contact (its side, or the merchants).
 // FUNCTION: SH3 0x0047a880
 void CPageRecognitionManual::ShowContact(sUnitContact* contact)
-{ RM_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
     SRecContact* c = (SRecContact*)contact;
     if (c && c->m_118 && c->m_11c && c->m_11c != 3) {
         SRecContactSide* cside = c->m_f4;
@@ -734,7 +734,7 @@ void CPageRecognitionManual::ShowContact(sUnitContact* contact)
 // 0xaaaa0005 on 0x25040006: identify the target as the class shown (or clear it).
 // FUNCTION: SH3 0x0047aa80
 int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
-{ RM_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2, as sh3.exe)
     switch (msg) {
     case 0xaaaa0003:
         if (g_MenuFocus_p3 && m_148) {
@@ -822,4 +822,4 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
         break;
     }
     return MenuGroup::Message(msg, a, b);
-} inline void RM_Late() {} inline void RM_Late3(); inline void RM_Late2() { RM_Late3(); } inline void RM_Late3() {}   // FITTED: no code
+}

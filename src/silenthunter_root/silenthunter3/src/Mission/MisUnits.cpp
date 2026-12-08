@@ -13,12 +13,11 @@
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 STAB_SWITCH(FixSaveLastAttacker, 0)       // AI-03
-inline void MU_L1(); inline void MU_L2(); inline void MU_L3();   // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/108
+  // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/108
 
 // Object boundary: MisUnitsConfig's plain -1000.0f 0x52a034 heads 0x52a034-0x52a0c7 (its __FILE__ and GetUnitTexture's strings), this object's plain -1000.0f 0x52a0c8 precedes its COMDATs (".trace", the net message vftables 0x52a0d8.., 36000.0/34000.0 0x52a330); ReleaseDistantUnits/UpdateUnits know DistanceToPlayer 0x4b9c20 (knowscan), start at OnEngineUnitRemoved 0x4b9a50 by caller grouping (FITTED).
 // Definitions in sh3.exe's address order (natural; no __LINE__ evidence of another order).  The TVector users (operator[]
-// is a template member: its callers are end-phase) put everything after ~CMisNetObject 0x4b9f00 into the end phase;
-// MU_L1 / MU_L2 / MU_L3 late calls (FITTED, no code; items 104/108/116) give sh3.exe's sweeps (pb27, 9 -> 0 report breaks).
+// is a template member: its callers are end-phase) put everything after ~CMisNetObject 0x4b9f00 into the end phase.
 // TMisNetMsg<0x6f> (pb35, FITTED, no code): see the specialisations before GetObjectType.
 inline void DeleteEngine(CMissionEngine* e) { delete e; }   // the destructor's delete as an inline compiled in front of the object's functions (name is ours, fableL10): sh3.exe loads ??1CMissionEngine (the local ??_GCMissionEngine) as MISSIONENGINE.DLL's first import, in front of Reset's Clear; same code in ~CMisUnitsConfig
 inline double ZoneDistance(CMapZone* a, CUnit* b)
@@ -184,7 +183,7 @@ void CMisUnitsConfig::ApplyGroupLeader(CUnit* unit)
 {
     unit->m_pGroup->SetLeader(unit);
 }
-template <> inline TMisNetMsg<0x6f>::~TMisNetMsg() { if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); } template <> inline void TMisNetMsg<0x6f>::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, no code; MisNet.h's MISUNITS_ORDER declares the operator delete and ~TNetMessage specialisations before CUpdateLogicMsg instantiates them): MisNet.h's bodies as explicit specialisations here, so ??_G TMisNetMsg<0x6f> 0x4b9e40 is compiled in place after GetObjectType and its adjustor thunk 0x4b9f50 comes at the end of the in-place phase (after ~CMisNetObject); ~TNetMessage<..0x6f> on MU_L1 keeps the TNetMessage block at 0x4ba720
+template <> inline TMisNetMsg<0x6f>::~TMisNetMsg() { if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); } template <> inline void TMisNetMsg<0x6f>::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, no code; MisNet.h's MISUNITS_ORDER declares the operator delete and ~TNetMessage specialisations before CUpdateLogicMsg instantiates them): MisNet.h's bodies as explicit specialisations here, so ??_G TMisNetMsg<0x6f> 0x4b9e40 is compiled in place after GetObjectType and its adjustor thunk 0x4b9f50 comes at the end of the in-place phase (after ~CMisNetObject)
 // MessageNet object type of the mission objects (0x6e).
 // FUNCTION: SH3 0x004b9e30
 unsigned short CMisNetObject::GetObjectType()
@@ -215,7 +214,7 @@ CMisNetObject::~CMisNetObject()
 // A unit flagged to vanish at the end of its route (m_ba0) loses its 3D object at its last waypoint.
 // FUNCTION: SH3 0x004b9f60
 void CMisUnitsConfig::CheckLastWaypoint(CUnit* unit, int wp)
-{ MU_L1();
+{
     if (wp == GetWaypointCount(unit) - 1 && unit->m_ba0)
         ResetUnitObject(unit);
 }
@@ -223,7 +222,7 @@ void CMisUnitsConfig::CheckLastWaypoint(CUnit* unit, int wp)
 // Lets every kill-related objective and trigger look at a unit-destroyed event.
 // FUNCTION: SH3 0x004b9f90
 void CMisUnitsConfig::ResolveKillEvent(SUnitKilledEvent* ev)
-{ MU_L1();
+{
     int i;
     for (i = 0; i < g_pSim->m_pMission->m_objectives.m_size; i++) {
         CObjective* obj = g_pSim->m_pMission->m_objectives.m_data[i];
@@ -281,7 +280,7 @@ void CMisUnitsConfig::AssignPlayerSlots()
 // random seed so that they build the same group.
 // FUNCTION: SH3 0x004ba170
 void CMisUnitsConfig::SpawnRandomGroups()
-{ MU_L1();
+{
     if (!m_bServer)
         return;
     for (int i = 0; i < g_pSim->m_pMission->m_randomGroups.m_size; i++) {
@@ -325,7 +324,7 @@ void CMisUnitsConfig::RemoveGroup(CUnitGroup* group)
 
 // FUNCTION: SH3 0x004ba340
 void CMisUnitsConfig::RemoveUnitFromGroup(CUnit* unit, CUnitGroup* group)
-{ MU_L1();
+{
     g_pSim->m_pMission->RemoveUnit(group, unit);
     unit->m_pGroup = 0;
     g_pSim->m_pMission->AddUnit(unit);
@@ -346,7 +345,7 @@ void CMisUnitsConfig::RemoveUnitFromGroup(CUnit* unit, CUnitGroup* group)
 
 // FUNCTION: SH3 0x004ba3e0
 void CMisUnitsConfig::SetGroupLeader(CUnit* unit)
-{ MU_L1();
+{
     if (unit && unit->m_pGroup && m_bServer) {
         CSetGroupLeaderMsg* msg = new CSetGroupLeaderMsg(false);
         ((CCreate3DInstMsg*)msg)->Init(m_id, (SNetEntity*)unit);     // Init folded with 0x4c4af0
@@ -357,7 +356,7 @@ void CMisUnitsConfig::SetGroupLeader(CUnit* unit)
 
 // FUNCTION: SH3 0x004ba460
 void CMisUnitsConfig::OnUnitRemoved(CUnit* unit)
-{ MU_L1();
+{
     if (unit->m_pGroup)
         RemoveUnitFromGroup(unit, unit->m_pGroup);
     g_pContactsMgr->ForgetUnit((SContactUnit*)unit);
@@ -372,7 +371,7 @@ void CMisUnitsConfig::OnUnitRemoved(CUnit* unit)
 
 // FUNCTION: SH3 0x004ba4d0
 void CMisUnitsConfig::ResetUnitObject(CUnit* unit)
-{ MU_L1();
+{
     if (unit->m_pObject) {
         ShowUnitObject(unit->m_pObject, false, m_bServer);
         SUnitObject* obj = (SUnitObject*)unit->m_pObject;
@@ -386,7 +385,7 @@ void CMisUnitsConfig::ResetUnitObject(CUnit* unit)
 // on a network client (mode 3) every object but the own boat is created inactive.
 // FUNCTION: SH3 0x004ba530
 void CMisUnitsConfig::SetupUnit(CUnit* unit)
-{ MU_L1();
+{
     if (unit->m_eType >= 400 && unit->m_eType <= 408)
         unit->m_fY = g_pSim->m_pTerrain->m_pHeight->GetHeight(unit->m_dX, unit->m_dZ);
     g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
@@ -421,7 +420,7 @@ void CMisUnitsConfig::SetupGroup(CUnitGroup* group)
 // mission and the engine keeps moving it.
 // FUNCTION: SH3 0x004ba650
 void CMisUnitsConfig::ReleaseUnit(CUnit* unit)
-{ MU_L1();
+{
     unit->m_bPersistent = false;
     unit->m_bSpawned = true;
     if (unit->m_pObject) {
@@ -447,7 +446,7 @@ void CMisUnitsConfig::ReleaseGroup(CUnitGroup* group)
         ReleaseUnit(group->m_units[i]);
     group->AutoArrangeGroupUnits();
 }
-template <> inline TNetMessage<TMisNetMsg<0x6f>, 7>::~TNetMessage() { MU_L1(); if (m_bStatic && (m_Flags & 0x84)) MsgNet::GetDefaultMessenger()->CancelMessage(this); }   // FITTED (emission order, no code): MisNet.h's body, declared by MISUNITS_ORDER; MU_L1 keeps it (and its vftable's members) after ReleaseGroup, 0x4ba720
+template <> inline TNetMessage<TMisNetMsg<0x6f>, 7>::~TNetMessage() { if (m_bStatic && (m_Flags & 0x84)) MsgNet::GetDefaultMessenger()->CancelMessage(this); }   // FITTED (emission order, no code): MisNet.h's body, declared by MISUNITS_ORDER
 // Created once by the game (g_pSim is set here); owns the mission engine.
 // FUNCTION: SH3 0x004ba830
 CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)
@@ -504,7 +503,7 @@ CMisUnitsConfig::~CMisUnitsConfig()
 // Data/Campaigns/Campaign/messages_de.txt or messages_en.txt by the game language.
 // FUNCTION: SH3 0x004bac10
 void CMisUnitsConfig::Init(unsigned int flags)
-{ MU_L2();
+{
     char messages[MAX_PATH];
     char playerPath[0x100];
     char path[0x400];
@@ -567,7 +566,7 @@ void CMisUnitsConfig::Init(unsigned int flags)
 // player also go to the radio reports and the patrol's destroyed-units list.
 // FUNCTION: SH3 0x004baf60
 void CMisUnitsConfig::RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int cause)
-{ MU_L2();
+{
     unit->m_nFlags |= 1;
     if (unit->m_eType >= 100 && unit->m_eType <= 104)
         tonnage += PseudoRandom(unit->m_pszName, (unsigned int)(tonnage * 0.05f));
@@ -602,7 +601,7 @@ void CMisUnitsConfig::RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int 
 // Engine callback (server): tell the clients, then the end-of-route check.
 // FUNCTION: SH3 0x004bb150
 void CMisUnitsConfig::OnWaypointReached(CUnit* unit, int wp)
-{ MU_L2();
+{
     if (m_bServer) {
         CWPReachedMsg* msg = new CWPReachedMsg(false);
         msg->Init(m_id, (SNetEntity*)unit, wp);
@@ -888,7 +887,7 @@ void CMisUnitsConfig::RestoreLastAttackers()
 // Server: despawn every spawned unit / group (by its leader) farther than 36 km from all players.
 // FUNCTION: SH3 0x004bb1e0
 void CMisUnitsConfig::ReleaseDistantUnits()
-{ MU_L2();
+{
     if (!m_bServer)
         return;
     int i;
@@ -921,7 +920,7 @@ void CMisUnitsConfig::ReleaseDistantUnits()
 // force: also on a client, without the network message (used at mission start, presumably).
 // FUNCTION: SH3 0x004bb3b0
 void CMisUnitsConfig::SpawnUnits(bool force)
-{ MU_L2();
+{
     if (!m_bServer && !force)
         return;
     int i;
@@ -967,7 +966,7 @@ void CMisUnitsConfig::SpawnUnits(bool force)
 
 // FUNCTION: SH3 0x004bb630
 void CMisUnitsConfig::DisbandGroup(CUnitGroup* group)
-{ MU_L2();
+{
     if (group && m_bServer) {
         CDisbandGroupMsg* msg = new CDisbandGroupMsg(false);
         msg->Init(m_id, (SNetGroup*)group);
@@ -978,7 +977,7 @@ void CMisUnitsConfig::DisbandGroup(CUnitGroup* group)
 
 // FUNCTION: SH3 0x004bb6a0
 void CMisUnitsConfig::DetachFromGroup(CUnit* unit)
-{ MU_L2();
+{
     if (unit && unit->m_pGroup && m_bServer) {
         CDetachFromGroupMsg* msg = new CDetachFromGroupMsg(false);
         ((CCreate3DInstMsg*)msg)->Init(m_id, (SNetEntity*)unit);     // Init folded with 0x4c4af0
@@ -994,7 +993,7 @@ void CMisUnitsConfig::DetachFromGroup(CUnit* unit)
 // net ID kept by the killer object's controller 0x3420f55b; broadcast and booked (RegisterKill).
 // FUNCTION: SH3 0x004bb740
 void CMisUnitsConfig::OnUnitDestroyed(CUnit* unit, sObject* killer, int cause)
-{ MU_L3();
+{
     if (unit->m_nFlags & 1)
         return;
     int tonnage = (int)((SPlatformInfo*)((SSimData*)CSimData::ms_pstSimData)->m_platforms.FindPlatform(unit))
@@ -1017,7 +1016,7 @@ void CMisUnitsConfig::OnUnitDestroyed(CUnit* unit, sObject* killer, int cause)
 // Per-step unit housekeeping: random groups, despawning, spawning (server only).
 // FUNCTION: SH3 0x004bb850
 void CMisUnitsConfig::UpdateUnits()
-{ MU_L3();
+{
     SpawnRandomGroups();
     ReleaseDistantUnits();
     if (!m_bServer)
@@ -1067,7 +1066,7 @@ void CMisUnitsConfig::UpdateUnits()
 // radio contact reports; the radio report display.  The seed is re-applied before each block.
 // FUNCTION: SH3 0x004bbac0
 void CMisUnitsConfig::ApplyLogicUpdate(float dt)
-{ MU_L3();
+{
     unsigned int seed = Random32();
     Random32();
     if (g_pSim)
@@ -1116,7 +1115,7 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
 // carries a fresh random tick; clients run ApplyLogicUpdate when it arrives (MisNet.cpp).
 // FUNCTION: SH3 0x004bbc70
 void CMisUnitsConfig::UpdateLogic(float dt)
-{ MU_L3();
+{
     m_fLogicTimer += dt;
     while (m_fLogicTimer >= 91.0f) {
         m_fLogicTimer -= 91.0f;
@@ -1134,7 +1133,7 @@ void CMisUnitsConfig::UpdateLogic(float dt)
 // flag (8 deck gun, 4 AA gun) among the ten stations.
 // FUNCTION: SH3 0x004bbd20
 CGunTargeting::CGunTargeting(sRuntimeInstance* boat)
-{ MU_L3();
+{
     m_pSight = (SGunSight*)boat->FindSubObjectByID(0, 0x387fddf8, 0);
     m_pStations = (SWeaponStations*)((sRuntimeInstance*)((char**)boat)[0xa0 / 4])->FindByID(0, 0x3b180ecd, 3);
     m_nGun = -1;
@@ -1151,14 +1150,14 @@ CGunTargeting::CGunTargeting(sRuntimeInstance* boat)
 
 // FUNCTION: SH3 0x004bbd80
 bool CGunTargeting::IsActive()
-{ MU_L3();
+{
     return m_bActive;
 }
 
 // Active: the deck gun runs in mode 0 at a third of its normal rate value; inactive: mode 3, normal rate.
 // FUNCTION: SH3 0x004bbd90
 void CGunTargeting::SetActive(bool active)
-{ MU_L3();
+{
     m_bActive = active;
     SGunCtl* g = GetGun(m_nGun);
     if (g) {
@@ -1174,7 +1173,7 @@ void CGunTargeting::SetActive(bool active)
 
 // FUNCTION: SH3 0x004bbdf0
 float CGunTargeting::GetElevation(bool* busy)
-{ MU_L3();
+{
     *busy = false;
     SGunCtl* g = GetGun(m_nGun);
     if (!g)
@@ -1185,7 +1184,7 @@ float CGunTargeting::GetElevation(bool* busy)
 
 // FUNCTION: SH3 0x004bbe40
 void CGunTargeting::Order(float cmd)
-{ MU_L3();
+{
     SGunCtl* g = GetGun(m_nGun);
     if (g)
         g->Order(cmd);
@@ -1193,13 +1192,13 @@ void CGunTargeting::Order(float cmd)
 
 // FUNCTION: SH3 0x004bbe70
 void CGunTargeting::SetElevate(float e)
-{ MU_L3();
+{
     m_fElevate = e;
 }
 
 // FUNCTION: SH3 0x004bbe80
 void CGunTargeting::Aim(float arg)
-{ MU_L3();
+{
     SGunCtl* g = GetGun(m_nGun);
     if (g && m_pSight) {
         m_pSight->SetElevation(g->GetElevation(), 0);
@@ -1212,7 +1211,7 @@ void CGunTargeting::Aim(float arg)
 // Cycle the assumed target class: 0 unknown, 1 submarine (types 100-104), 2 surface ship (0-13).
 // FUNCTION: SH3 0x004bbf10
 void CGunTargeting::NextClass()
-{ MU_L3();
+{
     if (++m_nClass == 3)
         m_nClass = 0;
 }
@@ -1220,7 +1219,7 @@ void CGunTargeting::NextClass()
 // Report the target in the sight as a contact (sensor kind 8) to the contacts manager.
 // FUNCTION: SH3 0x004bbf30
 void CGunTargeting::ReportTarget()
-{ MU_L3();
+{
     if (!m_pTarget)
         return;
     unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
@@ -1247,7 +1246,7 @@ void CGunTargeting::ReportTarget()
 
 // FUNCTION: SH3 0x004bc000
 int CGunTargeting::IsReloaded()
-{ MU_L3();
+{
     if (m_nGun != -1 && m_pStations->m_fReload[m_nGun] == 0.0f)
         return 0;
     return 1;
@@ -1255,7 +1254,7 @@ int CGunTargeting::IsReloaded()
 
 // FUNCTION: SH3 0x004bc030
 bool CGunTargeting::IsAAGunManned()
-{ MU_L3();
+{
     // bool `a && b && c' (full-eax 0/1; the callers test al)
     return m_nAAGun >= 0 && m_nAAGun < 10 && m_pStations->m_bManned[m_nAAGun];
 
@@ -1263,7 +1262,7 @@ bool CGunTargeting::IsAAGunManned()
 
 // FUNCTION: SH3 0x004bc060
 bool CGunTargeting::IsGunManned()
-{ MU_L3(); CP_MISUNITS_HYDRO_SENSOR(m_nGun)
+{ CP_MISUNITS_HYDRO_SENSOR(m_nGun)
     // bool `a && b && c' (full-eax 0/1; the callers test al)
     return m_nGun >= 0 && m_nGun < 10 && m_pStations->m_bManned[m_nGun];
 
@@ -1271,7 +1270,7 @@ bool CGunTargeting::IsGunManned()
 
 // FUNCTION: SH3 0x004bc090
 void CGunTargeting::SelectGuns()
-{ MU_L3();
+{
     m_fRateScale = 0.9f;
     SetActive(false);
     for (int i = 0; i < 10; i++) {
@@ -1295,7 +1294,7 @@ void CGunTargeting::SelectGuns()
 // the sight's locked target; a new target resets the class guess from its contact type.
 // FUNCTION: SH3 0x004bc120
 void CGunTargeting::UpdateTarget()
-{ MU_L3();
+{
     m_pSight->m_bManned = IsGunManned();
     CUnit* locked = 0;
     m_pContact = 0;
@@ -1331,7 +1330,7 @@ void CGunTargeting::UpdateTarget()
 
 // FUNCTION: SH3 0x004bc2b0
 void CGunTargeting::Update(float arg)
-{ MU_L3();
+{
     if (m_nGun == -1) {
         if (m_pStations)
             SelectGuns();
@@ -1340,4 +1339,3 @@ void CGunTargeting::Update(float arg)
     UpdateTarget();
     Aim(arg);
 }
-inline void MU_L3() { MU_L2(); } inline void MU_L2() { MU_L1(); } inline void MU_L1() {}   // FITTED (emission order): the late chain

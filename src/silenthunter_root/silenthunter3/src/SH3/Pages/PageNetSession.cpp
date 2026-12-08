@@ -38,9 +38,7 @@ static const int s_acStr[4] = { 0x8fe, 0x8ff, 0x900, 0x901 };    // 0x5252ac
 static const int s_sideStr[3] = { 0xcab, 0xcac, 0xcad };         // 0x5252bc
 
 // A player of the session: CNetPlayerInfo (NetSettings.h).
-// NS_L1 .. NS_L9 below are chains of empty inlines defined at the end of the TU; the call at the
-// top of each function changes only the order in which cl emits the functions (no code).
-inline void NS_L1(); inline void NS_L2(); inline void NS_L3(); inline void NS_L4(); inline void NS_L5(); inline void NS_L6(); inline void NS_L7(); inline void NS_L8(); inline void NS_L9();  // FITTED: empty late inlines (emission order), defined after ~CPageNetSession
+ // FITTED: empty late inlines (emission order), defined after ~CPageNetSession
 
 
 
@@ -204,7 +202,7 @@ template <> class TNetSessMsg<0x8106> : public CMessage {
 public: enum { ID = 0x8106 };
     SIDNet m_netID;                              // +24
     TNetSessMsg(bool owned);   // defined after GetInterface (FITTED)
-    static void operator delete(void* p) { EngFree(p); NS_L3(); }  // FITTED (emission order, codegen-recipes item 108; no code)
+    static void operator delete(void* p) { EngFree(p); }  // FITTED (emission order, codegen-recipes item 108; no code)
     virtual ~TNetSessMsg();    // defined after GetInterface (FITTED)
 
 
@@ -217,7 +215,7 @@ public: enum { ID = 0x8106 };
 
 template <class BASE, unsigned int DEST>
 class TNetSessSend : public BASE {
-public: static void operator delete(void* p) { EngFree(p); NS_L5(); }  // FITTED (emission order, codegen-recipes item 108; no code)
+public: static void operator delete(void* p) { EngFree(p); }  // FITTED (emission order, codegen-recipes item 108; no code)
     TNetSessSend(bool owned) : BASE(owned) {}
     virtual ~TNetSessSend()
     {
@@ -233,14 +231,14 @@ public: static void operator delete(void* p) { EngFree(p); NS_L5(); }  // FITTED
     virtual unsigned short GetRole() { return 0; }
     virtual unsigned int GetPhysicalDest() { return DEST; }
 };
-class CGameSettingsMessage; namespace MsgNet { template <> inline void TObjectCreator<CGameSettingsMessage, 0x8106>::operator delete/**/(void* p) { EngFree(p); NS_L3(); } template <> TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator(); template <> TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator(); }  // FITTED (emission order): IMessageNet.h body
+class CGameSettingsMessage; namespace MsgNet { template <> inline void TObjectCreator<CGameSettingsMessage, 0x8106>::operator delete/**/(void* p) { EngFree(p); } template <> TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator(); template <> TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator(); }  // FITTED (emission order): IMessageNet.h body
 // The session settings sent by the host / the ready flags sent by the clients (0x8106).
 class CGameSettingsMessage : public TNetSessSend<TNetSessMsg<0x8106>, 1> {
 public:
     typedef TNetSessSend<TNetSessMsg<0x8106>, 1> Base;
     static const char* GetStaticName() { return "CGameSettingsMessage"; }
     static MsgNet::TObjectCreator<CGameSettingsMessage, 0x8106> s_creator;
-    CGameSettingsMessage(bool owned);   CGameSettingsMessage();  static void operator delete(void* p) { EngFree(p); NS_L5(); }  // the creator's ctor / the page's (FITTED, see SendSettings); operator delete: FITTED (emission order, no code)
+    CGameSettingsMessage(bool owned);   CGameSettingsMessage();  static void operator delete(void* p) { EngFree(p); }  // the creator's ctor / the page's (FITTED, see SendSettings); operator delete: FITTED (emission order, no code)
     // (implicit virtual destructor, as in sh3.exe: ??_GCGameSettingsMessage is then byte-identical to TNetSessSend's and ICF-folded into 0x4832b0, which both vftables reach through the one thunk 0x482f00)
     virtual void Serialize(CMsgStream* s);
 
@@ -299,7 +297,7 @@ public:
 // FUNCTION: SH3 0x00482460
 CListBinder::CListBinder(MenuHorizListBox* list, const int* strIDs, int count, char* value)
     : sController((sRuntimeInstance**)((char*)list + 0x24))
-{ NS_L1();  // FITTED (emission order; no code)
+{
     m_value = value;
     Assign(list, 0, 0);
     Reset();
@@ -313,14 +311,14 @@ CListBinder::CListBinder(MenuHorizListBox* list, const int* strIDs, int count, c
         list->SetSelection(m_sel);
     }
 }
-namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CGameSettingsMessage, 0x8106>::GetCreator/**/() { NS_L1(); return &CGameSettingsMessage::s_creator; } template <> inline char const* TObjectCreator<CGameSettingsMessage, 0x8106>::GetName/**/() { NS_L1(); return "CGameSettingsMessage"; } }  // FITTED (emission order, codegen-recipes item 107)
+namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CGameSettingsMessage, 0x8106>::GetCreator/**/() { return &CGameSettingsMessage::s_creator; } template <> inline char const* TObjectCreator<CGameSettingsMessage, 0x8106>::GetName/**/() { return "CGameSettingsMessage"; } }  // FITTED (emission order, codegen-recipes item 107)
 // FUNCTION: SH3 0x00482500 CListBinder::GetClassID
 // FUNCTION: SH3 0x00482510 CListBinder::IsKindOf
 // FUNCTION: SH3 0x00482550 TObjectCreator<CGameSettingsMessage>::GetName
 // FUNCTION: SH3 0x00482540 TObjectCreator<CGameSettingsMessage>::GetCreator
 // FUNCTION: SH3 0x00482560
 void* CPageNetSession::GetInterface(unsigned int iid, unsigned short role)
-{ NS_L1();   CGameSettingsMessage::s_creator.GetCreator(); CGameSettingsMessage::s_creator.GetName/**/();  // FITTED: dead direct references (item 107: the creator pair compiles above)
+{   CGameSettingsMessage::s_creator.GetCreator(); CGameSettingsMessage::s_creator.GetName/**/();  // FITTED: dead direct references (item 107: the creator pair compiles above)
     if (iid == 0x6905)
         return static_cast<CNetPageObject*>(this);
     return 0;
@@ -330,21 +328,21 @@ void* CPageNetSession::GetInterface(unsigned int iid, unsigned short role)
 // FUNCTION: SH3 0x00482590 CNetPageObject::GetID
 // FUNCTION: SH3 0x004825a0 CGameSettingsMessage::GetObjectType (folded with the creator's GetType)
 // FUNCTION: SH3 0x004825b0 TNetSessMsg<0x8106> adjustor
-inline CNetPageObject::~CNetPageObject() { NS_L1(); if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); } inline CNetPageObject::CNetPageObject() { NS_L1(); } inline void CNetPageObject::operator delete(void* p) { EngFree(p); NS_L2(); }  // FITTED: PageNetSession.h's body, its vftable here (emission order)
+inline CNetPageObject::~CNetPageObject() { if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); } inline CNetPageObject::CNetPageObject() { } inline void CNetPageObject::operator delete(void* p) { EngFree(p); }  // FITTED: PageNetSession.h's body, its vftable here (emission order)
 #endif
 #include "PagesL_ext.h"   // CListBoxH (ItemAt, GetSelText 0x4825c0, SelText)
-inline TNetSessMsg<0x8106>::TNetSessMsg(bool owned) : CMessage(owned) { NS_L1(); } inline TNetSessMsg<0x8106>::~TNetSessMsg() { NS_L1(); if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); }  // FITTED: TNetSessMsg's members, its vftable here (GetObjectType() follows); the text of the selected item ("" if none) below
-namespace MsgNet { template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator() { NS_L1(); Register(this); } template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator() { NS_L1(); UnRegister(0x8106); } }  // FITTED (import order, fableL18; declared with the operator delete above): IMessageNet.h bodies + the late call, defined here.  sh3.exe loads Register / ~IObjectCreator / UnRegister behind GetInterface@CMessage of the TNetSessMsg constructor, so the constructor and destructor of the creator were compiled behind it; as members of the header template they come out in front of every function of this TU (every COMDAT byte-identical either way)
+inline TNetSessMsg<0x8106>::TNetSessMsg(bool owned) : CMessage(owned) { } inline TNetSessMsg<0x8106>::~TNetSessMsg() { if (!m_netID.IsNil()) MsgNet::GetDefaultIDManager()->ReleaseID(m_netID); }  // FITTED: TNetSessMsg's members, its vftable here (GetObjectType() follows); the text of the selected item ("" if none) below
+namespace MsgNet { template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::TObjectCreator() { Register(this); } template <> inline TObjectCreator<CGameSettingsMessage, 0x8106>::~TObjectCreator() { UnRegister(0x8106); } }  // FITTED (import order, fableL18; declared with the operator delete above): IMessageNet.h bodies + the late call, defined here.  sh3.exe loads Register / ~IObjectCreator / UnRegister behind GetInterface@CMessage of the TNetSessMsg constructor, so the constructor and destructor of the creator were compiled behind it; as members of the header template they come out in front of every function of this TU (every COMDAT byte-identical either way)
 //
 // FUNCTION: SH3 0x004825c0
 char* CListBoxH::GetSelText()
-{ NS_L1();   CGameSettingsMessage::s_creator.GetName();  // FITTED: dead direct reference (sh3match binds GetName by its first `GetName(` line, after the GetCreator one; no code)
+{   CGameSettingsMessage::s_creator.GetName();  // FITTED: dead direct reference (sh3match binds GetName by its first `GetName(` line, after the GetCreator one; no code)
     return ItemAt(m_sel);
 }
 
 // FUNCTION: SH3 0x004825e0
 void CListBinder::Action(float dt)
-{ NS_L1();  // FITTED (emission order; no code)
+{
     if (!m_value)
         return;
     MenuListBox* list = (MenuListBox*)target;
@@ -359,7 +357,7 @@ void CListBinder::Action(float dt)
 // FUNCTION: SH3 0x00482620
 CPageNetSession::CPageNetSession(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x52000000)
-{ NS_L1();  // FITTED (emission order; no code)
+{
     m_140[0] = 0;
     m_header[0] = 0;
     m_info[0] = 0;
@@ -380,7 +378,7 @@ CPageNetSession::CPageNetSession(MenuItem* parent, const char* name)
 
 // FUNCTION: SH3 0x00482700
 void CPageNetSession::RemapText(char** from)
-{ NS_L1();  // FITTED (emission order; no code)
+{
     if (from)
         MenuText::RemapText(from);
     MenuItem* header = FindByID(0x52000002, 0, 0);
@@ -400,7 +398,7 @@ void CPageNetSession::RemapText(char** from)
 STAB_SWITCH(FixNetMissionLine, 1)       // GB-12
 // FUNCTION: SH3 0x004827c0 (int locals for the string ids: codegen-recipes item 21)
 void CPageNetSession::UpdateInfo(bool reset)
-{ NS_L1();  // FITTED (emission order; no code)
+{
     if (reset)
         m_info[0] = 0;
     CNetSettings* net = &g_pGame->m_net;
@@ -433,7 +431,7 @@ void CChatLines::Clear() { while (m_head) delete m_head; m_count = 0; }   // thi
 // object reports unsaved changes; the page itself closes on the next call.
 // FUNCTION: SH3 0x00482910
 void CPageNetSession::Refresh()
-{ NS_L1();  // FITTED (emission order; no code)
+{
     INetState* state = NetStateS();
     STAB_DO(if (!state) { if (m_chat) { delete m_chat; m_chat = 0; } if (m_chatList) m_chatList->Clear(); m_lines.Clear(); MenuPage::Refresh(); Show(false, 0.001f, true); return; }) if (state->GetStatus() == 7 || state->GetStatus() == 8 || state->GetStatus() == 6)
         return;
@@ -459,7 +457,7 @@ void CPageNetSession::Refresh()
 // event 6 state 0/1, events 7/8 state 1): error box where there is one, back to the lobby.
 // FUNCTION: SH3 0x00482a50
 void CPageNetSession::OnNetEvent(int b, int a, int c)
-{ NS_L1();  // FITTED (emission order; no code)
+{
     switch (b) {
     case 5:
         if (a == 6) {
@@ -489,7 +487,7 @@ CMissionEntry* CChatLines::Get(int i) { if (i < m_count && m_count) { int j = 0;
 // mission loaded through the session (Command 6).
 // FUNCTION: SH3 0x00482b10
 void CPageNetSession::StartGame()
-{ NS_L1();  // FITTED (emission order; no code)
+{
     STAB_RET(!GetLocalObject(0xab0550ba)) if (!((INetGameS*)GetLocalObject(0xab0550ba))->GetInfo())   // GB-14
         return;
     int sel;
@@ -520,13 +518,13 @@ void CPageNetSession::StartGame()
 // FUNCTION: SH3 0x00482e30 TNetSessMsg<0x8106> scalar deleting destructor
 // FUNCTION: SH3 0x00482e80 TObjectCreator<CGameSettingsMessage> scalar deleting destructor
 // FUNCTION: SH3 0x00482ec0 CGameSettingsMessage::CGameSettingsMessage
-CGameSettingsMessage::CGameSettingsMessage(bool owned) : Base(owned) { NS_L4(); m_Flags = 0x100; } __forceinline CGameSettingsMessage::CGameSettingsMessage() : Base(false) { NS_L4(); m_Flags = 0x100; }  // FITTED (emission order, codegen-recipes item 108; no code)
+CGameSettingsMessage::CGameSettingsMessage(bool owned) : Base(owned) { m_Flags = 0x100; } __forceinline CGameSettingsMessage::CGameSettingsMessage() : Base(false) { m_Flags = 0x100; }  // FITTED (emission order, codegen-recipes item 108; no code)
 // FUNCTION: SH3 0x00482f00 CGameSettingsMessage adjustor
 // Posts a CGameSettingsMessage of `type` to the page's peer object (m_netID).  Type 3 (ready)
 // also marks the local player ready; types 2 and 3 carry the local player id.
 // FUNCTION: SH3 0x00482f10
 void CPageNetSession::SendSettings(int type)   // (sh3match binding hint, no code: 0x482f00 above is CGameSettingsMessage's own thunk, ??_ECGameSettingsMessage(W3) = ??_ECGameSettingsMessage@@W3AEPAXI@Z; it is emitted right after CGameSettingsMessage(bool), as in sh3.exe; TNetSessSend's byte-identical one was ICF-folded into it)
-{ NS_L4();  // FITTED (emission order; no code)
+{
     CGameSettingsMessage* msg = new CGameSettingsMessage;
     msg->m_To = m_netID;
     msg->m_type = type;
@@ -549,7 +547,7 @@ void CPageNetSession::SendSettings(int type)   // (sh3match binding hint, no cod
 // (m_40[3] == 0), adopt the received choice and echo it; 3 mark that player ready.
 // FUNCTION: SH3 0x004830a0
 bool CPageNetSession::HandleMessage(IBaseObject* sender)
-{ NS_L4();  // FITTED (emission order; no code)
+{
     CGameSettingsMessage* msg = (CGameSettingsMessage*)sender;
     switch (msg->m_type) {
     case 0:
@@ -598,7 +596,7 @@ bool CPageNetSession::HandleMessage(IBaseObject* sender)
 // registered as a MessageNet object (world 0) and a type 1 message posted to get the settings.
 // FUNCTION: SH3 0x004832d0
 void CPageNetSession::ResetAlpha()
-{ NS_L6();  // FITTED (emission order; no code)
+{
     m_escPage = GetSessionGame() ? 0x2c000000 : 0x51000000;
     IMasterInstS* inst = (IMasterInstS*)sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     if (inst)
@@ -654,7 +652,7 @@ void CPageNetSession::ResetAlpha()
 // boat name, side and ready flag (read straight into the session's record), type 3 the id.
 // FUNCTION: SH3 0x004836d0
 void CGameSettingsMessage::Serialize(CMsgStream* s)
-{ NS_L6();  // FITTED (emission order; no code)
+{
     CNetStreamS* st = (CNetStreamS*)s;
     st->SerializeShort(&m_To.id);
     st->SerializeByte(&m_To.machine);
@@ -692,7 +690,7 @@ inline bool CNetStreamS::ReadShort(void* v) { if (0) WriteShort(0); if (error) r
 // synchronised start with a fresh random seed.  0x1a463f73: the net event sink.
 // FUNCTION: SH3 0x00483910
 int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
-{ NS_L6();  // FITTED (emission order; no code)
+{
     INetState* state = NetStateS();
     switch (msg) {
     case 0xaaaa0009:
@@ -765,7 +763,7 @@ int CPageNetSession::Message(int msg, unsigned int a, unsigned int b)
 // reports it.
 // FUNCTION: SH3 0x00483cf0
 void CPageNetSession::Action(float dt)
-{ NS_L6();  // FITTED (emission order; no code)
+{
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
@@ -886,7 +884,7 @@ void CPageNetSession::Action(float dt)
 // One player row: name, ping (green below 15, else red), boat, side, ready mark.
 // FUNCTION: SH3 0x004850d0 (int local for the side string id: codegen-recipes item 21; `inline` (FITTED, NetLobby evidence): emitted after the in-class model virtuals, as in sh3.exe)
 inline void CNetSessionModel::FormatRow(CNetPlayerInfo* p, std::string& text)
-{   NS_L1();  // FITTED: empty late inline (emission order, fableL14): with PagesH_ext.h precompiled GetSourceVersion 0x485070 waits for the PCH inline NetStateS, and FormatRow stays behind it
+{    // FITTED: empty late inline (emission order, fableL14): with PagesH_ext.h precompiled GetSourceVersion 0x485070 waits for the PCH inline NetStateS, and FormatRow stays behind it
     char buf[0x400];
     const char* ready = p->m_ready ? "`C0x00FF00FF`x" : "`C0xFF0000FF`-";
     const char* color = p->m_ping < 0xf ? "`C0x00FF00FF`" : "`C0xFF0000FF`";
@@ -934,6 +932,6 @@ CPageNetSession::~CPageNetSession()
 }
 
 // FUNCTION: SH3 0x00485400 CPageNetSession::`scalar deleting destructor'
-inline void NS_L2_1(); inline void NS_L3_1(); inline void NS_L3_2(); inline void NS_L4_1(); inline void NS_L4_2(); inline void NS_L4_3(); inline void NS_L5_1(); inline void NS_L5_2(); inline void NS_L5_3(); inline void NS_L5_4(); inline void NS_L6_1(); inline void NS_L6_2(); inline void NS_L6_3(); inline void NS_L6_4(); inline void NS_L6_5(); inline void NS_L7_1(); inline void NS_L7_2(); inline void NS_L7_3(); inline void NS_L7_4(); inline void NS_L7_5(); inline void NS_L7_6(); inline void NS_L8_1(); inline void NS_L8_2(); inline void NS_L8_3(); inline void NS_L8_4(); inline void NS_L8_5(); inline void NS_L8_6(); inline void NS_L8_7(); inline void NS_L9_1(); inline void NS_L9_2(); inline void NS_L9_3(); inline void NS_L9_4(); inline void NS_L9_5(); inline void NS_L9_6(); inline void NS_L9_7(); inline void NS_L9_8(); inline void NS_L1() { } inline void NS_L2() { NS_L2_1(); } inline void NS_L2_1() { } inline void NS_L3() { NS_L3_1(); } inline void NS_L3_1() { NS_L3_2(); } inline void NS_L3_2() { } inline void NS_L4() { NS_L4_1(); } inline void NS_L4_1() { NS_L4_2(); } inline void NS_L4_2() { NS_L4_3(); } inline void NS_L4_3() { } inline void NS_L5() { NS_L5_1(); } inline void NS_L5_1() { NS_L5_2(); } inline void NS_L5_2() { NS_L5_3(); } inline void NS_L5_3() { NS_L5_4(); } inline void NS_L5_4() { } inline void NS_L6() { NS_L6_1(); } inline void NS_L6_1() { NS_L6_2(); } inline void NS_L6_2() { NS_L6_3(); } inline void NS_L6_3() { NS_L6_4(); } inline void NS_L6_4() { NS_L6_5(); } inline void NS_L6_5() { } inline void NS_L7() { NS_L7_1(); } inline void NS_L7_1() { NS_L7_2(); } inline void NS_L7_2() { NS_L7_3(); } inline void NS_L7_3() { NS_L7_4(); } inline void NS_L7_4() { NS_L7_5(); } inline void NS_L7_5() { NS_L7_6(); } inline void NS_L7_6() { } inline void NS_L8() { NS_L8_1(); } inline void NS_L8_1() { NS_L8_2(); } inline void NS_L8_2() { NS_L8_3(); } inline void NS_L8_3() { NS_L8_4(); } inline void NS_L8_4() { NS_L8_5(); } inline void NS_L8_5() { NS_L8_6(); } inline void NS_L8_6() { NS_L8_7(); } inline void NS_L8_7() { } inline void NS_L9() { NS_L9_1(); } inline void NS_L9_1() { NS_L9_2(); } inline void NS_L9_2() { NS_L9_3(); } inline void NS_L9_3() { NS_L9_4(); } inline void NS_L9_4() { NS_L9_5(); } inline void NS_L9_5() { NS_L9_6(); } inline void NS_L9_6() { NS_L9_7(); } inline void NS_L9_7() { NS_L9_8(); } inline void NS_L9_8() { } // FITTED (emission order)
+// FITTED (emission order)
 // FUNCTION: SH3 0x0051b2f0 dynamic initializer of CGameSettingsMessage::s_creator
 // FUNCTION: SH3 0x0051c900 atexit destructor of CGameSettingsMessage::s_creator

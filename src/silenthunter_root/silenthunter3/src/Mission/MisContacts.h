@@ -102,7 +102,7 @@ enum EContactKind {         // (misnamed, MIS-74: what the values really mean is
 #endif
 struct sUnitContact : public sAutoList, public MsgNet::CMessage {
     enum { OBJECT_TYPE = 0xc317 };
-MISCONTACTS_ORDER(static void operator delete(void* p) { EngFree(p); MC_L4(); })  // FITTED opt-in (emission order only)
+MISCONTACTS_ORDER(static void operator delete(void* p) { EngFree(p); })  // FITTED opt-in (emission order only)
     ContactSample m_samples[3];     // +030 newest first
     int m_nSamples;                 // +0f0
     SContactUnit* m_pUnit;          // +0f4 the contacted unit (0 when lost)

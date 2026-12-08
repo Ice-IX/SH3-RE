@@ -1,5 +1,5 @@
 #define KERNEL_DEFER_OPERATORS  // PageCareerMenu.cpp -- "Page career menu" (id 0x04000000). TU name reconstructed; code 0x451110-0x451c7f, .rdata 0x521778-0x5218cb. FITTED (emission order, the GroupComStatus device): EngOperators.h after the class headers, so ??_GCPageCareerMenu waits for ??3 and heads the end phase as in sh3.exe
-__declspec(dllimport) inline void* __cdecl operator new(unsigned int size, char const* file, int line); inline void PCM_Late();   // FITTED (emission order): the placement new used by header inlines before EngOperators.h; PCM_Late is an empty inline defined on the last line (ResetAlpha, Refresh and Action follow ??_G in the end phase)
+__declspec(dllimport) inline void* __cdecl operator new(unsigned int size, char const* file, int line);   // FITTED (emission order): the placement new used by header inlines before EngOperators.h
 #include "PageCareerMenu.h"
 #include "PageMessage.h"
 #include "../../Stability/Stability.h"
@@ -139,7 +139,7 @@ extern char g_BoatNames[][5][0x100];        // 0x53d2d8 (campaign, version): "SS
 // date, the month and year strings are written into the day text: kept as in the original.)
 // FUNCTION: SH3 0x004516c0
 void CPageCareerMenu::ResetAlpha()
-{ PCM_Late();   // FITTED: emission order (no code)
+{
     MenuPage::ResetAlpha();
     g_pGame->m_7a0 = 0x04000000;
     PageItem108(g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0))->m_state = 0;
@@ -197,7 +197,7 @@ void CPageCareerMenu::ResetAlpha()
 // (SaveCareer) and the date animation flag is set for the next visit.
 // FUNCTION: SH3 0x00451970
 void CPageCareerMenu::Refresh()
-{ PCM_Late();   // FITTED: emission order (no code)
+{
     if ((m_prevPage == 0x3000000 || m_prevPage == 0x63000000) && CareerC()->m_curPatrol == 0
         && g_pMessageBox->Ask(0, g_MenuStrings.GetString(0x7b5), 1) == 1)
         return;
@@ -213,7 +213,7 @@ void CPageCareerMenu::Refresh()
 STAB_SWITCH(FixCalendarLeapDay, 1)      // SH3A-11
 // FUNCTION: SH3 0x00451a00
 void CPageCareerMenu::Action(float dt)
-{ PCM_Late();   // FITTED: emission order (no code)
+{
     MenuPage::Action(dt);
     if (m_state != 1)
         return;
@@ -253,4 +253,3 @@ void CPageCareerMenu::Action(float dt)
     sprintf(m_yearText, "%d", m_year);
     sprintf(m_weekdayText, "%s", g_MenuStrings.GetString(GetDayOfWeek(m_year, m_month, m_day) + 0x578));
 }
-inline void PCM_Late() {}   // FITTED (emission order; no code): the late inline of ResetAlpha, Refresh and Action

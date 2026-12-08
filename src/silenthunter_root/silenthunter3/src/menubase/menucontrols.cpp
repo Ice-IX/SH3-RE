@@ -14,10 +14,10 @@
 //    `virtual ~X() {}`; the implicit one is not inlined into ??_G.
 //  * The .bss of this TU is laid out by cl independently of definition order (offsets
 //    follow reverse first-reference order); 0x566194.. not reproduced yet.
-//  * FITTED emission-order devices (fableL21, re/docs/cl-emission-order.md): the empty late inlines MC_L1 / MC_L2
-//    (defined on the last line) and, with MENUCONTROLS_CPP defined, MC_G_DELETE of menucontrols.h.
+//  * FITTED emission-order device (fableL21, re/docs/cl-emission-order.md): with MENUCONTROLS_CPP defined,
+//    MC_G_DELETE of menucontrols.h.
 #define MENUCONTROLS_CPP
-inline void MC_L1(); inline void MC_L2(); inline void MC_L2b();  // FITTED (emission order): declared here, defined on the last line
+ // FITTED (emission order): declared here, defined on the last line
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -677,7 +677,7 @@ void MenuControl::Draw(void* cam)
 // the tip's background, centred around the text.
 // FUNCTION: SH3 0x004d4400
 void MenuLabel::Place(float x, float y)
-{   MC_L1();  // FITTED: empty late inline (emission order, see line 17)
+{
     if (!left || !(flags & 1))
         return;
     float w = GetWidth();
@@ -700,7 +700,7 @@ void MenuLabel::Place(float x, float y)
 
 // FUNCTION: SH3 0x004d4540
 void MenuLabel::Layout()
-{   MC_L1();  // FITTED: empty late inline (emission order, see line 17)
+{
     float w, h;
     if (left && FontOf(left) && text)
         w = (float)FontOf(left)->GetTextWidth(text, 1.0f) + 8.0f;
@@ -726,7 +726,7 @@ void MenuLabel::Layout()
 // FUNCTION: SH3 0x004d4630
 MenuControl::MenuControl(MenuItem* parent, const char* name, unsigned int id)
         : MenuItem(parent, name ? name : g_MenuTypeNames[1], id)
-{   MC_L1();  // FITTED: empty late inline (emission order, see line 17)
+{
     m_nav[3] = 0;
     m_nav[2] = 0;
     m_nav[1] = 0;
@@ -742,7 +742,7 @@ MenuControl::MenuControl(MenuItem* parent, const char* name, unsigned int id)
 // FUNCTION: SH3 0x004d46e0
 MenuControl::MenuControl(MenuControl& src, MenuItem* parent)
     : MenuItem(src, parent), m_label(src.m_label)
-{   MC_L1();  // FITTED: empty late inline (emission order, see line 17)
+{
     m_nav[3] = 0;
     m_nav[2] = 0;
     m_nav[1] = 0;
@@ -3365,7 +3365,7 @@ void MenuListBox::SetType(int type, int itemLen)
 // g_MenuTipDelay and out at g_MenuTipEnd.
 // FUNCTION: SH3 0x004d6220
 void UpdateMenuTooltip(float dt, MenuControl* focus, float x, float y)
-{   MC_L2();  // FITTED: two-level late chain (emission order, see line 17)
+{
     if (focus != g_MenuTipControl_z5) {
         if (g_MenuTipControl_z5) {
             MenuLabel* l = &g_MenuTipControl_z5->m_label;
@@ -3400,7 +3400,7 @@ void UpdateMenuTooltip(float dt, MenuControl* focus, float x, float y)
 
 // FUNCTION: SH3 0x004d6350
 void MenuGroup::Action(float dt)
-{   MC_L2();  // FITTED: two-level late chain (emission order, see line 17)
+{
     if (m_state == 1 && IsFocusInside()) {
         for (int i = 0; i < g_MenuKeyCount; i++) {
             int key = g_MenuKeys[i];
@@ -3457,7 +3457,7 @@ int g_MenuClassCount_t8;
 // constructed before this TU's own statics are initialised.
 // FUNCTION: SH3 0x004d6580
 CMenuRuntimeClass::CMenuRuntimeClass(unsigned int id, const char* name) : sAutoList(0)
-{   MC_L2();  // FITTED: two-level late chain (emission order, see line 17)
+{
     m_id = id;
     if (name)
         strncpy(m_name, name, sizeof(m_name))[sizeof(m_name) - 1] = 0;
@@ -3482,7 +3482,7 @@ CMenuRuntimeClass::CMenuRuntimeClass(unsigned int id, const char* name) : sAutoL
 
 // FUNCTION: SH3 0x004d6620
 CMenuRuntimeClass* CMenuRuntimeClass::Find(unsigned int id)
-{   MC_L2();  // FITTED: two-level late chain (emission order, see line 17)
+{
     for (CMenuRuntimeClass* c = g_MenuFirstClass_f1; c; c = (CMenuRuntimeClass*)c->next)
         if (c->m_id == id)
             return c;
@@ -4201,7 +4201,7 @@ void MenuHorizListBox::SetSelection(int idx)
     if (idx < m_numItems && idx >= 0)
         m_sel = idx;
 }
-inline void MC_L1() {} inline void MC_L2() { MC_L2b(); } inline void MC_L2b() {}  // FITTED (emission order, see line 17)
+ // FITTED (emission order, see line 17)
 #if _MSC_VER >= 1900   // VS2022: MenuFontMetrics::GetTextWidth gets its own definition. The VC7.1 build has none: its alias filler (recipe.json "aliases") binds the name to CFontBase::GetTextWidth (sh3.exe 0x50ec20); MenuFontMetrics is a view of MenuFont, a CFontBase at +0
 class CFontBase { public: int GetTextWidth(char* text, float scale); };   // game/font.h
 int MenuFontMetrics::GetTextWidth(const char* text, float scale) { return reinterpret_cast<CFontBase*>(this)->GetTextWidth(const_cast<char*>(text), scale); }

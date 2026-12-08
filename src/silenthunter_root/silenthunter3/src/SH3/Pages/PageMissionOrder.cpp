@@ -8,7 +8,7 @@
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 
 unsigned int g_ObjectiveColors[3] = { 0x3d2a9cff, 0x207220ff, 0xb72222ff }; int g_LineHeight = 5;   // .data 0x53cbd0 (per state), 0x53cbdc
-inline void MO_Late();   // FITTED emission-order device (codegen-recipes item 103): an empty inline defined at the end of the TU; its callers wait for its IL, so they follow ??_G as in sh3.exe
+  // FITTED emission-order device (codegen-recipes item 103): an empty inline defined at the end of the TU; its callers wait for its IL, so they follow ??_G as in sh3.exe
 // Image: sh3.exe.  (No lines may be added above this point: the last line's comment refers to
 // line 9.)  The in-game orders page: either the mission's objectives (single missions: objectives
 // of type 0, then those of type 1, each with its state) or, in a career, the patrol orders --
@@ -127,7 +127,7 @@ char* FormatDateTime(long date, long time);
 // Adds the "orders received" entry (string 0x1077) to the mission log (CGameSim::m_7ec + 0x27e8)
 // when crew slot 2 is filled.  Called from Mission (0x4bbbe3).
 void AddOrdersLogEntry(CGameSim* sim)
-{ MO_Late();   // FITTED (no code)
+{
     long date, time;
     if (sim->m_career->IsCrewSlotFilled(2)) {
         GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
@@ -177,7 +177,7 @@ extern unsigned int g_ObjectiveColors[3];                   // 0x53cbd0  per sta
 // FUNCTION: SH3 0x00476a80 -- the state rows read y1, not y2 (original; y2 is fetched but unused)
 // Draws the patrol orders (strings 0x1072, 0x1074, 0x1075) and whether they are done.
 int CPageMissionOrder::DrawOrders(int line, void* cam)
-{ MO_Late();   // FITTED (no code)
+{
     char text[0x1000];
     int n1 = 1;
     int n2 = 1;
@@ -223,7 +223,7 @@ int CPageMissionOrder::DrawOrders(int line, void* cam)
 // FUNCTION: SH3 0x00476ea0
 // Draws the objectives of type 0 under the header string 0x1072, with their states. The states column uses y1, not y2 (original: y2 is fetched but never read; this decides the frame order x2 < y2).
 int CPageMissionOrder::DrawObjectives(int line, void* cam)
-{ MO_Late();   // FITTED (no code)
+{
     int n1 = 1;
     int n2 = 1;
     bool header = false;
@@ -260,7 +260,7 @@ int CPageMissionOrder::DrawObjectives(int line, void* cam)
 // FUNCTION: SH3 0x00477140
 // Draws the objectives of type 1 under the header string 0x1073, with their states. The states column uses y1 (as DrawObjectives).
 int CPageMissionOrder::DrawObjectiveStates(int line, void* cam)
-{ MO_Late();   // FITTED (no code)
+{
     int n1 = 1;
     int n2 = 1;
     bool header = false;
@@ -319,4 +319,4 @@ void CPageMissionOrder::Draw(void* cam)
 void CPageMissionOrder::Back()
 {
     MenuPage::Back();
-} inline void MO_Late() {}   // FITTED, see line 9
+}   // FITTED, see line 9

@@ -25,7 +25,7 @@
 // std::_Tree<...>::const_iterator::_Inc (template, ICF-shared by the three multimaps)
 // FUNCTION: SH3 0x00509990
 // std::_Tree<MineMap/NetMap traits>::lower_bound (template)
-inline void Ter_L1(); inline void Ter_L2(); inline void Ter_L2b();  // FITTED (emission order, fableL15): empty late inlines, defined on the last line. sh3.exe's object is in place up to the CForest constructor / CLocationRef's IsKindOf 0x508f00; then the CTerrain constructor .. FindForest (they wait for the TVector members, as here), the CTerrainSector constructor (Ter_L1: one sweep late), its ??_G and CLocationRef's, the tree's _Inc, then ~CTerrain, Clear, CreateSectors (Ter_L2: two sweeps late), the tree's find and PlaceLocations .. Update. What the four functions wait for in the original is not known (a precompiled header's inlines, re/docs/cl-emission-order.md fableL7 / fableL15); the calls leave no code.
+ // FITTED (emission order, fableL15): sh3.exe's object is in place up to the CForest constructor / CLocationRef's IsKindOf 0x508f00; then the CTerrain constructor .. FindForest (they wait for the TVector members, as here), the CTerrainSector constructor, its ??_G and CLocationRef's, the tree's _Inc, then ~CTerrain, Clear, CreateSectors, the tree's find and PlaceLocations .. Update. What the four functions wait for in the original is not known (a precompiled header's inlines, re/docs/cl-emission-order.md fableL7 / fableL15); the calls leave no code.
 // Overview: CTerrain (CGameSim +0x79c) keeps a 7 x 7 window of 5 km terrain sectors around the
 // player.  Map positions are integer metres with 120000 per degree (x east, z north); scene
 // positions are 10 m units (map * 0.1).  Each sector samples the cached 1-degree tiles
@@ -456,7 +456,7 @@ sRefTarget *CTerrain::FindForest(char *name)
 
 // FUNCTION: SH3 0x00509230 (fableB3: the vertex pointer is taken before u (sh3.exe splits the zero web there); the face loop has its own cell counter (the sum order is c2's key order, item 148); the 16-bit indices are a flat array at s + t (their stride belongs to t's induction family); the face loop's own `j' is FITTED: it sets the temp parity of the second sum)
 CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
-{   Ter_L1();  // FITTED: empty late inline (emission order, see line 21)
+{
     int i, j, t, n;
     geometry = new CWaterGeometry;
     geometry->numVertices = SECTOR_VERTS * SECTOR_VERTS;
@@ -538,7 +538,7 @@ CTerrainSector::CTerrainSector(CTerrain *terrain) : sObject(0, 0, 0)
 inline CLocationRef::CLocationRef(sRuntimeInstance **list, CLocationObj *loc, CLocations *locations) : sRefTarget(list) { m_locations = locations; m_loc = loc; ID[0] = 0xa661329f; ID[1] = 0x7b2c391d; ((sRefTarget *)loc->m_obj)->refcount++; }   // FITTED place (emission order, see Terrain.h): ??_GCLocationRef is requested here
 // FUNCTION: SH3 0x00509770
 CTerrain::~CTerrain()
-{   Ter_L2();  // FITTED: two-level late chain (emission order, see line 21)
+{
     if (m_sectors)
         delete[] m_sectors;
     if (m_tiles)
@@ -570,7 +570,7 @@ CTerrain::~CTerrain()
 // forests, location objects, mine fields and nets.
 // FUNCTION: SH3 0x00509870
 void CTerrain::Clear()
-{   Ter_L2();  // FITTED: two-level late chain (emission order, see line 21)
+{
     for (int i = 0; i < m_numSectors; i++)
         m_sectors[i] = 0;
     m_tiles->Flush();
@@ -589,7 +589,7 @@ void CTerrain::Clear()
 // terrain shows in the sea's reflection pass).
 // FUNCTION: SH3 0x005098f0
 void CTerrain::CreateSectors(sObject *parent)
-{   Ter_L2();  // FITTED: two-level late chain (emission order, see line 21)
+{
     int i;
     for (i = 0; i < m_numSectors; i++)
     {
@@ -1024,4 +1024,4 @@ void CTerrain::Update(float dt)
     }
 }
 __forceinline CLocationRef::~CLocationRef() { m_loc->m_obj->DeleteMe(); if (((sRefTarget *)m_loc->m_obj)->refcount == 1) m_locations->RemoveObject(m_loc); }   // FITTED place (emission order, see Terrain.h); WORKAROUND keyword as before
-inline void Ter_L1() {} inline void Ter_L2() { Ter_L2b(); } inline void Ter_L2b() {}  // FITTED (emission order, see line 21)
+ // FITTED (emission order, see line 21)

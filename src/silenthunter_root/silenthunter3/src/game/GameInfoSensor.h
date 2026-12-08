@@ -32,10 +32,8 @@ public:
     virtual unsigned int GetClassID() { return GAMEINFOTORPEDO_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == GAMEINFOTORPEDO_CLASSID || sController::IsKindOf(id); }
 #ifdef GIS_EMIT_ORDER   // FITTED (emission order; defined by GameInfoSensor.cpp only, codegen-recipes item 108)
-#define GIS_LATE(f) f();
-#define GIS_TDELETE static void operator delete(void *p) { EngFree(p); GIS_M2(); }
+#define GIS_TDELETE static void operator delete(void *p) { EngFree(p); }
 #else
-#define GIS_LATE(f)
 #define GIS_TDELETE
 #endif
 
@@ -60,7 +58,7 @@ class CGameInfoTorpedoClass : public sRuntimeClass
 {
 public:
     virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int, unsigned int)
-    {   GIS_LATE(GIS_M2)
+    {
         return new(__FILE__, __LINE__) CGameInfoTorpedo(list);
     }
     CGameInfoTorpedoClass(char *name = "GameInfoTorpedo") : sRuntimeClass(name, 0, (RuntimeCategory)0x3f4) {}
@@ -91,18 +89,18 @@ public:
         for (int i = 0; i < 5; i++) m_flags[i] = false;
         running = true;
     }
-    virtual sRuntimeInstance *Clone() { GIS_LATE(GIS_Late) return new(__FILE__, __LINE__) CGameInfoMonitoringSensors(*this); }
+    virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) CGameInfoMonitoringSensors(*this); }
     virtual unsigned int GetClassID() { return MONITORINGSENSORS_CLASSID; }
     virtual bool IsKindOf(unsigned int id) { return id == MONITORINGSENSORS_CLASSID || sController::IsKindOf(id); }
     virtual sRuntimeClass *GetRuntimeClass();
     virtual void Action(float dt);
-    void SetDetected(); virtual ~CGameInfoMonitoringSensors() { GIS_LATE(GIS_Late2) }
+    void SetDetected(); virtual ~CGameInfoMonitoringSensors() { }
 };
 
 class CGameInfoMonitoringSensorsClass : public sRuntimeClass
 {
 public:
-    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int sim, unsigned int type) { GIS_LATE(GIS_Late) return new(__FILE__, __LINE__) CGameInfoMonitoringSensors(list, (CGameSim *)sim, type); }
+    virtual sRuntimeInstance *CreateInstance(sRuntimeInstance **list, unsigned int sim, unsigned int type) { return new(__FILE__, __LINE__) CGameInfoMonitoringSensors(list, (CGameSim *)sim, type); }
     CGameInfoMonitoringSensorsClass(char *name = "GameInfoMonitoringSensors") : sRuntimeClass(name, 0, (RuntimeCategory)0x3e8) {}
     virtual unsigned int GetClassID() { return MONITORINGSENSORS_CLASSID; }
 };

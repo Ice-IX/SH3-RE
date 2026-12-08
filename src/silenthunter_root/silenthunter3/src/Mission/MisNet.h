@@ -252,7 +252,7 @@ class CMissLogicSaveMsg : public TNetMessage<TMisNetMsg<0x7a>, 2> {
     MISNET_MSG(CMissLogicSaveMsg, 0x7a, 2)
     // In-class default constructor: inlined into CMisUnitsConfig::InstantSave (0x4c78e0),
     // while the creators call the out-of-line NAME(bool) one.
-    CMissLogicSaveMsg() : Base(false) { m_Flags = 0; MISNET_ORDER(MN_L4();) }  // FITTED: MISNET_ORDER late call (emission order, item 109)
+    CMissLogicSaveMsg() : Base(false) { m_Flags = 0; }
     unsigned char m_state[3];                    // +28
     int m_nScore;                                // +2c
     int m_nDate;                                 // +30
@@ -266,7 +266,7 @@ class CMissLogicSaveMsg : public TNetMessage<TMisNetMsg<0x7a>, 2> {
 
 class CUnitsReportTimeISMsg : public TNetMessage<TMisNetMsg<0x7b>, 2> {
     MISNET_MSG(CUnitsReportTimeISMsg, 0x7b, 2)
-    CUnitsReportTimeISMsg() : Base(false) { m_Flags = 0; m_unit.machine = 0; MISNET_ORDER(MN_L4();) }
+    CUnitsReportTimeISMsg() : Base(false) { m_Flags = 0; m_unit.machine = 0; }
     SIDNet m_unit;                               // +28
     double m_dReportTime;                        // +30
     virtual bool OnReceive(IMessenger* m);
@@ -275,7 +275,7 @@ class CUnitsReportTimeISMsg : public TNetMessage<TMisNetMsg<0x7b>, 2> {
 
 class CEventsStateISMsg : public TNetMessage<TMisNetMsg<0x7c>, 2> {
     MISNET_MSG(CEventsStateISMsg, 0x7c, 2)
-    CEventsStateISMsg() : Base(false) { m_Flags = 0; m_event.machine = 0; MISNET_ORDER(MN_L4();) }
+    CEventsStateISMsg() : Base(false) { m_Flags = 0; m_event.machine = 0; }
     SIDNet m_event;                              // +28
     unsigned char m_bActive;                     // +2c
     unsigned char m_bDone;                       // +2d
@@ -285,7 +285,7 @@ class CEventsStateISMsg : public TNetMessage<TMisNetMsg<0x7c>, 2> {
 
 class C3DUnitsDataMsg : public TNetMessage<TMisNetMsg<0x7d>, 2> {
     MISNET_MSG(C3DUnitsDataMsg, 0x7d, 2)
-    C3DUnitsDataMsg() : Base(false) { m_Flags = 0; m_unit.machine = 0; MISNET_ORDER(MN_L4();) }
+    C3DUnitsDataMsg() : Base(false) { m_Flags = 0; m_unit.machine = 0; }
     SIDNet m_unit;                               // +28
     int m_data;                                  // +2c
     virtual bool OnReceive(IMessenger* m);

@@ -1,7 +1,7 @@
 #define KERNEL_DEFER_OPERATORS  // KeyCmd.cpp -- keyboard command handler.  (FITTED: the client operators below, emission order, codegen-recipes item 109)
 #define INOUTCMD_CLASS_NAME_ARG  // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.  (FITTED opt-in of SH3Commands.h: KeyCmdClass takes its name from g_KeyCmdClass)
 #include "KeyCmd.h"
-inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new[](unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new(unsigned int size, char const *file, int line) { KC_Late(); return EngAlloc(size, file, line); } inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void __cdecl operator delete(void *p) { EngFree(p); } inline void __cdecl operator delete[](void *p) { EngFree(p); }  // FITTED (EngOperators.h's bodies; the scalar placement new calls KC_Late)
+inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new[](unsigned int size) { return EngAlloc(size, 0, 0); } inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void *__cdecl operator new[](unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void __cdecl operator delete(void *p) { EngFree(p); } inline void __cdecl operator delete[](void *p) { EngFree(p); }  // FITTED (EngOperators.h's bodies)
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_KeyCmdLink;
 #include "../../Stability/Stability.h"
@@ -105,4 +105,4 @@ void KeyCmd::Update()
                 SH3Commands::PostCommand(k->cmd, *(int *)&input->keys[k->key], 0, 0);
         }
     }
-} inline bool KeyCommand::Matches(unsigned char m) { if (mods & 0xF0) return mods == m; if (!((mods ^ m) & 0x0F)) return true; return false; } inline void KC_Late() {} inline void KC_L2() { KC_L3(); } inline void KC_L3() {} inline void KC_M2() { KC_M3(); } inline void KC_M3() { KC_M4(); } inline void KC_M4() {} void KC_Ref() { if (0) ((KeyCmd *)0)->KeyCmd::~KeyCmd/**/(); }  // FITTED (emission order, codegen-recipes item 109): Matches (true is the je target in KeyCmd::Update); the late chains; KC_Ref, an unreferenced dead direct reference that compiles ~KeyCmd before ??_G
+} inline bool KeyCommand::Matches(unsigned char m) { if (mods & 0xF0) return mods == m; if (!((mods ^ m) & 0x0F)) return true; return false; } void KC_Ref() { if (0) ((KeyCmd *)0)->KeyCmd::~KeyCmd/**/(); }  // FITTED (emission order, codegen-recipes item 109): Matches (true is the je target in KeyCmd::Update); the late chains; KC_Ref, an unreferenced dead direct reference that compiles ~KeyCmd before ??_G

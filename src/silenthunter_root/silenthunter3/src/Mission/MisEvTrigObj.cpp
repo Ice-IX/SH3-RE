@@ -11,7 +11,7 @@
 #include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #line 6
 
-inline void MT_L1(); inline void MT_L2(); inline void MT_L3(); inline void MT_L4(); inline void MT_L5(); inline void MT_L6(); inline void MT_L7(); inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // FindObjective: name is ours (import order, fableL18): sh3.exe loads CMission::FindObjectiveByName in front of FindMapZoneByName of CheckZoneTrigger, the first function of the object, so a dropped COMDAT at the head of the object names it: an inline around the call that both users expand (byte-identical).  MT_L1..7: FITTED (emission order, pb25): the late chain (no code), defined on the last line; codegen-recipes items 104/108
+inline CObjective* FindObjective(CMission* m, const char* name) { return m->FindObjectiveByName(name); }   // FindObjective: name is ours (import order, fableL18): sh3.exe loads CMission::FindObjectiveByName in front of FindMapZoneByName of CheckZoneTrigger, the first function of the object, so a dropped COMDAT at the head of the object names it: an inline around the call that both users expand (byte-identical).
 // How mission scripting works (sh3.exe; evaluated every 91 s of game time by
 // CMisUnitsConfig::ApplyLogicUpdate, MisUnits.cpp).  The objects come from the mission file
 // (SimData CMission): objectives, triggers and events, each identified by its SimData class id.
@@ -50,7 +50,7 @@ inline void MT_L1(); inline void MT_L2(); inline void MT_L3(); inline void MT_L4
 //
 // FUNCTION: SH3 0x004b5970
 void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
-{ MT_L3();
+{
     if (!m_bIsServer)
         return;
     if (obj->m_nType == 2 || obj->m_nType == 3)
@@ -71,7 +71,7 @@ void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
 
 // FUNCTION: SH3 0x004b5580
 void CMisUnitsConfig::CheckNameTrigger(CCountTrigger* trig, SUnitKilledEvent* ev)
-{ MT_L1();
+{
     if (STAB_SEL(trig->m_nArg && ev->m_pszGroup && strcmp(ev->m_pszGroup, (const char*)trig->m_nArg) == 0, strcmp(ev->m_pszGroup, (const char*)trig->m_nArg) == 0))   // MIS-07: a nameless trigger/unit is no match
         trig->m_nCount++;
     if (!trig->m_bTriggered && trig->m_nCount >= trig->m_nArg2)
@@ -80,7 +80,7 @@ void CMisUnitsConfig::CheckNameTrigger(CCountTrigger* trig, SUnitKilledEvent* ev
 
 // FUNCTION: SH3 0x004b55e0
 void CMisUnitsConfig::CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* ev)
-{ MT_L1();
+{
     if (trig->m_bTriggered)
         return;
     if (STAB_SEL(trig->m_nArg && ev->m_pszName && strcmp(ev->m_pszName, (const char*)trig->m_nArg) == 0, strcmp(ev->m_pszName, (const char*)trig->m_nArg) == 0))   // MIS-07
@@ -90,7 +90,7 @@ void CMisUnitsConfig::CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* e
 STAB_SWITCH(FixMissionTimeTrigger, 0)
 // FUNCTION: SH3 0x004b5a30
 void CMisUnitsConfig::CheckTimeTrigger(CTimeTrigger* trig)
-{ MT_L3();
+{
     long time = m_pTime->m_nTime;
     long date = m_pTime->m_nDate;
     if (trig->m_bTriggered)
@@ -144,7 +144,7 @@ void CMisUnitsConfig::CheckZoneTrigger(CZoneTrigger* trig)
 
 // FUNCTION: SH3 0x004b5bb0
 void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
-{ MT_L4();
+{
     ev->m_bDone = true;
     if (*(unsigned int*)&((CEventUpdInst *)ev)->m_nFlags & 1) {
         CUnit* unit = mgr->m_pMission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
@@ -185,7 +185,7 @@ void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
 
 // FUNCTION: SH3 0x004b5d20
 bool CMisUnitsConfig::AreObjectivesComplete()
-{ MT_L4();
+{
     CMission* m = ((CMissionMgr*)g_pSim)->m_pMission;
     int n = m->m_objectives.m_size;
     for (int i = 0; i < n; i++) {
@@ -200,7 +200,7 @@ bool CMisUnitsConfig::AreObjectivesComplete()
 
 // FUNCTION: SH3 0x004b5d80
 void CMisUnitsConfig::UpdateTriggers()
-{ MT_L4();
+{
     for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_triggers.m_size; i++) {
         CTrigger* trig = ((CMissionMgr*)g_pSim)->m_pMission->m_triggers.m_data[i];
         switch (trig->GetTypeID()) {
@@ -232,7 +232,7 @@ void CMisUnitsConfig::UpdateTriggers()
 
 // FUNCTION: SH3 0x004b5e50
 void CMisUnitsConfig::UpdateObjectives()
-{ MT_L4();
+{
     for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_objectives.m_size; i++) {
         CObjective* obj = ((CMissionMgr*)g_pSim)->m_pMission->m_objectives.m_data[i];
         if (obj->IsType(OBJECTIVE_REACH_ZONE))
@@ -242,7 +242,7 @@ void CMisUnitsConfig::UpdateObjectives()
 
 // FUNCTION: SH3 0x004b5eb0
 void CMisUnitsConfig::UpdateEvents()
-{ MT_L4();
+{
     for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_events.m_size; i++) {
         CEvent* ev = ((CMissionMgr*)g_pSim)->m_pMission->m_events.m_data[i];
         if (!ev->m_bFired || ev->m_bDone)
@@ -263,7 +263,7 @@ void CMisUnitsConfig::UpdateEvents()
 
 // FUNCTION: SH3 0x004b5f50
 bool CMisUnitsConfig::UpdateEventTriggers(CEvent* ev)
-{ MT_L4();
+{
     if (ev->m_triggerNames.m_size != ev->m_triggers.m_size) { STAB_DO(ev->m_triggers.m_size = 0)   // MIS-20: re-resolve from scratch (no growth per logic step)
         for (int i = 0; i < ev->m_triggerNames.m_size; i++) {
             CTrigger* trig = ((CMissionMgr*)g_pSim)->m_pMission->FindTriggerByName(ev->m_triggerNames[i]);
@@ -282,14 +282,14 @@ bool CMisUnitsConfig::UpdateEventTriggers(CEvent* ev)
 
 // FUNCTION: SH3 0x004b6000
 void CMisUnitsConfig::ResolveEventTriggers()
-{ MT_L4();
+{
     for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_events.m_size; i++)
         UpdateEventTriggers(((CMissionMgr*)g_pSim)->m_pMission->m_events.m_data[i]);
 }
 
 // FUNCTION: SH3 0x004b5640
 void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CMissionMgr* mgr)
-{ MT_L1();
+{
     if (g_pRadioReports->AreRadioReportsOn() || ((CEventMessage *)ev)->m_b45) {
         g_pRadioReports->ShowRadioMessage((CGameSim*)mgr, (CLogbook*)((char*)mgr->m_pRemover + 0x27d8), (char*)((CEventMessage *)ev)->m_pszTarget, ((CEventMessage *)ev)->m_b45, 0, 0);
         ev->m_bDone = true;
@@ -301,7 +301,7 @@ void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CMissionMgr* mgr)
 
 // FUNCTION: SH3 0x004b56b0
 void CMisUnitsConfig::DoObjectiveEvent(CEvent* ev, CMissionMgr* mgr)
-{ MT_L1();
+{
     CObjective* obj = FindObjective(mgr->m_pMission, ((CEventUpdObj *)ev)->m_pszTarget);
     if (!obj)
         return;
@@ -322,7 +322,7 @@ void CMisUnitsConfig::DoObjectiveEvent(CEvent* ev, CMissionMgr* mgr)
 
 // FUNCTION: SH3 0x004b5720
 void CMisUnitsConfig::UpdatePatrolOrders()
-{ MT_L1();
+{
     if (!m_pPos || !CP_NULL_GRID_ORDER(m_pszGrid))   // (community-patch build: stiebler.null_grid_fix may install an order)
         return;
     if (!m_bReached && strcmp(m_pszGrid, GetGridName(m_pPos, false)) == 0)
@@ -336,7 +336,7 @@ void CMisUnitsConfig::UpdatePatrolOrders()
 
 // FUNCTION: SH3 0x004b5800
 bool IsStaticClass(int cls)
-{ MT_L1();
+{
     if (cls >= 500 && cls <= 501)
         return true;
     return false;
@@ -344,7 +344,7 @@ bool IsStaticClass(int cls)
 
 // FUNCTION: SH3 0x004b5900
 void CMisUnitsConfig::UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEvent* ev)
-{ MT_L2();
+{
     if (obj->m_nType == 2 || obj->m_nType == 3)
         return;
     if (STAB_SEL(obj->m_nArg && ev->m_pszGroup && strcmp(ev->m_pszGroup, (const char*)obj->m_nArg) == 0, strcmp(ev->m_pszGroup, (const char*)obj->m_nArg) == 0))   // MIS-07
@@ -741,7 +741,7 @@ void CMisUnitsConfig::UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEv
 
 // FUNCTION: SH3 0x004b5af0 (side filter reads trig->m_nArg2 at each test: the side==1 re-test after IsSubmarineType() stays)
 void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, SUnitKilledEvent* ev)
-{ MT_L3();
+{
     int cls = ev->m_nClass;
     if (IsAircraftClass(cls) || IsLandClass(cls) || cls == 105 || cls == 203 || cls == 306 ||
         cls == 408 || cls >= 500 && cls <= 501)
@@ -755,7 +755,7 @@ void CMisUnitsConfig::UpdateTonnageTrigger(CCountTrigger* trig, SUnitKilledEvent
 
 // FUNCTION: SH3 0x004b5820 (side filter reads obj->m_nArg2 at each test, no side local: the re-test stays)
 void CMisUnitsConfig::UpdateTonnageObjective(CDestroyObjective* obj, SUnitKilledEvent* ev)
-{ MT_L1();
+{
     if (obj->m_nType == 2 || obj->m_nType == 3)
         return;
     int cls = ev->m_nClass;
@@ -1134,4 +1134,4 @@ void CMisUnitsConfig::UpdateTonnageObjective(CDestroyObjective* obj, SUnitKilled
 //
 //
 
-inline void MT_L7() { MT_L6(); } inline void MT_L6() { MT_L5(); } inline void MT_L5() { MT_L4(); } inline void MT_L4() { MT_L3(); } inline void MT_L3() { MT_L2(); } inline void MT_L2() { MT_L1(); } inline void MT_L1() {}   // All functions of 0x4b54d0-0x4b604f are annotated (CTDC: MisTDC.cpp).
+  // All functions of 0x4b54d0-0x4b604f are annotated (CTDC: MisTDC.cpp).

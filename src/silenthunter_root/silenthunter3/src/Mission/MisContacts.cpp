@@ -1,7 +1,7 @@
 #define KERNEL_DEFER_OPERATORS  // FITTED (emission order, item 105): operators below, ??3 deferred. MisContacts.cpp -- sensor contacts of the player's side.
 #define MSGNET_CREATOR_GETCREATOR_FIRST  // FITTED: IMessageNet.h opt-in (emission order only)
 #define MISCONTACTS_ORDER(x) x  // FITTED opt-in (MisContacts.h, emission order only). Every sensor report (own sensors, radio reports from other units, the player's own unit)
-inline void MC_L1(); inline void MC_L2(); inline void MC_L3(); inline void MC_L4(); inline void MC_L5(); inline void MC_L6(); inline void MC_L7(); inline void MC_L8();  // becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
+// becomes an sUnitContact, a network-replicated object kept in g_pContactList and owned by
 #define MISCONTACTS_OOL(x) ;  // FITTED opt-in (MisContacts.h). the CContactsManager controller.  The player's targeting helper (CSubTargeting, g_pSubWeapon, 0x4b3f80-0x4b51ff) is MisTargeting.cpp (pb26 split; its lines here are `//` pads: __LINE__ users).
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
@@ -204,7 +204,7 @@ extern bool g_bRealismRecognition;   // 0x5546c8 (MisTargeting.cpp)
 int GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);
 bool TargetWithAAGun(sUnitContact* c);
 __declspec(noinline) bool PointInBox(float* box, float* p);
-inline void MC_L1(); inline void MC_L2(); inline void MC_L3(); inline void MC_L4(); inline void MC_L5(); inline void MC_L6(); KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void __cdecl operator delete(void *p) { EngFree(p); MC_L2(); }   // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/105/108
+KERNEL_API inline void *__cdecl operator new(unsigned int size, char const *file, int line) { return EngAlloc(size, file, line); } inline void *__cdecl operator new(unsigned int size) { return EngAlloc(size, 0, 0); } inline void __cdecl operator delete(void *p) { EngFree(p); }   // FITTED (emission order): the late chain (no code), defined on the last line; codegen-recipes items 104/105/108
 sUnitContact* g_pContactList;           // 0x554694
 sUnitContact* g_pOwnContact;         // 0x554698
 sUnitContact* g_pSelectedContact;       // 0x55469c
@@ -306,7 +306,7 @@ inline bool IsMerchantType(int type) { if (type >= 200 && type <= 203) return tr
 sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir,
                                               float speed, float range, unsigned int flags, int type, int side,
                                               int count)
-{ MC_L6();
+{
     sUnitContact* c = LookupContact(unit);
     bool created = false;
     if (!c) {
@@ -422,7 +422,7 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
 // FUNCTION: SH3 0x004b3490
 sUnitContact* CContactsManager::UpdatePlayerContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos,
                                                     float* dir, float speed, float range, int side)
-{ MC_L5();
+{
     if (!g_pOwnContact) {
         sUnitContact* own = new(__FILE__, __LINE__) sUnitContact(&g_pOwnContact);
         g_pOwnContact = own;
@@ -709,13 +709,13 @@ sUnitContact::sUnitContact(bool remote)
 // FUNCTION: SH3 0x004b2e00
 sUnitContact* g_stabCrewPromptContact;   // GA-09: the contact the layout's crew order prompt is open for (SH3/Pages/PageLayout.cpp); cleared here when it is freed
 sUnitContact::~sUnitContact()
-{ MC_L1();
+{
     STAB_DO(if (g_stabCrewPromptContact == this) g_stabCrewPromptContact = 0)   // GA-09
 }
 
 // FUNCTION: SH3 0x004b2e40
 float sUnitContact::DistanceTo(CEarthCoords* pos)
-{ MC_L1();
+{
     double dx = m_samples[0].m_pos.m_dX - pos->m_dX;
     double dz = m_samples[0].m_pos.m_dZ - pos->m_dZ;
     float dy = m_samples[0].m_pos.m_fY - pos->m_fY;
@@ -725,7 +725,7 @@ float sUnitContact::DistanceTo(CEarthCoords* pos)
 // FUNCTION: SH3 0x004b2e80
 CContactsManager::CContactsManager(sRuntimeInstance** list, SOwner* owner, CPlatformsInfo* platforms)
     : sController(list), MsgNet::CMessage(true)
-{ MC_L1();
+{
     g_pContactsMgr = this;
     m_pOwner = owner;
     m_pPlatforms = platforms;
@@ -747,14 +747,14 @@ CContactsManager::CContactsManager(sRuntimeInstance** list, SOwner* owner, CPlat
 // CContactsManager `scalar deleting destructor'
 
 // FUNCTION: SH3 0x004b3350
-namespace MsgNet { template <> inline IBaseObject *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::CreateObject() { MC_L3(); return new("../MessageNet/IMessageNet.h", 285) sUnitContact(false); } }  // FITTED (emission order, item 108): specialised, body and literal file/line as IMessageNet.h
+namespace MsgNet { template <> inline IBaseObject *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::CreateObject() { return new("../MessageNet/IMessageNet.h", 285) sUnitContact(false); } }  // FITTED (emission order, item 108): specialised, body and literal file/line as IMessageNet.h
 
 // STUB: SH3 0x004b3380
 // Bytes identical (CTypeID/CEarthCoords ctors now zero the coords); remaining reloc errors
 // come from vtable inference shared with mis-bound stubs.
 sUnitContact::sUnitContact(sUnitContact** list)
     : sAutoList((sAutoList**)list), MsgNet::CMessage(true)
-{ MC_L3();
+{
     Init();
 }
 
@@ -765,7 +765,7 @@ sUnitContact::sUnitContact(sUnitContact** list)
 // FUNCTION: SH3 0x004b2f80
 // own: one g_pOwnContact read per contact (sh3.exe keeps it in ebp for the side test and both distances).
 void CContactsManager::UpdateClosest()
-{ MC_L2();
+{
     if (!m_newFlags)
         return;
     sUnitContact* closest[5];
@@ -802,7 +802,7 @@ void CContactsManager::UpdateClosest()
 // FUNCTION: SH3 0x004b3120
 // The contact of a unit or group the units config removes (MisUnits.cpp RemoveGroup / RemoveUnitFromGroup / Init).
 void CContactsManager::RemoveContact(void* unit)
-{ MC_L2();
+{
     sUnitContact* c = LookupContact((SContactUnit*)unit);
     if (c) {
         c->m_bRemoved = true;
@@ -820,7 +820,7 @@ void CContactsManager::RemoveContact(void* unit)
 // bestDist is a local copy of maxDist; cl homes it in an argument slot (the original's [esp+0x18]).
 sUnitContact* CContactsManager::FindNearest(CEarthCoords* pos, int side, unsigned int flags, float maxDist,
                                             bool (*filter)(int))
-{ MC_L2();
+{
     sUnitContact* best = 0; float bestDist = maxDist;
     for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         if (c->m_bRemoved)
@@ -845,7 +845,7 @@ sUnitContact* CContactsManager::FindNearest(CEarthCoords* pos, int side, unsigne
 // Same local bestDist as 0x4b3190.  side (2nd arg) is unused (0x4b3271-0x4b3299 never read it).
 sUnitContact* CContactsManager::FindNearestEx(CEarthCoords* pos, int side, unsigned int flags, float maxDist,
                                               void* ctx, bool (*filter)(int), bool (*accept)(sUnitContact*, void*))
-{ MC_L2();
+{
     sUnitContact* best = 0; float bestDist = maxDist;
     for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         if (c->m_bRemoved)
@@ -905,7 +905,7 @@ typedef CNetStream CContactArchive;
 
 // FUNCTION: SH3 0x004b36b0
 bool CNetStream::ReadBytes(void* data, unsigned int n)
-{ MC_L5();
+{
     for (unsigned int i = 0; i < n; i++) {
         if (error)
             return false;
@@ -930,7 +930,7 @@ inline const char* InfoName(SPlatformInfo* info)   // not static (FITTED, item 9
 // lifetime and whether it is the own-boat contact.
 // FUNCTION: SH3 0x004b3c10
 void sUnitContact::Serialize(MsgNet::CMsgStream* s)
-{ MC_L6();
+{
     CContactArchive* ar = (CContactArchive*)s;
     ar->Serialize(&m_To);
     ar->SerializeBlock(m_samples, sizeof(m_samples));
@@ -1478,4 +1478,3 @@ float __cdecl GetSpeedKnots(struct SUnitSim* unit);             // 0x4b7f90 (Log
 //
 //
 //
-inline void MC_L6() { MC_L5(); } inline void MC_L5() { MC_L4(); } inline void MC_L4() { MC_L3(); } inline void MC_L3() { MC_L2(); } inline void MC_L2() { MC_L1(); } inline void MC_L1() {}   // FITTED (emission order): the late chain

@@ -31,7 +31,7 @@ static float g_53cbf8 = 1.0f;                               // 0x53cbf8  flash f
 // The gui dials (Menu library; m_values[0] +0x10, [1], [5] +0x24, [8] +0x30, [9] are read).
 #include "../../Menu/Gui/GuiDials.h"
 
-inline void PL_Late(); inline void PL_Late2();   // FITTED (emission order), defined on the last line
+  // FITTED (emission order), defined on the last line
 #ifdef CP_ENABLED                   // community-patch hook (stiebler.weather_meter, WP8; docs/community-patches/PLAN.md)
 #include "../../CommunityPatches/CPStieblerSim.h"
 #else                               // the byte-identical build: nothing (no include: it takes a $L number)
@@ -584,7 +584,7 @@ void CPageLayout::Draw(void* cam)
 // Shows the cursor when the mouse is over the layout's bar (0x3f000001).
 // FUNCTION: SH3 0x0047c130
 void CPageLayout::UpdateCursor()
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     if ((g_MenuInput.m_events & 1) && !m_170) {
         MenuItem* bar = FindByID(0x3f000001, 0, false);
         if (bar && bar->m_state) {
@@ -607,7 +607,7 @@ void CPageLayout::UpdateCursor()
 // The scroll buttons of the crew bar (0x3f010017..19) and of the crew groups (0x3f040004/5).
 // FUNCTION: SH3 0x0047c250
 bool CPageLayout::OnScrollButton(unsigned int id)
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     switch (id) {
     case 0x3f010018:
         if (IsCrewBarShown()) {
@@ -662,7 +662,7 @@ inline int FloatBitsInt(float f)
 // The crew bar parts, the dials and the dial texts (time compression, speed, depth, ...).
 // FUNCTION: SH3 0x0047c380
 void CPageLayout::Update47c380(float dt)
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     if (m_110) {
         for (int k = 0; k < 3; k++) {
             for (int s = 0; s < 2; s++) {
@@ -726,7 +726,7 @@ inline bool IsUnderItemL(MenuItem* it, MenuItem* ref)
 
 // FUNCTION: SH3 0x0047c670 (with m_170 stored first the 0x403 branch of the first m_174 close gets its own return tail; the last walk starts from g_MenuFocus_p3, a copy as sh3.exe 0x47ca56; the career read written out in the loop (not CareerLayout()) fixes the counter/zero registers (permute.py); fableA2: both m_174 walks through IsUnderItemL)
 void CPageLayout::Update47c670()
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     for (int i = 0; i < 6; i++) {
         if ((*(CGameInfo**)((char*)g_pGame->m_sim + 0x83c))->IsCrewSlotFilled(i)) {
             ((MenuControl*)m_16c[i])->m_focusable = 1;
@@ -784,7 +784,7 @@ void CPageLayout::Update47c670()
 // crew bar refresh.
 // FUNCTION: SH3 0x0047cad0
 void CPageLayout::Update47cad0(float dt)
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     for (int i = UnitsCfgL()->m_list.m_nCount - 1; i >= 0; i--) {
         SCrewNodeL* n = (SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_7ec)->m_list.GetEntry(i);
         if (!n || n->m_count)
@@ -842,7 +842,7 @@ void CPageLayout::Update47cad0(float dt)
 // ranges of the bridge object 0x3924fc6b.  The "zoom" reading is not confirmed.)
 // FUNCTION: SH3 0x0047ce20
 void CPageLayout::Update47ce20(float dt)
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     STAB_DO(if (m_598[0] && m_598[0]->m_parent) m_598[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0) STAB_ORIG(m_598[0]->m_parent->m_state = GetGameplaySettings()->m_bSwitch[15] == 0)   // GA-15: the loop below tests m_598[i]
     if (g_layoutZoomTimer < 0.0f) {
         g_layoutZoomTimer = 0;
@@ -900,7 +900,7 @@ void CPageLayout::Update47ce20(float dt)
 // Closes the crew order menu; cmd != 0: the chosen order (and "always" for the unit type).
 // FUNCTION: SH3 0x0047d020
 void CPageLayout::CloseCrewMenu(int cmd)
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     if (SH3Commands::IsContextActive("ModalMsg"))
         SH3Commands::PopContext();
     STAB_DO(if (m_5c8 && (sUnitContact*)m_5c8 != g_stabCrewPromptContact) m_5c8 = 0)   // GA-09: the contact was freed while the prompt was open: no category read, no gun target
@@ -920,7 +920,7 @@ void CPageLayout::CloseCrewMenu(int cmd)
 // Shows a hint text for 5 seconds.
 // FUNCTION: SH3 0x0047d0c0
 void CPageLayout::ShowHint(int id)
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     MenuItem* text = FindByID(0x3f350002, m_650, true);
     MenuItem* back = FindByID(0x3f350001, m_650, true);
     if (text) {
@@ -944,7 +944,7 @@ static int StabDaysInMonth(int month, int year)
 }
 // FUNCTION: SH3 0x0047d160
 void CPageLayout::UpdateClock(bool force)
-{ PL_Late();   // FITTED: emission order (an empty inline defined at the end: end phase after Draw, as sh3.exe)
+{
     SYSTEMTIME* t = (SYSTEMTIME*)((char*)g_pGame->m_sim + 0x82c);
     if (force || m_64c != t->wMinute) {
         int hour = t->wHour;
@@ -984,11 +984,11 @@ void CPageLayout::UpdateClock(bool force)
 }
 
 // FUNCTION: SH3 0x0047d260 CPageLayout::`scalar deleting destructor'
-__forceinline CPageLayout::~CPageLayout() { PL_Late(); EngFree(m_16c); }   // FITTED (emission order: ??_G waits for it, end sweep 2; __forceinline keeps it inlined into ??_G)
+__forceinline CPageLayout::~CPageLayout() { EngFree(m_16c); }   // FITTED (emission order: ??_G waits for it, end sweep 2; __forceinline keeps it inlined into ??_G)
 
 // FUNCTION: SH3 0x0047d2b0
 void CPageLayout::OnOpen()
-{ PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     m_5b0 = FindByID(0x3f010011, 0, false);
     if (m_5b0)
         m_5b0->MenuText::SetText(m_118);
@@ -1028,7 +1028,7 @@ void CPageLayout::OnOpen()
 
 // FUNCTION: SH3 0x0047d450
 void CPageLayout::ResetAlpha()
-{ PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     MenuPage::ResetAlpha();
     Show(true, 0, true);
     SetStatus("");
@@ -1054,7 +1054,7 @@ void CPageLayout::ResetAlpha()
 
 // FUNCTION: SH3 0x0047d5b0
 void CPageLayout::Refresh()
-{ PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     CloseCrewMenu(0);
     MenuPage::Refresh();
     ShowLayoutItem(m_174, false, false);
@@ -1074,7 +1074,7 @@ void CPageLayout::Refresh()
 // marks, the hint flash and the clock.  m_5ac is the 1.5 s dark fade drawn after opening.
 // FUNCTION: SH3 0x0047d670
 void CPageLayout::Action(float dt)
-{ PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     if (m_state == 1) {
         m_5ac = m_5ac <= 0.0f ? 0.0f : m_5ac - dt;
         if (IsTimeStopped() && IsPageActive(0x21000000))
@@ -1161,7 +1161,7 @@ done:                                                                   \
 // A click on a layout item: the crew menu answers, then the commands and sub menus.
 // FUNCTION: SH3 0x0047d750
 bool CPageLayout::OnLayoutButton(unsigned int id)
-{ PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     switch (id) {
     case 0x3f340002:
         CloseCrewMenu(2);
@@ -1196,7 +1196,7 @@ struct SLayoutUnit {
 STAB_SWITCH(AutoEngageDefault, 1)       // GA-01
 // FUNCTION: SH3 0x0047db50 (an IsAbove test per arm, cross-jumped by cl; the explicit return after the menu setup lets cl push edi after the early returns)
 bool CPageLayout::OpenCrewMenu(SLayoutUnit* unit)
-{ PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     if (!unit) {
         CloseCrewMenu(0);
         return false;
@@ -1265,7 +1265,7 @@ bool CPageLayout::OpenCrewMenu(SLayoutUnit* unit)
 //                          unless the open menu was that page or the shell page (a toggle).
 // FUNCTION: SH3 0x0047dd10
 int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
-{ PL_Late2();   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
+{   // FITTED: emission order (an empty inline defined at the end, itself deferred: end sweep 2 after ??_G, as sh3.exe)
     switch (msg) {
     case SLIDER_UPDATE: {
         int v = m_188->m_104 - m_188->m_100;
@@ -1406,4 +1406,4 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
     }
 def:
     return MenuGroup::Message(msg, a, b);
-} inline void PL_Late() {} inline void PL_Late3(); inline void PL_Late2() { PL_Late3(); } inline void PL_Late3() {}   // FITTED: no code
+}

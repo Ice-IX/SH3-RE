@@ -3,7 +3,7 @@
 #define SH3COMMANDS_KEYCMD_H
 #include "../SH3Commands.h"
 #include "KeyCmd_decls.h"
-struct KeyCommand; inline void KC_Late(); inline void KC_L2(); inline void KC_L3(); inline void KC_M2(); inline void KC_M3(); inline void KC_M4(); void *__cdecl operator new[](unsigned int, char const *, int); void *__cdecl operator new(unsigned int, char const *, int); void __cdecl operator delete(void *); void __cdecl operator delete[](void *);  // FITTED (emission order, codegen-recipes item 109): empty late inlines defined on the last line of KeyCmd.cpp; the client operators (KERNEL_DEFER_OPERATORS) defined there
+struct KeyCommand; void *__cdecl operator new[](unsigned int, char const *, int); void *__cdecl operator new(unsigned int, char const *, int); void __cdecl operator delete(void *); void __cdecl operator delete[](void *);  // FITTED (emission order, codegen-recipes item 109): empty late inlines defined on the last line of KeyCmd.cpp; the client operators (KERNEL_DEFER_OPERATORS) defined there
 class KeyCmd : public InOutCmd
 {
 public:
@@ -13,7 +13,7 @@ public:
     virtual bool IsKindOf(unsigned int classID);  // INOUTCMD_ISKINDOF(KeyCmd), defined after ~KeyCmd (FITTED)
     virtual void LoadConfig(CIniFile *ini);     // reads the [Commands] key bindings
     virtual void Update();                      // polls sInput, posts bound commands
-    virtual void Execute(int cmd, int p1, int p2, int p3);  // defined after g_KeyCmdClass (FITTED)  static void operator delete(void *p) { EngFree(p); KC_L2(); }  // FITTED: the global one's body, ??_G late
+    virtual void Execute(int cmd, int p1, int p2, int p3);  // defined after g_KeyCmdClass (FITTED)  static void operator delete(void *p) { EngFree(p); }  // FITTED: the global one's body, ??_G late
     KeyCommand *m_keys;     // +0x44 new[]'ed, MaxKeyCommandsNb entries
     int         m_nbKeys;   // +0x48
 };
@@ -44,9 +44,9 @@ struct KeyCommand
 
 
 };
-inline KeyCmd::~KeyCmd() { delete[] m_keys; KC_M2(); }
-inline bool KeyCmd::IsKindOf(unsigned int classID) { KC_Late(); return classID == KeyCmd::CLASS_ID || classID == InOutCmd::CLASS_ID || sController::IsKindOf(classID); }
-inline KeyCmd::KeyCmd(sRuntimeInstance **list) : InOutCmd(list) { m_keys = 0; m_nbKeys = 0; KC_Late(); }
+inline KeyCmd::~KeyCmd() { delete[] m_keys; }
+inline bool KeyCmd::IsKindOf(unsigned int classID) { return classID == KeyCmd::CLASS_ID || classID == InOutCmd::CLASS_ID || sController::IsKindOf(classID); }
+inline KeyCmd::KeyCmd(sRuntimeInstance **list) : InOutCmd(list) { m_keys = 0; m_nbKeys = 0; }
 DECLARE_INOUTCMD_CLASS(KeyCmd)
 
 #endif

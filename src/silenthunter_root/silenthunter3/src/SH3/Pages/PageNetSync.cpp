@@ -10,7 +10,6 @@
 #include <math.h>
 #include "PageNetSync_ext.h"
 #include "PageNetSync.h"
-inline void NSY_L1(); inline void NSY_L2();  // FITTED: empty late inlines (emission order), defined on the last line
 // A chat line sent to the other players (type 0x1a45, 0x12c bytes).
 class CPNSTextMessage : public CMessage {
 public:
@@ -97,7 +96,7 @@ namespace MsgNet { template <> inline IObjectCreator* TObjectCreator<CPNSTextMes
 // FUNCTION: SH3 0x004856b0 CNetStream::WriteBytes -- not called from this TU (callers SaveMsgs 0x495f4f.., MisContacts);
 //   emitted here through the FITTED reference in CPNSTextMessage::Serialize
 // FUNCTION: SH3 0x00485700 CPNSTextMessage::`scalar deleting destructor'
-inline bool CNetStream::Serialize/**/(MsgNet::SIDNet* id) { NSY_L2(); if (writing) { unsigned short v = id->id; if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; } if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)id)[1] = (unsigned char)x; ((unsigned char*)id)[0] = (unsigned char)(x >> 8); pos += 2; return true; }  // NetStream.h's body (NETSTREAM_OOL; FITTED, emission order, codegen-recipes item 110)
+inline bool CNetStream::Serialize/**/(MsgNet::SIDNet* id) { if (writing) { unsigned short v = id->id; if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; } if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)id)[1] = (unsigned char)x; ((unsigned char*)id)[0] = (unsigned char)(x >> 8); pos += 2; return true; }  // NetStream.h's body (NETSTREAM_OOL; FITTED, emission order, codegen-recipes item 110)
 // FUNCTION: SH3 0x00485730
 CPageNetSync::CPageNetSync(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x53000000)
@@ -141,7 +140,7 @@ void CPageNetSync::SaveScrollOrigin()
 // CPNSTextMessages addressed to it arrive in HandleMessage.
 // FUNCTION: SH3 0x00485910 (the object pointer through an IBaseObject* local, as in PageNetSession::ResetAlpha)
 void CPageNetSync::ResetAlpha()
-{ NSY_L1();  // FITTED (emission order, codegen-recipes item 110; no code)
+{  // FITTED (emission order, codegen-recipes item 110; no code)
     m_editing = false;
     m_defaultFocus = 0x53000003;
     MenuPage::ResetAlpha();
@@ -229,7 +228,7 @@ bool CPageNetSync::SetLineText(int id, const char* text)
 // antenna's limit).  True also when the sub-object is missing.
 // FUNCTION: SH3 0x00485c40
 bool CPageNetSync::IsOutOfRangeA()
-{ NSY_L1();  // FITTED (emission order, codegen-recipes item 110; no code)
+{  // FITTED (emission order, codegen-recipes item 110; no code)
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
     if (!ctl)
         return true;
@@ -239,7 +238,7 @@ bool CPageNetSync::IsOutOfRangeA()
 
 // FUNCTION: SH3 0x00485cb0
 bool CPageNetSync::IsOutOfRangeB()
-{ NSY_L1();  // FITTED (emission order, codegen-recipes item 110; no code)
+{  // FITTED (emission order, codegen-recipes item 110; no code)
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
     if (!ctl)
         return true;
@@ -255,7 +254,7 @@ bool CPageNetSync::IsOutOfRangeB()
 // (20 s); then close the input line.
 // FUNCTION: SH3 0x00485df0
 int CPageNetSync::Message(int msg, unsigned int a, unsigned int b)
-{ NSY_L2();  // FITTED (emission order, codegen-recipes item 110; no code)
+{  // FITTED (emission order, codegen-recipes item 110; no code)
     if (msg == EDITBOX_ENDEDIT) {
         if (!g_pGame->m_net.m_40[1] && IsOutOfRangeA())
             AddLine(g_MenuStrings.GetString(0xc17), 20.0f);
@@ -277,7 +276,7 @@ int CPageNetSync::Message(int msg, unsigned int a, unsigned int b)
 // 0x3420f55b controller of that player's unit is called.
 // FUNCTION: SH3 0x00485ec0
 void CPageNetSync::Action(float dt)
-{ NSY_L2();  // FITTED (emission order, codegen-recipes item 110; no code)
+{  // FITTED (emission order, codegen-recipes item 110; no code)
     char buf[0x400];
     MenuPage::Action(dt);
     if (m_state != 1)
@@ -343,7 +342,7 @@ void CPageNetSync::Action(float dt)
 
 // FUNCTION: SH3 0x004861f0
 bool CPageNetSync::RemoveLine(int id)
-{ NSY_L2();  // FITTED (emission order, codegen-recipes item 110; no code)
+{  // FITTED (emission order, codegen-recipes item 110; no code)
     CNetTextLine* n;
     for (n = m_head; n; n = n->m_next)
         if (n->m_id == id)
@@ -380,7 +379,7 @@ __forceinline INetPlayersS* GetNetPlayers()
 // option is off and the receiver is out of range.
 // FUNCTION: SH3 0x00486270
 bool CPageNetSync::HandleMessage(IBaseObject* sender)
-{ NSY_L2();  // FITTED (emission order, codegen-recipes item 110; no code)
+{  // FITTED (emission order, codegen-recipes item 110; no code)
     char buf[0x400];
     if (sender->GetObjectType() != 0x1a45)
         return false;
@@ -399,7 +398,7 @@ bool CPageNetSync::HandleMessage(IBaseObject* sender)
 }
 
 // FUNCTION: SH3 0x00486390 CNetStream::ReadStr
-inline bool CNetStream::ReadStr(char* s) { NSY_L2(); unsigned char len; if (!ReadByteI(&len)) return false; if (!ReadBytes(s, len)) return false; s[len] = 0; return true; }  // NetStream.h's body (NETSTREAM_OOL; FITTED, emission order, codegen-recipes item 110)
+inline bool CNetStream::ReadStr(char* s) { unsigned char len; if (!ReadByteI(&len)) return false; if (!ReadBytes(s, len)) return false; s[len] = 0; return true; }  // NetStream.h's body (NETSTREAM_OOL; FITTED, emission order, codegen-recipes item 110)
 // FUNCTION: SH3 0x0051b310 dynamic initializer of CPNSTextMessage::s_creator
 // FUNCTION: SH3 0x0051c930 atexit destructor of CPNSTextMessage::s_creator
 
@@ -421,4 +420,4 @@ void CPNSTextMessage::Serialize(CMsgStream* stream)
 void CPageNetSync::Back()
 {
     MenuPage::Back();
-} inline void NSY_L1() { } inline void NSY_L2_1(); inline void NSY_L2() { NSY_L2_1(); } inline void NSY_L2_1() { } void NSY_Ref() { if (0) { CPNSTextMessage::s_creator.GetCreator/**/(); CPNSTextMessage::s_creator.GetName/**/(); ((CPNSTextMessage*)0)->CPNSTextMessage::GetObjectType/**/(); ((CPageNetSync*)0)->CPageNetSync::GetID/**/(); ((CPageNetSync*)0)->CPageNetSync::GetInterface/**/(0, 0); } }  // FITTED (emission order: late inlines, dead direct references in an unreferenced function; no code)
+} void NSY_Ref() { if (0) { CPNSTextMessage::s_creator.GetCreator/**/(); CPNSTextMessage::s_creator.GetName/**/(); ((CPNSTextMessage*)0)->CPNSTextMessage::GetObjectType/**/(); ((CPageNetSync*)0)->CPageNetSync::GetID/**/(); ((CPageNetSync*)0)->CPageNetSync::GetInterface/**/(0, 0); } }  // FITTED (emission order: late inlines, dead direct references in an unreferenced function; no code)
