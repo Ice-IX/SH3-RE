@@ -7,8 +7,7 @@
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "SOUND_EXPORTS",
-  "PROPERTY_NOINLINE_CSTRPROP_CTOR"
+  "SOUND_EXPORTS"
  ],
  "includes": [
   "E:\\tools\\dxsdk_2003\\Include",

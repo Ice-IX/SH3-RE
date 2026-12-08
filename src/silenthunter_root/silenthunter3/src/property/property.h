@@ -104,13 +104,6 @@ public: ENG_NO_IMPLICIT_MOVE(CGroupProp)
     {
         m_pszTypeName = "group";
     }
-#elif defined(PROPERTY_NOINLINE_GROUP_CTORS)
-    // opt-in (Particles.act's build.json): a noinline in-class body like CCopyProp's.  It is
-    // never emitted (call [__imp_??0CGroupProp]), but it changes cl's register allocation in a
-    // long nested `new` expression: Particles.act's property-tree constructors match only with it
-    __declspec(noinline) CGroupProp(char *name, char *comment, void *offset, CProperty *child, CProperty *next)
-        : CProperty(name, comment, offset, child, next) { m_pszTypeName = "group"; }
-    virtual ~CGroupProp();
 #else
     CGroupProp(char *name, char *comment, void *offset, CProperty *child, CProperty *next);
     virtual ~CGroupProp();
@@ -136,11 +129,6 @@ public: ENG_NO_IMPLICIT_MOVE(CArrayProp)
         m_nCount = count;
         m_nElemSize = elemSize;
     }
-#elif defined(PROPERTY_NOINLINE_GROUP_CTORS)
-    __declspec(noinline) CArrayProp(char *name, char *comment, void *offset, unsigned int count, unsigned int elemSize,
-                                    CProperty *child, CProperty *next)
-        : CGroupProp(name, comment, offset, child, next) { m_nCount = count; m_nElemSize = elemSize; }
-    virtual ~CArrayProp();
 #else
     CArrayProp(char *name, char *comment, void *offset, unsigned int count, unsigned int elemSize,
                CProperty *child, CProperty *next);
@@ -281,14 +269,7 @@ public: ENG_NO_IMPLICIT_MOVE(CStrProp)
     {
     }
 #else
-#ifdef PROPERTY_NOINLINE_CSTRPROP_CTOR
-    // opt-in (EventCamera.act build.json): in-class noinline body like CCopyProp's; the client's
-    // ??_GCStrProp then gets its IL right after the first user, as ??_GCCopyProp (eventcamera.md)
-    __declspec(noinline) CStrProp(char *name, char *comment, void *offset, unsigned int size, CProperty *next)
-        : CCopyProp(name, "string", comment, offset, size, next) {}
-#else
     CStrProp(char *name, char *comment, void *offset, unsigned int size, CProperty *next);
-#endif
     virtual ~CStrProp();
 #endif
     virtual void LoadValue(sRuntimeInstance *inst, void *base, char *data, unsigned int size);

@@ -7,9 +7,7 @@
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "ENVSIM_EXPORTS",
-  "PROPERTY_NOINLINE_CSTRPROP_CTOR",
-  "PROPERTY_NOINLINE_GROUP_CTORS"
+  "ENVSIM_EXPORTS"
  ],
  "includes": [
   "../Utils/",

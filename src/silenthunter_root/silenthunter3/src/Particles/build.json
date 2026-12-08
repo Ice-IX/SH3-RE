@@ -7,8 +7,7 @@
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "KERNEL_DEFER_OPERATORS",
-  "PROPERTY_NOINLINE_GROUP_CTORS"
+  "KERNEL_DEFER_OPERATORS"
  ],
  "includes": [],
  "source_prefix": ".\\"

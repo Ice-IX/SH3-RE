@@ -7,8 +7,7 @@
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "SH3SOUND_EXPORTS",
-  "PROPERTY_NOINLINE_CSTRPROP_CTOR"
+  "SH3SOUND_EXPORTS"
  ],
  "includes": ["../Utils/"],
  "source_prefix": ".\\"

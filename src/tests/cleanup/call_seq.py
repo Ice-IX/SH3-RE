@@ -16,19 +16,23 @@ import v1_compare as v  # noqa: E402
 
 
 def calls(img, md, s, e):
+    """Call targets in order; an import address loaded into a register (mov r32, [__imp_X]) is followed to
+    every later `call r32` until the register is loaded again."""
     seq, regs = [], {}
     for m, h, toks in v.normalise(img, md, s, e, True):
         t = [x for x in toks if x != 'line']
-        if m == 'mov' and t and t[0].startswith('__imp_'):
-            regs[h[:4]] = t[0]          # mov reg, [__imp_X]: remember by the instruction's opcode/modrm bytes
-            seq_mark = t[0]
-            regs['last'] = seq_mark
+        bs = bytes.fromhex(h) if h else b''
+        if m == 'mov' and t and t[0].startswith('__imp_') and bs:
+            if bs[0] == 0xA1:
+                regs[0] = t[0]
+            elif bs[0] == 0x8B and len(bs) > 1 and bs[1] & 0xC7 == 0x05:
+                regs[(bs[1] >> 3) & 7] = t[0]
             continue
         if m == 'call':
-            if t and not t[0].startswith('L+'):
+            if len(bs) == 2 and bs[0] == 0xFF and bs[1] & 0xF8 == 0xD0:
+                seq.append(regs.get(bs[1] & 7, 'indirect'))
+            elif t and not t[0].startswith('L+'):
                 seq.append(t[0].replace('IMM:', '').split('|')[0])
-            elif len(h) <= 6 and 'last' in regs:            # call reg / call [esp+x] after an import load
-                seq.append(regs['last'])
             else:
                 seq.append('indirect')
     return seq
@@ -57,7 +61,7 @@ def main():
         for c in r['changed']:
             f = c['name']
             if f not in ta or f not in tb:
-                print('----  %s %s (not a function: %s)' % (n, f, f))
+                print('EH    %s %s (exception-handling data: V1 compares it; no calls)' % (n, f))
                 continue
             sa, sb = calls(A, md, *ta[f]), calls(B, md, *tb[f])
             ok = sa == sb

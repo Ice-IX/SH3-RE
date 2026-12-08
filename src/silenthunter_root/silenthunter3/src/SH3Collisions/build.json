@@ -7,8 +7,7 @@
   "NDEBUG",
   "_WINDOWS",
   "_USRDLL",
-  "SH3COLLISIONS_EXPORTS",
-  "PROPERTY_NOINLINE_CSTRPROP_CTOR"
+  "SH3COLLISIONS_EXPORTS"
  ],
  "includes": ["../Utils/"],
  "source_prefix": ".\\"
