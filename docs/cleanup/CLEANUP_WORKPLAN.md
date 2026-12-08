@@ -1,0 +1,267 @@
+# Stage 3b cleanup: work plan
+
+**Moved 2026-12-08 (the user's decision):** the cleanup is done on `SH3-Modernization`, not on the separate VC7.1
+branch `SH3-Premodernization-Cleanup` planned on 2026-11-29 (that branch keeps the first version of this plan; it is
+not merged). The reasons: no catch-up merge of 99 SH3-Premodernization commits and no later merge back; the
+VS2022-only devices go in the same pass; and the images are SSE2 now (STAGE3_PLAN.md, 3b float model), where a source
+edit that changes register allocation no longer changes float results (section 1).
+
+**Scope:** items 1-4 of stage 3b's cleanup list (STAGE3_PLAN.md), plus the VS2022-only devices (section 2.5), which
+replaces WP9:
+
+1. the byte-matching devices;
+2. member names instead of fixed offsets;
+3. warnings and explicit conversions;
+4. general tidying.
+
+**The rule:** observed behaviour stays exactly the same **as the VS2022 SSE2 build before the cleanup** (the accepted
+behaviour since 89f7e6a5 .. 02c643bf). Not "within tolerance": every float result bit for bit, every random draw,
+every decision. Changes that would alter behaviour, even fixes of real bugs, are listed (section 6) and left out;
+each needs its own decision.
+
+Not here: modern C++ beyond what the cleanup needs, and the other behaviour changes of 3b (snapshot saves, ASLR, `/MD`
+for StateMachine / Intro, a particle random generator).
+
+The numbers below come from a read-only inventory of commit `d080e27` (2026-11-29; scripts and raw results in
+`%TEMP%\claude\cleanup_inv\`), taken on the VC7.1 line; C0 redoes the counts on SH3-Modernization's HEAD (the v2.2
+merge added code, the port added `#if _MSC_VER` blocks).
+
+---
+
+## 1. "The same behaviour", and how it is proven
+
+**Under SSE2 (the VS2022 images, the baseline of this branch's cleanup)** every float operation is rounded to its
+type (`float` or `double`) wherever the compiler keeps the value: in an XMM register or a memory slot, the result is
+the same. So a renamed member, a merged class declaration or a removed placement device can change register
+allocation and code bytes without changing a result. What still changes results: the order or grouping of operations,
+a changed type (`float` against `double` intermediates), a call inlined or not where the compiler returns floats in
+`st0` (x86 under `/arch:SSE2` returns `float` / `double` on the x87 stack; with `_PC_53` that rounds like SSE2 for
+`double`, but a `float` return rounded once more or once less can still differ: V2 decides), FMA contraction
+(off: `/fp:precise`, no `/arch:AVX2`), and reads of uninitialised memory (section 3). The VC7.1 analysis below is
+kept because it explains the devices; under SSE2 most of the "high risk" ratings of section 4 drop to "medium".
+
+**Under x87 (the VC7.1 build, the frozen reference only, section 5):** with x87 code, any change to what the compiler sees (an expression's spelling, a dead local removed, an inline
+changed, a raw offset replaced by a member, even a declaration added to a header) can move a float temporary between
+an 80-bit register and a 32- or 64-bit memory slot. That changes results in the last bits, and a last bit can flip a
+decision (STAGE3A_WORKPLAN.md on SH3-Modernization, sections 6.3-6.5: a particle timer that changed the AI's random
+numbers; a heading rounded once more that moved units by tens of metres). `DoFrame` sets `_PC_64`, so the full 64-bit
+mantissa is in play. A header edit can perturb TUs that were never touched: `SH3/CrewData.h` records that one new
+declaration in `GameShared.h` flipped frame-slot ties in `PageNavalAcademy` and `PageVideosettings`.
+
+So every change is proven, at the strongest level that applies:
+
+| Level | What | Tool | Proves |
+|---|---|---|---|
+| **V1** | Object identity per function: the VS2022 build before and after with the same flags; compare every COMDAT function's bytes and relocation targets (`/Gy` objects; with `/GL` the LTCG output, compared per function from the images and their maps). When lines move, the `new(__FILE__, __LINE__)` / EngAlloc line immediates change; EngAlloc ignores them (Kernel/Object.cpp:16), so those pushes are masked (or the `#line`s keep them). | a per-function compare script (to write, task C0), on dumpbin / the `coff` reader | identical code = identical behaviour, by construction |
+| **V2** | Bit-exact differential test: the changed functions built before and after, fed the same inputs, every output compared with **zero** tolerance. | `src/tests/diff/run_diff.py` (on this branch), with a before-against-after mode (C0): both columns VS2022 | identical results where code differs |
+| **V3** | The whole game: the same new mission in the before and after builds; `[Debug] StateDump` (bit-identical apart from timestamps), `RandomLog` (the same draws by the same modules), `MessageLog` + `SimDataIDs.log`; plus the export / import / vftable check of the DLLs against the baseline, the native suites (both toolchains while VC7.1 still builds), the save / ini comparisons | the debug switches and their compare tools (on this branch) | nothing observable moved |
+
+The baseline for every comparison: `build\cleanup_base\`, the VS2022 Release images, maps and objects of the commit
+the cleanup starts from (written in `BASE_COMMIT.txt` there; built in C0). E: has about 3 GB free: the baseline keeps
+images, maps and objects only, no PDB copies beyond what V1 needs.
+
+**Per change:** V1 always. Where V1 shows a function's code changed: V2 for that function if it touches floats (or
+the change is reworked until V1 is identical). V3 after every batch (task group), and the user's in-game check at the
+milestones (section 5). A change that cannot be made bit-identical is dropped and recorded.
+
+**Header edits:** V1 covers every TU that includes the edited header, not only the edited function.
+
+---
+
+## 2. Inventory
+
+### 2.1 Item 1: byte-matching devices
+
+| Kind | Count | Risk under the rule | Plan |
+|---|---|---|---|
+| `FITTED` markers (comments) | 1,889 lines in code (2,207 with docs), 458 files; 432 of them naming / provenance only | none (comments) | rewrite or remove with the device they describe; naming-only ones become plain comments (C1) |
+| empty "late" inlines (`PV_Late`, `RM_Late`, `NS_L1`...`NS_L9_8`, `MN_L1`...) | 52 kinds, 173 calls (SH3 67, Mission 49, sh3commands 18, Menu 16, game 15, menubase 8) | emission order only | remove, V1 (C2) |
+| dead references `if (0) ...` | 18 | emission order only | remove, V1 (C2) |
+| binder-name `#if 0` blocks | 7 | none | remove (C1) |
+| naked / dead ICF nodes (`FittedIcfNode31/32`, `SimDataFittedIcfNode16/106`, `IcfFit...`) | about 7 | none (`/OPT:REF` drops them) | remove, V1 on the survivors (C2); keep Multiplayer/IcfFolds.cpp's real definitions (move them) |
+| `Placeholder*.cpp` | 29 files (31 recipe entries); 10 empty, the rest dead code for phantom imports, ICF keys, `.reloc` size | none for code, **but** some keep imports: Multiplayer/GameServiceSDK's `g_GSSdkKeep[]` (13 imports, 4 functions), CameraBehavior Placeholder2 (a CameraManager.act import) | remove the empty and dead ones (C2); **keep** the import-keeping ones (a changed import set can change DLL load / init order: a behaviour risk; section 6) |
+| byte-matching defines (build.json) | 14 kinds (table in 2.1.1) | integer code, emission order, import tables | one define per commit, V1 + check_dll (C3) |
+| PCH placement tricks | 10 per-TU PCHs in SH3, the Pages StdAfx PCH (47 users), SunHalo_pch, InOutCmd StdAfx, recipe `pch` entries in 8 DLLs | emission order, imports; PageNetSync needs `NETSTREAM_OOL` / `PAGENETSYNC_OOL` (from its PCH); PageNetSession_pch.obj keeps 52 MSVCP71 imports; PageComMain's PCH ties ATL import order | per TU, V1 + check_dll (C3) |
+| zero-trip loops / pin macros (`GI_SCS_PINS`, `GI_RCF_PINS`, `PB_SCD_PINS`, `PB_UO_PINS`, `MG_DL_PINS`, `UA_FL_PINS`, `PA_SE_PINS`, SeaFFT.cpp:27, TerUtils.cpp:481, Platforms.cpp:714, RandomUnits.cpp:384) | 11 sites, 9 files | **high in float functions** (SeaFFT, TerUtils, MapGrid): they steer register allocation | last (C7); V1, else V2; drop if not bit-exact |
+| dead locals / dead stores (PageUboat.cpp:2903: 620 locals; gameinfo.cpp `GiPadA/B`: 3,580 stores in `Serialize`; gameinfo.cpp:1211 `bool none[6]`) | 3 functions | same mechanism | C7 |
+| pinned matches (`re/tools/data/pinned_matches/sh3exe.json`) | 12 functions; float ones: CrewAI `SelectAttackTarget`, MapGrid `DrawLabels`, UboatAces `FillList` | high in the float ones | C7 |
+| `volatile` | 93 lines, 37 files: **about 75 carry float behaviour** (they reproduce the original's float32 rounding: Kernel ActionOrder / Kernel.cpp / Math.cpp, EnvSim, Particles, SH3Controllers, SH3Sim), 1 real (Multiplayer/Master.cpp:293), **about 13 integer length devices** | the float ones are behaviour | **keep** the float and real ones (they become documented "keeps the original's rounding" sites); remove the 13 integer ones, V1 then V2 if the function has floats (C2 / C7) |
+| `__declspec(noinline)` (197) / `__forceinline` (271), `#pragma inline_depth` / `auto_inline` | | inlining decides where floats are rounded | **keep** Kernel's (Object.cpp:738-748: summation order); review the rest per function, V1 (C7) |
+| `#line` directives | 99 in about 80 TUs | none at runtime (`__LINE__` feeds EngAlloc, which ignores it, and `ENG_STATIC_ASSERT` names) | remove late (C9), V1 with line masking; they also make every compiler line number "logical" |
+| link devices: `/FORCE:MULTIPLE` (CrewAI's four in-TU copies), 3 alias fillers (`CTDC::Destroy`, `MenuFontMetrics::GetTextWidth`, `g_CrewData`), implibdata import libraries, `/OPT:WIN98` (4 DLLs), `def_name` (3 DLLs) | | which duplicate body survives (link order); `g_CrewData` is the CrewData overlay | `/FORCE:MULTIPLE` goes with the CrewAI copies (C7); `g_CrewData` with the overlay (C6); `/OPT:WIN98` and the import libraries: V1 / image compare (C3) |
+| duplicate out-of-line definitions across objects | about 50 names (41 SimData `??_E` with a different StdAfx.obj copy; `CNetStream::SerializeByte` 102 vs 29 bytes; `MenuPage::CloneItem`; ...) | link order picks the copy | each checked; unify (C5) |
+| matching tooling under `re/` | 456 tools; the functional build imports 39 of them; about 417 matching-only, plus re/layouts (50), most of re/tests, re/docs, pinned_matches, func_eq, TU_MAP.md files | none (tooling) | extract the build logic still inside matching tools (`sh3match.find_build_json` / `tu_flags` / `compile_tu`, `ltcgmatch.compile_gl`, `build_cp.compile_cp`, `build_sh3exe.write_filler` / `compile_rc`, `relink.run_link`, `progress.image_counts`) into a small build library, then move the rest to `re/archive/` (C10). The archive keeps the reconstruction repeatable from tag v1.3 |
+
+#### 2.1.1 The byte-matching defines
+
+| Define | Selects | Removing it |
+|---|---|---|
+| `KERNEL_DEFER_OPERATORS` (11 modules; plus file-level `#define`s in 26 files) | EngOperators.h included late: `??_G`/`??_E` emitted at TU end | emission order |
+| `PROPERTY_NOINLINE_CSTRPROP_CTOR` (8 modules) | an in-class noinline `CStrProp` ctor instead of the property.dll import | integer code, import table |
+| `PROPERTY_NOINLINE_GROUP_CTORS` (4) | noinline in-class `CGroupProp` / `CArrayProp` ctors | integer code |
+| `TRUNTIME_PLAIN_NEW` (2) | plain `new` instead of `new(__FILE__, __LINE__)` | none |
+| `TRUNTIME_CFG_ALL_FIRST` (2) | the store order of two members in a ctor | none |
+| `TRUNTIME_ACCEPT_EXPR` (3) | `Accept` as one expression | none |
+| `MSGNET_INLINE_SIDNET_EQ` (3) | a local noinline `SIDNet::operator==` | none |
+| `MSGNET_INLINE_ISAVELOAD_DTOR` (3), `MSGNET_INLINE_IBASEOBJECT_DTOR` (1) | inline virtual dtors instead of imports | vftables / imports |
+| `KERNEL_CTL_DTOR_SPEC=__declspec(noinline)` (2) | in-class noinline controller dtors | none |
+| `KERNEL_PLAIN_SMATERIAL_CTOR` (2) | a plain `sMaterial` ctor declaration | none |
+| `KERNEL_INLINE_AUTOPOINTER_COPY` (1) | an inline `sAutoPointer` copy ctor instead of the import | none |
+| `KERNEL_IMPLICIT_SCONTROLLER_DTOR` (1) | no user-declared `sController` dtor | none |
+| `SH3_COMMAIN_OB2` (+ the TU's `/Ob2`) | real `/Ob2` inlining instead of explicit `CAtlArray` specialisations | integer code; the `/Ob2` flag stays |
+| `BeforeRender=Render` (CameraBehavior) | **not a device:** it names an exported slot | keep (or rename with check_dll) |
+
+**Not devices, must stay as they are:** every module's optimisation flags are the original's and decide inlining, so
+they decide x87 rounding: `/O2`, `/O2 /Ob1`, `/O2 /Ob2`, `/O1` (LipsSync), `/GS`, `/MT`, `/GL` (Kernel, SH3Sim). No
+`/EHsc` either (VC7.1 /W3 already shows C4530 at 22 sites; adding it changes frames). Functional defines stay
+(`*_CP`, `KERNEL_MSAA`, `KERNEL_K1_ACTION_ORDER`, `STAB_*`, `CP_ENABLED`, `MOD_ENABLED`, `SIMDATA_PLACEHOLDER=1/2/3`).
+
+### 2.2 Item 2: member names
+
+| Kind | Count | Plan |
+|---|---|---|
+| raw offset reads `*(T*)((char*)p + 0x..)` | 584 (SH3 171, SH3Sim 164, Menu 46, Kernel 29, Mission 29, EnvSim 26, EventCamera 25, SH3Collisions 25, SH3Controllers 18, ...) plus 22 `(char*)this + N` | C4 / C5 |
+| offset macros | 54 macros in 14 modules, 1,533 uses. On the TU's own class: `PB_AT` 437, `PB_CAREER` 33 (PageBarracks), Kernel `FLD`/`FLDP` 59, `CAMF`, `MATF`, `TEX_*`, SH3Sim `SUB_F` 92 / `SUB_D` 44 / `SUB_B` / `SUB_P` / `SUBP_*`, `TUBE_F` 45 / `TUBE_B` / `BANK_F`. On foreign objects: `FLD` in SH3Controllers 152 / SH3Sound 113 / Sound 12 / camera 24, `ENV_AT` 89, `SIMSTR` 66, `GameSim` 25, `MODCAM(I)` 64, `SHIP_F` 38, `HYD_GEO` / `SUB_GEO` / `GEO_F`, `REC_F`, `COL_*`, `SCENE_*`, `CAM_*`, `SIM_EFFECT*`, `MAT_*`, `CAMERA_LIGHTS`, `CC_FIELD`, `GPS_FIELD` | C4 (own class) / C5 (foreign) |
+| literal offsets in property tables (`new C...Prop(... (void *)0x..`) | 667 of 1,026 property lines (EnvSim 171, SH3Sim 167, SH3Controllers 143, camera 68, SH3Collisions 39, Sound 39, EffectManagers 17, StateMachineCtl 11, EventCamera 6, SH3Sound 6) | **`offsetof` gives the same constant: code-identical, zero x87 risk**, each with a static assert; first, since it is the safest (C3) |
+| literal sizes | 87 `mem*` / `strncpy` (Menu 21, SH3 17, Multiplayer 9, Kernel 8, SH3Sim 7, ...), 9 allocations | `sizeof`, with an assert (C4 / C5) |
+| class views and duplicates | 303 class names defined in more than one file (875 definitions); **192 inside the sh3.exe tree (609 definitions): ODR violations**. Most duplicated: `CRadioReports` 16, `CSubTargeting` 16, `CTDC` 14, `SH3Commands` 12, `sUnitContact` 12, `CContactsManager` 12, `CGameSim` 10, `CMenuStrings` 10, `CGunTargeting` 8, `CGameInfo` 7, `CMisUnitsConfig` 7, `CContactSettings` 7, `CGame` 5; in SH3Sim `CSimClock` / `CSimValueSrc` / `CSimValueObj` 4-5 copies each. 236 structs with `_pad` / `_unk` arrays; 115 `...V` / `...View` structs (e.g. `CMenuGameV` → `CGame`, `CpSimView` → `CGameSim`, `CZoneTypeV` / `CZoneStateV` → SH3ZonesCtrl.h, `CSimShipView`, `sCameraView` / `sLightView` → Kernel.h) | one real declaration per class in one header, the views replaced (C5) |
+| the CrewData overlay | `struct CCrewData` (SH3/CrewData.h) laid over 64 separately defined globals (game/gameinfo.cpp:6239-6315, `g_CrewRanges` .. `g_5fd918`), tied by the link alias and 46 `#define g_x g_CrewData.y` lines, 346 references; smaller views of the same kind (`g_awardedMedals`, `g_UboatTypes`, `g_CrewQuota`, `g_SubTypeNames`, `g_5fd854`). Works only because VC7.1 lays the globals out in definition order | **unsafe to edit piecemeal:** made one real object in one step (C6), checked with V1 plus the map addresses and V3 |
+
+Estimate: of about 2,800 sites, about **1,450 can become member names directly** (the 667 property offsets via
+`offsetof`; about 800 macro uses on the TU's own class once its pads are split), and about **1,350 need a class
+declared, extended or unified first** (foreign-object macros; the `g_pGame->m_sim + 0x..` reads of the ten-times
+redeclared `CGameSim`; the game root +0x7F8; Kernel's padded `sCamera` / `sMaterial` / `sGeometry` seen from plugins).
+**None of these is automatically code-neutral** (the alias class of a load can change): V1 per function, V2 for float
+functions. Renaming a member that already exists is purely textual.
+
+### 2.3 Item 3: warnings and conversions
+
+VC7.1 /W3 (497 functional TUs; PageNetSync.cpp fails without its PCH): 595 unique sites. C4288 272 (for-scope, see
+below), C4244 126, C4003 92 (empty `CP_OPT` arguments), C4251 33, C4530 22, C4355 16, C4800 10, C4018 9, C4554 4,
+C4102 2, C4805 2, C4060 2, C4533 1, C4005 1, C4806 1, C4101 1, C4700 1.
+VC7.1 /W4: 1,703, beyond /W3 mostly C4100 635, C4244 210, C4510/C4610 64, C4245 55, **C4701 41**, C4706 39, C4127 37,
+C4201 34, C4189 10.
+VS2022 (SH3-Modernization's full build): 1,510 unique, C4291 1,114, C4244 149, C4003 93, C4595 51, C4251 33, C5033 32,
+and small groups.
+
+| Kind | Code-identical fix? | Plan |
+|---|---|---|
+| implicit conversions (C4244, C4245, C4267, C4800 `!= 0`, C4310) | **yes, if the explicit cast sits exactly at the implicit conversion point**; casting a sub-expression changes rounding | C8, V1 |
+| signed / unsigned (C4018, C4389) | yes, when the same conversion is written out | C8, V1; each checked for negative values (ListModel.h:49, PageNetClassament.cpp:124, PageNetResults.cpp:151, GameClient.cpp:881, StateMachine.cpp:1040) |
+| C4554 (parentheses), C4706, C4003, C4063, C4102, C4101, C4060 | yes | C8 |
+| **C4288 for-scope** (PageBarracks.cpp 223, gameinfo.cpp 49) | yes, **when the VC7.1 binding is kept** (the variable declared before the loop) | C8, V1. Note: five functions compile differently under standard scoping; one, gameinfo.cpp's Flotilla year-row search, made SH3-Modernization's VS2022 build read an uninitialised `i` (being fixed there, 2026-11-29) |
+| C4291 / C4595 (placement `new` without delete; inline global operators) | the delete only adds EH cleanup in `/EHsc` TUs; making the operators non-inline changes every allocation site | C8 for the deletes (V1); the operators stay |
+| C4530 | | leave (no `/EHsc`) |
+| C4701 (41, Kernel 17) | **each reviewed**: if a path really reads garbage, a frame layout change alters behaviour | review only; real ones go to section 6 |
+| printf formats (7 sites) | the fixes change output | section 6 |
+
+### 2.4 Item 4: general tidying
+
+| Kind | Count | Plan |
+|---|---|---|
+| placeholder member names (`m_xNN`-style) | about 1,000 names, 18,100 uses (SH3 526 / 9,137, SH3Sim 259 / 4,011, game 190 / 1,470, Menu 102 / 932, Multiplayer 103 / 703, ...); `_unk_` / `m_unk` 678 uses (Kernel 303) | pure renames, code-identical (V1); only where the meaning is known (C9) |
+| address-named globals and functions | 57 `g_` / `s_XXXXXX` (463 uses), 27 `f_` / `i_XXXXXX` CCrewData fields, 70 functions with an address suffix, 45 `vfNN` slot names | renames where the meaning is known (C9); `g_5fd310` / `g_5fd30c` are marked "sic: exchanged" |
+| duplicated helpers | CrewAI.cpp:2395-2403 (4 copies), 43 comments on in-TU / inline copies, Mission struct copies (`SDamageNode`, `STerrainRay`, `SUnitPos`, `SGunCtl`, `ContactSample`), SH3Sim per-TU helper classes | C5 / C7 (the CrewAI ones change SelectAttackTarget's float code: V1 + V2) |
+| dead code | whole functions: essentially none; in functions: the devices above, 10 unused locals (C4189), dead labels, 8 `#if 0` blocks, 3 `_pending_*_decls.h` headers | C2 / C7 |
+| stale comments | 11,091 `// FUNCTION:` / `STUB:` lines; matching narration ("the original" 1,034, register names 519, pin / sweep / pass 473, emission order 323, agent tags 255, codegen-recipes items 221, ...) | the `FUNCTION:` address lines stay (they map the source to the original binary); the matching narration goes or is shortened (C9; comments only shift `__LINE__`: V1 with masking) |
+| untracked strays | `E:\SH3\CameraParams.cpp`, `CBCommon.h`, `re_tmp_gd7.txt`, `re\sh3match.py` (empty), `re\TEXMGR_dx.CPP`, `re\SubTorpedoSys.cpp` | ask the user before deleting (C1) |
+
+### 2.5 The VS2022-only devices (added 2026-12-08; was WP9)
+
+| Kind | Count (2026-12-08) | Plan |
+|---|---|---|
+| `SH3_STL_PAD` pads (VS2022's STL containers are smaller than VC7.1's; the pads keep the 1.4b layouts other modules read at fixed offsets) | 25 files | removable once item 2 has replaced the fixed-offset reads of those classes by members (C4 / C5); then C9b, V1 + V3 |
+| `#if _MSC_VER >= 1900` blocks | 72 sites | each: if the VC7.1 side only served byte-matching, keep the VS2022 side alone (C9b); if it is a real toolchain difference (CRT, intrinsics, `_controlfp`), it stays while VC7.1 still builds (section 5) |
+| the port's link devices (replacements of `/FORCE:MULTIPLE`, alias fillers and import libraries, STAGE3A_WORKPLAN.md WP6) | see WP6 | go with their VC7.1 counterparts (C3 / C7) |
+
+---
+
+## 3. Kept as they are (they carry behaviour)
+
+* Kernel's `#pragma inline_depth(0)` (Object.cpp:738) and ActionOrder.cpp (`KERNEL_K1_ACTION_ORDER`): summation
+  order, which decides results under SSE2 too;
+* the `volatile float` sites (about 75): under x87 they reproduce the original's float32 rounding; under SSE2 a
+  `float` is rounded anyway, so most are behaviour-neutral there. Each is checked in C7 (V1, else V2 bit-exact) and
+  removed only if neutral; the rest stay with a plain comment saying what they keep;
+* the per-module and per-TU optimisation flags as they are in the VS2022 projects (inlining decides where an `st0`
+  return is rounded), no `/EHsc` beyond what the port already uses;
+* the stack-garbage reads (WaterObject.cpp:233-239: the uninitialised `d[2]` that reaches the water shader; the real
+  C4701 sites): any frame change alters the garbage;
+* Menu/PeriscopeView.cpp:980's own `min` macro (it differs from `std::min` / `__min` with NaN and in evaluation);
+* the phantom-import Placeholders (`g_GSSdkKeep`, CameraBehavior Placeholder2): DLL import sets and load order;
+* `BeforeRender=Render`: it names an exported slot;
+* the `STAB_*` fixes and switches (they are runtime-selected, not dead).
+
+---
+
+## 4. Order of work (task groups)
+
+Each group: one kind per commit, V1 per commit, V3 after the group, the WP8-style report in this file.
+
+| Group | What | Risk | Verification |
+|---|---|---|---|
+| **C0** | Tooling: the frozen VC7.1 reference (section 5); the baseline `build\cleanup_base\` (VS2022); the per-function V1 compare (COMDAT bytes + relocations, line-immediate masking, all includers of changed headers); a before-against-after mode in `run_diff.py` (V2, zero tolerance); a V3 script (build, then the user's mission run, then the dump / log compares); the inventory counts redone on this branch | none | the tools checked on known-identical and known-different objects |
+| **C1** | Comments only: naming-only FITTED markers, binder-name `#if 0` blocks, stray files (with the user's OK) | none | V1 (masked) |
+| **C2** | Code-neutral devices: late inlines, `if (0)` references, naked ICF nodes, empty / dead Placeholders, the integer `volatile` length devices | low | V1 |
+| **C3** | Property-table `offsetof` (667, with static asserts); the byte-matching defines (one per commit); PCH placement (per TU); `/OPT:WIN98`, implib import libraries | low | V1 + check_dll |
+| **C4** | Member names on the TU's own class: `PB_AT` / `PB_CAREER`, Kernel `FLD` / `CAMF` / `MATF` / `TEX_*`, SH3Sim `SUB_*` / `TUBE_*` / `BANK_F`, the own-class raw reads, literal sizes | medium (alias classes) | V1 per function, V2 for float functions, V3 |
+| **C5** | One declaration per class: the 192 sh3.exe ODR duplicates (CGameSim, CTDC, CRadioReports, ...), the views (`...V`), the foreign-object macros (`ENV_AT`, `FLD` in plugins, `SIMSTR`, `MODCAM`, ...), the duplicate out-of-line bodies, the Mission struct copies | medium-high (header edits reach many TUs) | V1 on every includer, V2, V3 |
+| **C6** | The CrewData overlay as one real object (and the smaller address views) | high | V1 + map addresses + V3; the user's in-game check of the crew / barracks screens |
+| **C7** | Float-carrying devices: zero-trip loops and pin macros, dead locals / stores, the 12 pinned matches, the CrewAI in-TU copies with `/FORCE:MULTIPLE`, the reviewable `noinline` / `__forceinline` | high | V1, else V2 bit-exact; **dropped if not bit-exact** |
+| **C8** | Warnings: explicit conversions at the exact point, signed / unsigned, parentheses, for-scope (VC7.1 binding kept), placement deletes | low | V1 |
+| **C9** | Names and comments: placeholder member / global / function names where the meaning is known, matching narration, `#line` removal | none at runtime | V1 (masked) |
+| **C9b** | The VS2022-only devices (section 2.5): the link devices of the port, the `SH3_STL_PAD` pads (once item 2 has real members), the `#if _MSC_VER` blocks whose VC7.1 side only served byte-matching | medium | V1, V2 where floats, V3 |
+| **C10** | `re/` tooling: the build library extracted, the matching-only tools, layouts, tests and docs moved to `re/archive/`; BUILDING.md updated | none (the build must still produce the same images) | V1 on a full build |
+
+**Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
+after C7, at the end.
+
+---
+
+## 5. The VC7.1 build during and after the cleanup
+
+Until now this branch's VC7.1 build was the 1.4b reference of the suites and of `run_diff.py`. The cleanup removes
+the devices that make VC7.1 reproduce 1.4b (pin macros, dead locals, emission-order inlines), so from C2 on that
+build would drift from 1.4b without showing it. Therefore:
+
+* **Frozen reference (C0):** before the first cleanup commit, the VC7.1 images, drivers and objects that
+  `run_diff.py` and the native suites use as the 1.4b column are built once from the starting commit and kept
+  (`build\vc71_ref\`, with `BASE_COMMIT.txt`); `run_diff.py` reads its reference column from there. The original
+  binaries remain the evidence for 1.4b behaviour; the frozen build stands in for them where a harness needs code.
+* **VC7.1 keeps compiling** during the cleanup (nothing in C1-C10 needs more than C++98 plus what VC7.1 accepts), so
+  the native suites still run on both toolchains. It is dropped only when a change needs a newer compiler, with the
+  user's decision.
+* No merge: `SH3-Premodernization-Cleanup` stays as it is. v2.x fixes still to come from SH3-Premodernization are
+  best ported before C4 / C5 (renames and restructured classes make later ports manual).
+* WP10's VS2022-only warnings (`/Zc:strictStrings`) follow C8.
+
+---
+
+## 6. Found on the way: behaviour changes (listed, not done)
+
+Each needs the user's decision; none is part of this cleanup.
+
+1. ~~gameinfo.cpp's Flotilla year-row search reads an uninitialised `i` (for-scope binding) in the VS2022 build~~
+   fixed (0f946bec).
+2. WaterObject.cpp:239: an uninitialised `d[2]` reaches the water shader (constant c[11][2]).
+3. ~~PageCareerHist.cpp:111 / :113: the career history's status text never shows~~ done since v2.2 as
+   `FixCareerStatusText` (switched).
+4. PageBarracks.cpp:7614: `sprintf(..., "\n\n\n", buf)`: the training-time text is never shown.
+5. Submarine.cpp:1112: `"Power: %.1f%, %.1f"`: `%,` is invalid (MSVCR71 prints it; the UCRT may abort); a debug overlay.
+6. MapGrid.cpp:208: `%.1f` given two ints (an OutputDebugString message).
+7. MiniDumper.cpp:245: `%p` with `NULL` (wrong on x64 only).
+8. The C4018 signed / unsigned comparisons, where a negative value can occur.
+9. The C4701 sites that really read garbage (after review).
+10. PeriscopeView.cpp's `min` replaced by the standard one (NaN and tie behaviour).
+11. Dropping the phantom imports (Multiplayer, CameraBehavior): DLL load dependencies.
+12. The remaining float differences from the original 1.4b binaries (audit running, 2026-11-29): making them
+    bit-exact with the original changes this branch's behaviour toward the original game.
+
+---
+
+## 7. Questions for the user
+
+1. The `// FUNCTION: <image> 0x...` address lines (11,091): keep (the map from source to the original binary), or
+   move to a separate index file?
+2. The stray untracked files (section 2.4): delete?
+3. The behaviour changes of section 6: which, if any, as their own switched or unswitched fixes, and on which branch?

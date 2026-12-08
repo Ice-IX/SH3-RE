@@ -58,6 +58,8 @@ Remove what exists only to make VC7.1 reproduce the original bytes. None of it h
   repeated from `v1.3`).
 
 Each kind of removal is its own commit; the 3a comparisons are rerun after the cleanup.
+The work plan, with the proof levels and the order of work: `docs/cleanup/CLEANUP_WORKPLAN.md` (moved here from
+SH3-Premodernization-Cleanup on 2026-12-08: the cleanup is done on this branch, against the VS2022 SSE2 build).
 
 **The save system (added 2026-11-29, the user's decision; STAGE3A_WORKPLAN.md decision 1 and section 6.4).** A save
 holds the message history, and a load re-runs the mission engine, which must decide bit for bit as the saving build
