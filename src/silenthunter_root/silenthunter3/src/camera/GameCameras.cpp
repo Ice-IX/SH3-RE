@@ -89,7 +89,7 @@ template <> CCamUserDataCfg::Base::RuntimeClass CCamUserDataCfg::Base::rtClass{}
 // FUNCTION: CAMERAMANAGER 0x100022c0
 // TConfiguratorCtl::Action
 // FUNCTION: CAMERAMANAGER 0x10002320
-// TConfiguratorCtl::Accept (0/1 in eax: TRUNTIME_ACCEPT_EXPR in build.json)
+// TConfiguratorCtl::Accept
 // FUNCTION: CAMERAMANAGER 0x10002340
 // TConfiguratorCtl::GetSource
 // FUNCTION: CAMERAMANAGER 0x10002350

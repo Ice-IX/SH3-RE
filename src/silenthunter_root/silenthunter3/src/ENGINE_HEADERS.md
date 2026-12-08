@@ -8,6 +8,14 @@ Verify with `python E:\SH3\re\tools\check_imports.py`; it exits non-zero on any 
 
 Paths are relative to `E:\SH3\src\silenthunter_root\`.
 
+**SH3-Modernization, cleanup C3 (2026-12-08, docs/cleanup/CLEANUP_WORKPLAN.md):** the byte-matching header
+opt-ins below are gone from the headers and build.json files: `TRUNTIME_ACCEPT_EXPR`, `TRUNTIME_CFG_ALL_FIRST`,
+`TRUNTIME_PLAIN_NEW`, `MSGNET_INLINE_SIDNET_EQ`, `MSGNET_INLINE_IBASEOBJECT_DTOR`, `MSGNET_INLINE_ISAVELOAD_DTOR`,
+`KERNEL_CTL_DTOR_SPEC`, `KERNEL_PLAIN_SMATERIAL_CTOR`, `KERNEL_INLINE_AUTOPOINTER_COPY`,
+`KERNEL_IMPLICIT_SCONTROLLER_DTOR`, `PROPERTY_NOINLINE_CSTRPROP_CTOR`, `PROPERTY_NOINLINE_GROUP_CTORS` and
+`KERNEL_DEFER_OPERATORS` (every client now takes the engine operators from Kernel.h).  Each client sees the one
+default form.  The dated sections below record the VC7.1 matching work; the frozen VC7.1 reference keeps them.
+
 ## How to include
 
 | DLL | Header | Name evidence | dllimport? |

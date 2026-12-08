@@ -127,7 +127,7 @@ struct IIDManagerG {
 };
 
 // Leaving the game: releases every network ID, closes the in-game pages and overlays.
-// FUNCTION: SH3 0x0044c1e0 (SIDNet::operator== through [__imp_] at the call: IMessageNet.h MSGNET_INLINE_SIDNET_EQ, set in SH3/build.json)
+// FUNCTION: SH3 0x0044c1e0
 void CPageGame::Refresh()
 {
     PauseSounds();

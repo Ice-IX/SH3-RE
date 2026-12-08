@@ -205,7 +205,7 @@
   below the project (or its basename) adds `"flags"` (a `/ObN` replaces the project's), `"defines"`, and an own `"pch"`
   (`{"header", "source"}`, or false for none). buildtus, sh3match, the relinks and `clemit --build-json` all compile through it;
   TUs without an entry compile exactly as before.
-* **PageComMain is compiled /Ob2** (SH3/build.json `tu_options`, with `SH3_COMMAIN_OB2`). The evidence is in the code: sh3.exe
+* **PageComMain is compiled /Ob2** (SH3/build.json `tu_options`; the `SH3_COMMAIN_OB2` /Ob1 fallback was removed in cleanup C3). The evidence is in the code: sh3.exe
   inlines atlcoll.h's out-of-class CAtlArray members into the atlrx.h code. At /Ob1 that takes the FITTED explicit `inline`
   specializations, which are now dropped by the define; built /Ob1 without them, 19 functions differ. The code is identical COMDAT
   by COMDAT, 55/55 MATCH, the same 60 imports. Order: adjacent inversions 5 -> 3, LIS 48 -> 52/55. What is left is the
