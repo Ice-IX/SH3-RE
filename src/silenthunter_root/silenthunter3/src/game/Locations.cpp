@@ -112,7 +112,7 @@ CLocationObj *CLocations::FindObject(char *name)
 
 // FUNCTION: SH3 0x0050d390
 void CLocations::Clear()
-{   if (0) insert(value_type(0, 0));  // FITTED (emission order, fableL15; no code): a dead reference to the tree's insert. sh3.exe has Clear 0x50d390 behind the tree's insert 0x50d260 / erase 0x50d2d0 (every template member in front of Clear, Load, the destructor and the constructor); Clear itself only needs _Inc / _Erase and is compiled one sweep early without it. What it waits for in the original is not known.
+{
     for (iterator it = begin(); it != end(); ++it)
     {
         CLocation *loc = it->second;

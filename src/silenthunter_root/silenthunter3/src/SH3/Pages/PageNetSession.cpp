@@ -679,10 +679,10 @@ void CGameSettingsMessage::Serialize(CMsgStream* s)
         break;
     }
 }
-inline bool CNetStreamS::WriteShort(unsigned short v) { if (0) ((CGameSettingsMessage*)0)->CGameSettingsMessage::Serialize(0); if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; }  // FITTED (emission order: the dead reference makes Serialize's call a DFS back edge, so WriteShort follows it; no code)
+inline bool CNetStreamS::WriteShort(unsigned short v) { if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned char* p = buffer + pos; p[0] = (unsigned char)(v >> 8); p[1] = (unsigned char)v; pos += 2; return true; }
 // FUNCTION: SH3 0x00483890 CNetStreamS::WriteShort
 // FUNCTION: SH3 0x004838d0 CNetStreamS::ReadShort
-inline bool CNetStreamS::ReadShort(void* v) { if (0) WriteShort(0); if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)v)[1] = (unsigned char)x; ((unsigned char*)v)[0] = (unsigned char)(x >> 8); pos += 2; return true; }  // FITTED (emission order: dead reference, ReadShort follows WriteShort; no code)
+inline bool CNetStreamS::ReadShort(void* v) { if (error) return false; if (pos + 2 > size) { error = true; return false; } unsigned short x = *(unsigned short*)(buffer + pos); ((unsigned char*)v)[1] = (unsigned char)x; ((unsigned char*)v)[0] = (unsigned char)(x >> 8); pos += 2; return true; }
 // Chat edit box done (0xaaaa0009): send the line.  Boat list selection (0xaaaa000e), while not
 // ready: take the boat and send the player record; the case then falls through into the button
 // cases (no button id matches).  Buttons: back; ready (clients); kick the selected player

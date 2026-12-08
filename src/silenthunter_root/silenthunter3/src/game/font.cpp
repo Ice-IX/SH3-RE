@@ -119,7 +119,7 @@ int CFontBase::GetLinesFit(float height, float scale)
 // FUNCTION: SH3 0x0050de30
 // CFont::`scalar deleting destructor'
 
-inline CFont::~CFont() { }   // (font.h declares it; fableL11)  FITTED (emission order, no code; fableL13): sh3.exe has ??_GCFont 0x50de30 in front of the deferred constructor, i.e. an earlier compiled user of the vftable stood here in the end phase. The destructor is that user when it is compiled on its own (the dead direct reference in Reload); its COMDAT is unreferenced.
+inline CFont::~CFont() { }   // (font.h declares it; fableL11)  FITTED (emission order, no code; fableL13): sh3.exe has ??_GCFont 0x50de30 in front of the deferred constructor, i.e. an earlier compiled user of the vftable stood here in the end phase.
 // FUNCTION: SH3 0x0050de60
 CFont::CFont(char *name)
 {
@@ -128,7 +128,7 @@ CFont::CFont(char *name)
 // Drop glyphs and material and load the font `name` again.
 // FUNCTION: SH3 0x0050dec0
 void CFont::Reload(char *name)
-{ if (0) this->CFont::~CFont();   // FITTED (no code): see ~CFont
+{
     for (int i = 0; i < 0xe0; ++i) {
         if (m_glyphs[i]) {
             delete m_glyphs[i];

@@ -193,7 +193,7 @@ void CSetGroupLeaderMsg::Serialize(CMsgStream* s)
 
 void CLocationReachedMsg::Serialize(CMsgStream* s)
 {    // FITTED: late inline (emission order, codegen-recipes item 108)
-    CNetArchive* ar = (CNetArchive*)s; if (0) *(CEarthCoords*)0 = *(CEarthCoords*)0;  // FITTED: dead direct reference (emission order), no code
+    CNetArchive* ar = (CNetArchive*)s;
     ar->Serialize(&m_To);
     ar->Serialize(&m_unit);
 }

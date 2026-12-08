@@ -26,12 +26,11 @@ static char s_textFix[0x400];   // UI-12: the fixed path's buffer (the German 0x
 // CNetText::Serialize 0x4093c0 and CNetSettings::Serialize 0x409590 are in-class virtuals
 // (NetSettings.h): Game.cpp emits their vftables, so Game.obj emits them with their CNetStream
 // callees (0x4093c0-0x40975f, annotated in Game.cpp).
-inline void NS_RdataHead() { const char* volatile k = "Multiplayer"; k = "Ubi.Com"; } struct __declspec(novtable) CNetSinkStub : INetEventSink { CNetSinkStub() {} void OnNetEvent(int, int, int); }; inline void NS_Sink() { CNetSinkStub s; INetEventSink* volatile p = &s; }   // FITTED .rdata device (codegen-recipes items 99/107, no code): sh3.exe 0x51f61c "Ubi.Com", "Multiplayer", 0x51f630 ??_7INetEventSink before Save's keys; NS_RdataHead (dead call in OnEvent) emits the two keys, the implicit ??0INetEventSink (IL here, referenced through the novtable stub's ctor; NS_Sink's dead call is in StartNetGame, the last function, since the stub ctor is compiled late) emits the vftable; /OPT:REF drops the four unreferenced COMDATs
 // The session's event callback: forwards the event to the top-level pages of the menu tree.
 // FUNCTION: SH3 0x00409760
 void CNetListener::OnEvent(int a, int b, int c)
 {
-    Broadcast(g_pGame, a, b, c); if (0) NS_RdataHead();
+    Broadcast(g_pGame, a, b, c);
 }
 
 // Writes the persistent multiplayer options to main.cfg (the session options are not saved).
@@ -302,5 +301,5 @@ int StartNetGame()
     }
     state->SetDesc(desc);
     NetCfg().Save();
-    if (0) NS_Sink(); return 0x29a;
+    return 0x29a;
 }

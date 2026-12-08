@@ -232,6 +232,20 @@ reaches only EngAlloc's ignored `__LINE__` and the compile-time static-assert na
 7). Checks: V1 PASS on all 28 images (sh3.exe rebuilt; every function identical with the EngAlloc lines masked);
 V2 and V3 not needed (no function changed). Inventory: FITTED lines 1,870 -> 1,367 (the device markers), `#if 0` 8 -> 0.
 
+**C2 report (2026-12-08, in progress).** V1 tool first (4c3629f1 and the C2 `if (0)` commit): sh3.exe is `/FIXED`
+(no base relocations), so its absolute addresses are now compared by symbol from their values; unnamed read-only
+constants by content (operand-sized, addresses in them by symbol), indexed table operands only as `rdata`; switch
+tables entry by entry; unwind funclets and EH handler stubs through their function's unwind map (state -> funclet
+code), compared for every function. Checked: the baseline against itself PASS; unchanged DLLs PASS.
+*Late inlines* (2c7f9fff): 142 empty inlines removed (151 definitions, 160 declarations, 417 calls, GIS_LATE, the
+empty MISNET_ORDER() calls, 4 unused declarations, their comments); V1 PASS on all 28 images.
+*`if (0)` references*: all 18 removed (with the unreferenced holders NS_RdataHead / NS_Sink / CNetSinkStub, NSY_Ref,
+KC_Ref). V1 PASS on 27 images; sh3.exe: three functions differ in exception bookkeeping only, **accepted by the
+user (2026-12-08)**: `CMineFields::~CMineFields` and `CNets::~CNets` lose their EH frame (without the dead `insert`
+the compiler sees that `Clear()` cannot throw, so no unwind entry for the members is needed; the non-exception path
+runs the same calls), and `KeyCmd::LoadConfig`'s unwind map loses the state of the dead `new KeyCmd(0)` (its code is
+identical; the state could never be entered). No float content, so no V2; V3 after the C2 batch.
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 

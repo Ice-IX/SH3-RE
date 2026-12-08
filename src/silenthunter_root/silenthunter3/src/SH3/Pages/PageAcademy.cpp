@@ -334,7 +334,7 @@ void CPageAcademy::ResetAlpha()
     sprintf(path, "data/NavalAcademy/%s/%s", names[g_pGame->m_sim->m_career->m_academyCourse], m_pageFile);
     FillCourseList(g_pGame->m_sim->m_career->m_academyCourse);
     CLogbook* log = &((CCareer*)g_pGame->m_sim->m_career)->m_log2;
-    log->~CLogbook(); if (0) { int y, m; ReadMissionDate(0, &y, &m); }   // FITTED (tc2 pass): a dead call of the PCH inline ReadMissionDate (PagesL_ext.h): its end-phase COMDAT puts "Month", "Year", "Mission" (0x5237ac..) after ??_7CLogbook, as Academy.obj first defined them; never called, so /OPT:REF drops the code
+    log->~CLogbook();
     ((CCareer*)g_pGame->m_sim->m_career)->m_log2.Load(path, true);
     m_textLen = (int)((CCareer*)g_pGame->m_sim->m_career)->m_log2.m_pFirst;
     m_3c0 = ((CCareer*)g_pGame->m_sim->m_career)->m_log2.m_nCount;

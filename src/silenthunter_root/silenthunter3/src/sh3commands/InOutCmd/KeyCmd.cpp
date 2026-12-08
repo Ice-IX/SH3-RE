@@ -80,7 +80,7 @@ void KeyCmd::LoadConfig(CIniFile *ini)
             m_keys[m_nbKeys].key = (unsigned char)key;
             m_keys[m_nbKeys].mods = mods;
             m_keys[m_nbKeys].SetName(p);
-            m_nbKeys++; if (0) { KeyCmd::IsKindOf/**/(0); new KeyCmd(0); }  // FITTED: dead direct references (emission order, item 109)
+            m_nbKeys++;
         }
     }
 }
@@ -105,4 +105,4 @@ void KeyCmd::Update()
                 SH3Commands::PostCommand(k->cmd, *(int *)&input->keys[k->key], 0, 0);
         }
     }
-} inline bool KeyCommand::Matches(unsigned char m) { if (mods & 0xF0) return mods == m; if (!((mods ^ m) & 0x0F)) return true; return false; } void KC_Ref() { if (0) ((KeyCmd *)0)->KeyCmd::~KeyCmd/**/(); }  // FITTED (emission order, codegen-recipes item 109): Matches (true is the je target in KeyCmd::Update); the late chains; KC_Ref, an unreferenced dead direct reference that compiles ~KeyCmd before ??_G
+} inline bool KeyCommand::Matches(unsigned char m) { if (mods & 0xF0) return mods == m; if (!((mods ^ m) & 0x0F)) return true; return false; }  // FITTED (emission order, codegen-recipes item 109): Matches (true is the je target in KeyCmd::Update); the late chains

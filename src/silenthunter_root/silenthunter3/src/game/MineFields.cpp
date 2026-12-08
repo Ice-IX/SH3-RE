@@ -13,7 +13,7 @@
 #include "Locations_decls.h"
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixMineDepthBand, 0)   // A3-G2-05 (user decision: default 0)
- // FITTED (emission order, fableL20): sh3.exe's object: ??_Gout_of_range, CNetItem::Place, the tree's node constructor 0x50b700, CMineItem::Place, the tree members up to the range erase, then the file from Clear on in one walk (the dead references in the two Clear and in CMineFields::Load: they wait for insert / for the map's destructor, as CLocations::Clear does). What these functions wait for in the original is not known.
+ // FITTED (emission order, fableL20): sh3.exe's object: ??_Gout_of_range, CNetItem::Place, the tree's node constructor 0x50b700, CMineItem::Place, the tree members up to the range erase, then the file from Clear on in one walk. What these functions wait for in the original is not known.
 // The _Buynode copies of MineMap (0x50bb10/0x50bbc0) and LocationMap (0x50cf80/0x50d030)
 // survive; NetMap's were folded into MineMap's.  The four are byte-identical, so they are
 // instantiated here first, in that order, to make sh3match bind the annotations to them.
@@ -132,7 +132,7 @@ void CMineItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
 
 // FUNCTION: SH3 0x0050c2b0
 void CMineFields::Clear()
-{   if (0) insert(value_type(0, 0));  // FITTED: dead reference (emission order, see line 14; no code)
+{
     for (iterator it = begin(); it != end(); ++it)
         if (it->second)
             delete it->second;
@@ -141,7 +141,7 @@ void CMineFields::Clear()
 
 // FUNCTION: SH3 0x0050c320
 void CNets::Clear()
-{   if (0) insert(value_type(0, 0));  // FITTED: dead reference (emission order, see line 14; no code)
+{
     for (iterator it = begin(); it != end(); ++it)
         if (it->second)
             delete it->second;
@@ -314,7 +314,7 @@ CMineFields::~CMineFields()
 // Every mine-field unit: one patch on its first waypoint, then AddLine for each leg.
 // FUNCTION: SH3 0x0050cb00
 void CMineFields::Load(SimUnitList *units)
-{   if (0) { MineMap m; }  // FITTED: dead reference (emission order, see line 14; no code)
+{
     for (int i = 0; i < units->m_count; i++)
     {
         SimUnit *unit = units->m_units[i];

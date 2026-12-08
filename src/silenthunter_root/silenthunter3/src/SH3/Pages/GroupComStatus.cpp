@@ -63,7 +63,6 @@ void CGroupComStatus::Refresh()
 // FUNCTION: SH3 0x0048d3e0
 void CGroupComStatus::Action(float dt)
 {
-    if (0) this->CGroupComStatus::~CGroupComStatus();   // FITTED (no code): as in PageStatus.cpp's Close, the class's own ??_G is then MenuGroup's code (the vftable's slot 0 is 0x48d590)
     MenuGroup::Action(dt);
     if (m_state != 1)
         return;

@@ -420,4 +420,4 @@ void CPNSTextMessage::Serialize(CMsgStream* stream)
 void CPageNetSync::Back()
 {
     MenuPage::Back();
-} void NSY_Ref() { if (0) { CPNSTextMessage::s_creator.GetCreator/**/(); CPNSTextMessage::s_creator.GetName/**/(); ((CPNSTextMessage*)0)->CPNSTextMessage::GetObjectType/**/(); ((CPageNetSync*)0)->CPageNetSync::GetID/**/(); ((CPageNetSync*)0)->CPageNetSync::GetInterface/**/(0, 0); } }  // FITTED (emission order: late inlines, dead direct references in an unreferenced function; no code)
+}

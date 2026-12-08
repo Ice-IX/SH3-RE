@@ -260,7 +260,7 @@ MenuItem* CreateMenuEditBox(MenuItem* parent, unsigned id, char* text)
     edit->m_sounds[1] = 0xcdbeb4ff;
     edit->m_sounds[2] = 0xcdbeb4ff;
     edit->m_sounds[0] = 0xcdbeb4ff;
-    edit->m_format = 5; if (0) SetListBoxArrows(0);
+    edit->m_format = 5;
     return edit;
 }
 

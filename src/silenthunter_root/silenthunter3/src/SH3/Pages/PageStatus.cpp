@@ -59,7 +59,6 @@ void CPageStatus::SetStatusText(const char* text)
 // FUNCTION: SH3 0x00480760
 void CPageStatus::Close()
 {
-    if (0) this->CPageStatus::~CPageStatus();   // FITTED (no code; see below)
     if (m_state == 1) {
         Refresh();
         g_MenuInput.RestoreModal();
@@ -69,5 +68,5 @@ void CPageStatus::Close()
 // The scalar deleting destructor is folded (ICF) with MenuGroup's at 0x48d590 (the vftable 0x524f58, slot 0): it IS
 // MenuGroup's code, i.e. ~MenuGroup is expanded in it.  cl expands a base destructor inside an implicit destructor
 // inside ??_G only when the implicit destructor has been compiled on its own first, which needs one direct use of it
-// in a compiled function (sh3exe-link.md, fableL13).  FITTED: the dead reference in Close stands in for that use
+// in a compiled function (sh3exe-link.md, fableL13).
 // (unknown in the original); without it ??_G is the 31-byte `call ~MenuGroup' form, which sh3.exe does not have.
