@@ -941,16 +941,7 @@ struct KERNEL_API sMaterial : public sRefTarget
     virtual sRuntimeInstance *Clone() { return new(__FILE__, __LINE__) sMaterial(*this); }
 #endif
 
-#if !defined(KERNEL_EXPORTS) && !defined(KERNEL_PLAIN_SMATERIAL_CTOR)
-    // never register-cached in sh3.exe (scan_impsym.py: 0 cached; called twice without
-    // caching in 0x4a8400, 0x4d90f0, 0x5037f0): in-class noinline body (codegen-recipes item 1).
-    // KERNEL_PLAIN_SMATERIAL_CTOR (CameraManager.act): a plain declaration; with the inline body
-    // the client's local ??_GsMaterial moves to the end phase (docs/cameramanager.md).
-    __declspec(noinline) sMaterial(unsigned int c, unsigned int, float, float, float, unsigned int, sTexture *t, sRuntimeInstance **list)
-        : sRefTarget(list) { color = c; textures[0] = t; }
-#else
     sMaterial(unsigned int, unsigned int, float, float, float, unsigned int, sTexture *, sRuntimeInstance **list);
-#endif
     sMaterial(sMaterial &other);
 
 #ifndef KERNEL_EXPORTS
