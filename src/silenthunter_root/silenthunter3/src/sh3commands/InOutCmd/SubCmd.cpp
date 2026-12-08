@@ -1,4 +1,4 @@
-#define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as KeyCmd.cpp / CameraCmd.cpp: SubCmdClass takes its name from g_SubCmdClass; fableL7)  SubCmd.cpp -- submarine command handler (engine orders, depth, weapons,
+// SubCmd.cpp -- submarine command handler (engine orders, depth, weapons,
 // crew reports).  Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include <stdio.h>
 #include <math.h>
@@ -10,7 +10,7 @@ int g_SubCmdLink;
 // dynamic initializer of g_SubCmdClass (.text$yc, compiler-generated `_$E1`)
 // FUNCTION: SH3 0x0051cef0
 // its atexit destructor (.text$yd, compiler-generated `_$E2`)
-SubCmdClass g_SubCmdClass("SubCmd");  // the name from here: its literal is the last of the object's .rdata (sh3.exe 0x532270), as in every command object
+SubCmdClass g_SubCmdClass;
 
 // FITTED (emission order, no code): an empty inline defined on the last line of the file.  Its callers
 // are end-phase functions: sh3.exe has the constructor, its vftable members and the three adjustor

@@ -1,5 +1,5 @@
 // KeyCmd.cpp -- keyboard command handler.
-#define INOUTCMD_CLASS_NAME_ARG  // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.  (FITTED opt-in of SH3Commands.h: KeyCmdClass takes its name from g_KeyCmdClass)
+// Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "KeyCmd.h"
 // Referenced by SH3Commands.cpp (g_CmdModules) to link this module.
 int g_KeyCmdLink;
@@ -7,7 +7,7 @@ int g_KeyCmdLink;
 #line 8
 // FUNCTION: SH3 0x0051bca0  dynamic initializer
 // FUNCTION: SH3 0x0051cf40  atexit destructor
-KeyCmdClass g_KeyCmdClass("KeyCmd");  // FITTED: the name from here, its literal after the TU's (sh3.exe 0x532b14)
+KeyCmdClass g_KeyCmdClass;
 void KeyCmd::Execute(int, int, int, int) {}  // FITTED: out of class here (emission order)
 // Runtime class (DECLARE_INOUTCMD_CLASS in KeyCmd.h):
 // FUNCTION: SH3 0x00516110

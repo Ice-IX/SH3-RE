@@ -1,5 +1,5 @@
 // CameraCmd.cpp -- camera / view command handler.
-#define INOUTCMD_CLASS_NAME_ARG  // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.  (FITTED opt-in of SH3Commands.h: CameraCmdClass takes its name from g_CameraCmdClass)
+// Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "CameraCmd.h"
 #include "../../Stability/Stability.h"
 #line 5
@@ -8,7 +8,7 @@ int g_CameraCmdLink;
 
 // FUNCTION: SH3 0x0051bc40  dynamic initializer
 // FUNCTION: SH3 0x0051cf20  atexit destructor
-CameraCmdClass g_CameraCmdClass("CameraCmd");  // FITTED: the name from here, its literal after the header path (sh3.exe 0x5324f8)
+CameraCmdClass g_CameraCmdClass;
 
 // Byte flag deep inside the player unit state; set while the outside views stay on the current view.
 // Not `static` (FITTED linkage): DoCommand keeps no value in ecx across the calls (codegen-recipes 33).

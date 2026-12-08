@@ -1,4 +1,4 @@
-#define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as the other command objects: OrdersQueueClass takes its name from g_OrdersQueueClass; fableL7)  AI_SM_Actions.cpp -- crew orders queue (OrdersQueue command handler) and the
+// AI_SM_Actions.cpp -- crew orders queue (OrdersQueue command handler) and the
 // StateMachine.dll actions of the crew AI graphs.  (The InOutCmd base class that
 // used to end this file is InOutCmd.cpp, an object of its own.)
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
@@ -24,7 +24,7 @@ CAIActionRegister g_ActionRegister;
 
 // FUNCTION: SH3 0x0051bcf0  dynamic initializer of g_OrdersQueueClass
 // FUNCTION: SH3 0x0051cf60  atexit destructor of g_ActionRegister
-OrdersQueueClass g_OrdersQueueClass("OrdersQueue");  // the name from here: its literal is the last of the object's .rdata (sh3.exe 0x532dbc)
+OrdersQueueClass g_OrdersQueueClass;
 
 OrdersQueue::Params OrdersQueue::s_params[MAX_QUEUED_ORDERS];
 int OrdersQueue::s_orders[MAX_QUEUED_ORDERS];

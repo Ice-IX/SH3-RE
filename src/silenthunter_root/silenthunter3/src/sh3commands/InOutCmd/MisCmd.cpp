@@ -1,4 +1,4 @@
-#define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as KeyCmd.cpp / CameraCmd.cpp: MisCmdClass takes its name from g_MisCmdClass; fableL7)  MisCmd.cpp -- mission command handler (contact / radio reports, automatic
+// MisCmd.cpp -- mission command handler (contact / radio reports, automatic
 // weather and speed announcements).  Reconstructed; addresses refer to the
 // vanilla 1.4b sh3.exe.
 #include <stdio.h>
@@ -12,7 +12,7 @@ int g_MisCmdLink;
 
 // FUNCTION: SH3 0x0051bbe0  dynamic initializer
 // FUNCTION: SH3 0x0051cf00  atexit destructor
-MisCmdClass g_MisCmdClass("MisCmd");  // the name from here: its literal is the last of the object's .rdata (sh3.exe 0x53235c), as in every command object
+MisCmdClass g_MisCmdClass;
 
 // Runtime class (DECLARE_INOUTCMD_CLASS in MisCmd.h):
 // FUNCTION: SH3 0x005139a0

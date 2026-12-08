@@ -1,4 +1,4 @@
-#define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as KeyCmd.cpp / CameraCmd.cpp: MenuCmdClass takes its name from g_MenuCmdClass; fableL7)  MenuCmd.cpp -- menu command handler: opens interface pages and camera views,
+// MenuCmd.cpp -- menu command handler: opens interface pages and camera views,
 // drives the event camera and forwards camera movement commands to the page.
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "MenuCmd.h"
@@ -9,7 +9,7 @@ int g_MenuCmdLink;
 
 // FUNCTION: SH3 0x0051bb80  dynamic initializer
 // FUNCTION: SH3 0x0051cee0  atexit destructor
-MenuCmdClass g_MenuCmdClass("MenuCmd");  // the name from here: its literal is the last of the object's .rdata, behind the header path (sh3.exe 0x5320e4), as in every command object
+MenuCmdClass g_MenuCmdClass;
 
 // Runtime class (DECLARE_INOUTCMD_CLASS in MenuCmd.h):
 // FUNCTION: SH3 0x0050fbb0

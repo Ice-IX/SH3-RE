@@ -1,4 +1,4 @@
-#define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as KeyCmd.cpp / CameraCmd.cpp: VoiceCmdClass takes its name from g_VoiceCmdClass; fableL7)  VoiceCmd.cpp -- voice command handler: VoiceCommand.dll recognizes the
+// VoiceCmd.cpp -- voice command handler: VoiceCommand.dll recognizes the
 // phrases below and posts the matching commands.
 // Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "VoiceCmd.h"
@@ -11,7 +11,7 @@ static CreateObjectImpFn s_pfnCreateObject;
 
 // FUNCTION: SH3 0x0051bc70  dynamic initializer
 // FUNCTION: SH3 0x0051cf30  atexit destructor
-VoiceCmdClass g_VoiceCmdClass("VoiceCmd");  // the name from here: its literal is the last of the object's .rdata (sh3.exe 0x5329dc), as in every command object
+VoiceCmdClass g_VoiceCmdClass;
 
 struct VoicePhrase
 {

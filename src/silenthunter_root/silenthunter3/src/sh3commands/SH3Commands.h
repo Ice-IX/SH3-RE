@@ -47,11 +47,10 @@ public:
     bool m_registered;     // +0x40
 };
 // ---------------------------------------------------------------------------
-#ifdef INOUTCMD_CLASS_NAME_ARG  // FITTED opt-in (KeyCmd.cpp; emission order, codegen-recipes item 109): the name comes from the global's definition, so its literal follows the TU's
-#define INOUTCMD_CLASS_CTOR(Cmd) Cmd##Class(char *name) : sRuntimeClass(name, 0, RuntimeCategory_0) {}
-#else  // Runtime class (factory) of a command handler.  SH3Commands creates one
+// Runtime class (factory) of a command handler.  SH3Commands creates one instance of every runtime class
+// that IsKindOf(InOutCmd::CLASS_ID); `new` runs where the macro is expanded (the handler's header), which
+// is what __FILE__/__LINE__ record.
 #define INOUTCMD_CLASS_CTOR(Cmd) Cmd##Class() : sRuntimeClass(#Cmd, 0, RuntimeCategory_0) {}
-#endif  // instance of every runtime class that IsKindOf(InOutCmd::CLASS_ID); `new` runs where the macro is expanded (the handler's header), which is what __FILE__/__LINE__ record.
 #define DECLARE_INOUTCMD_CLASS(Cmd)                                             \
     class Cmd##Class : public sRuntimeClass                                     \
     {                                                                           \

@@ -1,7 +1,6 @@
 // SoundCmd.cpp -- sound command handler: hydrophone, sonar, gramophone and
 // alarm sounds.  Reconstructed; addresses refer to the vanilla 1.4b sh3.exe.
 #include "StdAfx.h"   // FITTED: /Yu (build.json "pch"): the inline fabs gets its IL at the TU end, so ExecuteCmd, Stop and Execute are end-phase functions as in sh3.exe
-#define INOUTCMD_CLASS_NAME_ARG  // (opt-in of SH3Commands.h as KeyCmd.cpp / CameraCmd.cpp: SoundCmdClass takes its name from g_SoundCmdClass; fableL7.  Was `#include <math.h>`, which the precompiled header already holds)
 #include "SoundCmd.h"
 #include "../../Stability/Stability.h"
 STAB_SWITCH(FixCrashDiveAlarm, 1)   // A3-G2-21
@@ -12,7 +11,7 @@ int g_SoundCmdLink;
 
 // FUNCTION: SH3 0x0051bc10  dynamic initializer
 // FUNCTION: SH3 0x0051cf10  atexit destructor
-SoundCmdClass g_SoundCmdClass("SoundCmd");  // the name from here: its literal is the last of the object's .rdata (sh3.exe 0x532424), as in every command object
+SoundCmdClass g_SoundCmdClass;
 
 // Runtime class (DECLARE_INOUTCMD_CLASS in SoundCmd.h); its scalar deleting
 // destructor is the ICF-folded 0x513a60 (annotated in MisCmd.cpp):
