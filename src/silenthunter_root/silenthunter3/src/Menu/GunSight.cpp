@@ -11,10 +11,7 @@ extern bool g_b5449a8_y9;                       // 0x5449a8 (Game.cpp)
 extern CMenuFontList* g_pMenuFonts;             // 0x544998
 
 // Mission: the player's weapon.
-#include "../Mission/TDC.h"
-struct CSubTargeting {
-    CTargetPtr* m_pSel;                         // +0x00
-};
+#include "../Mission/SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;             // 0x5546c4
 
 // The selected gun (Mission's deck/AA gun object).
@@ -61,8 +58,8 @@ static const float s_fFive = 5.0f;   // our name: GunSight's own .rdata 5.0f (0x
 // FUNCTION: SH3 0x004aed40
 void* CGunSight::GetGun()
 {
-    if (g_pSubWeapon && g_pSubWeapon->m_pSel)
-        return g_pSubWeapon->m_pSel->Get();
+    if (g_pSubWeapon && g_pSubWeapon->m_pTDC)
+        return g_pSubWeapon->m_pTDC->m_target.Get();
     return 0;
 }
 

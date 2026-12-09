@@ -173,13 +173,7 @@ public:
     float GetSelectedWeaponElevation();                         // 0x4c0580
     float GetTurretBearing();                                   // 0x4c05c0
 };
-struct CSubTargeting {
-    CTDC* m_pTDC;                   // +00
-    char _04[0x1c - 4];
-    float m_gunRange;               // +1c
-    CGunTargeting* m_pGuns;         // +20
-    CWeaponStations* m_pStations;   // +24
-};
+#include "../../Mission/SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;                             // 0x5546c4
 struct SStepTable;
 int FindStep(float v, SStepTable* t);                           // 0x4b8400 (Logging.cpp)
@@ -361,13 +355,13 @@ void CGuiDials::Action(float dt)
                 m_values[41] = t / 12.0f;
         }
     }
-    if (g_pSubWeapon->m_gunRange <= 0.0f) {
-        g_pSubWeapon->m_gunRange = -g_pSubWeapon->m_gunRange;
+    if (g_pSubWeapon->m_fSounding <= 0.0f) {
+        g_pSubWeapon->m_fSounding = -g_pSubWeapon->m_fSounding;
         m_values[45] = 0;
     }
     m_values[45] = dt * 300.0f + m_values[45];
-    if (m_values[45] > g_pSubWeapon->m_gunRange)
-        m_values[45] = g_pSubWeapon->m_gunRange;
+    if (m_values[45] > g_pSubWeapon->m_fSounding)
+        m_values[45] = g_pSubWeapon->m_fSounding;
     m_values[46] = m_values[45] - (int)(m_values[45] * 0.01f) * 100;
     bool busy = false;
     dt *= 90.0f;

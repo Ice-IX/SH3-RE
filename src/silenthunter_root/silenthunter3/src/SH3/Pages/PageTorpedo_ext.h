@@ -4,10 +4,7 @@
 #pragma once
 
 // ---- Mission: the player's TDC.
-#include "../../Mission/TDC.h"
-struct CSubTargeting {
-    CTDC* m_pTDC;                           // +0x00
-};
+#include "../../Mission/SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;         // 0x5546c4 (MisContacts.cpp)
 
 // ---- Game.cpp / simulation: CGameSim and the career (CCareer: m_30, m_fwdUpgrades,

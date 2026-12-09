@@ -33,11 +33,7 @@ STAB_SWITCH(FixScopeTargetPointer, 1) // A3-G2-14
 #line 20
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
-struct CSubTargeting {
-    CTDC* m_pTDC;                   // +0x00
-    void SetObservedBearing(float v);   // 0x4b4510 (MisContacts: m_pTDC->SetObservedBearing)
-    bool SetObsBearing(float v);        // 0x4b4520 (MisContacts: m_pTDC->SetObsBearing)
-};
+#include "../Mission/SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;                                             // 0x5546c4
 extern bool g_bRealismRecognition;                                              // 0x5546c8 (MisContacts.cpp)
 

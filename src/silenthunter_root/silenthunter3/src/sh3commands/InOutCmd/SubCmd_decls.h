@@ -285,18 +285,7 @@ public:
     SimUnit *m_target;          // +0x18 (m_pContact)
     void ReportTarget();        // 0x4bbf30
 };
-struct CSubTargeting
-{
-public:
-    CTDC *m_selection;              // +0x00 m_pTDC
-    PAD(4, 0x20);
-    CGunTargeting *m_targets;       // +0x20 m_pGuns
-    CWeaponStations *m_stations;    // +0x24
-    void *GetSelectionB();          // 0x4b4110
-    void UpdateTDC(bool fire);      // 0x4b4c70 (MisContacts.cpp)
-    bool LockTDC();                 // 0x4b4750 (MisContacts.cpp)
-    void SetDepthOffset(float d);   // 0x4b49d0 (SetMode(int) in MisContacts.cpp)
-};
+#include "../../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;  // 0x5546c4 (Mission MisContacts.cpp)
 // The selected/source contact (Mission MisSelection.cpp), only the chain to the target's 3-D object
 // (as in game/gameinfo_decls.h).

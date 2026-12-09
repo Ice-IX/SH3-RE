@@ -31,7 +31,7 @@ inline SpeedSettings *GetSpeedSettings()
 
 inline CGunTargeting *GetTargetHolder()
 {
-    return g_pSubWeapon ? g_pSubWeapon->m_targets : 0;
+    return g_pSubWeapon ? g_pSubWeapon->m_pGuns : 0;
 }
 
 inline float RandRange(float lo, float hi)
@@ -167,10 +167,10 @@ int SubCmd::AimGun(Submarine *sub, int index, int mode, int target, float elevat
 // FUNCTION: SH3 0x00510b30
 void SubCmd::ReleaseSelection()
 {
-    GameObject *obj = (GameObject *)g_pSubWeapon->m_selection->m_target.Get();
+    GameObject *obj = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Get();
     if (obj)
         obj->SetFlags(obj->m_flags & ~2);
-    g_pSubWeapon->m_selection->m_target.Clear();
+    g_pSubWeapon->m_pTDC->m_target.Clear();
     m_gunCamera = -1;
 }
 
@@ -260,7 +260,7 @@ void *SubCmd::GetInterface(unsigned int iid, unsigned short role)
 // FUNCTION: SH3 0x00510e40
 int SubCmd::GetCrewMask()
 {     // FITTED (emission order)
-    CTDC *sel = g_pSubWeapon->m_selection;
+    CTDC *sel = g_pSubWeapon->m_pTDC;
     int mask = 0;
     for (int i = 0; i < sel->GetTubeCount(); i++)
         if (sel->IsTubeReady(i))
@@ -382,7 +382,7 @@ void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 // FUNCTION: SH3 0x00511380
 GameObject *SubCmd::SelectGunCompartment(Submarine *sub, int index)
 {     // FITTED (emission order)
-    GameObject *obj = (GameObject *)g_pSubWeapon->m_selection->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->m_id, index));
+    GameObject *obj = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Set((sRuntimeInstance *)FindTaggedObject((sObject *)sub->m_id, index));
     if (obj) {
         obj->SetFlags(obj->m_flags | 2);
         obj->m_d4 = 0;
@@ -398,7 +398,7 @@ GameObject *SubCmd::SelectGunCompartment(Submarine *sub, int index)
 // FUNCTION: SH3 0x005113f0
 bool SubCmd::CheckTorpedoReload()
 {
-    GameObject *tube = (GameObject *)g_pSubWeapon->m_selection->m_target.Get();
+    GameObject *tube = (GameObject *)g_pSubWeapon->m_pTDC->m_target.Get();
     if (tube && tube->m_reloadTime == 0.0f) {
         switch (tube->CanFire(-1, 1, 0, 0)) {
         case 0:
@@ -513,7 +513,7 @@ void SubCmd::ReportTargetRange(bool precise, bool useSelectedOnly)
     double dy = target->pos.y - ((SimUnit *)g_pOwnContact)->pos.y;
     float dz = target->pos.z - ((SimUnit *)g_pOwnContact)->pos.z;
     float range = (float)sqrt(dz * dz + dy * dy + dx * dx);
-    float *estimate = &g_pSubWeapon->m_selection->m_fObsRange;
+    float *estimate = &g_pSubWeapon->m_pTDC->m_fObsRange;
     if (!g_bRealismRecognition)
         *estimate = range;
     else if (*(unsigned int *)estimate == 0xd01502f9)
@@ -531,7 +531,7 @@ void SubCmd::SelectTubes(bool on, int tube)
         ShowMessage(2, 0x11af, -1, 0, false);
         return;
     }
-    CTDC *sel = g_pSubWeapon->m_selection;
+    CTDC *sel = g_pSubWeapon->m_pTDC;
     sel->SetTubesSpeed(on, tube);
     if (on) {
         if (tube != -1) {
@@ -570,7 +570,7 @@ void SubCmd::CheckCrewChanges()
         return;
     int mask = GetCrewMask();
     if (m_sub && mask != m_crewMask) {
-        CTDC *sel = g_pSubWeapon->m_selection;
+        CTDC *sel = g_pSubWeapon->m_pTDC;
         for (int i = 0; i < sel->GetTubeCount(); i++) {
             if (!(m_crewMask & (1 << i)) && (mask & (1 << i))) {
                 ShowMessage(2, 0x293, 5, i + 1, false);
@@ -592,7 +592,7 @@ bool SubCmd::FireTorpedo()
     UpdateSub();
     if (!m_sub)
         return false;
-    CTDC *tdc = g_pSubWeapon->m_selection;
+    CTDC *tdc = g_pSubWeapon->m_pTDC;
     int first = tdc->GetNextTube(-1);
     STorpedoTarget target;
     target.part = -1;
@@ -807,7 +807,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
         if (m_sub) {
             if (GetGame()->m_crewAI)
                 GetGame()->m_crewAI->OnSubCommand(cmd, p1, p2, p3, this);
-            CTDC *tdc = g_pSubWeapon->m_selection;
+            CTDC *tdc = g_pSubWeapon->m_pTDC;
             SpeedSettings *settings = GetSpeedSettings();
             switch (CMD_ID(cmd)) {
             case CMD_Propulsion_standard:
@@ -1111,7 +1111,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
             case CMD_WP_Solution_to_target:
                 if (!GetGameplaySettings()->m_bSwitch[16]) {
                     g_pSubWeapon->UpdateTDC(true);
-                    g_pSubWeapon->m_selection->ApplyObservation(false, false);
+                    g_pSubWeapon->m_pTDC->ApplyObservation(false, false);
                 }
                 break;
             case CMD_WP_Fire_torpedo:
@@ -1178,32 +1178,32 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Radar_one_sweep:
             case CMD_Radar_continuous_sweep:
-                if (g_pSubWeapon->m_stations && !g_pSubWeapon->m_stations->IsSelectedWeaponManned())
-                    (g_pSubWeapon ? g_pSubWeapon->m_stations : 0)->ToggleSelectedWeaponManned();
+                if (g_pSubWeapon->m_pStations && !g_pSubWeapon->m_pStations->IsSelectedWeaponManned())
+                    (g_pSubWeapon ? g_pSubWeapon->m_pStations : 0)->ToggleSelectedWeaponManned();
                 break;
             case CMD_Radar_turn_off:
-                if (g_pSubWeapon->m_stations && g_pSubWeapon->m_stations->IsSelectedWeaponManned())
-                    (g_pSubWeapon ? g_pSubWeapon->m_stations : 0)->ToggleSelectedWeaponManned();
+                if (g_pSubWeapon->m_pStations && g_pSubWeapon->m_pStations->IsSelectedWeaponManned())
+                    (g_pSubWeapon ? g_pSubWeapon->m_pStations : 0)->ToggleSelectedWeaponManned();
                 break;
             case CMD_Activate_radar:
-                if (g_pSubWeapon->m_stations)
-                    g_pSubWeapon->m_stations->SetSelectedWeaponFireMode(true);
+                if (g_pSubWeapon->m_pStations)
+                    g_pSubWeapon->m_pStations->SetSelectedWeaponFireMode(true);
                 break;
             case CMD_Deactivate_radar:
-                if (g_pSubWeapon->m_stations)
-                    g_pSubWeapon->m_stations->SetSelectedWeaponFireMode(false);
+                if (g_pSubWeapon->m_pStations)
+                    g_pSubWeapon->m_pStations->SetSelectedWeaponFireMode(false);
                 break;
             case CMD_Radar_toggle_on_off:
-                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->ToggleSelectedWeaponManned();   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->ToggleSelectedWeaponManned();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_toggle_sweep_focus:
-                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->ToggleAuto();   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->ToggleAuto();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_toggle_range:
-                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->FireTurret();   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->FireTurret();   // UI-26: as the radar cases above
                 break;
             case CMD_Radar_rotate:
-                STAB_DO(if (!g_pSubWeapon->m_stations) break) g_pSubWeapon->m_stations->SetDirection(*(float *)&p1);   // UI-26: as the radar cases above
+                STAB_DO(if (!g_pSubWeapon->m_pStations) break) g_pSubWeapon->m_pStations->SetDirection(*(float *)&p1);   // UI-26: as the radar cases above
                 break;
             case CMD_Precise_range_to_contact:
                 ReportTargetRange(true, true);

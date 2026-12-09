@@ -66,12 +66,7 @@ class CTorpedo { public:            // Mission MisEvTrigObj.h
     char _pad_00[0xa8];
     int m_type;                     // +0xa8  string id - 0x3d4
 };
-#include "../../Mission/TDC.h"
-struct CSubTargeting {
-    CTDC* m_pTDC;                   // +0x00
-    bool LockTDC(); void* GetSelectionB();                                      // 0x4b4750, 0x4b4110
-    struct sUnitContact* FindContactInView(struct SCamera* cam, bool normalize);  // 0x4b4530
-};
+#include "../../Mission/SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;                                             // 0x5546c4
 
 // Something reached through g_pSubWeapon->GetSelectionB() (slot 16 gives its data).

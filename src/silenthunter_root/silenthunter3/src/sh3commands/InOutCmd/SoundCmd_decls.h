@@ -63,14 +63,7 @@ struct sSensorStations
     sSensorStation *m_stations[2];      // +0x4A0
 };
 
-struct CSubTargeting
-{
-public:
-    char         _pad_0x00[0x20];
-    CGunTargeting *m_hydrophone;        // +0x20
-
-    void *GetSelectionB();                  // 0x4b4110
-};
+#include "../../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;       // 0x5546c4
 
 struct sDepthInfo

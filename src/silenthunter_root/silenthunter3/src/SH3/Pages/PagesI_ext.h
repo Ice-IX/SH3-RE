@@ -108,10 +108,7 @@ struct CMuseumSim : public sObject {    // CGameSim (its methods: ../GameShared.
 inline CMuseumSim* SimI() { return (CMuseumSim*)g_pGame->m_sim; }
 
 // CGame::m_e0's class (Mission/MisTargeting.cpp: ctor 0x4b4bd0, dtor 0x4b4c20)
-struct CSubTargeting {
-    ~CSubTargeting();                   // 0x4b4c20
-    char _pad[0x28];
-};
+#include "../../Mission/SubTargeting.h"
 
 // ---- Game.cpp (file-local there)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);                     // 0x404400

@@ -159,31 +159,7 @@ struct SSimDataView {
 };
 
 // Player targeting (one instance, g_pSubWeapon).
-struct CSubTargeting {
-    CTDC* m_pTDC;                   // +00
-    CMisSelection* m_pSelection;    // +04
-    void* m_pMission;               // +08
-    struct SMissionScene* m_pScene;        // +0c
-    float m_fNoiseTimer;            // +10
-    float m_fTDCTimer;              // +14
-    int m_n18;                      // +18
-    float m_n1c;                    // +1c depth under the keel reported by SubCmd (0x4b49d0)
-    CGunTargeting* m_pGuns;         // +20
-    CWeaponStations* m_pStations;   // +24
-
-    CSubTargeting(SContactObject* player, SContactObject* scene, void* mission, void* p);
-    ~CSubTargeting();
-    void Init(SContactObject* player, SContactObject* scene);
-    bool LockTDC();
-    void UpdateTDC(bool fire);
-    CUnit* PickContact(SCamera* cam, bool track, bool normalize);
-    sUnitContact* FindContactInView(SCamera* cam, bool normalize);
-    bool IsAreaVisible(sUnitContact* c, float range);
-    void Update(float dt);
-    void* GetSelectionA();
-    void* GetSelectionB();
-    void SetDepthOffset(float d); void SetObservedBearing(float v); bool SetObsBearing(float v);
-};
+#include "SubTargeting.h"
 CSubTargeting* g_pSubWeapon;        // 0x5546c4 (.bss order = hash of names: chosen to match)
 bool g_bRealismRecognition;         // 0x5546c8
 // (0x5547f0 is g_pAimedContact, declared above)
@@ -428,7 +404,7 @@ void CSubTargeting::Init(SContactObject* player, SContactObject* scene)
             }
         }
     }
-    m_n1c = 0;
+    m_fSounding = 0;
     delete m_pGuns;
     m_pGuns = new CGunTargeting((sRuntimeInstance*)scene);
     delete m_pStations;
@@ -662,7 +638,7 @@ bool TargetWithAAGun(sUnitContact* c)
 // FUNCTION: SH3 0x004b49d0
 void CSubTargeting::SetDepthOffset(float d)
 {
-    m_n1c = d;
+    m_fSounding = d;
 }
 
 // True when terrain rises above the contact's depth within `range` metres ahead of it.
@@ -718,7 +694,7 @@ CSubTargeting::CSubTargeting(SContactObject* player, SContactObject* scene, void
     m_fTDCTimer = 0;
     m_fNoiseTimer = 0;
     m_n18 = 0;
-    m_n1c = 0;
+    m_fSounding = 0;
     Init(player, scene);
 }
 

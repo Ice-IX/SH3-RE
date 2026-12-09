@@ -160,31 +160,7 @@ struct SSimDataView {
 };
 
 // Player targeting (one instance, g_pSubWeapon).
-struct CSubTargeting {
-    CTDC* m_pTDC;                   // +00
-    CMisSelection* m_pSelection;    // +04
-    void* m_pMission;               // +08
-    struct SMissionScene* m_pScene;        // +0c
-    float m_fNoiseTimer;            // +10
-    float m_fTDCTimer;              // +14
-    int m_n18;                      // +18
-    float m_n1c;                    // +1c
-    CGunTargeting* m_pGuns;         // +20
-    CWeaponStations* m_pStations;   // +24
-
-    CSubTargeting(SContactObject* player, SContactObject* scene, void* mission, void* p);
-    ~CSubTargeting();
-    void Init(SContactObject* player, SContactObject* scene);
-    bool LockTDC();
-    void UpdateTDC(bool fire);
-    CUnit* PickContact(SCamera* cam, bool track, bool normalize);
-    sUnitContact* FindContactInView(SCamera* cam, bool normalize);
-    bool IsAreaVisible(sUnitContact* c, float range);
-    void Update(float dt);
-    void* GetSelectionA();
-    void* GetSelectionB();
-    void SetDepthOffset(float d); void SetObservedBearing(float v); bool SetObsBearing(float v);
-};
+#include "SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;  // 0x5546c4 (MisTargeting.cpp)
 extern bool g_bRealismRecognition;   // 0x5546c8 (MisTargeting.cpp)
 // (0x5547f0 is g_pAimedContact, declared above)

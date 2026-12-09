@@ -19,11 +19,7 @@ void ResetMenuCursor();                                         // 0x448d50 (Men
 #include "../Mission/TDC.h"
 #define TDC_UNSET 0xd01502f9
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
-struct CSubTargeting {
-    CTDC* m_pTDC;                   // +0x00
-    void SetObservedBearing(float v);                                           // 0x4b4510
-    struct sUnitContact* FindContactInView(struct SCamera* cam, bool normalize);  // 0x4b4530
-};
+#include "../Mission/SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;                                             // 0x5546c4
 extern bool g_bRealismRecognition;                              // 0x5546c8 (MisContacts.cpp)
 struct sUnitContact;

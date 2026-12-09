@@ -33,7 +33,7 @@ SoundCmdClass g_SoundCmdClass;
 // The player's hydrophone (0 when there is no player submarine).
 __forceinline CGunTargeting *PlayerHydrophone()
 {
-    return g_pSubWeapon ? g_pSubWeapon->m_hydrophone : 0;
+    return g_pSubWeapon ? g_pSubWeapon->m_pGuns : 0;
 }
 SoundCmd::SoundCmd(sRuntimeInstance **list) : InOutCmd(list) { m_listener = 0; m_hydrophoneOn = true; }   // inlined into CreateInstance; FITTED: defined here it emits the vftable members before Reset, as in sh3.exe
 // FUNCTION: SH3 0x00514620
@@ -101,8 +101,8 @@ int SoundCmd::ExecuteCmd(int cmd, float value)
         }
         break;
     case CMD_Activate_hydrophone:
-        if (g_pSubWeapon && g_pSubWeapon->m_hydrophone) {
-            if (!(char)g_pSubWeapon->m_hydrophone->IsReloaded() && sound)
+        if (g_pSubWeapon && g_pSubWeapon->m_pGuns) {
+            if (!(char)g_pSubWeapon->m_pGuns->IsReloaded() && sound)
                 sound->Message(SNDMSG_HYDROPHONE_VOLUME, *(unsigned int *)&PlayerHydrophone()->m_volume, 0);
             if (!PlayerHydrophone()->IsActive()) {
                 PlayerHydrophone()->SetActive(true);
@@ -111,7 +111,7 @@ int SoundCmd::ExecuteCmd(int cmd, float value)
         }
         break;
     case CMD_Deactivate_hydrophone:
-        if (g_pSubWeapon && g_pSubWeapon->m_hydrophone) {
+        if (g_pSubWeapon && g_pSubWeapon->m_pGuns) {
             if (sound)
                 sound->Message(SNDMSG_HYDROPHONE_OFF, 0, 0);
             if (PlayerHydrophone()->IsActive()) {
@@ -121,29 +121,29 @@ int SoundCmd::ExecuteCmd(int cmd, float value)
         }
         break;
     case CMD_Toggle_hydrophone:
-        if (g_pSubWeapon && g_pSubWeapon->m_hydrophone) {
-            ExecuteCmd(g_pSubWeapon->m_hydrophone->IsActive() ? CMD_Deactivate_hydrophone : CMD_Activate_hydrophone,
+        if (g_pSubWeapon && g_pSubWeapon->m_pGuns) {
+            ExecuteCmd(g_pSubWeapon->m_pGuns->IsActive() ? CMD_Deactivate_hydrophone : CMD_Activate_hydrophone,
                        value);
             return 0;
         }
         break;
     case CMD_Rotate_hydrophone:
-        if (g_pSubWeapon && g_pSubWeapon->m_hydrophone) {
-            g_pSubWeapon->m_hydrophone->Order(value);
+        if (g_pSubWeapon && g_pSubWeapon->m_pGuns) {
+            g_pSubWeapon->m_pGuns->Order(value);
             return 0;
         }
         break;
     case CMD_Sonar_rotate:
-        if (g_pSubWeapon && g_pSubWeapon->m_hydrophone) {
-            g_pSubWeapon->m_hydrophone->SetElevate(value);
+        if (g_pSubWeapon && g_pSubWeapon->m_pGuns) {
+            g_pSubWeapon->m_pGuns->SetElevate(value);
             return 0;
         }
         break;
     case CMD_Change_hydrophone_volume:
-        if (g_pSubWeapon && g_pSubWeapon->m_hydrophone) {
+        if (g_pSubWeapon && g_pSubWeapon->m_pGuns) {
             int dir = value >= 0.0f ? 1 : -1;
-            g_pSubWeapon->m_hydrophone->m_volume =
-                __max(0.8f, __min(1.0f, dir * 0.01f + g_pSubWeapon->m_hydrophone->m_volume));
+            g_pSubWeapon->m_pGuns->m_volume =
+                __max(0.8f, __min(1.0f, dir * 0.01f + g_pSubWeapon->m_pGuns->m_volume));
             if (!(char)PlayerHydrophone()->IsReloaded() && sound) {
                 sound->Message(SNDMSG_HYDROPHONE_VOLUME, *(unsigned int *)&PlayerHydrophone()->m_volume, 0);
                 return 0;
