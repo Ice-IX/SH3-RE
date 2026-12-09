@@ -455,17 +455,21 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   is m_fTorpLaunchMaxDepth, its 'diveDepth' m_fMaxDepth, its speed table m_afEngine; the holder +0xf8 is
   game/scene.h's CUnitInstance (+0x28 the CUnit, +0x2c the SelTarget; SContactHolder stays as its view for now);
   +0x128 is m_bShowSensors (the map's flag; the save stream reuses it for the own contact; was m_bLocal).
-- Found: CGunTargeting +0x1c is read by RadioReports' FormatContactReport as the target contact
-  (vanilla 0x491d1e) but only ever set to 0, so the target reports 0x1337 / 0x1338 never have one (1.4b; named
-  m_pReportContact, unchanged). gameinfo's UpdateEnemyContacts counts removed contacts (m_bRemoved set), the other
+- Found: CGunTargeting +0x1c (m_pReportContact) is the contact RadioReports' FormatContactReport reports
+  (vanilla 0x491d1e): the sonar man's target, set by CrewAI's CSpeedTask::Execute (vanilla 0x4c3ceb; first
+  noted here as never set, wrong: the write went through CrewAI's SCrewTargetSlot view). gameinfo's UpdateEnemyContacts counts removed contacts (m_bRemoved set), the other
   loops the ones not removed (comments only).
-- **CContactsManager**: 11 -> 2 (MisFight.h's copy waits for the views of its includers). GetContact / CycleTarget
+- **CContactsManager**: 11 -> 1. GetContact / CycleTarget
   are CSubTargeting members (MisTargeting.cpp, no member use; CameraCmd calls them on g_pSubWeapon);
   v1_compare.py's `--pair OLD NEW` compares a member moved to another class.
 
-Next in step 3: the sUnitContact views of MisFight.cpp / CrewAI.cpp / ContactSettings.cpp (SContactView,
-SSightContact, SGunContact, SContactUnitRef, ContactSample, SGunTargetContact, SCrewTargetContact, SAttackContact,
-the same code three times: the CrewAI in-TU copies of C7), then MisFight.h's CContactsManager; CGameInfo / CCareer;
+- **The MisFight family** (MisFight.cpp / CrewAI.cpp / ContactSettings.cpp, the same code three times, C7's
+  in-TU copies): its ten sUnitContact views go, MisFight.h includes MisContacts.h, SubTargeting.h and
+  GunTargeting.h in place of its copies; GunTargets.h's gun targets are sUnitContact* (MisSelection,
+  PageBinocular), Sensors.cpp's SContactView goes. v1_compare.py's `--pair` also takes a global whose decorated
+  name changed with its type. sh3: 149 classes in more than one file (162 before).
+
+Next in step 3: CSubTargeting's last copies (PageGame, PageMuseum, CPHsieCrew, CPHsieSensors); CGameInfo / CCareer;
 SH3Commands, CMenuStrings and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
