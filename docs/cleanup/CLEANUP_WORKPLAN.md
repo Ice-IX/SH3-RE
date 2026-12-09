@@ -414,6 +414,35 @@ subclass); UnitUtils' SUnitPos (a controller view); SFlotillaSkin (SimData.h has
 the SRefNode / SCompNode / SUnitNodeG list nodes (SH3Collisions' TListNode<T>, not Kernel: with the controller
 step). Copies of the game's own classes (CGameSim in GameShared.h, the SH3Sim controller views) are step 2 / 3.
 
+**Step 2 (mid-level Mission classes) done as far as it goes before the hubs**, every commit V1-identical,
+compare_image 0 failures, VC7.1 OK on every transitive includer:
+- **CGameSim**: moved with CSceneLoader, SFogParams and SSceneStats from game/scene.h to game/GameSim.h (only
+  Kernel and WaterObject.h by value, the rest declared), so Mission can include it; `m_7e8` is
+  `CSimData *m_simData`; scene_decls.h's CTimer view is SH3/Timer.h. The copies of MisUnitsConfig.h, MisContacts,
+  MisTargeting, MisSelection.h, MisConsole, Sensors and Menu.cpp go (members: m_mission, m_simData,
+  m_idManager, m_loader (MisSelection's CSimWorld and MisContacts' CRenderer: its root sector), m_terrain->m_tiles
+  (TerUtils.h), m_units, m_time; SSimState was CTimer: SetFlags / m_nFlags = Update / m_running, the mission's
+  0x1000 / 0x2000 flags are timer channels 12 / 13).
+- **CMisSelection**: one class in MisSelection.h, which includes MisContacts.h instead of its sUnitContact /
+  SelHolder / SelTarget / CContactsManager views (SelHolder = SContactHolder; m_114 / m_118 = m_pInfo /
+  m_pDisplayInfo) and declares the selection's globals once. Its view is Mission/PlayerBoatCtl.h's SPlayerBoatCtl
+  (sController-derived; MisContacts' SContactView and SPlayerBoatCtl were the same controller 0x2e7a6593).
+- **CGunTargeting** (Mission/GunTargeting.h, 7 copies), **CWeaponStations** (Mission/WeaponStations.h, 5 copies
+  plus PagesG_ext.h's CSubTargeting), **CContactSettings** (Mission/ContactSettings.h, 6 copies, 7 externs).
+  Names fixed: CGunTargeting +0x2c `m_fHydrophoneVolume` (was m_fRateScale: the definer only sets it, SoundCmd
+  keeps it in 0.8..1.0 as SNDMSG_HYDROPHONE_VOLUME, Dials shows it); its contact is sUnitContact (SRadioContact's
+  'm_fSpeed' / 'm_fRange' are the newest sample's m_fHeading / m_fSpeed).
+- Found: SH3 Game.cpp stores menu font 15 into CWeaponStations +0x24 (`m_n24`), which Update passes to the
+  turret as SetMode(m_n24) (1.4b behaviour; written as an explicit cast, nothing changed).
+
+Left for step 3, because they need a hub first: GameShared.h's CGameSim (its m_career is SH3's CCareer, a copy
+of CGameInfo: 662 uses), Menu's CAIOfficersSettings (CCrewAI's task fields) and CGameInfo views, and
+SContactUnit / SContactUnitData. The latter are not one class: SContactUnitData is CUnit (its 'm_fSpeed' +0x78 is
+m_fHeading), but SContactUnit stands for a CUnit (0x20001000; its m_pController +0x04 is CTypeID::m_lTypeID,
+which sh3 uses as a per-object pointer: the unit's controller, a trigger's zone / objective), a radio report
+(0x20001001; +0x0c / +0x2c lie inside CUnit's coordinates) and a group (+0x34 CUnitGroup::m_pLeader). It goes
+with sUnitContact: m_pUnit typed CTypeID*, each site cast by its type id.
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 
