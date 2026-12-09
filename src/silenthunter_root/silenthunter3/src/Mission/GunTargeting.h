@@ -28,7 +28,8 @@ public:
     bool m_bActive;             // +10
     CUnit* m_pTarget;           // +14
     sUnitContact* m_pContact;   // +18 the target's contact
-    int m_n1c;                  // +1c
+    sUnitContact* m_pReportContact; // +1c the contact RadioReports' FormatContactReport reports (the sonar /
+                                //     hydrophone target reports 0x1337 / 0x1338); 1.4b only ever sets it to 0
     int m_nClass;               // +20 0 unknown, 1 submarine, 2 surface ship
     float m_fElevate;           // +24
     float m_fRate;              // +28

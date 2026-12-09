@@ -46,7 +46,7 @@ inline bool IsAngleBetween(float a, float from, float to)
 }
 
 // FUNCTION: SH3 0x00490900
-//   (inline: COMDAT callee, so AddContact reloads c->m_class after each call)
+//   (inline: COMDAT callee, so AddContact reloads c->m_type after each call)
 inline bool IsWarshipOrSubClass(int cls)
 {
     if ((cls >= 0 && cls <= 13) || (cls >= 100 && cls <= 104))
@@ -82,29 +82,7 @@ char* FormatPosition(double x, double y, bool grid);            // 0x448aa0 (SH3
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0 (Mission/Logging.cpp)
 struct SGameTime;
 extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c (Mission)
-struct CContactsManager;
-extern CContactsManager* g_pContactsMgr;                        // 0x5546a0 (MisContacts.cpp)
-// Mission/MisContacts.h: a contact (this TU's view)
-struct sUnitContact {
-    char _pad_00[4];
-    sUnitContact* m_next;               // +0x04
-    char _pad_08[0x34 - 0x08];
-    unsigned long m_time;               // +0x34 seconds since mission start of the last report
-    char _pad_38[0x64 - 0x38];
-    float m_heading;                    // +0x64
-    float m_speed;                      // +0x68
-    char _pad_6c[0xfc - 0x6c];
-    int m_class;                        // +0xfc
-    unsigned int m_flags;               // +0x100
-    unsigned int m_104;                 // +0x104 the m_flags bits already reported
-    int m_side;                         // +0x108
-    int m_10c;                          // +0x10c
-    bool m_110;                         // +0x110
-    char _pad_111[0x11c - 0x111];
-    int m_11c;                          // +0x11c
-};
-extern sUnitContact* g_pContactList;                            // 0x554694 (MisContacts.cpp)
-extern sUnitContact* g_pOwnContact;                             // 0x554698 (MisContacts.cpp)
+#include "../Mission/MisContacts.h"     // sUnitContact, g_pContactList, g_pOwnContact, g_pContactsMgr
 // The mission (CGameSim::m_7ec +0x88) and the mission state (CGameSim::m_7ec) as the reports use them.
 struct SMissionV {
     char _pad_00[8];
@@ -639,7 +617,8 @@ void CRadioReports::Report()
 }
 
 // Mission/MisContacts.cpp: the player's targeting (+0x20 -> +0x1c: the current target).
-struct CSubTargeting;
+#include "../Mission/SubTargeting.h"
+#include "../Mission/GunTargeting.h"
 extern CSubTargeting* g_pSubWeapon;                             // 0x5546c4 (MisContacts.cpp)
 // Mission/MisFight.h
 #include "../Mission/ContactSettings.h"
@@ -654,18 +633,18 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
 {
     if (!fmt || !out)
         return 0;
-    STAB_RETV(!g_pOwnContact || !g_pSubWeapon, 0) sUnitContact* t = *(sUnitContact**)(*(char**)((char*)g_pSubWeapon + 0x20) + 0x1c);   // MIS-67: no own contact yet (as the !t path)
+    STAB_RETV(!g_pOwnContact || !g_pSubWeapon, 0) sUnitContact* t = g_pSubWeapon->m_pGuns->m_pReportContact;   // MIS-67: no own contact yet (as the !t path)
     if (!t)
         return 0;
-    CEarthCoords* pos = (CEarthCoords*)((char*)t + 0x38);
+    CEarthCoords* pos = &t->m_samples[0].m_pos;
     bool changed = false;
-    int b = (int)BearingTo((CEarthCoords*)((char*)g_pOwnContact + 0x38), g_pOwnContact->m_heading, pos);
+    int b = (int)BearingTo(&g_pOwnContact->m_samples[0].m_pos, g_pOwnContact->m_samples[0].m_fHeading, pos);
     *bearing = b;
     if (!repeat || b != s_lastBearing) {
         changed = true;
         s_lastBearing = b;
     }
-    float speed = t->m_speed;
+    float speed = t->m_samples[0].m_fSpeed;
     int speedId = 0x1087;
     float d = (float)fabs(speed) - (float)fabs(s_lastSpeed);
     if (fabs(d) > 1.0f) {
@@ -677,22 +656,22 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
     }
     s_lastSpeed = speed;
     *aspect = 0;
-    CEarthCoords* own = (CEarthCoords*)((char*)g_pOwnContact + 0x38);
-    if (IsBowAspect(pos, &t->m_heading, own, 120.0f))
+    CEarthCoords* own = &g_pOwnContact->m_samples[0].m_pos;
+    if (IsBowAspect(pos, &t->m_samples[0].m_fHeading, own, 120.0f))
         *aspect = 1;
-    else if (IsSternAspect(pos, &t->m_heading, own, 120.0f))
+    else if (IsSternAspect(pos, &t->m_samples[0].m_fHeading, own, 120.0f))
         *aspect = 2;
     int aspectId = *aspect + 0x348;
     if (!changed)
         return 0;
     *type = 0;
     int typeId = 0x335;
-    if (t->m_class >= 100 && t->m_class <= 104) {
+    if (t->m_type >= 100 && t->m_type <= 104) {
         *type = 1;
         typeId = 0x336;
     }
     if (!keepSpeed)
-        speedId = g_ContactSettings.GetSpeedClass((float)fabs(t->m_speed), t->m_11c, t->m_class) + 0x1090;
+        speedId = g_ContactSettings.GetSpeedClass((float)fabs(t->m_samples[0].m_fSpeed), t->m_kind, t->m_type) + 0x1090;
     char* sSpeed = g_MenuStrings.GetString(speedId);
     char* sType = g_MenuStrings.GetString(typeId);
     char* sAspect = g_MenuStrings.GetString(aspectId);
@@ -706,7 +685,7 @@ char* CRadioReports::FormatContactReport(char* fmt, char* out, int* type, int* a
 // Mission/MisContacts.cpp and SH3/Pages/PageMuseum.cpp helpers used by AddContact.
 struct SUnitSim;
 float GetUnitHeading(SUnitSim* u);                              // 0x4b7f20 (Mission/Logging.cpp)
-inline bool IsSubmarineClass(int cls) { if (cls >= 100 && cls <= 104) return true; return false; }   // folds with 0x4672e0 (PageMuseum's IsSubmarineType).  SimData's unit type predicates with their bodies visible, as in sh3.exe's TU: AddContact's c->m_class loads are optimizer temps (eax), not rotation picks.  Named as MisEvTrigObj.h's copies (PageMuseum.obj alone defines the *Type names: test_type_helper_fold_groups)
+inline bool IsSubmarineClass(int cls) { if (cls >= 100 && cls <= 104) return true; return false; }   // folds with 0x4672e0 (PageMuseum's IsSubmarineType).  SimData's unit type predicates with their bodies visible, as in sh3.exe's TU: AddContact's c->m_type loads are optimizer temps (eax), not rotation picks.  Named as MisEvTrigObj.h's copies (PageMuseum.obj alone defines the *Type names: test_type_helper_fold_groups)
 inline bool IsWarshipClass(int cls) { if (cls >= 0 && cls <= 13) return true; return false; }        // folds with 0x467300 (IsSurfaceType)
 inline bool IsMerchantClass(int cls) { if (cls >= 200 && cls <= 203) return true; return false; }    // folds with 0x467320 (IsAirType)
 inline bool IsLandRR(int cls) { if (cls >= 300 && cls <= 306) return true; return false; }           // folds with 0x467340 (IsLandType)
@@ -719,7 +698,7 @@ inline bool IsEnemySideI(int a, int b) { return (a == 2 && b == 1) || (a == 1 &&
 // FUNCTION: SH3 0x00491f70
 //   (the unit type predicates' bodies are visible in this TU; the sound contact's report is written per arm; the
 //   radio report is a block with its own date / time: codegen-recipes item 181.  The 0xc branch reloads
-//   c->m_class after each call since the predicates are not expanded here; `dist' is a float)
+//   c->m_type after each call since the predicates are not expanded here; `dist' is a float)
 void CRadioReports::AddContact(sUnitContact* c)
 {
     char buf[0x1000];
@@ -734,8 +713,8 @@ void CRadioReports::AddContact(sUnitContact* c)
     }
     long date, time;
     GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
-    CEarthCoords* pos = (CEarthCoords*)((char*)c + 0x38);
-    CEarthCoords* own = (CEarthCoords*)((char*)g_pOwnContact + 0x38);
+    CEarthCoords* pos = &c->m_samples[0].m_pos;
+    CEarthCoords* own = &g_pOwnContact->m_samples[0].m_pos;
     int bearing = (int)BearingTo(own, GetUnitHeading(unit), pos);
     double dx = own->m_dX - pos->m_dX;
     double dz = own->m_dZ - pos->m_dZ;
@@ -746,10 +725,10 @@ void CRadioReports::AddContact(sUnitContact* c)
         range = 0x321;
     else if (dist < 3000.0f)
         range = 0x322;
-    if ((c->m_flags & 1) && !(c->m_104 & 1)) {
-        if (c->m_11c == 0 || c->m_11c == 3)
+    if ((c->m_flags & 1) && !(c->m_prevFlags & 1)) {
+        if (c->m_kind == 0 || c->m_kind == 3)
             return;
-        int cls = c->m_class;
+        int cls = c->m_type;
         v[0] = -1; v[1] = -1; v[2] = -1; v[3] = -1; v[4] = -1; v[5] = -1; v[6] = -1;
         if (IsWarshipOrSubClass(cls)) {
             STAB_DO(StabFmt(buf, sizeof(buf), CP_RADIO_SMOKE_FMT(SIMSTR(0x32a), 0x32a), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, CP_RADIO_SMOKE_FMT(SIMSTR(0x32a), 0x32a), bearing, SIMSTR(range)))   // UI-12
@@ -774,10 +753,10 @@ void CRadioReports::AddContact(sUnitContact* c)
         }
         return;
     }
-    if ((c->m_flags & 2) && !(c->m_104 & 2)) {
-        if (c->m_11c == 0 || c->m_11c == 3)
+    if ((c->m_flags & 2) && !(c->m_prevFlags & 2)) {
+        if (c->m_kind == 0 || c->m_kind == 3)
             return;
-        int cls = c->m_class;
+        int cls = c->m_type;
         v[0] = -1; v[1] = -1; v[2] = -1; v[3] = -1; v[4] = -1; v[5] = -1; v[6] = -1;
         if (IsWarshipOrSubClass(cls)) {            // the same report for both kinds, written per arm like the visual
             STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32e), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32e), bearing, SIMSTR(range)))   // UI-12; contact above (c2 merges the arms after colouring;
@@ -796,30 +775,30 @@ void CRadioReports::AddContact(sUnitContact* c)
         }
         return;
     }
-    if ((c->m_flags & 0x10) && !(c->m_104 & 0x10)) {
-        if (c->m_11c == 0 || c->m_11c == 3)
+    if ((c->m_flags & 0x10) && !(c->m_prevFlags & 0x10)) {
+        if (c->m_kind == 0 || c->m_kind == 3)
             return;
         STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x331), "", 0)) STAB_ORIG(sprintf(buf, SIMSTR(0x331)))   // UI-12
         sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
         return;
     }
-    if ((c->m_flags & 0xc) && !(c->m_104 & 0xc)) {
-        if (c->m_11c == 0 || c->m_11c == 3)
+    if ((c->m_flags & 0xc) && !(c->m_prevFlags & 0xc)) {
+        if (c->m_kind == 0 || c->m_kind == 3)
             return;
         v[0] = -1; v[1] = -1; v[2] = -1; v[3] = -1; v[4] = -1; v[5] = -1;
-        if (!IsWarshipOrSubClass(c->m_class) && !IsMerchantClass(c->m_class))
+        if (!IsWarshipOrSubClass(c->m_type) && !IsMerchantClass(c->m_type))
             return;
         int type = 0;
-        if (IsWarshipClass(c->m_class) || IsMerchantClass(c->m_class))
+        if (IsWarshipClass(c->m_type) || IsMerchantClass(c->m_type))
             type = 1;
-        else if (IsSubmarineClass(c->m_class))
+        else if (IsSubmarineClass(c->m_type))
             type = 2;
-        int speed = g_ContactSettings.GetSpeedClass((float)fabs(c->m_speed), c->m_11c, c->m_class);
+        int speed = g_ContactSettings.GetSpeedClass((float)fabs(c->m_samples[0].m_fSpeed), c->m_kind, c->m_type);
         int aspect = 0;
-        CEarthCoords* op = (CEarthCoords*)((char*)g_pOwnContact + 0x38);
-        if (IsBowAspect(pos, &c->m_heading, op, 120.0f))
+        CEarthCoords* op = &g_pOwnContact->m_samples[0].m_pos;
+        if (IsBowAspect(pos, &c->m_samples[0].m_fHeading, op, 120.0f))
             aspect = 1;
-        else if (IsSternAspect(pos, &c->m_heading, op, 120.0f))
+        else if (IsSternAspect(pos, &c->m_samples[0].m_fHeading, op, 120.0f))
             aspect = 2;
         if (StabOn()) {   // UI-12
             char* t_ = SIMSTR(type + 0x334);
@@ -839,19 +818,19 @@ void CRadioReports::AddContact(sUnitContact* c)
         sim->m_career->PostLogMessage(buf, 4, (CGameSimView*)sim, 1, true, v);
         return;
     }
-    if ((c->m_flags & 0x40) && !(c->m_104 & 0x40)) {
+    if ((c->m_flags & 0x40) && !(c->m_prevFlags & 0x40)) {
         long date, time;   // the radio report's own pair, at the head of its block: live with knots / course / side, so it shares a frame slot with the 0xc branch's temporaries (0x18) and not with them
         if (!AreRadioReportsOn())
             return;
         if (!MSTATE(sim)->m_mission)
             return;
-        int cls = c->m_class;
+        int cls = c->m_type;
         if (!IsWarshipOrSubClass(cls))
             return;
-        if (IsSubmarineClass(cls) && !c->m_10c)
+        if (IsSubmarineClass(cls) && !c->m_nSizeClass)
             return;
-        int knots = (int)c->m_speed;
-        char* course = GetCompassName(c->m_heading);   // GA-14: guarded in GetCompassName
+        int knots = (int)c->m_samples[0].m_fSpeed;
+        char* course = GetCompassName(c->m_samples[0].m_fHeading);   // GA-14: guarded in GetCompassName
         char* side = g_MenuStrings.GetString(0x109d);
         int s = c->m_side;
         if (!s) {
@@ -864,20 +843,20 @@ void CRadioReports::AddContact(sUnitContact* c)
                 side = g_MenuStrings.GetString(0x109b);
         }
         char* kind = 0;
-        if (IsWarshipClass(c->m_class)) {
-            if (!c->m_10c)
+        if (IsWarshipClass(c->m_type)) {
+            if (!c->m_nSizeClass)
                 kind = g_MenuStrings.GetString(0x10a4);
             else
                 kind = g_MenuStrings.GetString(0x10a5);
         } else {
-            switch (c->m_10c) {
+            switch (c->m_nSizeClass) {
             case 0: kind = g_MenuStrings.GetString(0x109f); break;
             case 1: kind = g_MenuStrings.GetString(0x10a0); break;
             case 2: kind = g_MenuStrings.GetString(0x10a1); break;
             case 3: kind = g_MenuStrings.GetString(0x10a2); break;
             }
         }
-        char* where = FormatPosition(((CEarthCoords*)((char*)c + 0x38))->m_dX, ((CEarthCoords*)((char*)c + 0x38))->m_dZ, true);   // through c, not pos (sh3.exe 0x492681: [edi+0x48])
+        char* where = FormatPosition(((&c->m_samples[0].m_pos))->m_dX, ((&c->m_samples[0].m_pos))->m_dZ, true);   // through c, not pos (sh3.exe 0x492681: [edi+0x48])
         STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x330), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, SIMSTR(0x330), side, kind, where, course, knots))   // UI-12
         sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
         STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x1063), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, SIMSTR(0x1063), side, kind, where, course, knots))   // UI-12
@@ -954,10 +933,10 @@ void CRadioReports::SendContactReport(CGameSim* sim)
         return;
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)((char*)g_pSim + 0x82c));
     TVector<sUnitContact*> contacts;
-    for (sUnitContact* c = g_pContactList; c; c = c->m_next) {
-        if (c->m_11c == 0 && !c->m_110 && IsWarshipOrSubClass(c->m_class)
+    for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
+        if (c->m_kind == 0 && !c->m_bRemoved && IsWarshipOrSubClass(c->m_type)
             && IsEnemySideI(g_pOwnContact->m_side, c->m_side)
-            && CP_RADIO_FRESH((c->m_flags & 1) && now - c->m_time <= 300) && c->m_10c >= 1) {
+            && CP_RADIO_FRESH((c->m_flags & 1) && now - c->m_samples[0].m_time <= 300) && c->m_nSizeClass >= 1) {
             sUnitContact* p = c;
             contacts.push_back(p);
         }
@@ -980,10 +959,10 @@ void CRadioReports::SendContactReport(CGameSim* sim)
     strcat(text, line);
     for (int i = 0; i < contacts.size(); i++) {
         sUnitContact* c = contacts[i];
-        if (c->m_class >= 0 && c->m_class <= 13)
-            { fmt = g_MenuStrings.GetString(0x106b); STAB_DO(StabFmt(line, sizeof(line), fmt, "dd", 0, (int)c->m_speed, (int)c->m_heading)) STAB_ORIG(sprintf(line, fmt, (int)c->m_speed, (int)c->m_heading)) }   // UI-12
+        if (c->m_type >= 0 && c->m_type <= 13)
+            { fmt = g_MenuStrings.GetString(0x106b); STAB_DO(StabFmt(line, sizeof(line), fmt, "dd", 0, (int)c->m_samples[0].m_fSpeed, (int)c->m_samples[0].m_fHeading)) STAB_ORIG(sprintf(line, fmt, (int)c->m_samples[0].m_fSpeed, (int)c->m_samples[0].m_fHeading)) }   // UI-12
         else
-            { fmt = g_MenuStrings.GetString(0x106a); STAB_DO(StabFmt(line, sizeof(line), fmt, "dd", 0, CP_RADIO_CONVOY_SPEED((int)c->m_speed), CP_RADIO_CONVOY_COURSE((int)c->m_heading))) STAB_ORIG(sprintf(line, fmt, CP_RADIO_CONVOY_SPEED((int)c->m_speed), CP_RADIO_CONVOY_COURSE((int)c->m_heading))) }   // UI-12
+            { fmt = g_MenuStrings.GetString(0x106a); STAB_DO(StabFmt(line, sizeof(line), fmt, "dd", 0, CP_RADIO_CONVOY_SPEED((int)c->m_samples[0].m_fSpeed), CP_RADIO_CONVOY_COURSE((int)c->m_samples[0].m_fHeading))) STAB_ORIG(sprintf(line, fmt, CP_RADIO_CONVOY_SPEED((int)c->m_samples[0].m_fSpeed), CP_RADIO_CONVOY_COURSE((int)c->m_samples[0].m_fHeading))) }   // UI-12
 
         STAB_DO(if (strlen(text) + strlen(line) + 2 > sizeof(text)) break) strcat(text, "\n");   // UI-29: text[0x2000]; the report keeps the lines that fit
         strcat(text, line);

@@ -1147,7 +1147,7 @@ CGunTargeting::CGunTargeting(sRuntimeInstance* boat)
     m_bActive = false;
     m_pTarget = 0;
     m_pContact = 0;
-    m_n1c = 0;
+    m_pReportContact = 0;
     m_nClass = 0;
     m_fElevate = 0.0f;
     m_fRate = 0.0f;
@@ -1293,7 +1293,7 @@ void CGunTargeting::SelectGuns()
         if (g)
             m_fRate = g->m_fRate;
     }
-    m_n1c = 0;
+    m_pReportContact = 0;
 }
 
 // While the deck gun is manned, refresh the contacts of everything the sight sees and follow
