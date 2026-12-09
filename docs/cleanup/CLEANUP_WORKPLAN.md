@@ -555,7 +555,13 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   the sRuntimeInstance one that MenuCmd::Reset calls: the call casts to sRuntimeInstance. Two views stay until their
   classes get headers: CRecognitionManual (PageRecognitionManual.cpp) and CMenu (Menu/Menu.cpp).
 
-Next in step 3: CMenuStrings (Menu's MapTools / NavMap, CPHsieRadio copies), CMisUnitsConfig, the CGameSim views
+- **CMenuStrings**: the last copies (MapTools, NavMap, CPHsieRadio) include menubase/menuruntime.h. NavMap's other
+  menuruntime views go with it (CMenuInput, CMenuFontList, g_MenuFocus_p3, and SetVec3, identical to menubase.h's);
+  its MenuFont view becomes menucontrols.h's MenuFontMetrics (the font's text painter, slot 2). The font class itself
+  stays a hub of its own: menuruntime.h's MenuFont has no DrawText, and menucontrols.h (MenuFontMetrics) and
+  PagesF_ext.h (CFontBase) view it with it. sh3: 122 classes in more than one file.
+
+Next in step 3: the font class (MenuFont / MenuFontMetrics / CFontBase), CMisUnitsConfig, the CGameSim views
 (SubCmd's Game, CameraCmd's PU_* offsets), and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),

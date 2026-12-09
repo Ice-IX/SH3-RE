@@ -254,12 +254,6 @@ public:
     bool m_e4;                          // +0xe4
 };
 
-// menubase/menuruntime.h
-class CMenuInput {
-public:
-    void SetCursor(int cursor);                                 // 0x4ca3e0
-};
-extern CMenuInput g_MenuInput;          // 0x565560
 
 class CTerrainMaps;
 // sh3commands (SH3Commands.cpp)
@@ -315,11 +309,7 @@ struct STubeOffsetsV { char _00[0x134]; float m_fOffset[2]; };     // +0x134 bow
 struct SSelectionViewV { char _00[0x494]; STubeOffsetsV* m_tubes; };
 
 // menubase/menuruntime.h
-class CMenuStrings {
-public:
-    virtual char* GetString(int i);                             // 0x4ca800
-};
-extern CMenuStrings g_MenuStrings;      // 0x566058
+#include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
 // Mission/MisFight.h
 #include "../Mission/ContactSettings.h"
 char* GetCompassName(float heading);                            // 0x448a50 (MenuUtils)
@@ -385,25 +375,9 @@ inline CSceneV* GameScene() { return *(CSceneV**)((char*)g_pGame + 0xd8); }
 // SH3/input.h: the game's input (+0x855 dragging)
 struct CInputV : public sInput { char _pad_80c[0x855 - 0x80c]; bool m_dragging; };
 inline CInputV* GameInput() { return (CInputV*)sInput::Input; }
-class MenuItem;
-extern MenuItem* g_MenuFocus_p3;       // 0x565554 (menuruntime.h)
-// menubase/menuruntime.h MenuFont, viewed with its text painter (vtable slot 2)
-class MenuFont {
-public:
-    virtual ~MenuFont();
-    virtual void _v1();
-    virtual int DrawText(sCamera* cam, float x, float y, float w, float h, char* text,
-                          unsigned short format, unsigned int color, float sx, float sy,
-                          int a, int* totalLines, int* visibleLines, int firstLine);
-};
-// menubase/menuruntime.h (UpdateLayers calls GetFont out of line, 0x403e50)
-class CMenuFontList {
-public:
-    int m_max;          // +0
-    int m_count;        // +4
-    MenuFont** m_fonts; // +8
-    MenuFont* GetFont(int i) { return i < m_max ? m_fonts[i] : 0; }
-};
+// menubase: CMenuInput g_MenuInput 0x565560, g_MenuFocus_p3 0x565554, CMenuFontList (GetFont: out of line, 0x403e50);
+// the font is seen through menucontrols.h's MenuFontMetrics (its text painter, vtable slot 2)
+#include "menucontrols.h"
 extern CMenuFontList* g_pMenuFonts;     // 0x544998 (Game.cpp)
 
 char g_mapTime[] = "00:00";             // 0x53d070
@@ -1785,7 +1759,7 @@ void CMapView::DrawTerrain(sCamera* cam)
         MakeMapQuad(q, m_scrBottom, m_scrTop, m_scrLeft, m_scrLeft + 4.0f, u[1], u[0], false);
         cam->DrawPrimitive(list, true);
         cam->EndDrawPrimitive();
-        MenuFont* font = g_pMenuFonts->GetFont(4);
+        MenuFontMetrics* font = (MenuFontMetrics*)g_pMenuFonts->GetFont(4);
         // (pixels per degree, an int: sh3.exe masks before the ceil calls and converts it once behind them)
         int lonStep = FastFloatToInt((m_scrRight - m_scrLeft) / dLon);
         int i = (int)ceil(lonL);
@@ -1916,7 +1890,7 @@ void CAttackMapView::Project(float* v, float x, float z)
     v[2] = MapToScreenY(z + v[2]);
 }
 inline void Add3(float* o, float* a, float b[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }   // FITTED (hB12)
-inline void SetVec3(float* v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
+// SetVec3: menubase.h
 __forceinline int SignOf(float v)
 {
     return v < 0.0f ? -1 : 1;

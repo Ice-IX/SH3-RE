@@ -14,8 +14,7 @@
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
 
-class CMenuStrings { public: virtual char* GetString(int i); };   // Menubase/menuruntime.h
-extern CMenuStrings g_MenuStrings;          // 0x566058 (menubase.cpp)
+#include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
 
 namespace
 {

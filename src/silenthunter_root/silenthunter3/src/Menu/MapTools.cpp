@@ -49,11 +49,7 @@ int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d
 
 
 // menubase/menuruntime.h
-class CMenuStrings {
-public:
-    virtual char* GetString(int i);                             // 0x4ca800
-};
-extern CMenuStrings g_MenuStrings;                              // 0x566058
+#include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
 bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3commands)
 // SH3/Pages/MenuUtils.h (MenuUtils.cpp)
 void DrawLine(sCamera* cam, float x0, float y0, float x1, float y1, unsigned int color);            // 0x446820
