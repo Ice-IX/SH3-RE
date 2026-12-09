@@ -55,17 +55,8 @@ struct sSensorStations
 #include "../../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;       // 0x5546c4
 
-struct sDepthInfo
-{
-    char  _pad_0x00[0x80];
-    float m_alarmDepthRate;             // +0x80
-};
-
-struct sUnitContact
-{
-    char         _pad_0x000[0x114];
-    sDepthInfo **m_depthInfo;           // +0x114
-};
-extern sUnitContact *g_pOwnContact;     // 0x554698
+// The player's own contact (g_pOwnContact); its platform is the boat's CSubmarine.
+#include "../../Mission/MisContacts.h"
+#include "../../Mission/PlatformsInfo.h"
 
 #endif

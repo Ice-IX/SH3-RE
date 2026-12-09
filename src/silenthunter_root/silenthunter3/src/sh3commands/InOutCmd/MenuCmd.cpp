@@ -283,8 +283,8 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
     case CMD_Depth_changing:
         {
             float step;
-            if (g_pOwnContact && g_pOwnContact->m_dive && *g_pOwnContact->m_dive)
-                step = (*g_pOwnContact->m_dive)->m_maxDepthStep;
+            if (g_pOwnContact && g_pOwnContact->m_pInfo && g_pOwnContact->m_pInfo->m_pPlatform)
+                step = ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fSurfaceDepth;
             else
                 step = 4.0f;
             g_pGame->m_depth->m_mode = *(float *)&p1 >= step ? 1 : 2;

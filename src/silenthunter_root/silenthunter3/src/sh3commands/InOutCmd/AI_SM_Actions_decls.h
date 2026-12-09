@@ -58,12 +58,8 @@ public:
     CGameInfo   *m_msgBox;                  // +0x83C
 };
 
-struct sUnitContact
-{
-    char  _pad_0x00[0x64];
-    float heading;                          // +0x64 (degrees)
-};
-extern sUnitContact *g_pOwnContact;             // 0x554698
+// The player's own contact (g_pOwnContact).
+#include "../../Mission/MisContacts.h"
 
 // Crew/AI helpers (sh3.exe, cdecl).
 bool IsCrewOrderAccepted(int cmd, int member);      // 0x4a2ae0

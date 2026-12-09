@@ -90,17 +90,9 @@ public:
 };
 extern CGame *g_pGame;         // 0x5449b0
 
-struct CDiveParams
-{
-    char  _pad_0x000[0x80];
-    float m_maxDepthStep;      // +0x80
-};
-struct sUnitContact
-{
-    char          _pad_0x000[0x114];
-    CDiveParams **m_dive;      // +0x114
-};
-extern sUnitContact *g_pOwnContact;   // 0x554698
+// The player's own contact (g_pOwnContact); its platform is the boat's CSubmarine.
+#include "../../Mission/MisContacts.h"
+#include "../../Mission/PlatformsInfo.h"
 
 #include "../../Menu/RadioReports.h"
 extern CRadioReports *g_pRadioReports;   // 0x55408c

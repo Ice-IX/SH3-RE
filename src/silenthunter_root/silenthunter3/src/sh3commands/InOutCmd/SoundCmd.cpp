@@ -90,8 +90,8 @@ int SoundCmd::ExecuteCmd(int cmd, float value)
     case CMD_Depth_changing:
         {
             float limit;
-            if (g_pOwnContact && g_pOwnContact->m_depthInfo && *g_pOwnContact->m_depthInfo)
-                limit = (*g_pOwnContact->m_depthInfo)->m_alarmDepthRate;
+            if (g_pOwnContact && g_pOwnContact->m_pInfo && g_pOwnContact->m_pInfo->m_pPlatform)
+                limit = ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fSurfaceDepth;
             else
                 limit = 4.0f;
             if (fabs(value) >= limit) {

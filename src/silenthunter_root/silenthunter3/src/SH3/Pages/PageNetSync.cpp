@@ -232,8 +232,8 @@ bool CPageNetSync::IsOutOfRangeA()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_114 || !*g_pOwnContact->m_114, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
-        > (*g_pOwnContact->m_114)->m_80 + 1.0f;   // GA-11: no own contact yet: in range
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
+        > ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fSurfaceDepth + 1.0f;   // GA-11: no own contact yet: in range
 }
 
 // FUNCTION: SH3 0x00485cb0
@@ -242,8 +242,8 @@ bool CPageNetSync::IsOutOfRangeB()
     sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
     if (!ctl)
         return true;
-    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_114 || !*g_pOwnContact->m_114, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
-        > (*g_pOwnContact->m_114)->_f[0x1c] + 1.0f;   // GA-11: no own contact yet: in range
+    STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
+        > ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fPeriscopeDepth + 1.0f;   // GA-11: no own contact yet: in range
 }
 
 // FUNCTION: SH3 0x00485d10 TObjectCreator<CPNSTextMessage>::`scalar deleting destructor'

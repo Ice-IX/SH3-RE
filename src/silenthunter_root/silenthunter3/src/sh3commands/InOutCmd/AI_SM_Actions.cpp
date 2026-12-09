@@ -236,7 +236,7 @@ int OrdersQueue::PopOrder(int member, int *params)
             Report(0, value > 0 ? 0x1130 : 0x1131, -1, fabsf(value));
         break;
     case CMD_Set_course:
-        value += g_pOwnContact->heading;
+        value += g_pOwnContact->m_samples[0].m_fHeading;
         if (value < 0)
             value += 360.0f;
         if (value >= 360.0f)
@@ -294,7 +294,7 @@ bool OrdersQueue::PeekOrder(char *name, void *unit, int *p1, int *p2, int *p3)
                 vars->SetFloat("CrtDepth", value);
                 break;
             case CMD_Set_course:
-                value += g_pOwnContact->heading;
+                value += g_pOwnContact->m_samples[0].m_fHeading;
                 if (value < 0)
                     value += 360.0f;
                 if (value >= 360.0f)

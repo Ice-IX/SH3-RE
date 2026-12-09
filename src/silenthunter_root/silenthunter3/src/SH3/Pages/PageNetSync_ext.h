@@ -39,12 +39,9 @@ public:
                      float sx, float sy);                                       // 0x50e280
 };
 
-// ---- Mission (MisContacts.cpp): the player's own contact.
-struct sUnitContact {    
-    char _00[0x114];
-    struct { float _f[0x20]; float m_80; }** m_114;         // +0x114
-};
-extern sUnitContact* g_pOwnContact;                      // 0x554698
+// ---- Mission (MisContacts.cpp): the player's own contact; its platform is the boat's CSubmarine.
+#include "../../Mission/MisContacts.h"
+#include "../../Mission/PlatformsInfo.h"
 
 // ---- the mission's unit table (CGameSim::m_7ec + 0x1b8).
 struct CSyncUnit {
