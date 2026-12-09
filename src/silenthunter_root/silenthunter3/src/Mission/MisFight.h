@@ -290,18 +290,11 @@ public:
     virtual int Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* handler);   // slot 9
 };
 
-struct SSubControls { char _a[0x1c]; int m_nSpeedCmd; };   // +1c
-struct CSubTargeting { char _a[0x20]; SSubControls* m_pCtl; };   // +20
+#include "SubTargeting.h"   // CSubTargeting (m_pGuns: the CGunTargeting)
+#include "GunTargeting.h"
 extern CSubTargeting* g_pSubWeapon;                           // 0x5546c4
 extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c
-struct sUnitContact;
-struct CContactsManager {        // MisContacts.h (only the members used here)
-    sUnitContact* FindNearest(CEarthCoords* pos, int side, unsigned int flags, float maxDist, bool (*filter)(int));
-    sUnitContact* FindContact(CTypeID* unit);
-    sUnitContact* FindNearestEx(CEarthCoords* pos, int side, unsigned int flags, float maxDist, void* ctx,
-                                bool (*filter)(int), bool (*accept)(sUnitContact*, void*));   // the definer's signature (MisContacts.h; was a void* view: another symbol)
-};
-extern CContactsManager* g_pContactsMgr;                    // 0x5546a0
+#include "MisContacts.h"   // sUnitContact, CContactsManager, g_pContactsMgr, g_pContactList
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to); // 0x4b83b0
 struct SUnitPos; void __cdecl GetUnitPosition(void* sim, SUnitPos* unit, CEarthCoords* out);   // 0x4b84f0 (Logging.cpp)
 

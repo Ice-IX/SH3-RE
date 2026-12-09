@@ -9,8 +9,8 @@ float g_LocalAimPoint[3];           // 0x5547dc
 sUnitContact* g_pHighlighted;    // 0x5547e8
 sUnitContact* g_pSourceContact;     // 0x5547ec
 sUnitContact* g_pAimedContact;     // 0x5547f0
-SGunContact* g_pDeckTarget;   // 0x5547f4 (GunTargets.h; the contacts are sUnitContacts here)
-SGunContact* g_pAAGunTarget;     // 0x5547f8
+sUnitContact* g_pDeckTarget;    // 0x5547f4 (GunTargets.h)
+sUnitContact* g_pAAGunTarget;   // 0x5547f8
 int g_nFireParam;          // 0x5547fc
 int g_nSelFlakParam;          // 0x554800
 int g_nSelPart = -1;            // 0x53d0c8
@@ -220,11 +220,11 @@ void Selection_Set(sUnitContact* c, int kind, int param)
         g_pAimedContact = c;
         return;
     case 3:
-        g_pDeckTarget = (SGunContact*)c;
+        g_pDeckTarget = c;
         g_nFireParam = param;
         return;
     case 4:
-        g_pAAGunTarget = (SGunContact*)c;
+        g_pAAGunTarget = c;
         g_nSelFlakParam = param;
         return;
     }

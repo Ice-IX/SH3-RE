@@ -28,7 +28,7 @@ public:
     virtual void Refresh();
     virtual void SaveScrollOrigin();
     void DrawBearing(void* cam);
-    void DrawTargetMark(sCamera* cam, SGunContact* target, float size, unsigned int color,
+    void DrawTargetMark(sCamera* cam, sUnitContact* target, float size, unsigned int color,
                         int width, MenuItem* label);
 
     MenuItem* m_dial;               // +0x108  0x27000002
@@ -128,14 +128,14 @@ void CPageBinocular::Action(float dt)
 // Projects the target unit's position into the view (camera query 0xce48e02a switched on
 // around the projection) and draws the marker 3 px above it, the label 15 px above.
 // FUNCTION: SH3 0x00475bb0
-void CPageBinocular::DrawTargetMark(sCamera* cam, SGunContact* target, float size, unsigned int color,
+void CPageBinocular::DrawTargetMark(sCamera* cam, sUnitContact* target, float size, unsigned int color,
                                     int width, MenuItem* label)
 {
-    if (!target || !target->m_view || !target->m_view->m_obj)
+    if (!target || !target->m_pSubObj || !target->m_pSubObj->m_pTarget)
         return;
     ((ICameraManagerF*)g_pGame->m_cameraManager)->Query(0xce48e02a, 1, 0); MOD_VIEW_ENTER_LAYOUT(cam)   // (modernization build: the view in UI layout pixels)
     float pos[3];
-    float* src = target->m_view->m_obj->m_geom->m_pos;
+    float* src = target->m_pSubObj->m_pTarget->m_pObject->world.t;
     CopyVec3(pos, src);
 
 

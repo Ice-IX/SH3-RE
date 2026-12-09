@@ -1178,7 +1178,7 @@ struct SShipCtl {                   // sController of a ship as seen by Evaluate
     float m_fMinCover;              // +124  (lower bound of the cover width: 0x4c08f8)
     char _e[0x12c - 0x128];
     float m_fCoverScale;            // +12c
-    struct SContactPos* m_pUnit;    // +130
+    CEarthCoords* m_pUnit;          // +130 the ship's CUnit (its position first)
     char _f[0x188 - 0x134];
     float m_fCoverScale2;           // +188
     float m_fMinCover2;             // +18c  (lower bound, 0x4c0d38)
@@ -1439,14 +1439,6 @@ __forceinline float ClampET(float v, float lo, float hi) { if (v < lo) return lo
 //////////////////////////////////////////////////////////////////////////////
 // Crew task helpers
 //////////////////////////////////////////////////////////////////////////////
-struct SContactView {               // sUnitContact (MisContacts.h)
-    char _a[0x34];
-    unsigned long m_time;           // +34
-    char _b[0x40 - 0x38];
-    double m_dX;                    // +40
-    double m_dZ;                    // +48
-    float m_fY;                     // +50
-};
 
 //
 //
@@ -1558,7 +1550,6 @@ struct SGameView { char _a[0x7f8]; void* m_pPlayer; };
 struct SGameUIView { char _a[0x2c]; SGameView* m_pView; };
 class SH3Commands { public: static SH3Commands* s_pSH3Commands; };  // 0x6307b8 (sh3commands), read as SGameUIView
 void Selection_Set(sUnitContact* c, int kind, int param);   // 0x4b8bf0 (MisSelection.cpp)
-struct SContactKind { char _a[0x11c]; int m_kind; };
 
 //
 //
@@ -1929,7 +1920,6 @@ struct SWeaponCtlView { char _a[0x48]; int m_nKind; char _b[0x70 - 0x4c]; float 
 //
 
 float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
-struct SContactPos { char _a[0x38]; CEarthCoords m_pos; char _b[0x64 - 0x58]; float m_fHeading; };
 
 __forceinline bool AnyGunCanAim(SGunNode* n, int type, float bearing)
 {
@@ -1941,27 +1931,6 @@ __forceinline bool AnyGunCanAim(SGunNode* n, int type, float bearing)
     return false;
 }
 
-// sUnitContact members used by the gun-sight target selection (MisContacts.h).
-struct SSightContact {
-    char _a[4];
-    SSightContact* m_pNext;         // +04
-    char _b[0x38 - 0x08];
-    CEarthCoords m_pos;             // +38 newest sample
-    char _c[0x64 - 0x58];
-    float m_fHeading;               // +64
-    char _d[0xf0 - 0x68];
-    int m_nSamples;                 // +f0
-    char _e[0xfc - 0xf4];
-    int m_type;                     // +fc
-    unsigned int m_flags;           // +100
-    char _f[0x108 - 0x104];
-    int m_side;                     // +108
-    char _g[0x110 - 0x10c];
-    bool m_bRemoved;                // +110
-    char _h[0x11c - 0x111];
-    int m_kind;                     // +11c
-};
-extern SSightContact* g_pContactList;                       // 0x554694
 bool __cdecl IsSeaUnitClass(int cls);                       // 0x490920: warship, submarine or merchant
 float RelativeBearing(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x4b6f10 (MisEvTrigObj.cpp)
 
@@ -1969,26 +1938,26 @@ float RelativeBearing(CEarthCoords* from, float heading, CEarthCoords* to);   //
 // FITTED helper (tenth sweep): SelectTargetInSights' body after the player test, with the owner as a parameter (see 0x4c2ab0 below)
 static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUnitView* unit)
 {
-    SSightContact* best = 0;
+    sUnitContact* best = 0;
     float bestAngle = 3.4028235e38f;
     CEarthCoords pos(own->m_pos);   // copied from a parameter's member: cl knows it cannot alias pos, so one vptr store after the loads (sh3.exe 0x4c2aea..0x4c2b27)
     GetUnitHeading((SUnitSim*)unit);
-    SSightContact* c = g_pContactList;
+    sUnitContact* c = g_pContactList;
     if (c) {
-        for (; c; c = c->m_pNext) {
+        for (; c; c = (sUnitContact*)c->next) {
             if (c->m_bRemoved || (c->m_kind != 1 && c->m_kind != 2) || !(c->m_flags & 1))
                 continue;
             CCrewAI* ai = t->m_pOwner; if (c->m_side != ai->m_n124 || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
                 continue;
-            if ((float)pos.DistanceTo(c->m_pos) >= CCrewAIConfig::ms_deckGunsRange)   // FITTED cast: sh3.exe 0x4c2bc6 fcomp [range] on the call result
+            if ((float)pos.DistanceTo(c->m_samples[0].m_pos) >= CCrewAIConfig::ms_deckGunsRange)   // FITTED cast: sh3.exe 0x4c2bc6 fcomp [range] on the call result
                 continue;
             SCrewUnitView* u = CrewUnit(ai);
             if (!u)
                 continue;
-            float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_pos);
+            float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
             b *= 0.017453292f;
             if (AnyGunCanAim(u->m_pGuns, 0, b)) {
-                float off = (float)fabs(90.0f - (float)fabs(RelativeBearing(&c->m_pos, c->m_fHeading, &pos)));
+                float off = (float)fabs(90.0f - (float)fabs(RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos)));
                 if (off < bestAngle) {
                     bestAngle = off;
                     best = c;
@@ -1996,7 +1965,7 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUni
             }
         }
         if (best) {
-            Selection_Set((sUnitContact*)best, 3, 0);
+            Selection_Set(best, 3, 0);
             g_pRadioReports->PlayCrewSound(1);
             return;
         }
@@ -2023,25 +1992,16 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUni
 //
 //
 
-// Unit object of a contact's tracked unit (sUnitContact::m_pUnit -> +04 -> +f8), for the
-// gun crews' sAutoPointer.
-struct SContactUnitRef { char _a[4]; struct SContactUnitObj* m_pObj; };
+// The tracked unit's controller (sUnitContact::m_pUnit's CTypeID::m_lTypeID) as the gun crews' sAutoPointer
+// sees it: +f8 the target they aim at.
 struct SContactUnitObj { char _a[0xf8]; sRefTarget* m_pTarget; };
-struct SGunContact {
-    char _a[0x34];
-    unsigned long m_time;           // +34
-    char _b[0xf4 - 0x38];
-    SContactUnitRef* m_pUnit;       // +f4
-    char _c[0x110 - 0xf8];
-    bool m_bRemoved;                // +110
-};
 #include "GunTargets.h"   // g_pDeckTarget 0x5547f4 / g_pAAGunTarget 0x5547f8 (MisSelection.cpp: the contacts selected for the guns)
-inline sRefTarget* ContactTarget(SGunContact* c)
+inline sRefTarget* ContactTarget(sUnitContact* c)
 {
     sRefTarget* t = 0;
-    SContactUnitRef* r = c->m_pUnit;
-    if (r && r->m_pObj)
-        t = r->m_pObj->m_pTarget;
+    CTypeID* r = c->m_pUnit;
+    if (r && r->m_lTypeID)
+        t = ((SContactUnitObj*)r->m_lTypeID)->m_pTarget;
     return t;
 }
 
@@ -2101,8 +2061,8 @@ inline sRefTarget* ContactTarget(SGunContact* c)
 extern int g_nAAGunFireAtWill;          // 0x554800 (MisSelection.cpp)
 bool __cdecl IsLandType(int cls);                  // 0x467340 (types 300-306)
 bool __cdecl IsBowAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, float limit);   // 0x490a70
-bool CanAAGunsAim(SContactView* c, CGunCrewTask* t);
-bool IsAircraftApproaching(SContactPos* c, CGunCrewTask* t);
+bool CanAAGunsAim(sUnitContact* c, CGunCrewTask* t);
+bool IsAircraftApproaching(sUnitContact* c, CGunCrewTask* t);
 
 //
 //
@@ -2222,23 +2182,6 @@ bool IsAircraftApproaching(SContactPos* c, CGunCrewTask* t);
 
 extern int g_nDeckGunFireAtWill;         // 0x5547fc (MisSelection.cpp)
 float __cdecl RandomFloat(float lo, float hi);                          // 0x417ee0
-// Newest report of a contact (MisContacts.h ContactSample; GetRenderPos at 0x4b26b0).
-struct ContactSample {
-    char _a[0x10];
-    double m_dX;                    // +10 (contact +40)
-    double m_dZ;                    // +18
-    float m_fY;                     // +20
-    char _b[0x28 - 0x24];
-    float m_dir[3];                 // +28 (contact +58)
-    char _c[0x40 - 0x34];
-    void GetRenderPos(float* out);
-};
-struct SGunTargetContact {
-    char _a[0x30];
-    ContactSample m_sample;         // +30
-    char _b[0xfc - 0x70];
-    int m_type;                     // +fc
-};
 
 //
 //
@@ -2322,7 +2265,7 @@ struct SDeckGunObj {
 void __cdecl VecTransform(float* out, void* xform, float* in);    // 0x44c080
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
-static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; float p[3]; float rp[3]; sRefTarget* t = task->m_target.Get(); float* ap = ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(); p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; VecTransform(p, (char*)t + 0x6c, p); ((SGunTargetContact*)task->m_n08)->m_sample.GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetSpeed(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; float p[3]; float rp[3]; sRefTarget* t = task->m_target.Get(); float* ap = ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(); p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; VecTransform(p, (char*)t + 0x6c, p); ((SGunTargetContact*)task->m_n08)->m_sample.GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetSpeed(1) * range * 10.0f); return true; }
+static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; float p[3]; float rp[3]; sRefTarget* t = task->m_target.Get(); float* ap = ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(); p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; VecTransform(p, (char*)t + 0x6c, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetSpeed(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; float p[3]; float rp[3]; sRefTarget* t = task->m_target.Get(); float* ap = ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(); p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; VecTransform(p, (char*)t + 0x6c, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetSpeed(1) * range * 10.0f); return true; }
 //
 //
 //
@@ -2453,9 +2396,7 @@ inline float FastSqrt(float x)
 //
 
 // The torpedo-room/gun target the crew is working on (CSubTargeting+0x20 -> +0x1c).
-struct SCrewTargetSlot { char _a[0x1c]; SGunContact* m_pTarget; };
-struct SCrewTargetContact { char _a[0x38]; CEarthCoords m_pos; };
-bool IsRecentContact(SContactView* c, CCrewTask* t);
+bool IsRecentContact(sUnitContact* c, CCrewTask* t);
 struct SStationCtl {             // weapon controller seen by the torpedo-room orders
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
     virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
@@ -2526,50 +2467,29 @@ struct SStationCtl {             // weapon controller seen by the torpedo-room o
 // Torpedo targeting view of g_pSubTargeting (MisContacts.cpp CSubTargeting / MisEvTrigObj.h CTDC).
 class CTubeSystem;   // MisEvTrigObj.h (0x4b82c0 takes the TDC's tube system)
 #include "TDC.h"
-struct SSubTargetingView { CTDC* m_pTDC; };
 int ComputeFiringSolution(CTubeSystem* tubes, float bearing, float range, float aob, float speed,
                           float torpSpeed, float minRange, float* gyro, float* gyro2);   // 0x4b82c0
-struct SAttackContact {
-    char _a[4];
-    SAttackContact* m_pNext;        // +04
-    char _b[0x38 - 0x08];
-    CEarthCoords m_pos;             // +38
-    char _c[0x64 - 0x58];
-    float m_fHeading;               // +64
-    float m_fSpeed;                 // +68
-    char _d[0xf0 - 0x6c];
-    int m_nSamples;                 // +f0
-    char _e[0xfc - 0xf4];
-    int m_type;                     // +fc
-    unsigned int m_flags;           // +100
-    char _f[0x108 - 0x104];
-    int m_side;                     // +108
-    char _g[0x110 - 0x10c];
-    bool m_bRemoved;                // +110
-    char _h[0x11c - 0x111];
-    int m_kind;                     // +11c
-};
 
 // The torpedo officer picks the contact needing the smallest gyro angle from the next tube.
-static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, SAttackContact*& best, float& bestGyro)   // FITTED helper (tenth sweep): the loop with the owner as a parameter
+static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitContact*& best, float& bestGyro)   // FITTED helper (tenth sweep): the loop with the owner as a parameter
 {
     CEarthCoords pos(own->m_pos);   // copied from a parameter's member: one vptr store after the loads (sh3.exe 0x4c4570..0x4c453d)
     float heading = GetUnitHeading((SUnitSim*)((void**)own->m_pHandler)[0x84 / 4]);
-    SAttackContact* c = (SAttackContact*)g_pContactList;
+    sUnitContact* c = g_pContactList;
     if (c) {
-        for (; c; c = c->m_pNext) {
+        for (; c; c = (sUnitContact*)c->next) {
             if (c->m_bRemoved || (c->m_kind != 1 && c->m_kind != 2) || !(c->m_flags & 1))
                 continue;
             if (c->m_side != t->m_pOwner->m_n124 || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
                 continue;
-            float range = (float)pos.DistanceTo(c->m_pos);
+            float range = (float)pos.DistanceTo(c->m_samples[0].m_pos);
             if (range >= CCrewAIConfig::ms_torpedoRange)
                 continue;
-            float bearing = BearingTo(&pos, heading, &c->m_pos); bearing = (float)(bearing * 0.017453292f);   // FITTED: the split (float) puts the fmul after the m_fHeading load (sh3.exe 0x4c460e)
-            float aob = RelativeBearing(&c->m_pos, c->m_fHeading, &pos);
+            float bearing = BearingTo(&pos, heading, &c->m_samples[0].m_pos); bearing = (float)(bearing * 0.017453292f);   // FITTED: the split (float) puts the fmul after the m_fHeading load (sh3.exe 0x4c460e)
+            float aob = RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos);
             float gyro0, gyro1;   // scalars, not an array: an array of two made cl 8-align the frame (sh3.exe has no and esp,-8)
-            int ok = ComputeFiringSolution(((SSubTargetingView*)g_pSubWeapon)->m_pTDC->m_pTubes, bearing, range,
-                                           aob * 0.017453292f, c->m_fSpeed * 0.51499933f, 15.44998f, 3.0f,
+            int ok = ComputeFiringSolution(g_pSubWeapon->m_pTDC->m_pTubes, bearing, range,
+                                           aob * 0.017453292f, c->m_samples[0].m_fSpeed * 0.51499933f, 15.44998f, 3.0f,
                                            &gyro0, &gyro1);
             float g;
             if (side == 0) {
@@ -2590,7 +2510,7 @@ static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, S
             }
         }
         if (best) {
-            Selection_Set((sUnitContact*)best, 2, 0);
+            Selection_Set(best, 2, 0);
             g_pRadioReports->PlayCrewSound(0);
             return;
         }

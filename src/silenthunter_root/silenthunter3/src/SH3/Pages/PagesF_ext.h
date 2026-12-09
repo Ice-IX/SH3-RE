@@ -98,14 +98,7 @@ struct ISelection {
 
 // ---- Mission (MisSelection.cpp): the contacts selected for the guns, the highlighted one.
 struct CVec3 { float v[3]; };
-struct CContactGeom { char _pad_00[0x90]; float m_pos[3]; };                    // +0x90
-struct CContactObj { char _pad_00[0x28]; CContactGeom* m_geom; };               // +0x28
-struct CContactView { char _pad_00[0x2c]; CContactObj* m_obj; };                // +0x2c
-struct SGunContact {
-    char _pad_00[0xf8];
-    CContactView* m_view;           // +0xf8
-};
-struct sUnitContact;
+#include "../../Mission/MisContacts.h"   // sUnitContact (m_pSubObj -> SelTarget -> the 3d object)
 #include "../../Mission/GunTargets.h"   // g_pDeckTarget 0x5547f4, g_pAAGunTarget 0x5547f8 (MisSelection.cpp)
 // (the two gun targets: one declaration for MisSelection, MisFight and the pages)
 extern sUnitContact* g_pHighlighted;                                            // 0x5547e8

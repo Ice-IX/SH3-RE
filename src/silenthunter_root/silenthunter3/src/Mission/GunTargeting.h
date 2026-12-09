@@ -29,7 +29,8 @@ public:
     CUnit* m_pTarget;           // +14
     sUnitContact* m_pContact;   // +18 the target's contact
     sUnitContact* m_pReportContact; // +1c the contact RadioReports' FormatContactReport reports (the sonar /
-                                //     hydrophone target reports 0x1337 / 0x1338); 1.4b only ever sets it to 0
+                                //     hydrophone target reports 0x1337 / 0x1338): the sonar man's target, set by
+                                //     CrewAI's CSpeedTask::Execute (sh3.exe 0x4c3ceb), cleared when it is lost
     int m_nClass;               // +20 0 unknown, 1 submarine, 2 surface ship
     float m_fElevate;           // +24
     float m_fRate;              // +28

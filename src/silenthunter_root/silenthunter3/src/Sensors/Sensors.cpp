@@ -45,13 +45,7 @@ inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fa
 //
 //
 
-// Views of the contact (MisContacts' sUnitContact) and the target's scene entry.
-struct SContactView {
-    char _a[0x34];
-    unsigned long m_time;            // +34 time of the last report
-    char _b[0x100 - 0x38];
-    unsigned int m_flags;            // +100 sensor flags of the last report
-};
+// View of the target's scene entry.
 struct CSensorParams {
     char _a[0xd8];
     bool m_bOn;                      // +d8
@@ -487,8 +481,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
 
     // Seconds since the existing contact was last reported by any sensor (0 for a new one).
     int age = 0;
-    if (contact && (((SContactView*)contact)->m_flags & 0x3f))
-        age = now - ((SContactView*)contact)->m_time;
+    if (contact && (contact->m_flags & 0x3f))
+        age = now - contact->m_samples[0].m_time;
     unsigned int seen = 0;   // in front of the call: sh3.exe stores the zero between the push and the call (0x518a04)
     int cls = GetTargetClassGroup(target->m_eType);
     float bestHeight = -FLT_MAX;
@@ -593,7 +587,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         float prob = 1.0f / s->m_fSweepPeriod;
         if (s->m_fPower > 0.0f)
             prob = s->m_fSweepSpeed * s->m_fSweepArc / (s->m_fPower * s->m_fSweepPeriod);
-        if (contact && (((SContactView*)contact)->m_flags & 0x3f)) {
+        if (contact && (contact->m_flags & 0x3f)) {
             float f = 1.0f;
             float t = (float)age;
             if (prm->m_fDecayTime > t)
@@ -782,8 +776,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
             return;
     }
     // A contact seen visually in the last 2 s is not downgraded by a non-visual report.
-    if (!(seen & 1) && contact && (((SContactView*)contact)->m_flags & 1) &&
-        now - ((SContactView*)contact)->m_time <= 2)
+    if (!(seen & 1) && contact && (contact->m_flags & 1) &&
+        now - contact->m_samples[0].m_time <= 2)
         return;
     g_pContactsMgr->UpdateContact((CTypeID*)target, now, target, (float*)((char*)obj + 0xf4), target->m_fHeading,
                                   speed, seen, target->m_eType, target->m_nSide, 1);

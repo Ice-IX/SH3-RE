@@ -44,7 +44,6 @@ struct SUnitEntry;
 
 #include "TDC.h"
 
-struct SContactView;                   // CrewAI.cpp's view of sUnitContact (IsInRange's parameter)
 #include "MisSelection.h"             // CMisSelection (its view: PlayerBoatCtl.h), the selection's globals
 
 #include "GunTargeting.h"
@@ -53,7 +52,7 @@ struct SContactView;                   // CrewAI.cpp's view of sUnitContact (IsI
 float __cdecl RandomFloat(float lo, float hi);                          // 0x417ee0
 void __cdecl ShowGameMessage(int channel, int id, int arg);                 // 0x4b8490
 bool SendCommand(int cmd, int a, int b, int c);                         // 0x50fa20
-bool __cdecl IsInRange(sController* ctl, SContactView* c, float range);         // 0x4c23e0 (CrewAI.cpp)
+bool __cdecl IsInRange(sController* ctl, sUnitContact* c, float range);         // 0x4c23e0 (CrewAI.cpp)
 bool __cdecl CheckGunTarget(sController* unit, sUnitContact* c, int gun, int* result);  // 0x4c2310 (MisFight.cpp; returns bool in al)
 
 
@@ -466,7 +465,7 @@ bool TargetWithDeckGun(sUnitContact* c)
         ShowGameMessage(2, 0x2c8, -1);
         return false;
     }
-    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call; MIS-65
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
@@ -498,7 +497,7 @@ bool TargetWithAAGun(sUnitContact* c)
         ShowGameMessage(2, 0x2ca, -1);
         return false;
     }
-    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call; MIS-65
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
