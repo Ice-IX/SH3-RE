@@ -26,7 +26,7 @@ void AdvanceCareerDays(int days);             // 0x445a60  moves the game date b
 // ---- SimData.dll (AddMinutesToDateAndTime, GetDisplayName, ...; called through thunks)
 // (SimData.h is not included: its SimExternalData.h defines the unit-type inlines this
 // museum TU emits out of line with another body form; see PageMuseum.cpp)
-enum EUnitType { EUnitType_0 };
+#include "../../SimData/SimData.h"   // EUnitType; the museum's CPlatform / CUnit / CMission
 void AddMinutesToDateAndTime(long date, long time, long minutes, long* outDate, long* outTime);
 char* GetDisplayName(char* name, EUnitType type);
 #include "../../FileManager/FileManager.h"

@@ -348,54 +348,8 @@ void CPageMuseum::SelectClass()
     }
 }
 
-// ---- SimData.dll views for ShowUnit (SimData.h is not included here, see PagesI_ext.h; called
-// through the 0x4d67xx thunks, so plain declarations)
-class CPlatform {
-public:
-    char _pad_0[8];
-    char* m_szClassName;                // +0x08
-    long m_eType;                       // +0x0c
-    char* m_szFile;                     // +0x10
-    float m_fMaxSpeed;                  // +0x14
-};
-class CUnit;
-class CPlatformsLibrary {
-public:
-    CPlatform* FindPlatform(char* name, EUnitType type);       // 0x4d6754
-    CPlatform* FindPlatform(CUnit* unit);                       // 0x4d674e
-};
-class CMission {
-public:
-    void AddUnit(CUnit* unit);                                  // 0x4d6742
-};
-struct SWaypointMU {
-    char _pad_0[0x18];
-    float m_alt;                        // +0x18
-};
-class CUnit {                           // SimData.h CUnit (0xc8 bytes), the fields ShowUnit sets
-public:
-    CUnit(CUnit* src);                                          // 0x4d6748
-    char _pad_0[0x18];
-    float m_alt;                        // +0x18  (CMapPos)
-    char _pad_1c[0x28 - 0x1c];
-    SWaypointMU** m_waypoints;          // +0x28
-    int m_nWaypoints;                   // +0x2c
-    char _pad_30[0x4c - 0x30];
-    long m_eType;                       // +0x4c
-    char* m_pszCountry;                 // +0x50
-    char* m_pszClass;                   // +0x54
-    char _pad_58[0x60 - 0x58];
-    long m_nCommander;                  // +0x60
-    char _pad_64[0x6c - 0x64];
-    long m_nDate;                       // +0x6c
-    char _pad_70[0x7c - 0x70];
-    float m_fSpeed;                     // +0x7c
-    char _pad_80[0xb6 - 0x80];
-    bool m_bPersistent;                 // +0xb6
-    char _pad_b7[0xbc - 0xb7];
-    sRefTarget* m_pObject;              // +0xbc
-    char _pad_c0[0xc8 - 0xc0];
-};
+// ---- SimData.dll (SimData.h, through PagesI_ext.h): CPlatform, CPlatformsLibrary, CMission, CUnit; called through
+// the 0x4d67xx thunks (SIMDATA_API is empty outside SimData.dll)
 // The mission's unit sink (Mission/MisUnitsConfig.h CMisUnitsConfig virtuals; slot 11).
 struct IMuseumUnitSink {
     virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
@@ -483,9 +437,9 @@ void CPageMuseum::ShowUnit()
     } else if (IsAirMU(nu->m_eType)) {
         alt = -40.0f;
     }
-    nu->m_alt = alt;
-    for (int k = 0; k < nu->m_nWaypoints; k++)
-        nu->m_waypoints[k]->m_alt = alt;
+    nu->m_fY = alt;
+    for (int k = 0; k < nu->m_waypoints.m_size; k++)
+        nu->m_waypoints.m_data[k]->m_fY = alt;
     cfg->SetupUnit(nu);
     SendCommand(0x44, (int)nu->m_pObject, 0, 0);
     if (g_pGame->m_panel && g_pGame->m_panel->m_visible)
