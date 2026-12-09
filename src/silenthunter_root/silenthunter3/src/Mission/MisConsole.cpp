@@ -1,20 +1,7 @@
 // MisConsole.cpp -- "showall"/"minspawnradius" developer console commands, created by
 // CMisConsole::Init on the "GameConsole" runtime instance.
 #include "MisConsole.h"
-// The bits of the game object (0x554a88) used here.
-class CMisUnitSpawner {   // a view of CMisUnitsConfig (MisUnitsConfig.h: m_d28 minimum spawn radius, m_b84 report every unit as a contact)
-public:
-    char _a[0x28];
-    double m_dMinSpawnRadius;       // +28 metres
-    char _b[0x84 - 0x30];
-    bool m_bShowAll;                // +84
-};
-class CGameSim {
-public:
-    char _a[0x7ec];
-    CMisUnitSpawner* m_pSpawner;    // +7ec
-};
-extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
+#include "MisUnitsConfig.h"            // CMisUnitsConfig (m_d28 minimum spawn radius, m_b84 "showall"); CGameSim
 extern const float g_mc52c5a0 = -1000.0f; extern const float g_mc52c5a4 = -1000.0f;   // FITTED (fableL7): the object's plain .rdata 0x52c5a0-0x52c5a8, two -1000.0f no code reads (named header constants whose uses fold: kContactUnknown and the -1000 of CrewAI's / MisTDC's run; names unknown)
 // FUNCTION: SH3 0x004c9940 -- CGameConsoleCommand::~CGameConsoleCommand (out of line)
 
@@ -31,8 +18,8 @@ int CShowAllCmd::Execute(int* argc, char** argv, IConsoleOutput* out)   // "show
         out->Print("\nArgument missing");
         return -1;
     }
-    if (g_pSim && g_pSim->m_pSpawner)
-        g_pSim->m_pSpawner->m_bShowAll = *argv[0] != '0';
+    if (g_pSim && g_pSim->m_units)
+        g_pSim->m_units->m_b84 = *argv[0] != '0';
     return 1;
 }
 
@@ -44,8 +31,8 @@ int CMinSpawnRadiusCmd::Execute(int* argc, char** argv, IConsoleOutput* out)   /
         return -1;
     }
     int meters = atoi(argv[0]);
-    if (g_pSim && g_pSim->m_pSpawner)
-        g_pSim->m_pSpawner->m_dMinSpawnRadius = meters;
+    if (g_pSim && g_pSim->m_units)
+        g_pSim->m_units->m_d28 = meters;
     return 1;
 }
 

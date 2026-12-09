@@ -315,7 +315,7 @@ bool Selection_GetWorldPos(CEarthCoords* out)
         return false;
     float v[3];
     TransformPoint(v, (Transform3D*)SelWorldMatrix(g_pSourceContact->m_pHolder->m_pTarget->m_pObject), g_LocalAimPoint);
-    float* org = (float*)(g_pSim->m_pWorld->m_pCamera + 0x5c);
+    float* org = g_pSim->m_loader->root->local.t;   // the root sector's origin
     { double o = org[0]; out->m_dX = (v[0] + o) * 10.0; }
     out->m_fY = (v[1] + org[1]) * 10.0f;   // FITTED (hA2): x and z add a double copy of org[k] (loaded first)
     { double o = org[2]; out->m_dZ = (v[2] + o) * 10.0; }

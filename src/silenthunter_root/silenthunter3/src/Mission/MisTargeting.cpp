@@ -7,19 +7,7 @@ STAB_SWITCH(FixCameraCycleSensorOnly, 0)    // MIS-63
 STAB_SWITCH(FixGunLockKeepsType, 1)         // MIS-62
 STAB_SWITCH(FixShallowWaterLookAhead, 1)    // MIS-73
 
-struct SGameTime {
-    char _a[0x20];
-};
-// The game/simulation singleton (0x554a88, defined in MisUnitsConfig.cpp as a class);
-// only the members used here.
-class CGameSim {
-public:
-    char _a[0xc4];
-    cEngAnswer* m_pEngine;          // +0c4 the scene loader (game/scene.h CSceneLoader)
-    char _b[0x82c - 0xc8];
-    SGameTime m_time;               // +82c current mission time
-    bool IsInRange(struct sObject* obj, bool career);   // 0x4d7670 (game/scene.cpp)
-};
+#include "../game/GameSim.h"          // CGameSim, g_pSim
 struct SOwner {
     char _a[8];
     unsigned short m_wHour;         // +08 (the owner is the game time, a SYSTEMTIME)
@@ -30,7 +18,6 @@ struct SUnitDesc {
     char* m_szClass;                // +08
 };
 
-extern CGameSim* g_pSim;                                 // 0x554a88
 extern struct _SYSTEMTIME g_StartDate;                        // 0x554a8c
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0
 void __cdecl Selection_OnContactRemoved(sUnitContact* c);   // 0x4b8650 (MisSelection.cpp)
@@ -152,7 +139,7 @@ extern char g_ContactName[32];                 // 0x5546a4 (MisContacts.cpp)
 
 inline float* GetRenderOrigin()
 {
-    return g_pSim->m_pEngine->root->local.t;   // the root sector's origin
+    return g_pSim->m_loader->root->local.t;   // the root sector's origin
 }
 
 // Position of a sample relative to the camera origin, in render units (1/10 m).

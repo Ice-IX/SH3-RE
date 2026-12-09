@@ -77,16 +77,7 @@ void TransformPoint(float* out, Transform3D* matrix, float* in);          // 0x4
 //
 //
 
-class CGameSim {
-public:
-    char _00[0xc4];
-    struct CSimWorld* m_pWorld;    // +c4
-};
-struct CSimWorld {
-    char _00[0x2240];
-    char* m_pCamera;                // +2240 (origin float[3] at +0x5c)
-};
-extern CGameSim* g_pSim;              // 0x554a88
+#include "../game/GameSim.h"          // CGameSim, g_pSim
 
 // ---------------------------------------------------------------------------
 struct SelEntry;

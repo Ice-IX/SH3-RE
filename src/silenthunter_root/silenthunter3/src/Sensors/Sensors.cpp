@@ -16,15 +16,13 @@
 // and `* 0.1f` conversions.  Bearings and arcs are degrees 0..360; dt is seconds of game time.
 #include <float.h>
 #include "Sensors.h"
+#include "../game/GameSim.h"          // CGameSim, g_pSim
 extern const float g_sn532ec0 = -1000.0f; extern const float g_sn532ec4 = 0.0f;   // FITTED (fableL7): the object's plain .rdata is 8 bytes that no code reads, a -1000.0f at 0x532ec0 and a zero dword at 0x532ec4 in front of the controller's vftable 0x532ec8 (Mission/MisContacts.h's kContactUnknown by value; this TU has its own view of CContactsManager and cannot include that header yet)
-class CGameSim;
-struct SGameTime;
 struct CContactsManager;
 struct sUnitContact;
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixSensorDivisions, 1)     // MP-25
 STAB_SWITCH(FixSensorArcWrap, 1)       // MP-26 (agent B3)
-extern CGameSim* g_pSim;                                         // 0x554a88
 extern struct _SYSTEMTIME g_StartDate;                                // 0x554a8c
 extern CContactsManager* g_pContactsMgr;                            // 0x5546a0
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0 (Mission Logging.cpp)
@@ -41,7 +39,7 @@ bool __cdecl IsAngleOutside(float a, float from, float to);         // 0x490860 
 float __cdecl Clamp(float v, float lo, float hi);                   // 0x4c0700 (Mission/CrewAI.cpp)
 float __cdecl AddAngles(float a, float b);                          // 0x4bc400 (Mission/MissionGenerator.cpp)
 float __cdecl RandomFloat(float lo, float hi);                      // 0x417ee0
-inline float Dot3(float* a, float* b); inline void Sub3(float* o, float* a, float* b); inline int RealisticSensors(); inline SGameTime* SimTime();   // fableL12: the four helpers are defined at the end of the file. sh3.exe has Detect, UpdateSensors, UpdateOmniscient and Action (their users) behind the constructor and its `scalar deleting destructor': the object's end phase, i.e. functions that stand in front of something they call (re/docs/cl-emission-order.md, fableL12)
+inline float Dot3(float* a, float* b); inline void Sub3(float* o, float* a, float* b); inline int RealisticSensors(); inline SYSTEMTIME* SimTime();   // fableL12: the four helpers are defined at the end of the file. sh3.exe has Detect, UpdateSensors, UpdateOmniscient and Action (their users) behind the constructor and its `scalar deleting destructor': the object's end phase, i.e. functions that stand in front of something they call (re/docs/cl-emission-order.md, fableL12)
 inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fableL12): never called. It requests the vector constructor / destructor iterators in front of the class's functions; without an earlier request ~CSensorsCtl and the constructor (m_sensors[10]) are deferred to the end phase, and sh3.exe has both in place (0x518140 behind IsKindOf, 0x518670 behind BeforeRender). Stands in for a header inline of the original with an sAutoPointer array
 //
 //
@@ -94,11 +92,6 @@ extern float g_gaugeRecord2[0x2c];   // 0x5fd860 (game/gameinfo.cpp, .bss): the 
 float g_fSensorLight;                // 0x631110
 float g_fSensorDt;                   // 0x631114
 
-class CGameSim {
-public:
-    char _a[0x82c];
-    SGameTime* _time;                // +82c (address taken)
-};
 // (SimTime: at the end of the file)
 
 struct CContactsManager {
@@ -936,5 +929,5 @@ inline int RealisticSensors()
 {
     return *(int*)((char*)GetGameplaySettings() + 0x24);
 }
-inline SGameTime* SimTime() { return (SGameTime*)((char*)g_pSim + 0x82c); }
+inline SYSTEMTIME* SimTime() { return &g_pSim->m_time; }
 inline void CSensorsCtl::operator delete(void* p) { EngFree(p); }   // FITTED (emission order, fableL12): the class operator delete, defined behind the class's functions, makes `scalar deleting destructor' 0x5186e0 wait for the end phase, whose head it is (sh3.exe: behind the constructor 0x518670, not behind the destructor 0x518140 that is compiled first). Same code: ??_G calls EngFree as with Kernel.h's operator delete
