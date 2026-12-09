@@ -383,9 +383,9 @@ int unit_Submarine::Init()
     m_f34C += m_Coef[1].m_f4;
     m_358.m_p14 = &g_fSimNullRef;
     // the fuel: the range at the given speed as the energy for it
-    double v = SUB_F(0x360) * 0.51499933f;
+    double v = m_358.m_f8 * 0.51499933f;
     SUB_D(0x360) = v;
-    double d = SUB_F(0x358) * 1853.9948f;
+    double d = m_358.m_f0 * 1853.9948f;
     SUB_D(0x358) = d;
     SUB_D(0x360) = SUB_D(0x358) = SimDrag(v, *(float *)&m_300.m_n1C) * d;
     ((SShip300 *)&m_370)->Init(this);                                       // FITTED cast (the same engine record)
@@ -396,9 +396,9 @@ int unit_Submarine::Init()
     if (m_300.m_f10 != 0)
         m_370.m_f14 = (float)pow(m_370.m_f10 / m_300.m_f10, 1.0f / 3) * m_300.m_f14;
     // the battery: the range at the given speed as the energy for it
-    double bv = SUB_F(0x3A0) * 0.51499933f;
+    double bv = m_398.m_f8 * 0.51499933f;
     SUB_D(0x3A0) = bv;
-    double bd = SUB_F(0x398) * 1853.9948f;
+    double bd = m_398.m_f0 * 1853.9948f;
     SUB_D(0x398) = bd;
     float p = bv * SimDrag(bv, *(float *)&m_370.m_n1C);
     SUB_D(0x3A0) = SUB_D(0x398) = ((float)pow(p / m_370.m_f10, 1.0f / 3) + 1) * p / bv * bd;
@@ -412,11 +412,11 @@ int unit_Submarine::Init()
     float *e = (float *)(m_p298 + m_n29C++ * 20);
     e[3] = 0.1f;
     e[0] = e[1] = e[2] = 0;
-    *(float **)(e + 4) = &SUB_F(0x438);
+    *(float **)(e + 4) = &m_430.m_f8;
     float h = (m_Coef[1].m_f0 - m_Coef[0].m_f0) * 0.1f;
-    SUB_F(0x43C) = 0.5f;
-    SUB_F(0x438) = 0.5f;
-    SUB_F(0x430) = h;
+    m_430.m_fC = 0.5f;
+    m_430.m_f8 = 0.5f;
+    m_430.m_f0 = h;
     m_f17C -= h * 0.5f;
     for (int j = 0; j != 2; j++) {                      // FITTED !=: with < cl unrolls the loop, the original keeps it
         e = (float *)(m_p298 + m_n29C++ * 20);
@@ -433,28 +433,28 @@ int unit_Submarine::Init()
     e = (float *)(m_p298 + m_n29C++ * 20);
     e[3] = 1.0f;
     e[0] = e[1] = e[2] = 0;
-    *(float **)(e + 4) = &SUB_F(0x424);
-    SUB_F(0x41C) = m_Coef[1].m_f0 - m_Coef[0].m_f0;
-    SUB_F(0x47C) = 205.0f;
-    SUB_F(0x480) = 205.0f;
-    SUB_F(0x428) = 0;
-    SUB_F(0x424) = 0;
+    *(float **)(e + 4) = &m_41C.m_f8;
+    m_41C.m_f0 = m_Coef[1].m_f0 - m_Coef[0].m_f0;
+    m_478.m_f4 = 205.0f;
+    m_478.m_f8 = 205.0f;
+    m_41C.m_fC = 0;
+    m_41C.m_f8 = 0;
     // the compressed air: its volume at the tanks' pressure, and the crush depth as a pressure
-    float ca = SUB_F(0x478);
+    float ca = m_478.m_f0;
     if (!(ca > 0))
         ca = 0;
-    SUB_F(0x478) = SUB_F(0x41C) / (205.0f / (ca * 0.09677637f + 1) - 1);
-    float cd = SUB_F(0x470);
+    m_478.m_f0 = m_41C.m_f0 / (205.0f / (ca * 0.09677637f + 1) - 1);
+    float cd = m_46C.m_f4;
     if (!(cd > 0))
         cd = 0;
-    SUB_F(0x470) = cd * 0.09677637f + 1;
+    m_46C.m_f4 = cd * 0.09677637f + 1;
     // a submerged start: the depth and speed of the game's record
     float *rec = (float *)m_p;
     if (rec && rec[6] < -1.0f) {
         float depth = -rec[6];
         Message(2, *(unsigned int *)&depth, 0);
-        SUB_F(0x424) = SUB_F(0x428);
-        m_fMass = 1.0f / (SUB_F(0x424) * SUB_F(0x41C) + m_f17C);
+        m_41C.m_f8 = m_41C.m_fC;
+        m_fMass = 1.0f / (m_41C.m_f8 * m_41C.m_f0 + m_f17C);
         m_vP[0] = m_vP[1] = 0;
         m_vP[2] = ((float *)m_p)[31] * m_f17C * 0.51499933f;
         SimMul(m_vP, m_Frame.r, m_vP);
@@ -464,7 +464,7 @@ int unit_Submarine::Init()
     }
     // the front diveplanes fold while surfaced with the planes at zero
     if (m_Planes[0].m_pObjects[1]) {
-        float a = (float)(SUB_F(0x424) == 0 && SUB_F(0x3DC) == 0) * 1.4137166f;
+        float a = (float)(m_41C.m_f8 == 0 && m_Planes[0].m_f20[0] == 0) * 1.4137166f;
         SUB_F(0x414) = a;
         sObject *o = (sObject *)((CSimRotLink *)m_Planes[0].m_pObjects[0])->target;
         if (o)
@@ -876,9 +876,9 @@ void unit_Submarine::DepthCtl(float depth)
         SUB_F(0x418) = 0;
         m_Planes[1].m_fAngle = 0;
         m_Planes[0].m_fAngle = 0;
-        SUB_F(0x43C) = 0.5f;
-        SUB_F(0x464) = 0.5f;
-        SUB_F(0x450) = 0.5f;
+        m_430.m_fC = 0.5f;
+        m_444.m_f20 = 0.5f;
+        m_444.m_fC = 0.5f;
         return;
     }
     float e = SUB_F(0x418) - depth;
@@ -894,7 +894,7 @@ void unit_Submarine::DepthCtl(float depth)
         if (fabs(k) < 0.05f)
             k = 0;
     }
-    SUB_F(0x43C) = (k + 1.0f) * 0.5f;
+    m_430.m_fC = (k + 1.0f) * 0.5f;
     int i = m_v2A0.v[2] < 0;
     m_Planes[i].m_fAngle = (m_v2A0.v[2] < 0 ? -1 : 1) * SimClamp1(-0.25f * e - m_vV[1] * 3.8835f) * 0.52359873f;
     m_Planes[i ^ 1].m_fAngle = SimClamp1((m_Frame.r.m[1][2] - sin(0.24434608f) * (m_v2A0.v[2] < 0 ? -1 : 1) * SimClamp1(e * -0.05f)) * 13.333333f +
@@ -912,22 +912,22 @@ void unit_Submarine::vf43(float depth, bool on)
     float cur = m_f180 - m_Frame.t[1];
     SUB_B(0x42C) = SUB_B(0x440) = on;
     if (on && d < m_Coef[1].m_f4) {
-        SUB_F(0x428) = 0;
-        if (SUB_F(0x43C) > 0.5f)
-            SUB_F(0x43C) = 0.5f;
+        m_41C.m_fC = 0;
+        if (m_430.m_fC > 0.5f)
+            m_430.m_fC = 0.5f;
         SUB_B(0x440) = false;
         return;
     }
     if (cur == d) {
-        SUB_F(0x428) = d < m_Coef[1].m_f4 ? SUB_F(0x424) : 1.0f;
-        SUB_F(0x43C) = 0.5f;
-        if (fabs(0.5f - SUB_F(0x438)) > 0.2f)
+        m_41C.m_fC = d < m_Coef[1].m_f4 ? m_41C.m_f8 : 1.0f;
+        m_430.m_fC = 0.5f;
+        if (fabs(0.5f - m_430.m_f8) > 0.2f)
             SUB_B(0x440) = true;
         return;
     }
     float f = (d - m_Coef[0].m_f4) / (m_Coef[1].m_f4 * 1.2f - m_Coef[0].m_f4);
-    SUB_F(0x428) = f < 0 ? 0 : (f > 1.0f ? 1.0f : f);
-    SUB_F(0x43C) = (float)(cur - d < 0);
+    m_41C.m_fC = f < 0 ? 0 : (f > 1.0f ? 1.0f : f);
+    m_430.m_fC = (float)(cur - d < 0);
 }
 
 // The submarine's step: the depth keeping, the air intake (surfaced or snorkel depth) and the
@@ -1076,14 +1076,14 @@ void unit_Submarine::vf40(sCamera *cam, int x, int y, char *buf)
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
     sprintf(buf, "Diveangle: %.1f deg", asin(m_Frame.r.m[1][2]) * 57.295784f);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
-    sprintf(buf, "CA: %.1f atm (%.1f l)", SUB_F(0x480), SUB_F(0x478));
+    sprintf(buf, "CA: %.1f atm (%.1f l)", m_478.m_f8, m_478.m_f0);
     cam->WriteText(x, y += 10, 0, buf, -1, -1);
-    sprintf(buf, "MainBT: %.1f (%.1f)", SUB_F(0x424) * SUB_F(0x41C) * 0.00098420645f, SUB_F(0x428) * SUB_F(0x41C) * 0.00098420645f);
+    sprintf(buf, "MainBT: %.1f (%.1f)", m_41C.m_f8 * m_41C.m_f0 * 0.00098420645f, m_41C.m_fC * m_41C.m_f0 * 0.00098420645f);
     cam->WriteText(x, y += 10, 0, buf, SUB_B(0x42C) ? 0xFF0000FF : -1, -1);
-    sprintf(buf, "DiveBT: %.2f (%.2f)", SUB_F(0x438) * SUB_F(0x430) * 0.00098420645f, SUB_F(0x43C) * SUB_F(0x430) * 0.00098420645f);
+    sprintf(buf, "DiveBT: %.2f (%.2f)", m_430.m_f8 * m_430.m_f0 * 0.00098420645f, m_430.m_fC * m_430.m_f0 * 0.00098420645f);
     cam->WriteText(x, y += 10, 0, buf, SUB_B(0x440) ? 0xFF0000FF : -1, -1);
-    if (SUB_F(0x3DC) != 0 || SUB_F(0x408) != 0) {
-        sprintf(buf, "Diveplanes: r=%.1f f=%.1f deg", SUB_F(0x408) * 57.295784f, SUB_F(0x3DC) * 57.295784f);
+    if (m_Planes[0].m_f20[0] != 0 || m_Planes[1].m_f20[0] != 0) {
+        sprintf(buf, "Diveplanes: r=%.1f f=%.1f deg", m_Planes[1].m_f20[0] * 57.295784f, m_Planes[0].m_f20[0] * 57.295784f);
         cam->WriteText(x, y += 10, 0, buf, -1, -1);
     }
     if (m_nRecs) {
