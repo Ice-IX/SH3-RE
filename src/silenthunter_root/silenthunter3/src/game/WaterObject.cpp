@@ -17,10 +17,10 @@
 // foam textures.  ComputeHorizon decides whether the camera is under water and RenderHorizon
 // masks the view below the near-plane water line.  (Line count fixed: the __LINE__s below.)
 
-// sCamera fields not named in Kernel.h (+0xe8: SetParameters argument; +0xf0..0xfc projection)
-#define CAMF(cam, off) (*(float *)((char *)(cam) + (off)))
-// sCamera +0xe8 (not named in Kernel.h; SetParameters argument)
-#define CAM_E8(cam) (*(float *)((char *)(cam) + 0xe8))
+// sCamera fields read here, named in Kernel.h: +0xe8 (_unk_0xe8, a SetParameters argument) and
+// +0xf0..+0xfc (_unk_0xf0.._unk_0xfc, the projection).  Four lines, as before: the __LINE__s below
+// keep their values.
+
 inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !*(char **)((char *)w->m_program + 0x34)) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render as an inline compiled in front of the object's first function (fableL10): sh3.exe imports EnableTexGen, Disable, SetGlobalPixelShader (one function's externals, last use first) in front of every other name of this object, i.e. in front of the constructor's. Name and the free-function form FITTED (a member would do the same; this keeps WaterObject.h's tokens). On this line: the constructor's __LINE__s stay.
 inline unsigned int FtoU(float f)
 {
@@ -324,21 +324,21 @@ void CWaterObject::SetupShaders(sCamera *cam)
     cam->world.Inverse(inv);
     if (m_program) {
         // c2..c4: view rows scaled by the projection, c5: depth row
-        float k = CAMF(cam, 0xf0);
+        float k = cam->_unk_0xf0;
         c[2][0] = inv.m[0][0] * k;
         c[2][1] = inv.m[0][1] * k;
         c[2][2] = inv.m[0][2] * k;
-        c[2][3] = inv.t[0] * CAMF(cam, 0xf0);
-        k = CAMF(cam, 0xf4);
+        c[2][3] = inv.t[0] * cam->_unk_0xf0;
+        k = cam->_unk_0xf4;
         c[3][0] = inv.m[1][0] * k;
         c[3][1] = inv.m[1][1] * k;
         c[3][2] = inv.m[1][2] * k;
-        c[3][3] = inv.t[1] * CAMF(cam, 0xf4);
-        k = CAMF(cam, 0xf8);
+        c[3][3] = inv.t[1] * cam->_unk_0xf4;
+        k = cam->_unk_0xf8;
         c[4][0] = inv.m[2][0] * k;
         c[4][1] = inv.m[2][1] * k;
         c[4][2] = inv.m[2][2] * k;
-        c[4][3] = inv.t[2] * CAMF(cam, 0xf8) + CAMF(cam, 0xfc);
+        c[4][3] = inv.t[2] * cam->_unk_0xf8 + cam->_unk_0xfc;
         c[5][0] = inv.m[2][0];
         c[5][1] = inv.m[2][1];
         c[5][2] = inv.m[2][2];
@@ -489,7 +489,7 @@ void CWaterObject::ComputeHorizon(sCamera *cam)
     saved[1] = cam->world.t[1];
     saved[2] = cam->world.t[2];
     scale[0] = 1.0f / (cam->_unk_0xe4 * cam->zNear);
-    scale[1] = 1.0f / (CAM_E8(cam) * cam->zNear);
+    scale[1] = 1.0f / (cam->_unk_0xe8 * cam->zNear);
     m_horizonCount = 0;
     scale[2] = 1.0f;
     if (fabs(cam->world.t[1]) > 0.5f) {
@@ -592,7 +592,7 @@ void CWaterObject::RenderHorizon(sCamera *cam)
 // (atexit destructor of the static material below)
     static sMaterial mat((unsigned int)-1, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);     // 0x5ff070
     float w = cam->_unk_0xe4 * cam->zNear;
-    float h = CAM_E8(cam) * cam->zNear;
+    float h = cam->_unk_0xe8 * cam->zNear;
     float z = cam->zNear * 1.0015f;
     sPoint pts[3] = {
         { 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f },
@@ -673,7 +673,7 @@ bool CWaterObject::Render(sCamera *cam, Transform3D *tr, bool b)
             float dist2 = d[2] * d[2] + d[1] * d[1] + d[0] * d[0];
             float lod;
             if (dist2 > 0.0f) {
-                lod = __max(1.0f, fabs(d[1])) * CAMF(cam, 0xf0) * FastInvSqrt(dist2) * FastRcp(dist2) * lodScale;
+                lod = __max(1.0f, fabs(d[1])) * cam->_unk_0xf0 * FastInvSqrt(dist2) * FastRcp(dist2) * lodScale;
             } else {
                 lod = 0.0f;
             }

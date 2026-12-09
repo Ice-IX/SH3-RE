@@ -88,8 +88,6 @@ CCameraParams::CCameraParams(CCameraParams &other) : sController(other)
 // FUNCTION: CAMERABEHAVIOR 0x10002fa0
 sRuntimeClass *CCameraParams::GetRuntimeClass() { return &g_CameraParamsClass; }
 
-#define CAMF(cam, ofs) FLD(float, cam, ofs)
-
 // FUNCTION: CAMERABEHAVIOR 0x10002fb0
 void CCameraParams::ApplyViewport(bool restore)
 {
@@ -99,10 +97,10 @@ void CCameraParams::ApplyViewport(bool restore)
                            cam->zFar, cam->zNear, cam->_unk_0xe4, 1.0f, 0, 0);
         return;
     }
-    m_SavedViewport[0] = CAMF(cam, 0xB4);
-    m_SavedViewport[1] = CAMF(cam, 0xBC);
-    m_SavedViewport[2] = CAMF(cam, 0xC0);
-    m_SavedViewport[3] = CAMF(cam, 0xB8);
+    m_SavedViewport[0] = cam->_unk_0xb4;
+    m_SavedViewport[1] = cam->_unk_0xbc;
+    m_SavedViewport[2] = cam->_unk_0xc0;
+    m_SavedViewport[3] = cam->_unk_0xb8;
     cam->SetParameters(m_Viewport[0], m_Viewport[3], m_Viewport[1], m_Viewport[2],
                        cam->zFar, cam->zNear, cam->_unk_0xe4, 1.0f, 0, 0);
 }
@@ -147,7 +145,7 @@ void CCameraParams::Action(float dt)
                 fov = hi;
         }
     }
-    cam->SetParameters(CAMF(cam, 0xB4), CAMF(cam, 0xB8), CAMF(cam, 0xBC), CAMF(cam, 0xC0),
+    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
                        cam->zFar, cam->zNear, fov, 1.0f, 0, 0);
 }
 
@@ -204,11 +202,11 @@ void CCameraParams::Apply(bool restore)
         m_fSavedFov = cam->_unk_0xe4;
         m_fSavedNear = cam->zNear;
         m_fSavedFar = cam->zFar;
-        cam->SetParameters(CAMF(cam, 0xB4), CAMF(cam, 0xB8), CAMF(cam, 0xBC), CAMF(cam, 0xC0),
+        cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
                            m_fFar * 0.1f, m_fClip * 0.1f, (float)tan(0.017453292f * (m_fAngle * 0.5f)), 1.0f, 0, 0);
         return;
     }
-    cam->SetParameters(CAMF(cam, 0xB4), CAMF(cam, 0xB8), CAMF(cam, 0xBC), CAMF(cam, 0xC0),
+    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
                        m_fSavedFar, m_fSavedNear, m_fSavedFov, 1.0f, 0, 0);
     cam->SetActive();
 }
@@ -218,7 +216,7 @@ CCameraParams::~CCameraParams()
 {
     sCamera *cam;
     if (m_bActive && (cam = sCamera::camlist) != 0) {
-        cam->SetParameters(CAMF(cam, 0xB4), CAMF(cam, 0xB8), CAMF(cam, 0xBC), CAMF(cam, 0xC0),
+        cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0,
                            m_fSavedFar, m_fSavedNear, m_fSavedFov, 1.0f, 0, 0);
         cam->SetActive();
     }

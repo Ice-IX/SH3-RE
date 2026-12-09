@@ -937,7 +937,7 @@ inline Transform3D *CamWorld(CGameSim *g) { return g ? &g->m_camera.world : 0; }
 void CGameSim::DrawMuseum()
 {
     static sMaterial s_overlay(0xffff0050, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0); static SQuadPoint s_quad[4]; static sPoint *s_quadPoints[4] = { (sPoint *)&s_quad[0], (sPoint *)&s_quad[1], (sPoint *)&s_quad[2], (sPoint *)&s_quad[3] };   // 0x5666f0 / 0x53d2c0: function statics (s_quad lies between s_statsBack and s_overlay, the pointer table behind LoadScene's)
-    float *camParams = (float *)m_camera._pad_0xb4;
+    float *camParams = &m_camera._unk_0xb4;
     // (cam is declared in front of ComputeHorizon: sh3.exe forms &m_camera there with its own lea, 0x4d9267)
     int clearFlags = 7;
     float savedSea[3];
@@ -1036,8 +1036,8 @@ void CGameSim::DrawMuseum()
             // (the world height of the points 10 units in front of the camera at the top and the bottom of the view;
             // y[] is a 3-vector in sh3.exe's frame, its third element is never written)
             float pt[3], pb[3], y[3];
-            pt[0] = 0.0f; pt[1] = *(float *)&m_camera._pad_0xe8[0] * 10.0f; pt[2] = 10.0f;
-            pb[0] = 0.0f; pb[1] = *(float *)&m_camera._pad_0xe8[0] * -10.0f; pb[2] = 10.0f;
+            pt[0] = 0.0f; pt[1] = m_camera._unk_0xe8 * 10.0f; pt[2] = 10.0f;
+            pb[0] = 0.0f; pb[1] = m_camera._unk_0xe8 * -10.0f; pb[2] = 10.0f;
             Transform3D *wt = CamWorld(this);
             y[0] = wt->m[1][1] * pt[1] + wt->m[1][2] * pt[2] + wt->m[1][0] * pt[0] + wt->t[1];
             Transform3D *wb = CamWorld(this);
@@ -1109,7 +1109,7 @@ void CGameSim::DrawMuseum()
     }
     if (m_postEffect > 0.0f && m_900 && m_858.textures[0])
     {
-        *(float *)&m_camera._pad_0xe8[4] = 1.0f;
+        m_camera._unk_0xec = 1.0f;
         cam->ReleaseRenderTarget();
         RenderPostEffect();
         m_900 = 0;

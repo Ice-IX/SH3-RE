@@ -6,7 +6,6 @@
 #define OP_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define OP_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define OP_F(p) (*(float *)&(p))
-#define CAMF(cam, ofs) FLD(float, cam, ofs)
 #include "../../Stability/Stability.h"
 // Optical: the zoom of an optical camera (periscope, binoculars, UZO...).  While its camera is active the scene camera's field of view is the saved one divided by the zoom factor, and its
 // near clip distance is zoom * near / 2 (so that the magnified view does not clip close to the lens); deactivation restores the saved values.  Zoom is limited to [MinZoom, MaxZoom]; the
@@ -100,7 +99,7 @@ void COptical::SetZoom(float zoom)
         return;
     float fov = zoom == 1.0f ? m_fFov : m_fFov / zoom;
     float znear = zoom == 1.0f ? m_fNear : zoom * m_fNear * 0.5f;
-    cam->SetParameters(CAMF(cam, 0xB4), CAMF(cam, 0xB8), CAMF(cam, 0xBC), CAMF(cam, 0xC0), cam->zFar, znear, fov, 1.0f, 0, 0);
+    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0, cam->zFar, znear, fov, 1.0f, 0, 0);
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x10008160
@@ -121,7 +120,7 @@ void COptical::ApplyParams(bool restore)
         SetZoom(m_fZoom);
         return;
     }
-    cam->SetParameters(CAMF(cam, 0xB4), CAMF(cam, 0xB8), CAMF(cam, 0xBC), CAMF(cam, 0xC0), m_fFar, m_fNear, m_fFov, 1.0f, 0, 0);
+    cam->SetParameters(cam->_unk_0xb4, cam->_unk_0xb8, cam->_unk_0xbc, cam->_unk_0xc0, m_fFar, m_fNear, m_fFov, 1.0f, 0, 0);
 }
 
 // FUNCTION: CAMERABEHAVIOR 0x100081f0

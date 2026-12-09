@@ -1121,15 +1121,11 @@ ENG_ASSERT_SIZE(sOcclusionQuery, 0x30);
 // ---------------------------------------------------------------------------
 struct KERNEL_API sCamera : public sObject
 {
-#ifndef KERNEL_EXPORTS
-    char _pad_0xb4[0xC4 - 0xB4];    // camera parameters
-#else
-    // DLL view: one member per dword (the implicit copy ctor 0x10002d70 copies them one by one)
+    // one member per dword (the DLL's implicit copy ctor 0x10002d70 copies them one by one)
     float _unk_0xb4;                // +0xB4  viewport left/top/right/bottom (screen fractions)
     float _unk_0xb8;
     float _unk_0xbc;
     float _unk_0xc0;
-#endif
     // Viewport rectangle in pixels; ProjectToViewport (0x100142f0) scales by
     // (right - left) and (bottom - top).
     int  viewportLeft;              // +0xC4
@@ -1144,8 +1140,15 @@ struct KERNEL_API sCamera : public sObject
     float _unk_0xdc;                // +0xDC  (SetParameters argument 10)
     float zNear;                    // +0xE0
     float _unk_0xe4;                // +0xE4  (SetParameters argument 7; 1/x stored at +0xF0)
+    float _unk_0xe8;                // +0xE8
+    float _unk_0xec;
+    float _unk_0xf0;
+    float _unk_0xf4;
+    float _unk_0xf8;
+    float _unk_0xfc;
+    float _unk_0x100;
+    float _unk_0x104;
 #ifndef KERNEL_EXPORTS
-    char _pad_0xe8[0x108 - 0xE8];
     sObject *worldObject;           // +0x108  SetWorld (0x1000fdd0) stores its argument here
     char _pad_0x10c[0x1DC - 0x10C]; // fog, lights, ...
 
@@ -1156,14 +1159,6 @@ struct KERNEL_API sCamera : public sObject
     // DLL view: the members as the implicit copy ctor (0x10002d70) and operator= (0x10002f10)
     // copy them, and the first object's header inlines (0x10002cc0-0x1000321f: dtor,
     // GetClassID, IsKindOf, GetColorMask, the implicit copy ctor and operator=, ??_E).
-    float _unk_0xe8;                // +0xE8
-    float _unk_0xec;
-    float _unk_0xf0;
-    float _unk_0xf4;
-    float _unk_0xf8;
-    float _unk_0xfc;
-    float _unk_0x100;
-    float _unk_0x104;
     sObject *worldObject;           // +0x108  SetWorld (0x1000fdd0) stores its argument here
     sLight *lights[20];             // +0x10C  lights affecting the view
     int nLights;                    // +0x15C

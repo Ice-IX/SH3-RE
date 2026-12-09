@@ -131,7 +131,7 @@ void CPageEventCamera::Draw(void* cam)
             if (m_125 || m_128)
                 return;
             sCamera* view = sCamera::camlist;
-            float* params = (float*)view->_pad_0xb4;
+            float* params = &view->_unk_0xb4;
             Transform3D world = view->world;
             float x0 = params[0], x1 = params[2], y0 = params[1], y1 = params[3];
             float zNear = view->zNear, e4 = view->_unk_0xe4, zFar = view->zFar;
