@@ -12,7 +12,7 @@
 // AI read.  The mechanics are summarised in docs/mechanics/sensors.md.
 //
 // Units: sim positions (SSubController::m_pos) and ranges are metres; scene-node coordinates
-// (SNode/SUnitNode m_fX..m_fZ, bounding boxes) are in tens of metres, hence the many `* 10.0f`
+// (sObject::world.t, SUnitNode m_fX..m_fZ, bounding boxes) are in tens of metres, hence the many `* 10.0f`
 // and `* 0.1f` conversions.  Bearings and arcs are degrees 0..360; dt is seconds of game time.
 #include <float.h>
 #include "Sensors.h"
@@ -140,16 +140,6 @@ struct SUnitObject {                 // the root object of the unit (class 0x775
     char _e[0x83c - 0x81c];
     SCrewState* m_pCrew;             // +83c
 };
-struct SNode {                       // sObject hierarchy, only the links used here
-    char _a[0x20];
-    sRuntimeInstance* m_pInstance;   // +20
-    char _b[0x2c - 0x24];
-    SNode* m_pParent;                // +2c
-    char _c[0x90 - 0x30];
-    float m_fX;                      // +90
-    float m_fY;                      // +94
-    float m_fZ;                      // +98
-};
 struct SRangeData {
     char _a[0x14];
     float m_fRange;                  // +14
@@ -178,6 +168,10 @@ struct SGeomBox {
     char _b[0x80 - 0x78];
     float m_fTop;                    // +80
 };
+// SSubController::m_pNode, Kernel's sObject (+0x28 geometry, +0x60 local.t[1], +0x90 world.t) with its geometry's
+// bounding box (sGeometry +0x74 bboxMin[1], +0x80 bboxMax[1]): kept as flat members (cleanup C5) because Detect's
+// LTCG code depends on them: the nested world.t[k] / bboxMax[k] of the real classes cost temporaries that turn the
+// operand order of `g_fSensorWaves * m_fWavesFactor` (a NaN-only difference, not accepted: as vf42 / SetParameters).
 struct SUnitNode {
     char _a[0x28];
     SGeomBox* m_pBox;                // +28
@@ -347,9 +341,9 @@ void CSensorsCtl::UpdateSensorStates(float dt)
             continue;
         SSensorCtl* s = (SSensorCtl*)m_sensors[i].Get();
         GetSensorParams(s->m_nType);
-        SNode* node = (SNode*)s->target;
-        s->m_fHeight = node->m_fY * 10.0f;
-        if (m_pRootUnit->m_water.GetHeight(node->m_fX, node->m_fZ) * 10.0f <= s->m_fHeight)
+        sObject* node = (sObject*)s->target;
+        s->m_fHeight = node->world.t[1] * 10.0f;
+        if (m_pRootUnit->m_water.GetHeight(node->world.t[0], node->world.t[2]) * 10.0f <= s->m_fHeight)
             s->m_fAboveWater = 1.0f;
         else
             s->m_fAboveWater = 0.0f;
@@ -389,11 +383,11 @@ void CSensorsCtl::UpdateSensorStates(float dt)
 
         float* range = &m_fMaxRange[i];
         *range = 0.0f;
-        SNode* owner = (SNode*)s->target;
-        if (s->m_nType == SENSOR_VISUAL && owner->m_pParent)
-            owner = owner->m_pParent;
-        if (owner && owner->m_pInstance) {
-            SRangeInst* ri = (SRangeInst*)owner->m_pInstance->FindByID(0, 0x1d477b17, 0);
+        sObject* owner = (sObject*)s->target;
+        if (s->m_nType == SENSOR_VISUAL && owner->parent)
+            owner = owner->parent;
+        if (owner && owner->subObjects) {
+            SRangeInst* ri = (SRangeInst*)owner->subObjects->FindByID(0, 0x1d477b17, 0);
             if (ri && ri->IsActive())
                 *range = ri->m_pData->m_fRange;
         }
@@ -852,7 +846,7 @@ void CSensorsCtl::UpdateOmniscient()
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
         char* data = h->m_pObjData;
-        if (!((SNode*)u->m_pObject)->m_pInstance->FindByID(0xa667529f, 0x7c5c6cff, 0))
+        if (!((sObject*)u->m_pObject)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0))
             continue;
         long type = u->m_eType;
         if (IsUntrackedType(type) || u == (CUnit*)self->m_pUnit)
@@ -892,9 +886,9 @@ void CSensorsCtl::Action(float dt)
             m_fEfficiency[i] = 1.0f;
             m_fMaxRange[i] = 0.0f;
         }
-        SNode* root = (SNode*)target;
-        while (root->m_pParent)
-            root = root->m_pParent;
+        sObject* root = (sObject*)target;
+        while (root->parent)
+            root = root->parent;
         m_pRootUnit = ((sVirtual*)root)->IsKindOf(0x775abc28) ? (SUnitObject*)root : 0;
         m_pSub = (SSubController*)utl::FindCtl((sObject*)target, 0x2dd99997, true);
         STAB_RET(!m_pSub || !m_pRootUnit) m_pUnit = (struct SContactUnit*)m_pSub->m_pUnit;   // MP-24: no unit controller / no unit root: stay uninitialised
