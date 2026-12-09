@@ -114,39 +114,39 @@ void CPageCampaign::NewPatrol()
     } STAB_DO(stabNoGrowC23: ;)   // SH3A-23
     int career = CAREER->GetCurrentCareer();
     int idx = CAREER->m_curPatrol - 1;
-    if (g_daysAtBase < CAREER->m_1d9904 && CAREER->m_curPatrol != 0) {
+    if (g_daysAtBase < CAREER->m_nbDaysInBase && CAREER->m_curPatrol != 0) {
         long date, time;
         long d0 = (CAREER->m_patrols[career][idx - 1].m_endYear * 100 + CAREER->m_patrols[career][idx - 1].m_endMonth) * 100
                                     + CAREER->m_patrols[career][idx - 1].m_endDay;
-        long t0 = CAREER->m_patrols[career][idx - 1].m_endHour * 100 + CAREER->m_patrols[career][idx - 1].m_endMinute;
+        long t0 = CAREER->m_patrols[career][idx - 1].m_endHour * 100 + CAREER->m_patrols[career][idx - 1].m_endMin;
         g_daysAtBase = 0;
-        AddMinutesToDateAndTime(d0, t0, CAREER->m_1d9904 * 1440, &date, &time);
+        AddMinutesToDateAndTime(d0, t0, CAREER->m_nbDaysInBase * 1440, &date, &time);
         g_startYear = date / 10000;
         g_startMonth = (date - g_startYear * 10000) / 100;
         g_startDay = date - (g_startYear * 100 + g_startMonth) * 100;
         g_startHour = time / 100;
         g_startMinute = time - g_startHour * 100;
     }
-    CAREER->m_patrols[career][idx].m_number = idx;
-    CAREER->m_patrols[career][idx].m_year = g_startYear;
-    CAREER->m_patrols[career][idx].m_month = g_startMonth;
-    CAREER->m_patrols[career][idx].m_day = g_startDay;
-    CAREER->m_patrols[career][idx].m_hour = g_startHour;
-    CAREER->m_patrols[career][idx].m_minute = g_startMinute;
+    CAREER->m_patrols[career][idx].m_patrolNumber = idx;
+    CAREER->m_patrols[career][idx].m_startYear = g_startYear;
+    CAREER->m_patrols[career][idx].m_startMonth = g_startMonth;
+    CAREER->m_patrols[career][idx].m_startDay = g_startDay;
+    CAREER->m_patrols[career][idx].m_startHour = g_startHour;
+    CAREER->m_patrols[career][idx].m_startMin = g_startMinute;
     SYSTEMTIME st;
     GetLocalTime(&st);
     CAREER->m_patrols[career][idx].m_realYear = st.wYear;
     CAREER->m_patrols[career][idx].m_realMonth = st.wMonth;
     CAREER->m_patrols[career][idx].m_realDay = st.wDay;
     CAREER->m_patrols[career][idx].m_realHour = st.wHour;
-    CAREER->m_patrols[career][idx].m_realMinute = st.wMinute;
-    CAREER->m_patrols[career][idx].m_campaign = g_CampaignMode;
-    CAREER->m_patrols[career][idx].m_campaignFlag = g_subVersion;
+    CAREER->m_patrols[career][idx].m_realMin = st.wMinute;
+    CAREER->m_patrols[career][idx].m_subType = g_CampaignMode;
+    CAREER->m_patrols[career][idx].m_subVersion = g_subVersion;
     UpdateFlotillaBase();
-    CAREER->m_patrols[career][idx].m_startLocation = CAREER->m_1d9e48 + 750;
-    CAREER->m_patrols[career][idx].m_endLocation = CAREER->m_1d9e48 + 750;
-    strcpy(CAREER->m_patrols[career][idx].m_subName, CAREER->m_subName);
-    CAREER->m_patrols[career][idx].m_flotilla = CAREER->m_flotList[CAREER->m_flotSel];
+    CAREER->m_patrols[career][idx].m_startLocation = CAREER->m_startLocation + 750;
+    CAREER->m_patrols[career][idx].m_endLocation = CAREER->m_startLocation + 750;
+    strcpy(CAREER->m_patrols[career][idx].m_subName, CAREER->m_subUnitName);
+    CAREER->m_patrols[career][idx].m_flotilla = CAREER->m_flotList[CAREER->m_flotillaIdx];
     CAREER->m_patrols[career][idx].m_5f44 = 100.0f;
     CAREER->SavePatrolsSection(CAREER->m_curPatrol - 1, CAREER->GetCurrentCareer(), &g_patrolsIni, 0);
 }
@@ -213,7 +213,7 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
             g_startMonth = CAREER->m_patrols[career][idx].m_endMonth;
             g_startDay = CAREER->m_patrols[career][idx].m_endDay;
             g_startHour = CAREER->m_patrols[career][idx].m_endHour;
-            g_startMinute = CAREER->m_patrols[career][idx].m_endMinute;
+            g_startMinute = CAREER->m_patrols[career][idx].m_endMin;
             UpdateCareerDate();
             ReloadCareerState();
             CAREER->SaveCareer(CAREER->m_curPatrol - 1, true);
@@ -232,7 +232,7 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
             CAREER->ResetCareerEquipment();
             CAREER->EvolveCrewExperience();
             CAREER->SaveCareer(CAREER->m_curPatrol - 1, true);
-            CAREER->m_base = CAREER->m_patrols[career][idx].m_endLocation - 750;
+            CAREER->m_crtPort = CAREER->m_patrols[career][idx].m_endLocation - 750;
             UpdateCareerRank();
             UpdateDescription();
             CAREER->EvolvePlayerRank(true);

@@ -129,10 +129,10 @@ struct SPatrol
             int m_endLocation;      // +0x044  EndLocation
         };
     };
-    int   m_048;                    // +0x048  -1  SubType
-    int   m_04c;                    // +0x04c  -1  SubVersion
-    char  m_050[0x14];              // +0x050  SubName
-    char  m_064[0x0c];              // +0x064  PatrolArea
+    int   m_subType;                // +0x048  -1  SubType
+    int   m_subVersion;             // +0x04c  -1  SubVersion
+    char  m_subName[0x14];          // +0x050  SubName
+    char  m_patrolArea[0x0c];       // +0x064  PatrolArea
     union {
         int   m_070[6];             // +0x070
         struct {
@@ -163,15 +163,15 @@ struct SPatrol
     int   m_5f00[7];                // +0x5f00  PlanesDownNb, OffDead, PODead, SeamenDead, OffWounded, POWounded, SeamenWounded
     int   m_5f1c[7];                // +0x5f1c  NbMedals2ndCross, 1stCross, German, Knights, Front, Uboat, Wounded
     int   m_5f38;                   // +0x5f38  PromotionsNb
-    int   m_5f3c;                   // +0x5f3c  Flotilla
+    int   m_flotilla;               // +0x5f3c  Flotilla (string id)
     bool  m_5f40;                   // +0x5f40  AssignQual
     PAD(0x5f41, 0x5f44);
     float m_5f44;                   // +0x5f44  100  HullIntegrity
     float m_renown;                 // +0x5f48  renown earned in the patrol (DeltaRenown)
-    char  m_5f4c[0x614c - 0x5f4c];  // +0x5f4c  mission description
+    char  m_desc[0x614c - 0x5f4c];  // +0x5f4c  mission description
     char  m_saves[100][0x20];       // +0x614c  save game names of the patrol
 
-    int   m_nEvents;                // +0x6dcc  NbSaves
+    int   m_nSaves;                 // +0x6dcc  NbSaves (entries of m_saves)
     bool  m_6dd0;                   // +0x6dd0  ChangedRank
     PAD(0x6dd1, 0x6dd4);
     int   m_6dd4;                   // +0x6dd4  NbDaysInBase
@@ -271,8 +271,8 @@ struct SCareer
         int    m_418;               // +0x418
         float  m_renown;            // +0x418  Renown
     };
-    float  m_41c;                   // +0x41c  Experience
-    int    m_420[10];               // +0x420  (-1 after a reset; mirrored in g_PlayerMedals) (Medal%d)
+    float  m_experience;            // +0x41c  Experience
+    int    m_medals[10];            // +0x420  (-1 after a reset; mirrored in g_PlayerMedals) (Medal%d)
     union {
         int    m_448[7];            // +0x448  (-1 after a reset)
         struct {
@@ -407,7 +407,7 @@ struct SFlotillaCfg
     int    m_flotilla;              // +0x0000 "Flotilla%d"
     int    m_to;                    // +0x0004 "TO%d"
     int    m_nbDate;                // +0x0008 "NbDate%d" (gi6: Init stores it here, sh3.exe 0x4f528f; the Date/Month/Starting count)
-    int    m_nbStartingDate;        // +0x000c "NbStartingDate%d" (sh3.exe 0x4f5266; SH3/GameShared.h names the two the other way round)
+    int    m_nbStartingDate;        // +0x000c "NbStartingDate%d" (sh3.exe 0x4f5266)
     char   m_emblem[0x100];         // +0x0010 "Emblem%d"
     int    m_iNbName;               // +0x0110 "iNbName%d%d" (of the last starting date)
     char   m_name[10][50][10];      // +0x0114 "Name%d%d%d"
@@ -440,17 +440,17 @@ class CGameInfo : public CMessage, public CGameEventListener, public ISaveLoad
 public:
     CGameInfoMsg *m_pMsg;           // +0x2c
     union {
-        int    m_30[2][6];          // +0x30  (serialised as ints)
+        float  m_compState[12];     // +0x30  per compartment: its efficiency (CPageBarracks::GetSkill; UpdateReports: any
+                                    //        < 0.33 drops time compression; PageTorpedo divides reload times by it)
         int    m_030[11];           // +0x30  0 in the constructor
-        float  m_compState[11];     // +0x30  per compartment (UpdateReports: any < 0.33 drops time compression)
     };
-    float      m_60[3];             // +0x60  three floats (CGameInfo::Serialize writes them in one loop; nothing else reads them)
-                                    // +0x64
-                                    // +0x68
-    int        m_6c;                // +0x6c
-    int        m_70;                // +0x70
+    float      m_radioSkill[3];     // +0x60  the radio operators' skills (CPageBarracks::RadioSkill)
     union {
-        int    m_74[2][6];          // +0x74
+        float  m_sonarSkill[2];     // +0x6c  the sonar operators' skills (CPageBarracks::SonarSkill)
+        struct { int m_6c, m_70; }; // +0x6c  (Serialize's int view: through it the VS2022 build keeps CGameInfo::Serialize identical)
+    };
+    union {
+        float  m_compSkill[12];     // +0x74  per compartment: the skill value GetSkill stores with it (the barracks' bar)
         int    m_074[11];           // +0x74  0 in the constructor
     };
     CMsgList   m_msgLists[6];       // +0xa4
@@ -460,7 +460,9 @@ public:
     int        m_1cc65c;            // +0x1cc65c  0 in the constructor
     PAD(0x1cc660, 0x1cca28);
     int        m_1cca28;            // +0x1cca28  0 in the constructor
-    PAD(0x1cca2c, 0x1cca84);
+    int        m_subType;           // +0x1cca2c  boat type of the new career (SubType)
+    int        m_subVersion;        // +0x1cca30  boat version (SubVersion)
+    PAD(0x1cca34, 0x1cca84);
     SCompartmentCfg m_comps[4][15]; // +0x1cca84  [boat type / campaign][compartment]  basic.cfg
                                     //   [SUBMARINE%d] "Comp%d" records (Init fills 4 x 15)
     float      m_academyBonus;      // +0x1d98c4  renown for a passed academy exam  "AcademyBonus"
@@ -547,10 +549,9 @@ public:
     PAD(0x1da365, 0x1da368);
     IObjectLibrary *m_1da368;       // +0x1da368  GetLibrary(0x2ab52f64)
     CLogbook   m_log2;              // +0x1da36c
-    PAD(0x1da37c, 0x1da380);
-    unsigned int m_colorSelected;       // +0x1da380  [LINE_COLORS] "ColorSelected"
-    unsigned int m_colorNotSelectable;  // +0x1da384  "ColorNotSelectable"
-    unsigned int m_colorOthers;         // +0x1da388  "ColorOthers"
+    bool       m_1da37c;            // +0x1da37c  quitting after the save (the save pages)
+    PAD(0x1da37d, 0x1da380);
+    unsigned int m_lineColors[3];   // +0x1da380  [LINE_COLORS] "ColorSelected", "ColorNotSelectable", "ColorOthers"
     int        m_onBoard[44];       // +0x1da38c  i if crew record i is assigned to a compartment
 
     bool       m_flags1da43c[0x42]; // +0x1da43c  mission / event flags
@@ -574,7 +575,7 @@ public:
     int        m_1fea58;            // +0x1fea58  crew report state of UpdateReports (driven per frame by scene.cpp; >= 0x4e: boat lost, patrol over; also picks sound variants, Menu/SoundSM.cpp)
     bool       m_bSilentRunning;    // +0x1fea5c  rigged for silent running (MenuCmd / SubCmd; fatigue, orders)
     PAD(0x1fea5d, 0x1fea60);
-    int        m_1fea60;            // +0x1fea60
+    float      m_1fea60;            // +0x1fea60  patrol log fatigue accumulator (Serialize: a float)
     bool       m_1fea64;            // +0x1fea64
     PAD(0x1fea65, 0x1fea68);
     int        m_1fea68;            // +0x1fea68
@@ -708,6 +709,9 @@ public:
     void LoadMission(CMission *mission);                                // 0x4e3fb0
     bool IsFlagSet46a();                                                // 0x4e4180
     bool HasPendingFlags();                                             // 0x4e41a0
+    // defined in SH3/Pages/PageLayout.cpp (thiscall: the callers load ecx = career)
+    bool IsAbove5fd854();                                               // 0x47b600
+    bool IsAbove5fd858();                                               // 0x47b620
     void QueueMessage(int cat, int idx, long date, long time);          // 0x4ef9e0
     void PostLogMessage(const char *text, int cat, CGameSim *sim, int idx, bool setVals, int *vals); // 0x4efb40
     bool TakeAlarmFlags();                                              // 0x4efd20
@@ -767,7 +771,7 @@ ENG_ASSERT_OFFSET(CGameInfo, m_renownStep, 0x1d9b08);
 ENG_ASSERT_OFFSET(CGameInfo, m_examLimits, 0x1d9d1c);
 ENG_ASSERT_OFFSET(CGameInfo, m_departurePointLong, 0x1d9e50);
 ENG_ASSERT_OFFSET(CGameInfo, m_compCrew, 0x1da0c8);
-ENG_ASSERT_OFFSET(CGameInfo, m_colorSelected, 0x1da380);
+ENG_ASSERT_OFFSET(CGameInfo, m_lineColors, 0x1da380);
 ENG_ASSERT_OFFSET(CGameInfo, m_openComp, 0x1fe9d0);
 ENG_ASSERT_OFFSET(CGameInfo, m_colors, 0x1feb0c);
 ENG_ASSERT_OFFSET(CGameInfo, m_ammoTypes, 0x1ff910);

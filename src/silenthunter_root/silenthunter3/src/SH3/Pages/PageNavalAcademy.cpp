@@ -73,7 +73,7 @@ int CPageNavalAcademy::Message(int msg, unsigned int id, unsigned int p)
             if (course >= 0 && course < 5) {
                 MenuItem* it = *(MenuItem**)((char*)GetGameObject(0x19000000) + 0x32c);
                 ((MenuText*)((char*)it + 0x3c))->SetText(MenuStr(course + 0x546));
-                Career()->m_academyCourse = course;
+                Career()->m_examIdx = course;
                 Open(0x19000000, 0);
             }
         }

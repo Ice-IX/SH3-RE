@@ -347,7 +347,7 @@ public:
     MenuStatBmpArray* m_a40;                    // +0xa40
     MenuStatBmpArray* m_a44;                    // +0xa44  promotion token 0x67000640
     MenuItem* m_a48;                            // +0xa48  its count label
-    char m_a4c[12];                             // +0xa4c  promotions left (career m_1feaf8) as text
+    char m_a4c[12];                             // +0xa4c  promotions left (career m_promotions) as text
     float m_a58;                                // +0xa58
     float m_a5c;                                // +0xa5c
     float m_a60;                                // +0xa60
@@ -390,7 +390,7 @@ public:
     char _pad_12c6[0x2];
     float m_12c8[7];                            // +0x12c8
     float m_12e4[7];                            // +0x12e4
-    CBarracksBar* m_1300[12];                   // +0x1300  skill bar per category (value = career m_74[cat])
+    CBarracksBar* m_1300[12];                   // +0x1300  skill bar per category (value = career m_compSkill[cat])
     int m_1330[3];                              // +0x1330  scroll origin of the three pool lists
     int m_133c;                                 // +0x133c
     int m_1340;                                 // +0x1340

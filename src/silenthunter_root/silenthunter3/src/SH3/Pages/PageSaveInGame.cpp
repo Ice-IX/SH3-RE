@@ -498,11 +498,11 @@ int CPageSaveInGame::Message(int msg, unsigned int id, unsigned int p)
                         int cur = CareerK()->m_curPatrol;
                         int career = CareerK()->GetCurrentCareer();
                         SSaveDate date;
-                        date.m_year = CareerK()->m_patrols[career][cur].m_year;
-                        date.m_month = CareerK()->m_patrols[career][cur].m_month;
-                        date.m_day = CareerK()->m_patrols[career][cur].m_day;
-                        date.m_hour = CareerK()->m_patrols[career][cur].m_hour;
-                        date.m_minute = CareerK()->m_patrols[career][cur].m_minute;
+                        date.m_year = CareerK()->m_patrols[career][cur].m_startYear;
+                        date.m_month = CareerK()->m_patrols[career][cur].m_startMonth;
+                        date.m_day = CareerK()->m_patrols[career][cur].m_startDay;
+                        date.m_hour = CareerK()->m_patrols[career][cur].m_startHour;
+                        date.m_minute = CareerK()->m_patrols[career][cur].m_startMin;
                         // SH3B-03 (B, CareerReplayPlayback): the start-date file next to the replay (<data>/Replays),
                         // where the Replays page looks; the original wrote it into the patrol's save folder
                         sprintf(buf, "%s/%s.dte", STAB_FIX(CareerReplayPlayback) ? m_replayDir : m_saveDir, m_name);

@@ -76,7 +76,7 @@ void CPagePatrolHist::ShowPatrol(int index)
     int career = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
     if (g_pGame->m_sim->m_gameInfo->m_curPatrol <= 0)
         return;
-    if (index < 0 || PH_PAT.m_number < 0)
+    if (index < 0 || PH_PAT.m_patrolNumber < 0)
         return;
     m_textBuf[0] = 0;
     ships[0] = 0;
@@ -194,18 +194,18 @@ void CPagePatrolHist::ShowPatrol(int index)
             "%s`T160``C0xDC6E00FF`%.02f\n`C0x00000000`"
             "%s`T160``C0xDC6E00FF`%.02f\n`C0x00000000`"
             "\n%s%s",
-            MenuStr(0x640), PH_PAT.m_number + 1,
-            MenuStr(0x641), PH_PAT.m_month, PH_PAT.m_day, PH_PAT.m_year,
+            MenuStr(0x640), PH_PAT.m_patrolNumber + 1,
+            MenuStr(0x641), PH_PAT.m_startMonth, PH_PAT.m_startDay, PH_PAT.m_startYear,
             MenuStr(0x642), MenuStr(PH_PAT.m_startLocation),
             MenuStr(0x643), PH_PAT.m_endMonth, PH_PAT.m_endDay, PH_PAT.m_endYear,
             MenuStr(0x644), MenuStr(PH_PAT.m_endLocation),
-            MenuStr(0x645), g_BoatNames[PH_PAT.m_campaign][PH_PAT.m_campaignFlag] + 6,
+            MenuStr(0x645), g_BoatNames[PH_PAT.m_subType][PH_PAT.m_subVersion] + 6,
             MenuStr(0x646), MenuStr(PH_PAT.m_flotilla),
             MenuStr(0x647), name,
             MenuStr(0x648), PH_PAT.m_merchantShipsSunkNb,
-            MenuStr(0x649), PH_PAT.m_merchantTonnage,
+            MenuStr(0x649), PH_PAT.m_merchantTonnageSunk,
             MenuStr(0x64a), PH_PAT.m_warShipsSunkNb,
-            MenuStr(0x64b), PH_PAT.m_warshipTonnage,
+            MenuStr(0x64b), PH_PAT.m_warshipTonnageSunk,
             sunk, MenuStr(0x65b), PH_PAT.m_5f00[0],
             MenuStr(0x65c), PH_PAT.m_5f00[1],
             MenuStr(0x65d), PH_PAT.m_5f00[2],
@@ -265,8 +265,8 @@ void CPagePatrolHist::FillPatrolList()
     int career = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
     for (int i = 0; i < g_pGame->m_sim->m_gameInfo->m_curPatrol; i++) {
         char* fmt = MenuStr(0x5f);
-        STAB_DO(StabFmtCut(buf, sizeof(buf), fmt ? fmt : "%d", "d", 0, g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_number + 1))   // UI-12: a checked format; SH3B-12: the localised label cut to buf[28]
-        STAB_ORIG(sprintf(buf, fmt, g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_number + 1))   // A2-EXE-01: the original (was inside the comment above)
+        STAB_DO(StabFmtCut(buf, sizeof(buf), fmt ? fmt : "%d", "d", 0, g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_patrolNumber + 1))   // UI-12: a checked format; SH3B-12: the localised label cut to buf[28]
+        STAB_ORIG(sprintf(buf, fmt, g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_patrolNumber + 1))   // A2-EXE-01: the original (was inside the comment above)
         m_patrols->AddItem(buf);
     }
     if (g_pGame->m_sim->m_gameInfo->m_curPatrol)

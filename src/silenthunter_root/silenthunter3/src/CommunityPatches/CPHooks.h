@@ -78,7 +78,7 @@ void  StieblerCmdOnSceneLoad();             // WP7, CPStieblerCmd.cpp
 void  StieblerSimOnSceneLoad();             // WP8, CPStieblerSim.cpp
 
 // ================================================================ hooks in WP4's files
-// SH3/Pages/CareerUtils.cpp UpdateCareerStatus, at strcpy(m_baseName, "NULL") (the patrol-start base
+// SH3/Pages/CareerUtils.cpp UpdateCareerStatus, at strcpy(m_patrolArea, "NULL") (the patrol-start base
 // differs from the current base): true = a grid was written into baseName (then skip the "NULL" copy).
 bool  NullGridName(char* baseName);         // WP7, CPPatrolGrid.cpp    stiebler.null_grid_fix
 // SH3/Pages/PageFinal.cpp: the final page's texts and crew counts (stiebler.surrender's final page).

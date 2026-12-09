@@ -92,7 +92,7 @@ MenuPage* ShowGamePage(unsigned id, bool show, float delay);    // 0x404400 (Gam
 bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3commands)
 
 // ---- the career object (game/gameinfo.h's CGameInfo at CGameSim+0x83c): CCareer, SPatrol,
-// SCareer, SEquipCat and CLogbook are in ../GameShared.h.
+// SCareer, SGunCfg and CLogbook: game/gameinfo.h (through ../GameShared.h).
 inline CCareer* CareerK()
 {
     return (CCareer*)g_pGame->m_sim->m_gameInfo;

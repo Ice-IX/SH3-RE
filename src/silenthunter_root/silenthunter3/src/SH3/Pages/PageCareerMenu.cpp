@@ -168,7 +168,7 @@ void CPageCareerMenu::ResetAlpha()
         sprintf(m_weekdayText, "%s", g_MenuStrings.GetString(GetDayOfWeek(g_startYear, g_startMonth, g_startDay) + 0x578));
     else
         sprintf(m_weekdayText, "%s", g_MenuStrings.GetString(GetDayOfWeek(m_year, m_month, m_day) + 0x578));
-    int flot = CareerC()->m_flotList[CareerC()->m_flotSel];
+    int flot = CareerC()->m_flotList[CareerC()->m_flotillaIdx];
     char* s0f = g_MenuStrings.GetString(0xf);
     char* s33 = g_MenuStrings.GetString(0x33);
     char* s31 = g_MenuStrings.GetString(0x31);
@@ -180,7 +180,7 @@ void CPageCareerMenu::ResetAlpha()
             "`C0x00000000`%s\n`C0xDC6E00FF`%s\n\n`C0x00000000`%s\n`C0xDC6E00FF`%s\n\n",
             s200, g_PlayerName, s0e, rank, s31, g_PlayerRenown, s33, &g_BoatNames[g_CampaignMode][g_subVersion][6],
             s0f, g_MenuStrings.GetString(flot));
-    if (CareerC()->m_base == -1) {
+    if (CareerC()->m_crtPort == -1) {
         ((MenuControl*)m_items[0])->m_focusable = 0;
         ((MenuControl*)m_items[2])->m_focusable = 0;
     } else {

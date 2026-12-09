@@ -48,8 +48,7 @@ class OrdersQueue                           // sh3commands/InOutCmd/AI_SM_Action
 public:
     static void Report(int station, int msg, int type, float value);   // 0x516b20
 };
-class CMenuStrings { public: virtual char* GetString(int i); };   // menubase/menuruntime.h
-extern CMenuStrings g_MenuStrings;          // 0x566058 (menubase.cpp)
+#include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 
 namespace
 {

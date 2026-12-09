@@ -34,8 +34,7 @@ class SH3Commands                           // sh3commands/SH3Commands.h (only t
 public:
     static InOutCmd* s_pCmdList;            // 0x6307bc
 };
-class CMenuStrings { public: virtual char* GetString(int i); };   // menubase/menuruntime.h
-extern CMenuStrings g_MenuStrings;          // 0x566058 (menubase.cpp)
+#include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 class MenuCmd                               // sh3commands/InOutCmd/MenuCmd.h (only the member used here)
 {
 public:

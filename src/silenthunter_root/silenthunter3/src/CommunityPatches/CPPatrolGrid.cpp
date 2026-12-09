@@ -177,7 +177,7 @@ static void MakeNullGrid()
     buf[4] = 0;
 }
 
-// Stiebler 4C: the UpdateCareerStatus cave 0x638f00 at strcpy(m_baseName, "NULL").
+// Stiebler 4C: the UpdateCareerStatus cave 0x638f00 at strcpy(m_patrolArea, "NULL").
 bool NullGridName(char* baseName)
 {
     if (!g_cp.stiebler.nullGridFix || !baseName)

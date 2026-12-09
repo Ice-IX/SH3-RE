@@ -93,16 +93,16 @@ void CPageCareerHist::FillText()
         return;
     int last = CH_GIC->m_curPatrol - 1;
     int career = CH_GIC->GetCurrentCareer();
-    if (CH_GIC->m_careers[career][last].m_000 < 0)
+    if (CH_GIC->m_careers[career][last].m_careerNumber < 0)
         return;
     flot[0] = 0;
     int i = 0;
-    for (i = 0; i < CH_GIC->m_careers[career][last].m_nTransfers; i++) {
+    for (i = 0; i < CH_GIC->m_careers[career][last].m_nbFlot; i++) {
         char* s;
-        if (CH_GIC->m_careers[career][last].m_nTransfers == 1)
-            s = MenuStr(CH_GIC->m_flotillas[CH_GIC->m_flotList[CH_GIC->m_flotSel] - 902].m_id);
+        if (CH_GIC->m_careers[career][last].m_nbFlot == 1)
+            s = MenuStr(CH_GIC->m_flotillas[CH_GIC->m_flotList[CH_GIC->m_flotillaIdx] - 902].m_flotilla);
         else
-            s = MenuStr(CH_GIC->m_careers[career][last].m_transfers[i].m_flotilla);
+            s = MenuStr(CH_GIC->m_careers[career][last].m_flotillas[i].m_flotilla);
         STAB_DO(char chLine[0x200]; StabFmtCut(chLine, sizeof chLine, "`T160``C0xDC6E00FF`%s\n`C0x00000000`", "s", StabSLen(s), s); StabCat(flot, sizeof flot, "", chLine))   // A2-B-01: cut to flot[0x200]
         STAB_ORIG(sprintf(flot + strlen(flot), "`T160``C0xDC6E00FF`%s\n`C0x00000000`", s))
     }
@@ -166,7 +166,7 @@ void CPageCareerHist::FillText()
 #define CH_ARGS \
             MenuStr(0x662), CH_GIC->m_careers[career][last].m_name, MenuStr(CH_GIC->m_careers[career][last].m_rank + 0xa0), status, \
             MenuStr(0x663), CH_GIC->m_careers[career][last].m_renown, \
-            MenuStr(0x664), CH_GIC->m_careers[career][last].m_004, \
+            MenuStr(0x664), CH_GIC->m_careers[career][last].m_patrols, \
             MenuStr(0x665), CH_GIC->m_careers[career][last].m_14c[0], CH_GIC->m_careers[career][last].m_14c[1], CH_GIC->m_careers[career][last].m_14c[2], \
             MenuStr(0x666), CH_GIC->m_careers[career][last].m_14c[3], CH_GIC->m_careers[career][last].m_14c[4], CH_GIC->m_careers[career][last].m_14c[5], \
             MenuStr(0x667), MenuStr(CH_GIC->m_careers[career][last].m_164), \

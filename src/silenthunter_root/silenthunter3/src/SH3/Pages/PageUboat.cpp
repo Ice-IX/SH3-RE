@@ -55,7 +55,7 @@ struct CUboatBoatDef {                      // 0xdc bytes
     float m_cost;                           // +0xd8
 };
 struct CUboatCareer {
-    // m_comps, m_curPatrol, m_1d9cf7 (equipment changed), m_flotSel, m_boatType, m_equip[1..6] (gun of
+    // m_comps, m_curPatrol, m_1d9cf7 (equipment changed), m_flotillaIdx, m_coningTower, m_guns[1..6] (gun of
     // slot i, -1 none, -100 n/a), m_compCrew, m_flotList, m_flotillas: CCareer (GameShared.h)
     // (+0x1d9e90 m_upgrades, m_1d9eb8, +0x1d9ec8 m_e0 (emblem file or "NULL"), +0x236328 m_subClassName: CCareer)
     // (+0x1da380 m_lineColors: CCareer)
@@ -91,7 +91,7 @@ struct CUboatCareer {
 #define UCareer() ((CUboatCareer*)g_pGame->m_sim->m_gameInfo)
 #define GIU() (g_pGame->m_sim->m_gameInfo)
 #define FLOT(c, i) ((c)->m_flotillas[i])
-#define UFLOT(c) ((c)->m_flotillas[(c)->m_flotList[(c)->m_flotSel] - 0x386])
+#define UFLOT(c) ((c)->m_flotillas[(c)->m_flotList[(c)->m_flotillaIdx] - 0x386])
 // String helpers: an inline call computes the name into a temporary before the other
 // constructor arguments, so the original reloads the type after GetString.
 inline char* GunName(int id) { return g_MenuStrings.GetString(id + 0x4b0); }
@@ -154,17 +154,7 @@ static inline CTorpPage* CheckedTorp(MenuPage* page)
     return (CTorpPage*)page;
 }
 
-// The boat types per campaign: this page's view of game/gameinfo.cpp's g_submarineCfg[4] (0x5fd330, 0xe0 bytes each) from "NbVersion" (+0x18) on.
-struct SSubmarineCfg { char _raw[0xe0]; }; extern SSubmarineCfg g_submarineCfg[4]; struct CUboatTypes {
-    int m_count;                            // +0x00
-    int m_version[6];                       // +0x04
-    char m_name[6][0x14];                   // +0x1c
-    int m_year[6];                          // +0x94
-    int m_month[6];                         // +0xac
-    int m_days;                             // +0xc4  days spent switching to it
-    char _pad_c8[0xe0 - 0xc8];
-};
-#define g_UboatTypes ((CUboatTypes *)((char *)g_submarineCfg + 0x18))   // 0x5fd348
+// The boat types per campaign: game/gameinfo_decls.h g_submarineCfg[4] (0x5fd330).
 
 
 // FUNCTION: SH3 0x00456ee0 CUboatItem::IsKindOf (folded with other `id == -1 || IsKindOf` copies)
@@ -342,7 +332,7 @@ void CPageUboat::LoadState()
 
 // The equipment table (0x3708 bytes per group, CGameInfo+0x2105d8): its first int is the
 // first type id of the group.
-#define EQFIRST(c, g) ((c)->m_equipCfg[4 + (g)].m_nameIdx[0])
+#define EQFIRST(c, g) ((c)->m_equip[4 + (g)].m_nameIdx[0])
 
 // Shows the picture of equipment item i (4 radar, 5 radar warning receiver, 7 snorkel).
 // FUNCTION: SH3 0x00457840
@@ -359,7 +349,7 @@ void CPageUboat::UpdateEquip(int i)
         char file[0x100];
         float pos[4];
         float uv[4];
-        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_boatType);
+        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_coningTower);
         cfg->CreateIniData(path);
         sprintf(section, "RadarAntenna");
         int k = GIU()->m_upgrades[4] - EQFIRST(GIU(), 0);
@@ -393,7 +383,7 @@ void CPageUboat::UpdateEquip(int i)
         char file[0x100];
         float pos[4];
         float uv[4];
-        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_boatType);
+        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_coningTower);
         cfg->CreateIniData(path);
         sprintf(section, "RadarWarningReceiver");
         int k = GIU()->m_upgrades[5] - EQFIRST(GIU(), 1);
@@ -526,16 +516,16 @@ void CPageUboat::FillBoatList()
     GetStartInfo(&campaign, &version, &year, &month);
     int n = 0;
     int sel = -1;
-    if (GIU()->m_flotList[GIU()->m_flotSel] != -1) {
+    if (GIU()->m_flotList[GIU()->m_flotillaIdx] != -1) {
         for (int i = 0; i < 4; i++) {
-            for (int j = 0; j < g_UboatTypes[i].m_count; j++) {
-                if (g_UboatTypes[i].m_year[j] < year
-                    || g_UboatTypes[i].m_month[j] <= month && g_UboatTypes[i].m_year[j] == year) {
-                    int f = GIU()->m_flotList[GIU()->m_flotSel] - 0x386;
+            for (int j = 0; j < g_submarineCfg[i].m_nbVersion; j++) {
+                if (g_submarineCfg[i].m_year[j] < year
+                    || g_submarineCfg[i].m_month[j] <= month && g_submarineCfg[i].m_year[j] == year) {
+                    int f = GIU()->m_flotList[GIU()->m_flotillaIdx] - 0x386;
                     for (int k = 0; k < FLOT(GIU(), f).m_nbUboats; k++) {
                         if (FLOT(GIU(), f).m_uboat[k] == i) {
-                            m_list->AddItem(g_UboatTypes[i].m_name[j]);
-                            if (campaign == i && version == g_UboatTypes[i].m_version[j])
+                            m_list->AddItem(g_submarineCfg[i].m_name[j]);
+                            if (campaign == i && version == g_submarineCfg[i].m_version[j])
                                 sel = n;
                             n++;
                         }
@@ -577,9 +567,9 @@ void CPageUboat::UpdateBoatType(bool reset)
     GetStartInfo(&campaign, &version, &year, &month);
     int cfg = FindRoomCfg(); STAB_RET(cfg < 0)   // SH3B-26: boat not in g_subAmmoCfg: keep the current values
     if (reset)
-        GIU()->m_boatType = g_subAmmoCfg[cfg].m_guns[STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9), year - g_subAmmoCfg[cfg].m_year[0])][0];   // SH3B-26: year row clamped to the table's 10 rows (rows past NbYears read as 1.4b)
-    UCareer()->m_savedBoatType = GIU()->m_boatType;
-    m_boatType = GIU()->m_boatType;
+        GIU()->m_coningTower = g_subAmmoCfg[cfg].m_guns[STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9), year - g_subAmmoCfg[cfg].m_year[0])][0];   // SH3B-26: year row clamped to the table's 10 rows (rows past NbYears read as 1.4b)
+    UCareer()->m_savedBoatType = GIU()->m_coningTower;
+    m_boatType = GIU()->m_coningTower;
 }
 
 // Fills the list with the conning tower types (m_boatDefs, 13 entries) available at the current
@@ -601,15 +591,15 @@ void CPageUboat::FillTypeList()
                     && UCareer()->m_boatDefs[i].m_cfg[k][1] == version) {
                     m_list->AddItemID(UCareer()->m_boatDefs[i].m_type + 0x4c4);
                     if (!m_658) {
-                        if (GIU()->m_boatType == UCareer()->m_boatDefs[i].m_type)
+                        if (GIU()->m_coningTower == UCareer()->m_boatDefs[i].m_type)
                             m_list->SetSelection(n);
                     } else if (GIU()->m_curPatrol != 0) {
-                        if (GIU()->m_boatType == UCareer()->m_boatDefs[i].m_type)
+                        if (GIU()->m_coningTower == UCareer()->m_boatDefs[i].m_type)
                             m_list->SetSelection(n);
                     } else if (STAB_FIX(TowerListHighlight)) {
                         // SH3B-27 (B, TowerListHighlight): highlight the fitted tower (m_boatType, set to the year's
                         // default by SetCampaignDate); the original looked up each tower's own introduction year
-                        if (GIU()->m_boatType == UCareer()->m_boatDefs[i].m_type)
+                        if (GIU()->m_coningTower == UCareer()->m_boatDefs[i].m_type)
                             m_list->SetSelection(n);
                     } else {
                         if (STAB_SEL(cfg >= 0 && (unsigned int)(UCareer()->m_boatDefs[i].m_year - 1939) < 10, true) && g_subAmmoCfg[cfg].m_guns[UCareer()->m_boatDefs[i].m_year - 1939][0] == UCareer()->m_boatDefs[i].m_type)   // SH3B-26
@@ -782,7 +772,7 @@ void CPageUboat::UpdateGun(int i)
 {
     int a = -1;
     int b = -1;
-    int gun = GIU()->m_equip[i];
+    int gun = GIU()->m_guns[i];
     if (gun >= 0) {
         m_slots[i]->m_state = 1;
         switch (i) {
@@ -820,12 +810,12 @@ void CPageUboat::UpdateGun(int i)
             return;
         case 2:
             FindCrewValue(&a, &b, 0x1a);
-            if (a != -1 && b != -1 && GIU()->m_equip[2] == -1 && GIU()->m_equip[6] == -1)
+            if (a != -1 && b != -1 && GIU()->m_guns[2] == -1 && GIU()->m_guns[6] == -1)
                 GIU()->m_compCrew[a][b] = -1;
             return;
         case 3:
             FindCrewValue(&a, &b, 0x1b);
-            if (a != -1 && b != -1 && GIU()->m_equip[3] == -1 && GIU()->m_equip[5] == -1)
+            if (a != -1 && b != -1 && GIU()->m_guns[3] == -1 && GIU()->m_guns[5] == -1)
                 GIU()->m_compCrew[a][b] = -1;
             return;
         case 4:
@@ -835,12 +825,12 @@ void CPageUboat::UpdateGun(int i)
             return;
         case 5:
             FindCrewValue(&a, &b, 0x1b);
-            if (a != -1 && b != -1 && GIU()->m_equip[3] == -1 && GIU()->m_equip[5] == -1)
+            if (a != -1 && b != -1 && GIU()->m_guns[3] == -1 && GIU()->m_guns[5] == -1)
                 GIU()->m_compCrew[a][b] = -1;
             return;
         case 6:
             FindCrewValue(&a, &b, 0x1a);
-            if (a != -1 && b != -1 && GIU()->m_equip[2] == -1 && GIU()->m_equip[6] == -1)
+            if (a != -1 && b != -1 && GIU()->m_guns[2] == -1 && GIU()->m_guns[6] == -1)
                 GIU()->m_compCrew[a][b] = -1;
             return;
         }
@@ -849,32 +839,32 @@ void CPageUboat::UpdateGun(int i)
         switch (i) {
         case 1:
             FindCrewValue(&a, &b, 0x18);
-            if (a != -1 && b != -1 && GIU()->m_equip[i] == -100)
+            if (a != -1 && b != -1 && GIU()->m_guns[i] == -100)
                 GIU()->m_compCrew[a][b] = -100;
             return;
         case 2:
             FindCrewValue(&a, &b, 0x1a);
-            if (a != -1 && b != -1 && GIU()->m_equip[2] == -100 && GIU()->m_equip[6] == -100)
+            if (a != -1 && b != -1 && GIU()->m_guns[2] == -100 && GIU()->m_guns[6] == -100)
                 GIU()->m_compCrew[a][b] = -100;
             return;
         case 3:
             FindCrewValue(&a, &b, 0x1b);
-            if (a != -1 && b != -1 && GIU()->m_equip[3] == -100 && GIU()->m_equip[5] == -100)
+            if (a != -1 && b != -1 && GIU()->m_guns[3] == -100 && GIU()->m_guns[5] == -100)
                 GIU()->m_compCrew[a][b] = -100;
             return;
         case 4:
             FindCrewValue(&a, &b, 0x1c);
-            if (a != -1 && b != -1 && GIU()->m_equip[i] == -100)
+            if (a != -1 && b != -1 && GIU()->m_guns[i] == -100)
                 GIU()->m_compCrew[a][b] = -100;
             return;
         case 5:
             FindCrewValue(&a, &b, 0x1b);
-            if (a != -1 && b != -1 && GIU()->m_equip[3] == -100 && GIU()->m_equip[5] == -100)
+            if (a != -1 && b != -1 && GIU()->m_guns[3] == -100 && GIU()->m_guns[5] == -100)
                 GIU()->m_compCrew[a][b] = -100;
             return;
         case 6:
             FindCrewValue(&a, &b, 0x1a);
-            if (a != -1 && b != -1 && GIU()->m_equip[2] == -100 && GIU()->m_equip[6] == -100)
+            if (a != -1 && b != -1 && GIU()->m_guns[2] == -100 && GIU()->m_guns[6] == -100)
                 GIU()->m_compCrew[a][b] = -100;
             return;
         }
@@ -897,7 +887,7 @@ void CPageUboat::LoadGunPicture(int i)
     char file[0x100];
     float pos[4];
     float uv[4];
-    sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_boatType);
+    sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_coningTower);
     cfg->CreateIniData(path);
     sprintf(section, names[i]);
     sprintf(key, "Nb");
@@ -905,7 +895,7 @@ void CPageUboat::LoadGunPicture(int i)
     for (int k = 0; k < n; k++) {
         sprintf(key, "GunIdx%d", k);
         if (cfg->EntryExists(section, key)
-            && cfg->GetPrivateProfileInt(section, key, -1) == GIU()->m_equip[i]
+            && cfg->GetPrivateProfileInt(section, key, -1) == GIU()->m_guns[i]
             && g_CampaignMode != 3) {
             sprintf(key, "Pos%d", k);
             char* v = cfg->GetPrivateProfileStringPtr(section, key, "");
@@ -944,7 +934,7 @@ void CPageUboat::ShowEmblem(int type)
     char path[100];
     float pos[2];
     if (type == -1)
-        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_boatType);
+        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_coningTower);
     else
         sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", type);
     cfg->CreateIniData(path);
@@ -1020,8 +1010,8 @@ void CPageUboat::Refresh()
     MenuItem** p = m_c10;
     for (int i = 2; i != 0; i--)
         (*p++)->m_state = 0;
-    if (GIU()->m_boatType == -1)
-        GIU()->m_boatType = UCareer()->m_savedBoatType;
+    if (GIU()->m_coningTower == -1)
+        GIU()->m_coningTower = UCareer()->m_savedBoatType;
     Show(false, 0.1f, true);
 }
 
@@ -1343,47 +1333,47 @@ void CPageUboat::InstallGun()
         found = -1;
         switch (cls) {
         case 0:
-            if (GIU()->m_equip[1] == -1)
+            if (GIU()->m_guns[1] == -1)
                 slot = 1;
             break;
         case 1:
-            if (GIU()->m_equip[4] == -1)
+            if (GIU()->m_guns[4] == -1)
                 slot = 4;
-            if (GIU()->m_equip[5] == -1)
+            if (GIU()->m_guns[5] == -1)
                 slot = 5;
-            if (GIU()->m_equip[6] == -1)
+            if (GIU()->m_guns[6] == -1)
                 slot = 6;
             break;
         case 2:
-            if (GIU()->m_equip[2] == -1)
+            if (GIU()->m_guns[2] == -1)
                 slot = 2;
-            if (GIU()->m_equip[3] == -1)
+            if (GIU()->m_guns[3] == -1)
                 slot = 3;
             break;
         }
     }
     CUboatEquip* e = list->GetAt(sel);
     if (e && slot != -1) {
-        if (GIU()->m_equip[slot] == e->m_type) {
+        if (GIU()->m_guns[slot] == e->m_type) {
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x6f4));
             return;
         }
         if (g_PlayerRenown < UCareer()->m_gunInfo[e->m_type].m_0
             // SH3B-29 (B, FlakPairRenownCheck): a gun for slot 2 also goes on slot 3 and is paid twice (below):
             // refuse unless the player can pay for both
-            || (STAB_FIX(FlakPairRenownCheck) && slot == 2 && GIU()->m_equip[3] >= -1
+            || (STAB_FIX(FlakPairRenownCheck) && slot == 2 && GIU()->m_guns[3] >= -1
                 && g_PlayerRenown < UCareer()->m_gunInfo[e->m_type].m_0 + UCareer()->m_gunInfo[e->m_type].m_0)) {
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x30));
             return;
         }
-        GIU()->m_equip[slot] = e->m_type;
+        GIU()->m_guns[slot] = e->m_type;
         UpdateGun(slot);
         LoadGunPicture(slot);
         AdvanceCareerDays(*(int*)((char*)UCareer() + 0x1ffaf4 + slot * 0x440));
         GIU()->m_1d9cf7 = true;
         g_PlayerRenown -= UCareer()->m_gunInfo[e->m_type].m_0;
-        if (slot == 2 && GIU()->m_equip[3] >= -1) {
-            GIU()->m_equip[3] = e->m_type;
+        if (slot == 2 && GIU()->m_guns[3] >= -1) {
+            GIU()->m_guns[3] = e->m_type;
             g_PlayerRenown -= UCareer()->m_gunInfo[e->m_type].m_0;
             LoadGunPicture(3);
             UpdateGun(3);
@@ -1433,7 +1423,7 @@ void CPageUboat::InstallEquip()
             sprintf(GIU()->m_e0[0], "data/emblems/subemblems/flotillas/%s.tga", e->m_name);
         else
             sprintf(GIU()->m_e0[0], "data/emblems/subemblems/%s.tga", e->m_name);
-        ShowEmblem(GIU()->m_boatType);
+        ShowEmblem(GIU()->m_coningTower);
         if (g_PlayerRenown < UCareer()->m_emblemCost) {
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x30));
             return;
@@ -1677,7 +1667,7 @@ void CPageUboat::ShowEquipCfg(int campaign, int g, int k)
         else {
             m_c04->SetText(g_MenuStrings.GetString(cur + 0x12c));
             char* fmt = g_MenuStrings.GetString(0x777);
-            STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_equipCfg[g].m_renown[GIU()->m_upgrades[g] - GIU()->m_equipCfg[g].m_nameIdx[0]])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_equipCfg[g].m_renown[GIU()->m_upgrades[g] - GIU()->m_equipCfg[g].m_nameIdx[0]]))   // UI-12
+            STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_equip[g].m_renown[GIU()->m_upgrades[g] - GIU()->m_equip[g].m_nameIdx[0]])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_equip[g].m_renown[GIU()->m_upgrades[g] - GIU()->m_equip[g].m_nameIdx[0]]))   // UI-12
             m_a78->SetText(m_aac);
             m_a78->m_state = 1;
         }
@@ -1711,7 +1701,7 @@ void CPageUboat::ShowEquipCfg(int campaign, int g, int k)
         CIniFile ini2(NULL, false);
         CIniFile* cfg2 = &ini2;
         char path2[100];
-        sprintf(path2, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_boatType);
+        sprintf(path2, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_coningTower);
         cfg2->CreateIniData(path2);
         int n = GIU()->m_upgrades[4] - EQFIRST(GIU(), 0);
         sprintf(section, "RadarAntenna");
@@ -1733,7 +1723,7 @@ void CPageUboat::ShowEquipCfg(int campaign, int g, int k)
         ((MenuControl*)m_c10[1])->SetBitmapChecked(0, file, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
     } else if (g == 2) {
         m_c10[1]->m_state = 1;
-        int n = GIU()->m_upgrades[2] - GIU()->m_equipCfg[2].m_nameIdx[0];
+        int n = GIU()->m_upgrades[2] - GIU()->m_equip[2].m_nameIdx[0];
         sprintf(section, "SUBS43");
         CIniFile ini2(NULL, false);
         CIniFile* cfg2 = &ini2;
@@ -1761,7 +1751,7 @@ void CPageUboat::ShowEquipCfg(int campaign, int g, int k)
         CIniFile ini2(NULL, false);
         CIniFile* cfg2 = &ini2;
         char path2[100];
-        sprintf(path2, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_boatType);
+        sprintf(path2, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_coningTower);
         cfg2->CreateIniData(path2);
         int n = GIU()->m_upgrades[5] - EQFIRST(GIU(), 1);
         sprintf(section, "RadarWarningReceiver");
@@ -1840,7 +1830,7 @@ void CPageUboat::PickBoatName()
         }
         int r = (int)((Random32() * 2.3283064365386963e-10) * n); // parentheses: sh3.exe multiplies the scale before n
         if (m_names.m_head) {
-            strcpy(GIU()->m_subName, list->Get(r)->m_name);
+            strcpy(GIU()->m_subUnitName, list->Get(r)->m_name);
             list->Remove(r);
         }
     }
@@ -1874,13 +1864,13 @@ void CPageUboat::FillTorpedoStock()
     GetStartInfo(&campaign, &version, &year, &month);
     m_items.Clear();
     s_stabStockKey[0] = GIU()->m_curPatrol;   // A3-G1-36
-    s_stabStockKey[1] = GIU()->m_flotList[GIU()->m_flotSel];
+    s_stabStockKey[1] = GIU()->m_flotList[GIU()->m_flotillaIdx];
     s_stabStockKey[2] = year * 12 + month;
     int date = (year * 100 + month) * 100 + 1;
     for (int i = 0; i < 10; i++) {
         if ((UCareer()->m_torpInfo[i].m_year * 100 + UCareer()->m_torpInfo[i].m_month) * 100 + 1 <= date
-            && GIU()->m_flotList[GIU()->m_flotSel] >= 0) {
-            int f = GIU()->m_flotList[GIU()->m_flotSel];
+            && GIU()->m_flotList[GIU()->m_flotillaIdx] >= 0) {
+            int f = GIU()->m_flotList[GIU()->m_flotillaIdx];
             int t = UCareer()->m_torpInfo[i].m_type;
             int n = (int)RandomRange((float)FLOT(GIU(), f - 0x386).m_subs[year - FLOT(GIU(), f - 0x386).m_date[0]].m_t[0][t],
                                      (float)FLOT(GIU(), f - 0x386).m_subs[year - FLOT(GIU(), f - 0x386).m_date[0]].m_t[1][t]);
@@ -1918,7 +1908,7 @@ void CPageUboat::FillGunLists()
             int n = 0; int id = UCareer()->m_gunDefs[i].m_id;   // FITTED: length device: n initialised before the switch (sh3.exe stores it after), so it stays in memory (`inc [esp+0x18]`): 983 = sh3.exe
             switch (id) {
             case 0:
-                if (GIU()->m_equip[1] != -100 && campaign == 2) {
+                if (GIU()->m_guns[1] != -100 && campaign == 2) {
                     g = 0;
                     CUboatEquip* e = new CUboatEquip(GunName(UCareer()->m_gunDefs[i].m_id),
                                                      UCareer()->m_gunDefs[i].m_id, NULL);
@@ -1926,7 +1916,7 @@ void CPageUboat::FillGunLists()
                 }
                 break;
             case 1:
-                if (GIU()->m_equip[1] != -100 && campaign == 1) {
+                if (GIU()->m_guns[1] != -100 && campaign == 1) {
                     g = 0;
                     CUboatEquip* e = new CUboatEquip(GunName(UCareer()->m_gunDefs[i].m_id),
                                                      UCareer()->m_gunDefs[i].m_id, NULL);
@@ -1937,7 +1927,7 @@ void CPageUboat::FillGunLists()
             case 3:
             case 4:
             case 5:
-                if (GIU()->m_equip[4] != -100) {
+                if (GIU()->m_guns[4] != -100) {
                     g = 1;
                     CUboatEquip* e = new CUboatEquip(GunName(UCareer()->m_gunDefs[i].m_id),
                                                      UCareer()->m_gunDefs[i].m_id, NULL);
@@ -1949,7 +1939,7 @@ void CPageUboat::FillGunLists()
             case 8:
             case 9:
             case 10:
-                if (GIU()->m_equip[2] != -100 && (campaign == 3 && id == 9 || campaign != 3 && id != 9)) {
+                if (GIU()->m_guns[2] != -100 && (campaign == 3 && id == 9 || campaign != 3 && id != 9)) {
                     g = 2;
                     CUboatEquip* e = new CUboatEquip(GunName(UCareer()->m_gunDefs[i].m_id),
                                                      UCareer()->m_gunDefs[i].m_id, NULL);
@@ -1973,7 +1963,7 @@ void CPageUboat::FillGunLists()
 
 // Fills the gun lists m_bac[0..7] with the [EQUIP%d] items available for the boat at the
 // start date and adds the group lines (0x4e2 + g, 0x4e9 for the 0x4ee item of group 0).
-// (Despite the name these are the eight equipment groups of the career's m_equipCfg table,
+// (Despite the name these are the eight equipment groups of the career's m_equip table,
 // one per equipment button; an item is offered when its date has come and its boat list
 // names this family and version (-1 = every version).  The 0x4ee item of group 0 is shown
 // as its own group, button 7, the snorkel picture of UpdateEquip.)
@@ -1994,26 +1984,26 @@ void CPageUboat::FillEquipLists()
     added[6] = false;
     added[7] = false;
     for (int g = 0; g < 8; g++) {
-        STAB_DO(if (g == 7) break)   // SH3B-35: m_equipCfg has 7 [EQUIP%d] groups; the g = 7 pass read past the table (the snorkel line comes from group 0's 0x4ee item)
-        for (int j = 0; j < GIU()->m_equipCfg[g].m_nb; j++) {
-            if ((GIU()->m_equipCfg[g].m_year[j] * 100 + GIU()->m_equipCfg[g].m_month[j]) * 100 + 1 <= date) {
-                for (int k = 0; k < GIU()->m_equipCfg[g].m_nbSub[j]; k++) {
-                    if (GIU()->m_equipCfg[g].m_sub[j][k] == campaign
-                        && (GIU()->m_equipCfg[g].m_vers[j][k] == -1 || GIU()->m_equipCfg[g].m_vers[j][k] == version)) {
-                        CUboatEquip* e = new CUboatEquip(MenuString(GIU()->m_equipCfg[g].m_nameIdx[j]),
-                                                         GIU()->m_equipCfg[g].m_nameIdx[j], NULL);
+        STAB_DO(if (g == 7) break)   // SH3B-35: m_equip has 7 [EQUIP%d] groups; the g = 7 pass read past the table (the snorkel line comes from group 0's 0x4ee item)
+        for (int j = 0; j < GIU()->m_equip[g].m_nb; j++) {
+            if ((GIU()->m_equip[g].m_year[j] * 100 + GIU()->m_equip[g].m_month[j]) * 100 + 1 <= date) {
+                for (int k = 0; k < GIU()->m_equip[g].m_nbSub[j]; k++) {
+                    if (GIU()->m_equip[g].m_sub[j][k] == campaign
+                        && (GIU()->m_equip[g].m_vers[j][k] == -1 || GIU()->m_equip[g].m_vers[j][k] == version)) {
+                        CUboatEquip* e = new CUboatEquip(MenuString(GIU()->m_equip[g].m_nameIdx[j]),
+                                                         GIU()->m_equip[g].m_nameIdx[j], NULL);
                         e->Link(GetListTail((sAutoList**)&m_bac[g].m_head));
                         m_bac[g].m_count++;
-                        if (g == 0 && GIU()->m_equipCfg[g].m_nameIdx[j] == 0x4ee)
+                        if (g == 0 && GIU()->m_equip[g].m_nameIdx[j] == 0x4ee)
                             added[7] = true;
                         else
                             added[g] = true;
                     }
                 }
             }
-            if (g == 0 && GIU()->m_equipCfg[g].m_nameIdx[j] == 0x4ee && FindUboatName(7) == -1
+            if (g == 0 && GIU()->m_equip[g].m_nameIdx[j] == 0x4ee && FindUboatName(7) == -1
                 || m_bac[g].m_count == 1 && FindUboatName(g) == -1) {
-                if (g == 0 && GIU()->m_equipCfg[g].m_nameIdx[j] == 0x4ee && added[7]) {
+                if (g == 0 && GIU()->m_equip[g].m_nameIdx[j] == 0x4ee && added[7]) {
                     m_list->AddItemID(0x4e9);
                     if (GIU()->m_upgrades[7] > 0)
                         m_equip[7]->m_state = 1;
@@ -2077,17 +2067,17 @@ void CPageUboat::ResetGuns()
     GetStartInfo(&campaign, &version, &year, &month);
     int i;
     int y = STAB_SEL(StabClamp(year - g_subAmmoCfg[cfg].m_year[0], 0, 9), year - g_subAmmoCfg[cfg].m_year[0]);   // SH3B-26
-    if (GIU()->m_boatType == g_subAmmoCfg[cfg].m_guns[y][0]) {
+    if (GIU()->m_coningTower == g_subAmmoCfg[cfg].m_guns[y][0]) {
         for (i = 1; i < 7; i++) {
-            GIU()->m_equip[i] = g_subAmmoCfg[cfg].m_guns[y][i];
+            GIU()->m_guns[i] = g_subAmmoCfg[cfg].m_guns[y][i];
             UpdateGun(i);
         }
     } else {
         // SH3B-28 (B, TowerDefaultGuns): the gun list of the fitted tower (m_boatDefs[m_boatType], as BuyBoat);
         // the original indexed the tower table with the g_subAmmoCfg entry number
-        int def = STAB_FIX_SEL(TowerDefaultGuns, (unsigned int)GIU()->m_boatType < 13 ? GIU()->m_boatType : cfg, cfg);
+        int def = STAB_FIX_SEL(TowerDefaultGuns, (unsigned int)GIU()->m_coningTower < 13 ? GIU()->m_coningTower : cfg, cfg);
         for (i = 1; i < 7; i++) {
-            GIU()->m_equip[i] = UCareer()->m_boatDefs[def].m_guns[i - 1];
+            GIU()->m_guns[i] = UCareer()->m_boatDefs[def].m_guns[i - 1];
             UpdateGun(i);
         }
     }
@@ -2185,7 +2175,7 @@ void CPageUboat::ResetAlpha()
 void CPageUboat::Action(float dt)
 {
     if (m_state == 1) {
-        int flot = GIU()->m_flotList[GIU()->m_flotSel];
+        int flot = GIU()->m_flotList[GIU()->m_flotillaIdx];
         char* s0f = g_MenuStrings.GetString(0xf);
         char* s33 = g_MenuStrings.GetString(0x33);
         char* s31 = g_MenuStrings.GetString(0x31);
@@ -2214,14 +2204,14 @@ void CPageUboat::FillGunList(int g, int i)
     for (int k = 0; k < m_678[g].m_count; k++) {
         CUboatEquip* e = m_678[g].Get(k);
         m_list2->AddItem(e->m_name);
-        if (GIU()->m_equip[i] == e->m_type) {
+        if (GIU()->m_guns[i] == e->m_type) {
             m_list2->m_sel = k;
             ShowGun(e->m_type);
         }
         m_list2->m_state = 1;
     }
-    if ((m_list2->m_sel == -1 || m_list2->m_sel == m_678[g].m_count) && GIU()->m_equip[i] >= 0)
-        ShowGun(GIU()->m_equip[i]);
+    if ((m_list2->m_sel == -1 || m_list2->m_sel == m_678[g].m_count) && GIU()->m_guns[i] >= 0)
+        ShowGun(GIU()->m_guns[i]);
 }
 
 // Fills the item list with the gun list g (7: the extra group, which also shows group 0's
@@ -2292,7 +2282,7 @@ void CPageUboat::FillEquipGroup(int g)
 
 // Buys the equipment selected in the item list for group m_list->m_sel.  After the
 // confirmation: refused when already installed or when the renown is below the item's cost
-// (m_equipCfg[g].m_renown[item - first item of the group]); otherwise installed, paid, the
+// (m_equip[g].m_renown[item - first item of the group]); otherwise installed, paid, the
 // career clock advanced by the group's m_daysSpent and "equipment changed" set.  Group 7 (the
 // snorkel) is priced from group 0's table, where its item lives.
 // FUNCTION: SH3 0x0045e380
@@ -2332,7 +2322,7 @@ void CPageUboat::BuyEquip()
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x6f4));
             return;
         }
-        if (g_PlayerRenown < GIU()->m_equipCfg[0].m_renown[e->m_type - GIU()->m_equipCfg[0].m_nameIdx[0]]) {
+        if (g_PlayerRenown < GIU()->m_equip[0].m_renown[e->m_type - GIU()->m_equip[0].m_nameIdx[0]]) {
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x30));
             return;
         }
@@ -2348,17 +2338,17 @@ void CPageUboat::BuyEquip()
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x6f4));
             return;
         }
-        if (g_PlayerRenown < GIU()->m_equipCfg[g == 7 ? 0 : g].m_renown[e->m_type - GIU()->m_equipCfg[g == 7 ? 0 : g].m_nameIdx[0]]) {
+        if (g_PlayerRenown < GIU()->m_equip[g == 7 ? 0 : g].m_renown[e->m_type - GIU()->m_equip[g == 7 ? 0 : g].m_nameIdx[0]]) {
             g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x30));
             return;
         }
         SetEquip(g, e);
         FillEquipGroup(g);
     }
-    g_PlayerRenown -= GIU()->m_equipCfg[g == 7 ? 0 : g].m_renown[e->m_type - GIU()->m_equipCfg[g == 7 ? 0 : g].m_nameIdx[0]];
+    g_PlayerRenown -= GIU()->m_equip[g == 7 ? 0 : g].m_renown[e->m_type - GIU()->m_equip[g == 7 ? 0 : g].m_nameIdx[0]];
     // SH3B-32 (B, SnorkelRefitTime): the snorkel (group 7) takes the refit time of group 0, where its item lives
-    // (m_equipCfg has 7 groups: [7] read past the table)
-    AdvanceCareerDays(GIU()->m_equipCfg[g == 7 && STAB_FIX(SnorkelRefitTime) ? 0 : g].m_daysSpent);
+    // (m_equip has 7 groups: [7] read past the table)
+    AdvanceCareerDays(GIU()->m_equip[g == 7 && STAB_FIX(SnorkelRefitTime) ? 0 : g].m_daysSpent);
     GIU()->m_1d9cf7 = true;
     m_c0c = false;
 }
@@ -2377,7 +2367,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
     float pos[4];
     float uv[4];
     if (type == -1)
-        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_boatType);
+        sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", GIU()->m_coningTower);
     else
         sprintf(path, "data/menu/cfg/game/conning_barracks_%d.cfg", type);
     cfg->CreateIniData(path);
@@ -2403,7 +2393,7 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
             sscanf(c, "%g,%g,%g,%g", &uv[0], &uv[1], &uv[2], &uv[3]);
         m_slots[0]->SetBitmapChecked(i, file, 1, 5, 0xfffffffe, uv[0], uv[1], uv[2], uv[3]);
     }
-    ShowEmblem(GIU()->m_boatType);
+    ShowEmblem(GIU()->m_coningTower);
     char names[7][5] = {"", "M01", "A01", "A02", "S01", "S02", "S03"};
     for (i = 1; i < 7; i++) {
         sprintf(section, names[i]);
@@ -2414,8 +2404,8 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
             if (cfg->EntryExists(section, key)) {
                 int gun = cfg->GetPrivateProfileInt(section, key, -1);
                 // with no boat type given, an empty slot (-1) shows every gun of the file
-                if (!((type == -1 && (gun == GIU()->m_equip[i] || GIU()->m_equip[i] == -1)) ||
-                      (type != -1 && gun == GIU()->m_equip[i])))
+                if (!((type == -1 && (gun == GIU()->m_guns[i] || GIU()->m_guns[i] == -1)) ||
+                      (type != -1 && gun == GIU()->m_guns[i])))
                     continue;
                 float p[4];
                 sprintf(key, "Pos%d", j);
@@ -2448,10 +2438,10 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
     }
     STAB_RET(rc == 12) int y = STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[rc].m_year[0], 0, 9), g_startYear - g_subAmmoCfg[rc].m_year[0]);   // SH3B-26
     // SH3B-28 (B, TowerDefaultGuns): the mounts of the fitted tower (m_boatDefs[m_boatType]), not of entry rc
-    int defT = STAB_FIX_SEL(TowerDefaultGuns, (unsigned int)GIU()->m_boatType < 13 ? GIU()->m_boatType : rc, rc);
+    int defT = STAB_FIX_SEL(TowerDefaultGuns, (unsigned int)GIU()->m_coningTower < 13 ? GIU()->m_coningTower : rc, rc);
     if (!keep) {
         for (i = 1; i < 7; i++) {
-            if (GIU()->m_boatType != g_subAmmoCfg[rc].m_guns[y][0] && GIU()->m_curPatrol == 0) {
+            if (GIU()->m_coningTower != g_subAmmoCfg[rc].m_guns[y][0] && GIU()->m_curPatrol == 0) {
                 if (UCareer()->m_boatDefs[defT].m_guns[i - 1] >= 0) {
                     m_slots[i]->m_state = 1;
                     m_slots[i]->m_current = 0;
@@ -2462,11 +2452,11 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
                 } else
                     m_slots[i]->m_state = 0;
             } else {
-                if (GIU()->m_equip[i] >= 0) {
+                if (GIU()->m_guns[i] >= 0) {
                     m_slots[i]->m_state = 1;
                     m_slots[i]->m_current = 0;
                     m_slots[i]->m_focusable = 1;
-                } else if (GIU()->m_equip[i] == -1) {
+                } else if (GIU()->m_guns[i] == -1) {
                     m_slots[i]->m_state = 1;
                     m_slots[i]->m_current = 3;
                 } else
@@ -2509,11 +2499,11 @@ void CPageUboat::SetupBoat(int type, int campaign, int version, bool keep)
         }
         if (!keep) {
             for (i = 1; i < 7; i++) {
-                if (GIU()->m_equip[i] >= 0) {
+                if (GIU()->m_guns[i] >= 0) {
                     m_slots[i]->m_state = 1;
                     m_slots[i]->m_current = 0;
                     m_slots[i]->m_focusable = 1;
-                } else if (GIU()->m_equip[i] == -1) {
+                } else if (GIU()->m_guns[i] == -1) {
                     m_slots[i]->m_state = 1;
                     m_slots[i]->m_current = 3;
                 } else
@@ -2551,7 +2541,7 @@ void CPageUboat::InitBoatLoaded()
 void CPageUboat::InitBoat()
 {
     m_63c = g_subVersion;
-    m_boatType = GIU()->m_boatType;
+    m_boatType = GIU()->m_coningTower;
     FillTorpedoStock();
     if (GIU()->m_curPatrol <= 0) {
         UpdateBoatType(false);
@@ -2589,19 +2579,19 @@ void CPageUboat::InitBoat()
 // FUNCTION: SH3 0x0045f410
 void CPageUboat::BuyBoat()
 {
-    if (GIU()->m_boatType == m_boatType) {
+    if (GIU()->m_coningTower == m_boatType) {
         g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x6f4));
         return;
     }
     if (g_pExitPrompt_r3->Ask(NULL, g_MenuStrings.GetString(100), 1) == 1) {
-        m_boatType = GIU()->m_boatType;
+        m_boatType = GIU()->m_coningTower;
         return;
     }
     int sel = m_list->m_114;
     if (g_PlayerRenown < UCareer()->m_boatDefs[m_boatType].m_cost) {
         g_pExitPrompt_r3->ShowOK(NULL, g_MenuStrings.GetString(0x30));
         m_list->SetSelection(sel);
-        m_boatType = GIU()->m_boatType;
+        m_boatType = GIU()->m_coningTower;
         return;
     }
     AdvanceCareerDays(*(int*)((char*)UCareer() + 0x1ffaf4));
@@ -2610,18 +2600,18 @@ void CPageUboat::BuyBoat()
     m_aa0->m_state = 0;
     m_aa4->m_state = 0;
     m_aa8->m_state = 0;
-    GIU()->m_boatType = m_boatType;
+    GIU()->m_coningTower = m_boatType;
     for (int i = 1; i < 7; i++) {
-        if (UCareer()->m_boatDefs[GIU()->m_boatType].m_guns[i - 1] != -100) {
-            GIU()->m_equip[i] = UCareer()->m_boatDefs[GIU()->m_boatType].m_guns[i - 1];
+        if (UCareer()->m_boatDefs[GIU()->m_coningTower].m_guns[i - 1] != -100) {
+            GIU()->m_guns[i] = UCareer()->m_boatDefs[GIU()->m_coningTower].m_guns[i - 1];
             m_slots[i]->m_state = 1;
         } else {
-            GIU()->m_equip[i] = -100;
+            GIU()->m_guns[i] = -100;
             m_slots[i]->m_state = 0;
         }
         UpdateGun(i);
     }
-    g_PlayerRenown -= UCareer()->m_boatDefs[GIU()->m_boatType].m_cost;
+    g_PlayerRenown -= UCareer()->m_boatDefs[GIU()->m_coningTower].m_cost;
     SetupBoat(m_boatType, g_CampaignMode, g_subVersion, true);
     m_658 = false;
     m_c0c = true;
@@ -2643,8 +2633,8 @@ void CPageUboat::SelectBoat(int campaign, int version, bool keep)
             break;
     }
     STAB_RET(i == 12) int type = g_subAmmoCfg[i].m_guns[STAB_SEL(StabClamp(g_startYear - g_subAmmoCfg[i].m_year[0], 0, 9), g_startYear - g_subAmmoCfg[i].m_year[0])][0];   // SH3B-26
-    if (type != GIU()->m_boatType && GIU()->m_curPatrol != 0)
-        type = GIU()->m_boatType;
+    if (type != GIU()->m_coningTower && GIU()->m_curPatrol != 0)
+        type = GIU()->m_coningTower;
     if (!keep)
         SetupBoat(type, campaign, version, false);
     else
@@ -2658,7 +2648,7 @@ void CPageUboat::SelectBoat(int campaign, int version, bool keep)
 // when the renown is below the boat's price, or (type II) once the player commands a larger
 // class.  On success: crew reassigned for the new class, boat name picked at random, tower
 // type / crew stations / guns reset to the year's defaults, price paid, and the career clock
-// advanced by the class's switch time (g_UboatTypes[class].m_days).
+// advanced by the class's switch time (g_submarineCfg[class].m_daysSpentInBase).
 // FUNCTION: SH3 0x0045f880
 void CPageUboat::SwitchCampaign(int line)
 {
@@ -2818,7 +2808,7 @@ void CPageUboat::SwitchCampaign(int line)
         m_a80[k]->m_state = 0;
     }
     LoadEquipCfg();
-    AdvanceCareerDays(g_UboatTypes[g_CampaignMode].m_days);
+    AdvanceCareerDays(g_submarineCfg[g_CampaignMode].m_daysSpentInBase);
     GIU()->m_1d9cf7 = true;
 }
 
@@ -2929,7 +2919,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
             break;
         case 1:
             FillTypeList();
-            ShowBoatType(g_CampaignMode, g_subVersion, GIU()->m_boatType);
+            ShowBoatType(g_CampaignMode, g_subVersion, GIU()->m_coningTower);
             m_c00->m_state = 1;
             m_bfc->m_state = 1;
             m_c04->m_state = 1;
@@ -2944,7 +2934,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
             int c36, v36, y36, m36;
             GetStartInfo(&c36, &v36, &y36, &m36);
             if (!STAB_FIX(FixTorpedoStockReroll) || s_stabStockKey[0] != GIU()->m_curPatrol
-                || s_stabStockKey[1] != GIU()->m_flotList[GIU()->m_flotSel] || s_stabStockKey[2] != y36 * 12 + m36)
+                || s_stabStockKey[1] != GIU()->m_flotList[GIU()->m_flotillaIdx] || s_stabStockKey[2] != y36 * 12 + m36)
                 FillTorpedoStock();
             }
             FillItemList();
@@ -3067,7 +3057,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                     m_tabs[2]->Check();
                     PressTab(2);
                     FillGunLists();
-                    if (GIU()->m_boatType == 8) {
+                    if (GIU()->m_coningTower == 8) {
                         if (i >= 4 && i <= 6)
                             sel = 0;
                     } else {
@@ -3095,7 +3085,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                     m_tabs[1]->Check();
                     PressTab(1);
                     FillTypeList();
-                    ShowBoatType(g_CampaignMode, g_subVersion, GIU()->m_boatType);
+                    ShowBoatType(g_CampaignMode, g_subVersion, GIU()->m_coningTower);
                     m_c04->m_state = 1;
                     m_bfc->m_state = 1;
                     m_c00->m_state = 1;
@@ -3138,7 +3128,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
             } else if (id - 0x7000020 == 0) {
                 k = 1;
                 do {
-                    if (GIU()->m_equip[k] >= 0)
+                    if (GIU()->m_guns[k] >= 0)
                         m_slots[k]->m_current = 0;
                     else
                         m_slots[k]->m_current = 3;
@@ -3195,18 +3185,18 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
             if (i >= 0 && i < 7) {
                 for (k = 1; i > k; k++) {
                     if (m_slots[k]->m_current == 1)
-                        m_slots[k]->m_current = GIU()->m_equip[k] < 0 ? 3 : 0;
+                        m_slots[k]->m_current = GIU()->m_guns[k] < 0 ? 3 : 0;
                 }
                 for (k = i + 1; 7 > k; k++) {
                     if (m_slots[k]->m_current == 1)
-                        m_slots[k]->m_current = GIU()->m_equip[k] < 0 ? 3 : 0;
+                        m_slots[k]->m_current = GIU()->m_guns[k] < 0 ? 3 : 0;
                 }
                 item = m_slots[i];
             } else if (id - 0x7000020 == 0) {
                 k = 1;
                 do {
                     if (m_slots[k]->m_current == 1)
-                        m_slots[k]->m_current = GIU()->m_equip[k] < 0 ? 3 : 0;
+                        m_slots[k]->m_current = GIU()->m_guns[k] < 0 ? 3 : 0;
                 } while (++k < 7);
                 if (m_slots[0]->m_current == 1)
                     m_slots[0]->m_current = 0;
@@ -3321,20 +3311,20 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                     CUboatEquip* e = m_678[sel].GetAt(j);
                     switch (sel) {
                     case 0:
-                        if (e->m_type == GIU()->m_equip[1]) {
+                        if (e->m_type == GIU()->m_guns[1]) {
                             m_list2->SetSelection(j);
                             ShowGun(e->m_type);
                         }
                         break;
                     case 1:
-                        if (e->m_type == GIU()->m_equip[4] || e->m_type == GIU()->m_equip[5]
-                            || e->m_type == GIU()->m_equip[6]) {
+                        if (e->m_type == GIU()->m_guns[4] || e->m_type == GIU()->m_guns[5]
+                            || e->m_type == GIU()->m_guns[6]) {
                             m_list2->SetSelection(j);
                             ShowGun(e->m_type);
                         }
                         break;
                     case 2:
-                        if (e->m_type == GIU()->m_equip[2] || e->m_type == GIU()->m_equip[3]) {
+                        if (e->m_type == GIU()->m_guns[2] || e->m_type == GIU()->m_guns[3]) {
                             m_list2->SetSelection(j);
                             ShowGun(e->m_type);
                         }
@@ -3410,12 +3400,12 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                         ShowGun(e->m_type);
                         k = 1;
                         do {
-                            int g = GIU()->m_equip[k];
+                            int g = GIU()->m_guns[k];
                             if (g != -100) {
                                 if (e->m_type >= 0 && e->m_type < 2 && g >= 0 && g < 2)
                                     SelectSlot(1);
                                 else if (e->m_type >= 2 && e->m_type < 6 && g >= 2 && g < 6) {
-                                    if (GIU()->m_boatType != 8) {
+                                    if (GIU()->m_coningTower != 8) {
                                         SelectSlot(4);
                                         m_slots[5]->m_current = 2;
                                         m_slots[6]->m_current = 2;
@@ -3460,7 +3450,7 @@ int CPageUboat::Message(int msg, unsigned int id, unsigned int p)
                         if (e) {
                             m_c04->SetText(MenuString(e->m_type + 300));
                             char* fmt = g_MenuStrings.GetString(0x777);
-                            STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_renown[e->m_type - GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_nameIdx[0]])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_renown[e->m_type - GIU()->m_equipCfg[sel == 7 ? 0 : sel].m_nameIdx[0]]))   // UI-12
+                            STAB_DO(StabFmtCut(m_aac, sizeof(m_aac), fmt, "f", 0, (double)GIU()->m_equip[sel == 7 ? 0 : sel].m_renown[e->m_type - GIU()->m_equip[sel == 7 ? 0 : sel].m_nameIdx[0]])) STAB_ORIG(sprintf(m_aac, fmt, GIU()->m_equip[sel == 7 ? 0 : sel].m_renown[e->m_type - GIU()->m_equip[sel == 7 ? 0 : sel].m_nameIdx[0]]))   // UI-12
                             m_a78->SetText(m_aac);
                             m_a78->m_state = 1;
                         }

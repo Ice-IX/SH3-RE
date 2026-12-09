@@ -75,7 +75,7 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
             // A3-G1-03 (B, FixNewCareerCancel): the resets after the confirmation (a "No" kept the zero experience,
             // rank 10 and the "NULL" emblem, and SaveCareer then wrote them into the current career's record)
             if (!STAB_FIX(FixNewCareerCancel)) {
-            g_daysAtBase = CareerC()->m_1d9904;
+            g_daysAtBase = CareerC()->m_nbDaysInBase;
             g_playerExperience = 0;
             g_PlayerRank = 10;
             strcpy(CareerC()->m_e0[0], "NULL");
@@ -85,14 +85,14 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
                 if (g_pMessageBox->Ask(0, MenuStr(0x20), 1) == 1)
                     break;
                 if (STAB_FIX(FixNewCareerCancel)) {
-                    g_daysAtBase = CareerC()->m_1d9904;
+                    g_daysAtBase = CareerC()->m_nbDaysInBase;
                     g_playerExperience = 0;
                     g_PlayerRank = 10;
                     strcpy(CareerC()->m_e0[0], "NULL");
                 }
                 CareerC()->DeleteCurrentCareer((int)g_PlayerName, true);
             } else if (STAB_FIX(FixNewCareerCancel)) {
-                g_daysAtBase = CareerC()->m_1d9904;
+                g_daysAtBase = CareerC()->m_nbDaysInBase;
                 g_playerExperience = 0;
                 g_PlayerRank = 10;
                 strcpy(CareerC()->m_e0[0], "NULL");

@@ -81,8 +81,29 @@ extern char g_reportIdx[200];       // 0x566898  zone type -> g_gaugeRecord inde
 #define g_566898 g_reportIdx
 extern char g_566960[];             // 0x566960  equipment item -> g_gaugeRecord2 index (-1: none)
 // The torpedo tube objects are the `dummy' pointers (the first member) of four of SH3/Game.cpp's UZO slot records
-// (SH3/GameShared.h CDummySlot, 0x64 bytes; fableL4: views bound to the defining objects, same code)
-struct CDummySlot { sAutoPointer dummy; char _rest[0x64 - sizeof(sAutoPointer)]; };
+// A slot of a model attached to a DMY_Soclu_* dummy (0x64 bytes).
+struct CDummySlot {
+    sAutoPointer dummy;         // +0x00
+    sObject* object;            // +0x2c
+    char model[0x64 - 0x30];    // +0x30  name of the attached model (empty: none)
+
+    void Detach()
+    {
+        if (object) {
+            if (object->parent)
+                object->parent->RemoveChild(object, false, true);
+            object->DeleteMe();
+            object = NULL;
+            model[0] = 0;
+        }
+    }
+    void Clear()
+    {
+        dummy.Assign(NULL, NULL, NULL, 0);
+        object = NULL;
+        model[0] = 0;
+    }
+};
 extern CDummySlot g_SlotsUZO12_p[12];   // 0x5465d8
 extern CDummySlot g_SlotsUZO14[14];     // 0x546a88
 #define g_546da8 g_SlotsUZO14[8].dummy      // 0x546da8  torpedo tube objects (boat type 8: bow)
@@ -112,7 +133,7 @@ extern CIniFile g_MainCfg;          // 0x544698  main configuration ([PLAYER] Na
 extern char  g_PlayerName[0x31];    // 0x5f5f60  current player (career folder name)
 extern int   g_PlayerRank;          // 0x5f5fa4
 extern float g_playerExperience;    // 0x5f5fa8  [PLAYER] Experience
-extern int   g_PlayerMedals[10];    // 0x5f6014..0x5f6038 (mirror of SCareer::m_420)
+extern int   g_PlayerMedals[10];    // 0x5f6014..0x5f6038 (mirror of SCareer::m_medals)
 extern float g_PlayerRenown;              // 0x5f5fac
 extern int   g_CampaignMode;        // 0x5f603c  boat type of the career ([PLAYER] SubmarineType: 0 II, 1 VII, 2 IX, 3 XXI, as SetCrewConfig picks the crew files)
 
@@ -129,7 +150,7 @@ struct SCrewRec
     bool  m_4c;                     // +0x4c
     float m_morale;                 // +0x50  "Morale"
     float m_fatigue;                // +0x54  "Fatigue"
-    int   m_58;                     // +0x58  "HealthStatus"
+    int   m_healthStatus;           // +0x58  "HealthStatus" (2: not a model)
     bool  m_wasWounded;             // +0x5c  "WasWounded"
     float m_exp;                    // +0x60  "Experience"
     int   m_rank;                   // +0x64  "Rank"
@@ -138,7 +159,8 @@ struct SCrewRec
     int   m_special;                // +0x78  "SpecialAbility"
     int   m_medalIdx[9];            // +0x7c  "MedalsInx%d"
     float m_hitPoints;              // +0xa0  "HitPoints"
-    PAD(0xa4, 0xac);
+    int   m_a4;                     // +0xa4
+    int   m_a8;                     // +0xa8
     bool  m_ac;                     // +0xac
     PAD(0xad, 0xb0);
     int   m_head;                   // +0xb0  "HeadIdx"

@@ -498,7 +498,7 @@ void CPageTorpedo::LoadLayout()
     float pos[4];
     float uv[4];
     float x, y, bx, by;
-    sprintf(file, "data/menu/cfg/game/conning_barracks_%d.cfg", g_pGame->m_sim->m_gameInfo->m_boatType);
+    sprintf(file, "data/menu/cfg/game/conning_barracks_%d.cfg", g_pGame->m_sim->m_gameInfo->m_coningTower);
     cfg->CreateIniData(file);
     sprintf(section, "CT");
     sprintf(key, "Pos");
@@ -546,7 +546,7 @@ void CPageTorpedo::LoadLayout()
             sprintf(key, "GunIdx%d", j);
             if (!cfg->EntryExists(section, key))
                 continue;
-            if (cfg->GetPrivateProfileInt(section, key, -1) != g_pGame->m_sim->m_gameInfo->m_guns[k])
+            if (cfg->GetPrivateProfileInt(section, key, -1) != g_pGame->m_sim->m_gameInfo->m_guns[k + 1])
                 continue;
             float gpos[4];
             float guv[4];
@@ -581,40 +581,40 @@ void CPageTorpedo::LoadLayout()
 }
 
 // Shows the tube status lamps m_8d0: six fore tubes and two aft tubes; a lamp is visible when
-// the career has that many tubes (m_fwdUpgrades / m_aftUpgrades), frame 2 = ready.
+// the career has that many tubes (m_tubeCounts[0] / [1]), frame 2 = ready.
 // FUNCTION: SH3 0x0040c1e0
 void CPageTorpedo::UpdateUpgrades()
 {
     if (m_8d0[0]) {
-        m_8d0[0]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 0;
+        m_8d0[0]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 0;
         m_8d0[0]->m_current = 2;
     }
     if (m_8d0[1]) {
-        m_8d0[1]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 1;
+        m_8d0[1]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 1;
         m_8d0[1]->m_current = 2;
     }
     if (m_8d0[2]) {
-        m_8d0[2]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 2;
+        m_8d0[2]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 2;
         m_8d0[2]->m_current = 2;
     }
     if (m_8d0[3]) {
-        m_8d0[3]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 3;
+        m_8d0[3]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 3;
         m_8d0[3]->m_current = 2;
     }
     if (m_8d0[4]) {
-        m_8d0[4]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 4;
+        m_8d0[4]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 4;
         m_8d0[4]->m_current = 2;
     }
     if (m_8d0[5]) {
-        m_8d0[5]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 5;
+        m_8d0[5]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 5;
         m_8d0[5]->m_current = 2;
     }
     if (m_8d0[6]) {
-        m_8d0[6]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 0;
+        m_8d0[6]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[1] > 0;
         m_8d0[6]->m_current = 2;
     }
     if (m_8d0[7]) {
-        m_8d0[7]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 1;
+        m_8d0[7]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[1] > 1;
         m_8d0[7]->m_current = 2;
     }
 }
@@ -665,7 +665,7 @@ void CPageTorpedo::InitRoom()
         MessageBoxA(0, buf, "Engine Message", 0);
         exit(0);
     }
-    int course = g_pGame->m_sim->m_gameInfo->m_academyCourse;
+    int course = g_pGame->m_sim->m_gameInfo->m_examIdx;
     if (g_gameMode == 2 && (course == 2 || course == 1 || course == 0))
         for (i = 0; i < 39; i++)
             m_28[i] = -1;
@@ -683,7 +683,7 @@ void CPageTorpedo::InitRoom()
         if (i < g_pGame->m_sim->m_gameInfo->m_tubeCounts[2])
             g_pGame->m_sim->m_gameInfo->m_foreResIntern[i] = m_28[12 + i];
         else
-            if (STAB_SEL(i < 2, 1)) g_pGame->m_sim->m_gameInfo->m_foreResExtra[i] = m_28[12 + i];   // SH3B-36: 1.4b's index i (the overall one) is past m_foreResExtra[2] from i = 2 (0x40c6fa: m_aftResIntern, m_aftResExtern, m_flotSel..): that store is dropped, an in-bounds one stays
+            if (STAB_SEL(i < 2, 1)) g_pGame->m_sim->m_gameInfo->m_foreResExtra[i] = m_28[12 + i];   // SH3B-36: 1.4b's index i (the overall one) is past m_foreResExtra[2] from i = 2 (0x40c6fa: m_aftResIntern, m_aftResExtern, m_flotillaIdx..): that store is dropped, an in-bounds one stays
     }
 
     m_848->m_groups[1].m_count = g_subAmmoCfg[m_8c4].m_aftResIntern;
@@ -1017,34 +1017,34 @@ void CPageTorpedo::OnOpen()
     LoadLayout();
     m_368->m_state = 0;
     if (m_8d0[0])
-        m_8d0[0]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 0;
+        m_8d0[0]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 0;
     if (m_8d0[1])
-        m_8d0[1]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 1;
+        m_8d0[1]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 1;
     if (m_8d0[2])
-        m_8d0[2]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 2;
+        m_8d0[2]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 2;
     if (m_8d0[3])
-        m_8d0[3]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 3;
+        m_8d0[3]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 3;
     if (m_8d0[4])
-        m_8d0[4]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 4;
+        m_8d0[4]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 4;
     if (m_8d0[5])
-        m_8d0[5]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 5;
+        m_8d0[5]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] > 5;
     if (m_8d0[6])
-        m_8d0[6]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 0;
+        m_8d0[6]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[1] > 0;
     if (m_8d0[7])
-        m_8d0[7]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 1;
+        m_8d0[7]->m_state = g_pGame->m_sim->m_gameInfo->m_tubeCounts[1] > 1;
     MenuPage::OnOpen();
 }
 
 // The remaining reload time of a slot as "mm:ss": t * scale (the remaining fraction times the
-// group's reload duration) divided by the career's factor m_30[type] for compartment `type'
+// group's reload duration) divided by the career's factor m_compState[type] for compartment `type'
 // (5 / 8: the compartments the slots belong to; apparently the crew efficiency there).  With a
 // factor of 0 the text is a message naming the compartment (string 0x27c + type) instead,
 // presumably "no crew".
 // FUNCTION: SH3 0x0040d9e0
 void CPageTorpedo::FormatReloadTime(float t, float scale, int type, int slot)
 {
-    if (g_pGame->m_sim->m_gameInfo->m_30[type] != 0.0f) {
-        int secs = (int)((t * scale) / g_pGame->m_sim->m_gameInfo->m_30[type]);
+    if (g_pGame->m_sim->m_gameInfo->m_compState[type] != 0.0f) {
+        int secs = (int)((t * scale) / g_pGame->m_sim->m_gameInfo->m_compState[type]);
         int mins = (int)(secs * 0.016666668f);
         sprintf(STAB_SEL(SlotRowFixed(slot), m_370[slot]), "%02d:%02d", mins, secs - mins * 60);   // GA-05 part 2: rows 18/19 in m_rowX
         return;

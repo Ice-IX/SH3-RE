@@ -189,7 +189,7 @@ int CPageSingleMission::Message(int msg, unsigned int id, unsigned int p)
                     g_CampaignMode = g_subAmmoCfg[e->m_cfg].m_type;
                     g_subVersion = g_subAmmoCfg[e->m_cfg].m_version;
                     g_startYear = e->m_year;
-                    strcpy(g_pGame->m_sim->m_gameInfo->m_subName, e->m_name);
+                    strcpy(g_pGame->m_sim->m_gameInfo->m_subUnitName, e->m_name);
                     SetCampaignDate(0);
                     g_pGame->m_sim->m_gameInfo->SetCrewConfig(GetYearPeriod());
                     PrepareCareerStart();

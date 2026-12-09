@@ -73,8 +73,7 @@ extern CGame* g_pGame;                                          // 0x5449b0 (Gam
 #define GameSim() (*(CGameSim**)((char*)g_pGame + 0xd8))        // CGame::m_sim
 extern float g_gaugeRecord2[];                                  // 0x5fd860 (gameinfo.cpp) boat equipment damage
 float __cdecl GetUnitDepth(struct SUnitSim* unit);              // 0x4b8010 (Mission/Logging.cpp)
-class CMenuStrings { public: virtual char* GetString(int i); };   // Menubase/menuruntime.h
-extern CMenuStrings g_MenuStrings;                              // 0x566058 (menubase.cpp)
+#include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 extern CGameSim* g_pSim;                                        // 0x554a88 (Mission/MisUnitsConfig.cpp)
 #include <stdio.h>
 sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50 (Game.cpp)
@@ -246,7 +245,7 @@ void GetPatrolPortName(CGameSim* sim, char* out)
 {
     int patrol = sim->m_gameInfo->m_curPatrol;
     int cur = sim->m_gameInfo->GetCurrentCareer();
-    if (sim->m_gameInfo->m_base == -1)
+    if (sim->m_gameInfo->m_crtPort == -1)
         strcpy(out, sim->m_gameInfo->m_careers[cur][patrol - 1].m_portName);
     else
     {
@@ -269,7 +268,7 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
         FormatDateTime(date, time, when);
         if (((SMissionStartV*)sim->m_mission)->m_type == 1) {
             GetPatrolPortName(sim, port);
-            int flot = sim->m_gameInfo->m_flotList[sim->m_gameInfo->m_flotSel];
+            int flot = sim->m_gameInfo->m_flotList[sim->m_gameInfo->m_flotillaIdx];
             char* fmt = g_MenuStrings.GetString(0x1036);
             if (StabOn()) {   // UI-12: a checked format (mods' / translations' specifiers, NULL, the 0x1000 bound)
                 char* name_ = MSTATE(sim)->m_mission->m_name;

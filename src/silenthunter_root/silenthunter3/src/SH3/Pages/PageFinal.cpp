@@ -271,15 +271,15 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 if (base) {
                     bool found = false;
                     for (int i = 0; i < 10; i++) {
-                        int id = g_pGame->m_sim->m_gameInfo->m_1d9e48 + 0x2ee;
+                        int id = g_pGame->m_sim->m_gameInfo->m_startLocation + 0x2ee;
                         // SH3A-35 (B, FixFlotillaBaseDocking): any base of the flotilla's list counts as
                         // home (the original compared the current home base ten times; i was unused)
                         if (STAB_FIX(FixFlotillaBaseDocking)) {
                             CCareer* fc = g_pGame->m_sim->m_gameInfo;
-                            int fl = fc->m_flotList[fc->m_flotSel] - 0x386;
-                            if (i < fc->m_flotillas[fl].m_nPeriods && fc->m_flotillas[fl].m_bases[i] > 0
-                                && g_MenuStrings.GetString(fc->m_flotillas[fl].m_bases[i])   // A2-B-06: a base id without a menu string is no match
-                                && !strcmpi(base->m_name, g_MenuStrings.GetString(fc->m_flotillas[fl].m_bases[i]))) {
+                            int fl = fc->m_flotList[fc->m_flotillaIdx] - 0x386;
+                            if (i < fc->m_flotillas[fl].m_nbBases && fc->m_flotillas[fl].m_base[i] > 0
+                                && g_MenuStrings.GetString(fc->m_flotillas[fl].m_base[i])   // A2-B-06: a base id without a menu string is no match
+                                && !strcmpi(base->m_name, g_MenuStrings.GetString(fc->m_flotillas[fl].m_base[i]))) {
                                 found = true;
                                 break;
                             }
@@ -290,22 +290,22 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                         }
                     }
                     if (found) {
-                        REC.m_16c = g_pGame->m_sim->m_gameInfo->m_1d9e48;
-                        g_pGame->m_sim->m_gameInfo->m_base = REC.m_16c;
+                        REC.m_16c = g_pGame->m_sim->m_gameInfo->m_startLocation;
+                        g_pGame->m_sim->m_gameInfo->m_crtPort = REC.m_16c;
                     } else {
                     REC.m_170 = base->m_x;
-                    g_pGame->m_sim->m_gameInfo->m_1d9e50 = REC.m_170;
+                    g_pGame->m_sim->m_gameInfo->m_departurePointLong = REC.m_170;
                     REC.m_178 = base->m_y;
                     g_pGame->m_sim->m_gameInfo->m_departurePointLat = REC.m_178;
                     REC.m_180 = base->m_heading;
-                    g_pGame->m_sim->m_gameInfo->m_1d9e60 = REC.m_180;
+                    g_pGame->m_sim->m_gameInfo->m_departurePointHeading = REC.m_departurePointHeading;
                     REC.m_16c = -1;
-                    g_pGame->m_sim->m_gameInfo->m_base = -1;
+                    g_pGame->m_sim->m_gameInfo->m_crtPort = -1;
                     strcpy(REC.m_portName, base->m_name);
                     }
                 } else if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100) {
-                    REC.m_16c = g_pGame->m_sim->m_gameInfo->m_1d9e48;
-                    g_pGame->m_sim->m_gameInfo->m_base = REC.m_16c;
+                    REC.m_16c = g_pGame->m_sim->m_gameInfo->m_startLocation;
+                    g_pGame->m_sim->m_gameInfo->m_crtPort = REC.m_16c;
                 } else {
                     REC.m_5c8 = true;
                 }
@@ -340,7 +340,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 SystemTimeToFileTime(&g_pGame->m_sim->m_time, &ft);
                 FileTimeToSystemTime(&ft, &g_pGame->m_sim->m_time);
                 SaveCareer();
-            } else if (g_gameMode == 2 && g_examPassed[course = g_pGame->m_sim->m_gameInfo->m_academyCourse]) {
+            } else if (g_gameMode == 2 && g_examPassed[course = g_pGame->m_sim->m_gameInfo->m_examIdx]) {
                 switch (course) {
                 case 0:
                 case 1:

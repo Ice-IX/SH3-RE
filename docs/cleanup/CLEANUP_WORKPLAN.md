@@ -518,8 +518,29 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   camera is showing an event) is what MenuCmd's view called m_enabled. Sim/Sim.h's CGameSim is SH3Sim.dll's
   stand-in, not an sh3.exe copy (it stays with the DLL). sh3: 144 classes in more than one file.
 
-Next in step 3: GameShared.h's CGameInfo (the 11 shared types, then the class), SH3Commands (then MenuCmd's CGame
-view), CMenuStrings (Menu's MapTools / NavMap copies), CMisUnitsConfig, and the rest by count.
+- **CGameInfo**, second part: SH3/GameShared.h's page view goes. It includes game/gameinfo.h now (CGameInfo and its
+  types, gameinfo_decls.h's SCrewRec / SSubAmmoCfg / CDummySlot, CGameSim) and keeps only `typedef CGameInfo CCareer`,
+  GetPlayerContactPlatform and the CH / RA dummy-slot tables. The 13 shared types take one definition each (SPatrol,
+  SCareer, SCareerFlotilla, SFlotilla = SFlotillaCfg, SFlotillaSub, SAmmoType, SEquipCat = SGunCfg, SEquipCfg,
+  SCompartmentCfg, CCrewModelNames = SHeadSet, SCrewRec, SSubAmmoCfg, CDummySlot, CMsgList); the page uses take the
+  loader's names (the cfg keys, the data/Crew folders), and where the view's name was the better one gameinfo.h takes
+  it (SPatrol m_subType / m_subVersion / m_subName / m_patrolArea / m_flotilla / m_desc / m_nSaves; SCareer
+  m_experience / m_medals; SCrewRec m_healthStatus; CGameInfo m_subType / m_subVersion / m_1da37c, m_lineColors[3]).
+  Found (names and types only, same code): +0x30..+0xa4 are floats (gameinfo's Serialize already wrote them as
+  floats): m_compState[12] (efficiency per compartment), m_radioSkill[3], m_sonarSkill[2], m_compSkill[12]; +0x1fea60
+  is a float; SCrewRec +0x6c is m_qual[3], m_special, m_medalIdx[9] (the view's list[13]), +0xd1 m_medal[9] and +0xda
+  m_qualFlag[9] (the view's quals / m_da); the view's crew model tables are SHeadSet + 0x54 (bodies = helmet, uniforms
+  = headphones + the two caskets, ...); the engine / hull factors are m_equip[0 / 1].m_value indexed by the upgrade's
+  string id - 0x4ec / 0x4ef; the flotilla names table is m_months[year][month - 1]. One device stays: Serialize reads
+  the two sonar skills through an int view (`(float *)&m_6c`), which keeps it identical in the VS2022 build (a float
+  lvalue moves one register in the string read that follows). The automated renames went through the compiler's
+  C2039 positions (#line-aware); members that kept a name at another offset (m_guns, m_equip) were renamed first so
+  every use was flagged. Local copies replaced on the way: PageUboat's SSubmarineCfg / CUboatTypes view,
+  PageRecognitionManual's CMisSelection, and the CMenuStrings copies of RadioReports, CPHsieCore and CPHsieCrew.
+  sh3: 131 classes in more than one file.
+
+Next in step 3: SH3Commands (then MenuCmd's CGame view), CMenuStrings (Menu's MapTools / NavMap, CPHsieRadio
+copies), CMisUnitsConfig, and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

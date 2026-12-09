@@ -61,7 +61,7 @@ public:
 extern CMenuInput g_MenuInput;  // 0x565560 (object, menumanagers.cpp)
 
 // Views of CGameInfo (game/gameinfo.h), CGameSim (game/GameSim.h) and CPageBarracks (SH3/Pages/PageBarracks.h),
-// by their names.  SH3/Game.h replaces the CGame view once the SH3Commands and GameShared.h CGameInfo hubs are done.
+// by their names.  SH3/Game.h replaces the CGame view once the SH3Commands hub is done.
 struct CPlayerSub     // CGameInfo
 {
     char _pad_0x000[0x1fea5c];

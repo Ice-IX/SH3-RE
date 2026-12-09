@@ -104,13 +104,13 @@ void ResetCampaignState()
     CBoatU* boat = (CBoatU*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x2e7a6593, 0);
     if (!boat)
         return;
-    if (CareerU()->m_hullLevel >= 0x4ef) {
-        boat->m_398 *= CareerU()->m_hullFactor[CareerU()->m_hullLevel];
-        boat->m_3a0 *= CareerU()->m_hullFactor[CareerU()->m_hullLevel];
+    if (CareerU()->m_upgrades[1] >= 0x4ef) {
+        boat->m_398 *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
+        boat->m_3a0 *= CareerU()->m_equip[1].m_value[CareerU()->m_upgrades[1] - 0x4ef];
     }
-    if (CareerU()->m_engineLevel > 0) {
-        boat->m_318 *= CareerU()->m_engineFactor[CareerU()->m_engineLevel];
-        float* f = &CareerU()->m_engineFactor[CareerU()->m_engineLevel]; float k = *f; boat->m_310 = boat->m_310 * (k * (k * *f));  // cube: one factor read through the pointer
+    if (CareerU()->m_upgrades[0] > 0) {
+        boat->m_318 *= CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec];
+        float* f = &CareerU()->m_equip[0].m_value[CareerU()->m_upgrades[0] - 0x4ec]; float k = *f; boat->m_310 = boat->m_310 * (k * (k * *f));  // cube: one factor read through the pointer
         float a = boat->m_318;
         boat->m_31c = boat->m_1a4 = boat->m_310 / (((a < 0 ? -a : a) + 1.0f) * boat->m_318 * a);
     }
@@ -353,23 +353,23 @@ void LoadPlayerSubmarine(bool a)
     g_MainCfg.SetPrivateProfileInt("PLAYER", "SubmarineVersion", g_subVersion, NULL);
     g_playerSubIni_7.DeleteSection("PLAYER_SUBMARINE");
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "ClassName", GIC()->m_subClassName, NULL);
-    g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "UnitName", GIC()->m_subName, NULL);
+    g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "UnitName", GIC()->m_subUnitName, NULL);
     g_MainCfg.SetPrivateProfileInt("PLAYER", "CurrentYear", g_startYear, NULL);
-    g_MainCfg.SetPrivateProfileInt("PLAYER", "ConingTower", GIC()->m_boatType, NULL);
-    g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "Z01", GIC()->m_equipCats[0].m_names[GIC()->m_boatType], NULL);
+    g_MainCfg.SetPrivateProfileInt("PLAYER", "ConingTower", GIC()->m_coningTower, NULL);
+    g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "Z01", GIC()->m_gunCfg[0].m_dummy[GIC()->m_coningTower], NULL);
     char keys[7][4] = { "", "M01", "A01", "A02", "S01", "S02", "S03" };
     for (int k = 1; k < 7; k++) {
-        if (GIC()->m_equip[k] == -1) {
+        if (GIC()->m_guns[k] == -1) {
             g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", keys[k], "NULL", NULL);
             g_MainCfg.SetPrivateProfileInt("PLAYER", keys[k], -1, NULL);
-        } else if (GIC()->m_equip[k] == -100) {
+        } else if (GIC()->m_guns[k] == -100) {
             g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", keys[k], "NULL", NULL);
             g_MainCfg.SetPrivateProfileInt("PLAYER", keys[k], -100, NULL);
         } else {
-            g_MainCfg.SetPrivateProfileInt("PLAYER", keys[k], GIC()->m_equip[k], NULL);
-            for (int i = 0; i < GIC()->m_equipCats[k].m_count; i++)
-                if (GIC()->m_equipCats[k].m_ids[i] == GIC()->m_equip[k])
-                    g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", keys[k], GIC()->m_equipCats[k].m_names[i], NULL);
+            g_MainCfg.SetPrivateProfileInt("PLAYER", keys[k], GIC()->m_guns[k], NULL);
+            for (int i = 0; i < GIC()->m_gunCfg[k].m_nbGuns; i++)
+                if (GIC()->m_gunCfg[k].m_idx[i] == GIC()->m_guns[k])
+                    g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", keys[k], GIC()->m_gunCfg[k].m_dummy[i], NULL);
         }
     }
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "E01", GIC()->m_e0[0], NULL);
@@ -387,7 +387,7 @@ void LoadPlayerSubmarine(bool a)
                 n = 2;
             else
                 n = 1;
-            g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "SNK", GIC()->m_equipCfg[0].m_name[2][n], NULL);
+            g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "SNK", GIC()->m_equip[0].m_name[2][n], NULL);
         } else {
             int ver = g_subVersion;
             int mode = g_CampaignMode;
@@ -407,46 +407,46 @@ void LoadPlayerSubmarine(bool a)
         if (GIC()->m_upgrades[2] == 0x4f6 || GIC()->m_upgrades[2] == 0x4f8) {
             int i;
             for (i = 0; i < 3; i++)
-                if (GIC()->m_equipCfg[2].m_sub[GIC()->m_upgrades[2] - 0x4f6][i] == g_CampaignMode)
+                if (GIC()->m_equip[2].m_sub[GIC()->m_upgrades[2] - 0x4f6][i] == g_CampaignMode)
                     break;
             if (i != 3)
                 g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "H01",
-                                                         GIC()->m_equipCfg[2].m_name[GIC()->m_upgrades[2] - 0x4f6][i], NULL);
+                                                         GIC()->m_equip[2].m_name[GIC()->m_upgrades[2] - 0x4f6][i], NULL);
         } else if (GIC()->m_upgrades[2] == 0x4f7) {
             int i;
             for (i = 0; i < 2; i++)
-                if (GIC()->m_equipCfg[2].m_sub[GIC()->m_upgrades[2] - 0x4f6][i] == g_CampaignMode)
+                if (GIC()->m_equip[2].m_sub[GIC()->m_upgrades[2] - 0x4f6][i] == g_CampaignMode)
                     break;
             if (i != 2)
                 g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "H02",
-                                                         GIC()->m_equipCfg[2].m_name[GIC()->m_upgrades[2] - 0x4f6][i], NULL);
+                                                         GIC()->m_equip[2].m_name[GIC()->m_upgrades[2] - 0x4f6][i], NULL);
         }
     }
     FindCrewSlotForQual(&comp, &slot, 0x29);
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "N01", "NULL", NULL);
     if (comp != -1 && slot != -1 && GIC()->m_upgrades[3] > 0)
-        g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "N01", GIC()->m_equipCfg[3].m_name[GIC()->m_upgrades[3] - 0x4f9][0], NULL);
+        g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "N01", GIC()->m_equip[3].m_name[GIC()->m_upgrades[3] - 0x4f9][0], NULL);
     FindCrewSlotForQual(&comp, &slot, 6);
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "R01", "NULL", NULL);
     if (comp != -1 && slot != -1 && GIC()->m_upgrades[4] > 0) {
         int i;
         for (i = 0; i < 2; i++)
-            if (GIC()->m_equipCfg[4].m_sub[GIC()->m_upgrades[4] - 0x4fb][i] == g_CampaignMode)
+            if (GIC()->m_equip[4].m_sub[GIC()->m_upgrades[4] - 0x4fb][i] == g_CampaignMode)
                 break;
         // SH3A-21 (B, FixRadarModelLookup): the radar's entry does not list the boat type (i == 2): no
         // model, as for the hydrophone (the original wrote the entry's third name)
         if (i != 2 || !STAB_FIX(FixRadarModelLookup))
             g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "R01",
-                                                     GIC()->m_equipCfg[4].m_name[GIC()->m_upgrades[4] - 0x4fb][i], NULL);
+                                                     GIC()->m_equip[4].m_name[GIC()->m_upgrades[4] - 0x4fb][i], NULL);
     }
     FindCrewSlotForQual(&comp, &slot, 0x28);
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "C01", "NULL", NULL);
     if (comp != -1 && slot != -1 && GIC()->m_upgrades[5] > 0)
-        g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "C01", GIC()->m_equipCfg[5].m_name[GIC()->m_upgrades[5] - 0x500][0], NULL);
+        g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "C01", GIC()->m_equip[5].m_name[GIC()->m_upgrades[5] - 0x500][0], NULL);
     FindCrewSlotForQual(&comp, &slot, 0x2a);
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "BLD", "NULL", NULL);
     if (comp != -1 && slot != -1 && GIC()->m_upgrades[6] > 0)
-        g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "BLD", GIC()->m_equipCfg[6].m_name[GIC()->m_upgrades[6] - 0x504][0], NULL);
+        g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "BLD", GIC()->m_equip[6].m_name[GIC()->m_upgrades[6] - 0x504][0], NULL);
     g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "ALB", "NULL", NULL);
     if (GIC()->m_upgrades[10] > 0)
         g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "ALB", GIC()->m_special[0].m_name[GIC()->m_upgrades[10] - 0x517][0], NULL);
@@ -456,44 +456,44 @@ void LoadPlayerSubmarine(bool a)
     if (g_gameMode == 1 || g_gameMode == 7) {
         if (a)
             UpdatePortDate();
-        if (GIC()->m_base != -1) {
-            if (strcmpi(GIC()->m_baseName, "NULL"))
-                g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "PatrolArea", GIC()->m_baseName, NULL);
-            int flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
-            GIC()->m_base = GIC()->m_1d9e48;
+        if (GIC()->m_crtPort != -1) {
+            if (strcmpi(GIC()->m_patrolArea, "NULL"))
+                g_playerSubIni_7.SetPrivateProfileString("PLAYER_SUBMARINE", "PatrolArea", GIC()->m_patrolArea, NULL);
+            int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
+            GIC()->m_crtPort = GIC()->m_startLocation;
             int b;
-            for (b = 0; b < GIC()->m_flotillas[flot].m_nPeriods; b++)
-                if (GIC()->m_1d9e48 == GIC()->m_flotillas[flot].m_bases[b] - 750)
+            for (b = 0; b < GIC()->m_flotillas[flot].m_nbBases; b++)
+                if (GIC()->m_startLocation == GIC()->m_flotillas[flot].m_base[b] - 750)
                     break;
             // SH3A-19 (B, FixDepartureBaseLookup): the home base is not in the flotilla's base list
-            // (b == m_nPeriods, an unset slot): keep the stored departure point and write it back.
-            if (b == GIC()->m_flotillas[flot].m_nPeriods && STAB_FIX(FixDepartureBaseLookup)) {
+            // (b == m_nbBases, an unset slot): keep the stored departure point and write it back.
+            if (b == GIC()->m_flotillas[flot].m_nbBases && STAB_FIX(FixDepartureBaseLookup)) {
                 // A2-B-03: only a point that was ever set (a new career has 0 / 0): else the file keeps its
                 // last departure point, as the original's failed unit lookup left it
-                if (GIC()->m_1d9e50 != 0.0 || GIC()->m_departurePointLat != 0.0) {
-                    g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
+                if (GIC()->m_departurePointLong != 0.0 || GIC()->m_departurePointLat != 0.0) {
+                    g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_departurePointLong, NULL);
                     g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
-                    g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+                    g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", GIC()->m_departurePointHeading, NULL);
                 }
                 g_playerSubIni_7.SaveFile(false);
                 g_MainCfg.SaveFile(false);
                 return;
             }
-            GIC()->m_1d9e50 = GIC()->m_flotillas[flot].m_departurePointLong[b];
+            GIC()->m_departurePointLong = GIC()->m_flotillas[flot].m_departurePointLong[b];
             GIC()->m_departurePointLat = GIC()->m_flotillas[flot].m_departurePointLat[b];
-            *(float*)&GIC()->m_1d9e60 = GIC()->m_flotillas[flot].m_heading[b];
+            GIC()->m_departurePointHeading = GIC()->m_flotillas[flot].m_heading[b];
             CMission mission;
             mission.Deserialize("data/Campaigns/Campaign/Campaign_LND.mis");
-            int id = GIC()->m_flotillas[flot].m_bases[b]; CUnitPosZ* unit = (CUnitPosZ*)mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
+            int id = GIC()->m_flotillas[flot].m_base[b]; CUnitPosZ* unit = (CUnitPosZ*)mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
             if (unit) {
                 g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", unit->m_long, NULL);
                 g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", unit->m_lat, NULL);
                 g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", unit->m_heading, NULL);
             }
         } else {
-            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
+            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_departurePointLong, NULL);
             g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
-            g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+            g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", GIC()->m_departurePointHeading, NULL);
         }
     }
     g_playerSubIni_7.SaveFile(false);
@@ -578,30 +578,30 @@ void SetCampaignDate(int a)
     int keepUpg[10];
     int keepGuns[7];
     if (noRow) {
-        keepUpg[0] = GIC()->m_engineLevel;
-        keepUpg[1] = GIC()->m_hullLevel;
+        keepUpg[0] = GIC()->m_upgrades[0];
+        keepUpg[1] = GIC()->m_upgrades[1];
         for (int u = 2; u < 10; u++)
             keepUpg[u] = u < 8 ? GIC()->m_upgrades[u] : -100;
-        keepGuns[0] = GIC()->m_boatType;
+        keepGuns[0] = GIC()->m_coningTower;
         for (int g = 1; g < 7; g++)
-            keepGuns[g] = GIC()->m_equip[g];
+            keepGuns[g] = GIC()->m_guns[g];
     }
     int yi = noRow ? 0 : year - g_subAmmoCfg[idx].m_year[0];
     if (g_gameMode == 1 || g_gameMode == 7) {
-        int flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
-        int fy = year - GIC()->m_flotillas[flot].m_startYear;
+        int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
+        int fy = year - GIC()->m_flotillas[flot].m_date[0];
         int r = (int)(5.0 * (Random32() * 2.3283064365386963e-10));
-        strcpy(GIC()->m_baseName, GIC()->m_flotillas[flot].m_names[fy][g_startMonth][g_CampaignMode][r]);
+        strcpy(GIC()->m_patrolArea, GIC()->m_flotillas[flot].m_months[fy][g_startMonth - 1][g_CampaignMode][r]);
     }
 #define upg (noRow ? keepUpg : g_subAmmoCfg[idx].m_upgrades[yi])   // index form at every use (see above); SH3A-20
     if (upg[0] >= 0)
-        GIC()->m_engineLevel = upg[0];
+        GIC()->m_upgrades[0] = upg[0];
     else
-        GIC()->m_engineLevel = -1;
+        GIC()->m_upgrades[0] = -1;
     if (upg[1] >= 0)
-        GIC()->m_hullLevel = upg[1];
+        GIC()->m_upgrades[1] = upg[1];
     else
-        GIC()->m_hullLevel = -1;
+        GIC()->m_upgrades[1] = -1;
     int slot = -1;
     int comp = -1;
     FindCrewSlotForQual(&comp, &slot, 4);
@@ -634,9 +634,9 @@ void SetCampaignDate(int a)
     SETUPGZ(0x28, 5, upg[5])
     SETUPGZ(0x2a, 6, upg[6])
     SETUPGZ(0x19, 7, upg[7])
-    GIC()->m_boatType = noRow ? keepGuns[0] : g_subAmmoCfg[idx].m_guns[yi][0];   // SH3A-20
+    GIC()->m_coningTower = noRow ? keepGuns[0] : g_subAmmoCfg[idx].m_guns[yi][0];   // SH3A-20
     for (int k = 1; k < 7; k++) {
-        GIC()->m_equip[k] = noRow ? keepGuns[k] : g_subAmmoCfg[idx].m_guns[yi][k];
+        GIC()->m_guns[k] = noRow ? keepGuns[k] : g_subAmmoCfg[idx].m_guns[yi][k];
         CheckEquipmentCrewSlot(k);
     }
     LoadPlayerSubmarine((bool&)a);   // the original pushes the whole dword (a is probably a bool too)

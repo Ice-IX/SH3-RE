@@ -76,17 +76,17 @@ bool CPageTransfer::CanTransfer()
         g_pExitPrompt_r3->ShowOK(NULL, MenuStr(0x6f0));
         return false;
     }
-    if (CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_000 >= 0) {
-        int cur = m_ids[CareerI()->m_flotSel];
-        for (int i = 0; i < CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_nTransfers; i++) {
-            if (cur == CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_transfers[i].m_flotilla) {
-                if (CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_transfers[i].m_patrols >= CareerI()->m_1d9908)
+    if (CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_careerNumber >= 0) {
+        int cur = m_ids[CareerI()->m_flotillaIdx];
+        for (int i = 0; i < CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_nbFlot; i++) {
+            if (cur == CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_flotillas[i].m_flotilla) {
+                if (CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_flotillas[i].m_nbPatrolsInFlotilla >= CareerI()->m_nbPatrolsInFlotilla)
                     return true;
                 long d, tm;
-                AddMinutesToDateAndTime((CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_transfers[i].m_year * 100
-                                         + CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_transfers[i].m_month) * 100
-                                         + CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_transfers[i].m_day,
-                                        0, CareerI()->m_1d990c * 0xae60, &d, &tm);
+                AddMinutesToDateAndTime((CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_flotillas[i].m_startYearInFlotilla * 100
+                                         + CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_flotillas[i].m_startMonthInFlotilla) * 100
+                                         + CareerI()->m_careers[c][CareerI()->m_curPatrol - 1].m_flotillas[i].m_startDayInFlotilla,
+                                        0, CareerI()->m_nbMonthsInFlotilla * 0xae60, &d, &tm);
                 int y = d / 10000;
                 int mo = (d - y * 10000) / 100;
                 if (y < g_startYear)
@@ -106,7 +106,7 @@ bool CPageTransfer::CanTransfer()
 // FUNCTION: SH3 0x00466080 (`end' before the test and the fill counter j, UpdateCareerAfterDays' forms; the name cleared in both arms of the second loop: the hoisted store was the fact behind "the cached zero" of the earlier records)
 void CPageTransfer::FillFlotillas()
 {
-    int stabSel = CareerI()->m_flotSel;   // A2-EXE-07: the career's current flotilla, as UpdateCareerAfterDays takes it (m_ids[] is stale before the loop)
+    int stabSel = CareerI()->m_flotillaIdx;   // A2-EXE-07: the career's current flotilla, as UpdateCareerAfterDays takes it (m_ids[] is stale before the loop)
     int stabCur = CareerI()->m_flotList[(unsigned)stabSel < 10 ? stabSel : 0];
     for (int k = 0; k < 8; k++) {
         m_ids[k] = CareerI()->m_flotList[k];
@@ -115,25 +115,25 @@ void CPageTransfer::FillFlotillas()
         AddMinutesToDateAndTime((g_startYear * 100 + g_startMonth) * 100 + g_startDay,
                                 g_startHour * 100 + g_startMinute, 0x9d80, &date0, &time);
         int date = date0;
-        if (CareerI()->m_flotSel == -1)
-            CareerI()->m_flotSel = 0;
-        int cur = m_ids[CareerI()->m_flotSel];
-        for (int i = 0; i < CareerI()->m_nFlotillas; i++) {
-            int last = CareerI()->m_flotillas[i].m_nPeriods - 1;
-            int end = (CareerI()->m_flotillas[i].m_endYear[last] * 100 + CareerI()->m_flotillas[i].m_endMonth[last]) * 100 + 0x1f;
-            if (date >= (CareerI()->m_flotillas[i].m_startYear * 100 + CareerI()->m_flotillas[i].m_startMonth) * 100 + 1 && date < end) {
-                STAB_DO(if (n >= 8) continue) m_ids[n] = CareerI()->m_flotillas[i].m_id;   // SH3B-20: m_ids[8] (a 9th active flotilla overwrote m_icons)
-                if (cur == CareerI()->m_flotillas[i].m_id)
-                    CareerI()->m_flotSel = n;
+        if (CareerI()->m_flotillaIdx == -1)
+            CareerI()->m_flotillaIdx = 0;
+        int cur = m_ids[CareerI()->m_flotillaIdx];
+        for (int i = 0; i < CareerI()->m_nbFlotilla; i++) {
+            int last = CareerI()->m_flotillas[i].m_nbBases - 1;
+            int end = (CareerI()->m_flotillas[i].m_date1[last] * 100 + CareerI()->m_flotillas[i].m_month1[last]) * 100 + 0x1f;
+            if (date >= (CareerI()->m_flotillas[i].m_date[0] * 100 + CareerI()->m_flotillas[i].m_month[0]) * 100 + 1 && date < end) {
+                STAB_DO(if (n >= 8) continue) m_ids[n] = CareerI()->m_flotillas[i].m_flotilla;   // SH3B-20: m_ids[8] (a 9th active flotilla overwrote m_icons)
+                if (cur == CareerI()->m_flotillas[i].m_flotilla)
+                    CareerI()->m_flotillaIdx = n;
                 n++;
             }
         }
-        for (int j = n; j < STAB_SEL(StabClamp(CareerI()->m_nFlotillas, 0, 8), CareerI()->m_nFlotillas); j++)   // SH3B-20
+        for (int j = n; j < STAB_SEL(StabClamp(CareerI()->m_nbFlotilla, 0, 8), CareerI()->m_nbFlotilla); j++)   // SH3B-20
             m_ids[j] = -1;
-        if (m_ids[CareerI()->m_flotSel] == -1) {
-            CareerI()->m_flotSel = 0;
-            if (m_ids[CareerI()->m_flotSel] == -1)
-                { STAB_DO(m_ids[0] = stabCur) STAB_ORIG(exit(0)) }   // SH3B-21: no flotilla active at the date: keep the current one instead of quitting (A2-EXE-07: m_flotList[m_flotSel], not the stale m_ids[] value)
+        if (m_ids[CareerI()->m_flotillaIdx] == -1) {
+            CareerI()->m_flotillaIdx = 0;
+            if (m_ids[CareerI()->m_flotillaIdx] == -1)
+                { STAB_DO(m_ids[0] = stabCur) STAB_ORIG(exit(0)) }   // SH3B-21: no flotilla active at the date: keep the current one instead of quitting (A2-EXE-07: m_flotList[m_flotillaIdx], not the stale m_ids[] value)
         }
     }
     for (int i = 0; i < 8; i++) {
@@ -145,7 +145,7 @@ void CPageTransfer::FillFlotillas()
             m_status[i]->m_state = 1;
             m_statusText[i][0] = 0;
             strcpy(m_statusText[i], MenuStr(0x5b));
-            if (CareerI()->m_flotSel == i && i != -1) {
+            if (CareerI()->m_flotillaIdx == i && i != -1) {
                 m_sel = i;
                 m_status[i]->m_state = 0;
                 m_selName[0] = 0;
@@ -203,29 +203,29 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa0004:
         if (id - 0x15000013 == 0) {
             if (STAB_SEL(CanTransfer() && m_sel != -1, CanTransfer())) {   // SH3B-22: CanTransfer (and its refusal box) first, as 1.4b; then no flotilla checked (m_sel -1 indexed m_ids[-1] and was saved as the career's flotilla)
-                m_status[CareerI()->m_flotSel]->m_state = 0;
-                CareerI()->m_flotSel = m_sel;
+                m_status[CareerI()->m_flotillaIdx]->m_state = 0;
+                CareerI()->m_flotillaIdx = m_sel;
                 UpdateFlotillaBase();
                 if (m_sel != -1) {
                     m_statusText[m_sel][0] = 0;
                     strcpy(m_statusText[m_sel], MenuStr(0x5d));
                 }
-                AdvanceCareerDays(CareerI()->m_1d9900);
+                AdvanceCareerDays(CareerI()->m_transferFlotilla);
                 m_transfer->m_focusable = 0;
                 CCareer* c = CareerI();
-                int f = m_ids[c->m_flotSel] - 0x386;
+                int f = m_ids[c->m_flotillaIdx] - 0x386;
                 int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
-                for (int j = 0; j < c->m_flotillas[f].m_nPeriods; j++) {
-                    int end = (CareerI()->m_flotillas[f].m_endYear[j] * 100 + CareerI()->m_flotillas[f].m_endMonth[j]) * 100 + 0x1f;   // `end' in front of the test: one career walk for both halves, hoisted in front of the loop (sh3.exe 0x4667c7; item 194 A, as FillFlotillas)
-                    if (date >= (CareerI()->m_flotillas[f].m_startYear * 100 + CareerI()->m_flotillas[f].m_startMonth) * 100 + 1 && date < end) {
-                        CareerI()->m_base = CareerI()->m_flotillas[f].m_bases[j] - 0x2ee;
-                        STAB_DO(CareerI()->m_1d9e50 = CareerI()->m_flotillas[f].m_departurePointLong[j]; CareerI()->m_departurePointLat = CareerI()->m_flotillas[f].m_departurePointLat[j]) STAB_ORIG(for (int k = 0; k < 2; k++)   // unrolled by c2: both stores go to m_1d9e50, the index stays (idx * 10 + k) * 8 as in sh3.exe
-                            CareerI()->m_1d9e50 = CareerI()->m_flotillas[f].m_departurePoint[j][k])   // SH3B-23: longitude and latitude of the base's departure point (both went to m_1d9e50)
-                        CareerI()->m_1d9e60 = CareerI()->m_flotillas[f].m_1690[j];
-                        int years = g_startYear - CareerI()->m_flotillas[f].m_startYear;
+                for (int j = 0; j < c->m_flotillas[f].m_nbBases; j++) {
+                    int end = (CareerI()->m_flotillas[f].m_date1[j] * 100 + CareerI()->m_flotillas[f].m_month1[j]) * 100 + 0x1f;   // `end' in front of the test: one career walk for both halves, hoisted in front of the loop (sh3.exe 0x4667c7; item 194 A, as FillFlotillas)
+                    if (date >= (CareerI()->m_flotillas[f].m_date[0] * 100 + CareerI()->m_flotillas[f].m_month[0]) * 100 + 1 && date < end) {
+                        CareerI()->m_crtPort = CareerI()->m_flotillas[f].m_base[j] - 0x2ee;
+                        STAB_DO(CareerI()->m_departurePointLong = CareerI()->m_flotillas[f].m_departurePointLong[j]; CareerI()->m_departurePointLat = CareerI()->m_flotillas[f].m_departurePointLat[j]) STAB_ORIG(for (int k = 0; k < 2; k++)   // unrolled by c2: both stores go to m_departurePointLong, the index stays (idx * 10 + k) * 8 as in sh3.exe
+                            CareerI()->m_departurePointLong = CareerI()->m_flotillas[f].m_departurePointLong[j * 10 + k])   // SH3B-23: longitude and latitude of the base's departure point (both went to m_1d9e50)
+                        CareerI()->m_departurePointHeading = CareerI()->m_flotillas[f].m_heading[j];
+                        int years = g_startYear - CareerI()->m_flotillas[f].m_date[0];
                         int r = (int)((Random32() * 2.3283064365386963e-10) * 5.0);   // the parentheses keep the two products (sh3.exe: fmul 2^-32, fmul 5.0); without them c1 folds the constants into 5 * 2^-32, which sh3.exe does not contain
-                        strcpy(CareerI()->m_baseName,
-                               CareerI()->m_flotillas[f].m_names[years][g_startMonth][g_CampaignMode][r]);
+                        strcpy(CareerI()->m_patrolArea,
+                               CareerI()->m_flotillas[f].m_months[years][g_startMonth - 1][g_CampaignMode][r]);
                         break;
                     }
                 }
@@ -241,7 +241,7 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
             int i = id - 0x1500000b;
             if (i >= 0 && i < 8 && m_marks[i]->m_state == 1) {
                 m_sel = m_buttons[i]->m_checked ? i : -1;
-                if (m_sel != -1 && m_sel != CareerI()->m_flotSel) {
+                if (m_sel != -1 && m_sel != CareerI()->m_flotillaIdx) {
                     m_statusText[m_sel][0] = 0;
                     m_status[m_sel]->m_state = 1;
                     strcpy(m_statusText[m_sel], MenuStr(0x5b));
@@ -249,7 +249,7 @@ int CPageTransfer::Message(int msg, unsigned int id, unsigned int p)
                 m_selName[0] = 0;
                 if (m_ids[i] != -1)
                     { STAB_DO(StabCopy(m_selName, MenuStr(m_ids[i]) ? MenuStr(m_ids[i]) : "", sizeof(m_selName))) STAB_ORIG(strcpy(m_selName, MenuStr(m_ids[i]))) }   // SH3B-52
-                if (i != CareerI()->m_flotSel)
+                if (i != CareerI()->m_flotillaIdx)
                     m_transfer->m_focusable = 1;
                 else
                     m_transfer->m_focusable = 0;

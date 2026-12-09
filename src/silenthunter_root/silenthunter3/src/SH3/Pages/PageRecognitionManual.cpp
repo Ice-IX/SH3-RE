@@ -73,11 +73,7 @@ struct SRecContact {
 };
 
 // g_pSubWeapon's member 0x4b4750 (Mission, MisContacts.cpp; name invented).
-// The selection (Mission/MisSelection.h): GetPart 0x4b8880 returns the selected part.
-class CMisSelection { public:      // Mission/MisSelection.cpp
-    int GetPart();                  // 0x4b8880
-    void SelectPart(int part, float x, float y);    // 0x4b8d40
-};
+// The selection: Mission/MisSelection.h CMisSelection (GetPart 0x4b8880 returns the selected part).
 
 struct CSubTargetingR {
     void* m_0;

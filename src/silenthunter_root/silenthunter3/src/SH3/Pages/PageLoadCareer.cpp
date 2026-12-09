@@ -167,7 +167,7 @@ void CPageLoadCareer::UpdateInfo()
         if (!g_subIni_8.FileExist(path))
             return;
         sprintf(section, "PATROL %03d", idx);
-        g_subIni_8.GetPrivateProfileString(section, "SubName", "", g_pGame->m_sim->m_gameInfo->m_subName, 9);
+        g_subIni_8.GetPrivateProfileString(section, "SubName", "", g_pGame->m_sim->m_gameInfo->m_subUnitName, 9);
         char* sRenown = MenuStr(0x6ab);
         char* sKills = MenuStr(0x6af);
         char* sPatrols = MenuStr(0x6aa);
@@ -191,7 +191,7 @@ void CPageLoadCareer::UpdateInfo()
                 g_subIni_8.GetPrivateProfileInt(section, "StartYear", 0),
                 sEnd, endMonth, g_subIni_8.GetPrivateProfileInt(section, "StartDay", 0),
                 g_subIni_8.GetPrivateProfileInt(section, "StartYear", 0),
-                sSub, g_pGame->m_sim->m_gameInfo->m_subName, sType, g_SubTypeNames[g_CampaignMode][g_subVersion],
+                sSub, g_pGame->m_sim->m_gameInfo->m_subUnitName, sType, g_SubTypeNames[g_CampaignMode][g_subVersion],
                 sFlotilla, flotilla, sLocation, location,
                 sPatrols, idx, sKills, 0,
                 sRenown, (double)g_subIni_8.GetPrivateProfileFloat(section, "DeltaRenown", 0),
@@ -217,7 +217,7 @@ void CPageLoadCareer::UpdateInfo()
         char* sSub = MenuStr(0x6ba);
         char* endMonth = MenuStr(g_pGame->m_sim->m_gameInfo->m_patrols[career][idx].m_endMonth + 0x2b2);
         char* sEnd = MenuStr(0x643);
-        char* startMonth = MenuStr(g_pGame->m_sim->m_gameInfo->m_patrols[career][idx].m_month + 0x2b2);
+        char* startMonth = MenuStr(g_pGame->m_sim->m_gameInfo->m_patrols[career][idx].m_startMonth + 0x2b2);
         char* sStart = MenuStr(0x641);
         char* sStat = MenuStr(status + 0x6b5);
         char* sStatus = MenuStr(0x6ac);
@@ -226,11 +226,11 @@ void CPageLoadCareer::UpdateInfo()
         SPatrol* pat = &g_pGame->m_sim->m_gameInfo->m_patrols[career][idx];
         sprintf(m_infoText, LOADCAREER_INFO_FORMAT,
                 sName, g_pGame->m_sim->m_gameInfo->m_careers[career]->m_name, rank, sStatus, sStat,
-                sStart, startMonth, pat->m_day, pat->m_year,
+                sStart, startMonth, pat->m_startDay, pat->m_startYear,
                 sEnd, endMonth, pat->m_endDay, pat->m_endYear,
-                sSub, pat->m_subName, sType, g_SubTypeNames[pat->m_campaign][pat->m_campaignFlag],
+                sSub, pat->m_subName, sType, g_SubTypeNames[pat->m_subType][pat->m_subVersion],
                 sFlotilla, flotilla, sLocation, location,
-                sPatrols, g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_004, sKills, pat->m_kills,
+                sPatrols, g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_patrols, sKills, pat->m_kills,
                 sRenown, (double)g_pGame->m_sim->m_gameInfo->m_careers[career][idx].m_renown, sTonnage, (double)pat->m_tonnage);
         m_146520->m_focusable = 1;
         m_146524->m_focusable = 1;
@@ -314,7 +314,7 @@ void CPageLoadCareer::FillList()
         SPatrol* pat = &g_pGame->m_sim->m_gameInfo->m_patrols[career][i];
         sprintf(m_patrolLines[i], LOADCAREER_LINE_FORMAT, g_pGame->m_sim->m_gameInfo->m_careers[career]->m_name, sPatrol, i + 1,
                 endMonth, pat->m_endDay, pat->m_endYear, sStatus, realMonth, pat->m_realDay, pat->m_realYear,
-                pat->m_realHour, pat->m_realMinute);
+                pat->m_realHour, pat->m_realMin);
         CCareerEntry* e = new CCareerEntry(i, PatrolStatus(&g_pGame->m_sim->m_gameInfo->m_careers[career][i]), -1);
         m_entries.Add((CReplayEntry*)e);
 

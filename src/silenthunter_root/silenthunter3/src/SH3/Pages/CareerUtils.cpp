@@ -122,7 +122,7 @@ void CheckEquipmentCrewSlot(int k)
     CCareer* gi = GIC();
     int comp = -1;
     int slot = -1;
-    int gun = gi->m_equip[k--];
+    int gun = gi->m_guns[k--];
     if (gun >= 0) {
         switch (k) {
         case 0:
@@ -165,12 +165,12 @@ void CheckEquipmentCrewSlot(int k)
             break;
         case 1:
             FindCrewSlotForQual(&comp, &slot, 0x1a);
-            if (comp != -1 && slot != -1 && gi->m_equip[2] == -1 && gi->m_equip[6] < 0)
+            if (comp != -1 && slot != -1 && gi->m_guns[2] == -1 && gi->m_guns[6] < 0)
                 gi->m_compCrew[comp][slot] = -1;
             break;
         case 2:
             FindCrewSlotForQual(&comp, &slot, 0x1b);
-            if (comp != -1 && slot != -1 && gi->m_equip[3] == -1 && gi->m_equip[5] < 0)
+            if (comp != -1 && slot != -1 && gi->m_guns[3] == -1 && gi->m_guns[5] < 0)
                 gi->m_compCrew[comp][slot] = -1;
             break;
         case 3:
@@ -180,12 +180,12 @@ void CheckEquipmentCrewSlot(int k)
             break;
         case 4:
             FindCrewSlotForQual(&comp, &slot, 0x1b);
-            if (comp != -1 && slot != -1 && gi->m_equip[3] == -1 && gi->m_equip[5] < 0)
+            if (comp != -1 && slot != -1 && gi->m_guns[3] == -1 && gi->m_guns[5] < 0)
                 gi->m_compCrew[comp][slot] = -1;
             break;
         case 5:
             FindCrewSlotForQual(&comp, &slot, 0x1a);
-            if (comp != -1 && slot != -1 && gi->m_equip[2] == -1 && gi->m_equip[6] < 0)
+            if (comp != -1 && slot != -1 && gi->m_guns[2] == -1 && gi->m_guns[6] < 0)
                 gi->m_compCrew[comp][slot] = -1;
             break;
         }
@@ -198,12 +198,12 @@ void CheckEquipmentCrewSlot(int k)
             break;
         case 1:
             FindCrewSlotForQual(&comp, &slot, 0x1a);
-            if (comp != -1 && slot != -1 && gi->m_equip[2] == -100 && gi->m_equip[6] == -100)
+            if (comp != -1 && slot != -1 && gi->m_guns[2] == -100 && gi->m_guns[6] == -100)
                 gi->m_compCrew[comp][slot] = -100;
             break;
         case 2:
             FindCrewSlotForQual(&comp, &slot, 0x1b);
-            if (comp != -1 && slot != -1 && gi->m_equip[3] == -100 && gi->m_equip[5] == -100)
+            if (comp != -1 && slot != -1 && gi->m_guns[3] == -100 && gi->m_guns[5] == -100)
                 gi->m_compCrew[comp][slot] = -100;
             break;
         case 3:
@@ -213,12 +213,12 @@ void CheckEquipmentCrewSlot(int k)
             break;
         case 4:
             FindCrewSlotForQual(&comp, &slot, 0x1b);
-            if (comp != -1 && slot != -1 && gi->m_equip[3] == -100 && gi->m_equip[5] == -100)
+            if (comp != -1 && slot != -1 && gi->m_guns[3] == -100 && gi->m_guns[5] == -100)
                 gi->m_compCrew[comp][slot] = -100;
             break;
         case 5:
             FindCrewSlotForQual(&comp, &slot, 0x1a);
-            if (comp != -1 && slot != -1 && gi->m_equip[2] == -100 && gi->m_equip[6] == -100)
+            if (comp != -1 && slot != -1 && gi->m_guns[2] == -100 && gi->m_guns[6] == -100)
                 gi->m_compCrew[comp][slot] = -100;
             break;
         }
@@ -302,20 +302,20 @@ int MarkPromotions()
 {
     int n = 0; SCrewRec* crew = g_crew;
     for (int i = 0; i < 13; i++) {
-        if (g_crew[i].id != -1 && g_crew[i].m_40 && g_crew[i].grade < 8 &&
-            g_crew[i].m_exp >= g_crewExperience[g_crew[i].grade + 1]) {
-            g_crew[i].m_d0 = true;
+        if (g_crew[i].id != -1 && g_crew[i].m_patrols && g_crew[i].m_grade < 8 &&
+            g_crew[i].m_exp >= g_crewExperience[g_crew[i].m_grade + 1]) {
+            g_crew[i].m_prom = true;
             n++;
         }
     }
     for (int k = 0; k < 12; k++) {
         for (int j = g_CrewRanges[k].first; j < g_CrewRanges[k].last; j++) {
-            if (g_crew[j].id == -1 || !g_crew[j].m_40)
+            if (g_crew[j].id == -1 || !g_crew[j].m_patrols)
                 continue;
             // the experience test and flag store in each arm (sh3.exe cross-jumps the copies); FITTED: through `crew', the id test on g_crew
-            int g = crew[j].grade;
+            int g = crew[j].m_grade;
             if (g < 2) {
-                if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
+                if (crew[j].m_exp >= g_crewExperience[crew[j].m_grade + 1]) { crew[j].m_prom = true; n++; }
             } else if (g == 2) {
                 // SH3A-25 (B, FixPromotionMarks): the minimum test was inverted (a seaman qualified only
                 // when the boat had at most NrMinSeamen + 1 seamen); fixed: enough seamen left over the minimum
@@ -324,9 +324,9 @@ int MarkPromotions()
                     (STAB_FIX(FixPromotionMarks) ? g_nSeamen - 1 < g_submarineCfg[g_CampaignMode].m_nrMinSeamen
                                                  : g_nSeamen - 1 > g_submarineCfg[g_CampaignMode].m_nrMinSeamen))
                     continue;
-                if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
+                if (crew[j].m_exp >= g_crewExperience[crew[j].m_grade + 1]) { crew[j].m_prom = true; n++; }
             } else if (g < 5) {
-                if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
+                if (crew[j].m_exp >= g_crewExperience[crew[j].m_grade + 1]) { crew[j].m_prom = true; n++; }
             } else if (g == 5) {
                 // SH3A-25 (B, FixPromotionMarks): petty officers were compared with NrMinOff, inverted;
                 // fixed: enough petty officers left over NrMinPO
@@ -334,7 +334,7 @@ int MarkPromotions()
                                                  : g_nPettyOfficers - 1 > g_submarineCfg[g_CampaignMode].m_nrMinOff) ||
                     g_nOfficers + 1 > g_submarineCfg[g_CampaignMode].m_nrMaxOff)
                     continue;
-                if (crew[j].m_exp >= g_crewExperience[crew[j].grade + 1]) { crew[j].m_d0 = true; n++; }
+                if (crew[j].m_exp >= g_crewExperience[crew[j].m_grade + 1]) { crew[j].m_prom = true; n++; }
             }
         }
     }
@@ -350,21 +350,21 @@ bool InitQualificationFlags()
 {
     bool any = false; SCrewRec* crew = g_crew;
     for (int i = 0; i < 13; i++) {
-        if (g_crew[i].id != -1 && g_crew[i].count < 3) {
-            memset(crew[i].m_da, 1, 9);
-            for (int j = 0; j < g_crew[i].count; j++)
-                { STAB_DO(if ((unsigned int)g_crew[i].list[j] < 9) g_crew[i].m_da[g_crew[i].list[j]] = false) STAB_ORIG(g_crew[i].m_da[g_crew[i].list[j]] = false) }   // SH3A-12: a crew-file qualification outside 0..8 cleared a byte elsewhere
+        if (g_crew[i].id != -1 && g_crew[i].m_nQual < 3) {
+            memset(crew[i].m_qualFlag, 1, 9);
+            for (int j = 0; j < g_crew[i].m_nQual; j++)
+                { STAB_DO(if ((unsigned int)g_crew[i].m_qual[j] < 9) g_crew[i].m_qualFlag[g_crew[i].m_qual[j]] = false) STAB_ORIG(g_crew[i].m_qualFlag[g_crew[i].m_qual[j]] = false) }   // SH3A-12: a crew-file qualification outside 0..8 cleared a byte elsewhere
             any = true;
         }
     }
     for (int k = 0; k < 12; k++) {
         for (int j = g_CrewRanges[k].first; j < g_CrewRanges[k].last; j++) {
-            if (crew[j].id != -1 && crew[j].grade >= 3) {
-                memset(crew[j].m_da, 1, 9);
-                if (crew[j].count == 0)
+            if (crew[j].id != -1 && crew[j].m_grade >= 3) {
+                memset(crew[j].m_qualFlag, 1, 9);
+                if (crew[j].m_nQual == 0)
                     any = true;
                 else
-                    { STAB_DO(if ((unsigned int)crew[j].list[0] < 9) crew[j].m_da[crew[j].list[0]] = false) STAB_ORIG(crew[j].m_da[crew[j].list[0]] = false) }   // SH3A-12
+                    { STAB_DO(if ((unsigned int)crew[j].m_qual[0] < 9) crew[j].m_qualFlag[crew[j].m_qual[0]] = false) STAB_ORIG(crew[j].m_qualFlag[crew[j].m_qual[0]] = false) }   // SH3A-12
             }
         }
     }
@@ -388,8 +388,8 @@ void ReloadCareerState()
 {
     int patrol = GIC()->m_curPatrol - 1;
     int career = GIC()->GetCurrentCareer();
-    RECS.m_000 = patrol;
-    RECS.m_004 = GIC()->m_curPatrol;
+    RECS.m_careerNumber = patrol;
+    RECS.m_patrols = GIC()->m_curPatrol;
     RECS.m_tonnageSunk = 0;
     RECS.m_merchantTotalTonnage = 0;
     RECS.m_warshipsTotalTonnage = 0;
@@ -425,13 +425,13 @@ void ReloadCareerState()
     RECS.m_1c0 = 0;
     RECS.m_planesDownNb = 0;
     for (int t = 0; t < 10; t++)
-        RECS.m_transfers[t].m_flotilla = 0;
+        RECS.m_flotillas[t].m_flotilla = 0;
     int n = 0;
     for (int i = 0; i < GIC()->m_curPatrol; i++) {
         if (i == 0) {
-            RECS.m_14c[0] = PATS(0).m_month;
-            RECS.m_14c[1] = PATS(0).m_day;
-            RECS.m_14c[2] = PATS(0).m_year;
+            RECS.m_14c[0] = PATS(0).m_startMonth;
+            RECS.m_14c[1] = PATS(0).m_startDay;
+            RECS.m_14c[2] = PATS(0).m_startYear;
         }
         if (i == GIC()->m_curPatrol - 1) {
             RECS.m_14c[3] = PATS(i).m_endMonth;
@@ -441,8 +441,8 @@ void ReloadCareerState()
             RECS.m_168 = PATS(i).m_endLocation;
         }
         RECS.m_tonnageSunk += PATS(i).m_tonnage;
-        RECS.m_merchantTotalTonnage += PATS(i).m_merchantTonnage;
-        RECS.m_warshipsTotalTonnage += PATS(i).m_warshipTonnage;
+        RECS.m_merchantTotalTonnage += PATS(i).m_merchantTonnageSunk;
+        RECS.m_warshipsTotalTonnage += PATS(i).m_warshipTonnageSunk;
         RECS.m_shipsSunkNb += PATS(i).m_kills;
         RECS.m_merchantTotalShipsSunk += PATS(i).m_merchantShipsSunkNb;
         RECS.m_warshipsTotalShipsSunk += PATS(i).m_warShipsSunkNb;
@@ -466,48 +466,48 @@ void ReloadCareerState()
         RECS.m_1c0 += PATS(i).m_5f00[3];
         int j;
         // SH3A-09 (B, FixCareerFlotillaList): scan the n entries found so far, not i entries (from the
-        // 15th patrol on j ran past m_transfers[10] into m_164, the last patrol's flotilla).
+        // 15th patrol on j ran past m_flotillas[10] into m_164, the last patrol's flotilla).
         int jEnd = STAB_FIX_SEL(FixCareerFlotillaList, n, i);
         for (j = 0; j < jEnd; j++)
-            if (RECS.m_transfers[j].m_flotilla == PATS(i).m_flotilla)
+            if (RECS.m_flotillas[j].m_flotilla == PATS(i).m_flotilla)
                 break;
         if (j == jEnd) {
-            RECS.m_transfers[n].m_flotilla = PATS(i).m_flotilla;
+            RECS.m_flotillas[n].m_flotilla = PATS(i).m_flotilla;
             n++;
         }
     }
     for (int k = 0; k < n; k++) {
-        RECS.m_transfers[k].m_patrols = 0;
+        RECS.m_flotillas[k].m_nbPatrolsInFlotilla = 0;
         bool found = false;
         for (int m = 0; m < GIC()->m_curPatrol; m++) {
-            if (PATS(m).m_flotilla == RECS.m_transfers[k].m_flotilla) {
-                RECS.m_transfers[k].m_patrols++;
+            if (PATS(m).m_flotilla == RECS.m_flotillas[k].m_flotilla) {
+                RECS.m_flotillas[k].m_nbPatrolsInFlotilla++;
                 if (!found) {
-                    RECS.m_transfers[k].m_year = PATS(m).m_year;
-                    RECS.m_transfers[k].m_month = PATS(m).m_month;
-                    RECS.m_transfers[k].m_day = PATS(m).m_day;
+                    RECS.m_flotillas[k].m_startYearInFlotilla = PATS(m).m_startYear;
+                    RECS.m_flotillas[k].m_startMonthInFlotilla = PATS(m).m_startMonth;
+                    RECS.m_flotillas[k].m_startDayInFlotilla = PATS(m).m_startDay;
                     found = true;
                 }
             }
         }
     }
-    RECS.m_nTransfers = n;
+    RECS.m_nbFlot = n;
     RECS.m_renown = g_PlayerRenown;
     RECS.m_experience = g_playerExperience;
     RECS.m_1c4 = g_CampaignMode;
     RECS.m_1c8 = g_subVersion;
     for (int e = 0; e < 2; e++)
         strcpy(RECS.m_e0[e], GIC()->m_e0[e]);
-    RECS.m_z01[0] = GIC()->m_boatType;
+    RECS.m_z01[0] = GIC()->m_coningTower;
     for (int g = 0; g < 6; g++)
-        RECS.m_z01[1 + g] = GIC()->m_guns[g];
+        RECS.m_z01[1 + g] = GIC()->m_guns[g + 1];
     for (int u = 0; u < 8; u++)
         RECS.m_upg[u] = GIC()->m_upgrades[u];
     for (int v = 10; v < 12; v++)
         RECS.m_3cc[7 + v] = GIC()->m_upgrades[v];
-    RECS.m_170 = GIC()->m_1d9e50;
+    RECS.m_170 = GIC()->m_departurePointLong;
     RECS.m_178 = GIC()->m_departurePointLat;
-    RECS.m_180 = GIC()->m_1d9e60;
+    RECS.m_departurePointHeading = GIC()->m_departurePointHeading;
     StoreTubeConfig();
     GIC()->PlayerAwardMedals();
     GIC()->SaveCareer(GIC()->m_curPatrol - 1, true);
@@ -576,7 +576,7 @@ void CountCrewGrades(int* a, int* b, int* c)
     for (k = 0; k < 12; k++) {
         for (int i = g_CrewRanges[k].first; i < g_CrewRanges[k].last; i++) {
             if (g_crew[i].id != -1 && g_CrewQuota[g_CampaignMode].cat[k].count) {
-                switch (g_crew[i].kind) {
+                switch (g_crew[i].m_healthStatus) {
                 case 0: (*a)++; break;
                 case 1: (*b)++; break;
                 case 2: (*c)++; break;
@@ -585,15 +585,15 @@ void CountCrewGrades(int* a, int* b, int* c)
         }
     }
     for (k = 0; k < 13; k++) {
-        if (g_crew[k].id != -1 && g_crew[k].grade >= 6) {
+        if (g_crew[k].id != -1 && g_crew[k].m_grade >= 6) {
             if (g_CampaignMode != 0 && g_CampaignMode != 3) {
-                switch (g_crew[k].kind) {
+                switch (g_crew[k].m_healthStatus) {
                 case 0: (*a)++; break;
                 case 1: (*b)++; break;
                 case 2: (*c)++; break;
                 }
             } else if (k != 10) {
-                switch (g_crew[k].kind) {
+                switch (g_crew[k].m_healthStatus) {
                 case 0: (*a)++; break;
                 case 1: (*b)++; break;
                 case 2: (*c)++; break;
@@ -617,8 +617,8 @@ void CountRatingGrades(int* a, int* b, int* c)
     int k;
     for (k = 0; k < 12; k++) {
         for (int i = g_CrewRanges[k].first; i < g_CrewRanges[k].last; i++) {
-            if (g_crew[i].id != -1 && g_crew[i].kind == 2 && g_CrewQuota[g_CampaignMode].cat[k].count) {
-                switch (g_crew[i].grade) {
+            if (g_crew[i].id != -1 && g_crew[i].m_healthStatus == 2 && g_CrewQuota[g_CampaignMode].cat[k].count) {
+                switch (g_crew[i].m_grade) {
                 case 0:
                 case 1:
                 case 2:
@@ -634,7 +634,7 @@ void CountRatingGrades(int* a, int* b, int* c)
         }
     }
     for (k = 0; k < 13; k++) {
-        if (g_crew[k].id != -1 && g_crew[k].grade >= 6 && g_crew[k].kind == 2) {
+        if (g_crew[k].id != -1 && g_crew[k].m_grade >= 6 && g_crew[k].m_healthStatus == 2) {
             if (g_CampaignMode != 0 && g_CampaignMode != 3) (*a)++;     // the two arms of CountCrewGrades
             else if (k != 10)
                 (*a)++;
@@ -651,20 +651,20 @@ void CountRatingGrades(int* a, int* b, int* c)
 inline void CountNewSkill(int slot, int idx, int* count, bool qualified)   // inline: CountCrewQualifications' `false' calls are inlined (sh3.exe aligns the dead loop's label)
 {
     SCrewRec* crew = g_crew;    // local alias of the global for the loop (codegen-recipes item 27)
-    if (g_crew[slot].list[4 + idx] == idx)
+    if (g_crew[slot].m_medalIdx[idx] == idx)
         return;
-    if (!g_crew[slot].m_40)
+    if (!g_crew[slot].m_patrols)
         return;
     if (!qualified) {
         (*count)++;
-        g_crew[slot].quals[idx] = true;
+        g_crew[slot].m_medal[idx] = true;
         return;
     }
     for (int j = 0; j < 4; j++) {
         int n = 0;
-        if (j == idx && crew[slot].list[4 + j] != j) {
+        if (j == idx && crew[slot].m_medalIdx[j] != j) {
             for (int m = 0; m < j; m++)
-                if (crew[slot].list[4 + m] == m)
+                if (crew[slot].m_medalIdx[m] == m)
                     n++;
             if (n == j)
                 (*count)++;
@@ -690,12 +690,12 @@ void CountCrewQualifications(int* off, int* po, int* sea, int* q8, int* q7, int*
         for (int j = g_CrewRanges[k].first; j < g_CrewRanges[k].last; j++) {
             if (g_crew[j].id == -1)
                 continue;
-            g_crew[j].m_40++;
+            g_crew[j].m_patrols++;
             if (!g_CrewQuota[g_CampaignMode].cat[k].count)
                 continue;
-            if (g_crew[j].kind == 1) {
-                g_crew[j].m_5c = true;
-                switch (g_crew[j].grade) {
+            if (g_crew[j].m_healthStatus == 1) {
+                g_crew[j].m_wasWounded = true;
+                switch (g_crew[j].m_grade) {
                 case 0:
                 case 1:
                 case 2:
@@ -715,7 +715,7 @@ void CountCrewQualifications(int* off, int* po, int* sea, int* q8, int* q7, int*
                 CountNewSkill(j, 1, q1, true);
                 CountNewSkill(j, 0, q0, false);
             }
-            if (g_crew[j].kind == 0) {
+            if (g_crew[j].m_healthStatus == 0) {
                 CountNewSkill(j, 7, q7, false);
                 CountNewSkill(j, 6, q6, false);
                 CountNewSkill(j, 3, q3, true);
@@ -726,11 +726,11 @@ void CountCrewQualifications(int* off, int* po, int* sea, int* q8, int* q7, int*
         }
     }
     for (k = 0; k < 13; k++) {
-        if (g_crew[k].id == -1 || g_crew[k].grade < 6)
+        if (g_crew[k].id == -1 || g_crew[k].m_grade < 6)
             continue;
-        g_crew[k].m_40++;
-        if (g_crew[k].kind == 1) {
-            g_crew[k].m_5c = true;
+        g_crew[k].m_patrols++;
+        if (g_crew[k].m_healthStatus == 1) {
+            g_crew[k].m_wasWounded = true;
             if (g_CampaignMode != 0 && g_CampaignMode != 3) {
                 (*off)++;
                 CountNewSkill(k, 8, q8, false);
@@ -751,7 +751,7 @@ void CountCrewQualifications(int* off, int* po, int* sea, int* q8, int* q7, int*
                 CountNewSkill(k, 0, q0, false);
             }
         }
-        if (g_crew[k].kind == 0) {
+        if (g_crew[k].m_healthStatus == 0) {
             if (g_CampaignMode != 0 && g_CampaignMode != 3) {
                 CountNewSkill(k, 7, q7, false);
                 CountNewSkill(k, 6, q6, false);
@@ -823,15 +823,15 @@ void PrepareCareerStart()
     for (int k = 0; k < 12; k++, n++) {
         for (int j = g_CrewRanges[k].first; j < g_CrewRanges[k].last; j++) {
             if (g_crew[j].id != -1 && g_CrewQuota[0].cat[n].count) {
-                if (g_crew[j].grade >= 3)
+                if (g_crew[j].m_grade >= 3)
                     g_nPettyOfficers++;
-                else if (g_crew[j].grade >= 0)
+                else if (g_crew[j].m_grade >= 0)
                     g_nSeamen++;
             }
         }
     }
     for (int i = 0; i < 13; i++) {
-        if (g_crew[i].id != -1 && g_crew[i].grade >= 6) {
+        if (g_crew[i].id != -1 && g_crew[i].m_grade >= 6) {
             if (mode != 0 && mode != 3)
                 g_nOfficers++;
             else if (i != 10)
@@ -949,15 +949,15 @@ void UpdatePortDate()
 {
     if (g_gameMode == 1 || g_gameMode == 7) {
         int career = GIC()->GetCurrentCareer();
-        if (g_daysAtBase < GIC()->m_1d9904 && GIC()->m_curPatrol && GIC()->m_1d9cec) {
+        if (g_daysAtBase < GIC()->m_nbDaysInBase && GIC()->m_curPatrol && GIC()->m_1d9cec) {
             long date, time;
             int endDate = (GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endYear * 100 +
                            GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endMonth) * 100 +
                           GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endDay;
             int endTime = GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endHour * 100 +
-                          GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endMinute;
+                          GIC()->m_patrols[career][GIC()->m_curPatrol - 1].m_endMin;
             g_daysAtBase = 0;
-            AddMinutesToDateAndTime(endDate, endTime, GIC()->m_1d9904 * 1440, &date, &time);
+            AddMinutesToDateAndTime(endDate, endTime, GIC()->m_nbDaysInBase * 1440, &date, &time);
             SplitDate(date, &g_startYear, &g_startMonth, &g_startDay);
             g_startHour = time / 100;
             g_startMinute = time - g_startHour * 100;
@@ -987,49 +987,49 @@ void UpdateCareerRank()
     for (i = 0; i < 12; i++)
         if (g_subAmmoCfg[i].m_type == mode && g_subAmmoCfg[i].m_version == ver)
             break;
-    if (GIC()->m_base != -1) {
-        int flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
-        int year = g_startYear - GIC()->m_flotillas[flot].m_startYear;
+    if (GIC()->m_crtPort != -1) {
+        int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
+        int year = g_startYear - GIC()->m_flotillas[flot].m_date[0];
         int r = (int)(5.0 * (Random32() * 2.3283064365386963e-10));
-        strcpy(GIC()->m_baseName, GIC()->m_flotillas[flot].m_names[year][g_startMonth][g_CampaignMode][r]);
+        strcpy(GIC()->m_patrolArea, GIC()->m_flotillas[flot].m_months[year][g_startMonth - 1][g_CampaignMode][r]);
     } else {
-        strcpy(GIC()->m_baseName, "NULL");
+        strcpy(GIC()->m_patrolArea, "NULL");
     }
-    int flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
+    int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
     int b;
     for (b = 0; b < 10; b++)
-        if (GIC()->m_flotillas[flot].m_bases[b] == GIC()->m_1d9e48 + 750)
+        if (GIC()->m_flotillas[flot].m_base[b] == GIC()->m_startLocation + 750)
             break;
     // SH3A-19 (B, FixDepartureBaseLookup): the home base is not in the flotilla's base list (b == 10 read
-    // m_bases[10]): keep the stored departure point and write it back, as with no base.
-    bool noBaseEntry = GIC()->m_base != -1 && b == 10 && STAB_FIX(FixDepartureBaseLookup);
-    if (GIC()->m_base != -1 && !noBaseEntry) {
+    // m_base[10]): keep the stored departure point and write it back, as with no base.
+    bool noBaseEntry = GIC()->m_crtPort != -1 && b == 10 && STAB_FIX(FixDepartureBaseLookup);
+    if (GIC()->m_crtPort != -1 && !noBaseEntry) {
         CMission mission;
         mission.Deserialize("data/Campaigns/Campaign/Campaign_LND.mis");
-        int id = GIC()->m_flotillas[flot].m_bases[b]; CUnitPosZ* unit = (CUnitPosZ*)mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
+        int id = GIC()->m_flotillas[flot].m_base[b]; CUnitPosZ* unit = (CUnitPosZ*)mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
         if (unit) {
             g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", unit->m_long, NULL);
             g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", unit->m_lat, NULL);
             g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", unit->m_heading, NULL);
         }
-        GIC()->m_base = GIC()->m_1d9e48;
-        GIC()->m_1d9e50 = GIC()->m_flotillas[flot].m_departurePointLong[b];
+        GIC()->m_crtPort = GIC()->m_startLocation;
+        GIC()->m_departurePointLong = GIC()->m_flotillas[flot].m_departurePointLong[b];
         GIC()->m_departurePointLat = GIC()->m_flotillas[flot].m_departurePointLat[b];
-        *(float*)&GIC()->m_1d9e60 = GIC()->m_flotillas[flot].m_heading[b];
+        GIC()->m_departurePointHeading = GIC()->m_flotillas[flot].m_heading[b];
     } else {
         if (noBaseEntry)
-            GIC()->m_base = GIC()->m_1d9e48;    // SH3A-19: as the base branch does
-        if (!noBaseEntry || GIC()->m_1d9e50 != 0.0 || GIC()->m_departurePointLat != 0.0) {   // A2-B-03: a point never set (0 / 0) is not written; the file keeps its last one, as the original's failed lookup left it
-            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_1d9e50, NULL);
+            GIC()->m_crtPort = GIC()->m_startLocation;    // SH3A-19: as the base branch does
+        if (!noBaseEntry || GIC()->m_departurePointLong != 0.0 || GIC()->m_departurePointLat != 0.0) {   // A2-B-03: a point never set (0 / 0) is not written; the file keeps its last one, as the original's failed lookup left it
+            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_departurePointLong, NULL);
             g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", GIC()->m_departurePointLat, NULL);
-            g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", *(float*)&GIC()->m_1d9e60, NULL);
+            g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", GIC()->m_departurePointHeading, NULL);
         }
     }
     g_playerSubIni_7.SaveFile(false);
 }
 
 // Records the start of the current patrol (port, departure point) and writes its description.
-// Base location ids are menu string ids offset by 750 (m_1d9e48 + 750 is the string of the port).
+// Base location ids are menu string ids offset by 750 (m_startLocation + 750 is the string of the port).
 // The description is menu string 0x2e filled with the boat name, position, heading, patrol area,
 // port and end location.  Career modes only (g_gameMode 1 or 7).
 // FUNCTION: SH3 0x004412d0 (the two double stores are a FITTED loop of two (cur*0xba qword index); the `crt' local for the port string id gives sh3.exe's scratch-register phase from the port block on (fmt stored right after GetString(0x2e)))
@@ -1039,27 +1039,27 @@ void UpdateCareerStatus()
         int cur = GIC()->m_curPatrol;
         int career = GIC()->GetCurrentCareer();
         GIC()->m_patrols[career][cur].m_desc[0] = 0;
-        GIC()->m_careers[career][cur].m_16c = GIC()->m_base;
-        GIC()->m_patrols[career][cur].m_endLocation = GIC()->m_1d9e48 + 750;
+        GIC()->m_careers[career][cur].m_16c = GIC()->m_crtPort;
+        GIC()->m_patrols[career][cur].m_endLocation = GIC()->m_startLocation + 750;
         for (int k = 0; k < 2; k++)     // FITTED loop of two (0x4413a7: `imul eax, cur, 0xba` qword index)
-            (&GIC()->m_careers[career][cur].m_170)[k] = (&GIC()->m_1d9e50)[k];
-        *(float*)&GIC()->m_careers[career][cur].m_180 = *(float*)&GIC()->m_1d9e60;
-        if (GIC()->m_careers[career][cur].m_16c != GIC()->m_1d9e48)
-            CP_CAREER_NULL_GRID(GIC()->m_baseName) strcpy(GIC()->m_baseName, "NULL");
-        char* pos = FormatPosition(GIC()->m_base == -1 ? GIC()->m_careers[career][cur - 1].m_170
+            (&GIC()->m_careers[career][cur].m_170)[k] = (&GIC()->m_departurePointLong)[k];
+        GIC()->m_careers[career][cur].m_departurePointHeading = GIC()->m_departurePointHeading;
+        if (GIC()->m_careers[career][cur].m_16c != GIC()->m_startLocation)
+            CP_CAREER_NULL_GRID(GIC()->m_patrolArea) strcpy(GIC()->m_patrolArea, "NULL");
+        char* pos = FormatPosition(GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_170
                                                        : GIC()->m_careers[career][cur].m_170,
-                                   GIC()->m_base == -1 ? GIC()->m_careers[career][cur - 1].m_178
+                                   GIC()->m_crtPort == -1 ? GIC()->m_careers[career][cur - 1].m_178
                                                        : GIC()->m_careers[career][cur].m_178,
                                    false);
         char* port;
-        if (GIC()->m_base == -1)
+        if (GIC()->m_crtPort == -1)
             port = GIC()->m_careers[career][cur - 1].m_portName;
         else {
             int crt = GIC()->m_careers[career][cur].m_16c + 750;
             port = g_MenuStrings.GetString(crt);
         }
         float heading;
-        if (GIC()->m_base == -1)
+        if (GIC()->m_crtPort == -1)
             heading = *(float*)&GIC()->m_careers[career][cur - 1].m_180;
         else
             heading = *(float*)&GIC()->m_careers[career][cur].m_180;
@@ -1068,14 +1068,14 @@ void UpdateCareerStatus()
         if (StabOn()) {   // UI-12: a checked format, cut to m_desc[0x200]
             char* boat_ = g_BoatNames[g_CampaignMode][g_subVersion] + 6;
             char* loc_ = g_MenuStrings.GetString(loc);
-            unsigned int sl_ = StabSLen(boat_, pos, GIC()->m_baseName, port);
+            unsigned int sl_ = StabSLen(boat_, pos, GIC()->m_patrolArea, port);
             if (StabSLen(loc_) > sl_)
                 sl_ = StabSLen(loc_);
             StabFmtCut(GIC()->m_patrols[career][cur].m_desc, sizeof(GIC()->m_patrols[career][cur].m_desc), fmt, "ssfsss", sl_,
-                       boat_, pos, (double)heading, GIC()->m_baseName, port, loc_);
+                       boat_, pos, (double)heading, GIC()->m_patrolArea, port, loc_);
         } else
         sprintf(GIC()->m_patrols[career][cur].m_desc, fmt, g_BoatNames[g_CampaignMode][g_subVersion] + 6, pos,
-                (double)heading, GIC()->m_baseName, port, g_MenuStrings.GetString(loc));
+                (double)heading, GIC()->m_patrolArea, port, g_MenuStrings.GetString(loc));
     }
 }
 
@@ -1112,38 +1112,38 @@ void SaveCareer()
     SYSTEMTIME st;
     int patrol = GIC()->m_curPatrol;
     int career = GIC()->GetCurrentCareer();
-    PATS(patrol).m_year = g_startYear;
-    PATS(patrol).m_month = g_startMonth;
-    PATS(patrol).m_day = g_startDay;
-    PATS(patrol).m_hour = g_startHour;
-    PATS(patrol).m_minute = g_startMinute;
-    PATS(patrol).m_campaign = g_CampaignMode;
-    PATS(patrol).m_campaignFlag = g_subVersion;
+    PATS(patrol).m_startYear = g_startYear;
+    PATS(patrol).m_startMonth = g_startMonth;
+    PATS(patrol).m_startDay = g_startDay;
+    PATS(patrol).m_startHour = g_startHour;
+    PATS(patrol).m_startMin = g_startMinute;
+    PATS(patrol).m_subType = g_CampaignMode;
+    PATS(patrol).m_subVersion = g_subVersion;
     GetLocalTime(&st);
     PATS(patrol).m_realYear = st.wYear;
     PATS(patrol).m_realMonth = st.wMonth;
     PATS(patrol).m_realDay = st.wDay;
     PATS(patrol).m_realHour = st.wHour;
-    PATS(patrol).m_realMinute = st.wMinute;
-    PATS(patrol).m_flotilla = GIC()->m_flotList[GIC()->m_flotSel];
-    PATS(patrol).m_startLocation = GIC()->m_1d9e48 + 750;
-    PATS(patrol).m_endLocation = GIC()->m_1d9e48 + 750;
+    PATS(patrol).m_realMin = st.wMinute;
+    PATS(patrol).m_flotilla = GIC()->m_flotList[GIC()->m_flotillaIdx];
+    PATS(patrol).m_startLocation = GIC()->m_startLocation + 750;
+    PATS(patrol).m_endLocation = GIC()->m_startLocation + 750;
     int loc = PATS(patrol).m_startLocation; strcpy(RECS.m_portName, g_MenuStrings.GetString(loc));
-    RECS.m_170 = GIC()->m_1d9e50;
+    RECS.m_170 = GIC()->m_departurePointLong;
     RECS.m_178 = GIC()->m_departurePointLat;
-    RECS.m_180 = GIC()->m_1d9e60;
+    RECS.m_departurePointHeading = GIC()->m_departurePointHeading;
     RECS.m_rank = g_PlayerRank;
     PATS(patrol).m_renown = g_PlayerRenown;
-    strcpy(PATS(patrol).m_subName, GIC()->m_subName);
-    strcpy(PATS(patrol).m_patrolArea, GIC()->m_baseName);
+    strcpy(PATS(patrol).m_subName, GIC()->m_subUnitName);
+    strcpy(PATS(patrol).m_patrolArea, GIC()->m_patrolArea);
     for (int m = 0; m < 7; m++)
         PATS(patrol).m_5f1c[m] = GIC()->m_medalsInPatrol[m];
-    PATS(patrol).m_5f38 = GIC()->m_1feaf8;
-    PATS(patrol).m_5f40 = GIC()->m_1feb00;
+    PATS(patrol).m_5f38 = GIC()->m_promotions;
+    PATS(patrol).m_5f40 = GIC()->m_assignQual;
     PATS(patrol).m_5f00[6] = 0;
     PATS(patrol).m_5f00[5] = 0;
     PATS(patrol).m_5f00[4] = 0;
-    PATS(patrol).m_6dd4 = GIC()->m_1d9904;
+    PATS(patrol).m_6dd4 = GIC()->m_nbDaysInBase;
     MakeCareerDir(path);
     sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Patrols_0.cfg", GetUserPath(), g_PlayerName);
     g_subIni_8.Destroy();
@@ -1157,14 +1157,14 @@ void SaveCareer()
     g_careers0Ini_0j.CreateIniData(path);
     strcpy(RECS.m_name, g_PlayerName);
     RECS.m_rank = g_PlayerRank;
-    RECS.m_z01[0] = GIC()->m_boatType;
-    RECS.m_168 = GIC()->m_1d9e48 + 750;
-    RECS.m_16c = GIC()->m_base;
+    RECS.m_z01[0] = GIC()->m_coningTower;
+    RECS.m_168 = GIC()->m_startLocation + 750;
+    RECS.m_16c = GIC()->m_crtPort;
     RECS.m_experience = g_playerExperience;
     RECS.m_renown = g_PlayerRenown;
     strcpy(RECS.m_e0[0], GIC()->m_e0[0]);
     for (int g = 0; g < 6; g++)
-        RECS.m_z01[1 + g] = GIC()->m_guns[g];
+        RECS.m_z01[1 + g] = GIC()->m_guns[g + 1];
     for (int u = 0; u < 8; u++)
         RECS.m_upg[u] = GIC()->m_upgrades[u];
     for (int v = 8; v < 12; v++)
@@ -1206,15 +1206,15 @@ void SaveCareer()
 // flotilla than the regular transfer picks).  Fixed: `<=' in both, so the regular transfer runs on the 1st.
 static inline bool StabFlotillaAt(int f, int date)
 {
-    int last = GIC()->m_flotillas[f].m_nPeriods - 1;
-    int end = (GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last]) * 100 + 31;
-    return date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1
+    int last = GIC()->m_flotillas[f].m_nbBases - 1;
+    int end = (GIC()->m_flotillas[f].m_date1[last] * 100 + GIC()->m_flotillas[f].m_month1[last]) * 100 + 31;
+    return date >= (GIC()->m_flotillas[f].m_date[0] * 100 + GIC()->m_flotillas[f].m_month[0]) * 100 + 1
         && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end);
 }
 // V-01: is any flotilla available at `date' (the test of UpdateCareerAfterDays)?
 static bool StabAnyFlotillaAt(int date)
 {
-    for (int f = 0; f < GIC()->m_nFlotillas; f++)
+    for (int f = 0; f < GIC()->m_nbFlotilla; f++)
         if (StabFlotillaAt(f, date))
             return true;
     return false;
@@ -1224,15 +1224,15 @@ static bool StabAnyFlotillaAt(int date)
 static int StabLastFlotilla(int sel)
 {
     int best = -1, bestEnd = 0;
-    for (int f = 0; f < GIC()->m_nFlotillas; f++) {
-        if (GIC()->m_flotillas[f].m_id == sel)
+    for (int f = 0; f < GIC()->m_nbFlotilla; f++) {
+        if (GIC()->m_flotillas[f].m_flotilla == sel)
             return sel;
-        int last = GIC()->m_flotillas[f].m_nPeriods - 1;
+        int last = GIC()->m_flotillas[f].m_nbBases - 1;
         if (last < 0)
             continue;
-        int end = GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last];
+        int end = GIC()->m_flotillas[f].m_date1[last] * 100 + GIC()->m_flotillas[f].m_month1[last];
         if (best == -1 || end > bestEnd) {
-            best = GIC()->m_flotillas[f].m_id;
+            best = GIC()->m_flotillas[f].m_flotilla;
             bestEnd = end;
         }
     }
@@ -1244,25 +1244,25 @@ void UpdateCareerAfterDays()
 {
     int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
     int n = 0;
-    if (GIC()->m_flotSel == -1)
-        GIC()->m_flotSel = 0;
-    int sel = GIC()->m_flotList[GIC()->m_flotSel];
+    if (GIC()->m_flotillaIdx == -1)
+        GIC()->m_flotillaIdx = 0;
+    int sel = GIC()->m_flotList[GIC()->m_flotillaIdx];
     int f;
-    for (f = 0; f < GIC()->m_nFlotillas; f++) {
-        int last = GIC()->m_flotillas[f].m_nPeriods - 1;
-        int end = (GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last]) * 100 + 31;
-        if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end)) {   // A3-G1-09
-            GIC()->m_flotList[n] = GIC()->m_flotillas[f].m_id;
-            if (sel == GIC()->m_flotillas[f].m_id)
-                GIC()->m_flotSel = n;
+    for (f = 0; f < GIC()->m_nbFlotilla; f++) {
+        int last = GIC()->m_flotillas[f].m_nbBases - 1;
+        int end = (GIC()->m_flotillas[f].m_date1[last] * 100 + GIC()->m_flotillas[f].m_month1[last]) * 100 + 31;
+        if (date >= (GIC()->m_flotillas[f].m_date[0] * 100 + GIC()->m_flotillas[f].m_month[0]) * 100 + 1 && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end)) {   // A3-G1-09
+            GIC()->m_flotList[n] = GIC()->m_flotillas[f].m_flotilla;
+            if (sel == GIC()->m_flotillas[f].m_flotilla)
+                GIC()->m_flotillaIdx = n;
             n++;
         }
     }
-    for (int i = n; i < GIC()->m_nFlotillas; i++)
+    for (int i = n; i < GIC()->m_nbFlotilla; i++)
         GIC()->m_flotList[i] = -1;
-    if (GIC()->m_flotList[GIC()->m_flotSel] == -1) {
-        GIC()->m_flotSel = 0;
-        if (GIC()->m_flotList[GIC()->m_flotSel] == -1) {
+    if (GIC()->m_flotList[GIC()->m_flotillaIdx] == -1) {
+        GIC()->m_flotillaIdx = 0;
+        if (GIC()->m_flotList[GIC()->m_flotillaIdx] == -1) {
             // V-01: no flotilla is left at this date (stock data: from 1 July 1945; GWX: 31 May 1945).  The original
             // leaves the game here without a word, also from the at-sea career tick (CGameInfo's 10-second update
             // -> UpdateCareerDate), which loses the patrol.  Fixed: the boat stays with the flotilla it had (or the
@@ -1285,11 +1285,11 @@ void UpdateAvailableFlotillas()
 {
     int date = (g_startYear * 100 + g_startMonth) * 100 + g_startDay;
     int n = 0;
-    for (int f = 0; f < GIC()->m_nFlotillas; f++) {
-        int last = GIC()->m_flotillas[f].m_nPeriods - 1;
-        int end = (GIC()->m_flotillas[f].m_endYear[last] * 100 + GIC()->m_flotillas[f].m_endMonth[last]) * 100 + 31;
-        if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end))   // A3-G1-09
-            GIC()->m_flotList[n++] = GIC()->m_flotillas[f].m_id;
+    for (int f = 0; f < GIC()->m_nbFlotilla; f++) {
+        int last = GIC()->m_flotillas[f].m_nbBases - 1;
+        int end = (GIC()->m_flotillas[f].m_date1[last] * 100 + GIC()->m_flotillas[f].m_month1[last]) * 100 + 31;
+        if (date >= (GIC()->m_flotillas[f].m_date[0] * 100 + GIC()->m_flotillas[f].m_month[0]) * 100 + 1 && (STAB_FIX(FixFlotillaLastDay) ? date <= end : date < end))   // A3-G1-09
+            GIC()->m_flotList[n++] = GIC()->m_flotillas[f].m_flotilla;
     }
 }
 
@@ -1301,12 +1301,12 @@ void UpdateCareerDate()
 {
     char text[100];
     char msg[100];
-    int flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
+    int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
     int year = g_startYear;
     int date = (year * 100 + g_startMonth) * 100 + g_startDay;
-    int last = GIC()->m_flotillas[flot].m_nPeriods - 1;
-    int end = (GIC()->m_flotillas[flot].m_endYear[last] * 100 + GIC()->m_flotillas[flot].m_endMonth[last]) * 100 + 31;
-    if (date >= (GIC()->m_flotillas[flot].m_startYear * 100 + GIC()->m_flotillas[flot].m_startMonth) * 100 + 1 && date <= end) {
+    int last = GIC()->m_flotillas[flot].m_nbBases - 1;
+    int end = (GIC()->m_flotillas[flot].m_date1[last] * 100 + GIC()->m_flotillas[flot].m_month1[last]) * 100 + 31;
+    if (date >= (GIC()->m_flotillas[flot].m_date[0] * 100 + GIC()->m_flotillas[flot].m_month[0]) * 100 + 1 && date <= end) {
         UpdateCareerAfterDays();
     } else if (StabOn() && !StabAnyFlotillaAt(date)) {
         // V-01: the selected flotilla has ended and no other is available: the list is not cleared (the original
@@ -1323,16 +1323,16 @@ void UpdateCareerDate()
         GIC()->m_flotList[6] = -1;
         GIC()->m_flotList[7] = -1;
         UpdateCareerAfterDays();
-        GIC()->m_flotSel = -1;
-        for (int f = 0; f < GIC()->m_nFlotillas; f++) {
+        GIC()->m_flotillaIdx = -1;
+        for (int f = 0; f < GIC()->m_nbFlotilla; f++) {
             for (int n = 0; n < GIC()->m_flotillas[f].m_nbDate; n++) {
-                int lastf = GIC()->m_flotillas[f].m_nPeriods - 1;
-                int endf = (GIC()->m_flotillas[f].m_endYear[lastf] * 100 + GIC()->m_flotillas[f].m_endMonth[lastf]) * 100 + 31;
-                if (date >= (GIC()->m_flotillas[f].m_startYear * 100 + GIC()->m_flotillas[f].m_startMonth) * 100 + 1 &&
+                int lastf = GIC()->m_flotillas[f].m_nbBases - 1;
+                int endf = (GIC()->m_flotillas[f].m_date1[lastf] * 100 + GIC()->m_flotillas[f].m_month1[lastf]) * 100 + 31;
+                if (date >= (GIC()->m_flotillas[f].m_date[0] * 100 + GIC()->m_flotillas[f].m_month[0]) * 100 + 1 &&
                     date <= endf) {
                     int i;
                     for (i = 0; i < 8; i++)
-                        if (GIC()->m_flotillas[f].m_id == GIC()->m_flotList[i])
+                        if (GIC()->m_flotillas[f].m_flotilla == GIC()->m_flotList[i])
                             break;
                     if (i == 8) {
                         i = 0;
@@ -1342,8 +1342,8 @@ void UpdateCareerDate()
                             exit(0);
                         }
                     }
-                    GIC()->m_flotSel = i;
-                    flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
+                    GIC()->m_flotillaIdx = i;
+                    flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
                     char* fmt = g_MenuStrings.GetString(0x39);
                     STAB_DO(char* s_ = g_MenuStrings.GetString(flot + 0x386); StabFmtCut(msg, sizeof(msg), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(msg, fmt, g_MenuStrings.GetString(flot + 0x386)))   // UI-12
                     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
@@ -1354,14 +1354,14 @@ void UpdateCareerDate()
                     break;
                 }
             }
-            if (GIC()->m_flotSel != -1)
+            if (GIC()->m_flotillaIdx != -1)
                 break;
         }
     }
-    for (int i = 0; i < GIC()->m_flotillas[flot].m_nPeriods; i++) {
+    for (int i = 0; i < GIC()->m_flotillas[flot].m_nbBases; i++) {
         if (date >= (GIC()->m_flotillas[flot].m_date0[i] * 100 + GIC()->m_flotillas[flot].m_month0[i]) * 100 + 1 &&
-            date <= (GIC()->m_flotillas[flot].m_endYear[i] * 100 + GIC()->m_flotillas[flot].m_endMonth[i]) * 100 + 31 &&
-            GIC()->m_1d9e48 != GIC()->m_flotillas[flot].m_base[i] - 750) {
+            date <= (GIC()->m_flotillas[flot].m_date1[i] * 100 + GIC()->m_flotillas[flot].m_month1[i]) * 100 + 31 &&
+            GIC()->m_startLocation != GIC()->m_flotillas[flot].m_base[i] - 750) {
             int base = GIC()->m_flotillas[flot].m_base[i];
             char* fmt = g_MenuStrings.GetString(0x2d);
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
@@ -1370,7 +1370,7 @@ void UpdateCareerDate()
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
-            GIC()->m_1d9e48 = GIC()->m_flotillas[flot].m_base[i] - 750;
+            GIC()->m_startLocation = GIC()->m_flotillas[flot].m_base[i] - 750;
         }
     }
 }
@@ -1379,15 +1379,15 @@ void UpdateCareerDate()
 // FUNCTION: SH3 0x00443060 (the date computed in the loop from year/month locals: cl hoists it after the zero-trip test and keeps it in memory, as sh3.exe; s/e locals as CPageCareerMain::UpdateBase)
 void UpdateFlotillaBase()
 {
-    int flot = GIC()->m_flotList[GIC()->m_flotSel] - 0x386;
+    int flot = GIC()->m_flotList[GIC()->m_flotillaIdx] - 0x386;
     int year = g_startYear;
     int month = g_startMonth;
-    for (int i = 0; i < GIC()->m_flotillas[flot].m_nPeriods; i++) {
+    for (int i = 0; i < GIC()->m_flotillas[flot].m_nbBases; i++) {
         int s = (GIC()->m_flotillas[flot].m_date0[i] * 100 + GIC()->m_flotillas[flot].m_month0[i]) * 100 + 1;
-        int e = (GIC()->m_flotillas[flot].m_endYear[i] * 100 + GIC()->m_flotillas[flot].m_endMonth[i]) * 100 + 31;
+        int e = (GIC()->m_flotillas[flot].m_date1[i] * 100 + GIC()->m_flotillas[flot].m_month1[i]) * 100 + 31;
         int d = (year * 100 + month) * 100 + 1;
         if (d >= s && d <= e &&
-            GIC()->m_1d9e48 != GIC()->m_flotillas[flot].m_base[i] - 750) {
+            GIC()->m_startLocation != GIC()->m_flotillas[flot].m_base[i] - 750) {
             char text[100];
             int base = GIC()->m_flotillas[flot].m_base[i];
             char* fmt = g_MenuStrings.GetString(0x2d);
@@ -1397,7 +1397,7 @@ void UpdateFlotillaBase()
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
-            GIC()->m_1d9e48 = GIC()->m_flotillas[flot].m_base[i] - 750;
+            GIC()->m_startLocation = GIC()->m_flotillas[flot].m_base[i] - 750;
         }
     }
 }
@@ -1409,9 +1409,9 @@ void UpdateFlotillaBase(int career, int patrol)
     int year = GIC()->m_patrols[career][patrol].m_endYear;
     int flot = GIC()->m_patrols[career][patrol].m_flotilla - 0x386;
     int month = GIC()->m_patrols[career][patrol].m_endMonth;
-    for (int i = 0; i < GIC()->m_flotillas[flot].m_nPeriods; i++) {
+    for (int i = 0; i < GIC()->m_flotillas[flot].m_nbBases; i++) {
         int s = (GIC()->m_flotillas[flot].m_date0[i] * 100 + GIC()->m_flotillas[flot].m_month0[i]) * 100 + 1;
-        int e = (GIC()->m_flotillas[flot].m_endYear[i] * 100 + GIC()->m_flotillas[flot].m_endMonth[i]) * 100 + 31;
+        int e = (GIC()->m_flotillas[flot].m_date1[i] * 100 + GIC()->m_flotillas[flot].m_month1[i]) * 100 + 31;
         int d = (year * 100 + month) * 100 + 1;
         if (d >= s && d <= e &&
             GIC()->m_patrols[career][patrol].m_endLocation != GIC()->m_flotillas[flot].m_base[i]) {
@@ -1425,7 +1425,7 @@ void UpdateFlotillaBase(int career, int patrol)
             else
                 g_pMessageBox->ShowOK(NULL, text);
             GIC()->m_patrols[career][patrol].m_endLocation = GIC()->m_flotillas[flot].m_base[i];
-            GIC()->m_1d9e48 = GIC()->m_patrols[career][patrol].m_endLocation - 750;
+            GIC()->m_startLocation = GIC()->m_patrols[career][patrol].m_endLocation - 750;
         }
     }
 }
@@ -1487,23 +1487,23 @@ void StartNewPatrol()
     int patrol = GIC()->m_curPatrol - 1;
     int career = GIC()->GetCurrentCareer();
     SYSTEMTIME st;
-    PATS(patrol).m_number = patrol;
+    PATS(patrol).m_patrolNumber = patrol;
     PATS(patrol).m_endYear = g_pGame->m_sim->m_time.wYear;
     PATS(patrol).m_endMonth = g_pGame->m_sim->m_time.wMonth;
     PATS(patrol).m_endDay = g_pGame->m_sim->m_time.wDay;
     PATS(patrol).m_endHour = g_pGame->m_sim->m_time.wHour;
-    PATS(patrol).m_endMinute = g_pGame->m_sim->m_time.wMinute;
+    PATS(patrol).m_endMin = g_pGame->m_sim->m_time.wMinute;
     GetLocalTime(&st);
     PATS(patrol).m_realYear = st.wYear;
     PATS(patrol).m_realMonth = st.wMonth;
     PATS(patrol).m_realDay = st.wDay;
     PATS(patrol).m_realHour = st.wHour;
-    PATS(patrol).m_realMinute = st.wMinute;
-    PATS(patrol).m_campaign = g_CampaignMode;
-    PATS(patrol).m_campaignFlag = g_subVersion;
+    PATS(patrol).m_realMin = st.wMinute;
+    PATS(patrol).m_subType = g_CampaignMode;
+    PATS(patrol).m_subVersion = g_subVersion;
     UpdateFlotillaBase();
-    PATS(patrol).m_endLocation = GIC()->m_1d9e48 + 750;
-    strcpy(PATS(patrol).m_subName, GIC()->m_subName);
+    PATS(patrol).m_endLocation = GIC()->m_startLocation + 750;
+    strcpy(PATS(patrol).m_subName, GIC()->m_subUnitName);
     int q0;
     int q1;
     int q2;
@@ -1542,39 +1542,39 @@ void StartNewPatrol()
     PATS(patrol).m_5f1c[2] = q2;
     PATS(patrol).m_5f1c[1] = q1;
     PATS(patrol).m_5f1c[0] = q0;
-    strcpy(PATS(patrol).m_patrolArea, GIC()->m_baseName);
+    strcpy(PATS(patrol).m_patrolArea, GIC()->m_patrolArea);
     PATS(patrol).m_5f44 = g_lastHull / GIC()->m_hull * 100.0f;
     if (PATS(patrol).m_renown >= GIC()->m_renownStepCrew) {
         if (PATS(patrol).m_5f1c[5] > (int)(PATS(patrol).m_renown / GIC()->m_renownStepCrew))
             PATS(patrol).m_5f1c[5] = (int)(PATS(patrol).m_renown / GIC()->m_renownStepCrew);
     } else
         PATS(patrol).m_5f1c[5] = 0;
-    if (PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage >= GIC()->m_sunkInPatrol) {
-        if (PATS(patrol).m_5f1c[4] > (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrol))
-            PATS(patrol).m_5f1c[4] = (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrol);
+    if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrol) {
+        if (PATS(patrol).m_5f1c[4] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol))
+            PATS(patrol).m_5f1c[4] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol);
     } else
         PATS(patrol).m_5f1c[4] = 0;
-    if (PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage >= GIC()->m_renownStep2ndClass) {
-        if (PATS(patrol).m_5f1c[0] > (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_renownStep2ndClass))
-            PATS(patrol).m_5f1c[0] = (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_renownStep2ndClass);
+    if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_renownStep2ndClass) {
+        if (PATS(patrol).m_5f1c[0] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_renownStep2ndClass))
+            PATS(patrol).m_5f1c[0] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_renownStep2ndClass);
     } else
         PATS(patrol).m_5f1c[0] = 0;
-    if (PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage >= GIC()->m_sunkInPatrol1stClass) {
-        if (PATS(patrol).m_5f1c[1] > (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrol1stClass))
-            PATS(patrol).m_5f1c[1] = (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrol1stClass);
+    if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrol1stClass) {
+        if (PATS(patrol).m_5f1c[1] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol1stClass))
+            PATS(patrol).m_5f1c[1] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrol1stClass);
     } else
         PATS(patrol).m_5f1c[1] = 0;
-    if (PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage >= GIC()->m_sunkInPatrolGerman) {
-        if (PATS(patrol).m_5f1c[2] > (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrolGerman))
-            PATS(patrol).m_5f1c[2] = (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrolGerman);
+    if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrolGerman) {
+        if (PATS(patrol).m_5f1c[2] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolGerman))
+            PATS(patrol).m_5f1c[2] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolGerman);
     } else
         PATS(patrol).m_5f1c[2] = 0;
-    if (PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage >= GIC()->m_sunkInPatrolKnights) {
-        if (PATS(patrol).m_5f1c[3] > (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrolKnights))
-            PATS(patrol).m_5f1c[3] = (int)((PATS(patrol).m_warshipTonnage + PATS(patrol).m_merchantTonnage) / GIC()->m_sunkInPatrolKnights);
+    if (PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk >= GIC()->m_sunkInPatrolKnights) {
+        if (PATS(patrol).m_5f1c[3] > (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolKnights))
+            PATS(patrol).m_5f1c[3] = (int)((PATS(patrol).m_warshipTonnageSunk + PATS(patrol).m_merchantTonnageSunk) / GIC()->m_sunkInPatrolKnights);
     } else
         PATS(patrol).m_5f1c[3] = 0;
-    PATS(patrol).m_flotilla = GIC()->m_flotList[GIC()->m_flotSel];
+    PATS(patrol).m_flotilla = GIC()->m_flotList[GIC()->m_flotillaIdx];
     if (PATS(patrol).m_renown >= GIC()->m_renownStep[3])
         PATS(patrol).m_5f38 = 4;
     else if (PATS(patrol).m_renown >= GIC()->m_renownStep[2])
@@ -1601,8 +1601,8 @@ void StartNewPatrol()
     if (PATS(patrol).m_5f1c[0] > q0)
         PATS(patrol).m_5f1c[0] = q0;
     PATS(patrol).m_5f40 = (char)InitQualificationFlags() != 0;
-    GIC()->m_1feaf8 = PATS(patrol).m_5f38;
-    GIC()->m_1feb00 = PATS(patrol).m_5f40;
+    GIC()->m_promotions = PATS(patrol).m_5f38;
+    GIC()->m_assignQual = PATS(patrol).m_5f40;
     for (int m = 0; m < 7; m++)
         GIC()->m_medalsInPatrol[m] = PATS(patrol).m_5f1c[m];
     PATS(patrol).m_6dd4 = g_daysAtBase;
