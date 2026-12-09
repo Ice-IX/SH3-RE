@@ -286,7 +286,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
                 m->textures[sub + 1] = t;
                 t->refcount++;
                 // the texture of its own takes the layer chunk's ID
-                memcpy(t->ID, data, 8);
+                memcpy(t->ID, data, sizeof(t->ID));
             }
         }
         *d = pendingTex != 0;
@@ -336,7 +336,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
         break;
     case 11:                                            // clone request
         clones = new(__FILE__, __LINE__) sCloneRequest(&clones, sub);
-        memcpy(clones->ID, data, 8);
+        memcpy(clones->ID, data, sizeof(clones->ID));
         ((sCloneRequest *)clones)->d = *(sCloneRequest::Data *)(data + 8);
         return 0;
     case 10: {                                          // controller
@@ -362,7 +362,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             default: c = sRuntimeClass::Create(data + 0x11, &sRuntimeInstance::globallist, (unsigned int)world, 0);
             }
             if (c)
-                memcpy(c->ID, data, 8);
+                memcpy(c->ID, data, sizeof(c->ID));
             return 0;
         }
         n = sub;
@@ -479,7 +479,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
             if (!c)
                 break;
             if (!proto)
-                memcpy(c->ID, data, 8);
+                memcpy(c->ID, data, sizeof(c->ID));
             ((sRefTarget *)c)->refcount++;
             if (c->IsKindOf(0x12)) {
                 ((sController *)c)->self = (sController *)c;
@@ -541,7 +541,7 @@ int cEngAnswer::Answer(int cmd, int sub, int size)
                 (c = proto->Clone())->Link((sAutoList **)list);
             else
                 c = sRuntimeClass::Create(data + 0x11, list, (unsigned int)world, 0);
-            STAB_RETV(!c, 0) memcpy(c->ID, data, 8);     // KRN-06: CreateInstance failed
+            STAB_RETV(!c, 0) memcpy(c->ID, data, sizeof(c->ID));     // KRN-06: CreateInstance failed
             return 0;
         }
         break;

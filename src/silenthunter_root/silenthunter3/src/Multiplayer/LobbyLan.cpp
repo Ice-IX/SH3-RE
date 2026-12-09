@@ -256,7 +256,7 @@ void CLobbyLan::OnSession(char code, int err, int count, int id, char *name, int
             SLanSession s;
             s.m_nPing = id;
             s.m_nId = count;
-            strncpy(s.m_Name, name, 0x21);
+            strncpy(s.m_Name, name, sizeof(s.m_Name));
             s.m_n2C = f;
             s.m_n30 = g;
             m_Sessions.push_back(s);

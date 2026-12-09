@@ -734,8 +734,8 @@ void CMission::UpdateUnitsConfiguration()
 CMission::CMission(CMission *o)
 {
     m_bMultiplayer = o->m_bMultiplayer;
-    strncpy(m_szTitle, o->m_szTitle, 0x40);
-    strncpy(m_szBriefing, o->m_szBriefing, 10000);
+    strncpy(m_szTitle, o->m_szTitle, sizeof(m_szTitle));
+    strncpy(m_szBriefing, o->m_szBriefing, sizeof(m_szBriefing));
     m_nWeather275c = o->m_nWeather275c;
     m_nWeather2760 = o->m_nWeather2760;
     m_nWeather2764 = o->m_nWeather2764;

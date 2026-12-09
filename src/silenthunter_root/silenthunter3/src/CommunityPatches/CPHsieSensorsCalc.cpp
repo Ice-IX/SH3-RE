@@ -25,7 +25,7 @@ const float kSnorkelCap[3] = { 0.45f, 0.25f, 0.0f };                // .pconst 0
 unsigned Bits(float f)
 {
     unsigned u;
-    memcpy(&u, &f, 4);
+    memcpy(&u, &f, sizeof(u));
     return u;
 }
 }

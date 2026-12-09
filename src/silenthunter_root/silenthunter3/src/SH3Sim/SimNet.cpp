@@ -155,7 +155,7 @@ void SimSerLink(CMsgStream *s, CSimController *c)
                 s->error = true;
             else {
                 unsigned short x;
-                memcpy(&x, s->buffer + s->pos, 2);
+                memcpy(&x, s->buffer + s->pos, sizeof(x));
                 ((unsigned char *)&id.id)[0] = (unsigned char)(x >> 8);
                 ((unsigned char *)&id.id)[1] = (unsigned char)x;
                 s->pos += 2;

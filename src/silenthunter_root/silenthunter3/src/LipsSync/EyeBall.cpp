@@ -26,7 +26,7 @@ sRuntimeInstance *FindMorphCtl(char *name, sObject *obj)
             continue;
         char *p = d->m_pData + strlen(d->name) + 5;
         unsigned int id[2];
-        memcpy(id, p, 8);
+        memcpy(id, p, sizeof(id));
         p += 8;
         unsigned int len = strlen(p) + 1;   // a named length: p keeps ebx, lt is spilled (item 20)
         if (p + len > d->m_pData + d->m_nSize)

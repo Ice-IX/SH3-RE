@@ -142,7 +142,7 @@ void CPageSingleMission::LoadMission()
     m_desc[0] = 0;
     CMission mission;
     mission.Deserialize(path);
-    strncpy(m_desc, mission.m_szBriefing, 10000);
+    strncpy(m_desc, mission.m_szBriefing, sizeof(m_desc));
     if (m_units->m_state) {
         ((CSubTypeList*)&m_unitList)->Fill((CSubTypeListCtl*)m_units, &mission);
         SMisUnitEntry* e = (SMisUnitEntry*)((CReplayList*)&m_unitList)->Get(m_units->m_sel); STAB_RET(!e)   // SH3B-50: no selectable player unit

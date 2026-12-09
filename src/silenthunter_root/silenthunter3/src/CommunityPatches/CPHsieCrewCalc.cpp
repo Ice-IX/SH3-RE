@@ -45,7 +45,7 @@ static const float kO2Activity[4] = {0.7f, 1.0f, 1.3f, 1.5f};
 static unsigned FloatBits(float f)
 {
     unsigned u;
-    memcpy(&u, &f, 4);
+    memcpy(&u, &f, sizeof(u));
     return u;
 }
 

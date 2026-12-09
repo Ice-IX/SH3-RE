@@ -215,8 +215,8 @@ void CLobbyRemote::Login(char *user, char *password)
 {
     if (!user)
         return;
-    strncpy(m_szUser, user, 0x10);
-    strncpy(m_szPassword, password, 0x11);
+    strncpy(m_szUser, user, sizeof(m_szUser));
+    strncpy(m_szPassword, password, sizeof(m_szPassword));
     if (!CGSLobbyRemote::Login(m_Routers, m_Routers[0].port, user, password, "SH3PC1.0")) {
         m_nError = 5004;
         return;
@@ -266,7 +266,7 @@ int CLobbyRemote::Join(SRemoteSession *s, char *password)
         return 7;
     }
     m_Session = *s;
-    strncpy(m_Session.m_szPassword, password, 0x11);
+    strncpy(m_Session.m_szPassword, password, sizeof(m_Session.m_szPassword));
     JoinSession(m_Session.m_nLobby, m_Session.m_nId, password, m_Session.m_szInfo, m_szGameName, "", 0);
     m_nState = 8;
     return LOBBY_OK;

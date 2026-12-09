@@ -165,7 +165,7 @@ void CPageNetSync::SendText(const char* text, float time)
     msg->m_To = m_id;
     msg->m_time = time;
     msg->m_world = MsgNet::GetDefaultIDManager()->GetLocalMachine();
-    strncpy(msg->m_text, text, 0x100);
+    strncpy(msg->m_text, text, sizeof(msg->m_text));
     msg->m_text[0xff] = 0;
     MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
 }

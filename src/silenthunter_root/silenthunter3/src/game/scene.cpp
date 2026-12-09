@@ -1670,11 +1670,11 @@ int CSceneLoader::Answer(int type, int sub, int size)
         id[0] = ((unsigned int *)Chunk())[0];
         id[1] = ((unsigned int *)Chunk())[1];
         sObject *obj = *objectList;
-        if (!obj || memcmp(obj->ID, id, 8))
+        if (!obj || memcmp(obj->ID, id, sizeof(obj->ID)))
         {
             ret = cEngAnswer::Answer(4, sub, size);
             obj = *objectList;
-            if (STAB_SEL(obj ? !memcmp(obj->ID, id, 8) : !g_bObjectUnlit && g_bObjectFlag2, !obj || !memcmp(obj->ID, id, 8)))   // SIM-216: a load that gave no object is logged below unless the flags skip both uses of obj (1.4b's silent path)
+            if (STAB_SEL(obj ? !memcmp(obj->ID, id, sizeof(obj->ID)) : !g_bObjectUnlit && g_bObjectFlag2, !obj || !memcmp(obj->ID, id, sizeof(obj->ID))))   // SIM-216: a load that gave no object is logged below unless the flags skip both uses of obj (1.4b's silent path)
             {
                 if (g_bObjectUnlit && obj->geometry)
                     obj->geometry->_unk_0xa5 &= ~4;

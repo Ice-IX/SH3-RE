@@ -155,7 +155,7 @@ __declspec(noinline) bool SimReadInt(CMsgStream *s, void *v)        // FITTED no
     unsigned int x;
     if (s->error) return false;
     if (s->pos + 4 > s->size) { s->error = true; return false; }
-    memcpy(&x, s->buffer + s->pos, 4);
+    memcpy(&x, s->buffer + s->pos, sizeof(x));
     ((unsigned char *)v)[0] = (unsigned char)(x >> 24);
     ((unsigned char *)v)[1] = (unsigned char)(x >> 16);
     ((unsigned char *)v)[2] = (unsigned char)(x >> 8);
@@ -219,7 +219,7 @@ bool SimReadFloats(CMsgStream *s, float *v, unsigned int n)
         unsigned int x;
         if (s->error) return false;
         if (s->pos + 4 > s->size) { s->error = true; return false; }
-        memcpy(&x, s->buffer + s->pos, 4);
+        memcpy(&x, s->buffer + s->pos, sizeof(x));
         ((unsigned char *)&v[i])[0] = (unsigned char)(x >> 24);
         ((unsigned char *)&v[i])[1] = (unsigned char)(x >> 16);
         ((unsigned char *)&v[i])[2] = (unsigned char)(x >> 8);
@@ -350,7 +350,7 @@ void CSimAIFightNet::SerializeState(CMsgStream *s)
                     s->error = true;
                 else {
                     unsigned short x;
-                    memcpy(&x, s->buffer + s->pos, 2);
+                    memcpy(&x, s->buffer + s->pos, sizeof(x));
                     ((unsigned char *)&id.id)[0] = (unsigned char)(x >> 8);
                     ((unsigned char *)&id.id)[1] = (unsigned char)x;
                     s->pos += 2;
@@ -414,9 +414,9 @@ int CSimAIShipNet::SendNetMessage(int msg, unsigned int p1, unsigned int p2)
             m->m_f40 = p ? *(float *)&p->m_n10 : 0;
             m->m_f44 = p ? *(float *)&p->m_nA0 : 0;
             if (p)
-                memcpy(m->m_n48, &p->m_n64, 16);
+                memcpy(m->m_n48, &p->m_n64, sizeof(m->m_n48));
             else
-                memset(m->m_n48, 0, 16);
+                memset(m->m_n48, 0, sizeof(m->m_n48));
             SSimID id = m_ID;
             SIDNet &to = m->m_To;
             to.id = id.id;

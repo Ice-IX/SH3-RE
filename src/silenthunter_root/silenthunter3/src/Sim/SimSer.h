@@ -37,7 +37,7 @@ __forceinline void SimSerIntI(CMsgStream *s, void *v)
             return;
         }
         unsigned int x;
-        memcpy(&x, s->buffer + s->pos, 4);
+        memcpy(&x, s->buffer + s->pos, sizeof(x));
         ((unsigned char *)v)[0] = (unsigned char)(x >> 24);
         ((unsigned char *)v)[1] = (unsigned char)(x >> 16);
         ((unsigned char *)v)[2] = (unsigned char)(x >> 8);
@@ -99,7 +99,7 @@ __forceinline void SimSerDoubleI(CMsgStream *s, double *v)
             return;
         }
         double d;
-        memcpy(&d, s->buffer + s->pos, 8);
+        memcpy(&d, s->buffer + s->pos, sizeof(d));
         unsigned char *p = (unsigned char *)v;
         p[0] = (unsigned char)(((unsigned int *)&d)[1] >> 24);
         p[1] = (unsigned char)(((unsigned int *)&d)[1] >> 16);
@@ -151,7 +151,7 @@ __forceinline void SimGetIntI(CMsgStream *s, void *v)
         return;
     }
     unsigned int x;
-    memcpy(&x, s->buffer + s->pos, 4);
+    memcpy(&x, s->buffer + s->pos, sizeof(x));
     ((unsigned char *)v)[0] = (unsigned char)(x >> 24);
     ((unsigned char *)v)[1] = (unsigned char)(x >> 16);
     ((unsigned char *)v)[2] = (unsigned char)(x >> 8);

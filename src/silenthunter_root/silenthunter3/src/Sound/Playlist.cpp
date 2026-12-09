@@ -866,7 +866,7 @@ int CPlaylist::LoadDirectory(char *dir)
                 last = last->next;
             }
             last->next = 0;
-            strncpy(last->name, fd.name, 0x100);
+            strncpy(last->name, fd.name, sizeof(last->name));
             last->name[0xff] = 0;
         }
     } while (!_findnext(h, &fd));

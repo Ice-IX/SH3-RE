@@ -121,13 +121,13 @@ void PutB(const char *k, bool v) { fprintf(s_f, "%s b %d\n", k, v ? 1 : 0); }
 void PutF(const char *k, float v)
 {
     unsigned long bits;
-    memcpy(&bits, &v, 4);
+    memcpy(&bits, &v, sizeof(bits));
     fprintf(s_f, "%s f %.9g 0x%08lx\n", k, (double)v, bits);
 }
 void PutD(const char *k, double v)
 {
     unsigned long bits[2];
-    memcpy(bits, &v, 8);
+    memcpy(bits, &v, sizeof(bits));
     fprintf(s_f, "%s d %.17g 0x%08lx%08lx\n", k, v, bits[1], bits[0]);
 }
 // a key from a prefix and a suffix (keys are short: no overflow)

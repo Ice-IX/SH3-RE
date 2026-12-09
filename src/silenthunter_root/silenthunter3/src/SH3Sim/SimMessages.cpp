@@ -122,7 +122,7 @@ void sShipCmdMsg::Serialize(CMsgStream *s)
                 continue;
             }
             unsigned int x;
-            memcpy(&x, s->buffer + s->pos, 4);
+            memcpy(&x, s->buffer + s->pos, sizeof(x));
             unsigned char *p = (unsigned char *)&m_Data[i];
             p[0] = (unsigned char)(x >> 24);
             p[1] = (unsigned char)(x >> 16);

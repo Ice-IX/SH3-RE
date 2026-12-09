@@ -132,7 +132,7 @@ int CPageNetGameSettings::Message(int msg, unsigned int a, unsigned int b)
             sprintf(mapPath, "%s/%s", GetDataPath(), "themap.map");
             STAB_DO(if (!WriteBinaryFile(mapPath, data, size, false)) { EngFree(data); StabFmtCut(text, sizeof(text), g_MenuStrings.GetString(0xc14), "s", StabSLen(mapPath), mapPath); g_pExitPrompt_r3->ShowOK(g_MenuStrings.GetString(0xbc2), text); break; }) STAB_ORIG(WriteBinaryFile(mapPath, data, size, false))   // GA-13: no game start without the map file
             EngFree(data);
-            strncpy(g_pGame->m_net.m_45, ((CListBoxH*)m_list)->GetSelText(), 0x104); STAB_DO(g_pGame->m_net.m_45[0x103] = 0)   // GA-12: terminated
+            strncpy(g_pGame->m_net.m_45, ((CListBoxH*)m_list)->GetSelText(), sizeof(g_pGame->m_net.m_45)); STAB_DO(g_pGame->m_net.m_45[0x103] = 0)   // GA-12: terminated
             if (StartNetGame())
                 Open(0x52000000, 0);
             break;

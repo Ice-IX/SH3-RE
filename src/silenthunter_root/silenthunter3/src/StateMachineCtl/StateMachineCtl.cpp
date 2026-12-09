@@ -52,7 +52,7 @@ bool SayNumber(sObject *obj, SMActionInst *inst, unsigned int number, char *pref
     int len = 0;
     sprintf(digits, "%u", number);
     if (prefix) {
-        STAB_DO(strncpy(name, prefix, 0x40 - 6); name[0x40 - 6] = 0) STAB_ORIG(strncpy(name, prefix, 0x40))   // MIS-49: room for a digit and "_end"; prefixes up to 58 characters unchanged
+        STAB_DO(strncpy(name, prefix, 0x40 - 6); name[0x40 - 6] = 0) STAB_ORIG(strncpy(name, prefix, sizeof(name)))   // MIS-49: room for a digit and "_end"; prefixes up to 58 characters unchanged
         len = strlen(name);
     }
     char *p = digits + 1;

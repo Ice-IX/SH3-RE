@@ -63,7 +63,7 @@ int TorpedoPistol(int tube)
 inline unsigned Bits(float f)
 {
     unsigned u;
-    memcpy(&u, &f, 4);
+    memcpy(&u, &f, sizeof(u));
     return u;
 }
 }
@@ -312,11 +312,11 @@ int TorpedoLaunchDepth(int depthBits, int tube)
     int day = core::DayNumber();
     int magnetic = TorpedoPistol(tube);
     float depth;
-    memcpy(&depth, &depthBits, 4);
+    memcpy(&depth, &depthBits, sizeof(depth));
     float p = hsie::DudProbabilityOf(depth, g_cps.hsie.windSpeed, magnetic, day, o.dudImpact, o.dudMagnetic);
     if (core::RandomChance(p)) {
         float dud = 25.0f;
-        memcpy(&depthBits, &dud, 4);
+        memcpy(&depthBits, &dud, sizeof(depthBits));
         if (o.dudShowMessage)
             core::Report(1, 2320, 0.0f);                    // "Dud torpedoes"
     }

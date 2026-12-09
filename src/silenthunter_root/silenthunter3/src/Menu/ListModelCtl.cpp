@@ -208,7 +208,7 @@ int CNetChat::AddText(const char* text, bool send, float time)   // send: post t
         m_To = m_netID;
         m_time = time;
         STAB_RETV(!GetMultiplayerMaster(), -1) m_world = (unsigned char)GetMultiplayerMaster()->GetState()->GetLocalPlayer()->m_id;   // SH3A-15: no Multiplayer.Master (act not loaded): nothing sent
-        strncpy(m_text, text, 0x100);
+        strncpy(m_text, text, sizeof(m_text));
         m_text[0xff] = 0;
         GetDefaultMessenger()->Post(static_cast<IMessage*>(this), 0, 0);
         return -1;
