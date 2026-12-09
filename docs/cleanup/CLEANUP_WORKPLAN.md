@@ -317,6 +317,51 @@ operand-sized constants in relocated images, --file-neutral. Baseline advanced a
 test_c2sched cannot import here: re/experiments/c2probe is local to the main checkout). Accepted by the user (2026-12-08): the ~sController call of KERNEL_IMPLICIT_SCONTROLLER_DTOR and the
 changed inlining of NETSTREAM_NOINLINE. **C3 done** apart from V3 (the after-C3 milestone).
 
+**C4 report (2026-12-08).** *Tools*: `src/tests/cleanup/own_members.py` turns an offset-macro use on a class
+into its member: the members from cl's layout of the class in the TU (base classes, the TU's own `#if` branch),
+followed into members of class type (`m_41C.m_f8`, `m_Planes[1].m_f20[0]`), types from the declarations (also
+`float *m_p14, *m_p18;`; an inherited member only from a base class cl names). A use becomes the member of the same
+type at that offset, an array element (also `0xB + i * K`), or a new member split out of a `_pad` array of the
+class (aligned, with `ENG_ASSERT_OFFSET`); anything else stays and is listed. Options: --upcast (a `MenuItem*` use of
+a slot declared with a derived control type), --scope, --prefix (`CareerB()->`), --also, --include,
+--member-fmt / --pad-fmt. `src/tests/cleanup/literal_sizes.py` (below). V1 per step, compare_image on all 28 images,
+VC7.1 compile of the changed TUs and of the headers' includers.
+*Done*: PB_AT 338 of 433 (305 constant, 33 indexed; 20 new members); PB_CAREER 24 of 33 (CGameInfo in
+GameShared.h: m_1d9930 / 34 / 38, m_1feab8, the byte array m_1da43c); Kernel FLD 22 (sCamera, sGeometry; sGeometry's
+`_pad_0xa7` is `unsigned char _unk_0xa7`, also for FastParticleGenerator); CAMF (36) and CAM_E8 removed: sCamera's
++0xB4..+0xC0 and +0xE8..+0x104 are declared for clients too, as cEngAnswer's `clones` (+0x201C); TEX_KIND /
+TEX_ACTIVE / TEX_ENABLED removed (t->dataFormat, Tex.active[i], Tex.voidTex), one MATF; SUB_F 52 of 92 (nested
+members of unit_Submarine); the own-class raw reads `(char *)this + N`, 21 of 22 (PageBarracks' text buffers;
+the PB_AT step had declared +0x3a0 / +0x1170 / +0x11a2 / +0x11d4 as chars: they are char arrays now; sCamera
+in OTLENG_dx.CPP); literal sizes: 43 of 122 sites become `sizeof(destination)`.
+*Literal sizes*: only a destination `&x` or an array (proved per TU by a probe compile with a template that takes
+only arrays: a pointer destination such as `memcpy(p, g, 4)` would give sizeof(p) = 4 here and 8 on x64). 105 were
+changed, 61 put back where V1 showed a changed function (range clears over several members such as
+`memset(&q.p[0].su, 0, 24)`, `strncpy(d, s, 0xff)` into a 0x100 buffer, Kernel's sGeometry / sMaterial clears),
+and CPPatrolGrid's `memcpy(gridName, g, 4)` into char[5] (code-identical only because gridName[4] = 0 follows).
+No assert per site, unlike this plan's table: V1 shows every kept site code-identical, and one compile per TU with
+each `sizeof(x)` replaced by `sizeof(char[sizeof(x) == LIT ? 1 : -1]) * sizeof(x)` proves sizeof(x) equal to the old
+literal at all 43, also where V1 sees no code.
+*Changed code*: one function. PB_AT: CPageBarracks::SaveScrollOrigin, twice the byte store to m_314 and the vtable
+load from this+0 swapped (independent addresses, same instructions, calls and float operations): **a new kind of
+change for the user to accept** (instruction order of independent memory accesses). Baseline advanced after it; every
+later C4 step is V1 PASS (no function changed).
+*Tried and put back* (LTCG chose other registers / operand order): any member name in unit_Submarine::vf42
+(the addss of `m_vF[2] = *(float *)&m_n328 + m_vF[2]` swaps its operands: equal results but for which of two NaNs
+is kept); sCamera::SetParameters' Quat components and `&planes[i].x`. They keep their macros.
+*Left, needing a decision* (the macro reads another type than the FITTED declaration at that offset; the declared
+types are there for the copies' code): SUB_D 44 / SUB_B 7 / SUB_P 5 (doubles over SSub358's / SSub398's float
+pairs, floats over int m_n10 / m_n414 / m_n418, bools over m_f10); TUBE_F 45 / TUBE_B 12 / BANK_F 12 (STorpTube and
+STorpBank are int arrays: the original compares the launch progress as an int, `== 0x3F800000`, serialises the
+floats with the int helpers and stores a tube pointer in an int); MATF in sMaterial's `int _unk_0x3c[5]` and
+`unsigned _unk_0x60[4][2]` (the exported implicit operator= copies them as dwords; typed float members could make
+it movss); FLD on sMaterial / sObject (an sObject function reading a derived class's fields) and type-mismatched
+sCamera / sGeometry offsets; PB_AT 95 (two pointer types other than MenuItem* at one slot, float / int at one offset,
+reads inside a member of another type, offset expressions), PB_CAREER 9 (SCrewNameTable and Quat members not
+declared), gameinfo_decls.h's Log() (CLogbook incomplete there: C5). Retyping those structs is possible but moves
+the casts to the int compares / copies and needs V1 per function; the macros carry comments that name the fields.
+re/tests: 268 passed, the same 31 failures. **C4 done** apart from V3 (with the after-C5 milestone, or a run now).
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 
