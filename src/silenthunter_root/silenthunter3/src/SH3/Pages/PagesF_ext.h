@@ -67,7 +67,6 @@ class CTorpedo { public:            // Mission MisEvTrigObj.h
     int m_type;                     // +0xa8  string id - 0x3d4
 };
 #include "../../Mission/SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;                                             // 0x5546c4
 
 // Something reached through g_pSubWeapon->GetSelectionB() (slot 16 gives its data).
 struct ISelection {

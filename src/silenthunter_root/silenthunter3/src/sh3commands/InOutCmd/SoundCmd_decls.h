@@ -53,7 +53,6 @@ struct sSensorStations
 };
 
 #include "../../Mission/SubTargeting.h"
-extern CSubTargeting *g_pSubWeapon;       // 0x5546c4
 
 // The player's own contact (g_pOwnContact); its platform is the boat's CSubmarine.
 #include "../../Mission/MisContacts.h"

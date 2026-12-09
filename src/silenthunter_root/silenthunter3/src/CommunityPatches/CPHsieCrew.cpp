@@ -25,8 +25,7 @@ extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.
 struct SCrewRec;
 extern SCrewRec g_crew[];                   // 0x5f6238 (SH3/GameShared.h; 0xe4 bytes each)
 extern int g_CampaignMode;                  // 0x5f603c (game/gameinfo_decls.h)
-struct CSubTargeting;
-extern CSubTargeting* g_pSubWeapon;         // 0x5546c4 (Mission/MisTargeting.cpp)
+#include "../Mission/SubTargeting.h"      // g_pSubWeapon 0x5546c4
 struct sAutoList;
 extern sAutoList* g_FullSelNodes;           // 0x5547d4 (Mission/MisSelection.cpp; read as SZoneNode)
 class InOutCmd;

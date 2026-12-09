@@ -22,7 +22,6 @@ bool IsTargetLocked();                                              // 0x4b47a0
 void FireGunsInView(sCamera *cam);                                  // 0x4b4f70
 sObject *GetSelectedTargetObject();                               // 0x4b8620
 #include "../../Mission/SubTargeting.h"
-extern CSubTargeting *g_pSubWeapon;                          // 0x5546c4 (Mission/MisContacts.cpp)
 extern class CGame *g_pGame;                                        // 0x5449b0 (game/Game.cpp)
 
 // Fields read by offset (layouts not shared yet).

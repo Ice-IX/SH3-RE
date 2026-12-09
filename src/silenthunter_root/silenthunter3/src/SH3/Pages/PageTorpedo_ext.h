@@ -5,7 +5,6 @@
 
 // ---- Mission: the player's TDC.
 #include "../../Mission/SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;         // 0x5546c4 (MisContacts.cpp)
 
 // ---- Game.cpp / simulation: CGameSim and the career (CCareer: m_30, m_fwdUpgrades,
 // m_aftUpgrades, m_boatType, m_guns, m_1da484) are in ../GameShared.h.

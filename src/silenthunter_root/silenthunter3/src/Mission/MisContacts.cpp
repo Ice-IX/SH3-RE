@@ -59,7 +59,6 @@ bool __cdecl CheckGunTarget(sController* unit, sUnitContact* c, int gun, int* re
 
 // Player targeting (one instance, g_pSubWeapon).
 #include "SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;  // 0x5546c4 (MisTargeting.cpp)
 extern bool g_bRealismRecognition;   // 0x5546c8 (MisTargeting.cpp)
 // (0x5547f0 is g_pAimedContact, declared above)
 int GetPlayerContactPlatform(); bool TargetWithDeckGun(sUnitContact* c);

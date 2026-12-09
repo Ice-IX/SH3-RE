@@ -217,7 +217,6 @@ struct STube                    // Mission MisEvTrigObj.h
 #include "../../Mission/WeaponStations.h"
 #include "../../Mission/GunTargeting.h"
 #include "../../Mission/SubTargeting.h"
-extern CSubTargeting *g_pSubWeapon;  // 0x5546c4 (Mission MisContacts.cpp)
 extern bool g_bRealismRecognition;
 
 sObject *FindTaggedObject(sObject *obj, int id);   // 0x477c30

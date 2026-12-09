@@ -313,7 +313,6 @@ public:
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../Mission/SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;     // 0x5546c4
 // GetSelectionB()'s object (+0x494: the submarine's tube positions)
 struct STubeOffsetsV { char _00[0x134]; float m_fOffset[2]; };     // +0x134 bow / stern
 struct SSelectionViewV { char _00[0x494]; STubeOffsetsV* m_tubes; };

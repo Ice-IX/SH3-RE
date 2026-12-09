@@ -20,7 +20,6 @@ void ResetMenuCursor();                                         // 0x448d50 (Men
 #define TDC_UNSET 0xd01502f9
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../Mission/SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;                                             // 0x5546c4
 extern bool g_bRealismRecognition;                              // 0x5546c8 (MisContacts.cpp)
 struct sUnitContact;
 extern sUnitContact* g_pSourceContact;                          // 0x5547ec (MisSelection.cpp)

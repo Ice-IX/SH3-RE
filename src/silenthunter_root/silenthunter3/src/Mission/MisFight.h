@@ -292,7 +292,6 @@ public:
 
 #include "SubTargeting.h"   // CSubTargeting (m_pGuns: the CGunTargeting)
 #include "GunTargeting.h"
-extern CSubTargeting* g_pSubWeapon;                           // 0x5546c4
 extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c
 #include "MisContacts.h"   // sUnitContact, CContactsManager, g_pContactsMgr, g_pContactList
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to); // 0x4b83b0

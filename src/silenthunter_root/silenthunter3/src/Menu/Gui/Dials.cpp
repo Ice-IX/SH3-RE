@@ -162,7 +162,6 @@ public:
 #include "../../Mission/GunTargeting.h"
 #include "../../Mission/WeaponStations.h"
 #include "../../Mission/SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;                             // 0x5546c4
 struct SStepTable;
 int FindStep(float v, SStepTable* t);                           // 0x4b8400 (Logging.cpp)
 struct sUnitContact;

@@ -45,4 +45,6 @@ struct CSubTargeting {
     bool SetObsBearing(float v);                                // 0x4b4520: m_pTDC->SetObsBearing
 };
 
+extern CSubTargeting* g_pSubWeapon;     // 0x5546c4 (MisTargeting.cpp)
+
 #endif

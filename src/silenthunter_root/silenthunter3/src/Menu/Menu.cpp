@@ -59,7 +59,6 @@ struct CMenuGameV {                                         // CGame (SH3/Game.h
 #include "../Mission/WeaponStations.h"
 #include "../Mission/GunTargeting.h"
 #include "../Mission/SubTargeting.h"
-extern CSubTargeting *g_pSubWeapon;                         // 0x5546c4 (MisContacts.cpp)
 struct SMenuLink { char _pad_00[4]; void *m_04; };
 struct SMenuCount { char _pad_00[0xb0]; int m_b0; };
 struct SMenuRatio { char _pad_00[0xb4]; float m_b4; };

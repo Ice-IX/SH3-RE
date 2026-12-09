@@ -28,7 +28,6 @@ class CTorpedo;
 // ---- Mission (MisTargeting.cpp): the player's weapon/targeting object (0x28 bytes; CGame::m_e0, g_pSubWeapon).
 #include "../../Mission/SubTargeting.h"
 #include "../../Mission/WeaponStations.h"
-extern CSubTargeting* g_pSubWeapon;                                             // 0x5546c4
 
 // ---- the gui dials (Menu library, Gui/Dials.cpp 0x4a1080..; Reset 0x4a10d0, Update 0x4a2870).
 #include "../../Menu/Gui/GuiDials.h"

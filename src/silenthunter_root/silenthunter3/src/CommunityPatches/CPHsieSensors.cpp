@@ -22,8 +22,7 @@ extern bool g_547080;                       // 0x547080 (SH3/Pages/PageBarracks.
 extern float g_sunDirection[3];             // 0x541cec (game/Terrain.cpp); [1] = the sun's height
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.cpp)
-struct CSubTargeting;
-extern CSubTargeting* g_pSubWeapon;         // 0x5546c4 (Mission/MisContacts.cpp)
+#include "../Mission/SubTargeting.h"      // g_pSubWeapon 0x5546c4
 
 namespace
 {

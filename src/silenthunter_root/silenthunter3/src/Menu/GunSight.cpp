@@ -12,7 +12,6 @@ extern CMenuFontList* g_pMenuFonts;             // 0x544998
 
 // Mission: the player's weapon.
 #include "../Mission/SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;             // 0x5546c4
 
 // The selected gun (Mission's deck/AA gun object).
 struct SGunAmmo {

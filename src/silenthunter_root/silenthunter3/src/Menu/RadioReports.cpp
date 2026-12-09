@@ -619,7 +619,6 @@ void CRadioReports::Report()
 // Mission/MisContacts.cpp: the player's targeting (+0x20 -> +0x1c: the current target).
 #include "../Mission/SubTargeting.h"
 #include "../Mission/GunTargeting.h"
-extern CSubTargeting* g_pSubWeapon;                             // 0x5546c4 (MisContacts.cpp)
 // Mission/MisFight.h
 #include "../Mission/ContactSettings.h"
 static float s_lastSpeed = 0.0f;                                // 0x554090

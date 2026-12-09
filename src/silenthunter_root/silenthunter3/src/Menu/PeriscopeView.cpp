@@ -34,7 +34,6 @@ STAB_SWITCH(FixScopeTargetPointer, 1) // A3-G2-14
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../Mission/SubTargeting.h"
-extern CSubTargeting* g_pSubWeapon;                                             // 0x5546c4
 extern bool g_bRealismRecognition;                                              // 0x5546c8 (MisContacts.cpp)
 
 struct sUnitContact;
