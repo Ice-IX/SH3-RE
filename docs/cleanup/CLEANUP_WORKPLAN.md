@@ -531,9 +531,10 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   is a float; SCrewRec +0x6c is m_qual[3], m_special, m_medalIdx[9] (the view's list[13]), +0xd1 m_medal[9] and +0xda
   m_qualFlag[9] (the view's quals / m_da); the view's crew model tables are SHeadSet + 0x54 (bodies = helmet, uniforms
   = headphones + the two caskets, ...); the engine / hull factors are m_equip[0 / 1].m_value indexed by the upgrade's
-  string id - 0x4ec / 0x4ef; the flotilla names table is m_months[year][month - 1]. One device stays: Serialize reads
-  the two sonar skills through an int view (`(float *)&m_6c`), which keeps it identical in the VS2022 build (a float
-  lvalue moves one register in the string read that follows). The automated renames went through the compiler's
+  string id - 0x4ec / 0x4ef; the flotilla names table is m_months[year][month - 1]. Accepted V1 difference (user,
+  2026-12-09): Serialize reads the two sonar skills through their float member; an int view (`(float *)&m_6c`) kept it
+  identical, the float lvalue swaps base and index of one store in the string read that follows (`mov byte
+  [edi+esi], 0` for `[esi+edi]`, the same address). The automated renames went through the compiler's
   C2039 positions (#line-aware); members that kept a name at another offset (m_guns, m_equip) were renamed first so
   every use was flagged. Local copies replaced on the way: PageUboat's SSubmarineCfg / CUboatTypes view,
   PageRecognitionManual's CMisSelection, and the CMenuStrings copies of RadioReports, CPHsieCore and CPHsieCrew.

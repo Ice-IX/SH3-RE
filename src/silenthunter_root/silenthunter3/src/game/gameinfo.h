@@ -445,10 +445,7 @@ public:
         int    m_030[11];           // +0x30  0 in the constructor
     };
     float      m_radioSkill[3];     // +0x60  the radio operators' skills (CPageBarracks::RadioSkill)
-    union {
-        float  m_sonarSkill[2];     // +0x6c  the sonar operators' skills (CPageBarracks::SonarSkill)
-        struct { int m_6c, m_70; }; // +0x6c  (Serialize's int view: through it the VS2022 build keeps CGameInfo::Serialize identical)
-    };
+    float      m_sonarSkill[2];     // +0x6c  the sonar operators' skills (CPageBarracks::SonarSkill)
     union {
         float  m_compSkill[12];     // +0x74  per compartment: the skill value GetSkill stores with it (the barracks' bar)
         int    m_074[11];           // +0x74  0 in the constructor

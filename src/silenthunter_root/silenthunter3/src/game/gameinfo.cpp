@@ -5931,8 +5931,8 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     for (i = 0; i < 3; i++)
         s->SerializeFloat(&m_radioSkill[i]);
     // (the three share the loop's symbols, which is where the read arm's x gets its slot; c2 unrolls the loop)
-    s->SerializeFloat((float *)&m_6c);
-    s->SerializeFloat((float *)&m_70);
+    s->SerializeFloat(&m_sonarSkill[0]);
+    s->SerializeFloat(&m_sonarSkill[1]);
     for (i = 0; i < 12; i++)
         s->SerializeFloat(&m_compSkill[i]);
     for (i = 0; i < 11; i++)
