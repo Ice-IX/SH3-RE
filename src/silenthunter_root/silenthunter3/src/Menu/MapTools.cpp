@@ -72,18 +72,8 @@ public:
     static int GetCommandID(const char* name);                  // 0x50f1c0
 };
 
-// Mission/MisContacts.h: the player's contact, as far as the waypoint tool reads it (the
-// unit's position report and, through the selection holder, the mission unit).
-struct SWaypointHolder {
-    char _pad_00[0x28];
-    CUnit* m_pUnit;                     // +0x28
-};
-struct sUnitContact {
-    char _pad_00[0x38];
-    CEarthCoords m_pos;                 // +0x38 (m_samples[0].m_pos)
-    char _pad_58[0x68 - 0x58]; float m_speed; char _pad_6c[0xf8 - 0x6c];   // +0x68 speed
-    SWaypointHolder* m_pSubObj;         // +0xf8
-};
+// The player's contact (its position report and, through the selection holder, the mission unit).
+#include "../Mission/MisContacts.h"
 
 // game/gameinfo_decls.h, SH3/GameShared.h: boat configuration per submarine type (0xa5c bytes)
 struct SSubAmmoCfg {
@@ -1455,7 +1445,7 @@ bool CMapWaypoint::ReadUnit(sUnitContact* c)
         return false;
     while (m_points)
         delete m_points;
-    new CMapPoint((sAutoList**)&m_points, &c->m_pos);
+    new CMapPoint((sAutoList**)&m_points, &c->m_samples[0].m_pos);
     for (int i = 0; i < unit->m_waypoints.m_size; i++)
         new CMapPoint(GetTail(), unit->m_waypoints[i]);
     return true;
@@ -1635,7 +1625,7 @@ void CMapWaypoint::Attach(sUnitContact* c)
     m_44 = true;
     if (m_45) {
         m_45 = false;
-        CMapPoint* p = new CMapPoint((sAutoList**)&m_points, &c->m_pos);
+        CMapPoint* p = new CMapPoint((sAutoList**)&m_points, &c->m_samples[0].m_pos);
         p->m_bShared = true;
         CopyToUnit(c);
     } else {
@@ -1754,7 +1744,7 @@ void CMapWaypoint::Draw(sCamera* cam, float x, float y, float* off, float* scale
     float sx = (float)(scale[0] * prev->m_obj->m_dX) + off[0];   // FITTED: (float) on the product at all five sites (item 56 slot device, code-neutral)
     float dist = 0;
     float sy = (float)(scale[1] * prev->m_obj->m_dZ) + off[1];
-    float speed = (float)fabs((*m_40)->m_speed * 30.89996f);
+    float speed = (float)fabs((*m_40)->m_samples[0].m_fSpeed * 30.89996f);
     for (CMapPoint* p = (CMapPoint*)prev->next; p; p = (CMapPoint*)p->next) {
         CEarthCoords* a = prev->m_obj;
         CEarthCoords* b = p->m_obj;
