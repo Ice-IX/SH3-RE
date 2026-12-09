@@ -42,7 +42,7 @@ void MenuCmd::Update() { g_pMenu->Update(); }   // FITTED (emission order): out 
 void MenuCmd::ClosePage()
 {
     if (m_page)
-        m_page->Close();
+        m_page->Refresh();
     m_page = 0;
     g_MenuInput.ShowSystemCursor(false);
 }
@@ -50,25 +50,25 @@ void MenuCmd::ClosePage()
 // FUNCTION: SH3 0x0050fc40
 void MenuCmd::ActivateEventCam()
 {
-    if (m_eventCam && !m_eventCam->m_active) {
-        m_eventCam->m_active = true;
-        SendCommand(CMD_Activate_event_cam, m_eventCam->m_unit, 0, 0);
+    if (m_eventCam && !m_eventCam->m_bMainView) {
+        m_eventCam->m_bMainView = true;
+        SendCommand(CMD_Activate_event_cam, m_eventCam->m_110, 0, 0);
     }
 }
 
 // FUNCTION: SH3 0x0050fc80
 void MenuCmd::DeactivateEventCam()
 {
-    if (m_eventCam && m_eventCam->m_active) {
-        m_eventCam->m_active = false;
-        SendCommand(CMD_Deactivate_event_cam, m_eventCam->m_unit, 0, 0);
+    if (m_eventCam && m_eventCam->m_bMainView) {
+        m_eventCam->m_bMainView = false;
+        SendCommand(CMD_Deactivate_event_cam, m_eventCam->m_110, 0, 0);
     }
 }
 
 // FUNCTION: SH3 0x0050fcc0
 void MenuCmd::ToggleEventCam()
 {
-    if (m_eventCam && m_eventCam->m_enabled && !m_eventCam->m_active)
+    if (m_eventCam && m_eventCam->m_active && !m_eventCam->m_bMainView)
         ActivateEventCam();
     else
         DeactivateEventCam();
@@ -77,8 +77,8 @@ void MenuCmd::ToggleEventCam()
 // FUNCTION: SH3 0x0050fd20
 void MenuCmd::CloseEventCam()
 {
-    if (m_eventCam && m_eventCam->m_view)
-        m_eventCam->m_view->Message(-97, 0, 0);
+    if (m_eventCam && m_eventCam->m_camera)
+        m_eventCam->m_camera->Message(-97, 0, 0);
 }
 bool MenuCmd::IsKindOf(unsigned int classID) { return classID == MenuCmd::CLASS_ID || classID == InOutCmd::CLASS_ID || sController::IsKindOf(classID); }   // FITTED (emission order)
 // FUNCTION: SH3 0x0050fd80
@@ -91,11 +91,11 @@ void MenuCmd::Reset()
     m_prevParam = 0;
     m_page = 0;
     if (!m_interface)
-        m_interface = (MenuPage *)(g_pGame ? g_pGame->m_root->FindByID(0x21000000, 0, 0) : 0);
+        m_interface = (MenuPage *)(g_pGame ? g_pGame->m_children->FindByID(0x21000000, 0, 0) : 0);
     if (!m_eventCam)
-        m_eventCam = (CEventCamPage *)(g_pGame ? g_pGame->m_root->FindByID(0x23000000, 0, 0) : 0);
+        m_eventCam = (CEventCamPage *)(g_pGame ? g_pGame->m_children->FindByID(0x23000000, 0, 0) : 0);
     if (m_eventCam)
-        m_eventCam->m_active = false;
+        m_eventCam->m_bMainView = false;
 }
 
 // FUNCTION: SH3 0x0050fef0
@@ -188,10 +188,10 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
         m_curCmd = 0;
         m_curParam = 0;
         if (STAB_SEL(m_interface && m_interface->IsActive(), m_interface->IsActive()))   // UI-26: no interface page
-            m_interface->Close();
+            m_interface->Refresh();
         OpenPage(GetPageOfCommand(cmd, &p2));
         if (m_eventCam)
-            m_eventCam->m_active = true;
+            m_eventCam->m_bMainView = true;
         break;
     case CMD_Focus_on_event_cam:
         ToggleEventCam();
@@ -287,7 +287,7 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
                 step = ((CSubmarine*)g_pOwnContact->m_pInfo->m_pPlatform)->m_fSurfaceDepth;
             else
                 step = 4.0f;
-            g_pGame->m_depth->m_mode = *(float *)&p1 >= step ? 1 : 2;
+            g_pGame->m_barracks->m_3f8 = *(float *)&p1 >= step ? 1 : 2;
         }
         break;
     case CMD_Man_the_deck_gun:
@@ -330,13 +330,13 @@ int MenuCmd::HandleCommand(int cmd, int p1, int p2)
         SendCommand(CMD_Navigation_2D_map, 0, 0, 0);
         break;
     case CMD_Rig_for_silent_running:
-        if (g_pGame && g_pGame->m_subSystems && g_pGame->m_subSystems->m_playerSub)
-            g_pGame->m_subSystems->m_playerSub->m_silentRunning = true;
+        if (g_pGame && g_pGame->m_sim && g_pGame->m_sim->m_gameInfo)
+            g_pGame->m_sim->m_gameInfo->m_bSilentRunning = true;
         SendGameMessage(0x3f000000, 0xaaaa1003, 0x800, 1, 0);
         break;
     case CMD_Secure_from_silent_running:
-        if (g_pGame && g_pGame->m_subSystems && g_pGame->m_subSystems->m_playerSub)
-            g_pGame->m_subSystems->m_playerSub->m_silentRunning = false;
+        if (g_pGame && g_pGame->m_sim && g_pGame->m_sim->m_gameInfo)
+            g_pGame->m_sim->m_gameInfo->m_bSilentRunning = false;
         SendGameMessage(0x3f000000, 0xaaaa1003, 0x800, 0, 0);
         break;
     case CMD_Go_back_to_prev_cam:

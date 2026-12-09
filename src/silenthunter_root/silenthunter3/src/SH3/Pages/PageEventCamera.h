@@ -33,7 +33,7 @@ public:
     int m_110;                  // +0x110
     float m_view[4];            // +0x114  viewport (fractions of the screen)
     bool m_debug;               // +0x124
-    bool m_125;                 // +0x125
+    bool m_bMainView;           // +0x125  the event is shown in the main view (MenuCmd's "activate event cam"): the camera's post effect, no inset
     bool m_active;              // +0x126
     bool m_127;                 // +0x127
     bool m_128;                 // +0x128

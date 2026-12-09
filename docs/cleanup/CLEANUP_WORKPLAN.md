@@ -503,9 +503,23 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   slot, so the CGameSim switch itself causes it: **accepted by the user (2026-12-09)**. sh3: 144 classes in more
   than one file.
 
-Next in step 3: the rest of the hub (the CGame copies: gameinfo_decls.h's view, MenuCmd_decls.h,
-SoundCmd_decls.h; Sim/Sim.h's stand-in), then GameShared.h's CGameInfo; SH3Commands, CMenuStrings and the rest
-by count.
+- **CGame / CGameSim hub**, CGame part: gameinfo_decls.h's and SoundCmd_decls.h's CGame views give way to
+  SH3/Game.h. CGame::m_100 (object 0x67000000) is CPageBarracks* m_barracks (its CGame100 stand-in goes).
+  Through Game.h: sh3commands' three CMenuStrings copies -> Menubase/menuruntime.h; Mission/MisUnitsConfig.h's
+  SMultiplayer view and GetMultiplayerMaster copy -> SH3/MPMaster.h (the same calls). ../Menubase/ is on the
+  include path of sh3commands, Mission and game now (build.json and sh3.vcxproj's per-file lists), as on SH3's
+  (menucontrols.h is found through /I for its __FILE__); no Menubase header shadows one of theirs. Left: MenuCmd's
+  CGame view. Game.h there brings SH3/_pending_game_decls.h's SH3Commands view (against the real
+  sh3commands/SH3Commands.h) and the SH3 page headers GameShared.h's CGameInfo (against gameinfo.h): it goes
+  after the SH3Commands and GameShared.h CGameInfo hubs. Until then its views carry the real names (m_children,
+  m_sim -> m_gameInfo -> m_bSilentRunning, m_barracks -> m_3f8). Found (names only, sh3.exe 0x50fc1c): the view's
+  "Close" (slot 24, +0x60) is MenuItem::Refresh; CPageEventCamera +0x125 is m_bMainView (the event is shown in the
+  main view: the camera's post effect, no inset; MenuCmd's "activate event cam" sets it), and +0x126 m_active (the
+  camera is showing an event) is what MenuCmd's view called m_enabled. Sim/Sim.h's CGameSim is SH3Sim.dll's
+  stand-in, not an sh3.exe copy (it stays with the DLL). sh3: 144 classes in more than one file.
+
+Next in step 3: GameShared.h's CGameInfo (the 11 shared types, then the class), SH3Commands (then MenuCmd's CGame
+view), CMenuStrings (Menu's MapTools / NavMap copies), CMisUnitsConfig, and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

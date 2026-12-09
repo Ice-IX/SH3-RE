@@ -18,20 +18,20 @@ class MenuPage      // menubase/menucontrols.h
     virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
     virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
     virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23();
-    virtual void Close();                                             // slot 24
+    virtual void Refresh();                                           // slot 24 (+0x60, MenuItem::Refresh; sh3.exe 0x50fc1c)
 
     bool IsActive();                                                  // 0x4cebd0
 };
 
-// Event camera page (page id 0x23000000).
+// Event camera page (page id 0x23000000; SH3/Pages/PageEventCamera.h CPageEventCamera, by its names).
 struct CEventCamPage : public MenuPage
 {
     char       _pad_0x004[0x108];
-    MenuPage *m_view;         // +0x10C
-    int        m_unit;         // +0x110
+    MenuPage *m_camera;       // +0x10C  the "EventCamera" runtime object
+    int        m_110;          // +0x110  its answer to the init message -0x60
     char       _pad_0x114[0x11];
-    bool       m_active;       // +0x125
-    bool       m_enabled;      // +0x126
+    bool       m_bMainView;    // +0x125  the event is shown in the main view
+    bool       m_active;       // +0x126  the camera is showing an event
 };
 
 // Recognition manual object (page id 0x25000000).
@@ -60,31 +60,33 @@ public:
 };
 extern CMenuInput g_MenuInput;  // 0x565560 (object, menumanagers.cpp)
 
-struct CPlayerSub
+// Views of CGameInfo (game/gameinfo.h), CGameSim (game/GameSim.h) and CPageBarracks (SH3/Pages/PageBarracks.h),
+// by their names.  SH3/Game.h replaces the CGame view once the SH3Commands and GameShared.h CGameInfo hubs are done.
+struct CPlayerSub     // CGameInfo
 {
     char _pad_0x000[0x1fea5c];
-    bool m_silentRunning;      // +0x1FEA5C
+    bool m_bSilentRunning;     // +0x1FEA5C
 };
-struct CSubSystems
+struct CSubSystems    // CGameSim
 {
     char        _pad_0x000[0x83c];
-    CPlayerSub *m_playerSub;   // +0x83C
+    CPlayerSub *m_gameInfo;    // +0x83C
 };
-struct CDepthControl
+struct CDepthControl  // CPageBarracks
 {
     char _pad_0x000[0x3f8];
-    int  m_mode;               // +0x3F8
+    int  m_3f8;                // +0x3F8  pending surface / dive transfer
 };
 
 class CGame
 {
 public:
     char             _pad_0x000[0x50];
-    sRuntimeInstance *m_root;          // +0x50
+    sRuntimeInstance *m_children;      // +0x50  (MenuItem)
     char             _pad_0x054[0x84];
-    CSubSystems      *m_subSystems;    // +0xD8
+    CSubSystems      *m_sim;           // +0xD8
     char             _pad_0x0dc[0x24];
-    CDepthControl    *m_depth;         // +0x100
+    CDepthControl    *m_barracks;      // +0x100
 
     void ManStation(int station, bool man);    // 0x403c30 (bool: the original tail-jumps with a byte argument)
 };

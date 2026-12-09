@@ -20,7 +20,7 @@ CPageEventCamera::CPageEventCamera(MenuItem* parent, const char* name)
     m_camera = (IEventCamera*)sRuntimeClass::Create("EventCamera", &sim->subObjects, (unsigned int)sim, 0);
     m_110 = m_camera ? m_camera->Message(-0x60, 0, 0) : 0;
     m_active = false;
-    m_125 = false;
+    m_bMainView = false;
     m_debug = false;
     m_128 = false;
     m_108 = 0;
@@ -87,7 +87,7 @@ void CPageEventCamera::Action(float dt)
         if (!active)
             SH3Commands::PostCommand(0x22, 0, 0, 0);
     }
-    if (m_125) {
+    if (m_bMainView) {
         float t[3];
         m_camera->Message(-0x5f, (int)t, 0);
         if (t[0] > 0.0f) {
@@ -125,10 +125,10 @@ void CPageEventCamera::Draw(void* cam)
                 sprintf(text, "[%s: %.2f]\nc=%s\nt=%s", name, value,
                         objs[1] && objs[1]->name ? objs[1]->name : "0",
                         objs[2] && objs[2]->name ? objs[2]->name : "0");
-                if (m_125 || m_128)
+                if (m_bMainView || m_128)
                     ((sCamera*)cam)->WriteText(8, 0x60, -1, text, 0xffffffff, -1);
             }
-            if (m_125 || m_128)
+            if (m_bMainView || m_128)
                 return;
             sCamera* view = sCamera::camlist;
             float* params = &view->_unk_0xb4;
