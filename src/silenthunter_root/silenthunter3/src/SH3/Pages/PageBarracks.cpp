@@ -3617,13 +3617,13 @@ bool CPageBarracks::IsOfficerCat(int v)
 }
 
 // Work rate of a repair / damage-control crew of strength dt: dt * 0.2 per minute of game time,
-// doubled when gameplay setting [5] is 0, and 0 while career flag m_1fea5c is set.  Decay and
+// doubled when gameplay setting [5] is 0, and 0 while rigged for silent running (m_bSilentRunning).  Decay and
 // DecayMorale subtract the same rate / 60 per call from a 0..1 value (repair progress), clamped at 0.
 // FUNCTION: SH3 0x0041db40
 float CPageBarracks::FatigueRate(float dt)
 {
     float k = ((int*)GetGameplaySettings())[5] == 0 ? 2.0f : 1.0f;
-    if (g_pGame->m_sim->m_career->m_1fea5c)
+    if (g_pGame->m_sim->m_career->m_bSilentRunning)
         return 0.0f;
     return k * dt * 0.2f;
 }
@@ -3712,7 +3712,7 @@ void CPageBarracks::SetTitle(int k)
 void CPageBarracks::DecayMorale(float dt, int j)
 {
     float k = ((int*)GetGameplaySettings())[5] == 0 ? 2.0f : 1.0f;
-    if (!g_pGame->m_sim->m_career->m_1fea5c) {
+    if (!g_pGame->m_sim->m_career->m_bSilentRunning) {
         float d = k * dt * 0.2f;
         if (!(d <= 0.0f)) {
             m_38[j] -= d * (1.0f / 60.0f);
@@ -3726,7 +3726,7 @@ void CPageBarracks::DecayMorale(float dt, int j)
 void CPageBarracks::Decay(float dt, float* v)
 {
     float k = ((int*)GetGameplaySettings())[5] == 0 ? 2.0f : 1.0f;
-    if (!g_pGame->m_sim->m_career->m_1fea5c) {
+    if (!g_pGame->m_sim->m_career->m_bSilentRunning) {
         float d = k * dt * 0.2f;
         if (!(d <= 0.0f)) {
             *v -= CP_BARRACKS_DECAY_STEP(d * (1.0f / 60.0f), v);
@@ -6324,7 +6324,7 @@ void CPageBarracks::SelectOfficer(int cat)
 void CPageBarracks::DecaySkill(float dt, int unused, float* value)
 {
     float k = ((int*)GetGameplaySettings())[5] == 0 ? 2.0f : 1.0f;
-    if (!g_pGame->m_sim->m_career->m_1fea5c) {
+    if (!g_pGame->m_sim->m_career->m_bSilentRunning) {
         float d = k * dt * 0.2f;
         if (!(d <= 0.0f)) {
             *value -= d * (1.0f / 60.0f);
@@ -10197,7 +10197,7 @@ void CPageBarracks::UpdateCrew(float dt)
                 float s = cr->m_74[c9] + cr->m_74[11];
                 float k = ((int*)GetGameplaySettings())[5] == 0 ? 2.0f : 1.0f;
                 float rate;
-                if (CareerB()->m_1fea5c || !((rate = k * s * 0.2f) > 0.0f)) {  // logic fix (twelfth pass): a NaN rate takes this branch (test ah,41h / jne)
+                if (CareerB()->m_bSilentRunning || !((rate = k * s * 0.2f) > 0.0f)) {  // logic fix (twelfth pass): a NaN rate takes this branch (test ah,41h / jne)
                     m_2c30->m_state = 0;
                     m_2884->m_state = 0;
                     m_2884->m_state = 1;

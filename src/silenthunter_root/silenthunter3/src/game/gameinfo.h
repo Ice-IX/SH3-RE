@@ -572,7 +572,7 @@ public:
     int        m_1fea04;            // +0x1fea04  (-1 in the constructor)
     PAD(0x1fea08, 0x1fea58);
     int        m_1fea58;            // +0x1fea58  crew report state of UpdateReports (driven per frame by scene.cpp; >= 0x4e: boat lost, patrol over; also picks sound variants, Menu/SoundSM.cpp)
-    bool       m_1fea5c;            // +0x1fea5c
+    bool       m_bSilentRunning;    // +0x1fea5c  rigged for silent running (MenuCmd / SubCmd; fatigue, orders)
     PAD(0x1fea5d, 0x1fea60);
     int        m_1fea60;            // +0x1fea60
     bool       m_1fea64;            // +0x1fea64
@@ -580,8 +580,8 @@ public:
     int        m_1fea68;            // +0x1fea68
     int        m_1fea6c;            // +0x1fea6c
     int        m_1fea70;            // +0x1fea70  hits on enemy units not yet reported (OnEvent; GetHullMessage counts down)
-    bool       m_1fea74;            // +0x1fea74
-    bool       m_1fea75;            // +0x1fea75
+    bool       m_bTorpedoFired;     // +0x1fea74  a torpedo left a tube (SubCmd Fire_torpedo; TakeAlarmFlags)
+    bool       m_bLaunchRequest;    // +0x1fea75  a launch ordered on a flooded tube (SubCmd; TakeAlarmFlags)
     PAD(0x1fea76, 0x1fea78);
     int        m_1fea78;            // +0x1fea78
     int        m_1fea7c;            // +0x1fea7c

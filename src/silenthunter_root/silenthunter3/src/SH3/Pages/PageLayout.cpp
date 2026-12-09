@@ -189,22 +189,22 @@ struct SCrewNodeL {
 };
 // The order groups are the entries of the units config's log book (Mission/Logging.cpp CLogbook, GameShared.h's
 // declaration): CLogbook::GetEntry 0x4b7e20 returns them (read here as SCrewNodeL), m_nCount is the number of
-// groups and m_08 the first shown group.  (Was a local view `CCrewListL::Get' + two ints: an ALIAS of GetEntry.)
+// groups and m_nCursor the first shown group.  (Was a local view `CCrewListL::Get' + two ints: an ALIAS of GetEntry.)
 //
 struct CUnitsCfgL {
     char _pad[0x27e8];
-    CLogbook m_list;                // +0x27e8  vftable, m_nCount +0x27ec, m_08 +0x27f0, m_pFirst +0x27f4
+    CLogbook m_list;                // +0x27e8  vftable, m_nCount +0x27ec, m_nCursor +0x27f0, m_pFirst +0x27f4
     //                                 +0x27ec  m_list.m_nCount: number of groups
-    //                                 +0x27f0  m_list.m_08: first shown group
+    //                                 +0x27f0  m_list.m_nCursor: first shown group
     void Prev()
     {
-        if (m_list.m_08 > 0)
-            m_list.m_08--;
+        if (m_list.m_nCursor > 0)
+            m_list.m_nCursor--;
     }
     void Next()
     {
-        if (m_list.m_08 < m_list.m_nCount - 1)
-            m_list.m_08++;
+        if (m_list.m_nCursor < m_list.m_nCount - 1)
+            m_list.m_nCursor++;
     }
 };
 inline CUnitsCfgL* UnitsCfgL()
@@ -234,7 +234,7 @@ bool CPageLayout::IsCrewBarShown()
 // text is not recoverable). Each use then walks m_sim / m_7ec again from the one register that holds g_pGame.
 inline CGame* GameL() { CGame* g = g_pGame; __assume(g); return g; }
 #define UnitsCfgChecked() ((CUnitsCfgL*)GameL()->m_sim->m_7ec)
-inline SCrewNodeL* FirstCrew(CUnitsCfgL* c) { return (SCrewNodeL*)c->m_list.GetEntry(c->m_list.m_08); }
+inline SCrewNodeL* FirstCrew(CUnitsCfgL* c) { return (SCrewNodeL*)c->m_list.GetEntry(c->m_list.m_nCursor); }
 inline void DecAbove0(int& v) { if (v > 0) v--; }
 inline int MaxInt(int a, int b) { return a < b ? b : a; }
 
@@ -244,9 +244,9 @@ inline int MaxInt(int a, int b) { return a < b ? b : a; }
 bool CPageLayout::FitCrewBar(int maxCount)
 {
     bool changed = false;
-    int n = SumCrew((SCrewNodeL*)UnitsCfgL()->m_list.GetEntry(UnitsCfgL()->m_list.m_08));
-    while (UnitsCfgChecked()->m_list.m_08 > 0 && n < maxCount) {
-        DecAbove0(UnitsCfgChecked()->m_list.m_08);
+    int n = SumCrew((SCrewNodeL*)UnitsCfgL()->m_list.GetEntry(UnitsCfgL()->m_list.m_nCursor));
+    while (UnitsCfgChecked()->m_list.m_nCursor > 0 && n < maxCount) {
+        DecAbove0(UnitsCfgChecked()->m_list.m_nCursor);
         n = SumCrew(FirstCrew(UnitsCfgChecked()));
         if (n >= maxCount) {
             UnitsCfgChecked()->Next();
@@ -254,8 +254,8 @@ bool CPageLayout::FitCrewBar(int maxCount)
         }
         changed = true;
     }
-    m_188->m_100 = MaxInt(m_188->m_104 - UnitsCfgChecked()->m_list.m_08, 0);
-    int i = UnitsCfgL()->m_list.m_08;
+    m_188->m_100 = MaxInt(m_188->m_104 - UnitsCfgChecked()->m_list.m_nCursor, 0);
+    int i = UnitsCfgL()->m_list.m_nCursor;
     UnitsCfgL()->m_list.GetEntry(i++);
     UnitsCfgL()->m_list.GetEntry(i++);
     UnitsCfgL()->m_list.GetEntry(i++);
@@ -635,7 +635,7 @@ bool CPageLayout::OnScrollButton(unsigned int id)
         m_594 = true;
         return true;
     case 0x3f040004: {
-        int* cur = &UnitsCfgL()->m_list.m_08;
+        int* cur = &UnitsCfgL()->m_list.m_nCursor;
         if (*cur > 0)
             (*cur)--;
         }
@@ -798,7 +798,7 @@ void CPageLayout::Update47cad0(float dt)
         m_18c->GetAbsPos(&x, &y);
         n->m_count = ((CFontBase*)m_18c->m_font)->ComputeLines(x, y, m_18c->m_w, m_18c->m_h, buf,
                                                          (unsigned short)m_18c->m_format, 1.0f, 1.0f);
-        UnitsCfgL()->m_list.m_08 = UnitsCfgL()->m_list.m_nCount - 1;
+        UnitsCfgL()->m_list.m_nCursor = UnitsCfgL()->m_list.m_nCount - 1;
         m_590 = 5.0f;
     }
     if (m_594) {
@@ -830,7 +830,7 @@ void CPageLayout::Update47cad0(float dt)
     if (FitCrewBar(4))
         m_594 = true;
     if (m_594 || m_178 != m_17c)
-        UpdateCrewBar((SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_7ec)->m_list.GetEntry(UnitsCfgL()->m_list.m_08), m_178, m_590 > 0.0f, 4);
+        UpdateCrewBar((SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_7ec)->m_list.GetEntry(UnitsCfgL()->m_list.m_nCursor), m_178, m_590 > 0.0f, 4);
     m_594 = false;
     m_17c = m_178;
 }
@@ -1012,7 +1012,7 @@ void CPageLayout::OnOpen()
         t->MenuText::SetText(m_140);
     m_590 = 0;
     m_17c = -1;
-    UnitsCfgL()->m_list.m_08 = -1;
+    UnitsCfgL()->m_list.m_nCursor = -1;
     m_594 = true;
     m_190[0] = 0;
     m_188->m_100 = 1;
@@ -1271,7 +1271,7 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
         int v = m_188->m_104 - m_188->m_100;
         CUnitsCfgL* cfg = UnitsCfgL();
         v = v > 0 ? v : 0;
-        cfg->m_list.m_08 = v < cfg->m_list.m_nCount - 1 ? v : cfg->m_list.m_nCount - 1;
+        cfg->m_list.m_nCursor = v < cfg->m_list.m_nCount - 1 ? v : cfg->m_list.m_nCount - 1;
         m_594 = true;
         return 1;
     }
@@ -1330,10 +1330,10 @@ int CPageLayout::Message(int msg, unsigned int a, unsigned int b)
         m_170 = 0;
         m_178 = m_17c = -1;
         Update47ce20(0);
-        bool master = CareerLayout()->m_1fea5c;
+        bool silent = CareerLayout()->m_bSilentRunning;
         MenuItem* item = FindByID(0x3f120002, 0, false);
         if (item)
-            item->m_state = master ? 1 : 0;
+            item->m_state = silent ? 1 : 0;
         break;
     }
     case 0xaaaa1004: {

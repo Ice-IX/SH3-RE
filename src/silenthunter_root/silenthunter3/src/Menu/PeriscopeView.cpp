@@ -535,8 +535,7 @@ void CPeriscopeView::ResetAlpha()
     m_dialsLocked = false;
 }
 
-// SimData.h
-enum EUnitType { EUnitType_None };
+// SimData.h (EUnitType)
 char* GetDisplayName(char* name, EUnitType type);
 char* GetClassCatName(EUnitType type);
 // Mission CTDC's solution fields (TDC_UNSET 0xd01502f9: not set) and the source contact's unit.

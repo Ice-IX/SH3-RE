@@ -41,17 +41,7 @@ struct MsgParams
 };
 
 // The game's user interface (Game+0x83c).
-class CGameInfo        // game/gameinfo.h (Game +0x83c)
-{
-public:
-    PAD(0, 0x1fea5c);
-    bool m_bMultiplayerMaster;      // +0x1fea5c
-    PAD(0x1fea5d, 0x1fea74);
-    bool m_bTorpedoFired;           // +0x1fea74 (ExecuteCmd Fire_torpedo, after a launch)
-    bool m_bLaunchRequest;          // +0x1fea75
-
-    void PostLogMessage(const char *text, int cat, struct CGameSimView *sim, int idx, bool setVals, int *vals);  // 0x4efb40
-};
+#include "../../game/gameinfo.h"   // CGameInfo (Game +0x83c)
 
 // The contacts (Mission): the own boat's (g_pOwnContact, its platform is the boat's CSubmarine), the
 // highlighted and the source contact (g_pHighlighted, g_pSourceContact, g_nSelPart: MisSelection.cpp).

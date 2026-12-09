@@ -75,7 +75,7 @@ public:
     float m_crewTimer;      // +0x7c
     int   m_gunCamera;      // +0x80
     Submarine *m_sub;       // +0x84
-    bool  m_bMaster;        // +0x88
+    bool  m_bSilentRunning; // +0x88 rigged for silent running (CGameInfo::m_bSilentRunning on Reset)
     int   m_crewMask;       // +0x8c
     MsgNet::SIDNet m_id;    // +0x90
 };

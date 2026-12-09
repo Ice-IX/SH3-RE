@@ -52,13 +52,6 @@ struct CPlayerUnit
 #include "../Mission/MisSelection.h"
 bool IsBowAspect(class CEarthCoords *pos, float *dir, CEarthCoords *target, float angle);    // 0x490a70 (RadioReports.cpp)
 
-// Log book entry with a text (Mission/Logging.h, derived from CLogEntry), 0x28 bytes.
-class CLogEntry; class CLogText
-{
-public:
-    CLogText(const char *text, const char *title, int categ, int date, int time, sAutoList **list);  // 0x4b79c0
-    char _data[0x28];
-};
 // A destroyed unit of the patrol (list at CLogbookHolder+0x27f8).
 struct SSunkUnit
 {
@@ -96,24 +89,7 @@ struct SSimDataView { PAD(0, 0x40); CPlatformsLibrary m_platforms; };
 // every renown sum multiplies it, while the tonnage sums take m_24).
 struct SPlatformView { PAD(0, 0x24); float m_24; float m_tonnage; };   // +0x24 tonnage, +0x28 renown value
 
-// The patrol log book (Mission/Logging.cpp CLogbook; vtable 0x5237a4 has no destructor slot).
-class CLogbook
-{
-public:
-    int        m_nCount;            // +0x04
-    int        m_08;                // +0x08
-    sAutoList *m_pFirst;            // +0x0c
-    CLogbook() { m_pFirst = 0; m_nCount = 0; m_08 = 0; }
-    ~CLogbook()
-    {
-        while (m_pFirst)
-            delete m_pFirst;
-    }
-    virtual void Load(const char *file, bool append);   // 0x4b7a80 (Logging.cpp's signature)
-    virtual void Save(const char *file);                // 0x4b7ca0
-    void Clear();                                   // 0x4b7a50
-    void AddEntry(CLogEntry *e);                    // 0x4b7df0 (Logging.cpp's signature; callers cast their CLogText*)
-};
+#include "../Mission/Logging.h"   // CLogbook, CLogText (vtable 0x5237a4: Load, Save; no destructor slot)
 
 // CMisUnitsConfig's virtuals (CGameSimView::m_7ec, Mission/MisUnitsConfig.h), up to slot 6.
 class CUnitsConfigCalls

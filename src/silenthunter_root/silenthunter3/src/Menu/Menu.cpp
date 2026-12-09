@@ -27,15 +27,7 @@ extern CGame* g_pGame;                                      // 0x5449b0 (Game.cp
 extern int g_gameMode;                                      // 0x5fd914 (gameinfo.cpp)
 struct sUnitContact;
 extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSelection.cpp)
-class CGameInfo {                                           // SH3/GameShared.h (CCareer)
-public:
-    bool IsFlagSet46a();                                    // 0x4e4180 (gameinfo.h: int; every caller tests al, bool requested)
-    bool HasPendingFlags();                                 // 0x4e41a0 (gameinfo.h: int; every caller tests al, bool requested)
-    char _pad_000[0x1da484];
-    bool m_1da484;                                          // +0x1da484
-    char _pad_1da485[0x1fea5c - 0x1da485];
-    bool m_1fea5c;                                          // +0x1fea5c
-};
+#include "../game/gameinfo.h"                            // CGameInfo (CGameSim::m_gameInfo)
 struct SOfficerOrders { int m_00, m_04, m_08, m_0c, m_10; };
 struct CAIOfficersSettings {                                // CGameSim::m_7f0, Mission/MisFight.h CCrewAI: its tasks' fields (SaveMsgs.cpp)
     char _pad_00[0x48];
@@ -287,7 +279,7 @@ void CMenu::Update()
     }
     {
         int cmds[] = { 0x8c, 0x8d };
-        SetCommandsColor(cmds, 2, 1, !sim->m_gameInfo->m_1fea5c, 3);
+        SetCommandsColor(cmds, 2, 1, !sim->m_gameInfo->m_bSilentRunning, 3);
     }
 
     active = -1;

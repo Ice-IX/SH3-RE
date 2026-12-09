@@ -578,7 +578,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     }
 
     m_1fea58 = 0;
-    m_1fea5c = false;
+    m_bSilentRunning = false;
     for (i = 0; i < 11; i++) {
         m_030[i] = 0;
         m_074[i] = 0;
@@ -1186,8 +1186,8 @@ void CGameInfo::ResetPatrolState()
     m_1feab4 = false;
     m_1feab5 = false;
     m_1feac4 = 0;
-    m_1fea74 = false;
-    m_1fea75 = false;
+    m_bTorpedoFired = false;
+    m_bLaunchRequest = false;
     m_1feac8 = false;
     m_1feac9 = false;
     m_1fea98 = 0;
@@ -1216,7 +1216,7 @@ void CGameInfo::ResetPatrolState()
             g_crewSlotPos[i][j].x = g_crewSlotPosDefault[i][j].x;
             g_crewSlotPos[i][j].y = g_crewSlotPosDefault[i][j].y;
         }
-    m_1fea5c = false;
+    m_bSilentRunning = false;
 }
 
 // Writes the settings and the player record to the main configuration file.
@@ -5277,8 +5277,8 @@ void CGameInfo::UpdateMonitoring(int *msg, CGameSimView *sim, bool damage, int a
     }
     m_1fea98 = 0;
     m_1fea9c = 0;
-    m_1fea75 = false;
-    m_1fea74 = false;
+    m_bLaunchRequest = false;
+    m_bTorpedoFired = false;
 }
 // Naval academy exam score: the renown values of the units sunk (ships, or with !ships aircraft) plus the mission's scored items of type 1; keeps the best result.
 // FUNCTION: SH3 0x004fa8e0
@@ -5413,7 +5413,7 @@ void CGameInfo::UpdateReports(int *state, CGameSimView *sim, float dt)
                 *state = 0x11 + ReportVariant(damage, atSurface);
                 m_1feac8 = false;
                 m_1feac9 = false;
-                m_1fea74 = false;
+                m_bTorpedoFired = false;
             }
             break;
         case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
@@ -5430,7 +5430,7 @@ void CGameInfo::UpdateReports(int *state, CGameSimView *sim, float dt)
                 DatedCrewReport(this, sim, 0x2c7, 2, 1, date, time);
                 *state = 0x1b + ReportVariant(damage, atSurface);
             }
-            m_1fea74 = false;
+            m_bTorpedoFired = false;
             break;
         case 0x16: case 0x17: case 0x18: case 0x19: case 0x1a:
         case 0x1b: case 0x1c: case 0x1d: case 0x1e: case 0x1f:
@@ -5438,7 +5438,7 @@ void CGameInfo::UpdateReports(int *state, CGameSimView *sim, float dt)
                 *state = 0x11 + ReportVariant(damage, atSurface);
             else
                 UpdateMonitoring(state, sim, false, damage, atSurface, false, true, 0);
-            m_1fea74 = false;
+            m_bTorpedoFired = false;
             break;
         case 0x4d:
             UpdateMonitoring(state, sim, false, damage, atSurface, false, true, 0);
@@ -5758,13 +5758,13 @@ void CGameInfo::PostLogMessage(const char *text, int cat, CGameSimView *sim, int
     }
 }
 
-// Latches the two per-frame alarm flags (m_1fea74 / m_1fea75) into m_1feac8 / m_1feac9;
+// Latches the two per-frame alarm flags (m_bTorpedoFired / m_bLaunchRequest) into m_1feac8 / m_1feac9;
 // true if either was raised.
 // FUNCTION: SH3 0x004efd20
 bool CGameInfo::TakeAlarmFlags()
 {
     // bool, one expression: the body still ends in the full-eax 0/1 (as IsFlagSet46a)
-    return (m_1feac8 = m_1fea74) != 0 || (m_1feac9 = m_1fea75) != 0;
+    return (m_1feac8 = m_bTorpedoFired) != 0 || (m_1feac9 = m_bLaunchRequest) != 0;
 
 }
 
@@ -5944,7 +5944,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
         s->SerializeByte(&m_reported[i]);
     s->SerializeByte(&m_1da484);
     s->SerializeInt(&m_1fea58);
-    s->SerializeByte(&m_1fea5c);
+    s->SerializeByte(&m_bSilentRunning);
     s->SerializeFloat((float *)&m_1fea60);
     s->SerializeFloat(&g_lastHull);
     s->SerializeFloat(&m_hull);
@@ -5994,7 +5994,7 @@ void CGameInfo::Serialize(MsgNet::CMsgStream *stream)
     s->SerializeByte(&m_1feac8);
     s->SerializeByte(&m_1feac9);
     s->SerializeInt(&m_1fea6c);
-    s->SerializeByte(&m_1fea75);
+    s->SerializeByte(&m_bLaunchRequest);
     s->SerializeInt(&m_1fea7c);
     s->SerializeInt(&m_1fea98);
     s->SerializeInt(&m_1fea9c);

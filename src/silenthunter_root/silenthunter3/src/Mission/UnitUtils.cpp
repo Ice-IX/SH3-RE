@@ -316,10 +316,7 @@ struct SMessageBox {
     char _a[0x83c];
     class CGameInfo* m_pDisplay;    // +83c
 };
-class CGameInfo {                   // game/gameinfo.h
-public:
-    void PostLogMessage(const char* text, int cat, struct CGameSimView* sim, int idx, bool setVals, int* vals);   // 0x4efb40
-};
+#include "../game/gameinfo.h"      // CGameInfo::PostLogMessage 0x4efb40
 struct SGameUI {
     char _a[0x2c];
     SMessageBox* m_pMessages;   // +2c

@@ -15,29 +15,7 @@
 
 // Priority-sorted list of pending messages of one category (gameinfo.h CMsgList, 12 bytes).
 class CMsgList { public: void RemoveAll(); char _d[12]; };     // RemoveAll 0x4dba00
-// Log book entry with a text (Mission/Logging.h, derived from CLogEntry), 0x28 bytes.
-class CLogEntry; class CLogText { public:
-    CLogText(const char* text, const char* title, int categ, int date, int time, sAutoList** list);  // 0x4b79c0
-    char _data[0x28]; };
-// The patrol log book (Mission/Logging.cpp; same as game/gameinfo_decls.h).  Its vtable
-// (0x5237a4, no destructor slot) is emitted by the academy TU.
-class CLogbook
-{
-public:
-    int m_nCount;               // +0x04
-    int m_08;                   // +0x08
-    sAutoList *m_pFirst;        // +0x0c
-    CLogbook() { m_pFirst = 0; m_nCount = 0; m_08 = 0; }
-    ~CLogbook()
-    {
-        while (m_pFirst)
-            delete m_pFirst;
-    }
-    virtual void Load(const char *file, bool append);   // 0x4b7a80 (vftable 0x5237a4 [0]; Logging.cpp's signature, no return value)
-    virtual void Save(const char *file);                // 0x4b7ca0 (vftable [1])
-    void Clear();                               // 0x4b7a50
-    void AddEntry(CLogEntry* e); CLogEntry* GetEntry(int i);   // 0x4b7df0 (Logging.cpp's signature; callers cast their CLogText*), 0x4b7e20
-};
+#include "../Mission/Logging.h"   // CLogbook, CLogText (vtable 0x5237a4: Load, Save; no destructor slot)
 
 // One patrol of a career (gameinfo.h SPatrol, 0x6dd8 bytes; Patrols.cfg [PATROL %03d]).
 struct SPatrol {
@@ -427,7 +405,7 @@ public:
     int m_flotList[10];                                             // +0x1fe9dc  (10, as gameinfo.h: SH3A-61)
     char _pad_1fea04[0x1fea58 - 0x1fea04];
     int m_1fea58;                                                   // +0x1fea58  menu to return to / patrol state
-    bool m_1fea5c;                                                  // +0x1fea5c
+    bool m_bSilentRunning;                                                  // +0x1fea5c
     char _pad_1fea5d[0x1fea60 - 0x1fea5d];
     float m_1fea60;                                                 // +0x1fea60  patrol log fatigue accumulator
     bool m_1fea64;                                                  // +0x1fea64  qualification display mode

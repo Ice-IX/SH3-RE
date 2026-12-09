@@ -38,58 +38,10 @@ struct sMessageData
     int extra[5];
 };
 
-class CGameInterface; class CGameSim;
-class CGameInfo                 // game/gameinfo.h (CGameInterface +0x83c)
-{
-public:
-    void PostLogMessage(const char *text, int cat, struct CGameSimView *sim, int idx, bool setVals, int *vals);  // 0x4efb40
-};
-
-class CLogText
-{
-public:
-    void *vptr;                         // +0x00
-    CLogText *next;                     // +0x04
-    char  _pad_0x08[0x0C];
-    char *m_pszText;                    // +0x14
-    char *m_pszTitle;                   // +0x18
-    int   m_nCateg;                     // +0x1C
-    int   m_nDate;                      // +0x20
-    int   m_nTime;                      // +0x24
-
-    CLogText(const char *text, const char *title, int categ, int date, int time, sAutoList **list); // 0x4b79c0
-};
-class CLogEntry;                        // base of CLogText at offset 0 (Logging.cpp)
-class CLogbook
-{
-public:
-    char      _pad_0x00[0x0C];
-    CLogText *m_pFirst;                 // +0x0C
-    void AddEntry(CLogEntry *e);        // 0x4b7df0
-};
-
-struct CCareer
-{
-    char     _pad_0x0000[0x27E8];
-    CLogbook m_logbook;                 // +0x27E8
-};
-
-class CGameInterface
-{
-public:
-    char         _pad_0x000[0x7EC];
-    CCareer     *m_career;              // +0x7EC
-    char         _pad_0x7f0[0x4C];
-    CGameInfo   *m_msgBox;              // +0x83C
-};
-
-class CGame
-{
-public:
-    char            _pad_0x00[0xD8];
-    CGameInterface *m_interface;        // +0xD8
-};
-extern CGame *g_pGame;                  // 0x5449b0
+class CGameSim;
+// CGameInfo, and gameinfo_decls.h's views of the game (CGame, g_pGame) and of its simulation (CGameSimView:
+// m_7ec the units config with its log book at +0x27e8, m_pGameInfo; was this file's CGameInterface / CCareer view)
+#include "../../game/gameinfo.h"
 
 #include "../../Menu/RadioReports.h"
 extern CRadioReports *g_pRadioReports;  // 0x55408c

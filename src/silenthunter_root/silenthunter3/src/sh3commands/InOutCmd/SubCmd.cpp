@@ -108,7 +108,7 @@ int SpeedIndexToCommand(int index)
 }
 
 // FUNCTION: SH3 0x005109a0
-float GetOrderSpeed(int cmd, bool master)
+float GetOrderSpeed(int cmd, bool silent)   // (silent: unused)
 {
     CSubmarine *s = GetOwnSubmarine();
     if (s) {
@@ -274,7 +274,7 @@ SubCmd::SubCmd(sRuntimeInstance **list)
 {
     m_lastTextID = m_lastValue = m_lastValueText = 0;
     m_sub = 0; STAB_DO(m_gunCamera = -1)   // UI-25
-    m_bMaster = false;
+    m_bSilentRunning = false;
     m_crewMask = 0;
     m_repeatTimer = m_crewTimer = 0;
 }
@@ -306,7 +306,7 @@ void SubCmd::Reset()
     m_gunCamera = -1;
     m_sub = 0;
     m_crewMask = 0;
-    m_bMaster = GetGame()->m_interface->m_bMultiplayerMaster;
+    m_bSilentRunning = GetGame()->m_interface->m_bSilentRunning;
     m_repeatTimer = m_crewTimer = 0;
 
     sRuntimeClass *rc = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
@@ -838,7 +838,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
             case CMD_Back_full:
             case CMD_Back_emergency:
             case CMD_All_stop: {
-                float speed = ((void)0, GetOrderSpeed(CMD_ID(cmd), m_bMaster));   // FITTED: the call as the right operand of a comma (what a release-build assert-style macro leaves; codegen-recipes item 155): the result is a temp of its own and the bit copy is stored after the next push, as in sh3.exe
+                float speed = ((void)0, GetOrderSpeed(CMD_ID(cmd), m_bSilentRunning));   // FITTED: the call as the right operand of a comma (what a release-build assert-style macro leaves; codegen-recipes item 155): the result is a temp of its own and the bit copy is stored after the next push, as in sh3.exe
                 ExecuteCmd(CMD_Set_throttle, *(int *)&speed, 0, 0);
                 break;
             }
@@ -1121,7 +1121,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 tdc->SetLock(2);
                 break;
             case CMD_Rig_for_silent_running: {
-                m_bMaster = true;
+                m_bSilentRunning = true;
                 if (m_sub->m_telegraph->m_fSpeed > 0.0f)
                     ExecuteCmd(CMD_Ahead_slow, 0, 0, 0);
                 if (m_sub->m_telegraph->m_fSpeed < 0.0f)
@@ -1131,13 +1131,13 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             }
             case CMD_Secure_from_silent_running: {
-                m_bMaster = false;
+                m_bSilentRunning = false;
                 CMessageFinder finder(0x900fde93, 0, 0);
                 utl::FullHSweep::Sweep((sObject *)m_sub->m_id, &finder, 0, 0x1d);
                 break;
             }
             case CMD_Toggle_silent_running:
-                SendCommand(m_bMaster ? CMD_Secure_from_silent_running | CMDF_CREW : CMD_Rig_for_silent_running | CMDF_CREW, 0, 0, 0);
+                SendCommand(m_bSilentRunning ? CMD_Secure_from_silent_running | CMDF_CREW : CMD_Rig_for_silent_running | CMDF_CREW, 0, 0, 0);
                 break;
             case CMD_Report_time_to_turn:
                 ReportTimeToTurn();

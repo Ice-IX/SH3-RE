@@ -169,7 +169,7 @@ void SetSoundVariant(char *name)
         else
             s_name[strlen(name) - 2] = 'S';
     }
-    if (GameInfo()->m_1fea5c)
+    if (GameInfo()->m_bSilentRunning)
         s_name[strlen(name) - 2] = 'S';
     strcpy(name, s_name);
 }

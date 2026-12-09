@@ -44,9 +44,9 @@ class CLogbook {
 public:
     // +00 vftable 0x5237a4: Load, Save (the same class as SH3/GameShared.h's CLogbook)
     int m_nCount;               // +04
-    int _8;
+    int m_nCursor;              // +08 an index its user keeps (PageLayout: the first crew group shown)
     CLogEntry* m_pFirst;        // +0c
-    CLogbook() { m_pFirst = 0; m_nCount = 0; _8 = 0; }
+    CLogbook() { m_pFirst = 0; m_nCount = 0; m_nCursor = 0; }
     ~CLogbook() { while (m_pFirst) delete m_pFirst; }
     void Clear();
     virtual void Load(const char* file, bool append);

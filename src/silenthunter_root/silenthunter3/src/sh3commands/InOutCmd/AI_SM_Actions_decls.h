@@ -44,12 +44,7 @@ extern CMenuStrings g_MenuStrings;          // 0x566058
 
 class CGameInterface;
 struct sMessageData;
-class CGameInfo           // game/gameinfo.h (CGameInterface +0x83c)
-{
-public:
-    void PostLogMessage(const char *text, int cat, struct CGameSimView *sim, int idx, bool setVals, int *vals);  // 0x4efb40
-    bool IsCrewSlotFilled(int k);           // 0x4e33f0
-};
+#include "../../game/gameinfo.h"   // CGameInfo (CGameInterface +0x83c)
 
 class CGameInterface
 {
