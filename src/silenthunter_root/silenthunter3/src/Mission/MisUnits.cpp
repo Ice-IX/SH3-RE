@@ -310,9 +310,9 @@ void CMisUnitsConfig::RemoveGroup(CUnitGroup* group)
         CUnit* unit = group->m_units[i];
         unit->m_pGroup = 0;
         g_pSim->m_mission->AddUnit(unit);
-        SContact* c = (SContact*)g_pContactsMgr->FindContact((CTypeID*)unit);
+        sUnitContact* c = g_pContactsMgr->FindContact((CTypeID*)unit);
         if (c)
-            c->m_nKind = 2;
+            c->m_kind = CONTACT_REPORTED;
     }
     if (group->m_units.m_data)
         EngFree(group->m_units.m_data);
@@ -335,9 +335,9 @@ void CMisUnitsConfig::RemoveUnitFromGroup(CUnit* unit, CUnitGroup* group)
             EngFree(group->m_pWaypoints);
         group->m_pWaypoints = 0;
     }
-    SContact* c = (SContact*)g_pContactsMgr->FindContact((CTypeID*)unit);
+    sUnitContact* c = g_pContactsMgr->FindContact((CTypeID*)unit);
     if (c)
-        c->m_nKind = 2;
+        c->m_kind = CONTACT_REPORTED;
     if (group->m_units.m_size == 0) {
         g_pContactsMgr->RemoveContact(group);
         g_pSim->m_mission->DeleteGroup(group);
@@ -433,7 +433,7 @@ void CMisUnitsConfig::ReleaseUnit(CUnit* unit)
     unit->m_bSpawned = true;
     if (unit->m_pObject) {
         if (g_pContactsMgr) {
-            SContactSub* c = (SContactSub*)g_pContactsMgr->FindContact((CTypeID*)unit);
+            sUnitContact* c = g_pContactsMgr->FindContact((CTypeID*)unit);
             if (c)
                 c->m_pSubObj = 0;
         }

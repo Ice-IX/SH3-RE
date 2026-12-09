@@ -147,10 +147,7 @@ public:
     void Finish();                      // 0x492f20
     char _pad[0x7238 - 4];
 };
-struct CContactsManager {               // Mission/MisContacts.h (0x90 bytes, ctor 0x4b2e80)
-    CContactsManager(sRuntimeInstance** list, struct SOwner* owner, class CPlatformsInfo* platforms);
-    char _pad[0x90];
-};
+#include "../../Mission/MisContacts.h"     // CContactsManager
 extern char g_LastMission[];            // 0x5fce08
 extern int g_subVersion;              // 0x5f6040
 void SetCampaignDate(int a);            // 0x445b60

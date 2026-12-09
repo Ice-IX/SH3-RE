@@ -17,14 +17,12 @@
 #include <float.h>
 #include "Sensors.h"
 #include "../game/GameSim.h"          // CGameSim, g_pSim
-extern const float g_sn532ec0 = -1000.0f; extern const float g_sn532ec4 = 0.0f;   // FITTED (fableL7): the object's plain .rdata is 8 bytes that no code reads, a -1000.0f at 0x532ec0 and a zero dword at 0x532ec4 in front of the controller's vftable 0x532ec8 (Mission/MisContacts.h's kContactUnknown by value; this TU has its own view of CContactsManager and cannot include that header yet)
-struct CContactsManager;
-struct sUnitContact;
+extern const float g_sn532ec0 = -1000.0f; extern const float g_sn532ec4 = 0.0f;   // FITTED (fableL7): the object's plain .rdata is 8 bytes that no code reads, a -1000.0f at 0x532ec0 and a zero dword at 0x532ec4 in front of the controller's vftable 0x532ec8 (Mission/MisContacts.h's kContactUnknown by value)
+#include "../Mission/MisContacts.h"     // sUnitContact, CContactsManager, g_pContactsMgr
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixSensorDivisions, 1)     // MP-25
 STAB_SWITCH(FixSensorArcWrap, 1)       // MP-26 (agent B3)
 extern struct _SYSTEMTIME g_StartDate;                                // 0x554a8c
-extern CContactsManager* g_pContactsMgr;                            // 0x5546a0
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0 (Mission Logging.cpp)
 bool __cdecl IsUntrackedType(long type);                            // 0x4a5050
 float __cdecl GetObjectHeading(sController* u);                  // 0x4b7f40 (Mission Logging.cpp)
@@ -94,11 +92,6 @@ float g_fSensorDt;                   // 0x631114
 
 // (SimTime: at the end of the file)
 
-struct CContactsManager {
-    sUnitContact* FindContact(CTypeID* unit);           // 0x4b2a40
-    sUnitContact* UpdateContact(CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
-                                float range, unsigned int flags, int type, int side, int groupSize);   // 0x4b3710
-};
 
 // Views of the game objects used here.
 struct SWaterSurface {

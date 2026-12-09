@@ -14,10 +14,10 @@
 #include "PagesF_ext.h"
 #include "../../FileManager/FileManager.h"
 #include "../../Stability/Stability.h"
+#include "../../Mission/MisContacts.h"     // CContactsManager, g_pContactsMgr (SimData.h: EUnitType)
 extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSelection.cpp)
 bool IsSubmarineType(int type);                             // 0x4672e0 (PageMuseum.cpp)
 extern CMenuFontList* g_pMenuFonts;                         // 0x544998 (Game.cpp)
-enum EUnitType { EUnitType_0 };                             // SimData.dll (called through its thunk)
 char* GetDisplayName(char* name, EUnitType type);
   // FITTED (emission order), defined on the last line
 // ---- the unit database under CGameSim::m_7e8 (views; see PagesI_ext.h's museum views)
@@ -84,10 +84,6 @@ struct CSubTargetingR {
     CMisSelection* m_4;             // +0x04
     // (0x4b4750: CSubTargeting::LockTDC, PagesF_ext.h)
 };
-struct CContactsManager {           // Mission/MisContacts.h
-    void SetDisplayInfo(sUnitContact* c, SUnitDesc* desc);  // 0x4b2a70
-};
-extern CContactsManager* g_pContactsMgr;                    // 0x5546a0 (MisContacts.cpp)
 // m_148's interface (the object answering 0x1b58; slot 13 names a target).
 struct IRecogNamesR {
     virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();

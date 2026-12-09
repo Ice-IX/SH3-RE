@@ -166,7 +166,8 @@ bool IsCampaignOver();                  // 0x43deb0 (bool: every caller tests al
 extern CIniFile g_MainCfg;              // Main.cpp, 0x544698
 extern int g_soundSMUnused;             // 0x5540a0 (Menu/SoundSM.cpp)
 extern bool g_Music;                   // 0x541c5a
-class CPlatformsInfo { public: CPlatformsInfo(class CSimData*); ~CPlatformsInfo(); char _d[0xc]; };   // 0x4b5320 / 0x4b5470 (Mission/PlatformsInfo.h)
+#include "../Mission/MisContacts.h"     // CContactsManager
+#include "../Mission/PlatformsInfo.h"   // CPlatformsInfo
 class CGameSim; class CMisUnitsConfig { public: bool AreObjectivesComplete(); };   // CGameSim::m_7ec (Mission/MisUnitsConfig.h; 0x4b5d20 in MisEvTrigObj.cpp)
 // CGame::m_e0 is the player's CSubTargeting (Mission/MisTargeting.cpp: 0x28 bytes, ctor 0x4b4bd0, dtor 0x4b4c20),
 // declared in Pages/PagesG_ext.h (seen through MenuPages.h) with the station object at +0x24 whose font EnterGame sets.
@@ -174,10 +175,6 @@ class CGameSim; class CMisUnitsConfig { public: bool AreObjectivesComplete(); };
 //
 //
 //
-struct CContactsManager {               // 0x90 bytes, ctor 0x4b2e80 (Mission/MisContacts.h)
-    CContactsManager(sRuntimeInstance** list, struct SOwner* owner, CPlatformsInfo* platforms);
-    char _pad[0x90];
-};
 void ReleaseRanks();                    // 0x500ba0 (game/ConfigureMan.cpp)
 void SavePlayerSettings();              // 0x4e1270 (game/gameinfo.cpp)
 class CRadioReports { public: CRadioReports(); char _d; };                    // ctor 0x490810 (PageNetClassament.cpp); weather/radio reports

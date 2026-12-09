@@ -170,13 +170,7 @@ char* GetGridName(CEarthCoords* pos, bool spaces);  // UnitUtils.cpp 0x4b8030
 
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
-#ifndef MISCONTACTS_H   // (MisEvTrigObj.cpp includes MisContacts.h first: its .rdata head 0x529e68 is that header's kContactUnknown; MisTDC.cpp does not)
-struct CContactsManager {
-public:
-    void ForgetUnit(CTypeID* unit);             // MisContacts.cpp 0x4b2ad0
-};
-extern CContactsManager* g_pContactsMgr;                        // 0x5546a0
-#endif
+#include "MisContacts.h"      // CContactsManager, g_pContactsMgr
 // Unit class filters (game unit type ids: 0-13 warships, 100-104 submarines, 200-203 merchants,
 // 300-306 aircraft, 400-408 land units; names as in sh3commands MisCmd).  The 300-306 = aircraft
 // reading agrees with the gun code (MisTargeting.cpp: AA guns for 300-306); other files of the

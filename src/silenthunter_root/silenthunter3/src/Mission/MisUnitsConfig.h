@@ -279,17 +279,7 @@ struct SNationRoster {
 inline int GetWaypointCount(CUnit* unit) { return unit->m_waypoints.m_size; }
 struct SRadioContact;
 // StrDup (0x403e00): SimExternalData.h's inline, called out of line (Game.cpp's copy is the one kept)
-struct SContact { char _c00[0x11c]; int m_nKind; };          // sUnitContact view
-#ifndef MISCONTACTS_H   // (a TU that includes MisContacts.h first sees the real class; the view is for the others)
-struct CContactsManager {                                      // MisContacts.cpp
-    void ForgetUnit(CTypeID* unit);             // 0x4b2ad0
-    struct sUnitContact* FindContact(CTypeID* unit);   // 0x4b2a40
-    void RemoveContact(void* unit);                         // 0x4b3120
-    sUnitContact* UpdateContact(CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
-                                float range, unsigned int flags, int type, int side, int sound);   // 0x4b3710 (callers cast to SRadioContact)
-}; extern CContactsManager* g_pContactsMgr;                       // 0x5546a0
-#endif
-struct SContactSub { char _c00[0xf8]; void* m_pSubObj; };   // sUnitContact view
+#include "MisContacts.h"     // sUnitContact, CContactsManager, g_pContactsMgr
 struct SLogTarget { char _l00[0x28]; void* m_pObject; };
 sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Logging.cpp)
 

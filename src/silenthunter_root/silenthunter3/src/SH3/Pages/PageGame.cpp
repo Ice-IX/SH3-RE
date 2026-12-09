@@ -173,11 +173,7 @@ void CPageGame::Refresh()
 
 // ---- views used by Action (written 2026-11-10 seventh sweep from sh3.exe 0x44c460)
 class CPageMessage { public: void ShowOK(char* title, char* text); };      // 0x43dd20 (PageMessage.h)
-struct CContactsManager {                       // Mission/MisContacts.h (struct key as there)
-    void ClearNewContacts();                    // 0x4b2910
-    void UpdateClosest();                       // 0x4b2f80
-};
-extern CContactsManager* g_pContactsMgr;        // 0x5546a0
+#include "../../Mission/MisContacts.h"     // CContactsManager, g_pContactsMgr
 struct CSubTargeting { void Update(float dt); };            // 0x4b4fc0 (MisTargeting.cpp; struct key as there)
 extern CSubTargeting* g_pSubWeapon;             // 0x5546c4
 extern bool g_bSceneDirty;                      // 0x566644 (game/scene.cpp): one update while the time is stopped
