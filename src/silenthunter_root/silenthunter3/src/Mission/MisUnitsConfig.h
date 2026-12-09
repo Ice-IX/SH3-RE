@@ -341,14 +341,6 @@ struct SGunCtl {                // weapon controller returned by the stations' s
     unsigned char m_nState;     // +98 bit 0: busy
 };
 
-struct SWeaponStations {        // the boat's weapon stations controller
-    char _w00[0x40];
-    sAutoPointer m_guns[10];    // +40
-    bool m_bManned[10];         // +1f8
-    char _w202[0x22c - 0x202];
-    float m_fReload[10];        // +22c
-};
-
 struct SGunSight {              // the sub-object answering 0x387fddf8
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
     virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
@@ -363,53 +355,7 @@ struct SGunSight {              // the sub-object answering 0x387fddf8
 };
 struct SGunTarget { char _t00[0x2c]; void* m_pObject; };   // +2c compared with CUnit::m_pObject
 
-struct SRadioContact {          // sUnitContact view
-    char _c00[0x58];
-    float m_dir[3];             // +58
-    float m_fSpeed;             // +64
-    float m_fRange;             // +68
-    char _c6c[0xfc - 0x6c];
-    int m_type;                 // +fc
-    char _c100[0x108 - 0x100];
-    int m_side;                 // +108
-};
 
-class CGunTargeting {
-public:
-    SGunSight* m_pSight;        // +00
-    SWeaponStations* m_pStations;   // +04
-    int m_nGun;                 // +08 deck gun index or -1
-    int m_nAAGun;               // +0c AA gun index or -1
-    bool m_bActive;             // +10
-    CUnit* m_pTarget;           // +14
-    SRadioContact* m_pContact;  // +18
-    int m_n1c;                  // +1c
-    int m_nClass;               // +20 0 unknown, 1 submarine, 2 surface ship
-    float m_fElevate;           // +24
-    float m_fRate;              // +28
-    float m_fRateScale;         // +2c
-
-    CGunTargeting(sRuntimeInstance* boat);
-    SGunCtl* GetGun(int i)
-    {
-        if (i == -1)
-            return 0;
-        return (SGunCtl*)m_pStations->m_guns[i].Get();
-    }
-    bool IsActive();
-    void SetActive(bool active);
-    float GetElevation(bool* busy);
-    void Order(float cmd);
-    void SetElevate(float e);
-    void Aim(float arg);
-    void NextClass();
-    void ReportTarget();
-    int IsReloaded();
-    bool IsAAGunManned();
-    bool IsGunManned();
-    void SelectGuns();
-    void UpdateTarget();
-    void Update(float arg);
-};
+#include "GunTargeting.h"        // CGunTargeting (MisUnits.cpp)
 
 #endif // MISUNITSCONFIG_H

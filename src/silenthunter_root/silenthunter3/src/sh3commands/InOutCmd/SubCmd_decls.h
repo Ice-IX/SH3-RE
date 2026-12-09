@@ -278,13 +278,7 @@ public:
     void SetDirection(float d);             // 0x4c05f0
     void SetSelectedWeaponFireMode(bool single);    // 0x4c0620
 };
-class CGunTargeting             // deck/AA gun targeting of the player's sub (Mission MisUnitsConfig.h)
-{
-public:
-    PAD(0, 0x18);
-    SimUnit *m_target;          // +0x18 (m_pContact)
-    void ReportTarget();        // 0x4bbf30
-};
+#include "../../Mission/GunTargeting.h"
 #include "../../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;  // 0x5546c4 (Mission MisContacts.cpp)
 // The selected/source contact (Mission MisSelection.cpp), only the chain to the target's 3-D object

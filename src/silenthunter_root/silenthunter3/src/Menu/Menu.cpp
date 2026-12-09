@@ -61,11 +61,7 @@ public:
     bool IsSelectedWeaponManned();                          // 0x4c04a0
     bool IsSelectedWeaponEnabled();                         // 0x4c0680 (MisFight.cpp; the caller tests al)
 };
-class CGunTargeting {                                       // Mission/MisUnitsConfig.h
-public:
-    bool IsAAGunManned();                                   // 0x4bc030 (MisUnitsConfig.cpp; the caller tests al)
-    bool IsGunManned();                                     // 0x4bc060 (MisUnitsConfig.cpp; the caller tests al)
-};
+#include "../Mission/GunTargeting.h"
 #include "../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;                         // 0x5546c4 (MisContacts.cpp)
 struct SMenuLink { char _pad_00[4]; void *m_04; };

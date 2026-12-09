@@ -1151,7 +1151,7 @@ CGunTargeting::CGunTargeting(sRuntimeInstance* boat)
     m_nClass = 0;
     m_fElevate = 0.0f;
     m_fRate = 0.0f;
-    m_fRateScale = 1.0f;
+    m_fHydrophoneVolume = 1.0f;
 }
 
 // FUNCTION: SH3 0x004bbd80
@@ -1245,7 +1245,7 @@ void CGunTargeting::ReportTarget()
     sController* sensor = utl::FindCtl(m_pTarget->m_pObject, 0x2dd99997, true);
     if (sensor) {
         CUnit* t = m_pTarget;
-        m_pContact = (SRadioContact*)g_pContactsMgr->UpdateContact((SContactUnit*)t, now, t, (float*)((char*)sensor + 0xf4), t->m_fHeading,
+        m_pContact = g_pContactsMgr->UpdateContact((SContactUnit*)t, now, t, (float*)((char*)sensor + 0xf4), t->m_fHeading,
                                                    GetSpeedKnots((SUnitSim*)sensor), 8, type, side, 1);
     }
 }
@@ -1277,7 +1277,7 @@ bool CGunTargeting::IsGunManned()
 // FUNCTION: SH3 0x004bc090
 void CGunTargeting::SelectGuns()
 {
-    m_fRateScale = 0.9f;
+    m_fHydrophoneVolume = 0.9f;
     SetActive(false);
     for (int i = 0; i < 10; i++) {
         SGunCtl* g = GetGun(i);
@@ -1311,15 +1311,15 @@ void CGunTargeting::UpdateTarget()
         for (sAutoList* n = m_pSight->GetTargets(); n; n = n->next) {
             char* h = *(char**)(*(char**)((char*)n + 0xc) + 0x2c);   // FITTED (hA2): the holder as a local
             SLogTarget* obj = (SLogTarget*)(*(sRuntimeInstance**)(h + 0x20))->FindByID(0xa667529f, 0x7c5c6cff, 0);
-            SRadioContact* c = obj ? (SRadioContact*)g_pContactsMgr->FindContact((SContactUnit*)obj->m_pObject) : 0;
+            sUnitContact* c = obj ? g_pContactsMgr->FindContact((SContactUnit*)obj->m_pObject) : 0;
             if (m_pSight->m_pLocked && obj
                 && m_pSight->m_pLocked->m_pObject == ((CUnit*)obj->m_pObject)->m_pObject) {
                 locked = (CUnit*)obj->m_pObject;
                 m_pContact = c;
             }
             if (c)
-                g_pContactsMgr->UpdateContact((SContactUnit*)obj->m_pObject, now, (CEarthCoords*)obj->m_pObject, c->m_dir, c->m_fSpeed,
-                                              c->m_fRange, 8, c->m_type, c->m_side, 1);
+                g_pContactsMgr->UpdateContact((SContactUnit*)obj->m_pObject, now, (CEarthCoords*)obj->m_pObject, c->m_samples[0].m_dir, c->m_samples[0].m_fHeading,
+                                              c->m_samples[0].m_fSpeed, 8, c->m_type, c->m_side, 1);
         }
     }
     if (locked != m_pTarget) {

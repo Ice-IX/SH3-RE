@@ -170,17 +170,7 @@ struct sUnitContactF { char _pad_00[0x64]; float m_heading; };                //
 extern sUnitContact* g_pOwnContact;                                            // 0x554698
 
 // ---- Mission (MisUnitsConfig.cpp): the gun targeting at g_pSubWeapon + 0x20.
-class CGunTargeting {
-public:
-    char _pad_00[0x14];
-    int m_14;                       // +0x14  target
-    char _pad_18[0x20 - 0x18];
-    int m_class;                    // +0x20  1, 2: target class
-    bool IsActive();                                                            // 0x4bbd80
-    float GetElevation(bool* busy);                                             // 0x4bbdf0
-    void NextClass();                                                           // 0x4bbf10
-    void ReportTarget();                                                        // 0x4bbf30
-};
+#include "../../Mission/GunTargeting.h"
 inline CGunTargeting* GunTargeting() { return *(CGunTargeting**)((char*)g_pSubWeapon + 0x20); }
 
 // ---- interior compartments: the map views (Menu library, NavMap.cpp).

@@ -503,7 +503,7 @@ void SubCmd::ReportTimeToTurn()
 void SubCmd::ReportTargetRange(bool precise, bool useSelectedOnly)
 {
     GetTargetHolder()->ReportTarget();
-    SimUnit *target = GetTargetHolder()->m_target ? GetTargetHolder()->m_target
+    SimUnit *target = ((SimUnit *)GetTargetHolder()->m_pContact) ? ((SimUnit *)GetTargetHolder()->m_pContact)
                                                   : (useSelectedOnly ? 0 : ((SimUnit *)g_pHighlighted));
     if (!target) {
         ShowMessage(4, 0x1332, -1, 0, false);

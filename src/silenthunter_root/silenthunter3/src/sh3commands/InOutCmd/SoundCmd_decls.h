@@ -35,18 +35,7 @@ enum
 };
 
 // Hydrophone / sonar station of the player's submarine.
-class CGunTargeting   // Mission MisUnitsConfig.h (the hydrophone commands drive it)
-{
-public:
-    char  _pad_0x00[0x2C];
-    float m_volume;                     // +0x2C
-
-    bool IsActive();                    // 0x4bbd80
-    void SetActive(bool active);        // 0x4bbd90
-    void Order(float speed);            // 0x4bbe40 (MisUnits.cpp's name; the hydrophone turn rate)
-    void SetElevate(float speed);       // 0x4bbe70
-    int IsReloaded();                   // 0x4bc000 (MisUnits.cpp's name and type; returns 0 / 1 in eax, the callers test the low byte)
-};
+#include "../../Mission/GunTargeting.h"
 
 struct sSensorStation
 {

@@ -279,11 +279,11 @@ void CPageInterior::UpdateGunInfo()
     MenuItem* text = FindByID(0x33010012, m_gunGroup, true);
     if (!text)
         return;
-    if (!gun->m_14) {
+    if (!gun->m_pTarget) {
         text->SetText("-");
         return;
     }
-    switch (gun->m_class) {
+    switch (gun->m_nClass) {
     case 1:
         text->SetTextID(0x336);
         break;

@@ -58,11 +58,7 @@ struct SUnitEntry;
 struct SContactView;                   // CrewAI.cpp's view of sUnitContact (IsInRange's parameter)
 #include "MisSelection.h"             // CMisSelection (its view: PlayerBoatCtl.h), the selection's globals
 
-struct CGunTargeting {              // MisUnitsConfig.cpp (0x30 bytes)
-    char _a[0x30];
-    CGunTargeting(sRuntimeInstance* boat);      // 0x4bbd20 (MisUnits.cpp's signature)
-    void Update(float dt);                      // 0x4bc2b0
-};
+#include "GunTargeting.h"
 struct CWeaponStations {            // MisFight.cpp (0x34 bytes)
     char _a[0x34];
     CWeaponStations(struct sObject* unit);      // 0x4c03f0 (the definer's signature, MisFight.h / CrewAI.cpp; was SContactObject*, an alias name of the exact-array link: fableL7)

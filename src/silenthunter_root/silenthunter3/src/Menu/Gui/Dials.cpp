@@ -159,12 +159,7 @@ public:
     SPattern* m_pattern;                            // +e8
 };
 #include "../../Mission/TDC.h"
-class CGunTargeting {
-public:
-    char _00[0x2c];
-    float m_2c;                                                 // +2c
-    float GetElevation(bool* busy);                             // 0x4bbdf0
-};
+#include "../../Mission/GunTargeting.h"
 class CWeaponStations {
 public:
     bool IsSelectedWeaponManned();                              // 0x4c04a0
@@ -375,7 +370,7 @@ void CGuiDials::Action(float dt)
     else if (d < 0.0f)
         d += 360.0f;
     m_values[47] = d;
-    m_values[63] = g_pSubWeapon->m_pGuns->m_2c;
+    m_values[63] = g_pSubWeapon->m_pGuns->m_fHydrophoneVolume;
     int i;
     for (i = 0; i < tdc->GetTubeCount(); i++)
         m_values[48 + i] = tdc->IsTubeOpen(i) ? 1.0f : 0.0f;
