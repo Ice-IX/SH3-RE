@@ -955,13 +955,6 @@ struct ITerrainHeightV {
     virtual void _v15(); virtual void _v16();
     virtual float GetHeight(float x, float z);                  // +0x44
 };
-// The tube's torpedo object (CTubeState +0x2c) and the boat (CWeaponsView +0x2c) as Action reads them.
-struct SKeysObjV {
-    char _pad_00[0x28];
-    char* m_28;                         // +0x28 node (+0x74 / +0x80 heights)
-    char _pad_2c[0x90 - 0x2c];
-    float m_pos[3];                     // +0x90
-};
 #define KEYS_F(o) (*(float*)&(o))
 #define KEYS_ITEM(o) ((MenuItem*)(o))
 #define min(a, b) (((a) > (b)) ? (b) : (a))
@@ -976,12 +969,12 @@ void CPeriscopeKeys::Action(float dt)
     ITerrainHeightV* terrain = (ITerrainHeightV*)((char*)g_pGame->m_sim + 0x2a8);
     char* w = (char*)SUBWEAPON->m_4->m_weapons;
     CTubeState* tube = ((CWeaponsView*)w)->m_tubes[m_mode];
-    SKeysObjV* obj = tube ? *(SKeysObjV**)((char*)tube + 0x2c) : 0;
+    sObject* obj = tube ? *(sObject**)((char*)tube + 0x2c) : 0;   // the tube's torpedo object
     float depth = *(float*)(w + 0xb4) - *(float*)(w + 0x180);
     float lim = -(KEYS_F(m_18) / (KEYS_F(m_14) + KEYS_F(m_14)));
     if (m_0c) {
         KEYS_ITEM(m_0c)->m_y -= KEYS_ITEM(m_0c)->m_h;
-        float x = (obj ? terrain->GetHeight(obj->m_pos[0], obj->m_pos[2]) * 4.0f
+        float x = (obj ? terrain->GetHeight(obj->world.t[0], obj->world.t[2]) * 4.0f
                        : 0.0f) - depth;
         x = min(x, lim);
         float v = (x * KEYS_F(m_14) + KEYS_F(m_18)) * x + KEYS_F(m_1c);
@@ -991,12 +984,12 @@ void CPeriscopeKeys::Action(float dt)
     }
     if (m_10 && obj) {
         float p[3];
-        p[0] = obj->m_pos[0];
-        p[1] = obj->m_pos[1];
-        p[2] = obj->m_pos[2];
-        SKeysObjV* boat = *(SKeysObjV**)(w + 0x2c);
-        p[1] = *(float*)(obj->m_28 + 0x80) - *(float*)(boat->m_28 + 0x74) + p[1];
-        VectorInverseTransform(p, *(Transform3D*)((char*)boat + 0x6c), p);
+        p[0] = obj->world.t[0];
+        p[1] = obj->world.t[1];
+        p[2] = obj->world.t[2];
+        sObject* boat = *(sObject**)(w + 0x2c);   // the boat's object
+        p[1] = obj->geometry->bboxMax[1] - boat->geometry->bboxMin[1] + p[1];
+        VectorInverseTransform(p, boat->world, p);
         float x = min(p[1] * 10.0f, lim);
         float v = (x * KEYS_F(m_14) + KEYS_F(m_18)) * x + KEYS_F(m_1c);
         v = max(0.0f, min(v, KEYS_ITEM(m_08)->m_h));
