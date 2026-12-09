@@ -443,6 +443,31 @@ which sh3 uses as a per-object pointer: the unit's controller, a trigger's zone 
 (0x20001001; +0x0c / +0x2c lie inside CUnit's coordinates) and a group (+0x34 CUnitGroup::m_pLeader). It goes
 with sUnitContact: m_pUnit typed CTypeID*, each site cast by its type id.
 
+**Step 3 (the hubs), in progress.** First, with the user's OK, `../../../lib/include` (and `../MessageNet/` for
+sh3commands) on the include path of SH3 and sh3commands (their build.json; lib/include holds only TVector.h), so
+their TUs can include the Mission headers. Then, V1-identical per commit:
+- **SContactUnit / SContactUnitData** go: sUnitContact::m_pUnit is the SimData object as its base `CTypeID*`
+  (CUnit 0x20001000, CUnitGroup 0x20001001, CRandomUnitGroupInst 0x20001102); CContactsManager's methods take
+  CTypeID*. (A local for `((CUnit*)unit)->m_pGroup` in UpdateContact saved reloads: 7 instructions fewer, so the
+  expression is repeated as the original did.)
+- **sUnitContact**: 11 definitions -> 1. The copies' fields, found on the way: +0x114 -> +0x80 / +0x70 is the own
+  boat's CSubmarine::m_fSurfaceDepth / m_fPeriscopeDepth (SPlatformInfo::m_pPlatform); SubCmd's 'maxDepth' +0x84
+  is m_fTorpLaunchMaxDepth, its 'diveDepth' m_fMaxDepth, its speed table m_afEngine; the holder +0xf8 is
+  game/scene.h's CUnitInstance (+0x28 the CUnit, +0x2c the SelTarget; SContactHolder stays as its view for now);
+  +0x128 is m_bShowSensors (the map's flag; the save stream reuses it for the own contact; was m_bLocal).
+- Found: CGunTargeting +0x1c is read by RadioReports' FormatContactReport as the target contact
+  (vanilla 0x491d1e) but only ever set to 0, so the target reports 0x1337 / 0x1338 never have one (1.4b; named
+  m_pReportContact, unchanged). gameinfo's UpdateEnemyContacts counts removed contacts (m_bRemoved set), the other
+  loops the ones not removed (comments only).
+- **CContactsManager**: 11 -> 2 (MisFight.h's copy waits for the views of its includers). GetContact / CycleTarget
+  are CSubTargeting members (MisTargeting.cpp, no member use; CameraCmd calls them on g_pSubWeapon);
+  v1_compare.py's `--pair OLD NEW` compares a member moved to another class.
+
+Next in step 3: the sUnitContact views of MisFight.cpp / CrewAI.cpp / ContactSettings.cpp (SContactView,
+SSightContact, SGunContact, SContactUnitRef, ContactSample, SGunTargetContact, SCrewTargetContact, SAttackContact,
+the same code three times: the CrewAI in-TU copies of C7), then MisFight.h's CContactsManager; CGameInfo / CCareer;
+SH3Commands, CMenuStrings and the rest by count.
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 
