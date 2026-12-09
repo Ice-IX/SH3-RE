@@ -33,7 +33,10 @@
            exported names: STAGE3A_WORKPLAN 4.1) -->
       <LanguageStandard>stdcpp17</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalOptions>/Zc:strictStrings- %(AdditionalOptions)</AdditionalOptions>
+      <!-- /d1trimfile: __FILE__ relative to the repository (src\...): MSBuild passes absolute source paths, which
+           put the build folder into every image's EngAlloc file arguments (EngAlloc ignores them).  The path ends
+           in a backslash, so it is written "...\\" (cl reads \\" as one backslash and the closing quote). -->
+      <AdditionalOptions>/Zc:strictStrings- "/d1trimfile:$(SH3RepoDir)\" %(AdditionalOptions)</AdditionalOptions>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>false</SDLCheck>
       <ExceptionHandling>Sync</ExceptionHandling>
@@ -69,6 +72,8 @@
       <EnableCOMDATFolding>false</EnableCOMDATFolding>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
+      <!-- the debug directory names the PDB without the build folder (%_PDB%: the file name only) -->
+      <AdditionalOptions>/PDBALTPATH:%25_PDB%25 %(AdditionalOptions)</AdditionalOptions>
       <GenerateMapFile>true</GenerateMapFile>
       <MapFileName>$(OutDir)$(TargetName).map</MapFileName>
       <!-- import libraries stay with the intermediates (ProjectReference finds them there), not in the
