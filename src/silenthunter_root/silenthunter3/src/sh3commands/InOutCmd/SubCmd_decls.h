@@ -26,12 +26,7 @@
 class Game;
 
 // String table (global object): text of a message id.
-class CMenuStrings
-{
-public:
-    virtual char *GetString(int id);
-};
-extern CMenuStrings g_MenuStrings;
+#include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058 (../Menubase/ via /I)
 
 // Extra values of an on-screen crew message (index 0 = value, rest unused = -1).
 struct MsgParams

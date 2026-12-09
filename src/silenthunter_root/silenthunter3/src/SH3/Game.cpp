@@ -281,7 +281,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     m_pageMain = FindGameObject(0x63000000);
     m_page20 = FindGameObject(0x20000000);
     m_page54 = FindGameObject(0x54000000);
-    m_100 = (CGame100*)FindGameObject(0x67000000);
+    m_barracks = (CPageBarracks*)FindGameObject(0x67000000);
     m_page31 = FindGameObject(0x31000000);
     m_page2a = (CPageStatus*)FindGameObject(0x2a000000);
     InitRanks("Data/Crew/Body/Body01");
@@ -1193,8 +1193,8 @@ void CGame::DetachAllSlots()
 // FUNCTION: SH3 0x00403c30
 void CGame::ManStation(int a, bool b)
 {
-    if (m_100)
-        ((CPageBarracks*)m_100)->ClickCategory(a, b);
+    if (m_barracks)
+        m_barracks->ClickCategory(a, b);
 }
 
 // FUNCTION: SH3 0x00403c50

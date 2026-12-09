@@ -517,7 +517,7 @@ void CPageFinal::ResetAlpha()
     }
     int state = g_pGame->m_sim->m_gameInfo->m_1fea58;
     if (state != 0x52 && state != 0x4d && state != 0x55)
-        ((CPageBarracks*)g_pGame->m_100)->RefreshAll();
+        g_pGame->m_barracks->RefreshAll();
     CMissionStateF* st = MissionStateF(g_pGame->m_sim);
     CountCrewGrades(&st->m_78, &st->m_7c, &st->m_80); CP_FINAL_DOCK_CHECK(m_44cc) CP_FINAL_HEADING()
     for (i = 0; i < 2; i++)

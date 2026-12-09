@@ -35,12 +35,7 @@ public:
 // IVariables / GetDefaultSet (Utils.dll thunk) come from Utils.h.
 
 // ================================================================ sh3.exe
-class CMenuStrings
-{
-public:
-    virtual char *GetString(int i);                 // 0x4ca800
-};
-extern CMenuStrings g_MenuStrings;          // 0x566058
+#include "menuruntime.h"                    // CMenuStrings, g_MenuStrings 0x566058 (../Menubase/ via /I)
 
 class CGameInterface;
 struct sMessageData;

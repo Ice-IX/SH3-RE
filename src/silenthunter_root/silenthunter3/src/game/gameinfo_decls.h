@@ -106,14 +106,7 @@ public:
 // The player's unit object (CGameSim::m_player) as gameinfo reads it.
 inline CPlayerUnit *PlayerUnit(CGameSim *sim) { return (CPlayerUnit *)sim->m_player; }
 
-// sh3.exe's game object (SH3/Game.h); gameinfo only reads m_sim.
-class CGame
-{
-public:
-    PAD(0, 0xd8);
-    CGameSim *m_sim;                    // +0xd8
-};
-extern CGame *g_pGame;              // 0x5449b0
+#include "../SH3/Game.h"            // CGame, g_pGame (gameinfo reads m_sim)
 
 extern CIniFile g_MainCfg;          // 0x544698  main configuration ([PLAYER] Name ...)
 extern char  g_PlayerName[0x31];    // 0x5f5f60  current player (career folder name)

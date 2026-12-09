@@ -23,12 +23,7 @@ bool IsSurfaceType(int unitType);      // 0x467300
 struct sRuntimeInstance; sRuntimeInstance *SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int *result);
 
 // ------------------------------------------------------------------- strings
-class CMenuStrings
-{
-public:
-    virtual char *GetString(int i);             // 0x4ca800
-};
-extern CMenuStrings g_MenuStrings;      // 0x566058
+#include "menuruntime.h"                    // CMenuStrings, g_MenuStrings 0x566058 (../Menubase/ via /I)
 
 // --------------------------------------------------------------------- game
 struct sMessageData

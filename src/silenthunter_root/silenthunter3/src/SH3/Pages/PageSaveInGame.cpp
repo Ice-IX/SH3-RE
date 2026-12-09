@@ -235,7 +235,7 @@ void CPageSaveInGame::LoadCrew(const char* file)
     FindSave(&idx);
     if (idx < m_list->m_numItems) {
         CareerK()->LoadCrewFile(0, file);
-        ((CPageBarracks*)g_pGame->m_100)->ReloadOfficerFaces();
+        g_pGame->m_barracks->ReloadOfficerFaces();
     }
 }
 

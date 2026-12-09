@@ -11,14 +11,8 @@
 // from Kernel.h.
 
 // ================================================================ sh3.exe
-// The game: +0xD0 is the sound manager, driven through sVirtual::Message().
-class CGame
-{
-public:
-    char      _pad_0x00[0xD0];
-    sVirtual *m_sound;                  // +0xD0
-};
-extern CGame *g_pGame;                  // 0x5449b0
+// The game: CGame::m_sound (+0xd0) is the sound manager, driven through sVirtual::Message().
+#include "../../SH3/Game.h"              // CGame, g_pGame
 
 // Sound manager messages (sVirtual::Message ids).
 enum

@@ -9,7 +9,8 @@
  ],
  "includes": [
   "../../../lib/include",
-  "../MessageNet/"
+  "../MessageNet/",
+  "../Menubase/"
  ],
  "source_prefix": ".\\"
 }

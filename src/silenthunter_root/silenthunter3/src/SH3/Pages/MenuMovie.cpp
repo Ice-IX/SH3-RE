@@ -125,14 +125,14 @@ CMenuMovie::CMenuMovie(CMenuMovie& src, MenuItem* parent)
     m_background = (CPageBackground*)FindPage(0xf0000000);
 }
 
-// The menu background movie is neither drawn nor advanced while the barracks page (CGame::m_100)
+// The menu background movie is neither drawn nor advanced while the barracks page (CGame::m_barracks)
 // or one of the 26 pages of m_pages (career, museum, academy, multiplayer lobby pages, ...)
 // is open; then the background page's mask is hidden too.  The movie texture is drawn with a
 // vertical texture offset of frame / texture height.
 // FUNCTION: SH3 0x00449120
 void CMenuMovie::Draw(void* cam)
 {
-    MenuItem* game = (MenuItem*)g_pGame->m_100;
+    MenuItem* game = (MenuItem*)g_pGame->m_barracks;
     if (game && game->m_state == 1)
         return;
     for (int i = 0; i < 26; i++) {
@@ -163,7 +163,7 @@ void CMenuMovie::Draw(void* cam)
 // FUNCTION: SH3 0x00449290
 void CMenuMovie::Action(float dt)
 {
-    MenuItem* game = (MenuItem*)g_pGame->m_100;
+    MenuItem* game = (MenuItem*)g_pGame->m_barracks;
     if (game && game->m_state == 1)
         return;
     for (int i = 0; i < 26; i++) {

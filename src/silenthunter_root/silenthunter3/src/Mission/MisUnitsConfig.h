@@ -283,30 +283,7 @@ struct SRadioContact;
 struct SLogTarget { char _l00[0x28]; void* m_pObject; };
 sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Logging.cpp)
 
-
-struct SMultiplayer {                                       // Multiplayer.Master instance
-    virtual void _v00(); virtual void _v04(); virtual void _v08();
-    virtual SMultiplayer* Find(unsigned int id, int a, int b);     // +0c
-    virtual void _v10();
-    virtual SMultiplayer* Instance(int a, int b, int c);           // +14
-    virtual void _v18(); virtual void _v1c(); virtual void _v20(); virtual void _v24();
-    virtual void _v28(); virtual void _v2c(); virtual void _v30(); virtual void _v34();
-    virtual void _v38(); virtual void _v3c(); virtual void _v40(); virtual void _v44();
-    virtual void _v48(); virtual void _v4c(); virtual void _v50(); virtual void _v54();
-    virtual void _v58(); virtual void _v5c(); virtual void _v60(); virtual void _v64();
-    virtual void _v68(); virtual void _v6c(); virtual void _v70(); virtual void _v74();
-    virtual void _v78();
-    virtual int GetMode();                                         // +7c 2 server, 3 client
-};
-
-__forceinline SMultiplayer* GetMultiplayerMaster()
-{
-    SMultiplayer* rc = (SMultiplayer*)sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
-    SMultiplayer* inst = rc ? rc->Instance(0, 0, 0) : 0;
-    if (!inst)
-        return 0;
-    return inst->Find(0xab0220ba, 0, 0);
-}
+#include "../SH3/MPMaster.h"   // IMultiplayerSession, GetMultiplayerMaster (the "Multiplayer.Master" session; GetMode slot 31: 2 server, 3 client)
 
 
 

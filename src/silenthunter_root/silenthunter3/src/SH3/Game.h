@@ -149,7 +149,7 @@ public:
     sRuntimeInstance* m_pageMain;       // +0xf4  0x63000000
     sRuntimeInstance* m_page20;         // +0xf8  0x20000000
     sRuntimeInstance* m_page54;         // +0xfc  0x54000000
-    struct CGame100* m_100;             // +0x100 0x67000000
+    class CPageBarracks* m_barracks;    // +0x100 0x67000000 "Page barracks"
     sRuntimeInstance* m_page31;         // +0x104 0x31000000
     class CPageStatus* m_page2a;        // +0x108 0x2a000000 "Page status" (Pages/PageStatus.h)
     CNetSettings m_net;                 // +0x10c

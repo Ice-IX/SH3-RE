@@ -2606,7 +2606,7 @@ void CPageUboat::BuyBoat()
     }
     AdvanceCareerDays(*(int*)((char*)UCareer() + 0x1ffaf4));
     GIU()->m_1d9cf7 = true;
-    ((CPageBarracks*)g_pGame->m_100)->RebalanceSpecial(false);
+    g_pGame->m_barracks->RebalanceSpecial(false);
     m_aa0->m_state = 0;
     m_aa4->m_state = 0;
     m_aa8->m_state = 0;
@@ -2787,8 +2787,8 @@ void CPageUboat::SwitchCampaign(int line)
         }
         campaign = 3;
     }
-    ((CPageBarracks*)g_pGame->m_100)->RebalanceSpecial(false);
-    ((CPageBarracks*)g_pGame->m_100)->RebalanceCareer(8);
+    g_pGame->m_barracks->RebalanceSpecial(false);
+    g_pGame->m_barracks->RebalanceCareer(8);
     ArrangeCrewForSide(campaign);
     g_CampaignMode = campaign;
     g_subVersion = m_63c;

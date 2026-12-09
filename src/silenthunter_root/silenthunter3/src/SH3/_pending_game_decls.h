@@ -57,6 +57,3 @@ struct CGameObj01000000 {           // id 0x01000000
 struct CGameObj67000000 {           // id 0x67000000
     void Method41baa0();            // 0x41baa0
 };
-struct CGame100 {                   // CGame::m_100
-    void Method42ef40(int a, int b);    // 0x42ef40
-};
