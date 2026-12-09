@@ -469,7 +469,10 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   PageBinocular), Sensors.cpp's SContactView goes. v1_compare.py's `--pair` also takes a global whose decorated
   name changed with its type. sh3: 149 classes in more than one file (162 before).
 
-Next in step 3: CSubTargeting's last copies (PageGame, PageMuseum, CPHsieCrew, CPHsieSensors); CGameInfo / CCareer;
+- **CSubTargeting**: PageGame's copy goes (the others were forward declarations), so 1 definition; g_pSubWeapon is
+  declared once, in SubTargeting.h (17 separate externs before). sh3: 148 classes in more than one file.
+
+Next in step 3: CGameInfo / CCareer;
 SH3Commands, CMenuStrings and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
