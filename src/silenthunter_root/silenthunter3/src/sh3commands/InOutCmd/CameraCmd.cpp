@@ -399,8 +399,8 @@ int CameraCmd::DoCommand(int cmd, int p1)
         m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
         break;
     case CMD_Remote_camera:
-        if (g_pGame && GAME_REMOTE_CAM(g_pGame) && GAME_REMOTE_CAM(g_pGame)->Message(0, 0, 0)) {
-            msg.Set(-1, (sRefTarget *)GAME_REMOTE_CAM(g_pGame)->Message(0, 0, 0), true);
+        if (g_pGame && g_pGame->m_multiplayer && g_pGame->m_multiplayer->Message(0, 0, 0)) {
+            msg.Set(-1, (sRefTarget *)g_pGame->m_multiplayer->Message(0, 0, 0), true);
             m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
         }
         break;

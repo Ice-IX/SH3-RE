@@ -22,7 +22,7 @@ bool IsTargetLocked();                                              // 0x4b47a0
 void FireGunsInView(sCamera *cam);                                  // 0x4b4f70
 sObject *GetSelectedTargetObject();                               // 0x4b8620
 #include "../../Mission/SubTargeting.h"
-extern class CGame *g_pGame;                                        // 0x5449b0 (game/Game.cpp)
+#include "../../SH3/Game.h"                                          // CGame (m_multiplayer), g_pGame 0x5449b0
 
 // Fields read by offset (layouts not shared yet).
 #define CC_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
@@ -34,7 +34,6 @@ extern class CGame *g_pGame;                                        // 0x5449b0 
 #define PU_CONNING(u)       CC_FIELD(u, sObject *, 0x804)   // +0x804
 #define PU_SCENE(u)         CC_FIELD(u, char *, 0xc4)       // +0x0C4; its +0x2240 is the free camera's target
 #define GPS_NO_EXTERNAL_CAMS(gs) CC_FIELD(gs, int, 0x34)    // GameplaySettings +0x34 (as in MenuCmd_decls.h)
-#define GAME_REMOTE_CAM(g)  CC_FIELD(g, sRuntimeInstance *, 0xd4)   // CGame +0xD4
 #define CONTACT_HEADING(c)  CC_FIELD(c, float, 0x64)        // sUnitContact +0x64 (Menu/NavMap.cpp m_heading)
 
 // The CAMMSG_SET_TARGET record (CameraCmd::SelectTarget builds the same one).

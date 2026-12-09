@@ -36,7 +36,7 @@ public:
 
     MenuPage     *m_page;        // +0x44 current page
     MenuPage     *m_interface;   // +0x48 page 0x21000000
-    CEventCamPage *m_eventCam;    // +0x4C page 0x23000000
+    CPageEventCamera *m_eventCam;    // +0x4C page 0x23000000
     int   m_curCmd;               // +0x50 command that opened the current page
     int   m_curParam;             // +0x54
     int   m_prevCmd;              // +0x58

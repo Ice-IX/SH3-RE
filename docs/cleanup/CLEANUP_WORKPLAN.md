@@ -549,9 +549,14 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   SH3Commands*, its Show / Hide / Attach / m_visible are sController's Reset / Stop / Assign / running, and
   PageGame's slot-14 Query is FindCmdHandler.
 
-Next in step 3: MenuCmd_decls.h's views (CGame, with MenuPage, CEventCamPage, CRecognitionManual, CMenu, CMenuInput:
-SH3/Game.h pulls in the real menubase classes, so they go together; CameraCmd's GAME_REMOTE_CAM is CGame::m_multiplayer),
-CMenuStrings (Menu's MapTools / NavMap, CPHsieRadio copies), CMisUnitsConfig, and the rest by count.
+- **MenuCmd's game views**: MenuCmd_decls.h includes SH3/Game.h (CGame; menubase's MenuPage and CMenuInput come
+  with it), PageEventCamera.h (CEventCamPage = CPageEventCamera), game/gameinfo.h and PageBarracks.h; CameraCmd's
+  GAME_REMOTE_CAM (+0xd4) is CGame::m_multiplayer. CGame::m_children is a MenuItem*, whose virtual FindByID hides
+  the sRuntimeInstance one that MenuCmd::Reset calls: the call casts to sRuntimeInstance. Two views stay until their
+  classes get headers: CRecognitionManual (PageRecognitionManual.cpp) and CMenu (Menu/Menu.cpp).
+
+Next in step 3: CMenuStrings (Menu's MapTools / NavMap, CPHsieRadio copies), CMisUnitsConfig, the CGameSim views
+(SubCmd's Game, CameraCmd's PU_* offsets), and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

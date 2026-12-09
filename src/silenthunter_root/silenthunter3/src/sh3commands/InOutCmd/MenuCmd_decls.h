@@ -6,42 +6,21 @@
 
 #include "../_pending_engine_decls.h"
 
-// A menu page / interface object (sRefTarget-like; only the slots used here).
-class MenuPage      // menubase/menucontrols.h
-{ public:
-    virtual void _v00();
-    virtual void _v01();
-    virtual void _v02();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);   // slot 3
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
-    virtual void _v20(); virtual void _v21(); virtual void _v22(); virtual void _v23();
-    virtual void Refresh();                                           // slot 24 (+0x60, MenuItem::Refresh; sh3.exe 0x50fc1c)
+// The game and its pages: CGame (m_children, m_sim, m_barracks, ManStation), the menubase classes (MenuPage,
+// CMenuInput g_MenuInput), the event camera page (page id 0x23000000), the simulation and the barracks page.
+#include "../../SH3/Game.h"                     // CGame, g_pGame 0x5449b0; menubase (MenuPage, CMenuInput)
+#include "../../SH3/Pages/PageEventCamera.h"    // CPageEventCamera
+#include "../../game/gameinfo.h"                // CGameInfo (m_bSilentRunning), CGameSim
+#include "../../SH3/Pages/PageBarracks.h"       // CPageBarracks::m_3f8
 
-    bool IsActive();                                                  // 0x4cebd0
-};
-
-// Event camera page (page id 0x23000000; SH3/Pages/PageEventCamera.h CPageEventCamera, by its names).
-struct CEventCamPage : public MenuPage
-{
-    char       _pad_0x004[0x108];
-    MenuPage *m_camera;       // +0x10C  the "EventCamera" runtime object
-    int        m_110;          // +0x110  its answer to the init message -0x60
-    char       _pad_0x114[0x11];
-    bool       m_bMainView;    // +0x125  the event is shown in the main view
-    bool       m_active;       // +0x126  the camera is showing an event
-};
-
-// Recognition manual object (page id 0x25000000).
+// Recognition manual object (page id 0x25000000; SH3/Pages/PageRecognitionManual.cpp CPageRecognitionManual, no header).
 struct CRecognitionManual
 {
     char _pad_0x000[0x8c];
     int  m_open;               // +0x8C
 };
 
-// The menu system (one instance, g_pMenu; the ctor sets the global itself).
+// The menu system (one instance, g_pMenu; the ctor sets the global itself; Menu/Menu.cpp CMenu, no header).
 class CMenu
 {
 public:
@@ -53,44 +32,6 @@ public:
 };
 extern CMenu *g_pMenu;         // 0x554534
 
-class CMenuInput               // menubase menuruntime.h
-{
-public:
-    bool ShowSystemCursor(bool show);  // 0x4ca090
-};
-extern CMenuInput g_MenuInput;  // 0x565560 (object, menumanagers.cpp)
-
-// Views of CGameInfo (game/gameinfo.h), CGameSim (game/GameSim.h) and CPageBarracks (SH3/Pages/PageBarracks.h),
-// by their names.  SH3/Game.h replaces the CGame view once the SH3Commands hub is done.
-struct CPlayerSub     // CGameInfo
-{
-    char _pad_0x000[0x1fea5c];
-    bool m_bSilentRunning;     // +0x1FEA5C
-};
-struct CSubSystems    // CGameSim
-{
-    char        _pad_0x000[0x83c];
-    CPlayerSub *m_gameInfo;    // +0x83C
-};
-struct CDepthControl  // CPageBarracks
-{
-    char _pad_0x000[0x3f8];
-    int  m_3f8;                // +0x3F8  pending surface / dive transfer
-};
-
-class CGame
-{
-public:
-    char             _pad_0x000[0x50];
-    sRuntimeInstance *m_children;      // +0x50  (MenuItem)
-    char             _pad_0x054[0x84];
-    CSubSystems      *m_sim;           // +0xD8
-    char             _pad_0x0dc[0x24];
-    CDepthControl    *m_barracks;      // +0x100
-
-    void ManStation(int station, bool man);    // 0x403c30 (bool: the original tail-jumps with a byte argument)
-};
-extern CGame *g_pGame;         // 0x5449b0
 
 // The player's own contact (g_pOwnContact); its platform is the boat's CSubmarine.
 #include "../../Mission/MisContacts.h"

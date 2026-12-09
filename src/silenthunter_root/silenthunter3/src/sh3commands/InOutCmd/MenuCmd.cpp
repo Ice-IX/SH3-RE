@@ -90,10 +90,10 @@ void MenuCmd::Reset()
     m_curParam = 0;
     m_prevParam = 0;
     m_page = 0;
-    if (!m_interface)
-        m_interface = (MenuPage *)(g_pGame ? g_pGame->m_children->FindByID(0x21000000, 0, 0) : 0);
+    if (!m_interface)   // the menu tree's search: sRuntimeInstance::FindByID, not MenuItem's virtual one
+        m_interface = (MenuPage *)(g_pGame ? ((sRuntimeInstance *)g_pGame->m_children)->FindByID(0x21000000, 0, 0) : 0);
     if (!m_eventCam)
-        m_eventCam = (CEventCamPage *)(g_pGame ? g_pGame->m_children->FindByID(0x23000000, 0, 0) : 0);
+        m_eventCam = (CPageEventCamera *)(g_pGame ? ((sRuntimeInstance *)g_pGame->m_children)->FindByID(0x23000000, 0, 0) : 0);
     if (m_eventCam)
         m_eventCam->m_bMainView = false;
 }
