@@ -397,7 +397,6 @@ extern char g_mapLabels[5][0x20];       // 0x554490
 class CGame;
 extern CGame* g_pGame;                  // 0x5449b0
 // views of CGame (+0xd8 the scene) and the scene (+0x7f8 the player's object)
-struct CEngSceneV { char _pad_00[0x2240]; sObject* m_root; };      // Kernel.h cEngAnswer (+0x2240 root sector)
 // the terrain (game/Terrain.h CTerrain, +0x20 the land locations) and the mission's units (SimData)
 struct CTerrainV { char _pad_00[0x20]; LocationMap m_locations; SH3_STL_PAD };
 struct SMisUnitV {
@@ -416,7 +415,7 @@ struct SMisUnitV {
 struct SMisUnitsV { char _pad_00[0x27b0]; SMisUnitV** m_units; int m_nUnits; };
 struct CSceneV {
     char _pad_00[0xc4];
-    CEngSceneV* m_eng;                  // +0xc4
+    cEngAnswer* m_eng;                  // +0xc4
     char _pad_c8[0x79c - 0xc8];
     CTerrainV* m_terrain;               // +0x79c
     char _pad_7a0[0x7e4 - 0x7a0];
@@ -1077,7 +1076,7 @@ void CMapView::DrawTorpedoes(sCamera* cam)   // the running torpedoes (game info
         for (CGameInfoTorpedo* t = CGameInfoTorpedo::s_head; t; t = t->m_next) {
             sObject* obj;
             if (t->m_target && (obj = t->m_target->parent) != 0) {
-                float* org = GameScene()->m_eng->m_root->local.t;
+                float* org = GameScene()->m_eng->root->local.t;
                 float o0 = org[0];
                 float x = MapToScreenX((o0 + obj->world.t[0]) * 10.0);
                 float o2 = org[2]; float y = MapToScreenY((o2 + obj->world.t[2]) * 10.0);
@@ -2124,8 +2123,8 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                     off = 3.1415925f;
                 }
             }
-            float ox = GameScene()->m_eng->m_root->local.t[0] * 10.0f;   // read in place: no `add eax, 0x5c' (0x4a7a45)
-            float oz = GameScene()->m_eng->m_root->local.t[2] * 10.0f;
+            float ox = GameScene()->m_eng->root->local.t[0] * 10.0f;   // read in place: no `add eax, 0x5c' (0x4a7a45)
+            float oz = GameScene()->m_eng->root->local.t[2] * 10.0f;
             Project(origin, ox, oz);
             int i;
             for (i = 0; i < nTracks; i++) {

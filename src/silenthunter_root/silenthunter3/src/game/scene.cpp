@@ -1622,14 +1622,14 @@ int CSceneLoader::Answer(int type, int sub, int size)
             if (_unk_0x2238 == 1 && World()->GetClassID() != 10)
             {
                 // put the loaded world under an all-enclosing sector
-                CSceneSector *sector = new CSceneSector((sObject *)_unk_0x223c, (sRuntimeInstance **)objectList);
+                CSceneSector *sector = new CSceneSector(world, (sRuntimeInstance **)objectList);
                 sector->ID[0] = 2;
                 sector->ID[1] = 1;
                 m_sim->RemoveChild(World(), false, true);
                 SetVector(sector->bmin, -1e8f, -1000.0f, -1e8f);   // the vector setter: its stores keep their order edges
                 SetVector(sector->bmax, 1e8f, 200.0f, 1e8f);       // (bmin[1] in front of the second constant, 0x4da4f7; fableS4)
                 sector->AddVisibleSectorID(sector->ID, true);
-                _unk_0x2240 = (int)sector;
+                root = sector;
             }
             AppendToList((sAutoList **)&sObject::globallist, m_sim->m_libObjects);
             AppendToList((sAutoList **)&sGeometry::globallist, m_sim->m_libGeometries);

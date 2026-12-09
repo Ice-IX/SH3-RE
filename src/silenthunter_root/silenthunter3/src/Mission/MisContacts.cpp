@@ -11,20 +11,12 @@ STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
 struct SGameTime {
     char _a[0x20];
 };
-struct CRenderCamera {
-    char _a[0x5c];
-    float m_origin[3];              // +5c
-};
-struct CRenderer {
-    char _a[0x2240];
-    CRenderCamera* m_pCamera;       // +2240
-};
 // The game/simulation singleton (0x554a88, defined in MisUnitsConfig.cpp as a class);
 // only the members used here.
 class CGameSim {
 public:
     char _a[0xc4];
-    CRenderer* m_pRenderer;         // +0c4
+    cEngAnswer* m_pEngine;          // +0c4 the scene loader (game/scene.h CSceneLoader)
     char _b[0x82c - 0xc8];
     SGameTime m_time;               // +82c current mission time
     bool IsInRange(struct sObject* obj, bool career);   // 0x4d7670 (game/scene.cpp)
@@ -165,7 +157,7 @@ MsgNet::TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE> sUnitContact::s_
 
 inline float* GetRenderOrigin()
 {
-    return g_pSim->m_pRenderer->m_pCamera->m_origin;
+    return g_pSim->m_pEngine->root->local.t;   // the root sector's origin
 }
 
 // Position of a sample relative to the camera origin, in render units (1/10 m).

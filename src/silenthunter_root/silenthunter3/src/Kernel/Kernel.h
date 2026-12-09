@@ -2040,8 +2040,8 @@ public: ENG_NO_IMPLICIT_MOVE(cEngAnswer)
     bool _unk_0x2234;
     char _pad_0x2235[3];
     int  _unk_0x2238;
-    int  _unk_0x223c;
-    int  _unk_0x2240;
+    sObject *world;            // +0x223C
+    sSector *root;             // +0x2240
 #endif
     sObject   **objectList;    // +0x2244  &sObject::globallist
     sMaterial **materialList;  // +0x2248  &sMaterial::globallist

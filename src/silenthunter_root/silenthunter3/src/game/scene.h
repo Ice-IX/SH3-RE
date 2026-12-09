@@ -23,7 +23,7 @@ public:
     PAD(0x235a, 0x235c);
 
     CSceneLoader(int port, CGameSim *sim) : cEngAnswer(port) { m_sim = sim; m_2254 = false; m_2255 = false; }
-    sObject *World() { return (sObject *)_unk_0x2240; }
+    sObject *World() { return root; }
 
     virtual int Answer(int, int, int);          // 0x4da190
     virtual bool CheckVersion(_iobuf *f);       // 0x4d7720
