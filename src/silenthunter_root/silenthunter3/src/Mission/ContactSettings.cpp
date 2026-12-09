@@ -438,12 +438,6 @@ __forceinline float ClampET(float v, float lo, float hi) { if (v < lo) return lo
 //////////////////////////////////////////////////////////////////////////////
 // Crew task helpers
 //////////////////////////////////////////////////////////////////////////////
-struct SUnitPos {                   // unit data (sController+0x130)
-    char _a[8];
-    double m_dX;                    // +08
-    double m_dZ;                    // +10
-    float m_fY;                     // +18
-};
 struct SContactView {               // sUnitContact (MisContacts.h)
     char _a[0x34];
     unsigned long m_time;           // +34

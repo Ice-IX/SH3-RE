@@ -1047,12 +1047,6 @@ void CWeaponStations::Update(float dt)
 //////////////////////////////////////////////////////////////////////////////
 // Crew task helpers
 //////////////////////////////////////////////////////////////////////////////
-struct SUnitPos {                   // unit data (sController+0x130)
-    char _a[8];
-    double m_dX;                    // +08
-    double m_dZ;                    // +10
-    float m_fY;                     // +18
-};
 struct SContactView {               // sUnitContact (MisContacts.h)
     char _a[0x34];
     unsigned long m_time;           // +34
@@ -1066,7 +1060,7 @@ struct SContactView {               // sUnitContact (MisContacts.h)
 bool IsInRange(sController* ctl, SContactView* c, float range)
 {
     if (ctl && c) {
-        SUnitPos* u = *(SUnitPos**)((char*)ctl + 0x130);
+        CEarthCoords* u = *(CEarthCoords**)((char*)ctl + 0x130);   // the unit's position (the ship controller's +0x130)
         double dx = u->m_dX - c->m_dX;
         double dz = u->m_dZ - c->m_dZ;
         float dy = u->m_fY - c->m_fY;
