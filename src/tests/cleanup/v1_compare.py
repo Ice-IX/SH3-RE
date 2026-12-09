@@ -15,6 +15,9 @@ hold no code.  For every image present in both folders:
   pushed in the four instructions before a call to EngAlloc / operator new(size, file, line), unless
   --no-line-mask.  A call through a register (or frame slot) loaded with their address counts too; the register
   is followed along forward jumps (a block laid out after the epilogue).
+* --file-neutral (for a change of the source paths only, e.g. the /d1trimfile flag): the file argument of those
+  calls is masked as well, and anonymous-namespace names (?A0x<hash>, the hash is of the file path) compare
+  without their hash.
 
 A function is matched by its (decorated) name; names that occur more than once in an image (statics of the same
 name in different objects) are matched by name and object.  Output: per image the counts of identical, changed,
@@ -32,8 +35,10 @@ import sys
 import capstone
 import pefile
 
-LINE_SINK = re.compile(r'(\?EngAlloc@@YAPAXIPBDH@Z|\?\?[2_U]@YAPAXIPBDH@Z)$')
+LINE_SINK = re.compile(r'(\?EngAlloc@@YAPAXIPBDH@Z|\?\?(?:2|_U)@YAPAXIPBDH@Z)$')
 IMAGE_EXT = ('.exe', '.dll', '.act')
+FILE_NEUTRAL = False            # --file-neutral (main sets it)
+ANON_NS = re.compile(r'\?A0x[0-9a-f]{8}@')
 
 
 class Image:
@@ -112,9 +117,10 @@ def read_map(path, base):
             rest = m.group(5).split()
             flags = [t for t in rest[:-1] if t in ('f', 'i')]
             obj = rest[-1] if rest else ''
-            syms.append((rva, m.group(3)))
+            name = ANON_NS.sub('?A0x@', m.group(3)) if FILE_NEUTRAL else m.group(3)
+            syms.append((rva, name))
             if 'f' in flags:
-                funcs.append((rva, m.group(3), obj))
+                funcs.append((rva, name, obj))
     funcs = sorted(set(funcs))
     syms = sorted(set(syms))
     return funcs, syms
@@ -205,7 +211,14 @@ def normalise(img, md, start, end, mask_lines):
                 width = 8 if img.x64 else 4
                 va = struct.unpack_from('<Q' if img.x64 else '<I', raw, j)[0]
                 tgt = va - img.base
-                toks.append('L+%x' % (tgt - start) if start <= tgt < start + len(code) + 64 else img.data_token(tgt))
+                # a plain memory operand's displacement: compare as many bytes as the instruction reads (an
+                # indexed one, a table, keeps the 16 bytes)
+                msize = 16
+                if insn.disp_size and j == insn.disp_offset and not any(
+                        op.type == capstone.x86.X86_OP_MEM and (op.mem.base or op.mem.index) for op in insn.operands):
+                    msize = max([op.size for op in insn.operands if op.type == capstone.x86.X86_OP_MEM] or [16])
+                toks.append('L+%x' % (tgt - start) if start <= tgt < start + len(code) + 64
+                            else img.data_token(tgt, False, msize))
                 raw[j:j + width] = b'\0' * width
         # relative branches and calls
         branch = insn.group(capstone.CS_GRP_JUMP) or insn.group(capstone.CS_GRP_CALL)
@@ -261,6 +274,12 @@ def normalise(img, md, start, end, mask_lines):
                             bb[io:io + isz] = b'\0' * isz
                             out[idx] = (m, bb.hex(), t + ('line',))
                             break
+                    if FILE_NEUTRAL:
+                        # the file: the last string pushed before the call (the size comes after it)
+                        fk = next((k for k in range(len(window) - 1, -1, -1) if window[k][0] == 'str'), None)
+                        if fk is not None:
+                            fm, fb, ft = out[window[fk][1]]
+                            out[window[fk][1]] = (fm, fb, ('FILE',) + tuple(ft[1:]))
                 window = []
             elif insn.group(capstone.CS_GRP_JUMP) or insn.group(capstone.CS_GRP_RET):
                 window = []
@@ -410,9 +429,13 @@ def main():
     ap.add_argument('after')
     ap.add_argument('--image', action='append', help='image file name (repeatable; default: all in both folders)')
     ap.add_argument('--no-line-mask', action='store_true')
+    ap.add_argument('--file-neutral', action='store_true',
+                    help='mask the file argument of EngAlloc / new(file, line) and anonymous-namespace hashes')
     ap.add_argument('--show', type=int, default=20)
     ap.add_argument('--json')
     args = ap.parse_args()
+    global FILE_NEUTRAL
+    FILE_NEUTRAL = args.file_neutral
 
     names = args.image or sorted(f for f in os.listdir(args.before)
                                  if f.lower().endswith(IMAGE_EXT) and os.path.exists(os.path.join(args.after, f)))
