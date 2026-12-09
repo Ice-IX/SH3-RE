@@ -347,7 +347,10 @@ public:
     float m_sunkInPatrol1stClass;                                   // +0x1d9924  SunkInPatrol1stClass
     float m_sunkInPatrolGerman;                                     // +0x1d9928  SunkInPatrolGerman
     float m_sunkInPatrolKnights;                                    // +0x1d992c  SunkInPatrolKnights
-    char _pad_1d9930[0x1d9944 - 0x1d9930];
+    float m_1d9930;                                                 // +0x1d9930
+    float m_1d9934;                                                 // +0x1d9934
+    float m_1d9938;                                                 // +0x1d9938
+    char _pad_1d993c[0x1d9944 - 0x1d993c];
     SPatrol* m_patrols[111];                                        // +0x1d9944  [career][0..m_nPatrols)
     int m_curPatrol;                                                // +0x1d9b00  number of the current patrol (1-based)
     int m_nPatrols;                                                 // +0x1d9b04
@@ -405,7 +408,7 @@ public:
     char _pad_1da37d[0x1da380 - 0x1da37d];
     unsigned int m_lineColors[3];                                   // +0x1da380  [LINE_COLORS] ColorSelected, ColorNotSelectable, ColorOthers
     int m_onBoard[44];                                              // +0x1da38c  i if crew record i is assigned to a compartment (-1: not on board)
-    char _pad_1da43c[0x1da447 - 0x1da43c];
+    unsigned char m_1da43c[0x1da447 - 0x1da43c];                    // +0x1da43c  (indexed by i / k in PageBarracks)
     bool m_1da447[11];                                              // +0x1da447
     bool m_1da452[0x1da463 - 0x1da452];                             // +0x1da452  (indexed by barracks item; SH3A-61: indices up to 43 reach m_1da463, alias them in the port)
     bool m_1da463[0x1da47e - 0x1da463];                             // +0x1da463  (indexed by category * 3 + item)
@@ -428,7 +431,8 @@ public:
     char _pad_1fea5d[0x1fea60 - 0x1fea5d];
     float m_1fea60;                                                 // +0x1fea60  patrol log fatigue accumulator
     bool m_1fea64;                                                  // +0x1fea64  qualification display mode
-    char _pad_1fea65[0x1feabc - 0x1fea65];
+    char _pad_1fea65[0x1feab8 - 0x1fea65];
+    int m_1feab8;                                                   // +0x1feab8
     float m_hull;                                                   // +0x1feabc
     char _pad_1feac0[0x1feaca - 0x1feac0];
     bool m_1feaca;                                                  // +0x1feaca
@@ -463,6 +467,11 @@ public:
     int m_281834;                                                   // +0x281834  reset by the settings page
     bool m_281838;                                                  // +0x281838
 };
+ENG_ASSERT_OFFSET(CGameInfo, m_1d9930, 0x1d9930);
+ENG_ASSERT_OFFSET(CGameInfo, m_1d9934, 0x1d9934);
+ENG_ASSERT_OFFSET(CGameInfo, m_1d9938, 0x1d9938);
+ENG_ASSERT_OFFSET(CGameInfo, m_1feab8, 0x1feab8);
+ENG_ASSERT_OFFSET(CGameInfo, m_1da43c, 0x1da43c);
 typedef CGameInfo CCareer;
 // Note: cl lays out PageVideosettings::Message 0x471cd0's locals differently depending on this
 // header's content; this set of checks was picked to keep it matched (rerun it after edits).

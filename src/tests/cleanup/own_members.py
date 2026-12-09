@@ -176,6 +176,8 @@ def main():
                     help='another file with definitions of member types (e.g. Sim/Hydro.h), repeatable')
     ap.add_argument('--include', action='append', default=[],
                     help="a folder appended to INCLUDE (the build's IncludePath additions, e.g. <tools>/dxsdk_jun10/Include)")
+    ap.add_argument('--prefix', default='', help='put before each member name (a macro on another object, e.g. '
+                    '"CareerB()->" for PB_CAREER)')
     ap.add_argument('--scope', help='only the uses inside member functions of this class (default: all)')
     a = ap.parse_args()
 
@@ -326,10 +328,10 @@ def main():
         if u[3] is not None:
             continue
         o = u[4][u[4].index(',') + 1:-1].strip() if not fixed_t else u[4][u[4].index('(') + 1:-1].strip()
-        m = re.fullmatch(r'(0x[0-9a-fA-F]+)\s*\+\s*(.+?)\s*\*\s*(\d+)', o)
+        m = re.fullmatch(r'(0x[0-9a-fA-F]+)\s*\+\s*(.+?)(?:\s*\*\s*(\d+))?', o)
         if not m:
             continue
-        b, e, k = int(m.group(1), 16), m.group(2), int(m.group(3))
+        b, e, k = int(m.group(1), 16), m.group(2), int(m.group(3) or 1)
         arr = [d for d in decl if not is_pad(d) and d[5].count('[') == 1
                and (norm_type(d[2]) == u[2] or (upcast and u[2] == upcast and norm_type(d[2]).endswith('*')))
                and type_size(u[2]) == k and d[4] <= b < d[4] + dims_size(d[5]) * k and (b - d[4]) % k == 0]
@@ -378,7 +380,7 @@ def main():
     for u in uses:
         if u[3] in plan or u[0] in expr_plan:
             out.append(src[last:u[0]])
-            out.append(plan[u[3]] if u[3] in plan else expr_plan[u[0]])
+            out.append(a.prefix + (plan[u[3]] if u[3] in plan else expr_plan[u[0]]))
             last = u[1]
             mt = mtype.get(u[3]) if u[3] in plan else expr_type.get(u[0])
             asg = re.match(r'\s*=(?!=)\s*', src[u[1]:])

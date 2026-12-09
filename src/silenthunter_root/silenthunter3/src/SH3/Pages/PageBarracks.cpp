@@ -91,9 +91,9 @@ inline float MedalHpBonus(const SCrewRec& r)
 {
     float b = 0.0f;
     if (r.list[5] == 1)
-        b += PB_CAREER(float, 0x1d9934);
+        b += CareerB()->m_1d9934;
     if (r.list[10] == 6)
-        b += PB_CAREER(float, 0x1d9930);
+        b += CareerB()->m_1d9930;
     return b;
 }
 // The full hit points of a man: the grade's value (g_56f244), plus his medal bonus with the fix.
@@ -2217,23 +2217,23 @@ void CPageBarracks::ShowQualIcons(int k, MenuStatBmpArray** items, bool sel)
     int i;
     for (i = 0; i < k; i++) {
         int cur = items[i]->m_current;
-        if (cur == PB_CAREER(unsigned char, 0x1da43c + i) * 3 || cur == 6 || cur == 9)
+        if (cur == CareerB()->m_1da43c[i] * 3 || cur == 6 || cur == 9)
             items[i]->m_current = -1;
     }
     for (i = k + 1; i < 11; i++) {
         int cur = items[i]->m_current;
-        if (cur == PB_CAREER(unsigned char, 0x1da43c + i) * 3 || cur == 6 || cur == 9)
+        if (cur == CareerB()->m_1da43c[i] * 3 || cur == 6 || cur == 9)
             items[i]->m_current = -1;
     }
     if (k == 11)
         return;
     if (sel) {
-        items[k]->m_current = PB_CAREER(unsigned char, 0x1da43c + k) * 3;
+        items[k]->m_current = CareerB()->m_1da43c[k] * 3;
         if (g_541c6c == k)
             items[k]->m_current++;
     } else if (!CareerB()->m_1da447[k])
-        items[k]->m_current = PB_CAREER(unsigned char, 0x1da43c + k) * 3;
-    if (PB_CAREER(unsigned char, 0x1da43c + k)) {
+        items[k]->m_current = CareerB()->m_1da43c[k] * 3;
+    if (CareerB()->m_1da43c[k]) {
         if (m_38[k] >= 0.5f && m_38[k] < 0.9f) {
             items[k]->m_current += 3;
             return;
@@ -2254,18 +2254,18 @@ void CPageBarracks::ResetGauges(int k, MenuStatBmpArray** items)
     for (i = 0; i < k; i++) {
         CareerB()->m_1da447[i] = false;
         int cur = items[i]->m_current;
-        if (cur == PB_CAREER(unsigned char, 0x1da43c + i) * 3 + 1 || cur == 7 || cur == 10)
+        if (cur == CareerB()->m_1da43c[i] * 3 + 1 || cur == 7 || cur == 10)
             items[i]->m_current = -1;
     }
     for (i = k + 1; i < 11; i++) {
         CareerB()->m_1da447[i] = false;
         int cur = items[i]->m_current;
-        if (cur == PB_CAREER(unsigned char, 0x1da43c + i) * 3 + 1 || cur == 7 || cur == 10)
+        if (cur == CareerB()->m_1da43c[i] * 3 + 1 || cur == 7 || cur == 10)
             items[i]->m_current = -1;
     }
     if (k != -1) {
         if (CareerB()->m_1da447[k])
-            items[k]->m_current = PB_CAREER(unsigned char, 0x1da43c + k) * 3 + 1;
+            items[k]->m_current = CareerB()->m_1da43c[k] * 3 + 1;
         if (m_38[k] >= 0.5f && m_38[k] < 0.9f) {
             items[k]->m_current += 3;
             return;
@@ -3109,10 +3109,10 @@ float CPageBarracks::GetSkill(int cat, float* value)
     int k;
     if (cat == 10) {
         for (k = 0; k < 3; k++)
-            (&PB_CAREER(float, 0x60))[k] = RadioSkill(k);
+            (&CareerB()->m_30[12])[k] = RadioSkill(k);
     } else if (cat == 1) {
         for (k = 0; k < 2; k++)
-            (&PB_CAREER(float, 0x6c))[k] = SonarSkill(k);
+            (&CareerB()->m_30[15])[k] = SonarSkill(k);
     }
     int i;
     for (i = g_CrewRanges[cat].first; i < g_CrewRanges[cat].last; i++) {
@@ -3909,7 +3909,7 @@ void CPageBarracks::SetSortMode(bool b)
 void CPageBarracks::SetItemColor(int t, bool on, float v)
 {
     if (on) {
-        if (t == 3 && PB_CAREER(int, 0x1d9ea0) > 0)
+        if (t == 3 && CareerB()->m_upgrades[4] > 0)
             m_2664[3]->m_state = 1;
         // (one copy per arm, as sh3.exe 0x41e480)
         if (v < 0.6f)
@@ -7886,7 +7886,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 ShowQualButtons();
                 int j;
                 for (j = 0; j < 9; j++)
-                    if (PB_CAREER(bool, 0x1feb00))
+                    if (CareerB()->m_1feb00)
                         m_ad4[j]->m_focusable = 1;
                 HideQualSlots();
                 HideCourse(); m_1344 = -1; m_1340 = -1; m_133c = -1;
@@ -7906,7 +7906,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         m_1344 = -1; m_1340 = -1; m_133c = -1;
                     }
                 } else if ((k = a - 0x67001642) >= 0 && k < 9) {
-                    if (((MenuCheckBox*)m_ad4[k])->m_checked && m_3d8 != k && PB_CAREER(bool, 0x1feb00)) {
+                    if (((MenuCheckBox*)m_ad4[k])->m_checked && m_3d8 != k && CareerB()->m_1feb00) {
                         m_3d8 = k;
                         ((MenuCheckBox*)m_ad4[k])->m_checked = true;
                         ShowCourseIcons(m_3d8);
@@ -8116,7 +8116,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                         break;
                     r->count = 1;
                     r->list[0] = k;
-                    PB_CAREER(bool, 0x1feb00) = false;
+                    CareerB()->m_1feb00 = false;
                     m_2468[idx - 13]->m_current = r->count ? r->list[0] : -1;
                     m_2468[idx - 13]->m_state = r->count != 0;
                     memset(r->m_da, 0, 9);
@@ -8142,7 +8142,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     }
                     g_Crew[idx].list[g_Crew[idx].count] = k;
                     g_Crew[idx].count++;
-                    PB_CAREER(bool, 0x1feb00) = false;
+                    CareerB()->m_1feb00 = false;
                     g_Crew[idx].m_da[g_Crew[idx].list[g_Crew[idx].count - 1]] = false;
                 }
                 ShowQualButtons();
@@ -8203,9 +8203,9 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                             // (the bonus first, the flag behind it: c2 threads k == 1 / k == 4 into a copy of the
                             // flag store and keeps k in its index, as sh3.exe 0x43090f does)
                             if (k == 1)
-                                g_Crew[idx].m_a0 += PB_CAREER(float, 0x1d9934);
+                                g_Crew[idx].m_a0 += CareerB()->m_1d9934;
                             else if (k == 0)
-                                g_Crew[idx].m_exp *= PB_CAREER(float, 0x1d9938);
+                                g_Crew[idx].m_exp *= CareerB()->m_1d9938;
                             if (STAB_FIX(FixMedalHighlight)) {
                                 // SH3A-57 (B, FixMedalHighlight): the medal just awarded is no longer open
                                 // (quals[k], the highlight's index for k <= 3); the next of the series opens as
@@ -8238,7 +8238,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                             } else
                                 ShowQualIcons2(k);
                             if (k == 4)
-                                g_Crew[idx].m_a0 += PB_CAREER(float, 0x1d9930);
+                                g_Crew[idx].m_a0 += CareerB()->m_1d9930;
 
                             if (k >= 4)
                                 g_Crew[idx].quals[k + 2] = false;
@@ -8691,7 +8691,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 break;
             }
             int did = dr->id;
-            if (dst == 9 ? PB_CAREER(bool, 0x1da47e)
+            if (dst == 9 ? CareerB()->m_1da47e
                 : dst == 10 ? CareerB()->m_1da481[GetSpecialType(hit - g_CrewRanges[10].first)] : false) {
                 ShowCrewIcons(k, c2, s2);
                 g_pExitPrompt_r3->ShowOK(0, MenuStr(0x18f));
@@ -8728,7 +8728,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                     break;
                 }
             } else if (srcCat == 9) {
-                if (PB_CAREER(bool, 0x1da47e)) {
+                if (CareerB()->m_1da47e) {
                     ShowCrewIcons(k, c2, s2);
                     break;
                 }
@@ -8775,7 +8775,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 else
                     RebalanceSpecial(true);
             }
-            SetSortMode(PB_CAREER(bool, 0x1da484));
+            SetSortMode(CareerB()->m_1da484);
         }
     dropRestore:
         m_2108[14]->MoveTo(m_1734[0][14], m_1a34[0][14], 16.0f, 40.0f, 0);
@@ -9432,7 +9432,7 @@ int CPageBarracks::Message(int msg, unsigned int a, unsigned int b)
                 break;
             }
             if ((k = a - 0x67000642) >= 0 && k < 9) {
-                if (PB_CAREER(bool, 0x1feb00) && m_3d8 != k) {
+                if (CareerB()->m_1feb00 && m_3d8 != k) {
                     m_3d8 = k;
                     ((MenuRadio*)m_ad4[k])->Check();
                     ShowCourseIcons(m_3d8);
@@ -11394,7 +11394,7 @@ void CPageBarracks::Action(float dt)
             bool over = ((bool (*)())IsCampaignOver)();
             if (!IsTimeStopped()) {
                 int n;
-                switch (PB_CAREER(int, 0x1feab8)) {
+                switch (CareerB()->m_1feab8) {
                 case 1:
                     n = *(int*)((char*)g_pGame->m_sim->m_7ec + 0x2814);
                     break;
