@@ -360,7 +360,13 @@ sCamera / sGeometry offsets; PB_AT 95 (two pointer types other than MenuItem* at
 reads inside a member of another type, offset expressions), PB_CAREER 9 (SCrewNameTable and Quat members not
 declared), gameinfo_decls.h's Log() (CLogbook incomplete there: C5). Retyping those structs is possible but moves
 the casts to the int compares / copies and needs V1 per function; the macros carry comments that name the fields.
-re/tests: 268 passed, the same 31 failures. **C4 done** apart from V3 (with the after-C5 milestone, or a run now).
+re/tests: 268 passed, the same 31 failures. Decided by the user (2026-12-08): **accepted** as a kind of change, two
+memory accesses reordered when they have the same base and disjoint offsets and nothing else changes
+(SaveScrollOrigin's); literal sizes **without a per-site assert**: `literal_sizes.py --verify` compiles every site
+done (src/tests/cleanup/literal_sizes_sites.json) with a check that sizeof(x) is still the old literal, to be run
+again before the x64 build; the reads of another type than the declaration **stay** until 3b (the pointer-in-int
+ones are x64 blockers, section 6 item 13); vf42 and SetParameters **keep** their macros (a NaN-only difference is
+not accepted); **V3 for C4 with the after-C5 milestone**. **C4 done.**
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
@@ -414,6 +420,14 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
     3c, when the ubi.com GameService code is replaced or rebuilt for x64.
 12. ~~The remaining float differences from the original 1.4b binaries~~ **closed:** superseded by the accepted SSE2
     drift (STAGE3_PLAN.md, 3b float model).
+13. **x64 blockers (3b, before 3c)** found in C4: pointers kept in `int` fields, cut to 32 bits on x64. SH3Sim
+    SubTorpedoSys.cpp: STorpTube's +0x08 (`m_n04[1] = (int)&flag`, the tube's blocked flag), +0x20 (the room,
+    `(CSimAttached **)&m_n20[0]`), +0x24 (`m_n20[1] = (int)type`, the torpedo type); STorpBank's +0x18
+    (`m_n18 = (int)t`, the tube being loaded; SIM-106's STAB_SEL) and the bank / reserve arrays read as `int *`
+    that hold torpedo types (`a[j] = t->m_n20[1]`). **Fix in 3b:** typed members (pointers), with the int
+    compares / serialisation of the float fields kept through explicit casts; V1 per function, V3. Generally,
+    every offset literal left after C5 (macros, raw reads, property offsets not yet `offsetof`) is wrong on x64
+    for a class with pointers before it: 3c needs them all gone or checked.
 
 ---
 

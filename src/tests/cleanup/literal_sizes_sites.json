@@ -1,0 +1,218 @@
+{
+ "communitypatches/cphsiecrewcalc.cpp": [
+  [
+   "u",
+   "4"
+  ]
+ ],
+ "communitypatches/cphsiesensors.cpp": [
+  [
+   "u",
+   "4"
+  ],
+  [
+   "depth",
+   "4"
+  ],
+  [
+   "depthBits",
+   "4"
+  ]
+ ],
+ "communitypatches/cphsiesensorscalc.cpp": [
+  [
+   "u",
+   "4"
+  ]
+ ],
+ "game/scene.cpp": [
+  [
+   "obj->ID",
+   "8"
+  ],
+  [
+   "obj->ID",
+   "8"
+  ],
+  [
+   "obj->ID",
+   "8"
+  ]
+ ],
+ "kernel/load.cpp": [
+  [
+   "t->ID",
+   "8"
+  ],
+  [
+   "clones->ID",
+   "8"
+  ],
+  [
+   "c->ID",
+   "8"
+  ],
+  [
+   "c->ID",
+   "8"
+  ],
+  [
+   "c->ID",
+   "8"
+  ]
+ ],
+ "lipssync/eyeball.cpp": [
+  [
+   "id",
+   "8"
+  ]
+ ],
+ "menu/listmodelctl.cpp": [
+  [
+   "m_text",
+   "0x100"
+  ]
+ ],
+ "menu/pageloading.cpp": [
+  [
+   "m_text",
+   "10000"
+  ]
+ ],
+ "multiplayer/lobbylan.cpp": [
+  [
+   "s.m_Name",
+   "0x21"
+  ]
+ ],
+ "multiplayer/lobbyremote.cpp": [
+  [
+   "m_szUser",
+   "0x10"
+  ],
+  [
+   "m_szPassword",
+   "0x11"
+  ],
+  [
+   "m_Session.m_szPassword",
+   "0x11"
+  ]
+ ],
+ "sh3/pages/menumovie.cpp": [
+  [
+   "q.p[0]._b",
+   "16"
+  ],
+  [
+   "q.p[1]._b",
+   "16"
+  ],
+  [
+   "q.p[2]._b",
+   "16"
+  ],
+  [
+   "q.p[3]._b",
+   "16"
+  ]
+ ],
+ "sh3/pages/pagenetgamesettings.cpp": [
+  [
+   "g_pGame->m_net.m_45",
+   "0x104"
+  ]
+ ],
+ "sh3/pages/pagenetsync.cpp": [
+  [
+   "msg->m_text",
+   "0x100"
+  ]
+ ],
+ "sh3/pages/pagesinglemission.cpp": [
+  [
+   "m_desc",
+   "10000"
+  ]
+ ],
+ "sh3sim/simmessages.cpp": [
+  [
+   "x",
+   "4"
+  ]
+ ],
+ "sh3sim/simnet.cpp": [
+  [
+   "x",
+   "2"
+  ]
+ ],
+ "sh3sim/simnetex.cpp": [
+  [
+   "x",
+   "4"
+  ],
+  [
+   "x",
+   "4"
+  ],
+  [
+   "x",
+   "2"
+  ],
+  [
+   "m->m_n48",
+   "16"
+  ],
+  [
+   "m->m_n48",
+   "16"
+  ]
+ ],
+ "sim/simser.h": [
+  [
+   "x",
+   "4"
+  ],
+  [
+   "d",
+   "8"
+  ],
+  [
+   "x",
+   "4"
+  ]
+ ],
+ "simdata/mission.cpp": [
+  [
+   "m_szTitle",
+   "0x40"
+  ],
+  [
+   "m_szBriefing",
+   "10000"
+  ]
+ ],
+ "sound/playlist.cpp": [
+  [
+   "last->name",
+   "0x100"
+  ]
+ ],
+ "stability/statedump.cpp": [
+  [
+   "bits",
+   "4"
+  ],
+  [
+   "bits",
+   "8"
+  ]
+ ],
+ "statemachinectl/statemachinectl.cpp": [
+  [
+   "name",
+   "0x40"
+  ]
+ ]
+}

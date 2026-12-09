@@ -10,6 +10,10 @@ becomes `sizeof(x)` (cleanup C4).
 Whether sizeof(x) equals the literal is NOT checked here: build and run v1_compare.py; a site whose function
 changed (a range clear across members, `strncpy(d, s, sizeof - 1)`) is put back by hand or with --revert FILE:LINE.
 The probe result is kept in build/cleanup_sizes.json; --apply uses it.  Line endings are kept.
+
+--verify: the sites done (literal_sizes_sites.json, per file in file order: destination, old literal) are compiled
+with each `sizeof(x)` as `sizeof(char[sizeof(x) == LIT ? 1 : -1]) * sizeof(x)`: a size that is no longer the
+literal fails to compile (run it again before the x64 build; a header through the first TU that includes it).
 """
 import argparse
 import glob
@@ -26,6 +30,7 @@ import vs_toolset  # noqa: E402
 
 SRC = os.path.join(po.WT, 'src', 'silenthunter_root', 'silenthunter3', 'src')
 STATE = os.path.join(po.WT, 'build', 'cleanup_sizes.json')
+SITES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'literal_sizes_sites.json')
 CALL = re.compile(r'\b(memset|memcpy|memmove|memcmp|strncpy|strncat)\(')
 PATH = r'[A-Za-z_]\w*(?:\[\w+\]|\.\w+|->\w+)*'
 PROBE = 'template <class T, unsigned N> char (&EngLitArr_(T (&)[N]))[N * sizeof(T)];'
@@ -104,12 +109,57 @@ def files(only):
     return [f for f in fs if not only or only.lower() in f.lower()]
 
 
+def verify(tool):
+    sites_by_file = json.load(open(SITES))
+    cmds = po.commands()
+    fails = 0
+    for rel, items in sorted(sites_by_file.items()):
+        p = os.path.join(SRC, rel)
+        orig = open(p, 'rb').read()
+        t = orig.decode('latin-1')
+        found = []
+        for m in CALL.finditer(t):
+            r = args_of(t, m.end() - 1)
+            if r and len(r[0]) == 3:
+                ms = re.fullmatch(r'\s*sizeof\((%s)\)\s*' % PATH, r[0][2])
+                if ms and ms.group(1) in {x for x, _ in items}:
+                    st = t.index('sizeof(', t.rindex(r[0][2], 0, r[1]))
+                    found.append((st, st + len('sizeof(%s)' % ms.group(1)), ms.group(1)))
+        if [f[2] for f in found] != [x for x, _ in items]:
+            print('STALE %s: the list has %s, the file %s' % (rel, [x for x, _ in items], [f[2] for f in found]))
+            fails += 1
+            continue
+        for (st, en, x), (_, lit) in sorted(zip(found, items), reverse=True):
+            t = t[:st] + '(sizeof(char[(sizeof(%s) == (%s)) ? 1 : -1]) * sizeof(%s))' % (x, lit, x) + t[en:]
+        tu = os.path.normcase(os.path.abspath(p))
+        if tu not in cmds:
+            name = os.path.basename(p).lower().encode()
+            tus = sorted(c for c in cmds if name in open(c, 'rb').read().lower())
+            if not tus:
+                print('NO TU %s' % rel)
+                fails += 1
+                continue
+            tu = tus[0]
+        open(p, 'wb').write(t.encode('latin-1'))
+        try:
+            rc, out = po.cl(tu, ['/Zs'], tool)
+        finally:
+            open(p, 'wb').write(orig)
+        print('%s %s (%d sites, via %s)' % ('OK  ' if rc == 0 else 'FAIL', rel, len(items), os.path.basename(tu)))
+        if rc:
+            fails += 1
+            print('\n'.join(l for l in out.splitlines() if 'error' in l)[:1500])
+    print('verify: %d failure(s)' % fails)
+    return 1 if fails else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--probe', action='store_true')
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--only')
     ap.add_argument('--include', action='append', default=[], help='a folder appended to INCLUDE (D3D TUs)')
+    ap.add_argument('--verify', action='store_true', help='compile-check the sites done (literal_sizes_sites.json)')
     ap.add_argument('--revert', action='append', default=[], help='FILE:LINE (relative to src), after --apply')
     a = ap.parse_args()
 
@@ -129,6 +179,12 @@ def main():
             open(p, 'wb').write('\n'.join(L).encode('latin-1'))
             print('reverted', r)
         return 0
+
+    if a.verify:
+        tool = vs_toolset.toolset()
+        for d in a.include:
+            tool['env']['INCLUDE'] = tool['env'].get('INCLUDE', '') + ';' + d
+        return verify(tool)
 
     state = json.load(open(STATE)) if os.path.exists(STATE) else {'arrays': {}, 'applied': []}
     tool = vs_toolset.toolset()
