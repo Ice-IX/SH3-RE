@@ -472,7 +472,16 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
 - **CSubTargeting**: PageGame's copy goes (the others were forward declarations), so 1 definition; g_pSubWeapon is
   declared once, in SubTargeting.h (17 separate externs before). sh3: 148 classes in more than one file.
 
-Next in step 3: CGameInfo / CCareer;
+- **CGameInfo**, first part: the small copies go (Menu, UnitUtils, sh3commands' three decls; MisCmd's CGame /
+  CGameInterface / 'CCareer' views become gameinfo_decls.h's CGame -> CGameSimView); CLogbook / CLogText 1
+  definition (Mission/Logging.h; +0x08 m_nCursor). Found: CGameInfo +0x1fea5c is the silent-running flag
+  (m_bSilentRunning; SubCmd_decls.h had m_bMultiplayerMaster, SubCmd's own copy m_bMaster). Left: GameShared.h's
+  CGameInfo, the big page view. It cannot include gameinfo.h until (a) the 11 other types both define agree
+  (SPatrol, SCareer, SEquipCfg, SAmmoType, SCompartmentCfg, SCrewRec, SFlotillaSub, SCareerFlotilla, SSubAmmoCfg,
+  CDummySlot, CMsgList) and (b) gameinfo_decls.h's own views of the game (CGame, CGameSimView, CLogbookHolder =
+  CMisUnitsConfig) give way to SH3/Game.h's CGame and game/scene.h's CGameSim: the CGame / CGameSim hub comes first.
+
+Next in step 3: the CGame / CGameSim hub, then GameShared.h's CGameInfo;
 SH3Commands, CMenuStrings and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
