@@ -36,7 +36,7 @@
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <BufferSecurityCheck>false</BufferSecurityCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;CP_ENABLED;MOD_ENABLED;STAB_EXE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)MessageNet;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3GameSrcDir)Menubase;$(SH3GameSrcDir)MessageNet;$(SH3SrcDir)silenthunter_root\lib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RemoveUnreferencedCodeData>false</RemoveUnreferencedCodeData>
     </ClCompile>
     <Link>
@@ -351,43 +351,43 @@
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\SH3Commands.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\MenuCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\SubCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\MisCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\SoundCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\CameraCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\VoiceCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\KeyCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\AI_SM_Actions.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\sh3commands\InOutCmd\InOutCmd.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <AdditionalIncludeDirectories></AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SH3SrcDir)silenthunter_root\lib\include;$(SH3GameSrcDir)MessageNet</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\..\..\src\silenthunter_root\silenthunter3\src\Sensors\Sensors.cpp">
       <InlineFunctionExpansion>Default</InlineFunctionExpansion>
