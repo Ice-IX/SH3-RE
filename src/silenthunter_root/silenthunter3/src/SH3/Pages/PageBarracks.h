@@ -299,10 +299,21 @@ public:
     char _pad_386[0x2];
     MenuItem* m_388;                            // +0x388
     MenuStaticBmp* m_38c;                       // +0x38c  selection frame (tsel.tga)
-    char _pad_390[0x44];
+    MenuItem* m_390;                            // +0x390
+    MenuItem* m_394;                            // +0x394
+    MenuItem* m_398;                            // +0x398
+    MenuItem* m_39c;                            // +0x39c
+    char m_3a0;                                 // +0x3a0
+    char _pad_3a1[0x33];
     int m_3d4;                                  // +0x3d4  medal chosen on the qualification view (-1: none)
     int m_3d8;                                  // +0x3d8  course chosen on the qualification view (-1: none)
-    char _pad_3dc[0x1c];
+    MenuItem* m_3dc;                            // +0x3dc
+    MenuItem* m_3e0;                            // +0x3e0
+    MenuItem* m_3e4;                            // +0x3e4
+    MenuItem* m_3e8;                            // +0x3e8
+    MenuItem* m_3ec;                            // +0x3ec
+    CBarracksBar* m_3f0;                        // +0x3f0
+    CBarracksBar* m_3f4;                        // +0x3f4
     int m_3f8;                                  // +0x3f8  pending surface / dive transfer for UpdateWatch (0: none)
     char _pad_3fc[0x1e0];
     MenuItem* m_5dc;                            // +0x5dc
@@ -369,7 +380,12 @@ public:
     MenuStatBmpArray* m_1164;                   // +0x1164
     MenuItem* m_1168;                           // +0x1168  progress bars (CMenuProgressBar)
     MenuItem* m_116c;                           // +0x116c
-    char _pad_1170[0xbc];
+    char m_1170;                                // +0x1170
+    char _pad_1171[0x31];
+    char m_11a2;                                // +0x11a2
+    char _pad_11a3[0x31];
+    char m_11d4;                                // +0x11d4
+    char _pad_11d5[0x57];
     MenuStatBmpArray* m_122c[7];                // +0x122c  the seven medal slots 0x67000612 + k (m_1248 buttons, m_1264 labels, m_1280 counts)
     MenuControl* m_1248[7];                     // +0x1248
     MenuItem* m_1264[7];                        // +0x1264
@@ -436,7 +452,8 @@ public:
     MenuItem* m_278c;                           // +0x278c
     char m_2790[100];                           // +0x2790  text of m_278c
     MenuStatBmpArray* m_27f4;                   // +0x27f4
-    char _pad_27f8[0x4];
+    char m_27f8;                                // +0x27f8
+    char _pad_27f9[0x3];
     MenuItem* m_27fc[2];                        // +0x27fc
     MenuItem* m_2804[3];                        // +0x2804
     MenuStatBmpArray* m_2810[7];                // +0x2810
@@ -470,8 +487,32 @@ public:
     int m_32d8[12][16];                         // +0x32d8  per category: item ids (g_5fd860 index) [0..14], count at [15]
     int m_35d8;                                 // +0x35d8  boat configuration (g_subAmmoCfg index)
     char m_35dc[256];                           // +0x35dc  scratch buffer of the log entries
-    char _pad_36dc[0x30];
+    char _pad_36dc[0x2c];
+    bool m_3708;                                // +0x3708
+    bool m_3709;                                // +0x3709
+    bool m_370a;                                // +0x370a
+    bool m_370b;                                // +0x370b
     // </layout>
 };
+ENG_ASSERT_OFFSET(CPageBarracks, m_390, 0x390);
+ENG_ASSERT_OFFSET(CPageBarracks, m_394, 0x394);
+ENG_ASSERT_OFFSET(CPageBarracks, m_398, 0x398);
+ENG_ASSERT_OFFSET(CPageBarracks, m_39c, 0x39c);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3a0, 0x3a0);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3dc, 0x3dc);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3e0, 0x3e0);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3e4, 0x3e4);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3e8, 0x3e8);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3ec, 0x3ec);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3f0, 0x3f0);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3f4, 0x3f4);
+ENG_ASSERT_OFFSET(CPageBarracks, m_1170, 0x1170);
+ENG_ASSERT_OFFSET(CPageBarracks, m_11a2, 0x11a2);
+ENG_ASSERT_OFFSET(CPageBarracks, m_11d4, 0x11d4);
+ENG_ASSERT_OFFSET(CPageBarracks, m_27f8, 0x27f8);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3708, 0x3708);
+ENG_ASSERT_OFFSET(CPageBarracks, m_3709, 0x3709);
+ENG_ASSERT_OFFSET(CPageBarracks, m_370a, 0x370a);
+ENG_ASSERT_OFFSET(CPageBarracks, m_370b, 0x370b);
 
 typedef char CPageBarracks_size_check[sizeof(CPageBarracks) == 0x370c ? 1 : -1];   // == MENU_PAGE_CLASS size (MenuPages.h)
