@@ -796,7 +796,7 @@ void CPageLayout::Update47cad0(float dt)
             strcat(buf, name);
         float x = 0, y = 0;
         m_18c->GetAbsPos(&x, &y);
-        n->m_count = ((CFontBase*)m_18c->m_font)->ComputeLines(x, y, m_18c->m_w, m_18c->m_h, buf,
+        n->m_count = m_18c->m_font->ComputeLines(x, y, m_18c->m_w, m_18c->m_h, buf,
                                                          (unsigned short)m_18c->m_format, 1.0f, 1.0f);
         UnitsCfgL()->m_list.m_nCursor = UnitsCfgL()->m_list.m_nCount - 1;
         m_590 = 5.0f;
@@ -926,7 +926,7 @@ void CPageLayout::ShowHint(int id)
     if (text) {
         text->SetText(id <= 0 ? "" : g_MenuStrings.GetString(id));
         if (back && text->m_font)
-            back->m_w = (float)((MenuFontMetrics*)text->m_font)->GetTextWidth(text->m_text, 1.0f) + text->m_x - back->m_x + 3.0f;
+            back->m_w = (float)text->m_font->GetTextWidth(text->m_text, 1.0f) + text->m_x - back->m_x + 3.0f;
         m_654 = 5.0f;
     }
 }

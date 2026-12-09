@@ -276,8 +276,8 @@ bool CLoadingPage::UpdateProgress()
         cam->ClearViewport(3, 0, 0);
         Draw(cam);
         if (!g_loadProgress) {
-            MenuFontMetrics *font = (MenuFontMetrics *)g_pGame->GetFonts()->GetFont(0);
-            font->DrawText(cam, 312.0f, 600.0f, 400.0f, 32.0f, g_MenuStrings.GetString(0x3c1), 5, (unsigned int)-1,
+            CFont *font = g_pGame->GetFonts()->GetFont(0);
+            font->Render(cam, 312.0f, 600.0f, 400.0f, 32.0f, g_MenuStrings.GetString(0x3c1), 5, (unsigned int)-1,
                            1.0f, 1.0f, 0, 0, 0, 0);
         }
         if ((g_bActivated || !g_bFS) && BufferSwap() == 2)

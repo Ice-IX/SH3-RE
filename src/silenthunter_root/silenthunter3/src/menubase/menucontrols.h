@@ -8,19 +8,7 @@
 // ---- provided by menubase.cpp (provisional declarations, see report) ----
 // focus: the static MenuItem::SetFocus(MenuItem* item, bool moveMouse), 0x4cb730 (menubase.h)
 extern const char g_MenuTypeNames[][16];            // "Menu item", "Menu focus itm", ...
-// MenuFont (menuruntime.h) viewed with the members the controls use.
-class MenuFontMetrics {
-public:
-    virtual ~MenuFontMetrics();
-    virtual void _v1();
-    virtual int DrawText(sCamera* cam, float x, float y, float w, float h, char* text,
-                          unsigned short format, unsigned int color, float sx, float sy,
-                          int a, int* totalLines, int* visibleLines, int firstLine);
-    int GetTextWidth(const char* text, float scale);   // 0x50ec20 (MenuFont::GetTextWidth)
-    char _pad[0x394];
-    short m_height; short _39a; int m_charWidth;    // +0x398, +0x39c
-};
-inline MenuFontMetrics* FontOf(MenuItem* item) { return (MenuFontMetrics*)item->m_font; }
+inline CFont* FontOf(MenuItem* item) { return item->m_font; }   // the item's font (game/font.h, through menuruntime.h)
 
 // A text label attached to a control (at MenuControl+0xec).  When it has
 // items to its left/right, those are resized around the text.
@@ -327,7 +315,7 @@ public:
 };
 class MenuCheckBox : public MenuControl {
 public:
-    void SetTextIDEx2(int id, MenuFont* font, int format, int a, int b);
+    void SetTextIDEx2(int id, CFont* font, int format, int a, int b);
     void SetStateBitmap(int state, bool checked, char* file, unsigned int texFlags, unsigned int texFormat,
                         float u0, float v0, float u1, float v1);
     void SetCheck(bool checked, int a, int b);
@@ -453,8 +441,8 @@ public:
     virtual void Action(float dt);
     virtual void Draw(void* cam);
     virtual void Refresh();
-    virtual void SetTextIDEx(int id, MenuFont* font, int format);
-    virtual void SetTextEx(char* text, MenuFont* font, int format);
+    virtual void SetTextIDEx(int id, CFont* font, int format);
+    virtual void SetTextEx(char* text, CFont* font, int format);
     virtual void SetTextID(int id);
     virtual void SetText(char* text);
     virtual void SetBuffer(char* buffer, int maxLen);

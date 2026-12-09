@@ -136,7 +136,7 @@ void CPageCareerMain::PlaceFlotilla(int id, CIniFile* ini, int base)
         int idx = id - 0x386;
         m_268[idx]->m_state = 1;
         m_268[idx]->SetTextID(id);
-        int width = ((MenuFontMetrics*)m_268[idx]->m_font)->GetTextWidth(m_268[idx]->m_text, 1.0f) - 30;
+        int width = m_268[idx]->m_font->GetTextWidth(m_268[idx]->m_text, 1.0f) - 30;
         m_268[idx]->MoveTo(pos[0], pos[1], (float)width, pos[3], 0);
         if (idx == g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotillaIdx] - 0x386) {
             ((MenuControl*)m_268[idx])->m_sounds[0] = 0xdd5800ff;

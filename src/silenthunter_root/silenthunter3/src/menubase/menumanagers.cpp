@@ -6,7 +6,7 @@
 #include <string.h>
 #include <windows.h>
 #include "menuruntime.h"
-#include "../game/font.h"       // the fonts are font.cpp's CFont (menuruntime.h's MenuFont is the menus' view of it)
+#include "../game/font.h"       // the menu fonts are font.cpp's CFont
 int g_MenuKeys[] = {
     VK_ESCAPE, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_PRIOR, VK_NEXT, VK_RETURN, VK_DELETE,
     VK_SPACE, VK_BACK, VK_HOME, VK_END,
@@ -560,7 +560,7 @@ CMenuFontList::~CMenuFontList()
 // FUNCTION: SH3 0x004ca490
 void CMenuFontList::Alloc(int n)
 {
-    m_fonts = (MenuFont**)EngAlloc(n * sizeof(MenuFont*), __FILE__, __LINE__); // @line 563
+    m_fonts = (CFont**)EngAlloc(n * sizeof(CFont*), __FILE__, __LINE__); // @line 563
     for (int i = 0; i < n; i++)
         m_fonts[i] = 0;
     m_max = n;
@@ -582,8 +582,8 @@ void CMenuFontList::Free()
 void CMenuFontList::Add(char* name)
 {
     if (name && m_count < m_max) {
-        m_fonts[m_count] = (MenuFont*)new(__FILE__, __LINE__) CFont(name); // @line 585
-        if (m_fonts[m_count] && !((CFont*)m_fonts[m_count])->IsLoaded()) {
+        m_fonts[m_count] = new(__FILE__, __LINE__) CFont(name); // @line 585
+        if (m_fonts[m_count] && !m_fonts[m_count]->IsLoaded()) {
             if (m_fonts[m_count])
                 delete m_fonts[m_count];
             m_fonts[m_count] = 0;

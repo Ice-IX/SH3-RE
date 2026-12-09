@@ -305,11 +305,11 @@ void CUnitPicker::DrawName(void* cam, float x, float y, float w, float h)
     if (!g_MenuInput.IsSystemCursorVisible() && !g_MenuFocus_p3 && m_selected) {
         int id = m_selected->m_nameID;
         if (id > 0 && m_timer > 1.0f && m_timer < 2.0f) {
-            MenuFontMetrics* f = (MenuFontMetrics*)g_pMenuFonts->GetFont(5);
-            f->DrawText((sCamera*)cam, x - 1.0f, y - 1.0f, w, h, g_MenuStrings.GetString(id), 0, 0x111111aa,
+            CFont* f = g_pMenuFonts->GetFont(5);
+            f->Render((sCamera*)cam, x - 1.0f, y - 1.0f, w, h, g_MenuStrings.GetString(id), 0, 0x111111aa,
                         1.0f, 1.0f, 0, 0, 0, 0);
-            f = (MenuFontMetrics*)g_pMenuFonts->GetFont(5);
-            f->DrawText((sCamera*)cam, x, y, w, h, g_MenuStrings.GetString(m_selected->m_nameID), 0, 0xffffffaa,
+            f = g_pMenuFonts->GetFont(5);
+            f->Render((sCamera*)cam, x, y, w, h, g_MenuStrings.GetString(m_selected->m_nameID), 0, 0xffffffaa,
                         1.0f, 1.0f, 0, 0, 0, 0);
         }
     }

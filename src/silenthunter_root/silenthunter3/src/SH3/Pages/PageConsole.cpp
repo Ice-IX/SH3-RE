@@ -137,13 +137,13 @@ void CPageConsole::DrawOutput(void* cam)
         while (*text && *text != '\n')
             text++;
     }
-    int visible = ((CFontBase*)m_output->m_font)->GetLinesFit(m_output->m_h, 1.0f);
-    int first = ((CFontBase*)m_output->m_font)->ComputeLines(x, y, m_output->m_w, m_output->m_h, text,
+    int visible = m_output->m_font->GetLinesFit(m_output->m_h, 1.0f);
+    int first = m_output->m_font->ComputeLines(x, y, m_output->m_w, m_output->m_h, text,
                                                        m_output->m_format, 1.0f, 1.0f)
                 - m_scroll - visible;
     if (first < 0)
         first = 0;
-    ((CFontBase*)m_output->m_font)->DrawText(cam, x, y, m_output->m_w, m_output->m_h, text,
+    m_output->m_font->Render((sCamera*)cam, x, y, m_output->m_w, m_output->m_h, text,
                                           m_output->m_format, QuatToColor(*(Quat*)m_output->m_tint),
                                           1.0f, 1.0f, 0, 0, 0, first);
 }
@@ -209,7 +209,7 @@ int CPageConsole::CountLines()
     char* text = m_console->GetBuffer()->GetText();
     if (!text)
         return -1;
-    return ((CFontBase*)m_output->m_font)->ComputeLines(x, y, m_output->m_w, m_output->m_h, text,
+    return m_output->m_font->ComputeLines(x, y, m_output->m_w, m_output->m_h, text,
                                                   m_output->m_format, 1.0f, 1.0f);
 }
 

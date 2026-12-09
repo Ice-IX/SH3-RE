@@ -67,21 +67,7 @@ struct CMovieTexView {
 };
 inline CMovieTexView* MovieTex(movietex* m) { return (CMovieTexView*)m; }
 
-// The menu font (game/font.h CFontBase) with the flags as they are passed here.
-class CFontBase {
-public:
-    virtual ~CFontBase();
-    virtual void Reload(char* name);
-    virtual int Render(sCamera* cam, float x, float y, float w, float h, char* text, unsigned short flags,
-                       unsigned int color, float sx, float sy, bool additive, int* lines, int* drawn,
-                       int firstLine);                                  // [2]
-    virtual void DrawString(sCamera* cam, float x, float y, char* text, unsigned int color, float sx, float sy,
-                            bool additive);                             // [3]
-    virtual int GetLineHeight(float scale);                             // [4]
-    int GetLinesFit(float height, float scale);                         // 0x50de00
-    int ComputeLines(float x, float y, float w, float h, char* text, unsigned short flags, float sx,
-                     float sy);                                         // 0x50e280
-};
+#include "../../game/font.h"   // CFont / CFontBase (font.cpp)
 
 // The game pages that hide the background movie.
 inline sRuntimeInstance* FindPage(unsigned id)    // not static: no unreferenced local copy in the object
@@ -364,16 +350,16 @@ void CMenuProgressBar::Draw(void* cam)
         m_tint[1] = rgb[1];
         m_tint[2] = rgb[2];
     }
-    MenuFontMetrics* font = (MenuFontMetrics*)g_pMenuFonts->GetFont(m_horizontal ? 6 : 1);
+    CFont* font = g_pMenuFonts->GetFont(m_horizontal ? 6 : 1);
     int tw = font->GetTextWidth(m_charText, 1.0f);
-    int th = font->m_height;
+    int th = font->m_maxHeight;
     if (tw < m_w - 3.0f) {
         Quat q;
         q.x = m_tint[0];
         q.y = m_tint[1];
         q.z = m_tint[2];
         q.w = a;
-        font->DrawText(c, x, y, m_w, m_h, m_charText, m_horizontal ? 4 : 9, QuatToColor(q), 1.0f, 1.0f, 0, 0, 0, 0);
+        font->Render(c, x, y, m_w, m_h, m_charText, m_horizontal ? 4 : 9, QuatToColor(q), 1.0f, 1.0f, 0, 0, 0, 0);
     } else {
         th = 0;
         tw = 0;
@@ -457,7 +443,7 @@ void CMenuTextImg::Draw(void* cam)
         float x, y;
         GetAbsPos(&x, &y);
         if (m_font && m_text && *m_text)
-            ((CFontBase*)m_font)->Render((sCamera*)cam, x, y, m_w, m_h, m_text, (unsigned short)m_format,
+            m_font->Render((sCamera*)cam, x, y, m_w, m_h, m_text, (unsigned short)m_format,
                                          QuatToColor(*(Quat*)m_tint), 1.0f, 1.0f, false, 0, 0, 0);
         DrawPage(cam, m_page);
         MenuItem::Draw(cam);
@@ -484,7 +470,7 @@ void CMenuTextImg::Action(float dt)
 void CMenuTextImg::CountPages()
 {
     m_pages = 0;
-    int lines = ((CFontBase*)m_font)->GetLinesFit(m_h, 1.0f);
+    int lines = m_font->GetLinesFit(m_h, 1.0f);
     int used = 0;
     CLogMessage* msg = m_list;
     while (msg) {
@@ -510,7 +496,7 @@ void CMenuTextImg::Layout()
     for (CLogMessage* msg = m_list; msg; msg = msg->m_next) {
         if (msg->m_lines == 0 && msg->IsValid(0)) {
             BuildLogText(msg, m_buffer);
-            msg->m_lines = ((CFontBase*)m_font)->ComputeLines(x, y, m_w, m_h, m_buffer, (unsigned short)m_format,
+            msg->m_lines = m_font->ComputeLines(x, y, m_w, m_h, m_buffer, (unsigned short)m_format,
                                                               1.0f, 1.0f);
         }
     }
@@ -526,7 +512,7 @@ void CMenuTextImg::DrawPage(void* cam, int page)
         return;
     float x, y;
     GetAbsPos(&x, &y);
-    int lines = ((CFontBase*)m_font)->GetLinesFit(m_h, 1.0f);
+    int lines = m_font->GetLinesFit(m_h, 1.0f);
     CLogMessage* msg = m_list;
     if (!msg)
         return;
@@ -549,7 +535,7 @@ void CMenuTextImg::DrawPage(void* cam, int page)
         if (STAB_SEL(msg->m_lines + used >= lines && used, msg->m_lines + used >= lines))   // SH3A-01: a tall message is drawn alone (clipped)
             break;
         BuildLogText(msg, m_buffer);
-        ((CFontBase*)m_font)->Render((sCamera*)cam, x, y - (float)(((CFontBase*)m_font)->GetLineHeight(1.0f) * used), m_w, m_h, m_buffer,
+        m_font->Render((sCamera*)cam, x, y - (float)(m_font->GetLineHeight(1.0f) * used), m_w, m_h, m_buffer,
                   (unsigned short)m_format, QuatToColor(*(Quat*)m_tint), 1.0f, 1.0f, false, 0, 0, 0);
         used += msg->m_lines + 1;
         msg = msg->m_next;
@@ -578,7 +564,7 @@ void LayoutLogText(CLogMessage* list, MenuItem* item, int* stamp, int value, cha
     for (CLogMessage* msg = list; msg; msg = msg->m_next) {
         if (msg->m_lines == 0 && msg->IsValid(0)) {
             BuildLogText(msg, buffer);
-            msg->m_lines = ((CFontBase*)item->m_font)->ComputeLines(x, y, item->m_w, item->m_h, buffer,
+            msg->m_lines = item->m_font->ComputeLines(x, y, item->m_w, item->m_h, buffer,
                                                                     (unsigned short)item->m_format, 1.0f, 1.0f);
         }
     }
@@ -590,7 +576,7 @@ void CountLogPages(int* pages, CLogMessage* list, MenuItem* item)
 {
     int used = 0;
     *pages = used;
-    int lines = ((CFontBase*)item->m_font)->GetLinesFit(item->m_h, 1.0f);
+    int lines = item->m_font->GetLinesFit(item->m_h, 1.0f);
     CLogMessage* msg = list;
     while (msg) {
         STAB_DO(while (msg && !msg->IsValid(0)) msg = msg->m_next; if (!msg) break) if (!msg->IsValid(0))   // SH3A-01
@@ -616,7 +602,7 @@ void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* li
         return;
     float x, y;
     item->GetAbsPos(&x, &y);
-    int lines = ((CFontBase*)item->m_font)->GetLinesFit(item->m_h, 1.0f);
+    int lines = item->m_font->GetLinesFit(item->m_h, 1.0f);
     CLogMessage* msg = list;
     if (!msg)
         return;
@@ -639,7 +625,7 @@ void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* li
         if (STAB_SEL(msg->m_lines + used >= lines && used, msg->m_lines + used >= lines))   // SH3A-01
             break;
         BuildLogText(msg, buffer);
-        ((CFontBase*)item->m_font)->Render((sCamera*)cam, x, y - (float)(((CFontBase*)item->m_font)->GetLineHeight(1.0f) * used), item->m_w, item->m_h, buffer,
+        item->m_font->Render((sCamera*)cam, x, y - (float)(item->m_font->GetLineHeight(1.0f) * used), item->m_w, item->m_h, buffer,
                   (unsigned short)item->m_format, QuatToColor(*(Quat*)item->m_tint), 1.0f, 1.0f, false, 0, 0, 0);
         used += msg->m_lines + 1;
         msg = msg->m_next;
@@ -737,7 +723,7 @@ void CMenuAnimScroll::Draw(void* cam)
                 else
                     f = 1.0f;
                 float b = (float)(color & 0xff) * f; b += 8388608.0f;
-                ((CFontBase*)m_font)->Render((sCamera*)cam, x + m_1078, y + offset - m_1078 - i * m_spacing,
+                m_font->Render((sCamera*)cam, x + m_1078, y + offset - m_1078 - i * m_spacing,
                                              m_w - 2 * m_1078, (float)m_spacing, m_lines[line + i], (unsigned short)m_format,
                                              (color & 0xffffff00) + *(unsigned char*)&b, 1.0f, 1.0f, false, 0, 0, 0);
             }

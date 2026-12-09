@@ -351,10 +351,10 @@ void CPageRecognitionManual::DrawScale(sCamera* cam, float x, float y, float w, 
     float lim = x - 2.0f;
     int label = 0;
     float p = right; if (lim <= p) do {
-        MenuFontMetrics* font = (MenuFontMetrics*)g_pMenuFonts->GetFont(4);
+        CFont* font = g_pMenuFonts->GetFont(4);
         char buf[32];
         sprintf(buf, "%d", label);
-        font->DrawText(cam, p - 16.0f, y, 32.0f, h, buf, 9, 0x50505f0, 1.0f, 1.0f, 0, 0, 0, 0);
+        font->Render(cam, p - 16.0f, y, 32.0f, h, buf, 9, 0x50505f0, 1.0f, 1.0f, 0, 0, 0, 0);
         label += step;
     } while ((p -= seg) >= lim);
 }

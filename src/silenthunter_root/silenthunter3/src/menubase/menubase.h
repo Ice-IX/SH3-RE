@@ -91,7 +91,7 @@ class CMenuInput;
 class CMenuStrings;
 extern CMenuInput g_MenuInput;              // 0x565560 (menumanagers.cpp)
 extern CMenuStrings g_MenuStrings;          // 0x566058 (menubase.cpp)
-class MenuFont;
+class CFont;
 
 // Menu bitmaps are plain Kernel materials.  (The vftable stored after `new sMaterial`,
 // 0x526640, is the local copy MSVC emits for a dllimport class.)
@@ -102,15 +102,15 @@ typedef sMaterial MenuMaterial;
 // table (g_MenuStrings), plus the font and format used to draw it.
 class MenuText {
 public:
-    MenuFont* m_font;       // +0x04
+    CFont* m_font;       // +0x04
     int m_format;           // +0x08
     char* m_text;           // +0x0c
     int m_textID;           // +0x10  index in g_MenuStrings or -1
 
     MenuText() : m_font(0), m_format(0), m_text(0), m_textID(-1) {}
     ~MenuText() {}
-    virtual void SetTextIDEx(int id, MenuFont* font, int format);    // [0]
-    virtual void SetTextEx(char* text, MenuFont* font, int format);  // [1]
+    virtual void SetTextIDEx(int id, CFont* font, int format);    // [0]
+    virtual void SetTextEx(char* text, CFont* font, int format);  // [1]
     virtual void SetTextID(int id);                     // [2]
     virtual void SetText(char* text);                   // [3]
     virtual void RemapText(char** oldStrings);          // [4]  after a language change

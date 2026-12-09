@@ -285,7 +285,7 @@ int CFontBase::ComputeLines(float x, float y, float w, float h, char *text, unsi
 // Draw wrapped text in the box (x, y, w, h) from line firstLine on, aligned by the FONT_ flags; returns the first line's width.
 // FUNCTION: SH3 0x0050e530
 int CFontBase::Render(sCamera *cam, float x, float y, float w, float h, char *text,
-                      unsigned int flags, unsigned int color, float sx, float sy, bool additive,
+                      unsigned short flags, unsigned int color, float sx, float sy, bool additive,
                       int *lines, int *drawn, int firstLine)
 {
     float invW = 1.0f / m_texW;

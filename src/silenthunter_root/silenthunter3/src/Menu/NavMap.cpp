@@ -376,7 +376,7 @@ inline CSceneV* GameScene() { return *(CSceneV**)((char*)g_pGame + 0xd8); }
 struct CInputV : public sInput { char _pad_80c[0x855 - 0x80c]; bool m_dragging; };
 inline CInputV* GameInput() { return (CInputV*)sInput::Input; }
 // menubase: CMenuInput g_MenuInput 0x565560, g_MenuFocus_p3 0x565554, CMenuFontList (GetFont: out of line, 0x403e50);
-// the font is seen through menucontrols.h's MenuFontMetrics (its text painter, vtable slot 2)
+// the font is seen through menucontrols.h's CFont (its text painter, vtable slot 2)
 #include "menucontrols.h"
 extern CMenuFontList* g_pMenuFonts;     // 0x544998 (Game.cpp)
 
@@ -1759,7 +1759,7 @@ void CMapView::DrawTerrain(sCamera* cam)
         MakeMapQuad(q, m_scrBottom, m_scrTop, m_scrLeft, m_scrLeft + 4.0f, u[1], u[0], false);
         cam->DrawPrimitive(list, true);
         cam->EndDrawPrimitive();
-        MenuFontMetrics* font = (MenuFontMetrics*)g_pMenuFonts->GetFont(4);
+        CFont* font = g_pMenuFonts->GetFont(4);
         // (pixels per degree, an int: sh3.exe masks before the ceil calls and converts it once behind them)
         int lonStep = FastFloatToInt((m_scrRight - m_scrLeft) / dLon);
         int i = (int)ceil(lonL);
@@ -1769,8 +1769,8 @@ void CMapView::DrawTerrain(sCamera* cam)
         for (; i < iEnd; i++) {
             char buf[8];
             sprintf(buf, "%d", abs(i));
-            font->DrawText(cam, x, m_scrTop + 12.0f, 20.0f, CP_TYCHO(longLabelPos, 12.0f), buf, 9, CP_TYCHO(longLabelColor, 0xee), 1.0f, 1.0f, 0, 0, 0, 0);
-            font->DrawText(cam, x, m_scrBottom, 20.0f, 12.0f, buf, 1, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
+            font->Render(cam, x, m_scrTop + 12.0f, 20.0f, CP_TYCHO(longLabelPos, 12.0f), buf, 9, CP_TYCHO(longLabelColor, 0xee), 1.0f, 1.0f, 0, 0, 0, 0);
+            font->Render(cam, x, m_scrBottom, 20.0f, 12.0f, buf, 1, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
             x += lonStep;
         }
         // (the first latitude line in its own variable: sh3.exe compares it in eax before the loop counter takes it)
@@ -1782,8 +1782,8 @@ void CMapView::DrawTerrain(sCamera* cam)
         for (int j = jFirst; j < jEnd; j++) {
             char buf[8];
             sprintf(buf, "%d", abs(j));
-            font->DrawText(cam, m_scrLeft - 20.0f, y, CP_TYCHO(latLabelPos, 20.0f), 12.0f, buf, CP_TYCHO(latLabelSetup, 6), CP_TYCHO(latLabelColor, 0xee), 1.0f, 1.0f, 0, 0, 0, 0);
-            font->DrawText(cam, m_scrRight, y, 20.0f, 12.0f, buf, 4, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
+            font->Render(cam, m_scrLeft - 20.0f, y, CP_TYCHO(latLabelPos, 20.0f), 12.0f, buf, CP_TYCHO(latLabelSetup, 6), CP_TYCHO(latLabelColor, 0xee), 1.0f, 1.0f, 0, 0, 0, 0);
+            font->Render(cam, m_scrRight, y, 20.0f, 12.0f, buf, 4, 0xee, 1.0f, 1.0f, 0, 0, 0, 0);
             y += latStep;
         }
     }

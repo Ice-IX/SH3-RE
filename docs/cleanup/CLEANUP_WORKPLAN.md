@@ -561,7 +561,18 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   stays a hub of its own: menuruntime.h's MenuFont has no DrawText, and menucontrols.h (MenuFontMetrics) and
   PagesF_ext.h (CFontBase) view it with it. sh3: 122 classes in more than one file.
 
-Next in step 3: the font class (MenuFont / MenuFontMetrics / CFontBase), CMisUnitsConfig, the CGameSim views
+- **The font class**: menuruntime.h's MenuFont was a view of font.cpp's CFont (game/font.h; the (char*) ctor, size
+  0x13a4, m_material +0x390): menuruntime.h includes game/font.h and every sh3.exe view goes (MenuFont,
+  menucontrols.h's MenuFontMetrics, MenuFontMO, CSightFont, CChatFont, the CFontBase copies of MenuMovie,
+  PageNetSync_ext.h and PagesF_ext.h). Members: DrawText = Render (slot 2), m_height = m_maxHeight, m_charWidth =
+  m_spacing. Found: Render's flags are an unsigned short (every caller's view had it; font.h said unsigned int; with
+  the short, Render itself compiles the same and the callers match). The VS2022-only wrapper
+  MenuFontMetrics::GetTextWidth goes (in the VC7.1 build its name was an alias of CFontBase::GetTextWidth 0x50ec20;
+  the recipe's alias entry goes with it): V1 shows the callers' call target renamed (and one EH thunk 16 bytes
+  further on), no other change. DrawLib's IFontDraw / font::CFont and SH3Controllers' IRadarFont are other images'
+  interfaces and stay. src/tests/menubase's stubs follow. sh3: 121 classes in more than one file.
+
+Next in step 3: CMisUnitsConfig, the CGameSim views
 (SubCmd's Game, CameraCmd's PU_* offsets), and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),

@@ -591,7 +591,7 @@ void DrawLabel(sCamera* cam, char* text, float x, float y, unsigned int color, u
         x -= 400.0f;
     else if (flags & 1)
         x -= 200.0f;
-    ((MenuFontMetrics*)g_pMenuFonts->GetFont(7))->DrawText(cam, x, y, 400.0f, 16.0f, text, (unsigned short)flags,
+    g_pMenuFonts->GetFont(7)->Render(cam, x, y, 400.0f, 16.0f, text, (unsigned short)flags,
                                                            color, 1.0f, 1.0f, 0, 0, 0, 0u);
 }
 
@@ -609,7 +609,7 @@ void DrawValue(sCamera* cam, float value, float x, float y, unsigned int color, 
         y += 32.0f;
     else if (flags & 4)
         y += 16.0f;
-    ((MenuFontMetrics*)g_pMenuFonts->GetFont(7))->DrawText(cam, x, y, 100.0f, 32.0f, buf, (unsigned short)flags,
+    g_pMenuFonts->GetFont(7)->Render(cam, x, y, 100.0f, 32.0f, buf, (unsigned short)flags,
                                                            color, 1.0f, 1.0f, 0, 0, 0, 0u);
 }
 
@@ -637,7 +637,7 @@ void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, 
         y += 32.0f;
     else if (flags & 4)
         y += 16.0f;
-    ((MenuFontMetrics*)g_pMenuFonts->GetFont(7))->DrawText(cam, x, y, 100.0f, 32.0f, buf, (unsigned short)flags,
+    g_pMenuFonts->GetFont(7)->Render(cam, x, y, 100.0f, 32.0f, buf, (unsigned short)flags,
                                                            color, 1.0f, 1.0f, 0, 0, 0, 0u);
 }
 

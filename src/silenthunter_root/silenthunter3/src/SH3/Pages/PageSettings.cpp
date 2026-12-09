@@ -171,8 +171,8 @@ void CPageSettings::ResetAlpha()
     (*gameTitle)->m_state = 1;
     MenuItem* t = *gameTitle;
     *(int*)((char*)game + 0x10c) = 0;
-    float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
-                      - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
+    float w = (float)(t->m_font->GetTextWidth(t->m_text, 1.0f)
+                      - t->m_font->GetTextWidth(t->m_text + 1, 1.0f));
     (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);

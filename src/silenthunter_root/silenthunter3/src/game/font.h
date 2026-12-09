@@ -89,7 +89,7 @@ public:
     virtual ~CFontBase();                                           // 0x50d990
     virtual void Reload(char *name) = 0;                            // [1]
     virtual int Render(sCamera *cam, float x, float y, float w, float h, char *text,
-                       unsigned int flags, unsigned int color, float sx, float sy,
+                       unsigned short flags, unsigned int color, float sx, float sy,
                        bool additive, int *lines, int *drawn, int firstLine);   // [2] 0x50e530
     virtual void DrawString(sCamera *cam, float x, float y, char *text, unsigned int color,
                             float sx, float sy, bool additive);    // [3] 0x50df90

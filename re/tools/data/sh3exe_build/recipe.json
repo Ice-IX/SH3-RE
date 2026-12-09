@@ -920,11 +920,6 @@
    true
   ],
   [
-   "?GetTextWidth@MenuFontMetrics@@QAEHPBDM@Z",
-   "?GetTextWidth@CFontBase@@QAEHPADM@Z",
-   true
-  ],
-  [
    "?g_CrewData@@3UCCrewData@@A",
    "?g_CrewRanges@@3PAUCCrewRange@@A",
    false

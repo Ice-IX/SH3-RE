@@ -227,7 +227,7 @@ void MenuText::SetTextID(int id)
 }
 
 // FUNCTION: SH3 0x004cb2b0
-void MenuText::SetTextEx(char* text, MenuFont* font, int format)
+void MenuText::SetTextEx(char* text, CFont* font, int format)
 {
     SetText(text);
     m_font = font;
@@ -235,7 +235,7 @@ void MenuText::SetTextEx(char* text, MenuFont* font, int format)
 }
 
 // FUNCTION: SH3 0x004cb2e0
-void MenuText::SetTextIDEx(int id, MenuFont* font, int format)
+void MenuText::SetTextIDEx(int id, CFont* font, int format)
 {
     SetTextID(id);
     m_font = font;

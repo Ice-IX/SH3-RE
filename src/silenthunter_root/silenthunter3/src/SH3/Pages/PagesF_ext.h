@@ -105,18 +105,7 @@ extern sUnitContact* g_pHighlighted;                                            
 // ---- menu utilities TU (0x446480-0x448d4f): DrawCross, DrawMarker, DrawDial... in MenuUtils.h
 #include "MenuUtils.h"
 
-// ---- font.cpp (MenuFont, outside menubase): the members the console uses.
-class CFontBase {
-public:
-    virtual ~CFontBase();
-    virtual void _v1();
-    virtual int DrawText(void* cam, float x, float y, float w, float h, char* text,
-                         unsigned short format, unsigned int color, float sx, float sy,
-                         int a, int* totalLines, int* visibleLines, int firstLine);    // slot 2
-    int GetLinesFit(float h, float scale);                                  // 0x50de00
-    int ComputeLines(float x, float y, float w, float h, char* text, unsigned short format,
-                   float sx, float sy);                                         // 0x50e280
-};
+#include "../../game/font.h"   // CFont / CFontBase (font.cpp)
 
 // ---- the navigation / attack map view (map TU 0x4a3880-0x4ab000, owner unknown).
 class CMapTools {

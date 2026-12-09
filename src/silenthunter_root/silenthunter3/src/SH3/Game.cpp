@@ -1734,7 +1734,7 @@ bool CGame::LoadMenus()
                             font = ini->GetPrivateProfileInt(section, "Font", -1);
                         else
                             font = g_pMenuFonts->FindFont(ini->GetPrivateProfileStringPtr(section, "Font", ""));
-                        MenuFont* f;
+                        CFont* f;
                         if (font >= 0 && (f = g_pMenuFonts->GetFont(font)) != NULL) {
                             unsigned int flags;
                             sscanf(ini->GetPrivateProfileStringPtr(section, "TextFlags", "0x00000000"), "0x%X",

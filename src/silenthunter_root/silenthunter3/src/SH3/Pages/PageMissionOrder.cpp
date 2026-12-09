@@ -65,7 +65,7 @@ void CPageMissionOrder::SaveScrollOrigin()
     m_ordersText->m_text = 0;
     m_objectivesText->m_text = 0;
     m_statesText->m_text = 0;
-    g_LineHeight = FontOf(m_objectivesText)->m_height;
+    g_LineHeight = FontOf(m_objectivesText)->m_maxHeight;
 }
 
 // FUNCTION: SH3 0x00476810
@@ -136,19 +136,7 @@ void AddOrdersLogEntry(CGameSim* sim)
     }
 }
 
-// MenuFont's virtuals as the mission order page uses them: slot 2 DrawText (menucontrols.h's
-// MenuFontMetrics view), slot 4 the height of a text line at a scale.
-class MenuFontMO {
-public:
-    virtual ~MenuFontMO();
-    virtual void _v1();
-    virtual int DrawText(sCamera* cam, float x, float y, float w, float h, char* text,
-                          unsigned short format, unsigned int color, float sx, float sy,
-                          int a, int* totalLines, int* visibleLines, int firstLine);
-    virtual void _v3();
-    virtual int GetLineHeight(float scale);
-};
-#define FontMO(item) ((MenuFontMO*)(item)->m_font)
+#define FontMO(item) FontOf(item)
 // The mission state (CGameSim::m_7ec, Mission) with the fields the orders page reads.
 struct SMissionStateMO {
     char _pad_00[0x31];
@@ -187,7 +175,7 @@ int CPageMissionOrder::DrawOrders(int line, void* cam)
     if (MissionMO()->m_64 == 0)
         return line;
     char* s = MenuStr(0x1072);
-    FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
+    FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
         y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
         m_objectivesText->m_w, m_objectivesText->m_h, s, (unsigned short)m_objectivesText->m_format,
         0xff, 1.0f, 1.0f, 0, &n1, 0, 0);
@@ -195,11 +183,11 @@ int CPageMissionOrder::DrawOrders(int line, void* cam)
     s = MenuStr(0x1074);
     STAB_DO(char* g_ = (char*)MissionMO()->m_64; StabFmtCut(text, sizeof(text), s, "s", StabSLen(g_), g_)) STAB_ORIG(sprintf(text, s, MissionMO()->m_64))   // UI-12 (m_64 is the grid's name, MisEvTrigObj.h m_pszGrid: the stock 0x1074 takes it with %s)
     int done = MissionMO()->m_31 != 0;
-    FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
+    FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
         y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
         m_objectivesText->m_w, m_objectivesText->m_h, text, (unsigned short)m_objectivesText->m_format,
         g_ObjectiveColors[done], 1.0f, 1.0f, 0, &n1, 0, 0);
-    FontMO(m_statesText)->DrawText((sCamera*)cam, x2,
+    FontMO(m_statesText)->Render((sCamera*)cam, x2,
         y1 - (float)((FontMO(m_statesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
         m_statesText->m_w, m_statesText->m_h,
         MenuStr(done + 0x107c), (unsigned short)m_statesText->m_format,
@@ -208,11 +196,11 @@ int CPageMissionOrder::DrawOrders(int line, void* cam)
     s = MenuStr(0x1075);
     STAB_DO(char* g_ = (char*)MissionMO()->m_64; StabFmtCut(text, sizeof(text), s, "sd", StabSLen(g_), g_, 24)) STAB_ORIG(sprintf(text, s, MissionMO()->m_64, 24))   // UI-12
     done = MissionMO()->m_32 != 0;
-    FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
+    FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
         y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
         m_objectivesText->m_w, m_objectivesText->m_h, text, (unsigned short)m_objectivesText->m_format,
         g_ObjectiveColors[done], 1.0f, 1.0f, 0, &n1, 0, 0);
-    FontMO(m_statesText)->DrawText((sCamera*)cam, x2,
+    FontMO(m_statesText)->Render((sCamera*)cam, x2,
         y1 - (float)((FontMO(m_statesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
         m_statesText->m_w, m_statesText->m_h,
         MenuStr(done + 0x107c), (unsigned short)m_statesText->m_format,
@@ -237,18 +225,18 @@ int CPageMissionOrder::DrawObjectives(int line, void* cam)
         if (!header) {
             header = true;
             char* s = MenuStr(0x1072);
-            FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
+            FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
                 y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
                 m_objectivesText->m_w, m_objectivesText->m_h, s, (unsigned short)m_objectivesText->m_format,
                 0xff, 1.0f, 1.0f, 0, &n1, 0, 0);
             line += n1;
         }
-        FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
+        FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
             y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
             m_objectivesText->m_w, m_objectivesText->m_h, o->m_text, (unsigned short)m_objectivesText->m_format,
             g_ObjectiveColors[o->m_state], 1.0f, 1.0f, 0, &n1, 0, 0);
         char* s = MenuStr(o->m_state + 0x107c);
-        FontMO(m_statesText)->DrawText((sCamera*)cam, x2,
+        FontMO(m_statesText)->Render((sCamera*)cam, x2,
             y1 - (float)((FontMO(m_statesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
             m_statesText->m_w, m_statesText->m_h, s, (unsigned short)m_statesText->m_format,
             g_ObjectiveColors[o->m_state], 1.0f, 1.0f, 0, &n2, 0, 0);
@@ -274,18 +262,18 @@ int CPageMissionOrder::DrawObjectiveStates(int line, void* cam)
         if (!header) {
             header = true;
             char* s = MenuStr(0x1073);
-            FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
+            FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
                 y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
                 m_objectivesText->m_w, m_objectivesText->m_h, s, (unsigned short)m_objectivesText->m_format,
                 0xff, 1.0f, 1.0f, 0, &n1, 0, 0);
             line += n1;
         }
-        FontMO(m_objectivesText)->DrawText((sCamera*)cam, x1,
+        FontMO(m_objectivesText)->Render((sCamera*)cam, x1,
             y1 - (float)((FontMO(m_objectivesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
             m_objectivesText->m_w, m_objectivesText->m_h, o->m_text, (unsigned short)m_objectivesText->m_format,
             g_ObjectiveColors[o->m_state], 1.0f, 1.0f, 0, &n1, 0, 0);
         char* s = MenuStr(o->m_state + 0x107c);
-        FontMO(m_statesText)->DrawText((sCamera*)cam, x2,
+        FontMO(m_statesText)->Render((sCamera*)cam, x2,
             y1 - (float)((FontMO(m_statesText)->GetLineHeight(1.0f) + g_LineHeight) * line),
             m_statesText->m_w, m_statesText->m_h, s, (unsigned short)m_statesText->m_format,
             g_ObjectiveColors[o->m_state], 1.0f, 1.0f, 0, &n2, 0, 0);

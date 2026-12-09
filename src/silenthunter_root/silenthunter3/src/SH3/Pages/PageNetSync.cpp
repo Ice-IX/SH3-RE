@@ -56,11 +56,11 @@ void CPageNetSync::DrawLines(void* cam)
 {
     float x, y;
     STAB_RET(!m_view) m_view->GetAbsPos(&x, &y);   // GA-15
-    CFontBase* font = (CFontBase*)m_view->m_font;
+    CFont* font = m_view->m_font;
     font->GetLinesFit(m_view->m_h, 1.0f);
-    ((CFontBase*)m_view->m_font)->ComputeLines(x, y, m_view->m_w, m_view->m_h, m_text,
+    m_view->m_font->ComputeLines(x, y, m_view->m_w, m_view->m_h, m_text,
                                                m_view->m_format, 1.0f, 1.0f);
-    ((CFontBase*)m_view->m_font)->Render(cam, x, y, m_view->m_w, m_view->m_h, m_text,
+    m_view->m_font->Render((sCamera*)cam, x, y, m_view->m_w, m_view->m_h, m_text,
                                          m_view->m_format, 0xffffff, 1.0f, 1.0f,
                                          0, 0, 0, 0);
 }

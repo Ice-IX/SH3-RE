@@ -187,8 +187,8 @@ void CPageCareerNew::ResetAlpha()
     PageItem108(fg)->m_state = 1;
     MenuItem* bar = PageItem108(fg);
     *(int*)((char*)fg + 0x10c) = 0;
-    float w = (float)(((MenuFontMetrics*)bar->m_font)->GetTextWidth(bar->m_text, 1.0f)
-                      - ((MenuFontMetrics*)bar->m_font)->GetTextWidth(bar->m_text + 1, 1.0f));
+    float w = (float)(bar->m_font->GetTextWidth(bar->m_text, 1.0f)
+                      - bar->m_font->GetTextWidth(bar->m_text + 1, 1.0f));
     PageItem108(fg)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     int rank = g_PlayerRank + 0xa0;
     sprintf(m_titleText, "%s: %s", g_MenuStrings.GetString(rank), g_PlayerName);

@@ -34,8 +34,8 @@ void CPageFore::ResetAlpha()
     m_title->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);   // (modernization build: the layout's right edge)
     MenuItem* t = m_title;
     m_scroll = 0;
-    float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f)
-                      - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));
+    float w = (float)(t->m_font->GetTextWidth(t->m_text, 1.0f)
+                      - t->m_font->GetTextWidth(t->m_text + 1, 1.0f));
     m_title->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f);
     MenuPage::ResetAlpha();
     Show(true, 0, true);
@@ -72,8 +72,8 @@ int CPageFore::Message(int msg, unsigned int id, unsigned int p)
         } else {
             CPageFore* page = CheckedFore(this);
             t = page->m_title;
-            float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + page->m_scroll, 1.0f)
-                              - ((MenuFontMetrics*)t->m_font)->GetTextWidth(text + n + 1, 1.0f));
+            float w = (float)(t->m_font->GetTextWidth(t->m_text + page->m_scroll, 1.0f)
+                              - t->m_font->GetTextWidth(text + n + 1, 1.0f));
             m_title->MoveTo(x - w, m_title->m_y, MOD_LW(1024.0f) - x + w, 32.0f, RandomFloat(0.875f, 1.125f) * 0.16f);
         }
     }

@@ -143,7 +143,7 @@ bool CNetChat::BeforeRender(sCamera* cam, Transform3D* tr, bool b)   // a static
         MenuItem* it = (MenuItem*)target;
         float x, y;
         it->GetAbsPos(&x, &y);
-        ((CChatFont*)it->m_font)->Render(cam, x, y, it->m_w, it->m_h, m_buf,
+        it->m_font->Render(cam, x, y, it->m_w, it->m_h, m_buf,
                                          (unsigned short)it->m_format, 0xffffff, 1.0f, 1.0f,
                                          0, 0, 0, 0);
         return true;

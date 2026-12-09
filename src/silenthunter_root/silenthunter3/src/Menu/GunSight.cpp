@@ -41,15 +41,7 @@ public:
     int m_curAmmo;                              // +0x1a0
 };
 
-// The font's text drawing slot (font.cpp).
-class CSightFont {
-public:
-    virtual ~CSightFont();
-    virtual void _v1();
-    virtual int DrawText(void* cam, float x, float y, float w, float h, char* text,
-                         unsigned short format, unsigned int color, float sx, float sy,
-                         int a, int* totalLines, int* visibleLines, int firstLine);    // slot 2
-};
+#include "../game/font.h"   // CFont / CFontBase (font.cpp)
 static const float s_fFive = 5.0f;   // our name: GunSight's own .rdata 5.0f (0x529974, before the shell names; 0x51fcec is the pooled copy)
 // g_szShellNames (0x53d078) is GunSightNames.cpp: a data-only object after this one (its strings follow this TU's 5.0f)
 
@@ -150,10 +142,10 @@ void CGunSight::Draw(void* c, void* p)
     char buf[64];
     y = m_gap * 4.0f + m_y;
     sprintf(buf, "%d", gun->m_17c);
-    ((CSightFont*)g_pMenuFonts->GetFont(11))->DrawText(cam, x, y, m_size, m_gap * 4.0f, buf, 4, 0xeeeeeeee,
+    g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 4, 0xeeeeeeee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
     sprintf(buf, "%d", gun->m_ammo[gun->m_curAmmo].m_count);
-    ((CSightFont*)g_pMenuFonts->GetFont(11))->DrawText(cam, x, y, m_size, m_gap * 4.0f, buf, 6, 0x777777ee,
+    g_pMenuFonts->GetFont(11)->Render(cam, x, y, m_size, m_gap * 4.0f, buf, 6, 0x777777ee,
                                                        1.0f, 1.0f, 0, 0, 0, 0);
 }
 

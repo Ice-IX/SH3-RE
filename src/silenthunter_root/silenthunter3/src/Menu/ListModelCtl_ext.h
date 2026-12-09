@@ -57,14 +57,7 @@ public:
 // ---- the MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream.
 typedef CNetStream CChatStream;
 
-// ---- the font of a menu item (game/font.h CFontBase; only Render).
-class CChatFont {
-public:
-    virtual void _v00(); virtual void _v01();
-    virtual int Render(void* cam, float x, float y, float w, float h, char* text,
-                       unsigned short flags, unsigned int color, float sx, float sy,
-                       bool additive, int* lines, int* drawn, int firstLine);   // [2]
-};
+#include "../game/font.h"   // CFont / CFontBase (font.cpp)
 
 #define NETCHAT_CLASSID 0x3e589803
 

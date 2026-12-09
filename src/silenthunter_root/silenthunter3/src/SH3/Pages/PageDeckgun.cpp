@@ -183,7 +183,7 @@ void CPageDeckgun::DrawRangeScale(sCamera* cam, float range, int gunFc, float x,
                     cam->EndLines();
                     char label[16];
                     sprintf(label, "%d m", v);
-                    ((MenuFontMetrics*)g_pMenuFonts->GetFont(1))->DrawText(cam, x + 9.0f, yy + 16.0f, 80.0f, 32.0f,
+                    g_pMenuFonts->GetFont(1)->Render(cam, x + 9.0f, yy + 16.0f, 80.0f, 32.0f,
                                                                            label, 4, color, 1.0f, 1.0f, 0, 0, 0, 0);
                 } else {
                     cam->BeginLines(false);

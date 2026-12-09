@@ -503,7 +503,7 @@ int RandomInt(int range);           // 0x417f30, sh3.exe utilities
 // every third call, until the frame count in byte 0 of *state runs out.
 // (*state: byte 0 frames left, byte 1 shift, byte 2 phase.)
 // FUNCTION: SH3 0x004ce060
-void DrawScrambledText(sCamera* cam, char* text, MenuFontMetrics* font, float x, float y, float w,
+void DrawScrambledText(sCamera* cam, char* text, CFont* font, float x, float y, float w,
                        float h, int format, unsigned int color, unsigned int* state)
 {
     unsigned char buf[52];
@@ -535,7 +535,7 @@ void DrawScrambledText(sCamera* cam, char* text, MenuFontMetrics* font, float x,
                 buf[i] = shift;
         }
         buf[i] = 0;
-        font->DrawText(cam, x, y, w, h, (char*)buf, format, color, 1.0f, 1.0f, 0, 0, 0, 0);
+        font->Render(cam, x, y, w, h, (char*)buf, format, color, 1.0f, 1.0f, 0, 0, 0, 0);
         if (left < 0)
             *state = 0;
         else
@@ -678,7 +678,7 @@ void MenuLabel::Place(float x, float y)
     if (!left || !(flags & 1))
         return;
     float w = GetWidth();
-    float h = left && left->m_font ? (float)FontOf(left)->m_height + 4.0f : 1.0f;
+    float h = left && left->m_font ? (float)FontOf(left)->m_maxHeight + 4.0f : 1.0f;
     int vw, vh;
     MOD_UI_VIEWPORT(vw, vh);   // GetViewport (modernization build: the UI layout size)
     if (w + x > (float)vw)
@@ -704,7 +704,7 @@ void MenuLabel::Layout()
     else
         w = 1.0f;
     if (left && FontOf(left))
-        h = (float)FontOf(left)->m_height + 4.0f;
+        h = (float)FontOf(left)->m_maxHeight + 4.0f;
     else
         h = 1.0f;
     float dx = 0;
@@ -1298,7 +1298,7 @@ void MenuStaticText::Draw(void* cam)
     float x, y;
     GetAbsPos(&x, &y);
     if (m_font && m_text && *m_text)
-        ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, x, y, m_w, m_h, m_text,
+        m_font->Render((sCamera*)cam, x, y, m_w, m_h, m_text,
                                              (unsigned short)m_format, QuatToColor(*(Quat*)m_tint),
                                              1.0f, 1.0f, 0, 0, 0, 0);
     MenuItem::Draw(cam);
@@ -1469,17 +1469,17 @@ void MenuScrollText::Draw(void* camera)
     int st = m_focusable;
     DrawMenuBitmap(cam, m_arrowMats[st], m_frame, x, y, m_w, m_h, m_tint[0], m_tint[1], m_tint[2], a,
                    m_138 * 0.8f, m_134, m_arrowUV[st], 0);
-    MenuFontMetrics* font = (MenuFontMetrics*)m_font;
+    CFont* font = m_font;
     if (font) {
         if (m_138 == 0) {
             if (!m_114)
-                font->DrawText(cam, (float)m_lineSpacing + x, y - (float)m_lineSpacing,
+                font->Render(cam, (float)m_lineSpacing + x, y - (float)m_lineSpacing,
                                                      (m_w - aw) - (float)m_lineSpacing,
                                                      m_h - (float)(m_lineSpacing * 2), m_text,
                                                      (unsigned short)m_format, m_sounds[m_focusable],
                                                      1.0f, 1.0f, 0, &m_textLine, &m_numLines, m_firstLine);
             else    // no scroll arrows
-                font->DrawText(cam, (float)m_lineSpacing + x, y - (float)m_lineSpacing,
+                font->Render(cam, (float)m_lineSpacing + x, y - (float)m_lineSpacing,
                                                      m_w - (float)m_lineSpacing,
                                                      m_h - (float)(m_lineSpacing * 2), m_text,
                                                      (unsigned short)m_format, m_sounds[m_focusable],
@@ -1488,7 +1488,7 @@ void MenuScrollText::Draw(void* camera)
             // the text fades in during the last 20% of the opening animation
             unsigned int color = m_sounds[m_focusable];
             float f = (m_134 - m_138 * 0.8f) / (m_138 * 0.19999999f);   // sh3.exe stores 0x3e4ccccc (not 0.2f = 0x3e4ccccd)
-            ((MenuFontMetrics*)m_font)->DrawText(cam, (float)m_lineSpacing + x, y - (float)m_lineSpacing,
+            m_font->Render(cam, (float)m_lineSpacing + x, y - (float)m_lineSpacing,
                                                  (m_w - aw) - (float)m_lineSpacing,
                                                  m_h - (float)(m_lineSpacing * 2), m_text,
                                                  (unsigned short)m_format,
@@ -1629,7 +1629,7 @@ void MenuButton::Draw(void* cam)
                    m_tint[0], m_tint[1], m_tint[2], m_tint[3] * m_alpha, 0, 0, m_uv[frame], 0);
     if (m_font && m_text) {
         int st = m_focusable;
-        ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, (float)m_stateFrame[st] + x,
+        m_font->Render((sCamera*)cam, (float)m_stateFrame[st] + x,
                                              (float)m_stateFrame2[st] + y, m_w, m_h, m_text,
                                              (unsigned short)m_format, m_sounds[st],
                                              1.0f, 1.0f, 0, 0, 0, 0);
@@ -1938,7 +1938,7 @@ MenuSlider::MenuSlider(MenuSlider& src, MenuItem* parent)
 }
 
 // FUNCTION: SH3 0x004d0410
-void MenuCheckBox::SetTextIDEx2(int id, MenuFont* font, int format, int a, int b)
+void MenuCheckBox::SetTextIDEx2(int id, CFont* font, int format, int a, int b)
 {
     MenuText::SetTextIDEx(id, font, format);
     m_104 = a;
@@ -1983,7 +1983,7 @@ void MenuCheckBox::Draw(void* cam)
         DrawMenuBitmap((sCamera*)cam, mat, m_frame, x, y, m_w, m_h, m_tint[0], m_tint[1], m_tint[2], a,
                        0, 0, m_uv[bmp], 0);
         if (m_font && m_text)
-            ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, m_frameB[m_focusable] + x, y - m_frameA[m_focusable],
+            m_font->Render((sCamera*)cam, m_frameB[m_focusable] + x, y - m_frameA[m_focusable],
                                    m_w, m_h, m_text, (unsigned short)m_format, m_sounds[m_focusable],
                                    1.0f, 1.0f, 0, 0, 0, 0);
     } else if (!m_104) {
@@ -1994,7 +1994,7 @@ void MenuCheckBox::Draw(void* cam)
             DrawMenuBitmap((sCamera*)cam, mat, m_frame, x + m_w - (float)m_108, y - (m_h - bh) * 0.5f,
                            (float)m_108, bh, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
         if (m_font && m_text)
-            ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, m_frameB[m_focusable] + x, y - m_frameA[m_focusable],
+            m_font->Render((sCamera*)cam, m_frameB[m_focusable] + x, y - m_frameA[m_focusable],
                                    m_w - (float)m_108 - 7.0f, m_h, m_text, (unsigned short)m_format,
                                    m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
     } else {
@@ -2005,7 +2005,7 @@ void MenuCheckBox::Draw(void* cam)
             DrawMenuBitmap((sCamera*)cam, mat, m_frame, x, y - (m_h - bh) * 0.5f,
                            (float)m_108, bh, m_tint[0], m_tint[1], m_tint[2], a, 0, 0, m_uv[bmp], 0);
         if (m_font && m_text)
-            ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam,
+            m_font->Render((sCamera*)cam,
                                    m_frameB[m_focusable] + (float)m_108 + x + 7.0f,
                                    y - m_frameA[m_focusable], m_w - (float)m_108 - 7.0f, m_h, m_text,
                                    (unsigned short)m_format, m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
@@ -2352,13 +2352,13 @@ void MenuEditBox::SetTextID(int id) {
     STAB_DO(if (text && m_text && m_maxLen > 0) m_text[m_ownsBuffer == 1 ? m_maxLen : m_maxLen - 1] = 0) m_cursor = 0; m_textID = -1;   // UI-08: terminated (owned: maxLen + 1 bytes)
 }
 // FUNCTION: SH3 0x004d1690
-void MenuEditBox::SetTextEx(char* text, MenuFont* font, int format) {
+void MenuEditBox::SetTextEx(char* text, CFont* font, int format) {
     if (text && m_text) strncpy(m_text, text, m_maxLen); STAB_DO(if (m_text && m_maxLen > 0) m_text[m_ownsBuffer == 1 ? m_maxLen : m_maxLen - 1] = 0)   // UI-08: terminated (owned: maxLen + 1 bytes)
     m_cursor = 0; m_textID = -1;
     m_font = font; m_format = format;
 }
 // FUNCTION: SH3 0x004d16e0
-void MenuEditBox::SetTextIDEx(int id, MenuFont* font, int format) {
+void MenuEditBox::SetTextIDEx(int id, CFont* font, int format) {
     char* text = g_MenuStrings.GetString(id);
     if (text && m_text)
         strncpy(m_text, text, m_maxLen);
@@ -2421,10 +2421,10 @@ void MenuEditBox::Draw(void* cam)      // box, text ('*' for passwords) and care
         if (m_font && m_text) {
             int end;
             if (!(m_format & 3))
-                end = ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, x + 7.0f, y, m_w - 7.0f, m_h, m_text,
+                end = m_font->Render((sCamera*)cam, x + 7.0f, y, m_w - 7.0f, m_h, m_text,
                                      (unsigned short)m_format, m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
             else
-                end = ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, x, y, m_w, m_h, m_text, (unsigned short)m_format,
+                end = m_font->Render((sCamera*)cam, x, y, m_w, m_h, m_text, (unsigned short)m_format,
                                      m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
             char cur[2];
             cur[0] = m_cursor ? '_' : 0;
@@ -2432,24 +2432,24 @@ void MenuEditBox::Draw(void* cam)      // box, text ('*' for passwords) and care
             if (m_text[m_cursor])
                 cur[0] = m_text[m_cursor];
             char* p = m_text + m_cursor;
-            int rest = ((MenuFontMetrics*)m_font)->GetTextWidth(p, 1.0f);
-            int curW = ((MenuFontMetrics*)m_font)->GetTextWidth(cur, 1.0f);
-            int caretW = ((MenuFontMetrics*)m_font)->GetTextWidth("_", 1.0f);
+            int rest = m_font->GetTextWidth(p, 1.0f);
+            int curW = m_font->GetTextWidth(cur, 1.0f);
+            int caretW = m_font->GetTextWidth("_", 1.0f);
             if (m_format & 1)
-                ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam,
-                               (m_w - (float)end) * 0.5f + ((MenuFontMetrics*)m_font)->m_charWidth / 2 + (float)end + x - rest
+                m_font->Render((sCamera*)cam,
+                               (m_w - (float)end) * 0.5f + m_font->m_spacing / 2 + (float)end + x - rest
                                    - (caretW - curW) / 2,
                                y, m_w, m_h, "_", 4, m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
             else if (m_format & 2)
-                ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, x + m_w - rest - (caretW - curW) / 2,
+                m_font->Render((sCamera*)cam, x + m_w - rest - (caretW - curW) / 2,
                                y, m_w, m_h, "_", 4, m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
             else
-                ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, (float)end + x + 7.0f - rest - (caretW - curW) / 2,
+                m_font->Render((sCamera*)cam, (float)end + x + 7.0f - rest - (caretW - curW) / 2,
                                y, m_w, m_h, "_", (unsigned short)m_format, m_sounds[m_focusable],
                                1.0f, 1.0f, 0, 0, 0, 0);
         }
     } else if (m_font && m_text)
-        ((MenuFontMetrics*)m_font)->DrawText((sCamera*)cam, x + 7.0f, y, m_w - 7.0f, m_h, m_text, (unsigned short)m_format,
+        m_font->Render((sCamera*)cam, x + 7.0f, y, m_w - 7.0f, m_h, m_text, (unsigned short)m_format,
                        m_sounds[m_focusable], 1.0f, 1.0f, 0, 0, 0, 0);
     if (saved) {
         strcpy(m_text, saved);
@@ -3009,7 +3009,7 @@ void MenuListBox::Draw(void* camera)
                         c = 1;
                     color = m_sounds[c];
                 }
-                FontOf(this)->DrawText(cam, left + 5.0f, rowY, itemW - 10.0f, itemH, text,
+                FontOf(this)->Render(cam, left + 5.0f, rowY, itemW - 10.0f, itemH, text,
                                        (unsigned short)m_format, color, 1.0f, 1.0f, 0, 0, 0, 0);
             }
         }
@@ -3648,7 +3648,7 @@ void MenuHorizListBox::Draw(void* camera)
                 DrawScrambledText(cam, m_items[m_sel], FontOf(this), x + arrowW + 5.0f, y, w, m_h,
                                   m_format, m_sounds[m_focusable], &m_128);
             else if (m_font && m_items[m_sel])
-                FontOf(this)->DrawText(cam, x + arrowW + 5.0f, y, w, m_h, m_items[m_sel],
+                FontOf(this)->Render(cam, x + arrowW + 5.0f, y, w, m_h, m_items[m_sel],
                                        (unsigned short)m_format, m_sounds[m_focusable], 1.0f, 1.0f,
                                        0, 0, 0, 0);
             if ((m_15c == 1 || (m_15c == 2 && g_MenuFocus_p3 == this)) && m_148 == 0
@@ -4199,7 +4199,3 @@ void MenuHorizListBox::SetSelection(int idx)
         m_sel = idx;
 }
  // FITTED (emission order, see line 17)
-#if _MSC_VER >= 1900   // VS2022: MenuFontMetrics::GetTextWidth gets its own definition. The VC7.1 build has none: its alias filler (recipe.json "aliases") binds the name to CFontBase::GetTextWidth (sh3.exe 0x50ec20); MenuFontMetrics is a view of MenuFont, a CFontBase at +0
-class CFontBase { public: int GetTextWidth(char* text, float scale); };   // game/font.h
-int MenuFontMetrics::GetTextWidth(const char* text, float scale) { return reinterpret_cast<CFontBase*>(this)->GetTextWidth(const_cast<char*>(text), scale); }
-#endif

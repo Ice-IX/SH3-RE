@@ -336,9 +336,9 @@ void DrawPlayerName(sCamera* cam, sController* obj, SUnitInfoG* data, unsigned i
             int slot = ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->GetPlayerSlot((CUnit*)data);
             SPlayerNameG* player = names->GetPlayer(slot);
             if (player) {
-                MenuFontMetrics* font = (MenuFontMetrics*)g_pMenuFonts->GetFont(5);
+                CFont* font = g_pMenuFonts->GetFont(5);
                 if (font) {
-                    font->DrawText(cam, scr[0] - 250.0f, scr[1] + 30.0f, 500.0f, 60.0f, player->m_name, 5, color,
+                    font->Render(cam, scr[0] - 250.0f, scr[1] + 30.0f, 500.0f, 60.0f, player->m_name, 5, color,
                                    1.0f, 1.0f, 0, 0, 0, 0);
                     return;
                 }

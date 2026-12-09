@@ -20,7 +20,7 @@ inline sRuntimeInstance* FindGameObject(unsigned id)
 }
 
 // The page 0x62000000 slides its title bar (+0x108) in; inline at each page's ResetAlpha.
-#define SHOW_GAME_TITLE() do {     MenuPage* game = (MenuPage*)FindGameObjectL(0x62000000);     MenuItem** gameTitle = (MenuItem**)((char*)game + 0x108);     (*gameTitle)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);     (*gameTitle)->m_state = 1;     *(int*)((char*)game + 0x10c) = 0;     MenuItem* t = *gameTitle;     float w = (float)(((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text, 1.0f) - ((MenuFontMetrics*)t->m_font)->GetTextWidth(t->m_text + 1, 1.0f));     (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f); } while (0)
+#define SHOW_GAME_TITLE() do {     MenuPage* game = (MenuPage*)FindGameObjectL(0x62000000);     MenuItem** gameTitle = (MenuItem**)((char*)game + 0x108);     (*gameTitle)->MoveTo(MOD_LW(1024.0f), 50.0f, 0, 32.0f, 0);     (*gameTitle)->m_state = 1;     *(int*)((char*)game + 0x10c) = 0;     MenuItem* t = *gameTitle;     float w = (float)(t->m_font->GetTextWidth(t->m_text, 1.0f) - t->m_font->GetTextWidth(t->m_text + 1, 1.0f));     (*gameTitle)->MoveTo(MOD_LW(1024.0f) - w, 50.0f, w, 32.0f, 0.16f); } while (0)
 
 // "Anim Scroll" control (class id 0x413, MenuMovie.cpp, owner: worker C).  View with the
 // members the credits page uses (request: declare in MenuMovie.h).

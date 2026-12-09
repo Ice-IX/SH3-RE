@@ -98,16 +98,7 @@ public:
 };
 
 // A bitmap font (font.cpp, outside this library).
-class MenuFont {
-public:
-    MenuFont(char* name);
-    virtual ~MenuFont();
-    bool Load();
-    char _f4[0x390 - 4];
-    sMaterial* m_material;      // +0x390  the font bitmap
-private:
-    char _f394[0x13a4 - 0x394];
-};
+#include "../game/font.h"   // CFont: the menu fonts (font.cpp)
 
 // Draws one bitmap of a material (menucontrols.cpp).
 void DrawMenuBitmap(sCamera* cam, sMaterial* mat, unsigned int mode, float x, float y, float w, float h,
@@ -117,20 +108,20 @@ class CMenuFontList {
 public:
     int m_max;          // +0
     int m_count;        // +4
-    MenuFont** m_fonts; // +8
+    CFont** m_fonts; // +8
 
     CMenuFontList();
     ~CMenuFontList();
     void Alloc(int n);
     void Free();
     void Add(char* name);
-    MenuFont* GetFont(int i) { return i < m_max ? m_fonts[i] : 0; }
+    CFont* GetFont(int i) { return i < m_max ? m_fonts[i] : 0; }
     // Index of the font whose bitmap was loaded from `file`, or -1.  (The texture is a
     // ref-counted runtime instance; its file name is sRefTarget::name at +0x1c.)
     int FindFont(const char* file)
     {
         for (int i = 0; i < m_max; i++) {
-            MenuFont* f = m_fonts[i];
+            CFont* f = m_fonts[i];
             if (f && f->m_material && f->m_material->textures[0]) {
                 char* name = ((sRefTarget*)f->m_material->textures[0])->name;
                 if (name && !strcmpi(file, name))

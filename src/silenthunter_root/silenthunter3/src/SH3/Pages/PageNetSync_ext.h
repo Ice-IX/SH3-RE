@@ -27,17 +27,7 @@ struct INetPlayersS {           // answer of Message(0xab0550ba)
     virtual CNetPlayerName* GetPlayer(int world);           // slot 6 (+0x18)
 };
 
-// ---- the font of a menu item (game/font.h CFontBase; only what the sync page calls).
-class CFontBase {
-public:
-    virtual void _v00(); virtual void _v01();
-    virtual int Render(void* cam, float x, float y, float w, float h, char* text,
-                       unsigned short flags, unsigned int color, float sx, float sy,
-                       bool additive, int* lines, int* drawn, int firstLine);   // [2]
-    int GetLinesFit(float height, float scale);                                 // 0x50de00
-    int ComputeLines(float x, float y, float w, float h, char* text, unsigned short flags,
-                     float sx, float sy);                                       // 0x50e280
-};
+#include "../../game/font.h"   // CFont / CFontBase (font.cpp)
 
 // ---- Mission (MisContacts.cpp): the player's own contact; its platform is the boat's CSubmarine.
 #include "../../Mission/MisContacts.h"
