@@ -408,7 +408,7 @@ CEarthCoords for SSimData, SPlatformLists, SPlatformSkin, SNamedCfg, SSimDataVie
 SUnitPos. Kept, with the reason at the definition: Sensors' SUnitNode / SGeomBox (the nested world.t[k] /
 bboxMax[k] members flip a commutative mulss in CSensorsCtl::Detect under LTCG) and MisUnits' SObjectActionInt
 (sObject::Action declared float stores its 0.0f argument by another sequence). Open: CrewAI's SCrewObj reads
-sObject +0xa0, still  in both Kernel.h views (the camera behaviours link onto it: an attached
+sObject +0xa0, still `_unk_0xa0` in both Kernel.h views (the camera behaviours link onto it: an attached
 controller chain; naming it touches Kernel.dll's view); PageBarracks' SBkDamageRec (+0xa4 / +0xa8, past them a
 subclass); UnitUtils' SUnitPos (a controller view); SFlotillaSkin (SimData.h has no class for the cargo entries);
 the SRefNode / SCompNode / SUnitNodeG list nodes (SH3Collisions' TListNode<T>, not Kernel: with the controller
