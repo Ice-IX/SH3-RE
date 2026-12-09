@@ -368,6 +368,36 @@ again before the x64 build; the reads of another type than the declaration **sta
 ones are x64 blockers, section 6 item 13); vf42 and SetParameters **keep** their macros (a NaN-only difference is
 not accepted); **V3 for C4 with the after-C5 milestone**. **C4 done.**
 
+**C5 report (in progress, 2026-12-08).** Tools: `src/tests/cleanup/class_dups.py` (the classes defined in more
+than one file the sh3 TUs include, from the tlogs; one-line definitions too: 193 classes, 569 definitions;
+`--class X` lists the copies, `--layouts` compares cl's layouts), `unify_class.py HEADER CLASS...` (replaces the
+copies by an `#include` of the header), and `v1_compare.py` now pairs a function whose signature alone changed
+(a parameter retyped from a view to the real class) with its old name: listed as `renamed`, compared as usual.
+Done, each V1-identical on the 28 images, compare_image 0 failures, VC7.1 compile of every includer:
+
+| step | header | copies removed | names fixed on the way |
+|---|---|---|---|
+| CTDC, CTargetPtr | Mission/TDC.h | 14 + 3 | m_fParams[13] union, m_fRunTime[2] (was m_f8c / m_f90) |
+| CSubTargeting | Mission/SubTargeting.h | 14 | +0x1c m_fSounding (m_n1c; Dials' "m_gunRange"); SubCmd's / SoundCmd's / GunSight's names |
+| CRadioReports | Menu/RadioReports.h | 11 | (no data) |
+| ContactSample | Mission/MisContacts.h | (names first) | m_hour / m_minute (were reporter ids: the owner is the game time), m_fHeading / m_fSpeed (MIS-74) |
+| SPlatformInfo::m_pPlatform | Mission/PlatformsInfo.h | the SPlatformData view | SimData's CPlatform (m_szClassName, m_szFile) |
+
+**Found: C5 has to go from the leaves inward.** A copy can only go when the class it is replaced by can be
+included where the copy was, and the big hubs (sUnitContact 12, CContactsManager 12) sit on top of other
+duplicated classes. The MisContacts.cpp / MisTargeting.cpp pair (one TU split in two) carries ~150 lines of the
+same local views twice (CGameSim, CContactSettings, CMisSelection, CGunTargeting, CWeaponStations, SOwner,
+SContactObject, SSimIDTable, ...); the sUnitContact views of NavMap / RadioReports / MapTools / MisSelection /
+sh3commands read the same members under other names and types (+0x114 as `CDiveParams **` / `sDepthInfo **` /
+`SDisplayInfoV *`: really SPlatformInfo, whose CPlatform is the player's CSubmarine; their +0x80 is
+`m_fSurfaceDepth`); MisSelection's SelObject, MisTargeting's SContactObject and MisContacts' SContactNode2 are all
+Kernel's sObject (`m_pos` +0x90 = `world.t`, `m_pNode2` +0x2c = `parent`, `m_pRoot` +0x20 = `subObjects`). Order:
+(1) the Kernel / SimData views (sObject, sRefTarget members, CPlatform and its subclasses); (2) the mid-level
+Mission classes (CGunTargeting, CWeaponStations, CContactSettings, CMisSelection, CGameSim, SContactUnit /
+SContactUnitData = CUnit); (3) the hubs (sUnitContact, CContactsManager, then the rest by count). A first try at
+sUnitContact (the 9 views replaced, MisSelection's view unified) stopped on (1) / (2) and was undone; the
+findings above are what it needs.
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 

@@ -23,6 +23,7 @@ import vs_toolset  # noqa: E402
 SRC = os.path.normcase(os.path.join(po.WT, 'src', 'silenthunter_root', 'silenthunter3', 'src'))
 HEAD = re.compile(r'^[ \t]*(?:template\s*<[^>]*>\s*)?(class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)?(\w+)\s*(?::[^;{]*)?\{?\s*'
                   r'(?://.*)?$')
+ONE = re.compile(r'^[ \t]*(class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)?(\w+)\s*(?::[^;{]*)?\{.*\}\s*;')   # one-line definition
 INC = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
 
@@ -73,6 +74,9 @@ def definitions(path):
         for i, l in enumerate(L):
             m = HEAD.match(l)
             if not m:
+                m1 = ONE.match(l)
+                if m1:
+                    out.append((m1.group(2), i + 1))
                 continue
             nxt = l if '{' in l else (L[i + 1] if i + 1 < len(L) else '')
             if '{' in l or nxt.strip().startswith('{'):
