@@ -10,41 +10,7 @@
 // ITimeComprManager / GetTimeComprManager come from Utils.h.
 
 // ------------------------------------------------------------------ contacts
-struct sContactPos                      // +0x38 in sUnitContact
-{
-    int    _unk_0x00[2];
-    double x;                           // +0x08
-    double y;                           // +0x10
-    float  z;                           // +0x18
-};
-
-struct sUnitContact
-{
-    void         *vptr;                 // +0x000
-    sUnitContact *next;                 // +0x004
-    char          _pad_0x008[0x30];
-    sContactPos   pos;                  // +0x038
-    char          _pad_0x058[0x0C];     // (sContactPos is padded to 0x20)
-    float         heading;              // +0x064
-    float         speed;                // +0x068
-    char          _pad_0x06c[0x90];
-    int           unitType;             // +0x0FC
-    unsigned int  classMask;            // +0x100
-    char          _pad_0x104[0x0C];
-    bool          removed;              // +0x110
-    char          _pad_0x111[0x0B];
-    int           category;             // +0x11C
-};
-extern sUnitContact *g_pContactList;    // 0x554694
-extern sUnitContact *g_pOwnContact;     // 0x554698
-
-struct CContactsManager
-{
-public:
-    sUnitContact *GetClosest(int cls);  // 0x4b2b30
-    void ClearClosest(int cls);         // 0x4b2b40
-};
-extern CContactsManager *g_pContactsMgr;    // 0x5546a0
+#include "../../Mission/MisContacts.h"     // sUnitContact, g_pContactList, g_pOwnContact, g_pContactsMgr
 
 #include "../../Mission/ContactSettings.h"
 

@@ -37,7 +37,7 @@ MisCmdClass g_MisCmdClass;
 // IsKindOf, ReportContact .. (helpers in a precompiled header give the same order).
 inline CGameInterface *CmdInterface();
 inline void ShowGameMessage(const char *text, int category);
-inline double ContactDistance(const sContactPos &a, const sContactPos &b);
+inline double ContactDistance(const CEarthCoords &a, const CEarthCoords &b);
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
 #include "../../CommunityPatches/CPHsieSensors.h"
 #else                                       // the byte-identical build: the vanilla tokens (no include: it takes a $L number)
@@ -124,19 +124,19 @@ void MisCmd::ReportContact(sUnitContact *c, int category, int msg, int msgNone, 
     char buf[512] = "";
     if (c) {
         sUnitContact *own = g_pOwnContact;
-        float bearing = BearingTo((CEarthCoords *)&own->pos, own->heading, (CEarthCoords *)&c->pos);
-        float dist = (float)ContactDistance(own->pos, c->pos);
+        float bearing = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fHeading, &c->m_samples[0].m_pos);
+        float dist = (float)ContactDistance(own->m_samples[0].m_pos, c->m_samples[0].m_pos);
         if (!shortForm) {
-            int type = c->unitType;
+            int type = c->m_type;
             bool submarine = type >= 100 && type <= 104;
             int typeMsg = 0x335 + (submarine ? 1 : 0);
-            int speedMsg = g_ContactSettings.GetSpeedClass(fabs(c->speed), c->category, type) + 0x1090;
+            int speedMsg = g_ContactSettings.GetSpeedClass(fabs(c->m_samples[0].m_fSpeed), c->m_kind, type) + 0x1090;
             int rangeMsg = g_ContactSettings.GetRangeClass(dist) + 0x1334;
-            sContactPos *ownPos = &g_pOwnContact->pos;
+            CEarthCoords *ownPos = &g_pOwnContact->m_samples[0].m_pos;
             int aspectMsg = 0x348;
-            if (IsBowAspect((CEarthCoords *)&c->pos, &c->heading, (CEarthCoords *)ownPos, 120.0f))
+            if (IsBowAspect(&c->m_samples[0].m_pos, &c->m_samples[0].m_fHeading, ownPos, 120.0f))
                 aspectMsg = 0x349;
-            else if (IsSternAspect((CEarthCoords *)&c->pos, &c->heading, (CEarthCoords *)ownPos, 120.0f))
+            else if (IsSternAspect(&c->m_samples[0].m_pos, &c->m_samples[0].m_fHeading, ownPos, 120.0f))
                 aspectMsg = 0x34a;
             char *aspect = g_MenuStrings.GetString(aspectMsg);
             char *speedName = g_MenuStrings.GetString(speedMsg);
@@ -163,10 +163,10 @@ sUnitContact *MisCmd::FindNearestContact(unsigned int classMask, bool (*filter)(
 {
     double best = DBL_MAX;
     sUnitContact *nearest = 0;
-    for (sUnitContact *c = g_pContactList; c; c = c->next) {
-        if (!c->removed && c->category && c->category != 3 && (c->classMask & classMask)
-            && (!filter || filter(c->unitType))) {
-            double d = ContactDistance(g_pOwnContact->pos, c->pos);
+    for (sUnitContact *c = g_pContactList; c; c = (sUnitContact *)c->next) {
+        if (!c->m_bRemoved && c->m_kind && c->m_kind != 3 && (c->m_flags & classMask)
+            && (!filter || filter(c->m_type))) {
+            double d = ContactDistance(g_pOwnContact->m_samples[0].m_pos, c->m_samples[0].m_pos);
             if (d < best) {
                 best = d;
                 nearest = c;
@@ -316,10 +316,10 @@ inline void ShowGameMessage(const char *text, int category)
 }
 
 // Distance between two contact positions.
-inline double ContactDistance(const sContactPos &a, const sContactPos &b)
+inline double ContactDistance(const CEarthCoords &a, const CEarthCoords &b)
 {
-    double dx = a.x - b.x;
-    double dy = a.y - b.y;
-    double dz = a.z - b.z;
+    double dx = a.m_dX - b.m_dX;
+    double dy = a.m_dZ - b.m_dZ;
+    double dz = a.m_fY - b.m_fY;
     return sqrt(dz * dz + dy * dy + dx * dx);
 }
