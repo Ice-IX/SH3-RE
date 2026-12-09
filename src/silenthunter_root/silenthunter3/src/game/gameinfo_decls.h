@@ -47,33 +47,9 @@ struct CPlayerUnit
     sRuntimeInstance *Inst() { return (sRuntimeInstance *)this; }
 };
 
-// Unit contacts (Mission/MisContacts.h sUnitContact), as far as gameinfo reads them.
-struct SContact
-{
-    PAD(0, 4);
-    SContact *next;                 // +0x04
-    PAD(8, 0x38);
-    char  m_pos[0x2c];              // +0x38  position (CEarthCoords)
-    char  m_dir[0x98];              // +0x64
-    int   m_type;                   // +0xfc   unit type (0..13 warships, 100..104 merchants, 300..306 aircraft)
-    int   m_flags;                  // +0x100  "seen by" sensor flags (Sensors.h: 1 visual, 2 radar, 4 sonar, 8 hydrophone; the reports test & 0xf or & 1)
-    PAD(0x104, 0x108);
-    int   m_side;                   // +0x108
-    PAD(0x10c, 0x110);
-    bool  m_110;                    // +0x110
-    PAD(0x111, 0x11c);
-    int   m_11c;                    // +0x11c
-    // Distance: sUnitContact::DistanceTo 0x4b2e40, declared on sUnitContact below (the definer's name, MisContacts.cpp)
-};
-struct sUnitContact; extern sUnitContact *g_pContactList;  // 0x554694 (MisContacts.cpp; read as SContact)
-
-// The selected/source contact (Mission/MisSelection.cpp g_pSourceContact), only the
-// chain gameinfo follows to the target's 3-D object.
-struct SSourceTarget { PAD(0, 0x28); sObject *m_obj; };            // +0x28
-struct SSourceView { PAD(0, 0x2c); SSourceTarget *m_target; };     // +0x2c
-struct sUnitContact { PAD(0, 0xf8); SSourceView *m_view; float DistanceTo(class CEarthCoords *pos); };        // +0xf8; DistanceTo 0x4b2e40 (the declaration moved here from SContact: one member function declaration in the header as before, the thunk batch of gameinfo.cpp keeps its order)
-extern sUnitContact *g_pSourceContact;  // 0x5547ec
-extern sUnitContact *g_pOwnContact;    // 0x554698 (MisContacts.cpp; read as SContact)
+// The unit contacts (Mission/MisContacts.h: g_pContactList, g_pOwnContact) and the selection's source contact
+// (Mission/MisSelection.cpp: g_pSourceContact).
+#include "../Mission/MisSelection.h"
 bool IsBowAspect(class CEarthCoords *pos, float *dir, CEarthCoords *target, float angle);    // 0x490a70 (RadioReports.cpp)
 
 // Log book entry with a text (Mission/Logging.h, derived from CLogEntry), 0x28 bytes.

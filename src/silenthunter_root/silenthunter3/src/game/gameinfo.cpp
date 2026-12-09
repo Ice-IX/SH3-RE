@@ -1408,15 +1408,16 @@ bool CGameInfo::HullChanged()
     }
     return false;
 }
-// Counts the identified enemy contacts (side 1 vs 2) of the contact list; true when the count changed to a non-zero value.
+// Counts the removed enemy contacts (side 1 vs 2; m_bRemoved: the unit left the mission, e.g. sunk) of the contact list
+// that a sensor reported; true when the count changed to a non-zero value.
 // FUNCTION: SH3 0x004e1cf0
 bool CGameInfo::UpdateEnemyContacts()
 {
     int n = 0;
-    for (SContact *c = (SContact *)g_pContactList; c; c = c->next) {
+    for (sUnitContact *c = g_pContactList; c; c = (sUnitContact *)c->next) {
         int side = c->m_side;
         if ((m_side == 2 && side == 1) || (m_side == 1 && side == 2)) {
-            if ((c->m_flags & 0xf) && c->m_110 && c->m_11c && c->m_11c != 3)
+            if ((c->m_flags & 0xf) && c->m_bRemoved && c->m_kind && c->m_kind != 3)
                 n++;
         }
     }
@@ -1431,15 +1432,15 @@ bool CGameInfo::Get1fea8c()
 {
     return m_1fea8c;
 }
-// True if an enemy contact without the m_110 mark (not yet reported, presumably) is in the list.
+// True if a sensor-reported enemy contact that is not removed is in the list.
 // FUNCTION: SH3 0x004e1d80
 bool CGameInfo::HasUnseenEnemyContacts()
 {
     int n = 0;
-    for (SContact *c = (SContact *)g_pContactList; c; c = c->next) {
+    for (sUnitContact *c = g_pContactList; c; c = (sUnitContact *)c->next) {
         int side = c->m_side;
         if ((m_side == 2 && side == 1) || (m_side == 1 && side == 2)) {
-            if ((c->m_flags & 0xf) && !c->m_110 && c->m_11c && c->m_11c != 3)
+            if ((c->m_flags & 0xf) && !c->m_bRemoved && c->m_kind && c->m_kind != 3)
                 n++;
         }
     }
@@ -1473,15 +1474,15 @@ bool CGameInfo::CheckShipsInRange(CGameSimView *sim, int flood, int *compartment
     CountDamage(sim, flood, compartments, dmgA, dmgB);
     if (!compartments[0] && !compartments[1] && !*dmgA && *dmgB)
         return false;
-    for (SContact *c = (SContact *)g_pContactList; c; c = c->next) {
+    for (sUnitContact *c = g_pContactList; c; c = (sUnitContact *)c->next) {
         int mine = m_side, side = c->m_side;
         if ((mine == 2 && side == 1) || (mine == 1 && side == 2)) {
-            if ((c->m_flags & 0xf) && !c->m_110 && c->m_11c && c->m_11c != 3) {
+            if ((c->m_flags & 0xf) && !c->m_bRemoved && c->m_kind && c->m_kind != 3) {
                 // SIM-209 (B, FixDangerStateTest): test the damage sums, not the (always set) pointers.  (Chosen before
                 // the distance, so the original's tests of dist stay one expression: docs/stability/FLOAT_RESTORE.md.)
                 bool testA = STAB_FIX(FixDangerStateTest) ? *dmgA != 0 : dmgA != 0;
                 bool testB = STAB_FIX(FixDangerStateTest) ? *dmgB != 0 : dmgB != 0;
-                float dist = ((sUnitContact *)c)->DistanceTo((CEarthCoords *)((SContact *)g_pOwnContact)->m_pos);
+                float dist = c->DistanceTo(&g_pOwnContact->m_samples[0].m_pos);
                 if ((c->m_type >= 0 && c->m_type <= 13) || (c->m_type >= 100 && c->m_type <= 104))
                     *type = 1;
                 if (c->m_type >= 300 && c->m_type <= 306)
@@ -1515,12 +1516,12 @@ __forceinline float FastDistance(const float *a, const float *b)
 // FUNCTION: SH3 0x004e2070
 bool CGameInfo::CheckContactDistance(CGameSimView *sim, int flood, int *compartments, int *dmgA, int *dmgB)
 {
-    SSourceTarget *target;
-    if (g_pSourceContact && g_pSourceContact->m_view && (target = g_pSourceContact->m_view->m_target) != 0) {
+    SelTarget *target;
+    if (g_pSourceContact && g_pSourceContact->m_pSubObj && (target = g_pSourceContact->m_pSubObj->m_pTarget) != 0) {
         bool fix = STAB_FIX(FixDangerStateTest);   // SIM-209 (B, FixDangerStateTest): the values, not the pointers
         if (!compartments[0] && !compartments[1] && (fix ? !*dmgA && *dmgB : !dmgA && dmgB))
             return false;
-        float dist = FastDistance(sim->m_pPlayer->m_pos, target->m_obj->world.t) * 10.0f;
+        float dist = FastDistance(sim->m_pPlayer->m_pos, target->m_pObject->world.t) * 10.0f;
         if (!flood) {
             if (fix ? *dmgA != 0 : dmgA != 0)
                 return true;
@@ -5773,18 +5774,18 @@ bool CGameInfo::TakeAlarmFlags()
 // STUB: SH3 0x004efd50 (branch layout of the side test (constant 1 kept in ebx))
 void CGameInfo::CheckContactsInRange(CGameSimView *sim, int periscope)
 {
-    for (SContact *c = (SContact *)g_pContactList; c; c = c->next) {
+    for (sUnitContact *c = g_pContactList; c; c = (sUnitContact *)c->next) {
         int side = c->m_side;
         if ((m_side == 2 && side == 1) || (m_side != 2 && m_side == 1 && side == 2)) {   // FITTED `m_side != 2`:
-            if ((c->m_flags & 1) && !c->m_110 && c->m_11c && c->m_11c != 3) {   // sh3.exe jumps from the failed
-                float d = ((sUnitContact *)c)->DistanceTo((CEarthCoords *)((SContact *)g_pOwnContact)->m_pos);      // `side == 1` test straight to the
+            if ((c->m_flags & 1) && !c->m_bRemoved && c->m_kind && c->m_kind != 3) {   // sh3.exe jumps from the failed
+                float d = c->DistanceTo(&g_pOwnContact->m_samples[0].m_pos);      // `side == 1` test straight to the
                 int t = c->m_type;                                               // next contact (0x4efd83)
                 if ((t >= 0 && t <= 13) || (t >= 100 && t <= 104)) {
                     if (t >= 0 && t <= 13 && periscope && d < 250.0f)
                         m_1fead2 = true;
                     else if (d < 150.0f) {
                         if (!periscope || IsPeriscopeDepth(sim)) {
-                            if (IsBowAspect((CEarthCoords *)c->m_pos, (float *)c->m_dir, (CEarthCoords *)((SContact *)g_pOwnContact)->m_pos, 90.0f))
+                            if (IsBowAspect(&c->m_samples[0].m_pos, &c->m_samples[0].m_fHeading, &g_pOwnContact->m_samples[0].m_pos, 90.0f))
                                 m_1fead4 = true;
                         }
                     }
