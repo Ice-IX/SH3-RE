@@ -217,7 +217,7 @@ int CPageCampaign::Message(int msg, unsigned int id, unsigned int p)
             UpdateCareerDate();
             ReloadCareerState();
             CAREER->SaveCareer(CAREER->m_curPatrol - 1, true);
-            CAREER->UpdateRenownForTest((CGameSimView*)g_pGame->m_sim);
+            CAREER->UpdateRenownForTest(g_pGame->m_sim);
             CAREER->SavePatrolsSection(CAREER->m_curPatrol - 1, CAREER->GetCurrentCareer(), &g_patrolsIni, 0);
             sprintf(path, "\"%s\\data\\cfg\\Careers\\%s\\Careers.cfg\"", GetUserPath(), g_PlayerName);
             cmd[0] = 0;

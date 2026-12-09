@@ -354,7 +354,7 @@ void ShowGameMessage(int kind, int id, int arg)
 {
     char text[512];
     STAB_RET(!GetMessageBox()) STAB_DO(StabCopyMsgText(text, GetMenuString(id), sizeof text)) STAB_ORIG(sprintf(text, GetMenuString(id)))   // MIS-27: the menu string is text, not a format; no message box: nothing to show; A2-EXE-08: NULL-safe, "%%" printed as "%" as before
-    GetMessageBox()->m_pDisplay->PostLogMessage(text, kind, (CGameSimView*)GetMessageBox(), arg, false, 0);
+    GetMessageBox()->m_pDisplay->PostLogMessage(text, kind, (CGameSim*)GetMessageBox(), arg, false, 0);
 }
 
 struct SUnitPos {

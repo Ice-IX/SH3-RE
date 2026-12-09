@@ -117,7 +117,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_930 = 1.0f;
     m_810 = 0;
     m_bRestartRequested = false;
-    m_948 = (int)arg;
+    m_getString = arg;
     sAssocTable::GlobalRepository.Set(0x656d6167, (unsigned int)this);    // "game"
     m_814 = 0;
     LoadTimeCompression(&g_MainCfg);
@@ -1427,7 +1427,7 @@ void CGameSim::Action(float dt)
         if (m_818)
             m_818->Action(step);
         m_units->UpdateLogic(step);
-        m_gameInfo->CheckDepthReports((CGameSimView *)this, step);
+        m_gameInfo->CheckDepthReports(this, step);
         GetTimeComprManager()->vf11();
         if (messenger)
             messenger->vf05();
@@ -1456,7 +1456,7 @@ void CGameSim::Action(float dt)
     t.HighPart = 0;
     *(unsigned __int64 *)&ft += t.QuadPart * 10000;
     FileTimeToSystemTime(&ft, &m_time);
-    m_gameInfo->UpdateReports(&m_gameInfo->m_1fea58, (CGameSimView *)this, done);
+    m_gameInfo->UpdateReports(&m_gameInfo->m_1fea58, this, done);
 
     if (m_stats.enabled)
     {

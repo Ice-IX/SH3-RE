@@ -131,7 +131,7 @@ public:
     bool          m_bRestartRequested;          // +0x940  (the pages ask for the mission restart)
     bool          m_texturesHigh;               // +0x941  [VIDEO] TextureResolutionHigh
     float         m_particleDensity;            // +0x944  [VIDEO] ParticleDensity / 100 (message 13)
-    int           m_948;                        // +0x948  constructor argument
+    char *(*m_getString)(int id);               // +0x948  string table lookup (the constructor argument)
 
     CGameSim(char *(*getString)(int id));       // 0x4daba0 (SH3 Game.cpp passes GetMenuString)
     virtual ~CGameSim();                        // 0x4d78a0

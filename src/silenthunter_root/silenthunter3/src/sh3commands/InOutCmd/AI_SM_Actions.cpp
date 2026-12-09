@@ -166,7 +166,7 @@ void OrdersQueue::Report(int station, int msg, int type, float value)
 {
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(msg); if (StabFmtOk(fmt_, "f", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(msg), (double)(int)value))   // UI-12
-    GAME_INTERFACE()->m_msgBox->PostLogMessage(text, station, (CGameSimView *)GAME_INTERFACE(), type, false, 0);
+    GAME_INTERFACE()->m_msgBox->PostLogMessage(text, station, (CGameSim *)GAME_INTERFACE(), type, false, 0);
 }
 void OrdersQueue::OnContextChanged(unsigned short context) { }
 // FUNCTION: SH3 0x00516be0

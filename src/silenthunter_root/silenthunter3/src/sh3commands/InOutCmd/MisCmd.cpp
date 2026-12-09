@@ -35,7 +35,7 @@ MisCmdClass g_MisCmdClass;
 // file, so their users (ReportContact .. SendPatrolReport) are end-phase functions behind
 // `??_GMisCmdClass`, which heads the end phase: sh3.exe has Reset, CheckClosestContacts | ??_G,
 // IsKindOf, ReportContact .. (helpers in a precompiled header give the same order).
-inline CGameSimView *CmdInterface();
+inline CGameSim *CmdInterface();
 inline void ShowGameMessage(const char *text, int category);
 inline double ContactDistance(const CEarthCoords &a, const CEarthCoords &b);
 #ifdef CP_ENABLED                           // community-patch hooks (docs/community-patches/PLAN.md, WP5)
@@ -61,17 +61,17 @@ int MisCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
 {
     if (!cmd)
         return -1;
-    CGameSimView *gi = g_pGame->m_sim;
+    CGameSim *gi = g_pGame->m_sim;
     switch (CMD_ID(cmd)) {
     case CMD_Repeat_last_report:
         {
             CLogText *last = 0;
-            for (CLogText *e = (CLogText *)gi->m_7ec->Log()->m_pFirst; e; e = (CLogText *)e->next)
+            for (CLogText *e = (CLogText *)gi->m_units->m_log3.m_pFirst; e; e = (CLogText *)e->next)
                 if (e->m_nCateg == 4)
                     last = e;
             if (!last)
                 break;
-            gi->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, __LINE__) CLogText(last->m_pszText, last->m_pszTitle,
+            gi->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, __LINE__) CLogText(last->m_pszText, last->m_pszTitle,
                 last->m_nCateg, last->m_nDate, last->m_nTime, 0));
             return 0;
         }
@@ -154,8 +154,8 @@ void MisCmd::ReportContact(sUnitContact *c, int category, int msg, int msgNone, 
     } else {
         STAB_DO(StabFmtPlain(buf, g_MenuStrings.GetString(msgNone), sizeof(buf))) STAB_ORIG(strcpy(buf, g_MenuStrings.GetString(msgNone)))   // UI-12: NULL / longer than buf[512]
     }
-    CGameSimView *gi = g_pGame->m_sim;
-    gi->m_pGameInfo->PostLogMessage(buf, category, gi, -1, false, 0);
+    CGameSim *gi = g_pGame->m_sim;
+    gi->m_gameInfo->PostLogMessage(buf, category, gi, -1, false, 0);
 }
 
 // FUNCTION: SH3 0x00513d20
@@ -204,7 +204,7 @@ void MisCmd::AnnounceWeather(int index, float value, int msgDown, int msgFirst, 
             char buf[512] = "";
             char *fmt = g_MenuStrings.GetString(i == 0 ? msgFirst : msgDown);
             STAB_DO(StabFmt(buf, sizeof(buf), fmt, "d", 0, (int)(levels[i] * 100.0f))) STAB_ORIG(sprintf(buf, fmt, (int)(levels[i] * 100.0f)))   // UI-12
-            CmdInterface()->m_pGameInfo->PostLogMessage(buf, 0, CmdInterface(), -1, false, 0);
+            CmdInterface()->m_gameInfo->PostLogMessage(buf, 0, CmdInterface(), -1, false, 0);
             break;
         }
     }
@@ -219,7 +219,7 @@ void MisCmd::AnnounceWeather(int index, float value, int msgDown, int msgFirst, 
                 char buf[512] = "";
                 char *fmt = g_MenuStrings.GetString(msgRise);
                 STAB_DO(StabFmt(buf, sizeof(buf), fmt, "d", 0, (int)(levels[i] * 100.0f))) STAB_ORIG(sprintf(buf, fmt, (int)(levels[i] * 100.0f)))   // UI-12
-                CmdInterface()->m_pGameInfo->PostLogMessage(buf, 0, CmdInterface(), -1, false, 0);
+                CmdInterface()->m_gameInfo->PostLogMessage(buf, 0, CmdInterface(), -1, false, 0);
                 m_weather[index] = value;
                 return;
             }
@@ -258,7 +258,7 @@ void MisCmd::CheckSpeed()   // one `m_lastSpeed = speed` behind the inner if/els
                     data.extra[2] = -1;
                     data.extra[3] = -1;
                     data.extra[4] = -1;
-                    CmdInterface()->m_pGameInfo->PostLogMessage(buf, 0, CmdInterface(), 9, i == last, (int *)&data);
+                    CmdInterface()->m_gameInfo->PostLogMessage(buf, 0, CmdInterface(), 9, i == last, (int *)&data);
                 }
             }
         } else
@@ -303,16 +303,16 @@ void MisCmd::Update()
 
 // The game interface the command messages are shown on (the SH3Commands
 // controller's target).
-inline CGameSimView *CmdInterface()
+inline CGameSim *CmdInterface()
 {
-    return SH3Commands::s_pSH3Commands ? (CGameSimView *)SH3Commands::s_pSH3Commands->target : 0;
+    return SH3Commands::s_pSH3Commands ? (CGameSim *)SH3Commands::s_pSH3Commands->target : 0;
 }
 
 // Shows a message on the game interface.
 inline void ShowGameMessage(const char *text, int category)
 {
-    CGameSimView *gi = g_pGame->m_sim;
-    gi->m_pGameInfo->PostLogMessage(text, category, gi, -1, false, 0);
+    CGameSim *gi = g_pGame->m_sim;
+    gi->m_gameInfo->PostLogMessage(text, category, gi, -1, false, 0);
 }
 
 // Distance between two contact positions.

@@ -43,9 +43,9 @@ public:
 };
 #define SM_OWNER(owner) ((CSMOwner *)(owner))
 
-inline CGameInfo *GameInfo() { return g_pGame->m_sim->m_pGameInfo; }
+inline CGameInfo *GameInfo() { return g_pGame->m_sim->m_gameInfo; }
 
-// The log book's view used here (CGameSimView::m_7ec; gameinfo_decls.h pads these fields).
+// The log book's view used here (CGameSim::m_units, a CMisUnitsConfig; gameinfo_decls.h pads these fields).
 struct CLogbookView {
     char _pad_00[0x14];
     int m_date;                 // +0x14
@@ -53,7 +53,7 @@ struct CLogbookView {
     char _pad_1c[0x88 - 0x1c];
     CEarthCoords *m_player;     // +0x88
 };
-#define LOGBOOK(sim) ((CLogbookView *)(sim)->m_7ec)
+#define LOGBOOK(sim) ((CLogbookView *)(sim)->m_units)
 
 // SH3/Pages/CareerUtils.cpp
 struct CBaseUnitD;
@@ -185,8 +185,8 @@ void PlayExtMsg(sRefTarget *unit, ISpeechCtl *ctl, char *prefix, char *suffix)
     GetMsgCategory(unit, &cat);
     if (cat == -1)
         return;
-    CGameSimView *sim = g_pGame->m_sim;
-    CMsgRecord *rec = sim->m_pGameInfo->m_msgLists[cat].GetActive(sim, 0);
+    CGameSim *sim = g_pGame->m_sim;
+    CMsgRecord *rec = sim->m_gameInfo->m_msgLists[cat].GetActive(sim, 0);
     if (!rec)
         return;
     for (int i = 0; i < rec->m_nParams; i++) {
@@ -222,8 +222,8 @@ bool HasExtMsg(sRefTarget *unit)
     GetMsgCategory(unit, &cat);
     if (cat == -1)
         return false;
-    CGameSimView *sim = g_pGame->m_sim;
-    if (sim->m_pGameInfo->m_msgLists[cat].GetActive(sim, 0))
+    CGameSim *sim = g_pGame->m_sim;
+    if (sim->m_gameInfo->m_msgLists[cat].GetActive(sim, 0))
         return true;
     return false;
 }
@@ -318,8 +318,8 @@ bool CPlayNumberAction::Execute(void *owner, char *args)
 //   as one conditional expression keeps the ebx push inside the recompute block; `range >= m_dist')
 bool CUboatStateAction::IsBaseFar(double range)
 {
-    CGameSimView *sim; void **pl;
-    if (!g_pGame || !(sim = g_pGame->m_sim) || !*(pl = (void **)&sim->m_7ec) || !sim->m_7e4 || !((CLogbookView *)*pl)->m_player)
+    CGameSim *sim; void **pl;
+    if (!g_pGame || !(sim = g_pGame->m_sim) || !*(pl = (void **)&sim->m_units) || !sim->m_mission || !((CLogbookView *)*pl)->m_player)
         return false;
     if (m_player != LOGBOOK(sim)->m_player) {
         m_player = LOGBOOK(sim)->m_player;
@@ -331,7 +331,7 @@ bool CUboatStateAction::IsBaseFar(double range)
     }
     {
         m_pos = *m_player;
-        CBaseUnitD *base = FindNearbyBase((int)m_player, (CMissionObjectives *)sim->m_7e4,
+        CBaseUnitD *base = FindNearbyBase((int)m_player, (CMissionObjectives *)sim->m_mission,
                                           LOGBOOK(sim)->m_date, LOGBOOK(sim)->m_time, 20000.0f);
         m_dist = base ? m_pos.DistanceTo(*(CEarthCoords *)base) : FLT_MAX;
 
@@ -343,9 +343,9 @@ done:
 extern float g_lastHull;            // 0x566a28 (game/gameinfo.cpp)
 
 #define SND_SIM (g_pGame->m_sim)
-#define PLAYER_DEPTH (SND_SIM->m_pPlayer->m_pDepth->m_depth + SND_SIM->m_pPlayer->m_94)
-#define STATE (SND_SIM->m_pGameInfo->m_1fea58)
-#define CAREER (SND_SIM->m_pGameInfo)
+#define PLAYER_DEPTH (PlayerUnit(SND_SIM)->m_pDepth->m_depth + PlayerUnit(SND_SIM)->m_94)
+#define STATE (SND_SIM->m_gameInfo->m_1fea58)
+#define CAREER (SND_SIM->m_gameInfo)
 
 // "UboatState <name>": the music state machine's condition, true when the named state applies.  With
 // depth = player depth (negative below the surface), state = career +0x1fea58 and the flag career +0x1da484:

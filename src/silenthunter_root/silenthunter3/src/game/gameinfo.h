@@ -1,7 +1,7 @@
 // gameinfo.h -- CGameInfo: the career / patrol / crew / renown / message state of the game
 // (gameinfo.cpp, sh3.exe 0x4db650-0x50039f).  Reconstructed; names are guesses, offsets
 // come from the code.  The object is huge (0x281840 bytes) and lives inside the
-// simulation front end (CGameSimView::m_pGameInfo).
+// simulation front end (CGameSim::m_pGameInfo).
 #ifndef GAME_GAMEINFO_H
 #define GAME_GAMEINFO_H
 
@@ -55,7 +55,7 @@ public:
 
     void RemoveAt(int idx);                             // 0x4db9b0
     void RemoveAll();                                   // 0x4dba00
-    CMsgRecord *GetActive(CGameSimView *sim, int idx);      // 0x4dba50
+    CMsgRecord *GetActive(CGameSim *sim, int idx);      // 0x4dba50
     void Insert(CMsgRecord *rec, long date, long time); // 0x4e45e0
 };
 
@@ -628,7 +628,7 @@ public:
     PAD(0x1feafc, 0x1feb00);
     bool       m_assignQual;        // +0x1feb00  AssignQual
     PAD(0x1feb01, 0x1feb04);
-    CGameSimView *m_sim;            // +0x1feb04
+    CGameSim *m_sim;            // +0x1feb04
     PAD(0x1feb08, 0x1feb0c);
     float      m_colors[3][4];      // +0x1feb0c  [COLOR_%d] "Red" "Green" "Blue" (/255), 1
     STorpedoType m_torpedoTypes[10];    // +0x1feb3c  [TORPEDO_TYPE%d]
@@ -684,20 +684,20 @@ public:
     int  GetCurrentCareer();             // 0x4e06d0
     int  PopEarliest(int career, int idx, long *dates, long *times);    // 0x4e06e0
     void GetValue1feaa0(int *out);                  // 0x4e1a00
-    int  IsPlayerAtSurface(CGameSimView *sim);                              // 0x4e1a20
+    int  IsPlayerAtSurface(CGameSim *sim);                              // 0x4e1a20
     void Classify(int a, int kind, int *out);                           // 0x4e1a70
     void UpdateGauge(float f, float f2, int idx, int *cntEq, int *cntLE, int *cntGT,
                      int a, int kind, int *out, int unused);            // 0x4e1ac0
     void UpdateGauge2(float f, int idx, int *cntEq, int *cntLE, int *cntGT, int *cnt,
                       int a, int kind, int *out);                       // 0x4e1b70
-    void UpdateHull(CGameSimView *sim, int *cntEq, int *cntGE, int *cntLT, int a, int *out, int unused); // 0x4e1c00
+    void UpdateHull(CGameSim *sim, int *cntEq, int *cntGE, int *cntLT, int a, int *out, int unused); // 0x4e1c00
     bool HullChanged();                                                 // 0x4e1cd0
     bool UpdateEnemyContacts();                                         // 0x4e1cf0
     bool Get1fea8c();                               // 0x4e1d70
     bool HasUnseenEnemyContacts();                                      // 0x4e1d80
-    void CountDamage(CGameSimView *sim, int flood, int *compartments, int *dmgA, int *dmgB);    // 0x4e1df0
+    void CountDamage(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB);    // 0x4e1df0
     void GetHullMessage(int *out, int a, int b, int unused);            // 0x4e2170
-    bool IsPeriscopeDepth(CGameSimView *sim);                               // 0x4e21d0
+    bool IsPeriscopeDepth(CGameSim *sim);                               // 0x4e21d0
     void DeleteFiles(const char *dir, const char *name);                // 0x4e2200
     void DeleteCareerFiles(bool all); void DeleteCareersCfg(); void RemovePlayerFolder();  // 0x4e2350, 0x4e24a0, 0x4e24e0 (thiscall: the page callers load ecx = career)
     int  GetExamGrade(int i);                                           // 0x4e2520
@@ -709,9 +709,9 @@ public:
     bool IsFlagSet46a();                                                // 0x4e4180
     bool HasPendingFlags();                                             // 0x4e41a0
     void QueueMessage(int cat, int idx, long date, long time);          // 0x4ef9e0
-    void PostLogMessage(const char *text, int cat, CGameSimView *sim, int idx, bool setVals, int *vals); // 0x4efb40
+    void PostLogMessage(const char *text, int cat, CGameSim *sim, int idx, bool setVals, int *vals); // 0x4efb40
     bool TakeAlarmFlags();                                              // 0x4efd20
-    void CheckContactsInRange(CGameSimView *sim, int periscope);        // 0x4efd50
+    void CheckContactsInRange(CGameSim *sim, int periscope);        // 0x4efd50
     void DeleteCurrentCareer(int unused, bool all);                     // 0x4efe80
     void SaveCareer(int idx, bool crew);                                // 0x4f0250
     void SaveCrewFile(int idx, const char *file);                       // 0x4e0cc0
@@ -722,17 +722,17 @@ public:
     void SetCrewConfig(int n);                                          // 0x4f8af0
     void FindCareerSlot(int *out);                                      // 0x4f8b90
     void NewCareerSlot(int *out);                                       // 0x4f8d70
-    void CrewReport(CGameSimView *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr);  // inline (line 4639)
-    void CheckDepthReports(CGameSimView *sim, float dt);                      // 0x4fb150
+    void CrewReport(CGameSim *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr);  // inline (line 4639)
+    void CheckDepthReports(CGameSim *sim, float dt);                      // 0x4fb150
     void SavePatrolsSection(int idx, int career, CIniFile *ini, bool keepStartDate);  // 0x4dbfa0
     void LoadCareerEquipment();  // 0x4dd990
     void SaveCareerEquipment(int career, int idx);  // 0x4deba0
     void LoadCrewFile(int idx, const char *file);  // 0x4e0770
     void ResetPatrolState();  // 0x4e10e0
-    bool CheckShipsInRange(CGameSimView *sim, int flood, int *compartments, int *dmgA, int *dmgB, int *type);  // 0x4e1f00
-    bool CheckContactDistance(CGameSimView *sim, int flood, int *compartments, int *dmgA, int *dmgB);  // 0x4e2070
-    void UpdateRenownInPatrol(CGameSimView *sim);  // 0x4e25f0
-    void UpdateRenownForTest(CGameSimView *sim);  // 0x4e2c10
+    bool CheckShipsInRange(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB, int *type);  // 0x4e1f00
+    bool CheckContactDistance(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB);  // 0x4e2070
+    void UpdateRenownInPatrol(CGameSim *sim);  // 0x4e25f0
+    void UpdateRenownForTest(CGameSim *sim);  // 0x4e2c10
     void ReadPatrolsFile(int count, bool own);  // 0x4e7090
     void EvolveCrewExperience();  // 0x4e8510
     void PlayerAwardMedals();  // 0x4e86a0
@@ -744,12 +744,12 @@ public:
     void ReInitCareerFile(const char *player);  // 0x4f02c0 (0: g_PlayerName)
     void ReInitPatrolsFile(const char *player);  // 0x4f05c0 (0: g_PlayerName)
     void GetSavedFilesPerPatrol(int idx);  // 0x4f8f80
-    int  CheckDamageStatus(int *msg, CGameSimView *sim, int atSurface, bool *unused);  // 0x4f91d0
-    void CheckDamageReports(int kind, int side, CGameSimView *sim, bool flag);  // 0x4f97c0
-    void CheckHullReports(int side, CGameSimView *sim, bool flag);  // 0x4fa070
-    void UpdateMonitoring(int *msg, CGameSimView *sim, bool damage, int a3, int side, bool a5, bool a6, int);  // 0x4fa5c0
-    void UpdateExamScore(CGameSimView *sim, bool ships);  // 0x4fa8e0
-    void UpdateReports(int *state, CGameSimView *sim, float dt);  // 0x4fa9f0
+    int  CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *unused);  // 0x4f91d0
+    void CheckDamageReports(int kind, int side, CGameSim *sim, bool flag);  // 0x4f97c0
+    void CheckHullReports(int side, CGameSim *sim, bool flag);  // 0x4fa070
+    void UpdateMonitoring(int *msg, CGameSim *sim, bool damage, int a3, int side, bool a5, bool a6, int);  // 0x4fa5c0
+    void UpdateExamScore(CGameSim *sim, bool ships);  // 0x4fa8e0
+    void UpdateReports(int *state, CGameSim *sim, float dt);  // 0x4fa9f0
     void LoadCareer(int idx, int mode);  // 0x4fe8d0
     void SetDatesForCareer(int idx, int flag);  // 0x4ff730
     void LoadMessageTemplates(int cat);         // 0x4dbd70

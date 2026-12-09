@@ -25,6 +25,7 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #endif
 #include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #include "../Stability/StabFile.h"         // StabCleanSaveLeftovers
+#include "../Mission/MisUnitsConfig.h"     // CMisUnitsConfig (CGameSim::m_units)
 STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208 (agent B3)
 STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209 (agent B3)
 STAB_SWITCH(FixMessageQueueOverflow, 1)    // SIM-207 (new switch; default 1, user 2026-11-27)
@@ -318,7 +319,7 @@ inline CMsgList::~CMsgList()
 
 // Message idx of the list, or 0; drops it when it has timed out.
 // FUNCTION: SH3 0x004dba50
-CMsgRecord *CMsgList::GetActive(CGameSimView *sim, int idx)
+CMsgRecord *CMsgList::GetActive(CGameSim *sim, int idx)
 {
     if (idx >= m_count || !m_count)
         return 0;
@@ -359,8 +360,8 @@ void CMsgList::Save(const char *file, int cat)
     // The file's form is unchanged.
     bool fix = STAB_FIX(FixSavedCrewReports);
     int out = 0;
-    for (int i = 0; i < g_pGame->m_sim->m_pGameInfo->m_msgLists[cat].m_count; i++) {
-        CMsgList &list = g_pGame->m_sim->m_pGameInfo->m_msgLists[cat];
+    for (int i = 0; i < g_pGame->m_sim->m_gameInfo->m_msgLists[cat].m_count; i++) {
+        CMsgList &list = g_pGame->m_sim->m_gameInfo->m_msgLists[cat];
         int before = list.m_count;
         CMsgRecord *rec = list.GetActive(g_pGame->m_sim, fix ? i : 0);
         if (fix && !rec && list.m_count < before)
@@ -562,7 +563,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
         m_medalsInPatrol[i] = 0;
     m_assignQual = false;
     m_promotions = 0;
-    m_sim = (CGameSimView *)owner;
+    m_sim = (CGameSim *)owner;
     m_1da364 = false;
     m_1da368 = GetLibrary(0x2ab52f64);
     m_1da360 = 0;
@@ -570,7 +571,7 @@ CGameInfo::CGameInfo(void *owner, bool bStatic) : CMessage(bStatic)
     strcpy(m_e0[0], "NULL");
     strcpy(m_e0[1], "NULL");
 
-    sRuntimeInstance *ctl = m_sim->m_20->FindByID(0, 0x36261551, 0);
+    sRuntimeInstance *ctl = m_sim->subObjects->FindByID(0, 0x36261551, 0);
     if (ctl) {
         IGameEventSource *src = (IGameEventSource *)ctl->Message(0x95bc8d4, 0, 0);
         if (src)
@@ -1323,11 +1324,11 @@ void CGameInfo::GetValue1feaa0(int *out)
 // FUNCTION: SH3 0x004e1a10
 bool CGameInfo::OnEvent2(void *) { return false; } bool CGameInfo::OnEvent3(void *) { return false; }   // the listener's defaults overridden out of line, at the address (fableL16): OnEvent3 and PageEffects.obj's CGameEventListener::OnEvent / OnEvent2 / OnEvent3 (vtable 0x523490) fold into OnEvent2
 // FUNCTION: SH3 0x004e1a20
-int CGameInfo::IsPlayerAtSurface(CGameSimView *sim)
+int CGameInfo::IsPlayerAtSurface(CGameSim *sim)
 {
-    if (sim->m_pGameInfo->m_1da484)
+    if (sim->m_gameInfo->m_1da484)
         return 0;
-    if (!(sim->m_pPlayer->m_pDepth->m_depth + sim->m_pPlayer->m_94 > 0.1f))   // surfaced: depth + m_94 not above 0.1 (scene units)
+    if (!(PlayerUnit(sim)->m_pDepth->m_depth + PlayerUnit(sim)->m_94 > 0.1f))   // surfaced: depth + m_94 not above 0.1 (scene units)
         return 1;
     return 0;
 }
@@ -1379,9 +1380,9 @@ void CGameInfo::UpdateGauge2(float f, int idx, int *cntEq, int *cntLE, int *cntG
 }
 // Hull integrity of the player's boat (model object 0x3420f55b) compared with last frame's (g_lastHull).
 // FUNCTION: SH3 0x004e1c00
-void CGameInfo::UpdateHull(CGameSimView *sim, int *cntEq, int *cntGE, int *cntLT, int a, int *out, int)
+void CGameInfo::UpdateHull(CGameSim *sim, int *cntEq, int *cntGE, int *cntLT, int a, int *out, int)
 {
-    SHullInfo *hull = (SHullInfo *)sim->m_pPlayer->m_pModel->FindByID(0, 0x3420f55b, 0);
+    SHullInfo *hull = (SHullInfo *)PlayerUnit(sim)->m_pModel->FindByID(0, 0x3420f55b, 0);
     if (!hull)
         return;
     m_hull = hull->m_maxHull;
@@ -1448,9 +1449,9 @@ bool CGameInfo::HasUnseenEnemyContacts()
 }
 // Sums the damage records of the player's unit into dmgA / dmgB (by the m_134 flag; skipped while flooding) and counts flooded compartments per group.
 // FUNCTION: SH3 0x004e1df0
-void CGameInfo::CountDamage(CGameSimView *sim, int flood, int *compartments, int *dmgA, int *dmgB)
+void CGameInfo::CountDamage(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB)
 {
-    sRuntimeInstance *obj = sim->m_pPlayer->Inst()->FindSubObjectByID(0, 0x2e7a6593, 0);
+    sRuntimeInstance *obj = PlayerUnit(sim)->Inst()->FindSubObjectByID(0, 0x2e7a6593, 0);
     CPlayerUnit *unit = (CPlayerUnit *)obj;
     if (!flood) {
         for (SDamageNode *n = unit->m_damage; n; n = n->next) {
@@ -1469,7 +1470,7 @@ void CGameInfo::CountDamage(CGameSimView *sim, int flood, int *compartments, int
 }
 // Danger test: damaged/flooding and an enemy ship (types 0..13, 100..104 -> *type 1) or aircraft (300..306 -> 2) within 1000 m / 4500 m.
 // FUNCTION: SH3 0x004e1f00
-bool CGameInfo::CheckShipsInRange(CGameSimView *sim, int flood, int *compartments, int *dmgA, int *dmgB, int *type)
+bool CGameInfo::CheckShipsInRange(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB, int *type)
 {
     CountDamage(sim, flood, compartments, dmgA, dmgB);
     if (!compartments[0] && !compartments[1] && !*dmgA && *dmgB)
@@ -1514,14 +1515,14 @@ __forceinline float FastDistance(const float *a, const float *b)
 }
 // Same distance test against the current target of the source contact (scene units x 10 = metres).
 // FUNCTION: SH3 0x004e2070
-bool CGameInfo::CheckContactDistance(CGameSimView *sim, int flood, int *compartments, int *dmgA, int *dmgB)
+bool CGameInfo::CheckContactDistance(CGameSim *sim, int flood, int *compartments, int *dmgA, int *dmgB)
 {
     SelTarget *target;
     if (g_pSourceContact && g_pSourceContact->m_pSubObj && (target = g_pSourceContact->m_pSubObj->m_pTarget) != 0) {
         bool fix = STAB_FIX(FixDangerStateTest);   // SIM-209 (B, FixDangerStateTest): the values, not the pointers
         if (!compartments[0] && !compartments[1] && (fix ? !*dmgA && *dmgB : !dmgA && dmgB))
             return false;
-        float dist = FastDistance(sim->m_pPlayer->m_pos, target->m_pObject->world.t) * 10.0f;
+        float dist = FastDistance(PlayerUnit(sim)->m_pos, target->m_pObject->world.t) * 10.0f;
         if (!flood) {
             if (fix ? *dmgA != 0 : dmgA != 0)
                 return true;
@@ -1550,9 +1551,9 @@ void CGameInfo::GetHullMessage(int *out, int a, int b, int)
 }
 // Periscope depth: the boat's m_74 depth value + m_94 above -1.2.
 // FUNCTION: SH3 0x004e21d0
-bool CGameInfo::IsPeriscopeDepth(CGameSimView *sim)
+bool CGameInfo::IsPeriscopeDepth(CGameSim *sim)
 {
-    return sim->m_pPlayer->m_pDepth->m_74 + sim->m_pPlayer->m_94 > -1.2f;   // bool: CheckContactsInRange
+    return PlayerUnit(sim)->m_pDepth->m_74 + PlayerUnit(sim)->m_94 > -1.2f;   // bool: CheckContactsInRange
     // tests the result with `test al,al` (0x4efe40); the comparison form gives the original `mov eax,1` / `xor eax,eax`
     // (an int declaration made the caller test eax).
 }
@@ -1660,11 +1661,11 @@ void CGameInfo::ApplyAcademyBonus()
 // Patrol results from the units destroyed: tonnage and counts per type, the list of
 // sunk ships and the renown (scaled by the realism setting).
 // FUNCTION: SH3 0x004e25f0 (the second bonus block's fxch / fadd st(1) form: its bonus is a double, fableB2)
-void CGameInfo::UpdateRenownInPatrol(CGameSimView *sim)
+void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
 {
     int patrol = m_curPatrol;
     int career = m_curCareer;
-    SSunkUnit *u = sim->m_7ec->m_sunk;
+    CDestroyedUnit *u = sim->m_units->m_destroyed.m_pFirst;
     CheckIndex(career, patrol, "UpdateRenownInPatrol");
     m_patrols[career][patrol].m_warshipTonnageSunk = 0;
     m_patrols[career][patrol].m_merchantTonnageSunk = 0;
@@ -1682,52 +1683,52 @@ void CGameInfo::UpdateRenownInPatrol(CGameSimView *sim)
         realism = realismPct * 0.0075f + 0.25f;
     switch (m_side) {   // the mission's tonnage tally of the player's side
     case 1:
-        m_patrols[career][patrol].m_tonnage = (float)g_pGame->m_sim->m_7ec->m_2808;
+        m_patrols[career][patrol].m_tonnage = (float)g_pGame->m_sim->m_units->m_destroyed.m_nTonnage[2];
         break;
     case 2:
-        m_patrols[career][patrol].m_tonnage = (float)g_pGame->m_sim->m_7ec->m_2804;
+        m_patrols[career][patrol].m_tonnage = (float)g_pGame->m_sim->m_units->m_destroyed.m_nTonnage[1];
         break;
     }
     int n = 0;
-    for (int i = 0; i < sim->m_7ec->m_sunkCount; i++) {
-        SPlatformView *pl = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_class, u->m_type);
+    for (int i = 0; i < sim->m_units->m_destroyed.m_nCount; i++) {
+        SPlatformView *pl = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
         if (pl) {
-            renown = STAB_SEL((unsigned)u->m_side < 3 ? m_sideRenown[u->m_side] : 0.0f, m_sideRenown[u->m_side]) * pl->m_tonnage * realism + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
-            if (STAB_SEL(u->m_type >= 0 && u->m_type <= 104 && n < 100, u->m_type >= 0 && u->m_type <= 104)) {   // ships: warships 0..13, merchants 100..104 (aircraft are 300..306)   // SIM-213: m_sunkShips[100]; a side outside 0..2 gives no renown
-                STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_name, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_name))   // SIM-213: 0x1e-byte field
-                STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_class, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_class))
-                m_patrols[career][patrol].m_sunkShips[n].m_tonnage = (float)u->m_tonnage;
+            renown = STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_tonnage * realism + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
+            if (STAB_SEL(u->m_eType >= 0 && u->m_eType <= 104 && n < 100, u->m_eType >= 0 && u->m_eType <= 104)) {   // ships: warships 0..13, merchants 100..104 (aircraft are 300..306)   // SIM-213: m_sunkShips[100]; a side outside 0..2 gives no renown
+                STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_pszName, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_pszName))   // SIM-213: 0x1e-byte field
+                STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_pszClass, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_pszClass))
+                m_patrols[career][patrol].m_sunkShips[n].m_tonnage = (float)u->m_nTonnage;
                 n++;
             }
-            if (u->m_type >= 0 && u->m_type <= 13) {
-                m_patrols[career][patrol].m_warshipTonnageSunk += u->m_tonnage;
+            if (u->m_eType >= 0 && u->m_eType <= 13) {
+                m_patrols[career][patrol].m_warshipTonnageSunk += u->m_nTonnage;
                 nWarships++;
-                if (u->m_type == 0) nType0++;
-                if (u->m_type == 1) nType1++;
-                if (u->m_type == 2) nType2++;
-                if (u->m_type == 3) nType3++;
-                if (u->m_type == 4) nType4++;
-                if (u->m_type == 5) nType5++;
-                if (u->m_type == 6) nType6++;
-                if (u->m_type == 7) nType7++;
-                if (u->m_type == 8) nType8++;
-                if (u->m_type == 9) nType9++;
-                if (u->m_type == 10) nType10++;
-                if (u->m_type == 11) nType11++;
-                if (u->m_type == 12) nType12++;
-                if (u->m_type == 13) nType13++;
+                if (u->m_eType == 0) nType0++;
+                if (u->m_eType == 1) nType1++;
+                if (u->m_eType == 2) nType2++;
+                if (u->m_eType == 3) nType3++;
+                if (u->m_eType == 4) nType4++;
+                if (u->m_eType == 5) nType5++;
+                if (u->m_eType == 6) nType6++;
+                if (u->m_eType == 7) nType7++;
+                if (u->m_eType == 8) nType8++;
+                if (u->m_eType == 9) nType9++;
+                if (u->m_eType == 10) nType10++;
+                if (u->m_eType == 11) nType11++;
+                if (u->m_eType == 12) nType12++;
+                if (u->m_eType == 13) nType13++;
             }
-            if (u->m_type >= 100 && u->m_type <= 104) {
-                m_patrols[career][patrol].m_merchantTonnageSunk += u->m_tonnage;
+            if (u->m_eType >= 100 && u->m_eType <= 104) {
+                m_patrols[career][patrol].m_merchantTonnageSunk += u->m_nTonnage;
                 nMerchants++;
             }
-            if (u->m_type >= 300 && u->m_type <= 306)
+            if (u->m_eType >= 300 && u->m_eType <= 306)
                 nPlanes++;
-            float r = STAB_SEL((unsigned)u->m_side < 3 ? m_sideRenown[u->m_side] : 0.0f, m_sideRenown[u->m_side]) * pl->m_tonnage;
+            float r = STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_tonnage;
             if (r > 0)
                 m_careers[career][patrol].m_41c += r * realism;
         }
-        u = u->next;
+        u = (CDestroyedUnit *)u->next;
     }
     m_patrols[career][patrol].m_088[0] = nType0;
     m_patrols[career][patrol].m_088[1] = nType1;
@@ -1748,18 +1749,18 @@ void CGameInfo::UpdateRenownInPatrol(CGameSimView *sim)
     m_patrols[career][patrol].m_warShipsSunkNb = nWarships;
     m_patrols[career][patrol].m_kills = nWarships + nMerchants;
     m_patrols[career][patrol].m_5f00[0] = nPlanes;
-    if (sim->m_7ec->m_31) {   // objective bonuses: reached the patrol grid, patrolled it, completed the patrol
+    if (sim->m_units->m_b31) {   // objective bonuses: reached the patrol grid, patrolled it, completed the patrol
         float bonus = realism * m_renownReachGridObjCompleted;
         renown += bonus;
         m_careers[career][patrol].m_41c += bonus;
     }
-    m_patrols[career][patrol].m_reachGridObjCompleted = sim->m_7ec->m_31;
-    if (sim->m_7ec->m_32) {
+    m_patrols[career][patrol].m_reachGridObjCompleted = sim->m_units->m_b31;
+    if (sim->m_units->m_b32) {
         double bonus = realism * m_renownPatrolGridObjCompleted;   // a double here (the two other blocks: float): sh3.exe adds it
         renown += bonus;                                           // into renown in place (fxch / fadd st(1) / fxch, 0x4e2b11)
         m_careers[career][patrol].m_41c += (float)bonus;           // and stores m_41c without the lea'd address
     }
-    m_patrols[career][patrol].m_patrolGridObjCompleted = sim->m_7ec->m_32;
+    m_patrols[career][patrol].m_patrolGridObjCompleted = sim->m_units->m_b32;
     if (m_1da35c && (m_patrols[career][patrol].m_merchantShipsSunkNb || m_patrols[career][patrol].m_warShipsSunkNb || m_patrols[career][patrol].m_5f00[0])) {
         float bonus = realism * m_renownCompletedPatrol;
         renown += bonus;
@@ -1774,7 +1775,7 @@ void CGameInfo::UpdateRenownInPatrol(CGameSimView *sim)
 // Recomputes the results and the renown of the last patrol from the sunk ship lists
 // stored in the patrol record (career test page).
 // FUNCTION: SH3 0x004e2c10
-void CGameInfo::UpdateRenownForTest(CGameSimView *sim)
+void CGameInfo::UpdateRenownForTest(CGameSim *sim)
 {
     int patrol = m_curPatrol - 1;
     int career = m_curCareer;
@@ -2309,7 +2310,7 @@ void CMsgList::Load(const char *file, int cat)
         }
         rec->m_date = ini.GetPrivateProfileInt(sec, "CrtDate", 0);
         rec->m_time = ini.GetPrivateProfileInt(sec, "CrtTime", 0);
-        g_pGame->m_sim->m_pGameInfo->m_msgLists[cat].Insert(rec, rec->m_date, rec->m_time);
+        g_pGame->m_sim->m_gameInfo->m_msgLists[cat].Insert(rec, rec->m_date, rec->m_time);
         sprintf(sec, "Msg%d", ++i);
         id = ini.GetPrivateProfileInt(sec, "MsgId", -1);
     }
@@ -2688,7 +2689,7 @@ void CGameInfo::SetDatesForCareer(int idx, int)
     sprintf(file, "%s\\data\\cfg\\Careers\\%s\\Crew_Career_%d.cfg", GetUserPath(), g_PlayerName, idx);
     LoadCrewFile(idx, file);
 }
-__forceinline void DatedCrewReport(CGameInfo *, CGameSimView *, int, int, int, long, long);
+__forceinline void DatedCrewReport(CGameInfo *, CGameSim *, int, int, int, long, long);
 // FUNCTION: SH3 0x00500210 (logic fix: the crew message is queued only with the log entry, DatedCrewReport)
 bool CGameInfo::OnEvent(void *p)
 {
@@ -4995,7 +4996,7 @@ void CGameInfo::LoadCrewConfig()
 // Log book entry + crew message [cat][msg] of the watch officer, with a date taken
 // beforehand; stores value into *pFlag once reported.  The `new` is that of the inlined
 // report helper at gameinfo.cpp line 4639 (hence the literal).  FITTED (gi5): `stopCompr` is CrewReport's time-compression tail; both sites pass false (sh3.exe 0x4f91d0 has no SetTimeCompr call), and that folded bool test keeps the function's 44-entry loop rolled as in sh3.exe (codegen-recipes item 80; the fold leaves no code, so the parameter itself is not visible in the binary).
-template <class T> __forceinline void WatchReport(CGameInfo *gi, CGameSimView *sim, int strId, int cat, int msg,
+template <class T> __forceinline void WatchReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                       long date, long time, T value, T *pFlag, bool stopCompr)
 {
     char text[256];
@@ -5003,7 +5004,7 @@ template <class T> __forceinline void WatchReport(CGameInfo *gi, CGameSimView *s
     sprintf(text + strlen(text), "%s", sim->m_getString(strId));
     if (!text[0] || g_crew[2].id == -1 || g_crew[2].m_58 == 2)
         return;
-    sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0));
+    sim->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0));
     if (pFlag)
         *pFlag = value;
     gi->QueueMessage(cat, msg, date, time);
@@ -5023,7 +5024,7 @@ __forceinline sObject *IsOnParentChain(sAutoPointer &ap, SDamageRec *rec)
 // injured crew) and reports hull damage (text 0x253) and worsening damage (0x25c).
 // Returns 1 if some damage got worse, 2 if something is damaged, else 0.
 // FUNCTION: SH3 0x004f91d0 (fableB5: the gauge call written per conning-tower arm; the 44-item loop is rolled as in sh3.exe (WatchReport's folded stopCompr, item 80); gi6: the zone child read at each use; fableS5: WatchReport leaves by an early `return` (its exit is a second edge into the join behind the report, so the tail web of `this` has benefit 0 and is reloaded per block, and the flag pointer is folded into its use: item 188))
-int CGameInfo::CheckDamageStatus(int *msg, CGameSimView *sim, int atSurface, bool *unused)
+int CGameInfo::CheckDamageStatus(int *msg, CGameSim *sim, int atSurface, bool *unused)
 {
     if (g_gameMode == 3)   // museum: no damage reports
         return 0;
@@ -5032,7 +5033,7 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSimView *sim, int atSurface, boo
     int item = 0x40;
     int i;
     if (!m_281830)
-        m_281830 = (int)sim->m_pPlayer->Inst()->FindSubObjectByID(0, 0x2e7a6593, 0);
+        m_281830 = (int)PlayerUnit(sim)->Inst()->FindSubObjectByID(0, 0x2e7a6593, 0);
     if (m_281830) {
         for (SDamageNode *n = ((SDamageCtl *)m_281830)->m_damage; n; n = n->next) {
             SDamageRec *rec = n->m_rec;
@@ -5107,7 +5108,7 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSimView *sim, int atSurface, boo
         text[0] = 0;                                                                          \
         sprintf(text + strlen(text), "%s", sim->m_getString(strId));                          \
         if (text[0] && IsCrewSlotFilled(cat)) {                                               \
-            sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0)); \
+            sim->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0)); \
             QueueMessage(cat, msg, date, time);                                               \
         }                                                                                     \
     } while (0)
@@ -5115,30 +5116,30 @@ int CGameInfo::CheckDamageStatus(int *msg, CGameSimView *sim, int atSurface, boo
 // Log book entry with text strId (if crew slot cat is manned) and crew message [cat][msg],
 // dated date/time.  The `new` is that of the inlined report helper at gameinfo.cpp line
 // 4639 (hence the literal).
-__forceinline void DatedCrewReport(CGameInfo *gi, CGameSimView *sim, int strId, int cat, int msg,
+__forceinline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                           long date, long time)
 {
     char text[256];
     text[0] = 0;
     sprintf(text + strlen(text), "%s", sim->m_getString(strId));
     if (text[0] && gi->IsCrewSlotFilled(cat)) {
-        sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0));
+        sim->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0));
         gi->QueueMessage(cat, msg, date, time);
     }
 }
 
-__forceinline void DatedCrewReport(CGameInfo *gi, CGameSimView *sim, int strId, int cat, int msg,
+__forceinline void DatedCrewReport(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                           long date, long time);
 // Damage crew reports (texts 0x254..0x25f): kind 1/2 selects the report of a hit.
 // FUNCTION: SH3 0x004f97c0
-void CGameInfo::CheckDamageReports(int kind, int side, CGameSimView *sim, bool flag)
+void CGameInfo::CheckDamageReports(int kind, int side, CGameSim *sim, bool flag)
 {
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (side) {
         if (m_1fead2)
             DatedCrewReport(this, sim, 0x25f, 4, 4, date, time);
-        else if (sim->m_pPlayer->m_pDepth->m_74 + sim->m_pPlayer->m_94 > -1.2f) {
+        else if (PlayerUnit(sim)->m_pDepth->m_74 + PlayerUnit(sim)->m_94 > -1.2f) {
             if (m_1fead4)
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
             else if (m_1fead3)
@@ -5166,14 +5167,14 @@ void CGameInfo::CheckDamageReports(int kind, int side, CGameSimView *sim, bool f
 }
 
 #ifdef CP_ENABLED   // community-patch build: DatedCrewReport with the text Stiebler's Fido hook may replace (0x25b)
-__forceinline void DatedCrewReportFido(CGameInfo *gi, CGameSimView *sim, int strId, int cat, int msg,
+__forceinline void DatedCrewReportFido(CGameInfo *gi, CGameSim *sim, int strId, int cat, int msg,
                                        long date, long time)
 {
     char text[256];
     text[0] = 0;
     sprintf(text + strlen(text), "%s", cp::hooks::FidoHullReportText(sim->m_getString(strId)));
     if (text[0] && gi->IsCrewSlotFilled(cat)) {
-        sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0));
+        sim->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, date, time, 0));
         gi->QueueMessage(cat, msg, date, time);
     }
 }
@@ -5183,12 +5184,12 @@ __forceinline void DatedCrewReportFido(CGameInfo *gi, CGameSimView *sim, int str
 // message sequence of CrewReport, with the date taken once at the start; the `new` is
 // that of the inlined report helper, gameinfo.cpp line 4639 (hence the literal).
 // FUNCTION: SH3 0x004fa070
-void CGameInfo::CheckHullReports(int side, CGameSimView *sim, bool flag)
+void CGameInfo::CheckHullReports(int side, CGameSim *sim, bool flag)
 {
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (side) {
-        if (sim->m_pPlayer->m_pDepth->m_74 + sim->m_pPlayer->m_94 > -1.2f) {
+        if (PlayerUnit(sim)->m_pDepth->m_74 + PlayerUnit(sim)->m_94 > -1.2f) {
             if (m_1fead4) {
                 DatedCrewReport(this, sim, 0x25e, 2, 0xb, date, time);
             } else if (m_1fead3) {
@@ -5219,7 +5220,7 @@ __forceinline int ReportVariant(int a3, int a4)
 // Picks the next crew report message (*msg) of the monitoring loop: hull, damage,
 // contacts in range; clears the per-frame alarm counters.
 // FUNCTION: SH3 0x004fa5c0
-void CGameInfo::UpdateMonitoring(int *msg, CGameSimView *sim, bool damage, int a3, int side, bool a5, bool a6, int)
+void CGameInfo::UpdateMonitoring(int *msg, CGameSim *sim, bool damage, int a3, int side, bool a5, bool a6, int)
 {
     int type, dmgB, dmgA;
     int comps[2];
@@ -5282,28 +5283,28 @@ void CGameInfo::UpdateMonitoring(int *msg, CGameSimView *sim, bool damage, int a
 }
 // Naval academy exam score: the renown values of the units sunk (ships, or with !ships aircraft) plus the mission's scored items of type 1; keeps the best result.
 // FUNCTION: SH3 0x004fa8e0
-void CGameInfo::UpdateExamScore(CGameSimView *sim, bool ships)
+void CGameInfo::UpdateExamScore(CGameSim *sim, bool ships)
 {
-    SSunkUnit *u = sim->m_7ec->m_sunk;
+    CDestroyedUnit *u = sim->m_units->m_destroyed.m_pFirst;
     float tonnage = 0;
-    for (int i = 0; i < sim->m_7ec->m_sunkCount; i++) {
+    for (int i = 0; i < sim->m_units->m_destroyed.m_nCount; i++) {
         if (ships) {
-            if ((u->m_type >= 0 && u->m_type <= 13) || (u->m_type >= 100 && u->m_type <= 104)) {
-                SPlatformView *p = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_class, u->m_type);
+            if ((u->m_eType >= 0 && u->m_eType <= 13) || (u->m_eType >= 100 && u->m_eType <= 104)) {
+                SPlatformView *p = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
                 if (p)
                     tonnage += p->m_tonnage;
             }
-        } else if (u->m_type >= 300 && u->m_type <= 306) {
-            SPlatformView *p = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_class, u->m_type);
+        } else if (u->m_eType >= 300 && u->m_eType <= 306) {
+            SPlatformView *p = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
             if (p)
                 tonnage += p->m_tonnage;
         }
-        u = u->next;
+        u = (CDestroyedUnit *)u->next;
     }
     int score = 0;
-    for (int k = 0; k < sim->m_7e4->m_items.size(); k++)
-        if (sim->m_7e4->m_items[k]->m_type == 1)
-            score += sim->m_7e4->m_items[k]->m_score;
+    for (int k = 0; k < sim->m_mission->m_objectives.size(); k++)
+        if (sim->m_mission->m_objectives[k]->m_nState == 1)
+            score += sim->m_mission->m_objectives[k]->m_nRenown;
     float total = score + tonnage;
     if (total > g_AcademyResults[m_examIdx])
         g_AcademyResults[m_examIdx] = total;
@@ -5312,7 +5313,7 @@ void CGameInfo::UpdateExamScore(CGameSimView *sim, bool ships)
 // Crew report state machine, every 10 s of game time: sets the time compression limit,
 // keeps the career date, evaluates the damage state and picks the next report (*state).
 // FUNCTION: SH3 0x004fa9f0
-void CGameInfo::UpdateReports(int *state, CGameSimView *sim, float dt)
+void CGameInfo::UpdateReports(int *state, CGameSim *sim, float dt)
 {
     float &timer = *(float *)&m_1feac0;
     if (!m_1da364) {
@@ -5361,7 +5362,7 @@ void CGameInfo::UpdateReports(int *state, CGameSimView *sim, float dt)
         UpdateCareerDate();
     }
     int atSurface;
-    if (sim->m_pGameInfo->m_1da484 || sim->m_pPlayer->m_pDepth->m_depth + sim->m_pPlayer->m_94 > 0.1f)
+    if (sim->m_gameInfo->m_1da484 || PlayerUnit(sim)->m_pDepth->m_depth + PlayerUnit(sim)->m_94 > 0.1f)
         atSurface = 0;
     else
         atSurface = 1;
@@ -5372,15 +5373,15 @@ void CGameInfo::UpdateReports(int *state, CGameSimView *sim, float dt)
     if (*state >= 0x4e) {   // states 0x4e and up: the boat is lost; tell the unit config
         SDamageCtl *ctl = (SDamageCtl *)m_281830;
         if (ctl)
-            ((CUnitsConfigCalls *)sim->m_7ec)->OnUnitDestroyed(ctl->m_unit, ctl->m_parent, 0);
+            sim->m_units->OnUnitDestroyed((CUnit *)ctl->m_unit, ctl->m_parent, 0);
         return;
     }
-    if (sim->m_7ec->m_6c - g_5fd310 - g_5fd30c
+    if (sim->m_units->m_nCampaignDay - g_5fd310 - g_5fd30c
         < g_crewSlotPos[g_CampaignMode][3].y + g_crewSlotPos[g_CampaignMode][2].y * 2) {
         *state = 0x52;
         return;
     }
-    if ((g_gameMode == 0 || g_gameMode == 6) && !m_1feaca && sim->m_7ec->m_30 && !atSurface && !m_1fea8c)
+    if ((g_gameMode == 0 || g_gameMode == 6) && !m_1feaca && sim->m_units->m_b30 && !atSurface && !m_1fea8c)
         *state = 0x4d;
     if (m_1fea70 > 0)   // priority: hits on the enemy, new enemy contacts, then the per-state monitoring below
         GetHullMessage(state, damage, atSurface, (int)sim);
@@ -5661,14 +5662,14 @@ void CGameInfo::UpdateReports(int *state, CGameSimView *sim, float dt)
 //
 //
 //
-__forceinline void CrewReportEntry(CGameInfo *gi, CGameSimView *sim, int strId, int cat, bool *pFlag,
+__forceinline void CrewReportEntry(CGameInfo *gi, CGameSim *sim, int strId, int cat, bool *pFlag,
                                           int msg, long d, bool v, long t)
 {
     char text[256];
     text[0] = 0;
     sprintf(text + strlen(text), "%s", sim->m_getString(strId));
     if (text[0] && gi->IsCrewSlotFilled(cat)) {
-        sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, d, t, 0));
+        sim->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, 4639) CLogText(text, 0, cat, d, t, 0));
         if (pFlag)
             *pFlag = v;
         gi->QueueMessage(cat, msg, d, t);
@@ -5680,7 +5681,7 @@ __forceinline void CrewReportEntry(CGameInfo *gi, CGameSimView *sim, int strId, 
 
 // Crew report: log book entry with text strId, then crew message msg of category 0
 // (inlined into its callers; its `new` is gameinfo.cpp line 4639).
-__forceinline void CGameInfo::CrewReport(CGameSimView *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr)
+__forceinline void CGameInfo::CrewReport(CGameSim *sim, int strId, int cat, const bool &value, bool *pFlag, int msg, bool stopCompr)
 {
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
@@ -5738,15 +5739,15 @@ void CGameInfo::QueueMessage(int cat, int idx, long date, long time)
 
 // Writes a log book entry and queues the crew message (lines 4693/4696).
 // FUNCTION: SH3 0x004efb40
-void CGameInfo::PostLogMessage(const char *text, int cat, CGameSimView *sim, int idx, bool setVals, int *vals)
+void CGameInfo::PostLogMessage(const char *text, int cat, CGameSim *sim, int idx, bool setVals, int *vals)
 {
     long date, time;
     GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (cat == -1)
-        sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, __LINE__) CLogText(text, 0, cat, date, time, 0));
+        sim->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, __LINE__) CLogText(text, 0, cat, date, time, 0));
     else
     if (IsCrewSlotFilled(cat)) {
-        sim->m_7ec->Log()->AddEntry((CLogEntry*)new(__FILE__, __LINE__) CLogText(text, 0, cat, date, time, 0));
+        sim->m_units->m_log3.AddEntry((CLogEntry*)new(__FILE__, __LINE__) CLogText(text, 0, cat, date, time, 0));
         if (idx != -1) {
             if (setVals) {
                 for (int k = 0; k < 7; k++)
@@ -5772,7 +5773,7 @@ bool CGameInfo::TakeAlarmFlags()
 // periscope depth (m_1fead2), or any ship within 150 m showing its bow to us within 90 deg
 // (m_1fead4).  Distances are those of sUnitContact::DistanceTo (metres, presumably).
 // STUB: SH3 0x004efd50 (branch layout of the side test (constant 1 kept in ebx))
-void CGameInfo::CheckContactsInRange(CGameSimView *sim, int periscope)
+void CGameInfo::CheckContactsInRange(CGameSim *sim, int periscope)
 {
     for (sUnitContact *c = g_pContactList; c; c = (sUnitContact *)c->next) {
         int side = c->m_side;
@@ -5879,9 +5880,9 @@ void CGameInfo::ComputeCrewQualification()
 // 15 scene units (depth + m_94 < -15; 150 m if the unit is the usual 10 m) and 0x203 deeper
 // than 17; each fires once per crossing and stops time compression.
 // FUNCTION: SH3 0x004fb150 (gi3: each report as a `?:` statement, FITTED: the `!flag` exit then reaches the first tail copy, as in sh3.exe; CrewReport rebuilt, see there)
-void CGameInfo::CheckDepthReports(CGameSimView *sim, float)
+void CGameInfo::CheckDepthReports(CGameSim *sim, float)
 {
-    CPlayerUnit *p = sim->m_pPlayer;
+    CPlayerUnit *p = PlayerUnit(sim);
     m_1feacd = p->m_pDepth->m_depth + p->m_94 < -15.0f;
     m_1feacd && m_1feacd != m_1feacc ? CrewReport(sim, 0x202, 0, m_1feacd, &m_1feacc, 7, true)
         : (void)0;
@@ -5896,7 +5897,7 @@ void CGameInfo::CheckDepthReports(CGameSimView *sim, float)
 // big-endian dwords, single bytes and length-prefixed strings.  Serialize below inlines
 // them until cl's inline budget runs out; past that point it calls the out-of-line
 // copies (ReadInt 0x409430, WriteInt 0x429230).
-class CNetStream : public MsgNet::CMsgStream { public: bool ReadBytes(void *data, unsigned int n); bool WriteString(const char *s); }; class CGameInfoStream : public CNetStream   // the two out-of-line helpers by the name their definers give them (SH3/Pages/NetStream.h CNetStream: ReadBytes 0x4b36b0 MisContacts.obj, WriteString 0x409660 Game.obj; fableL20, alias-decisions.md)
+class CGameInfoStream : public CNetStream   // on SH3/Pages/NetStream.h CNetStream (through Mission/MisUnitsConfig.h; the two out-of-line helpers by the name their definers give them: ReadBytes 0x4b36b0 MisContacts.obj, WriteString 0x409660 Game.obj; fableL20, alias-decisions.md)
 {
 public:
     bool WriteByte(unsigned char v);

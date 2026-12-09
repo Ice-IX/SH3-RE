@@ -17,7 +17,7 @@
 
 class CGameInfo;
 
-// The player's submarine unit (CGameSimView::m_pPlayer); an sRuntimeInstance.
+// The player's submarine unit (CGameSim::m_pPlayer); an sRuntimeInstance.
 // SDepthInfo: m_depth + the unit's m_94 is the boat's vertical position (negative below the
 // surface: > 0.1 counts as surfaced, < -15 / -17 trigger the depth reports); m_74 + m_94 >
 // -1.2 is the periscope-depth test.  Units: scene units, presumably 10 m each as the scene
@@ -52,57 +52,15 @@ struct CPlayerUnit
 #include "../Mission/MisSelection.h"
 bool IsBowAspect(class CEarthCoords *pos, float *dir, CEarthCoords *target, float angle);    // 0x490a70 (RadioReports.cpp)
 
-// A destroyed unit of the patrol (list at CLogbookHolder+0x27f8).
-struct SSunkUnit
-{
-    PAD(0, 4);
-    SSunkUnit *next;                // +0x04
-    PAD(8, 0xc);
-    char      *m_name;              // +0x0c
-    char      *m_class;             // +0x10
-    int        m_tonnage;           // +0x14
-    EUnitType  m_type;              // +0x18
-    int        m_side;              // +0x1c
-};
-struct CLogbookHolder
-{
-    PAD(0, 0x30);
-    bool       m_30;                // +0x30  (UpdateReports: one condition of report state 0x4d)
-    bool       m_31;                // +0x31  patrol grid reached (RenownReachGridObjCompleted)
-    bool       m_32;                // +0x32  patrol grid patrolled (RenownPatrolGridObjCompleted)
-    PAD(0x33, 0x6c);
-    int        m_6c;                // +0x6c  (CMisUnitsConfig; scene.h calls it m_nCampaignDay)
-    PAD(0x70, 0x27f8);
-    SSunkUnit *m_sunk;              // +0x27f8
-    int        m_sunkCount;         // +0x27fc
-    int        m_2800;              // +0x2800
-    int        m_2804;              // +0x2804  tonnage tally used as the patrol tonnage when the player is side 2
-    int        m_2808;              // +0x2808  the same for side 1
-    class CLogbook *Log() { return (class CLogbook *)((char *)this + 0x27e8); }
-};
-// Score items of the naval academy exam (CGameSimView::m_7e4).
-struct SExamItem { PAD(0, 0x20); int m_type; int m_score; };   // +0x20, +0x24
-struct SExamHolder { PAD(0, 0x27ec); TVector<SExamItem *> m_items; };
+// Score items of the naval academy exam (CGameSim::m_7e4).
 // The simulation data (CSimData; platforms library at +0x40).
-struct SSimDataView { PAD(0, 0x40); CPlatformsLibrary m_platforms; };
 // CPlatform's tonnage (+0x24) and renown value (+0x28; the field is named m_tonnage, but
 // every renown sum multiplies it, while the tonnage sums take m_24).
 struct SPlatformView { PAD(0, 0x24); float m_24; float m_tonnage; };   // +0x24 tonnage, +0x28 renown value
 
 #include "../Mission/Logging.h"   // CLogbook, CLogText (vtable 0x5237a4: Load, Save; no destructor slot)
 
-// CMisUnitsConfig's virtuals (CGameSimView::m_7ec, Mission/MisUnitsConfig.h), up to slot 6.
-class CUnitsConfigCalls
-{
-public:
-    virtual void vf00();
-    virtual void vf01();
-    virtual void vf02();
-    virtual void vf03();
-    virtual void vf04();
-    virtual void vf05();
-    virtual void OnUnitDestroyed(void *unit, sObject *killer, int cause);   // [6] 0x4bb740
-};
+// CMisUnitsConfig's virtuals (CGameSim::m_7ec, Mission/MisUnitsConfig.h), up to slot 6.
 // The player's damage controller (sub-object {0, 0x2e7a6593} of the player unit, CGameInfo::m_281830).
 struct SDamageCtl { PAD(0, 0x2c); sObject *m_parent; PAD(0x30, 0x130); void *m_unit; PAD(0x134, 0x2bc); SDamageNode *m_damage; };
 // Damage zones of the player's boat (list g_FullSelNodes, node +0x14); children are zones too.
@@ -144,30 +102,16 @@ public:
     virtual char *GetFlags(unsigned int id, int a, int b);     // [3]
 };
 
-// The simulation front end (CGame::m_sim, CGame+0xd8).  Only the members gameinfo uses.
-struct CGameSimView
-{
-    PAD(0, 0x20);
-    sRuntimeInstance *m_20;         // +0x20  root of the simulation objects
-    PAD(0x24, 0x7e4);
-    SExamHolder *m_7e4;             // +0x7e4
-    SSimDataView *m_simData;        // +0x7e8
-    CLogbookHolder *m_7ec;          // +0x7ec  (log book at +0x27e8)
-    PAD(0x7f0, 0x7f8);
-    struct CPlayerUnit *m_pPlayer;  // +0x7f8
-    PAD(0x7fc, 0x82c);
-    _SYSTEMTIME m_time;             // +0x82c  current game date/time (16 bytes)
-    CGameInfo *m_pGameInfo;         // +0x83c
-    PAD(0x840, 0x948);
-    char *(*m_getString)(int id);   // +0x948  string table lookup
-};
+#include "GameSim.h"                // CGameSim (CGame::m_sim, CGame+0xd8)
+// The player's unit object (CGameSim::m_player) as gameinfo reads it.
+inline CPlayerUnit *PlayerUnit(CGameSim *sim) { return (CPlayerUnit *)sim->m_player; }
 
 // sh3.exe's game object (SH3/Game.h); gameinfo only reads m_sim.
 class CGame
 {
 public:
     PAD(0, 0xd8);
-    CGameSimView *m_sim;                // +0xd8
+    CGameSim *m_sim;                    // +0xd8
 };
 extern CGame *g_pGame;              // 0x5449b0
 

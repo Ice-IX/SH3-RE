@@ -39,9 +39,10 @@ struct sMessageData
 };
 
 class CGameSim;
-// CGameInfo, and gameinfo_decls.h's views of the game (CGame, g_pGame) and of its simulation (CGameSimView:
+// CGameInfo, and gameinfo_decls.h's views of the game (CGame, g_pGame) and of its simulation (CGameSim:
 // m_7ec the units config with its log book at +0x27e8, m_pGameInfo; was this file's CGameInterface / CCareer view)
 #include "../../game/gameinfo.h"
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (CGameSim::m_units: the patrol log m_log3)
 
 #include "../../Menu/RadioReports.h"
 extern CRadioReports *g_pRadioReports;  // 0x55408c

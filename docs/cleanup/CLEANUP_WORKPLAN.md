@@ -481,8 +481,31 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   CDummySlot, CMsgList) and (b) gameinfo_decls.h's own views of the game (CGame, CGameSimView, CLogbookHolder =
   CMisUnitsConfig) give way to SH3/Game.h's CGame and game/scene.h's CGameSim: the CGame / CGameSim hub comes first.
 
-Next in step 3: the CGame / CGameSim hub, then GameShared.h's CGameInfo;
-SH3Commands, CMenuStrings and the rest by count.
+- **CGame / CGameSim hub**, CGameSim part: GameShared.h's CGameSim view (with its CMissionState view of +0x7ec)
+  and gameinfo_decls.h's CGameSimView go; the SH3 pages, Menu, gameinfo and sh3commands use game/GameSim.h
+  (m_career -> m_gameInfo, m_7ec -> m_units, m_7f8 -> m_player, m_7e4 -> m_mission, m_7e8 -> m_simData,
+  m_79c -> m_terrain, m_824 / m_828 -> m_seconds / m_hours, m_904 -> m_postEffect, m_20 -> subObjects, m_time a
+  SYSTEMTIME; GameSim's +0x948 is the string lookup m_getString, +0x940 m_bRestartRequested). CGameInfo's
+  signatures take CGameSim*. gameinfo reads the real CMisUnitsConfig (m_b30..32, m_nCampaignDay, m_log3,
+  m_destroyed; its CLogbookHolder / SSunkUnit / CUnitsConfigCalls views go), CMission::m_objectives (SExamHolder:
+  CObjective m_nState / m_nRenown), CSimData (SSimDataView) and SH3/Pages/NetStream.h's CNetStream (its own copy
+  goes). Found (names only, from the binary and the callers): sim +0x80c is the Sun object (0x4d6e52 finds the
+  light "Sun" and gives it the CSunHalo), so 0x473850 'IsPeriscopeRaised' is **IsSunUp** (the periscope compass
+  is dark by day, green at night); sim +0x3d0 is m_water.m_sea.m_windSpeed (the barracks' bad weather);
+  CDestroyedUnit +0x18 is an EUnitType and +0x1c the unit's **side** (MisUnits passes unit->m_nSide; gameinfo
+  indexes [RENOWN] NEUTRAL/ALLIED/AXIS with it), not 'merchant / warship / other'. Left as views for later hubs:
+  CPlayerUnit (the player's unit object, gameinfo's PlayerUnit(sim)), SoundSM's CLogbookView and Game.cpp's /
+  PageSaveInGame's one-member CMisUnitsConfig views (CMisUnitsConfig: 5 definitions; Mission/MisUnitsConfig.h does
+  not yet fit the SH3 TUs: SFlotilla, GetMultiplayerMaster). V1: one function differs,
+  CGameInfo::UpdateRenownInPatrol (VS2022 register / stack-slot allocation only: one more local, the address
+  arithmetic of m_patrols[career][patrol].m_sunkShips[n] in another order; the same memory reads and writes).
+  Five builds with the old view shapes inside the function bring it back to 730 instructions but still move one
+  slot, so the CGameSim switch itself causes it: **accepted by the user (2026-12-09)**. sh3: 144 classes in more
+  than one file.
+
+Next in step 3: the rest of the hub (the CGame copies: gameinfo_decls.h's view, MenuCmd_decls.h,
+SoundCmd_decls.h; Sim/Sim.h's stand-in), then GameShared.h's CGameInfo; SH3Commands, CMenuStrings and the rest
+by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

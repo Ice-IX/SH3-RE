@@ -9,18 +9,18 @@ struct CDestroyedUnit : public sAutoList {
     char* m_pszName;                // +0c
     char* m_pszClass;               // +10
     int m_nTonnage;                 // +14
-    int m_nType;                    // +18 unit type
-    int m_nCategory;                // +1c 0..2: merchant / warship / other
+    EUnitType m_eType;              // +18 unit type
+    int m_nSide;                    // +1c the unit's side 0..2 (MisUnits.cpp passes unit->m_nSide; gameinfo: [RENOWN] NEUTRAL/ALLIED/AXIS)
     float m_pos[3];                 // +20 where it was sunk
     long m_nDate;                   // +2c yyyymmdd
     long m_nTime;                   // +30 hhmm
 
-    CDestroyedUnit(char* name, char* cls, int tonnage, int type, int category, float* pos, SYSTEMTIME st);
+    CDestroyedUnit(char* name, char* cls, int tonnage, int type, int side, float* pos, SYSTEMTIME st);
     // noinline + in-class: ??_G calls it (cl would inline it), and only so it is emitted right after ??_G (0x4c8370 after 0x4c8350; out of line ??_G waits for it).
     __declspec(noinline) virtual ~CDestroyedUnit() { if (m_pszName) EngFree(m_pszName); if (m_pszClass) EngFree(m_pszClass); }
 };
 
-// Tally per category (size 0x20).
+// Tally per side (size 0x20).
 struct CDestroyedUnits {
     CDestroyedUnit* m_pFirst;       // +00
     int m_nCount;                   // +04
@@ -39,7 +39,7 @@ struct CDestroyedUnits {
 
     void Clear();
     CDestroyedUnit* Add(CDestroyedUnit* unit);
-    CDestroyedUnit* Add(char* name, char* cls, int tonnage, int type, int category, float* pos, SYSTEMTIME st);
+    CDestroyedUnit* Add(char* name, char* cls, int tonnage, int type, int side, float* pos, SYSTEMTIME st);
 };
 
 // Air-strike settings (Data/Cfg/AirStrike.cfg, section [AirStrikeSettings]; the key names are in

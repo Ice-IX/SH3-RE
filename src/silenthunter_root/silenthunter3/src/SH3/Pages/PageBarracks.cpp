@@ -3190,7 +3190,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
                     m_370b = false;
                     char* fmt = MenuStr(0x2cc);
                     STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(0x27f)), MenuStr(0x27f))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(0x27f)))   // UI-12
-                    CareerB()->PostLogMessage(m_35dc, 0, (CGameSimView*)g_pGame->m_sim, 1, false, 0);
+                    CareerB()->PostLogMessage(m_35dc, 0, g_pGame->m_sim, 1, false, 0);
                 }
                 if (CareerUnitB()
                     && *(char**)(*(char**)((char*)CareerUnitB() + 0x320) + 4) != (char*)CareerUnitB() + 0x300
@@ -3198,7 +3198,7 @@ float CPageBarracks::GetSkill(int cat, float* value)
                     m_370a = false;
                     char* fmt = MenuStr(0x2cc);
                     STAB_DO(StabFmtCut(m_35dc, sizeof(m_35dc), fmt, "s", StabSLen(MenuStr(0x280)), MenuStr(0x280))) STAB_ORIG(sprintf(m_35dc, fmt, MenuStr(0x280)))   // UI-12
-                    CareerB()->PostLogMessage(m_35dc, 0, (CGameSimView*)g_pGame->m_sim, 0, false, 0);
+                    CareerB()->PostLogMessage(m_35dc, 0, g_pGame->m_sim, 0, false, 0);
                 }
             }
             *value = sum / g_56f0cc[j];
@@ -10030,7 +10030,7 @@ void CPageBarracks::UpdateCrew(float dt)
     float maxOther = 0.0f;
     float maxTube = 0.0f;
     float maxZ = 0.0f;
-    CareerInfo()->IsPlayerAtSurface((CGameSimView*)g_pGame->m_sim);
+    CareerInfo()->IsPlayerAtSurface(g_pGame->m_sim);
     for (SBkDamageNode* n = PB_AT(SBkDamageCtl*, 0x288c)->m_damage; n; n = n->next) {
         SBkDamageRec* rec = n->m_rec;
         if (rec->m_134 == 1) {

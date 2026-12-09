@@ -343,7 +343,7 @@ void SubCmd::ShowMessage(int type, int textID, int category, int value, bool onc
     params.extra[4] = -1;
     params.extra[5] = -1;
     params.value = value;
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, true, (int *)&params);
+    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, true, (int *)&params);
 }
 
 // FUNCTION: SH3 0x005111a0
@@ -360,7 +360,7 @@ void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID
     char text[512];
     char *format = g_MenuStrings.GetString(textID);
     STAB_DO(char *v_ = g_MenuStrings.GetString(valueTextID); if (StabFmtOk(format, "s", sizeof(text), strlen(v_ ? v_ : "(null)"))) sprintf(text, format, v_); else StabFmtPlain(text, format, sizeof(text))) STAB_ORIG(sprintf(text, format, g_MenuStrings.GetString(valueTextID)))   // UI-12
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
+    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, false, 0);
 }
 
 // FUNCTION: SH3 0x00511270
@@ -368,7 +368,7 @@ void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
 {     // FITTED (emission order)
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "ff", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)a, (double)(int)b); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), (double)(int)a, (double)(int)b))   // UI-12
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
+    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, false, 0);
 }
 
 // FUNCTION: SH3 0x00511310
@@ -376,7 +376,7 @@ void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 {     // FITTED (emission order)
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "d", sizeof(text), 0)) sprintf(text, fmt_, value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), value))   // UI-12
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSimView *)GetGame(), category, false, 0);
+    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, false, 0);
 }
 
 // FUNCTION: SH3 0x00511380

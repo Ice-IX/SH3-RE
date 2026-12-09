@@ -9,7 +9,7 @@
 #include "../Kernel/Kernel.h"
 
 // ---- game/gameinfo.h types, as the SH3 TUs see them.  gameinfo.h itself cannot be included
-// here (gameinfo_decls.h has its own CGame, SCrewRec and CGameSimView views), so this is a
+// here (gameinfo_decls.h has its own CGame, SCrewRec and CGameSim views), so this is a
 // view with the same class/struct keywords and method signatures; the field names are the
 // ones the SH3 TUs use.
 
@@ -247,7 +247,7 @@ struct CCrewModelNames {
     char _pad_7f60[0x7fb4 - 0x7f60];
 };
 class CGameSim;
-struct CGameSimView;           // game/gameinfo_decls.h's view of CGameSim (in CGameInfo's signatures)
+struct CGameSim;           // game/gameinfo_decls.h's view of CGameSim (in CGameInfo's signatures)
 class CIniFile;
 // The game info object (game/gameinfo.cpp's CGameInfo, 0x281840 bytes) at CGameSim+0x83c.
 // Former page views merged here: CCareerB/C/D/E/I/K/M/S/U, CCareerFiles, PageFinal's and
@@ -268,12 +268,12 @@ public:
     int GetCurrentCareer();                                         // 0x4e06d0
     void LoadCrewFile(int idx, const char* file);                   // 0x4e0770
     void SaveCrewFile(int idx, const char* file);                   // 0x4e0cc0
-    void GetValue1feaa0(int* out); int IsPlayerAtSurface(CGameSimView* sim);    // 0x4e1a00, 0x4e1a20
+    void GetValue1feaa0(int* out); int IsPlayerAtSurface(CGameSim* sim);    // 0x4e1a00, 0x4e1a20
     bool Get1fea8c();                                               // 0x4e1d70  patrol over
     void DeleteFiles(const char* dir, const char* name); void DeleteCareerFiles(bool all); void DeleteCareersCfg(); void RemovePlayerFolder();   // 0x4e2200, 0x4e2350, 0x4e24a0, 0x4e24e0
     int GetExamGrade(int i); void ApplyAcademyBonus();              // 0x4e2520  academy course 0..4, 0x4e2590
-    void UpdateRenownInPatrol(CGameSimView* sim);                   // 0x4e25f0
-    void UpdateRenownForTest(CGameSimView* sim);                    // 0x4e2c10
+    void UpdateRenownInPatrol(CGameSim* sim);                   // 0x4e25f0
+    void UpdateRenownForTest(CGameSim* sim);                    // 0x4e2c10
     void EvolvePlayerRank(bool inCareer);                           // 0x4e3290
     bool IsCrewSlotFilled(int k);                                   // 0x4e33f0
     bool IsFlagSet46a();                                            // 0x4e4180 (as gameinfo.h; the SH3 callers test al)
@@ -290,10 +290,10 @@ public:
     void ReInitPatrolsFile(const char* player);                     // 0x4f05c0 (0: g_PlayerName)
     void SetCrewConfig(int n); void FindCareerSlot(int* out); void NewCareerSlot(int* out);  // 0x4f8af0, 0x4f8b90, 0x4f8d70
     void GetSavedFilesPerPatrol(int idx);                           // 0x4f8f80
-    int CheckDamageStatus(int* msg, CGameSimView* sim, int atSurface, bool* unused);    // 0x4f91d0
-    void UpdateExamScore(CGameSimView* sim, bool ships);            // 0x4fa8e0
-    void UpdateReports(int* state, CGameSimView* sim, float dt);    // 0x4fa9f0
-    void PostLogMessage(const char* text, int cat, CGameSimView* sim, int idx, bool setVals, int* vals); void QueueMessage(int cat, int idx, long date, long time);   // 0x4efb40, 0x4ef9e0
+    int CheckDamageStatus(int* msg, CGameSim* sim, int atSurface, bool* unused);    // 0x4f91d0
+    void UpdateExamScore(CGameSim* sim, bool ships);            // 0x4fa8e0
+    void UpdateReports(int* state, CGameSim* sim, float dt);    // 0x4fa9f0
+    void PostLogMessage(const char* text, int cat, CGameSim* sim, int idx, bool setVals, int* vals); void QueueMessage(int cat, int idx, long date, long time);   // 0x4efb40, 0x4ef9e0
     void LoadCareer(int idx, int mode);                             // 0x4fe8d0
     void SetDatesForCareer(int idx, int flag);                      // 0x4ff730
     // defined in SH3/Pages/PageLayout.cpp (thiscall: the callers load ecx = career)

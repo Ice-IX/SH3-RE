@@ -134,7 +134,7 @@ void CPageFinal::SaveScrollOrigin()
 void CPageFinal::Refresh()
 {
     CCareer* career = g_pGame->m_sim->m_gameInfo;
-    ((CGameInfo*)career)->UpdateReports(&career->m_1fea58, (CGameSimView*)g_pGame->m_sim, 11.0f);
+    ((CGameInfo*)career)->UpdateReports(&career->m_1fea58, g_pGame->m_sim, 11.0f);
     MenuPage::Refresh();
     Show(false, 0, true);
     m_state = 0;
@@ -240,8 +240,8 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                     break;
                 }
                 bool unused = false;
-                g_pGame->m_sim->m_gameInfo->CheckDamageStatus(&g_pGame->m_sim->m_gameInfo->m_1fea58, (CGameSimView*)g_pGame->m_sim,
-                    g_pGame->m_sim->m_gameInfo->IsPlayerAtSurface((CGameSimView*)g_pGame->m_sim), &unused);
+                g_pGame->m_sim->m_gameInfo->CheckDamageStatus(&g_pGame->m_sim->m_gameInfo->m_1fea58, g_pGame->m_sim,
+                    g_pGame->m_sim->m_gameInfo->IsPlayerAtSurface(g_pGame->m_sim), &unused);
                 int patrol = g_pGame->m_sim->m_gameInfo->m_curPatrol;
                 int cur = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
                 if (g_pGame->m_sim->m_gameInfo->m_281838) {
@@ -259,7 +259,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 STAB_ORIG(MissionStateF(g_pGame->m_sim)->m_log.Save(path))
                 g_pGame->m_sim->m_gameInfo->ComputeCrewQualification();
                 g_pGame->m_sim->m_gameInfo->m_1d9cec = true;
-                g_pGame->m_sim->m_gameInfo->UpdateRenownInPatrol((CGameSimView*)g_pGame->m_sim);
+                g_pGame->m_sim->m_gameInfo->UpdateRenownInPatrol(g_pGame->m_sim);
                 g_pGame->m_sim->m_gameInfo->EvolveCrewExperience();
                 StartNewPatrol();
                 g_pGame->m_sim->m_gameInfo->m_1d9e40 = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
@@ -346,10 +346,10 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                 case 1:
                 case 3:
                 case 4:
-                    g_pGame->m_sim->m_gameInfo->UpdateExamScore((CGameSimView*)g_pGame->m_sim, true);
+                    g_pGame->m_sim->m_gameInfo->UpdateExamScore(g_pGame->m_sim, true);
                     break;
                 case 2:
-                    g_pGame->m_sim->m_gameInfo->UpdateExamScore((CGameSimView*)g_pGame->m_sim, false);
+                    g_pGame->m_sim->m_gameInfo->UpdateExamScore(g_pGame->m_sim, false);
                     break;
                 }
                 g_pGame->m_sim->m_gameInfo->EvolvePlayerRank(false);

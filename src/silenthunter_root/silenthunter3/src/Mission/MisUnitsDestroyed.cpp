@@ -11,11 +11,11 @@ void CDestroyedUnits::Clear()
 CDestroyedUnit* CDestroyedUnits::Add(CDestroyedUnit* unit)
 {
     unit->Link(GetListTail((sAutoList**)&m_pFirst)); m_nCount++;
-    STAB_RETV((unsigned)unit->m_nCategory > 2, unit) m_nTonnage[unit->m_nCategory] += unit->m_nTonnage; m_nUnits[unit->m_nCategory]++;   // MIS-14: side outside 0..2: listed, not tallied
+    STAB_RETV((unsigned)unit->m_nSide > 2, unit) m_nTonnage[unit->m_nSide] += unit->m_nTonnage; m_nUnits[unit->m_nSide]++;   // MIS-14: side outside 0..2: listed, not tallied
     return unit;
 }
 // FUNCTION: SH3 0x004c8250
-CDestroyedUnit::CDestroyedUnit(char* name, char* cls, int tonnage, int type, int category, float* pos, SYSTEMTIME st)
+CDestroyedUnit::CDestroyedUnit(char* name, char* cls, int tonnage, int type, int side, float* pos, SYSTEMTIME st)
     : sAutoList(0)
 {
     if (name) {
@@ -32,8 +32,8 @@ CDestroyedUnit::CDestroyedUnit(char* name, char* cls, int tonnage, int type, int
         m_pszClass = 0;
     }
     m_nTonnage = tonnage;
-    m_nType = type;
-    m_nCategory = category;
+    m_eType = (EUnitType)type;
+    m_nSide = side;
     m_nDate = (st.wYear * 100 + st.wMonth) * 100 + st.wDay;
     m_nTime = st.wHour * 100 + st.wMinute;
     m_pos[0] = pos[0];
@@ -54,13 +54,13 @@ CDestroyedUnit::CDestroyedUnit(char* name, char* cls, int tonnage, int type, int
 // CDestroyedUnit `scalar deleting destructor'
 
 // FUNCTION: SH3 0x004c83b0
-CDestroyedUnit* CDestroyedUnits::Add(char* name, char* cls, int tonnage, int type, int category, float* pos, SYSTEMTIME st)
+CDestroyedUnit* CDestroyedUnits::Add(char* name, char* cls, int tonnage, int type, int side, float* pos, SYSTEMTIME st)
 {
-    CDestroyedUnit* unit = new(__FILE__, __LINE__) CDestroyedUnit(name, cls, tonnage, type, category, pos, st);
+    CDestroyedUnit* unit = new(__FILE__, __LINE__) CDestroyedUnit(name, cls, tonnage, type, side, pos, st);
     unit->Link(GetListTail((sAutoList**)&m_pFirst));
     m_nCount++;
-    STAB_RETV((unsigned)category > 2, unit) m_nTonnage[category] += tonnage;   // MIS-14
-    m_nUnits[category]++;
+    STAB_RETV((unsigned)side > 2, unit) m_nTonnage[side] += tonnage;   // MIS-14
+    m_nUnits[side]++;
     return unit;
 }
 
