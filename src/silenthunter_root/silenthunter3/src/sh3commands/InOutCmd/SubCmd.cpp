@@ -403,7 +403,7 @@ bool SubCmd::CheckTorpedoReload()
         switch (tube->CanFire(-1, 1, 0, 0)) {
         case 0:
             if (tube->m_flooded == 0.0f) {
-                ((Game *)GetGameMessageBox())->m_interface->m_bLaunchRequest = true;
+                ((Game *)GetCommandsSim())->m_interface->m_bLaunchRequest = true;
                 return true;
             }
             ShowMessage(2, 0x292, -1, 0, true);
@@ -923,7 +923,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Fire_torpedo:
                 if (FireTorpedo())
-                    ((Game *)GetGameMessageBox())->m_interface->m_bTorpedoFired = true;
+                    ((Game *)GetCommandsSim())->m_interface->m_bTorpedoFired = true;
                 break;
             case CMD_Activate_deckgun:
                 if (SelectGunCompartment(m_sub, 7))

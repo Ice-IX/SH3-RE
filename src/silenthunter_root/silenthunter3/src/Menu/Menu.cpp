@@ -13,11 +13,7 @@
 #include "MenuStub.h"
 
 // sh3commands (SH3Commands.cpp); same declarations as SH3/_pending_game_decls.h.
-class SH3Commands {
-public:
-    static const char* GetCommandName(int cmd);             // 0x50f2f0
-    static int GetCommandID(const char* name);              // 0x50f1c0
-};
+#include "../sh3commands/SH3Commands.h"   // SH3Commands
 
 extern void* g_p5449ac;                                     // 0x5449ac (Game.cpp) colour table
 

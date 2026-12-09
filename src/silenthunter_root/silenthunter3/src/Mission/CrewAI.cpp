@@ -1293,9 +1293,8 @@ void CGunCrewTask::Update(float dt)
     }
 }
 
-struct SGameView { char _a[0x7f8]; void* m_pPlayer; };
-struct SGameUIView { char _a[0x2c]; SGameView* m_pView; };
-class SH3Commands { public: static SH3Commands* s_pSH3Commands; };  // 0x6307b8 (sh3commands), read as SGameUIView
+#include "../sh3commands/SH3Commands.h"   // SH3Commands::s_pSH3Commands 0x6307b8: its target is the simulation
+#include "../game/GameSim.h"
 void Selection_Set(sUnitContact* c, int kind, int param);   // 0x4b8bf0 (MisSelection.cpp)
 
 // Target the nearest visual enemy contact within 8 km that passes the type filter (only for the
@@ -1305,8 +1304,8 @@ void CTargetTask::SelectNearestEnemy(bool (*filter)(int))
 {
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
-        SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0; STAB_DO(if (!v) return)   // MIS-66
-        if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_pPlayer)
+        CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
+        if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_player)
             Selection_Set(c, 2, 0);
     }
 }
@@ -1316,8 +1315,8 @@ void CGunCrewTask::SelectNearestEnemyForGuns(bool (*filter)(int))
 {
     sUnitContact* c = g_pContactsMgr->FindNearest(&m_pOwner->m_pos, m_pOwner->m_n124, 1, 8000.0f, filter);
     if (c && c->m_kind != 0 && c->m_kind != 3) {
-        SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0; STAB_DO(if (!v) return)   // MIS-66
-        if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_pPlayer)
+        CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return)   // MIS-66
+        if (((void**)((void**)m_pOwner->m_pHandler)[0x84 / 4])[0x2c / 4] == v->m_player)
             Selection_Set(c, 3, 0);
     }
 }
@@ -1684,7 +1683,7 @@ static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUni
 }
 // FUNCTION: SH3 0x004c2ab0 -- the CEarthCoords copy is made in the inlined SelectInSights (tenth sweep)
 void CGunCrewTask::SelectTargetInSights()
-{   SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0; STAB_DO(if (!v) return) SCrewUnitView* unit = CrewUnit(m_pOwner); if (((void**)unit)[0x2c / 4] != v->m_pPlayer) return;   // MIS-66
+{   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return) SCrewUnitView* unit = CrewUnit(m_pOwner); if (((void**)unit)[0x2c / 4] != v->m_player) return;   // MIS-66
     SelectInSights(this, m_pOwner, unit); }
 
 // FUNCTION: SH3 0x004c2f20
@@ -2389,8 +2388,8 @@ static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, s
 }
 // FUNCTION: SH3 0x004c4490 -- FITTED (sonnet-4c4490c): the in-TU callee stand-ins above give the unit load no order edge against the pos copy's stores (sh3.exe 0x4c4535 sinks the vptr/m_fY stores behind push esi/push eax)
 void CTargetTask::SelectAttackTarget()
-{   SGameView* v = SH3Commands::s_pSH3Commands ? ((SGameUIView*)SH3Commands::s_pSH3Commands)->m_pView : 0;
-    STAB_DO(if (!v || !g_pSubWeapon || !g_pSubWeapon->m_pTDC) return) if (((void**)CrewUnit(m_pOwner))[0x2c / 4] != v->m_pPlayer) return;   // MIS-66, MIS-65
+{   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0;
+    STAB_DO(if (!v || !g_pSubWeapon || !g_pSubWeapon->m_pTDC) return) if (((void**)CrewUnit(m_pOwner))[0x2c / 4] != v->m_player) return;   // MIS-66, MIS-65
     sUnitContact* best = 0; float bestGyro = 3.4028235e38f;
     CTDC* tdc = g_pSubWeapon->m_pTDC;
     int side = g_pSubWeapon->m_pTDC->IsSternTube(tdc->GetNextTube(-1));

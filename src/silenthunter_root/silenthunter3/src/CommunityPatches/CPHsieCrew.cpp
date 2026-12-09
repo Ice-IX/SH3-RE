@@ -29,11 +29,7 @@ extern int g_CampaignMode;                  // 0x5f603c (game/gameinfo_decls.h)
 struct sAutoList;
 extern sAutoList* g_FullSelNodes;           // 0x5547d4 (Mission/MisSelection.cpp; read as SZoneNode)
 class InOutCmd;
-class SH3Commands                           // sh3commands/SH3Commands.h (only the member used here)
-{
-public:
-    static InOutCmd* s_pCmdList;            // 0x6307bc
-};
+#include "../sh3commands/SH3Commands.h"   // SH3Commands (s_pCmdList 0x6307bc)
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 class MenuCmd                               // sh3commands/InOutCmd/MenuCmd.h (only the member used here)
 {

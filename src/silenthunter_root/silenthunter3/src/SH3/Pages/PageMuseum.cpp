@@ -29,6 +29,7 @@ CPageMuseum::CPageMuseum(MenuItem* parent, const char* name)
     m_subs = true;
 }
 #include "../../Stability/Stability.h"
+#include "../../sh3commands/SH3Commands.h"   // CGame::m_panel
 // FUNCTION: SH3 0x00467080
 void CPageMuseum::SaveScrollOrigin()
 {
@@ -442,8 +443,8 @@ void CPageMuseum::ShowUnit()
         nu->m_waypoints.m_data[k]->m_fY = alt;
     cfg->SetupUnit(nu);
     SendCommand(0x44, (int)nu->m_pObject, 0, 0);
-    if (g_pGame->m_panel && g_pGame->m_panel->m_visible)
-        ((sRefTarget*)g_pGame->m_panel)->Action(0.016666668f);
+    if (g_pGame->m_panel && g_pGame->m_panel->running)
+        g_pGame->m_panel->Action(0.016666668f);
     g_pGame->m_sim->Action(0.016666668f);
     for (int n = 100; n; n--)
         nu->m_pObject->Action(0.016666668f);

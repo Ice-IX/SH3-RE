@@ -312,27 +312,20 @@ found:
     return i;
 }
 
-struct SMessageBox {
-    char _a[0x83c];
-    class CGameInfo* m_pDisplay;    // +83c
-};
-#include "../game/gameinfo.h"      // CGameInfo::PostLogMessage 0x4efb40
-struct SGameUI {
-    char _a[0x2c];
-    SMessageBox* m_pMessages;   // +2c
-};
-class SH3Commands { public: static SH3Commands* s_pSH3Commands; };  // 0x6307b8 (sh3commands), read as SGameUI
+#include "../game/gameinfo.h"      // CGameInfo::PostLogMessage 0x4efb40; CGameSim
+#include "../sh3commands/SH3Commands.h"   // SH3Commands::s_pSH3Commands 0x6307b8
 char* __cdecl GetMenuString(int id);   // 0x403ed0 (SH3 Game.cpp; windows.h makes it GetMenuStringA)
 
-inline SMessageBox* GetMessageBox()
+// The simulation: the target of the commands controller (CGame attaches m_sim to it, SH3/Game.cpp).
+inline CGameSim* CommandsSim()
 {
-    return SH3Commands::s_pSH3Commands ? ((SGameUI*)SH3Commands::s_pSH3Commands)->m_pMessages : 0;
+    return SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0;
 }
 
 // FUNCTION: SH3 0x004b8480
-SMessageBox* GetGameMessageBox()
+CGameSim* GetCommandsSim()
 {
-    return GetMessageBox();
+    return CommandsSim();
 }
 
 // A2-EXE-08: the menu string copied as text, as sprintf would print a string without conversions: a NULL string
@@ -353,8 +346,8 @@ static void StabCopyMsgText(char *d, const char *s, unsigned int n)
 void ShowGameMessage(int kind, int id, int arg)
 {
     char text[512];
-    STAB_RET(!GetMessageBox()) STAB_DO(StabCopyMsgText(text, GetMenuString(id), sizeof text)) STAB_ORIG(sprintf(text, GetMenuString(id)))   // MIS-27: the menu string is text, not a format; no message box: nothing to show; A2-EXE-08: NULL-safe, "%%" printed as "%" as before
-    GetMessageBox()->m_pDisplay->PostLogMessage(text, kind, (CGameSim*)GetMessageBox(), arg, false, 0);
+    STAB_RET(!CommandsSim()) STAB_DO(StabCopyMsgText(text, GetMenuString(id), sizeof text)) STAB_ORIG(sprintf(text, GetMenuString(id)))   // MIS-27: the menu string is text, not a format; no message box: nothing to show; A2-EXE-08: NULL-safe, "%%" printed as "%" as before
+    CommandsSim()->m_gameInfo->PostLogMessage(text, kind, CommandsSim(), arg, false, 0);
 }
 
 struct SUnitPos {

@@ -245,8 +245,8 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     SetTextLanguage(lang);
     SetLanguage(1, g_MainCfg.GetPrivateProfileInt("SETTINGS", "VoicesLanguage", 0));
     SetLanguage(2, g_MainCfg.GetPrivateProfileInt("SETTINGS", "KeybLanguage", 0));
-    m_panel = (IGamePanel*)new SH3Commands(0);
-    m_panel->Attach(m_sim, 0, 0);
+    m_panel = new SH3Commands(0);
+    m_panel->Assign(m_sim, 0, 0);
     m_multiplayer = sRuntimeClass::Create("Multiplayer.Master", NULL, (unsigned)m_sim, 0);
     m_sound = (sRefTarget*)sRuntimeClass::Create("SHSound", (sRuntimeInstance**)((char*)m_sim + 0x20),
                                               (unsigned)m_sim, 0);
@@ -482,8 +482,8 @@ void CGame::LeaveGame()
     if (m_sound)
         m_sound->Message(1, 0, 0);
     SH3Commands::PopContext();
-    if (m_panel && m_panel->m_visible)
-        m_panel->Hide();
+    if (m_panel && m_panel->running)
+        m_panel->Stop();
     if (m_cameraManager)
         m_cameraManager->Release();
     m_cameraManager = NULL;
@@ -1239,8 +1239,8 @@ void CGame::ReleaseCameraManager()
 void CGame::HidePanel()
 {
     SH3Commands::PopContext();
-    if (m_panel && m_panel->m_visible)
-        m_panel->Hide();
+    if (m_panel && m_panel->running)
+        m_panel->Stop();
 }
 
 // IGamePause (registered with the time compression manager): pausing enters the "Pause"
@@ -1391,8 +1391,8 @@ void CGame::Action(float dt)
             if (net)
                 net->Action(dt);
         }
-        if (g_pExitPrompt_r3 && !g_pExitPrompt_r3->m_running && m_panel && m_panel->m_visible)
-            ((sRefTarget*)m_panel)->Action(dt);
+        if (g_pExitPrompt_r3 && !g_pExitPrompt_r3->m_running && m_panel && m_panel->running)
+            m_panel->Action(dt);
     }
     if ((g_pExitPrompt_r3 && !g_pExitPrompt_r3->m_running) || joining) {
         MenuItem::Action(dt);
@@ -2211,8 +2211,8 @@ void CGame::ReturnToGame(const char* context)
         if (!session || session->GetMode() != 1)
             GetTimeComprManager()->vf06(1, 1.0f);
     }
-    if (m_panel && !m_panel->m_visible)
-        m_panel->Show();
+    if (m_panel && !m_panel->running)
+        m_panel->Reset();
     EnterContext(context);
     Resume();
 }

@@ -67,10 +67,7 @@ void DrawValue(sCamera* cam, float value, float x, float y, unsigned int color, 
                char* suffix, int precision);                                // 0x448830
 void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, unsigned int flags); // 0x448900
 // sh3commands (SH3Commands.cpp)
-class SH3Commands {
-public:
-    static int GetCommandID(const char* name);                  // 0x50f1c0
-};
+#include "../sh3commands/SH3Commands.h"   // SH3Commands
 
 // The player's contact (its position report and, through the selection holder, the mission unit).
 #include "../Mission/MisContacts.h"

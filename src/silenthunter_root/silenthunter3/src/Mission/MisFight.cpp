@@ -1546,9 +1546,6 @@ bool __cdecl HasAAGun(struct SUnitSim* unit);      // 0x4b8260
 //
 //
 
-struct SGameView { char _a[0x7f8]; void* m_pPlayer; };
-struct SGameUIView { char _a[0x2c]; SGameView* m_pView; };
-class SH3Commands { public: static SH3Commands* s_pSH3Commands; };  // 0x6307b8 (sh3commands), read as SGameUIView
 void Selection_Set(sUnitContact* c, int kind, int param);   // 0x4b8bf0 (MisSelection.cpp)
 
 //

@@ -13,18 +13,7 @@
 // Objects the game holds that sh3.exe only calls through their vtables.  Slot numbers
 // are proven by the calls; the names are placeholders until the classes are known.
 class CGameSim;
-struct IGamePanel {             // CGame::m_panel (+0xdc), class with ctor 0x50fa50 (sh3commands)
-    // constructed as SH3Commands (_pending_game_decls.h; ctor 0x50fa50, sh3commands/SH3Commands.cpp)
-    virtual ~IGamePanel(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10();
-    virtual void Show();                                // slot 11 (+0x2c)
-    virtual void Hide();                                // slot 12 (+0x30)
-    virtual void Attach(CGameSim* sim, int, int);       // slot 13 (+0x34)
-    char _pad_04[0x3c - 4];
-    bool m_visible;             // +0x3c
-    char _pad_3d[0x6dc - 0x3d];
-};
+class SH3Commands;              // CGame::m_panel (sh3commands/SH3Commands.h)
 
 // The member object at CGame+0x10c (net game settings); its constructor 0x403ee0 is
 // emitted in Game.cpp.
@@ -140,7 +129,7 @@ public:
     sRefTarget* m_sound;                // +0xd0  "SHSound" runtime instance
     sRuntimeInstance* m_multiplayer;    // +0xd4  "Multiplayer.Master" runtime instance
     CGameSim* m_sim;                    // +0xd8  (0x94c bytes) the simulation: scene, camera, career/game info
-    IGamePanel* m_panel;                // +0xdc  the in-game command panel (SH3Commands)
+    SH3Commands* m_panel;               // +0xdc  the command dispatcher (a controller of m_sim)
     struct CSubTargeting* m_e0;         // +0xe0 (Mission/MisTargeting.cpp; Pages/PagesG_ext.h)
     ICameraManager* m_cameraManager;    // +0xe4
     class CPlatformsInfo* m_platforms;  // +0xe8  (Mission/PlatformsInfo.h's class key)

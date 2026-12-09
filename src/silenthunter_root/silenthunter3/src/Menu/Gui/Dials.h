@@ -11,12 +11,7 @@
 #include "../Kernel/Kernel.h"
 #include "menucontrols.h"           // ../Menubase/ via /I
 
-class SH3Commands {
-public:
-    static bool PostCommand(int cmd, int p1, int p2, int p3);  // 0x50f780
-    static int GetCommandID(const char* name);                  // 0x50f1c0
-    static int GetCommandMask(const char* names, char separator);   // 0x50f2b0
-};
+#include "../../sh3commands/SH3Commands.h"   // SH3Commands
 
 #define DIAL_DEG2RAD    0.017453292f
 #define DIAL_PI         3.1415925f

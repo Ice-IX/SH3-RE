@@ -209,7 +209,7 @@ sRuntimeInstance *FindTubeSystem(sRuntimeInstance *obj);   // 0x4b6050
 bool TargetWithAAGun(sUnitContact *c);              // 0x4b48c0 (MisTargeting.cpp; mans the flak gun)
 bool TargetWithDeckGun(sUnitContact *c);            // 0x4b47b0 (MisTargeting.cpp; mans the deck gun)
 float RandomFloat(float lo, float hi);              // 0x417ee0
-struct SMessageBox; SMessageBox *GetGameMessageBox();   // 0x4b8480 (Mission Logging.cpp)
+class CGameSim; CGameSim *GetCommandsSim();   // 0x4b8480 (Mission/UnitUtils.cpp): SH3Commands' target, the simulation
 void ResetContactDisplayInfo(sUnitContact *c);      // 0x4b2ab0 (Mission MisContacts.cpp)
 
 // SH3/Pages/PageGame.h: sends its message to every swept object (ctor 0x44bf30, out of line here).

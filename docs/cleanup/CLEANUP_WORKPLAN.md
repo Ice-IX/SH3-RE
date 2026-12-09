@@ -540,8 +540,18 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   PageRecognitionManual's CMisSelection, and the CMenuStrings copies of RadioReports, CPHsieCore and CPHsieCrew.
   sh3: 131 classes in more than one file.
 
-Next in step 3: SH3Commands (then MenuCmd's CGame view), CMenuStrings (Menu's MapTools / NavMap, CPHsieRadio
-copies), CMisUnitsConfig, and the rest by count.
+- **SH3Commands**: the ten copies (SH3/_pending_game_decls.h, Menu's Menu / MapTools / NavMap / UnitPicker /
+  Gui/Dials.h, Mission's ContactSettings / CrewAI / MisFight / UnitUtils, CPHsieCrew) give way to
+  sh3commands/SH3Commands.h. Found: SH3Commands is a controller of the simulation (CGame attaches m_sim with
+  Assign), so s_pSH3Commands->target is the CGameSim. Mission's game UI views (SGameUIView +0x2c -> SGameView,
+  SGameUI +0x2c -> SMessageBox +0x83c) are sController::target -> CGameSim (m_player +0x7f8, m_gameInfo +0x83c);
+  0x4b8480 GetGameMessageBox is GetCommandsSim. SH3/Game.h's IGamePanel view goes: CGame::m_panel is
+  SH3Commands*, its Show / Hide / Attach / m_visible are sController's Reset / Stop / Assign / running, and
+  PageGame's slot-14 Query is FindCmdHandler.
+
+Next in step 3: MenuCmd_decls.h's views (CGame, with MenuPage, CEventCamPage, CRecognitionManual, CMenu, CMenuInput:
+SH3/Game.h pulls in the real menubase classes, so they go together; CameraCmd's GAME_REMOTE_CAM is CGame::m_multiplayer),
+CMenuStrings (Menu's MapTools / NavMap, CPHsieRadio copies), CMisUnitsConfig, and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

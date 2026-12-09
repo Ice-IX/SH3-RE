@@ -5,18 +5,8 @@
 
 #include "../Kernel/Kernel.h"
 
-// ---------------------------------------------------------------- sh3commands (SH3Commands.cpp)
-class SH3Commands {
-public: static SH3Commands* s_pSH3Commands;                 // 0x6307b8 (Mission and the pages read it as the game UI)
-    static unsigned short PopContext();                     // 0x50f660
-    static bool IsContextActive(const char* name);          // 0x50f690
-    static bool PostCommand(int cmd, int p1, int p2, int p3);  // 0x50f780
-    static void SetLanguage(int language);                  // 0x50f850
-    static void NotifyContextChanged(unsigned short ctx);   // 0x50f630
-    static const char* GetCommandName(int cmd); static int GetCommandID(const char* name);             // 0x50f2f0, GetCommandID 0x50f1c0
-    SH3Commands(sRuntimeInstance **list); char _d[0x6dc];  // ctor 0x50fa50 (CGame::m_panel), sizeof(SH3Commands)
-};
-unsigned short EnterContext(const char* name);              // 0x50fa30
+// ---------------------------------------------------------------- sh3commands
+#include "../sh3commands/SH3Commands.h"   // SH3Commands (ctor 0x50fa50, sizeof 0x6dc: CGame::m_panel), EnterContext 0x50fa30
 
 // ---------------------------------------------------------------- menubase
 // From the menubase library's headers (found through /I ../Menubase/, which gives the

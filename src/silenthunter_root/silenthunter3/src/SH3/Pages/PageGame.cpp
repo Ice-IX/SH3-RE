@@ -421,13 +421,7 @@ extern CGameSim* g_pMonitorSim;         // 0x5fefc0 (game/GameInfoSensor.cpp; al
 //
 void ResetCampaignState();              // 0x4445d0
 void StopTime(bool stop, bool force);   // 0x403f90
-struct IGamePanelLG {                   // CGame::m_panel
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13();
-    virtual int Query(unsigned int id); // slot 14 (+0x38)
-};
+#include "../../sh3commands/SH3Commands.h"   // CGame::m_panel
 struct IBarrierG {                      // the local multiplayer object's 0xbac27c49 answer
     virtual void _v00();
     virtual void Enter(int a);          // slot 1 (+0x04)
@@ -577,7 +571,7 @@ void CPageGame::ResetAlpha()
         ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ReleaseSunkCommanders();
     }
     if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_7fc ? 12 : 9, 0, 0, 0);
-    m_108 = g_pGame->m_panel ? ((IGamePanelLG*)g_pGame->m_panel)->Query(0x736dc21a) : 0;
+    m_108 = g_pGame->m_panel ? (int)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
     Show(true, 0, true);
 }
 

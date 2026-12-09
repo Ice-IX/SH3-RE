@@ -263,10 +263,7 @@ extern CMenuInput g_MenuInput;          // 0x565560
 
 class CTerrainMaps;
 // sh3commands (SH3Commands.cpp)
-class SH3Commands {
-public:
-    static int GetCommandID(const char* name);                  // 0x50f1c0
-};
+#include "../sh3commands/SH3Commands.h"   // SH3Commands
 
 // The terrain colour layer (TerrainPal.cpp).
 class CTerrainPal {

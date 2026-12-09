@@ -18,11 +18,7 @@ STAB_SWITCH(FixCrewHoverZoom, 1)
 static void* s_stabZoomCam;     // the camera object that got the hover's zoom-in step (0: none pending)
 #line 10
 
-class SH3Commands {
-public:
-    static int GetCommandID(const char* name);                  // 0x50f1c0
-    static bool PostCommand(int cmd, int p1, int p2, int p3);   // 0x50f780
-};
+#include "../sh3commands/SH3Commands.h"   // SH3Commands
 bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3commands)
 extern CMenuFontList* g_pMenuFonts;                             // 0x544998 (Game.cpp)
 
