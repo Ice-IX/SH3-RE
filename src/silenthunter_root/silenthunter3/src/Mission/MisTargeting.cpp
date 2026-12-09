@@ -59,11 +59,7 @@ struct SContactView;                   // CrewAI.cpp's view of sUnitContact (IsI
 #include "MisSelection.h"             // CMisSelection (its view: PlayerBoatCtl.h), the selection's globals
 
 #include "GunTargeting.h"
-struct CWeaponStations {            // MisFight.cpp (0x34 bytes)
-    char _a[0x34];
-    CWeaponStations(struct sObject* unit);      // 0x4c03f0 (the definer's signature, MisFight.h / CrewAI.cpp; was SContactObject*, an alias name of the exact-array link: fableL7)
-    void Update(float dt);                      // 0x4c11f0
-};
+#include "WeaponStations.h"
 
 float __cdecl RandomFloat(float lo, float hi);                          // 0x417ee0
 void __cdecl ShowGameMessage(int channel, int id, int arg);                 // 0x4b8490

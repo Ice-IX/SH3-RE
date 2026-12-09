@@ -160,14 +160,7 @@ public:
 };
 #include "../../Mission/TDC.h"
 #include "../../Mission/GunTargeting.h"
-class CWeaponStations {
-public:
-    bool IsSelectedWeaponManned();                              // 0x4c04a0
-    bool IsAuto();                                              // 0x4c04f0
-    int GetTurretAmmo();                                        // 0x4c0570
-    float GetSelectedWeaponElevation();                         // 0x4c0580
-    float GetTurretBearing();                                   // 0x4c05c0
-};
+#include "../../Mission/WeaponStations.h"
 #include "../../Mission/SubTargeting.h"
 extern CSubTargeting* g_pSubWeapon;                             // 0x5546c4
 struct SStepTable;

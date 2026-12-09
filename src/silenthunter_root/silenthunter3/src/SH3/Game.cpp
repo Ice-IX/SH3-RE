@@ -451,7 +451,7 @@ void CGame::EnterGame()
     ShowCursor(FALSE);
     m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_7f8, m_sim->m_7ec, (void*)m_sim->m_79c);
     if (g_pMenuFonts && m_e0->m_pStations)
-        m_e0->m_pStations->font = g_pMenuFonts->GetFont(15);
+        m_e0->m_pStations->m_n24 = (int)g_pMenuFonts->GetFont(15);   // the stations' +0x24 (the turret mode: see WeaponStations.h)
     CreateCameraManager();
     ReturnToGame("Game");
     new CContactsManager((sRuntimeInstance**)((char*)m_sim + 0x24), (SOwner*)((char*)m_sim + 0x82c), m_platforms);

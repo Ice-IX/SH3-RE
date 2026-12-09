@@ -268,16 +268,7 @@ struct STube                    // Mission MisEvTrigObj.h
     float m_fFlooding;          // +0x30
 };
 // Player-side helper driving the boat's weapon stations (Mission MisFight.h; CSubTargeting +0x24).
-class CWeaponStations
-{
-public:
-    bool IsSelectedWeaponManned();          // 0x4c04a0
-    void ToggleSelectedWeaponManned();      // 0x4c0500
-    void ToggleAuto();                      // 0x4c0540
-    void FireTurret();                      // 0x4c0550
-    void SetDirection(float d);             // 0x4c05f0
-    void SetSelectedWeaponFireMode(bool single);    // 0x4c0620
-};
+#include "../../Mission/WeaponStations.h"
 #include "../../Mission/GunTargeting.h"
 #include "../../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;  // 0x5546c4 (Mission MisContacts.cpp)

@@ -56,11 +56,7 @@ struct CMenuGameV {                                         // CGame (SH3/Game.h
     CRadioReports *m_ec;                                    // +0xec
 };
 #define GAME ((CMenuGameV *)g_pGame)
-class CWeaponStations {                                     // Mission/MisFight.h
-public:
-    bool IsSelectedWeaponManned();                          // 0x4c04a0
-    bool IsSelectedWeaponEnabled();                         // 0x4c0680 (MisFight.cpp; the caller tests al)
-};
+#include "../Mission/WeaponStations.h"
 #include "../Mission/GunTargeting.h"
 #include "../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;                         // 0x5546c4 (MisContacts.cpp)

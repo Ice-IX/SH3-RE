@@ -103,43 +103,7 @@ struct SWeaponSystem {
     }
 };
 
-// Player-side helper driving the boat's weapon stations.
-class CWeaponStations {
-public:
-    bool m_bBusy;                              // +00
-    sObject* m_pUnit;                          // +04
-    SWeaponSystem* m_pWeapons;                 // +08
-    sController* m_pCtl;                       // +0c
-    int m_n10;                                 // +10
-    int m_n14;                                 // +14
-    int m_n18;                                 // +18
-    float m_fBearing;                          // +1c
-    CTurretCtl* m_pTurret;                     // +20
-    int m_n24;                                 // +24
-    float m_fDirection;                        // +28
-    bool m_b2c;                                // +2c
-    bool m_bAuto;                              // +2d
-    int m_nSelected;                           // +30
-
-    CWeaponStations(sObject* unit);
-    int FindSelectedWeapon();
-    bool IsSelectedWeaponManned();
-    bool IsAuto();
-    void ToggleSelectedWeaponManned();
-    void ToggleAuto();
-    void FireTurret();
-    int GetTurretAmmo();
-    float GetSelectedWeaponElevation();
-    float GetTurretBearing();
-    void SetDirection(float d);
-    void SetSelectedWeaponFireMode(bool single);
-    bool IsSelectedWeaponEnabled();
-    void Update(float dt);
-    void Aim(float dt);
-    void TrackTargets(float dt, CWeaponCtl* w);
-    bool EvaluateTarget(CWeaponCtl* w, sController* ctl, struct sUnitContact* c, CUnit* unit, float* bearing,
-                        float* range);
-};
+#include "WeaponStations.h"      // CWeaponStations
 
 //////////////////////////////////////////////////////////////////////////////
 // Crew AI: one CCrewAI per boat, made of small tasks that react to crew orders.
