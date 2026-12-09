@@ -82,7 +82,7 @@ struct CSensorsCtl : public sRenderController {
     float m_fEfficiency[10];        // +204 crew efficiency of each sensor's station
     float m_fMaxRange[10];          // +22c misnamed: the sensor's damage level, >= 0.6 disables it
     struct SSubController* m_pSub;  // +254 the own unit's controller (class 0x2dd99997)
-    struct SContactUnit* m_pUnit;   // +258 the own unit's mission record (CUnit)
+    CUnit* m_pUnit;                 // +258 the own unit's mission record
     float m_fUnitHeading;           // +25c own unit's heading (deg), the reference of target bearings
     float m_fCrewEfficiency;        // +260 misnamed: GetObjectHeading's value, the reference angle of target elevations
     float m_fFatigue;               // +264 misnamed: GetValue318 of the own unit (>= 0.001), divides the own-speed term

@@ -282,10 +282,10 @@ struct SRadioContact;
 struct SContact { char _c00[0x11c]; int m_nKind; };          // sUnitContact view
 #ifndef MISCONTACTS_H   // (a TU that includes MisContacts.h first sees the real class; the view is for the others)
 struct CContactsManager {                                      // MisContacts.cpp
-    void ForgetUnit(struct SContactUnit* unit);             // 0x4b2ad0
-    struct sUnitContact* FindContact(SContactUnit* unit);   // 0x4b2a40
+    void ForgetUnit(CTypeID* unit);             // 0x4b2ad0
+    struct sUnitContact* FindContact(CTypeID* unit);   // 0x4b2a40
     void RemoveContact(void* unit);                         // 0x4b3120
-    sUnitContact* UpdateContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
+    sUnitContact* UpdateContact(CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
                                 float range, unsigned int flags, int type, int side, int sound);   // 0x4b3710 (callers cast to SRadioContact)
 }; extern CContactsManager* g_pContactsMgr;                       // 0x5546a0
 #endif

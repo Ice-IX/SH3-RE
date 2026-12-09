@@ -67,7 +67,7 @@ SYSTEMTIME g_StartDate;               // 0x554a8c mission start time
 void __cdecl OnEngineUnitRemoved(CUnit* unit)
 {
     if (g_pContactsMgr)
-        g_pContactsMgr->ForgetUnit((SContactUnit*)unit);
+        g_pContactsMgr->ForgetUnit((CTypeID*)unit);
 }
 
 // Back to the empty state between missions: engine, players, logs, kill lists, settings files,
@@ -292,7 +292,7 @@ void CMisUnitsConfig::SpawnRandomGroups()
                 unsigned int seed = Random32();
                 CCreateRndGrpInstMsg* msg = new CCreateRndGrpInstMsg(false);
                 msg->Init(m_id, (SNetEntity*)group, (SNetEntity*)inst, seed);
-                g_pContactsMgr->ForgetUnit((SContactUnit*)inst);
+                g_pContactsMgr->ForgetUnit((CTypeID*)inst);
                 g_pSim->m_mission->CreateGroupFromRndGroupInst(group, inst);
                 MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             } else {
@@ -310,7 +310,7 @@ void CMisUnitsConfig::RemoveGroup(CUnitGroup* group)
         CUnit* unit = group->m_units[i];
         unit->m_pGroup = 0;
         g_pSim->m_mission->AddUnit(unit);
-        SContact* c = (SContact*)g_pContactsMgr->FindContact((SContactUnit*)unit);
+        SContact* c = (SContact*)g_pContactsMgr->FindContact((CTypeID*)unit);
         if (c)
             c->m_nKind = 2;
     }
@@ -335,7 +335,7 @@ void CMisUnitsConfig::RemoveUnitFromGroup(CUnit* unit, CUnitGroup* group)
             EngFree(group->m_pWaypoints);
         group->m_pWaypoints = 0;
     }
-    SContact* c = (SContact*)g_pContactsMgr->FindContact((SContactUnit*)unit);
+    SContact* c = (SContact*)g_pContactsMgr->FindContact((CTypeID*)unit);
     if (c)
         c->m_nKind = 2;
     if (group->m_units.m_size == 0) {
@@ -360,7 +360,7 @@ void CMisUnitsConfig::OnUnitRemoved(CUnit* unit)
 {
     if (unit->m_pGroup)
         RemoveUnitFromGroup(unit, unit->m_pGroup);
-    g_pContactsMgr->ForgetUnit((SContactUnit*)unit);
+    g_pContactsMgr->ForgetUnit((CTypeID*)unit);
     if (m_pPlayerUnit == unit)
         m_pPlayerUnit = 0;
     for (int i = 0; i < 32; i++) {
@@ -433,7 +433,7 @@ void CMisUnitsConfig::ReleaseUnit(CUnit* unit)
     unit->m_bSpawned = true;
     if (unit->m_pObject) {
         if (g_pContactsMgr) {
-            SContactSub* c = (SContactSub*)g_pContactsMgr->FindContact((SContactUnit*)unit);
+            SContactSub* c = (SContactSub*)g_pContactsMgr->FindContact((CTypeID*)unit);
             if (c)
                 c->m_pSubObj = 0;
         }
@@ -1245,7 +1245,7 @@ void CGunTargeting::ReportTarget()
     sController* sensor = utl::FindCtl(m_pTarget->m_pObject, 0x2dd99997, true);
     if (sensor) {
         CUnit* t = m_pTarget;
-        m_pContact = g_pContactsMgr->UpdateContact((SContactUnit*)t, now, t, (float*)((char*)sensor + 0xf4), t->m_fHeading,
+        m_pContact = g_pContactsMgr->UpdateContact((CTypeID*)t, now, t, (float*)((char*)sensor + 0xf4), t->m_fHeading,
                                                    GetSpeedKnots((SUnitSim*)sensor), 8, type, side, 1);
     }
 }
@@ -1311,14 +1311,14 @@ void CGunTargeting::UpdateTarget()
         for (sAutoList* n = m_pSight->GetTargets(); n; n = n->next) {
             char* h = *(char**)(*(char**)((char*)n + 0xc) + 0x2c);   // FITTED (hA2): the holder as a local
             SLogTarget* obj = (SLogTarget*)(*(sRuntimeInstance**)(h + 0x20))->FindByID(0xa667529f, 0x7c5c6cff, 0);
-            sUnitContact* c = obj ? g_pContactsMgr->FindContact((SContactUnit*)obj->m_pObject) : 0;
+            sUnitContact* c = obj ? g_pContactsMgr->FindContact((CTypeID*)obj->m_pObject) : 0;
             if (m_pSight->m_pLocked && obj
                 && m_pSight->m_pLocked->m_pObject == ((CUnit*)obj->m_pObject)->m_pObject) {
                 locked = (CUnit*)obj->m_pObject;
                 m_pContact = c;
             }
             if (c)
-                g_pContactsMgr->UpdateContact((SContactUnit*)obj->m_pObject, now, (CEarthCoords*)obj->m_pObject, c->m_samples[0].m_dir, c->m_samples[0].m_fHeading,
+                g_pContactsMgr->UpdateContact((CTypeID*)obj->m_pObject, now, (CEarthCoords*)obj->m_pObject, c->m_samples[0].m_dir, c->m_samples[0].m_fHeading,
                                               c->m_samples[0].m_fSpeed, 8, c->m_type, c->m_side, 1);
         }
     }

@@ -2,8 +2,6 @@
 // sh3.exe, Mission subsystem.  The contact list is what the map, the recognition manual, the
 // crew reports and the targeting work from; the rules (lifetimes, sensor flags, time
 // compression) are described in MisContacts.cpp before CContactsManager::UpdateContact.
-// Note: MisNet.cpp names the SimData class ids differently (0x20001001 group, 0x20001102
-// event); the names used here are this file's reconstruction and not confirmed.
 #ifndef MISCONTACTS_H
 #define MISCONTACTS_H
 
@@ -12,34 +10,9 @@
 class CPlatformsInfo;
 struct SPlatformInfo;
 
-// The objects contacts are made of: units (0x20001000), sensor-less reports (0x20001001)
-// and friendly units (0x20001102).  Only the members used here.
-struct SContactUnitData {           // dynamic state of a unit (SContactUnit::m_pData)
-    CEarthCoords m_pos;             // +00
-    char _a[0x4c - 0x20];
-    int m_nType;                    // +4c
-    char _b[0x5c - 0x50];
-    int m_nSide;                    // +5c
-    char _c[0x78 - 0x60];
-    float m_fSpeed;                 // +78
-};
-struct SContactUnit {
-    virtual unsigned int GetClassID();
-    virtual bool IsKindOf(unsigned int id);
-    sController* m_pController;     // +04 the unit's controller; its target is the unit's 3d object (sObject)
-    char _a[0x0c - 0x08];
-    unsigned short m_wReportID;     // +0c net id of a report (0x20001001)
-    char _b[0x2c - 0x0e];
-    int m_nCount;                   // +2c units in the reported group
-    char _c[0x34 - 0x30];
-    SContactUnitData* m_pData;      // +34 (on a group: CUnitGroup::m_pLeader, MIS-74)
-    char _d[0x3c - 0x38];
-    unsigned short m_wNetID;        // +3c net id of a unit
-    char _e[0x54 - 0x3e];
-    char* m_pszClass;               // +54
-    char _f[0x74 - 0x58];
-    SContactUnit* m_pReporter;      // +74 (misnamed, MIS-74: CUnit::m_pGroup, the unit's group; 0 = none)
-};
+// The objects contacts are made of (SimData): a CUnit (0x20001000), a CUnitGroup (0x20001001) or a
+// CRandomUnitGroupInst (0x20001102), held as their common base CTypeID.  On a unit, CTypeID::m_lTypeID
+// holds the unit's controller (sController*, MisUnits.cpp); its target is the unit's 3d object.
 
 // Controller of a 3d object linking it to its selection target (defined in MisSelection.cpp).
 struct SelTarget : public sRefTarget {
@@ -95,7 +68,7 @@ struct sUnitContact : public sAutoList, public MsgNet::CMessage {
     enum { OBJECT_TYPE = 0xc317 };
     ContactSample m_samples[3];     // +030 newest first
     int m_nSamples;                 // +0f0
-    SContactUnit* m_pUnit;          // +0f4 the contacted unit (0 when lost)
+    CTypeID* m_pUnit;               // +0f4 the contacted unit, group or group instance (0 when lost)
     struct SContactHolder* m_pSubObj;   // +0f8 selection holder of the unit's 3d object
     int m_type;                     // +0fc
     unsigned int m_flags;           // +100 sensor flags of the last report
@@ -157,23 +130,23 @@ struct CContactsManager : public sController, public MsgNet::CMessage, public Ms
     virtual int InstantSave(MsgNet::IMessenger* m, const char* const a, const char* const b);
 
     void ClearNewContacts();
-    bool SelectContact(SContactUnit* unit);
-    sUnitContact* FindContact(SContactUnit* unit);
+    bool SelectContact(CTypeID* unit);
+    sUnitContact* FindContact(CTypeID* unit);
     void SetDisplayInfo(sUnitContact* c, struct SUnitDesc* desc);
-    void ForgetUnit(SContactUnit* unit);
+    void ForgetUnit(CTypeID* unit);
     void RemoveContact(void* unit);                         // 0x4b3120 (void*: MisUnits passes units and groups)
     sUnitContact* GetClosest(int cls);
     void ClearClosest(int cls);
     void UpdateClosest();
     sUnitContact* GetContact(int which, sUnitContact* from);
     void* CycleTarget(void* current, bool backwards);
-    void RemoveUnit(SContactUnit* unit);
+    void RemoveUnit(CTypeID* unit);
     sUnitContact* FindNearest(CEarthCoords* pos, int side, unsigned int flags, float maxDist, bool (*filter)(int));
     sUnitContact* FindNearestEx(CEarthCoords* pos, int side, unsigned int flags, float maxDist, void* ctx,
                                 bool (*filter)(int), bool (*accept)(sUnitContact*, void*));
-    sUnitContact* UpdatePlayerContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir,
+    sUnitContact* UpdatePlayerContact(CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir,
                                       float heading, float speed, int side);
-    sUnitContact* UpdateContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir, float heading,
+    sUnitContact* UpdateContact(CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir, float heading,
                                 float speed, unsigned int flags, int type, int side, int count);
 };
 

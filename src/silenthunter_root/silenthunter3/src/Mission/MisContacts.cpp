@@ -105,7 +105,7 @@ namespace MsgNet { template <> inline IObjectCreator *TObjectCreator<sUnitContac
 namespace MsgNet { template <> inline char const *TObjectCreator<sUnitContact, sUnitContact::OBJECT_TYPE>::GetName() { return "sUnitContact"; } }  // FITTED specialisation (IMessageNet.h returns GetStaticName())
 
 // Contact tracking the given unit, or 0.
-inline sUnitContact* LookupContact(SContactUnit* unit)   // not static (FITTED, item 95): cl emits an unreferenced static copy, which fullcheck counts
+inline sUnitContact* LookupContact(CTypeID* unit)   // not static (FITTED, item 95): cl emits an unreferenced static copy, which fullcheck counts
 {
     if (!unit)
         return 0;
@@ -164,7 +164,7 @@ inline bool IsWarshipType(int type) { if (type >= 0 && type <= 13) return true; 
 inline bool IsMerchantType(int type) { if (type >= 200 && type <= 203) return true; return false; }
 
 // FUNCTION: SH3 0x004b3710
-sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir,
+sUnitContact* CContactsManager::UpdateContact(CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir,
                                               float heading, float speed, unsigned int flags, int type, int side,
                                               int count)
 {
@@ -176,8 +176,8 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
     }
     if (c->m_bRemoved)
         return 0;
-    if (!c->m_pSubObj && unit && unit->GetClassID() == 0x20001000 && unit->m_pController)
-        c->m_pSubObj = (SContactHolder*)((sObject*)unit->m_pController->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+    if (!c->m_pSubObj && unit && unit->GetTypeID() == 0x20001000 && unit->m_lTypeID)
+        c->m_pSubObj = (SContactHolder*)((sObject*)((sController*)unit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     unsigned int visual = flags & 0x40;     // (misnamed, MIS-74: 0x40 is the radio-message flag)
     if (visual && (c->m_flags & 0xf) && time - c->m_samples[0].m_time < 90)
         return 0;
@@ -227,16 +227,16 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
         c->m_type = (IsWarshipType(type) || IsMerchantType(type)) ? 0 : 100;
     }
     c->m_nSizeClass = g_ContactSettings.GetSizeClass(count);
-    if (unit->IsKindOf(0x20001102))
+    if (unit->IsType(0x20001102))
         c->m_kind = CONTACT_FRIENDLY;
-    else if (unit->IsKindOf(0x20001001))
+    else if (unit->IsType(0x20001001))
         c->m_kind = CONTACT_OWN;
-    else if (unit->m_pReporter)
+    else if (((CUnit*)unit)->m_pGroup)
         c->m_kind = CONTACT_SENSOR;
     else
         c->m_kind = CONTACT_REPORTED;
     if (c->m_nSamples == 1 || !c->m_pInfo)
-        c->m_pInfo = unit->IsKindOf(0x20001000) ? m_pPlatforms->Find(unit->m_pszClass) : 0;
+        c->m_pInfo = unit->IsType(0x20001000) ? m_pPlatforms->Find(((CUnit*)unit)->m_pszClass) : 0;
     unsigned int f = c->m_flags;
     c->m_lifetime = (f & 3) ? g_ContactSettings.m_decayPreciseSensor
                   : (f & 0x3c) ? g_ContactSettings.m_decayImpreciseSensor
@@ -261,10 +261,12 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
         }
     }
     if (c->m_kind == CONTACT_SENSOR) {
-        if (STAB_SEL(!LookupContact(unit->m_pReporter) && unit->m_pReporter->m_pData, !LookupContact(unit->m_pReporter))) {   // MIS-57: no group contact for a leaderless group
-            SContactUnitData* d = unit->m_pReporter->m_pData;
-            UpdateContact(unit->m_pReporter, time, &d->m_pos, dir, d->m_fSpeed, speed, flags, d->m_nType, d->m_nSide,
-                          unit->m_pReporter->m_nCount);
+        // MIS-57: no group contact for a leaderless group
+        if (STAB_SEL(!LookupContact(((CUnit*)unit)->m_pGroup) && ((CUnit*)unit)->m_pGroup->m_pLeader,
+                     !LookupContact(((CUnit*)unit)->m_pGroup))) {
+            CUnit* leader = ((CUnit*)unit)->m_pGroup->m_pLeader;
+            UpdateContact(((CUnit*)unit)->m_pGroup, time, leader, dir, leader->m_fHeading, speed, flags, leader->m_eType,
+                          leader->m_nSide, ((CUnit*)unit)->m_pGroup->m_units.m_size);
         }
     }
     if (created)
@@ -281,14 +283,14 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
 
 // The player's own unit is a contact too (g_pOwnContact), refreshed every frame.
 // FUNCTION: SH3 0x004b3490
-sUnitContact* CContactsManager::UpdatePlayerContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos,
+sUnitContact* CContactsManager::UpdatePlayerContact(CTypeID* unit, unsigned long time, CEarthCoords* pos,
                                                     float* dir, float heading, float speed, int side)
 {
     if (!g_pOwnContact) {
         sUnitContact* own = new(__FILE__, __LINE__) sUnitContact(&g_pOwnContact);
         g_pOwnContact = own;
-        if (unit->GetClassID() == 0x20001000 && unit->m_pController)
-            g_pOwnContact->m_pSubObj = (SContactHolder*)((sObject*)unit->m_pController->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+        if (unit->GetTypeID() == 0x20001000 && unit->m_lTypeID)
+            g_pOwnContact->m_pSubObj = (SContactHolder*)((sObject*)((sController*)unit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     }
     if (g_pOwnContact->m_nSamples < 3)
         g_pOwnContact->m_nSamples++;
@@ -307,7 +309,7 @@ sUnitContact* CContactsManager::UpdatePlayerContact(SContactUnit* unit, unsigned
     g_pOwnContact->m_pUnit = unit;
     g_pOwnContact->m_lifetime = 0;
     if (g_pOwnContact->m_nSamples == 1) {
-        g_pOwnContact->m_pInfo = unit->IsKindOf(0x20001000) ? m_pPlatforms->Find(unit->m_pszClass) : 0;
+        g_pOwnContact->m_pInfo = unit->IsType(0x20001000) ? m_pPlatforms->Find(((CUnit*)unit)->m_pszClass) : 0;
         g_pOwnContact->m_pDisplayInfo = g_pOwnContact->m_pInfo;
     }
     return g_pOwnContact;
@@ -414,7 +416,7 @@ void CContactsManager::Action(float dt)
 // FUNCTION: SH3 0x004b29f0
 // The original keeps the search loop unrotated (test at the top, jmp back): goto to a label
 // before the while (codegen-recipes item 6).
-bool CContactsManager::SelectContact(SContactUnit* unit)
+bool CContactsManager::SelectContact(CTypeID* unit)
 {
     sUnitContact* c = g_pContactList;
     g_pSelectedContact = 0;
@@ -433,7 +435,7 @@ next:
 }
 
 // FUNCTION: SH3 0x004b2a40
-sUnitContact* CContactsManager::FindContact(SContactUnit* unit)
+sUnitContact* CContactsManager::FindContact(CTypeID* unit)
 {
     return LookupContact(unit);
 }
@@ -456,7 +458,7 @@ void ResetContactDisplayInfo(sUnitContact* c)
 // The unit is gone from the simulation (despawned/removed): the contact stays as a plain
 // position report but no longer points at the unit or its 3D object.
 // FUNCTION: SH3 0x004b2ad0
-void CContactsManager::ForgetUnit(SContactUnit* unit)
+void CContactsManager::ForgetUnit(CTypeID* unit)
 {
     sUnitContact* c = LookupContact(unit);
     if (c) {
@@ -664,7 +666,7 @@ void CContactsManager::UpdateClosest()
 // The contact of a unit or group the units config removes (MisUnits.cpp RemoveGroup / RemoveUnitFromGroup / Init).
 void CContactsManager::RemoveContact(void* unit)
 {
-    sUnitContact* c = LookupContact((SContactUnit*)unit);
+    sUnitContact* c = LookupContact((CTypeID*)unit);
     if (c) {
         c->m_bRemoved = true;
         c->m_pUnit = 0;
@@ -801,15 +803,15 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
         id.SetNil();
         id.machine = 0;
         if (m_pUnit) {
-            switch (m_pUnit->GetClassID()) {
+            switch (m_pUnit->GetTypeID()) {
             case 0x20001000:
-                id.id = m_pUnit->m_wNetID;
+                id.id = ((CUnit*)m_pUnit)->m_ID.id;
                 break;
             case 0x20001001:
-                id.id = m_pUnit->m_wReportID;
+                id.id = ((CUnitGroup*)m_pUnit)->m_ID.id;
                 break;
             case 0x20001102:
-                id.id = m_pUnit->m_wNetID;
+                id.id = ((CRandomUnitGroupInst*)m_pUnit)->m_ID.id;
                 break;
             }
         }
@@ -821,10 +823,10 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
         ar->Serialize(&id);
         m_pUnit = 0;
         if (!id.IsNil())
-            m_pUnit = (SContactUnit*)CSimData::ms_pstSimData->m_pIDManager->FindObject(id);
+            m_pUnit = (CTypeID*)CSimData::ms_pstSimData->m_pIDManager->FindObject(id);
         m_pSubObj = 0;
-        if (m_pUnit && m_pUnit->GetClassID() == 0x20001000 && m_pUnit->m_pController)
-            m_pSubObj = (SContactHolder*)((sObject*)m_pUnit->m_pController->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+        if (m_pUnit && m_pUnit->GetTypeID() == 0x20001000 && m_pUnit->m_lTypeID)
+            m_pSubObj = (SContactHolder*)((sObject*)((sController*)m_pUnit->m_lTypeID)->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     }
     ar->SerializeBlock(&m_type, 4);
     ar->SerializeInt(&m_flags);

@@ -689,7 +689,7 @@ bool CMisUnitsConfig::HandleMessage(MsgNet::IBaseObject* from)
         CRandomUnitGroupInst* inst = (CRandomUnitGroupInst*)FindSimObject(msg->m_inst);
         if (!group || !inst)
             break;
-        g_pContactsMgr->ForgetUnit((SContactUnit*)inst);
+        g_pContactsMgr->ForgetUnit((CTypeID*)inst);
         g_pSim->m_mission->CreateGroupFromRndGroupInst(group, inst);
         RandomSeed(seed);
         return true;

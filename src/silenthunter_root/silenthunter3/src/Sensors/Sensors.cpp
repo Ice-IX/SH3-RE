@@ -95,8 +95,8 @@ float g_fSensorDt;                   // 0x631114
 // (SimTime: at the end of the file)
 
 struct CContactsManager {
-    sUnitContact* FindContact(struct SContactUnit* unit);           // 0x4b2a40
-    sUnitContact* UpdateContact(struct SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
+    sUnitContact* FindContact(CTypeID* unit);           // 0x4b2a40
+    sUnitContact* UpdateContact(CTypeID* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
                                 float range, unsigned int flags, int type, int side, int groupSize);   // 0x4b3710
 };
 
@@ -486,8 +486,8 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     }
 
     // Friendly human players see each other.
-    if (target->m_nCommander == 2 && target->m_nSide == ((CUnit*)m_pUnit)->m_nSide) {
-        g_pContactsMgr->UpdateContact((SContactUnit*)target, now, target, (float*)((char*)obj + 0xf4), target->m_fHeading, speed, 1,
+    if (target->m_nCommander == 2 && target->m_nSide == m_pUnit->m_nSide) {
+        g_pContactsMgr->UpdateContact((CTypeID*)target, now, target, (float*)((char*)obj + 0xf4), target->m_fHeading, speed, 1,
                                       target->m_eType, target->m_nSide, 1);
         return;
     }
@@ -704,7 +704,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         return;
 
     // Angular extent of the target, and occlusion by the other units between us and it.
-    float brg = (float)atan2(target->m_dX - ((CUnit*)m_pUnit)->m_dX, target->m_dZ - ((CUnit*)m_pUnit)->m_dZ) * 57.2957763671875f;
+    float brg = (float)atan2(target->m_dX - m_pUnit->m_dX, target->m_dZ - m_pUnit->m_dZ) * 57.2957763671875f;
     if (brg < 0.0f)
         brg += 360.0f;
     float invDist = 1.0f / dist;
@@ -737,7 +737,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
                 ow = o->m_fOccluderMinWidth;
             a = 1.0f / proj;          // fableX12: the scratch variable again (as `t` in the CrewAI twin): the older symbol is stored and read back, `fstp [a] / fmul [a]` (0x519340)
             ow = ow * a * dist;
-            float ob = (float)atan2(ou->m_dX - ((CUnit*)m_pUnit)->m_dX, ou->m_dZ - ((CUnit*)m_pUnit)->m_dZ) * 57.2957763671875f;
+            float ob = (float)atan2(ou->m_dX - m_pUnit->m_dX, ou->m_dZ - m_pUnit->m_dZ) * 57.2957763671875f;
             if (ob < 0.0f)
                 ob += 360.0f;
             float oh = (float)atan(ow * invDist * 0.5f) * 57.295784f;
@@ -792,10 +792,10 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     if (!(seen & 1) && contact && (((SContactView*)contact)->m_flags & 1) &&
         now - ((SContactView*)contact)->m_time <= 2)
         return;
-    g_pContactsMgr->UpdateContact((SContactUnit*)target, now, target, (float*)((char*)obj + 0xf4), target->m_fHeading,
+    g_pContactsMgr->UpdateContact((CTypeID*)target, now, target, (float*)((char*)obj + 0xf4), target->m_fHeading,
                                   speed, seen, target->m_eType, target->m_nSide, 1);
     if (target->m_pGroup && target->IsGroupCmdr())
-        g_pContactsMgr->UpdateContact((SContactUnit*)target->m_pGroup, now, target, (float*)((char*)obj + 0xf4),
+        g_pContactsMgr->UpdateContact((CTypeID*)target->m_pGroup, now, target, (float*)((char*)obj + 0xf4),
                                       target->m_fHeading, speed, seen, target->m_eType, target->m_nSide,
                                       ((TVector<CUnit*>*)((char*)target->m_pGroup + 0x24))->m_size);
 }
@@ -810,7 +810,7 @@ void CSensorsCtl::UpdateSensors(float dt)
     for (SUnitEntry* e = m_pSub->GetUnits(); e; e = e->m_pNext) {
         SUnitHolder* h = e->m_pHolder;
         CUnit* u = h->m_pUnit; STAB_DO(if (!u || !h->m_pObjData) continue)   // MP-23: a unit controller without its CUnit
-        if (u == (CUnit*)m_pUnit)
+        if (u == m_pUnit)
             continue;
         if (u->m_eType == 105 || u->m_eType == 203 || u->m_eType == 306 || u->m_eType == 408)
             continue;
@@ -818,7 +818,7 @@ void CSensorsCtl::UpdateSensors(float dt)
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
         char* data = h->m_pObjData;
-        sUnitContact* contact = g_pContactsMgr->FindContact((SContactUnit*)u);
+        sUnitContact* contact = g_pContactsMgr->FindContact((CTypeID*)u);
         Detect((SSubController*)data, contact, u, (CSensorsObj*)h, now, dt);
     }
 }
@@ -842,20 +842,20 @@ void CSensorsCtl::UpdateOmniscient()
         if (!((sObject*)u->m_pObject)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0))
             continue;
         long type = u->m_eType;
-        if (IsUntrackedType(type) || u == (CUnit*)self->m_pUnit)
+        if (IsUntrackedType(type) || u == self->m_pUnit)
             continue;
-        CUnit* own = (CUnit*)self->m_pUnit;
+        CUnit* own = self->m_pUnit;
         if (u->m_nCommander == 2 && u->m_nSide == own->m_nSide) {
-            g_pContactsMgr->UpdateContact((SContactUnit*)u, now, u, (float*)(data + 0xf4), u->m_fHeading, u->m_fSpeed, 1, type,
+            g_pContactsMgr->UpdateContact((CTypeID*)u, now, u, (float*)(data + 0xf4), u->m_fHeading, u->m_fSpeed, 1, type,
                                           u->m_nSide, 1);
         } else if (!(own->DistanceTo(*u) > 15000.0)) {
             unsigned int flags = 8;
             if (depth > -14.0f)
                 flags = 9;
-            g_pContactsMgr->UpdateContact((SContactUnit*)u, now, u, (float*)(data + 0xf4), u->m_fHeading, u->m_fSpeed, flags,
+            g_pContactsMgr->UpdateContact((CTypeID*)u, now, u, (float*)(data + 0xf4), u->m_fHeading, u->m_fSpeed, flags,
                                           type, u->m_nSide, 1);
             if (u->m_pGroup && u->IsGroupCmdr())
-                g_pContactsMgr->UpdateContact((SContactUnit*)u->m_pGroup, now, u, (float*)(data + 0xf4), u->m_fHeading,
+                g_pContactsMgr->UpdateContact((CTypeID*)u->m_pGroup, now, u, (float*)(data + 0xf4), u->m_fHeading,
                                               u->m_fSpeed, flags, u->m_eType, u->m_nSide,
                                               ((TVector<CUnit*>*)((char*)u->m_pGroup + 0x24))->m_size);
         }
@@ -884,9 +884,9 @@ void CSensorsCtl::Action(float dt)
             root = root->parent;
         m_pRootUnit = ((sVirtual*)root)->IsKindOf(0x775abc28) ? (SUnitObject*)root : 0;
         m_pSub = (SSubController*)utl::FindCtl((sObject*)target, 0x2dd99997, true);
-        STAB_RET(!m_pSub || !m_pRootUnit) m_pUnit = (struct SContactUnit*)m_pSub->m_pUnit;   // MP-24: no unit controller / no unit root: stay uninitialised
+        STAB_RET(!m_pSub || !m_pRootUnit) m_pUnit = m_pSub->m_pUnit;   // MP-24: no unit controller / no unit root: stay uninitialised
         if (m_pUnit) {
-            utl::FullHSweep::Sweep(((CUnit*)m_pUnit)->m_pObject, this, 0xab9c88fd, 0x19);
+            utl::FullHSweep::Sweep(m_pUnit->m_pObject, this, 0xab9c88fd, 0x19);
             m_bNoSensors = true;
             for (i = 0; i < 10; i++) {
                 if (m_sensors[i].Get()) {

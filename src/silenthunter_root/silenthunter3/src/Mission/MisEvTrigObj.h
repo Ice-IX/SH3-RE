@@ -173,7 +173,7 @@ extern CRadioReports* g_pRadioReports;                          // 0x55408c
 #ifndef MISCONTACTS_H   // (MisEvTrigObj.cpp includes MisContacts.h first: its .rdata head 0x529e68 is that header's kContactUnknown; MisTDC.cpp does not)
 struct CContactsManager {
 public:
-    void ForgetUnit(struct SContactUnit* unit);             // MisContacts.cpp 0x4b2ad0
+    void ForgetUnit(CTypeID* unit);             // MisContacts.cpp 0x4b2ad0
 };
 extern CContactsManager* g_pContactsMgr;                        // 0x5546a0
 #endif

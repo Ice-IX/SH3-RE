@@ -504,7 +504,7 @@ void CMisUnitsConfig::ReportUnit(CUnit* unit, unsigned long time)
         dir[2] = 0.0f;
         dir[1] = 0.0f;
         dir[0] = 0.0f;
-        g_pContactsMgr->UpdateContact((SContactUnit*)unit, time, unit, dir, unit->m_fHeading, unit->m_fSpeed, 0x40, unit->m_eType,
+        g_pContactsMgr->UpdateContact((CTypeID*)unit, time, unit, dir, unit->m_fHeading, unit->m_fSpeed, 0x40, unit->m_eType,
                                       unit->m_nSide, 1);
     }
 }
@@ -546,7 +546,7 @@ void CMisUnitsConfig::ReportGroup(CUnitGroup* group, unsigned long time)
         dir[1] = 0.0f;
         dir[0] = 0.0f;
         CUnit* u = leader;   // AI-02: the original reads group->m_pLeader again (the same unit with the fix off)
-        g_pContactsMgr->UpdateContact((SContactUnit*)group, time, u, dir, u->m_fHeading, u->m_fSpeed, 0x40, u->m_eType, u->m_nSide,
+        g_pContactsMgr->UpdateContact((CTypeID*)group, time, u, dir, u->m_fHeading, u->m_fSpeed, 0x40, u->m_eType, u->m_nSide,
                                       count);
     }
 }
@@ -566,7 +566,7 @@ void CMisUnitsConfig::ReportRandomGroup(SRandomGroupView* group, int count, SRan
     if (def->m_nType >= 0 && def->m_nType <= 13)
         range = g_ContactSettings.m_displayRangeImportant;
     if (!(DistanceToPlayer((CUnit*)inst) > range * 1000.0f))
-        g_pContactsMgr->UpdateContact((SContactUnit*)inst, time, inst, dir, inst->m_fSpeed, inst->m_fHeading, 0x40, def->m_nType,
+        g_pContactsMgr->UpdateContact((CTypeID*)inst, time, inst, dir, inst->m_fSpeed, inst->m_fHeading, 0x40, def->m_nType,
                                       def->m_nSide, count);
 }
 

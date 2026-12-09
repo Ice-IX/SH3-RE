@@ -988,7 +988,7 @@ void CWeaponStations::TrackTargets(float dt, CWeaponCtl* w)
         int type = unit->m_eType;
         if (IsOrdnanceType(type) || IsStaticClass(type))
             continue;
-        sUnitContact* c = g_pContactsMgr->FindContact((SContactUnit*)unit);
+        sUnitContact* c = g_pContactsMgr->FindContact((CTypeID*)unit);
         float bearing, range;
         if (EvaluateTarget(w, ctl, c, unit, &bearing, &range)) {
             if (m_fBearing == 0.0f || bearing < m_fBearing)
@@ -2349,7 +2349,7 @@ void CSpeedTask::Execute(float dt, bool flank)
         ((SCrewTargetSlot*)g_pSubWeapon->m_pCtl)->m_pTarget = (SGunContact*)c;
         g_pRadioReports->PlayCrewSound(6);
     } else {
-        c = (SCrewTargetContact*)g_pContactsMgr->FindContact((SContactUnit*)t->m_pUnit);
+        c = (SCrewTargetContact*)g_pContactsMgr->FindContact((CTypeID*)t->m_pUnit);
         if (!c)
             goto lost;
         if (m_n0c == 0.0f) {

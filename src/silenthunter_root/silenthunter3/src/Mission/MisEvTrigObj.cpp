@@ -160,10 +160,10 @@ void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
         CUnit* unit = mgr->m_pMission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
         if (unit) {
             if (unit->m_bPersistent) {
-                g_pContactsMgr->ForgetUnit((SContactUnit*)unit);
+                g_pContactsMgr->ForgetUnit((CTypeID*)unit);
                 mgr->m_pRemover->RemoveUnit(unit);
             } else {
-                g_pContactsMgr->ForgetUnit((SContactUnit*)unit);
+                g_pContactsMgr->ForgetUnit((CTypeID*)unit);
                 mgr->m_pMission->DeleteUnit(0, unit);
             }
             return;
@@ -171,9 +171,9 @@ void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
         CUnitGroup* group = mgr->m_pMission->FindGroupByName(((CEventUpdInst *)ev)->m_pszTarget);
         if (!group || !group->m_pLeader)
             return;
-        g_pContactsMgr->ForgetUnit((SContactUnit*)group);
+        g_pContactsMgr->ForgetUnit((CTypeID*)group);
         for (int i = 0; i < group->m_units.m_size; i++)
-            g_pContactsMgr->ForgetUnit((SContactUnit*)group->m_units.m_data[i]);
+            g_pContactsMgr->ForgetUnit((CTypeID*)group->m_units.m_data[i]);
         if (group->m_pLeader->m_bPersistent == true) {
             STAB_DO(TVector<CUnit*> units; int k; for (k = 0; k < group->m_units.m_size; k++) units.push_back(group->m_units.m_data[k]); for (k = 0; k < units.m_size; k++) mgr->m_pRemover->RemoveUnit(units.m_data[k]); for (k = 0; k < mgr->m_pMission->m_groups.m_size; k++) if (mgr->m_pMission->m_groups.m_data[k] == group) { if (group->m_units.m_size) mgr->m_pMission->DeleteGroup(group); break; } return) while (group->m_units.m_size)   // MIS-10: each unit once, then the group if it is still there
                 mgr->m_pRemover->RemoveUnit(group->m_units.m_data[0]);

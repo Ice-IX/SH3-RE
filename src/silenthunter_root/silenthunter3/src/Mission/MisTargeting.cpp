@@ -414,7 +414,7 @@ sUnitContact* CSubTargeting::FindContactInView(sCamera* cam, bool normalize)
             continue;
         if (!c->m_pSubObj->m_pTarget && c->m_pUnit) {
             c->m_pSubObj->m_pTarget = new SelTarget;
-            sController* ctl = c->m_pUnit->m_pController;
+            sController* ctl = (sController*)c->m_pUnit->m_lTypeID;
             c->m_pSubObj->m_pTarget->m_pObject = ctl ? (sObject*)ctl->target : 0;
         }
         if (!c->m_pSubObj)
@@ -663,7 +663,7 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
         // MIS-62 (B, FixGunLockKeepsType): flag 1 counts as identified, so the original's type -1 / side -1
         // wiped the contact's type and side (an aircraft then went to the deck gun).  Report the unit's type
         // and side as the visual sensor does (Sensors.cpp: target->m_eType, target->m_nSide, flag 1).
-        g_pHighlighted = g_pContactsMgr->UpdateContact((SContactUnit*)picked, now, picked, motion->m_dir,
+        g_pHighlighted = g_pContactsMgr->UpdateContact((CTypeID*)picked, now, picked, motion->m_dir,
                                                        picked->m_fHeading, picked->m_fSpeed, 1,
                                                        STAB_FIX_SEL(FixGunLockKeepsType, (int)picked->m_eType, -1),
                                                        STAB_FIX_SEL(FixGunLockKeepsType, (int)picked->m_nSide, -1), 1);
@@ -708,7 +708,7 @@ void CSubTargeting::Update(float dt)
     STAB_DO(if (!m_pTDC || !m_pSelection || !m_pGuns || !m_pStations) return) unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)&g_pSim->m_time);   // MIS-65: Init found no tube system
     CUnit* own = m_pSelection->m_pView->m_pOwnUnit;
     float range = GetSpeedKnots((SUnitSim*)m_pSelection->m_pView);
-    g_pContactsMgr->UpdatePlayerContact((SContactUnit*)own, now, own, m_pSelection->m_pView->m_dir,
+    g_pContactsMgr->UpdatePlayerContact((CTypeID*)own, now, own, m_pSelection->m_pView->m_dir,
                                         own->m_fHeading, range, own->m_nSide);
     m_n18 = *(int*)((char*)m_pMission + 0x27fc);
     for (SSceneEntry* e = m_pSelection->m_pView->GetEntries(); e; e = e->m_pNext) {

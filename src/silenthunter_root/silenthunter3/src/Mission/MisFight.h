@@ -297,7 +297,7 @@ extern struct _SYSTEMTIME g_StartDate;                            // 0x554a8c
 struct sUnitContact;
 struct CContactsManager {        // MisContacts.h (only the members used here)
     sUnitContact* FindNearest(CEarthCoords* pos, int side, unsigned int flags, float maxDist, bool (*filter)(int));
-    sUnitContact* FindContact(struct SContactUnit* unit);
+    sUnitContact* FindContact(CTypeID* unit);
     sUnitContact* FindNearestEx(CEarthCoords* pos, int side, unsigned int flags, float maxDist, void* ctx,
                                 bool (*filter)(int), bool (*accept)(sUnitContact*, void*));   // the definer's signature (MisContacts.h; was a void* view: another symbol)
 };
