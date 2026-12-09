@@ -23,7 +23,8 @@ A function is matched by its (decorated) name; names that occur more than once i
 name in different objects) are matched by name and object.  Output: per image the counts of identical, changed,
 added and removed functions, and the changed ones listed (--show N per image, default 20).  A function whose
 signature alone changed (a parameter retyped, cleanup C5) is paired with its old name, listed as renamed and
-compared as usual (--no-pair-renames to turn off).  Exit status 0 when nothing changed, 1 otherwise.
+compared as usual (--no-pair-renames to turn off); --pair OLD NEW pairs a function whose class changed (a member
+moved to the class it belongs to), the same way.  Exit status 0 when nothing changed, 1 otherwise.
 """
 import argparse
 import bisect
@@ -40,6 +41,7 @@ LINE_SINK = re.compile(r'(\?EngAlloc@@YAPAXIPBDH@Z|\?\?(?:2|_U)@YAPAXIPBDH@Z)$')
 IMAGE_EXT = ('.exe', '.dll', '.act')
 FILE_NEUTRAL = False            # --file-neutral (main sets it)
 PAIR_RENAMES = True             # not --no-pair-renames (main sets it)
+EXPLICIT_PAIRS = []             # --pair OLD NEW (main sets it)
 ANON_NS = re.compile(r'\?A0x[0-9a-f]{8}@')
 
 
@@ -152,6 +154,9 @@ def pair_renames(a, b):
     for k, olds in ka.items():
         if k is not None and len(olds) == 1 and len(kb.get(k, ())) == 1:
             m[olds[0]] = kb[k][0]
+    for o, n in EXPLICIT_PAIRS:
+        if o in na - nb and n in nb - na:
+            m[o] = n
     if m:
         def ren(n):
             if n in m:
@@ -380,7 +385,7 @@ def same(na, nb):
 
 def compare_image(a_path, b_path, mask_lines):
     a, b = Image(a_path), Image(b_path)
-    renamed = pair_renames(a, b) if PAIR_RENAMES else []
+    renamed = pair_renames(a, b) if PAIR_RENAMES or EXPLICIT_PAIRS else []
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64 if a.x64 else capstone.CS_MODE_32)
     md.detail = True
 
@@ -476,9 +481,12 @@ def main():
     ap.add_argument('--show', type=int, default=20)
     ap.add_argument('--no-pair-renames', action='store_true',
                     help='do not pair a removed and an added function that differ only in their signature')
+    ap.add_argument('--pair', nargs=2, action='append', default=[], metavar=('OLD', 'NEW'),
+                    help='pair a removed function with an added one of another name (a member moved to another class)')
     ap.add_argument('--json')
     args = ap.parse_args()
-    global FILE_NEUTRAL, PAIR_RENAMES
+    global FILE_NEUTRAL, PAIR_RENAMES, EXPLICIT_PAIRS
+    EXPLICIT_PAIRS = [tuple(x) for x in args.pair]
     FILE_NEUTRAL = args.file_neutral
     PAIR_RENAMES = not args.no_pair_renames
 
