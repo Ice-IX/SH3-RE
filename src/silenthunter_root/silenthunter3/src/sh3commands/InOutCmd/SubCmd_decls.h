@@ -53,64 +53,10 @@ public:
     void PostLogMessage(const char *text, int cat, struct CGameSimView *sim, int idx, bool setVals, int *vals);  // 0x4efb40
 };
 
-// Position of a simulated unit / route waypoint.
-struct SimPos
-{
-    PAD(0, 8);
-    double x;       // +0x08
-    double y;       // +0x10
-    float  z;       // +0x18
-};
-
-struct WaypointList
-{
-    PAD(0, 0x28);
-    SimPos **items; // +0x28
-    int      count; // +0x2c
-};
-
-struct Route
-{
-    PAD(0, 0x28);
-    WaypointList *waypoints;    // +0x28
-};
-
-// Speed settings (float per engine order).
-struct SpeedSettings
-{
-    PAD(0, 0x70);
-    float periscopeDepth;       // +0x70 (ExecuteCmd: Periscope_depth, default 12)
-    float snorkelDepth;         // +0x74 (Snorkel_depth, default 10)
-    float diveDepth;            // +0x78 (Dive, default 300)
-    float crashDepth;           // +0x7c (Crash_dive, default 70)
-    PAD(0x80, 0x84);
-    float maxDepth;             // +0x84
-    float backEmergency;        // +0x88
-    float backFull;             // +0x8c
-    float backStandard;         // +0x90
-    float backSlow;             // +0x94
-    float allStop;              // +0x98
-    float aheadSlow;            // +0x9c
-    float aheadOneThird;        // +0xa0
-    float aheadStandard;        // +0xa4
-    float aheadFull;            // +0xa8
-    float aheadFlank;           // +0xac
-};
-
-// A simulated unit (the player's own boat, targets).
-struct SimUnit
-{
-    PAD(0, 0x38);
-    SimPos  pos;                // +0x38
-    PAD(0x58, 0x68);
-    float   speed;              // +0x68 (knots)
-    PAD(0x6c, 0xf8);
-    Route  *route;              // +0xf8
-    PAD(0xfc, 0x114);
-    SpeedSettings **speeds;     // +0x114
-};
-extern struct sUnitContact *g_pOwnContact;     // 0x554698 (Mission MisContacts.cpp; seen as SimUnit)
-extern struct sUnitContact *g_pHighlighted;    // 0x5547e8 (Mission MisSelection.cpp; seen as SimUnit)
+// The contacts (Mission): the own boat's (g_pOwnContact, its platform is the boat's CSubmarine), the
+// highlighted and the source contact (g_pHighlighted, g_pSourceContact, g_nSelPart: MisSelection.cpp).
+#include "../../Mission/MisSelection.h"
+#include "../../Mission/PlatformsInfo.h"
 
 // Game object (gun, torpedo tube, crew member...): reached through sAutoPointer / weapon entries.
 class GameObject
@@ -272,13 +218,6 @@ struct STube                    // Mission MisEvTrigObj.h
 #include "../../Mission/GunTargeting.h"
 #include "../../Mission/SubTargeting.h"
 extern CSubTargeting *g_pSubWeapon;  // 0x5546c4 (Mission MisContacts.cpp)
-// The selected/source contact (Mission MisSelection.cpp), only the chain to the target's 3-D object
-// (as in game/gameinfo_decls.h).
-struct SSourceTarget { PAD(0, 0x28); sObject *m_obj; };            // +0x28
-struct SSourceView { PAD(0, 0x2c); SSourceTarget *m_target; };     // +0x2c
-struct sUnitContact { PAD(0, 0xf8); SSourceView *m_view; };        // +0xf8
-extern sUnitContact *g_pSourceContact;  // 0x5547ec (Mission MisSelection.cpp)
-extern int g_nSelPart;                  // 0x53d0c8 (Mission MisSelection.cpp)
 extern bool g_bRealismRecognition;
 
 sObject *FindTaggedObject(sObject *obj, int id);   // 0x477c30

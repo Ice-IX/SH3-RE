@@ -24,9 +24,9 @@ inline Game *GetGame()
     return SH3Commands::s_pSH3Commands ? (Game *)SH3Commands::s_pSH3Commands->target : 0;
 }
 
-inline SpeedSettings *GetSpeedSettings()
+inline CSubmarine *GetOwnSubmarine()      // the own boat's platform data (Data/Submarine/<class>.cfg)
 {
-    return ((SimUnit *)g_pOwnContact) && ((SimUnit *)g_pOwnContact)->speeds ? *((SimUnit *)g_pOwnContact)->speeds : 0;
+    return g_pOwnContact && g_pOwnContact->m_pInfo ? (CSubmarine *)g_pOwnContact->m_pInfo->m_pPlatform : 0;
 }
 
 inline CGunTargeting *GetTargetHolder()
@@ -110,19 +110,19 @@ int SpeedIndexToCommand(int index)
 // FUNCTION: SH3 0x005109a0
 float GetOrderSpeed(int cmd, bool master)
 {
-    SpeedSettings *s = GetSpeedSettings();
+    CSubmarine *s = GetOwnSubmarine();
     if (s) {
         switch (cmd) {
-        case CMD_Back_emergency:  return s->backEmergency;
-        case CMD_Back_full:       return s->backFull;
-        case CMD_Back_standard:   return s->backStandard;
-        case CMD_Back_slow:       return s->backSlow;
-        case CMD_All_stop:        return s->allStop;
-        case CMD_Ahead_slow:      return s->aheadSlow;
-        case CMD_Ahead_one_third: return s->aheadOneThird;
-        case CMD_Ahead_standard:  return s->aheadStandard;
-        case CMD_Ahead_full:      return s->aheadFull;
-        case CMD_Ahead_flank:     return s->aheadFlank;
+        case CMD_Back_emergency:  return s->m_afEngine[0];
+        case CMD_Back_full:       return s->m_afEngine[1];
+        case CMD_Back_standard:   return s->m_afEngine[2];
+        case CMD_Back_slow:       return s->m_afEngine[3];
+        case CMD_All_stop:        return s->m_afEngine[4];
+        case CMD_Ahead_slow:      return s->m_afEngine[5];
+        case CMD_Ahead_one_third: return s->m_afEngine[6];
+        case CMD_Ahead_standard:  return s->m_afEngine[7];
+        case CMD_Ahead_full:      return s->m_afEngine[8];
+        case CMD_Ahead_flank:     return s->m_afEngine[9];
         }
     }
     return 0.0f;
@@ -439,24 +439,24 @@ bool SubCmd::CheckTorpedoReload()
 // converts to m/s), -1 below 0.1 kn.  The navigator reports these as hours and km
 // (ReportTimeToCourseEnd / ReportRangeToCourseEnd).
 // FUNCTION: SH3 0x005115c0
-bool SubCmd::GetRouteInfo(SimUnit *unit, double *time, double *distance)
+bool SubCmd::GetRouteInfo(sUnitContact *unit, double *time, double *distance)
 {     // FITTED (emission order)
-    Route *route;
-    if (!unit || !(route = unit->route) || !route->waypoints || route->waypoints->count <= 0)
+    SContactHolder *holder;
+    if (!unit || !(holder = unit->m_pSubObj) || !holder->m_pUnit || holder->m_pUnit->m_waypoints.m_size <= 0)
         return false;
     *distance = 0.0;
     *time = -1.0;
-    SimPos *prev = &unit->pos;
-    for (int i = 0; i < route->waypoints->count; i++) {
-        SimPos *wp = route->waypoints->items[i];
-        double dx = wp->x - prev->x;
-        double dy = wp->y - prev->y;
-        float dz = wp->z - prev->z;
+    CEarthCoords *prev = &unit->m_samples[0].m_pos;
+    for (int i = 0; i < holder->m_pUnit->m_waypoints.m_size; i++) {
+        CWaypoint *wp = holder->m_pUnit->m_waypoints.m_data[i];
+        double dx = wp->m_dX - prev->m_dX;
+        double dy = wp->m_dZ - prev->m_dZ;
+        float dz = wp->m_fY - prev->m_fY;
         *distance += FastSqrt(dz * dz + dy * dy + dx * dx);
         prev = wp;
     }
-    if (unit->speed > 0.1f)
-        *time = *distance / fabsf(unit->speed * 0.51499933f);
+    if (unit->m_samples[0].m_fSpeed > 0.1f)
+        *time = *distance / fabsf(unit->m_samples[0].m_fSpeed * 0.51499933f);
     return true;
 }
 
@@ -464,7 +464,7 @@ bool SubCmd::GetRouteInfo(SimUnit *unit, double *time, double *distance)
 void SubCmd::ReportTimeToCourseEnd()
 {
     double time, distance;
-    if (m_sub && GetRouteInfo(((SimUnit *)g_pOwnContact), &time, &distance) && !(time <= 0.0))
+    if (m_sub && GetRouteInfo(g_pOwnContact, &time, &distance) && !(time <= 0.0))
         ShowMessage2f(1, 0x126e, -1, (float)(time * (1.0 / 3600.0)), 0);
     else
         ShowMessage2f(1, 0x126f, -1, 0, 0);
@@ -474,7 +474,7 @@ void SubCmd::ReportTimeToCourseEnd()
 void SubCmd::ReportRangeToCourseEnd()
 {
     double time, distance;
-    if (m_sub && GetRouteInfo(((SimUnit *)g_pOwnContact), &time, &distance) && !(distance <= 0.0))
+    if (m_sub && GetRouteInfo(g_pOwnContact, &time, &distance) && !(distance <= 0.0))
         ShowMessage2f(1, 0x1270, -1, (float)(distance * 0.001), 0);
     else
         ShowMessage2f(1, 0x1271, -1, 0, 0);
@@ -503,15 +503,15 @@ void SubCmd::ReportTimeToTurn()
 void SubCmd::ReportTargetRange(bool precise, bool useSelectedOnly)
 {
     GetTargetHolder()->ReportTarget();
-    SimUnit *target = ((SimUnit *)GetTargetHolder()->m_pContact) ? ((SimUnit *)GetTargetHolder()->m_pContact)
-                                                  : (useSelectedOnly ? 0 : ((SimUnit *)g_pHighlighted));
+    sUnitContact *target = GetTargetHolder()->m_pContact ? GetTargetHolder()->m_pContact
+                                                         : (useSelectedOnly ? 0 : g_pHighlighted);
     if (!target) {
         ShowMessage(4, 0x1332, -1, 0, false);
         return;
     }
-    double dx = target->pos.x - ((SimUnit *)g_pOwnContact)->pos.x;
-    double dy = target->pos.y - ((SimUnit *)g_pOwnContact)->pos.y;
-    float dz = target->pos.z - ((SimUnit *)g_pOwnContact)->pos.z;
+    double dx = target->m_samples[0].m_pos.m_dX - g_pOwnContact->m_samples[0].m_pos.m_dX;
+    double dy = target->m_samples[0].m_pos.m_dZ - g_pOwnContact->m_samples[0].m_pos.m_dZ;
+    float dz = target->m_samples[0].m_pos.m_fY - g_pOwnContact->m_samples[0].m_pos.m_fY;
     float range = (float)sqrt(dz * dz + dy * dy + dx * dx);
     float *estimate = &g_pSubWeapon->m_pTDC->m_fObsRange;
     if (!g_bRealismRecognition)
@@ -527,7 +527,7 @@ void SubCmd::ReportTargetRange(bool precise, bool useSelectedOnly)
 void SubCmd::SelectTubes(bool on, int tube)
 {
     float clearance = m_sub->m_keelDepth - m_sub->m_depth;
-    if (clearance >= GetSpeedSettings()->maxDepth) {
+    if (clearance >= GetOwnSubmarine()->m_fTorpLaunchMaxDepth) {
         ShowMessage(2, 0x11af, -1, 0, false);
         return;
     }
@@ -601,8 +601,8 @@ bool SubCmd::FireTorpedo()
     target.tube = 0;
     if (g_pSourceContact) {
         target.part = g_pSubWeapon->LockTDC() ? g_nSelPart : -1;
-        target.id[0] = g_pSourceContact && g_pSourceContact->m_view ? g_pSourceContact->m_view->m_target->m_obj->ID[0] : 0;
-        target.id[1] = g_pSourceContact && g_pSourceContact->m_view ? g_pSourceContact->m_view->m_target->m_obj->ID[1] : 0;
+        target.id[0] = g_pSourceContact && g_pSourceContact->m_pSubObj ? g_pSourceContact->m_pSubObj->m_pTarget->m_pObject->ID[0] : 0;
+        target.id[1] = g_pSourceContact && g_pSourceContact->m_pSubObj ? g_pSourceContact->m_pSubObj->m_pTarget->m_pObject->ID[1] : 0;
     } else {
         bool wrongSide = false;
         for (int t = tdc->GetNextTube(-1); t != -1; t = tdc->GetNextTube(t)) {
@@ -616,7 +616,7 @@ bool SubCmd::FireTorpedo()
             return false;
     }
     float clearance = m_sub->m_keelDepth - m_sub->m_depth;
-    if (clearance >= GetSpeedSettings()->maxDepth) {
+    if (clearance >= GetOwnSubmarine()->m_fTorpLaunchMaxDepth) {
         ShowMessage(2, 0x11af, -1, 0, false);
         return false;
     }
@@ -808,7 +808,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
             if (GetGame()->m_crewAI)
                 GetGame()->m_crewAI->OnSubCommand(cmd, p1, p2, p3, this);
             CTDC *tdc = g_pSubWeapon->m_pTDC;
-            SpeedSettings *settings = GetSpeedSettings();
+            CSubmarine *settings = GetOwnSubmarine();
             switch (CMD_ID(cmd)) {
             case CMD_Propulsion_standard:
                 m_sub->SetPropulsion(0);
@@ -877,19 +877,19 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 ExecuteCmd(CMD_Set_depth, p1, 0, p3);
                 break;
             case CMD_Dive:
-                *(float *)&p1 = settings ? settings->diveDepth : 300.0f;
+                *(float *)&p1 = settings ? settings->m_fMaxDepth : 300.0f;
                 ExecuteCmd(CMD_Set_depth, p1, 0, p3);
                 break;
             case CMD_Periscope_depth:
-                *(float *)&p1 = settings ? settings->periscopeDepth : 12.0f;
+                *(float *)&p1 = settings ? settings->m_fPeriscopeDepth : 12.0f;
                 ExecuteCmd(CMD_Set_depth, p1, 0, p3);
                 break;
             case CMD_Snorkel_depth:
-                *(float *)&p1 = settings ? settings->snorkelDepth : 10.0f;
+                *(float *)&p1 = settings ? settings->m_fSnorkelDepth : 10.0f;
                 ExecuteCmd(CMD_Set_depth, p1, 0, p3);
                 break;
             case CMD_Crash_dive:
-                *(float *)&p1 = settings ? settings->crashDepth : 70.0f;
+                *(float *)&p1 = settings ? settings->m_fCrashDepth : 70.0f;
                 if (*(float *)&p1 > m_sub->m_keelDepth - m_sub->m_depth) {
                     ExecuteCmd(CMD_Set_depth, p1, 1, p3);
                     ExecuteCmd(CMD_Ahead_flank, 0, 0, p3);
@@ -1231,7 +1231,7 @@ bool StabCrashDiveRefused()
     Submarine *sub = g_pSubWeapon ? (Submarine *)g_pSubWeapon->GetSelectionB() : 0;
     if (!sub)
         return false;
-    SpeedSettings *settings = GetSpeedSettings();
-    float depth = settings ? settings->crashDepth : 70.0f;
+    CSubmarine *settings = GetOwnSubmarine();
+    float depth = settings ? settings->m_fCrashDepth : 70.0f;
     return !(depth > sub->m_keelDepth - sub->m_depth);
 }

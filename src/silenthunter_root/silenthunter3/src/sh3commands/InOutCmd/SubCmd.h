@@ -59,7 +59,7 @@ public:
     void ManGun(GameObject *gun);
     GameObject *SelectGunCompartment(Submarine *sub, int index);
     bool CheckTorpedoReload();
-    bool GetRouteInfo(SimUnit *unit, double *time, double *distance);
+    bool GetRouteInfo(sUnitContact *unit, double *time, double *distance);
     void ReportTimeToCourseEnd();
     void ReportRangeToCourseEnd();
     void ReportTimeToTurn();

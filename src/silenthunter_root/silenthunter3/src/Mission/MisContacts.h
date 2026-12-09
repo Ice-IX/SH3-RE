@@ -20,9 +20,10 @@ struct SelTarget : public sRefTarget {
     SelTarget();               // 0x4b8600
     virtual ~SelTarget();
 };
-struct SContactHolder : public sRuntimeInstance {
-    char _18[0x2c - 0x18];
-    SelTarget* m_pTarget;      // +2c
+// The unit's instance node under its 3d object (class 0x7c5c6cff): game/scene.h's CUnitInstance, seen from here.
+struct SContactHolder : public sRefTarget {
+    CUnit* m_pUnit;            // +28 the unit (CUnitInstance::m_object)
+    SelTarget* m_pTarget;      // +2c the selection target (CUnitInstance::m_extra)
 };
 const float kContactUnknown = -1000.0f;     // speed / range of a report that did not measure it (0x529c78)
 // One position report of a contact (a contact keeps the last three).
