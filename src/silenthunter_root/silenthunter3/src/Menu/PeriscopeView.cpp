@@ -78,7 +78,7 @@ struct CPeriscopeView {
     int m_1c4;                          // +0x1c4 value being edited: 0 none, 1 range, 2 AoB, 3 speed
     MenuItem* m_tubes[6];               // +0x1c8
     MenuItem* m_compass;                // +0x1e0
-    bool m_raisedColor;                     // +0x1e4
+    bool m_bDayColor;                       // +0x1e4 the compass has its day colour (IsSunUp)
     MenuItem* m_1e8;                    // +0x1e8
     MenuItem* m_1ec;                    // +0x1ec
     bool m_recogShown;                  // +0x1f0
@@ -118,13 +118,13 @@ struct CPeriscopeView {
     void DrawZoom(void* cam, float zoom);                       // 0x4b2630
 };
 static const char s_dash[] = "-"; extern const float g_periscopeHead5 = 5.0f;   // our names: the head of the TU's .rdata, 0x529be4 / 0x529be8 (no code reads the 5.0f)
-static const Quat s_colorUp = { 0.0f, 0.0f, 0.0f, 0.5f };      // 0x529bec
-static const Quat s_colorDown = { 0.4f, 0.7f, 0.4f, 0.5f };    // 0x529bfc
+static const Quat s_colorDay = { 0.0f, 0.0f, 0.0f, 0.5f };      // 0x529bec
+static const Quat s_colorNight = { 0.4f, 0.7f, 0.4f, 0.5f };    // 0x529bfc
 
-inline bool IsPeriscopeRaised()
+inline bool IsSunUp()           // PeriscopeState.cpp's 0x473850, inlined
 {
     CGameSim* sim = g_pGame->m_sim;
-    return sim && sim->m_sun && *(float*)((char*)sim->m_sun + 0x94) >= 0.0f;
+    return sim && sim->m_sun && *(float*)((char*)sim->m_sun + 0x94) >= 0.0f;   // the sun's height
 }
 
 // The torpedo tube keys / tube readiness bar (0x34 bytes).  As the code uses it: a gauge whose scale is
@@ -195,7 +195,7 @@ CPeriscopeView::CPeriscopeView(CPeriscopePage* page)
     m_hh = 0;
     m_hw = 0;
     m_compass = 0;
-    m_raisedColor = true;
+    m_bDayColor = true;
     m_1ec = 0;
     m_1e8 = 0;
     m_1f4 = 0;
@@ -526,7 +526,7 @@ void CPeriscopeView::ResetAlpha()
     }
     SetRecognition(g_bRealismRecognition);
     STAB_DO(if (m_compass) m_compass->m_alpha = 0) STAB_ORIG(m_compass->m_alpha = 0)   // UI-33: as DrawCompass tests it
-    m_raisedColor = !IsPeriscopeRaised();
+    m_bDayColor = !IsSunUp();
     if (m_1e8)
         m_1e8->m_state = 0;
     if (m_1ec)
@@ -903,14 +903,14 @@ void CPeriscopeView::DrawScale(void* cam, Quat* color)
     c->EndDrawPrimitive();
 }
 
-// Target marker, the two overlays shown while the scope is lowered, and the compass (dark when the
-// scope is up, green when it is down; IsPeriscopeRaised tests the player's +0x94 height >= 0).
+// Target marker, the two overlays shown at night, and the compass (dark by day, green at night;
+// IsSunUp tests the Sun object's +0x94 height >= 0).
 // FUNCTION: SH3 0x004b1ff0
 void CPeriscopeView::Draw(void* cam, float zoom, bool active)
 {
     if (active)
         DrawTargetMarker(cam);
-    if (!m_raisedColor) {
+    if (!m_bDayColor) {
         if (m_1e8) {
             sCamera::SetBlendFunction((BlendFunc)7, (BlendFunc)8);
             m_1e8->m_state = 1;
@@ -924,7 +924,7 @@ void CPeriscopeView::Draw(void* cam, float zoom, bool active)
             m_1ec->m_state = 0;
         }
     }
-    DrawCompass(cam, zoom, (Quat*)(IsPeriscopeRaised() ? &s_colorUp : &s_colorDown));
+    DrawCompass(cam, zoom, (Quat*)(IsSunUp() ? &s_colorDay : &s_colorNight));
 }
 
 // FUNCTION: SH3 0x004b20e0
@@ -1083,17 +1083,17 @@ void CPeriscopeView::Update(void* cam)
 // FUNCTION: SH3 0x004b2630
 void CPeriscopeView::DrawZoom(void* cam, float zoom)
 {
-    bool raised;
+    bool day;
     Quat* color;
-    if (IsPeriscopeRaised()) {
-        raised = true;
-        color = (Quat*)&s_colorUp;
+    if (IsSunUp()) {
+        day = true;
+        color = (Quat*)&s_colorDay;
     } else {
-        raised = false;
-        color = (Quat*)&s_colorDown;
+        day = false;
+        color = (Quat*)&s_colorNight;
     }
-    if (m_raisedColor != raised) {
-        m_raisedColor = raised;
+    if (m_bDayColor != day) {
+        m_bDayColor = day;
         SetColor(color);
     }
     Update(cam);

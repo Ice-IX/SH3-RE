@@ -20,7 +20,7 @@
 
 class CGameSim;
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
-int IsPeriscopeRaised();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): the sun object's height >= 0
+int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): the sun object's height >= 0
 
 namespace
 {
@@ -145,7 +145,7 @@ void WolfpackStep(void* sim)
     // the wind and fog are read from CP_SHARED, where WP3's weather snapshot keeps them (for our SH3Sim too)
     in.wind = CP_SHARED.windSpeed;
     in.fog = CP_SHARED.missionFog;
-    in.sunUp = IsPeriscopeRaised() != 0;
+    in.sunUp = IsSunUp() != 0;
     in.packUnits = g_cps.hsie.markerCount;
     in.playerX = player ? core::RoundNearestEven(player->m_dX) : 0;
     in.playerZ = player ? core::RoundNearestEven(player->m_dZ) : 0;

@@ -28,7 +28,7 @@ extern CGame* g_pGame;                      // 0x5449b0 (SH3/Game.h)
 struct sUnitContact;
 extern sUnitContact* g_pContactList;        // 0x554694 (Mission/MisContacts.h)
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.h)
-int IsPeriscopeRaised();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): the sun is above the horizon
+int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): the sun is above the horizon
 
 namespace
 {
@@ -191,7 +191,7 @@ const char* SmokeOnHorizonFormat(const char* fmt, int stringId)
     g_cps.stiebler.smokeFog = (unsigned short)Sim()->m_mission->m_nWeather275c;
     if ((signed char)g_cps.stiebler.smokeFog >= 2)
         return fmt;
-    if (!IsPeriscopeRaised())
+    if (!IsSunUp())
         return fmt;
     const SYSTEMTIME& t = Sim()->m_time;
     g_cps.stiebler.smokeNowKey = core::HourKeyOf(t.wYear, t.wMonth, t.wDay, t.wHour);   // the cave's inline copy

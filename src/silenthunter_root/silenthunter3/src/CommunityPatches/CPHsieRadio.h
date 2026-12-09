@@ -58,7 +58,7 @@ struct StepInput {
     int   gap;                              // minutes since the previous contact report (0 = none known)
     int   wind;                             // CP_SHARED.windSpeed (m/s)
     int   fog;                              // CP_SHARED.missionFog (0..3)
-    bool  sunUp;                            // the game's IsPeriscopeRaised (sun above the horizon)
+    bool  sunUp;                            // the game's IsSunUp (sun above the horizon)
     int   packUnits;                        // registered, not yet placed pack units
     int   playerX, playerZ;                 // the player's position, rounded (m)
     bool  lessReports;                      // hsie.wolfpack_less_reports

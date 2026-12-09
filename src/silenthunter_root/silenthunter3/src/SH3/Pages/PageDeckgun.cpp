@@ -294,7 +294,7 @@ void CPageDeckgun::DrawRangeScale(sCamera* cam, float range, int gunFc, float x,
 // The range comes from a sweep of the gun's model with a CMessageFinder for message
 // 0x790e9087; the sweep's return value is reinterpreted as the float range in metres
 // (`*(float*)&target', as the original does).  The scale is dimmer (alpha 0.6) when the
-// object at sim +0x80c has a negative +0x94: the test IsPeriscopeRaised (PeriscopeState.cpp)
+// sun is below the horizon (sim m_sun's +0x94 negative): the test IsSunUp (PeriscopeState.cpp)
 // makes, here with the opposite sense.
 // FUNCTION: SH3 0x00478790
 void CPageDeckgun::Draw(void* cam)

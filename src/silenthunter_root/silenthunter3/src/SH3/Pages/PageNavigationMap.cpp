@@ -40,7 +40,7 @@ public:
 
 // 0x473850, defined in PeriscopeState.cpp (its own object: c2 must not know its register use here,
 // re/docs/sh3exe-link.md).  Returns an int, but Draw tests only its low byte (char).
-int IsPeriscopeRaised();
+int IsSunUp();
 
 
 
@@ -87,7 +87,7 @@ void CPageNavigationMap::OnOpen()
         m_option->m_checked = false;
 }
 
-// FUNCTION: SH3 0x004739b0 -- IsPeriscopeRaised (0x473850) is another object's (PeriscopeState.cpp): defined in this TU, c2 would keep m_overlay in ecx across the call (sh3.exe: ebx; codegen-recipes item 101)
+// FUNCTION: SH3 0x004739b0 -- IsSunUp (0x473850) is another object's (PeriscopeState.cpp): defined in this TU, c2 would keep m_overlay in ecx across the call (sh3.exe: ebx; codegen-recipes item 101)
 void CPageNavigationMap::Draw(void* c)
 {
     sCamera* cam = (sCamera*)c;
@@ -103,7 +103,7 @@ void CPageNavigationMap::Draw(void* c)
         }
         MenuItem* overlay = m_overlay;
         if (overlay) {
-            if (!(char)IsPeriscopeRaised()) {
+            if (!(char)IsSunUp()) {
                 overlay->m_state = 1;
                 sCamera::SetBlendFunction((BlendFunc)5, (BlendFunc)1);
                 m_overlay->Draw(cam);
