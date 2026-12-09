@@ -171,12 +171,7 @@ struct SQuadPoint
 // they lie among its other statics, behind the object's namespace-scope data)
 
 // The frame stopwatch (SH3 Timer.h CTimer, Timer.cpp g_Timer 0x544878), CGameSim +0x92c.
-class CTimer
-{ public:
-    virtual void Update(unsigned mask);
-    virtual float GetSeconds(int channel);                      // slot 1
-};
-extern CTimer g_Timer;
+#include "../SH3/Timer.h"
 
 #define TAG_CFG     0x23676663      // "cfg#": placeholder resolved through the unit configuration
 #define TAG_NULL    0x4c4c554e      // "NULL": no equipment

@@ -70,10 +70,10 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_camera.world.t[1] = 0.3f;
     sCamera::EnableSpecular(true, 0.15625f);
     m_sun = 0;
-    m_7e8 = (sVirtual *)new CSimData;
+    m_simData = new CSimData;
     m_mission = new CMission;
     m_terrain = new CTerrain(this);
-    ((CSimData *)m_7e8)->Deserialize();
+    m_simData->Deserialize();
     m_units = new CMisUnitsConfig((CGameSim *)this);
     m_7f0 = new CCrewAI((char *)this);
     m_models = 0;
@@ -318,7 +318,7 @@ CGameSim::~CGameSim()
     delete m_units;
     delete m_7f0;
     delete m_mission;
-    delete m_7e8;
+    delete m_simData;
     if (m_818)
         m_818->DeleteMe();
     delete m_gameInfo;
