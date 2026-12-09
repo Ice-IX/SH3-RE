@@ -74,7 +74,7 @@ bool FindContactInSector(sRefTarget* obj, float lo, float hi, float subs)
                 continue;
             if (!(c->m_flags & 1) || c->m_side != enemy || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
                 continue;
-            float b = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fSpeed, &c->m_samples[0].m_pos);
+            float b = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fHeading, &c->m_samples[0].m_pos);
             if (IsAngleBetween(b, loDeg, hiDeg)) {
                 found++;
                 hi = b;
@@ -96,7 +96,7 @@ bool FindContactInSector(sRefTarget* obj, float lo, float hi, float subs)
                 continue;
             if (!(c->m_flags & 1) || c->m_side != enemy || !c->m_nSamples || !IsLandType(c->m_type))
                 continue;
-            float b = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fSpeed, &c->m_samples[0].m_pos);
+            float b = BearingTo(&own->m_samples[0].m_pos, own->m_samples[0].m_fHeading, &c->m_samples[0].m_pos);
             if (IsAngleBetween(b, loDeg, hiDeg)) {
                 found++;
                 hi = b;

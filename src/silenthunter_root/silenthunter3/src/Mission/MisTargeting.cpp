@@ -30,8 +30,8 @@ public:
 };
 struct SOwner {
     char _a[8];
-    unsigned short m_id0;           // +08
-    unsigned short m_id1;           // +0a
+    unsigned short m_wHour;         // +08 (the owner is the game time, a SYSTEMTIME)
+    unsigned short m_wMinute;       // +0a
 };
 struct SUnitDesc {
     char _a[8];
@@ -645,15 +645,15 @@ bool CSubTargeting::IsAreaVisible(sUnitContact* c, float range)
 {
     float pitch = c->m_samples[0].m_dir[2];
     float floor = c->m_samples[0].m_pos.m_fY - 5.0f;
-    float angle = (pitch > 0.0f ? 1.0f : -1.0f) * c->m_samples[0].m_fSpeed * 0.017453292f;
+    float angle = (pitch > 0.0f ? 1.0f : -1.0f) * c->m_samples[0].m_fHeading * 0.017453292f;
     float limit = (float)fabs(pitch) * range + 200.0f;
     if (STAB_FIX(FixShallowWaterLookAhead)) {
-        // MIS-73 (B, FixShallowWaterLookAhead): m_dir is the world velocity (m/s) and the speed slot holds the
+        // MIS-73 (B, FixShallowWaterLookAhead): m_dir is the world velocity (m/s) and m_fHeading the
         // heading (degrees).  The original took the north component as "pitch": it looked ahead only by the
         // northward speed and mirrored the course on southerly headings.  Look along the heading, as far as
         // the horizontal speed reaches in `range' seconds (+ 200 m).
         float vx = c->m_samples[0].m_dir[0], vz = c->m_samples[0].m_dir[2];
-        angle = c->m_samples[0].m_fSpeed * 0.017453292f;
+        angle = c->m_samples[0].m_fHeading * 0.017453292f;
         limit = (float)sqrt(vx * vx + vz * vz) * range + 200.0f;
     }
     float s = fastsin(angle);

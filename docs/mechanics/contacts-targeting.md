@@ -19,7 +19,7 @@ code; *(uncertain)* marks inferences.
 Every report goes through `CContactsManager::UpdateContact(unit, time, position, heading vector,
 speed, range, sensor flags, type, side, group size)` and creates or refreshes an `sUnitContact` in
 the global list; the own boat is a separate contact refreshed every frame. A contact keeps its last
-three samples (time in seconds since the mission start, position, heading vector, heading and speed (the source names these two fields speed and range: MIS-74);
+three samples (time in seconds since the mission start, position, heading vector, heading and speed (ContactSample::m_fHeading / m_fSpeed; named speed and range until cleanup C5: MIS-74);
 -1000 means "not measured") and the sensor flags of the last two reports.
 
 Sensor flags, with the letters of the game's own table: 0x01 V, 0x02 R, 0x04 S, 0x08 H, 0x10 W,

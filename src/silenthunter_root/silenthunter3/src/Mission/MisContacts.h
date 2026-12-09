@@ -61,26 +61,26 @@ struct SContactHolder : public sRuntimeInstance {
 const float kContactUnknown = -1000.0f;     // speed / range of a report that did not measure it (0x529c78)
 // One position report of a contact (a contact keeps the last three).
 struct ContactSample {
-    unsigned short m_reporterId;    // +00 id of the reporting unit (from the manager's owner)
-    unsigned short m_reporterId2;   // +02
+    unsigned short m_hour;          // +00 game time of the report (the manager's owner is the game time, a SYSTEMTIME:
+    unsigned short m_minute;        // +02 its wHour / wMinute; NavMap shows them as the report's time)
     unsigned long m_time;           // +04 mission time of the report, seconds
     CEarthCoords m_pos;             // +08
     float m_dir[3];                 // +28 heading vector
-    float m_fSpeed;                 // +34 (misnamed, MIS-74: the HEADING) -1000 = unknown
-    float m_fRange;                 // +38 (misnamed, MIS-74: the SPEED) -1000 = unknown
+    float m_fHeading;               // +34 degrees; -1000 = unknown
+    float m_fSpeed;                // +38 knots; -1000 = unknown
 
     void GetRenderPos(float* out);
 
     ContactSample()
     {
-        m_reporterId2 = 0;
-        m_reporterId = 0;
+        m_minute = 0;
+        m_hour = 0;
         m_time = 0;
         m_dir[2] = 0.0f;
         m_dir[1] = 0.0f;
         m_dir[0] = 0.0f;
-        m_fRange = kContactUnknown;
         m_fSpeed = kContactUnknown;
+        m_fHeading = kContactUnknown;
     }
 };
 
@@ -179,9 +179,9 @@ struct CContactsManager : public sController, public MsgNet::CMessage, public Ms
     sUnitContact* FindNearestEx(CEarthCoords* pos, int side, unsigned int flags, float maxDist, void* ctx,
                                 bool (*filter)(int), bool (*accept)(sUnitContact*, void*));
     sUnitContact* UpdatePlayerContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir,
-                                      float speed, float range, int side);
-    sUnitContact* UpdateContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir, float speed,
-                                float range, unsigned int flags, int type, int side, int count);
+                                      float heading, float speed, int side);
+    sUnitContact* UpdateContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir, float heading,
+                                float speed, unsigned int flags, int type, int side, int count);
 };
 
 extern sUnitContact* g_pContactList;        // 0x554694

@@ -31,8 +31,8 @@ public:
 };
 struct SOwner {
     char _a[8];
-    unsigned short m_id0;           // +08
-    unsigned short m_id1;           // +0a
+    unsigned short m_wHour;         // +08 (the owner is the game time, a SYSTEMTIME)
+    unsigned short m_wMinute;       // +0a
 };
 struct SUnitDesc {
     char _a[8];
@@ -264,7 +264,7 @@ inline bool IsMerchantType(int type) { if (type >= 200 && type <= 203) return tr
 
 // FUNCTION: SH3 0x004b3710
 sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos, float* dir,
-                                              float speed, float range, unsigned int flags, int type, int side,
+                                              float heading, float speed, unsigned int flags, int type, int side,
                                               int count)
 {
     sUnitContact* c = LookupContact(unit);
@@ -308,10 +308,10 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
     c->m_samples[0].m_dir[1] = dir[1];
     c->m_samples[0].m_dir[2] = dir[2];
     c->m_samples[0].m_time = time;
-    c->m_samples[0].m_reporterId = m_pOwner->m_id0;
-    c->m_samples[0].m_reporterId2 = m_pOwner->m_id1;
+    c->m_samples[0].m_hour = m_pOwner->m_wHour;
+    c->m_samples[0].m_minute = m_pOwner->m_wMinute;
+    c->m_samples[0].m_fHeading = heading;
     c->m_samples[0].m_fSpeed = speed;
-    c->m_samples[0].m_fRange = range;
 
     c->m_prevFlags = c->m_flags;
     c->m_flags = flags;
@@ -362,7 +362,7 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
     if (c->m_kind == CONTACT_SENSOR) {
         if (STAB_SEL(!LookupContact(unit->m_pReporter) && unit->m_pReporter->m_pData, !LookupContact(unit->m_pReporter))) {   // MIS-57: no group contact for a leaderless group
             SContactUnitData* d = unit->m_pReporter->m_pData;
-            UpdateContact(unit->m_pReporter, time, &d->m_pos, dir, d->m_fSpeed, range, flags, d->m_nType, d->m_nSide,
+            UpdateContact(unit->m_pReporter, time, &d->m_pos, dir, d->m_fSpeed, speed, flags, d->m_nType, d->m_nSide,
                           unit->m_pReporter->m_nCount);
         }
     }
@@ -381,7 +381,7 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
 // The player's own unit is a contact too (g_pOwnContact), refreshed every frame.
 // FUNCTION: SH3 0x004b3490
 sUnitContact* CContactsManager::UpdatePlayerContact(SContactUnit* unit, unsigned long time, CEarthCoords* pos,
-                                                    float* dir, float speed, float range, int side)
+                                                    float* dir, float heading, float speed, int side)
 {
     if (!g_pOwnContact) {
         sUnitContact* own = new(__FILE__, __LINE__) sUnitContact(&g_pOwnContact);
@@ -398,10 +398,10 @@ sUnitContact* CContactsManager::UpdatePlayerContact(SContactUnit* unit, unsigned
     d[0] = dir[0];
     d[1] = dir[1]; d[2] = dir[2];
     g_pOwnContact->m_samples[0].m_time = time;
-    g_pOwnContact->m_samples[0].m_reporterId = m_pOwner->m_id0;
-    g_pOwnContact->m_samples[0].m_reporterId2 = m_pOwner->m_id1;
+    g_pOwnContact->m_samples[0].m_hour = m_pOwner->m_wHour;
+    g_pOwnContact->m_samples[0].m_minute = m_pOwner->m_wMinute;
+    g_pOwnContact->m_samples[0].m_fHeading = heading;
     g_pOwnContact->m_samples[0].m_fSpeed = speed;
-    g_pOwnContact->m_samples[0].m_fRange = range;
     g_pOwnContact->m_side = side;
     g_pOwnContact->m_pUnit = unit;
     g_pOwnContact->m_lifetime = 0;
