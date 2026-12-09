@@ -398,6 +398,22 @@ SContactUnitData = CUnit); (3) the hubs (sUnitContact, CContactsManager, then th
 sUnitContact (the 9 views replaced, MisSelection's view unified) stopped on (1) / (2) and was undone; the
 findings above are what it needs.
 
+**Step 1 (Kernel / SimData views) done**, every commit V1-identical, compare_image 0 failures, VC7.1 OK:
+sObject for MisSelection's SelObject, MisContacts' SContactNode / SContactNode2, the picking code's SCamera /
+SPickObject / SPickGeom (sCamera, sGeometry's bbox), UnitUtils' SObj2c / SObjXf / SObjRef, PageGame's player-name
+views, PeriscopeView's SKeysObjV, MisUnitsConfig.h's unit-object views (parent / RemoveChild); SPlayerBoatCtl
+derives from sController; cEngAnswer's client view names world / root (+0x223c / +0x2240: NavMap's CEngSceneV,
+MisContacts' CRenderer, scene.cpp's casts); SimData.h's CSimData / CPlatform / CEquipment / CSensorCfg /
+CEarthCoords for SSimData, SPlatformLists, SPlatformSkin, SNamedCfg, SSimDataView / SSimDataIDs (m_pIDManager),
+SUnitPos. Kept, with the reason at the definition: Sensors' SUnitNode / SGeomBox (the nested world.t[k] /
+bboxMax[k] members flip a commutative mulss in CSensorsCtl::Detect under LTCG) and MisUnits' SObjectActionInt
+(sObject::Action declared float stores its 0.0f argument by another sequence). Open: CrewAI's SCrewObj reads
+sObject +0xa0, still  in both Kernel.h views (the camera behaviours link onto it: an attached
+controller chain; naming it touches Kernel.dll's view); PageBarracks' SBkDamageRec (+0xa4 / +0xa8, past them a
+subclass); UnitUtils' SUnitPos (a controller view); SFlotillaSkin (SimData.h has no class for the cargo entries);
+the SRefNode / SCompNode / SUnitNodeG list nodes (SH3Collisions' TListNode<T>, not Kernel: with the controller
+step). Copies of the game's own classes (CGameSim in GameShared.h, the SH3Sim controller views) are step 2 / 3.
+
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
 
