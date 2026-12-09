@@ -372,8 +372,8 @@ void CMisUnitsConfig::ResetUnitObject(CUnit* unit)
 {
     if (unit->m_pObject) {
         ShowUnitObject(unit->m_pObject, false, m_bServer);
-        SUnitObject* obj = (SUnitObject*)unit->m_pObject;
-        obj->m_pClass->Destroy(obj, m_bServer, 1);
+        sObject* obj = unit->m_pObject;
+        obj->parent->RemoveChild(obj, m_bServer, true);
         if (m_bServer)
             unit->m_pObject = 0;
     }
@@ -381,6 +381,13 @@ void CMisUnitsConfig::ResetUnitObject(CUnit* unit)
 
 // Spawn: create the unit's 3D object.  Bases (types 400-408) are put on the terrain height;
 // on a network client (mode 3) every object but the own boat is created inactive.
+// sObject's vtable up to slot 9 Action, its dt taken as int: the call passes a literal 0 (0.0f's bits). Declared
+// float, the 0.0f argument is stored by another instruction sequence (VS2022, V1), so SetupUnit keeps this view.
+struct SObjectActionInt {
+    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
+    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c(); virtual void _v20();
+    virtual void Action(int dt);                                    // +24 sObject::Action(float)
+};
 // FUNCTION: SH3 0x004ba530
 void CMisUnitsConfig::SetupUnit(CUnit* unit)
 {
@@ -389,7 +396,7 @@ void CMisUnitsConfig::SetupUnit(CUnit* unit)
     g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
     unit->m_pObject = g_pSim->CreateUnitObject(unit, unit->m_pszClass);
     if (unit != m_pPlayerUnit && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
-        ((SObjectClass*)unit->m_pObject)->SetActive(0);
+        ((SObjectActionInt*)unit->m_pObject)->Action(0);
     unit->m_bSpawned = false;
     unit->m_bPersistent = true;
 }
@@ -431,8 +438,8 @@ void CMisUnitsConfig::ReleaseUnit(CUnit* unit)
         if (t)
             t->m_pObject = 0;
         ShowUnitObject(unit->m_pObject, false, m_bServer);
-        SUnitObject* obj = (SUnitObject*)unit->m_pObject;
-        obj->m_pClass->Destroy(obj, false, 1);
+        sObject* obj = unit->m_pObject;
+        obj->parent->RemoveChild(obj, false, true);
         unit->m_pObject = 0;
     }
 }

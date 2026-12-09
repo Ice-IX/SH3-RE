@@ -60,12 +60,6 @@ public:
 };
 
 struct sObject;
-struct SObjectInfo {            // sObject view: the subobject at +0x2c answers 0xab0220ba
-    virtual void _v00(); virtual void _v04(); virtual void _v08();
-    virtual SObjectInfo* Find(unsigned int id, int a, int b);   // +0c
-    virtual void _v10();
-    virtual SObjectInfo* Instance(int a, int b, int c);         // +14
-};
 
 // Log of the mission (Logging.cpp): owns a list of entries.
 typedef CLogbook CMisLog;       // Logging.h: vtable 0x5237a4 (Load, Save; no destructor slot), Clear 0x4b7a50
@@ -360,18 +354,6 @@ __forceinline SMultiplayer* GetMultiplayerMaster()
     return inst->Find(0xab0220ba, 0, 0);
 }
 
-struct SUnitObject {                                        // sObject of a unit
-    char _o00[0x2c];
-    struct SObjectClass* m_pClass;                          // +2c
-};
-struct SObjectClass {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20();
-    virtual void SetActive(int a);                                  // +24
-    virtual void _v28(); virtual void _v2c();
-    virtual void Destroy(SUnitObject* obj, bool keep, int b);           // +30
-};
 
 
 // ---- deck gun / AA targeting of the player's boat (0x30 bytes, created by CSubTargeting)
