@@ -12,6 +12,7 @@
 struct SUnitKilledEvent; class CDestroyObjective; class CCountTrigger;   // MisEvTrigObj.h
 class CGameSim; class CLogbook;
 #include "../Menu/RadioReports.h"
+#include "../game/GameSim.h"          // CGameSim, g_pSim
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
 
 
@@ -28,35 +29,6 @@ struct SFlotilla {
 struct SConfigItem {            // CSensorCfg / CEquipment
     char _c00[0x08];
     char* m_pszValue;           // +08
-};
-
-struct SSimState {              // CGameSim+0x92c: flags of the running simulation
-    virtual void SetFlags(unsigned int flags);  // +00
-    char _s04[0x0c - 0x04];
-    unsigned int m_nFlags;          // +0c 0x1000: engine evolving, 0x2000: mission logic
-};
-
-class CGameSim {
-public:
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40();
-    virtual sObject* CreateUnitObject(CUnit* unit, char* cls);     // +44
-    // Adds the names of a class to the used-names map (0x4d7a90, not virtual; scene.cpp).
-    void LoadUnit(char* cls, char* names, int type, int side);
-    char _g04[0x79c - 0x04];
-    struct STerrain* m_pTerrain;    // +79c
-    char _g7a0[0x7e4 - 0x7a0];
-    CMission* m_pMission;           // +7e4
-    CSimData* m_pSimData;           // +7e8
-    char _g7ec[0x82c - 0x7ec];
-    SYSTEMTIME m_time;              // +82c current game time
-    char _g83c[0x840 - 0x83c];
-    MsgNet::IIDManager* m_pIDManager;   // +840 id manager of the simulation objects
-    char _g844[0x92c - 0x844];
-    struct SSimState* m_pState;     // +92c
 };
 
 struct sObject;
@@ -321,14 +293,6 @@ struct SContactSub { char _c00[0xf8]; void* m_pSubObj; };   // sUnitContact view
 struct SLogTarget { char _l00[0x28]; void* m_pObject; };
 sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Logging.cpp)
 
-struct SHeightMap {
-    virtual void _v00();
-    virtual float GetHeight(double x, double z);
-};
-struct STerrain {
-    char _t00[0x08];
-    SHeightMap* m_pHeight;      // +08
-};
 
 struct SMultiplayer {                                       // Multiplayer.Master instance
     virtual void _v00(); virtual void _v04(); virtual void _v08();

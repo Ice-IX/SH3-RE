@@ -340,11 +340,11 @@ int CMisUnitsConfig::OnUnitSpawned(CUnit* unit, sObject* obj)
         local = false;
     unsigned char world;
     if (unit->m_nCommander == 0)
-        world = g_pSim->m_pIDManager->SetCrtWorld((unsigned char)m_net.m_n2c20);
+        world = g_pSim->m_idManager->SetCrtWorld((unsigned char)m_net.m_n2c20);
     else
-        world = g_pSim->m_pIDManager->SetCrtWorld((unsigned char)unit->m_nPlayer);
+        world = g_pSim->m_idManager->SetCrtWorld((unsigned char)unit->m_nPlayer);
     ShowUnitObject(obj, true, local);
-    g_pSim->m_pIDManager->SetCrtWorld(world);
+    g_pSim->m_idManager->SetCrtWorld(world);
     return 1;
 }
 
@@ -610,8 +610,8 @@ void CWPReachedMsg::Serialize(CMsgStream* s)
 int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, const char* const name)
 {
     int i;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
-        CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
+        CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@845*/
         msg->Init(m_id, ((SNetEntity*)unit)->m_netID, ((SSimUnit*)unit)->m_dReportTime);
         MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
@@ -624,8 +624,8 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
             MsgNet::GetDefaultMessenger()->Post(data, 0, 0);
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i]; STAB_DO(if (!group->m_pLeader) continue)   // MIS-08: no report-time / 3D messages for a leaderless group
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i]; STAB_DO(if (!group->m_pLeader) continue)   // MIS-08: no report-time / 3D messages for a leaderless group
 
 
         CUnitsReportTimeISMsg* msg = new(__FILE__, __LINE__) CUnitsReportTimeISMsg(); /*@861*/
@@ -640,8 +640,8 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
             MsgNet::GetDefaultMessenger()->Post(data, 0, 0);
         }
     }
-    for (int g = 0; g < g_pSim->m_pMission->m_randomGroups.m_size; g++) {
-        CRandomUnitGroup* group = g_pSim->m_pMission->m_randomGroups.m_data[g];
+    for (int g = 0; g < g_pSim->m_mission->m_randomGroups.m_size; g++) {
+        CRandomUnitGroup* group = g_pSim->m_mission->m_randomGroups.m_data[g];
         for (int j = 0; j < group->m_instances.m_size; j++) {
             CRandomUnitGroupInst* inst = group->m_instances.m_data[j];
 
@@ -651,8 +651,8 @@ int CMisUnitsConfig::InstantSave(MsgNet::IMessenger* m, const char* const file, 
             MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_events.m_size; i++) {
-        CEvent* ev = g_pSim->m_pMission->m_events.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_events.m_size; i++) {
+        CEvent* ev = g_pSim->m_mission->m_events.m_data[i];
 
 
 
@@ -690,7 +690,7 @@ bool CMisUnitsConfig::HandleMessage(MsgNet::IBaseObject* from)
         if (!group || !inst)
             break;
         g_pContactsMgr->ForgetUnit((SContactUnit*)inst);
-        g_pSim->m_pMission->CreateGroupFromRndGroupInst(group, inst);
+        g_pSim->m_mission->CreateGroupFromRndGroupInst(group, inst);
         RandomSeed(seed);
         return true;
     }

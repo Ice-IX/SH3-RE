@@ -9,6 +9,9 @@
 #include "MisUnitsConfig.h"
 #include "MisNet.h"
 #include "../Stability/Stability.h"
+#include "../SH3/Timer.h"          // CGameSim::m_92c
+#include "../game/Terrain.h"        // CGameSim::m_terrain
+#include "../game/TerUtils.h"       // its height tiles
 STAB_SWITCH(FixAIAfterLoad, 1)            // AI-01
 STAB_SWITCH(FixSunkShipsReturn, 1)        // AI-02
 STAB_SWITCH(FixSaveLastAttacker, 0)       // AI-03
@@ -118,7 +121,7 @@ void CMisUnitsConfig::Reset()
     m_settings.Empty();
     for (int n = 0; n < 32; n++)
         m_playerSettings[n].Empty();
-    if (g_pSim && g_pSim->m_pMission) {
+    if (g_pSim && g_pSim->m_mission) {
         if (!m_id.IsNil()) {
             MsgNet::GetDefaultIDManager()->ReleaseID(m_id);
             m_id.SetNil();
@@ -146,7 +149,7 @@ double CMisUnitsConfig::DistanceToPlayer(CUnit* unit)
     double d = 3.4028234663852886e+38;
     if (m_pPlayerUnit)
         d = UnitRange(unit, m_pPlayerUnit);
-    if (g_pSim->m_pMission->m_bMultiplayer == 1) {
+    if (g_pSim->m_mission->m_bMultiplayer == 1) {
         for (int i = 0; i < 32; i++) {
             if (m_pPlayers[i] && !(d < UnitRange(unit, m_pPlayers[i])))   // the array read at each use:
                 d = UnitRange(unit, m_pPlayers[i]);   // cl then recomputes the distance (no CSE), as sh3.exe
@@ -160,12 +163,12 @@ double CMisUnitsConfig::DistanceToPlayer(CUnit* unit)
 // FUNCTION: SH3 0x004b9d00
 bool CMisUnitsConfig::IsInPlayerRange(CMapZone* zone)
 {
-    if (g_pSim->m_pMission->m_bMultiplayer == 0) {
+    if (g_pSim->m_mission->m_bMultiplayer == 0) {
         CUnit* p = m_pPlayerUnit;
         if (p && ZoneDistance(zone, p) <= zone->m_fRadius * 1000.0f &&
             p->m_fY >= zone->m_fMinDepth && p->m_fY <= zone->m_fMaxDepth)
             return true;
-    } else if (g_pSim->m_pMission->m_bMultiplayer == 1) {
+    } else if (g_pSim->m_mission->m_bMultiplayer == 1) {
         for (int i = 0; i < 32; i++) {
             CUnit* p = m_pPlayers[i];
             if (p && ZoneDistance(zone, p) <= zone->m_fRadius * 1000.0f &&
@@ -222,15 +225,15 @@ void CMisUnitsConfig::CheckLastWaypoint(CUnit* unit, int wp)
 void CMisUnitsConfig::ResolveKillEvent(SUnitKilledEvent* ev)
 {
     int i;
-    for (i = 0; i < g_pSim->m_pMission->m_objectives.m_size; i++) {
-        CObjective* obj = g_pSim->m_pMission->m_objectives.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_objectives.m_size; i++) {
+        CObjective* obj = g_pSim->m_mission->m_objectives.m_data[i];
         switch (obj->GetTypeID()) {
         case 0x20002001: UpdateNamedObjective((CDestroyObjective*)obj, ev); break;
         case 0x20002004: UpdateTonnageObjective((CDestroyObjective*)obj, ev); break;
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_triggers.m_size; i++) {
-        CTrigger* trig = g_pSim->m_pMission->m_triggers.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_triggers.m_size; i++) {
+        CTrigger* trig = g_pSim->m_mission->m_triggers.m_data[i];
         switch (trig->GetTypeID()) {
         case 0x20003006: CheckGroupTrigger((CCountTrigger*)trig, ev); break;
         case 0x20003007: CheckNameTrigger((CCountTrigger*)trig, ev); break;
@@ -246,8 +249,8 @@ void CMisUnitsConfig::ResolveKillEvent(SUnitKilledEvent* ev)
 void CMisUnitsConfig::AssignPlayerSlots()
 {
     int slot = 0;
-    for (int i = 0; i < g_pSim->m_pMission->m_units.m_size; ) {
-        CMission* m = g_pSim->m_pMission;
+    for (int i = 0; i < g_pSim->m_mission->m_units.m_size; ) {
+        CMission* m = g_pSim->m_mission;
         CUnit* unit = m->m_units[i];
         if (unit->m_nCommander == 1 && m->m_bMultiplayer == 1) {
             unit->m_nPlayer = slot;
@@ -258,14 +261,14 @@ void CMisUnitsConfig::AssignPlayerSlots()
             if (slot <= m_net.m_nMaxPlayers && !local)
                 unit->m_nCommander = 2;
             if (slot > m_net.m_nMaxPlayers) {
-                g_pSim->m_pMission->DeleteUnit(0, unit);
+                g_pSim->m_mission->DeleteUnit(0, unit);
                 continue;
             }
         }
         i++;
     }
-    for (int j = 0; j < g_pSim->m_pMission->m_units.m_size; j++) {
-        CUnit* unit = g_pSim->m_pMission->m_units[j];
+    for (int j = 0; j < g_pSim->m_mission->m_units.m_size; j++) {
+        CUnit* unit = g_pSim->m_mission->m_units[j];
         if (unit->m_nCommander == 1)
             m_pPlayerUnit = unit;
         if (unit->m_nCommander == 1 || unit->m_nCommander == 2)
@@ -281,8 +284,8 @@ void CMisUnitsConfig::SpawnRandomGroups()
 {
     if (!m_bServer)
         return;
-    for (int i = 0; i < g_pSim->m_pMission->m_randomGroups.m_size; i++) {
-        CRandomUnitGroup* group = g_pSim->m_pMission->m_randomGroups.m_data[i];
+    for (int i = 0; i < g_pSim->m_mission->m_randomGroups.m_size; i++) {
+        CRandomUnitGroup* group = g_pSim->m_mission->m_randomGroups.m_data[i];
         for (int j = 0; j < group->m_instances.m_size; ) {
             CRandomUnitGroupInst* inst = group->m_instances.m_data[j];
             if (DistanceToPlayer((CUnit*)inst) <= 45000.0) {
@@ -290,7 +293,7 @@ void CMisUnitsConfig::SpawnRandomGroups()
                 CCreateRndGrpInstMsg* msg = new CCreateRndGrpInstMsg(false);
                 msg->Init(m_id, (SNetEntity*)group, (SNetEntity*)inst, seed);
                 g_pContactsMgr->ForgetUnit((SContactUnit*)inst);
-                g_pSim->m_pMission->CreateGroupFromRndGroupInst(group, inst);
+                g_pSim->m_mission->CreateGroupFromRndGroupInst(group, inst);
                 MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
             } else {
                 j++;
@@ -306,7 +309,7 @@ void CMisUnitsConfig::RemoveGroup(CUnitGroup* group)
     for (int i = 0; i < group->m_units.m_size; i++) {
         CUnit* unit = group->m_units[i];
         unit->m_pGroup = 0;
-        g_pSim->m_pMission->AddUnit(unit);
+        g_pSim->m_mission->AddUnit(unit);
         SContact* c = (SContact*)g_pContactsMgr->FindContact((SContactUnit*)unit);
         if (c)
             c->m_nKind = 2;
@@ -317,15 +320,15 @@ void CMisUnitsConfig::RemoveGroup(CUnitGroup* group)
     group->m_units.m_capacity = 0;
     group->m_units.m_size = 0;
     g_pContactsMgr->RemoveContact(group);
-    g_pSim->m_pMission->DeleteGroup(group);
+    g_pSim->m_mission->DeleteGroup(group);
 }
 
 // FUNCTION: SH3 0x004ba340
 void CMisUnitsConfig::RemoveUnitFromGroup(CUnit* unit, CUnitGroup* group)
 {
-    g_pSim->m_pMission->RemoveUnit(group, unit);
+    g_pSim->m_mission->RemoveUnit(group, unit);
     unit->m_pGroup = 0;
-    g_pSim->m_pMission->AddUnit(unit);
+    g_pSim->m_mission->AddUnit(unit);
     if (group->m_pLeader == unit) {
         group->m_pLeader = 0;
         if (group->m_pWaypoints)
@@ -337,7 +340,7 @@ void CMisUnitsConfig::RemoveUnitFromGroup(CUnit* unit, CUnitGroup* group)
         c->m_nKind = 2;
     if (group->m_units.m_size == 0) {
         g_pContactsMgr->RemoveContact(group);
-        g_pSim->m_pMission->DeleteGroup(group);
+        g_pSim->m_mission->DeleteGroup(group);
     }
 }
 
@@ -364,7 +367,7 @@ void CMisUnitsConfig::OnUnitRemoved(CUnit* unit)
         if (m_pPlayers[i] == unit)
             m_pPlayers[i] = 0;
     }
-    g_pSim->m_pMission->DeleteUnit(0, unit);
+    g_pSim->m_mission->DeleteUnit(0, unit);
 }
 
 // FUNCTION: SH3 0x004ba4d0
@@ -392,8 +395,8 @@ struct SObjectActionInt {
 void CMisUnitsConfig::SetupUnit(CUnit* unit)
 {
     if (unit->m_eType >= 400 && unit->m_eType <= 408)
-        unit->m_fY = g_pSim->m_pTerrain->m_pHeight->GetHeight(unit->m_dX, unit->m_dZ);
-    g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
+        unit->m_fY = g_pSim->m_terrain->m_tiles->GetHeight(unit->m_dX, unit->m_dZ);
+    g_pSim->m_simData->m_platforms.FindPlatform(unit);
     unit->m_pObject = g_pSim->CreateUnitObject(unit, unit->m_pszClass);
     if (unit != m_pPlayerUnit && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 3, GetMultiplayerMaster()->GetMode() == 3))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         ((SObjectActionInt*)unit->m_pObject)->Action(0);
@@ -511,7 +514,7 @@ void CMisUnitsConfig::Init(unsigned int flags)
     char messages[MAX_PATH];
     char playerPath[0x100];
     char path[0x400];
-    if (!g_pSim || !g_pSim->m_pMission)
+    if (!g_pSim || !g_pSim->m_mission)
         return;
     m_bServer = m_net.m_n2c20 == m_net.m_nLocalSlot && (STAB_SEL(!GetMultiplayerMaster(), false) || (GetMultiplayerMaster()->GetMode() != 2
              && GetMultiplayerMaster()->GetMode() != 3));   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (the server)
@@ -526,18 +529,18 @@ void CMisUnitsConfig::Init(unsigned int flags)
     }
     m_logicMsg.Set_TimeToDispatch(0.0f);
     MsgNet::GetDefaultIDManager()->SetCrtWorld(world);
-    m_pEngine->Init(g_pSim->m_pMission, flags);
+    m_pEngine->Init(g_pSim->m_mission, flags);
     m_nDate = m_pEngine->m_nDate;
     m_nTime = m_pEngine->m_nTime;
     AssignPlayerSlots();
     CountCrewGrades((int*)&m_nCampaignDay, (int*)&m_nCampaignMonth, (int*)&m_nCampaignYear);
     m_n20 = 20;
     m_n24 = g_AirStrike.m_nStepsBetweenSessions;   // 0x554c7c
-    g_StartDate.wYear = (WORD)g_pSim->m_pMission->m_nStartYear;
-    g_StartDate.wMonth = (WORD)g_pSim->m_pMission->m_nStartMonth;
-    g_StartDate.wDay = (WORD)g_pSim->m_pMission->m_nStartDay;
-    g_StartDate.wHour = (WORD)g_pSim->m_pMission->m_nStartHour;
-    g_StartDate.wMinute = (WORD)g_pSim->m_pMission->m_nStartMinute;
+    g_StartDate.wYear = (WORD)g_pSim->m_mission->m_nStartYear;
+    g_StartDate.wMonth = (WORD)g_pSim->m_mission->m_nStartMonth;
+    g_StartDate.wDay = (WORD)g_pSim->m_mission->m_nStartDay;
+    g_StartDate.wHour = (WORD)g_pSim->m_mission->m_nStartHour;
+    g_StartDate.wMinute = (WORD)g_pSim->m_mission->m_nStartMinute;
     g_StartDate.wSecond = 0;
     g_StartDate.wMilliseconds = 0;
     g_StartDate.wDayOfWeek = 0;
@@ -575,9 +578,9 @@ void CMisUnitsConfig::RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int 
     if (unit->m_eType >= 100 && unit->m_eType <= 104)
         tonnage += PseudoRandom(unit->m_pszName, (unsigned int)(tonnage * 0.05f));
     CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(unit);
-    g_pSim->m_pMission->m_destroyedNames.AddUnit(unit->m_pszName, unit->m_pszClass, roster,
+    g_pSim->m_mission->m_destroyedNames.AddUnit(unit->m_pszName, unit->m_pszClass, roster,
                                                                       (EUnitType)unit->m_eType, 0);
-    g_pSim->m_pMission->m_usedNames.AddUnit(unit->m_pszName, unit->m_pszClass, roster,
+    g_pSim->m_mission->m_usedNames.AddUnit(unit->m_pszName, unit->m_pszClass, roster,
                                                                (EUnitType)unit->m_eType, 0);
     g_pContactsMgr->RemoveContact(unit);
     if (!killer)
@@ -597,7 +600,7 @@ void CMisUnitsConfig::RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int 
         CDestroyedUnit* d = new CDestroyedUnit(unit->m_pszName, unit->m_pszClass, tonnage, unit->m_eType,
                                                unit->m_nSide, pos, g_pSim->m_time);
         ResolveKillEvent((SUnitKilledEvent*)d);
-        g_pRadioReports->OnUnitKilled(g_pSim, g_pSim->m_pMission, d);
+        g_pRadioReports->OnUnitKilled(g_pSim, g_pSim->m_mission, d);
         m_destroyed.Add(d);
     }
 }
@@ -680,19 +683,19 @@ static void ReleaseSunkCommander(CUnit* unit, CUnit* player)
 // SimAIAfterLoadRefresh does not restart it.
 void CMisUnitsConfig::ReleaseSunkCommanders()
 {
-    if (!STAB_FIX(FixSunkShipsReturn) || !m_bServer || !g_pSim || !g_pSim->m_pMission)
+    if (!STAB_FIX(FixSunkShipsReturn) || !m_bServer || !g_pSim || !g_pSim->m_mission)
         return;
     int i;
-    for (i = g_pSim->m_pMission->m_units.m_size - 1; i >= 0; i--)
-        if (i < g_pSim->m_pMission->m_units.m_size)
-            ReleaseSunkCommander(g_pSim->m_pMission->m_units.m_data[i], m_pPlayerUnit);
+    for (i = g_pSim->m_mission->m_units.m_size - 1; i >= 0; i--)
+        if (i < g_pSim->m_mission->m_units.m_size)
+            ReleaseSunkCommander(g_pSim->m_mission->m_units.m_data[i], m_pPlayerUnit);
     // (a guard, see DetachSunkMembers: Leave takes such a unit out of its group, which may delete the group)
-    for (i = g_pSim->m_pMission->m_groups.m_size - 1; i >= 0; i--) {
-        if (i >= g_pSim->m_pMission->m_groups.m_size)
+    for (i = g_pSim->m_mission->m_groups.m_size - 1; i >= 0; i--) {
+        if (i >= g_pSim->m_mission->m_groups.m_size)
             continue;
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
         for (int k = group->m_units.m_size - 1; k >= 0; k--) {
-            if (i >= g_pSim->m_pMission->m_groups.m_size || g_pSim->m_pMission->m_groups.m_data[i] != group)
+            if (i >= g_pSim->m_mission->m_groups.m_size || g_pSim->m_mission->m_groups.m_data[i] != group)
                 break;
             if (k < group->m_units.m_size)
                 ReleaseSunkCommander(group->m_units.m_data[k], m_pPlayerUnit);
@@ -701,9 +704,9 @@ void CMisUnitsConfig::ReleaseSunkCommanders()
     // a booked leader's Leave can disband its group, which makes the other booked members loose units that the
     // first loop did not visit; a commander already released has no pointer left (Leave clears it), so the
     // second pass releases only those
-    for (i = g_pSim->m_pMission->m_units.m_size - 1; i >= 0; i--)
-        if (i < g_pSim->m_pMission->m_units.m_size)
-            ReleaseSunkCommander(g_pSim->m_pMission->m_units.m_data[i], m_pPlayerUnit);
+    for (i = g_pSim->m_mission->m_units.m_size - 1; i >= 0; i--)
+        if (i < g_pSim->m_mission->m_units.m_size)
+            ReleaseSunkCommander(g_pSim->m_mission->m_units.m_data[i], m_pPlayerUnit);
 }
 
 // --- AI-03 ([Stability] FixSaveLastAttacker, default 0): a ship's last attacker in the save -----------------
@@ -839,14 +842,14 @@ static void PostLastAttacker(MsgNet::SIDNet to, CUnit* unit, CUnit* player)
 // unbooked ship that has an attacker.
 void CMisUnitsConfig::PostLastAttackers()
 {
-    if (!g_pSim || !g_pSim->m_pMission
-        || !LastAttackerWrites(STAB_FIX(FixSaveLastAttacker), m_bServer, g_pSim->m_pMission->m_bMultiplayer))
+    if (!g_pSim || !g_pSim->m_mission
+        || !LastAttackerWrites(STAB_FIX(FixSaveLastAttacker), m_bServer, g_pSim->m_mission->m_bMultiplayer))
         return;
     int i;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++)
-        PostLastAttacker(m_id, g_pSim->m_pMission->m_units.m_data[i], m_pPlayerUnit);
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++)
+        PostLastAttacker(m_id, g_pSim->m_mission->m_units.m_data[i], m_pPlayerUnit);
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
         for (int k = 0; k < group->m_units.m_size; k++)
             if (group->m_units.m_data[k]->m_pGroup == group)    // (a loose unit is the first loop's)
                 PostLastAttacker(m_id, group->m_units.m_data[k], m_pPlayerUnit);
@@ -868,7 +871,7 @@ void CMisUnitsConfig::RestoreLastAttackers()
 {
     int n = s_nLastAttackers;
     s_nLastAttackers = 0;
-    if (!StabOn() || !g_pSim || !g_pSim->m_pMission || g_pSim->m_pMission->m_bMultiplayer != 0)
+    if (!StabOn() || !g_pSim || !g_pSim->m_mission || g_pSim->m_mission->m_bMultiplayer != 0)
         return;
     unsigned short player = m_pPlayerUnit ? ((SNetEntity*)m_pPlayerUnit)->m_netID.id : LASTATTACKER_NONE;
     for (int i = 0; i < n; i++) {
@@ -895,8 +898,8 @@ void CMisUnitsConfig::ReleaseDistantUnits()
     if (!m_bServer)
         return;
     int i;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
-        CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
+        CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         if (unit->m_bPersistent && DistanceToPlayer(unit) > 36000.0) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
             msg->Init(m_id, (S3DInstance*)unit);
@@ -904,8 +907,8 @@ void CMisUnitsConfig::ReleaseDistantUnits()
             ReleaseUnit(unit);
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
         CUnit* leader = group->m_pLeader;
         if (leader && leader->m_bPersistent && DistanceToPlayer(leader) > 36000.0) {
             CRemove3DInstMsg* msg = new CRemove3DInstMsg(false);
@@ -928,8 +931,8 @@ void CMisUnitsConfig::SpawnUnits(bool force)
     if (!m_bServer && !force)
         return;
     int i;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
-        CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
+        CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         if (unit->m_bPersistent || !IsInTimeWindow(unit))
             continue;
         bool human = false;
@@ -947,8 +950,8 @@ void CMisUnitsConfig::SpawnUnits(bool force)
             SetupUnit(unit);
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
         CUnit* leader = group->m_pLeader;
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
@@ -1025,8 +1028,8 @@ void CMisUnitsConfig::UpdateUnits()
     if (!m_bServer)
         return;
     int i;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
-        CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
+        CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         if (unit->m_bPersistent || !IsInTimeWindow(unit))
             continue;
         bool human = false;
@@ -1043,8 +1046,8 @@ void CMisUnitsConfig::UpdateUnits()
             SetupUnit(unit);
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
         CUnit* leader = group->m_pLeader;
         if (!leader || leader->m_bPersistent || !IsInTimeWindow(leader))
             continue;
@@ -1073,19 +1076,19 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
     unsigned int seed = Random32();
     Random32();
     if (g_pSim)
-        g_pSim->m_pState->SetFlags(g_pSim->m_pState->m_nFlags | 0x1000);
+        g_pSim->m_92c->Update(g_pSim->m_92c->m_running | 0x1000);
     if (m_pEngine) {
         m_pEngine->m_nSeed = seed;
         m_pEngine->Evolve(dt);
     }
     if (g_pSim)
-        g_pSim->m_pState->SetFlags(g_pSim->m_pState->m_nFlags & ~0x1000);
+        g_pSim->m_92c->Update(g_pSim->m_92c->m_running & ~0x1000);
     m_nDate = m_pEngine->m_nDate;
     m_nTime = m_pEngine->m_nTime;
     if (g_pSim)
-        g_pSim->m_pState->SetFlags(g_pSim->m_pState->m_nFlags | 0x2000);
+        g_pSim->m_92c->Update(g_pSim->m_92c->m_running | 0x2000);
     RandomSeed(seed);
-    if (!g_pSim->m_pMission->m_n08) {
+    if (!g_pSim->m_mission->m_n08) {
         UpdateObjectives();
         UpdateTriggers();
         ResolveEventTriggers();
@@ -1096,7 +1099,7 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
     m_pRadio->Update((int)g_pSim, (int)&m_log2, m_nDate, m_nTime);
     if (AreObjectivesComplete() && !m_b30) {
         m_b30 = true;
-        if (g_pSim->m_pMission->m_objectives.m_size > 0)
+        if (g_pSim->m_mission->m_objectives.m_size > 0)
             AddOrdersLogEntry(g_pSim);
     }
     RandomSeed(seed);
@@ -1111,7 +1114,7 @@ void CMisUnitsConfig::ApplyLogicUpdate(float dt)
     RandomSeed(seed);
     g_pRadioReports->Update(g_pSim);
     if (g_pSim)
-        g_pSim->m_pState->SetFlags(g_pSim->m_pState->m_nFlags & ~0x2000);
+        g_pSim->m_92c->Update(g_pSim->m_92c->m_running & ~0x2000);
 }
 
 // Sends the periodic logic update every 91 seconds of game time (server only).  The message

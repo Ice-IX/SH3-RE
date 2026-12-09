@@ -9,7 +9,7 @@
 int CMisUnitsConfig::GetPlayerPlatformValue()
 {
     if (m_pPlayerUnit) {
-        CPlatform* p = g_pSim->m_pSimData->m_platforms.FindPlatform(m_pPlayerUnit);
+        CPlatform* p = g_pSim->m_simData->m_platforms.FindPlatform(m_pPlayerUnit);
         if (p)
             return (int)p->m_szInterior;    // the interior's name as an int (nonzero: the platform has one)
     }
@@ -27,7 +27,7 @@ int CMisUnitsConfig::GetPlayerSlot(CUnit* unit)
 // ---------------------------------------------------------------------------
 // FUNCTION: SH3 0x004b8da0
 CIniFile* CMisUnitsConfig::GetPlayerSettings(CUnit* unit)
-{ if (g_pSim->m_pMission->m_bMultiplayer == 1) return &m_playerSettings[unit->m_nPlayer]; return &m_settings; }
+{ if (g_pSim->m_mission->m_bMultiplayer == 1) return &m_playerSettings[unit->m_nPlayer]; return &m_settings; }
 // FUNCTION: SH3 0x004b8de0
 // (two separate early returns: the second one's exit enters the ~CIniFile tail after its 'lea ecx,&ini')
 void CMisUnitsConfig::SetupPlayerUnit()   // start date/time from <user>/Data/Cfg/PlayerSettings.cfg; when not multiplayer and CMission+0x08 is set (presumably a career patrol) also the patrol area and the player's boat at its departure point
@@ -37,12 +37,12 @@ void CMisUnitsConfig::SetupPlayerUnit()   // start date/time from <user>/Data/Cf
     ini.Empty();
     sprintf(path, "%s/Data/Cfg/PlayerSettings.cfg", GetUserPath());
     ini.CreateIniData(path);
-    g_pSim->m_pMission->m_nStartYear = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtYear", g_pSim->m_pMission->m_nStartYear);
-    g_pSim->m_pMission->m_nStartMonth = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtMonth", g_pSim->m_pMission->m_nStartMonth);
-    g_pSim->m_pMission->m_nStartDay = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtDay", g_pSim->m_pMission->m_nStartDay);
-    g_pSim->m_pMission->m_nStartHour = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtHour", g_pSim->m_pMission->m_nStartHour);
-    g_pSim->m_pMission->m_nStartMinute = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtMin", g_pSim->m_pMission->m_nStartMinute);
-    if (g_pSim->m_pMission->m_bMultiplayer == 1) return; if (!g_pSim->m_pMission->m_n08) return; {
+    g_pSim->m_mission->m_nStartYear = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtYear", g_pSim->m_mission->m_nStartYear);
+    g_pSim->m_mission->m_nStartMonth = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtMonth", g_pSim->m_mission->m_nStartMonth);
+    g_pSim->m_mission->m_nStartDay = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtDay", g_pSim->m_mission->m_nStartDay);
+    g_pSim->m_mission->m_nStartHour = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtHour", g_pSim->m_mission->m_nStartHour);
+    g_pSim->m_mission->m_nStartMinute = ini.GetPrivateProfileInt("PLAYER_SUBMARINE", "CrtMin", g_pSim->m_mission->m_nStartMinute);
+    if (g_pSim->m_mission->m_bMultiplayer == 1) return; if (!g_pSim->m_mission->m_n08) return; {
         m_pszPatrolArea = StrDup(ini.GetPrivateProfileStringPtr("PLAYER_SUBMARINE", "PatrolArea", 0));
         m_n68 = 0;
         char* cls = ini.GetPrivateProfileStringPtr("PLAYER_SUBMARINE", "ClassName", 0);
@@ -54,9 +54,9 @@ void CMisUnitsConfig::SetupPlayerUnit()   // start date/time from <user>/Data/Cf
                   (ECargoType)-1, lon, lat, 0.0f, heading, 0.0f, 0, (ECrewRating)3);
         unit->m_ba0 = false;
         unit->m_bb4 = false;
-        CMission* m = g_pSim->m_pMission;
+        CMission* m = g_pSim->m_mission;
         unit->m_nDate = (m->m_nStartYear * 100 + m->m_nStartMonth) * 100 + m->m_nStartDay;
-        g_pSim->m_pMission->AddUnit(unit);
+        g_pSim->m_mission->AddUnit(unit);
     }
 }
 
@@ -64,7 +64,7 @@ void CMisUnitsConfig::SetupPlayerUnit()   // start date/time from <user>/Data/Cf
 // FUNCTION: SH3 0x004b90d0
 void CMisUnitsConfig::ApplyPlayerNames()
 {
-    if (g_pSim->m_pMission->m_bMultiplayer == 0) {
+    if (g_pSim->m_mission->m_bMultiplayer == 0) {
         if (m_pPlayerUnit) {
             CIniFile* ini = GetPlayerSettings(m_pPlayerUnit);
             char* cls = ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", "ClassName", 0);
@@ -78,7 +78,7 @@ void CMisUnitsConfig::ApplyPlayerNames()
                 m_pPlayerUnit->m_pszName = StrDup(name);
             }
         }
-    } else if (g_pSim->m_pMission->m_bMultiplayer == 1) {
+    } else if (g_pSim->m_mission->m_bMultiplayer == 1) {
         for (int i = 0; i < 32; i++) {
             CUnit* unit = m_pPlayers[i];
             if (!unit)
@@ -129,7 +129,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
         return 0;
     if (key[0] == 'K' || key[0] == 'k') {
         if (unit->m_eType >= 100 && unit->m_eType <= 104) {
-            CSimData* sd = g_pSim->m_pSimData;
+            CSimData* sd = g_pSim->m_simData;
             int flotilla = unit->m_n64;
             if (STAB_SEL(flotilla >= 0 && flotilla < sd->m_cargo.m_cargo.m_size, flotilla < sd->m_cargo.m_cargo.m_size)) {   // MIS-13: CargoExt -1
                 SFlotillaSkin* f = (SFlotillaSkin*)sd->m_cargo.m_cargo.m_data[flotilla];
@@ -163,7 +163,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
     }
     {
         if (!_strnicmp(key, "TXR", 3)) {
-            CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
+            CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(unit);
             if (!plat || !plat->m_nTextures)
                 return 0;
             sprintf(g_UnitSkin, "%s_T%02d.tga", plat->m_szFile, PseudoRandom(unit->m_pszName, plat->m_nTextures) + 1);
@@ -179,7 +179,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
             return ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, "NULL");
         }
         if (!_strnicmp(key, "SNK", 3)) {
-            if (!unit->m_nCommander) { CEquipment* eq = g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; } else { // sh3.exe 0x4b942b: jne to the commander arm, the lookup falls through
+            if (!unit->m_nCommander) { CEquipment* eq = g_pSim->m_simData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; } else { // sh3.exe 0x4b942b: jne to the commander arm, the lookup falls through
                 strncpy(name, key, 3);
                 char* r = ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, "NULL");
                 if (*(int*)r != 'LLUN')
@@ -192,16 +192,16 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
             if (c == 'o' || c == 'r' || c == 'h' || c == 'n' || c == 'c' || c == 'd')
                 sensor = true;
             if (!unit->m_nCommander) {   // the two lookups are written out in both arms, equipment first (sh3.exe 0x4b94df / 0x4b9541 test `sensor` twice)
-                if (!sensor) { CEquipment* eq = g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; }
-                CSensorCfg* cfg = g_pSim->m_pSimData->m_platforms.FindUnitSensor(unit, key);
+                if (!sensor) { CEquipment* eq = g_pSim->m_simData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; }
+                CSensorCfg* cfg = g_pSim->m_simData->m_platforms.FindUnitSensor(unit, key);
                 return cfg ? cfg->m_szLinkName : 0;
             }
             strncpy(name, key, 3);
             char* r = CP_RADAR_TURMS(key, ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, 0));
             if (r)
                 return r;
-            if (!sensor) { CEquipment* eq = g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; }
-            CSensorCfg* cfg = g_pSim->m_pSimData->m_platforms.FindUnitSensor(unit, key);
+            if (!sensor) { CEquipment* eq = g_pSim->m_simData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; }
+            CSensorCfg* cfg = g_pSim->m_simData->m_platforms.FindUnitSensor(unit, key);
             return cfg ? cfg->m_szLinkName : 0;
         }
     }
@@ -230,26 +230,26 @@ void CMisUnitsConfig::RegisterUsedNames()
     GetDateTimeFromSystemTime(&g_StartDate, &date, &time);
     AddMinutesToDateAndTime(date, time, 155 * 24 * 60, &lastDate, &lastTime);
     int i, j;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
-        CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
-        CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
+        CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
+        CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
         g_pSim->LoadUnit(unit->m_pszClass, plat->m_szFile, unit->m_eType, unit->m_nSide);
     }
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        for (j = 0; j < g_pSim->m_pMission->m_groups.m_data[i]->m_units.m_size; j++) {
-            CUnit* unit = g_pSim->m_pMission->m_groups.m_data[i]->m_units.m_data[j];
-            CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        for (j = 0; j < g_pSim->m_mission->m_groups.m_data[i]->m_units.m_size; j++) {
+            CUnit* unit = g_pSim->m_mission->m_groups.m_data[i]->m_units.m_data[j];
+            CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
             g_pSim->LoadUnit(unit->m_pszClass, plat->m_szFile, unit->m_eType, unit->m_nSide);
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_randomGroups.m_size; i++) {
-        for (j = 0; j < g_pSim->m_pMission->m_randomGroups.m_data[i]->m_units.m_size; j++) {
-            SRandomUnitDef* def = (SRandomUnitDef*)g_pSim->m_pMission->m_randomGroups.m_data[i]->m_units.m_data[j];
+    for (i = 0; i < g_pSim->m_mission->m_randomGroups.m_size; i++) {
+        for (j = 0; j < g_pSim->m_mission->m_randomGroups.m_data[i]->m_units.m_size; j++) {
+            SRandomUnitDef* def = (SRandomUnitDef*)g_pSim->m_mission->m_randomGroups.m_data[i]->m_units.m_data[j];
             if (def->m_pszClass) {
-                CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(def->m_pszClass, (EUnitType)def->m_nType); STAB_DO(if (!plat) continue)   // MIS-05
+                CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(def->m_pszClass, (EUnitType)def->m_nType); STAB_DO(if (!plat) continue)   // MIS-05
                 g_pSim->LoadUnit(def->m_pszClass, plat->m_szFile, def->m_nType, def->m_nSide);
             } else {
-                CCountry* country = g_pSim->m_pSimData->m_roster.FindCountryByName(def->m_pszCountry); STAB_DO(if (!country) continue)   // MIS-05
+                CCountry* country = g_pSim->m_simData->m_roster.FindCountryByName(def->m_pszCountry); STAB_DO(if (!country) continue)   // MIS-05
                 long side = def->m_nSide;
                 TVector<void*> classes;
                 classes.clear();
@@ -263,9 +263,9 @@ void CMisUnitsConfig::RegisterUsedNames()
             }
         }
     }
-    for (i = 0; i < g_pSim->m_pSimData->m_roster.m_countries.m_size; i++) {
-        SNationRoster* nation = (SNationRoster*)g_pSim->m_pSimData->m_roster.m_countries.m_data[i];
-        long side = g_pSim->m_pSimData->m_sides.GetCountryDefSide(nation->m_pszName, date);
+    for (i = 0; i < g_pSim->m_simData->m_roster.m_countries.m_size; i++) {
+        SNationRoster* nation = (SNationRoster*)g_pSim->m_simData->m_roster.m_countries.m_data[i];
+        long side = g_pSim->m_simData->m_sides.GetCountryDefSide(nation->m_pszName, date);
         for (j = 0; j < nation->m_lists[2].m_size; j++) {
             SRosterClass* cls = (SRosterClass*)nation->m_lists[2].m_data[j];
             if (STAB_SEL(cls->m_nDate <= lastDate && cls->m_pNames, cls->m_nDate <= lastDate)) {   // MIS-05
@@ -591,8 +591,8 @@ void CMisUnitsConfig::RegisterNationNames()
     MsgNet::TIDManager<MsgNet::IBaseObject>* mgr = MsgNet::GetDefaultIDManager();
     if (mgr)
         mgr->SetCrtWorld(0xff);
-    for (int i = 0; i < g_pSim->m_pSimData->m_roster.m_countries.m_size; i++) {
-        SNationRoster* nation = (SNationRoster*)g_pSim->m_pSimData->m_roster.m_countries.m_data[i];
+    for (int i = 0; i < g_pSim->m_simData->m_roster.m_countries.m_size; i++) {
+        SNationRoster* nation = (SNationRoster*)g_pSim->m_simData->m_roster.m_countries.m_data[i];
         for (int k = 0; k < 4; k++) {
             if (k == 3)
                 continue;

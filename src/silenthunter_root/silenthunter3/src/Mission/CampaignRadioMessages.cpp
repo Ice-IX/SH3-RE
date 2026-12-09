@@ -585,13 +585,13 @@ void CMisUnitsConfig::ReportContacts()
 {
     unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
     int i, j;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
-        CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
+        CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         if (IsInTimeWindow(unit) && unit->m_nCommander != 1)
             ReportUnit(unit, now);
     }
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
 
         if (group->m_pLeader && IsInTimeWindow(group)) {
             ReportGroup(group, now);
@@ -599,8 +599,8 @@ void CMisUnitsConfig::ReportContacts()
                 ReportUnit(group->m_units.m_data[j], now);
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_randomGroups.m_size; i++) {
-        SRandomGroupView* group = (SRandomGroupView*)g_pSim->m_pMission->m_randomGroups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_randomGroups.m_size; i++) {
+        SRandomGroupView* group = (SRandomGroupView*)g_pSim->m_mission->m_randomGroups.m_data[i];
         if (IsInTimeWindow(group)) {
             int count = ((CRandomUnitGroup*)group)->GetAverageUnitsNo();
             for (j = 0; j < group->m_nInstances; j++)
@@ -634,8 +634,8 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
     unsigned long now = SecondsBetween(&g_StartDate, &g_pSim->m_time);
     bool reports = g_pRadioReports->AreRadioReportsOn();
     int i, j;
-    for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
-        CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.m_size; i++) {
+        CUnit* unit = g_pSim->m_mission->m_units.m_data[i];
         if (IsInTimeWindow(unit)) {
             double t = unit->m_dReportTimer - elapsed;
             unit->m_dReportTimer = t;
@@ -646,8 +646,8 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
             }
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
-        CUnitGroup* group = g_pSim->m_pMission->m_groups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_groups.m_size; i++) {
+        CUnitGroup* group = g_pSim->m_mission->m_groups.m_data[i];
 
         if (group->m_pLeader && IsInTimeWindow(group)) {
             SetReportTimer(group, group->m_pLeader->m_dReportTimer - elapsed);
@@ -658,8 +658,8 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
             }
         }
     }
-    for (i = 0; i < g_pSim->m_pMission->m_randomGroups.m_size; i++) {
-        SRandomGroupView* group = (SRandomGroupView*)g_pSim->m_pMission->m_randomGroups.m_data[i];
+    for (i = 0; i < g_pSim->m_mission->m_randomGroups.m_size; i++) {
+        SRandomGroupView* group = (SRandomGroupView*)g_pSim->m_mission->m_randomGroups.m_data[i];
         if (group->m_nInstances) {
             int count = ((CRandomUnitGroup*)group)->GetAverageUnitsNo();
             for (j = 0; j < group->m_nInstances; j++) {
