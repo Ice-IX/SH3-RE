@@ -2034,7 +2034,8 @@ public: ENG_NO_IMPLICIT_MOVE(cEngAnswer)
     sObject *world;            // +0x223C
     sSector *root;             // +0x2240
 #else
-    char _pad_0x201c[0x2230 - 0x201C];
+    sRuntimeInstance *clones;  // +0x201C  sCloneRequest chain
+    char _pad_0x2020[0x2230 - 0x2020];
     int  _unk_0x2230;
     bool _unk_0x2234;
     char _pad_0x2235[3];

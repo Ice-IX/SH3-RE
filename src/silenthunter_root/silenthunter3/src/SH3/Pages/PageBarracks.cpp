@@ -3369,13 +3369,13 @@ void CPageBarracks::ShowCrewDetails(SCrewRec* r, int frame, bool officer, bool p
         m_1154->m_state = 0;
         m_10f0[2]->m_state = 0;
     }
-    sprintf(&m_1170, "%0.f / %0.f", r->m_exp, g_56f2f8[r->grade == 8 ? 8 : r->grade + 1]);
-    m_1144->MenuText::SetText(&m_1170);
+    sprintf(m_1170, "%0.f / %0.f", r->m_exp, g_56f2f8[r->grade == 8 ? 8 : r->grade + 1]);
+    m_1144->MenuText::SetText(m_1170);
     m_1144->m_w = 100.0f;
-    sprintf(&m_11a2, "%d", r->m_40);
-    m_1158->MenuText::SetText(&m_11a2);
-    sprintf(&m_11d4, "%.0f", r->m_3c);
-    m_1148->MenuText::SetText(&m_11d4);
+    sprintf(m_11a2, "%d", r->m_40);
+    m_1158->MenuText::SetText(m_11a2);
+    sprintf(m_11d4, "%.0f", r->m_3c);
+    m_1148->MenuText::SetText(m_11d4);
     if (r->count > 3)
         r->count = 3;
     int i;
@@ -10962,7 +10962,7 @@ void CPageBarracks::ResetAlpha()
         StabFmtCut(m_b00, sizeof(m_b00), fmt, "sss", StabSLen(g_pGame->m_sim->m_career->m_subName, cls, g_pGame->m_sim->m_career->m_subClassName + 6),
                    g_pGame->m_sim->m_career->m_subName, cls, g_pGame->m_sim->m_career->m_subClassName + 6);
     else
-    sprintf((char*)this + 0xb00, fmt, g_pGame->m_sim->m_career->m_subName, cls,
+    sprintf(m_b00, fmt, g_pGame->m_sim->m_career->m_subName, cls,
             g_pGame->m_sim->m_career->m_subClassName + 6);
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         m_13dc[0]->m_state = 0;
@@ -11014,7 +11014,7 @@ void CPageBarracks::ResetAlpha()
     SetCampaignMode(g_CampaignMode);
     BuildCrewPage();
     fmt = MenuStr(0x56);
-    STAB_DO(StabFmtCut(m_314, sizeof(m_314), fmt, "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf((char*)this + 0x314, fmt, g_5f5fac))   // UI-12
+    STAB_DO(StabFmtCut(m_314, sizeof(m_314), fmt, "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf(m_314, fmt, g_5f5fac))   // UI-12
     if (g_pGame->m_sim->m_career->m_1fea64) {
         m_5ec[3]->m_state = 0;
         m_5ec[5]->m_state = 0;
@@ -11220,7 +11220,7 @@ void CPageBarracks::Action(float dt)
     long date = 0;
     long time = 0;
     char* month = MenuStr(g_startMonth + 0x2b2);
-    sprintf((char*)this + 0x3a0, "%s %d, %d", month, g_startDay, g_startYear);
+    sprintf(m_3a0, "%s %d, %d", month, g_startDay, g_startYear);
     if (g_crewSkillsLoaded == 0) {
         g_crewSkillsLoaded = 1;
         for (i = 0; i < 12; i++) {
@@ -11542,7 +11542,7 @@ void CPageBarracks::Action(float dt)
         PB_AT(int, 0x288c) = 0;
         int mode = g_CampaignMode;
         if (mode >= 0 && mode < 4)
-            sprintf((char*)this + 0xf50, "%s\n`T150`%d/%d\n`C0x00000000`%s\n`T150`%d/%d\n`C0x00000000`%s\n`T150`%d/%d\n`C0x00000000`",
+            sprintf(m_f50, "%s\n`T150`%d/%d\n`C0x00000000`%s\n`T150`%d/%d\n`C0x00000000`%s\n`T150`%d/%d\n`C0x00000000`",
                     MenuStr(0x52), g_5fcdfc, g_CrewData.modes[mode].m_nrMaxOff,
                     MenuStr(0x53), g_5fce00, g_CrewData.modes[mode].m_nrMaxPO,
                     MenuStr(0x54), g_5fce04, g_CrewData.modes[mode].m_nrMaxSeamen);
@@ -11559,14 +11559,14 @@ void CPageBarracks::Action(float dt)
         PB_BAR(2)->r = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 1.0f : 0.30588236451148987f;
         PB_BAR(2)->g = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.6901960968971252f;
         PB_BAR(2)->b = g_5fce04 < g_CrewData.modes[mode].m_nrMinSeamen ? 0.0f : 0.45098039507865906f;
-        STAB_DO(StabFmtCut(m_314, sizeof(m_314), MenuStr(0x56), "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf((char*)this + 0x314, MenuStr(0x56), g_5f5fac))   // UI-12
+        STAB_DO(StabFmtCut(m_314, sizeof(m_314), MenuStr(0x56), "f", 0, (double)g_5f5fac)) STAB_ORIG(sprintf(m_314, MenuStr(0x56), g_5f5fac))   // UI-12
     }
     if (m_state != 1)
         return;
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         char buf[20];                                   // 20: the original frame (counts[] at +0x8c)
         sprintf(buf, "%d %%", (int)(g_lastHull / CareerB()->m_hull * 100.0f));
-        STAB_DO(StabFmtCut(m_2790, sizeof(m_2790), MenuStr(0x24d), "s", StabSLen(buf), buf)) STAB_ORIG(sprintf((char*)this + 0x2790, MenuStr(0x24d), buf))   // UI-12
+        STAB_DO(StabFmtCut(m_2790, sizeof(m_2790), MenuStr(0x24d), "s", StabSLen(buf), buf)) STAB_ORIG(sprintf(m_2790, MenuStr(0x24d), buf))   // UI-12
         bool sort = CareerB()->m_1da484 && m_1404[0]->m_state == 1;
         if (sort != s_547088)
             SetSortMode(sort);
@@ -11650,8 +11650,8 @@ void CPageBarracks::SaveScrollOrigin()
     m_5dc = FindByID(0x67000011, NULL, false);
     PB_AT(MenuItem*, 0x265c) = FindByID(0x67000024, NULL, false);
     m_39c = FindByID(0x67000021, NULL, false);
-    m_3a0 = 0;
-    m_39c->m_text = (char*)this + 0x3a0;
+    m_3a0[0] = 0;
+    m_39c->m_text = m_3a0;
     m_5ec[3] = FindByID(0x67000022, NULL, false);
     m_5ec[4] = FindByID(0x67000023, NULL, false);
     m_5ec[5] = FindByID(0x67000025, NULL, false);
@@ -11761,7 +11761,7 @@ void CPageBarracks::SaveScrollOrigin()
     m_10e4[0] = FindByID(0x6700001d, NULL, false);
     m_314[0] = 0;
     m_10e4[1] = FindByID(0x6700001e, NULL, false);
-    m_10e4[1]->m_text = (char*)this + 0x314;
+    m_10e4[1]->m_text = m_314;
     m_10e4[1]->MoveTo(350.0f, 68.0f, 75.0f, 62.0f, 0.0f);
     m_10e4[2] = FindByID(0x6700001b, NULL, false);
     ((MenuButton*)m_10e4[2])->m_stateFrame2[0] = 2;
@@ -11771,9 +11771,9 @@ void CPageBarracks::SaveScrollOrigin()
     m_10e4[2]->m_state = 0;
     m_af8 = FindByID(0x6700000f, NULL, false);
     m_b00[0] = 0;
-    m_af8->m_text = (char*)this + 0xb00;
+    m_af8->m_text = m_b00;
     m_f4c = FindByID(0x67000010, NULL, false);
-    m_f4c->m_text = (char*)this + 0xf50;
+    m_f4c->m_text = m_f50;
     m_f4c->MoveTo(156.0f, 670.0f, 200.0f, 140.0f, 0.0f);
     m_f50[0] = 0;
     m_afc = FindByID(0x6700001c, NULL, false);
@@ -11953,7 +11953,7 @@ void CPageBarracks::SaveScrollOrigin()
     }
     m_278c = FindByID(0x67000404, NULL, false);
     m_278c->m_state = 0;
-    m_278c->m_text = (char*)this + 0x2790;
+    m_278c->m_text = m_2790;
     m_2790[0] = 0;
     for (i = 0; i < 2; i++) {
         m_27fc[i] = FindByID(0x67000320 + i, NULL, false);

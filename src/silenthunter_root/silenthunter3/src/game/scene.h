@@ -29,7 +29,7 @@ public:
     virtual bool CheckVersion(_iobuf *f);       // 0x4d7720
     void LoadFile(char *file);                  // 0x4d76d0
     char *Chunk() { return (char *)_unk_0x2010; }  // data of the current chunk
-    sRuntimeInstance *Clones() { return *(sRuntimeInstance **)((char *)this + 0x201c); }
+    sRuntimeInstance *Clones() { return clones; }
 };
 
 // Engine loader callback handed to IEngLoader::SetEngineLoader (vtable 0x52d7dc).

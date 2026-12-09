@@ -303,8 +303,7 @@ public:
     MenuItem* m_394;                            // +0x394
     MenuItem* m_398;                            // +0x398
     MenuItem* m_39c;                            // +0x39c
-    char m_3a0;                                 // +0x3a0
-    char _pad_3a1[0x33];
+    char m_3a0[0x34];                           // +0x3a0  the start date text ("%s %d, %d")
     int m_3d4;                                  // +0x3d4  medal chosen on the qualification view (-1: none)
     int m_3d8;                                  // +0x3d8  course chosen on the qualification view (-1: none)
     MenuItem* m_3dc;                            // +0x3dc
@@ -380,12 +379,10 @@ public:
     MenuStatBmpArray* m_1164;                   // +0x1164
     MenuItem* m_1168;                           // +0x1168  progress bars (CMenuProgressBar)
     MenuItem* m_116c;                           // +0x116c
-    char m_1170;                                // +0x1170
-    char _pad_1171[0x31];
-    char m_11a2;                                // +0x11a2
-    char _pad_11a3[0x31];
-    char m_11d4;                                // +0x11d4
-    char _pad_11d5[0x57];
+    char m_1170[0x32];                          // +0x1170  the selected crewman's texts: experience,
+    char m_11a2[0x32];                          // +0x11a2  ... r->m_40,
+    char m_11d4[0x32];                          // +0x11d4  ... r->m_3c
+    char _pad_1206[0x26];
     MenuStatBmpArray* m_122c[7];                // +0x122c  the seven medal slots 0x67000612 + k (m_1248 buttons, m_1264 labels, m_1280 counts)
     MenuControl* m_1248[7];                     // +0x1248
     MenuItem* m_1264[7];                        // +0x1264
