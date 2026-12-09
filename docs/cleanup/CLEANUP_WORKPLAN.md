@@ -455,7 +455,9 @@ each item. The fixes are commits of their own (in C8 unless noted), each diff sh
     `(CSimAttached **)&m_n20[0]`), +0x24 (`m_n20[1] = (int)type`, the torpedo type); STorpBank's +0x18
     (`m_n18 = (int)t`, the tube being loaded; SIM-106's STAB_SEL) and the bank / reserve arrays read as `int *`
     that hold torpedo types (`a[j] = t->m_n20[1]`). **Fix in 3b:** typed members (pointers), with the int
-    compares / serialisation of the float fields kept through explicit casts; V1 per function, V3. Generally,
+    compares / serialisation of the float fields kept through explicit casts; V1 per function, V3. Found in C5:
+    CMisUnitsConfig::GetPlayerPlatformValue (MisUnitsConfig.cpp, 0x4b8d60) returns CPlatform::m_szInterior, a
+    pointer, as its int (callers test it for nonzero). Generally,
     every offset literal left after C5 (macros, raw reads, property offsets not yet `offsetof`) is wrong on x64
     for a class with pointers before it: 3c needs them all gone or checked.
 

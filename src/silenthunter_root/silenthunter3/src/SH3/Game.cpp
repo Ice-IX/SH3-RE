@@ -166,7 +166,7 @@ bool IsCampaignOver();                  // 0x43deb0 (bool: every caller tests al
 extern CIniFile g_MainCfg;              // Main.cpp, 0x544698
 extern int g_soundSMUnused;             // 0x5540a0 (Menu/SoundSM.cpp)
 extern bool g_Music;                   // 0x541c5a
-class CPlatformsInfo { public: CPlatformsInfo(struct SPlatformLists*); ~CPlatformsInfo(); char _d[0xc]; };   // 0x4b5320 / 0x4b5470 (Mission/PlatformsInfo.h)
+class CPlatformsInfo { public: CPlatformsInfo(class CSimData*); ~CPlatformsInfo(); char _d[0xc]; };   // 0x4b5320 / 0x4b5470 (Mission/PlatformsInfo.h)
 class CGameSim; class CMisUnitsConfig { public: bool AreObjectivesComplete(); };   // CGameSim::m_7ec (Mission/MisUnitsConfig.h; 0x4b5d20 in MisEvTrigObj.cpp)
 // CGame::m_e0 is the player's CSubTargeting (Mission/MisTargeting.cpp: 0x28 bytes, ctor 0x4b4bd0, dtor 0x4b4c20),
 // declared in Pages/PagesG_ext.h (seen through MenuPages.h) with the station object at +0x24 whose font EnterGame sets.
@@ -277,7 +277,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     m_79c = 0;
     m_e0 = 0;
     m_cameraManager = NULL;
-    m_platforms = new CPlatformsInfo((SPlatformLists*)m_sim->m_7e8);
+    m_platforms = new CPlatformsInfo((CSimData*)m_sim->m_7e8);
     m_ec = new CRadioReports;
     sCamera::EnableDepthTest(false);
     m_pageGame = FindGameObject(0x6b000000);

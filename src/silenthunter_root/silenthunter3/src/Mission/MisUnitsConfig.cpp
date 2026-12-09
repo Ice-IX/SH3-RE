@@ -9,9 +9,9 @@
 int CMisUnitsConfig::GetPlayerPlatformValue()
 {
     if (m_pPlayerUnit) {
-        SPlatformInfo* p = (SPlatformInfo*)g_pSim->m_pSimData->m_platforms.FindPlatform(m_pPlayerUnit);
+        CPlatform* p = g_pSim->m_pSimData->m_platforms.FindPlatform(m_pPlayerUnit);
         if (p)
-            return p->m_n30;
+            return (int)p->m_szInterior;    // the interior's name as an int (nonzero: the platform has one)
     }
     return 0;
 }
@@ -111,18 +111,7 @@ bool __cdecl IsSurfaceType(int cls);       // 0x467300 (types 0-13)
 bool __cdecl IsSubmarineType(int cls);     // 0x4672e0 (types 100-104)
 bool __cdecl IsLandType(int cls);  // 0x467340 (types 300-306)
 
-// Platform data used for unit textures (SimData CPlatform).
-struct SPlatformSkin {
-    char _p00[0x10];
-    char* m_pszTexture;         // +10 texture base name
-    char _p14[0x64 - 0x14];
-    int m_nTextures;            // +64 number of hull texture variants
-};
-struct SNamedCfg {              // CSensorCfg / CEquipment
-    char _c00[0x08];
-    char* m_pszModel;           // +08
-};
-struct SFlotillaSkin {          // flotilla emblems (SSimData+0x34)
+struct SFlotillaSkin {          // flotilla emblems (CSimData::m_cargo's entries; no SimData.h class yet)
     char _f00[0x08];
     char* m_pszTexture;         // +08
     char _f0c[0x18 - 0x0c];
@@ -140,10 +129,10 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
         return 0;
     if (key[0] == 'K' || key[0] == 'k') {
         if (unit->m_eType >= 100 && unit->m_eType <= 104) {
-            SSimData* sd = g_pSim->m_pSimData;
+            CSimData* sd = g_pSim->m_pSimData;
             int flotilla = unit->m_n64;
-            if (STAB_SEL(flotilla >= 0 && flotilla < sd->m_nFlotillas, flotilla < sd->m_nFlotillas)) {   // MIS-13: CargoExt -1
-                SFlotillaSkin* f = (SFlotillaSkin*)sd->m_ppFlotillas[flotilla];
+            if (STAB_SEL(flotilla >= 0 && flotilla < sd->m_cargo.m_cargo.m_size, flotilla < sd->m_cargo.m_cargo.m_size)) {   // MIS-13: CargoExt -1
+                SFlotillaSkin* f = (SFlotillaSkin*)sd->m_cargo.m_cargo.m_data[flotilla];
                 *index = f->m_nIndex;
                 return f->m_pszTexture;
             }
@@ -174,10 +163,10 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
     }
     {
         if (!_strnicmp(key, "TXR", 3)) {
-            SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
+            CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(unit);
             if (!plat || !plat->m_nTextures)
                 return 0;
-            sprintf(g_UnitSkin, "%s_T%02d.tga", plat->m_pszTexture, PseudoRandom(unit->m_pszName, plat->m_nTextures) + 1);
+            sprintf(g_UnitSkin, "%s_T%02d.tga", plat->m_szFile, PseudoRandom(unit->m_pszName, plat->m_nTextures) + 1);
             return g_UnitSkin;
         }
         CIniFile* ini = GetPlayerSettings(unit);
@@ -190,7 +179,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
             return ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, "NULL");
         }
         if (!_strnicmp(key, "SNK", 3)) {
-            if (!unit->m_nCommander) { SNamedCfg* eq = (SNamedCfg*)g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_pszModel : 0; } else { // sh3.exe 0x4b942b: jne to the commander arm, the lookup falls through
+            if (!unit->m_nCommander) { CEquipment* eq = g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; } else { // sh3.exe 0x4b942b: jne to the commander arm, the lookup falls through
                 strncpy(name, key, 3);
                 char* r = ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, "NULL");
                 if (*(int*)r != 'LLUN')
@@ -203,17 +192,17 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
             if (c == 'o' || c == 'r' || c == 'h' || c == 'n' || c == 'c' || c == 'd')
                 sensor = true;
             if (!unit->m_nCommander) {   // the two lookups are written out in both arms, equipment first (sh3.exe 0x4b94df / 0x4b9541 test `sensor` twice)
-                if (!sensor) { SNamedCfg* eq = (SNamedCfg*)g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_pszModel : 0; }
-                SNamedCfg* cfg = (SNamedCfg*)g_pSim->m_pSimData->m_platforms.FindUnitSensor(unit, key);
-                return cfg ? cfg->m_pszModel : 0;
+                if (!sensor) { CEquipment* eq = g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; }
+                CSensorCfg* cfg = g_pSim->m_pSimData->m_platforms.FindUnitSensor(unit, key);
+                return cfg ? cfg->m_szLinkName : 0;
             }
             strncpy(name, key, 3);
             char* r = CP_RADAR_TURMS(key, ini->GetPrivateProfileStringPtr("PLAYER_SUBMARINE", name, 0));
             if (r)
                 return r;
-            if (!sensor) { SNamedCfg* eq = (SNamedCfg*)g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_pszModel : 0; }
-            SNamedCfg* cfg = (SNamedCfg*)g_pSim->m_pSimData->m_platforms.FindUnitSensor(unit, key);
-            return cfg ? cfg->m_pszModel : 0;
+            if (!sensor) { CEquipment* eq = g_pSim->m_pSimData->m_platforms.FindUnitEquipment(unit, key); return eq ? eq->m_szLinkName : 0; }
+            CSensorCfg* cfg = g_pSim->m_pSimData->m_platforms.FindUnitSensor(unit, key);
+            return cfg ? cfg->m_szLinkName : 0;
         }
     }
 }
@@ -243,22 +232,22 @@ void CMisUnitsConfig::RegisterUsedNames()
     int i, j;
     for (i = 0; i < g_pSim->m_pMission->m_units.m_size; i++) {
         CUnit* unit = g_pSim->m_pMission->m_units.m_data[i];
-        SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
-        g_pSim->LoadUnit(unit->m_pszClass, plat->m_pszTexture, unit->m_eType, unit->m_nSide);
+        CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
+        g_pSim->LoadUnit(unit->m_pszClass, plat->m_szFile, unit->m_eType, unit->m_nSide);
     }
     for (i = 0; i < g_pSim->m_pMission->m_groups.m_size; i++) {
         for (j = 0; j < g_pSim->m_pMission->m_groups.m_data[i]->m_units.m_size; j++) {
             CUnit* unit = g_pSim->m_pMission->m_groups.m_data[i]->m_units.m_data[j];
-            SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
-            g_pSim->LoadUnit(unit->m_pszClass, plat->m_pszTexture, unit->m_eType, unit->m_nSide);
+            CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(unit); STAB_DO(if (!plat) continue)   // MIS-05
+            g_pSim->LoadUnit(unit->m_pszClass, plat->m_szFile, unit->m_eType, unit->m_nSide);
         }
     }
     for (i = 0; i < g_pSim->m_pMission->m_randomGroups.m_size; i++) {
         for (j = 0; j < g_pSim->m_pMission->m_randomGroups.m_data[i]->m_units.m_size; j++) {
             SRandomUnitDef* def = (SRandomUnitDef*)g_pSim->m_pMission->m_randomGroups.m_data[i]->m_units.m_data[j];
             if (def->m_pszClass) {
-                SPlatformSkin* plat = (SPlatformSkin*)g_pSim->m_pSimData->m_platforms.FindPlatform(def->m_pszClass, (EUnitType)def->m_nType); STAB_DO(if (!plat) continue)   // MIS-05
-                g_pSim->LoadUnit(def->m_pszClass, plat->m_pszTexture, def->m_nType, def->m_nSide);
+                CPlatform* plat = g_pSim->m_pSimData->m_platforms.FindPlatform(def->m_pszClass, (EUnitType)def->m_nType); STAB_DO(if (!plat) continue)   // MIS-05
+                g_pSim->LoadUnit(def->m_pszClass, plat->m_szFile, def->m_nType, def->m_nSide);
             } else {
                 CCountry* country = g_pSim->m_pSimData->m_roster.FindCountryByName(def->m_pszCountry); STAB_DO(if (!country) continue)   // MIS-05
                 long side = def->m_nSide;

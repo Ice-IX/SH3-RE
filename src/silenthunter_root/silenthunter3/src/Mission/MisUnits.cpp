@@ -567,7 +567,7 @@ void CMisUnitsConfig::RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int 
     unit->m_nFlags |= 1;
     if (unit->m_eType >= 100 && unit->m_eType <= 104)
         tonnage += PseudoRandom(unit->m_pszName, (unsigned int)(tonnage * 0.05f));
-    CClassRoster* roster = ((SSimData*)CSimData::ms_pstSimData)->m_roster.FindUnitRoster(unit);
+    CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(unit);
     g_pSim->m_pMission->m_destroyedNames.AddUnit(unit->m_pszName, unit->m_pszClass, roster,
                                                                       (EUnitType)unit->m_eType, 0);
     g_pSim->m_pMission->m_usedNames.AddUnit(unit->m_pszName, unit->m_pszClass, roster,
@@ -796,7 +796,7 @@ static CUnit* LastAttackerUnit(unsigned short id)
     MsgNet::SIDNet sid;
     sid.id = id;
     sid.machine = 0;
-    CUnit* unit = (CUnit*)((SSimData*)CSimData::ms_pstSimData)->m_pIDs->FindObject(sid);
+    CUnit* unit = (CUnit*)CSimData::ms_pstSimData->m_pIDManager->FindObject(sid);
     return unit && ((CTypeID*)(void*)unit)->GetTypeID() == 0x20001000 ? unit : 0;
 }
 
@@ -993,8 +993,7 @@ void CMisUnitsConfig::OnUnitDestroyed(CUnit* unit, sObject* killer, int cause)
 {
     if (unit->m_nFlags & 1)
         return;
-    int tonnage = (int)((SPlatformInfo*)((SSimData*)CSimData::ms_pstSimData)->m_platforms.FindPlatform(unit))
-                      ->m_fTonnage;
+    int tonnage = (int)CSimData::ms_pstSimData->m_platforms.FindPlatform(unit)->m_fDisplacement;
     SKillerCtl* ctl = (SKillerCtl*)utl::FindCtl(killer, 0x3420f55b, false);
     if (!ctl)
         return;
@@ -1006,7 +1005,7 @@ void CMisUnitsConfig::OnUnitDestroyed(CUnit* unit, sObject* killer, int cause)
     MsgNet::GetDefaultMessenger()->Post(msg, 0, 0);
     CUnit* killerUnit = 0;
     if (!sid.IsNil())
-        killerUnit = (CUnit*)((SSimData*)CSimData::ms_pstSimData)->m_pIDs->FindObject(sid);
+        killerUnit = (CUnit*)CSimData::ms_pstSimData->m_pIDManager->FindObject(sid);
     RegisterKill(unit, tonnage, killerUnit, cause);
 }
 

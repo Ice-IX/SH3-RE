@@ -32,16 +32,16 @@ SPlatformInfo* CPlatformsInfo::Find(const char* cls)
 //
 //
 // FUNCTION: SH3 0x004b5320 -- parC3: the four counts read into named locals first (sh3.exe loads 7c then 6c; the one-expression sum loads 6c first in every order).
-CPlatformsInfo::CPlatformsInfo(SPlatformLists* library)
+CPlatformsInfo::CPlatformsInfo(CSimData* library)
 {
     m_pLibrary = library;
-    int nShips = library->m_nShips, nSubs = library->m_nSubs, nAircraft = library->m_nAircraft, nLand = library->m_nLand;  m_nInfo = nShips + nSubs + nAircraft + nLand;
+    int nShips = library->m_platforms.m_sea.m_size, nSubs = library->m_platforms.m_submarines.m_size, nAircraft = library->m_platforms.m_air.m_size, nLand = library->m_platforms.m_land.m_size;  m_nInfo = nShips + nSubs + nAircraft + nLand;
     m_ppInfo = new(__FILE__, __LINE__) SPlatformInfo*[m_nInfo];   // operator new[]'s size parameter: `this` in ebx (sh3.exe 0x4b5327)
     int n = 0, i;
-    for (i = 0; i < library->m_nShips; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_ppShips[i]);
-    for (i = 0; i < library->m_nSubs; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_ppSubs[i]);
-    for (i = 0; i < library->m_nAircraft; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_ppAircraft[i]);
-    for (i = 0; i < library->m_nLand; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_ppLand[i]);
+    for (i = 0; i < library->m_platforms.m_sea.m_size; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_platforms.m_sea.m_data[i]);
+    for (i = 0; i < library->m_platforms.m_submarines.m_size; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_platforms.m_submarines.m_data[i]);
+    for (i = 0; i < library->m_platforms.m_air.m_size; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_platforms.m_air.m_data[i]);
+    for (i = 0; i < library->m_platforms.m_land.m_size; i++) m_ppInfo[n++] = new(__FILE__, __LINE__) SPlatformInfo((CPlatform*)library->m_platforms.m_land.m_data[i]);
 }
 
 // FUNCTION: SH3 0x004b5470

@@ -16,18 +16,6 @@ extern CRadioReports* g_pRadioReports;                          // 0x55408c
 
 
 // CSimData as seen from sh3.exe (the game's +0x7e8).
-struct SSimData {
-    void* _vt;                          // +00
-    MsgNet::IIDManager* m_pIDs;         // +04 net id -> object
-    CDefaultSideList m_sides;           // +08
-    void* _cargoVt;                     // +2c CCargoList: its TVector holds the flotillas
-    long _cargoGrow;                    // +30
-    struct SFlotilla** m_ppFlotillas;   // +34
-    int m_nFlotillas;                   // +38
-    long _cargoCapacity;                // +3c
-    CPlatformsLibrary m_platforms;      // +40
-    CUnitsRoster m_roster;              // +94 (m_countries: the nation rosters)
-};
 
 struct SFlotilla {
     char _f00[0x08];
@@ -36,16 +24,6 @@ struct SFlotilla {
     int m_nId;                  // +18
 };
 
-struct SPlatformInfo {          // CPlatform
-    char _p00[0x10];
-    const char* m_pszTexture;   // +10
-    char _p14[0x24 - 0x14];
-    float m_fTonnage;           // +24 (GRT, credited on a kill)
-    char _p28[0x30 - 0x28];
-    int m_n30;                  // +30
-    char _p34[0x64 - 0x34];
-    unsigned int m_nTextures;   // +64
-};
 
 struct SConfigItem {            // CSensorCfg / CEquipment
     char _c00[0x08];
@@ -72,7 +50,7 @@ public:
     struct STerrain* m_pTerrain;    // +79c
     char _g7a0[0x7e4 - 0x7a0];
     CMission* m_pMission;           // +7e4
-    SSimData* m_pSimData;           // +7e8
+    CSimData* m_pSimData;           // +7e8
     char _g7ec[0x82c - 0x7ec];
     SYSTEMTIME m_time;              // +82c current game time
     char _g83c[0x840 - 0x83c];

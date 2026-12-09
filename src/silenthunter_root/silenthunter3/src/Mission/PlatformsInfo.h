@@ -16,20 +16,6 @@ struct sIconMaterial : public sMaterial {
 };
 
 // View of the platform lists of SimData's CPlatformsLibrary.
-struct SPlatformLists {
-    char _a[0x48];
-    CPlatform** m_ppShips;          // +48
-    int m_nShips;                   // +4c
-    char _b[0x58 - 0x50];
-    CPlatform** m_ppSubs;           // +58
-    int m_nSubs;                    // +5c
-    char _c[0x68 - 0x60];
-    CPlatform** m_ppAircraft;       // +68
-    int m_nAircraft;                // +6c
-    char _d[0x78 - 0x70];
-    CPlatform** m_ppLand;           // +78
-    int m_nLand;                    // +7c
-};
 
 struct SPlatformInfo {
     CPlatform* m_pPlatform;         // +0 SimData
@@ -49,11 +35,11 @@ struct SPlatformInfo {
 
 class CPlatformsInfo {
 public:
-    SPlatformLists* m_pLibrary;     // +0
+    CSimData* m_pLibrary;           // +0
     SPlatformInfo** m_ppInfo;       // +4
     int m_nInfo;                    // +8
 
-    CPlatformsInfo(SPlatformLists* library);
+    CPlatformsInfo(CSimData* library);
     ~CPlatformsInfo();
     SPlatformInfo* Find(const char* cls);
 };

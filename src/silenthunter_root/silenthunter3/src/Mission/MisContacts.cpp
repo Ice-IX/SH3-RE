@@ -143,20 +143,6 @@ bool SendCommand(int cmd, int a, int b, int c);                         // 0x50f
 bool __cdecl IsInRange(sController* ctl, SContactView* c, float range);         // 0x4c23e0 (CrewAI.cpp)
 bool __cdecl CheckGunTarget(sController* unit, sUnitContact* c, int gun, int* result);  // 0x4c2310 (MisFight.cpp; returns bool in al)
 
-// Engine object id table of SimData (CSimData+4).
-struct SSimIDTable {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
-    virtual void _v20();
-    virtual void* FindUnit(MsgNet::SIDNet id);  // +54
-};
-struct SSimDataView {
-    void* _vt;
-    SSimIDTable* m_pIDs;            // +04
-};
 
 // Player targeting (one instance, g_pSubWeapon).
 #include "SubTargeting.h"
@@ -921,7 +907,7 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
         ar->Serialize(&id);
         m_pUnit = 0;
         if (!id.IsNil())
-            m_pUnit = (SContactUnit*)((SSimDataView*)CSimData::ms_pstSimData)->m_pIDs->FindUnit(id);
+            m_pUnit = (SContactUnit*)CSimData::ms_pstSimData->m_pIDManager->FindObject(id);
         m_pSubObj = 0;
         if (m_pUnit && m_pUnit->GetClassID() == 0x20001000 && m_pUnit->m_pController)
             m_pSubObj = (SContactHolder*)((sObject*)m_pUnit->m_pController->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
