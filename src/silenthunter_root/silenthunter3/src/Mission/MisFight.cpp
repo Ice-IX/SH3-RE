@@ -1106,7 +1106,7 @@ struct SCtlList : public sController {                           // the unit's s
     virtual void _v38(); virtual void _v3c(); virtual void _v40();
     virtual sAutoList* GetTargets();                             // +44
 };
-float GetObjectHeading(struct SObj2c* unit);                // 0x4b7f40 (Logging.cpp)
+float GetObjectHeading(sController* unit);                // 0x4b7f40 (Logging.cpp)
 
 bool __cdecl IsOrdnanceType(int cls);      // 0x467360
 bool IsStaticClass(int cls);            // 0x4b5800 (MisEvTrigObj.cpp)

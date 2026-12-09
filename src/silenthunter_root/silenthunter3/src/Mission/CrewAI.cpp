@@ -534,7 +534,7 @@ struct SCtlList : public sController {                           // the unit's s
     virtual void _v38(); virtual void _v3c(); virtual void _v40();
     virtual sAutoList* GetTargets();                             // +44
 };
-float GetObjectHeading(struct SObj2c* unit);                // 0x4b7f40 (Logging.cpp)
+float GetObjectHeading(sController* unit);                // 0x4b7f40 (Logging.cpp)
 
 bool __cdecl IsOrdnanceType(int cls);      // 0x467360
 bool IsStaticClass(int cls);            // 0x4b5800 (MisEvTrigObj.cpp)
@@ -1040,7 +1040,7 @@ void CWeaponStations::Update(float dt)
         return;
     }
     STAB_RET(!m_pCtl) m_n14 = ((SUnitDataView*)*(void**)((char*)m_pCtl + 0x130))->m_nSpeed;   // MIS-77: no unit controller (ctor)
-    *(float*)&m_n18 = GetObjectHeading((SObj2c*)m_pCtl);
+    *(float*)&m_n18 = GetObjectHeading((sController*)m_pCtl);
     Aim(dt);
 }
 

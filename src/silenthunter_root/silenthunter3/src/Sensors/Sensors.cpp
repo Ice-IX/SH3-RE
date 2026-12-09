@@ -29,7 +29,7 @@ extern struct _SYSTEMTIME g_StartDate;                                // 0x554a8
 extern CContactsManager* g_pContactsMgr;                            // 0x5546a0
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0 (Mission Logging.cpp)
 bool __cdecl IsUntrackedType(long type);                            // 0x4a5050
-float __cdecl GetObjectHeading(struct SObj2c* u);                  // 0x4b7f40 (Mission Logging.cpp)
+float __cdecl GetObjectHeading(sController* u);                  // 0x4b7f40 (Mission Logging.cpp)
 float __cdecl GetValue318(struct SUnitSim* u);                     // 0x4b7fb0 (Mission Logging.cpp)
 
 float __cdecl GetSpeedKnots(struct SUnitSim* u);                    // 0x4b7f90 (Mission/UnitUtils.cpp)
@@ -914,7 +914,7 @@ void CSensorsCtl::Action(float dt)
     if (!(g_fSensorWaves > 0.0001f))
         g_fSensorWaves = 0.0001f;
     m_fUnitHeading = m_pSub->m_pUnit->m_fHeading;
-    m_fCrewEfficiency = GetObjectHeading((SObj2c*)m_pSub);
+    m_fCrewEfficiency = GetObjectHeading((sController*)m_pSub);
     m_fFatigue = GetValue318((SUnitSim*)m_pSub) < 0.001f ? 0.001f : GetValue318((SUnitSim*)m_pSub);
     if (m_bNoSensors)
         UpdateOmniscient();

@@ -68,23 +68,15 @@ float GetUnitHeading(SUnitSim* u)
     return 0.0f;
 }
 
-// Heading of a unit's 3D object, degrees.
-struct SObj2c {
-    char _a[0x2c];
-    struct SObjXf* m_pObj;      // +2c
-};
-struct SObjXf {
-    char _a[0x6c];
-    Transform3D m_xf;           // +6c
-};
+// Heading of a unit's 3D object (the controller's target), degrees.
 
 // FUNCTION: SH3 0x004b7f40
-float GetObjectHeading(SObj2c* u)
+float GetObjectHeading(sController* u)
 {
     if (!u)
         return 0.0f;
     float dir[3];
-    u->m_pObj->m_xf.GetColumn(dir, 2);
+    ((sObject*)u->target)->world.GetColumn(dir, 2);
     return (3.1415925f - (float)atan2(dir[1], -dir[2])) * 57.295784f;
 }
 
@@ -224,15 +216,10 @@ bool HasAAGun(SUnitSim* u)
     return false;
 }
 
-struct SObjRef {
-    char _a[0x20];
-    sRuntimeInstance* m_pObj;   // +20
-};
-
 // FUNCTION: SH3 0x004b82a0
-sRuntimeInstance* FindDamageController(SObjRef* r)
+sRuntimeInstance* FindDamageController(sObject* r)
 {
-    return r->m_pObj->FindByID(0xa667529f, 0x7c5c6cff, 0);
+    return r->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
 }
 
 // The player's tube system (MisEvTrigObj.h's CTubeSystem; this view: the firing-solution fields).

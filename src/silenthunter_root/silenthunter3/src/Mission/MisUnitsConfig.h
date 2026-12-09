@@ -319,7 +319,7 @@ struct CContactsManager {                                      // MisContacts.cp
 #endif
 struct SContactSub { char _c00[0xf8]; void* m_pSubObj; };   // sUnitContact view
 struct SLogTarget { char _l00[0x28]; void* m_pObject; };
-struct SObjRef; sRuntimeInstance* __cdecl FindDamageController(SObjRef* r);   // 0x4b82a0 (Logging.cpp)
+sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Logging.cpp)
 
 struct SHeightMap {
     virtual void _v00();

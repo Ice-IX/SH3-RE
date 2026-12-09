@@ -434,7 +434,7 @@ void CMisUnitsConfig::ReleaseUnit(CUnit* unit)
             if (c)
                 c->m_pSubObj = 0;
         }
-        SLogTarget* t = (SLogTarget*)FindDamageController((SObjRef*)unit->m_pObject);
+        SLogTarget* t = (SLogTarget*)FindDamageController(unit->m_pObject);
         if (t)
             t->m_pObject = 0;
         ShowUnitObject(unit->m_pObject, false, m_bServer);
