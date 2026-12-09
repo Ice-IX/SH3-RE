@@ -67,9 +67,9 @@ void CPageEventCamera::Action(float dt)
         return;
     if (m_127)
         MenuPage::Action(dt);
-    int mode = SimC()->m_career->m_1fea58;
+    int mode = SimC()->m_gameInfo->m_1fea58;
     if (mode >= 0x4d && mode <= 0x55) {
-        CSimUnitC* unit = (CSimUnitC*)SimC()->m_7f8;
+        CSimUnitC* unit = (CSimUnitC*)SimC()->m_player;
         if (unit && !m_128) {
             bool isFar = unit->m_94 > -0.6f;
             m_camera->Message(isFar ? 16 : 15, (int)unit, (int)unit);
@@ -92,7 +92,7 @@ void CPageEventCamera::Action(float dt)
         m_camera->Message(-0x5f, (int)t, 0);
         if (t[0] > 0.0f) {
             SimC()->m_900 = 2;
-            SimC()->m_904 = t[0];
+            SimC()->m_postEffect = t[0];
         }
     }
     STAB_DO(if (m_108) m_108->m_state = m_camera && m_camera->Message(-0x62, 0, 0)) STAB_ORIG(m_108->m_state = m_camera && m_camera->Message(-0x62, 0, 0))   // GA-15

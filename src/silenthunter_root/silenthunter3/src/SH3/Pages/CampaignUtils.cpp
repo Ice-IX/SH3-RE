@@ -57,7 +57,7 @@ struct CUnitPosZ {
     float m_heading;                            // +0x78
 };
 
-#define GIC() (g_pGame->m_sim->m_career)
+#define GIC() (g_pGame->m_sim->m_gameInfo)
 
 // FITTED: the inline FindCrewSlotForQual both career objects saw.  LoadPlayerSubmarine and SetCampaignDate keep
 // comp/slot in the frame slots of dead locals, which cl does only when it has the callee's body (the address does
@@ -78,7 +78,7 @@ inline void FindCrewSlotForQual(int* comp, int* slot, int qual)
 
 // The career (CCareer, CGameSim+0x83c) with the fields used by the boat upgrades.
 // (CCareer: ../GameShared.h)
-#define CareerU() ((CCareer*)g_pGame->m_sim->m_career)
+#define CareerU() ((CCareer*)g_pGame->m_sim->m_gameInfo)
 // The player's boat object (sub-object 0x2e7a6593 of CGameSim::m_7f8) with the fields scaled here.
 struct CBoatU {
     char _pad_0[0x1a4];
@@ -101,7 +101,7 @@ struct CBoatU {
 // FUNCTION: SH3 0x004445d0
 void ResetCampaignState()
 {
-    CBoatU* boat = (CBoatU*)g_pGame->m_sim->m_7f8->FindSubObjectByID(0, 0x2e7a6593, 0);
+    CBoatU* boat = (CBoatU*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x2e7a6593, 0);
     if (!boat)
         return;
     if (CareerU()->m_hullLevel >= 0x4ef) {

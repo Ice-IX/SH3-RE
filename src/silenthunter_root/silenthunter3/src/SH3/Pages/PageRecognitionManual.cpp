@@ -59,7 +59,7 @@ struct CRecSides {                  // CGameSim::m_7e8
     SRecSide** m_items;             // +0x9c
     int m_count;                    // +0xa0
 };
-inline CRecSides* RecSides() { return (CRecSides*)g_pGame->m_sim->m_7e8; }
+inline CRecSides* RecSides() { return (CRecSides*)g_pGame->m_sim->m_simData; }
 
 // The contact's view (Mission sUnitContact).
 struct SRecContactUnit { SUnitDesc* m_desc; };

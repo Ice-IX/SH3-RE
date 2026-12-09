@@ -50,7 +50,7 @@ CPageEffects::CPageEffects(MenuItem* parent, const char* name)
 // FUNCTION: SH3 0x0046bda0
 void CPageEffects::OnOpen()
 {
-    m_ctl = utl::FindCtl(g_pGame->m_sim ? g_pGame->m_sim->m_7f8 : NULL, 0x3420f55b, false);
+    m_ctl = utl::FindCtl(g_pGame->m_sim ? g_pGame->m_sim->m_player : NULL, 0x3420f55b, false);
     m_138 = utl::FindCtl(g_pGame->m_sim, 0x2fa942f6, false);
     m_camMgr = utl::FindCtl(sCamera::camlist, 0x2e3ddbb1, false);
     if (m_ctl)

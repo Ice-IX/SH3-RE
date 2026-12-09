@@ -206,7 +206,7 @@ int CPageMain::Message(int msg, unsigned int id, unsigned int p)
             }
             SetCampaignDate(0);
             STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->SetHost(0)) STAB_ORIG(GetMultiplayerMaster()->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
-            g_pGame->m_sim->m_career->SetCrewConfig(GetYearPeriod());
+            g_pGame->m_sim->m_gameInfo->SetCrewConfig(GetYearPeriod());
             PrepareCareerStart();
             if (CheckCareerStart()) {
                 FILE* f = fopen(g_LastMission, "rt");

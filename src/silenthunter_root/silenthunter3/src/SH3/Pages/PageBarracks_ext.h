@@ -121,7 +121,7 @@ extern float g_56f2b0[9];                               // 0x56f2b0
 extern float g_56f2d4[9];                               // 0x56f2d4
 
 // The career fields used here are in ../GameShared.h (CGameInfo = CCareer).
-inline CCareer* CareerB() { return g_pGame->m_sim->m_career; }
+inline CCareer* CareerB() { return g_pGame->m_sim->m_gameInfo; }
 // career +0x281830: the player's unit (SUnitSim*); not in the shared CCareer layout.
 struct SUnitSim;
 inline SUnitSim* CareerUnitB() { return *(SUnitSim**)((char*)CareerB() + 0x281830); }
@@ -138,10 +138,10 @@ extern float g_itemTrainTime[];                         // 0x5470e8  per special
 void GetDateTimeFromSystemTime(_SYSTEMTIME* st, long* date, long* time);
 inline _SYSTEMTIME* SimTime() { return (_SYSTEMTIME*)((char*)g_pGame->m_sim + 0x82c); }
 // ---- game/gameinfo (CGameInfo = the career object, CGameSim+0x83c).
-inline CGameInfo* CareerInfo() { return g_pGame->m_sim->m_career; }
+inline CGameInfo* CareerInfo() { return g_pGame->m_sim->m_gameInfo; }
 // ---- Mission/Logging (CLogText 0x28 bytes; the patrol log at CGameSim::m_7ec + 0x27e8).
 // (CLogText, CLogbook: ../GameShared.h)
-inline CLogbook* PatrolLog() { return (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27e8); }
+inline CLogbook* PatrolLog() { return (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27e8); }
 
 // Global helpers of this TU (called from other TUs too).
 float RandomFloat(float lo, float hi);                  // 0x417ee0

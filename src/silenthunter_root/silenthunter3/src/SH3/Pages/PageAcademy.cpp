@@ -212,7 +212,7 @@ bool CPageAcademy::StartExam(int course)
     g_playerSubIni_7.SaveFile(false);
     char names[5][50] = {"Navigation", "Naval Artillery", "Flak Artillery", "Torpedoes", "Convoy Attack"};
     char path[0x100];
-    sprintf(path, "data/NavalAcademy/%s/%s%s/%s.mis", names[g_pGame->m_sim->m_career->m_academyCourse], m_course,
+    sprintf(path, "data/NavalAcademy/%s/%s%s/%s.mis", names[g_pGame->m_sim->m_gameInfo->m_academyCourse], m_course,
             ((CListBoxH*)m_350)->ItemAt(m_350->m_sel), ((CListBoxH*)m_350)->ItemAt(m_350->m_sel));   // FITTED (order): the PCH inline ItemAt (ListItemK's body) defers StartExam past ??_G as in sh3.exe
     strcpy(g_customMission, path);
     PrepareCareerStart();
@@ -234,11 +234,11 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
         switch (id) {
         case 0x1900000a:
             m_114 = false;
-            g_examPassed[g_pGame->m_sim->m_career->m_academyCourse] = false;
+            g_examPassed[g_pGame->m_sim->m_gameInfo->m_academyCourse] = false;
             break;
         case 0x19000004:
             m_114 = true;
-            g_examPassed[g_pGame->m_sim->m_career->m_academyCourse] = true;
+            g_examPassed[g_pGame->m_sim->m_gameInfo->m_academyCourse] = true;
             break;
         }
         break;
@@ -266,17 +266,17 @@ int CPageAcademy::Message(int msg, unsigned int id, unsigned int p)
             break;
         }
         case 0x1900000d: {
-            int* s = ((CMisUnitsConfigK*)g_pGame->m_sim->m_7ec)->m_2c18;
+            int* s = ((CMisUnitsConfigK*)g_pGame->m_sim->m_units)->m_2c18;
             s[3] = 0;
             s[0] = 1;
             s[2] = 0;
             s[1] = 0;
-            if (m_350->m_numItems != 0 && StartExam(g_pGame->m_sim->m_career->m_academyCourse))
+            if (m_350->m_numItems != 0 && StartExam(g_pGame->m_sim->m_gameInfo->m_academyCourse))
                 Open(0x6b000000, 0);
             break;
         }
         case 0x1900000e:
-            sprintf(path, "data/NavalAcademy/%s/%s%s/%s.wmv", names[g_pGame->m_sim->m_career->m_academyCourse],
+            sprintf(path, "data/NavalAcademy/%s/%s%s/%s.wmv", names[g_pGame->m_sim->m_gameInfo->m_academyCourse],
                     m_course, m_350->GetItem(m_350->m_sel), m_350->GetItem(m_350->m_sel));
             ShellExecuteA(NULL, "open", path, NULL, NULL, SW_SHOWDEFAULT);   // logic fix: sh3.exe 0x46eab0 push 0xa
             break;
@@ -314,13 +314,13 @@ void CPageAcademy::ResetAlpha()
     m_350->Clear();
     g_pGame->m_7a0 = 0x19000000;
     int grade;
-    if (g_AcademyResults[g_pGame->m_sim->m_career->m_academyCourse] == -1.0f)
+    if (g_AcademyResults[g_pGame->m_sim->m_gameInfo->m_academyCourse] == -1.0f)
         grade = 0;
     else
-        grade = g_pGame->m_sim->m_career->GetExamGrade(g_pGame->m_sim->m_career->m_academyCourse);
+        grade = g_pGame->m_sim->m_gameInfo->GetExamGrade(g_pGame->m_sim->m_gameInfo->m_academyCourse);
     char* fmt = g_MenuStrings.GetString(0x591);
     STAB_DO(char* s_ = g_MenuStrings.GetString(grade + 0x582); StabFmtCut(m_titleText, sizeof(m_titleText), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(m_titleText, fmt, g_MenuStrings.GetString(grade + 0x582)))   // UI-12
-    m_114 = g_examPassed[g_pGame->m_sim->m_career->m_academyCourse];
+    m_114 = g_examPassed[g_pGame->m_sim->m_gameInfo->m_academyCourse];
     char names[5][50] = {"Navigation", "Naval Artillery", "Flak Artillery", "Torpedoes", "Convoy Attack"};
     char key[20];
     char path[0x100];
@@ -331,15 +331,15 @@ void CPageAcademy::ResetAlpha()
     itoa(lang, key, 10);   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
     ini.GetPrivateProfileString("NavalAcademy", key, "", m_course, MAX_PATH);
     ini.GetPrivateProfileString("NavalAcademyManual", key, "", m_pageFile, MAX_PATH);
-    sprintf(path, "data/NavalAcademy/%s/%s", names[g_pGame->m_sim->m_career->m_academyCourse], m_pageFile);
-    FillCourseList(g_pGame->m_sim->m_career->m_academyCourse);
-    CLogbook* log = &((CCareer*)g_pGame->m_sim->m_career)->m_log2;
+    sprintf(path, "data/NavalAcademy/%s/%s", names[g_pGame->m_sim->m_gameInfo->m_academyCourse], m_pageFile);
+    FillCourseList(g_pGame->m_sim->m_gameInfo->m_academyCourse);
+    CLogbook* log = &((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2;
     log->~CLogbook();
-    ((CCareer*)g_pGame->m_sim->m_career)->m_log2.Load(path, true);
-    m_textLen = (int)((CCareer*)g_pGame->m_sim->m_career)->m_log2.m_pFirst;
-    m_3c0 = ((CCareer*)g_pGame->m_sim->m_career)->m_log2.m_nCount;
+    ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.Load(path, true);
+    m_textLen = (int)((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_pFirst;
+    m_3c0 = ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_log2.m_nCount;
     g_gameMode = 2;
-    LoadPageImages(g_pGame->m_sim->m_career->m_academyCourse);
+    LoadPageImages(g_pGame->m_sim->m_gameInfo->m_academyCourse);
     InitLogText(&m_110, m_3c0, &m_10c, (CLogMessage*)m_textLen, m_textItem, m_text, &m_108);
     m_324->m_current = m_10c;
     if (m_10c == 0)

@@ -133,12 +133,12 @@ bool CPageTDC::OnTubeButton(unsigned int id)
 // FUNCTION: SH3 0x0047fce0 (the ini work nested under `if (plat)`, no early return: the name load and key[] zeroing order, permute.py)
 void CPageTDC::LoadSalvos()
 {
-    if (!g_pGame || !g_pGame->m_sim || !g_pGame->m_sim->m_7f8)
+    if (!g_pGame || !g_pGame->m_sim || !g_pGame->m_sim->m_player)
         return;
-    sRuntimeInstance* sub = g_pGame->m_sim->m_7f8->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+    sRuntimeInstance* sub = g_pGame->m_sim->m_player->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     if (!sub || !((CUnit**)sub)[10])
         return;
-    char* lib = (char*)g_pGame->m_sim->m_7e8;
+    char* lib = (char*)g_pGame->m_sim->m_simData;
     if (!lib)
         return;
     CPlatform* plat = ((CPlatformsLibrary*)(lib + 0x40))->FindPlatform(((CUnit**)sub)[10]);

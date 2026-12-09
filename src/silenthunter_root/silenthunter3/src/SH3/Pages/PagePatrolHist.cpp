@@ -51,8 +51,8 @@ void CPagePatrolHist::Refresh()
 
 extern char g_BoatNames[][5][0x100];        // 0x53d2d8 (campaign, version): "SSTypeIIA"...
 
-#define PH_PAT (g_pGame->m_sim->m_career->m_patrols[career][index])
-#define PH_REC(i) (g_pGame->m_sim->m_career->m_careers[career][i])
+#define PH_PAT (g_pGame->m_sim->m_gameInfo->m_patrols[career][index])
+#define PH_REC(i) (g_pGame->m_sim->m_gameInfo->m_careers[career][i])
 #define PH_LINE "`T30`%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
 #define PH_MEDAL1 "%s\n`T3``C0xDC6E00FF`%s`C0x00000000`"
 #define PH_MEDAL "\n`T3``C0xDC6E00FF`%s`C0x00000000`"
@@ -73,8 +73,8 @@ void CPagePatrolHist::ShowPatrol(int index)
     char name[0x800];
     char promo[0x800];
     char sunk[0x2000];
-    int career = g_pGame->m_sim->m_career->GetCurrentCareer();
-    if (g_pGame->m_sim->m_career->m_curPatrol <= 0)
+    int career = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
+    if (g_pGame->m_sim->m_gameInfo->m_curPatrol <= 0)
         return;
     if (index < 0 || PH_PAT.m_number < 0)
         return;
@@ -243,7 +243,7 @@ int CPagePatrolHist::Message(int msg, unsigned int id, unsigned int p)
             if (id - 0x8000004 == 0)
                 Open(0x6000000, 0);
         } else if (id - 0x8000007 == 0) {
-            g_pGame->m_sim->m_career->m_1d9e40 = m_patrols->m_sel;
+            g_pGame->m_sim->m_gameInfo->m_1d9e40 = m_patrols->m_sel;
             ((MenuPage*)FindGameObject(0x35000000))->m_escPage = 0x8000000;
             Open(0x35000000, 0);
         }
@@ -262,20 +262,20 @@ int CPagePatrolHist::Message(int msg, unsigned int id, unsigned int p)
 void CPagePatrolHist::FillPatrolList()
 {
     char buf[28];
-    int career = g_pGame->m_sim->m_career->GetCurrentCareer();
-    for (int i = 0; i < g_pGame->m_sim->m_career->m_curPatrol; i++) {
+    int career = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
+    for (int i = 0; i < g_pGame->m_sim->m_gameInfo->m_curPatrol; i++) {
         char* fmt = MenuStr(0x5f);
-        STAB_DO(StabFmtCut(buf, sizeof(buf), fmt ? fmt : "%d", "d", 0, g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1))   // UI-12: a checked format; SH3B-12: the localised label cut to buf[28]
-        STAB_ORIG(sprintf(buf, fmt, g_pGame->m_sim->m_career->m_patrols[career][i].m_number + 1))   // A2-EXE-01: the original (was inside the comment above)
+        STAB_DO(StabFmtCut(buf, sizeof(buf), fmt ? fmt : "%d", "d", 0, g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_number + 1))   // UI-12: a checked format; SH3B-12: the localised label cut to buf[28]
+        STAB_ORIG(sprintf(buf, fmt, g_pGame->m_sim->m_gameInfo->m_patrols[career][i].m_number + 1))   // A2-EXE-01: the original (was inside the comment above)
         m_patrols->AddItem(buf);
     }
-    if (g_pGame->m_sim->m_career->m_curPatrol)
+    if (g_pGame->m_sim->m_gameInfo->m_curPatrol)
         m_patrols->m_state = 1;
     else
         m_patrols->m_state = 0;
-    if (g_pGame->m_sim->m_career->m_1d9e40 >= m_patrols->m_numItems || g_pGame->m_sim->m_career->m_1d9e40 == -1)
-        g_pGame->m_sim->m_career->m_1d9e40 = m_patrols->m_numItems - 1;
-    m_patrols->m_sel = g_pGame->m_sim->m_career->m_1d9e40;
+    if (g_pGame->m_sim->m_gameInfo->m_1d9e40 >= m_patrols->m_numItems || g_pGame->m_sim->m_gameInfo->m_1d9e40 == -1)
+        g_pGame->m_sim->m_gameInfo->m_1d9e40 = m_patrols->m_numItems - 1;
+    m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_1d9e40;
     m_patrols->SetSelection(m_patrols->m_sel);
 }
 

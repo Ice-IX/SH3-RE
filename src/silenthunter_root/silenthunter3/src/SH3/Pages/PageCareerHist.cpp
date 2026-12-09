@@ -66,7 +66,7 @@ int CPageCareerHist::Message(int msg, unsigned int id, unsigned int p)
 extern char g_BoatNames[][5][0x100];        // 0x53d2d8 (campaign, version): "SSTypeIIA"...
 extern int g_startYear, g_startMonth, g_startDay;   // 0x5f5fb4.. (gameinfo)
 
-#define CH_GIC (g_pGame->m_sim->m_career)
+#define CH_GIC (g_pGame->m_sim->m_gameInfo)
 #define CH_LINE "`T30`%s`T160``C0xDC6E00FF`%d\n`C0x00000000`"
 // The sunk-ship counts are read from m_careers[last][i] (i: the flotilla loop's final index), as in
 // sh3.exe; the rest of the text uses the career's last record m_careers[career][last].

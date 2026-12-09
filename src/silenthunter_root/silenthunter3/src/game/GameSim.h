@@ -128,7 +128,7 @@ public:
     CTimer *m_92c;                              // +0x92c
     float         m_930;                        // +0x930
     float         m_worldOffset[3];             // +0x934  shift applied to the world origin
-    bool          m_940;                        // +0x940
+    bool          m_bRestartRequested;          // +0x940  (the pages ask for the mission restart)
     bool          m_texturesHigh;               // +0x941  [VIDEO] TextureResolutionHigh
     float         m_particleDensity;            // +0x944  [VIDEO] ParticleDensity / 100 (message 13)
     int           m_948;                        // +0x948  constructor argument

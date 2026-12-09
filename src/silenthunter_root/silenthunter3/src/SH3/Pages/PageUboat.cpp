@@ -88,8 +88,8 @@ struct CUboatCareer {
     float m_emblemCost;                     // +0x22c598  (m_special[2].m_renown[0])
     // the flotilla table: CCareer::m_flotillas (GameShared.h)
 };
-#define UCareer() ((CUboatCareer*)g_pGame->m_sim->m_career)
-#define GIU() (g_pGame->m_sim->m_career)
+#define UCareer() ((CUboatCareer*)g_pGame->m_sim->m_gameInfo)
+#define GIU() (g_pGame->m_sim->m_gameInfo)
 #define FLOT(c, i) ((c)->m_flotillas[i])
 #define UFLOT(c) ((c)->m_flotillas[(c)->m_flotList[(c)->m_flotSel] - 0x386])
 // String helpers: an inline call computes the name into a temporary before the other
@@ -1825,7 +1825,7 @@ void CPageUboat::PickBoatName()
     int date = (year * 100 + month) * 100 + g_startDay;
     int n = 0;
     CClassRoster* roster;
-    CCountry* country = ((CUnitsRoster*)(g_pGame->m_sim->m_7e8 + 0x94))->FindCountryByName("German");
+    CCountry* country = g_pGame->m_sim->m_simData->m_roster.FindCountryByName("German");
     if (country != NULL && (roster = country->FindClassRosterByName(GIU()->m_subClassName)) != NULL) {
         TNodeList<CUboatName>* list = &m_names;
         list->Clear();

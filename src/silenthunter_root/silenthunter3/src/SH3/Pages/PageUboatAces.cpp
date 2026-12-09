@@ -63,7 +63,7 @@ int CPageUboatAces::Message(int msg, unsigned int id, unsigned int p)
 }
 
 // The number of aces - 1 at career +0x1da488 (GameShared.h m_nAces).
-inline int AcesLastUA() { return g_pGame->m_sim->m_career->m_nAces; }
+inline int AcesLastUA() { return g_pGame->m_sim->m_gameInfo->m_nAces; }
 
 // Takes the highest value (and its index) out of values[0..AcesLastUA()]; -1 when none is left.
 // FUNCTION: SH3 0x00465060
@@ -93,7 +93,7 @@ struct SAcesUA {
     int m_day[40][100];             // +0x1e4a2c
     float m_tons[40][100];          // +0x1e88ac
 };
-inline SAcesUA* AcesUA() { return (SAcesUA*)((char*)g_pGame->m_sim->m_career + 0x1da48c); }
+inline SAcesUA* AcesUA() { return (SAcesUA*)((char*)g_pGame->m_sim->m_gameInfo + 0x1da48c); }
 
 struct SAceRowUA {
     float tons;
@@ -130,10 +130,10 @@ void CPageUboatAces::FillList()
     }
     if (n > 15)
         n = 15;
-    int career = g_pGame->m_sim->m_career->GetCurrentCareer();
-    int last = g_pGame->m_sim->m_career->m_curPatrol - 1;
+    int career = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
+    int last = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
     for (j = 0; j <= last; j++)
-        tons[AcesLastUA()] += g_pGame->m_sim->m_career->m_patrols[career][j].m_tonnage;
+        tons[AcesLastUA()] += g_pGame->m_sim->m_gameInfo->m_patrols[career][j].m_tonnage;
     STAB_DO(if (AcesLastUA() >= 0 && AcesLastUA() < 40) strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName)) STAB_ORIG(strcpy(AcesUA()->m_name[AcesLastUA()], g_PlayerName))   // SH3B-13: with Nb = 40 the player row went over m_count[]
     m_textBuf[0] = 0;
     m_text2Buf[0] = 0;

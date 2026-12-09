@@ -118,7 +118,7 @@ int CPageCareerNew::Message(int msg, unsigned int id, unsigned int p)
                 if (g_subIni_8.SectionExists(section)) {
                     CareerC()->GetSavedFilesPerPatrol(CareerC()->m_curPatrol);
                     int saves = CareerC()->m_patrols[career][CareerC()->m_curPatrol].m_nSaves;
-                    g_pGame->m_sim->m_career->LoadCareer(g_pGame->m_sim->m_career->m_curPatrol, saves > 0 ? 3 : 1);
+                    g_pGame->m_sim->m_gameInfo->LoadCareer(g_pGame->m_sim->m_gameInfo->m_curPatrol, saves > 0 ? 3 : 1);
                     // A3-G1-03 (B, FixNewCareerCancel): LoadCareer mode 1 restores rank, emblem and renown but not the
                     // experience; the record just read from Careers_0.cfg has it (SaveCareer wrote it with this section)
                     if (saves <= 0 && STAB_FIX(FixNewCareerCancel))

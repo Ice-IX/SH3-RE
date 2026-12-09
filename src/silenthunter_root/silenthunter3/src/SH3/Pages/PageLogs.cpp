@@ -82,7 +82,7 @@ int CPageLogs::Message(int msg, unsigned int id, unsigned int p)
                 Open(0x13000000, 0);
                 break;
             case 0x6000005:
-                g_pGame->m_sim->m_career->m_1fea64 = true;
+                g_pGame->m_sim->m_gameInfo->m_1fea64 = true;
                 ((MenuPage*)GetGameObject(0x67000000))->m_escPage = 0x6000000;
                 Open(0x67000000, 0);
                 break;
@@ -106,7 +106,7 @@ void CPageLogs::ResetAlpha()
     MenuPage::ResetAlpha();
     g_pGame->m_7a0 = 0x06000000;
     (*(MenuItem**)((char*)g_pGame->m_children->sRuntimeInstance::FindByID(0x62000000, 0, 0) + 0x108))->m_state = 0;
-    if (*(int*)((char*)g_pGame->m_sim->m_career + 0x1d9e4c) == -1) {
+    if (*(int*)((char*)g_pGame->m_sim->m_gameInfo + 0x1d9e4c) == -1) {
         m_buttons[2]->m_focusable = 0;
         m_buttons[4]->m_focusable = 0;
         m_buttons[5]->m_focusable = 0;

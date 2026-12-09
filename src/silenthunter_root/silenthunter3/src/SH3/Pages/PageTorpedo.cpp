@@ -304,18 +304,18 @@ void CPageTorpedo::UpdateRoom()
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
             break;
     }
-    g_pGame->m_sim->m_career->m_yearIdx = g_startYear - 1939;
+    g_pGame->m_sim->m_gameInfo->m_yearIdx = g_startYear - 1939;
     // A3-G1-39 (B, FixPortTorpedoLoadout): in a career in port.  A loaded career rebuilds the room once; before a
     // rebuild the arrangement the page shows for this patrol is kept, to be put back in below.
     bool stabPort = STAB_FIX(FixPortTorpedoLoadout) && g_gameMode == 1;
-    int stabPatrol = stabPort ? g_pGame->m_sim->m_career->m_curPatrol : -1;
+    int stabPatrol = stabPort ? g_pGame->m_sim->m_gameInfo->m_curPatrol : -1;
     if (stabPort) {
         s_portPage = this;
         if (s_portForce) {
             s_portForce = false;
             m_8c8 = -1;
         }
-        if ((m_8c8 != i || m_8cc != g_pGame->m_sim->m_career->m_yearIdx) && stabPatrol >= 0 && s_portLivePatrol == stabPatrol) {
+        if ((m_8c8 != i || m_8cc != g_pGame->m_sim->m_gameInfo->m_yearIdx) && stabPatrol >= 0 && s_portLivePatrol == stabPatrol) {
             StabPortCapture(this, stabPatrol);
             s_portSnapApply = s_portSnapValid && s_portSnapPatrol == stabPatrol;
         }
@@ -323,18 +323,18 @@ void CPageTorpedo::UpdateRoom()
     if (m_8c8 != i) {
         m_8c4 = i;
         m_8c8 = i;
-        if (m_8cc != g_pGame->m_sim->m_career->m_yearIdx)
-            m_8cc = g_pGame->m_sim->m_career->m_yearIdx;
+        if (m_8cc != g_pGame->m_sim->m_gameInfo->m_yearIdx)
+            m_8cc = g_pGame->m_sim->m_gameInfo->m_yearIdx;
     } else {
-        if (m_8cc == g_pGame->m_sim->m_career->m_yearIdx) {
+        if (m_8cc == g_pGame->m_sim->m_gameInfo->m_yearIdx) {
             if (stabPort && !m_848)
                 s_portLivePatrol = stabPatrol;      // A3-G1-39: the page as it stands is this patrol's arrangement
             return;
         }
-        m_8cc = g_pGame->m_sim->m_career->m_yearIdx;
+        m_8cc = g_pGame->m_sim->m_gameInfo->m_yearIdx;
     }
 
-    int k = g_pGame->m_sim->m_career->m_yearIdx - g_subAmmoCfg[m_8c4].m_year[0] + 1939;
+    int k = g_pGame->m_sim->m_gameInfo->m_yearIdx - g_subAmmoCfg[m_8c4].m_year[0] + 1939;
     m_c4[0] = g_subAmmoCfg[m_8c4].m_foreResExtern + g_subAmmoCfg[m_8c4].m_aftResExtern;
     m_c4[1] = g_subAmmoCfg[m_8c4].m_foreResIntern + g_subAmmoCfg[m_8c4].m_foreResExtra + g_subAmmoCfg[m_8c4].m_foreTubes;
     m_c4[2] = g_subAmmoCfg[m_8c4].m_aftResIntern + g_subAmmoCfg[m_8c4].m_aftTubes;
@@ -343,13 +343,13 @@ void CPageTorpedo::UpdateRoom()
     m_dc = g_subAmmoCfg[m_8c4].m_aftResExtern;
     m_e0 = g_subAmmoCfg[m_8c4].m_aftTubes;
     m_e4 = g_subAmmoCfg[m_8c4].m_foreTubes;
-    g_pGame->m_sim->m_career->m_tubeCounts[2] = g_subAmmoCfg[m_8c4].m_foreResIntern;
-    g_pGame->m_sim->m_career->m_tubeCounts[4] = g_subAmmoCfg[m_8c4].m_foreResExtra;
-    g_pGame->m_sim->m_career->m_tubeCounts[0] = g_subAmmoCfg[m_8c4].m_foreTubes;
-    g_pGame->m_sim->m_career->m_tubeCounts[1] = g_subAmmoCfg[m_8c4].m_aftTubes;
-    g_pGame->m_sim->m_career->m_tubeCounts[5] = g_subAmmoCfg[m_8c4].m_aftResIntern;
-    g_pGame->m_sim->m_career->m_tubeCounts[3] = g_subAmmoCfg[m_8c4].m_foreResExtern;
-    g_pGame->m_sim->m_career->m_tubeCounts[6] = g_subAmmoCfg[m_8c4].m_aftResExtern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[2] = g_subAmmoCfg[m_8c4].m_foreResIntern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[4] = g_subAmmoCfg[m_8c4].m_foreResExtra;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] = g_subAmmoCfg[m_8c4].m_foreTubes;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[1] = g_subAmmoCfg[m_8c4].m_aftTubes;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[5] = g_subAmmoCfg[m_8c4].m_aftResIntern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[3] = g_subAmmoCfg[m_8c4].m_foreResExtern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[6] = g_subAmmoCfg[m_8c4].m_aftResExtern;
     if (m_e0 == 0)
         m_210[1]->m_state = 0;
     else
@@ -385,7 +385,7 @@ void CPageTorpedo::UpdateRoom()
         m_228[i]->m_state = 1;
         m_2c4[i]->m_state = 1;
         m_2c4[i]->m_barFill = 0;
-        g_pGame->m_sim->m_career->m_aftResExtern[i] = m_28[i];
+        g_pGame->m_sim->m_gameInfo->m_aftResExtern[i] = m_28[i];
     }
     for (i = g_subAmmoCfg[m_8c4].m_aftResExtern; i < 4; i++) {
         m_228[i]->m_state = 0;
@@ -399,7 +399,7 @@ void CPageTorpedo::UpdateRoom()
         m_228[i]->m_state = 1;
         m_2c4[i]->m_state = 1;
         m_2c4[i]->m_barFill = 0;
-        g_pGame->m_sim->m_career->m_foreResExtern[i - 4] = m_28[i];
+        g_pGame->m_sim->m_gameInfo->m_foreResExtern[i - 4] = m_28[i];
     }
     for (i = g_subAmmoCfg[m_8c4].m_foreResExtern + 4; i < 12; i++) {
         m_228[i]->m_state = 0;
@@ -417,7 +417,7 @@ void CPageTorpedo::UpdateRoom()
         m_258[i]->m_state = 1;
         m_2f4[i]->m_state = 1;
         m_2f4[i]->m_barFill = 0;
-        g_pGame->m_sim->m_career->m_foreResIntern[i] = m_28[12 + i];
+        g_pGame->m_sim->m_gameInfo->m_foreResIntern[i] = m_28[12 + i];
     }
     for (i = g_subAmmoCfg[m_8c4].m_foreResIntern; i < m_d0; i++) {
         m_2f4[i]->m_current = g_subAmmoCfg[m_8c4].m_foreResExtraSlot[y][i - g_subAmmoCfg[m_8c4].m_foreResIntern];
@@ -425,7 +425,7 @@ void CPageTorpedo::UpdateRoom()
         m_258[i]->m_state = 1;
         m_2f4[i]->m_state = 1;
         m_2f4[i]->m_barFill = 0;
-        g_pGame->m_sim->m_career->m_foreResExtra[i - g_subAmmoCfg[m_8c4].m_foreResIntern] = m_28[12 + i];
+        g_pGame->m_sim->m_gameInfo->m_foreResExtra[i - g_subAmmoCfg[m_8c4].m_foreResIntern] = m_28[12 + i];
     }
     for (i = m_d0; i < 17; i++) {
         m_258[i]->m_state = 0;
@@ -439,7 +439,7 @@ void CPageTorpedo::UpdateRoom()
         m_258[i]->m_state = 1;
         m_2f4[i]->m_state = 1;
         m_2f4[i]->m_barFill = 0;
-        g_pGame->m_sim->m_career->m_foreTube[i - 17] = m_28[12 + i];
+        g_pGame->m_sim->m_gameInfo->m_foreTube[i - 17] = m_28[12 + i];
     }
     for (i = m_e4 + 17; i < 23; i++) {
         m_258[i]->m_state = 0;
@@ -453,7 +453,7 @@ void CPageTorpedo::UpdateRoom()
         m_2b4[i]->m_state = 1;
         m_350[i]->m_state = 1;
         m_350[i]->m_barFill = 0;
-        g_pGame->m_sim->m_career->m_aftTubes[i] = m_28[35 + i];
+        g_pGame->m_sim->m_gameInfo->m_aftTubes[i] = m_28[35 + i];
     }
     for (i = g_subAmmoCfg[m_8c4].m_aftTubes; i < 2; i++) {
         m_2b4[i]->m_state = 0;
@@ -467,7 +467,7 @@ void CPageTorpedo::UpdateRoom()
         m_2b4[i]->m_state = 1;
         m_350[i]->m_state = 1;
         m_350[i]->m_barFill = 0;
-        g_pGame->m_sim->m_career->m_aftResIntern[i - 2] = m_28[35 + i];
+        g_pGame->m_sim->m_gameInfo->m_aftResIntern[i - 2] = m_28[35 + i];
     }
     for (i = g_subAmmoCfg[m_8c4].m_aftResIntern + 2; i < 4; i++) {
         m_2b4[i]->m_state = 0;
@@ -498,7 +498,7 @@ void CPageTorpedo::LoadLayout()
     float pos[4];
     float uv[4];
     float x, y, bx, by;
-    sprintf(file, "data/menu/cfg/game/conning_barracks_%d.cfg", g_pGame->m_sim->m_career->m_boatType);
+    sprintf(file, "data/menu/cfg/game/conning_barracks_%d.cfg", g_pGame->m_sim->m_gameInfo->m_boatType);
     cfg->CreateIniData(file);
     sprintf(section, "CT");
     sprintf(key, "Pos");
@@ -546,7 +546,7 @@ void CPageTorpedo::LoadLayout()
             sprintf(key, "GunIdx%d", j);
             if (!cfg->EntryExists(section, key))
                 continue;
-            if (cfg->GetPrivateProfileInt(section, key, -1) != g_pGame->m_sim->m_career->m_guns[k])
+            if (cfg->GetPrivateProfileInt(section, key, -1) != g_pGame->m_sim->m_gameInfo->m_guns[k])
                 continue;
             float gpos[4];
             float guv[4];
@@ -586,35 +586,35 @@ void CPageTorpedo::LoadLayout()
 void CPageTorpedo::UpdateUpgrades()
 {
     if (m_8d0[0]) {
-        m_8d0[0]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 0;
+        m_8d0[0]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 0;
         m_8d0[0]->m_current = 2;
     }
     if (m_8d0[1]) {
-        m_8d0[1]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 1;
+        m_8d0[1]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 1;
         m_8d0[1]->m_current = 2;
     }
     if (m_8d0[2]) {
-        m_8d0[2]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 2;
+        m_8d0[2]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 2;
         m_8d0[2]->m_current = 2;
     }
     if (m_8d0[3]) {
-        m_8d0[3]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 3;
+        m_8d0[3]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 3;
         m_8d0[3]->m_current = 2;
     }
     if (m_8d0[4]) {
-        m_8d0[4]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 4;
+        m_8d0[4]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 4;
         m_8d0[4]->m_current = 2;
     }
     if (m_8d0[5]) {
-        m_8d0[5]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 5;
+        m_8d0[5]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 5;
         m_8d0[5]->m_current = 2;
     }
     if (m_8d0[6]) {
-        m_8d0[6]->m_state = g_pGame->m_sim->m_career->m_aftUpgrades > 0;
+        m_8d0[6]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 0;
         m_8d0[6]->m_current = 2;
     }
     if (m_8d0[7]) {
-        m_8d0[7]->m_state = g_pGame->m_sim->m_career->m_aftUpgrades > 1;
+        m_8d0[7]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 1;
         m_8d0[7]->m_current = 2;
     }
 }
@@ -646,7 +646,7 @@ void CPageTorpedo::InitRoom()
     int i;
     if (m_848)
         return;
-    m_848 = (CTorpRoom*)g_pGame->m_sim->m_7f8->FindSubObjectByID(0, 0x372026e5, 0);
+    m_848 = (CTorpRoom*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x372026e5, 0);
     int ver = g_subVersion;     // read before the loop: g_subVersion in edx, g_CampaignMode in ecx
     for (i = 0; i < 12; i++)
         if (g_subAmmoCfg[i].m_type == g_CampaignMode && g_subAmmoCfg[i].m_version == ver)
@@ -655,7 +655,7 @@ void CPageTorpedo::InitRoom()
     UpdateRoom();
     if (STAB_FIX(FixPortTorpedoLoadout)) {      // A3-G1-39: the port arrangement goes to sea; from here the page shows the boat's room
         if (g_gameMode == 1)
-            StabPortCapture(this, g_pGame->m_sim->m_career->m_curPatrol);
+            StabPortCapture(this, g_pGame->m_sim->m_gameInfo->m_curPatrol);
         s_portLivePatrol = -1;
         s_portSnapApply = false;
     }
@@ -665,14 +665,14 @@ void CPageTorpedo::InitRoom()
         MessageBoxA(0, buf, "Engine Message", 0);
         exit(0);
     }
-    int course = g_pGame->m_sim->m_career->m_academyCourse;
+    int course = g_pGame->m_sim->m_gameInfo->m_academyCourse;
     if (g_gameMode == 2 && (course == 2 || course == 1 || course == 0))
         for (i = 0; i < 39; i++)
             m_28[i] = -1;
 
     m_848->m_groups[0].m_count = g_subAmmoCfg[m_8c4].m_foreResIntern + g_subAmmoCfg[m_8c4].m_foreResExtra;
-    g_pGame->m_sim->m_career->m_tubeCounts[2] = g_subAmmoCfg[m_8c4].m_foreResIntern;
-    g_pGame->m_sim->m_career->m_tubeCounts[4] = g_subAmmoCfg[m_8c4].m_foreResExtra;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[2] = g_subAmmoCfg[m_8c4].m_foreResIntern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[4] = g_subAmmoCfg[m_8c4].m_foreResExtra;
     for (i = 0; i < m_848->m_groups[0].m_count; i++) {
         if (m_28[12 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration fore room: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
@@ -680,14 +680,14 @@ void CPageTorpedo::InitRoom()
             STAB_DO(m_28[12 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21: the slot left empty instead of quitting the game (the message stays)
         }
         ((int*)m_848->m_groups[0].m_torps)[i] = m_28[12 + i];
-        if (i < g_pGame->m_sim->m_career->m_tubeCounts[2])
-            g_pGame->m_sim->m_career->m_foreResIntern[i] = m_28[12 + i];
+        if (i < g_pGame->m_sim->m_gameInfo->m_tubeCounts[2])
+            g_pGame->m_sim->m_gameInfo->m_foreResIntern[i] = m_28[12 + i];
         else
-            if (STAB_SEL(i < 2, 1)) g_pGame->m_sim->m_career->m_foreResExtra[i] = m_28[12 + i];   // SH3B-36: 1.4b's index i (the overall one) is past m_foreResExtra[2] from i = 2 (0x40c6fa: m_aftResIntern, m_aftResExtern, m_flotSel..): that store is dropped, an in-bounds one stays
+            if (STAB_SEL(i < 2, 1)) g_pGame->m_sim->m_gameInfo->m_foreResExtra[i] = m_28[12 + i];   // SH3B-36: 1.4b's index i (the overall one) is past m_foreResExtra[2] from i = 2 (0x40c6fa: m_aftResIntern, m_aftResExtern, m_flotSel..): that store is dropped, an in-bounds one stays
     }
 
     m_848->m_groups[1].m_count = g_subAmmoCfg[m_8c4].m_aftResIntern;
-    g_pGame->m_sim->m_career->m_tubeCounts[5] = g_subAmmoCfg[m_8c4].m_aftResIntern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[5] = g_subAmmoCfg[m_8c4].m_aftResIntern;
     for (i = 0; i < m_848->m_groups[1].m_count; i++) {
         if (m_28[37 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration aft room: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
@@ -695,11 +695,11 @@ void CPageTorpedo::InitRoom()
             STAB_DO(m_28[37 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
         ((int*)m_848->m_groups[1].m_torps)[i] = m_28[37 + i];
-        g_pGame->m_sim->m_career->m_aftResIntern[i] = m_28[37 + i];
+        g_pGame->m_sim->m_gameInfo->m_aftResIntern[i] = m_28[37 + i];
     }
 
     m_848->m_racks[0].m_count = g_subAmmoCfg[m_8c4].m_foreResExtern;
-    g_pGame->m_sim->m_career->m_tubeCounts[3] = g_subAmmoCfg[m_8c4].m_foreResExtern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[3] = g_subAmmoCfg[m_8c4].m_foreResExtern;
     for (i = 0; i < m_848->m_racks[0].m_count; i++) {
         if (m_28[4 + i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration external 0: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
@@ -707,11 +707,11 @@ void CPageTorpedo::InitRoom()
             STAB_DO(m_28[4 + i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
         ((int*)m_848->m_racks[0].m_torps)[i] = m_28[4 + i];
-        g_pGame->m_sim->m_career->m_foreResExtern[i] = m_28[4 + i];
+        g_pGame->m_sim->m_gameInfo->m_foreResExtern[i] = m_28[4 + i];
     }
 
     m_848->m_racks[1].m_count = g_subAmmoCfg[m_8c4].m_aftResExtern;
-    g_pGame->m_sim->m_career->m_tubeCounts[6] = g_subAmmoCfg[m_8c4].m_aftResExtern;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[6] = g_subAmmoCfg[m_8c4].m_aftResExtern;
     for (i = 0; i < m_848->m_racks[1].m_count; i++) {
         if (m_28[i] >= 11) {
             sprintf(buf, "Wrong torpedo configuration external 1: %d %d %d, i=%d", g_CampaignMode, g_subVersion, g_startYear, i);
@@ -719,11 +719,11 @@ void CPageTorpedo::InitRoom()
             STAB_DO(m_28[i] = -1) STAB_ORIG(exit(0))   // SH3B-21
         }
         ((int*)m_848->m_racks[1].m_torps)[i] = m_28[i];
-        g_pGame->m_sim->m_career->m_aftResExtern[i] = m_28[i];
+        g_pGame->m_sim->m_gameInfo->m_aftResExtern[i] = m_28[i];
     }
 
-    g_pGame->m_sim->m_career->m_tubeCounts[0] = g_subAmmoCfg[m_8c4].m_foreTubes;
-    g_pGame->m_sim->m_career->m_tubeCounts[1] = g_subAmmoCfg[m_8c4].m_aftTubes;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[0] = g_subAmmoCfg[m_8c4].m_foreTubes;
+    g_pGame->m_sim->m_gameInfo->m_tubeCounts[1] = g_subAmmoCfg[m_8c4].m_aftTubes;
     m_848->m_nTubes = g_subAmmoCfg[m_8c4].m_foreTubes + g_subAmmoCfg[m_8c4].m_aftTubes;
     int fore = 0, aft = 0;
     for (i = 0; i < m_848->m_nTubes; i++) {
@@ -734,7 +734,7 @@ void CPageTorpedo::InitRoom()
                 STAB_DO(m_28[29 + fore] = -1) STAB_ORIG(exit(0))   // SH3B-21
             }
             *(int*)&m_848->m_tubes[i].m_torp = m_28[29 + fore];
-            g_pGame->m_sim->m_career->m_foreTube[i] = m_28[29 + fore];
+            g_pGame->m_sim->m_gameInfo->m_foreTube[i] = m_28[29 + fore];
             fore++;
         } else {
             if (m_28[35 + aft] >= 11) {
@@ -746,9 +746,9 @@ void CPageTorpedo::InitRoom()
             // A3-G1-43 (A): the aft tube's own number (i is the overall tube number: with 4 fore tubes the store
             // landed in m_foreResIntern[2..3], which the fore-room loop above had just filled; m_aftTubes has 2 entries)
             if (!StabOn())
-                g_pGame->m_sim->m_career->m_aftTubes[i] = m_28[35 + aft];
+                g_pGame->m_sim->m_gameInfo->m_aftTubes[i] = m_28[35 + aft];
             else if (aft < 2)
-                g_pGame->m_sim->m_career->m_aftTubes[aft] = m_28[35 + aft];
+                g_pGame->m_sim->m_gameInfo->m_aftTubes[aft] = m_28[35 + aft];
             aft++;
         }
     }
@@ -1017,21 +1017,21 @@ void CPageTorpedo::OnOpen()
     LoadLayout();
     m_368->m_state = 0;
     if (m_8d0[0])
-        m_8d0[0]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 0;
+        m_8d0[0]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 0;
     if (m_8d0[1])
-        m_8d0[1]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 1;
+        m_8d0[1]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 1;
     if (m_8d0[2])
-        m_8d0[2]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 2;
+        m_8d0[2]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 2;
     if (m_8d0[3])
-        m_8d0[3]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 3;
+        m_8d0[3]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 3;
     if (m_8d0[4])
-        m_8d0[4]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 4;
+        m_8d0[4]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 4;
     if (m_8d0[5])
-        m_8d0[5]->m_state = g_pGame->m_sim->m_career->m_fwdUpgrades > 5;
+        m_8d0[5]->m_state = g_pGame->m_sim->m_gameInfo->m_fwdUpgrades > 5;
     if (m_8d0[6])
-        m_8d0[6]->m_state = g_pGame->m_sim->m_career->m_aftUpgrades > 0;
+        m_8d0[6]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 0;
     if (m_8d0[7])
-        m_8d0[7]->m_state = g_pGame->m_sim->m_career->m_aftUpgrades > 1;
+        m_8d0[7]->m_state = g_pGame->m_sim->m_gameInfo->m_aftUpgrades > 1;
     MenuPage::OnOpen();
 }
 
@@ -1043,8 +1043,8 @@ void CPageTorpedo::OnOpen()
 // FUNCTION: SH3 0x0040d9e0
 void CPageTorpedo::FormatReloadTime(float t, float scale, int type, int slot)
 {
-    if (g_pGame->m_sim->m_career->m_30[type] != 0.0f) {
-        int secs = (int)((t * scale) / g_pGame->m_sim->m_career->m_30[type]);
+    if (g_pGame->m_sim->m_gameInfo->m_30[type] != 0.0f) {
+        int secs = (int)((t * scale) / g_pGame->m_sim->m_gameInfo->m_30[type]);
         int mins = (int)(secs * 0.016666668f);
         sprintf(STAB_SEL(SlotRowFixed(slot), m_370[slot]), "%02d:%02d", mins, secs - mins * 60);   // GA-05 part 2: rows 18/19 in m_rowX
         return;
@@ -1141,7 +1141,7 @@ void CPageTorpedo::Action(float dt)
     int i, j;
     if (TorpInGame()) {
         if (!m_848 && TorpNetMode()) {
-            m_848 = (CTorpRoom*)g_pGame->m_sim->m_7f8->FindSubObjectByID(0, 0x372026e5, 0);
+            m_848 = (CTorpRoom*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x372026e5, 0);
             int flag = g_subVersion;
             int mode = g_CampaignMode;
             for (i = 0; i < 12; i++)
@@ -1174,7 +1174,7 @@ void CPageTorpedo::Action(float dt)
                                     m_848->m_tubes[i].m_2c, m_848->m_tubes[i].m_28, m_848->m_groups[1].m_scale, false);
                 }
             }
-            if (!g_pGame->m_sim->m_career->m_1da484) {
+            if (!g_pGame->m_sim->m_gameInfo->m_1da484) {
                 m_848->Update(-1, -1);
                 for (i = 0; i < g_subAmmoCfg[m_8c4].m_aftResExtern; i++)
                     if (m_2c4[i]->m_current != 13)

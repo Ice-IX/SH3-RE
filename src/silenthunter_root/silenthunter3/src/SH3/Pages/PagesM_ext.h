@@ -66,7 +66,7 @@ struct CMissionStateM {
     char _27b8[0x2818 - 0x27b8];
     CSunkListM m_sunk[32];          // +0x2818  per player id: the units that player sank
 };
-#define MissionStateM() ((CMissionStateM*)g_pGame->m_sim->m_7ec)
+#define MissionStateM() ((CMissionStateM*)g_pGame->m_sim->m_units)
 
 // ---- gameinfo.cpp (CCareer, GameShared.h): the renown factors.
-#define CareerM() ((CCareer*)g_pGame->m_sim->m_career)
+#define CareerM() ((CCareer*)g_pGame->m_sim->m_gameInfo)

@@ -82,16 +82,16 @@ extern int g_subVersion;                    // 0x5f6040
 void CPageCareerMain::UpdateSubType()
 {
     int i;
-    int year = g_pGame->m_sim->m_career->m_yearIdx + 1939;
-    for (i = 0; i < g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_nbDate; i++)
-        if (g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_date[i] == year)
+    int year = g_pGame->m_sim->m_gameInfo->m_yearIdx + 1939;
+    for (i = 0; i < g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_nbDate; i++)
+        if (g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_date[i] == year)
             break;
-    CareerSubType(g_pGame->m_sim->m_career) =
-        g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_subs[i].m_typeSub;
-    g_CampaignMode = CareerSubType(g_pGame->m_sim->m_career);
-    CareerSubVersion(g_pGame->m_sim->m_career) =
-        g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_subs[i].m_versionSub;
-    g_subVersion = CareerSubVersion(g_pGame->m_sim->m_career);
+    CareerSubType(g_pGame->m_sim->m_gameInfo) =
+        g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_subs[i].m_typeSub;
+    g_CampaignMode = CareerSubType(g_pGame->m_sim->m_gameInfo);
+    CareerSubVersion(g_pGame->m_sim->m_gameInfo) =
+        g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_subs[i].m_versionSub;
+    g_subVersion = CareerSubVersion(g_pGame->m_sim->m_gameInfo);
 }
 
 // Hides the flotilla buttons that repeat the selected one's name.
@@ -102,19 +102,19 @@ void CPageCareerMain::HideDuplicateFlotillas()
 {
     int sel;
     for (sel = 0; sel < 10; sel++) {
-        if (g_pGame->m_sim->m_career->m_flotList[sel] != -1 &&
-            m_288[g_pGame->m_sim->m_career->m_flotList[sel] - 0x386]->m_state == 1 &&
-            ((MenuControl*)m_288[g_pGame->m_sim->m_career->m_flotList[sel] - 0x386])->m_sounds[0] == 0xdd5800ff)
+        if (g_pGame->m_sim->m_gameInfo->m_flotList[sel] != -1 &&
+            m_288[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386]->m_state == 1 &&
+            ((MenuControl*)m_288[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386])->m_sounds[0] == 0xdd5800ff)
             break;
     }
     if (sel != 10) {
         for (int i = 0; i < 10; i++) {
-            int id = g_pGame->m_sim->m_career->m_flotList[i];
+            int id = g_pGame->m_sim->m_gameInfo->m_flotList[i];
             if (id != -1 && m_288[id - 0x386]->m_state == 1 && sel != i &&
-                !strcmpi(m_288[g_pGame->m_sim->m_career->m_flotList[i] - 0x386]->m_text,
-                         m_288[g_pGame->m_sim->m_career->m_flotList[sel] - 0x386]->m_text)) {
-                m_288[g_pGame->m_sim->m_career->m_flotList[i] - 0x386]->m_state = 0;
-                m_248[g_pGame->m_sim->m_career->m_flotList[i] - 0x386]->m_state = 0;
+                !strcmpi(m_288[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_text,
+                         m_288[g_pGame->m_sim->m_gameInfo->m_flotList[sel] - 0x386]->m_text)) {
+                m_288[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_state = 0;
+                m_248[g_pGame->m_sim->m_gameInfo->m_flotList[i] - 0x386]->m_state = 0;
             }
         }
     }
@@ -138,7 +138,7 @@ void CPageCareerMain::PlaceFlotilla(int id, CIniFile* ini, int base)
         m_268[idx]->SetTextID(id);
         int width = ((MenuFontMetrics*)m_268[idx]->m_font)->GetTextWidth(m_268[idx]->m_text, 1.0f) - 30;
         m_268[idx]->MoveTo(pos[0], pos[1], (float)width, pos[3], 0);
-        if (idx == g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386) {
+        if (idx == g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386) {
             ((MenuControl*)m_268[idx])->m_sounds[0] = 0xdd5800ff;
             ((MenuControl*)m_288[idx])->m_sounds[0] = 0xdd5800ff;
             ColorToQuat(0xdd5800ff, *(Quat*)m_248[idx]->m_tint, true);
@@ -152,7 +152,7 @@ void CPageCareerMain::PlaceFlotilla(int id, CIniFile* ini, int base)
             str = ini->GetPrivateProfileStringPtr(section, key, "");
             sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
             m_288[idx]->m_state = 1;
-            m_288[idx]->SetTextID(g_pGame->m_sim->m_career->m_flotillas[idx].m_bases[base]);
+            m_288[idx]->SetTextID(g_pGame->m_sim->m_gameInfo->m_flotillas[idx].m_bases[base]);
             width = FontOf(m_288[idx])->GetTextWidth(m_288[idx]->m_text, 1.0f) + 8;
             m_288[idx]->MoveTo(pos[0], pos[1], (float)width, pos[3], 0);
             sprintf(key, "PosBitmap%d", base);
@@ -226,7 +226,7 @@ void CPageCareerMain::UpdateFlotillas(bool fill)
 {
     int i;
     for (i = 0; i < 10; i++)
-        g_pGame->m_sim->m_career->m_flotList[i] = -1;
+        g_pGame->m_sim->m_gameInfo->m_flotList[i] = -1;
     for (i = 0; i < 8; i++) {
         m_268[i]->m_state = 0;
         m_288[i]->m_state = 0;
@@ -237,35 +237,35 @@ void CPageCareerMain::UpdateFlotillas(bool fill)
     char path[100];
     sprintf(path, "data/menu/cfg/menu/flotillas.cfg");
     ini.CreateIniData(path);
-    if (g_pGame->m_sim->m_career->m_yearIdx == -1)
-        g_pGame->m_sim->m_career->m_yearIdx = 0;
-    if (g_pGame->m_sim->m_career->m_flotSel == -1)
-        g_pGame->m_sim->m_career->m_flotSel = 0;
+    if (g_pGame->m_sim->m_gameInfo->m_yearIdx == -1)
+        g_pGame->m_sim->m_gameInfo->m_yearIdx = 0;
+    if (g_pGame->m_sim->m_gameInfo->m_flotSel == -1)
+        g_pGame->m_sim->m_gameInfo->m_flotSel = 0;
     int n = 0;
-    for (int f = 0; f < FlotCountCM(g_pGame->m_sim->m_career); f++) {
-        for (int d = 0; d < g_pGame->m_sim->m_career->m_flotillas[f].m_nbStartingDate; d++) {
-            if (g_pGame->m_sim->m_career->m_yearIdx == g_pGame->m_sim->m_career->m_flotillas[f].m_date[d] - 1939) {
+    for (int f = 0; f < FlotCountCM(g_pGame->m_sim->m_gameInfo); f++) {
+        for (int d = 0; d < g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_nbStartingDate; d++) {
+            if (g_pGame->m_sim->m_gameInfo->m_yearIdx == g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_date[d] - 1939) {
                 if (fill)
-                    m_list234->AddItemID(g_pGame->m_sim->m_career->m_flotillas[f].m_id);
-                g_pGame->m_sim->m_career->m_flotList[n] = g_pGame->m_sim->m_career->m_flotillas[f].m_id;
-                int date = (g_pGame->m_sim->m_career->m_flotillas[f].m_date[d] * 100 +
-                            g_pGame->m_sim->m_career->m_flotillas[f].m_month[d]) * 100 + 1;
-                for (int k = 0; k < g_pGame->m_sim->m_career->m_flotillas[f].m_nPeriods; k++) {
-                    int s = (g_pGame->m_sim->m_career->m_flotillas[f].m_date0[k] * 100 + g_pGame->m_sim->m_career->m_flotillas[f].m_month0[k]) * 100 + 1;
-                    int e = (g_pGame->m_sim->m_career->m_flotillas[f].m_endYear[k] * 100 + g_pGame->m_sim->m_career->m_flotillas[f].m_endMonth[k]) * 100 + 31;
+                    m_list234->AddItemID(g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_id);
+                g_pGame->m_sim->m_gameInfo->m_flotList[n] = g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_id;
+                int date = (g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_date[d] * 100 +
+                            g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_month[d]) * 100 + 1;
+                for (int k = 0; k < g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_nPeriods; k++) {
+                    int s = (g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_date0[k] * 100 + g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_month0[k]) * 100 + 1;
+                    int e = (g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_endYear[k] * 100 + g_pGame->m_sim->m_gameInfo->m_flotillas[f].m_endMonth[k]) * 100 + 31;
                     if (s <= date && date <= e) {
-                        PlaceFlotilla(g_pGame->m_sim->m_career->m_flotList[n++], &ini, k);
+                        PlaceFlotilla(g_pGame->m_sim->m_gameInfo->m_flotList[n++], &ini, k);
                         // (n++ in the argument: sh3.exe increments n after the call)
-                        g_pGame->m_sim->m_career->m_1d9e48 = k;
+                        g_pGame->m_sim->m_gameInfo->m_1d9e48 = k;
                         break;
                     }
                 }
             }
         }
     }
-    m_2a8->SetText(MenuStr(g_pGame->m_sim->m_career->m_yearIdx + 0x104));
+    m_2a8->SetText(MenuStr(g_pGame->m_sim->m_gameInfo->m_yearIdx + 0x104));
     m_2ac->SetText(MenuStr(
-        g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x278));
+        g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x278));
 }
 
 // The base of the selected flotilla for the start date (career +0x1d9e48, base string - 750).
@@ -331,25 +331,25 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
         case 0x64000005: {
             if (strlen(g_PlayerName) == 0)
                 break;
-            g_pGame->m_sim->m_career->DeleteCareerFiles(true);
-            g_pGame->m_sim->m_career->DeleteCareersCfg();
-            g_pGame->m_sim->m_career->RemovePlayerFolder();
-            g_startYear = g_pGame->m_sim->m_career->m_yearIdx + 1939;
+            g_pGame->m_sim->m_gameInfo->DeleteCareerFiles(true);
+            g_pGame->m_sim->m_gameInfo->DeleteCareersCfg();
+            g_pGame->m_sim->m_gameInfo->RemovePlayerFolder();
+            g_startYear = g_pGame->m_sim->m_gameInfo->m_yearIdx + 1939;
             g_startDay = 1;
-            int y = g_startYear - g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_startYear;
+            int y = g_startYear - g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_startYear;
             // SH3A-22 (B, FixCareerStartEntry): the starting entry whose year is the chosen one (the one the menu
             // offered, as UpdateBase finds it), not "year - first starting year" (wrong when the dates skip a year)
             if (STAB_FIX(FixCareerStartEntry)) {
-                SFlotilla& sf = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386];
+                SFlotilla& sf = g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386];
                 for (int d = 0; d < sf.m_nbStartingDate && d < 10; d++)
                     if (sf.m_date[d] == g_startYear) {
                         y = d;
                         break;
                     }
             }
-            g_startMonth = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_month[y];
-            g_startYear = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_date[y];
-            g_pGame->m_sim->m_career->m_base = 0;
+            g_startMonth = g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_month[y];
+            g_startYear = g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_date[y];
+            g_pGame->m_sim->m_gameInfo->m_base = 0;
             SetCampaignDate(0);
             CPageTorpedo* torp = (CPageTorpedo*)GetGameObject(0x40000000);
             torp->UpdateRoom();
@@ -357,27 +357,27 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
             CPageUboat* uboat = (CPageUboat*)GetGameObject(0x7000000);
             uboat->InitBoat();
             uboat->PickBoatName();
-            g_pGame->m_sim->m_career->SetCrewConfig(GetYearPeriod());
+            g_pGame->m_sim->m_gameInfo->SetCrewConfig(GetYearPeriod());
             PrepareCareerStart();
             if (g_nbCareer)
-                g_pGame->m_sim->m_career->NewCareerSlot(&g_pGame->m_sim->m_career->m_curCareer);
+                g_pGame->m_sim->m_gameInfo->NewCareerSlot(&g_pGame->m_sim->m_gameInfo->m_curCareer);
             if (!g_nbCareer) {
                 g_nbCareer++;
-                g_pGame->m_sim->m_career->m_curPatrol = 0;
-                g_pGame->m_sim->m_career->m_281838 = true;
+                g_pGame->m_sim->m_gameInfo->m_curPatrol = 0;
+                g_pGame->m_sim->m_gameInfo->m_281838 = true;
             }
-            g_PlayerRenown = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_playerStartRenown[y];
-            g_pGame->m_sim->m_career->ApplyAcademyBonus();
+            g_PlayerRenown = g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_playerStartRenown[y];
+            g_pGame->m_sim->m_gameInfo->ApplyAcademyBonus();
             if (g_playerExperience == 0.0f)
-                g_playerExperience = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_playerStartRenown[y];
-            if (g_pGame->m_sim->m_career->m_curCareer == -1) {
+                g_playerExperience = g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_playerStartRenown[y];
+            if (g_pGame->m_sim->m_gameInfo->m_curCareer == -1) {
                 for (int i = 0; i < g_nbCareer; i++) {
-                    if (!strcmpi(g_PlayerName, g_pGame->m_sim->m_career->m_careers[i]->m_name)) {
-                        g_pGame->m_sim->m_career->m_curCareer = i;
+                    if (!strcmpi(g_PlayerName, g_pGame->m_sim->m_gameInfo->m_careers[i]->m_name)) {
+                        g_pGame->m_sim->m_gameInfo->m_curCareer = i;
                         break;
                     }
                 }
-                g_playerExperience = g_pGame->m_sim->m_career->m_flotillas[g_pGame->m_sim->m_career->m_flotList[g_pGame->m_sim->m_career->m_flotSel] - 0x386].m_playerStartRenown[y];
+                g_playerExperience = g_pGame->m_sim->m_gameInfo->m_flotillas[g_pGame->m_sim->m_gameInfo->m_flotList[g_pGame->m_sim->m_gameInfo->m_flotSel] - 0x386].m_playerStartRenown[y];
             }
             ((CPageCareerMenu*)GetGameObject(0x4000000))->SyncDate();
             Open(0x4000000, 0);
@@ -403,9 +403,9 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
     case 0xaaaa000e:
         switch (id) {
         case 0x64000009:
-            g_pGame->m_sim->m_career->m_yearIdx = p;
+            g_pGame->m_sim->m_gameInfo->m_yearIdx = p;
             m_list234->Clear();
-            g_pGame->m_sim->m_career->m_flotSel = 0;
+            g_pGame->m_sim->m_gameInfo->m_flotSel = 0;
             // A3-G1-04 (B, FixStartYearBoatType): the boat type from the new year's flotilla list, in ResetAlpha's
             // order (it was read from the previous year's list: GWX's 1945 list starts with another flotilla)
             if (!STAB_FIX(FixStartYearBoatType))
@@ -417,7 +417,7 @@ int CPageCareerMain::Message(int msg, unsigned int id, unsigned int p)
             HideDuplicateFlotillas();
             break;
         case 0x64000012:
-            g_pGame->m_sim->m_career->m_flotSel = p;
+            g_pGame->m_sim->m_gameInfo->m_flotSel = p;
             if (p < (unsigned int)m_list234->m_numItems) {
                 UpdateSubType();
                 UpdateFlotillas(false);
@@ -478,21 +478,21 @@ void CPageCareerMain::ResetAlpha()
     m_list238->m_state = 1;
     m_list234->m_state = 1;
     for (int i = 0; i < 10; i++) {
-        if (g_pGame->m_sim->m_career->m_flotillasByYear[i][0] != -1) {
+        if (g_pGame->m_sim->m_gameInfo->m_flotillasByYear[i][0] != -1) {
             char year[5];
-            itoa(g_pGame->m_sim->m_career->m_flotillasByYear[i][0], year, 10);   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
+            itoa(g_pGame->m_sim->m_gameInfo->m_flotillasByYear[i][0], year, 10);   // the old CRT name (oldnames.lib): sh3.exe loads `_itoa' first at MapGrid.obj (IAT load order, sh3exe-link.md fableL8)
             m_list238->AddItem(year);
         }
     }
-    g_pGame->m_sim->m_career->m_yearIdx = 0;
-    m_list238->SetSelection(g_pGame->m_sim->m_career->m_yearIdx);
-    g_pGame->m_sim->m_career->m_flotSel = 0;
+    g_pGame->m_sim->m_gameInfo->m_yearIdx = 0;
+    m_list238->SetSelection(g_pGame->m_sim->m_gameInfo->m_yearIdx);
+    g_pGame->m_sim->m_gameInfo->m_flotSel = 0;
     UpdateFlotillas(true);
     UpdateBase();
     UpdateSubType();
-    m_list234->SetSelection(g_pGame->m_sim->m_career->m_flotSel);
+    m_list234->SetSelection(g_pGame->m_sim->m_gameInfo->m_flotSel);
     PageItem108(FindGameObjectC(0x62000000))->m_state = 0;
-    g_pGame->m_sim->m_career->m_1d9cec = false;
+    g_pGame->m_sim->m_gameInfo->m_1d9cec = false;
     HideDuplicateFlotillas();
     ((MenuPage*)FindGameObjectC(0x9000000))->m_escPage = 0x6000000;
     Show(true, 0.1f, true);

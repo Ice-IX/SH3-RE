@@ -168,7 +168,7 @@ extern int g_soundSMUnused;             // 0x5540a0 (Menu/SoundSM.cpp)
 extern bool g_Music;                   // 0x541c5a
 #include "../Mission/MisContacts.h"     // CContactsManager
 #include "../Mission/PlatformsInfo.h"   // CPlatformsInfo
-class CGameSim; class CMisUnitsConfig { public: bool AreObjectivesComplete(); };   // CGameSim::m_7ec (Mission/MisUnitsConfig.h; 0x4b5d20 in MisEvTrigObj.cpp)
+class CGameSim; class CMisUnitsConfig { public: bool AreObjectivesComplete(); char _pad[0x30]; bool m_b30; };   // CGameSim::m_units (Mission/MisUnitsConfig.h view; AreObjectivesComplete 0x4b5d20 in MisEvTrigObj.cpp; +0x30 objectives complete)
 // CGame::m_e0 is the player's CSubTargeting (Mission/MisTargeting.cpp: 0x28 bytes, ctor 0x4b4bd0, dtor 0x4b4c20),
 // declared in Pages/PagesG_ext.h (seen through MenuPages.h) with the station object at +0x24 whose font EnterGame sets.
 //
@@ -274,7 +274,7 @@ CGame::CGame(unsigned width, unsigned height, HWND hWnd)
     m_79c = 0;
     m_e0 = 0;
     m_cameraManager = NULL;
-    m_platforms = new CPlatformsInfo((CSimData*)m_sim->m_7e8);
+    m_platforms = new CPlatformsInfo((CSimData*)m_sim->m_simData);
     m_ec = new CRadioReports;
     sCamera::EnableDepthTest(false);
     m_pageGame = FindGameObject(0x6b000000);
@@ -340,7 +340,7 @@ CGame::~CGame()
     ReleaseRanks();
     DeleteAllSlotObjects();
     SavePlayerSettings();
-    g_pGame->m_sim->m_career->SaveAcademyResults();
+    g_pGame->m_sim->m_gameInfo->SaveAcademyResults();
     if (g_pOverlay_e2) {
         delete g_pOverlay_e2;
         g_pOverlay_e2 = NULL;
@@ -446,7 +446,7 @@ void CGame::EnterGame()
     CP_ENTER_GAME() SetupSlots(true);   // (community-patch build: Stiebler's per-mission reset, where ClearSlots runs)
     ((CGameInput*)sInput::Input)->ShowMouse(true, 0, 0);
     ShowCursor(FALSE);
-    m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_7f8, m_sim->m_7ec, (void*)m_sim->m_79c);
+    m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_player, m_sim->m_units, (void*)m_sim->m_terrain);
     if (g_pMenuFonts && m_e0->m_pStations)
         m_e0->m_pStations->m_n24 = (int)g_pMenuFonts->GetFont(15);   // the stations' +0x24 (the turret mode: see WeaponStations.h)
     CreateCameraManager();
@@ -478,7 +478,7 @@ void CGame::LeaveGame()
     if (back && back->IsKindOf(0x403))
         back->m_delay = 0.1f;
     DetachAllSlots();
-    m_sim->m_career->ReleaseIDs();
+    m_sim->m_gameInfo->ReleaseIDs();
     if (m_sound)
         m_sound->Message(1, 0, 0);
     SH3Commands::PopContext();
@@ -542,11 +542,11 @@ void CGame::LoadAllSlotModels()
 {
     LoadSlotModels(6, g_SlotsCH_im, m_sim->m_7fc, g_NamesCH, 0, g_TypesCH, true);
     LoadSlotModels(2, g_SlotsRA_cn, m_sim->m_800, g_NamesRA, 1, g_TypesRA, true);
-    if (m_sim->m_career->m_boatType == 8)
-        LoadSlotModels(14, g_SlotsUZO14, m_sim->m_7f8,
+    if (m_sim->m_gameInfo->m_boatType == 8)
+        LoadSlotModels(14, g_SlotsUZO14, m_sim->m_player,
                        m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false) ? g_NamesUZOR14 : g_NamesUZO14, 0, g_TypesUZO14, true);
     else
-        LoadSlotModels(12, g_SlotsUZO12_p, m_sim->m_7f8,
+        LoadSlotModels(12, g_SlotsUZO12_p, m_sim->m_player,
                        m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false) ? g_NamesUZOR12 : g_NamesUZO12, 0, g_TypesUZO12, true);
 }
 
@@ -637,8 +637,8 @@ bool CGame::TakeRestartRequest()
 {
     if (!m_sim)
         return false;
-    bool requested = m_sim->m_restartRequested;
-    m_sim->m_restartRequested = false;
+    bool requested = m_sim->m_bRestartRequested;
+    m_sim->m_bRestartRequested = false;
     return requested;
 }
 
@@ -834,7 +834,7 @@ void CGame::AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*
 {
     if (!obj)
         { WriteMessage("NO OBJECT!!!\n"); STAB_DO(return) }   // SH3A-14
-    if (m_sim->m_career->m_boatType == 8) {
+    if (m_sim->m_gameInfo->m_boatType == 8) {
         for (int i = 0; i < count; i++) {
             if (strncmp(obj->name, names[i], strlen(names[i])) == 0) {
                 if (count == 14) {
@@ -859,7 +859,7 @@ void CGame::AttachToSlots(sRefTarget* obj, int count, CDummySlot* slots, char (*
     } else {
         for (int i = 0; i < count; i++) {
             if (strncmp(obj->name, names[i], strlen(names[i])) == 0) {
-                if (m_sim->m_career->m_boatType == 9 && g_CampaignMode == 2 && g_subVersion == 0) {
+                if (m_sim->m_gameInfo->m_boatType == 9 && g_CampaignMode == 2 && g_subVersion == 0) {
                     if (count == 12 && i >= 10) {
                         if (i == 10) {
                             if (!slots[9].dummy.Get()) { slots[9].dummy.Assign(obj, 0, 0, 0); return; }  // slot i - 1 (0x40320d)
@@ -894,7 +894,7 @@ int CGame::Message(int kind, unsigned int obj, unsigned int)
         AttachToSlots((sRefTarget*)obj, 2, g_SlotsRA_cn, g_NamesRA);
         break;
     case 2:
-        if (m_sim->m_career->m_boatType == 8)
+        if (m_sim->m_gameInfo->m_boatType == 8)
             AttachToSlots((sRefTarget*)obj, 14, g_SlotsUZO14, m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), m_7a4) ? g_NamesUZOR14 : g_NamesUZO14);
         else
             AttachToSlots((sRefTarget*)obj, 12, g_SlotsUZO12_p, m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), m_7a4) ? g_NamesUZOR12 : g_NamesUZO12);
@@ -946,7 +946,7 @@ void CGame::AttachModel(int index, CDummySlot* slots, char* dummyName, char* mod
     sStdNameFinder dummyFinder(dummyName);
     sObject* dummy = slots[index].object->HierarchySweep(&dummyFinder, 0, 3);
     sStdNameFinder modelFinder(modelName);
-    sObject* model = m_sim->m_b4->models->HierarchySweep(&modelFinder, 0, 2);
+    sObject* model = m_sim->m_b4->child->HierarchySweep(&modelFinder, 0, 2);
     if (STAB_SEL(model && dummy, model)) {   // SH3A-14: a body model without the binocular dummy
         sObject* copy = (sObject*)model->Clone();
         copy->parent->RemoveChild(copy, false, false);
@@ -1019,7 +1019,7 @@ void CGame::SetupAllSlots()
         SetupSlot(i, g_SlotsCH_im, g_TypesCH, false);
     for (i = 0; i < 2; i++)
         SetupSlot(i, g_SlotsRA_cn, g_TypesRA, false);
-    if (m_sim->m_career->m_boatType == 8) {
+    if (m_sim->m_gameInfo->m_boatType == 8) {
         for (i = 0; i < 14; i++)
             SetupSlot(i, g_SlotsUZO14, g_TypesUZO14, false);
     } else {
@@ -1096,7 +1096,7 @@ void CGame::DetachSlotRA(int index)
 // FUNCTION: SH3 0x004039e0
 void CGame::DetachSlotUZO(int index)
 {
-    if (m_sim->m_career->m_boatType == 8) {
+    if (m_sim->m_gameInfo->m_boatType == 8) {
         if (g_SlotsUZO14[index].object) {
             if (g_SlotsUZO14[index].object->parent)
                 g_SlotsUZO14[index].object->parent->RemoveChild(g_SlotsUZO14[index].object, false, true);
@@ -1129,7 +1129,7 @@ void CGame::ClearSlots()
         g_SlotsRA_cn[i].object = NULL;
         g_SlotsRA_cn[i].model[0] = 0;
     }
-    if (m_sim->m_career->m_boatType == 8) {
+    if (m_sim->m_gameInfo->m_boatType == 8) {
         for (i = 0; i < 14; i++) {
             g_SlotsUZO14[i].dummy.Assign(NULL, NULL, NULL, 0);
             g_SlotsUZO14[i].object = NULL;
@@ -1166,7 +1166,7 @@ void CGame::DetachAllSlots()
             g_SlotsRA_cn[i].model[0] = 0;
         }
     }
-    if (m_sim->m_career->m_boatType == 8) {
+    if (m_sim->m_gameInfo->m_boatType == 8) {
         for (i = 0; i < 14; i++) {
             if (g_SlotsUZO14[i].object) {
                 if (g_SlotsUZO14[i].object->parent)
@@ -1466,17 +1466,17 @@ void CGame::HandleEscape()
             if (IsPageActive(0x1a000000)) ShowGamePage(0x1a000000, false, 0.0f); else ShowGamePage(0x1a000000, true, 0.0f);
         } else if (g_pExitPrompt_r3->m_done == 1) {
             ShowCursor(FALSE);
-            bool over = m_sim->m_career->m_1da484;
+            bool over = m_sim->m_gameInfo->m_1da484;
             if (!over && IsCampaignOver())
                 over = true;
-            m_sim->m_7ec->m_30 = ((CMisUnitsConfig*)m_sim->m_7ec)->AreObjectivesComplete();
-            bool patrolOver = m_sim->m_career->Get1fea8c();
+            m_sim->m_units->m_b30 = ((CMisUnitsConfig*)m_sim->m_units)->AreObjectivesComplete();
+            bool patrolOver = m_sim->m_gameInfo->Get1fea8c();
             char text[256];
             if (over) {
                 if (patrolOver) {
                     char* s = g_MenuStrings.GetString(0x236);
                     sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
-                } else if (!m_sim->m_7ec->m_30) {
+                } else if (!m_sim->m_units->m_b30) {
                     char* s = g_MenuStrings.GetString(0x221);
                     sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
                 } else {
@@ -1490,11 +1490,11 @@ void CGame::HandleEscape()
             if (g_pExitPrompt_r3->Ask(0, text, 1) == 1)
                 return;
             StopTime(false, false);
-            if (over && m_sim->m_7ec->m_30 && !patrolOver) {
-                m_sim->m_career->m_1fea58 = 0x4d;
-                m_sim->m_career->m_1feaca = false;
+            if (over && m_sim->m_units->m_b30 && !patrolOver) {
+                m_sim->m_gameInfo->m_1fea58 = 0x4d;
+                m_sim->m_gameInfo->m_1feaca = false;
             } else {
-                m_sim->m_career->m_1fea58 = 0x55;
+                m_sim->m_gameInfo->m_1fea58 = 0x55;
             }
             ((char*)m_pageGame)[0x10c] = 0;
             return;
@@ -2057,30 +2057,30 @@ void CGame::AttachSlotModel(int index, CDummySlot* slots, sObject* library, char
         // hands, body, extra): the nested ?: of the model-1 arm without the lookout and officer cases.
         // Through the hands / body / extra locals the colourer keeps extra in a register and spills hands.
         slots[index].object = m_sim->CreateFigure(
-            m_sim->m_career->m_crewModels[0].heads[head],
-            m_sim->m_career->m_crewModels[0].faces[head][g_crew[types[index]].face],
-            m_sim->m_career->m_crewModels[0].hats[special],
-            m_sim->m_career->m_crewModels[0].extras[special][special == 1 ? 0 : g_crew[types[index]].extra],
-            special == 1 ? m_sim->m_career->m_crewModels[0].uniforms[21]
-                : g_crew[types[index]].dressed ? m_sim->m_career->m_crewModels[0].bodies[head] : NULL,
-            special == 1 ? m_sim->m_career->m_crewModels[0].coats[21]
-                : g_crew[types[index]].dressed ? m_sim->m_career->m_crewModels[0].hands[head] : NULL);
+            m_sim->m_gameInfo->m_crewModels[0].heads[head],
+            m_sim->m_gameInfo->m_crewModels[0].faces[head][g_crew[types[index]].face],
+            m_sim->m_gameInfo->m_crewModels[0].hats[special],
+            m_sim->m_gameInfo->m_crewModels[0].extras[special][special == 1 ? 0 : g_crew[types[index]].extra],
+            special == 1 ? m_sim->m_gameInfo->m_crewModels[0].uniforms[21]
+                : g_crew[types[index]].dressed ? m_sim->m_gameInfo->m_crewModels[0].bodies[head] : NULL,
+            special == 1 ? m_sim->m_gameInfo->m_crewModels[0].coats[21]
+                : g_crew[types[index]].dressed ? m_sim->m_gameInfo->m_crewModels[0].hands[head] : NULL);
     } else {
         if (mode == 1 && index >= 5)
-            hands = m_sim->m_career->m_crewModels[1].coats[20];
+            hands = m_sim->m_gameInfo->m_crewModels[1].coats[20];
         else if (mode == 1 && special == 1)
-            hands = m_sim->m_career->m_crewModels[1].coats[21];
+            hands = m_sim->m_gameInfo->m_crewModels[1].coats[21];
         else
-            hands = officer ? m_sim->m_career->m_crewModels[1].coats[head] : g_crew[types[index]].dressed ? m_sim->m_career->m_crewModels[1].hands[head] : NULL;
+            hands = officer ? m_sim->m_gameInfo->m_crewModels[1].coats[head] : g_crew[types[index]].dressed ? m_sim->m_gameInfo->m_crewModels[1].hands[head] : NULL;
         if (mode == 1 && index >= 5)
-            body = m_sim->m_career->m_crewModels[1].uniforms[20];
+            body = m_sim->m_gameInfo->m_crewModels[1].uniforms[20];
         else if (mode == 1 && special == 1)
-            body = m_sim->m_career->m_crewModels[1].uniforms[21];
+            body = m_sim->m_gameInfo->m_crewModels[1].uniforms[21];
         else
-            body = officer ? m_sim->m_career->m_crewModels[1].uniforms[head] : g_crew[types[index]].dressed ? m_sim->m_career->m_crewModels[1].bodies[head] : NULL;
+            body = officer ? m_sim->m_gameInfo->m_crewModels[1].uniforms[head] : g_crew[types[index]].dressed ? m_sim->m_gameInfo->m_crewModels[1].bodies[head] : NULL;
         extra = special == 1 ? 0 : g_crew[types[index]].extra;
-        slots[index].object = m_sim->CreateFigure(m_sim->m_career->m_crewModels[1].heads[head], m_sim->m_career->m_crewModels[1].faces[head][g_crew[types[index]].face],
-                                                     m_sim->m_career->m_crewModels[1].hats[special], m_sim->m_career->m_crewModels[1].extras[special][extra], body, hands);   // logic fix: body then hands as in the model-0 call (sh3.exe shares one call at 0x40690e: uniforms/bodies 5th, coats/hands 6th)
+        slots[index].object = m_sim->CreateFigure(m_sim->m_gameInfo->m_crewModels[1].heads[head], m_sim->m_gameInfo->m_crewModels[1].faces[head][g_crew[types[index]].face],
+                                                     m_sim->m_gameInfo->m_crewModels[1].hats[special], m_sim->m_gameInfo->m_crewModels[1].extras[special][extra], body, hands);   // logic fix: body then hands as in the model-0 call (sh3.exe shares one call at 0x40690e: uniforms/bodies 5th, coats/hands 6th)
     }
     STAB_RET(!slots[index].object) slots[index].object->local.Init(true, true);   // SIM-217/SH3A-14: CreateFigure returns 0 without the body model: skip the slot
     slots[index].object->local.flag = true;
@@ -2110,7 +2110,7 @@ void CGame::DeleteAllSlotObjects()
             g_SlotsRA_cn[i].object->DeleteMe();
         }
     }
-    if (m_sim->m_career->m_boatType == 8)
+    if (m_sim->m_gameInfo->m_boatType == 8)
         DeleteSlotObjects(14, g_SlotsUZO14);
     else
         DeleteSlotObjects(12, g_SlotsUZO12_p);
@@ -2122,11 +2122,11 @@ void CGame::LoadSlotModel(int, int kind)
     if (kind != 0) {
         if (kind > 1 && kind <= 4)
             AttachSlotModel(kind - 2, g_SlotsCH_im, m_sim->m_7fc, g_NamesCH + (kind - 2), 3, g_TypesCH, 0, 0);
-    } else if (m_sim->m_career->m_boatType == 8) {
-        AttachSlotModel(0, g_SlotsUZO14, m_sim->m_7f8,
+    } else if (m_sim->m_gameInfo->m_boatType == 8) {
+        AttachSlotModel(0, g_SlotsUZO14, m_sim->m_player,
                         m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false) ? g_NamesUZOR14 : g_NamesUZO14, 1, g_TypesUZO14, 0, 0);
     } else {
-        AttachSlotModel(0, g_SlotsUZO12_p, m_sim->m_7f8,
+        AttachSlotModel(0, g_SlotsUZO12_p, m_sim->m_player,
                         m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false) ? g_NamesUZOR12 : g_NamesUZO12, 1, g_TypesUZO12, 0, 0);
     }
 }
@@ -2166,7 +2166,7 @@ void CGame::LoadSlotModels(int count, CDummySlot* slots, sObject* library, char 
                     which = 5;
                 else
                     continue;
-                m_sim->m_career->m_slots[which].RemoveAll();
+                m_sim->m_gameInfo->m_slots[which].RemoveAll();
             } else if (strcmp(slots[i].model, g_crew[types[i]].model) != 0) {
                 DetachSlot(i, slots);
                 AttachSlotModel(i, slots, library, &names[i], attached ? 0 : (count == 6 ? 3 : 1), types, attached, 0);
@@ -2188,14 +2188,14 @@ void CGame::SetupSlots(bool attach)
         AttachSlotModel(i, g_SlotsCH_im, m_sim->m_7fc, &g_NamesCH[i], 3, g_TypesCH, 0, attach);
     for (i = 0; i < 2; i++)
         AttachSlotModel(i, g_SlotsRA_cn, m_sim->m_800, &g_NamesRA[i], 0, g_TypesRA, 1, attach);
-    if (m_sim->m_career->m_boatType == 8) {
+    if (m_sim->m_gameInfo->m_boatType == 8) {
         for (i = 0; i < 14; i++)
-            AttachSlotModel(i, g_SlotsUZO14, m_sim->m_7f8,
+            AttachSlotModel(i, g_SlotsUZO14, m_sim->m_player,
                             m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), attach) ? &g_NamesUZOR14[i] : &g_NamesUZO14[i], 1,
                             g_TypesUZO14, 0, attach);
     } else {
         for (i = 0; i < 12; i++)
-            AttachSlotModel(i, g_SlotsUZO12_p, m_sim->m_7f8,
+            AttachSlotModel(i, g_SlotsUZO12_p, m_sim->m_player,
                             m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), attach) ? &g_NamesUZOR12[i] : &g_NamesUZO12[i], 1,
                             g_TypesUZO12, 0, attach);
     }

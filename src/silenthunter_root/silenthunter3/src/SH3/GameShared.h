@@ -467,50 +467,7 @@ SH3_CHK_OFS(m_lineColors, 0x1da380); SH3_CHK_OFS(m_1da452, 0x1da452); SH3_CHK_OF
 SH3_CHK_OFS(m_engineFactor, 0x204cb8); SH3_CHK_OFS(m_nFlotillas, 0x236350); SH3_CHK_OFS(m_flotillas, 0x236358); SH3_CHK_OFS(m_281838, 0x281838);
 SH3_CHK_OFS(m_1d9eb8, 0x1d9eb8); SH3_CHK_OFS(m_e0, 0x1d9ec8); SH3_CHK_OFS(m_subClassName, 0x236328);
 #undef SH3_CHK_OFS
-struct CMissionState {                                              // CGameSim::m_7ec: the CMisUnitsConfig (Mission/MisUnitsConfig.h; data view)
-    bool PchLayoutPad();   // FITTED, never defined or called (Pages PCH heap layout, codegen-recipes 105); 0x4b5d20 is CMisUnitsConfig::AreObjectivesComplete (MisEvTrigObj.cpp)
-    char _pad[0x30];
-    bool m_30;                                                      // +0x30
-};
-class CGameSim : public sObject { public:    // `class` as game/scene.h (alias-decisions.md: CGameSim class key)
-    struct { char _pad[0x30]; sObject* models; }* m_b4;            // +0x0b4  .models: the model library
-
-    char _pad_0b8[0xcc - 0xb8];
-    sCamera m_camera;                                               // +0x0cc
-    char _pad_2a8[0x3d0 - 0x2a8];
-    float m_3d0;                                                    // +0x3d0
-    char _pad_3d4[0x79c - 0x3d4];
-    int m_79c;                                                      // +0x79c
-    char _pad_7a0[0x7e4 - 0x7a0];
-    struct CMissionObjectives* m_7e4;                               // +0x7e4  objectives (+4; items +0x27f0, count +0x27f4)
-    int m_7e8;                                                      // +0x7e8
-    CMissionState* m_7ec;                                           // +0x7ec
-    char _pad_7f0[0x7f8 - 0x7f0];
-    sObject* m_7f8;                                                 // +0x7f8  UZO model library
-    sObject* m_7fc;                                                 // +0x7fc  CH model library
-    sObject* m_800;                                                 // +0x800  RA model library
-    sObject* m_804;                                                 // +0x804  third interior model library
-    char _pad_808[0x80c - 0x808];
-    struct CPeriscopeState* m_80c;                                  // +0x80c  periscope (+0x94 float height, >= 0: raised)
-    char _pad_810[0x824 - 0x810];
-    float m_824;                                                    // +0x824  game time
-    float m_828;                                                    // +0x828  game day
-    char m_time[0x10];                                              // +0x82c  _SYSTEMTIME: current game date/time
-    CCareer* m_career;                                              // +0x83c
-    char _pad_840[0x900 - 0x840];
-    int m_900;                                                      // +0x900  event camera mode
-    float m_904;                                                    // +0x904
-    char _pad_908[0x940 - 0x908];
-    bool m_restartRequested;                                        // +0x940
-    char _pad_941[0x94c - 0x941];
-
-    CGameSim(char* (*getString)(int id));                           // 0x4daba0
-    bool IsInRange(sObject* obj, bool career);                      // 0x4d7670
-    sObject* CreateFigure(char* head, char* face, char* hat, char* extra,
-                          char* body, char* hands);                 // 0x4d7ce0 (scene.cpp's name)
-    void LoadScene(); void LoadMuseumScene();                       // 0x4d7fe0, 0x4d8a00
-    void DrawMuseum();                                              // 0x4d90f0
-};
+#include "../game/GameSim.h"   // CGameSim (g_pSim; CGame::m_sim)
 int GetPlayerContactPlatform();                                                    // 0x4b27e0
 
 // A slot of a model attached to a DMY_Soclu_* dummy (0x64 bytes).

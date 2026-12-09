@@ -498,10 +498,10 @@ void CPageNetSession::StartGame()
     g_subVersion = g_subAmmoCfg[e->m_campaign].m_version;
     g_startYear = e->m_date;
     SetCampaignDate(0);
-    ((CCareer*)g_pGame->m_sim->m_career)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
+    ((CCareer*)g_pGame->m_sim->m_gameInfo)->SetCrewConfig(NetStateS()->GetLocalPlayer()->m_side + 1);
     GetGameplaySettings()->LoadDefaultSettings((EDefaultSettings)STAB_SEL((unsigned char)g_pGame->m_net.m_40[0] > 3 ? 0 : g_pGame->m_net.m_40[0], g_pGame->m_net.m_40[0]));   // GB-03: the host's byte indexes the 4-entry s_szDifficulty (out of range: Easy)
     ((INetSyncS*)GetLocalObject(0xab0440ba))->Start();
-    void* mission = (char*)g_pGame->m_sim->m_7ec + 0x2c18;
+    void* mission = (char*)g_pGame->m_sim->m_units + 0x2c18;
     if (!NetStateS()->Command(6, mission)) {
         char* title = g_MenuStrings.GetString(0xbc2);
         g_pExitPrompt_r3->ShowOK(title, g_MenuStrings.GetString(0xcb7));

@@ -43,7 +43,7 @@ void CPageUZO::ResetAlpha()
     ISelection* sel = STAB_SEL(g_pSubWeapon ? (ISelection*)g_pSubWeapon->GetSelectionB() : 0, (ISelection*)g_pSubWeapon->GetSelectionB());   // GB-17
     m_wetness = sel && sel->GetData() ? (float*)(sel->GetData() + 0xdac) : 0;
     CMessageFinder finder(0xb858fe17, 1, 0);
-    utl::FullHSweep::Sweep(g_pGame->m_sim->m_7f8, &finder, 0, 0x11);
+    utl::FullHSweep::Sweep(g_pGame->m_sim->m_player, &finder, 0, 0x11);
 }
 
 // FUNCTION: SH3 0x004756a0
@@ -51,7 +51,7 @@ void CPageUZO::Refresh()
 {
     CPeriscopePage::Refresh();
     CMessageFinder finder(0xb858fe17, 0, 0);
-    utl::FullHSweep::Sweep(g_pGame->m_sim->m_7f8, &finder, 0, 0x11);
+    utl::FullHSweep::Sweep(g_pGame->m_sim->m_player, &finder, 0, 0x11);
 }
 
 // FUNCTION: SH3 0x00475700

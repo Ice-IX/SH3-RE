@@ -9,7 +9,7 @@
 #include "../../Stability/Stability.h"
 #include "../../sh3commands/StabFmt.h"   // UI-12: the localised formats below are checked
 // The career object, read through the game every time
-#define CAREER ((CCareer*)g_pGame->m_sim->m_career)
+#define CAREER ((CCareer*)g_pGame->m_sim->m_gameInfo)
 #include "../../Utils/GameplaySettings.h"
 
 // FUNCTION: SH3 0x0046c2f0

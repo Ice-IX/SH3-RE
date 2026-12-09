@@ -412,7 +412,7 @@ void CLoadingPage::Start(char *mission)
     char map[64] = "map.tga";
     char path[0x200];
     char buf[0x1000];
-    if (g_pGame->m_sim->m_career) {
+    if (g_pGame->m_sim->m_gameInfo) {
         switch (g_gameMode) {
         case 3: {
             strcpy(path, "data/museum/museum.mis");
@@ -431,9 +431,9 @@ void CLoadingPage::Start(char *mission)
         case 1:
         case 7: {
             STAB_DO(StabCopy(path, g_LastMission, sizeof(path))) STAB_ORIG(strcpy(path, g_LastMission))   // UI-44: path[0x200]
-            int patrol = g_pGame->m_sim->m_career->m_curPatrol;
-            int cur = g_pGame->m_sim->m_career->GetCurrentCareer();
-            strncpy(m_text, g_pGame->m_sim->m_career->m_patrols[cur][patrol].m_desc, sizeof(m_text));
+            int patrol = g_pGame->m_sim->m_gameInfo->m_curPatrol;
+            int cur = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
+            strncpy(m_text, g_pGame->m_sim->m_gameInfo->m_patrols[cur][patrol].m_desc, sizeof(m_text));
             break;
         }
         case 2: {

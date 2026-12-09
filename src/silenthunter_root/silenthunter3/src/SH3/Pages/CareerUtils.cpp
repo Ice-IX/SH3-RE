@@ -6,7 +6,7 @@
 // the career date (days in port, flotilla availability and base moves), the patrol start /
 // end records and the files under <user>\data\cfg\Careers\<player>\ (Patrols_0.cfg,
 // Careers_0.cfg, Crew_Career_<n>0.cfg).  The career state itself is CCareer (GameShared.h,
-// owned by game/gameinfo.cpp), reached through GIC() = g_pGame->m_sim->m_career.
+// owned by game/gameinfo.cpp), reached through GIC() = g_pGame->m_sim->m_gameInfo.
 // Dates are packed as yyyymmdd ints and times as hhmm (or hhmmss) ints throughout.
 #include "PagesC_ext.h"
 #include "../CrewData.h"      // CCrewRange, CCrewMode, CCrewData g_CrewData (PageBarracks_ext.h's too)
@@ -49,7 +49,7 @@ struct CSimUnitU {              // CGameSim::m_7f8 as seen here
 // FUNCTION: SH3 0x0043deb0
 bool IsCampaignOver()
 {
-    CSimUnitU* unit = (CSimUnitU*)g_pGame->m_sim->m_7f8;
+    CSimUnitU* unit = (CSimUnitU*)g_pGame->m_sim->m_player;
     return unit->m_28->m_80 + unit->m_94 > 0.1f;  // bool: every caller tests al (0x4045f1)
 
 
@@ -89,7 +89,7 @@ struct CUnitPosZ {
     float m_heading;                            // +0x78
 };
 
-#define GIC() (g_pGame->m_sim->m_career)
+#define GIC() (g_pGame->m_sim->m_gameInfo)
 
 // Searches the compartments (11) of the boat of the current campaign for a crew slot whose
 // required qualification is `qual'.  On success *comp is the compartment's type and *slot the
@@ -927,7 +927,7 @@ double CEarthCoords::DistanceTo(CEarthCoords& o)
 void SetTextLanguage(int lang)
 {
     g_MenuStrings.Load(lang, g_pGame);
-    CSimData* sim = (CSimData*)g_pGame->m_sim->m_7e8;
+    CSimData* sim = (CSimData*)g_pGame->m_sim->m_simData;
     switch (lang) {
     case 0:
     case 2:
@@ -1347,7 +1347,7 @@ void UpdateCareerDate()
                     char* fmt = g_MenuStrings.GetString(0x39);
                     STAB_DO(char* s_ = g_MenuStrings.GetString(flot + 0x386); StabFmtCut(msg, sizeof(msg), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(msg, fmt, g_MenuStrings.GetString(flot + 0x386)))   // UI-12
                     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                        g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
+                        g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
                                                           msg, 0, NULL, NULL);
                     else
                         g_pMessageBox->ShowOK(NULL, msg);
@@ -1366,7 +1366,7 @@ void UpdateCareerDate()
             char* fmt = g_MenuStrings.GetString(0x2d);
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
+                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
@@ -1393,7 +1393,7 @@ void UpdateFlotillaBase()
             char* fmt = g_MenuStrings.GetString(0x2d);
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
+                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
@@ -1420,7 +1420,7 @@ void UpdateFlotillaBase(int career, int patrol)
             char* fmt = g_MenuStrings.GetString(0x2d);
             STAB_DO(char* s_ = g_MenuStrings.GetString(base); StabFmtCut(text, sizeof(text), fmt, "s", StabSLen(s_), s_)) STAB_ORIG(sprintf(text, fmt, g_MenuStrings.GetString(base)))   // UI-12
             if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive())
-                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27d8),
+                g_pRadioReports->ShowRadioMessage(g_pGame->m_sim, (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27d8),
                                                   text, 0, NULL, NULL);
             else
                 g_pMessageBox->ShowOK(NULL, text);
@@ -1488,11 +1488,11 @@ void StartNewPatrol()
     int career = GIC()->GetCurrentCareer();
     SYSTEMTIME st;
     PATS(patrol).m_number = patrol;
-    PATS(patrol).m_endYear = ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wYear;
-    PATS(patrol).m_endMonth = ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wMonth;
-    PATS(patrol).m_endDay = ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wDay;
-    PATS(patrol).m_endHour = ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wHour;
-    PATS(patrol).m_endMinute = ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wMinute;
+    PATS(patrol).m_endYear = g_pGame->m_sim->m_time.wYear;
+    PATS(patrol).m_endMonth = g_pGame->m_sim->m_time.wMonth;
+    PATS(patrol).m_endDay = g_pGame->m_sim->m_time.wDay;
+    PATS(patrol).m_endHour = g_pGame->m_sim->m_time.wHour;
+    PATS(patrol).m_endMinute = g_pGame->m_sim->m_time.wMinute;
     GetLocalTime(&st);
     PATS(patrol).m_realYear = st.wYear;
     PATS(patrol).m_realMonth = st.wMonth;

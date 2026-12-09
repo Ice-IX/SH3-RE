@@ -36,12 +36,12 @@ public:
     int m_lineHeight;                                   // +0x1084
 };
 
-// Career data reached through g_pGame->m_sim->m_career (Game.cpp declares the same
+// Career data reached through g_pGame->m_sim->m_gameInfo (Game.cpp declares the same
 // objects with other fields; layout from sh3.exe).
 // (CCareer in GameShared.h)
 inline CCareer* Career()
 {
-    return (CCareer*)g_pGame->m_sim->m_career;
+    return (CCareer*)g_pGame->m_sim->m_gameInfo;
 }
 
 // ---- other TUs (owners unknown yet): player data

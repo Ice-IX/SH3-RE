@@ -119,7 +119,7 @@ struct SMissionStateV {
     char _pad_27fc[0x2800 - 0x27fc];
     int m_2800, m_2804, m_2808;         // +0x2800 tonnage per category
 };
-#define MSTATE(sim) ((SMissionStateV*)(sim)->m_7ec)
+#define MSTATE(sim) ((SMissionStateV*)(sim)->m_units)
 // The mission start (CGameSim::m_7e4).
 struct SMissionStartV {
     char _pad_00[8];
@@ -244,13 +244,13 @@ bool IsSternAspect(CEarthCoords* pos, float* heading, CEarthCoords* viewer, floa
 // FUNCTION: SH3 0x00490b10
 void GetPatrolPortName(CGameSim* sim, char* out)
 {
-    int patrol = sim->m_career->m_curPatrol;
-    int cur = sim->m_career->GetCurrentCareer();
-    if (sim->m_career->m_base == -1)
-        strcpy(out, sim->m_career->m_careers[cur][patrol - 1].m_portName);
+    int patrol = sim->m_gameInfo->m_curPatrol;
+    int cur = sim->m_gameInfo->GetCurrentCareer();
+    if (sim->m_gameInfo->m_base == -1)
+        strcpy(out, sim->m_gameInfo->m_careers[cur][patrol - 1].m_portName);
     else
     {
-        patrol = sim->m_career->m_careers[cur][patrol].m_16c + 0x2ee;
+        patrol = sim->m_gameInfo->m_careers[cur][patrol].m_16c + 0x2ee;
         strcpy(out, g_MenuStrings.GetString(patrol));
     }
 }
@@ -259,7 +259,7 @@ void GetPatrolPortName(CGameSim* sim, char* out)
 void CRadioReports::OnMissionStart(CGameSim* sim)
 {
     if (MSTATE(sim)->m_mission) {
-        SMissionStartV* s = (SMissionStartV*)sim->m_7e4;
+        SMissionStartV* s = (SMissionStartV*)sim->m_mission;
         int date = (s->m_year * 100 + s->m_month) * 100 + s->m_day;
         int time = s->m_hour * 100 + s->m_minute;
         char when[0x200];
@@ -267,17 +267,17 @@ void CRadioReports::OnMissionStart(CGameSim* sim)
         char line[0x800];
         char text[0x1000];
         FormatDateTime(date, time, when);
-        if (((SMissionStartV*)sim->m_7e4)->m_type == 1) {
+        if (((SMissionStartV*)sim->m_mission)->m_type == 1) {
             GetPatrolPortName(sim, port);
-            int flot = sim->m_career->m_flotList[sim->m_career->m_flotSel];
+            int flot = sim->m_gameInfo->m_flotList[sim->m_gameInfo->m_flotSel];
             char* fmt = g_MenuStrings.GetString(0x1036);
             if (StabOn()) {   // UI-12: a checked format (mods' / translations' specifiers, NULL, the 0x1000 bound)
                 char* name_ = MSTATE(sim)->m_mission->m_name;
                 char* flot_ = g_MenuStrings.GetString(flot);
-                StabFmt(text, sizeof(text), fmt, "dssss", StabSLen(name_, flot_, when, port), sim->m_career->m_curPatrol + 1,
+                StabFmt(text, sizeof(text), fmt, "dssss", StabSLen(name_, flot_, when, port), sim->m_gameInfo->m_curPatrol + 1,
                         name_, flot_, when, port);
             } else
-            sprintf(text, fmt, sim->m_career->m_curPatrol + 1, MSTATE(sim)->m_mission->m_name,
+            sprintf(text, fmt, sim->m_gameInfo->m_curPatrol + 1, MSTATE(sim)->m_mission->m_name,
                     g_MenuStrings.GetString(flot), when, port);
             if (MSTATE(sim)->m_64) {
                 fmt = g_MenuStrings.GetString(0x103b);
@@ -312,7 +312,7 @@ void CRadioReports::OnPatrolEnd(CGameSim* sim)
     char crew[0x200];
     char line[0x200];
     char text[0x1000];
-    GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
+    GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     crew[0] = 0;
     SMissionStateV* ms = MSTATE(sim);
     if (ms->m_7c == 0 && ms->m_80 == 0)
@@ -360,13 +360,13 @@ struct SAirStrikeOdds;
 // FUNCTION: SH3 0x00491020
 void CRadioReports::SendPatrolReport(CGameSim* sim)
 {
-    if (!MSTATE(sim)->m_mission || !sim->m_7f8)
+    if (!MSTATE(sim)->m_mission || !sim->m_player)
         return;
-    SWeaponsV* w = (SWeaponsV*)((sRuntimeInstance*)sim->m_7f8)->FindSubObjectByID(0, 0x372026e5, 0);
+    SWeaponsV* w = (SWeaponsV*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x372026e5, 0);
     if (!w)
         return;
     long date, time;
-    GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
+    GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     if (MSTATE(sim)->m_nPatrolReports
         && MinutesBetweenDates(MSTATE(sim)->m_patrolDate, MSTATE(sim)->m_patrolTime, date, time) < 120)
         return;
@@ -436,7 +436,7 @@ void CRadioReports::SendPatrolReport(CGameSim* sim)
         strcat(text, line);
     }
     MSTATE(sim)->m_log.AddEntry((CLogEntry*)new CLogText(text, header, 2, date, time, 0));
-    ((SAirStrikeOdds*)sim->m_7ec)->OnRadioMessageSent();
+    ((SAirStrikeOdds*)sim->m_units)->OnRadioMessageSent();
     MSTATE(sim)->m_patrolDate = date;
     MSTATE(sim)->m_patrolTime = time;
     MSTATE(sim)->m_nPatrolReports++;
@@ -476,7 +476,7 @@ void CRadioReports::OnUnitKilled(CGameSim* sim, CMission* mission, CDestroyedUni
     } else
         return;
     MSTATE(sim)->m_logA.AddEntry((CLogEntry*)new CLogText(text, when, 0, unit->m_nDate, unit->m_nTime, 0));
-    if (sim->m_career->IsCrewSlotFilled(1)) {
+    if (sim->m_gameInfo->IsCrewSlotFilled(1)) {
         char* s = 0;
         switch (unit->m_nCategory) {
         case 0: s = g_MenuStrings.GetString(0x102e); break;
@@ -495,14 +495,14 @@ void CRadioReports::OnUnitKilled(CGameSim* sim, CMission* mission, CDestroyedUni
 void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* text, bool sound, char* from, char* title)
 {
     char* msg = new char[strlen(text) + 0x400];
-    if (*(int*)((char*)sim->m_7ec + 0x88)) {
+    if (*(int*)((char*)sim->m_units + 0x88)) {
         long date, time;
         char header[0x100];
         char log[0x400];
-        GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
+        GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
         sprintf(header, "%s %s", FormatTime(time), g_MenuStrings.GetString(0x105e));
         if (!title)
-            title = *(char**)(*(char**)((char*)sim->m_7ec + 0x88) + 0x58);
+            title = *(char**)(*(char**)((char*)sim->m_units + 0x88) + 0x58);
         if (StabOn()) {   // UI-12: a checked format; the buffer holds three of the longest argument (the check's bound)
             char* from_ = from ? from : SIMSTR(0x1061);
             unsigned int sl_ = StabSLen(from_, title, text), n_ = 3 * sl_ + 0x400;
@@ -517,7 +517,7 @@ void CRadioReports::ShowRadioMessage(CGameSim* sim, CLogbook* logbook, char* tex
         CLogText* entry = new CLogText(msg, header, 3, date, time, 0);
         logbook->AddEntry((CLogEntry*)entry);
         STAB_DO(StabFmt(log, sizeof(log), g_MenuStrings.GetString(0x105f), "", 0)) STAB_ORIG(sprintf(log, g_MenuStrings.GetString(0x105f)))   // UI-12
-        sim->m_career->PostLogMessage(log, 3, (CGameSimView*)sim, 1, false, 0);
+        sim->m_gameInfo->PostLogMessage(log, 3, (CGameSimView*)sim, 1, false, 0);
         if (sound)
             SendGameMessage(0x3f000000, 0xaaaa1003, 0x100, ((unsigned*)entry)[5], 0);
         delete[] msg;
@@ -531,8 +531,8 @@ bool CRadioReports::AreRadioReportsOn()
 {
     CGameSim* sim = GameSim();
     bool bad = true;
-    if (sim->m_career->IsCrewSlotFilled(3) && !(g_gaugeRecord2[2] >= 0.6f) && !(g_gaugeRecord2[5] >= 0.6f)) {
-        int ctl = *(int*)((char*)sim->m_career + 0x281830);
+    if (sim->m_gameInfo->IsCrewSlotFilled(3) && !(g_gaugeRecord2[2] >= 0.6f) && !(g_gaugeRecord2[5] >= 0.6f)) {
+        int ctl = *(int*)((char*)sim->m_gameInfo + 0x281830);
         if (ctl)
             bad = GetUnitDepth((SUnitSim*)ctl) < -20.0f;
     }
@@ -546,7 +546,7 @@ bool CRadioReports::HasPendingReport()
 {
     CGameSim* sim = GameSim();
     bool bad = true;
-    if (sim->m_career->m_1da484 && sim->m_career->IsCrewSlotFilled(3)
+    if (sim->m_gameInfo->m_1da484 && sim->m_gameInfo->IsCrewSlotFilled(3)
         && !(g_gaugeRecord2[2] >= 0.6f))
         bad = g_gaugeRecord2[5] >= 0.6f;
     if (bad)
@@ -559,7 +559,7 @@ bool CRadioReports::HasPendingReport()
 void CRadioReports::Update(CGameSim* sim)
 {
     long date, time;
-    GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
+    GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     bool on = AreRadioReportsOn();
     long m = MinutesBetweenDates(MSTATE(sim)->m_lastDate, MSTATE(sim)->m_lastTime, date, time);
     if (MSTATE(sim)->m_40 != MSTATE(sim)->m_nReports && m > 10) {
@@ -593,7 +593,7 @@ void CRadioReports::Update(CGameSim* sim)
 void CRadioReports::Report()
 {
     CGameSim* sim = g_pSim;
-    if (*(int*)((char*)sim->m_7ec + 0x88)) {
+    if (*(int*)((char*)sim->m_units + 0x88)) {
         sRefTarget* sky = ((sRefTarget*)sObject::globallist)->FindByName("Sky");
         if (sky) {
             CWeatherCtl* w = (CWeatherCtl*)sky->FindSubObjectByID(0, 0x31e14cee, 0);
@@ -610,7 +610,7 @@ void CRadioReports::Report()
                 char* sSea = g_MenuStrings.GetString(id);
                 char* fmt = g_MenuStrings.GetString(0x1020);
                 STAB_DO(StabFmt(buf, sizeof(buf), fmt, "sssdd", StabSLen(sSea, sClouds, sWind), sSea, sClouds, sWind, (int)temp, dir)) STAB_ORIG(sprintf(buf, fmt, sSea, sClouds, sWind, (int)temp, dir))   // UI-12
-                sim->m_career->PostLogMessage(buf, 1, (CGameSimView*)sim, -1, false, 0);
+                sim->m_gameInfo->PostLogMessage(buf, 1, (CGameSimView*)sim, -1, false, 0);
             }
         }
     }
@@ -704,14 +704,14 @@ void CRadioReports::AddContact(sUnitContact* c)
     int v[7];
     STAB_RET(!g_pOwnContact) buf[0] = 0;   // MIS-67: a contact before the first targeting update (the own position is read below)
     CGameSim* sim = GameSim();
-    SUnitSim* unit = *(SUnitSim**)((char*)sim->m_career + 0x281830);
+    SUnitSim* unit = *(SUnitSim**)((char*)sim->m_gameInfo + 0x281830);
     if (!unit) {
-        unit = (SUnitSim*)((sRuntimeInstance*)sim->m_7f8)->FindSubObjectByID(0, 0x2dd99997, 0);
+        unit = (SUnitSim*)((sRuntimeInstance*)sim->m_player)->FindSubObjectByID(0, 0x2dd99997, 0);
         if (!unit)
             return;
     }
     long date, time;
-    GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
+    GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
     CEarthCoords* pos = &c->m_samples[0].m_pos;
     CEarthCoords* own = &g_pOwnContact->m_samples[0].m_pos;
     int bearing = (int)BearingTo(own, GetUnitHeading(unit), pos);
@@ -735,20 +735,20 @@ void CRadioReports::AddContact(sUnitContact* c)
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
-            sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, 0, true, v);
+            sim->m_gameInfo->PostLogMessage(buf, 5, (CGameSimView*)sim, 0, true, v);
         } else if (IsLandRR(cls)) {
             STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32b), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32b), bearing, SIMSTR(range)))   // UI-12
             v[0] = 0;
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
-            sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, 0, true, v);
+            sim->m_gameInfo->PostLogMessage(buf, 5, (CGameSimView*)sim, 0, true, v);
         } else if (IsMerchantClass(cls)) {
             STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32c), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32c), bearing, SIMSTR(range)))   // UI-12
-            sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, -1, false, 0);
+            sim->m_gameInfo->PostLogMessage(buf, 5, (CGameSimView*)sim, -1, false, 0);
         } else if (IsOrdnanceRR(cls)) {
             STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32d), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32d), bearing, SIMSTR(range)))   // UI-12
-            sim->m_career->PostLogMessage(buf, 5, (CGameSimView*)sim, -1, false, 0);
+            sim->m_gameInfo->PostLogMessage(buf, 5, (CGameSimView*)sim, -1, false, 0);
         }
         return;
     }
@@ -763,14 +763,14 @@ void CRadioReports::AddContact(sUnitContact* c)
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
-            sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, 0, true, v);
+            sim->m_gameInfo->PostLogMessage(buf, 3, (CGameSimView*)sim, 0, true, v);
         } else if (IsLandRR(cls)) {
             STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x32e), "ds", StabSLen(SIMSTR(range)), bearing, SIMSTR(range))) STAB_ORIG(sprintf(buf, SIMSTR(0x32e), bearing, SIMSTR(range)))   // UI-12
             v[0] = 0;
             v[1] = 0;
             v[2] = bearing;
             v[3] = range - 0x321;
-            sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, 0, true, v);
+            sim->m_gameInfo->PostLogMessage(buf, 3, (CGameSimView*)sim, 0, true, v);
         }
         return;
     }
@@ -778,7 +778,7 @@ void CRadioReports::AddContact(sUnitContact* c)
         if (c->m_kind == 0 || c->m_kind == 3)
             return;
         STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x331), "", 0)) STAB_ORIG(sprintf(buf, SIMSTR(0x331)))   // UI-12
-        sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
         return;
     }
     if ((c->m_flags & 0xc) && !(c->m_prevFlags & 0xc)) {
@@ -814,7 +814,7 @@ void CRadioReports::AddContact(sUnitContact* c)
         v[3] = 0;
         v[4] = bearing;
         v[5] = range - 0x321;
-        sim->m_career->PostLogMessage(buf, 4, (CGameSimView*)sim, 1, true, v);
+        sim->m_gameInfo->PostLogMessage(buf, 4, (CGameSimView*)sim, 1, true, v);
         return;
     }
     if ((c->m_flags & 0x40) && !(c->m_prevFlags & 0x40)) {
@@ -857,12 +857,12 @@ void CRadioReports::AddContact(sUnitContact* c)
         }
         char* where = FormatPosition(((&c->m_samples[0].m_pos))->m_dX, ((&c->m_samples[0].m_pos))->m_dZ, true);   // through c, not pos (sh3.exe 0x492681: [edi+0x48])
         STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x330), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, SIMSTR(0x330), side, kind, where, course, knots))   // UI-12
-        sim->m_career->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(buf, 3, (CGameSimView*)sim, -1, false, 0);
         STAB_DO(StabFmt(buf, sizeof(buf), SIMSTR(0x1063), "ssssd", StabSLen(side, kind, where, course), side, kind, where, course, knots)) STAB_ORIG(sprintf(buf, SIMSTR(0x1063), side, kind, where, course, knots))   // UI-12
 
         char header[0x100];
         char text[0x1000];
-        GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
+        GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
         sprintf(header, "%s %s", FormatTime(time), SIMSTR(0x1062));
         STAB_DO(StabFmt(text, sizeof(text), SIMSTR(0x1060), "sss", StabSLen(SIMSTR(0x1061), MSTATE(sim)->m_mission->m_name, buf), SIMSTR(0x1061), MSTATE(sim)->m_mission->m_name, buf)) STAB_ORIG(sprintf(text, SIMSTR(0x1060), SIMSTR(0x1061), MSTATE(sim)->m_mission->m_name, buf))   // UI-12
         MSTATE(sim)->m_logRadio.AddEntry((CLogEntry*)new CLogText(text, header, 3, date, time, 0));
@@ -882,34 +882,34 @@ void CRadioReports::PlayCrewSound(int id)
     char* s;
     switch (id) {
     case 0:
-        sim->m_career->PostLogMessage(SIMSTR(0x41d), 2, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(SIMSTR(0x41d), 2, (CGameSimView*)sim, -1, false, 0);
         break;
     case 1:
-        sim->m_career->PostLogMessage(SIMSTR(0x41d), 5, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(SIMSTR(0x41d), 5, (CGameSimView*)sim, -1, false, 0);
         break;
     case 2:
-        sim->m_career->PostLogMessage(SIMSTR(0x11b2), 2, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(SIMSTR(0x11b2), 2, (CGameSimView*)sim, -1, false, 0);
         break;
     case 3:
-        sim->m_career->PostLogMessage(SIMSTR(0x11b2), 5, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(SIMSTR(0x11b2), 5, (CGameSimView*)sim, -1, false, 0);
         break;
     case 4:
-        sim->m_career->PostLogMessage(SIMSTR(0x1273), 1, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(SIMSTR(0x1273), 1, (CGameSimView*)sim, -1, false, 0);
         break;
     case 5:
-        sim->m_career->PostLogMessage(SIMSTR(0x1331), 4, (CGameSimView*)sim, -1, false, 0);
+        sim->m_gameInfo->PostLogMessage(SIMSTR(0x1331), 4, (CGameSimView*)sim, -1, false, 0);
         break;
     case 6:
         if (s = FormatContactReport(SIMSTR(0x1337), buf, &v[0], &v[1], &v[3], false, true))
-            sim->m_career->PostLogMessage(s, 4, (CGameSimView*)sim, 5, true, v);
+            sim->m_gameInfo->PostLogMessage(s, 4, (CGameSimView*)sim, 5, true, v);
         break;
     case 7:
         if (s = FormatContactReport(SIMSTR(0x1338), buf, &v[0], &v[3], &v[2], true, false))
-            sim->m_career->PostLogMessage(s, 4, (CGameSimView*)sim, 6, true, v);
+            sim->m_gameInfo->PostLogMessage(s, 4, (CGameSimView*)sim, 6, true, v);
         break;
     case 8:
         if (s = FormatContactReport(SIMSTR(0x1339), buf, &v[0], &v[1], &v[2], false, false))
-            sim->m_career->PostLogMessage(s, 4, (CGameSimView*)sim, -1, false, 0);
+            sim->m_gameInfo->PostLogMessage(s, 4, (CGameSimView*)sim, -1, false, 0);
         break;
     }
 }
@@ -922,8 +922,8 @@ void CRadioReports::PlayCrewSound(int id)
 void CRadioReports::SendContactReport(CGameSim* sim)
 {
     long date, time;
-    GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
-    SMissionStateV* ms = (SMissionStateV*)sim->m_7ec;
+    GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
+    SMissionStateV* ms = (SMissionStateV*)sim->m_units;
     if (!ms->m_mission)
         return;
     if (ms->m_nReports && CP_RADIO_TOO_SOON(MinutesBetweenDates(ms->m_lastDate, ms->m_lastTime, date, time)))
@@ -948,12 +948,12 @@ void CRadioReports::SendContactReport(CGameSim* sim)
     CP_RADIO_WOLFPACK_STEP(sim) sprintf(header, "%s %s", FormatTime(time), g_MenuStrings.GetString(0x1068));
     strcpy(text, FormatDateTimeDDMMYY(date, time));
     char* fmt = g_MenuStrings.GetString(0x1069);
-    SMissionV* m = ((SMissionStateV*)sim->m_7ec)->m_mission;
+    SMissionV* m = ((SMissionStateV*)sim->m_units)->m_mission;
     if (StabOn()) {   // UI-12
         char* pos_ = FormatPosition(m->m_x, m->m_z, true);
         StabFmt(line, sizeof(line), fmt, "ss", StabSLen(m->m_name, pos_), m->m_name, pos_);
     } else
-    sprintf(line, fmt, ((SMissionStateV*)sim->m_7ec)->m_mission->m_name, FormatPosition(m->m_x, m->m_z, true));
+    sprintf(line, fmt, ((SMissionStateV*)sim->m_units)->m_mission->m_name, FormatPosition(m->m_x, m->m_z, true));
     strcat(text, "\n");
     strcat(text, line);
     for (int i = 0; i < contacts.size(); i++) {
@@ -967,12 +967,12 @@ void CRadioReports::SendContactReport(CGameSim* sim)
         strcat(text, line);
     }
     CLogText* e = new CLogText(text, header, 2, date, time, 0);
-    ((SMissionStateV*)sim->m_7ec)->m_log.AddEntry((CLogEntry*)e);
-    ((SMissionStateV*)sim->m_7ec)->m_lastDate = date;
-    ((SMissionStateV*)sim->m_7ec)->m_lastTime = time;
-    ((SMissionStateV*)sim->m_7ec)->m_nReports++;
-    ((SAirStrikeOdds*)sim->m_7ec)->OnContactReported();
-    ((SAirStrikeOdds*)sim->m_7ec)->OnRadioMessageSent();
+    ((SMissionStateV*)sim->m_units)->m_log.AddEntry((CLogEntry*)e);
+    ((SMissionStateV*)sim->m_units)->m_lastDate = date;
+    ((SMissionStateV*)sim->m_units)->m_lastTime = time;
+    ((SMissionStateV*)sim->m_units)->m_nReports++;
+    ((SAirStrikeOdds*)sim->m_units)->OnContactReported();
+    ((SAirStrikeOdds*)sim->m_units)->OnRadioMessageSent();
 }
 
 

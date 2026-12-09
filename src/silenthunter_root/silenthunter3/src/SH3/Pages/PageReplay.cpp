@@ -171,7 +171,7 @@ int CPageReplay::Message(int msg, unsigned int id, unsigned int p)
                 SLoadArgsR args;
                 args.dir = e->m_dir;
                 args.name = e->m_name;
-                args.state = (char*)g_pGame->m_sim->m_7ec + 0x2c18;
+                args.state = (char*)g_pGame->m_sim->m_units + 0x2c18;
                 // SH3B-04: a failed Play left the master in replay host mode 2 and g_gameMode at 4 / 5; the previous
                 // values are put back on the three failure paths.  A Play that starts: unchanged.
                 int stabHost = StabOn() ? mp->GetMode() : 0, stabGameMode = g_gameMode;

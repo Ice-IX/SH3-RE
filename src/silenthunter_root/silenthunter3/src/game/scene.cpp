@@ -116,7 +116,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_92c = &g_Timer;
     m_930 = 1.0f;
     m_810 = 0;
-    m_940 = false;
+    m_bRestartRequested = false;
     m_948 = (int)arg;
     sAssocTable::GlobalRepository.Set(0x656d6167, (unsigned int)this);    // "game"
     m_814 = 0;

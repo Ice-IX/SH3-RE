@@ -72,7 +72,7 @@ struct CMissionStateF {
 };
 inline CMissionStateF* MissionStateF(CGameSim* sim)
 {
-    return (CMissionStateF*)sim->m_7ec;
+    return (CMissionStateF*)sim->m_units;
 }
 
 // CareerUtils.cpp (bool, as CareerUtils.h; every caller tests al).
@@ -94,8 +94,8 @@ STAB_SWITCH(FixSaveExitFlag, 1)         // A3-G1-01
 // A3-G1-01 (B, FixSaveExitFlag): the "Save and exit" flag m_1da37c (PageSaveInGame.cpp) counts only for the end
 // state its QuitGame sets (0x4d); with a worse state (the boat was lost: 0x4e and up) the flag is a stale one from
 // an earlier click and the patrol end / career end runs as in a fresh session.
-#define SAVE_AND_QUIT() (g_pGame->m_sim->m_career->m_1da37c \
-    && !(STAB_FIX(FixSaveExitFlag) && g_pGame->m_sim->m_career->m_1fea58 > 0x4d))
+#define SAVE_AND_QUIT() (g_pGame->m_sim->m_gameInfo->m_1da37c \
+    && !(STAB_FIX(FixSaveExitFlag) && g_pGame->m_sim->m_gameInfo->m_1fea58 > 0x4d))
 // SH3A-10 (B, FixLateWarQuit): a real date comparison (from 8 May 1945 on); the original tests month and
 // day separately, so 1-7 June/July 1945 were not "war over".
 #define WAR_OVER() (STAB_FIX(FixLateWarQuit) \
@@ -133,7 +133,7 @@ void CPageFinal::SaveScrollOrigin()
 // FUNCTION: SH3 0x00454f50
 void CPageFinal::Refresh()
 {
-    CCareer* career = g_pGame->m_sim->m_career;
+    CCareer* career = g_pGame->m_sim->m_gameInfo;
     ((CGameInfo*)career)->UpdateReports(&career->m_1fea58, (CGameSimView*)g_pGame->m_sim, 11.0f);
     MenuPage::Refresh();
     Show(false, 0, true);
@@ -240,42 +240,42 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                     break;
                 }
                 bool unused = false;
-                g_pGame->m_sim->m_career->CheckDamageStatus(&g_pGame->m_sim->m_career->m_1fea58, (CGameSimView*)g_pGame->m_sim,
-                    g_pGame->m_sim->m_career->IsPlayerAtSurface((CGameSimView*)g_pGame->m_sim), &unused);
-                int patrol = g_pGame->m_sim->m_career->m_curPatrol;
-                int cur = g_pGame->m_sim->m_career->GetCurrentCareer();
-                if (g_pGame->m_sim->m_career->m_281838) {
-                    g_pGame->m_sim->m_career->ReInitCareerFile(NULL);
-                    g_pGame->m_sim->m_career->SaveCareer(g_pGame->m_sim->m_career->m_curPatrol, true);
-                    g_pGame->m_sim->m_career->SaveAcademyResults();
-                    g_pGame->m_sim->m_career->m_281838 = false;
+                g_pGame->m_sim->m_gameInfo->CheckDamageStatus(&g_pGame->m_sim->m_gameInfo->m_1fea58, (CGameSimView*)g_pGame->m_sim,
+                    g_pGame->m_sim->m_gameInfo->IsPlayerAtSurface((CGameSimView*)g_pGame->m_sim), &unused);
+                int patrol = g_pGame->m_sim->m_gameInfo->m_curPatrol;
+                int cur = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
+                if (g_pGame->m_sim->m_gameInfo->m_281838) {
+                    g_pGame->m_sim->m_gameInfo->ReInitCareerFile(NULL);
+                    g_pGame->m_sim->m_gameInfo->SaveCareer(g_pGame->m_sim->m_gameInfo->m_curPatrol, true);
+                    g_pGame->m_sim->m_gameInfo->SaveAcademyResults();
+                    g_pGame->m_sim->m_gameInfo->m_281838 = false;
                 }
-                g_pGame->m_sim->m_career->ReInitPatrolsFile(NULL);
-                g_pGame->m_sim->m_career->m_curPatrol = patrol;
+                g_pGame->m_sim->m_gameInfo->ReInitPatrolsFile(NULL);
+                g_pGame->m_sim->m_gameInfo->m_curPatrol = patrol;
                 g_pGame->m_7a0 = 0x8000000;
                 char path[0x100];
-                STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_career->m_curPatrol); MissionStateF(g_pGame->m_sim)->m_log.Save(big)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
-                        g_pGame->m_sim->m_career->m_curPatrol))   // SH3A-18: the path built in 0x400 bytes
+                STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_gameInfo->m_curPatrol); MissionStateF(g_pGame->m_sim)->m_log.Save(big)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
+                        g_pGame->m_sim->m_gameInfo->m_curPatrol))   // SH3A-18: the path built in 0x400 bytes
                 STAB_ORIG(MissionStateF(g_pGame->m_sim)->m_log.Save(path))
-                g_pGame->m_sim->m_career->ComputeCrewQualification();
-                g_pGame->m_sim->m_career->m_1d9cec = true;
-                g_pGame->m_sim->m_career->UpdateRenownInPatrol((CGameSimView*)g_pGame->m_sim);
-                g_pGame->m_sim->m_career->EvolveCrewExperience();
+                g_pGame->m_sim->m_gameInfo->ComputeCrewQualification();
+                g_pGame->m_sim->m_gameInfo->m_1d9cec = true;
+                g_pGame->m_sim->m_gameInfo->UpdateRenownInPatrol((CGameSimView*)g_pGame->m_sim);
+                g_pGame->m_sim->m_gameInfo->EvolveCrewExperience();
                 StartNewPatrol();
-                g_pGame->m_sim->m_career->m_1d9e40 = g_pGame->m_sim->m_career->m_curPatrol - 1;
-                ((CPagePatrolHist*)GetGameObject(0x8000000))->m_patrols->m_sel = g_pGame->m_sim->m_career->m_1d9e40;
-                CBaseUnitD* base = FindNearbyBase(MissionStateF(g_pGame->m_sim)->m_88, g_pGame->m_sim->m_7e4,
+                g_pGame->m_sim->m_gameInfo->m_1d9e40 = g_pGame->m_sim->m_gameInfo->m_curPatrol - 1;
+                ((CPagePatrolHist*)GetGameObject(0x8000000))->m_patrols->m_sel = g_pGame->m_sim->m_gameInfo->m_1d9e40;
+                CBaseUnitD* base = FindNearbyBase(MissionStateF(g_pGame->m_sim)->m_88, (CMissionObjectives*)g_pGame->m_sim->m_mission,
                                                   MissionStateF(g_pGame->m_sim)->m_14,
                                                   MissionStateF(g_pGame->m_sim)->m_18, 25000.0f);
-#define REC (g_pGame->m_sim->m_career->m_careers[cur][patrol])
+#define REC (g_pGame->m_sim->m_gameInfo->m_careers[cur][patrol])
                 if (base) {
                     bool found = false;
                     for (int i = 0; i < 10; i++) {
-                        int id = g_pGame->m_sim->m_career->m_1d9e48 + 0x2ee;
+                        int id = g_pGame->m_sim->m_gameInfo->m_1d9e48 + 0x2ee;
                         // SH3A-35 (B, FixFlotillaBaseDocking): any base of the flotilla's list counts as
                         // home (the original compared the current home base ten times; i was unused)
                         if (STAB_FIX(FixFlotillaBaseDocking)) {
-                            CCareer* fc = g_pGame->m_sim->m_career;
+                            CCareer* fc = g_pGame->m_sim->m_gameInfo;
                             int fl = fc->m_flotList[fc->m_flotSel] - 0x386;
                             if (i < fc->m_flotillas[fl].m_nPeriods && fc->m_flotillas[fl].m_bases[i] > 0
                                 && g_MenuStrings.GetString(fc->m_flotillas[fl].m_bases[i])   // A2-B-06: a base id without a menu string is no match
@@ -290,27 +290,27 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                         }
                     }
                     if (found) {
-                        REC.m_16c = g_pGame->m_sim->m_career->m_1d9e48;
-                        g_pGame->m_sim->m_career->m_base = REC.m_16c;
+                        REC.m_16c = g_pGame->m_sim->m_gameInfo->m_1d9e48;
+                        g_pGame->m_sim->m_gameInfo->m_base = REC.m_16c;
                     } else {
                     REC.m_170 = base->m_x;
-                    g_pGame->m_sim->m_career->m_1d9e50 = REC.m_170;
+                    g_pGame->m_sim->m_gameInfo->m_1d9e50 = REC.m_170;
                     REC.m_178 = base->m_y;
-                    g_pGame->m_sim->m_career->m_departurePointLat = REC.m_178;
+                    g_pGame->m_sim->m_gameInfo->m_departurePointLat = REC.m_178;
                     REC.m_180 = base->m_heading;
-                    g_pGame->m_sim->m_career->m_1d9e60 = REC.m_180;
+                    g_pGame->m_sim->m_gameInfo->m_1d9e60 = REC.m_180;
                     REC.m_16c = -1;
-                    g_pGame->m_sim->m_career->m_base = -1;
+                    g_pGame->m_sim->m_gameInfo->m_base = -1;
                     strcpy(REC.m_portName, base->m_name);
                     }
                 } else if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100) {
-                    REC.m_16c = g_pGame->m_sim->m_career->m_1d9e48;
-                    g_pGame->m_sim->m_career->m_base = REC.m_16c;
+                    REC.m_16c = g_pGame->m_sim->m_gameInfo->m_1d9e48;
+                    g_pGame->m_sim->m_gameInfo->m_base = REC.m_16c;
                 } else {
                     REC.m_5c8 = true;
                 }
-                if (g_pGame->m_sim->m_career->m_1fea58 > 0x4d
-                    || g_pGame->m_sim->m_career->m_patrols[cur][patrol].m_renown < g_pGame->m_sim->m_career->m_endCampaign
+                if (g_pGame->m_sim->m_gameInfo->m_1fea58 > 0x4d
+                    || g_pGame->m_sim->m_gameInfo->m_patrols[cur][patrol].m_renown < g_pGame->m_sim->m_gameInfo->m_endCampaign
                     || WAR_OVER()) {
                     g_pGame->m_7a0 = 0x9000000;
                     ((MenuPage*)g_pGame->m_children->sRuntimeInstance::FindByID(0x9000000, 0, 0))->m_escPage = 0x63000000;
@@ -323,37 +323,37 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
                     g_pGame->m_7a0 = 0x63000000;
                 ReloadCareerState();
                 UpdateCareerRank();
-                g_pGame->m_sim->m_career->EvolvePlayerRank(true);
-                g_pGame->m_sim->m_career->m_1d9cf7 = true;
+                g_pGame->m_sim->m_gameInfo->EvolvePlayerRank(true);
+                g_pGame->m_sim->m_gameInfo->m_1d9cf7 = true;
                 if (g_gameMode == 7)
                     g_gameMode = 1;
-                SYSTEMTIME* st = (SYSTEMTIME*)g_pGame->m_sim->m_time;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wYear = (WORD)g_startYear;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wMonth = (WORD)g_startMonth;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wDay = (WORD)g_startDay;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wHour = (WORD)g_startHour;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wMinute = (WORD)g_startMinute;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wSecond = 0;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wMilliseconds = 0;
-                ((SYSTEMTIME*)g_pGame->m_sim->m_time)->wDayOfWeek = 0;
+                SYSTEMTIME* st = &g_pGame->m_sim->m_time;
+                g_pGame->m_sim->m_time.wYear = (WORD)g_startYear;
+                g_pGame->m_sim->m_time.wMonth = (WORD)g_startMonth;
+                g_pGame->m_sim->m_time.wDay = (WORD)g_startDay;
+                g_pGame->m_sim->m_time.wHour = (WORD)g_startHour;
+                g_pGame->m_sim->m_time.wMinute = (WORD)g_startMinute;
+                g_pGame->m_sim->m_time.wSecond = 0;
+                g_pGame->m_sim->m_time.wMilliseconds = 0;
+                g_pGame->m_sim->m_time.wDayOfWeek = 0;
                 FILETIME ft;
-                SystemTimeToFileTime((SYSTEMTIME*)g_pGame->m_sim->m_time, &ft);
-                FileTimeToSystemTime(&ft, (SYSTEMTIME*)g_pGame->m_sim->m_time);
+                SystemTimeToFileTime(&g_pGame->m_sim->m_time, &ft);
+                FileTimeToSystemTime(&ft, &g_pGame->m_sim->m_time);
                 SaveCareer();
-            } else if (g_gameMode == 2 && g_examPassed[course = g_pGame->m_sim->m_career->m_academyCourse]) {
+            } else if (g_gameMode == 2 && g_examPassed[course = g_pGame->m_sim->m_gameInfo->m_academyCourse]) {
                 switch (course) {
                 case 0:
                 case 1:
                 case 3:
                 case 4:
-                    g_pGame->m_sim->m_career->UpdateExamScore((CGameSimView*)g_pGame->m_sim, true);
+                    g_pGame->m_sim->m_gameInfo->UpdateExamScore((CGameSimView*)g_pGame->m_sim, true);
                     break;
                 case 2:
-                    g_pGame->m_sim->m_career->UpdateExamScore((CGameSimView*)g_pGame->m_sim, false);
+                    g_pGame->m_sim->m_gameInfo->UpdateExamScore((CGameSimView*)g_pGame->m_sim, false);
                     break;
                 }
-                g_pGame->m_sim->m_career->EvolvePlayerRank(false);
-                g_pGame->m_sim->m_career->SaveAcademyResults();
+                g_pGame->m_sim->m_gameInfo->EvolvePlayerRank(false);
+                g_pGame->m_sim->m_gameInfo->SaveAcademyResults();
                 goto leave;
             }
         leave:
@@ -363,7 +363,7 @@ int CPageFinal::Message(int msg, unsigned int id, unsigned int p)
             if (SH3Commands::IsContextActive("Final"))
                 SH3Commands::PopContext();
             SH3Commands::PostCommand(12, 0, 0, 0);
-            g_pGame->m_sim->m_career->m_1feaca = true;
+            g_pGame->m_sim->m_gameInfo->m_1feaca = true;
             break;
         }
     }
@@ -427,7 +427,7 @@ void CPageFinal::FillResults()
 
 inline CCareer* CareerF()
 {
-    return g_pGame->m_sim->m_career;
+    return g_pGame->m_sim->m_gameInfo;
 }
 
 // Opening the page: single missions / academy show the objectives and the outcome title; in a
@@ -451,13 +451,13 @@ void CPageFinal::ResetAlpha()
     titles[5] = 0x232;
     titles[6] = 0x233;
     if (IsCampaignOver())
-        titles[7] = g_pGame->m_sim->m_career->Get1fea8c() ? 0x238 : 0x222;
+        titles[7] = g_pGame->m_sim->m_gameInfo->Get1fea8c() ? 0x238 : 0x222;
     else
         titles[7] = 0x239;
     int i;
     if (g_gameMode == 0 || g_gameMode == 6 || g_gameMode == 2) {
         FillResults();
-        int st = g_pGame->m_sim->m_career->m_1fea58;
+        int st = g_pGame->m_sim->m_gameInfo->m_1fea58;
         if (st == 0x4d) {
             m_subtitle->MenuText::SetText(g_MenuStrings.GetString(0x223));
             m_buttons[0]->m_state = 1;
@@ -484,11 +484,11 @@ void CPageFinal::ResetAlpha()
         }
         m_4120->MoveTo(275.0f, 435.0f, 295.0f, 32.0f, 0);
         m_4334->MoveTo(50.0f, 570.0f, 520.0f, 24.0f, 0);
-        int st = g_pGame->m_sim->m_career->m_1fea58;
+        int st = g_pGame->m_sim->m_gameInfo->m_1fea58;
         if (st > 0x4d) {
             int id = STAB_SEL(st > 0x55 ? 0x239 : titles[st - 0x4e], titles[st - 0x4e]); __assume(id);   // SH3A-06
             m_subtitle->MenuText::SetText(CP_FINAL_TITLE(id, g_MenuStrings.GetString(id)));
-            g_pGame->m_sim->m_career->m_1da35c = false;
+            g_pGame->m_sim->m_gameInfo->m_1da35c = false;
             m_title->m_state = 1;
             m_subtitle->m_state = 1;
             m_buttons[0]->m_state = 0;
@@ -499,23 +499,23 @@ void CPageFinal::ResetAlpha()
             m_subtitle->m_state = 0;
             CGameSim* sim = g_pGame->m_sim;
             CMissionStateF* s = MissionStateF(sim);
-            CBaseUnitD* base = FindNearbyBase(s->m_88, sim->m_7e4, s->m_14, s->m_18, 25000.0f);
+            CBaseUnitD* base = FindNearbyBase(s->m_88, (CMissionObjectives*)sim->m_mission, s->m_14, s->m_18, 25000.0f);
             if (base) {
                 char* fmt = g_MenuStrings.GetString(0x97);
                 STAB_DO(StabFmtCut(m_44cc, sizeof(m_44cc), fmt, "s", StabSLen(base->m_name), base->m_name)) STAB_ORIG(sprintf(m_44cc, fmt, base->m_name)) CP_FINAL_DOCK_FOUND(base->m_name)   // UI-12
-                g_pGame->m_sim->m_career->m_1da35c = true;
+                g_pGame->m_sim->m_gameInfo->m_1da35c = true;
             } else {
                 if (GetGameplaySettings()->GetCurrentRealismPercentage() < 100)
                     strcpy(m_44cc, g_MenuStrings.GetString(0x240));
                 else
                     strcpy(m_44cc, g_MenuStrings.GetString(0x98));
-                g_pGame->m_sim->m_career->m_1da35c = false;
+                g_pGame->m_sim->m_gameInfo->m_1da35c = false;
             }
         }
         if (SAVE_AND_QUIT())   // A3-G1-01
             strcpy(m_44cc, g_MenuStrings.GetString(0xaf));
     }
-    int state = g_pGame->m_sim->m_career->m_1fea58;
+    int state = g_pGame->m_sim->m_gameInfo->m_1fea58;
     if (state != 0x52 && state != 0x4d && state != 0x55)
         ((CPageBarracks*)g_pGame->m_100)->RefreshAll();
     CMissionStateF* st = MissionStateF(g_pGame->m_sim);

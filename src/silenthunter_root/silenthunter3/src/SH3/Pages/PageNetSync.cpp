@@ -229,7 +229,7 @@ bool CPageNetSync::SetLineText(int id, const char* text)
 // FUNCTION: SH3 0x00485c40
 bool CPageNetSync::IsOutOfRangeA()
 {  // FITTED (emission order, codegen-recipes item 110; no code)
-    sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
+    sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
     STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
@@ -239,7 +239,7 @@ bool CPageNetSync::IsOutOfRangeA()
 // FUNCTION: SH3 0x00485cb0
 bool CPageNetSync::IsOutOfRangeB()
 {  // FITTED (emission order, codegen-recipes item 110; no code)
-    sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x2e7a6593, false);
+    sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x2e7a6593, false);
     if (!ctl)
         return true;
     STAB_RETV(!g_pOwnContact || !g_pOwnContact->m_pInfo || !g_pOwnContact->m_pInfo->m_pPlatform, false) return fabs(*(float*)((char*)ctl + 0x180) - *(float*)((char*)ctl + 0xb4))
@@ -330,7 +330,7 @@ void CPageNetSync::Action(float dt)
             p->m_announced = true;
             STAB_DO(StabFmtCut(buf, sizeof(buf), g_MenuStrings.GetString(0xbcc), "s", StabSLen(p->m_name), p->m_name)) STAB_ORIG(sprintf(buf, g_MenuStrings.GetString(0xbcc), p))   // UI-12 (p: its m_name at +0)
             AddLine(buf, 20.0f);
-            STAB_DO(if ((unsigned int)p->m_unit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_7ec)->m_units[p->m_unit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (m_1b8[32])
+            STAB_DO(if ((unsigned int)p->m_unit >= 32) continue) CSyncUnit* unit = ((CSyncMission*)g_pGame->m_sim->m_units)->m_units[p->m_unit];   // SH3B-45: the peer's unit index bounded by the 32 player slots (m_1b8[32])
             if (unit && unit->m_bc) {
                 CSyncCtl* ctl = (CSyncCtl*)utl::FindCtl(unit->m_bc, 0x3420f55b, false);
                 if (ctl)

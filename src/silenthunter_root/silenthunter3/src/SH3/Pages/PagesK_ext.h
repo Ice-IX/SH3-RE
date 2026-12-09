@@ -95,9 +95,9 @@ bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3
 // SCareer, SEquipCat and CLogbook are in ../GameShared.h.
 inline CCareer* CareerK()
 {
-    return (CCareer*)g_pGame->m_sim->m_career;
+    return (CCareer*)g_pGame->m_sim->m_gameInfo;
 }
-// Note: CareerK() and the written-out cast ((CCareer*)g_pGame->m_sim->m_career) do not
+// Note: CareerK() and the written-out cast ((CCareer*)g_pGame->m_sim->m_gameInfo) do not
 // compile alike (CSE / register choice); PageCampaign.cpp's CAREER macro and
 // PageSaveInGame.cpp's SetupDirs need the written-out form.
 

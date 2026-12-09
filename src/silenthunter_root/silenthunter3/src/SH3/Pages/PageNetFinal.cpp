@@ -28,7 +28,7 @@ int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
         case 0x54000001:
             if (SH3Commands::IsContextActive("Final"))
                 SH3Commands::PopContext();
-            g_pGame->m_sim->m_career->m_1feaca = true;
+            g_pGame->m_sim->m_gameInfo->m_1feaca = true;
             SH3Commands::PostCommand(0x1d, 0, 0, 0);
             break;
         case 0x54000002:
@@ -43,7 +43,7 @@ int CPageNetFinal::Message(int msg, unsigned int a, unsigned int b)
 // FUNCTION: SH3 0x00486570
 void CPageNetFinal::Refresh()
 {
-    if (g_pGame->m_sim->m_career->m_1fea58 == 0x4d)
+    if (g_pGame->m_sim->m_gameInfo->m_1fea58 == 0x4d)
         ((char*)g_pGame->m_pageGame)[0x10c] = 0;
     MenuPage::Refresh();
     Show(false, 0.0f, true);
@@ -71,7 +71,7 @@ void CPageNetFinal::ResetAlpha()
     EnterContext("Final");
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // GB-14: tested a few lines below
         g_pGame->m_7a0 = 0x2e000000;
-        sController* ctl = utl::FindCtl(g_pGame->m_sim->m_7f8, 0x3420f55b, false);
+        sController* ctl = utl::FindCtl(g_pGame->m_sim->m_player, 0x3420f55b, false);
         if (ctl)
             *(int*)((char*)ctl + 0xb8) = 0;
     }

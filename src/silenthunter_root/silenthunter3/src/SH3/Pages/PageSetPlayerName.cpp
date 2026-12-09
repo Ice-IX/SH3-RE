@@ -135,7 +135,7 @@ extern int g_nbCareer;                      // 0x5fd920 (game/gameinfo.cpp)
 // career slot of the name is looked up; a new name gets a new slot with experience 0, rank 10
 // and no E01 equipment; then the player's Patrols / Careers files are re-read.
 // FUNCTION: SH3 0x00452a20
-// The career is spelled g_pGame->m_sim->m_career throughout (the member chain, not the CareerC() cast helper);
+// The career is spelled g_pGame->m_sim->m_gameInfo throughout (the member chain, not the CareerC() cast helper);
 // the helper's cast IL in the m_curCareer == -1 block flips the strcpy(m_oldName, g_PlayerName) store to [eax+edx].
 int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
 {
@@ -162,27 +162,27 @@ int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
                 break;
             }
             strcpy(g_PlayerName, m_oldName);
-            g_pGame->m_sim->m_career->LoadAcademyResults();
-            g_pGame->m_sim->m_career->FindCareerSlot(&g_pGame->m_sim->m_career->m_curCareer);
-            if (g_pGame->m_sim->m_career->m_curCareer == g_nbCareer && g_nbCareer != 0) {
-                g_pGame->m_sim->m_career->NewCareerSlot(&g_pGame->m_sim->m_career->m_curCareer);
+            g_pGame->m_sim->m_gameInfo->LoadAcademyResults();
+            g_pGame->m_sim->m_gameInfo->FindCareerSlot(&g_pGame->m_sim->m_gameInfo->m_curCareer);
+            if (g_pGame->m_sim->m_gameInfo->m_curCareer == g_nbCareer && g_nbCareer != 0) {
+                g_pGame->m_sim->m_gameInfo->NewCareerSlot(&g_pGame->m_sim->m_gameInfo->m_curCareer);
                 g_playerExperience = 0;
                 g_PlayerRank = 10;
-                strcpy(g_pGame->m_sim->m_career->m_e0[0], "NULL");
+                strcpy(g_pGame->m_sim->m_gameInfo->m_e0[0], "NULL");
             }
-            if (g_pGame->m_sim->m_career->m_curCareer == -1) {
-                g_pGame->m_sim->m_career->m_curCareer = 0;
+            if (g_pGame->m_sim->m_gameInfo->m_curCareer == -1) {
+                g_pGame->m_sim->m_gameInfo->m_curCareer = 0;
                 g_nbCareer = 1;
-                g_pGame->m_sim->m_career->m_curPatrol = 0;
-                g_pGame->m_sim->m_career->m_281838 = true;
+                g_pGame->m_sim->m_gameInfo->m_curPatrol = 0;
+                g_pGame->m_sim->m_gameInfo->m_281838 = true;
                 g_playerExperience = 0;
                 g_PlayerRank = 10;
-                strcpy(g_pGame->m_sim->m_career->m_e0[0], "NULL");
+                strcpy(g_pGame->m_sim->m_gameInfo->m_e0[0], "NULL");
             }
             Open(0x3000000, 0);
-            g_pGame->m_sim->m_career->ReInitPatrolsFile(g_PlayerName);
-            g_pGame->m_sim->m_career->ReInitCareerFile(g_PlayerName);
-            g_pGame->m_sim->m_career->GetSavedFilesPerPatrol(g_pGame->m_sim->m_career->m_curPatrol);
+            g_pGame->m_sim->m_gameInfo->ReInitPatrolsFile(g_PlayerName);
+            g_pGame->m_sim->m_gameInfo->ReInitCareerFile(g_PlayerName);
+            g_pGame->m_sim->m_gameInfo->GetSavedFilesPerPatrol(g_pGame->m_sim->m_gameInfo->m_curPatrol);
             SetCurrentPlayer(g_PlayerName);
             } else {
                 MenuItem::SetFocus(m_name, true);
@@ -196,9 +196,9 @@ int CPageSetPlayerName::Message(int msg, unsigned int id, unsigned int p)
                     return MenuPage::Message(msg, id, p);
                 strcpy(m_oldName, g_PlayerName);
                 strcpy(g_PlayerName, m_list->GetItem(m_list->m_sel));
-                g_pGame->m_sim->m_career->DeleteCareerFiles(true);
-                g_pGame->m_sim->m_career->DeleteCareersCfg();
-                g_pGame->m_sim->m_career->RemovePlayerFolder();
+                g_pGame->m_sim->m_gameInfo->DeleteCareerFiles(true);
+                g_pGame->m_sim->m_gameInfo->DeleteCareersCfg();
+                g_pGame->m_sim->m_gameInfo->RemovePlayerFolder();
                 m_list->RemoveItem(m_list->m_sel);
                 m_list->m_sel = 0;
                 strcpy(g_PlayerName, m_list->GetItem(0));

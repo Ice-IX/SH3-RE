@@ -124,7 +124,7 @@ static const Quat s_colorDown = { 0.4f, 0.7f, 0.4f, 0.5f };    // 0x529bfc
 inline bool IsPeriscopeRaised()
 {
     CGameSim* sim = g_pGame->m_sim;
-    return sim && sim->m_80c && *(float*)((char*)sim->m_80c + 0x94) >= 0.0f;
+    return sim && sim->m_sun && *(float*)((char*)sim->m_sun + 0x94) >= 0.0f;
 }
 
 // The torpedo tube keys / tube readiness bar (0x34 bytes).  As the code uses it: a gauge whose scale is

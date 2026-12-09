@@ -233,7 +233,7 @@ bool CPageLayout::IsCrewBarShown()
 // FITTED (small, codegen-recipes item 160): the game pointer behind an assertion (`__assume` in the release build; its
 // text is not recoverable). Each use then walks m_sim / m_7ec again from the one register that holds g_pGame.
 inline CGame* GameL() { CGame* g = g_pGame; __assume(g); return g; }
-#define UnitsCfgChecked() ((CUnitsCfgL*)GameL()->m_sim->m_7ec)
+#define UnitsCfgChecked() ((CUnitsCfgL*)GameL()->m_sim->m_units)
 inline SCrewNodeL* FirstCrew(CUnitsCfgL* c) { return (SCrewNodeL*)c->m_list.GetEntry(c->m_list.m_nCursor); }
 inline void DecAbove0(int& v) { if (v > 0) v--; }
 inline int MaxInt(int a, int b) { return a < b ? b : a; }
@@ -786,7 +786,7 @@ void CPageLayout::Update47c670()
 void CPageLayout::Update47cad0(float dt)
 {
     for (int i = UnitsCfgL()->m_list.m_nCount - 1; i >= 0; i--) {
-        SCrewNodeL* n = (SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_7ec)->m_list.GetEntry(i);
+        SCrewNodeL* n = (SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_units)->m_list.GetEntry(i);
         if (!n || n->m_count)
             break;
         m_594 = true;
@@ -810,7 +810,7 @@ void CPageLayout::Update47cad0(float dt)
         m_188->m_104 = count;
         int sum = 0;
         for (int k = UnitsCfgL()->m_list.m_nCount - 1; k >= 0; k--) {
-            SCrewNodeL* g = (SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_7ec)->m_list.GetEntry(k);
+            SCrewNodeL* g = (SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_units)->m_list.GetEntry(k);
             if (!g)
                 break;
             sum += g->m_count;
@@ -830,7 +830,7 @@ void CPageLayout::Update47cad0(float dt)
     if (FitCrewBar(4))
         m_594 = true;
     if (m_594 || m_178 != m_17c)
-        UpdateCrewBar((SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_7ec)->m_list.GetEntry(UnitsCfgL()->m_list.m_nCursor), m_178, m_590 > 0.0f, 4);
+        UpdateCrewBar((SCrewNodeL*)((CUnitsCfgL*)g_pGame->m_sim->m_units)->m_list.GetEntry(UnitsCfgL()->m_list.m_nCursor), m_178, m_590 > 0.0f, 4);
     m_594 = false;
     m_17c = m_178;
 }
@@ -858,7 +858,7 @@ void CPageLayout::Update47ce20(float dt)
     if (g_layoutZoomTimer >= 0.5 || dt == 0.0f) {
         g_layoutZoomTimer = 0;
         dt = g_layoutZoom[0];
-        sRuntimeInstance* cam = ((sRuntimeInstance*)g_pGame->m_sim->m_7f8)->FindSubObjectByID(0, 0x3924fc6b, 0);
+        sRuntimeInstance* cam = ((sRuntimeInstance*)g_pGame->m_sim->m_player)->FindSubObjectByID(0, 0x3924fc6b, 0);
         float zoom;
         if (cam && *(int*)((char*)cam + 0x1e4))
             zoom = (1.0f / 60.0f) / ((SLayoutRange*)((char*)cam + 0x198))->GetMax();

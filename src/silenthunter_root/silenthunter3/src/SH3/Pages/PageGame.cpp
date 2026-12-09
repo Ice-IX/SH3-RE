@@ -268,7 +268,7 @@ void CPageGame::Action(float dt)
         g_pContactsMgr->UpdateClosest();
     } else if (g_bSceneDirty)
         g_pGame->m_sim->Action(0.001f);
-    if (g_pGame->m_sim->m_career->m_1fea58 >= 0x4d) {
+    if (g_pGame->m_sim->m_gameInfo->m_1fea58 >= 0x4d) {
         if (STAB_SEL(!session || GetMultiplayerMaster()->GetMode() == 0, GetMultiplayerMaster()->GetMode() == 0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             SH3Commands::PostCommand(0x1b, 0, 0, 0);
         else if (m_10c)
@@ -333,7 +333,7 @@ void DrawPlayerName(sCamera* cam, sController* obj, SUnitInfoG* data, unsigned i
         p[1] *= 10.0f;
         p[2] *= 10.0f;
         if (cam->ProjectToViewport(scr, p)) {
-            int slot = ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->GetPlayerSlot((CUnit*)data);
+            int slot = ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->GetPlayerSlot((CUnit*)data);
             SPlayerNameG* player = names->GetPlayer(slot);
             if (player) {
                 MenuFontMetrics* font = (MenuFontMetrics*)g_pMenuFonts->GetFont(5);
@@ -354,8 +354,8 @@ void CPageGame::DrawPlayerNames(sCamera* cam)
 {
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         CGameSim* sim = g_pGame->m_sim;
-        if ((int)cam->worldObject == *(int*)(*(char**)((char*)sim + 0xc4) + 0x2240) && sim->m_7f8) {
-            SUnitCtlListG* ctl = (SUnitCtlListG*)utl::FindCtl(sim->m_7f8, 0x2dd7aa04, false);
+        if ((int)cam->worldObject == *(int*)(*(char**)((char*)sim + 0xc4) + 0x2240) && sim->m_player) {
+            SUnitCtlListG* ctl = (SUnitCtlListG*)utl::FindCtl(sim->m_player, 0x2dd7aa04, false);
             if (g_pGame->m_net.m_showNamesOnTorpedos) {
                 for (SUnitNodeG* n = (SUnitNodeG*)ctl->GetTorpedoes(); n; n = n->next) {
                     sController* obj = n->m_obj;
@@ -471,9 +471,9 @@ void CPageGame::LoadGame()
         ResetCampaignState();
         ((CGameI*)g_pGame)->GetObj01000000_411190();
     }
-    if (g_pGame->m_sim->m_7f8 && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
+    if (g_pGame->m_sim->m_player && STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         CMessageFinder finder(0x13403e63, (unsigned char)g_pGame->m_net.m_40[4], 0);
-        SweepObjects(g_pGame->m_sim->m_7f8, &finder, 0, 0x1d);
+        SweepObjects(g_pGame->m_sim->m_player, &finder, 0, 0x1d);
     }
     if (loading) {
         loading->Finish();
@@ -495,7 +495,7 @@ void CPageGame::ResetAlpha()
         g_MenuEventSink->Message(1000, 0, 0);
     switch (STAB_SEL(GetMultiplayerMaster() ? GetMultiplayerMaster()->GetMode() : 0, GetMultiplayerMaster()->GetMode())) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player (mode 0)
     case 0: {
-        char* state = (char*)g_pGame->m_sim->m_7ec + 0x2c18;
+        char* state = (char*)g_pGame->m_sim->m_units + 0x2c18;
         STAB_DO(if (GetMultiplayerMaster()) GetMultiplayerMaster()->GetState()->Command(0x12d, state)) STAB_ORIG(GetMultiplayerMaster()->GetState()->Command(0x12d, state))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         IDManager()->SetLocalWorld(0);
         break;
@@ -518,7 +518,7 @@ void CPageGame::ResetAlpha()
     m_10f = false;
     StopTime(false, false);
     GetTimeComprManager()->Init();
-    g_pGame->m_sim->m_career->RegisterIDs();
+    g_pGame->m_sim->m_gameInfo->RegisterIDs();
     IDManager()->Trace(">>>>> Call LoadGame", 0xff);
     LoadGame();
     IDManager()->Trace(">>>>> After LoadGame", 0xff);
@@ -543,7 +543,7 @@ void CPageGame::ResetAlpha()
         }
     }
     IDManager()->Trace(">>>>> After ActivatePage", 0xff);
-    CreateMapViews("data/menu/cfg/Maps.cfg", *(CTerrainMaps**)(g_pGame->m_sim->m_79c + 0x70));
+    CreateMapViews("data/menu/cfg/Maps.cfg", *(CTerrainMaps**)((char*)g_pGame->m_sim->m_terrain + 0x70));
     IDManager()->Trace(">>>>> After LoadTerrainMaps", 0xff);
     if (session && session->GetMode() == 1)
         session->_v14();
@@ -565,16 +565,16 @@ void CPageGame::ResetAlpha()
         IDManager()->Trace(">>>>> After Barrier 1", 0xff);
     session = GetMultiplayerMaster();
     if (STAB_SEL(session && session->GetMode() == 3, session->GetMode() == 3)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
-        ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->ClearLastAttackers();    // AI-03: no record of an earlier load
+        ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ClearLastAttackers();    // AI-03: no record of an earlier load
         session->GetState()->Command(0xcb, 0);
         // AI-03 (FixSaveLastAttacker): the ships' last attackers that the save's .isf carried go back into
         // their collision controllers, before any commander can run its damage check (no frame has run; the
         // release below books nothing, OnUnitDestroyed returns at the kill bit).
-        ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->RestoreLastAttackers();
+        ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->RestoreLastAttackers();
         // AI-02 (FixSunkShipsReturn): the save is loaded (replay, .isf, every object master again, AI-01's
         // commander restart done).  The commanders of the ships booked as sunk leave now; nothing happens
         // with the switch off, or when the load failed before ConfigObject(0) (the mission is then not the server).
-        ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->ReleaseSunkCommanders();
+        ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ReleaseSunkCommanders();
     }
     if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_7fc ? 12 : 9, 0, 0, 0);
     m_108 = g_pGame->m_panel ? ((IGamePanelLG*)g_pGame->m_panel)->Query(0x736dc21a) : 0;

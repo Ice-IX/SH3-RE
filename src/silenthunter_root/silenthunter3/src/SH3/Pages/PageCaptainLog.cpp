@@ -97,7 +97,7 @@ void InitLogText(int* stamp, int value, int* page, CLogMessage* list, MenuItem* 
                  int* pages);                                                           // 0x449a20
 // The career log is CGameInfo::m_log (+0x1d9b18); the mission log is at CGameSim::m_7ec +0x27b8.
 //
-inline CLogbook* MissionLogCL() { return (CLogbook*)((char*)g_pGame->m_sim->m_7ec + 0x27b8); }
+inline CLogbook* MissionLogCL() { return (CLogbook*)((char*)g_pGame->m_sim->m_units + 0x27b8); }
 
 // Loads the mission log (in game) or the career log (Log_%d.cfg) and lays out its first page.
 // FUNCTION: SH3 0x00475ff0 (fableA2: the page count and the first two hidden controls are set in each arm, no `count' local: sh3.exe keeps 0 in edi from the first test on, which c2 only does with the stores counted once per arm before it merges the two tails (codegen-recipes items 147 / 153); with them once behind the if/else the zero is not cached, 484 bytes for 473)
@@ -112,16 +112,16 @@ void CPageCaptainLog::ResetAlpha()
         m_editGroup->m_state = 0;
         m_128->m_state = 0;
     } else {
-        g_pGame->m_sim->m_career->m_log.Clear();
-        g_pGame->m_sim->m_career->GetCurrentCareer();
-        if (g_pGame->m_sim->m_career->m_log.m_nCount == 0) {
+        g_pGame->m_sim->m_gameInfo->m_log.Clear();
+        g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
+        if (g_pGame->m_sim->m_gameInfo->m_log.m_nCount == 0) {
             char path[0x100];
-            STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_career->m_1d9e40); g_pGame->m_sim->m_career->m_log.Load(big, true)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
-                    g_pGame->m_sim->m_career->m_1d9e40))   // SH3A-18: the path built in 0x400 bytes (user path + player name overflowed 0x100)
-            STAB_ORIG(g_pGame->m_sim->m_career->m_log.Load(path, true))
+            STAB_DO(char big[0x400]; sprintf(big, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName, g_pGame->m_sim->m_gameInfo->m_1d9e40); g_pGame->m_sim->m_gameInfo->m_log.Load(big, true)) STAB_ORIG(sprintf(path, "%s\\data\\cfg\\Careers\\%s\\Log_%d.cfg", GetUserPath(), g_PlayerName,
+                    g_pGame->m_sim->m_gameInfo->m_1d9e40))   // SH3A-18: the path built in 0x400 bytes (user path + player name overflowed 0x100)
+            STAB_ORIG(g_pGame->m_sim->m_gameInfo->m_log.Load(path, true))
         }
-        m_text = (int)g_pGame->m_sim->m_career->m_log.m_pFirst;
-        m_shownPage = g_pGame->m_sim->m_career->m_log.m_nCount;
+        m_text = (int)g_pGame->m_sim->m_gameInfo->m_log.m_pFirst;
+        m_shownPage = g_pGame->m_sim->m_gameInfo->m_log.m_nCount;
         m_editGroup->m_state = 0;
         m_128->m_state = 0;
     }
@@ -224,7 +224,7 @@ int CPageCaptainLog::Message(int msg, unsigned int a, unsigned int b)
         case 0x35010003: {
             long date, time;
             char when[0x200];
-            GetDateTimeFromSystemTime((_SYSTEMTIME*)g_pGame->m_sim->m_time, &date, &time);
+            GetDateTimeFromSystemTime(&g_pGame->m_sim->m_time, &date, &time);
             FormatDateTime(date, time, when);
             MissionLogCL()->AddEntry((CLogEntry*)new CLogText(m_editText, when, 0, date, time, 0));
         }

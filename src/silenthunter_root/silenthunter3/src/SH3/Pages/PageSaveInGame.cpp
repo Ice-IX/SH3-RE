@@ -8,7 +8,7 @@
 #include "../MPMaster.h"
 #include <io.h>
 #include <direct.h>
-class CMisUnitsConfig { public: bool AreObjectivesComplete(); };   // CGameSim::m_7ec (Mission/MisUnitsConfig.h; 0x4b5d20 in MisEvTrigObj.cpp)
+class CMisUnitsConfig { public: bool AreObjectivesComplete(); char _pad[0x30]; bool m_b30; };   // CGameSim::m_units (Mission/MisUnitsConfig.h view; AreObjectivesComplete 0x4b5d20 in MisEvTrigObj.cpp; +0x30 objectives complete)
 // Characters allowed in a save name (.rdata 0x523830).
 const char g_SaveNameChars[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-"
@@ -120,7 +120,7 @@ void CPageSaveInGame::SetupDirs()
             _chdir(m_saveDir);
         }
     } else {
-        sprintf(m_saveDir, "%s/%d", GetPlayerPath(), ((CCareer*)g_pGame->m_sim->m_career)->m_curPatrol);
+        sprintf(m_saveDir, "%s/%d", GetPlayerPath(), ((CCareer*)g_pGame->m_sim->m_gameInfo)->m_curPatrol);
         if (_chdir(m_saveDir) == -1) {
             _mkdir(m_saveDir);
             _chdir(m_saveDir);
@@ -170,20 +170,20 @@ void CPageSaveInGame::QuitGame()
     m_12c->m_state = 0;
     ShowGamePage(0x3d000000, false, 0.0f);
     if (g_gameMode == 1 || g_gameMode == 7) {
-        g_pGame->m_sim->m_career->m_1fea58 = 0x4d;
+        g_pGame->m_sim->m_gameInfo->m_1fea58 = 0x4d;
     } else {
         ShowCursor(FALSE);
-        bool over = g_pGame->m_sim->m_career->m_1da484;
+        bool over = g_pGame->m_sim->m_gameInfo->m_1da484;
         if (!over && ((bool (*)())IsCampaignOver)())
             over = true;
-        g_pGame->m_sim->m_7ec->m_30 = ((CMisUnitsConfig*)g_pGame->m_sim->m_7ec)->AreObjectivesComplete();
-        bool patrolOver = g_pGame->m_sim->m_career->Get1fea8c();
+        g_pGame->m_sim->m_units->m_b30 = g_pGame->m_sim->m_units->AreObjectivesComplete();
+        bool patrolOver = g_pGame->m_sim->m_gameInfo->Get1fea8c();
         char text[256];
         if (over) {
             if (patrolOver) {
                 char* s = g_MenuStrings.GetString(0x236);
                 sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
-            } else if (!g_pGame->m_sim->m_7ec->m_30) {
+            } else if (!g_pGame->m_sim->m_units->m_b30) {
                 char* s = g_MenuStrings.GetString(0x221);
                 sprintf(text, "%s %s", s, g_MenuStrings.GetString(0x66));
             } else {
@@ -197,11 +197,11 @@ void CPageSaveInGame::QuitGame()
         if (g_pExitPrompt_r3->Ask(0, text, 1) == 1)
             return;
         StopTime(false, false);
-        if (over && g_pGame->m_sim->m_7ec->m_30 && !patrolOver) {
-            g_pGame->m_sim->m_career->m_1fea58 = 0x4d;
-            g_pGame->m_sim->m_career->m_1feaca = false;
+        if (over && g_pGame->m_sim->m_units->m_b30 && !patrolOver) {
+            g_pGame->m_sim->m_gameInfo->m_1fea58 = 0x4d;
+            g_pGame->m_sim->m_gameInfo->m_1feaca = false;
         } else {
-            g_pGame->m_sim->m_career->m_1fea58 = 0x55;
+            g_pGame->m_sim->m_gameInfo->m_1fea58 = 0x55;
         }
         ((char*)g_pGame->m_pageGame)[0x10c] = 0;
     }
@@ -272,10 +272,10 @@ void CPageSaveInGame::ResetAlpha()
         m_slots[3]->m_state = 0;
     } else {
         m_slots[3]->m_state = 1;
-        bool over = g_pGame->m_sim->m_career->m_1da484;
+        bool over = g_pGame->m_sim->m_gameInfo->m_1da484;
         if (!over && ((bool (*)())IsCampaignOver)())
             over = true;
-        bool patrolOver = g_pGame->m_sim->m_career->Get1fea8c();
+        bool patrolOver = g_pGame->m_sim->m_gameInfo->Get1fea8c();
         if (over && !patrolOver)
             m_slots[2]->m_focusable = 1;
         else

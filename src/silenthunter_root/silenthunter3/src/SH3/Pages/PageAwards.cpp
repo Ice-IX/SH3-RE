@@ -78,12 +78,12 @@ void CPageAwards::ShowAwards()
     int k;
     for (k = 0; k < 10; k++)
         saved[k] = g_PlayerMedals[k];
-    int career = g_pGame->m_sim->m_career->GetCurrentCareer();
-    int n = g_pGame->m_sim->m_career->m_curPatrol;
+    int career = g_pGame->m_sim->m_gameInfo->GetCurrentCareer();
+    int n = g_pGame->m_sim->m_gameInfo->m_curPatrol;
     for (int pa = 0; pa < n; pa++) {
         for (k = 0; k < 10; k++) {
-            if (g_pGame->m_sim->m_career->m_careers[career][pa].m_medals[k] != -1)
-                g_PlayerMedals[k] = g_pGame->m_sim->m_career->m_careers[career][pa].m_medals[k];
+            if (g_pGame->m_sim->m_gameInfo->m_careers[career][pa].m_medals[k] != -1)
+                g_PlayerMedals[k] = g_pGame->m_sim->m_gameInfo->m_careers[career][pa].m_medals[k];
         }
     }
     for (k = 0; k < 10; k++) {

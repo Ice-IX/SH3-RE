@@ -91,7 +91,7 @@ int CPageMissionOrder::Message(int msg, unsigned int a, unsigned int b)
 // FUNCTION: SH3 0x004768b0
 void CPageMissionOrder::ResetAlpha()
 {
-    m_ordersText->m_text = (char*)g_pGame->m_sim->m_7e4 + 0x4c;
+    m_ordersText->m_text = (char*)g_pGame->m_sim->m_mission + 0x4c;
     MenuPage::ResetAlpha();
     Show(true, 0.1f, true);
     m_state = 1;
@@ -129,9 +129,9 @@ char* FormatDateTime(long date, long time);
 void AddOrdersLogEntry(CGameSim* sim)
 {
     long date, time;
-    if (sim->m_career->IsCrewSlotFilled(2)) {
-        GetDateTimeFromSystemTime((_SYSTEMTIME*)sim->m_time, &date, &time);
-        ((CLogbook*)((char*)sim->m_7ec + 0x27e8))->AddEntry(
+    if (sim->m_gameInfo->IsCrewSlotFilled(2)) {
+        GetDateTimeFromSystemTime(&sim->m_time, &date, &time);
+        ((CLogbook*)((char*)sim->m_units + 0x27e8))->AddEntry(
             (CLogEntry*)new CLogText(MenuStr(0x1077), FormatDateTime(date, time), 2, date, time, 0));
     }
 }
@@ -157,7 +157,7 @@ struct SMissionStateMO {
     char _pad_33[0x64 - 0x33];
     int m_64;                   // +0x64  orders grid / patrol area (0: no orders)
 };
-#define MissionMO() ((SMissionStateMO*)g_pGame->m_sim->m_7ec)
+#define MissionMO() ((SMissionStateMO*)g_pGame->m_sim->m_units)
 // The mission objectives (CGameSim::m_7e4, Mission).
 struct SObjectiveMO {
     char _pad_00[0x14];
@@ -171,7 +171,7 @@ struct SObjectivesMO {
     SObjectiveMO** m_items;     // +0x27f0
     int m_count;                // +0x27f4
 };
-#define ObjectivesMO() ((SObjectivesMO*)g_pGame->m_sim->m_7e4)
+#define ObjectivesMO() ((SObjectivesMO*)g_pGame->m_sim->m_mission)
 extern unsigned int g_ObjectiveColors[3];                   // 0x53cbd0  per state (.data)
 
 // FUNCTION: SH3 0x00476a80 -- the state rows read y1, not y2 (original; y2 is fetched but unused)
@@ -299,7 +299,7 @@ void CPageMissionOrder::DrawPage(void* cam)
 {
     if (!m_objectivesText || m_objectivesText->m_state != 1 || !m_statesText || m_statesText->m_state != 1)
         return;
-    if (*(int*)((char*)g_pGame->m_sim->m_7e4 + 0x27f4)) {
+    if (*(int*)((char*)g_pGame->m_sim->m_mission + 0x27f4)) {
         int line = DrawObjectives(0, cam);
         DrawObjectiveStates(line + 1, cam);
     } else

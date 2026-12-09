@@ -124,12 +124,12 @@ void CPageDeckgun::Action(float dt)
                 part.m_a = false;
                 part.m_9 = false;
                 if (zoom >= s_fTwo && m_zoom < s_fTwo) {
-                    part.m_obj = FindTaggedObject(g_pGame->m_sim->m_7f8, 0x11);
+                    part.m_obj = FindTaggedObject(g_pGame->m_sim->m_player, 0x11);
                     part.m_id = 0x11;
                     part.m_8 = false;
                     cm->Query(0xce48e005, (int)&part, 0);
                 } else if (zoom < s_fTwo && m_zoom >= s_fTwo) {
-                    part.m_obj = FindTaggedObject(g_pGame->m_sim->m_7f8, 7);
+                    part.m_obj = FindTaggedObject(g_pGame->m_sim->m_player, 7);
                     part.m_id = 7;
                     part.m_8 = false;
                     cm->Query(0xce48e005, (int)&part, 0);

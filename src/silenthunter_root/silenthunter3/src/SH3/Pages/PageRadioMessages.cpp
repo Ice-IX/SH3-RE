@@ -226,5 +226,5 @@ void CPageRadioMessages::Draw(void* cam)
 // likely an inline of the precompiled header; re/docs/cl-emission-order.md "??_G and late callees").
 inline CLogbook* Log(int offset)
 {
-    return (CLogbook*)((char*)g_pGame->m_sim->m_7ec + offset);
+    return (CLogbook*)((char*)g_pGame->m_sim->m_units + offset);
 }

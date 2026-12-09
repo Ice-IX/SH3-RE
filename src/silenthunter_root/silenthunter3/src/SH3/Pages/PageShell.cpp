@@ -97,7 +97,7 @@ void CPageShell::LoadLayout()
     float pos[4];
     float uv[4];
     float x, y, bx, by;
-    sprintf(file, "data/menu/cfg/game/conning_barracks_%d.cfg", g_pGame->m_sim->m_career->m_boatType);
+    sprintf(file, "data/menu/cfg/game/conning_barracks_%d.cfg", g_pGame->m_sim->m_gameInfo->m_boatType);
     cfg->CreateIniData(file);
     sprintf(section, "CT");
     sprintf(key, "Pos");
@@ -145,7 +145,7 @@ void CPageShell::LoadLayout()
             sprintf(key, "GunIdx%d", j);
             if (!cfg->EntryExists(section, key))
                 continue;
-            if (cfg->GetPrivateProfileInt(section, key, -1) != g_pGame->m_sim->m_career->m_guns[k])
+            if (cfg->GetPrivateProfileInt(section, key, -1) != g_pGame->m_sim->m_gameInfo->m_guns[k])
                 continue;
             float gpos[4];
             float guv[4];
@@ -243,7 +243,7 @@ struct CShellRoom {                     // sub-object 0x2e7a6593 of CGameSim::m_
     char _pad_0[0x2bc];
     CShellGunNode* m_guns;              // +0x2bc
 };
-#define SHELL_AMMO(t) (g_pGame->m_sim->m_career->m_ammoTypes[t])     // [AMMO_TYPE%d] (CGameInfo +0x1ff910)
+#define SHELL_AMMO(t) (g_pGame->m_sim->m_gameInfo->m_ammoTypes[t])     // [AMMO_TYPE%d] (CGameInfo +0x1ff910)
 
 // FUNCTION: SH3 0x00411190  (the halved id-10 ammo is a `?:' in both gun arms, not if/else: the case tails cl cross-jumps, permute.py)
 // Binds the deck-gun room and fills the ammunition of each installed gun from [AMMO_TYPE%d]
@@ -254,7 +254,7 @@ struct CShellRoom {                     // sub-object 0x2e7a6593 of CGameSim::m_
 // boat of g_subAmmoCfg entry 8); guns 2..5 on mounts 3..5: AP and AA.
 void CPageShell::InitGuns()
 {
-    CShellRoom* room = (CShellRoom*)g_pGame->m_sim->m_7f8->FindSubObjectByID(0, 0x2e7a6593, 0);
+    CShellRoom* room = (CShellRoom*)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x2e7a6593, 0);
     m_284 = (int)room;
     if (!room)
         return;
@@ -262,9 +262,9 @@ void CPageShell::InitGuns()
         CShellGun* gun = node->m_gun;
         int id = -1;
         int type = FindShellValue(gun->m_model);
-        for (int j = 0; j < g_pGame->m_sim->m_career->m_equipCats[type + 1].m_count; j++)
-            if (!stricmp(g_pGame->m_sim->m_career->m_equipCats[type + 1].m_names[j], gun->m_model->name))
-                id = g_pGame->m_sim->m_career->m_equipCats[type + 1].m_ids[j];
+        for (int j = 0; j < g_pGame->m_sim->m_gameInfo->m_equipCats[type + 1].m_count; j++)
+            if (!stricmp(g_pGame->m_sim->m_gameInfo->m_equipCats[type + 1].m_names[j], gun->m_model->name))
+                id = g_pGame->m_sim->m_gameInfo->m_equipCats[type + 1].m_ids[j];
         gun->m_ap = 0;
         gun->m_aa = 0;
         gun->m_he = 0;
@@ -273,14 +273,14 @@ void CPageShell::InitGuns()
         case 0:
             switch (id) {
             case 0:
-                if (g_pGame->m_sim->m_career->m_guns[0] == 0) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[0] == 0) {
                     gun->m_ap = SHELL_AMMO(0).m_ap;
                     gun->m_he = SHELL_AMMO(0).m_he;
                     gun->m_ss = SHELL_AMMO(0).m_ss;
                 }
                 break;
             case 1:
-                if (g_pGame->m_sim->m_career->m_guns[0] == 1) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[0] == 1) {
                     gun->m_ap = SHELL_AMMO(1).m_ap;
                     gun->m_he = SHELL_AMMO(1).m_he;
                     gun->m_ss = SHELL_AMMO(1).m_ss;
@@ -291,23 +291,23 @@ void CPageShell::InitGuns()
         case 1:
             switch (id) {
             case 6:
-                if (g_pGame->m_sim->m_career->m_guns[1] == 6)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[1] == 6)
                     gun->m_ap = SHELL_AMMO(6).m_ap;
                 break;
             case 7:
-                if (g_pGame->m_sim->m_career->m_guns[1] == 7)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[1] == 7)
                     gun->m_ap = SHELL_AMMO(7).m_ap;
                 break;
             case 8:
-                if (g_pGame->m_sim->m_career->m_guns[1] == 8)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[1] == 8)
                     gun->m_ap = SHELL_AMMO(8).m_ap;
                 break;
             case 9:
-                if (g_pGame->m_sim->m_career->m_guns[1] == 9)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[1] == 9)
                     gun->m_ap = SHELL_AMMO(9).m_ap;
                 break;
             case 10:
-                if (g_pGame->m_sim->m_career->m_guns[1] == 10) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[1] == 10) {
                     gun->m_ap = g_subAmmoCfg[8].m_type == g_CampaignMode
                                 && g_subAmmoCfg[8].m_version == g_subVersion
                                 ? SHELL_AMMO(10).m_ap / 2
@@ -319,23 +319,23 @@ void CPageShell::InitGuns()
         case 2:
             switch (id) {
             case 6:
-                if (g_pGame->m_sim->m_career->m_guns[2] == 6)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 6)
                     gun->m_ap = SHELL_AMMO(6).m_ap;
                 break;
             case 7:
-                if (g_pGame->m_sim->m_career->m_guns[2] == 7)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 7)
                     gun->m_ap = SHELL_AMMO(7).m_ap;
                 break;
             case 8:
-                if (g_pGame->m_sim->m_career->m_guns[2] == 8)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 8)
                     gun->m_ap = SHELL_AMMO(8).m_ap;
                 break;
             case 9:
-                if (g_pGame->m_sim->m_career->m_guns[2] == 9)
+                if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 9)
                     gun->m_ap = SHELL_AMMO(9).m_ap;
                 break;
             case 10:
-                if (g_pGame->m_sim->m_career->m_guns[2] == 10) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[2] == 10) {
                     gun->m_ap = g_subAmmoCfg[8].m_type == g_CampaignMode
                                 && g_subAmmoCfg[8].m_version == g_subVersion
                                 ? SHELL_AMMO(10).m_ap / 2
@@ -347,25 +347,25 @@ void CPageShell::InitGuns()
         case 3:
             switch (id) {
             case 2:
-                if (g_pGame->m_sim->m_career->m_guns[3] == 2) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 2) {
                     gun->m_ap = SHELL_AMMO(2).m_ap;
                     gun->m_aa = SHELL_AMMO(2).m_aa;
                 }
                 break;
             case 3:
-                if (g_pGame->m_sim->m_career->m_guns[3] == 3) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 3) {
                     gun->m_ap = SHELL_AMMO(3).m_ap;
                     gun->m_aa = SHELL_AMMO(3).m_aa;
                 }
                 break;
             case 4:
-                if (g_pGame->m_sim->m_career->m_guns[3] == 4) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 4) {
                     gun->m_ap = SHELL_AMMO(4).m_ap;
                     gun->m_aa = SHELL_AMMO(4).m_aa;
                 }
                 break;
             case 5:
-                if (g_pGame->m_sim->m_career->m_guns[3] == 5) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[3] == 5) {
                     gun->m_ap = SHELL_AMMO(5).m_ap;
                     gun->m_aa = SHELL_AMMO(5).m_aa;
                 }
@@ -375,25 +375,25 @@ void CPageShell::InitGuns()
         case 4:
             switch (id) {
             case 2:
-                if (g_pGame->m_sim->m_career->m_guns[4] == 2) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 2) {
                     gun->m_ap = SHELL_AMMO(2).m_ap;
                     gun->m_aa = SHELL_AMMO(2).m_aa;
                 }
                 break;
             case 3:
-                if (g_pGame->m_sim->m_career->m_guns[4] == 3) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 3) {
                     gun->m_ap = SHELL_AMMO(3).m_ap;
                     gun->m_aa = SHELL_AMMO(3).m_aa;
                 }
                 break;
             case 4:
-                if (g_pGame->m_sim->m_career->m_guns[4] == 4) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 4) {
                     gun->m_ap = SHELL_AMMO(4).m_ap;
                     gun->m_aa = SHELL_AMMO(4).m_aa;
                 }
                 break;
             case 5:
-                if (g_pGame->m_sim->m_career->m_guns[4] == 5) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[4] == 5) {
                     gun->m_ap = SHELL_AMMO(5).m_ap;
                     gun->m_aa = SHELL_AMMO(5).m_aa;
                 }
@@ -403,25 +403,25 @@ void CPageShell::InitGuns()
         case 5:
             switch (id) {
             case 2:
-                if (g_pGame->m_sim->m_career->m_guns[5] == 2) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 2) {
                     gun->m_ap = SHELL_AMMO(2).m_ap;
                     gun->m_aa = SHELL_AMMO(2).m_aa;
                 }
                 break;
             case 3:
-                if (g_pGame->m_sim->m_career->m_guns[5] == 3) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 3) {
                     gun->m_ap = SHELL_AMMO(3).m_ap;
                     gun->m_aa = SHELL_AMMO(3).m_aa;
                 }
                 break;
             case 4:
-                if (g_pGame->m_sim->m_career->m_guns[5] == 4) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 4) {
                     gun->m_ap = SHELL_AMMO(4).m_ap;
                     gun->m_aa = SHELL_AMMO(4).m_aa;
                 }
                 break;
             case 5:
-                if (g_pGame->m_sim->m_career->m_guns[5] == 5) {
+                if (g_pGame->m_sim->m_gameInfo->m_guns[5] == 5) {
                     gun->m_ap = SHELL_AMMO(5).m_ap;
                     gun->m_aa = SHELL_AMMO(5).m_aa;
                 }
@@ -468,7 +468,7 @@ void CPageShell::Action(float dt)
     int i, j;
     if (g_pGame->m_pageGame && ((MenuPage*)g_pGame->m_pageGame)->IsActive()) {
         if (!m_284) {
-            m_284 = (int)g_pGame->m_sim->m_7f8->FindSubObjectByID(0, 0x2e7a6593, 0);
+            m_284 = (int)g_pGame->m_sim->m_player->FindSubObjectByID(0, 0x2e7a6593, 0);
             if (!m_284)
                 return;
         }
@@ -503,9 +503,9 @@ void CPageShell::Action(float dt)
             CShellGun* gun = node->m_gun;
             int id = -1;
             int type = FindShellValue(gun->m_model);
-            for (j = 0; j < g_pGame->m_sim->m_career->m_equipCats[type + 1].m_count; j++)
-                if (!stricmp(g_pGame->m_sim->m_career->m_equipCats[type + 1].m_names[j], gun->m_model->name))
-                    id = g_pGame->m_sim->m_career->m_equipCats[type + 1].m_ids[j];
+            for (j = 0; j < g_pGame->m_sim->m_gameInfo->m_equipCats[type + 1].m_count; j++)
+                if (!stricmp(g_pGame->m_sim->m_gameInfo->m_equipCats[type + 1].m_names[j], gun->m_model->name))
+                    id = g_pGame->m_sim->m_gameInfo->m_equipCats[type + 1].m_ids[j];
             switch (type) {
             case 0:
                 m_288[0].m_type = id;
@@ -562,7 +562,7 @@ void CPageShell::Action(float dt)
                 float x, y;
                 m_270[i]->GetAbsPos(&x, &y);
                 if (m_11c->m_state == 1 && x == m_11c->m_x + 2.0f && y == m_11c->m_y - 2.0f) {
-                    if (g_pGame->m_sim->m_career->m_boatType != 8 || i != 1 && i != 2) {
+                    if (g_pGame->m_sim->m_gameInfo->m_boatType != 8 || i != 1 && i != 2) {
                         m_110->m_state = 0;
                         m_114->m_state = 0;
                         m_118->m_state = 0;
@@ -653,7 +653,7 @@ void CPageShell::ShowInfo(MenuStatBmpArray* item, int type, bool stock, int a4, 
         char* fmt = g_MenuStrings.GetString(a5 + 0x29b);
         STAB_DO(char* s_ = g_MenuStrings.GetString(a4 + 0x29f); StabFmtCut(m_434, sizeof(m_434), fmt, "sd", StabSLen(s_), s_, a6)) STAB_ORIG(sprintf(m_434, fmt, g_MenuStrings.GetString(a4 + 0x29f), a6))   // UI-12
     } else {
-        int idx = g_pGame->m_sim->m_career->m_boatType == 8 && type < 3 ? type + 3 : type;
+        int idx = g_pGame->m_sim->m_gameInfo->m_boatType == 8 && type < 3 ? type + 3 : type;
         int id = m_288[idx].m_type + 0x4b0;
         char* name = g_MenuStrings.GetString(type + 0x2a3);
         char* fmt = g_MenuStrings.GetString(0x2a7);

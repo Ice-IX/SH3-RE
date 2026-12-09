@@ -69,7 +69,7 @@ void CPageBinocular::ResetAlpha()
         m_aaGunLabel->m_state = 0;
     SendGameMessage(0x3f000000, 0xaaaa1001, 0xff, 0xff, 0);
     CMessageFinder finder(0xb858fe17, 1, 0);
-    utl::FullHSweep::Sweep(g_pGame->m_sim->m_7f8, &finder, 0, 0x11);
+    utl::FullHSweep::Sweep(g_pGame->m_sim->m_player, &finder, 0, 0x11);
 }
 
 // FUNCTION: SH3 0x004759f0
@@ -79,7 +79,7 @@ void CPageBinocular::Refresh()
     Show(false, 0, true);
     Back();
     CMessageFinder finder(0xb858fe17, 0, 0);
-    utl::FullHSweep::Sweep(g_pGame->m_sim->m_7f8, &finder, 0, 0x11);
+    utl::FullHSweep::Sweep(g_pGame->m_sim->m_player, &finder, 0, 0x11);
 }
 
 // FUNCTION: SH3 0x00475a80
