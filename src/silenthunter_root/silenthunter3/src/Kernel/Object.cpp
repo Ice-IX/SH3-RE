@@ -37,7 +37,7 @@ sGeometry::sGeometry(sRuntimeInstance **list) : sRefTarget(list)
     numVertices = 0; numFaces = 0; numTexCoords = 0; numMaterials = 0; materials = 0;
     _unk_0x68 = 0; _unk_0x64 = 0; FLD(int, 0x6c) = 0; source = 0; _unk_0xa4 = 1;
     memset(&_unk_0x48, 0, 16);
-    _unk_0x9c = 0; _unk_0xa0 = 0; _unk_0xa5 = 0; sharedFlags = 3; FLD(unsigned char, 0xa7) = 2;
+    _unk_0x9c = 0; _unk_0xa0 = 0; _unk_0xa5 = 0; sharedFlags = 3; _unk_0xa7 = 2;
     memset(bboxMin, 0, 24); memset(center, 0, 16);
     _unk_0xa8 = *(int *)&fDefMinRenderDim;
 }
@@ -99,7 +99,7 @@ sGeometry::sGeometry(sGeometry &o) : sRefTarget(o)
         } else
             c->Assign(this, 0, 0);
     }
-    FLD(unsigned char, 0xa7) = FLDP(&o, unsigned char, 0xa7);
+    _unk_0xa7 = o._unk_0xa7;
     _unk_0xa8 = o._unk_0xa8;
     ComputeNormals(true, true, true);
 }
@@ -1035,7 +1035,7 @@ sCamera::sCamera(sObject *p, sGeometry *geom, float a, float b, float c, float d
 {
     SetParameters(a, b, c, d, e, f, g, h, 0, 0);
     worldObject = 0;
-    FLD(int, 0x15c) = 0;
+    nLights = 0;
     FrameFaces = 0;
     FrameVertices = 0;
     FrameObjects = 0;
@@ -1044,7 +1044,7 @@ sCamera::sCamera(sObject *p, sGeometry *geom, float a, float b, float c, float d
     FLD(int, 0xd8) = 0;
     FLD(int, 0xdc) = 0;
     FLD(int, 0x1d4) = 0;
-    FLD(float, 0x1d8) = 1.0f;
+    _unk_0x1d8 = 1.0f;
 }
 
 // FITTED (layout): these lines stand where the decomp had a static FastFtoi copy (now one
@@ -1098,31 +1098,31 @@ void sCamera::SetParameters(float l, float t, float r, float b, float zfar, floa
     if (!w)
         w = 1;
     float fw = (float)w;
-    FLD(float, 0xb4) = l;
-    FLD(float, 0xbc) = r;
+    _unk_0xb4 = l;
+    _unk_0xbc = r;
     zFar = zfar;
     _unk_0xd8 = ox;
     _unk_0xdc = oy;
     zNear = znear;
-    FLD(float, 0xb8) = t;
+    _unk_0xb8 = t;
     _unk_0xe4 = sx;
-    FLD(float, 0xc0) = b;
+    _unk_0xc0 = b;
     viewportLeft = FastFtoi(l * fw);
     float fh = (float)h;
     viewportTop = FastFtoi(t * fh);
     viewportRight = FastFtoi(fw * r);
     viewportBottom = FastFtoi(b * fh);
     float asp = ((b - t) * fh * sx) / ((r - l) * fw * sy);
-    FLD(float, 0xe8) = asp;
-    FLD(float, 0xec) = sy;
-    FLD(float, 0xf0) = 1.0f / sx;
-    FLD(float, 0xf4) = 1.0f / asp;
+    _unk_0xe8 = asp;
+    _unk_0xec = sy;
+    _unk_0xf0 = 1.0f / sx;
+    _unk_0xf4 = 1.0f / asp;
     float q = (zfar - znear * 0.0f) / (zfar - znear);
-    FLD(float, 0xf8) = q;
-    FLD(float, 0xfc) = (1.0f - q) * zfar;
+    _unk_0xf8 = q;
+    _unk_0xfc = (1.0f - q) * zfar;
     Quat pl[2] = { { 0, 0, -1, znear }, { 0, 0, 1, -zfar } };
-    FLD(float, 0x100) = 1.0f / (float)(viewportRight - viewportLeft);
-    FLD(float, 0x104) = 1.0f / (float)(viewportBottom - viewportTop);
+    _unk_0x100 = 1.0f / (float)(viewportRight - viewportLeft);
+    _unk_0x104 = 1.0f / (float)(viewportBottom - viewportTop);
     float x = -(sx * ox), y = -(asp * oy);
     float c[5][3] = { { 0, 0, 0 }, { x + sx, asp + y, 1 }, { x - sx, asp + y, 1 }, { x - sx, y - asp, 1 }, { x + sx, y - asp, 1 } };
     *(Quat *)&FLD(float, 0x1b0) = pl[0];
@@ -1220,8 +1220,8 @@ void sCamera::WriteText(int x, int y, int z, char *text, unsigned int color, int
 // FUNCTION: KERNEL 0x1000fc60
 void sCamera::ViewportTo3D(float (&out)[3], float (&in)[3])
 {
-    out[0] = ((in[0] + in[0]) * FLD(float, 0x100) - 1.0f) * _unk_0xe4 * in[2];
-    out[1] = ((in[1] + in[1]) * FLD(float, 0x104) - 1.0f) * FLD(float, 0xe8) * in[2];
+    out[0] = ((in[0] + in[0]) * _unk_0x100 - 1.0f) * _unk_0xe4 * in[2];
+    out[1] = ((in[1] + in[1]) * _unk_0x104 - 1.0f) * _unk_0xe8 * in[2];
     out[2] = in[2];
 }
 
@@ -1282,8 +1282,8 @@ sObject *sCamera::Pick(int x, int y, int *face, float (*pos)[3], float (*hit)[3]
     sObject::rtp.hit = 0;
     if (worldObject && x >= viewportLeft && x <= viewportRight && y >= viewportTop && y <= viewportBottom) {
         float d[3];
-        d[0] = ((2 * x - viewportRight - viewportLeft) * FLD(float, 0x100) - _unk_0xd8) * _unk_0xe4;
-        d[1] = ((2 * y - viewportBottom - viewportTop) * FLD(float, 0x104) - _unk_0xdc) * FLD(float, 0xe8);
+        d[0] = ((2 * x - viewportRight - viewportLeft) * _unk_0x100 - _unk_0xd8) * _unk_0xe4;
+        d[1] = ((2 * y - viewportBottom - viewportTop) * _unk_0x104 - _unk_0xdc) * _unk_0xe8;
         d[2] = 1.0f;
         float len = Normalize(d, d);
         VectorRotate(sObject::rtp.dir, world.m, d);

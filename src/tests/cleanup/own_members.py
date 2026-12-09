@@ -47,7 +47,7 @@ def read(p):
 
 
 def class_body(L, cls):
-    i = next(k for k, l in enumerate(L) if re.match(r'^\s*(class|struct)\s+%s\b[^;]*$' % re.escape(cls), l))
+    i = next(k for k, l in enumerate(L) if re.match(r'^\s*(class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)?%s\b[^;]*$' % re.escape(cls), l))
     depth, j = 0, i
     while True:
         depth += L[j].count('{') - L[j].count('}')
@@ -56,24 +56,39 @@ def class_body(L, cls):
         j += 1
 
 
-DECL = re.compile(r'^(\s+)([A-Za-z_][\w:<>, ]*?[\s\*]+)((?:m|_pad)_([0-9a-fA-F]+))((?:\[[^\]]+\])*)\s*;(.*)$')
-
-
-def members(L, b0, b1):
-    """[(line, indent, type, name, off, dims, rest)] of the m_<off> / _pad_<off> declarations."""
-    out = []
-    for k in range(b0, b1):
-        m = DECL.match(L[k])
-        if m and '(' not in m.group(2):
-            out.append((k, m.group(1), m.group(2).strip(), m.group(3), int(m.group(4), 16), m.group(5), m.group(6)))
-    return out
-
-
 def dims_size(dims):
     n = 1
     for d in re.findall(r'\[([^\]]+)\]', dims):
-        n *= int(eval(d, {}, {}))     # 0x44, 0xec - 0xc8: literals only (checked below)
+        if not re.fullmatch(r'\s*(0x[0-9a-fA-F]+|\d+)(\s*-\s*(0x[0-9a-fA-F]+|\d+))?\s*', d):
+            return None
+        n *= int(eval(d, {}, {}))     # 0x44, 0xec - 0xc8: literals only
     return n
+
+
+def layout_members(cpp, cls, HL, b0, b1, tool):
+    """[(line or None, indent, type, name, off, dims, rest)] from cl's layout of cls (the TU's view, base classes
+    included); type and dims from the declaration of the name (in the class body first, else anywhere in the
+    header); line only for a declaration inside the class body, unique there."""
+    lay = po.layouts(os.path.abspath(cpp), [cls], tool)
+    if cls not in lay:
+        sys.exit('cl reports no layout of %s' % cls)
+    out = []
+    for off, names in sorted(lay[cls][0].items()):
+        for nm in names:
+            nm = nm.split()[-1]
+            if not re.fullmatch(r'\w+', nm):
+                continue
+            dre = re.compile(r'^(\s+)([A-Za-z_][\w:<>, ]*?[\s\*]+)%s\s*((?:\[[^\]]+\])*)\s*;(.*)$' % re.escape(nm))
+            body = [(k, dre.match(HL[k])) for k in range(b0, b1) if dre.match(HL[k])]
+            body = [(k, m) for k, m in body if '(' not in m.group(2) and 'return' not in m.group(2)]
+            found = body or [(k, dre.match(l)) for k, l in enumerate(HL) if dre.match(l)
+                             and '(' not in dre.match(l).group(2)]
+            if not found or len({(norm_type(m.group(2)), m.group(3)) for _, m in found}) != 1:
+                continue
+            k, m = found[0]
+            line = k if (body and len(body) == 1) else None
+            out.append((line, m.group(1), m.group(2).strip(), nm, off, m.group(3), m.group(4)))
+    return out
 
 
 def main():
@@ -87,6 +102,9 @@ def main():
     ap.add_argument('--upcast', help='a base pointer type (e.g. MenuItem*) whose uses may read a member of a derived '
                     'pointer type (V1 must then show the code unchanged)')
     ap.add_argument('--exclude', default='', help='offsets to leave, comma separated (hex)')
+    ap.add_argument('--member-fmt', default='m_%x', help="a new member's name (default m_%%x)")
+    ap.add_argument('--pad-fmt', default='_pad_%x', help="a split pad's name (default _pad_%%x)")
+    ap.add_argument('--scope', help='only the uses inside member functions of this class (default: all)')
     a = ap.parse_args()
 
     if '=' in a.macro:
@@ -101,16 +119,32 @@ def main():
     hdr, hdr_nl = read(a.header)
     HL = hdr.split(hdr_nl)
     b0, b1 = class_body(HL, a.cls)
-    decl = members(HL, b0, b1)
-    for d in decl:
-        if not re.fullmatch(r'(\[\s*(0x[0-9a-fA-F]+|\d+)(\s*-\s*(0x[0-9a-fA-F]+|\d+))?\s*\])*', d[5]):
-            sys.exit('unexpected array bound: %s' % HL[d[0]])
+    tool = vs_toolset.toolset()
+    decl = [d for d in layout_members(a.cpp, a.cls, HL, b0, b1, tool)
+            if not (d[3].startswith('_pad') and d[0] is None)]
+    decl = [d for d in decl if dims_size(d[5]) is not None]
+
+    # the member functions of --scope: [start, end) character spans
+    spans = None
+    if a.scope:
+        spans, cur, pos = [], None, 0
+        for line in src.split('\n'):
+            m = re.match(r'^[\w\s\*&:<>,]*?\b(\w+)::~?\w+\s*\(', line)
+            if m and not line[:1].isspace():
+                cur = m.group(1)
+            elif re.match(r'^[A-Za-z_][\w\s\*&<>,]*\b\w+\s*\(', line) and '::' not in line.split('(')[0]:
+                cur = None
+            if cur == a.scope:
+                spans.append((pos, pos + len(line) + 1))
+            pos += len(line) + 1
 
     # the uses
     uses = []          # (start, end, T, off or None, text)
     for m in use_re.finditer(src):
         line_start = src.rfind('\n', 0, m.start()) + 1
         if src[line_start:m.start()].lstrip().startswith(('#define', '//')):
+            continue
+        if spans is not None and not any(x <= m.start() < y for x, y in spans):
             continue
         if fixed_t:
             t, o = fixed_t, m.group(1)
@@ -131,7 +165,7 @@ def main():
         if off in excl:
             left.append((off, 'excluded'))
             continue
-        hit0 = [d for d in decl if d[4] == off and not d[3].startswith('_pad_')]
+        hit0 = [d for d in decl if d[4] == off and not d[3].startswith('_pad')]
         if upcast and upcast in types:
             if hit0 and norm_type(hit0[0][2]).endswith('*') and types <= {upcast, norm_type(hit0[0][2])}:
                 types = {norm_type(hit0[0][2])}
@@ -143,7 +177,7 @@ def main():
             left.append((off, 'types %s' % sorted(types)))
             continue
         t = next(iter(types))
-        hit = [d for d in decl if d[4] == off and not d[3].startswith('_pad_')]
+        hit = [d for d in decl if d[4] == off and not d[3].startswith('_pad')]
         if hit:
             d = hit[0]
             if upcast and t == upcast and norm_type(d[2]).endswith('*'):
@@ -159,11 +193,11 @@ def main():
             continue
         # an element of an array member of type T (one dimension)
         if upcast and t == upcast:
-            cand = [d for d in decl if not d[3].startswith('_pad_') and d[5].count('[') == 1
+            cand = [d for d in decl if not d[3].startswith('_pad') and d[5].count('[') == 1
                     and norm_type(d[2]).endswith('*') and d[4] <= off < d[4] + dims_size(d[5]) * 4]
             if cand:
                 t = norm_type(cand[0][2])
-        arr = [d for d in decl if not d[3].startswith('_pad_') and d[5] and d[5].count('[') == 1
+        arr = [d for d in decl if not d[3].startswith('_pad') and d[5] and d[5].count('[') == 1
                and norm_type(d[2]) == t and type_size(t)
                and d[4] <= off < d[4] + dims_size(d[5]) * type_size(t)]
         if arr:
@@ -174,12 +208,12 @@ def main():
             else:
                 left.append((off, 'inside an element of %s' % d[3]))
             continue
-        inside = [d for d in decl if not d[3].startswith('_pad_') and d[4] < off and type_size(d[2])
+        inside = [d for d in decl if not d[3].startswith('_pad') and d[4] < off and type_size(d[2])
                   and off < d[4] + dims_size(d[5]) * type_size(d[2])]
         if inside:
             left.append((off, 'inside member %s %s%s' % (inside[0][2], inside[0][3], inside[0][5])))
             continue
-        pads = [d for d in decl if d[3].startswith('_pad_') and d[4] <= off < d[4] + dims_size(d[5])]
+        pads = [d for d in decl if d[3].startswith('_pad') and d[0] is not None and d[4] <= off < d[4] + dims_size(d[5])]
         sz = type_size(t)
         if not pads:
             left.append((off, 'no pad or member (%s)' % t))
@@ -189,7 +223,7 @@ def main():
             left.append((off, 'misaligned or past the pad (%s)' % t))
         else:
             new_members.setdefault(pads[0][3], []).append((off, t, sz))
-            plan[off] = 'm_%x' % off
+            plan[off] = a.member_fmt % off
             mtype[off] = t
 
     # overlapping new members in one pad
@@ -213,7 +247,7 @@ def main():
         if not m:
             continue
         b, e, k = int(m.group(1), 16), m.group(2), int(m.group(3))
-        arr = [d for d in decl if not d[3].startswith('_pad_') and d[5].count('[') == 1
+        arr = [d for d in decl if not d[3].startswith('_pad') and d[5].count('[') == 1
                and (norm_type(d[2]) == u[2] or (upcast and u[2] == upcast and norm_type(d[2]).endswith('*')))
                and type_size(u[2]) == k and d[4] <= b < d[4] + dims_size(d[5]) * k and (b - d[4]) % k == 0]
         if arr:
@@ -245,12 +279,12 @@ def main():
         lines, pos = [], d[4]
         for off, t, sz in sorted(new_members[p]):
             if off > pos:
-                lines.append('%schar _pad_%x[0x%x];' % (indent, pos, off - pos))
-            lines.append('%s%-44s// +0x%x' % (indent, '%s m_%x;' % (t, off), off))
-            asserts.append((off, 'm_%x' % off))
+                lines.append('%schar %s[0x%x];' % (indent, a.pad_fmt % pos, off - pos))
+            lines.append('%s%-44s// +0x%x' % (indent, '%s %s;' % (t, a.member_fmt % off), off))
+            asserts.append((off, a.member_fmt % off))
             pos = off + sz
         if end > pos:
-            lines.append('%schar _pad_%x[0x%x];' % (indent, pos, end - pos))
+            lines.append('%schar %s[0x%x];' % (indent, a.pad_fmt % pos, end - pos))
         HL[k:k + 1] = lines
     b0, b1 = class_body(HL, a.cls)
     HL[b1 + 1:b1 + 1] = ['ENG_ASSERT_OFFSET(%s, %s, 0x%x);' % (a.cls, n, o) for o, n in sorted(asserts)]
@@ -273,7 +307,6 @@ def main():
     old_hdr = hdr
     open(a.header, 'wb').write(hdr_nl.join(HL).encode('latin-1'))
     open(a.cpp, 'wb').write(new_src.encode('latin-1'))
-    tool = vs_toolset.toolset()
     rc, txt = po.cl(os.path.abspath(a.cpp), ['/Zs'], tool)
     if rc:
         open(a.header, 'wb').write(old_hdr.encode('latin-1'))

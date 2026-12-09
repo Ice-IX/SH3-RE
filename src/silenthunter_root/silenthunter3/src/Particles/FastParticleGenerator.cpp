@@ -676,7 +676,7 @@ void FastParticleGenerator::Action(float dt)
             for (i = 0; i < m_nBitmapParticles; i++)
                 n += m_pBitmapParticles[i].m_MaxParticles > 0 ? m_pBitmapParticles[i].m_MaxParticles : 1;
             geo->numTexCoords = 2 * n;
-            geo->_pad_0xa7[0] = 4;
+            geo->_unk_0xa7 = 4;
 
 
 

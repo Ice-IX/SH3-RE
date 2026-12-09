@@ -667,7 +667,7 @@ struct KERNEL_API sGeometry : public sRefTarget
     unsigned char _unk_0xa4;   // +0xA4
     unsigned char _unk_0xa5;   // +0xA5
     unsigned char sharedFlags; // +0xA6
-    char   _pad_0xa7[1];
+    unsigned char _unk_0xa7;   // +0xA7
     int    _unk_0xa8;          // +0xA8
 
     virtual ~sGeometry();
@@ -700,6 +700,7 @@ struct KERNEL_API sGeometry : public sRefTarget
     static sGeometry *globallist;
     static bool bVertexWeighting;
 };
+ENG_ASSERT_OFFSET(sGeometry, _unk_0xa7, 0xa7);
 ENG_ASSERT_SIZE(sGeometry, 0xAC);
 ENG_ASSERT_OFFSET(sGeometry, faceFlags, 0x58);
 ENG_ASSERT_OFFSET(sGeometry, radius, 0x94);
