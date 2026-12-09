@@ -19,7 +19,6 @@ STAB_SWITCH(FixDeviceResetRetry, 0)     // KRN-70
 STAB_SWITCH(FixKernelControllers, 1)    // K-Controllers (4): SetSwapTarget / SetSwapSource rectangle height
 
 // sTexture fields Kernel.h leaves anonymous (TEXMGR_dx.CPP owns the class)
-#define TEX_KIND(t)     (*(int *)((char *)(t) + 0x40))    // 3, 6: device render targets
 
 // Fields Kernel.h leaves anonymous
 #define FLDP(p, type, off)  (*(type *)((char *)(p) + (off)))
@@ -589,7 +588,7 @@ int ResetDevice()
     PrimVB = 0;
     sTexture *t;
     for (t = sTexture::globallist; t; t = (sTexture *)t->next)
-        if (TEX_KIND(t) == 6 || TEX_KIND(t) == 3) {
+        if (t->dataFormat == 6 || t->dataFormat == 3) {
             sTexData *d = (sTexData *)t->data;
             if (d->tex)
                 d->tex->Release();
@@ -615,7 +614,7 @@ int ResetDevice()
     MS_BEFORE_RESET() if (pD3DDevice->Reset(&PresentParams) >= 0) {
         MS_AFTER_RESET() InitRenderStates(false);
         for (t = sTexture::globallist; t; t = (sTexture *)t->next)
-            if (TEX_KIND(t) == 6 || TEX_KIND(t) == 3)
+            if (t->dataFormat == 6 || t->dataFormat == 3)
                 t->Load();
         for (dl = (sDrawList *)DrawLists; dl; dl = (sDrawList *)dl->next)
             if (dl->remap) {
@@ -964,8 +963,6 @@ struct sUV { float u, v; };
 // Materials
 // ---------------------------------------------------------------------------
 #define MATF(m, type, off)  (*(type *)((char *)(m) + (off)))
-#define TEX_ACTIVE(i)       (((sTexture **)((char *)&Tex + 4))[i])   // the texture of each stage
-#define TEX_ENABLED         (*(sTexture **)&Tex)
 
 
 
@@ -991,7 +988,7 @@ void ActivateMaterial(sMaterial *m, bool)
     int i;
     static D3DCOLORVALUE TmpColor = { 0, 0, 0, 1.0f };   // 0x10069484
     if (m) {
-        MATF(m, bool, 0xa6) = true;
+        m->_unk_0xa6 = true;
         if (bPrimPending) {
             FlushPrimitives();
             bPrimPending = false;
@@ -1011,7 +1008,7 @@ void ActivateMaterial(sMaterial *m, bool)
         for (i = sTextureManager::NumTMU - 1; i >= 0; i--) {
             if (m->textures[i])
                 break;
-            if (TEX_ACTIVE(i) && TEX_ENABLED)
+            if (Tex.active[i] && Tex.voidTex)
                 Tex.MakeActive(0, i);
         }
         if (i + 1 < sTextureManager::NumTMU && !ps)
@@ -1020,7 +1017,7 @@ void ActivateMaterial(sMaterial *m, bool)
             sTexture *t = m->textures[i];
             if (t)
                 t->_unk_0x51 = true;
-            if (t != TEX_ACTIVE(i) && t != TEX_ENABLED)
+            if (t != Tex.active[i] && t != Tex.voidTex)
                 Tex.MakeActive(t, i);
             unsigned __int64 mask, env;
             if (m->textures[i]) {
@@ -1096,7 +1093,7 @@ void ActivateMaterial(sMaterial *m, bool)
         }
     } else {
         for (i = 0; i < sTextureManager::NumTMU; i++)
-            if (TEX_ACTIVE(i) && TEX_ENABLED)
+            if (Tex.active[i] && Tex.voidTex)
                 Tex.MakeActive(0, i);
     }
     ActiveMaterial = m;
@@ -2371,9 +2368,9 @@ void sCamera::SetRenderTarget(sTexture *t, int level, int face, float x, float y
     STAB_RET(!t || !t->data) if (pRenderTargetSurface)     // K-SetRenderTarget: a NULL texture slot
         return;
     for (int i = 0; i < sTextureManager::NumTMU; i++)
-        if (TextureStages[i].tex == ((sTexData *)t->data)->tex && TEX_ACTIVE(i) && TEX_ENABLED)
+        if (TextureStages[i].tex == ((sTexData *)t->data)->tex && Tex.active[i] && Tex.voidTex)
             Tex.MakeActive(0, i);
-    if (STAB_SEL(t && TEX_KIND(t) == 6 && ((sTexData *)t->data)->tex, t && TEX_KIND(t) == 6)) {     // K-SetRenderTarget: a target whose creation failed (KRN-07)
+    if (STAB_SEL(t && t->dataFormat == 6 && ((sTexData *)t->data)->tex, t && t->dataFormat == 6)) {     // K-SetRenderTarget: a target whose creation failed (KRN-07)
         pD3DDevice->GetRenderTarget(0, &SavedTarget);
         pD3DDevice->GetDepthStencilSurface(&SavedDepth);
         sTexData *d = (sTexData *)t->data;
@@ -3430,7 +3427,7 @@ void InitRenderStates(bool reset)
     pD3DDevice->SetRenderState(D3DRS_LOCALVIEWER, FALSE);
     SetViewport(0, 0);
     for (i = 0; i < sTextureManager::NumTMU; i++)
-        if (TEX_ACTIVE(i) && TEX_ENABLED)   // the stage slots are an array at +4 (was read as a pointer: crash)
+        if (Tex.active[i] && Tex.voidTex)   // the stage slots are an array at +4 (was read as a pointer: crash)
             Tex.MakeActive(0, i);
     for (i = 0; i < sTextureManager::NumTMU; i++) {
         TextureStages[i].tex = 0;

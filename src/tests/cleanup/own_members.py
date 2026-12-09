@@ -174,6 +174,8 @@ def main():
     ap.add_argument('--pad-fmt', default='_pad_%x', help="a split pad's name (default _pad_%%x)")
     ap.add_argument('--also', action='append', default=[],
                     help='another file with definitions of member types (e.g. Sim/Hydro.h), repeatable')
+    ap.add_argument('--include', action='append', default=[],
+                    help="a folder appended to INCLUDE (the build's IncludePath additions, e.g. <tools>/dxsdk_jun10/Include)")
     ap.add_argument('--scope', help='only the uses inside member functions of this class (default: all)')
     a = ap.parse_args()
 
@@ -192,6 +194,8 @@ def main():
     if class_body(HL, a.cls) is None:
         sys.exit('no definition of %s in %s' % (a.cls, a.header))
     tool = vs_toolset.toolset()
+    for d in a.include:
+        tool['env']['INCLUDE'] = tool['env'].get('INCLUDE', '') + ';' + d
     texts = [(a.header, HL)] + ([] if same else [(a.cpp, src.split(src_nl))])
     for f in a.also:
         t, nl = read(f)
