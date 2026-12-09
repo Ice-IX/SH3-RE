@@ -10,7 +10,7 @@ class CGunTargeting;
 class CWeaponStations;
 class CUnit;
 struct SMissionScene;
-struct SCamera;
+struct sCamera;
 struct sUnitContact;
 
 struct CSubTargeting {
@@ -31,8 +31,8 @@ struct CSubTargeting {
     void Init(sRefTarget* player, sObject* scene);
     bool LockTDC();                                             // 0x4b4750
     void UpdateTDC(bool fire);                                  // 0x4b4c70
-    CUnit* PickContact(SCamera* cam, bool track, bool normalize);
-    sUnitContact* FindContactInView(SCamera* cam, bool normalize);  // 0x4b4530
+    CUnit* PickContact(sCamera* cam, bool track, bool normalize);
+    sUnitContact* FindContactInView(sCamera* cam, bool normalize);  // 0x4b4530
     bool IsAreaVisible(sUnitContact* c, float range);
     void Update(float dt);
     void* GetSelectionA();                                      // 0x4b4100

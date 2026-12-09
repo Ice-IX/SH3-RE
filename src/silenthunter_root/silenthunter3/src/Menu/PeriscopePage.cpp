@@ -98,7 +98,7 @@ void CPeriscopePage::Draw(void* cam)
         MenuGroup::Draw(cam);
         DrawView(cam, active);
         if (active && g_pSubWeapon)
-            g_pSubWeapon->FindContactInView((struct SCamera*)cam, true);
+            g_pSubWeapon->FindContactInView((sCamera*)cam, true);
     }
 }
 

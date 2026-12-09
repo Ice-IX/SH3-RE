@@ -77,7 +77,7 @@ struct SContactView {
     virtual void _v18(); virtual void _v19();
     virtual struct SUnitEntry* GetUnitEntries();    // +50
     char _04[0x2c - 0x04];
-    struct SPickObject* m_pOwnObject;           // +2c the player's own 3d object
+    sObject* m_pOwnObject;                      // +2c the player's own 3d object
     char _30[0xf4 - 0x30];
     float m_dir[3];                             // +f4
     char _100[0x130 - 0x100];
@@ -94,9 +94,7 @@ struct SViewCtl : public sRuntimeInstance {
     char _18[0x1c - 0x18];
     int m_nView;                    // +1c
 };
-struct SCamera;
 struct SUnitEntry;
-struct SPickObject;
 
 #include "TDC.h"
 
@@ -1217,21 +1215,7 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
 //
 //
 
-// The bits of a camera / 3d object / unit list used by the picking code.
-struct SCamera {
-    char _a[0x6c];
-    Transform3D m_xf;               // +6c (translation at +90)
-};
-struct SPickGeom {
-    char _a[0x70];
-    float m_box[6];                 // +70 local bounding box {min, max}
-};
-struct SPickObject {
-    char _a[0x28];
-    SPickGeom* m_pGeom;             // +28
-    char _b[0x6c - 0x2c];
-    Transform3D m_xf;               // +6c
-};
+// The bits of the unit list used by the picking code.
 struct SUnitMotion {
     char _a[0xf4];
     float m_dir[3];                 // +f4

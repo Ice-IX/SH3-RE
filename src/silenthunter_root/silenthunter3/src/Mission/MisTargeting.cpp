@@ -76,7 +76,7 @@ struct SContactView {
     virtual void _v18(); virtual void _v19();
     virtual struct SUnitEntry* GetUnitEntries();    // +50
     char _04[0x2c - 0x04];
-    struct SPickObject* m_pOwnObject;           // +2c the player's own 3d object
+    sObject* m_pOwnObject;                      // +2c the player's own 3d object
     char _30[0xf4 - 0x30];
     float m_dir[3];                             // +f4
     char _100[0x130 - 0x100];
@@ -93,9 +93,7 @@ struct SViewCtl : public sRuntimeInstance {
     char _18[0x1c - 0x18];
     int m_nView;                    // +1c
 };
-struct SCamera;
 struct SUnitEntry;
-struct SPickObject;
 
 #include "TDC.h"
 
@@ -265,7 +263,8 @@ inline const char* InfoName(SPlatformInfo* info)
 }
 
 
-// Distance along the ray origin + t*dir to the box {min[3], max[3]}, 0 when missed.
+// Distance along the ray origin + t*dir to the box {min[3], max[3]}, 0 when missed (callers pass
+// sGeometry::bboxMin, which bboxMax follows).
 // FUNCTION: SH3 0x004b3fe0
 float RayBoxDistance(float* origin, float* dir, float* box)
 {
@@ -434,21 +433,7 @@ bool CSubTargeting::SetObsBearing(float v)
     STAB_DO(if (!m_pTDC) return false) return m_pTDC->SetObsBearing(v);   // MIS-65
 }
 
-// The bits of a camera / 3d object / unit list used by the picking code.
-struct SCamera {
-    char _a[0x6c];
-    Transform3D m_xf;               // +6c (translation at +90)
-};
-struct SPickGeom {
-    char _a[0x70];
-    float m_box[6];                 // +70 local bounding box {min, max}
-};
-struct SPickObject {
-    char _a[0x28];
-    SPickGeom* m_pGeom;             // +28
-    char _b[0x6c - 0x2c];
-    Transform3D m_xf;               // +6c
-};
+// The bits of the unit list used by the picking code.
 struct SUnitMotion {
     char _a[0xf4];
     float m_dir[3];                 // +f4
@@ -478,7 +463,7 @@ float __cdecl GetSpeedKnots(struct SUnitSim* unit);             // 0x4b7f90 (Log
 
 // Contact under the view ray of the periscope/UZO camera (fresh, enemy-visible contacts only).
 // FUNCTION: SH3 0x004b4530
-sUnitContact* CSubTargeting::FindContactInView(SCamera* cam, bool normalize)
+sUnitContact* CSubTargeting::FindContactInView(sCamera* cam, bool normalize)
 {
     float best = FLT_MAX;
     float pos[3];
@@ -486,10 +471,10 @@ sUnitContact* CSubTargeting::FindContactInView(SCamera* cam, bool normalize)
     float lpos[3];
     float ldir[3];
     g_pHighlighted = 0;
-    pos[0] = cam->m_xf.t[0];
-    pos[1] = cam->m_xf.t[1];
-    pos[2] = cam->m_xf.t[2];
-    cam->m_xf.GetColumn(dir, 2);
+    pos[0] = cam->world.t[0];
+    pos[1] = cam->world.t[1];
+    pos[2] = cam->world.t[2];
+    cam->world.GetColumn(dir, 2);
     if (normalize) {
         pos[1] = 0.0f;
         dir[1] = 0.0f;
@@ -510,12 +495,12 @@ sUnitContact* CSubTargeting::FindContactInView(SCamera* cam, bool normalize)
         }
         if (!c->m_pSubObj)
             continue;
-        SPickObject* obj = (SPickObject*)c->m_pSubObj->m_pTarget->m_pObject;
+        sObject* obj = c->m_pSubObj->m_pTarget->m_pObject;
         if (!obj || obj == m_pSelection->m_pView->m_pOwnObject)
             continue;
-        VectorInverseTransform(lpos, obj->m_xf, pos);
-        VectorInverseRotate(ldir, obj->m_xf.m, dir);
-        float d = RayBoxDistance(lpos, ldir, obj->m_pGeom->m_box);
+        VectorInverseTransform(lpos, obj->world, pos);
+        VectorInverseRotate(ldir, obj->world.m, dir);
+        float d = RayBoxDistance(lpos, ldir, obj->geometry->bboxMin);
         if (d != 0.0f && d < best) {
             best = d;
             g_pHighlighted = c;
@@ -707,7 +692,7 @@ void CSubTargeting::UpdateTDC(bool fire)
 // Unit under the view ray (all scene units, not only contacts); with `track` it is also
 // reported as a fresh visual contact (g_pHighlighted).
 // FUNCTION: SH3 0x004b4ce0
-CUnit* CSubTargeting::PickContact(SCamera* cam, bool track, bool normalize)
+CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
 {
     float best = FLT_MAX;
     CUnit* picked = 0;
@@ -716,10 +701,10 @@ CUnit* CSubTargeting::PickContact(SCamera* cam, bool track, bool normalize)
     float dir[3];
     float lpos[3];
     float ldir[3];
-    pos[0] = cam->m_xf.t[0];
-    pos[1] = cam->m_xf.t[1];
-    pos[2] = cam->m_xf.t[2];
-    cam->m_xf.GetColumn(dir, 2);
+    pos[0] = cam->world.t[0];
+    pos[1] = cam->world.t[1];
+    pos[2] = cam->world.t[2];
+    cam->world.GetColumn(dir, 2);
     if (pos[1] < 0.0f)
         return 0;
     if (normalize) {
@@ -736,12 +721,12 @@ CUnit* CSubTargeting::PickContact(SCamera* cam, bool track, bool normalize)
             continue;
         if (*(int*)unit->m_pszClass == 'LLUN' || *(int*)unit->m_pszName == 'LLUN' || *(int*)unit->m_pszCountry == 'LLUN')
             continue;
-        SPickObject* obj = (SPickObject*)unit->m_pObject;
+        sObject* obj = unit->m_pObject;
         if (obj == m_pSelection->m_pView->m_pOwnObject || IsOrdnanceType(unit->m_eType))
             continue;
-        VectorInverseTransform(lpos, obj->m_xf, pos);
-        VectorInverseRotate(ldir, obj->m_xf.m, dir);
-        float d = RayBoxDistance(lpos, ldir, obj->m_pGeom->m_box);
+        VectorInverseTransform(lpos, obj->world, pos);
+        VectorInverseRotate(ldir, obj->world.m, dir);
+        float d = RayBoxDistance(lpos, ldir, obj->geometry->bboxMin);
         if (d != 0.0f && d < best) {
             best = d;
             picked = unit;
@@ -763,7 +748,7 @@ CUnit* CSubTargeting::PickContact(SCamera* cam, bool track, bool normalize)
 }
 
 // FUNCTION: SH3 0x004b4f20
-void LockTargetInView(SCamera* cam, bool lock)
+void LockTargetInView(sCamera* cam, bool lock)
 {
     if (lock) {
         if (!g_pHighlighted && g_pSubWeapon)
@@ -776,7 +761,7 @@ void LockTargetInView(SCamera* cam, bool lock)
 
 // Target the contact under the view ray: types 300-306 go to the AA guns, the rest to the deck gun.
 // FUNCTION: SH3 0x004b4f70
-void FireGunsInView(SCamera* cam)
+void FireGunsInView(sCamera* cam)
 {
     if (g_pSubWeapon)
         g_pSubWeapon->PickContact(cam, true, true);

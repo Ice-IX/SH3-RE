@@ -161,17 +161,17 @@ int CameraCmd::DoCommand(int cmd, int p1)
     float angles[3];
     switch (CMD_ID(cmd)) {
     case CMD_Lock_target:
-        LockTargetInView((SCamera *)sCamera::camlist, true);
+        LockTargetInView(sCamera::camlist, true);
         break;
     case CMD_Unlock_target:
-        LockTargetInView((SCamera *)sCamera::camlist, false);
+        LockTargetInView(sCamera::camlist, false);
         break;
     case CMD_Toggle_lock_target:
-        LockTargetInView((SCamera *)sCamera::camlist, !IsTargetLocked());
+        LockTargetInView(sCamera::camlist, !IsTargetLocked());
         break;
     case CMD_Lock_guns_target:
         if (m_lastCamera == 6)
-            FireGunsInView((SCamera *)sCamera::camlist);
+            FireGunsInView(sCamera::camlist);
         break;
     case CMD_Cam_wheel_zoom:
         m_camera->Message(CAMMSG_ZOOM_STEP, *(float *)&p1 > 0.0f ? 1 : 0, 0);

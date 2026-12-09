@@ -166,7 +166,7 @@ void CPageBinocular::Draw(void* cam)
     DrawTargetMark((sCamera*)cam, g_pAAGunTarget, 5.0f, 0xff0077, 2, m_aaGunLabel);
     MenuGroup::Draw(cam);
     if (g_pSubWeapon)
-        g_pSubWeapon->FindContactInView((struct SCamera*)cam, false);
+        g_pSubWeapon->FindContactInView((sCamera*)cam, false);
     if (m_cross) {
         float x, y;
         m_cross->GetAbsPos(&x, &y);

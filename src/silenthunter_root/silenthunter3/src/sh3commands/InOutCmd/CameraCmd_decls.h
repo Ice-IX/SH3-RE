@@ -15,11 +15,11 @@ sObject *FindTaggedObject(sObject *obj, int id);          // 0x477c30 (SH3 PageD
 inline sObject *CamFindTaggedObject(sObject *obj, int id);   // CameraCmd.cpp (FITTED, emission order)
 
 // Mission/MisContacts.cpp, Mission/MisSelection.cpp (the type names are Mission's).
-struct SCamera;
+struct sCamera;
 struct sObject;
-void LockTargetInView(SCamera *cam, bool lock);                     // 0x4b4f20
+void LockTargetInView(sCamera *cam, bool lock);                     // 0x4b4f20
 bool IsTargetLocked();                                              // 0x4b47a0
-void FireGunsInView(SCamera *cam);                                  // 0x4b4f70
+void FireGunsInView(sCamera *cam);                                  // 0x4b4f70
 sObject *GetSelectedTargetObject();                               // 0x4b8620
 struct CContactsManager { void *CycleTarget(void *current, bool backwards); };   // 0x4b4430
 // 0x5546c4: Mission declares it as a CSubTargeting*, but CameraCmd calls the
