@@ -283,45 +283,9 @@ extern CTerrainPal* g_pTerrainPal;      // 0x5543e8
 extern float g_cursorX, g_cursorY;      // 0x55447c
 extern float g_prevCursorX, g_prevCursorY;  // 0x554484
 
-// The player's contact (Mission/MisContacts.h; only its map position is used here).
-struct SUnitDescV {
-    char _pad_00[8];
-    char* m_name;                       // +0x08
-    EUnitType m_type;                   // +0x0c
-};
-struct SDisplayInfoV {
-    SUnitDescV* m_desc;                 // +0x00
-    sMaterial* m_pShape;                // +0x04 the unit's map shape (tga)
-};
-struct sUnitContact {
-    char _pad_00[4];
-    sUnitContact* m_next;               // +0x04
-    char _pad_08[0x30 - 8];
-    unsigned short m_hour, m_min;       // +0x30 time of the last report
-    unsigned int m_reportTime;          // +0x34 seconds since the mission start
-    char _pad_38[0x40 - 0x38];
-    double m_x;                         // +0x40
-    double m_z;                         // +0x48
-    char _pad_50[0x64 - 0x50];
-    float m_heading;                    // +0x64
-    float m_speed;                      // +0x68
-    char _pad_6c[0xf4 - 0x6c];
-    struct SSensorHolderV* m_pSensors;  // +0xf4 (+4: the sensors node)
-    char _pad_f8[0xfc - 0xf8];
-    int m_type;                         // +0xfc
-    unsigned int m_flags;               // +0x100
-    char _pad_104[0x108 - 0x104];
-    int m_side;                         // +0x108
-    int m_nSizeClass;                   // +0x10c
-    bool m_bMarker;                     // +0x110 drawn as a plain marker
-    char _pad_111[0x114 - 0x111];
-    SDisplayInfoV* m_pTrueInfo;         // +0x114
-    SDisplayInfoV* m_pDisplayInfo;      // +0x118
-    int m_kind;                         // +0x11c
-    float m_fVectorLen;                 // +0x120
-    unsigned int m_lifetime;            // +0x124 seconds a report stays on the map
-    bool m_bShowSensors;                // +0x128
-};
+// The contacts (g_pContactList, g_pOwnContact) and their platform data (SPlatformInfo).
+#include "../Mission/MisContacts.h"
+#include "../Mission/PlatformsInfo.h"
 
 // Mission (MisEvTrigObj.h): the torpedo and the torpedo data computer, as the attack map uses
 // them (DrawAttackView 0x4a7190).
@@ -1246,7 +1210,7 @@ int CNavMapView::OnCommand(unsigned int msg, unsigned int cmd)   // CMD_Plot_cou
                 float sx = 1.0f;
                 float sy = 1.0f;
                 if (g_pOwnContact) {
-                    float h = g_pOwnContact->m_heading;
+                    float h = g_pOwnContact->m_samples[0].m_fHeading;
                     if (h > 180.0f && h <= 360.0f)
                         sx = -1.0f;
                     if (h > 90.0f && h <= 270.0f)
@@ -1381,7 +1345,7 @@ char* GetContactClassName(sUnitContact* c)   // unidentified (kind 0 / 3): a siz
     }
     if (!c->m_pDisplayInfo)
         return g_MenuStrings.GetString(0x7fb);
-    return GetDisplayName(c->m_pDisplayInfo->m_desc->m_name, c->m_pDisplayInfo->m_desc->m_type);
+    return GetDisplayName(c->m_pDisplayInfo->m_pPlatform->m_szClassName, (EUnitType)c->m_pDisplayInfo->m_pPlatform->m_eType);
 }
 
 static __forceinline void SetMapLabel(char* dst, char* label, char* value)
@@ -1403,16 +1367,16 @@ char* GetContactLabels(sUnitContact* c, bool fill)   // the 5 label lines: class
     char* value = GetContactClassName(c);
     SetMapLabel(g_mapLabels[0], label, value);
     label = g_MenuStrings.GetString(0x836);
-    float f = c->m_heading;
+    float f = c->m_samples[0].m_fHeading;
     value = GetCompassName(f);   // GA-14: GetCompassName guards -inf / huge negative headings itself
     SetMapLabel(g_mapLabels[1], label, value);
     label = g_MenuStrings.GetString(0x837);
     // |speed| as the argument: the implicit narrowing goes through sh3.exe's stack temp (0x4a530f)
-    value = g_MenuStrings.GetString(g_ContactSettings.GetSpeedClass(fabs(c->m_speed), c->m_kind, c->m_type) + 0x84e);
+    value = g_MenuStrings.GetString(g_ContactSettings.GetSpeedClass(fabs(c->m_samples[0].m_fSpeed), c->m_kind, c->m_type) + 0x84e);
     SetMapLabel(g_mapLabels[2], label, value);
     label = g_MenuStrings.GetString(0x834);
-    unsigned short minute = c->m_min;
-    unsigned short hour = c->m_hour;
+    unsigned short minute = c->m_samples[0].m_minute;
+    unsigned short hour = c->m_samples[0].m_hour;
     value = FormatMapTime(hour, minute);
     if (!label || !value || strlen(label) + strlen(value) >= 0x20) label = value = ""; sprintf(g_mapLabels[3], "%s%s", label, value);
     value = ((char* (*)(unsigned int))GetEmptyContactName)(c->m_flags);
@@ -1525,7 +1489,7 @@ bool CMapView::LoadConfig(CIniFile* ini, int width)   // section Map<width> of M
 void CMapView::SetCursor(float* pos)   // centre on the own boat, then (pos) so that the boat appears at screen point pos
 {
     if (g_pOwnContact)
-        Center(g_pOwnContact->m_x, g_pOwnContact->m_z, 1, 1);
+        Center(g_pOwnContact->m_samples[0].m_pos.m_dX, g_pOwnContact->m_samples[0].m_pos.m_dZ, 1, 1);
     if (pos)
         Center(ScreenToMapX(m_scrRight + m_scrLeft - pos[0]), ScreenToMapY(m_scrBottom + m_scrTop - pos[1]), 1, 1);
 }
@@ -1533,14 +1497,14 @@ void CMapView::SetCursor(float* pos)   // centre on the own boat, then (pos) so 
 // FUNCTION: SH3 0x004a5960
 float CMapView::GetCursorX()
 {
-    double x = g_pOwnContact->m_x;
+    double x = g_pOwnContact->m_samples[0].m_pos.m_dX;
     return MapToScreenX(x);
 }
 
 // FUNCTION: SH3 0x004a5980
 float CMapView::GetCursorY()
 {
-    double z = g_pOwnContact->m_z;
+    double z = g_pOwnContact->m_samples[0].m_pos.m_dZ;
     return MapToScreenY(z);
 }
 
@@ -1865,11 +1829,6 @@ unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIM
 bool __cdecl IsLandType(int type);      // 0x467340
 int __cdecl GetUnitCategory(int type);  // 0x47b6b0
 // Utils.dll (Utils/GameplaySettings.h; called through its jmp thunk): +0x20 NoMapUpdate
-struct GameplaySettings {
-    int m_bSwitch[17];                  // +0x00
-};
-GameplaySettings* GetGameplaySettings();
-
 // FUNCTION: SH3 0x004a6c20
 //   Worker BM: `anySource = anySource || source' (bl/[esp+0x12] split), fill flags inline, block-scoped dir.
 //   Worker BN: own position through GetCursorX/GetCursorY (inlined under /Ob2): fixes the eax/ecx/edx rotation.
@@ -1889,27 +1848,27 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
         ownY = GetCursorY();
     }
     if (!GetGameplaySettings()->m_bSwitch[8]) {
-        for (sUnitContact* c = g_pContactList; c; c = c->m_next) {
+        for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
             bool source = c == g_pSourceContact;
             anySource = anySource || source;
 
-            float sx = MapToScreenX(c->m_x);
-            float sy = MapToScreenY(c->m_z);
-            if (c->m_bMarker && c->m_kind != 0 && c->m_kind != 3) {
+            float sx = MapToScreenX(c->m_samples[0].m_pos.m_dX);
+            float sy = MapToScreenY(c->m_samples[0].m_pos.m_dZ);
+            if (c->m_bRemoved && c->m_kind != 0 && c->m_kind != 3) {
                 bool naval = (c->m_type >= 0 && c->m_type <= 13) || (c->m_type >= 100 && c->m_type <= 104);
                 DrawMarker(cam, sx, sy, (float*)GetSideColor(c->m_side, 0.0f), naval);
             } else {
                 bool drawn = false;
-                float fade = (float)(now - c->m_reportTime) / (float)c->m_lifetime;
+                float fade = (float)(now - c->m_samples[0].m_time) / (float)c->m_lifetime;
                 if (c->m_kind != 0 && c->m_kind != 3) {
-                    float dir[3]; float a = 1.5707963f - c->m_heading * 0.017453292f;
+                    float dir[3]; float a = 1.5707963f - c->m_samples[0].m_fHeading * 0.017453292f;
                     dir[0] = fastcos(a);
                     dir[1] = 0.0f;
                     dir[2] = fastsin(a);
                     unsigned int flags = c->m_flags;
                     if ((flags & 0x3c) && !(flags & 0xffffffc3)) {
                         DrawVector(cam, ownX, ownY, sx, sy,
-                                   (float*)GetUnitColor(GetTargetClassGroup(c->m_type), fade), c->m_fVectorLen);
+                                   (float*)GetUnitColor(GetTargetClassGroup(c->m_type), fade), c->m_fNoise);
                         c->m_bShowSensors = false;
                     } else if (coarse || c->m_kind == 0 || (flags & 0x40)) {
 
@@ -1920,13 +1879,13 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
                         if (!IsLandType(c->m_type))
                             GetSideColor(c->m_side, fade);
 
-                        drawn = DrawShape(cam, sx, sy, GetContactLabels(c, source || c->m_bShowSensors), c->m_pTrueInfo->m_pShape,
+                        drawn = DrawShape(cam, sx, sy, GetContactLabels(c, source || c->m_bShowSensors), c->m_pInfo->m_pIcon,
                                           (float*)GetSideColor(c->m_side, fade), dir, source, true);
                     }
                     if (click && drawn && c->m_kind != 0)
                         c->m_bShowSensors = true;
                 } else if (c->m_kind == 3) {
-                    float dir[3]; float a = 1.5707963f - c->m_heading * 0.017453292f;
+                    float dir[3]; float a = 1.5707963f - c->m_samples[0].m_fHeading * 0.017453292f;
                     dir[0] = fastcos(a);
                     dir[1] = 0.0f;
                     dir[2] = fastsin(a);
@@ -1942,7 +1901,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
     if (own) {
         float dir[3]; ((Transform3D*)((char*)GameScene()->m_player + 0x6c))->GetColumn(dir, 2);
         if (!coarse)
-            DrawShape(cam, ownX, ownY, 0, own->m_pTrueInfo->m_pShape, (float*)&kColorDark, dir, false, false);
+            DrawShape(cam, ownX, ownY, 0, own->m_pInfo->m_pIcon, (float*)&kColorDark, dir, false, false);
         else
             DrawSymbol(cam, ownX, ownY, 0, g_mapIcons[2][0], (float*)&kColorDark, dir, false, false);
     }
@@ -2008,7 +1967,7 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
             origin[0] = 0.0f;
             origin[1] = 0.0f;
             float side = (float)SignOf(tubes->m_fOffset[stern]);
-            float heading = -(g_pOwnContact->m_heading * 0.017453292f);
+            float heading = -(g_pOwnContact->m_samples[0].m_fHeading * 0.017453292f);
             t0->angle = tdc->m_fFireAngle * 0.017453292f;
             t0->angle = -WrapAngle(t0->angle);
             t0->sign = (float)SignOf(t0->angle);
@@ -2188,31 +2147,22 @@ struct CSensorParams {
     char _pad_c8[0xd8 - 0xc8];
     bool m_bActive;                     // +0xd8
 };
-struct IKindOfV {
-    virtual void _v00();
-    virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);
-};
-struct SSensorHolderV {
-    char _pad_00[4];
-    CSensorsObj* m_obj;                 // +0x04
-};
 
 // FUNCTION: SH3 0x004a7ec0
 void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)   // selected contact: range circle / arcs of each active sensor (only sensor 0 if not identified)
 {
-    SSensorHolderV* h = c->m_pSensors;
-    if (c->m_bShowSensors && c->m_kind != 0 && c->m_kind != 3 && h && h->m_obj
-        && ((IKindOfV*)h->m_obj)->IsKindOf(0x4dcab593)) {
-        CSensorsObj* obj = h->m_obj;
-        float base = 1.5707963f - c->m_heading * 0.017453292f;
+    CTypeID* h = c->m_pUnit;      // its m_lTypeID: the unit's controller
+    if (c->m_bShowSensors && c->m_kind != 0 && c->m_kind != 3 && h && h->m_lTypeID
+        && ((sVirtual*)h->m_lTypeID)->IsKindOf(0x4dcab593)) {
+        CSensorsObj* obj = (CSensorsObj*)h->m_lTypeID;
+        float base = 1.5707963f - c->m_samples[0].m_fHeading * 0.017453292f;
         float minRange = 1000000.0f;
         CThickLine line;
         line.Init(256.0f, 2.0f, 0.2f, 0.2f, 0.2f, 0.3f);
         cam->BeginDrawPrimitive(g_pMapBackground[2], 4, false);
         for (int i = 0; i < 4; i++) {
             CSensorParams* s = obj->GetSensor(i);
-            if (s && s->m_bActive && (c->m_pDisplayInfo == c->m_pTrueInfo || i == 0)) {
+            if (s && s->m_bActive && (c->m_pDisplayInfo == c->m_pInfo || i == 0)) {
                 float r = s->m_range / m_zooms[m_zoom];
                 float a0 = (float)acos(s->m_cosMin);
                 float a1 = (float)acos(s->m_cosMax);
@@ -2418,29 +2368,29 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
         ownX = GetCursorX();
         ownY = GetCursorY();
     }
-    for (sUnitContact* c = g_pContactList; c; c = c->m_next) {
+    for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         if (GetGameplaySettings()->m_bSwitch[8] && !(c->m_flags & 0x40))
             continue;
-        if (c->m_bMarker && c->m_kind != 0 && c->m_kind != 3) {
-            float sx = MapToScreenX(c->m_x);
-            float sy = MapToScreenY(c->m_z);
+        if (c->m_bRemoved && c->m_kind != 0 && c->m_kind != 3) {
+            float sx = MapToScreenX(c->m_samples[0].m_pos.m_dX);
+            float sy = MapToScreenY(c->m_samples[0].m_pos.m_dZ);
             bool naval = (c->m_type >= 0 && c->m_type <= 13) || (c->m_type >= 100 && c->m_type <= 104);
             DrawMarker(cam, sx, sy, (float*)GetSideColor(c->m_side, 0.0f), naval);
             continue;
         }
         bool drawn = false;
-        if (!c->m_bMarker && IsKindShown(c, distant)) {
-            float fade = (float)(now - c->m_reportTime) / (float)c->m_lifetime;
-            float sx = MapToScreenX(c->m_x);
-            float sy = MapToScreenY(c->m_z);
-            float a = 1.5707963f - c->m_heading * 0.017453292f;
+        if (!c->m_bRemoved && IsKindShown(c, distant)) {
+            float fade = (float)(now - c->m_samples[0].m_time) / (float)c->m_lifetime;
+            float sx = MapToScreenX(c->m_samples[0].m_pos.m_dX);
+            float sy = MapToScreenY(c->m_samples[0].m_pos.m_dZ);
+            float a = 1.5707963f - c->m_samples[0].m_fHeading * 0.017453292f;
             dir[0] = fastcos(a);
             dir[1] = 0.0f;
             dir[2] = fastsin(a);
             unsigned int flags = c->m_flags;
             if ((flags & 0x3c) && !(flags & 0xffffffc3)) {
                 DrawVector(cam, ownX, ownY, sx, sy,
-                           (float*)GetUnitColor(GetTargetClassGroup(c->m_type), fade), c->m_fVectorLen);
+                           (float*)GetUnitColor(GetTargetClassGroup(c->m_type), fade), c->m_fNoise);
                 c->m_bShowSensors = false;
             } else if (coarse || c->m_kind == 0 || c->m_kind == 3 || (flags & 0x40)) {
                 drawn = DrawSymbol(cam, sx, sy, (char(*)[0x20])GetContactLabels(c, c->m_bShowSensors),
@@ -2449,7 +2399,7 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
             } else {
                 if (!IsLandType(c->m_type))
                     GetSideColor(c->m_side, fade);
-                drawn = DrawShape(cam, sx, sy, GetContactLabels(c, c->m_bShowSensors), c->m_pTrueInfo->m_pShape,
+                drawn = DrawShape(cam, sx, sy, GetContactLabels(c, c->m_bShowSensors), c->m_pInfo->m_pIcon,
                                   (float*)GetSideColor(c->m_side, fade), dir, c->m_bShowSensors, true);
             }
             DrawSensorArcs(cam, c, sx, sy);
@@ -2461,7 +2411,7 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
     if (own) {
         ((Transform3D*)((char*)GameScene()->m_player + 0x6c))->GetColumn(dir, 2);
         if (!coarse)
-            DrawShape(cam, ownX, ownY, 0, own->m_pTrueInfo->m_pShape, (float*)&kColorDark, dir, false, false);
+            DrawShape(cam, ownX, ownY, 0, own->m_pInfo->m_pIcon, (float*)&kColorDark, dir, false, false);
         else
             DrawSymbol(cam, ownX, ownY, 0, g_mapIcons[2][0], (float*)&kColorDark, dir, false, false);
     }

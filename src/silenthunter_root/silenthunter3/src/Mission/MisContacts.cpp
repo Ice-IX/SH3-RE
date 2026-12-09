@@ -332,7 +332,7 @@ void sUnitContact::Init()
     m_kind = CONTACT_REPORTED;
     m_fNoise = 0.0f;
     m_lifetime = 0;
-    m_bLocal = false;
+    m_bShowSensors = false;
     SetFlags(0x100);
 }
 
@@ -492,12 +492,12 @@ int CContactsManager::InstantSave(MsgNet::IMessenger* m, const char* const a, co
 {
     if (g_pOwnContact) {
         g_pOwnContact->m_To = m_id;
-        g_pOwnContact->m_bLocal = true;
+        g_pOwnContact->m_bShowSensors = true;
         m->Post(g_pOwnContact, 0, 0);
     }
     for (sUnitContact* c = g_pContactList; c; c = (sUnitContact*)c->next) {
         c->m_To = m_id;
-        c->m_bLocal = false;
+        c->m_bShowSensors = false;
         m->Post(c, 0, 0);
     }
     return 1;
@@ -509,7 +509,7 @@ bool CContactsManager::HandleMessage(MsgNet::IBaseObject* from)
     if (from->GetObjectType() != sUnitContact::OBJECT_TYPE)
         return false;
     sUnitContact* c = (sUnitContact*)from->GetInterface(sUnitContact::OBJECT_TYPE, 0);
-    if (c->m_bLocal) {
+    if (c->m_bShowSensors) {
         // MIS-71: an own contact that already exists (only when a stream reaches a manager that has run
         // UpdatePlayerContact) leaked; it is freed, after the pointers to it are dropped as on expiry.  No own contact
         // yet (a normal save load): unchanged.
@@ -847,7 +847,7 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
     ar->SerializeBlock(&m_kind, 4);
     ar->SerializeInt(&m_fNoise);
     ar->SerializeInt(&m_lifetime);
-    ar->SerializeUChar((unsigned char*)&m_bLocal);
+    ar->SerializeUChar((unsigned char*)&m_bShowSensors);
 }
 
 // Distance along the ray origin + t*dir to the box {min[3], max[3]}, 0 when missed.

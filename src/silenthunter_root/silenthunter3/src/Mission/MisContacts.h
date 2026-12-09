@@ -82,7 +82,9 @@ struct sUnitContact : public sAutoList, public MsgNet::CMessage {
     int m_kind;                     // +11c EContactKind
     float m_fNoise;                 // +120
     unsigned long m_lifetime;       // +124 seconds before the contact expires
-    bool m_bLocal;                  // +128
+    bool m_bShowSensors;            // +128 the map shows the contact's labels and sensor arcs (NavMap: set by a click
+                                    //      on its symbol, cleared while it is a bearing line); the save stream
+                                    //      reuses it to mark the own contact (InstantSave, HandleMessage)
 
     sUnitContact(bool remote);
     sUnitContact(sUnitContact** list);
