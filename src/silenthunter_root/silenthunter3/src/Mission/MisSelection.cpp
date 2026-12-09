@@ -50,8 +50,8 @@ SelTarget::~SelTarget() { Selection_OnTargetDeleted(this); }
 // FUNCTION: SH3 0x004b8620
 sObject* GetSelectedTargetObject()
 {
-    if (g_pAimedContact && g_pAimedContact->m_pHolder && g_pAimedContact->m_pHolder->m_pTarget)
-        return g_pAimedContact->m_pHolder->m_pTarget->m_pObject;
+    if (g_pAimedContact && g_pAimedContact->m_pSubObj && g_pAimedContact->m_pSubObj->m_pTarget)
+        return g_pAimedContact->m_pSubObj->m_pTarget->m_pObject;
     return 0;
 }
 
@@ -75,22 +75,22 @@ void Selection_OnContactRemoved(sUnitContact* c)
 // FUNCTION: SH3 0x004b86c0
 void Selection_OnTargetDeleted(SelTarget* t)
 {
-    if (g_pSourceContact && g_pSourceContact->m_pHolder && g_pSourceContact->m_pHolder->m_pTarget == t)
+    if (g_pSourceContact && g_pSourceContact->m_pSubObj && g_pSourceContact->m_pSubObj->m_pTarget == t)
         g_pSourceContact = 0;
-    if (g_pAimedContact && g_pAimedContact->m_pHolder && g_pAimedContact->m_pHolder->m_pTarget == t)
+    if (g_pAimedContact && g_pAimedContact->m_pSubObj && g_pAimedContact->m_pSubObj->m_pTarget == t)
         g_pAimedContact = 0;
-    if (g_pDeckTarget && ((sUnitContact*)g_pDeckTarget)->m_pHolder && ((sUnitContact*)g_pDeckTarget)->m_pHolder->m_pTarget == t) {
+    if (g_pDeckTarget && ((sUnitContact*)g_pDeckTarget)->m_pSubObj && ((sUnitContact*)g_pDeckTarget)->m_pSubObj->m_pTarget == t) {
         g_pDeckTarget = 0;
         SendCommand(0xff, 0, 0, 0);
     }
-    if (g_pAAGunTarget && ((sUnitContact*)g_pAAGunTarget)->m_pHolder && ((sUnitContact*)g_pAAGunTarget)->m_pHolder->m_pTarget == t) {
+    if (g_pAAGunTarget && ((sUnitContact*)g_pAAGunTarget)->m_pSubObj && ((sUnitContact*)g_pAAGunTarget)->m_pSubObj->m_pTarget == t) {
         g_pAAGunTarget = 0;
         SendCommand(0x10a, 0, 0, 0);
     }
 }
 
 // FUNCTION: SH3 0x004b8770
-CMisSelection::CMisSelection(char* view, int a)
+CMisSelection::CMisSelection(SPlayerBoatCtl* view, int a)
 {
     m_pView = view;
     m_00 = a;
@@ -199,8 +199,8 @@ void Selection_Set(sUnitContact* c, int kind, int param)
                 delete ((SelNode*)g_SelPoints)->m_pOwner;
         }
         g_nSelPart = -1;
-        if (c && c->m_pHolder && g_pContactsMgr->SelectContact((SContactUnit*)c->m_pUnit)) {
-            Selection_AddObjectTree(&g_SelPoints, c->m_pHolder->m_pTarget->m_pObject, true);
+        if (c && c->m_pSubObj && g_pContactsMgr->SelectContact(c->m_pUnit)) {
+            Selection_AddObjectTree(&g_SelPoints, c->m_pSubObj->m_pTarget->m_pObject, true);
             g_pSourceContact = c;
             return;
         }
@@ -260,7 +260,7 @@ void CMisSelection::Update(float a, float b)
 {
     if (!g_pAimedContact)
         g_nSelPart = -1;
-    if (g_nSelPart == -1 || (g_pSourceContact && g_pSourceContact->m_114 != g_pSourceContact->m_118)) {
+    if (g_nSelPart == -1 || (g_pSourceContact && g_pSourceContact->m_pInfo != g_pSourceContact->m_pDisplayInfo)) {
         g_pAimPoint = 0;
         if (g_nSelPart != -1) {
             if (a != 0.0f || b != 0.0f) {
@@ -271,7 +271,7 @@ void CMisSelection::Update(float a, float b)
             return;
         }
     } else {
-        float* myPos = (float*)(*(char**)(m_pView + 0x2c) + 0x90);
+        float* myPos = ((sObject*)m_pView->target)->world.t;
         float best = 3.4028235e38f;
         for (SelNode* n = (SelNode*)g_SelPoints; n; n = (SelNode*)n->next) {
             if (n->m_pPoint && n->m_pPoint->GetInfo()->m_id == g_nSelPart) {
@@ -295,7 +295,7 @@ void CMisSelection::Update(float a, float b)
             TransformPoint(g_LocalAimPoint, (Transform3D*)((char*)g_pAimPoint->m_pObject + 0x6c),
                            g_pAimPoint->m_pPoint->m_pShape->GetOffset());
             VectorInverseTransform(g_LocalAimPoint,
-                *(Transform3D*)SelWorldMatrix(g_pSourceContact->m_pHolder->m_pTarget->m_pObject),
+                *(Transform3D*)SelWorldMatrix(g_pSourceContact->m_pSubObj->m_pTarget->m_pObject),
                 g_LocalAimPoint);
             return;
         }
@@ -310,11 +310,11 @@ void CMisSelection::Update(float a, float b)
 // (x and z: org[k] through a double local, as in 0x4b8920)
 bool Selection_GetWorldPos(CEarthCoords* out)
 {
-    if (g_nSelPart == -1 || !g_pSourceContact || !g_pSourceContact->m_pHolder ||
-        !g_pSourceContact->m_pHolder->m_pTarget)
+    if (g_nSelPart == -1 || !g_pSourceContact || !g_pSourceContact->m_pSubObj ||
+        !g_pSourceContact->m_pSubObj->m_pTarget)
         return false;
     float v[3];
-    TransformPoint(v, (Transform3D*)SelWorldMatrix(g_pSourceContact->m_pHolder->m_pTarget->m_pObject), g_LocalAimPoint);
+    TransformPoint(v, (Transform3D*)SelWorldMatrix(g_pSourceContact->m_pSubObj->m_pTarget->m_pObject), g_LocalAimPoint);
     float* org = g_pSim->m_loader->root->local.t;   // the root sector's origin
     { double o = org[0]; out->m_dX = (v[0] + o) * 10.0; }
     out->m_fY = (v[1] + org[1]) * 10.0f;   // FITTED (hA2): x and z add a double copy of org[k] (loaded first)

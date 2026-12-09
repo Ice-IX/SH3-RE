@@ -47,35 +47,6 @@ public:
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.cpp)
 
-struct SSceneEntry {                // entry of a view's object list
-    void* _vt;
-    SSceneEntry* m_pNext;           // +04
-    char _a[0x0c - 0x08];
-    sController* m_pObject;         // +0c the entry's controller; its target is the 3d object
-};
-struct SContactView {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16();
-    virtual SSceneEntry* GetEntries();          // +44
-    virtual void _v18(); virtual void _v19();
-    virtual struct SUnitEntry* GetUnitEntries();    // +50
-    char _04[0x2c - 0x04];
-    sObject* m_pOwnObject;                      // +2c the player's own 3d object
-    char _30[0xf4 - 0x30];
-    float m_dir[3];                             // +f4
-    char _100[0x130 - 0x100];
-    CUnit* m_pOwnUnit;                          // +130
-};
-class CTubeSystem;
-// SH3Sim's controller 0x2e7a6593 of the player's boat (its damage / systems controller; the SH3Sim class
-// in the foreign-object step): only its tube system.
-struct SPlayerBoatCtl : public sController {
-    char _40[0x494 - 0x40];
-    CTubeSystem* m_pTubes;          // +494
-};
 struct SViewCtl : public sRuntimeInstance {
     char _18[0x1c - 0x18];
     int m_nView;                    // +1c
@@ -84,23 +55,8 @@ struct SUnitEntry;
 
 #include "TDC.h"
 
-class CMisSelection {               // MisSelection.cpp
-public:
-    int m_n0;
-    SContactView* m_pView;          // +04
-    CMisSelection(char* view, int a);   // 0x4b8770 (MisSelection.h's signature: one decorated name per address)
-    void Destroy();                 // 0x4b87a0, the destructor (see CTDC::Destroy)
-    void Update(float a, float b);  // 0x4b8920
-    void SelectPart(int part, float a, float b);    // 0x4b8d40
-};
-extern sAutoList* g_FullSelNodes;   // 0x5547d4
-struct SelNode; extern SelNode* g_pAimPoint;   // 0x5547d8 (MisSelection.cpp's type: one decorated name)
-extern sUnitContact* g_pHighlighted;    // 0x5547e8
-extern sUnitContact* g_pSourceContact;  // 0x5547ec
-extern sUnitContact* g_pAimedContact;   // 0x5547f0
-extern int g_nSelPart;              // 0x53d0c8
-void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable);  // 0x4b88d0 (MisSelection.cpp's signature)
-void Selection_Set(sUnitContact* c, int kind, int param);                               // 0x4b8bf0
+struct SContactView;                   // CrewAI.cpp's view of sUnitContact (IsInRange's parameter)
+#include "MisSelection.h"             // CMisSelection (its view: PlayerBoatCtl.h), the selection's globals
 
 struct CGunTargeting {              // MisUnitsConfig.cpp (0x30 bytes)
     char _a[0x30];
@@ -279,7 +235,7 @@ float RayBoxDistance(float* origin, float* dir, float* box)
 // FUNCTION: SH3 0x004b4100
 void* CSubTargeting::GetSelectionA()
 {
-    return (void*)m_pSelection->m_n0;
+    return (void*)m_pSelection->m_00;
 }
 
 // FUNCTION: SH3 0x004b4110
@@ -348,7 +304,7 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
             break;
         }
     }
-    m_pSelection = new CMisSelection((char*)sub, view);
+    m_pSelection = new CMisSelection(sub, view);
     Selection_AddObjectTree(&g_FullSelNodes, scene, false);
     SContactHolder* h = (SContactHolder*)((sObject*)sub->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     if (h) {
@@ -483,7 +439,7 @@ sUnitContact* CSubTargeting::FindContactInView(sCamera* cam, bool normalize)
         if (!c->m_pSubObj)
             continue;
         sObject* obj = c->m_pSubObj->m_pTarget->m_pObject;
-        if (!obj || obj == m_pSelection->m_pView->m_pOwnObject)
+        if (!obj || obj == (sObject*)m_pSelection->m_pView->target)
             continue;
         VectorInverseTransform(lpos, obj->world, pos);
         VectorInverseRotate(ldir, obj->world.m, dir);
@@ -529,7 +485,7 @@ bool TargetWithDeckGun(sUnitContact* c)
         ShowGameMessage(2, 0x2c8, -1);
         return false;
     }
-    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SContactView* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call; MIS-65
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetCannonSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
@@ -561,7 +517,7 @@ bool TargetWithAAGun(sUnitContact* c)
         ShowGameMessage(2, 0x2ca, -1);
         return false;
     }
-    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SContactView* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call; MIS-65
+    STAB_DO(if (!g_pSubWeapon || !g_pSubWeapon->m_pSelection) return false) SPlayerBoatCtl* view = g_pSubWeapon->m_pSelection->m_pView; if (!IsInRange((sController*)view, (SContactView*)c, CCrewAIConfig::GetAAGunsSelectionRange())) {   // view before the range call; MIS-65
         ShowGameMessage(2, 0x11ad, -1);
         return false;
     }
@@ -709,7 +665,7 @@ CUnit* CSubTargeting::PickContact(sCamera* cam, bool track, bool normalize)
         if (*(int*)unit->m_pszClass == 'LLUN' || *(int*)unit->m_pszName == 'LLUN' || *(int*)unit->m_pszCountry == 'LLUN')
             continue;
         sObject* obj = unit->m_pObject;
-        if (obj == m_pSelection->m_pView->m_pOwnObject || IsOrdnanceType(unit->m_eType))
+        if (obj == (sObject*)m_pSelection->m_pView->target || IsOrdnanceType(unit->m_eType))
             continue;
         VectorInverseTransform(lpos, obj->world, pos);
         VectorInverseRotate(ldir, obj->world.m, dir);

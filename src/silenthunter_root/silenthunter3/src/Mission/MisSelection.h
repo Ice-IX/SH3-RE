@@ -3,6 +3,7 @@
 #ifndef MISSELECTION_H
 #define MISSELECTION_H
 #include "MissionBase.h"
+#include "MisContacts.h"   // sUnitContact, CContactsManager, SelTarget (defined in MisSelection.cpp)
 #include "GunTargets.h"   // g_pDeckTarget, g_pAAGunTarget (defined in MisSelection.cpp)
 
 // ---------------------------------------------------------------------------
@@ -39,31 +40,6 @@ struct SelPointSet : public sRefTarget {    // controller 0x1d477b17
     SelPoint* m_points;                     // +38
 };
 
-// Controller attached to the 3d object of a unit that may be selected.
-struct SelTarget : public sRefTarget {
-    sObject* m_pObject;       // +28
-    SelTarget();
-    virtual ~SelTarget();
-};
-
-struct SelHolder {
-    char _00[0x2c];
-    SelTarget* m_pTarget;       // +2c
-};
-
-struct sUnitContact {
-    char _00[0xf4];
-    void* m_pUnit;              // +f4
-    SelHolder* m_pHolder;       // +f8
-    char _fc[0x114 - 0xfc];
-    int m_114;
-    int m_118;
-};
-
-struct CContactsManager {
-    bool SelectContact(struct SContactUnit* unit);  // 0x4b29f0
-};
-extern CContactsManager* g_pContactsMgr;     // 0x5546a0
 
 bool SendCommand(int cmd, int a, int b, int c);                           // 0x50fa20
 void TransformPoint(float* out, Transform3D* matrix, float* in);          // 0x44c080 (PageGame.cpp)
@@ -78,6 +54,7 @@ void TransformPoint(float* out, Transform3D* matrix, float* in);          // 0x4
 //
 
 #include "../game/GameSim.h"          // CGameSim, g_pSim
+#include "PlayerBoatCtl.h"            // the selection's view
 
 // ---------------------------------------------------------------------------
 struct SelEntry;
@@ -98,11 +75,20 @@ struct SelEntry : public sRuntimeInstance {
 class CMisSelection {
 public:
     int m_00;
-    char* m_pView;              // +04 (view object; +0x2c -> camera node, position at +0x90)
-    CMisSelection(char* view, int a); void Destroy();   // 0x4b8770, 0x4b87a0
+    SPlayerBoatCtl* m_pView;    // +04 the player boat's controller (target: the boat's 3d object)
+    CMisSelection(SPlayerBoatCtl* view, int a); void Destroy();   // 0x4b8770, 0x4b87a0
     void Update(float a, float b);
     void SelectPart(int part, float a, float b);
     int GetPart();              // 0x4b8880 (was Selection_GetPart; callers pass this in ecx)
 };
+
+extern sAutoList* g_FullSelNodes;   // 0x5547d4
+extern SelNode* g_pAimPoint;   // 0x5547d8 (MisSelection.cpp's type: one decorated name)
+extern sUnitContact* g_pHighlighted;    // 0x5547e8
+extern sUnitContact* g_pSourceContact;  // 0x5547ec
+extern sUnitContact* g_pAimedContact;   // 0x5547f0
+extern int g_nSelPart;              // 0x53d0c8
+void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable);  // 0x4b88d0 (MisSelection.cpp's signature)
+void Selection_Set(sUnitContact* c, int kind, int param);                               // 0x4b8bf0
 
 #endif // MISSELECTION_H

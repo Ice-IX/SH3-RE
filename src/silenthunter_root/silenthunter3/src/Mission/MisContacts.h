@@ -41,10 +41,11 @@ struct SContactUnit {
     SContactUnit* m_pReporter;      // +74 (misnamed, MIS-74: CUnit::m_pGroup, the unit's group; 0 = none)
 };
 
-// Controller of a 3d object linking it to its selection target (MisSelection's SelTarget).
+// Controller of a 3d object linking it to its selection target (defined in MisSelection.cpp).
 struct SelTarget : public sRefTarget {
     sObject* m_pObject;             // +28 the unit's 3d object
     SelTarget();               // 0x4b8600
+    virtual ~SelTarget();
 };
 struct SContactHolder : public sRuntimeInstance {
     char _18[0x2c - 0x18];
