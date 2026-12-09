@@ -153,8 +153,16 @@ def pair_renames(a, b):
         if k is not None and len(olds) == 1 and len(kb.get(k, ())) == 1:
             m[olds[0]] = kb[k][0]
     if m:
-        a.funcs = sorted({(r, m.get(n, n), o) for r, n, o in a.funcs})
-        a.syms = sorted({(r, m.get(n, n)) for r, n in a.syms})
+        def ren(n):
+            if n in m:
+                return m[n]
+            # the symbols named after a function: __unwindfunclet$F$N, __ehfuncinfo$F, __ehhandler$F, __catch$F$N
+            p = n.split('$')
+            if len(p) >= 2 and p[0] in ('__unwindfunclet', '__ehfuncinfo', '__ehhandler', '__catch') and p[1] in m:
+                return '$'.join([p[0], m[p[1]]] + p[2:])
+            return n
+        a.funcs = sorted({(r, ren(n), o) for r, n, o in a.funcs})
+        a.syms = sorted({(r, ren(n)) for r, n in a.syms})
         a.sym_rvas = [r for r, _ in a.syms]
     return sorted(m.items())
 

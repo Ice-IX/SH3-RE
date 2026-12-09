@@ -26,7 +26,7 @@ class CTorpedo;
 #include "../../Mission/TDC.h"
 
 // ---- Mission (MisTargeting.cpp): the player's weapon/targeting object (0x28 bytes; CGame::m_e0, g_pSubWeapon).
-struct SContactObject; struct CSubTargeting { CSubTargeting(SContactObject* player, SContactObject* scene, void* mission, void* p); ~CSubTargeting();   // 0x4b4bd0, 0x4b4c20
+struct CSubTargeting { CSubTargeting(sRefTarget* player, sObject* scene, void* mission, void* p); ~CSubTargeting();   // 0x4b4bd0, 0x4b4c20
     CTDC* m_pTDC;                   // +0x00
     int GetTubeCount() { return m_pTDC ? m_pTDC->GetTubeCount() : 0; }
     char _04[0x24 - 0x04]; struct { char _pad[0x24]; MenuFont* font; }* m_pStations;   // +0x24 (CWeaponStations; Game.cpp sets the font)

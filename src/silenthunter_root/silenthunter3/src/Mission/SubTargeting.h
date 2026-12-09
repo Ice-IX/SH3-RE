@@ -9,7 +9,6 @@ class CMisSelection;
 class CGunTargeting;
 class CWeaponStations;
 class CUnit;
-struct SContactObject;
 struct SMissionScene;
 struct SCamera;
 struct sUnitContact;
@@ -27,9 +26,9 @@ struct CSubTargeting {
     CGunTargeting* m_pGuns;         // +20 also the hydrophone's targets (SoundCmd)
     CWeaponStations* m_pStations;   // +24
 
-    CSubTargeting(SContactObject* player, SContactObject* scene, void* mission, void* p);
+    CSubTargeting(sRefTarget* player, sObject* scene, void* mission, void* p);  // 0x4b4bd0: the game sim, its +0x7f8 (the player's boat)
     ~CSubTargeting();                                           // 0x4b4c20
-    void Init(SContactObject* player, SContactObject* scene);
+    void Init(sRefTarget* player, sObject* scene);
     bool LockTDC();                                             // 0x4b4750
     void UpdateTDC(bool fire);                                  // 0x4b4c70
     CUnit* PickContact(SCamera* cam, bool track, bool normalize);

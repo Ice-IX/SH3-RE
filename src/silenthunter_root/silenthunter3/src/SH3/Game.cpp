@@ -449,7 +449,7 @@ void CGame::EnterGame()
     CP_ENTER_GAME() SetupSlots(true);   // (community-patch build: Stiebler's per-mission reset, where ClearSlots runs)
     ((CGameInput*)sInput::Input)->ShowMouse(true, 0, 0);
     ShowCursor(FALSE);
-    m_e0 = new CSubTargeting((SContactObject*)m_sim, (SContactObject*)m_sim->m_7f8, m_sim->m_7ec, (void*)m_sim->m_79c);
+    m_e0 = new CSubTargeting((sRefTarget*)m_sim, (sObject*)m_sim->m_7f8, m_sim->m_7ec, (void*)m_sim->m_79c);
     if (g_pMenuFonts && m_e0->m_pStations)
         m_e0->m_pStations->font = g_pMenuFonts->GetFont(15);
     CreateCameraManager();

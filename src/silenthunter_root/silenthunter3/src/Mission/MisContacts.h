@@ -14,14 +14,6 @@ struct SPlatformInfo;
 
 // The objects contacts are made of: units (0x20001000), sensor-less reports (0x20001001)
 // and friendly units (0x20001102).  Only the members used here.
-struct SContactNode {
-    char _a[0x2c];
-    struct SContactNode2* m_pNode2; // +2c
-};
-struct SContactNode2 {
-    char _a[0x20];
-    sRuntimeInstance* m_pRoot;      // +20
-};
 struct SContactUnitData {           // dynamic state of a unit (SContactUnit::m_pData)
     CEarthCoords m_pos;             // +00
     char _a[0x4c - 0x20];
@@ -34,7 +26,7 @@ struct SContactUnitData {           // dynamic state of a unit (SContactUnit::m_
 struct SContactUnit {
     virtual unsigned int GetClassID();
     virtual bool IsKindOf(unsigned int id);
-    SContactNode* m_pNode;          // +04
+    sController* m_pController;     // +04 the unit's controller; its target is the unit's 3d object (sObject)
     char _a[0x0c - 0x08];
     unsigned short m_wReportID;     // +0c net id of a report (0x20001001)
     char _b[0x2c - 0x0e];
@@ -51,7 +43,7 @@ struct SContactUnit {
 
 // Controller of a 3d object linking it to its selection target (MisSelection's SelTarget).
 struct SelTarget : public sRefTarget {
-    void* m_pObject;                // +28
+    sObject* m_pObject;             // +28 the unit's 3d object
     SelTarget();               // 0x4b8600
 };
 struct SContactHolder : public sRuntimeInstance {

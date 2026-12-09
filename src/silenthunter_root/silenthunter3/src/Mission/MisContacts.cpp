@@ -73,7 +73,7 @@ struct SSceneEntry {                // entry of a view's object list
     void* _vt;
     SSceneEntry* m_pNext;           // +04
     char _a[0x0c - 0x08];
-    struct SContactObject* m_pObject;   // +0c
+    sController* m_pObject;         // +0c the entry's controller; its target is the 3d object
 };
 struct SContactView {
     virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
@@ -91,11 +91,12 @@ struct SContactView {
     char _100[0x130 - 0x100];
     CUnit* m_pOwnUnit;                          // +130
 };
-struct SContactObject : public sRefTarget {     // a Kernel scene object (sObject)
-    char _28[0x2c - 0x28];
-    SContactObject* m_pNode2;       // +2c
-    char _30[0x494 - 0x30];
-    int m_n494;                     // +494
+class CTubeSystem;
+// SH3Sim's controller 0x2e7a6593 of the player's boat (its damage / systems controller; the SH3Sim class
+// in the foreign-object step): only its tube system.
+struct SPlayerBoatCtl : public sController {
+    char _40[0x494 - 0x40];
+    CTubeSystem* m_pTubes;          // +494
 };
 struct SViewCtl : public sRuntimeInstance {
     char _18[0x1c - 0x18];
@@ -122,7 +123,7 @@ extern sUnitContact* g_pHighlighted;    // 0x5547e8
 extern sUnitContact* g_pSourceContact;  // 0x5547ec
 extern sUnitContact* g_pAimedContact;   // 0x5547f0
 extern int g_nSelPart;              // 0x53d0c8
-struct SelObject; void Selection_AddObjectTree(sAutoList** list, SelObject* obj, bool onlySelectable);  // 0x4b88d0 (MisSelection.cpp's signature)
+void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable);  // 0x4b88d0 (MisSelection.cpp's signature)
 void Selection_Set(sUnitContact* c, int kind, int param);                               // 0x4b8bf0
 
 struct CGunTargeting {              // MisUnitsConfig.cpp (0x30 bytes)
@@ -132,7 +133,7 @@ struct CGunTargeting {              // MisUnitsConfig.cpp (0x30 bytes)
 };
 struct CWeaponStations {            // MisFight.cpp (0x34 bytes)
     char _a[0x34];
-    CWeaponStations(SContactObject* unit);      // 0x4c03f0
+    CWeaponStations(struct sObject* unit);      // 0x4c03f0
     void Update(float dt);                      // 0x4c11f0
 };
 
@@ -275,8 +276,8 @@ sUnitContact* CContactsManager::UpdateContact(SContactUnit* unit, unsigned long 
     }
     if (c->m_bRemoved)
         return 0;
-    if (!c->m_pSubObj && unit && unit->GetClassID() == 0x20001000 && unit->m_pNode)
-        c->m_pSubObj = (SContactHolder*)unit->m_pNode->m_pNode2->m_pRoot->FindByID(0xa667529f, 0x7c5c6cff, 0);
+    if (!c->m_pSubObj && unit && unit->GetClassID() == 0x20001000 && unit->m_pController)
+        c->m_pSubObj = (SContactHolder*)((sObject*)unit->m_pController->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     unsigned int visual = flags & 0x40;     // (misnamed, MIS-74: 0x40 is the radio-message flag)
     if (visual && (c->m_flags & 0xf) && time - c->m_samples[0].m_time < 90)
         return 0;
@@ -386,8 +387,8 @@ sUnitContact* CContactsManager::UpdatePlayerContact(SContactUnit* unit, unsigned
     if (!g_pOwnContact) {
         sUnitContact* own = new(__FILE__, __LINE__) sUnitContact(&g_pOwnContact);
         g_pOwnContact = own;
-        if (unit->GetClassID() == 0x20001000 && unit->m_pNode)
-            g_pOwnContact->m_pSubObj = (SContactHolder*)unit->m_pNode->m_pNode2->m_pRoot->FindByID(0xa667529f, 0x7c5c6cff, 0);
+        if (unit->GetClassID() == 0x20001000 && unit->m_pController)
+            g_pOwnContact->m_pSubObj = (SContactHolder*)((sObject*)unit->m_pController->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     }
     if (g_pOwnContact->m_nSamples < 3)
         g_pOwnContact->m_nSamples++;
@@ -922,8 +923,8 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
         if (!id.IsNil())
             m_pUnit = (SContactUnit*)((SSimDataView*)CSimData::ms_pstSimData)->m_pIDs->FindUnit(id);
         m_pSubObj = 0;
-        if (m_pUnit && m_pUnit->GetClassID() == 0x20001000 && m_pUnit->m_pNode)
-            m_pSubObj = (SContactHolder*)m_pUnit->m_pNode->m_pNode2->m_pRoot->FindByID(0xa667529f, 0x7c5c6cff, 0);
+        if (m_pUnit && m_pUnit->GetClassID() == 0x20001000 && m_pUnit->m_pController)
+            m_pSubObj = (SContactHolder*)((sObject*)m_pUnit->m_pController->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     }
     ar->SerializeBlock(&m_type, 4);
     ar->SerializeInt(&m_flags);

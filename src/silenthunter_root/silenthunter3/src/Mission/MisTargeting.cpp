@@ -72,7 +72,7 @@ struct SSceneEntry {                // entry of a view's object list
     void* _vt;
     SSceneEntry* m_pNext;           // +04
     char _a[0x0c - 0x08];
-    struct SContactObject* m_pObject;   // +0c
+    sController* m_pObject;         // +0c the entry's controller; its target is the 3d object
 };
 struct SContactView {
     virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
@@ -90,11 +90,12 @@ struct SContactView {
     char _100[0x130 - 0x100];
     CUnit* m_pOwnUnit;                          // +130
 };
-struct SContactObject : public sRefTarget {     // a Kernel scene object (sObject)
-    char _28[0x2c - 0x28];
-    SContactObject* m_pNode2;       // +2c
-    char _30[0x494 - 0x30];
-    int m_n494;                     // +494
+class CTubeSystem;
+// SH3Sim's controller 0x2e7a6593 of the player's boat (its damage / systems controller; the SH3Sim class
+// in the foreign-object step): only its tube system.
+struct SPlayerBoatCtl : public sController {
+    char _40[0x494 - 0x40];
+    CTubeSystem* m_pTubes;          // +494
 };
 struct SViewCtl : public sRuntimeInstance {
     char _18[0x1c - 0x18];
@@ -121,7 +122,7 @@ extern sUnitContact* g_pHighlighted;    // 0x5547e8
 extern sUnitContact* g_pSourceContact;  // 0x5547ec
 extern sUnitContact* g_pAimedContact;   // 0x5547f0
 extern int g_nSelPart;              // 0x53d0c8
-struct SelObject; void Selection_AddObjectTree(sAutoList** list, SelObject* obj, bool onlySelectable);  // 0x4b88d0 (MisSelection.cpp's signature)
+void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable);  // 0x4b88d0 (MisSelection.cpp's signature)
 void Selection_Set(sUnitContact* c, int kind, int param);                               // 0x4b8bf0
 
 struct CGunTargeting {              // MisUnitsConfig.cpp (0x30 bytes)
@@ -367,14 +368,14 @@ sUnitContact* CContactsManager::GetContact(int which, sUnitContact* from)
 // targeting/recognition" (GameplaySettings +0x1c), the selection helper for the current view,
 // selection targets for every 3D unit object, and the gun / weapon-station helpers.
 // FUNCTION: SH3 0x004b4200 -- logic fix (parC): sh3.exe tests and searches the 2nd argument (`mov ecx,[esp+0x14]` after sub esp,8/push ebp), not the 1st.
-void CSubTargeting::Init(SContactObject* player, SContactObject* scene)
+void CSubTargeting::Init(sRefTarget* player, sObject* scene)
 {
     if (!scene)
         return;
-    SContactObject* sub = (SContactObject*)scene->FindSubObjectByID(0, 0x2e7a6593, 0);
+    SPlayerBoatCtl* sub = (SPlayerBoatCtl*)scene->FindSubObjectByID(0, 0x2e7a6593, 0);
     if (!sub)
         return;
-    m_pTDC = new CTDC((CTubeSystem*)sub->m_n494);
+    m_pTDC = new CTDC(sub->m_pTubes);
     g_bRealismRecognition = *(int*)((char*)GetGameplaySettings() + 0x1c) != 0;   // GameplaySettings +1c (layout not recovered)
     int view = 0;
     for (sAutoList* p = player->subObjects; p; p = p->next) {   // logic fix (hA13): sh3.exe 0x4b4269 `mov eax,[esp+0x1c]` = player (depth 0x18), not scene
@@ -384,16 +385,16 @@ void CSubTargeting::Init(SContactObject* player, SContactObject* scene)
         }
     }
     m_pSelection = new CMisSelection((char*)sub, view);
-    Selection_AddObjectTree(&g_FullSelNodes, (SelObject*)scene, false);
-    SContactHolder* h = (SContactHolder*)sub->m_pNode2->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
+    Selection_AddObjectTree(&g_FullSelNodes, scene, false);
+    SContactHolder* h = (SContactHolder*)((sObject*)sub->target)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
     if (h) {
         if (!h->m_pTarget)
             h->m_pTarget = new SelTarget;
-        h->m_pTarget->m_pObject = sub->m_pNode2;
+        h->m_pTarget->m_pObject = (sObject*)sub->target;
     }
     for (SSceneEntry* e = m_pSelection->m_pView->GetEntries(); e; e = e->m_pNext) {
         if (e->m_pObject != sub && e->m_pObject->IsKindOf(0x2dd99997)) {   // logic fix (hA13): sh3.exe 0x4b4340 compares with [esp+0x14] = the spilled sub (F+4), not player
-            SContactObject* obj = e->m_pObject->m_pNode2;
+            sObject* obj = (sObject*)e->m_pObject->target;
             if (obj) {
                 SContactHolder* oh = STAB_SEL(obj->subObjects ? (SContactHolder*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (SContactHolder*)obj->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!oh) continue)   // MIS-64: unit object without a selection holder
                 if (!oh->m_pTarget)
@@ -526,8 +527,8 @@ sUnitContact* CSubTargeting::FindContactInView(SCamera* cam, bool normalize)
             continue;
         if (!c->m_pSubObj->m_pTarget && c->m_pUnit) {
             c->m_pSubObj->m_pTarget = new SelTarget;
-            SContactNode* node = c->m_pUnit->m_pNode;
-            c->m_pSubObj->m_pTarget->m_pObject = node ? node->m_pNode2 : 0;
+            sController* ctl = c->m_pUnit->m_pController;
+            c->m_pSubObj->m_pTarget->m_pObject = ctl ? (sObject*)ctl->target : 0;
         }
         if (!c->m_pSubObj)
             continue;
@@ -680,7 +681,7 @@ bool CSubTargeting::IsAreaVisible(sUnitContact* c, float range)
 }
 
 // FUNCTION: SH3 0x004b4bd0
-CSubTargeting::CSubTargeting(SContactObject* player, SContactObject* scene, void* mission, void* p)
+CSubTargeting::CSubTargeting(sRefTarget* player, sObject* scene, void* mission, void* p)
 {
     m_pTDC = 0;
     m_pSelection = 0;
@@ -825,7 +826,7 @@ void CSubTargeting::Update(float dt)
     m_n18 = *(int*)((char*)m_pMission + 0x27fc);
     for (SSceneEntry* e = m_pSelection->m_pView->GetEntries(); e; e = e->m_pNext) {
         if (e->m_pObject->IsKindOf(0x2dd99997)) {
-            SContactObject* node = e->m_pObject->m_pNode2;
+            sObject* node = (sObject*)e->m_pObject->target;
             if (node) {
                 SContactHolder* h = STAB_SEL(node->subObjects ? (SContactHolder*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0) : 0, (SContactHolder*)node->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0)); STAB_DO(if (!h) continue)   // MIS-64
                 if (!h->m_pTarget) {

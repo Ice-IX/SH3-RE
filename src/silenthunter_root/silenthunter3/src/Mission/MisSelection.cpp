@@ -16,7 +16,7 @@ int g_nSelFlakParam;          // 0x554800
 int g_nSelPart = -1;            // 0x53d0c8
 
 // FUNCTION: SH3 0x004b8520
-SelEntry::SelEntry(SelObject* obj, sAutoList** list)
+SelEntry::SelEntry(sObject* obj, sAutoList** list)
     : sRuntimeInstance(obj ? (sRuntimeInstance**)((char*)obj + 0x20) : 0), m_node(list)
 {
     m_node.m_pOwner = this;
@@ -48,7 +48,7 @@ void Selection_OnTargetDeleted(SelTarget* t);
 SelTarget::~SelTarget() { Selection_OnTargetDeleted(this); }
 
 // FUNCTION: SH3 0x004b8620
-SelObject* GetSelectedTargetObject()
+sObject* GetSelectedTargetObject()
 {
     if (g_pAimedContact && g_pAimedContact->m_pHolder && g_pAimedContact->m_pHolder->m_pTarget)
         return g_pAimedContact->m_pHolder->m_pTarget->m_pObject;
@@ -152,7 +152,7 @@ void CMisSelection::Destroy()   // the destructor in effect (was the free Select
 
 
 // FUNCTION: SH3 0x004b87d0
-int Selection_AddPoints(sAutoList** list, SelPointSet* set, SelObject* obj, bool onlySelectable)
+int Selection_AddPoints(sAutoList** list, SelPointSet* set, sObject* obj, bool onlySelectable)
 {
     if (!set || !obj)
         return 0;
@@ -176,11 +176,11 @@ int CMisSelection::GetPart()
 }
 
 // FITTED order (emission order): Selection_Set and SelectPart are defined before the functions they call.
-void Selection_AddObjectTree(sAutoList** list, SelObject* obj, bool onlySelectable);
+void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable);
 // FITTED (emission order): scene-node accessors defined at the end of the file (later IL), which makes
 // AddObjectTree, Update and GetWorldPos end-phase functions as in sh3.exe.
-inline SelPointSet* SelPointSetOf(SelObject* obj);
-inline float* SelWorldMatrix(SelObject* obj);
+inline SelPointSet* SelPointSetOf(sObject* obj);
+inline float* SelWorldMatrix(sObject* obj);
 
 // Set one of the selection slots: kind 1 the source contact of the TDC (its selection points
 // are collected; refused while a contact is aimed at), 2 the aimed contact (also becomes the
@@ -238,15 +238,15 @@ void CMisSelection::SelectPart(int part, float a, float b)
 }
 
 // FUNCTION: SH3 0x004b88d0
-void Selection_AddObjectTree(sAutoList** list, SelObject* obj, bool onlySelectable)
+void Selection_AddObjectTree(sAutoList** list, sObject* obj, bool onlySelectable)
 {
     if (!obj)
         return;
     Selection_AddPoints(list,
         SelPointSetOf(obj),
         obj, onlySelectable);
-    for (SelObject* child = *(SelObject**)((char*)obj + 0x30); child;
-         child = *(SelObject**)((char*)child + 0x34))
+    for (sObject* child = obj->child; child;
+         child = child->sibling)
         Selection_AddObjectTree(list, child, onlySelectable);
 }
 
@@ -275,7 +275,7 @@ void CMisSelection::Update(float a, float b)
         float best = 3.4028235e38f;
         for (SelNode* n = (SelNode*)g_SelPoints; n; n = (SelNode*)n->next) {
             if (n->m_pPoint && n->m_pPoint->GetInfo()->m_id == g_nSelPart) {
-                float* pos = n->m_pObject->m_pos;
+                float* pos = n->m_pObject->world.t;
                 float* off = n->m_pPoint->m_pShape->GetOffset();
                 float p[3];
                 { double t = pos[0]; p[0] = t + off[0]; }   // FITTED (hA2): a double copy of pos[k] is
@@ -333,12 +333,12 @@ bool Selection_GetWorldPos(CEarthCoords* out)
 //   SelEntry::`scalar deleting destructor'
 
 // The scene-node accessors used above (FITTED, emission order; see their declarations).
-inline SelPointSet* SelPointSetOf(SelObject* obj)
+inline SelPointSet* SelPointSetOf(sObject* obj)
 {
-    return (SelPointSet*)(*(sRuntimeInstance**)((char*)obj + 0x20))->FindByID(0, 0x1d477b17, 0);
+    return (SelPointSet*)obj->subObjects->FindByID(0, 0x1d477b17, 0);
 }
 
-inline float* SelWorldMatrix(SelObject* obj)
+inline float* SelWorldMatrix(sObject* obj)
 {
-    return (float*)((char*)obj + 0x6c);
+    return (float*)&obj->world;
 }

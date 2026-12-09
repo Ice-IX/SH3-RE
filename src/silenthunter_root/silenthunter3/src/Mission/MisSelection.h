@@ -8,12 +8,6 @@
 // ---------------------------------------------------------------------------
 // Minimal views of objects owned by other TUs / Kernel.
 // ---------------------------------------------------------------------------
-struct SelObject : public sRefTarget {      // a Kernel sObject (scene node)
-    // sRefTarget+0x20 holds the list of sub-objects (controllers) of the node
-    char _28[0x90 - 0x28];
-    float m_pos[3];             // +90 world position
-};
-
 struct SelPointInfo {
     char _00[0x20];
     bool m_bSelectable;         // +20
@@ -47,7 +41,7 @@ struct SelPointSet : public sRefTarget {    // controller 0x1d477b17
 
 // Controller attached to the 3d object of a unit that may be selected.
 struct SelTarget : public sRefTarget {
-    SelObject* m_pObject;       // +28
+    sObject* m_pObject;       // +28
     SelTarget();
     virtual ~SelTarget();
 };
@@ -99,14 +93,14 @@ struct SelEntry;
 
 struct SelNode : public sAutoList {
     SelEntry* m_pOwner;         // +0c
-    SelObject* m_pObject;       // +10
+    sObject* m_pObject;       // +10
     SelPoint* m_pPoint;         // +14
     SelNode(sAutoList** list) : sAutoList(list) { m_pOwner = 0; m_pObject = 0; m_pPoint = 0; }
 };
 
 struct SelEntry : public sRuntimeInstance {
     SelNode m_node;             // +18
-    SelEntry(SelObject* obj, sAutoList** list);
+    SelEntry(sObject* obj, sAutoList** list);
     ~SelEntry();
 };
 
