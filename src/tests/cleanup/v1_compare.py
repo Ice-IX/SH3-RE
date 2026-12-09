@@ -154,8 +154,10 @@ def pair_renames(a, b):
     for k, olds in ka.items():
         if k is not None and len(olds) == 1 and len(kb.get(k, ())) == 1:
             m[olds[0]] = kb[k][0]
-    for o, n in EXPLICIT_PAIRS:
-        if o in na - nb and n in nb - na:
+    sa = {n for _, n in a.syms}
+    sb = {n for _, n in b.syms}
+    for o, n in EXPLICIT_PAIRS:   # a function moved to another class, or a global whose type changed (data symbol)
+        if (o in na - nb and n in nb - na) or (o in sa - sb and n in sb - sa):
             m[o] = n
     if m:
         def ren(n):
@@ -482,7 +484,8 @@ def main():
     ap.add_argument('--no-pair-renames', action='store_true',
                     help='do not pair a removed and an added function that differ only in their signature')
     ap.add_argument('--pair', nargs=2, action='append', default=[], metavar=('OLD', 'NEW'),
-                    help='pair a removed function with an added one of another name (a member moved to another class)')
+                    help='pair a removed function with an added one of another name (a member moved to another class), '
+                         'or a global whose decorated name changed with its type')
     ap.add_argument('--json')
     args = ap.parse_args()
     global FILE_NEUTRAL, PAIR_RENAMES, EXPLICIT_PAIRS
