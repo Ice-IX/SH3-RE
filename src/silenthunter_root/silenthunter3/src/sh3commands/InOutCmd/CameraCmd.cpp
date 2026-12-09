@@ -389,7 +389,7 @@ int CameraCmd::DoCommand(int cmd, int p1)
         if (m_camera->Message(CAMMSG_GET_CAMERA, 0, 0) != 0xe)
             m_unk58 = 0;
         if (!GPS_NO_EXTERNAL_CAMS(GetGameplaySettings())) {
-            m_unk58 = (int)((CContactsManager *)g_pSubWeapon)->CycleTarget((void *)m_unk58, next);
+            m_unk58 = (int)g_pSubWeapon->CycleTarget((void *)m_unk58, next);
             msg.Set(0xe, (sRefTarget *)m_unk58, true);
             m_camera->Message(CAMMSG_SET_TARGET, (unsigned int)&msg, 0);
         }

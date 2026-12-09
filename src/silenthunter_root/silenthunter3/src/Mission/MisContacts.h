@@ -141,8 +141,6 @@ struct CContactsManager : public sController, public MsgNet::CMessage, public Ms
     sUnitContact* GetClosest(int cls);
     void ClearClosest(int cls);
     void UpdateClosest();
-    sUnitContact* GetContact(int which, sUnitContact* from);
-    void* CycleTarget(void* current, bool backwards);
     void RemoveUnit(CTypeID* unit);
     sUnitContact* FindNearest(CEarthCoords* pos, int side, unsigned int flags, float maxDist, bool (*filter)(int));
     sUnitContact* FindNearestEx(CEarthCoords* pos, int side, unsigned int flags, float maxDist, void* ctx,

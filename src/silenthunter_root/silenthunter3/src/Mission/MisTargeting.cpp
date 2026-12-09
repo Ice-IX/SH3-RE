@@ -227,7 +227,7 @@ void* CSubTargeting::GetSelectionB()
 
 // Contact list navigation: 0 own unit, 1 last contact, 2 next, 3 previous.
 // FUNCTION: SH3 0x004b4120
-sUnitContact* CContactsManager::GetContact(int which, sUnitContact* from)
+sUnitContact* CSubTargeting::GetContact(int which, sUnitContact* from)
 {
     sUnitContact* c = 0;
     switch (which) {
@@ -313,7 +313,7 @@ void CSubTargeting::Init(sRefTarget* player, sObject* scene)
 
 // Next/previous selectable target object after `current` (a scene object).
 // FUNCTION: SH3 0x004b4430
-void* CContactsManager::CycleTarget(void* current, bool backwards)
+void* CSubTargeting::CycleTarget(void* current, bool backwards)
 {
     sUnitContact* c = g_pOwnContact;
     if (current) {

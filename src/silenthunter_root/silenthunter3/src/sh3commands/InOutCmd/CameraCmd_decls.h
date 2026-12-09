@@ -21,10 +21,8 @@ void LockTargetInView(sCamera *cam, bool lock);                     // 0x4b4f20
 bool IsTargetLocked();                                              // 0x4b47a0
 void FireGunsInView(sCamera *cam);                                  // 0x4b4f70
 sObject *GetSelectedTargetObject();                               // 0x4b8620
-struct CContactsManager { void *CycleTarget(void *current, bool backwards); };   // 0x4b4430
-// 0x5546c4: Mission declares it as a CSubTargeting*, but CameraCmd calls the
-// CContactsManager member CycleTarget on it.
-extern struct CSubTargeting *g_pSubWeapon;                          // 0x5546c4 (Mission/MisContacts.cpp)
+#include "../../Mission/SubTargeting.h"
+extern CSubTargeting *g_pSubWeapon;                          // 0x5546c4 (Mission/MisContacts.cpp)
 extern class CGame *g_pGame;                                        // 0x5449b0 (game/Game.cpp)
 
 // Fields read by offset (layouts not shared yet).

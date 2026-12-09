@@ -37,6 +37,8 @@ struct CSubTargeting {
     void Update(float dt);
     void* GetSelectionA();                                      // 0x4b4100
     void* GetSelectionB();                                      // 0x4b4110
+    sUnitContact* GetContact(int which, sUnitContact* from);    // 0x4b4130 (0 own, 1 last, 2 next, 3 previous)
+    void* CycleTarget(void* current, bool backwards);           // 0x4b4430 (CameraCmd)
     int GetTubeCount() { return m_pTDC ? m_pTDC->GetTubeCount() : 0; }   // the pages' (inline)
     void SetDepthOffset(float d);                               // 0x4b49d0: m_fSounding = d
     void SetObservedBearing(float v);                           // 0x4b4510: m_pTDC->SetObservedBearing
