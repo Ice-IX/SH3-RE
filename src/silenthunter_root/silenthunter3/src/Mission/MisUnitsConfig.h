@@ -11,13 +11,7 @@
 
 struct SUnitKilledEvent; class CDestroyObjective; class CCountTrigger;   // MisEvTrigObj.h
 class CGameSim; class CLogbook;
-class CRadioReports {      // 0x55408c (radio reports / message display; SH3 PageNetClassament.cpp)
-public:
-    void OnMissionStart(CGameSim* sim);                                          // 0x490b90
-    void OnUnitKilled(CGameSim* sim, CMission* mission, CDestroyedUnit* unit);  // 0x4915d0
-    void Update(CGameSim* sim);                                                  // 0x491a60
-    bool AreRadioReportsOn(); void ShowRadioMessage(CGameSim* sim, CLogbook* log, char* text, bool sound, char* from, char* title);  // 0x491980, 0x4917d0
-};
+#include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
 
 

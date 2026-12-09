@@ -12,23 +12,7 @@ float AddAngles(float a, float b);                              // 0x4bc400 (Mis
 
 // The weather / radio reports object (CGame::m_ec; methods 0x490db0.. below, declared in
 // SH3/Pages/PagesF_ext.h).  Its ctor is this TU's first function and g_pRadioReports its .bss.
-class CRadioReports {
-public:
-    CRadioReports();
-    void OnMissionStart(CGameSim* sim);                         // 0x490b90
-    void OnPatrolEnd(CGameSim* sim);                            // 0x490db0
-    void OnUnitKilled(CGameSim* sim, CMission* mission, CDestroyedUnit* unit);   // 0x4915d0
-    void Update(CGameSim* sim);                                 // 0x491a60
-    bool AreRadioReportsOn();                                   // 0x491980
-    bool HasPendingReport();                                    // 0x491a00
-    void ShowRadioMessage(CGameSim* sim, CLogbook* log, char* text, bool sound, char* from, char* title);   // 0x4917d0
-    void SendContactReport(CGameSim* sim);                     // 0x492a30
-    void Report();                                              // 0x491be0 (weather report)
-    void PlayCrewSound(int id); void AddContact(sUnitContact* c);   // 0x492800, 0x491f70
-    void SendPatrolReport(CGameSim* sim);                       // 0x491020
-    char* FormatContactReport(char* fmt, char* out, int* type, int* aspect, int* bearing,
-                              bool repeat, bool keepSpeed);     // 0x491d00
-};
+#include "RadioReports.h"
 
 CRadioReports* g_pRadioReports;     // 0x55408c
 

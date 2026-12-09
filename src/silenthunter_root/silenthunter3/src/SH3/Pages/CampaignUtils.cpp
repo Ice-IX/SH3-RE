@@ -45,10 +45,7 @@ void UpdateCareerAfterDays();                   // 0x442760
 extern int g_gameMode;                          // 0x5fd914  0..7: career / single mission / museum / custom
 extern CIniFile g_playerSubIni_7;               // 0x5fed58  (gameinfo.cpp)
 extern int g_subVersion;                        // 0x5f6040
-class CRadioReports {
-public:
-    void ShowRadioMessage(CGameSim* sim, CLogbook* log, char* text, bool sound, char* from, char* title);  // 0x4917d0
-};
+#include "../../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (PageNetClassament.cpp)
 extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version): "SSTypeIIA"...
 // SimData CUnit (opaque in SimData.h) as read here.

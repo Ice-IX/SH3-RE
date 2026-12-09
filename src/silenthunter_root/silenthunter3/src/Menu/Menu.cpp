@@ -55,10 +55,7 @@ public:
     CGameInfo *m_career;                                    // +0x83c
 };
 int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
-class CRadioReports {
-public:
-    bool HasPendingReport();                                // 0x491a00
-};
+#include "RadioReports.h"
 struct CMenuGameV {                                         // CGame (SH3/Game.h)
     char _pad_000[0xd8];
     CGameSim *m_sim;                                        // +0xd8

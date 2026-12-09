@@ -168,11 +168,7 @@ char* GetGridName(CEarthCoords* pos, bool spaces);  // UnitUtils.cpp 0x4b8030
 
 
 
-class CRadioReports {
-public:
-    bool AreRadioReportsOn();                                   // 0x491980 (Menu/RadioReports.cpp)
-    void ShowRadioMessage(CGameSim* sim, class CLogbook* log, char* text, bool sound, char* from, char* title);   // 0x4917d0 (Menu/RadioReports.cpp)
-};
+#include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
 #ifndef MISCONTACTS_H   // (MisEvTrigObj.cpp includes MisContacts.h first: its .rdata head 0x529e68 is that header's kContactUnknown; MisTDC.cpp does not)
 struct CContactsManager {

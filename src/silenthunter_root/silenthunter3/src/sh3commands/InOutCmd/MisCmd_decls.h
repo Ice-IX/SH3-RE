@@ -131,13 +131,7 @@ public:
 };
 extern CGame *g_pGame;                  // 0x5449b0
 
-class CRadioReports
-{
-public:
-    bool HasPendingReport();                        // 0x491a00
-    void SendContactReport(CGameSim *sim);        // 0x492a30
-    void SendPatrolReport(CGameSim *sim);        // 0x491020
-};
+#include "../../Menu/RadioReports.h"
 extern CRadioReports *g_pRadioReports;  // 0x55408c
 
 // The gui dials manager (Menu library, ../Menu/Gui/Dials.h, data/menu/cfg/Dials.cfg).  The dial

@@ -30,11 +30,7 @@ public:
 extern CPageMessage* g_pExitPrompt_r3;      // 0x54499c (SH3/Game.cpp)
 char* GetMenuString(int id);                // 0x403ed0 (SH3/Game.cpp)
 class CLogbook;
-class CRadioReports                         // Menu/RadioReports.cpp
-{
-public:
-    void ShowRadioMessage(CGameSim* sim, CLogbook* log, char* text, bool sound, char* from, char* title);   // 0x4917d0
-};
+#include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;      // 0x55408c
 class CGameInfoTorpedo                      // game/GameInfoSensor.h
 {

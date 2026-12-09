@@ -102,11 +102,7 @@ struct sUnitContact
 };
 extern sUnitContact *g_pOwnContact;   // 0x554698
 
-class CRadioReports
-{
-public:
-    void Report();             // 0x491be0
-};
+#include "../../Menu/RadioReports.h"
 extern CRadioReports *g_pRadioReports;   // 0x55408c
 
 // sh3.exe free functions (cdecl).

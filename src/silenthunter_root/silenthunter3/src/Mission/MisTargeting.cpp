@@ -65,9 +65,7 @@ public:
     static float GetAAGunsSelectionRange();     // 0x4c1450
 };
 
-class CRadioReports {                           // Menu/RadioReports.cpp
-public: void AddContact(sUnitContact* c);       // 0x491f70
-};
+#include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.cpp)
 
 struct SSceneEntry {                // entry of a view's object list

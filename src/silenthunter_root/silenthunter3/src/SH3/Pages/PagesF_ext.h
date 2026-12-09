@@ -195,13 +195,7 @@ void CountLogPages(int* pages, CLogMessage* list, MenuItem* item);              
 void DrawLogText(void* cam, int page, int pages, MenuItem* item, CLogMessage* list, char* buffer);   // 0x4498c0
 
 // ---- the radio reports (0x491000-0x493000; menu texts 4030/4031 "Send Status/Contact Report").
-class CRadioReports {
-public:
-    void OnPatrolEnd(CGameSim* sim);                                            // 0x490db0
-    void SendPatrolReport(CGameSim* sim);                                       // 0x491020
-    bool HasPendingReport();                                                    // 0x491a00
-    void SendContactReport(CGameSim* sim);                                      // 0x492a30
-};
+#include "../../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;                                          // 0x55408c (PageNetClassament.cpp)
 
 // ---- mission log message lists (CGameSim::m_7ec + 0x27c8 / 0x27d8, Mission).
