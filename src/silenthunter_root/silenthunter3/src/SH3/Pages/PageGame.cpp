@@ -304,17 +304,6 @@ struct IPlayerNamesG {                  // the local multiplayer object's 0xab05
     virtual int GetLocalWorld();                // slot 10 (+0x28)
 };
 struct SUnitInfoG { char _pad_0[0x60]; int m_60; };         // +0x60  1, 2: a player's unit
-struct SUnitBoxG { char _pad_0[0x70]; float m_box[6]; };    // +0x70  min x, y, z, max x, y, z
-struct SUnitGeomG {
-    char _pad_0[0x28];
-    SUnitBoxG* m_28;                    // +0x28
-    char _pad_2c[0x6c - 0x2c];
-    Transform3D m_6c;                   // +0x6c
-};
-struct SUnitObjG {
-    char _pad_0[0x2c];
-    SUnitGeomG* m_2c;                   // +0x2c
-};
 struct SUnitCtlListG {                  // the player-unit controller (0x2dd7aa04) of CGameSim::m_7f8
     virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
     virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
@@ -324,26 +313,26 @@ struct SUnitCtlListG {                  // the player-unit controller (0x2dd7aa0
     virtual sAutoList* GetPlayers();    // slot 17 (+0x44)
     virtual sAutoList* GetTorpedoes();  // slot 18 (+0x48)
 };
-struct SUnitNodeG { void* _vt; SUnitNodeG* next; int _8; sObject* m_obj; };   // +0x0c
+struct SUnitNodeG { void* _vt; SUnitNodeG* next; int _8; sController* m_obj; };   // +0x0c the unit's controller
 
 // Draws a player's name above a unit (data: the unit's CUnit, state 1 or 2).
 // STUB: SH3 0x0044c860 -- logic complete; esi/edi swapped (the original keeps cam in esi and the names object in edi)
-void DrawPlayerName(sCamera* cam, sObject* obj, SUnitInfoG* data, unsigned int color, float height)
+void DrawPlayerName(sCamera* cam, sController* obj, SUnitInfoG* data, unsigned int color, float height)
 {
     IMultiplayerSession* session = GetMultiplayerMaster();
     sRuntimeInstance* local = session ? session->GetLocal() : NULL;
     IPlayerNamesG* names = !local ? NULL : (IPlayerNamesG*)local->Message(0xab0550ba, 0, 0);
-    SUnitGeomG* geom = ((SUnitObjG*)obj)->m_2c;
+    sObject* geom = (sObject*)obj->target;
     if (geom && names) {
         float scr[2];
-        float* box = geom->m_28->m_box;
+        float* box = geom->geometry->bboxMin;   // {min, max}: bboxMax follows
         float p[3];
         p[0] = (box[3] + box[0]) * 0.5f;
         p[1] = box[4];
         p[2] = (box[5] + box[2]) * 0.5f;
-        TransformPoint(p, &geom->m_6c, p);
+        TransformPoint(p, &geom->world, p);
         p[1] += height;
-        VectorInverseTransform(p, *(Transform3D*)((char*)cam + 0x6c), p);
+        VectorInverseTransform(p, cam->world, p);
         FastNormalize(p, p);
         p[0] *= 10.0f;
         p[1] *= 10.0f;
@@ -370,11 +359,11 @@ void CPageGame::DrawPlayerNames(sCamera* cam)
 {
     if (STAB_SEL(GetMultiplayerMaster() && GetMultiplayerMaster()->GetMode() == 1, GetMultiplayerMaster()->GetMode() == 1)) {   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
         CGameSim* sim = g_pGame->m_sim;
-        if (*(int*)((char*)cam + 0x108) == *(int*)(*(char**)((char*)sim + 0xc4) + 0x2240) && sim->m_7f8) {
+        if ((int)cam->worldObject == *(int*)(*(char**)((char*)sim + 0xc4) + 0x2240) && sim->m_7f8) {
             SUnitCtlListG* ctl = (SUnitCtlListG*)utl::FindCtl(sim->m_7f8, 0x2dd7aa04, false);
             if (g_pGame->m_net.m_showNamesOnTorpedos) {
                 for (SUnitNodeG* n = (SUnitNodeG*)ctl->GetTorpedoes(); n; n = n->next) {
-                    sObject* obj = n->m_obj;
+                    sController* obj = n->m_obj;
                     sRuntimeInstance* owner = *(sRuntimeInstance**)((char*)obj + 0x84);
                     SUnitInfoG** info;
                     if (owner && (info = (SUnitInfoG**)owner->Message(0x9b191bf3, 0x4b911073, 0)) != NULL && *info &&
@@ -384,7 +373,7 @@ void CPageGame::DrawPlayerNames(sCamera* cam)
             }
             if (g_pGame->m_net.m_showPlayersNames) {
                 for (SUnitNodeG* n = (SUnitNodeG*)ctl->GetPlayers(); n; n = n->next) {
-                    sObject* obj = n->m_obj;
+                    sController* obj = n->m_obj;
                     SUnitInfoG** info = (SUnitInfoG**)obj->Message(0x9b191bf3, 0x4b911073, 0);
                     if (info && *info && ((*info)->m_60 == 1 || (*info)->m_60 == 2))
                         DrawPlayerName(cam, obj, *info, 0xffff77ff, 0.2f);
