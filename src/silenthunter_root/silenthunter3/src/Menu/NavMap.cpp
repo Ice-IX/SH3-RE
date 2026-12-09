@@ -361,11 +361,7 @@ public:
 };
 extern CMenuStrings g_MenuStrings;      // 0x566058
 // Mission/MisFight.h
-class CContactSettings {
-public:
-    int GetSpeedClass(float speed, int category, int unitType); // 0x4c0370
-};
-extern CContactSettings g_ContactSettings;  // 0x554aa0
+#include "../Mission/ContactSettings.h"
 char* GetCompassName(float heading);                            // 0x448a50 (MenuUtils)
 char* GetEmptyContactName();                                    // 0x4b2700 (MisContacts; called with an argument)
 

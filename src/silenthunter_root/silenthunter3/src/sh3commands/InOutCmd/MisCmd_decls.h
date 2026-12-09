@@ -46,13 +46,7 @@ public:
 };
 extern CContactsManager *g_pContactsMgr;    // 0x5546a0
 
-class CContactSettings
-{
-public:
-    int GetRangeClass(float range);                             // 0x4c0340
-    int GetSpeedClass(float speed, int category, int unitType); // 0x4c0370
-};
-extern CContactSettings g_ContactSettings;  // 0x554aa0
+#include "../../Mission/ContactSettings.h"
 
 float BearingTo(class CEarthCoords *from, float heading, CEarthCoords *to);  // 0x490a10 (RadioReports.cpp)
 bool IsBowAspect(CEarthCoords *pos, float *heading, CEarthCoords *viewer, float limit);   // 0x490a70

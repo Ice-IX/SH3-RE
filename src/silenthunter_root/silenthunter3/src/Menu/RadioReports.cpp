@@ -642,11 +642,7 @@ void CRadioReports::Report()
 struct CSubTargeting;
 extern CSubTargeting* g_pSubWeapon;                             // 0x5546c4 (MisContacts.cpp)
 // Mission/MisFight.h
-class CContactSettings {
-public:
-    int GetSpeedClass(float speed, int category, int unitType); // 0x4c0370
-};
-extern CContactSettings g_ContactSettings;                      // 0x554aa0 (MisFight.cpp)
+#include "../Mission/ContactSettings.h"
 static float s_lastSpeed = 0.0f;                                // 0x554090
 static int s_lastBearing = 0;                                   // 0x554094
 

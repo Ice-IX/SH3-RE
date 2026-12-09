@@ -26,18 +26,7 @@ int __cdecl GetUnitCategory(int type);                      // 0x47b6b0
 // (distances: sh3.exe's CEarthCoords::FastDistanceTo, 0x4ab260)
 
 // --- Views of objects owned by other TUs (only the members used here) -------------
-class CContactSettings {            // MisFight.cpp, g_ContactSettings (0x554aa0)
-public:
-    float m_displayRangeOpportunity;   // +00
-    float m_displayRangeImportant;     // +04
-    int m_minSize[4];                  // +08
-    int m_decayImportantRadio;         // +18
-    int m_decayOpportunityRadio;       // +1c
-    int m_decayImpreciseSensor;        // +20
-    int m_decayPreciseSensor;          // +24
-    int GetSizeClass(int count);       // 0x4c0320
-};
-extern CContactSettings g_ContactSettings;
+#include "ContactSettings.h"
 
 class CCrewAIConfig {               // MisFight.cpp
 public:

@@ -484,12 +484,7 @@ void CRadioMessageList::Update(int x, int y, long date, long time)
 // ---------------------------------------------------------------------------
 // CMisUnitsConfig: radio contact reports of units within reporting range of the player
 // ---------------------------------------------------------------------------
-class CContactSettings {        // MisFight.h (Contacts.cfg)
-public:
-    float m_displayRangeOpportunity;   // +00
-    float m_displayRangeImportant;     // +04
-};
-extern CContactSettings g_ContactSettings;     // 0x554aa0
+#include "ContactSettings.h"
 
 // A radio contact report (sensor flag 0x40) of a unit within the display range: types 0-13 use
 // Contacts.cfg's "important" range, others the "opportunity" range (km).  ReportGroup and
