@@ -274,7 +274,7 @@ NETSTREAM_NOINLINE (PageBarracks). Found: sh3.exe carries 48 absolute `__FILE__`
 relative `__FILE__`, e.g. /d1trimfile, V1 shows only string contents).
 **C2 done** apart from V3 (one run for the batch, section 1).
 
-**C3 report (2026-12-08, in progress).** *Property-table offsets*: `src/tests/cleanup/prop_offsets.py` rewrites a
+**C3 report (2026-12-08).** *Property-table offsets*: `src/tests/cleanup/prop_offsets.py` rewrites a
 literal offset as `offsetof(T, member)` with an `ENG_ASSERT_OFFSET(T, member, value)` after the function, where T and
 the member are certain: T from the runtime class (`TClass::TClass`, `TRuntime<T, ..>::RuntimeClass`,
 `T::Base::RuntimeClass`, an `XBase` typedef, `CRuntimeX` / `sRuntimeX` -> `CX` / `sX`, or the one class it
@@ -287,6 +287,34 @@ tool lists them. Checks: V1 PASS on all 28 images; every changed TU compiles wit
 EngAlloc address spilled to a frame slot and called through it is now followed for the line mask.
 `/OPT:WIN98`, the implibdata import libraries and the PCHs are already left out of the VS2022 build by
 vs/gen_projects.py (like the Placeholders): they go with the VC7.1 recipes (C10) unless a source-level part remains.
+*The 14 byte-matching defines*, one commit each (V1 and compare_image on all 28 images, VC7.1 compile of the changed
+TUs): V1 PASS for TRUNTIME_ACCEPT_EXPR, MSGNET_INLINE_IBASEOBJECT_DTOR, MSGNET_INLINE_ISAVELOAD_DTOR,
+KERNEL_PLAIN_SMATERIAL_CTOR, SH3_COMMAIN_OB2 (with PageComMain's dead /Ob1 fallback) and KERNEL_DEFER_OPERATORS (the
+clients' own operator copies, forward declarations and late EngOperators.h includes removed: Kernel.h gives every
+client the one set). Changed code, all with the same calls in the same order (src/tests/cleanup/call_seq.py) unless
+said: TRUNTIME_CFG_ALL_FIRST (one CameraManager CreateInstance, two independent stores swapped); TRUNTIME_PLAIN_NEW
+(40 Clone/CreateInstance lose the EH state, the C2 category); MSGNET_INLINE_SIDNET_EQ (CPageGame::Refresh calls the
+same import through a register); KERNEL_INLINE_AUTOPOINTER_COPY (CCameraManager's copy constructor, registers);
+KERNEL_CTL_DTOR_SPEC (six TConfiguratorCtl deleting destructors, registers and import caching);
+PROPERTY_NOINLINE_GROUP_CTORS and _CSTRPROP_CTOR (56 functions, registers and import caching, plus 4 constructor
+unwind maps); KERNEL_IMPLICIT_SCONTROLLER_DTOR (46 SH3Sim destructors: 38 call Kernel's ~sController where the
+implicit inline one called ~sRefTarget; the export is one jmp to ~sRefTarget). *Header opt-ins*:
+MSGNET_CREATOR_GETCREATOR_FIRST changed emission order only (GetCreator is TObjectCreator's only new virtual, so its
+slot follows the base's in every TU: sh3.exe's 23 TObjectCreator vftables are equal; V1 PASS); INOUTCMD_CLASS_NAME_ARG
+(every global passed its class token, the default name: V1 PASS); NETSTREAM_NOINLINE (the default noinline helpers
+everywhere: PageBarracks' CPageNetObject::Serialize now calls ReadInt / WriteByte / ReadByte, 12 each, where VS2022
+had inlined them, and SerializeFloat is inlined into it; its floats only pass through movss, float_ops 0 -> 0).
+*Absolute paths*: /d1trimfile makes __FILE__ relative to the repository and /PDBALTPATH:%_PDB% leaves only the PDB
+name in the debug directory (vs/props/sh3.common.props): no build-folder string in any image (253 __FILE__ strings
+and 28 PDB paths before); V1 --file-neutral PASS. Stale mentions of the removed defines are gone from comments and
+build.json texts; ENGINE_HEADERS.md has a note on top (its dated sections are the record of the VC7.1 work);
+re/tools' VC7.1 search scripts still name KERNEL_DEFER_OPERATORS. *Tools*: call_seq.py (the call targets of every
+function V1 reports, cached imports followed per register); V1: a register holding EngAlloc's address followed along
+forward jumps, relative branches tokenised by their offset in the function (a callee laid out right behind its caller
+showed as a changed caller), the ??_U sink (operator new[](size, file, line): the character class matched only ??2),
+operand-sized constants in relocated images, --file-neutral. Baseline advanced after each code-changing step
+(build/cleanup_base/BASE_COMMIT.txt). re/tests: 268 passed, the same 31 failures as after C1 (test_c2frame /
+test_c2sched cannot import here: re/experiments/c2probe is local to the main checkout). **C3 done** apart from V3 (the after-C3 milestone).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
