@@ -314,7 +314,8 @@ forward jumps, relative branches tokenised by their offset in the function (a ca
 showed as a changed caller), the ??_U sink (operator new[](size, file, line): the character class matched only ??2),
 operand-sized constants in relocated images, --file-neutral. Baseline advanced after each code-changing step
 (build/cleanup_base/BASE_COMMIT.txt). re/tests: 268 passed, the same 31 failures as after C1 (test_c2frame /
-test_c2sched cannot import here: re/experiments/c2probe is local to the main checkout). **C3 done** apart from V3 (the after-C3 milestone).
+test_c2sched cannot import here: re/experiments/c2probe is local to the main checkout). Accepted by the user (2026-12-08): the ~sController call of KERNEL_IMPLICIT_SCONTROLLER_DTOR and the
+changed inlining of NETSTREAM_NOINLINE. **C3 done** apart from V3 (the after-C3 milestone).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
