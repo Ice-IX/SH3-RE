@@ -3,13 +3,8 @@
 // declare the members these pages touch.)
 #pragma once
 
-// ---- Mission (MisEvTrigObj.cpp / MisContacts.cpp): the player's TDC.
-class CTDC {
-public:
-    bool IsTubeReady(int t);                // 0x4b61e0
-    bool IsTubeBusy(int t);                 // 0x4b6230 (MisEvTrigObj.cpp)
-    int GetTubeCount();                     // 0x4b6350
-};
+// ---- Mission: the player's TDC.
+#include "../../Mission/TDC.h"
 struct CSubTargeting {
     CTDC* m_pTDC;                           // +0x00
 };

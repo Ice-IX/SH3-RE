@@ -239,16 +239,8 @@ public:
     SubSnorkel   *m_snorkel;    // +0x4b4
 };
 
-// The torpedo data computer (Mission MisEvTrigObj.h: CTDC, whose first member is a CTargetPtr).
-class CTargetPtr
-{
-public:
-    sAutoPointer m_ptr;         // +0x00 tube system of the targeted unit
-    // 0x4b6080: sh3.exe's own `return m_ptr.Get();` (Kernel.h's sAutoPointer::Get is dllimport)
-    sRefTarget *Get();                      // 0x4b6080
-    void Clear();                           // 0x4b6090
-    sRuntimeInstance *Set(sRuntimeInstance *obj);   // 0x4b6fa0
-};
+// The torpedo data computer (Mission's CTDC / CTargetPtr).
+#include "../../Mission/TDC.h"
 // Target record of a launched torpedo (EngAlloc'd by SubCmd::FireTorpedo into the torpedo's +0xa0):
 // the selected part (g_nSelPart or -1), the runtime ID of the target's 3-D object, the tube.
 // our names (layout from 0x511e8f-0x511eb7).
@@ -274,64 +266,6 @@ struct STube                    // Mission MisEvTrigObj.h
     bool  m_b2c;                // +0x2c (selects message 0x289 instead of 0x298 while reloading)
     PAD(0x2d, 0x30);
     float m_fFlooding;          // +0x30
-};
-class CTDC
-{
-public:
-    CTargetPtr m_target;        // +0x00
-    PAD(0x2c, 0x34);
-    bool  m_bManualSpeed;       // +0x34 (FireTorpedo: fire every selected tube, fanned)
-    PAD(0x35, 0x60);
-    union {
-        // FireTorpedo reads +0x8c/+0x90 as m_fParams[stern ? 12 : 11] (the setne / dead `add 0xb` of
-        // 0x511eb4 and 0x51222e): the TDC values are an indexed float array. FITTED union.
-        float m_fParams[16];    // +0x60
-        struct {
-            float m_fObsBearing;    // +0x60
-            float m_fObsRange;      // +0x64
-            PAD(0x68, 0x84);
-            float m_fTorpSpeed;     // +0x84
-            float m_fTorpRunSpeed;  // +0x88
-            float m_f8c;            // +0x8c bow tube value
-            float m_f90;            // +0x90 stern tube value
-            PAD(0x94, 0x9c);
-            float m_fFireAngle;     // +0x9c degrees
-        };
-    };
-    int   m_nSolution;          // +0xa0 0 none, 1 bow tubes only, 2 stern tubes only
-    int  GetNextTube(int t);                // 0x4b60c0 (MisEvTrigObj.cpp)
-    bool IsTubeSelected(int t);             // 0x4b60a0 (MisEvTrigObj.cpp)
-    int  CountSelected();                   // 0x4b6100
-    float GetF5c();                         // 0x4b61d0 (spread angle of a salvo)
-    bool IsTubeReady(int t);                // 0x4b61e0
-    bool IsTubeOpen(int t);                 // 0x4b6280
-    int  IsSternTube(int t);                // 0x4b62a0
-    STube *GetTube(int t);                  // 0x4b62e0
-    int  GetTubeCount();                    // 0x4b6350
-    int  CountTorpedoes(int *counts);       // 0x4b6370
-    void SetTubesSpeed(bool on, int t);     // 0x4b6d90
-    // ExecuteCmd's TDC orders (names and signatures as in Mission MisEvTrigObj.h)
-    void SetF5c(float v);                   // 0x4b61b0
-    bool SetBearing(float v, bool solve, bool force);   // 0x4b6510
-    bool SetRange(float v, bool solve, bool force);     // 0x4b65a0
-    bool SetAoB(float v, bool solve, bool force);       // 0x4b65f0
-    bool SetSpeed(float v, bool solve, bool force);     // 0x4b6640
-    bool SetF70(float v);                   // 0x4b6700
-    bool SetTorpSpeed(float v, bool solve); // 0x4b6730
-    bool SetTorpedoFlag(int v);             // 0x4b67d0
-    float GetSpeedTableEntry(int i);        // 0x4b6820
-    void SetTorpedoDepth(float v);          // 0x4b6990
-    void SetTorpedoSpread(float v);         // 0x4b6a10
-    void SetTorpedoParam8c(float v);        // 0x4b6a90
-    void SetTorpedoParam94(float v);        // 0x4b6b10
-    void ApplyObservation(bool partial, bool relative); // 0x4b6c50
-    bool SetLock(int mode);                 // 0x4b6d30
-    bool SelectTube(int tube, bool exclusive);  // 0x4b6ff0
-    void SelectTubeKey(int n);              // 0x4b72c0
-    void SelectSalvo(int i);                // 0x4b7380
-    int  CycleTube(int dir);                // 0x4b73b0
-    void SetManualMode(bool manual);        // 0x4b7510
-    bool SetTorpRunSpeed(float v, bool solve);  // 0x4b7710
 };
 // Player-side helper driving the boat's weapon stations (Mission MisFight.h; CSubTargeting +0x24).
 class CWeaponStations

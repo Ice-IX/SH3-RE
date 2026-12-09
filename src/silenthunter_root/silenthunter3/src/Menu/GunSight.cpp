@@ -10,12 +10,8 @@
 extern bool g_b5449a8_y9;                       // 0x5449a8 (Game.cpp)
 extern CMenuFontList* g_pMenuFonts;             // 0x544998
 
-// Mission (MisContacts.cpp / MisEvTrigObj.cpp): the player's weapon.
-class CTargetPtr {
-public:
-    sAutoPointer m_ptr;
-    sRefTarget* Get();                          // 0x4b6080
-};
+// Mission: the player's weapon.
+#include "../Mission/TDC.h"
 struct CSubTargeting {
     CTargetPtr* m_pSel;                         // +0x00
 };

@@ -158,34 +158,7 @@ public:
     char _d0[0xe8 - 0xd0];
     SPattern* m_pattern;                            // +e8
 };
-class CTDC {
-public:
-    char _00[0x34];
-    bool m_bManualSpeed;        // +34
-    char _35[0x70 - 0x35];
-    float m_f70;                // +70
-    float m_fBearing;           // +74
-    float m_fRange;             // +78
-    float m_fAoB;               // +7c
-    float m_fSpeed;             // +80
-    float m_fTorpSpeed;         // +84
-    char _88[0x9c - 0x88];
-    float m_fFireAngle;         // +9c
-    int m_nSolution;            // +a0
-    bool m_bLocked;             // +a4
-    bool IsTubeSelected(int t);                                 // 0x4b60a0
-    int GetFirstTubeNumber();                                   // 0x4b6140
-    int GetTubeData0();                                         // 0x4b6180
-    float GetF5c();                                             // 0x4b61d0
-    bool IsTubeReady(int t);                                    // 0x4b61e0
-    bool IsTubeBusy(int t);                                     // 0x4b6230
-    bool IsTubeOpen(int t);                                     // 0x4b6280
-    int IsSternTube(int t);                                     // 0x4b62a0
-    CTorpedo* GetTorpedo(int t);                                // 0x4b6310
-    int GetTubeCount();                                         // 0x4b6350
-    int CountTorpedoes(int* counts);                            // 0x4b6370
-    bool IsWireGuided(int t);                                   // 0x4b6940
-};
+#include "../../Mission/TDC.h"
 class CGunTargeting {
 public:
     char _00[0x2c];

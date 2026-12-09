@@ -23,27 +23,7 @@ bool SendCommand(int cmd, int p1, int p2, int p3);                              
 
 // ---- Mission (MisEvTrigObj.h): the torpedo data computer; only what the TDC page calls.
 class CTorpedo;
-class CTDC {
-public:
-    char _pad_00[0x34];
-    bool m_bManualSpeed;            // +0x34
-    char _pad_35[0xa4 - 0x35];
-    bool m_bLocked;                 // +0xa4
-
-    bool IsTubeSelected(int t);                                                 // 0x4b60a0
-    void SetTubeData(int i, int v);                                             // 0x4b6190
-    bool IsTubeReady(int t);                                                    // 0x4b61e0
-    bool IsTubeBusy(int t);                                                     // 0x4b6230
-    int IsSternTube(int t);                                                     // 0x4b62a0
-    CTorpedo* GetTorpedo(int t);                                                // 0x4b6310
-    int GetTubeCount();                                                         // 0x4b6350
-    int CountTorpedoes(int* counts);                                            // 0x4b6370
-    bool SetLock(int mode);                                                     // 0x4b6d30
-    bool SelectTube(int tube, bool exclusive);                                  // 0x4b6ff0
-    void SetManualMode(bool manual);                                            // 0x4b7510
-    bool IsManualSpeed() { return m_bManualSpeed; }
-    bool IsLocked() { return m_bLocked; }
-};
+#include "../../Mission/TDC.h"
 
 // ---- Mission (MisTargeting.cpp): the player's weapon/targeting object (0x28 bytes; CGame::m_e0, g_pSubWeapon).
 struct SContactObject; struct CSubTargeting { CSubTargeting(SContactObject* player, SContactObject* scene, void* mission, void* p); ~CSubTargeting();   // 0x4b4bd0, 0x4b4c20

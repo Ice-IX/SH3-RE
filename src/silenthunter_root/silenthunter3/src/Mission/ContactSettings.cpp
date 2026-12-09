@@ -783,13 +783,7 @@ struct SStationCtl {             // weapon controller seen by the torpedo-room o
 
 // Torpedo targeting view of g_pSubTargeting (MisContacts.cpp CSubTargeting / MisEvTrigObj.h CTDC).
 class CTubeSystem;   // MisEvTrigObj.h (0x4b82c0 takes the TDC's tube system)
-class CTDC {
-public:
-    int GetNextTube(int t);             // 0x4b60c0
-    int IsSternTube(int t);             // 0x4b62a0
-    char _a[0x2c];
-    CTubeSystem* m_pTubes;              // +2c
-};
+#include "TDC.h"
 struct SSubTargetingView { CTDC* m_pTDC; };
 int ComputeFiringSolution(CTubeSystem* tubes, float bearing, float range, float aob, float speed,
                           float torpSpeed, float minRange, float* gyro, float* gyro2);   // 0x4b82c0

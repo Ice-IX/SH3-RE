@@ -10,23 +10,13 @@
 #include "Periscope.h"
 #include "MenuStub.h"
 extern const float g_pp5298b8 = -1e10f;   // FITTED (fableL7): the object's plain .rdata is one -1e10f at 0x5298b8 that no code reads, in front of the first literal "x0" (the TDC "unset" value, MisTDC.obj's 0x529e88: a named header constant whose uses fold; name unknown)
-// SH3 (Game.cpp; same declarations as SH3/Pages/PagesF_ext.h, which this TU does not include:
-// its CTDC view lacks the observation members)
+// SH3 (Game.cpp; same declarations as SH3/Pages/PagesF_ext.h)
 bool IsPageActive(unsigned id);                                                  // 0x402b00
 sRuntimeInstance* SendGameMessage(unsigned id, int msg, unsigned p1, unsigned p2, int* result);   // 0x402b50
 bool SendCommand(int cmd, int p1, int p2, int p3);                              // 0x50fa20
 void ResetMenuCursor();                                         // 0x448d50 (MenuMovie.cpp)
 
-// Mission (MisEvTrigObj.h): the torpedo data computer, observation values.
-class CTDC {
-public:
-    char _pad_00[0x64];
-    float m_fObsRange;              // +0x64
-    float m_fObsAoB;                // +0x68
-    float m_fObsSpeed;              // +0x6c
-    float m_f70;                    // +0x70  value being edited
-    void ApplyObservation(bool partial, bool relative);                         // 0x4b6c50
-};
+#include "../Mission/TDC.h"
 #define TDC_UNSET 0xd01502f9
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 struct CSubTargeting {

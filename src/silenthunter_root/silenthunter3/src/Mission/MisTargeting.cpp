@@ -106,19 +106,7 @@ struct SCamera;
 struct SUnitEntry;
 struct SPickObject;
 
-class CTDC {                        // MisEvTrigObj.cpp: the torpedo data computer
-public:
-    char _a[0x34];
-    bool m_bManualSpeed;            // +34
-    char _b[0xa4 - 0x35];
-    bool m_bLocked;                 // +a4
-    char _c[0xa8 - 0xa5];
-    CTDC(class CTubeSystem* tubes); // 0x4b77d0 (MisTDC.cpp's signature)
-    void Destroy();                 // 0x4b6f80, the destructor (a plain member: no ??_G emitted here; MisTDC.cpp defines it as ~CTargetPtr, and a real destructor call here moves ~CSubTargeting in the emission order)
-    bool IsInFiringEnvelope(bool part);     // 0x4b6df0
-    void Observe(struct STdcContact* own, STdcContact* source, bool aimed, bool fire);   // 0x4b7600 (MisTDC.cpp)
-    void ApplyObservation(bool realistic, bool b); bool SetObsBearing(float v); void SetObservedBearing(float v);  // 0x4b6c50; 0x4b6690, 0x4b6c30 (MisEvTrigObj.cpp)
-};
+#include "TDC.h"
 
 class CMisSelection {               // MisSelection.cpp
 public:
@@ -894,6 +882,5 @@ void CSubTargeting::Update(float dt)
     m_pStations->Update(dt);
 }
 #if _MSC_VER >= 1900   // VS2022: CTDC::Destroy gets its own definition. The VC7.1 build has none: its alias filler (recipe.json "aliases") binds the name to ~CTargetPtr, the same code (sh3.exe 0x4b6f80)
-class CTargetPtr { public: ~CTargetPtr(); };   // Mission/MisEvTrigObj.h; defined in MisTDC.cpp
-void CTDC::Destroy() { reinterpret_cast<CTargetPtr*>(this)->~CTargetPtr(); }   // the TDC's only member with a destructor is m_target (CTargetPtr) at +0
+void CTDC::Destroy() { m_target.~CTargetPtr(); }   // the TDC's only member with a destructor (~CTargetPtr: MisTDC.cpp)
 #endif

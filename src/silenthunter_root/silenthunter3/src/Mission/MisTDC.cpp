@@ -420,8 +420,8 @@ bool CTDC::Solve(bool force)
     if (t != -1 && !(m_pTubes->m_pTubes[t].m_fAngle >= 0.0f))
         gyro = gyro2;
     m_fFireAngle = gyro;
-    m_f8c = m_pTubes->m_fF12c;
-    m_f90 = m_pTubes->m_fF130;
+    m_fRunTime[0] = m_pTubes->m_fF12c;
+    m_fRunTime[1] = m_pTubes->m_fF130;
     return true;
 }
 

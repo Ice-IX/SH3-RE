@@ -346,30 +346,7 @@ public:
     char _t04[0x120 - 4];
     float m_fLegSpacing;                            // +120
 };
-class CTDC {
-public:
-    char _00[0x34];
-    bool m_bManualSpeed;                // +34 (spread salvo)
-    char _35[0x60 - 0x35];
-    union {
-        // Indexed TDC values from +60: DrawAttackView 0x4a7190 reads the run time as m_fParams[stern ? 12 : 11]
-        // (evidence: the original's dead `add ecx,0xb` after `setne cl / fld [edx+ecx*4+0x8c]`).
-        float m_fParams[13];            // +60
-        struct {
-            char _60[0x88 - 0x60];
-            float m_fTorpRunSpeed;      // +88
-            float m_fRunTime[2];        // +8c bow / stern
-        };
-    };
-    char _94[0x9c - 0x94];
-    float m_fFireAngle;                 // +9c degrees
-    int m_nSolution;                    // +a0 bit 0 bow, bit 1 stern
-    int CountSelected();                                        // 0x4b6100
-    int GetNextTube(int t);                                     // 0x4b60c0 (out-of-line copy)
-    int IsSternTube(int t);                                     // 0x4b62a0
-    CTorpedo* GetTorpedo(int t);                                // 0x4b6310
-    float GetF5c();                                             // 0x4b61d0 (spread angle)
-};
+#include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 struct CSubTargeting {
     CTDC* m_pTDC;                       // +00

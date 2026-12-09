@@ -107,19 +107,7 @@ struct SCamera;
 struct SUnitEntry;
 struct SPickObject;
 
-class CTDC {                        // MisEvTrigObj.cpp: the torpedo data computer
-public:
-    char _a[0x34];
-    bool m_bManualSpeed;            // +34
-    char _b[0xa4 - 0x35];
-    bool m_bLocked;                 // +a4
-    char _c[0xa8 - 0xa5];
-    CTDC(class CTubeSystem* tubes); // 0x4b77d0
-    void Destroy();                 // 0x4b6f80, the destructor (a plain member: no ??_G emitted here)
-    bool IsInFiringEnvelope(bool part);     // 0x4b6df0
-    void Observe(struct STdcContact* own, STdcContact* source, bool aimed, bool fire);   // 0x4b7600 (MisTDC.cpp)
-    void ApplyObservation(bool realistic, bool b); bool SetObsBearing(float v); void SetObservedBearing(float v);  // 0x4b6c50; 0x4b6690, 0x4b6c30 (MisEvTrigObj.cpp)
-};
+#include "TDC.h"
 
 class CMisSelection {               // MisSelection.cpp
 public:

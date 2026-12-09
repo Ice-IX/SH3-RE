@@ -31,16 +31,7 @@
 STAB_SWITCH(PeriscopeNameLength, 1)   // UI-34
 STAB_SWITCH(FixScopeTargetPointer, 1) // A3-G2-14
 #line 20
-// Mission (MisEvTrigObj.h): the torpedo data computer (this TU's view; PagesF_ext.h has a
-// smaller one, so this TU does not include it).
-class CTDC {
-public:
-    bool IsTubeSelected(int t);                                                 // 0x4b60a0
-    bool IsTubeReady(int t);                                                    // 0x4b61e0
-    bool IsTubeBusy(int t);                                                     // 0x4b6230
-    int IsSternTube(int t);                                                     // 0x4b62a0
-    int GetTubeCount();                                                         // 0x4b6350
-};
+#include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 struct CSubTargeting {
     CTDC* m_pTDC;                   // +0x00

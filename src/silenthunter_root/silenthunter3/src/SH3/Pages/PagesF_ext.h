@@ -66,12 +66,7 @@ class CTorpedo { public:            // Mission MisEvTrigObj.h
     char _pad_00[0xa8];
     int m_type;                     // +0xa8  string id - 0x3d4
 };
-class CTDC {
-public:
-    int IsSternTube(int t);                                                     // 0x4b62a0
-    CTorpedo* GetTorpedo(int t);                                                // 0x4b6310
-    int GetTubeCount();                                                         // 0x4b6350
-};
+#include "../../Mission/TDC.h"
 struct CSubTargeting {
     CTDC* m_pTDC;                   // +0x00
     bool LockTDC(); void* GetSelectionB();                                      // 0x4b4750, 0x4b4110
