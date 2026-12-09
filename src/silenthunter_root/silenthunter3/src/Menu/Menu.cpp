@@ -37,7 +37,7 @@ public:
     bool m_1fea5c;                                          // +0x1fea5c
 };
 struct SOfficerOrders { int m_00, m_04, m_08, m_0c, m_10; };
-struct CAIOfficersSettings {                                // CGameSim+0x7f0 (SaveMsgs.cpp)
+struct CAIOfficersSettings {                                // CGameSim::m_7f0, Mission/MisFight.h CCrewAI: its tasks' fields (SaveMsgs.cpp)
     char _pad_00[0x48];
     SOfficerOrders m_nav;           // +0x48
     SOfficerOrders m_weap;          // +0x5c
@@ -46,14 +46,7 @@ struct CAIOfficersSettings {                                // CGameSim+0x7f0 (S
     char _pad_104[0x110 - 0x104];
     int m_110;                      // +0x110
 };
-class CGameSim {                                            // SH3/GameShared.h
-public:
-    bool IsInRange(sObject *obj, bool career);              // 0x4d7670
-    char _pad_000[0x7f0];
-    CAIOfficersSettings *m_7f0;                             // +0x7f0
-    char _pad_7f4[0x83c - 0x7f4];
-    CGameInfo *m_career;                                    // +0x83c
-};
+#include "../game/GameSim.h"                              // CGameSim
 int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
 #include "RadioReports.h"
 struct CMenuGameV {                                         // CGame (SH3/Game.h)
@@ -286,7 +279,7 @@ void CMenu::Update()
 
     CSubTargeting *sub = g_pSubWeapon;
     SMenuSubV *own = (SMenuSubV *)sub->GetSelectionB();
-    SetCommandColor(0xae, (sim->m_career->m_1da484 || own->m_480 / own->m_47c < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of +0x47c
+    SetCommandColor(0xae, (sim->m_gameInfo->m_1da484 || own->m_480 / own->m_47c < 0.01f) ? 0 : 1);   // Emergency_surface: off below 1% of +0x47c
     SetCommandColor(0xac, (own->m_498 && own->m_498->m_b0 > 0) ? 1 : 0);   // Deploy_decoys: while decoys are left
     // Propulsion_standard / _recharge (0x87 / 0x88), Silent running on / off (0x8c / 0x8d),
     // Rise / Lower snorkel (0x89 / 0x8a: only with a snorkel, +0x4b4)
@@ -303,7 +296,7 @@ void CMenu::Update()
     }
     {
         int cmds[] = { 0x8c, 0x8d };
-        SetCommandsColor(cmds, 2, 1, !sim->m_career->m_1fea5c, 3);
+        SetCommandsColor(cmds, 2, 1, !sim->m_gameInfo->m_1fea5c, 3);
     }
 
     active = -1;
@@ -321,10 +314,10 @@ void CMenu::Update()
 
     // the officers orders: deck gun crew (CMD_DGuns_*: fire at will / hold fire, short / medium / long
     // range, aim at hull / weapons / waterline / command deck), then the flak crew (CMD_AAGuns_*)
-    SOfficerOrders *orders = &sim->m_7f0->m_nav;
+    SOfficerOrders *orders = &((CAIOfficersSettings *)sim->m_7f0)->m_nav;
     int nav = 1;
     hiColor = 3;
-    if (!sim->m_career->IsFlagSet46a() || sim->IsInRange((sObject *)GetPlayerContactPlatform(), false)) {
+    if (!sim->m_gameInfo->IsFlagSet46a() || sim->IsInRange((sObject *)GetPlayerContactPlatform(), false)) {
         hiColor = 0;
         nav = 0;
     }
@@ -341,10 +334,10 @@ void CMenu::Update()
         SetCommandsColor(cmds, 4, nav, orders->m_08, hiColor);
     }
 
-    orders = &sim->m_7f0->m_weap;
+    orders = &((CAIOfficersSettings *)sim->m_7f0)->m_weap;
     int weap = 1;
     hiColor = 3;
-    if (!sim->m_career->HasPendingFlags() || sim->IsInRange((sObject *)GetPlayerContactPlatform(), false)) {
+    if (!sim->m_gameInfo->HasPendingFlags() || sim->IsInRange((sObject *)GetPlayerContactPlatform(), false)) {
         hiColor = 0;
         weap = 0;
     }
@@ -384,7 +377,7 @@ void CMenu::Update()
         c119 = 1;
         if (!sub->m_pStations->IsSelectedWeaponManned())
             c119 = 3;
-        else if (sim->m_7f0->m_100 == 0x117)
+        else if (((CAIOfficersSettings *)sim->m_7f0)->m_100 == 0x117)
             c117 = 3;
         else
             c118 = 3;
@@ -405,7 +398,7 @@ void CMenu::Update()
     int cmds[] = { 0x124, 0x125, 0x126 };
     if (sub->m_pGuns && sub->m_pGuns->IsGunManned()) {
         for (unsigned int i = 1; i < 3; i++) {
-            if (sim->m_7f0->m_110 == cmds[i]) {
+            if (((CAIOfficersSettings *)sim->m_7f0)->m_110 == cmds[i]) {
                 active = i;
                 break;
             }
@@ -418,10 +411,10 @@ void CMenu::Update()
     int aa = (sub->m_pGuns && sub->m_pGuns->IsAAGunManned()) ? 1 : 0;
     SetCommandColor(0x127, aa);
     SetCommandColor(0x128, aa);
-    SetCommandColor(0x11, sim->m_career->m_1da484 != 0);                // Conning_deck_camera
+    SetCommandColor(0x11, sim->m_gameInfo->m_1da484 != 0);                // Conning_deck_camera
     SetCommandColor(0x0a, GetGameplaySettings()->m_bSwitch[13] == 0);   // User_free_camera
-    SetCommandColor(0x16, sim->m_career->m_1da484 ? nav : 0);           // Deckgun_camera
-    SetCommandColor(0x1a, sim->m_career->m_1da484 ? weap : 0);          // Cycle_flak_cam
+    SetCommandColor(0x16, sim->m_gameInfo->m_1da484 ? nav : 0);           // Deckgun_camera
+    SetCommandColor(0x1a, sim->m_gameInfo->m_1da484 ? weap : 0);          // Cycle_flak_cam
 }
 
 // FUNCTION: SH3 0x004ae030
