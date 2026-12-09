@@ -4,6 +4,7 @@
 #define PLATFORMSINFO_H
 
 #include "MissionBase.h"
+#include "../SimData/SimData.h"
 
 class CPlatform;
 class CPlatformsLibrary;
@@ -30,19 +31,12 @@ struct SPlatformLists {
     int m_nLand;                    // +7c
 };
 
-struct SPlatformData {              // the bits of SimData's CPlatform used here
-    char _a[8];
-    char* m_szClass;                // +08
-    char _b[4];
-    char* m_szIcon;                 // +10
-};
-
 struct SPlatformInfo {
-    SPlatformData* m_pPlatform;     // +0
+    CPlatform* m_pPlatform;         // +0 SimData
     sIconMaterial* m_pIcon;         // +4
     sVirtual* m_pExtra;             // +8
 
-    SPlatformInfo(SPlatformData* platform);
+    SPlatformInfo(CPlatform* platform);
     ~SPlatformInfo()
     {
         if (m_pIcon)

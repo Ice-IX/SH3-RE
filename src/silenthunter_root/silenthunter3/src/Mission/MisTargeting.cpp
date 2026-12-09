@@ -282,7 +282,7 @@ typedef CNetStream CContactArchive;
 // Platform class name of a contact's info, "" when unknown.
 inline const char* InfoName(SPlatformInfo* info)
 {
-    return info && info->m_pPlatform ? info->m_pPlatform->m_szClass : "";
+    return info && info->m_pPlatform ? info->m_pPlatform->m_szClassName : "";
 }
 
 

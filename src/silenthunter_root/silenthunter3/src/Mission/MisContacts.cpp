@@ -882,7 +882,7 @@ bool CNetStream::ReadBytes(void* data, unsigned int n)
 // Platform class name of a contact's info, "" when unknown.
 inline const char* InfoName(SPlatformInfo* info)   // not static (FITTED, item 95): cl emits an unreferenced static copy, which fullcheck counts
 {
-    return info && info->m_pPlatform ? info->m_pPlatform->m_szClass : "";
+    return info && info->m_pPlatform ? info->m_pPlatform->m_szClassName : "";
 }
 
 // Network/save form of a contact: samples, the unit's net ID (unit, report or friendly unit),

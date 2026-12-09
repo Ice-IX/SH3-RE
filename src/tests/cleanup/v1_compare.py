@@ -21,8 +21,9 @@ hold no code.  For every image present in both folders:
 
 A function is matched by its (decorated) name; names that occur more than once in an image (statics of the same
 name in different objects) are matched by name and object.  Output: per image the counts of identical, changed,
-added and removed functions, and the changed ones listed (--show N per image, default 20).  Exit status 0 when
-nothing changed, 1 otherwise.
+added and removed functions, and the changed ones listed (--show N per image, default 20).  A function whose
+signature alone changed (a parameter retyped, cleanup C5) is paired with its old name, listed as renamed and
+compared as usual (--no-pair-renames to turn off).  Exit status 0 when nothing changed, 1 otherwise.
 """
 import argparse
 import bisect
@@ -38,6 +39,7 @@ import pefile
 LINE_SINK = re.compile(r'(\?EngAlloc@@YAPAXIPBDH@Z|\?\?(?:2|_U)@YAPAXIPBDH@Z)$')
 IMAGE_EXT = ('.exe', '.dll', '.act')
 FILE_NEUTRAL = False            # --file-neutral (main sets it)
+PAIR_RENAMES = True             # not --no-pair-renames (main sets it)
 ANON_NS = re.compile(r'\?A0x[0-9a-f]{8}@')
 
 
@@ -124,6 +126,37 @@ def read_map(path, base):
     funcs = sorted(set(funcs))
     syms = sorted(set(syms))
     return funcs, syms
+
+
+def rename_key(name):
+    """a decorated name without its signature: `?f@C@@QAEXPAUX@@@Z` -> `?f@C`; None for names that are not C++"""
+    if not name.startswith('?') or '@@' not in name:
+        return None
+    return name[:name.index('@@')]
+
+
+def pair_renames(a, b):
+    """cleanup C5 retypes parameters (a view's type -> the real class): the function keeps its code but its
+    decorated name changes, and every caller's call target with it.  A function only in BEFORE and one only in
+    AFTER with the same name without the signature (rename_key), each the only one of that key on its side, are
+    the same function: BEFORE's symbol is renamed to AFTER's, so the function and its callers compare as usual.
+    Returns [(old, new)]."""
+    na = {n for _, n, _ in a.funcs}
+    nb = {n for _, n, _ in b.funcs}
+    ka, kb = {}, {}
+    for n in na - nb:
+        ka.setdefault(rename_key(n), []).append(n)
+    for n in nb - na:
+        kb.setdefault(rename_key(n), []).append(n)
+    m = {}
+    for k, olds in ka.items():
+        if k is not None and len(olds) == 1 and len(kb.get(k, ())) == 1:
+            m[olds[0]] = kb[k][0]
+    if m:
+        a.funcs = sorted({(r, m.get(n, n), o) for r, n, o in a.funcs})
+        a.syms = sorted({(r, m.get(n, n)) for r, n in a.syms})
+        a.sym_rvas = [r for r, _ in a.syms]
+    return sorted(m.items())
 
 
 def function_bounds(img):
@@ -339,6 +372,7 @@ def same(na, nb):
 
 def compare_image(a_path, b_path, mask_lines):
     a, b = Image(a_path), Image(b_path)
+    renamed = pair_renames(a, b) if PAIR_RENAMES else []
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_64 if a.x64 else capstone.CS_MODE_32)
     md.detail = True
 
@@ -354,7 +388,7 @@ def compare_image(a_path, b_path, mask_lines):
 
     ta, tb = table(a), table(b)
     res = {'identical': 0, 'changed': [], 'added': sorted(set(tb) - set(ta)), 'removed': sorted(set(ta) - set(tb)),
-           'renumbered': []}
+           'renumbered': [], 'renamed': renamed}
     cache = {}
 
     def unwind(img, t, parent):
@@ -432,10 +466,13 @@ def main():
     ap.add_argument('--file-neutral', action='store_true',
                     help='mask the file argument of EngAlloc / new(file, line) and anonymous-namespace hashes')
     ap.add_argument('--show', type=int, default=20)
+    ap.add_argument('--no-pair-renames', action='store_true',
+                    help='do not pair a removed and an added function that differ only in their signature')
     ap.add_argument('--json')
     args = ap.parse_args()
-    global FILE_NEUTRAL
+    global FILE_NEUTRAL, PAIR_RENAMES
     FILE_NEUTRAL = args.file_neutral
+    PAIR_RENAMES = not args.no_pair_renames
 
     names = args.image or sorted(f for f in os.listdir(args.before)
                                  if f.lower().endswith(IMAGE_EXT) and os.path.exists(os.path.join(args.after, f)))
@@ -446,6 +483,8 @@ def main():
         nc, na, nr = len(r['changed']), len(r['added']), len(r['removed'])
         bad += nc + na + nr
         print('%-22s identical %6d  changed %4d  added %3d  removed %3d' % (n, r['identical'], nc, na, nr))
+        for o, nn in r['renamed'][:args.show]:
+            print('    renamed %s -> %s' % (o, nn))
         if r['renumbered']:
             print('    %d unwind funclets renumbered, their functions\' unwind maps equal: %s' % (
                 len(r['renumbered']), ', '.join(r['renumbered'][:args.show])))
