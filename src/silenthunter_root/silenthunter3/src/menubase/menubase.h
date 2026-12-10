@@ -17,7 +17,7 @@
 // Remembers the file a texture was loaded from, so that it can be reloaded when the
 // device loses its surfaces (see the Tex restore callback in menubase.cpp).
 
-// menubase.cpp defines MENUBASE_CPP: it holds MenuMoveController (private to it), ~MenuTexName (out of line) and
+// menubase.cpp defines MENUBASE_CPP: it holds MenuMoveController's code, ~MenuTexName (out of line) and
 // MenuMaterials::ReleaseMat itself.  FITTED form: every other includer preprocesses to the tokens it had before,
 // on the same lines (two heap-tied matches of the /Yu pages move with any change of this header's token stream).
 #ifdef MENUBASE_CPP
@@ -184,7 +184,7 @@ public:
     static void SetFocus(MenuItem* item, bool moveMouse);
     void SetAnimation(int which, sKeyController* anim, float delay);
 };
-#ifndef MENUBASE_CPP
+// (MenuMoveController is defined here for menubase.cpp too; its code is there.  The line stands for an old guard.)
 // Moves an item along key frames (its target is &item->m_x).
 struct MenuMoveController : sVectorController {
     int m_doneMsg;          // +0x5c
@@ -193,7 +193,7 @@ struct MenuMoveController : sVectorController {
     virtual void Action(float t);
     virtual void Stop();
 };
-#endif
+//
 // Sends a message to its target after a delay (optionally repeating).
 struct MenuTimerController : sController {
     float m_period;         // +0x40

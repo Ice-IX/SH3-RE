@@ -642,15 +642,8 @@ void MenuItem::DrawFrame(void* camera, unsigned int color, int dash, int phase)
     }
     cam->EndLines();
 }
-// Moves an item along key frames (its target is &item->m_x).  Private to this file: the header only
-// declares CreateMoveController, which returns the base type.
-struct MenuMoveController : sVectorController {
-    int m_doneMsg;          // +0x5c
-    MenuMoveController(int msg) : sVectorController(0) { m_doneMsg = msg; }
-    MenuItem* Item() { return (MenuItem*)((char*)target - 0x78); }
-    virtual void Action(float t);
-    virtual void Stop();
-};
+// MenuMoveController: menubase.h
+#line 646
 // FUNCTION: SH3 0x004cbfa0
 void MenuMoveController::Action(float t)
 {
