@@ -83,12 +83,7 @@ struct SMuseumSide {
 
 // ---- Game.cpp (file-local there)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);                     // 0x404400
-// CGame members that Game.cpp declares as free functions (the callers pass g_pGame in ecx)
-struct CGameI {
-    void GetObj40000000_40c4b0();       // 0x402a70 (void as Game.cpp defines them: no caller reads eax)
-    void GetObj40000000_40abb0();       // 0x402aa0
-    void GetObj01000000_411190();       // 0x402ad0
-};
+// CGameI (../Game.h): CGame members that Game.cpp defines as such (the callers pass g_pGame in ecx)
 inline CGameI* GameI() { return (CGameI*)g_pGame; }
 
 // Finds an object of the game's menu tree (inline copy of Game.cpp's helper).

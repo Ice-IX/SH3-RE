@@ -106,7 +106,7 @@ extern CUnitPicker* g_pUnitPicker;      // 0x5543e4
 void DestroyMapViews(); inline void PG_Req() { delete g_pGuiDials; delete g_pUnitList; delete g_pUnitPicker; }   // 0x4a8380.  PG_Req: FITTED (emission and import order, fableL18): a never-called inline that requests the deleting destructors of the three overlays here.  sh3.exe has Refresh 0x44c1e0 in front of Action 0x44c460 and loads its LoadCurrentSettings in front of GetLibrary of Action; in a plain compile the first function that deletes the overlays (Refresh) waits one walk for the ??_G it expands and comes out last, so the original had them requested earlier (presumably by an inline of the headers of the overlays)
 void PauseSounds();                     // 0x402930 (Game.cpp)
 MenuPage* ShowGamePage(unsigned id, bool show, float delay);    // 0x404400 (Game.cpp)
-class MenuCmd { public: void ClosePage(); };    // 0x50fc10 (sh3commands MenuCmd.h); CPageGame::m_108
+#include "../../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::ClosePage 0x50fc10; CPageGame::m_108
 // The default ID manager with the slot types this page needs (IMessageNet.h's client view
 // declares int placeholders for slots 3 and 11).
 struct IIDManagerG {
@@ -172,7 +172,7 @@ void CPageGame::Refresh()
 }
 
 // ---- views used by Action (written 2026-11-10 seventh sweep from sh3.exe 0x44c460)
-class CPageMessage { public: void ShowOK(char* title, char* text); };      // 0x43dd20 (PageMessage.h)
+#include "PageMessage.h"                // CPageMessage::ShowOK 0x43dd20
 #include "../../Mission/MisContacts.h"     // CContactsManager, g_pContactsMgr
 #include "../../Mission/SubTargeting.h"   // CSubTargeting::Update 0x4b4fc0, g_pSubWeapon
 extern bool g_bSceneDirty;                      // 0x566644 (game/scene.cpp): one update while the time is stopped
@@ -401,10 +401,6 @@ public:
     void Start(char* mission);          // 0x493ce0
     void Finish();                      // 0x492f20
     char _pad[0x7238 - 4];
-};
-struct CGameI {                         // Game.cpp members declared there as free functions (as PagesI_ext.h)
-    void GetObj40000000_40c4b0();       // 0x402a70 (calls CPageTorpedo::InitRoom; callers ignore eax)
-    void GetObj01000000_411190();       // 0x402ad0
 };
 // CGameSim::LoadScene 0x4d7fe0 and CGameInfo::RegisterIDs 0x4e43e0 are declared in ../GameShared.h.
 //

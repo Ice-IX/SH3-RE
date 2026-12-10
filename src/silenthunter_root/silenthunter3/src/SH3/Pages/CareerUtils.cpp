@@ -32,7 +32,7 @@ extern CIniFile g_subIni_8;                     // 0x5fdf18  Patrols_0.cfg
 extern CCrewRange g_CrewRanges[12];             // 0x56e720
 extern CCrewRange g_CrewRanges2[12];            // 0x56e6c0
 // Crew slots available per category and campaign (0x60 bytes per campaign).
-struct CCrewQuota { struct { int count; int _4; } cat[12]; }; struct SSlotPos { int x, y; }; extern SSlotPos g_crewSlotPos[4][12];   // 0x5fd6b0 (gameinfo.cpp)
+// CCrewQuota, SSlotPos, g_crewSlotPos 0x5fd6b0 (gameinfo.cpp): ../CrewData.h
 #define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's object g_crewSlotPos[4][12] (0x5fd6b0, an {x, y} pair per campaign and crew category) from its first .y on; the "quota" is the .y column, and the original source presumably read g_crewSlotPos[mode][k].y.  Was an extern of its own that no object defines; same code (the relocation names g_crewSlotPos + 4).
 extern int g_5fd91c;                            // 0x5fd91c  crew total
 #define g_crew g_CrewData.recs                  // 0x5f6238  (GameShared.h's g_crew, a member of g_CrewData here)

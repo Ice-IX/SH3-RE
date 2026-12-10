@@ -82,3 +82,9 @@ inline CCrewData& SH3CrewDataView() { return *reinterpret_cast<CCrewData*>(g_Cre
 #else
 extern CCrewData g_CrewData;    // 0x56e720
 #endif
+
+// The crew panel slot positions per crew mode (gameinfo.cpp's object 0x5fd6b0; defaults 0x541ad8).  The pages
+// read the .y column from 0x5fd6b4 on as the crew quotas (CCrewQuota, PageBarracks_ext.h's g_CrewQuota).
+struct SSlotPos { int x, y; };
+extern SSlotPos g_crewSlotPos[4][12];           // 0x5fd6b0
+struct CCrewQuota { struct { int count; int _4; } cat[12]; };

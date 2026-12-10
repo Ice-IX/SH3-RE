@@ -31,11 +31,7 @@ extern sAutoList* g_FullSelNodes;           // 0x5547d4 (Mission/MisSelection.cp
 class InOutCmd;
 #include "../sh3commands/SH3Commands.h"   // SH3Commands (s_pCmdList 0x6307bc)
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
-class MenuCmd                               // sh3commands/InOutCmd/MenuCmd.h (only the member used here)
-{
-public:
-    int HandleCommand(int cmd, int p1, int p2);     // 0x50fef0
-};
+#include "../sh3commands/InOutCmd/MenuCmd.h"   // MenuCmd::HandleCommand 0x50fef0
 
 namespace
 {

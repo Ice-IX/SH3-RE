@@ -24,11 +24,7 @@
 // ---- game objects (declared as in the game's own headers, reduced to the members used here)
 class CGameSim;
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
-class CPageMessage                          // SH3/Pages/PageMessage.h
-{
-public:
-    void ShowOK(char* title, char* text);   // 0x43dd20
-};
+#include "../SH3/Pages/PageMessage.h"      // CPageMessage::ShowOK 0x43dd20
 extern CPageMessage* g_pExitPrompt_r3;      // 0x54499c (SH3/Game.cpp)
 char* GetMenuString(int id);                // 0x403ed0 (SH3/Game.cpp)
 class CLogbook;

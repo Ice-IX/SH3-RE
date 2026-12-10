@@ -54,7 +54,6 @@ struct SBoatComp { char _pad_0[0x3c]; int m_3c; char _pad_40[4]; };     // +0x3c
 struct SPlayerBoat { char _pad_0[0x30]; SBoatComp* m_comps; };
 #include "../../Mission/SubTargeting.h"
 // Crew slot positions per campaign mode (gameinfo.cpp names; the live table 0x5fd6b0 lies in g_CrewData).
-struct SSlotPos { int x, y; };
 extern SSlotPos g_crewSlotPosDefault[4][12];                // 0x541ad8 (.data)
 extern SSlotPos g_crewSlotPos[4][12];                       // 0x5fd6b0 (.bss, gameinfo.cpp's object; fableL17: was a view into g_CrewData.  Every MATCH function is byte-identical with the real object; the DIFF Message 0x42f3e0 changes one register byte at +0x55fc, 18237 differing bytes before and after)
 // Crew name tables (.data, still blob; probably this TU's own .data).  Names invented: no
@@ -193,7 +192,6 @@ public:
 // 0x5fd6b4 is a separate object, not part of g_CrewData: UpdateCrewRanges 0x41b390 loads it
 // above stores to g_CrewRanges (no aliasing), while the ranges do alias the crew records
 // (DismissTemporary 0x42e3d0 reloads .last after record stores).  Unified name from CareerUtils.cpp.
-struct CCrewQuota { struct { int count; int _4; } cat[12]; };
 #define g_CrewQuota ((CCrewQuota*)&g_crewSlotPos[0][0].y)   // 0x5fd6b4.  FITTED (link name, fableL17): a view of gameinfo.cpp's g_crewSlotPos (0x5fd6b0) from its first .y on, still an object apart from g_CrewData for cl's alias analysis (the note above holds); the original source presumably read g_crewSlotPos[mode][k].y
 #define g_CrewLimits ((CCrewRange*)g_CrewQuota)
 #define g_CrewPoolSel g_CrewData.poolSel

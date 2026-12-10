@@ -649,7 +649,7 @@ void RequestQuit()
     g_bSceneDirty = true;
     g_bQuitGame = true;
 }
-struct CGameI { void GetObj40000000_40c4b0(); void GetObj40000000_40abb0(); void GetObj01000000_411190(); };   // the pages call these three with g_pGame in ecx (Pages/PagesI_ext.h, PageGame.cpp): members that do not use `this`, defined under the callers' view name so that one name links (were free functions: four alias names of the exact-array link; fableL7).  They belong in CGame once Game.h can take them.
+// CGameI (Game.h): the pages call these three with g_pGame in ecx: members that do not use `this`
 // FUNCTION: SH3 0x00402a70
 void CGameI::GetObj40000000_40c4b0()
 {

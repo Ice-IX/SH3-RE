@@ -120,7 +120,7 @@ extern int   g_subEmblemIdx;        // 0x5f6054
 extern float g_gaugeRecord[];       // 0x5fd830  last value of each gauge
 extern float g_gaugeRecord2[];      // 0x5fd860
 extern float g_lastHull;            // 0x566a28
-struct SSlotPos { int x, y; };
+#include "../SH3/CrewData.h"       // SSlotPos
 extern SSlotPos g_crewSlotPos[4][12];           // 0x5fd6b0
 extern SSlotPos g_crewSlotPosDefault[4][12];    // 0x541ad8
 extern int  g_gameMode;            // 0x5fd914  0..7: career / single mission / museum / custom
@@ -6232,7 +6232,7 @@ int g_crewConfigIdx = 1;                         // 0x541c60
 bool g_TextureResHigh = true;                    // 0x541c64
 float g_ParticleDensity = 100.0f;                // 0x541c68
 int g_541c6c = 2;                                // 0x541c6c  (SH3/Pages/PageBarracks_ext.h)
-struct CCrewRange { int first; int last; };      // SH3/CrewData.h
+// CCrewRange: SH3/CrewData.h (included at the top)
 struct CCrewPool { char raw[276000]; };          // SH3/Pages/PageBarracks_ext.h
 struct SCareerMedals { int m_daysAtBase; SAwardedMedal m_awarded[9]; };   // g_daysAtBase and g_awardedMedals[9] (72 bytes at an address that is not 8-aligned: cl aligns every object of 64 bytes or more, so the array is a member; the real extent of the enclosing object is not known, this is the smallest)
 #if _MSC_VER >= 1900   // VS2022 orders a TU's zero-initialised globals by its own hash, cl 13.10 by definition. The
