@@ -22,9 +22,8 @@ float CCrewAIConfig::ms_torpedoRange = 2000.0f;
 float CCrewAIConfig::ms_deckGunsRange = 2000.0f;
 
 
-static __forceinline void AirStrikeFoldPin(SAirStrikeState* s, bool b) { if (b) s->m_nAirTimer = 0; }
-// FITTED (codegen-recipes item 80): a folded inline with a constant bool argument keeps the constant loops of UpdateAirStrikes rolled, as
-// sh3.exe's 3-iteration sideShare loop (0x4bf9e7..0x4bf9fa) with its kept zero stores (0x4bf978..); the call emits no code.
+#include "MisFight_inlines.h"   // AirStrikeFoldPin, Zero3, ClampET
+#line 28
 
 
 
@@ -94,7 +93,7 @@ static __forceinline void AirStrikeFoldPin(SAirStrikeState* s, bool b) { if (b) 
 // (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
 //   CGunCrewTask::`scalar deleting destructor'
 
-inline void Zero3(float* v) { v[0] = v[1] = v[2] = 0; }
+#line 98
 // FUNCTION: SH3 0x004c2200
 // (m_deck and m_aa are initialised by SGunSettings(), FITTED, see MisFight.h)
 CGunCrewTask::CGunCrewTask()
@@ -455,7 +454,7 @@ float AddAngles(float a, float b);                                  // 0x4bc400
 // EvaluateTarget's traverse limits are function-level locals filled through GetTraverse's pointers: sh3.exe keeps them in esi / edi over the two IsAngleBetween calls at 0x4c0bc0 because IsAngleBetween is an inline function whose body c2 has seen (no memory writes), and their frame slots are never shared (address-taken for the whole function), fableC5.
 // Vec3Diff: the inline vector difference of EvaluateTarget's first statement (name unknown; VecSub 0x449be0 itself stays a call here and in ComputeDeckGunAim). Through its pointer parameter &m_pCtl->m_vPos is formed once, and the caller's array elements get their symbol numbers at their first direct uses ([0] and [2] in the cover width, [1] in the loop's dot product): that product's operand order in sh3.exe (codegen-recipes item 167).
 inline void Vec3Diff(float* out, float* a, float* b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }
-__forceinline float ClampET(float v, float lo, float hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }   // FITTED stand-in for the inlined Clamp 0x4c0700 (defined after this function here)
+#line 457
 // (Weapon-station helpers; moved here from the top of the file to make room for the
 //  air-strike functions, whose __LINE__s are fixed.)
 // FUNCTION: SH3 0x004c03f0
@@ -1281,7 +1280,8 @@ void CAlertTask::Update(float dt)
         FollowCourse();
 }
 
-inline SCrewUnitView* CrewUnit(CCrewAI* ai) { return (SCrewUnitView*)((void**)ai->m_pHandler)[0x84 / 4]; }
+#include "GunCrewHelpers.h"     // CrewUnit, StopGun, RandomBetween, AnyGunCanAim, SelectInSights, ContactTarget, FastSqrt
+#line 1283
 
 // FUNCTION: SH3 0x004c2310
 // Can a gun of type `gun` (0 deck gun, 1 AA gun) of the unit `ctl` train on contact `c`?
@@ -1319,34 +1319,9 @@ bool CheckGunTarget(sController* ctl, sUnitContact* c, int gun, int* result)
     return false;
 }
 
-__forceinline void StopGun(SGunCtl* g)
-{
-    float* aim = g->m_aim;
-    aim[5] = 0;
-    aim[4] = 0;
-    aim[3] = 0;
-    aim[2] = 0;
-    aim[1] = 0;
-    aim[0] = 0;
-    float* lead = g->m_lead;
-    lead[2] = 0;
-    lead[1] = 0;
-    lead[0] = 0;
-    if (!(g->m_nFlags & 2)) {
-        g->SetBearing(g->m_fRestBearing);
-        g->SetElevation(g->m_fRestElevation);
-        g->m_n19c = 0;
-    }
-}
+#line 1339
 
-// Uniform random value in [lo, hi] (hi if the range is empty).
-__forceinline float RandomBetween(float lo, float hi)
-{
-    if (lo >= hi)                   // operand order as RandomFloat 0x417ee0 (same test)
-        return hi;
-    double r = Random32() * 2.3283064365386963e-10;
-    return (float)(r * (hi - lo) + lo);
-}
+#line 1348
 
 // FUNCTION: SH3 0x004c1830
 void CGunCrewTask::DeckGunStop()
@@ -1372,59 +1347,14 @@ void CGunCrewTask::AAGunStop()
 }
 
 
-float __cdecl BearingTo(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x490a10
+#line 1374
 
-__forceinline bool AnyGunCanAim(SGunNode* n, int type, float bearing)
-{
-    for (; n; n = n->m_pNext) {
-        SGunCtl* g = n->m_pGun;
-        if (g->m_nType == type && g->CanAim(bearing, 0.17453292f))
-            return true;
-    }
-    return false;
-}
+#line 1384
 
-bool __cdecl IsSeaUnitClass(int cls);                       // 0x490920: warship, submarine or merchant
-float RelativeBearing(CEarthCoords* from, float heading, CEarthCoords* to);   // 0x4b6f10 (MisEvTrigObj.cpp)
+#line 1386
+#line 1387
 
-// The deck gun crew picks the enemy ship that the gun can bear on, closest to beam-on.
-// FITTED helper (tenth sweep): SelectTargetInSights' body after the player test, with the owner as a parameter (see 0x4c2ab0 below)
-static __forceinline void SelectInSights(CGunCrewTask* t, CCrewAI* own, SCrewUnitView* unit)
-{
-    sUnitContact* best = 0;
-    float bestAngle = 3.4028235e38f;
-    CEarthCoords pos(own->m_pos);   // copied from a parameter's member: cl knows it cannot alias pos, so one vptr store after the loads (sh3.exe 0x4c2aea..0x4c2b27)
-    GetUnitHeading((SUnitSim*)unit);
-    sUnitContact* c = g_pContactList;
-    if (c) {
-        for (; c; c = (sUnitContact*)c->next) {
-            if (c->m_bRemoved || (c->m_kind != 1 && c->m_kind != 2) || !(c->m_flags & 1))
-                continue;
-            CCrewAI* ai = t->m_pOwner; if (c->m_side != ai->m_n124 || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
-                continue;
-            if ((float)pos.DistanceTo(c->m_samples[0].m_pos) >= CCrewAIConfig::ms_deckGunsRange)   // FITTED cast: sh3.exe 0x4c2bc6 fcomp [range] on the call result
-                continue;
-            SCrewUnitView* u = CrewUnit(ai);
-            if (!u)
-                continue;
-            float b = BearingTo(u->m_pPos, GetUnitHeading((SUnitSim*)u), &c->m_samples[0].m_pos);
-            b *= 0.017453292f;
-            if (AnyGunCanAim(u->m_pGuns, 0, b)) {
-                float off = (float)fabs(90.0f - (float)fabs(RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos)));
-                if (off < bestAngle) {
-                    bestAngle = off;
-                    best = c;
-                }
-            }
-        }
-        if (best) {
-            Selection_Set(best, 3, 0);
-            g_pRadioReports->PlayCrewSound(1);
-            return;
-        }
-    }
-    g_pRadioReports->PlayCrewSound(3);
-}
+#line 1426
 // FUNCTION: SH3 0x004c2ab0 -- the CEarthCoords copy is made in the inlined SelectInSights (tenth sweep)
 void CGunCrewTask::SelectTargetInSights()
 {   CGameSim* v = SH3Commands::s_pSH3Commands ? (CGameSim*)SH3Commands::s_pSH3Commands->target : 0; STAB_DO(if (!v) return) SCrewUnitView* unit = CrewUnit(m_pOwner); if (((void**)unit)[0x2c / 4] != v->m_player) return;   // MIS-66
@@ -1458,14 +1388,7 @@ static bool CanDeckGunsAimEnemy(sUnitContact* c, void* t)
 }
 
 #include "GunTargets.h"   // g_pDeckTarget 0x5547f4 / g_pAAGunTarget 0x5547f8 (MisSelection.cpp: the contacts selected for the guns)
-inline sRefTarget* ContactTarget(sUnitContact* c)
-{
-    sRefTarget* t = 0;
-    CTypeID* r = c->m_pUnit;
-    if (r && r->m_lTypeID)
-        t = ((SContactUnitObj*)r->m_lTypeID)->m_pTarget;
-    return t;
-}
+#line 1467
 
 // FUNCTION: SH3 0x004c2fb0
 void CGunCrewTask::DeckGunAim()
@@ -1894,11 +1817,7 @@ void CCrewAI::Update(float dt)
 // Lead point of a moving target for a projectile flight time t (sh3.exe 0x4a5010).
 void __cdecl LerpVector(float* out, float* pos, float* velocity, float t);   // 0x4a5010 (NavMap.cpp)
 float MaxOf(float a, float b);
-inline float FastSqrt(float x)
-{
-    int i = (*(unsigned int*)&x >> 1) + 0x1fbc4b00;   // unsigned shift: sh3.exe 0x4c3ad4 shr eax,1
-    return *(float*)&i;
-}
+#line 1900
 
 // FUNCTION: SH3 0x004c3880 -- AA gun fire control; the fuze block reads m_n0c once into tc (sh3.exe 0x4c3a62 ebp), the flight time passed straight to ComputeLead (eleventh sweep)
 void CGunCrewTask::AAGunFire()
