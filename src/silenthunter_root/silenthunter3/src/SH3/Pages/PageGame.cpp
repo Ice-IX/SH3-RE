@@ -97,7 +97,7 @@ int GetMultiplayerValue(sVirtual* obj)
 // FUNCTION: SH3 0x0044c1c0 CMessageFinder::`scalar deleting destructor'
 
 // ---- the in-game overlays (Menu/Gui/Dials.cpp, Menu/UnitPicker.cpp, Menu/NavMap.cpp)
-struct CGuiDials { CGuiDials(sObject* root); ~CGuiDials(); void Action(float dt); char _pad[0x148]; };     // ctor 0x4a28b0, dtor 0x4a2960, Action 0x4a1c40
+#include "../../Menu/Gui/GuiDials.h"   // CGuiDials (Menu/Gui/Dials.cpp): ctor 0x4a28b0, dtor 0x4a2960, Action 0x4a1c40
 #include "../../Menu/UnitPicker.h"     // CUnitList (ctor 0x4a29c0, dtor 0x4a29f0), CUnitPicker (ctor 0x4a2c30, dtor 0x4a2c50)
 extern CGuiDials* g_pGuiDials;          // 0x5543dc
 extern CUnitList* g_pUnitList;          // 0x5543e0
