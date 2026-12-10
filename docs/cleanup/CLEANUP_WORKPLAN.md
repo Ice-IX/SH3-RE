@@ -627,8 +627,22 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   ContactTarget, ...) are still repeated in the three files. SGunCtl's copy in MisUnits_views.h stays for now.
   V1: no change. sh3: 68 classes in more than one file.
 
-Next in step 3: the rest by count (CTorpedo, CMapGrid, CMessageFinder 4 each; MenuCmd, CpHullView, CPageMessage,
-CSensorParams, CSensorsObj, ... 3 each).
+- **By count, first round** (V1: no change for any):
+  - CTorpedo: the five views and the two STube views merged into Mission/Torpedo.h (an sRefTarget with the union of
+    the slots and members; the getters / setters pair up).
+  - CMapGrid: the class moved from MapGrid.cpp to Menu/MapGrid.h (MapGrid.cpp's #line raised by the class's lines).
+  - CMessageFinder: one class, SH3/MessageFinder.h. The 3-argument ctor (0x44bf30, inline in PageGame.cpp) is
+    declared in the class; its inline body follows under MESSAGEFINDER_INLINE_CTOR, which PagesF_ext.h defines (the
+    pages where sh3.exe inlines it).
+  - MisContacts.cpp / MisTargeting.cpp (split pair): their 9 shared views in Mission/MisContacts_views.h; its
+    CCrewAIConfig is MisFight.h's. MisContacts.cpp uses __LINE__: a #line follows each removed block.
+  - MenuCmd, CPageMessage: their headers. SSlotPos, g_crewSlotPos, CCrewQuota: SH3/CrewData.h (gameinfo.cpp includes
+    it on its SSlotPos line; its CCrewRange copy is a comment now). CGameI: once, in SH3/Game.h.
+  - CLoadingPage: Menu/PageLoading.h. CViewUnit, CUnitList, CUnitPicker: Menu/UnitPicker.h (the pages read the
+    command name as m_cmd). Both moved out of their .cpp with a #line after each block.
+  sh3: 48 classes in more than one file.
+
+Next in step 3: the rest by count (CpHullView, CSensorParams, CSensorsObj, CSubTypeList 3 each; then the pairs).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
