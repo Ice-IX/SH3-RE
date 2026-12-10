@@ -98,7 +98,7 @@ public:
     CMission     *m_mission;                    // +0x7e4  (+0x2778 visibility, +0x281c ordnance)
     CSimData     *m_simData;                    // +0x7e8  the unit database (SimData.dll)
     CMisUnitsConfig *m_units;                   // +0x7ec
-    CCrewAI      *m_7f0;                        // +0x7f0
+    CCrewAI      *m_crewAI;                     // +0x7f0  the crew AI of the player's boat (Mission/MisFight.h)
     CUnitModel   *m_models;                     // +0x7f4  unit model library (sRefTarget list)
     sObject      *m_player;                     // +0x7f8
     sObject      *m_controlRoom;                // +0x7fc  the player's interior parts: <class>_CR.dat (LoadScene)

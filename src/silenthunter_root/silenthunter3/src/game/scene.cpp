@@ -11,6 +11,7 @@
 #endif
 #include "../Stability/Stability.h"
 #include "../Stability/StateDump.h"    // [Debug] StateDump (before the #line: nothing below moves)
+#include "../Mission/MisFight.h"       // CCrewAI (m_crewAI)
 #line 5
 static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass the pointer stores; zero-initialised: behind g_ctlType 0x5661b0, the object's only uninitialised global, and in front of the block at the end of the file)
 // (g_bObjectUnlit 0x566890, the object being loaded was made unlit, is a function static of CSceneLoader::Answer now, as g_triangleObject and g_bObjectFlag2: static as before (Answer's h[8] load for `|= 8' passes its store, 0x4da5be; fableS4), and at its address: behind DrawMuseum's statics, not in front of g_ctlType; fableL4, Answer's code unchanged)
@@ -75,7 +76,7 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_terrain = new CTerrain(this);
     m_simData->Deserialize();
     m_units = new CMisUnitsConfig((CGameSim *)this);
-    m_7f0 = new CCrewAI(this);
+    m_crewAI = new CCrewAI(this);
     m_models = 0;
     m_player = 0;
     m_controlRoom = 0;
@@ -316,7 +317,7 @@ CGameSim::~CGameSim()
     IEngLoader::SetEngineLoader(0);
     delete m_terrain;
     delete m_units;
-    delete m_7f0;
+    delete m_crewAI;
     delete m_mission;
     delete m_simData;
     if (m_818)
@@ -746,7 +747,7 @@ void CGameSim::LoadScene()
         skyColor->ChangeParent(m_lights, true);
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
-    m_7f0->Start();
+    m_crewAI->Start();
     m_loader->m_2255 = true;
     m_units->RegisterUsedNames();
     m_units->m_d28 = 0.0;
@@ -879,7 +880,7 @@ void CGameSim::LoadMuseumScene()
         skyColor->ChangeParent(m_lights, true);
     m_terrain->Clear();
     m_terrain->Reset((m_mission->m_nStartYear * 100 + m_mission->m_nStartMonth) * 100 + m_mission->m_nStartDay);
-    m_7f0->Start();
+    m_crewAI->Start();
     m_loader->m_2255 = true;
     m_units->RegisterNationNames();
     m_units->m_d28 = 0.0;
@@ -1417,7 +1418,7 @@ void CGameSim::Action(float dt)
             if (remaining - 1.0f < 0.01f)
                 step = remaining - 1.0f + 1.0f;
         }
-        m_7f0->Update(step);
+        m_crewAI->Update(step);
         sObject *next;
         for (sObject *o = STAB_SEL(m_814 ? m_814->sibling : 0, m_814->sibling); o; o = next)   // SIM-228: no top node between Answer type 0 and LoadScene
         {

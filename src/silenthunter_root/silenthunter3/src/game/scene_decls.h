@@ -98,14 +98,9 @@ struct CGameInfoCalls
     void UpdateReports(int *state, CGameSim *sim, float dt);    // 0x4fa9f0
 };
 
-// Simulation object at CGameSim +0x7f0 (updated every sub step).
-class CCrewAI : public sVirtual     // Mission MisFight.h (crew AI of the player's boat)
-{
-public: char _pad_0x04[0x158 - 0x04];
-    CCrewAI(CGameSim *sim);                                     // 0x4c3eb0 (Mission MisFight.cpp)
-    virtual void Update(float dt);                              // slot 4
-    virtual void Start();                                       // slot 5
-};
+// CGameSim +0x7f0, the crew AI of the player's boat (updated every sub step): Mission/MisFight.h CCrewAI
+// (scene.cpp includes it).
+class CCrewAI;
 
 void CountCrewGrades(int *a, int *b, int *c);   // 0x440180 (SH3/Pages/CareerUtils.h)
 // (s_interiorFiles 0x53d290, the parts of the player's submarine interior, is a function static of CGameSim::LoadScene)

@@ -24,16 +24,7 @@ extern int g_gameMode;                                      // 0x5fd914 (gameinf
 struct sUnitContact;
 extern sUnitContact* g_pSourceContact;                      // 0x5547ec (MisSelection.cpp)
 #include "../game/gameinfo.h"                            // CGameInfo (CGameSim::m_gameInfo)
-struct SOfficerOrders { int m_00, m_04, m_08, m_0c, m_10; };
-struct CAIOfficersSettings {                                // CGameSim::m_7f0, Mission/MisFight.h CCrewAI: its tasks' fields (SaveMsgs.cpp)
-    char _pad_00[0x48];
-    SOfficerOrders m_nav;           // +0x48
-    SOfficerOrders m_weap;          // +0x5c
-    char _pad_70[0x100 - 0x70];
-    int m_100;                      // +0x100
-    char _pad_104[0x110 - 0x104];
-    int m_110;                      // +0x110
-};
+#include "../Mission/MisFight.h"                        // CCrewAI (CGameSim::m_crewAI): the gun crews' settings, the orders
 #include "../game/GameSim.h"                              // CGameSim
 int GetPlayerContactPlatform();                             // 0x4b27e0 (MisContacts.cpp)
 #include "RadioReports.h"
@@ -293,7 +284,7 @@ void CMenu::Update()
 
     // the officers orders: deck gun crew (CMD_DGuns_*: fire at will / hold fire, short / medium / long
     // range, aim at hull / weapons / waterline / command deck), then the flak crew (CMD_AAGuns_*)
-    SOfficerOrders *orders = &((CAIOfficersSettings *)sim->m_7f0)->m_nav;
+    SGunSettings *orders = &sim->m_crewAI->m_gunCrew.m_deck;
     int nav = 1;
     hiColor = 3;
     if (!sim->m_gameInfo->IsFlagSet46a() || sim->IsInRange((sObject *)GetPlayerContactPlatform(), false)) {
@@ -302,18 +293,18 @@ void CMenu::Update()
     }
     {
         int cmds[] = { 0xf6, 0xf7 };
-        SetCommandsColor(cmds, 2, nav, orders->m_00, hiColor);
+        SetCommandsColor(cmds, 2, nav, orders->m_nMode, hiColor);
     }
     {
         int cmds[] = { 0xf8, 0xf9, 0xfa };
-        SetCommandsColor(cmds, 3, nav, orders->m_04, hiColor);
+        SetCommandsColor(cmds, 3, nav, orders->m_nRange, hiColor);
     }
     {
         int cmds[] = { 0xfb, 0xfd, 0xfe, 0xfc };
-        SetCommandsColor(cmds, 4, nav, orders->m_08, hiColor);
+        SetCommandsColor(cmds, 4, nav, orders->m_nTarget, hiColor);
     }
 
-    orders = &((CAIOfficersSettings *)sim->m_7f0)->m_weap;
+    orders = &sim->m_crewAI->m_gunCrew.m_aa;
     int weap = 1;
     hiColor = 3;
     if (!sim->m_gameInfo->HasPendingFlags() || sim->IsInRange((sObject *)GetPlayerContactPlatform(), false)) {
@@ -322,19 +313,19 @@ void CMenu::Update()
     }
     {
         int cmds[] = { 0x100, 0x101 };
-        SetCommandsColor(cmds, 2, weap, orders->m_00, hiColor);
+        SetCommandsColor(cmds, 2, weap, orders->m_nMode, hiColor);
     }
     {
         int cmds[] = { 0x102, 0x103, 0x104 };
-        SetCommandsColor(cmds, 3, weap, orders->m_04, hiColor);
+        SetCommandsColor(cmds, 3, weap, orders->m_nRange, hiColor);
     }
     {
         int cmds[] = { 0x105, 0x106, 0x107 };
-        SetCommandsColor(cmds, 3, weap, orders->m_0c, hiColor);
+        SetCommandsColor(cmds, 3, weap, orders->m_n0c, hiColor);
     }
     {
         int cmds[] = { 0x108, 0x109 };
-        SetCommandsColor(cmds, 2, weap, orders->m_10, hiColor);
+        SetCommandsColor(cmds, 2, weap, orders->m_n10, hiColor);
     }
     SetCommandColor(0x10b, nav);                                // Man_the_deck_gun
     SetCommandColor(0x10c, weap);                               // Man_the_flak_gun
@@ -356,7 +347,7 @@ void CMenu::Update()
         c119 = 1;
         if (!sub->m_pStations->IsSelectedWeaponManned())
             c119 = 3;
-        else if (((CAIOfficersSettings *)sim->m_7f0)->m_100 == 0x117)
+        else if (sim->m_crewAI->m_manGuns.m_nOrder == 0x117)
             c117 = 3;
         else
             c118 = 3;
@@ -377,7 +368,7 @@ void CMenu::Update()
     int cmds[] = { 0x124, 0x125, 0x126 };
     if (sub->m_pGuns && sub->m_pGuns->IsGunManned()) {
         for (unsigned int i = 1; i < 3; i++) {
-            if (((CAIOfficersSettings *)sim->m_7f0)->m_110 == cmds[i]) {
+            if (sim->m_crewAI->m_speed.m_nOrder == cmds[i]) {
                 active = i;
                 break;
             }

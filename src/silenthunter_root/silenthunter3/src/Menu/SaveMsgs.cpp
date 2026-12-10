@@ -18,35 +18,6 @@ using namespace MsgNet;
 class CGame;
 extern CGame* g_pGame;                                          // 0x5449b0
 
-// The AI officers settings (CGameSim+0x7f0).
-struct CAIOfficersSettings {
-    char _pad_00[0x10];
-    int m_10;                       // +0x10
-    int m_14;                       // +0x14
-    int m_18;                       // +0x18
-    int m_1c;                       // +0x1c
-    int m_20;                       // +0x20
-    int m_24;                       // +0x24
-    char _pad_28[0x34 - 0x28];
-    int m_34;                       // +0x34
-    char _pad_38[0x48 - 0x38];
-    int m_48;                       // +0x48  deck gun crew orders, 5 ints (Menu.cpp: fire at will / hold, range, aim point)
-    int m_4c;                       // +0x4c
-    int m_50;                       // +0x50
-    int m_54;                       // +0x54
-    int m_58;                       // +0x58
-    int m_5c;                       // +0x5c  flak crew orders, 5 ints (Menu.cpp: fire / hold, range, target type, closing targets)
-    int m_60;                       // +0x60
-    int m_64;                       // +0x64
-    int m_68;                       // +0x68
-    int m_6c;                       // +0x6c
-    char _pad_70[0x100 - 0x70];
-    int m_100;                      // +0x100 radar mode (a CMD_Radar_* command id, Menu.cpp)
-    int m_104;                      // +0x104
-    char _pad_108[0x110 - 0x108];
-    int m_110;                      // +0x110 hydrophone mode (a CMD_Hydrophone / Follow_* command id, Menu.cpp)
-};
-
 struct SGameTime {                  // _SYSTEMTIME
     unsigned short wYear;
     unsigned short wMonth;
@@ -61,6 +32,7 @@ struct SGameTime {                  // _SYSTEMTIME
 // The simulation (CGame::m_sim, game/GameSim.h CGameSim): its game time, the hour counters and the crew AI.
 #include "../SH3/Game.h"
 #include "../game/GameSim.h"
+#include "../Mission/MisFight.h"   // CCrewAI (CGameSim::m_crewAI): its tasks' settings; float members carried as their bits
 #define GameSim() (g_pGame->m_sim)
 
 // MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream (the out-of-line copies are
@@ -224,54 +196,54 @@ bool CSaveDifficultySettingsMsg::OnSend(IMessenger* messenger)
 // FUNCTION: SH3 0x004954a0
 bool CSaveAIOfficersSettingsMsg::OnReceive(IMessenger* messenger)
 {
-    CAIOfficersSettings* p = (CAIOfficersSettings*)GameSim()->m_7f0;
-    p->m_10 = m_28;
-    p->m_14 = m_2c;
-    p->m_18 = m_30;
-    p->m_1c = m_34;
-    p->m_20 = m_38;
-    p->m_24 = m_3c;
-    p->m_34 = m_40;
-    p->m_54 = m_44.d;
-    p->m_58 = m_44.e;
-    p->m_50 = m_44.c;
-    p->m_4c = m_44.b;
-    p->m_48 = m_44.a;
-    p->m_68 = m_58.d;
-    p->m_6c = m_58.e;
-    p->m_64 = m_58.c;
-    p->m_60 = m_58.b;
-    p->m_5c = m_58.a;
-    p->m_110 = m_6c;
-    p->m_100 = m_70;
-    p->m_104 = m_74;
+    CCrewAI* p = GameSim()->m_crewAI;
+    p->m_attack.m_n08 = m_28;
+    *(int *)&p->m_attack.m_n0c = m_2c;
+    *(int *)&p->m_attack.m_n10 = m_30;
+    p->m_attack.m_n14 = m_34;
+    *(int *)&p->m_attack.m_n18 = m_38;
+    *(int *)&p->m_attack.m_n1c = m_3c;
+    p->m_alert.m_n0c = m_40;
+    p->m_gunCrew.m_deck.m_n0c = m_44.d;
+    p->m_gunCrew.m_deck.m_n10 = m_44.e;
+    p->m_gunCrew.m_deck.m_nTarget = m_44.c;
+    p->m_gunCrew.m_deck.m_nRange = m_44.b;
+    p->m_gunCrew.m_deck.m_nMode = m_44.a;
+    p->m_gunCrew.m_aa.m_n0c = m_58.d;
+    p->m_gunCrew.m_aa.m_n10 = m_58.e;
+    p->m_gunCrew.m_aa.m_nTarget = m_58.c;
+    p->m_gunCrew.m_aa.m_nRange = m_58.b;
+    p->m_gunCrew.m_aa.m_nMode = m_58.a;
+    p->m_speed.m_nOrder = m_6c;
+    p->m_manGuns.m_nOrder = m_70;
+    *(int *)&p->m_manGuns.m_fTimer = m_74;
     return true;
 }
 
 // FUNCTION: SH3 0x00495540
 bool CSaveAIOfficersSettingsMsg::OnSend(IMessenger* messenger)
 {
-    CAIOfficersSettings* p = (CAIOfficersSettings*)GameSim()->m_7f0;
-    m_28 = p->m_10;
-    m_2c = p->m_14;
-    m_30 = p->m_18;
-    m_34 = p->m_1c;
-    m_38 = p->m_20;
-    m_3c = p->m_24;
-    m_40 = p->m_34;
-    m_44.d = p->m_54;
-    m_44.e = p->m_58;
-    m_44.c = p->m_50;
-    m_44.b = p->m_4c;
-    m_44.a = p->m_48;
-    m_58.d = p->m_68;
-    m_58.e = p->m_6c;
-    m_58.c = p->m_64;
-    m_58.b = p->m_60;
-    m_58.a = p->m_5c;
-    m_6c = p->m_110;
-    m_70 = p->m_100;
-    m_74 = p->m_104;
+    CCrewAI* p = GameSim()->m_crewAI;
+    m_28 = p->m_attack.m_n08;
+    m_2c = *(int *)&p->m_attack.m_n0c;
+    m_30 = *(int *)&p->m_attack.m_n10;
+    m_34 = p->m_attack.m_n14;
+    m_38 = *(int *)&p->m_attack.m_n18;
+    m_3c = *(int *)&p->m_attack.m_n1c;
+    m_40 = p->m_alert.m_n0c;
+    m_44.d = p->m_gunCrew.m_deck.m_n0c;
+    m_44.e = p->m_gunCrew.m_deck.m_n10;
+    m_44.c = p->m_gunCrew.m_deck.m_nTarget;
+    m_44.b = p->m_gunCrew.m_deck.m_nRange;
+    m_44.a = p->m_gunCrew.m_deck.m_nMode;
+    m_58.d = p->m_gunCrew.m_aa.m_n0c;
+    m_58.e = p->m_gunCrew.m_aa.m_n10;
+    m_58.c = p->m_gunCrew.m_aa.m_nTarget;
+    m_58.b = p->m_gunCrew.m_aa.m_nRange;
+    m_58.a = p->m_gunCrew.m_aa.m_nMode;
+    m_6c = p->m_speed.m_nOrder;
+    m_70 = p->m_manGuns.m_nOrder;
+    m_74 = *(int *)&p->m_manGuns.m_fTimer;
     return true;
 }
 

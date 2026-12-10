@@ -223,15 +223,9 @@ public:
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 };
 
-// Crew AI of the player's boat (Game +0x7f0; Mission MisFight.h CCrewAI): every submarine
-// order is offered to it first.  Slot name is ours.
-class SubCmd;
-class CCrewAI
-{
-public:
-    VSLOT(0); VSLOT(1); VSLOT(2); VSLOT(3); VSLOT(4); VSLOT(5); VSLOT(6); VSLOT(7); VSLOT(8);
-    virtual void OnSubCommand(int cmd, int p1, int p2, int p3, SubCmd *handler);    // slot 9
-};
+// Crew AI of the player's boat (CGameSim::m_crewAI): every submarine order is offered to it first
+// (CCrewAI::Dispatch, slot 9; the SubCmd is its CCrewMsgHandler).
+#include "../../Mission/MisFight.h"
 
 struct PosObject
 {

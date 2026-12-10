@@ -605,7 +605,17 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   hubs: the CCrewAI views (scene_decls.h, SubCmd_decls.h; SaveMsgs / Menu.cpp CAIOfficersSettings) and the player
   object views. V1: no change. sh3: 112 classes in more than one file.
 
-Next in step 3: CCrewAI (with CAIOfficersSettings), then the rest by count.
+- **CCrewAI**: CGameSim +0x7f0 is m_crewAI, the real Mission/MisFight.h CCrewAI. scene_decls.h's view goes (scene.cpp
+  includes MisFight.h; Update / Start are slots 4 / 5 there too), SubCmd's one-slot view goes (the order goes to
+  CCrewAI::Dispatch, slot 9, with the SubCmd as its CCrewMsgHandler), and the CAIOfficersSettings views of Menu.cpp and
+  SaveMsgs.cpp go: the gun orders are CGunCrewTask::m_deck / m_aa (SGunSettings), +0x100 CManGunsTask::m_nOrder (0x117:
+  man the guns; the old comment said radar mode), +0x104 its m_fTimer, +0x110 CSpeedTask::m_nOrder, +0x10..+0x24 the
+  CAttackTask, +0x34 CAlertTask::m_n0c. The save message carries the float members (the attack headings / time / depth,
+  the man-guns timer) as their bits, as before. Left: CCrewMsgHandler (MisFight.h) is a one-method view of SubCmd.
+  V1: no change. sh3: 110 classes in more than one file.
+
+Next in step 3: the rest by count (CGameInfoTorpedo 7; CTorpedo, CMapGrid, SAirStrikeOdds, CMessageFinder,
+STerrainRay, SGunCtl 4 each).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
