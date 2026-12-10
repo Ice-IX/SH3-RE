@@ -68,6 +68,7 @@ inline sRuntimeClass *GetSoundMgrClass()
 
 #line 96
 
+#line 115
 
 // The page plus the first m_drawn dots of the progress path.
 // FUNCTION: SH3 0x00492e10
