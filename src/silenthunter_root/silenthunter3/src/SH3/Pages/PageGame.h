@@ -4,16 +4,7 @@
 #include "PagesC_ext.h"
 #include "../MPMaster.h"
 
-// Sends its message to each swept object; answers the object's reply while enabled.
-class CMessageFinder : public sVirtual {
-public:
-    int m_msg;                  // +0x04
-    unsigned int m_p1;          // +0x08
-    unsigned int m_p2;          // +0x0c
-    bool m_enabled;             // +0x10
-    CMessageFinder(int msg, unsigned int p1, unsigned int p2);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-};
+#include "../MessageFinder.h"   // CMessageFinder: sends its message to each swept object (defined in PageGame.cpp)
 
 // Applies a finder to an object and/or to its child lists (+0x20, +0x24, +0xa0).
 class CChildSweeper : public sVirtual {

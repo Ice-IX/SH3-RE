@@ -22,16 +22,7 @@ static void* s_stabZoomCam;     // the camera object that got the hover's zoom-i
 bool SendCommand(int cmd, int p1, int p2, int p3);              // 0x50fa20 (sh3commands)
 extern CMenuFontList* g_pMenuFonts;                             // 0x544998 (Game.cpp)
 
-// SH3/Pages/PageGame.h (worker C): a message finder swept over an object tree.
-class CMessageFinder : public sVirtual {
-public:
-    int m_msg;                  // +0x04
-    unsigned int m_p1;          // +0x08
-    unsigned int m_p2;          // +0x0c
-    bool m_enabled;             // +0x10
-    CMessageFinder(int msg, unsigned int p1, unsigned int p2);  // 0x44bf30
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-};
+#include "../SH3/MessageFinder.h"   // CMessageFinder (0x44bf30): a message finder swept over an object tree
 sObject* SweepObjects(sObject* root, sVirtual* finder, unsigned int msg, unsigned int flags);   // 0x44cbc0
 int GetCrewMemberOfCommand(unsigned int cmd);                       // 0x50edd0 (sh3commands)
 

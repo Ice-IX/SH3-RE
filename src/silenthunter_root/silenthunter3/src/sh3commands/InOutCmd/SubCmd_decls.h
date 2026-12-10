@@ -196,16 +196,7 @@ class CGameSim; CGameSim *GetCommandsSim();   // 0x4b8480 (Mission/UnitUtils.cpp
 void ResetContactDisplayInfo(sUnitContact *c);      // 0x4b2ab0 (Mission MisContacts.cpp)
 
 // SH3/Pages/PageGame.h: sends its message to every swept object (ctor 0x44bf30, out of line here).
-class CMessageFinder : public sVirtual
-{
-public:
-    int m_msg;                  // +0x04
-    unsigned int m_p1;          // +0x08
-    unsigned int m_p2;          // +0x0c
-    bool m_enabled;             // +0x10
-    CMessageFinder(int msg, unsigned int p1, unsigned int p2);
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-};
+#include "../../SH3/MessageFinder.h"   // CMessageFinder (0x44bf30)
 
 // Crew AI of the player's boat (CGameSim::m_crewAI): every submarine order is offered to it first
 // (CCrewAI::Dispatch, slot 9; the SubCmd is its CCrewMsgHandler).

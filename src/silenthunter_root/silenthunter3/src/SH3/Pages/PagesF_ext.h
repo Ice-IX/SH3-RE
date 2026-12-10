@@ -76,6 +76,7 @@ struct ISelection {
 
 // ---- PageGame.cpp (worker C): sweep callback, vtable 0x52122c.  The constructor is
 // inlined at these call sites.  Shared with Mission/MisUnits.cpp (ShowUnitObject).
+#define MESSAGEFINDER_INLINE_CTOR
 #include "../MessageFinder.h"
 //
 //

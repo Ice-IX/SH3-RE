@@ -1,5 +1,6 @@
 // MessageFinder.h -- PageGame.cpp's sweep callback CMessageFinder (vtable 0x52122c, ctor 0x44bf30), also used by
-// Mission/MisUnits.cpp's ShowUnitObject (0x4b9e90: the disabled form).  Needs sVirtual (Kernel.h) first.
+// Mission/MisUnits.cpp's ShowUnitObject (0x4b9e90: the disabled form), the gun / binocular pages, the unit picker
+// and SubCmd.  Needs sVirtual (Kernel.h) first.
 #pragma once
 
 // (sh3.exe.)  A visitor for the engine's object-tree sweeps: for every object visited it sends
@@ -12,13 +13,7 @@ public:
     unsigned int m_p1;          // +0x08
     unsigned int m_p2;          // +0x0c
     bool m_enabled;             // +0x10
-    CMessageFinder(int msg, unsigned int p1, unsigned int p2)
-    {
-        m_msg = msg;
-        m_p1 = p1;
-        m_p2 = p2;
-        m_enabled = true;
-    }
+    CMessageFinder(int msg, unsigned int p1, unsigned int p2);   // 0x44bf30 (PageGame.cpp, inline there)
     CMessageFinder(int msg, unsigned int p1, unsigned int p2, bool enabled)
     {
         m_msg = msg;
@@ -28,3 +23,12 @@ public:
     }
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 };
+#ifdef MESSAGEFINDER_INLINE_CTOR   // the TUs where sh3.exe inlines it (PagesF_ext.h's pages); the others call 0x44bf30
+inline CMessageFinder::CMessageFinder(int msg, unsigned int p1, unsigned int p2)
+{
+    m_msg = msg;
+    m_p1 = p1;
+    m_p2 = p2;
+    m_enabled = true;
+}
+#endif
