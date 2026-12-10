@@ -435,15 +435,7 @@ __forceinline float SimDampStep(float v, float dt)
     return (d < a ? d : a) * s;
 }
 
-// out = T.m * v + T.t (v may be out).   // FITTED
-inline void SimXform(float *out, Transform3D &T, float *v)
-{
-    float a = T.m[0][0] * v[0] + T.m[0][1] * v[1] + T.m[0][2] * v[2] + T.t[0];
-    float b = T.m[1][0] * v[0] + T.m[1][1] * v[1] + T.m[1][2] * v[2] + T.t[1];
-    out[2] = T.m[2][0] * v[0] + T.m[2][1] * v[1] + T.m[2][2] * v[2] + T.t[2];
-    out[0] = a;
-    out[1] = b;
-}
+#include "SimClampXform.h"   // SimXform
 
 inline float SimDot(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }   // FITTED
 

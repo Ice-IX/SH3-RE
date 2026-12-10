@@ -113,7 +113,7 @@ struct CSinkSweep : public sVirtual
     virtual int Message(int msg, unsigned int p1, unsigned int p2);
 };
 
-inline float FastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
+#include "../Kernel/FastMath.h"   // FastSqrt
 inline SZonesPropsData *ZonesProps(sRuntimeInstance *p) { return *(SZonesPropsData **)((char *)p + 0x1C); }
 
 typedef int (*ZoneFn)(sObject *obj, CZoneState *zone, void *ctx);

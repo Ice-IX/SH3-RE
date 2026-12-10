@@ -523,13 +523,8 @@ inline void LinkList(sAutoList **list, sAutoList *node)
     }
 }
 
-// Inline vector helpers.
-inline void VecCopy(float *d, float *s)
-{
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-}
+#include "GameMath.h"   // SetPosition, VecCopy
+#line 522
 inline void VecDiff(float *out, float *a, float *b)
 {
     out[0] = a[0] - b[0];
@@ -538,13 +533,7 @@ inline void VecDiff(float *out, float *a, float *b)
 }
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
 #line 529
-// Sets the translation of a transform.
-inline void SetPosition(sObject *obj, float x, float y, float z)
-{
-    obj->local.t[0] = x;
-    obj->local.t[1] = y;
-    obj->local.t[2] = z;
-}
+#line 536
 
 // Replaces material `from` by `to` in a whole hierarchy.
 // FUNCTION: SH3 0x004d6bb0

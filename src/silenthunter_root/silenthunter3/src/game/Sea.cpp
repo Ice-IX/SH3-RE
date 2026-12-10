@@ -24,11 +24,7 @@ inline float Rand01()
     return (float)(Random32() * (1.0 / 4294967296.0));
 }
 
-inline unsigned char FtoB(float f)
-{
-    f += 8388608.0f;
-    return *(unsigned char *)&f;
-}
+#include "../Kernel/FastMath.h"   // FtoB
 
 // Wave tables (.bss 0x5ff180-0x62fc93).
 // The three tables SeaFFT2D_SSE / SeaFFTInv_SSE transform use movaps (SeaFFT.cpp), which faults on an address that is

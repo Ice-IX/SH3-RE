@@ -211,9 +211,7 @@ bool OnHitGreaterThan::Execute(void *owner, char *args)
     return false;
 }
 
-// A random integer in [0, n) (the same inline as InteriorEffectsManager.cpp's; link keeps that
-// object's copy, 0x10001690, which PlayLightEffect calls).
-inline int RandomInt(int n) { return (int)(n * (Random32() * (1.0 / 4294967296.0))); }
+#include "RandomInt.h"   // RandomInt
 
 // "PlayLightEffect [set]" (no set: a random one)
 class PlayLightEffect : public SME::CAction { public: virtual bool Execute(void *owner, char *args); };

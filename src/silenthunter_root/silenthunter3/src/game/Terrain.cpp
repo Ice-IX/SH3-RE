@@ -916,12 +916,8 @@ void CTerrainSector::Build(int x, int y)
     PlaceNets();
 }
 
-inline void VecCopy(float *d, float *s)
-{
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-}
+#include "GameMath.h"   // VecCopy
+#line 922
 
 // FUNCTION: SH3 0x0050a9c0 (fableB4: the class's inline GetSector / DistX, `i` re-used for the row loop, the row computed inside the column loop, the position through a local vector)
 // Per frame: purges unused forests every hour, updates the light parameters and moves the

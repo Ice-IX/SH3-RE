@@ -207,14 +207,7 @@ bool CReplayMux::GetFlag()
 // FUNCTION: MULTIPLAYER 0x1000ad90
 // ??_GCReplayMux
 
-// The stream's byte helpers by direction (FITTED helper: the original evaluates the arguments once).
-inline void SerializeBytes(CMPStream *s, char *data, unsigned int n)
-{
-    if (s->writing)
-        s->WriteBytes(data, n);
-    else
-        s->ReadBytes(data, n);
-}
+#include "MPSerialize.h"   // SerializeBytes
 
 // (twenty-fourth pass: MATCH.  FITTED spellings: the source pointer array `ps[k]` (cl merges the load of the
 // null test with the call's unless the member is reached through a non-zero index; the original reloads it

@@ -62,12 +62,7 @@ void CMapZone::Save(void *f, char *sec)
     CMapPos::Save(f, sec);
 }
 
-static inline double Random01()
-{
-    return Random32() * (1.0 / 4294967296.0);
-}
-
-#include "RandomTimes.h"   // RandomTimes
+#include "RandomTimes.h"   // Random01, RandomTimes
 
 // FUNCTION: SIMDATA 0x10001190
 void CWaypoint::Load(void *f, char *sec)

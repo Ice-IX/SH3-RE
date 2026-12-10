@@ -62,7 +62,7 @@ unsigned int InteriorEffectsManager::GetClassID() { return INTERIOREFFECTSMANAGE
 sRuntimeClass *InteriorEffectsManager::GetRuntimeClass() { return &g_InteriorEffectsManagerClass; }
 
 // FUNCTION: EFFECTMANAGERS 0x10001690
-inline int RandomInt(int n) { return (int)(n * (Random32() * (1.0 / 4294967296.0))); }
+#include "RandomInt.h"   // RandomInt
 
 // Plays the categories' ToPlay random effects, then the rest of count among all effects.
 // Random choice without repetition: idx[] holds the candidates, a drawn one is replaced by the

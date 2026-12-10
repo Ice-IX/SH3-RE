@@ -7,11 +7,8 @@ float g_fLumR = 0.3f;
 float g_fLumG = 0.6f;
 float g_fLumB = 0.1f;
 
-static inline unsigned char FtoB(float f)
-{
-    f += 8388608.0f;
-    return *(unsigned char *)&f;
-}
+#include "../Kernel/FastMath.h"   // FtoB
+#line 15
 
 // FUNCTION: SH3CONTROLLERS 0x10004a70
 CityLightsClass::CityLightsClass()

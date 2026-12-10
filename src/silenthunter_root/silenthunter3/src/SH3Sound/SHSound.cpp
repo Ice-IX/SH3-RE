@@ -66,14 +66,7 @@ void MessageAll(sObject *obj, int msg, unsigned int p1, unsigned int p2)
 }
 
 // FUNCTION: SH3SOUND 0x10007f60
-inline void TransformPoint(float *out, Transform3D &t, float *v)   // inline, not inlined: SetWorld then keeps local in edi (cl assumes nothing about the callee's registers)
-{
-    float x = t.m[0][2] * v[2] + t.m[0][1] * v[1] + t.m[0][0] * v[0] + t.t[0];
-    float y = t.m[1][2] * v[2] + t.m[1][0] * v[0] + t.m[1][1] * v[1] + t.t[1];
-    out[2] = t.m[2][2] * v[2] + t.m[2][0] * v[0] + t.m[2][1] * v[1] + t.t[2];
-    out[0] = x;
-    out[1] = y;
-}
+#include "../Kernel/Vec3Inline.h"   // TransformPoint
 
 // FUNCTION: SH3SOUND 0x10007fc0
 void SetWorld(Transform3D &world, Transform3D &local, Transform3D &parent)

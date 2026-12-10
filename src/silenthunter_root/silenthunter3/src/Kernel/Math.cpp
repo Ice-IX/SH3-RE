@@ -246,11 +246,8 @@ float Normalize(float (&r)[3], float (&v)[3])
     return len;
 }
 
-static inline float FastInvSqrt(float x)
-{
-    int i = 0x5f3485bd - (*(int *)&x >> 1);
-    return *(float *)&i;
-}
+#include "FastMath.h"   // FastInvSqrt
+#line 254
 
 // FUNCTION: KERNEL 0x1000acc0
 void FastNormalize(float (&r)[3], float (&v)[3])

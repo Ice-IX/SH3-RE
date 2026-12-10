@@ -470,11 +470,8 @@ void CTerrainTiles::Flush()
     m_loaded = false;
 }
 
-// uniform random number in [0, 1)
-static inline float RandomUnit()
-{
-    return (float)(Random32() * (1.0 / 4294967296.0));
-}
+#include "../Kernel/FastMath.h"   // RandomUnit
+#line 478
 // Polar ice: north of 85 N the whole tile becomes random heights of table index 56..71 (16..46 m); the 85 N tile gets a band of random depth (3..50 samples, changing every second column) from its north edge.  Seeded with m_id (repeatable), the global seed restored.
 // FUNCTION: SH3 0x005074b0 (pin pass: MATCH with the zero-trip pin on the brace line; without it sh3.exe adds m_data to m_sizeX * y before indexing with x and uses ecx/edx the other way round in the lat == 85 branch)
 void CTerrainTiles::AddPolarIce(CTerrainTile *tile)

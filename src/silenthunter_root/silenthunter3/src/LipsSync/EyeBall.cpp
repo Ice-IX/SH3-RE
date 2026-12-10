@@ -93,14 +93,7 @@ inline float ASin(float x)
 
 // out = t * v
 // FUNCTION: LIPSSYNC 0x100011a6
-inline void TransformPoint(float *out, Transform3D &t, float *v)
-{
-    float x = t.m[0][2] * v[2] + t.m[0][1] * v[1] + t.m[0][0] * v[0] + t.t[0];
-    float y = t.m[1][2] * v[2] + t.m[1][0] * v[0] + t.m[1][1] * v[1] + t.t[1];
-    out[2] = t.m[2][2] * v[2] + t.m[2][0] * v[0] + t.m[2][1] * v[1] + t.t[2];
-    out[0] = x;
-    out[1] = y;
-}
+#include "../Kernel/Vec3Inline.h"   // TransformPoint, VectorSub
 
 // FUNCTION: LIPSSYNC 0x10001206
 inline void SetWorld(Transform3D &world, Transform3D &local, Transform3D &parent)
@@ -110,12 +103,6 @@ inline void SetWorld(Transform3D &world, Transform3D &local, Transform3D &parent
 }
 
 // FUNCTION: LIPSSYNC 0x10001233
-inline void VectorSub(float (&r)[3], float (&a)[3], float (&b)[3])
-{
-    r[0] = a[0] - b[0];
-    r[1] = a[1] - b[1];
-    r[2] = a[2] - b[2];
-}
 
 // FUNCTION: LIPSSYNC 0x10001258
 inline void VectorLerp(float (&r)[3], float (&a)[3], float (&b)[3], float t)
@@ -178,12 +165,7 @@ inline void VectorCopy(float (&d)[3], float (&s)[3])
     d[2] = s[2];
 }
 
-// approximate square root by halving the float's exponent bits (a few percent error)
-inline float FastSqrt(float f)
-{
-    *(unsigned int *)&f = (*(unsigned int *)&f >> 1) + 0x1FBC4B00;
-    return f;
-}
+#include "../Kernel/FastMath.h"   // FastSqrt
 
 // Per frame: the target position (or, for a camera in mouse mode, the point under the mouse at
 // 0.4 x the camera distance) in the eye's rest frame; while a move is in progress the direction

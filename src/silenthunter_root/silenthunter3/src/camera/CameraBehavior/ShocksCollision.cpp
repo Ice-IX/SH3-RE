@@ -27,7 +27,7 @@ struct sFindInterface : public sVirtual
 void ScaleVector(float *out, float *v, float s);
 #define SC_MIN(a, b) ((a) > (b) ? (b) : (a))
 #define SC_MAX(a, b) ((a) > (b) ? (a) : (b))
-inline float FastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; } inline float FastInvSqrt(float x) { *(int *)&x = 0x5F3485BD - (*(int *)&x >> 1); return x; }
+#include "../../Kernel/FastMath.h"   // FastInvSqrt, FastSqrt
 CRuntimeShocksCollision g_ShocksCollisionClass;   // FITTED (cbo pass): defined before the ctor, so its implicit dtors are generated first and the ctor is compiled in place
 // FUNCTION: CAMERABEHAVIOR 0x10009710
 CRuntimeShocksCollision::CRuntimeShocksCollision()

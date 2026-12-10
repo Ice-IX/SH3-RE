@@ -155,7 +155,7 @@ bool EyeballSetTargetAction::Execute(void *owner, char *args)
     return false;
 }
 
-inline float Random01() { return (float)(Random32() * (1.0 / 4294967296.0)); }
+#include "../Kernel/FastMath.h"   // Random01
 
 ANIM_ACTION(RandomAction)
 // FUNCTION: STATEMACHINECTL 0x10003a80

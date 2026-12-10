@@ -695,12 +695,8 @@ bool CWaterObject::Render(sCamera *cam, Transform3D *tr, bool b)
 // FUNCTION: SH3 0x005037d0
 // CWaterObject::`scalar deleting destructor'
 
-// Bit-trick approximations of 1/sqrt(x) and 1/x.
-inline float FastInvSqrt(float x)
-{
-    int i = 0x5f3485bd - (*(int *)&x >> 1);
-    return *(float *)&i;
-}
+#include "../Kernel/FastMath.h"   // FastInvSqrt
+#line 707
 inline float FastRcp(float x)
 {
     int i = 0x7ef0d000 - *(int *)&x;

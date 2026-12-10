@@ -351,15 +351,7 @@ CFileMessage::CFileMessage(bool bStatic) : CMPQueuedMessage(bStatic)
     m_nSent = 0;
 }
 
-// FITTED: the chunk copy as an inline helper (the original pushes the arguments once, then picks
-// WriteBytes or ReadBytes)
-static inline void SerializeBytes(CMPStream *s, char *p, unsigned int n)
-{
-    if (s->writing)
-        s->WriteBytes(p, n);
-    else
-        s->ReadBytes(p, n);
-}
+#include "MPSerialize.h"   // SerializeBytes
 
 // One packet of the transfer: the header (phase 1), or a chunk as large as the packet still holds
 // (16-bit length + bytes; the receiver appends it to m_Path), or the end mark (phase 3 -> 4).

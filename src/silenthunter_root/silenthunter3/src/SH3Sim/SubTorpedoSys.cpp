@@ -867,15 +867,7 @@ void wpn_SubTorpedoSys::Reload(float dt)
     }
 }
 
-// out = T.m * v + T.t (v may be out; as Torpedo.cpp).   // FITTED
-inline void SimXform(float *out, Transform3D &T, float *v)
-{
-    float a = T.m[0][0] * v[0] + T.m[0][1] * v[1] + T.m[0][2] * v[2] + T.t[0];
-    float b = T.m[1][0] * v[0] + T.m[1][1] * v[1] + T.m[1][2] * v[2] + T.t[1];
-    out[2] = T.m[2][0] * v[0] + T.m[2][1] * v[1] + T.m[2][2] * v[2] + T.t[2];
-    out[0] = a;
-    out[1] = b;
-}
+#include "SimClampXform.h"   // SimXform
 
 // The tubes being fired: the torpedo is pushed out of the tube (the eject effect at the muzzle,
 // the bank's 3 s interval), then released into the world with the boat's velocity.   // our name

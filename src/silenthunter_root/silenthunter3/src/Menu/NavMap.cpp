@@ -1475,8 +1475,8 @@ bool CMapView::DrawShape(sCamera* cam, float x, float y, char* label, sMaterial*
     }
 }
 
-// float -> int for 0 <= f < 2^23 (the mantissa of f + 2^23; the engine's fast conversion, Kernel FastFtoi)
-inline int FastFloatToInt(float f) { f += 8388608.0f; return *(int*)&f & 0x7fffff; }
+#include "../Kernel/FastMath.h"   // FastFloatToInt
+#line 1628
 // FUNCTION: SH3 0x004a66e0
 //   The coarse map's frame: equator / Greenwich lines, the degree scale bars and their labels.
 void CMapView::DrawTerrain(sCamera* cam)

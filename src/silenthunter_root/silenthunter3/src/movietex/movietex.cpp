@@ -440,12 +440,8 @@ void CAnimatedTexture::AfterRender(sCamera *cam, Transform3D *tr, bool b)
         sCamera::EnableTexGen((unsigned char)m_nTexUnit, 0, 0, (TexGenMode)4, NULL, NULL, NULL);
 }
 
-// Adding 2^23 puts round(f) into the low mantissa bits (valid for 0 <= f < 2^23).
-static inline unsigned char FtoB(float f)
-{
-    f += 8388608.0f;
-    return *(unsigned char *)&f;
-}
+#include "../Kernel/FastMath.h"   // FtoB
+#line 453
 
 // defined last: ~movietex and Action wait for it and are compiled at the end of the object, after
 // the generated functions (as in the original)

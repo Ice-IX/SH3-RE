@@ -49,12 +49,7 @@ inline int GridY(int z) { return (10800000 - z) / LOC_GRID; }
 inline int GridXNeg(int x) { return (21600000 - x) / LOC_GRID; }
 
 #include "MathInline.h"   // SetVector, FtoU, RoundToUInt
-inline void SetPosition(sObject *obj, float x, float y, float z)
-{
-    obj->local.t[0] = x;
-    obj->local.t[1] = y;
-    obj->local.t[2] = z;
-}
+#include "GameMath.h"   // SetPosition
 
 // Mine fields and nets are mission units (SimData) with waypoints.  They are not simulated
 // objects: when a terrain sector is built (Terrain.cpp PlaceMines / PlaceNets), the items of its
@@ -73,8 +68,7 @@ void CNetItem::Place(sObject *proto, sObject *parent, int originX, int originZ)
     obj->UpdateMatrix(1);
 }
 
-// a uniform random value in [0, 1)
-inline float RandomUnit() { return (float)(Random32() * (1.0 / 4294967296.0)); }
+#include "../Kernel/FastMath.h"   // RandomUnit
 // a uniform random value in [-50, 50)
 #define RANDOM_PERCENT() ((float)(RandomUnit() * 100.0) - 50.0f)
 

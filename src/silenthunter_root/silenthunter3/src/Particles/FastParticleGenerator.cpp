@@ -611,12 +611,8 @@ inline void VecLerp(float (&a)[3], float (&b)[3], float t)
     a[2] = (b[2] - a[2]) * t + a[2];
 }
 
-inline void VecAdd(float (&o)[3], float (&a)[3], float (&b)[3])
-{
-    o[0] = a[0] + b[0];
-    o[1] = a[1] + b[1];
-    o[2] = a[2] + b[2];
-}
+#include "../Kernel/Vec3Inline.h"   // VecAdd
+#line 620
 
 // FUNCTION: PARTICLES 0x10003eb0
 void FastParticleGenerator::Action(float dt)

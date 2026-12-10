@@ -106,11 +106,8 @@ static inline void SplitTime(long time, long* hour, long* minute)
     *minute = time - *hour * 100;
 }
 
-static inline int FastFloatToInt(float f)
-{
-    f += 8388608.0f;
-    return *(int*)&f & 0x7fffff;
-}
+#include "../Kernel/FastMath.h"   // FastFloatToInt
+#line 114
 
 // FUNCTION: SH3 0x004bc480
 inline void GetMapSquare(double x, double z, int* lonSq, int* latSq, int* subX, int* subZ, float* offX, float* offZ)   // inline (FITTED, pb25): TerUtils.cpp has the same definition (its GetHeight frame)

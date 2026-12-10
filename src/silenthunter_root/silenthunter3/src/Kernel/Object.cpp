@@ -1070,13 +1070,8 @@ static inline void CrossProduct(float (&r)[3], float (&a)[3], float (&b)[3])
     }
 }
 
-// d = a - b (the frustum edges below)
-static inline void VectorSub(float (&d)[3], float (&a)[3], float (&b)[3])
-{
-    d[0] = a[0] - b[0];
-    d[1] = a[1] - b[1];
-    d[2] = a[2] - b[2];
-}
+#include "Vec3Inline.h"   // VectorSub
+#line 1080
 
 // The plane normals below use Math's Normalize; LTCG inlines it into SetParameters only (the
 // other callers keep the call).  The decomp had a static copy of it here; that extra IL cost

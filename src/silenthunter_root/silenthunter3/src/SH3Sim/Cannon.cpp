@@ -478,7 +478,7 @@ int wpn_Cannon::vf32(float d)
     return 0;
 }
 
-__forceinline float SimClamp1(float x) { return x < -1.0f ? -1.0f : (x > 1.0f ? 1.0f : x); }
+#include "SimClampXform.h"   // SimClamp1
 
 // The elevation (radians) to hit a point `dist` metres away horizontally and `height` metres up.
 // Vacuum: the low solution of the parabola.  With drag: bisection on sin(elevation) over the drag

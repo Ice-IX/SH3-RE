@@ -683,8 +683,19 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   Copies nobody called went (MisTargeting's GetRenderOrigin / InfoName, MisUnitsConfig's UnitRange / ZoneDistance,
   Locations' SetVector, AIFight's SimSub3 / SimMad3). #line only where a file uses #line or __LINE__.
 
-Next in step 3: the 29 inline helper names whose bodies differ between files (FastSqrt, VecCopy, Random01, ...),
-one by one; then the per-TU views that remain single but describe a class that has a header.
+- **Inline helpers that differed only in form** (V1: no change): of the 29 names whose bodies differed, the copies
+  that were the same code (parameter names, hex case, static or not, __forceinline / inline, __cdecl, FastInvSqrt's
+  in-place form) moved into Kernel/FastMath.h (FastSqrt, FastInvSqrt, FtoB, FastFloatToInt, Random01, RandomUnit; 18
+  files), Kernel/Vec3Inline.h (the float[3] VecCopy / VecAdd / VecScale, VectorSub, TransformPoint), game/GameMath.h
+  (VecCopy on pointers, SetPosition), Mission/AngleBetween.h, Multiplayer/MPSerialize.h, SH3Sim/SimClampXform.h
+  (SimClamp1, SimXform; not SimMath.h: Sim/SimMath.h is found through that name) and EffectManagers/RandomInt.h;
+  SimData's double Random01 joined SimData/RandomTimes.h. Locations.cpp's unused grid helpers and SetPosition went.
+  What remains under one name is different functions (RandomRange x4, AngleDiff in degrees / radians, IsNilID, Sub,
+  UnitDistance, Rand01 float / double, AddVec3, the VecSub / VecAdd / Dot / TransformPoint overloads); they stay.
+  Only RandomInt has one signature with two bodies in linkable objects (MissionEngine divides by 2^32, the effect
+  managers multiply by 2^-32): the same values, so it stays too.
+
+Next in step 3: the per-TU views that remain single but describe a class that has a header.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

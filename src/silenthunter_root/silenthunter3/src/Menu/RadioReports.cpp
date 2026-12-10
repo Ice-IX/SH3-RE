@@ -33,17 +33,8 @@ bool IsAngleOutside(float a, float from, float to)
 }
 
 // FUNCTION: SH3 0x00490890
-inline bool IsAngleBetween(float a, float from, float to)
-{
-    float x = a;
-    float hi = to;
-    if (to < from) {
-        hi = to + 360.0f;
-        if (a <= to)
-            x = a + 360.0f;
-    }
-    return x >= from && x <= hi;
-}
+#include "../Mission/AngleBetween.h"   // IsAngleBetween
+#line 47
 
 // FUNCTION: SH3 0x00490900
 //   (inline: COMDAT callee, so AddContact reloads c->m_type after each call)

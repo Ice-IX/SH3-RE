@@ -1498,12 +1498,8 @@ bool CGameInfo::CheckShipsInRange(CGameSim *sim, int flood, int *compartments, i
     return false;
 }
 
-// Square root approximation on the float bits.
-inline float FastSqrt(float x)
-{
-    *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1fbc4b00;
-    return x;
-}
+#include "../Kernel/FastMath.h"   // FastSqrt
+#line 1428
 
 // Approximate distance between two positions (FastSqrt).
 __forceinline float FastDistance(const float *a, const float *b)

@@ -41,12 +41,8 @@ inline float RandRange(float lo, float hi)
     return (Random32() * 2.3283064365386963e-10) * (hi - lo) + lo;
 }
 
-// Square root approximation on the float bits.
-inline float FastSqrt(float x)
-{
-    *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1fbc4b00;
-    return x;
-}
+#include "../../Kernel/FastMath.h"   // FastSqrt
+#line 50
 
 // FUNCTION: SH3 0x00510820
 /* SubCmdClass::GetClassID() (DECLARE_INOUTCMD_CLASS in SubCmd.h) */

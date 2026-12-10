@@ -334,9 +334,10 @@ inline void Sub(float (&out)[3], float (&a)[3], float (&b)[3])
 }
 
 inline bool IsNilID(unsigned int *id) { return !id[0] && !id[1]; }
-inline void VecCopy(float (&d)[3], float (&s)[3]) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }
-inline void VecAdd(float (&o)[3], float (&a)[3], float (&b)[3]) { o[0] = a[0] + b[0]; o[1] = a[1] + b[1]; o[2] = a[2] + b[2]; }
-inline void VecScale(float (&v)[3], float s) { v[0] *= s; v[1] *= s; v[2] *= s; }
+#include "../Kernel/Vec3Inline.h"   // VecAdd, VecCopy, VecScale
+#line 338
+#line 339
+#line 340
 
 
 // FUNCTION: BEZIERWAYPOINT 0x10001990

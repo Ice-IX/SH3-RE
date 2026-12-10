@@ -224,7 +224,8 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* ha
 }
 
 float __cdecl GetSpeedKnots(struct SUnitSim* unit);       // 0x4b7f90 (Logging.cpp)
-inline bool __cdecl IsAngleBetween(float a, float from, float to) { float x = a; float hi = to; if (to < from) { hi = to + 360.0f; if (a <= to) x = a + 360.0f; } return x >= from && x <= hi; }   // 0x490890: a header inline (COMDAT; RadioReports.obj's copy is the one the linker keeps). With the body in the TU c2 knows the call writes no memory: address-taken locals survive it (EvaluateTarget's from / to)
+#include "AngleBetween.h"   // IsAngleBetween
+#line 227
 float __cdecl GetUnitHeading(struct SUnitSim* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
 
 

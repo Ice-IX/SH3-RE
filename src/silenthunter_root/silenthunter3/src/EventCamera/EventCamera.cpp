@@ -32,7 +32,8 @@ class CHitListener : public IEventListener { public: CEventCamera *m_pOwner;
 // UI-38: the registry's own view of the answer to 0x095BC8D4 (SH3Collisions' IHitListeners: slot 1 Register, 2 Unregister;
 // the original calls slot 1 through IEventListener::OnEvent)
 struct IHitRegistry { virtual void v0() = 0; virtual bool Register(void *l) = 0; virtual bool Unregister(void *l) = 0; };
-static inline float Random01() { return (float)(Random32() * (1.0 / 4294967296.0)); }
+#include "../Kernel/FastMath.h"   // Random01
+#line 36
 static inline float RandomRange(float lo, float hi)
 {
     if (lo >= hi) return hi;

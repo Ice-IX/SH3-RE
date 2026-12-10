@@ -36,16 +36,7 @@
 #define NET_SEGMENT_LEN_D ((double)NET_SEGMENT_LEN)   // the float 86.3f widened: sh3.exe divides by 86.30000305
 #define MIN_MINE_RADIUS 15.0        // metres
 
-static inline int GridX(int x) { return (x + 21600000) / LOC_GRID; }
-static inline int GridY(int z) { return (10800000 - z) / LOC_GRID; }
-static inline int GridXNeg(int x) { return (21600000 - x) / LOC_GRID; }
 
-static inline void SetPosition(sObject *obj, float x, float y, float z)
-{
-    obj->local.t[0] = x;
-    obj->local.t[1] = y;
-    obj->local.t[2] = z;
-}
 
 // FUNCTION: SH3 0x0050cd40
 CLocationObj::CLocationObj(sObject *obj, char *name)

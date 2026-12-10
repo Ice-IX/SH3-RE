@@ -990,12 +990,7 @@ void CMission::AddRandomGroup(CRandomUnitGroup *group)
 // Random groups: instantiation into a unit group
 // ---------------------------------------------------------------------------------------
 
-static inline double Random01()
-{
-    return Random32() * (1.0 / 4294967296.0);
-}
-
-#include "RandomTimes.h"   // RandomTimes
+#include "RandomTimes.h"   // Random01, RandomTimes
 
 // Adds the units of one random-group entry: between minCount and the entry's count (each
 // with SpawnProbability), with classes picked at random among the matching rosters.

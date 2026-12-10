@@ -7,8 +7,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include "../Stability/Stability.h"
-// FITTED: inline vector helpers with pointer parameters (BirdCtrl.h, VecInit); names not attested
-inline void VecCopy(float *d, float *s) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; }
+#include "../game/GameMath.h"   // VecCopy
 inline void VecAdd(float *d, float *s) { d[0] = s[0] + d[0]; d[1] = s[1] + d[1]; d[2] = s[2] + d[2]; }
 inline void VecSubFrom(float *d, float *s) { d[0] -= s[0]; d[1] -= s[1]; d[2] -= s[2]; }
 inline void VecSub(float *out, float *a, float *b) { out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; }

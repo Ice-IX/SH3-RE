@@ -213,11 +213,8 @@ void CGameSim::ReleaseEffects()
 #define MAT_LODBIAS(m)          (*(float *)((char *)(m) + 0x90))
 #define MAT_94(m)               (*(float *)((char *)(m) + 0x94))
 
-inline unsigned char FtoB(float f)
-{
-    f += 8388608.0f;
-    return *(unsigned char *)&f;
-}
+#include "../Kernel/FastMath.h"   // FtoB
+#line 221
 
 // glare clamp: a macro (its argument expression is CSE-d and kept on the FPU stack: the fld st(0) copy)
 #define Clamp01(v) (__min(1.0f, __max(0.0f, (v))))

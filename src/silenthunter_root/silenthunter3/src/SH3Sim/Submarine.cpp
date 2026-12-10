@@ -844,7 +844,7 @@ float unit_Submarine::Vent(SSub41C *t, float p, float dt)
     return q;
 }
 
-inline float SimClamp1(float x) { return x < -1.0f ? -1.0f : (x > 1.0f ? 1.0f : x); }    // FITTED helper
+#include "SimClampXform.h"   // SimClamp1
 
 // The depth keeping towards the ordered depth (m_f418): at the surface everything stops; else the
 // dive tank by the depth error and the dive speed, the planes by the error, the dive speed and
