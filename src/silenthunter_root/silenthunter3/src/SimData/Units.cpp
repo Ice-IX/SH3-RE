@@ -4,7 +4,7 @@
 #define SIMDATA_MISSENGINEOBJ_INLINE   // CMissEngineObj's inline ctor/dtor (SimExternalData.h)
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // ---------------------------------------------------------------------------------------
 // CUnit

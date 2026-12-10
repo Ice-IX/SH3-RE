@@ -329,23 +329,7 @@ public:
 };
 
 
-// The first sub-object or controller of obj of a class (forceinline: inlined twice in the original).   // FITTED helper
-__forceinline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
-{
-    if (obj) {
-        sRuntimeInstance *c;
-        for (c = obj->subObjects; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-    }
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // A record's value object: its kind at +8, slot 7 its value (slots 0-6 unknown).   // FITTED
 class CSimValueObj

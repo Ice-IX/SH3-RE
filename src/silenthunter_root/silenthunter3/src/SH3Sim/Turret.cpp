@@ -163,39 +163,9 @@ public:
     virtual float GetMax();
 };
 
-// SimFindByName behind the original's inline null tests (our name).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
-{
-    if (obj && name && *name)
-        return SimFindByName(obj, name);
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
-// SimFindCtl without the recursion, inlined here (Sim.cpp keeps its out-of-line copy).   // FITTED
-__forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
-{
-    if (obj) {
-        sRuntimeInstance *c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-    }
-    return 0;
-}
 
-// A copy of a block in engine memory (0 for none).   // FITTED (as KGun.cpp's)
-inline void *SimDupBlock(const void *src, unsigned int size)
-{
-    if (src && size) {
-        void *p = EngAlloc(size, 0, 0);
-        memcpy(p, src, size);
-        return p;
-    }
-    return 0;
-}
 
 // A value clamped into [lo, hi].   // FITTED
 __forceinline float SimClampTo(float v, float lo, float hi)
@@ -512,15 +482,6 @@ void obj_Turret::TurnPitch(float d)
     m_Pitch.m_f10 = SimClamp(m_Pitch.m_fC, m_fC4, m_fC8);
 }
 
-// The angular distance of two angles in [0, pi].   // FITTED
-inline float SimAngDist(float d)
-{
-    if (d < 0)
-        d = -d;
-    if (d <= 3.1415925f)
-        return d;
-    return 6.2831850f - d;
-}
 
 // Clamp an angle into the arc [lo, hi] (which may wrap): outside it, the nearer end.   // our name
 // FUNCTION: SH3SIM 0x10015640

@@ -88,11 +88,8 @@ int g_aAILightPrio[7] = { 0, 3, 3, 1, 3, 5, 0 };
 // The game's player object (CGameSim +0x7F8).   // our view
 inline sObject *SimPlayer(CGameSim *g) { return *(sObject **)((char *)g + 0x7F8); }
 
-// An exponentially distributed random time (log of a uniform 32-bit value).   // FITTED
-__forceinline float SimRandExp() { return 22.18071f - (float)log((float)Random32() + 1.1754944e-38f); }
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
-// A fast square root through the float's exponent.   // FITTED
-__forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 
 // The point's state from its flags: 3 seen (radar/lookout), 2 heard, 1 lost, 0 none.   // FITTED
 // (The flag bits are the sensor types of g_SimDetection: bit 0 visual, 1 radar, 2 hydrophone,
@@ -109,19 +106,6 @@ __forceinline bool SimAIEnemy(cmdr_AIUnit *me, cmdr_AIUnit *u)
     return (g->m_nSide ^ side) == 3 || (side == 0 && u->m_dHostile != 0);
 }
 
-// The vector helpers of AIShip.cpp (our names).
-inline void SimSub3(float *d, const float *a, const float *b)
-{
-    d[0] = a[0] - b[0];
-    d[1] = a[1] - b[1];
-    d[2] = a[2] - b[2];
-}
-inline void SimMad3(float *d, const float *a, float k, const float *b)
-{
-    d[0] = a[0] * k + b[0];
-    d[1] = a[1] * k + b[1];
-    d[2] = a[2] * k + b[2];
-}
 
 #define SIM_MAX(a, b)   ((a) > (b) ? (a) : (b))     // FITTED
 

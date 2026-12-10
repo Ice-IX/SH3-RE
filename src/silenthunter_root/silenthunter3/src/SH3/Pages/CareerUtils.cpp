@@ -83,23 +83,8 @@ extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version):
 
 #define GIC() (g_pGame->m_sim->m_gameInfo)
 
-// Searches the compartments (11) of the boat of the current campaign for a crew slot whose
-// required qualification is `qual'.  On success *comp is the compartment's type and *slot the
-// slot index in it; otherwise both are -1.
-// FUNCTION: SH3 0x0043df60
-inline void FindCrewSlotForQual(int* comp, int* slot, int qual)   // inline (FITTED): CampaignUtils.cpp has the same definition, see there
-{
-    for (*comp = 0; *comp < 11; (*comp)++) {
-        for (*slot = 0; *slot < GIC()->m_comps[g_CampaignMode][*comp].m_count; (*slot)++) {
-            if (GIC()->m_comps[g_CampaignMode][*comp].m_slots[*slot] == qual) {
-                *comp = GIC()->m_comps[g_CampaignMode][*comp].m_type;
-                return;
-            }
-        }
-    }
-    *comp = -1;
-    *slot = -1;
-}
+#include "CrewSlotForQual.h"   // FindCrewSlotForQual
+#line 94
 
 // Keeps the gun-crew station of an equipment mount in step with what is mounted there.
 // k is the 1-based index into CCareer::m_equip (mounts 1..6); the value there is an equipment id

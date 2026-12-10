@@ -39,7 +39,7 @@ struct SPeriscopeViewP {
 };
 #define VIEWP(v) ((SPeriscopeViewP*)(v))
 
-inline unsigned RoundToUInt(float f) { f += 8388608.0f; return *(unsigned*)&f & 0x7fffff; }
+#include "../game/MathInline.h"   // SetVector, FtoU, RoundToUInt
 
 // FUNCTION: SH3 0x004ae050
 void CPeriscopePage::SaveScrollOrigin()

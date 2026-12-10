@@ -3,7 +3,8 @@
 #include <windows.h>
 #include <stdio.h>
 #include <float.h>
-inline unsigned RoundToUInt(float f) { f += 8388608.0f; return *(unsigned*)&f & 0x7fffff; }   // round(f) for 0 <= f < 2^23 (8388608.0f: Main.obj's first constant)
+#include "../game/MathInline.h"   // SetVector, FtoU, RoundToUInt
+#line 7
 #include "../Kernel/Kernel.h"
 #include "MPMaster.h"
 #include "input.h"

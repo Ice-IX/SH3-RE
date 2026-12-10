@@ -3,7 +3,7 @@
 #include "StdAfx.h"
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // Named constants: the plain .rdata of this object, ahead of its string literals (the
 // original starts the object's .rdata with the section name and a char[256] file name).

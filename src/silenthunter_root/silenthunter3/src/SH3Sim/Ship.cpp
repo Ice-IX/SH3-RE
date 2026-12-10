@@ -157,13 +157,7 @@ void unit_Ship::CreateNet()
     new CSimShipNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
-{
-    if (obj && name && *name)
-        return SimFindByName(obj, name);
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // A control surface (rudders, diveplanes, wings): its named visual objects become rotating parts
 // (CSimRotLink, axes a and b, driven by the sine and cosine of the angle), one part on the unit
@@ -330,20 +324,6 @@ __forceinline sRuntimeInstance *ShipFindAll(sObject *obj, unsigned int id)
     return 0;
 }
 
-// SimFindCtl's non-recursive search, inline (as Hedgehog.cpp).   // FITTED helper
-__forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
-{
-    if (obj) {
-        sRuntimeInstance *c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-    }
-    return 0;
-}
 
 // The particle effect's controller (class 0x36BAFC7F, another module's; Funnel.cpp's smoke): slot
 // 14 binds it to a value of the unit (here the propeller's shaft rate, scaled by the last float).   // our view

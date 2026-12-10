@@ -195,16 +195,7 @@ ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_n13C, 0x13c);
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_pTubes, 0xac);
 ENG_ASSERT_OFFSET(wpn_SubTorpedoSys, m_nTubes, 0xb0);
 #include "../Stability/Stability.h"   // (after the class ctor: an include before it changes that ctor's stack slots)
-// A copy of a block (0 for none or an empty one; as KGun.cpp's).   // FITTED
-inline void *SimDupBlock(const void *src, unsigned int size)
-{
-    if (src && size) {
-        void *p = EngAlloc(size, 0, 0);
-        memcpy(p, src, size);
-        return p;
-    }
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The copy owns copies of the tube table and of the storage lists; a reserve's transfer timers
 // start at 0 (and keep the original's pointer when the reserve is empty).
@@ -303,13 +294,6 @@ inline void SimXform(float *v, Transform3D &f)
     v[1] = y;
 }
 
-// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
-{
-    if (obj && name && *name)
-        return SimFindByName(obj, name);
-    return 0;
-}
 
 // A door's animation controller (class 0x12) among the object's controllers.   // FITTED helper
 __forceinline sController *SimDoorCtl(sObject *o)
@@ -350,23 +334,6 @@ public:
     int m_nKind;                            // +0x08
 };
 
-// The first sub-object or controller of obj of a class (as Submarine.cpp).   // FITTED helper
-__forceinline sRuntimeInstance *SubFind(sObject *obj, unsigned int id)
-{
-    if (obj) {
-        sRuntimeInstance *c;
-        for (c = obj->subObjects; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-    }
-    return 0;
-}
 
 static bool s_bSimTubeFree;                 // 0x10045da0: a tube without a door is never blocked   // our name
 
@@ -1006,13 +973,6 @@ int wpn_SubTorpedoSys::Message(int msg, unsigned int p1, unsigned int p2)
 // is declared (FITTED placement).  The tube views below are ours: +0x04 the door state, +0x14
 // the side (< 0: stern), +0x24 the torpedo loading next, +0x28..+0x34 the reload state.
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
-inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITTED (as SimNetEx.cpp)
-{
-    if (s->writing)
-        SimWriteFloats(s, v, n);
-    else
-        SimReadFloats(s, v, n);
-}
 
 // The messenger's clock (IMessenger slot 7 returns the network time as a float).   // our view (as SimNet.cpp)
 struct CSimClock

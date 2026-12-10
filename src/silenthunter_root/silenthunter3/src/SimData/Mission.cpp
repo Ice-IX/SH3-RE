@@ -15,7 +15,7 @@
 #endif
 class TNamesMap : public std::multimap<long, sNameInfo *> { SH3_STL_PAD };
 #include "../Stability/Stability.h"
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // 0x1001a8f8: 36 bytes of plain .rdata ahead of Mission.obj's literals (0.0, 500.0, 0, 0, 5.0, 5.0,
 // 90.0, 0, 0 as floats).  Nothing references them; an unused table with external linkage
@@ -995,12 +995,7 @@ static inline double Random01()
     return Random32() * (1.0 / 4294967296.0);
 }
 
-// A separate local keeps cl from folding 2^-32 into the scale factor (as in MissionObjects.cpp).
-static inline double RandomTimes(double k)
-{
-    double r = Random01();
-    return r * k;
-}
+#include "RandomTimes.h"   // RandomTimes
 
 // Adds the units of one random-group entry: between minCount and the entry's count (each
 // with SpawnProbability), with classes picked at random among the matching rosters.

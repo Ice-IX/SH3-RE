@@ -58,10 +58,6 @@ extern char g_ContactName[32];                 // 0x5546a4 (MisContacts.cpp)
 
 // The creator's dynamic initializer (IObjectCreator::Register) and its atexit destructor:
 
-inline float* GetRenderOrigin()
-{
-    return g_pSim->m_loader->root->local.t;   // the root sector's origin
-}
 
 // Position of a sample relative to the camera origin, in render units (1/10 m).
 
@@ -164,11 +160,6 @@ __declspec(noinline) bool PointInBox(float* box, float* p)
 typedef CNetStream CContactArchive;
 
 
-// Platform class name of a contact's info, "" when unknown.
-inline const char* InfoName(SPlatformInfo* info)
-{
-    return info && info->m_pPlatform ? info->m_pPlatform->m_szClassName : "";
-}
 
 
 // Distance along the ray origin + t*dir to the box {min[3], max[3]}, 0 when missed (callers pass

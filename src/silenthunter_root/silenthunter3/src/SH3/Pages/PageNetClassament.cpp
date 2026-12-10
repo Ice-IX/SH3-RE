@@ -33,15 +33,7 @@ public:
     int m_sourceVersion;        // +0x34
 };
 
-// The renown a sunk unit is worth (same helper as PageNetResults.cpp): the unit class's renown
-// value (its platform's m_fRenown) times the career's renown factor for the unit's side.
-inline float UnitRenown(CSunkUnitM* u)
-{
-    CPlatform* p = CSimData::ms_pstSimData->m_platforms.FindPlatform(u->m_class, (EUnitType)u->m_type);
-    if (p)
-        return CareerM()->m_sideRenown[u->m_1c] * p->m_fRenown;
-    return 0.0f;
-}
+#include "UnitRenown.h"   // UnitRenown
 
 // FUNCTION: SH3 0x0048f010
 CPageNetClassament::CPageNetClassament(MenuItem* parent, const char* name)

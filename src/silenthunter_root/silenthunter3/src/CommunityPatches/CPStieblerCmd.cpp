@@ -38,7 +38,7 @@ extern SCrewRec g_crew[];                   // 0x5f6238 (121 records of 0xe4 byt
 
 namespace
 {
-inline CGameSim* Sim() { return g_pSim; }
+#include "CPSimAccess.h"   // Sim
 
 // The player boat's CColisionableObject (SH3Collisions/ColisionableObject.h): +0xb4 the full hit points,
 // +0xb8 the remaining ones (m_fMaxHitPoints), reached as the patches do: loader +0x2240 -> +0x24 -> +0x4c.

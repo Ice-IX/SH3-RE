@@ -154,13 +154,7 @@ void wpn_DCRack::CreateNet()
     new CSimDCRackNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
-{
-    if (obj && name && *name)
-        return SimFindByName(obj, name);
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 void SimMulM3(float *out, SSimMat3 &m, float *v);                          // Hydro.cpp 0x10006520
 

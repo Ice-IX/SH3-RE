@@ -88,13 +88,7 @@ bool SimSerInt(CMsgStream *s, void *v);
 bool SimWriteInt(CMsgStream *s, unsigned int x);                         // 0x100255b0
 bool SimWriteFloats(CMsgStream *s, float *v, unsigned int n);
 bool SimReadFloats(CMsgStream *s, float *v, unsigned int n);
-inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITTED
-{
-    if (s->writing)
-        SimWriteFloats(s, v, n);
-    else
-        SimReadFloats(s, v, n);
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // FUNCTION: SH3SIM 0x10023bc0
 void CSimBombNet::SerializeState(CMsgStream *s)

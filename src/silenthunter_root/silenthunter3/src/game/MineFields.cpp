@@ -48,7 +48,7 @@ inline int GridX(int x) { return (x + 21600000) / LOC_GRID; }
 inline int GridY(int z) { return (10800000 - z) / LOC_GRID; }
 inline int GridXNeg(int x) { return (21600000 - x) / LOC_GRID; }
 
-inline void SetVector(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }   // as Terrain.cpp's
+#include "MathInline.h"   // SetVector, FtoU, RoundToUInt
 inline void SetPosition(sObject *obj, float x, float y, float z)
 {
     obj->local.t[0] = x;

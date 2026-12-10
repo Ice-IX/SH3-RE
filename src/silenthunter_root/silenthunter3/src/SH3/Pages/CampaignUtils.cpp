@@ -45,22 +45,7 @@ extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version):
 
 #define GIC() (g_pGame->m_sim->m_gameInfo)
 
-// FITTED: the inline FindCrewSlotForQual both career objects saw.  LoadPlayerSubmarine and SetCampaignDate keep
-// comp/slot in the frame slots of dead locals, which cl does only when it has the callee's body (the address does
-// not escape); with a declaration only both lose MATCH.  Its out-of-line copy folds into CareerUtils' 0x43df60.
-inline void FindCrewSlotForQual(int* comp, int* slot, int qual)
-{
-    for (*comp = 0; *comp < 11; (*comp)++) {
-        for (*slot = 0; *slot < GIC()->m_comps[g_CampaignMode][*comp].m_count; (*slot)++) {
-            if (GIC()->m_comps[g_CampaignMode][*comp].m_slots[*slot] == qual) {
-                *comp = GIC()->m_comps[g_CampaignMode][*comp].m_type;
-                return;
-            }
-        }
-    }
-    *comp = -1;
-    *slot = -1;
-}
+#include "CrewSlotForQual.h"   // FindCrewSlotForQual
 
 // The career (CCareer, CGameSim+0x83c) with the fields used by the boat upgrades.
 // (CCareer: ../GameShared.h)

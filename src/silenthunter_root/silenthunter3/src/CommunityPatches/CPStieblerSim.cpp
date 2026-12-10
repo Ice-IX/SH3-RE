@@ -53,7 +53,7 @@ struct CpContact                            // sUnitContact (Mission/MisContacts
 };
 typedef char CpContactA[offsetof(CpContact, m_kind) == 0x11c ? 1 : -1];
 
-inline CGameSim* Sim() { return g_pSim; }
+#include "CPSimAccess.h"   // Sim
 inline CpContact* Own() { return (CpContact*)g_pOwnContact; }
 
 // The player's hull, reached as the Fido cave does: sim +0xc4 (loader) +0x2240, +0x24, +0x4c.

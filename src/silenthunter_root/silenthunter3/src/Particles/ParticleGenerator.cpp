@@ -547,24 +547,10 @@ sRuntimeClass *ParticleGenerator::GetRuntimeClass()
     return &ParticleGeneratorRuntimeClass;
 }
 
-// out = m * v (same code as FastParticleGenerator.cpp's; ICF keeps that copy, 0x10002070)
-inline void MatVec(float (&out)[3], float (&m)[3][3], float (&v)[3])
-{
-    float x = m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2];
-    float y = m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2];
-    float z = m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2];
-    out[2] = z;
-    out[0] = x;
-    out[1] = y;
-}
+#include "ParticleMath.h"   // MatVec, Random
+#line 560
 
-// a random value in [a, b) (ICF: FastParticleGenerator.cpp's copy 0x100020d0 is kept)
-inline float Random(float a, float b)
-{
-    if (a >= b)
-        return b;
-    return a + (b - a) * (Random32() * (1.0 / 4294967296.0));
-}
+#line 568
 
 static ScaleKey DefaultKey = { 1e-10f, 1.0f };
 static ColorKey DefaultColor = { 1e-10f, 0xffffffff };

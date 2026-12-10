@@ -134,25 +134,9 @@ __forceinline float SimRandomI(float lo, float hi)
     return (float)(r * (hi - lo)) + lo;
 }
 
-// Vector helpers on positions (the original addresses the frame's position through a pointer).   // FITTED
-inline void SimSub3(float *d, const float *a, const float *b)
-{
-    d[0] = a[0] - b[0];
-    d[1] = a[1] - b[1];
-    d[2] = a[2] - b[2];
-}
-inline void SimMad3(float *d, const float *a, float k, const float *b)
-{
-    d[0] = a[0] * k + b[0];
-    d[1] = a[1] * k + b[1];
-    d[2] = a[2] * k + b[2];
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
-// A fast square root through the float's exponent (as AIFight.cpp's).   // FITTED
-__forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 
-// An exponentially distributed random time (as AIFight.cpp's).   // FITTED
-__forceinline float SimRandExp() { return 22.18071f - (float)log((float)Random32() + 1.1754944e-38f); }
 __forceinline float SimClampI(float x, float lo, float hi) { if (x < lo) return lo; if (x > hi) return hi; return x; }   // FITTED (P10: SimAIShipKeep's inline clamp on the register value)
 
 static cmdr_AIShipClass s_AIShipClass;

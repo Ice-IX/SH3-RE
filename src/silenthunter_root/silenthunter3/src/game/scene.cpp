@@ -536,7 +536,8 @@ inline void VecDiff(float *out, float *a, float *b)
     out[1] = a[1] - b[1];
     out[2] = a[2] - b[2];
 }
-inline void SetVector(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }   // as Terrain.cpp's
+#include "MathInline.h"   // SetVector, FtoU, RoundToUInt
+#line 529
 // Sets the translation of a transform.
 inline void SetPosition(sObject *obj, float x, float y, float z)
 {

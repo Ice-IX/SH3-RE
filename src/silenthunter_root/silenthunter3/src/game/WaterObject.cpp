@@ -22,12 +22,9 @@
 // keep their values.
 
 inline void ResetWaterShaders(CWaterObject *w) { sMaterial::SetGlobalPixelShader((PixelShaderMode)0, 0); if (w->m_program && !*(char **)((char *)w->m_program + 0x34)) sVertexProgram::Disable(); sCamera::EnableTexGen(1, 0, 0, (TexGenMode)4, 0, 0, 0); }   // the tail of Render as an inline compiled in front of the object's first function (fableL10): sh3.exe imports EnableTexGen, Disable, SetGlobalPixelShader (one function's externals, last use first) in front of every other name of this object, i.e. in front of the constructor's. Name and the free-function form FITTED (a member would do the same; this keeps WaterObject.h's tokens). On this line: the constructor's __LINE__s stay.
-inline unsigned int FtoU(float f)
-{
-    f += 8388608.0f;
-    return *(unsigned int *)&f & 0x7fffff;
-}
-inline void SetVector(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }   // as Terrain.cpp's
+#include "MathInline.h"   // SetVector, FtoU, RoundToUInt
+#line 30
+#line 31
 // Shader sources (.rdata 0x52ffe8-0x5306ff; pointers in .data 0x541c74-0x541c80).
 static char *g_waterVSProjected = "vs.1.1\ndcl_position v0\ndcl_normal v3\ndcl_color0 v6\ndcl_color1 v7\nmov\t\tr0, c11\nmad\t\toT0.xy, v7, c10, r0\nmul\t\tr0, v0, c1\nadd\t\tr0.xyz, r0, c0\nmad\t\toT2.xy, r0.xz, c12.xy, c12.zz\nadd\t\tr1.xz, r0, -c9\nmul\t\tr1.xz, r1.xz, r1.xz\nadd\t\tr1.x, r1.x, r1.z\nmad\t\tr0.y, r1.x, c0.w, r0.y\nm4x4\t\tr1, r0, c2\nmov\t\toPos, r1\nmad\t\toFog, -r1.w, c6.x, c6.y\nmov\t\tr1.y, -r1.y\nadd\t\tr1, r1, r1.w\nmul\t\toT1, r1, c6.z\nadd\t\tr0, -r0, c9\ndp3\t\tr0.w, r0, r0\nrsq\t\tr0.w, r0.w\nmul\t\tr0, r0, r0.w\nmul\t\tr1, v3, c10.wzww\ndp3\t\tr1.w, r1, r1\nrsq\t\tr1.w, r1.w\nmad\t\toD0.xyz, r0.xzy, c6.z, c6.z\ndp3\t\tr0, r0, r1\nmad\t\tr0.x, r1.w, r0.x, c6.w\nmov\t\tr0.w, -c8.z\nlit\t\tr0.z, r0.xxww\nadd\t\toD0.w, r0.z, r0.z\nmov\t\toD1, v6\nmul\t\tr0, v7, c12.w\nadd\t\toT3.xy, r0, c11\n";
 static char *g_waterVS = "vs.1.1\ndcl_position v0\ndcl_normal v3\ndcl_color0 v6\ndcl_color1 v7\nmov\t\tr0, c11\nmad\t\toT0.xy, v7, c10, r0\nmul\t\tr0, v0, c1\nadd\t\tr0.xyz, r0, c0\nmad\t\toT2.xy, r0.xz, c12.xy, c12.zz\nadd\t\tr1.xz, r0, -c9\nmul\t\tr1.xz, r1.xz, r1.xz\nadd\t\tr1.x, r1.x, r1.z\nmad\t\tr0.y, r1.x, c0.w, r0.y\nm4x4\t\tr1, r0, c2\nmov\t\toPos, r1\nmad\t\toFog, -r1.w, c6.x, c6.y\nmov\t\tr1.y, -r1.y\nadd\t\tr1, r1, r1.w\nmul\t\tr1, r1, c6.z\nrcp\t\tr1.z, r1.w\nmul\t\toT1, r1, r1.z\nadd\t\tr0, -r0, c9\ndp3\t\tr0.w, r0, r0\nrsq\t\tr0.w, r0.w\nmul\t\tr0, r0, r0.w\nmul\t\tr1, v3, c10.wzww\ndp3\t\tr1.w, r1, r1\nrsq\t\tr1.w, r1.w\nmad\t\toD0.xyz, r0.xzy, c6.z, c6.z\ndp3\t\tr0, r0, r1\nmad\t\tr0.x, r1.w, r0.x, c6.w\nmov\t\tr0.w, -c8.z\nlit\t\tr0.z, r0.xxww\nadd\t\toD0.w, r0.z, r0.z\nmov\t\toD1, v6\nmul\t\tr0, v7, c12.w\nadd\t\toT3.xy, r0, c11\n";

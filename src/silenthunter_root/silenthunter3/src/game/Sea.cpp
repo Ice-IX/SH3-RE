@@ -17,11 +17,7 @@
 #include <string.h>
 #include "Sea.h"
 
-inline unsigned int FtoU(float f)   // (plain `inline`, as Rand01 / FtoB: a `static inline` helper's local COMDAT counts in the object's code span, fullcheck)
-{
-    f += 8388608.0f;
-    return *(unsigned int *)&f & 0x7fffff;
-}
+#include "MathInline.h"   // SetVector, FtoU, RoundToUInt
 
 inline float Rand01()
 {
@@ -155,7 +151,6 @@ void CSeaWaves::Init()
     m_time = 0.0f;
 }
 
-inline void SetVector(float *v, float x, float y, float z) { v[0] = x; v[1] = y; v[2] = z; }
 // Advance the waves by dt (times m_timeScale): h(k, t) = h0(k) e^(iwt) + conj(h0(-k)) e^(-iwt),
 // the slope (i k h) and the horizontal displacement from it, three inverse 2D FFTs, then the
 // mesh vertices (height negated into y), the normals and the normal map texels.

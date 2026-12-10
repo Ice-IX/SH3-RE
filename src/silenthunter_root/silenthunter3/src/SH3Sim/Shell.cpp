@@ -123,8 +123,7 @@ int amun_Shell::Init()
     return 0;
 }
 
-// A fast square root (an unsigned shift).   // our name
-__forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The flight in sub-steps of at most 0.05 s: move, subtract the distance flown from the fuse range
 // (approximate square root), apply linear drag and gravity (0.981 scene units/s^2).  Below the

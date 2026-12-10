@@ -165,20 +165,7 @@ struct SSimGeomBox
     float vMax[3];                          // +0x7C
 };
 
-// The first controller of obj of a class (the a0 list, then the controllers), inline (as Ship.cpp).   // FITTED helper
-__forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
-{
-    if (obj) {
-        sRuntimeInstance *c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-    }
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The airplane's start: the target's box widened (x, z) by its children's boxes, the centre of
 // lift kept in [0.177, 0.657] of the length, the ship's start, the controller 0x39D3571B, the
@@ -256,8 +243,6 @@ int unit_Airplane::Init()
     return 0;
 }
 
-// The engine's fast square root (as AIAirplane.cpp).   // FITTED helper
-__forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 
 // The airplane's step: the ship's step, the wings; with a speed order (Message 2) the autopilot
 // flies towards the point m_v3E0: the height kept above m_f3DC (pulling up within 90% of it and

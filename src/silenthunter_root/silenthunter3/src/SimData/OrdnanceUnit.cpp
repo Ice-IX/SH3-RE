@@ -4,7 +4,7 @@
 #include "StdAfx.h"
 #include "SimExternalData.h"
 
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // FUNCTION: SIMDATA 0x1000ce70
 void COrdnanceUnit::Init()

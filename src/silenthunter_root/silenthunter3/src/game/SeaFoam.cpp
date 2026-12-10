@@ -25,11 +25,8 @@
 #define CP_TYCHO(field, vanilla)            vanilla
 #endif
 #line 23
-inline unsigned int FtoU(float f)
-{
-    f += 8388608.0f;
-    return *(unsigned int *)&f & 0x7fffff;
-}
+#include "MathInline.h"   // SetVector, FtoU, RoundToUInt
+#line 28
 
 static const float s_fFoamGain = 0.8f;     // 0x5309fc
 static const float s_fFoamFade = 0.25f;    // 0x530a00

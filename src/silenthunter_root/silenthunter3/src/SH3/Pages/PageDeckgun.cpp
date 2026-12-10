@@ -148,12 +148,8 @@ sObject* SweepObjects(sObject* root, sVirtual* finder, unsigned int msg, unsigne
 #include <math.h>
 extern CMenuFontList* g_pMenuFonts;         // 0x544998 (Game.cpp)
 
-// Round a non-negative float to an integer through the 2^23 mantissa trick (as game/font.cpp).
-inline unsigned int FtoU(float f)   // not static: no unreferenced local copy
-{
-    f += 8388608.0f;
-    return *(unsigned int *)&f & 0x7fffff;
-}
+#include "../../game/MathInline.h"   // SetVector, FtoU, RoundToUInt
+#line 150
 
 // The range scale beside the sight: n + 1 ticks `step` metres apart around `range` (a label
 // every `labelStep` metres, faded out towards the ends), a gradient bar of height 2 * h and a

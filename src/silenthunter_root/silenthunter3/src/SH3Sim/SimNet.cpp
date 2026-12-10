@@ -71,13 +71,7 @@ struct CSimIDFind
     virtual IBaseObject *FindObject(SSimID id);                            // 21
 };
 
-inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITTED (as SimNetEx.cpp)
-{
-    if (s->writing)
-        SimWriteFloats(s, v, n);
-    else
-        SimReadFloats(s, v, n);
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // A scene position as a geodetic CSimNetPos (stream eax, net on the stack, v edi, scaled bl).   // our name
 // FUNCTION: SH3SIM 0x1002ce60
@@ -390,20 +384,6 @@ struct SSimDCLauncher
 };
 #define SIM_UNIT_LIST(u, k) (*(SSimAutoList **)((char *)(u) + 0x330 + 4 * (k)))     // our view
 
-// SimFindCtl without the recursion, inlined here (Sim.cpp keeps its out-of-line copy).   // FITTED
-__forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
-{
-    if (obj) {
-        sRuntimeInstance *c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-    }
-    return 0;
-}
 
 // A copy of an ammunition prototype in the world, at the world's origin.   // FITTED
 __forceinline sObject *SimSpawnAmmo(sObject *proto, sObject *world)

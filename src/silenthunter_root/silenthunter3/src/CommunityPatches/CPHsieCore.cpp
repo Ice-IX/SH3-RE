@@ -28,7 +28,7 @@ class CGameSim;
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
 namespace
 {
-inline CGameSim* Sim() { return g_pSim; }
+#include "CPSimAccess.h"   // Sim
 }
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.h)

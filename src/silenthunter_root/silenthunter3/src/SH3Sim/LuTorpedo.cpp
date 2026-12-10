@@ -69,15 +69,7 @@ sRuntimeClass *amun_LuTorpedo::GetRuntimeClass()
     return &s_LuTorpedoClass;
 }
 
-// The angular distance of two angles in [0, pi] (Turret.cpp has the same inline).   // FITTED
-inline float SimAngDist(float d)
-{
-    if (d < 0)
-        d = -d;
-    if (d <= 3.1415925f)
-        return d;
-    return 6.2831850f - d;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // Converts the pattern settings to scene units/radians and makes the base course absolute; the
 // sign of the leg angle is chosen so that the first turn goes the shorter way from the gyro course.

@@ -5,7 +5,7 @@
 #define SIMDATA_MISSENGINEOBJ_INLINE_IN_TU   // CMissEngineObj's inline members are defined below
 #include "SimExternalData.h"
 #include "../Stability/Stability.h"
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // ---------------------------------------------------------------------------------------
 // CRandomUnit

@@ -181,20 +181,7 @@ __forceinline sObject *SimHedgeClone(sObject *a, sObject *parent)
     return c;
 }
 
-// SimFindCtl without the recursion, inlined here (Sim.cpp keeps its out-of-line copy).   // FITTED
-__forceinline sRuntimeInstance *SimFindCtlHere(sObject *obj, unsigned int id)
-{
-    if (obj) {
-        sRuntimeInstance *c;
-        for (c = (sRuntimeInstance *)obj->_unk_0xa0; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-        for (c = obj->controllers; c; c = (sRuntimeInstance *)c->next)
-            if (c->IsKindOf(id))
-                return c;
-    }
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // Load the empty spigot pairs: 12 pairs on an arc of the pattern's width m_fBC at range m_fB8,
 // each pair's two charges side by side, set to the elevation that reaches its point at the

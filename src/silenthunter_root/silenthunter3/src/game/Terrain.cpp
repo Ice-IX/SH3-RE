@@ -55,12 +55,8 @@ inline void ScaleVector(float *dst, float *v, float s)
     dst[2] = s * v[2];
 }
 
-inline void SetVector(float *v, float x, float y, float z)
-{
-    v[0] = x;
-    v[1] = y;
-    v[2] = z;
-}
+#include "MathInline.h"   // SetVector, FtoU, RoundToUInt
+#line 57
 
 // .bss
 sPixelShader   *g_savedPS;          // 0x62fdb8

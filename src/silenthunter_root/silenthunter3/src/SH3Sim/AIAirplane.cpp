@@ -125,19 +125,9 @@ public:
     virtual void Release(float delay);                                     // 27
 };
 
-// The target's position relative to a point (as AIShip.cpp's).   // FITTED
-inline void SimSub3(float *d, const float *a, const float *b)
-{
-    d[0] = a[0] - b[0];
-    d[1] = a[1] - b[1];
-    d[2] = a[2] - b[2];
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
-// A fast square root through the float's exponent (as AIFight.cpp's).   // FITTED
-__forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 
-// An exponentially distributed random time (as AIFight.cpp's).   // FITTED
-__forceinline float SimRandExp() { return 22.18071f - (float)log((float)Random32() + 1.1754944e-38f); }
 
 // The airplane's attack: with a target point, the approach (climb away when behind and close, run
 // in from range, dive on it), then the bomb release (a level bomber drops a stick over the target

@@ -319,13 +319,7 @@ void wpn_Cannon::CreateNet()
     new CSimCannonNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (our name).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
-{
-    if (obj && name && *name)
-        return SimFindByName(obj, name);
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // Binds the gun to its owner, the reload animation and the barrel; converts the settings; solves
 // the drag coefficient k from the "Range" group: the bisection finds the k for which the drag
@@ -484,8 +478,6 @@ int wpn_Cannon::vf32(float d)
     return 0;
 }
 
-// The local copies of AIFight's helpers (our names).
-__forceinline float SimFastSqrt(float x) { *(unsigned int *)&x = (*(unsigned int *)&x >> 1) + 0x1FBC4B00; return x; }
 __forceinline float SimClamp1(float x) { return x < -1.0f ? -1.0f : (x > 1.0f ? 1.0f : x); }
 
 // The elevation (radians) to hit a point `dist` metres away horizontally and `height` metres up.
@@ -998,13 +990,6 @@ int CSimCannonNet::OnNetMessage(CSimMsg *msg)
 
 bool SimWriteInt(CMsgStream *s, unsigned int x);                        // 0x100255b0 (SimNetEx.cpp)
 void SimSerPos(CMsgStream *s, CSimNetCtl *net, float *v, bool scaled);  // 0x1002ce60 (SimNet.cpp)
-inline void SimSerFloats(CMsgStream *s, float *v, unsigned int n)        // FITTED (as SimNetEx.cpp)
-{
-    if (s->writing)
-        SimWriteFloats(s, v, n);
-    else
-        SimReadFloats(s, v, n);
-}
 
 // The turret's angles, then the cannon's state: the mode, the four loaded rounds (the second dword
 // of each m_n138 pair), the timers and counters, the aim point (a geodetic position when it is set,

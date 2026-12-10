@@ -675,10 +675,16 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   inlines the same calls. The dead SelectAttack / AimDeckGunAtTarget copies in MisFight.cpp and ContactSettings.cpp
   went (static __forceinline, never called there).
 
-Next in step 3: inline helpers repeated across .cpp files elsewhere (55 names in 2+ files, 26 with one body
-everywhere: SimData's Ini, SH3Sim's SimFindNamed / SimFastSqrt / SimFindCtlHere, game's SetVector / FtoU, ...; the
-29 others differ per file and are looked at one by one), then the per-TU views that remain single but describe a
-class that has a header.
+- **Inline helpers with one body everywhere** (V1: no change): 24 more, in 48 files. Each module's set moved into one
+  header, which each file includes where its first live copy stood (a check refused any move past a call; the late
+  definitions of font.cpp and the two particle generators keep their place): SimData/SimDataIni.h,
+  SimData/RandomTimes.h, SH3Sim/SimInline.h (ten helpers), game/MathInline.h (SetVector, FtoU, RoundToUInt),
+  Particles/ParticleMath.h, CommunityPatches/CPSimAccess.h, SH3/Pages/CrewSlotForQual.h, SH3/Pages/UnitRenown.h.
+  Copies nobody called went (MisTargeting's GetRenderOrigin / InfoName, MisUnitsConfig's UnitRange / ZoneDistance,
+  Locations' SetVector, AIFight's SimSub3 / SimMad3). #line only where a file uses #line or __LINE__.
+
+Next in step 3: the 29 inline helper names whose bodies differ between files (FastSqrt, VecCopy, Random01, ...),
+one by one; then the per-TU views that remain single but describe a class that has a header.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

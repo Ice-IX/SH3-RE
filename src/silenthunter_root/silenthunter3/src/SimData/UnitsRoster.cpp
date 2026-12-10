@@ -5,7 +5,7 @@
 #include "SimExternalData.h"
 #include <io.h>
 #include "../Stability/Stability.h"
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // Sort order inside each kind (same tables as Platforms.cpp), indexed by EUnitType - first type.
 static const int s_aSurfaceOrder[14] = { 13, 10, 9, 8, 7, 12, 5, 4, 3, 2, 1, 0, 11, 6 };

@@ -112,13 +112,7 @@ void wpn_Searchlight::CreateNet()
     new CSimSearchlightNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
-{
-    if (obj && name && *name)
-        return SimFindByName(obj, name);
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 // The unit, the turret, the beam (hidden until switched on), the unit's light list.
 // FUNCTION: SH3SIM 0x100110c0

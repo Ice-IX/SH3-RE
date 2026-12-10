@@ -1156,9 +1156,5 @@ CTextCursor &CTextCursor::Prev()
 }
 
 inline CGlyph::~CGlyph() {}   // FITTED: defined late (emission order: sh3.exe has ??_GCGlyph 0x50dd90 behind Prev, at the head of the end phase); font.h declares it
-// Round a non-negative float to an integer through the 2^23 mantissa trick.
-inline unsigned int FtoU(float f)   // plain inline (was static inline: a local COMDAT counts in the object's code span, fullcheck; fableL6)
-{
-    f += 8388608.0f;
-    return *(unsigned int *)&f & 0x7fffff;
-}
+#include "MathInline.h"   // SetVector, FtoU, RoundToUInt
+#line 1141

@@ -29,16 +29,7 @@ struct SKGunRec
 };
 
 // vftable 0x10035a48 (27 slots), 0xec bytes.
-// A copy of a block (0 for none or an empty one).   // FITTED
-inline void *SimDupBlock(const void *src, unsigned int size)
-{
-    if (src && size) {
-        void *p = EngAlloc(size, 0, 0);
-        memcpy(p, src, size);
-        return p;
-    }
-    return 0;
-}
+#include "SimInline.h"   // SimFindNamed, SimFindCtlHere, SubFind, SimDupBlock, SimSerFloats, SimAngDist, SimSub3, SimMad3, SimFastSqrt, SimRandExp
 
 class wpn_KGun : public CSimAttached
 {
@@ -165,13 +156,6 @@ void wpn_KGun::CreateNet()
     new CSimKGunNet(this);
 }
 
-// SimFindByName behind the original's inline null tests (our name, as Cannon.cpp).
-__forceinline sObject *SimFindNamed(sObject *obj, char *name)
-{
-    if (obj && name && *name)
-        return SimFindByName(obj, name);
-    return 0;
-}
 
 // FUNCTION: SH3SIM 0x10010860
 int wpn_KGun::Init()

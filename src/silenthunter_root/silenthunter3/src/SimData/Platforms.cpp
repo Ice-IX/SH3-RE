@@ -9,7 +9,7 @@
 #if _MSC_VER >= 1900   // stage 3a: float text written into data files as MSVCR71 printed it (WP6 audit)
 #include "../SH3/Crt71Fmt.h"
 #endif
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // Sort order inside each platform kind, indexed by EUnitType - first type of the kind.
 static const int s_aSurfaceOrder[14] = { 13, 10, 9, 8, 7, 12, 5, 4, 3, 2, 1, 0, 11, 6 };

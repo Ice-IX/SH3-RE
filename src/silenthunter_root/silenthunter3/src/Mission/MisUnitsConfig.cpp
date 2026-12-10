@@ -293,23 +293,9 @@ inline double UnitDistance(CUnit* a, CUnit* b)
     d[2] = a->m_fY - b->m_fY;
     return sqrt(d[2] * d[2] + d[1] * d[1] + d[0] * d[0]);
 }
-inline double ZoneDistance(CMapZone* a, CUnit* b)
-{
-    double d[3];
-    d[0] = a->m_dX - b->m_dX;
-    d[1] = a->m_dZ - b->m_dZ;
-    d[2] = a->m_fY - b->m_fY;
-    return sqrt(d[2] * d[2] + d[1] * d[1] + d[0] * d[0]);
-}
+#line 299
 
-// Distance between two units in metres (scalar form; sh3.exe re-evaluates it at each use).
-inline double UnitRange(CUnit* a, CUnit* b)
-{
-    double dx = a->m_dX - b->m_dX;
-    double dz = a->m_dZ - b->m_dZ;
-    float dy = a->m_fY - b->m_fY;
-    return sqrt(dy * dy + dz * dz + dx * dx);
-}
+#line 308
 
 //
 //

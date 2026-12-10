@@ -12,7 +12,7 @@
 // re/tools/sd_volpins.py; FITTED_VOLUME_PIN(k) markers below; decomp-guide.md "Volume pins").
 #include "MissionObjects_pins.inc"
 
-static inline CIniFile *Ini(void *f) { return (CIniFile *)f; }
+#include "SimDataIni.h"   // Ini
 
 // 0x1001a128: 8 bytes of plain .rdata ahead of MissionObjects.obj's literals (1000.0f, -1000.0f:
 // CMapZone's default MaxHeight/MinHeight).  Nothing references them; an unused table with external
@@ -67,12 +67,7 @@ static inline double Random01()
     return Random32() * (1.0 / 4294967296.0);
 }
 
-// A separate local keeps cl from folding 2^-32 into the scale factor.
-static inline double RandomTimes(double k)
-{
-    double r = Random01();
-    return r * k;
-}
+#include "RandomTimes.h"   // RandomTimes
 
 // FUNCTION: SIMDATA 0x10001190
 void CWaypoint::Load(void *f, char *sec)
