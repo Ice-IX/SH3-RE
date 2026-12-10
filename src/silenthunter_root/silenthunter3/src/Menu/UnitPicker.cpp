@@ -16,6 +16,7 @@
 // GD-13 (category B, [Stability] FixCrewHoverZoom): the hover zoom-out goes to the camera that got the zoom-in
 STAB_SWITCH(FixCrewHoverZoom, 1)
 static void* s_stabZoomCam;     // the camera object that got the hover's zoom-in step (0: none pending)
+#include "UnitPicker.h"                 // CUnitList, CViewUnit, CUnitPicker
 #line 10
 
 #include "../sh3commands/SH3Commands.h"   // SH3Commands
@@ -46,52 +47,12 @@ struct IGameQuery {
     virtual int Query(unsigned int what, int a, int b);         // slot 3
 };
 
-class CUnitList {
-public:
-    int m_units[6];                 // +0x00 crew units (sRuntimeInstance*) with orders
-    int m_sel;                      // +0x18
-    CUnitList();
-    ~CUnitList();
-};
+#line 46
 CUnitList* g_pUnitList;                                         // 0x5543e0 (this TU's .bss)
 
-// The crew-order controller of a unit (FindOrderCtl(obj, CREW_ORDER_CTL)).
-struct CViewUnit {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();
-    virtual void _v04(); virtual void _v05(); virtual void _v06(); virtual void _v07();
-    virtual void _v08(); virtual void _v09(); virtual void _v10(); virtual void _v11();
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual float Project(void* cam, float* pt, int flags);     // slot 16 (+0x40)
-    char _pad_04[0x2c - 0x04];
-    int m_2c;                       // +0x2c
-    char _pad_30[0x40 - 0x30];
-    int m_nameID;                   // +0x40 string id
-    char m_cmd[0x20];               // +0x44 command name
-    int m_64;                       // +0x64
-    bool m_68;                      // +0x68
-    sObject* m_6c;                  // +0x6c
-    int m_count;                    // +0x70
-    int* m_list;                    // +0x74
-};
+#line 66
 
-class CUnitPicker {
-public:
-    CViewUnit* m_selected;          // +0x00 object under the cursor this frame
-    CViewUnit* m_4;                 // +0x04 hovered unit
-    float m_timer;                  // +0x08 tooltip countdown [s], counts down from 3
-    CUnitPicker();
-    ~CUnitPicker();
-    sOrderCtl* PickAt(sCamera* cam, int x, int y);
-    static void SetTarget(int unit);
-    void Reset();
-    void Update(float dt);
-    bool IsSelectable(CViewUnit* u);
-    bool IsDragging();
-    void DrawName(void* cam, float x, float y, float w, float h);
-    CViewUnit* Pick(sCamera* cam, int x, int y, bool flag);
-    void DragTo(void* cam, CViewUnit* unit, int x, int y, bool button);
-    void Draw(void* cam);
-};
+#line 85
 CUnitPicker* g_pUnitPicker;                                     // 0x5543e4 (this TU's .bss)
 
 // FUNCTION: SH3 0x004a29c0

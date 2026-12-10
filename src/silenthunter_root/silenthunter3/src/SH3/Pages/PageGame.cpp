@@ -98,8 +98,7 @@ int GetMultiplayerValue(sVirtual* obj)
 
 // ---- the in-game overlays (Menu/Gui/Dials.cpp, Menu/UnitPicker.cpp, Menu/NavMap.cpp)
 struct CGuiDials { CGuiDials(sObject* root); ~CGuiDials(); void Action(float dt); char _pad[0x148]; };     // ctor 0x4a28b0, dtor 0x4a2960, Action 0x4a1c40
-class CUnitList { public: CUnitList(); ~CUnitList(); char _pad[0x1c]; };          // ctor 0x4a29c0, dtor 0x4a29f0
-class CUnitPicker { public: CUnitPicker(); ~CUnitPicker(); char _pad[0xc]; };     // ctor 0x4a2c30, dtor 0x4a2c50
+#include "../../Menu/UnitPicker.h"     // CUnitList (ctor 0x4a29c0, dtor 0x4a29f0), CUnitPicker (ctor 0x4a2c30, dtor 0x4a2c50)
 extern CGuiDials* g_pGuiDials;          // 0x5543dc
 extern CUnitList* g_pUnitList;          // 0x5543e0
 extern CUnitPicker* g_pUnitPicker;      // 0x5543e4
@@ -394,14 +393,7 @@ CPageGame::~CPageGame()
 
 // ---- LoadGame / ResetAlpha (copies of other TUs' declarations: Menu/PageLoading.cpp,
 // Game.cpp, gameinfo.cpp, CareerUtils.cpp, Menu/NavMap.cpp)
-class CLoadingPage {                    // "Page loading" (0x7238 bytes)
-public:
-    CLoadingPage(CGame* parent, const char* name);      // 0x493160
-    virtual ~CLoadingPage();
-    void Start(char* mission);          // 0x493ce0
-    void Finish();                      // 0x492f20
-    char _pad[0x7238 - 4];
-};
+#include "../../Menu/PageLoading.h"    // CLoadingPage ("Page loading")
 // CGameSim::LoadScene 0x4d7fe0 and CGameInfo::RegisterIDs 0x4e43e0 are declared in ../GameShared.h.
 //
 class CTerrainMaps;

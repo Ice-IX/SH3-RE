@@ -92,7 +92,7 @@ void CPageExterior::OnRightClick()
     int id = 0;
     CViewUnit* unit = g_pUnitPicker->m_selected;
     if (unit && unit->m_68 && g_pUnitPicker->IsSelectable(unit))
-        id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_name);
+        id = SH3Commands::GetCommandID(g_pUnitPicker->m_selected->m_cmd);
     SendCommand(8, id, 0, 0);
 }
 

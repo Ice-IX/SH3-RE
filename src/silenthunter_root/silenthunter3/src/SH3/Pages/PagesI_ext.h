@@ -105,14 +105,7 @@ inline char* ListItem(MenuListBox* list, int i)
 
 // ---- the museum's 3D view setup (owners: the "Page loading" TU 0x492f20.., worker G?;
 // Game.cpp; gameinfo; names invented)
-class CLoadingPage {                    // "Page loading" (0x7238 bytes)
-public:
-    CLoadingPage(CGame* parent, const char* name);      // 0x493160
-    virtual ~CLoadingPage();
-    void Start(char* mission);          // 0x493ce0
-    void Finish();                      // 0x492f20
-    char _pad[0x7238 - 4];
-};
+#include "../../Menu/PageLoading.h"    // CLoadingPage ("Page loading")
 #include "../../Mission/MisContacts.h"     // CContactsManager
 extern char g_LastMission[];            // 0x5fce08
 extern int g_subVersion;              // 0x5f6040

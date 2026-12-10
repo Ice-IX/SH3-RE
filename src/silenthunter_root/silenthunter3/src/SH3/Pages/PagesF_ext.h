@@ -39,27 +39,8 @@ bool SendCommand(int cmd, int p1, int p2, int p3);                              
 // SH3Commands::GetCommandName(int cmd)                                          // 0x50f2f0
 // SH3Commands::GetCommandID(name)                                                // 0x50f1c0
 
-// ---- the external view's unit picker (class at 0x4a2a00-0x4a3200, owner unknown).
-struct CViewUnit {
-    char _pad_00[0x2c];
-    int m_2c;                       // +0x2c
-    char _pad_30[0x44 - 0x30];
-    char m_name[0x24];              // +0x44
-    bool m_68;                      // +0x68
-};
-class CUnitPicker {
-public:
-    CViewUnit* m_selected;          // +0x00
-    int m_4;                        // +0x04
-    CViewUnit* Pick(sCamera* cam, int x, int y, bool flag);                     // 0x4a2ec0
-    static void SetTarget(int unit);                                            // 0x4a2a30
-    void Reset();                                                               // 0x4a2c60
-    void Update(float dt);                                                      // 0x4a2c70
-    bool IsSelectable(CViewUnit* u);                                            // 0x4a2d00
-    bool IsDragging();                                                          // 0x4a2d50
-    void Draw(void* cam);                                                       // 0x4a3100
-};
-extern CUnitPicker* g_pUnitPicker;                                              // 0x5543e4
+// ---- the external view's unit picker (Menu/UnitPicker.cpp)
+#include "../../Menu/UnitPicker.h"
 
 // ---- Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../../Mission/Torpedo.h"  // CTorpedo (m_type)
