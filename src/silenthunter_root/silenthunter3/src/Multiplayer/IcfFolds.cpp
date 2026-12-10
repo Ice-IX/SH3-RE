@@ -19,12 +19,7 @@ SPlayerId::~SPlayerId()
 {
 }
 
-// Client.cpp's CSessionDesc (0x1c0 bytes; SessionInfo.cpp)
-class CSessionDesc
-{
-public:
-    ~CSessionDesc();
-};
+#include "SessionDesc.h"   // CSessionDesc (Client.cpp's; SessionInfo.cpp)
 
 CSessionDesc::~CSessionDesc()
 {

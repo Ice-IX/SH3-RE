@@ -192,40 +192,22 @@ short CSession::Set(SSessionInfo *info)
     return 0;
 }
 
-// The session text of a server, packed into the game-service session data (0x1c0 bytes).  The host
-// packs a title and a text (each as length+1 byte and the characters, 128 bytes in all) and the
-// library distributes the packed block to every client (CClient::UpdateSession / OnReceive_SessionInfo).
-class CSessionDesc
-{
-public:
-    int  m_n[8];                // +0x00
-    char m_b20;                 // +0x20
-    char m_Packed[0x80];        // +0x21
-    char m_Text[0x80];          // +0xA1
-    char m_Title[0x80];         // +0x121
-    char _pad1A1[3];
-    int  m_n1A4[7];             // +0x1A4
-
-    CSessionDesc();
-    void Clear();
-    void Pack();
-    void Unpack();
-};
+#include "SessionDesc.h"   // CSessionDesc
 
 // FUNCTION: MULTIPLAYER 0x1000a9a0
 void CSessionDesc::Clear()
 {
-    memset(this, 0, 0x21);                  // m_n and m_b20 in one inline memset (FITTED form; item 17)
+    memset(m_Name, 0, sizeof(m_Name));      // (one inline memset of 0x21 bytes; item 17)
     memset(m_Packed, 0, sizeof(m_Packed));
     memset(m_Text, 0, sizeof(m_Text));
     memset(m_Title, 0, sizeof(m_Title));
-    m_n1A4[0] = 0;
-    m_n1A4[1] = 0;
-    m_n1A4[2] = 0;
-    m_n1A4[3] = 0;
-    m_n1A4[4] = 0;
-    m_n1A4[5] = 0;
-    m_n1A4[6] = 0;
+    m_n1A4 = 0;
+    m_n1A8 = 0;
+    m_n1AC = 0;
+    m_n1B0 = 0;
+    m_n1B4 = 0;
+    m_nState = 0;
+    m_n1BC = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000aa10

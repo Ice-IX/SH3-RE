@@ -56,26 +56,7 @@ struct SPlayerId
     void Serialize(CMPStream *s);                           // 0x1000a7b0
 };
 
-// The session description (0x1c0 bytes; the session-info TU).
-class CSessionDesc
-{
-public:
-    char m_Name[0x21];          // +0x00
-    char m_Packed[0x80];        // +0x21
-    char m_Data[0x1a8 - 0xa1];
-    int  m_n1A8;                // +0x1A8
-    int  m_n1AC;                // +0x1AC
-    int  m_n1B0;                // +0x1B0
-    int  m_n1B4;                // +0x1B4
-    int  m_nState;              // +0x1B8
-    int  m_n1BC;                // +0x1BC
-
-    CSessionDesc();                                         // 0x1000abe0
-    ~CSessionDesc();                                        // empty (0x100085e0)
-    void Clear();                                           // 0x1000a9a0
-    void Pack();                                            // 0x1000aa10
-    void Unpack();                                          // 0x1000ab00
-};
+#include "SessionDesc.h"   // CSessionDesc (the session description; SessionInfo.cpp)
 
 // The game-service library's client (FITTED: slot placeholders).
 class IGSClient
