@@ -82,46 +82,8 @@ struct IRecogNamesR {
     virtual char* GetName(int target);  // slot 13 (+0x34)
 };
 
-class CPageRecognitionManual : public MenuPage {
-public:
-    CPageRecognitionManual(MenuItem* parent, const char* name);
-    virtual ~CPageRecognitionManual();
-
-
-
-
-    virtual int Message(int msg, unsigned int a, unsigned int b);
-    virtual void Action(float dt);
-    virtual void Draw(void* cam);
-    virtual void ResetAlpha();
-    virtual void Refresh();
-    virtual void SaveScrollOrigin();
-    bool IsTargetShown();
-    void LayoutCompartments(CIniFile* ini);     // 0x4795f0
-    bool LoadClasses();             // 0x4798d0
-    void UpdateSelection();         // 0x479820
-    void DrawScale(sCamera* cam, float x, float y, float w, float h, int n, int step);    // 0x479bc0
-    bool ShowClass(CPlatform* desc);            // 0x479eb0
-    bool StepClass(int dir);                    // 0x47a7e0
-    void ShowContact(sUnitContact* c);  // 0x47a880 (name from Menu/PeriscopePage.cpp; invented)
-
-    int m_108;                      // +0x108  number of sides
-    int m_10c;                      // +0x10c  current side (m_108: merchants)
-    SRecSide** m_classes;           // +0x110  (EngAlloc'ed)
-    CPlatform* m_shown;             // +0x114  class shown
-    int m_118;                      // +0x118  its index in the current list
-    int m_pageSize;                 // +0x11c  6  (despite the name: segments of the length scale)
-    int m_120;                      // +0x120  0x32  metres per scale segment
-    float m_124, m_128, m_12c, m_130;   // +0x124  silhouette box (x, y, w, h)
-    MenuItem* m_134;                // +0x134  0x25050000
-    MenuItem* m_138;                // +0x138  0x25040006
-    MenuItem* m_13c;                // +0x13c  0x25020000
-    MenuItem* m_140;                // +0x140  0x25020001
-    MenuItem* m_144;                // +0x144  0x25060003
-    int m_148; char m_data[6][16];  // +0x148; +0x14c "0"
-    bool m_1ac;                     // +0x1ac
-};
-
+#include "PageRecognitionManual.h"
+#line 125
 // FUNCTION: SH3 0x004793b0 (the "0" strings are a strcpy loop; written as six short stores, cl scheduled them before the vptr)
 CPageRecognitionManual::CPageRecognitionManual(MenuItem* parent, const char* name)
     : MenuPage(parent, name, 0x25000000)

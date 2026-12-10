@@ -25,11 +25,7 @@ struct sUnitContact;
 extern sUnitContact* g_pSourceContact;                          // 0x5547ec (MisSelection.cpp)
 #include "Gui\GuiDials.h"                                       // g_pGuiDials 0x5543dc
 #include "../game/GameInfoSensor.h"     // CGameInfoTorpedo: the torpedo list (s_head, s_current)
-// SH3/Pages/PageRecognitionManual.cpp (0x47a880, not reconstructed there; name invented)
-class CPageRecognitionManual {
-public:
-    void ShowContact(sUnitContact* c);                          // 0x47a880
-};
+#include "../SH3/Pages/PageRecognitionManual.h"   // CPageRecognitionManual::ShowContact 0x47a880
 // CPeriscopeView members read here (PeriscopeView.cpp has the full layout; Periscope.h pads it)
 struct SPeriscopeViewP {
     char _pad_00[0x14];
