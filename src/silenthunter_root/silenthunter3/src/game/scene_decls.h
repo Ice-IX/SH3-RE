@@ -35,13 +35,7 @@ void VecSub(float *out, float *a, float *b);    // 0x449be0 (SH3/Pages/MenuMovie
 // only the members used here ----
 #include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (scene +0x7ec)
 
-// Sensors controller of the player's unit (Sensors/Sensors.h, ctor 0x518670, 0x274 bytes).
-struct CSensorsCtl : public sRenderController
-{
-    char _pad_0x40[0x274 - 0x40];
-    CSensorsCtl(sRuntimeInstance **list, unsigned int id);
-    virtual bool BeforeRender(sCamera *cam, Transform3D *tr, bool);
-};
+#include "../Sensors/SensorsCtl.h"   // CSensorsCtl: the sensors controller of a unit (ctor 0x518670)
 
 // Environment parameters attached to the "Sky" object (sub-object id {0, 0x2c913c15}).
 // Field names describe where SetupSky copies them (see Sea.h for the CSeaWaves members).  This
