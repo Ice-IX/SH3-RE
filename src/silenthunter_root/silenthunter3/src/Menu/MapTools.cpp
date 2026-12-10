@@ -69,13 +69,8 @@ void DrawClock(sCamera* cam, int seconds, float x, float y, unsigned int color, 
 // The player's contact (its position report and, through the selection holder, the mission unit).
 #include "../Mission/MisContacts.h"
 
-// game/gameinfo_decls.h, SH3/GameShared.h: boat configuration per submarine type (0xa5c bytes)
-struct SSubAmmoCfg {
-    char _pad_000[0x84];
-    int m_year[10];                     // +0x084 "Year%d"
-    char _pad_0ac[0xa5c - 0xac];
-};
-extern SSubAmmoCfg g_subAmmoCfg[12];    // 0x566a70
+#include "../game/SubAmmoCfg.h"         // SSubAmmoCfg, g_subAmmoCfg (m_year)
+#line 70
 sAutoList** GetListTail(sAutoList** pp);                        // 0x4b7950 (Mission/Logging.cpp)
 
 // The list control the sub types are shown in (menucontrols.h MenuItem; slots 39/41/43).
