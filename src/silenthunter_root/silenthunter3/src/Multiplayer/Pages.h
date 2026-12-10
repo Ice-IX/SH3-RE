@@ -101,37 +101,8 @@ public:
 
 #include "Lobby.h"             // ILobby, CLobby
 
-// A session of the ubi.com lobby (LobbyRemote.cpp's; the page TUs do not include the lobby's STL header,
-// Lobbies.h).
-#include "RemoteSession.h"     // SGameData, SRemoteSession
 
-class IRemoteLobbyView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04();
-    virtual int Host(SRemoteSession *s);                    // 5
-    virtual void s06();
-    virtual int Join(int id, char *password);               // 7
-    virtual void LeaveSession();                            // 8
-    virtual void s09();
-    virtual bool IsInLan();                                 // 10
-    virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15();
-    virtual int GetState();                                 // 16
-    virtual int GetError();                                 // 17
-
-    // CLobbyRemote's data as the session page reads it (our view; LobbyRemote.cpp)
-    char           _pad004[0x1be - 4];
-    char           m_szUser[0x10];                          // +0x1BE (CGSConnectInfo::m_szUser)
-    char           _pad1ce[0x3ec - 0x1ce];
-    char           m_szPassword[0x11];                      // +0x3EC (the joined session's password)
-    char           _pad3fd[0x40c - 0x3fd];
-    unsigned short m_nPort;                                 // +0x40C (its game port)
-    char           _pad40e[0x4f0 - 0x40e];
-    char           m_szHostB[0x81];                         // +0x4F0 (its second address)
-    char           m_szHostA[0x81];                         // +0x571 (its first address)
-};
+#include "Lobbies.h"           // IRemoteLobby, CLobbyRemote (LobbyRemote.cpp)
 
 // The client's interfaces: players (ID 0xAB0550BA), connection (0xAB0440BA), barriers (0xBAC27C49).
 #include "Client.h"            // IClientPlayers, IClientConnection, IClientBarriers, CClient
@@ -205,7 +176,7 @@ public:
     virtual void ReleaseClient();                           // 8
     virtual sRuntimeInstance *GetClient();                  // 9
     virtual void s10(); virtual void s11();
-    virtual IRemoteLobbyView *GetRemoteLobby();             // 12
+    virtual CLobbyRemote *GetRemoteLobby();                 // 12
     virtual void s13();
     virtual void s14(); virtual void s15();
     virtual int DisconnectClient();                         // 16 (Master.cpp's name)

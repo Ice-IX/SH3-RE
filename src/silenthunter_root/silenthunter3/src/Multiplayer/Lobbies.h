@@ -6,6 +6,7 @@
 #ifndef LOBBIES_H
 #define LOBBIES_H
 
+#include <string>
 #include <vector>
 #ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
 #define SH3_STL_PAD
@@ -160,6 +161,105 @@ public:
     virtual void vf16(int a, int b, int c) {}
     virtual void vf17(int a) {}
     virtual void vf18(int a, int b, int c, int d, int e);
+};
+
+// --- the game-service library's remote lobby: GameServiceSDK/GSLobbyRemote.h (our view; the
+// functional build links the stub GameServiceSDK/GSLobbyStub.cpp, docs/dll-rebuild/P12.md) ---
+#include "GameServiceSDK/GSLobbyRemote.h"
+
+// --- the controller's interface (vftable 0x1004ed00: destructor + 18 pure slots) ---
+// What the session pages use to drive the ubi.com lobby: log in, enter the lobby, list and ping the
+// sessions, join one (Join) or host one through a CLobbyLan (StartLan), and read back state/error.
+class IRemoteLobby
+{
+public:
+    virtual ~IRemoteLobby() {}
+    virtual void Login(char *user, char *password) = 0;                     // 1
+    virtual void Connect(char *name) = 0;                                   // 2
+    virtual void JoinLobby(char *name) = 0;                                 // 3
+    virtual void Logout(bool quit) = 0;                                     // 4
+    virtual int StartLan(SRemoteSession *s) = 0;                            // 5
+    virtual int Disconnect() = 0;                                           // 6
+    virtual int Join(SRemoteSession *s, char *password) = 0;                // 7
+    virtual int Leave() = 0;                                                // 8
+    virtual CGSConnectInfo *GetConnectInfo() = 0;                           // 9
+    virtual bool IsInLan() = 0;                                             // 10
+    virtual bool Refresh() = 0;                                             // 11
+    virtual unsigned int GetSessionCount() = 0;                             // 12
+    virtual SRemoteSession *GetSession(unsigned int i) = 0;                 // 13
+    virtual SRemoteSession *FindSession(int id) = 0;                        // 14
+    virtual int GetRefreshCount() = 0;                                      // 15
+    virtual int GetState() = 0;                                             // 16
+    virtual int GetError() = 0;                                             // 17
+    virtual void ClearError() = 0;                                          // 18
+};
+
+// The ubi.com lobby (0x5fc bytes; vftables 0x1004ee58, 0x1004ee54 (+4), 0x1004eea8 (+0x260)).
+class CLobbyRemote : public IRemoteLobby, public CGSConnectInfo, public CGSLobbyRemote
+{
+public:
+    int             m_nState;           // +0x380  1: downloaded, 2: routers loaded, 5: logged in, 6: in the lobby, 7: refreshing, 8: joining, 9: joined
+    int             m_nError;           // +0x384 last error (LOBBY_OK = none; see the file header)
+    int             m_nRefreshCount;    // +0x388 bumped per refresh and per session received
+    int             m_nSocket;          // +0x38C non-blocking UDP socket for the session pings
+    CLobbyLan      *m_pLan;             // +0x390 the hosting/joining helper lobby while one runs
+    CRemoteSessions m_Sessions;         // +0x394 sessions of the last refresh
+    std::string     m_URL; SH3_STL_PAD              // +0x3A4 the gsconnect URL with user and game filled in
+    SRemoteSession  m_Session;          // +0x3C0 the session being joined / hosted
+
+    CLobbyRemote(char *ini);
+    virtual ~CLobbyRemote();
+
+    bool LoadServers();
+    int Download(char *url);
+    void SendPing(SRemoteSession *s);
+
+    // IRemoteLobby
+    virtual void Login(char *user, char *password);
+    virtual void Connect(char *name);
+    virtual void JoinLobby(char *name);
+    virtual void Logout(bool quit);
+    virtual int StartLan(SRemoteSession *s);
+    virtual int Disconnect();
+    virtual int Join(SRemoteSession *s, char *password);
+    virtual int Leave();
+    virtual CGSConnectInfo *GetConnectInfo() { return this; }
+    virtual bool IsInLan() { return m_pLan != 0; }
+    virtual bool Refresh();
+    virtual unsigned int GetSessionCount() { return m_Sessions.size(); }
+    virtual SRemoteSession *GetSession(unsigned int i)
+    {
+        if (i < m_Sessions.size())
+            return &m_Sessions[i];
+        return 0;
+    }
+    virtual SRemoteSession *FindSession(int id);
+    virtual int GetRefreshCount() { return m_nRefreshCount; }
+    virtual int GetState() { return m_nState; }
+    virtual int GetError() { return m_nError; }
+    virtual void ClearError() { m_nError = LOBBY_OK; }
+    virtual void Action(float dt);                                          // 19
+
+    // CGSConnectInfo
+    virtual const char *GetURL();
+
+    // CGSLobbyRemote callbacks
+    virtual void OnSession(int lobby, int id, short type, char *name, int e, char *host,
+                           int g, int h, char *version, char *info, void *data, unsigned int size,
+                           int maxPlayers, int c0, int players, int c4, char *addr,
+                           char *altAddr, int s);
+    virtual void OnLogout(int err, int flag, int c);
+    virtual void OnLogin(char code, int err, int c);
+    virtual void OnDisconnect() { m_nState = 2; }
+    virtual void OnLobbyLost() { m_nState = 2; }
+    virtual void OnRefreshDone();
+    virtual void OnJoined(int lobby, int id, int c, int d, int e, int f, int g);
+    virtual void vf17(int a, int b, int c, int d) {}
+    virtual void OnLeft(char code, int err);
+    virtual void OnCreated(char code, int err);
+    virtual void vf20(int a, int b, int c) {}
+    virtual void vf21(int a, int b, int c) {}
+    virtual void vf22(int a, int b, int c, int d) {}
 };
 
 #endif

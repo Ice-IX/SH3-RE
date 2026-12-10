@@ -163,7 +163,7 @@ ILobby *GetLobby(IMasterView *m)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c8b0
-IRemoteLobbyView *GetRemoteLobby(IMasterView *m)
+CLobbyRemote *GetRemoteLobby(IMasterView *m)
 {
     if (!m) {
         m = QueryMaster();
@@ -182,7 +182,7 @@ void CPageNetSession::PollJoining(int dt)
 {
     int err;
     IMasterView *m = QueryMaster();
-    IRemoteLobbyView *r;
+    CLobbyRemote *r;
     if (!m || (r = m->GetRemoteLobby()) == 0)
         err = 0x1389;
     else if (r->GetState() >= 8) {
@@ -198,10 +198,10 @@ void CPageNetSession::PollJoining(int dt)
         }
         MsgNet::GetDefaultMessenger()->vf10(m2->DisconnectClient());   // the client's net callback, see Master.cpp
         IClientConnection *c = (IClientConnection *)GetConnection(0);
-        short res = c->Connect((int)r->m_szHostA, r->m_nPort, (int)r->m_szUser, (int)r->m_szPassword, 0);
+        short res = c->Connect((int)r->m_Session.m_szAltAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (int)r->m_szUser, (int)r->m_Session.m_szPassword, 0);
         // a connection error (-1100..-1106) on the first address: try the host's other address
         if (res >= -1106 && res <= -1100)
-            res = c->Connect((int)r->m_szHostB, r->m_nPort, (int)r->m_szUser, (int)r->m_szPassword, 0);
+            res = c->Connect((int)r->m_Session.m_szAddr, (unsigned short)r->m_Session.m_Game.m_nPort, (int)r->m_szUser, (int)r->m_Session.m_szPassword, 0);
         if (res < 0) {
             SetB(res);
             OnMessage(0, 0);
@@ -249,7 +249,7 @@ void CPageNetSession::PollLobby(int dt)
 void CPageNetSession::CheckServer(int arg)
 {
     IMasterView *m = QueryMaster();
-    IRemoteLobbyView *r;
+    CLobbyRemote *r;
     if (!m)
         r = 0;
     else
@@ -299,7 +299,7 @@ void CPageNetSession::PollLoading(int dt)
             MsgNet::GetDefaultMessenger()->vf05();
             if (!m_pDownload->IsComplete())
                 return;
-            IRemoteLobbyView *r = GetRemoteLobby(0);
+            CLobbyRemote *r = GetRemoteLobby(0);
             if (r) {
                 if (r->IsInLan() && r->GetState() != 2)
                     return;
@@ -374,7 +374,7 @@ bool CPageNetSession::Request3(SPageEntry *e)
         return false;
     }
     IMasterView *m = QueryMaster();
-    IRemoteLobbyView *r = m ? m->GetRemoteLobby() : 0;
+    CLobbyRemote *r = m ? m->GetRemoteLobby() : 0;
     if (!r || !e || !e->m_nValue) {
         SetB(0x29b);
         return false;
@@ -383,7 +383,7 @@ bool CPageNetSession::Request3(SPageEntry *e)
         SetB(0x29b);
         return false;
     }
-    int res = r->Join(e->m_nValue, e->m_Text);
+    int res = r->Join((SRemoteSession *)e->m_nValue, e->m_Text);
     if (res != 0x29a) {
         SetB(res);
         return false;
@@ -681,7 +681,7 @@ bool CPageNetSession::Leave(int arg)
 {
     IMasterView *m;
     ILobby *l;
-    IRemoteLobbyView *r;
+    CLobbyRemote *r;
     switch (GetC()) {
     case 0:
         return false;
@@ -708,7 +708,7 @@ bool CPageNetSession::Leave(int arg)
         r = GetRemoteLobby(0);
         SetC(1);
         if (r) {
-            r->LeaveSession();
+            r->Leave();
             Leave(0);
         }
         return true;
@@ -723,7 +723,7 @@ bool CPageNetSession::Leave(int arg)
         }
         r = GetRemoteLobby(0);
         if (r)
-            r->LeaveSession();
+            r->Leave();
         SetC(0);
         return true;
     case 3:
@@ -741,7 +741,7 @@ bool CPageNetSession::Leave(int arg)
         SetC(1);
         r = GetRemoteLobby(0);
         if (r) {
-            r->LeaveSession();
+            r->Leave();
             Leave(0);
         }
         return true;
@@ -759,7 +759,7 @@ bool CPageNetSession::Leave(int arg)
             l->Refresh(1);
         r = GetRemoteLobby(0);
         if (r)
-            r->LeaveSession();
+            r->Leave();
         SetC(6);
         return true;
     case 6:
@@ -833,7 +833,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
     if (!rec)
         return false;
     IMasterView *m = QueryMaster();
-    IRemoteLobbyView *r;
+    CLobbyRemote *r;
     if (!m)
         r = 0;
     else
@@ -890,7 +890,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
     rs.m_Game.m_nType = rec->m_n198;
     rs.m_Game.m_n8 = rec->m_szPassword[0] != 0;
     strncpy(rs.m_szHost, rec->m_sz173, 0x21);
-    if (r->Host(&rs) != 0x29a) {
+    if (r->StartLan(&rs) != 0x29a) {
         SetB(0x138f);
         m->ReleaseClient();
         m->ReleaseServer();
@@ -935,9 +935,9 @@ bool CPageNetSession::Request6(SPageEntry *e)
         SetB(0x29b);
         return false;
     }
-    IRemoteLobbyView *r = GetRemoteLobby(0);
+    CLobbyRemote *r = GetRemoteLobby(0);
     if (r && r->IsInLan())
-        r->LeaveSession();
+        r->Leave();
     sp->m_nC = 0;
     sp->m_nHumans = pl->GetPlayerCount();
     sp->m_nMasterSlot = pl->GetMasterSlot();
@@ -1004,7 +1004,7 @@ void CPageNetSession::PollJoined(int dt)
         return;
     int err;
     IMasterView *m = QueryMaster();
-    IRemoteLobbyView *r;
+    CLobbyRemote *r;
     if (!m || (r = m->GetRemoteLobby()) == 0)
         err = 0x29b;
     else if (r->GetState() != 2 && r->IsInLan()) {
