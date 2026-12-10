@@ -713,7 +713,30 @@ Views that stay in sh3.exe:
   DestroyMapViews's code (a static's place), so the view stays;
 - the views passed to IsAirWatchDark / GetAirBaseSide: their types are in the decorated names.
 
-Next in step 3: the same pass over the DLL modules (SH3Collisions, SH3Sim, Particles, ...).
+The same pass over the DLL modules (done, V1: no change):
+- SH3Collisions: SH3CollisionEffects.cpp, Explossive.cpp, TerrainCollider.cpp, ShipDamageState.cpp,
+  SinkingEffects.cpp and DamageEffects.cpp include ColisionableObject.h. Their copies of IExplosive,
+  IHitListeners, CCollisionFx, CMoveConstraint, SRayHit and ColisionableObject go, and so do their views
+  of SColPair, STerrainHit, SRayHit, CRigidBody, TListNode and ColisionableObject. CCollisionFx gets its
+  statics; CRigidBody's slot 31 is named ApplyTorque.
+- Kernel.h: sCamera's +0xF0..+0xFC are named projX / projY / projZ / projZOffset; its client view names
+  lights / nLights; the client sLight names color / lit / diffuse. Particles' sLightView goes.
+- SH3Sim/SimInline.h includes <math.h>, and EnvSim/SEnvMgr.cpp includes Modernization/FloatState.h
+  (vc71-check failures that a full recheck exposed).
+
+Views that stay in the DLLs:
+- Particles' sCameraView and EnvSim's FastGenView: through the real class (sCamera,
+  FastParticleGenerator) the functions allocate registers differently (BeforeRender; FastGenSpeedControl::Action).
+- The views of classes that live in a .cpp:
+  - SH3Sim's units and ammunition;
+  - Multiplayer's IMaster / CReplay* (Master.cpp);
+  - SH3Collisions' collision manager, StaticObject's grid and SH3ZonesProps' CZoneType;
+  - the other DLLs' controllers (CHydroV, CEffectCtlV, the cannon views).
+- SH3Collisions' zone classes, a follow-up if wanted: CZoneState is fully defined in DamageEffects.cpp,
+  stubbed in SH3ZonesCtrl.h and viewed in ColisionableObject.cpp / DamageMessages.cpp (with different names
+  for +0x5C). CZone (SH3ZonesCtrl.h) is also copied as DamageEffects.cpp's CZoneShape. Unifying them would
+  let DamageEffects.cpp / DamageMessages.cpp drop CZonesCtrlV / SZonesV / SZoneStateV.
+- Multiplayer's CSessionDesc is defined twice (Client.cpp, IcfFolds.cpp).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
