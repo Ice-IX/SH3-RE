@@ -7,6 +7,7 @@
 #include "SEnvMgr.h"
 #include <math.h>
 #include <float.h>
+#include "../Modernization/FloatState.h"   // SH3_X87_PC
 #include <stdio.h>
 #include <string.h>
 #ifdef ENVSIM_CP
