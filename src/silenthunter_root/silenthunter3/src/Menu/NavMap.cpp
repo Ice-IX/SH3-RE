@@ -300,15 +300,8 @@ extern int g_nMapViews;                 // 0x554474
 extern CMapView** g_mapViews;           // 0x554478
 #include "MapGrid.h"                    // CMapGrid::Draw 0x4a0e60, g_pMapGrid
 
-// Map colours (RGBA).
-struct SMapColor {
-    float r, g, b, a;
-};
-extern const SMapColor kColorGreen;     // 0x528f78  (the five are defined in MapQuad.cpp: sh3.exe has them in front of
-extern const SMapColor kColorRed;       // 0x528f88   WrapAngle's -pi 0x528fcc, i.e. in the plain .rdata of the object
-extern const SMapColor kColorBlue;      // 0x528f98   that holds WrapAngle, fableL5)
-extern const SMapColor kColorGrey;      // 0x528fa8
-extern const SMapColor kColorDark;      // 0x528fb8
+#include "MapQuad.h"                    // SMapColor, the five map colours, SMapQuad, MakeMapQuad, WrapAngle
+#line 298
 extern SMapColor g_mapColor;            // 0x554464
 extern sMaterial* g_pMapBackground[9];  // 0x554440 (the map materials; [0] the background)
 extern sMaterial* g_mapIcons[5][4]; static inline sMaterial* StabMapIcon(int flat) { return (unsigned)flat < 20 ? (&g_mapIcons[0][0])[flat] : 0; }   // 0x5543f0; UI-42: read flat as sh3.exe (flat -1 is the always-zero gap 0x5543ec)
@@ -330,16 +323,7 @@ extern CMenuFontList* g_pMenuFonts;     // 0x544998 (Game.cpp)
 
 char g_mapTime[] = "00:00";             // 0x53d070
 
-// A screen quad for sCamera::DrawPrimitive (as SH3/Pages/MenuMovie.cpp's SQuad).
-struct SMapQuad {
-    sPoint p[4];
-};
-
-// MakeMapQuad 0x4a31d0 and WrapAngle 0x4a3530 are defined in MapQuad.cpp, the object in front of this one
-// (fableS4 / fableL5: sh3.exe's DrawAttackView 0x4a7190 was compiled without WrapAngle's body, and this
-// object begins with the inline AngleDiff below).  The blank lines keep this file's line numbers.
-void MakeMapQuad(SMapQuad& out, float a0, float a1, float b0, float b1, float u0, float u1, bool horiz);
-float WrapAngle(float a);
+#line 329
 // ---- How the map views work (overview)
 //
 // CreateMapViews (called by the game page with data/menu/cfg/Maps.cfg) loads the map materials ([MAPS]

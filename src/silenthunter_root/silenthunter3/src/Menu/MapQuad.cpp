@@ -13,10 +13,7 @@
 #include <string.h>
 #include "../Kernel/Kernel.h"
 extern const float g_528f68[2] = { 3.0f, 0.0f }; extern const float g_528f70[2] = { 0.08726646f, 0.0f };   // FITTED (fableL7): 0x528f68 / 0x528f70, the 16 bytes between Dials.obj's last literal and the colours: two 8-byte constants no code reads (3.0f and 5 degrees in radians, each followed by a zero dword: pairs or two-element arrays; names, types and users unknown)
-// Map colours (RGBA); NavMap.cpp declares them.
-struct SMapColor {
-    float r, g, b, a;
-};
+#include "MapQuad.h"   // SMapColor, SMapQuad (the map colours are defined below)
 extern const SMapColor kColorGreen = { 0.1f, 0.6f, 0.1f, 1.0f };     // 0x528f78
 extern const SMapColor kColorRed = { 0.6f, 0.1f, 0.1f, 1.0f };       // 0x528f88
 extern const SMapColor kColorBlue = { 0.2f, 0.2f, 1.0f, 1.0f };      // 0x528f98
@@ -28,11 +25,6 @@ extern const SMapColor kColorDark = { 0.1f, 0.1f, 0.1f, 1.0f };      // 0x528fb8
 // lie behind -pi.  FITTED: an external constant keeps the bytes where the image has them; its real name and
 // user are not known.
 extern const float g_528fc8 = 14.377f;
-
-// A screen quad for sCamera::DrawPrimitive (NavMap.cpp has the same view).
-struct SMapQuad {
-    sPoint p[4];
-};
 
 // Builds a white, untransformed screen quad spanning a0..a1 along the strip and b0..b1 across it, with
 // texture u running u0..u1 along the strip and v 0..1 across.  horiz = strip along screen x; otherwise the
