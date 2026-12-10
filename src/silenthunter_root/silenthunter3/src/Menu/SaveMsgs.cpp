@@ -58,20 +58,10 @@ struct SGameTime {                  // _SYSTEMTIME
     unsigned short wMilliseconds;
 };
 
-// The parts of CGameSim (SH3/GameShared.h) used here.
-struct CGameSimS {
-    char _pad_000[0x7f0];
-    CAIOfficersSettings* m_7f0;     // +0x7f0
-    char _pad_7f4[0x824 - 0x7f4];
-    int m_824;                      // +0x824
-    int m_828;                      // +0x828
-    SGameTime m_time;               // +0x82c the in-game date and time
-};
-struct CGameS {
-    char _pad_000[0xd8];
-    CGameSimS* m_sim;               // +0xd8
-};
-#define GameSim() (((CGameS*)g_pGame)->m_sim)
+// The simulation (CGame::m_sim, game/GameSim.h CGameSim): its game time, the hour counters and the crew AI.
+#include "../SH3/Game.h"
+#include "../game/GameSim.h"
+#define GameSim() (g_pGame->m_sim)
 
 // MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream (the out-of-line copies are
 // in NetSettings.cpp, PageNetSync.cpp, PageBarracks.cpp and MisContacts.cpp).
@@ -194,8 +184,8 @@ bool CSaveGameDataMsg::OnReceive(IMessenger* messenger)   // loading: the saved 
     GameSim()->m_time.wMinute = m_time.wMinute;
     GameSim()->m_time.wSecond = m_time.wSecond;
     GameSim()->m_time.wMilliseconds = m_time.wMilliseconds;
-    GameSim()->m_828 = m_38;
-    GameSim()->m_824 = m_3c;
+    *(int *)&GameSim()->m_hours = m_38;      // the float's bits: the message carries them as ints
+    *(int *)&GameSim()->m_seconds = m_3c;
     return true;
 }
 
@@ -210,8 +200,8 @@ bool CSaveGameDataMsg::OnSend(IMessenger* messenger)   // saving: snapshot of th
     m_time.wMinute = GameSim()->m_time.wMinute;
     m_time.wSecond = GameSim()->m_time.wSecond;
     m_time.wMilliseconds = GameSim()->m_time.wMilliseconds;
-    m_38 = GameSim()->m_828;
-    m_3c = GameSim()->m_824;
+    m_38 = *(int *)&GameSim()->m_hours;
+    m_3c = *(int *)&GameSim()->m_seconds;
     return true;
 }
 
@@ -234,7 +224,7 @@ bool CSaveDifficultySettingsMsg::OnSend(IMessenger* messenger)
 // FUNCTION: SH3 0x004954a0
 bool CSaveAIOfficersSettingsMsg::OnReceive(IMessenger* messenger)
 {
-    CAIOfficersSettings* p = GameSim()->m_7f0;
+    CAIOfficersSettings* p = (CAIOfficersSettings*)GameSim()->m_7f0;
     p->m_10 = m_28;
     p->m_14 = m_2c;
     p->m_18 = m_30;
@@ -261,7 +251,7 @@ bool CSaveAIOfficersSettingsMsg::OnReceive(IMessenger* messenger)
 // FUNCTION: SH3 0x00495540
 bool CSaveAIOfficersSettingsMsg::OnSend(IMessenger* messenger)
 {
-    CAIOfficersSettings* p = GameSim()->m_7f0;
+    CAIOfficersSettings* p = (CAIOfficersSettings*)GameSim()->m_7f0;
     m_28 = p->m_10;
     m_2c = p->m_14;
     m_30 = p->m_18;

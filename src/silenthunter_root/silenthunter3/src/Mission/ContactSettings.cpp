@@ -206,11 +206,11 @@ bool __cdecl IsAngleBetween(float a, float from, float to);           // 0x49089
 float __cdecl GetUnitHeading(struct SUnitSim* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
 
 // Damage model of the player's boat (crew unit object), as read by the attack task.
-struct SDamageNode { char _a[0xa4]; float* m_pDamage; };            // +a4
-struct SCompartment { char _a[0x10]; SDamageNode* m_pNode; char _b[0x20 - 0x14]; };
+struct SCompDamageNode { char _a[0xa4]; float* m_pDamage; };        // +a4 (a compartment's damage node; not gameinfo_decls.h's SDamageNode)
+struct SCompartment { char _a[0x10]; SCompDamageNode* m_pNode; char _b[0x20 - 0x14]; };
 struct SDamageUnit {
     char _a[0x2d4];
-    SDamageNode* m_pEngines[2];     // +2d4, +2d8
+    SCompDamageNode* m_pEngines[2];     // +2d4, +2d8
     char _b[0x320 - 0x2dc];
     SCompartment* m_pCompartments;  // +320
     int m_nCompartments;            // +324
@@ -256,15 +256,6 @@ struct SRouteOwner { char _a[0x28]; SRouteUnit* m_pUnit; };
 
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
-struct SSimView {                   // the members of CGameSim used here
-    char _a[0x7f8];
-    sRuntimeInstance* m_pPlayerRoot;    // +7f8
-    char _b[0x800 - 0x7fc];
-    sObject* m_pPlayerObj;          // +800
-    char _c[0x808 - 0x804];
-    sObject* m_pCamera;             // +808
-};
-inline SSimView* SimView() { return (SSimView*)g_pSim; }
 
 struct SAircraftView {              // an aircraft controller (class 0x3880b761)
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
@@ -452,8 +443,6 @@ struct SAimTarget {
 // Sweep callbacks used by the gun crews to find a target (return 0 to stop the sweep).
 
 
-struct SSimSettings { char _a[0x98]; float m_fAAAccuracy; float m_fGunAccuracy; };   // +98, +9c
-struct SSimRoot { char _a[0x20]; sRuntimeInstance* m_pRoot; char _b[0x83c - 0x24]; SSimSettings* m_pSettings; };
 
 
 bool __cdecl HasDeckGun(struct SUnitSim* unit);    // 0x4b81a0

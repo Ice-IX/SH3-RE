@@ -171,10 +171,10 @@ int CPageInterior::Message(int msg, unsigned int a, unsigned int b)
             SetupScreen(GetMapView(0x25), *(sObject**)((char*)g_pGame->m_sim + 0x804));
             break;
         case 0x28:
-            SetupScreen(GetMapView(0x23), g_pGame->m_sim->m_7fc);
+            SetupScreen(GetMapView(0x23), g_pGame->m_sim->m_controlRoom);
             break;
         case 0x29:
-            SetupScreen(GetMapView(0x25), g_pGame->m_sim->m_7fc);
+            SetupScreen(GetMapView(0x25), g_pGame->m_sim->m_controlRoom);
             break;
         default: ReleaseScreen();
         }
@@ -201,7 +201,7 @@ bool CPageInterior::PickUnit(sCamera* cam, int x, int y)
     return false;
 }
 inline CMapView* MapViewAt(int i);       // FITTED (ordering only, sweep 3): defined at the end of the file
-// Binds every map view to both interior model libraries (sim m_7fc and +0x804), once per
+// Binds every map view to both interior model libraries (sim m_controlRoom and m_conningTower), once per
 // opening unless forced (Action forces it while g_bQuitGame is set).
 // FUNCTION: SH3 0x00474b60
 void CPageInterior::SetupScreens(bool force)
@@ -211,7 +211,7 @@ void CPageInterior::SetupScreens(bool force)
     m_screensReady = true;
     for (int i = 0; i < g_nMapViews; i++) {
         CMapView* station = MapViewAt(i);
-        SetupScreen(station, g_pGame->m_sim->m_7fc);
+        SetupScreen(station, g_pGame->m_sim->m_controlRoom);
         SetupScreen(station, *(sObject**)((char*)g_pGame->m_sim + 0x804));
     }
     ReleaseScreen();
@@ -305,7 +305,7 @@ void CPageInterior::ResetAlpha()
         m_screensReady = true;
         for (int i = 0; i < g_nMapViews; i++) {
             CMapView* station = MapViewAt(i);
-            SetupScreen(station, g_pGame->m_sim->m_7fc);
+            SetupScreen(station, g_pGame->m_sim->m_controlRoom);
             SetupScreen(station, *(sObject**)((char*)g_pGame->m_sim + 0x804));
         }
         ReleaseScreen();

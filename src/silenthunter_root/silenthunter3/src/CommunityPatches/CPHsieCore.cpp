@@ -18,6 +18,8 @@
 #include "CPShared.h"
 #include "CPHooks.h"
 #include "CPHsieCore.h"
+#include "../game/gameinfo.h"             // CGameSim (g_pSim), CGameInfo
+#include "../SimData/SimData.h"           // CMission
 
 // ---- game objects the helpers read (their declarations as in the game's own headers) ----
 // (game/scene.h and SimData/SimData.h need the game library's include path, which the CommunityPatches
@@ -26,16 +28,7 @@ class CGameSim;
 extern CGameSim* g_pSim;                    // 0x554a88 (Mission/MisUnitsConfig.h)
 namespace
 {
-struct CpMissionView { char _pad[0x275c]; long m_nWeather275c; };   // CMission +0x275c fog (SimData.h)
-struct CpSimView                            // CGameSim (game/scene.h)
-{
-    char _pad000[0x7e4];
-    CpMissionView* m_mission;               // +0x7e4
-    char _pad7e8[0x82c - 0x7e8];
-    SYSTEMTIME m_time;                      // +0x82c game time
-};
-typedef char CpSimViewTime[offsetof(CpSimView, m_time) == 0x82c ? 1 : -1];
-inline CpSimView* Sim() { return (CpSimView*)g_pSim; }
+inline CGameSim* Sim() { return g_pSim; }
 }
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;         // 0x554698 (Mission/MisContacts.h)

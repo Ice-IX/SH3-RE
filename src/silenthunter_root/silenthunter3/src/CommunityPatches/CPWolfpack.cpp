@@ -16,6 +16,7 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
+#include "../Mission/MisUnitsConfig.h"   // CGameSim (g_pSim), CMisUnitsConfig, CMission
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 class CGameSim;
@@ -26,27 +27,18 @@ namespace
 {
 // CUnit / CEarthCoords (SimData/SimData.h): m_dX +0x08, m_dZ +0x10.
 struct CpUnitPosView { char _pad[8]; double m_dX; double m_dZ; };
-// CGameSim (game/scene.h) +0x7ec CMisUnitsConfig, whose +0x88 is m_pPlayerUnit (Mission/MisUnitsConfig.h).
-struct CpUnitsView { char _pad[0x88]; CpUnitPosView* m_pPlayerUnit; };
-struct CpWolfSimView { char _pad[0x7ec]; CpUnitsView* m_units; };
-
-// CGameSim +0x7e4 CMission, whose +0x27ac is TVector<CUnit*> m_units (SimData/SimData.h; TVector: m_grow, m_data,
-// m_size, m_capacity).
-struct CpUnitListView { long m_grow; void** m_data; long m_size; long m_capacity; };
-struct CpMissionUnitsView { char _pad[0x27ac]; CpUnitListView m_units; };
-struct CpMissionSimView { char _pad[0x7e4]; CpMissionUnitsView* m_mission; };
 
 // KRN-60: a marker is a raw CUnit* kept from the first unit pass of the scene; the unit may have been removed
 // from the mission since.  Only a unit still in the mission's unit list is moved (always the case in H.sie's
 // design, so the outcome is unchanged; H.sie wrote through the stale pointer).
 bool IsMissionUnit(void* u)
 {
-    CpMissionSimView* sim = (CpMissionSimView*)g_pSim;
+    CGameSim* sim = g_pSim;
     if (!u || !sim || !sim->m_mission)
         return false;
-    CpUnitListView* l = &sim->m_mission->m_units;
+    TVector<CUnit*>* l = &sim->m_mission->m_units;
     for (long i = 0; i < l->m_size; i++)
-        if (l->m_data[i] == u)
+        if ((void*)l->m_data[i] == u)
             return true;
     return false;
 }
@@ -134,8 +126,8 @@ void WolfpackStep(void* sim)
 {
     if (!g_cp.hsie.wolfpackMod)
         return;
-    CpWolfSimView* s = (CpWolfSimView*)sim;
-    CpUnitPosView* player = s && s->m_units ? s->m_units->m_pPlayerUnit : 0;
+    CGameSim* s = (CGameSim*)sim;
+    CpUnitPosView* player = s && s->m_units ? (CpUnitPosView*)s->m_units->m_pPlayerUnit : 0;
     wolfpack::StepInput in;
     in.launchNow = g_cps.hsie.wolfpackLaunchNow != 0;
     in.convoySpeed = TdcSpeed();

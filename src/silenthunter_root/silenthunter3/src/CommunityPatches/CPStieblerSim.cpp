@@ -18,6 +18,8 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPStieblerSim.h"
+#include "../game/gameinfo.h"             // CGameSim (g_pSim), CGameInfo
+#include "../SimData/SimData.h"           // CMission
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
 // ---- game objects read here (views at the offsets the game's own headers give; see CPHsieCore.cpp) ----
@@ -32,27 +34,7 @@ int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): th
 
 namespace
 {
-struct CpMissionView { char _pad[0x275c]; long m_nWeather275c; };   // CMission +0x275c fog 0..3 (SimData.h)
-struct CpGameInfoView                       // CGameInfo (game/gameinfo.h)
-{
-    char _pad000[0x1fea5c];
-    bool m_1fea5c;                          // +0x1fea5c silent running on (MenuCmd_decls.h m_silentRunning)
-    char _pad1fea5d[0x281830 - 0x1fea5d];
-    int  m_281830;                          // +0x281830 the player's damage controller
-};
-typedef char CpGameInfoViewA[offsetof(CpGameInfoView, m_281830) == 0x281830 ? 1 : -1];
-struct CpSimView                            // CGameSim (game/scene.h)
-{
-    char _pad000[0xc4];
-    char* m_loader;                         // +0xc4 CSceneLoader
-    char _pad0c8[0x7e4 - 0xc8];
-    CpMissionView* m_mission;               // +0x7e4
-    char _pad7e8[0x82c - 0x7e8];
-    SYSTEMTIME m_time;                      // +0x82c game time (16 bytes)
-    CpGameInfoView* m_gameInfo;           // +0x83c
-};
-typedef char CpSimViewA[offsetof(CpSimView, m_gameInfo) == 0x83c ? 1 : -1];
-struct CpGameView { char _pad[0xd8]; CpSimView* m_sim; };   // CGame +0xd8 (SH3/Game.h)
+struct CpGameView { char _pad[0xd8]; CGameSim* m_sim; };   // CGame +0xd8 (SH3/Game.h)
 struct CpContact                            // sUnitContact (Mission/MisContacts.h)
 {
     char _pad000[0x04];
@@ -72,7 +54,7 @@ struct CpContact                            // sUnitContact (Mission/MisContacts
 typedef char CpContactA[offsetof(CpContact, m_kind) == 0x11c ? 1 : -1];
 struct CpHullView { char _pad[0xb4]; float full; float remaining; };   // the player's hull hit points (+0xb4 / +0xb8)
 
-inline CpSimView* Sim() { return (CpSimView*)g_pSim; }
+inline CGameSim* Sim() { return g_pSim; }
 inline CpContact* Own() { return (CpContact*)g_pOwnContact; }
 
 // The player's hull, reached as the Fido cave does: sim +0xc4 (loader) +0x2240, +0x24, +0x4c.
@@ -80,7 +62,7 @@ CpHullView* PlayerHull()
 {
     if (!g_pSim || !Sim()->m_loader)
         return 0;
-    char* p = *(char**)(Sim()->m_loader + 0x2240);
+    char* p = (char*)Sim()->m_loader->root;
     if (!p || !(p = *(char**)(p + 0x24)))
         return 0;
     return *(CpHullView**)(p + 0x4c);
@@ -113,7 +95,7 @@ void StieblerSilentRunning()
     float keep = 0.0f;
     if (g_cp.stiebler.silentRunningSink && g_pGame && ((CpGameView*)g_pGame)->m_sim
         && ((CpGameView*)g_pGame)->m_sim->m_gameInfo
-        && *(unsigned char*)&((CpGameView*)g_pGame)->m_sim->m_gameInfo->m_1fea5c == 1
+        && *(unsigned char*)&((CpGameView*)g_pGame)->m_sim->m_gameInfo->m_bSilentRunning == 1
         && core::Depth() > 100.0f && g_pOwnContact) {
         float* ordered = OrderedDepth();
         if (ordered) {

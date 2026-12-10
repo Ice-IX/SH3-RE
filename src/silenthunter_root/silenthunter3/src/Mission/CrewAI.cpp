@@ -7,6 +7,7 @@
 #include "MisFight.h"
 #include "MisNet.h"
 #include "MisUnitsDestroyed.h"      // g_AirStrike
+#include "../game/gameinfo.h"     // CGameInfo (the sim's m_gameInfo: the gun crews' skills)
 extern const float g_ca52a948 = -1000.0f; extern const float g_ca52a94c = 3.0f; extern const float g_ca52a950 = 30.0f; extern const float g_ca52a954 = -1000.0f; class SubCmd { public: int ExecuteCmd(int cmd, int p1, int p2, int p3); };   // (SubCmd: the crew's message receiver is the sub's command object, 0x512570 is SubCmd::ExecuteCmd, sh3commands/InOutCmd/SubCmd.h; MisFight.h's CCrewMsgHandler is the pointer's view: alias-decisions.md, fableL8.)  FITTED (fableL7): the object's plain .rdata 0x52a948-0x52a958, four constants no code reads (the first as MisContacts.h's kContactUnknown, then the run 3 / 30 / -1000 that MisTDC.obj has at 0x529e90: named constants of shared headers whose uses fold; names and headers unknown)
 // Dynamic initializers (placed in the .CRT$XCU block) and the atexit destructor:
 // FUNCTION: SH3 0x0051b3f0
@@ -162,7 +163,7 @@ void CSpeedTask::Update(float dt)
 
 // FUNCTION: SH3 0x004c3eb0
 // (matches since the engine headers make the uncached imports noinline; codegen-recipes.md item 1)
-CCrewAI::CCrewAI(char* sim)
+CCrewAI::CCrewAI(CGameSim* sim)
 {
     m_pSim = sim;
     m_pos.m_dZ = 0.0;
@@ -214,7 +215,7 @@ int CCrewAI::Dispatch(unsigned int msg, int a, int b, int c, CCrewMsgHandler* ha
                 }
             }
         }
-        m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, (SYSTEMTIME*)(m_pSim + 0x82c));
+        m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, &m_pSim->m_time);
         if (m_pHandler)
             GetUnitPosition(m_pSim, ((SUnitPos**)m_pHandler)[0x84 / 4], &m_pos);
         m_attack.OnMessage(msg, a, b, c);
@@ -237,11 +238,11 @@ inline bool __cdecl IsAngleBetween(float a, float from, float to) { float x = a;
 float __cdecl GetUnitHeading(struct SUnitSim* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
 
 // Damage model of the player's boat (crew unit object), as read by the attack task.
-struct SDamageNode { char _a[0xa4]; float* m_pDamage; };            // +a4
-struct SCompartment { char _a[0x10]; SDamageNode* m_pNode; char _b[0x20 - 0x14]; };
+struct SCompDamageNode { char _a[0xa4]; float* m_pDamage; };        // +a4 (a compartment's damage node; not gameinfo_decls.h's SDamageNode)
+struct SCompartment { char _a[0x10]; SCompDamageNode* m_pNode; char _b[0x20 - 0x14]; };
 struct SDamageUnit {
     char _a[0x2d4];
-    SDamageNode* m_pEngines[2];     // +2d4, +2d8
+    SCompDamageNode* m_pEngines[2];     // +2d4, +2d8
     char _b[0x320 - 0x2dc];
     SCompartment* m_pCompartments;  // +320
     int m_nCompartments;            // +324
@@ -466,15 +467,6 @@ void CAlertTask::FollowCourse()
 
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
-struct SSimView {                   // the members of CGameSim used here
-    char _a[0x7f8];
-    sRuntimeInstance* m_pPlayerRoot;    // +7f8
-    char _b[0x800 - 0x7fc];
-    sObject* m_pPlayerObj;          // +800
-    char _c[0x808 - 0x804];
-    sObject* m_pCamera;             // +808
-};
-inline SSimView* SimView() { return (SSimView*)g_pSim; }
 
 struct SAircraftView {              // an aircraft controller (class 0x3880b761)
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
@@ -1034,7 +1026,7 @@ void CWeaponStations::Update(float dt)
 {
     if (!m_bBusy) {
         m_bBusy = true;
-        m_pTurret = (CTurretCtl*)utl::FindCtl(SimView()->m_pPlayerObj, 0xb16688c7, true);
+        m_pTurret = (CTurretCtl*)utl::FindCtl(g_pSim->m_radioRoom, 0xb16688c7, true);
         if (m_pTurret)
             m_pTurret->SetMode(m_n24);
         return;
@@ -1247,14 +1239,12 @@ SAimTarget* FindAirTarget(sRefTarget* ref, SAimTarget* t, CGunCrewTask* task)
     return t;
 }
 
-struct SSimSettings { char _a[0x98]; float m_fAAAccuracy; float m_fGunAccuracy; };   // +98, +9c
-struct SSimRoot { char _a[0x20]; sRuntimeInstance* m_pRoot; char _b[0x83c - 0x24]; SSimSettings* m_pSettings; };
 
 // FUNCTION: SH3 0x004c2ed0
 void CGunCrewTask::FindRangefinder()
 {
     m_nac = 0;
-    sRuntimeInstance* r = ((SSimRoot*)((CCrewAI*)m_pOwner)->m_pSim)->m_pRoot->FindByID(0, 0x346f3cd1, 0);
+    sRuntimeInstance* r = ((CCrewAI*)m_pOwner)->m_pSim->subObjects->FindByID(0, 0x346f3cd1, 0);
     if (r)
         m_nac = r->Message(0x249855bf, 0, 0);
 }
@@ -1271,9 +1261,9 @@ void CGunCrewTask::Update(float dt)
         Reset();
         return;
     }
-    float gun = m_pOwner->m_pSim ? ((SSimRoot*)m_pOwner->m_pSim)->m_pSettings->m_fGunAccuracy : 1.0f;
+    float gun = m_pOwner->m_pSim ? m_pOwner->m_pSim->m_gameInfo->m_compSkill[10] : 1.0f;
     m_fb0 = gun;
-    float aa = m_pOwner->m_pSim ? ((SSimRoot*)m_pOwner->m_pSim)->m_pSettings->m_fAAAccuracy : 1.0f;
+    float aa = m_pOwner->m_pSim ? m_pOwner->m_pSim->m_gameInfo->m_compSkill[9] : 1.0f;
     m_fb4 = aa;
     m_fb0 = 0.5f > gun ? 0.5f : gun;
     m_fb4 = 0.5f > aa ? 0.5f : aa;
@@ -2161,7 +2151,7 @@ void CCrewAI::Start()
 void CCrewAI::Update(float dt)
 {
     if (g_pContactsMgr && g_pSubWeapon && m_pHandler) {
-        m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, (SYSTEMTIME*)(m_pSim + 0x82c));
+        m_time = SecondsBetween((SYSTEMTIME*)&g_StartDate, &m_pSim->m_time);
         GetUnitPosition(m_pSim, ((SUnitPos**)m_pHandler)[0x84 / 4], &m_pos);
         m_attack.Update(dt);
         m_alert.Update(dt);

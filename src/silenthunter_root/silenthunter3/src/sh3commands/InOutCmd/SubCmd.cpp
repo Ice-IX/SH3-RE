@@ -19,9 +19,9 @@ SubCmdClass g_SubCmdClass;
 // GetCrewMask waits too, so the in-class UpdateSub (first in the deferred list) and its users miss
 // sweep 1; Update is defined before CheckCrewChanges for the same reason.
 
-inline Game *GetGame()
+inline CGameSim *GetGame()
 {
-    return SH3Commands::s_pSH3Commands ? (Game *)SH3Commands::s_pSH3Commands->target : 0;
+    return SH3Commands::s_pSH3Commands ? (CGameSim *)SH3Commands::s_pSH3Commands->target : 0;
 }
 
 inline CSubmarine *GetOwnSubmarine()      // the own boat's platform data (Data/Submarine/<class>.cfg)
@@ -177,12 +177,12 @@ void SubCmd::ReleaseSelection()
 // FUNCTION: SH3 0x00510b70
 float SubCmd::ComputeSeaFloorDepth()
 {
-    Game *game = GetGame();
-    PosObject *a = game->m_c4->pos;
-    PosObject *b = game->m_7f8;
+    CGameSim *game = GetGame();
+    PosObject *a = (PosObject *)game->m_loader->root;
+    PosObject *b = (PosObject *)game->m_player;
     double x, z;
     WrapMapPosition(b->x, b->z, a->x, a->z, &x, &z);
-    return game->m_79c->calc->Compute(x, z);
+    return game->m_terrain->m_tiles->GetHeight(x, z);
 }
 
 // The sounding ("depth under keel"): the sea floor depth at the boat's position minus the
@@ -192,7 +192,7 @@ float SubCmd::ComputeSeaFloorDepth()
 float SubCmd::ReportDepthUnderKeel()
 {
     float depth = ComputeSeaFloorDepth();
-    PosObject *b = GetGame()->m_7f8;
+    PosObject *b = (PosObject *)GetGame()->m_player;
     depth -= (b->m_28->m_74 + b->m_94) * 10.0f;
     float error = fabsf(depth) * 0.05f;
     depth += RandRange(-error, error);
@@ -306,7 +306,7 @@ void SubCmd::Reset()
     m_gunCamera = -1;
     m_sub = 0;
     m_crewMask = 0;
-    m_bSilentRunning = GetGame()->m_interface->m_bSilentRunning;
+    m_bSilentRunning = GetGame()->m_gameInfo->m_bSilentRunning;
     m_repeatTimer = m_crewTimer = 0;
 
     sRuntimeClass *rc = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
@@ -343,7 +343,7 @@ void SubCmd::ShowMessage(int type, int textID, int category, int value, bool onc
     params.extra[4] = -1;
     params.extra[5] = -1;
     params.value = value;
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, true, (int *)&params);
+    GetGame()->m_gameInfo->PostLogMessage(text, type, GetGame(), category, true, (int *)&params);
 }
 
 // FUNCTION: SH3 0x005111a0
@@ -360,7 +360,7 @@ void SubCmd::ShowMessageText(int type, int textID, int category, int valueTextID
     char text[512];
     char *format = g_MenuStrings.GetString(textID);
     STAB_DO(char *v_ = g_MenuStrings.GetString(valueTextID); if (StabFmtOk(format, "s", sizeof(text), strlen(v_ ? v_ : "(null)"))) sprintf(text, format, v_); else StabFmtPlain(text, format, sizeof(text))) STAB_ORIG(sprintf(text, format, g_MenuStrings.GetString(valueTextID)))   // UI-12
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, false, 0);
+    GetGame()->m_gameInfo->PostLogMessage(text, type, GetGame(), category, false, 0);
 }
 
 // FUNCTION: SH3 0x00511270
@@ -368,7 +368,7 @@ void SubCmd::ShowMessage2f(int type, int textID, int category, float a, float b)
 {     // FITTED (emission order)
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "ff", sizeof(text), 0)) sprintf(text, fmt_, (double)(int)a, (double)(int)b); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), (double)(int)a, (double)(int)b))   // UI-12
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, false, 0);
+    GetGame()->m_gameInfo->PostLogMessage(text, type, GetGame(), category, false, 0);
 }
 
 // FUNCTION: SH3 0x00511310
@@ -376,7 +376,7 @@ void SubCmd::ShowMessageValue(int type, int textID, int category, int value)
 {     // FITTED (emission order)
     char text[512];
     STAB_DO(char *fmt_ = g_MenuStrings.GetString(textID); if (StabFmtOk(fmt_, "d", sizeof(text), 0)) sprintf(text, fmt_, value); else StabFmtPlain(text, fmt_, sizeof(text))) STAB_ORIG(sprintf(text, g_MenuStrings.GetString(textID), value))   // UI-12
-    GetGame()->m_interface->PostLogMessage(text, type, (CGameSim *)GetGame(), category, false, 0);
+    GetGame()->m_gameInfo->PostLogMessage(text, type, GetGame(), category, false, 0);
 }
 
 // FUNCTION: SH3 0x00511380
@@ -403,7 +403,7 @@ bool SubCmd::CheckTorpedoReload()
         switch (tube->CanFire(-1, 1, 0, 0)) {
         case 0:
             if (tube->m_flooded == 0.0f) {
-                ((Game *)GetCommandsSim())->m_interface->m_bLaunchRequest = true;
+                GetCommandsSim()->m_gameInfo->m_bLaunchRequest = true;
                 return true;
             }
             ShowMessage(2, 0x292, -1, 0, true);
@@ -805,8 +805,8 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
     if (cmd) {
         UpdateSub();
         if (m_sub) {
-            if (GetGame()->m_crewAI)
-                GetGame()->m_crewAI->OnSubCommand(cmd, p1, p2, p3, this);
+            if (GetGame()->m_7f0)
+                GetGame()->m_7f0->OnSubCommand(cmd, p1, p2, p3, this);
             CTDC *tdc = g_pSubWeapon->m_pTDC;
             CSubmarine *settings = GetOwnSubmarine();
             switch (CMD_ID(cmd)) {
@@ -923,7 +923,7 @@ int SubCmd::ExecuteCmd(int cmd, int p1, int p2, int p3)
                 break;
             case CMD_Fire_torpedo:
                 if (FireTorpedo())
-                    ((Game *)GetCommandsSim())->m_interface->m_bTorpedoFired = true;
+                    GetCommandsSim()->m_gameInfo->m_bTorpedoFired = true;
                 break;
             case CMD_Activate_deckgun:
                 if (SelectGunCompartment(m_sub, 7))

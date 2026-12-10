@@ -101,9 +101,9 @@ public:
     CCrewAI      *m_7f0;                        // +0x7f0
     CUnitModel   *m_models;                     // +0x7f4  unit model library (sRefTarget list)
     sObject      *m_player;                     // +0x7f8
-    sObject      *m_7fc;                        // +0x7fc  interior parts of the player's submarine
-    sObject      *m_800;                        // +0x800
-    sObject      *m_804;                        // +0x804
+    sObject      *m_controlRoom;                // +0x7fc  the player's interior parts: <class>_CR.dat (LoadScene)
+    sObject      *m_radioRoom;                  // +0x800  <class>_RR.dat
+    sObject      *m_conningTower;               // +0x804  <class>_CT.dat
     sObject      *m_lights;                     // +0x808  the "Sky" object (Ambient, SunLight)
     sObject      *m_sun;                        // +0x80c  its "Sun" child
     sObject      *m_810;                        // +0x810

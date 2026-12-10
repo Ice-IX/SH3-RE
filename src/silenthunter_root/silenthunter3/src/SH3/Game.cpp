@@ -168,7 +168,7 @@ extern int g_soundSMUnused;             // 0x5540a0 (Menu/SoundSM.cpp)
 extern bool g_Music;                   // 0x541c5a
 #include "../Mission/MisContacts.h"     // CContactsManager
 #include "../Mission/PlatformsInfo.h"   // CPlatformsInfo
-class CGameSim; class CMisUnitsConfig { public: bool AreObjectivesComplete(); char _pad[0x30]; bool m_b30; };   // CGameSim::m_units (Mission/MisUnitsConfig.h view; AreObjectivesComplete 0x4b5d20 in MisEvTrigObj.cpp; +0x30 objectives complete)
+#include "../Mission/MisUnitsConfig.h"     // CMisUnitsConfig (CGameSim::m_units)
 // CGame::m_e0 is the player's CSubTargeting (Mission/MisTargeting.cpp: 0x28 bytes, ctor 0x4b4bd0, dtor 0x4b4c20),
 // declared in Pages/PagesG_ext.h (seen through MenuPages.h) with the station object at +0x24 whose font EnterGame sets.
 //
@@ -177,7 +177,7 @@ class CGameSim; class CMisUnitsConfig { public: bool AreObjectivesComplete(); ch
 //
 void ReleaseRanks();                    // 0x500ba0 (game/ConfigureMan.cpp)
 void SavePlayerSettings();              // 0x4e1270 (game/gameinfo.cpp)
-class CRadioReports { public: CRadioReports(); char _d; };                    // ctor 0x490810 (PageNetClassament.cpp); weather/radio reports
+// CRadioReports (ctor 0x490810; weather/radio reports): Menu/RadioReports.h, through MisUnitsConfig.h
 void SetTextLanguage(int lang);         // 0x440cb0
 bool InitRanks(const char* dir);        // 0x500a50 (game/ConfigureMan.cpp)
 char* GetMenuString(int id);
@@ -540,8 +540,8 @@ void CGame::Update(float dt, bool render)
 // FUNCTION: SH3 0x00408b90
 void CGame::LoadAllSlotModels()
 {
-    LoadSlotModels(6, g_SlotsCH_im, m_sim->m_7fc, g_NamesCH, 0, g_TypesCH, true);
-    LoadSlotModels(2, g_SlotsRA_cn, m_sim->m_800, g_NamesRA, 1, g_TypesRA, true);
+    LoadSlotModels(6, g_SlotsCH_im, m_sim->m_controlRoom, g_NamesCH, 0, g_TypesCH, true);
+    LoadSlotModels(2, g_SlotsRA_cn, m_sim->m_radioRoom, g_NamesRA, 1, g_TypesRA, true);
     if (m_sim->m_gameInfo->m_coningTower == 8)
         LoadSlotModels(14, g_SlotsUZO14, m_sim->m_player,
                        m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false) ? g_NamesUZOR14 : g_NamesUZO14, 0, g_TypesUZO14, true);
@@ -1469,7 +1469,7 @@ void CGame::HandleEscape()
             bool over = m_sim->m_gameInfo->m_1da484;
             if (!over && IsCampaignOver())
                 over = true;
-            m_sim->m_units->m_b30 = ((CMisUnitsConfig*)m_sim->m_units)->AreObjectivesComplete();
+            m_sim->m_units->m_b30 = m_sim->m_units->AreObjectivesComplete();
             bool patrolOver = m_sim->m_gameInfo->Get1fea8c();
             char text[256];
             if (over) {
@@ -2121,7 +2121,7 @@ void CGame::LoadSlotModel(int, int kind)
 {
     if (kind != 0) {
         if (kind > 1 && kind <= 4)
-            AttachSlotModel(kind - 2, g_SlotsCH_im, m_sim->m_7fc, g_NamesCH + (kind - 2), 3, g_TypesCH, 0, 0);
+            AttachSlotModel(kind - 2, g_SlotsCH_im, m_sim->m_controlRoom, g_NamesCH + (kind - 2), 3, g_TypesCH, 0, 0);
     } else if (m_sim->m_gameInfo->m_coningTower == 8) {
         AttachSlotModel(0, g_SlotsUZO14, m_sim->m_player,
                         m_sim->IsInRange((sObject*)GetPlayerContactPlatform(), false) ? g_NamesUZOR14 : g_NamesUZO14, 1, g_TypesUZO14, 0, 0);
@@ -2185,9 +2185,9 @@ void CGame::SetupSlots(bool attach)
     ClearSlots();
     int i;
     for (i = 0; i < 6; i++)
-        AttachSlotModel(i, g_SlotsCH_im, m_sim->m_7fc, &g_NamesCH[i], 3, g_TypesCH, 0, attach);
+        AttachSlotModel(i, g_SlotsCH_im, m_sim->m_controlRoom, &g_NamesCH[i], 3, g_TypesCH, 0, attach);
     for (i = 0; i < 2; i++)
-        AttachSlotModel(i, g_SlotsRA_cn, m_sim->m_800, &g_NamesRA[i], 0, g_TypesRA, 1, attach);
+        AttachSlotModel(i, g_SlotsRA_cn, m_sim->m_radioRoom, &g_NamesRA[i], 0, g_TypesRA, 1, attach);
     if (m_sim->m_gameInfo->m_coningTower == 8) {
         for (i = 0; i < 14; i++)
             AttachSlotModel(i, g_SlotsUZO14, m_sim->m_player,

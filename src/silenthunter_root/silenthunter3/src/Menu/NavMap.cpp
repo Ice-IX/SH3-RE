@@ -340,38 +340,12 @@ extern sMaterial* g_pMapBackground[9];  // 0x554440 (the map materials; [0] the 
 extern sMaterial* g_mapIcons[5][4]; static inline sMaterial* StabMapIcon(int flat) { return (unsigned)flat < 20 ? (&g_mapIcons[0][0])[flat] : 0; }   // 0x5543f0; UI-42: read flat as sh3.exe (flat -1 is the always-zero gap 0x5543ec)
 extern char g_mapLabels[5][0x20];       // 0x554490
 
-class CGame;
-extern CGame* g_pGame;                  // 0x5449b0
-// views of CGame (+0xd8 the scene) and the scene (+0x7f8 the player's object)
-// the terrain (game/Terrain.h CTerrain, +0x20 the land locations) and the mission's units (SimData)
-struct CTerrainV { char _pad_00[0x20]; LocationMap m_locations; SH3_STL_PAD };
-struct SMisUnitV {
-    char _pad_00[8];
-    double m_x;                         // +0x08
-    double m_z;                         // +0x10
-    char _pad_18[0x4c - 0x18];
-    int m_class;                        // +0x4c (0x197: a location label)
-    char _pad_50[0x58 - 0x50];
-    char* m_name;                       // +0x58
-    int m_side;                         // +0x5c
-    char _pad_60[0xa4 - 0x60];
-    int m_startDate, m_startTime;       // +0xa4 yyyymmdd, hhmm
-    int m_endDate, m_endTime;           // +0xac
-};
-struct SMisUnitsV { char _pad_00[0x27b0]; SMisUnitV** m_units; int m_nUnits; };
-struct CSceneV {
-    char _pad_00[0xc4];
-    cEngAnswer* m_eng;                  // +0xc4
-    char _pad_c8[0x79c - 0xc8];
-    CTerrainV* m_terrain;               // +0x79c
-    char _pad_7a0[0x7e4 - 0x7a0];
-    SMisUnitsV* m_mission;              // +0x7e4
-    char _pad_7e8[0x7f8 - 0x7e8];
-    sObject* m_player;                  // +0x7f8
-    char _pad_7fc[0x82c - 0x7fc];
-    unsigned short m_year, m_month, m_dow, m_day, m_hour, m_minute;    // +0x82c game time (SYSTEMTIME)
-};
-inline CSceneV* GameScene() { return *(CSceneV**)((char*)g_pGame + 0xd8); }
+// The simulation (CGame::m_sim, game/GameSim.h CGameSim): the scene root, the player's object, the terrain's land
+// locations, the mission's units and the game time.
+#include "../SH3/Game.h"
+#include "../game/GameSim.h"
+#include "../game/Terrain.h"
+inline CGameSim* GameScene() { return g_pGame->m_sim; }
 // SH3/input.h: the game's input (+0x855 dragging)
 struct CInputV : public sInput { char _pad_80c[0x855 - 0x80c]; bool m_dragging; };
 inline CInputV* GameInput() { return (CInputV*)sInput::Input; }
@@ -1006,7 +980,7 @@ void CMapView::DrawTorpedoes(sCamera* cam)   // the running torpedoes (game info
         for (CGameInfoTorpedo* t = CGameInfoTorpedo::s_head; t; t = t->m_next) {
             sObject* obj;
             if (t->m_target && (obj = t->m_target->parent) != 0) {
-                float* org = GameScene()->m_eng->root->local.t;
+                float* org = GameScene()->m_loader->root->local.t;
                 float o0 = org[0];
                 float x = MapToScreenX((o0 + obj->world.t[0]) * 10.0);
                 float o2 = org[2]; float y = MapToScreenY((o2 + obj->world.t[2]) * 10.0);
@@ -1810,7 +1784,7 @@ void CMapView::DrawContacts(sCamera* cam, bool click)
     bool anySource = false;
     bool coarse = m_zoom >= m_78;
     unsigned int now = SecondsBetween((struct _SYSTEMTIME*)&g_StartDate,
-                                      (struct _SYSTEMTIME*)&((CSceneV*)g_pSim)->m_year);
+                                      &g_pSim->m_time);
     float ownX = 0.0f;
     float ownY = 0.0f;
     if (g_pOwnContact) {
@@ -2048,8 +2022,8 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
                     off = 3.1415925f;
                 }
             }
-            float ox = GameScene()->m_eng->root->local.t[0] * 10.0f;   // read in place: no `add eax, 0x5c' (0x4a7a45)
-            float oz = GameScene()->m_eng->root->local.t[2] * 10.0f;
+            float ox = GameScene()->m_loader->root->local.t[0] * 10.0f;   // read in place: no `add eax, 0x5c' (0x4a7a45)
+            float oz = GameScene()->m_loader->root->local.t[2] * 10.0f;
             Project(origin, ox, oz);
             int i;
             for (i = 0; i < nTracks; i++) {
@@ -2331,7 +2305,7 @@ void CNavMapView::DrawUnits(sCamera* cam, bool click)
     bool coarse = m_zoom >= m_78;
     bool distant = m_zoom >= m_7c;
     unsigned int now = SecondsBetween((struct _SYSTEMTIME*)&g_StartDate,
-                                      (struct _SYSTEMTIME*)&((CSceneV*)g_pSim)->m_year);
+                                      &g_pSim->m_time);
     float ownX = 0.0f;
     float ownY = 0.0f;
     if (g_pOwnContact) {
@@ -2469,9 +2443,9 @@ void CMapView::UpdateLayers(float l, float t, float r, float b)
         if (old)
             old->pprev = &old;
         m_locLayer->m_pObjects = 0;
-        CSceneV* scene = GameScene();
-        SMisUnitsV* mission = scene->m_mission;
-        CTerrainV* terrain = scene->m_terrain;
+        CGameSim* scene = GameScene();
+        CMission* mission = scene->m_mission;
+        CTerrain* terrain = scene->m_terrain;
         char* lastName = 0;
         if (terrain && m_zoom < m_88) {
             LocationMap::iterator it = terrain->m_locations.begin();
@@ -2532,19 +2506,19 @@ void CMapView::UpdateLayers(float l, float t, float r, float b)
             hh = icon->height * 0.5f;
         }
         if (m_zoom < m_80) {
-            int date = (scene->m_year * 100 + scene->m_month) * 100 + scene->m_day;
-            int time = scene->m_hour * 100 + scene->m_minute;
-            for (int i = 0; i < mission->m_nUnits; i++) {
-                SMisUnitV* u = mission->m_units[i];
-                if (u->m_class != 0x197 || l > u->m_x || r < u->m_x || t < u->m_z || b > u->m_z) continue;
-                int d0 = u->m_startDate, d1 = u->m_endDate;     // both loaded in front of the first date branch (0x4a9806)
-                if (date >= d0 && date <= d1 && (date != d0 || time >= u->m_startTime)
-                    && (date != d1 || time <= u->m_endTime)) {
-                    float sx = MapToScreenX(u->m_x);
-                    float sy = MapToScreenY(u->m_z);
-                    unsigned int color = QuatToColor(*(Quat*)GetSideColor(u->m_side, 0.0f));
-                    if (!lastName || strcmpi(lastName, u->m_name)) {
-                        CDrawingBitmap* bmp = new CDrawingBitmap(u->m_name);
+            int date = (scene->m_time.wYear * 100 + scene->m_time.wMonth) * 100 + scene->m_time.wDay;
+            int time = scene->m_time.wHour * 100 + scene->m_time.wMinute;
+            for (int i = 0; i < mission->m_units.m_size; i++) {
+                CUnit* u = mission->m_units.m_data[i];
+                if (u->m_eType != 0x197 || l > u->m_dX || r < u->m_dX || t < u->m_dZ || b > u->m_dZ) continue;
+                int d0 = u->m_nEntryDate, d1 = u->m_nExitDate;     // both loaded in front of the first date branch (0x4a9806)
+                if (date >= d0 && date <= d1 && (date != d0 || time >= u->m_nEntryTime)
+                    && (date != d1 || time <= u->m_nExitTime)) {
+                    float sx = MapToScreenX(u->m_dX);
+                    float sy = MapToScreenY(u->m_dZ);
+                    unsigned int color = QuatToColor(*(Quat*)GetSideColor(u->m_nSide, 0.0f));
+                    if (!lastName || strcmpi(lastName, u->m_pszName)) {
+                        CDrawingBitmap* bmp = new CDrawingBitmap(u->m_pszName);
                         m_locLayer->AddObject(bmp);
                         if (bmp && g_pMapBackground[8]) {
                             bmp->SetPosition(sx - hw, sy + hh, sx + hw, sy - hh);
@@ -2552,12 +2526,12 @@ void CMapView::UpdateLayers(float l, float t, float r, float b)
                             bmp->SetColor(color);
                         }
                     }
-                    CDrawingText* txt = new CDrawingText(u->m_name);
+                    CDrawingText* txt = new CDrawingText(u->m_pszName);
                     if (txt) {
                         m_locLayer->AddObject(txt);
                         txt->SetPosition(sx + hw, hh + hh + sy, sx + 200.0f, sy - (hh + hh));
                         txt->SetFont((font::CFont*)g_pMenuFonts->GetFont(14));
-                        txt->SetText(u->m_name, true);
+                        txt->SetText(u->m_pszName, true);
                         txt->SetFlags(4);
                         txt->SetColor(color);
                     }

@@ -272,7 +272,7 @@ public:
     CManGunsTask m_manGuns;        // +f8
     CSpeedTask m_speed;            // +108
     CCrewMsgHandler* m_pHandler;   // +118 (unit)
-    char* m_pSim;                  // +11c
+    class CGameSim* m_pSim;        // +11c
     int m_n120;                    // +120
     int m_n124;                    // +124
     void* m_p128;                  // +128
@@ -281,7 +281,7 @@ public:
     unsigned long m_time;          // +150
 
     enum { CLASS_ID = 0xf31bc0d0 };
-    CCrewAI(char* sim);
+    CCrewAI(class CGameSim* sim);
     virtual ~CCrewAI() {}
     virtual unsigned int GetClassID() { return CLASS_ID; }
     virtual bool IsKindOf(unsigned int id) { return id == CLASS_ID; }
@@ -347,9 +347,6 @@ struct SStrikeBase {                // the CUnit the strike starts from (an airf
     int m_nCrewRating;              // +98
 };
 struct SStrikeTarget { char _a[0x4c]; int m_eType; };
-struct SUnitsConfigView { char _a[0x14]; long m_nDate; };
-struct SStrikeSim { char _a[0x7e4]; CMission* m_pMission; struct SStrikeSimData* m_pSimData; };
-struct SStrikeSimData { char _a[0x40]; CPlatformsLibrary m_platforms; };
 #include "MisUnitsConfig.h"
 inline float RandomUnit(double k)
 {

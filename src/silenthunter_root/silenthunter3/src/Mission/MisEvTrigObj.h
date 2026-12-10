@@ -74,46 +74,9 @@ struct SUnitKilledEvent {
     int m_nClass;               // +18
 };
 
-//------------------------------------------------------------------------------
-// The mission manager (global g_pMissionMgr, 0x554a88).  Most of its methods live
-// in MisUnitsConfig.cpp / MisFight.cpp; the trigger/objective evaluation lives here.
-//------------------------------------------------------------------------------
-class CTimeKeeper {
-public:
-    char _k0[0x34];
-    long m_nDate;               // +34 yyyymmdd
-    long m_nTime;               // +38 hhmm
-};
-
-class CUnitRemover {
-public:
-    virtual void _v00();
-    virtual void _v04();
-    virtual void _v08();
-    virtual void _v0c();
-    virtual void _v10();
-    virtual void _v14();
-    virtual void _v18();
-    virtual void _v1c();
-    virtual void _v20();
-    virtual void _v24();
-    virtual void _v28();
-    virtual void RemoveUnit(CUnit* unit);   // +2c
-};
-
-class CMissionMgr {             // view of the CGameSim (g_pSim) as the event functions read it (name is ours)
-public:
-    void* _vt;
-    char _p04[0x7e4 - 0x04];
-    CMission* m_pMission;       // +7e4
-    char _p7e8[0x7ec - 0x7e8];
-    CUnitRemover* m_pRemover;   // +7ec CGameSim::m_7ec, the CMisUnitsConfig (+2c: its slot 11 ResetUnitObject; +27d8: its m_log2)
-};
-// View of the CMisUnitsConfig (Mission/MisUnitsConfig.h; CGameSim::m_7ec), `this` of every member below: ApplyLogicUpdate
-// 0x4bbac0 calls UpdateObjectives/UpdateTriggers/ResolveEventTriggers/UpdateEvents/UpdatePatrolOrders/AreObjectivesComplete
-// and ResolveKillEvent 0x4b9f90 the kill handlers with ecx = the CMisUnitsConfig; UpdateTriggers/UpdateEvents pass it on. Names and signatures as MisUnitsConfig.h declares them (field names of this view in brackets there).
-#include "MisUnitsConfig.h"
-class CGameSim; extern CGameSim* g_pSim;   // 0x554a88 (MisUnitsConfig.cpp), read here as the CMissionMgr
+// The trigger / objective / event evaluation (CMisUnitsConfig members, Mission/MisUnitsConfig.h) reads the
+// simulation g_pSim (0x554a88): its mission (m_mission) and the units config (m_units).
+#include "MisUnitsConfig.h"   // CMisUnitsConfig; game/GameSim.h CGameSim, g_pSim
 
 char* GetGridName(CEarthCoords* pos, bool spaces);  // UnitUtils.cpp 0x4b8030
 

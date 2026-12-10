@@ -26,13 +26,7 @@ sObject *GetSelectedTargetObject();                               // 0x4b8620
 
 // Fields read by offset (layouts not shared yet).
 #define CC_FIELD(p, type, off) (*(type *)((char *)(p) + (off)))
-// The player unit (SH3Commands::s_pSH3Commands->target): station objects
-// searched by FindTaggedObject / handed to SelectTarget.
-#define PU_STATIONS(u)      CC_FIELD(u, sObject *, 0x7f8)   // +0x7F8 weapon / bridge stations (SelectTarget, IsTargetInList)
-#define PU_COMMAND_ROOM(u)  CC_FIELD(u, sObject *, 0x7fc)   // +0x7FC
-#define PU_RADIO_ROOM(u)    CC_FIELD(u, sObject *, 0x800)   // +0x800
-#define PU_CONNING(u)       CC_FIELD(u, sObject *, 0x804)   // +0x804
-#define PU_SCENE(u)         CC_FIELD(u, char *, 0xc4)       // +0x0C4; its +0x2240 is the free camera's target
+#include "../../game/gameinfo.h"   // CGameSim (SH3Commands' target): m_player, the interior parts, the loader's root; CGameInfo
 #define GPS_NO_EXTERNAL_CAMS(gs) CC_FIELD(gs, int, 0x34)    // GameplaySettings +0x34 (as in MenuCmd_decls.h)
 #define CONTACT_HEADING(c)  CC_FIELD(c, float, 0x64)        // sUnitContact +0x64 (Menu/NavMap.cpp m_heading)
 

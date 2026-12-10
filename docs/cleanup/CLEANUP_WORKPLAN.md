@@ -590,8 +590,22 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   (MisEvTrigObj.h: the CGameSim seen by the event functions) stay for the CGameSim views. sh3: 119 classes in more
   than one file.
 
-Next in step 3: the CGameSim views (SubCmd's Game, CameraCmd's PU_* offsets, MisEvTrigObj's CMissionMgr /
-CUnitRemover, PageMuseum's CMuseumSim), and the rest by count.
+- **CGameSim views**: game/GameSim.h names +0x7fc/+0x800/+0x804 m_controlRoom / m_radioRoom / m_conningTower
+  (LoadScene's <class>_CR / _RR / _CT). Replaced by CGameSim: SubCmd's Game (loader root, terrain height cache
+  CTerrainTiles::GetHeight, m_player, m_7f0, m_gameInfo), CameraCmd's PU_* macros and IsViewLocked's offsets
+  (CGameInfo::m_1da484), MisEvTrigObj's CMissionMgr / CUnitRemover (DoMessageEvent / DoObjectiveEvent /
+  DoUnitEntryEvent take the CGameSim*; RemoveUnit is CMisUnitsConfig::ResetUnitObject; the unused CTimeKeeper
+  goes), the Mission SSimView / SSimRoot / SStrikeSim / SUnitsConfigView views (CCrewAI::m_pSim is a CGameSim*,
+  the gun accuracies are CGameInfo::m_compSkill[9] / [10]), PageMuseum's CMuseumSim (CMission::m_units, the roster's
+  countries, CSimData::m_platforms, CUnit::m_bSpawned / m_nCommander), SaveMsgs' CGameSimS (m_hours / m_seconds
+  carried as the floats' bits, as the message's ints), NavMap's CSceneV (CMission units, CTerrain::m_locations,
+  m_time), Game.cpp's CMisUnitsConfig and CRadioReports one-liners (the real ones, also one byte), and the
+  CommunityPatches sim views (CPHsieCore, CPHsieRadio, CPStieblerCmd, CPStieblerSim, CPWolfpack). The Mission
+  files' compartment damage node is SCompDamageNode (gameinfo_decls.h has its own SDamageNode). Kept for their own
+  hubs: the CCrewAI views (scene_decls.h, SubCmd_decls.h; SaveMsgs / Menu.cpp CAIOfficersSettings) and the player
+  object views. V1: no change. sh3: 112 classes in more than one file.
+
+Next in step 3: CCrewAI (with CAIOfficersSettings), then the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

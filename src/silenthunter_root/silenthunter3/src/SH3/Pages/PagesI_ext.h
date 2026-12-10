@@ -75,32 +75,8 @@ struct SMuseumSide {
     int _c;
     SMuseumList m_lists[3];             // +0x10  ships/submarines, aircraft, ...
 };
-struct CMuseumSides {
-    char _pad_0[0x9c];
-    SMuseumSide** m_items;              // +0x9c
-    int m_count;                        // +0xa0
-};
-struct CMuseumUnitState {               // CGameSim::m_7e4 units
-    char _pad_0[0x48];
-    bool m_48;                          // +0x48
-    char _pad_49[0x60 - 0x49];
-    int m_60;                           // +0x60
-};
-struct CMuseumUnits {
-    char _pad_0[0x27b0];
-    CMuseumUnitState** m_items;         // +0x27b0
-    int m_count;                        // +0x27b4
-};
-#include "../../Mission/MisUnitsConfig.h"
-struct CMuseumSim : public sObject {    // CGameSim (its methods: ../GameShared.h)
-    char _pad[0x7e4 - sizeof(sObject)];
-    CMuseumUnits* m_7e4;                // +0x7e4
-    CMuseumSides* m_7e8;                // +0x7e8
-    CMisUnitsConfig*    m_7ec;          // +0x7ec
-    char _pad_7f0[0x7f8 - 0x7f0];
-    struct CLibrary { char _pad[0xa0]; sRuntimeInstance* m_a0; }* m_7f8;   // +0x7f8
-};
-inline CMuseumSim* SimI() { return (CMuseumSim*)g_pGame->m_sim; }
+#include "../../Mission/MisUnitsConfig.h"   // CMisUnitsConfig; game/GameSim.h CGameSim (CGame::m_sim): the museum reads its
+                                            // mission units, the roster's countries (SMuseumSide), the platforms, the player
 
 // CGame::m_e0's class (Mission/MisTargeting.cpp: ctor 0x4b4bd0, dtor 0x4b4c20)
 #include "../../Mission/SubTargeting.h"

@@ -170,10 +170,10 @@ int CPageMuseum::GetCategory(int index)
 // FUNCTION: SH3 0x00467480 -- the original's lea edx,[eax*4] needs the count in an int local first (FITTED, codegen-recipes item 21)
 void CPageMuseum::LoadSides()
 {
-    CMuseumSides* sides = SimI()->m_7e8;
-    int n = sides->m_count; STAB_DO(if (m_sides) EngFree(m_sides)) m_sides = (SMuseumSide**)EngAlloc(n * sizeof(SMuseumSide*), 0, 0);   // SH3B-18: the previous visit's table freed
-    for (int i = 0; i < sides->m_count; i++) {
-        SMuseumSide* side = sides->m_items[i];
+    TVector<void *>* sides = &g_pGame->m_sim->m_simData->m_roster.m_countries;
+    int n = sides->m_size; STAB_DO(if (m_sides) EngFree(m_sides)) m_sides = (SMuseumSide**)EngAlloc(n * sizeof(SMuseumSide*), 0, 0);   // SH3B-18: the previous visit's table freed
+    for (int i = 0; i < sides->m_size; i++) {
+        SMuseumSide* side = (SMuseumSide*)sides->m_data[i];
         if (strcmpi(side->m_name, "Environmental")) {
             m_sideList->AddItem(side->m_name);
             m_sides[m_nSides] = side;
@@ -380,19 +380,19 @@ inline bool IsOrdMU(int t) { if (t >= 400 && t <= 408) return true; return false
 // FUNCTION: SH3 0x00467b40
 void CPageMuseum::ShowUnit()
 {
-    CMuseumSides* lib = SimI()->m_7e8;
+    CSimData* lib = g_pGame->m_sim->m_simData;
     SMuseumSide* side = m_sides[m_curSide]; STAB_RET(m_unit < 0 || m_unit >= side->m_lists[m_category].m_count)   // SH3B-16: a side without units in the selected list
     SMuseumUnit* unit = side->m_lists[m_category].m_items[m_unit];
     int date = atoi(ListItem(m_yearList, m_yearList->m_sel)) * 10000 + 601;
-    CPlatformsLibrary* platforms = (CPlatformsLibrary*)((char*)lib + 0x40);
+    CPlatformsLibrary* platforms = &lib->m_platforms;
     CPlatform* plat = platforms->FindPlatform(unit->m_name, (EUnitType)unit->m_type);
-    CMisUnitsConfig* cfg = SimI()->m_7ec;
+    CMisUnitsConfig* cfg = g_pGame->m_sim->m_units;
     int i;
-    for (i = 0; i < SimI()->m_7e4->m_count; i++) {
-        CUnit* u = (CUnit*)SimI()->m_7e4->m_items[i];
+    for (i = 0; i < g_pGame->m_sim->m_mission->m_units.m_size; i++) {
+        CUnit* u = g_pGame->m_sim->m_mission->m_units.m_data[i];
         platforms->FindPlatform(u);
         if (!u->m_nCommander && u->m_bPersistent == true) {
-            CUnit* x = (CUnit*)SimI()->m_7e4->m_items[i];
+            CUnit* x = g_pGame->m_sim->m_mission->m_units.m_data[i];
             if (x)
                 ((IMuseumUnitSink*)cfg)->ResetUnitObject(x);
             break;
@@ -403,8 +403,8 @@ void CPageMuseum::ShowUnit()
         return;
     CUnit* air = NULL;
     CUnit* sea = NULL;
-    for (i = 0; i < SimI()->m_7e4->m_count; i++) {
-        CUnit* u = (CUnit*)SimI()->m_7e4->m_items[i];
+    for (i = 0; i < g_pGame->m_sim->m_mission->m_units.m_size; i++) {
+        CUnit* u = g_pGame->m_sim->m_mission->m_units.m_data[i];
         if (u->m_nCommander)
             continue;
         if (IsSeaMU(u->m_eType) || IsAirMU(u->m_eType))
@@ -421,7 +421,7 @@ void CPageMuseum::ShowUnit()
         return;
     if (!nu)
         return;
-    ((CMission*)SimI()->m_7e4)->AddUnit(nu);
+    g_pGame->m_sim->m_mission->AddUnit(nu);
     EngFree(nu->m_pszClass);
     nu->m_pszClass = StrDupMU(unit->m_name);
     EngFree(nu->m_pszCountry);
@@ -496,7 +496,7 @@ void CPageMuseum::FillYears()
 // FUNCTION: SH3 0x004680f0
 void CPageMuseum::ResetAlpha()
 {
-    CMisUnitsConfig::SNetSlots* s = &SimI()->m_7ec->m_net;   // back to one player, slot 0
+    CMisUnitsConfig::SNetSlots* s = &g_pGame->m_sim->m_units->m_net;   // back to one player, slot 0
     s->m_n2c24 = 0;
     s->m_nMaxPlayers = 1;
     s->m_n2c20 = 0;
@@ -509,9 +509,9 @@ void CPageMuseum::ResetAlpha()
     ShowGamePage(0x60000000, false, 0);
     ShowGamePage(0x62000000, false, 0);
     Setup3DView();
-    CMuseumSim::CLibrary* lib = SimI()->m_7f8;
+    sObject* lib = g_pGame->m_sim->m_player;
     if (lib) {
-        sRuntimeInstance* o = lib->m_a0->FindByID(0, 0x3b180ecd, 3);
+        sRuntimeInstance* o = ((sRuntimeInstance*)lib->_unk_0xa0)->FindByID(0, 0x3b180ecd, 3);
         if (o)
             *((bool*)o + 0x3c) = false;
     }
@@ -521,11 +521,11 @@ void CPageMuseum::ResetAlpha()
     FillClasses();
     FillYears();
     LoadDescription();
-    for (int i = 0; i < SimI()->m_7e4->m_count; i++) {
-        CMuseumUnitState* u = SimI()->m_7e4->m_items[i];
-        if (u->m_60 != 1) {
-            SimI()->m_7ec->ReleaseUnit((CUnit*)u);
-            u->m_48 = false;
+    for (int i = 0; i < g_pGame->m_sim->m_mission->m_units.m_size; i++) {
+        CUnit* u = g_pGame->m_sim->m_mission->m_units.m_data[i];
+        if (u->m_nCommander != 1) {
+            g_pGame->m_sim->m_units->ReleaseUnit(u);
+            u->m_bSpawned = false;
         }
     }
     MenuItem* view = FindByID(0xc000009, NULL, false);

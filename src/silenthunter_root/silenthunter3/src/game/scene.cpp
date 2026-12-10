@@ -75,12 +75,12 @@ CGameSim::CGameSim(char *(*arg)(int id))
     m_terrain = new CTerrain(this);
     m_simData->Deserialize();
     m_units = new CMisUnitsConfig((CGameSim *)this);
-    m_7f0 = new CCrewAI((char *)this);
+    m_7f0 = new CCrewAI(this);
     m_models = 0;
     m_player = 0;
-    m_7fc = 0;
-    m_800 = 0;
-    m_804 = 0;
+    m_controlRoom = 0;
+    m_radioRoom = 0;
+    m_conningTower = 0;
     m_lights = 0;
     m_818 = (sRefTarget *)sRuntimeClass::Create("SH3ColManager", &subObjects, (unsigned int)this, 0);
     if (m_818)
@@ -714,21 +714,21 @@ void CGameSim::LoadScene()
             LoadLoggedQuiet(m_loader, path);
         }
         if (child->ID[0] != 2 && child->ID[1] != 1)
-            m_7fc = child;
+            m_controlRoom = child;
         for (i = 0; i < 4; i++)
         {
             strcpy(path + strlen(cls) + 1, s_interiorFiles[1][i]);
             LoadLoggedQuiet(m_loader, path);
         }
         if (child->ID[0] != 2 && child->ID[1] != 1)
-            m_800 = child;
+            m_radioRoom = child;
         for (i = 0; i < 4; i++)
         {
             strcpy(path + strlen(cls) + 1, s_interiorFiles[2][i]);
             LoadLoggedQuiet(m_loader, path);
         }
-        if (child->ID[0] != 2 && child->ID[1] != 1 && child != (sObject *)m_7fc && child != (sObject *)m_800)
-            m_804 = child;
+        if (child->ID[0] != 2 && child->ID[1] != 1 && child != (sObject *)m_controlRoom && child != (sObject *)m_radioRoom)
+            m_conningTower = child;
         g_bNoLighting = false;
     }
 
@@ -1610,9 +1610,9 @@ int CSceneLoader::Answer(int type, int sub, int size)
                     m_sim->m_player->DeleteMe();
                 m_sim->m_player = 0;
                 m_sim->m_lights = 0;
-                m_sim->m_7fc = 0;
-                m_sim->m_800 = 0;
-                m_sim->m_804 = 0;
+                m_sim->m_controlRoom = 0;
+                m_sim->m_radioRoom = 0;
+                m_sim->m_conningTower = 0;
                 m_sim->m_810 = 0;
                 delete m_sim->m_sunHalo;
                 m_sim->m_sunHalo = 0;

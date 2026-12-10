@@ -18,6 +18,8 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPStieblerCmd.h"
+#include "../game/gameinfo.h"             // CGameSim (g_pSim), CGameInfo
+#include "../SimData/SimData.h"           // CMission
 
 // ---- game objects (declared as in the game's own headers, reduced to the members used here)
 class CGameSim;
@@ -44,18 +46,7 @@ extern SCrewRec g_crew[];                   // 0x5f6238 (121 records of 0xe4 byt
 
 namespace
 {
-struct CpSimView                            // CGameSim (game/scene.h, SH3/GameShared.h)
-{
-    char _pad000[0xc4];
-    char* m_loader;                         // +0x0c4 CSceneLoader
-    char _pad0c8[0x7ec - 0xc8];
-    void* m_units;                          // +0x7ec CMisUnitsConfig
-    char _pad7f0[0x82c - 0x7f0];
-    SYSTEMTIME m_time;                      // +0x82c game time
-    void* m_career;                         // +0x83c CGameInfo
-};
-typedef char CpSimViewCareer[offsetof(CpSimView, m_career) == 0x83c ? 1 : -1];
-inline CpSimView* Sim() { return (CpSimView*)g_pSim; }
+inline CGameSim* Sim() { return g_pSim; }
 
 // The player boat's CColisionableObject (SH3Collisions/ColisionableObject.h): +0xb4 the full hit points,
 // +0xb8 the remaining ones (m_fMaxHitPoints), reached as the patches do: loader +0x2240 -> +0x24 -> +0x4c.
@@ -69,7 +60,7 @@ CpHullView* PlayerHull()
 {
     if (!g_pSim || !Sim()->m_loader)
         return 0;
-    char* a = *(char**)(Sim()->m_loader + 0x2240);
+    char* a = (char*)Sim()->m_loader->root;
     if (!a)
         return 0;
     char* b = *(char**)(a + 0x24);
@@ -139,7 +130,7 @@ void* MissionUnits()
 
 void* Career()
 {
-    return g_pSim ? Sim()->m_career : 0;
+    return g_pSim ? Sim()->m_gameInfo : 0;
 }
 
 int GameYear()

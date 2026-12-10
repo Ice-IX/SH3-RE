@@ -565,7 +565,7 @@ void CPageGame::ResetAlpha()
         // with the switch off, or when the load failed before ConfigObject(0) (the mission is then not the server).
         ((CMisUnitsConfig*)g_pGame->m_sim->m_units)->ReleaseSunkCommanders();
     }
-    if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_7fc ? 12 : 9, 0, 0, 0);
+    if (StateDumpEnabled()) StateDumpLoadEnd(session->GetMode()); SH3Commands::PostCommand(g_pGame->m_sim->m_controlRoom ? 12 : 9, 0, 0, 0);
     m_108 = g_pGame->m_panel ? (int)g_pGame->m_panel->FindCmdHandler(0x736dc21a) : 0;
     Show(true, 0, true);
 }

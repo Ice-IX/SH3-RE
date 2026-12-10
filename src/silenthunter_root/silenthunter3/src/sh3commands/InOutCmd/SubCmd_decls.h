@@ -23,7 +23,6 @@
 // ITimeComprManager / GetTimeComprManager (slot 10 GetFrameTime) come from Utils.h.
 
 // ====================================================== sh3.exe
-class Game;
 
 // String table (global object): text of a message id.
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058 (../Menubase/ via /I)
@@ -36,7 +35,7 @@ struct MsgParams
 };
 
 // The game's user interface (Game+0x83c).
-#include "../../game/gameinfo.h"   // CGameInfo (Game +0x83c)
+#include "../../game/gameinfo.h"   // CGameInfo (CGameSim::m_gameInfo), CGameSim
 
 // The contacts (Mission): the own boat's (g_pOwnContact, its platform is the boat's CSubmarine), the
 // highlighted and the source contact (g_pHighlighted, g_pSourceContact, g_nSelPart: MisSelection.cpp).
@@ -246,27 +245,10 @@ struct PosObject
     float m_94;         // +0x94
 };
 
-class DepthCalc
-{
-public:
-    VSLOT(0);
-    virtual float Compute(double x, double z);  // slot 1
-};
-
-class Game
-{
-public:
-    PAD(0, 0xc4);
-    struct { PAD(0, 0x2240); PosObject *pos; } *m_c4;  // +0xc4
-    PAD(0xc8, 0x79c);
-    struct { PAD(0, 8); DepthCalc *calc; } *m_79c;     // +0x79c
-    PAD(0x7a0, 0x7f0);
-    CCrewAI   *m_crewAI;                                // +0x7f0
-    PAD(0x7f4, 0x7f8);
-    PosObject *m_7f8;                                 // +0x7f8
-    PAD(0x7fc, 0x83c);
-    CGameInfo     *m_interface;                         // +0x83c
-};
+// The simulation (SH3Commands' target): game/GameSim.h CGameSim (through gameinfo.h); its terrain's height
+// cache answers the depth under a point (CTerrainTiles::GetHeight, slot 1).
+#include "../../game/Terrain.h"
+#include "../../game/TerUtils.h"
 
 // game/GameInfoSensor.h's CGameInfoTorpedo (net type 0x8ca0), as far as SubCmd uses it:
 // SubCmd::InstantSave posts every live torpedo (list head 0x5fefc4), SubCmd::HandleMessage

@@ -57,7 +57,7 @@ void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
         return;
     CMapZone* zone = (CMapZone*)obj->m_lTypeID;
     if (!zone) {
-        zone = ((CMissionMgr*)g_pSim)->m_pMission->FindMapZoneByName(obj->m_pszZone);
+        zone = g_pSim->m_mission->FindMapZoneByName(obj->m_pszZone);
         if (!zone)
             return;
     }
@@ -96,7 +96,7 @@ void CMisUnitsConfig::CheckTimeTrigger(CTimeTrigger* trig)
     if (trig->m_bTriggered)
         return;
     if (trig->m_nDate == 0) {
-        CMission* m = ((CMissionMgr*)g_pSim)->m_pMission;
+        CMission* m = g_pSim->m_mission;
         SYSTEMTIME st;
         MinutesFromStartToSystemTime(&st,
             (m->m_nStartYear * 100 + m->m_nStartMonth) * 100 + m->m_nStartDay,
@@ -130,7 +130,7 @@ void CMisUnitsConfig::CheckZoneTrigger(CZoneTrigger* trig)
         return;
     CMapZone* zone = (CMapZone*)trig->m_lTypeID;
     if (!zone) {
-        zone = ((CMissionMgr*)g_pSim)->m_pMission->FindMapZoneByName(trig->m_pszZone);
+        zone = g_pSim->m_mission->FindMapZoneByName(trig->m_pszZone);
         if (!zone)
             return;
     }
@@ -143,42 +143,42 @@ void CMisUnitsConfig::CheckZoneTrigger(CZoneTrigger* trig)
 }
 
 // FUNCTION: SH3 0x004b5bb0
-void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
+void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CGameSim* sim)
 {
     ev->m_bDone = true;
     if (*(unsigned int*)&((CEventUpdInst *)ev)->m_nFlags & 1) {
-        CUnit* unit = mgr->m_pMission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
+        CUnit* unit = sim->m_mission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
         if (unit) {
             unit->m_nEntryDate = m_nDate;
             unit->m_nEntryTime = m_nTime;
             return;
         }
-        CUnitGroup* group = mgr->m_pMission->FindGroupByName(((CEventUpdInst *)ev)->m_pszTarget);
+        CUnitGroup* group = sim->m_mission->FindGroupByName(((CEventUpdInst *)ev)->m_pszTarget);
         if (group)
             group->SetEntryDateTime(m_nDate, m_nTime);
     } else if (*(unsigned int*)&((CEventUpdInst *)ev)->m_nFlags & 2) {
-        CUnit* unit = mgr->m_pMission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
+        CUnit* unit = sim->m_mission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
         if (unit) {
             if (unit->m_bPersistent) {
                 g_pContactsMgr->ForgetUnit((CTypeID*)unit);
-                mgr->m_pRemover->RemoveUnit(unit);
+                sim->m_units->ResetUnitObject(unit);
             } else {
                 g_pContactsMgr->ForgetUnit((CTypeID*)unit);
-                mgr->m_pMission->DeleteUnit(0, unit);
+                sim->m_mission->DeleteUnit(0, unit);
             }
             return;
         }
-        CUnitGroup* group = mgr->m_pMission->FindGroupByName(((CEventUpdInst *)ev)->m_pszTarget);
+        CUnitGroup* group = sim->m_mission->FindGroupByName(((CEventUpdInst *)ev)->m_pszTarget);
         if (!group || !group->m_pLeader)
             return;
         g_pContactsMgr->ForgetUnit((CTypeID*)group);
         for (int i = 0; i < group->m_units.m_size; i++)
             g_pContactsMgr->ForgetUnit((CTypeID*)group->m_units.m_data[i]);
         if (group->m_pLeader->m_bPersistent == true) {
-            STAB_DO(TVector<CUnit*> units; int k; for (k = 0; k < group->m_units.m_size; k++) units.push_back(group->m_units.m_data[k]); for (k = 0; k < units.m_size; k++) mgr->m_pRemover->RemoveUnit(units.m_data[k]); for (k = 0; k < mgr->m_pMission->m_groups.m_size; k++) if (mgr->m_pMission->m_groups.m_data[k] == group) { if (group->m_units.m_size) mgr->m_pMission->DeleteGroup(group); break; } return) while (group->m_units.m_size)   // MIS-10: each unit once, then the group if it is still there
-                mgr->m_pRemover->RemoveUnit(group->m_units.m_data[0]);
+            STAB_DO(TVector<CUnit*> units; int k; for (k = 0; k < group->m_units.m_size; k++) units.push_back(group->m_units.m_data[k]); for (k = 0; k < units.m_size; k++) sim->m_units->ResetUnitObject(units.m_data[k]); for (k = 0; k < sim->m_mission->m_groups.m_size; k++) if (sim->m_mission->m_groups.m_data[k] == group) { if (group->m_units.m_size) sim->m_mission->DeleteGroup(group); break; } return) while (group->m_units.m_size)   // MIS-10: each unit once, then the group if it is still there
+                sim->m_units->ResetUnitObject(group->m_units.m_data[0]);
         } else {
-            mgr->m_pMission->DeleteGroup(group);
+            sim->m_mission->DeleteGroup(group);
         }
     }
 }
@@ -186,7 +186,7 @@ void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
 // FUNCTION: SH3 0x004b5d20
 bool CMisUnitsConfig::AreObjectivesComplete()
 {
-    CMission* m = ((CMissionMgr*)g_pSim)->m_pMission;
+    CMission* m = g_pSim->m_mission;
     int n = m->m_objectives.m_size;
     for (int i = 0; i < n; i++) {
         CObjective* obj = m->m_objectives.m_data[i];
@@ -201,8 +201,8 @@ bool CMisUnitsConfig::AreObjectivesComplete()
 // FUNCTION: SH3 0x004b5d80
 void CMisUnitsConfig::UpdateTriggers()
 {
-    for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_triggers.m_size; i++) {
-        CTrigger* trig = ((CMissionMgr*)g_pSim)->m_pMission->m_triggers.m_data[i];
+    for (int i = 0; i < g_pSim->m_mission->m_triggers.m_size; i++) {
+        CTrigger* trig = g_pSim->m_mission->m_triggers.m_data[i];
         switch (trig->GetTypeID()) {
         case TRIGGER_UNIT_IN_ZONE:
             CheckZoneTrigger((CZoneTrigger*)trig);
@@ -216,7 +216,7 @@ void CMisUnitsConfig::UpdateTriggers()
                 break;
             CObjective* obj = (CObjective*)t->m_lTypeID;
             if (!obj) {
-                obj = FindObjective(((CMissionMgr*)g_pSim)->m_pMission, t->m_pszObjective);
+                obj = FindObjective(g_pSim->m_mission, t->m_pszObjective);
                 if (!obj)
                     break;
             }
@@ -233,8 +233,8 @@ void CMisUnitsConfig::UpdateTriggers()
 // FUNCTION: SH3 0x004b5e50
 void CMisUnitsConfig::UpdateObjectives()
 {
-    for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_objectives.m_size; i++) {
-        CObjective* obj = ((CMissionMgr*)g_pSim)->m_pMission->m_objectives.m_data[i];
+    for (int i = 0; i < g_pSim->m_mission->m_objectives.m_size; i++) {
+        CObjective* obj = g_pSim->m_mission->m_objectives.m_data[i];
         if (obj->IsType(OBJECTIVE_REACH_ZONE))
             CheckZoneObjective((CZoneObjective*)obj);
     }
@@ -243,19 +243,19 @@ void CMisUnitsConfig::UpdateObjectives()
 // FUNCTION: SH3 0x004b5eb0
 void CMisUnitsConfig::UpdateEvents()
 {
-    for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_events.m_size; i++) {
-        CEvent* ev = ((CMissionMgr*)g_pSim)->m_pMission->m_events.m_data[i];
+    for (int i = 0; i < g_pSim->m_mission->m_events.m_size; i++) {
+        CEvent* ev = g_pSim->m_mission->m_events.m_data[i];
         if (!ev->m_bFired || ev->m_bDone)
             continue;
         switch (ev->GetTypeID()) {
         case EVENT_DISPLAY_MESSAGE:
-            DoMessageEvent(ev, ((CMissionMgr*)g_pSim));
+            DoMessageEvent(ev, g_pSim);
             break;
         case EVENT_SET_OBJECTIVE:
-            DoObjectiveEvent(ev, ((CMissionMgr*)g_pSim));
+            DoObjectiveEvent(ev, g_pSim);
             break;
         case EVENT_UNIT_ENTRY:
-            DoUnitEntryEvent(ev, ((CMissionMgr*)g_pSim));
+            DoUnitEntryEvent(ev, g_pSim);
             break;
         }
     }
@@ -266,7 +266,7 @@ bool CMisUnitsConfig::UpdateEventTriggers(CEvent* ev)
 {
     if (ev->m_triggerNames.m_size != ev->m_triggers.m_size) { STAB_DO(ev->m_triggers.m_size = 0)   // MIS-20: re-resolve from scratch (no growth per logic step)
         for (int i = 0; i < ev->m_triggerNames.m_size; i++) {
-            CTrigger* trig = ((CMissionMgr*)g_pSim)->m_pMission->FindTriggerByName(ev->m_triggerNames[i]);
+            CTrigger* trig = g_pSim->m_mission->FindTriggerByName(ev->m_triggerNames[i]);
             if (trig)
                 ev->m_triggers.push_back(trig);
         }
@@ -283,15 +283,15 @@ bool CMisUnitsConfig::UpdateEventTriggers(CEvent* ev)
 // FUNCTION: SH3 0x004b6000
 void CMisUnitsConfig::ResolveEventTriggers()
 {
-    for (int i = 0; i < ((CMissionMgr*)g_pSim)->m_pMission->m_events.m_size; i++)
-        UpdateEventTriggers(((CMissionMgr*)g_pSim)->m_pMission->m_events.m_data[i]);
+    for (int i = 0; i < g_pSim->m_mission->m_events.m_size; i++)
+        UpdateEventTriggers(g_pSim->m_mission->m_events.m_data[i]);
 }
 
 // FUNCTION: SH3 0x004b5640
-void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CMissionMgr* mgr)
+void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CGameSim* sim)
 {
     if (g_pRadioReports->AreRadioReportsOn() || ((CEventMessage *)ev)->m_b45) {
-        g_pRadioReports->ShowRadioMessage((CGameSim*)mgr, (CLogbook*)((char*)mgr->m_pRemover + 0x27d8), (char*)((CEventMessage *)ev)->m_pszTarget, ((CEventMessage *)ev)->m_b45, 0, 0);
+        g_pRadioReports->ShowRadioMessage(sim, (CLogbook*)&sim->m_units->m_log2, (char*)((CEventMessage *)ev)->m_pszTarget, ((CEventMessage *)ev)->m_b45, 0, 0);
         ev->m_bDone = true;
         GetTimeComprManager()->SetTimeCompr(1, 1.0f);
     }
@@ -300,9 +300,9 @@ void CMisUnitsConfig::DoMessageEvent(CEvent* ev, CMissionMgr* mgr)
 }
 
 // FUNCTION: SH3 0x004b56b0
-void CMisUnitsConfig::DoObjectiveEvent(CEvent* ev, CMissionMgr* mgr)
+void CMisUnitsConfig::DoObjectiveEvent(CEvent* ev, CGameSim* sim)
 {
-    CObjective* obj = FindObjective(mgr->m_pMission, ((CEventUpdObj *)ev)->m_pszTarget);
+    CObjective* obj = FindObjective(sim->m_mission, ((CEventUpdObj *)ev)->m_pszTarget);
     if (!obj)
         return;
     ev->m_bDone = true;

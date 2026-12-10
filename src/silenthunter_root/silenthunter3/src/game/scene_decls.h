@@ -102,7 +102,7 @@ struct CGameInfoCalls
 class CCrewAI : public sVirtual     // Mission MisFight.h (crew AI of the player's boat)
 {
 public: char _pad_0x04[0x158 - 0x04];
-    CCrewAI(char *sim);                                         // 0x4c3eb0 (Mission MisFight.cpp)
+    CCrewAI(CGameSim *sim);                                     // 0x4c3eb0 (Mission MisFight.cpp)
     virtual void Update(float dt);                              // slot 4
     virtual void Start();                                       // slot 5
 };

@@ -100,7 +100,7 @@ static __forceinline void AirStrikeFoldPin(SAirStrikeState* s, bool b) { if (b) 
 void CMisUnitsConfig::UpdateAirStrikes()
 {
     SAirStrikeState* s = (SAirStrikeState*)this;
-    if (!s->m_bServer || ((SStrikeSim*)g_pSim)->m_pMission->m_nWeather275c > 1 || --s->m_nAirTimer > 0)
+    if (!s->m_bServer || g_pSim->m_mission->m_nWeather275c > 1 || --s->m_nAirTimer > 0)
         return;
     s->m_nAirTimer = g_AirStrike.m_nStepsBetweenSessions; AirStrikeFoldPin(s, false);
     char dark = (char)IsAirWatchDark((SAirWatch*)this);
@@ -116,8 +116,8 @@ void CMisUnitsConfig::UpdateAirStrikes()
     nearestSub[0] = 3.402823466e+38F;
     nearestSub[1] = 3.402823466e+38F;
     nearestSub[2] = 3.402823466e+38F;   // stores unrolled as sh3.exe 0x4bf5a9..
-    for (i = 0; i < ((SStrikeSim*)g_pSim)->m_pMission->m_units.size();) {   // parC4: no increment clause and no continue (sh3.exe increments in the latch; item 12: loop 2's targets.push_back stays a call)
-        CUnit* u = ((SStrikeSim*)g_pSim)->m_pMission->m_units[i];
+    for (i = 0; i < g_pSim->m_mission->m_units.size();) {   // parC4: no increment clause and no continue (sh3.exe increments in the latch; item 12: loop 2's targets.push_back stays a call)
+        CUnit* u = g_pSim->m_mission->m_units[i];
         if (STAB_SEL(InMissionWindow(s, u) && (unsigned)u->m_nSide <= 2, InMissionWindow(s, u))) {   // MIS-14: a side outside 0..2 indexes nearestSub/sideCount
             if (IsAirBaseType(u->m_eType) && DistanceToPlayer(u) < g_AirStrike.m_dMaxRange)
                 bases.push_back(u);
@@ -129,8 +129,8 @@ void CMisUnitsConfig::UpdateAirStrikes()
         }
         i++;
     }
-    for (i = 0; i < ((SStrikeSim*)g_pSim)->m_pMission->m_groups.size(); i++) {
-        CUnitGroup* g = ((SStrikeSim*)g_pSim)->m_pMission->m_groups[i];
+    for (i = 0; i < g_pSim->m_mission->m_groups.size(); i++) {
+        CUnitGroup* g = g_pSim->m_mission->m_groups[i];
         if (!g->m_pLeader)
             continue;
         for (j = 0; j < g->m_units.size(); j++) {
@@ -169,7 +169,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
     for (int b = 0; b < bases.size(); b++) {
         CUnit* base = bases[b];
         float crew = (&g_AirStrike.m_fPoorAirbase)[STAB_SEL(StabClamp(base->m_nCrewRating, 0, 4), base->m_nCrewRating)];   // MIS-32
-        CPlatform* plat = ((SStrikeSim*)g_pSim)->m_pSimData->m_platforms.FindPlatform(base); STAB_DO(if (!plat) continue)   // MIS-15
+        CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(base); STAB_DO(if (!plat) continue)   // MIS-15
         SAirGroupInfo* ag;
         if (base->m_eType >= 400 && base->m_eType <= 408)
             ag = (SAirGroupInfo*)((CLand*)plat)->GetAirGroup(s->m_nDate);
@@ -260,12 +260,12 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
                                       CEarthCoords from, CEarthCoords to)
 {
     SStrikeBase* base = (SStrikeBase*)baseObj;
-    CPlatform* plat = ((SStrikeSim*)g_pSim)->m_pSimData->m_platforms.FindPlatform((CUnit*)base); STAB_DO(if (!plat) CP_CAM_RETURN)   // MIS-15
+    CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform((CUnit*)base); STAB_DO(if (!plat) CP_CAM_RETURN)   // MIS-15
     CAirGroup* ag;
     if (base->m_eType >= 400 && base->m_eType <= 408)
-        ag = ((CLand*)plat)->GetAirGroup(((SUnitsConfigView*)this)->m_nDate);
+        ag = ((CLand*)plat)->GetAirGroup(m_nDate);
     else
-        ag = ((CSea*)plat)->GetAirGroup(((SUnitsConfigView*)this)->m_nDate);
+        ag = ((CSea*)plat)->GetAirGroup(m_nDate);
     if (!ag)
         CP_CAM_RETURN;
     SAircraftDef* def = ((SAirGroupView*)ag)->m_pEntries[group]->m_pDef; STAB_DO(if (!def) CP_CAM_RETURN)   // MIS-04: squadron of an unknown aircraft class
@@ -275,7 +275,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
     SAirLoadout* loadout = 0;
     for (int l = 0; l < def->m_nLoadouts; l++) {
         SAirLoadout* ld = def->m_ppLoadouts[l];
-        if (ld->m_nFrom <= ((SUnitsConfigView*)this)->m_nDate && ld->m_nTo >= ((SUnitsConfigView*)this)->m_nDate) {
+        if (ld->m_nFrom <= m_nDate && ld->m_nTo >= m_nDate) {
             int tt = ((SStrikeTarget*)targetObj)->m_eType;
             if (tt >= 200 && tt <= 203 && ld->m_nKind == 5)
                 loadout = ld;
@@ -301,7 +301,7 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
     }
     TVector<CUnit*> group2;
     for (int i = 0; i < planes; i++) {
-        char* name = ((SStrikeSim*)g_pSim)->m_pMission->m_usedNames.GetNextAvailableName(roster, ((SUnitsConfigView*)this)->m_nDate);
+        char* name = g_pSim->m_mission->m_usedNames.GetNextAvailableName(roster, m_nDate);
         if (!name)
             CP_CAM_RETURN;
         CP_CAM_PLANE(name) CUnit* u = new(__FILE__, __LINE__) CUnit((EUnitType)def->m_eType, base->m_pszCountry, def->m_pszClass, name,
@@ -310,8 +310,8 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
                                                  def->m_fSpeed * 0.8f, 1500, (ECrewRating)base->m_nCrewRating);
         u->m_ba0 = true;
         u->m_bb4 = false;
-        u->m_nDate = ((SUnitsConfigView*)this)->m_nDate;
-        ((SStrikeSim*)g_pSim)->m_pMission->AddUnit(u);
+        u->m_nDate = m_nDate;
+        g_pSim->m_mission->AddUnit(u);
         u->AddWaypoint(to.m_dX, to.m_dZ, 100.0f, u->m_waypoints.m_size, u);
         u->AddWaypoint(to.m_dX + stepX, to.m_dZ + stepZ, 1500.0f, u->m_waypoints.m_size, u);
         u->SetWaypointsSpeed(def->m_fSpeed * 0.8f);
@@ -750,11 +750,11 @@ bool __cdecl IsAngleBetween(float a, float from, float to);           // 0x49089
 float __cdecl GetUnitHeading(struct SUnitSim* unit);     // 0x4b7f20 (Logging.cpp: heading of the unit's data, 0 if none)
 
 // Damage model of the player's boat (crew unit object), as read by the attack task.
-struct SDamageNode { char _a[0xa4]; float* m_pDamage; };            // +a4
-struct SCompartment { char _a[0x10]; SDamageNode* m_pNode; char _b[0x20 - 0x14]; };
+struct SCompDamageNode { char _a[0xa4]; float* m_pDamage; };        // +a4 (a compartment's damage node; not gameinfo_decls.h's SDamageNode)
+struct SCompartment { char _a[0x10]; SCompDamageNode* m_pNode; char _b[0x20 - 0x14]; };
 struct SDamageUnit {
     char _a[0x2d4];
-    SDamageNode* m_pEngines[2];     // +2d4, +2d8
+    SCompDamageNode* m_pEngines[2];     // +2d4, +2d8
     char _b[0x320 - 0x2dc];
     SCompartment* m_pCompartments;  // +320
     int m_nCompartments;            // +324
@@ -991,15 +991,6 @@ struct SRouteOwner { char _a[0x28]; SRouteUnit* m_pUnit; };
 
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
-struct SSimView {                   // the members of CGameSim used here
-    char _a[0x7f8];
-    sRuntimeInstance* m_pPlayerRoot;    // +7f8
-    char _b[0x800 - 0x7fc];
-    sObject* m_pPlayerObj;          // +800
-    char _c[0x808 - 0x804];
-    sObject* m_pCamera;             // +808
-};
-inline SSimView* SimView() { return (SSimView*)g_pSim; }
 
 struct SAircraftView {              // an aircraft controller (class 0x3880b761)
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
@@ -1021,7 +1012,7 @@ struct SAirWatch {
 int IsAirWatchDark(SAirWatch* w)
 {
     if (!w->m_pCtl)
-        w->m_pCtl = (SAircraftView*)utl::FindCtl(SimView()->m_pCamera, 0x3880b761, false);
+        w->m_pCtl = (SAircraftView*)utl::FindCtl(g_pSim->m_lights, 0x3880b761, false);
     if (w->m_pCtl && w->m_pCtl->GetVisibility() < 0.21f)
         return 1;
     return 0;
@@ -1088,8 +1079,8 @@ struct SDetectorView {
 // FUNCTION: SH3 0x004bee10
 void CMisUnitsConfig::UpdateAirStrikeOdds()
 {
-    if (m_bServer && SimView()->m_pPlayerRoot) {
-        SDetectorView* d = (SDetectorView*)SimView()->m_pPlayerRoot->FindSubObjectByID(0, 0x3924fc6b, 0);
+    if (m_bServer && g_pSim->m_player) {
+        SDetectorView* d = (SDetectorView*)g_pSim->m_player->FindSubObjectByID(0, 0x3924fc6b, 0);
         if (d && (d->m_nDetectFlags & 0xf)) {
             float p = g_AirStrike.m_fDefaultProbability + g_AirStrike.m_fEnemyDetectionIncrease;
             m_fEnemyOdds = p > m_fEnemyOdds ? p : m_fEnemyOdds;
@@ -1502,8 +1493,6 @@ struct SAimTarget {
 //
 //
 
-struct SSimSettings { char _a[0x98]; float m_fAAAccuracy; float m_fGunAccuracy; };   // +98, +9c
-struct SSimRoot { char _a[0x20]; sRuntimeInstance* m_pRoot; char _b[0x83c - 0x24]; SSimSettings* m_pSettings; };
 
 //
 //

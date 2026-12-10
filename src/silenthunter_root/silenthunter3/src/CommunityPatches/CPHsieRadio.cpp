@@ -13,13 +13,12 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
+#include "../game/GameSim.h"             // CGameSim
 
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
 
 namespace
 {
-// CGameSim (game/scene.h): the player's unit object at +0x7f8.
-struct CpRadioSimView { char _pad[0x7f8]; sRuntimeInstance* m_player; };
 // SHullInfo (game/gameinfo_decls.h), the player unit's controller 0x3420f55b.
 struct CpHullView { char _pad[0xb4]; float m_maxHull; float m_hull; };
 // The player boat (g_pGuiDials->m_4; Menu/Gui/Dials.cpp SDialsSub): fuel = m_360 / m_358 (Dials slot 34).
@@ -33,7 +32,7 @@ unsigned BelowRandom(void*, int n) { return cp::core::Random(n); }
 // reads (INVENTORY).  A missing object counts as "not low" (the patch would have faulted).
 bool HullLow(void* sim)
 {
-    CpRadioSimView* s = (CpRadioSimView*)sim;
+    CGameSim* s = (CGameSim*)sim;
     if (!s || !s->m_player)
         return false;
     CpHullView* h = (CpHullView*)s->m_player->FindSubObjectByID(0, 0x3420f55b, 0);

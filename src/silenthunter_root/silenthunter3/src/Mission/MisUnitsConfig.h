@@ -80,7 +80,7 @@ struct CRadioMessageList {
 };
 #endif
 
-class CZoneTrigger; class CZoneObjective; class CTimeTrigger; class CEvent; class CMissionMgr;
+class CZoneTrigger; class CZoneObjective; class CTimeTrigger; class CEvent;
 class CMisUnitsConfig : public CMisNetObject, public MsgNet::ISaveLoad {
 public:
     void SetupPlayerUnit();                         // 0x4b8de0
@@ -127,11 +127,11 @@ public:
     void SpawnRandomGroups();                                           // 0x4ba170
     // MisEvTrigObj.cpp
     void CheckZoneTrigger(CZoneTrigger* trig);                          // 0x4b54d0
-    void DoMessageEvent(CEvent* ev, CMissionMgr* mgr);                  // 0x4b5640
-    void DoObjectiveEvent(CEvent* ev, CMissionMgr* mgr);                // 0x4b56b0
+    void DoMessageEvent(CEvent* ev, CGameSim* sim);                  // 0x4b5640
+    void DoObjectiveEvent(CEvent* ev, CGameSim* sim);                // 0x4b56b0
     void CheckZoneObjective(CZoneObjective* obj);                       // 0x4b5970
     void CheckTimeTrigger(CTimeTrigger* trig);                          // 0x4b5a30
-    void DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr);                // 0x4b5bb0
+    void DoUnitEntryEvent(CEvent* ev, CGameSim* sim);                // 0x4b5bb0
     bool UpdateEventTriggers(CEvent* ev);                               // 0x4b5f50
     void UpdateTonnageObjective(CDestroyObjective* obj, SUnitKilledEvent* ev);  // 0x4b5820
     void UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEvent* ev);    // 0x4b5900
