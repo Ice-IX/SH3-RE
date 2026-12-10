@@ -747,12 +747,19 @@ Views that stay in the DLLs:
     names, and CZoneState::GetType returns it.
 - Multiplayer's CSessionDesc (done, da8c5cd0; V1: no change). It had three definitions (Client.cpp,
   SessionInfo.cpp, IcfFolds.cpp) with different layouts; they are reconciled into Multiplayer/SessionDesc.h.
-- Multiplayer duplicates of the same kind, a possible follow-up:
-  - SPlayerId (Client.cpp, FileTransfer.cpp, SessionInfo.cpp, IcfFolds.cpp);
-  - CSession (Lobby.cpp, SessionInfo.cpp, IcfFolds.cpp);
-  - CPageBase (Pages.h, Master.cpp, IcfFolds.cpp);
-  - CPageRecord / SPagePlayer / SPageSession (Pages.h, IcfFolds.cpp).
-  IcfFolds.cpp's copies are minimal (name and destructor) on purpose; Pages.h's could replace them directly.
+- The remaining Multiplayer duplicates (done; V1: no change):
+  - SPlayerId: one definition, in Multiplayer/PlayerId.h (bc0e6d85). It was in Client.cpp, SessionInfo.cpp
+    and IcfFolds.cpp; the header has Client.cpp's names and types.
+  - SSessionInfo and CSession: one definition each, in Multiplayer/Session.h (bc0e6d85). They were in
+    SessionInfo.cpp and Lobby.cpp; CSession also in IcfFolds.cpp.
+  - SServerInfo: one definition, in Multiplayer/ServerInfo.h (a53c2113). It was in SessionInfo.cpp,
+    Master.cpp and Pages.h.
+  - IcfFolds.cpp includes Pages.h for CPageRecord, SPagePlayer, SPageSession and CPageBase (a53c2113).
+  - Kept: Master.cpp's views of CPageBase and the four page classes. Pages.h defines CPageBase::GetPage
+    inline, so including it inlines GetPage into Master::SetMode (and changes Master::Action); the
+    original calls it out of line (0x1000c0b0).
+  - Not looked at: Pages.h's own views of other TUs' classes (SClientPlayer, SSessionDescView,
+    SLobbySession, ...).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
