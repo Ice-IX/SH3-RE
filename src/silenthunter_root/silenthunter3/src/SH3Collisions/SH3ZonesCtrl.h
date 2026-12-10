@@ -33,12 +33,13 @@ public:
     int          m_nType;           // +0x08  "Type" (index into the zone types of Zones.cfg; -1 none)
     bool         m_bCollision;      // +0x0C  "Collision" (the zone also takes part in ship-ship collisions)
     float        m_fArmor;          // +0x10  "ArmorLevel" (-1: the zone type's armor)
-    int          m_nLink;           // +0x14  "LinkTo" (a model part the zone follows / belongs to)
+    sRefTarget  *m_pLinkTo;         // +0x14  "LinkTo" (an object property: the linked object, whose ID finds the
+                                    //        sub-object the zone follows; DamageEffects.cpp)
     sRefTarget  *m_pLink;           // +0x18  the resolved link object
 
     CZone(int shape)
     {
-        m_nShape = shape; m_nType = -1; m_bCollision = false; m_fArmor = -1.0f; m_nLink = 0; m_pLink = 0;
+        m_nShape = shape; m_nType = -1; m_bCollision = false; m_fArmor = -1.0f; m_pLinkTo = 0; m_pLink = 0;
     }
     virtual ~CZone() { if (m_pLink) m_pLink->DeleteMe(); }
     virtual CZone &operator=(const CZone &o)
@@ -48,7 +49,7 @@ public:
         m_pLink = o.m_pLink;
         if (m_pLink)
             m_pLink->refcount++;
-        m_nLink = o.m_nLink;
+        m_pLinkTo = o.m_pLinkTo;
         m_fArmor = o.m_fArmor;
         m_bCollision = o.m_bCollision;
         return *this;

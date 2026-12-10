@@ -68,7 +68,7 @@ CSphereZone *CZonesMesh::SplitSphere(int i, int axis)
         CSphereZone *z = AddSphere(s);
         if (z) {
             z->m_nType = m_pSpheres[i].m_nType;
-            z->m_nLink = m_pSpheres[i].m_nLink;
+            z->m_pLinkTo = m_pSpheres[i].m_pLinkTo;
         }
         return z;
     }
@@ -411,7 +411,7 @@ CBoxZone *CZonesMesh::SplitBox(int i, int axis)
         CBoxZone *z = AddBox(b);
         if (z) {
             z->m_nType = m_pBoxes[i].m_nType;
-            z->m_nLink = m_pBoxes[i].m_nLink;
+            z->m_pLinkTo = m_pBoxes[i].m_pLinkTo;
         }
         return z;
     }
