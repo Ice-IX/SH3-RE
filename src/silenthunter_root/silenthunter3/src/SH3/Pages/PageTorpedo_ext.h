@@ -82,12 +82,8 @@ struct CTorpRoom {
     CTorpRack m_racks[2];                   // +0xf4
 };
 
-// ---- the barracks page 0x67000000 (owner: worker O, PageBarracks.h): +0x2660 the conning
-// tower picture.
-struct CBarracksView {
-    char _pad_0[0x2660];
-    MenuItem* m_2660;                       // +0x2660
-};
+// ---- the barracks page 0x67000000: CPageBarracks::m_2660 (the conning tower picture) places the strips.
+#include "PageBarracks.h"
 
 // A torpedo slot of the simulation (owner unknown): +0xa8 its frame.
 struct CTorpSlotInfo {

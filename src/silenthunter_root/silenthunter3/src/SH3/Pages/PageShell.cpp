@@ -103,8 +103,8 @@ void CPageShell::LoadLayout()
     sprintf(key, "Pos");
     char* str = cfg->GetPrivateProfileStringPtr(section, key, "");
     sscanf(str, "%g,%g,%g,%g", &pos[0], &pos[1], &pos[2], &pos[3]);
-    CBarracksView* barracks =
-        g_pGame ? (CBarracksView*)g_pGame->m_children->sRuntimeInstance::FindByID(0x67000000, 0, 0) : 0;
+    CPageBarracks* barracks =
+        g_pGame ? (CPageBarracks*)g_pGame->m_children->sRuntimeInstance::FindByID(0x67000000, 0, 0) : 0;
     m_10c->GetAbsPos(&x, &y);
     barracks->m_2660->GetAbsPos(&bx, &by);
     pos[0] = (pos[0] - bx) * 0.7f + x;

@@ -130,8 +130,8 @@ extern int g_CampaignMode;              // 0x5f603c (game/gameinfo.cpp)
 extern int g_subVersion;                // 0x5f6040
 extern char g_LastMission[];            // 0x5fce08
 
-// The career/menu page reached through 0x66000000 (+0x282c: an item made visible here).
-struct CPage66View { char _pad_0[0x282c]; MenuItem* m_282c; };
+#include "PageSingleMission.h"   // CPageSingleMission (0x66000000): its unit list is made visible here
+#line 124
 
 // The main menu buttons (BUTTON_RELEASED):
 //   0x63000001 quick start of the last mission (g_LastMission; the boat type of its player
@@ -230,7 +230,7 @@ int CPageMain::Message(int msg, unsigned int id, unsigned int p)
             STAB_DO(if (mp) mp->SetHost(0)) STAB_ORIG(mp->SetHost(0))   // SH3A-15: no Multiplayer.Master (act not loaded): as single player
             g_gameMode = 0;
             Open(0x1f000000, 0);
-            ((CPage66View*)g_pGame->m_children->sRuntimeInstance::FindByID(0x66000000, 0, 0))->m_282c->m_state = 1;
+            ((CPageSingleMission*)g_pGame->m_children->sRuntimeInstance::FindByID(0x66000000, 0, 0))->m_units->m_state = 1;
             break;
         }
     }
