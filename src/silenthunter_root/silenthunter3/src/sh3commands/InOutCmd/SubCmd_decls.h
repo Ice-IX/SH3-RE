@@ -180,23 +180,7 @@ struct STorpedoTarget
     unsigned int id[2];         // +0x04 sRuntimeInstance::ID of the target object
     int tube;                   // +0x0c
 };
-// The torpedo in a tube (Mission MisEvTrigObj.h: CTorpedo), as an sRefTarget: its controller list
-// receives the GameInfoTorpedo.
-class CTorpedo : public sRefTarget
-{
-public:
-    PAD(0x28, 0xa0);
-    STorpedoTarget *m_pTarget;  // +0xa0
-};
-struct STube                    // Mission MisEvTrigObj.h
-{
-    CTorpedo *m_pTorpedo;       // +0x00
-    PAD(4, 0x28);
-    float m_fReload;            // +0x28
-    bool  m_b2c;                // +0x2c (selects message 0x289 instead of 0x298 while reloading)
-    PAD(0x2d, 0x30);
-    float m_fFlooding;          // +0x30
-};
+#include "../../Mission/Torpedo.h"   // CTorpedo (an sRefTarget: its controller list receives the GameInfoTorpedo), STube
 // Player-side helper driving the boat's weapon stations (Mission MisFight.h; CSubTargeting +0x24).
 #include "../../Mission/WeaponStations.h"
 #include "../../Mission/GunTargeting.h"

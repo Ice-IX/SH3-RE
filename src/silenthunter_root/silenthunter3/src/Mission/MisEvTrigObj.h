@@ -125,55 +125,7 @@ void RemoveUnitContact(void* unit);         // MisContacts.cpp (0x4b2ad0)
 //------------------------------------------------------------------------------
 // Torpedo data computer of the player's submarine (0x4b6050-0x4b77d0).
 //------------------------------------------------------------------------------
-class CTorpedo {
-public:
-    virtual void _v00();
-    virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);         // +08
-    virtual void _v0c(); virtual void _v10(); virtual void _v14(); virtual void _v18();
-    virtual void _v1c(); virtual void _v20(); virtual void _v24(); virtual void _v28();
-    virtual void _v2c(); virtual void _v30(); virtual void _v34(); virtual void _v38();
-    virtual void _v3c(); virtual void _v40(); virtual void _v44(); virtual void _v48();
-    virtual void _v4c(); virtual void _v50(); virtual void _v54(); virtual void _v58();
-    virtual void _v5c(); virtual void _v60(); virtual void _v64(); virtual void _v68();
-    virtual void _v6c();
-    virtual void SetSpeedSetting(float v);          // +70
-    virtual void _v74(); virtual void _v78();
-    virtual void SetDepth(float v);                 // +7c
-    virtual void _v80();
-    virtual void SetSpread(float v);                // +84
-    virtual void _v88();
-    virtual void SetParam8c(float v);               // +8c
-    virtual void _v90();
-    virtual void SetParam94(float v);               // +94
-    char _t04[0xbc - 4];
-    float m_fSpeed;             // +bc
-    char _tc0[0xc4 - 0xc0];
-    int m_nSpeeds;              // +c4
-    int m_nSpeedSetting;        // +c8
-    float* m_pSpeeds;           // +cc pairs {speed, range}
-    char _td0[0xe8 - 0xd0];
-    struct STorpWire* m_pWire;  // +e8
-    char _tec[0xf0 - 0xec];
-    float m_fSpreadAngle;       // +f0 degrees
-};
-
-struct STorpWire {
-    char _w[0x24];
-    bool m_bActive;             // +24
-};
-
-struct STube {
-    CTorpedo* m_pTorpedo;       // +00
-    bool m_bOpen;               // +04
-    char _s05[0x14 - 0x05];
-    float m_fAngle;             // +14 < 0 for stern tubes
-    char _s18[0x28 - 0x18];
-    float m_fReload;            // +28
-    char _s2c[0x30 - 0x2c];
-    float m_fFlooding;          // +30
-    char _s34[0x38 - 0x34];
-};
+#include "Torpedo.h"           // CTorpedo, STorpWire, STube
 
 struct STorpedoStorage {
     int m_nSlots;

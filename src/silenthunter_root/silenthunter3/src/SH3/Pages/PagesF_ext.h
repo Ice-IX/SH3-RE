@@ -62,10 +62,7 @@ public:
 extern CUnitPicker* g_pUnitPicker;                                              // 0x5543e4
 
 // ---- Mission (MisContacts.cpp): the player's weapon/targeting object.
-class CTorpedo { public:            // Mission MisEvTrigObj.h
-    char _pad_00[0xa8];
-    int m_type;                     // +0xa8  string id - 0x3d4
-};
+#include "../../Mission/Torpedo.h"  // CTorpedo (m_type)
 #include "../../Mission/SubTargeting.h"
 
 // Something reached through g_pSubWeapon->GetSelectionB() (slot 16 gives its data).

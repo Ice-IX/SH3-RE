@@ -280,27 +280,7 @@ extern float g_prevCursorX, g_prevCursorY;  // 0x554484
 
 // Mission (MisEvTrigObj.h): the torpedo and the torpedo data computer, as the attack map uses
 // them (DrawAttackView 0x4a7190).
-class CTorpedo {
-public:
-    virtual void _v00(); virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);         // +08
-    virtual void _v0c(); virtual void _v10(); virtual void _v14(); virtual void _v18();
-    virtual void _v1c(); virtual void _v20(); virtual void _v24(); virtual void _v28();
-    virtual void _v2c(); virtual void _v30(); virtual void _v34(); virtual void _v38();
-    virtual void _v3c(); virtual void _v40(); virtual void _v44(); virtual void _v48();
-    virtual void _v4c(); virtual void _v50(); virtual void _v54(); virtual void _v58();
-    virtual void _v5c(); virtual void _v60(); virtual void _v64(); virtual void _v68();
-    virtual void _v6c(); virtual void _v70(); virtual void _v74();
-    virtual float GetRunLength();                   // +78 first leg (pattern torpedoes)
-    virtual void _v7c();
-    virtual float GetPatternCourse();               // +80 degrees
-    virtual void _v84();
-    virtual float GetLegLength();                   // +88
-    virtual void _v8c();
-    virtual float GetTurnAngle();                   // +90 degrees
-    char _t04[0x120 - 4];
-    float m_fLegSpacing;                            // +120
-};
+#include "../Mission/Torpedo.h"     // CTorpedo
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
 #include "../Mission/SubTargeting.h"

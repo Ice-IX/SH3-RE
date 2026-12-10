@@ -132,32 +132,7 @@ void CDial::HandleMouse()
 }
 
 // Mission views (MisEvTrigObj.h, MisFight.h, MisUnitsConfig.h, MisContacts.cpp, Logging.cpp)
-class CTorpedo {
-public:
-    virtual void _v00(); virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);         // +08
-    virtual void _v0c(); virtual void _v10(); virtual void _v14(); virtual void _v18();
-    virtual void _v1c(); virtual void _v20(); virtual void _v24(); virtual void _v28();
-    virtual void _v2c(); virtual void _v30(); virtual void _v34(); virtual void _v38();
-    virtual void _v3c(); virtual void _v40(); virtual void _v44(); virtual void _v48();
-    virtual void _v4c(); virtual void _v50(); virtual void _v54(); virtual void _v58();
-    virtual void _v5c(); virtual void _v60(); virtual void _v64(); virtual void _v68();
-    virtual void _v6c(); virtual void _v70(); virtual void _v74();
-    virtual float GetRunLength();                   // +78
-    virtual void _v7c();
-    virtual float GetPatternCourse();               // +80
-    virtual void _v84();
-    virtual float GetLegLength();                   // +88
-    virtual void _v8c();
-    virtual float GetTurnAngle();                   // +90
-    struct SSetting { float m_value; int m_4; };
-    struct SPattern { char _00[0x24]; bool m_active; };
-    char _04[0xc8 - 4];
-    int m_nSetting;                                 // +c8
-    SSetting* m_settings;                           // +cc
-    char _d0[0xe8 - 0xd0];
-    SPattern* m_pattern;                            // +e8
-};
+#include "../../Mission/Torpedo.h"                              // CTorpedo
 #include "../../Mission/TDC.h"
 #include "../../Mission/GunTargeting.h"
 #include "../../Mission/WeaponStations.h"
@@ -298,9 +273,9 @@ void CGuiDials::Action(float dt)
     float spread = tdc->GetF5c();
     m_values[33] = spread * 57.295784f;
     m_values[16] = tdc->m_fTorpSpeed;
-    m_values[17] = torp ? torp->m_settings[torp->m_nSetting].m_value : 0.0f;
-    m_values[18] = torp ? (float)torp->m_nSetting : 0.0f;
-    m_values[19] = torp && torp->m_pattern && torp->m_pattern->m_active ? 1.0f : 0.0f;
+    m_values[17] = torp ? torp->m_pSpeeds[torp->m_nSpeedSetting * 2] : 0.0f;
+    m_values[18] = torp ? (float)torp->m_nSpeedSetting : 0.0f;
+    m_values[19] = torp && torp->m_pWire && torp->m_pWire->m_bActive ? 1.0f : 0.0f;
     m_values[20] = wire ? wire->GetRunLength() : 0.0f;
     m_values[21] = wire ? wire->GetPatternCourse() : -90.0f;
     m_values[22] = wire ? wire->GetLegLength() : 0.0f;
