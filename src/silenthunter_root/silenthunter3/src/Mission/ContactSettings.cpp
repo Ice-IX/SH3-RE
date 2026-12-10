@@ -326,7 +326,7 @@ float __cdecl RandomFloat(float lo, float hi);                          // 0x417
 void __cdecl VecTransform(float* out, void* xform, float* in);    // 0x44c080
 void __cdecl VecSub(float* out, float* a, float* b);               // 0x449be0
 void __cdecl VecScale(float* out, float* in, float s);             // 0x449c40
-static __forceinline bool AimDeckGunAtTarget(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; float p[3]; float rp[3]; sRefTarget* t = task->m_target.Get(); float* ap = ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(); p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; VecTransform(p, (char*)t + 0x6c, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = task->m_f3c - info->GetSpeed(1) * range * 10.0f; return true; } static __forceinline bool AimDeckGunAtTarget1(CGunCrewTask* task, void* list, void* cb, float* aim, float& range, float& v) { if (!list || !task->m_nac) return false; ((SAimSweeper*)task->m_nac)->Sweep(list, cb, task); if (!task->m_target.Get()) return false; float p[3]; float rp[3]; sRefTarget* t = task->m_target.Get(); float* ap = ((SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo)->GetAimPoint(); p[0] = ap[0]; p[1] = ap[1]; p[2] = ap[2]; VecTransform(p, (char*)t + 0x6c, p); ((sUnitContact*)task->m_n08)->m_samples[0].GetRenderPos(rp); VecSub(aim, p, rp); VecScale(aim, aim, 10.0f); SAimInfoV* info = (SAimInfoV*)((SAimTarget*)task->m_pTargetObj)->m_pInfo; range = (float)(RandomFloat(range * 0.2f, range * 0.4f) + 0.7f); v = (float)(task->m_f3c - info->GetSpeed(1) * range * 10.0f); return true; }
+#line 407
 
 // Lead point of a moving target for a projectile flight time t (sh3.exe 0x4a5010).
 void __cdecl ComputeLead(float* out, float* pos, float* velocity, float t);
@@ -344,53 +344,7 @@ class CTubeSystem;   // MisEvTrigObj.h (0x4b82c0 takes the TDC's tube system)
 int ComputeFiringSolution(CTubeSystem* tubes, float bearing, float range, float aob, float speed,
                           float torpSpeed, float minRange, float* gyro, float* gyro2);   // 0x4b82c0
 
-// The torpedo officer picks the contact needing the smallest gyro angle from the next tube.
-static __forceinline void SelectAttack(CTargetTask* t, CCrewAI* own, int side, sUnitContact*& best, float& bestGyro)   // FITTED helper (tenth sweep): the loop with the owner as a parameter
-{
-    CEarthCoords pos(own->m_pos);   // copied from a parameter's member: one vptr store after the loads (sh3.exe 0x4c4570..0x4c453d)
-    float heading = GetUnitHeading((SUnitSim*)((void**)own->m_pHandler)[0x84 / 4]);
-    sUnitContact* c = g_pContactList;
-    if (c) {
-        for (; c; c = (sUnitContact*)c->next) {
-            if (c->m_bRemoved || (c->m_kind != 1 && c->m_kind != 2) || !(c->m_flags & 1))
-                continue;
-            if (c->m_side != t->m_pOwner->m_n124 || !c->m_nSamples || !IsSeaUnitClass(c->m_type))
-                continue;
-            float range = (float)pos.DistanceTo(c->m_samples[0].m_pos);
-            if (range >= CCrewAIConfig::ms_torpedoRange)
-                continue;
-            float bearing = BearingTo(&pos, heading, &c->m_samples[0].m_pos); bearing = (float)(bearing * 0.017453292f);   // FITTED: the split (float) puts the fmul after the m_fHeading load (sh3.exe 0x4c460e)
-            float aob = RelativeBearing(&c->m_samples[0].m_pos, c->m_samples[0].m_fHeading, &pos);
-            float gyro0, gyro1;   // scalars, not an array: an array of two made cl 8-align the frame (sh3.exe has no and esp,-8)
-            int ok = ComputeFiringSolution(g_pSubWeapon->m_pTDC->m_pTubes, bearing, range,
-                                           aob * 0.017453292f, c->m_samples[0].m_fSpeed * 0.51499933f, 15.44998f, 3.0f,
-                                           &gyro0, &gyro1);
-            float g;
-            if (side == 0) {
-                if (!(ok & 1))
-                    continue;
-                g = gyro0;
-            } else if (side == 1) {
-                if (!(ok & 2))
-                    continue;
-                g = gyro1;
-            } else {
-                continue;
-            }
-            g = (float)fabs(g);
-            if (g < bestGyro) {
-                bestGyro = g;
-                best = c;
-            }
-        }
-        if (best) {
-            Selection_Set(best, 2, 0);
-            g_pRadioReports->PlayCrewSound(0);
-            return;
-        }
-    }
-    g_pRadioReports->PlayCrewSound(2);
-}
+#line 475
 
 // (Weapon-station helpers; moved here from the top of the file to make room for the
 //  air-strike functions, whose __LINE__s are fixed.)
