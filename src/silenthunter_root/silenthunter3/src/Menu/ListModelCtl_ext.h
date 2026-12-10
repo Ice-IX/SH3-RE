@@ -17,42 +17,8 @@ using MsgNet::ISaveLoad;
 using MsgNet::GetDefaultIDManager;
 using MsgNet::GetDefaultMessenger;
 
-// ---- the message layers (same templates as Menu/SaveMsgs.cpp): TSaveMsg gives a CMessage its type
-// id and a net id released on destruction; TSaveNetMsg adds the IMessage interface and the destination
-template <unsigned short ID>
-class TSaveMsg : public CMessage {
-public:
-    SIDNet m_netID;                              // +24
-    TSaveMsg(bool owned) : CMessage(owned) {}
-    static void operator delete(void* p) { EngFree(p); }
-    virtual ~TSaveMsg()
-    {
-        if (!m_netID.IsNil())
-            GetDefaultIDManager()->ReleaseID(m_netID);
-    }
-    virtual unsigned short GetObjectType() { return ID; }
-    virtual SIDNet& GetID() { return m_netID; }
-    virtual void Serialize(CMsgStream* s) = 0;
-};
-
-template <class BASE, unsigned int DEST>
-class TSaveNetMsg : public BASE {
-public:
-    TSaveNetMsg(bool owned) : BASE(owned) {}
-    virtual ~TSaveNetMsg()
-    {
-        if (this->m_bStatic && (this->m_Flags & 0x84))
-            GetDefaultMessenger()->CancelMessage(this);
-    }
-    virtual void* GetInterface(unsigned int iid, unsigned short cls)
-    {
-        if (iid == 0xef92d140 && cls == 0)
-            return static_cast<IMessage*>(this);
-        return 0;
-    }
-    virtual unsigned short GetRole() { return 0; }
-    virtual unsigned int GetPhysicalDest() { return DEST; }
-};
+// ---- the message layers (TSaveMsg, TSaveNetMsg; shared with Menu/SaveMsgs.cpp)
+#include "SaveMsgTemplates.h"
 
 // ---- the MessageNet stream helpers: SH3/Pages/NetStream.h CNetStream.
 typedef CNetStream CChatStream;

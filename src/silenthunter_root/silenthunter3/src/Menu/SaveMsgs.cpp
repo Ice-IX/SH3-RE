@@ -43,40 +43,8 @@ typedef CNetStream CNetSyncStream;
 typedef CNetStream CContactArchive;
 #define SM_HEAP_PAD(n) inline void n##0(); inline void n##1(); inline void n##2(); inline void n##3(); inline void n##4(); inline void n##5(); inline void n##6(); inline void n##7(); inline void n##8(); inline void n##9();  // FITTED (no code): unused declarations that shift c1xx's heap so the TSaveMsg adjustor thunks tie as in sh3.exe (E, D, C; codegen-recipes item 109)
 SM_HEAP_PAD(SM_Pad0_) SM_HEAP_PAD(SM_Pad1_) SM_HEAP_PAD(SM_Pad2_) SM_HEAP_PAD(SM_Pad3_) SM_HEAP_PAD(SM_Pad4_) SM_HEAP_PAD(SM_Pad5_) SM_HEAP_PAD(SM_Pad6_) SM_HEAP_PAD(SM_Pad7_) SM_HEAP_PAD(SM_Pad8_) SM_HEAP_PAD(SM_Pad9_) SM_HEAP_PAD(SM_Pad10_) SM_HEAP_PAD(SM_Pad11_) SM_HEAP_PAD(SM_Pad12_) SM_HEAP_PAD(SM_Pad13_) SM_HEAP_PAD(SM_Pad14_) SM_HEAP_PAD(SM_Pad15_) SM_HEAP_PAD(SM_Pad16_)  // FITTED (see SM_HEAP_PAD) ---- the message layers
-template <unsigned short ID>
-class TSaveMsg : public CMessage {
-public:
-    SIDNet m_netID;                              // +24
-    TSaveMsg(bool owned) : CMessage(owned) {}
-    static void operator delete(void* p) { EngFree(p); }  // FITTED: empty late inline (emission order, codegen-recipes item 108)
-    virtual ~TSaveMsg()
-    {
-        if (!m_netID.IsNil())
-            GetDefaultIDManager()->ReleaseID(m_netID);
-    }
-    virtual unsigned short GetObjectType() { return ID; }
-    virtual SIDNet& GetID() { return m_netID; }
-    virtual void Serialize(CMsgStream* s) = 0;
-};
-
-template <class BASE, unsigned int DEST>
-class TSaveNetMsg : public BASE {
-public:
-    TSaveNetMsg(bool owned) : BASE(owned) {}
-    virtual ~TSaveNetMsg()
-    {
-        if (this->m_bStatic && (this->m_Flags & 0x84))
-            GetDefaultMessenger()->CancelMessage(this);
-    }
-    virtual void* GetInterface(unsigned int iid, unsigned short cls)
-    {
-        if (iid == 0xef92d140 && cls == 0)
-            return static_cast<IMessage*>(this);
-        return 0;
-    }
-    virtual unsigned short GetRole() { return 0; }
-    virtual unsigned int GetPhysicalDest() { return DEST; }
-};
+#include "SaveMsgTemplates.h"            // TSaveMsg, TSaveNetMsg
+#line 79
 
 #define SAVE_MSG(NAME, ID) \
     public: \
