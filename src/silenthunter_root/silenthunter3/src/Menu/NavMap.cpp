@@ -103,24 +103,8 @@ public:
 
 using namespace MsgNet;
 
-// SH3/Pages/MenuUtils.h: thick 2D line drawn as a strip of textured quads.
-class CThickLine {
-public:
-    sPoint m_pts[4];            // +0x00
-    sPoint* m_list[4];          // +0xf0
-    float m_u;                  // +0x100
-    float m_uScale;             // +0x104
-    float m_width;              // +0x108
-    float m_alpha;              // +0x10c
-
-    CThickLine();                                                           // 0x446610
-    void Init(float texLen, float width, float r, float g, float b, float a);   // 0x4479d0
-    void DrawSegment(sCamera* cam, float x0, float y0, float x1, float y1, float a0, float a1); // 0x447d80
-    void DrawArc(sCamera* cam, float x, float y, float r, float a0, float a1, float step); // 0x448200
-    void DrawCircle(sCamera* cam, float x, float y, float r, float step);  // 0x447dc0
-    void DrawArc(sCamera* cam, float x, float y, float r, float a0, float a1, float step,
-                 bool radii);                                               // 0x447ef0
-};
+#include "../SH3/Pages/ThickLine.h"    // CThickLine (MenuUtils.cpp)
+#line 110
 void DrawLabel(sCamera* cam, char* text, float x, float y, unsigned int color, unsigned int flags);  // 0x4487b0
 void VecAdd(float* out, float* a, float* b);                    // 0x449c10 (MenuMovie)
 
@@ -259,17 +243,8 @@ class CTerrainMaps;
 // sh3commands (SH3Commands.cpp)
 #include "../sh3commands/SH3Commands.h"   // SH3Commands
 
-// The terrain colour layer (TerrainPal.cpp).
-class CTerrainPal {
-public:
-    sMaterial* m_material;              // +0x00
-    CTerrainMaps* m_maps;               // +0x04
-    unsigned char* m_palette;           // +0x08
-    void SetZoom(int level, bool force);                        // 0x4afdd0
-    void Update(float x0, float y0, float x1, float y1, float fw, float fh);  // 0x4aff00
-    ~CTerrainPal();                                             // 0x4afeb0
-    CTerrainPal(CTerrainMaps* maps, int w, int h);              // 0x4afde0
-};
+#include "TerrainPal.h"                 // CTerrainPal
+#line 259
 extern CTerrainPal* g_pTerrainPal;      // 0x5543e8
 extern float g_cursorX, g_cursorY;      // 0x55447c
 extern float g_prevCursorX, g_prevCursorY;  // 0x554484

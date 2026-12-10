@@ -8,18 +8,8 @@
 #include "../game/TerUtils.h"
 #include "../Stability/Stability.h"
 #include "../FileManager/FileManager.h"    // GetFileSize (FileManager.dll, already imported)
-#line 10
-class CTerrainPal {
-public:
-    sMaterial* m_material;      // +0x00 material of the texture "Terrain"
-    CTerrainMaps* m_maps;       // +0x04
-    unsigned char* m_palette;   // +0x08 Terrain.act (256 RGB triples)
-
-    void SetZoom(int level, bool force);
-    CTerrainPal(CTerrainMaps* maps, int w, int h);
-    ~CTerrainPal();
-    void Update(float x0, float y0, float x1, float y1, float w, float h);
-};
+#include "TerrainPal.h"
+#line 21
 
 // Passes the map zoom level on to the terrain sampler (it picks the height map resolution).
 // FUNCTION: SH3 0x004afdd0
