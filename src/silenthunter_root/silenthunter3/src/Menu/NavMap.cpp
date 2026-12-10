@@ -298,13 +298,7 @@ char* GetEmptyContactName();                                    // 0x4b2700 (Mis
 extern sUnitContact* g_pOwnContact;     // 0x554698
 extern int g_nMapViews;                 // 0x554474
 extern CMapView** g_mapViews;           // 0x554478
-// MapGrid.cpp
-class CMapGrid {
-public:
-    void Draw(sCamera* cam, float x0, float y0, float x1, float y1, float offX, float offY,
-              float scaleX, float scaleY, int flags, FILE* fp);     // 0x4a0e60
-};
-extern CMapGrid* g_pMapGrid;            // 0x53cfa8
+#include "MapGrid.h"                    // CMapGrid::Draw 0x4a0e60, g_pMapGrid
 
 // Map colours (RGBA).
 struct SMapColor {

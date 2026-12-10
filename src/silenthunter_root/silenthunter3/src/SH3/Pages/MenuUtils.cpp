@@ -13,12 +13,8 @@ char g_MenuHotKeys[3];                     // 0x5471b8  HighlightChar, ActivateG
 
 sMaterial g_MarkerMaterial(0xfffffffe, 0, 0, 0, 0, 0, NULL, NULL);   // 0x5471c0; dynamic init 0x51b270, atexit dtor 0x51c890
 
-// ---- map grid names (other TU, owner unknown)
-class CMapGrid {
-public:
-    char* GetName(double x, double y);  // 0x49f980
-};
-extern CMapGrid* g_pMapGrid;            // 0x53cfa8
+// ---- map grid names (Menu/MapGrid.cpp)
+#include "../../Menu/MapGrid.h"     // CMapGrid::GetName 0x49f980, g_pMapGrid
 
 // Menu keys: special characters inside menu item *names* (not their visible texts) link the
 // items to each other.  [Settings] of the menu ini sets them (defaults '&', '>', '<'):

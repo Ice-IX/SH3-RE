@@ -113,11 +113,7 @@ float GetUnitDepth(SUnitSim* u)
 }
 
 // Name of the map grid square of a position ("AN 1234"); spaces removed unless raw.
-class CMapGrid {
-public:
-    char* GetName(double x, double z);                      // 0x49f980 (Menu/MapGrid.cpp)
-};
-extern CMapGrid* g_pMapGrid;                                // 0x53cfa8
+#include "../Menu/MapGrid.h"                                // CMapGrid::GetName 0x49f980, g_pMapGrid
 char g_szGridName[256];                                     // 0x5546d0
 
 // FUNCTION: SH3 0x004b8030
