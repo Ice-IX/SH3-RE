@@ -248,6 +248,9 @@ struct CCollisionFx
     CCollisionFx() { m_pObject = 0; m_fTimer[0] = 0; m_fTimer[1] = 0; m_fTimer[2] = 0; }
     void Update(float dt);
     sObject *Launch(int effect, float (*pos)[3]);
+
+    static sObject *s_pEffects[3];          // SH3CollisionEffects.cpp
+    static sRuntimeClass *s_pLauncherClass;
 };
 #endif
 

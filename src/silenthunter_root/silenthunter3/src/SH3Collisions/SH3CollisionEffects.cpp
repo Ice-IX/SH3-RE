@@ -21,15 +21,7 @@
 #define CPCOL_SOURCE 0
 #endif
 
-// The hit notifications of an object (as in Explossive.cpp).
-class IExplosive
-{
-public:
-    virtual ~IExplosive() {}
-    virtual bool OnHit(char *hit) { return false; }
-    virtual bool OnCollision(char *hit) { return false; }
-    virtual bool OnImpact(char *hit) { return false; }
-};
+#include "ColisionableObject.h"   // IExplosive, CCollisionFx, SRayHit, SColPair, STerrainHit, ColisionableObject
 
 // What the controller of class 0x36261551 answers to message 0x95BC8D4.  // our names
 struct IEventSource
@@ -46,65 +38,11 @@ struct CEffectCtl : public sController
     float m_fDuration;              // +0x60
 };
 
-// The collision effect slots of a colliding object (at +0x74 of its owner).  // our name
-struct CCollisionFx
-{
-    sObject     *m_pObject;         // +0x00
-    sAutoPointer m_pEffect;         // +0x04
-    float        m_fTimer[3];       // +0x30  per effect: time until it may be launched again
-
-    void Update(float dt);
-    sObject *Launch(int effect, float (*pos)[3]);
-
-    static sObject *s_pEffects[3];
-    static sRuntimeClass *s_pLauncherClass;
-};
-
-// Views of ColisionableObject.h's records and controller (only the members used here).   // FITTED
-struct CZoneState;
-struct SRayHit
-{
-    float       m_vPoint[3];        // +0x00
-    float       m_vLocal[3];        // +0x0C
-    float       m_vNormal[3];       // +0x18
-    float       m_vDir[3];          // +0x24
-    float       m_vFrom[3];         // +0x30
-    sObject    *m_pObject;          // +0x3C
-    sObject    *m_pHit;             // +0x40
-    void       *m_pSource;          // +0x44
-    void       *m_pAmmo;            // +0x48
-    float       m_fDamage;          // +0x4C
-    CZoneState *m_pZone;            // +0x50
-    void       *m_pZoneType;        // +0x54
-    void       *m_pBody;            // +0x58
-    void       *m_pColObj;          // +0x5C
-};
-class ColisionableObject
-{
-public:
-    float HitDamage(sRuntimeInstance *ammo, sRuntimeInstance *source, SRayHit *hit, int type);   // 0x10003600
-    void NotifyImpact(char *hit);                                       // 0x10004fa0
-};
 #define COL_OBJECT(c)   (*(sObject **)((char *)(c) + 0x2C))
 #define COL_FX(c)       ((CCollisionFx *)((char *)(c) + 0x74))
 #define COL_EFFECT(c)   ((sAutoPointer *)((char *)(c) + 0x78))
 #define COL_BODY(c)     (*(char **)((char *)(c) + 0xC8))
 #define COL_MASS(c)     (*(float *)(COL_BODY(c) + 0x58))
-struct SColPairV
-{
-    ColisionableObject *m_pA, *m_pB;
-    sObject *m_pObjA, *m_pObjB;
-    float m_vNormal[3], m_vPointA[3], m_vPointB[3], m_vImpulse[3];
-    float m_fEnergyA, m_fEnergyB;
-};
-struct STerrainHitV
-{
-    float m_vLocal[3], m_vPoint[3], m_vNormal[3];
-    int   m_nCellX, m_nCellZ;
-    float m_fEnergy;                // +0x2C
-    void *m_pBody;                  // +0x30
-    ColisionableObject *m_pObject;  // +0x34
-};
 class CZonesProps;
 extern CZonesProps *g_pZonesProps;                  // SH3ZonesProps.cpp
 void TransformPoint(float *r, float *tr, float *v); // ColisionableObject.cpp
@@ -251,7 +189,7 @@ SH3CollisionEffects::~SH3CollisionEffects()
 bool SH3CollisionEffects::OnCollision(char *hit_)
 {
     sAmmoDamageInfo info(0);
-    SColPairV *pair = (SColPairV *)hit_;
+    SColPair *pair = (SColPair *)hit_;
     ColisionableObject *a = pair->m_pA;
     ColisionableObject *b = pair->m_pB;
     STAB_RETV(!g_pZonesProps, false) float e = (pair->m_fEnergyB + pair->m_fEnergyA) * *(float *)((char *)g_pZonesProps + 0x44);   // COL-08: no Zones.cfg: no collision factor
@@ -316,7 +254,7 @@ bool SH3CollisionEffects::OnCollision(char *hit_)
 bool SH3CollisionEffects::OnImpact(char *hit_)
 {
     sAmmoDamageInfo info(0);
-    STerrainHitV *hit = (STerrainHitV *)hit_;
+    STerrainHit *hit = (STerrainHit *)hit_;
     ColisionableObject *col = hit->m_pObject;
     float e = hit->m_fEnergy * 10.0f;
     if (e < 0.0f)
