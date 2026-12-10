@@ -732,10 +732,19 @@ Views that stay in the DLLs:
   - Multiplayer's IMaster / CReplay* (Master.cpp);
   - SH3Collisions' collision manager, StaticObject's grid and SH3ZonesProps' CZoneType;
   - the other DLLs' controllers (CHydroV, CEffectCtlV, the cannon views).
-- SH3Collisions' zone classes, a follow-up if wanted: CZoneState is fully defined in DamageEffects.cpp,
-  stubbed in SH3ZonesCtrl.h and viewed in ColisionableObject.cpp / DamageMessages.cpp (with different names
-  for +0x5C). CZone (SH3ZonesCtrl.h) is also copied as DamageEffects.cpp's CZoneShape. Unifying them would
-  let DamageEffects.cpp / DamageMessages.cpp drop CZonesCtrlV / SZonesV / SZoneStateV.
+- SH3Collisions' zone classes (done, 1b7edb62 and 0531ca92; V1: no code change).
+  - SH3ZonesCtrl.h now holds DamageEffects.cpp's full CZoneState, with m_pZone a CZone.
+  - CZoneShape and the views CZonesMeshV / CZonesCtrlV / CZoneStateV / SZoneStateV / SZonesV are gone.
+  - Names settled:
+    - CZone +0x14 is m_pLinkTo (an object property);
+    - CZonesCtrl +0x34 is m_nCargo;
+    - CZoneState +0x5C is m_fDelta, the pending damage (ColisionableObject.cpp had called it m_fFlood).
+  - The sphere radius is read through ZoneShapeData (the raw floats at +0x1C): through CSphereZone's second
+    base, CZoneState::Update's code differs.
+  - Renamed by the parameter types (accepted): DamageEffects::Explode(CZone *) with its static's helpers,
+    and DamageEffects::Sink(float *, CZonesCtrl *).
+  - CZoneTypeV stays: SH3ZonesProps.cpp's CZoneType has no header, the two TUs' views disagree on most
+    names, and CZoneState::GetType returns it.
 - Multiplayer's CSessionDesc is defined twice (Client.cpp, IcfFolds.cpp).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
