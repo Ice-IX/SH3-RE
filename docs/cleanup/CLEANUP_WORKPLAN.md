@@ -745,7 +745,14 @@ Views that stay in the DLLs:
     and DamageEffects::Sink(float *, CZonesCtrl *).
   - CZoneTypeV stays: SH3ZonesProps.cpp's CZoneType has no header, the two TUs' views disagree on most
     names, and CZoneState::GetType returns it.
-- Multiplayer's CSessionDesc is defined twice (Client.cpp, IcfFolds.cpp).
+- Multiplayer's CSessionDesc (done, da8c5cd0; V1: no change). It had three definitions (Client.cpp,
+  SessionInfo.cpp, IcfFolds.cpp) with different layouts; they are reconciled into Multiplayer/SessionDesc.h.
+- Multiplayer duplicates of the same kind, a possible follow-up:
+  - SPlayerId (Client.cpp, FileTransfer.cpp, SessionInfo.cpp, IcfFolds.cpp);
+  - CSession (Lobby.cpp, SessionInfo.cpp, IcfFolds.cpp);
+  - CPageBase (Pages.h, Master.cpp, IcfFolds.cpp);
+  - CPageRecord / SPagePlayer / SPageSession (Pages.h, IcfFolds.cpp).
+  IcfFolds.cpp's copies are minimal (name and destructor) on purpose; Pages.h's could replace them directly.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
