@@ -116,14 +116,6 @@ extern bool g_bNoLighting;          // 0x566638  loads every object unlit
 extern unsigned int g_ctlType;      // 0x5661b0  type of the controller chunk being loaded
 extern signed char g_ctlKeySize[];  // 0x53d268  key size of each controller type (+4 for the time)
 extern char *g_ctlTypeName[];       // 0x53d270
-
-// Screen-space quad used for overlays (sh3.exe 0x5666f0, four sPoints of 0x3c bytes).
-struct SQuadPoint
-{
-    float pos[3];               // +0x00
-    Quat  color;                // +0x0c
-    char  _pad_0x1c[0x3c - 0x1c];
-};
 // (s_quad 0x5666f0 and s_quadPoints 0x53d2c0 -> s_quad[0..3] are function statics of CGameSim::DrawMuseum:
 // they lie among its other statics, behind the object's namespace-scope data)
 

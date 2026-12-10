@@ -186,16 +186,9 @@ void CMenuMovie::Load(int a, char* file, int texFlags, int texFormat, int color)
     m_movie->Action(0);
 }
 
-// A screen quad for sCamera::DrawPrimitive (4 points of 15 floats).
-struct SQuadPoint {
-    float x, y, z;
-    float r, g, b, a;
-    float u, v;
-    float s, t;
-    int _b[4];
-};
+// A screen quad for sCamera::DrawPrimitive (4 Kernel sPoints).
 struct SQuad {
-    SQuadPoint p[4];
+    sPoint p[4];
 };
 // FUNCTION: SH3 0x00449330
 void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, float* c1, float* c2, float* c3,
@@ -211,9 +204,9 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[0].a = a;
     q.p[0].u = 0;
     q.p[0].v = 1.0f;
-    q.p[0].s = 0;
-    q.p[0].t = 0;
-    memset(q.p[0]._b, 0, sizeof(q.p[0]._b));
+    q.p[0].su = 0;
+    q.p[0].sv = 0;
+    memset(q.p[0]._unk_0x2c, 0, sizeof(q.p[0]._unk_0x2c));
     q.p[1].x = x1;
     q.p[1].y = y0;
     q.p[1].z = -1.0f;
@@ -223,9 +216,9 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[1].a = a;
     q.p[1].u = 1.0f;
     q.p[1].v = 1.0f;
-    q.p[1].s = 0;
-    q.p[1].t = 0;
-    memset(q.p[1]._b, 0, sizeof(q.p[1]._b));
+    q.p[1].su = 0;
+    q.p[1].sv = 0;
+    memset(q.p[1]._unk_0x2c, 0, sizeof(q.p[1]._unk_0x2c));
     q.p[2].x = x1;
     q.p[2].y = y1;
     q.p[2].z = -1.0f;
@@ -235,9 +228,9 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[2].a = a;
     q.p[2].u = 1.0f;
     q.p[2].v = 0;
-    q.p[2].s = 0;
-    q.p[2].t = 0;
-    memset(q.p[2]._b, 0, sizeof(q.p[2]._b));
+    q.p[2].su = 0;
+    q.p[2].sv = 0;
+    memset(q.p[2]._unk_0x2c, 0, sizeof(q.p[2]._unk_0x2c));
     q.p[3].x = x0;
     q.p[3].y = y1;
     q.p[3].z = -1.0f;
@@ -247,9 +240,9 @@ void MakeQuad(SQuad& out, float x0, float y0, float x1, float y1, float* c0, flo
     q.p[3].a = a;
     q.p[3].u = 0;
     q.p[3].v = 0;
-    q.p[3].s = 0;
-    q.p[3].t = 0;
-    memset(q.p[3]._b, 0, sizeof(q.p[3]._b));
+    q.p[3].su = 0;
+    q.p[3].sv = 0;
+    memset(q.p[3]._unk_0x2c, 0, sizeof(q.p[3]._unk_0x2c));
     out = q;
 }
 

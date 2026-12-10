@@ -937,7 +937,8 @@ inline Transform3D *CamWorld(CGameSim *g) { return g ? &g->m_camera.world : 0; }
 // FUNCTION: SH3 0x004d90f0
 void CGameSim::DrawMuseum()
 {
-    static sMaterial s_overlay(0xffff0050, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0); static SQuadPoint s_quad[4]; static sPoint *s_quadPoints[4] = { (sPoint *)&s_quad[0], (sPoint *)&s_quad[1], (sPoint *)&s_quad[2], (sPoint *)&s_quad[3] };   // 0x5666f0 / 0x53d2c0: function statics (s_quad lies between s_statsBack and s_overlay, the pointer table behind LoadScene's)
+    static sMaterial s_overlay(0xffff0050, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0); static sPoint s_quad[4]; static sPoint *s_quadPoints[4] = { &s_quad[0], &s_quad[1], &s_quad[2], &s_quad[3] };   // 0x5666f0 / 0x53d2c0: function statics (s_quad lies between s_statsBack and s_overlay, the pointer table behind LoadScene's)
+#define QUAD_COLOR(i) (*(Quat *)&s_quad[i].r)   // a vertex colour (sPoint r, g, b, a) as a Quat
     float *camParams = &m_camera._unk_0xb4;
     // (cam is declared in front of ComputeHorizon: sh3.exe forms &m_camera there with its own lea, 0x4d9267)
     int clearFlags = 7;
@@ -1017,10 +1018,10 @@ void CGameSim::DrawMuseum()
         if (clearFlags == 2)
             m_water.RenderHorizon(&m_camera);
         // full screen quad just behind the near plane
-        SetQuadPos(s_quad[0].pos, 0.0f, (float)m_camera.viewportBottom, m_camera.zNear * 1.001f);
-        SetQuadPos(s_quad[1].pos, (float)m_camera.viewportRight, (float)m_camera.viewportBottom, m_camera.zNear * 1.001f);
-        SetQuadPos(s_quad[2].pos, (float)m_camera.viewportRight, 0.0f, m_camera.zNear * 1.001f);
-        SetQuadPos(s_quad[3].pos, 0.0f, 0.0f, m_camera.zNear * 1.001f);
+        SetQuadPos(&s_quad[0].x, 0.0f, (float)m_camera.viewportBottom, m_camera.zNear * 1.001f);
+        SetQuadPos(&s_quad[1].x, (float)m_camera.viewportRight, (float)m_camera.viewportBottom, m_camera.zNear * 1.001f);
+        SetQuadPos(&s_quad[2].x, (float)m_camera.viewportRight, 0.0f, m_camera.zNear * 1.001f);
+        SetQuadPos(&s_quad[3].x, 0.0f, 0.0f, m_camera.zNear * 1.001f);
         // (hB12, FITTED helper) sh3.exe evaluates each vertex z, y, x and then stores x, y, z
         // (0x4d9529: fld zNear / fmul 1.001 / fild bottom / mov [s_quad],0 / fstp / fstp), the order of
         // arguments evaluated right to left into an inline setter; plain member stores compute each
@@ -1045,16 +1046,16 @@ void CGameSim::DrawMuseum()
             y[1] = wb->m[1][1] * pb[1] + wb->m[1][2] * pb[2] + wb->m[1][0] * pb[0] + wb->t[1];
             y[0] = -__min(0.0f, __max(-1.0f, y[0] * 0.1f));
             y[1] = -__min(0.0f, __max(-1.0f, y[1] * 0.1f));
-            s_quad[0].color.x = (m_waterColor1[0] - m_waterColor0[0]) * y[0] + m_waterColor0[0];
-            s_quad[0].color.y = (m_waterColor1[1] - m_waterColor0[1]) * y[0] + m_waterColor0[1];
-            s_quad[0].color.z = (m_waterColor1[2] - m_waterColor0[2]) * y[0] + m_waterColor0[2];
-            s_quad[0].color.w = LerpF(m_waterAlpha0, m_waterAlpha1, y[0]);
-            s_quad[2].color.x = (m_waterColor1[0] - m_waterColor0[0]) * y[1] + m_waterColor0[0];
-            s_quad[2].color.y = (m_waterColor1[1] - m_waterColor0[1]) * y[1] + m_waterColor0[1];
-            s_quad[2].color.z = (m_waterColor1[2] - m_waterColor0[2]) * y[1] + m_waterColor0[2];
-            s_quad[2].color.w = LerpF(m_waterAlpha0, m_waterAlpha1, y[1]);
-            s_quad[1].color = s_quad[0].color;
-            s_quad[3].color = s_quad[2].color;
+            s_quad[0].r = (m_waterColor1[0] - m_waterColor0[0]) * y[0] + m_waterColor0[0];
+            s_quad[0].g = (m_waterColor1[1] - m_waterColor0[1]) * y[0] + m_waterColor0[1];
+            s_quad[0].b = (m_waterColor1[2] - m_waterColor0[2]) * y[0] + m_waterColor0[2];
+            s_quad[0].a = LerpF(m_waterAlpha0, m_waterAlpha1, y[0]);
+            s_quad[2].r = (m_waterColor1[0] - m_waterColor0[0]) * y[1] + m_waterColor0[0];
+            s_quad[2].g = (m_waterColor1[1] - m_waterColor0[1]) * y[1] + m_waterColor0[1];
+            s_quad[2].b = (m_waterColor1[2] - m_waterColor0[2]) * y[1] + m_waterColor0[2];
+            s_quad[2].a = LerpF(m_waterAlpha0, m_waterAlpha1, y[1]);
+            QUAD_COLOR(1) = QUAD_COLOR(0);
+            QUAD_COLOR(3) = QUAD_COLOR(2);
             cam->BeginDrawPrimitive(&s_overlay, 4, false);
             cam->DrawPrimitive(s_quadPoints, true);
             cam->EndDrawPrimitive();
@@ -1079,15 +1080,15 @@ void CGameSim::DrawMuseum()
         // fade between two colours
         float f = 1.0f - m_848 / m_84c;
         f = f * f * f;
-        ColorToQuat(m_850, s_quad[0].color, true);
-        ColorToQuat(m_854, s_quad[1].color, true);
-        s_quad[0].color.x = (s_quad[1].color.x - s_quad[0].color.x) * f + s_quad[0].color.x;
-        s_quad[0].color.y = (s_quad[1].color.y - s_quad[0].color.y) * f + s_quad[0].color.y;
-        s_quad[0].color.z = (s_quad[1].color.z - s_quad[0].color.z) * f + s_quad[0].color.z;
-        s_quad[0].color.w = (s_quad[1].color.w - s_quad[0].color.w) * f + s_quad[0].color.w;
-        s_quad[3].color = s_quad[0].color;
-        s_quad[2].color = s_quad[0].color;
-        s_quad[1].color = s_quad[0].color;
+        ColorToQuat(m_850, QUAD_COLOR(0), true);
+        ColorToQuat(m_854, QUAD_COLOR(1), true);
+        s_quad[0].r = (s_quad[1].r - s_quad[0].r) * f + s_quad[0].r;
+        s_quad[0].g = (s_quad[1].g - s_quad[0].g) * f + s_quad[0].g;
+        s_quad[0].b = (s_quad[1].b - s_quad[0].b) * f + s_quad[0].b;
+        s_quad[0].a = (s_quad[1].a - s_quad[0].a) * f + s_quad[0].a;
+        QUAD_COLOR(3) = QUAD_COLOR(0);
+        QUAD_COLOR(2) = QUAD_COLOR(0);
+        QUAD_COLOR(1) = QUAD_COLOR(0);
         // (q3, q2, q1: sh3.exe 0x4d9981.. stores the copies of each component in that order)
         cam->BeginDrawPrimitive(&s_overlay, 4, false);
         cam->DrawPrimitive(s_quadPoints, true);
