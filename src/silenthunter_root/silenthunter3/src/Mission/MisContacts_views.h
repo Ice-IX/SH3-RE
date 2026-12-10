@@ -8,11 +8,6 @@ struct SOwner {
     unsigned short m_wMinute;       // +0a
 };
 
-struct SUnitDesc {
-    char _a[8];
-    char* m_szClass;                // +08
-};
-
 #include "MisFight.h"           // CCrewAIConfig::GetCannonSelectionRange 0x4c1440 / GetAAGunsSelectionRange 0x4c1450
 
 struct SViewCtl : public sRuntimeInstance {

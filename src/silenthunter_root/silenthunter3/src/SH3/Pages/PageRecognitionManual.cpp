@@ -21,19 +21,12 @@ extern CMenuFontList* g_pMenuFonts;                         // 0x544998 (Game.cp
 char* GetDisplayName(char* name, EUnitType type);
   // FITTED (emission order), defined on the last line
 // ---- the unit database under CGameSim::m_7e8 (views; see PagesI_ext.h's museum views)
-struct SUnitDesc {                  // Mission/MisContacts.cpp (a unit class)
-    char _pad_0[8];
-    char* m_name;                   // +0x08  class name
-    int m_type;                     // +0x0c  EUnitType
-    char* m_file;                   // +0x10  base name of the class files
-    int _14;
-    float m_length;                 // +0x18
-};
+// a unit class: SimData.h CPlatform (m_szClassName, m_eType, m_szFile, m_fLength)
 struct SRecUnit {                   // an entry of a side's unit lists
     char _pad_0[0xc];
     int m_type;                     // +0x0c
     char _pad_10[0x1c - 0x10];
-    SUnitDesc* m_desc;              // +0x1c
+    CPlatform* m_desc;              // +0x1c
 };
 struct SRecList {
     int _0;
@@ -49,7 +42,7 @@ struct SRecSide {                   // a nation ("side"; the museum's SMuseumSid
 };
 struct SRecDescList {
     int _0;
-    SUnitDesc** m_items;            // +0x04
+    CPlatform** m_items;            // +0x04
     int m_count;                    // +0x08
 };
 struct CRecSides {                  // CGameSim::m_7e8
@@ -62,7 +55,7 @@ struct CRecSides {                  // CGameSim::m_7e8
 inline CRecSides* RecSides() { return (CRecSides*)g_pGame->m_sim->m_simData; }
 
 // The contact's view (Mission sUnitContact).
-struct SRecContactUnit { SUnitDesc* m_desc; };
+struct SRecContactUnit { CPlatform* m_desc; };
 struct SRecContactSide { char _pad_0[0x50]; char* m_name; };    // +0x50
 struct SRecContact {
     char _pad_0[0xf4];
@@ -108,14 +101,14 @@ public:
     bool LoadClasses();             // 0x4798d0
     void UpdateSelection();         // 0x479820
     void DrawScale(sCamera* cam, float x, float y, float w, float h, int n, int step);    // 0x479bc0
-    bool ShowClass(SUnitDesc* desc);            // 0x479eb0
+    bool ShowClass(CPlatform* desc);            // 0x479eb0
     bool StepClass(int dir);                    // 0x47a7e0
     void ShowContact(sUnitContact* c);  // 0x47a880 (name from Menu/PeriscopePage.cpp; invented)
 
     int m_108;                      // +0x108  number of sides
     int m_10c;                      // +0x10c  current side (m_108: merchants)
     SRecSide** m_classes;           // +0x110  (EngAlloc'ed)
-    SUnitDesc* m_shown;             // +0x114  class shown
+    CPlatform* m_shown;             // +0x114  class shown
     int m_118;                      // +0x118  its index in the current list
     int m_pageSize;                 // +0x11c  6  (despite the name: segments of the length scale)
     int m_120;                      // +0x120  0x32  metres per scale segment
@@ -361,16 +354,16 @@ void CPageRecognitionManual::DrawScale(sCamera* cam, float x, float y, float w, 
 
 // Shows a unit class: title, silhouette, data and compartments.
 // FUNCTION: SH3 0x00479eb0
-bool CPageRecognitionManual::ShowClass(SUnitDesc* desc)
+bool CPageRecognitionManual::ShowClass(CPlatform* desc)
 {
     if (!desc)
         return false;
     char section[] = "Unit";
     char file[256] = "";
-    sprintf(file, "%s_sil.tga", desc->m_file);
+    sprintf(file, "%s_sil.tga", desc->m_szFile);
     MenuItem* title = FindByID(0x25060002, 0, false);
     if (title)
-        title->MenuText::SetText(GetDisplayName(desc->m_name, (EUnitType)desc->m_type));
+        title->MenuText::SetText(GetDisplayName(desc->m_szClassName, (EUnitType)desc->m_eType));
     MenuItem* sil = FindByID(0x25060003, 0, false);
     if (sil) {
         if (ExistFile(file)) {
@@ -383,8 +376,8 @@ bool CPageRecognitionManual::ShowClass(SUnitDesc* desc)
         *(int*)((char*)sil + 0x100) = 0;
         *(int*)((char*)sil + 0xd8) = 0;
     }
-    m_pageSize = (int)(desc->m_length / m_120) + 1;    // scale segments: length / 50 m, + 1
-    sprintf(file, "%s.cfg", desc->m_file);
+    m_pageSize = (int)(desc->m_fLength / m_120) + 1;    // scale segments: length / 50 m, + 1
+    sprintf(file, "%s.cfg", desc->m_szFile);
     CIniFile ini(file, false);
     sprintf(m_data[0], "%.1f %s", ini.GetPrivateProfileFloat(section, "Length", 0), g_MenuStrings.GetString(0x7eb));
     sprintf(m_data[1], "%.1f %s", ini.GetPrivateProfileFloat(section, "Width", 0), g_MenuStrings.GetString(0x7eb));
@@ -400,16 +393,16 @@ bool CPageRecognitionManual::ShowClass(SUnitDesc* desc)
 // list) or over the merchants (mode 1: types 100..104 of the class list).  Each returns the
 // index and sets *desc, or returns -1.
 // FUNCTION: SH3 0x0047a1f0
-int FirstUnit(int mode, SRecSide* side, SUnitDesc** desc)
+int FirstUnit(int mode, SRecSide* side, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
     case 1: {
         SRecDescList* list = &RecSides()->m_44;
         for (int i = 0; i < list->m_count; i++) {
-            SUnitDesc* d = list->m_items[i];
+            CPlatform* d = list->m_items[i];
             *desc = d;
-            if (d->m_type >= 100 && d->m_type <= 104)
+            if (d->m_eType >= 100 && d->m_eType <= 104)
                 return i;
         }
         *desc = 0;
@@ -447,7 +440,7 @@ int FirstUnit(int mode, SRecSide* side, SUnitDesc** desc)
 }
 
 // FUNCTION: SH3 0x0047a2e0
-int LastUnit(int mode, SRecSide* side, SUnitDesc** desc)
+int LastUnit(int mode, SRecSide* side, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
@@ -456,9 +449,9 @@ int LastUnit(int mode, SRecSide* side, SUnitDesc** desc)
         int i = FirstUnit(1, side, desc);
         if (i != -1) {
             for (; i < list->m_count; i++) {
-                SUnitDesc* d = list->m_items[i];
+                CPlatform* d = list->m_items[i];
                 *desc = d;
-                if (d->m_type < 100 || d->m_type > 104)
+                if (d->m_eType < 100 || d->m_eType > 104)
                     break;
             }
             *desc = list->m_items[i - 1];
@@ -502,7 +495,7 @@ int LastUnit(int mode, SRecSide* side, SUnitDesc** desc)
 }
 
 // FUNCTION: SH3 0x0047a420
-int NextUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
+int NextUnit(int mode, SRecSide* side, int i, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
@@ -510,8 +503,8 @@ int NextUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
         SRecDescList* list = &RecSides()->m_44;
         i++;
         if (i < list->m_count) {
-            SUnitDesc* d = list->m_items[i];
-            if (d->m_type >= 100 && d->m_type <= 104) {
+            CPlatform* d = list->m_items[i];
+            if (d->m_eType >= 100 && d->m_eType <= 104) {
                 *desc = d;
                 return i;
             }
@@ -557,13 +550,13 @@ int NextUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
 }
 
 // FUNCTION: SH3 0x0047a560
-int PrevUnit(int mode, SRecSide* side, int i, SUnitDesc** desc)
+int PrevUnit(int mode, SRecSide* side, int i, CPlatform** desc)
 {
     *desc = 0;
     switch (mode) {
     case 1: {
         SRecDescList* list = &RecSides()->m_44;
-        if (--i >= 0 && list->m_items[i]->m_type >= 100 && list->m_items[i]->m_type <= 104) {
+        if (--i >= 0 && list->m_items[i]->m_eType >= 100 && list->m_items[i]->m_eType <= 104) {
             *desc = list->m_items[i];
             return i;
         }
@@ -677,7 +670,7 @@ void CPageRecognitionManual::ShowContact(sUnitContact* contact)
         SRecContactSide* cside = c->m_f4;
         if (!cside)
             return;
-        if (IsSubmarineType(c->m_118->m_desc->m_type))
+        if (IsSubmarineType(c->m_118->m_desc->m_eType))
             m_10c = m_108;
         else {
             char* name = cside->m_name;
@@ -738,7 +731,7 @@ int CPageRecognitionManual::Message(int msg, unsigned int a, unsigned int b)
                     MenuItem* focus = g_MenuFocus_p3; STAB_DO(if (!m_140) break)   // GA-15
                     float dx = (focus->m_w * 0.5f + focus->m_x) - (m_140->m_w * 0.5f + m_140->m_x);
                     float dy = (focus->m_h * 0.5f + focus->m_y) - (m_140->m_h + m_140->m_y);
-                    float scale = m_shown && m_140->m_w != 0.0f ? m_shown->m_length / m_140->m_w : 0.0f;
+                    float scale = m_shown && m_140->m_w != 0.0f ? m_shown->m_fLength / m_140->m_w : 0.0f;
                     ((CMisSelection*)((CSubTargetingR*)g_pSubWeapon)->m_4)->SelectPart(idx, scale * dx, dy * scale);
                 }
             }

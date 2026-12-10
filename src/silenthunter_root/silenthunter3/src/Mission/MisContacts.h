@@ -135,7 +135,7 @@ struct CContactsManager : public sController, public MsgNet::CMessage, public Ms
     void ClearNewContacts();
     bool SelectContact(CTypeID* unit);
     sUnitContact* FindContact(CTypeID* unit);
-    void SetDisplayInfo(sUnitContact* c, struct SUnitDesc* desc);
+    void SetDisplayInfo(sUnitContact* c, class CPlatform* desc);
     void ForgetUnit(CTypeID* unit);
     void RemoveContact(void* unit);                         // 0x4b3120 (void*: MisUnits passes units and groups)
     sUnitContact* GetClosest(int cls);

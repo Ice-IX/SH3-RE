@@ -425,10 +425,10 @@ sUnitContact* CContactsManager::FindContact(CTypeID* unit)
 }
 
 // FUNCTION: SH3 0x004b2a70
-void CContactsManager::SetDisplayInfo(sUnitContact* c, SUnitDesc* desc)
+void CContactsManager::SetDisplayInfo(sUnitContact* c, CPlatform* desc)
 {
     if (c) {
-        c->m_pDisplayInfo = desc ? m_pPlatforms->Find(desc->m_szClass) : 0;
+        c->m_pDisplayInfo = desc ? m_pPlatforms->Find(desc->m_szClassName) : 0;
     }
 }
 
