@@ -695,7 +695,25 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   Only RandomInt has one signature with two bodies in linkable objects (MissionEngine divides by 2^32, the effect
   managers multiply by 2^-32): the same values, so it stays too.
 
-Next in step 3: the per-TU views that remain single but describe a class that has a header.
+Per-TU views of sh3.exe that describe a class with a header (done, V1: no change): Menu.cpp and
+CPStieblerSim.cpp read CGame; Dials.cpp reads CGameSim / CGameInfo; CPPatrolGrid.cpp and CPWolfpack.cpp
+read CMisUnitsConfig, CGameInfo and CUnit; gameinfo.cpp reads CPlatform (the tonnage sums add
+m_fRenown, as the original); NavMap.cpp's input cast goes through GameInput(); RadioReports.cpp and
+SoundSM.cpp read CMisUnitsConfig (its m_n34[10] got the report counters' names) and CMission;
+PeriscopeView.cpp reads CTDC, the contacts' CPlatform and CGameSim::m_water; CampaignRadioMessages.cpp
+and MisUnitsConfig.cpp read SimData's CRandomUnitGroup / CRandomUnitGroupInst / CRandomUnit and
+CCountry / CClassRoster / CPlatform; MisFight.cpp reads CAirGroup / CAir / CLoadout; PageTorpedo.cpp /
+PageShell.cpp read CPageBarracks, PageMain.cpp CPageSingleMission.
+
+Views that stay in sh3.exe:
+- objects of SH3Sim and the .act plugins, which have no sh3-side header: the submarine's weapon /
+  tube states, the dials' views, the aircraft / detector / crew-unit controllers, movietex;
+- SimData's CAirSquadron (internal to Equipment.cpp);
+- NavMap.cpp's SSelectionViewV / STubeOffsetsV: including TubeSystem.h there changes
+  DestroyMapViews's code (a static's place), so the view stays;
+- the views passed to IsAirWatchDark / GetAirBaseSide: their types are in the decorated names.
+
+Next in step 3: the same pass over the DLL modules (SH3Collisions, SH3Sim, Particles, ...).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
