@@ -127,7 +127,7 @@ void CPageCredits::ResetAlpha()
 {
     MenuPage::ResetAlpha();
     Show(true, 0.5f, true);
-    m_scroll->m_1080 = 0;
+    m_scroll->m_time = 0;
     (*(MenuItem**)((char*)FindGameObject(0x62000000) + 0x108))->m_state = 0;
     m_backHighlight->m_state = 0;
     m_scroll->Restart();

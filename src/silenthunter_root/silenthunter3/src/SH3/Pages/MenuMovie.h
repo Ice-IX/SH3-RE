@@ -2,7 +2,7 @@
 // "Movie" (0x40e), "Progress bar" (0x40f), "Text Img" (0x412) and "Anim Scroll" (0x413),
 // plus the log-text helpers the log/captain-log pages use.  Names are reconstructed.
 #pragma once
-#include "PagesC_ext.h"
+#include "menucontrols.h"                // MenuItem, MenuStaticBmp, the MCID_ class ids (../Menubase/ via /I)
 
 // The inline virtuals are declared CloneItem, GetClassID, IsKindOf, as menucontrols.h declares them: sh3.exe emits
 // the vftable-only ones in that order (0x449d30 CloneItem, 0x449d60 IsKindOf, 0x449d90 `??_G`).  IsKindOf goes through the
@@ -10,7 +10,19 @@
 // MenuMovie.cpp (the two destructors inline there: only this TU emits these classes' vftables).
 class movietex;
 class CPageBackground;
-struct CLogMessage;             // a mission log entry (Mission; m_next +4, m_lines +0xc, m_text +0x14, m_title +0x18)
+// A mission log entry (Mission, list at CGameSim::m_7ec + 0x27c8), as the log pages see it: Mission/Logging.h's CLogText
+// (m_lines is CLogEntry::m_nC, IsValid its IsKindOf).
+struct CLogMessage {
+    virtual void _v0();
+    virtual void _v1();
+    virtual bool IsValid(int);          // slot 2
+    CLogMessage* m_next;                // +0x04
+    int _08;
+    int m_lines;                        // +0x0c  wrapped lines (0: not laid out yet)
+    int _10;
+    char* m_text;                       // +0x14
+    char* m_title;                      // +0x18
+};
 
 // "Movie" (0x40e, 0x23c bytes): a Bink movie played into the item's first bitmap.  Hidden
 // (and the background mask shown) while one of 26 game pages is open.

@@ -4,6 +4,7 @@
 // (DATA/MOVIES/BACKGRND/back1.bik) and a full-screen mask bitmap over it.  Without a menu
 // ini (g_5449b4 false) the page creates both controls itself and deletes the movie when hidden.
 #pragma once
+#include "PagesC_ext.h"   // g_5449b4 (MenuMovie.h no longer brings it)
 #include "MenuMovie.h"
 
 class CPageBackground : public MenuPage {

@@ -37,19 +37,6 @@ static const char s_MenuTypeNames[20][16] = {
     "Progress bar", "Scroll text", "Horiz list box", "Text Img", "Anim Scroll",
 };
 
-// A mission log entry (Mission, list at CGameSim::m_7ec + 0x27c8), as these helpers see it.
-struct CLogMessage {
-    virtual void _v0();
-    virtual void _v1();
-    virtual bool IsValid(int);          // slot 2
-    CLogMessage* m_next;                // +0x04
-    int _08;
-    int m_lines;                        // +0x0c  wrapped lines (0: not laid out yet)
-    int _10;
-    char* m_text;                       // +0x14
-    char* m_title;                      // +0x18
-};
-
 // movietex (movietex.act) fields the movie control sets.
 struct CMovieTexView {
     char _pad_00[0x40];

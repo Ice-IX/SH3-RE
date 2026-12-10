@@ -76,15 +76,7 @@ MenuButton* CreateMenuBitmapButton(MenuItem* parent, unsigned id, char* name);  
 MenuRadio* CreateMenuRadioRow(MenuItem* parent, unsigned id, int strIndex, int group, char* file, int row);   // 0x496260
 MenuCheckBox* CreateMenuCheckBox(MenuItem* parent, unsigned id, int strIndex, int p7);    // 0x4960b0
 MenuItem* CreateMenuScrollTextB(MenuItem* parent, unsigned id, char* text);     // 0x497190
-// Pages/MenuMovie.h (worker owning MenuMovie.cpp): not included (its PagesC_ext.h clashes with
-// _pending_game_decls.h); construction-only view of the "Progress bar" control (0xfc bytes).
-class CMenuProgressBar : public MenuStaticBmp {
-public:
-    CMenuProgressBar(MenuItem* parent, const char* name, unsigned int id, float r0, float g0, float b0,
-                     float r1, float g1, float b1, float value, bool horizontal, bool dir, const char* text,
-                     float tr, float tg, float tb, int border);   // 0x449fe0
-    char _pad_d4[0xfc - 0xd4];
-};
+#include "MenuMovie.h"                // CMenuProgressBar ("Progress bar", 0xfc bytes)
 #endif
 
 // A crew record: SCrewRec (../GameShared.h; the former CCrewRec view).  g_Crew is g_crew.
