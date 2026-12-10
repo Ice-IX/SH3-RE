@@ -137,7 +137,7 @@ void CPageInterior::SetupScreen(CMapView* view, sObject* library)
         (**(sMaterial***)((char*)m_screenObj->geometry + 0x5c))->textures[0] = m_screenTex;
     }
     if (m_screen)
-        m_screen->Show();
+        m_screen->Recenter();
     sCamera* cam = sCamera::camlist;
     if (cam && m_screen && m_screenTex) {
         MOD_UI_NATIVE(cam) cam->SetRenderTarget(m_screenTex, 0, 0, 0, 0, 1.0f, 1.0f, 1.0f);   // (modernization build: the engine's own mapping in the render target)

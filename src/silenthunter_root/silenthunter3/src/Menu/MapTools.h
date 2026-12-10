@@ -184,24 +184,24 @@ public:
 // The map tools (message object 0x342; ctor 0x4ad3a0, dtor 0x4aab30).  The tools are saved
 // with the game (ISaveLoad::InstantSave) and reloaded by the message (OnReceive) into
 // "<save path>/<save file>.map".
-class CMapTools : public CMessage, public ISaveLoad {
+class CMapTools : public MsgNet::CMessage, public MsgNet::ISaveLoad {
 public:
     CMapTool* m_tools[MAP_TOOL_COUNT];  // +0x28
     int m_cur;                          // +0x44 active tool, -1 none
-    SIDNet m_id;                        // +0x48
+    MsgNet::SIDNet m_id;                        // +0x48
 
     CMapTools(int a);
     virtual ~CMapTools();
     // IBaseObject (GetInterface: ICF 0x40a690, vftable 0x52965c slot 0, the CPageNetObject body (PageBarracks.h))
-    virtual void* GetInterface(unsigned int iid, unsigned short role) { if (iid == 0xdc4d7b64) return static_cast<ISaveLoad*>(this); if (iid == 0xef92d140) return static_cast<IMessage*>(this); return 0; } virtual unsigned short GetObjectType();
-    virtual SIDNet& GetID();
+    virtual void* GetInterface(unsigned int iid, unsigned short role) { if (iid == 0xdc4d7b64) return static_cast<MsgNet::ISaveLoad*>(this); if (iid == 0xef92d140) return static_cast<IMessage*>(this); return 0; } virtual unsigned short GetObjectType();
+    virtual MsgNet::SIDNet& GetID();
     // own
     virtual void Save(const char* path, const char* file, const char* ext);
     virtual void Load(const char* path, const char* file, const char* ext);
     // IMessage (GetPhysicalDest: ICF 0x412db0, vftable 0x5295f0 slot 1, the CPageNetObject body)
-    virtual unsigned int GetPhysicalDest() { return 2; } virtual void Serialize(CMsgStream* stream);
+    virtual unsigned int GetPhysicalDest() { return 2; } virtual void Serialize(MsgNet::CMsgStream* stream);
     virtual bool OnReceive(IMessenger* messenger);
-    // ISaveLoad
+    // MsgNet::ISaveLoad
     virtual int InstantSave(IMessenger* messenger, char const* const file, char const* const name);
 
     CMapTool* GetTool(int i);

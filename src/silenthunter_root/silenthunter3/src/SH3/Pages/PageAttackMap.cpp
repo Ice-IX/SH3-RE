@@ -53,7 +53,7 @@ void CPageAttackMap::ResetAlpha()
         m_map->Reset();
         m_resetMap = false;
     }
-    m_map->Show();
+    m_map->Recenter();
     SendGameMessage(0x3f000000, 0xaaaa1001, 0xef, 0xff, 0);
     MenuItem* group = FindByID(0x32010000, 0, false);
     if (group) {

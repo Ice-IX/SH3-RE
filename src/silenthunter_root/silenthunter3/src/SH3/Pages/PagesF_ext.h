@@ -86,39 +86,8 @@ extern sUnitContact* g_pHighlighted;                                            
 
 #include "../../game/font.h"   // CFont / CFontBase (font.cpp)
 
-// ---- the navigation / attack map view (map TU 0x4a3880-0x4ab000, owner unknown).
-class CMapTools {
-public:
-    int SetTool(int a, int tool);                                               // 0x4aac30 (returns m_cur; Menu/NavMap.cpp)
-    void Clear();                                                               // 0x4aafc0
-};
-class CMapView {
-public:
-    virtual void _v00();
-    virtual char* GetName();                                    // slot 1
-    virtual int GetCommand();                                   // slot 2
-    virtual void Reset();                                       // slot 3
-    virtual void Action(float dt);                              // slot 4
-    virtual void Draw(void* cam);                               // slot 5
-    virtual void Release();                                     // slot 6
-    virtual void ResetView();                                   // slot 7
-    virtual void _v08(); virtual void _v09(); virtual void _v10();
-    virtual void Show();                                        // slot 11
-    virtual void _v12(); virtual void _v13(); virtual void _v14(); virtual void _v15();
-    virtual void _v16(); virtual void _v17(); virtual void _v18(); virtual void _v19();
-    virtual void Track(float x, float y, int flags);            // slot 20
-    virtual void _v21(); virtual void _v22();
-    virtual void Zoom(bool in, bool wrap, bool b);          // slot 23 (Menu/NavMap.cpp 0x4a39b0)
-    virtual void SetZoom(bool in);                              // slot 24
-    virtual long GetRange();                                    // slot 25
-    float GetCursorX();                                                         // 0x4a5960
-    float GetCursorY();                                                         // 0x4a5980
-    char _pad_04[0x2c - 4];
-    int m_width;                    // +0x2c
-    char _pad_30[0xe0 - 0x30];
-    CMapTools* m_tools;             // +0xe0
-    bool m_e4;                      // +0xe4
-};
+// ---- the navigation / attack map views (Menu/NavMap.cpp); CMapTools (Menu/MapTools.h) where used
+#include "../../Menu/MapView.h"
 CMapView* GetMapView(int id);                                                   // 0x4a3880
 extern sMaterial* g_pMapBackground[9];                                          // 0x554440
 

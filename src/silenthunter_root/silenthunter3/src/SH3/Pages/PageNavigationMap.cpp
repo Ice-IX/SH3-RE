@@ -16,6 +16,11 @@
 #else                                       // the byte-identical build: the vanilla tokens (no include)
 #define MOD_LW(v)                           v
 #endif
+#include <string.h>
+#include "../../FileManager/FileManager.h"
+#include "IMessageNet.h"
+#include "../../SimData/SimData.h"
+#include "../../Menu/MapTools.h"           // CMapTools (CNavMapView::m_tools): SetTool, Clear
 #line 10
 class CPageNavigationMap : public MenuPage {
 public:
@@ -60,7 +65,7 @@ void CPageNavigationMap::ResetAlpha()
         m_map->Reset();
         m_resetMap = false;
     }
-    m_map->Show();
+    m_map->Recenter();
     m_tipDelay = 0;
     SendGameMessage(0x3f000000, 0xaaaa1001, 0xef, 0xff, 0);
 }
@@ -149,25 +154,25 @@ int CPageNavigationMap::Message(int msg, unsigned int a, unsigned int b)
             m_map->Zoom(false, false, true);
             break;
         case 0x311a0006:
-            m_map->m_tools->SetTool(1, 0);
+            ((CNavMapView*)m_map)->m_tools->SetTool(1, 0);
             break;
         case 0x311a0004:
-            m_map->m_tools->SetTool(1, 1);
+            ((CNavMapView*)m_map)->m_tools->SetTool(1, 1);
             break;
         case 0x311a0005:
-            m_map->m_tools->SetTool(1, 2);
+            ((CNavMapView*)m_map)->m_tools->SetTool(1, 2);
             break;
         case 0x311a0007:
-            m_map->m_tools->SetTool(1, 3);
+            ((CNavMapView*)m_map)->m_tools->SetTool(1, 3);
             break;
         case 0x311a0003:
-            m_map->m_tools->SetTool(1, 4);
+            ((CNavMapView*)m_map)->m_tools->SetTool(1, 4);
             break;
         case 0x311a0008:
-            m_map->m_tools->SetTool(1, 6);
+            ((CNavMapView*)m_map)->m_tools->SetTool(1, 6);
             break;
         case 0x311a0009:
-            m_map->m_tools->Clear();
+            ((CNavMapView*)m_map)->m_tools->Clear();
             break;
         }
         break;
@@ -243,7 +248,7 @@ void CPageNavigationMap::Action(float dt)
         m_map->ResetView();
     float x = (float)g_MenuInput.m_mouseX;
     float y = (float)g_MenuInput.m_mouseY;
-    m_map->m_e4 = m_option ? m_option->m_checked : false;
+    ((CNavMapView*)m_map)->m_e4 = m_option ? m_option->m_checked : false;
     m_map->Track(x, y, 0);
     m_map->Action(dt);
     MenuPage::Action(dt);
