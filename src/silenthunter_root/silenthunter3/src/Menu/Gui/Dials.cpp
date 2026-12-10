@@ -144,39 +144,10 @@ extern sUnitContact* g_pOwnContact;                             // 0x554698 (Mis
 struct SOwnContactV { char _00[0x114]; SStepTable** m_steps; };
 #include "../../game/GameInfoSensor.h"                          // CGameInfoTorpedo (s_current, GetTargetRange, GetTime)
 
-// The game sim object (CGuiDials::m_root) and the player submarine (m_4): this TU's views.
-struct SDialsHull { char _00[0x74]; float m_draft; };
-struct SDialsOwnV {
-    char _00[0x28];
-    SDialsHull* m_hull;             // +28
-    char _2c[0x38 - 0x2c];
-    Transform3D m_world;            // +38 (translation +5c)
-};
-struct SDialsOriginV { char _00[0x5c]; float m_pos[3]; };
-struct SDialsSceneV { char _00[0x2240]; SDialsOriginV* m_origin; };
-struct SDialsCareerV { char _00[0x1fea60]; float m_1fea60; };
-struct SDialsTerrain {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40();
-    virtual float GetHeight(float x, float z);                  // +44
-};
-struct SDialsSimV {
-    char _00[0xc4];
-    SDialsSceneV* m_scene;          // +c4
-    char _c8[0x2a8 - 0xc8];
-    SDialsTerrain m_terrain;        // +2a8
-    char _2ac[0x7f8 - 0x2ac];
-    SDialsOwnV* m_own;              // +7f8
-    char _7fc[0x834 - 0x7fc];
-    unsigned short m_hour;          // +834
-    unsigned short m_minute;        // +836
-    unsigned short m_second;        // +838
-    char _83a[0x83c - 0x83a];
-    SDialsCareerV* m_career;        // +83c
-};
+// The game sim object (CGuiDials::m_root) is the CGameSim; the player submarine (m_4) is seen through this TU's views.
+#include "../../game/GameSim.h"                               // CGameSim (m_loader, m_water, m_player, m_time, m_gameInfo)
+#include "../../game/gameinfo.h"                              // CGameInfo::m_1fea60
+#line 179
 struct SDialsPropV { float m_rpm0; char _04[0x0c - 4]; float m_0c; char _10[0x20 - 0x10]; float m_rpm1; char _24[0x2c - 0x24]; float m_2c; };
 struct SDialsSubV {
     char _00[0xa0];
@@ -205,7 +176,7 @@ struct SDialsSubV {
     char _40c[0x480 - 0x40c];
     float m_480;                    // +480
 };
-#define DIALS_SIM ((SDialsSimV*)m_root)
+#define DIALS_SIM ((CGameSim*)m_root)
 #define DIALS_SUB ((SDialsSubV*)m_4)
 #define DIALS_EXTRA ((int*)m_extra)
 
@@ -233,14 +204,14 @@ struct SDialsSubV {
 // FUNCTION: SH3 0x004a1c40
 void CGuiDials::Action(float dt)
 {
-    SDialsOwnV* own = DIALS_SIM->m_own;
-    float* origin = DIALS_SIM->m_scene->m_origin->m_pos;
+    sObject* own = DIALS_SIM->m_player;
+    float* origin = DIALS_SIM->m_loader->root->local.t;
     float pos[3];
-    pos[0] = own->m_world.t[0] + origin[0];
-    pos[1] = own->m_world.t[1] + origin[1];
-    pos[2] = own->m_world.t[2] + origin[2];
+    pos[0] = own->local.t[0] + origin[0];
+    pos[1] = own->local.t[1] + origin[1];
+    pos[2] = own->local.t[2] + origin[2];
     float dir[3];
-    own->m_world.GetColumn(dir, 2);
+    own->local.GetColumn(dir, 2);
     dir[1] = 0;
     FastNormalize(dir, dir);
     CTDC* tdc = g_pSubWeapon->m_pTDC;
@@ -252,7 +223,7 @@ void CGuiDials::Action(float dt)
     float k = dt > 0.5f ? 0.5f : dt;
     k += k;
     m_values[62] = 0;
-    m_values[0] = (pos[1] + own->m_hull->m_draft) * -10.0f;
+    m_values[0] = (pos[1] + own->geometry->bboxMin[1]) * -10.0f;
     m_values[1] = fabsf(DIALS_SUB->m_speed);
     m_values[2] = DIALS_SUB->m_props->m_0c * 9.549297f;
     m_values[3] = DIALS_SUB->m_props->m_2c * 9.549297f;
@@ -262,9 +233,9 @@ void CGuiDials::Action(float dt)
     m_values[5] = DIALS_SUB->m_2f4 * 57.295784f;
     m_values[6] = DIALS_SUB->m_3dc * 57.295784f;
     m_values[7] = DIALS_SUB->m_408 * 57.295784f;
-    m_values[9] = DIALS_SIM->m_second / 60.0f + DIALS_SIM->m_minute;
-    m_values[8] = m_values[9] / 60.0f + DIALS_SIM->m_hour;
-    m_values[10] = (DIALS_SIM->m_terrain.GetHeight(pos[0], pos[2]) + own->m_hull->m_draft + pos[1]) * -10.0f;
+    m_values[9] = DIALS_SIM->m_time.wSecond / 60.0f + DIALS_SIM->m_time.wMinute;
+    m_values[8] = m_values[9] / 60.0f + DIALS_SIM->m_time.wHour;
+    m_values[10] = (DIALS_SIM->m_water.GetHeight(pos[0], pos[2]) + own->geometry->bboxMin[1] + pos[1]) * -10.0f;
     m_values[11] = !m_4 ? 0.0f : (float)(asin(DIALS_SUB->m_pitch) * 57.295784f);
     m_values[12] = (float)(atan2(dir[0], dir[2]) * -57.295784f);
     m_values[13] = m_140 - (int)(m_140 / 60.0f) * 60;
@@ -294,7 +265,7 @@ void CGuiDials::Action(float dt)
     m_values[37] = (float)((1.0f - *DIALS_SUB->m_3ac) * (DIALS_SUB->m_3a0 / DIALS_SUB->m_398));
     m_values[38] = (float)((1.0f - *DIALS_SUB->m_3b0) * (DIALS_SUB->m_3a0 / DIALS_SUB->m_398));
     m_values[36] = (m_values[38] + m_values[37]) * 0.5f;
-    m_values[39] = DIALS_SIM->m_career->m_1fea60;
+    m_values[39] = DIALS_SIM->m_gameInfo->m_1fea60;
     m_values[42] = tdc->m_f70;
     m_values[40] = m_values[13];
     m_values[41] = m_values[14];
