@@ -642,7 +642,35 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
     command name as m_cmd). Both moved out of their .cpp with a #line after each block.
   sh3: 48 classes in more than one file.
 
-Next in step 3: the rest by count (CpHullView, CSensorParams, CSensorsObj, CSubTypeList 3 each; then the pairs).
+- **By count, the 3-copy classes and the pairs** (V1: no change, apart from symbol names noted):
+  - CpHullView is gameinfo's SHullInfo; CSensorsObj / CSensorParams: Sensors/SensorsObj.h. CSubTypeList:
+    Menu/SubTypeList.h. STerrainRay / STerrainProbe: Mission/TerrainRay.h; SUnitEntry and its object views:
+    Mission/UnitEntry.h (CSubTargeting::m_pScene is the CTerrain; the shallow-water test reads its tiles).
+  - Views of SimData classes replaced by them: SUnitDesc = CPlatform, SCountryView / SClassRosterView = CCountry /
+    CClassRoster, CUnitPosZ = CUnit. SQuadPoint = Kernel's sPoint (scene.cpp reads the colour as a Quat through
+    QUAD_COLOR; DrawMuseum's static is renamed in its decorated name only).
+  - Merged into the real class: SAirStrikeOdds into CMisUnitsConfig (OnRadioMessageSent / OnContactReported: renamed
+    symbols, same code); SGunCtl / SWeaponCtlView / SStationCtl / SWeaponMount into MisFight.h's CWeaponCtl (+0x48 is
+    a union: read as a byte and as a dword); RadioReports' CDestroyedUnit (its +0x1c is the side).
+  - New headers for classes that lived in a .cpp or were copied: Mission/TubeSystem.h, Mission/GameConsole.h,
+    Menu/MapQuad.h, Menu/TerrainPal.h, SH3/Pages/ThickLine.h (not all of MenuUtils.h: its extra declarations reorder
+    the VS2022 build's .bss of NavMap.obj), Menu/MapView.h (CMapView and the two views; pages call Recenter, slot 11),
+    Menu/Periscope.h (full layouts), SH3/Pages/PageRecognitionManual.h, Menu/SaveMsgTemplates.h (included where the
+    templates were: emission order), Sensors/SensorsCtl.h (the FITTED class operator delete only for the sensors
+    TUs: SENSORSCTL_CLASS_DELETE), game/SubAmmoCfg.h, game/GameEventListener.h, sh3commands/InOutCmd/SMOwner.h,
+    Menu/Menu.h. CPageLoadMenu joined Menu/PageLoading.h, SKillerCtl MisUnits_views.h, CCrewPool SH3/CrewData.h
+    (g_CrewPools is twenty pools: the original's 552000 bytes up to g_PlayerName).
+  - Real headers included in place of views: TerUtils.h (CTerrainTiles), MissionGenerator.h, CampaignRadioMessages.h,
+    GuiDials.h, MapTools.h (PageNavigationMap; its class names the MsgNet types qualified), AI_SM_Actions.h.
+    MenuMovie.h is lean (menucontrols.h, not PagesC_ext.h) and shared: CLogMessage, CMenuProgressBar,
+    CMenuAnimScroll. MenuMoveController: menubase.h's definition serves menubase.cpp (its guard lines are comments).
+  - Each class moved out of a .cpp that uses #line or __LINE__ leaves a #line giving the next line its number.
+  sh3: 3 classes in more than one file, none a copy: Hsie and Stiebler are nested types of two different structs
+  (CommunityPatchConfig's ini options, CommunityPatchState's runtime state); IMessenger is MessageNet's client view
+  (IMessageNet.h) beside the DLL's own (IMessengerDll.h, MESSAGENET_EXPORTS only).
+
+Next in step 3: file-scope helper functions repeated in split TUs (the MisFight / CrewAI / ContactSettings set), then
+the per-TU views that remain single but describe a class that has a header.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
