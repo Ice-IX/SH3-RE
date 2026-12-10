@@ -25,8 +25,6 @@ int IsSunUp();                    // 0x473850 (SH3/Pages/PeriscopeState.cpp): th
 
 namespace
 {
-// CUnit / CEarthCoords (SimData/SimData.h): m_dX +0x08, m_dZ +0x10.
-struct CpUnitPosView { char _pad[8]; double m_dX; double m_dZ; };
 
 // KRN-60: a marker is a raw CUnit* kept from the first unit pass of the scene; the unit may have been removed
 // from the mission since.  Only a unit still in the mission's unit list is moved (always the case in H.sie's
@@ -57,11 +55,11 @@ float TdcSpeed()  { return g_pGuiDials ? g_pGuiDials->m_values[28] : 0.0f; }
 
 // H.sie V16B1: PlaceOne (0x633cef): the most recently registered pack unit, if still parked, is moved
 // kPackDistance metres from the player along the bearing.  Heading and speed are left as they are.
-int PlaceOne(float bearing, CpUnitPosView* player)
+int PlaceOne(float bearing, CUnit* player)
 {
     if (g_cps.hsie.markerPhase < 2 || g_cps.hsie.markerCount <= 0)
         return 0;
-    CpUnitPosView* u = (CpUnitPosView*)g_cps.hsie.markers[g_cps.hsie.markerCount - 1];
+    CUnit* u = (CUnit*)g_cps.hsie.markers[g_cps.hsie.markerCount - 1];
     if (!u || (StabOn() && !IsMissionUnit(u)) || u->m_dX != kParkX || u->m_dZ != kParkZ)     // KRN-60; A2-CPK-09: behind the switch
         return 0;
     cp::wolfpack::PlaceOneOf(bearing, kPackDistance, player->m_dX, player->m_dZ, &u->m_dX, &u->m_dZ);
@@ -72,7 +70,7 @@ int PlaceOne(float bearing, CpUnitPosView* player)
 // H.sie V16B1: PlacePack (0x633c4b)
 int PlacePack(void* ctx)
 {
-    CpUnitPosView* player = (CpUnitPosView*)ctx;
+    CUnit* player = (CUnit*)ctx;
     if (!player)
         return 0;
     float b[4];
@@ -127,7 +125,7 @@ void WolfpackStep(void* sim)
     if (!g_cp.hsie.wolfpackMod)
         return;
     CGameSim* s = (CGameSim*)sim;
-    CpUnitPosView* player = s && s->m_units ? (CpUnitPosView*)s->m_units->m_pPlayerUnit : 0;
+    CUnit* player = s && s->m_units ? (CUnit*)s->m_units->m_pPlayerUnit : 0;
     wolfpack::StepInput in;
     in.launchNow = g_cps.hsie.wolfpackLaunchNow != 0;
     in.convoySpeed = TdcSpeed();

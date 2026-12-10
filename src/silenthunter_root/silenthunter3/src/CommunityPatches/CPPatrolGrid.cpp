@@ -17,18 +17,11 @@
 #include "CPStieblerCmd.h"
 #include "../Stability/Stability.h"       // StabOn (A2-CPK-09)
 
+#include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig: the patrol grid order
+#include "../game/gameinfo.h"             // CGameInfo: the career's flotilla
 namespace
 {
-// CMisUnitsConfig (Mission/MisEvTrigObj.h view; Mission/MisUnitsConfig.h), the members used here.
-struct CpUnitsView
-{
-    char _pad00[0x31];
-    bool m_bReached;                        // +0x31 patrol grid reached
-    bool m_bDone;                           // +0x32 24 h spent in it
-    char _pad33[0x64 - 0x33];
-    const char* m_pszGrid;                  // +0x64 the patrol order (m_pszPatrolArea)
-};
-typedef char CpUnitsViewGrid[offsetof(CpUnitsView, m_pszGrid) == 0x64 ? 1 : -1];
+#line 32
 // The player boat's fuel (Menu/Gui/Dials.cpp SDialsSubV: capacity +0x358, remaining +0x360, doubles).
 struct CpBoatFuelView
 {
@@ -37,17 +30,9 @@ struct CpBoatFuelView
     double m_fuel;                          // +0x360
 };
 typedef char CpBoatFuelViewFuel[offsetof(CpBoatFuelView, m_fuel) == 0x360 ? 1 : -1];
-// CGameInfo (game/gameinfo.h): the flotilla of the career (FixNullGridPatrolData).
-struct CpCareerView
-{
-    char _pad000[0x1d9e3c];
-    int m_flotSel;                          // +0x1d9e3c index in m_flotList
-    char _pad1d9e40[0x1fe9dc - 0x1d9e40];
-    int m_flotList[10];                     // +0x1fe9dc flotilla menu ids of the campaign (902..)
-};
-typedef char CpCareerViewList[offsetof(CpCareerView, m_flotList) == 0x1fe9dc ? 1 : -1];
+#line 49
 
-inline CpUnitsView* Units() { return (CpUnitsView*)cp::stiebler::MissionUnits(); }
+inline CMisUnitsConfig* Units() { return (CMisUnitsConfig*)cp::stiebler::MissionUnits(); }
 
 // Stiebler 4C: the reply (0x638d6f, shared helper stiebler.helper.bdu_radio_message, plus the dialog of the
 // timer).  For 2923 the new grid replaces "XXXX" in a copy (the patch wrote it into the global string table).
@@ -84,7 +69,7 @@ void RequestNewGrid()
     char buf[512];
     FormatReply(buf, sizeof(buf), 2925);                // "Request ... acknowledged"
     stiebler::BdURadio(buf);
-    CpUnitsView* u = Units();
+    CMisUnitsConfig* u = Units();
     CpBoatFuelView* boat = (CpBoatFuelView*)core::PlayerSub();
     if (g_cps.stiebler.gridRequestUsed == 1) {
         Reply(2921);
@@ -93,7 +78,7 @@ void RequestNewGrid()
     if (!u || !boat)
         return;
     bool denied = false;
-    int id = stiebler::GridRequestOf(false, u->m_bDone, boat->m_fuel, boat->m_capacity,
+    int id = stiebler::GridRequestOf(false, u->m_bGridDone, boat->m_fuel, boat->m_capacity,
                                      g_cp.stiebler.changePatrolGridMinFuel, false);
     if (id == 2923) {
         g_cps.stiebler.gridRequestUsed = 1;             // a denial below uses the request up too (as the patch)
@@ -102,7 +87,7 @@ void RequestNewGrid()
             id = 2922;
     }
     if (id == 2923) {
-        const char* cur = u->m_pszGrid;
+        const char* cur = u->m_pszPatrolArea;
         const char* g = stiebler::PickGridOf(cur, Random32(), g_cp.stiebler.fixPatrolGridTableTypo, StabOn() != 0);     // A2-CPK-09
         memcpy(g_cps.stiebler.gridName, g, 4);
         g_cps.stiebler.gridName[4] = 0;
@@ -115,11 +100,11 @@ void RequestNewGrid()
             if (p) {
                 memcpy(p, g, 4);
                 p[4] = 0;
-                u->m_pszGrid = p;                       // (the old string, if any, is left to CMisUnitsConfig)
+                u->m_pszPatrolArea = p;                       // (the old string, if any, is left to CMisUnitsConfig)
             }
         }
-        u->m_bReached = false;
-        u->m_bDone = false;
+        u->m_bGridReached = false;
+        u->m_bGridDone = false;
     }
     Reply(id);
 }
@@ -164,8 +149,8 @@ static void MakeNullGrid()
         // GWX reads them at career load and its LoadScene loop zeroes them before the patrol ends; the fix
         // takes the game year and the career's current flotilla when the grid is made
         yearClass = stiebler::NullGridYearClassOf(stiebler::GameYear());
-        const CpCareerView* c = (const CpCareerView*)stiebler::Career();
-        int id = c && c->m_flotSel >= 0 && c->m_flotSel < 10 ? c->m_flotList[c->m_flotSel] : 0;
+        const CGameInfo* c = (const CGameInfo*)stiebler::Career();
+        int id = c && c->m_flotillaIdx >= 0 && c->m_flotillaIdx < 10 ? c->m_flotList[c->m_flotillaIdx] : 0;
         flotilla = stiebler::NullGridFlotillaOf(id);
     }
     unsigned r = Random32();
