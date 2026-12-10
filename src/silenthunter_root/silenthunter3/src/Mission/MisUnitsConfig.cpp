@@ -208,14 +208,7 @@ char* CMisUnitsConfig::GetUnitTexture(CUnit* unit, char* key, int* index)
 }
 
 extern SYSTEMTIME g_StartDate;      // 0x554a8c (defined below)
-struct SRosterClass {           // SimData CClassRoster
-    char _c00[0x08];
-    char* m_pszClass;           // +08
-    char _c0c[0x10 - 0x0c];
-    long m_nDate;               // +10 date the class enters service
-    char _c14[0x1c - 0x14];
-    SNameEntry* m_pNames;       // +1c
-};
+#line 214
 
 // Registers every unit / class name that can appear in the mission (placed units, group
 // members, random-group templates and all classes of every nation in service within 155 days)
@@ -255,22 +248,22 @@ void CMisUnitsConfig::RegisterUsedNames()
                 classes.clear();
                 country->FindClassRosterByType((EUnitType)def->m_eType, classes);
                 for (int k = 0; k < classes.m_size; k++) {
-                    SRosterClass* cls = (SRosterClass*)classes.m_data[k];
-                    if (STAB_SEL(cls->m_nDate <= lastDate && cls->m_pNames, cls->m_nDate <= lastDate))   // MIS-05: roster class without a platform
-                        g_pSim->LoadUnit(cls->m_pszClass, cls->m_pNames->m_pszNames,
-                                         (int)cls->m_pNames->m_pszClass, side);
+                    CClassRoster* cls = (CClassRoster*)classes.m_data[k];
+                    if (STAB_SEL(cls->m_nAppearanceDate <= lastDate && cls->m_pPlatform, cls->m_nAppearanceDate <= lastDate))   // MIS-05: roster class without a platform
+                        g_pSim->LoadUnit(cls->m_szClassName, cls->m_pPlatform->m_szFile,
+                                         cls->m_pPlatform->m_eType, side);
                 }
             }
         }
     }
     for (i = 0; i < g_pSim->m_simData->m_roster.m_countries.m_size; i++) {
-        SNationRoster* nation = (SNationRoster*)g_pSim->m_simData->m_roster.m_countries.m_data[i];
-        long side = g_pSim->m_simData->m_sides.GetCountryDefSide(nation->m_pszName, date);
-        for (j = 0; j < nation->m_lists[2].m_size; j++) {
-            SRosterClass* cls = (SRosterClass*)nation->m_lists[2].m_data[j];
-            if (STAB_SEL(cls->m_nDate <= lastDate && cls->m_pNames, cls->m_nDate <= lastDate)) {   // MIS-05
-                SNameEntry* names = cls->m_pNames;
-                g_pSim->LoadUnit(names->m_pszCountry, names->m_pszNames, (int)names->m_pszClass, side);
+        CCountry* nation = (CCountry*)g_pSim->m_simData->m_roster.m_countries.m_data[i];
+        long side = g_pSim->m_simData->m_sides.GetCountryDefSide(nation->m_szName, date);
+        for (j = 0; j < nation->m_rosters[2].m_size; j++) {
+            CClassRoster* cls = (CClassRoster*)nation->m_rosters[2].m_data[j];
+            if (STAB_SEL(cls->m_nAppearanceDate <= lastDate && cls->m_pPlatform, cls->m_nAppearanceDate <= lastDate)) {   // MIS-05
+                CPlatform* plat = cls->m_pPlatform;
+                g_pSim->LoadUnit(plat->m_szClassName, plat->m_szFile, plat->m_eType, side);
             }
         }
     }
@@ -578,17 +571,17 @@ void CMisUnitsConfig::RegisterNationNames()
     if (mgr)
         mgr->SetCrtWorld(0xff);
     for (int i = 0; i < g_pSim->m_simData->m_roster.m_countries.m_size; i++) {
-        SNationRoster* nation = (SNationRoster*)g_pSim->m_simData->m_roster.m_countries.m_data[i];
+        CCountry* nation = (CCountry*)g_pSim->m_simData->m_roster.m_countries.m_data[i];
         for (int k = 0; k < 4; k++) {
             if (k == 3)
                 continue;
-            for (int j = 0; j < nation->m_lists[k].m_size; j++) {
-                SRosterUnit* u = nation->m_lists[k][j];
-                int t = u->m_nType;
+            for (int j = 0; j < nation->m_rosters[k].m_size; j++) {
+                CClassRoster* u = (CClassRoster*)nation->m_rosters[k][j];
+                int t = u->m_eType;
                 if (t == 105 || t == 203 || t == 306 || t == 408)
                     continue;
-                SNameEntry* n = u->m_pNames; STAB_DO(if (!n) continue)   // MIS-05 (RegisterNationNames)
-                g_pSim->LoadUnit(n->m_pszCountry, n->m_pszNames, (int)n->m_pszClass, 0);
+                CPlatform* n = u->m_pPlatform; STAB_DO(if (!n) continue)   // MIS-05 (RegisterNationNames)
+                g_pSim->LoadUnit(n->m_szClassName, n->m_szFile, n->m_eType, 0);
             }
         }
     }

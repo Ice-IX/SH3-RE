@@ -21,24 +21,6 @@ inline bool CMisUnitsConfig::IsInTimeWindow(CRandomUnitGroup* group)
         return false;
     return true;
 } inline bool CMisUnitsConfig::IsInTimeWindow(CUnitGroup* group) { long date = m_nDate, time = m_nTime; long last = group->m_pLeader->m_nExitDate, first = group->m_pLeader->m_nEntryDate; if (date < first || date > last) return false; if (date == first && time < group->m_pLeader->m_nEntryTime) return false; if (date == last && time > group->m_pLeader->m_nExitTime) return false; return true; }
-struct SNameEntry {             // names of one class of a nation roster
-    char _n00[0x08];
-    char* m_pszCountry;         // +08
-    char* m_pszClass;           // +0c
-    char* m_pszNames;           // +10
-};
-struct SRosterUnit {
-    char _r00[0x0c];
-    int m_nType;                // +0c EUnitType
-    char _r10[0x1c - 0x10];
-    SNameEntry* m_pNames;       // +1c
-};
-struct SNationRoster {
-    char _a00[0x08];
-    char* m_pszName;                    // +08 country name
-    char _a0c[0x10 - 0x0c];
-    TVector<SRosterUnit*> m_lists[4];   // +10 ships, subs, aircraft, land
-};
 
 // Number of waypoints of a unit (CWaypointList::m_waypoints, CUnit+0x2c).
 inline int GetWaypointCount(CUnit* unit) { return unit->m_waypoints.m_size; }
