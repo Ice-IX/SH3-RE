@@ -144,12 +144,7 @@ struct CZonesCtrlV : public sRefTarget
     virtual int GetZoneCount() = 0; // 11
 };
 
-// The ColisionableObject controller (ColisionableObject.h; only what is used here).   // our view
-struct CColObjV : public sController
-{
-    char  _pad40[0x17C - 0x40];
-    sController *m_pColMgr;         // +0x17C
-};
+#include "ColisionableObject.h"   // ColisionableObject (CreateDamage; its controller found by COLOBJECT_CLASSID)
 struct CColMgrV : public sController
 {
     virtual void Reset() = 0;
@@ -189,8 +184,6 @@ void ReparentChildren(sObject *obj, sObject *parent);               // DamageMes
 void SetNetHierarchy(sObject *obj, bool set, bool breakable);       // ColisionableObject.cpp
 float RandomRange(float min, float max);                            // AmmoDamageInfo.cpp
 void TransformPoint(float *r, float *tr, float *v);                 // ColisionableObject.cpp
-
-class ColisionableObject { public: void CreateDamage(sObject *obj, CZoneState *zone, float *dir); };
 
 class DamageEffects : public sController, public CDamageMessage, public ISaveLoad
 {
@@ -335,7 +328,7 @@ void SZoneNet::Apply(CZoneState *z)
 void DamageEffects::Explode(CZoneShape *zone)
 {
     static sAmmoDamageInfo s_Info(0);
-    CColObjV *col = (CColObjV *)FindController(COLOBJECT_CLASSID, (sObject *)target, true);
+    ColisionableObject *col = (ColisionableObject *)FindController(COLOBJECT_CLASSID, (sObject *)target, true);
     void *ct;
     if (!col || !m_pRoot || !(ct = col->target))
         return;
