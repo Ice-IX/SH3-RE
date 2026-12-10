@@ -41,6 +41,8 @@ bool __cdecl CheckGunTarget(sController* unit, sUnitContact* c, int gun, int* re
 
 // Player targeting (one instance, g_pSubWeapon).
 #include "SubTargeting.h"
+#include "../game/Terrain.h"       // CTerrain (m_pScene)
+#include "../game/TerUtils.h"      // CTerrainTiles::GetCorners
 CSubTargeting* g_pSubWeapon;        // 0x5546c4 (.bss order = hash of names: chosen to match)
 bool g_bRealismRecognition;         // 0x5546c8
 // (0x5547f0 is g_pAimedContact, declared above)
@@ -515,7 +517,7 @@ bool CSubTargeting::IsAreaVisible(sUnitContact* c, float range)
         else if (x < -21600000.0)
             x += 43200000.0;
         float h0, h1, h2, h3;
-        m_pScene->m_pTerrain->GetHeights(x, z, &h0, &h1, &h2, &h3);
+        m_pScene->m_tiles->GetCorners(x, z, &h0, &h1, &h2, &h3);
 #define CONTACT_MAX(a, b) ((a) > (b) ? (a) : (b))
         if (CONTACT_MAX(CONTACT_MAX(h0, h1), CONTACT_MAX(h2, h3)) >= floor)
             return true;
@@ -531,7 +533,7 @@ CSubTargeting::CSubTargeting(sRefTarget* player, sObject* scene, void* mission, 
     m_pSelection = 0;
     g_pSubWeapon = this;
     m_pMission = mission;           // FITTED: stored here (sh3.exe loads p and mission first, 0x4b4bd0)
-    m_pScene = (SMissionScene*)p;
+    m_pScene = (CTerrain*)p;
     m_pGuns = 0;
     m_pStations = 0;
     m_fTDCTimer = 0;

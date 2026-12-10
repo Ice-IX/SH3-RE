@@ -191,22 +191,8 @@ struct SShipCtl {                   // sController of a ship as seen by Evaluate
 
 struct SRefNodeEx { char _a[0x04]; SRefNodeEx* m_pNext; char _b[0x0c - 0x08]; SShipCtl* m_pCtl; };
 
-struct STerrainProbe {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38();
-    virtual int Intersect(float* from, float len, struct STerrainRay* ray);   // +3c
-};
+#include "TerrainRay.h"   // STerrainRay, STerrainProbe
 
-struct STerrainRay {                // Kernel sRayTracingParams (0x28 bytes)
-    void* m_pFilter;                // +00
-    float m_org[3];                 // +04
-    float m_dir[3];                 // +10
-    float m_tmin;                   // +1c
-    float m_tmax;                   // +20
-    void* m_pHit;                   // +24
-};
 
 struct SSimTerrain { char _a[0x818]; STerrainProbe* m_pTerrain; };
 

@@ -9,7 +9,7 @@ class CMisSelection;
 class CGunTargeting;
 class CWeaponStations;
 class CUnit;
-struct SMissionScene;
+class CTerrain;
 struct sCamera;
 struct sUnitContact;
 
@@ -17,7 +17,7 @@ struct CSubTargeting {
     CTDC* m_pTDC;                   // +00 the torpedo data computer
     CMisSelection* m_pSelection;    // +04
     void* m_pMission;               // +08
-    SMissionScene* m_pScene;        // +0c
+    CTerrain* m_pScene;             // +0c the terrain (CGameSim::m_terrain)
     float m_fNoiseTimer;            // +10
     float m_fTDCTimer;              // +14
     int m_n18;                      // +18 from the mission's +0x27fc

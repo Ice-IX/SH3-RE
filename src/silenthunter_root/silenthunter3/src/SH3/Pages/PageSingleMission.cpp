@@ -120,10 +120,7 @@ struct SMisUnitEntry {
     char m_name[1];                 // +0x14  unit name
 };
 
-class CSubTypeListCtl;
-struct CSubTypeList {                   // Menu/MapTools.cpp
-    void Fill(CSubTypeListCtl* list, CMission* mission);   // 0x4a9d50
-};
+#include "../../Menu/SubTypeList.h"   // CSubTypeList::Fill 0x4a9d50 (Menu/MapTools.cpp)
 
 // The text of item i of a list box: LoadMission reads it through PagesL_ext.h's CListBoxH::ItemAt
 // (inline; MenuListBox::GetItem is noinline). FITTED: a PCH inline, so LoadMission is compiled in the

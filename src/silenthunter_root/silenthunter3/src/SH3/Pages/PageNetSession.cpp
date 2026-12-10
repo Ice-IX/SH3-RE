@@ -16,11 +16,7 @@
 #include "PageNetSession.h"
 #include "../../Stability/Stability.h"
 // Menu/MapTools.cpp 0x4a9d50 (the sub type list fill; m_lines has its layout).
-class CSubTypeListCtl;
-class CMission;
-struct CSubTypeList {
-    void Fill(CSubTypeListCtl* list, CMission* mission);
-};
+#include "../../Menu/SubTypeList.h"   // CSubTypeList::Fill 0x4a9d50
 #include "ListBinder.h"
 #include "PageStatus.h"
 

@@ -46,19 +46,7 @@ inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fa
 //
 
 #include "SensorsObj.h"           // CSensorsObj (the target's sensors node), CSensorParams
-struct STerrainRay {                // Kernel sRayTracingParams (0x28 bytes; MisFight.cpp has the same view)
-    void* m_pFilter; float m_org[3];   // +00 (left unset), +04
-    float m_dir[3];                    // +10
-    float m_tmin; float m_tmax;        // +1c, +20
-    void* m_pHit;                      // +24 (left unset)
-};
-struct STerrain {
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38();
-    virtual int Intersect(float* from, float len, STerrainRay* ray);    // +3c
-};
+#include "../Mission/TerrainRay.h"   // STerrainRay, STerrainProbe (the terrain ray test, CGameSim +0x818)
 
 extern float g_gaugeRecord2[0x2c];   // 0x5fd860 (game/gameinfo.cpp, .bss): the boat equipment damage; four of its elements are the sensors'
 // The element values are equipment damage levels 0..1 (Menu/RadioReports.cpp reads the same
@@ -107,7 +95,7 @@ struct SUnitObject {                 // the root object of the unit (class 0x775
     char _c[0x7c0 - 0x7b0];
     float m_fVisibility;             // +7c0
     char _d[0x818 - 0x7c4];
-    STerrain* m_pTerrain;            // +818
+    STerrainProbe* m_pTerrain;       // +818
     char _e[0x83c - 0x81c];
     SCrewState* m_pCrew;             // +83c
 };
@@ -121,18 +109,7 @@ struct SRangeInst : public sRuntimeInstance {
     char _a[0x38 - 0x18];
     SRangeData* m_pData;             // +38
 };
-struct SUnitHolder {
-    char _a[0x84];
-    char* m_pObjData;                // +84 (heading vector at +0xf4)
-    char _b[0xa4 - 0x88];
-    CUnit* m_pUnit;                  // +a4
-};
-struct SUnitEntry {
-    void* _vt;
-    SUnitEntry* m_pNext;             // +04
-    char _a[0x0c - 0x08];
-    SUnitHolder* m_pHolder;          // +0c
-};
+#include "../Mission/UnitEntry.h"    // SUnitEntry, SUnitEntryObj (+84 the unit's controller, +a4 its CUnit)
 struct SGeomBox {
     char _a[0x74];
     float m_fBottom;                 // +74
@@ -701,7 +678,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
     if (!(target->m_eType >= 300 && target->m_eType <= 306) && RealisticSensors()) {
         // fableX12: sh3.exe loads m_pSub into a frame slot BEHIND the empty test (0x5192a3) and tests once: a guard and a do-while (item 197 C)
         SUnitEntry* e = m_pSub->GetAllUnits(); if (e) { SSubController* sub = m_pSub; do {
-            SSubController* o = (SSubController*)e->m_pHolder;
+            SSubController* o = (SSubController*)e->m_pObject;
             if (o == sub || obj == o)
                 continue;
             CUnit* ou = o->m_pUnit;
@@ -786,8 +763,8 @@ void CSensorsCtl::UpdateSensors(float dt)
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
     UpdateSensorStates(dt);
     for (SUnitEntry* e = m_pSub->GetUnits(); e; e = e->m_pNext) {
-        SUnitHolder* h = e->m_pHolder;
-        CUnit* u = h->m_pUnit; STAB_DO(if (!u || !h->m_pObjData) continue)   // MP-23: a unit controller without its CUnit
+        SUnitEntryObj* h = e->m_pObject;
+        CUnit* u = h->m_pUnit; STAB_DO(if (!u || !(char*)h->m_pMotion) continue)   // MP-23: a unit controller without its CUnit
         if (u == m_pUnit)
             continue;
         if (u->m_eType == 105 || u->m_eType == 203 || u->m_eType == 306 || u->m_eType == 408)
@@ -795,7 +772,7 @@ void CSensorsCtl::UpdateSensors(float dt)
         if (!u->m_pszClass || !u->m_pszName || !u->m_pszCountry || *(int*)u->m_pszClass == 'LLUN' ||
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
-        char* data = h->m_pObjData;
+        char* data = (char*)h->m_pMotion;
         sUnitContact* contact = g_pContactsMgr->FindContact((CTypeID*)u);
         Detect((SSubController*)data, contact, u, (CSensorsObj*)h, now, dt);
     }
@@ -811,12 +788,12 @@ void CSensorsCtl::UpdateOmniscient()
     unsigned long now = SecondsBetween((_SYSTEMTIME*)&g_StartDate, (_SYSTEMTIME*)SimTime());
     float depth = m_pSub->m_pos[1] - m_pSub->m_fKeelDepth;
     for (SUnitEntry* e = m_pSub->GetUnits(); e; e = e->m_pNext) {
-        SUnitHolder* h = e->m_pHolder;
+        SUnitEntryObj* h = e->m_pObject;
         CUnit* u = h->m_pUnit;
         if (!u || !u->m_pszClass || !u->m_pszName || !u->m_pszCountry || *(int*)u->m_pszClass == 'LLUN' ||
             *(int*)u->m_pszName == 'LLUN' || *(int*)u->m_pszCountry == 'LLUN')
             continue;
-        char* data = h->m_pObjData;
+        char* data = (char*)h->m_pMotion;
         if (!((sObject*)u->m_pObject)->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0))
             continue;
         long type = u->m_eType;

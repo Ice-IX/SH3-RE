@@ -21,33 +21,6 @@ struct SViewCtl : public sRuntimeInstance {
 };
 
 // The bits of the unit list used by the picking code.
-struct SUnitMotion {
-    char _a[0xf4];
-    float m_dir[3];                 // +f4
-};
-
-struct SUnitEntryObj {
-    char _a[0x84];
-    SUnitMotion* m_pMotion;         // +84
-    char _b[0xa4 - 0x88];
-    CUnit* m_pUnit;                 // +a4
-};
-
-struct SUnitEntry {
-    void* _vt;
-    SUnitEntry* m_pNext;            // +04
-    char _a[0x0c - 0x08];
-    SUnitEntryObj* m_pObject;       // +0c
-};
-
-struct STerrain {
-    virtual void _v00(); virtual void _v01();
-    virtual void GetHeights(double x, double z, float* h0, float* h1, float* h2, float* h3);    // +08
-};
-
-struct SMissionScene {
-    char _a[0x08];
-    STerrain* m_pTerrain;           // +08
-};
+#include "UnitEntry.h"   // SUnitMotion, SUnitEntryObj, SUnitEntry
 
 #endif

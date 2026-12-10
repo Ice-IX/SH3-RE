@@ -38,6 +38,7 @@ static const float s_fArcStep = 0.08726646f; static const char s_szMapExt[] = "m
 #endif
 STAB_SWITCH(MissionBoatPreselect, 1)   // UI-39
 STAB_SWITCH(FixSaveKeepsCourse, 1)     // A3-G2-13 (+V-03)
+#include "SubTypeList.h"                // CSubTypeList
 #line 34
 int g_mapToolCount;                    // 0x554530 point label counter ("Mark %d")
 
@@ -118,11 +119,7 @@ struct CSubTypeItem : sAutoList {
 // type and year up to 1945; the player's boat is selected.  The 11 types (IIA .. XXI) and their
 // first year (Year0 of the boat configuration g_subAmmoCfg) give "VIIC (1941)"-style entries; the
 // player's boat is recognised by its class name "SSType<type>" and the mission's start year.
-struct CSubTypeList {
-    int m_count;                        // +0x00
-    CSubTypeItem* m_head;               // +0x04
-    void Fill(CSubTypeListCtl* list, CMission* mission);
-};
+#line 118
 
 // FUNCTION: SH3 0x004a9d20
 //   = CSubTypeItem::`scalar deleting destructor'
