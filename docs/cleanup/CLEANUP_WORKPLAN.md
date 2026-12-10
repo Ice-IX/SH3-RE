@@ -572,8 +572,26 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   further on), no other change. DrawLib's IFontDraw / font::CFont and SH3Controllers' IRadarFont are other images'
   interfaces and stay. src/tests/menubase's stubs follow. sh3: 121 classes in more than one file.
 
-Next in step 3: CMisUnitsConfig, the CGameSim views
-(SubCmd's Game, CameraCmd's PU_* offsets), and the rest by count.
+- **CMisUnitsConfig**: the six views (game/scene_decls.h, MisEvTrigObj.h, MisFight.h, PageGame.cpp, PagesI_ext.h,
+  PageSaveInGame.cpp) give way to Mission/MisUnitsConfig.h. Its private views (random groups, rosters, the guns'
+  SGunCtl, targeting) move to Mission/MisUnits_views.h, which the TUs that had them include in its place (same
+  line, same tokens): MisFight's own SGunCtl is another class of the same name. The methods only MisEvTrigObj.h
+  declared join the class (CheckZoneTrigger, DoMessageEvent, DoObjectiveEvent, CheckZoneObjective, CheckTimeTrigger,
+  DoUnitEntryEvent, UpdateEventTriggers); the view names map to the real members (m_pTime = m_pEngine, the
+  CMissionEngine; m_nEntryDate / Time = m_nDate / m_nTime; m_pPos = m_pPlayerUnit; m_bIsServer = m_bServer;
+  m_nPlayerId = m_id). Found: +0x31 / +0x32 are m_bGridReached / m_bGridDone (gameinfo stores them as
+  m_reachGridObjCompleted / m_patrolGridObjCompleted), +0x68 is float m_fTimeInGrid, +0x5c / +0x60 are float
+  m_fEnemyOdds / m_fFriendlyOdds (MisFight); +0x2c18 is m_net (PageMuseum's ResetAlpha writes its four ints in the
+  SNetSlots ctor's order). CUnitInstance::m_object is the mission unit: game/scene.h's m_unit is a CUnit*, and its
+  dtor calls CMisUnitsConfig::OnUnitRemoved (slot 10) by name. The Stiebler null-grid hook takes the member's char**.
+  The local CRadioReports and CLocationReachedMsg copies go. Accepted V1 difference (user, 2026-12-09): with the two
+  floats, VS2022 no longer merges Reset's (and the inlined constructor's) twelve zero stores of +0x34..+0x63 into
+  three movups; the same 48 zero bytes, and the addresses after them shift. CMissionMgr / CUnitRemover
+  (MisEvTrigObj.h: the CGameSim seen by the event functions) stay for the CGameSim views. sh3: 119 classes in more
+  than one file.
+
+Next in step 3: the CGameSim views (SubCmd's Game, CameraCmd's PU_* offsets, MisEvTrigObj's CMissionMgr /
+CUnitRemover, PageMuseum's CMuseumSim), and the rest by count.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

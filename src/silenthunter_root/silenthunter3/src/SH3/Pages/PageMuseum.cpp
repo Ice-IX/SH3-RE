@@ -496,11 +496,11 @@ void CPageMuseum::FillYears()
 // FUNCTION: SH3 0x004680f0
 void CPageMuseum::ResetAlpha()
 {
-    int* s = SimI()->m_7ec->m_2c18;
-    s[3] = 0;
-    s[0] = 1;
-    s[2] = 0;
-    s[1] = 0;
+    CMisUnitsConfig::SNetSlots* s = &SimI()->m_7ec->m_net;   // back to one player, slot 0
+    s->m_n2c24 = 0;
+    s->m_nMaxPlayers = 1;
+    s->m_n2c20 = 0;
+    s->m_nLocalSlot = 0;
     if (g_MenuEventSink)
         g_MenuEventSink->Message(1000, 0, 0);
     (*(MenuItem**)((char*)FindGameObjectMU(0x62000000) + 0x108))->m_state = 0;

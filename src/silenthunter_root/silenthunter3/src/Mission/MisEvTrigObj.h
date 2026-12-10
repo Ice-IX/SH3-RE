@@ -64,16 +64,6 @@ public:
 };
 
 //------------------------------------------------------------------------------
-// Network message posted when a zone is reached (MisNet.cpp).
-//------------------------------------------------------------------------------
-class CLocationReachedMsg {     // view of MisNet.h's message under the definer's names (was CMsgZoneReached(int) / Set(int, SIDNet): two alias names of the exact-array link; fableL7)
-public:
-    CLocationReachedMsg(bool owned);                        // 0x4c6d40
-    void Init(MsgNet::SIDNet to, MsgNet::SIDNet unit);      // 0x4c4bd0
-    char _z[0x2c];
-};
-
-//------------------------------------------------------------------------------
 // Game event fed to the destruction triggers/objectives.
 //------------------------------------------------------------------------------
 struct SUnitKilledEvent {
@@ -122,46 +112,7 @@ public:
 // View of the CMisUnitsConfig (Mission/MisUnitsConfig.h; CGameSim::m_7ec), `this` of every member below: ApplyLogicUpdate
 // 0x4bbac0 calls UpdateObjectives/UpdateTriggers/ResolveEventTriggers/UpdateEvents/UpdatePatrolOrders/AreObjectivesComplete
 // and ResolveKillEvent 0x4b9f90 the kill handlers with ecx = the CMisUnitsConfig; UpdateTriggers/UpdateEvents pass it on. Names and signatures as MisUnitsConfig.h declares them (field names of this view in brackets there).
-class CMisUnitsConfig {
-public:
-    void* _vt;
-    int m_nPlayerId;            // +04 (CMisNetObject::m_id)
-    char _p08[0x0c - 0x08];
-    CTimeKeeper* m_pTime;       // +0c (m_pEngine)
-    char _p10[0x14 - 0x10];
-    long m_nEntryDate;          // +14 (m_nDate)
-    long m_nEntryTime;          // +18 (m_nTime)
-    char _p1c[0x31 - 0x1c];
-    bool m_bReached;            // +31 (m_b31) patrol grid reached
-    bool m_bDone;               // +32 (m_b32) 24h spent in it
-    char _p33[0x64 - 0x33];
-    const char* m_pszGrid;      // +64 (m_pszPatrolArea)
-    float m_fTimeInGrid;        // +68 (m_n68)
-    char _p6c[0x88 - 0x6c];
-    CEarthCoords* m_pPos;       // +88 (m_pPlayerUnit)
-    char _p8c[0x2c2c - 0x8c];
-    bool m_bIsServer;           // +2c2c (m_bServer)
-
-    bool IsInPlayerRange(CMapZone* zone);                   // 0x4b9d00 (MisUnits.cpp)
-    void CheckZoneTrigger(CZoneTrigger* trig);              // 0x4b54d0
-    void CheckNameTrigger(CCountTrigger* trig, SUnitKilledEvent* ev);           // 0x4b5580
-    void CheckGroupTrigger(CCountTrigger* trig, SUnitKilledEvent* ev);          // 0x4b55e0
-    void DoMessageEvent(CEvent* ev, CMissionMgr* mgr);                          // 0x4b5640
-    void DoObjectiveEvent(CEvent* ev, CMissionMgr* mgr);                        // 0x4b56b0
-    void UpdatePatrolOrders();                                                  // 0x4b5720 (career patrol order: 24h in a grid square)
-    void UpdateTonnageObjective(CDestroyObjective* obj, SUnitKilledEvent* ev);  // 0x4b5820
-    void UpdateNamedObjective(CDestroyObjective* obj, SUnitKilledEvent* ev);    // 0x4b5900
-    void CheckZoneObjective(CZoneObjective* obj);           // 0x4b5970
-    void CheckTimeTrigger(CTimeTrigger* trig);              // 0x4b5a30
-    void UpdateTonnageTrigger(CCountTrigger* trig, SUnitKilledEvent* ev);       // 0x4b5af0
-    void DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr);    // 0x4b5bb0
-    bool AreObjectivesComplete();                           // 0x4b5d20
-    void UpdateTriggers();                                  // 0x4b5d80
-    void UpdateObjectives();                                // 0x4b5e50
-    void UpdateEvents();                                    // 0x4b5eb0
-    bool UpdateEventTriggers(CEvent* ev);                   // 0x4b5f50
-    void ResolveEventTriggers();                            // 0x4b6000
-};
+#include "MisUnitsConfig.h"
 class CGameSim; extern CGameSim* g_pSim;   // 0x554a88 (MisUnitsConfig.cpp), read here as the CMissionMgr
 
 char* GetGridName(CEarthCoords* pos, bool spaces);  // UnitUtils.cpp 0x4b8030

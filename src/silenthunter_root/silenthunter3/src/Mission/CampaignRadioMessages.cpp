@@ -1,7 +1,7 @@
 // CampaignRadioMessages.cpp -- scripted campaign radio messages and the air-strike settings.
 // TU: 0x4c85f0-0x4c993f (rdata 0x52c554-0x52c5a7, .bss 0x554c80-0x564c7f).
 #include "CampaignRadioMessages.h"
-#include "MisUnitsConfig.h"
+#include "MisUnits_views.h"   // MisUnitsConfig.h and its views
 #include "../Stability/Stability.h"
 STAB_SWITCH(FixRadioFileLastLine, 1)
 STAB_SWITCH(FixRadioQueueSkip, 0)

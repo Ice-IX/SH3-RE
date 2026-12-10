@@ -25,7 +25,7 @@ typedef int GiPin0, GiPin1, GiPin2, GiPin3, GiPin4, GiPin5, GiPin6, GiPin7, GiPi
 #endif
 #include "../Stability/Stability.h"      // (before the #line: no __LINE__ below moves)
 #include "../Stability/StabFile.h"         // StabCleanSaveLeftovers
-#include "../Mission/MisUnitsConfig.h"     // CMisUnitsConfig (CGameSim::m_units)
+#include "../Mission/MisUnits_views.h"   // CMisUnitsConfig (CGameSim::m_units)
 STAB_SWITCH(FixSavedCrewReports, 1)        // SIM-208 (agent B3)
 STAB_SWITCH(FixDangerStateTest, 0)         // SIM-209 (agent B3)
 STAB_SWITCH(FixMessageQueueOverflow, 1)    // SIM-207 (new switch; default 1, user 2026-11-27)
@@ -1749,18 +1749,18 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
     m_patrols[career][patrol].m_warShipsSunkNb = nWarships;
     m_patrols[career][patrol].m_kills = nWarships + nMerchants;
     m_patrols[career][patrol].m_5f00[0] = nPlanes;
-    if (sim->m_units->m_b31) {   // objective bonuses: reached the patrol grid, patrolled it, completed the patrol
+    if (sim->m_units->m_bGridReached) {   // objective bonuses: reached the patrol grid, patrolled it, completed the patrol
         float bonus = realism * m_renownReachGridObjCompleted;
         renown += bonus;
         m_careers[career][patrol].m_experience += bonus;
     }
-    m_patrols[career][patrol].m_reachGridObjCompleted = sim->m_units->m_b31;
-    if (sim->m_units->m_b32) {
+    m_patrols[career][patrol].m_reachGridObjCompleted = sim->m_units->m_bGridReached;
+    if (sim->m_units->m_bGridDone) {
         double bonus = realism * m_renownPatrolGridObjCompleted;   // a double here (the two other blocks: float): sh3.exe adds it
         renown += bonus;                                           // into renown in place (fxch / fadd st(1) / fxch, 0x4e2b11)
         m_careers[career][patrol].m_experience += (float)bonus;           // and stores m_experience without the lea'd address
     }
-    m_patrols[career][patrol].m_patrolGridObjCompleted = sim->m_units->m_b32;
+    m_patrols[career][patrol].m_patrolGridObjCompleted = sim->m_units->m_bGridDone;
     if (m_1da35c && (m_patrols[career][patrol].m_merchantShipsSunkNb || m_patrols[career][patrol].m_warShipsSunkNb || m_patrols[career][patrol].m_5f00[0])) {
         float bonus = realism * m_renownCompletedPatrol;
         renown += bonus;

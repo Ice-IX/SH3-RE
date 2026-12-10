@@ -350,15 +350,7 @@ struct SStrikeTarget { char _a[0x4c]; int m_eType; };
 struct SUnitsConfigView { char _a[0x14]; long m_nDate; };
 struct SStrikeSim { char _a[0x7e4]; CMission* m_pMission; struct SStrikeSimData* m_pSimData; };
 struct SStrikeSimData { char _a[0x40]; CPlatformsLibrary m_platforms; };
-class CMisUnitsConfig {
-public:
-    void CreateAirStrike(CTypeID* base, int group, int planes, CTypeID* target, int seed,
-                         CEarthCoords from, CEarthCoords to);
-    void UpdateAirStrikes();
-    double DistanceToPlayer(CUnit* unit);           // 0x4b9c20
-    void UpdateAirStrikeOdds();                     // 0x4bee10 (MisFight.cpp; ApplyLogicUpdate 0x4bbac0 calls it with ecx = the CMisUnitsConfig)
-    char _a[0x5c]; float m_fEnemyOdds; float m_fFriendlyOdds; char _b[0x2c2c - 0x64]; bool m_bServer;   // +5c +60 +2c2c (SAirStrikeState below)
-};
+#include "MisUnitsConfig.h"
 inline float RandomUnit(double k)
 {
     double r = ((double)Random32() * 2.3283064365386963e-10) * k;

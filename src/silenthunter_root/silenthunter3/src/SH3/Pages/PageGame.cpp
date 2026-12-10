@@ -284,12 +284,7 @@ void CPageGame::Action(float dt)
 
 // ---- views for the player-name labels (Mission / the multiplayer plugin)
 class CUnit;
-class CMisUnitsConfig { public:         // Mission/MisUnitsConfig.h
-    int GetPlayerSlot(CUnit* unit);     // 0x4b8d90
-    void ReleaseSunkCommanders();       // AI-02 (FixSunkShipsReturn; Mission/MisUnits.cpp)
-    void ClearLastAttackers();          // AI-03 (FixSaveLastAttacker; Mission/MisUnits.cpp)
-    void RestoreLastAttackers();        // AI-03
-};
+#include "../../Mission/MisUnitsConfig.h"
 struct SPlayerNameG { char _pad_0[3]; char m_name[1]; };    // +0x03
 struct IPlayerNamesG {                  // the local multiplayer object's 0xab0550ba answer
     virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03();

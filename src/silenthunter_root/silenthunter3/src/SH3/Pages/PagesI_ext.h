@@ -91,12 +91,7 @@ struct CMuseumUnits {
     CMuseumUnitState** m_items;         // +0x27b0
     int m_count;                        // +0x27b4
 };
-class CMisUnitsConfig { public:         // Mission/MisUnitsConfig.h
-    void ReleaseUnit(class CUnit* unit);        // 0x4ba650
-    void SetupUnit(class CUnit* unit);          // 0x4ba530
-    char _pad_0[0x2c18];
-    int m_2c18[4];                      // +0x2c18
-};
+#include "../../Mission/MisUnitsConfig.h"
 struct CMuseumSim : public sObject {    // CGameSim (its methods: ../GameShared.h)
     char _pad[0x7e4 - sizeof(sObject)];
     CMuseumUnits* m_7e4;                // +0x7e4

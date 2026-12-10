@@ -38,7 +38,7 @@ void  StieblerEnterGame();                  // stiebler.helper.mission_reset (wh
 // ---- CPPatrolGrid.cpp
 void  RequestNewGrid();                     // stiebler.change_patrol_grid request (Shift+M / the RO button)
 void  NullGridPatrolRead(int endYear, int flotilla);   // stiebler.null_grid_fix: a [PATROL nnn] section was read
-char* NullGridOrder(const char** grid);     // UpdatePatrolOrders: may install the null grid; returns the old *grid
+char* NullGridOrder(char** grid);     // UpdatePatrolOrders: may install the null grid; returns the old *grid
 } // namespace hooks
 
 namespace stiebler

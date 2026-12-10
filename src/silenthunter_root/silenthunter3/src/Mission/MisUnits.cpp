@@ -6,7 +6,7 @@
 // Also CGunTargeting, the deck gun / AA gun helper of the player's boat.
 // (The original header text continues in the comment of the #include line below.)
 #include "MisContacts.h"   // (first: the object's plain .rdata head 0x52a0c8 is that header's kContactUnknown) MisUnits.cpp -- (name is ours: no __FILE__) the mission units' manager: groups, spawning, kills, the server-side unit/group net events and the gun targeting; split from MisUnitsConfig.cpp (pb27).
-#include "MisUnitsConfig.h"
+#include "MisUnits_views.h"   // MisUnitsConfig.h and its views
 #include "MisNet.h"
 #include "../Stability/Stability.h"
 #include "../SH3/Timer.h"          // CGameSim::m_92c
@@ -85,13 +85,13 @@ void CMisUnitsConfig::Reset()
     m_d28 = 0.0;
     m_b30 = false;
     m_b84 = false;
-    m_b31 = false;
-    m_b32 = false;
+    m_bGridReached = false;
+    m_bGridDone = false;
     if (m_pszPatrolArea) {
         EngFree(m_pszPatrolArea);
         m_pszPatrolArea = 0;
     }
-    m_n68 = 0;
+    m_fTimeInGrid = 0;
     m_n34[0] = 0;
     m_n34[1] = 0;
     m_n34[2] = 0;
@@ -102,8 +102,8 @@ void CMisUnitsConfig::Reset()
     m_n34[7] = 0;
     m_n34[8] = 0;
     m_n34[9] = 0;
-    m_n34[10] = 0;
-    m_n34[11] = 0;
+    m_fEnemyOdds = 0;
+    m_fFriendlyOdds = 0;
     memset(&g_StartDate, 0, sizeof(g_StartDate));
     m_nCampaignDay = 0;
     m_nCampaignMonth = 0;
@@ -471,10 +471,10 @@ CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)
     m_b30 = false;
     m_b84 = false;
     m_d28 = 0.0;
-    m_b31 = false;
-    m_b32 = false;
+    m_bGridReached = false;
+    m_bGridDone = false;
     m_pszPatrolArea = 0;
-    m_n68 = 0;
+    m_fTimeInGrid = 0;
     m_n34[0] = 0;
     m_n34[1] = 0;
     m_n34[2] = 0;
@@ -485,8 +485,8 @@ CMisUnitsConfig::CMisUnitsConfig(CGameSim* sim)
     m_n34[7] = 0;
     m_n34[8] = 0;
     m_n34[9] = 0;
-    m_n34[10] = 0;
-    m_n34[11] = 0;
+    m_fEnemyOdds = 0;
+    m_fFriendlyOdds = 0;
     memset(&g_StartDate, 0, sizeof(g_StartDate));
     m_pRadio = 0;
     m_bServer = true;

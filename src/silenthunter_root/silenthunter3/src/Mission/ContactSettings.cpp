@@ -472,7 +472,7 @@ bool __cdecl IsWarshipOrSubClass(int cls);   // 0x490900 (types 0-13, 100-104)
 
 struct SDiveAlarm { char _a[0x2c]; int m_bSurfaced; char _b[0x34 - 0x30]; int m_nState; };
 struct SAlarmSource { char _a[0x28]; SDiveAlarm* m_pAlarm; };
-class CRadioReports { public: void PlayCrewSound(int id); };   // 0x492800 (MisEvTrigObj.h)
+// CRadioReports::PlayCrewSound 0x492800: Menu/RadioReports.h (through MisFight.h)
 extern CRadioReports* g_pRadioReports;                          // 0x55408c
 bool SendCommand(int cmd, int a, int b, int c);             // 0x50fa20
 

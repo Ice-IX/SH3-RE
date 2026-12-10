@@ -33,45 +33,7 @@ void VecSub(float *out, float *a, float *b);    // 0x449be0 (SH3/Pages/MenuMovie
 
 // ---- mission units configuration (scene +0x7ec; Mission/MisUnitsConfig.h CMisUnitsConfig);
 // only the members used here ----
-class CMisUnitsConfig : public MsgNet::IBaseObject
-{
-public:
-    virtual void *GetInterface(unsigned int iid, unsigned short role);
-    virtual unsigned short GetObjectType();
-    virtual MsgNet::SIDNet &GetID();
-    virtual bool HandleMessage(MsgNet::IBaseObject *sender);
-    virtual ~CMisUnitsConfig();                 // slot 4
-    virtual void vf05();
-    virtual void vf06();
-    virtual void vf07();
-    virtual void vf08();
-    virtual void vf09();
-    virtual void RemoveUnit(sRefTarget *unit);      // slot 10 OnUnitRemoved
-    virtual void ResetUnitObject(CUnit *unit);      // slot 11
-    virtual int OnUnitSpawned(CUnit *unit, sObject *obj);       // slot 12
-
-    CMisUnitsConfig(class CGameSim *sim);                    // 0x4ba830 (Mission, 0x2c60 bytes)
-    char   _pad_0x04[0x28 - 0x04];
-    double m_d28;                       // +0x28
-    char   _pad_0x30[0x6c - 0x30];
-    long   m_nCampaignDay;              // +0x6c
-    long   m_nCampaignMonth;            // +0x70
-    long   m_nCampaignYear;             // +0x74
-    char   _pad_0x78[0x88 - 0x78];
-    CUnit *m_pPlayerUnit;               // +0x88
-    char   _pad_0x8c[0x2c60 - 0x8c];
-
-    char *GetUnitTexture(CUnit *unit, char *key, int *index);   // 0x4b9260 (Mission)
-    void UpdateLogic(float dt);                                 // 0x4bbc70 (Mission)
-    void Reset();                                               // 0x4b9a70
-    void SetupPlayerUnit();                                     // 0x4b8de0
-    void Init(unsigned int seed);                               // 0x4bac10
-    void ApplyPlayerNames();                                    // 0x4b90d0
-    int GetPlayerPlatformValue();                               // 0x4b8d60 (char*: class name of the player's unit)
-    void RegisterUsedNames();                                   // 0x4b95f0
-    void RegisterNationNames();                                 // 0x4b9970
-    void SpawnUnits(bool force);                                // 0x4bb3b0
-};
+#include "../Mission/MisUnitsConfig.h"   // CMisUnitsConfig (scene +0x7ec)
 
 // Sensors controller of the player's unit (Sensors/Sensors.h, ctor 0x518670, 0x274 bytes).
 struct CSensorsCtl : public sRenderController

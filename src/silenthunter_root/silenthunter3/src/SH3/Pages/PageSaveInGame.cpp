@@ -8,7 +8,7 @@
 #include "../MPMaster.h"
 #include <io.h>
 #include <direct.h>
-class CMisUnitsConfig { public: bool AreObjectivesComplete(); char _pad[0x30]; bool m_b30; };   // CGameSim::m_units (Mission/MisUnitsConfig.h view; AreObjectivesComplete 0x4b5d20 in MisEvTrigObj.cpp; +0x30 objectives complete)
+#include "../../Mission/MisUnitsConfig.h"   // CGameSim::m_units
 // Characters allowed in a save name (.rdata 0x523830).
 const char g_SaveNameChars[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZzyxwvutsrqponmlkjihgfedcba0123456789 _-"

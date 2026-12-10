@@ -17,9 +17,9 @@ static bool g_bLoadErrors = false;  // 0x5661b4  (static: cl lets its store pass
 // FUNCTION: SH3 0x004d6910
 // CUnitModel::~CUnitModel (in class, scene.h: emitted behind ??_GCUnitModel 0x4d68f0 at the head of the object)
 // FUNCTION: SH3 0x004d6930
-CUnitInstance::CUnitInstance(sRuntimeInstance **list, sRefTarget *obj, CGameSim *scene) : sRefTarget(list)
+CUnitInstance::CUnitInstance(sRuntimeInstance **list, CUnit *unit, CGameSim *scene) : sRefTarget(list)
 {
-    m_object = obj;
+    m_unit = unit;
     m_scene = scene;
     ID[0] = 0xa667529f;
     ID[1] = 0x7c5c6cff;
@@ -263,7 +263,7 @@ sObject *CGameSim::CreateUnitObject(CUnit *unit, char *cls)
             sensors->Assign(obj, 0, 0);
             sensors->Reset();
         }
-        new CUnitInstance(&obj->subObjects, (sRefTarget *)unit, this);
+        new CUnitInstance(&obj->subObjects, unit, this);
         sRuntimeInstance *sel = obj->subObjects->FindByID(0, 0x1d477b17, 0);
         if (sel)
             *(int *)sel->Message(0x2714, 0, 0) = unit->m_n68;
@@ -292,7 +292,7 @@ int g_loadProgressMsg = 0;          // 0x566640
 bool g_bSceneDirty = false;         // 0x566644
 
 // Out-of-line copies emitted with the vtables of this TU:
-__forceinline CUnitInstance::~CUnitInstance() { if (m_object) m_scene->m_units->RemoveUnit(m_object); delete m_extra; }   // WORKAROUND: __forceinline (the original ??_G inlines it; no other use of the dtor is known). Defined here (was at the end of scene.h): sh3.exe has ??_GCUnitInstance 0x4d7810 right in front of ~CGameSim (fableL6)
+__forceinline CUnitInstance::~CUnitInstance() { if (m_unit) m_scene->m_units->OnUnitRemoved(m_unit); delete m_extra; }   // WORKAROUND: __forceinline (the original ??_G inlines it; no other use of the dtor is known). Defined here (was at the end of scene.h): sh3.exe has ??_GCUnitInstance 0x4d7810 right in front of ~CGameSim (fableL6)
 // Saves the HideParticlesNearView setting if it was toggled in game (Ctrl+P), then tears down
 // the loader, libraries, terrain, mission and game info.
 // FUNCTION: SH3 0x004d78a0

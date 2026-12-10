@@ -51,7 +51,7 @@ inline CObjective* FindObjective(CMission* m, const char* name) { return m->Find
 // FUNCTION: SH3 0x004b5970
 void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
 {
-    if (!m_bIsServer)
+    if (!m_bServer)
         return;
     if (obj->m_nType == 2 || obj->m_nType == 3)
         return;
@@ -63,7 +63,7 @@ void CMisUnitsConfig::CheckZoneObjective(CZoneObjective* obj)
     }
     if (obj->m_nState == 0 && IsInPlayerRange(zone)) {
         CLocationReachedMsg* msg = new(EngAlloc(sizeof(CLocationReachedMsg), __FILE__, __LINE__)) CLocationReachedMsg(false);
-        msg->Init(*(MsgNet::SIDNet*)&m_nPlayerId,obj->m_ID);
+        msg->Init(m_id,obj->m_ID);
         MsgNet::GetDefaultMessenger()->Post(msg ? (MsgNet::IMessage*)((char*)msg + 4) : 0, 0, 0);
         obj->m_nState = 1;
     }
@@ -91,8 +91,8 @@ STAB_SWITCH(FixMissionTimeTrigger, 0)
 // FUNCTION: SH3 0x004b5a30
 void CMisUnitsConfig::CheckTimeTrigger(CTimeTrigger* trig)
 {
-    long time = m_pTime->m_nTime;
-    long date = m_pTime->m_nDate;
+    long time = m_pEngine->m_nTime;
+    long date = m_pEngine->m_nDate;
     if (trig->m_bTriggered)
         return;
     if (trig->m_nDate == 0) {
@@ -126,7 +126,7 @@ void CMisUnitsConfig::CheckTimeTrigger(CTimeTrigger* trig)
 // FUNCTION: SH3 0x004b54d0
 void CMisUnitsConfig::CheckZoneTrigger(CZoneTrigger* trig)
 {
-    if (!m_bIsServer || trig->m_bTriggered)
+    if (!m_bServer || trig->m_bTriggered)
         return;
     CMapZone* zone = (CMapZone*)trig->m_lTypeID;
     if (!zone) {
@@ -136,7 +136,7 @@ void CMisUnitsConfig::CheckZoneTrigger(CZoneTrigger* trig)
     }
     if (IsInPlayerRange(zone)) {
         CLocationReachedMsg* msg = new(EngAlloc(sizeof(CLocationReachedMsg), __FILE__, __LINE__)) CLocationReachedMsg(false);
-        msg->Init(*(MsgNet::SIDNet*)&m_nPlayerId,trig->m_ID);
+        msg->Init(m_id,trig->m_ID);
         MsgNet::GetDefaultMessenger()->Post(msg ? (MsgNet::IMessage*)((char*)msg + 4) : 0, 0, 0);
         trig->m_bTriggered = true;
     }
@@ -149,13 +149,13 @@ void CMisUnitsConfig::DoUnitEntryEvent(CEvent* ev, CMissionMgr* mgr)
     if (*(unsigned int*)&((CEventUpdInst *)ev)->m_nFlags & 1) {
         CUnit* unit = mgr->m_pMission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
         if (unit) {
-            unit->m_nEntryDate = m_nEntryDate;
-            unit->m_nEntryTime = m_nEntryTime;
+            unit->m_nEntryDate = m_nDate;
+            unit->m_nEntryTime = m_nTime;
             return;
         }
         CUnitGroup* group = mgr->m_pMission->FindGroupByName(((CEventUpdInst *)ev)->m_pszTarget);
         if (group)
-            group->SetEntryDateTime(m_nEntryDate, m_nEntryTime);
+            group->SetEntryDateTime(m_nDate, m_nTime);
     } else if (*(unsigned int*)&((CEventUpdInst *)ev)->m_nFlags & 2) {
         CUnit* unit = mgr->m_pMission->FindUnitByName(((CEventUpdInst *)ev)->m_pszTarget, 0);
         if (unit) {
@@ -323,14 +323,14 @@ void CMisUnitsConfig::DoObjectiveEvent(CEvent* ev, CMissionMgr* mgr)
 // FUNCTION: SH3 0x004b5720
 void CMisUnitsConfig::UpdatePatrolOrders()
 {
-    if (!m_pPos || !CP_NULL_GRID_ORDER(m_pszGrid))   // (community-patch build: stiebler.null_grid_fix may install an order)
+    if (!m_pPlayerUnit || !CP_NULL_GRID_ORDER(m_pszPatrolArea))   // (community-patch build: stiebler.null_grid_fix may install an order)
         return;
-    if (!m_bReached && strcmp(m_pszGrid, GetGridName(m_pPos, false)) == 0)
-        m_bReached = true;
-    if (m_bReached && !m_bDone && strcmp(m_pszGrid, GetGridName(m_pPos, false)) == 0) {
+    if (!m_bGridReached && strcmp(m_pszPatrolArea, GetGridName(m_pPlayerUnit, false)) == 0)
+        m_bGridReached = true;
+    if (m_bGridReached && !m_bGridDone && strcmp(m_pszPatrolArea, GetGridName(m_pPlayerUnit, false)) == 0) {
         m_fTimeInGrid += 91.0f;
         if (m_fTimeInGrid >= 86400.0f)
-            m_bDone = true;
+            m_bGridDone = true;
     }
 }
 

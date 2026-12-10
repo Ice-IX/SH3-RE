@@ -194,9 +194,9 @@ bool NullGridName(char* baseName)
 // the crew-record buffer itself as m_pszPatrolArea, which CMisUnitsConfig::Reset later frees, and does so
 // even while the buffer is empty; here a heap copy of a non-empty buffer is installed (INVENTORY "hazards").
 // Like the patch, UpdatePatrolOrders returns for this tick (the old, NULL, order is returned).
-char* NullGridOrder(const char** grid)
+char* NullGridOrder(char** grid)
 {
-    const char* old = *grid;
+    char* old = *grid;
     if (!old && g_cp.stiebler.nullGridFix) {
         const char* buf = core::Saved()->nullGrid;
         if (buf[0]) {
@@ -205,11 +205,11 @@ char* NullGridOrder(const char** grid)
                 memcpy(p, buf, 4);
                 p[4] = 0;
                 *grid = p;
-                g_cps.stiebler.nullGridPointer = (char**)grid;
+                g_cps.stiebler.nullGridPointer = grid;
             }
         }
     }
-    return (char*)old;
+    return old;
 }
 
 } // namespace hooks

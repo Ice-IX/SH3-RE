@@ -39,11 +39,11 @@ public:
 class CUnitInstance : public sRefTarget
 {
 public:
-    sRefTarget *m_object;                       // +0x28
+    CUnit      *m_unit;                         // +0x28  the mission unit (CMisUnitsConfig::OnUnitRemoved when it goes)
     sVirtual   *m_extra;                        // +0x2c
     CGameSim   *m_scene;                        // +0x30
 
-    CUnitInstance(sRuntimeInstance **list, sRefTarget *obj, CGameSim *scene);  // 0x4d6930
+    CUnitInstance(sRuntimeInstance **list, CUnit *unit, CGameSim *scene);  // 0x4d6930
     virtual ~CUnitInstance();                   // inline, below CGameSim
     virtual unsigned int GetClassID() { return 0x7c5c6cff; }
     virtual bool IsKindOf(unsigned int id) { return id == 0x7c5c6cff || sRefTarget::IsKindOf(id); }
