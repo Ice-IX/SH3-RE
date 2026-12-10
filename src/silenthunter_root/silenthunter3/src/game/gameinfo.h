@@ -82,17 +82,7 @@ public:
     virtual bool OnReceive(IMessenger *messenger);                      // 0x4e43d0
 };
 
-#ifndef SH3_CGAMEEVENTLISTENER_DEFINED   // also declared by SH3/Pages/PageEffects.h
-#define SH3_CGAMEEVENTLISTENER_DEFINED   // second base of CGameInfo (vtable 0x523490, emitted with sh3.exe's TU at 0x46bc80)
-class CGameEventListener
-{
-public:
-    virtual ~CGameEventListener() {}
-    virtual bool OnEvent(void *) { return false; }      // 0x4e1a10 (ICF)
-    virtual bool OnEvent2(void *) { return false; }
-    virtual bool OnEvent3(void *) { return false; }
-};
-#endif
+#include "GameEventListener.h"   // CGameEventListener: second base of CGameInfo (vtable 0x523490, emitted with sh3.exe's TU at 0x46bc80)
 // ------------------------------------------------------------------------- patrols
 // A ship sunk in a patrol (0x40 bytes; Patrols.cfg ShipSunkName/ClassName/Tonnage%d).
 struct SSunkShip

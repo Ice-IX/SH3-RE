@@ -3,19 +3,7 @@
 #pragma once
 #include "menucontrols.h"         // ../Menubase/ via /I
 
-#ifndef SH3_CGAMEEVENTLISTENER_DEFINED
-#define SH3_CGAMEEVENTLISTENER_DEFINED
-// Game event listener (vtable 0x523490; also the second base of game/gameinfo.h's CGameInfo,
-// where the same class is declared).
-class CGameEventListener
-{
-public:
-    virtual ~CGameEventListener() {}
-    virtual bool OnEvent(void *) { return false; }      // 0x4e1a10 (ICF)
-    virtual bool OnEvent2(void *) { return false; }
-    virtual bool OnEvent3(void *) { return false; }
-};
-#endif
+#include "../../game/GameEventListener.h"   // CGameEventListener (vtable 0x523490)
 
 class CPageEffects : public MenuPage, public CGameEventListener {
 public:
