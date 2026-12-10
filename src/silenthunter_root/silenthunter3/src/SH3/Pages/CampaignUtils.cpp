@@ -25,12 +25,6 @@ extern CCrewRange g_CrewRanges2[12];            // 0x56e6c0
 extern int g_5fd91c;                            // 0x5fd91c  crew total
 #define g_crew g_CrewData.recs                  // 0x5f6238  (GameShared.h's g_crew, a member of g_CrewData here)
 #define g_crewExperience g_CrewData.f_56f2f8    // 0x56f2f8  [CREW_%d] "Experience"
-struct CSimUnitU {              // CGameSim::m_7f8 as seen here
-    char _pad_00[0x28];
-    struct { char _pad[0x80]; float m_80; }* m_28;      // +0x28
-    char _pad_2c[0x94 - 0x2c];
-    float m_94;                 // +0x94
-};
 
 // Crew limits per submarine type: g_CrewData.modes (../GameShared.h CCrewMode, gameinfo's SSubmarineCfg fields);
 // sh3.exe reloads the mode and counters after record stores (0x440430, 0x43ea60): one object with the records.
@@ -48,14 +42,6 @@ extern int g_subVersion;                        // 0x5f6040
 #include "../../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (PageNetClassament.cpp)
 extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version): "SSTypeIIA"...
-// SimData CUnit (opaque in SimData.h) as read here.
-struct CUnitPosZ {
-    char _pad_0[8];
-    double m_long;                              // +0x08
-    double m_lat;                               // +0x10
-    char _pad_18[0x78 - 0x18];
-    float m_heading;                            // +0x78
-};
 
 #define GIC() (g_pGame->m_sim->m_gameInfo)
 
@@ -484,11 +470,11 @@ void LoadPlayerSubmarine(bool a)
             GIC()->m_departurePointHeading = GIC()->m_flotillas[flot].m_heading[b];
             CMission mission;
             mission.Deserialize("data/Campaigns/Campaign/Campaign_LND.mis");
-            int id = GIC()->m_flotillas[flot].m_base[b]; CUnitPosZ* unit = (CUnitPosZ*)mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
+            int id = GIC()->m_flotillas[flot].m_base[b]; CUnit* unit = mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
             if (unit) {
-                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", unit->m_long, NULL);
-                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", unit->m_lat, NULL);
-                g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", unit->m_heading, NULL);
+                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", unit->m_dX, NULL);
+                g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", unit->m_dZ, NULL);
+                g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", unit->m_fHeading, NULL);
             }
         } else {
             g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", GIC()->m_departurePointLong, NULL);

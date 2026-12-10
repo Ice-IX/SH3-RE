@@ -80,14 +80,6 @@ extern int g_subVersion;                        // 0x5f6040
 #include "../../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (PageNetClassament.cpp)
 extern char g_BoatNames[][5][0x100];            // 0x53d2d8 (campaign, version): "SSTypeIIA"...
-// SimData CUnit (opaque in SimData.h) as read here.
-struct CUnitPosZ {
-    char _pad_0[8];
-    double m_long;                              // +0x08
-    double m_lat;                               // +0x10
-    char _pad_18[0x78 - 0x18];
-    float m_heading;                            // +0x78
-};
 
 #define GIC() (g_pGame->m_sim->m_gameInfo)
 
@@ -1006,11 +998,11 @@ void UpdateCareerRank()
     if (GIC()->m_crtPort != -1 && !noBaseEntry) {
         CMission mission;
         mission.Deserialize("data/Campaigns/Campaign/Campaign_LND.mis");
-        int id = GIC()->m_flotillas[flot].m_base[b]; CUnitPosZ* unit = (CUnitPosZ*)mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
+        int id = GIC()->m_flotillas[flot].m_base[b]; CUnit* unit = mission.FindUnitByName(g_MenuStrings.GetString(id), NULL);
         if (unit) {
-            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", unit->m_long, NULL);
-            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", unit->m_lat, NULL);
-            g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", unit->m_heading, NULL);
+            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLong", unit->m_dX, NULL);
+            g_playerSubIni_7.SetPrivateProfileDouble("PLAYER_SUBMARINE", "DeparturePointLat", unit->m_dZ, NULL);
+            g_playerSubIni_7.SetPrivateProfileFloat("PLAYER_SUBMARINE", "DeparturePointHeading", unit->m_fHeading, NULL);
         }
         GIC()->m_crtPort = GIC()->m_startLocation;
         GIC()->m_departurePointLong = GIC()->m_flotillas[flot].m_departurePointLong[b];
