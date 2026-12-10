@@ -9,11 +9,7 @@
 // them, empty, under the names those calls use.  Minimal views (the name and the destructor only):
 // an empty non-virtual destructor reads and writes nothing, so the members are not needed.
 
-// Client.cpp's SPlayerId (0x20 bytes; SessionInfo.cpp has the class's other members)
-struct SPlayerId
-{
-    ~SPlayerId();
-};
+#include "PlayerId.h"      // SPlayerId (SessionInfo.cpp)
 
 SPlayerId::~SPlayerId()
 {
@@ -25,12 +21,7 @@ CSessionDesc::~CSessionDesc()
 {
 }
 
-// Lobby.cpp's CSession (0x178 bytes; SessionInfo.cpp)
-class CSession
-{
-public:
-    ~CSession();
-};
+#include "Session.h"       // CSession (SessionInfo.cpp)
 
 CSession::~CSession()
 {

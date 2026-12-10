@@ -47,24 +47,7 @@ short CreateGameLobbyRemote(IGSLobby **lobby);              // 0x10039c50 (GameL
 short CreateGameLobbyLan(IGSLobby **lobby);                 // 0x10038d20 (GameLobbyLan.cpp)
 short ReleaseGameLobbyLan(void *lobby);                     // 0x10038890
 
-// A session announced by the lobby (0x178 bytes; the session-info TU).
-struct SSessionInfo
-{
-    int m_nId;
-};
-
-class CSession
-{
-public:
-    int  m_nId;                                             // +0x00
-    char m_Data[0x158];
-    int  m_nPing;                                           // +0x15C
-    char m_Data2[0x18];
-
-    CSession();                                             // 0x1000a880
-    ~CSession();
-    short Set(SSessionInfo *info);                          // 0x1000a8d0
-};
+#include "Session.h"       // SSessionInfo, CSession (SessionInfo.cpp)
 
 // --- the lobby ---
 

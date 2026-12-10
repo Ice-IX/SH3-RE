@@ -39,22 +39,7 @@
 
 // --- views of other TUs (our names) ---
 
-// A player ID (0x20 bytes; the session-info TU, ctor 0x1000a790, Reset 0x1000a770; its destructor
-// is empty and out of line, ICF-folded to 0x100085e0).
-struct SPlayerId
-{
-    unsigned short m_nId;       // +0x00 the library's player id
-    unsigned char m_nSlot;      // +0x02 index in the start-of-game player list (set by StartGame)
-    char  m_Name[0x11];         // +0x03 player name
-    int   m_nPing;              // +0x14 as reported by the library
-    int   m_n18;                // +0x18
-    int   m_bMaster;            // +0x1C this player hosts the session
-
-    SPlayerId();
-    ~SPlayerId();
-    void Reset();
-    void Serialize(CMPStream *s);                           // 0x1000a7b0
-};
+#include "PlayerId.h"      // SPlayerId (a player ID; SessionInfo.cpp)
 
 #include "SessionDesc.h"   // CSessionDesc (the session description; SessionInfo.cpp)
 

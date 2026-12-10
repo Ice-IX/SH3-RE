@@ -24,20 +24,7 @@ public:
     char m_Data[0x10];
 };
 
-// A player ID as sent in the controllers' messages (0x20 bytes).
-struct SPlayerId
-{
-    short m_nId;                // +0x00
-    unsigned char m_nSlot;      // +0x02
-    char  m_Name[0x11];         // +0x03
-    int   m_n14;                // +0x14
-    int   m_n18;                // +0x18
-    int   m_n1C;                // +0x1C
-
-    SPlayerId();
-    void Reset();
-    void Serialize(CMPStream *s);
-};
+#include "PlayerId.h"      // SPlayerId
 
 // FUNCTION: MULTIPLAYER 0x1000a770
 void SPlayerId::Reset()
@@ -45,9 +32,9 @@ void SPlayerId::Reset()
     m_nId = 0;
     m_nSlot = 0;
     m_Name[0] = 0;
-    m_n14 = 0;
+    m_nPing = 0;
     m_n18 = 0;
-    m_n1C = 0;
+    m_bMaster = 0;
 }
 
 // FUNCTION: MULTIPLAYER 0x1000a790
@@ -56,19 +43,19 @@ SPlayerId::SPlayerId()
     m_nId = 0;
     m_nSlot = 0;
     m_Name[0] = 0;
-    m_n14 = 0;
+    m_nPing = 0;
     m_n18 = 0;
-    m_n1C = 0;
+    m_bMaster = 0;
 }
 
-// Wire order: id (16 bit), slot (8 bit), three ints, the name (length-prefixed); big-endian.
+// Wire order: id (16 bit), slot (8 bit), three ints (master, ping, +0x18), the name (length-prefixed); big-endian.
 // FUNCTION: MULTIPLAYER 0x1000a7b0
 void SPlayerId::Serialize(CMPStream *s)
 {
-    s->SerializeShort(&m_nId);
+    s->SerializeShort((short *)&m_nId);
     s->SerializeByte(&m_nSlot);
-    s->SerializeInt(&m_n1C);
-    s->SerializeInt(&m_n14);
+    s->SerializeInt(&m_bMaster);
+    s->SerializeInt(&m_nPing);
     s->SerializeInt(&m_n18);
     STAB_DO(if (!s->writing && s->Check(1) && s->buffer[s->pos] >= sizeof m_Name) s->error = true) s->SerializeString(m_Name);    // MP-103: a name longer than m_Name[0x11] fails the stream
 }
@@ -110,48 +97,7 @@ SServerInfo::~SServerInfo()
 {
 }
 
-// A session as the game-service lobby announces it.
-struct SSessionInfo
-{
-    int   m_nId;                // +0x00
-    char  m_Name[0x21];         // +0x04
-    char  m_Game[0x10];         // +0x25
-    char  m_Version[0x11];      // +0x35
-    unsigned short m_nPort;     // +0x46
-    int   m_nPing;              // +0x48
-    int   m_nMaxPlayers;        // +0x4C
-    int   m_nPlayers;           // +0x50
-    int   m_nFlags;             // +0x54
-    int   m_nMode;              // +0x58
-    unsigned char m_bLocked;    // +0x5C
-    unsigned char m_bStarted;   // +0x5D
-    char  _pad5E[0x0B];
-    char  m_Info[0x21];         // +0x69
-    char  m_Address[0x80];      // +0x8A
-};
-
-// A session of the lobby list (0x178 bytes).
-class CSession
-{
-public:
-    int  m_nId;                 // +0x00
-    char m_Name[0x21];          // +0x04
-    char m_Game[0x10];          // +0x25
-    char m_Version[0x81];       // +0x35
-    char m_Address[0x80];       // +0xB6
-    char m_Info[0x22];          // +0x136
-    int  m_nPort;               // +0x158
-    int  m_nPing;               // +0x15C
-    int  m_bStarted;            // +0x160
-    int  m_bLocked;             // +0x164
-    int  m_nFlags;              // +0x168
-    int  m_nMaxPlayers;         // +0x16C
-    int  m_nMode;               // +0x170
-    int  m_nPlayers;            // +0x174
-
-    CSession();
-    short Set(SSessionInfo *info);
-};
+#include "Session.h"       // SSessionInfo, CSession
 
 // FUNCTION: MULTIPLAYER 0x1000a880
 CSession::CSession()
