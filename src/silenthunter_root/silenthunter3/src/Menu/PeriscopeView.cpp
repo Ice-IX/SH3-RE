@@ -30,6 +30,7 @@
 #include "../Stability/Stability.h"
 STAB_SWITCH(PeriscopeNameLength, 1)   // UI-34
 STAB_SWITCH(FixScopeTargetPointer, 1) // A3-G2-14
+#include "Periscope.h"                   // CPeriscopeView, CPeriscopeKeys (and CPeriscopePage)
 #line 20
 #include "../Mission/TDC.h"
 // Mission (MisContacts.cpp): the player's weapon/targeting object.
@@ -44,72 +45,7 @@ void Selection_Set(sUnitContact* contact, int a, int b);                       /
 
 class CPeriscopePage;
 
-// The periscope / UZO view helper owned by CPeriscopePage (0x204 bytes).  Same decorated
-// names as Menu/Periscope.h; the layout is this TU's (Periscope.h only pads it).
-struct CPeriscopeView {
-    MenuItem* m_page;                   // +0x00  the CPeriscopePage
-    float m_cx, m_hw, m_cy, m_hh;       // +0x04  viewport centre / half size
-    int* m_14;                          // +0x14  &MenuStatBmpArray::m_current
-    int* m_tubeState[6];                // +0x18
-    MenuItem* m_lampA[6];               // +0x30
-    MenuItem* m_lampB[6];               // +0x48
-    bool m_zoomDrag;                    // +0x60  dragging the zoom handle
-    bool m_raiseDrag;                   // +0x61  dragging the raise/lower handle
-    MenuItem* m_zoomHandle;             // +0x64
-    MenuItem* m_raiseHandle;            // +0x68
-    MenuItem* m_6c;                     // +0x6c
-    MenuItem* m_70;                     // +0x70
-    float m_dragY;                      // +0x74  mouse y at the previous drag step
-    float m_dragStart;                  // +0x78  stadimeter line offset from the centre [px]
-    float m_7c;                         // +0x7c  stadimeter angle [deg] (-1e10: none)
-    float m_80;                         // +0x80  speed measurement: stopwatch time [s] (-1e10: none)
-    float m_84;                         // +0x84  speed measurement: bearing at its start [deg]
-    float m_88;                         // +0x88  scale factor of the tick table
-    int m_ticks[20];                    // +0x8c  pixel offsets of 1..20 degrees from the centre (m_ticks[4] = 5 deg, start of the stadimeter drag)
-    char m_texts[7][0x20];              // +0xdc  the data texts: 0 target name, 1 range, 2 AoB, 3 speed, 4 mast height, 5 stadimeter angle, 6 stopwatch
-    char m_digits[3][2];                // +0x1bc the three bearing digits
-    int m_1c4;                          // +0x1c4 value being edited: 0 none, 1 range, 2 AoB, 3 speed
-    MenuItem* m_tubes[6];               // +0x1c8
-    MenuItem* m_compass;                // +0x1e0
-    bool m_bDayColor;                       // +0x1e4 the compass has its day colour (IsSunUp)
-    MenuItem* m_1e8;                    // +0x1e8
-    MenuItem* m_1ec;                    // +0x1ec
-    bool m_recogShown;                  // +0x1f0
-    MenuItem* m_1f4;                    // +0x1f4
-    MenuItem* m_recog;                  // +0x1f8
-    bool m_dialsLocked;                 // +0x1fc
-    MenuItem* m_200;                    // +0x200
-
-    CPeriscopeView(CPeriscopePage* page);                       // 0x4b0050
-    void SaveScrollOrigin();                                    // 0x4b01a0
-    void Refresh();                                             // 0x4b05f0
-    void OnOpen();                                              // 0x4b0630
-    void OnClose();                                             // 0x4b0790
-    void UpdateTorpedoStates(float dt);
-    void UpdateTubeLamps(float dt);
-    void SelectTube(int tube);
-    bool ZoomOut();                                             // 0x4b0940
-    void UpdateTubeFocus();
-    void SetRecognition(bool on);                               // 0x4b0a80
-    void UpdateViewport(void* cam);
-    void DrawCompass(void* cam, float angle, Quat* color);
-    void SetColor(Quat* color);
-    MenuItem* GetRecognitionItem();                             // 0x4b0c90
-    void ResetAlpha();                                          // 0x4b0eb0
-    void DrawTargetMarker(void* cam);
-    void UpdateDisplay(float dt, bool active);
-    bool ZoomIn();                                              // 0x4b1690
-    bool CanZoomIn();                                           // 0x4b16e0
-    bool CanRaise();                                            // 0x4b1710
-    bool CanLower();                                            // 0x4b1930
-    bool CanZoomOut();                                          // 0x4b1970
-    void UpdateTicks(void* cam, float scale);
-    void DrawScale(void* cam, Quat* color);
-    void Draw(void* cam, float zoom, bool active);              // 0x4b1ff0
-    void Action(float dt, bool active);                         // 0x4b2430
-    void Update(void* cam);
-    void DrawZoom(void* cam, float zoom);                       // 0x4b2630
-};
+#line 99
 static const char s_dash[] = "-"; extern const float g_periscopeHead5 = 5.0f;   // our names: the head of the TU's .rdata, 0x529be4 / 0x529be8 (no code reads the 5.0f)
 static const Quat s_colorDay = { 0.0f, 0.0f, 0.0f, 0.5f };      // 0x529bec
 static const Quat s_colorNight = { 0.4f, 0.7f, 0.4f, 0.5f };    // 0x529bfc
@@ -120,26 +56,7 @@ inline bool IsSunUp()           // PeriscopeState.cpp's 0x473850, inlined
     return sim && sim->m_sun && *(float*)((char*)sim->m_sun + 0x94) >= 0.0f;   // the sun's height
 }
 
-// The torpedo tube keys / tube readiness bar (0x34 bytes).  As the code uses it: a gauge whose scale is
-// the quadratic m_14 x^2 + m_18 x + m_1c (fitted in SaveScrollOrigin from three points written in the
-// gauge item's name), with two marks (m_0c: bottom depth under the object, m_10: the object's height)
-// and a bar driven by the selected object's +0xb8 value; that fits a periscope mast's height gauge
-// better than the tube names given here (inferred).
-struct CPeriscopeKeys {
-    MenuItem* m_page;                   // +0x00
-    int m_mode;                         // +0x04  tube index
-    int m_08, m_0c, m_10;               // +0x08
-    int m_14, m_18, m_1c;               // +0x14
-    int m_keys[3];                      // +0x20  string ids
-    float m_barY;                       // +0x2c
-    MenuItem* m_bar;                    // +0x30
-
-    CPeriscopeKeys(CPeriscopePage* page);                       // 0x4b20e0
-    void SaveScrollOrigin();                                    // 0x4b0ca0
-    void Action(float dt);                                      // 0x4b2120
-    void Draw(void* cam);                                       // 0x4b2340
-    bool IsActive();                                            // 0x4b23e0
-};
+#line 129
 
 // Mission: the targeting object's weapon state (g_pSubWeapon +4 -> +4 -> tubes).
 struct CTubeState { char _pad_00[0xb8]; float m_reload; };          // +0xb8
