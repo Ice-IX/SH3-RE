@@ -11,15 +11,7 @@ public:
     virtual void Print(const char* text) = 0;              // +04
 };
 
-// The "GameConsole" runtime instance (obtained through sVirtual::Message(0x3918b496)).
-class CConsoleCommand;
-class IGameConsole {
-public:
-    virtual void _v00() = 0;
-    virtual void _v04() = 0;
-    virtual void AddCommand(char* name, CConsoleCommand* cmd) = 0;      // +08
-    virtual void RemoveCommand(char* name, CConsoleCommand* cmd) = 0;   // +0c
-};
+#include "GameConsole.h"   // IGameConsole: the "GameConsole" runtime instance
 
 // Command interface (sh3.exe vtable 0x52c5a8).
 class CConsoleCommand {

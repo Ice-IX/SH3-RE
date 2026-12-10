@@ -69,16 +69,7 @@ public:
     virtual ~CMisNetObject();                           // 0x4b9f00 (scalar deleting)
 };
 
-#ifndef CAMPAIGNRADIOMESSAGES_H     // the radio message list: CampaignRadioMessages.h's class when that header is not included
-struct CRadioMessageList {
-    CRadioMessageList();                                                // 0x4c8710
-    virtual ~CRadioMessageList();                                       // 0x4c8780
-    void Update(int x, int y, long date, long time);                    // 0x4c8e10 (the definer's types: sim and log as int)
-    void Load(char* file);                                              // 0x4c8940
-    void Seek(int year, int month);                                     // 0x4c87d0
-    char _r04[0x28 - 0x04];
-};
-#endif
+#include "CampaignRadioMessages.h"   // CRadioMessageList (the scripted radio messages, m_pRadioMsgs)
 
 class CZoneTrigger; class CZoneObjective; class CTimeTrigger; class CEvent;
 class CMisUnitsConfig : public CMisNetObject, public MsgNet::ISaveLoad {

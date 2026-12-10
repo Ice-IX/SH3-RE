@@ -5,19 +5,7 @@
 #include "PagesF_ext.h"
 #include "../../Stability/Stability.h"
 
-// The "GameConsole" runtime object (Message(0x3918b496) gives this interface).
-struct IConsoleBuffer {
-    virtual void _v0(); virtual void _v1(); virtual void _v2();
-    virtual bool IsScrolled();                      // slot 3  the first line is partial
-    virtual char* GetText();                        // slot 4
-};
-struct IGameConsole {
-    virtual void _v0();
-    virtual IConsoleBuffer* GetBuffer();            // slot 1
-    virtual void _v2(); virtual void _v3();
-    virtual void Execute(char* line);               // slot 4
-    virtual char* GetLastLine();                    // slot 5
-};
+#include "../../Mission/GameConsole.h"   // IGameConsole, IConsoleBuffer: the "GameConsole" runtime object
 
 class CPageConsole : public MenuPage {
 public:
