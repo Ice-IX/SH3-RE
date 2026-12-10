@@ -1062,7 +1062,7 @@ extern const double g_dSpawnRange;        // 0x52a338
 //
 //
 
-struct SKillerCtl { char _k00[0x174]; unsigned short m_nNetID; };   // controller 0x3420f55b
+// SKillerCtl: MisUnits_views.h
 
 //
 //

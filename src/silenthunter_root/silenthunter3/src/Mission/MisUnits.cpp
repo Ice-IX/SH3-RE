@@ -54,7 +54,7 @@ void __cdecl AddOrdersLogEntry(CGameSim* sim);   // 0x4769e0 (PageMissionOrder.c
 void __cdecl CountCrewGrades(int* a, int* b, int* c);   // 0x440180 (SH3 CareerUtils.cpp)
 extern const double g_dDespawnRange;      // 0x52a330
 extern const double g_dSpawnRange;        // 0x52a338
-struct SKillerCtl { char _k00[0x174]; unsigned short m_nNetID; };   // controller 0x3420f55b
+// SKillerCtl: MisUnits_views.h
 unsigned long __cdecl SecondsBetween(SYSTEMTIME* from, SYSTEMTIME* to);   // 0x4b83b0 (Logging.cpp)
 float __cdecl GetSpeedKnots(struct SUnitSim* unit);                       // 0x4b7f90 (Logging.cpp)
 

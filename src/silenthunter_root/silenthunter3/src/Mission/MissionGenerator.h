@@ -77,20 +77,6 @@ struct SRosterEntry {
     long m_nTo;            // +14
 };
 
-// Views of SimData objects whose layouts SimData.h does not have yet.
-struct SCountryView {
-    char _c00[8];
-    char* m_szName;        // +08
-};
-struct SClassRosterView {  // CClassRoster
-    char _r00[8];
-    char* m_szClass;       // +08
-    long m_eType;          // +0c
-    char _r10[0x18 - 0x10];
-    char* m_szDefName;     // +18
-    char _r1c[0x20 - 0x1c];
-    SCountryView* m_pCountry;  // +20
-};
 inline CDefaultSideList* SimSides() { return (CDefaultSideList*)((char*)CSimData::ms_pstSimData + 8); }
 inline CPlatformsLibrary* SimPlatforms() { return (CPlatformsLibrary*)((char*)CSimData::ms_pstSimData + 0x40); }
 

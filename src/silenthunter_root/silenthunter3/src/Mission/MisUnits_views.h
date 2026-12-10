@@ -100,4 +100,7 @@ struct SGunTarget { char _t00[0x2c]; void* m_pObject; };   // +2c compared with 
 
 #include "GunTargeting.h"        // CGunTargeting (MisUnits.cpp)
 
+// The killer's controller (0x3420f55b): its network ID.
+struct SKillerCtl { char _k00[0x174]; unsigned short m_nNetID; };   // controller 0x3420f55b
+
 #endif // MISUNITS_VIEWS_H

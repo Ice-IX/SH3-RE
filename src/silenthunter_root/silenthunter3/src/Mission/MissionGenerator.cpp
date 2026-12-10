@@ -189,10 +189,10 @@ bool CMissionGenerator::IsDefAvailable(SRndGroupDef* def, long year)
             if (STAB_SEL(r && r->m_nFrom < year && r->m_nTo > year, r->m_nFrom < year && r->m_nTo > year))   // MIS-16: unknown class: not available
                 return true;
         } else {
-            struct SCountryView { char _c[0x14]; SRosterEntry** m_pData; int m_nCount; };
-            SCountryView* c = (SCountryView*)CSimData::ms_pstSimData->m_roster.FindCountryByName(u->m_pszCountry); STAB_DO(if (!c) continue)   // MIS-16
-            for (int k = 0; k < c->m_nCount; k++) {
-                SRosterEntry* r = c->m_pData[k];
+            // the country's first roster (CCountry::m_rosters[0], its sea units)
+            CCountry* c = CSimData::ms_pstSimData->m_roster.FindCountryByName(u->m_pszCountry); STAB_DO(if (!c) continue)   // MIS-16
+            for (int k = 0; k < c->m_rosters[0].m_size; k++) {
+                SRosterEntry* r = (SRosterEntry*)c->m_rosters[0].m_data[k];
                 if (r->m_eType == u->m_eType && r->m_nFrom <= year && r->m_nTo >= year)
                     return true;
             }
@@ -565,8 +565,8 @@ void CMissionGenerator::AddPlayerSubs(CMission* mission, CUnitGroup* group, long
     double radius;
     group->ComputeCenterPoint(center, radius);
     SimPlatforms()->FindPlatformByName(m_szSubClass);
-    SClassRosterView* roster =
-        (SClassRosterView*)CSimData::ms_pstSimData->m_roster.FindUnitRoster(m_szCountry, m_szSubClass);
+    CClassRoster* roster =
+        CSimData::ms_pstSimData->m_roster.FindUnitRoster(m_szCountry, m_szSubClass);
     EUnitSide side = SimSides()->GetCountryDefSide(roster->m_pCountry->m_szName, date);
     int count = 1;
     if (m_nEnabled > count)
@@ -575,14 +575,14 @@ void CMissionGenerator::AddPlayerSubs(CMission* mission, CUnitGroup* group, long
         {
             char* name = mission->m_usedNames.GetNextAvailableName((CClassRoster*)roster, date);
             CUnit* sub = new(__FILE__, __LINE__) CUnit((EUnitType)roster->m_eType, roster->m_pCountry->m_szName,
-                                                       roster->m_szClass, name, side, (EUnitCommander)1, -1,
+                                                       roster->m_szClassName, name, side, (EUnitCommander)1, -1,
                                                        (ECargoType)-1, 0.0, 0.0, -16.0f, 0.0f, 0.0f, 0,
                                                        (ECrewRating)3);
             sub->m_ba0 = false;
             sub->m_bb4 = false;
             sub->m_nDate = (mission->m_nStartYear * 100 + mission->m_nStartMonth) * 100 + mission->m_nStartDay;
             if (!sub->m_pszName)
-                sub->m_pszName = StrDup(roster->m_szDefName);
+                sub->m_pszName = StrDup(roster->m_szDisplayName);
             mission->AddUnit(sub);
             subs.push_back(sub);
         }
