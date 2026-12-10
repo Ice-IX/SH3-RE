@@ -25,7 +25,9 @@ struct SSessionInfo
     char  m_Address[0x80];      // +0x8A
 };
 
-// A session of the lobby list (0x178 bytes).
+// A session of the lobby list (0x178 bytes).  The session page (PageNetSession.cpp) reads m_Version as the
+// host address, m_Address as the description and m_Info as the version string: the host fills
+// SServerInfo crosswise (ServerInfo.h).
 class CSession
 {
 public:

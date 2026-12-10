@@ -560,10 +560,10 @@ void CPageNetSession::PollConnecting(int dt)
     CPageRecord *list[PAGE_MAX_SESSIONS];
     int count = 0;
     for (int i = 0; i < n; i++) {
-        SLobbySession *ls = l->GetSession(i);
-        if (ls->m_n160)
+        CSession *ls = l->GetSession(i);
+        if (ls->m_bStarted)
             continue;
-        if (memcmp(ls->m_szVersion, "SH3PC1.4", 9))
+        if (memcmp(ls->m_Info, "SH3PC1.4", 9))
             continue;
         CPageRecord *r = 0;
         for (unsigned int j = 0; j < m_nSessions; j++)
@@ -574,18 +574,18 @@ void CPageNetSession::PollConnecting(int dt)
             }
         if (!r)
             r = list[count++] = new CPageRecord;
-        r->m_b190 = ls->m_n160 != 0;
-        strcpy(r->m_szDesc, ls->m_szDesc);
-        strcpy(r->m_szA1, ls->m_szHost);
-        STAB_SEL(StabCopy(r->m_szName, ls->m_szName, sizeof r->m_szName), strcpy(r->m_szName, ls->m_szName));    // MP-02 (hardening)
+        r->m_b190 = ls->m_bStarted != 0;
+        strcpy(r->m_szDesc, ls->m_Address);
+        strcpy(r->m_szA1, ls->m_Version);
+        STAB_SEL(StabCopy(r->m_szName, ls->m_Name, sizeof r->m_szName), strcpy(r->m_szName, ls->m_Name));    // MP-02 (hardening)
         r->m_nId = ls->m_nId;
-        r->m_nMaxPlayers = ls->m_n16C;
-        r->m_n184 = ls->m_n168;
-        r->m_n1A0 = ls->m_n15C;
-        r->m_n19C = ls->m_n158;
+        r->m_nMaxPlayers = ls->m_nMaxPlayers;
+        r->m_n184 = ls->m_nFlags;
+        r->m_n1A0 = ls->m_nPing;
+        r->m_n19C = ls->m_nPort;
         r->m_n18C = 0;
         r->m_b183 = !r->Parse();
-        r->m_b191 = ls->m_n164 != 0;
+        r->m_b191 = ls->m_bLocked != 0;
     }
     ClearSessions();
     for (int k = 0; k < count; k++)
@@ -606,7 +606,7 @@ void CPageNetSession::PollGame(int dt)
     cn->SetChanged(0);
     SPagePlayer *list[PAGE_MAX_PLAYERS];
     unsigned int count = 0;
-    SClientPlayer *cp = 0;
+    SPlayerId *cp = 0;
     int it = pl->First(&cp);
     if (it != -1) {
         while (cp) {
@@ -618,8 +618,8 @@ void CPageNetSession::PollGame(int dt)
                 }
             list[count] = new SPagePlayer;
 found:
-            strcpy(list[count]->m_szName, cp->m_szName);
-            list[count]->m_n28 = cp->m_n14;
+            strcpy(list[count]->m_szName, cp->m_Name);
+            list[count]->m_n28 = cp->m_nPing;
             list[count]->m_nId = cp->m_nId;
             count++;
             pl->Next(&cp, it);

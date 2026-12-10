@@ -96,21 +96,8 @@ public:
 };
 
 // The master's LAN lobby (Lobby.cpp's ILobby) and ubi.com lobby (LobbyRemote.cpp's IRemoteLobby).
-// A session of the LAN lobby's list (the game-service library's record; our view).
-struct SLobbySession
-{
-    int  m_nId;                 // +0x000
-    char m_szName[0x31];        // +0x004
-    char m_szHost[0x81];        // +0x035
-    char m_szDesc[0x80];        // +0x0B6
-    char m_szVersion[0x22];     // +0x136
-    int  m_n158;                // +0x158
-    int  m_n15C;                // +0x15C
-    int  m_n160;                // +0x160
-    int  m_n164;                // +0x164
-    int  m_n168;                // +0x168
-    int  m_n16C;                // +0x16C
-};
+// A session of the lobby's list: Lobby.cpp's CSession (ILobby::GetSession).
+#include "Session.h"           // CSession
 
 class ILobbyView
 {
@@ -120,47 +107,14 @@ public:
     virtual short Refresh(int mode);                        // 6
     virtual void s07();
     virtual int GetSessionCount();                          // 8
-    virtual SLobbySession *GetSession(int i);               // 9
+    virtual CSession *GetSession(int i);                    // 9
     virtual int HasChanged();                               // 10
     virtual void SetChanged(int changed);                   // 11
 };
 
-// A session of the ubi.com lobby (LobbyRemote.cpp's SRemoteSession, Lobbies.h; FITTED copy of the
-// declaration: the page TUs do not include the lobby's STL header).
-struct SGameData
-{
-    int m_nMode;                        // +0x0
-    int m_nType;                        // +0x4
-    int m_n8;                           // +0x8
-    int m_nPort;                        // +0xC
-
-    SGameData() { m_nType = 3; m_nMode = 0; m_n8 = 0; m_nPort = 0; }
-};
-
-struct SRemoteSession
-{
-    char  m_szName[0x24];               // +0x000
-    int   m_nMaxPlayers;                // +0x024
-    int   m_nPlayers;                   // +0x028
-    char  m_szPassword[0x11];           // +0x02C
-    char  _pad3D[3];
-    SGameData m_Game;                   // +0x040
-    char  m_szHost[0x24];               // +0x050
-    int   m_nLobby;                     // +0x074
-    int   m_nId;                        // +0x078
-    char  m_szVersion[0x21];            // +0x07C
-    char  m_szInfo[0x23];               // +0x09D
-    int   m_nC0;                        // +0x0C0
-    int   m_nC4;                        // +0x0C4
-    char  m_szC8[0x64];                 // +0x0C8
-    int   m_n12C;                       // +0x12C
-    char  m_szAddr[0x81];               // +0x130
-    char  m_szAltAddr[0x83];            // +0x1B1
-    int   m_nPing;                      // +0x234
-    float m_fPingTimer;                 // +0x238
-
-    SRemoteSession(int port = 0);       // 0x10005bc0 (LobbyRemote.cpp)
-};
+// A session of the ubi.com lobby (LobbyRemote.cpp's; the page TUs do not include the lobby's STL header,
+// Lobbies.h).
+#include "RemoteSession.h"     // SGameData, SRemoteSession
 
 class IRemoteLobbyView
 {
@@ -297,14 +251,8 @@ public:
 };
 
 // The client's player interface (ID 0xAB0550BA; Client.cpp's IClientPlayers).  our view.
-// A player of the client's list (our view).
-struct SClientPlayer
-{
-    unsigned short m_nId;       // +0x00
-    char           _pad2;
-    char           m_szName[0x11];  // +0x03
-    int            m_n14;       // +0x14
-};
+// A player of the client's list (Client.cpp's).
+#include "PlayerId.h"          // SPlayerId
 
 // The client's session description (our view: the random seed at +0x1C0).
 struct SSessionDescView
@@ -318,8 +266,8 @@ class IClientPlayersView
 public:
     virtual void s00();
     virtual int GetHumanCount();                            // 1
-    virtual int First(SClientPlayer **p);                   // 2
-    virtual void Next(SClientPlayer **p, int it);           // 3
+    virtual int First(SPlayerId **p);                   // 2
+    virtual void Next(SPlayerId **p, int it);           // 3
     virtual void End(int it);                               // 4
     virtual void s05(); virtual void s06();
     virtual int GetMyId();                                  // 7
