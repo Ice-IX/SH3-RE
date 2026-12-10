@@ -167,9 +167,9 @@ extern char g_mapLabels[5][0x20];       // 0x554490
 #include "../game/GameSim.h"
 #include "../game/Terrain.h"
 inline CGameSim* GameScene() { return g_pGame->m_sim; }
-// SH3/input.h: the game's input (+0x855 dragging)
-struct CInputV : public sInput { char _pad_80c[0x855 - 0x80c]; bool m_dragging; };
-inline CInputV* GameInput() { return (CInputV*)sInput::Input; }
+#include "../SH3/input.h"                 // CGameInput: the game's input (m_dragging)
+//
+inline CGameInput* GameInput() { return (CGameInput*)sInput::Input; }
 // menubase: CMenuInput g_MenuInput 0x565560, g_MenuFocus_p3 0x565554, CMenuFontList (GetFont: out of line, 0x403e50);
 // the font is seen through menucontrols.h's CFont (its text painter, vtable slot 2)
 #include "menucontrols.h"
@@ -808,7 +808,7 @@ void CAttackMapView::Action(float dt)
 {
     CMapView::Action(dt);
     m_xform = GameScene()->m_player->world;
-    g_MenuInput.SetCursor(((CInputV*)sInput::Input)->m_dragging && !g_MenuFocus_p3 ? 8 : 0);
+    g_MenuInput.SetCursor(GameInput()->m_dragging && !g_MenuFocus_p3 ? 8 : 0);
 }
 
 // FUNCTION: SH3 0x004a49f0
