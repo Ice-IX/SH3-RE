@@ -28,24 +28,8 @@
 #ifndef SH3_STL_PAD    // VC7.1: empty (VS2022: vs/shared/toolchain_check.h)
 #define SH3_STL_PAD
 #endif
-// --- views of the client TU (our names; slot order of the client's player interface) ---
-struct SPlayerId;
-
-class IClientPlayers
-{
-public:
-    virtual void vf00() = 0;
-    virtual int GetPlayerCount() = 0;                       // 1
-    virtual void vf02() = 0;
-    virtual void vf03() = 0;
-    virtual void vf04() = 0;
-    virtual void vf05() = 0;
-    virtual SPlayerId *FindPlayerBySlot(short slot) = 0;    // 6
-    virtual void vf07() = 0;
-    virtual int GetMySlot() = 0;                            // 8
-    virtual void vf09() = 0;
-    virtual int GetMasterSlot() = 0;                        // 10
-};
+// --- the client TU ---
+#include "Client.h"            // SPlayerId, IClientPlayers
 
 // --- the file transfer: CFileMessage (net type 0x1F5) and the download manager (net type
 // 0x1F6).  FITTED: every name but CFileMessage (its creator's

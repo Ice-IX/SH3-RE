@@ -59,36 +59,7 @@ public:
 };
 
 // The game client (CClient, 0x3a4 bytes): the network interface at +0x1c.
-class CClientBase
-{
-public:
-    virtual ~CClientBase();
-    virtual void vf01(); virtual void vf02();
-    virtual void *Message(unsigned int iid, unsigned int a, unsigned int b);    // 3
-    int m_Base[6];              // +0x04
-};
-
-class INetClient
-{
-public:
-    virtual void vf00();
-    virtual void Action(float dt);                           // 1
-    virtual void vf02(); virtual void vf03(); virtual void vf04(); virtual void vf05();
-    virtual void vf06(); virtual void vf07(); virtual void vf08(); virtual void vf09();
-    virtual unsigned int GetTimeMs();                        // 10
-    virtual int Disconnect();                                // 11
-};
-
-class CClient : public CClientBase, public INetClient
-{
-public:
-    char  m_Data[0x39c - 0x20];
-    void *m_pSession;           // +0x39C
-    bool  m_bActive;            // +0x3A0
-
-    CClient();
-    virtual ~CClient();
-};
+#include "Client.h"            // CClient
 
 // The ubi.com (remote) lobby (0x5fc bytes, vftable 0x1004ee58; LobbyRemote.cpp).
 class CLobbyRemote
@@ -438,8 +409,8 @@ void Master::Action(float dt)
     g_PageModeAObj.Poll(*(int *)&dt);
     g_PageModeCObj.Poll(*(int *)&dt);
     g_PageModeBMain.Poll(*(int *)&dt);
-    if (m_pClient && m_pClient->m_pSession)
-        g_PageNetSession.SetB((int)m_pClient->m_pSession);
+    if (m_pClient && m_pClient->m_nReason)
+        g_PageNetSession.SetB(m_pClient->m_nReason);
     STAB_DO(if (m_pClient) StabMpPoll())    // MP-20: log the messages MessageNet had to drop (a session: the messenger exists)
     ReleaseMutex(m_hMutex);
 }
@@ -623,13 +594,12 @@ void *Master::GetCurrentPage()
     return m_pPage;
 }
 
-// Despite the (view) name this returns slot 11 of the client's connection interface, which in
-// Client.cpp is GetCallback: the pages pass the result to the messenger as its network callback.
+// Despite the name this returns the client's GetCallback (slot 11 of its connection interface): the pages pass the result to the messenger as its network callback.
 // FUNCTION: MULTIPLAYER 0x100082b0
 int Master::DisconnectClient()
 {
     if (m_pClient)
-        return m_pClient->Disconnect();
+        return (int)m_pClient->GetCallback();
     return 0;
 }
 
@@ -744,7 +714,7 @@ __forceinline void *QueryClientInterface(CClient *client)
         if (!client)
             return 0;
     }
-    return client->Message(IID_CLIENTIF, 0, 0);
+    return (void *)client->Message(IID_CLIENTIF, 0, 0);
 }
 
 // FUNCTION: MULTIPLAYER 0x100084e0
@@ -785,7 +755,7 @@ Master::~Master()
     StopThread();
     s_pStabMaster = 0;       // MP-107 (the worker has stopped)
     if (m_pClient)
-        m_pClient->m_bActive = false;
+        m_pClient->m_bOwnMessenger = false;
     ReleaseClient();
     ReleaseServer();
     ReleaseLobby();

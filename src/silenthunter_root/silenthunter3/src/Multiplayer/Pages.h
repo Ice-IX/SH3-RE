@@ -133,20 +133,8 @@ public:
     char           m_szHostA[0x81];                         // +0x571 (its first address)
 };
 
-// The client's connection (ID 0xAB0440BA; Client.cpp's IClientConnection).  our view.
-class IConnectionView
-{
-public:
-    virtual void s00(); virtual void s01();
-    virtual short Connect(char *host, unsigned short port, char *user, char *password, int mode);   // 2
-    virtual void s03();
-    virtual bool IsConnected();                             // 4
-    virtual bool IsJoined();                                // 5
-    virtual void s06();
-    virtual int HasChanged();                               // 7
-    virtual void SetChanged(int changed);                   // 8
-    virtual void GetDisconnectReason(int *code, char *text);    // 9
-};
+// The client's interfaces: players (ID 0xAB0550BA), connection (0xAB0440BA), barriers (0xBAC27C49).
+#include "Client.h"            // IClientPlayers, IClientConnection, IClientBarriers, CClient
 
 // The master's interface (ID 0xAB0220BA; Master.cpp's IMaster).  our view: placeholder slots.
 class IPageDownload;
@@ -239,46 +227,6 @@ public:
     virtual bool DeleteSessionInfo(SServerInfo *p);         // 34
 };
 
-// The client's player interface (ID 0xAB0550BA; Client.cpp's IClientPlayers).  our view.
-// A player of the client's list (Client.cpp's).
-#include "PlayerId.h"          // SPlayerId
-
-// The client's session description (our view: the random seed at +0x1C0).
-struct SSessionDescView
-{
-    char         _pad[0x1c0];
-    unsigned int m_nSeed;       // +0x1C0
-};
-
-class IClientPlayersView
-{
-public:
-    virtual void s00();
-    virtual int GetHumanCount();                            // 1
-    virtual int First(SPlayerId **p);                   // 2
-    virtual void Next(SPlayerId **p, int it);           // 3
-    virtual void End(int it);                               // 4
-    virtual void s05(); virtual void s06();
-    virtual int GetMyId();                                  // 7
-    virtual int GetMySlot();                                // 8
-    virtual int GetMasterId();                              // 9
-    virtual int GetMasterSlot();                            // 10
-    virtual int HasMap();                                   // 11
-    virtual int GetSessionDesc();                           // 12
-    virtual short *GetStartInfo();                          // 13
-    virtual SSessionDescView *GetDesc();                    // 14
-    virtual void s15(); virtual void s16();
-    virtual unsigned char GetSlot(unsigned short id);       // 17
-};
-
-// The client's barriers (ID 0xBAC27C49; Client.cpp's IClientBarriers).  our view.
-class IBarrierView
-{
-public:
-    virtual void s00();
-    virtual short Set(int id);                              // 1
-    virtual bool IsSet(int id);                             // 2
-};
 
 // The download manager the session page creates through the master (+0x4064; FileTransfer.cpp's
 // IGSDownload, made by IMaster::NewConfig).  our view.
@@ -302,13 +250,13 @@ __forceinline IMasterView *QueryMaster()
     return (IMasterView *)inst->Message(0xAB0220BA, 0, 0);
 }
 
-__forceinline IClientPlayersView *QueryPlayers()
+__forceinline IClientPlayers *QueryPlayers()
 {
     IMasterView *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
     if (!c)
         return 0;
-    return (IClientPlayersView *)c->Message(0xAB0550BA, 0, 0);
+    return (IClientPlayers *)c->Message(0xAB0550BA, 0, 0);
 }
 
 // The replay file converter (Replay.cpp's IReplayConverter; our view).
@@ -326,22 +274,22 @@ struct SSavePaths
     char *m_pFile;
 };
 
-__forceinline IBarrierView *QueryBarriers()
+__forceinline IClientBarriers *QueryBarriers()
 {
     IMasterView *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
     if (!c)
         return 0;
-    return (IBarrierView *)c->Message(0xBAC27C49, 0, 0);
+    return (IClientBarriers *)c->Message(0xBAC27C49, 0, 0);
 }
 
-__forceinline IConnectionView *QueryConnection()
+__forceinline IClientConnection *QueryConnection()
 {
     IMasterView *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
     if (!c)
         return 0;
-    return (IConnectionView *)c->Message(0xAB0440BA, 0, 0);
+    return (IClientConnection *)c->Message(0xAB0440BA, 0, 0);
 }
 
 class IPageCallback
@@ -401,7 +349,7 @@ public:
     virtual void SetCallback(IPageCallback *cb) {}
     virtual int GetMaster(bool slot)
     {
-        IClientPlayersView *p = QueryPlayers();
+        IClientPlayers *p = QueryPlayers();
         if (slot)
             return p->GetMasterSlot();
         return p->GetMasterId();

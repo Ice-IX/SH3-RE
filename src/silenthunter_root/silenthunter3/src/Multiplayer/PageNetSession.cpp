@@ -197,11 +197,11 @@ void CPageNetSession::PollJoining(int dt)
             return;
         }
         MsgNet::GetDefaultMessenger()->vf10(m2->DisconnectClient());   // the client's net callback, see Master.cpp
-        IConnectionView *c = (IConnectionView *)GetConnection(0);
-        short res = c->Connect(r->m_szHostA, r->m_nPort, r->m_szUser, r->m_szPassword, 0);
+        IClientConnection *c = (IClientConnection *)GetConnection(0);
+        short res = c->Connect((int)r->m_szHostA, r->m_nPort, (int)r->m_szUser, (int)r->m_szPassword, 0);
         // a connection error (-1100..-1106) on the first address: try the host's other address
         if (res >= -1106 && res <= -1100)
-            res = c->Connect(r->m_szHostB, r->m_nPort, r->m_szUser, r->m_szPassword, 0);
+            res = c->Connect((int)r->m_szHostB, r->m_nPort, (int)r->m_szUser, (int)r->m_szPassword, 0);
         if (res < 0) {
             SetB(res);
             OnMessage(0, 0);
@@ -221,8 +221,8 @@ fail:
 // FUNCTION: MULTIPLAYER 0x1000cad0
 void CPageNetSession::PollLobby(int dt)
 {
-    IConnectionView *cn = QueryConnection();
-    IClientPlayersView *pl = QueryPlayers();
+    IClientConnection *cn = QueryConnection();
+    IClientPlayers *pl = QueryPlayers();
     if (!cn || !cn->IsConnected() || !pl) {
         int code;
         STAB_ORIG(cn->GetDisconnectReason(&code, 0)) STAB_DO(if (cn) cn->GetDisconnectReason(&code, 0); else code = 0x1393)    // MP-28: no client: "connection lost"
@@ -232,9 +232,9 @@ void CPageNetSession::PollLobby(int dt)
     }
     if (!cn->IsJoined())
         return;
-    if (*pl->GetStartInfo() == 0)
+    if (pl->GetMe()->m_nId == 0)
         return;
-    if (!pl->GetSessionDesc())
+    if (!pl->GetMaster())
         return;
     if (!InitNet(0, 0, 1)) {
         OnMessage(0, 0);
@@ -267,12 +267,12 @@ void CPageNetSession::CheckServer(int arg)
 void CPageNetSession::PollStarting(int dt)
 {
     IMasterView *m = QueryMaster();
-    IConnectionView *cn = QueryConnection();
-    IBarrierView *bar = QueryBarriers();
-    IClientPlayersView *pl = QueryPlayers();
+    IClientConnection *cn = QueryConnection();
+    IClientBarriers *bar = QueryBarriers();
+    IClientPlayers *pl = QueryPlayers();
     if (cn && cn->IsJoined() && pl) {
         if (m && bar && m_pDownload) {
-            if (bar->IsSet(0))
+            if (bar->IsBarrierSet(0))
                 SetB(0x29b);
             else
                 SetC(8);
@@ -292,7 +292,7 @@ void CPageNetSession::PollStarting(int dt)
 void CPageNetSession::PollLoading(int dt)
 {
     IMasterView *m = QueryMaster();
-    IConnectionView *cn = QueryConnection();
+    IClientConnection *cn = QueryConnection();
     if (cn && cn->IsJoined()) {
         if (m && m_pDownload) {
             m_pDownload->Update(dt);
@@ -355,8 +355,8 @@ bool CPageNetSession::Request2(SPageEntry *e)
     if (m->CreateClient() < 0)
         return false;
     MsgNet::GetDefaultMessenger()->vf10(m->DisconnectClient());
-    IConnectionView *cn = QueryConnection();
-    if (cn->Connect(s->m_szA1, (unsigned short)s->m_n19C, e->m_Name, e->m_Text, 0) < 0) {
+    IClientConnection *cn = QueryConnection();
+    if (cn->Connect((int)s->m_szA1, (unsigned short)s->m_n19C, (int)e->m_Name, (int)e->m_Text, 0) < 0) {
         m->ReleaseClient();
         return false;
     }
@@ -429,18 +429,18 @@ bool CPageNetSession::Request4(SPageEntry *e)
     }
     MsgNet::GetDefaultMessenger()->vf10(m->DisconnectClient());
     int port = rec->GetPort();
-    IConnectionView *cn = (IConnectionView *)GetConnection(0);
-    if (cn->Connect("127.0.0.1", port, rec->m_sz173, rec->m_szPassword, 0) < 0) {
+    IClientConnection *cn = (IClientConnection *)GetConnection(0);
+    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
         m->ReleaseClient();
         m->ReleaseServer();
         return false;
     }
     SetC(5);
-    IClientPlayersView *pl = (IClientPlayersView *)GetClientInterface(0);
+    IClientPlayers *pl = (IClientPlayers *)GetClientInterface(0);
     int i = 0;
     if (pl) {
 top:     // FITTED: the goto keeps the wait loop top-tested (codegen-recipes item 6)
-        while (*pl->GetStartInfo() == 0 && !pl->GetSessionDesc() && i < 32) {
+        while (pl->GetMe()->m_nId == 0 && !pl->GetMaster() && i < 32) {
             ((sController *)GetMasterInstance())->Action(0);
             i++;
             goto top;
@@ -500,7 +500,7 @@ void CPageNetSession::ClearPlayers()
 // FUNCTION: MULTIPLAYER 0x1000d6c0
 void CPageNetSession::CopyPlayers()
 {
-    IClientPlayersView *pl = QueryPlayers();
+    IClientPlayers *pl = QueryPlayers();
     ClearPlayersB();
     for (unsigned int i = 0; i < m_nPlayersA; i++) {
         SPagePlayer *p = new SPagePlayer;
@@ -510,7 +510,7 @@ void CPageNetSession::CopyPlayers()
         p->m_b21 = src->m_b21;
         strcpy(p->m_szName, src->m_szName);
         strcpy(p->m_sz10, src->m_sz10);
-        p->m_nId = pl->GetSlot((unsigned short)src->m_nId);
+        p->m_nId = pl->GetSlotById((unsigned short)src->m_nId);
         p->m_n28 = src->m_n28;
         p->m_bLeft = false;
         p->m_b24 = false;
@@ -599,15 +599,15 @@ void CPageNetSession::PollConnecting(int dt)
 // FUNCTION: MULTIPLAYER 0x1000db50
 void CPageNetSession::PollGame(int dt)
 {
-    IConnectionView *cn = QueryConnection();
-    IClientPlayersView *pl = QueryPlayers();
-    if (!cn->HasChanged())
+    IClientConnection *cn = QueryConnection();
+    IClientPlayers *pl = QueryPlayers();
+    if (!cn->IsChanged())
         return;
     cn->SetChanged(0);
     SPagePlayer *list[PAGE_MAX_PLAYERS];
     unsigned int count = 0;
     SPlayerId *cp = 0;
-    int it = pl->First(&cp);
+    int it = pl->BeginPlayers(&cp);
     if (it != -1) {
         while (cp) {
             for (unsigned int i = 0; i < m_nPlayersA; i++)
@@ -622,9 +622,9 @@ found:
             list[count]->m_n28 = cp->m_nPing;
             list[count]->m_nId = cp->m_nId;
             count++;
-            pl->Next(&cp, it);
+            pl->NextPlayer(&cp, (int *)it);           // the iterator is a heap int (CClient::BeginPlayers)
         }
-        pl->End(it);
+        pl->EndPlayers(it);
     }
     ClearPlayers();
     for (unsigned int k = 0; k < count; k++)
@@ -645,8 +645,8 @@ found:
 // FUNCTION: MULTIPLAYER 0x1000dda0
 void CPageNetSession::PollHosting(int dt)
 {
-    IConnectionView *cn = QueryConnection();
-    IClientPlayersView *pl = QueryPlayers();
+    IClientConnection *cn = QueryConnection();
+    IClientPlayers *pl = QueryPlayers();
     if (cn) {
         int code;
         cn->GetDisconnectReason(&code, 0);
@@ -665,8 +665,8 @@ void CPageNetSession::PollRunning(int dt)
 {
     IMasterView *m = QueryMaster();
     sRuntimeInstance *c;
-    IConnectionView *cn;
-    if (m && (c = m->GetClient()) != 0 && (cn = (IConnectionView *)c->Message(0xAB0440BA, 0, 0)) != 0
+    IClientConnection *cn;
+    if (m && (c = m->GetClient()) != 0 && (cn = (IClientConnection *)c->Message(0xAB0440BA, 0, 0)) != 0
         && cn->IsJoined()) {
         PollGame(dt);
         return;
@@ -873,8 +873,8 @@ bool CPageNetSession::Request5(SPageEntry *e)
     }
     MsgNet::GetDefaultMessenger()->vf10(m->DisconnectClient());
     int port = rec->GetPort();
-    IConnectionView *cn = (IConnectionView *)GetConnection(0);
-    if (cn->Connect("127.0.0.1", port, rec->m_sz173, rec->m_szPassword, 0) < 0) {
+    IClientConnection *cn = (IClientConnection *)GetConnection(0);
+    if (cn->Connect((int)"127.0.0.1", port, (int)rec->m_sz173, (int)rec->m_szPassword, 0) < 0) {
         SetB(0x138f);
         m->ReleaseClient();
         m->ReleaseServer();
@@ -928,9 +928,9 @@ bool CPageNetSession::Request6(SPageEntry *e)
         SetB(0x29b);
         return false;
     }
-    IClientPlayersView *pl = QueryPlayers();
-    SSessionDescView *sd = STAB_SEL(pl ? pl->GetDesc() : 0, pl->GetDesc());    // MP-28
-    IBarrierView *bar = QueryBarriers();
+    IClientPlayers *pl = QueryPlayers();
+    CSessionDesc *sd = STAB_SEL(pl ? pl->GetSession() : 0, pl->GetSession());    // MP-28
+    IClientBarriers *bar = QueryBarriers();
     if (!sd || !bar) {
         SetB(0x29b);
         return false;
@@ -939,16 +939,16 @@ bool CPageNetSession::Request6(SPageEntry *e)
     if (r && r->IsInLan())
         r->LeaveSession();
     sp->m_nC = 0;
-    sp->m_nHumans = pl->GetHumanCount();
+    sp->m_nHumans = pl->GetPlayerCount();
     sp->m_nMasterSlot = pl->GetMasterSlot();
     sp->m_nMySlot = pl->GetMySlot();
     CopyPlayers();
     if (!InitNet(sp->m_nMySlot, sp->m_nMySlot, sp->m_nMasterSlot == sp->m_nMySlot))
         return false;
-    StartRecording(sd->m_nSeed);
+    StartRecording(*(unsigned int *)(sd + 1));
     if (!sp->m_nHumans)
         Trace("PageNetSession: Action: Error! No human players!");
-    RandomSeed(sd->m_nSeed);
+    RandomSeed(*(unsigned int *)(sd + 1));
     m_pDownload = m->NewConfig();
     if (!m_pDownload) {
         OnMessage(0, 0);
@@ -958,11 +958,11 @@ bool CPageNetSession::Request6(SPageEntry *e)
         m_pDownload->AddFile("Data/Cfg/PlayerSettings.cfg");
     else
         m_pDownload->Send("Data/Cfg/PlayerSettings.cfg", 0);
-    if (!pl->HasMap() || m->GetMode() == 2)
+    if (!pl->IsMaster() || m->GetMode() == 2)
         m_pDownload->AddFile("Data/Cfg/themap.map");
     else
         m_pDownload->Load("Data/Cfg/themap.map", 0);
-    if (bar->Set(0) < 0)
+    if (bar->SetBarrier(0) < 0)
         return false;
     SetC(7);
     SetB(0x29a);
