@@ -1687,9 +1687,9 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
     }
     int n = 0;
     for (int i = 0; i < sim->m_units->m_destroyed.m_nCount; i++) {
-        SPlatformView *pl = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
+        CPlatform *pl = sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
         if (pl) {
-            renown = STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_tonnage * realism + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
+            renown = STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_fRenown * realism + renown;   // side factor ([RENOWN] NEUTRAL/ALLIED/AXIS) x the unit's renown value x realism
             if (STAB_SEL(u->m_eType >= 0 && u->m_eType <= 104 && n < 100, u->m_eType >= 0 && u->m_eType <= 104)) {   // ships: warships 0..13, merchants 100..104 (aircraft are 300..306)   // SIM-213: m_sunkShips[100]; a side outside 0..2 gives no renown
                 STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_pszName, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_name, u->m_pszName))   // SIM-213: 0x1e-byte field
                 STAB_DO(StabCopy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_pszClass, 0x1e)) STAB_ORIG(strcpy(m_patrols[career][patrol].m_sunkShips[n].m_class, u->m_pszClass))
@@ -1720,7 +1720,7 @@ void CGameInfo::UpdateRenownInPatrol(CGameSim *sim)
             }
             if (u->m_eType >= 300 && u->m_eType <= 306)
                 nPlanes++;
-            float r = STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_tonnage;
+            float r = STAB_SEL((unsigned)u->m_nSide < 3 ? m_sideRenown[u->m_nSide] : 0.0f, m_sideRenown[u->m_nSide]) * pl->m_fRenown;
             if (r > 0)
                 m_careers[career][patrol].m_experience += r * realism;
         }
@@ -1799,12 +1799,12 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
         int n = nWarType[w];
         nWarships += n;
         for (wi = 0; wi < n; wi++) {
-            SPlatformView *pl = (SPlatformView *)sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameWarShips[w][wi]);
+            CPlatform *pl = sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameWarShips[w][wi]);
             if (pl) {
-                renown += m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_tonnage;
-                m_patrols[career][patrol].m_warshipTonnageSunk += pl->m_24;
-                if (m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_tonnage > 0)
-                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_tonnage;
+                renown += m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_fRenown;
+                m_patrols[career][patrol].m_warshipTonnageSunk += pl->m_fDisplacement;
+                if (m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_fRenown > 0)
+                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_0c0[w][wi]] * pl->m_fRenown;
             }
         }
     }
@@ -1813,12 +1813,12 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
     for (m = 0; m < 4; m++) {
         nMerchants += m_patrols[career][patrol].m_289c[m];
         for (mi = 0; mi < m_patrols[career][patrol].m_289c[m]; mi++) {
-            SPlatformView *pl = (SPlatformView *)sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameMerchant[m][mi]);
+            CPlatform *pl = sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameMerchant[m][mi]);
             if (pl) {
-                renown += m_sideRenown[m_patrols[career][patrol].m_merchantShipsSide[m][mi]] * pl->m_tonnage;
-                m_patrols[career][patrol].m_merchantTonnageSunk += pl->m_24;
-                if (m_sideRenown[m_patrols[career][patrol].m_merchantShipsSide[m][mi]] * pl->m_tonnage > 0)
-                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_merchantShipsSide[m][mi]] * pl->m_tonnage;
+                renown += m_sideRenown[m_patrols[career][patrol].m_merchantShipsSide[m][mi]] * pl->m_fRenown;
+                m_patrols[career][patrol].m_merchantTonnageSunk += pl->m_fDisplacement;
+                if (m_sideRenown[m_patrols[career][patrol].m_merchantShipsSide[m][mi]] * pl->m_fRenown > 0)
+                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_merchantShipsSide[m][mi]] * pl->m_fRenown;
             }
         }
     }
@@ -1827,12 +1827,12 @@ void CGameInfo::UpdateRenownForTest(CGameSim *sim)
     for (a = 0; a < 7; a++) {
         nPlanes += m_patrols[career][patrol].m_334c[a];
         for (ai = 0; ai < m_patrols[career][patrol].m_334c[a]; ai++) {
-            SPlatformView *pl = (SPlatformView *)sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameAircraft[a][ai]);
+            CPlatform *pl = sim->m_simData->m_platforms.FindPlatformByName(m_patrols[career][patrol].m_classNameAircraft[a][ai]);
             if (pl) {
-                renown += m_sideRenown[m_patrols[career][patrol].m_aircraftSide[a][ai]] * pl->m_tonnage;
-                planeTonnage += pl->m_24;
-                if (m_sideRenown[m_patrols[career][patrol].m_aircraftSide[a][ai]] * pl->m_tonnage > 0)
-                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_aircraftSide[a][ai]] * pl->m_tonnage;
+                renown += m_sideRenown[m_patrols[career][patrol].m_aircraftSide[a][ai]] * pl->m_fRenown;
+                planeTonnage += pl->m_fDisplacement;
+                if (m_sideRenown[m_patrols[career][patrol].m_aircraftSide[a][ai]] * pl->m_fRenown > 0)
+                    m_careers[career][patrol].m_experience += m_sideRenown[m_patrols[career][patrol].m_aircraftSide[a][ai]] * pl->m_fRenown;
             }
         }
     }
@@ -5286,14 +5286,14 @@ void CGameInfo::UpdateExamScore(CGameSim *sim, bool ships)
     for (int i = 0; i < sim->m_units->m_destroyed.m_nCount; i++) {
         if (ships) {
             if ((u->m_eType >= 0 && u->m_eType <= 13) || (u->m_eType >= 100 && u->m_eType <= 104)) {
-                SPlatformView *p = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
+                CPlatform *p = sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
                 if (p)
-                    tonnage += p->m_tonnage;
+                    tonnage += p->m_fRenown;      // (sic: the renown value, as the original)
             }
         } else if (u->m_eType >= 300 && u->m_eType <= 306) {
-            SPlatformView *p = (SPlatformView *)sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
+            CPlatform *p = sim->m_simData->m_platforms.FindPlatform(u->m_pszClass, u->m_eType);
             if (p)
-                tonnage += p->m_tonnage;
+                tonnage += p->m_fRenown;      // (sic: the renown value, as the original)
         }
         u = (CDestroyedUnit *)u->next;
     }

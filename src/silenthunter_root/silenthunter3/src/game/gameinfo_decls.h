@@ -56,7 +56,7 @@ bool IsBowAspect(class CEarthCoords *pos, float *dir, CEarthCoords *target, floa
 // The simulation data (CSimData; platforms library at +0x40).
 // CPlatform's tonnage (+0x24) and renown value (+0x28; the field is named m_tonnage, but
 // every renown sum multiplies it, while the tonnage sums take m_24).
-struct SPlatformView { PAD(0, 0x24); float m_24; float m_tonnage; };   // +0x24 tonnage, +0x28 renown value
+// (the sunk units' platforms: SimData's CPlatform, m_fDisplacement +0x24 and m_fRenown +0x28)
 
 #include "../Mission/Logging.h"   // CLogbook, CLogText (vtable 0x5237a4: Load, Save; no destructor slot)
 
