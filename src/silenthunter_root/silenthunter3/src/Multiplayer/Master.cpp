@@ -39,18 +39,7 @@ using namespace MsgNet;
 // --- views of the objects the master owns (FITTED: slot placeholders, the layout is attested) ---
 
 // LAN lobby (CLobby, 0x124 bytes, vftable 0x1004efe4).
-class CLobby
-{
-public:
-    CLobby();
-    virtual ~CLobby();
-    virtual short Init(void *owner);                         // 1
-    virtual void vf02();
-    virtual void Action(float dt);                           // 3
-    virtual void vf04();
-    virtual short Connect(char *name, char *password);       // 5
-    char m_Data[0x124 - 4];
-};
+#include "Lobby.h"             // CLobby
 
 #include "ServerInfo.h"    // SServerInfo (SessionInfo.cpp)
 
@@ -428,7 +417,7 @@ void Master::Action(float dt)
 {
     WaitForSingleObject(m_hMutex, INFINITE);
     if (m_pLobby)
-        m_pLobby->Action(dt);
+        m_pLobby->Poll(dt);
     if (m_pServer)
         m_pServer->Action();
     if (m_pClient)
@@ -810,7 +799,7 @@ Master::~Master()
         msg->vf10(0);
 }
 
-// (slot 5 of the view is CLobby::Join, i.e. the library lobby's SetName: the name the lobby is
+// (CLobby::Join is the library lobby's SetName: the name the lobby is
 // entered with (LAN: only stored; ubi.com lobby: an auth request).  The hard-coded name "Ioan" is
 // in the original.)
 // FUNCTION: MULTIPLAYER 0x10008710
@@ -821,7 +810,7 @@ short Master::CreateLobby(void *owner)
     if (!m_pLobby)
         return MPERR_NOMEM;
     short r;
-    if (m_pLobby->Init(owner) < 0 || (r = m_pLobby->Connect("Ioan", "")) < 0) {
+    if (m_pLobby->Init((char *)owner) < 0 || (r = m_pLobby->Join((void *)"Ioan", (void *)"")) < 0) {
         ReleaseLobby();
         return MPERR_FAILED;
     }

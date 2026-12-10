@@ -99,18 +99,7 @@ public:
 // A session of the lobby's list: Lobby.cpp's CSession (ILobby::GetSession).
 #include "Session.h"           // CSession
 
-class ILobbyView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05();
-    virtual short Refresh(int mode);                        // 6
-    virtual void s07();
-    virtual int GetSessionCount();                          // 8
-    virtual CSession *GetSession(int i);                    // 9
-    virtual int HasChanged();                               // 10
-    virtual void SetChanged(int changed);                   // 11
-};
+#include "Lobby.h"             // ILobby, CLobby
 
 // A session of the ubi.com lobby (LobbyRemote.cpp's; the page TUs do not include the lobby's STL header,
 // Lobbies.h).
@@ -220,7 +209,7 @@ public:
     virtual void s00();
     virtual short CreateLobby(void *owner);                 // 1
     virtual short ReleaseLobby();                           // 2
-    virtual ILobbyView *GetLobby();                         // 3
+    virtual CLobby *GetLobby();                             // 3
     virtual short CreateServer(SServerInfo *info, int arg); // 4
     virtual short ReleaseServer();                          // 5
     virtual void s06();

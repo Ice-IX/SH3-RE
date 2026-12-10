@@ -152,7 +152,7 @@ int GetConnection(sRuntimeInstance *client)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c860
-ILobbyView *GetLobby(IMasterView *m)
+ILobby *GetLobby(IMasterView *m)
 {
     if (!m) {
         m = QueryMaster();
@@ -326,7 +326,7 @@ bool CPageNetSession::Connect(int arg)
     IMasterView *m = QueryMaster();
     if (m->CreateLobby(0) < 0)
         return false;
-    ILobbyView *l = GetLobby(m);
+    ILobby *l = GetLobby(m);
     if (l)
         l->Refresh(1);
     SetC(1);
@@ -548,12 +548,12 @@ void CPageNetSession::StartRecording(int arg)
 void CPageNetSession::PollConnecting(int dt)
 {
     IMasterView *m = QueryMaster();
-    ILobbyView *l = m ? m->GetLobby() : 0;
+    ILobby *l = m ? m->GetLobby() : 0;
     if (!l) {
         OnMessage(0, 0);
         return;
     }
-    if (!l->HasChanged())
+    if (!l->IsChanged())
         return;
     l->SetChanged(0);
     int n = l->GetSessionCount();
@@ -680,7 +680,7 @@ void CPageNetSession::PollRunning(int dt)
 bool CPageNetSession::Leave(int arg)
 {
     IMasterView *m;
-    ILobbyView *l;
+    ILobby *l;
     IRemoteLobbyView *r;
     switch (GetC()) {
     case 0:
