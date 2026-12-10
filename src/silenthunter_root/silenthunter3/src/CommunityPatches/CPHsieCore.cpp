@@ -36,11 +36,7 @@ struct SCrewRec;
 extern SCrewRec g_crew[];                   // 0x5f6238 (SH3/GameShared.h; 0xe4 bytes each)
 extern int g_CampaignMode;                  // 0x5f603c (game/gameinfo_decls.h)
 float RandomFloat(float lo, float hi);      // 0x417ee0 (SH3/Pages/PageBarracks.cpp)
-class OrdersQueue                           // sh3commands/InOutCmd/AI_SM_Actions.h (only the member used here)
-{
-public:
-    static void Report(int station, int msg, int type, float value);   // 0x516b20
-};
+#include "../sh3commands/InOutCmd/AI_SM_Actions.h"   // OrdersQueue::Report 0x516b20
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings (Menubase)
 
 namespace
