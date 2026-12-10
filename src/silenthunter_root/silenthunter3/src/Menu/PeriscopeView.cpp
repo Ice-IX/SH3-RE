@@ -448,25 +448,12 @@ void CPeriscopeView::ResetAlpha()
 // SimData.h (EUnitType)
 char* GetDisplayName(char* name, EUnitType type);
 char* GetClassCatName(EUnitType type);
-// Mission CTDC's solution fields (TDC_UNSET 0xd01502f9: not set) and the source contact's unit.
-struct STDCValuesV {
-    char _pad_00[0x64];
-    float m_range;                      // +0x64
-    float m_aob;                        // +0x68
-    float m_speed;                      // +0x6c
-    float m_70;                         // +0x70
-    char _pad_74[0x9c - 0x74];
-    float m_bearing;                    // +0x9c
-};
-struct SUnitClassV {
-    char _pad_00[8];
-    char* m_name;                       // +0x08
-    EUnitType m_type;                   // +0x0c
-    char _pad_10[0x20 - 0x10];
-    float m_20;                         // +0x20
-};
+// The TDC's observed values (CTDC, TDC_UNSET 0xd01502f9: not set); the source contact's platform (SimData CPlatform,
+// through its SPlatformInfo).
+#include "../Mission/MisContacts.h"                                          // sUnitContact::m_pInfo / m_pDisplayInfo
+#include "../Mission/PlatformsInfo.h"                                        // SPlatformInfo::m_pPlatform
 #define TDC_IS_UNSET(f) (*(unsigned int*)&(f) == 0xd01502f9)
-#define CONTACT_CLASS(c, off) (*(SUnitClassV***)((char*)(c) + (off)))
+#line 539
 
 // sh3.exe copies "-" from 0x529be4 (first .rdata item of the TU) with the generic strcpy byte loop:
 // the literal reaches strcpy through a local pointer (strcpy(text, "-") is folded into a word store).
@@ -481,7 +468,7 @@ void CPeriscopeView::UpdateDisplay(float dt, bool active)
 {
     if (!g_pSubWeapon)
         return;
-    STDCValuesV* tdc = (STDCValuesV*)g_pSubWeapon->m_pTDC;
+    CTDC* tdc = g_pSubWeapon->m_pTDC;
     if (!tdc)
         return;
     float heading; const char* dash = s_dash;
@@ -494,11 +481,11 @@ void CPeriscopeView::UpdateDisplay(float dt, bool active)
     if (c) {
         g_pSubWeapon->SetObsBearing(heading);
         char* name;
-        if (CONTACT_CLASS(c, 0x118) && *CONTACT_CLASS(c, 0x118)) {
-            SUnitClassV* u = *CONTACT_CLASS(c, 0x118);
-            name = GetDisplayName(u->m_name, u->m_type);
+        if (c->m_pDisplayInfo && c->m_pDisplayInfo->m_pPlatform) {
+            CPlatform* u = c->m_pDisplayInfo->m_pPlatform;
+            name = GetDisplayName(u->m_szClassName, (EUnitType)u->m_eType);
         } else
-            name = GetClassCatName((*CONTACT_CLASS(c, 0x114))->m_type);
+            name = GetClassCatName((EUnitType)c->m_pInfo->m_pPlatform->m_eType);
         if (STAB_FIX(PeriscopeNameLength))   // UI-34 (B, PeriscopeNameLength): cut at 31 characters, no spill into m_texts[1..]
             sprintf(m_texts[0], "%.*s", (int)sizeof(m_texts[0]) - 1, name ? name : "");
         else
@@ -512,8 +499,8 @@ void CPeriscopeView::UpdateDisplay(float dt, bool active)
     }
     switch (m_1c4) {
     case 1:
-        if (c && CONTACT_CLASS(c, 0x118)) {
-            int n = (int)(*CONTACT_CLASS(c, 0x118))->m_20;
+        if (c && c->m_pDisplayInfo) {
+            int n = (int)c->m_pDisplayInfo->m_pPlatform->m_fMast;
             sprintf(m_texts[4], "%d\t%s", n, g_MenuStrings.GetString(0xa8d));
         } else
             strcpy(m_texts[4], dash);
@@ -521,50 +508,50 @@ void CPeriscopeView::UpdateDisplay(float dt, bool active)
             strcpy(m_texts[5], dash);
         else
             sprintf(m_texts[5], "%.1f\t%s", m_7c - 0.049f, g_MenuStrings.GetString(0xa95));
-        if (TDC_IS_UNSET(tdc->m_70))
+        if (TDC_IS_UNSET(tdc->m_f70))
             strcpy(m_texts[1], dash);
         else {
-            int n = (int)tdc->m_70;
+            int n = (int)tdc->m_f70;
             sprintf(m_texts[1], "%d\t%s", n, g_MenuStrings.GetString(0xa8d));
         }
         break;
     case 2:
-        if (TDC_IS_UNSET(tdc->m_70))
+        if (TDC_IS_UNSET(tdc->m_f70))
             strcpy(m_texts[2], dash);
         else
-            sprintf(m_texts[2], "%d\t%s", (int)(float)fabs(tdc->m_70),
-                    g_MenuStrings.GetString(tdc->m_70 < 0.0f ? 0xa90 : 0xa91));
+            sprintf(m_texts[2], "%d\t%s", (int)(float)fabs(tdc->m_f70),
+                    g_MenuStrings.GetString(tdc->m_f70 < 0.0f ? 0xa90 : 0xa91));
         break;
     case 3:
-        if (TDC_IS_UNSET(tdc->m_70))
+        if (TDC_IS_UNSET(tdc->m_f70))
             strcpy(m_texts[3], dash);
         else
-            sprintf(m_texts[3], "%d\t%s", (int)(float)fabs(tdc->m_70), g_MenuStrings.GetString(0xa8c));
+            sprintf(m_texts[3], "%d\t%s", (int)(float)fabs(tdc->m_f70), g_MenuStrings.GetString(0xa8c));
         if (TDC_IS_UNSET(m_80))
             strcpy(m_texts[6], dash);
         else
             sprintf(m_texts[6], "%.0f\t%s", m_80, g_MenuStrings.GetString(0xa8b));
         break;
     default:
-        if (TDC_IS_UNSET(tdc->m_range))
+        if (TDC_IS_UNSET(tdc->m_fObsRange))
             strcpy(m_texts[1], dash);
         else {
-            int n = (int)tdc->m_range;
+            int n = (int)tdc->m_fObsRange;
             sprintf(m_texts[1], "%d\t%s", n, g_MenuStrings.GetString(0xa8d));
         }
-        if (TDC_IS_UNSET(tdc->m_aob))
+        if (TDC_IS_UNSET(tdc->m_fObsAoB))
             strcpy(m_texts[2], dash);
         else
-            sprintf(m_texts[2], "%d\t%s", (int)(float)fabs(tdc->m_aob),
-                    g_MenuStrings.GetString(tdc->m_aob < 0.0f ? 0xa90 : 0xa91));
-        if (TDC_IS_UNSET(tdc->m_speed))
+            sprintf(m_texts[2], "%d\t%s", (int)(float)fabs(tdc->m_fObsAoB),
+                    g_MenuStrings.GetString(tdc->m_fObsAoB < 0.0f ? 0xa90 : 0xa91));
+        if (TDC_IS_UNSET(tdc->m_fObsSpeed))
             strcpy(m_texts[3], dash);
         else
-            sprintf(m_texts[3], "%d\t%s", (int)(float)fabs(tdc->m_speed), g_MenuStrings.GetString(0xa8c));
+            sprintf(m_texts[3], "%d\t%s", (int)(float)fabs(tdc->m_fObsSpeed), g_MenuStrings.GetString(0xa8c));
         break;
     }
     char buf[8];
-    sprintf(buf, "%03d", (int)(float)fabs(tdc->m_bearing));
+    sprintf(buf, "%03d", (int)(float)fabs(tdc->m_fFireAngle));
     m_digits[0][0] = buf[0];
     m_digits[1][0] = buf[1];
     m_digits[2][0] = buf[2];
@@ -855,14 +842,8 @@ CPeriscopeKeys::CPeriscopeKeys(CPeriscopePage* page)
     m_barY = 0;
 }
 
-// The terrain of the scene (CGameSim +0x2a8), slot 17: the height at (x, z).
-struct ITerrainHeightV {
-    virtual void _v00(); virtual void _v01(); virtual void _v02(); virtual void _v03(); virtual void _v04();
-    virtual void _v05(); virtual void _v06(); virtual void _v07(); virtual void _v08(); virtual void _v09();
-    virtual void _v10(); virtual void _v11(); virtual void _v12(); virtual void _v13(); virtual void _v14();
-    virtual void _v15(); virtual void _v16();
-    virtual float GetHeight(float x, float z);                  // +0x44
-};
+#include "../game/GameSim.h"                   // the scene's water (CGameSim::m_water): the height at (x, z)
+#line 935
 #define KEYS_F(o) (*(float*)&(o))
 #define KEYS_ITEM(o) ((MenuItem*)(o))
 #define min(a, b) (((a) > (b)) ? (b) : (a))
@@ -874,7 +855,7 @@ struct ITerrainHeightV {
 // FUNCTION: SH3 0x004b2120
 void CPeriscopeKeys::Action(float dt)
 {
-    ITerrainHeightV* terrain = (ITerrainHeightV*)((char*)g_pGame->m_sim + 0x2a8);
+    CWaterObject* terrain = &g_pGame->m_sim->m_water;
     char* w = (char*)SUBWEAPON->m_4->m_weapons;
     CTubeState* tube = ((CWeaponsView*)w)->m_tubes[m_mode];
     sObject* obj = tube ? *(sObject**)((char*)tube + 0x2c) : 0;   // the tube's torpedo object
