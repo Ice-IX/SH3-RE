@@ -169,11 +169,11 @@ void CMisUnitsConfig::UpdateAirStrikes()
         CUnit* base = bases[b];
         float crew = (&g_AirStrike.m_fPoorAirbase)[STAB_SEL(StabClamp(base->m_nCrewRating, 0, 4), base->m_nCrewRating)];   // MIS-32
         CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(base); STAB_DO(if (!plat) continue)   // MIS-15
-        SAirGroupInfo* ag;
+        CAirGroup* ag;
         if (base->m_eType >= 400 && base->m_eType <= 408)
-            ag = (SAirGroupInfo*)((CLand*)plat)->GetAirGroup(s->m_nDate);
+            ag = ((CLand*)plat)->GetAirGroup(s->m_nDate);
         else
-            ag = (SAirGroupInfo*)((CSea*)plat)->GetAirGroup(s->m_nDate);
+            ag = ((CSea*)plat)->GetAirGroup(s->m_nDate);
         if (!ag)
             continue;
         for (int t = 0; t < targets.size(); t++) {
@@ -183,7 +183,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
             double dz = base->m_dZ - target->m_dZ;
             float dy = base->m_fY - target->m_fY;
             double dist = sqrt(dy * dy + dz * dz + dx * dx);
-            if (!(ag->m_fRange * 1000.0f < dist)) {
+            if (!(ag->m_fMaxRadius * 1000.0f < dist)) {
                 if (!IsEnemySide(base->m_nSide, target->m_nSide))
                     continue; {   // fableC6: the inline test + continue gives sh3.exe's shared `jne` (0x4bfb2d..0x4bfb3b); the brace keeps the line count (EngAlloc line 244)
                     float odds = g_AirStrike.m_fDefaultProbability;
@@ -193,13 +193,13 @@ void CMisUnitsConfig::UpdateAirStrikes()
                         odds = s->m_fEnemyOdds;
                     float power = 0.0f; v = 0.0f;   // fableC6: the reach sum is the function's scratch float `v` (older than odds and power: sh3.exe's operand orders, item 167)
                     for (int k = 0; k < ag->m_nSquadrons; k++) {
-                        SAirSquadron* sq = ag->m_pSquadrons[k];
-                        SAirPlaneDef* def = sq->m_pDef; STAB_DO(if (!def) continue)   // MIS-04/MIS-15: squadron of an unknown aircraft class
-                        if (dark && def->m_nFrom > s->m_nDate)
+                        SAirSquadron* sq = (SAirSquadron*)ag->m_squadrons[k];
+                        CAir* def = sq->m_pDef; STAB_DO(if (!def) continue)   // MIS-04/MIS-15: squadron of an unknown aircraft class
+                        if (dark && def->m_nFirstDate > s->m_nDate)
                             continue;
                         if (nearestSub[target->m_nSide] < 50000.0 && def->m_eType != 301)
                             continue;
-                        float r = def->m_fRange * 1000.0f;
+                        float r = def->m_fMaxRadius * 1000.0f;
                         if (0.001f > r)
                             r = 0.001f;
                         if (r < dist)
@@ -215,7 +215,7 @@ void CMisUnitsConfig::UpdateAirStrikes()
                     if ((float)RandomDouble() < odds) {
                         int pick = (int)(RandomDouble() * cands.size());
                         for (int k = 0; k < ag->m_nSquadrons; k++) {
-                            if (cands[pick] == ag->m_pSquadrons[k]) {
+                            if (cands[pick] == (SAirSquadron*)ag->m_squadrons[k]) {
                                 pick = k;
                                 break;
                             }
@@ -226,8 +226,8 @@ void CMisUnitsConfig::UpdateAirStrikes()
                         } else {
                             int size = 1; if (target->m_pGroup) size = target->m_pGroup->m_units.size();
                             size /= 2; int half = size < 4 ? 4 : size < 12 ? size : 12;   // fableC6: the clamped count is its own variable (stores 4 / size / 12 at 0x4bfe1c..) and carries the plane count below (one frame symbol of weight 8)
-                            SAirSquadron* sq = ag->m_pSquadrons[pick];
-                            CP_CAM_SQUADRON(sq->m_pDef->m_fRange) float r = sq->m_pDef->m_fRange * 1000.0f;
+                            SAirSquadron* sq = (SAirSquadron*)ag->m_squadrons[pick];
+                            CP_CAM_SQUADRON(sq->m_pDef->m_fMaxRadius) float r = sq->m_pDef->m_fMaxRadius * 1000.0f;
                             if (0.001f > r)
                                 r = 0.001f;
                             float f = (float)ceil((float)(r - dist) / r * 3.0f + 1.0f); half = (int)((float)half * f * crew);
@@ -267,20 +267,20 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
         ag = ((CSea*)plat)->GetAirGroup(m_nDate);
     if (!ag)
         CP_CAM_RETURN;
-    SAircraftDef* def = ((SAirGroupView*)ag)->m_pEntries[group]->m_pDef; STAB_DO(if (!def) CP_CAM_RETURN)   // MIS-04: squadron of an unknown aircraft class
-    CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(base->m_pszCountry, def->m_pszClass);
+    CAir* def = ((SAirSquadron*)ag->m_squadrons[group])->m_pDef; STAB_DO(if (!def) CP_CAM_RETURN)   // MIS-04: squadron of an unknown aircraft class
+    CClassRoster* roster = CSimData::ms_pstSimData->m_roster.FindUnitRoster(base->m_pszCountry, def->m_szClassName);
     if (!roster)
         CP_CAM_RETURN;
-    SAirLoadout* loadout = 0;
-    for (int l = 0; l < def->m_nLoadouts; l++) {
-        SAirLoadout* ld = def->m_ppLoadouts[l];
-        if (ld->m_nFrom <= m_nDate && ld->m_nTo >= m_nDate) {
+    CLoadout* loadout = 0;
+    for (int l = 0; l < def->m_loadouts.m_size; l++) {
+        CLoadout* ld = (CLoadout*)def->m_loadouts.m_data[l];
+        if (ld->m_nStartDate <= m_nDate && ld->m_nEndDate >= m_nDate) {
             int tt = ((SStrikeTarget*)targetObj)->m_eType;
-            if (tt >= 200 && tt <= 203 && ld->m_nKind == 5)
+            if (tt >= 200 && tt <= 203 && ld->m_nType == 5)
                 loadout = ld;
-            if (ld->m_nKind == 2 && !loadout)
+            if (ld->m_nType == 2 && !loadout)
                 loadout = ld;
-            if (tt >= 6 && tt <= 11 && ld->m_nKind == 3)
+            if (tt >= 6 && tt <= 11 && ld->m_nType == 3)
                 loadout = ld;
         }
     }
@@ -303,19 +303,19 @@ void CMisUnitsConfig::CreateAirStrike(CTypeID* baseObj, int group, int planes, C
         char* name = g_pSim->m_mission->m_usedNames.GetNextAvailableName(roster, m_nDate);
         if (!name)
             CP_CAM_RETURN;
-        CP_CAM_PLANE(name) CUnit* u = new(__FILE__, __LINE__) CUnit((EUnitType)def->m_eType, base->m_pszCountry, def->m_pszClass, name,
+        CP_CAM_PLANE(name) CUnit* u = new(__FILE__, __LINE__) CUnit((EUnitType)def->m_eType, base->m_pszCountry, def->m_szClassName, name,
                                                  (EUnitSide)base->m_nSide, (EUnitCommander)0, -1, (ECargoType)-1,
                                                  to.m_dX + stepX, to.m_dZ + stepZ, from.m_fY, 0.0f,
-                                                 def->m_fSpeed * 0.8f, 1500, (ECrewRating)base->m_nCrewRating);
+                                                 def->m_fMaxSpeed * 0.8f, 1500, (ECrewRating)base->m_nCrewRating);
         u->m_ba0 = true;
         u->m_bb4 = false;
         u->m_nDate = m_nDate;
         g_pSim->m_mission->AddUnit(u);
         u->AddWaypoint(to.m_dX, to.m_dZ, 100.0f, u->m_waypoints.m_size, u);
         u->AddWaypoint(to.m_dX + stepX, to.m_dZ + stepZ, 1500.0f, u->m_waypoints.m_size, u);
-        u->SetWaypointsSpeed(def->m_fSpeed * 0.8f);
+        u->SetWaypointsSpeed(def->m_fMaxSpeed * 0.8f);
         if (loadout)
-            u->m_pszLoadout = StrDup(loadout->m_pszName);
+            u->m_pszLoadout = StrDup(loadout->m_szName);
         group2.push_back(u);
     }
     unsigned int oldSeed = Random32();

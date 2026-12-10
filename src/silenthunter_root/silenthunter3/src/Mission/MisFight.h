@@ -340,26 +340,14 @@ float ElevationTo(CEarthCoords* from, float pitch, CEarthCoords* to);
 class CGameSim;
 extern CGameSim* g_pSim;         // 0x554a88 (MisUnitsConfig.cpp)
 
-// Air group / aircraft type of a platform (SimData views).
-struct SAirLoadout {
-    char _a[8];
-    char* m_pszName;                // +08
-    long m_nFrom;                   // +0c date range in which the loadout is used
-    long m_nTo;                     // +10
-    int m_nKind;                    // +14 2 general, 3 anti-ship, 5 anti-merchant
+// Air groups, aircraft and loadouts are SimData's CAirGroup, CAir and CLoadout.  A group's squadrons
+// (CAirGroup::m_squadrons) are SimData's CAirSquadron, which SimData keeps to itself (Equipment.cpp).
+class CAir;
+struct SAirSquadron {              // SimData CAirSquadron
+    char _a[0x0c];
+    int m_nPlanes;                  // +0c
+    CAir* m_pDef;                   // +10 the aircraft platform
 };
-struct SAircraftDef {
-    char _a[8];
-    char* m_pszClass;               // +08
-    int m_eType;                    // +0c
-    char _b[0x14 - 0x10];
-    float m_fSpeed;                 // +14 knots
-    char _c[0x48 - 0x18];
-    SAirLoadout** m_ppLoadouts;     // +48
-    int m_nLoadouts;                // +4c
-};
-struct SAirGroupEntry { char _a[0x10]; SAircraftDef* m_pDef; };
-struct SAirGroupView { char _a[0x14]; SAirGroupEntry* m_pEntries[1]; };
 struct SStrikeBase {                // the CUnit the strike starts from (an airfield or carrier)
     char _a[0x4c];
     int m_eType;                    // +4c
@@ -391,24 +379,6 @@ struct SAirStrikeState {            // CMisUnitsConfig
     float m_fFriendlyOdds;          // +60 strike odds against the other side
     char _e[0x2c2c - 0x64];
     bool m_bServer;                 // +2c2c
-};
-struct SAirPlaneDef {               // SimData aircraft platform
-    char _a[0x0c];
-    int m_eType;                    // +0c
-    char _b[0x70 - 0x10];
-    float m_fRange;                 // +70 km
-    long m_nFrom;                   // +74 first date the type flies
-};
-struct SAirSquadron {
-    char _a[0x0c];
-    int m_nPlanes;                  // +0c
-    SAirPlaneDef* m_pDef;           // +10
-};
-struct SAirGroupInfo {              // SimData CAirGroup
-    char _a[0x14];
-    SAirSquadron* m_pSquadrons[10]; // +14
-    int m_nSquadrons;               // +3c
-    float m_fRange;                 // +40 km
 };
 struct SAirWatch;
 struct SAirBaseList;
