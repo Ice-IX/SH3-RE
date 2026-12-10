@@ -18,18 +18,7 @@
 #define SME_ACTION_PLAIN  // SME::CAction without a DeleteMe of its own (StateMachine.h); DECLARE_SM_ACTION declares it per class
 #include "../../StateMachine/StateMachine.h"
 
-// Owner of a running state machine (first argument of CAction::Execute).
-// Only the two virtuals used by the order actions are known.
-class CSMOwner
-{
-public:
-    virtual void vf00(); virtual void vf01(); virtual void vf02(); virtual void vf03();
-    virtual void vf04(); virtual void vf05(); virtual void vf06(); virtual void vf07();
-    virtual void vf08(); virtual void vf09(); virtual void vf10(); virtual void vf11();
-    virtual SME::CGraphElem *GetGraph();        // +0x30
-    virtual void vf13();
-    virtual void *GetUnit();                    // +0x38 the crew member / unit object
-};
+#include "SMOwner.h"   // CSMOwner: the owner of a running state machine
 #define SM_OWNER(owner) ((CSMOwner *)(owner))
 
 // IVariables / GetDefaultSet (Utils.dll thunk) come from Utils.h.

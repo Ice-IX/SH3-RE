@@ -29,18 +29,8 @@ public:
 };
 #define SPEECH_CTL_ID 0x375d0e3e
 
-// Owner of a running state machine (first argument of CAction::Execute); same view as
-// sh3commands/InOutCmd/AI_SM_Actions_decls.h.
-class CSMOwner
-{
-public:
-    virtual void vf00(); virtual void vf01(); virtual void vf02(); virtual void vf03();
-    virtual void vf04(); virtual void vf05(); virtual void vf06(); virtual void vf07();
-    virtual void vf08(); virtual void vf09(); virtual void vf10(); virtual void vf11();
-    virtual SME::CGraphElem *GetGraph();        // +0x30
-    virtual void vf13();
-    virtual sRefTarget *GetUnit();              // +0x38
-};
+#include "../sh3commands/InOutCmd/SMOwner.h"   // CSMOwner: the owner of a running state machine
+#line 42
 #define SM_OWNER(owner) ((CSMOwner *)(owner))
 
 inline CGameInfo *GameInfo() { return g_pGame->m_sim->m_gameInfo; }
