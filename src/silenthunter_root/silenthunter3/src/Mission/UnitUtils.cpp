@@ -218,29 +218,7 @@ sRuntimeInstance* FindDamageController(sObject* r)
     return r->subObjects->FindByID(0xa667529f, 0x7c5c6cff, 0);
 }
 
-// The player's tube system (MisEvTrigObj.h's CTubeSystem; this view: the firing-solution fields).
-class CTubeSystem {
-public:
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual void _v70(); virtual void _v74(); virtual void _v78(); virtual void _v7c();
-    virtual void _v80();
-    virtual void Solve();                       // +84
-    char _a[0x10c - 4];
-    float m_fBearing;           // +10c
-    float m_fRange;             // +110
-    float m_fAoB;               // +114
-    float m_fSpeed;             // +118
-    float m_fTorpSpeed;         // +11c
-    float m_fMinRange;          // +120
-    float m_fGyro;              // +124
-    float m_fGyro2;             // +128
-};
+#include "TubeSystem.h"        // CTubeSystem: the player's tube system (the firing-solution fields)
 
 // Computes the gyro angles of the bow/stern solutions; bit 0/1 set when the bow/stern gyro
 // is within the spread angle.

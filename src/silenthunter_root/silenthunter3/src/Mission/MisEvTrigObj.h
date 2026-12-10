@@ -125,35 +125,7 @@ void RemoveUnitContact(void* unit);         // MisContacts.cpp (0x4b2ad0)
 //------------------------------------------------------------------------------
 // Torpedo data computer of the player's submarine (0x4b6050-0x4b77d0).
 //------------------------------------------------------------------------------
-#include "Torpedo.h"           // CTorpedo, STorpWire, STube
-
-struct STorpedoStorage {
-    int m_nSlots;
-    CTorpedo** m_ppSlots;
-    char _r[0x20 - 8];
-};
-
-class CTubeSystem {
-public:
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48(); virtual void _v4c();
-    virtual void _v50(); virtual void _v54(); virtual void _v58(); virtual void _v5c();
-    virtual void _v60(); virtual void _v64(); virtual void _v68(); virtual void _v6c();
-    virtual void SetTubeSpeed(int tube, bool v);    // +70
-    char _u04[0xac - 4];
-    STube* m_pTubes;            // +ac
-    int m_nTubes;               // +b0
-    STorpedoStorage m_storage[2];   // +b4
-    char _uf4[0x12c - 0xf4];
-    float m_fF12c;              // +12c
-    float m_fF130;              // +130
-};
-
-int ComputeFiringSolution(CTubeSystem* tubes, float bearing, float range, float aob, float speed,
-                          float torpSpeed, float f84, float* gyro, float* gyro2);  // 0x4b82c0
+#include "TubeSystem.h"        // CTubeSystem, STorpedoStorage, ComputeFiringSolution (Torpedo.h: CTorpedo, STube)
 
 // The torpedo data computer (CTDC) and its target holder (CTargetPtr).
 #include "TDC.h"
