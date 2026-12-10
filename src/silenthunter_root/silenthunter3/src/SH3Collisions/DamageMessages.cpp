@@ -110,34 +110,15 @@ TColCreator<CAmmoDamageMessage, 0x50> CAmmoDamageMessage::s_creator;
 TColCreator<CExplosionMessage, 0x52> CExplosionMessage::s_creator;
 TColCreator<CSaveDamageMessage, 0x53> CSaveDamageMessage::s_creator;
 
-// Views of DamageEffects.cpp's classes (only the members used here).   // FITTED
-struct SZoneStateV
-{
-    void *_vfptr;
-    char  _pad04[0x14 - 0x04];
-    float m_fLevel;                 // +0x14
-    int   m_nType;                  // +0x18
-    float m_fFlood;                 // +0x1C
-    float m_fWater;                 // +0x20
-    char  _pad24[0x54 - 0x24];
-    float m_fWaterDelta;            // +0x54
-    float m_fWaterTimer;            // +0x58
-    float m_fDelta;                 // +0x5C
-    float m_fTimer;                 // +0x60
-    int   m_nNextType;              // +0x64
-};
-struct SZonesV : public sRefTarget
-{
-    char  _pad28[0x38 - 0x28];      // P7: sRefTarget ends at +0x28 (the CZonesCtrl's IRuntimeSwitch vptr sits
-    SZoneStateV *m_pStates;         // +0x38  there): with _pad2C this read +0x34, the wrong member (a real bug)
-    virtual int GetZoneCount() = 0; // 11
-};
+#include "SH3ZonesCtrl.h"   // CZonesCtrl, CZoneState
+
+// DamageEffects.cpp's controller (only the members used here).   // FITTED
 struct SDamageEffectsV : public sController
 {
     char  _pad40[0x78 - 0x40];
     bool  m_bStarted;               // +0x78
     char  _pad79[0x94 - 0x79];
-    SZonesV *m_pZones;              // +0x94
+    CZonesCtrl *m_pZones;           // +0x94
     char  _pad98[0xAC - 0x98];
     int   m_nState;                 // +0xAC
 };
@@ -221,7 +202,7 @@ void CSaveDamageMessage::Serialize(CMsgStream *s_)
     int i = 0;
     if (count > 0) {
         do {
-            STAB_DO(if (start < 0 || *cur >= de->m_pZones->GetZoneCount()) { int junk = 0; for (int j = 0; j < 9; j++) s->SerializeIntInline(junk); i++; (*cur)++; if (s->error) break; continue; }) SZoneStateV *z = &de->m_pZones->m_pStates[*cur];
+            STAB_DO(if (start < 0 || *cur >= de->m_pZones->GetZoneCount()) { int junk = 0; for (int j = 0; j < 9; j++) s->SerializeIntInline(junk); i++; (*cur)++; if (s->error) break; continue; }) CZoneState *z = &de->m_pZones->m_pStates[*cur];
             s->SerializeIntInline(*(int *)&z->m_fLevel);
             s->SerializeIntInline(*(int *)&z->m_fWater);
             s->SerializeIntInline(*(int *)&z->m_fDelta);

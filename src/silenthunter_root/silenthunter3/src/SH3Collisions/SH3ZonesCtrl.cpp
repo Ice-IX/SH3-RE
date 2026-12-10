@@ -191,7 +191,7 @@ sObject *SweepZones(sObject *obj, ZoneFn fn, void *ctx)
 }
 
 // Queries of the damage code and the zones editor: the zone mesh, this instance, the zone count,
-// validate (p1: also remove bad zones; 1 when all zones are good), a pointer to m_n34.
+// validate (p1: also remove bad zones; 1 when all zones are good), a pointer to m_nCargo.
 // FUNCTION: SH3COLLISIONS 0x1000e520
 int CZonesCtrl::Message(int msg, unsigned int p1, unsigned int p2)
 {
@@ -211,7 +211,7 @@ int CZonesCtrl::Message(int msg, unsigned int p1, unsigned int p2)
             return 1;
         break;
     case MSG_ZONES_GETDATA:
-        return (int)&m_n34;
+        return (int)&m_nCargo;
     }
     return 0;
 }
@@ -554,7 +554,7 @@ CZonesCtrl::CZonesCtrl(sRuntimeInstance **list, unsigned int owner, bool flag) :
 {
     m_pDamage = 0;
     m_pStates = 0;
-    m_n34 = 1;
+    m_nCargo = 1;
     m_n30 = 0;
     m_node.owner = this;
     if (list) {
@@ -588,7 +588,7 @@ CZonesCtrl::CZonesCtrl(CZonesCtrl &other) : sRefTarget(other)
 {
     m_pDamage = other.m_pDamage ? other.m_pDamage : &other;
     m_pMesh = other.m_pMesh;
-    m_n34 = other.m_n34;
+    m_nCargo = other.m_nCargo;
     m_n30 = 0;
     m_node.owner = this;
     m_pStates = 0;

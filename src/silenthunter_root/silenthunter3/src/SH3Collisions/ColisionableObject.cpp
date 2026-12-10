@@ -66,21 +66,6 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 // the array. Loaded data never gets here with type -1 (CZonesCtrl::Load removes those zones); see StabNoZoneType.
 #define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
 
-// The damage state of a zone (DamageEffects.cpp's CZoneState).   // our view
-struct CZoneStateV
-{
-    virtual CZoneTypeV *GetType() = 0;                                      // 0
-    virtual void v1() = 0;
-    virtual void v2() = 0;
-    virtual float SetDamage(float damage, bool below, int type, float extra) = 0;   // 3
-    int    m_n04[3];
-    CZone *m_pZone;                 // +0x10
-    float  m_fLevel;                // +0x14
-    char   _pad18[0x5C - 0x18];
-    float  m_fFlood;                // +0x5C
-    char   _pad60[0x68 - 0x60];
-};
-
 // The controller that fired an ammunition (another DLL).   // our view
 struct CShooter : public sController
 {
@@ -187,7 +172,7 @@ static int CheckZone(sObject *obj, CZoneState *zone_, void *ctx)
     ColisionableObject *col = (ColisionableObject *)ctx;
     if (!col)
         return 0;
-    STAB_RETV(!col->m_pZonesProps || !ZonesProps(col->m_pZonesProps), (int)zone_) CZoneStateV *zone = (CZoneStateV *)zone_;   // COL-08: no zone properties (Zones.cfg missing): no check
+    STAB_RETV(!col->m_pZonesProps || !ZonesProps(col->m_pZonesProps), (int)zone_) CZoneState *zone = zone_;   // COL-08: no zone properties (Zones.cfg missing): no check
     sObject *self = (sObject *)col->target;
     SZonesPropsData *props = ZonesProps(col->m_pZonesProps);
     if (obj == self) {
@@ -241,8 +226,8 @@ void SetNetHierarchy(sObject *obj, bool set, bool breakable)
 // Starts (or creates) the DamageEffects controller of a damaged zone.
 void ColisionableObject::CreateDamage(sObject *obj, CZoneState *zone_, float *dir)
 {
-    CZoneStateV *zone = (CZoneStateV *)zone_;
-    if (obj && m_pZonesProps && ZonesProps(m_pZonesProps) && (zone->m_fLevel > 0.0f || zone->m_fFlood > 0.0f)
+    CZoneState *zone = zone_;
+    if (obj && m_pZonesProps && ZonesProps(m_pZonesProps) && (zone->m_fLevel > 0.0f || zone->m_fDelta > 0.0f)
         && s_pDamageEffectsClass) {
         sRuntimeInstance *de = obj->controllers->FindByID(0, DAMAGEEFFECTS_CLASSID, 0);
         if (!de) {
@@ -287,7 +272,7 @@ int CSinkSweep::Message(int msg, unsigned int p1, unsigned int p2)
             VectorInverseTransform(p, obj->world, p);
         }
         for (int i = 0; i < n; i++) {
-            CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
+            CZoneState *z = &zones->m_pStates[i];
             float d = z->m_pZone->Distance2(p, 0);
             z->GetType();
             float level;
@@ -296,7 +281,7 @@ int CSinkSweep::Message(int msg, unsigned int p1, unsigned int p2)
             else
                 level = 1.0f;
             z->SetDamage(level, true, m_pOwner->m_nDamageType, FastSqrt(d) * 3.0f);
-            m_pOwner->CreateDamage(obj, (CZoneState *)z, 0);
+            m_pOwner->CreateDamage(obj, z, 0);
         }
     }
     return 0;
@@ -627,7 +612,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
         VectorInverseTransform(lp, obj->world, hit->m_vFrom);
         int pen = ammo->Penetrates((int)obj, (CHitTarget *)hit);   // GetDamage's mode (0 / 1 / 2)
         for (int i = 0; i < n; i++) {
-            CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
+            CZoneState *z = &zones->m_pStates[i];
             CZoneTypeV *t = STAB_ZONETYPE(props->m_pTypes, z->m_pZone->m_nType);   // A2-SIM-01: type -1
             if (!t)
                 continue;
@@ -647,7 +632,7 @@ float ColisionableObject::ZoneDamage(sRuntimeInstance *ammo_, SRayHit *hit, sObj
                 dir[0] = s * hit->m_vDir[0];
                 dir[1] = s * hit->m_vDir[1];
                 dir[2] = s * hit->m_vDir[2];
-                CreateDamage(obj, (CZoneState *)z, dir);
+                CreateDamage(obj, z, dir);
             }
         }
     }
@@ -676,7 +661,7 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
         float ty = obj->world.t[1];
         int n = zones->GetZoneCount();
         for (int i = 0; i < n; i++) {
-            CZoneStateV *z = (CZoneStateV *)&zones->m_pStates[i];
+            CZoneState *z = &zones->m_pStates[i];
             if (z->GetType()->m_fFlood > 0.0f) {
                 float lim = ratio * z->GetType()->m_fFlood;
                 float lim8 = lim * 0.8f;
@@ -684,7 +669,7 @@ float ColisionableObject::CrashDamage(sObject *obj, float dt)
                 float depth = -(c[0] * ux + c[1] * uy + c[2] * uz + ty);
                 if (lim8 < depth) {
                     float dmg = (depth - lim8) / (lim - lim8) * m_fCrashSpeed * dt; z->SetDamage(dmg * z->GetType()->m_fDamageFactor, true, 4, 0);
-                    CreateDamage(obj, (CZoneState *)z, 0);
+                    CreateDamage(obj, z, 0);
                 }
             }
         }
@@ -795,7 +780,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
     //
     //
     if (ammo->m_fMaxRadius > 0.0f) total += ZoneDamage(ammo, hit, hit->m_pObject, type); else {
-        CZoneStateV *z = (CZoneStateV *)hit->m_pZone;
+        CZoneState *z = hit->m_pZone;
         if (z) {
             if (hit->m_fDamage < FLT_MIN)
                 return 0.0f;
@@ -809,7 +794,7 @@ float ColisionableObject::HitDamage(sRuntimeInstance *ammo_, sRuntimeInstance *z
             dir[0] = s * hit->m_vDir[0];
             dir[1] = s * hit->m_vDir[1];
             dir[2] = s * hit->m_vDir[2];
-            CreateDamage(o, (CZoneState *)z, dir);
+            CreateDamage(o, z, dir);
         }
     }
     //
@@ -948,7 +933,7 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
             VectorInverseTransform(lp, hit->m_pHit->world, hit->m_vPoint);
         if (zones->m_pMesh) {
             for (int i = 0; i < zones->GetZoneCount(); i++) {
-                CZone *z = ((CZoneStateV *)zones->m_pStates)[i].m_pZone;
+                CZone *z = zones->m_pStates[i].m_pZone;
                 bool in;
                 if (z->m_nShape == 0)
                     in = ((CSphereZone *)z)->Contains(lp);
@@ -957,20 +942,20 @@ int ColisionableObject::ApplyDamage(sRuntimeInstance *ammo_, sRuntimeInstance *e
                 else
                     continue;
                 if (in) {
-                    hit->m_pZone = (CZoneState *)&((CZoneStateV *)zones->m_pStates)[i];
+                    hit->m_pZone = &zones->m_pStates[i];
                     break;
                 }
             }
             if (hit->m_pZone)
-                hit->m_pZoneType = props ? STAB_ZONETYPE(props->m_pTypes, ((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType) : 0;   // A2-SIM-01: type -1
+                hit->m_pZoneType = props ? STAB_ZONETYPE(props->m_pTypes, hit->m_pZone->m_pZone->m_nType) : 0;   // A2-SIM-01: type -1
         }
     } else
-        hit->m_pZoneType = props ? STAB_ZONETYPE(props->m_pTypes, ((CZoneStateV *)hit->m_pZone)->m_pZone->m_nType) : 0;   // A2-SIM-01: type -1
+        hit->m_pZoneType = props ? STAB_ZONETYPE(props->m_pTypes, hit->m_pZone->m_pZone->m_nType) : 0;   // A2-SIM-01: type -1
 nozone:
     STAB_DO(if (!props) hit->m_pZone = 0)   // A2-SIM-01: without zone properties (m_pZoneType 0) the hit counts as zoneless: GetArmor and HitDamage read the zone type
     {
     sAmmoDamageInfo local(*ammo);
-    CZoneStateV *zone = (CZoneStateV *)hit->m_pZone;
+    CZoneState *zone = hit->m_pZone;
     if (STAB_SEL(zone && expl && expl->IsKindOf(SHOOTER_CLASSID) && zone->GetType(), zone && expl && expl->IsKindOf(SHOOTER_CLASSID))) {   // COL-08: GetType() is 0 without zone properties
         int *own = expl->m_pOwner;
         if (!own || own[0] == -1 || own[0] != zone->GetType()->m_nOwner || own[1] != (int)obj->ID[0] || own[2] != (int)obj->ID[1]) {
@@ -1010,7 +995,7 @@ done:
     if (!hit->m_pZone)
         hit->m_fDamage = ammo->GetDamage(0, m_fArmor, 1);
     else
-        hit->m_fDamage = ammo->GetDamage(0, ((CArmorInfo *)this)->GetArmor((int)((CZoneStateV *)hit->m_pZone)->m_pZone,
+        hit->m_fDamage = ammo->GetDamage(0, ((CArmorInfo *)this)->GetArmor((int)hit->m_pZone->m_pZone,
             (int)hit->m_pZoneType), hit->m_pHit == (sObject *)target);
     HitDamage(ammo, (sRuntimeInstance *)zones, hit, 1);
     if (expl)

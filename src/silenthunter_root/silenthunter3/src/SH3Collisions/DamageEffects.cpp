@@ -70,78 +70,13 @@ void *StabNoZoneType();             // SH3ZonesProps.cpp
 // the array. Loaded data never gets here with type -1 (CZonesCtrl::Load removes those zones); see StabNoZoneType.
 #define STAB_ZONETYPE(types, type) STAB_SEL((type) < 0 ? (CZoneTypeV *)StabNoZoneType() : &(types)[type], &(types)[type])
 
-struct CZoneShape                   // SH3ZonesCtrl.h's CZone
-{
-    virtual ~CZoneShape() = 0;
-    virtual void v1() = 0;
-    virtual void SetCenter(float *c) = 0;
-    virtual void Translate(float *v) = 0;
-    virtual void Grow(float *v) = 0;
-    virtual void SetExtents(float *v) = 0;
-    virtual void SetHalfSize(float s, int axis) = 0;
-    virtual float *GetCenter() = 0;                 // 7
-    virtual float GetHalfSize(int axis) = 0;        // 8
-    virtual void GetSize(float *out) = 0;           // 9
-    virtual float Distance2(float *p, float *closest) = 0;  // 10
-    int   m_nShape;                 // +0x04
-    int   m_nType;                  // +0x08
-    bool  m_bCollision;             // +0x0C
-    float m_fArmor;                 // +0x10
-    sRefTarget *m_pLinkTo;          // +0x14  "LinkTo" (a CInstanceProp: the linked object)
-    sRefTarget *m_pLink;            // +0x18  (released by ~CZone)
-    float m_vData[4];               // +0x1C  box min (or sphere centre, radius)
-    float m_vMax[3];                // +0x28
-};
-
-// The damage state of a zone (0x68 bytes, vftable 0x1001a520; SH3ZonesCtrl keeps an array of them).
-struct CZoneState                               // our name
-{
-    CZoneState *m_pParent;          // +0x04  the zone it is linked to
-    CZoneState **m_pLinks;          // +0x08
-    int   m_nLinks;                 // +0x0C
-    CZoneShape *m_pZone;            // +0x10
-    float m_fLevel;                 // +0x14  damage [0..1]
-    int   m_nType;                  // +0x18  damage type
-    float m_fFlood;                 // +0x1C
-    float m_fWater;                 // +0x20
-    sAutoPointer m_Effect;          // +0x24
-    sAutoPointer *m_pLinkObj;       // +0x50
-    float m_fWaterDelta;            // +0x54
-    float m_fWaterTimer;            // +0x58
-    float m_fDelta;                 // +0x5C
-    float m_fTimer;                 // +0x60
-    int   m_nNextType;              // +0x64
-
-    CZoneState();
-    virtual CZoneTypeV *GetType();                  // 0
-    virtual float GetFlood();                       // 1
-    virtual float GetTimeToSink();                  // 2
-    virtual float SetDamage(float damage, bool below, int type, float delay);  // 3
-    ~CZoneState();
-    void Unlink(CZoneState *z);
-    void AddLink(CZoneState *z);
-    __declspec(noinline) void LinkTo(CZoneState *z);     // FITTED: noinline (the original calls it from LinkZones)
-    void Update(float dt, float *plane);
-    void FindLinkObject(sObject *obj);
-    void LinkZones(sObject *obj, Transform3D *tr);
-};
+#include "SH3ZonesCtrl.h"   // CZone, CZonesMesh, CZonesCtrl, CZoneState
 
 // The three bytes of a zone in a CDamageMessage.   // FITTED
 struct SZoneNet
 {
     unsigned char m_nLevel, m_n1, m_nFlood;
     void Apply(CZoneState *z);
-};
-
-// The zones of an object (SH3ZonesCtrl.h's CZonesCtrl).   // our view
-struct CZonesMeshV { void *_vfptr; void *m_p04; void *m_p08; int m_n0C; int m_n10; char *m_pAll; int m_nAll; };
-struct CZonesCtrlV : public sRefTarget
-{   void *m_pSwitchVfptr;           // +0x28 (IRuntimeSwitch, the second base)
-    CZonesMeshV *m_pMesh;           // +0x2C
-    int   m_n30;                    // +0x30
-    int   m_nCargo;                 // +0x34
-    CZoneState *m_pStates;          // +0x38
-    virtual int GetZoneCount() = 0; // 11
 };
 
 #include "ColisionableObject.h"   // ColisionableObject (CreateDamage; its controller found by COLOBJECT_CLASSID)
@@ -195,7 +130,7 @@ public:
     float         m_fLastDepth;     // +0x88
     bool          m_bMaster;        // +0x8C
     sObject      *m_pRoot;          // +0x90
-    CZonesCtrlV  *m_pZones;         // +0x94
+    CZonesCtrl  *m_pZones;         // +0x94
     CObjectRemains *m_pRemains;     // +0x98
     float         m_vDir[3];        // +0x9C
     float        *m_pLevels;        // +0xA8
@@ -217,8 +152,8 @@ public:
     virtual void ConfigObject(unsigned int cfg);
     virtual int InstantSave(IMessenger *messenger, char const *const file, char const *const name);
 
-    void Explode(CZoneShape *zone);
-    bool Sink(float *dir, CZonesCtrlV *zones);
+    void Explode(CZone *zone);
+    bool Sink(float *dir, CZonesCtrl *zones);
     void StartEffect(CZoneState *zone, float *pos);
     int Flood(float dt);
 };
@@ -325,7 +260,7 @@ void SZoneNet::Apply(CZoneState *z)
 // to CargoExplosionRange * multiplier * sqrt(EF / 100) (approximate square root).  The cargo's
 // explosion effect is spawned on top of the zone.
 // FUNCTION: SH3COLLISIONS 0x100054b0
-void DamageEffects::Explode(CZoneShape *zone)
+void DamageEffects::Explode(CZone *zone)
 {
     static sAmmoDamageInfo s_Info(0);
     ColisionableObject *col = (ColisionableObject *)FindController(COLOBJECT_CLASSID, (sObject *)target, true);
@@ -395,7 +330,7 @@ void DamageEffects::Explode(CZoneShape *zone)
 // is thrown up by an impulse of 2500-5000 plus the hit direction (clamped to 6000), applied at a
 // point near the centre of its box so it tumbles; its visible geometric children are dropped.
 // FUNCTION: SH3COLLISIONS 0x10005780
-bool DamageEffects::Sink(float *dir, CZonesCtrlV *zones)
+bool DamageEffects::Sink(float *dir, CZonesCtrl *zones)
 {
     sObject *obj = (sObject *)target;
     if (!zones->m_pMesh->m_pAll || !s_pColObjectClass || !s_pHydroClass)
@@ -826,7 +761,7 @@ void DamageEffects::Action(float dt)
         if (obj) {
             if (obj->geometry)
                 m_fSinkDepth = (obj->geometry->bboxMax[1] - obj->geometry->bboxMin[1]) * 0.5f;
-            m_pZones = obj->subObjects ? (CZonesCtrlV *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0) : 0;
+            m_pZones = obj->subObjects ? (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0) : 0;
         }
         if (!m_pZones || !obj || !g_pZonesProps) {
             sAutoList::Remove();
@@ -884,9 +819,9 @@ void DamageEffects::Action(float dt)
                 float uz = obj->world.m[1][2];
                 float ty = obj->world.t[1];
                 float low = 3.4028235e+38f;
-                CZonesMeshV *mesh = m_pZones->m_pMesh;
-                for (int i = 0; i < mesh->m_nAll; i++) {
-                    float *c = ((CZoneShape *)(mesh->m_pAll + i * 0x2C))->GetCenter();
+                CZonesMesh *mesh = m_pZones->m_pMesh;
+                for (int i = 0; i < mesh->m_n18; i++) {
+                    float *c = ((CZone *)((char *)mesh->m_pAll + i * 0x2C))->GetCenter();
                     float h = uy * c[0] + ux * c[1] + uz * c[2] + ty;
                     if (h < low)
                         low = h;
@@ -1188,14 +1123,14 @@ void CZoneState::Update(float dt, float *plane)
     }
     if (m_fLevel >= 1.0f)
         m_fWater = 1.0f;
-    CZoneShape *zone = m_pZone;
+    CZone *zone = m_pZone;
     CZoneTypeV *t = STAB_ZONETYPE(ZPROPS->m_pTypes, zone->m_nType);   // A2-SIM-01: type -1
     if (t->m_fFlotation > 0.0f && t->m_fWaterLimit <= m_fWater) {
         float p[3];
         if (zone->m_nShape == 1)
-            BoxCorner(plane, zone->m_vData, p);
+            BoxCorner(plane, ((CBoxZone *)zone)->m_vMin, p);   // min, max: the box
         else {
-            float r = zone->m_vData[3];
+            float r = ZoneShapeData(zone)[3];      // the radius
             float *c = zone->GetCenter();
             p[0] = r * plane[0] + c[0];
             p[1] = r * plane[1] + c[1];
@@ -1219,7 +1154,7 @@ void CZoneState::Update(float dt, float *plane)
 void CZoneState::LinkZones(sObject *obj, Transform3D *tr)
 {
     for (;;) {
-        CZonesCtrlV *zones = (CZonesCtrlV *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
+        CZonesCtrl *zones = (CZonesCtrl *)obj->subObjects->FindByID(0, ZONES_CLASSID, 0);
         if (zones && zones->m_pMesh) {
             CZoneState *states = zones->m_pStates;
             int n = zones->GetZoneCount();

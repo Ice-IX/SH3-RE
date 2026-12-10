@@ -111,6 +111,10 @@ public:
     bool Contains(float *p);        // ColisionableObject.cpp (0x100022f0)
 };
 
+// A zone's shape data as the original reads it in DamageEffects.cpp: the floats at +0x1C (a box's min and max, a
+// sphere's centre and radius).  Read through CSphereZone's second base the code differs.   // our name
+inline float *ZoneShapeData(CZone *z) { return (float *)((char *)z + 0x1C); }
+
 // The receiver of Validate's bad zones.   // our name
 struct IZoneReport
 {
@@ -158,16 +162,37 @@ public:
     int GetCount() { return m_nBoxes + m_nSpheres; }
 };
 
-// The damage state of a zone (0x68 bytes; ColisionableObject.cpp, dtor 0x10007970).
+// The damage state of a zone (0x68 bytes, vftable 0x1001a520; DamageEffects.cpp, dtor 0x10007970): CZonesCtrl
+// keeps one per zone (m_pStates).   // our names
+struct CZoneTypeV;                  // a zone type of SH3ZonesProps.cpp (CZoneType), as each TU views it
 struct CZoneState
 {
-    void  *_vfptr;                  // +0x00  (DamageEffects.cpp has the virtual members)
-    int    _pad04[3];
-    CZone *m_pZone;                 // +0x10
-    char   _pad14[0x68 - 0x14];
+    CZoneState *m_pParent;          // +0x04  the zone it is linked to
+    CZoneState **m_pLinks;          // +0x08
+    int   m_nLinks;                 // +0x0C
+    CZone      *m_pZone;            // +0x10
+    float m_fLevel;                 // +0x14  damage [0..1]
+    int   m_nType;                  // +0x18  damage type
+    float m_fFlood;                 // +0x1C
+    float m_fWater;                 // +0x20
+    sAutoPointer m_Effect;          // +0x24
+    sAutoPointer *m_pLinkObj;       // +0x50
+    float m_fWaterDelta;            // +0x54
+    float m_fWaterTimer;            // +0x58
+    float m_fDelta;                 // +0x5C
+    float m_fTimer;                 // +0x60
+    int   m_nNextType;              // +0x64
 
     CZoneState();
+    virtual CZoneTypeV *GetType();                  // 0
+    virtual float GetFlood();                       // 1
+    virtual float GetTimeToSink();                  // 2
+    virtual float SetDamage(float damage, bool below, int type, float delay);  // 3
     ~CZoneState();
+    void Unlink(CZoneState *z);
+    void AddLink(CZoneState *z);
+    __declspec(noinline) void LinkTo(CZoneState *z);     // FITTED: noinline (the original calls it from LinkZones)
+    void Update(float dt, float *plane);
     void FindLinkObject(sObject *obj);
     void LinkZones(sObject *obj, Transform3D *tr);
 };
@@ -192,7 +217,7 @@ class CZonesCtrl : public sRefTarget, public IRuntimeSwitch
 public:
     CZonesMesh  *m_pMesh;           // +0x2C
     int          m_n30;             // +0x30
-    int          m_n34;             // +0x34
+    int          m_nCargo;          // +0x34  the cargo choice (CZoneType::GetCargo's argument; 1 at start)
     CZoneState  *m_pStates;         // +0x38
     TListNode<CZonesCtrl> m_node;   // +0x3C
     CZonesMesh   m_Mesh;            // +0x4C
