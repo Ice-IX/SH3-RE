@@ -60,23 +60,7 @@ void SPlayerId::Serialize(CMPStream *s)
     STAB_DO(if (!s->writing && s->Check(1) && s->buffer[s->pos] >= sizeof m_Name) s->error = true) s->SerializeString(m_Name);    // MP-103: a name longer than m_Name[0x11] fails the stream
 }
 
-// The server parameters (0xf0 bytes; IMaster::CreateServer, IMaster::NewSessionInfo).  The member
-// names are reconstructions: the session page fills them crosswise (e.g. "version" gets the
-// session name and "name" the version string "SH3PC1.4"; PageNetSession.cpp Request4).
-struct SServerInfo
-{
-    char name[0x21];            // +0x00
-    char game[0x10];            // +0x21
-    char version[0x21];         // +0x31
-    char password[0x80];        // +0x52
-    char info[0x12];            // +0xD2
-    int  port;                  // +0xE4
-    int  maxPlayers;            // +0xE8
-    int  flags;                 // +0xEC
-
-    SServerInfo();
-    ~SServerInfo();
-};
+#include "ServerInfo.h"    // SServerInfo
 
 // FUNCTION: MULTIPLAYER 0x1000a850
 SServerInfo::SServerInfo()

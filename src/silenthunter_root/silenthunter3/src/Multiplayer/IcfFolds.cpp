@@ -27,30 +27,15 @@ CSession::~CSession()
 {
 }
 
-// Pages.h's records (Replay.cpp / PageNetSession.cpp)
-class CPageRecord
-{
-public:
-    ~CPageRecord();
-};
+#include "Pages.h"         // CPageRecord, SPagePlayer, SPageSession, CPageBase (Replay.cpp / PageNetSession.cpp)
 
 CPageRecord::~CPageRecord()
 {
 }
 
-struct SPagePlayer
-{
-    ~SPagePlayer();
-};
-
 SPagePlayer::~SPagePlayer()
 {
 }
-
-struct SPageSession
-{
-    ~SPageSession();
-};
 
 SPageSession::~SPageSession()
 {
@@ -70,15 +55,7 @@ SGameResult::~SGameResult()
 // either (and adding them to their classes' TUs would move the byte-level layouts' code):
 // CPageBase::GetC (Pages.h; folded with SByteFifo::GetCount 0x1003eb00, `mov eax, [ecx+0xc]`) and
 // SByteFifo::GetBuffer (GameService.h / GSLink.h; folded with CPageBase::GetId 0x1000c090, `mov eax, [ecx+4]`).
-// Views: the vptr and the members up to the one returned.
-class CPageBase
-{
-public:
-    virtual int GetC();
-    int m_nId;                  // +0x04
-    int m_nB;                   // +0x08
-    int m_nC;                   // +0x0C
-};
+// SByteFifo: a view, the vptr and the members up to the one returned.
 
 int CPageBase::GetC()
 {

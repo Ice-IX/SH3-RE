@@ -253,18 +253,7 @@ public:
     virtual bool Open(char *name, int value, bool append);  // 5
 };
 
-// The server description of IMaster::CreateServer (Master.cpp's SServerInfo; FITTED copy).
-struct SServerInfo
-{
-    char name[0x21];            // +0x00
-    char game[0x10];            // +0x21
-    char version[0x21];         // +0x31
-    char password[0x80];        // +0x52
-    char info[0x12];            // +0xD2
-    int  port;                  // +0xE4
-    int  maxPlayers;            // +0xE8
-    int  flags;                 // +0xEC
-};
+#include "ServerInfo.h"    // SServerInfo (the server description of IMaster::CreateServer)
 
 // Master.cpp's out-of-line master queries.
 class CClient;

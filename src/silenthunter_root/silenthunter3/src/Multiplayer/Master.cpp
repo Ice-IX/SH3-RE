@@ -52,22 +52,9 @@ public:
     char m_Data[0x124 - 4];
 };
 
+#include "ServerInfo.h"    // SServerInfo (SessionInfo.cpp)
+
 // The ubi.com game server (game-service library, 0x5c70 bytes, ctor 0x1003c9b0).
-struct SServerInfo
-{
-    char name[0x21];            // +0x00
-    char game[0x10];            // +0x21
-    char version[0x21];         // +0x31
-    char password[0x80];        // +0x52
-    char info[0x12];            // +0xD2
-    int  port;                  // +0xE4
-    int  maxPlayers;            // +0xE8
-    int  flags;                 // +0xEC
-
-    SServerInfo();              // 0x1000a850 (SessionInfo.cpp)
-    ~SServerInfo();             // SessionInfo.cpp (empty: ICF-folded to 0x100085e0)
-};
-
 class CGameServer
 {
 public:
