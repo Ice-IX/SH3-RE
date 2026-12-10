@@ -9,15 +9,8 @@ STAB_SWITCH(FixContactRangeNoise, 0)   // A3-G2-16
 #include <float.h>
 
 #include "../game/GameSim.h"          // CGameSim, g_pSim
-struct SOwner {
-    char _a[8];
-    unsigned short m_wHour;         // +08 (the owner is the game time, a SYSTEMTIME)
-    unsigned short m_wMinute;       // +0a
-};
-struct SUnitDesc {
-    char _a[8];
-    char* m_szClass;                // +08
-};
+#include "MisContacts_views.h"   // the views shared with the TUs split from the same original
+#line 21
 
 extern struct _SYSTEMTIME g_StartDate;                        // 0x554a8c
 unsigned long __cdecl SecondsBetween(struct _SYSTEMTIME* from, struct _SYSTEMTIME* to);   // 0x4b83b0
@@ -28,19 +21,12 @@ int __cdecl GetUnitCategory(int type);                      // 0x47b6b0
 // --- Views of objects owned by other TUs (only the members used here) -------------
 #include "ContactSettings.h"
 
-class CCrewAIConfig {               // MisFight.cpp
-public:
-    static float GetCannonSelectionRange();     // 0x4c1440
-    static float GetAAGunsSelectionRange();     // 0x4c1450
-};
+#line 36
 
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;          // 0x55408c (Menu/RadioReports.cpp)
 
-struct SViewCtl : public sRuntimeInstance {
-    char _18[0x1c - 0x18];
-    int m_nView;                    // +1c
-};
+#line 44
 struct SUnitEntry;
 
 #include "TDC.h"
@@ -1139,31 +1125,9 @@ void sUnitContact::Serialize(MsgNet::CMsgStream* s)
 //
 //
 
-// The bits of the unit list used by the picking code.
-struct SUnitMotion {
-    char _a[0xf4];
-    float m_dir[3];                 // +f4
-};
-struct SUnitEntryObj {
-    char _a[0x84];
-    SUnitMotion* m_pMotion;         // +84
-    char _b[0xa4 - 0x88];
-    CUnit* m_pUnit;                 // +a4
-};
-struct SUnitEntry {
-    void* _vt;
-    SUnitEntry* m_pNext;            // +04
-    char _a[0x0c - 0x08];
-    SUnitEntryObj* m_pObject;       // +0c
-};
-struct STerrain {
-    virtual void _v00(); virtual void _v01();
-    virtual void GetHeights(double x, double z, float* h0, float* h1, float* h2, float* h3);    // +08
-};
-struct SMissionScene {
-    char _a[0x08];
-    STerrain* m_pTerrain;           // +08
-};
+#line 1153
+#line 1163
+#line 1167
 bool __cdecl IsOrdnanceType(int type);                       // 0x467360
 float __cdecl GetSpeedKnots(struct SUnitSim* unit);             // 0x4b7f90 (Logging.cpp)
 
