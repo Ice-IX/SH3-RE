@@ -984,14 +984,14 @@ int GetAirBaseSide(SAirBaseList* l)
 
 
 // FUNCTION: SH3 0x004bedb0
-void SAirStrikeOdds::OnRadioMessageSent()
+void CMisUnitsConfig::OnRadioMessageSent()
 {
     float p = g_AirStrike.m_fDefaultProbability + g_AirStrike.m_fEnemyRadioIncrease;
     m_fEnemyOdds = p > m_fEnemyOdds ? p : m_fEnemyOdds;
 }
 
 // FUNCTION: SH3 0x004bede0
-void SAirStrikeOdds::OnContactReported()
+void CMisUnitsConfig::OnContactReported()
 {
     float p = g_AirStrike.m_fFriendlyReportIncrease + g_AirStrike.m_fDefaultProbability;
     m_fFriendlyOdds = p > m_fFriendlyOdds ? p : m_fFriendlyOdds;

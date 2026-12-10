@@ -208,6 +208,8 @@ public:
     void ResolveEventTriggers();                                        // 0x4b6000
     void UpdatePatrolOrders();                                          // 0x4b5720 (the patrol grid order: m_bGridReached / m_bGridDone / m_fTimeInGrid)
     // MisFight.cpp
+    void OnRadioMessageSent();                                          // 0x4bedb0 (MisFight.cpp): enemy odds up
+    void OnContactReported();                                           // 0x4bede0 (MisFight.cpp): friendly odds up
     void UpdateAirStrikeOdds();                                         // 0x4bee10
     void UpdateAirStrikes();                                            // 0x4bf4d0
     void CreateAirStrike(CTypeID* base, int planes, int type, CTypeID* target, int side,

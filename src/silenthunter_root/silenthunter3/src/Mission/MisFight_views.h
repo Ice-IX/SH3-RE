@@ -79,18 +79,6 @@ struct SAirBaseList {
     SAirBaseInfo* m_pBases[32];     // +1b8
 };
 
-// Probability bookkeeping of the air-strike logic (fields of CMisUnitsConfig).
-struct SAirStrikeOdds {
-    char _a[0x5c];
-    float m_fEnemyOdds;             // +5c
-    float m_fFriendlyOdds;          // +60
-    char _b[0x2c2c - 0x64];
-    bool m_bServer;                 // +2c2c
-
-    void OnRadioMessageSent();
-    void OnContactReported();
-    // 0x4bee10 is CMisUnitsConfig::UpdateAirStrikeOdds (MisFight.h)
-};
 
 struct SDetectorView {
     char _a[0x1a4];
