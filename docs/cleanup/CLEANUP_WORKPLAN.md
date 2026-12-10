@@ -758,8 +758,46 @@ Views that stay in the DLLs:
   - Kept: Master.cpp's views of CPageBase and the four page classes. Pages.h defines CPageBase::GetPage
     inline, so including it inlines GetPage into Master::SetMode (and changes Master::Action); the
     original calls it out of line (0x1000c0b0).
-  - Not looked at: Pages.h's own views of other TUs' classes (SClientPlayer, SSessionDescView,
-    SLobbySession, ...).
+  - Pages.h's views and the Multiplayer classes they copied (done; the user chose full unification with
+  casts):
+  - Struct views (43a9380a; V1: no change):
+    - SLobbySession is CSession.
+    - SClientPlayer is SPlayerId.
+    - SRemoteSession / SGameData are in RemoteSession.h.
+  - Headers moved out of the .cpp files:
+    - Lobby.h (1fa2f601): ILobby, CLobby.
+    - Client.h (f4cadd65): CClient and its interfaces.
+    - Lobbies.h (60673b5d): IRemoteLobby, CLobbyRemote.
+    - Replay.h, Master.h (IMaster), FileTransfer.h (IGSDownload) (ab60c537).
+  - Copies these replace: Pages.h's interface views, PageModes.cpp's five views, FileTransfer.cpp's
+    IClientPlayers, and Master.cpp's CLobby, CClient and replay class copies. Where the views' types
+    differed, the call sites have casts.
+  - V1 differences, accepted by the user:
+    - Renames: the page helpers GetLobby and GetRemoteLobby, and CPageModeB::Sync (retyped parameters).
+    - CClient::IsConnected / IsJoined return bool, as the pages were compiled against.
+    - Request5: a register swap.
+    - Fix: Master::CreateClient allocates sizeof(CClient) = 0x3B0 (was 0x3A4). Since stage 2 (MP-106,
+      c686f1c0), CClient::Disconnect clears m_nStabWaitStart[3] at +0x3A4, 12 bytes past the old block.
+  - Kept, with reasons:
+    - Master.cpp's CPageBase / page-class views: Pages.h inlines GetPage; the original calls it out of line.
+    - Master.cpp's CLobbyRemote view: Master news one, and the real class is abstract here.
+      GameServiceSDK/GSLobbyRemote.h declares IGSRemoteCallbacks slots 0-3 and 5-8 pure, so our vtable has
+      _purecall where the original has CGSLobbyRemote's functions (0x10012820...). A pre-existing gap.
+      Fixing it means declaring those slots non-pure, with stubs in GSLobbyStub.cpp (a vtable change);
+      the user decides.
+    - Master.cpp's CGameServer view (GameService/Source/GameServer.h): not looked at.
+    - The ID-manager views (Pages.h IIDManagerFlag / IIDManagerNet, PageModes.cpp IIDManagerWalk,
+      MultiplayerShared.h IIDManagerServer). IMessageNet.h's client IIDManager has int placeholder types
+      for sh3.exe's codegen. Unifying would change that declaration for every module: a separate,
+      cross-module task.
+  - Possible follow-ups (renames; the user decides):
+    - IMaster's crossed names: CreateWriter makes the reader, CreateReaderA/B the writers; HasWriter /
+      HasReaderA/B and ReleaseWriter / ReleaseReaderA/B follow.
+    - NewConfig / DeleteObject typed CGSConfig* / sVirtual* (they are the IGSDownload).
+    - DisconnectClient returns the client's net callback.
+    - GetCurrentPage returns void*.
+    - CReplayReader::GetN804C is the seed.
+    - SSessionDescView's +0x1C0 is read as *(unsigned int *)(GetSession() + 1) (CClient::m_nStartParam).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
