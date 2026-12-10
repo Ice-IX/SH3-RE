@@ -36,17 +36,7 @@ struct CDetection
     float m_range;              // +0xa0
 };
 
-struct CSensorParams { PAD(0, 0xb4); float m_maxRange; };   // +0xb4
-
-// The sensors node of a unit model (id {0, 0xe3515253}).
-struct CSensorsObj : public sObject
-{
-    PAD(0xb4, 0xd8);
-    struct { PAD(0, 4); void *m_4; } *m_d8;     // +0xd8
-    PAD(0xdc, 0xe8);
-    CDetection *m_detections;   // +0xe8
-    CSensorParams *GetSensor(int type);         // sh3.exe 0x4a50f0
-};
+#include "../Sensors/SensorsObj.h"   // CSensorsObj (the sensors node of a unit model), CSensorParams
 
 // A unit object as seen through sController::target.
 struct CUnitObj

@@ -13,14 +13,12 @@
 #include "CPHooks.h"
 #include "CPHsieCore.h"
 #include "CPHsieRadio.h"
-#include "../game/GameSim.h"             // CGameSim
+#include "../game/gameinfo.h"            // CGameSim; SHullInfo (gameinfo_decls.h)
 
 #include "menuruntime.h"   // CMenuStrings, g_MenuStrings 0x566058
 
 namespace
 {
-// SHullInfo (game/gameinfo_decls.h), the player unit's controller 0x3420f55b.
-struct CpHullView { char _pad[0xb4]; float m_maxHull; float m_hull; };
 // The player boat (g_pGuiDials->m_4; Menu/Gui/Dials.cpp SDialsSub): fuel = m_360 / m_358 (Dials slot 34).
 struct CpFuelView { char _pad[0x358]; double m_358; double m_360; };
 
@@ -35,7 +33,7 @@ bool HullLow(void* sim)
     CGameSim* s = (CGameSim*)sim;
     if (!s || !s->m_player)
         return false;
-    CpHullView* h = (CpHullView*)s->m_player->FindSubObjectByID(0, 0x3420f55b, 0);
+    SHullInfo* h = (SHullInfo*)s->m_player->FindSubObjectByID(0, 0x3420f55b, 0);
     if (!h)
         return false;
     return !(h->m_hull / h->m_maxHull >= 0.5f);

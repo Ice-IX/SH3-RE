@@ -45,16 +45,7 @@ inline void SensorsArr() { sAutoPointer a[10]; }   // FITTED (emission order, fa
 //
 //
 
-// View of the target's scene entry.
-struct CSensorParams {
-    char _a[0xd8];
-    bool m_bOn;                      // +d8
-};
-struct CSensorsObj {
-    virtual void _v00(); virtual void _v04();
-    virtual bool IsKindOf(unsigned int id);                         // +08
-    CSensorParams* GetSensor(int type);                             // 0x4a50f0
-};
+#include "SensorsObj.h"           // CSensorsObj (the target's sensors node), CSensorParams
 struct STerrainRay {                // Kernel sRayTracingParams (0x28 bytes; MisFight.cpp has the same view)
     void* m_pFilter; float m_org[3];   // +00 (left unset), +04
     float m_dir[3];                    // +10
@@ -513,7 +504,7 @@ void CSensorsCtl::Detect(SSubController* obj, sUnitContact* contact, CUnit* targ
         if (s->m_nType == SENSOR_RADIO_DF)
             continue;
         if (s->m_nType == SENSOR_RADAR_WARNING && holder && holder->IsKindOf(0xe3515253)) {
-            if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bOn)
+            if (!holder->GetSensor(1) || !holder->GetSensor(1)->m_bActive)
                 continue;
         }
         if (dist > s->m_fMaxRange)

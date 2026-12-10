@@ -178,7 +178,7 @@ void CGameInfoMonitoringSensors::Action(float dt)
         m_active = (d->m_flags & 8) && m_sensors->GetSensor(3);
         if (m_active)
         {
-            if (d->m_range > m_sensors->GetSensor(3)->m_maxRange)
+            if (d->m_range > m_sensors->GetSensor(3)->m_range)
                 m_active = false;
             if (d->m_70 == 0.0f)
                 m_active = false;

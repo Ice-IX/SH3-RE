@@ -1209,21 +1209,7 @@ int GetTargetClassGroup(int cls)   // 0 warships 0-13, 1 submarines 100-104, 2 c
 
 
 
-// The sensors node of a unit model (game/GameInfoSensor_decls.h has the same view).
-struct CSensorParams;
-struct CSensorsObj {
-    char _pad_00[0xd8];
-    struct SSensorTable {
-        char _pad_00[0xc];
-        CSensorParams* m_sensors[1];    // +0x0c
-    }* m_d8;                            // +0xd8
-    char _pad_dc[0xfc - 0xdc];
-    struct SSensorMask {
-        char _pad_00[0x14];
-        unsigned int m_mask;            // +0x14 sensors in use
-    }* m_fc;                            // +0xfc
-    CSensorParams* GetSensor(int type);
-};
+#include "../Sensors/SensorsObj.h"     // CSensorsObj (its GetSensor is here), CSensorParams
 
 // FUNCTION: SH3 0x004a50f0
 CSensorParams* CSensorsObj::GetSensor(int type)
@@ -2047,16 +2033,6 @@ void CAttackMapView::DrawAttackView(sCamera* cam)   // the predicted torpedo tra
     }
 }
 
-// The sensor parameters (game/GameInfoSensor_decls.h) as DrawSensorArcs uses them.
-struct CSensorParams {
-    char _pad_00[0xb4];
-    float m_range;                      // +0xb4
-    char _pad_b8[0xc0 - 0xb8];
-    float m_cosMax;                     // +0xc0
-    float m_cosMin;                     // +0xc4
-    char _pad_c8[0xd8 - 0xc8];
-    bool m_bActive;                     // +0xd8
-};
 
 // FUNCTION: SH3 0x004a7ec0
 void CMapView::DrawSensorArcs(sCamera* cam, sUnitContact* c, float x, float y)   // selected contact: range circle / arcs of each active sensor (only sensor 0 if not identified)
