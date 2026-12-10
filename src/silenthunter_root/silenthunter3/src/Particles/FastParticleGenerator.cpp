@@ -774,7 +774,8 @@ void FastParticleGenerator::Reset()
 
 #line 796
 
-// the camera members the generator reads (not named in Kernel.h's client view)
+// the camera as the generator reads it (Kernel.h's sCamera: projX..projZOffset, lights, nLights); read through
+// sCamera the function allocates its registers differently, so the view stays
 struct sCameraView
 {
     char     _pad_0x00[0xC8];
@@ -787,11 +788,7 @@ struct sCameraView
     sObject *lights[20];            // +0x10C
     int      nLights;               // +0x15C
 };
-struct sLightView
-{
-    char     _pad_0x00[0xC0];
-    float    lit[3];                // +0xC0 colour * intensity
-};
+#line 815
 
 inline void VecAdd(float (&a)[3], float (&b)[3])
 {
@@ -860,7 +857,7 @@ bool FastParticleGenerator::BeforeRender(sCamera *cam, Transform3D *tr, bool dra
         amb[0] = amb[1] = amb[2] = 0;
         for (l = 0; l < cv->nLights; l++)
             if (cv->lights[l]->GetClassID() == 0xd || cv->lights[l]->GetClassID() == 0xe)
-                VecAdd(amb, ((sLightView *)cv->lights[l])->lit);
+                VecAdd(amb, ((sLight *)cv->lights[l])->lit);
     }
     ParticlesProgram.Enable();
     if (ParticlesProgram.errorText) {

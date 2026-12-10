@@ -937,7 +937,7 @@ void CTerrain::Update(float dt)
     if (m_sun)
     {
         m_sun->world.GetColumn(g_sunDirection, 1);
-        float *color = ((sLight *)m_sun)->_unk_0xb4;
+        float *color = ((sLight *)m_sun)->color;
         g_sunColor[0] = color[0];
         g_sunColor[1] = color[1];
         g_sunColor[2] = color[2];
@@ -945,9 +945,9 @@ void CTerrain::Update(float dt)
     sLight *ambient = (sLight *)m_ambient;
     if (ambient)
     {
-        g_sunDir[0] = ambient->_unk_0xb4[0];
-        g_sunDir[1] = ambient->_unk_0xb4[1];
-        g_sunDir[2] = ambient->_unk_0xb4[2];
+        g_sunDir[0] = ambient->color[0];
+        g_sunDir[1] = ambient->color[1];
+        g_sunDir[2] = ambient->color[2];
     }
     int px = 0;
     int pz = 0;

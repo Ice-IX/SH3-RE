@@ -1446,7 +1446,7 @@ void sCamera::LowRender(sObject *obj, int flags)
         if (obj->_unk_0xa0)
             CACHED_RS(bZWriteEnabled, D3DRS_ZWRITEENABLE, 1);
         if (sortmode || (PointInsideEqPolyhedron(planes, 6, v, g->radius) &&
-                         _unk_0xf0 * g->radius > _unk_0x1d8 * _unk_0x100 * GEO_MINRENDERDIM(g) * v[2])) {
+                         projX * g->radius > _unk_0x1d8 * _unk_0x100 * GEO_MINRENDERDIM(g) * v[2])) {
             FrameObjects++;
             obj->_unk_0xb0 = 1;
             if (!sortmode)
@@ -1740,21 +1740,21 @@ void sCamera::SetActive()
     vp.MaxZ = 1.0f;
     pD3DDevice->SetViewport(&vp);
     D3DMATRIX proj;
-    proj._11 = _unk_0xf0;
+    proj._11 = projX;
     proj._12 = 0;
     proj._13 = 0;
     proj._14 = 0;
     proj._21 = 0;
-    proj._22 = _unk_0xf4;
+    proj._22 = projY;
     proj._23 = 0;
     proj._24 = 0;
     proj._31 = _unk_0xd8;
     proj._32 = _unk_0xdc;
-    proj._33 = _unk_0xf8;
+    proj._33 = projZ;
     proj._34 = 1.0f;
     proj._41 = 0;
     proj._42 = 0;
-    proj._43 = _unk_0xfc;
+    proj._43 = projZOffset;
     proj._44 = 0;
     pD3DDevice->SetTransform(D3DTS_PROJECTION, &proj);
     if (activeCamera && activeCamera != this) {
@@ -1781,8 +1781,8 @@ void sCamera::SetZRange(float n, float f)
 {
     float a = (f + 1.0f) * 0.5f;
     float b = (a * zFar - zNear * ((n + 1.0f) * 0.5f)) / (zFar - zNear);
-    _unk_0xf8 = b;
-    _unk_0xfc = (a - b) * zFar;
+    projZ = b;
+    projZOffset = (a - b) * zFar;
 }
 
 // FUNCTION: KERNEL 0x10014250
@@ -1818,8 +1818,8 @@ bool sCamera::ProjectToViewport(float *out, float (&p)[3])
         k = 1.0f / p[2];
     out[0] = k * p[0];
     out[1] = k * p[1];
-    out[0] = (_unk_0xf0 * out[0] + _unk_0xd8 + 1.0f) * (float)(viewportRight - viewportLeft) * 0.5f;
-    out[1] = (_unk_0xf4 * out[1] + _unk_0xdc + 1.0f) * (float)(viewportBottom - viewportTop) * 0.5f;
+    out[0] = (projX * out[0] + _unk_0xd8 + 1.0f) * (float)(viewportRight - viewportLeft) * 0.5f;
+    out[1] = (projY * out[1] + _unk_0xdc + 1.0f) * (float)(viewportBottom - viewportTop) * 0.5f;
     return true;
 }
 

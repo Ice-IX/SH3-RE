@@ -1110,11 +1110,11 @@ void sCamera::SetParameters(float l, float t, float r, float b, float zfar, floa
     float asp = ((b - t) * fh * sx) / ((r - l) * fw * sy);
     _unk_0xe8 = asp;
     _unk_0xec = sy;
-    _unk_0xf0 = 1.0f / sx;
-    _unk_0xf4 = 1.0f / asp;
+    projX = 1.0f / sx;
+    projY = 1.0f / asp;
     float q = (zfar - znear * 0.0f) / (zfar - znear);
-    _unk_0xf8 = q;
-    _unk_0xfc = (1.0f - q) * zfar;
+    projZ = q;
+    projZOffset = (1.0f - q) * zfar;
     Quat pl[2] = { { 0, 0, -1, znear }, { 0, 0, 1, -zfar } };
     _unk_0x100 = 1.0f / (float)(viewportRight - viewportLeft);
     _unk_0x104 = 1.0f / (float)(viewportBottom - viewportTop);

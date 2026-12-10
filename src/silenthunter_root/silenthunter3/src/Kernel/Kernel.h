@@ -1142,15 +1142,17 @@ struct KERNEL_API sCamera : public sObject
     float _unk_0xe4;                // +0xE4  (SetParameters argument 7; 1/x stored at +0xF0)
     float _unk_0xe8;                // +0xE8
     float _unk_0xec;
-    float _unk_0xf0;
-    float _unk_0xf4;
-    float _unk_0xf8;
-    float _unk_0xfc;
+    float projX;                    // +0xF0  the projection: x, y and z scales, z offset (1 / x scale,
+    float projY;                    // +0xF4  1 / aspect, q = far / (far - near), (1 - q) * far)
+    float projZ;                    // +0xF8
+    float projZOffset;              // +0xFC
     float _unk_0x100;
     float _unk_0x104;
 #ifndef KERNEL_EXPORTS
     sObject *worldObject;           // +0x108  SetWorld (0x1000fdd0) stores its argument here
-    char _pad_0x10c[0x1DC - 0x10C]; // fog, lights, ...
+    sLight *lights[20];             // +0x10C  lights affecting the view
+    int nLights;                    // +0x15C
+    char _pad_0x160[0x1DC - 0x160]; // frustum, ...
 
     virtual ~sCamera();
     virtual unsigned int GetClassID();
@@ -1303,7 +1305,9 @@ ENG_ASSERT_OFFSET(sCamera, worldObject, 0x108);
 #ifndef KERNEL_EXPORTS
 struct KERNEL_API sLight : public sObject
 {
-    float        _unk_0xb4[9];     // +0xB4 colour / attenuation (copied by copy ctor)
+    float        color[3];         // +0xB4  ColorToVector(color)
+    float        lit[3];           // +0xC0  color * intensity (UpdateColor)
+    float        diffuse[3];       // +0xCC  color
     unsigned int _unk_0xd8;        // +0xD8
     int          _unk_0xdc;        // +0xDC  -1
     bool         _unk_0xe0;        // +0xE0

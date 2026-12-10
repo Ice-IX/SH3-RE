@@ -3,6 +3,7 @@
 // (SimFindByName, SimWriteFloats / SimReadFloats, CMsgStream), sObject / sRuntimeInstance, EngAlloc and Random32.
 #ifndef SH3SIM_SIMINLINE_H
 #define SH3SIM_SIMINLINE_H
+#include <math.h>
 
 // SimFindByName behind the original's inline null tests (our name).
 __forceinline sObject *SimFindNamed(sObject *obj, char *name)
