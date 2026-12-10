@@ -962,15 +962,7 @@ void CMapView::DrawGrid(sCamera* cam, float range, int width, float sx, float sy
     cam->EndLines();
 }
 
-// game/GameInfoSensor.h (view: the torpedo list; +0x2c sController::target)
-class CGameInfoTorpedo {
-public:
-    char _pad_00[0x2c];
-    sObject* m_target;                  // +0x2c
-    char _pad_30[0x68 - 0x30];
-    CGameInfoTorpedo* m_next;           // +0x68
-    static CGameInfoTorpedo* s_head;    // 0x5fefc4
-};
+#include "../game/GameInfoSensor.h"     // CGameInfoTorpedo: the torpedo list (s_head, m_next; sController::target)
 void DrawRotatedSprite(sCamera* cam, sMaterial* mat, float x, float y, float c, float s, Quat* color); // 0x447100
 
 // FUNCTION: SH3 0x004a4820 (origin components through float locals, each next to its own sum)
@@ -979,13 +971,13 @@ void CMapView::DrawTorpedoes(sCamera* cam)   // the running torpedoes (game info
     if (g_pMapBackground[4]) {
         for (CGameInfoTorpedo* t = CGameInfoTorpedo::s_head; t; t = t->m_next) {
             sObject* obj;
-            if (t->m_target && (obj = t->m_target->parent) != 0) {
+            if (t->target && (obj = ((sObject*)t->target)->parent) != 0) {
                 float* org = GameScene()->m_loader->root->local.t;
                 float o0 = org[0];
                 float x = MapToScreenX((o0 + obj->world.t[0]) * 10.0);
                 float o2 = org[2]; float y = MapToScreenY((o2 + obj->world.t[2]) * 10.0);
                 float dir[3];
-                t->m_target->parent->world.GetColumn(dir, 1);
+                ((sObject*)t->target)->parent->world.GetColumn(dir, 1);
                 dir[1] = 0.0f;
                 FastNormalize(dir, dir);
                 Quat color;

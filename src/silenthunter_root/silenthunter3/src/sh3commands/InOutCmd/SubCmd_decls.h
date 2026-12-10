@@ -244,17 +244,9 @@ struct PosObject
 #include "../../game/Terrain.h"
 #include "../../game/TerUtils.h"
 
-// game/GameInfoSensor.h's CGameInfoTorpedo (net type 0x8ca0), as far as SubCmd uses it:
-// SubCmd::InstantSave posts every live torpedo (list head 0x5fefc4), SubCmd::HandleMessage
-// attaches a received one to its target (0x501590).
-class CGameInfoTorpedo : public sController, public MsgNet::CMessage
-{
-public:
-    bool               m_counted;   // +0x64
-    CGameInfoTorpedo  *m_next;      // +0x68  s_head list
-    void AttachToTarget();                      // 0x501590
-    static CGameInfoTorpedo *s_head;            // 0x5fefc4
-};
+// CGameInfoTorpedo (net type 0x8ca0): SubCmd::InstantSave posts every live torpedo, SubCmd::HandleMessage
+// attaches a received one to its target.
+#include "../../game/GameInfoSensor.h"
 
 // Kernel runtime object answering Message(0xab0220ba): the multiplayer master.
 class IMultiplayer

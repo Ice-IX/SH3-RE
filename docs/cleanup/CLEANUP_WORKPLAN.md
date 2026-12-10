@@ -614,8 +614,13 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   the man-guns timer) as their bits, as before. Left: CCrewMsgHandler (MisFight.h) is a one-method view of SubCmd.
   V1: no change. sh3: 110 classes in more than one file.
 
-Next in step 3: the rest by count (CGameInfoTorpedo 7; CTorpedo, CMapGrid, SAirStrikeOdds, CMessageFinder,
-STerrainRay, SGunCtl 4 each).
+- **CGameInfoTorpedo**: the six views (CPStieblerCmd, Dials, NavMap, PeriscopePage, PeriscopeView, SubCmd_decls.h)
+  include game/GameInfoSensor.h. The header no longer pulls in GameInfoSensor_decls.h (its sensor views clash with
+  NavMap's): it includes Kernel.h and IMessageNet.h and declares CGameSim / CSensorsObj, on the same lines (the
+  inline Clone / CreateInstance __LINE__s stay); GameInfoSensor.cpp includes the decls first. NavMap reads the
+  torpedo's target as sController::target. V1: no change. sh3: 109 classes in more than one file.
+
+Next in step 3: the rest by count (CTorpedo, CMapGrid, SAirStrikeOdds, CMessageFinder, STerrainRay, SGunCtl 4 each).
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.

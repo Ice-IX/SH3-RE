@@ -40,14 +40,7 @@ struct sUnitContact;
 // Mission (MisSelection.cpp)
 void Selection_Set(sUnitContact* contact, int a, int b);                       // 0x4b8bf0
 
-// game/GameInfoSensor.h (view: the torpedo list)
-class CGameInfoTorpedo {
-public:
-    char _pad_00[0x68];
-    CGameInfoTorpedo* m_next;           // +0x68
-    static CGameInfoTorpedo* s_head;    // 0x5fefc4
-    static CGameInfoTorpedo* s_current; // 0x5fefc8
-};
+#include "../game/GameInfoSensor.h"     // CGameInfoTorpedo: the torpedo list (s_head, s_current)
 
 class CPeriscopePage;
 

@@ -167,14 +167,7 @@ int FindStep(float v, SStepTable* t);                           // 0x4b8400 (Log
 struct sUnitContact;
 extern sUnitContact* g_pOwnContact;                             // 0x554698 (MisContacts.cpp)
 struct SOwnContactV { char _00[0x114]; SStepTable** m_steps; };
-class CGameInfoTorpedo {
-public:
-    char _00[0x70];
-    float m_time;                                               // +70
-    float GetTargetRange();                                     // 0x500db0
-    float GetTime();                                            // 0x500de0
-    static CGameInfoTorpedo* s_current;                         // 0x5fefc8
-};
+#include "../../game/GameInfoSensor.h"                          // CGameInfoTorpedo (s_current, GetTargetRange, GetTime)
 
 // The game sim object (CGuiDials::m_root) and the player submarine (m_4): this TU's views.
 struct SDialsHull { char _00[0x74]; float m_draft; };

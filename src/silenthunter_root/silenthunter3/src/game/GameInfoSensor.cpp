@@ -1,5 +1,6 @@
 // GameInfoSensor.cpp -- CGameInfoTorpedo and CGameInfoMonitoringSensors (GameInfoSensor.h).
 // TU name guessed; code 0x500c00-0x5016ef (see TU_MAP.md).
+#include "GameInfoSensor_decls.h"
 #include "GameInfoSensor.h"
 // Part of sh3.exe (game library).  Two controllers that feed CGameInfo (the career / game-state
 // object, gameinfo.cpp) with what happens in the simulation:

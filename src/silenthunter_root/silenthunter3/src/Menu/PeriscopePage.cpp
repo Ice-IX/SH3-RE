@@ -24,14 +24,7 @@ extern bool g_bRealismRecognition;                              // 0x5546c8 (Mis
 struct sUnitContact;
 extern sUnitContact* g_pSourceContact;                          // 0x5547ec (MisSelection.cpp)
 #include "Gui\GuiDials.h"                                       // g_pGuiDials 0x5543dc
-// game/GameInfoSensor.h (view: the torpedo list)
-class CGameInfoTorpedo {
-public:
-    char _pad_00[0x68];
-    CGameInfoTorpedo* m_next;       // +0x68
-    static CGameInfoTorpedo* s_head;    // 0x5fefc4
-    static CGameInfoTorpedo* s_current; // 0x5fefc8
-};
+#include "../game/GameInfoSensor.h"     // CGameInfoTorpedo: the torpedo list (s_head, s_current)
 // SH3/Pages/PageRecognitionManual.cpp (0x47a880, not reconstructed there; name invented)
 class CPageRecognitionManual {
 public:

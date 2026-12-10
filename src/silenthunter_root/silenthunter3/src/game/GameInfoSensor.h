@@ -1,9 +1,9 @@
-// GameInfoSensor.h (original name) -- torpedo bookkeeping and sensors monitoring controllers.
-// The EngAlloc lines of the inline Clone/CreateInstance bodies (44, 64, 94, 105) are observable.
+// GameInfoSensor.h (original name) -- torpedo bookkeeping and sensors monitoring controllers.  The EngAlloc lines of the inline Clone/CreateInstance bodies (44, 64, 94, 105) are observable.
+#include "../Kernel/Kernel.h"
 #ifndef GAME_GAMEINFOSENSOR_H
 #define GAME_GAMEINFOSENSOR_H
-#include "GameInfoSensor_decls.h"
-// Part of sh3.exe (game library; code in GameInfoSensor.cpp).  Do not change the line count above line 106.
+#include "IMessageNet.h"            // via /I ../MessageNet/; GameInfoSensor.cpp includes GameInfoSensor_decls.h (its views) first
+class CGameSim; class CSensorsObj;  // Part of sh3.exe (game library; code in GameInfoSensor.cpp).  Do not change the line count above line 106.
 #define GAMEINFOTORPEDO_CLASSID     0x39eeef7c
 #define GAMEINFOTORPEDO_NETTYPE     0x8ca0
 #define MONITORINGSENSORS_CLASSID   0x3a2e0940

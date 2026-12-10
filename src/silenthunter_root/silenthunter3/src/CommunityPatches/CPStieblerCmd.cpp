@@ -34,11 +34,7 @@ char* GetMenuString(int id);                // 0x403ed0 (SH3/Game.cpp)
 class CLogbook;
 #include "../Menu/RadioReports.h"
 extern CRadioReports* g_pRadioReports;      // 0x55408c
-class CGameInfoTorpedo                      // game/GameInfoSensor.h
-{
-public:
-    static CGameInfoTorpedo* s_current;     // 0x5fefc8 the torpedo the stopwatch follows
-};
+#include "../game/GameInfoSensor.h"        // CGameInfoTorpedo::s_current, the torpedo the stopwatch follows
 class CMenuInput;
 extern CMenuInput g_MenuInput;              // 0x565560 (menubase/menuruntime.h; m_modal +0xae4)
 struct SCrewRec;
