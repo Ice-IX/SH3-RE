@@ -9,16 +9,7 @@
 void __cdecl AddMinutesToDateAndTime(long date, long time, long minutes, long* outDate, long* outTime);
 void __cdecl SubstractMinutesFromDateAndTime(long date, long time, long minutes, long* outDate, long* outTime);
 
-// The terrain tile cache of game/TerUtils.cpp (this TU's view of it; the names are the definer's, so the object links: 0x507420 / 0x507450 / 0x507480).
-class CTerrainTiles {
-public:
-    CTerrainTiles(int maxCount);
-    ~CTerrainTiles();
-    void Flush();                                        // 0x507480
-    virtual void _v0();
-    virtual float GetHeight(double x, double z);         // slot 1
-    char _t04[0x418 - 4];
-};
+#include "../game/TerUtils.h"   // CTerrainTiles: the terrain tile cache (m_pTerrain)
 
 // Random helpers living in another TU (0x417ee0 / 0x417f30).
 float RandomFloat(float lo, float hi);
