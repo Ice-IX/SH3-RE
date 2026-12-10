@@ -183,14 +183,7 @@ bool InitRanks(const char* dir);        // 0x500a50 (game/ConfigureMan.cpp)
 char* GetMenuString(int id);
 extern bool g_bActivated;               // Main.cpp, 0x543c1a
 void CALLBACK GameTimerProc(HWND hWnd, UINT msg, UINT_PTR id, DWORD time);   // 0x408c90
-// The page shown while the menus load (Menu/PageLoading.cpp, ctor 0x493670; 0x300 bytes).
-class CPageLoadMenu : public MenuPage {
-public:
-    CPageLoadMenu(MenuItem* parent, const char* name);
-    virtual ~CPageLoadMenu();
-private:
-    char _data[0x300 - sizeof(MenuPage)];
-};
+#include "../Menu/PageLoading.h"   // CPageLoadMenu: the page shown while the menus load (ctor 0x493670)
 
 // Finds an object of the game's menu tree by ID (NULL without a game).
 static inline sRuntimeInstance* FindGameObject(unsigned id)

@@ -68,24 +68,6 @@ inline sRuntimeClass *GetSoundMgrClass()
 
 #line 96
 
-// "Page Load Menu" (0x300 bytes; vtable 0x5266b8/0x5266ac/0x526690).  Created by CGame's
-// ctor; same decorated ctor as SH3/Game.cpp's declaration.
-class CPageLoadMenu : public MenuPage {
-public:
-    CPageLoadMenu(MenuItem *parent, const char *name);  // 0x493670
-    virtual ~CPageLoadMenu();
-    virtual int Message(int msg, unsigned int p1, unsigned int p2);
-    bool UpdateBar();
-
-    int m_progress;                     // +0x108 bytes loaded
-    int m_total;                        // +0x10c bytes expected ([Intro] DataSize of progress.cfg)
-    int m_bar;                          // +0x110 bar length in pixels (0..410)
-    int m_lastBar;                      // +0x114 -1 forces a redraw
-    MenuStaticBmp *m_back;              // +0x118
-    sMaterial *m_barMat;                // +0x11c
-    sCamera m_camera;                   // +0x120
-    CIniFile *m_ini;                    // +0x2fc
-};
 
 // The page plus the first m_drawn dots of the progress path.
 // FUNCTION: SH3 0x00492e10
