@@ -141,7 +141,7 @@ public:
             return false;
         return true;
     }
-    bool IsInTimeWindow(struct SRandomGroupView* group);    /* same test on a random group's window */ bool IsInTimeWindow(CUnitGroup* group);   // and on a group's leader, read through the group at each use
+    bool IsInTimeWindow(class CRandomUnitGroup* group);    /* same test on a random group's window */ bool IsInTimeWindow(CUnitGroup* group);   // and on a group's leader, read through the group at each use
     void ReleaseDistantUnits();                                         // 0x4bb1e0
     void SpawnUnits(bool force);                                        // 0x4bb3b0
     void RegisterKill(CUnit* unit, int tonnage, CUnit* killer, int cause);  // 0x4baf60
@@ -217,7 +217,7 @@ public:
     // CampaignRadioMessages.cpp (address range)
     void ReportUnit(CUnit* unit, unsigned long time);                   // 0x4c9130
     void ReportGroup(CUnitGroup* group, unsigned long time);            // 0x4c91d0
-    void ReportRandomGroup(struct SRandomGroupView* group, int count, struct SRandomInstView* inst,
+    void ReportRandomGroup(class CRandomUnitGroup* group, int count, class CRandomUnitGroupInst* inst,
                            unsigned long time);                         // 0x4c9280
     void ReportContacts();                                              // 0x4c9330
     void UpdateRadioReports(float dt);                                  // 0x4c9550

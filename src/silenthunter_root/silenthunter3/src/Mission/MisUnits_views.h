@@ -7,29 +7,9 @@
 #include "MisUnitsConfig.h"
 
 // ---- helpers / views used by MisUnitsConfig.cpp
-struct SRandomUnitDef {         // one unit definition of a random group
-    char _d00[0x08];
-    int m_nType;                // +08 EUnitType
-    char* m_pszCountry;         // +0c
-    char* m_pszClass;           // +10 0 = any class of the country
-    int m_nSide;                // +14
-};
-struct SRandomInstView;
-struct SRandomGroupView {       // CRandomUnitGroup
-    char _r00[0x58];
-    SRandomUnitDef** m_ppDefs;  // +58
-    char _r5c[0x68 - 0x5c];
-    SRandomInstView** m_ppInstances;    // +68 (CRandomUnitGroup::m_instances data)
-    int m_nInstances;           // +6c
-    char _r70[0x74 - 0x70];
-    int m_nLeaderDef;           // +74
-    char _r78[0xa8 - 0x78];
-    long m_nEntryDate;          // +a8
-    long m_nEntryTime;          // +ac
-    long m_nExitDate;           // +b0
-    long m_nExitTime;           // +b4
-};
-inline bool CMisUnitsConfig::IsInTimeWindow(SRandomGroupView* group)
+// The random groups are SimData's CRandomUnitGroup (its unit templates CRandomUnit, its instances
+// CRandomUnitGroupInst).
+inline bool CMisUnitsConfig::IsInTimeWindow(CRandomUnitGroup* group)
 {
     long date = m_nDate, time = m_nTime;
     long first = group->m_nEntryDate, last = group->m_nExitDate;
@@ -41,14 +21,6 @@ inline bool CMisUnitsConfig::IsInTimeWindow(SRandomGroupView* group)
         return false;
     return true;
 } inline bool CMisUnitsConfig::IsInTimeWindow(CUnitGroup* group) { long date = m_nDate, time = m_nTime; long last = group->m_pLeader->m_nExitDate, first = group->m_pLeader->m_nEntryDate; if (date < first || date > last) return false; if (date == first && time < group->m_pLeader->m_nEntryTime) return false; if (date == last && time > group->m_pLeader->m_nExitTime) return false; return true; }
-struct SRandomInstView : public CEarthCoords {   // CRandomUnitGroupInst: position first
-    char _i20[0x50 - 0x20];
-    float m_fSpeed;             // +50
-    float m_fHeading;           // +54
-    long m_nReportInterval;     // +58 minutes between radio reports, <0 = never
-    long m_nReportChance;       // +5c percent
-    double m_dReportTimer;      // +60 seconds until the next report
-};
 struct SNameEntry {             // names of one class of a nation roster
     char _n00[0x08];
     char* m_pszCountry;         // +08

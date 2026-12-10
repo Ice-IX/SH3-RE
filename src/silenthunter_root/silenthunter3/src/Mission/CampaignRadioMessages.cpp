@@ -552,7 +552,7 @@ void CMisUnitsConfig::ReportGroup(CUnitGroup* group, unsigned long time)
 }
 
 // FUNCTION: SH3 0x004c9280
-void CMisUnitsConfig::ReportRandomGroup(SRandomGroupView* group, int count, SRandomInstView* inst,
+void CMisUnitsConfig::ReportRandomGroup(CRandomUnitGroup* group, int count, CRandomUnitGroupInst* inst,
                                         unsigned long time)
 {
     if (!g_pContactsMgr)
@@ -561,12 +561,12 @@ void CMisUnitsConfig::ReportRandomGroup(SRandomGroupView* group, int count, SRan
     dir[2] = 0.0f;
     dir[1] = 0.0f;
     dir[0] = 0.0f;
-    STAB_RET((unsigned)group->m_nLeaderDef >= (unsigned)*(int*)((char*)group + 0x5c)) SRandomUnitDef* def = group->m_ppDefs[group->m_nLeaderDef];   // MIS-03: CommandEntry outside the unit list (+5c: m_units' size)
+    STAB_RET((unsigned)group->m_nCommandEntry >= (unsigned)group->m_units.m_size) CRandomUnit* def = group->m_units.m_data[group->m_nCommandEntry];   // MIS-03: CommandEntry outside the unit list (+5c: m_units' size)
     float range = g_ContactSettings.m_displayRangeOpportunity;
-    if (def->m_nType >= 0 && def->m_nType <= 13)
+    if (def->m_eType >= 0 && def->m_eType <= 13)
         range = g_ContactSettings.m_displayRangeImportant;
     if (!(DistanceToPlayer((CUnit*)inst) > range * 1000.0f))
-        g_pContactsMgr->UpdateContact((CTypeID*)inst, time, inst, dir, inst->m_fSpeed, inst->m_fHeading, 0x40, def->m_nType,
+        g_pContactsMgr->UpdateContact((CTypeID*)inst, time, inst, dir, inst->m_fHeading, inst->m_fSpeed, 0x40, def->m_eType,
                                       def->m_nSide, count);
 }
 
@@ -595,11 +595,11 @@ void CMisUnitsConfig::ReportContacts()
         }
     }
     for (i = 0; i < g_pSim->m_mission->m_randomGroups.m_size; i++) {
-        SRandomGroupView* group = (SRandomGroupView*)g_pSim->m_mission->m_randomGroups.m_data[i];
+        CRandomUnitGroup* group = g_pSim->m_mission->m_randomGroups.m_data[i];
         if (IsInTimeWindow(group)) {
             int count = ((CRandomUnitGroup*)group)->GetAverageUnitsNo();
-            for (j = 0; j < group->m_nInstances; j++)
-                ReportRandomGroup(group, count, group->m_ppInstances[j], now);
+            for (j = 0; j < group->m_instances.m_size; j++)
+                ReportRandomGroup(group, count, group->m_instances.m_data[j], now);
         }
     }
 }
@@ -654,11 +654,11 @@ void CMisUnitsConfig::UpdateRadioReports(float dt)
         }
     }
     for (i = 0; i < g_pSim->m_mission->m_randomGroups.m_size; i++) {
-        SRandomGroupView* group = (SRandomGroupView*)g_pSim->m_mission->m_randomGroups.m_data[i];
-        if (group->m_nInstances) {
+        CRandomUnitGroup* group = g_pSim->m_mission->m_randomGroups.m_data[i];
+        if (group->m_instances.m_size) {
             int count = ((CRandomUnitGroup*)group)->GetAverageUnitsNo();
-            for (j = 0; j < group->m_nInstances; j++) {
-                SRandomInstView* inst = group->m_ppInstances[j];
+            for (j = 0; j < group->m_instances.m_size; j++) {
+                CRandomUnitGroupInst* inst = group->m_instances.m_data[j];
                 double t = inst->m_dReportTimer - elapsed;
                 inst->m_dReportTimer = t;
                 if (inst->m_nReportInterval >= 0 && t <= 0.0) {

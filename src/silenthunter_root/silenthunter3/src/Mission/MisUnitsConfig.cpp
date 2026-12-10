@@ -244,16 +244,16 @@ void CMisUnitsConfig::RegisterUsedNames()
     }
     for (i = 0; i < g_pSim->m_mission->m_randomGroups.m_size; i++) {
         for (j = 0; j < g_pSim->m_mission->m_randomGroups.m_data[i]->m_units.m_size; j++) {
-            SRandomUnitDef* def = (SRandomUnitDef*)g_pSim->m_mission->m_randomGroups.m_data[i]->m_units.m_data[j];
-            if (def->m_pszClass) {
-                CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(def->m_pszClass, (EUnitType)def->m_nType); STAB_DO(if (!plat) continue)   // MIS-05
-                g_pSim->LoadUnit(def->m_pszClass, plat->m_szFile, def->m_nType, def->m_nSide);
+            CRandomUnit* def = g_pSim->m_mission->m_randomGroups.m_data[i]->m_units.m_data[j];
+            if (def->m_szClass) {
+                CPlatform* plat = g_pSim->m_simData->m_platforms.FindPlatform(def->m_szClass, (EUnitType)def->m_eType); STAB_DO(if (!plat) continue)   // MIS-05
+                g_pSim->LoadUnit(def->m_szClass, plat->m_szFile, def->m_eType, def->m_nSide);
             } else {
-                CCountry* country = g_pSim->m_simData->m_roster.FindCountryByName(def->m_pszCountry); STAB_DO(if (!country) continue)   // MIS-05
+                CCountry* country = g_pSim->m_simData->m_roster.FindCountryByName(def->m_szOrigin); STAB_DO(if (!country) continue)   // MIS-05
                 long side = def->m_nSide;
                 TVector<void*> classes;
                 classes.clear();
-                country->FindClassRosterByType((EUnitType)def->m_nType, classes);
+                country->FindClassRosterByType((EUnitType)def->m_eType, classes);
                 for (int k = 0; k < classes.m_size; k++) {
                     SRosterClass* cls = (SRosterClass*)classes.m_data[k];
                     if (STAB_SEL(cls->m_nDate <= lastDate && cls->m_pNames, cls->m_nDate <= lastDate))   // MIS-05: roster class without a platform
