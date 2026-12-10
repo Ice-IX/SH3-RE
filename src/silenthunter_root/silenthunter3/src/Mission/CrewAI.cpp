@@ -637,7 +637,7 @@ float ElevationTo(CEarthCoords* from, float pitch, CEarthCoords* to)
 bool CWeaponStations::EvaluateTarget(CWeaponCtl* weapon, sController* target, sUnitContact* c, CUnit* unit,
                                      float* outBearing, float* outElevation)
 {
-    SWeaponMount* w = (SWeaponMount*)weapon;
+    CWeaponCtl* w = weapon;
     SShipCtl* tgt = (SShipCtl*)target;
     if (w->m_fMuzzleSpeed <= 0.0f)
         return false;
@@ -665,9 +665,9 @@ bool CWeaponStations::EvaluateTarget(CWeaponCtl* weapon, sController* target, sU
         cover = tgt->m_fMinCover;
     int group = GetTargetClassGroup(unit->m_eType);
     float elev = w->m_fElevation;
-    if ((group == 0 || group == 1) && !(w->m_nTargetMask & 0x3f)) return false;
-    if (group == 3 && !(w->m_nTargetMask & 0x33)) return false;
-    if (group == 4 && !(w->m_nTargetMask & 0x31)) return false; if (group == 2 && !(w->m_nTargetMask & 0x3d)) return false;
+    if ((group == 0 || group == 1) && !(w->m_flags & 0x3f)) return false;
+    if (group == 3 && !(w->m_flags & 0x33)) return false;
+    if (group == 4 && !(w->m_flags & 0x31)) return false; if (group == 2 && !(w->m_flags & 0x3d)) return false;
     if (range > w->m_fMaxRange)
         return false;
     float from, to; bool full;
@@ -1812,9 +1812,9 @@ void CManGunsTask::ManGuns()
         if (st->m_fCrew[i] == 0.0f || st->m_fReady[i] >= 0.6f)
             continue;
         CWeaponCtl* w = m_pOwner->m_pWeapons->GetWeapon(i);
-        if (((SWeaponCtlView*)w)->m_nKind == 2 && (w->m_status & 2)) {
+        if (w->m_nKind == 2 && (w->m_status & 2)) {
             m_nOrder = 0x117;
-            m_fTimer = ((SWeaponCtlView*)w)->m_fManTime;
+            m_fTimer = w->m_fRate;
             w->m_bManned = true;
         }
     }
@@ -1832,7 +1832,7 @@ void CManGunsTask::UnmanGuns()
         if (st->m_fCrew[i] == 0.0f || st->m_fReady[i] >= 0.6f)
             continue;
         CWeaponCtl* w = m_pOwner->m_pWeapons->GetWeapon(i);
-        if (((SWeaponCtlView*)w)->m_nKind == 2 && (w->m_status & 2))
+        if (w->m_nKind == 2 && (w->m_status & 2))
             w->m_bManned = false;
     }
 }
@@ -2014,9 +2014,9 @@ void CSpeedTask::Execute(float dt, bool flank)
         if (w->m_fBusy[i] == 0.0f || w->m_fAngle[i] >= 0.6f)
             continue;
         CWeaponCtl* wc = (CWeaponCtl*)w->m_slots[i].m_ptr.Get();
-        if (((SStationCtl*)wc)->m_nKind != 8 || !(wc->m_status & 2))
+        if (wc->m_nKind != 8 || !(wc->m_status & 2))
             continue;
-        ((SStationCtl*)wc)->SetAngle(AddAngles(bearing, ((SStationCtl*)wc)->m_fOffset * -0.5f));
+        wc->SetAngle(AddAngles(bearing, wc->m_fMuzzleSpeed * -0.5f));
     }
     return; }
 lost:

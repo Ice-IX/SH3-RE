@@ -1165,7 +1165,7 @@ bool CGunTargeting::IsActive()
 void CGunTargeting::SetActive(bool active)
 {
     m_bActive = active;
-    SGunCtl* g = GetGun(m_nGun);
+    CWeaponCtl* g = GetGun(m_nGun);
     if (g) {
         int mode = 0;
         g->m_fRate = m_fRate * 0.33333334f;
@@ -1173,7 +1173,7 @@ void CGunTargeting::SetActive(bool active)
             mode = 3;
             g->m_fRate = m_fRate;
         }
-        g->SetMode(mode);
+        g->SetFireMode(mode);
     }
 }
 
@@ -1181,17 +1181,17 @@ void CGunTargeting::SetActive(bool active)
 float CGunTargeting::GetElevation(bool* busy)
 {
     *busy = false;
-    SGunCtl* g = GetGun(m_nGun);
+    CWeaponCtl* g = GetGun(m_nGun);
     if (!g)
         return 0.0f;
-    *busy = g->m_nState & 1;
+    *busy = g->m_status & 1;
     return g->GetElevation();
 }
 
 // FUNCTION: SH3 0x004bbe40
 void CGunTargeting::Order(float cmd)
 {
-    SGunCtl* g = GetGun(m_nGun);
+    CWeaponCtl* g = GetGun(m_nGun);
     if (g)
         g->Order(cmd);
 }
@@ -1205,10 +1205,10 @@ void CGunTargeting::SetElevate(float e)
 // FUNCTION: SH3 0x004bbe80
 void CGunTargeting::Aim(float arg)
 {
-    SGunCtl* g = GetGun(m_nGun);
+    CWeaponCtl* g = GetGun(m_nGun);
     if (g && m_pSight) {
         m_pSight->SetElevation(g->GetElevation(), 0);
-        if (m_fElevate != 0.0f && !(g->m_nState & 1))
+        if (m_fElevate != 0.0f && !(g->m_status & 1))
             g->Fire(m_fElevate > 0.0f ? 0 : 1, arg);
         m_fElevate = 0.0f;
     }
@@ -1280,16 +1280,16 @@ void CGunTargeting::SelectGuns()
     m_fHydrophoneVolume = 0.9f;
     SetActive(false);
     for (int i = 0; i < 10; i++) {
-        SGunCtl* g = GetGun(i);
+        CWeaponCtl* g = GetGun(i);
         if (!g)
             continue;
-        if (m_nGun == -1 && (g->m_nFlags & 8))
+        if (m_nGun == -1 && (g->m_nKind & 8))
             m_nGun = i;
-        if (m_nAAGun == -1 && (g->m_nFlags & 4))
+        if (m_nAAGun == -1 && (g->m_nKind & 4))
             m_nAAGun = i;
     }
     if (m_nGun != -1) {
-        SGunCtl* g = GetGun(m_nGun);
+        CWeaponCtl* g = GetGun(m_nGun);
         if (g)
             m_fRate = g->m_fRate;
     }

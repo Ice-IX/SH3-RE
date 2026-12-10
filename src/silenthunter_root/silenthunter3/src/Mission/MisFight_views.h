@@ -98,35 +98,6 @@ struct SCtlList : public sController {                           // the unit's s
 };
 
 // Views used by EvaluateTarget (weapon controller and the controllers of the units around).
-struct SWeaponArc { float m_fFrom, m_fTo; };
-
-struct SWeaponMount {               // CWeaponCtl as seen by EvaluateTarget
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40();
-    virtual void GetTraverse(float* from, float* to, bool* full);   // +44
-    virtual void _v48(); virtual void _v4c();
-    virtual bool CanFireAt(float bearing);                          // +50
-    char _a[0x48 - 0x04];
-    unsigned char m_nTargetMask;    // +48 target classes the weapon may engage
-    char _b[0x54 - 0x49];
-    float m_fMaxRange;              // +54
-    float m_fMinElevation;          // +58
-    float m_fMaxElevation;          // +5c
-    char _c[0x68 - 0x60];
-    float m_fBallistic;             // +68
-    char _d[0x74 - 0x6c];
-    float m_fMuzzleSpeed;           // +74 0 = not ready
-    char _e[0x80 - 0x78];
-    float m_fElevation;             // +80
-    char _f[0x9c - 0x84];
-    SWeaponArc* m_pElevArcs;        // +9c
-    int m_nElevArcs;                // +a0
-    SWeaponArc* m_pBearingArcs;     // +a4
-    int m_nBearingArcs;             // +a8
-};
 
 struct SShipShape {                 // +2c->+28 of a ship controller: hull extents
     char _a[0x74];
@@ -261,8 +232,6 @@ struct SWeaponState {               // SWeaponSystem tail
     float m_fReady[10];             // +22c
 };
 
-struct SWeaponCtlView { char _a[0x48]; int m_nKind; char _b[0x70 - 0x4c]; float m_fManTime; };
-
 // The tracked unit's controller (sUnitContact::m_pUnit's CTypeID::m_lTypeID) as the gun crews' sAutoPointer
 // sees it: +f8 the target they aim at.
 struct SContactUnitObj { char _a[0xf8]; sRefTarget* m_pTarget; };
@@ -290,19 +259,6 @@ struct SDeckGunObj {
     float m_fElevNear;              // +198
     char _f[0x1ac - 0x19c];
     float m_fElevFar;               // +1ac
-};
-
-struct SStationCtl {             // weapon controller seen by the torpedo-room orders
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void _v40(); virtual void _v44(); virtual void _v48();
-    virtual void SetAngle(float a);   // +4c
-    char _a[0x48 - 4];
-    int m_nKind;                      // +48 8: torpedo tube
-    char _b[0x74 - 0x4c];
-    float m_fOffset;                  // +74
 };
 
 #endif

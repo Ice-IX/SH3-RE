@@ -81,25 +81,7 @@ sRuntimeInstance* __cdecl FindDamageController(sObject* r);   // 0x4b82a0 (Loggi
 
 
 // ---- deck gun / AA targeting of the player's boat (0x30 bytes, created by CSubTargeting)
-struct SGunCtl {                // weapon controller returned by the stations' sAutoPointers
-    virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();
-    virtual void _v10(); virtual void _v14(); virtual void _v18(); virtual void _v1c();
-    virtual void _v20(); virtual void _v24(); virtual void _v28(); virtual void _v2c();
-    virtual void _v30(); virtual void _v34(); virtual void _v38(); virtual void _v3c();
-    virtual void Fire(int stop, float arg);     // +40
-    virtual void _v44();
-    virtual float GetElevation();               // +48
-    virtual void _v4c(); virtual void _v50(); virtual void _v54(); virtual void _v58();
-    virtual void _v5c();
-    virtual void Order(float cmd);              // +60
-    virtual void SetMode(int mode);             // +64
-    char _g04[0x48 - 0x04];
-    unsigned int m_nFlags;      // +48 4: AA gun, 8: deck gun
-    char _g4c[0x70 - 0x4c];
-    float m_fRate;              // +70
-    char _g74[0x98 - 0x74];
-    unsigned char m_nState;     // +98 bit 0: busy
-};
+#include "MisFight.h"            // CWeaponCtl: the weapon controller the stations hold
 
 struct SGunSight {              // the sub-object answering 0x387fddf8
     virtual void _v00(); virtual void _v04(); virtual void _v08(); virtual void _v0c();

@@ -23,26 +23,49 @@ public:
     static float GetAAGunsSelectionRange();
 };
 
-// A weapon controller (deck gun, AA gun, ...) of the player's boat.
+// An arc of a weapon's traverse or elevation (radians).
+struct SWeaponArc { float m_fFrom, m_fTo; };
+
+// A weapon controller (deck gun, AA gun, torpedo tube, ...) of the player's boat: what the stations'
+// sAutoPointers hold (CWeaponStations::m_slots, CGunTargeting::GetGun).  One class for what were the
+// SGunCtl (MisUnits_views.h), SWeaponCtlView / SStationCtl / SWeaponMount (MisFight_views.h) views.
 struct CWeaponCtl : public sController {
     virtual void _v38();
     virtual void _v3c();
     virtual void Fire(int mode, float dt);     // +40
-    virtual void _v44();
+    virtual void GetTraverse(float* from, float* to, bool* full);   // +44
     virtual float GetElevation();              // +48
-    virtual void _v4c();
-    virtual void _v50();
+    virtual void SetAngle(float a);            // +4c (torpedo tubes)
+    virtual bool CanFireAt(float bearing);     // +50
     virtual void _v54();
     virtual void _v58();
     virtual void _v5c();
-    virtual void _v60();
+    virtual void Order(float cmd);             // +60
     virtual void SetFireMode(int mode);        // +64
     char _w40[0x48 - 0x40];
-    unsigned char m_flags;                     // +48 bit 1: selected
-    char _w49[0x4c - 0x49];
+    union {                                    // +48 read as a byte and as a dword, as in sh3.exe
+        unsigned char m_flags;                 //     bit 1: selected; the target classes it may engage (EvaluateTarget)
+        int m_nKind;                           //     4: AA gun, 8: deck gun (CGunTargeting) / torpedo tube (crew AI), 2
+    };
     bool m_bManned;                            // +4c
-    char _w4d[0x98 - 0x4d];
+    char _w4d[0x54 - 0x4d];
+    float m_fMaxRange;                         // +54
+    float m_fMinElevation;                     // +58
+    float m_fMaxElevation;                     // +5c
+    char _w60[0x68 - 0x60];
+    float m_fBallistic;                        // +68
+    char _w6c[0x70 - 0x6c];
+    float m_fRate;                             // +70 rate of fire / the crew's manning time
+    float m_fMuzzleSpeed;                      // +74 0 = not ready (torpedo tubes: their spread offset)
+    char _w78[0x80 - 0x78];
+    float m_fElevation;                        // +80
+    char _w84[0x98 - 0x84];
     unsigned char m_status;                    // +98 bit 0: busy (reloading)
+    char _w99[0x9c - 0x99];
+    SWeaponArc* m_pElevArcs;                   // +9c
+    int m_nElevArcs;                           // +a0
+    SWeaponArc* m_pBearingArcs;                // +a4
+    int m_nBearingArcs;                        // +a8
 };
 
 // Turret of the weapon currently being aimed.

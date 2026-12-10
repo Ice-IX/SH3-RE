@@ -6,7 +6,7 @@
 #include "../Kernel/Kernel.h"   // sAutoPointer, sRuntimeInstance
 
 struct SGunSight;               // MisUnitsConfig.h: the sub-object answering 0x387fddf8
-struct SGunCtl;                 // MisUnitsConfig.h: a gun's controller
+struct CWeaponCtl;              // MisFight.h: a gun's controller
 struct sUnitContact;            // MisContacts.h
 class CUnit;
 
@@ -38,11 +38,11 @@ public:
                                 //     SNDMSG_HYDROPHONE_VOLUME; Dials shows it)
 
     CGunTargeting(sRuntimeInstance* boat);
-    SGunCtl* GetGun(int i)
+    CWeaponCtl* GetGun(int i)
     {
         if (i == -1)
             return 0;
-        return (SGunCtl*)m_pStations->m_guns[i].Get();
+        return (CWeaponCtl*)m_pStations->m_guns[i].Get();
     }
     bool IsActive();
     void SetActive(bool active);
