@@ -43,88 +43,6 @@ struct SLoadPaths
     SLoadInfo *m_pInfo;
 };
 
-// The master's replay writer as Load uses it (our view: slot 5 opens a replay file to play).
-class ILoadWriterView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual bool Open(char *name);                          // 5
-    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10();
-    virtual void s11(); virtual void s12();
-    virtual unsigned int GetSeed();                         // 13
-};
-
-// Replay.cpp's reader and writer as the local pages use them (our views; Replay.cpp's slot names).
-class IReplayReaderView
-{
-public:
-    virtual float GetTime();                                // 0
-    virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual bool Open(char *name);                          // 5
-    virtual void s06();
-    virtual void SetTime(float t);                          // 7
-    virtual void SetOffset(float t);                        // 8
-    virtual void s09(); virtual void s10(); virtual void s11(); virtual void s12();
-    virtual unsigned int GetSeed();                         // 13
-    virtual bool GetChunkTime(float *a, float *b);          // 14
-};
-
-class IReplayWriterRunView
-{
-public:
-    virtual float GetTime();                                // 0
-    virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual bool Open(char *name, int value, bool append);  // 5
-    virtual void s06();
-    virtual void SetTime(float t);                          // 7
-    virtual void SetOffset(float t);                        // 8
-    virtual bool IsClosed();                                // 9 (A2-MP-02: its first caller)
-    virtual void s10();
-    virtual bool SaveAs(char *name);                        // 11
-    virtual void s12();
-    virtual char *GetName();                                // 13
-    virtual int StabState();                                // 14 (stage 2, A2-MP-02: 0 intact, 1 no file, 2 data lost)
-    virtual void StabCapture(int op);                       // 15 (stage 2, A2-MP-04: 1 start, 3 stop, 2 write the copy, 0 drop it)
-};
-
-// Replay.cpp's recorder (CReplayMux) with pointer sources (our view).
-class IRecorderRunView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void SetSourceA(void *s);                       // 4
-    virtual void SetSourceB(void *s);                       // 5
-    virtual void SetSourceC(void *s);                       // 6
-    virtual void ClearSourceA();                            // 7
-    virtual void s08(); virtual void s09();
-    virtual void SetFlag(bool flag);                        // 10
-};
-
-// The master (Master.cpp's IMaster) as the local pages use it (our view: slot names).
-class IMasterRunView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14();
-    virtual IPage *GetPage();                               // 15
-    virtual void s16();
-    virtual IRecorderRunView *CreateRecorder();             // 17
-    virtual IReplayReaderView *GetReaderA();                // 18
-    virtual IReplayWriterRunView *GetWriterB();             // 19
-    virtual IReplayWriterRunView *GetWriterC();             // 20
-    virtual void s21();
-    virtual bool HasReaderA();                              // 22
-    virtual bool HasWriterB();                              // 23
-    virtual bool HasWriterC();                              // 24
-    virtual void s25();
-    virtual void ReleaseReaderA();                          // 26
-    virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
-    virtual int GetMode();                                  // 31
-    virtual void SetMode(int mode);                         // 32
-};
-
 // The ID manager's walk over every world's objects (our view; MessageNet's slot names).
 class IIDManagerWalk
 {
@@ -156,12 +74,12 @@ bool CPageModeA::Load(int arg)
 {
     if (GetC())
         return false;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     idm->vf08();
     msg->vf06();
-    ILoadWriterView *w = (ILoadWriterView *)m->CreateWriter();
+    CReplayReader *w = m->CreateWriter();
     SLoadPaths *p = (SLoadPaths *)arg;
     SLoadInfo *info = p->m_pInfo;
     SetSaveLoadPath(p->m_pPath);
@@ -170,7 +88,7 @@ bool CPageModeA::Load(int arg)
     char src[0x800];
     sprintf(name, "%s/%s.psc", p->m_pPath, p->m_pFile);
     sprintf(src, "%s/PlayerSettings.cfg", GetDataPath());
-    IConverterView *conv = (IConverterView *)GetConverter();
+    IReplayConverter *conv = GetConverter();
     if (conv->ConvertFile(name, src))
         return false;
     sprintf(name, "%s/%s.nop", p->m_pPath, p->m_pFile);
@@ -200,8 +118,8 @@ bool CPageModeA::Load(int arg)
     sprintf(name, "%s/%s.rep", p->m_pPath, p->m_pFile);
     if (!w->Open(name))
         return false;
-    IRecorderView *rec = m->CreateRecorder();
-    rec->SetSourceA((int)w);
+    CReplayMux *rec = m->CreateRecorder();
+    rec->SetSourceA(w);
     rec->SetSourceB(0);
     rec->SetSourceC(0);
     rec->SetFlag(false);
@@ -210,7 +128,7 @@ bool CPageModeA::Load(int arg)
     ((IIDManagerNet *)idm)->SetLocalMachine(0);
     ((IIDManagerNet *)idm)->SetServer(false);
     SetC(1);
-    RandomSeed(w->GetSeed());
+    RandomSeed(w->GetN804C());
     return true;
 }
 
@@ -250,22 +168,22 @@ bool CPageModeB::Cancel(int arg)
 // Moves the master's replay objects to each chunk time of the reader (our name), letting the
 // messenger dispatch each chunk's messages: this is the fast-forward through a recorded game.
 // FUNCTION: MULTIPLAYER 0x1000f230
-bool CPageModeB::Sync(IMasterRunView *m, IReplayReaderView *r)
+bool CPageModeB::Sync(IMaster *m, CReplayReader *r)
 {
     float a, b;
     while (r->GetChunkTime(&a, &b)) { STAB_DO(if ((*(unsigned int *)&a & 0x7FFFFFFF) > 0x7F800000) break)    // MP-10: a NaN chunk time is never consumed
+        if (m->HasWriter()) {
+            CReplayReader *x = m->CreateWriter();
+            x->SetOffset(a);
+            x->SetTime(b);
+        }
         if (m->HasReaderA()) {
-            IReplayReaderView *x = m->GetReaderA();
+            CReplayWriter *x = m->CreateReaderA();
             x->SetOffset(a);
             x->SetTime(b);
         }
-        if (m->HasWriterB()) {
-            IReplayWriterRunView *x = m->GetWriterB();
-            x->SetOffset(a);
-            x->SetTime(b);
-        }
-        if (m->HasWriterC()) {
-            IReplayWriterRunView *x = m->GetWriterC();
+        if (m->HasReaderB()) {
+            CReplayWriter *x = m->CreateReaderB();
             x->SetOffset(a);
             x->SetTime(b);
         }
@@ -281,12 +199,12 @@ bool CPageModeB::Start(int arg)
 {
     if (GetC())
         return false;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     idm->vf08();
     msg->vf06();
-    ILoadWriterView *r = (ILoadWriterView *)m->CreateWriter();
+    CReplayReader *r = m->CreateWriter();
     SSavePaths *p = (SSavePaths *)arg;
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
@@ -294,7 +212,7 @@ bool CPageModeB::Start(int arg)
     char src[0x800]; STAB_DO(bool StabReplayFileOk(char *name); sprintf(name, "%s/%s.isf", p->m_pPath, p->m_pFile); if (!StabReplayFileOk(name)) return false)   // MP-06: Run opens <name>.isf (0x1000f6c0: the file and its header); when that fails the mission runs on in mode 3 with a dead reader as clock: refuse the load as for a missing .sav (Replay.cpp: the same Open on a reader of its own)
     sprintf(name, "%s/%s.sav", p->m_pPath, p->m_pFile);
     sprintf(src, "%s/save.tmp", GetDataPath());
-    IConverterView *conv = (IConverterView *)GetConverter();
+    IReplayConverter *conv = GetConverter();
     if (conv->ConvertFile(name, src))
         return false;
     sprintf(name, "%s/%s.rsf", p->m_pPath, p->m_pFile);
@@ -308,9 +226,9 @@ bool CPageModeB::Start(int arg)
     sprintf(name, "%s/%s.sav", p->m_pPath, p->m_pFile);
     if (!r->Open(name))
         return false;
-    unsigned int seed = r->GetSeed();
-    IRecorderView *rec = m->CreateRecorder();
-    rec->SetSourceA((int)r);
+    unsigned int seed = r->GetN804C();
+    CReplayMux *rec = m->CreateRecorder();
+    rec->SetSourceA(r);
     rec->SetSourceB(0);
     rec->SetSourceC(0);
     rec->SetFlag(false);
@@ -328,7 +246,7 @@ bool CPageModeB::Seed(int arg)
 {
     if (GetC() != 1)
         return false;
-    RandomSeed(QueryMaster()->CreateWriter()->GetSeed());
+    RandomSeed(QueryMaster()->CreateWriter()->GetN804C());
     SetC(2);
     return true;
 }
@@ -340,8 +258,8 @@ bool CPageModeB::Run(int arg)
 {
     if (GetC() != 2)
         return false;
-    IMasterRunView *m = (IMasterRunView *)QueryMaster();
-    IReplayReaderView *r = m->GetReaderA();
+    IMaster *m = QueryMaster();
+    CReplayReader *r = m->CreateWriter();
     if (!Sync(m, r))
         return false;
     char name[0x400];
@@ -354,10 +272,10 @@ bool CPageModeB::Run(int arg)
     float t = r->GetTime();
     SetC(0);
     m->SetMode(0);
-    IPage *page = m->GetPage();
-    IRecorderRunView *rec = m->CreateRecorder();
+    IPage *page = (IPage *)m->GetCurrentPage();
+    CReplayMux *rec = m->CreateRecorder();
     rec->ClearSourceA();
-    m->ReleaseReaderA();
+    m->ReleaseWriter();
     page->OnMessage(0x12e, 0);
     IIDManagerWalk *idm = (IIDManagerWalk *)MsgNet::GetDefaultIDManager();
     MsgNet::SIDNet id;
@@ -370,14 +288,14 @@ bool CPageModeB::Run(int arg)
         }
     }
     sprintf(tmp, "%s/replay.tmp", GetDataPath());
-    IReplayWriterRunView *w = m->GetWriterB();
+    CReplayWriter *w = m->CreateReaderA();
     if (!w->Open(tmp, 0, true))
         return false;
     w->SetOffset(t);
     w->SetTime(t);
     rec->SetSourceB(0);
     sprintf(tmp, "%s/save.tmp", GetDataPath());
-    w = m->GetWriterC();
+    w = m->CreateReaderB();
     if (!w->Open(tmp, 0, true))
         return false;
     w->SetOffset(t);
@@ -437,7 +355,7 @@ bool CPageModeC::Save(int arg)
         info->m_n8 = 0;
         info->m_n4 = 0;
     }
-    IMasterRunView *m = (IMasterRunView *)QueryMaster();
+    IMaster *m = QueryMaster();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     MsgNet::IIDManager *idm = MsgNet::GetDefaultIDManager();
     msg->vf06();
@@ -445,11 +363,11 @@ bool CPageModeC::Save(int arg)
     unsigned int seed = Random32();
     char name[0x400];
     sprintf(name, "%s/replay.tmp", GetDataPath());
-    m->GetWriterB()->Open(name, seed, false);
+    m->CreateReaderA()->Open(name, seed, false);
     sprintf(name, "%s/save.tmp", GetDataPath());
-    IReplayWriterRunView *w = m->GetWriterC();
+    CReplayWriter *w = m->CreateReaderB();
     bool stabOpened = w->Open(name, seed, false);  // A2-MP-07: the result is returned (the original dropped it)
-    IRecorderRunView *rec = m->CreateRecorder();
+    CReplayMux *rec = m->CreateRecorder();
     rec->SetSourceA(0);
     rec->SetSourceB(0);
     rec->SetSourceC(w);
@@ -471,9 +389,9 @@ bool CPageModeC::Load(int arg)
         return false;
     bool ok;
     SSavePaths *p = (SSavePaths *)arg;
-    IMasterRunView *m;
-    IReplayWriterRunView *w;
-    IReplayWriterRunView *wb;
+    IMaster *m;
+    CReplayWriter *w;
+    CReplayWriter *wb;
     IIDManagerWalk *idm;
     MsgNet::IMessenger *msg;
     float t;
@@ -488,10 +406,10 @@ bool CPageModeC::Load(int arg)
     // the writers of the save's side files in sh3.exe (crew file, .msf, .map, the six message lists) ask as well:
     // their temporaries are part of the same commit, rollback and recovery.
     bool tmpSet = StabSaveSetUsesTmp(p->m_pPath, p->m_pFile) != 0;
-    m = (IMasterRunView *)QueryMaster();
+    m = QueryMaster();
     if (!m || m->GetMode() != 0)
         goto fail;
-    w = m->GetWriterC();
+    w = m->CreateReaderB();
     if (!w)
         goto fail;
     // A2-MP-02: refuse while the running log has stopped (IsClosed) or lost data (a failed write or flush): its copy
@@ -512,13 +430,13 @@ bool CPageModeC::Load(int arg)
     sprintf(name, (tmpSet ? "%s/%s.sav" STAB_TMP_SUFFIX : "%s/%s.sav"), p->m_pPath, p->m_pFile);     // MP-04
     if (!w->SaveAs(name))
         goto fail;
-    wb = m->GetWriterB();
+    wb = m->CreateReaderA();
     sprintf(name, (tmpSet ? "%s/%s.rsf" STAB_TMP_SUFFIX : "%s/%s.rsf"), p->m_pPath, p->m_pFile);     // MP-04
     if (!wb->SaveAs(name) && STAB_SEL(wb->StabState() != 1, true))   // A2-MP-06: writer B without a file writes the empty .rsf as the original (nothing reads it)
         goto fail;
     sprintf(name, "%s/PlayerSettings.cfg", GetDataPath());
     sprintf(dst, (tmpSet ? "%s/%s.psc" STAB_TMP_SUFFIX : "%s/%s.psc"), p->m_pPath, p->m_pFile);      // MP-04
-    if (((IConverterView *)GetConverter())->ConvertFile(name, dst))
+    if (GetConverter()->ConvertFile(name, dst))
         goto fail;
     msg->vf05();
     sprintf(name, (tmpSet ? "%s/%s.isf" STAB_TMP_SUFFIX : "%s/%s.isf"), p->m_pPath, p->m_pFile);     // MP-04

@@ -104,7 +104,7 @@ SPageEntry::SPageEntry()
 void CPageBase::Reset()
 {
     MsgNet::GetDefaultMessenger()->vf10(0);
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     if (m) {
         m->ReleaseRecorder();
         m->ReleaseWriter();
@@ -124,26 +124,26 @@ bool CPageBase::StartGame(int arg)
     SSavePaths *p = (SSavePaths *)arg;
     bool ok = true;
     int n;
-    IConverterView *conv;
+    IReplayConverter *conv;
     char name[0x800];
     char dst[0x800];
     int mode;
-    IMasterView *m = QueryMaster();
-    if (!m || ((mode = m->GetMode()) != 0 && mode != 1) || !m->GetReaderB()) {
+    IMaster *m = QueryMaster();
+    if (!m || ((mode = m->GetMode()) != 0 && mode != 1) || !m->CreateReaderB()) {
         ok = false;
         goto out;
     }
     SetSaveLoadPath(p->m_pPath);
     SetSaveLoadFile(p->m_pFile);
     {
-        IReplayWriterView *w = m->GetWriterB();
+        CReplayWriter *w = m->CreateReaderA();
         sprintf(name, "%s/%s.rep", p->m_pPath, p->m_pFile);
         if (!w->SaveAs(name))
             goto fail;
     }
     sprintf(name, "%s/PlayerSettings.cfg", GetDataPath());
     sprintf(dst, "%s/%s.psc", p->m_pPath, p->m_pFile);
-    conv = (IConverterView *)GetConverter();
+    conv = GetConverter();
     if (conv->ConvertFile(name, dst))
         goto fail;
     if (mode == 1)

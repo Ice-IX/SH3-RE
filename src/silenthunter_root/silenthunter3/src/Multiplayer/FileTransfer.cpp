@@ -40,7 +40,7 @@ using namespace MsgNet;
 // (0xFF: slot 0).  The second argument is not used.
 static char s_Path[0x500];      // 0x10059230
 
-typedef char *(*PathBuilder)(char *name, SPlayerId *player, unsigned char slot);
+#include "FileTransfer.h"      // PathBuilder, IGSDownload
 
 // FUNCTION: MULTIPLAYER 0x10002e20
 char *BuildPath(char *name, SPlayerId *player, unsigned char slot)
@@ -179,18 +179,6 @@ public: SH3_STL_PAD
 };
 
 typedef std::map<std::string, CFileEntry *> CFileMap;
-
-// The download manager's interface.
-class IGSDownload
-{
-public:
-    virtual ~IGSDownload() {}
-    virtual void Update(int) = 0;                                   // 1
-    virtual short Load(char *file, char *name) = 0;                 // 2
-    virtual short Send(char *name, PathBuilder fn) = 0;             // 3
-    virtual short AddFile(char *name) = 0;                          // 4
-    virtual bool IsComplete() = 0;                                  // 5
-};
 
 // The download manager (0x3c bytes).
 class CGSDownload : public IGSDownload, public TMPObject<0x1F6>

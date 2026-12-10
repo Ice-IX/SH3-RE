@@ -10,8 +10,7 @@
 
 // --- views of other TUs (our names) ---
 
-class CReplayConverter;
-extern CReplayConverter g_ReplayConverter;  // 0x1005f984 (Replay.cpp)
+#include "Replay.h"            // CReplayMux, CReplayReader, CReplayWriter, CReplayConverter (g_ReplayConverter)
 
 // A player record kept by the session page (the client TU's view: id at +0x2c).
 struct SPagePlayer
@@ -83,18 +82,6 @@ public:
     int  m_nId;                 // +0x1A4
 };
 
-// The master's replay writer (Replay.cpp; our view: slot 13 gives the random seed).
-class IReplayWriterView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
-    virtual void s08(); virtual void s09(); virtual void s10();
-    virtual bool SaveAs(char *name);                        // 11
-    virtual void s12();
-    virtual unsigned int GetSeed();                         // 13
-};
-
 // The master's LAN lobby (Lobby.cpp's ILobby) and ubi.com lobby (LobbyRemote.cpp's IRemoteLobby).
 // A session of the lobby's list: Lobby.cpp's CSession (ILobby::GetSession).
 #include "Session.h"           // CSession
@@ -106,22 +93,6 @@ public:
 
 // The client's interfaces: players (ID 0xAB0550BA), connection (0xAB0440BA), barriers (0xBAC27C49).
 #include "Client.h"            // IClientPlayers, IClientConnection, IClientBarriers, CClient
-
-// The master's interface (ID 0xAB0220BA; Master.cpp's IMaster).  our view: placeholder slots.
-class IPageDownload;
-
-// The master's replay recorder (Replay.cpp's CReplayMux; our view) and a replay file opened with
-// a name and a value (slot 5 of the object of IMaster slot 19; our view).
-class IRecorderView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
-    virtual void SetSourceA(int s);                         // 4
-    virtual void SetSourceB(int s);                         // 5
-    virtual void SetSourceC(int s);                         // 6
-    virtual void s07(); virtual void s08(); virtual void s09();
-    virtual void SetFlag(bool flag);                        // 10
-};
 
 // IIDManager's slot 16 typed bool (our view, as MultiplayerShared.h's IIDManagerServer).
 class IIDManagerFlag
@@ -148,13 +119,6 @@ public:
     virtual void SetServer(bool server);                    // 17
 };
 
-class IReplayOpenView
-{
-public:
-    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
-    virtual bool Open(char *name, int value, bool append);  // 5
-};
-
 #include "ServerInfo.h"    // SServerInfo (the server description of IMaster::CreateServer)
 
 // Master.cpp's out-of-line master queries.
@@ -162,81 +126,30 @@ class CClient;
 sRuntimeInstance *GetMasterInstance();                      // 0x10007ea0
 void *GetClientInterface(CClient *client);                  // 0x100084e0
 
-class IMasterView
-{
-public:
-    virtual void s00();
-    virtual short CreateLobby(void *owner);                 // 1
-    virtual short ReleaseLobby();                           // 2
-    virtual CLobby *GetLobby();                             // 3
-    virtual short CreateServer(SServerInfo *info, int arg); // 4
-    virtual short ReleaseServer();                          // 5
-    virtual void s06();
-    virtual short CreateClient();                           // 7
-    virtual void ReleaseClient();                           // 8
-    virtual sRuntimeInstance *GetClient();                  // 9
-    virtual void s10(); virtual void s11();
-    virtual CLobbyRemote *GetRemoteLobby();                 // 12
-    virtual void s13();
-    virtual void s14(); virtual void s15();
-    virtual int DisconnectClient();                         // 16 (Master.cpp's name)
-    virtual IRecorderView *CreateRecorder();                // 17
-    virtual IReplayWriterView *CreateWriter();              // 18
-    virtual IReplayWriterView *GetWriterB();                // 19
-    virtual void *GetReaderB();                             // 20
-    virtual void s21();
-    virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void ReleaseRecorder();                         // 25
-    virtual void ReleaseWriter();                           // 26
-    virtual void ReleaseReaderA();                          // 27
-    virtual void ReleaseReaderB();                          // 28
-    virtual IPageDownload *NewConfig();                     // 29
-    virtual void DeleteObject(IPageDownload *p);            // 30
-    virtual int GetMode();                                  // 31
-    virtual void s32();
-    virtual SServerInfo *NewSessionInfo();                  // 33
-    virtual bool DeleteSessionInfo(SServerInfo *p);         // 34
-};
+// The master's interface (ID 0xAB0220BA).
+#include "Master.h"             // IMaster
 
 
-// The download manager the session page creates through the master (+0x4064; FileTransfer.cpp's
-// IGSDownload, made by IMaster::NewConfig).  our view.
-class IPageDownload
-{
-public:
-    virtual void s00();
-    virtual void Update(int dt);                            // 1
-    virtual short Load(char *file, char *name);             // 2
-    virtual short Send(char *name, void *fn);               // 3
-    virtual short AddFile(char *name);                      // 4
-    virtual bool IsComplete();                              // 5
-};
+// The download manager the session page creates through the master (+0x4064; IMaster::NewConfig).
+#include "FileTransfer.h"      // IGSDownload
 // The master, through its runtime class (as Master.cpp's MasterInstance).
-__forceinline IMasterView *QueryMaster()
+__forceinline IMaster *QueryMaster()
 {
     sRuntimeClass *rc = sRuntimeClass::GetRuntimeClass("Multiplayer.Master");
     sRuntimeInstance *inst = rc ? rc->CreateInstance(0, 0, 0) : 0;
     if (!inst)
         return 0;
-    return (IMasterView *)inst->Message(0xAB0220BA, 0, 0);
+    return (IMaster *)inst->Message(0xAB0220BA, 0, 0);
 }
 
 __forceinline IClientPlayers *QueryPlayers()
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
     if (!c)
         return 0;
     return (IClientPlayers *)c->Message(0xAB0550BA, 0, 0);
 }
-
-// The replay file converter (Replay.cpp's IReplayConverter; our view).
-class IConverterView
-{
-public:
-    virtual void s00(); virtual void s01();
-    virtual int ConvertFile(char *src, char *dst);          // 2
-};
 
 // StartGame's argument: the save directory and file name (FITTED).
 struct SSavePaths
@@ -247,7 +160,7 @@ struct SSavePaths
 
 __forceinline IClientBarriers *QueryBarriers()
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
     if (!c)
         return 0;
@@ -256,7 +169,7 @@ __forceinline IClientBarriers *QueryBarriers()
 
 __forceinline IClientConnection *QueryConnection()
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     sRuntimeInstance *c = m ? m->GetClient() : 0;
     if (!c)
         return 0;
@@ -391,7 +304,7 @@ public:
     virtual bool OnMessage(int msg, int arg);
     PAGE_LOCAL_SLOTS(1)
     bool Cancel(int arg);                                   // 0x1000f200
-    bool Sync(class IMasterRunView *m, class IReplayReaderView *r);   // 0x1000f230 (PageModes.cpp)
+    bool Sync(IMaster *m, CReplayReader *r);   // 0x1000f230 (PageModes.cpp)
     bool Start(int arg);                                    // 0x1000f320
     bool Seed(int arg);                                     // 0x1000f590
     bool Run(int arg);                                      // 0x1000f610
@@ -455,7 +368,7 @@ public:
     int           m_nY;                             // +0x403C the local player's entry of m_PlayersA
     SPagePlayer  *m_PlayersB[PAGE_MAX_PLAYERS];     // +0x4040 roster frozen at the game start
     unsigned int  m_nPlayersB;                      // +0x4060
-    IPageDownload    *m_pDownload;                          // +0x4064 file exchange while loading
+    IGSDownload      *m_pDownload;                          // +0x4064 file exchange while loading
     IPageCallback *m_pCallback;                     // +0x4068 told of every state change (SetC)
 
     CPageNetSession();

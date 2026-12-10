@@ -141,7 +141,7 @@ void CPageNetSession::ClearPlayersB()
 int GetConnection(sRuntimeInstance *client)
 {
     if (!client) {
-        IMasterView *m = QueryMaster();
+        IMaster *m = QueryMaster();
         if (!m)
             return 0;
         client = m->GetClient();
@@ -152,7 +152,7 @@ int GetConnection(sRuntimeInstance *client)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c860
-ILobby *GetLobby(IMasterView *m)
+ILobby *GetLobby(IMaster *m)
 {
     if (!m) {
         m = QueryMaster();
@@ -163,7 +163,7 @@ ILobby *GetLobby(IMasterView *m)
 }
 
 // FUNCTION: MULTIPLAYER 0x1000c8b0
-CLobbyRemote *GetRemoteLobby(IMasterView *m)
+CLobbyRemote *GetRemoteLobby(IMaster *m)
 {
     if (!m) {
         m = QueryMaster();
@@ -181,7 +181,7 @@ CLobbyRemote *GetRemoteLobby(IMasterView *m)
 void CPageNetSession::PollJoining(int dt)
 {
     int err;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     CLobbyRemote *r;
     if (!m || (r = m->GetRemoteLobby()) == 0)
         err = 0x1389;
@@ -190,7 +190,7 @@ void CPageNetSession::PollJoining(int dt)
             return;
         if (!InitNet(0, 0, 1))
             goto fail;
-        IMasterView *m2 = QueryMaster();
+        IMaster *m2 = QueryMaster();
         if (m2->CreateClient() < 0) {
             OnMessage(0, 0);
             SetB(0x138f);
@@ -248,7 +248,7 @@ void CPageNetSession::PollLobby(int dt)
 // FUNCTION: MULTIPLAYER 0x1000cc20
 void CPageNetSession::CheckServer(int arg)
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     CLobbyRemote *r;
     if (!m)
         r = 0;
@@ -266,7 +266,7 @@ void CPageNetSession::CheckServer(int arg)
 // FUNCTION: MULTIPLAYER 0x1000cca0
 void CPageNetSession::PollStarting(int dt)
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     IClientConnection *cn = QueryConnection();
     IClientBarriers *bar = QueryBarriers();
     IClientPlayers *pl = QueryPlayers();
@@ -291,7 +291,7 @@ void CPageNetSession::PollStarting(int dt)
 // FUNCTION: MULTIPLAYER 0x1000ce50
 void CPageNetSession::PollLoading(int dt)
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     IClientConnection *cn = QueryConnection();
     if (cn && cn->IsJoined()) {
         if (m && m_pDownload) {
@@ -303,9 +303,9 @@ void CPageNetSession::PollLoading(int dt)
             if (r) {
                 if (r->IsInLan() && r->GetState() != 2)
                     return;
-                m->s11();
+                m->ReleaseRemoteLobby();
             }
-            m->DeleteObject(m_pDownload);
+            m->DeleteObject((sVirtual *)m_pDownload);
             SetC(9);
             return;
         }
@@ -323,7 +323,7 @@ bool CPageNetSession::Connect(int arg)
 {
     if (GetC() != 0)
         return false;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     if (m->CreateLobby(0) < 0)
         return false;
     ILobby *l = GetLobby(m);
@@ -351,7 +351,7 @@ bool CPageNetSession::Request2(SPageEntry *e)
         }
     if (!s)
         return false;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     if (m->CreateClient() < 0)
         return false;
     MsgNet::GetDefaultMessenger()->vf10(m->DisconnectClient());
@@ -373,7 +373,7 @@ bool CPageNetSession::Request3(SPageEntry *e)
         SetB(0x29b);
         return false;
     }
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     CLobbyRemote *r = m ? m->GetRemoteLobby() : 0;
     if (!r || !e || !e->m_nValue) {
         SetB(0x29b);
@@ -407,7 +407,7 @@ bool CPageNetSession::Request4(SPageEntry *e)
         return false;
     if (!InitNet(0, 0, 1))
         return false;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     SServerInfo *si = m->NewSessionInfo();
     si->maxPlayers = rec->m_nMaxPlayers;
     si->flags = 0;
@@ -470,7 +470,7 @@ void CPageNetSession::ClearSessions()
 void CPageNetSession::ClearPlayers()
 {
     // the players' interface is queried and not used
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     if (m) {
         sRuntimeInstance *c = m->GetClient();
         if (c)
@@ -525,12 +525,12 @@ void CPageNetSession::CopyPlayers()
 // FUNCTION: MULTIPLAYER 0x1000d810
 void CPageNetSession::StartRecording(int arg)
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     MsgNet::IMessenger *msg = MsgNet::GetDefaultMessenger();
     IIDManagerFlag *idm = (IIDManagerFlag *)MsgNet::GetDefaultIDManager();
-    IRecorderView *rec = m->CreateRecorder();
-    rec->SetSourceA(m->DisconnectClient());
-    IReplayOpenView *rd = (IReplayOpenView *)m->GetWriterB();
+    CReplayMux *rec = m->CreateRecorder();
+    rec->SetSourceA((IReplaySource *)m->DisconnectClient());    // the client's net callback (Master.cpp)
+    CReplayWriter *rd = m->CreateReaderA();
     char name[1024];
     sprintf(name, "%s/replay.tmp", GetDataPath());
     rd->Open(name, arg, false);
@@ -547,7 +547,7 @@ void CPageNetSession::StartRecording(int arg)
 // FUNCTION: MULTIPLAYER 0x1000d8f0
 void CPageNetSession::PollConnecting(int dt)
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     ILobby *l = m ? m->GetLobby() : 0;
     if (!l) {
         OnMessage(0, 0);
@@ -663,7 +663,7 @@ void CPageNetSession::PollHosting(int dt)
 // FUNCTION: MULTIPLAYER 0x1000deb0
 void CPageNetSession::PollRunning(int dt)
 {
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     sRuntimeInstance *c;
     IClientConnection *cn;
     if (m && (c = m->GetClient()) != 0 && (cn = (IClientConnection *)c->Message(0xAB0440BA, 0, 0)) != 0
@@ -679,7 +679,7 @@ void CPageNetSession::PollRunning(int dt)
 // FUNCTION: MULTIPLAYER 0x1000df40
 bool CPageNetSession::Leave(int arg)
 {
-    IMasterView *m;
+    IMaster *m;
     ILobby *l;
     CLobbyRemote *r;
     switch (GetC()) {
@@ -775,7 +775,7 @@ bool CPageNetSession::Leave(int arg)
         Reset();
         if (m) {
             if (m_pDownload) {
-                m->DeleteObject(m_pDownload);
+                m->DeleteObject((sVirtual *)m_pDownload);
                 m_pDownload = 0;
             }
             m->ReleaseClient();
@@ -794,7 +794,7 @@ bool CPageNetSession::Leave(int arg)
         Reset();
         if (m) {
             if (m_pDownload) {
-                m->DeleteObject(m_pDownload);
+                m->DeleteObject((sVirtual *)m_pDownload);
                 m_pDownload = 0;
             }
             m->ReleaseClient();
@@ -832,7 +832,7 @@ bool CPageNetSession::Request5(SPageEntry *e)
     CPageRecord *rec = (CPageRecord *)e;
     if (!rec)
         return false;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     CLobbyRemote *r;
     if (!m)
         r = 0;
@@ -923,7 +923,7 @@ bool CPageNetSession::Request6(SPageEntry *e)
         SetB(-1000);
         return false;
     }
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     if (!sp || !m) {
         SetB(0x29b);
         return false;
@@ -949,7 +949,7 @@ bool CPageNetSession::Request6(SPageEntry *e)
     if (!sp->m_nHumans)
         Trace("PageNetSession: Action: Error! No human players!");
     RandomSeed(*(unsigned int *)(sd + 1));
-    m_pDownload = m->NewConfig();
+    m_pDownload = (IGSDownload *)m->NewConfig();
     if (!m_pDownload) {
         OnMessage(0, 0);
         return false;
@@ -1003,7 +1003,7 @@ void CPageNetSession::PollJoined(int dt)
     if (GetC() != 4)
         return;
     int err;
-    IMasterView *m = QueryMaster();
+    IMaster *m = QueryMaster();
     CLobbyRemote *r;
     if (!m || (r = m->GetRemoteLobby()) == 0)
         err = 0x29b;

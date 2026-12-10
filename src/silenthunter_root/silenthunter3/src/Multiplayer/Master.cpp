@@ -78,43 +78,10 @@ public:
     char m_Data[0x5fc - 4];
 };
 
-// Replay recorder and players (vftables 0x1004f7ac, 0x1004f870, 0x1004f8b8).
-class CReplayMux
-{
-public:
-    CReplayMux();
-    virtual void vf00(); virtual void vf01(); virtual void vf02();
-    virtual ~CReplayMux();                              // 3
-    char m_Data[0x40a4 - 4];
-};
-
-// P12 fix: Replay.cpp's reader is the 0x8050-byte class (ctor 0x1000b3d0, vftable 0x1004f870) and its
-// writer the 0x8138-byte one (ctor 0x1000bac0, vftable 0x1004f8b8, SetTime in slot 7); these views had the
-// two names the other way round, so our build constructed a writer in a 0x8050-byte block (heap overrun)
-// and readers where the original makes writers.  The master's member and slot names below are ours and
-// stay: "m_pWriter" (CreateWriter) holds the replay READER, "m_pReaderA/B" hold WRITERS (as the pages'
-// IMasterView slots 19 GetWriterB / SaveAs show).
-class CReplayReader
-{
-public:
-    CReplayReader();
-    virtual void vf00(); virtual void vf01(); virtual void vf02();
-    virtual ~CReplayReader();                                // 3
-    virtual void Action(float dt);                           // 4
-    char m_Data[0x8050 - 4];
-};
-
-class CReplayWriter
-{
-public:
-    CReplayWriter();
-    virtual void vf00(); virtual void vf01(); virtual void vf02();
-    virtual ~CReplayWriter();                                // 3
-    virtual void Action(float dt);                           // 4
-    virtual void vf05(); virtual void vf06();
-    virtual void SetTime(float t);                           // 7
-    char m_Data[0x8138 - 4];
-};
+// Replay recorder, reader and writer (vftables 0x1004f7ac, 0x1004f870, 0x1004f8b8; Replay.cpp).  The master's
+// member and slot names are ours and stay (P12): "m_pWriter" (CreateWriter) holds the replay READER,
+// "m_pReaderA/B" hold WRITERS.
+#include "Replay.h"            // CReplayMux, CReplayReader, CReplayWriter
 
 // Session info packing: SServerInfo above (0xf0 bytes, ctor 0x1000a850; nineteenth pass: was the CSessionInfo view).
 
@@ -166,52 +133,13 @@ CPageModeA      g_PageModeAObj;             // 0x1005f8fc (XCU 6)
 CPageModeC      g_PageModeCObj;             // 0x1005f90c (XCU 7)
 CPageModeB      g_PageModeBMain;            // 0x1005f91c (XCU 8)
 
-class CGSConfig; class IGSDownload; class IClientPlayers;
-IGSDownload *CreateGSDownload(IClientPlayers *players);     // 0x10005320 (FileTransfer.cpp)
-void ReleaseDownload(IGSDownload *d);                       // 0x10002f80 (FileTransfer.cpp)
+class CGSConfig;
+#include "FileTransfer.h"      // IGSDownload, CreateGSDownload, ReleaseDownload
 int GSStartup();                                            // 0x10039dc0 (GameLobbyRemote.cpp)
 
 // --- the master ---
 
-class IMaster
-{
-public:
-    virtual ~IMaster() {}
-    virtual short CreateLobby(void *owner) = 0;              // 1
-    virtual short ReleaseLobby() = 0;
-    virtual CLobby *GetLobby() = 0;
-    virtual short CreateServer(SServerInfo *info, int arg) = 0;   // 4
-    virtual short ReleaseServer() = 0;
-    virtual CGameServer *GetServer() = 0;
-    virtual short CreateClient() = 0;                        // 7
-    virtual short ReleaseClient() = 0;
-    virtual CClient *GetClient() = 0;
-    virtual short CreateRemoteLobby(void *arg) = 0;          // 10
-    virtual short ReleaseRemoteLobby() = 0;
-    virtual CLobbyRemote *GetRemoteLobby() = 0;
-    virtual void StartThread() = 0;                          // 13
-    virtual void StopThread() = 0;
-    virtual void *GetCurrentPage() = 0;                      // 15
-    virtual int DisconnectClient() = 0;
-    virtual CReplayMux *CreateRecorder() = 0;                       // 17
-    virtual CReplayReader *CreateWriter() = 0;
-    virtual CReplayWriter *CreateReaderA() = 0;
-    virtual CReplayWriter *CreateReaderB() = 0;
-    virtual bool HasRecorder() = 0;                          // 21
-    virtual bool HasWriter() = 0;
-    virtual bool HasReaderA() = 0;
-    virtual bool HasReaderB() = 0;
-    virtual bool ReleaseRecorder() = 0;                      // 25
-    virtual bool ReleaseWriter() = 0;
-    virtual bool ReleaseReaderA() = 0;
-    virtual bool ReleaseReaderB() = 0;
-    virtual CGSConfig *NewConfig() = 0;                      // 29
-    virtual void DeleteObject(sVirtual *p) = 0;
-    virtual int GetMode() = 0;                               // 31
-    virtual void SetMode(int mode) = 0;
-    virtual SServerInfo *NewSessionInfo() = 0;              // 33
-    virtual bool DeleteSessionInfo(SServerInfo *p) = 0;
-};
+#include "Master.h"             // IMaster
 
 class Master : public sController, public IMaster
 {
@@ -394,11 +322,11 @@ void Master::Action(float dt)
     if (m_pClient)
         m_pClient->Action(dt);
     if (m_pReaderA)
-        m_pReaderA->Action(dt);
+        m_pReaderA->Advance(dt);
     if (m_pWriter)
-        m_pWriter->Action(dt);
+        m_pWriter->Advance(dt);
     if (m_pReaderB)
-        m_pReaderB->Action(dt);
+        m_pReaderB->Advance(dt);
     if (m_pReaderA && m_pClient)
         m_pReaderA->SetTime(m_pClient->GetTimeMs() * 0.001f);
     if (m_pReaderB && m_pClient)
