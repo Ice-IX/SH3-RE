@@ -88,3 +88,13 @@ extern CCrewData g_CrewData;    // 0x56e720
 struct SSlotPos { int x, y; };
 extern SSlotPos g_crewSlotPos[4][12];           // 0x5fd6b0
 struct CCrewQuota { struct { int count; int _4; } cat[12]; };
+
+// The recruit pools (selected by g_CrewPoolSel, PageBarracks), 0x6bd0 bytes each.  Defined in gameinfo.cpp: the
+// original's .bss from 0x56f320 to g_PlayerName 0x5f5f60 holds 552000 bytes, twenty pools; [0] and [1] are used.
+struct CCrewPool {
+    int m_0;                    // +0x00  officer candidates e[0..31]
+    int nA;                     // +0x04  entries e[32..]  (petty officers, at most 30)
+    int nB;                     // +0x08  entries e[62..]  (seamen, at most 59)
+    SCrewRec e[121];            // +0x0c
+};
+extern CCrewPool g_CrewPools[20];                       // 0x56f320

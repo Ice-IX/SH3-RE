@@ -6233,7 +6233,7 @@ bool g_TextureResHigh = true;                    // 0x541c64
 float g_ParticleDensity = 100.0f;                // 0x541c68
 int g_541c6c = 2;                                // 0x541c6c  (SH3/Pages/PageBarracks_ext.h)
 // CCrewRange: SH3/CrewData.h (included at the top)
-struct CCrewPool { char raw[276000]; };          // SH3/Pages/PageBarracks_ext.h
+// CCrewPool: SH3/CrewData.h (the recruit pools, 0x6bd0 bytes)
 struct SCareerMedals { int m_daysAtBase; SAwardedMedal m_awarded[9]; };   // g_daysAtBase and g_awardedMedals[9] (72 bytes at an address that is not 8-aligned: cl aligns every object of 64 bytes or more, so the array is a member; the real extent of the enclosing object is not known, this is the smallest)
 #if _MSC_VER >= 1900   // VS2022 orders a TU's zero-initialised globals by its own hash, cl 13.10 by definition. The
 // group below must keep the definition order: SH3/CrewData.h's CCrewData lays over g_CrewRanges .. g_5fd918, i.e. the
@@ -6271,7 +6271,7 @@ SH3_GI_BSS(".bss$sh3gi026") float g_crewDead[9] = {0};                       // 
 SH3_GI_BSS(".bss$sh3gi027") float g_crewSunkShips[9] = {0};                  // 0x56f2b0
 SH3_GI_BSS(".bss$sh3gi028") float g_crewTorpedoImpact[9] = {0};              // 0x56f2d4
 SH3_GI_BSS(".bss$sh3gi029") float g_crewExperience[9] = {0};                 // 0x56f2f8
-SH3_GI_BSS(".bss$sh3gi030") CCrewPool g_CrewPools[2] = {0};                  // 0x56f320
+SH3_GI_BSS(".bss$sh3gi030") CCrewPool g_CrewPools[20] = {0};                 // 0x56f320
 SH3_GI_BSS(".bss$sh3gi031") char g_PlayerName[0x31] = {0};                   // 0x5f5f60
 SH3_GI_BSS(".bss$sh3gi032") int g_playerPatrols = 0;                         // 0x5f5f94
 SH3_GI_BSS(".bss$sh3gi033") int g_playerShipsSunk = 0;                       // 0x5f5f98

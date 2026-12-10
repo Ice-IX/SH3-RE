@@ -82,14 +82,7 @@ MenuItem* CreateMenuScrollTextB(MenuItem* parent, unsigned id, char* text);     
 // A crew record: SCrewRec (../GameShared.h; the former CCrewRec view).  g_Crew is g_crew.
 #define g_Crew g_crew
 
-// The recruit pools (two, selected by g_CrewPoolSel), 0x6bd0 bytes each.  Owner unknown (.bss).
-struct CCrewPool {
-    int m_0;                    // +0x00  officer candidates e[0..31]
-    int nA;                     // +0x04  entries e[32..]  (petty officers, at most 30)
-    int nB;                     // +0x08  entries e[62..]  (seamen, at most 59)
-    SCrewRec e[121];            // +0x0c
-};
-extern CCrewPool g_CrewPools[2];                        // 0x56f320
+// The recruit pools: CCrewPool, g_CrewPools (../CrewData.h).
 extern int g_CrewPoolSel;                               // 0x5fd918
 
 // Per-grade float tables (.data/.bss, owner unknown; CFloat6 in ../GameShared.h).
