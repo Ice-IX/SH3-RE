@@ -669,8 +669,16 @@ their TUs can include the Mission headers. Then, V1-identical per commit:
   (CommunityPatchConfig's ini options, CommunityPatchState's runtime state); IMessenger is MessageNet's client view
   (IMessageNet.h) beside the DLL's own (IMessengerDll.h, MESSAGENET_EXPORTS only).
 
-Next in step 3: file-scope helper functions repeated in split TUs (the MisFight / CrewAI / ContactSettings set), then
-the per-TU views that remain single but describe a class that has a header.
+- **Helpers of the split MisFight files** (V1: no change): their eleven shared inline helpers moved into
+  Mission/MisFight_inlines.h (AirStrikeFoldPin, Zero3, ClampET; included where AirStrikeFoldPin stood) and
+  Mission/GunCrewHelpers.h (CrewUnit .. FastSqrt; where CrewUnit stood). Every caller follows its include, so VC7.1
+  inlines the same calls. The dead SelectAttack / AimDeckGunAtTarget copies in MisFight.cpp and ContactSettings.cpp
+  went (static __forceinline, never called there).
+
+Next in step 3: inline helpers repeated across .cpp files elsewhere (55 names in 2+ files, 26 with one body
+everywhere: SimData's Ini, SH3Sim's SimFindNamed / SimFastSqrt / SimFindCtlHere, game's SetVector / FtoU, ...; the
+29 others differ per file and are looked at one by one), then the per-TU views that remain single but describe a
+class that has a header.
 
 **Milestones with the user** (in-game, the whole game, V3): after C3, after C5, after C6 (with the crew screens),
 after C7, at the end.
