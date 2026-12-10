@@ -20,16 +20,8 @@ struct CRecognitionManual
     int  m_open;               // +0x8C
 };
 
-// The menu system (one instance, g_pMenu; the ctor sets the global itself; Menu/Menu.cpp CMenu, no header).
-class CMenu
-{
-public:
-    CMenu(CIniFile *ini);      // 0x4ae030
-    ~CMenu();                  // 0x4ad500 (non-virtual)
-    void Update();             // 0x4ad920
-
-    char _data[0x1228];
-};
+// The menu system (one instance, g_pMenu; the ctor sets the global itself; Menu/Menu.h).
+#include "../../Menu/Menu.h"            // CMenu (0x1228 bytes)
 extern CMenu *g_pMenu;         // 0x554534
 
 
