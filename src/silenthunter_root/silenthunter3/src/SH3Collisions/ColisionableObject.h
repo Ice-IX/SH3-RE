@@ -174,7 +174,7 @@ struct CRigidBody : public sController
     virtual float GetFactor(float *dir, float *p) = 0;                          // 28
     virtual void ApplyImpulse(float *imp, float *p) = 0;                        // 29
     virtual void v30() = 0;
-    virtual void v31() = 0;
+    virtual void ApplyTorque(float *imp, float *p, float t) = 0;                // 31
     virtual void SetHalves(sObject **halves, int n) = 0;                        // 32
     virtual void SetPosition(float *p, bool) = 0;                               // 33
     virtual void v34() = 0;

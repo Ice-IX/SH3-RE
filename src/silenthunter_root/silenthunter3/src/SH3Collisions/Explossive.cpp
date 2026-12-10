@@ -10,50 +10,12 @@
 #define EXPLOSSIVE_CLASSID   0x5AAF21C3
 #define MSG_GET_EXPLOSIVE    0x24AF823C     // Message: returns the IExplosive interface
 
-// The hit notifications of an explosive object (Message MSG_GET_EXPLOSIVE returns it).
-class IExplosive
-{
-public:
-    virtual ~IExplosive() {}
-    virtual bool OnHit(char *hit) { return false; }
-    virtual bool OnCollision(char *hit) { return false; }
-    virtual bool OnImpact(char *hit) { return false; }
-};
+#include "ColisionableObject.h"   // IExplosive (MSG_GET_EXPLOSIVE returns it), SRayHit, CRigidBody
 
 // Views of other TUs' classes (only the members used here).   // FITTED
-struct CRigidBodyV : public sController         // the ship's rigid body (another DLL)
-{
-    char  _pad40[0x80 - 0x40];
-    float m_vCenter[3];             // +0x80
-    virtual void v14() = 0;
-    virtual void v15() = 0;
-    virtual void v16() = 0;
-    virtual void v17() = 0;
-    virtual void v18() = 0;
-    virtual void v19() = 0;
-    virtual void v20() = 0;
-    virtual void v21() = 0;
-    virtual void v22() = 0;
-    virtual void v23() = 0;
-    virtual void v24() = 0;
-    virtual void v25() = 0;
-    virtual void v26() = 0;
-    virtual void v27() = 0;
-    virtual void v28() = 0;
-    virtual void ApplyImpulse(float *imp, float *p) = 0;        // 29
-    virtual void v30() = 0;
-    virtual void ApplyTorque(float *imp, float *p, float t) = 0;    // 31
-};
-struct SRayHitV
-{
-    float m_vPoint[3];              // +0x00
-    float m_vLocal[3];              // +0x0C
-    char  _pad18[0x58 - 0x18];
-    CRigidBodyV *m_pBody;           // +0x58
-};
 struct CColMgrV : public sController            // SH3ColManager.cpp
 {
-    virtual SRayHitV *RayCollide(int, float *p, float radius, int) = 0;          // 14
+    virtual SRayHit *RayCollide(int, float *p, float radius, int) = 0;          // 14
     virtual void v15() = 0;
     virtual void Explode(float *p, float radius, sRuntimeInstance *ammo, void *hit) = 0;   // 16
 };
@@ -147,9 +109,9 @@ bool CExplossive::Explode(sObject *obj)
     CColMgrV *mgr = (CColMgrV *)utl::FindCtl(m_pOwner, 0x36261551, false);
     if (!mgr || !obj)
         return false;
-    SRayHitV *hit = mgr->RayCollide(0, obj->world.t, m_fMaxRadius, 0);
+    SRayHit *hit = mgr->RayCollide(0, obj->world.t, m_fMaxRadius, 0);
     if (hit) {
-        CRigidBodyV *body = hit->m_pBody;
+        CRigidBody *body = hit->m_pBody;
         if (STAB_SEL(obj->parent ? body : 0, body)) {   // COL-19: no push without a parent (obj->parent->world read)
             float *pt = obj->parent->world.t;
             float d[3], p[3];

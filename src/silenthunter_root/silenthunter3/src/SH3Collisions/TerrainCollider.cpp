@@ -25,22 +25,9 @@ struct Vec3                                 // FITTED
     Vec3 &operator-=(const Vec3 &o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
 };
 
-// The movement constraint of a colliding object (ColisionableObject.cpp).  // our names
-class CMoveConstraint
-{
-public:
-    float m_vNormal[3];             // +0x04
-    float m_fDepth;                 // +0x10
-
-    CMoveConstraint();
-    CMoveConstraint(const CMoveConstraint &other);
-    virtual void Constrain(float (&from)[3], float (&to)[3]);  // 0x100050b0
-    virtual void Clear(float *out);                                      // 0x100051f0
-    virtual void Reset();
-};
+#include "ColisionableObject.h"   // CMoveConstraint, TListNode, ColisionableObject, STerrainHit
 
 // Views of other TUs' classes (only the members used here).   // FITTED
-template <class T> struct TListNodeV : public sAutoList { T *owner; };
 struct CCellGridV                           // StaticObject.cpp's CCellGrid
 {
     float  m_vMin[3];
@@ -61,16 +48,10 @@ struct CStaticObjectV : public sRenderController
     virtual sObject *Collide(float *sphere, float *point) = 0;     // 16
     virtual sObject *Collide2(sRayTracingParams *ray) = 0;         // 17
 };
-struct CColObjV : public sRenderController  // ColisionableObject
-{
-    char  _pad40[0x154 - 0x40];
-    float m_vBox[6];                // +0x154
-};
-struct STerrainHitV { char _pad[0x18]; float m_vNormal[3]; char _pad24[0x3C - 0x24]; float m_fDepth; };
 struct CColMgrV : public sController
 {
     virtual void v14() = 0;
-    virtual STerrainHitV *TerrainCollide(float *p, float radius, sRayTracingParams *ray) = 0;   // 15
+    virtual STerrainHit *TerrainCollide(float *p, float radius, sRayTracingParams *ray) = 0;   // 15
 };
 // sObject::rtp (Kernel's ray; the type is not exported; as in SH3ColManager.cpp).
 struct KERNEL_API sRayTracingParams
@@ -175,7 +156,7 @@ bool CTerrainCollider::Collide()
         if (!again) break; again = false;
         sAutoList *n;
         for (n = g_StaticObjects; n; n = n->next) {
-            CStaticObjectV *so = ((TListNodeV<CStaticObjectV> *)n)->owner;
+            CStaticObjectV *so = ((TListNode<CStaticObjectV> *)n)->owner;
             float *pos = obj->world.t;
             float d[3];
             d[0] = pos[0] - m_vOffset.x;
@@ -254,7 +235,7 @@ bool CTerrainCollider::Collide()
         }
         if (m_nMask & 1) {
             float *pos = obj->world.t;
-            STerrainHitV *h = ((CColMgrV *)m_n68)->TerrainCollide(pos, m_fRadius, 0);
+            STerrainHit *h = ((CColMgrV *)m_n68)->TerrainCollide(pos, m_fRadius, 0);
             if (h) {
                 float k = h->m_fDepth;
                 float *lt = obj->local.t;
@@ -274,7 +255,7 @@ bool CTerrainCollider::Collide()
         if ((m_nMask & 4) && (n = g_ColisionableObjects) != 0) {
             float *pos = obj->world.t;
             do {
-                CColObjV *col = ((TListNodeV<CColObjV> *)n)->owner;
+                ColisionableObject *col = ((TListNode<ColisionableObject> *)n)->owner;
                 sObject *co = (sObject *)col->target;
                 float d[3];
                 d[0] = pos[0] - co->world.t[0];
